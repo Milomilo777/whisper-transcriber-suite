@@ -62,7 +62,7 @@
 
 <meta property="og:type" content="website">
 <meta property="og:title" content="Whisper Transcriber Suite — ถอดเสียงและวิดีโอออฟไลน์ฟรี">
-<meta property="og:description" content="รัน OpenAI Whisper บนเครื่องของคุณ ไฟล์เสียงจะอยู่บนคอมพิวเตอร์ของคุณ ไม่ต้องสร้างบัญชี รองรับ 14 รูปแบบผลลัพธ์ ถอดเสียงแบบเรียลไทม์, ระบุผู้พูด, ดาวน์โหลดจาก YouTube ฟรี ภายใต้ลิขสิทธิ์ BSD-3-Clause สำหรับ Windows, macOS และ Linux">
+<meta property="og:description" content="เปลี่ยนไฟล์เสียงและวิดีโอเป็นข้อความและคำบรรยาย SRT บน Windows, macOS หรือ Linux ถอดเสียงบนเครื่องได้โดยไม่ต้องมีบัญชีและไม่ต้องอัปโหลดเสียง">
 <meta property="og:url" content="https://whisper-transcriber-suite.com/th/">
 <meta property="og:image" content="https://whisper-transcriber-suite.com/assets/social-card-2026-09b.png">
 <meta property="og:image:width" content="1200">
@@ -72,7 +72,7 @@
 <meta property="og:locale" content="th_TH">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Whisper Transcriber Suite — ถอดเสียงและวิดีโอออฟไลน์ฟรี">
-<meta name="twitter:description" content="รัน OpenAI Whisper บนเครื่องของคุณ ไฟล์เสียงจะอยู่บนคอมพิวเตอร์ของคุณ ไม่ต้องสร้างบัญชี รองรับ 14 รูปแบบผลลัพธ์ ถอดเสียงแบบเรียลไทม์, ระบุผู้พูด และดาวน์โหลดจาก YouTube">
+<meta name="twitter:description" content="เปลี่ยนไฟล์เสียงและวิดีโอเป็นข้อความและคำบรรยาย SRT บน Windows, macOS หรือ Linux ถอดเสียงบนเครื่องได้โดยไม่ต้องมีบัญชีและไม่ต้องอัปโหลดเสียง">
 <meta name="twitter:image" content="https://whisper-transcriber-suite.com/assets/social-card-2026-09b.png">
 
 <link rel="icon" href="/assets/logo.svg" type="image/svg+xml">
@@ -82,7 +82,7 @@
 
 <link rel="preload" href="/assets/shots/transcribe.webp" as="image" type="image/webp" imagesrcset="/assets/shots/transcribe-640.webp 640w, /assets/shots/transcribe.webp 1180w" imagesizes="(max-width: 1080px) 72vw, 480px">
 <script src="/js/motion-init.js?v=20260927b"></script>
-<link rel="stylesheet" href="/styles.css?v=20261219storebadge">
+<link rel="stylesheet" href="/styles.css?v=20261219home">
 
 <script type="application/ld+json">
 {
@@ -143,7 +143,7 @@
         "แปลงเสียงเป็นข้อความออฟไลน์ด้วย faster-whisper, whisper.cpp หรือ NVIDIA Parakeet",
         "14 รูปแบบไฟล์ถอดเสียง รวมถึง SRT, VTT, DOCX และ PDF",
         "ถอดเสียงจากไมโครโฟนและเสียงระบบแบบเรียลไทม์",
-        "การแยกผู้พูดพร้อมไทม์สแตมป์ระดับคำ",
+        "แยกผู้พูด (speaker diarization) พร้อมเวลาประทับระดับคำ",
         "คิวประมวลผลแบบกลุ่ม พร้อมฟังก์ชันหยุดชั่วคราว ทำต่อ และรันใหม่",
         "ดาวน์โหลดวิดีโอและไฟล์เสียงจากเว็บไซต์ที่รองรับโดย yt-dlp",
         "การลดสัญญาณรบกวนแบบปรับเปลี่ยนได้",
@@ -241,22 +241,6 @@
   "mainEntity": [
     {
       "@type": "Question",
-      "name": "จะหาเสียงที่บันทึกไว้หลังจากแอปขัดข้องได้อย่างไร",
-      "acceptedAnswer": {
-        "@type": "Answer",
-        "text": "เปิดแท็บ “สด” เพื่อหาข้อความที่บันทึกไว้หรือทำสำเนาไฟล์เสียงสำหรับถอดเสียง"
-      }
-    },
-    {
-      "@type": "Question",
-      "name": "ถ้าหน่วยความจำของคอมพิวเตอร์ไม่พอ ต้องทำอย่างไร",
-      "acceptedAnswer": {
-        "@type": "Answer",
-        "text": "หากแอปเสนอให้ใช้โมเดลที่เล็กลง ให้ลองอีกครั้งด้วยโมเดลนั้น ข้อความที่บันทึกไว้จะยังอยู่"
-      }
-    },
-    {
-      "@type": "Question",
       "name": "Whisper Transcriber Suite ใช้งานได้ฟรีหรือไม่?",
       "acceptedAnswer": {
         "@type": "Answer",
@@ -268,15 +252,15 @@
       "name": "แอปอัปโหลดไฟล์เสียงหรือวิดีโอของฉันไปที่อื่นหรือไม่?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "ตามค่าเริ่มต้นจะไม่มีการอัปโหลดไฟล์ การถอดเสียงบนคลาวด์จะส่งเสียงไปยังบริการนั้น ไฟล์ → ทำงานออฟไลน์ จะปิดกั้นฟีเจอร์ออนไลน์และคำขออัตโนมัติ"
+        "text": "การถอดเสียงบนเครื่องไม่อัปโหลดเสียง หากเลือกใช้ระบบถอดเสียงบนคลาวด์ ระบบนั้นจะได้รับไฟล์เสียง แอปรุ่นเต็มส่งสถิติการใช้งานตามค่าเริ่มต้น โดยไม่มีเสียงหรือข้อความถอดเสียงรวมอยู่ด้วย ปิดได้ที่ วิธีใช้ → สถิติการใช้งาน"
       }
     },
     {
       "@type": "Question",
-      "name": "แอปรันบนแพลตฟอร์มใดบ้าง?",
+      "name": "ติดตั้งแล้วปลอดภัยไหม?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Windows, macOS และ Linux ไฟล์ดาวน์โหลดที่เผยแพร่คือตัวติดตั้งสำหรับ Windows, ไฟล์ ZIP แบบพกพาสำหรับ Windows และไฟล์ DMG สำหรับ macOS ส่วน Linux รันจากซอร์สโค้ด"
+        "text": "ซอร์สโค้ด รายการปัญหา และบันทึกการเปลี่ยนแปลงเปิดให้ทุกคนดูได้ มีการทดสอบอัตโนมัติบน Windows และ Linux ตัวติดตั้ง Windows ที่ดาวน์โหลดโดยตรงไม่มีลายเซ็นดิจิทัล SmartScreen จึงอาจแสดงคำเตือน ส่วนรุ่น Microsoft Store ที่มีฟีเจอร์น้อยกว่าได้รับการลงลายเซ็นดิจิทัลโดย Microsoft"
       }
     },
     {
@@ -285,6 +269,14 @@
       "acceptedAnswer": {
         "@type": "Answer",
         "text": "ใช่ แอปรุ่นฟรีสำหรับ Windows ผ่านการรับรองของ Microsoft สำหรับแอปใน Microsoft Store แล้ว โดยการรับรองนี้ครอบคลุมเฉพาะแอปรุ่นดังกล่าวเท่านั้น แอปรุ่นนี้ใช้ CPU ในการถอดเสียงจากไฟล์ในเครื่องและเสียงพูดสด ไม่รองรับลิงก์วิดีโอออนไลน์ การเร่งความเร็วด้วย GPU ป้ายผู้พูด เครื่องมือ AI หรือ API หากต้องการใช้แอปฉบับเต็ม ให้ใช้ปุ่มดาวน์โหลดบนเว็บไซต์นี้"
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "แอปรันบนแพลตฟอร์มใดบ้าง?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Windows, macOS และ Linux ไฟล์ดาวน์โหลดที่เผยแพร่คือตัวติดตั้งสำหรับ Windows, ไฟล์ ZIP แบบพกพาสำหรับ Windows และไฟล์ DMG สำหรับ macOS ส่วน Linux รันจากซอร์สโค้ด"
       }
     },
     {
@@ -300,7 +292,7 @@
       "name": "แอปสามารถระบุได้ว่าใครกำลังพูดอยู่หรือไม่?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "ได้ มีการแยกผู้พูดเป็นตัวเลือก (ระบุผู้พูด) พร้อมไทม์สแตมป์ระดับคำและการตัดช่วงเวลา"
+        "text": "ได้ เลือก “ระบุผู้พูด” เพื่อใส่ป้ายกำกับแยกผู้พูด (speaker diarization) นอกจากนี้ยังมีเวลาประทับระดับคำและเลือกตัดคลิปตามช่วงเวลาได้"
       }
     },
     {
@@ -308,7 +300,7 @@
       "name": "แอปสามารถถอดเสียงจากไมโครโฟนหรือเสียงระบบแบบเรียลไทม์ได้หรือไม่?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "ได้ จากแท็บ Live: ไมโครโฟนหรือเสียงระบบ จะถูกถอดเสียงได้ทันทีที่เกิดเสียง"
+        "text": "ใช่, จากแท็บ Live — ไมโครโฟนหรือเสียงระบบ, จะถูกถอดเสียงขึ้นมาทันทีที่ได้ยิน"
       }
     },
     {
@@ -332,7 +324,7 @@
       "name": "แอปสามารถโคลนเสียงและให้พูดข้อความใหม่ได้หรือไม่?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "ได้ ผ่านแท็บ Clone Your เสียงพูด ที่เป็นตัวเลือก โดยใช้ OmniVoice (Apache-2.0) บนเครื่องของคุณเท่านั้น เป็นตัวเลือกที่ปิดไว้เป็นค่าเริ่มต้น คุณสามารถเลือกเปิดใช้งานได้ตอนติดตั้ง"
+        "text": "ใช่, ผ่านแท็บ Clone Your เสียงพูด แบบเลือกใช้ได้, โดยใช้ OmniVoice (Apache-2.0) บนเครื่องของคุณเท่านั้น ปิดอยู่โดยค่าเริ่มต้น; เลือกใช้ได้ตอนติดตั้ง และคุณต้องยืนยันว่าคุณได้รับอนุญาตให้โคลนเสียงอ้างอิงนั้นแล้ว"
       }
     },
     {
@@ -340,7 +332,7 @@
       "name": "สิ่งนี้ต่างจากการเรียก Whisper API โดยตรงอย่างไร?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "แอปรันโมเดลบนเครื่องผ่าน faster-whisper เป็นค่าเริ่มต้น จึงไม่มีค่าใช้จ่าย API ต่อนาทีและไม่มีไฟล์เสียงออกจากเครื่องของคุณ เว้นแต่คุณเลือกเปิดใช้งานแบ็กเอนด์คลาวด์อย่างใดอย่างหนึ่งจากทั้งสองตัวอย่างชัดเจน"
+        "text": "โดยค่าเริ่มต้น โมเดลจะทำงานบนเครื่องของคุณผ่าน faster-whisper จึงไม่มีค่าใช้จ่าย API ต่อนาทีและไม่มีเสียงใดออกจากเครื่องของคุณ — เว้นแต่คุณจะเลือกใช้แบ็กเอนด์คลาวด์หนึ่งในสองตัวอย่างชัดแจ้ง"
       }
     },
     {
@@ -348,15 +340,7 @@
       "name": "หลายคนบนเครือข่ายเดียวกันสามารถใช้งานแอปได้โดยไม่ต้องติดตั้งบนทุกเครื่องหรือไม่?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "ได้ โหมดการเข้าถึงทางเว็บ/LAN จะเปลี่ยนเครื่องนี้ให้เป็นหน้าถอดเสียงที่อุปกรณ์อื่นๆ บนเครือข่ายสามารถใช้งานได้"
-      }
-    },
-    {
-      "@type": "Question",
-      "name": "มีอะไรใหม่ในเวอร์ชัน 2.3?",
-      "acceptedAnswer": {
-        "@type": "Answer",
-        "text": "ปุ่มรูปโลกเหนือแท็บช่วยเปลี่ยนภาษาของอินเทอร์เฟซ และตอนนี้ภาษาเปอร์เซีย อาหรับ และฮีบรูใช้งานบน macOS ได้แล้วด้วย บน Mac ที่ใช้ชิป M-series Whisper ทำงานบน GPU ผ่าน MLX ของ Apple ข้อความถอดเสียงที่เสร็จแล้วสามารถบันทึกเป็นโน้ตใน Obsidian หรือส่งไปยัง webhook เช่น n8n ได้ เซิร์ฟเวอร์ในตัวป้องกันการดาวน์โหลดจากลิงก์ที่ไม่ปลอดภัยและหน่วงเวลาการลองรหัสผ่านผิด การดาวน์โหลดจะไม่เขียนทับไฟล์ที่มีชื่อเดียวกัน คำบรรยายสดยังคงอยู่แม้โปรแกรมขัดข้อง และใช้ Groq ได้ในคลิกเดียวที่การตั้งค่าขั้นสูง → AI แก้ไขบั๊กไปแล้วมากกว่า 107 รายการ เวอร์ชัน 2.2 เพิ่มตัวเลือกความแม่นยำ Fast, Balanced หรือ Best โมเดลที่ฝึกมาสำหรับภาษาเดียว การเข้าถึงผ่านโทรศัพท์ด้วยรหัส QR และหน้าต่างแบบขวาไปซ้ายบน Windows เวอร์ชัน 2.1 เพิ่มอินเทอร์เฟซ 42 ภาษา การระบุผู้พูดที่เชื่อถือได้ และการบันทึกที่ปลอดภัยขึ้น ส่วนเวอร์ชัน 2.0 เพิ่มการแสดงความเร็วและเวลาที่เหลือของคิว การสร้างวิดีโอพร้อมคำบรรยายจากลิงก์ ข้อความถอดเสียงในหน้าเว็บออฟไลน์หน้าเดียว โหมดทำงานออฟไลน์ที่ตรวจสอบได้ และการแปลเป็นภาษาอังกฤษ"
+        "text": "ใช่ — โหมดการเข้าถึง Web/LAN จะเปลี่ยนเครื่องนี้ให้กลายเป็นหน้าถอดเสียงที่อุปกรณ์อื่นๆ บนเครือข่ายเข้ามาใช้งานได้"
       }
     },
     {
@@ -364,12 +348,12 @@
       "name": "แอปสามารถเปลี่ยนลิงก์วิดีโอให้เป็นวิดีโอพร้อมคำบรรยายได้หรือไม่?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "ได้ ในแท็บ ดาวน์โหลดวิดีโอ ให้ติ๊ก สร้างวิดีโอพร้อมคำบรรยาย: แอปจะดาวน์โหลดวิดีโอ ถอดเสียงด้วย Whisper และฝังคำบรรยายลงไปด้วย ffmpeg สร้างไฟล์ที่มีชื่อตามวิดีโอพร้อม -subbed.mp4 ไฟล์ดาวน์โหลดและไฟล์ถอดเสียงจะถูกเก็บไว้ และจะไม่มีการเขียนทับไฟล์ -subbed.mp4 ที่มีอยู่แล้ว"
+        "text": "ใช่ ในแท็บ ดาวน์โหลดวิดีโอ ให้ติ๊ก สร้างวิดีโอพร้อมคำบรรยาย: แอปจะดาวน์โหลดวิดีโอ, ถอดเสียงด้วย Whisper และเผาคำบรรยายลงไปด้วย ffmpeg, สร้างไฟล์ที่มีชื่อตามวิดีโอพร้อม -subbed.mp4 ไฟล์ที่ดาวน์โหลดและผลถอดเสียงจะถูกเก็บไว้ และจะไม่มีการเขียนทับไฟล์ -subbed.mp4 ที่มีอยู่แล้วเด็ดขาด"
       }
     },
     {
       "@type": "Question",
-      "name": "ฉันสามารถตัดการเชื่อมต่อเครือข่ายของแอปได้อย่างสมบูรณ์หรือไม่?",
+      "name": "“ทำงานออฟไลน์” ปิดกั้นอะไรบ้าง?",
       "acceptedAnswer": {
         "@type": "Answer",
         "text": "ไฟล์ → ทำงานออฟไลน์ จะปิดกั้นฟีเจอร์ออนไลน์และการตรวจสอบอัตโนมัติ เลือก ตรวจสอบออฟไลน์ตอนนี้ เพื่อยืนยัน คุณยังเปิดการแชร์ผ่านเครือข่ายภายในไว้ได้ เมื่อออนไลน์ แอปฉบับเต็มจะตรวจสอบการตั้งค่าและการอัปเดต รวมทั้งส่งสถิติการใช้งานด้วยตามค่าเริ่มต้น (วิธีใช้ → สถิติการใช้งาน) ส่วนแอปรุ่น Microsoft Store จะไม่ตรวจสอบการตั้งค่าหรือการอัปเดตเอง และจะส่งสถิติการใช้งานก็ต่อเมื่อคุณเปิดใช้งานเท่านั้น"
@@ -380,37 +364,107 @@
       "name": "ฉันจะติดต่อโครงการนี้ได้อย่างไร?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "บันทึกข้อผิดพลาดและคำขอฟีเจอร์ใหม่ให้ส่งไปที่ GitHub Issues คำถามต่างๆ ให้ไปที่ GitHub Discussions และเรื่องอื่นๆ ทางอีเมล (ที่อยู่จะแสดงเมื่อร้องขอในส่วนติดต่อ) รายงานปัญหาด้านความปลอดภัยให้ส่งผ่านการรายงานช่องโหว่แบบส่วนตัวของ GitHub"
+        "text": "รายงานบั๊กและขอฟีเจอร์ใหม่ไปที่ GitHub Issues, ถามคำถามได้ที่ Discussions, และเรื่องอื่นๆ ทางอีเมล (จะแสดงที่อยู่เมื่อร้องขอใน ส่วนติดต่อ) รายงานความปลอดภัยให้ส่งผ่านการรายงานช่องโหว่แบบส่วนตัวของ GitHub"
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "จะหาเสียงที่บันทึกไว้หลังจากแอปขัดข้องได้อย่างไร",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "เปิดแท็บ “สด” เพื่อหาข้อความที่บันทึกไว้หรือทำสำเนาไฟล์เสียงสำหรับถอดเสียง"
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "ถ้าหน่วยความจำของคอมพิวเตอร์ไม่พอ ต้องทำอย่างไร",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "หากแอปเสนอให้ใช้โมเดลที่เล็กลง ให้ลองอีกครั้งด้วยโมเดลนั้น ข้อความที่บันทึกไว้จะยังอยู่"
       }
     }
   ]
 }
 </script>
-<link rel="stylesheet" href="/tour.css?v=20261031a">
+<link rel="stylesheet" href="/tour.css?v=20261219h">
+<script src="/js/tour.js?v=20261219f" defer></script>
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
   "@type": "VideoObject",
   "@id": "https://whisper-transcriber-suite.com/tour/#video",
-  "name": "Whisper Transcriber Suite: free offline transcription, full tour",
-  "description": "ทำความรู้จักแอปถอดเสียงออฟไลน์ฟรีในวิดีโอ 13 นาที พร้อมเสียงบรรยายภาษาอังกฤษและคำบรรยาย 13 ภาษา",
-  "thumbnailUrl": "https://whisper-transcriber-suite.com/assets/tour-thumbnail.jpg",
-  "uploadDate": "2026-10-30",
+  "name": "แนะนำแอปฉบับเต็ม",
+  "description": "ทำความรู้จัก Whisper Transcriber Suite ใน 13 นาที",
+  "thumbnailUrl": "https://whisper-transcriber-suite.com/assets/tour/pfnjrinmayA.webp",
+  "uploadDate": "2026-10-29",
   "duration": "PT13M16S",
   "embedUrl": "https://www.youtube-nocookie.com/embed/pfnjrinmayA",
-  "contentUrl": "https://www.youtube.com/watch?v=pfnjrinmayA",
   "inLanguage": "en",
-  "isAccessibleForFree": true,
-  "publisher": {
-    "@id": "https://whisper-transcriber-suite.com/#org"
-  },
-  "author": {
-    "@id": "https://whisper-transcriber-suite.com/#org"
-  }
+  "isAccessibleForFree": true
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "VideoObject",
+  "@id": "https://whisper-transcriber-suite.com/tour/#g5FNUlISvVA",
+  "name": "เริ่มใช้ในหนึ่งนาที",
+  "description": "พบกับ Whisper Transcriber Suite 2.6",
+  "thumbnailUrl": "https://whisper-transcriber-suite.com/assets/tour/g5FNUlISvVA.webp",
+  "uploadDate": "2026-12-18",
+  "duration": "PT1M",
+  "embedUrl": "https://www.youtube-nocookie.com/embed/g5FNUlISvVA",
+  "inLanguage": "en",
+  "isAccessibleForFree": true
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "VideoObject",
+  "@id": "https://whisper-transcriber-suite.com/tour/#1Jih3YbyWJQ",
+  "name": "เปลี่ยนลิงก์เป็นวิดีโอพร้อมคำบรรยาย",
+  "description": "เริ่มจากวางลิงก์วิดีโอ",
+  "thumbnailUrl": "https://whisper-transcriber-suite.com/assets/tour/1Jih3YbyWJQ.webp",
+  "uploadDate": "2026-10-29",
+  "duration": "PT20S",
+  "embedUrl": "https://www.youtube-nocookie.com/embed/1Jih3YbyWJQ",
+  "inLanguage": "en",
+  "isAccessibleForFree": true
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "VideoObject",
+  "@id": "https://whisper-transcriber-suite.com/tour/#qR08jTIHiB0",
+  "name": "ถอดเสียงไฟล์เป็นชุด",
+  "description": "ใช้คิวหรือเฝ้าดูไฟล์ใหม่ในโฟลเดอร์",
+  "thumbnailUrl": "https://whisper-transcriber-suite.com/assets/tour/qR08jTIHiB0.webp",
+  "uploadDate": "2026-12-18",
+  "duration": "PT28S",
+  "embedUrl": "https://www.youtube-nocookie.com/embed/qR08jTIHiB0",
+  "inLanguage": "en",
+  "isAccessibleForFree": true
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "VideoObject",
+  "@id": "https://whisper-transcriber-suite.com/tour/#rc_vORc1-i8",
+  "name": "เก็บไฟล์บันทึกเสียงไว้เป็นส่วนตัว",
+  "description": "เสียงของคุณยังคงอยู่บนแล็ปท็อปของคุณ",
+  "thumbnailUrl": "https://whisper-transcriber-suite.com/assets/tour/rc_vORc1-i8.webp",
+  "uploadDate": "2026-10-29",
+  "duration": "PT23S",
+  "embedUrl": "https://www.youtube-nocookie.com/embed/rc_vORc1-i8",
+  "inLanguage": "en",
+  "isAccessibleForFree": true
 }
 </script>
 </head>
-<body>
+<body class="home">
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
   <defs>
@@ -440,7 +494,7 @@
       <img class="brand-logo" src="/assets/logo.svg" alt="" width="32" height="32"> <span class="brand-name">Whisper Transcriber Suite</span>
     </a>
     <nav class="site-nav" aria-label="หลัก">
-      <a href="#showreel">แนะนำ</a> <a href="#features">ฟีเจอร์</a> <a href="#how-it-works">วิธีการทำงาน</a> <a href="/th/try/">ลองใช้</a> <a href="#download">ดาวน์โหลด</a> <a href="#compare">เปรียบเทียบ</a> <a href="#faq">คำถามที่พบบ่อย</a> <a href="#contact">ติดต่อ</a>
+      <a href="#showreel">แนะนำ</a> <a href="#features">ฟีเจอร์</a> <a href="#how-it-works">วิธีการทำงาน</a> <a href="#compare">เปรียบเทียบ</a> <a href="#faq">คำถามที่พบบ่อย</a> <a href="#contact">ติดต่อ</a>
     </nav>
     <div class="header-cta">
       <!-- i18n:english:start --><a class="btn btn-ghost btn-sm lang-en" href="/?lang=en" hreflang="en" lang="en" dir="ltr" data-lang-pick="en" translate="no">English</a><!-- i18n:english:end -->
@@ -515,20 +569,20 @@
 
     <div class="wrap hero-grid">
       <div class="hero-copy">
-        <p class="kicker reveal" style="--d:0"><span class="kicker-dot" aria-hidden="true"></span>ฟรีและโอเพนซอร์ส · BSD-3-Clause · <span data-auto="version">v2.6.0</span></p>
-        <p class="eyebrow reveal">ใส่เสียง ได้ข้อความ</p>
+        <p class="kicker"><span class="kicker-dot" aria-hidden="true"></span>ฟรีและโอเพนซอร์ส · BSD-3-Clause · <span data-auto="version">v2.6.0</span></p>
         <h1 class="hero-title" id="hero-title">
-          <span class="line"><span class="rise" style="--d:1">ถอดเสียงด้วย Whisper</span></span> <span class="line"><span class="rise" style="--d:2">ฟรีแบบออฟไลน์</span></span> <span class="line"><span class="rise grad-text" style="--d:3">บนคอมพิวเตอร์ของคุณ</span></span>
+          <span class="line"><span class="headline">ถอดเสียงด้วย Whisper</span></span> <span class="line"><span class="headline">ฟรีแบบออฟไลน์</span></span> <span class="line"><span class="headline grad-text">บนคอมพิวเตอร์ของคุณ</span></span>
         </h1>
-        <p class="hero-lede reveal" style="--d:4">แปลงเสียงหรือวิดีโอเป็นข้อความและคำบรรยายบนคอมพิวเตอร์ของคุณ ถอดเสียงในเครื่องได้โดยไม่ต้องมีบัญชี แอปจะดาวน์โหลดโมเดลรู้จำเสียงพูดเพียงครั้งเดียวเมื่อคุณถอดเสียงครั้งแรก</p>
-        <div class="hero-actions reveal" style="--d:5">
-          <a class="btn btn-primary btn-lg" data-os-cta data-auto-href="installer" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.6.0/WhisperTranscriberSuite-Installer-Windows-v2.6.0.exe" rel="noopener"> <svg class="i" aria-hidden="true"><use href="#i-download"/></svg><span data-os-label>ดาวน์โหลดสำหรับ Windows</span> </a> <a class="btn btn-ghost btn-lg" href="#showreel">ดูวิธีใช้<svg class="i i-trail" aria-hidden="true"><use href="#i-arrow"/></svg></a> <a class="btn btn-ghost btn-lg" href="/example/">ดูตัวอย่างข้อความถอดเสียง</a>
+        <p class="hero-lede">เปลี่ยนไฟล์เสียงและวิดีโอเป็นข้อความและคำบรรยาย SRT บน Windows, macOS หรือ Linux ถอดเสียงบนเครื่องได้โดยไม่ต้องมีบัญชีและไม่ต้องอัปโหลดเสียง</p>
+        <div class="hero-actions">
+          <a class="btn btn-primary btn-lg" data-os-cta data-auto-href="installer" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.6.0/WhisperTranscriberSuite-Installer-Windows-v2.6.0.exe" rel="noopener"> <svg class="i" aria-hidden="true"><use href="#i-download"/></svg><span data-os-label>ดาวน์โหลดสำหรับ Windows</span> </a> <a class="btn btn-ghost btn-lg" href="/example/">ดูตัวอย่างผลงาน</a> <a class="try-link" href="/th/try/">ลองใช้ในเบราว์เซอร์</a>
         </div>
-        <ul class="proof reveal" style="--d:6" aria-label="ภาพรวม">
-          <li><strong data-count="14">14</strong><span>รูปแบบข้อความถอดเสียง</span></li>
-          <li><strong data-auto="downloads">25,600+</strong><span>การดาวน์โหลดจนถึงตอนนี้</span></li>
-          <li><strong>0</strong><span>การอัปโหลดเสียงโดยค่าเริ่มต้น</span></li>
-          <li><strong>$0</strong><span>ตลอดไป</span></li>
+        <p class="installer-note" data-installer-note>ตัวติดตั้ง <span data-auto="size-installer">~241&nbsp;MB</span> · ดาวน์โหลดโมเดลถอดเสียงครั้งเดียวเมื่อเริ่มใช้</p>
+        <ul class="proof" aria-label="ภาพรวม">
+          <li class="store-proof"><a href="https://apps.microsoft.com/detail/9P2LJD875RBF" rel="noopener"><img src="/assets/microsoft-store.svg" alt="Microsoft Store" translate="no" width="132" height="36"></a><span>รุ่น Microsoft Store ผ่านการรับรองจาก Microsoft และมีฟีเจอร์น้อยกว่าแอปรุ่นเต็ม</span></li>
+          <li>ดาวน์โหลด <strong data-auto="downloads">25,600+</strong> ครั้ง</li>
+          <li><a href="https://github.com/Milomilo777/whisper-transcriber-suite" rel="noopener">ซอร์สโค้ดบน GitHub</a></li>
+          <li>เมนูแอปรองรับ 42 ภาษา</li>
         </ul>
       </div>
 
@@ -549,7 +603,7 @@
           <div class="float-layer l-pop2">
             <div class="chip-card srt-card">
               <p class="srt-ts">00:00:04,120 → 00:00:06,880</p>
-              <p class="srt-line"><span data-hero-typer>ไฟล์เสียงของคุณจะอยู่บนคอมพิวเตอร์ของคุณ</span><span class="caret"></span></p>
+              <p class="srt-line"><span data-hero-typer>Whisper ทำงานบนคอมพิวเตอร์ของคุณเอง</span><span class="caret"></span></p>
             </div>
           </div>
           <div class="float-layer l-pop3">
@@ -576,36 +630,22 @@
         </li>
         <li class="step">
           <span class="step-num" aria-hidden="true">2</span>
-          <p><strong>เลือกระดับคุณภาพ</strong> เริ่มด้วย “เร็ว” แอปจะแสดงขนาดโมเดลให้ดูก่อน</p>
+          <p><strong>เลือกระดับความแม่นยำ</strong> เริ่มที่ “เร็ว” แอปจะแสดงขนาดโมเดลให้ดูก่อน</p>
         </li>
         <li class="step">
           <span class="step-num" aria-hidden="true">3</span>
-          <p><strong>ถอดเสียงครั้งแรก</strong> ลากไฟล์มาวางแล้วคลิก “ถอดเสียง” หรือลองใช้คลิปตัวอย่างในแอป</p>
+          <p><strong>ถอดเสียงไฟล์แรก</strong> ลากไฟล์วิดีโอหรือเสียงมาวาง แล้วคลิก “ถอดเสียง” แอปจะบันทึกข้อความและคำบรรยาย SRT ไว้ในโฟลเดอร์เดียวกับไฟล์ต้นฉบับ</p>
         </li>
       </ol>
-    </div>
-  </section>
-
-  <!-- ============ TRY IN THE BROWSER ============ -->
-  <section class="try-strip" aria-labelledby="try-strip-title">
-    <div class="wrap">
       <div class="try-strip-card">
         <div class="try-strip-copy">
-          <p class="eyebrow">ไม่ต้องติดตั้ง</p>
           <h2 id="try-strip-title">ลองใช้ในเบราว์เซอร์ของคุณ</h2>
-          <p>ลากไฟล์ที่ยาวไม่เกิน 10 นาทีมาวางที่นี่ (5 นาทีบนโทรศัพท์) หากไฟล์ยาวกว่านี้ ให้ใช้<a href="#download">แอปเดสก์ท็อป</a></p>
+          <p>ไฟล์ของคุณยังคงอยู่บนอุปกรณ์ของคุณ ใช้ได้สูงสุด 10 นาทีต่อไฟล์ (5 นาทีบนโทรศัพท์) หากไฟล์ยาวกว่านี้ ให้ใช้<a href="#download">แอปเดสก์ท็อป</a></p>
         </div>
         <a class="btn btn-primary btn-lg" style="white-space: normal; text-align: center; line-height: 1.2" href="/th/try/">ลองใช้ Whisper ออนไลน์<svg class="i i-trail" aria-hidden="true"><use href="#i-arrow"/></svg></a>
       </div>
     </div>
   </section>
-
-  <!-- ============ MARQUEE ============ -->
-  <div class="marquee" aria-hidden="true">
-    <div class="marquee-track">
-      <span>faster-whisper</span> <span>whisper.cpp</span> <span>NVIDIA Parakeet</span> <span>large-v3</span> <span>large-v3-turbo</span> <span>distil-large-v3.5</span> <span>SRT</span> <span>VTT</span> <span>DOCX</span> <span>PDF</span> <span>yt-dlp</span> <span>การแยกเสียงผู้พูด</span> <span>ไมโครโฟนสด</span> <span>การโคลนเสียงพูด</span> <span>faster-whisper</span> <span>whisper.cpp</span> <span>NVIDIA Parakeet</span> <span>large-v3</span> <span>large-v3-turbo</span> <span>distil-large-v3.5</span> <span>SRT</span> <span>VTT</span> <span>DOCX</span> <span>PDF</span> <span>yt-dlp</span> <span>การแยกเสียงผู้พูด</span> <span>ไมโครโฟนสด</span> <span>การโคลนเสียงพูด</span>
-    </div>
-  </div>
 
   <!-- ============ SHOWREEL (3D carousel) ============ -->
   <section class="section showreel" id="showreel" aria-labelledby="reel-title">
@@ -617,7 +657,6 @@
         <p class="section-lede">วางไฟล์ เลือกตัวเลือก แล้วกดถอดเสียง ส่วนอื่นๆ — คิว การดาวน์โหลด การบันทึกสด การโคลนเสียง และการแชร์ผ่าน LAN — อยู่ห่างไปเพียงแท็บเดียว ลากวงแหวน หรือใช้ลูกศร</p>
       </header>
 
-      <figure class="promo sr"><img src="/assets/promo/showreel-still.webp" data-still="/assets/promo/showreel-still.webp" data-anim="/assets/promo/showreel.svg" alt="แอนิเมชัน: บทสัมภาษณ์พร้อมผู้พูดสองคนที่มีป้ายกำกับ บรรยายเป็นคำบรรยายพร้อมเวลา ลิงก์วิดีโอเปลี่ยนเป็นวิดีโอพร้อมคำบรรยาย แคปชันสดจากไมโครโฟน และข้อความถอดเสียงที่บันทึกไว้ข้างไฟล์เป็น SRT, VTT, DOCX และ PDF" width="1280" height="640" loading="lazy" decoding="async"></figure>
 
       <div class="reel" data-reel>
         <div class="reel-viewport" data-reel-viewport>
@@ -634,7 +673,7 @@
           <button class="reel-btn" type="button" data-reel-prev aria-label="หน้าจอก่อนหน้า"><svg class="i" aria-hidden="true"><use href="#i-left"/></svg></button>
           <div class="reel-meta" aria-live="off" data-reel-live>
             <p class="reel-title" data-reel-title>ถอดเสียง</p>
-            <p class="reel-caption" data-reel-caption>เป้าหมายการวาง ตัวเลือกเอนจิน โมเดลและภาษา ตัวเลือกป้ายกำกับผู้พูดและไทม์สแตมป์ระดับคำ</p>
+            <p class="reel-caption" data-reel-caption>พื้นที่วางไฟล์ ตัวเลือกภาษา และระดับ “ความแม่นยำ” ส่วนที่เหลืออยู่ใต้ “ตัวเลือกเพิ่มเติม”</p>
           </div>
           <button class="reel-btn" type="button" data-reel-next aria-label="หน้าจอถัดไป"><svg class="i" aria-hidden="true"><use href="#i-right"/></svg></button>
         </div>
@@ -643,255 +682,33 @@
     </div>
   </section>
 
-  <section class="tour-card-section">
-    <div class="tour-card">
-      <div class="tour-player" data-tour-player>
-        <button class="tour-load" type="button" data-tour-load aria-label="ชมวิดีโอแนะนำการใช้งาน 13 นาที">
-          <img src="/assets/tour-thumbnail.jpg" alt="" width="1280" height="720" loading="lazy">
-          <span class="tour-play" aria-hidden="true">&#9654;</span>
-        </button>
-      </div>
-      <p>วิดีโอแนะนำ Whisper Transcriber Suite ความยาว 13 นาที</p>
-      <a href="/tour/">ทุกบท</a>
-    </div>
-  </section>
-
-  <!-- ============ WHAT'S NEW IN 2.5 (AND 2.3, 2.2, 2.1, 2.0) ============ -->
-  <section class="section whatsnew" id="whats-new" aria-labelledby="new-title">
+  <section class="tour-card-section" aria-labelledby="videos">
     <div class="wrap">
-      <div data-release="2.6.0">
-        <header class="section-head">
-          <h2 id="new-title">มีอะไรใหม่ใน 2.6 <span class="h2-soft">ตั้งแต่การบันทึกเสียงจนถึงคำบรรยายฉบับสมบูรณ์</span></h2>
-        </header>
-        <div class="new-grid">
-          <article class="new-card" data-release-feature="recording-recovery">
-            <h3>การบันทึกเสียงที่หยุดกลางคัน</h3>
-            <p>หลังจากโปรแกรมขัดข้อง ให้เปิดแท็บ <b>สด</b> แล้วมองหาวันที่และระยะเวลาของการบันทึกเสียง เปิดโฟลเดอร์เพื่อดูข้อความที่บันทึกไว้ หรือบันทึกสำเนาไฟล์เสียงเพื่อนำไปถอดเสียง</p>
-          </article>
-          <article class="new-card" data-release-feature="storage-drive">
-            <h3>เลือกไดรฟ์สำหรับเก็บโมเดลและไฟล์ชั่วคราว</h3>
-            <p>เลือกไดรฟ์ใน <b>เริ่มต้นอย่างรวดเร็ว</b> หากต้องการย้ายไฟล์ที่มีอยู่ ให้เลือก <b>การตั้งค่าขั้นสูง → ย้ายไฟล์…</b> แล้วเปิดแอปใหม่หากมีข้อความแจ้งให้ทำ</p>
-          </article>
-          <article class="new-card" data-release-feature="flagged-lines">
-            <h3>ดูเหตุผลที่บรรทัดนั้นถูกทำเครื่องหมาย</h3>
-            <p>เลื่อนตัวชี้เมาส์ไปที่บรรทัดที่ถูกทำเครื่องหมาย หรือใช้แป้นพิมพ์เลือกบรรทัดนั้น ปุ่ม F8 จะเลื่อนไปตามผลการค้นหาปัจจุบัน</p>
-          </article>
-          <article class="new-card">
-            <h3>บันทึกเสียงต่อได้แม้ปิดหน้าจอ</h3>
-            <p>แอปจะขอให้คอมพิวเตอร์ไม่เข้าสู่โหมดพักขณะทำงาน แอปจะแสดงคำเตือนหากการบันทึกเสียงอาจมีบางช่วงขาดหายไป</p>
-          </article>
-          <article class="new-card">
-            <h3>คัดลอกข้อความถอดเสียงทั้งหมด</h3>
-            <p>เลือก <b>ส่งออกย่อหน้า → คัดลอกข้อความถอดเสียงทั้งหมด</b> ข้อความที่คัดลอกจะรวมชื่อผู้พูด การแก้ไขที่ยังไม่ได้บันทึก และบรรทัดที่ถูกซ่อนจากผลการค้นหา</p>
-          </article>
-          <article class="new-card">
-            <h3>ปรับการแบ่งบรรทัดของคำบรรยาย</h3>
-            <p>ดูตัวอย่างและปรับใช้การแบ่งบรรทัดใน SRT, WebVTT และ ASS โดยไม่เปลี่ยนเวลาแสดงคำบรรยาย คุณสามารถเลิกทำการเปลี่ยนแปลงได้</p>
-          </article>
-          <article class="new-card">
-            <h3>ลองใหม่ด้วยโมเดลขนาดเล็กลง</h3>
-            <p>เมื่อเกิดข้อผิดพลาดเกี่ยวกับหน่วยความจำ แอปอาจเสนอให้ใช้โมเดล Whisper ขนาดเล็กลง ยืนยันเพื่อเริ่มงานถอดเสียงใหม่โดยใช้ชื่อไฟล์ผลลัพธ์ใหม่ ข้อความที่บันทึกไว้จะยังคงอยู่</p>
-          </article>
-          <article class="new-card">
-            <h3>ทำงานต่อจากที่ค้างไว้</h3>
-            <p>แอปจะตรวจสอบว่าความคืบหน้าที่บันทึกไว้ยังตรงกับไฟล์บันทึกเสียงหรือไม่ หากการบันทึกผลขัดแย้งกับไฟล์ที่มีการแก้ไขจากที่อื่น ให้ตรวจสอบคิวงานเพื่อหาข้อความถอดเสียงที่กู้คืนไว้</p>
-          </article>
-        </div>
+      <h2 id="videos">ดูการใช้งานจริง</h2>
+      <p>วิดีโอภาษาอังกฤษพร้อมคำบรรยาย YouTube จะโหลดเมื่อคุณกดเล่น</p>
+      <div class="screening">
+      <a class="watch" href="https://www.youtube.com/watch?v=pfnjrinmayA" data-tour-load="pfnjrinmayA">
+        <span class="poster"><img src="/assets/tour/pfnjrinmayA.webp" alt="" width="1280" height="720" loading="lazy"><span aria-hidden="true">&#9654;</span></span>
+        <div class="watch-info"><div><strong>แนะนำแอปฉบับเต็ม</strong></div> <bdi translate="no">13:16</bdi></div>
+      </a>
+      <a class="watch" href="https://www.youtube.com/watch?v=g5FNUlISvVA" data-tour-load="g5FNUlISvVA">
+        <span class="poster"><img src="/assets/tour/g5FNUlISvVA.webp" alt="" width="320" height="180" loading="lazy"><span aria-hidden="true">&#9654;</span></span>
+        <div class="watch-info"><div><strong>เริ่มใช้ในหนึ่งนาที</strong></div> <bdi translate="no">1:00</bdi></div>
+      </a>
+      <a class="watch upright" href="https://www.youtube.com/watch?v=1Jih3YbyWJQ" data-tour-load="1Jih3YbyWJQ">
+        <span class="poster"><img src="/assets/tour/1Jih3YbyWJQ.webp" alt="" width="288" height="512" loading="lazy"><span aria-hidden="true">&#9654;</span></span>
+        <div class="watch-info"><div><strong>เปลี่ยนลิงก์เป็นวิดีโอพร้อมคำบรรยาย</strong></div> <bdi translate="no">0:20</bdi></div>
+      </a>
+      <a class="watch" href="https://www.youtube.com/watch?v=qR08jTIHiB0" data-tour-load="qR08jTIHiB0">
+        <span class="poster"><img src="/assets/tour/qR08jTIHiB0.webp" alt="" width="320" height="180" loading="lazy"><span aria-hidden="true">&#9654;</span></span>
+        <div class="watch-info"><div><strong>ถอดเสียงไฟล์เป็นชุด</strong></div> <bdi translate="no">0:28</bdi></div>
+      </a>
+      <a class="watch upright" href="https://www.youtube.com/watch?v=rc_vORc1-i8" data-tour-load="rc_vORc1-i8">
+        <span class="poster"><img src="/assets/tour/rc_vORc1-i8.webp" alt="" width="288" height="512" loading="lazy"><span aria-hidden="true">&#9654;</span></span>
+        <div class="watch-info"><div><strong>เก็บไฟล์บันทึกเสียงไว้เป็นส่วนตัว</strong></div> <bdi translate="no">0:23</bdi></div>
+      </a>
       </div>
-      <div class="release-gap">
-        <header class="section-head">
-          <h2 id="previous-release-title">มีอะไรใหม่ใน 2.5 <span class="h2-soft">ทำงานกับข้อความถอดเสียงได้หลากหลายยิ่งขึ้น</span></h2>
-          <p class="section-lede">เลือกแทร็กเสียง กู้คืนเสียงจากไฟล์บันทึกเสียงที่เสียหาย และแก้ไขหรือเปรียบเทียบข้อความถอดเสียง รุ่นนี้ยังเพิ่มการเชื่อมต่อกับผู้ช่วย AI ผ่านระบบภายในเครื่องและการจำกัดอุณหภูมิ GPU พร้อมแก้ไขข้อบกพร่องกว่า 60 รายการ</p>
-        </header>
-        <div class="new-grid">
-          <article class="new-card">
-            <h3>เลือกแทร็กเสียง</h3>
-            <p>หากไฟล์มีแทร็กเสียงหลายแทร็ก ให้เลือกแทร็กที่ต้องการถอดเสียง เช่น แทร็กเสียงภาษาต้นฉบับหรือแทร็กเสียงพากย์</p>
-          </article>
-          <article class="new-card">
-            <h3>กู้คืนเสียงจากไฟล์ที่เสียหาย</h3>
-            <p>บันทึกส่วนของเสียงที่ยังอ่านได้เป็นไฟล์สำเนาชั่วคราว แล้วเลือกว่าจะลองถอดเสียงจากไฟล์นี้อีกครั้งหรือไม่</p>
-          </article>
-          <article class="new-card">
-            <h3>แก้ไขข้อความถอดเสียง พร้อมเลิกทำและทำซ้ำ</h3>
-            <p>เลิกทำหรือทำซ้ำการแก้ไขในหน้าต่างดูข้อความถอดเสียง แบ่งคำบรรยาย ณ ตำแหน่งข้อความที่เลือก หรือรวมคำบรรยายที่อยู่ติดกันและสามารถรวมได้</p>
-          </article>
-          <article class="new-card">
-            <h3>อ่านและส่งออกย่อหน้า</h3>
-            <p>สลับไปที่มุมมองการอ่านเพื่ออ่านข้อความถอดเสียงแบบแบ่งย่อหน้า และบันทึกข้อความในรูปแบบย่อหน้าเดิมเป็นข้อความธรรมดาหรือ Markdown ได้</p>
-          </article>
-          <article class="new-card">
-            <h3>เปรียบเทียบผลจากการถอดเสียงใหม่</h3>
-            <p>ถอดเสียงจากไฟล์เดิมด้วยชุดการตั้งค่าอีกชุด เปรียบเทียบผลทั้งสองชุดแบบเคียงข้างกัน แล้วทำเครื่องหมายผลลัพธ์ที่คุณต้องการ</p>
-          </article>
-          <article class="new-card">
-            <h3>ถอดเสียงด้วยผู้ช่วย AI</h3>
-            <p>เชื่อมต่อผู้ช่วย AI ที่รองรับผ่านเซิร์ฟเวอร์ MCP ในเครื่อง ผู้ช่วย AI สามารถขอให้ Whisper Transcriber Suite ถอดเสียงไฟล์ที่คุณอนุญาตให้เข้าถึงได้</p>
-          </article>
-          <article class="new-card">
-            <h3>จำกัดอุณหภูมิ GPU</h3>
-            <p>กำหนดขีดจำกัดอุณหภูมิ แอปจะลดภาระการทำงานของการ์ดจอ NVIDIA ที่รองรับเมื่ออุณหภูมิสูงขึ้น โดยยังถอดเสียงต่อไป</p>
-          </article>
-          <article class="new-card">
-            <h3>อัปเดตการดาวน์โหลดจาก YouTube</h3>
-            <p>ตัวดาวน์โหลดที่อัปเดตแล้วตรวจสอบได้ดีขึ้นว่ามีรูปแบบวิดีโอและเสียงใดให้ดาวน์โหลดจาก YouTube</p>
-          </article>
-        </div>
-      </div>
-      <header class="section-head release-gap">
-        <h2>มีอะไรใหม่ใน 2.4 <span class="h2-soft">บันทึกการตั้งค่าและตรวจสอบคำบรรยายของคุณ</span></h2>
-      </header>
-      <div class="new-grid">
-        <article class="new-card">
-          <h3>บันทึกชุดการตั้งค่าพร้อมชื่อ</h3>
-          <p>บันทึกตัวเลือกการถอดเสียง ภาษา และโมเดลรวมกันเป็นชุดการตั้งค่าที่ตั้งชื่อไว้ แล้วเลือกใช้ชุดนั้นสำหรับงานอื่น</p>
-        </article>
-        <article class="new-card">
-          <h3>ตรวจสอบคุณภาพคำบรรยาย</h3>
-          <p>ตรวจหาคำบรรยายที่อ่านยากหรือมีเวลาแสดงไม่เหมาะสม เลือกรายการปัญหาที่พบเพื่อข้ามไปยังคำบรรยายนั้นในหน้าต่างแสดงข้อความถอดเสียง</p>
-        </article>
-        <article class="new-card">
-          <h3>จำกัดความเร็วในการดาวน์โหลด</h3>
-          <p>กำหนดขีดจำกัดความเร็วในการดาวน์โหลดวิดีโอ เสียง และคำบรรยายที่รองรับ แอปจะจำค่าที่คุณเลือกไว้</p>
-        </article>
-        <article class="new-card">
-          <h3>เก็บงานที่เสร็จแล้ว</h3>
-          <p>เมื่องานถอดเสียงที่หยุดกลางคันสามารถทำต่อได้ แอปจะเก็บไฟล์ที่ทำเสร็จแล้วไว้และใช้การตั้งค่าจากงานครั้งเดิม</p>
-        </article>
-      </div>
-      <header class="section-head sr release-gap">
-        <h2 id="release-history-title">มีอะไรใหม่ใน 2.3 <span class="h2-soft">ภาษาของคุณ Mac ของคุณ และแอปอื่น ๆ ของคุณ</span></h2>
-        <p class="section-lede">มีปุ่มเลือกภาษาเหนือแถบแท็บ ใช้ Whisper บน GPU ของ Mac ที่ใช้ชิป M-series ได้ ส่งข้อความถอดเสียงไปยัง Obsidian หรือ n8n ได้ มีเซิร์ฟเวอร์ในตัวที่ปลอดภัยยิ่งขึ้น และแก้ไขข้อบกพร่องกว่า 107 รายการ</p>
-      </header>
-
-      <div class="new-grid">
-        <article class="new-card sr">
-          <h3>ปุ่มเปลี่ยนภาษา</h3>
-          <p>ปุ่มรูปโลกเหนือแท็บแสดงภาษาที่แอปกำลังใช้อยู่ และเปิดรายการทุกภาษาโดยแสดงชื่อภาษาในภาษานั้นเอง ตอนนี้ภาษาเปอร์เซีย อาหรับ และฮีบรูใช้งานบน macOS ได้แล้ว รวมถึงภาษาเปอร์เซียและอาหรับบน Linux</p>
-        </article>
-        <article class="new-card sr">
-          <h3>Whisper บน GPU ของ Mac</h3>
-          <p>บน Mac ที่ใช้ชิป M-series Whisper ทำงานบนชิปกราฟิกผ่าน MLX ของ Apple โดยระบบจะเลือกให้อัตโนมัติเมื่อโมเดลมีเวอร์ชัน MLX หากต้องการปิดการใช้งานนี้ ให้เลือก Faster-Whisper ในรายการเอนจิน</p>
-        </article>
-        <article class="new-card sr">
-          <h3>ส่งข้อความถอดเสียงไปยังแอปอื่น</h3>
-          <p>เมื่องานเสร็จ ข้อความถอดเสียงสามารถบันทึกเป็นโน้ตในคลัง Obsidian ของคุณ และส่งข้อความสั้น ๆ ไปยังที่อยู่เว็บ เช่น webhook ของ n8n ได้ เปิดใช้งานได้ที่ <em>การตั้งค่าขั้นสูง → ลักษณะการทำงานของแอป</em></p>
-        </article>
-        <article class="new-card sr">
-          <h3>เซิร์ฟเวอร์ในตัวที่ปลอดภัยขึ้น</h3>
-          <p>ลิงก์ที่ส่งไปยังเซิร์ฟเวอร์การเข้าถึงทางเว็บ / LAN จะถูกดาวน์โหลดผ่านระบบป้องกันที่ปฏิเสธที่อยู่ภายในเครือข่ายของคุณ และจะหน่วงเวลาการลองรหัสผ่านผิดหลังจากลองครบ five ครั้ง</p>
-        </article>
-        <article class="new-card sr">
-          <h3>การดาวน์โหลดไม่กระทบไฟล์เดิม</h3>
-          <p>หากมีไฟล์ชื่อเดียวกันอยู่ในโฟลเดอร์แล้ว ไฟล์ที่ดาวน์โหลดใหม่จะถูกบันทึกเป็น <em>Title (1)</em> โดยไม่แตะต้องไฟล์เดิม ชื่อเรื่องที่ยาวมากจะไม่ทำให้การดาวน์โหลดล้มเหลวอีกต่อไป</p>
-        </article>
-        <article class="new-card sr">
-          <h3>คำบรรยายสดที่ไม่หายเมื่อโปรแกรมขัดข้อง</h3>
-          <p>ทุกประโยคที่เสร็จสมบูรณ์ในแท็บสดจะถูกบันทึกลงดิสก์ก่อนแสดงผล ดังนั้นหากโปรแกรมขัดข้องหรือไฟดับก่อนที่คุณจะบันทึก ข้อความจะไม่สูญหายอีกต่อไป บน Mac แท็บสดจะอธิบายเรื่องสิทธิ์การใช้ไมโครโฟนเมื่อเริ่มรับเสียงครั้งแรก</p>
-        </article>
-        <article class="new-card sr">
-          <h3>ใช้ Groq ได้ในคลิกเดียว</h3>
-          <p>กด <em>ใช้ Groq</em> ที่ <em>การตั้งค่าขั้นสูง → AI</em> แล้วเพิ่มคีย์ Groq ฟรีของคุณ เพื่อสร้างสรุปและคำแปลด้วยโมเดลออนไลน์ที่รวดเร็ว ตอนนี้ตัวเลือก <em>คุณภาพดีที่สุด</em> สำหรับภาษาเปอร์เซียใช้โมเดลที่ฝึกมาสำหรับภาษาเปอร์เซียโดยเฉพาะ</p>
-        </article>
-      </div>
-      <header class="section-head sr release-gap">
-        <h2>มีอะไรใหม่ใน 2.2 <span class="h2-soft">ตัวเลือกที่ใช้ง่ายขึ้นและโมเดลสำหรับภาษาของคุณ</span></h2>
-      </header>
-      <div class="new-grid">
-        <article class="new-card sr">
-          <h3>แท็บถอดเสียงที่ง่ายขึ้น</h3>
-          <p>เลือก<em>ความแม่นยำ</em> (เร็ว สมดุล หรือดีที่สุด) แล้วแอปจะเลือกโมเดลที่เหมาะกับภาษาและคอมพิวเตอร์ของคุณ พร้อมแสดงขนาดดาวน์โหลด ผู้พูด เวลาประทับระดับคำ คำแปลภาษาอังกฤษ ช่วงเวลา และภาษาผสมอยู่ใต้<em>ตัวเลือกเพิ่มเติม</em> การติดตั้งใหม่เริ่มด้วย Large v3 Turbo: เร็วกว่า Large v3 หลายเท่าโดยแม่นยำเกือบเท่ากัน</p>
-        </article>
-        <article class="new-card sr">
-          <h3>โมเดลที่ฝึกมาสำหรับภาษาเดียว</h3>
-          <p>เลือกภาษาเปอร์เซีย จีน ญี่ปุ่น เยอรมัน ไทย สวีเดน หรือฮีบรู แล้วแอปจะแนะนำโมเดลที่สร้างมาสำหรับภาษานั้น พร้อมตัวเลขความแม่นยำจากผู้เผยแพร่เอง ขนาด และไลเซนส์ และมีปุ่ม<em>ใช้งาน</em></p>
-        </article>
-        <article class="new-card sr">
-          <h3>ใช้จากโทรศัพท์ของคุณ</h3>
-          <p>เปิด<em>แชร์บนเครือข่ายในบ้าน</em>ในแท็บการเข้าถึงทางเว็บ / LAN สแกนคิวอาร์โค้ด แล้วส่งไฟล์บันทึกเสียงจากโทรศัพท์บน Wi-Fi เดียวกัน หน้านี้มีปุ่มใหญ่พอให้กดด้วยนิ้วโป้ง และให้พีซีเป็นฝ่ายถอดเสียง</p>
-        </article>
-        <article class="new-card sr">
-          <h3>หน้าต่างแบบขวาไปซ้าย</h3>
-          <p>เมื่อใช้หน้าจอภาษาเปอร์เซีย อาหรับ หรือฮีบรู แท็บ รายการ กล่องโต้ตอบ และช่องติ๊กจะกลับด้านเพื่อให้อ่านหน้าต่างจากขวา ส่วนเส้นทางไฟล์ ลิงก์ และตัวเลขยังอ่านจากซ้ายไปขวาเหมือนเดิม</p>
-        </article>
-        <article class="new-card sr">
-          <h3>สองภาษาในการบันทึกเดียว</h3>
-          <p>ทดลอง: ช่องติ๊กใต้<em>ตัวเลือกเพิ่มเติม</em>พร้อมตัวเลือกภาษาที่สอง สำหรับเสียงที่สลับไปมาระหว่างสองภาษา แต่ละช่วงจะถูกเขียนเป็นภาษาที่ได้ยิน ไม่ถูกแปลเป็นภาษาใดภาษาหนึ่ง</p>
-        </article>
-        <article class="new-card sr">
-          <h3>แบบฟอร์มดาวน์โหลดแบบกะทัดรัด</h3>
-          <p>ลิงก์ โฟลเดอร์ ตัวเลือกคุณภาพ และช่องติ๊กหลังดาวน์โหลดรวมอยู่ในไม่กี่บรรทัด คุกกี้การเข้าสู่ระบบและช่วงเวลาย้ายไปอยู่ใต้<em>ตัวเลือกเพิ่มเติม</em> ซึ่งจะเปิดเองเมื่อกำหนดช่วงเวลา</p>
-        </article>
-        <article class="new-card sr">
-          <h3>ลองใช้ในเบราว์เซอร์ของคุณ</h3>
-          <p>ไม่ต้องติดตั้ง: ไฟล์สั้น (ไม่เกิน 10 นาที บนโทรศัพท์ 5 นาที) ถูกถอดเสียงด้วยโมเดล Whisper ขนาดเล็กในแท็บเบราว์เซอร์ของคุณ แล้วคุณบันทึกเป็น TXT, SRT หรือ VTT เสียงของคุณไม่เคยออกจากอุปกรณ์ <a href="/th/try/">ลองเลย</a></p>
-        </article>
-        <article class="new-card sr">
-          <h3>ครบ 42 ภาษา แก้บั๊ก 35 รายการ</h3>
-          <p>ข้อความทุกข้อความของแอปแปลครบทั้ง 42 ภาษาของหน้าจอ และแก้บั๊กไป 35 รายการ หลายรายการเพื่อรักษาการตั้งค่า ประวัติ และงานที่เสร็จแล้วของคุณให้ปลอดภัย</p>
-        </article>
-      </div>
-      <header class="section-head sr release-gap">
-        <h2>มีอะไรใหม่ใน 2.1 <span class="h2-soft">แอปในภาษาของคุณ</span></h2>
-      </header>
-      <div class="new-grid">
-        <article class="new-card sr">
-          <h3>แอปในภาษาของคุณ</h3>
-          <p>เมนู ปุ่ม และข้อความมี 42 ภาษา (39 ภาษาบน macOS และ Linux) แอปใช้ภาษาของระบบคุณ หรือเลือกเองใน<em>การตั้งค่าขั้นสูง</em> ทุกภาษายกเว้นอังกฤษเป็นการแปลด้วยเครื่อง และมีป้ายบอกไว้</p>
-        </article>
-        <article class="new-card sr">
-          <h3>ป้ายกำกับผู้พูดที่คุณวางใจได้</h3>
-          <p>ชื่อผู้พูดตอนนี้สามารถครอบคลุมถึงท้ายบันทึกยาว การตรวจจับผู้พูดจะไม่ทำให้การถอดเสียงแครชได้อีกต่อไป และข้าง <em>ระบุผู้พูด</em> คุณสามารถตั้งค่าจำนวนคนที่พูดได้ (2 ถึง 10) แทนการปล่อยไว้เป็นอัตโนมัติ</p>
-        </article>
-        <article class="new-card sr">
-          <h3>ผลงานของคุณปลอดภัยยิ่งขึ้น</h3>
-          <p>ข้อความถอดเสียง การส่งออก และคำบรรยายจะถูกเขียนลงดิสก์อย่างสมบูรณ์ก่อนจะแทนที่ไฟล์เก่า ดังนั้นไฟดับจะไม่ทิ้งไฟล์ว่างไว้ การถอดเสียงที่ตัวประมวลผลหยุดทำงานหลังจากเขียนไฟล์ทั้งหมดเสร็จแล้วจะถูกนับว่าเสร็จสิ้น</p>
-        </article>
-        <article class="new-card sr">
-          <h3>ฟีเจอร์ออนไลน์บนทุก Mac</h3>
-          <p>การตรวจสอบอัปเดต รายงานปัญหา และการค้นหาเว็บอื่นๆ จะไม่ล้มเหลวพร้อมข้อความ <em>certificate verify failed</em> อีกต่อไป</p>
-        </article>
-      </div>
-      <header class="section-head sr release-gap">
-        <h2>มีอะไรใหม่ใน 2.0 <span class="h2-soft">ติดตามความคืบหน้าและแชร์ผลลัพธ์</span></h2>
-      </header>
-      <div class="new-grid">
-        <article class="new-card sr">
-          <h3>ความเร็วและเวลาที่เหลือ</h3>
-          <p>แท็บคิวการถอดเสียงจะแสดงความเร็วในการถอดเสียงแต่ละครั้งและเวลาที่เหลือโดยประมาณ ตัวอย่างเช่น <em>ประมาณ 4.8x เหลือ 6 นาที</em> การ์ดผลลัพธ์จะรายงานความเร็ว โมเดล และอุปกรณ์เมื่องานเสร็จสิ้น</p>
-          <figure class="new-shot"><img src="/assets/shots/queue-640.webp" alt="แท็บคิวการถอดเสียงพร้อมคอลัมน์ความเร็วและเวลาที่เหลือ แสดงประมาณ 6.8x เหลือ 2 นาที สำหรับงานที่กำลังทำงานอยู่" width="640" height="362" loading="lazy" decoding="async"></figure>
-        </article>
-        <article class="new-card sr">
-          <h3>สร้างวิดีโอพร้อมคำบรรยาย</h3>
-          <p>ทำเครื่องหมายที่แท็บดาวน์โหลดวิดีโอ แล้วลิงก์จะกลายเป็น <code>&lt;title&gt;-subbed.mp4</code> พร้อมเบิร์นคำบรรยายลงไป: ดาวน์โหลด ถอดเสียง และเบิร์นเป็นงานในคิวเดียวพร้อมความคืบหน้าและปุ่มยกเลิกที่ใช้งานได้ ไฟล์ดาวน์โหลดและข้อความถอดเสียงจะถูกเก็บไว้</p>
-          <figure class="new-shot"><img src="/assets/shots/download-640.webp" alt="แท็บ “ดาวน์โหลดวิดีโอ”: ลิงก์วิดีโอ โฟลเดอร์ ตัวเลือกคุณภาพ “ถอดเสียงหลังดาวน์โหลด” “สร้างวิดีโอพร้อมคำบรรยาย” และ “ตัวเลือกเพิ่มเติม”" width="640" height="362" loading="lazy" decoding="async"></figure>
-        </article>
-        <article class="new-card sr">
-          <h3>แชร์ข้อความถอดเสียงเป็นหน้าเว็บเพจเดียว</h3>
-          <p>บันทึกข้อความถอดเสียงที่เสร็จแล้วเป็นไฟล์ <code>.html</code> ไฟล์เดียวที่เปิดได้ในเบราว์เซอร์ใดๆ โดยไม่ต้องติดตั้งและไม่ต้องเชื่อมต่ออินเทอร์เน็ต: พร้อมไทม์สแตมป์ ผู้พูด บท และกล่องค้นหา คลิกที่คำใดคำหนึ่งแล้วสื่อจะเล่นจากจุดนั้น</p>
-        </article>
-        <article class="new-card sr">
-          <h3>ทำงานออฟไลน์ ที่มองเห็นได้</h3>
-          <p>ไฟล์ → ทำงานออฟไลน์ จะปิดกั้นฟีเจอร์ออนไลน์และการตรวจสอบอัตโนมัติ เลือก <em>ตรวจสอบออฟไลน์ตอนนี้</em> เพื่อยืนยัน คุณยังเปิดการแชร์ผ่านเครือข่ายภายในไว้ได้</p>
-        </article>
-        <article class="new-card sr">
-          <h3>แปลเสียงพูดเป็นภาษาอังกฤษ</h3>
-          <p>ตัวเลือก <em>ผลลัพธ์: คำแปลภาษาอังกฤษ</em> จะเปลี่ยนเสียงพูดที่ไม่ใช่ภาษาอังกฤษให้เป็นคำบรรยายภาษาอังกฤษในครั้งเดียว โดยใช้ภารกิจการแปลของ Whisper เอง โดยค่าเริ่มต้นจะปิดอยู่และไม่พร้อมใช้งานสำหรับทุกเอนจินหรือโมเดล</p>
-        </article>
-        <article class="new-card sr">
-          <h3>Mac ที่ใช้แล้วรู้สึกเหมือน Mac</h3>
-          <p>เมนูแอปที่มีการตั้งค่า (Command-comma), ธีมสว่างและธีมมืดที่เป็นไปตาม macOS, ฟอนต์ของระบบ, ไฟล์ที่เปิดจาก Finder หรือวางบนไอคอน Dock, และการแจ้งเตือนเมื่องานเสร็จสิ้นขณะที่แอปอยู่เบื้องหลัง</p>
-        </article>
-        <article class="new-card sr">
-          <h3>ความคืบหน้าบน Taskbar และแถบหัวเรื่องธีมมืด</h3>
-          <p>ปุ่ม Taskbar จะแสดงความคืบหน้า จำนวนงานที่อยู่ในคิวและกำลังทำงาน และจะกะพริบเมื่องานเสร็จสิ้น แถบหัวเรื่องจะเป็นไปตามธีมมืด และข้อความจะคมชัดที่การปรับสเกลการแสดงผล 125% และ 150%</p>
-        </article>
-        <article class="new-card sr">
-          <h3>เริ่มต้นอย่างรวดเร็วและคลิปตัวอย่าง</h3>
-          <p>การติดตั้งใหม่จะถามภาษาของคุณ เร็ว หรือ คุณภาพดีที่สุด และโฟลเดอร์ พร้อมทั้งแสดงขนาดโมเดลก่อนที่จะดาวน์โหลดสิ่งใด คลิปสาธารณสมบัติความยาว 18 วินาทีช่วยให้คุณเห็นผลการถอดเสียงจริงก่อนที่คุณจะเลือกไฟล์ของคุณเอง</p>
-        </article>
-      </div>
-      <p class="feature-more sr">อีกหนึ่งฟีเจอร์ใหม่ใน 2.0: Text to เสียงพูด อ่านข้อความได้สูงสุด 100,000 ตัวอักษรทีละส่วน ปุ่ม <em>อัปเดต</em> จะรีเฟรชตัวดาวน์โหลดวิดีโอโดยไม่ต้องใช้สิทธิ์ผู้ดูแลระบบ และแถบอัปเดตแบบเงียบๆ จะมาแทนที่กล่องโต้ตอบการอัปเดต แท็บ Video Tiling ถูกนำออกแล้ว รายละเอียดทั้งหมดอยู่ใน<a href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/CHANGELOG.md" rel="noopener">บันทึกการเปลี่ยนแปลง</a></p>
+      <a class="more-films" href="/tour/">วิดีโอและบทเพิ่มเติม</a>
     </div>
   </section>
 
@@ -900,10 +717,9 @@
     <div class="wrap">
       <header class="section-head sr">
         <p class="eyebrow">ฟีเจอร์</p>
-        <h2 id="features-title">ทุกสิ่งที่คุณต้องการจากเครื่องมือถอดเสียง <span class="h2-soft">ทำงานบนเครื่องของคุณ</span></h2>
+        <h2 id="features-title">แอปทำอะไรได้บ้าง <span class="h2-soft">จากไฟล์บันทึกถึงคำบรรยาย</span></h2>
       </header>
 
-      <figure class="promo sr"><img src="/assets/promo/prism-still.webp" data-still="/assets/promo/prism-still.webp" data-anim="/assets/promo/prism.svg" alt="แอนิเมชัน: ตัว W ขนาดใหญ่แยกผู้พูดสองคนออกจากกัน แสดงเอนจินในเครื่องอย่าง faster-whisper, whisper.cpp และ Parakeet ที่ทำงานออฟไลน์ และกระจายออกเป็น 14 รูปแบบการถอดเสียง" width="1280" height="640" loading="lazy" decoding="async"></figure>
 
       <div class="bento" data-spotlight>
         <article class="cell cell-engines tone-teal sr" data-live data-tilt-card>
@@ -926,7 +742,7 @@
         <article class="cell cell-formats tone-violet sr" data-live data-tilt-card>
           <div class="cell-copy">
             <p class="chip-label">14 รูปแบบ</p>
-            <h3>รูปแบบผลการถอดเสียงทุกรูปแบบที่คุณต้องการ</h3>
+            <h3>ส่งออกได้ 14 รูปแบบ</h3>
             <p>บันทึกไว้ข้างๆ ไฟล์ต้นฉบับของคุณ — พร้อมด้วย oTranscribe, ELAN, InqScribe และ Express Scribe สำหรับเวิร์กโฟลว์การถอดเสียงระดับมืออาชีพ</p>
           </div>
           <div class="viz viz-formats" aria-hidden="true">
@@ -938,7 +754,7 @@
           <div class="cell-copy">
             <p class="chip-label">ไมโครโฟน · เสียงระบบ</p>
             <h3>ถอดเสียงสด</h3>
-            <p>ถอดเสียงจากไมโครโฟน — หรือสิ่งใดก็ตามที่เครื่องนี้กำลังเล่นอยู่ — แบบเรียลไทม์ การตัดจะทำตรงช่วงเว้นจังหวะตามธรรมชาติเพื่อไม่ให้คำถูกตัดครึ่ง</p>
+            <p>ถอดเสียงสดจากไมโครโฟนหรือเสียงที่กำลังเล่นบนเครื่อง แอปมองหาจังหวะเว้นเสียงเพื่อเลี่ยงการตัดกลางคำ</p>
           </div>
           <div class="viz viz-live" aria-hidden="true">
             <div class="live-bars"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
@@ -949,7 +765,7 @@
         <article class="cell cell-speakers tone-sun sr" data-live data-tilt-card>
           <div class="cell-copy">
             <p class="chip-label">เวลาประทับระดับคำ</p>
-            <h3>การแยกเสียงผู้พูด</h3>
+            <h3>ป้ายผู้พูด</h3>
             <p>ขั้นตอน "ระบุผู้พูด" แบบเลือกได้ พร้อมด้วยเวลาประทับระดับคำและการตัดช่วงเวลาสำหรับแก้ไขส่วนต่างๆ ได้อย่างแม่นยำ</p>
           </div>
           <div class="viz viz-speakers" aria-hidden="true">
@@ -975,7 +791,7 @@
           <div class="cell-copy">
             <p class="chip-label">ขับเคลื่อนโดย yt-dlp</p>
             <h3>ดาวน์โหลดวิดีโอและเสียง</h3>
-            <p>ทุกอย่างที่ <code>yt-dlp</code> จัดการได้ พร้อมตัวเลือกให้ถอดเสียงเมื่อดาวน์โหลดเสร็จ การดาวน์โหลดจะทำต่อจากที่ค้างไว้แทนที่จะเริ่มใหม่</p>
+            <p>ดาวน์โหลดจากเว็บวิดีโอที่รองรับ และเลือกให้ถอดเสียงหลังดาวน์โหลดเสร็จได้</p>
           </div>
           <div class="viz viz-dl" aria-hidden="true">
             <div class="url"><span class="url-dot"></span>https://…/watch?v=…</div>
@@ -987,7 +803,7 @@
           <div class="cell-copy">
             <p class="chip-label">วัดค่าก่อนกรอง</p>
             <h3>การลดสัญญาณรบกวนแบบปรับเปลี่ยนได้</h3>
-            <p>วัดค่าการบันทึกทุกครั้งก่อน และจะทำความสะอาดเฉพาะเมื่อมีประโยชน์ — ตรวจสอบผลลัพธ์ของตัวเองและย้อนกลับหากเสียงพูดถูกตัดออกไป</p>
+            <p>แอปตรวจหาเสียงรบกวนก่อนกรอง แล้วเปรียบเทียบผลกับเสียงต้นฉบับ</p>
           </div>
           <div class="viz viz-denoise" aria-hidden="true">
             <svg class="wave wave-noisy" viewBox="0 0 600 120" preserveAspectRatio="none"><path data-wave="noisy"/></svg> <svg class="wave wave-clean" viewBox="0 0 600 120" preserveAspectRatio="none"><path data-wave="clean"/></svg> <span class="sweep"></span> <span class="wave-label l-before">ก่อน</span><span class="wave-label l-after">หลัง</span>
@@ -995,9 +811,18 @@
         </article>
       </div>
 
-      <p class="feature-more sr">แอปจะขอให้คอมพิวเตอร์ไม่เข้าสู่โหมดสลีประหว่างการบันทึกเสียง การถอดเสียง และการดาวน์โหลด</p>
-      <p class="feature-more sr">เมื่อใช้ MCP คุณเลือกช่วงเสียงหรือระบุสองภาษาสำหรับไฟล์ในเครื่องได้</p>
-      <p class="feature-more sr">พร้อมด้วยเครื่องมือ AI (สรุป, รายการที่ต้องทำ, การสร้าง SRT สองภาษา), แท็บโคลนเสียงออฟไลน์แบบเลือกได้ และโหมดเครือข่ายภายใน — อ่านเพิ่มเติมใน <a href="https://github.com/Milomilo777/whisper-transcriber-suite#features" rel="noopener">README</a></p>
+      <div><a class="history-target" id="whats-new" href="/th/features/#whats-new">ฟีเจอร์ทั้งหมด</a></div>
+      <div><a class="history-target" id="new-title" href="/th/features/#new-title">ฟีเจอร์ทั้งหมด</a></div>
+      <div><a class="history-target" id="previous-release-title" href="/th/features/#previous-release-title">ฟีเจอร์ทั้งหมด</a></div>
+      <div><a class="history-target" id="release-history-title" href="/th/features/#release-history-title">ฟีเจอร์ทั้งหมด</a></div>
+      <div><a class="history-target" id="v2-6" href="/th/features/#v2-6">ฟีเจอร์ทั้งหมด</a></div>
+      <div><a class="history-target" id="v2-5" href="/th/features/#v2-5">ฟีเจอร์ทั้งหมด</a></div>
+      <div><a class="history-target" id="v2-4" href="/th/features/#v2-4">ฟีเจอร์ทั้งหมด</a></div>
+      <div><a class="history-target" id="v2-3" href="/th/features/#v2-3">ฟีเจอร์ทั้งหมด</a></div>
+      <div><a class="history-target" id="v2-2" href="/th/features/#v2-2">ฟีเจอร์ทั้งหมด</a></div>
+      <div><a class="history-target" id="v2-1" href="/th/features/#v2-1">ฟีเจอร์ทั้งหมด</a></div>
+      <div><a class="history-target" id="v2-0" href="/th/features/#v2-0">ฟีเจอร์ทั้งหมด</a></div>
+      <p class="history-link"><a href="/th/features/">ดูฟีเจอร์ทั้งหมด</a></p>
     </div>
   </section>
 
@@ -1006,11 +831,11 @@
     <div class="wrap">
       <header class="section-head sr">
         <p class="eyebrow">วิธีการทำงาน</p>
-        <h2 id="how-title">ทำงานบนคอมพิวเตอร์ของคุณ <span class="h2-soft">ไฟล์เสียงของคุณจะอยู่ที่นั่น</span></h2>
-        <p class="section-lede">ตามค่าเริ่มต้น ระบบจะถอดเสียงบนคอมพิวเตอร์ของคุณ บริการบนคลาวด์จะได้รับเสียง ส่วนบริการ AI ระยะไกลอาจได้รับข้อความ หากคุณเปิดการแชร์บทถอดเสียง เว็บฮุกก็อาจได้รับข้อความเมื่องานเสร็จสิ้น</p>
+        <h2 id="how-title">เสียงของคุณยังคงอยู่บนคอมพิวเตอร์ของคุณ</h2>
+        <p class="section-lede">ตามค่าเริ่มต้น การถอดเสียงจะทำบนคอมพิวเตอร์ของคุณ หากเลือกใช้ระบบถอดเสียงบนคลาวด์ ระบบนั้นจะได้รับไฟล์เสียง เมื่อเปิดใช้เครื่องมือ AI ออนไลน์หรือเว็บฮุกเมื่อจบงาน (ข้อความแจ้งไปยังแอปอื่น) ฟีเจอร์ที่เปิดใช้จะได้รับข้อความถอดเสียง</p>
+        <p class="section-lede">แอปรุ่นเต็มส่งสถิติการใช้งานตามค่าเริ่มต้น โดยไม่มีเสียงหรือข้อความถอดเสียงรวมอยู่ด้วย ปิดได้ที่ วิธีใช้ → สถิติการใช้งาน <a href="/privacy/" hreflang="en">ความเป็นส่วนตัว</a></p>
       </header>
 
-      <figure class="promo sr"><img src="/assets/promo/loom-still.webp" data-still="/assets/promo/loom-still.webp" data-anim="/assets/promo/loom.svg" alt="แอนิเมชัน: ไทม์ไลน์กลายเป็นคำบรรยายที่มีเวลาประทับระดับคำ, คำบรรยายภาษาอังกฤษที่สร้างแบบออฟไลน์ด้วย faster-whisper, whisper.cpp หรือ Parakeet, และ 14 รูปแบบการถอดเสียงโดยไม่ต้องมีบัญชี" width="1280" height="640" loading="lazy" decoding="async"></figure>
 
       <ol class="pipeline">
         <li class="step sr">
@@ -1020,22 +845,21 @@
         </li>
         <li class="step sr">
           <span class="step-num">02</span>
-          <h3>โปรเซสผู้ปฏิบัติงานเก็บโมเดลไว้</h3>
-          <p>กระบวนการเบื้องหลังจะโหลดโมเดลและแสดงความคืบหน้าในหน้าต่าง</p>
+          <h3>โมเดลทำงานบนคอมพิวเตอร์ของคุณ</h3>
+          <p>ดูความคืบหน้าในคิว เลือกใช้ระบบถอดเสียงบนคลาวด์ได้</p>
         </li>
         <li class="step sr">
           <span class="step-num">03</span>
-          <h3>ผลการถอดเสียงจะอยู่ข้างๆ ไฟล์ของคุณ</h3>
-          <p>โทเค็นเฉพาะของผู้ปฏิบัติงานและฮาร์ตบีตช่วยให้การกำหนดเส้นทางมีความแข็งแกร่ง และช่วยให้แอปตรวจจับผู้ปฏิบัติงานที่ค้างได้แทนที่จะค้างตามไปด้วย</p>
+          <h3>บันทึกข้อความและคำบรรยาย</h3>
+          <p>แอปบันทึกไฟล์ข้อความและคำบรรยายในรูปแบบที่คุณเลือก ไว้ในโฟลเดอร์เดียวกับไฟล์ต้นฉบับ</p>
         </li>
       </ol>
-      <p class="built-on sr">สร้างบน <a href="https://arxiv.org/abs/2212.04356" rel="noopener">โมเดลจดจำเสียงพูด Whisper</a> ของ OpenAI ทำงานในเครื่องผ่าน <a href="https://github.com/SYSTRAN/faster-whisper" rel="noopener">faster-whisper</a>, <a href="https://github.com/ggml-org/whisper.cpp" rel="noopener">whisper.cpp</a> หรือ <a href="https://huggingface.co/nvidia/parakeet-tdt-0.6b-v3" rel="noopener">NVIDIA Parakeet</a> พร้อมด้วย <a href="https://github.com/yt-dlp/yt-dlp" rel="noopener">yt-dlp</a> และ <a href="https://ffmpeg.org/" rel="noopener">FFmpeg</a> สำหรับจัดการสื่อ</p>
-      <div class="rail sr" aria-hidden="true"><span class="rail-pulse"></span></div>
-      <a class="text-link sr" href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/ARCHITECTURE.md" rel="noopener">อ่านสถาปัตยกรรมทั้งหมด<svg class="i" aria-hidden="true"><use href="#i-arrow"/></svg></a>
       <p class="muted guide-links">คู่มือทีละขั้นตอน: <a href="/th/youtube-to-text/">แปลงวิดีโอ YouTube เป็นข้อความ</a> · <a href="/th/video-to-srt/">แปลงวิดีโอเป็นคำบรรยาย SRT</a> · <a href="/th/speaker-labels/">ถอดเสียงพร้อมป้ายกำกับผู้พูด</a></p>
-      <p class="muted guide-links">เริ่มต้นอย่างรวดเร็ว → บันทึกและลองใช้คลิปตัวอย่างภาษาอังกฤษ</p>
-      <p class="muted guide-links">การตั้งค่าขั้นสูง → ย้ายไฟล์…</p>
+      <details class="more-guides">
+        <summary>คู่มือเพิ่มเติม</summary>
       <p class="muted guide-links"><a href="/th/windows-offline-transcription/">ถอดเสียงด้วย Whisper แบบออฟไลน์ฟรีบน Windows</a></p>
+      <a class="text-link sr" href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/ARCHITECTURE.md" rel="noopener">อ่านสถาปัตยกรรมทั้งหมด<svg class="i" aria-hidden="true"><use href="#i-arrow"/></svg></a>
+      </details>
     </div>
   </section>
 
@@ -1043,73 +867,73 @@
   <section class="section download" id="download" aria-labelledby="download-title">
     <div class="wrap">
       <header class="section-head sr">
-        <p class="eyebrow">ดาวน์โหลด · <span data-auto="version">v2.6.0</span> · วางจำหน่าย <span data-auto="released">2026-12-16</span></p>
-        <h2 id="download-title">ดาวน์โหลด <span class="h2-soft">ถอดเสียงได้ตั้งแต่คืนนี้</span></h2>
-        <p class="section-lede">แพ็กเกจสำหรับเดสก์ท็อปมี Python, ffmpeg, ffprobe และ yt-dlp รวมอยู่ด้วย ดาวน์โหลดโมเดลรู้จำเสียงพูดก่อนทำงานแบบออฟไลน์</p>
+        <h2 id="download-title">ดาวน์โหลด <span data-auto="version">v2.6.0</span></h2>
+        <p class="section-lede">แอปมาพร้อมทุกอย่างที่ต้องใช้ เมื่อเปิดใช้ครั้งแรกจะดาวน์โหลดเฉพาะโมเดลถอดเสียง</p>
       </header>
 
       <div class="dl-grid">
         <article class="dl-card sr" data-os="windows" data-tilt-card>
-          <p class="dl-os"><svg class="i" aria-hidden="true"><use href="#i-windows"/></svg>Windows <span class="dl-badge" data-rec-badge hidden>แนะนำสำหรับคุณ</span></p>
+          <p class="dl-os"><svg class="i" aria-hidden="true"><use href="#i-windows"/></svg>Windows <span class="dl-badge" data-rec-badge>แนะนำสำหรับคุณ</span></p>
           <h3>ตัวติดตั้ง <code>.exe</code></h3>
           <p class="dl-size" data-auto="size-installer">~241&nbsp;MB</p>
-          <p class="dl-desc">เหมาะสำหรับคนส่วนใหญ่ — ตัวติดตั้งแบบปกติ มีทางลัดในเมนูเริ่ม และอัปเกรดได้ในที่เดิม ตัวติดตั้งนี้ไม่ได้มีการเซ็นโค้ด ดังนั้น Windows SmartScreen อาจแสดงคำเตือน: <b>ข้อมูลเพิ่มเติม → เรียกใช้ต่อไป</b></p>
+          <p class="dl-desc">เพิ่มทางลัดในเมนูเริ่มและอัปเดตแอปในตำแหน่งเดิม ตัวติดตั้งนี้ไม่มีลายเซ็นดิจิทัล Windows SmartScreen จึงอาจแสดงคำเตือน หากต้องการดำเนินการต่อ ให้คลิก “ข้อมูลเพิ่มเติม” แล้วเลือก “เรียกใช้ต่อไป”</p>
           <a class="btn btn-primary" data-auto-href="installer" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.6.0/WhisperTranscriberSuite-Installer-Windows-v2.6.0.exe" rel="noopener"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg>รับตัวติดตั้ง</a>
         </article>
         <article class="dl-card sr" data-os="windows-portable" data-tilt-card>
           <p class="dl-os"><svg class="i" aria-hidden="true"><use href="#i-windows"/></svg>Windows แบบพกพา</p>
           <h3>แบบพกพา <code>.zip</code></h3>
           <p class="dl-size" data-auto="size-portable">~360&nbsp;MB</p>
-          <p class="dl-desc">แตกไฟล์แล้วรันได้เลย ไม่ต้องติดตั้ง ไม่ต้องใช้สิทธิ์ผู้ดูแลระบบ พกพาไปใช้บน USB สติกได้สบาย</p>
+          <p class="dl-desc">แตกไฟล์ ZIP แล้วเปิดใช้ได้เลย ไม่ต้องติดตั้งหรือใช้สิทธิ์ผู้ดูแลระบบ เปิดจากแฟลชไดรฟ์ USB ได้ รุ่นนี้ก็ไม่มีลายเซ็นดิจิทัลเช่นกัน</p>
           <a class="btn btn-ghost" data-auto-href="portable" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.6.0/WhisperTranscriberSuite-Portable-Windows-v2.6.0.zip" rel="noopener">รับไฟล์ ZIP</a>
         </article>
-        <article class="dl-card sr" data-os="mac" data-tilt-card>
+        <p class="usage-note">แอปรุ่นเต็มส่งสถิติการใช้งานตามค่าเริ่มต้น โดยไม่มีเสียงหรือข้อความถอดเสียงรวมอยู่ด้วย ปิดได้ที่ วิธีใช้ → สถิติการใช้งาน</p>
+        <div class="store-edition">
+          <a href="https://apps.microsoft.com/detail/9P2LJD875RBF" rel="noopener"><img src="/assets/microsoft-store.svg" alt="Microsoft Store" translate="no" width="132" height="36"></a>
+          <p>สะดวกใช้ Microsoft Store ไหม? มีรุ่นฟรีที่ฟีเจอร์น้อยกว่า ผ่านการรับรองและลงลายเซ็นดิจิทัลโดย Microsoft รุ่นนี้ใช้ CPU ถอดเสียงจากไฟล์และถอดเสียงสดได้ โดยไม่มีฟีเจอร์ลิงก์วิดีโอ การเร่งด้วย GPU การแยกผู้พูด เครื่องมือ AI หรือ API การรับรองนี้ครอบคลุมเฉพาะรุ่น Microsoft Store หากต้องการแอปรุ่นเต็ม ให้ใช้ตัวติดตั้งด้านบน</p>
+        </div>
+        <article class="dl-card sr" id="mac-install" data-os="mac">
           <p class="dl-os"><svg class="i" aria-hidden="true"><use href="#i-apple"/></svg>macOS <span class="dl-badge" data-rec-badge hidden>แนะนำสำหรับคุณ</span></p>
+          <h3>ติดตั้งผ่านเทอร์มินัล</h3>
+          <p class="dl-desc">ใช้เทอร์มินัลหรือดาวน์โหลดดิสก์อิมเมจ Mac ที่ใช้ Intel ต้องใช้ macOS 12 ขึ้นไป ส่วน Mac ที่ใช้ Apple Silicon ต้องใช้ macOS 14 ขึ้นไป</p>
+          <div class="code-box">
+            <button class="copy-btn" type="button" data-copy="#mac-cmd">คัดลอก</button>
+            <pre dir="ltr" tabindex="0" translate="no"><code id="mac-cmd">curl -fsSL https://whisper-transcriber-suite.com/install-mac.sh | bash</code></pre>
+          </div>
+          <p>คำสั่งนี้จะดาวน์โหลดแอปจาก GitHub Releases คัดลอกไปยังโฟลเดอร์แอปพลิเคชัน แล้วเปิดแอป <a href="/install-mac.sh">ดูโค้ดสคริปต์</a> macOS รุ่นใหม่อาจแสดงคำเตือนเมื่อคุณวางคำสั่งในเทอร์มินัล</p>
           <h3>ดิสก์อิมเมจ <code>.dmg</code></h3>
           <p class="dl-size"><span data-auto="size-mac-arm64" dir="ltr">~280&nbsp;MB</span> · <span data-auto="size-mac-x64" dir="ltr">~306&nbsp;MB</span></p>
-          <p class="dl-desc">ใช้เทอร์มินัลหรือดาวน์โหลดดิสก์อิมเมจ Mac ที่ใช้ Intel ต้องใช้ macOS 12 ขึ้นไป ส่วน Mac ที่ใช้ Apple Silicon ต้องใช้ macOS 14 ขึ้นไป</p>
-          <a class="btn btn-primary" href="#mac-install"><svg class="i" aria-hidden="true"><use href="#i-terminal"/></svg>ติดตั้งด้วยคำสั่งเดียว</a>
+          <p class="dl-desc">แอปนี้ยังไม่ผ่านการตรวจรับรองจาก Apple ดังนั้น macOS จะบล็อกการเปิดแอปครั้งแรกหลังติดตั้งจากดิสก์อิมเมจ</p>
+          <p class="dl-desc"><a href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/INSTALL.md#on-a-mac" rel="noopener">วิธีเปิดแอปบน Mac</a></p>
           <div class="dl-pair"><a class="btn btn-ghost" data-auto-href="mac-arm64" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.6.0/WhisperTranscriberSuite-v2.6.0-macOS-arm64.dmg" rel="noopener">Apple Silicon</a><a class="btn btn-ghost" data-auto-href="mac-x64" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.6.0/WhisperTranscriberSuite-v2.6.0-macOS-x64.dmg" rel="noopener">Intel</a></div>
         </article>
         <article class="dl-card dl-card-source sr" data-os="linux" data-tilt-card>
           <p class="dl-os"><svg class="i" aria-hidden="true"><use href="#i-terminal"/></svg>Linux &amp; source <span class="dl-badge" data-rec-badge hidden>แนะนำสำหรับคุณ</span></p>
           <h3>บิลด์จาก source</h3>
           <p class="dl-size">Python 3.11+</p>
-          <pre class="dl-code"><code>git clone https://github.com/Milomilo777/whisper-transcriber-suite.git
+          <pre class="dl-code" tabindex="0" dir="ltr"><code>git clone https://github.com/Milomilo777/whisper-transcriber-suite.git
 cd whisper-transcriber-suite
 pip install -r requirements.txt
 python gui.py</code></pre>
           <a class="btn btn-ghost" href="https://github.com/Milomilo777/whisper-transcriber-suite#build-from-source" rel="noopener">คู่มือสำหรับ source</a>
         </article>
       </div>
-      <p class="dl-note sr">นอกจากนี้ยังมีแอปรุ่นฟรีสำหรับ Windows ใน <a href="https://apps.microsoft.com/detail/9P2LJD875RBF" rel="noopener">Microsoft Store</a> แอปรุ่นนี้ผ่านการรับรองของ Microsoft สำหรับแอปใน Microsoft Store แล้ว แต่มีฟีเจอร์น้อยกว่า โดยไม่รองรับลิงก์วิดีโอออนไลน์ การเร่งความเร็วด้วย GPU หรือป้ายผู้พูด หากต้องการใช้แอปฉบับเต็ม ให้ใช้ปุ่มดาวน์โหลดด้านบน</p>
-      <div class="store-badge" translate="no">
-        <a href="https://apps.microsoft.com/detail/9P2LJD875RBF" rel="noopener">
-          <img src="/assets/microsoft-store.svg" alt="Microsoft Store" translate="no" width="132" height="36" loading="lazy">
-        </a>
-      </div>
-
-      <figure class="promo sr promo-after"><img src="/assets/promo/vise-still.webp" data-still="/assets/promo/vise-still.webp" data-anim="/assets/promo/vise.svg" alt="แอนิเมชัน: คำว่า Sound in จะกลายเป็นไฟล์ถอดเสียงพร้อมเวลาของผู้พูดสองคน บันทึกเป็น SRT, DOCX และ PDF โดยไม่ต้องมีบัญชีและไม่ต้องอัปโหลด" width="1280" height="640" loading="lazy" decoding="async"></figure>
-      <div class="mac-install sr" id="mac-install">
-        <div class="mac-install-head">
-          <p class="dl-os"><svg class="i" aria-hidden="true"><use href="#i-apple"/></svg>macOS — ติดตั้งด้วยคำสั่งเดียว</p>
-          <h3>วางลงใน Terminal เป็นอันเสร็จ</h3>
-          <p>ดาวน์โหลดเวอร์ชันที่เหมาะสมสำหรับ Mac ของคุณ (Apple Silicon บน macOS 14+ หรือไม่ก็ Intel ผ่าน Rosetta), คัดลอกแอปไปยัง <code>Applications</code> และเปิดใช้งาน ไฟล์ที่ดาวน์โหลดโดย <code>curl</code> จะไม่ถูกกักกัน จึงไม่มีคำเตือน "unidentified developer" ให้ต้องคลิกข้าม</p>
-          <table class="mac-builds">
-            <thead><tr><th scope="col">Mac</th><th scope="col">เวอร์ชัน macOS ขั้นต่ำ</th><th scope="col">ดาวน์โหลด</th></tr></thead>
-            <tbody>
-              <tr><th scope="row"><bdi dir="ltr" translate="no">Intel</bdi></th><td><bdi dir="ltr" translate="no">macOS 12+</bdi></td><td><bdi dir="ltr" translate="no">x64 DMG</bdi></td></tr>
-              <tr><th scope="row"><bdi dir="ltr" translate="no">Apple Silicon</bdi></th><td><bdi dir="ltr" translate="no">macOS 14+</bdi></td><td><bdi dir="ltr" translate="no">arm64 DMG</bdi></td></tr>
-            </tbody>
-          </table>
-        </div>
-        <div class="code-box">
-          <button class="copy-btn" type="button" data-copy="#mac-cmd">คัดลอก</button>
-          <pre><code id="mac-cmd" data-auto="mac-oneliner">(D="/Applications/Whisper Transcriber Suite.app"; B=""; L="/Applications/.wts-install-lock"; owned=""; running() { pgrep -x "Whisper Transcriber Suite" &gt;/dev/null || pgrep -f "^$D/Contents/MacOS/" &gt;/dev/null; }; if running; then echo "Quit Whisper Transcriber Suite before updating."; else A=x64; [ "$(uname -m)" = arm64 ] &amp;&amp; [ "$(sw_vers -productVersion | cut -d. -f1)" -ge 14 ] &amp;&amp; A=arm64; S="$(mktemp -d /Applications/.wts-update.XXXXXX)" || exit 1; cleanup() { trap "" HUP INT TERM; if [ -n "$B" ] &amp;&amp; [ -d "$B/Whisper Transcriber Suite.app" ] &amp;&amp; [ ! -e "$D" ] &amp;&amp; [ ! -L "$D" ]; then mv "$B/Whisper Transcriber Suite.app" "$D" || echo "Restore the previous app from $B"; fi; if [ -n "$owned" ]; then rmdir "$L"; fi; hdiutil detach -quiet "$S/disk" 2&gt;/dev/null; rm -f "$S/wts.dmg"; rm -rf "$S/Whisper Transcriber Suite.app"; rmdir "$S"; }; trap cleanup EXIT; trap 'exit 1' HUP INT TERM; curl -fL -o "$S/wts.dmg" "https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.6.0/WhisperTranscriberSuite-v2.6.0-macOS-$A.dmg" &amp;&amp; hdiutil attach -nobrowse -quiet -mountpoint "$S/disk" "$S/wts.dmg" &amp;&amp; cp -R "$S/disk/Whisper Transcriber Suite.app" "$S/" &amp;&amp; hdiutil detach -quiet "$S/disk" &amp;&amp; { mkdir "$L" || { echo "Update locked. Check for another installer before retrying."; exit 1; }; owned=1; } &amp;&amp; { if running; then echo "Quit Whisper Transcriber Suite before updating."; exit 1; fi; } &amp;&amp; { [ ! -e "$D" ] || { B="$(mktemp -d "$HOME/.Trash/wts-replaced.XXXXXX")" &amp;&amp; mv "$D" "$B/"; }; } &amp;&amp; if mv "$S/Whisper Transcriber Suite.app" "$D"; then open "$D"; else exit 1; fi; fi)</code></pre>
-        </div>
-        <p class="mac-note">อยากทำตามวิธีเดิม? เปิด <code>.dmg</code> แล้วลากแอปไปที่ Applications; การเปิดใช้งานครั้งแรกจะต้องคลิกขวา → <b>เปิด</b> (macOS 14 และเก่ากว่า) หรือไปที่ System Settings → ความเป็นส่วนตัว &amp; Security → <b>เปิดอยู่ดี</b> (macOS 15+)</p>
-      </div>
       <p class="dl-note sr">ยังไม่พร้อมติดตั้ง? <a href="/th/try/">ลองไฟล์สั้นในเบราว์เซอร์</a>ก่อน ทุกรุ่นพร้อมบันทึกการเปลี่ยนแปลงอยู่ที่ <a href="https://github.com/Milomilo777/whisper-transcriber-suite/releases" rel="noopener">GitHub Releases</a> <a href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/INSTALL.md" rel="noopener">คู่มือติดตั้ง</a></p>
+    </div>
+  </section>
+
+  <section class="user-notes" aria-labelledby="user-notes-title">
+    <div class="wrap">
+      <h2 id="user-notes-title">ความคิดเห็นจาก GitHub</h2>
+      <div class="notes">
+        <figure translate="no" lang="en" dir="ltr">
+          <blockquote cite="https://github.com/Milomilo777/whisper-transcriber-suite/discussions/18"><p>Thanks for Whisper Transcriber Suite, works good for live transcription.</p></blockquote>
+          <figcaption><a href="https://github.com/Milomilo777/whisper-transcriber-suite/discussions/18" rel="noopener">dulatyessimov</a>, <time datetime="2026-11">November 2026</time></figcaption>
+        </figure>
+        <figure translate="no" lang="en" dir="ltr">
+          <blockquote cite="https://github.com/Milomilo777/whisper-transcriber-suite/issues/7#issuecomment-6098654542"><p>GPU detection is now working perfectly in v2.0.0, and Faster-Whisper runs on my RTX 5060 using CUDA float16.</p></blockquote>
+          <figcaption><a href="https://github.com/Milomilo777/whisper-transcriber-suite/issues/7#issuecomment-6098654542" rel="noopener">razzthefreak-cmyk</a>, <time datetime="2026-10">October 2026</time></figcaption>
+        </figure>
+      </div>
     </div>
   </section>
 
@@ -1119,7 +943,8 @@ python gui.py</code></pre>
       <header class="section-head sr">
         <p class="eyebrow">เปรียบเทียบ</p>
         <h2 id="compare-title">เปรียบเทียบกับแอป Whisper อื่นๆ อย่างไร?</h2>
-        <p class="section-lede"><a href="/compare/" hreflang="en">การเปรียบเทียบฉบับเต็ม (ภาษาอังกฤษ)</a></p>
+        <p class="section-lede"><a href="/compare/" hreflang="en">ตารางเปรียบเทียบฉบับเต็ม</a></p>
+        <p class="table-hint">ปัดไปด้านข้างเพื่อดูทั้งสี่แอป</p>
       </header>
       <div class="table-wrap sr" tabindex="0" role="region" aria-labelledby="compare-title">
         <table class="compare-table" aria-describedby="compare-note">
@@ -1129,29 +954,19 @@ python gui.py</code></pre>
           <tbody>
             <tr><th scope="row">ราคา, ลิขสิทธิ์</th><td>ฟรี, BSD-3-Clause</td><td>ฟรี, MIT</td><td>ฟรี, MIT</td><td>ฟรี, MIT</td></tr>
             <tr><th scope="row">ดาวน์โหลด</th><td>ตัวติดตั้ง Windows และ ZIP แบบพกพา, macOS (Apple silicon, Intel); Linux จาก source</td><td>Windows: ตัวติดตั้งและ ZIP · macOS · Linux</td><td>Windows: ตัวติดตั้ง · macOS · Linux</td><td>Windows: ตัวติดตั้ง · macOS · Linux</td></tr>
-            <tr><th scope="row">ถอดเสียงแบบออฟไลน์</th><td>รองรับ</td><td>รองรับ</td><td>รองรับ</td><td>รองรับ</td></tr>
-            <tr><th scope="row">ถอดเสียงหลายไฟล์</th><td>รองรับ</td><td>รองรับ</td><td>รองรับ</td><td>รองรับ</td></tr>
             <tr><th scope="row">การเร่งความเร็วด้วย GPU</th><td><bdi dir="ltr" translate="no">NVIDIA (CUDA); Apple Silicon (MLX)</bdi></td><td><bdi dir="ltr" translate="no">NVIDIA (CUDA), Vulkan, Metal</bdi></td><td>NVIDIA, AMD, Intel (Vulkan / CoreML)</td><td>NVIDIA (CUDA), Apple silicon, Vulkan</td></tr>
             <tr><th scope="row">ป้ายผู้พูด</th><td>รองรับ</td><td>ขึ้นอยู่กับเอนจิน</td><td>รองรับ</td><td>รองรับ</td></tr>
             <tr><th scope="row">แหล่งข้อมูลจาก YouTube</th><td>ดาวน์โหลดและถอดเสียง</td><td>สตรีมจาก URL</td><td>ถอดเสียงจาก URL</td><td>ถอดเสียงจาก URL</td></tr>
             <tr><th scope="row">รูปแบบส่งออก</th><td><bdi dir="ltr" translate="no">SRT, VTT, DOCX, PDF + 10</bdi></td><td><bdi dir="ltr" translate="no">SRT, VTT, ASS</bdi></td><td><bdi dir="ltr" translate="no">SRT, VTT, DOCX, PDF</bdi></td><td><bdi dir="ltr" translate="no">SRT, VTT, TXT, DOCX</bdi></td></tr>
-            <tr><th scope="row">ตัวติดตั้ง Windows ที่ลงชื่อดิจิทัล</th><td>ไม่</td><td>ไม่ระบุ</td><td>ใช่ ตามเอกสารของแอป</td><td>ไม่</td></tr>
+            <tr><th scope="row">ลายเซ็นดิจิทัลในตัวติดตั้งที่ดาวน์โหลดโดยตรง</th><td>ไม่มี (รุ่น Microsoft Store ที่ฟีเจอร์น้อยกว่ามี)</td><td>ไม่ระบุ</td><td>ใช่ ตามเอกสารของแอป</td><td>ไม่</td></tr>
+            <tr><th scope="row">รุ่น Microsoft Store</th><td>มี เป็นรุ่นที่ฟีเจอร์น้อยกว่า</td><td>—</td><td>—</td><td>—</td></tr>
             <tr><th scope="row">ภาษาของอินเทอร์เฟซ</th><td>42</td><td>36</td><td>22</td><td>15</td></tr>
-            <tr><th scope="row">อินเทอร์เฟซภาษาเปอร์เซีย</th><td>รองรับ</td><td>รองรับ</td><td>—</td><td>—</td></tr>
             <tr><th scope="row">เค้าโครงจากขวาไปซ้าย</th><td>รองรับ</td><td>—</td><td>—</td><td>—</td></tr>
             <tr><th scope="row">คำบรรยายสด</th><td>รองรับ</td><td>—</td><td>—</td><td>รองรับ</td></tr>
-            <tr><th scope="row">เลือกแทร็กเสียง</th><td>รองรับ</td><td>รองรับ</td><td>—</td><td>—</td></tr>
-            <tr><th scope="row">กู้คืนสื่อที่เสียหาย</th><td>รองรับ</td><td>—</td><td>—</td><td>—</td></tr>
-            <tr><th scope="row">แก้ไขข้อความถอดเสียง</th><td>รองรับ</td><td>รองรับ</td><td>—</td><td>รองรับ</td></tr>
-            <tr><th scope="row">เปรียบเทียบผลจากการถอดเสียงใหม่</th><td>รองรับ</td><td>—</td><td>—</td><td>—</td></tr>
-            <tr><th scope="row">ผู้ช่วย AI ผ่าน MCP ในเครื่อง</th><td>รองรับ</td><td>—</td><td>—</td><td>—</td></tr>
-            <tr><th scope="row">ขีดจำกัดอุณหภูมิ GPU</th><td><bdi dir="ltr" translate="no">NVIDIA</bdi></td><td>—</td><td>—</td><td>—</td></tr>
-            <tr><th scope="row" translate="no">Obsidian / n8n</th><td>รองรับ</td><td>—</td><td>—</td><td>—</td></tr>
-            <tr><th scope="row">เซิร์ฟเวอร์ในตัว</th><td>เว็บและ API</td><td>—</td><td><bdi dir="ltr" translate="no">HTTP API</bdi></td><td>—</td></tr>
           </tbody>
         </table>
       </div>
-      <p class="compare-note" id="compare-note">ตรวจสอบเมื่อ <time dir="ltr" datetime="2026-12-12">2026-12-12</time> ขีดหมายถึงฟีเจอร์ที่ยังยืนยันไม่ได้ ดู<a href="/compare/" hreflang="en">แหล่งข้อมูลทางการ</a></p>
+      <p class="compare-note" id="compare-note">ตรวจลายเซ็นบน Windows และรุ่น Microsoft Store เมื่อ <time dir="ltr" datetime="2026-12-19">2026-12-19</time> ตรวจรายการอื่นเมื่อ <time dir="ltr" datetime="2026-12-12">2026-12-12</time> ขีดหมายถึงฟีเจอร์ที่ตรวจสอบยืนยันไม่ได้ ดู<a href="/compare/" hreflang="en">แหล่งข้อมูลทางการ</a></p>
     </div>
   </section>
 
@@ -1164,24 +979,24 @@ python gui.py</code></pre>
         <p class="section-lede">มีคำถามอื่นไหม? ไปถามกันได้ใน <a href="https://github.com/Milomilo777/whisper-transcriber-suite/discussions" rel="noopener">GitHub Discussions</a></p>
       </header>
       <div class="faq-list sr">
-        <article class="qa"><h3>จะหาเสียงที่บันทึกไว้หลังจากแอปขัดข้องได้อย่างไร</h3><div class="faq-a"><p>เปิดแท็บ “สด” เพื่อหาข้อความที่บันทึกไว้หรือทำสำเนาไฟล์เสียงสำหรับถอดเสียง</p></div></article>
-        <article class="qa"><h3>ถ้าหน่วยความจำของคอมพิวเตอร์ไม่พอ ต้องทำอย่างไร</h3><div class="faq-a"><p>หากแอปเสนอให้ใช้โมเดลที่เล็กลง ให้ลองอีกครั้งด้วยโมเดลนั้น ข้อความที่บันทึกไว้จะยังอยู่</p></div></article>
-        <article class="qa"><h3>Whisper Transcriber Suite ใช้งานได้ฟรีหรือไม่?</h3><div class="faq-a"><p>ใช่ แอปนี้ใช้ฟรีภายใต้สัญญาอนุญาต BSD-3-Clause ดาวน์โหลดโมเดลเมื่อใช้งานครั้งแรก จากนั้นก็ถอดเสียงแบบออฟไลน์ได้</p></div></article>
-        <article class="qa"><h3>แอปอัปโหลดไฟล์เสียงหรือวิดีโอของฉันไปที่อื่นหรือไม่?</h3><div class="faq-a"><p>ตามค่าเริ่มต้นจะไม่มีการอัปโหลดไฟล์ การถอดเสียงบนคลาวด์จะส่งเสียงไปยังบริการนั้น <b>ไฟล์ → ทำงานออฟไลน์</b> จะปิดกั้นฟีเจอร์ออนไลน์และคำขออัตโนมัติ</p></div></article>
-        <article class="qa"><h3>แอปรันบนแพลตฟอร์มใดบ้าง?</h3><div class="faq-a"><p>Windows, macOS และ Linux ไฟล์ดาวน์โหลดที่เผยแพร่คือตัวติดตั้งสำหรับ Windows, ไฟล์ ZIP แบบพกพาสำหรับ Windows และไฟล์ DMG สำหรับ macOS ส่วน Linux รันจากซอร์สโค้ด</p></div></article>
-        <article class="qa"><h3>มีแอปนี้ใน Microsoft Store หรือไม่?</h3><div class="faq-a"><p>ใช่ แอปรุ่นฟรีสำหรับ Windows ผ่านการรับรองของ Microsoft สำหรับแอปใน Microsoft Store แล้ว โดยการรับรองนี้ครอบคลุมเฉพาะแอปรุ่นดังกล่าวเท่านั้น แอปรุ่นนี้ใช้ CPU ในการถอดเสียงจากไฟล์ในเครื่องและเสียงพูดสด ไม่รองรับลิงก์วิดีโอออนไลน์ การเร่งความเร็วด้วย GPU ป้ายผู้พูด เครื่องมือ AI หรือ API หากต้องการใช้แอปฉบับเต็ม ให้ใช้ปุ่มดาวน์โหลดบนเว็บไซต์นี้</p></div></article>
-        <article class="qa"><h3>แอปสามารถสร้างไฟล์ถอดเสียงในรูปแบบใดบ้าง?</h3><div class="faq-a"><p><code>srt</code> <code>vtt</code> <code>ass</code> <code>tsv</code> <code>txt</code> <code>json</code> <code>lrc</code> <code>md</code> <code>docx</code> <code>pdf</code> รวมถึง oTranscribe, ELAN, InqScribe และ Express Scribe</p></div></article>
-        <article class="qa"><h3>แอปสามารถระบุได้ว่าใครกำลังพูดอยู่หรือไม่?</h3><div class="faq-a"><p>ใช่ — มีการแยกเสียงผู้พูดแบบเลือกใช้ได้ ("ระบุผู้พูด"), พร้อมการประทับเวลาระดับคำและการตัดช่วงเวลา</p></div></article>
-        <article class="qa"><h3>แอปสามารถถอดเสียงจากไมโครโฟนหรือเสียงระบบแบบเรียลไทม์ได้หรือไม่?</h3><div class="faq-a"><p>ใช่, จากแท็บ Live — ไมโครโฟนหรือเสียงระบบ, จะถูกถอดเสียงขึ้นมาทันทีที่ได้ยิน</p></div></article>
-        <article class="qa"><h3>แอปสามารถดาวน์โหลดและถอดเสียงวิดีโอออนไลน์ เช่น จาก YouTube ได้หรือไม่?</h3><div class="faq-a"><p>ได้ สำหรับทุกเว็บไซต์ที่ yt-dlp รองรับ พร้อมขั้นตอนถอดเสียงเมื่อดาวน์โหลดเสร็จเป็นตัวเลือก</p></div></article>
-        <article class="qa"><h3>แอปสามารถสรุปไฟล์ถอดเสียง ดึงรายการสิ่งที่ต้องทำ หรือตอบคำถามเกี่ยวกับไฟล์ถอดเสียงได้หรือไม่?</h3><div class="faq-a"><p>ใช่, ผ่านแท็บ เครื่องมือ AI แบบเลือกใช้ได้ในตัวดูผลถอดเสียง — สรุป, สิ่งที่ต้องทำ, ถาม, และการแปลทีละช่วงที่เขียนเป็น <code>.srt</code> สองภาษา โดยค่าเริ่มต้นจะปิดอยู่</p></div></article>
-        <article class="qa"><h3>แอปสามารถโคลนเสียงและให้พูดข้อความใหม่ได้หรือไม่?</h3><div class="faq-a"><p>ใช่, ผ่านแท็บ Clone Your เสียงพูด แบบเลือกใช้ได้, โดยใช้ OmniVoice (Apache-2.0) บนเครื่องของคุณเท่านั้น ปิดอยู่โดยค่าเริ่มต้น; เลือกใช้ได้ตอนติดตั้ง และคุณต้องยืนยันว่าคุณได้รับอนุญาตให้โคลนเสียงอ้างอิงนั้นแล้ว</p></div></article>
-        <article class="qa"><h3>สิ่งนี้ต่างจากการเรียก Whisper API โดยตรงอย่างไร?</h3><div class="faq-a"><p>โดยค่าเริ่มต้น โมเดลจะทำงานบนเครื่องของคุณผ่าน faster-whisper จึงไม่มีค่าใช้จ่าย API ต่อนาทีและไม่มีเสียงใดออกจากเครื่องของคุณ — เว้นแต่คุณจะเลือกใช้แบ็กเอนด์คลาวด์หนึ่งในสองตัวอย่างชัดแจ้ง</p></div></article>
-        <article class="qa"><h3>หลายคนบนเครือข่ายเดียวกันสามารถใช้งานแอปได้โดยไม่ต้องติดตั้งบนทุกเครื่องหรือไม่?</h3><div class="faq-a"><p>ใช่ — โหมดการเข้าถึง Web/LAN จะเปลี่ยนเครื่องนี้ให้กลายเป็นหน้าถอดเสียงที่อุปกรณ์อื่นๆ บนเครือข่ายเข้ามาใช้งานได้</p></div></article>
-        <article class="qa"><h3>มีอะไรใหม่ในเวอร์ชัน 2.3?</h3><div class="faq-a"><p>ปุ่มรูปโลกเหนือแท็บช่วยเปลี่ยนภาษาของอินเทอร์เฟซ และตอนนี้ภาษาเปอร์เซีย อาหรับ และฮีบรูใช้งานบน macOS ได้แล้วด้วย บน Mac ที่ใช้ชิป M-series Whisper ทำงานบน GPU ผ่าน MLX ของ Apple ข้อความถอดเสียงที่เสร็จแล้วสามารถบันทึกเป็นโน้ตใน Obsidian หรือส่งไปยัง webhook เช่น n8n ได้ เซิร์ฟเวอร์ในตัวป้องกันการดาวน์โหลดจากลิงก์ที่ไม่ปลอดภัยและหน่วงเวลาการลองรหัสผ่านผิด การดาวน์โหลดจะไม่เขียนทับไฟล์ที่มีชื่อเดียวกัน คำบรรยายสดยังคงอยู่แม้โปรแกรมขัดข้อง และใช้ Groq ได้ในคลิกเดียวที่ <em>การตั้งค่าขั้นสูง → AI</em> แก้ไขบั๊กไปแล้วมากกว่า 107 รายการ เวอร์ชัน 2.2 เพิ่มตัวเลือกความแม่นยำ Fast, Balanced หรือ Best โมเดลที่ฝึกมาสำหรับภาษาเดียว การเข้าถึงผ่านโทรศัพท์ด้วยรหัส QR หน้าต่างแบบขวาไปซ้ายบน Windows และ<a href="/th/try/">หน้าเว็บสำหรับถอดเสียงไฟล์สั้น ๆ ในเบราว์เซอร์</a> เวอร์ชัน 2.1 เพิ่มอินเทอร์เฟซ 42 ภาษา การระบุผู้พูดที่เชื่อถือได้ และการบันทึกที่ปลอดภัยขึ้น ส่วนเวอร์ชัน 2.0 เพิ่มการแสดงความเร็วและเวลาที่เหลือของคิว การสร้างวิดีโอพร้อมคำบรรยายจากลิงก์ ข้อความถอดเสียงในหน้าเว็บออฟไลน์หน้าเดียว โหมดทำงานออฟไลน์ที่ตรวจสอบได้ และการแปลเป็นภาษาอังกฤษ ดู <a href="#release-history-title">มีอะไรใหม่ใน 2.3</a> และ<a href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/CHANGELOG.md" rel="noopener">บันทึกการเปลี่ยนแปลง</a></p></div></article>
-        <article class="qa"><h3>แอปสามารถเปลี่ยนลิงก์วิดีโอให้เป็นวิดีโอพร้อมคำบรรยายได้หรือไม่?</h3><div class="faq-a"><p>ใช่ ในแท็บ ดาวน์โหลดวิดีโอ ให้ติ๊ก <b>สร้างวิดีโอพร้อมคำบรรยาย</b>: แอปจะดาวน์โหลดวิดีโอ, ถอดเสียงด้วย Whisper และเผาคำบรรยายลงไปด้วย ffmpeg, สร้างไฟล์ที่มีชื่อตามวิดีโอพร้อม <code>-subbed.mp4</code> ไฟล์ที่ดาวน์โหลดและผลถอดเสียงจะถูกเก็บไว้ และจะไม่มีการเขียนทับไฟล์ <code>-subbed.mp4</code> ที่มีอยู่แล้วเด็ดขาด</p></div></article>
-        <article class="qa"><h3>ฉันสามารถตัดการเชื่อมต่อเครือข่ายของแอปได้อย่างสมบูรณ์หรือไม่?</h3><div class="faq-a"><p><b>ไฟล์ → ทำงานออฟไลน์</b> จะปิดกั้นฟีเจอร์ออนไลน์และการตรวจสอบอัตโนมัติ เลือก <em>ตรวจสอบออฟไลน์ตอนนี้</em> เพื่อยืนยัน คุณยังเปิดการแชร์ผ่านเครือข่ายภายในไว้ได้ เมื่อออนไลน์ แอปฉบับเต็มจะตรวจสอบการตั้งค่าและการอัปเดต รวมทั้งส่งสถิติการใช้งานด้วยตามค่าเริ่มต้น (วิธีใช้ → สถิติการใช้งาน) ส่วนแอปรุ่น Microsoft Store จะไม่ตรวจสอบการตั้งค่าหรือการอัปเดตเอง และจะส่งสถิติการใช้งานก็ต่อเมื่อคุณเปิดใช้งานเท่านั้น</p><p>วิธีใช้ → ตรวจสอบความเป็นส่วนตัว… (บันทึกการใช้งานเครือข่าย)</p></div></article>
-        <article class="qa"><h3>ฉันจะติดต่อโครงการนี้ได้อย่างไร?</h3><div class="faq-a"><p>รายงานบั๊กและขอฟีเจอร์ใหม่ไปที่ <a href="https://github.com/Milomilo777/whisper-transcriber-suite/issues" rel="noopener">GitHub Issues</a>, ถามคำถามได้ที่ <a href="https://github.com/Milomilo777/whisper-transcriber-suite/discussions" rel="noopener">Discussions</a>, และเรื่องอื่นๆ ทางอีเมล (จะแสดงที่อยู่เมื่อร้องขอใน <a href="#contact">ส่วนติดต่อ</a>) รายงานความปลอดภัยให้ส่งผ่านการรายงานช่องโหว่แบบส่วนตัวของ GitHub</p></div></article>
+        <details><summary>Whisper Transcriber Suite ใช้งานได้ฟรีหรือไม่?</summary><div class="faq-a"><p>ใช่ แอปนี้ใช้ฟรีภายใต้สัญญาอนุญาต BSD-3-Clause ดาวน์โหลดโมเดลเมื่อใช้งานครั้งแรก จากนั้นก็ถอดเสียงแบบออฟไลน์ได้</p></div></details>
+        <details><summary>แอปอัปโหลดไฟล์เสียงหรือวิดีโอของฉันไปที่อื่นหรือไม่?</summary><div class="faq-a"><p>การถอดเสียงบนเครื่องไม่อัปโหลดเสียง หากเลือกใช้ระบบถอดเสียงบนคลาวด์ ระบบนั้นจะได้รับไฟล์เสียง แอปรุ่นเต็มส่งสถิติการใช้งานตามค่าเริ่มต้น โดยไม่มีเสียงหรือข้อความถอดเสียงรวมอยู่ด้วย ปิดได้ที่ วิธีใช้ → สถิติการใช้งาน</p></div></details>
+        <details><summary>ติดตั้งแล้วปลอดภัยไหม?</summary><div class="faq-a"><p>ซอร์สโค้ด รายการปัญหา และบันทึกการเปลี่ยนแปลงเปิดให้ทุกคนดูได้ มีการทดสอบอัตโนมัติบน Windows และ Linux ตัวติดตั้ง Windows ที่ดาวน์โหลดโดยตรงไม่มีลายเซ็นดิจิทัล SmartScreen จึงอาจแสดงคำเตือน ส่วนรุ่น Microsoft Store ที่มีฟีเจอร์น้อยกว่าได้รับการลงลายเซ็นดิจิทัลโดย Microsoft</p></div></details>
+        <details><summary>มีแอปนี้ใน Microsoft Store หรือไม่?</summary><div class="faq-a"><p>ใช่ แอปรุ่นฟรีสำหรับ Windows ผ่านการรับรองของ Microsoft สำหรับแอปใน Microsoft Store แล้ว โดยการรับรองนี้ครอบคลุมเฉพาะแอปรุ่นดังกล่าวเท่านั้น แอปรุ่นนี้ใช้ CPU ในการถอดเสียงจากไฟล์ในเครื่องและเสียงพูดสด ไม่รองรับลิงก์วิดีโอออนไลน์ การเร่งความเร็วด้วย GPU ป้ายผู้พูด เครื่องมือ AI หรือ API หากต้องการใช้แอปฉบับเต็ม ให้ใช้ปุ่มดาวน์โหลดบนเว็บไซต์นี้</p></div></details>
+        <details><summary>แอปรันบนแพลตฟอร์มใดบ้าง?</summary><div class="faq-a"><p>Windows, macOS และ Linux ไฟล์ดาวน์โหลดที่เผยแพร่คือตัวติดตั้งสำหรับ Windows, ไฟล์ ZIP แบบพกพาสำหรับ Windows และไฟล์ DMG สำหรับ macOS ส่วน Linux รันจากซอร์สโค้ด</p></div></details>
+        <details><summary>แอปสามารถสร้างไฟล์ถอดเสียงในรูปแบบใดบ้าง?</summary><div class="faq-a"><p>SRT, VTT, ASS, TSV, TXT, JSON, LRC, Markdown, DOCX และ PDF รวมถึง oTranscribe, ELAN, InqScribe และ Express Scribe</p></div></details>
+        <details><summary>แอปสามารถระบุได้ว่าใครกำลังพูดอยู่หรือไม่?</summary><div class="faq-a"><p>ได้ เลือก “ระบุผู้พูด” เพื่อใส่ป้ายกำกับแยกผู้พูด (speaker diarization) นอกจากนี้ยังมีเวลาประทับระดับคำและเลือกตัดคลิปตามช่วงเวลาได้</p></div></details>
+        <details><summary>แอปสามารถถอดเสียงจากไมโครโฟนหรือเสียงระบบแบบเรียลไทม์ได้หรือไม่?</summary><div class="faq-a"><p>ใช่, จากแท็บ Live — ไมโครโฟนหรือเสียงระบบ, จะถูกถอดเสียงขึ้นมาทันทีที่ได้ยิน</p></div></details>
+        <details><summary>แอปสามารถดาวน์โหลดและถอดเสียงวิดีโอออนไลน์ เช่น จาก YouTube ได้หรือไม่?</summary><div class="faq-a"><p>ได้ สำหรับทุกเว็บไซต์ที่ yt-dlp รองรับ พร้อมขั้นตอนถอดเสียงเมื่อดาวน์โหลดเสร็จเป็นตัวเลือก</p></div></details>
+        <details><summary>แอปสามารถสรุปไฟล์ถอดเสียง ดึงรายการสิ่งที่ต้องทำ หรือตอบคำถามเกี่ยวกับไฟล์ถอดเสียงได้หรือไม่?</summary><div class="faq-a"><p>ได้ ผ่านแท็บ เครื่องมือ AI ในตัวดูไฟล์ถอดเสียง: สรุป, รายการสิ่งที่ต้องทำ, ถาม-ตอบ และการแปลทีละช่วงที่เขียนเป็น SRT สองภาษา เป็นตัวเลือกที่ปิดไว้เป็นค่าเริ่มต้น</p></div></details>
+        <details><summary>แอปสามารถโคลนเสียงและให้พูดข้อความใหม่ได้หรือไม่?</summary><div class="faq-a"><p>ใช่, ผ่านแท็บ Clone Your เสียงพูด แบบเลือกใช้ได้, โดยใช้ OmniVoice (Apache-2.0) บนเครื่องของคุณเท่านั้น ปิดอยู่โดยค่าเริ่มต้น; เลือกใช้ได้ตอนติดตั้ง และคุณต้องยืนยันว่าคุณได้รับอนุญาตให้โคลนเสียงอ้างอิงนั้นแล้ว</p></div></details>
+        <details><summary>สิ่งนี้ต่างจากการเรียก Whisper API โดยตรงอย่างไร?</summary><div class="faq-a"><p>โดยค่าเริ่มต้น โมเดลจะทำงานบนเครื่องของคุณผ่าน faster-whisper จึงไม่มีค่าใช้จ่าย API ต่อนาทีและไม่มีเสียงใดออกจากเครื่องของคุณ — เว้นแต่คุณจะเลือกใช้แบ็กเอนด์คลาวด์หนึ่งในสองตัวอย่างชัดแจ้ง</p></div></details>
+        <details><summary>หลายคนบนเครือข่ายเดียวกันสามารถใช้งานแอปได้โดยไม่ต้องติดตั้งบนทุกเครื่องหรือไม่?</summary><div class="faq-a"><p>ใช่ — โหมดการเข้าถึง Web/LAN จะเปลี่ยนเครื่องนี้ให้กลายเป็นหน้าถอดเสียงที่อุปกรณ์อื่นๆ บนเครือข่ายเข้ามาใช้งานได้</p></div></details>
+        <details><summary>แอปสามารถเปลี่ยนลิงก์วิดีโอให้เป็นวิดีโอพร้อมคำบรรยายได้หรือไม่?</summary><div class="faq-a"><p>ใช่ ในแท็บ ดาวน์โหลดวิดีโอ ให้ติ๊ก <b>สร้างวิดีโอพร้อมคำบรรยาย</b>: แอปจะดาวน์โหลดวิดีโอ, ถอดเสียงด้วย Whisper และเผาคำบรรยายลงไปด้วย ffmpeg, สร้างไฟล์ที่มีชื่อตามวิดีโอพร้อม <code>-subbed.mp4</code> ไฟล์ที่ดาวน์โหลดและผลถอดเสียงจะถูกเก็บไว้ และจะไม่มีการเขียนทับไฟล์ <code>-subbed.mp4</code> ที่มีอยู่แล้วเด็ดขาด</p></div></details>
+        <details><summary>“ทำงานออฟไลน์” ปิดกั้นอะไรบ้าง?</summary><div class="faq-a"><p><b>ไฟล์ → ทำงานออฟไลน์</b> จะปิดกั้นฟีเจอร์ออนไลน์และการตรวจสอบอัตโนมัติ เลือก <em>ตรวจสอบออฟไลน์ตอนนี้</em> เพื่อยืนยัน คุณยังเปิดการแชร์ผ่านเครือข่ายภายในไว้ได้ เมื่อออนไลน์ แอปฉบับเต็มจะตรวจสอบการตั้งค่าและการอัปเดต รวมทั้งส่งสถิติการใช้งานด้วยตามค่าเริ่มต้น (วิธีใช้ → สถิติการใช้งาน) ส่วนแอปรุ่น Microsoft Store จะไม่ตรวจสอบการตั้งค่าหรือการอัปเดตเอง และจะส่งสถิติการใช้งานก็ต่อเมื่อคุณเปิดใช้งานเท่านั้น</p></div></details>
+        <details><summary>ฉันจะติดต่อโครงการนี้ได้อย่างไร?</summary><div class="faq-a"><p>รายงานบั๊กและขอฟีเจอร์ใหม่ไปที่ <a href="https://github.com/Milomilo777/whisper-transcriber-suite/issues" rel="noopener">GitHub Issues</a>, ถามคำถามได้ที่ <a href="https://github.com/Milomilo777/whisper-transcriber-suite/discussions" rel="noopener">Discussions</a>, และเรื่องอื่นๆ ทางอีเมล (จะแสดงที่อยู่เมื่อร้องขอใน <a href="#contact">ส่วนติดต่อ</a>) รายงานความปลอดภัยให้ส่งผ่านการรายงานช่องโหว่แบบส่วนตัวของ GitHub</p></div></details>
+        <details><summary>จะหาเสียงที่บันทึกไว้หลังจากแอปขัดข้องได้อย่างไร</summary><div class="faq-a"><p>เปิดแท็บ “สด” เพื่อหาข้อความที่บันทึกไว้หรือทำสำเนาไฟล์เสียงสำหรับถอดเสียง</p></div></details>
+        <details><summary>ถ้าหน่วยความจำของคอมพิวเตอร์ไม่พอ ต้องทำอย่างไร</summary><div class="faq-a"><p>หากแอปเสนอให้ใช้โมเดลที่เล็กลง ให้ลองอีกครั้งด้วยโมเดลนั้น ข้อความที่บันทึกไว้จะยังอยู่</p></div></details>
       </div>
     </div>
   </section>
@@ -1192,6 +1007,7 @@ python gui.py</code></pre>
       <header class="section-head sr">
         <p class="eyebrow">ติดต่อ &amp; สนับสนุน</p>
         <h2 id="contact-title">พูดคุยกับเรา <span class="h2-soft">วิธีใช้และช่วยกันพัฒนาต่อ</span></h2>
+        <p class="section-lede">ดูแลโดยนักพัฒนาอิสระหนึ่งคน</p>
       </header>
       <div class="contact-grid">
         <div class="contact-card sr" data-tilt-card data-contact>
@@ -1233,7 +1049,7 @@ python gui.py</code></pre>
   <div class="wrap footer-row">
     <div class="footer-brand">
       <a class="brand" href="#top" aria-label="Whisper Transcriber Suite — หน้าหลัก"><img class="brand-logo" src="/assets/logo.svg" alt="" width="30" height="30"><span class="brand-name">Whisper Transcriber Suite</span></a>
-      <p class="muted">ดูแลโดยนักพัฒนาอิสระเพียงคนเดียว <a href="https://github.com/translation-robot" rel="noopener">translation-robot</a> ซอร์สโค้ดอยู่ภายใต้ลิขสิทธิ์ BSD-3-Clause</p>
+      <p class="muted">ดูแลโดยนักพัฒนาอิสระหนึ่งคน ซอร์สโค้ดใช้สัญญาอนุญาต BSD-3-Clause</p>
       <p class="muted"><a href="#contact">ติดต่อ</a></p>
       <p class="site-stats" data-site-stats hidden><span data-stat="visits" hidden><strong></strong> การเข้าชม</span><span data-stat="downloads" hidden><strong></strong> การดาวน์โหลด</span></p>
       <p class="muted small mt-note">หน้านี้แปลจากภาษาอังกฤษโดยเครื่องจักรและตรวจสอบโดยเครื่องจักรอีกหนึ่งตัว อ่านแล้วผิดพลาดหรือไม่? <a href="https://github.com/Milomilo777/whisper-transcriber-suite/issues" rel="noopener">บอกเราบน GitHub</a>.</p>
@@ -1268,8 +1084,6 @@ python gui.py</code></pre>
   "Could not load it. Try again": "โหลดไม่ได้ ลองอีกครั้ง",
   "so the words appear as you speak": "เพื่อให้คำปรากฏขึ้นขณะที่คุณพูด",
   "cuts land on natural pauses": "การตัดตรงกับจังหวะการหยุดพูดตามธรรมชาติ",
-  "and no word is ever split in two": "และไม่มีคำใดถูกแบ่งครึ่ง",
-  "Your audio stays on your computer.": "ไฟล์เสียงของคุณอยู่บนคอมพิวเตอร์ของคุณ",
   "No account. No per-minute cost.": "ไม่ต้องมีบัญชี ไม่มีค่าใช้จ่ายต่อนาที",
   "Whisper runs on your own computer.": "Whisper ทำงานบนคอมพิวเตอร์ของคุณเอง",
   "Fourteen formats, one click.": "สิบสี่รูปแบบ คลิกเดียว",
@@ -1277,8 +1091,10 @@ python gui.py</code></pre>
   "Copied": "คัดลอกแล้ว"
 }
 </script>
-<script src="/js/main.js?v=20261212b" defer></script>
+<script src="/js/main.js?v=20261219home" defer></script>
 <script src="/js/lang.js?v=20261212home" defer></script>
-<script src="/js/tour.js?v=20261031a" defer></script>
+<dialog class="cinema" aria-labelledby="film-title">
+  <div><strong id="film-title"></strong><form method="dialog"><button type="submit" autofocus>ปิด</button></form></div>
+</dialog>
 </body>
 </html>

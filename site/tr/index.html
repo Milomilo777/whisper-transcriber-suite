@@ -62,7 +62,7 @@
 
 <meta property="og:type" content="website">
 <meta property="og:title" content="Whisper Transcriber Suite — Ücretsiz, Çevrimdışı Ses ve Video Yazıya Dökme">
-<meta property="og:description" content="OpenAI Whisper&#39;ı yerel olarak çalıştırır. Sesiniz bilgisayarınızda kalır, hesap gerekmez. 14 çıktı formatı, canlı yazıya dökme, konuşmacı etiketleri, YouTube indirmeleri. Ücretsiz, BSD-3-Clause lisanslı, Windows, macOS ve Linux için.">
+<meta property="og:description" content="Windows, macOS veya Linux’ta ses ve videoyu metne ve SRT altyazılarına dönüştürün. Bilgisayarınızda yazıya dökmek için hesap gerekmez ve sesiniz karşıya yüklenmez.">
 <meta property="og:url" content="https://whisper-transcriber-suite.com/tr/">
 <meta property="og:image" content="https://whisper-transcriber-suite.com/assets/social-card-2026-09b.png">
 <meta property="og:image:width" content="1200">
@@ -72,7 +72,7 @@
 <meta property="og:locale" content="tr_TR">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Whisper Transcriber Suite — Ücretsiz, Çevrimdışı Ses ve Video Yazıya Dökme">
-<meta name="twitter:description" content="OpenAI Whisper&#39;ı yerel olarak çalıştırır. Sesiniz bilgisayarınızda kalır, hesap gerekmez. 14 çıktı formatı, canlı yazıya dökme, konuşmacı etiketleri, YouTube indirmeleri.">
+<meta name="twitter:description" content="Windows, macOS veya Linux’ta ses ve videoyu metne ve SRT altyazılarına dönüştürün. Bilgisayarınızda yazıya dökmek için hesap gerekmez ve sesiniz karşıya yüklenmez.">
 <meta name="twitter:image" content="https://whisper-transcriber-suite.com/assets/social-card-2026-09b.png">
 
 <link rel="icon" href="/assets/logo.svg" type="image/svg+xml">
@@ -84,7 +84,7 @@
 <link rel="preload" href="/assets/fonts/geist-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/assets/shots/transcribe.webp" as="image" type="image/webp" imagesrcset="/assets/shots/transcribe-640.webp 640w, /assets/shots/transcribe.webp 1180w" imagesizes="(max-width: 1080px) 72vw, 480px">
 <script src="/js/motion-init.js?v=20260927b"></script>
-<link rel="stylesheet" href="/styles.css?v=20261219storebadge">
+<link rel="stylesheet" href="/styles.css?v=20261219home">
 
 <script type="application/ld+json">
 {
@@ -145,7 +145,7 @@
         "faster-whisper, whisper.cpp veya NVIDIA Parakeet ile çevrimdışı sesten metne dönüştürme",
         "SRT, VTT, DOCX ve PDF dahil 14 transkript formatı",
         "Canlı mikrofon ve sistem sesi yazıya dökme",
-        "Kelime düzeyinde zaman damgalarıyla konuşmacı ayrımı",
+        "Konuşmacı etiketleri (diarization) ve kelime başına zaman damgaları",
         "Duraklatma, devam ettirme ve yeniden çalıştırma özellikli toplu işlem kuyruğu",
         "yt-dlp destekli herhangi bir siteden video ve ses indirme",
         "Uyarlanabilir gürültü azaltma",
@@ -243,22 +243,6 @@
   "mainEntity": [
     {
       "@type": "Question",
-      "name": "Uygulama çöktükten sonra kaydımı nasıl bulurum?",
-      "acceptedAnswer": {
-        "@type": "Answer",
-        "text": "Kaydedilen metni bulmak veya yazıya dökmek için ses kaydının bir kopyasını oluşturmak üzere “Canlı” sekmesini açın."
-      }
-    },
-    {
-      "@type": "Question",
-      "name": "Bilgisayarımın belleği yetmezse ne yapabilirim?",
-      "acceptedAnswer": {
-        "@type": "Answer",
-        "text": "Uygulama önerirse daha küçük bir modelle yeniden deneyin. Kaydedilen metin korunur."
-      }
-    },
-    {
-      "@type": "Question",
       "name": "Whisper Transcriber Suite ücretsiz mi?",
       "acceptedAnswer": {
         "@type": "Answer",
@@ -270,15 +254,15 @@
       "name": "Ses veya videolarımı herhangi bir yere yüklüyor mu?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Varsayılan olarak dosya yüklenmez. Bulutta metne dönüştürme sırasında ses gönderilir. Dosya → Çevrimdışı çalış çevrimiçi özellikleri ve otomatik istekleri engeller."
+        "text": "Bilgisayarınızda yazıya dökerken sesiniz karşıya yüklenmez. İsteğe bağlı bulut motorlarına ses gönderilir. Tam uygulama varsayılan olarak kullanım istatistikleri gönderir. Bu istatistikler hiçbir zaman ses veya yazıya dökülmüş metin içermez. Yardım → Kullanım istatistikleri’nden kapatabilirsiniz."
       }
     },
     {
       "@type": "Question",
-      "name": "Hangi platformlarda çalışır?",
+      "name": "Kurmak güvenli mi?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Windows, macOS ve Linux. Yayınlanan indirmeler bir Windows yükleyicisi, taşınabilir bir Windows ZIP dosyası ve bir macOS DMG dosyasıdır; Linux kaynak koddan çalışır."
+        "text": "Kaynak kod, sorun kayıtları ve değişiklik günlüğü herkese açıktır. Otomatik testler Windows ve Linux’ta çalışır. Doğrudan indirilen Windows yükleyicisi dijital olarak imzalanmadığından SmartScreen uyarı verebilir. Daha az özellikli Microsoft Store sürümünü Microsoft imzalar."
       }
     },
     {
@@ -287,6 +271,14 @@
       "acceptedAnswer": {
         "@type": "Answer",
         "text": "Evet. Windows için ücretsiz bir sürüm, Microsoft'un mağaza sertifikasyon sürecinden geçti. Bu sertifikasyon yalnızca söz konusu sürümü kapsar. Bu sürüm, yerel dosyaları ve canlı konuşmayı CPU üzerinde yazıya döker. Çevrimiçi video bağlantıları, GPU hızlandırma, konuşmacı etiketleri, yapay zekâ araçları ve API desteği yoktur. Uygulamanın tam sürümü için bu web sitesindeki indirme düğmelerini kullanın."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Hangi platformlarda çalışır?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Windows, macOS ve Linux. Yayınlanan indirmeler bir Windows yükleyicisi, taşınabilir bir Windows ZIP dosyası ve bir macOS DMG dosyasıdır; Linux kaynak koddan çalışır."
       }
     },
     {
@@ -302,7 +294,7 @@
       "name": "Kimin konuştuğunu etiketleyebilir mi?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Evet, kelime düzeyinde zaman damgaları ve zaman aralığı kırpma özellikli isteğe bağlı konuşmacı ayrımı (Konuşmacıları belirle)."
+        "text": "Evet. Konuşmacı etiketleri (diarization) için “Konuşmacıları belirle”yi işaretleyin. Kelime başına zaman damgaları ekleyebilir ve seçtiğiniz zaman aralığını kesip alabilirsiniz."
       }
     },
     {
@@ -310,7 +302,7 @@
       "name": "Canlı bir mikrofonu veya sistem sesini yazıya dökebilir mi?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Evet, Canlı sekmesinden: Bir mikrofon veya sistem sesi, gerçekleştiği anda yazıya dökülür."
+        "text": "Evet, Canlı sekmesinden — bir mikrofon veya sistem sesi, anında yazıya dökülür."
       }
     },
     {
@@ -334,7 +326,7 @@
       "name": "Bir sesi klonlayıp yeni bir metni seslendirmesini sağlayabilir mi?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Evet, tamamen makinenizde çalışan OmniVoice (Apache-2.0) kullanan isteğe bağlı Sesinizi Klonlayın sekmesi aracılığıyla. Varsayılan olarak kapalıdır; kurulum sırasında isteğe bağlı olarak etkinleştirilir."
+        "text": "Evet, tamamen makinenizde çalışan OmniVoice (Apache-2.0) kullanan isteğe bağlı Sesinizi Klonlayın sekmesi aracılığıyla. Varsayılan olarak kapalıdır; kurulum sırasında seçilir ve referans sesi klonlama izniniz olduğunu onaylamanız gerekir."
       }
     },
     {
@@ -342,7 +334,7 @@
       "name": "Bunun doğrudan Whisper API'sini çağırmaktan farkı nedir?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Modeli varsayılan olarak faster-whisper aracılığıyla yerel olarak çalıştırır; bu sayede siz açıkça iki bulut arka ucundan birini seçmediğiniz sürece dakika başına API maliyeti olmaz ve hiçbir ses makinenizden ayrılmaz."
+        "text": "Modeli varsayılan olarak faster-whisper aracılığıyla yerel olarak çalıştırır, bu nedenle dakika başına API maliyeti yoktur ve hiçbir ses makinenizden çıkmaz — iki bulut arka ucundan birini açıkça seçmediğiniz sürece."
       }
     },
     {
@@ -350,15 +342,7 @@
       "name": "Aynı ağdaki birden fazla kişi, uygulamayı her makineye yüklemek zorunda kalmadan kullanabilir mi?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Evet, Web / LAN erişim modu bu makineyi ağdaki diğer cihazların kullanabileceği bir yazıya dökme sayfasına dönüştürür."
-      }
-    },
-    {
-      "@type": "Question",
-      "name": "2.3 sürümündeki yenilikler neler?",
-      "acceptedAnswer": {
-        "@type": "Answer",
-        "text": "Sekmelerin üzerindeki dünya simgeli düğmeyle arayüz dilini değiştirebilirsiniz. Farsça, Arapça ve İbranice artık macOS üzerinde de çalışıyor. M serisi çipli Mac'lerde Whisper, Apple'ın MLX teknolojisiyle GPU üzerinde çalışıyor. Tamamlanan transkriptler Obsidian notu olarak kaydedilebilir veya n8n gibi bir webhook'a gönderilebilir. Yerleşik sunucu, indirdiği bağlantıları güvenlik kontrolünden geçirir ve yanlış parola denemelerini yavaşlatır. İndirmeler aynı adlı dosyaların üzerine asla yazmaz, Canlı altyazılar çökme sonrasında da korunur ve Gelişmiş → AI bölümünden Groq'a tek tıklamayla ulaşabilirsiniz. 107'den fazla hata düzeltildi. 2.2 sürümü Hızlı, Dengeli veya En İyi doğruluk seçeneklerini, tek dil için eğitilmiş modelleri, QR koduyla telefondan erişimi ve Windows üzerinde sağdan sola pencere düzenini getirdi. 2.1 sürümü 42 dilde arayüz, güvenilir konuşmacı etiketleri ve daha güvenli kaydetme özelliğini ekledi. 2.0 sürümü ise kuyruğun hızını ve kalan süresini gösterme, bağlantıdan altyazılı video oluşturma, transkriptleri tek bir çevrimdışı web sayfası olarak kaydetme, çalıştığı doğrulanabilen Çevrimdışı çalış modunu ve İngilizceye çeviri özelliklerini ekledi."
+        "text": "Evet — Web/LAN erişim modu, bu makineyi ağdaki diğer cihazların kullanabileceği bir yazıya dökme sayfasına dönüştürür."
       }
     },
     {
@@ -366,12 +350,12 @@
       "name": "Bir video bağlantısını altyazılı bir videoya dönüştürebilir mi?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Evet. Video İndir sekmesinde Altyazılı video oluştur seçeneğini işaretleyin: Uygulama videoyu indirir, Whisper ile yazıya döker ve altyazıları ffmpeg ile videoya gömerek videonun adını taşıyan -subbed.mp4 uzantılı bir dosya oluşturur. İndirilen dosya ve transkript korunur; mevcut bir -subbed.mp4 dosyasının üzerine asla yazılmaz."
+        "text": "Evet. Video İndir sekmesinde Altyazılı video oluştur seçeneğini işaretleyin: Uygulama videoyu indirir, Whisper ile yazıya döker ve ffmpeg ile altyazıları videoya gömerek videoyla aynı adı taşıyan -subbed.mp4 ekli bir dosya oluşturur. İndirilen dosya ve transkript saklanır, mevcut bir -subbed.mp4 ise asla değiştirilmez."
       }
     },
     {
       "@type": "Question",
-      "name": "Uygulamanın ağ erişimini tamamen kapatabilir miyim?",
+      "name": "“Çevrimdışı çalış” neleri engeller?",
       "acceptedAnswer": {
         "@type": "Answer",
         "text": "Dosya → Çevrimdışı çalış seçeneği çevrimiçi özellikleri ve otomatik denetimleri engeller. Doğrulamak için Çevrimdışını şimdi doğrula seçeneğini kullanın. Yerel ağda paylaşım açık kalabilir. Çevrimiçiyken uygulamanın tam sürümü varsayılan olarak ayarları ve güncellemeleri de kontrol eder ve kullanım istatistiklerini gönderir (Yardım → Kullanım istatistikleri). Microsoft Store sürümü kendi başına ayar veya güncelleme kontrolü yapmaz ve kullanım istatistiklerini yalnızca siz etkinleştirirseniz gönderir."
@@ -382,37 +366,107 @@
       "name": "Projeyle nasıl iletişime geçebilirim?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Hata bildirimleri ve özellik talepleri GitHub Issues'a, sorular GitHub Discussions'a, diğer konular ise e-posta ile iletilir (adres, İletişim bölümünde talep üzerine gösterilir). Güvenlik bildirimleri GitHub'ın özel güvenlik açığı bildirme sistemi üzerinden yapılır."
+        "text": "Hata bildirimleri ve özellik istekleri GitHub Issues sayfasına, sorular Discussions bölümüne, diğer her şey ise e-posta ile iletilir (adres, İletişim bölümünde istek üzerine gösterilir). Güvenlik bildirimleri GitHub'ın gizli güvenlik açığı bildirimi üzerinden yapılır."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Uygulama çöktükten sonra kaydımı nasıl bulurum?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Kaydedilen metni bulmak veya yazıya dökmek için ses kaydının bir kopyasını oluşturmak üzere “Canlı” sekmesini açın."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Bilgisayarımın belleği yetmezse ne yapabilirim?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Uygulama önerirse daha küçük bir modelle yeniden deneyin. Kaydedilen metin korunur."
       }
     }
   ]
 }
 </script>
-<link rel="stylesheet" href="/tour.css?v=20261031a">
+<link rel="stylesheet" href="/tour.css?v=20261219h">
+<script src="/js/tour.js?v=20261219f" defer></script>
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
   "@type": "VideoObject",
   "@id": "https://whisper-transcriber-suite.com/tour/#video",
-  "name": "Whisper Transcriber Suite: free offline transcription, full tour",
-  "description": "Ücretsiz çevrimdışı yazıya dökme uygulamasını İngilizce anlatım ve 13 dilde altyazı içeren 13 dakikalık videoda keşfedin.",
-  "thumbnailUrl": "https://whisper-transcriber-suite.com/assets/tour-thumbnail.jpg",
-  "uploadDate": "2026-10-30",
+  "name": "Uygulamanın ayrıntılı tanıtımı",
+  "description": "Whisper Transcriber Suite’i 13 dakikada keşfedin.",
+  "thumbnailUrl": "https://whisper-transcriber-suite.com/assets/tour/pfnjrinmayA.webp",
+  "uploadDate": "2026-10-29",
   "duration": "PT13M16S",
   "embedUrl": "https://www.youtube-nocookie.com/embed/pfnjrinmayA",
-  "contentUrl": "https://www.youtube.com/watch?v=pfnjrinmayA",
   "inLanguage": "en",
-  "isAccessibleForFree": true,
-  "publisher": {
-    "@id": "https://whisper-transcriber-suite.com/#org"
-  },
-  "author": {
-    "@id": "https://whisper-transcriber-suite.com/#org"
-  }
+  "isAccessibleForFree": true
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "VideoObject",
+  "@id": "https://whisper-transcriber-suite.com/tour/#g5FNUlISvVA",
+  "name": "Bir dakikada başlayın",
+  "description": "Whisper Transcriber Suite 2.6 ile tanışın.",
+  "thumbnailUrl": "https://whisper-transcriber-suite.com/assets/tour/g5FNUlISvVA.webp",
+  "uploadDate": "2026-12-18",
+  "duration": "PT1M",
+  "embedUrl": "https://www.youtube-nocookie.com/embed/g5FNUlISvVA",
+  "inLanguage": "en",
+  "isAccessibleForFree": true
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "VideoObject",
+  "@id": "https://whisper-transcriber-suite.com/tour/#1Jih3YbyWJQ",
+  "name": "Bağlantıdan altyazılı video oluşturun",
+  "description": "Başlamak için bir video bağlantısı yapıştırın.",
+  "thumbnailUrl": "https://whisper-transcriber-suite.com/assets/tour/1Jih3YbyWJQ.webp",
+  "uploadDate": "2026-10-29",
+  "duration": "PT20S",
+  "embedUrl": "https://www.youtube-nocookie.com/embed/1Jih3YbyWJQ",
+  "inLanguage": "en",
+  "isAccessibleForFree": true
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "VideoObject",
+  "@id": "https://whisper-transcriber-suite.com/tour/#qR08jTIHiB0",
+  "name": "Dosyaları toplu yazıya dökün",
+  "description": "Kuyruğu kullanın veya yeni kayıtlar için bir klasörü izleyin.",
+  "thumbnailUrl": "https://whisper-transcriber-suite.com/assets/tour/qR08jTIHiB0.webp",
+  "uploadDate": "2026-12-18",
+  "duration": "PT28S",
+  "embedUrl": "https://www.youtube-nocookie.com/embed/qR08jTIHiB0",
+  "inLanguage": "en",
+  "isAccessibleForFree": true
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "VideoObject",
+  "@id": "https://whisper-transcriber-suite.com/tour/#rc_vORc1-i8",
+  "name": "Kayıtlarınız gizli kalsın",
+  "description": "Sesiniz dizüstü bilgisayarınızda kalır.",
+  "thumbnailUrl": "https://whisper-transcriber-suite.com/assets/tour/rc_vORc1-i8.webp",
+  "uploadDate": "2026-10-29",
+  "duration": "PT23S",
+  "embedUrl": "https://www.youtube-nocookie.com/embed/rc_vORc1-i8",
+  "inLanguage": "en",
+  "isAccessibleForFree": true
 }
 </script>
 </head>
-<body>
+<body class="home">
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
   <defs>
@@ -442,7 +496,7 @@
       <img class="brand-logo" src="/assets/logo.svg" alt="" width="32" height="32"> <span class="brand-name">Whisper Transcriber Suite</span>
     </a>
     <nav class="site-nav" aria-label="Birincil">
-      <a href="#showreel">Tanıtım</a> <a href="#features">Özellikler</a> <a href="#how-it-works">Nasıl çalışır</a> <a href="/tr/try/">Dene</a> <a href="#download">İndir</a> <a href="#compare">Karşılaştır</a> <a href="#faq">SSS</a> <a href="#contact">İletişim</a>
+      <a href="#showreel">Tanıtım</a> <a href="#features">Özellikler</a> <a href="#how-it-works">Nasıl çalışır</a> <a href="#compare">Karşılaştır</a> <a href="#faq">SSS</a> <a href="#contact">İletişim</a>
     </nav>
     <div class="header-cta">
       <!-- i18n:english:start --><a class="btn btn-ghost btn-sm lang-en" href="/?lang=en" hreflang="en" lang="en" dir="ltr" data-lang-pick="en" translate="no">English</a><!-- i18n:english:end -->
@@ -517,20 +571,20 @@
 
     <div class="wrap hero-grid">
       <div class="hero-copy">
-        <p class="kicker reveal" style="--d:0"><span class="kicker-dot" aria-hidden="true"></span>Ücretsiz &amp; açık kaynak · BSD-3-Clause · <span data-auto="version">v2.6.0</span></p>
-        <p class="eyebrow reveal">Sesten metne.</p>
+        <p class="kicker"><span class="kicker-dot" aria-hidden="true"></span>Ücretsiz &amp; açık kaynak · BSD-3-Clause · <span data-auto="version">v2.6.0</span></p>
         <h1 class="hero-title" id="hero-title">
-          <span class="line"><span class="rise" style="--d:1">Whisper ile sesi</span></span> <span class="line"><span class="rise" style="--d:2">ücretsiz ve çevrimdışı</span></span> <span class="line"><span class="rise grad-text" style="--d:3">bilgisayarınızda yazıya dökün</span></span>
+          <span class="line"><span class="headline">Whisper ile sesi</span></span> <span class="line"><span class="headline">ücretsiz ve çevrimdışı</span></span> <span class="line"><span class="headline grad-text">bilgisayarınızda yazıya dökün</span></span>
         </h1>
-        <p class="hero-lede reveal" style="--d:4">Ses veya video kaydını kendi bilgisayarınızda metne ve altyazıya dönüştürün. Bilgisayarınızda yazıya dökmek için hesap gerekmez. Konuşma tanıma modeli yalnızca ilk yazıya dökme işleminde indirilir.</p>
-        <div class="hero-actions reveal" style="--d:5">
-          <a class="btn btn-primary btn-lg" data-os-cta data-auto-href="installer" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.6.0/WhisperTranscriberSuite-Installer-Windows-v2.6.0.exe" rel="noopener"> <svg class="i" aria-hidden="true"><use href="#i-download"/></svg><span data-os-label>Windows için indir</span> </a> <a class="btn btn-ghost btn-lg" href="#showreel">Uygulamayı tanıyın<svg class="i i-trail" aria-hidden="true"><use href="#i-arrow"/></svg></a> <a class="btn btn-ghost btn-lg" href="/example/">Örnek transkripti görün</a>
+        <p class="hero-lede">Windows, macOS veya Linux’ta ses ve videoyu metne ve SRT altyazılarına dönüştürün. Bilgisayarınızda yazıya dökmek için hesap gerekmez ve sesiniz karşıya yüklenmez.</p>
+        <div class="hero-actions">
+          <a class="btn btn-primary btn-lg" data-os-cta data-auto-href="installer" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.6.0/WhisperTranscriberSuite-Installer-Windows-v2.6.0.exe" rel="noopener"> <svg class="i" aria-hidden="true"><use href="#i-download"/></svg><span data-os-label>Windows için indir</span> </a> <a class="btn btn-ghost btn-lg" href="/example/">Hazır bir örneğe bakın</a> <a class="try-link" href="/tr/try/">Tarayıcınızda deneyin</a>
         </div>
-        <ul class="proof reveal" style="--d:6" aria-label="Bir bakışta">
-          <li><strong data-count="14">14</strong><span>transkript formatı</span></li>
-          <li><strong data-auto="downloads">25,600+</strong><span>şu ana kadar indirme</span></li>
-          <li><strong>0</strong><span>varsayılan olarak ses yüklemesi</span></li>
-          <li><strong>$0</strong><span>sonsuza dek</span></li>
+        <p class="installer-note" data-installer-note>Yükleyici <span data-auto="size-installer">~241&nbsp;MB</span> · İlk kullanımda konuşma modeli bir kez indirilir</p>
+        <ul class="proof" aria-label="Bir bakışta">
+          <li class="store-proof"><a href="https://apps.microsoft.com/detail/9P2LJD875RBF" rel="noopener"><img src="/assets/microsoft-store.svg" alt="Microsoft Store" translate="no" width="132" height="36"></a><span>Microsoft Store sürümü Microsoft tarafından sertifikalandırılmıştır. Bu sürümde tam uygulamaya göre daha az özellik bulunur.</span></li>
+          <li><strong data-auto="downloads">25,600+</strong> indirme</li>
+          <li><a href="https://github.com/Milomilo777/whisper-transcriber-suite" rel="noopener">Kaynak kod GitHub’da</a></li>
+          <li>42 arayüz dili</li>
         </ul>
       </div>
 
@@ -551,7 +605,7 @@
           <div class="float-layer l-pop2">
             <div class="chip-card srt-card">
               <p class="srt-ts">00:00:04,120 → 00:00:06,880</p>
-              <p class="srt-line"><span data-hero-typer>Sesiniz bilgisayarınızda kalır.</span><span class="caret"></span></p>
+              <p class="srt-line"><span data-hero-typer>Whisper kendi bilgisayarınızda çalışır.</span><span class="caret"></span></p>
             </div>
           </div>
           <div class="float-layer l-pop3">
@@ -578,36 +632,22 @@
         </li>
         <li class="step">
           <span class="step-num" aria-hidden="true">2</span>
-          <p><strong>Kalite düzeyini seçin.</strong> “Hızlı” seçeneğiyle başlayın. Uygulama önce model boyutunu gösterir.</p>
+          <p><strong>Doğruluk düzeyini seçin.</strong> Hızlı ile başlayın. Uygulama önce indirilecek modelin boyutunu gösterir.</p>
         </li>
         <li class="step">
           <span class="step-num" aria-hidden="true">3</span>
-          <p><strong>İlk dökümünüzü oluşturun.</strong> Bir dosyayı sürükleyip bırakın ve “Yazıya dök” düğmesine tıklayın veya örnek kaydı deneyin.</p>
+          <p><strong>İlk kaydınızı yazıya dökün.</strong> Bir video veya ses dosyasını bırakın ve Yazıya dök düğmesine tıklayın. Metin ve SRT altyazıları dosyayla aynı klasöre kaydedilir.</p>
         </li>
       </ol>
-    </div>
-  </section>
-
-  <!-- ============ TRY IN THE BROWSER ============ -->
-  <section class="try-strip" aria-labelledby="try-strip-title">
-    <div class="wrap">
       <div class="try-strip-card">
         <div class="try-strip-copy">
-          <p class="eyebrow">Kurulum yok</p>
           <h2 id="try-strip-title">Tarayıcınızda deneyin</h2>
-          <p>En fazla 10 dakikalık bir dosyayı buraya bırakın (telefonda 5 dakika). Daha uzun dosyalar için <a href="#download">masaüstü uygulamasını</a> kullanın.</p>
+          <p>Dosyanız cihazınızda kalır. Bilgisayarda en fazla 10, telefonda 5 dakika. Daha uzun dosyalar için <a href="#download">masaüstü uygulamasını</a> kullanın.</p>
         </div>
         <a class="btn btn-primary btn-lg" style="white-space: normal; text-align: center; line-height: 1.2" href="/tr/try/">Whisper’ı çevrimiçi dene<svg class="i i-trail" aria-hidden="true"><use href="#i-arrow"/></svg></a>
       </div>
     </div>
   </section>
-
-  <!-- ============ MARQUEE ============ -->
-  <div class="marquee" aria-hidden="true">
-    <div class="marquee-track">
-      <span>faster-whisper</span> <span>whisper.cpp</span> <span>NVIDIA Parakeet</span> <span>large-v3</span> <span>large-v3-turbo</span> <span>distil-large-v3.5</span> <span>SRT</span> <span>VTT</span> <span>DOCX</span> <span>PDF</span> <span>yt-dlp</span> <span>Konuşmacı ayrıştırma</span> <span>Canlı mikrofon</span> <span>Ses klonlama</span> <span>faster-whisper</span> <span>whisper.cpp</span> <span>NVIDIA Parakeet</span> <span>large-v3</span> <span>large-v3-turbo</span> <span>distil-large-v3.5</span> <span>SRT</span> <span>VTT</span> <span>DOCX</span> <span>PDF</span> <span>yt-dlp</span> <span>Konuşmacı ayrıştırma</span> <span>Canlı mikrofon</span> <span>Ses klonlama</span>
-    </div>
-  </div>
 
   <!-- ============ SHOWREEL (3D carousel) ============ -->
   <section class="section showreel" id="showreel" aria-labelledby="reel-title">
@@ -619,7 +659,6 @@
         <p class="section-lede">Bir dosya bırakın, seçeneklerinizi belirleyin, Yazıya dök'e basın. Geri kalan her şey — kuyruk, indirmeler, canlı yakalama, ses klonlama ve LAN paylaşımı — yalnızca bir sekme uzağınızda. Halkayı sürükleyin veya okları kullanın.</p>
       </header>
 
-      <figure class="promo sr"><img src="/assets/promo/showreel-still.webp" data-still="/assets/promo/showreel-still.webp" data-anim="/assets/promo/showreel.svg" alt="Animasyon: İki konuşmacısı etiketlenmiş bir röportaj, zaman ayarlı altyazılara dönüştürülmüş bir ders, altyazılı bir videoya dönüştürülmüş bir video bağlantısı, mikrofondan canlı altyazılar ve dosyanın yanına SRT, VTT, DOCX ve PDF olarak kaydedilen transkript." width="1280" height="640" loading="lazy" decoding="async"></figure>
 
       <div class="reel" data-reel>
         <div class="reel-viewport" data-reel-viewport>
@@ -636,7 +675,7 @@
           <button class="reel-btn" type="button" data-reel-prev aria-label="Önceki ekran"><svg class="i" aria-hidden="true"><use href="#i-left"/></svg></button>
           <div class="reel-meta" aria-live="off" data-reel-live>
             <p class="reel-title" data-reel-title>Yazıya dök</p>
-            <p class="reel-caption" data-reel-caption>Dosya bırakma alanı, motor, model ve dil seçicileri, konuşmacı etiketleme ve kelime bazında zaman damgası seçenekleri.</p>
+            <p class="reel-caption" data-reel-caption>Bir bırakma alanı, bir dil seçici ve bir “Doğruluk” düzeyi; ekstralar “Daha fazla seçenek” altında bekliyor.</p>
           </div>
           <button class="reel-btn" type="button" data-reel-next aria-label="Sonraki ekran"><svg class="i" aria-hidden="true"><use href="#i-right"/></svg></button>
         </div>
@@ -645,255 +684,33 @@
     </div>
   </section>
 
-  <section class="tour-card-section">
-    <div class="tour-card">
-      <div class="tour-player" data-tour-player>
-        <button class="tour-load" type="button" data-tour-load aria-label="13 dakikalık tanıtım turunu izleyin">
-          <img src="/assets/tour-thumbnail.jpg" alt="" width="1280" height="720" loading="lazy">
-          <span class="tour-play" aria-hidden="true">&#9654;</span>
-        </button>
-      </div>
-      <p>Whisper Transcriber Suite için 13 dakikalık tanıtım turu.</p>
-      <a href="/tour/">Tüm bölümler</a>
-    </div>
-  </section>
-
-  <!-- ============ WHAT'S NEW IN 2.5 (AND 2.3, 2.2, 2.1, 2.0) ============ -->
-  <section class="section whatsnew" id="whats-new" aria-labelledby="new-title">
+  <section class="tour-card-section" aria-labelledby="videos">
     <div class="wrap">
-      <div data-release="2.6.0">
-        <header class="section-head">
-          <h2 id="new-title">2.6'da neler yeni? <span class="h2-soft">Kayıttan hazır altyazılara.</span></h2>
-        </header>
-        <div class="new-grid">
-          <article class="new-card" data-release-feature="recording-recovery">
-            <h3>Yarım kalan kayıtlar</h3>
-            <p>Uygulama çöktükten sonra <b>Canlı</b> sekmesini açın, kayıt tarihini ve süresini bulun. Kaydedilmiş metne ulaşmak için klasörü açın veya transkripsiyon için sesin bir kopyasını kaydedin.</p>
-          </article>
-          <article class="new-card" data-release-feature="storage-drive">
-            <h3>Modeller ve geçici dosyalar için bir sürücü seçin.</h3>
-            <p><b>Hızlı başlangıç</b> bölümünden bir sürücü seçin. Mevcut dosyaları taşımak için <b>Gelişmiş ayarlar → Dosyaları taşı…</b> seçeneğini kullanın ve istenirse uygulamayı yeniden başlatın.</p>
-          </article>
-          <article class="new-card" data-release-feature="flagged-lines">
-            <h3>Bir satırın neden işaretlendiğini görün.</h3>
-            <p>İşaretlenen bir satırın üzerine gelin veya klavyeyle seçin. F8, geçerli arama sonuçları arasında ilerlemenizi sağlar.</p>
-          </article>
-          <article class="new-card">
-            <h3>Ekran kapalıyken kayda devam edin</h3>
-            <p>Uygulama çalışırken bilgisayarın uyku moduna geçmemesini ister. Kayıtta eksik bölümler olma ihtimali varsa bir uyarı gösterir.</p>
-          </article>
-          <article class="new-card">
-            <h3>Transkriptin tamamını kopyala</h3>
-            <p><b>Paragrafları dışa aktar → Transkriptin tamamını kopyala</b> seçeneğini kullanın. Kopyalanan metin, konuşmacı adlarını, kaydedilmemiş düzenlemeleri ve arama nedeniyle gizlenen satırları da içerir.</p>
-          </article>
-          <article class="new-card">
-            <h3>Altyazı satır sonlarını ayarlayın</h3>
-            <p>SRT, WebVTT ve ASS altyazılarında zamanlamayı değiştirmeden satır sonlarını önizleyin ve uygulayın. Değişiklikleri geri alabilirsiniz.</p>
-          </article>
-          <article class="new-card">
-            <h3>Daha küçük bir modelle tekrar deneyin</h3>
-            <p>Bellek hatasından sonra size daha küçük bir Whisper modeli önerilebilir. Yeni bir çıktı adıyla yeni bir transkripsiyon işlemi başlatmak için onay verin. Kaydedilmiş metniniz korunur.</p>
-          </article>
-          <article class="new-card">
-            <h3>Yarım kalan işe devam edin</h3>
-            <p>Uygulama, kaydedilen ilerlemenin hâlâ kayıtla eşleştiğini kontrol eder. Kaydetme işlemi başka bir yerde değiştirilmiş bir dosyayla çakışırsa kurtarılmış bir transkript olup olmadığını görmek için kuyruğu kontrol edin.</p>
-          </article>
-        </div>
+      <h2 id="videos">Nasıl çalıştığını görün</h2>
+      <p>İngilizce, altyazılı videolar. Oynat’a bastığınızda YouTube yüklenir.</p>
+      <div class="screening">
+      <a class="watch" href="https://www.youtube.com/watch?v=pfnjrinmayA" data-tour-load="pfnjrinmayA">
+        <span class="poster"><img src="/assets/tour/pfnjrinmayA.webp" alt="" width="1280" height="720" loading="lazy"><span aria-hidden="true">&#9654;</span></span>
+        <div class="watch-info"><div><strong>Uygulamanın ayrıntılı tanıtımı</strong></div> <bdi translate="no">13:16</bdi></div>
+      </a>
+      <a class="watch" href="https://www.youtube.com/watch?v=g5FNUlISvVA" data-tour-load="g5FNUlISvVA">
+        <span class="poster"><img src="/assets/tour/g5FNUlISvVA.webp" alt="" width="320" height="180" loading="lazy"><span aria-hidden="true">&#9654;</span></span>
+        <div class="watch-info"><div><strong>Bir dakikada başlayın</strong></div> <bdi translate="no">1:00</bdi></div>
+      </a>
+      <a class="watch upright" href="https://www.youtube.com/watch?v=1Jih3YbyWJQ" data-tour-load="1Jih3YbyWJQ">
+        <span class="poster"><img src="/assets/tour/1Jih3YbyWJQ.webp" alt="" width="288" height="512" loading="lazy"><span aria-hidden="true">&#9654;</span></span>
+        <div class="watch-info"><div><strong>Bağlantıdan altyazılı video oluşturun</strong></div> <bdi translate="no">0:20</bdi></div>
+      </a>
+      <a class="watch" href="https://www.youtube.com/watch?v=qR08jTIHiB0" data-tour-load="qR08jTIHiB0">
+        <span class="poster"><img src="/assets/tour/qR08jTIHiB0.webp" alt="" width="320" height="180" loading="lazy"><span aria-hidden="true">&#9654;</span></span>
+        <div class="watch-info"><div><strong>Dosyaları toplu yazıya dökün</strong></div> <bdi translate="no">0:28</bdi></div>
+      </a>
+      <a class="watch upright" href="https://www.youtube.com/watch?v=rc_vORc1-i8" data-tour-load="rc_vORc1-i8">
+        <span class="poster"><img src="/assets/tour/rc_vORc1-i8.webp" alt="" width="288" height="512" loading="lazy"><span aria-hidden="true">&#9654;</span></span>
+        <div class="watch-info"><div><strong>Kayıtlarınız gizli kalsın</strong></div> <bdi translate="no">0:23</bdi></div>
+      </a>
       </div>
-      <div class="release-gap">
-        <header class="section-head">
-          <h2 id="previous-release-title">2.5'te neler yeni? <span class="h2-soft">Transkriptinizle çalışmanın daha fazla yolu.</span></h2>
-          <p class="section-lede">Bir ses parçası seçin, hasarlı bir kayıttan sesi kurtarın ve transkriptlerinizi düzenleyin veya karşılaştırın. Bu sürüm ayrıca yapay zekâ asistanları için yerel erişim ve GPU sıcaklık sınırı sunuyor; 60'tan fazla hata da giderildi.</p>
-        </header>
-        <div class="new-grid">
-          <article class="new-card">
-            <h3>Ses parçası seçin</h3>
-            <p>Bir dosyada birden fazla ses parçası varsa transkripsiyonunu yapmak istediğiniz parçayı seçin; örneğin, orijinal dildeki veya dublajlı parçayı.</p>
-          </article>
-          <article class="new-card">
-            <h3>Hasarlı dosyalardan sesi kurtarın</h3>
-            <p>Hâlâ okunabilen sesi geçici bir kopyaya kaydedin ve bu kopyayla transkripsiyonu yeniden deneyip denemeyeceğinize karar verin.</p>
-          </article>
-          <article class="new-card">
-            <h3>Geri alma ve yineleme ile transkript düzenleme</h3>
-            <p>Transkript görüntüleyicisindeki değişiklikleri geri alın veya yineleyin, bir altyazıyı metinde seçtiğiniz noktadan bölün ya da uyumlu komşu altyazıları birleştirin.</p>
-          </article>
-          <article class="new-card">
-            <h3>Paragrafları okuyun ve dışa aktarın</h3>
-            <p>Transkriptinizi paragraflar hâlinde görmek için Okuma görünümü seçeneğine geçin. Aynı paragrafları düz metin veya Markdown olarak kaydedin.</p>
-          </article>
-          <article class="new-card">
-            <h3>Yeni ve önceki transkriptleri karşılaştırın</h3>
-            <p>Aynı dosyanın transkripsiyonunu başka bir ön ayarla yapın, iki sonucu yan yana karşılaştırın ve tercih ettiğiniz sonucu işaretleyin.</p>
-          </article>
-          <article class="new-card">
-            <h3>Yapay zekâ asistanıyla transkripsiyon</h3>
-            <p>Yerel MCP sunucusu üzerinden uyumlu bir yapay zekâ asistanı bağlayın. Asistan, izin verdiğiniz dosyaların transkripsiyonunu Whisper Transcriber Suite uygulamasından isteyebilir.</p>
-          </article>
-          <article class="new-card">
-            <h3>GPU sıcaklığını sınırlayın</h3>
-            <p>Bir sıcaklık sınırı belirleyin. Desteklenen bir NVIDIA ekran kartı ısındıkça uygulama karta binen yükü azaltır; transkripsiyon ise devam eder.</p>
-          </article>
-          <article class="new-card">
-            <h3>Güncellenen YouTube indirme desteği</h3>
-            <p>Güncellenen indirme aracı, YouTube'da hangi video ve ses biçimlerinin mevcut olduğunu daha iyi tespit eder.</p>
-          </article>
-        </div>
-      </div>
-      <header class="section-head release-gap">
-        <h2>2.4'te neler yeni? <span class="h2-soft">Ayarlarınızı kaydedin ve altyazılarınızı kontrol edin.</span></h2>
-      </header>
-      <div class="new-grid">
-        <article class="new-card">
-          <h3>Adlandırılmış ön ayarları kaydedin</h3>
-          <p>Transkripsiyon seçeneklerini, dili ve modeli bir ad altında kaydedin, ardından başka bir işlem için bu ön ayarı seçin.</p>
-        </article>
-        <article class="new-card">
-          <h3>Altyazı kalitesini kontrol edin</h3>
-          <p>Okunması zor veya zamanlaması kötü altyazıları kontrol edin. Görüntüleyicide ilgili altyazıya gitmek için tespit edilen sorunu seçin.</p>
-        </article>
-        <article class="new-card">
-          <h3>İndirme hızını sınırlayın</h3>
-          <p>Desteklenen video, ses ve altyazı indirmeleri için bir hız sınırı belirleyin. Uygulama seçiminizi hatırlar.</p>
-        </article>
-        <article class="new-card">
-          <h3>Tamamlanan işleri koruyun</h3>
-          <p>Yarım kalan bir transkripsiyon işlemine devam edilebiliyorsa uygulama tamamlanan dosyaları korur ve ilk işlemin ayarlarını kullanır.</p>
-        </article>
-      </div>
-      <header class="section-head sr release-gap">
-        <h2 id="release-history-title">2.3'te neler yeni? <span class="h2-soft">Sizin diliniz, sizin Mac'iniz, diğer uygulamalarınız.</span></h2>
-        <p class="section-lede">Sekmelerin üzerinde bir dil düğmesi, M-series Mac'lerin GPU'sunda Whisper, Obsidian veya n8n'e transkript gönderme, daha güvenli bir yerleşik sunucu ve giderilen 107'den fazla hata.</p>
-      </header>
-
-      <div class="new-grid">
-        <article class="new-card sr">
-          <h3>Dil düğmesi</h3>
-          <p>Sekmelerin üzerindeki dünya simgeli düğme, uygulamanın geçerli dilini gösterir ve tüm dillerin kendi adlarıyla listelendiği bir menü açar. Farsça, Arapça ve İbranice artık macOS üzerinde, Farsça ve Arapça ise Linux üzerinde de çalışıyor.</p>
-        </article>
-        <article class="new-card sr">
-          <h3>Mac'in GPU'sunda Whisper</h3>
-          <p>M serisi çipli Mac'lerde Whisper, Apple'ın MLX teknolojisiyle grafik işlemcisinde çalışır. Modelin MLX sürümü varsa bu seçenek otomatik olarak seçilir. Kapatmak için Motor listesinden Faster-Whisper'ı seçin.</p>
-        </article>
-        <article class="new-card sr">
-          <h3>Transkriptleri diğer uygulamalara gönderin</h3>
-          <p>Bir işlem tamamlandığında transkript, Obsidian kasanıza not olarak da kaydedilebilir. Ayrıca n8n webhook'u gibi bir web adresine kısa bir mesaj gönderilebilir. Bu seçenekleri <em>Gelişmiş → Uygulama davranışı</em> bölümünden açın.</p>
-        </article>
-        <article class="new-card sr">
-          <h3>Daha güvenli yerleşik sunucu</h3>
-          <p>Web / LAN erişimi sunucusuna gönderilen bağlantılar, ağınızın içindeki adresleri reddeden güvenli bir yoldan indirilir. Beş yanlış parola denemesinden sonra sonraki denemeler yavaşlatılır.</p>
-        </article>
-        <article class="new-card sr">
-          <h3>İndirmeler mevcut dosyalarınıza dokunmaz</h3>
-          <p>Klasörde aynı adlı bir dosya zaten varsa yeni indirme <em>Başlık (1)</em> adıyla kaydedilir ve eski dosyaya asla dokunulmaz. Çok uzun başlıklar artık indirmelerin başarısız olmasına neden olmuyor.</p>
-        </article>
-        <article class="new-card sr">
-          <h3>Çökme sonrasında da korunan Canlı altyazılar</h3>
-          <p>Canlı sekmesindeki tamamlanan her cümle, ekranda görünmeden önce diske yazılır. Böylece siz kaydetmeden önce uygulama çökse veya elektrik kesilse bile metin kaybolmaz. Mac'te Canlı sekmesi, ilk kullanımda mikrofon izninin neden gerektiğini açıklar.</p>
-        </article>
-        <article class="new-card sr">
-          <h3>Tek tıklamayla Groq</h3>
-          <p><em>Gelişmiş → AI</em> bölümünde <em>Groq kullan</em> düğmesine basın ve hızlı bir çevrimiçi modelle özetler ve çeviriler oluşturmak için ücretsiz Groq anahtarınızı ekleyin. Farsça için <em>En iyi kalite</em> seçeneği artık Farsça için eğitilmiş bir model kullanıyor.</p>
-        </article>
-      </div>
-      <header class="section-head sr release-gap">
-        <h2>2.2'de neler yeni? <span class="h2-soft">Daha basit seçenekler ve dilinize uygun modeller.</span></h2>
-      </header>
-      <div class="new-grid">
-        <article class="new-card sr">
-          <h3>Daha sade bir Yazıya dök sekmesi</h3>
-          <p><em>Doğruluk</em> düzeyini (Hızlı, Dengeli veya En iyi) seçin; uygulama diline ve bilgisayarınıza uyan bir model seçsin, indirme boyutunu da göstersin. Konuşmacılar, kelime başına zaman damgaları, İngilizce çeviri, zaman aralığı ve karışık diller <em>Daha fazla seçenek</em> altında bekliyor. Yeni kurulumlar Large v3 Turbo ile başlar: Large v3'ten kat kat hızlı ve doğruluğu neredeyse aynı.</p>
-        </article>
-        <article class="new-card sr">
-          <h3>Tek bir dil için eğitilmiş modeller</h3>
-          <p>Farsça, Çince, Japonca, Almanca, Tayca, İsveççe veya İbranice'yi seçin; uygulama o dil için üretilmiş bir model önersin. Yayıncısının kendi doğruluk değerleri, boyutu ve lisansıyla birlikte, bir <em>Kullan</em> düğmesi de var.</p>
-        </article>
-        <article class="new-card sr">
-          <h3>Telefonunuzdan kullanın</h3>
-          <p>Web / LAN erişimi sekmesinde <em>Yerel ağda paylaş</em> seçeneğini açın, QR kodu taratın ve aynı Wi-Fi'daki telefondan kayıt gönderin. Sayfada başparmakla basılacak büyüklükte düğmeler var, yazıya dökme işini bilgisayar yapıyor.</p>
-        </article>
-        <article class="new-card sr">
-          <h3>Sağdan sola pencere</h3>
-          <p>Farsça, Arapça veya İbranice arayüzde sekmeler, listeler, iletişim kutuları ve onay kutuları yansıtılır; pencere sağdan okunur. Yollar, bağlantılar ve sayılar soldan sağa okunmaya devam eder.</p>
-        </article>
-        <article class="new-card sr">
-          <h3>Tek kayıtta iki dil</h3>
-          <p>Deneysel: <em>Daha fazla seçenek</em> altında, ikinci bir dil seçicisi olan bir onay kutusu; iki dil arasında geçiş yapan sesler için. Her bölüm, ikisinden birine çevrilmek yerine kulağa geldiği dilde yazılır.</p>
-        </article>
-        <article class="new-card sr">
-          <h3>Derli toplu bir İndirme formu</h3>
-          <p>Bağlantı, klasör, kalite seçenekleri ve indirme sonrası işaretler birkaç satıra sığıyor. Oturum çerezleri ve zaman aralığı <em>Daha fazla seçenek</em> altına taşındı; bir zaman aralığı girildiğinde bu bölüm kendiliğinden açılır.</p>
-        </article>
-        <article class="new-card sr">
-          <h3>Tarayıcınızda deneyin</h3>
-          <p>Kurulum yok: kısa bir dosya (10 dakikaya kadar, telefonda 5) tarayıcı sekmenizin içinde küçük bir Whisper modeliyle yazıya dökülür ve TXT, SRT veya VTT olarak kaydedersiniz. Sesiniz cihazınızdan asla çıkmaz. <a href="/tr/try/">Şimdi deneyin</a>.</p>
-        </article>
-        <article class="new-card sr">
-          <h3>42 dilin hepsi tamam, 35 hata düzeltildi</h3>
-          <p>Uygulamanın tüm iletileri 42 arayüz dilinin hepsine çevrildi ve 35 hata düzeltildi; bunların çoğu ayarlarınızı, geçmişinizi ve tamamlanmış işlerinizi güvende tutmak içindi.</p>
-        </article>
-      </div>
-      <header class="section-head sr release-gap">
-        <h2>2.1'de neler yeni? <span class="h2-soft">Uygulama sizin dilinizde.</span></h2>
-      </header>
-      <div class="new-grid">
-        <article class="new-card sr">
-          <h3>Uygulama kendi dilinizde</h3>
-          <p>Menüler, düğmeler ve iletiler 42 dilde geliyor (macOS ve Linux'ta 39). Uygulama sistem dilinizi izler; isterseniz <em>Gelişmiş ayarlar</em>'dan birini seçersiniz. İngilizce dışındaki her dil makine çevirisidir ve öyle işaretlenir.</p>
-        </article>
-        <article class="new-card sr">
-          <h3>Güvenebileceğiniz konuşmacı etiketleri</h3>
-          <p>Konuşmacı adları artık uzun kayıtların sonuna kadar ulaşıyor, konuşmacı algılama artık yazıya dökme işlemini çökertmiyor ve <em>Konuşmacıları belirle</em> seçeneğinin yanından, ayarı Otomatik'te bırakmak yerine kaç kişinin konuştuğunu (2 ila 10) belirleyebiliyorsunuz.</p>
-        </article>
-        <article class="new-card sr">
-          <h3>Çalışmalarınız daha güvende</h3>
-          <p>Transkriptler, dışa aktarılanlar ve altyazılar eski dosyanın yerini almadan önce diske tamamen yazılır; böylece bir elektrik kesintisi geride boş bir dosya bırakamaz. Tüm dosyalarını yazdıktan sonra arka plan işlemi duran bir yazıya dökme görevi tamamlanmış sayılır.</p>
-        </article>
-        <article class="new-card sr">
-          <h3>Her Mac'te çevrimiçi özellikler</h3>
-          <p>Güncelleme denetimi, sorun bildirimleri ve diğer web sorguları artık <em>certificate verify failed</em> hatasıyla başarısız olmuyor.</p>
-        </article>
-      </div>
-      <header class="section-head sr release-gap">
-        <h2>2.0'da neler yeni? <span class="h2-soft">İlerlemeyi takip edin ve sonucu paylaşın.</span></h2>
-      </header>
-      <div class="new-grid">
-        <article class="new-card sr">
-          <h3>Hız ve kalan süre</h3>
-          <p>Yazıya dökme kuyruğu sekmesi, her bir yazıya dökme işleminin ne kadar hızlı ilerlediğini ve yaklaşık ne kadar süre kaldığını gösterir; örneğin <em>yaklaşık 4.8x, 6 dk kaldı</em>. İşlem tamamlandığında ise sonuç kartı hızı, modeli ve kullanılan cihazı bildirir.</p>
-          <figure class="new-shot"><img src="/assets/shots/queue-640.webp" alt="Çalışan iş için yaklaşık 6.8x, 2 dk kaldı gösteren Hız ve kalan süre sütununa sahip Yazıya dökme kuyruğu sekmesi" width="640" height="362" loading="lazy" decoding="async"></figure>
-        </article>
-        <article class="new-card sr">
-          <h3>Altyazılı video oluştur</h3>
-          <p>Video İndir sekmesinde bu seçeneği işaretleyin; bir bağlantı, altyazıları içine gömülmüş <code>&lt;title&gt;-subbed.mp4</code> hâline gelsin: İlerleme takibi ve çalışan bir İptal seçeneğiyle indirme, yazıya dökme ve gömme tek bir kuyruk işi olarak yürütülür. İndirilen dosya ve transkript saklanır.</p>
-          <figure class="new-shot"><img src="/assets/shots/download-640.webp" alt="“Video İndir” sekmesi: video bağlantısı, klasör, kalite seçicileri, “İndirdikten sonra yazıya dök”, “Altyazılı video oluştur” ve “Daha fazla seçenek”" width="640" height="362" loading="lazy" decoding="async"></figure>
-        </article>
-        <article class="new-card sr">
-          <h3>Transkripti tek bir web sayfası olarak paylaşın</h3>
-          <p>Tamamlanan bir transkripti hiçbir kurulum ve internet bağlantısı gerekmeden tüm tarayıcılarda açılabilen tek bir <code>.html</code> dosyası olarak kaydedin: zaman damgaları, konuşmacılar, bölümler ve bir arama kutusu. Bir kelimeye tıklayın, medya oradan oynatılmaya başlasın.</p>
-        </article>
-        <article class="new-card sr">
-          <h3>Çevrimdışı çalış, artık görünür</h3>
-          <p>Dosya → Çevrimdışı çalış seçeneği çevrimiçi özellikleri ve otomatik denetimleri engeller. Doğrulamak için <em>Çevrimdışını şimdi doğrula</em> seçeneğini kullanın. Yerel ağda paylaşım açık kalabilir.</p>
-        </article>
-        <article class="new-card sr">
-          <h3>Konuşmayı İngilizceye çevirin</h3>
-          <p><em>Çıktı: İngilizce çeviri</em> seçeneği, Whisper'ın kendi çeviri görevini kullanarak İngilizce dışındaki konuşmaları tek geçişte İngilizce altyazılara dönüştürür. Varsayılan olarak kapalıdır ve her motor veya modelde kullanılamaz.</p>
-        </article>
-        <article class="new-card sr">
-          <h3>Mac gibi hissettiren bir Mac</h3>
-          <p>Ayarlar (Command-comma), macOS'e uyum sağlayan Açık ve Koyu mod, sistem yazı tipi, Finder'dan açılan veya Dock simgesine bırakılan dosyalar ve uygulama arka plandayken bir işlem tamamlandığında bildirim sunan bir uygulama menüsü.</p>
-        </article>
-        <article class="new-card sr">
-          <h3>Görev çubuğu ilerleme durumu ve koyu başlık çubukları</h3>
-          <p>Görev çubuğu düğmesi ilerleme durumunu, kuyruktaki ve çalışan işlemlerin sayısını gösterir ve bir işlem bittiğinde yanıp söner. Başlık çubukları Koyu temaya uyum sağlar; metinler %125 ve %150 ekran ölçeklendirmesinde keskinliğini korur.</p>
-        </article>
-        <article class="new-card sr">
-          <h3>Hızlı bir başlangıç ve örnek bir klip</h3>
-          <p>Yeni bir kurulum dilinizi, Hızlı veya En iyi kalite tercihini ve bir klasör seçmenizi ister; herhangi bir indirme yapılmadan önce model boyutunu gösterir. 18 saniyelik kamu malı bir klip, kendi dosyanızı seçmeden önce gerçek bir döküm görmenizi sağlar.</p>
-        </article>
-      </div>
-      <p class="feature-more sr">Ayrıca 2.0 ile gelen yenilikler: Metinden Sese, 100.000 karaktere kadar olan metinleri parça parça okur; <em>Güncelle</em> düğmesi video indiriciyi yönetici yetkisi olmadan yeniler ve güncelleme penceresinin yerini sessiz bir güncelleme çubuğu alır. Video Tiling sekmesi kaldırıldı. Her şey <a href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/CHANGELOG.md" rel="noopener">değişiklik günlüğünde</a>.</p>
+      <a class="more-films" href="/tour/">Diğer videolar ve bölümler</a>
     </div>
   </section>
 
@@ -902,10 +719,9 @@
     <div class="wrap">
       <header class="section-head sr">
         <p class="eyebrow">Özellikler</p>
-        <h2 id="features-title">Bir deşifre aracından bekleyeceğiniz her şey. <span class="h2-soft">Kendi bilgisayarınızda çalışır.</span></h2>
+        <h2 id="features-title">Neler yapar? <span class="h2-soft">Kayıttan altyazıya.</span></h2>
       </header>
 
-      <figure class="promo sr"><img src="/assets/promo/prism-still.webp" data-still="/assets/promo/prism-still.webp" data-anim="/assets/promo/prism.svg" alt="Animasyon: Büyük bir W harfi iki konuşmacıyı birbirinden ayırır; çevrimdışı çalışan yerel motorlar faster-whisper, whisper.cpp ve Parakeet&#39;i gösterir ve 14 döküm formatına yelpaze gibi açılır." width="1280" height="640" loading="lazy" decoding="async"></figure>
 
       <div class="bento" data-spotlight>
         <article class="cell cell-engines tone-teal sr" data-live data-tilt-card>
@@ -928,7 +744,7 @@
         <article class="cell cell-formats tone-violet sr" data-live data-tilt-card>
           <div class="cell-copy">
             <p class="chip-label">14 format</p>
-            <h3>İhtiyacınız olacak tüm döküm formatları</h3>
+            <h3>14 dışa aktarma biçimi</h3>
             <p>Girdi dosyanızın hemen yanına kaydedilir — ayrıca profesyonel deşifre iş akışları için oTranscribe, ELAN, InqScribe ve Express Scribe desteği.</p>
           </div>
           <div class="viz viz-formats" aria-hidden="true">
@@ -940,7 +756,7 @@
           <div class="cell-copy">
             <p class="chip-label">Mikrofon · sistem sesi</p>
             <h3>Canlı deşifre</h3>
-            <p>Mikrofonu veya bu bilgisayarda çalan herhangi bir sesi anlık olarak yazıya döker. Kelimelerin asla bölünmemesi için kesmeler doğal duraklamalarda yapılır.</p>
+            <p>Mikrofondan gelen sesi veya bilgisayarda çalan sesi anında yazıya döker. Uygulama, kelimeleri bölmemek için duraklamaları algılar.</p>
           </div>
           <div class="viz viz-live" aria-hidden="true">
             <div class="live-bars"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
@@ -951,7 +767,7 @@
         <article class="cell cell-speakers tone-sun sr" data-live data-tilt-card>
           <div class="cell-copy">
             <p class="chip-label">Kelime başına zaman damgaları</p>
-            <h3>Konuşmacı ayrıştırma</h3>
+            <h3>Konuşmacı etiketleri</h3>
             <p>İsteğe bağlı "Konuşmacıları belirle" adımı, ayrıca hassas segmentleri düzenlemek için kelime başına zaman damgaları ve zaman aralığı kırpma.</p>
           </div>
           <div class="viz viz-speakers" aria-hidden="true">
@@ -977,7 +793,7 @@
           <div class="cell-copy">
             <p class="chip-label">yt-dlp destekli</p>
             <h3>Video &amp; ses indirmeleri</h3>
-            <p><code>yt-dlp</code> tarafından desteklenen her şey, üstelik indirme bitince isteğe bağlı yazıya dökme özelliğiyle. İndirmeler baştan başlamak yerine kaldığı yerden devam eder.</p>
+            <p>Desteklenen video sitelerinden indirin ve isterseniz indirme bitince yazıya dökün.</p>
           </div>
           <div class="viz viz-dl" aria-hidden="true">
             <div class="url"><span class="url-dot"></span>https://…/watch?v=…</div>
@@ -989,7 +805,7 @@
           <div class="cell-copy">
             <p class="chip-label">Filtrelemeden önce ölçer</p>
             <h3>Uyarlanabilir gürültü azaltma</h3>
-            <p>Önce her kaydı ölçer ve yalnızca faydası olacaksa temizler — kendi çıktısını denetler ve konuşmayı sildiyse işlemi geri alır.</p>
+            <p>Uygulama filtrelemeden önce gürültü olup olmadığını kontrol eder ve sonucu orijinal kayıtla karşılaştırır.</p>
           </div>
           <div class="viz viz-denoise" aria-hidden="true">
             <svg class="wave wave-noisy" viewBox="0 0 600 120" preserveAspectRatio="none"><path data-wave="noisy"/></svg> <svg class="wave wave-clean" viewBox="0 0 600 120" preserveAspectRatio="none"><path data-wave="clean"/></svg> <span class="sweep"></span> <span class="wave-label l-before">önce</span><span class="wave-label l-after">sonra</span>
@@ -997,9 +813,18 @@
         </article>
       </div>
 
-      <p class="feature-more sr">Uygulama, kayıt, yazıya dökme ve indirme sırasında bilgisayarın uyku moduna geçmemesini ister.</p>
-      <p class="feature-more sr">MCP ile yerel dosyadan bir bölüm seçebilir veya iki dil belirtebilirsiniz.</p>
-      <p class="feature-more sr">Ayrıca yapay zekâ araçları (özetler, eylem maddeleri, iki dilli SRT adımı), isteğe bağlı bir çevrimdışı ses klonlama sekmesi ve yerel ağ modu — daha fazlası <a href="https://github.com/Milomilo777/whisper-transcriber-suite#features" rel="noopener">README</a>'de.</p>
+      <div><a class="history-target" id="whats-new" href="/tr/features/#whats-new">Tüm özellikler</a></div>
+      <div><a class="history-target" id="new-title" href="/tr/features/#new-title">Tüm özellikler</a></div>
+      <div><a class="history-target" id="previous-release-title" href="/tr/features/#previous-release-title">Tüm özellikler</a></div>
+      <div><a class="history-target" id="release-history-title" href="/tr/features/#release-history-title">Tüm özellikler</a></div>
+      <div><a class="history-target" id="v2-6" href="/tr/features/#v2-6">Tüm özellikler</a></div>
+      <div><a class="history-target" id="v2-5" href="/tr/features/#v2-5">Tüm özellikler</a></div>
+      <div><a class="history-target" id="v2-4" href="/tr/features/#v2-4">Tüm özellikler</a></div>
+      <div><a class="history-target" id="v2-3" href="/tr/features/#v2-3">Tüm özellikler</a></div>
+      <div><a class="history-target" id="v2-2" href="/tr/features/#v2-2">Tüm özellikler</a></div>
+      <div><a class="history-target" id="v2-1" href="/tr/features/#v2-1">Tüm özellikler</a></div>
+      <div><a class="history-target" id="v2-0" href="/tr/features/#v2-0">Tüm özellikler</a></div>
+      <p class="history-link"><a href="/tr/features/">Tüm özellikleri görün</a></p>
     </div>
   </section>
 
@@ -1008,11 +833,11 @@
     <div class="wrap">
       <header class="section-head sr">
         <p class="eyebrow">Nasıl çalışır</p>
-        <h2 id="how-title">Bilgisayarınızda çalışır. <span class="h2-soft">Sesiniz orada kalır.</span></h2>
-        <p class="section-lede">Varsayılan olarak ses bilgisayarınızda metne dönüştürülür. Bulut hizmetleri sesi alır. Uzaktaki yapay zekâ hizmetleri metin alabilir. Döküm paylaşımını açarsanız işlem bittiğinde bir webhook da metni alabilir.</p>
+        <h2 id="how-title">Sesiniz bilgisayarınızda kalır</h2>
+        <p class="section-lede">Varsayılan olarak yazıya dökme işlemi bilgisayarınızda yürütülür. İsteğe bağlı bulut motorlarına ses gönderilir. Uzaktaki yapay zekâ araçlarını veya işlem sonu webhook’unu (başka bir uygulamaya gönderilen mesajı) etkinleştirirseniz bunlara metin gönderilir.</p>
+        <p class="section-lede">Tam uygulama varsayılan olarak kullanım istatistikleri gönderir. Bu istatistikler hiçbir zaman ses veya yazıya dökülmüş metin içermez. Yardım → Kullanım istatistikleri’nden kapatabilirsiniz. <a href="/privacy/" hreflang="en">Gizlilik</a></p>
       </header>
 
-      <figure class="promo sr"><img src="/assets/promo/loom-still.webp" data-still="/assets/promo/loom-still.webp" data-anim="/assets/promo/loom.svg" alt="Animasyon: Bir zaman çizelgesi; kelime başına zaman damgalı altyazılara, faster-whisper, whisper.cpp veya Parakeet ile çevrimdışı oluşturulan İngilizce altyazılara ve hiçbir hesap gerektirmeyen 14 döküm formatına dönüşür." width="1280" height="640" loading="lazy" decoding="async"></figure>
 
       <ol class="pipeline">
         <li class="step sr">
@@ -1022,22 +847,21 @@
         </li>
         <li class="step sr">
           <span class="step-num">02</span>
-          <h3>Modeli çalışan bir süreç barındırır</h3>
-          <p>Arka plandaki bir işlem modeli yükler ve ilerlemeyi pencerede gösterir.</p>
+          <h3>Model bilgisayarınızda çalışır</h3>
+          <p>İlerlemeyi kuyruktan izleyin. Bulut motorları isteğe bağlıdır.</p>
         </li>
         <li class="step sr">
           <span class="step-num">03</span>
-          <h3>Transkript, dosyanızın yanına kaydedilir</h3>
-          <p>Çalışan süreç başına bir belirteç ve yaşam sinyali, yönlendirmeyi sağlam tutar ve uygulamanın donmak yerine takılan bir süreci tespit etmesini sağlar.</p>
+          <h3>Metni ve altyazıları kaydedin</h3>
+          <p>Metin ve altyazı dosyaları, seçtiğiniz biçimlerde orijinal dosyayla aynı klasöre kaydedilir.</p>
         </li>
       </ol>
-      <p class="built-on sr">OpenAI'ın <a href="https://arxiv.org/abs/2212.04356" rel="noopener">Whisper konuşma tanıma modeli</a> temel alınarak geliştirilmiştir; <a href="https://github.com/SYSTRAN/faster-whisper" rel="noopener">faster-whisper</a>, <a href="https://github.com/ggml-org/whisper.cpp" rel="noopener">whisper.cpp</a> veya <a href="https://huggingface.co/nvidia/parakeet-tdt-0.6b-v3" rel="noopener">NVIDIA Parakeet</a> aracılığıyla yerel olarak çalıştırılır, medya işlemleri içinse <a href="https://github.com/yt-dlp/yt-dlp" rel="noopener">yt-dlp</a> ve <a href="https://ffmpeg.org/" rel="noopener">FFmpeg</a> kullanılır.</p>
-      <div class="rail sr" aria-hidden="true"><span class="rail-pulse"></span></div>
-      <a class="text-link sr" href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/ARCHITECTURE.md" rel="noopener">Mimarinin tamamını okuyun<svg class="i" aria-hidden="true"><use href="#i-arrow"/></svg></a>
       <p class="muted guide-links">Adım adım kılavuzlar: <a href="/tr/youtube-to-text/">YouTube videosundan metne</a> · <a href="/tr/video-to-srt/">videodan SRT altyazıya</a> · <a href="/tr/speaker-labels/">konuşmacı etiketli dökümler</a></p>
-      <p class="muted guide-links">Hızlı başlangıç → Kaydet ve İngilizce örnek klibi dene</p>
-      <p class="muted guide-links">Gelişmiş ayarlar → Dosyaları taşı…</p>
+      <details class="more-guides">
+        <summary>Daha fazla kılavuz</summary>
       <p class="muted guide-links"><a href="/tr/windows-offline-transcription/">Windows'ta Whisper ile ücretsiz çevrimdışı yazıya dökme</a></p>
+      <a class="text-link sr" href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/ARCHITECTURE.md" rel="noopener">Mimarinin tamamını okuyun<svg class="i" aria-hidden="true"><use href="#i-arrow"/></svg></a>
+      </details>
     </div>
   </section>
 
@@ -1045,73 +869,73 @@
   <section class="section download" id="download" aria-labelledby="download-title">
     <div class="wrap">
       <header class="section-head sr">
-        <p class="eyebrow">İndir · <span data-auto="version">v2.6.0</span> · yayınlanma: <span data-auto="released">2026-12-16</span></p>
-        <h2 id="download-title">İndir. <span class="h2-soft">Bu akşam yazıya dökün.</span></h2>
-        <p class="section-lede">Masaüstü paketleri Python, ffmpeg, ffprobe ve yt-dlp içerir. Çevrimdışı çalışmadan önce konuşma tanıma modelinizi indirin.</p>
+        <h2 id="download-title"><span data-auto="version">v2.6.0</span> sürümünü indirin</h2>
+        <p class="section-lede">Uygulamanın ihtiyaç duyduğu her şey pakette bulunur. İlk kullanımda yalnızca konuşma modeli indirilir.</p>
       </header>
 
       <div class="dl-grid">
         <article class="dl-card sr" data-os="windows" data-tilt-card>
-          <p class="dl-os"><svg class="i" aria-hidden="true"><use href="#i-windows"/></svg>Windows <span class="dl-badge" data-rec-badge hidden>Sizin için önerilen</span></p>
+          <p class="dl-os"><svg class="i" aria-hidden="true"><use href="#i-windows"/></svg>Windows <span class="dl-badge" data-rec-badge>Sizin için önerilen</span></p>
           <h3>Yükleyici <code>.exe</code></h3>
           <p class="dl-size" data-auto="size-installer">~241&nbsp;MB</p>
-          <p class="dl-desc">Çoğu kullanıcı için — standart yükleyici, Başlat menüsü kısayolu, yerinde yükseltme. Bu yükleyici kod imzalı değildir; bu nedenle Windows SmartScreen bir uyarı gösterebilir: <b>Ek bilgi → Yine de çalıştır</b>.</p>
+          <p class="dl-desc">Başlat menüsüne kısayol ekler ve mevcut kurulumu bulunduğu yerde günceller. Bu yükleyici dijital olarak imzalanmadığından Windows SmartScreen uyarı gösterebilir. Devam etmek için önce “Ek bilgi”, ardından “Yine de çalıştır” seçeneğine tıklayın.</p>
           <a class="btn btn-primary" data-auto-href="installer" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.6.0/WhisperTranscriberSuite-Installer-Windows-v2.6.0.exe" rel="noopener"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg>Yükleyiciyi indirin</a>
         </article>
         <article class="dl-card sr" data-os="windows-portable" data-tilt-card>
           <p class="dl-os"><svg class="i" aria-hidden="true"><use href="#i-windows"/></svg>Windows taşınabilir</p>
           <h3>Taşınabilir <code>.zip</code></h3>
           <p class="dl-size" data-auto="size-portable">~360&nbsp;MB</p>
-          <p class="dl-desc">Zipten çıkarın ve çalıştırın. Kurulum yok, yönetici izni gerekmez, USB bellekte sorunsuz çalışır.</p>
+          <p class="dl-desc">Arşivi açıp çalıştırın. Kurulum ve yönetici yetkisi gerekmez, USB bellekten çalışır. Bu sürüm de dijital olarak imzalanmamıştır.</p>
           <a class="btn btn-ghost" data-auto-href="portable" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.6.0/WhisperTranscriberSuite-Portable-Windows-v2.6.0.zip" rel="noopener">ZIP dosyasını indirin</a>
         </article>
-        <article class="dl-card sr" data-os="mac" data-tilt-card>
+        <p class="usage-note">Tam uygulama varsayılan olarak kullanım istatistikleri gönderir. Bu istatistikler hiçbir zaman ses veya yazıya dökülmüş metin içermez. Yardım → Kullanım istatistikleri’nden kapatabilirsiniz.</p>
+        <div class="store-edition">
+          <a href="https://apps.microsoft.com/detail/9P2LJD875RBF" rel="noopener"><img src="/assets/microsoft-store.svg" alt="Microsoft Store" translate="no" width="132" height="36"></a>
+          <p>Microsoft Store’u mu tercih edersiniz? Orada Microsoft tarafından sertifikalandırılmış ve imzalanmış, daha az özellikli ücretsiz bir sürüm var. Dosyaları ve canlı konuşmayı CPU’da yazıya döker. Video bağlantılarını, GPU hızlandırmayı, konuşmacı etiketlerini, yapay zekâ araçlarını ve API’yi desteklemez. Sertifika yalnızca Microsoft Store sürümü için geçerlidir. Tam uygulama için yukarıdaki yükleyiciyi kullanın.</p>
+        </div>
+        <article class="dl-card sr" id="mac-install" data-os="mac">
           <p class="dl-os"><svg class="i" aria-hidden="true"><use href="#i-apple"/></svg>macOS <span class="dl-badge" data-rec-badge hidden>Sizin için önerilen</span></p>
+          <h3>Terminal’den kurun</h3>
+          <p class="dl-desc">Terminal’i kullanın veya bir disk görüntüsü indirin. Intel için macOS 12 veya üstü, Apple Silicon için macOS 14 veya üstü gerekir.</p>
+          <div class="code-box">
+            <button class="copy-btn" type="button" data-copy="#mac-cmd">Kopyala</button>
+            <pre dir="ltr" tabindex="0" translate="no"><code id="mac-cmd">curl -fsSL https://whisper-transcriber-suite.com/install-mac.sh | bash</code></pre>
+          </div>
+          <p>Komut, uygulamayı GitHub Releases’tan indirir, Uygulamalar klasörüne kopyalar ve açar. <a href="/install-mac.sh">Betiğin kaynak kodunu okuyun</a>. Yeni macOS sürümleri, Terminal’e komut yapıştırdığınızda uyarı gösterebilir.</p>
           <h3>Disk görüntüsü <code>.dmg</code></h3>
           <p class="dl-size"><span data-auto="size-mac-arm64" dir="ltr">~280&nbsp;MB</span> · <span data-auto="size-mac-x64" dir="ltr">~306&nbsp;MB</span></p>
-          <p class="dl-desc">Terminal’i kullanın veya bir disk görüntüsü indirin. Intel için macOS 12 veya üstü, Apple Silicon için macOS 14 veya üstü gerekir.</p>
-          <a class="btn btn-primary" href="#mac-install"><svg class="i" aria-hidden="true"><use href="#i-terminal"/></svg>Tek satırda kurulum</a>
+          <p class="dl-desc">Uygulama Apple tarafından onaylanmadığından macOS, disk görüntüsünden kurulum yaptıktan sonra uygulamanın ilk açılışını engeller.</p>
+          <p class="dl-desc"><a href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/INSTALL.md#on-a-mac" rel="noopener">Mac’te nasıl açılır?</a></p>
           <div class="dl-pair"><a class="btn btn-ghost" data-auto-href="mac-arm64" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.6.0/WhisperTranscriberSuite-v2.6.0-macOS-arm64.dmg" rel="noopener">Apple Silicon</a><a class="btn btn-ghost" data-auto-href="mac-x64" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.6.0/WhisperTranscriberSuite-v2.6.0-macOS-x64.dmg" rel="noopener">Intel</a></div>
         </article>
         <article class="dl-card dl-card-source sr" data-os="linux" data-tilt-card>
           <p class="dl-os"><svg class="i" aria-hidden="true"><use href="#i-terminal"/></svg>Linux &amp; kaynak kod <span class="dl-badge" data-rec-badge hidden>Sizin için önerilen</span></p>
           <h3>Kaynaktan derle</h3>
           <p class="dl-size">Python 3.11+</p>
-          <pre class="dl-code"><code>git clone https://github.com/Milomilo777/whisper-transcriber-suite.git
+          <pre class="dl-code" tabindex="0" dir="ltr"><code>git clone https://github.com/Milomilo777/whisper-transcriber-suite.git
 cd whisper-transcriber-suite
 pip install -r requirements.txt
 python gui.py</code></pre>
           <a class="btn btn-ghost" href="https://github.com/Milomilo777/whisper-transcriber-suite#build-from-source" rel="noopener">Kaynak kod kılavuzu</a>
         </article>
       </div>
-      <p class="dl-note sr">Windows için ücretsiz bir uygulama sürümü de <a href="https://apps.microsoft.com/detail/9P2LJD875RBF" rel="noopener">Microsoft Store</a>'da mevcut. Bu sürüm Microsoft'un mağaza sertifikasyon sürecinden geçti ancak daha az özelliğe sahip: çevrimiçi video bağlantıları, GPU hızlandırma ve konuşmacı etiketleri yok. Uygulamanın tam sürümü için yukarıdaki indirme düğmelerini kullanın.</p>
-      <div class="store-badge" translate="no">
-        <a href="https://apps.microsoft.com/detail/9P2LJD875RBF" rel="noopener">
-          <img src="/assets/microsoft-store.svg" alt="Microsoft Store" translate="no" width="132" height="36" loading="lazy">
-        </a>
-      </div>
-
-      <figure class="promo sr promo-after"><img src="/assets/promo/vise-still.webp" data-still="/assets/promo/vise-still.webp" data-anim="/assets/promo/vise.svg" alt="Animasyon: &quot;Ses girer&quot; sözcükleri, hesap gerektirmeden ve karşıya yükleme olmadan, SRT, DOCX ve PDF olarak kaydedilen iki konuşmacılı, zaman damgalı bir transkripte dönüşür." width="1280" height="640" loading="lazy" decoding="async"></figure>
-      <div class="mac-install sr" id="mac-install">
-        <div class="mac-install-head">
-          <p class="dl-os"><svg class="i" aria-hidden="true"><use href="#i-apple"/></svg>macOS — tek satırda kurulum</p>
-          <h3>Terminal'e yapıştırın. Bu kadar.</h3>
-          <p>Mac'iniz için doğru sürümü indirir (macOS 14+ üzerinde Apple Silicon, aksi takdirde Rosetta aracılığıyla Intel), uygulamayı <code>Applications</code> içine kopyalar ve açar. <code>curl</code> ile indirilen dosyalar karantinaya alınmaz; bu sayede tıklayıp geçmeniz gereken bir "tanımlanamayan geliştirici" uyarısı olmaz.</p>
-          <table class="mac-builds">
-            <thead><tr><th scope="col">Mac</th><th scope="col">En düşük macOS sürümü</th><th scope="col">İndirme</th></tr></thead>
-            <tbody>
-              <tr><th scope="row"><bdi dir="ltr" translate="no">Intel</bdi></th><td><bdi dir="ltr" translate="no">macOS 12+</bdi></td><td><bdi dir="ltr" translate="no">x64 DMG</bdi></td></tr>
-              <tr><th scope="row"><bdi dir="ltr" translate="no">Apple Silicon</bdi></th><td><bdi dir="ltr" translate="no">macOS 14+</bdi></td><td><bdi dir="ltr" translate="no">arm64 DMG</bdi></td></tr>
-            </tbody>
-          </table>
-        </div>
-        <div class="code-box">
-          <button class="copy-btn" type="button" data-copy="#mac-cmd">Kopyala</button>
-          <pre><code id="mac-cmd" data-auto="mac-oneliner">(D="/Applications/Whisper Transcriber Suite.app"; B=""; L="/Applications/.wts-install-lock"; owned=""; running() { pgrep -x "Whisper Transcriber Suite" &gt;/dev/null || pgrep -f "^$D/Contents/MacOS/" &gt;/dev/null; }; if running; then echo "Quit Whisper Transcriber Suite before updating."; else A=x64; [ "$(uname -m)" = arm64 ] &amp;&amp; [ "$(sw_vers -productVersion | cut -d. -f1)" -ge 14 ] &amp;&amp; A=arm64; S="$(mktemp -d /Applications/.wts-update.XXXXXX)" || exit 1; cleanup() { trap "" HUP INT TERM; if [ -n "$B" ] &amp;&amp; [ -d "$B/Whisper Transcriber Suite.app" ] &amp;&amp; [ ! -e "$D" ] &amp;&amp; [ ! -L "$D" ]; then mv "$B/Whisper Transcriber Suite.app" "$D" || echo "Restore the previous app from $B"; fi; if [ -n "$owned" ]; then rmdir "$L"; fi; hdiutil detach -quiet "$S/disk" 2&gt;/dev/null; rm -f "$S/wts.dmg"; rm -rf "$S/Whisper Transcriber Suite.app"; rmdir "$S"; }; trap cleanup EXIT; trap 'exit 1' HUP INT TERM; curl -fL -o "$S/wts.dmg" "https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.6.0/WhisperTranscriberSuite-v2.6.0-macOS-$A.dmg" &amp;&amp; hdiutil attach -nobrowse -quiet -mountpoint "$S/disk" "$S/wts.dmg" &amp;&amp; cp -R "$S/disk/Whisper Transcriber Suite.app" "$S/" &amp;&amp; hdiutil detach -quiet "$S/disk" &amp;&amp; { mkdir "$L" || { echo "Update locked. Check for another installer before retrying."; exit 1; }; owned=1; } &amp;&amp; { if running; then echo "Quit Whisper Transcriber Suite before updating."; exit 1; fi; } &amp;&amp; { [ ! -e "$D" ] || { B="$(mktemp -d "$HOME/.Trash/wts-replaced.XXXXXX")" &amp;&amp; mv "$D" "$B/"; }; } &amp;&amp; if mv "$S/Whisper Transcriber Suite.app" "$D"; then open "$D"; else exit 1; fi; fi)</code></pre>
-        </div>
-        <p class="mac-note">Alışılmış yöntemi mi tercih edersiniz? <code>.dmg</code> dosyasını açın ve uygulamayı Applications klasörüne sürükleyin; ardından ilk açılışta sağ tıklama → <b>Aç</b> (macOS 14 ve öncesi) veya Sistem Ayarları → Gizlilik ve Güvenlik → <b>Yine de Aç</b> (macOS 15+) gerekir.</p>
-      </div>
       <p class="dl-note sr">Henüz kurmaya hazır değil misiniz? Önce <a href="/tr/try/">tarayıcınızda kısa bir dosya deneyin</a>. Notlarıyla birlikte tüm sürümler <a href="https://github.com/Milomilo777/whisper-transcriber-suite/releases" rel="noopener">GitHub Releases</a> sayfasında. <a href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/INSTALL.md" rel="noopener">Kurulum kılavuzu</a>.</p>
+    </div>
+  </section>
+
+  <section class="user-notes" aria-labelledby="user-notes-title">
+    <div class="wrap">
+      <h2 id="user-notes-title">GitHub yorumları</h2>
+      <div class="notes">
+        <figure translate="no" lang="en" dir="ltr">
+          <blockquote cite="https://github.com/Milomilo777/whisper-transcriber-suite/discussions/18"><p>Thanks for Whisper Transcriber Suite, works good for live transcription.</p></blockquote>
+          <figcaption><a href="https://github.com/Milomilo777/whisper-transcriber-suite/discussions/18" rel="noopener">dulatyessimov</a>, <time datetime="2026-11">November 2026</time></figcaption>
+        </figure>
+        <figure translate="no" lang="en" dir="ltr">
+          <blockquote cite="https://github.com/Milomilo777/whisper-transcriber-suite/issues/7#issuecomment-6098654542"><p>GPU detection is now working perfectly in v2.0.0, and Faster-Whisper runs on my RTX 5060 using CUDA float16.</p></blockquote>
+          <figcaption><a href="https://github.com/Milomilo777/whisper-transcriber-suite/issues/7#issuecomment-6098654542" rel="noopener">razzthefreak-cmyk</a>, <time datetime="2026-10">October 2026</time></figcaption>
+        </figure>
+      </div>
     </div>
   </section>
 
@@ -1121,7 +945,8 @@ python gui.py</code></pre>
       <header class="section-head sr">
         <p class="eyebrow">Karşılaştır</p>
         <h2 id="compare-title">Diğer Whisper uygulamalarına kıyasla nasıl?</h2>
-        <p class="section-lede"><a href="/compare/" hreflang="en">Tam karşılaştırma (İngilizce)</a></p>
+        <p class="section-lede"><a href="/compare/" hreflang="en">Tam karşılaştırma</a></p>
+        <p class="table-hint">Dört uygulamayı da görmek için yana kaydırın.</p>
       </header>
       <div class="table-wrap sr" tabindex="0" role="region" aria-labelledby="compare-title">
         <table class="compare-table" aria-describedby="compare-note">
@@ -1131,29 +956,19 @@ python gui.py</code></pre>
           <tbody>
             <tr><th scope="row">Fiyat, lisans</th><td>Ücretsiz, BSD-3-Clause</td><td>Ücretsiz, MIT</td><td>Ücretsiz, MIT</td><td>Ücretsiz, MIT</td></tr>
             <tr><th scope="row">İndirmeler</th><td>Windows yükleyici ve taşınabilir ZIP, macOS (Apple silicon, Intel); kaynaktan Linux</td><td>Windows: kurulum dosyası ve ZIP · macOS · Linux</td><td>Windows: kurulum dosyası · macOS · Linux</td><td>Windows: kurulum dosyası · macOS · Linux</td></tr>
-            <tr><th scope="row">Çevrimdışı yazıya dökme</th><td>Evet</td><td>Evet</td><td>Evet</td><td>Evet</td></tr>
-            <tr><th scope="row">Toplu yazıya dökme</th><td>Evet</td><td>Evet</td><td>Evet</td><td>Evet</td></tr>
             <tr><th scope="row">GPU hızlandırma</th><td><bdi dir="ltr" translate="no">NVIDIA (CUDA); Apple Silicon (MLX)</bdi></td><td><bdi dir="ltr" translate="no">NVIDIA (CUDA), Vulkan, Metal</bdi></td><td>NVIDIA, AMD, Intel (Vulkan / CoreML)</td><td>NVIDIA (CUDA), Apple silicon, Vulkan</td></tr>
             <tr><th scope="row">Konuşmacı etiketleri</th><td>Evet</td><td>Motora göre</td><td>Evet</td><td>Evet</td></tr>
             <tr><th scope="row">YouTube kaynağı</th><td>İndir ve yazıya dök</td><td>URL’den oynat</td><td>URL’den yazıya dök</td><td>URL’den yazıya dök</td></tr>
             <tr><th scope="row">Dışa aktarma biçimleri</th><td><bdi dir="ltr" translate="no">SRT, VTT, DOCX, PDF + 10</bdi></td><td><bdi dir="ltr" translate="no">SRT, VTT, ASS</bdi></td><td><bdi dir="ltr" translate="no">SRT, VTT, DOCX, PDF</bdi></td><td><bdi dir="ltr" translate="no">SRT, VTT, TXT, DOCX</bdi></td></tr>
-            <tr><th scope="row">İmzalı Windows yükleyicisi</th><td>Hayır</td><td>Belirtilmemiş</td><td>Evet, dokümantasyonuna göre</td><td>Hayır</td></tr>
+            <tr><th scope="row">Doğrudan indirilen yükleyici dijital imzalı mı?</th><td>Hayır (daha az özellikli Microsoft Store sürümü: evet)</td><td>Belirtilmemiş</td><td>Evet, dokümantasyonuna göre</td><td>Hayır</td></tr>
+            <tr><th scope="row">Microsoft Store sürümü</th><td>Evet, daha az özellikli</td><td>—</td><td>—</td><td>—</td></tr>
             <tr><th scope="row">Arayüz dilleri</th><td>42</td><td>36</td><td>22</td><td>15</td></tr>
-            <tr><th scope="row">Farsça arayüz</th><td>Evet</td><td>Evet</td><td>—</td><td>—</td></tr>
             <tr><th scope="row">Sağdan sola düzen</th><td>Evet</td><td>—</td><td>—</td><td>—</td></tr>
             <tr><th scope="row">Canlı altyazı</th><td>Evet</td><td>—</td><td>—</td><td>Evet</td></tr>
-            <tr><th scope="row">Ses parçası seçimi</th><td>Evet</td><td>Evet</td><td>—</td><td>—</td></tr>
-            <tr><th scope="row">Hasarlı medya kurtarma</th><td>Evet</td><td>—</td><td>—</td><td>—</td></tr>
-            <tr><th scope="row">Dökümü düzenleme</th><td>Evet</td><td>Evet</td><td>—</td><td>Evet</td></tr>
-            <tr><th scope="row">Yeni dökümü karşılaştırma</th><td>Evet</td><td>—</td><td>—</td><td>—</td></tr>
-            <tr><th scope="row">Yerel MCP ile yapay zekâ asistanları</th><td>Evet</td><td>—</td><td>—</td><td>—</td></tr>
-            <tr><th scope="row">GPU sıcaklık sınırı</th><td><bdi dir="ltr" translate="no">NVIDIA</bdi></td><td>—</td><td>—</td><td>—</td></tr>
-            <tr><th scope="row" translate="no">Obsidian / n8n</th><td>Evet</td><td>—</td><td>—</td><td>—</td></tr>
-            <tr><th scope="row">Yerleşik sunucu</th><td>Web ve API</td><td>—</td><td><bdi dir="ltr" translate="no">HTTP API</bdi></td><td>—</td></tr>
           </tbody>
         </table>
       </div>
-      <p class="compare-note" id="compare-note"><time dir="ltr" datetime="2026-12-12">2026-12-12</time> tarihinde kontrol edildi. Çizgi, doğrulanamayan özelliği gösterir. <a href="/compare/" hreflang="en">Resmî kaynaklara</a> bakın.</p>
+      <p class="compare-note" id="compare-note">Windows imzaları ve Microsoft Store sürümleri <time dir="ltr" datetime="2026-12-19">2026-12-19</time> tarihinde kontrol edildi. Diğer satırlar <time dir="ltr" datetime="2026-12-12">2026-12-12</time> tarihinde kontrol edildi. Kısa çizgi, doğrulayamadığımız bir özelliği gösterir. <a href="/compare/" hreflang="en">Resmî kaynaklara</a> bakın.</p>
     </div>
   </section>
 
@@ -1166,24 +981,24 @@ python gui.py</code></pre>
         <p class="section-lede">Aklınıza takılan başka bir şey mi var? <a href="https://github.com/Milomilo777/whisper-transcriber-suite/discussions" rel="noopener">GitHub Discussions</a> üzerinden sorun.</p>
       </header>
       <div class="faq-list sr">
-        <article class="qa"><h3>Uygulama çöktükten sonra kaydımı nasıl bulurum?</h3><div class="faq-a"><p>Kaydedilen metni bulmak veya yazıya dökmek için ses kaydının bir kopyasını oluşturmak üzere “Canlı” sekmesini açın.</p></div></article>
-        <article class="qa"><h3>Bilgisayarımın belleği yetmezse ne yapabilirim?</h3><div class="faq-a"><p>Uygulama önerirse daha küçük bir modelle yeniden deneyin. Kaydedilen metin korunur.</p></div></article>
-        <article class="qa"><h3>Whisper Transcriber Suite ücretsiz mi?</h3><div class="faq-a"><p>Evet. Uygulama BSD-3-Clause lisansıyla ücretsiz olarak sunulur. İlk kullanımda modeli indirin, ardından sesi çevrimdışı olarak metne dönüştürün.</p></div></article>
-        <article class="qa"><h3>Ses veya videolarımı herhangi bir yere yüklüyor mu?</h3><div class="faq-a"><p>Varsayılan olarak dosya yüklenmez. Bulutta metne dönüştürme sırasında ses gönderilir. <b>Dosya → Çevrimdışı çalış</b> çevrimiçi özellikleri ve otomatik istekleri engeller.</p></div></article>
-        <article class="qa"><h3>Hangi platformlarda çalışır?</h3><div class="faq-a"><p>Windows, macOS ve Linux. Yayınlanan indirmeler bir Windows yükleyicisi, taşınabilir bir Windows ZIP dosyası ve bir macOS DMG dosyasıdır; Linux kaynak koddan çalışır.</p></div></article>
-        <article class="qa"><h3>Uygulama Microsoft Store'da var mı?</h3><div class="faq-a"><p>Evet. Windows için ücretsiz bir sürüm, Microsoft'un mağaza sertifikasyon sürecinden geçti. Bu sertifikasyon yalnızca söz konusu sürümü kapsar. Bu sürüm, yerel dosyaları ve canlı konuşmayı CPU üzerinde yazıya döker. Çevrimiçi video bağlantıları, GPU hızlandırma, konuşmacı etiketleri, yapay zekâ araçları ve API desteği yoktur. Uygulamanın tam sürümü için bu web sitesindeki indirme düğmelerini kullanın.</p></div></article>
-        <article class="qa"><h3>Hangi transkript formatlarını üretebilir?</h3><div class="faq-a"><p><code>srt</code> <code>vtt</code> <code>ass</code> <code>tsv</code> <code>txt</code> <code>json</code> <code>lrc</code> <code>md</code> <code>docx</code> <code>pdf</code>, ayrıca oTranscribe, ELAN, InqScribe ve Express Scribe.</p></div></article>
-        <article class="qa"><h3>Kimin konuştuğunu etiketleyebilir mi?</h3><div class="faq-a"><p>Evet — kelime düzeyinde zaman damgaları ve zaman aralığı kırpma ile isteğe bağlı konuşmacı ayrımı ("Konuşmacıları belirle").</p></div></article>
-        <article class="qa"><h3>Canlı bir mikrofonu veya sistem sesini yazıya dökebilir mi?</h3><div class="faq-a"><p>Evet, Canlı sekmesinden — bir mikrofon veya sistem sesi, anında yazıya dökülür.</p></div></article>
-        <article class="qa"><h3>Çevrimiçi videoları (örneğin YouTube'dan) indirip yazıya dökebilir mi?</h3><div class="faq-a"><p>Evet, yt-dlp'nin desteklediği herhangi bir siteden; isteğe bağlı tamamlandığında yazıya dökme adımıyla birlikte.</p></div></article>
-        <article class="qa"><h3>Bir transkripti özetleyebilir, eylem maddelerini çıkarabilir veya transkriptle ilgili soruları yanıtlayabilir mi?</h3><div class="faq-a"><p>Evet, transkript görüntüleyicideki isteğe bağlı AI Araçları sekmesi aracılığıyla — özetleme, eylem maddeleri, soru sorma ve iki dilli bir <code>.srt</code> oluşturan segment başına çeviri adımı. Varsayılan olarak kapalıdır.</p></div></article>
-        <article class="qa"><h3>Bir sesi klonlayıp yeni bir metni seslendirmesini sağlayabilir mi?</h3><div class="faq-a"><p>Evet, tamamen makinenizde çalışan OmniVoice (Apache-2.0) kullanan isteğe bağlı Sesinizi Klonlayın sekmesi aracılığıyla. Varsayılan olarak kapalıdır; kurulum sırasında seçilir ve referans sesi klonlama izniniz olduğunu onaylamanız gerekir.</p></div></article>
-        <article class="qa"><h3>Bunun doğrudan Whisper API'sini çağırmaktan farkı nedir?</h3><div class="faq-a"><p>Modeli varsayılan olarak faster-whisper aracılığıyla yerel olarak çalıştırır, bu nedenle dakika başına API maliyeti yoktur ve hiçbir ses makinenizden çıkmaz — iki bulut arka ucundan birini açıkça seçmediğiniz sürece.</p></div></article>
-        <article class="qa"><h3>Aynı ağdaki birden fazla kişi, uygulamayı her makineye yüklemek zorunda kalmadan kullanabilir mi?</h3><div class="faq-a"><p>Evet — Web/LAN erişim modu, bu makineyi ağdaki diğer cihazların kullanabileceği bir yazıya dökme sayfasına dönüştürür.</p></div></article>
-        <article class="qa"><h3>2.3 sürümündeki yenilikler neler?</h3><div class="faq-a"><p>Sekmelerin üzerindeki dünya simgeli düğmeyle arayüz dilini değiştirebilirsiniz. Farsça, Arapça ve İbranice artık macOS üzerinde de çalışıyor. M serisi çipli Mac'lerde Whisper, Apple'ın MLX teknolojisiyle GPU üzerinde çalışıyor. Tamamlanan transkriptler Obsidian notu olarak kaydedilebilir veya n8n gibi bir webhook'a gönderilebilir. Yerleşik sunucu, indirdiği bağlantıları güvenlik kontrolünden geçirir ve yanlış parola denemelerini yavaşlatır. İndirmeler aynı adlı dosyaların üzerine asla yazmaz, Canlı altyazılar çökme sonrasında da korunur ve <em>Gelişmiş → AI</em> bölümünden Groq'a tek tıklamayla ulaşabilirsiniz. 107'den fazla hata düzeltildi. 2.2 sürümü Hızlı, Dengeli veya En İyi doğruluk seçeneklerini, tek dil için eğitilmiş modelleri, QR koduyla telefondan erişimi, Windows üzerinde sağdan sola pencere düzenini ve <a href="/tr/try/">kısa bir dosyayı tarayıcınızda yazıya döken bir sayfayı</a> getirdi. 2.1 sürümü 42 dilde arayüz, güvenilir konuşmacı etiketleri ve daha güvenli kaydetme özelliğini ekledi. 2.0 sürümü ise kuyruğun hızını ve kalan süresini gösterme, bağlantıdan altyazılı video oluşturma, transkriptleri tek bir çevrimdışı web sayfası olarak kaydetme, çalıştığı doğrulanabilen Çevrimdışı çalış modunu ve İngilizceye çeviri özelliklerini ekledi. <a href="#release-history-title">2.3'teki yenilikler</a> ve <a href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/CHANGELOG.md" rel="noopener">değişiklik günlüğüne</a> göz atın.</p></div></article>
-        <article class="qa"><h3>Bir video bağlantısını altyazılı bir videoya dönüştürebilir mi?</h3><div class="faq-a"><p>Evet. Video İndir sekmesinde <b>Altyazılı video oluştur</b> seçeneğini işaretleyin: Uygulama videoyu indirir, Whisper ile yazıya döker ve ffmpeg ile altyazıları videoya gömerek videoyla aynı adı taşıyan <code>-subbed.mp4</code> ekli bir dosya oluşturur. İndirilen dosya ve transkript saklanır, mevcut bir <code>-subbed.mp4</code> ise asla değiştirilmez.</p></div></article>
-        <article class="qa"><h3>Uygulamanın ağ erişimini tamamen kapatabilir miyim?</h3><div class="faq-a"><p><b>Dosya → Çevrimdışı çalış</b> seçeneği çevrimiçi özellikleri ve otomatik denetimleri engeller. Doğrulamak için <em>Çevrimdışını şimdi doğrula</em> seçeneğini kullanın. Yerel ağda paylaşım açık kalabilir. Çevrimiçiyken uygulamanın tam sürümü varsayılan olarak ayarları ve güncellemeleri de kontrol eder ve kullanım istatistiklerini gönderir (Yardım → Kullanım istatistikleri). Microsoft Store sürümü kendi başına ayar veya güncelleme kontrolü yapmaz ve kullanım istatistiklerini yalnızca siz etkinleştirirseniz gönderir.</p><p>Yardım → Gizliliği denetle… (Ağ günlüğü)</p></div></article>
-        <article class="qa"><h3>Projeyle nasıl iletişime geçebilirim?</h3><div class="faq-a"><p>Hata bildirimleri ve özellik istekleri <a href="https://github.com/Milomilo777/whisper-transcriber-suite/issues" rel="noopener">GitHub Issues</a> sayfasına, sorular <a href="https://github.com/Milomilo777/whisper-transcriber-suite/discussions" rel="noopener">Discussions</a> bölümüne, diğer her şey ise e-posta ile iletilir (adres, <a href="#contact">İletişim bölümünde</a> istek üzerine gösterilir). Güvenlik bildirimleri GitHub'ın gizli güvenlik açığı bildirimi üzerinden yapılır.</p></div></article>
+        <details><summary>Whisper Transcriber Suite ücretsiz mi?</summary><div class="faq-a"><p>Evet. Uygulama BSD-3-Clause lisansıyla ücretsiz olarak sunulur. İlk kullanımda modeli indirin, ardından sesi çevrimdışı olarak metne dönüştürün.</p></div></details>
+        <details><summary>Ses veya videolarımı herhangi bir yere yüklüyor mu?</summary><div class="faq-a"><p>Bilgisayarınızda yazıya dökerken sesiniz karşıya yüklenmez. İsteğe bağlı bulut motorlarına ses gönderilir. Tam uygulama varsayılan olarak kullanım istatistikleri gönderir. Bu istatistikler hiçbir zaman ses veya yazıya dökülmüş metin içermez. Yardım → Kullanım istatistikleri’nden kapatabilirsiniz.</p></div></details>
+        <details><summary>Kurmak güvenli mi?</summary><div class="faq-a"><p>Kaynak kod, sorun kayıtları ve değişiklik günlüğü herkese açıktır. Otomatik testler Windows ve Linux’ta çalışır. Doğrudan indirilen Windows yükleyicisi dijital olarak imzalanmadığından SmartScreen uyarı verebilir. Daha az özellikli Microsoft Store sürümünü Microsoft imzalar.</p></div></details>
+        <details><summary>Uygulama Microsoft Store'da var mı?</summary><div class="faq-a"><p>Evet. Windows için ücretsiz bir sürüm, Microsoft'un mağaza sertifikasyon sürecinden geçti. Bu sertifikasyon yalnızca söz konusu sürümü kapsar. Bu sürüm, yerel dosyaları ve canlı konuşmayı CPU üzerinde yazıya döker. Çevrimiçi video bağlantıları, GPU hızlandırma, konuşmacı etiketleri, yapay zekâ araçları ve API desteği yoktur. Uygulamanın tam sürümü için bu web sitesindeki indirme düğmelerini kullanın.</p></div></details>
+        <details><summary>Hangi platformlarda çalışır?</summary><div class="faq-a"><p>Windows, macOS ve Linux. Yayınlanan indirmeler bir Windows yükleyicisi, taşınabilir bir Windows ZIP dosyası ve bir macOS DMG dosyasıdır; Linux kaynak koddan çalışır.</p></div></details>
+        <details><summary>Hangi transkript formatlarını üretebilir?</summary><div class="faq-a"><p>SRT, VTT, ASS, TSV, TXT, JSON, LRC, Markdown, DOCX ve PDF; ayrıca oTranscribe, ELAN, InqScribe ve Express Scribe.</p></div></details>
+        <details><summary>Kimin konuştuğunu etiketleyebilir mi?</summary><div class="faq-a"><p>Evet. Konuşmacı etiketleri (diarization) için “Konuşmacıları belirle”yi işaretleyin. Kelime başına zaman damgaları ekleyebilir ve seçtiğiniz zaman aralığını kesip alabilirsiniz.</p></div></details>
+        <details><summary>Canlı bir mikrofonu veya sistem sesini yazıya dökebilir mi?</summary><div class="faq-a"><p>Evet, Canlı sekmesinden — bir mikrofon veya sistem sesi, anında yazıya dökülür.</p></div></details>
+        <details><summary>Çevrimiçi videoları (örneğin YouTube'dan) indirip yazıya dökebilir mi?</summary><div class="faq-a"><p>Evet, yt-dlp'nin desteklediği herhangi bir siteden; isteğe bağlı tamamlandığında yazıya dökme adımıyla birlikte.</p></div></details>
+        <details><summary>Bir transkripti özetleyebilir, eylem maddelerini çıkarabilir veya transkriptle ilgili soruları yanıtlayabilir mi?</summary><div class="faq-a"><p>Evet, transkript görüntüleyicideki isteğe bağlı AI Araçları sekmesi aracılığıyla: Özetleme, eylem maddeleri, soru sorma ve iki dilli SRT oluşturan segment bazlı çeviri adımı. Varsayılan olarak kapalıdır.</p></div></details>
+        <details><summary>Bir sesi klonlayıp yeni bir metni seslendirmesini sağlayabilir mi?</summary><div class="faq-a"><p>Evet, tamamen makinenizde çalışan OmniVoice (Apache-2.0) kullanan isteğe bağlı Sesinizi Klonlayın sekmesi aracılığıyla. Varsayılan olarak kapalıdır; kurulum sırasında seçilir ve referans sesi klonlama izniniz olduğunu onaylamanız gerekir.</p></div></details>
+        <details><summary>Bunun doğrudan Whisper API'sini çağırmaktan farkı nedir?</summary><div class="faq-a"><p>Modeli varsayılan olarak faster-whisper aracılığıyla yerel olarak çalıştırır, bu nedenle dakika başına API maliyeti yoktur ve hiçbir ses makinenizden çıkmaz — iki bulut arka ucundan birini açıkça seçmediğiniz sürece.</p></div></details>
+        <details><summary>Aynı ağdaki birden fazla kişi, uygulamayı her makineye yüklemek zorunda kalmadan kullanabilir mi?</summary><div class="faq-a"><p>Evet — Web/LAN erişim modu, bu makineyi ağdaki diğer cihazların kullanabileceği bir yazıya dökme sayfasına dönüştürür.</p></div></details>
+        <details><summary>Bir video bağlantısını altyazılı bir videoya dönüştürebilir mi?</summary><div class="faq-a"><p>Evet. Video İndir sekmesinde <b>Altyazılı video oluştur</b> seçeneğini işaretleyin: Uygulama videoyu indirir, Whisper ile yazıya döker ve ffmpeg ile altyazıları videoya gömerek videoyla aynı adı taşıyan <code>-subbed.mp4</code> ekli bir dosya oluşturur. İndirilen dosya ve transkript saklanır, mevcut bir <code>-subbed.mp4</code> ise asla değiştirilmez.</p></div></details>
+        <details><summary>“Çevrimdışı çalış” neleri engeller?</summary><div class="faq-a"><p><b>Dosya → Çevrimdışı çalış</b> seçeneği çevrimiçi özellikleri ve otomatik denetimleri engeller. Doğrulamak için <em>Çevrimdışını şimdi doğrula</em> seçeneğini kullanın. Yerel ağda paylaşım açık kalabilir. Çevrimiçiyken uygulamanın tam sürümü varsayılan olarak ayarları ve güncellemeleri de kontrol eder ve kullanım istatistiklerini gönderir (Yardım → Kullanım istatistikleri). Microsoft Store sürümü kendi başına ayar veya güncelleme kontrolü yapmaz ve kullanım istatistiklerini yalnızca siz etkinleştirirseniz gönderir.</p></div></details>
+        <details><summary>Projeyle nasıl iletişime geçebilirim?</summary><div class="faq-a"><p>Hata bildirimleri ve özellik istekleri <a href="https://github.com/Milomilo777/whisper-transcriber-suite/issues" rel="noopener">GitHub Issues</a> sayfasına, sorular <a href="https://github.com/Milomilo777/whisper-transcriber-suite/discussions" rel="noopener">Discussions</a> bölümüne, diğer her şey ise e-posta ile iletilir (adres, <a href="#contact">İletişim bölümünde</a> istek üzerine gösterilir). Güvenlik bildirimleri GitHub'ın gizli güvenlik açığı bildirimi üzerinden yapılır.</p></div></details>
+        <details><summary>Uygulama çöktükten sonra kaydımı nasıl bulurum?</summary><div class="faq-a"><p>Kaydedilen metni bulmak veya yazıya dökmek için ses kaydının bir kopyasını oluşturmak üzere “Canlı” sekmesini açın.</p></div></details>
+        <details><summary>Bilgisayarımın belleği yetmezse ne yapabilirim?</summary><div class="faq-a"><p>Uygulama önerirse daha küçük bir modelle yeniden deneyin. Kaydedilen metin korunur.</p></div></details>
       </div>
     </div>
   </section>
@@ -1194,6 +1009,7 @@ python gui.py</code></pre>
       <header class="section-head sr">
         <p class="eyebrow">İletişim &amp; destek</p>
         <h2 id="contact-title">Bize ulaşın. <span class="h2-soft">Büyümesine yardımcı olun.</span></h2>
+        <p class="section-lede">Tek bir bağımsız geliştirici tarafından sürdürülüyor</p>
       </header>
       <div class="contact-grid">
         <div class="contact-card sr" data-tilt-card data-contact>
@@ -1235,7 +1051,7 @@ python gui.py</code></pre>
   <div class="wrap footer-row">
     <div class="footer-brand">
       <a class="brand" href="#top" aria-label="Whisper Transcriber Suite — ana sayfa"><img class="brand-logo" src="/assets/logo.svg" alt="" width="30" height="30"><span class="brand-name">Whisper Transcriber Suite</span></a>
-      <p class="muted">Tek bir bağımsız geliştirici olan <a href="https://github.com/translation-robot" rel="noopener">translation-robot</a> tarafından yürütülmektedir. Kaynak kod BSD-3-Clause ile lisanslanmıştır.</p>
+      <p class="muted">Tek bir bağımsız geliştirici tarafından sürdürülüyor. Kaynak kod BSD-3-Clause lisansıyla sunuluyor.</p>
       <p class="muted"><a href="#contact">İletişim</a></p>
       <p class="site-stats" data-site-stats hidden><span data-stat="visits" hidden><strong></strong> ziyaret</span><span data-stat="downloads" hidden><strong></strong> indirme</span></p>
       <p class="muted small mt-note">Bu sayfa İngilizceden bir makine tarafından çevrildi ve bir diğeri tarafından kontrol edildi. Yanlış görünen bir şey mi var? <a href="https://github.com/Milomilo777/whisper-transcriber-suite/issues" rel="noopener">GitHub'da bize bildirin</a>.</p>
@@ -1270,8 +1086,6 @@ python gui.py</code></pre>
   "Could not load it. Try again": "Yüklenemedi. Tekrar deneyin",
   "so the words appear as you speak": "böylece kelimeler tam siz konuştukça belirir",
   "cuts land on natural pauses": "kesmeler doğal duraklamalara denk gelir",
-  "and no word is ever split in two": "ve hiçbir kelime asla ikiye bölünmez",
-  "Your audio stays on your computer.": "Sesiniz bilgisayarınızda kalır.",
   "No account. No per-minute cost.": "Hesap yok. Dakika başı ücret yok.",
   "Whisper runs on your own computer.": "Whisper kendi bilgisayarınızda çalışır.",
   "Fourteen formats, one click.": "On dört biçim, tek tık.",
@@ -1279,8 +1093,10 @@ python gui.py</code></pre>
   "Copied": "Kopyalandı"
 }
 </script>
-<script src="/js/main.js?v=20261212b" defer></script>
+<script src="/js/main.js?v=20261219home" defer></script>
 <script src="/js/lang.js?v=20261212home" defer></script>
-<script src="/js/tour.js?v=20261031a" defer></script>
+<dialog class="cinema" aria-labelledby="film-title">
+  <div><strong id="film-title"></strong><form method="dialog"><button type="submit" autofocus>Kapat</button></form></div>
+</dialog>
 </body>
 </html>

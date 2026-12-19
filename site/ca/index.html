@@ -62,7 +62,7 @@
 
 <meta property="og:type" content="website">
 <meta property="og:title" content="Whisper Transcriber Suite — Transcripció d&#39;àudio i vídeo gratuïta i sense connexió">
-<meta property="og:description" content="Executa OpenAI Whisper localment. El vostre àudio es queda al vostre ordinador, sense necessitat de compte. 14 formats de sortida, transcripció en directe, etiquetes de parlants, baixades de YouTube. Gratuït, BSD-3-Clause, per a Windows, macOS i Linux.">
+<meta property="og:description" content="Converteix àudio i vídeo en text i subtítols SRT a Windows, macOS o Linux. La transcripció local no necessita cap compte ni puja l’àudio.">
 <meta property="og:url" content="https://whisper-transcriber-suite.com/ca/">
 <meta property="og:image" content="https://whisper-transcriber-suite.com/assets/social-card-2026-09b.png">
 <meta property="og:image:width" content="1200">
@@ -72,7 +72,7 @@
 <meta property="og:locale" content="ca_ES">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Whisper Transcriber Suite — Transcripció d&#39;àudio i vídeo gratuïta i sense connexió">
-<meta name="twitter:description" content="Executa OpenAI Whisper localment. El vostre àudio es queda al vostre ordinador, sense necessitat de compte. 14 formats de sortida, transcripció en directe, etiquetes de parlants, baixades de YouTube.">
+<meta name="twitter:description" content="Converteix àudio i vídeo en text i subtítols SRT a Windows, macOS o Linux. La transcripció local no necessita cap compte ni puja l’àudio.">
 <meta name="twitter:image" content="https://whisper-transcriber-suite.com/assets/social-card-2026-09b.png">
 
 <link rel="icon" href="/assets/logo.svg" type="image/svg+xml">
@@ -84,7 +84,7 @@
 <link rel="preload" href="/assets/fonts/geist-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/assets/shots/transcribe.webp" as="image" type="image/webp" imagesrcset="/assets/shots/transcribe-640.webp 640w, /assets/shots/transcribe.webp 1180w" imagesizes="(max-width: 1080px) 72vw, 480px">
 <script src="/js/motion-init.js?v=20260927b"></script>
-<link rel="stylesheet" href="/styles.css?v=20261219storebadge">
+<link rel="stylesheet" href="/styles.css?v=20261219home">
 
 <script type="application/ld+json">
 {
@@ -145,7 +145,7 @@
         "Reconeixement de veu a text sense connexió amb faster-whisper, whisper.cpp o NVIDIA Parakeet",
         "14 formats de transcripció, incloent-hi SRT, VTT, DOCX i PDF",
         "Transcripció en directe de micròfon i àudio del sistema",
-        "Diarització de parlants amb marques de temps per paraula",
+        "Identificació de parlants (diarització) amb marques de temps per paraula",
         "Cua per lots amb pausa, represa i tornar a executar",
         "Baixades de vídeo i àudio de qualsevol lloc compatible amb yt-dlp",
         "Reducció de soroll adaptativa",
@@ -243,22 +243,6 @@
   "mainEntity": [
     {
       "@type": "Question",
-      "name": "Com puc trobar un enregistrament després d’un tancament inesperat?",
-      "acceptedAnswer": {
-        "@type": "Answer",
-        "text": "Obre la pestanya «En directe» per trobar el text desat o fer una còpia de l’àudio per transcriure’l."
-      }
-    },
-    {
-      "@type": "Question",
-      "name": "Què faig si l’ordinador es queda sense memòria?",
-      "acceptedAnswer": {
-        "@type": "Answer",
-        "text": "Si l’aplicació t’ho proposa, torna-ho a provar amb un model més petit. Es conserva el text desat."
-      }
-    },
-    {
-      "@type": "Question",
       "name": "És gratuït Whisper Transcriber Suite?",
       "acceptedAnswer": {
         "@type": "Answer",
@@ -270,15 +254,15 @@
       "name": "Puja el meu àudio o vídeo enlloc?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Per defecte, no es puja cap fitxer. La transcripció al núvol envia l’àudio. Fitxer → Treballa sense connexió bloqueja les funcions en línia i les sol·licituds automàtiques."
+        "text": "La transcripció local no puja l’àudio. Els motors opcionals al núvol el reben. La versió completa envia estadístiques d’ús per defecte. Mai no inclouen àudio ni transcripcions. Desactiva-les a Ajuda → Estadístiques d'ús."
       }
     },
     {
       "@type": "Question",
-      "name": "En quines plataformes funciona?",
+      "name": "És segur instal·lar-la?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Windows, macOS i Linux. Les baixades publicades són un instal·lador de Windows, un ZIP portàtil de Windows i un DMG de macOS; Linux s'executa des del codi font."
+        "text": "El codi font, el registre d’incidències i l’historial de canvis són públics. Les proves automatitzades s’executen a Windows i Linux. L’instal·lador de baixada directa per a Windows no té signatura digital i SmartScreen et pot avisar. Microsoft signa l’edició reduïda de Microsoft Store."
       }
     },
     {
@@ -287,6 +271,14 @@
       "acceptedAnswer": {
         "@type": "Answer",
         "text": "Sí. Una edició gratuïta per a Windows ha superat el procés de certificació de la botiga de Microsoft, que només cobreix aquesta edició. Transcriu fitxers locals i veu en directe amb la CPU. No admet enllaços a vídeos en línia, acceleració amb GPU, etiquetes de parlant, eines d'IA ni API. Per obtenir l'aplicació completa, utilitza els botons de baixada d'aquest lloc web."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "En quines plataformes funciona?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Windows, macOS i Linux. Les baixades publicades són un instal·lador de Windows, un ZIP portàtil de Windows i un DMG de macOS; Linux s'executa des del codi font."
       }
     },
     {
@@ -302,7 +294,7 @@
       "name": "Pot etiquetar qui està parlant?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Sí, diarització de parlants opcional (Identifica els parlants), amb marques de temps per paraula i retallat d'intervals de temps."
+        "text": "Sí. Marca «Identifica els parlants» per etiquetar qui parla (diarització). També pots afegir marques de temps per paraula i retallar per interval de temps."
       }
     },
     {
@@ -310,7 +302,7 @@
       "name": "Pot transcriure un micròfon en directe o l'àudio del sistema?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Sí, des de la pestanya En directe: un micròfon o l'àudio del sistema, transcrit a mesura que es produeix."
+        "text": "Sí, des de la pestanya En directe: un micròfon o l'àudio del sistema, transcrits en el moment que ocorre."
       }
     },
     {
@@ -334,7 +326,7 @@
       "name": "Pot clonar una veu i fer que digui un text nou?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Sí, a través de la pestanya opcional Clona la teva veu, utilitzant OmniVoice (Apache-2.0) completament al vostre ordinador. Desactivat per defecte; cal optar-hi en el moment de la instal·lació."
+        "text": "Sí, a través de la pestanya opcional de Clona la teva veu, fent servir OmniVoice (Apache-2.0) al complet al teu ordinador. Està desactivat per defecte; demana-ho en el moment d'instal·lar i hauràs de confirmar que disposes de permís per clonar la veu de referència."
       }
     },
     {
@@ -342,7 +334,7 @@
       "name": "En què es diferencia això de cridar directament l'API de Whisper?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Executa el model localment a través de faster-whisper per defecte, de manera que no hi ha cap cost d'API per minut i cap àudio surt del vostre ordinador, tret que opteu explícitament per un dels dos motors al núvol."
+        "text": "L'aplicació executa el model localment via faster-whisper per defecte, així que no cal fer cap desembossament pel preu de cada minut a l'API i no hi ha cap àudio que surti del teu ordinador, excepte si en tries voluntàriament un dels dos rerefons que tenen suport al núvol."
       }
     },
     {
@@ -350,15 +342,7 @@
       "name": "Diverses persones a la mateixa xarxa poden utilitzar-lo sense instal·lar-lo a cada ordinador?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Sí, el mode d'accés web / LAN converteix aquest ordinador en una pàgina de transcripció que els altres dispositius de la xarxa poden utilitzar."
-      }
-    },
-    {
-      "@type": "Question",
-      "name": "Què hi ha de nou a la versió 2.3?",
-      "acceptedAnswer": {
-        "@type": "Answer",
-        "text": "Un botó amb forma de globus a sobre de les pestanyes permet canviar l'idioma de la interfície, i ara el persa, l'àrab i l'hebreu també funcionen a macOS. Als Mac amb xips de la sèrie M, Whisper funciona amb la GPU mitjançant MLX d'Apple. Les transcripcions acabades es poden desar com a notes d'Obsidian o enviar a un webhook com n8n. El servidor integrat protegeix les descàrregues dels enllaços i alenteix els intents amb contrasenyes incorrectes. Les descàrregues no sobreescriuen mai cap fitxer amb el mateix nom, els subtítols d'En directe es conserven encara que l'aplicació falli, i Groq és a un sol clic a Avançat → AI. S'han corregit més de 107 errors. La versió 2.2 va incorporar els nivells de precisió Ràpid, Equilibrat o Òptim, models entrenats per a un sol idioma, accés des del telèfon amb un codi QR i una finestra de dreta a esquerra a Windows. La versió 2.1 va afegir la interfície en 42 idiomes, etiquetes de parlants fiables i un desament més segur; la versió 2.0 va afegir la velocitat i el temps restant de la cua, vídeos subtitulats a partir d'un enllaç, transcripcions en una sola pàgina web sense connexió, un mode Treballa sense connexió que es pot comprovar i la traducció a l'anglès."
+        "text": "Sí, el mode d'Accés web / LAN converteix aquest ordinador en una pàgina per transcriure l'àudio a la resta de dispositius a la xarxa, els quals ho poden fer servir."
       }
     },
     {
@@ -366,12 +350,12 @@
       "name": "Pot convertir un enllaç de vídeo en un vídeo amb subtítols?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Sí. A la pestanya Baixa vídeos, marqueu Crea un vídeo subtitulat: l'aplicació baixa el vídeo, el transcriu amb Whisper i hi incrusta els subtítols amb ffmpeg, produint un fitxer amb el nom del vídeo amb -subbed.mp4. Es conserven la baixada i la transcripció, i un fitxer -subbed.mp4 existent mai no se substitueix."
+        "text": "Sí. A la pestanya de Baixa vídeos, marca Crea un vídeo subtitulat: l'aplicació descarrega el vídeo, el transcriu usant Whisper i hi incrusta els subtítols amb ffmpeg, obtenint un arxiu amb el nom del vídeo acompanyat d'un -subbed.mp4. Es mantenen la baixada i la transcripció, i mai se sobreescriu un -subbed.mp4 existent."
       }
     },
     {
       "@type": "Question",
-      "name": "Puc mantenir l'aplicació completament fora de la xarxa?",
+      "name": "Què bloqueja «Treballa sense connexió»?",
       "acceptedAnswer": {
         "@type": "Answer",
         "text": "Fitxer → Treballa sense connexió bloqueja les funcions en línia i les comprovacions automàtiques. Per comprovar-ho, tria Verifica ara el mode sense connexió. Pots mantenir actiu l'ús compartit a la xarxa local. Quan hi ha connexió, per defecte l’aplicació completa també comprova la configuració i les actualitzacions i envia estadístiques d’ús (Ajuda → Estadístiques d'ús). L'edició de Microsoft Store no fa comprovacions pròpies de la configuració ni de les actualitzacions i només envia estadístiques d'ús si les actives."
@@ -382,37 +366,107 @@
       "name": "Com puc contactar amb el projecte?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Els errors i les peticions de funcions van a GitHub Issues, les preguntes a GitHub Discussions, i qualsevol altra cosa per correu electrònic (l'adreça es mostra a petició a la secció de Contacte). Els informes de seguretat es tramiten a través de l'informe de vulnerabilitats privades de GitHub."
+        "text": "Pels errors i peticions de funcions dirigiu-vos als Problemes a GitHub, per a preguntes als Debats, i qualsevol altra cosa via correu electrònic (l'adreça es mostra sota petició a la Secció de contacte). Els informes de seguretat van a través dels informes de vulnerabilitats privats a GitHub."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Com puc trobar un enregistrament després d’un tancament inesperat?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Obre la pestanya «En directe» per trobar el text desat o fer una còpia de l’àudio per transcriure’l."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Què faig si l’ordinador es queda sense memòria?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Si l’aplicació t’ho proposa, torna-ho a provar amb un model més petit. Es conserva el text desat."
       }
     }
   ]
 }
 </script>
-<link rel="stylesheet" href="/tour.css?v=20261031a">
+<link rel="stylesheet" href="/tour.css?v=20261219h">
+<script src="/js/tour.js?v=20261219f" defer></script>
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
   "@type": "VideoObject",
   "@id": "https://whisper-transcriber-suite.com/tour/#video",
-  "name": "Whisper Transcriber Suite: free offline transcription, full tour",
-  "description": "Descobreix l’aplicació gratuïta de transcripció sense connexió en una visita guiada de 13 minuts, amb narració en anglès i subtítols en 13 idiomes.",
-  "thumbnailUrl": "https://whisper-transcriber-suite.com/assets/tour-thumbnail.jpg",
-  "uploadDate": "2026-10-30",
+  "name": "Recorregut complet",
+  "description": "Descobreix Whisper Transcriber Suite en 13 minuts.",
+  "thumbnailUrl": "https://whisper-transcriber-suite.com/assets/tour/pfnjrinmayA.webp",
+  "uploadDate": "2026-10-29",
   "duration": "PT13M16S",
   "embedUrl": "https://www.youtube-nocookie.com/embed/pfnjrinmayA",
-  "contentUrl": "https://www.youtube.com/watch?v=pfnjrinmayA",
   "inLanguage": "en",
-  "isAccessibleForFree": true,
-  "publisher": {
-    "@id": "https://whisper-transcriber-suite.com/#org"
-  },
-  "author": {
-    "@id": "https://whisper-transcriber-suite.com/#org"
-  }
+  "isAccessibleForFree": true
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "VideoObject",
+  "@id": "https://whisper-transcriber-suite.com/tour/#g5FNUlISvVA",
+  "name": "Comença en un minut",
+  "description": "Descobreix Whisper Transcriber Suite 2.6.",
+  "thumbnailUrl": "https://whisper-transcriber-suite.com/assets/tour/g5FNUlISvVA.webp",
+  "uploadDate": "2026-12-18",
+  "duration": "PT1M",
+  "embedUrl": "https://www.youtube-nocookie.com/embed/g5FNUlISvVA",
+  "inLanguage": "en",
+  "isAccessibleForFree": true
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "VideoObject",
+  "@id": "https://whisper-transcriber-suite.com/tour/#1Jih3YbyWJQ",
+  "name": "D’un enllaç a un vídeo subtitulat",
+  "description": "Enganxa un enllaç de vídeo per començar.",
+  "thumbnailUrl": "https://whisper-transcriber-suite.com/assets/tour/1Jih3YbyWJQ.webp",
+  "uploadDate": "2026-10-29",
+  "duration": "PT20S",
+  "embedUrl": "https://www.youtube-nocookie.com/embed/1Jih3YbyWJQ",
+  "inLanguage": "en",
+  "isAccessibleForFree": true
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "VideoObject",
+  "@id": "https://whisper-transcriber-suite.com/tour/#qR08jTIHiB0",
+  "name": "Transcriu fitxers per lots",
+  "description": "Fes servir la cua o supervisa una carpeta.",
+  "thumbnailUrl": "https://whisper-transcriber-suite.com/assets/tour/qR08jTIHiB0.webp",
+  "uploadDate": "2026-12-18",
+  "duration": "PT28S",
+  "embedUrl": "https://www.youtube-nocookie.com/embed/qR08jTIHiB0",
+  "inLanguage": "en",
+  "isAccessibleForFree": true
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "VideoObject",
+  "@id": "https://whisper-transcriber-suite.com/tour/#rc_vORc1-i8",
+  "name": "Mantén les gravacions en privat",
+  "description": "L’àudio es queda al teu portàtil.",
+  "thumbnailUrl": "https://whisper-transcriber-suite.com/assets/tour/rc_vORc1-i8.webp",
+  "uploadDate": "2026-10-29",
+  "duration": "PT23S",
+  "embedUrl": "https://www.youtube-nocookie.com/embed/rc_vORc1-i8",
+  "inLanguage": "en",
+  "isAccessibleForFree": true
 }
 </script>
 </head>
-<body>
+<body class="home">
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
   <defs>
@@ -442,7 +496,7 @@
       <img class="brand-logo" src="/assets/logo.svg" alt="" width="32" height="32"> <span class="brand-name">Whisper Transcriber Suite</span>
     </a>
     <nav class="site-nav" aria-label="Principal">
-      <a href="#showreel">Recorregut</a> <a href="#features">Funcions</a> <a href="#how-it-works">Com funciona</a> <a href="/ca/try/">Prova</a> <a href="#download">Baixa</a> <a href="#compare">Compara</a> <a href="#faq">FAQ</a> <a href="#contact">Contacte</a>
+      <a href="#showreel">Recorregut</a> <a href="#features">Funcions</a> <a href="#how-it-works">Com funciona</a> <a href="#compare">Compara</a> <a href="#faq">FAQ</a> <a href="#contact">Contacte</a>
     </nav>
     <div class="header-cta">
       <!-- i18n:english:start --><a class="btn btn-ghost btn-sm lang-en" href="/?lang=en" hreflang="en" lang="en" dir="ltr" data-lang-pick="en" translate="no">English</a><!-- i18n:english:end -->
@@ -517,20 +571,20 @@
 
     <div class="wrap hero-grid">
       <div class="hero-copy">
-        <p class="kicker reveal" style="--d:0"><span class="kicker-dot" aria-hidden="true"></span>Gratuït i de codi obert · BSD-3-Clause · <span data-auto="version">v2.6.0</span></p>
-        <p class="eyebrow reveal">Entra àudio. Surt text.</p>
+        <p class="kicker"><span class="kicker-dot" aria-hidden="true"></span>Gratuït i de codi obert · BSD-3-Clause · <span data-auto="version">v2.6.0</span></p>
         <h1 class="hero-title" id="hero-title">
-          <span class="line"><span class="rise" style="--d:1">Transcriu amb Whisper</span></span> <span class="line"><span class="rise" style="--d:2">al teu ordinador</span></span> <span class="line"><span class="rise grad-text" style="--d:3">de franc i sense connexió</span></span>
+          <span class="line"><span class="headline">Transcriu amb Whisper</span></span> <span class="line"><span class="headline">al teu ordinador</span></span> <span class="line"><span class="headline grad-text">de franc i sense connexió</span></span>
         </h1>
-        <p class="hero-lede reveal" style="--d:4">Converteix àudio o vídeo en text i subtítols al teu ordinador. Per transcriure en local no cal cap compte. El model de veu es baixa un sol cop, quan fas la primera transcripció.</p>
-        <div class="hero-actions reveal" style="--d:5">
-          <a class="btn btn-primary btn-lg" data-os-cta data-auto-href="installer" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.6.0/WhisperTranscriberSuite-Installer-Windows-v2.6.0.exe" rel="noopener"> <svg class="i" aria-hidden="true"><use href="#i-download"/></svg><span data-os-label>Baixa per a Windows</span> </a> <a class="btn btn-ghost btn-lg" href="#showreel">Fes el recorregut<svg class="i i-trail" aria-hidden="true"><use href="#i-arrow"/></svg></a> <a class="btn btn-ghost btn-lg" href="/example/">Mira una transcripció ja feta</a>
+        <p class="hero-lede">Converteix àudio i vídeo en text i subtítols SRT a Windows, macOS o Linux. La transcripció local no necessita cap compte ni puja l’àudio.</p>
+        <div class="hero-actions">
+          <a class="btn btn-primary btn-lg" data-os-cta data-auto-href="installer" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.6.0/WhisperTranscriberSuite-Installer-Windows-v2.6.0.exe" rel="noopener"> <svg class="i" aria-hidden="true"><use href="#i-download"/></svg><span data-os-label>Baixa per a Windows</span> </a> <a class="btn btn-ghost btn-lg" href="/example/">Mira un exemple acabat</a> <a class="try-link" href="/ca/try/">Prova-ho al navegador</a>
         </div>
-        <ul class="proof reveal" style="--d:6" aria-label="D&#39;un cop d&#39;ull">
-          <li><strong data-count="14">14</strong><span>formats de transcripció</span></li>
-          <li><strong data-auto="downloads">25,600+</strong><span>baixades fins ara</span></li>
-          <li><strong>0</strong><span>pujades d'àudio per defecte</span></li>
-          <li><strong>$0</strong><span>per sempre</span></li>
+        <p class="installer-note" data-installer-note>Instal·lador <span data-auto="size-installer">~241&nbsp;MB</span> · el model de veu es baixa un sol cop, en el primer ús</p>
+        <ul class="proof" aria-label="D&#39;un cop d&#39;ull">
+          <li class="store-proof"><a href="https://apps.microsoft.com/detail/9P2LJD875RBF" rel="noopener"><img src="/assets/microsoft-store.svg" alt="Microsoft Store" translate="no" width="132" height="36"></a><span>Microsoft certifica l’edició de Microsoft Store. Té menys funcions que la versió completa.</span></li>
+          <li><strong data-auto="downloads">25,600+</strong> baixades</li>
+          <li><a href="https://github.com/Milomilo777/whisper-transcriber-suite" rel="noopener">Codi font a GitHub</a></li>
+          <li>Interfície en 42 idiomes</li>
         </ul>
       </div>
 
@@ -551,7 +605,7 @@
           <div class="float-layer l-pop2">
             <div class="chip-card srt-card">
               <p class="srt-ts">00:00:04,120 → 00:00:06,880</p>
-              <p class="srt-line"><span data-hero-typer>El teu àudio es manté al teu ordinador.</span><span class="caret"></span></p>
+              <p class="srt-line"><span data-hero-typer>Whisper s’executa al teu ordinador.</span><span class="caret"></span></p>
             </div>
           </div>
           <div class="float-layer l-pop3">
@@ -578,36 +632,22 @@
         </li>
         <li class="step">
           <span class="step-num" aria-hidden="true">2</span>
-          <p><strong>Tria la qualitat.</strong> Comença amb «Ràpid». Primer veuràs la mida del model.</p>
+          <p><strong>Tria el nivell de precisió.</strong> Comença amb «Ràpid». L’aplicació et mostra primer la mida del model.</p>
         </li>
         <li class="step">
           <span class="step-num" aria-hidden="true">3</span>
-          <p><strong>Fes la primera transcripció.</strong> Arrossega-hi un fitxer i fes clic a «Transcriu» o prova el clip d’exemple inclòs.</p>
+          <p><strong>Fes la primera transcripció.</strong> Arrossega-hi un fitxer de vídeo o àudio i fes clic a «Transcriu». El text i els subtítols SRT es desen a la mateixa carpeta.</p>
         </li>
       </ol>
-    </div>
-  </section>
-
-  <!-- ============ TRY IN THE BROWSER ============ -->
-  <section class="try-strip" aria-labelledby="try-strip-title">
-    <div class="wrap">
       <div class="try-strip-card">
         <div class="try-strip-copy">
-          <p class="eyebrow">Sense instal·lar</p>
           <h2 id="try-strip-title">Prova-ho al navegador</h2>
-          <p>Deixa anar aquí un fitxer de fins a 10 minuts (5 al mòbil). Per a fitxers més llargs, fes servir l’<a href="#download">aplicació d’escriptori</a>.</p>
+          <p>El fitxer es queda al teu dispositiu. Fins a 10 minuts (5 al mòbil). Per a fitxers més llargs, fes servir l’<a href="#download">aplicació d’escriptori</a>.</p>
         </div>
         <a class="btn btn-primary btn-lg" style="white-space: normal; text-align: center; line-height: 1.2" href="/ca/try/">Prova Whisper en línia<svg class="i i-trail" aria-hidden="true"><use href="#i-arrow"/></svg></a>
       </div>
     </div>
   </section>
-
-  <!-- ============ MARQUEE ============ -->
-  <div class="marquee" aria-hidden="true">
-    <div class="marquee-track">
-      <span>faster-whisper</span> <span>whisper.cpp</span> <span>NVIDIA Parakeet</span> <span>large-v3</span> <span>large-v3-turbo</span> <span>distil-large-v3.5</span> <span>SRT</span> <span>VTT</span> <span>DOCX</span> <span>PDF</span> <span>yt-dlp</span> <span>Diarització de parlants</span> <span>Micròfon en directe</span> <span>Clonació de veu</span> <span>faster-whisper</span> <span>whisper.cpp</span> <span>NVIDIA Parakeet</span> <span>large-v3</span> <span>large-v3-turbo</span> <span>distil-large-v3.5</span> <span>SRT</span> <span>VTT</span> <span>DOCX</span> <span>PDF</span> <span>yt-dlp</span> <span>Diarització de parlants</span> <span>Micròfon en directe</span> <span>Clonació de veu</span>
-    </div>
-  </div>
 
   <!-- ============ SHOWREEL (3D carousel) ============ -->
   <section class="section showreel" id="showreel" aria-labelledby="reel-title">
@@ -619,7 +659,6 @@
         <p class="section-lede">Arrossega un fitxer, tria les teves opcions, prem Transcriu. Tota la resta (la cua, les baixades, la captura en directe, la clonació de veu i la compartició per LAN) es troba a una pestanya de distància. Arrossega l'anell, o utilitza les fletxes.</p>
       </header>
 
-      <figure class="promo sr"><img src="/assets/promo/showreel-still.webp" data-still="/assets/promo/showreel-still.webp" data-anim="/assets/promo/showreel.svg" alt="Animació: una entrevista amb dos parlants etiquetats, una conferència convertida en subtítols amb temps, un enllaç de vídeo convertit en un vídeo subtitulat, subtítols en directe des d&#39;un micròfon, i la transcripció desada al costat del fitxer com a SRT, VTT, DOCX i PDF." width="1280" height="640" loading="lazy" decoding="async"></figure>
 
       <div class="reel" data-reel>
         <div class="reel-viewport" data-reel-viewport>
@@ -636,7 +675,7 @@
           <button class="reel-btn" type="button" data-reel-prev aria-label="Pantalla anterior"><svg class="i" aria-hidden="true"><use href="#i-left"/></svg></button>
           <div class="reel-meta" aria-live="off" data-reel-live>
             <p class="reel-title" data-reel-title>Transcriu</p>
-            <p class="reel-caption" data-reel-caption>Una zona per arrossegar, selectors de motor, model i idioma, i opcions per a etiquetes de parlant i marques de temps per paraula.</p>
+            <p class="reel-caption" data-reel-caption>Una zona per deixar-hi fitxers, un selector de llengua i un nivell de «Precisió»; la resta és sota «Més opcions».</p>
           </div>
           <button class="reel-btn" type="button" data-reel-next aria-label="Pantalla següent"><svg class="i" aria-hidden="true"><use href="#i-right"/></svg></button>
         </div>
@@ -645,255 +684,33 @@
     </div>
   </section>
 
-  <section class="tour-card-section">
-    <div class="tour-card">
-      <div class="tour-player" data-tour-player>
-        <button class="tour-load" type="button" data-tour-load aria-label="Mira la visita guiada de 13 minuts">
-          <img src="/assets/tour-thumbnail.jpg" alt="" width="1280" height="720" loading="lazy">
-          <span class="tour-play" aria-hidden="true">&#9654;</span>
-        </button>
-      </div>
-      <p>Una visita guiada de 13 minuts a Whisper Transcriber Suite.</p>
-      <a href="/tour/">Tots els capítols</a>
-    </div>
-  </section>
-
-  <!-- ============ WHAT'S NEW IN 2.5 (AND 2.3, 2.2, 2.1, 2.0) ============ -->
-  <section class="section whatsnew" id="whats-new" aria-labelledby="new-title">
+  <section class="tour-card-section" aria-labelledby="videos">
     <div class="wrap">
-      <div data-release="2.6.0">
-        <header class="section-head">
-          <h2 id="new-title">Què hi ha de nou a la versió 2.6. <span class="h2-soft">De l’enregistrament als subtítols finals.</span></h2>
-        </header>
-        <div class="new-grid">
-          <article class="new-card" data-release-feature="recording-recovery">
-            <h3>Enregistraments interromputs</h3>
-            <p>Després d’una fallada, obre <b>En directe</b> i cerca la data i la durada de l’enregistrament. Obre la carpeta per trobar el text desat o desa una còpia de l’àudio per transcriure’l.</p>
-          </article>
-          <article class="new-card" data-release-feature="storage-drive">
-            <h3>Tria una unitat per als models i els fitxers temporals.</h3>
-            <p>Tria una unitat a <b>Inici ràpid</b>. Per moure els fitxers existents, tria <b>Configuració avançada → Mou els fitxers…</b> i reinicia l’aplicació si t’ho demana.</p>
-          </article>
-          <article class="new-card" data-release-feature="flagged-lines">
-            <h3>Consulta per què s’ha marcat una línia.</h3>
-            <p>Passa el cursor per sobre d’una línia marcada o selecciona-la amb el teclat. F8 segueix els resultats de la cerca actual.</p>
-          </article>
-          <article class="new-card">
-            <h3>Continua enregistrant amb la pantalla apagada</h3>
-            <p>L’aplicació demana a l’ordinador que no entri en repòs mentre treballa. Un avís t’indica si pot faltar alguna part de l’enregistrament.</p>
-          </article>
-          <article class="new-card">
-            <h3>Copia tota la transcripció</h3>
-            <p>Tria <b>Exporta paràgrafs → Copia tota la transcripció</b>. La còpia inclou els noms dels parlants, els canvis que encara no has desat i les línies ocultes per la cerca.</p>
-          </article>
-          <article class="new-card">
-            <h3>Ajusta els salts de línia dels subtítols</h3>
-            <p>Previsualitza i aplica salts de línia en fitxers SRT, WebVTT i ASS sense canviar els temps dels subtítols. Pots desfer els canvis.</p>
-          </article>
-          <article class="new-card">
-            <h3>Torna-ho a provar amb un model més petit</h3>
-            <p>Després d’un error de memòria, l’aplicació et pot oferir un model de Whisper més petit. Confirma-ho per iniciar una nova transcripció amb un nom de sortida nou. El text que ja has desat es conserva.</p>
-          </article>
-          <article class="new-card">
-            <h3>Reprèn les tasques interrompudes</h3>
-            <p>L’aplicació comprova que el progrés desat encara coincideixi amb l’enregistrament. Si hi ha un conflicte en desar amb un fitxer modificat en un altre lloc, cerca una transcripció recuperada a la cua de tasques.</p>
-          </article>
-        </div>
+      <h2 id="videos">Mira com funciona</h2>
+      <p>Vídeos en anglès amb subtítols. YouTube es carrega quan prems el botó de reproducció.</p>
+      <div class="screening">
+      <a class="watch" href="https://www.youtube.com/watch?v=pfnjrinmayA" data-tour-load="pfnjrinmayA">
+        <span class="poster"><img src="/assets/tour/pfnjrinmayA.webp" alt="" width="1280" height="720" loading="lazy"><span aria-hidden="true">&#9654;</span></span>
+        <div class="watch-info"><div><strong>Recorregut complet</strong></div> <bdi translate="no">13:16</bdi></div>
+      </a>
+      <a class="watch" href="https://www.youtube.com/watch?v=g5FNUlISvVA" data-tour-load="g5FNUlISvVA">
+        <span class="poster"><img src="/assets/tour/g5FNUlISvVA.webp" alt="" width="320" height="180" loading="lazy"><span aria-hidden="true">&#9654;</span></span>
+        <div class="watch-info"><div><strong>Comença en un minut</strong></div> <bdi translate="no">1:00</bdi></div>
+      </a>
+      <a class="watch upright" href="https://www.youtube.com/watch?v=1Jih3YbyWJQ" data-tour-load="1Jih3YbyWJQ">
+        <span class="poster"><img src="/assets/tour/1Jih3YbyWJQ.webp" alt="" width="288" height="512" loading="lazy"><span aria-hidden="true">&#9654;</span></span>
+        <div class="watch-info"><div><strong>D’un enllaç a un vídeo subtitulat</strong></div> <bdi translate="no">0:20</bdi></div>
+      </a>
+      <a class="watch" href="https://www.youtube.com/watch?v=qR08jTIHiB0" data-tour-load="qR08jTIHiB0">
+        <span class="poster"><img src="/assets/tour/qR08jTIHiB0.webp" alt="" width="320" height="180" loading="lazy"><span aria-hidden="true">&#9654;</span></span>
+        <div class="watch-info"><div><strong>Transcriu fitxers per lots</strong></div> <bdi translate="no">0:28</bdi></div>
+      </a>
+      <a class="watch upright" href="https://www.youtube.com/watch?v=rc_vORc1-i8" data-tour-load="rc_vORc1-i8">
+        <span class="poster"><img src="/assets/tour/rc_vORc1-i8.webp" alt="" width="288" height="512" loading="lazy"><span aria-hidden="true">&#9654;</span></span>
+        <div class="watch-info"><div><strong>Mantén les gravacions en privat</strong></div> <bdi translate="no">0:23</bdi></div>
+      </a>
       </div>
-      <div class="release-gap">
-        <header class="section-head">
-          <h2 id="previous-release-title">Què hi ha de nou a la versió 2.5. <span class="h2-soft">Més maneres de treballar amb la teva transcripció.</span></h2>
-          <p class="section-lede">Tria una pista d’àudio, recupera el so d’un enregistrament malmès i edita o compara les teves transcripcions. Aquesta versió també permet accedir a l’aplicació mitjançant assistents d’IA en local i limitar la temperatura de la GPU, i corregeix més de 60 errors.</p>
-        </header>
-        <div class="new-grid">
-          <article class="new-card">
-            <h3>Tria una pista d’àudio</h3>
-            <p>Si un fitxer té diverses pistes d’àudio, tria la que vulguis transcriure, com ara la de l’idioma original o una pista doblada.</p>
-          </article>
-          <article class="new-card">
-            <h3>Recupera l’àudio de fitxers malmesos</h3>
-            <p>Desa l’àudio que encara es pot llegir en una còpia temporal i decideix si vols intentar transcriure’l de nou.</p>
-          </article>
-          <article class="new-card">
-            <h3>Edita transcripcions i desfés o refés canvis</h3>
-            <p>Desfés o refés canvis al visor de transcripcions, divideix un subtítol al punt del text que triïs o uneix subtítols consecutius compatibles.</p>
-          </article>
-          <article class="new-card">
-            <h3>Llegeix i exporta paràgrafs</h3>
-            <p>Canvia a la Vista de lectura per veure la transcripció en paràgrafs. Desa aquests mateixos paràgrafs com a text sense format o en Markdown.</p>
-          </article>
-          <article class="new-card">
-            <h3>Compara una nova transcripció</h3>
-            <p>Transcriu el mateix fitxer amb un altre perfil predefinit, compara els dos resultats l’un al costat de l’altre i marca el que prefereixis.</p>
-          </article>
-          <article class="new-card">
-            <h3>Transcriu amb un assistent d’IA</h3>
-            <p>Connecta un assistent d’IA compatible a través del servidor MCP local. Pot demanar a Whisper Transcriber Suite que transcrigui els fitxers que autoritzis.</p>
-          </article>
-          <article class="new-card">
-            <h3>Limita la temperatura de la GPU</h3>
-            <p>Estableix un límit de temperatura. L’aplicació redueix la càrrega de les targetes gràfiques NVIDIA compatibles a mesura que s’escalfen, mentre la transcripció continua.</p>
-          </article>
-          <article class="new-card">
-            <h3>Descàrregues de YouTube actualitzades</h3>
-            <p>El programa de descàrrega actualitzat detecta millor quins formats de vídeo i d’àudio estan disponibles a YouTube.</p>
-          </article>
-        </div>
-      </div>
-      <header class="section-head release-gap">
-        <h2>Què hi ha de nou a la versió 2.4. <span class="h2-soft">Desa la teva configuració i comprova els subtítols.</span></h2>
-      </header>
-      <div class="new-grid">
-        <article class="new-card">
-          <h3>Desa perfils predefinits amb un nom</h3>
-          <p>Desa un conjunt d’opcions de transcripció, l’idioma i el model amb un nom, i tria aquest perfil predefinit per a una altra tasca.</p>
-        </article>
-        <article class="new-card">
-          <h3>Revisa la qualitat dels subtítols</h3>
-          <p>Comprova si hi ha subtítols difícils de llegir o amb una sincronització deficient. Selecciona un problema detectat per saltar directament al subtítol corresponent al visor.</p>
-        </article>
-        <article class="new-card">
-          <h3>Limita la velocitat de descàrrega</h3>
-          <p>Estableix un límit de velocitat per a les descàrregues compatibles de vídeos, àudio i subtítols. L’aplicació recorda la teva tria.</p>
-        </article>
-        <article class="new-card">
-          <h3>Conserva la feina acabada</h3>
-          <p>Quan es pot reprendre una transcripció interrompuda, l’aplicació conserva els fitxers completats i utilitza la configuració de la tasca original.</p>
-        </article>
-      </div>
-      <header class="section-head sr release-gap">
-        <h2 id="release-history-title">Què hi ha de nou a la versió 2.3. <span class="h2-soft">El teu idioma, el teu Mac, les teves altres aplicacions.</span></h2>
-        <p class="section-lede">Un botó d’idioma a sobre de les pestanyes, Whisper a la GPU dels Mac M-series, enviament de transcripcions a Obsidian o n8n, un servidor integrat més segur i més de 107 errors corregits.</p>
-      </header>
-
-      <div class="new-grid">
-        <article class="new-card sr">
-          <h3>Un botó d'idioma</h3>
-          <p>Un botó amb forma de globus a sobre de les pestanyes mostra l'idioma actual de l'aplicació i obre una llista de tots els idiomes, cadascun amb el seu nom propi. Ara el persa, l'àrab i l'hebreu també funcionen a macOS, i el persa i l'àrab a Linux.</p>
-        </article>
-        <article class="new-card sr">
-          <h3>Whisper a la GPU del Mac</h3>
-          <p>En un Mac amb un xip de la sèrie M, Whisper funciona amb el processador gràfic mitjançant MLX d'Apple. S'activa automàticament quan el model té una versió MLX. Per desactivar-ho, tria Faster-Whisper a la llista Motor.</p>
-        </article>
-        <article class="new-card sr">
-          <h3>Envia transcripcions a altres aplicacions</h3>
-          <p>Quan acaba una tasca, també pots desar la transcripció com una nota al teu espai d'Obsidian i enviar un missatge breu a una adreça web, com ara un webhook de n8n. Activa aquestes opcions a <em>Avançat → Comportament de l'aplicació</em>.</p>
-        </article>
-        <article class="new-card sr">
-          <h3>Un servidor integrat més segur</h3>
-          <p>Els enllaços enviats al servidor d'Accés web / LAN es descarreguen mitjançant un sistema protegit que rebutja les adreces de la teva xarxa interna. Després de five intents amb contrasenyes incorrectes, els intents següents s'alenteixen.</p>
-        </article>
-        <article class="new-card sr">
-          <h3>Les descàrregues respecten els teus fitxers</h3>
-          <p>Si ja hi ha un fitxer amb el mateix nom a la carpeta, la descàrrega nova es desa com a <em>Títol (1)</em> i el fitxer anterior no es modifica mai. Els títols molt llargs tampoc fan que falli la descàrrega.</p>
-        </article>
-        <article class="new-card sr">
-          <h3>Subtítols en directe que sobreviuen a una fallada</h3>
-          <p>Cada frase acabada a la pestanya En directe s'escriu al disc abans d'aparèixer a la pantalla. Així, si l'aplicació falla o es talla el corrent abans de desar, ja no es perd. En un Mac, la pestanya En directe explica el permís del micròfon la primera vegada que comença a escoltar.</p>
-        </article>
-        <article class="new-card sr">
-          <h3>Groq amb un sol clic</h3>
-          <p>Prem <em>Fes servir Groq</em> a <em>Avançat → AI</em> i afegeix la teva clau gratuïta de Groq per crear resums i traduccions amb un model en línia ràpid. L'opció <em>Màxima qualitat</em> per al persa ara fa servir un model entrenat per a aquest idioma.</p>
-        </article>
-      </div>
-      <header class="section-head sr release-gap">
-        <h2>Què hi ha de nou a la versió 2.2. <span class="h2-soft">Opcions més senzilles i models per al teu idioma.</span></h2>
-      </header>
-      <div class="new-grid">
-        <article class="new-card sr">
-          <h3>Una pestanya Transcriu més senzilla</h3>
-          <p>Tria la <em>Precisió</em> (Ràpid, Equilibrat o Millor) i l'aplicació escull un model adequat per al teu idioma i el teu ordinador, amb la mida de baixada a la vista. Parlants, marques de temps per paraula, traducció a l'anglès, interval de temps i idiomes barrejats són a <em>Més opcions</em>. Les instal·lacions noves comencen amb Large v3 Turbo: diverses vegades més ràpid que Large v3 amb una precisió gairebé igual.</p>
-        </article>
-        <article class="new-card sr">
-          <h3>Models entrenats per a un sol idioma</h3>
-          <p>Tria persa, xinès, japonès, alemany, tailandès, suec o hebreu i l'aplicació et suggereix un model creat per a aquest idioma, amb les xifres de precisió del seu editor, la mida, la llicència i un botó <em>Fes-lo servir</em>.</p>
-        </article>
-        <article class="new-card sr">
-          <h3>Fes-lo servir des del mòbil</h3>
-          <p>Activa <em>Comparteix a la xarxa local</em> a la pestanya Accés web / LAN, escaneja el codi QR i envia un enregistrament des d'un mòbil connectat a la mateixa xarxa Wi-Fi. La pàgina té botons grans, fàcils de tocar, i l'ordinador s'encarrega de transcriure.</p>
-        </article>
-        <article class="new-card sr">
-          <h3>Finestra de dreta a esquerra</h3>
-          <p>Amb una interfície en persa, àrab o hebreu, les pestanyes, llistes, diàlegs i caselles es reflecteixen perquè la finestra es llegeixi de dreta a esquerra. Les rutes, els enllaços i els números continuen llegint-se d'esquerra a dreta.</p>
-        </article>
-        <article class="new-card sr">
-          <h3>Dos idiomes en un mateix enregistrament</h3>
-          <p>Experimental: una casella a <em>Més opcions</em> amb un segon selector d'idioma, per a l'àudio que canvia entre dos idiomes. Cada fragment s'escriu en l'idioma en què sona, en lloc de traduir-se a un dels dos.</p>
-        </article>
-        <article class="new-card sr">
-          <h3>Un formulari de baixada compacte</h3>
-          <p>L'enllaç, la carpeta, les opcions de qualitat i les caselles de després de la baixada caben en unes poques línies. Les galetes d'inici de sessió i l'interval de temps han passat a <em>Més opcions</em>, que s'obre sol quan hi ha un interval definit.</p>
-        </article>
-        <article class="new-card sr">
-          <h3>Prova-ho al navegador</h3>
-          <p>Sense instal·lar: un fitxer curt (fins a 10 minuts, 5 al mòbil) el transcriu un petit model de Whisper dins la pestanya del teu navegador, i deses el TXT, l'SRT o el VTT. El teu àudio no surt mai del teu dispositiu. <a href="/ca/try/">Prova-ho ara</a>.</p>
-        </article>
-        <article class="new-card sr">
-          <h3>Els 42 idiomes complets, 35 errors corregits</h3>
-          <p>Tots els missatges de l'aplicació estan traduïts als 42 idiomes de la interfície i s'han corregit 35 errors, molts per mantenir segurs els teus ajustos, el teu historial i la feina acabada.</p>
-        </article>
-      </div>
-      <header class="section-head sr release-gap">
-        <h2>Què hi ha de nou a la versió 2.1. <span class="h2-soft">L’aplicació en el teu idioma.</span></h2>
-      </header>
-      <div class="new-grid">
-        <article class="new-card sr">
-          <h3>L'aplicació en el teu idioma</h3>
-          <p>Els menús, botons i missatges són en 42 idiomes (39 a macOS i Linux). L'aplicació segueix l'idioma del teu sistema, o en pots triar un a <em>Configuració avançada</em>. Tots els idiomes tret de l'anglès són traduccions automàtiques i estan marcats com a tals.</p>
-        </article>
-        <article class="new-card sr">
-          <h3>Etiquetes de parlant en les quals pots confiar</h3>
-          <p>Els noms dels parlants ara arriben al final de gravacions llargues, la detecció de parlants ja no pot penjar una transcripció, i al costat de <em>Identifica els parlants</em> pots configurar quanta gent parla (de 2 a 10) en lloc de deixar-ho en Auto.</p>
-        </article>
-        <article class="new-card sr">
-          <h3>El teu treball està més segur</h3>
-          <p>Les transcripcions, les exportacions i els subtítols s'escriuen completament al disc abans que substitueixin l'antic fitxer, de manera que un tall de corrent no pot deixar un arxiu buit. Una transcripció d'un treballador que s'ha aturat un cop escrits tots els seus fitxers es considera finalitzada.</p>
-        </article>
-        <article class="new-card sr">
-          <h3>Funcions en línia a cada Mac</h3>
-          <p>La comprovació d'actualitzacions, els informes de problemes i d'altres cerques web ja no fallen amb <em>certificate verify failed</em>.</p>
-        </article>
-      </div>
-      <header class="section-head sr release-gap">
-        <h2>Què hi ha de nou a la versió 2.0. <span class="h2-soft">Segueix el progrés i comparteix el resultat.</span></h2>
-      </header>
-      <div class="new-grid">
-        <article class="new-card sr">
-          <h3>Velocitat i temps restant</h3>
-          <p>La pestanya Cua de transcripció mostra la velocitat d'execució de cada transcripció i, aproximadament, el temps que li queda, per exemple <em>al voltant de 4.8x, queden 6 min</em>. La targeta de resultat informa de la velocitat, el model i el dispositiu en el moment que la feina s'ha acabat.</p>
-          <figure class="new-shot"><img src="/assets/shots/queue-640.webp" alt="Pestanya Cua de transcripció amb una columna de Velocitat i temps restant que mostra aproximadament 6.8x, 2 minuts per al treball en execució" width="640" height="362" loading="lazy" decoding="async"></figure>
-        </article>
-        <article class="new-card sr">
-          <h3>Crea un vídeo subtitulat</h3>
-          <p>Marca-ho a la pestanya Baixa vídeos i un enllaç es converteix en un <code>&lt;title&gt;-subbed.mp4</code> amb els subtítols incrustats: baixa, transcriu i incrusta en una sola feina a la cua amb progrés i un Cancel·la funcional. Es mantenen la baixada i la transcripció.</p>
-          <figure class="new-shot"><img src="/assets/shots/download-640.webp" alt="Pestanya «Baixa vídeos»: enllaç del vídeo, carpeta, selectors de qualitat, «Transcriu després de baixar», «Crea un vídeo subtitulat» i «Més opcions»" width="640" height="362" loading="lazy" decoding="async"></figure>
-        </article>
-        <article class="new-card sr">
-          <h3>Comparteix una transcripció com a pàgina web</h3>
-          <p>Desa una transcripció completada com un sol fitxer <code>.html</code> que s'obre a qualsevol navegador sense instal·lació i sense connexió a Internet: marques de temps, parlants, capítols i un quadre de cerca. Fes clic en una paraula i el contingut multimèdia es reproduirà a partir d'allà.</p>
-        </article>
-        <article class="new-card sr">
-          <h3>Treballa sense connexió, més visible</h3>
-          <p>Fitxer → Treballa sense connexió bloqueja les funcions en línia i les comprovacions automàtiques. Per comprovar-ho, tria <em>Verifica ara el mode sense connexió</em>. Pots mantenir actiu l'ús compartit a la xarxa local.</p>
-        </article>
-        <article class="new-card sr">
-          <h3>Traduir el discurs a l'anglès</h3>
-          <p>Una opció de <em>Sortida: traducció a l'anglès</em> converteix un discurs en un idioma diferent de l'anglès en subtítols en anglès en un sol pas, utilitzant la mateixa tasca de traducció de Whisper. Està desactivada per defecte i no està disponible per a cada motor o model.</p>
-        </article>
-        <article class="new-card sr">
-          <h3>Un Mac que se sent com un Mac</h3>
-          <p>Un menú de l'aplicació amb Configuració (Ordre-coma), Clar i Fosc que segueixen el macOS, el tipus de lletra del sistema, fitxers oberts des del Finder o deixats anar a la icona del Dock, i una notificació quan acaba una feina mentre l'aplicació està en segon pla.</p>
-        </article>
-        <article class="new-card sr">
-          <h3>Progrés a la barra de tasques i barres de títol fosques</h3>
-          <p>El botó de la barra de tasques mostra el progrés, el nombre de treballs a la cua i en execució, i parpelleja quan acaba un treball. Les barres de títol segueixen el tema fosc i el text es manté nítid amb una escala de visualització del 125% i del 150%.</p>
-        </article>
-        <article class="new-card sr">
-          <h3>Un inici ràpid i un clip de mostra</h3>
-          <p>Una nova instal·lació demana l'idioma, Ràpid o Màxima qualitat i una carpeta, i mostra la mida del model abans que es baixi res. Un clip de domini públic de 18 segons et permet veure una transcripció real abans de triar un fitxer propi.</p>
-        </article>
-      </div>
-      <p class="feature-more sr">També a la 2.0: De text a veu llegeix texts de fins a 100.000 caràcters per fragments, un botó d'<em>Actualitza'l</em> actualitza el descarregador de vídeos sense drets d'administrador i una barra d'actualitzacions silenciosa substitueix al diàleg d'actualitzacions. La pestanya per enrajolar el vídeo ja no hi és. Ho trobaràs tot al <a href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/CHANGELOG.md" rel="noopener">registre de canvis</a>.</p>
+      <a class="more-films" href="/tour/">Més vídeos i capítols</a>
     </div>
   </section>
 
@@ -902,10 +719,9 @@
     <div class="wrap">
       <header class="section-head sr">
         <p class="eyebrow">Funcions</p>
-        <h2 id="features-title">Tot allò que voldries d'una eina per a transcripcions. <span class="h2-soft">En execució al teu ordinador.</span></h2>
+        <h2 id="features-title">Què fa. <span class="h2-soft">De la gravació als subtítols.</span></h2>
       </header>
 
-      <figure class="promo sr"><img src="/assets/promo/prism-still.webp" data-still="/assets/promo/prism-still.webp" data-anim="/assets/promo/prism.svg" alt="Animació: una W grossa divideix en dos als parlants, ensenya els motors locals faster-whisper, whisper.cpp i Parakeet executant-se fora de línia, i es plega a 14 formats de transcripció." width="1280" height="640" loading="lazy" decoding="async"></figure>
 
       <div class="bento" data-spotlight>
         <article class="cell cell-engines tone-teal sr" data-live data-tilt-card>
@@ -928,7 +744,7 @@
         <article class="cell cell-formats tone-violet sr" data-live data-tilt-card>
           <div class="cell-copy">
             <p class="chip-label">14 formats</p>
-            <h3>Tots els formats de transcripció que puguis necessitar</h3>
+            <h3>14 formats d’exportació</h3>
             <p>Escrits just al costat del teu fitxer de sortida, més oTranscribe, ELAN, InqScribe i Express Scribe per a fluxos de treball de transcripció professionals.</p>
           </div>
           <div class="viz viz-formats" aria-hidden="true">
@@ -940,7 +756,7 @@
           <div class="cell-copy">
             <p class="chip-label">Micròfon · àudio del sistema</p>
             <h3>Transcripció en directe</h3>
-            <p>Transcriu un micròfon — o sigui què el que està tocant en aquest ordinador — a mesura que passa. Es fan talls a pauses naturals de manera que les paraules mai s'escurcen.</p>
+            <p>Transcriu en directe l’àudio del micròfon o el que sona a l’ordinador. L’aplicació busca pauses per evitar tallar paraules.</p>
           </div>
           <div class="viz viz-live" aria-hidden="true">
             <div class="live-bars"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
@@ -951,7 +767,7 @@
         <article class="cell cell-speakers tone-sun sr" data-live data-tilt-card>
           <div class="cell-copy">
             <p class="chip-label">Marques de temps per paraula</p>
-            <h3>Diarització de parlants</h3>
+            <h3>Etiquetes de parlant</h3>
             <p>Pas opcional "Identifica els parlants", més marques de temps per paraula i escurçament de períodes de temps per editar segments precisos.</p>
           </div>
           <div class="viz viz-speakers" aria-hidden="true">
@@ -977,7 +793,7 @@
           <div class="cell-copy">
             <p class="chip-label">Impulsat per yt-dlp</p>
             <h3>Baixades de vídeo i àudio</h3>
-            <p>Qualsevol cosa que <code>yt-dlp</code> sàpiga gestionar, amb una transcripció opcional un cop finalitzat. Les baixades es reprenen en lloc de reiniciar-se.</p>
+            <p>Baixa vídeos de llocs compatibles i, si vols, transcriu-los quan acabi la baixada.</p>
           </div>
           <div class="viz viz-dl" aria-hidden="true">
             <div class="url"><span class="url-dot"></span>https://…/watch?v=…</div>
@@ -989,7 +805,7 @@
           <div class="cell-copy">
             <p class="chip-label">Mesura abans de filtrar</p>
             <h3>Reducció de soroll adaptativa</h3>
-            <p>Primer mesura cada gravació i només la neteja si això ajuda; comprova el seu propi resultat i ho reverteix si n'ha suprimit la parla.</p>
+            <p>L’aplicació comprova si hi ha soroll abans de filtrar l’àudio i compara el resultat amb l’original.</p>
           </div>
           <div class="viz viz-denoise" aria-hidden="true">
             <svg class="wave wave-noisy" viewBox="0 0 600 120" preserveAspectRatio="none"><path data-wave="noisy"/></svg> <svg class="wave wave-clean" viewBox="0 0 600 120" preserveAspectRatio="none"><path data-wave="clean"/></svg> <span class="sweep"></span> <span class="wave-label l-before">abans</span><span class="wave-label l-after">després</span>
@@ -997,9 +813,18 @@
         </article>
       </div>
 
-      <p class="feature-more sr">L’aplicació demana a l’ordinador que no entri en repòs durant l’enregistrament, la transcripció i les baixades.</p>
-      <p class="feature-more sr">Amb MCP pots seleccionar un fragment o indicar dues llengües per a un fitxer local.</p>
-      <p class="feature-more sr">A més d'eines d'IA (resums, elements d'acció, un pas bilingüe SRT), una pestanya opcional de clonació de veu sense connexió i un mode de xarxa local (més detalls al <a href="https://github.com/Milomilo777/whisper-transcriber-suite#features" rel="noopener">LLEGEIX-ME</a>).</p>
+      <div><a class="history-target" id="whats-new" href="/ca/features/#whats-new">Totes les funcions</a></div>
+      <div><a class="history-target" id="new-title" href="/ca/features/#new-title">Totes les funcions</a></div>
+      <div><a class="history-target" id="previous-release-title" href="/ca/features/#previous-release-title">Totes les funcions</a></div>
+      <div><a class="history-target" id="release-history-title" href="/ca/features/#release-history-title">Totes les funcions</a></div>
+      <div><a class="history-target" id="v2-6" href="/ca/features/#v2-6">Totes les funcions</a></div>
+      <div><a class="history-target" id="v2-5" href="/ca/features/#v2-5">Totes les funcions</a></div>
+      <div><a class="history-target" id="v2-4" href="/ca/features/#v2-4">Totes les funcions</a></div>
+      <div><a class="history-target" id="v2-3" href="/ca/features/#v2-3">Totes les funcions</a></div>
+      <div><a class="history-target" id="v2-2" href="/ca/features/#v2-2">Totes les funcions</a></div>
+      <div><a class="history-target" id="v2-1" href="/ca/features/#v2-1">Totes les funcions</a></div>
+      <div><a class="history-target" id="v2-0" href="/ca/features/#v2-0">Totes les funcions</a></div>
+      <p class="history-link"><a href="/ca/features/">Mostra totes les funcions</a></p>
     </div>
   </section>
 
@@ -1008,11 +833,11 @@
     <div class="wrap">
       <header class="section-head sr">
         <p class="eyebrow">Com funciona</p>
-        <h2 id="how-title">S'executa a l'ordinador. <span class="h2-soft">El teu àudio es queda allà.</span></h2>
-        <p class="section-lede">Per defecte, la transcripció es fa a l’ordinador. Els motors al núvol reben l’àudio. Els serveis remots d’IA poden rebre el text, i el webhook de finalització també el pot rebre si actives la compartició de la transcripció.</p>
+        <h2 id="how-title">L’àudio es queda al teu ordinador</h2>
+        <p class="section-lede">Per defecte, la transcripció es fa al teu ordinador. Els motors opcionals al núvol reben l’àudio. Si actives les eines d’IA remotes o el webhook de finalització (un missatge a una altra aplicació), aquests reben el text.</p>
+        <p class="section-lede">La versió completa envia estadístiques d’ús per defecte. Mai no inclouen àudio ni transcripcions. Desactiva-les a Ajuda → Estadístiques d'ús. <a href="/privacy/" hreflang="en">Privadesa</a></p>
       </header>
 
-      <figure class="promo sr"><img src="/assets/promo/loom-still.webp" data-still="/assets/promo/loom-still.webp" data-anim="/assets/promo/loom.svg" alt="Animació: una línia de temps es converteix en subtítols amb temps per paraula, subtítols en anglès fets sense connexió amb faster-whisper, whisper.cpp o Parakeet, i 14 formats de transcripció sense cap compte." width="1280" height="640" loading="lazy" decoding="async"></figure>
 
       <ol class="pipeline">
         <li class="step sr">
@@ -1022,22 +847,21 @@
         </li>
         <li class="step sr">
           <span class="step-num">02</span>
-          <h3>Un treballador conté el model</h3>
-          <p>Un procés en segon pla carrega el model i mostra el progrés a la finestra.</p>
+          <h3>El model s’executa al teu ordinador</h3>
+          <p>Segueix el progrés a la cua. Els motors al núvol són opcionals.</p>
         </li>
         <li class="step sr">
           <span class="step-num">03</span>
-          <h3>La transcripció aterra al costat del teu fitxer</h3>
-          <p>Un testimoni per treballador i un senyal de vida fan que l'encaminament sigui sòlid i permetin a l'aplicació detectar un treballador bloquejat en lloc de quedar-s'hi penjada.</p>
+          <h3>Desa el text i els subtítols</h3>
+          <p>Els fitxers de text i de subtítols es desen a la mateixa carpeta que l’original, en els formats que has triat.</p>
         </li>
       </ol>
-      <p class="built-on sr">Creat amb base del model de reconeixement de la parla <a href="https://arxiv.org/abs/2212.04356" rel="noopener">Whisper</a> d'OpenAI, executat de forma local a través de <a href="https://github.com/SYSTRAN/faster-whisper" rel="noopener">faster-whisper</a>, <a href="https://github.com/ggml-org/whisper.cpp" rel="noopener">whisper.cpp</a> o <a href="https://huggingface.co/nvidia/parakeet-tdt-0.6b-v3" rel="noopener">NVIDIA Parakeet</a>, amb el <a href="https://github.com/yt-dlp/yt-dlp" rel="noopener">yt-dlp</a> i el <a href="https://ffmpeg.org/" rel="noopener">FFmpeg</a> per la gestió de contingut multimèdia.</p>
-      <div class="rail sr" aria-hidden="true"><span class="rail-pulse"></span></div>
-      <a class="text-link sr" href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/ARCHITECTURE.md" rel="noopener">Llegeix l'arquitectura completa<svg class="i" aria-hidden="true"><use href="#i-arrow"/></svg></a>
       <p class="muted guide-links">Guies pas a pas: <a href="/ca/youtube-to-text/">Vídeo de YouTube a text</a> · <a href="/ca/video-to-srt/">Vídeo a subtítols SRT</a> · <a href="/ca/speaker-labels/">Transcripcions amb etiquetes de parlant</a></p>
-      <p class="muted guide-links">Inici ràpid → Desa i prova un clip de mostra en anglès</p>
-      <p class="muted guide-links">Configuració avançada → Mou els fitxers…</p>
+      <details class="more-guides">
+        <summary>Més guies</summary>
       <p class="muted guide-links"><a href="/ca/windows-offline-transcription/">Transcripció gratuïta amb Whisper sense connexió a Windows</a></p>
+      <a class="text-link sr" href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/ARCHITECTURE.md" rel="noopener">Llegeix l'arquitectura completa<svg class="i" aria-hidden="true"><use href="#i-arrow"/></svg></a>
+      </details>
     </div>
   </section>
 
@@ -1045,73 +869,73 @@
   <section class="section download" id="download" aria-labelledby="download-title">
     <div class="wrap">
       <header class="section-head sr">
-        <p class="eyebrow">Baixa · <span data-auto="version">v2.6.0</span> · publicat fa <span data-auto="released">2026-12-16</span></p>
-        <h2 id="download-title">Baixa'l. <span class="h2-soft">Transcriu aquesta mateixa nit.</span></h2>
-        <p class="section-lede">Els paquets d'escriptori inclouen Python, ffmpeg, ffprobe i yt-dlp. Descarrega el model de reconeixement de veu abans de treballar sense connexió.</p>
+        <h2 id="download-title">Baixa <span data-auto="version">v2.6.0</span></h2>
+        <p class="section-lede">Inclou tot el que necessita l’aplicació. El primer cop només es baixa el model de veu.</p>
       </header>
 
       <div class="dl-grid">
         <article class="dl-card sr" data-os="windows" data-tilt-card>
-          <p class="dl-os"><svg class="i" aria-hidden="true"><use href="#i-windows"/></svg>Windows <span class="dl-badge" data-rec-badge hidden>Recomanat per a tu</span></p>
+          <p class="dl-os"><svg class="i" aria-hidden="true"><use href="#i-windows"/></svg>Windows <span class="dl-badge" data-rec-badge>Recomanat per a tu</span></p>
           <h3>Instal·lador <code>.exe</code></h3>
           <p class="dl-size" data-auto="size-installer">~241&nbsp;MB</p>
-          <p class="dl-desc">Per a la majoria de les persones: instal·lador normal, drecera al menú Inici, actualitzacions directes. Aquest instal·lador no té signatura de codi, així que el Windows SmartScreen pot mostrar un avís: <b>Més informació → Executa de totes maneres</b>.</p>
+          <p class="dl-desc">Afegeix una drecera al menú Inici i actualitza l’aplicació al mateix lloc. L’instal·lador no té signatura digital i SmartScreen de Windows pot mostrar un avís. Per continuar, fes clic a «Més informació» i després a «Executa de totes maneres».</p>
           <a class="btn btn-primary" data-auto-href="installer" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.6.0/WhisperTranscriberSuite-Installer-Windows-v2.6.0.exe" rel="noopener"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg>Aconsegueix l'instal·lador</a>
         </article>
         <article class="dl-card sr" data-os="windows-portable" data-tilt-card>
           <p class="dl-os"><svg class="i" aria-hidden="true"><use href="#i-windows"/></svg>Windows portable</p>
           <h3>Portable <code>.zip</code></h3>
           <p class="dl-size" data-auto="size-portable">~360&nbsp;MB</p>
-          <p class="dl-desc">Descomprimeix i executa-ho. Cap instal·lació, cap permís d'administració, feliç a dins d'una memòria USB.</p>
+          <p class="dl-desc">Descomprimeix-lo i executa’l. No cal instal·lar-lo ni tenir permisos d’administrador. Funciona des d’una memòria USB. Tampoc té signatura digital.</p>
           <a class="btn btn-ghost" data-auto-href="portable" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.6.0/WhisperTranscriberSuite-Portable-Windows-v2.6.0.zip" rel="noopener">Obtén el ZIP</a>
         </article>
-        <article class="dl-card sr" data-os="mac" data-tilt-card>
+        <p class="usage-note">La versió completa envia estadístiques d’ús per defecte. Mai no inclouen àudio ni transcripcions. Desactiva-les a Ajuda → Estadístiques d'ús.</p>
+        <div class="store-edition">
+          <a href="https://apps.microsoft.com/detail/9P2LJD875RBF" rel="noopener"><img src="/assets/microsoft-store.svg" alt="Microsoft Store" translate="no" width="132" height="36"></a>
+          <p>Prefereixes Microsoft Store? Hi trobaràs una edició gratuïta reduïda, certificada i signada per Microsoft. Transcriu fitxers i veu en directe amb la CPU, sense enllaços de vídeo, acceleració per GPU, identificació de parlants, eines d’IA ni API. La certificació només cobreix l’edició de Microsoft Store. Per obtenir la versió completa, fes servir l’instal·lador de més amunt.</p>
+        </div>
+        <article class="dl-card sr" id="mac-install" data-os="mac">
           <p class="dl-os"><svg class="i" aria-hidden="true"><use href="#i-apple"/></svg>macOS <span class="dl-badge" data-rec-badge hidden>Recomanat per a tu</span></p>
+          <h3>Instal·la des del Terminal</h3>
+          <p class="dl-desc">Feu servir el Terminal o baixeu una imatge de disc. Intel requereix macOS 12 o posterior, i Apple Silicon requereix macOS 14 o posterior.</p>
+          <div class="code-box">
+            <button class="copy-btn" type="button" data-copy="#mac-cmd">Copia</button>
+            <pre dir="ltr" tabindex="0" translate="no"><code id="mac-cmd">curl -fsSL https://whisper-transcriber-suite.com/install-mac.sh | bash</code></pre>
+          </div>
+          <p>L’ordre baixa l’aplicació de GitHub Releases, la copia a Aplicacions i l’obre. <a href="/install-mac.sh">Llegeix el codi de l’script</a>. Les versions més noves de macOS poden mostrar un avís quan enganxes una ordre al Terminal.</p>
           <h3>Imatge de disc <code>.dmg</code></h3>
           <p class="dl-size"><span data-auto="size-mac-arm64" dir="ltr">~280&nbsp;MB</span> · <span data-auto="size-mac-x64" dir="ltr">~306&nbsp;MB</span></p>
-          <p class="dl-desc">Feu servir el Terminal o baixeu una imatge de disc. Intel requereix macOS 12 o posterior, i Apple Silicon requereix macOS 14 o posterior.</p>
-          <a class="btn btn-primary" href="#mac-install"><svg class="i" aria-hidden="true"><use href="#i-terminal"/></svg>Instal·lació d'una sola línia</a>
+          <p class="dl-desc">Apple no ha verificat ni aprovat l’aplicació. Per això, macOS impedeix que l’obris per primer cop després d’instal·lar-la des de la imatge de disc.</p>
+          <p class="dl-desc"><a href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/INSTALL.md#on-a-mac" rel="noopener">Com obrir-la en un Mac</a></p>
           <div class="dl-pair"><a class="btn btn-ghost" data-auto-href="mac-arm64" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.6.0/WhisperTranscriberSuite-v2.6.0-macOS-arm64.dmg" rel="noopener">Apple Silicon</a><a class="btn btn-ghost" data-auto-href="mac-x64" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.6.0/WhisperTranscriberSuite-v2.6.0-macOS-x64.dmg" rel="noopener">Intel</a></div>
         </article>
         <article class="dl-card dl-card-source sr" data-os="linux" data-tilt-card>
           <p class="dl-os"><svg class="i" aria-hidden="true"><use href="#i-terminal"/></svg>Linux i codi font <span class="dl-badge" data-rec-badge hidden>Recomanat per a tu</span></p>
           <h3>Compila a partir del codi font</h3>
           <p class="dl-size">Python 3.11+</p>
-          <pre class="dl-code"><code>git clone https://github.com/Milomilo777/whisper-transcriber-suite.git
+          <pre class="dl-code" tabindex="0" dir="ltr"><code>git clone https://github.com/Milomilo777/whisper-transcriber-suite.git
 cd whisper-transcriber-suite
 pip install -r requirements.txt
 python gui.py</code></pre>
           <a class="btn btn-ghost" href="https://github.com/Milomilo777/whisper-transcriber-suite#build-from-source" rel="noopener">Guia del codi font</a>
         </article>
       </div>
-      <p class="dl-note sr">També hi ha una edició gratuïta per a Windows a <a href="https://apps.microsoft.com/detail/9P2LJD875RBF" rel="noopener">Microsoft Store</a>. Ha superat el procés de certificació de la botiga de Microsoft, però té menys funcions: no admet enllaços a vídeos en línia, acceleració amb GPU ni etiquetes de parlant. Per obtenir l'aplicació completa, utilitza els botons de baixada de més amunt.</p>
-      <div class="store-badge" translate="no">
-        <a href="https://apps.microsoft.com/detail/9P2LJD875RBF" rel="noopener">
-          <img src="/assets/microsoft-store.svg" alt="Microsoft Store" translate="no" width="132" height="36" loading="lazy">
-        </a>
-      </div>
-
-      <figure class="promo sr promo-after"><img src="/assets/promo/vise-still.webp" data-still="/assets/promo/vise-still.webp" data-anim="/assets/promo/vise.svg" alt="Animació: les paraules Entrada de so es converteixen en una transcripció amb temps de dos parlants, desada com a SRT, DOCX i PDF, sense compte i sense pujada." width="1280" height="640" loading="lazy" decoding="async"></figure>
-      <div class="mac-install sr" id="mac-install">
-        <div class="mac-install-head">
-          <p class="dl-os"><svg class="i" aria-hidden="true"><use href="#i-apple"/></svg>macOS — instal·lació d'una sola línia</p>
-          <h3>Enganxa al Terminal. I ja està.</h3>
-          <p>Baixa la versió correcta per al teu Mac (Apple Silicon per a macOS 14+, o Intel via Rosetta), copia l'aplicació a <code>Applications</code> i l'obre. Els fitxers recuperats per <code>curl</code> no queden en quarantena, de manera que no hi ha cap advertiment de "desenvolupador no identificat" que hagis de passar.</p>
-          <table class="mac-builds">
-            <thead><tr><th scope="col">Mac</th><th scope="col">Versió mínima del macOS</th><th scope="col">Baixada</th></tr></thead>
-            <tbody>
-              <tr><th scope="row"><bdi dir="ltr" translate="no">Intel</bdi></th><td><bdi dir="ltr" translate="no">macOS 12+</bdi></td><td><bdi dir="ltr" translate="no">x64 DMG</bdi></td></tr>
-              <tr><th scope="row"><bdi dir="ltr" translate="no">Apple Silicon</bdi></th><td><bdi dir="ltr" translate="no">macOS 14+</bdi></td><td><bdi dir="ltr" translate="no">arm64 DMG</bdi></td></tr>
-            </tbody>
-          </table>
-        </div>
-        <div class="code-box">
-          <button class="copy-btn" type="button" data-copy="#mac-cmd">Copia</button>
-          <pre><code id="mac-cmd" data-auto="mac-oneliner">(D="/Applications/Whisper Transcriber Suite.app"; B=""; L="/Applications/.wts-install-lock"; owned=""; running() { pgrep -x "Whisper Transcriber Suite" &gt;/dev/null || pgrep -f "^$D/Contents/MacOS/" &gt;/dev/null; }; if running; then echo "Quit Whisper Transcriber Suite before updating."; else A=x64; [ "$(uname -m)" = arm64 ] &amp;&amp; [ "$(sw_vers -productVersion | cut -d. -f1)" -ge 14 ] &amp;&amp; A=arm64; S="$(mktemp -d /Applications/.wts-update.XXXXXX)" || exit 1; cleanup() { trap "" HUP INT TERM; if [ -n "$B" ] &amp;&amp; [ -d "$B/Whisper Transcriber Suite.app" ] &amp;&amp; [ ! -e "$D" ] &amp;&amp; [ ! -L "$D" ]; then mv "$B/Whisper Transcriber Suite.app" "$D" || echo "Restore the previous app from $B"; fi; if [ -n "$owned" ]; then rmdir "$L"; fi; hdiutil detach -quiet "$S/disk" 2&gt;/dev/null; rm -f "$S/wts.dmg"; rm -rf "$S/Whisper Transcriber Suite.app"; rmdir "$S"; }; trap cleanup EXIT; trap 'exit 1' HUP INT TERM; curl -fL -o "$S/wts.dmg" "https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.6.0/WhisperTranscriberSuite-v2.6.0-macOS-$A.dmg" &amp;&amp; hdiutil attach -nobrowse -quiet -mountpoint "$S/disk" "$S/wts.dmg" &amp;&amp; cp -R "$S/disk/Whisper Transcriber Suite.app" "$S/" &amp;&amp; hdiutil detach -quiet "$S/disk" &amp;&amp; { mkdir "$L" || { echo "Update locked. Check for another installer before retrying."; exit 1; }; owned=1; } &amp;&amp; { if running; then echo "Quit Whisper Transcriber Suite before updating."; exit 1; fi; } &amp;&amp; { [ ! -e "$D" ] || { B="$(mktemp -d "$HOME/.Trash/wts-replaced.XXXXXX")" &amp;&amp; mv "$D" "$B/"; }; } &amp;&amp; if mv "$S/Whisper Transcriber Suite.app" "$D"; then open "$D"; else exit 1; fi; fi)</code></pre>
-        </div>
-        <p class="mac-note">Prefereixes la manera habitual? Obre la <code>.dmg</code> i arrossega l'aplicació cap a Aplicacions; el primer llançament necessita llavors un clic dret → <b>Obre</b> (macOS 14 i versions anteriors) o bé Configuració del sistema → Privadesa i seguretat → <b>Obre de totes maneres</b> (macOS 15+).</p>
-      </div>
       <p class="dl-note sr">Encara no vols instal·lar? <a href="/ca/try/">Prova primer un fitxer curt al navegador</a>. Totes les versions, amb les notes, són a <a href="https://github.com/Milomilo777/whisper-transcriber-suite/releases" rel="noopener">GitHub Releases</a>. <a href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/INSTALL.md" rel="noopener">Guia d'instal·lació</a>.</p>
+    </div>
+  </section>
+
+  <section class="user-notes" aria-labelledby="user-notes-title">
+    <div class="wrap">
+      <h2 id="user-notes-title">Comentaris de GitHub</h2>
+      <div class="notes">
+        <figure translate="no" lang="en" dir="ltr">
+          <blockquote cite="https://github.com/Milomilo777/whisper-transcriber-suite/discussions/18"><p>Thanks for Whisper Transcriber Suite, works good for live transcription.</p></blockquote>
+          <figcaption><a href="https://github.com/Milomilo777/whisper-transcriber-suite/discussions/18" rel="noopener">dulatyessimov</a>, <time datetime="2026-11">November 2026</time></figcaption>
+        </figure>
+        <figure translate="no" lang="en" dir="ltr">
+          <blockquote cite="https://github.com/Milomilo777/whisper-transcriber-suite/issues/7#issuecomment-6098654542"><p>GPU detection is now working perfectly in v2.0.0, and Faster-Whisper runs on my RTX 5060 using CUDA float16.</p></blockquote>
+          <figcaption><a href="https://github.com/Milomilo777/whisper-transcriber-suite/issues/7#issuecomment-6098654542" rel="noopener">razzthefreak-cmyk</a>, <time datetime="2026-10">October 2026</time></figcaption>
+        </figure>
+      </div>
     </div>
   </section>
 
@@ -1121,7 +945,8 @@ python gui.py</code></pre>
       <header class="section-head sr">
         <p class="eyebrow">Compara</p>
         <h2 id="compare-title">Com es compara amb altres aplicacions per a Whisper?</h2>
-        <p class="section-lede"><a href="/compare/" hreflang="en">Comparació completa (en anglès)</a></p>
+        <p class="section-lede"><a href="/compare/" hreflang="en">Comparativa completa</a></p>
+        <p class="table-hint">Llisca de costat per veure les quatre aplicacions.</p>
       </header>
       <div class="table-wrap sr" tabindex="0" role="region" aria-labelledby="compare-title">
         <table class="compare-table" aria-describedby="compare-note">
@@ -1131,29 +956,19 @@ python gui.py</code></pre>
           <tbody>
             <tr><th scope="row">Preu i llicència</th><td>Gratuït, BSD-3-Clause</td><td>Gratuït, MIT</td><td>Gratuït, MIT</td><td>Gratuït, MIT</td></tr>
             <tr><th scope="row">Baixades</th><td>Instal·lador i ZIP portable de Windows, macOS (Apple silicon, Intel); Linux a partir de codi font</td><td>Windows: instal·lador i ZIP · macOS · Linux</td><td>Windows: instal·lador · macOS · Linux</td><td>Windows: instal·lador · macOS · Linux</td></tr>
-            <tr><th scope="row">Transcripció sense connexió</th><td>Sí</td><td>Sí</td><td>Sí</td><td>Sí</td></tr>
-            <tr><th scope="row">Transcripció per lots</th><td>Sí</td><td>Sí</td><td>Sí</td><td>Sí</td></tr>
             <tr><th scope="row">Acceleració GPU</th><td><bdi dir="ltr" translate="no">NVIDIA (CUDA); Apple Silicon (MLX)</bdi></td><td><bdi dir="ltr" translate="no">NVIDIA (CUDA), Vulkan, Metal</bdi></td><td>NVIDIA, AMD, Intel (Vulkan / CoreML)</td><td>NVIDIA (CUDA), Apple silicon, Vulkan</td></tr>
             <tr><th scope="row">Etiquetes de parlant</th><td>Sí</td><td>Segons el motor</td><td>Sí</td><td>Sí</td></tr>
             <tr><th scope="row">Font de YouTube</th><td>Baixar i transcriure</td><td>Reproduir des de l’URL</td><td>Transcriure des de l’URL</td><td>Transcriure des de l’URL</td></tr>
             <tr><th scope="row">Formats d’exportació</th><td><bdi dir="ltr" translate="no">SRT, VTT, DOCX, PDF + 10</bdi></td><td><bdi dir="ltr" translate="no">SRT, VTT, ASS</bdi></td><td><bdi dir="ltr" translate="no">SRT, VTT, DOCX, PDF</bdi></td><td><bdi dir="ltr" translate="no">SRT, VTT, TXT, DOCX</bdi></td></tr>
-            <tr><th scope="row">Instal·lador de Windows signat</th><td>No</td><td>No s'indica</td><td>Sí, segons els seus documents</td><td>No</td></tr>
+            <tr><th scope="row">Instal·lador directe amb signatura digital</th><td>No (edició reduïda de Microsoft Store: sí)</td><td>No s'indica</td><td>Sí, segons els seus documents</td><td>No</td></tr>
+            <tr><th scope="row">Edició de Microsoft Store</th><td>Sí, edició reduïda</td><td>—</td><td>—</td><td>—</td></tr>
             <tr><th scope="row">Idiomes de la interfície</th><td>42</td><td>36</td><td>22</td><td>15</td></tr>
-            <tr><th scope="row">Interfície en persa</th><td>Sí</td><td>Sí</td><td>—</td><td>—</td></tr>
             <tr><th scope="row">Disposició de dreta a esquerra</th><td>Sí</td><td>—</td><td>—</td><td>—</td></tr>
             <tr><th scope="row">Subtítols en directe</th><td>Sí</td><td>—</td><td>—</td><td>Sí</td></tr>
-            <tr><th scope="row">Tria de la pista d’àudio</th><td>Sí</td><td>Sí</td><td>—</td><td>—</td></tr>
-            <tr><th scope="row">Recuperació de fitxers multimèdia malmesos</th><td>Sí</td><td>—</td><td>—</td><td>—</td></tr>
-            <tr><th scope="row">Edició de transcripcions</th><td>Sí</td><td>Sí</td><td>—</td><td>Sí</td></tr>
-            <tr><th scope="row">Comparar una nova transcripció</th><td>Sí</td><td>—</td><td>—</td><td>—</td></tr>
-            <tr><th scope="row">Assistents d’IA per MCP local</th><td>Sí</td><td>—</td><td>—</td><td>—</td></tr>
-            <tr><th scope="row">Límit de temperatura de la GPU</th><td><bdi dir="ltr" translate="no">NVIDIA</bdi></td><td>—</td><td>—</td><td>—</td></tr>
-            <tr><th scope="row" translate="no">Obsidian / n8n</th><td>Sí</td><td>—</td><td>—</td><td>—</td></tr>
-            <tr><th scope="row">Servidor integrat</th><td>Web i API</td><td>—</td><td><bdi dir="ltr" translate="no">HTTP API</bdi></td><td>—</td></tr>
           </tbody>
         </table>
       </div>
-      <p class="compare-note" id="compare-note">Verificat el <time dir="ltr" datetime="2026-12-12">2026-12-12</time>. Un guió indica una funció no verificada. Consulteu les <a href="/compare/" hreflang="en">fonts oficials</a>.</p>
+      <p class="compare-note" id="compare-note">Signatura a Windows i edicions de Microsoft Store comprovades el <time dir="ltr" datetime="2026-12-19">2026-12-19</time>. Resta de files comprovades el <time dir="ltr" datetime="2026-12-12">2026-12-12</time>. Un guió indica que no hem pogut verificar la funció. Consulta les <a href="/compare/" hreflang="en">fonts oficials</a>.</p>
     </div>
   </section>
 
@@ -1166,24 +981,24 @@ python gui.py</code></pre>
         <p class="section-lede">Tens alguna altra cosa al cap? Pregunta als <a href="https://github.com/Milomilo777/whisper-transcriber-suite/discussions" rel="noopener">Debats a GitHub</a>.</p>
       </header>
       <div class="faq-list sr">
-        <article class="qa"><h3>Com puc trobar un enregistrament després d’un tancament inesperat?</h3><div class="faq-a"><p>Obre la pestanya «En directe» per trobar el text desat o fer una còpia de l’àudio per transcriure’l.</p></div></article>
-        <article class="qa"><h3>Què faig si l’ordinador es queda sense memòria?</h3><div class="faq-a"><p>Si l’aplicació t’ho proposa, torna-ho a provar amb un model més petit. Es conserva el text desat.</p></div></article>
-        <article class="qa"><h3>És gratuït Whisper Transcriber Suite?</h3><div class="faq-a"><p>Sí. L’aplicació és gratuïta i té llicència BSD-3-Clause. Baixa el model el primer cop que la facis servir i després transcriu fora de línia.</p></div></article>
-        <article class="qa"><h3>Puja el meu àudio o vídeo enlloc?</h3><div class="faq-a"><p>Per defecte, no es puja cap fitxer. La transcripció al núvol envia l’àudio. <b>Fitxer → Treballa sense connexió</b> bloqueja les funcions en línia i les sol·licituds automàtiques.</p></div></article>
-        <article class="qa"><h3>En quines plataformes funciona?</h3><div class="faq-a"><p>Windows, macOS i Linux. Les baixades publicades són un instal·lador de Windows, un ZIP portàtil de Windows i un DMG de macOS; Linux s'executa des del codi font.</p></div></article>
-        <article class="qa"><h3>L'aplicació està disponible a Microsoft Store?</h3><div class="faq-a"><p>Sí. Una edició gratuïta per a Windows ha superat el procés de certificació de la botiga de Microsoft, que només cobreix aquesta edició. Transcriu fitxers locals i veu en directe amb la CPU. No admet enllaços a vídeos en línia, acceleració amb GPU, etiquetes de parlant, eines d'IA ni API. Per obtenir l'aplicació completa, utilitza els botons de baixada d'aquest lloc web.</p></div></article>
-        <article class="qa"><h3>Quins formats de transcripció pot produir?</h3><div class="faq-a"><p><code>srt</code> <code>vtt</code> <code>ass</code> <code>tsv</code> <code>txt</code> <code>json</code> <code>lrc</code> <code>md</code> <code>docx</code> <code>pdf</code>, i també oTranscribe, ELAN, InqScribe i Express Scribe.</p></div></article>
-        <article class="qa"><h3>Pot etiquetar qui està parlant?</h3><div class="faq-a"><p>Sí: hi ha una diarització opcional de parlants ("Identifica els parlants"), amb marques de temps per paraula i amb escurçament de períodes de temps.</p></div></article>
-        <article class="qa"><h3>Pot transcriure un micròfon en directe o l'àudio del sistema?</h3><div class="faq-a"><p>Sí, des de la pestanya En directe: un micròfon o l'àudio del sistema, transcrits en el moment que ocorre.</p></div></article>
-        <article class="qa"><h3>Pot baixar i transcriure vídeos en línia, per exemple, de YouTube?</h3><div class="faq-a"><p>Sí, qualsevol lloc compatible amb yt-dlp, amb un pas opcional de transcriure en acabar.</p></div></article>
-        <article class="qa"><h3>Pot resumir una transcripció, extreure'n elements d'acció o respondre preguntes sobre ella?</h3><div class="faq-a"><p>Sí, a través de la pestanya opcional Eines d'IA que trobaràs dins el visor de transcripcions: l'aplicació és capaç de resumir, proposar elements d'acció, preguntar un dubte o fer una passada de traducció per a cada segment escrivint un <code>.srt</code> bilingüe. Aquesta funció està desactivada per defecte.</p></div></article>
-        <article class="qa"><h3>Pot clonar una veu i fer que digui un text nou?</h3><div class="faq-a"><p>Sí, a través de la pestanya opcional de Clona la teva veu, fent servir OmniVoice (Apache-2.0) al complet al teu ordinador. Està desactivat per defecte; demana-ho en el moment d'instal·lar i hauràs de confirmar que disposes de permís per clonar la veu de referència.</p></div></article>
-        <article class="qa"><h3>En què es diferencia això de cridar directament l'API de Whisper?</h3><div class="faq-a"><p>L'aplicació executa el model localment via faster-whisper per defecte, així que no cal fer cap desembossament pel preu de cada minut a l'API i no hi ha cap àudio que surti del teu ordinador, excepte si en tries voluntàriament un dels dos rerefons que tenen suport al núvol.</p></div></article>
-        <article class="qa"><h3>Diverses persones a la mateixa xarxa poden utilitzar-lo sense instal·lar-lo a cada ordinador?</h3><div class="faq-a"><p>Sí, el mode d'Accés web / LAN converteix aquest ordinador en una pàgina per transcriure l'àudio a la resta de dispositius a la xarxa, els quals ho poden fer servir.</p></div></article>
-        <article class="qa"><h3>Què hi ha de nou a la versió 2.3?</h3><div class="faq-a"><p>Un botó amb forma de globus a sobre de les pestanyes permet canviar l'idioma de la interfície, i ara el persa, l'àrab i l'hebreu també funcionen a macOS. Als Mac amb xips de la sèrie M, Whisper funciona amb la GPU mitjançant MLX d'Apple. Les transcripcions acabades es poden desar com a notes d'Obsidian o enviar a un webhook com n8n. El servidor integrat protegeix les descàrregues dels enllaços i alenteix els intents amb contrasenyes incorrectes. Les descàrregues no sobreescriuen mai cap fitxer amb el mateix nom, els subtítols d'En directe es conserven encara que l'aplicació falli, i Groq és a un sol clic a <em>Avançat → AI</em>. S'han corregit més de 107 errors. La versió 2.2 va incorporar els nivells de precisió Ràpid, Equilibrat o Òptim, models entrenats per a un sol idioma, accés des del telèfon amb un codi QR, una finestra de dreta a esquerra a Windows i una <a href="/ca/try/">pàgina que transcriu un fitxer curt al navegador</a>. La versió 2.1 va afegir la interfície en 42 idiomes, etiquetes de parlants fiables i un desament més segur; la versió 2.0 va afegir la velocitat i el temps restant de la cua, vídeos subtitulats a partir d'un enllaç, transcripcions en una sola pàgina web sense connexió, un mode Treballa sense connexió que es pot comprovar i la traducció a l'anglès. Consulta <a href="#release-history-title">les novetats de la versió 2.3</a> i el <a href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/CHANGELOG.md" rel="noopener">registre de canvis</a>.</p></div></article>
-        <article class="qa"><h3>Pot convertir un enllaç de vídeo en un vídeo amb subtítols?</h3><div class="faq-a"><p>Sí. A la pestanya de Baixa vídeos, marca <b>Crea un vídeo subtitulat</b>: l'aplicació descarrega el vídeo, el transcriu usant Whisper i hi incrusta els subtítols amb ffmpeg, obtenint un arxiu amb el nom del vídeo acompanyat d'un <code>-subbed.mp4</code>. Es mantenen la baixada i la transcripció, i mai se sobreescriu un <code>-subbed.mp4</code> existent.</p></div></article>
-        <article class="qa"><h3>Puc mantenir l'aplicació completament fora de la xarxa?</h3><div class="faq-a"><p><b>Fitxer → Treballa sense connexió</b> bloqueja les funcions en línia i les comprovacions automàtiques. Per comprovar-ho, tria <em>Verifica ara el mode sense connexió</em>. Pots mantenir actiu l'ús compartit a la xarxa local. Quan hi ha connexió, per defecte l’aplicació completa també comprova la configuració i les actualitzacions i envia estadístiques d’ús (Ajuda → Estadístiques d'ús). L'edició de Microsoft Store no fa comprovacions pròpies de la configuració ni de les actualitzacions i només envia estadístiques d'ús si les actives.</p><p>Ajuda → Comprova la privadesa… (Registre de xarxa)</p></div></article>
-        <article class="qa"><h3>Com puc contactar amb el projecte?</h3><div class="faq-a"><p>Pels errors i peticions de funcions dirigiu-vos als <a href="https://github.com/Milomilo777/whisper-transcriber-suite/issues" rel="noopener">Problemes a GitHub</a>, per a preguntes als <a href="https://github.com/Milomilo777/whisper-transcriber-suite/discussions" rel="noopener">Debats</a>, i qualsevol altra cosa via correu electrònic (l'adreça es mostra sota petició a la <a href="#contact">Secció de contacte</a>). Els informes de seguretat van a través dels informes de vulnerabilitats privats a GitHub.</p></div></article>
+        <details><summary>És gratuït Whisper Transcriber Suite?</summary><div class="faq-a"><p>Sí. L’aplicació és gratuïta i té llicència BSD-3-Clause. Baixa el model el primer cop que la facis servir i després transcriu fora de línia.</p></div></details>
+        <details><summary>Puja el meu àudio o vídeo enlloc?</summary><div class="faq-a"><p>La transcripció local no puja l’àudio. Els motors opcionals al núvol el reben. La versió completa envia estadístiques d’ús per defecte. Mai no inclouen àudio ni transcripcions. Desactiva-les a Ajuda → Estadístiques d'ús.</p></div></details>
+        <details><summary>És segur instal·lar-la?</summary><div class="faq-a"><p>El codi font, el registre d’incidències i l’historial de canvis són públics. Les proves automatitzades s’executen a Windows i Linux. L’instal·lador de baixada directa per a Windows no té signatura digital i SmartScreen et pot avisar. Microsoft signa l’edició reduïda de Microsoft Store.</p></div></details>
+        <details><summary>L'aplicació està disponible a Microsoft Store?</summary><div class="faq-a"><p>Sí. Una edició gratuïta per a Windows ha superat el procés de certificació de la botiga de Microsoft, que només cobreix aquesta edició. Transcriu fitxers locals i veu en directe amb la CPU. No admet enllaços a vídeos en línia, acceleració amb GPU, etiquetes de parlant, eines d'IA ni API. Per obtenir l'aplicació completa, utilitza els botons de baixada d'aquest lloc web.</p></div></details>
+        <details><summary>En quines plataformes funciona?</summary><div class="faq-a"><p>Windows, macOS i Linux. Les baixades publicades són un instal·lador de Windows, un ZIP portàtil de Windows i un DMG de macOS; Linux s'executa des del codi font.</p></div></details>
+        <details><summary>Quins formats de transcripció pot produir?</summary><div class="faq-a"><p>SRT, VTT, ASS, TSV, TXT, JSON, LRC, Markdown, DOCX i PDF, a més d'oTranscribe, ELAN, InqScribe i Express Scribe.</p></div></details>
+        <details><summary>Pot etiquetar qui està parlant?</summary><div class="faq-a"><p>Sí. Marca «Identifica els parlants» per etiquetar qui parla (diarització). També pots afegir marques de temps per paraula i retallar per interval de temps.</p></div></details>
+        <details><summary>Pot transcriure un micròfon en directe o l'àudio del sistema?</summary><div class="faq-a"><p>Sí, des de la pestanya En directe: un micròfon o l'àudio del sistema, transcrits en el moment que ocorre.</p></div></details>
+        <details><summary>Pot baixar i transcriure vídeos en línia, per exemple, de YouTube?</summary><div class="faq-a"><p>Sí, qualsevol lloc compatible amb yt-dlp, amb un pas opcional de transcriure en acabar.</p></div></details>
+        <details><summary>Pot resumir una transcripció, extreure'n elements d'acció o respondre preguntes sobre ella?</summary><div class="faq-a"><p>Sí, a través de la pestanya opcional Eines d'IA al visualitzador de transcripcions: resumir, elements d'acció, fer una pregunta i un pas de traducció per segment que escriu un SRT bilingüe. Està desactivat per defecte.</p></div></details>
+        <details><summary>Pot clonar una veu i fer que digui un text nou?</summary><div class="faq-a"><p>Sí, a través de la pestanya opcional de Clona la teva veu, fent servir OmniVoice (Apache-2.0) al complet al teu ordinador. Està desactivat per defecte; demana-ho en el moment d'instal·lar i hauràs de confirmar que disposes de permís per clonar la veu de referència.</p></div></details>
+        <details><summary>En què es diferencia això de cridar directament l'API de Whisper?</summary><div class="faq-a"><p>L'aplicació executa el model localment via faster-whisper per defecte, així que no cal fer cap desembossament pel preu de cada minut a l'API i no hi ha cap àudio que surti del teu ordinador, excepte si en tries voluntàriament un dels dos rerefons que tenen suport al núvol.</p></div></details>
+        <details><summary>Diverses persones a la mateixa xarxa poden utilitzar-lo sense instal·lar-lo a cada ordinador?</summary><div class="faq-a"><p>Sí, el mode d'Accés web / LAN converteix aquest ordinador en una pàgina per transcriure l'àudio a la resta de dispositius a la xarxa, els quals ho poden fer servir.</p></div></details>
+        <details><summary>Pot convertir un enllaç de vídeo en un vídeo amb subtítols?</summary><div class="faq-a"><p>Sí. A la pestanya de Baixa vídeos, marca <b>Crea un vídeo subtitulat</b>: l'aplicació descarrega el vídeo, el transcriu usant Whisper i hi incrusta els subtítols amb ffmpeg, obtenint un arxiu amb el nom del vídeo acompanyat d'un <code>-subbed.mp4</code>. Es mantenen la baixada i la transcripció, i mai se sobreescriu un <code>-subbed.mp4</code> existent.</p></div></details>
+        <details><summary>Què bloqueja «Treballa sense connexió»?</summary><div class="faq-a"><p><b>Fitxer → Treballa sense connexió</b> bloqueja les funcions en línia i les comprovacions automàtiques. Per comprovar-ho, tria <em>Verifica ara el mode sense connexió</em>. Pots mantenir actiu l'ús compartit a la xarxa local. Quan hi ha connexió, per defecte l’aplicació completa també comprova la configuració i les actualitzacions i envia estadístiques d’ús (Ajuda → Estadístiques d'ús). L'edició de Microsoft Store no fa comprovacions pròpies de la configuració ni de les actualitzacions i només envia estadístiques d'ús si les actives.</p></div></details>
+        <details><summary>Com puc contactar amb el projecte?</summary><div class="faq-a"><p>Pels errors i peticions de funcions dirigiu-vos als <a href="https://github.com/Milomilo777/whisper-transcriber-suite/issues" rel="noopener">Problemes a GitHub</a>, per a preguntes als <a href="https://github.com/Milomilo777/whisper-transcriber-suite/discussions" rel="noopener">Debats</a>, i qualsevol altra cosa via correu electrònic (l'adreça es mostra sota petició a la <a href="#contact">Secció de contacte</a>). Els informes de seguretat van a través dels informes de vulnerabilitats privats a GitHub.</p></div></details>
+        <details><summary>Com puc trobar un enregistrament després d’un tancament inesperat?</summary><div class="faq-a"><p>Obre la pestanya «En directe» per trobar el text desat o fer una còpia de l’àudio per transcriure’l.</p></div></details>
+        <details><summary>Què faig si l’ordinador es queda sense memòria?</summary><div class="faq-a"><p>Si l’aplicació t’ho proposa, torna-ho a provar amb un model més petit. Es conserva el text desat.</p></div></details>
       </div>
     </div>
   </section>
@@ -1194,6 +1009,7 @@ python gui.py</code></pre>
       <header class="section-head sr">
         <p class="eyebrow">Contacte i assistència</p>
         <h2 id="contact-title">Parla amb nosaltres. <span class="h2-soft">Ajuda'l a créixer.</span></h2>
+        <p class="section-lede">A càrrec d’un únic desenvolupador independent</p>
       </header>
       <div class="contact-grid">
         <div class="contact-card sr" data-tilt-card data-contact>
@@ -1235,7 +1051,7 @@ python gui.py</code></pre>
   <div class="wrap footer-row">
     <div class="footer-brand">
       <a class="brand" href="#top" aria-label="Whisper Transcriber Suite — inici"><img class="brand-logo" src="/assets/logo.svg" alt="" width="30" height="30"><span class="brand-name">Whisper Transcriber Suite</span></a>
-      <p class="muted">Mantinguda per un desenvolupador independent, <a href="https://github.com/translation-robot" rel="noopener">translation-robot</a>. Codi font llicenciat sota BSD-3-Clause.</p>
+      <p class="muted">A càrrec d’un únic desenvolupador independent. Codi font amb llicència BSD-3-Clause.</p>
       <p class="muted"><a href="#contact">Contacte</a></p>
       <p class="site-stats" data-site-stats hidden><span data-stat="visits" hidden><strong></strong> visites</span><span data-stat="downloads" hidden><strong></strong> baixades</span></p>
       <p class="muted small mt-note">Aquesta pàgina l'ha traduït una màquina des de l'anglès i ha sigut revisada per una segona màquina. Hi ha alguna cosa que soni malament? <a href="https://github.com/Milomilo777/whisper-transcriber-suite/issues" rel="noopener">Informa'ns a GitHub</a>.</p>
@@ -1270,8 +1086,6 @@ python gui.py</code></pre>
   "Could not load it. Try again": "No s'ha pogut carregar. Torna-ho a provar",
   "so the words appear as you speak": "les paraules apareixen a mesura que les pronuncies",
   "cuts land on natural pauses": "els talls es fan en pauses naturals",
-  "and no word is ever split in two": "i cap paraula s'escurça mai",
-  "Your audio stays on your computer.": "El teu àudio es manté al teu ordinador.",
   "No account. No per-minute cost.": "Sense compte. Sense cap preu per minut.",
   "Whisper runs on your own computer.": "Whisper s'executa al teu propi ordinador.",
   "Fourteen formats, one click.": "Catorze formats, un clic.",
@@ -1279,8 +1093,10 @@ python gui.py</code></pre>
   "Copied": "Copiat"
 }
 </script>
-<script src="/js/main.js?v=20261212b" defer></script>
+<script src="/js/main.js?v=20261219home" defer></script>
 <script src="/js/lang.js?v=20261212home" defer></script>
-<script src="/js/tour.js?v=20261031a" defer></script>
+<dialog class="cinema" aria-labelledby="film-title">
+  <div><strong id="film-title"></strong><form method="dialog"><button type="submit" autofocus>Tanca</button></form></div>
+</dialog>
 </body>
 </html>

@@ -62,7 +62,7 @@
 
 <meta property="og:type" content="website">
 <meta property="og:title" content="Whisper Transcriber Suite — رونویسی آفلاین و رایگان صدا و ویدیو">
-<meta property="og:description" content="OpenAI Whisper را به صورت محلی اجرا می‌کند. صدای شما روی کامپیوترتان باقی می‌ماند و نیازی به حساب کاربری نیست. 14 فرمت خروجی، رونویسی زنده، برچسب‌های گوینده، دانلود از YouTube. رایگان، تحت مجوز BSD-3-Clause، برای Windows، macOS و Linux.">
+<meta property="og:description" content="در Windows، macOS یا Linux، صدا و ویدیو را به متن و زیرنویس SRT تبدیل کنید. رونویسی محلی به حساب کاربری نیاز ندارد و صدا را آپلود نمی‌کند.">
 <meta property="og:url" content="https://whisper-transcriber-suite.com/fa/">
 <meta property="og:image" content="https://whisper-transcriber-suite.com/assets/social-card-2026-09b.png">
 <meta property="og:image:width" content="1200">
@@ -72,7 +72,7 @@
 <meta property="og:locale" content="fa_IR">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Whisper Transcriber Suite — رونویسی آفلاین و رایگان صدا و ویدیو">
-<meta name="twitter:description" content="OpenAI Whisper را به صورت محلی اجرا می‌کند. صدای شما روی کامپیوترتان باقی می‌ماند و نیازی به حساب کاربری نیست. 14 فرمت خروجی، رونویسی زنده، برچسب‌های گوینده، دانلود از YouTube.">
+<meta name="twitter:description" content="در Windows، macOS یا Linux، صدا و ویدیو را به متن و زیرنویس SRT تبدیل کنید. رونویسی محلی به حساب کاربری نیاز ندارد و صدا را آپلود نمی‌کند.">
 <meta name="twitter:image" content="https://whisper-transcriber-suite.com/assets/social-card-2026-09b.png">
 
 <link rel="icon" href="/assets/logo.svg" type="image/svg+xml">
@@ -82,7 +82,7 @@
 
 <link rel="preload" href="/assets/shots/transcribe.webp" as="image" type="image/webp" imagesrcset="/assets/shots/transcribe-640.webp 640w, /assets/shots/transcribe.webp 1180w" imagesizes="(max-width: 1080px) 72vw, 480px">
 <script src="/js/motion-init.js?v=20260927b"></script>
-<link rel="stylesheet" href="/styles.css?v=20261219storebadge">
+<link rel="stylesheet" href="/styles.css?v=20261219home">
 
 <script type="application/ld+json">
 {
@@ -143,7 +143,7 @@
         "تبدیل گفتار به متن به صورت آفلاین با faster-whisper، whisper.cpp یا NVIDIA Parakeet",
         "14 فرمت متن رونویسی از جمله SRT، VTT، DOCX و PDF",
         "رونویسی زنده میکروفون و صدای سیستم",
-        "تفکیک گوینده‌ها با برچسب زمانی برای هر کلمه",
+        "تفکیک گوینده‌ها (دیاریزیشن) با برچسب زمانی برای هر کلمه",
         "صف دسته‌ای با امکان مکث، ازسرگیری و اجرای مجدد",
         "دانلود ویدیو و صدا از هر سایت پشتیبانی‌شده توسط yt-dlp",
         "کاهش نویز تطبیقی",
@@ -241,22 +241,6 @@
   "mainEntity": [
     {
       "@type": "Question",
-      "name": "چگونه پس از خرابی برنامه یک فایل ضبط‌شده را پیدا کنم؟",
-      "acceptedAnswer": {
-        "@type": "Answer",
-        "text": "بخش «زنده» را باز کنید تا متن ذخیره‌شده را پیدا کنید یا برای رونویسی، یک نسخه از فایل صوتی تهیه کنید."
-      }
-    },
-    {
-      "@type": "Question",
-      "name": "اگر حافظهٔ کامپیوترم تمام شود چه می‌شود؟",
-      "acceptedAnswer": {
-        "@type": "Answer",
-        "text": "اگر این گزینه پیشنهاد شد، با یک مدل کوچک‌تر دوباره امتحان کنید. متن ذخیره‌شدهٔ شما حفظ می‌شود."
-      }
-    },
-    {
-      "@type": "Question",
       "name": "آیا Whisper Transcriber Suite رایگان است؟",
       "acceptedAnswer": {
         "@type": "Answer",
@@ -268,15 +252,15 @@
       "name": "آیا صدا یا ویدیوی من را در جایی آپلود می‌کند؟",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "در حالت پیش‌فرض فایلی بارگذاری نمی‌شود. برای تبدیل گفتار به متن در فضای ابری، صدا ارسال می‌شود. فایل ← حالت آفلاین قابلیت‌های آنلاین و درخواست‌های خودکار را مسدود می‌کند."
+        "text": "در رونویسی محلی، صدا آپلود نمی‌شود. موتورهای ابری اختیاری‌اند و صدا را دریافت می‌کنند. نسخهٔ کامل به‌طور پیش‌فرض آمار استفاده را می‌فرستد. این آمار هرگز شامل صدا یا متن رونویسی نیست. برای غیرفعال کردن آن به «راهنما ← آمار استفاده» بروید."
       }
     },
     {
       "@type": "Question",
-      "name": "روی چه پلتفرم‌هایی اجرا می‌شود؟",
+      "name": "آیا نصب برنامه امن است؟",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Windows، macOS و Linux. دانلودهای منتشرشده شامل نصب‌کننده Windows، فایل ZIP پرتابل Windows و فایل DMG برای macOS است؛ Linux از سورس اجرا می‌شود."
+        "text": "سورس‌کد، گزارش مشکلات و فهرست تغییرات عمومی‌اند. آزمون‌های خودکار روی Windows و Linux اجرا می‌شوند. فایل نصب مستقیم Windows امضای دیجیتال ندارد، بنابراین ممکن است SmartScreen هشدار بدهد. نسخهٔ سبک‌تر Microsoft Store امضای دیجیتال Microsoft را دارد."
       }
     },
     {
@@ -285,6 +269,14 @@
       "acceptedAnswer": {
         "@type": "Answer",
         "text": "بله. نسخه‌ای رایگان برای Windows فرایند تأیید فروشگاه Microsoft را با موفقیت پشت سر گذاشته است. این تأیید فقط شامل همان نسخه می‌شود. این نسخه با استفاده از CPU، فایل‌های محلی و گفتار زنده را به متن تبدیل می‌کند. از پیوند به ویدیوهای آنلاین، شتاب‌دهی GPU، برچسب‌های گوینده، ابزارهای هوش مصنوعی و API پشتیبانی نمی‌کند. برای دریافت برنامهٔ کامل، از گزینه‌های دانلود در این وب‌سایت استفاده کنید."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "روی چه پلتفرم‌هایی اجرا می‌شود؟",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Windows، macOS و Linux. دانلودهای منتشرشده شامل نصب‌کننده Windows، فایل ZIP پرتابل Windows و فایل DMG برای macOS است؛ Linux از سورس اجرا می‌شود."
       }
     },
     {
@@ -300,7 +292,7 @@
       "name": "آیا می‌تواند مشخص کند چه کسی صحبت می‌کند؟",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "بله، تفکیک اختیاری گوینده‌ها (شناسایی گوینده‌ها)، همراه با برچسب زمانی برای هر کلمه و برش بازه زمانی."
+        "text": "بله. برای تفکیک گوینده‌ها (دیاریزیشن)، گزینهٔ «شناسایی گوینده‌ها» را تیک بزنید. برچسب زمانی برای هر کلمه و برش بر اساس بازهٔ زمانی هم در دسترس است."
       }
     },
     {
@@ -308,7 +300,7 @@
       "name": "آیا می‌تواند میکروفون زنده یا صدای سیستم را رونویسی کند؟",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "بله، از تب زنده: میکروفون یا صدای سیستم، هم‌زمان با پخش رونویسی می‌شود."
+        "text": "بله، از تب زنده — یک میکروفون یا صدای سیستم، هم‌زمان با پخش رونویسی می‌شود."
       }
     },
     {
@@ -332,7 +324,7 @@
       "name": "آیا می‌تواند یک صدا را شبیه‌سازی کند و متن جدیدی را با آن بخواند؟",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "بله، از طریق تب اختیاری شبیه‌سازی صدای شما، با استفاده از OmniVoice (Apache-2.0) کاملاً روی کامپیوتر شما. به طور پیش‌فرض خاموش است؛ در زمان نصب می‌توانید آن را فعال کنید."
+        "text": "بله، از طریق تب اختیاری شبیه‌سازی صدای شما، با استفاده از OmniVoice (Apache-2.0) کاملاً روی سیستم شما. به طور پیش‌فرض خاموش است؛ در زمان نصب می‌توانید آن را فعال کنید، و باید تأیید کنید که اجازه شبیه‌سازی صدای مرجع را دارید."
       }
     },
     {
@@ -340,7 +332,7 @@
       "name": "این برنامه چه تفاوتی با فراخوانی مستقیم Whisper API دارد؟",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "مدل را به طور پیش‌فرض به صورت محلی از طریق faster-whisper اجرا می‌کند، بنابراین هیچ هزینه دقیقه‌ای برای API وجود ندارد و هیچ صدایی از کامپیوتر شما خارج نمی‌شود، مگر اینکه صریحاً یکی از دو بک‌اند ابری را انتخاب کنید."
+        "text": "مدل را به طور پیش‌فرض به صورت محلی از طریق faster-whisper اجرا می‌کند، بنابراین هیچ هزینه دقیقه‌ای برای API وجود ندارد و هیچ صدایی از کامپیوتر شما خارج نمی‌شود — مگر اینکه صریحاً یکی از دو بک‌اند ابری را انتخاب کنید."
       }
     },
     {
@@ -348,15 +340,7 @@
       "name": "آیا چند نفر در یک شبکه می‌توانند بدون نصب آن روی هر دستگاه از آن استفاده کنند؟",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "بله، حالت دسترسی وب / LAN این کامپیوتر را به یک صفحه رونویسی تبدیل می‌کند که سایر دستگاه‌های موجود در شبکه می‌توانند از آن استفاده کنند."
-      }
-    },
-    {
-      "@type": "Question",
-      "name": "در نسخه 2.3 چه چیزهایی جدید است؟",
-      "acceptedAnswer": {
-        "@type": "Answer",
-        "text": "دکمه کره زمین بالای زبانه‌ها زبان رابط کاربری را تغییر می‌دهد و حالا فارسی، عربی و عبری در macOS هم کار می‌کنند. در Macهای مجهز به تراشه M-series، برنامه Whisper با استفاده از MLX اپل روی GPU اجرا می‌شود. متن‌های پیاده‌سازی‌شده را می‌توان به‌صورت یادداشت در Obsidian ذخیره کرد یا به یک webhook مانند n8n فرستاد. سرور داخلی، لینک‌هایی را که دانلود می‌کند از نظر امنیتی بررسی می‌کند و تلاش‌های ورود رمز عبور اشتباه را کند می‌کند. دانلودها هرگز فایل هم‌نام را بازنویسی نمی‌کنند، زیرنویس‌های زنده حتی پس از خرابی برنامه باقی می‌مانند و Groq در بخش پیشرفته → AI تنها با یک کلیک در دسترس است. بیش از 107 باگ برطرف شده است. نسخه 2.2 گزینه‌های دقت Fast، Balanced و Best، مدل‌های آموزش‌دیده برای یک زبان، دسترسی با گوشی از طریق کد QR و پنجره راست‌به‌چپ در Windows را اضافه کرد. نسخه 2.1 رابط کاربری با 42 زبان، برچسب‌گذاری قابل‌اعتماد گویندگان و ذخیره‌سازی ایمن‌تر را ارائه داد. نسخه 2.0 نیز نمایش سرعت و زمان باقی‌مانده صف، ساخت ویدیوی زیرنویس‌دار از لینک، ارائه متن پیاده‌سازی‌شده در یک صفحه وب آفلاین، حالت Work offline قابل بررسی و ترجمه به انگلیسی را اضافه کرد."
+        "text": "بله — حالت دسترسی وب / LAN این سیستم را به یک صفحه رونویسی تبدیل می‌کند که سایر دستگاه‌های موجود در شبکه می‌توانند از آن استفاده کنند."
       }
     },
     {
@@ -369,7 +353,7 @@
     },
     {
       "@type": "Question",
-      "name": "آیا می‌توانم برنامه را به طور کامل از شبکه دور نگه دارم؟",
+      "name": "«حالت آفلاین» چه چیزهایی را مسدود می‌کند؟",
       "acceptedAnswer": {
         "@type": "Answer",
         "text": "گزینهٔ فایل ← حالت آفلاین امکانات آنلاین و بررسی‌های خودکار را غیرفعال می‌کند. برای اطمینان، بررسی آفلاین بودن را بزنید. اشتراک‌گذاری در شبکهٔ محلی می‌تواند فعال بماند. وقتی به اینترنت متصل هستید، برنامهٔ کامل به‌طور پیش‌فرض تنظیمات و به‌روزرسانی‌ها را هم بررسی می‌کند و آمار استفاده را می‌فرستد (راهنما ← آمار استفاده). نسخهٔ Microsoft Store خودش هیچ بررسی‌ای برای تنظیمات یا به‌روزرسانی‌ها انجام نمی‌دهد و آمار استفاده را فقط در صورتی می‌فرستد که ارسال آن را فعال کنید."
@@ -380,37 +364,107 @@
       "name": "چگونه با این پروژه ارتباط برقرار کنم؟",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "گزارش باگ‌ها و درخواست‌های قابلیت جدید در GitHub Issues مطرح می‌شوند، سؤالات در GitHub Discussions، و موارد دیگر از طریق ایمیل (آدرس با درخواست در بخش تماس نشان داده می‌شود). گزارش‌های امنیتی از طریق سامانه خصوصی گزارش آسیب‌پذیری GitHub ارسال می‌شوند."
+        "text": "گزارش باگ‌ها و درخواست‌های قابلیت جدید به GitHub Issues، سؤالات به Discussions، و سایر موارد از طریق ایمیل ارسال می‌شوند (آدرس ایمیل با درخواست در بخش تماس نمایش داده می‌شود). گزارش‌های امنیتی از طریق سامانه خصوصی گزارش آسیب‌پذیری GitHub ارسال می‌شوند."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "چگونه پس از خرابی برنامه یک فایل ضبط‌شده را پیدا کنم؟",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "بخش «زنده» را باز کنید تا متن ذخیره‌شده را پیدا کنید یا برای رونویسی، یک نسخه از فایل صوتی تهیه کنید."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "اگر حافظهٔ کامپیوترم تمام شود چه می‌شود؟",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "اگر این گزینه پیشنهاد شد، با یک مدل کوچک‌تر دوباره امتحان کنید. متن ذخیره‌شدهٔ شما حفظ می‌شود."
       }
     }
   ]
 }
 </script>
-<link rel="stylesheet" href="/tour.css?v=20261031a">
+<link rel="stylesheet" href="/tour.css?v=20261219h">
+<script src="/js/tour.js?v=20261219f" defer></script>
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
   "@type": "VideoObject",
   "@id": "https://whisper-transcriber-suite.com/tour/#video",
-  "name": "Whisper Transcriber Suite: free offline transcription, full tour",
-  "description": "در این ویدیوی ۱۳ دقیقه‌ای با برنامهٔ رایگان رونویسی آفلاین آشنا شوید. ویدیو به زبان انگلیسی است و به ۱۳ زبان زیرنویس دارد.",
-  "thumbnailUrl": "https://whisper-transcriber-suite.com/assets/tour-thumbnail.jpg",
-  "uploadDate": "2026-10-30",
+  "name": "معرفی کامل برنامه",
+  "description": "در 13 دقیقه با Whisper Transcriber Suite آشنا شوید.",
+  "thumbnailUrl": "https://whisper-transcriber-suite.com/assets/tour/pfnjrinmayA.webp",
+  "uploadDate": "2026-10-29",
   "duration": "PT13M16S",
   "embedUrl": "https://www.youtube-nocookie.com/embed/pfnjrinmayA",
-  "contentUrl": "https://www.youtube.com/watch?v=pfnjrinmayA",
   "inLanguage": "en",
-  "isAccessibleForFree": true,
-  "publisher": {
-    "@id": "https://whisper-transcriber-suite.com/#org"
-  },
-  "author": {
-    "@id": "https://whisper-transcriber-suite.com/#org"
-  }
+  "isAccessibleForFree": true
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "VideoObject",
+  "@id": "https://whisper-transcriber-suite.com/tour/#g5FNUlISvVA",
+  "name": "در یک دقیقه شروع کنید",
+  "description": "با Whisper Transcriber Suite 2.6 آشنا شوید.",
+  "thumbnailUrl": "https://whisper-transcriber-suite.com/assets/tour/g5FNUlISvVA.webp",
+  "uploadDate": "2026-12-18",
+  "duration": "PT1M",
+  "embedUrl": "https://www.youtube-nocookie.com/embed/g5FNUlISvVA",
+  "inLanguage": "en",
+  "isAccessibleForFree": true
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "VideoObject",
+  "@id": "https://whisper-transcriber-suite.com/tour/#1Jih3YbyWJQ",
+  "name": "از لینک، ویدیوی زیرنویس‌دار بسازید",
+  "description": "برای شروع، لینک ویدیو را بچسبانید.",
+  "thumbnailUrl": "https://whisper-transcriber-suite.com/assets/tour/1Jih3YbyWJQ.webp",
+  "uploadDate": "2026-10-29",
+  "duration": "PT20S",
+  "embedUrl": "https://www.youtube-nocookie.com/embed/1Jih3YbyWJQ",
+  "inLanguage": "en",
+  "isAccessibleForFree": true
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "VideoObject",
+  "@id": "https://whisper-transcriber-suite.com/tour/#qR08jTIHiB0",
+  "name": "رونویسی دسته‌ای فایل‌ها",
+  "description": "از صف استفاده کنید یا پوشه‌ای را زیر نظر بگیرید.",
+  "thumbnailUrl": "https://whisper-transcriber-suite.com/assets/tour/qR08jTIHiB0.webp",
+  "uploadDate": "2026-12-18",
+  "duration": "PT28S",
+  "embedUrl": "https://www.youtube-nocookie.com/embed/qR08jTIHiB0",
+  "inLanguage": "en",
+  "isAccessibleForFree": true
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "VideoObject",
+  "@id": "https://whisper-transcriber-suite.com/tour/#rc_vORc1-i8",
+  "name": "فایل‌های ضبط‌شده را خصوصی نگه دارید",
+  "description": "صدا روی لپ‌تاپ خودتان می‌ماند.",
+  "thumbnailUrl": "https://whisper-transcriber-suite.com/assets/tour/rc_vORc1-i8.webp",
+  "uploadDate": "2026-10-29",
+  "duration": "PT23S",
+  "embedUrl": "https://www.youtube-nocookie.com/embed/rc_vORc1-i8",
+  "inLanguage": "en",
+  "isAccessibleForFree": true
 }
 </script>
 </head>
-<body>
+<body class="home">
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
   <defs>
@@ -440,7 +494,7 @@
       <img class="brand-logo" src="/assets/logo.svg" alt="" width="32" height="32"> <span class="brand-name">Whisper Transcriber Suite</span>
     </a>
     <nav class="site-nav" aria-label="اصلی">
-      <a href="#showreel">معرفی</a> <a href="#features">ویژگی‌ها</a> <a href="#how-it-works">نحوه کارکرد</a> <a href="/fa/try/">امتحان</a> <a href="#download">دانلود</a> <a href="#compare">مقایسه</a> <a href="#faq">سؤالات متداول</a> <a href="#contact">تماس</a>
+      <a href="#showreel">معرفی</a> <a href="#features">ویژگی‌ها</a> <a href="#how-it-works">روش کار</a> <a href="#compare">مقایسه</a> <a href="#faq">سؤالات متداول</a> <a href="#contact">تماس</a>
     </nav>
     <div class="header-cta">
       <!-- i18n:english:start --><a class="btn btn-ghost btn-sm lang-en" href="/?lang=en" hreflang="en" lang="en" dir="ltr" data-lang-pick="en" translate="no">English</a><!-- i18n:english:end -->
@@ -515,20 +569,20 @@
 
     <div class="wrap hero-grid">
       <div class="hero-copy">
-        <p class="kicker reveal" style="--d:0"><span class="kicker-dot" aria-hidden="true"></span>رایگان و متن‌باز · BSD-3-Clause · <span data-auto="version">v2.6.0</span></p>
-        <p class="eyebrow reveal">صدا بدهید، متن بگیرید.</p>
+        <p class="kicker"><span class="kicker-dot" aria-hidden="true"></span>رایگان و متن‌باز · BSD-3-Clause · <span data-auto="version">v2.6.0</span></p>
         <h1 class="hero-title" id="hero-title">
-          <span class="line"><span class="rise" style="--d:1">تبدیل صدا به متن با Whisper</span></span> <span class="line"><span class="rise" style="--d:2">رایگان و آفلاین</span></span> <span class="line"><span class="rise grad-text" style="--d:3">روی کامپیوتر خودتان</span></span>
+          <span class="line"><span class="headline">تبدیل صدا به متن با Whisper</span></span> <span class="line"><span class="headline">رایگان و آفلاین</span></span> <span class="line"><span class="headline grad-text">روی کامپیوتر خودتان</span></span>
         </h1>
-        <p class="hero-lede reveal" style="--d:4">روی کامپیوترتان صدا یا ویدیو را به متن و زیرنویس تبدیل کنید. برای رونویسی روی کامپیوتر نیازی به حساب کاربری ندارید. مدل تشخیص گفتار فقط یک بار، هنگام اولین رونویسی، دانلود می‌شود.</p>
-        <div class="hero-actions reveal" style="--d:5">
-          <a class="btn btn-primary btn-lg" data-os-cta data-auto-href="installer" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.6.0/WhisperTranscriberSuite-Installer-Windows-v2.6.0.exe" rel="noopener"> <svg class="i" aria-hidden="true"><use href="#i-download"/></svg><span data-os-label>دانلود برای ویندوز</span> </a> <a class="btn btn-ghost btn-lg" href="#showreel">معرفی کوتاه<svg class="i i-trail" aria-hidden="true"><use href="#i-arrow"/></svg></a> <a class="btn btn-ghost btn-lg" href="/example/">مشاهدهٔ نمونهٔ رونویسی‌شده</a>
+        <p class="hero-lede">در Windows، macOS یا Linux، صدا و ویدیو را به متن و زیرنویس SRT تبدیل کنید. رونویسی محلی به حساب کاربری نیاز ندارد و صدا را آپلود نمی‌کند.</p>
+        <div class="hero-actions">
+          <a class="btn btn-primary btn-lg" data-os-cta data-auto-href="installer" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.6.0/WhisperTranscriberSuite-Installer-Windows-v2.6.0.exe" rel="noopener"> <svg class="i" aria-hidden="true"><use href="#i-download"/></svg><span data-os-label>دانلود برای Windows</span> </a> <a class="btn btn-ghost btn-lg" href="/example/">دیدن نمونهٔ آماده</a> <a class="try-link" href="/fa/try/">امتحان در مرورگر</a>
         </div>
-        <ul class="proof reveal" style="--d:6" aria-label="در یک نگاه">
-          <li><strong data-count="14">14</strong><span>فرمت متن رونویسی</span></li>
-          <li><strong data-auto="downloads">25,600+</strong><span>دانلود تاکنون</span></li>
-          <li><strong>0</strong><span>آپلود صدا به طور پیش‌فرض</span></li>
-          <li><strong>$0</strong><span>برای همیشه</span></li>
+        <p class="installer-note" data-installer-note>فایل نصب <span data-auto="size-installer">~241&nbsp;MB</span> · مدل گفتار فقط در اولین استفاده دانلود می‌شود</p>
+        <ul class="proof" aria-label="در یک نگاه">
+          <li class="store-proof"><a href="https://apps.microsoft.com/detail/9P2LJD875RBF" rel="noopener"><img src="/assets/microsoft-store.svg" alt="Microsoft Store" translate="no" width="132" height="36"></a><span>نسخهٔ Microsoft Store را Microsoft تأیید کرده است. این نسخه امکانات کمتری از نسخهٔ کامل دارد.</span></li>
+          <li><strong data-auto="downloads">25,600+</strong> دانلود</li>
+          <li><a href="https://github.com/Milomilo777/whisper-transcriber-suite" rel="noopener">سورس‌کد در GitHub</a></li>
+          <li>رابط کاربری به 42 زبان</li>
         </ul>
       </div>
 
@@ -549,7 +603,7 @@
           <div class="float-layer l-pop2">
             <div class="chip-card srt-card">
               <p class="srt-ts">00:00:04,120 → 00:00:06,880</p>
-              <p class="srt-line"><span data-hero-typer>صدای شما روی کامپیوترتان باقی می‌ماند.</span><span class="caret"></span></p>
+              <p class="srt-line"><span data-hero-typer>Whisper روی کامپیوتر خودتان اجرا می‌شود.</span><span class="caret"></span></p>
             </div>
           </div>
           <div class="float-layer l-pop3">
@@ -576,36 +630,22 @@
         </li>
         <li class="step">
           <span class="step-num" aria-hidden="true">2</span>
-          <p><strong>کیفیت را انتخاب کنید.</strong> با گزینهٔ «سریع» شروع کنید. برنامه ابتدا حجم مدل را نشان می‌دهد.</p>
+          <p><strong>سطح دقت را انتخاب کنید.</strong> با «سریع» شروع کنید. برنامه ابتدا حجم مدل را نشان می‌دهد.</p>
         </li>
         <li class="step">
           <span class="step-num" aria-hidden="true">3</span>
-          <p><strong>اولین فایل را رونویسی کنید.</strong> فایلی را به برنامه بکشید و روی «رونویسی» کلیک کنید یا کلیپ نمونه را امتحان کنید.</p>
+          <p><strong>اولین رونویسی خود را انجام دهید.</strong> فایل صوتی یا ویدیویی را روی برنامه رها کنید و روی «رونویسی» کلیک کنید. متن و زیرنویس SRT کنار فایل اصلی ذخیره می‌شوند.</p>
         </li>
       </ol>
-    </div>
-  </section>
-
-  <!-- ============ TRY IN THE BROWSER ============ -->
-  <section class="try-strip" aria-labelledby="try-strip-title">
-    <div class="wrap">
       <div class="try-strip-card">
         <div class="try-strip-copy">
-          <p class="eyebrow">بدون نصب</p>
           <h2 id="try-strip-title">در مرورگر خودتان امتحان کنید</h2>
-          <p>فایلی با مدت حداکثر ۱۰ دقیقه (روی گوشی ۵ دقیقه) را اینجا بکشید و رها کنید. برای فایل‌های طولانی‌تر از <a href="#download">برنامهٔ دسکتاپ</a> استفاده کنید.</p>
+          <p>فایل روی دستگاه خودتان می‌ماند. حداکثر 10 دقیقه (5 دقیقه در گوشی). برای فایل‌های طولانی‌تر از <a href="#download">برنامهٔ دسکتاپ</a> استفاده کنید.</p>
         </div>
         <a class="btn btn-primary btn-lg" style="white-space: normal; text-align: center; line-height: 1.2" href="/fa/try/">امتحان آنلاین Whisper<svg class="i i-trail" aria-hidden="true"><use href="#i-arrow"/></svg></a>
       </div>
     </div>
   </section>
-
-  <!-- ============ MARQUEE ============ -->
-  <div class="marquee" aria-hidden="true">
-    <div class="marquee-track">
-      <span>faster-whisper</span> <span>whisper.cpp</span> <span>NVIDIA Parakeet</span> <span>large-v3</span> <span>large-v3-turbo</span> <span>distil-large-v3.5</span> <span>SRT</span> <span>VTT</span> <span>DOCX</span> <span>PDF</span> <span>yt-dlp</span> <span>تفکیک گوینده‌ها</span> <span>میکروفون زنده</span> <span>شبیه‌سازی صدا</span> <span>faster-whisper</span> <span>whisper.cpp</span> <span>NVIDIA Parakeet</span> <span>large-v3</span> <span>large-v3-turbo</span> <span>distil-large-v3.5</span> <span>SRT</span> <span>VTT</span> <span>DOCX</span> <span>PDF</span> <span>yt-dlp</span> <span>تفکیک گوینده‌ها</span> <span>میکروفون زنده</span> <span>شبیه‌سازی صدا</span>
-    </div>
-  </div>
 
   <!-- ============ SHOWREEL (3D carousel) ============ -->
   <section class="section showreel" id="showreel" aria-labelledby="reel-title">
@@ -617,7 +657,6 @@
         <p class="section-lede">یک فایل را رها کنید، گزینه‌های خود را انتخاب کنید، روی رونویسی کلیک کنید. بقیه موارد — صف، دانلودها، ضبط زنده، شبیه‌سازی صدا و اشتراک‌گذاری LAN — فقط یک تب با شما فاصله دارند. حلقه را بکشید یا از فلش‌ها استفاده کنید.</p>
       </header>
 
-      <figure class="promo sr"><img src="/assets/promo/showreel-still.webp" data-still="/assets/promo/showreel-still.webp" data-anim="/assets/promo/showreel.svg" alt="انیمیشن: یک مصاحبه با دو گوینده برچسب‌گذاری‌شده، یک سخنرانی تبدیل‌شده به زیرنویس زمان‌بندی‌شده، یک لینک ویدیو تبدیل‌شده به ویدیوی زیرنویس‌دار، زیرنویس زنده از یک میکروفون، و متن رونویسی ذخیره‌شده در کنار فایل به صورت SRT، VTT، DOCX و PDF." width="1280" height="640" loading="lazy" decoding="async"></figure>
 
       <div class="reel" data-reel>
         <div class="reel-viewport" data-reel-viewport>
@@ -634,7 +673,7 @@
           <button class="reel-btn" type="button" data-reel-prev aria-label="صفحه قبلی"><svg class="i" aria-hidden="true"><use href="#i-left"/></svg></button>
           <div class="reel-meta" aria-live="off" data-reel-live>
             <p class="reel-title" data-reel-title>رونویسی</p>
-            <p class="reel-caption" data-reel-caption>محل رها کردن فایل، انتخاب‌گرهای موتور، مدل و زبان، و گزینه‌های برچسب گوینده و برچسب زمانی برای هر کلمه.</p>
+            <p class="reel-caption" data-reel-caption>یک ناحیه رها کردن فایل، انتخاب زبان و سطح «دقت»؛ بقیه امکانات زیر «گزینه‌های بیشتر» هستند.</p>
           </div>
           <button class="reel-btn" type="button" data-reel-next aria-label="صفحه بعدی"><svg class="i" aria-hidden="true"><use href="#i-right"/></svg></button>
         </div>
@@ -643,255 +682,33 @@
     </div>
   </section>
 
-  <section class="tour-card-section">
-    <div class="tour-card">
-      <div class="tour-player" data-tour-player>
-        <button class="tour-load" type="button" data-tour-load aria-label="تماشای ویدیوی معرفی ۱۳ دقیقه‌ای">
-          <img src="/assets/tour-thumbnail.jpg" alt="" width="1280" height="720" loading="lazy">
-          <span class="tour-play" aria-hidden="true">&#9654;</span>
-        </button>
-      </div>
-      <p>معرفی ویدیویی ۱۳ دقیقه‌ای Whisper Transcriber Suite.</p>
-      <a href="/tour/">همه فصل‌ها</a>
-    </div>
-  </section>
-
-  <!-- ============ WHAT'S NEW IN 2.5 (AND 2.3, 2.2, 2.1, 2.0) ============ -->
-  <section class="section whatsnew" id="whats-new" aria-labelledby="new-title">
+  <section class="tour-card-section" aria-labelledby="videos">
     <div class="wrap">
-      <div data-release="2.6.0">
-        <header class="section-head">
-          <h2 id="new-title">تازه‌های نسخه 2.6. <span class="h2-soft">از ضبط تا زیرنویس نهایی.</span></h2>
-        </header>
-        <div class="new-grid">
-          <article class="new-card" data-release-feature="recording-recovery">
-            <h3>ضبط‌های قطع‌شده</h3>
-            <p>پس از خرابی برنامه، <b>زنده</b> را باز کنید و ضبط موردنظر را بر اساس تاریخ و مدت آن پیدا کنید. برای دسترسی به متن ذخیره‌شده، پوشه را باز کنید یا یک نسخه از فایل صوتی را ذخیره کنید تا آن را پیاده کنید.</p>
-          </article>
-          <article class="new-card" data-release-feature="storage-drive">
-            <h3>یک درایو برای مدل‌ها و فایل‌های موقت انتخاب کنید.</h3>
-            <p>در <b>شروع سریع</b> یک درایو انتخاب کنید. برای انتقال فایل‌های موجود، <b>تنظیمات پیشرفته ← انتقال فایل‌ها…</b> را انتخاب کنید و در صورت درخواست، برنامه را دوباره اجرا کنید.</p>
-          </article>
-          <article class="new-card" data-release-feature="flagged-lines">
-            <h3>ببینید چرا یک ردیف علامت‌گذاری شده است.</h3>
-            <p>نشانگر ماوس را روی ردیف علامت‌گذاری‌شده ببرید یا آن را با صفحه‌کلید انتخاب کنید. کلید F8 مطابق نتایج فعلی جست‌وجو عمل می‌کند.</p>
-          </article>
-          <article class="new-card">
-            <h3>ادامه ضبط با صفحه‌نمایش خاموش</h3>
-            <p>برنامه از رایانه می‌خواهد هنگام کار به حالت خواب نرود. در صورت احتمال از دست رفتن بخش‌هایی از ضبط، هشداری نمایش داده می‌شود.</p>
-          </article>
-          <article class="new-card">
-            <h3>کپی کل متن پیاده‌شده</h3>
-            <p><b>خروجی گرفتن از پاراگراف‌ها ← کپی کل متن پیاده‌شده</b> را انتخاب کنید. متن کپی‌شده شامل نام گویندگان، ویرایش‌های ذخیره‌نشده و ردیف‌هایی است که در جست‌وجو پنهان شده‌اند.</p>
-          </article>
-          <article class="new-card">
-            <h3>تنظیم محل شکستن خطوط زیرنویس</h3>
-            <p>محل شکستن خطوط را در SRT، WebVTT و ASS پیش‌نمایش دهید و بدون تغییر زمان‌بندی اعمال کنید. می‌توانید با واگرد، تغییرات را برگردانید.</p>
-          </article>
-          <article class="new-card">
-            <h3>تلاش دوباره با مدل کوچک‌تر</h3>
-            <p>پس از خطای حافظه، ممکن است مدل کوچک‌تری از Whisper به شما پیشنهاد شود. با تأیید شما، کار جدیدی با نام خروجی تازه آغاز می‌شود. متن ذخیره‌شده شما حفظ می‌شود.</p>
-          </article>
-          <article class="new-card">
-            <h3>ادامه کارهای قطع‌شده</h3>
-            <p>برنامه بررسی می‌کند که پیشرفت ذخیره‌شده همچنان با فایل ضبط‌شده مطابقت داشته باشد. اگر هنگام ذخیره‌سازی با فایلی که در جای دیگری تغییر کرده است تداخلی پیش بیاید، متن پیاده‌شده بازیابی‌شده را در صف کارها جست‌وجو کنید.</p>
-          </article>
-        </div>
+      <h2 id="videos">برنامه را در عمل ببینید</h2>
+      <p>ویدیوها به زبان انگلیسی و زیرنویس‌دارند. YouTube با زدن دکمهٔ پخش بارگیری می‌شود.</p>
+      <div class="screening">
+      <a class="watch" href="https://www.youtube.com/watch?v=pfnjrinmayA" data-tour-load="pfnjrinmayA">
+        <span class="poster"><img src="/assets/tour/pfnjrinmayA.webp" alt="" width="1280" height="720" loading="lazy"><span aria-hidden="true">&#9654;</span></span>
+        <div class="watch-info"><div><strong>معرفی کامل برنامه</strong></div> <bdi translate="no">13:16</bdi></div>
+      </a>
+      <a class="watch" href="https://www.youtube.com/watch?v=g5FNUlISvVA" data-tour-load="g5FNUlISvVA">
+        <span class="poster"><img src="/assets/tour/g5FNUlISvVA.webp" alt="" width="320" height="180" loading="lazy"><span aria-hidden="true">&#9654;</span></span>
+        <div class="watch-info"><div><strong>در یک دقیقه شروع کنید</strong></div> <bdi translate="no">1:00</bdi></div>
+      </a>
+      <a class="watch upright" href="https://www.youtube.com/watch?v=1Jih3YbyWJQ" data-tour-load="1Jih3YbyWJQ">
+        <span class="poster"><img src="/assets/tour/1Jih3YbyWJQ.webp" alt="" width="288" height="512" loading="lazy"><span aria-hidden="true">&#9654;</span></span>
+        <div class="watch-info"><div><strong>از لینک، ویدیوی زیرنویس‌دار بسازید</strong></div> <bdi translate="no">0:20</bdi></div>
+      </a>
+      <a class="watch" href="https://www.youtube.com/watch?v=qR08jTIHiB0" data-tour-load="qR08jTIHiB0">
+        <span class="poster"><img src="/assets/tour/qR08jTIHiB0.webp" alt="" width="320" height="180" loading="lazy"><span aria-hidden="true">&#9654;</span></span>
+        <div class="watch-info"><div><strong>رونویسی دسته‌ای فایل‌ها</strong></div> <bdi translate="no">0:28</bdi></div>
+      </a>
+      <a class="watch upright" href="https://www.youtube.com/watch?v=rc_vORc1-i8" data-tour-load="rc_vORc1-i8">
+        <span class="poster"><img src="/assets/tour/rc_vORc1-i8.webp" alt="" width="288" height="512" loading="lazy"><span aria-hidden="true">&#9654;</span></span>
+        <div class="watch-info"><div><strong>فایل‌های ضبط‌شده را خصوصی نگه دارید</strong></div> <bdi translate="no">0:23</bdi></div>
+      </a>
       </div>
-      <div class="release-gap">
-        <header class="section-head">
-          <h2 id="previous-release-title">تازه‌های نسخه 2.5. <span class="h2-soft">روش‌های بیشتر برای کار با متن پیاده‌شده.</span></h2>
-          <p class="section-lede">ترک صوتی دلخواهتان را انتخاب کنید، صدا را از ضبط‌های آسیب‌دیده بازیابی کنید و متن‌های پیاده‌شده را ویرایش یا مقایسه کنید. این نسخه همچنین امکان اتصال محلی به دستیار هوش مصنوعی و تعیین سقف دمای GPU را فراهم می‌کند و بیش از 60 اشکال را برطرف کرده است.</p>
-        </header>
-        <div class="new-grid">
-          <article class="new-card">
-            <h3>انتخاب ترک صوتی</h3>
-            <p>اگر فایلی چند ترک صوتی دارد، ترک موردنظر را برای پیاده‌سازی انتخاب کنید؛ برای مثال، صدای زبان اصلی یا یک ترک دوبله‌شده.</p>
-          </article>
-          <article class="new-card">
-            <h3>بازیابی صدا از فایل‌های آسیب‌دیده</h3>
-            <p>بخش قابل‌خواندن صدا را در یک نسخه موقت ذخیره کنید و تصمیم بگیرید که آیا می‌خواهید پیاده‌سازی را دوباره با آن نسخه امتحان کنید.</p>
-          </article>
-          <article class="new-card">
-            <h3>ویرایش متن‌های پیاده‌شده با واگرد و انجام دوباره</h3>
-            <p>با گزینه‌های واگرد و انجام دوباره، تغییرات متن پیاده‌شده را در نمایشگر برگردانید یا دوباره اعمال کنید، زیرنویس‌ها را در محل دلخواه متن تقسیم کنید یا زیرنویس‌های مجاور سازگار را به هم بپیوندید.</p>
-          </article>
-          <article class="new-card">
-            <h3>مطالعه و خروجی گرفتن از پاراگراف‌ها</h3>
-            <p>به نمای مطالعه بروید تا متن پیاده‌شده را به‌صورت پاراگراف‌بندی‌شده ببینید. همان پاراگراف‌ها را به‌صورت متن ساده یا Markdown ذخیره کنید.</p>
-          </article>
-          <article class="new-card">
-            <h3>مقایسه نتیجه پیاده‌سازی دوباره</h3>
-            <p>همان فایل را با یک پیش‌تنظیم دیگر پیاده کنید، هر دو نتیجه را کنار هم مقایسه کنید و نتیجه دلخواهتان را علامت بزنید.</p>
-          </article>
-          <article class="new-card">
-            <h3>پیاده‌سازی با دستیار هوش مصنوعی</h3>
-            <p>یک دستیار هوش مصنوعی سازگار را از طریق سرور محلی MCP متصل کنید. این دستیار می‌تواند از Whisper Transcriber Suite بخواهد فایل‌هایی را که اجازه دسترسی به آن‌ها را دارد پیاده کند.</p>
-          </article>
-          <article class="new-card">
-            <h3>محدود کردن دمای GPU</h3>
-            <p>یک سقف دما تعیین کنید. با افزایش دمای کارت گرافیک سازگار NVIDIA، برنامه بدون توقف پیاده‌سازی، بار پردازشی آن را کاهش می‌دهد.</p>
-          </article>
-          <article class="new-card">
-            <h3>به‌روزرسانی دانلود از YouTube</h3>
-            <p>دانلودکننده به‌روزشده بهتر تشخیص می‌دهد چه قالب‌های ویدیویی و صوتی در YouTube در دسترس هستند.</p>
-          </article>
-        </div>
-      </div>
-      <header class="section-head release-gap">
-        <h2>تازه‌های نسخه 2.4. <span class="h2-soft">تنظیمات خود را ذخیره کنید و زیرنویس‌هایتان را بررسی کنید.</span></h2>
-      </header>
-      <div class="new-grid">
-        <article class="new-card">
-          <h3>ذخیره پیش‌تنظیم‌ها با نام</h3>
-          <p>مجموعه‌ای از گزینه‌های پیاده‌سازی، زبان و مدل را با یک نام ذخیره کنید، سپس همان پیش‌تنظیم را برای کار دیگری انتخاب کنید.</p>
-        </article>
-        <article class="new-card">
-          <h3>بررسی کیفیت زیرنویس‌ها</h3>
-          <p>زیرنویس‌هایی را که خواندنشان دشوار است یا زمان‌بندی مناسبی ندارند بررسی کنید. یکی از مشکلات شناسایی‌شده را انتخاب کنید تا در نمایشگر به همان زیرنویس بروید.</p>
-        </article>
-        <article class="new-card">
-          <h3>محدود کردن سرعت دانلود</h3>
-          <p>برای دانلودهای پشتیبانی‌شده ویدئو، صدا و زیرنویس، سقف سرعت تعیین کنید. برنامه انتخاب شما را به خاطر می‌سپارد.</p>
-        </article>
-        <article class="new-card">
-          <h3>حفظ کارهای به‌پایان‌رسیده</h3>
-          <p>اگر پیاده‌سازی قطع‌شده قابل‌ادامه باشد، فایل‌هایی که کارشان تمام شده است حفظ می‌شوند و همان تنظیمات اجرای اولیه به کار می‌روند.</p>
-        </article>
-      </div>
-      <header class="section-head sr release-gap">
-        <h2 id="release-history-title">تازه‌های نسخه 2.3. <span class="h2-soft">زبان شما، Mac شما، برنامه‌های دیگر شما.</span></h2>
-        <p class="section-lede">دکمه زبان بالای تب‌ها، اجرای Whisper روی GPU در Macهای M-series، ارسال متن‌های پیاده‌شده به Obsidian یا n8n، سرور داخلی امن‌تر و رفع بیش از 107 اشکال.</p>
-      </header>
-
-      <div class="new-grid">
-        <article class="new-card sr">
-          <h3>دکمه تغییر زبان</h3>
-          <p>دکمه کره زمین بالای زبانه‌ها زبان فعلی برنامه را نشان می‌دهد و فهرست همه زبان‌ها را باز می‌کند؛ نام هر زبان به همان زبان نوشته شده است. حالا فارسی، عربی و عبری در macOS و فارسی و عربی در Linux هم کار می‌کنند.</p>
-        </article>
-        <article class="new-card sr">
-          <h3>اجرای Whisper روی GPU مک</h3>
-          <p>در Macهای مجهز به تراشه M-series، برنامه Whisper با استفاده از MLX اپل روی تراشه گرافیکی اجرا می‌شود. اگر نسخه MLX مدل موجود باشد، این روش به‌طور خودکار انتخاب می‌شود. برای غیرفعال کردن آن، از فهرست موتور گزینه Faster-Whisper را انتخاب کنید.</p>
-        </article>
-        <article class="new-card sr">
-          <h3>ارسال متن‌های پیاده‌سازی‌شده به برنامه‌های دیگر</h3>
-          <p>وقتی کاری تمام می‌شود، می‌توان متن پیاده‌سازی‌شده را به‌صورت یادداشت در مخزن Obsidian شما ذخیره کرد و پیام کوتاهی را به یک آدرس وب، مانند webhook در n8n، فرستاد. این گزینه‌ها را در <em>پیشرفته → رفتار برنامه</em> فعال کنید.</p>
-        </article>
-        <article class="new-card sr">
-          <h3>سرور داخلی ایمن‌تر</h3>
-          <p>لینک‌های ارسال‌شده به سرور دسترسی وب / LAN از مسیری محافظت‌شده دانلود می‌شوند که آدرس‌های داخل شبکه شما را رد می‌کند. همچنین پس از five تلاش، ورود رمز عبور اشتباه با تأخیر انجام می‌شود.</p>
-        </article>
-        <article class="new-card sr">
-          <h3>دانلودها به فایل‌های قبلی دست نمی‌زنند</h3>
-          <p>اگر فایلی با همان نام از قبل در پوشه وجود داشته باشد، دانلود جدید با نام <em>Title (1)</em> ذخیره می‌شود و فایل قبلی بدون تغییر می‌ماند. عنوان‌های خیلی طولانی هم دیگر باعث شکست دانلود نمی‌شوند.</p>
-        </article>
-        <article class="new-card sr">
-          <h3>زیرنویس زنده‌ای که با خرابی برنامه از بین نمی‌رود</h3>
-          <p>هر جمله کامل‌شده در زبانه زنده، پیش از نمایش روی دیسک نوشته می‌شود؛ بنابراین اگر پیش از ذخیره کردن، برنامه خراب شود یا برق قطع شود، آن جمله دیگر از دست نمی‌رود. در Mac، زبانه زنده هنگام اولین شروع دریافت صدا، مجوز دسترسی به میکروفون را توضیح می‌دهد.</p>
-        </article>
-        <article class="new-card sr">
-          <h3>Groq تنها با یک کلیک</h3>
-          <p>در بخش <em>پیشرفته → AI</em> روی <em>استفاده از Groq</em> بزنید و کلید رایگان Groq خود را وارد کنید تا با یک مدل آنلاین سریع، خلاصه و ترجمه بسازید. گزینه <em>بهترین کیفیت</em> برای زبان فارسی اکنون از مدلی استفاده می‌کند که مخصوص فارسی آموزش دیده است.</p>
-        </article>
-      </div>
-      <header class="section-head sr release-gap">
-        <h2>تازه‌های نسخه 2.2. <span class="h2-soft">انتخاب‌های ساده‌تر و مدل‌هایی برای زبان شما.</span></h2>
-      </header>
-      <div class="new-grid">
-        <article class="new-card sr">
-          <h3>تب رونویسی ساده‌تر</h3>
-          <p><em>دقت</em> را انتخاب کنید (سریع، متعادل یا بهترین) تا برنامه مدلی متناسب با زبان و کامپیوتر شما بردارد و حجم دانلودش را هم نشان دهد. گوینده‌ها، برچسب زمانی هر کلمه، ترجمه انگلیسی، بازه زمانی و زبان‌های ترکیبی زیر <em>گزینه‌های بیشتر</em> هستند. نصب‌های تازه با Large v3 Turbo شروع می‌شوند: چند برابر سریع‌تر از Large v3 با دقتی تقریباً برابر.</p>
-        </article>
-        <article class="new-card sr">
-          <h3>مدل‌هایی که برای یک زبان آموزش دیده‌اند</h3>
-          <p>فارسی، چینی، ژاپنی، آلمانی، تایلندی، سوئدی یا عبری را انتخاب کنید تا برنامه مدلی پیشنهاد دهد که برای همان زبان ساخته شده، همراه با ارقام دقتِ خودِ سازنده، حجم و مجوز، و دکمه <em>همین را به کار ببر</em>.</p>
-        </article>
-        <article class="new-card sr">
-          <h3>از گوشی خودتان استفاده کنید</h3>
-          <p>در تب دسترسی وب / LAN گزینه <em>اشتراک در شبکه محلی</em> را روشن کنید، کد QR را اسکن کنید و از گوشی در همان شبکه Wi-Fi یک ضبط بفرستید. دکمه‌های صفحه به اندازه انگشت هستند و رونویسی را کامپیوتر انجام می‌دهد.</p>
-        </article>
-        <article class="new-card sr">
-          <h3>پنجره راست‌به‌چپ</h3>
-          <p>با رابط فارسی، عربی یا عبری، تب‌ها، فهرست‌ها، پنجره‌های گفتگو و کادرهای تیک آینه‌ای می‌شوند تا پنجره از راست خوانده شود. مسیرها، لینک‌ها و عددها همچنان از چپ به راست خوانده می‌شوند.</p>
-        </article>
-        <article class="new-card sr">
-          <h3>دو زبان در یک ضبط</h3>
-          <p>آزمایشی: یک کادر تیک زیر <em>گزینه‌های بیشتر</em> با انتخاب زبان دوم، برای صدایی که بین دو زبان جابه‌جا می‌شود. هر بخش به همان زبانی نوشته می‌شود که شنیده می‌شود، نه اینکه به یکی از دو زبان ترجمه شود.</p>
-        </article>
-        <article class="new-card sr">
-          <h3>فرم دانلود فشرده</h3>
-          <p>لینک، پوشه، گزینه‌های کیفیت و تیک‌های بعد از دانلود در چند خط جا می‌شوند. کوکی‌های ورود و بازه زمانی به <em>گزینه‌های بیشتر</em> رفتند که با تعیین بازه زمانی خودبه‌خود باز می‌شود.</p>
-        </article>
-        <article class="new-card sr">
-          <h3>در مرورگر خودتان امتحان کنید</h3>
-          <p>بدون نصب: یک فایل کوتاه (تا 10 دقیقه، روی گوشی 5 دقیقه) با یک مدل کوچک Whisper داخل تب مرورگر شما رونویسی می‌شود و آن را با قالب TXT، SRT یا VTT ذخیره می‌کنید. صدای شما هرگز دستگاهتان را ترک نمی‌کند. <a href="/fa/try/">همین حالا امتحان کنید</a>.</p>
-        </article>
-        <article class="new-card sr">
-          <h3>هر 42 زبان کامل شد، 35 اشکال برطرف شد</h3>
-          <p>همه پیام‌های برنامه به هر 42 زبان رابط ترجمه شده‌اند و 35 اشکال برطرف شده است که بسیاری از آن‌ها برای حفظ تنظیمات، تاریخچه و کارهای تمام‌شده‌ی شماست.</p>
-        </article>
-      </div>
-      <header class="section-head sr release-gap">
-        <h2>تازه‌های نسخه 2.1. <span class="h2-soft">برنامه به زبان شما.</span></h2>
-      </header>
-      <div class="new-grid">
-        <article class="new-card sr">
-          <h3>برنامه به زبان شما</h3>
-          <p>منوها، دکمه‌ها و پیام‌ها به 42 زبان هستند (39 زبان در macOS و Linux). برنامه از زبان سیستم شما پیروی می‌کند، یا خودتان در <em>تنظیمات پیشرفته</em> یکی را انتخاب می‌کنید. همه زبان‌ها جز انگلیسی ترجمه ماشینی هستند و به همین صورت علامت خورده‌اند.</p>
-        </article>
-        <article class="new-card sr">
-          <h3>برچسب‌های گوینده قابل اعتماد</h3>
-          <p>نام‌های گوینده اکنون تا انتهای ضبط‌های طولانی ادامه می‌یابند، تشخیص گوینده دیگر باعث کرش کردن رونویسی نمی‌شود، و در کنار <em>شناسایی گوینده‌ها</em> می‌توانید به جای رها کردن آن روی Auto، تعداد افراد در حال صحبت را مشخص کنید (2 تا 10).</p>
-        </article>
-        <article class="new-card sr">
-          <h3>کار شما ایمن‌تر است</h3>
-          <p>متن‌های رونویسی، خروجی‌ها و زیرنویس‌ها پیش از جایگزینی فایل قدیمی، کاملاً روی دیسک نوشته می‌شوند، بنابراین قطعی برق نمی‌تواند یک فایل خالی به جا بگذارد. رونویسی‌ای که ورکر آن پس از نوشتن تمام فایل‌هایش متوقف شده باشد، تمام‌شده محسوب می‌شود.</p>
-        </article>
-        <article class="new-card sr">
-          <h3>ویژگی‌های آنلاین در همه Macها</h3>
-          <p>بررسی به‌روزرسانی، گزارش مشکلات و سایر جستجوهای وب دیگر با خطای <em>certificate verify failed</em> ناموفق نمی‌شوند.</p>
-        </article>
-      </div>
-      <header class="section-head sr release-gap">
-        <h2>تازه‌های نسخه 2.0. <span class="h2-soft">پیشرفت کار را دنبال کنید و نتیجه را به اشتراک بگذارید.</span></h2>
-      </header>
-      <div class="new-grid">
-        <article class="new-card sr">
-          <h3>سرعت و زمان باقی‌مانده</h3>
-          <p>تب صف رونویسی نشان می‌دهد که هر رونویسی با چه سرعتی اجرا می‌شود و تقریباً چه مقدار زمان باقی مانده است، مثلاً <em>حدود 4.8x، 6 دقیقه باقی‌مانده</em>. کارت نتیجه پس از اتمام کار، سرعت، مدل و دستگاه را گزارش می‌دهد.</p>
-          <figure class="new-shot"><img src="/assets/shots/queue-640.webp" alt="تب صف رونویسی با ستون سرعت و زمان باقی‌مانده که عبارت حدود 6.8x، 2 دقیقه باقی‌مانده را برای کار در حال اجرا نشان می‌دهد" width="640" height="362" loading="lazy" decoding="async"></figure>
-        </article>
-        <article class="new-card sr">
-          <h3>ساخت ویدیوی زیرنویس‌دار</h3>
-          <p>آن را در تب دانلود ویدیو تیک بزنید تا یک لینک با زیرنویس‌های چسبانده‌شده به <code>&lt;title&gt;-subbed.mp4</code> تبدیل شود: دانلود، رونویسی و چسباندن زیرنویس به عنوان یک کار صف‌بندی‌شده همراه با پیشرفت و دکمه لغو فعال. فایل دانلودشده و متن رونویسی نگه داشته می‌شوند.</p>
-          <figure class="new-shot"><img src="/assets/shots/download-640.webp" alt="زبانه «دانلود ویدیو»: لینک ویدیو، پوشه، انتخاب کیفیت، «رونویسی پس از دانلود»، «ساخت ویدیوی زیرنویس‌دار» و «گزینه‌های بیشتر»" width="640" height="362" loading="lazy" decoding="async"></figure>
-        </article>
-        <article class="new-card sr">
-          <h3>اشتراک‌گذاری متن رونویسی به عنوان یک صفحه وب</h3>
-          <p>ذخیره یک متن رونویسی نهایی به عنوان یک فایل تکی <code>.html</code> که در هر مرورگری بدون نیاز به نصب و اینترنت باز می‌شود: برچسب‌های زمانی، گوینده‌ها، فصل‌ها و کادر جستجو. روی یک کلمه کلیک کنید تا رسانه از همان‌جا پخش شود.</p>
-        </article>
-        <article class="new-card sr">
-          <h3>حالت آفلاین، شفاف و قابل مشاهده</h3>
-          <p>گزینهٔ فایل ← حالت آفلاین امکانات آنلاین و بررسی‌های خودکار را غیرفعال می‌کند. برای اطمینان، <em>بررسی آفلاین بودن</em> را بزنید. اشتراک‌گذاری در شبکهٔ محلی می‌تواند فعال بماند.</p>
-        </article>
-        <article class="new-card sr">
-          <h3>ترجمه گفتار به انگلیسی</h3>
-          <p>گزینه <em>خروجی: ترجمه انگلیسی</em> با استفاده از تسک ترجمه خود Whisper، گفتار غیرانگلیسی را در یک مرحله به زیرنویس انگلیسی تبدیل می‌کند. این گزینه به طور پیش‌فرض خاموش است و برای هر موتور یا مدلی در دسترس نیست.</p>
-        </article>
-        <article class="new-card sr">
-          <h3>حس و حال کاملاً بومی Mac</h3>
-          <p>منوی برنامه با تنظیمات (Command-comma)، حالت‌های روشن و تاریک هماهنگ با macOS، فونت سیستم، باز شدن فایل‌ها از طریق Finder یا رها کردن روی آیکون Dock، و اعلان پایان کار هنگام باز بودن برنامه در پس‌زمینه.</p>
-        </article>
-        <article class="new-card sr">
-          <h3>پیشرفت در تسک‌بار و نوارهای عنوان تیره</h3>
-          <p>دکمه تسک‌بار پیشرفت کار، تعداد کارهای در صف و در حال اجرا را نمایش می‌دهد و هنگام اتمام کار چشمک می‌زند. نوارهای عنوان از تم تاریک پیروی می‌کنند و متن در مقیاس‌های صفحه‌نمایش 125% و 150% کاملاً واضح باقی می‌ماند.</p>
-        </article>
-        <article class="new-card sr">
-          <h3>شروع سریع و یک کلیپ نمونه</h3>
-          <p>نصب جدید از شما زبان، سریع یا بهترین کیفیت، و یک پوشه را می‌پرسد و اندازه مدل را قبل از شروع هر دانلودی نشان می‌دهد. یک کلیپ 18 ثانیه‌ای مالکیت عمومی به شما امکان می‌دهد قبل از انتخاب فایل خودتان، یک متن رونویسی واقعی را مشاهده کنید.</p>
-        </article>
-      </div>
-      <p class="feature-more sr">همچنین جدید در 2.0: قابلیت تبدیل متن به صدا متن‌های تا 100,000 کاراکتر را بخش به بخش می‌خواند، دکمه <em>به‌روزرسانی</em> ابزار دانلود ویدیو را بدون دسترسی مدیر ارتقا می‌دهد، و یک نوار به‌روزرسانی بی‌صدا جایگزین پنجره گفتگوی به‌روزرسانی شده است. تب Video Tiling حذف شده است. تمام جزئیات در <a href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/CHANGELOG.md" rel="noopener">گزارش تغییرات</a> آمده است.</p>
+      <a class="more-films" href="/tour/">ویدیوها و فصل‌های بیشتر</a>
     </div>
   </section>
 
@@ -900,10 +717,9 @@
     <div class="wrap">
       <header class="section-head sr">
         <p class="eyebrow">ویژگی‌ها</p>
-        <h2 id="features-title">هر آنچه از یک ابزار رونویسی انتظار دارید. <span class="h2-soft">در حال اجرا روی سیستم شما.</span></h2>
+        <h2 id="features-title">امکانات برنامه. <span class="h2-soft">از ضبط تا زیرنویس.</span></h2>
       </header>
 
-      <figure class="promo sr"><img src="/assets/promo/prism-still.webp" data-still="/assets/promo/prism-still.webp" data-anim="/assets/promo/prism.svg" alt="انیمیشن: یک حرف بزرگ W دو گوینده را از هم جدا می‌کند، موتورهای محلی faster-whisper، whisper.cpp و Parakeet را در حال اجرای آفلاین نشان می‌دهد و به 14 فرمت متن رونویسی منشعب می‌شود." width="1280" height="640" loading="lazy" decoding="async"></figure>
 
       <div class="bento" data-spotlight>
         <article class="cell cell-engines tone-teal sr" data-live data-tilt-card>
@@ -926,7 +742,7 @@
         <article class="cell cell-formats tone-violet sr" data-live data-tilt-card>
           <div class="cell-copy">
             <p class="chip-label">14 فرمت</p>
-            <h3>تمام فرمت‌های متن رونویسی که نیاز خواهید داشت</h3>
+            <h3>14 فرمت خروجی</h3>
             <p>دقیقاً در کنار فایل ورودی شما ذخیره می‌شود — به‌علاوه فرمت‌های oTranscribe، ELAN، InqScribe و Express Scribe برای جریان‌های کاری حرفه‌ای رونویسی.</p>
           </div>
           <div class="viz viz-formats" aria-hidden="true">
@@ -938,7 +754,7 @@
           <div class="cell-copy">
             <p class="chip-label">میکروفون · صدای سیستم</p>
             <h3>رونویسی زنده</h3>
-            <p>رونویسی از میکروفون — یا هر آنچه این دستگاه پخش می‌کند — هم‌زمان با رویداد. برش‌ها در مکث‌های طبیعی انجام می‌شوند تا هیچ کلمه‌ای به دو نیم تقسیم نشود.</p>
+            <p>صدای میکروفون یا کامپیوتر را به‌صورت زنده رونویسی می‌کند. برنامه مکث‌ها را پیدا می‌کند تا کلمه‌ها از وسط بریده نشوند.</p>
           </div>
           <div class="viz viz-live" aria-hidden="true">
             <div class="live-bars"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
@@ -949,7 +765,7 @@
         <article class="cell cell-speakers tone-sun sr" data-live data-tilt-card>
           <div class="cell-copy">
             <p class="chip-label">برچسب زمانی برای هر کلمه</p>
-            <h3>تفکیک گوینده‌ها</h3>
+            <h3>برچسب‌های گوینده</h3>
             <p>مرحله اختیاری «شناسایی گوینده‌ها»، همراه با برچسب زمانی برای هر کلمه و برش بازه زمانی برای ویرایش دقیق بخش‌ها.</p>
           </div>
           <div class="viz viz-speakers" aria-hidden="true">
@@ -975,7 +791,7 @@
           <div class="cell-copy">
             <p class="chip-label">قدرت‌گرفته از yt-dlp</p>
             <h3>دانلود ویدیو و صدا</h3>
-            <p>هر آنچه <code>yt-dlp</code> پشتیبانی می‌کند، با قابلیت اختیاری رونویسی پس از اتمام. دانلودها به جای شروع مجدد، از سر گرفته می‌شوند.</p>
+            <p>از سایت‌های ویدیویی پشتیبانی‌شده دانلود کنید و در صورت تمایل، پس از پایان دانلود رونویسی کنید.</p>
           </div>
           <div class="viz viz-dl" aria-hidden="true">
             <div class="url"><span class="url-dot"></span>https://…/watch?v=…</div>
@@ -987,7 +803,7 @@
           <div class="cell-copy">
             <p class="chip-label">سنجش پیش از فیلتر کردن</p>
             <h3>کاهش نویز تطبیقی</h3>
-            <p>ابتدا هر ضبط را می‌سنجد و فقط زمانی آن را پاک‌سازی می‌کند که مفید باشد — خروجی خود را بررسی کرده و در صورت حذف شدن گفتار، به حالت اول برمی‌گرداند.</p>
+            <p>برنامه پیش از اعمال فیلتر، نویز را بررسی می‌کند و نتیجه را با صدای اصلی می‌سنجد.</p>
           </div>
           <div class="viz viz-denoise" aria-hidden="true">
             <svg class="wave wave-noisy" viewBox="0 0 600 120" preserveAspectRatio="none"><path data-wave="noisy"/></svg> <svg class="wave wave-clean" viewBox="0 0 600 120" preserveAspectRatio="none"><path data-wave="clean"/></svg> <span class="sweep"></span> <span class="wave-label l-before">قبل</span><span class="wave-label l-after">بعد</span>
@@ -995,9 +811,18 @@
         </article>
       </div>
 
-      <p class="feature-more sr">برنامه هنگام ضبط، رونویسی و دانلود از کامپیوتر شما می‌خواهد به حالت خواب نرود.</p>
-      <p class="feature-more sr">با MCP می‌توانید برای یک فایل محلی، یک کلیپ انتخاب کنید یا دو زبان مشخص کنید.</p>
-      <p class="feature-more sr">به‌علاوه ابزارهای هوش مصنوعی (خلاصه‌ها، موارد اقدام، مرحله SRT دوزبانه)، یک تب اختیاری شبیه‌سازی آفلاین صدا و حالت شبکه محلی — توضیحات بیشتر در <a href="https://github.com/Milomilo777/whisper-transcriber-suite#features" rel="noopener">README</a>.</p>
+      <div><a class="history-target" id="whats-new" href="/fa/features/#whats-new">همهٔ ویژگی‌ها</a></div>
+      <div><a class="history-target" id="new-title" href="/fa/features/#new-title">همهٔ ویژگی‌ها</a></div>
+      <div><a class="history-target" id="previous-release-title" href="/fa/features/#previous-release-title">همهٔ ویژگی‌ها</a></div>
+      <div><a class="history-target" id="release-history-title" href="/fa/features/#release-history-title">همهٔ ویژگی‌ها</a></div>
+      <div><a class="history-target" id="v2-6" href="/fa/features/#v2-6">همهٔ ویژگی‌ها</a></div>
+      <div><a class="history-target" id="v2-5" href="/fa/features/#v2-5">همهٔ ویژگی‌ها</a></div>
+      <div><a class="history-target" id="v2-4" href="/fa/features/#v2-4">همهٔ ویژگی‌ها</a></div>
+      <div><a class="history-target" id="v2-3" href="/fa/features/#v2-3">همهٔ ویژگی‌ها</a></div>
+      <div><a class="history-target" id="v2-2" href="/fa/features/#v2-2">همهٔ ویژگی‌ها</a></div>
+      <div><a class="history-target" id="v2-1" href="/fa/features/#v2-1">همهٔ ویژگی‌ها</a></div>
+      <div><a class="history-target" id="v2-0" href="/fa/features/#v2-0">همهٔ ویژگی‌ها</a></div>
+      <p class="history-link"><a href="/fa/features/">دیدن همهٔ ویژگی‌ها</a></p>
     </div>
   </section>
 
@@ -1006,11 +831,11 @@
     <div class="wrap">
       <header class="section-head sr">
         <p class="eyebrow">نحوه کارکرد</p>
-        <h2 id="how-title">روی کامپیوتر شما اجرا می‌شود. <span class="h2-soft">صدای شما همان‌جا باقی می‌ماند.</span></h2>
-        <p class="section-lede">به‌طور پیش‌فرض، تبدیل گفتار به متن روی رایانهٔ شما انجام می‌شود. موتورهای ابری صدا را دریافت می‌کنند. سرویس‌های هوش مصنوعی راه دور می‌توانند متن را دریافت کنند. اگر اشتراک‌گذاری متن را فعال کنید، وب‌هوک هم می‌تواند در پایان کار متن را دریافت کند.</p>
+        <h2 id="how-title">صدا روی کامپیوتر خودتان می‌ماند</h2>
+        <p class="section-lede">رونویسی به‌طور پیش‌فرض روی کامپیوتر خودتان انجام می‌شود. موتورهای ابری اختیاری‌اند و صدا را دریافت می‌کنند. اگر ابزارهای هوش مصنوعی آنلاین یا وب‌هوک پایان کار (پیام به برنامه‌ای دیگر) را فعال کنید، متن برایشان ارسال می‌شود.</p>
+        <p class="section-lede">نسخهٔ کامل به‌طور پیش‌فرض آمار استفاده را می‌فرستد. این آمار هرگز شامل صدا یا متن رونویسی نیست. برای غیرفعال کردن آن به «راهنما ← آمار استفاده» بروید. <a href="/privacy/" hreflang="en">حریم خصوصی</a></p>
       </header>
 
-      <figure class="promo sr"><img src="/assets/promo/loom-still.webp" data-still="/assets/promo/loom-still.webp" data-anim="/assets/promo/loom.svg" alt="انیمیشن: خط زمانی به زیرنویس زمان‌بندی‌شده کلمه به کلمه تبدیل می‌شود، زیرنویس‌های انگلیسی که به صورت آفلاین با faster-whisper، whisper.cpp یا Parakeet ساخته شده‌اند، و 14 فرمت متن رونویسی بدون نیاز به حساب کاربری." width="1280" height="640" loading="lazy" decoding="async"></figure>
 
       <ol class="pipeline">
         <li class="step sr">
@@ -1020,22 +845,21 @@
         </li>
         <li class="step sr">
           <span class="step-num">02</span>
-          <h3>یک ورکر مدل را نگهداری می‌کند</h3>
-          <p>یک فرایند در پس‌زمینه مدل را بارگذاری می‌کند و روند پیشرفت کار را در پنجره نشان می‌دهد.</p>
+          <h3>مدل روی کامپیوتر خودتان اجرا می‌شود</h3>
+          <p>پیشرفت را در صف دنبال کنید. موتورهای ابری اختیاری‌اند.</p>
         </li>
         <li class="step sr">
           <span class="step-num">03</span>
-          <h3>متن رونویسی در کنار فایل شما ذخیره می‌شود</h3>
-          <p>یک توکن اختصاصی برای هر ورکر و سیگنال ضربان قلب (heartbeat)، مسیریابی را پایدار نگه می‌دارند و به برنامه امکان می‌دهند ورکر متوقف‌شده را تشخیص دهد به جای آنکه همراه با آن هنگ کند.</p>
+          <h3>ذخیرهٔ متن و زیرنویس</h3>
+          <p>فایل‌های متن و زیرنویس با فرمت‌های انتخابی شما کنار فایل اصلی ذخیره می‌شوند.</p>
         </li>
       </ol>
-      <p class="built-on sr">ساخته‌شده بر پایه <a href="https://arxiv.org/abs/2212.04356" rel="noopener">مدل تشخیص گفتار Whisper</a> شرکت OpenAI، اجرا به صورت محلی از طریق <a href="https://github.com/SYSTRAN/faster-whisper" rel="noopener">faster-whisper</a>، <a href="https://github.com/ggml-org/whisper.cpp" rel="noopener">whisper.cpp</a> یا <a href="https://huggingface.co/nvidia/parakeet-tdt-0.6b-v3" rel="noopener">NVIDIA Parakeet</a>، همراه با <a href="https://github.com/yt-dlp/yt-dlp" rel="noopener">yt-dlp</a> و <a href="https://ffmpeg.org/" rel="noopener">FFmpeg</a> برای مدیریت رسانه.</p>
-      <div class="rail sr" aria-hidden="true"><span class="rail-pulse"></span></div>
-      <a class="text-link sr" href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/ARCHITECTURE.md" rel="noopener">مطالعه ساختار فنی کامل<svg class="i" aria-hidden="true"><use href="#i-arrow"/></svg></a>
       <p class="muted guide-links">راهنماهای گام‌به‌گام: <a href="/fa/youtube-to-text/">تبدیل ویدیوی YouTube به متن</a> · <a href="/fa/video-to-srt/">تبدیل ویدیو به زیرنویس SRT</a> · <a href="/fa/speaker-labels/">متن رونویسی با برچسب‌های گوینده</a></p>
-      <p class="muted guide-links">شروع سریع → ذخیره و امتحان کلیپ نمونهٔ انگلیسی</p>
-      <p class="muted guide-links">تنظیمات پیشرفته → انتقال فایل‌ها…</p>
+      <details class="more-guides">
+        <summary>راهنماهای بیشتر</summary>
       <p class="muted guide-links"><a href="/fa/windows-offline-transcription/">رونویسی رایگان و آفلاین با Whisper در Windows</a></p>
+      <a class="text-link sr" href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/ARCHITECTURE.md" rel="noopener">مطالعه ساختار فنی کامل<svg class="i" aria-hidden="true"><use href="#i-arrow"/></svg></a>
+      </details>
     </div>
   </section>
 
@@ -1043,73 +867,73 @@
   <section class="section download" id="download" aria-labelledby="download-title">
     <div class="wrap">
       <header class="section-head sr">
-        <p class="eyebrow">دانلود · <span data-auto="version">v2.6.0</span> · منتشرشده در <span data-auto="released">2026-12-16</span></p>
-        <h2 id="download-title">دانلود کنید. <span class="h2-soft">همین امشب رونویسی کنید.</span></h2>
-        <p class="section-lede">بسته‌های نسخهٔ دسکتاپ شامل Python، ffmpeg، ffprobe و yt-dlp هستند. پیش از کار در حالت آفلاین، مدل تشخیص گفتار را دانلود کنید.</p>
+        <h2 id="download-title">دانلود <span data-auto="version">v2.6.0</span></h2>
+        <p class="section-lede">همهٔ پیش‌نیازها همراه برنامه‌اند. در اولین استفاده فقط مدل گفتار دانلود می‌شود.</p>
       </header>
 
       <div class="dl-grid">
         <article class="dl-card sr" data-os="windows" data-tilt-card>
-          <p class="dl-os"><svg class="i" aria-hidden="true"><use href="#i-windows"/></svg>Windows <span class="dl-badge" data-rec-badge hidden>توصیه‌شده برای شما</span></p>
+          <p class="dl-os"><svg class="i" aria-hidden="true"><use href="#i-windows"/></svg>Windows <span class="dl-badge" data-rec-badge>توصیه‌شده برای شما</span></p>
           <h3>نصب‌کننده <code>.exe</code></h3>
           <p class="dl-size" data-auto="size-installer">~241&nbsp;MB</p>
-          <p class="dl-desc">برای اکثر کاربران — نصب‌کنندهٔ استاندارد، میانبر منوی استارت، ارتقا روی نصب قبلی. این نصب‌کننده امضای دیجیتال کد ندارد، بنابراین Windows SmartScreen ممکن است هشداری نمایش دهد: <b>More info → Run anyway</b>.</p>
+          <p class="dl-desc">در منوی Start میان‌بر می‌سازد و نسخهٔ فعلی را در همان محل به‌روزرسانی می‌کند. فایل نصب امضای دیجیتال ندارد، بنابراین ممکن است SmartScreen در Windows هشدار بدهد. برای ادامه، ابتدا «More info» و سپس «Run anyway» را بزنید.</p>
           <a class="btn btn-primary" data-auto-href="installer" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.6.0/WhisperTranscriberSuite-Installer-Windows-v2.6.0.exe" rel="noopener"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg>دریافت فایل نصب</a>
         </article>
         <article class="dl-card sr" data-os="windows-portable" data-tilt-card>
           <p class="dl-os"><svg class="i" aria-hidden="true"><use href="#i-windows"/></svg>نسخه پرتابل Windows</p>
           <h3>پرتابل <code>.zip</code></h3>
           <p class="dl-size" data-auto="size-portable">~360&nbsp;MB</p>
-          <p class="dl-desc">از حالت فشرده خارج و اجرا کنید. بدون نیاز به نصب، بدون نیاز به دسترسی مدیر، مناسب برای حافظه USB.</p>
+          <p class="dl-desc">فایل را از حالت فشرده خارج و برنامه را اجرا کنید. به نصب یا دسترسی مدیر سیستم نیازی ندارد و از روی فلش USB اجرا می‌شود. این نسخه هم امضای دیجیتال ندارد.</p>
           <a class="btn btn-ghost" data-auto-href="portable" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.6.0/WhisperTranscriberSuite-Portable-Windows-v2.6.0.zip" rel="noopener">دریافت ZIP</a>
         </article>
-        <article class="dl-card sr" data-os="mac" data-tilt-card>
+        <p class="usage-note">نسخهٔ کامل به‌طور پیش‌فرض آمار استفاده را می‌فرستد. این آمار هرگز شامل صدا یا متن رونویسی نیست. برای غیرفعال کردن آن به «راهنما ← آمار استفاده» بروید.</p>
+        <div class="store-edition">
+          <a href="https://apps.microsoft.com/detail/9P2LJD875RBF" rel="noopener"><img src="/assets/microsoft-store.svg" alt="Microsoft Store" translate="no" width="132" height="36"></a>
+          <p>Microsoft Store را ترجیح می‌دهید؟ نسخهٔ رایگان و سبک‌تری در آنجا هست که Microsoft آن را تأیید و امضا کرده است. این نسخه فایل‌ها و گفتار زنده را روی CPU رونویسی می‌کند و امکانات لینک ویدیو، شتاب‌دهی GPU، تفکیک گوینده‌ها، ابزارهای هوش مصنوعی و API را ندارد. تأییدیه فقط برای نسخهٔ Microsoft Store است. برای نسخهٔ کامل از فایل نصب بالا استفاده کنید.</p>
+        </div>
+        <article class="dl-card sr" id="mac-install" data-os="mac">
           <p class="dl-os"><svg class="i" aria-hidden="true"><use href="#i-apple"/></svg>macOS <span class="dl-badge" data-rec-badge hidden>توصیه‌شده برای شما</span></p>
+          <h3>نصب از ترمینال</h3>
+          <p class="dl-desc">از ترمینال استفاده کنید یا ایمیج دیسک را دانلود کنید. مک‌های اینتل به macOS 12 یا جدیدتر و مک‌های اپل سیلیکون به macOS 14 یا جدیدتر نیاز دارند.</p>
+          <div class="code-box">
+            <button class="copy-btn" type="button" data-copy="#mac-cmd">کپی</button>
+            <pre dir="ltr" tabindex="0" translate="no"><code id="mac-cmd">curl -fsSL https://whisper-transcriber-suite.com/install-mac.sh | bash</code></pre>
+          </div>
+          <p>این دستور برنامه را از GitHub Releases دانلود می‌کند، در پوشهٔ Applications کپی می‌کند و باز می‌کند. <a href="/install-mac.sh">متن اسکریپت را بخوانید</a>. نسخه‌های جدیدتر macOS ممکن است هنگام چسباندن دستور در ترمینال هشدار بدهند.</p>
           <h3>ایمیج دیسک <code>.dmg</code></h3>
           <p class="dl-size"><span data-auto="size-mac-arm64" dir="ltr">~280&nbsp;MB</span> · <span data-auto="size-mac-x64" dir="ltr">~306&nbsp;MB</span></p>
-          <p class="dl-desc">از ترمینال استفاده کنید یا ایمیج دیسک را دانلود کنید. مک‌های اینتل به macOS 12 یا جدیدتر و مک‌های اپل سیلیکون به macOS 14 یا جدیدتر نیاز دارند.</p>
-          <a class="btn btn-primary" href="#mac-install"><svg class="i" aria-hidden="true"><use href="#i-terminal"/></svg>نصب با یک خط دستور</a>
+          <p class="dl-desc">Apple این برنامه را بررسی و تأیید نکرده است (Notarization)، بنابراین macOS پس از نصب از ایمیج دیسک، جلوی اولین اجرا را می‌گیرد.</p>
+          <p class="dl-desc"><a href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/INSTALL.md#on-a-mac" rel="noopener">روش باز کردن برنامه در Mac</a></p>
           <div class="dl-pair"><a class="btn btn-ghost" data-auto-href="mac-arm64" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.6.0/WhisperTranscriberSuite-v2.6.0-macOS-arm64.dmg" rel="noopener">Apple Silicon</a><a class="btn btn-ghost" data-auto-href="mac-x64" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.6.0/WhisperTranscriberSuite-v2.6.0-macOS-x64.dmg" rel="noopener">Intel</a></div>
         </article>
         <article class="dl-card dl-card-source sr" data-os="linux" data-tilt-card>
           <p class="dl-os"><svg class="i" aria-hidden="true"><use href="#i-terminal"/></svg>Linux و سورس‌کد <span class="dl-badge" data-rec-badge hidden>توصیه‌شده برای شما</span></p>
           <h3>بیلد از سورس‌کد</h3>
           <p class="dl-size">Python 3.11+</p>
-          <pre class="dl-code"><code>git clone https://github.com/Milomilo777/whisper-transcriber-suite.git
+          <pre class="dl-code" tabindex="0" dir="ltr"><code>git clone https://github.com/Milomilo777/whisper-transcriber-suite.git
 cd whisper-transcriber-suite
 pip install -r requirements.txt
 python gui.py</code></pre>
           <a class="btn btn-ghost" href="https://github.com/Milomilo777/whisper-transcriber-suite#build-from-source" rel="noopener">راهنمای سورس‌کد</a>
         </article>
       </div>
-      <p class="dl-note sr">نسخه‌ای رایگان برای Windows نیز در <a href="https://apps.microsoft.com/detail/9P2LJD875RBF" rel="noopener">Microsoft Store</a> موجود است. این نسخه فرایند تأیید فروشگاه Microsoft را با موفقیت پشت سر گذاشته است، اما امکانات کمتری دارد: از پیوند به ویدیوهای آنلاین، شتاب‌دهی GPU و برچسب‌های گوینده پشتیبانی نمی‌کند. برای دریافت برنامهٔ کامل، از دکمه‌های دانلود بالا استفاده کنید.</p>
-      <div class="store-badge" translate="no">
-        <a href="https://apps.microsoft.com/detail/9P2LJD875RBF" rel="noopener">
-          <img src="/assets/microsoft-store.svg" alt="Microsoft Store" translate="no" width="132" height="36" loading="lazy">
-        </a>
-      </div>
-
-      <figure class="promo sr promo-after"><img src="/assets/promo/vise-still.webp" data-still="/assets/promo/vise-still.webp" data-anim="/assets/promo/vise.svg" alt="انیمیشن: عبارت Sound in به یک متن رونویسی زمان‌بندی‌شده از دو گوینده تبدیل می‌شود و به صورت SRT، DOCX و PDF بدون نیاز به حساب کاربری و بدون آپلود ذخیره می‌شود." width="1280" height="640" loading="lazy" decoding="async"></figure>
-      <div class="mac-install sr" id="mac-install">
-        <div class="mac-install-head">
-          <p class="dl-os"><svg class="i" aria-hidden="true"><use href="#i-apple"/></svg>macOS — نصب با یک خط دستور</p>
-          <h3>در Terminal بچسبانید. تمام.</h3>
-          <p>نسخه مناسب برای Mac شما را دانلود می‌کند (Apple Silicon روی macOS 14+، در غیر این صورت Intel از طریق Rosetta)، برنامه را در <code>Applications</code> کپی کرده و آن را باز می‌کند. فایل‌های دریافت‌شده توسط <code>curl</code> قرنطینه نمی‌شوند، بنابراین هشدار «توسعه‌دهنده ناشناس» برای رد کردن وجود ندارد.</p>
-          <table class="mac-builds">
-            <thead><tr><th scope="col">مک</th><th scope="col">حداقل نسخهٔ macOS</th><th scope="col">دانلود</th></tr></thead>
-            <tbody>
-              <tr><th scope="row"><bdi dir="ltr" translate="no">Intel</bdi></th><td><bdi dir="ltr" translate="no">macOS 12+</bdi></td><td><bdi dir="ltr" translate="no">x64 DMG</bdi></td></tr>
-              <tr><th scope="row"><bdi dir="ltr" translate="no">Apple Silicon</bdi></th><td><bdi dir="ltr" translate="no">macOS 14+</bdi></td><td><bdi dir="ltr" translate="no">arm64 DMG</bdi></td></tr>
-            </tbody>
-          </table>
-        </div>
-        <div class="code-box">
-          <button class="copy-btn" type="button" data-copy="#mac-cmd">کپی</button>
-          <pre><code id="mac-cmd" data-auto="mac-oneliner">(D="/Applications/Whisper Transcriber Suite.app"; B=""; L="/Applications/.wts-install-lock"; owned=""; running() { pgrep -x "Whisper Transcriber Suite" &gt;/dev/null || pgrep -f "^$D/Contents/MacOS/" &gt;/dev/null; }; if running; then echo "Quit Whisper Transcriber Suite before updating."; else A=x64; [ "$(uname -m)" = arm64 ] &amp;&amp; [ "$(sw_vers -productVersion | cut -d. -f1)" -ge 14 ] &amp;&amp; A=arm64; S="$(mktemp -d /Applications/.wts-update.XXXXXX)" || exit 1; cleanup() { trap "" HUP INT TERM; if [ -n "$B" ] &amp;&amp; [ -d "$B/Whisper Transcriber Suite.app" ] &amp;&amp; [ ! -e "$D" ] &amp;&amp; [ ! -L "$D" ]; then mv "$B/Whisper Transcriber Suite.app" "$D" || echo "Restore the previous app from $B"; fi; if [ -n "$owned" ]; then rmdir "$L"; fi; hdiutil detach -quiet "$S/disk" 2&gt;/dev/null; rm -f "$S/wts.dmg"; rm -rf "$S/Whisper Transcriber Suite.app"; rmdir "$S"; }; trap cleanup EXIT; trap 'exit 1' HUP INT TERM; curl -fL -o "$S/wts.dmg" "https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.6.0/WhisperTranscriberSuite-v2.6.0-macOS-$A.dmg" &amp;&amp; hdiutil attach -nobrowse -quiet -mountpoint "$S/disk" "$S/wts.dmg" &amp;&amp; cp -R "$S/disk/Whisper Transcriber Suite.app" "$S/" &amp;&amp; hdiutil detach -quiet "$S/disk" &amp;&amp; { mkdir "$L" || { echo "Update locked. Check for another installer before retrying."; exit 1; }; owned=1; } &amp;&amp; { if running; then echo "Quit Whisper Transcriber Suite before updating."; exit 1; fi; } &amp;&amp; { [ ! -e "$D" ] || { B="$(mktemp -d "$HOME/.Trash/wts-replaced.XXXXXX")" &amp;&amp; mv "$D" "$B/"; }; } &amp;&amp; if mv "$S/Whisper Transcriber Suite.app" "$D"; then open "$D"; else exit 1; fi; fi)</code></pre>
-        </div>
-        <p class="mac-note">روش معمول را ترجیح می‌دهید؟ <code>.dmg</code> را باز کنید و برنامه را به درون Applications بکشید؛ سپس اولین اجرا نیاز به راست‌کلیک → <b>Open</b> (در macOS 14 و قدیمی‌تر) یا System Settings → Privacy &amp; Security → <b>Open Anyway</b> (در macOS 15+) دارد.</p>
-      </div>
       <p class="dl-note sr">هنوز آماده نصب نیستید؟ اول <a href="/fa/try/">یک فایل کوتاه را در مرورگر امتحان کنید</a>. همه نسخه‌ها با یادداشت‌هایشان در <a href="https://github.com/Milomilo777/whisper-transcriber-suite/releases" rel="noopener">GitHub Releases</a> هستند. <a href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/INSTALL.md" rel="noopener">راهنمای نصب</a>.</p>
+    </div>
+  </section>
+
+  <section class="user-notes" aria-labelledby="user-notes-title">
+    <div class="wrap">
+      <h2 id="user-notes-title">نظرها در GitHub</h2>
+      <div class="notes">
+        <figure translate="no" lang="en" dir="ltr">
+          <blockquote cite="https://github.com/Milomilo777/whisper-transcriber-suite/discussions/18"><p>Thanks for Whisper Transcriber Suite, works good for live transcription.</p></blockquote>
+          <figcaption><a href="https://github.com/Milomilo777/whisper-transcriber-suite/discussions/18" rel="noopener">dulatyessimov</a>, <time datetime="2026-11">November 2026</time></figcaption>
+        </figure>
+        <figure translate="no" lang="en" dir="ltr">
+          <blockquote cite="https://github.com/Milomilo777/whisper-transcriber-suite/issues/7#issuecomment-6098654542"><p>GPU detection is now working perfectly in v2.0.0, and Faster-Whisper runs on my RTX 5060 using CUDA float16.</p></blockquote>
+          <figcaption><a href="https://github.com/Milomilo777/whisper-transcriber-suite/issues/7#issuecomment-6098654542" rel="noopener">razzthefreak-cmyk</a>, <time datetime="2026-10">October 2026</time></figcaption>
+        </figure>
+      </div>
     </div>
   </section>
 
@@ -1119,7 +943,8 @@ python gui.py</code></pre>
       <header class="section-head sr">
         <p class="eyebrow">مقایسه</p>
         <h2 id="compare-title">این برنامه چه مقایسه‌ای با سایر برنامه‌های Whisper دارد؟</h2>
-        <p class="section-lede"><a href="/compare/" hreflang="en">مقایسهٔ کامل (انگلیسی)</a></p>
+        <p class="section-lede"><a href="/compare/" hreflang="en">مقایسهٔ کامل</a></p>
+        <p class="table-hint">برای دیدن هر چهار برنامه، جدول را به چپ یا راست بکشید.</p>
       </header>
       <div class="table-wrap sr" tabindex="0" role="region" aria-labelledby="compare-title">
         <table class="compare-table" aria-describedby="compare-note">
@@ -1129,29 +954,19 @@ python gui.py</code></pre>
           <tbody>
             <tr><th scope="row">قیمت، مجوز</th><td>رایگان، BSD-3-Clause</td><td>رایگان، MIT</td><td>رایگان، MIT</td><td>رایگان، MIT</td></tr>
             <tr><th scope="row">دانلودها</th><td>نصب‌کننده Windows و فایل ZIP پرتابل، macOS (پردازنده‌های Apple silicon و Intel)؛ Linux از سورس‌کد</td><td>ویندوز: نصب‌کننده و ZIP · macOS · لینوکس</td><td>ویندوز: نصب‌کننده · macOS · لینوکس</td><td>ویندوز: نصب‌کننده · macOS · لینوکس</td></tr>
-            <tr><th scope="row">رونویسی آفلاین</th><td>بله</td><td>بله</td><td>بله</td><td>بله</td></tr>
-            <tr><th scope="row">رونویسی دسته‌ای</th><td>بله</td><td>بله</td><td>بله</td><td>بله</td></tr>
             <tr><th scope="row">شتاب‌دهی GPU</th><td><bdi dir="ltr" translate="no">NVIDIA (CUDA); Apple Silicon (MLX)</bdi></td><td><bdi dir="ltr" translate="no">NVIDIA (CUDA), Vulkan, Metal</bdi></td><td>NVIDIA، AMD، Intel (Vulkan / CoreML)</td><td>NVIDIA (CUDA)، Apple silicon، Vulkan</td></tr>
             <tr><th scope="row">برچسب‌های گوینده</th><td>بله</td><td>بسته به موتور</td><td>بله</td><td>بله</td></tr>
             <tr><th scope="row">ورودی از یوتیوب</th><td>دانلود و رونویسی</td><td>پخش از نشانی اینترنتی</td><td>رونویسی از نشانی اینترنتی</td><td>رونویسی از نشانی اینترنتی</td></tr>
             <tr><th scope="row">قالب‌های خروجی</th><td><bdi dir="ltr" translate="no">SRT, VTT, DOCX, PDF + 10</bdi></td><td><bdi dir="ltr" translate="no">SRT, VTT, ASS</bdi></td><td><bdi dir="ltr" translate="no">SRT, VTT, DOCX, PDF</bdi></td><td><bdi dir="ltr" translate="no">SRT, VTT, TXT, DOCX</bdi></td></tr>
-            <tr><th scope="row">نصب‌کننده دارای امضای دیجیتال Windows</th><td>خیر</td><td>ذکر نشده</td><td>بله، بر اساس مستندات آن</td><td>خیر</td></tr>
+            <tr><th scope="row">امضای دیجیتال فایل نصب مستقیم</th><td>خیر (نسخهٔ سبک‌تر Microsoft Store: بله)</td><td>ذکر نشده</td><td>بله، بر اساس مستندات آن</td><td>خیر</td></tr>
+            <tr><th scope="row">نسخهٔ Microsoft Store</th><td>بله، نسخهٔ سبک‌تر</td><td>—</td><td>—</td><td>—</td></tr>
             <tr><th scope="row">زبان‌های رابط کاربری</th><td>42</td><td>36</td><td>22</td><td>15</td></tr>
-            <tr><th scope="row">رابط فارسی</th><td>بله</td><td>بله</td><td>—</td><td>—</td></tr>
             <tr><th scope="row">چیدمان راست‌به‌چپ</th><td>بله</td><td>—</td><td>—</td><td>—</td></tr>
             <tr><th scope="row">زیرنویس زنده</th><td>بله</td><td>—</td><td>—</td><td>بله</td></tr>
-            <tr><th scope="row">انتخاب مسیر صوتی</th><td>بله</td><td>بله</td><td>—</td><td>—</td></tr>
-            <tr><th scope="row">بازیابی فایل رسانه‌ای آسیب‌دیده</th><td>بله</td><td>—</td><td>—</td><td>—</td></tr>
-            <tr><th scope="row">ویرایش متن رونویسی</th><td>بله</td><td>بله</td><td>—</td><td>بله</td></tr>
-            <tr><th scope="row">مقایسهٔ نتیجهٔ رونویسی مجدد</th><td>بله</td><td>—</td><td>—</td><td>—</td></tr>
-            <tr><th scope="row">دستیار هوش مصنوعی از طریق MCP محلی</th><td>بله</td><td>—</td><td>—</td><td>—</td></tr>
-            <tr><th scope="row">حد دمای GPU</th><td><bdi dir="ltr" translate="no">NVIDIA</bdi></td><td>—</td><td>—</td><td>—</td></tr>
-            <tr><th scope="row" translate="no">Obsidian / n8n</th><td>بله</td><td>—</td><td>—</td><td>—</td></tr>
-            <tr><th scope="row">سرور داخلی</th><td>وب و API</td><td>—</td><td><bdi dir="ltr" translate="no">HTTP API</bdi></td><td>—</td></tr>
           </tbody>
         </table>
       </div>
-      <p class="compare-note" id="compare-note">بررسی در <time dir="ltr" datetime="2026-12-12">2026-12-12</time> انجام شد. خط تیره یعنی نتوانستیم وجود قابلیت را تأیید کنیم. <a href="/compare/" hreflang="en">منابع رسمی</a> را ببینید.</p>
+      <p class="compare-note" id="compare-note">امضای دیجیتال در Windows و نسخه‌های Microsoft Store در <time dir="ltr" datetime="2026-12-19">2026-12-19</time> بررسی شدند. ردیف‌های دیگر در <time dir="ltr" datetime="2026-12-12">2026-12-12</time> بررسی شدند. خط تیره یعنی نتوانستیم آن قابلیت را تأیید کنیم. <a href="/compare/" hreflang="en">منابع رسمی</a> را ببینید.</p>
     </div>
   </section>
 
@@ -1164,24 +979,24 @@ python gui.py</code></pre>
         <p class="section-lede">سؤال دیگری دارید؟ در <a href="https://github.com/Milomilo777/whisper-transcriber-suite/discussions" rel="noopener">GitHub Discussions</a> مطرح کنید.</p>
       </header>
       <div class="faq-list sr">
-        <article class="qa"><h3>چگونه پس از خرابی برنامه یک فایل ضبط‌شده را پیدا کنم؟</h3><div class="faq-a"><p>بخش «زنده» را باز کنید تا متن ذخیره‌شده را پیدا کنید یا برای رونویسی، یک نسخه از فایل صوتی تهیه کنید.</p></div></article>
-        <article class="qa"><h3>اگر حافظهٔ کامپیوترم تمام شود چه می‌شود؟</h3><div class="faq-a"><p>اگر این گزینه پیشنهاد شد، با یک مدل کوچک‌تر دوباره امتحان کنید. متن ذخیره‌شدهٔ شما حفظ می‌شود.</p></div></article>
-        <article class="qa"><h3>آیا Whisper Transcriber Suite رایگان است؟</h3><div class="faq-a"><p>بله. برنامه با مجوز BSD-3-Clause رایگان است. در اولین استفاده مدل را دانلود کنید و سپس به‌صورت آفلاین گفتار را به متن تبدیل کنید.</p></div></article>
-        <article class="qa"><h3>آیا صدا یا ویدیوی من را در جایی آپلود می‌کند؟</h3><div class="faq-a"><p>در حالت پیش‌فرض فایلی بارگذاری نمی‌شود. برای تبدیل گفتار به متن در فضای ابری، صدا ارسال می‌شود. <b>فایل ← حالت آفلاین</b> قابلیت‌های آنلاین و درخواست‌های خودکار را مسدود می‌کند.</p></div></article>
-        <article class="qa"><h3>روی چه پلتفرم‌هایی اجرا می‌شود؟</h3><div class="faq-a"><p>Windows، macOS و Linux. دانلودهای منتشرشده شامل نصب‌کننده Windows، فایل ZIP پرتابل Windows و فایل DMG برای macOS است؛ Linux از سورس اجرا می‌شود.</p></div></article>
-        <article class="qa"><h3>آیا برنامه در Microsoft Store موجود است؟</h3><div class="faq-a"><p>بله. نسخه‌ای رایگان برای Windows فرایند تأیید فروشگاه Microsoft را با موفقیت پشت سر گذاشته است. این تأیید فقط شامل همان نسخه می‌شود. این نسخه با استفاده از CPU، فایل‌های محلی و گفتار زنده را به متن تبدیل می‌کند. از پیوند به ویدیوهای آنلاین، شتاب‌دهی GPU، برچسب‌های گوینده، ابزارهای هوش مصنوعی و API پشتیبانی نمی‌کند. برای دریافت برنامهٔ کامل، از گزینه‌های دانلود در این وب‌سایت استفاده کنید.</p></div></article>
-        <article class="qa"><h3>چه فرمت‌هایی از متن رونویسی را می‌تواند تولید کند؟</h3><div class="faq-a"><p><code>srt</code> <code>vtt</code> <code>ass</code> <code>tsv</code> <code>txt</code> <code>json</code> <code>lrc</code> <code>md</code> <code>docx</code> <code>pdf</code>، به‌علاوه oTranscribe، ELAN، InqScribe و Express Scribe.</p></div></article>
-        <article class="qa"><h3>آیا می‌تواند مشخص کند چه کسی صحبت می‌کند؟</h3><div class="faq-a"><p>بله — تفکیک اختیاری گوینده‌ها («شناسایی گوینده‌ها»)، همراه با برچسب زمانی برای هر کلمه و برش بازه زمانی.</p></div></article>
-        <article class="qa"><h3>آیا می‌تواند میکروفون زنده یا صدای سیستم را رونویسی کند؟</h3><div class="faq-a"><p>بله، از تب زنده — یک میکروفون یا صدای سیستم، هم‌زمان با پخش رونویسی می‌شود.</p></div></article>
-        <article class="qa"><h3>آیا می‌تواند ویدیوهای آنلاین مثلاً از YouTube را دانلود و رونویسی کند؟</h3><div class="faq-a"><p>بله، هر سایتی که yt-dlp پشتیبانی کند، با مرحله اختیاری رونویسی پس از اتمام.</p></div></article>
-        <article class="qa"><h3>آیا می‌تواند متن رونویسی را خلاصه کند، موارد اقدام را استخراج کند یا به سؤالاتی درباره آن پاسخ دهد؟</h3><div class="faq-a"><p>بله، از طریق تب اختیاری ابزارهای هوش مصنوعی در نمایشگر متن رونویسی — خلاصه‌سازی، موارد اقدام، پرسیدن سؤال، و مرحله ترجمه بخش به بخش که یک <code>.srt</code> دوزبانه می‌نویسد. این قابلیت به طور پیش‌فرض خاموش است.</p></div></article>
-        <article class="qa"><h3>آیا می‌تواند یک صدا را شبیه‌سازی کند و متن جدیدی را با آن بخواند؟</h3><div class="faq-a"><p>بله، از طریق تب اختیاری شبیه‌سازی صدای شما، با استفاده از OmniVoice (Apache-2.0) کاملاً روی سیستم شما. به طور پیش‌فرض خاموش است؛ در زمان نصب می‌توانید آن را فعال کنید، و باید تأیید کنید که اجازه شبیه‌سازی صدای مرجع را دارید.</p></div></article>
-        <article class="qa"><h3>این برنامه چه تفاوتی با فراخوانی مستقیم Whisper API دارد؟</h3><div class="faq-a"><p>مدل را به طور پیش‌فرض به صورت محلی از طریق faster-whisper اجرا می‌کند، بنابراین هیچ هزینه دقیقه‌ای برای API وجود ندارد و هیچ صدایی از کامپیوتر شما خارج نمی‌شود — مگر اینکه صریحاً یکی از دو بک‌اند ابری را انتخاب کنید.</p></div></article>
-        <article class="qa"><h3>آیا چند نفر در یک شبکه می‌توانند بدون نصب آن روی هر دستگاه از آن استفاده کنند؟</h3><div class="faq-a"><p>بله — حالت دسترسی وب / LAN این سیستم را به یک صفحه رونویسی تبدیل می‌کند که سایر دستگاه‌های موجود در شبکه می‌توانند از آن استفاده کنند.</p></div></article>
-        <article class="qa"><h3>در نسخه 2.3 چه چیزهایی جدید است؟</h3><div class="faq-a"><p>دکمه کره زمین بالای زبانه‌ها زبان رابط کاربری را تغییر می‌دهد و حالا فارسی، عربی و عبری در macOS هم کار می‌کنند. در Macهای مجهز به تراشه M-series، برنامه Whisper با استفاده از MLX اپل روی GPU اجرا می‌شود. متن‌های پیاده‌سازی‌شده را می‌توان به‌صورت یادداشت در Obsidian ذخیره کرد یا به یک webhook مانند n8n فرستاد. سرور داخلی، لینک‌هایی را که دانلود می‌کند از نظر امنیتی بررسی می‌کند و تلاش‌های ورود رمز عبور اشتباه را کند می‌کند. دانلودها هرگز فایل هم‌نام را بازنویسی نمی‌کنند، زیرنویس‌های زنده حتی پس از خرابی برنامه باقی می‌مانند و Groq در بخش <em>پیشرفته → AI</em> تنها با یک کلیک در دسترس است. بیش از 107 باگ برطرف شده است. نسخه 2.2 گزینه‌های دقت Fast، Balanced و Best، مدل‌های آموزش‌دیده برای یک زبان، دسترسی با گوشی از طریق کد QR، پنجره راست‌به‌چپ در Windows و <a href="/fa/try/">صفحه‌ای برای پیاده‌سازی فایل کوتاه در مرورگر</a> را اضافه کرد. نسخه 2.1 رابط کاربری با 42 زبان، برچسب‌گذاری قابل‌اعتماد گویندگان و ذخیره‌سازی ایمن‌تر را ارائه داد. نسخه 2.0 نیز نمایش سرعت و زمان باقی‌مانده صف، ساخت ویدیوی زیرنویس‌دار از لینک، ارائه متن پیاده‌سازی‌شده در یک صفحه وب آفلاین، حالت Work offline قابل بررسی و ترجمه به انگلیسی را اضافه کرد. <a href="#release-history-title">تازه‌های نسخه 2.3</a> و <a href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/CHANGELOG.md" rel="noopener">فهرست تغییرات</a> را ببینید.</p></div></article>
-        <article class="qa"><h3>آیا می‌تواند لینک یک ویدیو را به ویدیویی با زیرنویس تبدیل کند؟</h3><div class="faq-a"><p>بله. در تب دانلود ویدیو، گزینه <b>ساخت ویدیوی زیرنویس‌دار</b> را علامت بزنید: برنامه ویدیو را دانلود می‌کند، با Whisper رونویسی می‌کند و با ffmpeg زیرنویس‌ها را روی آن می‌چسباند و فایلی با نام ویدیو و پسوند <code>-subbed.mp4</code> تولید می‌کند. فایل دانلودشده و متن رونویسی نگه داشته می‌شوند و فایل <code>-subbed.mp4</code> موجود هرگز جایگزین نمی‌شود.</p></div></article>
-        <article class="qa"><h3>آیا می‌توانم برنامه را به طور کامل از شبکه دور نگه دارم؟</h3><div class="faq-a"><p>گزینهٔ <b>فایل ← حالت آفلاین</b> امکانات آنلاین و بررسی‌های خودکار را غیرفعال می‌کند. برای اطمینان، <em>بررسی آفلاین بودن</em> را بزنید. اشتراک‌گذاری در شبکهٔ محلی می‌تواند فعال بماند. وقتی به اینترنت متصل هستید، برنامهٔ کامل به‌طور پیش‌فرض تنظیمات و به‌روزرسانی‌ها را هم بررسی می‌کند و آمار استفاده را می‌فرستد (راهنما ← آمار استفاده). نسخهٔ Microsoft Store خودش هیچ بررسی‌ای برای تنظیمات یا به‌روزرسانی‌ها انجام نمی‌دهد و آمار استفاده را فقط در صورتی می‌فرستد که ارسال آن را فعال کنید.</p><p>راهنما → بررسی حریم خصوصی… (گزارش شبکه)</p></div></article>
-        <article class="qa"><h3>چگونه با این پروژه ارتباط برقرار کنم؟</h3><div class="faq-a"><p>گزارش باگ‌ها و درخواست‌های قابلیت جدید به <a href="https://github.com/Milomilo777/whisper-transcriber-suite/issues" rel="noopener">GitHub Issues</a>، سؤالات به <a href="https://github.com/Milomilo777/whisper-transcriber-suite/discussions" rel="noopener">Discussions</a>، و سایر موارد از طریق ایمیل ارسال می‌شوند (آدرس ایمیل با درخواست در <a href="#contact">بخش تماس</a> نمایش داده می‌شود). گزارش‌های امنیتی از طریق سامانه خصوصی گزارش آسیب‌پذیری GitHub ارسال می‌شوند.</p></div></article>
+        <details><summary>آیا Whisper Transcriber Suite رایگان است؟</summary><div class="faq-a"><p>بله. برنامه با مجوز BSD-3-Clause رایگان است. در اولین استفاده مدل را دانلود کنید و سپس به‌صورت آفلاین گفتار را به متن تبدیل کنید.</p></div></details>
+        <details><summary>آیا صدا یا ویدیوی من را در جایی آپلود می‌کند؟</summary><div class="faq-a"><p>در رونویسی محلی، صدا آپلود نمی‌شود. موتورهای ابری اختیاری‌اند و صدا را دریافت می‌کنند. نسخهٔ کامل به‌طور پیش‌فرض آمار استفاده را می‌فرستد. این آمار هرگز شامل صدا یا متن رونویسی نیست. برای غیرفعال کردن آن به «راهنما ← آمار استفاده» بروید.</p></div></details>
+        <details><summary>آیا نصب برنامه امن است؟</summary><div class="faq-a"><p>سورس‌کد، گزارش مشکلات و فهرست تغییرات عمومی‌اند. آزمون‌های خودکار روی Windows و Linux اجرا می‌شوند. فایل نصب مستقیم Windows امضای دیجیتال ندارد، بنابراین ممکن است SmartScreen هشدار بدهد. نسخهٔ سبک‌تر Microsoft Store امضای دیجیتال Microsoft را دارد.</p></div></details>
+        <details><summary>آیا برنامه در Microsoft Store موجود است؟</summary><div class="faq-a"><p>بله. نسخه‌ای رایگان برای Windows فرایند تأیید فروشگاه Microsoft را با موفقیت پشت سر گذاشته است. این تأیید فقط شامل همان نسخه می‌شود. این نسخه با استفاده از CPU، فایل‌های محلی و گفتار زنده را به متن تبدیل می‌کند. از پیوند به ویدیوهای آنلاین، شتاب‌دهی GPU، برچسب‌های گوینده، ابزارهای هوش مصنوعی و API پشتیبانی نمی‌کند. برای دریافت برنامهٔ کامل، از گزینه‌های دانلود در این وب‌سایت استفاده کنید.</p></div></details>
+        <details><summary>روی چه پلتفرم‌هایی اجرا می‌شود؟</summary><div class="faq-a"><p>Windows، macOS و Linux. دانلودهای منتشرشده شامل نصب‌کننده Windows، فایل ZIP پرتابل Windows و فایل DMG برای macOS است؛ Linux از سورس اجرا می‌شود.</p></div></details>
+        <details><summary>چه فرمت‌هایی از متن رونویسی را می‌تواند تولید کند؟</summary><div class="faq-a"><p>SRT، VTT، ASS، TSV، TXT، JSON، LRC، Markdown، DOCX و PDF، به‌علاوه oTranscribe، ELAN، InqScribe و Express Scribe.</p></div></details>
+        <details><summary>آیا می‌تواند مشخص کند چه کسی صحبت می‌کند؟</summary><div class="faq-a"><p>بله. برای تفکیک گوینده‌ها (دیاریزیشن)، گزینهٔ «شناسایی گوینده‌ها» را تیک بزنید. برچسب زمانی برای هر کلمه و برش بر اساس بازهٔ زمانی هم در دسترس است.</p></div></details>
+        <details><summary>آیا می‌تواند میکروفون زنده یا صدای سیستم را رونویسی کند؟</summary><div class="faq-a"><p>بله، از تب زنده — یک میکروفون یا صدای سیستم، هم‌زمان با پخش رونویسی می‌شود.</p></div></details>
+        <details><summary>آیا می‌تواند ویدیوهای آنلاین مثلاً از YouTube را دانلود و رونویسی کند؟</summary><div class="faq-a"><p>بله، هر سایتی که yt-dlp پشتیبانی کند، با مرحله اختیاری رونویسی پس از اتمام.</p></div></details>
+        <details><summary>آیا می‌تواند متن رونویسی را خلاصه کند، موارد اقدام را استخراج کند یا به سؤالاتی درباره آن پاسخ دهد؟</summary><div class="faq-a"><p>بله، از طریق تب اختیاری ابزارهای هوش مصنوعی در نمایشگر متن رونویسی: خلاصه، موارد اقدام، پرسیدن سؤال، و یک مرحله ترجمه بخش به بخش که یک SRT دوزبانه می‌نویسد. این قابلیت به طور پیش‌فرض خاموش است.</p></div></details>
+        <details><summary>آیا می‌تواند یک صدا را شبیه‌سازی کند و متن جدیدی را با آن بخواند؟</summary><div class="faq-a"><p>بله، از طریق تب اختیاری شبیه‌سازی صدای شما، با استفاده از OmniVoice (Apache-2.0) کاملاً روی سیستم شما. به طور پیش‌فرض خاموش است؛ در زمان نصب می‌توانید آن را فعال کنید، و باید تأیید کنید که اجازه شبیه‌سازی صدای مرجع را دارید.</p></div></details>
+        <details><summary>این برنامه چه تفاوتی با فراخوانی مستقیم Whisper API دارد؟</summary><div class="faq-a"><p>مدل را به طور پیش‌فرض به صورت محلی از طریق faster-whisper اجرا می‌کند، بنابراین هیچ هزینه دقیقه‌ای برای API وجود ندارد و هیچ صدایی از کامپیوتر شما خارج نمی‌شود — مگر اینکه صریحاً یکی از دو بک‌اند ابری را انتخاب کنید.</p></div></details>
+        <details><summary>آیا چند نفر در یک شبکه می‌توانند بدون نصب آن روی هر دستگاه از آن استفاده کنند؟</summary><div class="faq-a"><p>بله — حالت دسترسی وب / LAN این سیستم را به یک صفحه رونویسی تبدیل می‌کند که سایر دستگاه‌های موجود در شبکه می‌توانند از آن استفاده کنند.</p></div></details>
+        <details><summary>آیا می‌تواند لینک یک ویدیو را به ویدیویی با زیرنویس تبدیل کند؟</summary><div class="faq-a"><p>بله. در تب دانلود ویدیو، گزینه <b>ساخت ویدیوی زیرنویس‌دار</b> را علامت بزنید: برنامه ویدیو را دانلود می‌کند، با Whisper رونویسی می‌کند و با ffmpeg زیرنویس‌ها را روی آن می‌چسباند و فایلی با نام ویدیو و پسوند <code>-subbed.mp4</code> تولید می‌کند. فایل دانلودشده و متن رونویسی نگه داشته می‌شوند و فایل <code>-subbed.mp4</code> موجود هرگز جایگزین نمی‌شود.</p></div></details>
+        <details><summary>«حالت آفلاین» چه چیزهایی را مسدود می‌کند؟</summary><div class="faq-a"><p>گزینهٔ <b>فایل ← حالت آفلاین</b> امکانات آنلاین و بررسی‌های خودکار را غیرفعال می‌کند. برای اطمینان، <em>بررسی آفلاین بودن</em> را بزنید. اشتراک‌گذاری در شبکهٔ محلی می‌تواند فعال بماند. وقتی به اینترنت متصل هستید، برنامهٔ کامل به‌طور پیش‌فرض تنظیمات و به‌روزرسانی‌ها را هم بررسی می‌کند و آمار استفاده را می‌فرستد (راهنما ← آمار استفاده). نسخهٔ Microsoft Store خودش هیچ بررسی‌ای برای تنظیمات یا به‌روزرسانی‌ها انجام نمی‌دهد و آمار استفاده را فقط در صورتی می‌فرستد که ارسال آن را فعال کنید.</p></div></details>
+        <details><summary>چگونه با این پروژه ارتباط برقرار کنم؟</summary><div class="faq-a"><p>گزارش باگ‌ها و درخواست‌های قابلیت جدید به <a href="https://github.com/Milomilo777/whisper-transcriber-suite/issues" rel="noopener">GitHub Issues</a>، سؤالات به <a href="https://github.com/Milomilo777/whisper-transcriber-suite/discussions" rel="noopener">Discussions</a>، و سایر موارد از طریق ایمیل ارسال می‌شوند (آدرس ایمیل با درخواست در <a href="#contact">بخش تماس</a> نمایش داده می‌شود). گزارش‌های امنیتی از طریق سامانه خصوصی گزارش آسیب‌پذیری GitHub ارسال می‌شوند.</p></div></details>
+        <details><summary>چگونه پس از خرابی برنامه یک فایل ضبط‌شده را پیدا کنم؟</summary><div class="faq-a"><p>بخش «زنده» را باز کنید تا متن ذخیره‌شده را پیدا کنید یا برای رونویسی، یک نسخه از فایل صوتی تهیه کنید.</p></div></details>
+        <details><summary>اگر حافظهٔ کامپیوترم تمام شود چه می‌شود؟</summary><div class="faq-a"><p>اگر این گزینه پیشنهاد شد، با یک مدل کوچک‌تر دوباره امتحان کنید. متن ذخیره‌شدهٔ شما حفظ می‌شود.</p></div></details>
       </div>
     </div>
   </section>
@@ -1192,6 +1007,7 @@ python gui.py</code></pre>
       <header class="section-head sr">
         <p class="eyebrow">تماس و پشتیبانی</p>
         <h2 id="contact-title">با ما گفتگو کنید. <span class="h2-soft">به رشد آن کمک کنید.</span></h2>
+        <p class="section-lede">با پشتیبانی یک توسعه‌دهندهٔ مستقل</p>
       </header>
       <div class="contact-grid">
         <div class="contact-card sr" data-tilt-card data-contact>
@@ -1233,7 +1049,7 @@ python gui.py</code></pre>
   <div class="wrap footer-row">
     <div class="footer-brand">
       <a class="brand" href="#top" aria-label="Whisper Transcriber Suite — صفحه اصلی"><img class="brand-logo" src="/assets/logo.svg" alt="" width="30" height="30"><span class="brand-name">Whisper Transcriber Suite</span></a>
-      <p class="muted">نگهداری‌شده توسط یک توسعه‌دهنده مستقل، <a href="https://github.com/translation-robot" rel="noopener">translation-robot</a>. سورس‌کد تحت مجوز BSD-3-Clause است.</p>
+      <p class="muted">یک توسعه‌دهندهٔ مستقل برنامه را نگهداری می‌کند. سورس‌کد با مجوز BSD-3-Clause منتشر شده است.</p>
       <p class="muted"><a href="#contact">تماس</a></p>
       <p class="site-stats" data-site-stats hidden><span data-stat="visits" hidden><strong></strong> بازدید</span><span data-stat="downloads" hidden><strong></strong> دانلود</span></p>
       <p class="muted small mt-note">این صفحه به‌صورت ماشینی از انگلیسی ترجمه و توسط ماشین دیگری بررسی شده است. چیزی درست به نظر نمی‌رسد؟ <a href="https://github.com/Milomilo777/whisper-transcriber-suite/issues" rel="noopener">در GitHub به ما اطلاع دهید</a>.</p>
@@ -1268,8 +1084,6 @@ python gui.py</code></pre>
   "Could not load it. Try again": "بارگذاری نشد. دوباره امتحان کنید",
   "so the words appear as you speak": "تا کلمات هم‌زمان با صحبت شما ظاهر شوند",
   "cuts land on natural pauses": "برش‌ها در مکث‌های طبیعی انجام می‌شوند",
-  "and no word is ever split in two": "و هیچ کلمه‌ای به دو نیم تقسیم نمی‌شود",
-  "Your audio stays on your computer.": "صدای شما روی کامپیوترتان باقی می‌ماند.",
   "No account. No per-minute cost.": "بدون حساب کاربری. بدون هزینه دقیقه‌ای.",
   "Whisper runs on your own computer.": "Whisper روی کامپیوتر خودتان اجرا می‌شود.",
   "Fourteen formats, one click.": "چهارده فرمت، با یک کلیک.",
@@ -1277,8 +1091,10 @@ python gui.py</code></pre>
   "Copied": "کپی شد"
 }
 </script>
-<script src="/js/main.js?v=20261212b" defer></script>
+<script src="/js/main.js?v=20261219home" defer></script>
 <script src="/js/lang.js?v=20261212home" defer></script>
-<script src="/js/tour.js?v=20261031a" defer></script>
+<dialog class="cinema" aria-labelledby="film-title">
+  <div><strong id="film-title"></strong><form method="dialog"><button type="submit" autofocus>بستن</button></form></div>
+</dialog>
 </body>
 </html>

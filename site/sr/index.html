@@ -62,7 +62,7 @@
 
 <meta property="og:type" content="website">
 <meta property="og:title" content="Whisper Transcriber Suite — бесплатна, офлајн транскрипција аудио и видео записа">
-<meta property="og:description" content="Покреће OpenAI Whisper локално. Ваш аудио остаје на вашем рачунару, налог није потребан. 14 излазних формата, транскрипција уживо, ознаке говорника, преузимање са YouTube-а. Бесплатно, BSD-3-Clause, за Windows, macOS и Linux.">
+<meta property="og:description" content="Претворите аудио и видео записе у текст и SRT титлове на Windows, macOS или Linux. За локалну транскрипцију није потребан налог и звук се не отпрема.">
 <meta property="og:url" content="https://whisper-transcriber-suite.com/sr/">
 <meta property="og:image" content="https://whisper-transcriber-suite.com/assets/social-card-2026-09b.png">
 <meta property="og:image:width" content="1200">
@@ -72,7 +72,7 @@
 <meta property="og:locale" content="sr_RS">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Whisper Transcriber Suite — бесплатна, офлајн транскрипција аудио и видео записа">
-<meta name="twitter:description" content="Покреће OpenAI Whisper локално. Ваш аудио остаје на вашем рачунару, налог није потребан. 14 излазних формата, транскрипција уживо, ознаке говорника, преузимање са YouTube-а.">
+<meta name="twitter:description" content="Претворите аудио и видео записе у текст и SRT титлове на Windows, macOS или Linux. За локалну транскрипцију није потребан налог и звук се не отпрема.">
 <meta name="twitter:image" content="https://whisper-transcriber-suite.com/assets/social-card-2026-09b.png">
 
 <link rel="icon" href="/assets/logo.svg" type="image/svg+xml">
@@ -82,7 +82,7 @@
 
 <link rel="preload" href="/assets/shots/transcribe.webp" as="image" type="image/webp" imagesrcset="/assets/shots/transcribe-640.webp 640w, /assets/shots/transcribe.webp 1180w" imagesizes="(max-width: 1080px) 72vw, 480px">
 <script src="/js/motion-init.js?v=20260927b"></script>
-<link rel="stylesheet" href="/styles.css?v=20261219storebadge">
+<link rel="stylesheet" href="/styles.css?v=20261219home">
 
 <script type="application/ld+json">
 {
@@ -143,7 +143,7 @@
         "Офлајн претварање говора у текст помоћу faster-whisper, whisper.cpp или NVIDIA Parakeet",
         "14 формата транскрипта укључујући SRT, VTT, DOCX и PDF",
         "Транскрипција микрофона и системског звука уживо",
-        "Дијаризација говорника са временским ознакама по речи",
+        "Означавање говорника (дијаризација) и временске ознаке по речи",
         "Ред за групну обраду са паузирањем, настављањем и поновним покретањем",
         "Преузимање видео и аудио записа са било ког сајта који yt-dlp подржава",
         "Адаптивно уклањање шума",
@@ -241,22 +241,6 @@
   "mainEntity": [
     {
       "@type": "Question",
-      "name": "Како да пронађем снимак након пада апликације?",
-      "acceptedAnswer": {
-        "@type": "Answer",
-        "text": "Отворите картицу „Уживо“ да бисте пронашли сачувани текст или направили копију аудио-снимка за транскрипцију."
-      }
-    },
-    {
-      "@type": "Question",
-      "name": "Шта ако рачунару понестане меморије?",
-      "acceptedAnswer": {
-        "@type": "Answer",
-        "text": "Ако вам апликација то понуди, покушајте поново са мањим моделом. Сачувани текст остаје доступан."
-      }
-    },
-    {
-      "@type": "Question",
       "name": "Да ли је Whisper Transcriber Suite бесплатан?",
       "acceptedAnswer": {
         "@type": "Answer",
@@ -268,15 +252,15 @@
       "name": "Да ли отпрема мој аудио или видео било где?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Датотеке се подразумевано не отпремају. При транскрипцији у облаку шаље се звук. Датотека → Рад ван мреже блокира мрежне функције и аутоматске захтеве."
+        "text": "При локалној транскрипцији звук се не отпрема. Опционалне услуге транскрипције у облаку примају звук. Пуна верзија апликације подразумевано шаље статистику коришћења. Она никада не садржи звук ни транскрипте. Искључите је преко Помоћ → Статистика коришћења."
       }
     },
     {
       "@type": "Question",
-      "name": "На којим платформама ради?",
+      "name": "Да ли је инсталација безбедна?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Windows, macOS и Linux. Објављена преузимања су Windows инсталациони програм, преносиви Windows ZIP и macOS DMG; Linux се покреће из изворног кода."
+        "text": "Изворни код, пријаве и списак измена су јавни. Аутоматски тестови се извршавају на Windows и Linux. Windows инсталатер за директно преузимање нема дигитални потпис, па SmartScreen може да прикаже упозорење. Microsoft потписује издање са мање функција у Microsoft Store."
       }
     },
     {
@@ -285,6 +269,14 @@
       "acceptedAnswer": {
         "@type": "Answer",
         "text": "Да. Бесплатно издање за Windows успешно је прошло сертификацију за Microsoft Store, која обухвата само то издање. Претвара звук из локалних датотека и говор уживо у текст помоћу CPU-а. Не подржава линкове ка видео-снимцима на интернету, убрзање помоћу GPU-а, ознаке говорника, алате за вештачку интелигенцију ни API. За апликацију са свим функцијама користите дугмад за преузимање на овом сајту."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "На којим платформама ради?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Windows, macOS и Linux. Објављена преузимања су Windows инсталациони програм, преносиви Windows ZIP и macOS DMG; Linux се покреће из изворног кода."
       }
     },
     {
@@ -300,7 +292,7 @@
       "name": "Може ли да означи ко говори?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Да, уз опциону дијаризацију говорника (Препознај говорнике), са временским ознакама по речи и исецањем временског опсега."
+        "text": "Да. Означите „Препознај говорнике“ за означавање говорника (дијаризацију), уз временске ознаке по речи и исецање по временском опсегу."
       }
     },
     {
@@ -308,7 +300,7 @@
       "name": "Може ли да транскрибује микрофон или системски звук уживо?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Да, са картице Live: микрофон или системски звук, транскрибовани у реалном времену."
+        "text": "Да, са картице Уживо — микрофон или системски звук, који се транскрибује у реалном времену."
       }
     },
     {
@@ -332,7 +324,7 @@
       "name": "Може ли да клонира глас и учини да изговори нови текст?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Да, преко опционе картице Clone Your Voice, користећи OmniVoice (Apache-2.0) у потпуности на вашем рачунару. Подразумевано је искључено; бира се приликом инсталације."
+        "text": "Да, преко опционе картице Клонирајте свој глас, користећи OmniVoice (Apache-2.0) у потпуности на вашем рачунару. Подразумевано је искључено; одаберите га приликом инсталације и морате потврдити да имате дозволу за клонирање референтног гласа."
       }
     },
     {
@@ -340,7 +332,7 @@
       "name": "По чему се ово разликује од директног позивања Whisper API-ја?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Подразумевано покреће модел локално путем faster-whisper, тако да нема трошкова API-ја по минуту и аудио не напушта ваш рачунар, осим ако изричито не изаберете један од два позадинска механизма у облаку."
+        "text": "Подразумевано покреће модел локално путем faster-whisper-а, тако да нема трошкова за API по минуту и ниједан аудио-запис не напушта ваш рачунар — осим ако изричито не одаберете један од два позадинска система у облаку."
       }
     },
     {
@@ -348,15 +340,7 @@
       "name": "Може ли више људи на истој мрежи да користи апликацију без инсталирања на сваком рачунару?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Да, режим за Веб / LAN приступ претвара овај рачунар у страницу за транскрипцију коју могу користити други уређаји на мрежи."
-      }
-    },
-    {
-      "@type": "Question",
-      "name": "Шта је ново у верзији 2.3?",
-      "acceptedAnswer": {
-        "@type": "Answer",
-        "text": "Дугме са глобусом изнад картица мења језик интерфејса, а персијски, арапски и хебрејски сада раде и на macOS-у. На Mac рачунарима са чиповима серије M, Whisper ради на GPU-у преко Apple-овог MLX-а. Готови транскрипти могу да се сачувају као белешке у Obsidian-у или пошаљу на webhook, као што је n8n. Уграђени сервер штити од небезбедних линкова за преузимање и успорава поновљене покушаје са погрешном лозинком. Преузимања никада не преписују датотеке истог имена, титлови уживо остају сачувани после пада програма, а Groq је доступан једним кликом у Напредно → AI. Исправљено је више од 107 грешака. Верзија 2.2 донела је нивое тачности Брзо, Уравнотежено и Најбоље, моделе обучене за један језик, приступ преко телефона помоћу QR кода и прозор са приказом здесна налево на Windows-у. Верзија 2.1 додала је интерфејс на 42 језика, поуздане ознаке говорника и безбедније чување. Верзија 2.0 додала је приказ брзине и преосталог времена у реду задатака, видео-снимке са титловима направљене из линка, транскрипте као једну веб-страницу која ради без интернета, режим рада без интернета чије се стање може проверити и превод на енглески."
+        "text": "Да — режим Веб / LAN приступа претвара овај рачунар у страницу за транскрипцију коју други уређаји на мрежи могу користити."
       }
     },
     {
@@ -364,12 +348,12 @@
       "name": "Може ли да претвори видео линк у видео са титловима?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Да. На картици Преузимање видеа означите Направи видео са титловима: апликација преузима видео, транскрибује га помоћу Whisper-а и урезује титлове помоћу ffmpeg-а, стварајући датотеку названу по видеу са -subbed.mp4. Преузета датотека и транскрипт се задржавају, а постојећи -subbed.mp4 се никада не замењује."
+        "text": "Да. На картици Преузимање видеа означите Направи видео са титловима: апликација преузима видео, транскрибује га помоћу Whisper-а и уграђује титлове помоћу ffmpeg-а, стварајући датотеку названу по видеу са -subbed.mp4. Преузети видео и транскрипт се чувају, а постојећа -subbed.mp4 се никада не замењује."
       }
     },
     {
       "@type": "Question",
-      "name": "Могу ли апликацију потпуно држати ван мреже?",
+      "name": "Шта блокира „Рад ван мреже“?",
       "acceptedAnswer": {
         "@type": "Answer",
         "text": "Опција Датотека → Рад ван мреже блокира функције које користе интернет и аутоматске провере. Да бисте то потврдили, изаберите Провери офлајн сада. Дељење у локалној мрежи може да остане укључено. Када сте на мрежи, апликација са свим функцијама подразумевано проверава и подешавања и ажурирања и шаље статистику коришћења (Помоћ → Статистика коришћења). Издање из продавнице Microsoft Store не обавља сопствене провере подешавања ни ажурирања и шаље статистику коришћења само ако укључите ту опцију."
@@ -380,37 +364,107 @@
       "name": "Како да контактирам пројекат?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Пријаве грешака и захтеви за новим функцијама шаљу се на GitHub Issues, питања на GitHub Discussions, а све остало путем е-поште (адреса се приказује на захтев у одељку Контакт). Безбедносни извештаји иду преко GitHub-овог приватног пријављивања рањивости."
+        "text": "Пријаве грешака и предлози нових функција шаљу се на GitHub Issues, питања на Discussions, а све остало путем е-поште (адреса се приказује на захтев у одељку за контакт). Безбедносни извештаји се шаљу преко GitHub-овог приватног пријављивања рањивости."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Како да пронађем снимак након пада апликације?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Отворите картицу „Уживо“ да бисте пронашли сачувани текст или направили копију аудио-снимка за транскрипцију."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Шта ако рачунару понестане меморије?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Ако вам апликација то понуди, покушајте поново са мањим моделом. Сачувани текст остаје доступан."
       }
     }
   ]
 }
 </script>
-<link rel="stylesheet" href="/tour.css?v=20261031a">
+<link rel="stylesheet" href="/tour.css?v=20261219h">
+<script src="/js/tour.js?v=20261219f" defer></script>
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
   "@type": "VideoObject",
   "@id": "https://whisper-transcriber-suite.com/tour/#video",
-  "name": "Whisper Transcriber Suite: free offline transcription, full tour",
-  "description": "Упознајте бесплатну апликацију за транскрипцију ван мреже у видеу од 13 минута са нарацијом на енглеском и титловима на 13 језика.",
-  "thumbnailUrl": "https://whisper-transcriber-suite.com/assets/tour-thumbnail.jpg",
-  "uploadDate": "2026-10-30",
+  "name": "Комплетан обилазак апликације",
+  "description": "Упознајте Whisper Transcriber Suite за 13 минута.",
+  "thumbnailUrl": "https://whisper-transcriber-suite.com/assets/tour/pfnjrinmayA.webp",
+  "uploadDate": "2026-10-29",
   "duration": "PT13M16S",
   "embedUrl": "https://www.youtube-nocookie.com/embed/pfnjrinmayA",
-  "contentUrl": "https://www.youtube.com/watch?v=pfnjrinmayA",
   "inLanguage": "en",
-  "isAccessibleForFree": true,
-  "publisher": {
-    "@id": "https://whisper-transcriber-suite.com/#org"
-  },
-  "author": {
-    "@id": "https://whisper-transcriber-suite.com/#org"
-  }
+  "isAccessibleForFree": true
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "VideoObject",
+  "@id": "https://whisper-transcriber-suite.com/tour/#g5FNUlISvVA",
+  "name": "Почните за минут",
+  "description": "Упознајте Whisper Transcriber Suite 2.6.",
+  "thumbnailUrl": "https://whisper-transcriber-suite.com/assets/tour/g5FNUlISvVA.webp",
+  "uploadDate": "2026-12-18",
+  "duration": "PT1M",
+  "embedUrl": "https://www.youtube-nocookie.com/embed/g5FNUlISvVA",
+  "inLanguage": "en",
+  "isAccessibleForFree": true
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "VideoObject",
+  "@id": "https://whisper-transcriber-suite.com/tour/#1Jih3YbyWJQ",
+  "name": "Од линка до видеа са титловима",
+  "description": "За почетак налепите линк до видеа.",
+  "thumbnailUrl": "https://whisper-transcriber-suite.com/assets/tour/1Jih3YbyWJQ.webp",
+  "uploadDate": "2026-10-29",
+  "duration": "PT20S",
+  "embedUrl": "https://www.youtube-nocookie.com/embed/1Jih3YbyWJQ",
+  "inLanguage": "en",
+  "isAccessibleForFree": true
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "VideoObject",
+  "@id": "https://whisper-transcriber-suite.com/tour/#qR08jTIHiB0",
+  "name": "Групно транскрибујте датотеке",
+  "description": "Користите ред транскрипције или пратите фасциклу.",
+  "thumbnailUrl": "https://whisper-transcriber-suite.com/assets/tour/qR08jTIHiB0.webp",
+  "uploadDate": "2026-12-18",
+  "duration": "PT28S",
+  "embedUrl": "https://www.youtube-nocookie.com/embed/qR08jTIHiB0",
+  "inLanguage": "en",
+  "isAccessibleForFree": true
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "VideoObject",
+  "@id": "https://whisper-transcriber-suite.com/tour/#rc_vORc1-i8",
+  "name": "Сачувајте приватност снимака",
+  "description": "Звук остаје на вашем лаптопу.",
+  "thumbnailUrl": "https://whisper-transcriber-suite.com/assets/tour/rc_vORc1-i8.webp",
+  "uploadDate": "2026-10-29",
+  "duration": "PT23S",
+  "embedUrl": "https://www.youtube-nocookie.com/embed/rc_vORc1-i8",
+  "inLanguage": "en",
+  "isAccessibleForFree": true
 }
 </script>
 </head>
-<body>
+<body class="home">
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
   <defs>
@@ -440,7 +494,7 @@
       <img class="brand-logo" src="/assets/logo.svg" alt="" width="32" height="32"> <span class="brand-name">Whisper Transcriber Suite</span>
     </a>
     <nav class="site-nav" aria-label="Примарно">
-      <a href="#showreel">Обилазак</a> <a href="#features">Функције</a> <a href="#how-it-works">Како ради</a> <a href="/sr/try/">Испробај</a> <a href="#download">Преузми</a> <a href="#compare">Упореди</a> <a href="#faq">Честа питања</a> <a href="#contact">Контакт</a>
+      <a href="#showreel">Обилазак</a> <a href="#features">Функције</a> <a href="#how-it-works">Како ради</a> <a href="#compare">Поређење</a> <a href="#faq">Честа питања</a> <a href="#contact">Контакт</a>
     </nav>
     <div class="header-cta">
       <!-- i18n:english:start --><a class="btn btn-ghost btn-sm lang-en" href="/?lang=en" hreflang="en" lang="en" dir="ltr" data-lang-pick="en" translate="no">English</a><!-- i18n:english:end -->
@@ -515,20 +569,20 @@
 
     <div class="wrap hero-grid">
       <div class="hero-copy">
-        <p class="kicker reveal" style="--d:0"><span class="kicker-dot" aria-hidden="true"></span>Бесплатно и отвореног кода · BSD-3-Clause · <span data-auto="version">v2.6.0</span></p>
-        <p class="eyebrow reveal">Од звука до текста.</p>
+        <p class="kicker"><span class="kicker-dot" aria-hidden="true"></span>Бесплатно и отвореног кода · BSD-3-Clause · <span data-auto="version">v2.6.0</span></p>
         <h1 class="hero-title" id="hero-title">
-          <span class="line"><span class="rise" style="--d:1">Бесплатна транскрипција</span></span> <span class="line"><span class="rise" style="--d:2">уз Whisper ван мреже</span></span> <span class="line"><span class="rise grad-text" style="--d:3">на вашем рачунару</span></span>
+          <span class="line"><span class="headline">Бесплатна транскрипција</span></span> <span class="line"><span class="headline">уз Whisper ван мреже</span></span> <span class="line"><span class="headline grad-text">на вашем рачунару</span></span>
         </h1>
-        <p class="hero-lede reveal" style="--d:4">Претворите аудио-снимак или видео-снимак у текст и титлове на свом рачунару. За локалну транскрипцију вам не треба налог. Модел за препознавање говора преузима се само једном, при првој транскрипцији.</p>
-        <div class="hero-actions reveal" style="--d:5">
-          <a class="btn btn-primary btn-lg" data-os-cta data-auto-href="installer" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.6.0/WhisperTranscriberSuite-Installer-Windows-v2.6.0.exe" rel="noopener"> <svg class="i" aria-hidden="true"><use href="#i-download"/></svg><span data-os-label>Преузми за Windows</span> </a> <a class="btn btn-ghost btn-lg" href="#showreel">Упознајте апликацију<svg class="i i-trail" aria-hidden="true"><use href="#i-arrow"/></svg></a> <a class="btn btn-ghost btn-lg" href="/example/">Погледајте готов транскрипт</a>
+        <p class="hero-lede">Претворите аудио и видео записе у текст и SRT титлове на Windows, macOS или Linux. За локалну транскрипцију није потребан налог и звук се не отпрема.</p>
+        <div class="hero-actions">
+          <a class="btn btn-primary btn-lg" data-os-cta data-auto-href="installer" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.6.0/WhisperTranscriberSuite-Installer-Windows-v2.6.0.exe" rel="noopener"> <svg class="i" aria-hidden="true"><use href="#i-download"/></svg><span data-os-label>Преузмите за Windows</span> </a> <a class="btn btn-ghost btn-lg" href="/example/">Погледајте готов пример</a> <a class="try-link" href="/sr/try/">Испробајте у прегледачу</a>
         </div>
-        <ul class="proof reveal" style="--d:6" aria-label="На први поглед">
-          <li><strong data-count="14">14</strong><span>формата транскрипта</span></li>
-          <li><strong data-auto="downloads">25,600+</strong><span>преузимања до сада</span></li>
-          <li><strong>0</strong><span>отпремања звука подразумевано</span></li>
-          <li><strong>$0</strong><span>заувек</span></li>
+        <p class="installer-note" data-installer-note>Инсталатер <span data-auto="size-installer">~241&nbsp;MB</span> · модел за препознавање говора преузима се само при првом коришћењу</p>
+        <ul class="proof" aria-label="На први поглед">
+          <li class="store-proof"><a href="https://apps.microsoft.com/detail/9P2LJD875RBF" rel="noopener"><img src="/assets/microsoft-store.svg" alt="Microsoft Store" translate="no" width="132" height="36"></a><span>Издање у Microsoft Store има сертификат компаније Microsoft. Има мање функција од пуне верзије.</span></li>
+          <li>Број преузимања: <strong data-auto="downloads">25,600+</strong></li>
+          <li><a href="https://github.com/Milomilo777/whisper-transcriber-suite" rel="noopener">Изворни код на GitHub</a></li>
+          <li>Интерфејс на 42 језика</li>
         </ul>
       </div>
 
@@ -549,7 +603,7 @@
           <div class="float-layer l-pop2">
             <div class="chip-card srt-card">
               <p class="srt-ts">00:00:04,120 → 00:00:06,880</p>
-              <p class="srt-line"><span data-hero-typer>Ваш аудио остаје на вашем рачунару.</span><span class="caret"></span></p>
+              <p class="srt-line"><span data-hero-typer>Whisper ради на вашем рачунару.</span><span class="caret"></span></p>
             </div>
           </div>
           <div class="float-layer l-pop3">
@@ -576,36 +630,22 @@
         </li>
         <li class="step">
           <span class="step-num" aria-hidden="true">2</span>
-          <p><strong>Изаберите квалитет.</strong> Почните са опцијом „Брзо“. Апликација прво приказује величину модела.</p>
+          <p><strong>Изаберите ниво тачности.</strong> Почните са опцијом „Брзо“. Апликација прво приказује величину модела.</p>
         </li>
         <li class="step">
           <span class="step-num" aria-hidden="true">3</span>
-          <p><strong>Направите први транскрипт.</strong> Превуците датотеку у апликацију и кликните на „Транскрибуј“ или испробајте приложени снимак.</p>
+          <p><strong>Направите први транскрипт.</strong> Превуците аудио или видео датотеку у апликацију и кликните на „Транскрибуј“. Текст и SRT титлови чувају се у истој фасцикли.</p>
         </li>
       </ol>
-    </div>
-  </section>
-
-  <!-- ============ TRY IN THE BROWSER ============ -->
-  <section class="try-strip" aria-labelledby="try-strip-title">
-    <div class="wrap">
       <div class="try-strip-card">
         <div class="try-strip-copy">
-          <p class="eyebrow">Без инсталације</p>
           <h2 id="try-strip-title">Испробајте у прегледачу</h2>
-          <p>Превуците овде датотеку у трајању до 10 минута (5 на телефону). За дуже датотеке користите <a href="#download">апликацију за рачунар</a>.</p>
+          <p>Датотека остаје на вашем уређају. До 10 минута (5 на телефону). За дуже снимке користите <a href="#download">десктоп апликацију</a>.</p>
         </div>
         <a class="btn btn-primary btn-lg" style="white-space: normal; text-align: center; line-height: 1.2" href="/sr/try/">Испробајте Whisper онлајн<svg class="i i-trail" aria-hidden="true"><use href="#i-arrow"/></svg></a>
       </div>
     </div>
   </section>
-
-  <!-- ============ MARQUEE ============ -->
-  <div class="marquee" aria-hidden="true">
-    <div class="marquee-track">
-      <span>faster-whisper</span> <span>whisper.cpp</span> <span>NVIDIA Parakeet</span> <span>large-v3</span> <span>large-v3-turbo</span> <span>distil-large-v3.5</span> <span>SRT</span> <span>VTT</span> <span>DOCX</span> <span>PDF</span> <span>yt-dlp</span> <span>Дијаризација говорника</span> <span>Микрофон уживо</span> <span>Клонирање гласа</span> <span>faster-whisper</span> <span>whisper.cpp</span> <span>NVIDIA Parakeet</span> <span>large-v3</span> <span>large-v3-turbo</span> <span>distil-large-v3.5</span> <span>SRT</span> <span>VTT</span> <span>DOCX</span> <span>PDF</span> <span>yt-dlp</span> <span>Дијаризација говорника</span> <span>Микрофон уживо</span> <span>Клонирање гласа</span>
-    </div>
-  </div>
 
   <!-- ============ SHOWREEL (3D carousel) ============ -->
   <section class="section showreel" id="showreel" aria-labelledby="reel-title">
@@ -617,7 +657,6 @@
         <p class="section-lede">Превуците датотеку, изаберите опције, притисните Транскрибуј. Све остало — ред, преузимања, снимање уживо, клонирање гласа и LAN дељење — удаљено је само једну картицу. Превуците прстен или користите стрелице.</p>
       </header>
 
-      <figure class="promo sr"><img src="/assets/promo/showreel-still.webp" data-still="/assets/promo/showreel-still.webp" data-anim="/assets/promo/showreel.svg" alt="Анимација: интервју са два означена говорника, предавање претворено у синхронизоване титлове, видео-линк претворен у видео са титловима, натписи уживо са микрофона и транскрипт сачуван поред датотеке као SRT, VTT, DOCX и PDF." width="1280" height="640" loading="lazy" decoding="async"></figure>
 
       <div class="reel" data-reel>
         <div class="reel-viewport" data-reel-viewport>
@@ -634,7 +673,7 @@
           <button class="reel-btn" type="button" data-reel-prev aria-label="Претходни екран"><svg class="i" aria-hidden="true"><use href="#i-left"/></svg></button>
           <div class="reel-meta" aria-live="off" data-reel-live>
             <p class="reel-title" data-reel-title>Транскрибуј</p>
-            <p class="reel-caption" data-reel-caption>Поље за превлачење, избор мотора, модела и језика, опције за означавање говорника и временске ознаке по речи.</p>
+            <p class="reel-caption" data-reel-caption>Област за превлачење датотека, избор језика и ниво «Тачност»; остало је под «Више опција».</p>
           </div>
           <button class="reel-btn" type="button" data-reel-next aria-label="Следећи екран"><svg class="i" aria-hidden="true"><use href="#i-right"/></svg></button>
         </div>
@@ -643,255 +682,33 @@
     </div>
   </section>
 
-  <section class="tour-card-section">
-    <div class="tour-card">
-      <div class="tour-player" data-tour-player>
-        <button class="tour-load" type="button" data-tour-load aria-label="Погледајте 13-минутни видео-обилазак">
-          <img src="/assets/tour-thumbnail.jpg" alt="" width="1280" height="720" loading="lazy">
-          <span class="tour-play" aria-hidden="true">&#9654;</span>
-        </button>
-      </div>
-      <p>13-минутни видео-обилазак апликације Whisper Transcriber Suite.</p>
-      <a href="/tour/">Сва поглавља</a>
-    </div>
-  </section>
-
-  <!-- ============ WHAT'S NEW IN 2.5 (AND 2.3, 2.2, 2.1, 2.0) ============ -->
-  <section class="section whatsnew" id="whats-new" aria-labelledby="new-title">
+  <section class="tour-card-section" aria-labelledby="videos">
     <div class="wrap">
-      <div data-release="2.6.0">
-        <header class="section-head">
-          <h2 id="new-title">Шта је ново у 2.6? <span class="h2-soft">Од снимања до готових титлова.</span></h2>
-        </header>
-        <div class="new-grid">
-          <article class="new-card" data-release-feature="recording-recovery">
-            <h3>Прекинути снимци</h3>
-            <p>После пада програма отворите <b>Уживо</b> и потражите датум и трајање снимка. Отворите фасциклу са сачуваним текстом или сачувајте копију звука за транскрипцију.</p>
-          </article>
-          <article class="new-card" data-release-feature="storage-drive">
-            <h3>Изаберите диск за моделе и привремене датотеке.</h3>
-            <p>Изаберите диск у одељку <b>Брзи почетак</b>. За премештање постојећих датотека изаберите <b>Напредна подешавања → Премести датотеке…</b> и поново покрените апликацију ако се то од вас затражи.</p>
-          </article>
-          <article class="new-card" data-release-feature="flagged-lines">
-            <h3>Погледајте зашто је ред означен.</h3>
-            <p>Поставите показивач миша изнад означеног реда или га изаберите помоћу тастатуре. F8 вас води кроз тренутне резултате претраге.</p>
-          </article>
-          <article class="new-card">
-            <h3>Снимајте и кад је екран искључен</h3>
-            <p>Док ради, апликација захтева од рачунара да не пређе у стање спавања. Упозорење вас обавештава ако би неки делови снимка могли да недостају.</p>
-          </article>
-          <article class="new-card">
-            <h3>Копирај цео транскрипт</h3>
-            <p>Изаберите <b>Извези пасусе → Копирај цео транскрипт</b>. Копија обухвата имена говорника, несачуване измене и редове скривене претрагом.</p>
-          </article>
-          <article class="new-card">
-            <h3>Подесите преломе редова у титловима</h3>
-            <p>Прегледајте и примените преломе редова у форматима SRT, WebVTT и ASS без промене временских ознака. Измене можете да опозовете.</p>
-          </article>
-          <article class="new-card">
-            <h3>Покушајте поново са мањим моделом</h3>
-            <p>Након грешке у вези са меморијом може вам бити понуђен мањи Whisper модел. Потврдите да бисте покренули нову транскрипцију са новим називом излазне датотеке. Ваш сачувани текст остаје нетакнут.</p>
-          </article>
-          <article class="new-card">
-            <h3>Наставите прекинути рад</h3>
-            <p>Апликација проверава да ли сачувани напредак и даље одговара снимку. Ако при чувању дође до сукоба са датотеком која је измењена на другом месту, у реду задатака потражите опорављени транскрипт.</p>
-          </article>
-        </div>
+      <h2 id="videos">Погледајте како ради</h2>
+      <p>Видео-снимци на енглеском са титловима. YouTube се учитава кад покренете видео.</p>
+      <div class="screening">
+      <a class="watch" href="https://www.youtube.com/watch?v=pfnjrinmayA" data-tour-load="pfnjrinmayA">
+        <span class="poster"><img src="/assets/tour/pfnjrinmayA.webp" alt="" width="1280" height="720" loading="lazy"><span aria-hidden="true">&#9654;</span></span>
+        <div class="watch-info"><div><strong>Комплетан обилазак апликације</strong></div> <bdi translate="no">13:16</bdi></div>
+      </a>
+      <a class="watch" href="https://www.youtube.com/watch?v=g5FNUlISvVA" data-tour-load="g5FNUlISvVA">
+        <span class="poster"><img src="/assets/tour/g5FNUlISvVA.webp" alt="" width="320" height="180" loading="lazy"><span aria-hidden="true">&#9654;</span></span>
+        <div class="watch-info"><div><strong>Почните за минут</strong></div> <bdi translate="no">1:00</bdi></div>
+      </a>
+      <a class="watch upright" href="https://www.youtube.com/watch?v=1Jih3YbyWJQ" data-tour-load="1Jih3YbyWJQ">
+        <span class="poster"><img src="/assets/tour/1Jih3YbyWJQ.webp" alt="" width="288" height="512" loading="lazy"><span aria-hidden="true">&#9654;</span></span>
+        <div class="watch-info"><div><strong>Од линка до видеа са титловима</strong></div> <bdi translate="no">0:20</bdi></div>
+      </a>
+      <a class="watch" href="https://www.youtube.com/watch?v=qR08jTIHiB0" data-tour-load="qR08jTIHiB0">
+        <span class="poster"><img src="/assets/tour/qR08jTIHiB0.webp" alt="" width="320" height="180" loading="lazy"><span aria-hidden="true">&#9654;</span></span>
+        <div class="watch-info"><div><strong>Групно транскрибујте датотеке</strong></div> <bdi translate="no">0:28</bdi></div>
+      </a>
+      <a class="watch upright" href="https://www.youtube.com/watch?v=rc_vORc1-i8" data-tour-load="rc_vORc1-i8">
+        <span class="poster"><img src="/assets/tour/rc_vORc1-i8.webp" alt="" width="288" height="512" loading="lazy"><span aria-hidden="true">&#9654;</span></span>
+        <div class="watch-info"><div><strong>Сачувајте приватност снимака</strong></div> <bdi translate="no">0:23</bdi></div>
+      </a>
       </div>
-      <div class="release-gap">
-        <header class="section-head">
-          <h2 id="previous-release-title">Шта је ново у 2.5? <span class="h2-soft">Више начина рада са транскриптом.</span></h2>
-          <p class="section-lede">Изаберите аудио-траку, опоравите звук из оштећеног снимка и уређујте или упоређујте своје транскрипте. Ово издање додаје и локални приступ за AI асистенте и ограничење температуре GPU-а, уз више од 60 исправљених грешака.</p>
-        </header>
-        <div class="new-grid">
-          <article class="new-card">
-            <h3>Изаберите аудио-траку</h3>
-            <p>Ако датотека садржи више аудио-трака, изаберите ону коју желите да транскрибујете, на пример траку на изворном језику или синхронизовану траку.</p>
-          </article>
-          <article class="new-card">
-            <h3>Опоравите звук из оштећених датотека</h3>
-            <p>Сачувајте звук који је још могуће прочитати као привремену копију и изаберите да ли желите да поновите транскрипцију помоћу ње.</p>
-          </article>
-          <article class="new-card">
-            <h3>Уређујте транскрипте уз опозив и понављање измена</h3>
-            <p>У прегледачу транскрипта опозовите или поновите измене, поделите титл на месту у тексту које одаберете или спојите суседне титлове ако су компатибилни.</p>
-          </article>
-          <article class="new-card">
-            <h3>Читајте и извозите пасусе</h3>
-            <p>Пређите на Приказ за читање да бисте видели транскрипт подељен на пасусе. Сачувајте те исте пасусе као обичан текст или у формату Markdown.</p>
-          </article>
-          <article class="new-card">
-            <h3>Упоредите поновљену транскрипцију</h3>
-            <p>Транскрибујте исту датотеку са другим скупом сачуваних подешавања, упоредите оба резултата један поред другог и означите онај који вам више одговара.</p>
-          </article>
-          <article class="new-card">
-            <h3>Транскрипција уз AI асистента</h3>
-            <p>Повежите компатибилан AI асистент преко локалног MCP сервера. Он може да затражи од апликације Whisper Transcriber Suite да транскрибује датотеке за које дате дозволу.</p>
-          </article>
-          <article class="new-card">
-            <h3>Ограничите температуру GPU-а</h3>
-            <p>Подесите ограничење температуре. Апликација смањује оптерећење подржане NVIDIA графичке картице како се она загрева, док се транскрипција наставља.</p>
-          </article>
-          <article class="new-card">
-            <h3>Унапређено преузимање са YouTube-а</h3>
-            <p>Ажурирани алат за преузимање боље открива који су видео и аудио формати доступни на YouTube-у.</p>
-          </article>
-        </div>
-      </div>
-      <header class="section-head release-gap">
-        <h2>Шта је ново у 2.4? <span class="h2-soft">Сачувајте подешавања и проверите титлове.</span></h2>
-      </header>
-      <div class="new-grid">
-        <article class="new-card">
-          <h3>Сачувајте скупове подешавања под називом</h3>
-          <p>Сачувајте скуп опција за транскрипцију, језик и модел под одређеним називом, па изаберите тај скуп подешавања за други задатак.</p>
-        </article>
-        <article class="new-card">
-          <h3>Проверите квалитет титлова</h3>
-          <p>Проверите да ли има тешко читљивих титлова или титлова са лошим временским ознакама. Изаберите уочени проблем да бисте у прегледачу прешли на тај титл.</p>
-        </article>
-        <article class="new-card">
-          <h3>Ограничите брзину преузимања</h3>
-          <p>Подесите ограничење брзине за подржана преузимања видео-записа, аудио-записа и титлова. Апликација памти ваш избор.</p>
-        </article>
-        <article class="new-card">
-          <h3>Задржите завршени рад</h3>
-          <p>Када се прекинута транскрипција може наставити, апликација задржава завршене датотеке и користи подешавања првобитног задатка.</p>
-        </article>
-      </div>
-      <header class="section-head sr release-gap">
-        <h2 id="release-history-title">Шта је ново у 2.3? <span class="h2-soft">Ваш језик, ваш Mac, ваше друге апликације.</span></h2>
-        <p class="section-lede">Дугме за избор језика изнад картица, Whisper на GPU-у Mac рачунара са чиповима M-series, слање транскрипата у Obsidian или n8n, безбеднији уграђени сервер и више од 107 исправљених грешака.</p>
-      </header>
-
-      <div class="new-grid">
-        <article class="new-card sr">
-          <h3>Дугме за језик</h3>
-          <p>Дугме са глобусом изнад картица приказује тренутни језик апликације и отвара листу свих језика, при чему је сваки наведен под својим именом. Персијски, арапски и хебрејски сада раде и на macOS-у, а персијски и арапски на Linux-у.</p>
-        </article>
-        <article class="new-card sr">
-          <h3>Whisper на GPU-у Mac рачунара</h3>
-          <p>На Mac рачунару са чипом серије M, Whisper користи графички чип преко Apple-овог MLX-а. Ово се бира аутоматски када постоји MLX верзија модела. Да бисте то искључили, изаберите Faster-Whisper на листи Мотор.</p>
-        </article>
-        <article class="new-card sr">
-          <h3>Шаљите транскрипте другим апликацијама</h3>
-          <p>Када се задатак заврши, транскрипт може да се сачува и као белешка у вашем Obsidian трезору, а кратка порука може да се пошаље на веб-адресу, као што је n8n webhook. Укључите ове могућности у <em>Напредно → Понашање апликације</em>.</p>
-        </article>
-        <article class="new-card sr">
-          <h3>Безбеднији уграђени сервер</h3>
-          <p>Линкови послати серверу преко Веб / LAN приступ преузимају се заштићеним поступком који одбија адресе унутар ваше локалне мреже. После five покушаја са погрешном лозинком наредни покушаји се успоравају.</p>
-        </article>
-        <article class="new-card sr">
-          <h3>Преузимања не мењају ваше постојеће датотеке</h3>
-          <p>Ако у фасцикли већ постоји датотека истог имена, ново преузимање се чува као <em>Наслов (1)</em>, а стара датотека остаје нетакнута. Веома дуги наслови више не доводе до неуспешног преузимања.</p>
-        </article>
-        <article class="new-card sr">
-          <h3>Титлови уживо сачувани и после пада програма</h3>
-          <p>Свака завршена реченица на картици Уживо уписује се на диск пре него што се прикаже. Зато се више не губи ако програм падне или нестане струје пре чувања. На Mac рачунару картица Уживо објашњава дозволу за микрофон при првом покретању слушања.</p>
-        </article>
-        <article class="new-card sr">
-          <h3>Groq једним кликом</h3>
-          <p>Притисните <em>Користи Groq</em> у <em>Напредно → AI</em> и додајте свој бесплатни Groq кључ за сажетке и преводе помоћу брзог модела на интернету. Персијски уз <em>Најбољи квалитет</em> сада користи модел обучен за персијски.</p>
-        </article>
-      </div>
-      <header class="section-head sr release-gap">
-        <h2>Шта је ново у 2.2? <span class="h2-soft">Једноставнији избори и модели за ваш језик.</span></h2>
-      </header>
-      <div class="new-grid">
-        <article class="new-card sr">
-          <h3>Једноставнија картица Транскрибуј</h3>
-          <p>Изаберите <em>Тачност</em> (Брзо, Уравнотежено или Најбоље), а апликација бира модел према вашем језику и рачунару и приказује величину преузимања. Говорници, временске ознаке по речи, превод на енглески, временски опсег и мешани језици налазе се под <em>Више опција</em>. Нове инсталације почињу са моделом Large v3 Turbo: неколико пута бржим од Large v3 уз скоро исту тачност.</p>
-        </article>
-        <article class="new-card sr">
-          <h3>Модели увежбани за један језик</h3>
-          <p>Изаберите персијски, кинески, јапански, немачки, тајски, шведски или хебрејски, а апликација предлаже модел направљен за тај језик, са подацима о тачности његовог аутора, величином, лиценцом и дугметом <em>Искористи</em>.</p>
-        </article>
-        <article class="new-card sr">
-          <h3>Користите са телефона</h3>
-          <p>Укључите <em>Дељење на локалној мрежи</em> на картици Веб / LAN приступ, скенирајте QR код и пошаљите снимак са телефона у истој Wi-Fi мрежи. Страница има велика дугмад, а транскрипцију ради рачунар.</p>
-        </article>
-        <article class="new-card sr">
-          <h3>Прозор здесна налево</h3>
-          <p>Уз персијски, арапски или хебрејски интерфејс картице, листе, дијалози и поља за потврду су пресликани па се прозор чита здесна. Путање, везе и бројеви и даље се читају слева надесно.</p>
-        </article>
-        <article class="new-card sr">
-          <h3>Два језика у једном снимку</h3>
-          <p>Експериментално: поље за потврду под <em>Више опција</em> са избором другог језика за снимке у којима се говор смењује између два језика. Сваки део се записује на језику на којем звучи уместо да се преводи на један од њих.</p>
-        </article>
-        <article class="new-card sr">
-          <h3>Компактан образац за преузимање</h3>
-          <p>Веза, фасцикла, избор квалитета и поља после преузимања стану у неколико редова. Колачићи за пријаву и временски опсег премештени су под <em>Више опција</em>, што се само отвори кад је постављен временски опсег.</p>
-        </article>
-        <article class="new-card sr">
-          <h3>Испробајте у прегледачу</h3>
-          <p>Без инсталације: кратку датотеку (до 10 минута, на телефону до 5) транскрибује мали модел Whisper директно у картици прегледача, а ви чувате TXT, SRT или VTT. Ваш звук никад не напушта уређај. <a href="/sr/try/">Испробај</a>.</p>
-        </article>
-        <article class="new-card sr">
-          <h3>Свих 42 језика завршено, исправљено 35 грешака</h3>
-          <p>Свака порука апликације преведена је на свих 42 језика интерфејса, а исправљено је 35 грешака, многе ради заштите ваших подешавања, историје и завршеног рада.</p>
-        </article>
-      </div>
-      <header class="section-head sr release-gap">
-        <h2>Шта је ново у 2.1? <span class="h2-soft">Апликација на вашем језику.</span></h2>
-      </header>
-      <div class="new-grid">
-        <article class="new-card sr">
-          <h3>Апликација на вашем језику</h3>
-          <p>Менији, дугмад и поруке доступни су на 42 језика (39 у системима macOS и Linux). Апликација прати језик вашег система или језик бирате у <em>Напредним подешавањима</em>. Сваки језик осим енглеског је машински превод и тако је означен.</p>
-        </article>
-        <article class="new-card sr">
-          <h3>Ознаке говорника у које се можете поуздати</h3>
-          <p>Имена говорника сада досежу до краја дугих снимака, препознавање говорника више не може да сруши транскрипцију, а поред <em>Препознај говорнике</em> можете подесити колико особа говори (од 2 до 10) уместо да оставите на Аутоматски.</p>
-        </article>
-        <article class="new-card sr">
-          <h3>Ваш рад је безбеднији</h3>
-          <p>Транскрипти, извезене датотеке и титлови се у потпуности уписују на диск пре него што замене стару датотеку, па нестанак струје не може оставити празну датотеку. Транскрипција чији је радни процес заустављен након уписивања свих датотека рачуна се као завршена.</p>
-        </article>
-        <article class="new-card sr">
-          <h3>Онлајн функције на сваком Mac рачунару</h3>
-          <p>Провера ажурирања, пријаве проблема и други веб-упити више не прекидају рад уз <em>certificate verify failed</em>.</p>
-        </article>
-      </div>
-      <header class="section-head sr release-gap">
-        <h2>Шта је ново у 2.0? <span class="h2-soft">Пратите напредак и поделите резултат.</span></h2>
-      </header>
-      <div class="new-grid">
-        <article class="new-card sr">
-          <h3>Брзина и преостало време</h3>
-          <p>Картица Ред транскрипције приказује колико се брзо одвија свака транскрипција и приближно колико је времена преостало, на пример <em>око 4.8x, преостало 6 мин</em>. Картица са резултатом приказује брзину, модел и уређај када се посао заврши.</p>
-          <figure class="new-shot"><img src="/assets/shots/queue-640.webp" alt="Картица Ред транскрипције са колоном Брзина и преостало време која приказује око 6.8x, преостало 2 мин за посао у току" width="640" height="362" loading="lazy" decoding="async"></figure>
-        </article>
-        <article class="new-card sr">
-          <h3>Направи видео са титловима</h3>
-          <p>Означите ову опцију на картици Преузимање видеа и линк постаје <code>&lt;title&gt;-subbed.mp4</code> са урезаним титловима: преузимање, транскрипција и урезивање као један посао у реду, уз приказ напретка и функционално дугме Откажи. Преузета датотека и транскрипт се чувају.</p>
-          <figure class="new-shot"><img src="/assets/shots/download-640.webp" alt="Картица «Преузимање видеа»: веза до видеа, фасцикла, избор квалитета, «Транскрибуј после преузимања», «Направи видео са титловима» и «Више опција»" width="640" height="362" loading="lazy" decoding="async"></figure>
-        </article>
-        <article class="new-card sr">
-          <h3>Поделите транскрипт као једну веб-страницу</h3>
-          <p>Сачувајте завршени транскрипт као једну <code>.html</code> датотеку која се отвара у било ком прегледачу без инсталације и без интернет везе: временске ознаке, говорници, поглавља и поље за претрагу. Кликните на реч и медиј се репродукује од тог места.</p>
-        </article>
-        <article class="new-card sr">
-          <h3>Рад ван мреже, учињен видљивим</h3>
-          <p>Опција Датотека → Рад ван мреже блокира функције које користе интернет и аутоматске провере. Да бисте то потврдили, изаберите <em>Провери офлајн сада</em>. Дељење у локалној мрежи може да остане укључено.</p>
-        </article>
-        <article class="new-card sr">
-          <h3>Превод говора на енглески</h3>
-          <p>Опција <em>Излаз: превод на енглески</em> претвара говор који није на енглеском у титлове на енглеском у једном пролазу, користећи сопствени задатак превођења модела Whisper. Подразумевано је искључена и није доступна за сваки механизам или модел.</p>
-        </article>
-        <article class="new-card sr">
-          <h3>Mac који заиста делује као Mac</h3>
-          <p>Мени апликације са Подешавањима (Command-comma), светлом и тамном темом које прате macOS, системским фонтом, датотекама отвореним из Finder-а или превученим на Dock икону, и обавештењем када се посао заврши док је апликација у позадини.</p>
-        </article>
-        <article class="new-card sr">
-          <h3>Напредак на траци задатака и тамне насловне траке</h3>
-          <p>Дугме на траци задатака приказује напредак, број послова на чекању и у току, и трепери када се посао заврши. Насловне траке прате тамну тему, а текст остаје оштар при скалирању екрана од 125% и 150%.</p>
-        </article>
-        <article class="new-card sr">
-          <h3>Брзи почетак и пример снимка</h3>
-          <p>Нова инсталација тражи избор језика, Брзо или Најбољи квалитет, и фасциклу, и приказује величину модела пре преузимања било чега. Снимак од 18 секунди у јавном домену омогућава вам да видите прави транскрипт пре него што изаберете сопствену датотеку.</p>
-        </article>
-      </div>
-      <p class="feature-more sr">Такође ново у 2.0: Текст у глас чита текстове до 100.000 знакова део по део, дугме <em>Ажурирај га</em> освежава програм за преузимање видеа без администраторских права, а ненаметљива трака за ажурирање замењује дијалог за ажурирање. Картице Video Tiling више нема. Све се налази у <a href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/CHANGELOG.md" rel="noopener">дневнику промена</a>.</p>
+      <a class="more-films" href="/tour/">Још снимака и поглавља</a>
     </div>
   </section>
 
@@ -900,10 +717,9 @@
     <div class="wrap">
       <header class="section-head sr">
         <p class="eyebrow">Могућности</p>
-        <h2 id="features-title">Све што бисте пожелели од алата за транскрипцију. <span class="h2-soft">Ради на вашем рачунару.</span></h2>
+        <h2 id="features-title">Шта уме. <span class="h2-soft">Од снимка до титлова.</span></h2>
       </header>
 
-      <figure class="promo sr"><img src="/assets/promo/prism-still.webp" data-still="/assets/promo/prism-still.webp" data-anim="/assets/promo/prism.svg" alt="Анимација: велико W раздваја два говорника, приказује локалне погоне faster-whisper, whisper.cpp и Parakeet како раде ван мреже, и рачва се у 14 формата транскрипта." width="1280" height="640" loading="lazy" decoding="async"></figure>
 
       <div class="bento" data-spotlight>
         <article class="cell cell-engines tone-teal sr" data-live data-tilt-card>
@@ -926,7 +742,7 @@
         <article class="cell cell-formats tone-violet sr" data-live data-tilt-card>
           <div class="cell-copy">
             <p class="chip-label">14 формата</p>
-            <h3>Сваки формат транскрипта који ће вам затребати</h3>
+            <h3>14 формата за извоз</h3>
             <p>Уписује се одмах поред ваше улазне датотеке — уз oTranscribe, ELAN, InqScribe и Express Scribe за професионалне токове рада са транскриптима.</p>
           </div>
           <div class="viz viz-formats" aria-hidden="true">
@@ -938,7 +754,7 @@
           <div class="cell-copy">
             <p class="chip-label">Микрофон · системски звук</p>
             <h3>Транскрипција уживо</h3>
-            <p>Транскрибује микрофон — или било шта што се тренутно репродукује на рачунару — у реалном времену. Резови се праве на природним паузама тако да речи никада нису пресечене.</p>
+            <p>Транскрибује звук са микрофона или звук који рачунар репродукује, и то уживо. Апликација тражи паузе да не би пресекла речи.</p>
           </div>
           <div class="viz viz-live" aria-hidden="true">
             <div class="live-bars"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
@@ -949,7 +765,7 @@
         <article class="cell cell-speakers tone-sun sr" data-live data-tilt-card>
           <div class="cell-copy">
             <p class="chip-label">Временске ознаке по речи</p>
-            <h3>Дијаризација говорника</h3>
+            <h3>Ознаке говорника</h3>
             <p>Опциони пролаз "Препознај говорнике", уз временске ознаке по речи и исецање временског опсега за прецизно уређивање сегмената.</p>
           </div>
           <div class="viz viz-speakers" aria-hidden="true">
@@ -975,7 +791,7 @@
           <div class="cell-copy">
             <p class="chip-label">Покреће yt-dlp</p>
             <h3>Видео и аудио преузимања</h3>
-            <p>Све што <code>yt-dlp</code> подржава, уз опциону транскрипцију по завршетку. Преузимања се настављају уместо да почињу испочетка.</p>
+            <p>Преузмите снимке са подржаних видео сајтова и, по жељи, транскрибујте их по завршетку преузимања.</p>
           </div>
           <div class="viz viz-dl" aria-hidden="true">
             <div class="url"><span class="url-dot"></span>https://…/watch?v=…</div>
@@ -987,7 +803,7 @@
           <div class="cell-copy">
             <p class="chip-label">Мери пре него што филтрира</p>
             <h3>Адаптивно уклањање шума</h3>
-            <p>Прво мери сваки снимак и чисти га само када то помаже — проверава сопствени излаз и враћа изворни звук ако је уклоњен говор.</p>
+            <p>Апликација проверава има ли шума пре филтрирања и пореди резултат са оригиналом.</p>
           </div>
           <div class="viz viz-denoise" aria-hidden="true">
             <svg class="wave wave-noisy" viewBox="0 0 600 120" preserveAspectRatio="none"><path data-wave="noisy"/></svg> <svg class="wave wave-clean" viewBox="0 0 600 120" preserveAspectRatio="none"><path data-wave="clean"/></svg> <span class="sweep"></span> <span class="wave-label l-before">пре</span><span class="wave-label l-after">после</span>
@@ -995,9 +811,18 @@
         </article>
       </div>
 
-      <p class="feature-more sr">Апликација тражи да рачунар не пређе у стање спавања током снимања, транскрипције и преузимања.</p>
-      <p class="feature-more sr">Помоћу MCP-а можете да изаберете исечак локалне датотеке или да наведете два језика.</p>
-      <p class="feature-more sr">Плус AI алати (сажеци, ставке за деловање, двојезични SRT пролаз), опциона картица за клонирање гласа ван мреже и режим локалне мреже — више детаља у <a href="https://github.com/Milomilo777/whisper-transcriber-suite#features" rel="noopener">README</a> документу.</p>
+      <div><a class="history-target" id="whats-new" href="/sr/features/#whats-new">Све функције</a></div>
+      <div><a class="history-target" id="new-title" href="/sr/features/#new-title">Све функције</a></div>
+      <div><a class="history-target" id="previous-release-title" href="/sr/features/#previous-release-title">Све функције</a></div>
+      <div><a class="history-target" id="release-history-title" href="/sr/features/#release-history-title">Све функције</a></div>
+      <div><a class="history-target" id="v2-6" href="/sr/features/#v2-6">Све функције</a></div>
+      <div><a class="history-target" id="v2-5" href="/sr/features/#v2-5">Све функције</a></div>
+      <div><a class="history-target" id="v2-4" href="/sr/features/#v2-4">Све функције</a></div>
+      <div><a class="history-target" id="v2-3" href="/sr/features/#v2-3">Све функције</a></div>
+      <div><a class="history-target" id="v2-2" href="/sr/features/#v2-2">Све функције</a></div>
+      <div><a class="history-target" id="v2-1" href="/sr/features/#v2-1">Све функције</a></div>
+      <div><a class="history-target" id="v2-0" href="/sr/features/#v2-0">Све функције</a></div>
+      <p class="history-link"><a href="/sr/features/">Погледајте све функције</a></p>
     </div>
   </section>
 
@@ -1006,11 +831,11 @@
     <div class="wrap">
       <header class="section-head sr">
         <p class="eyebrow">Како функционише</p>
-        <h2 id="how-title">Ради на вашем рачунару. <span class="h2-soft">Ваш аудио остаје тамо.</span></h2>
-        <p class="section-lede">Транскрипција се подразумевано обавља на вашем рачунару. Услуге у облаку примају звук. Удаљени сервиси вештачке интелигенције могу да приме текст. Ако укључите дељење транскрипта, текст по завршетку задатка може да прими и вебхук.</p>
+        <h2 id="how-title">Звук остаје на вашем рачунару</h2>
+        <p class="section-lede">Транскрипција се подразумевано обавља на вашем рачунару. Опционалне услуге транскрипције у облаку примају звук. Ако укључите удаљене AI алате или слање обавештења другој апликацији по завршетку (webhook), те функције добијају текст.</p>
+        <p class="section-lede">Пуна верзија апликације подразумевано шаље статистику коришћења. Она никада не садржи звук ни транскрипте. Искључите је преко Помоћ → Статистика коришћења. <a href="/privacy/" hreflang="en">Приватност</a></p>
       </header>
 
-      <figure class="promo sr"><img src="/assets/promo/loom-still.webp" data-still="/assets/promo/loom-still.webp" data-anim="/assets/promo/loom.svg" alt="Анимација: временска линија постаје титл са временским ознакама по речи, енглески титлови направљени ван мреже помоћу faster-whisper, whisper.cpp или Parakeet погона, и 14 формата транскрипта без прављења налога." width="1280" height="640" loading="lazy" decoding="async"></figure>
 
       <ol class="pipeline">
         <li class="step sr">
@@ -1020,22 +845,21 @@
         </li>
         <li class="step sr">
           <span class="step-num">02</span>
-          <h3>Радни процес чува модел</h3>
-          <p>Процес у позадини учитава модел и приказује напредак у прозору.</p>
+          <h3>Модел ради на вашем рачунару</h3>
+          <p>Пратите напредак у реду транскрипције. Услуге транскрипције у облаку су опционалне.</p>
         </li>
         <li class="step sr">
           <span class="step-num">03</span>
-          <h3>Транскрипт се смешта поред ваше датотеке</h3>
-          <p>Посебан токен за сваки радни процес и сигнал активности одржавају усмеравање поузданим и омогућавају апликацији да препозна заглављени радни процес уместо да се замрзне с њим.</p>
+          <h3>Сачувајте текст и титлове</h3>
+          <p>Датотеке са текстом и титловима чувају се у истој фасцикли као оригинал, у форматима које сте изабрали.</p>
         </li>
       </ol>
-      <p class="built-on sr">Засновано на OpenAI-јевом <a href="https://arxiv.org/abs/2212.04356" rel="noopener">Whisper моделу за препознавање говора</a>, који се извршава локално преко <a href="https://github.com/SYSTRAN/faster-whisper" rel="noopener">faster-whisper</a>, <a href="https://github.com/ggml-org/whisper.cpp" rel="noopener">whisper.cpp</a> или <a href="https://huggingface.co/nvidia/parakeet-tdt-0.6b-v3" rel="noopener">NVIDIA Parakeet</a> алата, уз <a href="https://github.com/yt-dlp/yt-dlp" rel="noopener">yt-dlp</a> и <a href="https://ffmpeg.org/" rel="noopener">FFmpeg</a> за рад са медијима.</p>
-      <div class="rail sr" aria-hidden="true"><span class="rail-pulse"></span></div>
-      <a class="text-link sr" href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/ARCHITECTURE.md" rel="noopener">Прочитајте комплетан опис архитектуре<svg class="i" aria-hidden="true"><use href="#i-arrow"/></svg></a>
       <p class="muted guide-links">Водичи корак по корак: <a href="/sr/youtube-to-text/">YouTube видео у текст</a> · <a href="/sr/video-to-srt/">видео у SRT титлове</a> · <a href="/sr/speaker-labels/">транскрипти са ознакама говорника</a></p>
-      <p class="muted guide-links">Брзи почетак → Сачувај и испробај пример клипа на енглеском</p>
-      <p class="muted guide-links">Напредна подешавања → Премести датотеке…</p>
+      <details class="more-guides">
+        <summary>Још водича</summary>
       <p class="muted guide-links"><a href="/sr/windows-offline-transcription/">Бесплатна Whisper транскрипција ван мреже у систему Windows</a></p>
+      <a class="text-link sr" href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/ARCHITECTURE.md" rel="noopener">Прочитајте комплетан опис архитектуре<svg class="i" aria-hidden="true"><use href="#i-arrow"/></svg></a>
+      </details>
     </div>
   </section>
 
@@ -1043,73 +867,73 @@
   <section class="section download" id="download" aria-labelledby="download-title">
     <div class="wrap">
       <header class="section-head sr">
-        <p class="eyebrow">Преузми · <span data-auto="version">v2.6.0</span> · објављено <span data-auto="released">2026-12-16</span></p>
-        <h2 id="download-title">Преузми. <span class="h2-soft">Транскрибуј вечерас.</span></h2>
-        <p class="section-lede">Пакети за рачунаре садрже Python, ffmpeg, ffprobe и yt-dlp. Пре рада ван мреже преузмите модел за препознавање говора.</p>
+        <h2 id="download-title">Преузмите <span data-auto="version">v2.6.0</span></h2>
+        <p class="section-lede">Све што је апликацији потребно већ је укључено. При првом коришћењу преузима се само модел за препознавање говора.</p>
       </header>
 
       <div class="dl-grid">
         <article class="dl-card sr" data-os="windows" data-tilt-card>
-          <p class="dl-os"><svg class="i" aria-hidden="true"><use href="#i-windows"/></svg>Windows <span class="dl-badge" data-rec-badge hidden>Препоручено за вас</span></p>
+          <p class="dl-os"><svg class="i" aria-hidden="true"><use href="#i-windows"/></svg>Windows <span class="dl-badge" data-rec-badge>Препоручено за вас</span></p>
           <h3>Инсталациони програм <code>.exe</code></h3>
           <p class="dl-size" data-auto="size-installer">~241&nbsp;MB</p>
-          <p class="dl-desc">За већину корисника — стандардни инсталатер, пречица у Старт менију, надоградња преко постојеће инсталације. Овај инсталатер нема дигитални потпис, па Windows SmartScreen може приказати упозорење: <b>Више информација → Ипак покрени</b>.</p>
+          <p class="dl-desc">Додаје пречицу у мени Старт и ажурира постојећу инсталацију на истом месту. Овај инсталатер нема дигитални потпис, па Windows SmartScreen може да прикаже упозорење. Да бисте наставили, кликните на „Више информација“, па на „Ипак покрени“.</p>
           <a class="btn btn-primary" data-auto-href="installer" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.6.0/WhisperTranscriberSuite-Installer-Windows-v2.6.0.exe" rel="noopener"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg>Преузми инсталатер</a>
         </article>
         <article class="dl-card sr" data-os="windows-portable" data-tilt-card>
           <p class="dl-os"><svg class="i" aria-hidden="true"><use href="#i-windows"/></svg>Windows портабл</p>
           <h3>Портабл <code>.zip</code></h3>
           <p class="dl-size" data-auto="size-portable">~360&nbsp;MB</p>
-          <p class="dl-desc">Распакујте и покрените. Без инсталације, без администраторских права, ради без проблема и са USB меморије.</p>
+          <p class="dl-desc">Распакујте и покрените. Ради и са USB меморије, без инсталације и администраторских права. Ни ова верзија нема дигитални потпис.</p>
           <a class="btn btn-ghost" data-auto-href="portable" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.6.0/WhisperTranscriberSuite-Portable-Windows-v2.6.0.zip" rel="noopener">Преузми ZIP</a>
         </article>
-        <article class="dl-card sr" data-os="mac" data-tilt-card>
+        <p class="usage-note">Пуна верзија апликације подразумевано шаље статистику коришћења. Она никада не садржи звук ни транскрипте. Искључите је преко Помоћ → Статистика коришћења.</p>
+        <div class="store-edition">
+          <a href="https://apps.microsoft.com/detail/9P2LJD875RBF" rel="noopener"><img src="/assets/microsoft-store.svg" alt="Microsoft Store" translate="no" width="132" height="36"></a>
+          <p>Више вам одговара Microsoft Store? Тамо је бесплатно издање са мање функција, које је Microsoft сертификовао и дигитално потписао. Транскрибује датотеке и говор уживо на CPU, без видео линкова, GPU убрзања, означавања говорника, AI алата и API приступа. Сертификат важи само за издање у Microsoft Store. За пуну верзију користите инсталатер изнад.</p>
+        </div>
+        <article class="dl-card sr" id="mac-install" data-os="mac">
           <p class="dl-os"><svg class="i" aria-hidden="true"><use href="#i-apple"/></svg>macOS <span class="dl-badge" data-rec-badge hidden>Препоручено за вас</span></p>
+          <h3>Инсталација из Терминала</h3>
+          <p class="dl-desc">Користите Терминал или преузмите слику диска. За Intel је потребан macOS 12 или новији, а за Apple Silicon macOS 14 или новији.</p>
+          <div class="code-box">
+            <button class="copy-btn" type="button" data-copy="#mac-cmd">Копирај</button>
+            <pre dir="ltr" tabindex="0" translate="no"><code id="mac-cmd">curl -fsSL https://whisper-transcriber-suite.com/install-mac.sh | bash</code></pre>
+          </div>
+          <p>Команда преузима апликацију са GitHub Releases, копира је у фасциклу Applications и отвара је. <a href="/install-mac.sh">Прочитајте код скрипте</a>. Новије верзије macOS могу да прикажу упозорење кад налепите команду у Терминал.</p>
           <h3>Слика диска <code>.dmg</code></h3>
           <p class="dl-size"><span data-auto="size-mac-arm64" dir="ltr">~280&nbsp;MB</span> · <span data-auto="size-mac-x64" dir="ltr">~306&nbsp;MB</span></p>
-          <p class="dl-desc">Користите Терминал или преузмите слику диска. За Intel је потребан macOS 12 или новији, а за Apple Silicon macOS 14 или новији.</p>
-          <a class="btn btn-primary" href="#mac-install"><svg class="i" aria-hidden="true"><use href="#i-terminal"/></svg>Инсталација у једном реду</a>
+          <p class="dl-desc">Apple није проверио ни одобрио апликацију, па macOS блокира прво покретање после инсталације са слике диска.</p>
+          <p class="dl-desc"><a href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/INSTALL.md#on-a-mac" rel="noopener">Како да је отворите на Mac рачунару</a></p>
           <div class="dl-pair"><a class="btn btn-ghost" data-auto-href="mac-arm64" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.6.0/WhisperTranscriberSuite-v2.6.0-macOS-arm64.dmg" rel="noopener">Apple Silicon</a><a class="btn btn-ghost" data-auto-href="mac-x64" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.6.0/WhisperTranscriberSuite-v2.6.0-macOS-x64.dmg" rel="noopener">Intel</a></div>
         </article>
         <article class="dl-card dl-card-source sr" data-os="linux" data-tilt-card>
           <p class="dl-os"><svg class="i" aria-hidden="true"><use href="#i-terminal"/></svg>Linux &amp; изворни код <span class="dl-badge" data-rec-badge hidden>Препоручено за вас</span></p>
           <h3>Изградите из изворног кода</h3>
           <p class="dl-size">Python 3.11+</p>
-          <pre class="dl-code"><code>git clone https://github.com/Milomilo777/whisper-transcriber-suite.git
+          <pre class="dl-code" tabindex="0" dir="ltr"><code>git clone https://github.com/Milomilo777/whisper-transcriber-suite.git
 cd whisper-transcriber-suite
 pip install -r requirements.txt
 python gui.py</code></pre>
           <a class="btn btn-ghost" href="https://github.com/Milomilo777/whisper-transcriber-suite#build-from-source" rel="noopener">Водич за изворни код</a>
         </article>
       </div>
-      <p class="dl-note sr">У продавници <a href="https://apps.microsoft.com/detail/9P2LJD875RBF" rel="noopener">Microsoft Store</a> доступно је и бесплатно издање за Windows. Успешно је прошло сертификацију за Microsoft Store, али има мање функција: не подржава линкове ка видео-снимцима на интернету, убрзање помоћу GPU-а ни ознаке говорника. За апликацију са свим функцијама користите дугмад за преузимање изнад овог текста.</p>
-      <div class="store-badge" translate="no">
-        <a href="https://apps.microsoft.com/detail/9P2LJD875RBF" rel="noopener">
-          <img src="/assets/microsoft-store.svg" alt="Microsoft Store" translate="no" width="132" height="36" loading="lazy">
-        </a>
-      </div>
-
-      <figure class="promo sr promo-after"><img src="/assets/promo/vise-still.webp" data-still="/assets/promo/vise-still.webp" data-anim="/assets/promo/vise.svg" alt="Анимација: речи Sound in постају временски усклађен транскрипт два говорника, сачуван као SRT, DOCX и PDF, без налога и без отпремања." width="1280" height="640" loading="lazy" decoding="async"></figure>
-      <div class="mac-install sr" id="mac-install">
-        <div class="mac-install-head">
-          <p class="dl-os"><svg class="i" aria-hidden="true"><use href="#i-apple"/></svg>macOS — инсталација у једном реду</p>
-          <h3>Налепите у Terminal. То је све.</h3>
-          <p>Преузима одговарајућу верзију за ваш Mac (Apple Silicon на macOS 14+, у супротном Intel путем софтвера Rosetta), копира апликацију у <code>Applications</code> и отвара је. Датотеке које преузме <code>curl</code> нису у карантину, па нема упозорења о „неидентификованом програмеру” које морате да прескочите кликом.</p>
-          <table class="mac-builds">
-            <thead><tr><th scope="col">Mac</th><th scope="col">Најнижа верзија macOS-а</th><th scope="col">Преузимање</th></tr></thead>
-            <tbody>
-              <tr><th scope="row"><bdi dir="ltr" translate="no">Intel</bdi></th><td><bdi dir="ltr" translate="no">macOS 12+</bdi></td><td><bdi dir="ltr" translate="no">x64 DMG</bdi></td></tr>
-              <tr><th scope="row"><bdi dir="ltr" translate="no">Apple Silicon</bdi></th><td><bdi dir="ltr" translate="no">macOS 14+</bdi></td><td><bdi dir="ltr" translate="no">arm64 DMG</bdi></td></tr>
-            </tbody>
-          </table>
-        </div>
-        <div class="code-box">
-          <button class="copy-btn" type="button" data-copy="#mac-cmd">Копирај</button>
-          <pre><code id="mac-cmd" data-auto="mac-oneliner">(D="/Applications/Whisper Transcriber Suite.app"; B=""; L="/Applications/.wts-install-lock"; owned=""; running() { pgrep -x "Whisper Transcriber Suite" &gt;/dev/null || pgrep -f "^$D/Contents/MacOS/" &gt;/dev/null; }; if running; then echo "Quit Whisper Transcriber Suite before updating."; else A=x64; [ "$(uname -m)" = arm64 ] &amp;&amp; [ "$(sw_vers -productVersion | cut -d. -f1)" -ge 14 ] &amp;&amp; A=arm64; S="$(mktemp -d /Applications/.wts-update.XXXXXX)" || exit 1; cleanup() { trap "" HUP INT TERM; if [ -n "$B" ] &amp;&amp; [ -d "$B/Whisper Transcriber Suite.app" ] &amp;&amp; [ ! -e "$D" ] &amp;&amp; [ ! -L "$D" ]; then mv "$B/Whisper Transcriber Suite.app" "$D" || echo "Restore the previous app from $B"; fi; if [ -n "$owned" ]; then rmdir "$L"; fi; hdiutil detach -quiet "$S/disk" 2&gt;/dev/null; rm -f "$S/wts.dmg"; rm -rf "$S/Whisper Transcriber Suite.app"; rmdir "$S"; }; trap cleanup EXIT; trap 'exit 1' HUP INT TERM; curl -fL -o "$S/wts.dmg" "https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.6.0/WhisperTranscriberSuite-v2.6.0-macOS-$A.dmg" &amp;&amp; hdiutil attach -nobrowse -quiet -mountpoint "$S/disk" "$S/wts.dmg" &amp;&amp; cp -R "$S/disk/Whisper Transcriber Suite.app" "$S/" &amp;&amp; hdiutil detach -quiet "$S/disk" &amp;&amp; { mkdir "$L" || { echo "Update locked. Check for another installer before retrying."; exit 1; }; owned=1; } &amp;&amp; { if running; then echo "Quit Whisper Transcriber Suite before updating."; exit 1; fi; } &amp;&amp; { [ ! -e "$D" ] || { B="$(mktemp -d "$HOME/.Trash/wts-replaced.XXXXXX")" &amp;&amp; mv "$D" "$B/"; }; } &amp;&amp; if mv "$S/Whisper Transcriber Suite.app" "$D"; then open "$D"; else exit 1; fi; fi)</code></pre>
-        </div>
-        <p class="mac-note">Више волите уобичајени начин? Отворите <code>.dmg</code> и превуците апликацију у Applications; прво покретање тада захтева десни клик → <b>Open</b> (macOS 14 и старији) или System Settings → Privacy &amp; Security → <b>Open Anyway</b> (macOS 15+).</p>
-      </div>
       <p class="dl-note sr">Не желите још да инсталирате? Прво <a href="/sr/try/">испробајте кратку датотеку у прегледачу</a>. Сва издања са белешкама налазе се на <a href="https://github.com/Milomilo777/whisper-transcriber-suite/releases" rel="noopener">GitHub Releases</a>. <a href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/INSTALL.md" rel="noopener">Упутство за инсталацију</a>.</p>
+    </div>
+  </section>
+
+  <section class="user-notes" aria-labelledby="user-notes-title">
+    <div class="wrap">
+      <h2 id="user-notes-title">Коментари са GitHub</h2>
+      <div class="notes">
+        <figure translate="no" lang="en" dir="ltr">
+          <blockquote cite="https://github.com/Milomilo777/whisper-transcriber-suite/discussions/18"><p>Thanks for Whisper Transcriber Suite, works good for live transcription.</p></blockquote>
+          <figcaption><a href="https://github.com/Milomilo777/whisper-transcriber-suite/discussions/18" rel="noopener">dulatyessimov</a>, <time datetime="2026-11">November 2026</time></figcaption>
+        </figure>
+        <figure translate="no" lang="en" dir="ltr">
+          <blockquote cite="https://github.com/Milomilo777/whisper-transcriber-suite/issues/7#issuecomment-6098654542"><p>GPU detection is now working perfectly in v2.0.0, and Faster-Whisper runs on my RTX 5060 using CUDA float16.</p></blockquote>
+          <figcaption><a href="https://github.com/Milomilo777/whisper-transcriber-suite/issues/7#issuecomment-6098654542" rel="noopener">razzthefreak-cmyk</a>, <time datetime="2026-10">October 2026</time></figcaption>
+        </figure>
+      </div>
     </div>
   </section>
 
@@ -1119,7 +943,8 @@ python gui.py</code></pre>
       <header class="section-head sr">
         <p class="eyebrow">Упореди</p>
         <h2 id="compare-title">Како се пореди са другим Whisper апликацијама?</h2>
-        <p class="section-lede"><a href="/compare/" hreflang="en">Потпуно поређење (на енглеском)</a></p>
+        <p class="section-lede"><a href="/compare/" hreflang="en">Потпуно поређење</a></p>
+        <p class="table-hint">Превуците прстом у страну да видите све четири апликације.</p>
       </header>
       <div class="table-wrap sr" tabindex="0" role="region" aria-labelledby="compare-title">
         <table class="compare-table" aria-describedby="compare-note">
@@ -1129,29 +954,19 @@ python gui.py</code></pre>
           <tbody>
             <tr><th scope="row">Цена, лиценца</th><td>Бесплатно, BSD-3-Clause</td><td>Бесплатно, MIT</td><td>Бесплатно, MIT</td><td>Бесплатно, MIT</td></tr>
             <tr><th scope="row">Преузимања</th><td>Windows инсталатер и преносиви ZIP, macOS (Apple silicon, Intel); Linux из изворног кода</td><td>Windows: инсталатер и ZIP · macOS · Linux</td><td>Windows: инсталатер · macOS · Linux</td><td>Windows: инсталатер · macOS · Linux</td></tr>
-            <tr><th scope="row">Ванмрежни препис</th><td>Да</td><td>Да</td><td>Да</td><td>Да</td></tr>
-            <tr><th scope="row">Групни препис</th><td>Да</td><td>Да</td><td>Да</td><td>Да</td></tr>
             <tr><th scope="row">GPU убрзање</th><td><bdi dir="ltr" translate="no">NVIDIA (CUDA); Apple Silicon (MLX)</bdi></td><td><bdi dir="ltr" translate="no">NVIDIA (CUDA), Vulkan, Metal</bdi></td><td>NVIDIA, AMD, Intel (Vulkan / CoreML)</td><td>NVIDIA (CUDA), Apple silicon, Vulkan</td></tr>
             <tr><th scope="row">Ознаке говорника</th><td>Да</td><td>Зависи од механизма</td><td>Да</td><td>Да</td></tr>
             <tr><th scope="row">YouTube као извор</th><td>Преузми и препиши</td><td>Пусти са URL-а</td><td>Препиши са URL-а</td><td>Препиши са URL-а</td></tr>
             <tr><th scope="row">Формати извоза</th><td><bdi dir="ltr" translate="no">SRT, VTT, DOCX, PDF + 10</bdi></td><td><bdi dir="ltr" translate="no">SRT, VTT, ASS</bdi></td><td><bdi dir="ltr" translate="no">SRT, VTT, DOCX, PDF</bdi></td><td><bdi dir="ltr" translate="no">SRT, VTT, TXT, DOCX</bdi></td></tr>
-            <tr><th scope="row">Потписани Windows инсталатер</th><td>Не</td><td>Није наведено</td><td>Да, према документацији</td><td>Не</td></tr>
+            <tr><th scope="row">Дигитално потписан инсталатер за директно преузимање</th><td>Не (издање са мање функција у Microsoft Store: да)</td><td>Није наведено</td><td>Да, према документацији</td><td>Не</td></tr>
+            <tr><th scope="row">Издање у Microsoft Store</th><td>Да, издање са мање функција</td><td>—</td><td>—</td><td>—</td></tr>
             <tr><th scope="row">Језици интерфејса</th><td>42</td><td>36</td><td>22</td><td>15</td></tr>
-            <tr><th scope="row">Интерфејс на персијском</th><td>Да</td><td>Да</td><td>—</td><td>—</td></tr>
             <tr><th scope="row">Распоред здесна налево</th><td>Да</td><td>—</td><td>—</td><td>—</td></tr>
             <tr><th scope="row">Титлови уживо</th><td>Да</td><td>—</td><td>—</td><td>Да</td></tr>
-            <tr><th scope="row">Избор звучне стазе</th><td>Да</td><td>Да</td><td>—</td><td>—</td></tr>
-            <tr><th scope="row">Опоравак оштећених медијских датотека</th><td>Да</td><td>—</td><td>—</td><td>—</td></tr>
-            <tr><th scope="row">Уређивање преписа</th><td>Да</td><td>Да</td><td>—</td><td>Да</td></tr>
-            <tr><th scope="row">Поређење новог преписа</th><td>Да</td><td>—</td><td>—</td><td>—</td></tr>
-            <tr><th scope="row">ВИ асистенти преко локалног MCP-а</th><td>Да</td><td>—</td><td>—</td><td>—</td></tr>
-            <tr><th scope="row">Ограничење температуре GPU-а</th><td><bdi dir="ltr" translate="no">NVIDIA</bdi></td><td>—</td><td>—</td><td>—</td></tr>
-            <tr><th scope="row" translate="no">Obsidian / n8n</th><td>Да</td><td>—</td><td>—</td><td>—</td></tr>
-            <tr><th scope="row">Уграђени сервер</th><td>Веб и API</td><td>—</td><td><bdi dir="ltr" translate="no">HTTP API</bdi></td><td>—</td></tr>
           </tbody>
         </table>
       </div>
-      <p class="compare-note" id="compare-note">Проверено <time dir="ltr" datetime="2026-12-12">2026-12-12</time>. Црта означава непотврђену функцију. Видите <a href="/compare/" hreflang="en">званичне изворе</a>.</p>
+      <p class="compare-note" id="compare-note">Дигитални потписи за Windows и издања у Microsoft Store проверени су <time dir="ltr" datetime="2026-12-19">2026-12-19</time>. Остали редови проверени су <time dir="ltr" datetime="2026-12-12">2026-12-12</time>. Цртица означава функцију коју нисмо могли да проверимо. Погледајте <a href="/compare/" hreflang="en">званичне изворе</a>.</p>
     </div>
   </section>
 
@@ -1164,24 +979,24 @@ python gui.py</code></pre>
         <p class="section-lede">Имате нешто друго на уму? Питајте у <a href="https://github.com/Milomilo777/whisper-transcriber-suite/discussions" rel="noopener">GitHub Discussions</a>.</p>
       </header>
       <div class="faq-list sr">
-        <article class="qa"><h3>Како да пронађем снимак након пада апликације?</h3><div class="faq-a"><p>Отворите картицу „Уживо“ да бисте пронашли сачувани текст или направили копију аудио-снимка за транскрипцију.</p></div></article>
-        <article class="qa"><h3>Шта ако рачунару понестане меморије?</h3><div class="faq-a"><p>Ако вам апликација то понуди, покушајте поново са мањим моделом. Сачувани текст остаје доступан.</p></div></article>
-        <article class="qa"><h3>Да ли је Whisper Transcriber Suite бесплатан?</h3><div class="faq-a"><p>Да. Апликација је бесплатна и доступна под лиценцом BSD-3-Clause. При првом коришћењу преузмите модел, а затим транскрибујте ван мреже.</p></div></article>
-        <article class="qa"><h3>Да ли отпрема мој аудио или видео било где?</h3><div class="faq-a"><p>Датотеке се подразумевано не отпремају. При транскрипцији у облаку шаље се звук. <b>Датотека → Рад ван мреже</b> блокира мрежне функције и аутоматске захтеве.</p></div></article>
-        <article class="qa"><h3>На којим платформама ради?</h3><div class="faq-a"><p>Windows, macOS и Linux. Објављена преузимања су Windows инсталациони програм, преносиви Windows ZIP и macOS DMG; Linux се покреће из изворног кода.</p></div></article>
-        <article class="qa"><h3>Да ли је апликација доступна у продавници Microsoft Store?</h3><div class="faq-a"><p>Да. Бесплатно издање за Windows успешно је прошло сертификацију за Microsoft Store, која обухвата само то издање. Претвара звук из локалних датотека и говор уживо у текст помоћу CPU-а. Не подржава линкове ка видео-снимцима на интернету, убрзање помоћу GPU-а, ознаке говорника, алате за вештачку интелигенцију ни API. За апликацију са свим функцијама користите дугмад за преузимање на овом сајту.</p></div></article>
-        <article class="qa"><h3>Које формате транскрипта може да направи?</h3><div class="faq-a"><p><code>srt</code> <code>vtt</code> <code>ass</code> <code>tsv</code> <code>txt</code> <code>json</code> <code>lrc</code> <code>md</code> <code>docx</code> <code>pdf</code>, плус oTranscribe, ELAN, InqScribe и Express Scribe.</p></div></article>
-        <article class="qa"><h3>Може ли да означи ко говори?</h3><div class="faq-a"><p>Да — опциона дијаризација говорника („Препознај говорнике”), са временским ознакама по речи и исецањем временског опсега.</p></div></article>
-        <article class="qa"><h3>Може ли да транскрибује микрофон или системски звук уживо?</h3><div class="faq-a"><p>Да, са картице Уживо — микрофон или системски звук, који се транскрибује у реалном времену.</p></div></article>
-        <article class="qa"><h3>Може ли да преузима и транскрибује онлајн видео-записе, нпр. са YouTube-а?</h3><div class="faq-a"><p>Да, са било ког сајта који yt-dlp подржава, уз опциони корак транскрипције по завршетку.</p></div></article>
-        <article class="qa"><h3>Може ли да сажме транскрипт, издвоји ставке за акцију или одговори на питања о њему?</h3><div class="faq-a"><p>Да, преко опционе картице AI алати у прегледачу транскрипта — сумирање, акционе ставке, постављање питања и превођење по сегментима које креира двојезични <code>.srt</code>. Подразумевано је искључено.</p></div></article>
-        <article class="qa"><h3>Може ли да клонира глас и учини да изговори нови текст?</h3><div class="faq-a"><p>Да, преко опционе картице Клонирајте свој глас, користећи OmniVoice (Apache-2.0) у потпуности на вашем рачунару. Подразумевано је искључено; одаберите га приликом инсталације и морате потврдити да имате дозволу за клонирање референтног гласа.</p></div></article>
-        <article class="qa"><h3>По чему се ово разликује од директног позивања Whisper API-ја?</h3><div class="faq-a"><p>Подразумевано покреће модел локално путем faster-whisper-а, тако да нема трошкова за API по минуту и ниједан аудио-запис не напушта ваш рачунар — осим ако изричито не одаберете један од два позадинска система у облаку.</p></div></article>
-        <article class="qa"><h3>Може ли више људи на истој мрежи да користи апликацију без инсталирања на сваком рачунару?</h3><div class="faq-a"><p>Да — режим Веб / LAN приступа претвара овај рачунар у страницу за транскрипцију коју други уређаји на мрежи могу користити.</p></div></article>
-        <article class="qa"><h3>Шта је ново у верзији 2.3?</h3><div class="faq-a"><p>Дугме са глобусом изнад картица мења језик интерфејса, а персијски, арапски и хебрејски сада раде и на macOS-у. На Mac рачунарима са чиповима серије M, Whisper ради на GPU-у преко Apple-овог MLX-а. Готови транскрипти могу да се сачувају као белешке у Obsidian-у или пошаљу на webhook, као што је n8n. Уграђени сервер штити од небезбедних линкова за преузимање и успорава поновљене покушаје са погрешном лозинком. Преузимања никада не преписују датотеке истог имена, титлови уживо остају сачувани после пада програма, а Groq је доступан једним кликом у <em>Напредно → AI</em>. Исправљено је више од 107 грешака. Верзија 2.2 донела је нивое тачности Брзо, Уравнотежено и Најбоље, моделе обучене за један језик, приступ преко телефона помоћу QR кода, прозор са приказом здесна налево на Windows-у и <a href="/sr/try/">страницу која транскрибује кратку датотеку у прегледачу</a>. Верзија 2.1 додала је интерфејс на 42 језика, поуздане ознаке говорника и безбедније чување. Верзија 2.0 додала је приказ брзине и преосталог времена у реду задатака, видео-снимке са титловима направљене из линка, транскрипте као једну веб-страницу која ради без интернета, режим рада без интернета чије се стање може проверити и превод на енглески. Погледајте <a href="#release-history-title">Шта је ново у 2.3?</a> и <a href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/CHANGELOG.md" rel="noopener">списак промена</a>.</p></div></article>
-        <article class="qa"><h3>Може ли да претвори видео линк у видео са титловима?</h3><div class="faq-a"><p>Да. На картици Преузимање видеа означите <b>Направи видео са титловима</b>: апликација преузима видео, транскрибује га помоћу Whisper-а и уграђује титлове помоћу ffmpeg-а, стварајући датотеку названу по видеу са <code>-subbed.mp4</code>. Преузети видео и транскрипт се чувају, а постојећа <code>-subbed.mp4</code> се никада не замењује.</p></div></article>
-        <article class="qa"><h3>Могу ли апликацију потпуно држати ван мреже?</h3><div class="faq-a"><p>Опција <b>Датотека → Рад ван мреже</b> блокира функције које користе интернет и аутоматске провере. Да бисте то потврдили, изаберите <em>Провери офлајн сада</em>. Дељење у локалној мрежи може да остане укључено. Када сте на мрежи, апликација са свим функцијама подразумевано проверава и подешавања и ажурирања и шаље статистику коришћења (Помоћ → Статистика коришћења). Издање из продавнице Microsoft Store не обавља сопствене провере подешавања ни ажурирања и шаље статистику коришћења само ако укључите ту опцију.</p><p>Помоћ → Провери приватност… (Мрежни дневник)</p></div></article>
-        <article class="qa"><h3>Како да контактирам пројекат?</h3><div class="faq-a"><p>Пријаве грешака и предлози нових функција шаљу се на <a href="https://github.com/Milomilo777/whisper-transcriber-suite/issues" rel="noopener">GitHub Issues</a>, питања на <a href="https://github.com/Milomilo777/whisper-transcriber-suite/discussions" rel="noopener">Discussions</a>, а све остало путем е-поште (адреса се приказује на захтев у <a href="#contact">одељку за контакт</a>). Безбедносни извештаји се шаљу преко GitHub-овог приватног пријављивања рањивости.</p></div></article>
+        <details><summary>Да ли је Whisper Transcriber Suite бесплатан?</summary><div class="faq-a"><p>Да. Апликација је бесплатна и доступна под лиценцом BSD-3-Clause. При првом коришћењу преузмите модел, а затим транскрибујте ван мреже.</p></div></details>
+        <details><summary>Да ли отпрема мој аудио или видео било где?</summary><div class="faq-a"><p>При локалној транскрипцији звук се не отпрема. Опционалне услуге транскрипције у облаку примају звук. Пуна верзија апликације подразумевано шаље статистику коришћења. Она никада не садржи звук ни транскрипте. Искључите је преко Помоћ → Статистика коришћења.</p></div></details>
+        <details><summary>Да ли је инсталација безбедна?</summary><div class="faq-a"><p>Изворни код, пријаве и списак измена су јавни. Аутоматски тестови се извршавају на Windows и Linux. Windows инсталатер за директно преузимање нема дигитални потпис, па SmartScreen може да прикаже упозорење. Microsoft потписује издање са мање функција у Microsoft Store.</p></div></details>
+        <details><summary>Да ли је апликација доступна у продавници Microsoft Store?</summary><div class="faq-a"><p>Да. Бесплатно издање за Windows успешно је прошло сертификацију за Microsoft Store, која обухвата само то издање. Претвара звук из локалних датотека и говор уживо у текст помоћу CPU-а. Не подржава линкове ка видео-снимцима на интернету, убрзање помоћу GPU-а, ознаке говорника, алате за вештачку интелигенцију ни API. За апликацију са свим функцијама користите дугмад за преузимање на овом сајту.</p></div></details>
+        <details><summary>На којим платформама ради?</summary><div class="faq-a"><p>Windows, macOS и Linux. Објављена преузимања су Windows инсталациони програм, преносиви Windows ZIP и macOS DMG; Linux се покреће из изворног кода.</p></div></details>
+        <details><summary>Које формате транскрипта може да направи?</summary><div class="faq-a"><p>SRT, VTT, ASS, TSV, TXT, JSON, LRC, Markdown, DOCX и PDF, плус oTranscribe, ELAN, InqScribe и Express Scribe.</p></div></details>
+        <details><summary>Може ли да означи ко говори?</summary><div class="faq-a"><p>Да. Означите „Препознај говорнике“ за означавање говорника (дијаризацију), уз временске ознаке по речи и исецање по временском опсегу.</p></div></details>
+        <details><summary>Може ли да транскрибује микрофон или системски звук уживо?</summary><div class="faq-a"><p>Да, са картице Уживо — микрофон или системски звук, који се транскрибује у реалном времену.</p></div></details>
+        <details><summary>Може ли да преузима и транскрибује онлајн видео-записе, нпр. са YouTube-а?</summary><div class="faq-a"><p>Да, са било ког сајта који yt-dlp подржава, уз опциони корак транскрипције по завршетку.</p></div></details>
+        <details><summary>Може ли да сажме транскрипт, издвоји ставке за акцију или одговори на питања о њему?</summary><div class="faq-a"><p>Да, преко опционе картице AI алати у прегледачу транскрипта: сажетак, ставке за акцију, постављање питања и корак превођења по сегментима који креира двојезични SRT. Подразумевано је искључено.</p></div></details>
+        <details><summary>Може ли да клонира глас и учини да изговори нови текст?</summary><div class="faq-a"><p>Да, преко опционе картице Клонирајте свој глас, користећи OmniVoice (Apache-2.0) у потпуности на вашем рачунару. Подразумевано је искључено; одаберите га приликом инсталације и морате потврдити да имате дозволу за клонирање референтног гласа.</p></div></details>
+        <details><summary>По чему се ово разликује од директног позивања Whisper API-ја?</summary><div class="faq-a"><p>Подразумевано покреће модел локално путем faster-whisper-а, тако да нема трошкова за API по минуту и ниједан аудио-запис не напушта ваш рачунар — осим ако изричито не одаберете један од два позадинска система у облаку.</p></div></details>
+        <details><summary>Може ли више људи на истој мрежи да користи апликацију без инсталирања на сваком рачунару?</summary><div class="faq-a"><p>Да — режим Веб / LAN приступа претвара овај рачунар у страницу за транскрипцију коју други уређаји на мрежи могу користити.</p></div></details>
+        <details><summary>Може ли да претвори видео линк у видео са титловима?</summary><div class="faq-a"><p>Да. На картици Преузимање видеа означите <b>Направи видео са титловима</b>: апликација преузима видео, транскрибује га помоћу Whisper-а и уграђује титлове помоћу ffmpeg-а, стварајући датотеку названу по видеу са <code>-subbed.mp4</code>. Преузети видео и транскрипт се чувају, а постојећа <code>-subbed.mp4</code> се никада не замењује.</p></div></details>
+        <details><summary>Шта блокира „Рад ван мреже“?</summary><div class="faq-a"><p>Опција <b>Датотека → Рад ван мреже</b> блокира функције које користе интернет и аутоматске провере. Да бисте то потврдили, изаберите <em>Провери офлајн сада</em>. Дељење у локалној мрежи може да остане укључено. Када сте на мрежи, апликација са свим функцијама подразумевано проверава и подешавања и ажурирања и шаље статистику коришћења (Помоћ → Статистика коришћења). Издање из продавнице Microsoft Store не обавља сопствене провере подешавања ни ажурирања и шаље статистику коришћења само ако укључите ту опцију.</p></div></details>
+        <details><summary>Како да контактирам пројекат?</summary><div class="faq-a"><p>Пријаве грешака и предлози нових функција шаљу се на <a href="https://github.com/Milomilo777/whisper-transcriber-suite/issues" rel="noopener">GitHub Issues</a>, питања на <a href="https://github.com/Milomilo777/whisper-transcriber-suite/discussions" rel="noopener">Discussions</a>, а све остало путем е-поште (адреса се приказује на захтев у <a href="#contact">одељку за контакт</a>). Безбедносни извештаји се шаљу преко GitHub-овог приватног пријављивања рањивости.</p></div></details>
+        <details><summary>Како да пронађем снимак након пада апликације?</summary><div class="faq-a"><p>Отворите картицу „Уживо“ да бисте пронашли сачувани текст или направили копију аудио-снимка за транскрипцију.</p></div></details>
+        <details><summary>Шта ако рачунару понестане меморије?</summary><div class="faq-a"><p>Ако вам апликација то понуди, покушајте поново са мањим моделом. Сачувани текст остаје доступан.</p></div></details>
       </div>
     </div>
   </section>
@@ -1192,6 +1007,7 @@ python gui.py</code></pre>
       <header class="section-head sr">
         <p class="eyebrow">Контакт и подршка</p>
         <h2 id="contact-title">Јавите нам се. <span class="h2-soft">Помозите му да расте.</span></h2>
+        <p class="section-lede">Одржава је један независни програмер</p>
       </header>
       <div class="contact-grid">
         <div class="contact-card sr" data-tilt-card data-contact>
@@ -1233,7 +1049,7 @@ python gui.py</code></pre>
   <div class="wrap footer-row">
     <div class="footer-brand">
       <a class="brand" href="#top" aria-label="Whisper Transcriber Suite — почетна"><img class="brand-logo" src="/assets/logo.svg" alt="" width="30" height="30"><span class="brand-name">Whisper Transcriber Suite</span></a>
-      <p class="muted">Одржава један независни програмер, <a href="https://github.com/translation-robot" rel="noopener">translation-robot</a>. Изворни код је лиценциран под BSD-3-Clause.</p>
+      <p class="muted">Апликацију одржава један независни програмер. Изворни код је под лиценцом BSD-3-Clause.</p>
       <p class="muted"><a href="#contact">Контакт</a></p>
       <p class="site-stats" data-site-stats hidden><span data-stat="visits" hidden><strong></strong> посета</span><span data-stat="downloads" hidden><strong></strong> преузимања</span></p>
       <p class="muted small mt-note">Ову страницу је са енглеског превела машина, а проверила друга. Нешто звучи погрешно? <a href="https://github.com/Milomilo777/whisper-transcriber-suite/issues" rel="noopener">Јавите нам на GitHub-у</a>.</p>
@@ -1268,8 +1084,6 @@ python gui.py</code></pre>
   "Could not load it. Try again": "Учитавање није успело. Покушајте поново",
   "so the words appear as you speak": "тако да се речи појављују док говорите",
   "cuts land on natural pauses": "резови падају на природне паузе",
-  "and no word is ever split in two": "и ниједна реч се никада не дели на два дела",
-  "Your audio stays on your computer.": "Ваш аудио остаје на вашем рачунару.",
   "No account. No per-minute cost.": "Без налога. Без наплате по минуту.",
   "Whisper runs on your own computer.": "Whisper ради на вашем сопственом рачунару.",
   "Fourteen formats, one click.": "Четрнаест формата, један клик.",
@@ -1277,8 +1091,10 @@ python gui.py</code></pre>
   "Copied": "Копирано"
 }
 </script>
-<script src="/js/main.js?v=20261212b" defer></script>
+<script src="/js/main.js?v=20261219home" defer></script>
 <script src="/js/lang.js?v=20261212home" defer></script>
-<script src="/js/tour.js?v=20261031a" defer></script>
+<dialog class="cinema" aria-labelledby="film-title">
+  <div><strong id="film-title"></strong><form method="dialog"><button type="submit" autofocus>Затвори</button></form></div>
+</dialog>
 </body>
 </html>

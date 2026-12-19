@@ -1,0 +1,742 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ฟีเจอร์ทั้งหมดของแอปถอดเสียงออฟไลน์ฟรีด้วย Whisper</title>
+<meta name="description" content="รวมทุกฟีเจอร์ของแอปถอดเสียงออฟไลน์ฟรี ทั้งคำบรรยาย SRT การแยกผู้พูด คำบรรยายสด การประมวลผลเป็นชุด และลิงก์ YouTube ดูว่ามีอะไรเพิ่มขึ้นบ้างตั้งแต่รุ่น 1.x">
+<meta name="author" content="translation-robot">
+<meta name="theme-color" content="#f5f7fb">
+<meta name="color-scheme" content="light">
+<meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1">
+<link rel="canonical" href="https://whisper-transcriber-suite.com/th/features/">
+<!-- i18n:hreflang:start -->
+<link rel="alternate" hreflang="en" href="https://whisper-transcriber-suite.com/features/">
+<link rel="alternate" hreflang="de" href="https://whisper-transcriber-suite.com/de/features/">
+<link rel="alternate" hreflang="fr" href="https://whisper-transcriber-suite.com/fr/features/">
+<link rel="alternate" hreflang="es" href="https://whisper-transcriber-suite.com/es/features/">
+<link rel="alternate" hreflang="it" href="https://whisper-transcriber-suite.com/it/features/">
+<link rel="alternate" hreflang="pt-BR" href="https://whisper-transcriber-suite.com/pt-br/features/">
+<link rel="alternate" hreflang="pt" href="https://whisper-transcriber-suite.com/pt/features/">
+<link rel="alternate" hreflang="nl" href="https://whisper-transcriber-suite.com/nl/features/">
+<link rel="alternate" hreflang="pl" href="https://whisper-transcriber-suite.com/pl/features/">
+<link rel="alternate" hreflang="ru" href="https://whisper-transcriber-suite.com/ru/features/">
+<link rel="alternate" hreflang="uk" href="https://whisper-transcriber-suite.com/uk/features/">
+<link rel="alternate" hreflang="tr" href="https://whisper-transcriber-suite.com/tr/features/">
+<link rel="alternate" hreflang="cs" href="https://whisper-transcriber-suite.com/cs/features/">
+<link rel="alternate" hreflang="sk" href="https://whisper-transcriber-suite.com/sk/features/">
+<link rel="alternate" hreflang="hu" href="https://whisper-transcriber-suite.com/hu/features/">
+<link rel="alternate" hreflang="ro" href="https://whisper-transcriber-suite.com/ro/features/">
+<link rel="alternate" hreflang="bg" href="https://whisper-transcriber-suite.com/bg/features/">
+<link rel="alternate" hreflang="el" href="https://whisper-transcriber-suite.com/el/features/">
+<link rel="alternate" hreflang="sv" href="https://whisper-transcriber-suite.com/sv/features/">
+<link rel="alternate" hreflang="da" href="https://whisper-transcriber-suite.com/da/features/">
+<link rel="alternate" hreflang="nb" href="https://whisper-transcriber-suite.com/nb/features/">
+<link rel="alternate" hreflang="fi" href="https://whisper-transcriber-suite.com/fi/features/">
+<link rel="alternate" hreflang="hr" href="https://whisper-transcriber-suite.com/hr/features/">
+<link rel="alternate" hreflang="sr" href="https://whisper-transcriber-suite.com/sr/features/">
+<link rel="alternate" hreflang="sl" href="https://whisper-transcriber-suite.com/sl/features/">
+<link rel="alternate" hreflang="lt" href="https://whisper-transcriber-suite.com/lt/features/">
+<link rel="alternate" hreflang="zh-CN" href="https://whisper-transcriber-suite.com/zh-cn/features/">
+<link rel="alternate" hreflang="zh-TW" href="https://whisper-transcriber-suite.com/zh-tw/features/">
+<link rel="alternate" hreflang="ja" href="https://whisper-transcriber-suite.com/ja/features/">
+<link rel="alternate" hreflang="ko" href="https://whisper-transcriber-suite.com/ko/features/">
+<link rel="alternate" hreflang="vi" href="https://whisper-transcriber-suite.com/vi/features/">
+<link rel="alternate" hreflang="th" href="https://whisper-transcriber-suite.com/th/features/">
+<link rel="alternate" hreflang="id" href="https://whisper-transcriber-suite.com/id/features/">
+<link rel="alternate" hreflang="ms" href="https://whisper-transcriber-suite.com/ms/features/">
+<link rel="alternate" hreflang="hi" href="https://whisper-transcriber-suite.com/hi/features/">
+<link rel="alternate" hreflang="ar" href="https://whisper-transcriber-suite.com/ar/features/">
+<link rel="alternate" hreflang="fa" href="https://whisper-transcriber-suite.com/fa/features/">
+<link rel="alternate" hreflang="he" href="https://whisper-transcriber-suite.com/he/features/">
+<link rel="alternate" hreflang="lv" href="https://whisper-transcriber-suite.com/lv/features/">
+<link rel="alternate" hreflang="ca" href="https://whisper-transcriber-suite.com/ca/features/">
+<link rel="alternate" hreflang="bn" href="https://whisper-transcriber-suite.com/bn/features/">
+<link rel="alternate" hreflang="fil" href="https://whisper-transcriber-suite.com/fil/features/">
+<link rel="alternate" hreflang="x-default" href="https://whisper-transcriber-suite.com/features/">
+<!-- i18n:hreflang:end -->
+
+<meta property="og:type" content="article">
+<meta property="og:title" content="ฟีเจอร์ทั้งหมดของแอปถอดเสียงออฟไลน์ฟรีด้วย Whisper">
+<meta property="og:description" content="รวมทุกฟีเจอร์ของแอปถอดเสียงออฟไลน์ฟรี ทั้งคำบรรยาย SRT การแยกผู้พูด คำบรรยายสด การประมวลผลเป็นชุด และลิงก์ YouTube ดูว่ามีอะไรเพิ่มขึ้นบ้างตั้งแต่รุ่น 1.x">
+<meta property="og:url" content="https://whisper-transcriber-suite.com/th/features/">
+<meta property="og:image" content="https://whisper-transcriber-suite.com/assets/social-card-2026-09b.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Whisper Transcriber Suite — แอปถอดเสียงและวิดีโอออฟไลน์ฟรี สำหรับ Windows, macOS และ Linux">
+<meta property="og:site_name" content="Whisper Transcriber Suite">
+<meta property="og:locale" content="th_TH">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="ฟีเจอร์ทั้งหมดของแอปถอดเสียงออฟไลน์ฟรีด้วย Whisper">
+<meta name="twitter:description" content="รวมทุกฟีเจอร์ของแอปถอดเสียงออฟไลน์ฟรี ทั้งคำบรรยาย SRT การแยกผู้พูด คำบรรยายสด การประมวลผลเป็นชุด และลิงก์ YouTube ดูว่ามีอะไรเพิ่มขึ้นบ้างตั้งแต่รุ่น 1.x">
+<meta name="twitter:image" content="https://whisper-transcriber-suite.com/assets/social-card-2026-09b.png">
+
+<link rel="icon" href="/assets/logo.svg" type="image/svg+xml">
+<link rel="icon" href="/assets/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
+
+<link rel="stylesheet" href="/styles.css?v=20261219home">
+<link rel="stylesheet" href="/tour.css?v=20261219h">
+<script src="/js/tour.js?v=20261219f" defer></script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    {
+      "@type": "ListItem",
+      "position": 1,
+      "name": "Whisper Transcriber Suite",
+      "item": "https://whisper-transcriber-suite.com/th/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 2,
+      "name": "ฟีเจอร์ทั้งหมด",
+      "item": "https://whisper-transcriber-suite.com/th/features/"
+    }
+  ]
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "VideoObject",
+  "@id": "https://whisper-transcriber-suite.com/tour/#_1hDVodcx8w",
+  "name": "ทำให้คำบรรยายอ่านง่ายขึ้น",
+  "description": "เลือกจุดแบ่งคำบรรยาย",
+  "thumbnailUrl": "https://whisper-transcriber-suite.com/assets/tour/_1hDVodcx8w.webp",
+  "uploadDate": "2026-12-18",
+  "duration": "PT1M47S",
+  "embedUrl": "https://www.youtube-nocookie.com/embed/_1hDVodcx8w",
+  "inLanguage": "en",
+  "isAccessibleForFree": true
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "VideoObject",
+  "@id": "https://whisper-transcriber-suite.com/tour/#qR08jTIHiB0",
+  "name": "ถอดเสียงไฟล์เป็นชุด",
+  "description": "ใช้คิวหรือเฝ้าดูไฟล์ใหม่ในโฟลเดอร์",
+  "thumbnailUrl": "https://whisper-transcriber-suite.com/assets/tour/qR08jTIHiB0.webp",
+  "uploadDate": "2026-12-18",
+  "duration": "PT28S",
+  "embedUrl": "https://www.youtube-nocookie.com/embed/qR08jTIHiB0",
+  "inLanguage": "en",
+  "isAccessibleForFree": true
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "VideoObject",
+  "@id": "https://whisper-transcriber-suite.com/tour/#1Jih3YbyWJQ",
+  "name": "เปลี่ยนลิงก์เป็นวิดีโอพร้อมคำบรรยาย",
+  "description": "เริ่มจากวางลิงก์วิดีโอ",
+  "thumbnailUrl": "https://whisper-transcriber-suite.com/assets/tour/1Jih3YbyWJQ.webp",
+  "uploadDate": "2026-10-29",
+  "duration": "PT20S",
+  "embedUrl": "https://www.youtube-nocookie.com/embed/1Jih3YbyWJQ",
+  "inLanguage": "en",
+  "isAccessibleForFree": true
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "VideoObject",
+  "@id": "https://whisper-transcriber-suite.com/tour/#rc_vORc1-i8",
+  "name": "เก็บไฟล์บันทึกเสียงไว้เป็นส่วนตัว",
+  "description": "เสียงของคุณยังคงอยู่บนแล็ปท็อปของคุณ",
+  "thumbnailUrl": "https://whisper-transcriber-suite.com/assets/tour/rc_vORc1-i8.webp",
+  "uploadDate": "2026-10-29",
+  "duration": "PT23S",
+  "embedUrl": "https://www.youtube-nocookie.com/embed/rc_vORc1-i8",
+  "inLanguage": "en",
+  "isAccessibleForFree": true
+}
+</script>
+</head>
+<body class="releases">
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <defs>
+    <symbol id="i-globe" viewBox="0 0 20 20"><path fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" d="M10 2.5a7.5 7.5 0 1 0 0 15 7.5 7.5 0 0 0 0-15zM2.5 10h15M10 2.5c2 2.1 3 4.6 3 7.5s-1 5.4-3 7.5c-2-2.1-3-4.6-3-7.5s1-5.4 3-7.5z"/></symbol>
+    <symbol id="i-download" viewBox="0 0 20 20"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M10 3v10m0 0 4-4m-4 4-4-4M4 16h12"/></symbol>
+    <symbol id="i-github" viewBox="0 0 16 16"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></symbol>
+    <symbol id="i-star" viewBox="0 0 20 20"><path fill="currentColor" d="m10 1.8 2.5 5.2 5.7.8-4.1 4 1 5.6L10 14.7l-5.1 2.7 1-5.6-4.1-4 5.7-.8z"/></symbol>
+  </defs>
+</svg> <a class="skip-link" href="#main">ข้ามไปยังเนื้อหา</a>
+
+<header class="site-header" data-header>
+  <div class="wrap header-row">
+    <a class="brand" href="/th/" aria-label="Whisper Transcriber Suite — หน้าหลัก">
+      <img class="brand-logo" src="/assets/logo.svg" alt="" width="32" height="32"> <span class="brand-name">Whisper Transcriber Suite</span>
+    </a>
+    <nav class="site-nav" aria-label="หลัก">
+      <a href="/th/#showreel">แนะนำ</a> <a href="/th/#features">ฟีเจอร์</a> <a href="/th/#how-it-works">วิธีการทำงาน</a> <a href="/th/#compare">เปรียบเทียบ</a> <a href="/th/#faq">คำถามที่พบบ่อย</a> <a href="/th/#contact">ติดต่อ</a>
+    </nav>
+    <div class="header-cta">
+      <!-- i18n:english:start --><a class="btn btn-ghost btn-sm lang-en" href="/features/?lang=en" hreflang="en" lang="en" dir="ltr" data-lang-pick="en" translate="no">English</a><!-- i18n:english:end -->
+      <details class="lang-menu" data-lang-menu>
+        <summary class="btn btn-ghost btn-sm" title="ภาษา" aria-label="ภาษา"><svg class="i" aria-hidden="true"><use href="#i-globe"/></svg><span class="lang-current" translate="no"><!-- i18n:current:start -->ไทย<!-- i18n:current:end --></span></summary>
+        <ul class="lang-list" translate="no"><!-- i18n:menu:start -->
+<li><a href="/features/?lang=en" hreflang="en" lang="en" data-lang-pick="en">English</a></li>
+<li><a href="/de/features/" hreflang="de" lang="de" data-lang-pick="de">Deutsch</a></li>
+<li><a href="/fr/features/" hreflang="fr" lang="fr" data-lang-pick="fr">Français</a></li>
+<li><a href="/es/features/" hreflang="es" lang="es" data-lang-pick="es">Español</a></li>
+<li><a href="/it/features/" hreflang="it" lang="it" data-lang-pick="it">Italiano</a></li>
+<li><a href="/pt-br/features/" hreflang="pt-BR" lang="pt-BR" data-lang-pick="pt-BR">Português (Brasil)</a></li>
+<li><a href="/pt/features/" hreflang="pt" lang="pt" data-lang-pick="pt">Português (Portugal)</a></li>
+<li><a href="/nl/features/" hreflang="nl" lang="nl" data-lang-pick="nl">Nederlands</a></li>
+<li><a href="/pl/features/" hreflang="pl" lang="pl" data-lang-pick="pl">Polski</a></li>
+<li><a href="/ru/features/" hreflang="ru" lang="ru" data-lang-pick="ru">Русский</a></li>
+<li><a href="/uk/features/" hreflang="uk" lang="uk" data-lang-pick="uk">Українська</a></li>
+<li><a href="/tr/features/" hreflang="tr" lang="tr" data-lang-pick="tr">Türkçe</a></li>
+<li><a href="/cs/features/" hreflang="cs" lang="cs" data-lang-pick="cs">Čeština</a></li>
+<li><a href="/sk/features/" hreflang="sk" lang="sk" data-lang-pick="sk">Slovenčina</a></li>
+<li><a href="/hu/features/" hreflang="hu" lang="hu" data-lang-pick="hu">Magyar</a></li>
+<li><a href="/ro/features/" hreflang="ro" lang="ro" data-lang-pick="ro">Română</a></li>
+<li><a href="/bg/features/" hreflang="bg" lang="bg" data-lang-pick="bg">Български</a></li>
+<li><a href="/el/features/" hreflang="el" lang="el" data-lang-pick="el">Ελληνικά</a></li>
+<li><a href="/sv/features/" hreflang="sv" lang="sv" data-lang-pick="sv">Svenska</a></li>
+<li><a href="/da/features/" hreflang="da" lang="da" data-lang-pick="da">Dansk</a></li>
+<li><a href="/nb/features/" hreflang="nb" lang="nb" data-lang-pick="nb">Norsk bokmål</a></li>
+<li><a href="/fi/features/" hreflang="fi" lang="fi" data-lang-pick="fi">Suomi</a></li>
+<li><a href="/hr/features/" hreflang="hr" lang="hr" data-lang-pick="hr">Hrvatski</a></li>
+<li><a href="/sr/features/" hreflang="sr" lang="sr" data-lang-pick="sr">Српски</a></li>
+<li><a href="/sl/features/" hreflang="sl" lang="sl" data-lang-pick="sl">Slovenščina</a></li>
+<li><a href="/lt/features/" hreflang="lt" lang="lt" data-lang-pick="lt">Lietuvių</a></li>
+<li><a href="/zh-cn/features/" hreflang="zh-CN" lang="zh-CN" data-lang-pick="zh-CN">简体中文</a></li>
+<li><a href="/zh-tw/features/" hreflang="zh-TW" lang="zh-TW" data-lang-pick="zh-TW">繁體中文</a></li>
+<li><a href="/ja/features/" hreflang="ja" lang="ja" data-lang-pick="ja">日本語</a></li>
+<li><a href="/ko/features/" hreflang="ko" lang="ko" data-lang-pick="ko">한국어</a></li>
+<li><a href="/vi/features/" hreflang="vi" lang="vi" data-lang-pick="vi">Tiếng Việt</a></li>
+<li><a href="/th/features/" hreflang="th" lang="th" data-lang-pick="th" aria-current="true">ไทย</a></li>
+<li><a href="/id/features/" hreflang="id" lang="id" data-lang-pick="id">Bahasa Indonesia</a></li>
+<li><a href="/ms/features/" hreflang="ms" lang="ms" data-lang-pick="ms">Bahasa Melayu</a></li>
+<li><a href="/hi/features/" hreflang="hi" lang="hi" data-lang-pick="hi">हिन्दी</a></li>
+<li><a href="/ar/features/" hreflang="ar" lang="ar" dir="rtl" data-lang-pick="ar">العربية</a></li>
+<li><a href="/fa/features/" hreflang="fa" lang="fa" dir="rtl" data-lang-pick="fa">فارسی</a></li>
+<li><a href="/he/features/" hreflang="he" lang="he" dir="rtl" data-lang-pick="he">עברית</a></li>
+<li><a href="/lv/features/" hreflang="lv" lang="lv" data-lang-pick="lv">Latviešu</a></li>
+<li><a href="/ca/features/" hreflang="ca" lang="ca" data-lang-pick="ca">Català</a></li>
+<li><a href="/bn/features/" hreflang="bn" lang="bn" data-lang-pick="bn">বাংলা</a></li>
+<li><a href="/fil/features/" hreflang="fil" lang="fil" data-lang-pick="fil">Filipino</a></li>
+<!-- i18n:menu:end --></ul>
+      </details>
+      <a class="btn-icon gh-btn" href="https://github.com/Milomilo777/whisper-transcriber-suite" rel="noopener" title="GitHub" aria-label="กด Star Whisper Transcriber Suite บน GitHub"> <svg class="i" aria-hidden="true"><use href="#i-github"/></svg> </a> <a class="btn btn-primary btn-sm" href="/th/#download">ดาวน์โหลด</a>
+    </div>
+  </div>
+</header>
+
+<main id="main" class="history">
+  <div class="wrap">
+    <h1>ฟีเจอร์ทั้งหมด</h1>
+    <p class="feature-lead">เปลี่ยนไฟล์เสียงและวิดีโอเป็นข้อความและคำบรรยาย SRT บน Windows, macOS หรือ Linux ถอดเสียงบนเครื่องได้โดยไม่ต้องมีบัญชีและไม่ต้องอัปโหลดเสียง</p>
+    <nav class="feature-index" aria-label="ฟีเจอร์ทั้งหมด">
+      <div class="task-links">
+        <div><a href="#transcribe">ถอดเสียง</a></div>
+        <div><a href="#subtitles">คำบรรยายและการส่งออก</a></div>
+        <div><a href="#batch">คิวงานแบบแบตช์</a></div>
+        <div><a href="#edit">แก้ไขและตรวจสอบ</a></div>
+        <div><a href="#speakers">ป้ายผู้พูด</a></div>
+        <div><a href="#live">ถอดเสียงสด</a></div>
+        <div><a href="#search">ค้นหาและแชร์</a></div>
+        <div><a href="#links">ลิงก์วิดีโอ</a></div>
+        <div><a href="#languages">ภาษา</a></div>
+        <div><a href="#models">ระบบและโมเดลถอดเสียง</a></div>
+        <div><a href="#privacy">เป็นส่วนตัวตั้งแต่เริ่มใช้</a></div>
+        <div><a href="#recovery">งานยาวและการกู้งาน</a></div>
+        <div><a href="#network">มือถือและงานอัตโนมัติ</a></div>
+        <div><a href="#ai">เครื่องมือ AI เสริม</a></div>
+        <div><a href="#voice">เครื่องมือสร้างเสียงพูดเสริม</a></div>
+        <div><a href="#comfort">เครื่องมือทั่วไป</a></div>
+      </div>
+      <div class="versions"><a href="#whats-new">การพัฒนาแต่ละรุ่น</a><a translate="no" href="#v2-6">2.6</a><a translate="no" href="#v2-5">2.5</a><a translate="no" href="#v2-4">2.4</a><a translate="no" href="#v2-3">2.3</a><a translate="no" href="#v2-2">2.2</a><a translate="no" href="#v2-1">2.1</a><a translate="no" href="#v2-0">2.0</a><a translate="no" href="#v1"><bdi dir="ltr">1.x</bdi></a></div>
+    </nav>
+    <p class="key">“เฉพาะแอปรุ่นเต็ม” หมายถึงไม่มีใน<a href="/store/#editions">รุ่น Microsoft Store</a></p>
+    <p class="film-note">วิดีโอภาษาอังกฤษพร้อมคำบรรยาย YouTube จะโหลดเมื่อคุณกดเล่น</p>
+    <div class="abilities">
+<section class="ability" id="transcribe">
+  <h2>ถอดเสียง</h2>
+  <ul>
+    <li>ลากไฟล์เสียงหรือวิดีโอมาวาง</li>
+    <li><a href="#choose-an-audio-track">เลือกแทร็กเสียง</a></li>
+    <li>ถอดเสียงเฉพาะช่วงที่เลือก</li>
+    <li>เพิ่มเวลาประทับระดับคำ</li>
+    <li>ใช้พรอมต์และคำศัพท์เฉพาะช่วยให้สะกดถูก</li>
+    <li>ข้ามช่วงเงียบและตรวจจับวลีซ้ำ</li>
+    <li>ลดเสียงรบกวนพื้นหลัง (เลือกใช้ได้)</li>
+  </ul>
+</section>
+<section class="ability" id="subtitles">
+  <h2>คำบรรยายและการส่งออก</h2>
+  <ul>
+    <li><a href="#review-subtitle-quality">ตรวจสอบคุณภาพคำบรรยาย</a></li>
+    <li><a href="#adjust-subtitle-line-breaks">ปรับการแบ่งบรรทัดของคำบรรยาย</a></li>
+    <li>ฝังคำบรรยายลงในภาพของวิดีโอฉบับสำเนา</li>
+    <li>ส่งออกเป็น SRT, VTT, ASS, TXT, TSV, JSON, LRC, Markdown, DOCX หรือ PDF</li>
+    <li>ส่งออกไฟล์สำหรับ oTranscribe, ELAN, InqScribe หรือ Express Scribe</li>
+    <li>แปลงรูปแบบไฟล์ถอดเสียงที่มีอยู่</li>
+  </ul>
+  <a class="watch" href="https://www.youtube.com/watch?v=_1hDVodcx8w" data-tour-load="_1hDVodcx8w">
+        <span class="poster"><img src="/assets/tour/_1hDVodcx8w.webp" alt="" width="320" height="180" loading="lazy"><span aria-hidden="true">&#9654;</span></span>
+        <div class="watch-info"><div><strong>ทำให้คำบรรยายอ่านง่ายขึ้น</strong></div> <bdi translate="no">1:47</bdi></div>
+      </a>
+</section>
+<section class="ability" id="batch">
+  <h2>คิวงานแบบแบตช์</h2>
+  <ul>
+    <li>เพิ่มหลายไฟล์เข้าคิวพร้อมกัน</li>
+    <li>เฝ้าดูโฟลเดอร์ว่ามีไฟล์บันทึกใหม่หรือไม่</li>
+    <li>หยุดชั่วคราว ทำต่อ ยกเลิก หรือทำงานซ้ำ</li>
+    <li>ดูความเร็วและเวลาที่เหลือเมื่อใช้ faster-whisper</li>
+    <li><a href="#save-named-presets">บันทึกชุดการตั้งค่าพร้อมชื่อ</a></li>
+  </ul>
+  <a class="watch" href="https://www.youtube.com/watch?v=qR08jTIHiB0" data-tour-load="qR08jTIHiB0">
+        <span class="poster"><img src="/assets/tour/qR08jTIHiB0.webp" alt="" width="320" height="180" loading="lazy"><span aria-hidden="true">&#9654;</span></span>
+        <div class="watch-info"><div><strong>ถอดเสียงไฟล์เป็นชุด</strong></div> <bdi translate="no">0:28</bdi></div>
+      </a>
+</section>
+<section class="ability" id="edit">
+  <h2>แก้ไขและตรวจสอบ</h2>
+  <ul>
+    <li><a href="#see-why-a-line-is-flagged">ดูเหตุผลที่บรรทัดนั้นถูกทำเครื่องหมาย</a></li>
+    <li>ดูจากสีว่าโมเดลมั่นใจแค่ไหนในแต่ละคำ</li>
+    <li>ค้นหาและแทนที่ข้อความ</li>
+    <li>ลบคำฟุ่มเฟือย</li>
+    <li>แก้ไขเวลาประทับ</li>
+    <li>แยกหรือรวมช่วงคำบรรยาย</li>
+    <li>เปิดคำบรรยายใน Subtitle Edit (เลือกใช้ได้บน Windows) <small>เฉพาะแอปรุ่นเต็ม</small></li>
+    <li><a href="#edit-transcripts-with-undo-and-redo">แก้ไขข้อความถอดเสียง พร้อมเลิกทำและทำซ้ำ</a></li>
+    <li><a href="#compare-a-re-run">เปรียบเทียบผลจากการถอดเสียงใหม่</a></li>
+  </ul>
+</section>
+<section class="ability" id="speakers">
+  <h2>แยกผู้พูด (diarization)</h2>
+  <small>เฉพาะแอปรุ่นเต็ม</small>
+  <ul>
+    <li>แยกผู้พูดในไฟล์บันทึกแบบออฟไลน์</li>
+    <li>ตรวจหาจำนวนผู้พูดหรือกำหนดเอง 2 ถึง 10 คน</li>
+    <li>เปลี่ยนชื่อผู้พูดทั่วทั้งข้อความถอดเสียง</li>
+  </ul>
+</section>
+<section class="ability" id="live">
+  <h2>ถอดเสียงสด</h2>
+  <ul>
+    <li>ทำคำบรรยายสดจากไมโครโฟน</li>
+    <li>ทำคำบรรยายสดจากเสียงที่เล่นบน Windows</li>
+    <li>เลือกโมเดลแยกสำหรับถอดเสียงสด</li>
+    <li>บันทึกข้อความหรือเก็บเสียงเป็น WAV</li>
+    <li><a href="#interrupted-recordings">กู้ไฟล์บันทึกที่อัดค้าง</a></li>
+  </ul>
+</section>
+<section class="ability" id="search">
+  <h2>ค้นหาและแชร์</h2>
+  <ul>
+    <li>ค้นหาข้อความจากไฟล์ถอดเสียงที่บันทึกไว้</li>
+    <li>ข้ามไปยังบทที่สร้างอัตโนมัติ</li>
+    <li><a href="#read-and-export-paragraphs">อ่านและส่งออกย่อหน้า</a></li>
+    <li><a href="#share-a-transcript-as-one-web-page">แชร์ข้อความถอดเสียงเป็นหน้าเว็บเพจเดียว</a></li>
+    <li>ดูข้อความทีละคำตามจังหวะที่ VLC เล่น <small>เฉพาะแอปรุ่นเต็ม</small></li>
+  </ul>
+</section>
+<section class="ability" id="links">
+  <h2>ลิงก์วิดีโอ</h2>
+  <small>เฉพาะแอปรุ่นเต็ม</small>
+  <ul>
+    <li>ดาวน์โหลดเสียงหรือวิดีโอจากเว็บที่รองรับ</li>
+    <li>เลือกคุณภาพ รูปแบบ และช่วงเวลา</li>
+    <li><a href="#limit-download-speed">จำกัดความเร็วในการดาวน์โหลด</a></li>
+    <li>ใช้คำบรรยายที่มีอยู่</li>
+    <li>ถอดเสียงหลังดาวน์โหลด</li>
+    <li><a href="#make-subtitled-video">สร้างวิดีโอพร้อมคำบรรยาย</a></li>
+  </ul>
+  <a class="watch upright" href="https://www.youtube.com/watch?v=1Jih3YbyWJQ" data-tour-load="1Jih3YbyWJQ">
+        <span class="poster"><img src="/assets/tour/1Jih3YbyWJQ.webp" alt="" width="288" height="512" loading="lazy"><span aria-hidden="true">&#9654;</span></span>
+        <div class="watch-info"><div><strong>เปลี่ยนลิงก์เป็นวิดีโอพร้อมคำบรรยาย</strong></div> <bdi translate="no">0:20</bdi></div>
+      </a>
+</section>
+<section class="ability" id="languages">
+  <h2>ภาษา</h2>
+  <ul>
+    <li>เลือกภาษาหรือให้แอปตรวจหาอัตโนมัติ</li>
+    <li>ถอดเสียงสองภาษาในไฟล์บันทึกเดียว (ฟีเจอร์ทดลอง เฉพาะ faster-whisper)</li>
+    <li>แปลเสียงพูดเป็นภาษาอังกฤษด้วยโมเดล Whisper ที่รองรับ</li>
+    <li>ดูโมเดลแนะนำตามภาษา <small>เฉพาะแอปรุ่นเต็ม</small></li>
+  </ul>
+</section>
+<section class="ability" id="models">
+  <h2>ระบบและโมเดลถอดเสียง</h2>
+  <ul>
+    <li>เลือกระดับความแม่นยำให้เหมาะกับภาษาและหน่วยความจำ</li>
+    <li>ใช้ faster-whisper บน CPU</li>
+    <li>ใช้ CUDA บน GPU ของ NVIDIA หรือใช้ MLX บน Apple silicon <small>เฉพาะแอปรุ่นเต็ม</small></li>
+    <li>เลือกลองใช้ whisper.cpp หรือ Parakeet ได้ ยกเว้นในแอป Mac แบบแพ็กเกจ <small>เฉพาะแอปรุ่นเต็ม</small></li>
+    <li>ปรับเวลาประทับระดับคำให้แม่นขึ้นหรือแยกเสียงคนออกจากเสียงอื่น (เลือกใช้ได้บน Windows หรือเมื่อรันจากซอร์สโค้ด) <small>เฉพาะแอปรุ่นเต็ม</small></li>
+  </ul>
+</section>
+<section class="ability" id="privacy">
+  <h2>เป็นส่วนตัวตั้งแต่เริ่มใช้</h2>
+  <ul>
+    <li>ทำงานออฟไลน์ได้หลังตั้งค่าโมเดล</li>
+    <li>ตรวจสอบการใช้งานเครือข่าย</li>
+    <li>ปิดสถิติการใช้งานได้ (รุ่น Microsoft Store ปิดไว้อยู่แล้ว)</li>
+    <li>หากเลือกถอดเสียงด้วย Gemini หรือ Google Cloud แอปจะอัปโหลดเสียง <small>เฉพาะแอปรุ่นเต็ม</small></li>
+  </ul>
+  <a class="watch upright" href="https://www.youtube.com/watch?v=rc_vORc1-i8" data-tour-load="rc_vORc1-i8">
+        <span class="poster"><img src="/assets/tour/rc_vORc1-i8.webp" alt="" width="288" height="512" loading="lazy"><span aria-hidden="true">&#9654;</span></span>
+        <div class="watch-info"><div><strong>เก็บไฟล์บันทึกเสียงไว้เป็นส่วนตัว</strong></div> <bdi translate="no">0:23</bdi></div>
+      </a>
+</section>
+<section class="ability" id="recovery">
+  <h2>งานยาวและการกู้งาน</h2>
+  <ul>
+    <li><a href="#keep-recording-while-the-screen-is-off">บันทึกเสียงต่อได้แม้ปิดหน้าจอ</a></li>
+    <li>ถอดเสียงทั้งไฟล์ต่อจากจุดที่ faster-whisper บันทึกไว้และยังใช้ได้</li>
+    <li><a href="#recover-audio-from-damaged-files">กู้คืนเสียงจากไฟล์ที่เสียหาย</a></li>
+    <li><a href="#retry-with-a-smaller-model">ลองใหม่ด้วยโมเดลขนาดเล็กลง</a></li>
+    <li><a href="#choose-a-drive-for-models-and-temporary-files">เลือกไดรฟ์เก็บโมเดลและไฟล์ชั่วคราว</a> <small>เฉพาะแอปรุ่นเต็ม</small></li>
+    <li><a href="#limit-gpu-temperature">จำกัดอุณหภูมิ GPU ของ NVIDIA</a> <small>เฉพาะแอปรุ่นเต็ม</small></li>
+  </ul>
+</section>
+<section class="ability" id="network">
+  <h2>มือถือและงานอัตโนมัติ</h2>
+  <small>เฉพาะแอปรุ่นเต็ม</small>
+  <ul>
+    <li>ส่งไฟล์ผ่านลิงก์ QR บน Wi-Fi ที่เชื่อถือได้</li>
+    <li>เปิดใช้รหัสผ่านหรือ HTTPS</li>
+    <li>ใช้ API จัดการงานหรือระบบถอดเสียงที่เข้ากันได้กับ OpenAI</li>
+    <li><a href="#transcribe-with-an-ai-assistant">ถอดเสียงด้วยผู้ช่วย AI</a></li>
+    <li>เลือกส่งโน้ตไปยัง Obsidian หรือเรียกเว็บฮุกได้</li>
+  </ul>
+</section>
+<section class="ability" id="ai">
+  <h2>เครื่องมือ AI เสริม</h2>
+  <small>เฉพาะแอปรุ่นเต็ม</small>
+  <ul>
+    <li>สรุปข้อความถอดเสียงและลิสต์งานที่ต้องทำ</li>
+    <li>ถามคำถามเกี่ยวกับไฟล์บันทึก</li>
+    <li>สร้างคำบรรยาย SRT สองภาษา</li>
+    <li>รันบนเครื่องด้วยซอฟต์แวร์เสริมหรือส่งข้อความไปยังผู้ให้บริการของคุณ</li>
+  </ul>
+</section>
+<section class="ability" id="voice">
+  <h2>เครื่องมือสร้างเสียงพูดเสริม</h2>
+  <small>เฉพาะแอปรุ่นเต็ม</small>
+  <ul>
+    <li>ให้ Kokoro อ่านออกเสียงข้อความแบบออฟไลน์</li>
+    <li>ออกแบบเสียงหรือโคลนเสียงโดยได้รับอนุญาต (บน Windows หรือเมื่อรันจากซอร์สโค้ด)</li>
+    <li>ให้แอปอ่านออกเสียงข้อความยาวต่อจากจุดเดิม</li>
+  </ul>
+</section>
+<section class="ability" id="comfort">
+  <h2>เครื่องมือทั่วไป</h2>
+  <ul>
+    <li>เลือกภาษาเมนูได้ 42 ภาษา (บน Linux ภาษาที่ใช้ได้อาจต่างกัน)</li>
+    <li>สลับธีมสว่าง มืด หรือตามระบบ</li>
+    <li>ใช้แป้นพิมพ์ลัด</li>
+    <li>ดูสถิติการถอดเสียง</li>
+    <li>ดูความคืบหน้าบนแถบงาน Windows หรือรับการแจ้งเตือนบน Mac</li>
+    <li>ถอดเสียงผ่านบรรทัดคำสั่ง (เมื่อรันจากซอร์สโค้ด)</li>
+  </ul>
+</section>
+    </div>
+  </div>
+  <section class="section whatsnew" id="whats-new" aria-labelledby="growth">
+    <div class="wrap">
+      <h2 id="growth">การพัฒนาแต่ละรุ่น</h2>
+      <div data-release="2.6.0">
+        <header class="section-head" id="v2-6">
+          <h2 id="new-title">มีอะไรใหม่ใน 2.6 <span class="h2-soft">ตั้งแต่การบันทึกเสียงจนถึงคำบรรยายฉบับสมบูรณ์</span></h2>
+        <time class="release-date" dir="ltr" translate="no" datetime="2026-12-16">2026-12-16</time>
+        </header>
+        <div class="new-grid">
+          <article class="new-card" data-release-feature="recording-recovery" id="interrupted-recordings">
+            <h3>การบันทึกเสียงที่หยุดกลางคัน</h3>
+            <p>หลังจากโปรแกรมขัดข้อง ให้เปิดแท็บ <b>สด</b> แล้วมองหาวันที่และระยะเวลาของการบันทึกเสียง เปิดโฟลเดอร์เพื่อดูข้อความที่บันทึกไว้ หรือบันทึกสำเนาไฟล์เสียงเพื่อนำไปถอดเสียง</p>
+          </article>
+          <article class="new-card" data-release-feature="storage-drive" id="choose-a-drive-for-models-and-temporary-files">
+            <h3>เลือกไดรฟ์สำหรับเก็บโมเดลและไฟล์ชั่วคราว</h3>
+            <p>เลือกไดรฟ์ใน <b>เริ่มต้นอย่างรวดเร็ว</b> หากต้องการย้ายไฟล์ที่มีอยู่ ให้เลือก <b>การตั้งค่าขั้นสูง → ย้ายไฟล์…</b> แล้วเปิดแอปใหม่หากมีข้อความแจ้งให้ทำ</p>
+          </article>
+          <article class="new-card" data-release-feature="flagged-lines" id="see-why-a-line-is-flagged">
+            <h3>ดูเหตุผลที่บรรทัดนั้นถูกทำเครื่องหมาย</h3>
+            <p>เลื่อนตัวชี้เมาส์ไปที่บรรทัดที่ถูกทำเครื่องหมาย หรือใช้แป้นพิมพ์เลือกบรรทัดนั้น ปุ่ม F8 จะเลื่อนไปตามผลการค้นหาปัจจุบัน</p>
+          </article>
+          <article class="new-card" id="keep-recording-while-the-screen-is-off">
+            <h3>บันทึกเสียงต่อได้แม้ปิดหน้าจอ</h3>
+            <p>แอปจะขอให้คอมพิวเตอร์ไม่เข้าสู่โหมดพักขณะทำงาน แอปจะแสดงคำเตือนหากการบันทึกเสียงอาจมีบางช่วงขาดหายไป</p>
+          </article>
+          <article class="new-card">
+            <h3>คัดลอกข้อความถอดเสียงทั้งหมด</h3>
+            <p>เลือก <b>ส่งออกย่อหน้า → คัดลอกข้อความถอดเสียงทั้งหมด</b> ข้อความที่คัดลอกจะรวมชื่อผู้พูด การแก้ไขที่ยังไม่ได้บันทึก และบรรทัดที่ถูกซ่อนจากผลการค้นหา</p>
+          </article>
+          <article class="new-card" id="adjust-subtitle-line-breaks">
+            <h3>ปรับการแบ่งบรรทัดของคำบรรยาย</h3>
+            <p>ดูตัวอย่างและปรับใช้การแบ่งบรรทัดใน SRT, WebVTT และ ASS โดยไม่เปลี่ยนเวลาแสดงคำบรรยาย คุณสามารถเลิกทำการเปลี่ยนแปลงได้</p>
+          </article>
+          <article class="new-card" id="retry-with-a-smaller-model">
+            <h3>ลองใหม่ด้วยโมเดลขนาดเล็กลง</h3>
+            <p>เมื่อเกิดข้อผิดพลาดเกี่ยวกับหน่วยความจำ แอปอาจเสนอให้ใช้โมเดล Whisper ขนาดเล็กลง ยืนยันเพื่อเริ่มงานถอดเสียงใหม่โดยใช้ชื่อไฟล์ผลลัพธ์ใหม่ ข้อความที่บันทึกไว้จะยังคงอยู่</p>
+          </article>
+          <article class="new-card">
+            <h3>ทำงานต่อจากที่ค้างไว้</h3>
+            <p>แอปจะตรวจสอบว่าความคืบหน้าที่บันทึกไว้ยังตรงกับไฟล์บันทึกเสียงหรือไม่ หากการบันทึกผลขัดแย้งกับไฟล์ที่มีการแก้ไขจากที่อื่น ให้ตรวจสอบคิวงานเพื่อหาข้อความถอดเสียงที่กู้คืนไว้</p>
+          </article>
+        </div>
+      </div>
+      <div class="release-gap">
+        <header class="section-head" id="v2-5">
+          <h2 id="previous-release-title">มีอะไรใหม่ใน 2.5 <span class="h2-soft">ทำงานกับข้อความถอดเสียงได้หลากหลายยิ่งขึ้น</span></h2>
+        <time class="release-date" dir="ltr" translate="no" datetime="2026-11-26">2026-11-26</time>
+          <p class="section-lede">เลือกแทร็กเสียง กู้คืนเสียงจากไฟล์บันทึกเสียงที่เสียหาย และแก้ไขหรือเปรียบเทียบข้อความถอดเสียง รุ่นนี้ยังเพิ่มการเชื่อมต่อกับผู้ช่วย AI ผ่านระบบภายในเครื่องและการจำกัดอุณหภูมิ GPU พร้อมแก้ไขข้อบกพร่องกว่า 60 รายการ</p>
+        </header>
+        <div class="new-grid">
+          <article class="new-card" id="choose-an-audio-track">
+            <h3>เลือกแทร็กเสียง</h3>
+            <p>หากไฟล์มีแทร็กเสียงหลายแทร็ก ให้เลือกแทร็กที่ต้องการถอดเสียง เช่น แทร็กเสียงภาษาต้นฉบับหรือแทร็กเสียงพากย์</p>
+          </article>
+          <article class="new-card" id="recover-audio-from-damaged-files">
+            <h3>กู้คืนเสียงจากไฟล์ที่เสียหาย</h3>
+            <p>บันทึกส่วนของเสียงที่ยังอ่านได้เป็นไฟล์สำเนาชั่วคราว แล้วเลือกว่าจะลองถอดเสียงจากไฟล์นี้อีกครั้งหรือไม่</p>
+          </article>
+          <article class="new-card" id="edit-transcripts-with-undo-and-redo">
+            <h3>แก้ไขข้อความถอดเสียง พร้อมเลิกทำและทำซ้ำ</h3>
+            <p>เลิกทำหรือทำซ้ำการแก้ไขในหน้าต่างดูข้อความถอดเสียง แบ่งคำบรรยาย ณ ตำแหน่งข้อความที่เลือก หรือรวมคำบรรยายที่อยู่ติดกันและสามารถรวมได้</p>
+          </article>
+          <article class="new-card" id="read-and-export-paragraphs">
+            <h3>อ่านและส่งออกย่อหน้า</h3>
+            <p>สลับไปที่มุมมองการอ่านเพื่ออ่านข้อความถอดเสียงแบบแบ่งย่อหน้า และบันทึกข้อความในรูปแบบย่อหน้าเดิมเป็นข้อความธรรมดาหรือ Markdown ได้</p>
+          </article>
+          <article class="new-card" id="compare-a-re-run">
+            <h3>เปรียบเทียบผลจากการถอดเสียงใหม่</h3>
+            <p>ถอดเสียงจากไฟล์เดิมด้วยชุดการตั้งค่าอีกชุด เปรียบเทียบผลทั้งสองชุดแบบเคียงข้างกัน แล้วทำเครื่องหมายผลลัพธ์ที่คุณต้องการ</p>
+          </article>
+          <article class="new-card" id="transcribe-with-an-ai-assistant">
+            <h3>ถอดเสียงด้วยผู้ช่วย AI</h3>
+            <p>เชื่อมต่อผู้ช่วย AI ที่รองรับผ่านเซิร์ฟเวอร์ MCP ในเครื่อง ผู้ช่วย AI สามารถขอให้ Whisper Transcriber Suite ถอดเสียงไฟล์ที่คุณอนุญาตให้เข้าถึงได้</p>
+          </article>
+          <article class="new-card" id="limit-gpu-temperature">
+            <h3>จำกัดอุณหภูมิ GPU</h3>
+            <p>กำหนดขีดจำกัดอุณหภูมิ แอปจะลดภาระการทำงานของการ์ดจอ NVIDIA ที่รองรับเมื่ออุณหภูมิสูงขึ้น โดยยังถอดเสียงต่อไป</p>
+          </article>
+          <article class="new-card">
+            <h3>อัปเดตการดาวน์โหลดจาก YouTube</h3>
+            <p>ตัวดาวน์โหลดที่อัปเดตแล้วตรวจสอบได้ดีขึ้นว่ามีรูปแบบวิดีโอและเสียงใดให้ดาวน์โหลดจาก YouTube</p>
+          </article>
+        </div>
+      </div>
+      <header class="section-head release-gap" id="v2-4">
+        <h2>มีอะไรใหม่ใน 2.4 <span class="h2-soft">บันทึกการตั้งค่าและตรวจสอบคำบรรยายของคุณ</span></h2>
+        <time class="release-date" dir="ltr" translate="no" datetime="2026-11-15">2026-11-15</time>
+      </header>
+      <div class="new-grid">
+        <article class="new-card" id="save-named-presets">
+          <h3>บันทึกชุดการตั้งค่าพร้อมชื่อ</h3>
+          <p>บันทึกตัวเลือกการถอดเสียง ภาษา และโมเดลรวมกันเป็นชุดการตั้งค่าที่ตั้งชื่อไว้ แล้วเลือกใช้ชุดนั้นสำหรับงานอื่น</p>
+        </article>
+        <article class="new-card" id="review-subtitle-quality">
+          <h3>ตรวจสอบคุณภาพคำบรรยาย</h3>
+          <p>ตรวจหาคำบรรยายที่อ่านยากหรือมีเวลาแสดงไม่เหมาะสม เลือกรายการปัญหาที่พบเพื่อข้ามไปยังคำบรรยายนั้นในหน้าต่างแสดงข้อความถอดเสียง</p>
+        </article>
+        <article class="new-card" id="limit-download-speed">
+          <h3>จำกัดความเร็วในการดาวน์โหลด</h3>
+          <p>กำหนดขีดจำกัดความเร็วในการดาวน์โหลดวิดีโอ เสียง และคำบรรยายที่รองรับ แอปจะจำค่าที่คุณเลือกไว้</p>
+        </article>
+        <article class="new-card">
+          <h3>เก็บงานที่เสร็จแล้ว</h3>
+          <p>เมื่องานถอดเสียงที่หยุดกลางคันสามารถทำต่อได้ แอปจะเก็บไฟล์ที่ทำเสร็จแล้วไว้และใช้การตั้งค่าจากงานครั้งเดิม</p>
+        </article>
+      </div>
+      <header class="section-head sr release-gap" id="v2-3">
+        <h2 id="release-history-title">มีอะไรใหม่ใน 2.3 <span class="h2-soft">ภาษาของคุณ Mac ของคุณ และแอปอื่น ๆ ของคุณ</span></h2>
+        <time class="release-date" dir="ltr" translate="no" datetime="2026-10-30">2026-10-30</time>
+        <p class="section-lede">มีปุ่มเลือกภาษาเหนือแถบแท็บ ใช้ Whisper บน GPU ของ Mac ที่ใช้ชิป M-series ได้ ส่งข้อความถอดเสียงไปยัง Obsidian หรือ n8n ได้ มีเซิร์ฟเวอร์ในตัวที่ปลอดภัยยิ่งขึ้น และแก้ไขข้อบกพร่องกว่า 107 รายการ</p>
+      </header>
+
+      <div class="new-grid">
+        <article class="new-card sr">
+          <h3>ปุ่มเปลี่ยนภาษา</h3>
+          <p>ปุ่มรูปโลกเหนือแท็บแสดงภาษาที่แอปกำลังใช้อยู่ และเปิดรายการทุกภาษาโดยแสดงชื่อภาษาในภาษานั้นเอง ตอนนี้ภาษาเปอร์เซีย อาหรับ และฮีบรูใช้งานบน macOS ได้แล้ว รวมถึงภาษาเปอร์เซียและอาหรับบน Linux</p>
+        </article>
+        <article class="new-card sr">
+          <h3>Whisper บน GPU ของ Mac</h3>
+          <p>บน Mac ที่ใช้ชิป M-series Whisper ทำงานบนชิปกราฟิกผ่าน MLX ของ Apple โดยระบบจะเลือกให้อัตโนมัติเมื่อโมเดลมีเวอร์ชัน MLX หากต้องการปิดการใช้งานนี้ ให้เลือก Faster-Whisper ในรายการเอนจิน</p>
+        </article>
+        <article class="new-card sr">
+          <h3>ส่งข้อความถอดเสียงไปยังแอปอื่น</h3>
+          <p>เมื่องานเสร็จ ข้อความถอดเสียงสามารถบันทึกเป็นโน้ตในคลัง Obsidian ของคุณ และส่งข้อความสั้น ๆ ไปยังที่อยู่เว็บ เช่น webhook ของ n8n ได้ เปิดใช้งานได้ที่ <em>การตั้งค่าขั้นสูง → ลักษณะการทำงานของแอป</em></p>
+        </article>
+        <article class="new-card sr">
+          <h3>เซิร์ฟเวอร์ในตัวที่ปลอดภัยขึ้น</h3>
+          <p>ลิงก์ที่ส่งไปยังเซิร์ฟเวอร์การเข้าถึงทางเว็บ / LAN จะถูกดาวน์โหลดผ่านระบบป้องกันที่ปฏิเสธที่อยู่ภายในเครือข่ายของคุณ และจะหน่วงเวลาการลองรหัสผ่านผิดหลังจากลองครบ five ครั้ง</p>
+        </article>
+        <article class="new-card sr">
+          <h3>การดาวน์โหลดไม่กระทบไฟล์เดิม</h3>
+          <p>หากมีไฟล์ชื่อเดียวกันอยู่ในโฟลเดอร์แล้ว ไฟล์ที่ดาวน์โหลดใหม่จะถูกบันทึกเป็น <em>Title (1)</em> โดยไม่แตะต้องไฟล์เดิม ชื่อเรื่องที่ยาวมากจะไม่ทำให้การดาวน์โหลดล้มเหลวอีกต่อไป</p>
+        </article>
+        <article class="new-card sr">
+          <h3>คำบรรยายสดที่ไม่หายเมื่อโปรแกรมขัดข้อง</h3>
+          <p>ทุกประโยคที่เสร็จสมบูรณ์ในแท็บสดจะถูกบันทึกลงดิสก์ก่อนแสดงผล ดังนั้นหากโปรแกรมขัดข้องหรือไฟดับก่อนที่คุณจะบันทึก ข้อความจะไม่สูญหายอีกต่อไป บน Mac แท็บสดจะอธิบายเรื่องสิทธิ์การใช้ไมโครโฟนเมื่อเริ่มรับเสียงครั้งแรก</p>
+        </article>
+        <article class="new-card sr">
+          <h3>ใช้ Groq ได้ในคลิกเดียว</h3>
+          <p>กด <em>ใช้ Groq</em> ที่ <em>การตั้งค่าขั้นสูง → AI</em> แล้วเพิ่มคีย์ Groq ฟรีของคุณ เพื่อสร้างสรุปและคำแปลด้วยโมเดลออนไลน์ที่รวดเร็ว ตอนนี้ตัวเลือก <em>คุณภาพดีที่สุด</em> สำหรับภาษาเปอร์เซียใช้โมเดลที่ฝึกมาสำหรับภาษาเปอร์เซียโดยเฉพาะ</p>
+        </article>
+      </div>
+      <header class="section-head sr release-gap" id="v2-2">
+        <h2>มีอะไรใหม่ใน 2.2 <span class="h2-soft">ตัวเลือกที่ใช้ง่ายขึ้นและโมเดลสำหรับภาษาของคุณ</span></h2>
+        <time class="release-date" dir="ltr" translate="no" datetime="2026-10-22">2026-10-22</time>
+      </header>
+      <div class="new-grid">
+        <article class="new-card sr">
+          <h3>แท็บถอดเสียงที่ง่ายขึ้น</h3>
+          <p>เลือก<em>ความแม่นยำ</em> (เร็ว สมดุล หรือดีที่สุด) แล้วแอปจะเลือกโมเดลที่เหมาะกับภาษาและคอมพิวเตอร์ของคุณ พร้อมแสดงขนาดดาวน์โหลด ผู้พูด เวลาประทับระดับคำ คำแปลภาษาอังกฤษ ช่วงเวลา และภาษาผสมอยู่ใต้<em>ตัวเลือกเพิ่มเติม</em> การติดตั้งใหม่เริ่มด้วย Large v3 Turbo: เร็วกว่า Large v3 หลายเท่าโดยแม่นยำเกือบเท่ากัน</p>
+        </article>
+        <article class="new-card sr">
+          <h3>โมเดลที่ฝึกมาสำหรับภาษาเดียว</h3>
+          <p>เลือกภาษาเปอร์เซีย จีน ญี่ปุ่น เยอรมัน ไทย สวีเดน หรือฮีบรู แล้วแอปจะแนะนำโมเดลที่สร้างมาสำหรับภาษานั้น พร้อมตัวเลขความแม่นยำจากผู้เผยแพร่เอง ขนาด และไลเซนส์ และมีปุ่ม<em>ใช้งาน</em></p>
+        </article>
+        <article class="new-card sr">
+          <h3>ใช้จากโทรศัพท์ของคุณ</h3>
+          <p>เปิด<em>แชร์บนเครือข่ายในบ้าน</em>ในแท็บการเข้าถึงทางเว็บ / LAN สแกนคิวอาร์โค้ด แล้วส่งไฟล์บันทึกเสียงจากโทรศัพท์บน Wi-Fi เดียวกัน หน้านี้มีปุ่มใหญ่พอให้กดด้วยนิ้วโป้ง และให้พีซีเป็นฝ่ายถอดเสียง</p>
+        </article>
+        <article class="new-card sr">
+          <h3>หน้าต่างแบบขวาไปซ้าย</h3>
+          <p>เมื่อใช้หน้าจอภาษาเปอร์เซีย อาหรับ หรือฮีบรู แท็บ รายการ กล่องโต้ตอบ และช่องติ๊กจะกลับด้านเพื่อให้อ่านหน้าต่างจากขวา ส่วนเส้นทางไฟล์ ลิงก์ และตัวเลขยังอ่านจากซ้ายไปขวาเหมือนเดิม</p>
+        </article>
+        <article class="new-card sr">
+          <h3>สองภาษาในการบันทึกเดียว</h3>
+          <p>ทดลอง: ช่องติ๊กใต้<em>ตัวเลือกเพิ่มเติม</em>พร้อมตัวเลือกภาษาที่สอง สำหรับเสียงที่สลับไปมาระหว่างสองภาษา แต่ละช่วงจะถูกเขียนเป็นภาษาที่ได้ยิน ไม่ถูกแปลเป็นภาษาใดภาษาหนึ่ง</p>
+        </article>
+        <article class="new-card sr">
+          <h3>แบบฟอร์มดาวน์โหลดแบบกะทัดรัด</h3>
+          <p>ลิงก์ โฟลเดอร์ ตัวเลือกคุณภาพ และช่องติ๊กหลังดาวน์โหลดรวมอยู่ในไม่กี่บรรทัด คุกกี้การเข้าสู่ระบบและช่วงเวลาย้ายไปอยู่ใต้<em>ตัวเลือกเพิ่มเติม</em> ซึ่งจะเปิดเองเมื่อกำหนดช่วงเวลา</p>
+        </article>
+        <article class="new-card sr">
+          <h3>ลองใช้ในเบราว์เซอร์ของคุณ</h3>
+          <p>ไม่ต้องติดตั้ง: ไฟล์สั้น (ไม่เกิน 10 นาที บนโทรศัพท์ 5 นาที) ถูกถอดเสียงด้วยโมเดล Whisper ขนาดเล็กในแท็บเบราว์เซอร์ของคุณ แล้วคุณบันทึกเป็น TXT, SRT หรือ VTT เสียงของคุณไม่เคยออกจากอุปกรณ์ <a href="/th/try/">ลองเลย</a></p>
+        </article>
+        <article class="new-card sr">
+          <h3>ครบ 42 ภาษา แก้บั๊ก 35 รายการ</h3>
+          <p>ข้อความทุกข้อความของแอปแปลครบทั้ง 42 ภาษาของหน้าจอ และแก้บั๊กไป 35 รายการ หลายรายการเพื่อรักษาการตั้งค่า ประวัติ และงานที่เสร็จแล้วของคุณให้ปลอดภัย</p>
+        </article>
+      </div>
+      <header class="section-head sr release-gap" id="v2-1">
+        <h2>มีอะไรใหม่ใน 2.1 <span class="h2-soft">แอปในภาษาของคุณ</span></h2>
+        <time class="release-date" dir="ltr" translate="no" datetime="2026-10-12">2026-10-12</time>
+      </header>
+      <div class="new-grid">
+        <article class="new-card sr">
+          <h3>แอปในภาษาของคุณ</h3>
+          <p>เมนู ปุ่ม และข้อความมี 42 ภาษา (39 ภาษาบน macOS และ Linux) แอปใช้ภาษาของระบบคุณ หรือเลือกเองใน<em>การตั้งค่าขั้นสูง</em> ทุกภาษายกเว้นอังกฤษเป็นการแปลด้วยเครื่อง และมีป้ายบอกไว้</p>
+        </article>
+        <article class="new-card sr">
+          <h3>ป้ายกำกับผู้พูดที่คุณวางใจได้</h3>
+          <p>ชื่อผู้พูดตอนนี้สามารถครอบคลุมถึงท้ายบันทึกยาว การตรวจจับผู้พูดจะไม่ทำให้การถอดเสียงแครชได้อีกต่อไป และข้าง <em>ระบุผู้พูด</em> คุณสามารถตั้งค่าจำนวนคนที่พูดได้ (2 ถึง 10) แทนการปล่อยไว้เป็นอัตโนมัติ</p>
+        </article>
+        <article class="new-card sr">
+          <h3>ผลงานของคุณปลอดภัยยิ่งขึ้น</h3>
+          <p>ข้อความถอดเสียง การส่งออก และคำบรรยายจะถูกเขียนลงดิสก์อย่างสมบูรณ์ก่อนจะแทนที่ไฟล์เก่า ดังนั้นไฟดับจะไม่ทิ้งไฟล์ว่างไว้ การถอดเสียงที่ตัวประมวลผลหยุดทำงานหลังจากเขียนไฟล์ทั้งหมดเสร็จแล้วจะถูกนับว่าเสร็จสิ้น</p>
+        </article>
+        <article class="new-card sr">
+          <h3>ฟีเจอร์ออนไลน์บนทุก Mac</h3>
+          <p>การตรวจสอบอัปเดต รายงานปัญหา และการค้นหาเว็บอื่นๆ จะไม่ล้มเหลวพร้อมข้อความ <em>certificate verify failed</em> อีกต่อไป</p>
+        </article>
+      </div>
+      <header class="section-head sr release-gap" id="v2-0">
+        <h2>มีอะไรใหม่ใน 2.0 <span class="h2-soft">ติดตามความคืบหน้าและแชร์ผลลัพธ์</span></h2>
+        <time class="release-date" dir="ltr" translate="no" datetime="2026-10-10">2026-10-10</time>
+      </header>
+      <div class="new-grid">
+        <article class="new-card sr">
+          <h3>ความเร็วและเวลาที่เหลือ</h3>
+          <p>แท็บคิวการถอดเสียงจะแสดงความเร็วในการถอดเสียงแต่ละครั้งและเวลาที่เหลือโดยประมาณ ตัวอย่างเช่น <em>ประมาณ 4.8x เหลือ 6 นาที</em> การ์ดผลลัพธ์จะรายงานความเร็ว โมเดล และอุปกรณ์เมื่องานเสร็จสิ้น</p>
+          <figure class="new-shot"><img src="/assets/shots/queue-640.webp" alt="แท็บคิวการถอดเสียงพร้อมคอลัมน์ความเร็วและเวลาที่เหลือ แสดงประมาณ 6.8x เหลือ 2 นาที สำหรับงานที่กำลังทำงานอยู่" width="640" height="362" loading="lazy" decoding="async"></figure>
+        </article>
+        <article class="new-card sr" id="make-subtitled-video">
+          <h3>สร้างวิดีโอพร้อมคำบรรยาย</h3>
+          <p>ทำเครื่องหมายที่แท็บดาวน์โหลดวิดีโอ แล้วลิงก์จะกลายเป็น <code>&lt;title&gt;-subbed.mp4</code> พร้อมเบิร์นคำบรรยายลงไป: ดาวน์โหลด ถอดเสียง และเบิร์นเป็นงานในคิวเดียวพร้อมความคืบหน้าและปุ่มยกเลิกที่ใช้งานได้ ไฟล์ดาวน์โหลดและข้อความถอดเสียงจะถูกเก็บไว้</p>
+          <figure class="new-shot"><img src="/assets/shots/download-640.webp" alt="แท็บ “ดาวน์โหลดวิดีโอ”: ลิงก์วิดีโอ โฟลเดอร์ ตัวเลือกคุณภาพ “ถอดเสียงหลังดาวน์โหลด” “สร้างวิดีโอพร้อมคำบรรยาย” และ “ตัวเลือกเพิ่มเติม”" width="640" height="362" loading="lazy" decoding="async"></figure>
+        </article>
+        <article class="new-card sr" id="share-a-transcript-as-one-web-page">
+          <h3>แชร์ข้อความถอดเสียงเป็นหน้าเว็บเพจเดียว</h3>
+          <p>บันทึกข้อความถอดเสียงที่เสร็จแล้วเป็นไฟล์ <code>.html</code> ไฟล์เดียวที่เปิดได้ในเบราว์เซอร์ใดๆ โดยไม่ต้องติดตั้งและไม่ต้องเชื่อมต่ออินเทอร์เน็ต: พร้อมไทม์สแตมป์ ผู้พูด บท และกล่องค้นหา คลิกที่คำใดคำหนึ่งแล้วสื่อจะเล่นจากจุดนั้น</p>
+        </article>
+        <article class="new-card sr">
+          <h3>ทำงานออฟไลน์ ที่มองเห็นได้</h3>
+          <p>ไฟล์ → ทำงานออฟไลน์ จะปิดกั้นฟีเจอร์ออนไลน์และการตรวจสอบอัตโนมัติ เลือก <em>ตรวจสอบออฟไลน์ตอนนี้</em> เพื่อยืนยัน คุณยังเปิดการแชร์ผ่านเครือข่ายภายในไว้ได้</p>
+        </article>
+        <article class="new-card sr">
+          <h3>แปลเสียงพูดเป็นภาษาอังกฤษ</h3>
+          <p>ตัวเลือก <em>ผลลัพธ์: คำแปลภาษาอังกฤษ</em> จะเปลี่ยนเสียงพูดที่ไม่ใช่ภาษาอังกฤษให้เป็นคำบรรยายภาษาอังกฤษในครั้งเดียว โดยใช้ภารกิจการแปลของ Whisper เอง โดยค่าเริ่มต้นจะปิดอยู่และไม่พร้อมใช้งานสำหรับทุกเอนจินหรือโมเดล</p>
+        </article>
+        <article class="new-card sr">
+          <h3>Mac ที่ใช้แล้วรู้สึกเหมือน Mac</h3>
+          <p>เมนูแอปที่มีการตั้งค่า (Command-comma), ธีมสว่างและธีมมืดที่เป็นไปตาม macOS, ฟอนต์ของระบบ, ไฟล์ที่เปิดจาก Finder หรือวางบนไอคอน Dock, และการแจ้งเตือนเมื่องานเสร็จสิ้นขณะที่แอปอยู่เบื้องหลัง</p>
+        </article>
+        <article class="new-card sr">
+          <h3>ความคืบหน้าบน Taskbar และแถบหัวเรื่องธีมมืด</h3>
+          <p>ปุ่ม Taskbar จะแสดงความคืบหน้า จำนวนงานที่อยู่ในคิวและกำลังทำงาน และจะกะพริบเมื่องานเสร็จสิ้น แถบหัวเรื่องจะเป็นไปตามธีมมืด และข้อความจะคมชัดที่การปรับสเกลการแสดงผล 125% และ 150%</p>
+        </article>
+        <article class="new-card sr">
+          <h3>เริ่มต้นอย่างรวดเร็วและคลิปตัวอย่าง</h3>
+          <p>การติดตั้งใหม่จะถามภาษาของคุณ เร็ว หรือ คุณภาพดีที่สุด และโฟลเดอร์ พร้อมทั้งแสดงขนาดโมเดลก่อนที่จะดาวน์โหลดสิ่งใด คลิปสาธารณสมบัติความยาว 18 วินาทีช่วยให้คุณเห็นผลการถอดเสียงจริงก่อนที่คุณจะเลือกไฟล์ของคุณเอง</p>
+        </article>
+      </div>
+      <p class="feature-more sr">อีกหนึ่งฟีเจอร์ใหม่ใน 2.0: Text to เสียงพูด อ่านข้อความได้สูงสุด 100,000 ตัวอักษรทีละส่วน ปุ่ม <em>อัปเดต</em> จะรีเฟรชตัวดาวน์โหลดวิดีโอโดยไม่ต้องใช้สิทธิ์ผู้ดูแลระบบ และแถบอัปเดตแบบเงียบๆ จะมาแทนที่กล่องโต้ตอบการอัปเดต แท็บ Video Tiling ถูกนำออกแล้ว รายละเอียดทั้งหมดอยู่ใน<a href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/CHANGELOG.md" rel="noopener">บันทึกการเปลี่ยนแปลง</a></p>
+      <h2 id="v1" class="release-gap" translate="no"><bdi dir="ltr">1.x</bdi></h2>
+      <ol class="milestones">
+        <li><bdi translate="no">1.9.3</bdi> <time dir="ltr" translate="no" datetime="2026-09-27">2026-09-27</time> <span>ดาวน์โหลดเฉพาะวิดีโอตามลิงก์ ไม่ใช่ทั้งเพลย์ลิสต์</span></li>
+        <li><bdi translate="no">1.9.1</bdi> <time dir="ltr" translate="no" datetime="2026-09-24">2026-09-24</time> <span>แก้ปัญหาการดาวน์โหลดวิดีโอในแอป Mac</span></li>
+        <li><bdi translate="no">1.9.0</bdi> <time dir="ltr" translate="no" datetime="2026-09-23">2026-09-23</time> <span>เลือกโมเดลถอดเสียงสดและใช้เสียงสำเร็จรูป</span></li>
+        <li><bdi translate="no">1.8.0</bdi> <time dir="ltr" translate="no" datetime="2026-08-23">2026-08-23</time> <span>เครื่องมือ AI ออนไลน์แบบเลือกใช้ได้</span></li>
+        <li><bdi translate="no">1.7.0</bdi> <time dir="ltr" translate="no" datetime="2026-08-15">2026-08-15</time> <span>สำรองการตั้งค่า</span></li>
+        <li><bdi translate="no">1.6.0</bdi> <time dir="ltr" translate="no" datetime="2026-08-12">2026-08-12</time> <span>ถอดเสียงสดและลดเสียงรบกวนตามสภาพเสียง</span></li>
+        <li><bdi translate="no">1.5.0</bdi> <time dir="ltr" translate="no" datetime="2026-07-03">2026-07-03</time> <span>แปลงไฟล์เป็นรูปแบบ oTranscribe</span></li>
+        <li><bdi translate="no">1.4.0</bdi> <time dir="ltr" translate="no" datetime="2026-06-22">2026-06-22</time> <span>เตรียมโมเดล Parakeet</span></li>
+        <li><bdi translate="no">1.3.9</bdi> <time dir="ltr" translate="no" datetime="2026-06-08">2026-06-08</time> <span>ตัวเลือกระบบถอดเสียงในแท็บถอดเสียง</span></li>
+        <li><bdi translate="no">1.3.8</bdi> <time dir="ltr" translate="no" datetime="2026-06-06">2026-06-06</time> <span>เซิร์ฟเวอร์เครือข่ายและการแปลงไฟล์ถอดเสียง</span></li>
+        <li><bdi translate="no">1.3.7</bdi> <time dir="ltr" translate="no" datetime="2026-05-29">2026-05-29</time> <span>แก้ปัญหาความเสถียร</span></li>
+        <li><bdi translate="no">1.3.6</bdi> <time dir="ltr" translate="no" datetime="2026-05-26">2026-05-26</time> <span>จัดวิดีโอแบบตาราง (เลิกใช้ใน 2.0)</span></li>
+        <li><bdi translate="no">1.3.5</bdi> <time dir="ltr" translate="no" datetime="2026-05-25">2026-05-25</time> <span>หยุดชั่วคราว ทำต่อ และยกเลิก</span></li>
+        <li><bdi translate="no">1.3.4</bdi> <time dir="ltr" translate="no" datetime="2026-05-25">2026-05-25</time> <span>ติดตั้งแล้วใช้พื้นที่น้อยลง</span></li>
+        <li><bdi translate="no">1.3.3</bdi> <time dir="ltr" translate="no" datetime="2026-05-25">2026-05-25</time> <span>ZIP แบบพกพา</span></li>
+        <li><bdi translate="no">1.3.2</bdi> <time dir="ltr" translate="no" datetime="2026-05-25">2026-05-25</time> <span>ถอดเสียงเฉพาะช่วงที่เลือก</span></li>
+        <li><bdi translate="no">1.3.1</bdi> <time dir="ltr" translate="no" datetime="2026-05-25">2026-05-25</time> <span>แก้ข้อผิดพลาดให้แอปทำงานได้ดีขึ้น</span></li>
+        <li><bdi translate="no">1.3.0</bdi> <time dir="ltr" translate="no" datetime="2026-05-25">2026-05-25</time> <span>แถบความคืบหน้าในคิว</span></li>
+        <li><bdi translate="no">1.2.0</bdi> <time dir="ltr" translate="no" datetime="2026-05-25">2026-05-25</time> <span>จัดการหลายงานในคิวพร้อมกัน</span></li>
+        <li><bdi translate="no">1.1.0</bdi> <time dir="ltr" translate="no" datetime="2026-05-25">2026-05-25</time> <span>เลือกใช้คุกกี้จากเบราว์เซอร์ได้</span></li>
+        <li><bdi translate="no">1.0.3</bdi> <time dir="ltr" translate="no" datetime="2026-05-23">2026-05-23</time> <span>ดาวน์โหลดเฉพาะช่วงที่เลือก</span></li>
+        <li><bdi translate="no">1.0.2</bdi> <time dir="ltr" translate="no" datetime="2026-05-23">2026-05-23</time> <span>ทำงานต่อหลังยกเลิก</span></li>
+        <li><bdi translate="no">1.0.1</bdi> <time dir="ltr" translate="no" datetime="2026-05-23">2026-05-23</time> <span>รุ่นเสถียรรุ่นแรก</span></li>
+      </ol>
+      <p class="history-link"><a href="#main">ฟีเจอร์ทั้งหมด</a></p>
+    </div>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap footer-row">
+    <div class="footer-brand">
+      <a class="brand" href="/th/" aria-label="Whisper Transcriber Suite — หน้าหลัก"><img class="brand-logo" src="/assets/logo.svg" alt="" width="30" height="30"><span class="brand-name">Whisper Transcriber Suite</span></a>
+      <p class="muted">ดูแลโดยนักพัฒนาอิสระหนึ่งคน ซอร์สโค้ดใช้สัญญาอนุญาต BSD-3-Clause</p>
+      <p class="muted"><a href="/th/#contact">ติดต่อ</a></p>
+      <p class="muted small mt-note">หน้านี้แปลจากภาษาอังกฤษโดยเครื่องจักรและตรวจสอบโดยเครื่องจักรอีกหนึ่งตัว อ่านแล้วผิดพลาดหรือไม่? <a href="https://github.com/Milomilo777/whisper-transcriber-suite/issues" rel="noopener">บอกเราบน GitHub</a>.</p>
+    </div>
+    <nav class="footer-nav" aria-label="ส่วนท้าย">
+      <a href="https://github.com/Milomilo777/whisper-transcriber-suite" rel="noopener">GitHub</a> <a href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/INSTALL.md" rel="noopener">คู่มือติดตั้ง</a> <a href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/CHANGELOG.md" rel="noopener">บันทึกการเปลี่ยนแปลง</a> <a href="https://github.com/Milomilo777/whisper-transcriber-suite/discussions" rel="noopener">การสนทนา</a> <a href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/SECURITY.md" rel="noopener">ความปลอดภัย</a> <a href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/LICENSE" rel="noopener">ลิขสิทธิ์</a> <a href="/llms.txt">llms.txt</a>
+    </nav>
+  </div>
+</footer>
+
+<script src="/js/lang.js?v=20261020a" defer></script>
+<dialog class="cinema" aria-labelledby="film-title">
+  <div><strong id="film-title"></strong><form method="dialog"><button type="submit" autofocus>ปิด</button></form></div>
+</dialog>
+</body>
+</html>

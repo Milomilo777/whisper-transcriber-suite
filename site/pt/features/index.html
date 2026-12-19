@@ -1,0 +1,744 @@
+<!doctype html>
+<html lang="pt">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Transcrição offline gratuita com Whisper — todas as funcionalidades</title>
+<meta name="description" content="Tudo o que esta aplicação gratuita de transcrição offline faz: legendas SRT, identificação de oradores (diarização), legendas em direto, tarefas em lote e ligações do YouTube. Veja como evoluiu desde a versão 1.x.">
+<meta name="author" content="translation-robot">
+<meta name="theme-color" content="#f5f7fb">
+<meta name="color-scheme" content="light">
+<meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1">
+<link rel="canonical" href="https://whisper-transcriber-suite.com/pt/features/">
+<!-- i18n:hreflang:start -->
+<link rel="alternate" hreflang="en" href="https://whisper-transcriber-suite.com/features/">
+<link rel="alternate" hreflang="de" href="https://whisper-transcriber-suite.com/de/features/">
+<link rel="alternate" hreflang="fr" href="https://whisper-transcriber-suite.com/fr/features/">
+<link rel="alternate" hreflang="es" href="https://whisper-transcriber-suite.com/es/features/">
+<link rel="alternate" hreflang="it" href="https://whisper-transcriber-suite.com/it/features/">
+<link rel="alternate" hreflang="pt-BR" href="https://whisper-transcriber-suite.com/pt-br/features/">
+<link rel="alternate" hreflang="pt" href="https://whisper-transcriber-suite.com/pt/features/">
+<link rel="alternate" hreflang="nl" href="https://whisper-transcriber-suite.com/nl/features/">
+<link rel="alternate" hreflang="pl" href="https://whisper-transcriber-suite.com/pl/features/">
+<link rel="alternate" hreflang="ru" href="https://whisper-transcriber-suite.com/ru/features/">
+<link rel="alternate" hreflang="uk" href="https://whisper-transcriber-suite.com/uk/features/">
+<link rel="alternate" hreflang="tr" href="https://whisper-transcriber-suite.com/tr/features/">
+<link rel="alternate" hreflang="cs" href="https://whisper-transcriber-suite.com/cs/features/">
+<link rel="alternate" hreflang="sk" href="https://whisper-transcriber-suite.com/sk/features/">
+<link rel="alternate" hreflang="hu" href="https://whisper-transcriber-suite.com/hu/features/">
+<link rel="alternate" hreflang="ro" href="https://whisper-transcriber-suite.com/ro/features/">
+<link rel="alternate" hreflang="bg" href="https://whisper-transcriber-suite.com/bg/features/">
+<link rel="alternate" hreflang="el" href="https://whisper-transcriber-suite.com/el/features/">
+<link rel="alternate" hreflang="sv" href="https://whisper-transcriber-suite.com/sv/features/">
+<link rel="alternate" hreflang="da" href="https://whisper-transcriber-suite.com/da/features/">
+<link rel="alternate" hreflang="nb" href="https://whisper-transcriber-suite.com/nb/features/">
+<link rel="alternate" hreflang="fi" href="https://whisper-transcriber-suite.com/fi/features/">
+<link rel="alternate" hreflang="hr" href="https://whisper-transcriber-suite.com/hr/features/">
+<link rel="alternate" hreflang="sr" href="https://whisper-transcriber-suite.com/sr/features/">
+<link rel="alternate" hreflang="sl" href="https://whisper-transcriber-suite.com/sl/features/">
+<link rel="alternate" hreflang="lt" href="https://whisper-transcriber-suite.com/lt/features/">
+<link rel="alternate" hreflang="zh-CN" href="https://whisper-transcriber-suite.com/zh-cn/features/">
+<link rel="alternate" hreflang="zh-TW" href="https://whisper-transcriber-suite.com/zh-tw/features/">
+<link rel="alternate" hreflang="ja" href="https://whisper-transcriber-suite.com/ja/features/">
+<link rel="alternate" hreflang="ko" href="https://whisper-transcriber-suite.com/ko/features/">
+<link rel="alternate" hreflang="vi" href="https://whisper-transcriber-suite.com/vi/features/">
+<link rel="alternate" hreflang="th" href="https://whisper-transcriber-suite.com/th/features/">
+<link rel="alternate" hreflang="id" href="https://whisper-transcriber-suite.com/id/features/">
+<link rel="alternate" hreflang="ms" href="https://whisper-transcriber-suite.com/ms/features/">
+<link rel="alternate" hreflang="hi" href="https://whisper-transcriber-suite.com/hi/features/">
+<link rel="alternate" hreflang="ar" href="https://whisper-transcriber-suite.com/ar/features/">
+<link rel="alternate" hreflang="fa" href="https://whisper-transcriber-suite.com/fa/features/">
+<link rel="alternate" hreflang="he" href="https://whisper-transcriber-suite.com/he/features/">
+<link rel="alternate" hreflang="lv" href="https://whisper-transcriber-suite.com/lv/features/">
+<link rel="alternate" hreflang="ca" href="https://whisper-transcriber-suite.com/ca/features/">
+<link rel="alternate" hreflang="bn" href="https://whisper-transcriber-suite.com/bn/features/">
+<link rel="alternate" hreflang="fil" href="https://whisper-transcriber-suite.com/fil/features/">
+<link rel="alternate" hreflang="x-default" href="https://whisper-transcriber-suite.com/features/">
+<!-- i18n:hreflang:end -->
+
+<meta property="og:type" content="article">
+<meta property="og:title" content="Transcrição offline gratuita com Whisper — todas as funcionalidades">
+<meta property="og:description" content="Tudo o que esta aplicação gratuita de transcrição offline faz: legendas SRT, identificação de oradores (diarização), legendas em direto, tarefas em lote e ligações do YouTube. Veja como evoluiu desde a versão 1.x.">
+<meta property="og:url" content="https://whisper-transcriber-suite.com/pt/features/">
+<meta property="og:image" content="https://whisper-transcriber-suite.com/assets/social-card-2026-09b.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Whisper Transcriber Suite — transcrição de áudio e vídeo gratuita e offline para Windows, macOS e Linux.">
+<meta property="og:site_name" content="Whisper Transcriber Suite">
+<meta property="og:locale" content="pt_PT">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Transcrição offline gratuita com Whisper — todas as funcionalidades">
+<meta name="twitter:description" content="Tudo o que esta aplicação gratuita de transcrição offline faz: legendas SRT, identificação de oradores (diarização), legendas em direto, tarefas em lote e ligações do YouTube. Veja como evoluiu desde a versão 1.x.">
+<meta name="twitter:image" content="https://whisper-transcriber-suite.com/assets/social-card-2026-09b.png">
+
+<link rel="icon" href="/assets/logo.svg" type="image/svg+xml">
+<link rel="icon" href="/assets/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
+
+<link rel="preload" href="/assets/fonts/sora-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/fonts/geist-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/styles.css?v=20261219home">
+<link rel="stylesheet" href="/tour.css?v=20261219h">
+<script src="/js/tour.js?v=20261219f" defer></script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    {
+      "@type": "ListItem",
+      "position": 1,
+      "name": "Whisper Transcriber Suite",
+      "item": "https://whisper-transcriber-suite.com/pt/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 2,
+      "name": "Todas as funcionalidades",
+      "item": "https://whisper-transcriber-suite.com/pt/features/"
+    }
+  ]
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "VideoObject",
+  "@id": "https://whisper-transcriber-suite.com/tour/#_1hDVodcx8w",
+  "name": "Legendas mais fáceis de ler",
+  "description": "Escolha onde dividir a legenda.",
+  "thumbnailUrl": "https://whisper-transcriber-suite.com/assets/tour/_1hDVodcx8w.webp",
+  "uploadDate": "2026-12-18",
+  "duration": "PT1M47S",
+  "embedUrl": "https://www.youtube-nocookie.com/embed/_1hDVodcx8w",
+  "inLanguage": "en",
+  "isAccessibleForFree": true
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "VideoObject",
+  "@id": "https://whisper-transcriber-suite.com/tour/#qR08jTIHiB0",
+  "name": "Transcreva ficheiros em lote",
+  "description": "Use a fila ou monitorize uma pasta.",
+  "thumbnailUrl": "https://whisper-transcriber-suite.com/assets/tour/qR08jTIHiB0.webp",
+  "uploadDate": "2026-12-18",
+  "duration": "PT28S",
+  "embedUrl": "https://www.youtube-nocookie.com/embed/qR08jTIHiB0",
+  "inLanguage": "en",
+  "isAccessibleForFree": true
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "VideoObject",
+  "@id": "https://whisper-transcriber-suite.com/tour/#1Jih3YbyWJQ",
+  "name": "De uma ligação a um vídeo legendado",
+  "description": "Cole a ligação do vídeo para começar.",
+  "thumbnailUrl": "https://whisper-transcriber-suite.com/assets/tour/1Jih3YbyWJQ.webp",
+  "uploadDate": "2026-10-29",
+  "duration": "PT20S",
+  "embedUrl": "https://www.youtube-nocookie.com/embed/1Jih3YbyWJQ",
+  "inLanguage": "en",
+  "isAccessibleForFree": true
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "VideoObject",
+  "@id": "https://whisper-transcriber-suite.com/tour/#rc_vORc1-i8",
+  "name": "Mantenha as gravações privadas",
+  "description": "O áudio fica no seu portátil.",
+  "thumbnailUrl": "https://whisper-transcriber-suite.com/assets/tour/rc_vORc1-i8.webp",
+  "uploadDate": "2026-10-29",
+  "duration": "PT23S",
+  "embedUrl": "https://www.youtube-nocookie.com/embed/rc_vORc1-i8",
+  "inLanguage": "en",
+  "isAccessibleForFree": true
+}
+</script>
+</head>
+<body class="releases">
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <defs>
+    <symbol id="i-globe" viewBox="0 0 20 20"><path fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" d="M10 2.5a7.5 7.5 0 1 0 0 15 7.5 7.5 0 0 0 0-15zM2.5 10h15M10 2.5c2 2.1 3 4.6 3 7.5s-1 5.4-3 7.5c-2-2.1-3-4.6-3-7.5s1-5.4 3-7.5z"/></symbol>
+    <symbol id="i-download" viewBox="0 0 20 20"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M10 3v10m0 0 4-4m-4 4-4-4M4 16h12"/></symbol>
+    <symbol id="i-github" viewBox="0 0 16 16"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></symbol>
+    <symbol id="i-star" viewBox="0 0 20 20"><path fill="currentColor" d="m10 1.8 2.5 5.2 5.7.8-4.1 4 1 5.6L10 14.7l-5.1 2.7 1-5.6-4.1-4 5.7-.8z"/></symbol>
+  </defs>
+</svg> <a class="skip-link" href="#main">Saltar para o conteúdo</a>
+
+<header class="site-header" data-header>
+  <div class="wrap header-row">
+    <a class="brand" href="/pt/" aria-label="Whisper Transcriber Suite — início">
+      <img class="brand-logo" src="/assets/logo.svg" alt="" width="32" height="32"> <span class="brand-name">Whisper Transcriber Suite</span>
+    </a>
+    <nav class="site-nav" aria-label="Principal">
+      <a href="/pt/#showreel">Visita</a> <a href="/pt/#features">Funcionalidades</a> <a href="/pt/#how-it-works">Como funciona</a> <a href="/pt/#compare">Comparar</a> <a href="/pt/#faq">FAQ</a> <a href="/pt/#contact">Contacto</a>
+    </nav>
+    <div class="header-cta">
+      <!-- i18n:english:start --><a class="btn btn-ghost btn-sm lang-en" href="/features/?lang=en" hreflang="en" lang="en" dir="ltr" data-lang-pick="en" translate="no">English</a><!-- i18n:english:end -->
+      <details class="lang-menu" data-lang-menu>
+        <summary class="btn btn-ghost btn-sm" title="Idioma" aria-label="Idioma"><svg class="i" aria-hidden="true"><use href="#i-globe"/></svg><span class="lang-current" translate="no"><!-- i18n:current:start -->Português (Portugal)<!-- i18n:current:end --></span></summary>
+        <ul class="lang-list" translate="no"><!-- i18n:menu:start -->
+<li><a href="/features/?lang=en" hreflang="en" lang="en" data-lang-pick="en">English</a></li>
+<li><a href="/de/features/" hreflang="de" lang="de" data-lang-pick="de">Deutsch</a></li>
+<li><a href="/fr/features/" hreflang="fr" lang="fr" data-lang-pick="fr">Français</a></li>
+<li><a href="/es/features/" hreflang="es" lang="es" data-lang-pick="es">Español</a></li>
+<li><a href="/it/features/" hreflang="it" lang="it" data-lang-pick="it">Italiano</a></li>
+<li><a href="/pt-br/features/" hreflang="pt-BR" lang="pt-BR" data-lang-pick="pt-BR">Português (Brasil)</a></li>
+<li><a href="/pt/features/" hreflang="pt" lang="pt" data-lang-pick="pt" aria-current="true">Português (Portugal)</a></li>
+<li><a href="/nl/features/" hreflang="nl" lang="nl" data-lang-pick="nl">Nederlands</a></li>
+<li><a href="/pl/features/" hreflang="pl" lang="pl" data-lang-pick="pl">Polski</a></li>
+<li><a href="/ru/features/" hreflang="ru" lang="ru" data-lang-pick="ru">Русский</a></li>
+<li><a href="/uk/features/" hreflang="uk" lang="uk" data-lang-pick="uk">Українська</a></li>
+<li><a href="/tr/features/" hreflang="tr" lang="tr" data-lang-pick="tr">Türkçe</a></li>
+<li><a href="/cs/features/" hreflang="cs" lang="cs" data-lang-pick="cs">Čeština</a></li>
+<li><a href="/sk/features/" hreflang="sk" lang="sk" data-lang-pick="sk">Slovenčina</a></li>
+<li><a href="/hu/features/" hreflang="hu" lang="hu" data-lang-pick="hu">Magyar</a></li>
+<li><a href="/ro/features/" hreflang="ro" lang="ro" data-lang-pick="ro">Română</a></li>
+<li><a href="/bg/features/" hreflang="bg" lang="bg" data-lang-pick="bg">Български</a></li>
+<li><a href="/el/features/" hreflang="el" lang="el" data-lang-pick="el">Ελληνικά</a></li>
+<li><a href="/sv/features/" hreflang="sv" lang="sv" data-lang-pick="sv">Svenska</a></li>
+<li><a href="/da/features/" hreflang="da" lang="da" data-lang-pick="da">Dansk</a></li>
+<li><a href="/nb/features/" hreflang="nb" lang="nb" data-lang-pick="nb">Norsk bokmål</a></li>
+<li><a href="/fi/features/" hreflang="fi" lang="fi" data-lang-pick="fi">Suomi</a></li>
+<li><a href="/hr/features/" hreflang="hr" lang="hr" data-lang-pick="hr">Hrvatski</a></li>
+<li><a href="/sr/features/" hreflang="sr" lang="sr" data-lang-pick="sr">Српски</a></li>
+<li><a href="/sl/features/" hreflang="sl" lang="sl" data-lang-pick="sl">Slovenščina</a></li>
+<li><a href="/lt/features/" hreflang="lt" lang="lt" data-lang-pick="lt">Lietuvių</a></li>
+<li><a href="/zh-cn/features/" hreflang="zh-CN" lang="zh-CN" data-lang-pick="zh-CN">简体中文</a></li>
+<li><a href="/zh-tw/features/" hreflang="zh-TW" lang="zh-TW" data-lang-pick="zh-TW">繁體中文</a></li>
+<li><a href="/ja/features/" hreflang="ja" lang="ja" data-lang-pick="ja">日本語</a></li>
+<li><a href="/ko/features/" hreflang="ko" lang="ko" data-lang-pick="ko">한국어</a></li>
+<li><a href="/vi/features/" hreflang="vi" lang="vi" data-lang-pick="vi">Tiếng Việt</a></li>
+<li><a href="/th/features/" hreflang="th" lang="th" data-lang-pick="th">ไทย</a></li>
+<li><a href="/id/features/" hreflang="id" lang="id" data-lang-pick="id">Bahasa Indonesia</a></li>
+<li><a href="/ms/features/" hreflang="ms" lang="ms" data-lang-pick="ms">Bahasa Melayu</a></li>
+<li><a href="/hi/features/" hreflang="hi" lang="hi" data-lang-pick="hi">हिन्दी</a></li>
+<li><a href="/ar/features/" hreflang="ar" lang="ar" dir="rtl" data-lang-pick="ar">العربية</a></li>
+<li><a href="/fa/features/" hreflang="fa" lang="fa" dir="rtl" data-lang-pick="fa">فارسی</a></li>
+<li><a href="/he/features/" hreflang="he" lang="he" dir="rtl" data-lang-pick="he">עברית</a></li>
+<li><a href="/lv/features/" hreflang="lv" lang="lv" data-lang-pick="lv">Latviešu</a></li>
+<li><a href="/ca/features/" hreflang="ca" lang="ca" data-lang-pick="ca">Català</a></li>
+<li><a href="/bn/features/" hreflang="bn" lang="bn" data-lang-pick="bn">বাংলা</a></li>
+<li><a href="/fil/features/" hreflang="fil" lang="fil" data-lang-pick="fil">Filipino</a></li>
+<!-- i18n:menu:end --></ul>
+      </details>
+      <a class="btn-icon gh-btn" href="https://github.com/Milomilo777/whisper-transcriber-suite" rel="noopener" title="GitHub" aria-label="Dar uma estrela ao Whisper Transcriber Suite no GitHub"> <svg class="i" aria-hidden="true"><use href="#i-github"/></svg> </a> <a class="btn btn-primary btn-sm" href="/pt/#download">Descarregar</a>
+    </div>
+  </div>
+</header>
+
+<main id="main" class="history">
+  <div class="wrap">
+    <h1>Todas as funcionalidades</h1>
+    <p class="feature-lead">Converta áudio e vídeo em texto e legendas SRT no Windows, macOS ou Linux. A transcrição local dispensa conta e não envia áudio.</p>
+    <nav class="feature-index" aria-label="Todas as funcionalidades">
+      <div class="task-links">
+        <div><a href="#transcribe">Transcrever</a></div>
+        <div><a href="#subtitles">Legendas e exportação</a></div>
+        <div><a href="#batch">Fila em lote</a></div>
+        <div><a href="#edit">Editar e verificar</a></div>
+        <div><a href="#speakers">Identificação de oradores</a></div>
+        <div><a href="#live">Transcrição em direto</a></div>
+        <div><a href="#search">Procurar e partilhar</a></div>
+        <div><a href="#links">Ligações de vídeo</a></div>
+        <div><a href="#languages">Idiomas</a></div>
+        <div><a href="#models">Motores e modelos de voz</a></div>
+        <div><a href="#privacy">Privacidade por predefinição</a></div>
+        <div><a href="#recovery">Tarefas longas e recuperação</a></div>
+        <div><a href="#network">Telemóvel e automatização</a></div>
+        <div><a href="#ai">Ferramentas de IA opcionais</a></div>
+        <div><a href="#voice">Ferramentas de voz opcionais</a></div>
+        <div><a href="#comfort">Ferramentas do dia a dia</a></div>
+      </div>
+      <div class="versions"><a href="#whats-new">Evolução</a><a translate="no" href="#v2-6">2.6</a><a translate="no" href="#v2-5">2.5</a><a translate="no" href="#v2-4">2.4</a><a translate="no" href="#v2-3">2.3</a><a translate="no" href="#v2-2">2.2</a><a translate="no" href="#v2-1">2.1</a><a translate="no" href="#v2-0">2.0</a><a translate="no" href="#v1"><bdi dir="ltr">1.x</bdi></a></div>
+    </nav>
+    <p class="key">«Só na aplicação completa» indica que a funcionalidade não está disponível na <a href="/store/#editions">edição da Microsoft Store</a>.</p>
+    <p class="film-note">Vídeos em inglês com legendas. O YouTube carrega quando inicia a reprodução.</p>
+    <div class="abilities">
+<section class="ability" id="transcribe">
+  <h2>Transcrever</h2>
+  <ul>
+    <li>Largue ficheiros de áudio ou vídeo.</li>
+    <li><a href="#choose-an-audio-track">Escolher uma faixa de áudio</a></li>
+    <li>Transcreva um intervalo de tempo.</li>
+    <li>Adicione marcas temporais por palavra.</li>
+    <li>Oriente a grafia com instruções e palavras-chave.</li>
+    <li>Salte silêncios e detete frases repetidas.</li>
+    <li>Reduza o ruído de fundo (opcional).</li>
+  </ul>
+</section>
+<section class="ability" id="subtitles">
+  <h2>Legendas e exportação</h2>
+  <ul>
+    <li><a href="#review-subtitle-quality">Rever a qualidade das legendas</a></li>
+    <li><a href="#adjust-subtitle-line-breaks">Ajustar quebras de linha das legendas</a></li>
+    <li>Incorpore as legendas na imagem de uma cópia do vídeo.</li>
+    <li>Exporte para SRT, VTT, ASS, TXT, TSV, JSON, LRC, Markdown, DOCX ou PDF.</li>
+    <li>Exporte para oTranscribe, ELAN, InqScribe ou Express Scribe.</li>
+    <li>Converta transcrições existentes.</li>
+  </ul>
+  <a class="watch" href="https://www.youtube.com/watch?v=_1hDVodcx8w" data-tour-load="_1hDVodcx8w">
+        <span class="poster"><img src="/assets/tour/_1hDVodcx8w.webp" alt="" width="320" height="180" loading="lazy"><span aria-hidden="true">&#9654;</span></span>
+        <div class="watch-info"><div><strong>Legendas mais fáceis de ler</strong></div> <bdi translate="no">1:47</bdi></div>
+      </a>
+</section>
+<section class="ability" id="batch">
+  <h2>Fila em lote</h2>
+  <ul>
+    <li>Adicione vários ficheiros à fila de uma vez.</li>
+    <li>Monitorize uma pasta para detetar novas gravações.</li>
+    <li>Pause, retome, cancele ou repita tarefas.</li>
+    <li>Veja a velocidade e o tempo restante com faster-whisper.</li>
+    <li><a href="#save-named-presets">Guardar predefinições com nome</a></li>
+  </ul>
+  <a class="watch" href="https://www.youtube.com/watch?v=qR08jTIHiB0" data-tour-load="qR08jTIHiB0">
+        <span class="poster"><img src="/assets/tour/qR08jTIHiB0.webp" alt="" width="320" height="180" loading="lazy"><span aria-hidden="true">&#9654;</span></span>
+        <div class="watch-info"><div><strong>Transcreva ficheiros em lote</strong></div> <bdi translate="no">0:28</bdi></div>
+      </a>
+</section>
+<section class="ability" id="edit">
+  <h2>Editar e verificar</h2>
+  <ul>
+    <li><a href="#see-why-a-line-is-flagged">Veja por que motivo uma linha foi assinalada.</a></li>
+    <li>Veja pela cor o grau de confiança em cada palavra.</li>
+    <li>Localize e substitua texto.</li>
+    <li>Remova palavras de preenchimento.</li>
+    <li>Corrija marcas temporais.</li>
+    <li>Divida ou junte blocos de legendas.</li>
+    <li>Abra legendas no Subtitle Edit (opcional, Windows). <small>Só na aplicação completa</small></li>
+    <li><a href="#edit-transcripts-with-undo-and-redo">Editar transcrições com Anular e Refazer</a></li>
+    <li><a href="#compare-a-re-run">Comparar uma nova transcrição</a></li>
+  </ul>
+</section>
+<section class="ability" id="speakers">
+  <h2>Identificação de oradores (diarização)</h2>
+  <small>Só na aplicação completa</small>
+  <ul>
+    <li>Identifique oradores offline nas gravações.</li>
+    <li>Detete o número de oradores ou defina-o entre 2 e 10.</li>
+    <li>Altere o nome de um orador em toda a transcrição.</li>
+  </ul>
+</section>
+<section class="ability" id="live">
+  <h2>Transcrição em direto</h2>
+  <ul>
+    <li>Legende em direto o áudio do microfone.</li>
+    <li>Legende o som do computador no Windows.</li>
+    <li>Escolha um modelo próprio para a transcrição em direto.</li>
+    <li>Guarde o texto ou conserve o áudio em WAV.</li>
+    <li><a href="#interrupted-recordings">Recupere gravações interrompidas</a></li>
+  </ul>
+</section>
+<section class="ability" id="search">
+  <h2>Procurar e partilhar</h2>
+  <ul>
+    <li>Pesquise nas transcrições guardadas.</li>
+    <li>Salte para capítulos automáticos.</li>
+    <li><a href="#read-and-export-paragraphs">Ler e exportar parágrafos</a></li>
+    <li><a href="#share-a-transcript-as-one-web-page">Partilhar uma transcrição como uma única página Web</a></li>
+    <li>Acompanhe a reprodução palavra a palavra com o VLC. <small>Só na aplicação completa</small></li>
+  </ul>
+</section>
+<section class="ability" id="links">
+  <h2>Ligações de vídeo</h2>
+  <small>Só na aplicação completa</small>
+  <ul>
+    <li>Descarregue áudio ou vídeo de sites compatíveis.</li>
+    <li>Escolha a qualidade, o formato e o intervalo de tempo.</li>
+    <li><a href="#limit-download-speed">Limitar a velocidade de transferência</a></li>
+    <li>Use as legendas existentes.</li>
+    <li>Transcreva após a transferência.</li>
+    <li><a href="#make-subtitled-video">Criar vídeo legendado</a></li>
+  </ul>
+  <a class="watch upright" href="https://www.youtube.com/watch?v=1Jih3YbyWJQ" data-tour-load="1Jih3YbyWJQ">
+        <span class="poster"><img src="/assets/tour/1Jih3YbyWJQ.webp" alt="" width="288" height="512" loading="lazy"><span aria-hidden="true">&#9654;</span></span>
+        <div class="watch-info"><div><strong>De uma ligação a um vídeo legendado</strong></div> <bdi translate="no">0:20</bdi></div>
+      </a>
+</section>
+<section class="ability" id="languages">
+  <h2>Idiomas</h2>
+  <ul>
+    <li>Escolha o idioma ou detete-o automaticamente.</li>
+    <li>Transcreva dois idiomas na mesma gravação (experimental, só com faster-whisper).</li>
+    <li>Traduza a fala para inglês com modelos Whisper compatíveis.</li>
+    <li>Veja sugestões de modelos para cada idioma. <small>Só na aplicação completa</small></li>
+  </ul>
+</section>
+<section class="ability" id="models">
+  <h2>Motores e modelos de voz</h2>
+  <ul>
+    <li>Ajuste a precisão ao idioma e à memória disponível.</li>
+    <li>Execute o faster-whisper no CPU.</li>
+    <li>Use CUDA em GPUs NVIDIA ou MLX em processadores Apple. <small>Só na aplicação completa</small></li>
+    <li>Experimente os motores opcionais whisper.cpp ou Parakeet fora da versão empacotada para Mac. <small>Só na aplicação completa</small></li>
+    <li>Afine as marcas temporais por palavra ou isole as vozes (opcional, no Windows ou a partir do código-fonte). <small>Só na aplicação completa</small></li>
+  </ul>
+</section>
+<section class="ability" id="privacy">
+  <h2>Privacidade por predefinição</h2>
+  <ul>
+    <li>Trabalhe offline depois de configurar o modelo.</li>
+    <li>Verifique a atividade de rede.</li>
+    <li>Desative as estatísticas de utilização (já desativadas na edição da Microsoft Store).</li>
+    <li>A transcrição opcional com Gemini ou Google Cloud envia o áudio. <small>Só na aplicação completa</small></li>
+  </ul>
+  <a class="watch upright" href="https://www.youtube.com/watch?v=rc_vORc1-i8" data-tour-load="rc_vORc1-i8">
+        <span class="poster"><img src="/assets/tour/rc_vORc1-i8.webp" alt="" width="288" height="512" loading="lazy"><span aria-hidden="true">&#9654;</span></span>
+        <div class="watch-info"><div><strong>Mantenha as gravações privadas</strong></div> <bdi translate="no">0:23</bdi></div>
+      </a>
+</section>
+<section class="ability" id="recovery">
+  <h2>Tarefas longas e recuperação</h2>
+  <ul>
+    <li><a href="#keep-recording-while-the-screen-is-off">Continuar a gravar com o ecrã desligado</a></li>
+    <li>Retome a transcrição de ficheiros inteiros a partir de pontos válidos guardados pelo faster-whisper.</li>
+    <li><a href="#recover-audio-from-damaged-files">Recuperar áudio de ficheiros danificados</a></li>
+    <li><a href="#retry-with-a-smaller-model">Tentar novamente com um modelo mais pequeno</a></li>
+    <li><a href="#choose-a-drive-for-models-and-temporary-files">Escolha uma unidade para modelos e ficheiros temporários.</a> <small>Só na aplicação completa</small></li>
+    <li><a href="#limit-gpu-temperature">Limite a temperatura da GPU NVIDIA</a> <small>Só na aplicação completa</small></li>
+  </ul>
+</section>
+<section class="ability" id="network">
+  <h2>Telemóvel e automatização</h2>
+  <small>Só na aplicação completa</small>
+  <ul>
+    <li>Envie ficheiros por código QR numa rede Wi-Fi de confiança.</li>
+    <li>Ative a proteção por palavra-passe ou o HTTPS.</li>
+    <li>Use a API de gestão de tarefas ou a interface de transcrição compatível com a OpenAI.</li>
+    <li><a href="#transcribe-with-an-ai-assistant">Transcrever com um assistente de IA</a></li>
+    <li>Se quiser, envie notas para o Obsidian ou acione webhooks.</li>
+  </ul>
+</section>
+<section class="ability" id="ai">
+  <h2>Ferramentas de IA opcionais</h2>
+  <small>Só na aplicação completa</small>
+  <ul>
+    <li>Resuma transcrições e liste as tarefas a realizar.</li>
+    <li>Faça perguntas sobre uma gravação.</li>
+    <li>Crie legendas bilingues em SRT.</li>
+    <li>Execute as ferramentas localmente com software adicional ou envie o texto ao seu fornecedor.</li>
+  </ul>
+</section>
+<section class="ability" id="voice">
+  <h2>Ferramentas de voz opcionais</h2>
+  <small>Só na aplicação completa</small>
+  <ul>
+    <li>Ouça texto lido em voz alta, offline, com o Kokoro.</li>
+    <li>Crie ou clone uma voz com autorização (no Windows ou a partir do código-fonte).</li>
+    <li>Retome a leitura automática de textos longos.</li>
+  </ul>
+</section>
+<section class="ability" id="comfort">
+  <h2>Ferramentas do dia a dia</h2>
+  <ul>
+    <li>Escolha entre 42 idiomas de interface (a disponibilidade varia no Linux).</li>
+    <li>Alterne entre os temas claro, escuro e do sistema.</li>
+    <li>Use atalhos de teclado.</li>
+    <li>Consulte as estatísticas de transcrição.</li>
+    <li>Veja o progresso na barra de tarefas do Windows ou receba notificações no Mac.</li>
+    <li>Transcreva pela linha de comandos (a partir do código-fonte).</li>
+  </ul>
+</section>
+    </div>
+  </div>
+  <section class="section whatsnew" id="whats-new" aria-labelledby="growth">
+    <div class="wrap">
+      <h2 id="growth">Evolução</h2>
+      <div data-release="2.6.0">
+        <header class="section-head" id="v2-6">
+          <h2 id="new-title">O que há de novo na versão 2.6? <span class="h2-soft">Da gravação às legendas finais.</span></h2>
+        <time class="release-date" dir="ltr" translate="no" datetime="2026-12-16">2026-12-16</time>
+        </header>
+        <div class="new-grid">
+          <article class="new-card" data-release-feature="recording-recovery" id="interrupted-recordings">
+            <h3>Gravações interrompidas</h3>
+            <p>Após uma falha, abra <b>Em direto</b> e procure pela data e pela duração da gravação. Abra a pasta para encontrar o texto guardado ou guarde uma cópia do áudio para o transcrever.</p>
+          </article>
+          <article class="new-card" data-release-feature="storage-drive" id="choose-a-drive-for-models-and-temporary-files">
+            <h3>Escolha uma unidade para os modelos e ficheiros temporários.</h3>
+            <p>Escolha uma unidade em <b>Início rápido</b>. Para mover os ficheiros existentes, selecione <b>Definições avançadas → Mover ficheiros…</b> e reinicie se lhe for pedido.</p>
+          </article>
+          <article class="new-card" data-release-feature="flagged-lines" id="see-why-a-line-is-flagged">
+            <h3>Veja por que motivo uma linha foi assinalada.</h3>
+            <p>Passe o rato sobre uma linha assinalada ou selecione-a com o teclado. F8 percorre os resultados da pesquisa atual.</p>
+          </article>
+          <article class="new-card" id="keep-recording-while-the-screen-is-off">
+            <h3>Continuar a gravar com o ecrã desligado</h3>
+            <p>A aplicação pede ao computador que não entre em suspensão enquanto trabalha. Um aviso indica se podem faltar partes da gravação.</p>
+          </article>
+          <article class="new-card">
+            <h3>Copiar a transcrição completa</h3>
+            <p>Selecione <b>Exportar parágrafos → Copiar a transcrição completa</b>. A cópia inclui os nomes dos oradores, as alterações não guardadas e as linhas ocultas pela pesquisa.</p>
+          </article>
+          <article class="new-card" id="adjust-subtitle-line-breaks">
+            <h3>Ajustar quebras de linha das legendas</h3>
+            <p>Pré-visualize e aplique quebras de linha em SRT, WebVTT e ASS sem alterar os tempos das legendas. Pode anular as alterações.</p>
+          </article>
+          <article class="new-card" id="retry-with-a-smaller-model">
+            <h3>Tentar novamente com um modelo mais pequeno</h3>
+            <p>Após um erro de memória, a aplicação pode sugerir um modelo Whisper mais pequeno. Confirme para iniciar uma nova transcrição com outro nome para o ficheiro de saída. O texto que guardou é preservado.</p>
+          </article>
+          <article class="new-card">
+            <h3>Retomar o trabalho interrompido</h3>
+            <p>A aplicação verifica se o progresso guardado ainda corresponde à gravação. Se, ao guardar, houver um conflito com um ficheiro alterado noutro local, procure na fila uma transcrição recuperada.</p>
+          </article>
+        </div>
+      </div>
+      <div class="release-gap">
+        <header class="section-head" id="v2-5">
+          <h2 id="previous-release-title">O que há de novo na versão 2.5? <span class="h2-soft">Mais formas de trabalhar com a sua transcrição.</span></h2>
+        <time class="release-date" dir="ltr" translate="no" datetime="2026-11-26">2026-11-26</time>
+          <p class="section-lede">Escolha uma faixa de áudio, recupere o som de uma gravação danificada e edite ou compare as suas transcrições. Esta versão também permite o acesso local por assistentes de IA, inclui um limite de temperatura da GPU e corrige mais de 60 erros.</p>
+        </header>
+        <div class="new-grid">
+          <article class="new-card" id="choose-an-audio-track">
+            <h3>Escolher uma faixa de áudio</h3>
+            <p>Se um ficheiro tiver várias faixas de áudio, escolha a que pretende transcrever, como a faixa no idioma original ou a faixa dobrada.</p>
+          </article>
+          <article class="new-card" id="recover-audio-from-damaged-files">
+            <h3>Recuperar áudio de ficheiros danificados</h3>
+            <p>Guarde numa cópia temporária o áudio que ainda é possível ler e decida se pretende tentar transcrevê-lo novamente.</p>
+          </article>
+          <article class="new-card" id="edit-transcripts-with-undo-and-redo">
+            <h3>Editar transcrições com Anular e Refazer</h3>
+            <p>Use Anular ou Refazer no visualizador de transcrições, divida uma legenda no ponto do texto que escolher ou junte legendas adjacentes compatíveis.</p>
+          </article>
+          <article class="new-card" id="read-and-export-paragraphs">
+            <h3>Ler e exportar parágrafos</h3>
+            <p>Mude para a Vista de leitura para ver a sua transcrição em parágrafos. Guarde esses mesmos parágrafos como texto simples ou Markdown.</p>
+          </article>
+          <article class="new-card" id="compare-a-re-run">
+            <h3>Comparar uma nova transcrição</h3>
+            <p>Transcreva o mesmo ficheiro com outra predefinição, compare os dois resultados lado a lado e assinale o que preferir.</p>
+          </article>
+          <article class="new-card" id="transcribe-with-an-ai-assistant">
+            <h3>Transcrever com um assistente de IA</h3>
+            <p>Ligue um assistente de IA compatível através do servidor MCP local. O assistente pode pedir ao Whisper Transcriber Suite que transcreva os ficheiros que autorizar.</p>
+          </article>
+          <article class="new-card" id="limit-gpu-temperature">
+            <h3>Limitar a temperatura da GPU</h3>
+            <p>Defina um limite de temperatura. A aplicação reduz a carga de uma placa gráfica NVIDIA compatível à medida que esta aquece, enquanto a transcrição continua.</p>
+          </article>
+          <article class="new-card">
+            <h3>Transferências do YouTube atualizadas</h3>
+            <p>A ferramenta de transferência atualizada identifica melhor os formatos de vídeo e áudio disponíveis no YouTube.</p>
+          </article>
+        </div>
+      </div>
+      <header class="section-head release-gap" id="v2-4">
+        <h2>O que há de novo na versão 2.4? <span class="h2-soft">Guarde as suas definições e verifique as suas legendas.</span></h2>
+        <time class="release-date" dir="ltr" translate="no" datetime="2026-11-15">2026-11-15</time>
+      </header>
+      <div class="new-grid">
+        <article class="new-card" id="save-named-presets">
+          <h3>Guardar predefinições com nome</h3>
+          <p>Guarde um conjunto de opções de transcrição, idioma e modelo com um nome e depois selecione essa predefinição para outro trabalho.</p>
+        </article>
+        <article class="new-card" id="review-subtitle-quality">
+          <h3>Rever a qualidade das legendas</h3>
+          <p>Verifique se há legendas difíceis de ler ou com tempos inadequados. Selecione um dos problemas detetados para ir diretamente à legenda correspondente no visualizador.</p>
+        </article>
+        <article class="new-card" id="limit-download-speed">
+          <h3>Limitar a velocidade de transferência</h3>
+          <p>Defina um limite de velocidade para transferências compatíveis de vídeo, áudio e legendas. A aplicação memoriza a sua escolha.</p>
+        </article>
+        <article class="new-card">
+          <h3>Manter o trabalho concluído</h3>
+          <p>Quando for possível retomar uma transcrição interrompida, a aplicação mantém os ficheiros já concluídos e utiliza as definições da transcrição original.</p>
+        </article>
+      </div>
+      <header class="section-head sr release-gap" id="v2-3">
+        <h2 id="release-history-title">O que há de novo na versão 2.3? <span class="h2-soft">O seu idioma, o seu Mac, as suas outras aplicações.</span></h2>
+        <time class="release-date" dir="ltr" translate="no" datetime="2026-10-30">2026-10-30</time>
+        <p class="section-lede">Um botão de idioma acima dos separadores, Whisper na GPU dos Macs com chips M-series, envio de transcrições para Obsidian ou n8n, um servidor integrado mais seguro e mais de 107 erros corrigidos.</p>
+      </header>
+
+      <div class="new-grid">
+        <article class="new-card sr">
+          <h3>Um botão para mudar de idioma</h3>
+          <p>O botão com um globo por cima dos separadores mostra o idioma atual da aplicação e abre uma lista de todos os idiomas, cada um com o seu próprio nome. O persa, o árabe e o hebraico também funcionam agora no macOS, e o persa e o árabe no Linux.</p>
+        </article>
+        <article class="new-card sr">
+          <h3>Whisper na GPU do Mac</h3>
+          <p>Nos Mac com processadores da série M, o Whisper utiliza o processador gráfico através do MLX da Apple. Esta opção é selecionada automaticamente quando existe uma versão MLX do modelo. Para a desativar, escolha Faster-Whisper na lista Motor.</p>
+        </article>
+        <article class="new-card sr">
+          <h3>Envie transcrições para outras aplicações</h3>
+          <p>Quando uma tarefa termina, a transcrição também pode ser guardada como nota no seu cofre do Obsidian. Pode ainda ser enviada uma mensagem curta para um endereço web, como um webhook do n8n. Ative estas opções em <em>Definições avançadas → Comportamento da aplicação</em>.</p>
+        </article>
+        <article class="new-card sr">
+          <h3>Um servidor integrado mais seguro</h3>
+          <p>As ligações enviadas ao servidor Acesso web / LAN são transferidas através de um sistema protegido que rejeita endereços internos da sua rede. Após five tentativas, as novas tentativas com palavras-passe erradas são abrandadas.</p>
+        </article>
+        <article class="new-card sr">
+          <h3>As transferências preservam os seus ficheiros</h3>
+          <p>Se já existir um ficheiro com o mesmo nome na pasta, a nova transferência é guardada como <em>Título (1)</em>, sem alterar o ficheiro antigo. Os títulos muito longos já não provocam falhas nas transferências.</p>
+        </article>
+        <article class="new-card sr">
+          <h3>Legendas em direto preservadas após uma falha</h3>
+          <p>Cada frase concluída no separador Em direto é escrita no disco antes de aparecer. Assim, uma falha ou corte de energia antes de guardar já não provoca a sua perda. No Mac, o separador Em direto explica a permissão de acesso ao microfone na primeira utilização.</p>
+        </article>
+        <article class="new-card sr">
+          <h3>Groq com um clique</h3>
+          <p>Clique em <em>Usar Groq</em> em <em>Definições avançadas → AI</em> e adicione a sua chave Groq gratuita para obter resumos e traduções através de um modelo online rápido. A opção <em>Melhor qualidade</em> para persa utiliza agora um modelo treinado para esse idioma.</p>
+        </article>
+      </div>
+      <header class="section-head sr release-gap" id="v2-2">
+        <h2>O que há de novo na versão 2.2? <span class="h2-soft">Escolhas mais simples e modelos para o seu idioma.</span></h2>
+        <time class="release-date" dir="ltr" translate="no" datetime="2026-10-22">2026-10-22</time>
+      </header>
+      <div class="new-grid">
+        <article class="new-card sr">
+          <h3>Um separador Transcrever mais simples</h3>
+          <p>Escolha a <em>Precisão</em> (Rápido, Equilibrado ou Melhor) e a aplicação escolhe um modelo adequado ao seu idioma e ao seu computador, com o tamanho de transferência à vista. Oradores, marcas temporais por palavra, tradução para inglês, intervalo de tempo e idiomas mistos ficam em <em>Mais opções</em>. As novas instalações começam com o Large v3 Turbo: várias vezes mais rápido do que o Large v3, com quase a mesma precisão.</p>
+        </article>
+        <article class="new-card sr">
+          <h3>Modelos treinados para um só idioma</h3>
+          <p>Escolha persa, chinês, japonês, alemão, tailandês, sueco ou hebraico e a aplicação sugere um modelo criado para esse idioma, com os valores de precisão do próprio editor, o tamanho, a licença e um botão <em>Usar</em>.</p>
+        </article>
+        <article class="new-card sr">
+          <h3>Use a partir do telemóvel</h3>
+          <p>Ative <em>Partilhar na rede local</em> no separador Acesso Web / LAN, leia o código QR e envie uma gravação a partir de um telemóvel na mesma rede Wi-Fi. A página tem botões grandes, fáceis de tocar, e é o PC que faz a transcrição.</p>
+        </article>
+        <article class="new-card sr">
+          <h3>Janela da direita para a esquerda</h3>
+          <p>Com uma interface em persa, árabe ou hebraico, os separadores, listas, caixas de diálogo e caixas de seleção são espelhados, para que a janela se leia da direita para a esquerda. Caminhos, ligações e números continuam a ler-se da esquerda para a direita.</p>
+        </article>
+        <article class="new-card sr">
+          <h3>Dois idiomas numa só gravação</h3>
+          <p>Experimental: uma caixa em <em>Mais opções</em> com um segundo seletor de idioma, para áudio que alterna entre dois idiomas. Cada trecho é escrito no idioma em que soa, em vez de ser traduzido para um dos dois.</p>
+        </article>
+        <article class="new-card sr">
+          <h3>Um formulário de transferência compacto</h3>
+          <p>A ligação, a pasta, as opções de qualidade e as caixas para depois da transferência cabem em poucas linhas. Os cookies de início de sessão e o intervalo de tempo passaram para <em>Mais opções</em>, que abre sozinho quando há um intervalo definido.</p>
+        </article>
+        <article class="new-card sr">
+          <h3>Experimente no navegador</h3>
+          <p>Sem instalar: um ficheiro curto (até 10 minutos, 5 no telemóvel) é transcrito por um pequeno modelo Whisper dentro do separador do seu navegador, e guarda o TXT, SRT ou VTT. O seu áudio nunca sai do seu dispositivo. <a href="/pt/try/">Experimentar agora</a>.</p>
+        </article>
+        <article class="new-card sr">
+          <h3>Os 42 idiomas completos, 35 erros corrigidos</h3>
+          <p>Todas as mensagens da aplicação estão traduzidas nos 42 idiomas da interface e foram corrigidos 35 erros, muitos deles para manter em segurança as suas definições, o seu histórico e o trabalho concluído.</p>
+        </article>
+      </div>
+      <header class="section-head sr release-gap" id="v2-1">
+        <h2>O que há de novo na versão 2.1? <span class="h2-soft">A aplicação no seu idioma.</span></h2>
+        <time class="release-date" dir="ltr" translate="no" datetime="2026-10-12">2026-10-12</time>
+      </header>
+      <div class="new-grid">
+        <article class="new-card sr">
+          <h3>A aplicação no seu idioma</h3>
+          <p>Menus, botões e mensagens existem em 42 idiomas (39 no macOS e no Linux). A aplicação segue o idioma do seu sistema, ou escolhe um em <em>Definições avançadas</em>. Todos os idiomas, exceto o inglês, são traduções automáticas e estão assinalados como tal.</p>
+        </article>
+        <article class="new-card sr">
+          <h3>Identificação de oradores em que pode confiar</h3>
+          <p>Os nomes dos oradores chegam agora até ao fim de gravações longas, a deteção de oradores já não encerra inesperadamente uma transcrição e, junto a <em>Identificar oradores</em>, pode definir quantas pessoas falam (2 a 10) em vez de deixar em Auto.</p>
+        </article>
+        <article class="new-card sr">
+          <h3>O seu trabalho está mais seguro</h3>
+          <p>As transcrições, exportações e legendas são totalmente gravadas no disco antes de substituírem o ficheiro antigo, pelo que um corte de energia não deixará um ficheiro vazio. Uma transcrição cujo processo secundário tenha parado após gravar todos os seus ficheiros é considerada concluída.</p>
+        </article>
+        <article class="new-card sr">
+          <h3>Funcionalidades online em todos os Mac</h3>
+          <p>A verificação de atualizações, os relatórios de problemas e outras consultas Web já não falham com o erro <em>certificate verify failed</em>.</p>
+        </article>
+      </div>
+      <header class="section-head sr release-gap" id="v2-0">
+        <h2>O que há de novo na versão 2.0? <span class="h2-soft">Acompanhe o progresso e partilhe o resultado.</span></h2>
+        <time class="release-date" dir="ltr" translate="no" datetime="2026-10-10">2026-10-10</time>
+      </header>
+      <div class="new-grid">
+        <article class="new-card sr">
+          <h3>Velocidade e tempo restante</h3>
+          <p>O separador Fila de transcrição mostra a velocidade a que cada transcrição é executada e aproximadamente quanto tempo falta, por exemplo, <em>cerca de 4.8x, faltam 6 min</em>. O cartão de resultados indica a velocidade, o modelo e o dispositivo assim que a tarefa é concluída.</p>
+          <figure class="new-shot"><img src="/assets/shots/queue-640.webp" alt="Separador Fila de transcrição com a coluna Velocidade e tempo restante a mostrar cerca de 6.8x, faltam 2 min para a tarefa em execução" width="640" height="362" loading="lazy" decoding="async"></figure>
+        </article>
+        <article class="new-card sr" id="make-subtitled-video">
+          <h3>Criar vídeo legendado</h3>
+          <p>Selecione esta opção no separador Descarregar vídeos e um link transforma-se num ficheiro <code>&lt;title&gt;-subbed.mp4</code> com as legendas incorporadas: descarregue, transcreva e incorpore como uma única tarefa na fila, com progresso e um botão Cancelar funcional. A transferência e a transcrição são mantidas.</p>
+          <figure class="new-shot"><img src="/assets/shots/download-640.webp" alt="Separador «Transferir vídeos»: ligação do vídeo, pasta, seletores de qualidade, «Transcrever após a transferência», «Criar vídeo legendado» e «Mais opções»" width="640" height="362" loading="lazy" decoding="async"></figure>
+        </article>
+        <article class="new-card sr" id="share-a-transcript-as-one-web-page">
+          <h3>Partilhar uma transcrição como uma única página Web</h3>
+          <p>Guarde uma transcrição concluída como um único ficheiro <code>.html</code> que abre em qualquer navegador sem instalação nem ligação à Internet: marcas temporais, oradores, capítulos e uma caixa de pesquisa. Clique numa palavra e o ficheiro multimédia é reproduzido a partir daí.</p>
+        </article>
+        <article class="new-card sr">
+          <h3>Trabalhar offline, de forma visível</h3>
+          <p>Ficheiro → Trabalhar offline bloqueia as funcionalidades online e as verificações automáticas. Para confirmar, selecione <em>Verificar offline agora</em>. A partilha na rede local pode continuar ativa.</p>
+        </article>
+        <article class="new-card sr">
+          <h3>Traduzir fala para inglês</h3>
+          <p>Uma opção <em>Saída: tradução para inglês</em> converte fala noutros idiomas em legendas em inglês numa única passagem, utilizando a própria tarefa de tradução do Whisper. Está desativada por predefinição e não está disponível para todos os motores ou modelos.</p>
+        </article>
+        <article class="new-card sr">
+          <h3>Um Mac que parece mesmo um Mac</h3>
+          <p>Um menu da aplicação com Definições (Command-vírgula), temas Claro e Escuro que acompanham o macOS, o tipo de letra do sistema, ficheiros abertos a partir do Finder ou largados no ícone da Dock e uma notificação quando uma tarefa termina enquanto a aplicação está em segundo plano.</p>
+        </article>
+        <article class="new-card sr">
+          <h3>Progresso na barra de tarefas e barras de título escuras</h3>
+          <p>O botão da barra de tarefas mostra o progresso, uma contagem de tarefas em fila e em execução, e pisca quando uma tarefa termina. As barras de título acompanham o tema Escuro e o texto mantém-se nítido com o dimensionamento de ecrã a 125% e 150%.</p>
+        </article>
+        <article class="new-card sr">
+          <h3>Um início rápido e um clipe de amostra</h3>
+          <p>Uma nova instalação solicita o seu idioma, qualidade Rápida ou Melhor e uma pasta, mostrando o tamanho do modelo antes de descarregar o que quer que seja. Um clipe de 18 segundos do domínio público permite ver uma transcrição real antes de escolher um ficheiro seu.</p>
+        </article>
+      </div>
+      <p class="feature-more sr">Também novidade na 2.0: o Texto para Voz lê textos até 100 000 carateres por partes, um botão <em>Atualizar</em> renova o descarregador de vídeo sem permissões de administrador e uma barra discreta substitui a janela de atualização. O separador Video Tiling foi removido. Encontra tudo no <a href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/CHANGELOG.md" rel="noopener">registo de alterações</a>.</p>
+      <h2 id="v1" class="release-gap" translate="no"><bdi dir="ltr">1.x</bdi></h2>
+      <ol class="milestones">
+        <li><bdi translate="no">1.9.3</bdi> <time dir="ltr" translate="no" datetime="2026-09-27">2026-09-27</time> <span>Transferência só do vídeo da ligação, não de toda a lista de reprodução</span></li>
+        <li><bdi translate="no">1.9.1</bdi> <time dir="ltr" translate="no" datetime="2026-09-24">2026-09-24</time> <span>Correções na transferência de vídeos no Mac</span></li>
+        <li><bdi translate="no">1.9.0</bdi> <time dir="ltr" translate="no" datetime="2026-09-23">2026-09-23</time> <span>Escolha do modelo em direto e vozes prontas a usar</span></li>
+        <li><bdi translate="no">1.8.0</bdi> <time dir="ltr" translate="no" datetime="2026-08-23">2026-08-23</time> <span>Ferramentas de IA remotas opcionais</span></li>
+        <li><bdi translate="no">1.7.0</bdi> <time dir="ltr" translate="no" datetime="2026-08-15">2026-08-15</time> <span>Cópia de segurança das definições</span></li>
+        <li><bdi translate="no">1.6.0</bdi> <time dir="ltr" translate="no" datetime="2026-08-12">2026-08-12</time> <span>Transcrição em direto e redução adaptativa de ruído</span></li>
+        <li><bdi translate="no">1.5.0</bdi> <time dir="ltr" translate="no" datetime="2026-07-03">2026-07-03</time> <span>Conversão para o formato do oTranscribe</span></li>
+        <li><bdi translate="no">1.4.0</bdi> <time dir="ltr" translate="no" datetime="2026-06-22">2026-06-22</time> <span>Preparação do modelo Parakeet</span></li>
+        <li><bdi translate="no">1.3.9</bdi> <time dir="ltr" translate="no" datetime="2026-06-08">2026-06-08</time> <span>Seletor de motor no separador «Transcrever»</span></li>
+        <li><bdi translate="no">1.3.8</bdi> <time dir="ltr" translate="no" datetime="2026-06-06">2026-06-06</time> <span>Servidor de rede e conversão de transcrições</span></li>
+        <li><bdi translate="no">1.3.7</bdi> <time dir="ltr" translate="no" datetime="2026-05-29">2026-05-29</time> <span>Correções de estabilidade</span></li>
+        <li><bdi translate="no">1.3.6</bdi> <time dir="ltr" translate="no" datetime="2026-05-26">2026-05-26</time> <span>Vídeo em mosaico (removido na versão 2.0)</span></li>
+        <li><bdi translate="no">1.3.5</bdi> <time dir="ltr" translate="no" datetime="2026-05-25">2026-05-25</time> <span>Pausar, retomar e cancelar</span></li>
+        <li><bdi translate="no">1.3.4</bdi> <time dir="ltr" translate="no" datetime="2026-05-25">2026-05-25</time> <span>Instalação ocupa menos espaço</span></li>
+        <li><bdi translate="no">1.3.3</bdi> <time dir="ltr" translate="no" datetime="2026-05-25">2026-05-25</time> <span>ZIP portátil</span></li>
+        <li><bdi translate="no">1.3.2</bdi> <time dir="ltr" translate="no" datetime="2026-05-25">2026-05-25</time> <span>Transcrição de um intervalo de tempo</span></li>
+        <li><bdi translate="no">1.3.1</bdi> <time dir="ltr" translate="no" datetime="2026-05-25">2026-05-25</time> <span>Correções para evitar falhas</span></li>
+        <li><bdi translate="no">1.3.0</bdi> <time dir="ltr" translate="no" datetime="2026-05-25">2026-05-25</time> <span>Barras de progresso na fila</span></li>
+        <li><bdi translate="no">1.2.0</bdi> <time dir="ltr" translate="no" datetime="2026-05-25">2026-05-25</time> <span>Ações em lote na fila</span></li>
+        <li><bdi translate="no">1.1.0</bdi> <time dir="ltr" translate="no" datetime="2026-05-25">2026-05-25</time> <span>Cookies do navegador opcionais</span></li>
+        <li><bdi translate="no">1.0.3</bdi> <time dir="ltr" translate="no" datetime="2026-05-23">2026-05-23</time> <span>Transferência de um intervalo de tempo</span></li>
+        <li><bdi translate="no">1.0.2</bdi> <time dir="ltr" translate="no" datetime="2026-05-23">2026-05-23</time> <span>Retomar após cancelar</span></li>
+        <li><bdi translate="no">1.0.1</bdi> <time dir="ltr" translate="no" datetime="2026-05-23">2026-05-23</time> <span>Primeira versão estável</span></li>
+      </ol>
+      <p class="history-link"><a href="#main">Todas as funcionalidades</a></p>
+    </div>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap footer-row">
+    <div class="footer-brand">
+      <a class="brand" href="/pt/" aria-label="Whisper Transcriber Suite — início"><img class="brand-logo" src="/assets/logo.svg" alt="" width="30" height="30"><span class="brand-name">Whisper Transcriber Suite</span></a>
+      <p class="muted">Mantida por um único programador independente. Código-fonte sob licença BSD-3-Clause.</p>
+      <p class="muted"><a href="/pt/#contact">Contacto</a></p>
+      <p class="muted small mt-note">Esta página foi traduzida do inglês por uma máquina e verificada por uma segunda. Algo não parece bem? <a href="https://github.com/Milomilo777/whisper-transcriber-suite/issues" rel="noopener">Diga-nos no GitHub</a>.</p>
+    </div>
+    <nav class="footer-nav" aria-label="Rodapé">
+      <a href="https://github.com/Milomilo777/whisper-transcriber-suite" rel="noopener">GitHub</a> <a href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/INSTALL.md" rel="noopener">Guia de instalação</a> <a href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/CHANGELOG.md" rel="noopener">Registo de alterações</a> <a href="https://github.com/Milomilo777/whisper-transcriber-suite/discussions" rel="noopener">Discussões</a> <a href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/SECURITY.md" rel="noopener">Segurança</a> <a href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/LICENSE" rel="noopener">Licença</a> <a href="/llms.txt">llms.txt</a>
+    </nav>
+  </div>
+</footer>
+
+<script src="/js/lang.js?v=20261020a" defer></script>
+<dialog class="cinema" aria-labelledby="film-title">
+  <div><strong id="film-title"></strong><form method="dialog"><button type="submit" autofocus>Fechar</button></form></div>
+</dialog>
+</body>
+</html>

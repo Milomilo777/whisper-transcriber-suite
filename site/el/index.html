@@ -62,7 +62,7 @@
 
 <meta property="og:type" content="website">
 <meta property="og:title" content="Whisper Transcriber Suite — Δωρεάν μεταγραφή ήχου &amp; βίντεο εκτός σύνδεσης">
-<meta property="og:description" content="Εκτελεί το OpenAI Whisper τοπικά. Ο ήχος σας παραμένει στον υπολογιστή σας, δεν απαιτείται λογαριασμός. 14 μορφές εξόδου, ζωντανή μεταγραφή, ετικέτες ομιλητών, λήψεις από το YouTube. Δωρεάν, BSD-3-Clause, για Windows, macOS και Linux.">
+<meta property="og:description" content="Μετατρέψτε ήχο και βίντεο σε κείμενο και υπότιτλους SRT σε Windows, macOS ή Linux. Η τοπική μεταγραφή δεν απαιτεί λογαριασμό και δεν μεταφορτώνει τον ήχο.">
 <meta property="og:url" content="https://whisper-transcriber-suite.com/el/">
 <meta property="og:image" content="https://whisper-transcriber-suite.com/assets/social-card-2026-09b.png">
 <meta property="og:image:width" content="1200">
@@ -72,7 +72,7 @@
 <meta property="og:locale" content="el_GR">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Whisper Transcriber Suite — Δωρεάν μεταγραφή ήχου &amp; βίντεο εκτός σύνδεσης">
-<meta name="twitter:description" content="Εκτελεί το OpenAI Whisper τοπικά. Ο ήχος σας παραμένει στον υπολογιστή σας, δεν απαιτείται λογαριασμός. 14 μορφές εξόδου, ζωντανή μεταγραφή, ετικέτες ομιλητών, λήψεις από το YouTube.">
+<meta name="twitter:description" content="Μετατρέψτε ήχο και βίντεο σε κείμενο και υπότιτλους SRT σε Windows, macOS ή Linux. Η τοπική μεταγραφή δεν απαιτεί λογαριασμό και δεν μεταφορτώνει τον ήχο.">
 <meta name="twitter:image" content="https://whisper-transcriber-suite.com/assets/social-card-2026-09b.png">
 
 <link rel="icon" href="/assets/logo.svg" type="image/svg+xml">
@@ -82,7 +82,7 @@
 
 <link rel="preload" href="/assets/shots/transcribe.webp" as="image" type="image/webp" imagesrcset="/assets/shots/transcribe-640.webp 640w, /assets/shots/transcribe.webp 1180w" imagesizes="(max-width: 1080px) 72vw, 480px">
 <script src="/js/motion-init.js?v=20260927b"></script>
-<link rel="stylesheet" href="/styles.css?v=20261219storebadge">
+<link rel="stylesheet" href="/styles.css?v=20261219home">
 
 <script type="application/ld+json">
 {
@@ -143,7 +143,7 @@
         "Μετατροπή ομιλίας σε κείμενο εκτός σύνδεσης με faster-whisper, whisper.cpp ή NVIDIA Parakeet",
         "14 μορφές μεταγραφής συμπεριλαμβανομένων των SRT, VTT, DOCX και PDF",
         "Ζωντανή μεταγραφή μικροφώνου και ήχου συστήματος",
-        "Διαχωρισμός ομιλητών με χρονικές σημάνσεις ανά λέξη",
+        "Επισήμανση ομιλητών (diarization) με χρονικές σημάνσεις ανά λέξη",
         "Ουρά μαζικής επεξεργασίας με παύση, συνέχιση και επανεκτέλεση",
         "Λήψεις βίντεο και ήχου από οποιονδήποτε ιστότοπο υποστηρίζεται από το yt-dlp",
         "Προσαρμοστική μείωση θορύβου",
@@ -241,22 +241,6 @@
   "mainEntity": [
     {
       "@type": "Question",
-      "name": "Πώς βρίσκω μια ηχογράφηση μετά από κατάρρευση της εφαρμογής;",
-      "acceptedAnswer": {
-        "@type": "Answer",
-        "text": "Ανοίξτε την καρτέλα «Ζωντανά» για να βρείτε το αποθηκευμένο κείμενο ή να δημιουργήσετε αντίγραφο της ηχογράφησης για μεταγραφή."
-      }
-    },
-    {
-      "@type": "Question",
-      "name": "Τι κάνω αν δεν επαρκεί η μνήμη του υπολογιστή μου;",
-      "acceptedAnswer": {
-        "@type": "Answer",
-        "text": "Αν σας το προτείνει η εφαρμογή, δοκιμάστε ξανά με μικρότερο μοντέλο. Το αποθηκευμένο κείμενο διατηρείται."
-      }
-    },
-    {
-      "@type": "Question",
       "name": "Είναι το Whisper Transcriber Suite δωρεάν;",
       "acceptedAnswer": {
         "@type": "Answer",
@@ -268,15 +252,15 @@
       "name": "Μεταφορτώνει τον ήχο ή το βίντεό μου κάπου;",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Από προεπιλογή δεν μεταφορτώνονται αρχεία. Η μεταγραφή στο cloud στέλνει τον ήχο. Αρχείο → Εργασία εκτός σύνδεσης αποκλείει τις διαδικτυακές λειτουργίες και τα αυτόματα αιτήματα."
+        "text": "Η τοπική μεταγραφή δεν μεταφορτώνει τον ήχο. Οι προαιρετικές μηχανές μεταγραφής στο cloud λαμβάνουν τον ήχο. Η πλήρης εφαρμογή στέλνει από προεπιλογή στατιστικά χρήσης. Αυτά δεν περιλαμβάνουν ποτέ ήχο ή μεταγραφές. Απενεργοποιήστε τα από το Βοήθεια → Στατιστικά χρήσης."
       }
     },
     {
       "@type": "Question",
-      "name": "Σε ποιες πλατφόρμες εκτελείται;",
+      "name": "Είναι ασφαλής η εγκατάσταση;",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Windows, macOS και Linux. Οι διαθέσιμες λήψεις είναι ένα πρόγραμμα εγκατάστασης για Windows, ένα φορητό ZIP για Windows και ένα DMG για macOS· το Linux εκτελείται από τον πηγαίο κώδικα."
+        "text": "Ο πηγαίος κώδικας, οι αναφορές και το ιστορικό αλλαγών είναι δημόσια. Σε Windows και Linux εκτελούνται αυτοματοποιημένες δοκιμές. Το πρόγραμμα εγκατάστασης για Windows που κατεβάζετε απευθείας δεν έχει ψηφιακή υπογραφή, οπότε το SmartScreen μπορεί να εμφανίσει προειδοποίηση. Η Microsoft υπογράφει τη μικρότερη έκδοση του Microsoft Store."
       }
     },
     {
@@ -285,6 +269,14 @@
       "acceptedAnswer": {
         "@type": "Answer",
         "text": "Ναι. Μια δωρεάν έκδοση για Windows έχει περάσει τη διαδικασία πιστοποίησης του Microsoft Store, η οποία αφορά μόνο τη συγκεκριμένη έκδοση. Μεταγράφει τοπικά αρχεία και ζωντανή ομιλία χρησιμοποιώντας τη CPU. Δεν υποστηρίζει συνδέσμους προς διαδικτυακά βίντεο, επιτάχυνση μέσω GPU, ετικέτες ομιλητών, εργαλεία τεχνητής νοημοσύνης ή API. Για την πλήρη εφαρμογή, χρησιμοποιήστε τις επιλογές λήψης σε αυτόν τον ιστότοπο."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Σε ποιες πλατφόρμες εκτελείται;",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Windows, macOS και Linux. Οι διαθέσιμες λήψεις είναι ένα πρόγραμμα εγκατάστασης για Windows, ένα φορητό ZIP για Windows και ένα DMG για macOS· το Linux εκτελείται από τον πηγαίο κώδικα."
       }
     },
     {
@@ -300,7 +292,7 @@
       "name": "Μπορεί να επισημαίνει ποιος μιλάει;",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Ναι, προαιρετικός διαχωρισμός ομιλητών (Αναγνώριση ομιλητών), με χρονικές σημάνσεις ανά λέξη και περικοπή χρονικού εύρους."
+        "text": "Ναι. Επιλέξτε «Αναγνώριση ομιλητών» για επισήμανση ομιλητών (diarization). Διατίθενται επίσης χρονικές σημάνσεις ανά λέξη και αποκοπή τμήματος βάσει χρόνου."
       }
     },
     {
@@ -308,7 +300,7 @@
       "name": "Μπορεί να μεταγράψει ζωντανό μικρόφωνο ή ήχο συστήματος;",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Ναι, από την καρτέλα Live: μικρόφωνο ή ο ήχος του συστήματος, που μεταγράφονται σε πραγματικό χρόνο."
+        "text": "Ναι, από την καρτέλα Live — από μικρόφωνο ή από τον ήχο του συστήματος, με μεταγραφή σε πραγματικό χρόνο."
       }
     },
     {
@@ -332,7 +324,7 @@
       "name": "Μπορεί να κλωνοποιήσει μια φωνή και να την κάνει να εκφωνήσει νέο κείμενο;",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Ναι, μέσω της προαιρετικής καρτέλας Κλωνοποίηση φωνής, χρησιμοποιώντας το OmniVoice (Apache-2.0) εξ ολοκλήρου στον υπολογιστή σας. Απενεργοποιημένο από προεπιλογή· ενεργοποιείται προαιρετικά κατά την εγκατάσταση."
+        "text": "Ναι, μέσω της προαιρετικής καρτέλας Κλωνοποίηση φωνής, χρησιμοποιώντας το OmniVoice (Apache-2.0) εξ ολοκλήρου στον υπολογιστή σας. Είναι απενεργοποιημένο από προεπιλογή· ενεργοποιείται προαιρετικά κατά την εγκατάσταση, και πρέπει να επιβεβαιώσετε ότι έχετε άδεια για την κλωνοποίηση της φωνής αναφοράς."
       }
     },
     {
@@ -340,7 +332,7 @@
       "name": "Σε τι διαφέρει αυτό από την απευθείας κλήση του Whisper API;",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Εκτελεί το μοντέλο τοπικά μέσω του faster-whisper από προεπιλογή, επομένως δεν υπάρχει κόστος API ανά λεπτό και κανένας ήχος δεν φεύγει από τον υπολογιστή σας, εκτός αν επιλέξετε ρητά ένα από τα δύο cloud backends."
+        "text": "Εκτελεί το μοντέλο τοπικά μέσω του faster-whisper από προεπιλογή, επομένως δεν υπάρχει κόστος API ανά λεπτό και κανένας ήχος δεν φεύγει από τον υπολογιστή σας — εκτός αν επιλέξετε ρητά ένα από τα δύο cloud backend."
       }
     },
     {
@@ -348,15 +340,7 @@
       "name": "Μπορούν πολλά άτομα στο ίδιο δίκτυο να το χρησιμοποιήσουν χωρίς να το εγκαταστήσουν σε κάθε υπολογιστή;",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Ναι, η λειτουργία πρόσβασης Web/LAN μετατρέπει αυτόν τον υπολογιστή σε ιστοσελίδα μεταγραφής που μπορούν να χρησιμοποιήσουν οι άλλες συσκευές στο δίκτυο."
-      }
-    },
-    {
-      "@type": "Question",
-      "name": "Τι νέο υπάρχει στην έκδοση 2.3;",
-      "acceptedAnswer": {
-        "@type": "Answer",
-        "text": "Ένα κουμπί με υδρόγειο πάνω από τις καρτέλες αλλάζει τη γλώσσα της εφαρμογής, ενώ τα περσικά, τα αραβικά και τα εβραϊκά λειτουργούν πλέον και σε macOS. Σε Mac με τσιπ της σειράς M, το Whisper χρησιμοποιεί την GPU μέσω του MLX της Apple. Οι ολοκληρωμένες απομαγνητοφωνήσεις μπορούν να αποθηκευτούν ως σημειώσεις στο Obsidian ή να σταλούν σε ένα webhook, όπως το n8n. Ο ενσωματωμένος διακομιστής προστατεύει τις λήψεις από συνδέσμους και καθυστερεί τις επαναλαμβανόμενες προσπάθειες με λάθος κωδικούς. Οι λήψεις δεν αντικαθιστούν ποτέ αρχεία με το ίδιο όνομα, οι ζωντανοί υπότιτλοι διατηρούνται ακόμη και μετά από κατάρρευση της εφαρμογής και το Groq είναι διαθέσιμο με ένα κλικ στις Για προχωρημένους → AI. Διορθώθηκαν περισσότερα από 107 σφάλματα. Η έκδοση 2.2 πρόσθεσε τα επίπεδα ακρίβειας Fast, Balanced και Best, μοντέλα εκπαιδευμένα για μία γλώσσα, πρόσβαση από τηλέφωνο μέσω κωδικού QR και παράθυρο με διάταξη από δεξιά προς τα αριστερά στα Windows. Η έκδοση 2.1 πρόσθεσε περιβάλλον σε 42 γλώσσες, αξιόπιστες ετικέτες ομιλητών και ασφαλέστερη αποθήκευση. Η έκδοση 2.0 πρόσθεσε την ταχύτητα και τον χρόνο που απομένει στην ουρά, βίντεο με υπότιτλους από σύνδεσμο, απομαγνητοφωνήσεις ως μία ιστοσελίδα χωρίς σύνδεση, λειτουργία εκτός σύνδεσης με δυνατότητα ελέγχου και μετάφραση στα αγγλικά."
+        "text": "Ναι — η λειτουργία Πρόσβαση Web / LAN μετατρέπει αυτόν τον υπολογιστή σε μια σελίδα μεταγραφής την οποία μπορούν να χρησιμοποιούν οι άλλες συσκευές στο δίκτυο."
       }
     },
     {
@@ -364,12 +348,12 @@
       "name": "Μπορεί να μετατρέψει έναν σύνδεσμο βίντεο σε βίντεο με υπότιτλους;",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Ναι. Στην καρτέλα Λήψη βίντεο, επιλέξτε Δημιουργία βίντεο με υπότιτλους: η εφαρμογή λαμβάνει το βίντεο, το μεταγράφει με το Whisper και ενσωματώνει τους υπότιτλους με το ffmpeg, παράγοντας ένα αρχείο που παίρνει το όνομα του βίντεο με κατάληξη -subbed.mp4. Η λήψη και η μεταγραφή διατηρούνται, ενώ ένα υπάρχον αρχείο -subbed.mp4 δεν αντικαθίσταται ποτέ."
+        "text": "Ναι. Στην καρτέλα Λήψη βίντεο, επιλέξτε Δημιουργία βίντεο με υπότιτλους: η εφαρμογή πραγματοποιεί λήψη του βίντεο, το μεταγράφει με το Whisper και ενσωματώνει τους υπότιτλους με το ffmpeg, δημιουργώντας ένα αρχείο που παίρνει το όνομα του βίντεο με -subbed.mp4. Η λήψη και η μεταγραφή διατηρούνται, και ένα υπάρχον -subbed.mp4 δεν αντικαθίσταται ποτέ."
       }
     },
     {
       "@type": "Question",
-      "name": "Μπορώ να κρατήσω την εφαρμογή εντελώς εκτός δικτύου;",
+      "name": "Τι αποκλείει η επιλογή «Εργασία εκτός σύνδεσης»;",
       "acceptedAnswer": {
         "@type": "Answer",
         "text": "Η επιλογή Αρχείο → Εργασία εκτός σύνδεσης αποκλείει τις διαδικτυακές λειτουργίες και τους αυτόματους ελέγχους. Για επιβεβαίωση, επιλέξτε Επαλήθευση εκτός σύνδεσης τώρα. Η κοινή χρήση στο τοπικό δίκτυο μπορεί να παραμείνει ενεργή. Όταν υπάρχει σύνδεση στο διαδίκτυο, η πλήρης εφαρμογή από προεπιλογή ελέγχει επίσης τις ρυθμίσεις και τις ενημερώσεις και στέλνει στατιστικά χρήσης (Βοήθεια → Στατιστικά χρήσης). Η έκδοση του Microsoft Store δεν πραγματοποιεί δικούς της ελέγχους ρυθμίσεων ή ενημερώσεων και στέλνει στατιστικά χρήσης μόνο αν ενεργοποιήσετε την αποστολή τους."
@@ -380,37 +364,107 @@
       "name": "Πώς μπορώ να επικοινωνήσω με το έργο;",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Οι αναφορές σφαλμάτων και τα αιτήματα λειτουργιών υποβάλλονται στο GitHub Issues, οι ερωτήσεις στο GitHub Discussions και οτιδήποτε άλλο μέσω email (η διεύθυνση εμφανίζεται κατόπιν αιτήματος στην ενότητα Επικοινωνία). Οι αναφορές ασφαλείας υποβάλλονται μέσω της ιδιωτικής αναφοράς ευπαθειών του GitHub."
+        "text": "Οι αναφορές σφαλμάτων και τα αιτήματα λειτουργιών υποβάλλονται στο GitHub Issues, οι ερωτήσεις στο Discussions, και οτιδήποτε άλλο μέσω email (η διεύθυνση εμφανίζεται κατόπιν αιτήματος στην ενότητα Επικοινωνία). Οι αναφορές ασφαλείας υποβάλλονται μέσω της ιδιωτικής αναφοράς ευπαθειών του GitHub."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Πώς βρίσκω μια ηχογράφηση μετά από κατάρρευση της εφαρμογής;",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Ανοίξτε την καρτέλα «Ζωντανά» για να βρείτε το αποθηκευμένο κείμενο ή να δημιουργήσετε αντίγραφο της ηχογράφησης για μεταγραφή."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Τι κάνω αν δεν επαρκεί η μνήμη του υπολογιστή μου;",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Αν σας το προτείνει η εφαρμογή, δοκιμάστε ξανά με μικρότερο μοντέλο. Το αποθηκευμένο κείμενο διατηρείται."
       }
     }
   ]
 }
 </script>
-<link rel="stylesheet" href="/tour.css?v=20261031a">
+<link rel="stylesheet" href="/tour.css?v=20261219h">
+<script src="/js/tour.js?v=20261219f" defer></script>
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
   "@type": "VideoObject",
   "@id": "https://whisper-transcriber-suite.com/tour/#video",
-  "name": "Whisper Transcriber Suite: free offline transcription, full tour",
-  "description": "Γνωρίστε τη δωρεάν εφαρμογή μεταγραφής εκτός σύνδεσης σε ένα βίντεο 13 λεπτών με αγγλική αφήγηση και υπότιτλους σε 13 γλώσσες.",
-  "thumbnailUrl": "https://whisper-transcriber-suite.com/assets/tour-thumbnail.jpg",
-  "uploadDate": "2026-10-30",
+  "name": "Πλήρης παρουσίαση",
+  "description": "Γνωρίστε το Whisper Transcriber Suite σε 13 λεπτά.",
+  "thumbnailUrl": "https://whisper-transcriber-suite.com/assets/tour/pfnjrinmayA.webp",
+  "uploadDate": "2026-10-29",
   "duration": "PT13M16S",
   "embedUrl": "https://www.youtube-nocookie.com/embed/pfnjrinmayA",
-  "contentUrl": "https://www.youtube.com/watch?v=pfnjrinmayA",
   "inLanguage": "en",
-  "isAccessibleForFree": true,
-  "publisher": {
-    "@id": "https://whisper-transcriber-suite.com/#org"
-  },
-  "author": {
-    "@id": "https://whisper-transcriber-suite.com/#org"
-  }
+  "isAccessibleForFree": true
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "VideoObject",
+  "@id": "https://whisper-transcriber-suite.com/tour/#g5FNUlISvVA",
+  "name": "Ξεκινήστε σε ένα λεπτό",
+  "description": "Γνωρίστε το Whisper Transcriber Suite 2.6.",
+  "thumbnailUrl": "https://whisper-transcriber-suite.com/assets/tour/g5FNUlISvVA.webp",
+  "uploadDate": "2026-12-18",
+  "duration": "PT1M",
+  "embedUrl": "https://www.youtube-nocookie.com/embed/g5FNUlISvVA",
+  "inLanguage": "en",
+  "isAccessibleForFree": true
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "VideoObject",
+  "@id": "https://whisper-transcriber-suite.com/tour/#1Jih3YbyWJQ",
+  "name": "Από σύνδεσμο σε βίντεο με υπότιτλους",
+  "description": "Επικολλήστε έναν σύνδεσμο βίντεο για να ξεκινήσετε.",
+  "thumbnailUrl": "https://whisper-transcriber-suite.com/assets/tour/1Jih3YbyWJQ.webp",
+  "uploadDate": "2026-10-29",
+  "duration": "PT20S",
+  "embedUrl": "https://www.youtube-nocookie.com/embed/1Jih3YbyWJQ",
+  "inLanguage": "en",
+  "isAccessibleForFree": true
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "VideoObject",
+  "@id": "https://whisper-transcriber-suite.com/tour/#qR08jTIHiB0",
+  "name": "Μεταγράψτε αρχεία μαζικά",
+  "description": "Χρησιμοποιήστε την ουρά ή την παρακολούθηση φακέλου.",
+  "thumbnailUrl": "https://whisper-transcriber-suite.com/assets/tour/qR08jTIHiB0.webp",
+  "uploadDate": "2026-12-18",
+  "duration": "PT28S",
+  "embedUrl": "https://www.youtube-nocookie.com/embed/qR08jTIHiB0",
+  "inLanguage": "en",
+  "isAccessibleForFree": true
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "VideoObject",
+  "@id": "https://whisper-transcriber-suite.com/tour/#rc_vORc1-i8",
+  "name": "Κρατήστε τις εγγραφές σας ιδιωτικές",
+  "description": "Ο ήχος μένει στον φορητό υπολογιστή σας.",
+  "thumbnailUrl": "https://whisper-transcriber-suite.com/assets/tour/rc_vORc1-i8.webp",
+  "uploadDate": "2026-10-29",
+  "duration": "PT23S",
+  "embedUrl": "https://www.youtube-nocookie.com/embed/rc_vORc1-i8",
+  "inLanguage": "en",
+  "isAccessibleForFree": true
 }
 </script>
 </head>
-<body>
+<body class="home">
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
   <defs>
@@ -440,7 +494,7 @@
       <img class="brand-logo" src="/assets/logo.svg" alt="" width="32" height="32"> <span class="brand-name">Whisper Transcriber Suite</span>
     </a>
     <nav class="site-nav" aria-label="Κύριο">
-      <a href="#showreel">Περιήγηση</a> <a href="#features">Δυνατότητες</a> <a href="#how-it-works">Πώς λειτουργεί</a> <a href="/el/try/">Δοκιμή</a> <a href="#download">Λήψη</a> <a href="#compare">Σύγκριση</a> <a href="#faq">Συχνές ερωτήσεις</a> <a href="#contact">Επικοινωνία</a>
+      <a href="#showreel">Περιήγηση</a> <a href="#features">Δυνατότητες</a> <a href="#how-it-works">Πώς λειτουργεί</a> <a href="#compare">Σύγκριση</a> <a href="#faq">Συχνές ερωτήσεις</a> <a href="#contact">Επικοινωνία</a>
     </nav>
     <div class="header-cta">
       <!-- i18n:english:start --><a class="btn btn-ghost btn-sm lang-en" href="/?lang=en" hreflang="en" lang="en" dir="ltr" data-lang-pick="en" translate="no">English</a><!-- i18n:english:end -->
@@ -515,20 +569,20 @@
 
     <div class="wrap hero-grid">
       <div class="hero-copy">
-        <p class="kicker reveal" style="--d:0"><span class="kicker-dot" aria-hidden="true"></span>Δωρεάν &amp; ανοιχτού κώδικα · BSD-3-Clause · <span data-auto="version">v2.6.0</span></p>
-        <p class="eyebrow reveal">Από τον ήχο στο κείμενο.</p>
+        <p class="kicker"><span class="kicker-dot" aria-hidden="true"></span>Δωρεάν &amp; ανοιχτού κώδικα · BSD-3-Clause · <span data-auto="version">v2.6.0</span></p>
         <h1 class="hero-title" id="hero-title">
-          <span class="line"><span class="rise" style="--d:1">Δωρεάν μεταγραφή</span></span> <span class="line"><span class="rise" style="--d:2">με Whisper εκτός σύνδεσης</span></span> <span class="line"><span class="rise grad-text" style="--d:3">στον υπολογιστή σας</span></span>
+          <span class="line"><span class="headline">Δωρεάν μεταγραφή</span></span> <span class="line"><span class="headline">με Whisper εκτός σύνδεσης</span></span> <span class="line"><span class="headline grad-text">στον υπολογιστή σας</span></span>
         </h1>
-        <p class="hero-lede reveal" style="--d:4">Μετατρέψτε ήχο ή βίντεο σε κείμενο και υπότιτλους στον υπολογιστή σας. Για τοπική μεταγραφή δεν χρειάζεστε λογαριασμό. Το μοντέλο αναγνώρισης ομιλίας κατεβαίνει μόνο μία φορά, κατά την πρώτη μεταγραφή.</p>
-        <div class="hero-actions reveal" style="--d:5">
-          <a class="btn btn-primary btn-lg" data-os-cta data-auto-href="installer" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.6.0/WhisperTranscriberSuite-Installer-Windows-v2.6.0.exe" rel="noopener"> <svg class="i" aria-hidden="true"><use href="#i-download"/></svg><span data-os-label>Λήψη για Windows</span> </a> <a class="btn btn-ghost btn-lg" href="#showreel">Δείτε την εφαρμογή<svg class="i i-trail" aria-hidden="true"><use href="#i-arrow"/></svg></a> <a class="btn btn-ghost btn-lg" href="/example/">Δείτε μια έτοιμη μεταγραφή</a>
+        <p class="hero-lede">Μετατρέψτε ήχο και βίντεο σε κείμενο και υπότιτλους SRT σε Windows, macOS ή Linux. Η τοπική μεταγραφή δεν απαιτεί λογαριασμό και δεν μεταφορτώνει τον ήχο.</p>
+        <div class="hero-actions">
+          <a class="btn btn-primary btn-lg" data-os-cta data-auto-href="installer" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.6.0/WhisperTranscriberSuite-Installer-Windows-v2.6.0.exe" rel="noopener"> <svg class="i" aria-hidden="true"><use href="#i-download"/></svg><span data-os-label>Λήψη για Windows</span> </a> <a class="btn btn-ghost btn-lg" href="/example/">Δείτε ένα έτοιμο παράδειγμα</a> <a class="try-link" href="/el/try/">Δοκιμή στο πρόγραμμα περιήγησης</a>
         </div>
-        <ul class="proof reveal" style="--d:6" aria-label="Με μια ματιά">
-          <li><strong data-count="14">14</strong><span>μορφές μεταγραφής</span></li>
-          <li><strong data-auto="downloads">25,600+</strong><span>λήψεις μέχρι στιγμής</span></li>
-          <li><strong>0</strong><span>μεταφορτώσεις ήχου από προεπιλογή</span></li>
-          <li><strong>$0</strong><span>για πάντα</span></li>
+        <p class="installer-note" data-installer-note>Πρόγραμμα εγκατάστασης <span data-auto="size-installer">~241&nbsp;MB</span> · εφάπαξ λήψη μοντέλου ομιλίας στην πρώτη χρήση</p>
+        <ul class="proof" aria-label="Με μια ματιά">
+          <li class="store-proof"><a href="https://apps.microsoft.com/detail/9P2LJD875RBF" rel="noopener"><img src="/assets/microsoft-store.svg" alt="Microsoft Store" translate="no" width="132" height="36"></a><span>Η έκδοση του Microsoft Store είναι πιστοποιημένη από τη Microsoft. Έχει λιγότερες δυνατότητες από την πλήρη εφαρμογή.</span></li>
+          <li>Λήψεις: <strong data-auto="downloads">25,600+</strong></li>
+          <li><a href="https://github.com/Milomilo777/whisper-transcriber-suite" rel="noopener">Κώδικας στο GitHub</a></li>
+          <li>42 γλώσσες διεπαφής</li>
         </ul>
       </div>
 
@@ -549,7 +603,7 @@
           <div class="float-layer l-pop2">
             <div class="chip-card srt-card">
               <p class="srt-ts">00:00:04,120 → 00:00:06,880</p>
-              <p class="srt-line"><span data-hero-typer>Ο ήχος σας παραμένει στον υπολογιστή σας.</span><span class="caret"></span></p>
+              <p class="srt-line"><span data-hero-typer>Το Whisper εκτελείται στον δικό σας υπολογιστή.</span><span class="caret"></span></p>
             </div>
           </div>
           <div class="float-layer l-pop3">
@@ -576,36 +630,22 @@
         </li>
         <li class="step">
           <span class="step-num" aria-hidden="true">2</span>
-          <p><strong>Επιλέξτε ποιότητα.</strong> Ξεκινήστε με την επιλογή «Γρήγορο». Η εφαρμογή δείχνει πρώτα το μέγεθος του μοντέλου.</p>
+          <p><strong>Επιλέξτε επίπεδο ακρίβειας.</strong> Ξεκινήστε με το «Γρήγορο». Η εφαρμογή δείχνει πρώτα το μέγεθος του μοντέλου.</p>
         </li>
         <li class="step">
           <span class="step-num" aria-hidden="true">3</span>
-          <p><strong>Κάντε την πρώτη μεταγραφή.</strong> Σύρετε ένα αρχείο στην εφαρμογή και πατήστε «Μεταγραφή» ή δοκιμάστε το ενσωματωμένο δείγμα ήχου.</p>
+          <p><strong>Κάντε την πρώτη σας μεταγραφή.</strong> Αποθέστε ένα αρχείο βίντεο ή ήχου και πατήστε «Μεταγραφή». Το κείμενο και οι υπότιτλοι SRT αποθηκεύονται στον ίδιο φάκελο με το αρχείο.</p>
         </li>
       </ol>
-    </div>
-  </section>
-
-  <!-- ============ TRY IN THE BROWSER ============ -->
-  <section class="try-strip" aria-labelledby="try-strip-title">
-    <div class="wrap">
       <div class="try-strip-card">
         <div class="try-strip-copy">
-          <p class="eyebrow">Χωρίς εγκατάσταση</p>
           <h2 id="try-strip-title">Δοκιμάστε το στο πρόγραμμα περιήγησής σας</h2>
-          <p>Σύρετε και αφήστε εδώ ένα αρχείο διάρκειας έως 10 λεπτών (5 σε κινητό). Για μεγαλύτερη διάρκεια, χρησιμοποιήστε την <a href="#download">εφαρμογή για υπολογιστές</a>.</p>
+          <p>Το αρχείο μένει στη συσκευή σας. Έως 10 λεπτά (5 στο κινητό). Για μεγαλύτερα αρχεία, χρησιμοποιήστε την <a href="#download">εφαρμογή υπολογιστή</a>.</p>
         </div>
         <a class="btn btn-primary btn-lg" style="white-space: normal; text-align: center; line-height: 1.2" href="/el/try/">Δοκιμάστε το Whisper online<svg class="i i-trail" aria-hidden="true"><use href="#i-arrow"/></svg></a>
       </div>
     </div>
   </section>
-
-  <!-- ============ MARQUEE ============ -->
-  <div class="marquee" aria-hidden="true">
-    <div class="marquee-track">
-      <span>faster-whisper</span> <span>whisper.cpp</span> <span>NVIDIA Parakeet</span> <span>large-v3</span> <span>large-v3-turbo</span> <span>distil-large-v3.5</span> <span>SRT</span> <span>VTT</span> <span>DOCX</span> <span>PDF</span> <span>yt-dlp</span> <span>Διαχωρισμός ομιλητών</span> <span>Ζωντανό μικρόφωνο</span> <span>Κλωνοποίηση φωνής</span> <span>faster-whisper</span> <span>whisper.cpp</span> <span>NVIDIA Parakeet</span> <span>large-v3</span> <span>large-v3-turbo</span> <span>distil-large-v3.5</span> <span>SRT</span> <span>VTT</span> <span>DOCX</span> <span>PDF</span> <span>yt-dlp</span> <span>Διαχωρισμός ομιλητών</span> <span>Ζωντανό μικρόφωνο</span> <span>Κλωνοποίηση φωνής</span>
-    </div>
-  </div>
 
   <!-- ============ SHOWREEL (3D carousel) ============ -->
   <section class="section showreel" id="showreel" aria-labelledby="reel-title">
@@ -617,7 +657,6 @@
         <p class="section-lede">Σύρετε ένα αρχείο, ορίστε τις επιλογές σας, πατήστε Μεταγραφή. Όλα τα υπόλοιπα — η ουρά, οι λήψεις, η ζωντανή καταγραφή, η κλωνοποίηση φωνής και η κοινή χρήση LAN — βρίσκονται μόλις μία καρτέλα μακριά. Σύρετε τον δακτύλιο ή χρησιμοποιήστε τα βέλη.</p>
       </header>
 
-      <figure class="promo sr"><img src="/assets/promo/showreel-still.webp" data-still="/assets/promo/showreel-still.webp" data-anim="/assets/promo/showreel.svg" alt="Κινούμενη εικόνα: μια συνέντευξη με δύο επισημασμένους ομιλητές, μια διάλεξη που μετατρέπεται σε συγχρονισμένους υπότιτλους, ένας σύνδεσμος βίντεο που μετατρέπεται σε βίντεο με υπότιτλους, ζωντανοί υπότιτλοι από μικρόφωνο και η μεταγραφή αποθηκευμένη δίπλα στο αρχείο ως SRT, VTT, DOCX και PDF." width="1280" height="640" loading="lazy" decoding="async"></figure>
 
       <div class="reel" data-reel>
         <div class="reel-viewport" data-reel-viewport>
@@ -634,7 +673,7 @@
           <button class="reel-btn" type="button" data-reel-prev aria-label="Προηγούμενη οθόνη"><svg class="i" aria-hidden="true"><use href="#i-left"/></svg></button>
           <div class="reel-meta" aria-live="off" data-reel-live>
             <p class="reel-title" data-reel-title>Μεταγραφή</p>
-            <p class="reel-caption" data-reel-caption>Περιοχή απόθεσης, επιλογείς μηχανής, μοντέλου και γλώσσας, επιλογές επισήμανσης ομιλητών και χρονικών σημάνσεων ανά λέξη.</p>
+            <p class="reel-caption" data-reel-caption>Μια περιοχή απόθεσης, μια επιλογή γλώσσας και ένα επίπεδο «Ακρίβεια»· τα υπόλοιπα βρίσκονται στο «Περισσότερες επιλογές».</p>
           </div>
           <button class="reel-btn" type="button" data-reel-next aria-label="Επόμενη οθόνη"><svg class="i" aria-hidden="true"><use href="#i-right"/></svg></button>
         </div>
@@ -643,255 +682,33 @@
     </div>
   </section>
 
-  <section class="tour-card-section">
-    <div class="tour-card">
-      <div class="tour-player" data-tour-player>
-        <button class="tour-load" type="button" data-tour-load aria-label="Δείτε την περιήγηση 13 λεπτών">
-          <img src="/assets/tour-thumbnail.jpg" alt="" width="1280" height="720" loading="lazy">
-          <span class="tour-play" aria-hidden="true">&#9654;</span>
-        </button>
-      </div>
-      <p>Μια περιήγηση 13 λεπτών στο Whisper Transcriber Suite.</p>
-      <a href="/tour/">Όλα τα κεφάλαια</a>
-    </div>
-  </section>
-
-  <!-- ============ WHAT'S NEW IN 2.5 (AND 2.3, 2.2, 2.1, 2.0) ============ -->
-  <section class="section whatsnew" id="whats-new" aria-labelledby="new-title">
+  <section class="tour-card-section" aria-labelledby="videos">
     <div class="wrap">
-      <div data-release="2.6.0">
-        <header class="section-head">
-          <h2 id="new-title">Τι νέο υπάρχει στην 2.6. <span class="h2-soft">Από την ηχογράφηση μέχρι τους τελικούς υπότιτλους.</span></h2>
-        </header>
-        <div class="new-grid">
-          <article class="new-card" data-release-feature="recording-recovery">
-            <h3>Ηχογραφήσεις που διακόπηκαν</h3>
-            <p>Αν η εφαρμογή καταρρεύσει, ανοίξτε την καρτέλα <b>Ζωντανά</b> και αναζητήστε την ημερομηνία και τη διάρκεια της ηχογράφησης. Ανοίξτε τον φάκελο με το αποθηκευμένο κείμενο ή αποθηκεύστε ένα αντίγραφο του ήχου για απομαγνητοφώνηση.</p>
-          </article>
-          <article class="new-card" data-release-feature="storage-drive">
-            <h3>Επιλέξτε δίσκο για τα μοντέλα και τα προσωρινά αρχεία.</h3>
-            <p>Επιλέξτε μονάδα δίσκου στη <b>Γρήγορη εκκίνηση</b>. Για να μετακινήσετε τα υπάρχοντα αρχεία, επιλέξτε <b>Ρυθμίσεις για προχωρημένους → Μετακίνηση αρχείων…</b> και επανεκκινήστε την εφαρμογή αν σας ζητηθεί.</p>
-          </article>
-          <article class="new-card" data-release-feature="flagged-lines">
-            <h3>Δείτε γιατί επισημάνθηκε μια γραμμή.</h3>
-            <p>Τοποθετήστε τον δείκτη του ποντικιού πάνω σε μια επισημασμένη γραμμή ή επιλέξτε τη με το πληκτρολόγιο. Με το F8 μετακινείστε στα τρέχοντα αποτελέσματα αναζήτησης.</p>
-          </article>
-          <article class="new-card">
-            <h3>Συνέχιση εγγραφής με σβηστή οθόνη</h3>
-            <p>Η εφαρμογή ζητά από τον υπολογιστή να μην περάσει σε κατάσταση αναστολής λειτουργίας όσο εργάζεται. Μια προειδοποίηση σας ενημερώνει αν ενδέχεται να υπάρχουν κενά στην ηχογράφηση.</p>
-          </article>
-          <article class="new-card">
-            <h3>Αντιγραφή ολόκληρης της απομαγνητοφώνησης</h3>
-            <p>Επιλέξτε <b>Εξαγωγή παραγράφων → Αντιγραφή ολόκληρης της απομαγνητοφώνησης</b>. Στο αντίγραφο περιλαμβάνονται τα ονόματα των ομιλητών, οι μη αποθηκευμένες αλλαγές και οι γραμμές που δεν εμφανίζονται λόγω της αναζήτησης.</p>
-          </article>
-          <article class="new-card">
-            <h3>Προσαρμογή αλλαγών γραμμής στους υπότιτλους</h3>
-            <p>Δείτε σε προεπισκόπηση και εφαρμόστε αλλαγές γραμμής σε SRT, WebVTT και ASS χωρίς να αλλάξετε τον χρονισμό. Μπορείτε να αναιρέσετε τις αλλαγές.</p>
-          </article>
-          <article class="new-card">
-            <h3>Νέα προσπάθεια με μικρότερο μοντέλο</h3>
-            <p>Μετά από σφάλμα μνήμης, μπορεί να σας προταθεί ένα μικρότερο μοντέλο Whisper. Επιβεβαιώστε για να ξεκινήσετε νέα απομαγνητοφώνηση με νέο όνομα αρχείου εξόδου. Το αποθηκευμένο κείμενό σας διατηρείται.</p>
-          </article>
-          <article class="new-card">
-            <h3>Συνέχιση εργασιών που διακόπηκαν</h3>
-            <p>Η εφαρμογή ελέγχει αν η αποθηκευμένη πρόοδος εξακολουθεί να αντιστοιχεί στην ηχογράφηση. Αν κατά την αποθήκευση παρουσιαστεί διένεξη με αρχείο που έχει τροποποιηθεί αλλού, ελέγξτε την ουρά εργασιών για τυχόν ανακτημένη απομαγνητοφώνηση.</p>
-          </article>
-        </div>
+      <h2 id="videos">Δείτε πώς λειτουργεί</h2>
+      <p>Βίντεο στα αγγλικά με υπότιτλους. Το YouTube φορτώνεται όταν πατήσετε αναπαραγωγή.</p>
+      <div class="screening">
+      <a class="watch" href="https://www.youtube.com/watch?v=pfnjrinmayA" data-tour-load="pfnjrinmayA">
+        <span class="poster"><img src="/assets/tour/pfnjrinmayA.webp" alt="" width="1280" height="720" loading="lazy"><span aria-hidden="true">&#9654;</span></span>
+        <div class="watch-info"><div><strong>Πλήρης παρουσίαση</strong></div> <bdi translate="no">13:16</bdi></div>
+      </a>
+      <a class="watch" href="https://www.youtube.com/watch?v=g5FNUlISvVA" data-tour-load="g5FNUlISvVA">
+        <span class="poster"><img src="/assets/tour/g5FNUlISvVA.webp" alt="" width="320" height="180" loading="lazy"><span aria-hidden="true">&#9654;</span></span>
+        <div class="watch-info"><div><strong>Ξεκινήστε σε ένα λεπτό</strong></div> <bdi translate="no">1:00</bdi></div>
+      </a>
+      <a class="watch upright" href="https://www.youtube.com/watch?v=1Jih3YbyWJQ" data-tour-load="1Jih3YbyWJQ">
+        <span class="poster"><img src="/assets/tour/1Jih3YbyWJQ.webp" alt="" width="288" height="512" loading="lazy"><span aria-hidden="true">&#9654;</span></span>
+        <div class="watch-info"><div><strong>Από σύνδεσμο σε βίντεο με υπότιτλους</strong></div> <bdi translate="no">0:20</bdi></div>
+      </a>
+      <a class="watch" href="https://www.youtube.com/watch?v=qR08jTIHiB0" data-tour-load="qR08jTIHiB0">
+        <span class="poster"><img src="/assets/tour/qR08jTIHiB0.webp" alt="" width="320" height="180" loading="lazy"><span aria-hidden="true">&#9654;</span></span>
+        <div class="watch-info"><div><strong>Μεταγράψτε αρχεία μαζικά</strong></div> <bdi translate="no">0:28</bdi></div>
+      </a>
+      <a class="watch upright" href="https://www.youtube.com/watch?v=rc_vORc1-i8" data-tour-load="rc_vORc1-i8">
+        <span class="poster"><img src="/assets/tour/rc_vORc1-i8.webp" alt="" width="288" height="512" loading="lazy"><span aria-hidden="true">&#9654;</span></span>
+        <div class="watch-info"><div><strong>Κρατήστε τις εγγραφές σας ιδιωτικές</strong></div> <bdi translate="no">0:23</bdi></div>
+      </a>
       </div>
-      <div class="release-gap">
-        <header class="section-head">
-          <h2 id="previous-release-title">Τι νέο υπάρχει στην 2.5. <span class="h2-soft">Περισσότεροι τρόποι να δουλέψετε με το κείμενό σας.</span></h2>
-          <p class="section-lede">Επιλέξτε ένα κομμάτι ήχου, ανακτήστε ήχο από μια κατεστραμμένη ηχογράφηση και επεξεργαστείτε ή συγκρίνετε τις απομαγνητοφωνήσεις σας. Η έκδοση αυτή προσθέτει επίσης τοπική πρόσβαση για βοηθούς τεχνητής νοημοσύνης και όριο θερμοκρασίας GPU, ενώ διορθώνει περισσότερα από 60 σφάλματα.</p>
-        </header>
-        <div class="new-grid">
-          <article class="new-card">
-            <h3>Επιλογή κομματιού ήχου</h3>
-            <p>Αν ένα αρχείο έχει πολλά κομμάτια ήχου, επιλέξτε αυτό που θέλετε να απομαγνητοφωνήσετε, όπως τον ήχο στην πρωτότυπη γλώσσα ή σε μεταγλώττιση.</p>
-          </article>
-          <article class="new-card">
-            <h3>Ανάκτηση ήχου από κατεστραμμένα αρχεία</h3>
-            <p>Αποθηκεύστε σε ένα προσωρινό αντίγραφο τον ήχο που μπορεί ακόμη να διαβαστεί και επιλέξτε αν θέλετε να δοκιμάσετε ξανά την απομαγνητοφώνηση με αυτό.</p>
-          </article>
-          <article class="new-card">
-            <h3>Επεξεργασία απομαγνητοφωνήσεων με αναίρεση και επανάληψη</h3>
-            <p>Αναιρέστε ή επαναλάβετε αλλαγές στην προβολή απομαγνητοφώνησης, χωρίστε έναν υπότιτλο στο σημείο του κειμένου που επιλέγετε ή ενώστε συμβατούς διαδοχικούς υπότιτλους.</p>
-          </article>
-          <article class="new-card">
-            <h3>Ανάγνωση και εξαγωγή παραγράφων</h3>
-            <p>Μεταβείτε στην Προβολή ανάγνωσης για να δείτε την απομαγνητοφώνησή σας σε παραγράφους. Αποθηκεύστε τις ίδιες παραγράφους ως απλό κείμενο ή Markdown.</p>
-          </article>
-          <article class="new-card">
-            <h3>Σύγκριση νέας απομαγνητοφώνησης</h3>
-            <p>Απομαγνητοφωνήστε το ίδιο αρχείο με άλλο προφίλ ρυθμίσεων, συγκρίνετε τα δύο αποτελέσματα δίπλα δίπλα και σημειώστε αυτό που προτιμάτε.</p>
-          </article>
-          <article class="new-card">
-            <h3>Απομαγνητοφώνηση με βοηθό τεχνητής νοημοσύνης</h3>
-            <p>Συνδέστε έναν συμβατό βοηθό τεχνητής νοημοσύνης μέσω του τοπικού διακομιστή MCP. Μπορεί να ζητήσει από το Whisper Transcriber Suite να απομαγνητοφωνήσει αρχεία για τα οποία έχετε δώσει άδεια.</p>
-          </article>
-          <article class="new-card">
-            <h3>Περιορισμός θερμοκρασίας GPU</h3>
-            <p>Ορίστε ένα όριο θερμοκρασίας. Η εφαρμογή μειώνει τον φόρτο μιας υποστηριζόμενης κάρτας γραφικών NVIDIA όσο αυξάνεται η θερμοκρασία της, ενώ η απομαγνητοφώνηση συνεχίζεται.</p>
-          </article>
-          <article class="new-card">
-            <h3>Ενημερωμένη λειτουργία λήψης από το YouTube</h3>
-            <p>Η ενημερωμένη λειτουργία λήψης εντοπίζει καλύτερα τις διαθέσιμες μορφές βίντεο και ήχου στο YouTube.</p>
-          </article>
-        </div>
-      </div>
-      <header class="section-head release-gap">
-        <h2>Τι νέο υπάρχει στην 2.4. <span class="h2-soft">Αποθηκεύστε τις ρυθμίσεις σας και ελέγξτε τους υπότιτλούς σας.</span></h2>
-      </header>
-      <div class="new-grid">
-        <article class="new-card">
-          <h3>Αποθήκευση προφίλ ρυθμίσεων με όνομα</h3>
-          <p>Αποθηκεύστε τις επιλογές απομαγνητοφώνησης, τη γλώσσα και το μοντέλο σε ένα προφίλ ρυθμίσεων με όνομα και επιλέξτε το για άλλη εργασία.</p>
-        </article>
-        <article class="new-card">
-          <h3>Έλεγχος ποιότητας υποτίτλων</h3>
-          <p>Ελέγξτε αν υπάρχουν υπότιτλοι που διαβάζονται δύσκολα ή δεν έχουν σωστό χρονισμό. Επιλέξτε ένα από τα προβλήματα που εντοπίστηκαν για να μεταβείτε απευθείας στον αντίστοιχο υπότιτλο στην προβολή.</p>
-        </article>
-        <article class="new-card">
-          <h3>Περιορισμός ταχύτητας λήψης</h3>
-          <p>Ορίστε όριο ταχύτητας για τις υποστηριζόμενες λήψεις βίντεο, ήχου και υποτίτλων. Η εφαρμογή θυμάται την επιλογή σας.</p>
-        </article>
-        <article class="new-card">
-          <h3>Διατήρηση ολοκληρωμένων εργασιών</h3>
-          <p>Όταν μπορεί να συνεχιστεί μια απομαγνητοφώνηση που διακόπηκε, η εφαρμογή διατηρεί τα ολοκληρωμένα αρχεία και χρησιμοποιεί τις αρχικές ρυθμίσεις της εργασίας.</p>
-        </article>
-      </div>
-      <header class="section-head sr release-gap">
-        <h2 id="release-history-title">Τι νέο υπάρχει στην 2.3. <span class="h2-soft">Η γλώσσα σας, το Mac σας, οι άλλες εφαρμογές σας.</span></h2>
-        <p class="section-lede">Ένα κουμπί επιλογής γλώσσας πάνω από τις καρτέλες, Whisper στην GPU των Mac M-series, αποστολή απομαγνητοφωνήσεων στο Obsidian ή στο n8n, ασφαλέστερος ενσωματωμένος διακομιστής και περισσότερα από 107 διορθωμένα σφάλματα.</p>
-      </header>
-
-      <div class="new-grid">
-        <article class="new-card sr">
-          <h3>Κουμπί επιλογής γλώσσας</h3>
-          <p>Το κουμπί με την υδρόγειο πάνω από τις καρτέλες δείχνει την τρέχουσα γλώσσα της εφαρμογής και ανοίγει μια λίστα με όλες τις γλώσσες, καθεμία γραμμένη στη δική της γλώσσα. Τα περσικά, τα αραβικά και τα εβραϊκά λειτουργούν πλέον και σε macOS, ενώ τα περσικά και τα αραβικά και σε Linux.</p>
-        </article>
-        <article class="new-card sr">
-          <h3>Το Whisper στην GPU του Mac</h3>
-          <p>Σε Mac με τσιπ της σειράς M, το Whisper χρησιμοποιεί το τσιπ γραφικών μέσω του MLX της Apple. Αυτή η επιλογή γίνεται αυτόματα όταν υπάρχει έκδοση MLX του μοντέλου. Για να την απενεργοποιήσετε, επιλέξτε Faster-Whisper από τη λίστα Μηχανή.</p>
-        </article>
-        <article class="new-card sr">
-          <h3>Στείλτε απομαγνητοφωνήσεις σε άλλες εφαρμογές</h3>
-          <p>Όταν ολοκληρωθεί μια εργασία, η απομαγνητοφώνηση μπορεί επίσης να αποθηκευτεί ως σημείωση στον χώρο σας στο Obsidian και να σταλεί ένα σύντομο μήνυμα σε μια διεύθυνση ιστού, όπως ένα webhook του n8n. Ενεργοποιήστε αυτές τις επιλογές στις <em>Για προχωρημένους → Συμπεριφορά εφαρμογής</em>.</p>
-        </article>
-        <article class="new-card sr">
-          <h3>Ασφαλέστερος ενσωματωμένος διακομιστής</h3>
-          <p>Οι σύνδεσμοι που αποστέλλονται στον διακομιστή Πρόσβαση Web / LAN λαμβάνονται μέσω προστατευμένου μηχανισμού που απορρίπτει διευθύνσεις μέσα στο δίκτυό σας. Μετά από πέντε λανθασμένες προσπάθειες, η επαλήθευση κωδικού καθυστερεί.</p>
-        </article>
-        <article class="new-card sr">
-          <h3>Οι λήψεις δεν πειράζουν τα υπάρχοντα αρχεία</h3>
-          <p>Αν υπάρχει ήδη αρχείο με το ίδιο όνομα στον φάκελο, η νέα λήψη αποθηκεύεται ως <em>Τίτλος (1)</em> και το παλιό αρχείο παραμένει ανέπαφο. Οι πολύ μεγάλοι τίτλοι δεν προκαλούν πλέον αποτυχία λήψης.</p>
-        </article>
-        <article class="new-card sr">
-          <h3>Ζωντανοί υπότιτλοι που διατηρούνται μετά από κατάρρευση</h3>
-          <p>Κάθε ολοκληρωμένη πρόταση στην καρτέλα Ζωντανά γράφεται στον δίσκο πριν εμφανιστεί. Έτσι, μια κατάρρευση ή διακοπή ρεύματος πριν από την αποθήκευση δεν προκαλεί πλέον την απώλειά της. Σε Mac, η καρτέλα Ζωντανά εξηγεί την άδεια μικροφώνου την πρώτη φορά που ξεκινά η ακρόαση.</p>
-        </article>
-        <article class="new-card sr">
-          <h3>Groq με ένα κλικ</h3>
-          <p>Πατήστε <em>Χρήση Groq</em> στις <em>Για προχωρημένους → AI</em> και προσθέστε το δωρεάν κλειδί Groq για περιλήψεις και μεταφράσεις με ένα γρήγορο διαδικτυακό μοντέλο. Η επιλογή <em>Καλύτερη ποιότητα</em> για τα περσικά χρησιμοποιεί πλέον μοντέλο εκπαιδευμένο ειδικά για τα περσικά.</p>
-        </article>
-      </div>
-      <header class="section-head sr release-gap">
-        <h2>Τι νέο υπάρχει στην 2.2. <span class="h2-soft">Απλούστερες επιλογές και μοντέλα για τη γλώσσα σας.</span></h2>
-      </header>
-      <div class="new-grid">
-        <article class="new-card sr">
-          <h3>Μια πιο απλή καρτέλα Μεταγραφή</h3>
-          <p>Διαλέξτε <em>Ακρίβεια</em> (Γρήγορο, Ισορροπημένο ή Βέλτιστο) και η εφαρμογή επιλέγει ένα μοντέλο που ταιριάζει στη γλώσσα και στον υπολογιστή σας, εμφανίζοντας το μέγεθος λήψης του. Οι ομιλητές, οι χρονικές σημάνσεις ανά λέξη, η μετάφραση στα αγγλικά, το χρονικό διάστημα και οι μικτές γλώσσες βρίσκονται στις <em>Περισσότερες επιλογές</em>. Οι νέες εγκαταστάσεις ξεκινούν με το Large v3 Turbo: αρκετές φορές ταχύτερο από το Large v3 με σχεδόν την ίδια ακρίβεια.</p>
-        </article>
-        <article class="new-card sr">
-          <h3>Μοντέλα εκπαιδευμένα για μία γλώσσα</h3>
-          <p>Διαλέξτε περσικά, κινεζικά, ιαπωνικά, γερμανικά, ταϊλανδικά, σουηδικά ή εβραϊκά και η εφαρμογή προτείνει ένα μοντέλο φτιαγμένο για αυτή τη γλώσσα, με τα στοιχεία ακρίβειας, το μέγεθος και την άδεια χρήσης του εκδότη του, και ένα κουμπί <em>Χρήση</em>.</p>
-        </article>
-        <article class="new-card sr">
-          <h3>Χρησιμοποιήστε το από το κινητό σας</h3>
-          <p>Ενεργοποιήστε το <em>Κοινή χρήση στο τοπικό δίκτυο</em> στην καρτέλα Πρόσβαση Web / LAN, σαρώστε τον κωδικό QR και στείλτε μια ηχογράφηση από κινητό στο ίδιο Wi-Fi. Η σελίδα έχει μεγάλα κουμπιά για τον αντίχειρα και τη μεταγραφή την κάνει ο υπολογιστής.</p>
-        </article>
-        <article class="new-card sr">
-          <h3>Παράθυρο από δεξιά προς αριστερά</h3>
-          <p>Με διεπαφή στα περσικά, αραβικά ή εβραϊκά, οι καρτέλες, οι λίστες, τα παράθυρα διαλόγου και τα πλαίσια επιλογής αντιστρέφονται, ώστε το παράθυρο να διαβάζεται από τα δεξιά. Οι διαδρομές, οι σύνδεσμοι και οι αριθμοί συνεχίζουν να διαβάζονται από αριστερά προς τα δεξιά.</p>
-        </article>
-        <article class="new-card sr">
-          <h3>Δύο γλώσσες σε μία ηχογράφηση</h3>
-          <p>Πειραματικό: ένα πλαίσιο επιλογής στις <em>Περισσότερες επιλογές</em> με δεύτερη επιλογή γλώσσας, για ήχο που εναλλάσσεται μεταξύ δύο γλωσσών. Κάθε τμήμα γράφεται στη γλώσσα που ακούγεται, αντί να μεταφράζεται σε μία από τις δύο.</p>
-        </article>
-        <article class="new-card sr">
-          <h3>Μια συμπαγής φόρμα Λήψης</h3>
-          <p>Ο σύνδεσμος, ο φάκελος, οι επιλογές ποιότητας και τα πλαίσια μετά τη λήψη χωρούν σε λίγες γραμμές. Τα cookies σύνδεσης και το χρονικό διάστημα μεταφέρθηκαν στις <em>Περισσότερες επιλογές</em>, που ανοίγουν μόνες τους όταν οριστεί χρονικό διάστημα.</p>
-        </article>
-        <article class="new-card sr">
-          <h3>Δοκιμάστε το στο πρόγραμμα περιήγησής σας</h3>
-          <p>Χωρίς εγκατάσταση: ένα σύντομο αρχείο (έως 10 λεπτά, 5 στο κινητό) μεταγράφεται από ένα μικρό μοντέλο Whisper μέσα στην καρτέλα του προγράμματος περιήγησής σας και αποθηκεύετε TXT, SRT ή VTT. Ο ήχος σας δεν φεύγει ποτέ από τη συσκευή σας. <a href="/el/try/">Δοκιμάστε το τώρα</a>.</p>
-        </article>
-        <article class="new-card sr">
-          <h3>Και οι 42 γλώσσες πλήρεις, 35 σφάλματα διορθώθηκαν</h3>
-          <p>Όλα τα μηνύματα της εφαρμογής έχουν μεταφραστεί και στις 42 γλώσσες διεπαφής και διορθώθηκαν 35 σφάλματα, πολλά από αυτά για να μένουν ασφαλείς οι ρυθμίσεις, το ιστορικό και η ολοκληρωμένη δουλειά σας.</p>
-        </article>
-      </div>
-      <header class="section-head sr release-gap">
-        <h2>Τι νέο υπάρχει στην 2.1. <span class="h2-soft">Η εφαρμογή στη γλώσσα σας.</span></h2>
-      </header>
-      <div class="new-grid">
-        <article class="new-card sr">
-          <h3>Η εφαρμογή στη γλώσσα σας</h3>
-          <p>Τα μενού, τα κουμπιά και τα μηνύματα διατίθενται σε 42 γλώσσες (39 σε macOS και Linux). Η εφαρμογή ακολουθεί τη γλώσσα του συστήματός σας ή επιλέγετε μία στις <em>Σύνθετες ρυθμίσεις</em>. Κάθε γλώσσα εκτός από τα αγγλικά είναι αυτόματη μετάφραση και επισημαίνεται ως τέτοια.</p>
-        </article>
-        <article class="new-card sr">
-          <h3>Ετικέτες ομιλητών που μπορείτε να εμπιστευτείτε</h3>
-          <p>Τα ονόματα των ομιλητών φτάνουν πλέον έως το τέλος μεγάλων ηχογραφήσεων, ο εντοπισμός ομιλητών δεν μπορεί πλέον να προκαλέσει σφάλμα στη μεταγραφή, και δίπλα στην επιλογή <em>Αναγνώριση ομιλητών</em> μπορείτε να ορίσετε πόσα άτομα μιλούν (2 έως 10) αντί να το αφήσετε στο Αυτόματο.</p>
-        </article>
-        <article class="new-card sr">
-          <h3>Η εργασία σας είναι πιο ασφαλής</h3>
-          <p>Οι μεταγραφές, οι εξαγωγές και οι υπότιτλοι εγγράφονται πλήρως στον δίσκο πριν αντικαταστήσουν το παλιό αρχείο, ώστε μια διακοπή ρεύματος να μην μπορεί να αφήσει ένα κενό αρχείο. Μια μεταγραφή της οποίας η διεργασία σταμάτησε αφού είχε γράψει όλα τα αρχεία της, θεωρείται ολοκληρωμένη.</p>
-        </article>
-        <article class="new-card sr">
-          <h3>Διαδικτυακές λειτουργίες σε κάθε Mac</h3>
-          <p>Ο έλεγχος ενημερώσεων, οι αναφορές προβλημάτων και άλλες αναζητήσεις στο διαδίκτυο δεν αποτυγχάνουν πλέον με το σφάλμα <em>certificate verify failed</em>.</p>
-        </article>
-      </div>
-      <header class="section-head sr release-gap">
-        <h2>Τι νέο υπάρχει στην 2.0. <span class="h2-soft">Παρακολουθήστε την πρόοδο και μοιραστείτε το αποτέλεσμα.</span></h2>
-      </header>
-      <div class="new-grid">
-        <article class="new-card sr">
-          <h3>Ταχύτητα και υπολειπόμενος χρόνος</h3>
-          <p>Η καρτέλα Ουρά μεταγραφής δείχνει πόσο γρήγορα εκτελείται κάθε μεταγραφή και περίπου πόσος χρόνος απομένει, για παράδειγμα <em>περίπου 4.8x, απομένουν 6 λεπτά</em>. Η κάρτα αποτελέσματος αναφέρει την ταχύτητα, το μοντέλο και τη συσκευή όταν ολοκληρωθεί η εργασία.</p>
-          <figure class="new-shot"><img src="/assets/shots/queue-640.webp" alt="Καρτέλα Ουρά μεταγραφής με στήλη «Ταχύτητα και υπολειπόμενος χρόνος» που εμφανίζει περίπου 6.8x, απομένουν 2 λεπτά για την τρέχουσα εργασία" width="640" height="362" loading="lazy" decoding="async"></figure>
-        </article>
-        <article class="new-card sr">
-          <h3>Δημιουργία βίντεο με υπότιτλους</h3>
-          <p>Επιλέξτε το στην καρτέλα Λήψη βίντεο και ένας σύνδεσμος μετατρέπεται σε <code>&lt;title&gt;-subbed.mp4</code> με τους υπότιτλους ενσωματωμένους: λήψη, μεταγραφή και ενσωμάτωση ως μία εργασία στην ουρά με πρόοδο και λειτουργικό κουμπί Άκυρο. Η λήψη και η μεταγραφή διατηρούνται.</p>
-          <figure class="new-shot"><img src="/assets/shots/download-640.webp" alt="Καρτέλα «Λήψη βίντεο»: σύνδεσμος βίντεο, φάκελος, επιλογές ποιότητας, «Μεταγραφή μετά τη λήψη», «Δημιουργία βίντεο με υπότιτλους» και «Περισσότερες επιλογές»" width="640" height="362" loading="lazy" decoding="async"></figure>
-        </article>
-        <article class="new-card sr">
-          <h3>Μοιραστείτε μια μεταγραφή ως μία ιστοσελίδα</h3>
-          <p>Αποθηκεύστε μια ολοκληρωμένη μεταγραφή ως ένα ενιαίο αρχείο <code>.html</code> που ανοίγει σε οποιοδήποτε πρόγραμμα περιήγησης χωρίς εγκατάσταση και χωρίς σύνδεση στο διαδίκτυο: χρονικές σημάνσεις, ομιλητές, κεφάλαια και πλαίσιο αναζήτησης. Κάντε κλικ σε μια λέξη και το αρχείο πολυμέσων αναπαράγεται από εκεί.</p>
-        </article>
-        <article class="new-card sr">
-          <h3>Εργασία εκτός σύνδεσης, πλέον ορατή</h3>
-          <p>Η επιλογή Αρχείο → Εργασία εκτός σύνδεσης αποκλείει τις διαδικτυακές λειτουργίες και τους αυτόματους ελέγχους. Για επιβεβαίωση, επιλέξτε <em>Επαλήθευση εκτός σύνδεσης τώρα</em>. Η κοινή χρήση στο τοπικό δίκτυο μπορεί να παραμείνει ενεργή.</p>
-        </article>
-        <article class="new-card sr">
-          <h3>Μετάφραση ομιλίας στα Αγγλικά</h3>
-          <p>Η επιλογή <em>Έξοδος: αγγλική μετάφραση</em> μετατρέπει ομιλία σε γλώσσα εκτός των Αγγλικών σε αγγλικούς υπότιτλους με ένα μόνο πέρασμα, χρησιμοποιώντας την ενσωματωμένη λειτουργία μετάφρασης του Whisper. Είναι απενεργοποιημένη από προεπιλογή και δεν είναι διαθέσιμη για κάθε μηχανή ή μοντέλο.</p>
-        </article>
-        <article class="new-card sr">
-          <h3>Ένα Mac που μοιάζει πραγματικά με Mac</h3>
-          <p>Μενού εφαρμογής με Ρυθμίσεις (Command-comma), Φωτεινό και Σκοτεινό θέμα που ακολουθούν το macOS, τη γραμματοσειρά του συστήματος, αρχεία που ανοίγουν από το Finder ή με απόθεση στο εικονίδιο του Dock, και ειδοποίηση όταν ολοκληρώνεται μια εργασία ενώ η εφαρμογή βρίσκεται στο παρασκήνιο.</p>
-        </article>
-        <article class="new-card sr">
-          <h3>Πρόοδος στη γραμμή εργασιών και σκούρες γραμμές τίτλου</h3>
-          <p>Το κουμπί στη γραμμή εργασιών εμφανίζει την πρόοδο, τον αριθμό των εργασιών σε αναμονή και σε εξέλιξη, και αναβοσβήνει όταν ολοκληρώνεται μια εργασία. Οι γραμμές τίτλου ακολουθούν το Σκοτεινό θέμα, και το κείμενο παραμένει ευκρινές σε κλιμάκωση οθόνης 125% και 150%.</p>
-        </article>
-        <article class="new-card sr">
-          <h3>Γρήγορη εκκίνηση και ένα δείγμα κλιπ</h3>
-          <p>Μια νέα εγκατάσταση ζητά τη γλώσσα σας, Γρήγορο ή Καλύτερη ποιότητα, και έναν φάκελο, και εμφανίζει το μέγεθος του μοντέλου πριν από οποιαδήποτε λήψη. Ένα κλιπ 18 δευτερολέπτων κοινού κτήματος σάς επιτρέπει να δείτε μια πραγματική μεταγραφή προτού επιλέξετε δικό σας αρχείο.</p>
-        </article>
-      </div>
-      <p class="feature-more sr">Επίσης νέα στη 2.0: το Κείμενο σε Φωνή διαβάζει κείμενα έως 100.000 χαρακτήρων τμηματικά, ένα κουμπί <em>Ενημέρωση</em> ανανεώνει το εργαλείο λήψης βίντεο χωρίς δικαιώματα διαχειριστή, και μια διακριτική γραμμή ενημέρωσης αντικαθιστά το παράθυρο ενημέρωσης. Η καρτέλα Video Tiling καταργήθηκε. Όλες οι πληροφορίες βρίσκονται στο <a href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/CHANGELOG.md" rel="noopener">αρχείο αλλαγών</a>.</p>
+      <a class="more-films" href="/tour/">Περισσότερα βίντεο και κεφάλαια</a>
     </div>
   </section>
 
@@ -900,10 +717,9 @@
     <div class="wrap">
       <header class="section-head sr">
         <p class="eyebrow">Δυνατότητες</p>
-        <h2 id="features-title">Όλα όσα ζητάτε από ένα εργαλείο μεταγραφής. <span class="h2-soft">Εκτελείται στον υπολογιστή σας.</span></h2>
+        <h2 id="features-title">Τι κάνει. <span class="h2-soft">Από την εγγραφή στους υπότιτλους.</span></h2>
       </header>
 
-      <figure class="promo sr"><img src="/assets/promo/prism-still.webp" data-still="/assets/promo/prism-still.webp" data-anim="/assets/promo/prism.svg" alt="Κινούμενη εικόνα: ένα μεγάλο W διαχωρίζει δύο ομιλητές, εμφανίζει τις τοπικές μηχανές faster-whisper, whisper.cpp και Parakeet να εκτελούνται εκτός σύνδεσης, και απλώνεται σε 14 μορφές μεταγραφής." width="1280" height="640" loading="lazy" decoding="async"></figure>
 
       <div class="bento" data-spotlight>
         <article class="cell cell-engines tone-teal sr" data-live data-tilt-card>
@@ -926,7 +742,7 @@
         <article class="cell cell-formats tone-violet sr" data-live data-tilt-card>
           <div class="cell-copy">
             <p class="chip-label">14 μορφές</p>
-            <h3>Κάθε μορφή μεταγραφής που θα χρειαστείτε</h3>
+            <h3>14 μορφές εξαγωγής</h3>
             <p>Αποθηκεύονται ακριβώς δίπλα στο αρχείο σας — καθώς και oTranscribe, ELAN, InqScribe και Express Scribe για επαγγελματικές ροές εργασίας μεταγραφής.</p>
           </div>
           <div class="viz viz-formats" aria-hidden="true">
@@ -938,7 +754,7 @@
           <div class="cell-copy">
             <p class="chip-label">Μικρόφωνο · ήχος συστήματος</p>
             <h3>Ζωντανή μεταγραφή</h3>
-            <p>Μεταγράφει από μικρόφωνο — ή ό,τι αναπαράγεται στον υπολογιστή — σε πραγματικό χρόνο. Ο διαχωρισμός γίνεται σε φυσικές παύσεις, ώστε να μην κόβονται ποτέ λέξεις.</p>
+            <p>Μεταγράφει ζωντανά τον ήχο από το μικρόφωνο ή τον ήχο που παίζει στον υπολογιστή. Η εφαρμογή εντοπίζει παύσεις για να μην κόβει λέξεις στη μέση.</p>
           </div>
           <div class="viz viz-live" aria-hidden="true">
             <div class="live-bars"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
@@ -949,7 +765,7 @@
         <article class="cell cell-speakers tone-sun sr" data-live data-tilt-card>
           <div class="cell-copy">
             <p class="chip-label">Χρονικές σημάνσεις ανά λέξη</p>
-            <h3>Διαχωρισμός ομιλητών</h3>
+            <h3>Ετικέτες ομιλητών</h3>
             <p>Προαιρετικό πέρασμα "Αναγνώριση ομιλητών", καθώς και χρονικές σημάνσεις ανά λέξη και αποκοπή χρονικού εύρους για επεξεργασία τμημάτων με ακρίβεια.</p>
           </div>
           <div class="viz viz-speakers" aria-hidden="true">
@@ -975,7 +791,7 @@
           <div class="cell-copy">
             <p class="chip-label">Με την ισχύ του yt-dlp</p>
             <h3>Λήψεις βίντεο &amp; ήχου</h3>
-            <p>Οτιδήποτε υποστηρίζει το <code>yt-dlp</code>, με προαιρετική μεταγραφή με την ολοκλήρωση. Οι λήψεις συνεχίζονται αντί να ξεκινούν από την αρχή.</p>
+            <p>Κατεβάστε βίντεο από υποστηριζόμενους ιστοτόπους και, αν θέλετε, μεταγράψτε τα μόλις ολοκληρωθεί η λήψη.</p>
           </div>
           <div class="viz viz-dl" aria-hidden="true">
             <div class="url"><span class="url-dot"></span>https://…/watch?v=…</div>
@@ -987,7 +803,7 @@
           <div class="cell-copy">
             <p class="chip-label">Μετράει πριν φιλτράρει</p>
             <h3>Προσαρμοστική μείωση θορύβου</h3>
-            <p>Αναλύει πρώτα κάθε ηχογράφηση και την καθαρίζει μόνο όταν αυτό βοηθά — ελέγχει το αποτέλεσμά του και επαναφέρει το αρχικό εάν αφαιρέθηκε ομιλία.</p>
+            <p>Η εφαρμογή ελέγχει αν υπάρχει θόρυβος πριν εφαρμόσει φίλτρο και συγκρίνει το αποτέλεσμα με το αρχικό.</p>
           </div>
           <div class="viz viz-denoise" aria-hidden="true">
             <svg class="wave wave-noisy" viewBox="0 0 600 120" preserveAspectRatio="none"><path data-wave="noisy"/></svg> <svg class="wave wave-clean" viewBox="0 0 600 120" preserveAspectRatio="none"><path data-wave="clean"/></svg> <span class="sweep"></span> <span class="wave-label l-before">πριν</span><span class="wave-label l-after">μετά</span>
@@ -995,9 +811,18 @@
         </article>
       </div>
 
-      <p class="feature-more sr">Η εφαρμογή ζητά από τον υπολογιστή να μην τεθεί σε αναστολή λειτουργίας κατά την ηχογράφηση, τη μεταγραφή και τις λήψεις.</p>
-      <p class="feature-more sr">Με το MCP μπορείτε να επιλέξετε απόσπασμα ενός τοπικού αρχείου ή να ορίσετε δύο γλώσσες.</p>
-      <p class="feature-more sr">Επιπλέον εργαλεία τεχνητής νοημοσύνης (περιλήψεις, σημεία ενεργειών, δίγλωσσο πέρασμα SRT), προαιρετική καρτέλα κλωνοποίησης φωνής εκτός σύνδεσης και λειτουργία τοπικού δικτύου — περισσότερα στο <a href="https://github.com/Milomilo777/whisper-transcriber-suite#features" rel="noopener">README</a>.</p>
+      <div><a class="history-target" id="whats-new" href="/el/features/#whats-new">Όλες οι δυνατότητες</a></div>
+      <div><a class="history-target" id="new-title" href="/el/features/#new-title">Όλες οι δυνατότητες</a></div>
+      <div><a class="history-target" id="previous-release-title" href="/el/features/#previous-release-title">Όλες οι δυνατότητες</a></div>
+      <div><a class="history-target" id="release-history-title" href="/el/features/#release-history-title">Όλες οι δυνατότητες</a></div>
+      <div><a class="history-target" id="v2-6" href="/el/features/#v2-6">Όλες οι δυνατότητες</a></div>
+      <div><a class="history-target" id="v2-5" href="/el/features/#v2-5">Όλες οι δυνατότητες</a></div>
+      <div><a class="history-target" id="v2-4" href="/el/features/#v2-4">Όλες οι δυνατότητες</a></div>
+      <div><a class="history-target" id="v2-3" href="/el/features/#v2-3">Όλες οι δυνατότητες</a></div>
+      <div><a class="history-target" id="v2-2" href="/el/features/#v2-2">Όλες οι δυνατότητες</a></div>
+      <div><a class="history-target" id="v2-1" href="/el/features/#v2-1">Όλες οι δυνατότητες</a></div>
+      <div><a class="history-target" id="v2-0" href="/el/features/#v2-0">Όλες οι δυνατότητες</a></div>
+      <p class="history-link"><a href="/el/features/">Δείτε όλες τις δυνατότητες</a></p>
     </div>
   </section>
 
@@ -1006,11 +831,11 @@
     <div class="wrap">
       <header class="section-head sr">
         <p class="eyebrow">Πώς λειτουργεί</p>
-        <h2 id="how-title">Εκτελείται στον υπολογιστή σας. <span class="h2-soft">Ο ήχος σας παραμένει εκεί.</span></h2>
-        <p class="section-lede">Από προεπιλογή, η μεταγραφή γίνεται στον υπολογιστή σας. Οι υπηρεσίες cloud λαμβάνουν τον ήχο. Οι απομακρυσμένες υπηρεσίες τεχνητής νοημοσύνης μπορούν να λάβουν κείμενο. Αν ενεργοποιήσετε την κοινοποίηση της μεταγραφής, μπορεί να λάβει το κείμενο και ένα webhook κατά την ολοκλήρωση.</p>
+        <h2 id="how-title">Ο ήχος μένει στον υπολογιστή σας</h2>
+        <p class="section-lede">Από προεπιλογή, η μεταγραφή γίνεται στον υπολογιστή σας. Οι προαιρετικές μηχανές μεταγραφής στο cloud λαμβάνουν τον ήχο. Τα απομακρυσμένα εργαλεία AI και το webhook ολοκλήρωσης (μήνυμα σε άλλη εφαρμογή) λαμβάνουν κείμενο, αν τα ενεργοποιήσετε.</p>
+        <p class="section-lede">Η πλήρης εφαρμογή στέλνει από προεπιλογή στατιστικά χρήσης. Αυτά δεν περιλαμβάνουν ποτέ ήχο ή μεταγραφές. Απενεργοποιήστε τα από το Βοήθεια → Στατιστικά χρήσης. <a href="/privacy/" hreflang="en">Απόρρητο</a></p>
       </header>
 
-      <figure class="promo sr"><img src="/assets/promo/loom-still.webp" data-still="/assets/promo/loom-still.webp" data-anim="/assets/promo/loom.svg" alt="Κινούμενη εικόνα: μια γραμμή χρόνου μετατρέπεται σε υπότιτλους με χρονικές σημάνσεις ανά λέξη, υπότιτλους στα Αγγλικά που δημιουργούνται εκτός σύνδεσης με faster-whisper, whisper.cpp ή Parakeet, και 14 μορφές μεταγραφής χωρίς λογαριασμό." width="1280" height="640" loading="lazy" decoding="async"></figure>
 
       <ol class="pipeline">
         <li class="step sr">
@@ -1020,22 +845,21 @@
         </li>
         <li class="step sr">
           <span class="step-num">02</span>
-          <h3>Ένας worker διατηρεί το μοντέλο</h3>
-          <p>Μια διεργασία στο παρασκήνιο φορτώνει το μοντέλο και εμφανίζει την πρόοδο στο παράθυρο.</p>
+          <h3>Το μοντέλο εκτελείται στον υπολογιστή σας</h3>
+          <p>Παρακολουθήστε την πρόοδο στην ουρά. Οι μηχανές μεταγραφής στο cloud είναι προαιρετικές.</p>
         </li>
         <li class="step sr">
           <span class="step-num">03</span>
-          <h3>Η μεταγραφή αποθηκεύεται δίπλα στο αρχείο σας</h3>
-          <p>Ένα token ανά worker και ένα heartbeat διατηρούν τη δρομολόγηση αξιόπιστη και επιτρέπουν στην εφαρμογή να εντοπίζει έναν κολλημένο worker αντί να παγώνει μαζί του.</p>
+          <h3>Αποθηκεύστε κείμενο και υπότιτλους</h3>
+          <p>Τα αρχεία κειμένου και υποτίτλων αποθηκεύονται στον ίδιο φάκελο με το αρχικό αρχείο, στις μορφές που επιλέξατε.</p>
         </li>
       </ol>
-      <p class="built-on sr">Βασισμένο στο <a href="https://arxiv.org/abs/2212.04356" rel="noopener">μοντέλο αναγνώρισης ομιλίας Whisper</a> της OpenAI, εκτελείται τοπικά μέσω του <a href="https://github.com/SYSTRAN/faster-whisper" rel="noopener">faster-whisper</a>, του <a href="https://github.com/ggml-org/whisper.cpp" rel="noopener">whisper.cpp</a> ή του <a href="https://huggingface.co/nvidia/parakeet-tdt-0.6b-v3" rel="noopener">NVIDIA Parakeet</a>, με τα <a href="https://github.com/yt-dlp/yt-dlp" rel="noopener">yt-dlp</a> και <a href="https://ffmpeg.org/" rel="noopener">FFmpeg</a> για τη διαχείριση πολυμέσων.</p>
-      <div class="rail sr" aria-hidden="true"><span class="rail-pulse"></span></div>
-      <a class="text-link sr" href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/ARCHITECTURE.md" rel="noopener">Διαβάστε την πλήρη αρχιτεκτονική<svg class="i" aria-hidden="true"><use href="#i-arrow"/></svg></a>
       <p class="muted guide-links">Οδηγοί βήμα προς βήμα: <a href="/el/youtube-to-text/">Βίντεο YouTube σε κείμενο</a> · <a href="/el/video-to-srt/">Βίντεο σε υπότιτλους SRT</a> · <a href="/el/speaker-labels/">Μεταγραφές με ετικέτες ομιλητών</a></p>
-      <p class="muted guide-links">Γρήγορη εκκίνηση → Αποθήκευση και δοκιμή με αγγλικό δείγμα</p>
-      <p class="muted guide-links">Ρυθμίσεις για προχωρημένους → Μετακίνηση αρχείων…</p>
+      <details class="more-guides">
+        <summary>Περισσότεροι οδηγοί</summary>
       <p class="muted guide-links"><a href="/el/windows-offline-transcription/">Δωρεάν μεταγραφή με Whisper εκτός σύνδεσης στα Windows</a></p>
+      <a class="text-link sr" href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/ARCHITECTURE.md" rel="noopener">Διαβάστε την πλήρη αρχιτεκτονική<svg class="i" aria-hidden="true"><use href="#i-arrow"/></svg></a>
+      </details>
     </div>
   </section>
 
@@ -1043,73 +867,73 @@
   <section class="section download" id="download" aria-labelledby="download-title">
     <div class="wrap">
       <header class="section-head sr">
-        <p class="eyebrow">Λήψη · <span data-auto="version">v2.6.0</span> · κυκλοφόρησε <span data-auto="released">2026-12-16</span></p>
-        <h2 id="download-title">Λήψη. <span class="h2-soft">Κάντε μεταγραφή απόψε.</span></h2>
-        <p class="section-lede">Τα πακέτα για υπολογιστές περιλαμβάνουν Python, ffmpeg, ffprobe και yt-dlp. Κατεβάστε το μοντέλο αναγνώρισης ομιλίας πριν εργαστείτε εκτός σύνδεσης.</p>
+        <h2 id="download-title">Λήψη <span data-auto="version">v2.6.0</span></h2>
+        <p class="section-lede">Περιλαμβάνονται όλα όσα χρειάζεται η εφαρμογή. Στην πρώτη χρήση γίνεται λήψη μόνο του μοντέλου ομιλίας.</p>
       </header>
 
       <div class="dl-grid">
         <article class="dl-card sr" data-os="windows" data-tilt-card>
-          <p class="dl-os"><svg class="i" aria-hidden="true"><use href="#i-windows"/></svg>Windows <span class="dl-badge" data-rec-badge hidden>Συνιστάται για εσάς</span></p>
+          <p class="dl-os"><svg class="i" aria-hidden="true"><use href="#i-windows"/></svg>Windows <span class="dl-badge" data-rec-badge>Συνιστάται για εσάς</span></p>
           <h3>Πρόγραμμα εγκατάστασης <code>.exe</code></h3>
           <p class="dl-size" data-auto="size-installer">~241&nbsp;MB</p>
-          <p class="dl-desc">Για τους περισσότερους — κανονικό πρόγραμμα εγκατάστασης, συντόμευση στο μενού Έναρξη, επιτόπιες αναβαθμίσεις. Αυτό το πρόγραμμα εγκατάστασης δεν διαθέτει ψηφιακή υπογραφή κώδικα, οπότε το Windows SmartScreen μπορεί να εμφανίσει προειδοποίηση: <b>Περισσότερες πληροφορίες → Εκτέλεση ούτως ή άλλως</b>.</p>
+          <p class="dl-desc">Προσθέτει συντόμευση στο μενού Έναρξη και ενημερώνει την υπάρχουσα εγκατάσταση στον ίδιο φάκελο. Αυτό το πρόγραμμα εγκατάστασης δεν έχει ψηφιακή υπογραφή, οπότε το SmartScreen των Windows μπορεί να εμφανίσει προειδοποίηση. Για να συνεχίσετε, πατήστε «Περισσότερες πληροφορίες» και μετά «Εκτέλεση ούτως ή άλλως».</p>
           <a class="btn btn-primary" data-auto-href="installer" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.6.0/WhisperTranscriberSuite-Installer-Windows-v2.6.0.exe" rel="noopener"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg>Λήψη του προγράμματος εγκατάστασης</a>
         </article>
         <article class="dl-card sr" data-os="windows-portable" data-tilt-card>
           <p class="dl-os"><svg class="i" aria-hidden="true"><use href="#i-windows"/></svg>Φορητή έκδοση Windows</p>
           <h3>Φορητή έκδοση <code>.zip</code></h3>
           <p class="dl-size" data-auto="size-portable">~360&nbsp;MB</p>
-          <p class="dl-desc">Αποσυμπιέστε και εκτελέστε. Χωρίς εγκατάσταση, χωρίς δικαιώματα διαχειριστή, λειτουργεί άψογα σε USB stick.</p>
+          <p class="dl-desc">Αποσυμπιέστε και εκτελέστε. Λειτουργεί και από στικάκι USB, χωρίς εγκατάσταση ή δικαιώματα διαχειριστή. Ούτε αυτή η έκδοση έχει ψηφιακή υπογραφή.</p>
           <a class="btn btn-ghost" data-auto-href="portable" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.6.0/WhisperTranscriberSuite-Portable-Windows-v2.6.0.zip" rel="noopener">Λήψη του ZIP</a>
         </article>
-        <article class="dl-card sr" data-os="mac" data-tilt-card>
+        <p class="usage-note">Η πλήρης εφαρμογή στέλνει από προεπιλογή στατιστικά χρήσης. Αυτά δεν περιλαμβάνουν ποτέ ήχο ή μεταγραφές. Απενεργοποιήστε τα από το Βοήθεια → Στατιστικά χρήσης.</p>
+        <div class="store-edition">
+          <a href="https://apps.microsoft.com/detail/9P2LJD875RBF" rel="noopener"><img src="/assets/microsoft-store.svg" alt="Microsoft Store" translate="no" width="132" height="36"></a>
+          <p>Προτιμάτε το Microsoft Store; Εκεί θα βρείτε μια μικρότερη δωρεάν έκδοση, πιστοποιημένη και ψηφιακά υπογεγραμμένη από τη Microsoft. Μεταγράφει αρχεία και ζωντανή ομιλία με την CPU, χωρίς συνδέσμους βίντεο, επιτάχυνση GPU, επισήμανση ομιλητών, εργαλεία AI ή API. Η πιστοποίηση καλύπτει μόνο την έκδοση του Microsoft Store. Για την πλήρη εφαρμογή, χρησιμοποιήστε το παραπάνω πρόγραμμα εγκατάστασης.</p>
+        </div>
+        <article class="dl-card sr" id="mac-install" data-os="mac">
           <p class="dl-os"><svg class="i" aria-hidden="true"><use href="#i-apple"/></svg>macOS <span class="dl-badge" data-rec-badge hidden>Συνιστάται για εσάς</span></p>
+          <h3>Εγκατάσταση από το Τερματικό</h3>
+          <p class="dl-desc">Χρησιμοποιήστε το Τερματικό ή κατεβάστε ένα είδωλο δίσκου. Για Intel απαιτείται macOS 12 ή νεότερο και για Apple Silicon macOS 14 ή νεότερο.</p>
+          <div class="code-box">
+            <button class="copy-btn" type="button" data-copy="#mac-cmd">Αντιγραφή</button>
+            <pre dir="ltr" tabindex="0" translate="no"><code id="mac-cmd">curl -fsSL https://whisper-transcriber-suite.com/install-mac.sh | bash</code></pre>
+          </div>
+          <p>Η εντολή κατεβάζει την εφαρμογή από τις GitHub Releases, την αντιγράφει στον φάκελο «Εφαρμογές» και την ανοίγει. <a href="/install-mac.sh">Δείτε τον κώδικα της εντολής</a>. Οι νεότερες εκδόσεις του macOS μπορεί να εμφανίσουν προειδοποίηση όταν επικολλάτε μια εντολή στο Τερματικό.</p>
           <h3>Είδωλο δίσκου <code>.dmg</code></h3>
           <p class="dl-size"><span data-auto="size-mac-arm64" dir="ltr">~280&nbsp;MB</span> · <span data-auto="size-mac-x64" dir="ltr">~306&nbsp;MB</span></p>
-          <p class="dl-desc">Χρησιμοποιήστε το Τερματικό ή κατεβάστε ένα είδωλο δίσκου. Για Intel απαιτείται macOS 12 ή νεότερο και για Apple Silicon macOS 14 ή νεότερο.</p>
-          <a class="btn btn-primary" href="#mac-install"><svg class="i" aria-hidden="true"><use href="#i-terminal"/></svg>Εγκατάσταση με μία γραμμή</a>
+          <p class="dl-desc">Η Apple δεν έχει ελέγξει και εγκρίνει την εφαρμογή, γι’ αυτό το macOS αποκλείει το πρώτο άνοιγμα μετά την εγκατάσταση από το είδωλο δίσκου.</p>
+          <p class="dl-desc"><a href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/INSTALL.md#on-a-mac" rel="noopener">Πώς να την ανοίξετε σε Mac</a></p>
           <div class="dl-pair"><a class="btn btn-ghost" data-auto-href="mac-arm64" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.6.0/WhisperTranscriberSuite-v2.6.0-macOS-arm64.dmg" rel="noopener">Apple Silicon</a><a class="btn btn-ghost" data-auto-href="mac-x64" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.6.0/WhisperTranscriberSuite-v2.6.0-macOS-x64.dmg" rel="noopener">Intel</a></div>
         </article>
         <article class="dl-card dl-card-source sr" data-os="linux" data-tilt-card>
           <p class="dl-os"><svg class="i" aria-hidden="true"><use href="#i-terminal"/></svg>Linux &amp; πηγαίος κώδικας <span class="dl-badge" data-rec-badge hidden>Συνιστάται για εσάς</span></p>
           <h3>Δόμηση από τον πηγαίο κώδικα</h3>
           <p class="dl-size">Python 3.11+</p>
-          <pre class="dl-code"><code>git clone https://github.com/Milomilo777/whisper-transcriber-suite.git
+          <pre class="dl-code" tabindex="0" dir="ltr"><code>git clone https://github.com/Milomilo777/whisper-transcriber-suite.git
 cd whisper-transcriber-suite
 pip install -r requirements.txt
 python gui.py</code></pre>
           <a class="btn btn-ghost" href="https://github.com/Milomilo777/whisper-transcriber-suite#build-from-source" rel="noopener">Οδηγός πηγαίου κώδικα</a>
         </article>
       </div>
-      <p class="dl-note sr">Διατίθεται επίσης μια δωρεάν έκδοση για Windows στο <a href="https://apps.microsoft.com/detail/9P2LJD875RBF" rel="noopener">Microsoft Store</a>. Έχει περάσει τη διαδικασία πιστοποίησης του Microsoft Store, αλλά διαθέτει λιγότερες λειτουργίες: δεν υποστηρίζει συνδέσμους προς διαδικτυακά βίντεο, επιτάχυνση μέσω GPU ή ετικέτες ομιλητών. Για την πλήρη εφαρμογή, χρησιμοποιήστε τα παραπάνω κουμπιά λήψης.</p>
-      <div class="store-badge" translate="no">
-        <a href="https://apps.microsoft.com/detail/9P2LJD875RBF" rel="noopener">
-          <img src="/assets/microsoft-store.svg" alt="Microsoft Store" translate="no" width="132" height="36" loading="lazy">
-        </a>
-      </div>
-
-      <figure class="promo sr promo-after"><img src="/assets/promo/vise-still.webp" data-still="/assets/promo/vise-still.webp" data-anim="/assets/promo/vise.svg" alt="Κινούμενη εικόνα: οι λέξεις Sound in γίνονται μια χρονισμένη μεταγραφή δύο ομιλητών, αποθηκευμένη ως SRT, DOCX και PDF, χωρίς λογαριασμό και χωρίς μεταφόρτωση." width="1280" height="640" loading="lazy" decoding="async"></figure>
-      <div class="mac-install sr" id="mac-install">
-        <div class="mac-install-head">
-          <p class="dl-os"><svg class="i" aria-hidden="true"><use href="#i-apple"/></svg>macOS — εγκατάσταση με μία γραμμή</p>
-          <h3>Επικολλήστε στο Terminal. Αυτό ήταν.</h3>
-          <p>Κάνει λήψη της κατάλληλης έκδοσης για το Mac σας (Apple Silicon σε macOS 14+, διαφορετικά Intel μέσω Rosetta), αντιγράφει την εφαρμογή στο <code>Applications</code> και την ανοίγει. Τα αρχεία που λαμβάνονται από το <code>curl</code> δεν τίθενται σε καραντίνα, επομένως δεν υπάρχει προειδοποίηση "μη αναγνωρισμένου προγραμματιστή" για να παρακάμψετε.</p>
-          <table class="mac-builds">
-            <thead><tr><th scope="col">Mac</th><th scope="col">Ελάχιστη έκδοση macOS</th><th scope="col">Λήψη</th></tr></thead>
-            <tbody>
-              <tr><th scope="row"><bdi dir="ltr" translate="no">Intel</bdi></th><td><bdi dir="ltr" translate="no">macOS 12+</bdi></td><td><bdi dir="ltr" translate="no">x64 DMG</bdi></td></tr>
-              <tr><th scope="row"><bdi dir="ltr" translate="no">Apple Silicon</bdi></th><td><bdi dir="ltr" translate="no">macOS 14+</bdi></td><td><bdi dir="ltr" translate="no">arm64 DMG</bdi></td></tr>
-            </tbody>
-          </table>
-        </div>
-        <div class="code-box">
-          <button class="copy-btn" type="button" data-copy="#mac-cmd">Αντιγραφή</button>
-          <pre><code id="mac-cmd" data-auto="mac-oneliner">(D="/Applications/Whisper Transcriber Suite.app"; B=""; L="/Applications/.wts-install-lock"; owned=""; running() { pgrep -x "Whisper Transcriber Suite" &gt;/dev/null || pgrep -f "^$D/Contents/MacOS/" &gt;/dev/null; }; if running; then echo "Quit Whisper Transcriber Suite before updating."; else A=x64; [ "$(uname -m)" = arm64 ] &amp;&amp; [ "$(sw_vers -productVersion | cut -d. -f1)" -ge 14 ] &amp;&amp; A=arm64; S="$(mktemp -d /Applications/.wts-update.XXXXXX)" || exit 1; cleanup() { trap "" HUP INT TERM; if [ -n "$B" ] &amp;&amp; [ -d "$B/Whisper Transcriber Suite.app" ] &amp;&amp; [ ! -e "$D" ] &amp;&amp; [ ! -L "$D" ]; then mv "$B/Whisper Transcriber Suite.app" "$D" || echo "Restore the previous app from $B"; fi; if [ -n "$owned" ]; then rmdir "$L"; fi; hdiutil detach -quiet "$S/disk" 2&gt;/dev/null; rm -f "$S/wts.dmg"; rm -rf "$S/Whisper Transcriber Suite.app"; rmdir "$S"; }; trap cleanup EXIT; trap 'exit 1' HUP INT TERM; curl -fL -o "$S/wts.dmg" "https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.6.0/WhisperTranscriberSuite-v2.6.0-macOS-$A.dmg" &amp;&amp; hdiutil attach -nobrowse -quiet -mountpoint "$S/disk" "$S/wts.dmg" &amp;&amp; cp -R "$S/disk/Whisper Transcriber Suite.app" "$S/" &amp;&amp; hdiutil detach -quiet "$S/disk" &amp;&amp; { mkdir "$L" || { echo "Update locked. Check for another installer before retrying."; exit 1; }; owned=1; } &amp;&amp; { if running; then echo "Quit Whisper Transcriber Suite before updating."; exit 1; fi; } &amp;&amp; { [ ! -e "$D" ] || { B="$(mktemp -d "$HOME/.Trash/wts-replaced.XXXXXX")" &amp;&amp; mv "$D" "$B/"; }; } &amp;&amp; if mv "$S/Whisper Transcriber Suite.app" "$D"; then open "$D"; else exit 1; fi; fi)</code></pre>
-        </div>
-        <p class="mac-note">Προτιμάτε τον συνηθισμένο τρόπο; Ανοίξτε το <code>.dmg</code> και σύρετε την εφαρμογή στον φάκελο Applications· η πρώτη εκκίνηση απαιτεί δεξί κλικ → <b>Άνοιγμα</b> (macOS 14 και παλαιότερες εκδόσεις) ή Ρυθμίσεις συστήματος → Απόρρητο και ασφάλεια → <b>Άνοιγμα οπωσδήποτε</b> (macOS 15+).</p>
-      </div>
       <p class="dl-note sr">Δεν είστε έτοιμοι να εγκαταστήσετε; <a href="/el/try/">Δοκιμάστε πρώτα ένα σύντομο αρχείο στο πρόγραμμα περιήγησής σας</a>. Όλες οι εκδόσεις, με σημειώσεις, βρίσκονται στις <a href="https://github.com/Milomilo777/whisper-transcriber-suite/releases" rel="noopener">GitHub Releases</a>. <a href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/INSTALL.md" rel="noopener">Οδηγός εγκατάστασης</a>.</p>
+    </div>
+  </section>
+
+  <section class="user-notes" aria-labelledby="user-notes-title">
+    <div class="wrap">
+      <h2 id="user-notes-title">Σχόλια από το GitHub</h2>
+      <div class="notes">
+        <figure translate="no" lang="en" dir="ltr">
+          <blockquote cite="https://github.com/Milomilo777/whisper-transcriber-suite/discussions/18"><p>Thanks for Whisper Transcriber Suite, works good for live transcription.</p></blockquote>
+          <figcaption><a href="https://github.com/Milomilo777/whisper-transcriber-suite/discussions/18" rel="noopener">dulatyessimov</a>, <time datetime="2026-11">November 2026</time></figcaption>
+        </figure>
+        <figure translate="no" lang="en" dir="ltr">
+          <blockquote cite="https://github.com/Milomilo777/whisper-transcriber-suite/issues/7#issuecomment-6098654542"><p>GPU detection is now working perfectly in v2.0.0, and Faster-Whisper runs on my RTX 5060 using CUDA float16.</p></blockquote>
+          <figcaption><a href="https://github.com/Milomilo777/whisper-transcriber-suite/issues/7#issuecomment-6098654542" rel="noopener">razzthefreak-cmyk</a>, <time datetime="2026-10">October 2026</time></figcaption>
+        </figure>
+      </div>
     </div>
   </section>
 
@@ -1119,7 +943,8 @@ python gui.py</code></pre>
       <header class="section-head sr">
         <p class="eyebrow">Σύγκριση</p>
         <h2 id="compare-title">Πώς συγκρίνεται με άλλες εφαρμογές Whisper;</h2>
-        <p class="section-lede"><a href="/compare/" hreflang="en">Πλήρης σύγκριση (στα αγγλικά)</a></p>
+        <p class="section-lede"><a href="/compare/" hreflang="en">Πλήρης σύγκριση</a></p>
+        <p class="table-hint">Σύρετε οριζόντια για να δείτε και τις τέσσερις εφαρμογές.</p>
       </header>
       <div class="table-wrap sr" tabindex="0" role="region" aria-labelledby="compare-title">
         <table class="compare-table" aria-describedby="compare-note">
@@ -1129,29 +954,19 @@ python gui.py</code></pre>
           <tbody>
             <tr><th scope="row">Τιμή, άδεια χρήσης</th><td>Δωρεάν, BSD-3-Clause</td><td>Δωρεάν, MIT</td><td>Δωρεάν, MIT</td><td>Δωρεάν, MIT</td></tr>
             <tr><th scope="row">Λήψεις</th><td>Πρόγραμμα εγκατάστασης και φορητό ZIP για Windows, macOS (Apple silicon, Intel)· Linux από πηγαίο κώδικα</td><td>Windows: πρόγραμμα εγκατάστασης και ZIP · macOS · Linux</td><td>Windows: πρόγραμμα εγκατάστασης · macOS · Linux</td><td>Windows: πρόγραμμα εγκατάστασης · macOS · Linux</td></tr>
-            <tr><th scope="row">Μεταγραφή εκτός σύνδεσης</th><td>Ναι</td><td>Ναι</td><td>Ναι</td><td>Ναι</td></tr>
-            <tr><th scope="row">Μαζική μεταγραφή</th><td>Ναι</td><td>Ναι</td><td>Ναι</td><td>Ναι</td></tr>
             <tr><th scope="row">Επιτάχυνση GPU</th><td><bdi dir="ltr" translate="no">NVIDIA (CUDA); Apple Silicon (MLX)</bdi></td><td><bdi dir="ltr" translate="no">NVIDIA (CUDA), Vulkan, Metal</bdi></td><td>NVIDIA, AMD, Intel (Vulkan / CoreML)</td><td>NVIDIA (CUDA), Apple silicon, Vulkan</td></tr>
             <tr><th scope="row">Ετικέτες ομιλητών</th><td>Ναι</td><td>Ανάλογα με τη μηχανή</td><td>Ναι</td><td>Ναι</td></tr>
             <tr><th scope="row">Πηγή YouTube</th><td>Λήψη και μεταγραφή</td><td>Αναπαραγωγή από URL</td><td>Μεταγραφή από URL</td><td>Μεταγραφή από URL</td></tr>
             <tr><th scope="row">Μορφές εξαγωγής</th><td><bdi dir="ltr" translate="no">SRT, VTT, DOCX, PDF + 10</bdi></td><td><bdi dir="ltr" translate="no">SRT, VTT, ASS</bdi></td><td><bdi dir="ltr" translate="no">SRT, VTT, DOCX, PDF</bdi></td><td><bdi dir="ltr" translate="no">SRT, VTT, TXT, DOCX</bdi></td></tr>
-            <tr><th scope="row">Υπογεγραμμένο πρόγραμμα εγκατάστασης Windows</th><td>Όχι</td><td>Δεν αναφέρεται</td><td>Ναι, σύμφωνα με την τεκμηρίωσή του</td><td>Όχι</td></tr>
+            <tr><th scope="row">Ψηφιακή υπογραφή στο πρόγραμμα εγκατάστασης απευθείας λήψης</th><td>Όχι (μικρότερη έκδοση του Microsoft Store: ναι)</td><td>Δεν αναφέρεται</td><td>Ναι, σύμφωνα με την τεκμηρίωσή του</td><td>Όχι</td></tr>
+            <tr><th scope="row">Έκδοση Microsoft Store</th><td>Ναι, μικρότερη έκδοση</td><td>—</td><td>—</td><td>—</td></tr>
             <tr><th scope="row">Γλώσσες διεπαφής</th><td>42</td><td>36</td><td>22</td><td>15</td></tr>
-            <tr><th scope="row">Περιβάλλον στα περσικά</th><td>Ναι</td><td>Ναι</td><td>—</td><td>—</td></tr>
             <tr><th scope="row">Διάταξη από δεξιά προς τα αριστερά</th><td>Ναι</td><td>—</td><td>—</td><td>—</td></tr>
             <tr><th scope="row">Ζωντανοί υπότιτλοι</th><td>Ναι</td><td>—</td><td>—</td><td>Ναι</td></tr>
-            <tr><th scope="row">Επιλογή κομματιού ήχου</th><td>Ναι</td><td>Ναι</td><td>—</td><td>—</td></tr>
-            <tr><th scope="row">Ανάκτηση κατεστραμμένων πολυμέσων</th><td>Ναι</td><td>—</td><td>—</td><td>—</td></tr>
-            <tr><th scope="row">Επεξεργασία μεταγραφής</th><td>Ναι</td><td>Ναι</td><td>—</td><td>Ναι</td></tr>
-            <tr><th scope="row">Σύγκριση νέας μεταγραφής</th><td>Ναι</td><td>—</td><td>—</td><td>—</td></tr>
-            <tr><th scope="row">Βοηθοί ΤΝ μέσω τοπικού MCP</th><td>Ναι</td><td>—</td><td>—</td><td>—</td></tr>
-            <tr><th scope="row">Όριο θερμοκρασίας GPU</th><td><bdi dir="ltr" translate="no">NVIDIA</bdi></td><td>—</td><td>—</td><td>—</td></tr>
-            <tr><th scope="row" translate="no">Obsidian / n8n</th><td>Ναι</td><td>—</td><td>—</td><td>—</td></tr>
-            <tr><th scope="row">Ενσωματωμένος διακομιστής</th><td>Ιστός και API</td><td>—</td><td><bdi dir="ltr" translate="no">HTTP API</bdi></td><td>—</td></tr>
           </tbody>
         </table>
       </div>
-      <p class="compare-note" id="compare-note">Ελέγχθηκε στις <time dir="ltr" datetime="2026-12-12">2026-12-12</time>. Η παύλα δηλώνει μη επαληθευμένη λειτουργία. Δείτε τις <a href="/compare/" hreflang="en">επίσημες πηγές</a>.</p>
+      <p class="compare-note" id="compare-note">Οι υπογραφές στα Windows και οι εκδόσεις του Microsoft Store ελέγχθηκαν στις <time dir="ltr" datetime="2026-12-19">2026-12-19</time>. Οι υπόλοιπες γραμμές ελέγχθηκαν στις <time dir="ltr" datetime="2026-12-12">2026-12-12</time>. Η παύλα δηλώνει δυνατότητα που δεν μπορέσαμε να επιβεβαιώσουμε. Δείτε τις <a href="/compare/" hreflang="en">επίσημες πηγές</a>.</p>
     </div>
   </section>
 
@@ -1164,24 +979,24 @@ python gui.py</code></pre>
         <p class="section-lede">Έχετε κάποια άλλη απορία; Ρωτήστε στο <a href="https://github.com/Milomilo777/whisper-transcriber-suite/discussions" rel="noopener">GitHub Discussions</a>.</p>
       </header>
       <div class="faq-list sr">
-        <article class="qa"><h3>Πώς βρίσκω μια ηχογράφηση μετά από κατάρρευση της εφαρμογής;</h3><div class="faq-a"><p>Ανοίξτε την καρτέλα «Ζωντανά» για να βρείτε το αποθηκευμένο κείμενο ή να δημιουργήσετε αντίγραφο της ηχογράφησης για μεταγραφή.</p></div></article>
-        <article class="qa"><h3>Τι κάνω αν δεν επαρκεί η μνήμη του υπολογιστή μου;</h3><div class="faq-a"><p>Αν σας το προτείνει η εφαρμογή, δοκιμάστε ξανά με μικρότερο μοντέλο. Το αποθηκευμένο κείμενο διατηρείται.</p></div></article>
-        <article class="qa"><h3>Είναι το Whisper Transcriber Suite δωρεάν;</h3><div class="faq-a"><p>Ναι. Η εφαρμογή διατίθεται δωρεάν με άδεια BSD-3-Clause. Κατεβάστε το μοντέλο την πρώτη φορά και στη συνέχεια κάντε μεταγραφές χωρίς σύνδεση.</p></div></article>
-        <article class="qa"><h3>Μεταφορτώνει τον ήχο ή το βίντεό μου κάπου;</h3><div class="faq-a"><p>Από προεπιλογή δεν μεταφορτώνονται αρχεία. Η μεταγραφή στο cloud στέλνει τον ήχο. <b>Αρχείο → Εργασία εκτός σύνδεσης</b> αποκλείει τις διαδικτυακές λειτουργίες και τα αυτόματα αιτήματα.</p></div></article>
-        <article class="qa"><h3>Σε ποιες πλατφόρμες εκτελείται;</h3><div class="faq-a"><p>Windows, macOS και Linux. Οι διαθέσιμες λήψεις είναι ένα πρόγραμμα εγκατάστασης για Windows, ένα φορητό ZIP για Windows και ένα DMG για macOS· το Linux εκτελείται από τον πηγαίο κώδικα.</p></div></article>
-        <article class="qa"><h3>Είναι η εφαρμογή διαθέσιμη στο Microsoft Store;</h3><div class="faq-a"><p>Ναι. Μια δωρεάν έκδοση για Windows έχει περάσει τη διαδικασία πιστοποίησης του Microsoft Store, η οποία αφορά μόνο τη συγκεκριμένη έκδοση. Μεταγράφει τοπικά αρχεία και ζωντανή ομιλία χρησιμοποιώντας τη CPU. Δεν υποστηρίζει συνδέσμους προς διαδικτυακά βίντεο, επιτάχυνση μέσω GPU, ετικέτες ομιλητών, εργαλεία τεχνητής νοημοσύνης ή API. Για την πλήρη εφαρμογή, χρησιμοποιήστε τις επιλογές λήψης σε αυτόν τον ιστότοπο.</p></div></article>
-        <article class="qa"><h3>Ποιες μορφές μεταγραφής μπορεί να παράγει;</h3><div class="faq-a"><p><code>srt</code> <code>vtt</code> <code>ass</code> <code>tsv</code> <code>txt</code> <code>json</code> <code>lrc</code> <code>md</code> <code>docx</code> <code>pdf</code>, καθώς και τα oTranscribe, ELAN, InqScribe και Express Scribe.</p></div></article>
-        <article class="qa"><h3>Μπορεί να επισημαίνει ποιος μιλάει;</h3><div class="faq-a"><p>Ναι — προαιρετικός διαχωρισμός ομιλητών ("Αναγνώριση ομιλητών"), με χρονικές σημάνσεις ανά λέξη και αποκοπή χρονικού εύρους.</p></div></article>
-        <article class="qa"><h3>Μπορεί να μεταγράψει ζωντανό μικρόφωνο ή ήχο συστήματος;</h3><div class="faq-a"><p>Ναι, από την καρτέλα Live — από μικρόφωνο ή από τον ήχο του συστήματος, με μεταγραφή σε πραγματικό χρόνο.</p></div></article>
-        <article class="qa"><h3>Μπορεί να κάνει λήψη και να μεταγράφει διαδικτυακά βίντεο, π.χ. από το YouTube;</h3><div class="faq-a"><p>Ναι, από οποιονδήποτε ιστότοπο υποστηρίζει το yt-dlp, με προαιρετικό βήμα μεταγραφής μετά την ολοκλήρωση.</p></div></article>
-        <article class="qa"><h3>Μπορεί να συνοψίσει μια μεταγραφή, να εξαγάγει σημεία δράσης ή να απαντήσει σε ερωτήσεις σχετικά με αυτήν;</h3><div class="faq-a"><p>Ναι, μέσω της προαιρετικής καρτέλας Εργαλεία AI στην προβολή μεταγραφής — σύνοψη, στοιχεία ενεργειών, υποβολή ερώτησης και μια διαδικασία μετάφρασης ανά τμήμα που δημιουργεί ένα δίγλωσσο <code>.srt</code>. Είναι απενεργοποιημένο από προεπιλογή.</p></div></article>
-        <article class="qa"><h3>Μπορεί να κλωνοποιήσει μια φωνή και να την κάνει να εκφωνήσει νέο κείμενο;</h3><div class="faq-a"><p>Ναι, μέσω της προαιρετικής καρτέλας Κλωνοποίηση φωνής, χρησιμοποιώντας το OmniVoice (Apache-2.0) εξ ολοκλήρου στον υπολογιστή σας. Είναι απενεργοποιημένο από προεπιλογή· ενεργοποιείται προαιρετικά κατά την εγκατάσταση, και πρέπει να επιβεβαιώσετε ότι έχετε άδεια για την κλωνοποίηση της φωνής αναφοράς.</p></div></article>
-        <article class="qa"><h3>Σε τι διαφέρει αυτό από την απευθείας κλήση του Whisper API;</h3><div class="faq-a"><p>Εκτελεί το μοντέλο τοπικά μέσω του faster-whisper από προεπιλογή, επομένως δεν υπάρχει κόστος API ανά λεπτό και κανένας ήχος δεν φεύγει από τον υπολογιστή σας — εκτός αν επιλέξετε ρητά ένα από τα δύο cloud backend.</p></div></article>
-        <article class="qa"><h3>Μπορούν πολλά άτομα στο ίδιο δίκτυο να το χρησιμοποιήσουν χωρίς να το εγκαταστήσουν σε κάθε υπολογιστή;</h3><div class="faq-a"><p>Ναι — η λειτουργία Πρόσβαση Web / LAN μετατρέπει αυτόν τον υπολογιστή σε μια σελίδα μεταγραφής την οποία μπορούν να χρησιμοποιούν οι άλλες συσκευές στο δίκτυο.</p></div></article>
-        <article class="qa"><h3>Τι νέο υπάρχει στην έκδοση 2.3;</h3><div class="faq-a"><p>Ένα κουμπί με υδρόγειο πάνω από τις καρτέλες αλλάζει τη γλώσσα της εφαρμογής, ενώ τα περσικά, τα αραβικά και τα εβραϊκά λειτουργούν πλέον και σε macOS. Σε Mac με τσιπ της σειράς M, το Whisper χρησιμοποιεί την GPU μέσω του MLX της Apple. Οι ολοκληρωμένες απομαγνητοφωνήσεις μπορούν να αποθηκευτούν ως σημειώσεις στο Obsidian ή να σταλούν σε ένα webhook, όπως το n8n. Ο ενσωματωμένος διακομιστής προστατεύει τις λήψεις από συνδέσμους και καθυστερεί τις επαναλαμβανόμενες προσπάθειες με λάθος κωδικούς. Οι λήψεις δεν αντικαθιστούν ποτέ αρχεία με το ίδιο όνομα, οι ζωντανοί υπότιτλοι διατηρούνται ακόμη και μετά από κατάρρευση της εφαρμογής και το Groq είναι διαθέσιμο με ένα κλικ στις <em>Για προχωρημένους → AI</em>. Διορθώθηκαν περισσότερα από 107 σφάλματα. Η έκδοση 2.2 πρόσθεσε τα επίπεδα ακρίβειας Fast, Balanced και Best, μοντέλα εκπαιδευμένα για μία γλώσσα, πρόσβαση από τηλέφωνο μέσω κωδικού QR, παράθυρο με διάταξη από δεξιά προς τα αριστερά στα Windows και μια <a href="/el/try/">σελίδα που απομαγνητοφωνεί ένα σύντομο αρχείο απευθείας στο πρόγραμμα περιήγησης</a>. Η έκδοση 2.1 πρόσθεσε περιβάλλον σε 42 γλώσσες, αξιόπιστες ετικέτες ομιλητών και ασφαλέστερη αποθήκευση. Η έκδοση 2.0 πρόσθεσε την ταχύτητα και τον χρόνο που απομένει στην ουρά, βίντεο με υπότιτλους από σύνδεσμο, απομαγνητοφωνήσεις ως μία ιστοσελίδα χωρίς σύνδεση, λειτουργία εκτός σύνδεσης με δυνατότητα ελέγχου και μετάφραση στα αγγλικά. Δείτε <a href="#release-history-title">τι νέο υπάρχει στην 2.3</a> και το <a href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/CHANGELOG.md" rel="noopener">ιστορικό αλλαγών</a>.</p></div></article>
-        <article class="qa"><h3>Μπορεί να μετατρέψει έναν σύνδεσμο βίντεο σε βίντεο με υπότιτλους;</h3><div class="faq-a"><p>Ναι. Στην καρτέλα Λήψη βίντεο, επιλέξτε <b>Δημιουργία βίντεο με υπότιτλους</b>: η εφαρμογή πραγματοποιεί λήψη του βίντεο, το μεταγράφει με το Whisper και ενσωματώνει τους υπότιτλους με το ffmpeg, δημιουργώντας ένα αρχείο που παίρνει το όνομα του βίντεο με <code>-subbed.mp4</code>. Η λήψη και η μεταγραφή διατηρούνται, και ένα υπάρχον <code>-subbed.mp4</code> δεν αντικαθίσταται ποτέ.</p></div></article>
-        <article class="qa"><h3>Μπορώ να κρατήσω την εφαρμογή εντελώς εκτός δικτύου;</h3><div class="faq-a"><p>Η επιλογή <b>Αρχείο → Εργασία εκτός σύνδεσης</b> αποκλείει τις διαδικτυακές λειτουργίες και τους αυτόματους ελέγχους. Για επιβεβαίωση, επιλέξτε <em>Επαλήθευση εκτός σύνδεσης τώρα</em>. Η κοινή χρήση στο τοπικό δίκτυο μπορεί να παραμείνει ενεργή. Όταν υπάρχει σύνδεση στο διαδίκτυο, η πλήρης εφαρμογή από προεπιλογή ελέγχει επίσης τις ρυθμίσεις και τις ενημερώσεις και στέλνει στατιστικά χρήσης (Βοήθεια → Στατιστικά χρήσης). Η έκδοση του Microsoft Store δεν πραγματοποιεί δικούς της ελέγχους ρυθμίσεων ή ενημερώσεων και στέλνει στατιστικά χρήσης μόνο αν ενεργοποιήσετε την αποστολή τους.</p><p>Βοήθεια → Έλεγχος απορρήτου… (Αρχείο καταγραφής δικτύου)</p></div></article>
-        <article class="qa"><h3>Πώς μπορώ να επικοινωνήσω με το έργο;</h3><div class="faq-a"><p>Οι αναφορές σφαλμάτων και τα αιτήματα λειτουργιών υποβάλλονται στο <a href="https://github.com/Milomilo777/whisper-transcriber-suite/issues" rel="noopener">GitHub Issues</a>, οι ερωτήσεις στο <a href="https://github.com/Milomilo777/whisper-transcriber-suite/discussions" rel="noopener">Discussions</a>, και οτιδήποτε άλλο μέσω email (η διεύθυνση εμφανίζεται κατόπιν αιτήματος στην <a href="#contact">ενότητα Επικοινωνία</a>). Οι αναφορές ασφαλείας υποβάλλονται μέσω της ιδιωτικής αναφοράς ευπαθειών του GitHub.</p></div></article>
+        <details><summary>Είναι το Whisper Transcriber Suite δωρεάν;</summary><div class="faq-a"><p>Ναι. Η εφαρμογή διατίθεται δωρεάν με άδεια BSD-3-Clause. Κατεβάστε το μοντέλο την πρώτη φορά και στη συνέχεια κάντε μεταγραφές χωρίς σύνδεση.</p></div></details>
+        <details><summary>Μεταφορτώνει τον ήχο ή το βίντεό μου κάπου;</summary><div class="faq-a"><p>Η τοπική μεταγραφή δεν μεταφορτώνει τον ήχο. Οι προαιρετικές μηχανές μεταγραφής στο cloud λαμβάνουν τον ήχο. Η πλήρης εφαρμογή στέλνει από προεπιλογή στατιστικά χρήσης. Αυτά δεν περιλαμβάνουν ποτέ ήχο ή μεταγραφές. Απενεργοποιήστε τα από το Βοήθεια → Στατιστικά χρήσης.</p></div></details>
+        <details><summary>Είναι ασφαλής η εγκατάσταση;</summary><div class="faq-a"><p>Ο πηγαίος κώδικας, οι αναφορές και το ιστορικό αλλαγών είναι δημόσια. Σε Windows και Linux εκτελούνται αυτοματοποιημένες δοκιμές. Το πρόγραμμα εγκατάστασης για Windows που κατεβάζετε απευθείας δεν έχει ψηφιακή υπογραφή, οπότε το SmartScreen μπορεί να εμφανίσει προειδοποίηση. Η Microsoft υπογράφει τη μικρότερη έκδοση του Microsoft Store.</p></div></details>
+        <details><summary>Είναι η εφαρμογή διαθέσιμη στο Microsoft Store;</summary><div class="faq-a"><p>Ναι. Μια δωρεάν έκδοση για Windows έχει περάσει τη διαδικασία πιστοποίησης του Microsoft Store, η οποία αφορά μόνο τη συγκεκριμένη έκδοση. Μεταγράφει τοπικά αρχεία και ζωντανή ομιλία χρησιμοποιώντας τη CPU. Δεν υποστηρίζει συνδέσμους προς διαδικτυακά βίντεο, επιτάχυνση μέσω GPU, ετικέτες ομιλητών, εργαλεία τεχνητής νοημοσύνης ή API. Για την πλήρη εφαρμογή, χρησιμοποιήστε τις επιλογές λήψης σε αυτόν τον ιστότοπο.</p></div></details>
+        <details><summary>Σε ποιες πλατφόρμες εκτελείται;</summary><div class="faq-a"><p>Windows, macOS και Linux. Οι διαθέσιμες λήψεις είναι ένα πρόγραμμα εγκατάστασης για Windows, ένα φορητό ZIP για Windows και ένα DMG για macOS· το Linux εκτελείται από τον πηγαίο κώδικα.</p></div></details>
+        <details><summary>Ποιες μορφές μεταγραφής μπορεί να παράγει;</summary><div class="faq-a"><p>SRT, VTT, ASS, TSV, TXT, JSON, LRC, Markdown, DOCX και PDF, καθώς και oTranscribe, ELAN, InqScribe και Express Scribe.</p></div></details>
+        <details><summary>Μπορεί να επισημαίνει ποιος μιλάει;</summary><div class="faq-a"><p>Ναι. Επιλέξτε «Αναγνώριση ομιλητών» για επισήμανση ομιλητών (diarization). Διατίθενται επίσης χρονικές σημάνσεις ανά λέξη και αποκοπή τμήματος βάσει χρόνου.</p></div></details>
+        <details><summary>Μπορεί να μεταγράψει ζωντανό μικρόφωνο ή ήχο συστήματος;</summary><div class="faq-a"><p>Ναι, από την καρτέλα Live — από μικρόφωνο ή από τον ήχο του συστήματος, με μεταγραφή σε πραγματικό χρόνο.</p></div></details>
+        <details><summary>Μπορεί να κάνει λήψη και να μεταγράφει διαδικτυακά βίντεο, π.χ. από το YouTube;</summary><div class="faq-a"><p>Ναι, από οποιονδήποτε ιστότοπο υποστηρίζει το yt-dlp, με προαιρετικό βήμα μεταγραφής μετά την ολοκλήρωση.</p></div></details>
+        <details><summary>Μπορεί να συνοψίσει μια μεταγραφή, να εξαγάγει σημεία δράσης ή να απαντήσει σε ερωτήσεις σχετικά με αυτήν;</summary><div class="faq-a"><p>Ναι, μέσω της προαιρετικής καρτέλας Εργαλεία AI στην προβολή μεταγραφής: σύνοψη, στοιχεία ενεργειών, υποβολή ερώτησης και ένα πέρασμα μετάφρασης ανά τμήμα που παράγει ένα δίγλωσσο SRT. Είναι απενεργοποιημένο από προεπιλογή.</p></div></details>
+        <details><summary>Μπορεί να κλωνοποιήσει μια φωνή και να την κάνει να εκφωνήσει νέο κείμενο;</summary><div class="faq-a"><p>Ναι, μέσω της προαιρετικής καρτέλας Κλωνοποίηση φωνής, χρησιμοποιώντας το OmniVoice (Apache-2.0) εξ ολοκλήρου στον υπολογιστή σας. Είναι απενεργοποιημένο από προεπιλογή· ενεργοποιείται προαιρετικά κατά την εγκατάσταση, και πρέπει να επιβεβαιώσετε ότι έχετε άδεια για την κλωνοποίηση της φωνής αναφοράς.</p></div></details>
+        <details><summary>Σε τι διαφέρει αυτό από την απευθείας κλήση του Whisper API;</summary><div class="faq-a"><p>Εκτελεί το μοντέλο τοπικά μέσω του faster-whisper από προεπιλογή, επομένως δεν υπάρχει κόστος API ανά λεπτό και κανένας ήχος δεν φεύγει από τον υπολογιστή σας — εκτός αν επιλέξετε ρητά ένα από τα δύο cloud backend.</p></div></details>
+        <details><summary>Μπορούν πολλά άτομα στο ίδιο δίκτυο να το χρησιμοποιήσουν χωρίς να το εγκαταστήσουν σε κάθε υπολογιστή;</summary><div class="faq-a"><p>Ναι — η λειτουργία Πρόσβαση Web / LAN μετατρέπει αυτόν τον υπολογιστή σε μια σελίδα μεταγραφής την οποία μπορούν να χρησιμοποιούν οι άλλες συσκευές στο δίκτυο.</p></div></details>
+        <details><summary>Μπορεί να μετατρέψει έναν σύνδεσμο βίντεο σε βίντεο με υπότιτλους;</summary><div class="faq-a"><p>Ναι. Στην καρτέλα Λήψη βίντεο, επιλέξτε <b>Δημιουργία βίντεο με υπότιτλους</b>: η εφαρμογή πραγματοποιεί λήψη του βίντεο, το μεταγράφει με το Whisper και ενσωματώνει τους υπότιτλους με το ffmpeg, δημιουργώντας ένα αρχείο που παίρνει το όνομα του βίντεο με <code>-subbed.mp4</code>. Η λήψη και η μεταγραφή διατηρούνται, και ένα υπάρχον <code>-subbed.mp4</code> δεν αντικαθίσταται ποτέ.</p></div></details>
+        <details><summary>Τι αποκλείει η επιλογή «Εργασία εκτός σύνδεσης»;</summary><div class="faq-a"><p>Η επιλογή <b>Αρχείο → Εργασία εκτός σύνδεσης</b> αποκλείει τις διαδικτυακές λειτουργίες και τους αυτόματους ελέγχους. Για επιβεβαίωση, επιλέξτε <em>Επαλήθευση εκτός σύνδεσης τώρα</em>. Η κοινή χρήση στο τοπικό δίκτυο μπορεί να παραμείνει ενεργή. Όταν υπάρχει σύνδεση στο διαδίκτυο, η πλήρης εφαρμογή από προεπιλογή ελέγχει επίσης τις ρυθμίσεις και τις ενημερώσεις και στέλνει στατιστικά χρήσης (Βοήθεια → Στατιστικά χρήσης). Η έκδοση του Microsoft Store δεν πραγματοποιεί δικούς της ελέγχους ρυθμίσεων ή ενημερώσεων και στέλνει στατιστικά χρήσης μόνο αν ενεργοποιήσετε την αποστολή τους.</p></div></details>
+        <details><summary>Πώς μπορώ να επικοινωνήσω με το έργο;</summary><div class="faq-a"><p>Οι αναφορές σφαλμάτων και τα αιτήματα λειτουργιών υποβάλλονται στο <a href="https://github.com/Milomilo777/whisper-transcriber-suite/issues" rel="noopener">GitHub Issues</a>, οι ερωτήσεις στο <a href="https://github.com/Milomilo777/whisper-transcriber-suite/discussions" rel="noopener">Discussions</a>, και οτιδήποτε άλλο μέσω email (η διεύθυνση εμφανίζεται κατόπιν αιτήματος στην <a href="#contact">ενότητα Επικοινωνία</a>). Οι αναφορές ασφαλείας υποβάλλονται μέσω της ιδιωτικής αναφοράς ευπαθειών του GitHub.</p></div></details>
+        <details><summary>Πώς βρίσκω μια ηχογράφηση μετά από κατάρρευση της εφαρμογής;</summary><div class="faq-a"><p>Ανοίξτε την καρτέλα «Ζωντανά» για να βρείτε το αποθηκευμένο κείμενο ή να δημιουργήσετε αντίγραφο της ηχογράφησης για μεταγραφή.</p></div></details>
+        <details><summary>Τι κάνω αν δεν επαρκεί η μνήμη του υπολογιστή μου;</summary><div class="faq-a"><p>Αν σας το προτείνει η εφαρμογή, δοκιμάστε ξανά με μικρότερο μοντέλο. Το αποθηκευμένο κείμενο διατηρείται.</p></div></details>
       </div>
     </div>
   </section>
@@ -1192,6 +1007,7 @@ python gui.py</code></pre>
       <header class="section-head sr">
         <p class="eyebrow">Επικοινωνία &amp; υποστήριξη</p>
         <h2 id="contact-title">Μιλήστε μαζί μας. <span class="h2-soft">Βοηθήστε το να αναπτυχθεί.</span></h2>
+        <p class="section-lede">Συντήρηση από έναν ανεξάρτητο προγραμματιστή</p>
       </header>
       <div class="contact-grid">
         <div class="contact-card sr" data-tilt-card data-contact>
@@ -1233,7 +1049,7 @@ python gui.py</code></pre>
   <div class="wrap footer-row">
     <div class="footer-brand">
       <a class="brand" href="#top" aria-label="Whisper Transcriber Suite — αρχική"><img class="brand-logo" src="/assets/logo.svg" alt="" width="30" height="30"><span class="brand-name">Whisper Transcriber Suite</span></a>
-      <p class="muted">Συντηρείται από έναν ανεξάρτητο προγραμματιστή, τον <a href="https://github.com/translation-robot" rel="noopener">translation-robot</a>. Ο πηγαίος κώδικας διατίθεται υπό την άδεια BSD-3-Clause.</p>
+      <p class="muted">Συντήρηση από έναν ανεξάρτητο προγραμματιστή. Ο πηγαίος κώδικας διατίθεται με άδεια BSD-3-Clause.</p>
       <p class="muted"><a href="#contact">Επικοινωνία</a></p>
       <p class="site-stats" data-site-stats hidden><span data-stat="visits" hidden><strong></strong> επισκέψεις</span><span data-stat="downloads" hidden><strong></strong> λήψεις</span></p>
       <p class="muted small mt-note">Αυτή η σελίδα μεταφράστηκε από τα Αγγλικά από μία μηχανή και ελέγχθηκε από μία δεύτερη. Κάτι δεν διαβάζεται σωστά; <a href="https://github.com/Milomilo777/whisper-transcriber-suite/issues" rel="noopener">Πείτε μας στο GitHub</a>.</p>
@@ -1268,8 +1084,6 @@ python gui.py</code></pre>
   "Could not load it. Try again": "Δεν ήταν δυνατή η φόρτωση. Δοκιμάστε ξανά",
   "so the words appear as you speak": "ώστε οι λέξεις να εμφανίζονται καθώς μιλάτε",
   "cuts land on natural pauses": "οι περικοπές γίνονται σε φυσικές παύσεις",
-  "and no word is ever split in two": "και καμία λέξη δεν κόβεται στα δύο",
-  "Your audio stays on your computer.": "Ο ήχος σας παραμένει στον υπολογιστή σας.",
   "No account. No per-minute cost.": "Χωρίς λογαριασμό. Χωρίς χρέωση ανά λεπτό.",
   "Whisper runs on your own computer.": "Το Whisper εκτελείται στον δικό σας υπολογιστή.",
   "Fourteen formats, one click.": "Δεκατέσσερις μορφές, με ένα κλικ.",
@@ -1277,8 +1091,10 @@ python gui.py</code></pre>
   "Copied": "Αντιγράφηκε"
 }
 </script>
-<script src="/js/main.js?v=20261212b" defer></script>
+<script src="/js/main.js?v=20261219home" defer></script>
 <script src="/js/lang.js?v=20261212home" defer></script>
-<script src="/js/tour.js?v=20261031a" defer></script>
+<dialog class="cinema" aria-labelledby="film-title">
+  <div><strong id="film-title"></strong><form method="dialog"><button type="submit" autofocus>Κλείσιμο</button></form></div>
+</dialog>
 </body>
 </html>

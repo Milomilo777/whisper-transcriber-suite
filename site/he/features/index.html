@@ -1,0 +1,742 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>כל התכונות של יישום Whisper לתמלול חינמי ללא חיבור לרשת</title>
+<meta name="description" content="כל התכונות של יישום חינמי לתמלול ללא חיבור לרשת, כולל כתוביות SRT, סימון דוברים, כתוביות בזמן אמת, תמלול באצווה וקישורי YouTube. ראו איך היישום התפתח מאז גרסה 1.x.">
+<meta name="author" content="translation-robot">
+<meta name="theme-color" content="#f5f7fb">
+<meta name="color-scheme" content="light">
+<meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1">
+<link rel="canonical" href="https://whisper-transcriber-suite.com/he/features/">
+<!-- i18n:hreflang:start -->
+<link rel="alternate" hreflang="en" href="https://whisper-transcriber-suite.com/features/">
+<link rel="alternate" hreflang="de" href="https://whisper-transcriber-suite.com/de/features/">
+<link rel="alternate" hreflang="fr" href="https://whisper-transcriber-suite.com/fr/features/">
+<link rel="alternate" hreflang="es" href="https://whisper-transcriber-suite.com/es/features/">
+<link rel="alternate" hreflang="it" href="https://whisper-transcriber-suite.com/it/features/">
+<link rel="alternate" hreflang="pt-BR" href="https://whisper-transcriber-suite.com/pt-br/features/">
+<link rel="alternate" hreflang="pt" href="https://whisper-transcriber-suite.com/pt/features/">
+<link rel="alternate" hreflang="nl" href="https://whisper-transcriber-suite.com/nl/features/">
+<link rel="alternate" hreflang="pl" href="https://whisper-transcriber-suite.com/pl/features/">
+<link rel="alternate" hreflang="ru" href="https://whisper-transcriber-suite.com/ru/features/">
+<link rel="alternate" hreflang="uk" href="https://whisper-transcriber-suite.com/uk/features/">
+<link rel="alternate" hreflang="tr" href="https://whisper-transcriber-suite.com/tr/features/">
+<link rel="alternate" hreflang="cs" href="https://whisper-transcriber-suite.com/cs/features/">
+<link rel="alternate" hreflang="sk" href="https://whisper-transcriber-suite.com/sk/features/">
+<link rel="alternate" hreflang="hu" href="https://whisper-transcriber-suite.com/hu/features/">
+<link rel="alternate" hreflang="ro" href="https://whisper-transcriber-suite.com/ro/features/">
+<link rel="alternate" hreflang="bg" href="https://whisper-transcriber-suite.com/bg/features/">
+<link rel="alternate" hreflang="el" href="https://whisper-transcriber-suite.com/el/features/">
+<link rel="alternate" hreflang="sv" href="https://whisper-transcriber-suite.com/sv/features/">
+<link rel="alternate" hreflang="da" href="https://whisper-transcriber-suite.com/da/features/">
+<link rel="alternate" hreflang="nb" href="https://whisper-transcriber-suite.com/nb/features/">
+<link rel="alternate" hreflang="fi" href="https://whisper-transcriber-suite.com/fi/features/">
+<link rel="alternate" hreflang="hr" href="https://whisper-transcriber-suite.com/hr/features/">
+<link rel="alternate" hreflang="sr" href="https://whisper-transcriber-suite.com/sr/features/">
+<link rel="alternate" hreflang="sl" href="https://whisper-transcriber-suite.com/sl/features/">
+<link rel="alternate" hreflang="lt" href="https://whisper-transcriber-suite.com/lt/features/">
+<link rel="alternate" hreflang="zh-CN" href="https://whisper-transcriber-suite.com/zh-cn/features/">
+<link rel="alternate" hreflang="zh-TW" href="https://whisper-transcriber-suite.com/zh-tw/features/">
+<link rel="alternate" hreflang="ja" href="https://whisper-transcriber-suite.com/ja/features/">
+<link rel="alternate" hreflang="ko" href="https://whisper-transcriber-suite.com/ko/features/">
+<link rel="alternate" hreflang="vi" href="https://whisper-transcriber-suite.com/vi/features/">
+<link rel="alternate" hreflang="th" href="https://whisper-transcriber-suite.com/th/features/">
+<link rel="alternate" hreflang="id" href="https://whisper-transcriber-suite.com/id/features/">
+<link rel="alternate" hreflang="ms" href="https://whisper-transcriber-suite.com/ms/features/">
+<link rel="alternate" hreflang="hi" href="https://whisper-transcriber-suite.com/hi/features/">
+<link rel="alternate" hreflang="ar" href="https://whisper-transcriber-suite.com/ar/features/">
+<link rel="alternate" hreflang="fa" href="https://whisper-transcriber-suite.com/fa/features/">
+<link rel="alternate" hreflang="he" href="https://whisper-transcriber-suite.com/he/features/">
+<link rel="alternate" hreflang="lv" href="https://whisper-transcriber-suite.com/lv/features/">
+<link rel="alternate" hreflang="ca" href="https://whisper-transcriber-suite.com/ca/features/">
+<link rel="alternate" hreflang="bn" href="https://whisper-transcriber-suite.com/bn/features/">
+<link rel="alternate" hreflang="fil" href="https://whisper-transcriber-suite.com/fil/features/">
+<link rel="alternate" hreflang="x-default" href="https://whisper-transcriber-suite.com/features/">
+<!-- i18n:hreflang:end -->
+
+<meta property="og:type" content="article">
+<meta property="og:title" content="כל התכונות של יישום Whisper לתמלול חינמי ללא חיבור לרשת">
+<meta property="og:description" content="כל התכונות של יישום חינמי לתמלול ללא חיבור לרשת, כולל כתוביות SRT, סימון דוברים, כתוביות בזמן אמת, תמלול באצווה וקישורי YouTube. ראו איך היישום התפתח מאז גרסה 1.x.">
+<meta property="og:url" content="https://whisper-transcriber-suite.com/he/features/">
+<meta property="og:image" content="https://whisper-transcriber-suite.com/assets/social-card-2026-09b.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Whisper Transcriber Suite — תמלול חינמי של שמע ווידאו ללא חיבור לרשת עבור Windows, macOS ו־Linux.">
+<meta property="og:site_name" content="Whisper Transcriber Suite">
+<meta property="og:locale" content="he_IL">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="כל התכונות של יישום Whisper לתמלול חינמי ללא חיבור לרשת">
+<meta name="twitter:description" content="כל התכונות של יישום חינמי לתמלול ללא חיבור לרשת, כולל כתוביות SRT, סימון דוברים, כתוביות בזמן אמת, תמלול באצווה וקישורי YouTube. ראו איך היישום התפתח מאז גרסה 1.x.">
+<meta name="twitter:image" content="https://whisper-transcriber-suite.com/assets/social-card-2026-09b.png">
+
+<link rel="icon" href="/assets/logo.svg" type="image/svg+xml">
+<link rel="icon" href="/assets/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
+
+<link rel="stylesheet" href="/styles.css?v=20261219home">
+<link rel="stylesheet" href="/tour.css?v=20261219h">
+<script src="/js/tour.js?v=20261219f" defer></script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    {
+      "@type": "ListItem",
+      "position": 1,
+      "name": "Whisper Transcriber Suite",
+      "item": "https://whisper-transcriber-suite.com/he/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 2,
+      "name": "כל התכונות",
+      "item": "https://whisper-transcriber-suite.com/he/features/"
+    }
+  ]
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "VideoObject",
+  "@id": "https://whisper-transcriber-suite.com/tour/#_1hDVodcx8w",
+  "name": "כתוביות קלות יותר לקריאה",
+  "description": "בחרו איפה לפצל את הכתובית.",
+  "thumbnailUrl": "https://whisper-transcriber-suite.com/assets/tour/_1hDVodcx8w.webp",
+  "uploadDate": "2026-12-18",
+  "duration": "PT1M47S",
+  "embedUrl": "https://www.youtube-nocookie.com/embed/_1hDVodcx8w",
+  "inLanguage": "en",
+  "isAccessibleForFree": true
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "VideoObject",
+  "@id": "https://whisper-transcriber-suite.com/tour/#qR08jTIHiB0",
+  "name": "תמלול קבצים באצווה",
+  "description": "השתמשו בתור התמלול או עקבו אחר תיקייה.",
+  "thumbnailUrl": "https://whisper-transcriber-suite.com/assets/tour/qR08jTIHiB0.webp",
+  "uploadDate": "2026-12-18",
+  "duration": "PT28S",
+  "embedUrl": "https://www.youtube-nocookie.com/embed/qR08jTIHiB0",
+  "inLanguage": "en",
+  "isAccessibleForFree": true
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "VideoObject",
+  "@id": "https://whisper-transcriber-suite.com/tour/#1Jih3YbyWJQ",
+  "name": "מקישור לסרטון עם כתוביות",
+  "description": "הדביקו קישור לסרטון כדי להתחיל.",
+  "thumbnailUrl": "https://whisper-transcriber-suite.com/assets/tour/1Jih3YbyWJQ.webp",
+  "uploadDate": "2026-10-29",
+  "duration": "PT20S",
+  "embedUrl": "https://www.youtube-nocookie.com/embed/1Jih3YbyWJQ",
+  "inLanguage": "en",
+  "isAccessibleForFree": true
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "VideoObject",
+  "@id": "https://whisper-transcriber-suite.com/tour/#rc_vORc1-i8",
+  "name": "שמרו על פרטיות ההקלטות",
+  "description": "השמע נשאר במחשב הנייד שלכם.",
+  "thumbnailUrl": "https://whisper-transcriber-suite.com/assets/tour/rc_vORc1-i8.webp",
+  "uploadDate": "2026-10-29",
+  "duration": "PT23S",
+  "embedUrl": "https://www.youtube-nocookie.com/embed/rc_vORc1-i8",
+  "inLanguage": "en",
+  "isAccessibleForFree": true
+}
+</script>
+</head>
+<body class="releases">
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <defs>
+    <symbol id="i-globe" viewBox="0 0 20 20"><path fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" d="M10 2.5a7.5 7.5 0 1 0 0 15 7.5 7.5 0 0 0 0-15zM2.5 10h15M10 2.5c2 2.1 3 4.6 3 7.5s-1 5.4-3 7.5c-2-2.1-3-4.6-3-7.5s1-5.4 3-7.5z"/></symbol>
+    <symbol id="i-download" viewBox="0 0 20 20"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M10 3v10m0 0 4-4m-4 4-4-4M4 16h12"/></symbol>
+    <symbol id="i-github" viewBox="0 0 16 16"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></symbol>
+    <symbol id="i-star" viewBox="0 0 20 20"><path fill="currentColor" d="m10 1.8 2.5 5.2 5.7.8-4.1 4 1 5.6L10 14.7l-5.1 2.7 1-5.6-4.1-4 5.7-.8z"/></symbol>
+  </defs>
+</svg> <a class="skip-link" href="#main">דלג לתוכן</a>
+
+<header class="site-header" data-header>
+  <div class="wrap header-row">
+    <a class="brand" href="/he/" aria-label="Whisper Transcriber Suite — דף הבית">
+      <img class="brand-logo" src="/assets/logo.svg" alt="" width="32" height="32"> <span class="brand-name">Whisper Transcriber Suite</span>
+    </a>
+    <nav class="site-nav" aria-label="ראשי">
+      <a href="/he/#showreel">סיור</a> <a href="/he/#features">תכונות</a> <a href="/he/#how-it-works">איך זה עובד</a> <a href="/he/#compare">השוואה</a> <a href="/he/#faq">שאלות נפוצות</a> <a href="/he/#contact">צור קשר</a>
+    </nav>
+    <div class="header-cta">
+      <!-- i18n:english:start --><a class="btn btn-ghost btn-sm lang-en" href="/features/?lang=en" hreflang="en" lang="en" dir="ltr" data-lang-pick="en" translate="no">English</a><!-- i18n:english:end -->
+      <details class="lang-menu" data-lang-menu>
+        <summary class="btn btn-ghost btn-sm" title="שפה" aria-label="שפה"><svg class="i" aria-hidden="true"><use href="#i-globe"/></svg><span class="lang-current" translate="no"><!-- i18n:current:start -->עברית<!-- i18n:current:end --></span></summary>
+        <ul class="lang-list" translate="no"><!-- i18n:menu:start -->
+<li><a href="/features/?lang=en" hreflang="en" lang="en" dir="ltr" data-lang-pick="en">English</a></li>
+<li><a href="/de/features/" hreflang="de" lang="de" dir="ltr" data-lang-pick="de">Deutsch</a></li>
+<li><a href="/fr/features/" hreflang="fr" lang="fr" dir="ltr" data-lang-pick="fr">Français</a></li>
+<li><a href="/es/features/" hreflang="es" lang="es" dir="ltr" data-lang-pick="es">Español</a></li>
+<li><a href="/it/features/" hreflang="it" lang="it" dir="ltr" data-lang-pick="it">Italiano</a></li>
+<li><a href="/pt-br/features/" hreflang="pt-BR" lang="pt-BR" dir="ltr" data-lang-pick="pt-BR">Português (Brasil)</a></li>
+<li><a href="/pt/features/" hreflang="pt" lang="pt" dir="ltr" data-lang-pick="pt">Português (Portugal)</a></li>
+<li><a href="/nl/features/" hreflang="nl" lang="nl" dir="ltr" data-lang-pick="nl">Nederlands</a></li>
+<li><a href="/pl/features/" hreflang="pl" lang="pl" dir="ltr" data-lang-pick="pl">Polski</a></li>
+<li><a href="/ru/features/" hreflang="ru" lang="ru" dir="ltr" data-lang-pick="ru">Русский</a></li>
+<li><a href="/uk/features/" hreflang="uk" lang="uk" dir="ltr" data-lang-pick="uk">Українська</a></li>
+<li><a href="/tr/features/" hreflang="tr" lang="tr" dir="ltr" data-lang-pick="tr">Türkçe</a></li>
+<li><a href="/cs/features/" hreflang="cs" lang="cs" dir="ltr" data-lang-pick="cs">Čeština</a></li>
+<li><a href="/sk/features/" hreflang="sk" lang="sk" dir="ltr" data-lang-pick="sk">Slovenčina</a></li>
+<li><a href="/hu/features/" hreflang="hu" lang="hu" dir="ltr" data-lang-pick="hu">Magyar</a></li>
+<li><a href="/ro/features/" hreflang="ro" lang="ro" dir="ltr" data-lang-pick="ro">Română</a></li>
+<li><a href="/bg/features/" hreflang="bg" lang="bg" dir="ltr" data-lang-pick="bg">Български</a></li>
+<li><a href="/el/features/" hreflang="el" lang="el" dir="ltr" data-lang-pick="el">Ελληνικά</a></li>
+<li><a href="/sv/features/" hreflang="sv" lang="sv" dir="ltr" data-lang-pick="sv">Svenska</a></li>
+<li><a href="/da/features/" hreflang="da" lang="da" dir="ltr" data-lang-pick="da">Dansk</a></li>
+<li><a href="/nb/features/" hreflang="nb" lang="nb" dir="ltr" data-lang-pick="nb">Norsk bokmål</a></li>
+<li><a href="/fi/features/" hreflang="fi" lang="fi" dir="ltr" data-lang-pick="fi">Suomi</a></li>
+<li><a href="/hr/features/" hreflang="hr" lang="hr" dir="ltr" data-lang-pick="hr">Hrvatski</a></li>
+<li><a href="/sr/features/" hreflang="sr" lang="sr" dir="ltr" data-lang-pick="sr">Српски</a></li>
+<li><a href="/sl/features/" hreflang="sl" lang="sl" dir="ltr" data-lang-pick="sl">Slovenščina</a></li>
+<li><a href="/lt/features/" hreflang="lt" lang="lt" dir="ltr" data-lang-pick="lt">Lietuvių</a></li>
+<li><a href="/zh-cn/features/" hreflang="zh-CN" lang="zh-CN" dir="ltr" data-lang-pick="zh-CN">简体中文</a></li>
+<li><a href="/zh-tw/features/" hreflang="zh-TW" lang="zh-TW" dir="ltr" data-lang-pick="zh-TW">繁體中文</a></li>
+<li><a href="/ja/features/" hreflang="ja" lang="ja" dir="ltr" data-lang-pick="ja">日本語</a></li>
+<li><a href="/ko/features/" hreflang="ko" lang="ko" dir="ltr" data-lang-pick="ko">한국어</a></li>
+<li><a href="/vi/features/" hreflang="vi" lang="vi" dir="ltr" data-lang-pick="vi">Tiếng Việt</a></li>
+<li><a href="/th/features/" hreflang="th" lang="th" dir="ltr" data-lang-pick="th">ไทย</a></li>
+<li><a href="/id/features/" hreflang="id" lang="id" dir="ltr" data-lang-pick="id">Bahasa Indonesia</a></li>
+<li><a href="/ms/features/" hreflang="ms" lang="ms" dir="ltr" data-lang-pick="ms">Bahasa Melayu</a></li>
+<li><a href="/hi/features/" hreflang="hi" lang="hi" dir="ltr" data-lang-pick="hi">हिन्दी</a></li>
+<li><a href="/ar/features/" hreflang="ar" lang="ar" dir="rtl" data-lang-pick="ar">العربية</a></li>
+<li><a href="/fa/features/" hreflang="fa" lang="fa" dir="rtl" data-lang-pick="fa">فارسی</a></li>
+<li><a href="/he/features/" hreflang="he" lang="he" dir="rtl" data-lang-pick="he" aria-current="true">עברית</a></li>
+<li><a href="/lv/features/" hreflang="lv" lang="lv" dir="ltr" data-lang-pick="lv">Latviešu</a></li>
+<li><a href="/ca/features/" hreflang="ca" lang="ca" dir="ltr" data-lang-pick="ca">Català</a></li>
+<li><a href="/bn/features/" hreflang="bn" lang="bn" dir="ltr" data-lang-pick="bn">বাংলা</a></li>
+<li><a href="/fil/features/" hreflang="fil" lang="fil" dir="ltr" data-lang-pick="fil">Filipino</a></li>
+<!-- i18n:menu:end --></ul>
+      </details>
+      <a class="btn-icon gh-btn" href="https://github.com/Milomilo777/whisper-transcriber-suite" rel="noopener" title="GitHub" aria-label="הענק כוכב ל־Whisper Transcriber Suite ב־GitHub"> <svg class="i" aria-hidden="true"><use href="#i-github"/></svg> </a> <a class="btn btn-primary btn-sm" href="/he/#download">הורדה</a>
+    </div>
+  </div>
+</header>
+
+<main id="main" class="history">
+  <div class="wrap">
+    <h1>כל התכונות</h1>
+    <p class="feature-lead">המירו שמע ווידאו לטקסט ולכתוביות SRT ב־Windows, ב־macOS או ב־Linux. תמלול מקומי לא דורש חשבון ולא מעלה שמע.</p>
+    <nav class="feature-index" aria-label="כל התכונות">
+      <div class="task-links">
+        <div><a href="#transcribe">תמלל</a></div>
+        <div><a href="#subtitles">כתוביות וייצוא</a></div>
+        <div><a href="#batch">תור אצווה</a></div>
+        <div><a href="#edit">עריכה ובדיקה</a></div>
+        <div><a href="#speakers">תוויות דוברים</a></div>
+        <div><a href="#live">תמלול חי</a></div>
+        <div><a href="#search">חיפוש ושיתוף</a></div>
+        <div><a href="#links">קישורים לסרטונים</a></div>
+        <div><a href="#languages">שפות</a></div>
+        <div><a href="#models">מנועי תמלול ומודלים</a></div>
+        <div><a href="#privacy">פרטיות כברירת מחדל</a></div>
+        <div><a href="#recovery">משימות ארוכות ושחזור</a></div>
+        <div><a href="#network">טלפון ואוטומציה</a></div>
+        <div><a href="#ai">כלי AI אופציונליים</a></div>
+        <div><a href="#voice">כלי קול אופציונליים</a></div>
+        <div><a href="#comfort">כלים לשימוש יומיומי</a></div>
+      </div>
+      <div class="versions"><a href="#whats-new">איך היישום התפתח</a><a translate="no" href="#v2-6">2.6</a><a translate="no" href="#v2-5">2.5</a><a translate="no" href="#v2-4">2.4</a><a translate="no" href="#v2-3">2.3</a><a translate="no" href="#v2-2">2.2</a><a translate="no" href="#v2-1">2.1</a><a translate="no" href="#v2-0">2.0</a><a translate="no" href="#v1"><bdi dir="ltr">1.x</bdi></a></div>
+    </nav>
+    <p class="key">„בגרסה המלאה בלבד” מציין תכונה שאינה זמינה ב<a href="/store/#editions">גרסת Microsoft Store</a>.</p>
+    <p class="film-note">סרטונים באנגלית עם כתוביות. YouTube נטען בלחיצה על כפתור ההפעלה.</p>
+    <div class="abilities">
+<section class="ability" id="transcribe">
+  <h2>תמלל</h2>
+  <ul>
+    <li>גררו קובצי שמע או וידאו.</li>
+    <li><a href="#choose-an-audio-track">בחירת רצועת שמע</a></li>
+    <li>תמללו טווח זמן נבחר.</li>
+    <li>הוסיפו חותמות זמן לכל מילה.</li>
+    <li>כוונו את האיות בעזרת הנחיות ומילים מועדפות.</li>
+    <li>דלגו על קטעי שקט ואתרו משפטים שחוזרים על עצמם.</li>
+    <li>הפחיתו רעשי רקע (אופציונלי).</li>
+  </ul>
+</section>
+<section class="ability" id="subtitles">
+  <h2>כתוביות וייצוא</h2>
+  <ul>
+    <li><a href="#review-subtitle-quality">בדיקת איכות הכתוביות</a></li>
+    <li><a href="#adjust-subtitle-line-breaks">התאמת מעברי שורה בכתוביות</a></li>
+    <li>צרבו כתוביות בעותק של הסרטון.</li>
+    <li>ייצאו ל־SRT, VTT, ASS, TXT, TSV, JSON, LRC, Markdown, DOCX או PDF.</li>
+    <li>ייצאו לפורמט של oTranscribe, ELAN, InqScribe או Express Scribe.</li>
+    <li>המירו תמלילים קיימים.</li>
+  </ul>
+  <a class="watch" href="https://www.youtube.com/watch?v=_1hDVodcx8w" data-tour-load="_1hDVodcx8w">
+        <span class="poster"><img src="/assets/tour/_1hDVodcx8w.webp" alt="" width="320" height="180" loading="lazy"><span aria-hidden="true">&#9654;</span></span>
+        <div class="watch-info"><div><strong>כתוביות קלות יותר לקריאה</strong></div> <bdi translate="no">1:47</bdi></div>
+      </a>
+</section>
+<section class="ability" id="batch">
+  <h2>תור אצווה</h2>
+  <ul>
+    <li>הוסיפו כמה קבצים לתור בבת אחת.</li>
+    <li>עקבו אחר הקלטות חדשות בתיקייה.</li>
+    <li>השהו, המשיכו, בטלו או הריצו מחדש משימות.</li>
+    <li>עקבו אחר המהירות והזמן שנותר עם faster-whisper.</li>
+    <li><a href="#save-named-presets">שמירת ערכות הגדרות עם שם</a></li>
+  </ul>
+  <a class="watch" href="https://www.youtube.com/watch?v=qR08jTIHiB0" data-tour-load="qR08jTIHiB0">
+        <span class="poster"><img src="/assets/tour/qR08jTIHiB0.webp" alt="" width="320" height="180" loading="lazy"><span aria-hidden="true">&#9654;</span></span>
+        <div class="watch-info"><div><strong>תמלול קבצים באצווה</strong></div> <bdi translate="no">0:28</bdi></div>
+      </a>
+</section>
+<section class="ability" id="edit">
+  <h2>עריכה ובדיקה</h2>
+  <ul>
+    <li><a href="#see-why-a-line-is-flagged">ראו מדוע שורה מסומנת.</a></li>
+    <li>בדקו לפי הצבע עד כמה המודל בטוח בכל מילה.</li>
+    <li>חפשו והחליפו טקסט.</li>
+    <li>הסירו מילות מילוי.</li>
+    <li>תקנו חותמות זמן.</li>
+    <li>פצלו או אחדו מקטעי כתוביות.</li>
+    <li>פתחו כתוביות ב־Subtitle Edit (אופציונלי, Windows). <small>בגרסה המלאה בלבד</small></li>
+    <li><a href="#edit-transcripts-with-undo-and-redo">עריכת תמלילים עם ביטול וביצוע חוזר</a></li>
+    <li><a href="#compare-a-re-run">השוואת תמלול חוזר</a></li>
+  </ul>
+</section>
+<section class="ability" id="speakers">
+  <h2>סימון דוברים (דיאריזציה)</h2>
+  <small>בגרסה המלאה בלבד</small>
+  <ul>
+    <li>זהו דוברים בהקלטות ללא חיבור לרשת.</li>
+    <li>זהו אוטומטית את מספר הדוברים או הגדירו בין 2 ל־10.</li>
+    <li>שנו את שם הדובר בכל התמליל.</li>
+  </ul>
+</section>
+<section class="ability" id="live">
+  <h2>תמלול חי</h2>
+  <ul>
+    <li>צרו כתוביות בזמן אמת מהשמע במיקרופון.</li>
+    <li>צרו כתוביות בזמן אמת משמע המחשב ב־Windows.</li>
+    <li>בחרו מודל נפרד לתמלול בזמן אמת.</li>
+    <li>שמרו טקסט או שמע בפורמט WAV.</li>
+    <li><a href="#interrupted-recordings">שחזור הקלטות שנקטעו</a></li>
+  </ul>
+</section>
+<section class="ability" id="search">
+  <h2>חיפוש ושיתוף</h2>
+  <ul>
+    <li>חפשו בכל התמלילים השמורים.</li>
+    <li>דלגו לפרקים שנוצרו אוטומטית.</li>
+    <li><a href="#read-and-export-paragraphs">קריאה וייצוא של פסקאות</a></li>
+    <li><a href="#share-a-transcript-as-one-web-page">שיתוף תמליל כדף אינטרנט אחד</a></li>
+    <li>עקבו אחר הניגון מילה במילה עם VLC. <small>בגרסה המלאה בלבד</small></li>
+  </ul>
+</section>
+<section class="ability" id="links">
+  <h2>קישורים לסרטונים</h2>
+  <small>בגרסה המלאה בלבד</small>
+  <ul>
+    <li>הורידו שמע או וידאו מאתרים נתמכים.</li>
+    <li>בחרו איכות, פורמט וטווח זמן.</li>
+    <li><a href="#limit-download-speed">הגבלת מהירות ההורדה</a></li>
+    <li>השתמשו בכתוביות קיימות.</li>
+    <li>תמללו לאחר ההורדה.</li>
+    <li><a href="#make-subtitled-video">צור וידאו עם כתוביות</a></li>
+  </ul>
+  <a class="watch upright" href="https://www.youtube.com/watch?v=1Jih3YbyWJQ" data-tour-load="1Jih3YbyWJQ">
+        <span class="poster"><img src="/assets/tour/1Jih3YbyWJQ.webp" alt="" width="288" height="512" loading="lazy"><span aria-hidden="true">&#9654;</span></span>
+        <div class="watch-info"><div><strong>מקישור לסרטון עם כתוביות</strong></div> <bdi translate="no">0:20</bdi></div>
+      </a>
+</section>
+<section class="ability" id="languages">
+  <h2>שפות</h2>
+  <ul>
+    <li>בחרו שפה או זהו אותה אוטומטית.</li>
+    <li>תמללו שתי שפות בהקלטה אחת (ניסיוני, עם faster-whisper בלבד).</li>
+    <li>תרגמו דיבור לאנגלית עם מודלים תואמים של Whisper.</li>
+    <li>קבלו המלצות למודלים לפי השפה. <small>בגרסה המלאה בלבד</small></li>
+  </ul>
+</section>
+<section class="ability" id="models">
+  <h2>מנועי תמלול ומודלים</h2>
+  <ul>
+    <li>התאימו את רמת הדיוק לשפה ולזיכרון הזמין.</li>
+    <li>הפעילו את faster-whisper על ה־CPU.</li>
+    <li>השתמשו ב־CUDA בכרטיסי NVIDIA או ב־MLX במחשבי Apple silicon. <small>בגרסה המלאה בלבד</small></li>
+    <li>נסו את whisper.cpp או Parakeet האופציונליים מחוץ לגרסת Mac המוכנה להתקנה. <small>בגרסה המלאה בלבד</small></li>
+    <li>דייקו את תזמון המילים או בודדו קולות (אופציונלי, ב־Windows או בהרצה מקוד המקור). <small>בגרסה המלאה בלבד</small></li>
+  </ul>
+</section>
+<section class="ability" id="privacy">
+  <h2>פרטיות כברירת מחדל</h2>
+  <ul>
+    <li>עבדו ללא חיבור לרשת לאחר הכנת המודל.</li>
+    <li>בדקו את פעילות הרשת.</li>
+    <li>כבו את שליחת סטטיסטיקת השימוש (כבר כבויה בגרסת החנות).</li>
+    <li>תמלול באמצעות Gemini או Google Cloud הוא אופציונלי וכרוך בהעלאת שמע. <small>בגרסה המלאה בלבד</small></li>
+  </ul>
+  <a class="watch upright" href="https://www.youtube.com/watch?v=rc_vORc1-i8" data-tour-load="rc_vORc1-i8">
+        <span class="poster"><img src="/assets/tour/rc_vORc1-i8.webp" alt="" width="288" height="512" loading="lazy"><span aria-hidden="true">&#9654;</span></span>
+        <div class="watch-info"><div><strong>שמרו על פרטיות ההקלטות</strong></div> <bdi translate="no">0:23</bdi></div>
+      </a>
+</section>
+<section class="ability" id="recovery">
+  <h2>משימות ארוכות ושחזור</h2>
+  <ul>
+    <li><a href="#keep-recording-while-the-screen-is-off">המשך הקלטה כשהמסך כבוי</a></li>
+    <li>המשיכו בתמלול קבצים שלמים מנקודות שמירה תקינות של faster-whisper.</li>
+    <li><a href="#recover-audio-from-damaged-files">שחזור שמע מקבצים פגומים</a></li>
+    <li><a href="#retry-with-a-smaller-model">ניסיון חוזר עם מודל קטן יותר</a></li>
+    <li><a href="#choose-a-drive-for-models-and-temporary-files">בחרו כונן למודלים ולקבצים זמניים.</a> <small>בגרסה המלאה בלבד</small></li>
+    <li><a href="#limit-gpu-temperature">הגבילו את טמפרטורת ה־GPU של NVIDIA</a> <small>בגרסה המלאה בלבד</small></li>
+  </ul>
+</section>
+<section class="ability" id="network">
+  <h2>טלפון ואוטומציה</h2>
+  <small>בגרסה המלאה בלבד</small>
+  <ul>
+    <li>שלחו קבצים דרך קישור בקוד QR ברשת Wi-Fi מהימנה.</li>
+    <li>הפעילו הגנה בסיסמה או HTTPS.</li>
+    <li>השתמשו ב־API לניהול משימות או בתמלול תואם OpenAI.</li>
+    <li><a href="#transcribe-with-an-ai-assistant">תמלול בעזרת עוזר בינה מלאכותית</a></li>
+    <li>אפשר לשלוח הערות ל־Obsidian או להפעיל webhooks.</li>
+  </ul>
+</section>
+<section class="ability" id="ai">
+  <h2>כלי AI אופציונליים</h2>
+  <small>בגרסה המלאה בלבד</small>
+  <ul>
+    <li>סכמו תמלילים והפיקו רשימת משימות לביצוע.</li>
+    <li>שאלו שאלות על ההקלטה.</li>
+    <li>צרו כתוביות דו־לשוניות בפורמט SRT.</li>
+    <li>הפעילו את הכלים במחשב עם תוכנה נוספת, או שלחו טקסט לספק שלכם.</li>
+  </ul>
+</section>
+<section class="ability" id="voice">
+  <h2>כלי קול אופציונליים</h2>
+  <small>בגרסה המלאה בלבד</small>
+  <ul>
+    <li>הקריאו טקסט ללא חיבור לרשת עם Kokoro.</li>
+    <li>עצבו קול או שכפלו קול באישור (ב־Windows או בהרצה מקוד המקור).</li>
+    <li>המשיכו הקראות ארוכות מהמקום שבו נעצרו.</li>
+  </ul>
+</section>
+<section class="ability" id="comfort">
+  <h2>כלים לשימוש יומיומי</h2>
+  <ul>
+    <li>בחרו מתוך 42 שפות ממשק (הזמינות משתנה ב־Linux).</li>
+    <li>עברו בין ערכת נושא בהירה, כהה או לפי הגדרת המערכת.</li>
+    <li>השתמשו בקיצורי מקלדת.</li>
+    <li>בדקו את נתוני התמלול.</li>
+    <li>ראו התקדמות בשורת המשימות של Windows או התראות ב־Mac.</li>
+    <li>תמללו משורת הפקודה (בהרצה מקוד המקור).</li>
+  </ul>
+</section>
+    </div>
+  </div>
+  <section class="section whatsnew" id="whats-new" aria-labelledby="growth">
+    <div class="wrap">
+      <h2 id="growth">איך היישום התפתח</h2>
+      <div data-release="2.6.0">
+        <header class="section-head" id="v2-6">
+          <h2 id="new-title">מה חדש ב-2.6. <span class="h2-soft">מההקלטה ועד לכתוביות הסופיות.</span></h2>
+        <time class="release-date" dir="ltr" translate="no" datetime="2026-12-16">2026-12-16</time>
+        </header>
+        <div class="new-grid">
+          <article class="new-card" data-release-feature="recording-recovery" id="interrupted-recordings">
+            <h3>הקלטות שנקטעו</h3>
+            <p>לאחר קריסה, פתחו את <b>תמלול בזמן אמת</b> ואתרו את ההקלטה לפי תאריך ההקלטה ומשכה. פתחו את התיקייה כדי למצוא את הטקסט שנשמר, או שמרו עותק של השמע כדי לתמלל אותו.</p>
+          </article>
+          <article class="new-card" data-release-feature="storage-drive" id="choose-a-drive-for-models-and-temporary-files">
+            <h3>בחרו כונן למודלים ולקבצים זמניים.</h3>
+            <p>בחרו כונן ב-<b>התחלה מהירה</b>. כדי להעביר קבצים קיימים, בחרו <b>הגדרות מתקדמות ← העבר קבצים…</b> והפעילו מחדש את האפליקציה אם תתבקשו.</p>
+          </article>
+          <article class="new-card" data-release-feature="flagged-lines" id="see-why-a-line-is-flagged">
+            <h3>ראו מדוע שורה מסומנת.</h3>
+            <p>העבירו את סמן העכבר מעל שורה שסומנה לבדיקה או בחרו אותה באמצעות המקלדת. מקש F8 מאפשר לעבור בין תוצאות החיפוש הנוכחיות.</p>
+          </article>
+          <article class="new-card" id="keep-recording-while-the-screen-is-off">
+            <h3>המשך הקלטה כשהמסך כבוי</h3>
+            <p>האפליקציה מבקשת מהמחשב שלא לעבור למצב שינה בזמן העבודה. תוצג אזהרה אם ייתכן שחלקים מההקלטה חסרים.</p>
+          </article>
+          <article class="new-card">
+            <h3>העתק את התמליל המלא</h3>
+            <p>בחרו <b>ייצא פסקאות ← העתק את התמליל המלא</b>. הטקסט המועתק כולל את שמות הדוברים, עריכות שלא נשמרו ושורות שהחיפוש הסתיר.</p>
+          </article>
+          <article class="new-card" id="adjust-subtitle-line-breaks">
+            <h3>התאמת מעברי שורה בכתוביות</h3>
+            <p>צפו בתצוגה מקדימה של מעברי השורה והחילו אותם בקובצי SRT, WebVTT ו-ASS בלי לשנות את התזמון. אפשר לבטל את השינויים.</p>
+          </article>
+          <article class="new-card" id="retry-with-a-smaller-model">
+            <h3>ניסיון חוזר עם מודל קטן יותר</h3>
+            <p>לאחר שגיאת זיכרון, ייתכן שתוצע לכם האפשרות להשתמש במודל Whisper קטן יותר. אשרו כדי להתחיל משימת תמלול חדשה עם שם חדש לקובץ הפלט. הטקסט שכבר נשמר יישאר ברשותכם.</p>
+          </article>
+          <article class="new-card">
+            <h3>חידוש עבודה שנקטעה</h3>
+            <p>האפליקציה בודקת שההתקדמות שנשמרה עדיין תואמת להקלטה. אם מתרחשת התנגשות בעת השמירה עם קובץ ששונה במקום אחר, בדקו בתור המשימות אם יש בו תמליל ששוחזר.</p>
+          </article>
+        </div>
+      </div>
+      <div class="release-gap">
+        <header class="section-head" id="v2-5">
+          <h2 id="previous-release-title">מה חדש ב-2.5. <span class="h2-soft">עוד דרכים לעבוד עם התמליל שלך.</span></h2>
+        <time class="release-date" dir="ltr" translate="no" datetime="2026-11-26">2026-11-26</time>
+          <p class="section-lede">בחרו רצועת שמע, שחזרו שמע מהקלטה פגומה, וערכו או השוו תמלילים. גרסה זו מוסיפה גם גישה מקומית לעוזרי בינה מלאכותית והגבלת טמפרטורת ה-GPU, וכוללת תיקון של יותר מ-60 באגים.</p>
+        </header>
+        <div class="new-grid">
+          <article class="new-card" id="choose-an-audio-track">
+            <h3>בחירת רצועת שמע</h3>
+            <p>אם קובץ מכיל כמה רצועות שמע, בחרו את זו שתרצו לתמלל, למשל את הרצועה בשפת המקור או רצועת דיבוב.</p>
+          </article>
+          <article class="new-card" id="recover-audio-from-damaged-files">
+            <h3>שחזור שמע מקבצים פגומים</h3>
+            <p>שמרו את השמע שעדיין ניתן לקרוא בעותק זמני, ובחרו אם לנסות שוב לתמלל את העותק.</p>
+          </article>
+          <article class="new-card" id="edit-transcripts-with-undo-and-redo">
+            <h3>עריכת תמלילים עם ביטול וביצוע חוזר</h3>
+            <p>בטלו שינויים או בצעו אותם שוב במציג התמלילים, פצלו כתובית בנקודה שתבחרו בטקסט או אחדו כתוביות סמוכות שמתאימות לאיחוד.</p>
+          </article>
+          <article class="new-card" id="read-and-export-paragraphs">
+            <h3>קריאה וייצוא של פסקאות</h3>
+            <p>עברו אל תצוגת קריאה כדי לראות את התמליל שלכם מחולק לפסקאות. שמרו את אותן פסקאות כטקסט פשוט או כ-Markdown.</p>
+          </article>
+          <article class="new-card" id="compare-a-re-run">
+            <h3>השוואת תמלול חוזר</h3>
+            <p>תמללו את אותו קובץ עם ערכת הגדרות אחרת, השוו את שתי התוצאות זו לצד זו וסמנו את זו שאתם מעדיפים.</p>
+          </article>
+          <article class="new-card" id="transcribe-with-an-ai-assistant">
+            <h3>תמלול בעזרת עוזר בינה מלאכותית</h3>
+            <p>חברו עוזר בינה מלאכותית תואם באמצעות שרת ה-MCP המקומי. העוזר יכול לבקש מ-Whisper Transcriber Suite לתמלל קבצים שאישרתם לו.</p>
+          </article>
+          <article class="new-card" id="limit-gpu-temperature">
+            <h3>הגבלת טמפרטורת ה-GPU</h3>
+            <p>הגדירו מגבלת טמפרטורה. כשהכרטיס הגרפי הנתמך של NVIDIA מתחמם, האפליקציה מפחיתה את העומס עליו בלי להפסיק את התמלול.</p>
+          </article>
+          <article class="new-card">
+            <h3>הורדות YouTube מעודכנות</h3>
+            <p>כלי ההורדה המעודכן מזהה טוב יותר אילו פורמטים של וידאו ושמע זמינים ב-YouTube.</p>
+          </article>
+        </div>
+      </div>
+      <header class="section-head release-gap" id="v2-4">
+        <h2>מה חדש ב-2.4. <span class="h2-soft">שמירת ההגדרות שלך ובדיקת הכתוביות שלך.</span></h2>
+        <time class="release-date" dir="ltr" translate="no" datetime="2026-11-15">2026-11-15</time>
+      </header>
+      <div class="new-grid">
+        <article class="new-card" id="save-named-presets">
+          <h3>שמירת ערכות הגדרות עם שם</h3>
+          <p>שמרו תחת שם אחד קבוצה של אפשרויות תמלול, שפה ומודל, ולאחר מכן בחרו בערכת ההגדרות הזו למשימה אחרת.</p>
+        </article>
+        <article class="new-card" id="review-subtitle-quality">
+          <h3>בדיקת איכות הכתוביות</h3>
+          <p>אתרו כתוביות שקשה לקרוא או שהתזמון שלהן לקוי. בחרו בעיה שזוהתה כדי לעבור לכתובית המתאימה במציג התמלילים.</p>
+        </article>
+        <article class="new-card" id="limit-download-speed">
+          <h3>הגבלת מהירות ההורדה</h3>
+          <p>הגדירו מהירות מרבית להורדות נתמכות של וידאו, שמע וכתוביות. האפליקציה זוכרת את הבחירה שלכם.</p>
+        </article>
+        <article class="new-card">
+          <h3>שמירת העבודה שהושלמה</h3>
+          <p>כאשר ניתן לחדש תמלול שנקטע, האפליקציה שומרת את הקבצים שכבר הושלמו ומשתמשת בהגדרות של משימת התמלול המקורית.</p>
+        </article>
+      </div>
+      <header class="section-head sr release-gap" id="v2-3">
+        <h2 id="release-history-title">מה חדש ב-2.3. <span class="h2-soft">השפה שלך, ה-Mac שלך, האפליקציות האחרות שלך.</span></h2>
+        <time class="release-date" dir="ltr" translate="no" datetime="2026-10-30">2026-10-30</time>
+        <p class="section-lede">כפתור לבחירת שפה מעל הלשוניות, Whisper על ה-GPU של מחשבי Mac מסוג M-series, שליחת תמלילים ל-Obsidian או ל-n8n, שרת מובנה בטוח יותר ויותר מ-107 באגים שתוקנו.</p>
+      </header>
+
+      <div class="new-grid">
+        <article class="new-card sr">
+          <h3>כפתור להחלפת שפה</h3>
+          <p>כפתור בצורת גלובוס מעל הלשוניות מציג את שפת הממשק הנוכחית ופותח רשימה של כל השפות, כשכל אחת מופיעה בשמה המקורי. כעת גם פרסית, ערבית ועברית פועלות ב-macOS, ופרסית וערבית פועלות גם ב-Linux.</p>
+        </article>
+        <article class="new-card sr">
+          <h3>Whisper על ה-GPU של ה-Mac</h3>
+          <p>ב-Mac עם שבב M-series, ‏Whisper פועל על השבב הגרפי באמצעות MLX של Apple. האפשרות נבחרת אוטומטית כשקיימת גרסת MLX של המודל. כדי לכבות אותה, בחרו Faster-Whisper ברשימת מנוע.</p>
+        </article>
+        <article class="new-card sr">
+          <h3>שליחת תמלולים לאפליקציות אחרות</h3>
+          <p>בסיום משימה, אפשר גם לשמור את התמלול כהערה בכספת Obsidian שלכם ולשלוח הודעה קצרה לכתובת אינטרנט, למשל ל-webhook של n8n. הפעילו את האפשרויות דרך <em>מתקדם → התנהגות היישום</em>.</p>
+        </article>
+        <article class="new-card sr">
+          <h3>שרת מובנה בטוח יותר</h3>
+          <p>קישורים שנשלחים לשרת גישה דרך האינטרנט / LAN מורדים דרך מנגנון מוגן שחוסם כתובות בתוך הרשת שלכם. לאחר five ניסיונות להזין סיסמה שגויה, הניסיונות הבאים מואטים.</p>
+        </article>
+        <article class="new-card sr">
+          <h3>הורדות אינן משנות קבצים קיימים</h3>
+          <p>אם כבר קיים בתיקייה קובץ בעל אותו שם, ההורדה החדשה נשמרת בשם <em>כותרת (1)</em>, והקובץ הישן נשאר ללא שינוי. גם כותרות ארוכות מאוד כבר אינן גורמות לכישלון ההורדה.</p>
+        </article>
+        <article class="new-card sr">
+          <h3>כתוביות שידור חי שנשמרות גם לאחר קריסה</h3>
+          <p>כל משפט שהושלם בלשונית שידור חי נכתב לדיסק לפני שהוא מופיע על המסך. לכן, קריסה או הפסקת חשמל לפני השמירה כבר לא גורמות לאובדנו. ב-Mac, הלשונית שידור חי מסבירה על הרשאת המיקרופון בפעם הראשונה שהיא מתחילה להאזין.</p>
+        </article>
+        <article class="new-card sr">
+          <h3>Groq בלחיצה אחת</h3>
+          <p>לחצו על <em>השתמש ב-Groq</em> דרך <em>מתקדם → AI</em> והוסיפו את מפתח Groq החינמי שלכם כדי ליצור סיכומים ותרגומים באמצעות מודל מקוון מהיר. האפשרות <em>האיכות הטובה ביותר</em> בפרסית משתמשת כעת במודל שאומן לפרסית.</p>
+        </article>
+      </div>
+      <header class="section-head sr release-gap" id="v2-2">
+        <h2>מה חדש ב-2.2. <span class="h2-soft">אפשרויות פשוטות יותר ומודלים לשפה שלך.</span></h2>
+        <time class="release-date" dir="ltr" translate="no" datetime="2026-10-22">2026-10-22</time>
+      </header>
+      <div class="new-grid">
+        <article class="new-card sr">
+          <h3>לשונית תמלול פשוטה יותר</h3>
+          <p>בחרו <em>דיוק</em> (מהיר, מאוזן או הטוב ביותר) והאפליקציה בוחרת מודל שמתאים לשפה ולמחשב שלכם, עם גודל ההורדה שלו. דוברים, חותמות זמן לכל מילה, תרגום לאנגלית, טווח זמן ושפות מעורבות נמצאים תחת <em>אפשרויות נוספות</em>. התקנות חדשות מתחילות עם Large v3 Turbo: מהיר פי כמה מ-Large v3 כמעט באותו דיוק.</p>
+        </article>
+        <article class="new-card sr">
+          <h3>מודלים שאומנו לשפה אחת</h3>
+          <p>בחרו פרסית, סינית, יפנית, גרמנית, תאית, שוודית או עברית והאפליקציה מציעה מודל שנבנה לשפה הזאת, עם נתוני הדיוק של היוצר שלו, גודל ורישיון, וכפתור <em>השתמש בו</em>.</p>
+        </article>
+        <article class="new-card sr">
+          <h3>שימוש מהטלפון</h3>
+          <p>הפעילו <em>שיתוף ברשת המקומית</em> בלשונית הגישה דרך האינטרנט / LAN, סרקו את קוד ה-QR ושלחו הקלטה מטלפון באותה רשת Wi-Fi. בדף יש כפתורים בגודל אגודל, והמחשב הוא שמתמלל.</p>
+        </article>
+        <article class="new-card sr">
+          <h3>חלון מימין לשמאל</h3>
+          <p>בממשק בפרסית, ערבית או עברית הלשוניות, הרשימות, תיבות הדו-שיח ותיבות הסימון משוקפות והחלון נקרא מימין. נתיבים, קישורים ומספרים ממשיכים להיקרא משמאל לימין.</p>
+        </article>
+        <article class="new-card sr">
+          <h3>שתי שפות בהקלטה אחת</h3>
+          <p>ניסיוני: תיבת סימון תחת <em>אפשרויות נוספות</em> עם בורר שפה שנייה, לשמע שעובר בין שתי שפות. כל קטע נכתב בשפה שבה הוא נשמע, במקום להיות מתורגם לאחת מהן.</p>
+        </article>
+        <article class="new-card sr">
+          <h3>טופס הורדה קומפקטי</h3>
+          <p>הקישור, התיקייה, אפשרויות האיכות וסימוני מה-אחרי-ההורדה נכנסים בכמה שורות. קובצי Cookie של התחברות וטווח הזמן עברו אל <em>אפשרויות נוספות</em>, שנפתחות מעצמן כשמגדירים טווח זמן.</p>
+        </article>
+        <article class="new-card sr">
+          <h3>נסו בדפדפן שלכם</h3>
+          <p>בלי התקנה: קובץ קצר (עד 10 דקות, 5 בטלפון) מתומלל על ידי מודל Whisper קטן בתוך לשונית הדפדפן, ושומרים TXT, SRT או VTT. השמע שלכם לא עוזב את המכשיר. <a href="/he/try/">נסו עכשיו</a>.</p>
+        </article>
+        <article class="new-card sr">
+          <h3>כל 42 השפות הושלמו, 35 באגים תוקנו</h3>
+          <p>כל הודעות האפליקציה מתורגמות לכל 42 שפות הממשק, ו-35 באגים תוקנו, רבים מהם כדי לשמור על ההגדרות, ההיסטוריה והעבודה המוכנה שלכם.</p>
+        </article>
+      </div>
+      <header class="section-head sr release-gap" id="v2-1">
+        <h2>מה חדש ב-2.1. <span class="h2-soft">האפליקציה בשפה שלך.</span></h2>
+        <time class="release-date" dir="ltr" translate="no" datetime="2026-10-12">2026-10-12</time>
+      </header>
+      <div class="new-grid">
+        <article class="new-card sr">
+          <h3>האפליקציה בשפה שלך</h3>
+          <p>תפריטים, כפתורים והודעות ב-42 שפות (39 ב-macOS וב-Linux). האפליקציה עוקבת אחרי שפת המערכת שלכם, או שבוחרים שפה ב<em>הגדרות מתקדמות</em>. כל שפה מלבד אנגלית היא תרגום מכונה ומסומנת ככזו.</p>
+        </article>
+        <article class="new-card sr">
+          <h3>תוויות דוברים שאפשר לסמוך עליהן</h3>
+          <p>שמות הדוברים עכשיו מגיעים עד לסוף הקלטות ארוכות, זיהוי דוברים כבר לא יכול לקרוס תמלול, וליד <em>זהה דוברים</em> תוכל להגדיר כמה אנשים מדברים (2 עד 10) במקום להשאיר את זה על Auto.</p>
+        </article>
+        <article class="new-card sr">
+          <h3>העבודה שלך בטוחה יותר</h3>
+          <p>תמלילים, ייצוא וכתוביות נכתבים במלואם לדיסק לפני שהם מחליפים את הקובץ הישן, כך שהפסקת חשמל לא יכולה להשאיר קובץ ריק. תמלול שהתהליך שלו נעצר לאחר כתיבת כל הקבצים שלו נחשב כהושלם.</p>
+        </article>
+        <article class="new-card sr">
+          <h3>תכונות מקוונות בכל Mac</h3>
+          <p>בדיקת העדכונים, דוחות הבעיות ושאר החיפושים באינטרנט כבר לא נכשלים עם <em>certificate verify failed</em>.</p>
+        </article>
+      </div>
+      <header class="section-head sr release-gap" id="v2-0">
+        <h2>מה חדש ב-2.0. <span class="h2-soft">עקבו אחר ההתקדמות ושתפו את התוצאה.</span></h2>
+        <time class="release-date" dir="ltr" translate="no" datetime="2026-10-10">2026-10-10</time>
+      </header>
+      <div class="new-grid">
+        <article class="new-card sr">
+          <h3>מהירות וזמן שנותר</h3>
+          <p>כרטיסיית תור התמלול מציגה כמה מהר כל תמלול רץ ובערך כמה זמן נותר, למשל <em>בערך 4.8x, 6 דקות נותרו</em>. כרטיס התוצאה מדווח על המהירות, המודל והמכשיר כשהעבודה מסתיימת.</p>
+          <figure class="new-shot"><img src="/assets/shots/queue-640.webp" alt="כרטיסיית תור התמלול עם עמודת מהירות וזמן שנותר המציגה בערך 6.8x, 2 דקות נותרו לעבודה הרצה" width="640" height="362" loading="lazy" decoding="async"></figure>
+        </article>
+        <article class="new-card sr" id="make-subtitled-video">
+          <h3>צור וידאו עם כתוביות</h3>
+          <p>סמן את זה בכרטיסיית הורדת סרטונים וקישור הופך ל<code>&lt;title&gt;-subbed.mp4</code> עם כתוביות צרובות: הורדה, תמלול וצריבה כעבודה אחת בתור עם התקדמות וביטול פעיל. ההורדה והתמליל נשמרים.</p>
+          <figure class="new-shot"><img src="/assets/shots/download-640.webp" alt="לשונית “הורדת סרטונים”: קישור לסרטון, תיקייה, בחירת איכות, “תמלל לאחר ההורדה”, “צור וידאו עם כתוביות” ו“אפשרויות נוספות”" width="640" height="362" loading="lazy" decoding="async"></figure>
+        </article>
+        <article class="new-card sr" id="share-a-transcript-as-one-web-page">
+          <h3>שיתוף תמליל כדף אינטרנט אחד</h3>
+          <p>שמור תמליל מוגמר כקובץ <code>.html</code> בודד שנפתח בכל דפדפן ללא התקנה וללא חיבור לאינטרנט: חותמות זמן, דוברים, פרקים ותיבת חיפוש. לחץ על מילה והמדיה תנוגן משם.</p>
+        </article>
+        <article class="new-card sr">
+          <h3>עבודה ללא חיבור, באופן גלוי</h3>
+          <p>האפשרות קובץ ← עבודה ללא חיבור חוסמת תכונות מקוונות ובדיקות אוטומטיות. כדי לוודא זאת, בחרו באפשרות <em>אמת מצב לא מקוון עכשיו</em>. השיתוף ברשת המקומית יכול להישאר פעיל.</p>
+        </article>
+        <article class="new-card sr">
+          <h3>תרגום דיבור לאנגלית</h3>
+          <p>אפשרות <em>פלט: תרגום לאנגלית</em> הופכת דיבור שאינו באנגלית לכתוביות באנגלית במעבר אחד, באמצעות משימת התרגום המובנית של Whisper. היא כבויה כברירת מחדל ואינה זמינה עבור כל מנוע או מודל.</p>
+        </article>
+        <article class="new-card sr">
+          <h3>Mac שמרגיש כמו Mac</h3>
+          <p>תפריט אפליקציה עם הגדרות (Command-comma), מצבי תאורה בהירה וכהה שעוקבים אחר macOS, גופן המערכת, קבצים שנפתחים מ-Finder או מושלכים על סמל ה-Dock, והתראה כאשר משימה מסתיימת בזמן שהאפליקציה ברקע.</p>
+        </article>
+        <article class="new-card sr">
+          <h3>התקדמות בשורת המשימות ושורות כותרת כהות</h3>
+          <p>כפתור שורת המשימות מציג התקדמות, ספירת משימות בתור ופעילות, ומהבהב כאשר משימה מסתיימת. שורות הכותרת עוקבות אחר ערכת הנושא הכהה, והטקסט נשאר חד בקנה מידה של 125% ו-150%.</p>
+        </article>
+        <article class="new-card sr">
+          <h3>התחלה מהירה וקטע דוגמה</h3>
+          <p>התקנה חדשה מבקשת את השפה שלך, מהיר או האיכות הטובה ביותר, ותיקייה, ומציגה את גודל המודל לפני הורדת דבר כלשהו. קטע חופשי בן 18 שניות מאפשר לך לראות תמלול אמיתי לפני שתבחר קובץ משלך.</p>
+        </article>
+      </div>
+      <p class="feature-more sr">גם חדש ב-2.0: טקסט לקול קורא טקסטים של עד 100,000 תווים חלק אחר חלק, כפתור <em>עדכן אותו</em> מרענן את מוריד הוידאו ללא הרשאות מנהל, ופס עדכון שקט מחליף את חלון העדכון. לשונית Video Tiling הוסרה. הכל נמצא ב<a href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/CHANGELOG.md" rel="noopener">יומן השינויים</a>.</p>
+      <h2 id="v1" class="release-gap" translate="no"><bdi dir="ltr">1.x</bdi></h2>
+      <ol class="milestones">
+        <li><bdi translate="no">1.9.3</bdi> <time dir="ltr" translate="no" datetime="2026-09-27">2026-09-27</time> <span>הורדת הסרטון שבקישור בלבד, ולא של כל רשימת ההשמעה</span></li>
+        <li><bdi translate="no">1.9.1</bdi> <time dir="ltr" translate="no" datetime="2026-09-24">2026-09-24</time> <span>תיקוני הורדה ל־Mac</span></li>
+        <li><bdi translate="no">1.9.0</bdi> <time dir="ltr" translate="no" datetime="2026-09-23">2026-09-23</time> <span>בחירת מודל לתמלול בזמן אמת וקולות מוכנים</span></li>
+        <li><bdi translate="no">1.8.0</bdi> <time dir="ltr" translate="no" datetime="2026-08-23">2026-08-23</time> <span>כלי AI מרוחקים אופציונליים</span></li>
+        <li><bdi translate="no">1.7.0</bdi> <time dir="ltr" translate="no" datetime="2026-08-15">2026-08-15</time> <span>גיבוי הגדרות</span></li>
+        <li><bdi translate="no">1.6.0</bdi> <time dir="ltr" translate="no" datetime="2026-08-12">2026-08-12</time> <span>תמלול בזמן אמת וסינון רעשים מותאם להקלטה</span></li>
+        <li><bdi translate="no">1.5.0</bdi> <time dir="ltr" translate="no" datetime="2026-07-03">2026-07-03</time> <span>המרה לפורמט של oTranscribe</span></li>
+        <li><bdi translate="no">1.4.0</bdi> <time dir="ltr" translate="no" datetime="2026-06-22">2026-06-22</time> <span>הכנת מודל Parakeet</span></li>
+        <li><bdi translate="no">1.3.9</bdi> <time dir="ltr" translate="no" datetime="2026-06-08">2026-06-08</time> <span>בחירת מנוע בלשונית „תמלול”</span></li>
+        <li><bdi translate="no">1.3.8</bdi> <time dir="ltr" translate="no" datetime="2026-06-06">2026-06-06</time> <span>שרת רשת והמרת תמלילים</span></li>
+        <li><bdi translate="no">1.3.7</bdi> <time dir="ltr" translate="no" datetime="2026-05-29">2026-05-29</time> <span>תיקונים לשיפור היציבות</span></li>
+        <li><bdi translate="no">1.3.6</bdi> <time dir="ltr" translate="no" datetime="2026-05-26">2026-05-26</time> <span>סידור סרטונים באריחים (הוסר ב־2.0)</span></li>
+        <li><bdi translate="no">1.3.5</bdi> <time dir="ltr" translate="no" datetime="2026-05-25">2026-05-25</time> <span>השהיה, המשך וביטול</span></li>
+        <li><bdi translate="no">1.3.4</bdi> <time dir="ltr" translate="no" datetime="2026-05-25">2026-05-25</time> <span>התקנה שתופסת פחות מקום</span></li>
+        <li><bdi translate="no">1.3.3</bdi> <time dir="ltr" translate="no" datetime="2026-05-25">2026-05-25</time> <span>גרסה ניידת בקובץ ZIP</span></li>
+        <li><bdi translate="no">1.3.2</bdi> <time dir="ltr" translate="no" datetime="2026-05-25">2026-05-25</time> <span>תמלול טווח זמן נבחר</span></li>
+        <li><bdi translate="no">1.3.1</bdi> <time dir="ltr" translate="no" datetime="2026-05-25">2026-05-25</time> <span>תיקוני תקלות לשיפור האמינות</span></li>
+        <li><bdi translate="no">1.3.0</bdi> <time dir="ltr" translate="no" datetime="2026-05-25">2026-05-25</time> <span>פסי התקדמות בתור התמלול</span></li>
+        <li><bdi translate="no">1.2.0</bdi> <time dir="ltr" translate="no" datetime="2026-05-25">2026-05-25</time> <span>פעולות על כמה פריטים בתור בבת אחת</span></li>
+        <li><bdi translate="no">1.1.0</bdi> <time dir="ltr" translate="no" datetime="2026-05-25">2026-05-25</time> <span>שימוש אופציונלי בעוגיות מהדפדפן</span></li>
+        <li><bdi translate="no">1.0.3</bdi> <time dir="ltr" translate="no" datetime="2026-05-23">2026-05-23</time> <span>הורדת קטע לפי טווח זמן</span></li>
+        <li><bdi translate="no">1.0.2</bdi> <time dir="ltr" translate="no" datetime="2026-05-23">2026-05-23</time> <span>המשך לאחר ביטול</span></li>
+        <li><bdi translate="no">1.0.1</bdi> <time dir="ltr" translate="no" datetime="2026-05-23">2026-05-23</time> <span>גרסה יציבה ראשונה</span></li>
+      </ol>
+      <p class="history-link"><a href="#main">כל התכונות</a></p>
+    </div>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap footer-row">
+    <div class="footer-brand">
+      <a class="brand" href="/he/" aria-label="Whisper Transcriber Suite — דף הבית"><img class="brand-logo" src="/assets/logo.svg" alt="" width="30" height="30"><span class="brand-name">Whisper Transcriber Suite</span></a>
+      <p class="muted">היישום מתוחזק בידי מפתח עצמאי אחד. קוד המקור זמין ברישיון BSD-3-Clause.</p>
+      <p class="muted"><a href="/he/#contact">צור קשר</a></p>
+      <p class="muted small mt-note">הדף הזה תורגם מאנגלית על ידי מכונה ונבדק על ידי מכונה נוספת. משהו נקרא לא נכון? <a href="https://github.com/Milomilo777/whisper-transcriber-suite/issues" rel="noopener">ספרו לנו ב-GitHub</a>.</p>
+    </div>
+    <nav class="footer-nav" aria-label="כותרת תחתונה">
+      <a href="https://github.com/Milomilo777/whisper-transcriber-suite" rel="noopener">GitHub</a> <a href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/INSTALL.md" rel="noopener">מדריך התקנה</a> <a href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/CHANGELOG.md" rel="noopener">יומן שינויים</a> <a href="https://github.com/Milomilo777/whisper-transcriber-suite/discussions" rel="noopener">דיונים</a> <a href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/SECURITY.md" rel="noopener">אבטחה</a> <a href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/LICENSE" rel="noopener">רישיון</a> <a href="/llms.txt">llms.txt</a>
+    </nav>
+  </div>
+</footer>
+
+<script src="/js/lang.js?v=20261020a" defer></script>
+<dialog class="cinema" aria-labelledby="film-title">
+  <div><strong id="film-title"></strong><form method="dialog"><button type="submit" autofocus>סגור</button></form></div>
+</dialog>
+</body>
+</html>

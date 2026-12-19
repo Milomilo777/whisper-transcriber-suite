@@ -1,0 +1,744 @@
+<!doctype html>
+<html lang="fi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Kaikki ominaisuudet – ilmainen offline-litterointi Whisperillä</title>
+<meta name="description" content="Ilmaisen offline-litterointisovelluksen kaikki ominaisuudet: SRT-tekstitykset, puhujien erottelu, reaaliaikainen tekstitys, eräkäsittely ja YouTube-linkit. Katso, miten sovellus on kehittynyt versiosta 1.x.">
+<meta name="author" content="translation-robot">
+<meta name="theme-color" content="#f5f7fb">
+<meta name="color-scheme" content="light">
+<meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1">
+<link rel="canonical" href="https://whisper-transcriber-suite.com/fi/features/">
+<!-- i18n:hreflang:start -->
+<link rel="alternate" hreflang="en" href="https://whisper-transcriber-suite.com/features/">
+<link rel="alternate" hreflang="de" href="https://whisper-transcriber-suite.com/de/features/">
+<link rel="alternate" hreflang="fr" href="https://whisper-transcriber-suite.com/fr/features/">
+<link rel="alternate" hreflang="es" href="https://whisper-transcriber-suite.com/es/features/">
+<link rel="alternate" hreflang="it" href="https://whisper-transcriber-suite.com/it/features/">
+<link rel="alternate" hreflang="pt-BR" href="https://whisper-transcriber-suite.com/pt-br/features/">
+<link rel="alternate" hreflang="pt" href="https://whisper-transcriber-suite.com/pt/features/">
+<link rel="alternate" hreflang="nl" href="https://whisper-transcriber-suite.com/nl/features/">
+<link rel="alternate" hreflang="pl" href="https://whisper-transcriber-suite.com/pl/features/">
+<link rel="alternate" hreflang="ru" href="https://whisper-transcriber-suite.com/ru/features/">
+<link rel="alternate" hreflang="uk" href="https://whisper-transcriber-suite.com/uk/features/">
+<link rel="alternate" hreflang="tr" href="https://whisper-transcriber-suite.com/tr/features/">
+<link rel="alternate" hreflang="cs" href="https://whisper-transcriber-suite.com/cs/features/">
+<link rel="alternate" hreflang="sk" href="https://whisper-transcriber-suite.com/sk/features/">
+<link rel="alternate" hreflang="hu" href="https://whisper-transcriber-suite.com/hu/features/">
+<link rel="alternate" hreflang="ro" href="https://whisper-transcriber-suite.com/ro/features/">
+<link rel="alternate" hreflang="bg" href="https://whisper-transcriber-suite.com/bg/features/">
+<link rel="alternate" hreflang="el" href="https://whisper-transcriber-suite.com/el/features/">
+<link rel="alternate" hreflang="sv" href="https://whisper-transcriber-suite.com/sv/features/">
+<link rel="alternate" hreflang="da" href="https://whisper-transcriber-suite.com/da/features/">
+<link rel="alternate" hreflang="nb" href="https://whisper-transcriber-suite.com/nb/features/">
+<link rel="alternate" hreflang="fi" href="https://whisper-transcriber-suite.com/fi/features/">
+<link rel="alternate" hreflang="hr" href="https://whisper-transcriber-suite.com/hr/features/">
+<link rel="alternate" hreflang="sr" href="https://whisper-transcriber-suite.com/sr/features/">
+<link rel="alternate" hreflang="sl" href="https://whisper-transcriber-suite.com/sl/features/">
+<link rel="alternate" hreflang="lt" href="https://whisper-transcriber-suite.com/lt/features/">
+<link rel="alternate" hreflang="zh-CN" href="https://whisper-transcriber-suite.com/zh-cn/features/">
+<link rel="alternate" hreflang="zh-TW" href="https://whisper-transcriber-suite.com/zh-tw/features/">
+<link rel="alternate" hreflang="ja" href="https://whisper-transcriber-suite.com/ja/features/">
+<link rel="alternate" hreflang="ko" href="https://whisper-transcriber-suite.com/ko/features/">
+<link rel="alternate" hreflang="vi" href="https://whisper-transcriber-suite.com/vi/features/">
+<link rel="alternate" hreflang="th" href="https://whisper-transcriber-suite.com/th/features/">
+<link rel="alternate" hreflang="id" href="https://whisper-transcriber-suite.com/id/features/">
+<link rel="alternate" hreflang="ms" href="https://whisper-transcriber-suite.com/ms/features/">
+<link rel="alternate" hreflang="hi" href="https://whisper-transcriber-suite.com/hi/features/">
+<link rel="alternate" hreflang="ar" href="https://whisper-transcriber-suite.com/ar/features/">
+<link rel="alternate" hreflang="fa" href="https://whisper-transcriber-suite.com/fa/features/">
+<link rel="alternate" hreflang="he" href="https://whisper-transcriber-suite.com/he/features/">
+<link rel="alternate" hreflang="lv" href="https://whisper-transcriber-suite.com/lv/features/">
+<link rel="alternate" hreflang="ca" href="https://whisper-transcriber-suite.com/ca/features/">
+<link rel="alternate" hreflang="bn" href="https://whisper-transcriber-suite.com/bn/features/">
+<link rel="alternate" hreflang="fil" href="https://whisper-transcriber-suite.com/fil/features/">
+<link rel="alternate" hreflang="x-default" href="https://whisper-transcriber-suite.com/features/">
+<!-- i18n:hreflang:end -->
+
+<meta property="og:type" content="article">
+<meta property="og:title" content="Kaikki ominaisuudet – ilmainen offline-litterointi Whisperillä">
+<meta property="og:description" content="Ilmaisen offline-litterointisovelluksen kaikki ominaisuudet: SRT-tekstitykset, puhujien erottelu, reaaliaikainen tekstitys, eräkäsittely ja YouTube-linkit. Katso, miten sovellus on kehittynyt versiosta 1.x.">
+<meta property="og:url" content="https://whisper-transcriber-suite.com/fi/features/">
+<meta property="og:image" content="https://whisper-transcriber-suite.com/assets/social-card-2026-09b.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Whisper Transcriber Suite — ilmainen äänen ja videon offline-litterointi Windowsille, macOS:lle ja Linuxille.">
+<meta property="og:site_name" content="Whisper Transcriber Suite">
+<meta property="og:locale" content="fi_FI">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Kaikki ominaisuudet – ilmainen offline-litterointi Whisperillä">
+<meta name="twitter:description" content="Ilmaisen offline-litterointisovelluksen kaikki ominaisuudet: SRT-tekstitykset, puhujien erottelu, reaaliaikainen tekstitys, eräkäsittely ja YouTube-linkit. Katso, miten sovellus on kehittynyt versiosta 1.x.">
+<meta name="twitter:image" content="https://whisper-transcriber-suite.com/assets/social-card-2026-09b.png">
+
+<link rel="icon" href="/assets/logo.svg" type="image/svg+xml">
+<link rel="icon" href="/assets/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
+
+<link rel="preload" href="/assets/fonts/sora-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/fonts/geist-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/styles.css?v=20261219home">
+<link rel="stylesheet" href="/tour.css?v=20261219h">
+<script src="/js/tour.js?v=20261219f" defer></script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    {
+      "@type": "ListItem",
+      "position": 1,
+      "name": "Whisper Transcriber Suite",
+      "item": "https://whisper-transcriber-suite.com/fi/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 2,
+      "name": "Kaikki ominaisuudet",
+      "item": "https://whisper-transcriber-suite.com/fi/features/"
+    }
+  ]
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "VideoObject",
+  "@id": "https://whisper-transcriber-suite.com/tour/#_1hDVodcx8w",
+  "name": "Tee tekstityksistä helppolukuisia",
+  "description": "Valitse, mistä kohtaa tekstitys katkaistaan.",
+  "thumbnailUrl": "https://whisper-transcriber-suite.com/assets/tour/_1hDVodcx8w.webp",
+  "uploadDate": "2026-12-18",
+  "duration": "PT1M47S",
+  "embedUrl": "https://www.youtube-nocookie.com/embed/_1hDVodcx8w",
+  "inLanguage": "en",
+  "isAccessibleForFree": true
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "VideoObject",
+  "@id": "https://whisper-transcriber-suite.com/tour/#qR08jTIHiB0",
+  "name": "Litteroi tiedostoja erissä",
+  "description": "Käytä jonoa tai seuraa kansion uusia tallenteita.",
+  "thumbnailUrl": "https://whisper-transcriber-suite.com/assets/tour/qR08jTIHiB0.webp",
+  "uploadDate": "2026-12-18",
+  "duration": "PT28S",
+  "embedUrl": "https://www.youtube-nocookie.com/embed/qR08jTIHiB0",
+  "inLanguage": "en",
+  "isAccessibleForFree": true
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "VideoObject",
+  "@id": "https://whisper-transcriber-suite.com/tour/#1Jih3YbyWJQ",
+  "name": "Videolinkistä tekstitetyksi videoksi",
+  "description": "Aloita liittämällä videolinkki.",
+  "thumbnailUrl": "https://whisper-transcriber-suite.com/assets/tour/1Jih3YbyWJQ.webp",
+  "uploadDate": "2026-10-29",
+  "duration": "PT20S",
+  "embedUrl": "https://www.youtube-nocookie.com/embed/1Jih3YbyWJQ",
+  "inLanguage": "en",
+  "isAccessibleForFree": true
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "VideoObject",
+  "@id": "https://whisper-transcriber-suite.com/tour/#rc_vORc1-i8",
+  "name": "Pidä tallenteesi yksityisinä",
+  "description": "Äänitiedostosi pysyvät kannettavallasi.",
+  "thumbnailUrl": "https://whisper-transcriber-suite.com/assets/tour/rc_vORc1-i8.webp",
+  "uploadDate": "2026-10-29",
+  "duration": "PT23S",
+  "embedUrl": "https://www.youtube-nocookie.com/embed/rc_vORc1-i8",
+  "inLanguage": "en",
+  "isAccessibleForFree": true
+}
+</script>
+</head>
+<body class="releases">
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <defs>
+    <symbol id="i-globe" viewBox="0 0 20 20"><path fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" d="M10 2.5a7.5 7.5 0 1 0 0 15 7.5 7.5 0 0 0 0-15zM2.5 10h15M10 2.5c2 2.1 3 4.6 3 7.5s-1 5.4-3 7.5c-2-2.1-3-4.6-3-7.5s1-5.4 3-7.5z"/></symbol>
+    <symbol id="i-download" viewBox="0 0 20 20"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M10 3v10m0 0 4-4m-4 4-4-4M4 16h12"/></symbol>
+    <symbol id="i-github" viewBox="0 0 16 16"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></symbol>
+    <symbol id="i-star" viewBox="0 0 20 20"><path fill="currentColor" d="m10 1.8 2.5 5.2 5.7.8-4.1 4 1 5.6L10 14.7l-5.1 2.7 1-5.6-4.1-4 5.7-.8z"/></symbol>
+  </defs>
+</svg> <a class="skip-link" href="#main">Siirry sisältöön</a>
+
+<header class="site-header" data-header>
+  <div class="wrap header-row">
+    <a class="brand" href="/fi/" aria-label="Whisper Transcriber Suite — etusivu">
+      <img class="brand-logo" src="/assets/logo.svg" alt="" width="32" height="32"> <span class="brand-name">Whisper Transcriber Suite</span>
+    </a>
+    <nav class="site-nav" aria-label="Päävalikko">
+      <a href="/fi/#showreel">Esittely</a> <a href="/fi/#features">Ominaisuudet</a> <a href="/fi/#how-it-works">Miten se toimii</a> <a href="/fi/#compare">Vertailu</a> <a href="/fi/#faq">UKK</a> <a href="/fi/#contact">Yhteystiedot</a>
+    </nav>
+    <div class="header-cta">
+      <!-- i18n:english:start --><a class="btn btn-ghost btn-sm lang-en" href="/features/?lang=en" hreflang="en" lang="en" dir="ltr" data-lang-pick="en" translate="no">English</a><!-- i18n:english:end -->
+      <details class="lang-menu" data-lang-menu>
+        <summary class="btn btn-ghost btn-sm" title="Kieli" aria-label="Kieli"><svg class="i" aria-hidden="true"><use href="#i-globe"/></svg><span class="lang-current" translate="no"><!-- i18n:current:start -->Suomi<!-- i18n:current:end --></span></summary>
+        <ul class="lang-list" translate="no"><!-- i18n:menu:start -->
+<li><a href="/features/?lang=en" hreflang="en" lang="en" data-lang-pick="en">English</a></li>
+<li><a href="/de/features/" hreflang="de" lang="de" data-lang-pick="de">Deutsch</a></li>
+<li><a href="/fr/features/" hreflang="fr" lang="fr" data-lang-pick="fr">Français</a></li>
+<li><a href="/es/features/" hreflang="es" lang="es" data-lang-pick="es">Español</a></li>
+<li><a href="/it/features/" hreflang="it" lang="it" data-lang-pick="it">Italiano</a></li>
+<li><a href="/pt-br/features/" hreflang="pt-BR" lang="pt-BR" data-lang-pick="pt-BR">Português (Brasil)</a></li>
+<li><a href="/pt/features/" hreflang="pt" lang="pt" data-lang-pick="pt">Português (Portugal)</a></li>
+<li><a href="/nl/features/" hreflang="nl" lang="nl" data-lang-pick="nl">Nederlands</a></li>
+<li><a href="/pl/features/" hreflang="pl" lang="pl" data-lang-pick="pl">Polski</a></li>
+<li><a href="/ru/features/" hreflang="ru" lang="ru" data-lang-pick="ru">Русский</a></li>
+<li><a href="/uk/features/" hreflang="uk" lang="uk" data-lang-pick="uk">Українська</a></li>
+<li><a href="/tr/features/" hreflang="tr" lang="tr" data-lang-pick="tr">Türkçe</a></li>
+<li><a href="/cs/features/" hreflang="cs" lang="cs" data-lang-pick="cs">Čeština</a></li>
+<li><a href="/sk/features/" hreflang="sk" lang="sk" data-lang-pick="sk">Slovenčina</a></li>
+<li><a href="/hu/features/" hreflang="hu" lang="hu" data-lang-pick="hu">Magyar</a></li>
+<li><a href="/ro/features/" hreflang="ro" lang="ro" data-lang-pick="ro">Română</a></li>
+<li><a href="/bg/features/" hreflang="bg" lang="bg" data-lang-pick="bg">Български</a></li>
+<li><a href="/el/features/" hreflang="el" lang="el" data-lang-pick="el">Ελληνικά</a></li>
+<li><a href="/sv/features/" hreflang="sv" lang="sv" data-lang-pick="sv">Svenska</a></li>
+<li><a href="/da/features/" hreflang="da" lang="da" data-lang-pick="da">Dansk</a></li>
+<li><a href="/nb/features/" hreflang="nb" lang="nb" data-lang-pick="nb">Norsk bokmål</a></li>
+<li><a href="/fi/features/" hreflang="fi" lang="fi" data-lang-pick="fi" aria-current="true">Suomi</a></li>
+<li><a href="/hr/features/" hreflang="hr" lang="hr" data-lang-pick="hr">Hrvatski</a></li>
+<li><a href="/sr/features/" hreflang="sr" lang="sr" data-lang-pick="sr">Српски</a></li>
+<li><a href="/sl/features/" hreflang="sl" lang="sl" data-lang-pick="sl">Slovenščina</a></li>
+<li><a href="/lt/features/" hreflang="lt" lang="lt" data-lang-pick="lt">Lietuvių</a></li>
+<li><a href="/zh-cn/features/" hreflang="zh-CN" lang="zh-CN" data-lang-pick="zh-CN">简体中文</a></li>
+<li><a href="/zh-tw/features/" hreflang="zh-TW" lang="zh-TW" data-lang-pick="zh-TW">繁體中文</a></li>
+<li><a href="/ja/features/" hreflang="ja" lang="ja" data-lang-pick="ja">日本語</a></li>
+<li><a href="/ko/features/" hreflang="ko" lang="ko" data-lang-pick="ko">한국어</a></li>
+<li><a href="/vi/features/" hreflang="vi" lang="vi" data-lang-pick="vi">Tiếng Việt</a></li>
+<li><a href="/th/features/" hreflang="th" lang="th" data-lang-pick="th">ไทย</a></li>
+<li><a href="/id/features/" hreflang="id" lang="id" data-lang-pick="id">Bahasa Indonesia</a></li>
+<li><a href="/ms/features/" hreflang="ms" lang="ms" data-lang-pick="ms">Bahasa Melayu</a></li>
+<li><a href="/hi/features/" hreflang="hi" lang="hi" data-lang-pick="hi">हिन्दी</a></li>
+<li><a href="/ar/features/" hreflang="ar" lang="ar" dir="rtl" data-lang-pick="ar">العربية</a></li>
+<li><a href="/fa/features/" hreflang="fa" lang="fa" dir="rtl" data-lang-pick="fa">فارسی</a></li>
+<li><a href="/he/features/" hreflang="he" lang="he" dir="rtl" data-lang-pick="he">עברית</a></li>
+<li><a href="/lv/features/" hreflang="lv" lang="lv" data-lang-pick="lv">Latviešu</a></li>
+<li><a href="/ca/features/" hreflang="ca" lang="ca" data-lang-pick="ca">Català</a></li>
+<li><a href="/bn/features/" hreflang="bn" lang="bn" data-lang-pick="bn">বাংলা</a></li>
+<li><a href="/fil/features/" hreflang="fil" lang="fil" data-lang-pick="fil">Filipino</a></li>
+<!-- i18n:menu:end --></ul>
+      </details>
+      <a class="btn-icon gh-btn" href="https://github.com/Milomilo777/whisper-transcriber-suite" rel="noopener" title="GitHub" aria-label="Anna tähti Whisper Transcriber Suite -projektille GitHubissa"> <svg class="i" aria-hidden="true"><use href="#i-github"/></svg> </a> <a class="btn btn-primary btn-sm" href="/fi/#download">Lataa</a>
+    </div>
+  </div>
+</header>
+
+<main id="main" class="history">
+  <div class="wrap">
+    <h1>Kaikki ominaisuudet</h1>
+    <p class="feature-lead">Muunna ääni ja video tekstiksi ja SRT-tekstityksiksi Windowsissa, macOS:ssä tai Linuxissa. Paikallinen litterointi ei vaadi käyttäjätiliä, eikä ääntä lähetetä verkkoon.</p>
+    <nav class="feature-index" aria-label="Kaikki ominaisuudet">
+      <div class="task-links">
+        <div><a href="#transcribe">Litteroi</a></div>
+        <div><a href="#subtitles">Tekstitys ja vienti</a></div>
+        <div><a href="#batch">Eräjono</a></div>
+        <div><a href="#edit">Muokkaa ja tarkista</a></div>
+        <div><a href="#speakers">Puhujatunnisteet</a></div>
+        <div><a href="#live">Reaaliaikainen litterointi</a></div>
+        <div><a href="#search">Etsi ja jaa</a></div>
+        <div><a href="#links">Videolinkit</a></div>
+        <div><a href="#languages">Kielet</a></div>
+        <div><a href="#models">Puheentunnistusmoottorit ja mallit</a></div>
+        <div><a href="#privacy">Yksityisyys oletuksena</a></div>
+        <div><a href="#recovery">Pitkät työt ja palautus</a></div>
+        <div><a href="#network">Puhelin ja automaatio</a></div>
+        <div><a href="#ai">Valinnaiset tekoälytyökalut</a></div>
+        <div><a href="#voice">Valinnaiset äänityökalut</a></div>
+        <div><a href="#comfort">Arjen työkalut</a></div>
+      </div>
+      <div class="versions"><a href="#whats-new">Sovelluksen kehitys</a><a translate="no" href="#v2-6">2.6</a><a translate="no" href="#v2-5">2.5</a><a translate="no" href="#v2-4">2.4</a><a translate="no" href="#v2-3">2.3</a><a translate="no" href="#v2-2">2.2</a><a translate="no" href="#v2-1">2.1</a><a translate="no" href="#v2-0">2.0</a><a translate="no" href="#v1"><bdi dir="ltr">1.x</bdi></a></div>
+    </nav>
+    <p class="key">”Vain täysversiossa” tarkoittaa, että ominaisuus puuttuu <a href="/store/#editions">Microsoft Store -versiosta</a>.</p>
+    <p class="film-note">Englanninkieliset videot on tekstitetty. YouTube latautuu, kun käynnistät videon.</p>
+    <div class="abilities">
+<section class="ability" id="transcribe">
+  <h2>Litteroi</h2>
+  <ul>
+    <li>Pudota ääni- tai videotiedostoja.</li>
+    <li><a href="#choose-an-audio-track">Valitse ääniraita</a></li>
+    <li>Litteroi valittu aikaväli.</li>
+    <li>Lisää sanakohtaiset aikaleimat.</li>
+    <li>Ohjaa kirjoitusasua kehotteilla ja avainsanoilla.</li>
+    <li>Ohita hiljaiset kohdat ja tunnista toistuvat ilmaukset.</li>
+    <li>Vähennä taustahälyä (valinnainen).</li>
+  </ul>
+</section>
+<section class="ability" id="subtitles">
+  <h2>Tekstitys ja vienti</h2>
+  <ul>
+    <li><a href="#review-subtitle-quality">Tarkista tekstityksen laatu</a></li>
+    <li><a href="#adjust-subtitle-line-breaks">Säädä tekstityksen rivinvaihtoja</a></li>
+    <li>Polta tekstitykset videon kopioon.</li>
+    <li>Vie muodossa SRT, VTT, ASS, TXT, TSV, JSON, LRC, Markdown, DOCX tai PDF.</li>
+    <li>Vie oTranscribe-, ELAN-, InqScribe- tai Express Scribe -muodossa.</li>
+    <li>Muunna aiempia litterointeja.</li>
+  </ul>
+  <a class="watch" href="https://www.youtube.com/watch?v=_1hDVodcx8w" data-tour-load="_1hDVodcx8w">
+        <span class="poster"><img src="/assets/tour/_1hDVodcx8w.webp" alt="" width="320" height="180" loading="lazy"><span aria-hidden="true">&#9654;</span></span>
+        <div class="watch-info"><div><strong>Tee tekstityksistä helppolukuisia</strong></div> <bdi translate="no">1:47</bdi></div>
+      </a>
+</section>
+<section class="ability" id="batch">
+  <h2>Eräjono</h2>
+  <ul>
+    <li>Lisää tiedostoja jonoon kerralla.</li>
+    <li>Seuraa kansion uusia tallenteita.</li>
+    <li>Tauota, jatka, peruuta tai aja töitä uudelleen.</li>
+    <li>Seuraa nopeutta ja jäljellä olevaa aikaa faster-whisperillä.</li>
+    <li><a href="#save-named-presets">Tallenna nimetyt esiasetukset</a></li>
+  </ul>
+  <a class="watch" href="https://www.youtube.com/watch?v=qR08jTIHiB0" data-tour-load="qR08jTIHiB0">
+        <span class="poster"><img src="/assets/tour/qR08jTIHiB0.webp" alt="" width="320" height="180" loading="lazy"><span aria-hidden="true">&#9654;</span></span>
+        <div class="watch-info"><div><strong>Litteroi tiedostoja erissä</strong></div> <bdi translate="no">0:28</bdi></div>
+      </a>
+</section>
+<section class="ability" id="edit">
+  <h2>Muokkaa ja tarkista</h2>
+  <ul>
+    <li><a href="#see-why-a-line-is-flagged">Katso, miksi rivi on merkitty.</a></li>
+    <li>Näe väreistä, kuinka varma malli on kustakin sanasta.</li>
+    <li>Etsi ja korvaa tekstiä.</li>
+    <li>Poista täytesanat.</li>
+    <li>Korjaa aikaleimat.</li>
+    <li>Jaa tai yhdistä tekstitysjaksoja.</li>
+    <li>Avaa tekstitykset Subtitle Editissä (valinnainen, Windows). <small>Vain täysversiossa</small></li>
+    <li><a href="#edit-transcripts-with-undo-and-redo">Muokkaa litterointia, kumoa ja tee uudelleen</a></li>
+    <li><a href="#compare-a-re-run">Vertaile uuden litteroinnin tulosta</a></li>
+  </ul>
+</section>
+<section class="ability" id="speakers">
+  <h2>Puhujien erottelu (diarisaatio)</h2>
+  <small>Vain täysversiossa</small>
+  <ul>
+    <li>Tunnista tallenteiden puhujat offline-tilassa.</li>
+    <li>Tunnista puhujamäärä tai valitse 2–10.</li>
+    <li>Nimeä puhuja uudelleen koko litteroinnissa.</li>
+  </ul>
+</section>
+<section class="ability" id="live">
+  <h2>Reaaliaikainen litterointi</h2>
+  <ul>
+    <li>Tekstitä mikrofonin ääni reaaliajassa.</li>
+    <li>Tekstitä tietokoneen ääni Windowsissa.</li>
+    <li>Valitse oma malli reaaliaikaiseen litterointiin.</li>
+    <li>Tallenna teksti tai säilytä ääni WAV-muodossa.</li>
+    <li><a href="#interrupted-recordings">Palauta keskeytyneet tallenteet</a></li>
+  </ul>
+</section>
+<section class="ability" id="search">
+  <h2>Etsi ja jaa</h2>
+  <ul>
+    <li>Hae tallennetuista litteroinneista.</li>
+    <li>Siirry automaattisesti luotuihin lukuihin.</li>
+    <li><a href="#read-and-export-paragraphs">Lue ja vie kappaleita</a></li>
+    <li><a href="#share-a-transcript-as-one-web-page">Jaa litterointi yhtenä verkkosivuna</a></li>
+    <li>Seuraa toistoa sana sanalta VLC:llä. <small>Vain täysversiossa</small></li>
+  </ul>
+</section>
+<section class="ability" id="links">
+  <h2>Videolinkit</h2>
+  <small>Vain täysversiossa</small>
+  <ul>
+    <li>Lataa ääntä tai videota tuetuilta sivustoilta.</li>
+    <li>Valitse laatu, muoto ja aikaväli.</li>
+    <li><a href="#limit-download-speed">Rajoita latausnopeutta</a></li>
+    <li>Käytä valmiita tekstityksiä.</li>
+    <li>Litteroi latauksen jälkeen.</li>
+    <li><a href="#make-subtitled-video">Tee tekstitetty video</a></li>
+  </ul>
+  <a class="watch upright" href="https://www.youtube.com/watch?v=1Jih3YbyWJQ" data-tour-load="1Jih3YbyWJQ">
+        <span class="poster"><img src="/assets/tour/1Jih3YbyWJQ.webp" alt="" width="288" height="512" loading="lazy"><span aria-hidden="true">&#9654;</span></span>
+        <div class="watch-info"><div><strong>Videolinkistä tekstitetyksi videoksi</strong></div> <bdi translate="no">0:20</bdi></div>
+      </a>
+</section>
+<section class="ability" id="languages">
+  <h2>Kielet</h2>
+  <ul>
+    <li>Valitse kieli tai tunnista se automaattisesti.</li>
+    <li>Tunnista kaksi kieltä samasta tallenteesta (kokeellinen, vain faster-whisper).</li>
+    <li>Käännä puhe englanniksi yhteensopivilla Whisper-malleilla.</li>
+    <li>Saat malliehdotuksia kielen mukaan. <small>Vain täysversiossa</small></li>
+  </ul>
+</section>
+<section class="ability" id="models">
+  <h2>Puheentunnistusmoottorit ja mallit</h2>
+  <ul>
+    <li>Valitse tarkkuus kielen ja muistin mukaan.</li>
+    <li>Käytä faster-whisperiä CPU:lla.</li>
+    <li>Käytä CUDAa NVIDIA-näytönohjaimilla tai MLX:ää Apple Siliconilla. <small>Vain täysversiossa</small></li>
+    <li>Kokeile valinnaista whisper.cpp- tai Parakeet-moottoria (ei saatavilla paketoidussa Mac-sovelluksessa). <small>Vain täysversiossa</small></li>
+    <li>Tarkenna sanojen ajoitusta tai eristä ihmisääni (valinnainen, Windowsissa tai lähdekoodista ajettaessa). <small>Vain täysversiossa</small></li>
+  </ul>
+</section>
+<section class="ability" id="privacy">
+  <h2>Yksityisyys oletuksena</h2>
+  <ul>
+    <li>Litteroi offline-tilassa mallin käyttöönoton jälkeen.</li>
+    <li>Tarkista verkkoliikenne.</li>
+    <li>Poista käyttötilastot käytöstä (Microsoft Store -versiossa jo pois käytöstä).</li>
+    <li>Valinnainen Gemini- tai Google Cloud -litterointi lähettää ääntä verkkoon. <small>Vain täysversiossa</small></li>
+  </ul>
+  <a class="watch upright" href="https://www.youtube.com/watch?v=rc_vORc1-i8" data-tour-load="rc_vORc1-i8">
+        <span class="poster"><img src="/assets/tour/rc_vORc1-i8.webp" alt="" width="288" height="512" loading="lazy"><span aria-hidden="true">&#9654;</span></span>
+        <div class="watch-info"><div><strong>Pidä tallenteesi yksityisinä</strong></div> <bdi translate="no">0:23</bdi></div>
+      </a>
+</section>
+<section class="ability" id="recovery">
+  <h2>Pitkät työt ja palautus</h2>
+  <ul>
+    <li><a href="#keep-recording-while-the-screen-is-off">Jatka äänitystä näytön ollessa sammutettuna</a></li>
+    <li>Jatka koko tiedoston litterointia kelvollisesta faster-whisperin tallennuspisteestä.</li>
+    <li><a href="#recover-audio-from-damaged-files">Palauta ääni vioittuneista tiedostoista</a></li>
+    <li><a href="#retry-with-a-smaller-model">Yritä uudelleen pienemmällä mallilla</a></li>
+    <li><a href="#choose-a-drive-for-models-and-temporary-files">Valitse levy malleille ja väliaikaistiedostoille.</a> <small>Vain täysversiossa</small></li>
+    <li><a href="#limit-gpu-temperature">Rajoita NVIDIA-näytönohjaimen lämpötilaa</a> <small>Vain täysversiossa</small></li>
+  </ul>
+</section>
+<section class="ability" id="network">
+  <h2>Puhelin ja automaatio</h2>
+  <small>Vain täysversiossa</small>
+  <ul>
+    <li>Lähetä tiedostoja QR-linkillä luotetussa Wi-Fi-verkossa.</li>
+    <li>Ota käyttöön salasana tai HTTPS.</li>
+    <li>Käytä töiden hallintaan tarkoitettua API-rajapintaa tai OpenAI-yhteensopivaa litterointia.</li>
+    <li><a href="#transcribe-with-an-ai-assistant">Litteroi tekoälyavustajan avulla</a></li>
+    <li>Lähetä halutessasi muistiinpanot Obsidianiin tai käynnistä webhookeja.</li>
+  </ul>
+</section>
+<section class="ability" id="ai">
+  <h2>Valinnaiset tekoälytyökalut</h2>
+  <small>Vain täysversiossa</small>
+  <ul>
+    <li>Tiivistä litteroinnit ja listaa sovitut tehtävät.</li>
+    <li>Esitä kysymyksiä tallenteesta.</li>
+    <li>Luo kaksikieliset SRT-tekstitykset.</li>
+    <li>Käytä paikallisesti lisäohjelmistolla tai lähetä teksti palveluntarjoajallesi.</li>
+  </ul>
+</section>
+<section class="ability" id="voice">
+  <h2>Valinnaiset äänityökalut</h2>
+  <small>Vain täysversiossa</small>
+  <ul>
+    <li>Kuuntele teksti ääneen luettuna offline-tilassa Kokorolla.</li>
+    <li>Luo tai kloonaa ääni luvalla (Windowsissa tai lähdekoodista ajettaessa).</li>
+    <li>Jatka pitkän tekstin kuuntelua siitä, mihin jäit.</li>
+  </ul>
+</section>
+<section class="ability" id="comfort">
+  <h2>Arjen työkalut</h2>
+  <ul>
+    <li>Valitse 42 käyttöliittymäkielestä (saatavuus vaihtelee Linuxissa).</li>
+    <li>Valitse vaalea tai tumma teema tai käytä järjestelmän teemaa.</li>
+    <li>Käytä pikanäppäimiä.</li>
+    <li>Katso litterointitilastot.</li>
+    <li>Seuraa edistymistä Windowsin tehtäväpalkista tai Macin ilmoituksista.</li>
+    <li>Litteroi komentoriviltä (lähdekoodiversio).</li>
+  </ul>
+</section>
+    </div>
+  </div>
+  <section class="section whatsnew" id="whats-new" aria-labelledby="growth">
+    <div class="wrap">
+      <h2 id="growth">Sovelluksen kehitys</h2>
+      <div data-release="2.6.0">
+        <header class="section-head" id="v2-6">
+          <h2 id="new-title">Mitä uutta versiossa 2.6 on? <span class="h2-soft">Äänityksestä valmiisiin tekstityksiin.</span></h2>
+        <time class="release-date" dir="ltr" translate="no" datetime="2026-12-16">2026-12-16</time>
+        </header>
+        <div class="new-grid">
+          <article class="new-card" data-release-feature="recording-recovery" id="interrupted-recordings">
+            <h3>Keskeytyneet äänitykset</h3>
+            <p>Avaa sovelluksen kaatumisen jälkeen <b>Reaaliaikainen</b> ja etsi tallenne päivämäärän ja keston perusteella. Avaa tallennetun tekstin kansio tai tallenna äänestä kopio litterointia varten.</p>
+          </article>
+          <article class="new-card" data-release-feature="storage-drive" id="choose-a-drive-for-models-and-temporary-files">
+            <h3>Valitse asema malleille ja väliaikaistiedostoille.</h3>
+            <p>Valitse asema kohdassa <b>Pikaopas</b>. Jos haluat siirtää olemassa olevat tiedostot, valitse <b>Lisäasetukset → Siirrä tiedostot…</b> ja käynnistä sovellus uudelleen, jos sinua pyydetään tekemään niin.</p>
+          </article>
+          <article class="new-card" data-release-feature="flagged-lines" id="see-why-a-line-is-flagged">
+            <h3>Katso, miksi rivi on merkitty.</h3>
+            <p>Vie hiiren osoitin merkityn rivin kohdalle tai valitse rivi näppäimistöllä. F8-näppäimellä voit edetä nykyisten hakutulosten mukaan.</p>
+          </article>
+          <article class="new-card" id="keep-recording-while-the-screen-is-off">
+            <h3>Jatka äänitystä näytön ollessa sammutettuna</h3>
+            <p>Sovellus pyytää tietokonetta pysymään hereillä työskentelyn ajan. Saat varoituksen, jos äänityksestä saattaa puuttua osia.</p>
+          </article>
+          <article class="new-card">
+            <h3>Kopioi koko litterointi</h3>
+            <p>Valitse <b>Vie kappaleet → Kopioi koko litterointi</b>. Kopio sisältää puhujien nimet, tallentamattomat muutokset ja haun piilottamat rivit.</p>
+          </article>
+          <article class="new-card" id="adjust-subtitle-line-breaks">
+            <h3>Säädä tekstityksen rivinvaihtoja</h3>
+            <p>Esikatsele ja ota käyttöön rivinvaihdot SRT-, WebVTT- ja ASS-tekstityksissä muuttamatta ajoituksia. Voit kumota muutokset.</p>
+          </article>
+          <article class="new-card" id="retry-with-a-smaller-model">
+            <h3>Yritä uudelleen pienemmällä mallilla</h3>
+            <p>Muistivirheen jälkeen sovellus voi ehdottaa pienempää Whisper-mallia. Vahvista valinta, niin uusi litterointi käynnistyy uudella tulostiedoston nimellä. Tallennettu teksti säilyy.</p>
+          </article>
+          <article class="new-card">
+            <h3>Jatka keskeytynyttä työtä</h3>
+            <p>Sovellus tarkistaa, että tallennettu edistyminen vastaa edelleen äänitystä. Jos muualla tehty tiedoston muutos aiheuttaa ristiriidan tallennettaessa, etsi palautettua litterointia työjonosta.</p>
+          </article>
+        </div>
+      </div>
+      <div class="release-gap">
+        <header class="section-head" id="v2-5">
+          <h2 id="previous-release-title">Mitä uutta versiossa 2.5 on? <span class="h2-soft">Lisää tapoja käsitellä litterointia.</span></h2>
+        <time class="release-date" dir="ltr" translate="no" datetime="2026-11-26">2026-11-26</time>
+          <p class="section-lede">Valitse ääniraita, palauta ääntä vioittuneesta tallenteesta ja muokkaa tai vertaile litterointeja. Tässä versiossa voit myös käyttää paikallista tekoälyavustajaa ja rajoittaa GPU:n lämpötilaa, ja yli 60 ohjelmavirhettä on korjattu.</p>
+        </header>
+        <div class="new-grid">
+          <article class="new-card" id="choose-an-audio-track">
+            <h3>Valitse ääniraita</h3>
+            <p>Jos tiedostossa on useita ääniraitoja, voit valita litteroitavan raidan, kuten alkuperäiskielisen tai dubatun raidan.</p>
+          </article>
+          <article class="new-card" id="recover-audio-from-damaged-files">
+            <h3>Palauta ääni vioittuneista tiedostoista</h3>
+            <p>Tallenna vielä luettavissa oleva ääni väliaikaiseen kopioon ja valitse, haluatko yrittää litterointia uudelleen sen avulla.</p>
+          </article>
+          <article class="new-card" id="edit-transcripts-with-undo-and-redo">
+            <h3>Muokkaa litterointia, kumoa ja tee uudelleen</h3>
+            <p>Kumoa muutoksia tai tee ne uudelleen litterointinäkymässä, jaa tekstitys valitsemastasi tekstikohdasta tai yhdistä yhteensopivia peräkkäisiä tekstityksiä.</p>
+          </article>
+          <article class="new-card" id="read-and-export-paragraphs">
+            <h3>Lue ja vie kappaleita</h3>
+            <p>Valitse Lukunäkymä, niin näet litteroinnin kappaleisiin jaettuna. Tallenna samat kappaleet pelkkänä tekstinä tai Markdown-muodossa.</p>
+          </article>
+          <article class="new-card" id="compare-a-re-run">
+            <h3>Vertaile uuden litteroinnin tulosta</h3>
+            <p>Litteroi sama tiedosto toisella esiasetuksella, vertaa tuloksia rinnakkain ja merkitse mieleisesi.</p>
+          </article>
+          <article class="new-card" id="transcribe-with-an-ai-assistant">
+            <h3>Litteroi tekoälyavustajan avulla</h3>
+            <p>Yhdistä yhteensopiva tekoälyavustaja paikallisen MCP-palvelimen kautta. Se voi pyytää Whisper Transcriber Suite -sovellusta litteroimaan tiedostoja, joihin annat luvan.</p>
+          </article>
+          <article class="new-card" id="limit-gpu-temperature">
+            <h3>Rajoita GPU:n lämpötilaa</h3>
+            <p>Aseta lämpötilaraja. Sovellus keventää tuetun NVIDIA-näytönohjaimen kuormitusta sen lämmetessä, ja litterointi jatkuu.</p>
+          </article>
+          <article class="new-card">
+            <h3>Päivitetyt YouTube-lataukset</h3>
+            <p>Päivitetty lataustoiminto tunnistaa aiempaa paremmin YouTubessa saatavilla olevat video- ja äänimuodot.</p>
+          </article>
+        </div>
+      </div>
+      <header class="section-head release-gap" id="v2-4">
+        <h2>Mitä uutta versiossa 2.4 on? <span class="h2-soft">Tallenna asetuksesi ja tarkista tekstityksesi.</span></h2>
+        <time class="release-date" dir="ltr" translate="no" datetime="2026-11-15">2026-11-15</time>
+      </header>
+      <div class="new-grid">
+        <article class="new-card" id="save-named-presets">
+          <h3>Tallenna nimetyt esiasetukset</h3>
+          <p>Tallenna litterointiasetukset, kieli ja malli yhtenä nimettynä esiasetuksena ja valitse se uudelleen seuraavassa työssä.</p>
+        </article>
+        <article class="new-card" id="review-subtitle-quality">
+          <h3>Tarkista tekstityksen laatu</h3>
+          <p>Tarkista, onko tekstityksessä vaikeasti luettavia tai huonosti ajoitettuja kohtia. Valitse havaittu ongelma, niin siirryt kyseiseen tekstityskohtaan litterointinäkymässä.</p>
+        </article>
+        <article class="new-card" id="limit-download-speed">
+          <h3>Rajoita latausnopeutta</h3>
+          <p>Aseta nopeusrajoitus tuetuille videoiden, äänen ja tekstitysten latauksille. Sovellus muistaa valintasi.</p>
+        </article>
+        <article class="new-card">
+          <h3>Säilytä valmis työ</h3>
+          <p>Kun keskeytynyttä litterointia voidaan jatkaa, sovellus säilyttää valmiit tiedostot ja käyttää alkuperäisen litteroinnin asetuksia.</p>
+        </article>
+      </div>
+      <header class="section-head sr release-gap" id="v2-3">
+        <h2 id="release-history-title">Mitä uutta versiossa 2.3 on? <span class="h2-soft">Oma kielesi, oma Macisi ja muut sovelluksesi.</span></h2>
+        <time class="release-date" dir="ltr" translate="no" datetime="2026-10-30">2026-10-30</time>
+        <p class="section-lede">Kielipainike välilehtien yläpuolella, Whisper M-series-Macien GPU:lla, litterointien lähettäminen Obsidianiin tai n8n:ään, entistä turvallisempi sisäänrakennettu palvelin ja yli 107 korjattua ohjelmavirhettä.</p>
+      </header>
+
+      <div class="new-grid">
+        <article class="new-card sr">
+          <h3>Kielipainike</h3>
+          <p>Välilehtien yläpuolella oleva maapallopainike näyttää sovelluksen nykyisen kielen ja avaa luettelon, jossa jokainen kieli näkyy omalla nimellään. Myös persia, arabia ja heprea toimivat nyt macOS-järjestelmässä sekä persia ja arabia Linux-järjestelmässä.</p>
+        </article>
+        <article class="new-card sr">
+          <h3>Whisper Macin GPU:lla</h3>
+          <p>M-sarjan sirulla varustetussa Macissa Whisper käyttää grafiikkasirua Applen MLX:n kautta. Tämä valitaan automaattisesti, kun mallista on saatavilla MLX-versio. Voit poistaa sen käytöstä valitsemalla Moottori-luettelosta Faster-Whisper.</p>
+        </article>
+        <article class="new-card sr">
+          <h3>Lähetä litteroinnit muihin sovelluksiin</h3>
+          <p>Kun työ valmistuu, litterointi voidaan tallentaa myös muistiinpanoksi Obsidian-holviisi ja lyhyt viesti voidaan lähettää verkko-osoitteeseen, kuten n8n-webhookiin. Ota toiminnot käyttöön kohdassa <em>Lisäasetukset → Sovelluksen toiminta</em>.</p>
+        </article>
+        <article class="new-card sr">
+          <h3>Turvallisempi sisäänrakennettu palvelin</h3>
+          <p>Verkko- / LAN-käyttö -palvelimelle lähetetyt linkit ladataan suojatun toiminnon kautta, joka estää paikallisverkkosi osoitteet. Väärän salasanan syöttämistä hidastetaan five yrityksen jälkeen.</p>
+        </article>
+        <article class="new-card sr">
+          <h3>Lataukset eivät muuta olemassa olevia tiedostojasi</h3>
+          <p>Jos kansiossa on jo samanniminen tiedosto, uusi lataus tallennetaan nimellä <em>Otsikko (1)</em>, eikä vanhaan tiedostoon kosketa. Erittäin pitkät otsikot eivät myöskään enää aiheuta latauksen epäonnistumista.</p>
+        </article>
+        <article class="new-card sr">
+          <h3>Reaaliaikaiset tekstitykset säilyvät kaatumisen jälkeen</h3>
+          <p>Jokainen Reaaliaikainen-välilehden valmis lause kirjoitetaan levylle ennen kuin se näytetään. Siksi se ei enää katoa kaatumisen tai sähkökatkon vuoksi, vaikka et olisi vielä tallentanut. Macissa Reaaliaikainen-välilehti selittää mikrofonin käyttöluvan, kun kuuntelu aloitetaan ensimmäisen kerran.</p>
+        </article>
+        <article class="new-card sr">
+          <h3>Groq yhdellä napsautuksella</h3>
+          <p>Paina <em>Käytä Groqia</em> kohdassa <em>Lisäasetukset → AI</em> ja lisää ilmainen Groq-avaimesi, niin saat tiivistelmiä ja käännöksiä nopealla verkkomallilla. Persian <em>Paras laatu</em> käyttää nyt persialle koulutettua mallia.</p>
+        </article>
+      </div>
+      <header class="section-head sr release-gap" id="v2-2">
+        <h2>Mitä uutta versiossa 2.2 on? <span class="h2-soft">Selkeämmät valinnat ja mallit omalle kielellesi.</span></h2>
+        <time class="release-date" dir="ltr" translate="no" datetime="2026-10-22">2026-10-22</time>
+      </header>
+      <div class="new-grid">
+        <article class="new-card sr">
+          <h3>Yksinkertaisempi Litteroi-välilehti</h3>
+          <p>Valitse <em>Tarkkuus</em> (Nopea, Tasapainoinen tai Paras), niin sovellus valitsee kielellesi ja tietokoneellesi sopivan mallin ja näyttää sen latauskoon. Puhujat, sanakohtaiset aikaleimat, englanninkielinen käännös, aikaväli ja sekakieliset äänitteet ovat kohdassa <em>Lisää vaihtoehtoja</em>. Uudet asennukset aloittavat mallilla Large v3 Turbo: moninkertaisesti nopeampi kuin Large v3 lähes samalla tarkkuudella.</p>
+        </article>
+        <article class="new-card sr">
+          <h3>Yhdelle kielelle koulutetut mallit</h3>
+          <p>Valitse persia, kiina, japani, saksa, thai, ruotsi tai heprea, niin sovellus ehdottaa kyseiselle kielelle tehtyä mallia sekä julkaisijan omat tarkkuusluvut, koon ja lisenssin ja <em>Ota käyttöön</em> -painikkeen.</p>
+        </article>
+        <article class="new-card sr">
+          <h3>Käytä sitä puhelimella</h3>
+          <p>Laita päälle <em>Jaa paikallisessa verkossa</em> Verkko- / LAN-käyttö-välilehdellä, skannaa QR-koodi ja lähetä tallenne puhelimesta samassa Wi-Fi-verkossa. Sivun painikkeet on tehty peukalolle, ja litteroinnin tekee tietokone.</p>
+        </article>
+        <article class="new-card sr">
+          <h3>Oikealta vasemmalle -ikkuna</h3>
+          <p>Kun käyttöliittymä on persiaa, arabiaa tai hepreaa, välilehdet, luettelot, valintaikkunat ja valintaruudut peilataan, jotta ikkuna luetaan oikealta. Polut, linkit ja numerot luetaan edelleen vasemmalta oikealle.</p>
+        </article>
+        <article class="new-card sr">
+          <h3>Kaksi kieltä yhdessä tallenteessa</h3>
+          <p>Kokeellinen: valintaruutu kohdassa <em>Lisää vaihtoehtoja</em> ja toinen kielivalinta ääntä varten, joka vaihtaa kahden kielen välillä. Jokainen jakso kirjoitetaan sillä kielellä, jolta se kuulostaa, eikä sitä käännetä toiselle kielelle.</p>
+        </article>
+        <article class="new-card sr">
+          <h3>Tiivis Lataa-lomake</h3>
+          <p>Linkki, kansio, laatuvalinnat ja latauksen jälkeiset valinnat mahtuvat muutamalle riville. Kirjautumisevästeet ja aikaväli siirtyivät kohtaan <em>Lisää vaihtoehtoja</em>, joka aukeaa itsestään, kun aikaväli on asetettu.</p>
+        </article>
+        <article class="new-card sr">
+          <h3>Kokeile selaimessa</h3>
+          <p>Ei asennusta: pieni Whisper-malli litteroi lyhyen tiedoston (enintään 10 minuuttia, puhelimella 5) selainvälilehdessäsi, ja tallennat TXT-, SRT- tai VTT-tiedoston. Äänesi ei koskaan poistu laitteeltasi. <a href="/fi/try/">Kokeile nyt</a>.</p>
+        </article>
+        <article class="new-card sr">
+          <h3>Kaikki 42 kieltä valmiina, 35 virhettä korjattu</h3>
+          <p>Kaikki sovelluksen viestit on käännetty kaikille 42 käyttöliittymäkielelle, ja 35 virhettä korjattiin, monet niistä asetustesi, historiasi ja valmiiden töidesi turvaamiseksi.</p>
+        </article>
+      </div>
+      <header class="section-head sr release-gap" id="v2-1">
+        <h2>Mitä uutta versiossa 2.1 on? <span class="h2-soft">Sovellus omalla kielelläsi.</span></h2>
+        <time class="release-date" dir="ltr" translate="no" datetime="2026-10-12">2026-10-12</time>
+      </header>
+      <div class="new-grid">
+        <article class="new-card sr">
+          <h3>Sovellus omalla kielelläsi</h3>
+          <p>Valikot, painikkeet ja viestit ovat 42 kielellä (macOS:ssä ja Linuxissa 39). Sovellus seuraa järjestelmäsi kieltä, tai voit valita kielen kohdassa <em>Lisäasetukset</em>. Jokainen muu kieli kuin englanti on konekäännös, ja se on merkitty sellaiseksi.</p>
+        </article>
+        <article class="new-card sr">
+          <h3>Puhujatunnisteet, joihin voit luottaa</h3>
+          <p>Puhujien nimet ulottuvat nyt pitkienkin tallenteiden loppuun asti, puhujantunnistus ei voi enää kaataa litterointia, ja kohdan <em>Tunnista puhujat</em> vierestä voit asettaa puhujien määrän (2–10) sen sijaan, että jättäisit sen Auto-tilaan.</p>
+        </article>
+        <article class="new-card sr">
+          <h3>Työsi on paremmassa turvassa</h3>
+          <p>Litteroinnit, viennit ja tekstitykset kirjoitetaan kokonaan levylle ennen vanhan tiedoston korvaamista, joten sähkökatkos ei voi jättää jälkeensä tyhjää tiedostoa. Litterointi, jonka taustaprosessi pysähtyi kaikkien tiedostojensa kirjoittamisen jälkeen, katsotaan valmistuneeksi.</p>
+        </article>
+        <article class="new-card sr">
+          <h3>Verkko-ominaisuudet jokaisella Macilla</h3>
+          <p>Päivitysten tarkistus, ongelmaraportit ja muut verkkokyselyt eivät enää epäonnistu virheeseen <em>certificate verify failed</em>.</p>
+        </article>
+      </div>
+      <header class="section-head sr release-gap" id="v2-0">
+        <h2>Mitä uutta versiossa 2.0 on? <span class="h2-soft">Seuraa edistymistä ja jaa tulos.</span></h2>
+        <time class="release-date" dir="ltr" translate="no" datetime="2026-10-10">2026-10-10</time>
+      </header>
+      <div class="new-grid">
+        <article class="new-card sr">
+          <h3>Nopeus ja aikaa jäljellä</h3>
+          <p>Litterointijono-välilehti näyttää, kuinka nopeasti kukin litterointi etenee ja suunnilleen kuinka paljon aikaa on jäljellä, esimerkiksi <em>noin 4.8x, 6 min jäljellä</em>. Tuloskortti ilmoittaa nopeuden, mallin ja laitteen, kun työ on valmis.</p>
+          <figure class="new-shot"><img src="/assets/shots/queue-640.webp" alt="Litterointijono-välilehti, jonka Nopeus ja aikaa jäljellä -sarakkeessa näkyy käynnissä olevalle työlle noin 6.8x, 2 min jäljellä" width="640" height="362" loading="lazy" decoding="async"></figure>
+        </article>
+        <article class="new-card sr" id="make-subtitled-video">
+          <h3>Tee tekstitetty video</h3>
+          <p>Valitse ruutu Lataa videoita -välilehdellä, niin linkistä tulee <code>&lt;title&gt;-subbed.mp4</code> tekstitykset kuvaan poltettuina: lataus, litterointi ja poltto yhtenä jonotettuna työnä edistymisseurannalla ja toimivalla Peruuta-painikkeella. Ladattu tiedosto ja litterointi pidetään tallessa.</p>
+          <figure class="new-shot"><img src="/assets/shots/download-640.webp" alt="”Lataa videoita”-välilehti: videolinkki, kansio, laatuvalinnat, ”Litteroi latauksen jälkeen”, ”Tee tekstitetty video” ja ”Lisää vaihtoehtoja”" width="640" height="362" loading="lazy" decoding="async"></figure>
+        </article>
+        <article class="new-card sr" id="share-a-transcript-as-one-web-page">
+          <h3>Jaa litterointi yhtenä verkkosivuna</h3>
+          <p>Tallenna valmis litterointi yhtenä <code>.html</code>-tiedostona, joka avautuu missä tahansa selaimessa ilman asennusta ja ilman internetyhteyttä: aikaleimat, puhujat, luvut ja hakukenttä. Napsauta sanaa, ja media toistuu kyseisestä kohdasta.</p>
+        </article>
+        <article class="new-card sr">
+          <h3>Työskentele offline, tehty näkyväksi</h3>
+          <p>Tiedosto → Työskentele offline estää verkkotoiminnot ja automaattiset tarkistukset. Varmista asia valitsemalla <em>Varmista offline-tila nyt</em>. Jakaminen lähiverkossa voi jäädä käyttöön.</p>
+        </article>
+        <article class="new-card sr">
+          <h3>Käännä puhe englanniksi</h3>
+          <p>Valinta <em>Tuloste: englanninkielinen käännös</em> muuntaa muun kuin englanninkielisen puheen englanninkielisiksi tekstityksiksi yhdellä ajolla Whisperin omaa translate-tehtävää käyttäen. Se on oletuksena pois päältä eikä ole saatavilla kaikille moottoreille tai malleille.</p>
+        </article>
+        <article class="new-card sr">
+          <h3>Mac, joka tuntuu Macilta</h3>
+          <p>Sovellusvalikko, jossa on Asetukset (Command-comma), macOS:ää noudattavat vaalea ja tumma teema, järjestelmäfontti, tiedostojen avaaminen Finderista tai pudottaminen Dock-kuvakkeeseen sekä ilmoitus työn valmistumisesta sovelluksen ollessa taustalla.</p>
+        </article>
+        <article class="new-card sr">
+          <h3>Tehtäväpalkin edistyminen ja tummat otsikkopalkit</h3>
+          <p>Tehtäväpalkin painike näyttää edistymisen sekä jonossa ja käynnissä olevien töiden määrän ja välkkyy työn valmistuessa. Otsikkopalkit noudattavat tummaa teemaa, ja teksti pysyy terävänä 125 %:n ja 150 %:n näytön skaalauksella.</p>
+        </article>
+        <article class="new-card sr">
+          <h3>Pika-aloitus ja näyteleike</h3>
+          <p>Uusi asennus kysyy kieltäsi, vaihtoehtoa Nopea tai Paras laatu sekä kansiota ja näyttää mallin koon ennen kuin mitään ladataan. 18 sekunnin tekijänoikeusvapaan leikkeen avulla näet oikean litteraatin ennen oman tiedostosi valitsemista.</p>
+        </article>
+      </div>
+      <p class="feature-more sr">Myös uutta versiossa 2.0: Text to Voice lukee jopa 100 000 merkin tekstejä pala kerrallaan, <em>Päivitä se</em> -painike päivittää videolataajan ilman järjestelmänvalvojan oikeuksia ja huomaamaton päivityspalkki korvaa päivitysikkunan. Video Tiling -välilehti on poistunut. Kaikki löytyy <a href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/CHANGELOG.md" rel="noopener">muutoslokista</a>.</p>
+      <h2 id="v1" class="release-gap" translate="no"><bdi dir="ltr">1.x</bdi></h2>
+      <ol class="milestones">
+        <li><bdi translate="no">1.9.3</bdi> <time dir="ltr" translate="no" datetime="2026-09-27">2026-09-27</time> <span>Vain linkitetyn soittolistavideon lataus</span></li>
+        <li><bdi translate="no">1.9.1</bdi> <time dir="ltr" translate="no" datetime="2026-09-24">2026-09-24</time> <span>Korjauksia videoiden lataamiseen Mac-sovelluksessa</span></li>
+        <li><bdi translate="no">1.9.0</bdi> <time dir="ltr" translate="no" datetime="2026-09-23">2026-09-23</time> <span>Mallin valinta reaaliaikaiseen litterointiin ja valmiit äänet</span></li>
+        <li><bdi translate="no">1.8.0</bdi> <time dir="ltr" translate="no" datetime="2026-08-23">2026-08-23</time> <span>Valinnaiset verkossa toimivat tekoälytyökalut</span></li>
+        <li><bdi translate="no">1.7.0</bdi> <time dir="ltr" translate="no" datetime="2026-08-15">2026-08-15</time> <span>Asetusten varmuuskopiointi</span></li>
+        <li><bdi translate="no">1.6.0</bdi> <time dir="ltr" translate="no" datetime="2026-08-12">2026-08-12</time> <span>Reaaliaikainen litterointi ja mukautuva kohinanpoisto</span></li>
+        <li><bdi translate="no">1.5.0</bdi> <time dir="ltr" translate="no" datetime="2026-07-03">2026-07-03</time> <span>Muunnos oTranscribe-muotoon</span></li>
+        <li><bdi translate="no">1.4.0</bdi> <time dir="ltr" translate="no" datetime="2026-06-22">2026-06-22</time> <span>Parakeet-mallin valmistelu</span></li>
+        <li><bdi translate="no">1.3.9</bdi> <time dir="ltr" translate="no" datetime="2026-06-08">2026-06-08</time> <span>Moottorin valinta Litteroi-välilehdellä</span></li>
+        <li><bdi translate="no">1.3.8</bdi> <time dir="ltr" translate="no" datetime="2026-06-06">2026-06-06</time> <span>Verkkopalvelin ja litterointien muunnos</span></li>
+        <li><bdi translate="no">1.3.7</bdi> <time dir="ltr" translate="no" datetime="2026-05-29">2026-05-29</time> <span>Vakautta parantavia korjauksia</span></li>
+        <li><bdi translate="no">1.3.6</bdi> <time dir="ltr" translate="no" datetime="2026-05-26">2026-05-26</time> <span>Videoiden ruudukko (poistettu versiossa 2.0)</span></li>
+        <li><bdi translate="no">1.3.5</bdi> <time dir="ltr" translate="no" datetime="2026-05-25">2026-05-25</time> <span>Tauota, jatka ja peruuta</span></li>
+        <li><bdi translate="no">1.3.4</bdi> <time dir="ltr" translate="no" datetime="2026-05-25">2026-05-25</time> <span>Vähemmän levytilaa vievä asennus</span></li>
+        <li><bdi translate="no">1.3.3</bdi> <time dir="ltr" translate="no" datetime="2026-05-25">2026-05-25</time> <span>Siirrettävä ZIP</span></li>
+        <li><bdi translate="no">1.3.2</bdi> <time dir="ltr" translate="no" datetime="2026-05-25">2026-05-25</time> <span>Valitun aikavälin litterointi</span></li>
+        <li><bdi translate="no">1.3.1</bdi> <time dir="ltr" translate="no" datetime="2026-05-25">2026-05-25</time> <span>Toimintavarmuutta parantavia korjauksia</span></li>
+        <li><bdi translate="no">1.3.0</bdi> <time dir="ltr" translate="no" datetime="2026-05-25">2026-05-25</time> <span>Edistymispalkit jonossa</span></li>
+        <li><bdi translate="no">1.2.0</bdi> <time dir="ltr" translate="no" datetime="2026-05-25">2026-05-25</time> <span>Toiminnot usealle jonon työlle kerralla</span></li>
+        <li><bdi translate="no">1.1.0</bdi> <time dir="ltr" translate="no" datetime="2026-05-25">2026-05-25</time> <span>Valinnainen selainevästeiden käyttö</span></li>
+        <li><bdi translate="no">1.0.3</bdi> <time dir="ltr" translate="no" datetime="2026-05-23">2026-05-23</time> <span>Valitun aikavälin lataus</span></li>
+        <li><bdi translate="no">1.0.2</bdi> <time dir="ltr" translate="no" datetime="2026-05-23">2026-05-23</time> <span>Jatkaminen peruutuksen jälkeen</span></li>
+        <li><bdi translate="no">1.0.1</bdi> <time dir="ltr" translate="no" datetime="2026-05-23">2026-05-23</time> <span>Ensimmäinen vakaa julkaisu</span></li>
+      </ol>
+      <p class="history-link"><a href="#main">Kaikki ominaisuudet</a></p>
+    </div>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap footer-row">
+    <div class="footer-brand">
+      <a class="brand" href="/fi/" aria-label="Whisper Transcriber Suite — etusivu"><img class="brand-logo" src="/assets/logo.svg" alt="" width="30" height="30"><span class="brand-name">Whisper Transcriber Suite</span></a>
+      <p class="muted">Sovellusta ylläpitää yksi riippumaton kehittäjä. Lähdekoodin lisenssi on BSD-3-Clause.</p>
+      <p class="muted"><a href="/fi/#contact">Ota yhteyttä</a></p>
+      <p class="muted small mt-note">Tämä sivu on käännetty englannista koneellisesti ja tarkistettu toisella koneella. Kuulostaako jokin oudolta? <a href="https://github.com/Milomilo777/whisper-transcriber-suite/issues" rel="noopener">Kerro meille GitHubissa</a>.</p>
+    </div>
+    <nav class="footer-nav" aria-label="Alatunniste">
+      <a href="https://github.com/Milomilo777/whisper-transcriber-suite" rel="noopener">GitHub</a> <a href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/INSTALL.md" rel="noopener">Asennusopas</a> <a href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/CHANGELOG.md" rel="noopener">Muutosloki</a> <a href="https://github.com/Milomilo777/whisper-transcriber-suite/discussions" rel="noopener">Keskustelut</a> <a href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/SECURITY.md" rel="noopener">Tietoturva</a> <a href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/LICENSE" rel="noopener">Lisenssi</a> <a href="/llms.txt">llms.txt</a>
+    </nav>
+  </div>
+</footer>
+
+<script src="/js/lang.js?v=20261020a" defer></script>
+<dialog class="cinema" aria-labelledby="film-title">
+  <div><strong id="film-title"></strong><form method="dialog"><button type="submit" autofocus>Sulje</button></form></div>
+</dialog>
+</body>
+</html>

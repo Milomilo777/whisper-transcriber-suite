@@ -62,7 +62,7 @@
 
 <meta property="og:type" content="website">
 <meta property="og:title" content="Whisper Transcriber Suite — تفريغ صوتي ومرئي مجاني دون اتصال">
-<meta property="og:description" content="يشغّل OpenAI Whisper محليًا. تبقى ملفاتك الصوتية على جهازك دون الحاجة إلى حساب. 14 صيغة إخراج، تفريغ مباشر، تسميات المتحدثين، تنزيلات YouTube. مجاني، بترخيص BSD-3-Clause، لأنظمة Windows وmacOS وLinux.">
+<meta property="og:description" content="حوّل الصوت والفيديو إلى نص وترجمة مصاحبة بصيغة SRT على Windows أو macOS أو Linux. لا يتطلب التفريغ المحلي حسابًا ولا يرفع الصوت.">
 <meta property="og:url" content="https://whisper-transcriber-suite.com/ar/">
 <meta property="og:image" content="https://whisper-transcriber-suite.com/assets/social-card-2026-09b.png">
 <meta property="og:image:width" content="1200">
@@ -72,7 +72,7 @@
 <meta property="og:locale" content="ar_AR">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Whisper Transcriber Suite — تفريغ صوتي ومرئي مجاني دون اتصال">
-<meta name="twitter:description" content="يشغّل OpenAI Whisper محليًا. تبقى ملفاتك الصوتية على جهازك دون الحاجة إلى حساب. 14 صيغة إخراج، تفريغ مباشر، تسميات المتحدثين، تنزيلات YouTube.">
+<meta name="twitter:description" content="حوّل الصوت والفيديو إلى نص وترجمة مصاحبة بصيغة SRT على Windows أو macOS أو Linux. لا يتطلب التفريغ المحلي حسابًا ولا يرفع الصوت.">
 <meta name="twitter:image" content="https://whisper-transcriber-suite.com/assets/social-card-2026-09b.png">
 
 <link rel="icon" href="/assets/logo.svg" type="image/svg+xml">
@@ -82,7 +82,7 @@
 
 <link rel="preload" href="/assets/shots/transcribe.webp" as="image" type="image/webp" imagesrcset="/assets/shots/transcribe-640.webp 640w, /assets/shots/transcribe.webp 1180w" imagesizes="(max-width: 1080px) 72vw, 480px">
 <script src="/js/motion-init.js?v=20260927b"></script>
-<link rel="stylesheet" href="/styles.css?v=20261219storebadge">
+<link rel="stylesheet" href="/styles.css?v=20261219home">
 
 <script type="application/ld+json">
 {
@@ -143,7 +143,7 @@
         "تحويل الكلام إلى نص دون اتصال باستخدام faster-whisper أو whisper.cpp أو NVIDIA Parakeet",
         "14 صيغة لملفات التفريغ بما في ذلك SRT وVTT وDOCX وPDF",
         "تفريغ مباشر للميكروفون وصوت النظام",
-        "تمييز المتحدثين مع طوابع زمنية لكل كلمة",
+        "تمييز المتحدثين (فصل المتحدثين) مع طوابع زمنية لكل كلمة",
         "قائمة انتظار دفعية مع إيقاف مؤقت واستئناف وإعادة تشغيل",
         "تنزيلات الفيديو والصوت من أي موقع يدعمه yt-dlp",
         "إزالة الضوضاء التكيفية",
@@ -241,22 +241,6 @@
   "mainEntity": [
     {
       "@type": "Question",
-      "name": "كيف أعثر على تسجيل بعد حدوث تعطّل؟",
-      "acceptedAnswer": {
-        "@type": "Answer",
-        "text": "افتح «مباشر» للعثور على النص المحفوظ أو إنشاء نسخة من الصوت للتفريغ."
-      }
-    },
-    {
-      "@type": "Question",
-      "name": "ماذا لو نفدت ذاكرة حاسوبي؟",
-      "acceptedAnswer": {
-        "@type": "Answer",
-        "text": "إذا كان الخيار متاحًا، فأعد المحاولة باستخدام نموذج أصغر. سيبقى النص الذي حفظته كما هو."
-      }
-    },
-    {
-      "@type": "Question",
       "name": "هل Whisper Transcriber Suite مجاني؟",
       "acceptedAnswer": {
         "@type": "Answer",
@@ -268,15 +252,15 @@
       "name": "هل يقوم برفع صوتي أو فيديو إلى أي مكان؟",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "لا تُرفع الملفات افتراضيًا. يُرسل الصوت عند استخدام النسخ السحابي. ملف ← العمل دون اتصال يُعطّل ميزات الإنترنت والطلبات التلقائية."
+        "text": "لا يُرفع الصوت عند التفريغ المحلي. تتلقى محركات التفريغ السحابية الاختيارية الصوت. يرسل التطبيق الكامل إحصاءات الاستخدام افتراضيًا. ولا تتضمن هذه الإحصاءات أي صوت أو نص مفرّغ. أوقف إرسالها من «تعليمات ← إحصاءات الاستخدام»."
       }
     },
     {
       "@type": "Question",
-      "name": "ما هي الأنظمة الأساسية التي يعمل عليها؟",
+      "name": "هل تثبيته آمن؟",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Windows وmacOS وLinux. التنزيلات المنشورة هي مثبت لـ Windows، وملف ZIP محمول لـ Windows، وملف DMG لـ macOS؛ أما Linux فيعمل من المصدر."
+        "text": "الكود المصدري والبلاغات وسجل التغييرات متاحة للجميع. تُجرى اختبارات آلية على Windows وLinux. مثبّت Windows المتاح للتنزيل المباشر غير موقّع رقميًا، لذا قد يعرض SmartScreen تحذيرًا. أما النسخة الأصغر المتاحة في Microsoft Store فموقّعة من Microsoft."
       }
     },
     {
@@ -285,6 +269,14 @@
       "acceptedAnswer": {
         "@type": "Answer",
         "text": "نعم. اجتازت نسخة مجانية لنظام Windows عملية الاعتماد التي تجريها Microsoft لتطبيقات المتجر، ولا يشمل هذا الاعتماد إلا تلك النسخة. وهي تحوّل الملفات المحلية والكلام المباشر إلى نص باستخدام CPU. ولا تدعم روابط الفيديو عبر الإنترنت أو تسريع المعالجة باستخدام GPU أو وسوم المتحدثين أو أدوات الذكاء الاصطناعي أو API. للحصول على التطبيق الكامل، استخدم أزرار التنزيل على هذا الموقع."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "ما هي الأنظمة الأساسية التي يعمل عليها؟",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Windows وmacOS وLinux. التنزيلات المنشورة هي مثبت لـ Windows، وملف ZIP محمول لـ Windows، وملف DMG لـ macOS؛ أما Linux فيعمل من المصدر."
       }
     },
     {
@@ -300,7 +292,7 @@
       "name": "هل يمكنه تحديد من يتحدث؟",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "نعم، تمييز اختياري للمتحدثين (تحديد المتحدثين)، مع طوابع زمنية لكل كلمة وقص النطاق الزمني."
+        "text": "نعم. فعّل «تحديد المتحدثين» لتمييزهم (فصل المتحدثين)، مع طوابع زمنية لكل كلمة وإمكانية الاقتصار على نطاق زمني محدد."
       }
     },
     {
@@ -308,7 +300,7 @@
       "name": "هل يمكنه تفريغ صوت الميكروفون المباشر أو صوت النظام؟",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "نعم، من علامة التبويب المباشر: ميكروفون أو صوت النظام، يتم تفريغه فور حدوثه."
+        "text": "نعم، من تبويب Live — ميكروفون أو صوت النظام، يتم التفريغ الصوتي أثناء الحدوث."
       }
     },
     {
@@ -332,7 +324,7 @@
       "name": "هل يمكنه استنساخ صوت وجعله ينطق نصًا جديدًا؟",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "نعم، عبر علامة تبويب استنساخ صوتك الاختيارية، باستخدام OmniVoice (Apache-2.0) بالكامل على جهازك. متوقف افتراضيًا؛ ويمكنك تفعيله وقت التثبيت."
+        "text": "نعم، عبر تبويب Clone Your Voice الاختياري، باستخدام OmniVoice (Apache-2.0) بالكامل على جهازك. متوقف افتراضياً؛ اختره وقت التثبيت، ويجب أن تؤكد أن لديك إذناً لاستنساخ الصوت المرجعي."
       }
     },
     {
@@ -340,7 +332,7 @@
       "name": "كيف يختلف هذا عن استدعاء Whisper API مباشرة؟",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "يقوم بتشغيل النموذج محليًا عبر faster-whisper افتراضيًا، لذلك لا توجد تكلفة API لكل دقيقة ولا يغادر أي صوت جهازك، إلا إذا قمت بتفعيل إحدى الواجهتين الخلفيتين السحابيتين بشكل صريح."
+        "text": "يقوم بتشغيل النموذج محلياً عبر faster-whisper افتراضياً، لذلك لا توجد تكلفة API لكل دقيقة ولا يخرج أي صوت من جهازك — إلا إذا اخترت صراحة إحدى الخلفيتين السحابيتين."
       }
     },
     {
@@ -348,15 +340,7 @@
       "name": "هل يمكن لعدة أشخاص على نفس الشبكة استخدامه دون تثبيته على كل جهاز؟",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "نعم، يحول وضع الوصول عبر الويب / LAN هذا الجهاز إلى صفحة تفريغ يمكن للأجهزة الأخرى على الشبكة استخدامها."
-      }
-    },
-    {
-      "@type": "Question",
-      "name": "ما الجديد في الإصدار 2.3؟",
-      "acceptedAnswer": {
-        "@type": "Answer",
-        "text": "يتيح زر الكرة الأرضية أعلى علامات التبويب تغيير لغة الواجهة، وأصبحت الفارسية والعربية والعبرية تعمل على macOS أيضًا. على أجهزة Mac المزودة بشرائح M-series، يعمل Whisper على GPU عبر تقنية MLX من Apple. يمكن حفظ النصوص المفرّغة كملحوظات في Obsidian أو إرسالها إلى webhook مثل n8n. يحمي الخادم المدمج عمليات تنزيل الروابط ويبطئ محاولات إدخال كلمات المرور الخاطئة. لا تؤدي التنزيلات إلى استبدال ملف يحمل الاسم نفسه، وتظل التسميات التوضيحية المباشرة محفوظة حتى عند تعطل التطبيق، ويمكن الوصول إلى Groq بنقرة واحدة من متقدم → AI. تم إصلاح أكثر من 107 أخطاء برمجية. أضاف الإصدار 2.2 خيارات الدقة Fast وBalanced وBest، ونماذج مدرّبة على لغة واحدة، والوصول عبر الهاتف باستخدام رمز QR، ونافذة باتجاه من اليمين إلى اليسار على Windows. وأضاف الإصدار 2.1 واجهة بـ 42 لغة، وتسميات موثوقة للمتحدثين، وحفظًا أكثر أمانًا. أما الإصدار 2.0 فأضاف عرض السرعة والوقت المتبقي لقائمة الانتظار، وإنشاء فيديو مترجم من رابط، وحفظ النصوص المفرّغة في صفحة ويب واحدة تعمل دون اتصال، ووضع Work offline القابل للتحقق، والترجمة إلى الإنجليزية."
+        "text": "نعم — وضع الوصول عبر الويب/الشبكة المحلية (LAN) يحول هذا الجهاز إلى صفحة تفريغ صوتي يمكن للأجهزة الأخرى على الشبكة استخدامها."
       }
     },
     {
@@ -364,12 +348,12 @@
       "name": "هل يمكنه تحويل رابط فيديو إلى فيديو مع ترجمة مصاحبة؟",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "نعم. في علامة تبويب تنزيل مقاطع الفيديو، حدد إنشاء فيديو بترجمة مصاحبة: يقوم التطبيق بتنزيل الفيديو، وتفريغه باستخدام Whisper، وحرق الترجمة المصاحبة باستخدام ffmpeg، مما يُنشئ ملفًا يحمل اسم الفيديو مع إضافة -subbed.mp4. يتم الاحتفاظ بالتنزيل والتفريغ، ولا يتم استبدال أي ملف -subbed.mp4 موجود مطلقًا."
+        "text": "نعم. في تبويب تنزيل مقاطع الفيديو، حدد إنشاء فيديو بترجمة مصاحبة: يقوم التطبيق بتنزيل الفيديو، وتفريغه صوتياً باستخدام Whisper، وحرق الترجمات المصاحبة باستخدام ffmpeg، مما ينتج عنه ملف يحمل اسم الفيديو بامتداد -subbed.mp4. يتم الاحتفاظ بالتنزيل والنسخة النصية، ولا يتم استبدال ملف -subbed.mp4 الموجود أبداً."
       }
     },
     {
       "@type": "Question",
-      "name": "هل يمكنني إبقاء التطبيق غير متصل بالشبكة تمامًا؟",
+      "name": "ما الذي يعطّله «العمل دون اتصال»؟",
       "acceptedAnswer": {
         "@type": "Answer",
         "text": "يمنع خيار ملف ← العمل دون اتصال استخدام الميزات المتصلة بالإنترنت وإجراء الفحوصات التلقائية. للتأكد، اختر التحقق من عدم الاتصال الآن. يمكن أن تظل المشاركة عبر الشبكة المحلية مفعّلة. عند الاتصال بالإنترنت، يتحقق التطبيق الكامل أيضًا من الإعدادات والتحديثات ويرسل إحصاءات الاستخدام افتراضيًا (تعليمات ← إحصاءات الاستخدام). أما نسخة Microsoft Store فلا تجري بنفسها أي فحوصات للإعدادات أو التحديثات، ولا ترسل إحصاءات الاستخدام إلا إذا فعّلت هذه الميزة."
@@ -380,37 +364,107 @@
       "name": "كيف أتواصل مع المشروع؟",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "تُرسل الأخطاء وطلبات الميزات إلى GitHub Issues، والأسئلة إلى GitHub Discussions، وأي شيء آخر عبر البريد الإلكتروني (يُظهر العنوان عند الطلب في قسم التواصل). تُرسل تقارير الأمان عبر الإبلاغ الخاص عن الثغرات في GitHub."
+        "text": "تذهب الأخطاء وطلبات الميزات إلى مشكلات GitHub، والأسئلة إلى المناقشات، وأي شيء آخر عبر البريد الإلكتروني (يظهر العنوان عند الطلب في قسم الاتصال). تمر تقارير الأمان عبر الإبلاغ عن الثغرات الخاص بـ GitHub."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "كيف أعثر على تسجيل بعد حدوث تعطّل؟",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "افتح «مباشر» للعثور على النص المحفوظ أو إنشاء نسخة من الصوت للتفريغ."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "ماذا لو نفدت ذاكرة حاسوبي؟",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "إذا كان الخيار متاحًا، فأعد المحاولة باستخدام نموذج أصغر. سيبقى النص الذي حفظته كما هو."
       }
     }
   ]
 }
 </script>
-<link rel="stylesheet" href="/tour.css?v=20261031a">
+<link rel="stylesheet" href="/tour.css?v=20261219h">
+<script src="/js/tour.js?v=20261219f" defer></script>
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
   "@type": "VideoObject",
   "@id": "https://whisper-transcriber-suite.com/tour/#video",
-  "name": "Whisper Transcriber Suite: free offline transcription, full tour",
-  "description": "تعرّف على تطبيق التفريغ المجاني الذي يعمل دون اتصال في جولة مدتها 13 دقيقة، مع تعليق صوتي بالإنجليزية وترجمة بـ13 لغة.",
-  "thumbnailUrl": "https://whisper-transcriber-suite.com/assets/tour-thumbnail.jpg",
-  "uploadDate": "2026-10-30",
+  "name": "جولة كاملة في التطبيق",
+  "description": "استكشف Whisper Transcriber Suite في 13 دقيقة.",
+  "thumbnailUrl": "https://whisper-transcriber-suite.com/assets/tour/pfnjrinmayA.webp",
+  "uploadDate": "2026-10-29",
   "duration": "PT13M16S",
   "embedUrl": "https://www.youtube-nocookie.com/embed/pfnjrinmayA",
-  "contentUrl": "https://www.youtube.com/watch?v=pfnjrinmayA",
   "inLanguage": "en",
-  "isAccessibleForFree": true,
-  "publisher": {
-    "@id": "https://whisper-transcriber-suite.com/#org"
-  },
-  "author": {
-    "@id": "https://whisper-transcriber-suite.com/#org"
-  }
+  "isAccessibleForFree": true
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "VideoObject",
+  "@id": "https://whisper-transcriber-suite.com/tour/#g5FNUlISvVA",
+  "name": "ابدأ في دقيقة واحدة",
+  "description": "تعرّف على Whisper Transcriber Suite 2.6.",
+  "thumbnailUrl": "https://whisper-transcriber-suite.com/assets/tour/g5FNUlISvVA.webp",
+  "uploadDate": "2026-12-18",
+  "duration": "PT1M",
+  "embedUrl": "https://www.youtube-nocookie.com/embed/g5FNUlISvVA",
+  "inLanguage": "en",
+  "isAccessibleForFree": true
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "VideoObject",
+  "@id": "https://whisper-transcriber-suite.com/tour/#1Jih3YbyWJQ",
+  "name": "حوّل رابطًا إلى فيديو بترجمة مصاحبة",
+  "description": "الصق رابط فيديو لتبدأ.",
+  "thumbnailUrl": "https://whisper-transcriber-suite.com/assets/tour/1Jih3YbyWJQ.webp",
+  "uploadDate": "2026-10-29",
+  "duration": "PT20S",
+  "embedUrl": "https://www.youtube-nocookie.com/embed/1Jih3YbyWJQ",
+  "inLanguage": "en",
+  "isAccessibleForFree": true
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "VideoObject",
+  "@id": "https://whisper-transcriber-suite.com/tour/#qR08jTIHiB0",
+  "name": "فرّغ الملفات على دفعات",
+  "description": "استخدم قائمة الانتظار أو راقب مجلدًا.",
+  "thumbnailUrl": "https://whisper-transcriber-suite.com/assets/tour/qR08jTIHiB0.webp",
+  "uploadDate": "2026-12-18",
+  "duration": "PT28S",
+  "embedUrl": "https://www.youtube-nocookie.com/embed/qR08jTIHiB0",
+  "inLanguage": "en",
+  "isAccessibleForFree": true
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "VideoObject",
+  "@id": "https://whisper-transcriber-suite.com/tour/#rc_vORc1-i8",
+  "name": "حافظ على خصوصية تسجيلاتك",
+  "description": "يبقى صوتك على حاسوبك المحمول.",
+  "thumbnailUrl": "https://whisper-transcriber-suite.com/assets/tour/rc_vORc1-i8.webp",
+  "uploadDate": "2026-10-29",
+  "duration": "PT23S",
+  "embedUrl": "https://www.youtube-nocookie.com/embed/rc_vORc1-i8",
+  "inLanguage": "en",
+  "isAccessibleForFree": true
 }
 </script>
 </head>
-<body>
+<body class="home">
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
   <defs>
@@ -440,7 +494,7 @@
       <img class="brand-logo" src="/assets/logo.svg" alt="" width="32" height="32"> <span class="brand-name">Whisper Transcriber Suite</span>
     </a>
     <nav class="site-nav" aria-label="رئيسي">
-      <a href="#showreel">جولة</a> <a href="#features">الميزات</a> <a href="#how-it-works">كيف يعمل</a> <a href="/ar/try/">جرّب</a> <a href="#download">تنزيل</a> <a href="#compare">مقارنة</a> <a href="#faq">الأسئلة الشائعة</a> <a href="#contact">تواصل معنا</a>
+      <a href="#showreel">جولة</a> <a href="#features">الميزات</a> <a href="#how-it-works">كيف يعمل</a> <a href="#compare">مقارنة</a> <a href="#faq">الأسئلة الشائعة</a> <a href="#contact">تواصل معنا</a>
     </nav>
     <div class="header-cta">
       <!-- i18n:english:start --><a class="btn btn-ghost btn-sm lang-en" href="/?lang=en" hreflang="en" lang="en" dir="ltr" data-lang-pick="en" translate="no">English</a><!-- i18n:english:end -->
@@ -515,20 +569,20 @@
 
     <div class="wrap hero-grid">
       <div class="hero-copy">
-        <p class="kicker reveal" style="--d:0"><span class="kicker-dot" aria-hidden="true"></span>مجاني ومفتوح المصدر · BSD-3-Clause · <span data-auto="version">v2.6.0</span></p>
-        <p class="eyebrow reveal">أدخل صوتًا. احصل على نص.</p>
+        <p class="kicker"><span class="kicker-dot" aria-hidden="true"></span>مجاني ومفتوح المصدر · BSD-3-Clause · <span data-auto="version">v2.6.0</span></p>
         <h1 class="hero-title" id="hero-title">
-          <span class="line"><span class="rise" style="--d:1">تفريغ الصوت مع Whisper</span></span> <span class="line"><span class="rise" style="--d:2">مجانًا ودون اتصال</span></span> <span class="line"><span class="rise grad-text" style="--d:3">على حاسوبك</span></span>
+          <span class="line"><span class="headline">تفريغ الصوت مع Whisper</span></span> <span class="line"><span class="headline">مجانًا ودون اتصال</span></span> <span class="line"><span class="headline grad-text">على حاسوبك</span></span>
         </h1>
-        <p class="hero-lede reveal" style="--d:4">حوّل الصوت أو الفيديو إلى نص وترجمة مصاحبة على حاسوبك. لا تحتاج إلى حساب للتفريغ المحلي. يُنزَّل نموذج التعرّف على الكلام مرة واحدة عند تفريغ أول تسجيل.</p>
-        <div class="hero-actions reveal" style="--d:5">
-          <a class="btn btn-primary btn-lg" data-os-cta data-auto-href="installer" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.6.0/WhisperTranscriberSuite-Installer-Windows-v2.6.0.exe" rel="noopener"> <svg class="i" aria-hidden="true"><use href="#i-download"/></svg><span data-os-label>تنزيل لنظام Windows</span> </a> <a class="btn btn-ghost btn-lg" href="#showreel">جولة سريعة<svg class="i i-trail" aria-hidden="true"><use href="#i-arrow"/></svg></a> <a class="btn btn-ghost btn-lg" href="/example/">شاهد نصًا مُفرَّغًا جاهزًا</a>
+        <p class="hero-lede">حوّل الصوت والفيديو إلى نص وترجمة مصاحبة بصيغة SRT على Windows أو macOS أو Linux. لا يتطلب التفريغ المحلي حسابًا ولا يرفع الصوت.</p>
+        <div class="hero-actions">
+          <a class="btn btn-primary btn-lg" data-os-cta data-auto-href="installer" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.6.0/WhisperTranscriberSuite-Installer-Windows-v2.6.0.exe" rel="noopener"> <svg class="i" aria-hidden="true"><use href="#i-download"/></svg><span data-os-label>تنزيل لـ Windows</span> </a> <a class="btn btn-ghost btn-lg" href="/example/">شاهد مثالًا جاهزًا</a> <a class="try-link" href="/ar/try/">جرّبه في متصفحك</a>
         </div>
-        <ul class="proof reveal" style="--d:6" aria-label="نظرة سريعة">
-          <li><strong data-count="14">14</strong><span>صيغ نصوص مُفرَّغة</span></li>
-          <li><strong data-auto="downloads">25,600+</strong><span>تنزيلات حتى الآن</span></li>
-          <li><strong>0</strong><span>عمليات رفع صوت افتراضيًا</span></li>
-          <li><strong>$0</strong><span>للأبد</span></li>
+        <p class="installer-note" data-installer-note>المثبّت <span data-auto="size-installer">~241&nbsp;MB</span> · يُنزَّل نموذج الكلام مرة واحدة عند أول استخدام</p>
+        <ul class="proof" aria-label="نظرة سريعة">
+          <li class="store-proof"><a href="https://apps.microsoft.com/detail/9P2LJD875RBF" rel="noopener"><img src="/assets/microsoft-store.svg" alt="Microsoft Store" translate="no" width="132" height="36"></a><span>نسخة Microsoft Store معتمدة من Microsoft، وفيها ميزات أقل من التطبيق الكامل.</span></li>
+          <li><strong data-auto="downloads">25,600+</strong> تنزيل</li>
+          <li><a href="https://github.com/Milomilo777/whisper-transcriber-suite" rel="noopener">الكود المصدري على GitHub</a></li>
+          <li>42 لغة للواجهة</li>
         </ul>
       </div>
 
@@ -549,7 +603,7 @@
           <div class="float-layer l-pop2">
             <div class="chip-card srt-card">
               <p class="srt-ts">00:00:04,120 → 00:00:06,880</p>
-              <p class="srt-line"><span data-hero-typer>يبقى صوتك على جهازك.</span><span class="caret"></span></p>
+              <p class="srt-line"><span data-hero-typer>يعمل Whisper على حاسوبك.</span><span class="caret"></span></p>
             </div>
           </div>
           <div class="float-layer l-pop3">
@@ -576,36 +630,22 @@
         </li>
         <li class="step">
           <span class="step-num" aria-hidden="true">2</span>
-          <p><strong>اختر مستوى الجودة.</strong> ابدأ بخيار «سريع». يعرض التطبيق حجم النموذج أولًا.</p>
+          <p><strong>اختر مستوى الدقة.</strong> ابدأ بخيار «سريع». يعرض التطبيق حجم النموذج أولًا.</p>
         </li>
         <li class="step">
           <span class="step-num" aria-hidden="true">3</span>
-          <p><strong>فرّغ أول تسجيل.</strong> اسحب ملفًا إلى التطبيق وانقر على «تفريغ»، أو جرّب المقطع المرفق.</p>
+          <p><strong>فرّغ ملفك الأول.</strong> أفلت ملف فيديو أو صوت وانقر على «تفريغ». يُحفظ النص والترجمة المصاحبة بصيغة SRT في مجلد الملف الأصلي.</p>
         </li>
       </ol>
-    </div>
-  </section>
-
-  <!-- ============ TRY IN THE BROWSER ============ -->
-  <section class="try-strip" aria-labelledby="try-strip-title">
-    <div class="wrap">
       <div class="try-strip-card">
         <div class="try-strip-copy">
-          <p class="eyebrow">بدون تثبيت</p>
           <h2 id="try-strip-title">جرّبه في متصفحك</h2>
-          <p>أفلت ملفًا لا تتجاوز مدته 10 دقائق (5 دقائق على الهاتف). للملفات الأطول، استخدم <a href="#download">تطبيق سطح المكتب</a>.</p>
+          <p>يبقى ملفك على جهازك. حتى 10 دقائق (5 على الهاتف). للملفات الأطول، استخدم <a href="#download">تطبيق سطح المكتب</a>.</p>
         </div>
         <a class="btn btn-primary btn-lg" style="white-space: normal; text-align: center; line-height: 1.2" href="/ar/try/">جرّب Whisper عبر الإنترنت<svg class="i i-trail" aria-hidden="true"><use href="#i-arrow"/></svg></a>
       </div>
     </div>
   </section>
-
-  <!-- ============ MARQUEE ============ -->
-  <div class="marquee" aria-hidden="true">
-    <div class="marquee-track">
-      <span>faster-whisper</span> <span>whisper.cpp</span> <span>NVIDIA Parakeet</span> <span>large-v3</span> <span>large-v3-turbo</span> <span>distil-large-v3.5</span> <span>SRT</span> <span>VTT</span> <span>DOCX</span> <span>PDF</span> <span>yt-dlp</span> <span>تحديد المتحدثين</span> <span>ميكروفون مباشر</span> <span>استنساخ الصوت</span> <span>faster-whisper</span> <span>whisper.cpp</span> <span>NVIDIA Parakeet</span> <span>large-v3</span> <span>large-v3-turbo</span> <span>distil-large-v3.5</span> <span>SRT</span> <span>VTT</span> <span>DOCX</span> <span>PDF</span> <span>yt-dlp</span> <span>تحديد المتحدثين</span> <span>ميكروفون مباشر</span> <span>استنساخ الصوت</span>
-    </div>
-  </div>
 
   <!-- ============ SHOWREEL (3D carousel) ============ -->
   <section class="section showreel" id="showreel" aria-labelledby="reel-title">
@@ -617,7 +657,6 @@
         <p class="section-lede">أفلت ملفًا، اختر خياراتك، اضغط تفريغ. كل شيء آخر — قائمة الانتظار، التنزيلات، الالتقاط المباشر، استنساخ الصوت والمشاركة عبر LAN — على بُعد تبويب واحد. اسحب الحلقة، أو استخدم الأسهم.</p>
       </header>
 
-      <figure class="promo sr"><img src="/assets/promo/showreel-still.webp" data-still="/assets/promo/showreel-still.webp" data-anim="/assets/promo/showreel.svg" alt="حركة: مقابلة مع متحدثين موسومين، محاضرة تحولت إلى ترجمات مصاحبة موقوتة، رابط فيديو تحول إلى فيديو بترجمة مصاحبة، تسميات توضيحية مباشرة من ميكروفون، والنص المُفرَّغ المحفوظ بجوار الملف بصيغ SRT وVTT وDOCX وPDF." width="1280" height="640" loading="lazy" decoding="async"></figure>
 
       <div class="reel" data-reel>
         <div class="reel-viewport" data-reel-viewport>
@@ -634,7 +673,7 @@
           <button class="reel-btn" type="button" data-reel-prev aria-label="الشاشة السابقة"><svg class="i" aria-hidden="true"><use href="#i-left"/></svg></button>
           <div class="reel-meta" aria-live="off" data-reel-live>
             <p class="reel-title" data-reel-title>تفريغ</p>
-            <p class="reel-caption" data-reel-caption>هدف إفلات، أدوات اختيار المحرك والنموذج واللغة، وخيارات وسم المتحدث والطوابع الزمنية لكل كلمة.</p>
+            <p class="reel-caption" data-reel-caption>منطقة لإفلات الملفات، وقائمة اختيار اللغة، ومستوى «الدقة»؛ والخيارات الإضافية تنتظر ضمن «المزيد من الخيارات».</p>
           </div>
           <button class="reel-btn" type="button" data-reel-next aria-label="الشاشة التالية"><svg class="i" aria-hidden="true"><use href="#i-right"/></svg></button>
         </div>
@@ -643,255 +682,33 @@
     </div>
   </section>
 
-  <section class="tour-card-section">
-    <div class="tour-card">
-      <div class="tour-player" data-tour-player>
-        <button class="tour-load" type="button" data-tour-load aria-label="شاهد الجولة التعريفية ومدتها 13 دقيقة">
-          <img src="/assets/tour-thumbnail.jpg" alt="" width="1280" height="720" loading="lazy">
-          <span class="tour-play" aria-hidden="true">&#9654;</span>
-        </button>
-      </div>
-      <p>جولة تعريفية مدتها 13 دقيقة في Whisper Transcriber Suite.</p>
-      <a href="/tour/">جميع الفصول</a>
-    </div>
-  </section>
-
-  <!-- ============ WHAT'S NEW IN 2.5 (AND 2.3, 2.2, 2.1, 2.0) ============ -->
-  <section class="section whatsnew" id="whats-new" aria-labelledby="new-title">
+  <section class="tour-card-section" aria-labelledby="videos">
     <div class="wrap">
-      <div data-release="2.6.0">
-        <header class="section-head">
-          <h2 id="new-title">ما الجديد في 2.6؟ <span class="h2-soft">من التسجيل إلى الترجمة النصية النهائية.</span></h2>
-        </header>
-        <div class="new-grid">
-          <article class="new-card" data-release-feature="recording-recovery">
-            <h3>التسجيلات المنقطعة</h3>
-            <p>بعد تعطل التطبيق، افتح <b>مباشر</b> وابحث عن التاريخ ومدة التسجيل. افتح المجلد للاطّلاع على النص المحفوظ أو احفظ نسخة من الصوت لتفريغه.</p>
-          </article>
-          <article class="new-card" data-release-feature="storage-drive">
-            <h3>اختر محرك أقراص للنماذج والملفات المؤقتة.</h3>
-            <p>اختر محرك أقراص في <b>بدء سريع</b>. لنقل الملفات الموجودة، اختر <b>الإعدادات المتقدمة ← نقل الملفات…</b> وأعد تشغيل التطبيق إذا طُلب منك ذلك.</p>
-          </article>
-          <article class="new-card" data-release-feature="flagged-lines">
-            <h3>اطّلع على سبب تمييز السطر.</h3>
-            <p>مرّر المؤشر فوق السطر المميَّز أو حدّده باستخدام لوحة المفاتيح. يتنقّل مفتاح F8 بين نتائج البحث الحالية.</p>
-          </article>
-          <article class="new-card">
-            <h3>مواصلة التسجيل أثناء إطفاء الشاشة</h3>
-            <p>يطلب التطبيق من الكمبيوتر عدم الدخول في وضع السكون أثناء عمله. يظهر تحذير إذا كان التسجيل قد يحتوي على أجزاء مفقودة.</p>
-          </article>
-          <article class="new-card">
-            <h3>نسخ النص المُفرَّغ بالكامل</h3>
-            <p>اختر <b>تصدير الفقرات ← نسخ النص المُفرَّغ بالكامل</b>. تشمل النسخة أسماء المتحدثين والتعديلات غير المحفوظة والأسطر المخفية بسبب البحث.</p>
-          </article>
-          <article class="new-card">
-            <h3>ضبط تقسيم أسطر الترجمة النصية</h3>
-            <p>عاين تقسيم الأسطر وطبّقه في SRT وWebVTT وASS دون تغيير التوقيت. يمكنك التراجع عن التغييرات.</p>
-          </article>
-          <article class="new-card">
-            <h3>إعادة المحاولة بنموذج أصغر</h3>
-            <p>بعد حدوث خطأ في الذاكرة، قد يقترح التطبيق استخدام نموذج Whisper أصغر. أكّد الاختيار لبدء عملية تفريغ جديدة باسم جديد لملف الناتج. لن تفقد النص الذي حفظته.</p>
-          </article>
-          <article class="new-card">
-            <h3>استئناف العمل المنقطع</h3>
-            <p>يتحقق التطبيق من أن التقدم المحفوظ لا يزال مطابقًا للتسجيل. إذا تعارض الحفظ مع ملف عُدّل في مكان آخر، فتحقق من قائمة الانتظار بحثًا عن النص المُفرَّغ المستعاد.</p>
-          </article>
-        </div>
+      <h2 id="videos">شاهده أثناء العمل</h2>
+      <p>مقاطع فيديو بالإنجليزية مع ترجمة مصاحبة. يُحمَّل YouTube عند الضغط على التشغيل.</p>
+      <div class="screening">
+      <a class="watch" href="https://www.youtube.com/watch?v=pfnjrinmayA" data-tour-load="pfnjrinmayA">
+        <span class="poster"><img src="/assets/tour/pfnjrinmayA.webp" alt="" width="1280" height="720" loading="lazy"><span aria-hidden="true">&#9654;</span></span>
+        <div class="watch-info"><div><strong>جولة كاملة في التطبيق</strong></div> <bdi translate="no">13:16</bdi></div>
+      </a>
+      <a class="watch" href="https://www.youtube.com/watch?v=g5FNUlISvVA" data-tour-load="g5FNUlISvVA">
+        <span class="poster"><img src="/assets/tour/g5FNUlISvVA.webp" alt="" width="320" height="180" loading="lazy"><span aria-hidden="true">&#9654;</span></span>
+        <div class="watch-info"><div><strong>ابدأ في دقيقة واحدة</strong></div> <bdi translate="no">1:00</bdi></div>
+      </a>
+      <a class="watch upright" href="https://www.youtube.com/watch?v=1Jih3YbyWJQ" data-tour-load="1Jih3YbyWJQ">
+        <span class="poster"><img src="/assets/tour/1Jih3YbyWJQ.webp" alt="" width="288" height="512" loading="lazy"><span aria-hidden="true">&#9654;</span></span>
+        <div class="watch-info"><div><strong>حوّل رابطًا إلى فيديو بترجمة مصاحبة</strong></div> <bdi translate="no">0:20</bdi></div>
+      </a>
+      <a class="watch" href="https://www.youtube.com/watch?v=qR08jTIHiB0" data-tour-load="qR08jTIHiB0">
+        <span class="poster"><img src="/assets/tour/qR08jTIHiB0.webp" alt="" width="320" height="180" loading="lazy"><span aria-hidden="true">&#9654;</span></span>
+        <div class="watch-info"><div><strong>فرّغ الملفات على دفعات</strong></div> <bdi translate="no">0:28</bdi></div>
+      </a>
+      <a class="watch upright" href="https://www.youtube.com/watch?v=rc_vORc1-i8" data-tour-load="rc_vORc1-i8">
+        <span class="poster"><img src="/assets/tour/rc_vORc1-i8.webp" alt="" width="288" height="512" loading="lazy"><span aria-hidden="true">&#9654;</span></span>
+        <div class="watch-info"><div><strong>حافظ على خصوصية تسجيلاتك</strong></div> <bdi translate="no">0:23</bdi></div>
+      </a>
       </div>
-      <div class="release-gap">
-        <header class="section-head">
-          <h2 id="previous-release-title">ما الجديد في 2.5؟ <span class="h2-soft">طرق أكثر للعمل على النص المُفرَّغ.</span></h2>
-          <p class="section-lede">اختر مسارًا صوتيًا واستعد الصوت من تسجيل تالف وعدّل النصوص المُفرَّغة أو قارن بينها. يضيف هذا الإصدار أيضًا إمكانية الربط محليًا بمساعد ذكاء اصطناعي وحدًا لدرجة حرارة GPU، مع إصلاح أكثر من 60 خطأ.</p>
-        </header>
-        <div class="new-grid">
-          <article class="new-card">
-            <h3>اختيار مسار صوتي</h3>
-            <p>إذا كان الملف يحتوي على عدة مسارات صوتية، فاختر المسار الذي تريد تفريغه، مثل المسار باللغة الأصلية أو المسار المدبلج.</p>
-          </article>
-          <article class="new-card">
-            <h3>استعادة الصوت من الملفات التالفة</h3>
-            <p>احفظ الصوت الذي لا يزال بالإمكان قراءته في نسخة مؤقتة، واختر ما إذا كنت تريد إعادة محاولة التفريغ باستخدامها.</p>
-          </article>
-          <article class="new-card">
-            <h3>تعديل النصوص المُفرَّغة مع التراجع والإعادة</h3>
-            <p>تراجع عن التغييرات أو أعد إجراءها في عارض النص المُفرَّغ، أو اقسم سطر ترجمة نصية عند الموضع الذي تختاره في النص، أو ادمج سطرين متجاورين متوافقين.</p>
-          </article>
-          <article class="new-card">
-            <h3>قراءة الفقرات وتصديرها</h3>
-            <p>انتقل إلى عرض القراءة للاطّلاع على النص المُفرَّغ في شكل فقرات. احفظ الفقرات نفسها بصيغة النص العادي أو Markdown.</p>
-          </article>
-          <article class="new-card">
-            <h3>مقارنة نتيجة إعادة التفريغ</h3>
-            <p>فرّغ الملف نفسه بإعداد مسبق آخر، وقارن النتيجتين جنبًا إلى جنب، وميّز النتيجة التي تفضّلها.</p>
-          </article>
-          <article class="new-card">
-            <h3>التفريغ باستخدام مساعد ذكاء اصطناعي</h3>
-            <p>اربط مساعد ذكاء اصطناعي متوافقًا عبر خادم MCP المحلي. يمكن للمساعد أن يطلب من Whisper Transcriber Suite تفريغ الملفات التي تسمح له بالوصول إليها.</p>
-          </article>
-          <article class="new-card">
-            <h3>تحديد الحد الأقصى لحرارة GPU</h3>
-            <p>حدّد حدًا لدرجة الحرارة. يخفّف التطبيق الحمل على بطاقة الرسومات المدعومة من NVIDIA مع ارتفاع حرارتها، بينما تستمر عملية التفريغ.</p>
-          </article>
-          <article class="new-card">
-            <h3>تحديث تنزيلات YouTube</h3>
-            <p>تتعرف أداة التنزيل المحدّثة بشكل أفضل على تنسيقات الفيديو والصوت المتاحة على YouTube.</p>
-          </article>
-        </div>
-      </div>
-      <header class="section-head release-gap">
-        <h2>ما الجديد في 2.4؟ <span class="h2-soft">احفظ إعداداتك وتحقق من الترجمة النصية.</span></h2>
-      </header>
-      <div class="new-grid">
-        <article class="new-card">
-          <h3>حفظ الإعدادات المسبقة بأسماء</h3>
-          <p>احفظ مجموعة من خيارات التفريغ مع اللغة والنموذج تحت اسم تختاره، ثم اختر ذلك الإعداد المسبق لمهمة أخرى.</p>
-        </article>
-        <article class="new-card">
-          <h3>مراجعة جودة الترجمة النصية</h3>
-          <p>تحقق من أسطر الترجمة النصية التي تصعب قراءتها أو يكون توقيت عرضها غير مناسب. حدّد إحدى الملاحظات للانتقال إلى السطر المعني في العارض.</p>
-        </article>
-        <article class="new-card">
-          <h3>تحديد سرعة التنزيل</h3>
-          <p>حدّد حدًا لسرعة تنزيل الفيديو والصوت والترجمة النصية للأنواع المدعومة. يتذكّر التطبيق اختيارك.</p>
-        </article>
-        <article class="new-card">
-          <h3>الاحتفاظ بالعمل المكتمل</h3>
-          <p>عندما يمكن استئناف عملية تفريغ منقطعة، يحتفظ التطبيق بالملفات المكتملة ويستخدم إعدادات عملية التفريغ الأصلية.</p>
-        </article>
-      </div>
-      <header class="section-head sr release-gap">
-        <h2 id="release-history-title">ما الجديد في 2.3؟ <span class="h2-soft">لغتك وجهاز Mac الخاص بك وتطبيقاتك الأخرى.</span></h2>
-        <p class="section-lede">زر للغة فوق علامات التبويب، وتشغيل Whisper على GPU في أجهزة Mac المزودة بشرائح M-series، وإرسال النصوص المُفرَّغة إلى Obsidian أو n8n، وخادم مدمج أكثر أمانًا، وإصلاح أكثر من 107 أخطاء.</p>
-      </header>
-
-      <div class="new-grid">
-        <article class="new-card sr">
-          <h3>زر تغيير اللغة</h3>
-          <p>يعرض زر الكرة الأرضية أعلى علامات التبويب لغة التطبيق الحالية، ويفتح قائمة بجميع اللغات، كلٌّ منها مكتوبة باسمها الأصلي. أصبحت الفارسية والعربية والعبرية تعمل على macOS أيضًا، والفارسية والعربية على Linux.</p>
-        </article>
-        <article class="new-card sr">
-          <h3>Whisper على GPU في Mac</h3>
-          <p>على أجهزة Mac المزودة بشريحة M-series، يعمل Whisper على شريحة الرسوميات عبر تقنية MLX من Apple. يُختار هذا الخيار تلقائيًا عندما يتوفر إصدار MLX من النموذج. لإيقافه، اختر Faster-Whisper من قائمة المحرك.</p>
-        </article>
-        <article class="new-card sr">
-          <h3>إرسال النصوص المفرّغة إلى تطبيقات أخرى</h3>
-          <p>عند اكتمال المهمة، يمكن أيضًا حفظ النص المفرّغ كملحوظة في خزنة Obsidian الخاصة بك، وإرسال رسالة قصيرة إلى عنوان ويب مثل webhook في n8n. فعّل هذه الخيارات من <em>متقدم → سلوك التطبيق</em>.</p>
-        </article>
-        <article class="new-card sr">
-          <h3>خادم مدمج أكثر أمانًا</h3>
-          <p>تُنزَّل الروابط المرسلة إلى خادم الوصول عبر الويب / LAN عبر مسار محمي يرفض العناوين داخل شبكتك، وتتباطأ محاولات إدخال كلمة المرور الخاطئة بعد five محاولات.</p>
-        </article>
-        <article class="new-card sr">
-          <h3>التنزيلات لا تمس ملفاتك الحالية</h3>
-          <p>إذا كان هناك ملف بالاسم نفسه في المجلد، يُحفظ التنزيل الجديد باسم <em>Title (1)</em> دون المساس بالملف القديم. كما أن العناوين الطويلة جدًا لم تعد تتسبب في فشل التنزيل.</p>
-        </article>
-        <article class="new-card sr">
-          <h3>تسميات توضيحية مباشرة لا تضيع عند التعطل</h3>
-          <p>تُكتب كل جملة مكتملة في علامة التبويب مباشر على القرص قبل ظهورها، لذلك لن تضيع إذا تعطل التطبيق أو انقطعت الكهرباء قبل الحفظ. على Mac، تشرح علامة التبويب مباشر إذن استخدام الميكروفون عند بدء الاستماع لأول مرة.</p>
-        </article>
-        <article class="new-card sr">
-          <h3>Groq بنقرة واحدة</h3>
-          <p>اضغط على <em>استخدام Groq</em> في <em>متقدم → AI</em> وأضف مفتاح Groq المجاني للحصول على ملخصات وترجمات باستخدام نموذج سريع عبر الإنترنت. يستخدم خيار <em>أفضل جودة</em> للغة الفارسية الآن نموذجًا مدرّبًا خصيصًا للفارسية.</p>
-        </article>
-      </div>
-      <header class="section-head sr release-gap">
-        <h2>ما الجديد في 2.2؟ <span class="h2-soft">خيارات أبسط ونماذج للغتك.</span></h2>
-      </header>
-      <div class="new-grid">
-        <article class="new-card sr">
-          <h3>تبويب تفريغ أبسط</h3>
-          <p>اختر <em>الدقة</em> (سريع أو متوازن أو الأفضل) ويختار التطبيق نموذجًا يناسب لغتك وجهازك، مع عرض حجم تنزيله. المتحدثون والطوابع الزمنية لكل كلمة والترجمة الإنجليزية والنطاق الزمني واللغات المختلطة تجدها ضمن <em>المزيد من الخيارات</em>. تبدأ التثبيتات الجديدة على Large v3 Turbo: أسرع عدة مرات من Large v3 وبدقة تكاد تكون نفسها.</p>
-        </article>
-        <article class="new-card sr">
-          <h3>نماذج مدرَّبة للغة واحدة</h3>
-          <p>اختر الفارسية أو الصينية أو اليابانية أو الألمانية أو التايلاندية أو السويدية أو العبرية ويقترح التطبيق نموذجًا مصممًا لتلك اللغة، مع أرقام الدقة من ناشره وحجمه ورخصته، وزر <em>استخدامه</em>.</p>
-        </article>
-        <article class="new-card sr">
-          <h3>استخدمه من هاتفك</h3>
-          <p>فعّل <em>المشاركة على الشبكة المحلية</em> في تبويب الوصول عبر الويب / LAN، وامسح رمز QR وأرسل تسجيلًا من هاتف على نفس شبكة Wi-Fi. الصفحة بأزرار كبيرة تناسب الإبهام، والكمبيوتر هو الذي يفرّغ.</p>
-        </article>
-        <article class="new-card sr">
-          <h3>نافذة من اليمين إلى اليسار</h3>
-          <p>مع واجهة فارسية أو عربية أو عبرية تنعكس التبويبات والقوائم والحوارات ومربعات الاختيار ليُقرأ المحتوى من اليمين. أما المسارات والروابط والأرقام فتبقى من اليسار إلى اليمين.</p>
-        </article>
-        <article class="new-card sr">
-          <h3>لغتان في تسجيل واحد</h3>
-          <p>تجريبي: مربع اختيار ضمن <em>المزيد من الخيارات</em> مع قائمة لغة ثانية، للصوت الذي يتنقل بين لغتين. يُكتب كل مقطع باللغة التي يُسمع بها بدل ترجمته إلى إحدى اللغتين.</p>
-        </article>
-        <article class="new-card sr">
-          <h3>نموذج تنزيل مُحكَم</h3>
-          <p>الرابط والمجلد وخيارات الجودة وخيارات ما بعد التنزيل تتسع في بضعة أسطر. أما ملفات تعريف ارتباط تسجيل الدخول والنطاق الزمني فانتقلت إلى <em>المزيد من الخيارات</em>، التي تُفتح تلقائيًا عند تحديد نطاق زمني.</p>
-        </article>
-        <article class="new-card sr">
-          <h3>جرّبه في متصفحك</h3>
-          <p>بدون تثبيت: يُفرَّغ ملف قصير (حتى 10 دقائق، و5 على الهاتف) بنموذج Whisper صغير داخل تبويب المتصفح، وتحفظ النتيجة بصيغة TXT أو SRT أو VTT. لا يغادر صوتك جهازك أبدًا. <a href="/ar/try/">جرّبه الآن</a>.</p>
-        </article>
-        <article class="new-card sr">
-          <h3>اكتملت اللغات الـ 42 وإصلاح 35 خطأً</h3>
-          <p>كل رسائل التطبيق مترجمة إلى لغات الواجهة الـ 42، وتم إصلاح 35 خطأً، كثير منها لحماية إعداداتك وسجلّك وأعمالك المنجزة.</p>
-        </article>
-      </div>
-      <header class="section-head sr release-gap">
-        <h2>ما الجديد في 2.1؟ <span class="h2-soft">التطبيق بلغتك.</span></h2>
-      </header>
-      <div class="new-grid">
-        <article class="new-card sr">
-          <h3>التطبيق بلغتك</h3>
-          <p>القوائم والأزرار والرسائل بـ 42 لغة (39 على macOS وLinux). يتبع التطبيق لغة نظامك، أو تختار لغة من <em>الإعدادات المتقدمة</em>. كل لغة غير الإنجليزية ترجمة آلية وهي معلَّمة على هذا النحو.</p>
-        </article>
-        <article class="new-card sr">
-          <h3>وسوم متحدثين يمكنك الوثوق بها</h3>
-          <p>تصل أسماء المتحدثين الآن إلى نهاية التسجيلات الطويلة، لم يعد اكتشاف المتحدثين قادرًا على تعطيل التفريغ، وبجوار <em>تحديد المتحدثين</em> يمكنك تحديد عدد الأشخاص الذين يتحدثون (من 2 إلى 10) بدلًا من تركه على الوضع التلقائي.</p>
-        </article>
-        <article class="new-card sr">
-          <h3>عملك أكثر أمانًا</h3>
-          <p>تُكتب النصوص المُفرَّغة والتصديرات والترجمات المصاحبة بالكامل على القرص قبل أن تستبدل الملف القديم، لذا لا يمكن لانقطاع التيار أن يترك ملفًا فارغًا. يُعتبر التفريغ الذي توقف عامله بعد كتابة جميع ملفاته مكتملًا.</p>
-        </article>
-        <article class="new-card sr">
-          <h3>ميزات عبر الإنترنت على كل جهاز Mac</h3>
-          <p>لم يعد فحص التحديثات، وبلاغات المشكلات، وعمليات البحث على الويب الأخرى تفشل مع <em>certificate verify failed</em>.</p>
-        </article>
-      </div>
-      <header class="section-head sr release-gap">
-        <h2>ما الجديد في 2.0؟ <span class="h2-soft">تابع التقدم وشارك النتيجة.</span></h2>
-      </header>
-      <div class="new-grid">
-        <article class="new-card sr">
-          <h3>السرعة والوقت المتبقي</h3>
-          <p>يُظهر تبويب قائمة انتظار التفريغ مدى سرعة كل تفريغ ومدة الوقت المتبقي تقريبًا، على سبيل المثال <em>حوالي 4.8x، 6 دقائق متبقية</em>. تُبلغ بطاقة النتيجة بالسرعة والنموذج والجهاز عند انتهاء المهمة.</p>
-          <figure class="new-shot"><img src="/assets/shots/queue-640.webp" alt="تبويب قائمة انتظار التفريغ مع عمود السرعة والوقت المتبقي يُظهر حوالي 6.8x، دقيقتان متبقيتان للمهمة قيد التشغيل" width="640" height="362" loading="lazy" decoding="async"></figure>
-        </article>
-        <article class="new-card sr">
-          <h3>إنشاء فيديو بترجمة مصاحبة</h3>
-          <p>حدده في تبويب تنزيل مقاطع الفيديو وسيتحول الرابط إلى <code>&lt;title&gt;-subbed.mp4</code> مع دمج الترجمات المصاحبة: التنزيل والتفريغ والدمج كمهمة واحدة في قائمة الانتظار مع التقدم وزر إلغاء يعمل. يتم الاحتفاظ بالتنزيل والنص المُفرَّغ.</p>
-          <figure class="new-shot"><img src="/assets/shots/download-640.webp" alt="تبويب «تنزيل مقاطع الفيديو»: رابط الفيديو، والمجلد، وقوائم الجودة، و«التفريغ بعد التنزيل»، و«إنشاء فيديو بترجمة مصاحبة»، و«المزيد من الخيارات»" width="640" height="362" loading="lazy" decoding="async"></figure>
-        </article>
-        <article class="new-card sr">
-          <h3>مشاركة نص مُفرَّغ كصفحة ويب واحدة</h3>
-          <p>احفظ نصًا مُفرَّغًا مكتملًا كملف <code>.html</code> واحد يُفتح في أي متصفح دون تثبيت ودون اتصال بالإنترنت: طوابع زمنية، متحدثون، فصول ومربع بحث. انقر على كلمة وسيتم تشغيل الوسائط من هناك.</p>
-        </article>
-        <article class="new-card sr">
-          <h3>العمل دون اتصال، بشكل مرئي</h3>
-          <p>يمنع خيار ملف ← العمل دون اتصال استخدام الميزات المتصلة بالإنترنت وإجراء الفحوصات التلقائية. للتأكد، اختر <em>التحقق من عدم الاتصال الآن</em>. يمكن أن تظل المشاركة عبر الشبكة المحلية مفعّلة.</p>
-        </article>
-        <article class="new-card sr">
-          <h3>ترجمة الكلام إلى الإنجليزية</h3>
-          <p>يحول خيار <em>الإخراج: ترجمة إنجليزية</em> الكلام غير الإنجليزي إلى ترجمات مصاحبة بالإنجليزية في خطوة واحدة، باستخدام مهمة الترجمة الخاصة بـ Whisper. وهو مغلق افتراضيًا وغير متاح لكل محرك أو نموذج.</p>
-        </article>
-        <article class="new-card sr">
-          <h3>جهاز Mac يمنحك إحساس Mac</h3>
-          <p>قائمة تطبيق تحتوي على الإعدادات (Command-comma)، والوضع الفاتح والداكن اللذان يتبعان macOS، وخط النظام، والملفات المفتوحة من Finder أو المسحوبة إلى أيقونة Dock، وإشعار عند انتهاء مهمة بينما يكون التطبيق في الخلفية.</p>
-        </article>
-        <article class="new-card sr">
-          <h3>تقدم شريط المهام وأشرطة العناوين الداكنة</h3>
-          <p>يُظهر زر شريط المهام التقدم وعدد المهام في قائمة الانتظار والجارية، ويومض عند انتهاء مهمة. تتبع أشرطة العناوين السمة الداكنة، ويبقى النص حادًا عند تكبير العرض بنسبة 125% و150%.</p>
-        </article>
-        <article class="new-card sr">
-          <h3>بداية سريعة ومقطع نموذجي</h3>
-          <p>يطلب التثبيت الجديد لغتك، واختيار سريع أو أفضل جودة، ومجلدًا، ويُظهر حجم النموذج قبل تنزيل أي شيء. يتيح لك مقطع مدته 18 ثانية من الملك العام رؤية تفريغ حقيقي قبل أن تختار ملفك الخاص.</p>
-        </article>
-      </div>
-      <p class="feature-more sr">أيضًا جديد في 2.0: ميزة النص إلى صوت تقرأ نصوصًا تصل إلى 100,000 حرف قطعة بقطعة، وزر <em>تحديثه</em> يقوم بتحديث منزل الفيديو دون صلاحيات المسؤول، وشريط تحديث هادئ يحل محل نافذة التحديث. تمت إزالة علامة Video Tiling. كل شيء موجود في <a href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/CHANGELOG.md" rel="noopener">سجل التغييرات</a>.</p>
+      <a class="more-films" href="/tour/">المزيد من الفيديوهات والفصول</a>
     </div>
   </section>
 
@@ -900,10 +717,9 @@
     <div class="wrap">
       <header class="section-head sr">
         <p class="eyebrow">الميزات</p>
-        <h2 id="features-title">كل ما تتمناه من أداة تفريغ صوتي. <span class="h2-soft">يعمل على جهازك.</span></h2>
+        <h2 id="features-title">ماذا يفعل؟ <span class="h2-soft">من التسجيل إلى الترجمة المصاحبة.</span></h2>
       </header>
 
-      <figure class="promo sr"><img src="/assets/promo/prism-still.webp" data-still="/assets/promo/prism-still.webp" data-anim="/assets/promo/prism.svg" alt="رسم متحرك: حرف W كبير يفصل بين متحدثين، ويُظهر المحركات المحلية faster-whisper وwhisper.cpp وParakeet تعمل دون اتصال، وينتشر في 14 تنسيقًا للتفريغ النصي." width="1280" height="640" loading="lazy" decoding="async"></figure>
 
       <div class="bento" data-spotlight>
         <article class="cell cell-engines tone-teal sr" data-live data-tilt-card>
@@ -926,7 +742,7 @@
         <article class="cell cell-formats tone-violet sr" data-live data-tilt-card>
           <div class="cell-copy">
             <p class="chip-label">14 تنسيقًا</p>
-            <h3>كل تنسيق تفريغ نصي ستحتاجه</h3>
+            <h3>14 صيغة للتصدير</h3>
             <p>يُكتب مباشرة بجوار ملف الإدخال الخاص بك — بالإضافة إلى oTranscribe وELAN وInqScribe وExpress Scribe لسير عمل التفريغ النصي الاحترافي.</p>
           </div>
           <div class="viz viz-formats" aria-hidden="true">
@@ -938,7 +754,7 @@
           <div class="cell-copy">
             <p class="chip-label">الميكروفون · صوت النظام</p>
             <h3>تفريغ صوتي مباشر</h3>
-            <p>يفرغ صوت الميكروفون — أو أي شيء يشغله هذا الجهاز — في الوقت الفعلي. يتم القطع عند الوقفات الطبيعية بحيث لا يتم تقسيم الكلمات أبدًا.</p>
+            <p>يفرّغ صوت الميكروفون أو صوت النظام لحظة صدوره. يبحث التطبيق عن مواضع التوقف حتى لا يقطع الكلمات.</p>
           </div>
           <div class="viz viz-live" aria-hidden="true">
             <div class="live-bars"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
@@ -949,7 +765,7 @@
         <article class="cell cell-speakers tone-sun sr" data-live data-tilt-card>
           <div class="cell-copy">
             <p class="chip-label">طوابع زمنية لكل كلمة</p>
-            <h3>تحديد هوية المتحدثين</h3>
+            <h3>وسوم المتحدثين</h3>
             <p>تمريرة اختيارية لـ "تحديد المتحدثين"، بالإضافة إلى طوابع زمنية لكل كلمة وقص نطاقات زمنية لتحرير مقاطع دقيقة.</p>
           </div>
           <div class="viz viz-speakers" aria-hidden="true">
@@ -975,7 +791,7 @@
           <div class="cell-copy">
             <p class="chip-label">مدعوم بـ yt-dlp</p>
             <h3>تنزيلات الفيديو والصوت</h3>
-            <p>أي شيء يتعامل معه <code>yt-dlp</code>، مع خيار التفريغ عند الانتهاء. تستأنف التنزيلات بدلاً من إعادة تشغيلها.</p>
+            <p>نزّل من مواقع الفيديو المدعومة، وفرّغ الملف بعد اكتمال التنزيل إذا أردت.</p>
           </div>
           <div class="viz viz-dl" aria-hidden="true">
             <div class="url"><span class="url-dot"></span>https://…/watch?v=…</div>
@@ -987,7 +803,7 @@
           <div class="cell-copy">
             <p class="chip-label">يقيس قبل أن يرشح</p>
             <h3>إزالة الضوضاء التكيفية</h3>
-            <p>يقيس كل تسجيل أولاً ولا ينظفه إلا إذا كان ذلك مفيدًا — يتحقق من مخرجاته ويعود عنها إذا أزال الكلام.</p>
+            <p>يتحقق التطبيق من وجود ضوضاء قبل تصفيتها ويقارن النتيجة بالأصل.</p>
           </div>
           <div class="viz viz-denoise" aria-hidden="true">
             <svg class="wave wave-noisy" viewBox="0 0 600 120" preserveAspectRatio="none"><path data-wave="noisy"/></svg> <svg class="wave wave-clean" viewBox="0 0 600 120" preserveAspectRatio="none"><path data-wave="clean"/></svg> <span class="sweep"></span> <span class="wave-label l-before">قبل</span><span class="wave-label l-after">بعد</span>
@@ -995,9 +811,18 @@
         </article>
       </div>
 
-      <p class="feature-more sr">يطلب التطبيق من حاسوبك عدم الدخول في وضع السكون أثناء التسجيل والتفريغ والتنزيلات.</p>
-      <p class="feature-more sr">باستخدام MCP، يمكنك اختيار مقطع أو تحديد لغتين لملف محلي.</p>
-      <p class="feature-more sr">بالإضافة إلى أدوات الذكاء الاصطناعي (الملخصات، عناصر الإجراءات، تمريرة SRT ثنائية اللغة)، وعلامة اختيارية لاستنساخ الصوت دون اتصال، ووضع الشبكة المحلية — المزيد في <a href="https://github.com/Milomilo777/whisper-transcriber-suite#features" rel="noopener">README</a>.</p>
+      <div><a class="history-target" id="whats-new" href="/ar/features/#whats-new">كل الميزات</a></div>
+      <div><a class="history-target" id="new-title" href="/ar/features/#new-title">كل الميزات</a></div>
+      <div><a class="history-target" id="previous-release-title" href="/ar/features/#previous-release-title">كل الميزات</a></div>
+      <div><a class="history-target" id="release-history-title" href="/ar/features/#release-history-title">كل الميزات</a></div>
+      <div><a class="history-target" id="v2-6" href="/ar/features/#v2-6">كل الميزات</a></div>
+      <div><a class="history-target" id="v2-5" href="/ar/features/#v2-5">كل الميزات</a></div>
+      <div><a class="history-target" id="v2-4" href="/ar/features/#v2-4">كل الميزات</a></div>
+      <div><a class="history-target" id="v2-3" href="/ar/features/#v2-3">كل الميزات</a></div>
+      <div><a class="history-target" id="v2-2" href="/ar/features/#v2-2">كل الميزات</a></div>
+      <div><a class="history-target" id="v2-1" href="/ar/features/#v2-1">كل الميزات</a></div>
+      <div><a class="history-target" id="v2-0" href="/ar/features/#v2-0">كل الميزات</a></div>
+      <p class="history-link"><a href="/ar/features/">اطّلع على كل الميزات</a></p>
     </div>
   </section>
 
@@ -1006,11 +831,11 @@
     <div class="wrap">
       <header class="section-head sr">
         <p class="eyebrow">كيف يعمل</p>
-        <h2 id="how-title">يعمل على جهازك. <span class="h2-soft">يبقى صوتك هناك.</span></h2>
-        <p class="section-lede">يُنسخ الصوت إلى نص على جهازك افتراضيًا. تتلقى المحركات السحابية الصوت. وقد تتلقى خدمات الذكاء الاصطناعي البعيدة النص، وكذلك رابط webhook عند اكتمال النسخ إذا فعّلت مشاركة النص.</p>
+        <h2 id="how-title">يبقى صوتك على حاسوبك</h2>
+        <p class="section-lede">يُجرى التفريغ على جهازك افتراضيًا. تتلقى المحركات السحابية الاختيارية الصوت. وإذا فعّلت أدوات الذكاء الاصطناعي البعيدة أو إشعار الانتهاء (رسالة إلى تطبيق آخر)، فإنها تتلقى النص.</p>
+        <p class="section-lede">يرسل التطبيق الكامل إحصاءات الاستخدام افتراضيًا. ولا تتضمن هذه الإحصاءات أي صوت أو نص مفرّغ. أوقف إرسالها من «تعليمات ← إحصاءات الاستخدام». <a href="/privacy/" hreflang="en">الخصوصية</a></p>
       </header>
 
-      <figure class="promo sr"><img src="/assets/promo/loom-still.webp" data-still="/assets/promo/loom-still.webp" data-anim="/assets/promo/loom.svg" alt="رسم متحرك: يصبح الخط الزمني ترجمات تحمل طوابع زمنية لكل كلمة، وترجمات باللغة الإنجليزية تمت دون اتصال باستخدام faster-whisper أو whisper.cpp أو Parakeet، و14 تنسيقًا للتفريغ النصي دون الحاجة إلى حساب." width="1280" height="640" loading="lazy" decoding="async"></figure>
 
       <ol class="pipeline">
         <li class="step sr">
@@ -1020,22 +845,21 @@
         </li>
         <li class="step sr">
           <span class="step-num">02</span>
-          <h3>عامل يحتفظ بالنموذج</h3>
-          <p>تحمّل عملية في الخلفية النموذج وتعرض تقدّم العمل في النافذة.</p>
+          <h3>يعمل النموذج على حاسوبك</h3>
+          <p>تابع التقدم في قائمة الانتظار. المحركات السحابية اختيارية.</p>
         </li>
         <li class="step sr">
           <span class="step-num">03</span>
-          <h3>يصل التفريغ النصي بجوار ملفك</h3>
-          <p>يُبقي الرمز المخصص لكل عامل ونبضة القلب التوجيه قويًا ويتيح للتطبيق اكتشاف العامل العالق بدلاً من التعليق معه.</p>
+          <h3>احفظ النص والترجمة المصاحبة</h3>
+          <p>تُحفظ ملفات النص والترجمة المصاحبة في مجلد الملف الأصلي بالصيغ التي اخترتها.</p>
         </li>
       </ol>
-      <p class="built-on sr">مبني على <a href="https://arxiv.org/abs/2212.04356" rel="noopener">نموذج التعرف على الكلام Whisper</a> من OpenAI، ويعمل محليًا عبر <a href="https://github.com/SYSTRAN/faster-whisper" rel="noopener">faster-whisper</a> أو <a href="https://github.com/ggml-org/whisper.cpp" rel="noopener">whisper.cpp</a> أو <a href="https://huggingface.co/nvidia/parakeet-tdt-0.6b-v3" rel="noopener">NVIDIA Parakeet</a>، مع <a href="https://github.com/yt-dlp/yt-dlp" rel="noopener">yt-dlp</a> و<a href="https://ffmpeg.org/" rel="noopener">FFmpeg</a> لمعالجة الوسائط.</p>
-      <div class="rail sr" aria-hidden="true"><span class="rail-pulse"></span></div>
-      <a class="text-link sr" href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/ARCHITECTURE.md" rel="noopener">اقرأ البنية الكاملة<svg class="i" aria-hidden="true"><use href="#i-arrow"/></svg></a>
       <p class="muted guide-links">أدلة خطوة بخطوة: <a href="/ar/youtube-to-text/">تحويل فيديو YouTube إلى نص</a> · <a href="/ar/video-to-srt/">تحويل فيديو إلى ترجمات SRT</a> · <a href="/ar/speaker-labels/">تفريغات نصية مع تسميات المتحدثين</a></p>
-      <p class="muted guide-links">بدء سريع ← حفظ وتجربة مقطع عيّنة بالإنجليزية</p>
-      <p class="muted guide-links">الإعدادات المتقدمة ← نقل الملفات…</p>
+      <details class="more-guides">
+        <summary>مزيد من الأدلة</summary>
       <p class="muted guide-links"><a href="/ar/windows-offline-transcription/">تفريغ مجاني دون اتصال باستخدام Whisper على Windows</a></p>
+      <a class="text-link sr" href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/ARCHITECTURE.md" rel="noopener">اقرأ البنية الكاملة<svg class="i" aria-hidden="true"><use href="#i-arrow"/></svg></a>
+      </details>
     </div>
   </section>
 
@@ -1043,73 +867,73 @@
   <section class="section download" id="download" aria-labelledby="download-title">
     <div class="wrap">
       <header class="section-head sr">
-        <p class="eyebrow">تنزيل · <span data-auto="version">v2.6.0</span> · صدر في <span data-auto="released">2026-12-16</span></p>
-        <h2 id="download-title">تنزيل. <span class="h2-soft">افرغه الليلة.</span></h2>
-        <p class="section-lede">تتضمن حزم سطح المكتب Python وffmpeg وffprobe وyt-dlp. نزّل نموذج التعرّف على الكلام قبل العمل دون اتصال.</p>
+        <h2 id="download-title">تنزيل <span data-auto="version">v2.6.0</span></h2>
+        <p class="section-lede">كل ما يحتاجه التطبيق مضمّن. لا يُنزَّل عند أول استخدام سوى نموذج الكلام.</p>
       </header>
 
       <div class="dl-grid">
         <article class="dl-card sr" data-os="windows" data-tilt-card>
-          <p class="dl-os"><svg class="i" aria-hidden="true"><use href="#i-windows"/></svg>Windows <span class="dl-badge" data-rec-badge hidden>موصى به لك</span></p>
+          <p class="dl-os"><svg class="i" aria-hidden="true"><use href="#i-windows"/></svg>Windows <span class="dl-badge" data-rec-badge>موصى به لك</span></p>
           <h3>المثبت <code>.exe</code></h3>
           <p class="dl-size" data-auto="size-installer">~241&nbsp;MB</p>
-          <p class="dl-desc">لمعظم المستخدمين — برنامج تثبيت عادي، اختصار في قائمة Start، ترقيات فوق التثبيت الحالي. برنامج التثبيت هذا غير موقّع رقميًا، لذا قد يعرض Windows SmartScreen تحذيرًا: <b>مزيد من المعلومات → تشغيل على أي حال</b>.</p>
+          <p class="dl-desc">يضيف اختصارًا إلى قائمة «ابدأ» ويحدّث النسخة المثبّتة في مكانها. هذا المثبّت غير موقّع رقميًا، لذا قد يعرض Windows SmartScreen تحذيرًا. للمتابعة، انقر على «مزيد من المعلومات»، ثم «تشغيل على أي حال».</p>
           <a class="btn btn-primary" data-auto-href="installer" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.6.0/WhisperTranscriberSuite-Installer-Windows-v2.6.0.exe" rel="noopener"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg>احصل على المثبت</a>
         </article>
         <article class="dl-card sr" data-os="windows-portable" data-tilt-card>
           <p class="dl-os"><svg class="i" aria-hidden="true"><use href="#i-windows"/></svg>Windows محمول</p>
           <h3>محمول <code>.zip</code></h3>
           <p class="dl-size" data-auto="size-portable">~360&nbsp;MB</p>
-          <p class="dl-desc">فك الضغط وتشغيل. بدون تثبيت، بدون صلاحيات مسؤول، يعمل بسلاسة على محرك أقراص USB.</p>
+          <p class="dl-desc">فكّ الضغط وشغّل التطبيق. يعمل من ذاكرة USB دون تثبيت أو صلاحيات مسؤول. وهو أيضًا غير موقّع رقميًا.</p>
           <a class="btn btn-ghost" data-auto-href="portable" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.6.0/WhisperTranscriberSuite-Portable-Windows-v2.6.0.zip" rel="noopener">احصل على ملف ZIP</a>
         </article>
-        <article class="dl-card sr" data-os="mac" data-tilt-card>
+        <p class="usage-note">يرسل التطبيق الكامل إحصاءات الاستخدام افتراضيًا. ولا تتضمن هذه الإحصاءات أي صوت أو نص مفرّغ. أوقف إرسالها من «تعليمات ← إحصاءات الاستخدام».</p>
+        <div class="store-edition">
+          <a href="https://apps.microsoft.com/detail/9P2LJD875RBF" rel="noopener"><img src="/assets/microsoft-store.svg" alt="Microsoft Store" translate="no" width="132" height="36"></a>
+          <p>تفضّل Microsoft Store؟ تجد فيه نسخة مجانية أصغر، معتمدة وموقّعة من Microsoft. تفرّغ الملفات والكلام المباشر باستخدام CPU، ولا تدعم روابط الفيديو أو تسريع GPU أو تمييز المتحدثين أو أدوات الذكاء الاصطناعي أو API. يشمل الاعتماد نسخة المتجر فقط. للحصول على التطبيق الكامل، استخدم المثبّت أعلاه.</p>
+        </div>
+        <article class="dl-card sr" id="mac-install" data-os="mac">
           <p class="dl-os"><svg class="i" aria-hidden="true"><use href="#i-apple"/></svg>macOS <span class="dl-badge" data-rec-badge hidden>موصى به لك</span></p>
+          <h3>التثبيت من Terminal</h3>
+          <p class="dl-desc">استخدم تطبيق Terminal أو نزّل صورة قرص. تتطلب أجهزة Mac بمعالج Intel الإصدار 12 أو أحدث من macOS، وتتطلب أجهزة Apple Silicon الإصدار 14 أو أحدث.</p>
+          <div class="code-box">
+            <button class="copy-btn" type="button" data-copy="#mac-cmd">نسخ</button>
+            <pre dir="ltr" tabindex="0" translate="no"><code id="mac-cmd">curl -fsSL https://whisper-transcriber-suite.com/install-mac.sh | bash</code></pre>
+          </div>
+          <p>ينزّل الأمر التطبيق من GitHub Releases وينسخه إلى مجلد «التطبيقات» ثم يفتحه. <a href="/install-mac.sh">اقرأ الكود المصدري لأمر التثبيت</a>. قد تعرض الإصدارات الأحدث من macOS تحذيرًا عند لصق أمر في Terminal.</p>
           <h3>صورة قرص <code>.dmg</code></h3>
           <p class="dl-size"><span data-auto="size-mac-arm64" dir="ltr">~280&nbsp;MB</span> · <span data-auto="size-mac-x64" dir="ltr">~306&nbsp;MB</span></p>
-          <p class="dl-desc">استخدم تطبيق Terminal أو نزّل صورة قرص. تتطلب أجهزة Mac بمعالج Intel الإصدار 12 أو أحدث من macOS، وتتطلب أجهزة Apple Silicon الإصدار 14 أو أحدث.</p>
-          <a class="btn btn-primary" href="#mac-install"><svg class="i" aria-hidden="true"><use href="#i-terminal"/></svg>تثبيت بسطر واحد</a>
+          <p class="dl-desc">لم تراجع Apple هذا الإصدار ولم تعتمده، لذا يمنع macOS تشغيل التطبيق لأول مرة بعد تثبيته من صورة القرص.</p>
+          <p class="dl-desc"><a href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/INSTALL.md#on-a-mac" rel="noopener">كيفية فتحه على Mac</a></p>
           <div class="dl-pair"><a class="btn btn-ghost" data-auto-href="mac-arm64" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.6.0/WhisperTranscriberSuite-v2.6.0-macOS-arm64.dmg" rel="noopener">Apple Silicon</a><a class="btn btn-ghost" data-auto-href="mac-x64" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.6.0/WhisperTranscriberSuite-v2.6.0-macOS-x64.dmg" rel="noopener">Intel</a></div>
         </article>
         <article class="dl-card dl-card-source sr" data-os="linux" data-tilt-card>
           <p class="dl-os"><svg class="i" aria-hidden="true"><use href="#i-terminal"/></svg>Linux والكود المصدري <span class="dl-badge" data-rec-badge hidden>موصى به لك</span></p>
           <h3>بناء من المصدر</h3>
           <p class="dl-size">Python 3.11+</p>
-          <pre class="dl-code"><code>git clone https://github.com/Milomilo777/whisper-transcriber-suite.git
+          <pre class="dl-code" tabindex="0" dir="ltr"><code>git clone https://github.com/Milomilo777/whisper-transcriber-suite.git
 cd whisper-transcriber-suite
 pip install -r requirements.txt
 python gui.py</code></pre>
           <a class="btn btn-ghost" href="https://github.com/Milomilo777/whisper-transcriber-suite#build-from-source" rel="noopener">دليل المصدر</a>
         </article>
       </div>
-      <p class="dl-note sr">تتوفر أيضًا نسخة مجانية لنظام Windows في <a href="https://apps.microsoft.com/detail/9P2LJD875RBF" rel="noopener">Microsoft Store</a>. وقد اجتازت هذه النسخة عملية الاعتماد التي تجريها Microsoft لتطبيقات المتجر، لكنها تتضمن ميزات أقل: لا تدعم روابط الفيديو عبر الإنترنت أو تسريع المعالجة باستخدام GPU أو وسوم المتحدثين. للحصول على التطبيق الكامل، استخدم أزرار التنزيل أعلاه.</p>
-      <div class="store-badge" translate="no">
-        <a href="https://apps.microsoft.com/detail/9P2LJD875RBF" rel="noopener">
-          <img src="/assets/microsoft-store.svg" alt="Microsoft Store" translate="no" width="132" height="36" loading="lazy">
-        </a>
-      </div>
-
-      <figure class="promo sr promo-after"><img src="/assets/promo/vise-still.webp" data-still="/assets/promo/vise-still.webp" data-anim="/assets/promo/vise.svg" alt="صورة متحركة: الكلمات في &quot;Sound in&quot; تتحول إلى نسخة نصية موقوتة لمتحدثين اثنين، محفوظة بصيغتي SRT وDOCX وPDF، دون حساب ودون رفع." width="1280" height="640" loading="lazy" decoding="async"></figure>
-      <div class="mac-install sr" id="mac-install">
-        <div class="mac-install-head">
-          <p class="dl-os"><svg class="i" aria-hidden="true"><use href="#i-apple"/></svg>macOS — تثبيت بسطر واحد</p>
-          <h3>الصقها في الطرفية. هذا كل شيء.</h3>
-          <p>ينزل الإصدار المناسب لجهاز Mac الخاص بك (Apple Silicon على macOS 14+، وإلا Intel عبر Rosetta)، وينسخ التطبيق إلى <code>Applications</code> ويفتحه. الملفات التي يجلبها <code>curl</code> لا يتم عزلها، لذلك لا يوجد تحذير "مطور غير معروف" يجب تجاوزه بالنقر عليه.</p>
-          <table class="mac-builds">
-            <thead><tr><th scope="col">Mac</th><th scope="col">أدنى إصدار من macOS</th><th scope="col">تنزيل</th></tr></thead>
-            <tbody>
-              <tr><th scope="row"><bdi dir="ltr" translate="no">Intel</bdi></th><td><bdi dir="ltr" translate="no">macOS 12+</bdi></td><td><bdi dir="ltr" translate="no">x64 DMG</bdi></td></tr>
-              <tr><th scope="row"><bdi dir="ltr" translate="no">Apple Silicon</bdi></th><td><bdi dir="ltr" translate="no">macOS 14+</bdi></td><td><bdi dir="ltr" translate="no">arm64 DMG</bdi></td></tr>
-            </tbody>
-          </table>
-        </div>
-        <div class="code-box">
-          <button class="copy-btn" type="button" data-copy="#mac-cmd">نسخ</button>
-          <pre><code id="mac-cmd" data-auto="mac-oneliner">(D="/Applications/Whisper Transcriber Suite.app"; B=""; L="/Applications/.wts-install-lock"; owned=""; running() { pgrep -x "Whisper Transcriber Suite" &gt;/dev/null || pgrep -f "^$D/Contents/MacOS/" &gt;/dev/null; }; if running; then echo "Quit Whisper Transcriber Suite before updating."; else A=x64; [ "$(uname -m)" = arm64 ] &amp;&amp; [ "$(sw_vers -productVersion | cut -d. -f1)" -ge 14 ] &amp;&amp; A=arm64; S="$(mktemp -d /Applications/.wts-update.XXXXXX)" || exit 1; cleanup() { trap "" HUP INT TERM; if [ -n "$B" ] &amp;&amp; [ -d "$B/Whisper Transcriber Suite.app" ] &amp;&amp; [ ! -e "$D" ] &amp;&amp; [ ! -L "$D" ]; then mv "$B/Whisper Transcriber Suite.app" "$D" || echo "Restore the previous app from $B"; fi; if [ -n "$owned" ]; then rmdir "$L"; fi; hdiutil detach -quiet "$S/disk" 2&gt;/dev/null; rm -f "$S/wts.dmg"; rm -rf "$S/Whisper Transcriber Suite.app"; rmdir "$S"; }; trap cleanup EXIT; trap 'exit 1' HUP INT TERM; curl -fL -o "$S/wts.dmg" "https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.6.0/WhisperTranscriberSuite-v2.6.0-macOS-$A.dmg" &amp;&amp; hdiutil attach -nobrowse -quiet -mountpoint "$S/disk" "$S/wts.dmg" &amp;&amp; cp -R "$S/disk/Whisper Transcriber Suite.app" "$S/" &amp;&amp; hdiutil detach -quiet "$S/disk" &amp;&amp; { mkdir "$L" || { echo "Update locked. Check for another installer before retrying."; exit 1; }; owned=1; } &amp;&amp; { if running; then echo "Quit Whisper Transcriber Suite before updating."; exit 1; fi; } &amp;&amp; { [ ! -e "$D" ] || { B="$(mktemp -d "$HOME/.Trash/wts-replaced.XXXXXX")" &amp;&amp; mv "$D" "$B/"; }; } &amp;&amp; if mv "$S/Whisper Transcriber Suite.app" "$D"; then open "$D"; else exit 1; fi; fi)</code></pre>
-        </div>
-        <p class="mac-note">تفضل الطريقة المعتادة؟ افتح <code>.dmg</code> واسحب التطبيق إلى Applications؛ ثم يتطلب التشغيل الأول النقر بزر الفأرة الأيمن ← <b>فتح</b> (macOS 14 والإصدارات الأقدم) أو إعدادات النظام ← الخصوصية والأمان ← <b>فتح على أي حال</b> (macOS 15+).</p>
-      </div>
       <p class="dl-note sr">لست جاهزًا للتثبيت؟ <a href="/ar/try/">جرّب ملفًا قصيرًا في متصفحك</a> أولًا. كل الإصدارات مع ملاحظاتها على <a href="https://github.com/Milomilo777/whisper-transcriber-suite/releases" rel="noopener">GitHub Releases</a>. <a href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/INSTALL.md" rel="noopener">دليل التثبيت</a>.</p>
+    </div>
+  </section>
+
+  <section class="user-notes" aria-labelledby="user-notes-title">
+    <div class="wrap">
+      <h2 id="user-notes-title">تعليقات من GitHub</h2>
+      <div class="notes">
+        <figure translate="no" lang="en" dir="ltr">
+          <blockquote cite="https://github.com/Milomilo777/whisper-transcriber-suite/discussions/18"><p>Thanks for Whisper Transcriber Suite, works good for live transcription.</p></blockquote>
+          <figcaption><a href="https://github.com/Milomilo777/whisper-transcriber-suite/discussions/18" rel="noopener">dulatyessimov</a>, <time datetime="2026-11">November 2026</time></figcaption>
+        </figure>
+        <figure translate="no" lang="en" dir="ltr">
+          <blockquote cite="https://github.com/Milomilo777/whisper-transcriber-suite/issues/7#issuecomment-6098654542"><p>GPU detection is now working perfectly in v2.0.0, and Faster-Whisper runs on my RTX 5060 using CUDA float16.</p></blockquote>
+          <figcaption><a href="https://github.com/Milomilo777/whisper-transcriber-suite/issues/7#issuecomment-6098654542" rel="noopener">razzthefreak-cmyk</a>, <time datetime="2026-10">October 2026</time></figcaption>
+        </figure>
+      </div>
     </div>
   </section>
 
@@ -1119,7 +943,8 @@ python gui.py</code></pre>
       <header class="section-head sr">
         <p class="eyebrow">مقارنة</p>
         <h2 id="compare-title">كيف يقارن بتطبيقات Whisper الأخرى؟</h2>
-        <p class="section-lede"><a href="/compare/" hreflang="en">المقارنة الكاملة (بالإنجليزية)</a></p>
+        <p class="section-lede"><a href="/compare/" hreflang="en">المقارنة الكاملة</a></p>
+        <p class="table-hint">مرّر أفقيًا لرؤية التطبيقات الأربعة كلها.</p>
       </header>
       <div class="table-wrap sr" tabindex="0" role="region" aria-labelledby="compare-title">
         <table class="compare-table" aria-describedby="compare-note">
@@ -1129,29 +954,19 @@ python gui.py</code></pre>
           <tbody>
             <tr><th scope="row">السعر، الترخيص</th><td>مجاني، BSD-3-Clause</td><td>مجاني، MIT</td><td>مجاني، MIT</td><td>مجاني، MIT</td></tr>
             <tr><th scope="row">التنزيلات</th><td>مثبت Windows وملف ZIP محمول، macOS (Apple silicon، Intel)؛ Linux من المصدر</td><td>Windows: مثبّت وملف ZIP · macOS · Linux</td><td>Windows: مثبّت · macOS · Linux</td><td>Windows: مثبّت · macOS · Linux</td></tr>
-            <tr><th scope="row">تفريغ دون اتصال</th><td>نعم</td><td>نعم</td><td>نعم</td><td>نعم</td></tr>
-            <tr><th scope="row">تفريغ ملفات دفعة واحدة</th><td>نعم</td><td>نعم</td><td>نعم</td><td>نعم</td></tr>
             <tr><th scope="row">تسريع GPU</th><td><bdi dir="ltr" translate="no">NVIDIA (CUDA); Apple Silicon (MLX)</bdi></td><td><bdi dir="ltr" translate="no">NVIDIA (CUDA), Vulkan, Metal</bdi></td><td>NVIDIA، AMD، Intel (Vulkan / CoreML)</td><td>NVIDIA (CUDA)، Apple silicon، Vulkan</td></tr>
             <tr><th scope="row">وسوم المتحدثين</th><td>نعم</td><td>حسب المحرّك</td><td>نعم</td><td>نعم</td></tr>
             <tr><th scope="row">YouTube كمصدر</th><td>تنزيل وتفريغ</td><td>بث من الرابط</td><td>تفريغ من الرابط</td><td>تفريغ من الرابط</td></tr>
             <tr><th scope="row">صيغ التصدير</th><td><bdi dir="ltr" translate="no">SRT, VTT, DOCX, PDF + 10</bdi></td><td><bdi dir="ltr" translate="no">SRT, VTT, ASS</bdi></td><td><bdi dir="ltr" translate="no">SRT, VTT, DOCX, PDF</bdi></td><td><bdi dir="ltr" translate="no">SRT, VTT, TXT, DOCX</bdi></td></tr>
-            <tr><th scope="row">مثبت Windows موقع</th><td>لا</td><td>غير مذكور</td><td>نعم، حسب وثائقه</td><td>لا</td></tr>
+            <tr><th scope="row">مثبّت مباشر موقّع رقميًا</th><td>لا (نعم للنسخة الأصغر من Microsoft Store)</td><td>غير مذكور</td><td>نعم، حسب وثائقه</td><td>لا</td></tr>
+            <tr><th scope="row">نسخة Microsoft Store</th><td>نعم، النسخة الأصغر</td><td>—</td><td>—</td><td>—</td></tr>
             <tr><th scope="row">لغات الواجهة</th><td>42</td><td>36</td><td>22</td><td>15</td></tr>
-            <tr><th scope="row">واجهة بالفارسية</th><td>نعم</td><td>نعم</td><td>—</td><td>—</td></tr>
             <tr><th scope="row">تخطيط من اليمين إلى اليسار</th><td>نعم</td><td>—</td><td>—</td><td>—</td></tr>
             <tr><th scope="row">تسميات توضيحية مباشرة</th><td>نعم</td><td>—</td><td>—</td><td>نعم</td></tr>
-            <tr><th scope="row">اختيار مسار الصوت</th><td>نعم</td><td>نعم</td><td>—</td><td>—</td></tr>
-            <tr><th scope="row">استعادة الوسائط التالفة</th><td>نعم</td><td>—</td><td>—</td><td>—</td></tr>
-            <tr><th scope="row">تحرير النص المفرّغ</th><td>نعم</td><td>نعم</td><td>—</td><td>نعم</td></tr>
-            <tr><th scope="row">مقارنة نتيجة إعادة التفريغ</th><td>نعم</td><td>—</td><td>—</td><td>—</td></tr>
-            <tr><th scope="row">مساعدو الذكاء الاصطناعي عبر MCP محلي</th><td>نعم</td><td>—</td><td>—</td><td>—</td></tr>
-            <tr><th scope="row">حد حرارة GPU</th><td><bdi dir="ltr" translate="no">NVIDIA</bdi></td><td>—</td><td>—</td><td>—</td></tr>
-            <tr><th scope="row" translate="no">Obsidian / n8n</th><td>نعم</td><td>—</td><td>—</td><td>—</td></tr>
-            <tr><th scope="row">خادم مدمج</th><td>ويب وواجهة API</td><td>—</td><td><bdi dir="ltr" translate="no">HTTP API</bdi></td><td>—</td></tr>
           </tbody>
         </table>
       </div>
-      <p class="compare-note" id="compare-note">تم التحقق في <time dir="ltr" datetime="2026-12-12">2026-12-12</time>. تشير الشرطة إلى ميزة تعذّر التحقق منها. راجع <a href="/compare/" hreflang="en">المصادر الرسمية</a>.</p>
+      <p class="compare-note" id="compare-note">جرى التحقق من التوقيع الرقمي على Windows ونسخ Microsoft Store في <time dir="ltr" datetime="2026-12-19">2026-12-19</time>، ومن بقية الصفوف في <time dir="ltr" datetime="2026-12-12">2026-12-12</time>. تشير الشرطة إلى ميزة لم نتمكن من التحقق منها. راجع <a href="/compare/" hreflang="en">المصادر الرسمية</a>.</p>
     </div>
   </section>
 
@@ -1164,24 +979,24 @@ python gui.py</code></pre>
         <p class="section-lede">هل لديك شيء آخر في ذهنك؟ اسأل في <a href="https://github.com/Milomilo777/whisper-transcriber-suite/discussions" rel="noopener">مناقشات GitHub</a>.</p>
       </header>
       <div class="faq-list sr">
-        <article class="qa"><h3>كيف أعثر على تسجيل بعد حدوث تعطّل؟</h3><div class="faq-a"><p>افتح «مباشر» للعثور على النص المحفوظ أو إنشاء نسخة من الصوت للتفريغ.</p></div></article>
-        <article class="qa"><h3>ماذا لو نفدت ذاكرة حاسوبي؟</h3><div class="faq-a"><p>إذا كان الخيار متاحًا، فأعد المحاولة باستخدام نموذج أصغر. سيبقى النص الذي حفظته كما هو.</p></div></article>
-        <article class="qa"><h3>هل Whisper Transcriber Suite مجاني؟</h3><div class="faq-a"><p>نعم. التطبيق مجاني بموجب ترخيص BSD-3-Clause. نزّل النموذج عند أول استخدام، ثم انسخ الصوت إلى نص دون اتصال.</p></div></article>
-        <article class="qa"><h3>هل يقوم برفع صوتي أو فيديو إلى أي مكان؟</h3><div class="faq-a"><p>لا تُرفع الملفات افتراضيًا. يُرسل الصوت عند استخدام النسخ السحابي. <b>ملف ← العمل دون اتصال</b> يُعطّل ميزات الإنترنت والطلبات التلقائية.</p></div></article>
-        <article class="qa"><h3>ما هي الأنظمة الأساسية التي يعمل عليها؟</h3><div class="faq-a"><p>Windows وmacOS وLinux. التنزيلات المنشورة هي مثبت لـ Windows، وملف ZIP محمول لـ Windows، وملف DMG لـ macOS؛ أما Linux فيعمل من المصدر.</p></div></article>
-        <article class="qa"><h3>هل التطبيق متوفر في Microsoft Store؟</h3><div class="faq-a"><p>نعم. اجتازت نسخة مجانية لنظام Windows عملية الاعتماد التي تجريها Microsoft لتطبيقات المتجر، ولا يشمل هذا الاعتماد إلا تلك النسخة. وهي تحوّل الملفات المحلية والكلام المباشر إلى نص باستخدام CPU. ولا تدعم روابط الفيديو عبر الإنترنت أو تسريع المعالجة باستخدام GPU أو وسوم المتحدثين أو أدوات الذكاء الاصطناعي أو API. للحصول على التطبيق الكامل، استخدم أزرار التنزيل على هذا الموقع.</p></div></article>
-        <article class="qa"><h3>ما هي صيغ ملفات التفريغ التي يمكنه إنتاجها؟</h3><div class="faq-a"><p><code>srt</code> <code>vtt</code> <code>ass</code> <code>tsv</code> <code>txt</code> <code>json</code> <code>lrc</code> <code>md</code> <code>docx</code> <code>pdf</code>، بالإضافة إلى oTranscribe وELAN وInqScribe وExpress Scribe.</p></div></article>
-        <article class="qa"><h3>هل يمكنه تحديد من يتحدث؟</h3><div class="faq-a"><p>نعم — تفريق المتحدثين اختياري ("تحديد المتحدثين")، مع طوابع زمنية لكل كلمة وقص النطاق الزمني.</p></div></article>
-        <article class="qa"><h3>هل يمكنه تفريغ صوت الميكروفون المباشر أو صوت النظام؟</h3><div class="faq-a"><p>نعم، من تبويب Live — ميكروفون أو صوت النظام، يتم التفريغ الصوتي أثناء الحدوث.</p></div></article>
-        <article class="qa"><h3>هل يمكنه تنزيل وتفريغ مقاطع الفيديو عبر الإنترنت، مثل YouTube؟</h3><div class="faq-a"><p>نعم، أي موقع يدعمه yt-dlp، مع خطوة اختيارية للتفريغ عند الانتهاء.</p></div></article>
-        <article class="qa"><h3>هل يمكنه تلخيص ملف التفريغ، أو استخراج العناصر الإجرائية، أو الإجابة عن أسئلة حوله؟</h3><div class="faq-a"><p>نعم، عبر تبويب أدوات الذكاء الاصطناعي الاختياري في عارض النسخ النصية — تلخيص، وعناصر إجراءات، وطرح أسئلة، وتمرير ترجمة لكل قسم يكتب <code>.srt</code> ثنائي اللغة. وهو متوقف افتراضياً.</p></div></article>
-        <article class="qa"><h3>هل يمكنه استنساخ صوت وجعله ينطق نصًا جديدًا؟</h3><div class="faq-a"><p>نعم، عبر تبويب Clone Your Voice الاختياري، باستخدام OmniVoice (Apache-2.0) بالكامل على جهازك. متوقف افتراضياً؛ اختره وقت التثبيت، ويجب أن تؤكد أن لديك إذناً لاستنساخ الصوت المرجعي.</p></div></article>
-        <article class="qa"><h3>كيف يختلف هذا عن استدعاء Whisper API مباشرة؟</h3><div class="faq-a"><p>يقوم بتشغيل النموذج محلياً عبر faster-whisper افتراضياً، لذلك لا توجد تكلفة API لكل دقيقة ولا يخرج أي صوت من جهازك — إلا إذا اخترت صراحة إحدى الخلفيتين السحابيتين.</p></div></article>
-        <article class="qa"><h3>هل يمكن لعدة أشخاص على نفس الشبكة استخدامه دون تثبيته على كل جهاز؟</h3><div class="faq-a"><p>نعم — وضع الوصول عبر الويب/الشبكة المحلية (LAN) يحول هذا الجهاز إلى صفحة تفريغ صوتي يمكن للأجهزة الأخرى على الشبكة استخدامها.</p></div></article>
-        <article class="qa"><h3>ما الجديد في الإصدار 2.3؟</h3><div class="faq-a"><p>يتيح زر الكرة الأرضية أعلى علامات التبويب تغيير لغة الواجهة، وأصبحت الفارسية والعربية والعبرية تعمل على macOS أيضًا. على أجهزة Mac المزودة بشرائح M-series، يعمل Whisper على GPU عبر تقنية MLX من Apple. يمكن حفظ النصوص المفرّغة كملحوظات في Obsidian أو إرسالها إلى webhook مثل n8n. يحمي الخادم المدمج عمليات تنزيل الروابط ويبطئ محاولات إدخال كلمات المرور الخاطئة. لا تؤدي التنزيلات إلى استبدال ملف يحمل الاسم نفسه، وتظل التسميات التوضيحية المباشرة محفوظة حتى عند تعطل التطبيق، ويمكن الوصول إلى Groq بنقرة واحدة من <em>متقدم → AI</em>. تم إصلاح أكثر من 107 أخطاء برمجية. أضاف الإصدار 2.2 خيارات الدقة Fast وBalanced وBest، ونماذج مدرّبة على لغة واحدة، والوصول عبر الهاتف باستخدام رمز QR، ونافذة باتجاه من اليمين إلى اليسار على Windows، و<a href="/ar/try/">صفحة لتفريغ ملف قصير في متصفحك</a>. وأضاف الإصدار 2.1 واجهة بـ 42 لغة، وتسميات موثوقة للمتحدثين، وحفظًا أكثر أمانًا. أما الإصدار 2.0 فأضاف عرض السرعة والوقت المتبقي لقائمة الانتظار، وإنشاء فيديو مترجم من رابط، وحفظ النصوص المفرّغة في صفحة ويب واحدة تعمل دون اتصال، ووضع Work offline القابل للتحقق، والترجمة إلى الإنجليزية. اطّلع على <a href="#release-history-title">الجديد في 2.3</a> و<a href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/CHANGELOG.md" rel="noopener">سجل التغييرات</a>.</p></div></article>
-        <article class="qa"><h3>هل يمكنه تحويل رابط فيديو إلى فيديو مع ترجمة مصاحبة؟</h3><div class="faq-a"><p>نعم. في تبويب تنزيل مقاطع الفيديو، حدد <b>إنشاء فيديو بترجمة مصاحبة</b>: يقوم التطبيق بتنزيل الفيديو، وتفريغه صوتياً باستخدام Whisper، وحرق الترجمات المصاحبة باستخدام ffmpeg، مما ينتج عنه ملف يحمل اسم الفيديو بامتداد <code>-subbed.mp4</code>. يتم الاحتفاظ بالتنزيل والنسخة النصية، ولا يتم استبدال ملف <code>-subbed.mp4</code> الموجود أبداً.</p></div></article>
-        <article class="qa"><h3>هل يمكنني إبقاء التطبيق غير متصل بالشبكة تمامًا؟</h3><div class="faq-a"><p>يمنع خيار <b>ملف ← العمل دون اتصال</b> استخدام الميزات المتصلة بالإنترنت وإجراء الفحوصات التلقائية. للتأكد، اختر <em>التحقق من عدم الاتصال الآن</em>. يمكن أن تظل المشاركة عبر الشبكة المحلية مفعّلة. عند الاتصال بالإنترنت، يتحقق التطبيق الكامل أيضًا من الإعدادات والتحديثات ويرسل إحصاءات الاستخدام افتراضيًا (تعليمات ← إحصاءات الاستخدام). أما نسخة Microsoft Store فلا تجري بنفسها أي فحوصات للإعدادات أو التحديثات، ولا ترسل إحصاءات الاستخدام إلا إذا فعّلت هذه الميزة.</p><p>تعليمات ← فحص الخصوصية… (سجل الشبكة)</p></div></article>
-        <article class="qa"><h3>كيف أتواصل مع المشروع؟</h3><div class="faq-a"><p>تذهب الأخطاء وطلبات الميزات إلى <a href="https://github.com/Milomilo777/whisper-transcriber-suite/issues" rel="noopener">مشكلات GitHub</a>، والأسئلة إلى <a href="https://github.com/Milomilo777/whisper-transcriber-suite/discussions" rel="noopener">المناقشات</a>، وأي شيء آخر عبر البريد الإلكتروني (يظهر العنوان عند الطلب في <a href="#contact">قسم الاتصال</a>). تمر تقارير الأمان عبر الإبلاغ عن الثغرات الخاص بـ GitHub.</p></div></article>
+        <details><summary>هل Whisper Transcriber Suite مجاني؟</summary><div class="faq-a"><p>نعم. التطبيق مجاني بموجب ترخيص BSD-3-Clause. نزّل النموذج عند أول استخدام، ثم انسخ الصوت إلى نص دون اتصال.</p></div></details>
+        <details><summary>هل يقوم برفع صوتي أو فيديو إلى أي مكان؟</summary><div class="faq-a"><p>لا يُرفع الصوت عند التفريغ المحلي. تتلقى محركات التفريغ السحابية الاختيارية الصوت. يرسل التطبيق الكامل إحصاءات الاستخدام افتراضيًا. ولا تتضمن هذه الإحصاءات أي صوت أو نص مفرّغ. أوقف إرسالها من «تعليمات ← إحصاءات الاستخدام».</p></div></details>
+        <details><summary>هل تثبيته آمن؟</summary><div class="faq-a"><p>الكود المصدري والبلاغات وسجل التغييرات متاحة للجميع. تُجرى اختبارات آلية على Windows وLinux. مثبّت Windows المتاح للتنزيل المباشر غير موقّع رقميًا، لذا قد يعرض SmartScreen تحذيرًا. أما النسخة الأصغر المتاحة في Microsoft Store فموقّعة من Microsoft.</p></div></details>
+        <details><summary>هل التطبيق متوفر في Microsoft Store؟</summary><div class="faq-a"><p>نعم. اجتازت نسخة مجانية لنظام Windows عملية الاعتماد التي تجريها Microsoft لتطبيقات المتجر، ولا يشمل هذا الاعتماد إلا تلك النسخة. وهي تحوّل الملفات المحلية والكلام المباشر إلى نص باستخدام CPU. ولا تدعم روابط الفيديو عبر الإنترنت أو تسريع المعالجة باستخدام GPU أو وسوم المتحدثين أو أدوات الذكاء الاصطناعي أو API. للحصول على التطبيق الكامل، استخدم أزرار التنزيل على هذا الموقع.</p></div></details>
+        <details><summary>ما هي الأنظمة الأساسية التي يعمل عليها؟</summary><div class="faq-a"><p>Windows وmacOS وLinux. التنزيلات المنشورة هي مثبت لـ Windows، وملف ZIP محمول لـ Windows، وملف DMG لـ macOS؛ أما Linux فيعمل من المصدر.</p></div></details>
+        <details><summary>ما هي صيغ ملفات التفريغ التي يمكنه إنتاجها؟</summary><div class="faq-a"><p>SRT وVTT وASS وTSV وTXT وJSON وLRC وMarkdown وDOCX وPDF، بالإضافة إلى oTranscribe وELAN وInqScribe وExpress Scribe.</p></div></details>
+        <details><summary>هل يمكنه تحديد من يتحدث؟</summary><div class="faq-a"><p>نعم. فعّل «تحديد المتحدثين» لتمييزهم (فصل المتحدثين)، مع طوابع زمنية لكل كلمة وإمكانية الاقتصار على نطاق زمني محدد.</p></div></details>
+        <details><summary>هل يمكنه تفريغ صوت الميكروفون المباشر أو صوت النظام؟</summary><div class="faq-a"><p>نعم، من تبويب Live — ميكروفون أو صوت النظام، يتم التفريغ الصوتي أثناء الحدوث.</p></div></details>
+        <details><summary>هل يمكنه تنزيل وتفريغ مقاطع الفيديو عبر الإنترنت، مثل YouTube؟</summary><div class="faq-a"><p>نعم، أي موقع يدعمه yt-dlp، مع خطوة اختيارية للتفريغ عند الانتهاء.</p></div></details>
+        <details><summary>هل يمكنه تلخيص ملف التفريغ، أو استخراج العناصر الإجرائية، أو الإجابة عن أسئلة حوله؟</summary><div class="faq-a"><p>نعم، عبر علامة تبويب أدوات الذكاء الاصطناعي الاختيارية في عارض التفريغ: التلخيص، والعناصر الإجرائية، وطرح الأسئلة، ومرحلة ترجمة لكل مقطع تُنشئ ملف SRT ثنائي اللغة. وهي متوقفة افتراضيًا.</p></div></details>
+        <details><summary>هل يمكنه استنساخ صوت وجعله ينطق نصًا جديدًا؟</summary><div class="faq-a"><p>نعم، عبر تبويب Clone Your Voice الاختياري، باستخدام OmniVoice (Apache-2.0) بالكامل على جهازك. متوقف افتراضياً؛ اختره وقت التثبيت، ويجب أن تؤكد أن لديك إذناً لاستنساخ الصوت المرجعي.</p></div></details>
+        <details><summary>كيف يختلف هذا عن استدعاء Whisper API مباشرة؟</summary><div class="faq-a"><p>يقوم بتشغيل النموذج محلياً عبر faster-whisper افتراضياً، لذلك لا توجد تكلفة API لكل دقيقة ولا يخرج أي صوت من جهازك — إلا إذا اخترت صراحة إحدى الخلفيتين السحابيتين.</p></div></details>
+        <details><summary>هل يمكن لعدة أشخاص على نفس الشبكة استخدامه دون تثبيته على كل جهاز؟</summary><div class="faq-a"><p>نعم — وضع الوصول عبر الويب/الشبكة المحلية (LAN) يحول هذا الجهاز إلى صفحة تفريغ صوتي يمكن للأجهزة الأخرى على الشبكة استخدامها.</p></div></details>
+        <details><summary>هل يمكنه تحويل رابط فيديو إلى فيديو مع ترجمة مصاحبة؟</summary><div class="faq-a"><p>نعم. في تبويب تنزيل مقاطع الفيديو، حدد <b>إنشاء فيديو بترجمة مصاحبة</b>: يقوم التطبيق بتنزيل الفيديو، وتفريغه صوتياً باستخدام Whisper، وحرق الترجمات المصاحبة باستخدام ffmpeg، مما ينتج عنه ملف يحمل اسم الفيديو بامتداد <code>-subbed.mp4</code>. يتم الاحتفاظ بالتنزيل والنسخة النصية، ولا يتم استبدال ملف <code>-subbed.mp4</code> الموجود أبداً.</p></div></details>
+        <details><summary>ما الذي يعطّله «العمل دون اتصال»؟</summary><div class="faq-a"><p>يمنع خيار <b>ملف ← العمل دون اتصال</b> استخدام الميزات المتصلة بالإنترنت وإجراء الفحوصات التلقائية. للتأكد، اختر <em>التحقق من عدم الاتصال الآن</em>. يمكن أن تظل المشاركة عبر الشبكة المحلية مفعّلة. عند الاتصال بالإنترنت، يتحقق التطبيق الكامل أيضًا من الإعدادات والتحديثات ويرسل إحصاءات الاستخدام افتراضيًا (تعليمات ← إحصاءات الاستخدام). أما نسخة Microsoft Store فلا تجري بنفسها أي فحوصات للإعدادات أو التحديثات، ولا ترسل إحصاءات الاستخدام إلا إذا فعّلت هذه الميزة.</p></div></details>
+        <details><summary>كيف أتواصل مع المشروع؟</summary><div class="faq-a"><p>تذهب الأخطاء وطلبات الميزات إلى <a href="https://github.com/Milomilo777/whisper-transcriber-suite/issues" rel="noopener">مشكلات GitHub</a>، والأسئلة إلى <a href="https://github.com/Milomilo777/whisper-transcriber-suite/discussions" rel="noopener">المناقشات</a>، وأي شيء آخر عبر البريد الإلكتروني (يظهر العنوان عند الطلب في <a href="#contact">قسم الاتصال</a>). تمر تقارير الأمان عبر الإبلاغ عن الثغرات الخاص بـ GitHub.</p></div></details>
+        <details><summary>كيف أعثر على تسجيل بعد حدوث تعطّل؟</summary><div class="faq-a"><p>افتح «مباشر» للعثور على النص المحفوظ أو إنشاء نسخة من الصوت للتفريغ.</p></div></details>
+        <details><summary>ماذا لو نفدت ذاكرة حاسوبي؟</summary><div class="faq-a"><p>إذا كان الخيار متاحًا، فأعد المحاولة باستخدام نموذج أصغر. سيبقى النص الذي حفظته كما هو.</p></div></details>
       </div>
     </div>
   </section>
@@ -1192,6 +1007,7 @@ python gui.py</code></pre>
       <header class="section-head sr">
         <p class="eyebrow">التواصل والدعم</p>
         <h2 id="contact-title">تحدث إلينا. <span class="h2-soft">ساعدنا على النمو.</span></h2>
+        <p class="section-lede">يتولى صيانته مطوّر مستقل واحد</p>
       </header>
       <div class="contact-grid">
         <div class="contact-card sr" data-tilt-card data-contact>
@@ -1233,7 +1049,7 @@ python gui.py</code></pre>
   <div class="wrap footer-row">
     <div class="footer-brand">
       <a class="brand" href="#top" aria-label="Whisper Transcriber Suite — الصفحة الرئيسية"><img class="brand-logo" src="/assets/logo.svg" alt="" width="30" height="30"><span class="brand-name">Whisper Transcriber Suite</span></a>
-      <p class="muted">يُدار بواسطة مطور مستقل واحد، <a href="https://github.com/translation-robot" rel="noopener">translation-robot</a>. المصدر مرخص بموجب BSD-3-Clause.</p>
+      <p class="muted">يتولى صيانته مطوّر مستقل واحد. الكود المصدري مرخّص بموجب BSD-3-Clause.</p>
       <p class="muted"><a href="#contact">تواصل معنا</a></p>
       <p class="site-stats" data-site-stats hidden><span data-stat="visits" hidden><strong></strong> زيارة</span><span data-stat="downloads" hidden><strong></strong> تنزيل</span></p>
       <p class="muted small mt-note">تمت ترجمة هذه الصفحة من الإنجليزية بواسطة آلة ومراجعتها بواسطة آلة أخرى. هل هناك شيء يبدو غير صحيح؟ <a href="https://github.com/Milomilo777/whisper-transcriber-suite/issues" rel="noopener">أخبرنا على GitHub</a>.</p>
@@ -1268,8 +1084,6 @@ python gui.py</code></pre>
   "Could not load it. Try again": "تعذر تحميله. حاول مرة أخرى",
   "so the words appear as you speak": "لتظهر الكلمات أثناء كلامك",
   "cuts land on natural pauses": "تقع القطع عند الوقفات الطبيعية",
-  "and no word is ever split in two": "ولا يتم تقسيم أي كلمة إلى قسمين",
-  "Your audio stays on your computer.": "يبقى الصوت الخاص بك على جهازك.",
   "No account. No per-minute cost.": "بدون حساب. بدون تكلفة لكل دقيقة.",
   "Whisper runs on your own computer.": "يعمل Whisper على جهازك الخاص.",
   "Fourteen formats, one click.": "أربعة عشر تنسيقًا، نقرة واحدة.",
@@ -1277,8 +1091,10 @@ python gui.py</code></pre>
   "Copied": "تم النسخ"
 }
 </script>
-<script src="/js/main.js?v=20261212b" defer></script>
+<script src="/js/main.js?v=20261219home" defer></script>
 <script src="/js/lang.js?v=20261212home" defer></script>
-<script src="/js/tour.js?v=20261031a" defer></script>
+<dialog class="cinema" aria-labelledby="film-title">
+  <div><strong id="film-title"></strong><form method="dialog"><button type="submit" autofocus>إغلاق</button></form></div>
+</dialog>
 </body>
 </html>

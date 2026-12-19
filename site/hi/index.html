@@ -62,7 +62,7 @@
 
 <meta property="og:type" content="website">
 <meta property="og:title" content="Whisper Transcriber Suite — मुफ़्त, ऑफ़लाइन ऑडियो और वीडियो ट्रांसक्रिप्शन">
-<meta property="og:description" content="OpenAI Whisper को लोकल चलाता है। आपका ऑडियो आपके कंप्यूटर पर ही रहता है, किसी अकाउंट की ज़रूरत नहीं है। 14 आउटपुट फ़ॉर्मेट, लाइव ट्रांसक्रिप्शन, स्पीकर लेबल, YouTube डाउनलोड। Windows, macOS और Linux के लिए मुफ़्त, BSD-3-Clause।">
+<meta property="og:description" content="Windows, macOS या Linux पर ऑडियो और वीडियो से टेक्स्ट और SRT सबटाइटल बनाएँ। अपने कंप्यूटर पर ट्रांसक्रिप्शन के लिए अकाउंट की ज़रूरत नहीं और ऑडियो अपलोड नहीं होता।">
 <meta property="og:url" content="https://whisper-transcriber-suite.com/hi/">
 <meta property="og:image" content="https://whisper-transcriber-suite.com/assets/social-card-2026-09b.png">
 <meta property="og:image:width" content="1200">
@@ -72,7 +72,7 @@
 <meta property="og:locale" content="hi_IN">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Whisper Transcriber Suite — मुफ़्त, ऑफ़लाइन ऑडियो और वीडियो ट्रांसक्रिप्शन">
-<meta name="twitter:description" content="OpenAI Whisper को लोकल चलाता है। आपका ऑडियो आपके कंप्यूटर पर ही रहता है, किसी अकाउंट की ज़रूरत नहीं है। 14 आउटपुट फ़ॉर्मेट, लाइव ट्रांसक्रिप्शन, स्पीकर लेबल, YouTube डाउनलोड।">
+<meta name="twitter:description" content="Windows, macOS या Linux पर ऑडियो और वीडियो से टेक्स्ट और SRT सबटाइटल बनाएँ। अपने कंप्यूटर पर ट्रांसक्रिप्शन के लिए अकाउंट की ज़रूरत नहीं और ऑडियो अपलोड नहीं होता।">
 <meta name="twitter:image" content="https://whisper-transcriber-suite.com/assets/social-card-2026-09b.png">
 
 <link rel="icon" href="/assets/logo.svg" type="image/svg+xml">
@@ -82,7 +82,7 @@
 
 <link rel="preload" href="/assets/shots/transcribe.webp" as="image" type="image/webp" imagesrcset="/assets/shots/transcribe-640.webp 640w, /assets/shots/transcribe.webp 1180w" imagesizes="(max-width: 1080px) 72vw, 480px">
 <script src="/js/motion-init.js?v=20260927b"></script>
-<link rel="stylesheet" href="/styles.css?v=20261219storebadge">
+<link rel="stylesheet" href="/styles.css?v=20261219home">
 
 <script type="application/ld+json">
 {
@@ -143,7 +143,7 @@
         "faster-whisper, whisper.cpp या NVIDIA Parakeet के साथ ऑफ़लाइन स्पीच-टू-टेक्स्ट",
         "SRT, VTT, DOCX और PDF सहित 14 ट्रांसक्रिप्ट फ़ॉर्मेट",
         "लाइव माइक्रोफ़ोन और सिस्टम-ऑडियो ट्रांसक्रिप्शन",
-        "हर शब्द के टाइमस्टैम्प के साथ स्पीकर डायराइज़ेशन",
+        "वक्ताओं की पहचान (speaker diarization) और हर शब्द के टाइमस्टैम्प",
         "रोकें, फिर से शुरू करने और दोबारा चलाने के साथ बैच कतार",
         "किसी भी yt-dlp समर्थित साइट से वीडियो और ऑडियो डाउनलोड",
         "अनुकूली डिनॉइज़",
@@ -241,22 +241,6 @@
   "mainEntity": [
     {
       "@type": "Question",
-      "name": "क्रैश के बाद मैं रिकॉर्डिंग कैसे खोजूँ?",
-      "acceptedAnswer": {
-        "@type": "Answer",
-        "text": "सहेजा गया टेक्स्ट खोजने या ट्रांसक्रिप्शन हेतु ऑडियो की एक कॉपी बनाने के लिए लाइव खोलें।"
-      }
-    },
-    {
-      "@type": "Question",
-      "name": "अगर मेरे कंप्यूटर की मेमोरी ख़त्म हो जाए तो क्या होगा?",
-      "acceptedAnswer": {
-        "@type": "Answer",
-        "text": "अगर विकल्प दिया जाए, तो छोटे मॉडल के साथ फिर से कोशिश करें। आपका सहेजा गया टेक्स्ट बना रहता है।"
-      }
-    },
-    {
-      "@type": "Question",
       "name": "क्या Whisper Transcriber Suite मुफ़्त है?",
       "acceptedAnswer": {
         "@type": "Answer",
@@ -268,15 +252,15 @@
       "name": "क्या यह मेरे ऑडियो या वीडियो को कहीं अपलोड करता है?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "डिफ़ॉल्ट रूप से फ़ाइलें अपलोड नहीं होतीं। क्लाउड में ट्रांसक्रिप्शन के लिए ऑडियो भेजा जाता है। फ़ाइल → ऑफ़लाइन काम करें चुनने पर ऑनलाइन सुविधाएँ और अपने आप भेजे जाने वाले अनुरोध बंद हो जाते हैं।"
+        "text": "अपने कंप्यूटर पर ट्रांसक्रिप्शन के दौरान ऑडियो अपलोड नहीं होता। वैकल्पिक क्लाउड इंजन को ऑडियो भेजा जाता है। पूरा ऐप डिफ़ॉल्ट रूप से इस्तेमाल के आँकड़े भेजता है। इनमें कभी ऑडियो या ट्रांसक्रिप्ट शामिल नहीं होते। इन्हें सहायता → इस्तेमाल के आँकड़े में बंद करें।"
       }
     },
     {
       "@type": "Question",
-      "name": "यह किन प्लेटफ़ॉर्म पर चलता है?",
+      "name": "क्या इसे इंस्टॉल करना सुरक्षित है?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Windows, macOS और Linux। प्रकाशित डाउनलोड एक Windows इंस्टॉलर, एक Windows पोर्टेबल ZIP, और एक macOS DMG हैं; Linux सोर्स से चलता है।"
+        "text": "सोर्स कोड, समस्याओं की सूची और बदलावों का रिकॉर्ड सार्वजनिक हैं। Windows और Linux पर अपने आप टेस्ट चलते हैं। सीधे डाउनलोड किए जाने वाले Windows इंस्टॉलर पर डिजिटल हस्ताक्षर नहीं हैं, इसलिए SmartScreen चेतावनी दिखा सकता है। कम सुविधाओं वाले Microsoft Store संस्करण पर Microsoft के हस्ताक्षर हैं।"
       }
     },
     {
@@ -285,6 +269,14 @@
       "acceptedAnswer": {
         "@type": "Answer",
         "text": "हाँ। Windows के लिए एक मुफ़्त एडिशन को Microsoft के Store का प्रमाणन मिला है, जो सिर्फ़ उसी एडिशन पर लागू होता है। यह CPU का इस्तेमाल करके स्थानीय फ़ाइलों और लाइव स्पीच को टेक्स्ट में बदलता है। इसमें ऑनलाइन वीडियो लिंक से ट्रांसक्रिप्शन, GPU एक्सेलरेशन, वक्ता लेबल, AI टूल या API की सुविधा नहीं है। सभी सुविधाओं वाले ऐप के लिए इस वेबसाइट पर दिए गए डाउनलोड विकल्पों का इस्तेमाल करें।"
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "यह किन प्लेटफ़ॉर्म पर चलता है?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Windows, macOS और Linux। प्रकाशित डाउनलोड एक Windows इंस्टॉलर, एक Windows पोर्टेबल ZIP, और एक macOS DMG हैं; Linux सोर्स से चलता है।"
       }
     },
     {
@@ -300,7 +292,7 @@
       "name": "क्या यह लेबल कर सकता है कि कौन बोल रहा है?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "हाँ, वैकल्पिक स्पीकर डायराइज़ेशन (वक्ताओं की पहचान करें), हर शब्द के टाइमस्टैम्प और समय-सीमा क्लिपिंग के साथ।"
+        "text": "हाँ। वक्ताओं की पहचान (speaker diarization) के लिए “वक्ताओं की पहचान करें” पर टिक लगाएँ। हर शब्द के टाइमस्टैम्प और चुने हुए हिस्से को काटने की सुविधा भी है।"
       }
     },
     {
@@ -308,7 +300,7 @@
       "name": "क्या यह लाइव माइक्रोफ़ोन या सिस्टम ऑडियो को ट्रांसक्राइब कर सकता है?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "हाँ, लाइव टैब से: एक माइक्रोफ़ोन या सिस्टम ऑडियो, जैसे ही होता है ट्रांसक्राइब हो जाता है।"
+        "text": "हाँ, Live टैब से — एक माइक्रोफ़ोन या सिस्टम ऑडियो, जैसे ही होता है ट्रांसक्रिप्ट हो जाता है।"
       }
     },
     {
@@ -332,7 +324,7 @@
       "name": "क्या यह किसी आवाज़ को क्लोन कर सकता है और उससे नया टेक्स्ट बोलवा सकता है?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "हाँ, वैकल्पिक क्लोन योर वॉइस टैब के माध्यम से, OmniVoice (Apache-2.0) का उपयोग करके पूरी तरह से आपकी मशीन पर। डिफ़ॉल्ट रूप से बंद; इंस्टॉल के समय ऑप्ट-इन करें।"
+        "text": "हाँ, वैकल्पिक Clone Your Voice टैब के माध्यम से, OmniVoice (Apache-2.0) का उपयोग करके पूरी तरह से आपकी मशीन पर। डिफ़ॉल्ट रूप से बंद; इंस्टॉल के समय ऑप्ट-इन करें, और आपको पुष्टि करनी होगी कि आपके पास संदर्भ आवाज़ को क्लोन करने की अनुमति है।"
       }
     },
     {
@@ -340,7 +332,7 @@
       "name": "यह सीधे Whisper API को कॉल करने से कैसे अलग है?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "यह डिफ़ॉल्ट रूप से faster-whisper के माध्यम से मॉडल को लोकल चलाता है, इसलिए कोई प्रति-मिनट API लागत नहीं है और आपकी मशीन से कोई ऑडियो बाहर नहीं जाता, जब तक कि आप स्पष्ट रूप से दो क्लाउड बैकएंड में से किसी एक के लिए ऑप्ट-इन नहीं करते।"
+        "text": "यह डिफ़ॉल्ट रूप से faster-whisper के माध्यम से मॉडल को लोकल चलाता है, इसलिए कोई प्रति-मिनट API लागत नहीं है और आपकी मशीन से कोई ऑडियो बाहर नहीं जाता — जब तक कि आप स्पष्ट रूप से दो क्लाउड बैकएंड में से किसी एक को ऑप्ट-इन नहीं करते।"
       }
     },
     {
@@ -348,15 +340,7 @@
       "name": "क्या एक ही नेटवर्क पर कई लोग इसका उपयोग हर मशीन पर इसे इंस्टॉल किए बिना कर सकते हैं?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "हाँ, वेब / LAN एक्सेस मोड इस मशीन को एक ट्रांसक्रिप्शन पेज में बदल देता है जिसका उपयोग नेटवर्क पर मौजूद अन्य डिवाइस कर सकते हैं।"
-      }
-    },
-    {
-      "@type": "Question",
-      "name": "वर्ज़न 2.3 में नया क्या है?",
-      "acceptedAnswer": {
-        "@type": "Answer",
-        "text": "टैब के ऊपर ग्लोब बटन से इंटरफ़ेस की भाषा बदली जा सकती है। अब फ़ारसी, अरबी और हिब्रू भाषाएँ macOS पर भी काम करती हैं। M-series चिप वाले Mac पर Whisper, Apple के MLX के ज़रिए GPU पर चलता है। तैयार ट्रांसक्रिप्ट को Obsidian नोट के रूप में सेव किया जा सकता है या n8n जैसे webhook पर भेजा जा सकता है। बिल्ट-इन सर्वर डाउनलोड किए जाने वाले लिंक की सुरक्षा जाँच करता है और गलत पासवर्ड डालने की कोशिशों को धीमा करता है। डाउनलोड कभी भी उसी नाम की फ़ाइल को ओवरराइट नहीं करता, लाइव कैप्शन ऐप क्रैश होने पर भी सुरक्षित रहते हैं, और उन्नत → AI में एक क्लिक से Groq इस्तेमाल किया जा सकता है। 107 से ज़्यादा बग ठीक किए गए हैं। वर्ज़न 2.2 में Fast, Balanced या Best सटीकता के विकल्प, एक भाषा के लिए प्रशिक्षित मॉडल, QR कोड से फ़ोन पर एक्सेस और Windows पर दाएँ से बाएँ चलने वाली विंडो जोड़ी गई। वर्ज़न 2.1 में 42 भाषाओं का इंटरफ़ेस, भरोसेमंद स्पीकर लेबल और ज़्यादा सुरक्षित सेविंग आई। वर्ज़न 2.0 में कतार की गति और बचा हुआ समय, लिंक से सबटाइटल वाला वीडियो, एक ऑफ़लाइन वेब पेज में ट्रांसक्रिप्ट, जाँचने योग्य Work offline मोड और अंग्रेज़ी में अनुवाद जोड़ा गया।"
+        "text": "हाँ — वेब/LAN एक्सेस मोड इस मशीन को एक ट्रांसक्रिप्शन पेज में बदल देता है जिसका उपयोग नेटवर्क पर अन्य डिवाइस कर सकते हैं।"
       }
     },
     {
@@ -364,12 +348,12 @@
       "name": "क्या यह वीडियो लिंक को सबटाइटल वाले वीडियो में बदल सकता है?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "हाँ। वीडियो डाउनलोड करें टैब पर, सबटाइटल वाला वीडियो बनाएं पर टिक करें: ऐप वीडियो डाउनलोड करता है, इसे Whisper से ट्रांसक्राइब करता है और ffmpeg के साथ सबटाइटल बर्न करता है, जिससे वीडियो के नाम के साथ -subbed.mp4 वाली फ़ाइल बनती है। डाउनलोड और ट्रांसक्रिप्ट रख लिए जाते हैं, और किसी मौजूदा -subbed.mp4 को कभी नहीं बदला जाता है।"
+        "text": "हाँ। वीडियो डाउनलोड करें टैब पर, सबटाइटल वाला वीडियो बनाएं पर टिक करें: ऐप वीडियो डाउनलोड करता है, इसे Whisper से ट्रांसक्रिप्ट करता है और ffmpeg के साथ सबटाइटल बर्न करता है, जिससे वीडियो के नाम पर -subbed.mp4 के साथ एक फ़ाइल बनती है। डाउनलोड और ट्रांसक्रिप्ट रखे जाते हैं, और किसी मौजूदा -subbed.mp4 को कभी नहीं बदला जाता।"
       }
     },
     {
       "@type": "Question",
-      "name": "क्या मैं ऐप को पूरी तरह से नेटवर्क से दूर रख सकता हूँ?",
+      "name": "“ऑफ़लाइन काम करें” क्या रोकता है?",
       "acceptedAnswer": {
         "@type": "Answer",
         "text": "फ़ाइल → ऑफ़लाइन काम करें चुनने से ऑनलाइन सुविधाएँ और अपने आप होने वाली जाँचें बंद हो जाती हैं। पुष्टि के लिए अभी ऑफ़लाइन सत्यापित करें चुनें। स्थानीय नेटवर्क पर शेयर करना चालू रह सकता है। ऑनलाइन होने पर सभी सुविधाओं वाला ऐप डिफ़ॉल्ट रूप से सेटिंग और अपडेट की जाँच भी करता है और इस्तेमाल के आँकड़े भेजता है (सहायता → इस्तेमाल के आँकड़े)। Microsoft Store वाला एडिशन खुद सेटिंग या अपडेट की जाँच नहीं करता और इस्तेमाल के आँकड़े तभी भेजता है, जब आप यह सुविधा चालू करते हैं।"
@@ -380,37 +364,107 @@
       "name": "मैं प्रोजेक्ट से कैसे संपर्क करूं?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "बग और फ़ीचर अनुरोध GitHub Issues में, प्रश्न GitHub Discussions में, और बाकी बातें ईमेल (पता Contact सेक्शन में अनुरोध पर दिखाया जाता है) द्वारा जाते हैं। सुरक्षा रिपोर्ट GitHub की निजी भेद्यता रिपोर्टिंग के माध्यम से जाती हैं।"
+        "text": "बग और फ़ीचर अनुरोध GitHub Issues पर जाते हैं, प्रश्न Discussions पर, और ईमेल के माध्यम से कुछ भी और (पता संपर्क अनुभाग में अनुरोध पर दिखाया गया है)। सुरक्षा रिपोर्ट GitHub की निजी भेद्यता रिपोर्टिंग के माध्यम से जाती हैं।"
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "क्रैश के बाद मैं रिकॉर्डिंग कैसे खोजूँ?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "सहेजा गया टेक्स्ट खोजने या ट्रांसक्रिप्शन हेतु ऑडियो की एक कॉपी बनाने के लिए लाइव खोलें।"
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "अगर मेरे कंप्यूटर की मेमोरी ख़त्म हो जाए तो क्या होगा?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "अगर विकल्प दिया जाए, तो छोटे मॉडल के साथ फिर से कोशिश करें। आपका सहेजा गया टेक्स्ट बना रहता है।"
       }
     }
   ]
 }
 </script>
-<link rel="stylesheet" href="/tour.css?v=20261031a">
+<link rel="stylesheet" href="/tour.css?v=20261219h">
+<script src="/js/tour.js?v=20261219f" defer></script>
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
   "@type": "VideoObject",
   "@id": "https://whisper-transcriber-suite.com/tour/#video",
-  "name": "Whisper Transcriber Suite: free offline transcription, full tour",
-  "description": "13 मिनट के वीडियो में इस मुफ़्त ऑफ़लाइन ट्रांसक्रिप्शन ऐप को जानें। वीडियो में अंग्रेज़ी में जानकारी दी गई है और 13 भाषाओं में सबटाइटल हैं।",
-  "thumbnailUrl": "https://whisper-transcriber-suite.com/assets/tour-thumbnail.jpg",
-  "uploadDate": "2026-10-30",
+  "name": "ऐप का पूरा टूर",
+  "description": "13 मिनट में Whisper Transcriber Suite को जानें।",
+  "thumbnailUrl": "https://whisper-transcriber-suite.com/assets/tour/pfnjrinmayA.webp",
+  "uploadDate": "2026-10-29",
   "duration": "PT13M16S",
   "embedUrl": "https://www.youtube-nocookie.com/embed/pfnjrinmayA",
-  "contentUrl": "https://www.youtube.com/watch?v=pfnjrinmayA",
   "inLanguage": "en",
-  "isAccessibleForFree": true,
-  "publisher": {
-    "@id": "https://whisper-transcriber-suite.com/#org"
-  },
-  "author": {
-    "@id": "https://whisper-transcriber-suite.com/#org"
-  }
+  "isAccessibleForFree": true
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "VideoObject",
+  "@id": "https://whisper-transcriber-suite.com/tour/#g5FNUlISvVA",
+  "name": "एक मिनट में शुरू करें",
+  "description": "पेश है Whisper Transcriber Suite 2.6।",
+  "thumbnailUrl": "https://whisper-transcriber-suite.com/assets/tour/g5FNUlISvVA.webp",
+  "uploadDate": "2026-12-18",
+  "duration": "PT1M",
+  "embedUrl": "https://www.youtube-nocookie.com/embed/g5FNUlISvVA",
+  "inLanguage": "en",
+  "isAccessibleForFree": true
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "VideoObject",
+  "@id": "https://whisper-transcriber-suite.com/tour/#1Jih3YbyWJQ",
+  "name": "लिंक से सबटाइटल वाला वीडियो बनाएँ",
+  "description": "शुरू करने के लिए वीडियो लिंक चिपकाएँ।",
+  "thumbnailUrl": "https://whisper-transcriber-suite.com/assets/tour/1Jih3YbyWJQ.webp",
+  "uploadDate": "2026-10-29",
+  "duration": "PT20S",
+  "embedUrl": "https://www.youtube-nocookie.com/embed/1Jih3YbyWJQ",
+  "inLanguage": "en",
+  "isAccessibleForFree": true
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "VideoObject",
+  "@id": "https://whisper-transcriber-suite.com/tour/#qR08jTIHiB0",
+  "name": "कई फ़ाइलें एक साथ ट्रांसक्राइब करें",
+  "description": "फ़ाइलें कतार में लगाएँ या नई रिकॉर्डिंग के लिए किसी फ़ोल्डर पर नज़र रखें।",
+  "thumbnailUrl": "https://whisper-transcriber-suite.com/assets/tour/qR08jTIHiB0.webp",
+  "uploadDate": "2026-12-18",
+  "duration": "PT28S",
+  "embedUrl": "https://www.youtube-nocookie.com/embed/qR08jTIHiB0",
+  "inLanguage": "en",
+  "isAccessibleForFree": true
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "VideoObject",
+  "@id": "https://whisper-transcriber-suite.com/tour/#rc_vORc1-i8",
+  "name": "रिकॉर्डिंग निजी रखें",
+  "description": "आपका ऑडियो आपके लैपटॉप पर ही रहता है।",
+  "thumbnailUrl": "https://whisper-transcriber-suite.com/assets/tour/rc_vORc1-i8.webp",
+  "uploadDate": "2026-10-29",
+  "duration": "PT23S",
+  "embedUrl": "https://www.youtube-nocookie.com/embed/rc_vORc1-i8",
+  "inLanguage": "en",
+  "isAccessibleForFree": true
 }
 </script>
 </head>
-<body>
+<body class="home">
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
   <defs>
@@ -440,7 +494,7 @@
       <img class="brand-logo" src="/assets/logo.svg" alt="" width="32" height="32"> <span class="brand-name">Whisper Transcriber Suite</span>
     </a>
     <nav class="site-nav" aria-label="प्राथमिक">
-      <a href="#showreel">टूर</a> <a href="#features">विशेषताएँ</a> <a href="#how-it-works">यह कैसे काम करता है</a> <a href="/hi/try/">आज़माएँ</a> <a href="#download">डाउनलोड</a> <a href="#compare">तुलना</a> <a href="#faq">FAQ</a> <a href="#contact">संपर्क करें</a>
+      <a href="#showreel">टूर</a> <a href="#features">विशेषताएँ</a> <a href="#how-it-works">यह कैसे काम करता है</a> <a href="#compare">तुलना</a> <a href="#faq">FAQ</a> <a href="#contact">संपर्क करें</a>
     </nav>
     <div class="header-cta">
       <!-- i18n:english:start --><a class="btn btn-ghost btn-sm lang-en" href="/?lang=en" hreflang="en" lang="en" dir="ltr" data-lang-pick="en" translate="no">English</a><!-- i18n:english:end -->
@@ -515,20 +569,20 @@
 
     <div class="wrap hero-grid">
       <div class="hero-copy">
-        <p class="kicker reveal" style="--d:0"><span class="kicker-dot" aria-hidden="true"></span>मुफ़्त और ओपन सोर्स · BSD-3-Clause · <span data-auto="version">v2.6.0</span></p>
-        <p class="eyebrow reveal">ऑडियो दें। टेक्स्ट पाएँ।</p>
+        <p class="kicker"><span class="kicker-dot" aria-hidden="true"></span>मुफ़्त और ओपन सोर्स · BSD-3-Clause · <span data-auto="version">v2.6.0</span></p>
         <h1 class="hero-title" id="hero-title">
-          <span class="line"><span class="rise" style="--d:1">अपने कंप्यूटर पर</span></span> <span class="line"><span class="rise" style="--d:2">Whisper से मुफ़्त में</span></span> <span class="line"><span class="rise grad-text" style="--d:3">ऑफ़लाइन ट्रांसक्राइब करें</span></span>
+          <span class="line"><span class="headline">अपने कंप्यूटर पर</span></span> <span class="line"><span class="headline">Whisper से मुफ़्त में</span></span> <span class="line"><span class="headline grad-text">ऑफ़लाइन ट्रांसक्राइब करें</span></span>
         </h1>
-        <p class="hero-lede reveal" style="--d:4">अपने कंप्यूटर पर ऑडियो या वीडियो से टेक्स्ट और सबटाइटल बनाएँ। स्थानीय रूप से ट्रांसक्राइब करने के लिए खाते की ज़रूरत नहीं है। पहली बार ट्रांसक्राइब करते समय स्पीच मॉडल सिर्फ़ एक बार डाउनलोड होता है।</p>
-        <div class="hero-actions reveal" style="--d:5">
-          <a class="btn btn-primary btn-lg" data-os-cta data-auto-href="installer" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.6.0/WhisperTranscriberSuite-Installer-Windows-v2.6.0.exe" rel="noopener"> <svg class="i" aria-hidden="true"><use href="#i-download"/></svg><span data-os-label>Windows के लिए डाउनलोड करें</span> </a> <a class="btn btn-ghost btn-lg" href="#showreel">एक नज़र डालें<svg class="i i-trail" aria-hidden="true"><use href="#i-arrow"/></svg></a> <a class="btn btn-ghost btn-lg" href="/example/">तैयार ट्रांसक्रिप्ट का उदाहरण देखें</a>
+        <p class="hero-lede">Windows, macOS या Linux पर ऑडियो और वीडियो से टेक्स्ट और SRT सबटाइटल बनाएँ। अपने कंप्यूटर पर ट्रांसक्रिप्शन के लिए अकाउंट की ज़रूरत नहीं और ऑडियो अपलोड नहीं होता।</p>
+        <div class="hero-actions">
+          <a class="btn btn-primary btn-lg" data-os-cta data-auto-href="installer" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.6.0/WhisperTranscriberSuite-Installer-Windows-v2.6.0.exe" rel="noopener"> <svg class="i" aria-hidden="true"><use href="#i-download"/></svg><span data-os-label>Windows के लिए डाउनलोड करें</span> </a> <a class="btn btn-ghost btn-lg" href="/example/">तैयार नमूना देखें</a> <a class="try-link" href="/hi/try/">ब्राउज़र में आज़माएँ</a>
         </div>
-        <ul class="proof reveal" style="--d:6" aria-label="एक नज़र में">
-          <li><strong data-count="14">14</strong><span>ट्रांसक्रिप्ट फ़ॉर्मैट</span></li>
-          <li><strong data-auto="downloads">25,600+</strong><span>अब तक के डाउनलोड</span></li>
-          <li><strong>0</strong><span>डिफ़ॉल्ट रूप से ऑडियो अपलोड</span></li>
-          <li><strong>$0</strong><span>हमेशा के लिए</span></li>
+        <p class="installer-note" data-installer-note>इंस्टॉलर <span data-auto="size-installer">~241&nbsp;MB</span> · आवाज़ पहचानने वाला मॉडल पहली बार इस्तेमाल पर एक बार डाउनलोड होता है</p>
+        <ul class="proof" aria-label="एक नज़र में">
+          <li class="store-proof"><a href="https://apps.microsoft.com/detail/9P2LJD875RBF" rel="noopener"><img src="/assets/microsoft-store.svg" alt="Microsoft Store" translate="no" width="132" height="36"></a><span>Microsoft Store संस्करण Microsoft से प्रमाणित है। इसमें पूरे ऐप से कम सुविधाएँ हैं।</span></li>
+          <li><strong data-auto="downloads">25,600+</strong> डाउनलोड</li>
+          <li><a href="https://github.com/Milomilo777/whisper-transcriber-suite" rel="noopener">GitHub पर सोर्स कोड</a></li>
+          <li>इंटरफ़ेस की 42 भाषाएँ</li>
         </ul>
       </div>
 
@@ -549,7 +603,7 @@
           <div class="float-layer l-pop2">
             <div class="chip-card srt-card">
               <p class="srt-ts">00:00:04,120 → 00:00:06,880</p>
-              <p class="srt-line"><span data-hero-typer>आपका ऑडियो आपके कंप्यूटर पर ही रहता है।</span><span class="caret"></span></p>
+              <p class="srt-line"><span data-hero-typer>Whisper आपके अपने कंप्यूटर पर चलता है।</span><span class="caret"></span></p>
             </div>
           </div>
           <div class="float-layer l-pop3">
@@ -576,36 +630,22 @@
         </li>
         <li class="step">
           <span class="step-num" aria-hidden="true">2</span>
-          <p><strong>क्वालिटी चुनें।</strong> शुरुआत ‘तेज़’ से करें। ऐप पहले मॉडल का आकार दिखाता है।</p>
+          <p><strong>सटीकता का स्तर चुनें।</strong> शुरुआत “तेज़” से करें। ऐप शुरू में ही मॉडल का आकार दिखा देता है।</p>
         </li>
         <li class="step">
           <span class="step-num" aria-hidden="true">3</span>
-          <p><strong>पहली बार ट्रांसक्राइब करें।</strong> फ़ाइल ऐप में खींचकर छोड़ें और ‘ट्रांसक्राइब करें’ पर क्लिक करें या सैंपल क्लिप आज़माएँ।</p>
+          <p><strong>अपना पहला ट्रांसक्रिप्ट बनाएँ।</strong> वीडियो या ऑडियो फ़ाइल खींचकर छोड़ें और ‘ट्रांसक्राइब करें’ पर क्लिक करें। टेक्स्ट और SRT सबटाइटल उसी फ़ोल्डर में सहेजे जाते हैं।</p>
         </li>
       </ol>
-    </div>
-  </section>
-
-  <!-- ============ TRY IN THE BROWSER ============ -->
-  <section class="try-strip" aria-labelledby="try-strip-title">
-    <div class="wrap">
       <div class="try-strip-card">
         <div class="try-strip-copy">
-          <p class="eyebrow">इंस्टॉल की ज़रूरत नहीं</p>
           <h2 id="try-strip-title">इसे अपने ब्राउज़र में आज़माएँ</h2>
-          <p>यहाँ 10 मिनट तक की फ़ाइल खींचकर छोड़ें (फ़ोन पर 5 मिनट)। लंबी फ़ाइलों के लिए <a href="#download">डेस्कटॉप ऐप</a> इस्तेमाल करें।</p>
+          <p>आपकी फ़ाइल आपके डिवाइस पर ही रहती है। अधिकतम 10 मिनट (फ़ोन पर 5)। लंबी फ़ाइलों के लिए <a href="#download">डेस्कटॉप ऐप</a> इस्तेमाल करें।</p>
         </div>
         <a class="btn btn-primary btn-lg" style="white-space: normal; text-align: center; line-height: 1.2" href="/hi/try/">Whisper ऑनलाइन आज़माएँ<svg class="i i-trail" aria-hidden="true"><use href="#i-arrow"/></svg></a>
       </div>
     </div>
   </section>
-
-  <!-- ============ MARQUEE ============ -->
-  <div class="marquee" aria-hidden="true">
-    <div class="marquee-track">
-      <span>faster-whisper</span> <span>whisper.cpp</span> <span>NVIDIA Parakeet</span> <span>large-v3</span> <span>large-v3-turbo</span> <span>distil-large-v3.5</span> <span>SRT</span> <span>VTT</span> <span>DOCX</span> <span>PDF</span> <span>yt-dlp</span> <span>वक्ता विभाजन</span> <span>लाइव माइक</span> <span>आवाज़ क्लोनिंग</span> <span>faster-whisper</span> <span>whisper.cpp</span> <span>NVIDIA Parakeet</span> <span>large-v3</span> <span>large-v3-turbo</span> <span>distil-large-v3.5</span> <span>SRT</span> <span>VTT</span> <span>DOCX</span> <span>PDF</span> <span>yt-dlp</span> <span>वक्ता विभाजन</span> <span>लाइव माइक</span> <span>आवाज़ क्लोनिंग</span>
-    </div>
-  </div>
 
   <!-- ============ SHOWREEL (3D carousel) ============ -->
   <section class="section showreel" id="showreel" aria-labelledby="reel-title">
@@ -617,7 +657,6 @@
         <p class="section-lede">फ़ाइल छोड़ें, अपने विकल्प चुनें, ट्रांसक्राइब करें दबाएं। बाकी सब कुछ — कतार, डाउनलोड, लाइव कैप्चर, वॉइस क्लोनिंग और LAN शेयरिंग — एक टैब दूर है। रिंग को खींचें, या तीर का उपयोग करें।</p>
       </header>
 
-      <figure class="promo sr"><img src="/assets/promo/showreel-still.webp" data-still="/assets/promo/showreel-still.webp" data-anim="/assets/promo/showreel.svg" alt="एनिमेशन: दो लेबल किए गए वक्ताओं के साथ एक साक्षात्कार, समयबद्ध सबटाइटल में बदला गया एक व्याख्यान, सबटाइटल वाले वीडियो में बदला गया एक वीडियो लिंक, माइक्रोफ़ोन से लाइव कैप्शन, और फ़ाइल के बगल में SRT, VTT, DOCX और PDF के रूप में सहेजा गया ट्रांसक्रिप्ट।" width="1280" height="640" loading="lazy" decoding="async"></figure>
 
       <div class="reel" data-reel>
         <div class="reel-viewport" data-reel-viewport>
@@ -634,7 +673,7 @@
           <button class="reel-btn" type="button" data-reel-prev aria-label="पिछली स्क्रीन"><svg class="i" aria-hidden="true"><use href="#i-left"/></svg></button>
           <div class="reel-meta" aria-live="off" data-reel-live>
             <p class="reel-title" data-reel-title>ट्रांसक्राइब करें</p>
-            <p class="reel-caption" data-reel-caption>एक ड्रॉप टार्गेट, इंजन, मॉडल और भाषा पिकर, स्पीकर-लेबल और हर शब्द के टाइमस्टैम्प विकल्प।</p>
+            <p class="reel-caption" data-reel-caption>एक ड्रॉप क्षेत्र, भाषा चुनने का विकल्प और “सटीकता” का स्तर; बाकी सब “अधिक विकल्प” के अंदर है।</p>
           </div>
           <button class="reel-btn" type="button" data-reel-next aria-label="अगली स्क्रीन"><svg class="i" aria-hidden="true"><use href="#i-right"/></svg></button>
         </div>
@@ -643,255 +682,33 @@
     </div>
   </section>
 
-  <section class="tour-card-section">
-    <div class="tour-card">
-      <div class="tour-player" data-tour-player>
-        <button class="tour-load" type="button" data-tour-load aria-label="13 मिनट का वीडियो टूर देखें">
-          <img src="/assets/tour-thumbnail.jpg" alt="" width="1280" height="720" loading="lazy">
-          <span class="tour-play" aria-hidden="true">&#9654;</span>
-        </button>
-      </div>
-      <p>Whisper Transcriber Suite का 13 मिनट का वीडियो टूर।</p>
-      <a href="/tour/">सभी अध्याय</a>
-    </div>
-  </section>
-
-  <!-- ============ WHAT'S NEW IN 2.5 (AND 2.3, 2.2, 2.1, 2.0) ============ -->
-  <section class="section whatsnew" id="whats-new" aria-labelledby="new-title">
+  <section class="tour-card-section" aria-labelledby="videos">
     <div class="wrap">
-      <div data-release="2.6.0">
-        <header class="section-head">
-          <h2 id="new-title">2.6 में नया क्या है। <span class="h2-soft">रिकॉर्डिंग से लेकर तैयार सबटाइटल तक।</span></h2>
-        </header>
-        <div class="new-grid">
-          <article class="new-card" data-release-feature="recording-recovery">
-            <h3>बीच में रुकी रिकॉर्डिंग</h3>
-            <p>ऐप क्रैश होने के बाद <b>लाइव</b> खोलें और तारीख और रिकॉर्डिंग की अवधि देखकर उसे खोजें। सेव किया गया टेक्स्ट देखने के लिए फ़ोल्डर खोलें या ट्रांसक्राइब करने के लिए ऑडियो की एक कॉपी सेव करें।</p>
-          </article>
-          <article class="new-card" data-release-feature="storage-drive">
-            <h3>मॉडल और अस्थायी फ़ाइलों के लिए एक ड्राइव चुनें।</h3>
-            <p><b>जल्दी शुरुआत</b> में कोई ड्राइव चुनें। मौजूदा फ़ाइलें ले जाने के लिए <b>उन्नत सेटिंग्स → फ़ाइलें ले जाएँ…</b> चुनें और कहे जाने पर ऐप दोबारा शुरू करें।</p>
-          </article>
-          <article class="new-card" data-release-feature="flagged-lines">
-            <h3>देखें कि कोई लाइन फ़्लैग क्यों की गई है।</h3>
-            <p>फ़्लैग की गई लाइन पर माउस पॉइंटर ले जाएँ या कीबोर्ड से उसे चुनें। F8 से मौजूदा खोज नतीजों के अनुसार आगे बढ़ सकते हैं।</p>
-          </article>
-          <article class="new-card">
-            <h3>स्क्रीन बंद होने पर भी रिकॉर्डिंग जारी रखें</h3>
-            <p>ऐप काम करते समय कंप्यूटर को स्लीप मोड में जाने से रोकने का अनुरोध करता है। अगर रिकॉर्डिंग के कुछ हिस्से छूटने की आशंका हो, तो चेतावनी दिखाई जाती है।</p>
-          </article>
-          <article class="new-card">
-            <h3>पूरा ट्रांसक्रिप्ट कॉपी करें</h3>
-            <p><b>पैराग्राफ़ एक्सपोर्ट करें → पूरा ट्रांसक्रिप्ट कॉपी करें</b> चुनें। कॉपी में वक्ताओं के नाम, सेव न किए गए बदलाव और खोज के कारण छिपी लाइनें भी शामिल होती हैं।</p>
-          </article>
-          <article class="new-card">
-            <h3>सबटाइटल में लाइन ब्रेक बदलें</h3>
-            <p>टाइमिंग बदले बिना SRT, WebVTT और ASS में लाइन ब्रेक का प्रीव्यू देखें और उन्हें लागू करें। आप बदलावों को पूर्ववत कर सकते हैं।</p>
-          </article>
-          <article class="new-card">
-            <h3>छोटे मॉडल से दोबारा कोशिश करें</h3>
-            <p>मेमोरी से जुड़ी त्रुटि के बाद आपको छोटा Whisper मॉडल इस्तेमाल करने का विकल्प मिल सकता है। नए आउटपुट नाम के साथ नया ट्रांसक्रिप्शन शुरू करने के लिए पुष्टि करें। पहले से सेव किया गया टेक्स्ट सुरक्षित रहता है।</p>
-          </article>
-          <article class="new-card">
-            <h3>बीच में रुका काम फिर शुरू करें</h3>
-            <p>ऐप जाँचता है कि सेव की गई प्रगति अब भी रिकॉर्डिंग से मेल खाती है या नहीं। अगर दूसरी जगह बदली गई फ़ाइल की वजह से सेव करने में टकराव हो, तो रिकवर किया गया ट्रांसक्रिप्ट कतार में देखें।</p>
-          </article>
-        </div>
+      <h2 id="videos">ऐप को काम करते देखें</h2>
+      <p>अंग्रेज़ी वीडियो, कैप्शन के साथ। प्ले दबाने पर YouTube लोड होता है।</p>
+      <div class="screening">
+      <a class="watch" href="https://www.youtube.com/watch?v=pfnjrinmayA" data-tour-load="pfnjrinmayA">
+        <span class="poster"><img src="/assets/tour/pfnjrinmayA.webp" alt="" width="1280" height="720" loading="lazy"><span aria-hidden="true">&#9654;</span></span>
+        <div class="watch-info"><div><strong>ऐप का पूरा टूर</strong></div> <bdi translate="no">13:16</bdi></div>
+      </a>
+      <a class="watch" href="https://www.youtube.com/watch?v=g5FNUlISvVA" data-tour-load="g5FNUlISvVA">
+        <span class="poster"><img src="/assets/tour/g5FNUlISvVA.webp" alt="" width="320" height="180" loading="lazy"><span aria-hidden="true">&#9654;</span></span>
+        <div class="watch-info"><div><strong>एक मिनट में शुरू करें</strong></div> <bdi translate="no">1:00</bdi></div>
+      </a>
+      <a class="watch upright" href="https://www.youtube.com/watch?v=1Jih3YbyWJQ" data-tour-load="1Jih3YbyWJQ">
+        <span class="poster"><img src="/assets/tour/1Jih3YbyWJQ.webp" alt="" width="288" height="512" loading="lazy"><span aria-hidden="true">&#9654;</span></span>
+        <div class="watch-info"><div><strong>लिंक से सबटाइटल वाला वीडियो बनाएँ</strong></div> <bdi translate="no">0:20</bdi></div>
+      </a>
+      <a class="watch" href="https://www.youtube.com/watch?v=qR08jTIHiB0" data-tour-load="qR08jTIHiB0">
+        <span class="poster"><img src="/assets/tour/qR08jTIHiB0.webp" alt="" width="320" height="180" loading="lazy"><span aria-hidden="true">&#9654;</span></span>
+        <div class="watch-info"><div><strong>कई फ़ाइलें एक साथ ट्रांसक्राइब करें</strong></div> <bdi translate="no">0:28</bdi></div>
+      </a>
+      <a class="watch upright" href="https://www.youtube.com/watch?v=rc_vORc1-i8" data-tour-load="rc_vORc1-i8">
+        <span class="poster"><img src="/assets/tour/rc_vORc1-i8.webp" alt="" width="288" height="512" loading="lazy"><span aria-hidden="true">&#9654;</span></span>
+        <div class="watch-info"><div><strong>रिकॉर्डिंग निजी रखें</strong></div> <bdi translate="no">0:23</bdi></div>
+      </a>
       </div>
-      <div class="release-gap">
-        <header class="section-head">
-          <h2 id="previous-release-title">2.5 में नया क्या है। <span class="h2-soft">अपने ट्रांसक्रिप्ट के साथ काम करने के और तरीके।</span></h2>
-          <p class="section-lede">ऑडियो ट्रैक चुनें, खराब रिकॉर्डिंग से आवाज़ रिकवर करें और अपने ट्रांसक्रिप्ट एडिट करें या उनकी तुलना करें। इस वर्ज़न में लोकल AI असिस्टेंट का एक्सेस और GPU के तापमान की सीमा भी जोड़ी गई है, साथ ही 60 से ज़्यादा बग ठीक किए गए हैं।</p>
-        </header>
-        <div class="new-grid">
-          <article class="new-card">
-            <h3>ऑडियो ट्रैक चुनें</h3>
-            <p>अगर किसी फ़ाइल में एक से ज़्यादा ऑडियो ट्रैक हैं, तो वह ट्रैक चुनें जिसे आप ट्रांसक्राइब करना चाहते हैं, जैसे मूल भाषा का ट्रैक या डब किया गया ट्रैक।</p>
-          </article>
-          <article class="new-card">
-            <h3>खराब फ़ाइलों से ऑडियो रिकवर करें</h3>
-            <p>जो ऑडियो अब भी पढ़ा जा सकता है, उसे अस्थायी कॉपी में सेव करें और तय करें कि उसके साथ ट्रांसक्रिप्शन की दोबारा कोशिश करनी है या नहीं।</p>
-          </article>
-          <article class="new-card">
-            <h3>ट्रांसक्रिप्ट एडिट करें: पूर्ववत करें या दोबारा करें</h3>
-            <p>ट्रांसक्रिप्ट व्यूअर में बदलाव पूर्ववत करें या दोबारा करें, टेक्स्ट में चुनी गई जगह पर किसी सबटाइटल को बाँटें या साथ-साथ मौजूद ऐसे सबटाइटल को जोड़ें जिन्हें जोड़ा जा सकता है।</p>
-          </article>
-          <article class="new-card">
-            <h3>पैराग्राफ़ पढ़ें और एक्सपोर्ट करें</h3>
-            <p>अपने ट्रांसक्रिप्ट को पैराग्राफ़ में देखने के लिए पढ़ने का मोड चुनें। उन्हीं पैराग्राफ़ को सादे टेक्स्ट या Markdown के रूप में सेव करें।</p>
-          </article>
-          <article class="new-card">
-            <h3>दोबारा किए गए ट्रांसक्रिप्शन की तुलना करें</h3>
-            <p>उसी फ़ाइल को किसी दूसरे प्रीसेट से ट्रांसक्राइब करें, दोनों नतीजों को साथ-साथ देखकर तुलना करें और अपना पसंदीदा नतीजा चिह्नित करें।</p>
-          </article>
-          <article class="new-card">
-            <h3>AI असिस्टेंट से ट्रांसक्राइब करें</h3>
-            <p>लोकल MCP सर्वर के ज़रिए किसी संगत AI असिस्टेंट को कनेक्ट करें। वह Whisper Transcriber Suite को उन फ़ाइलों को ट्रांसक्राइब करने के लिए कह सकता है जिनकी आप अनुमति देते हैं।</p>
-          </article>
-          <article class="new-card">
-            <h3>GPU का तापमान सीमित करें</h3>
-            <p>तापमान की सीमा सेट करें। समर्थित NVIDIA ग्राफ़िक्स कार्ड के गर्म होने पर ऐप उस पर काम का बोझ कम करता है, जबकि ट्रांसक्रिप्शन जारी रहता है।</p>
-          </article>
-          <article class="new-card">
-            <h3>बेहतर YouTube डाउनलोड</h3>
-            <p>अपडेट किया गया डाउनलोडर अब YouTube पर उपलब्ध वीडियो और ऑडियो फ़ॉर्मैट को बेहतर तरीके से पहचानता है।</p>
-          </article>
-        </div>
-      </div>
-      <header class="section-head release-gap">
-        <h2>2.4 में नया क्या है। <span class="h2-soft">अपनी सेटिंग्स सेव करें और अपने सबटाइटल जाँचें।</span></h2>
-      </header>
-      <div class="new-grid">
-        <article class="new-card">
-          <h3>नाम देकर प्रीसेट सेव करें</h3>
-          <p>ट्रांसक्रिप्शन के विकल्पों, भाषा और मॉडल को एक नाम से सेव करें और फिर किसी दूसरे काम के लिए उस प्रीसेट को चुनें।</p>
-        </article>
-        <article class="new-card">
-          <h3>सबटाइटल की गुणवत्ता जाँचें</h3>
-          <p>ऐसे सबटाइटल की जाँच करें जिन्हें पढ़ना मुश्किल है या जिनकी टाइमिंग ठीक नहीं है। किसी पाई गई समस्या को चुनकर व्यूअर में उसी सबटाइटल पर जाएँ।</p>
-        </article>
-        <article class="new-card">
-          <h3>डाउनलोड की स्पीड सीमित करें</h3>
-          <p>समर्थित वीडियो, ऑडियो और कैप्शन डाउनलोड के लिए स्पीड की सीमा सेट करें। ऐप आपकी पसंद याद रखता है।</p>
-        </article>
-        <article class="new-card">
-          <h3>पूरा हो चुका काम सुरक्षित रखें</h3>
-          <p>अगर बीच में रुका ट्रांसक्रिप्शन फिर शुरू हो सकता है, तो पूरे हो चुके काम की फ़ाइलें सुरक्षित रहती हैं और मूल ट्रांसक्रिप्शन की सेटिंग्स इस्तेमाल होती हैं।</p>
-        </article>
-      </div>
-      <header class="section-head sr release-gap">
-        <h2 id="release-history-title">2.3 में नया क्या है। <span class="h2-soft">आपकी भाषा, आपका Mac, आपके दूसरे ऐप।</span></h2>
-        <p class="section-lede">इस वर्ज़न में टैब के ऊपर भाषा का बटन, M-series वाले Mac के GPU पर Whisper चलाने और Obsidian या n8n पर ट्रांसक्रिप्ट भेजने की सुविधा तथा पहले से ज़्यादा सुरक्षित बिल्ट-इन सर्वर शामिल हैं। 107 से ज़्यादा बग भी ठीक किए गए हैं।</p>
-      </header>
-
-      <div class="new-grid">
-        <article class="new-card sr">
-          <h3>भाषा बदलने का बटन</h3>
-          <p>टैब के ऊपर ग्लोब बटन दिखाता है कि ऐप किस भाषा में चल रहा है। इसे दबाने पर सभी भाषाओं की सूची खुलती है, जिसमें हर भाषा का नाम उसी भाषा में होता है। अब फ़ारसी, अरबी और हिब्रू macOS पर भी काम करती हैं, और फ़ारसी व अरबी Linux पर भी।</p>
-        </article>
-        <article class="new-card sr">
-          <h3>Mac के GPU पर Whisper</h3>
-          <p>M-series चिप वाले Mac पर Whisper, Apple के MLX के ज़रिए ग्राफ़िक्स चिप पर चलता है। मॉडल का MLX वर्ज़न उपलब्ध होने पर यह अपने आप चुना जाता है। इसे बंद करने के लिए इंजन सूची में Faster-Whisper चुनें।</p>
-        </article>
-        <article class="new-card sr">
-          <h3>ट्रांसक्रिप्ट दूसरे ऐप में भेजें</h3>
-          <p>काम पूरा होने पर ट्रांसक्रिप्ट को आपके Obsidian vault में नोट के रूप में भी सेव किया जा सकता है। साथ ही n8n webhook जैसे वेब पते पर एक छोटा संदेश भेजा जा सकता है। इन्हें <em>उन्नत → ऐप का व्यवहार</em> में चालू करें।</p>
-        </article>
-        <article class="new-card sr">
-          <h3>ज़्यादा सुरक्षित बिल्ट-इन सर्वर</h3>
-          <p>वेब / LAN एक्सेस सर्वर को भेजे गए लिंक सुरक्षित तरीके से डाउनलोड होते हैं। यह आपके नेटवर्क के अंदर के पतों को अस्वीकार करता है और five बार गलत पासवर्ड डालने के बाद अगली कोशिशों को धीमा कर देता है।</p>
-        </article>
-        <article class="new-card sr">
-          <h3>डाउनलोड से पुरानी फ़ाइलें सुरक्षित रहती हैं</h3>
-          <p>अगर फ़ोल्डर में उसी नाम की फ़ाइल पहले से मौजूद है, तो नया डाउनलोड <em>Title (1)</em> नाम से सेव होगा और पुरानी फ़ाइल नहीं बदलेगी। बहुत लंबे शीर्षक भी अब डाउनलोड फेल नहीं करते।</p>
-        </article>
-        <article class="new-card sr">
-          <h3>ऐप क्रैश होने पर भी सुरक्षित लाइव कैप्शन</h3>
-          <p>लाइव टैब में हर पूरा वाक्य दिखाई देने से पहले डिस्क पर लिख दिया जाता है। इसलिए सेव करने से पहले ऐप क्रैश होने या बिजली जाने पर भी वह नहीं खोता। Mac पर लाइव टैब पहली बार सुनना शुरू करते समय माइक्रोफ़ोन की अनुमति के बारे में बताता है।</p>
-        </article>
-        <article class="new-card sr">
-          <h3>एक क्लिक में Groq</h3>
-          <p><em>उन्नत → AI</em> में <em>Groq इस्तेमाल करें</em> दबाएँ और अपनी मुफ़्त Groq कुंजी जोड़ें। इससे तेज़ ऑनलाइन मॉडल के ज़रिए सारांश और अनुवाद बना सकते हैं। फ़ारसी के लिए <em>सबसे अच्छी गुणवत्ता</em> विकल्प अब फ़ारसी के लिए विशेष रूप से प्रशिक्षित मॉडल इस्तेमाल करता है।</p>
-        </article>
-      </div>
-      <header class="section-head sr release-gap">
-        <h2>2.2 में नया क्या है। <span class="h2-soft">आसान विकल्प और आपकी भाषा के लिए मॉडल।</span></h2>
-      </header>
-      <div class="new-grid">
-        <article class="new-card sr">
-          <h3>ज़्यादा सरल ट्रांसक्राइब टैब</h3>
-          <p><em>सटीकता</em> चुनें (तेज़, संतुलित या सर्वश्रेष्ठ) और ऐप आपकी भाषा और कंप्यूटर के हिसाब से मॉडल चुन लेता है, उसके डाउनलोड साइज़ के साथ। वक्ता, हर शब्द के टाइमस्टैम्प, अंग्रेज़ी अनुवाद, समय अंतराल और मिली-जुली भाषाएँ <em>अधिक विकल्प</em> में हैं। नए इंस्टॉल Large v3 Turbo से शुरू होते हैं: लगभग उतनी ही सटीकता के साथ Large v3 से कई गुना तेज़।</p>
-        </article>
-        <article class="new-card sr">
-          <h3>एक भाषा के लिए प्रशिक्षित मॉडल</h3>
-          <p>फ़ारसी, चीनी, जापानी, जर्मन, थाई, स्वीडिश या हिब्रू चुनें और ऐप उसी भाषा के लिए बना मॉडल सुझाता है, उसके प्रकाशक के अपने सटीकता आँकड़ों, साइज़ और लाइसेंस के साथ, और एक <em>इसका उपयोग करें</em> बटन के साथ।</p>
-        </article>
-        <article class="new-card sr">
-          <h3>अपने फ़ोन से इस्तेमाल करें</h3>
-          <p>वेब / LAN एक्सेस टैब में <em>लोकल नेटवर्क पर शेयर करें</em> चालू करें, QR कोड स्कैन करें और उसी Wi-Fi पर फ़ोन से रिकॉर्डिंग भेजें। पेज के बटन अँगूठे के आकार के हैं, और ट्रांसक्रिप्शन PC करता है।</p>
-        </article>
-        <article class="new-card sr">
-          <h3>दाएँ-से-बाएँ विंडो</h3>
-          <p>फ़ारसी, अरबी या हिब्रू इंटरफ़ेस में टैब, सूचियाँ, डायलॉग और टिक बॉक्स उलट जाते हैं, ताकि विंडो दाईं ओर से पढ़ी जाए। पाथ, लिंक और संख्याएँ बाएँ से दाएँ ही पढ़ी जाती हैं।</p>
-        </article>
-        <article class="new-card sr">
-          <h3>एक रिकॉर्डिंग में दो भाषाएँ</h3>
-          <p>प्रायोगिक: <em>अधिक विकल्प</em> में एक टिक बॉक्स और दूसरी भाषा का चयन, ऐसे ऑडियो के लिए जिसमें दो भाषाएँ बदलती रहती हैं। हर हिस्सा उसी भाषा में लिखा जाता है जिसमें वह सुनाई देता है, किसी एक भाषा में अनुवाद नहीं किया जाता।</p>
-        </article>
-        <article class="new-card sr">
-          <h3>सघन डाउनलोड फ़ॉर्म</h3>
-          <p>लिंक, फ़ोल्डर, क्वालिटी के विकल्प और डाउनलोड के बाद वाले टिक कुछ ही पंक्तियों में आ जाते हैं। लॉग-इन कुकी और समय अंतराल <em>अधिक विकल्प</em> में चले गए हैं, जो समय अंतराल भरने पर अपने-आप खुल जाता है।</p>
-        </article>
-        <article class="new-card sr">
-          <h3>इसे अपने ब्राउज़र में आज़माएँ</h3>
-          <p>इंस्टॉल की ज़रूरत नहीं: छोटी फ़ाइल (10 मिनट तक, फ़ोन पर 5) आपके ब्राउज़र टैब के अंदर एक छोटे Whisper मॉडल से ट्रांसक्राइब होती है, और आप TXT, SRT या VTT सेव करते हैं। आपका ऑडियो कभी आपके डिवाइस से बाहर नहीं जाता। <a href="/hi/try/">अभी आज़माएँ</a>।</p>
-        </article>
-        <article class="new-card sr">
-          <h3>सभी 42 भाषाएँ पूरी, 35 बग ठीक</h3>
-          <p>ऐप का हर संदेश सभी 42 इंटरफ़ेस भाषाओं में अनुवादित है, और 35 बग ठीक किए गए हैं, जिनमें से कई आपकी सेटिंग, हिस्ट्री और पूरे हो चुके काम को सुरक्षित रखने के लिए थे।</p>
-        </article>
-      </div>
-      <header class="section-head sr release-gap">
-        <h2>2.1 में नया क्या है। <span class="h2-soft">ऐप आपकी भाषा में।</span></h2>
-      </header>
-      <div class="new-grid">
-        <article class="new-card sr">
-          <h3>आपकी भाषा में ऐप</h3>
-          <p>मेन्यू, बटन और संदेश 42 भाषाओं में हैं (macOS और Linux पर 39)। ऐप आपके सिस्टम की भाषा अपनाता है, या आप <em>उन्नत सेटिंग्स</em> में कोई भाषा चुन सकते हैं। अंग्रेज़ी को छोड़कर हर भाषा मशीन अनुवाद है और उस पर ऐसा ही चिह्नित है।</p>
-        </article>
-        <article class="new-card sr">
-          <h3>भरोसेमंद वक्ता लेबल</h3>
-          <p>वक्ता नाम अब लंबी रिकॉर्डिंग के अंत तक पहुंचते हैं, वक्ता पहचान अब ट्रांसक्रिप्शन को क्रैश नहीं कर सकती, और <em>वक्ताओं की पहचान करें</em> के बगल में आप सेट कर सकते हैं कि कितने लोग बोलते हैं (2 से 10) इसे ऑटो पर छोड़ने के बजाय।</p>
-        </article>
-        <article class="new-card sr">
-          <h3>आपका काम अधिक सुरक्षित है</h3>
-          <p>ट्रांसक्रिप्ट, एक्सपोर्ट और सबटाइटल पुरानी फ़ाइल को बदलने से पहले पूरी तरह से डिस्क पर लिख दिए जाते हैं, इसलिए पावर कट खाली फ़ाइल नहीं छोड़ सकता। एक ट्रांसक्रिप्शन जिसका वर्कर अपनी सभी फ़ाइलों को लिखने के बाद रुक गया था, पूर्ण माना जाता है।</p>
-        </article>
-        <article class="new-card sr">
-          <h3>हर Mac पर ऑनलाइन फ़ीचर</h3>
-          <p>अपडेट चेक, समस्या रिपोर्ट और अन्य वेब लुकअप अब <em>certificate verify failed</em> के साथ विफल नहीं होते।</p>
-        </article>
-      </div>
-      <header class="section-head sr release-gap">
-        <h2>2.0 में नया क्या है। <span class="h2-soft">प्रगति पर नज़र रखें और नतीजा शेयर करें।</span></h2>
-      </header>
-      <div class="new-grid">
-        <article class="new-card sr">
-          <h3>स्पीड और बचा हुआ समय</h3>
-          <p>ट्रांसक्रिप्शन कतार टैब दिखाता है कि प्रत्येक ट्रांसक्रिप्शन कितनी तेज़ी से चलती है और लगभग कितना समय बचा है, उदाहरण के लिए <em>लगभग 4.8x, 6 मिनट बचे हैं</em>। जॉब पूरा होने पर परिणाम कार्ड स्पीड, मॉडल और डिवाइस की रिपोर्ट करता है।</p>
-          <figure class="new-shot"><img src="/assets/shots/queue-640.webp" alt="ट्रांसक्रिप्शन कतार टैब, स्पीड और बचे हुए समय कॉलम के साथ जो चल रही जॉब के लिए लगभग 6.8x, 2 मिनट बचे हैं दिखाता है" width="640" height="362" loading="lazy" decoding="async"></figure>
-        </article>
-        <article class="new-card sr">
-          <h3>सबटाइटल वाला वीडियो बनाएं</h3>
-          <p>वीडियो डाउनलोड करें टैब पर इसे टिक करें और एक लिंक सबटाइटल बर्न इन के साथ <code>&lt;title&gt;-subbed.mp4</code> बन जाता है: डाउनलोड, ट्रांसक्राइब और बर्न इन को प्रोग्रेस और काम करने वाले रद्द करें के साथ एक कतारबद्ध जॉब के रूप में। डाउनलोड और ट्रांसक्रिप्ट रख लिए जाते हैं।</p>
-          <figure class="new-shot"><img src="/assets/shots/download-640.webp" alt="“वीडियो डाउनलोड करें” टैब: वीडियो लिंक, फ़ोल्डर, क्वालिटी के विकल्प, “डाउनलोड के बाद ट्रांसक्राइब करें”, “सबटाइटल वाला वीडियो बनाएं” और “अधिक विकल्प”" width="640" height="362" loading="lazy" decoding="async"></figure>
-        </article>
-        <article class="new-card sr">
-          <h3>ट्रांसक्रिप्ट को एक वेब पेज के रूप में शेयर करें</h3>
-          <p>पूर्ण ट्रांसक्रिप्ट को एकल <code>.html</code> फ़ाइल के रूप में सहेजें जो इंस्टॉल और इंटरनेट कनेक्शन के बिना किसी भी ब्राउज़र में खुलती है: टाइमस्टैम्प, वक्ता, चैप्टर और सर्च बॉक्स। एक शब्द पर क्लिक करें और मीडिया वहीं से चलना शुरू होता है।</p>
-        </article>
-        <article class="new-card sr">
-          <h3>ऑफ़लाइन काम करें, दृश्यमान बनाया गया</h3>
-          <p>फ़ाइल → ऑफ़लाइन काम करें चुनने से ऑनलाइन सुविधाएँ और अपने आप होने वाली जाँचें बंद हो जाती हैं। पुष्टि के लिए <em>अभी ऑफ़लाइन सत्यापित करें</em> चुनें। स्थानीय नेटवर्क पर शेयर करना चालू रह सकता है।</p>
-        </article>
-        <article class="new-card sr">
-          <h3>स्पीच को अंग्रेज़ी में अनुवाद करें</h3>
-          <p><em>आउटपुट: अंग्रेज़ी अनुवाद</em> विकल्प गैर-अंग्रेज़ी स्पीच को Whisper के अपने ट्रांसलेट टास्क का उपयोग करके एक ही बार में अंग्रेज़ी सबटाइटल में बदल देता है। यह डिफ़ॉल्ट रूप से बंद रहता है और हर इंजन या मॉडल के लिए उपलब्ध नहीं है।</p>
-        </article>
-        <article class="new-card sr">
-          <h3>एक Mac जो Mac जैसा महसूस होता है</h3>
-          <p>एक ऐप मेनू जिसमें Settings (Command-comma), macOS का अनुसरण करने वाले Light और Dark, सिस्टम फ़ॉन्ट, Finder से खोली गई फ़ाइलें या Dock आइकन पर छोड़ी गई फ़ाइलें, और ऐप बैकग्राउंड में होने पर काम पूरा होने पर एक सूचना शामिल है।</p>
-        </article>
-        <article class="new-card sr">
-          <h3>टास्कबार प्रगति और डार्क टाइटल बार</h3>
-          <p>टास्कबार बटन प्रगति दिखाता है, कतार में लगी और चल रही जॉब की संख्या बताता है, और काम पूरा होने पर टिमटिमाता है। टाइटल बार डार्क थीम का अनुसरण करते हैं, और टेक्स्ट 125% और 150% डिस्प्ले स्केलिंग पर स्पष्ट रहता है।</p>
-        </article>
-        <article class="new-card sr">
-          <h3>एक त्वरित शुरुआत और एक सैंपल क्लिप</h3>
-          <p>एक नया इंस्टॉलेशन आपसे आपकी भाषा, तेज़ या सबसे अच्छी गुणवत्ता, और एक फ़ोल्डर पूछता है, और कुछ भी डाउनलोड होने से पहले मॉडल का आकार दिखाता है। एक 18-सेकंड का सार्वजनिक-डोमेन क्लिप आपको अपनी कोई फ़ाइल चुनने से पहले एक वास्तविक ट्रांसक्रिप्ट देखने की सुविधा देता है।</p>
-        </article>
-      </div>
-      <p class="feature-more sr">2.0 में नया: Text to Voice 100,000 अक्षरों तक के टेक्स्ट को टुकड़े-टुकड़े में पढ़ता है, एक <em>इसे अपडेट करें</em> बटन बिना एडमिनिस्ट्रेटर अधिकारों के वीडियो डाउनलोडर को रिफ्रेश करता है, और एक शांत अपडेट बार अपडेट डायलॉग की जगह लेता है। Video Tiling टैब हटा दिया गया है। बाकी सब कुछ <a href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/CHANGELOG.md" rel="noopener">चेंजलॉग</a> में है।</p>
+      <a class="more-films" href="/tour/">और वीडियो व अध्याय</a>
     </div>
   </section>
 
@@ -900,10 +717,9 @@
     <div class="wrap">
       <header class="section-head sr">
         <p class="eyebrow">विशेषताएँ</p>
-        <h2 id="features-title">एक ट्रांसक्रिप्शन टूल से जो कुछ भी आप चाहते हैं। <span class="h2-soft">आपकी मशीन पर चलता है।</span></h2>
+        <h2 id="features-title">ऐप क्या करता है। <span class="h2-soft">रिकॉर्डिंग से सबटाइटल तक।</span></h2>
       </header>
 
-      <figure class="promo sr"><img src="/assets/promo/prism-still.webp" data-still="/assets/promo/prism-still.webp" data-anim="/assets/promo/prism.svg" alt="एनिमेशन: एक बड़ा W दो वक्ताओं को अलग करता है, लोकल इंजन faster-whisper, whisper.cpp और Parakeet को ऑफ़लाइन चलते हुए दिखाता है, और 14 ट्रांसक्रिप्ट फ़ॉर्मेट में फैल जाता है।" width="1280" height="640" loading="lazy" decoding="async"></figure>
 
       <div class="bento" data-spotlight>
         <article class="cell cell-engines tone-teal sr" data-live data-tilt-card>
@@ -926,7 +742,7 @@
         <article class="cell cell-formats tone-violet sr" data-live data-tilt-card>
           <div class="cell-copy">
             <p class="chip-label">14 फ़ॉर्मेट</p>
-            <h3>हर वह ट्रांसक्रिप्ट फ़ॉर्मेट जिसकी आपको ज़रूरत होगी</h3>
+            <h3>एक्सपोर्ट के 14 फ़ॉर्मैट</h3>
             <p>आपकी इनपुट फ़ाइल के ठीक बगल में लिखा जाता है — साथ ही प्रोफेशनल ट्रांसक्रिप्ट वर्कफ़्लो के लिए oTranscribe, ELAN, InqScribe और Express Scribe।</p>
           </div>
           <div class="viz viz-formats" aria-hidden="true">
@@ -938,7 +754,7 @@
           <div class="cell-copy">
             <p class="chip-label">माइक · सिस्टम ऑडियो</p>
             <h3>लाइव ट्रांसक्रिप्शन</h3>
-            <p>एक माइक — या जो कुछ भी यह मशीन चला रही है — को उसी समय ट्रांसक्राइब करता है जैसे-जैसे वह होता है। कटिंग प्राकृतिक ठहराव पर की जाती है ताकि शब्द कभी न टूटें।</p>
+            <p>माइक की आवाज़ या कंप्यूटर पर बज रहे ऑडियो को उसी समय टेक्स्ट में बदलता है। ऐप बोलने के बीच के ठहराव पहचानता है, ताकि शब्द बीच में न कटें।</p>
           </div>
           <div class="viz viz-live" aria-hidden="true">
             <div class="live-bars"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
@@ -949,7 +765,7 @@
         <article class="cell cell-speakers tone-sun sr" data-live data-tilt-card>
           <div class="cell-copy">
             <p class="chip-label">हर शब्द के टाइमस्टैम्प</p>
-            <h3>वक्ता डायराइज़ेशन</h3>
+            <h3>वक्ता लेबल</h3>
             <p>वैकल्पिक "वक्ताओं की पहचान करें" पास, साथ ही सटीक सेगमेंट संपादन के लिए हर शब्द के टाइमस्टैम्प और समय-सीमा क्लिपिंग।</p>
           </div>
           <div class="viz viz-speakers" aria-hidden="true">
@@ -975,7 +791,7 @@
           <div class="cell-copy">
             <p class="chip-label">yt-dlp द्वारा संचालित</p>
             <h3>वीडियो और ऑडियो डाउनलोड</h3>
-            <p>जो कुछ भी <code>yt-dlp</code> संभालता है, वैकल्पिक पूरा होने पर ट्रांसक्राइब करने के साथ। डाउनलोड करें और फिर से शुरू होने के बजाय जारी रहते हैं।</p>
+            <p>संगत वीडियो साइटों से डाउनलोड करें। चाहें तो डाउनलोड पूरा होते ही ट्रांसक्राइब करें।</p>
           </div>
           <div class="viz viz-dl" aria-hidden="true">
             <div class="url"><span class="url-dot"></span>https://…/watch?v=…</div>
@@ -987,7 +803,7 @@
           <div class="cell-copy">
             <p class="chip-label">फ़िल्टर करने से पहले नापता है</p>
             <h3>अनुकूली डिनॉइज़</h3>
-            <p>हर रिकॉर्डिंग को पहले मापता है और तभी साफ करता है जब इससे मदद मिलती है — यह अपने आउटपुट की जाँच करता है और यदि उसने बोली गई बात को हटा दिया हो तो वापस लौट आता है।</p>
+            <p>ऐप फ़िल्टर लगाने से पहले शोर की जाँच करता है और नतीजे की तुलना मूल ऑडियो से करता है।</p>
           </div>
           <div class="viz viz-denoise" aria-hidden="true">
             <svg class="wave wave-noisy" viewBox="0 0 600 120" preserveAspectRatio="none"><path data-wave="noisy"/></svg> <svg class="wave wave-clean" viewBox="0 0 600 120" preserveAspectRatio="none"><path data-wave="clean"/></svg> <span class="sweep"></span> <span class="wave-label l-before">पहले</span><span class="wave-label l-after">बाद में</span>
@@ -995,9 +811,18 @@
         </article>
       </div>
 
-      <p class="feature-more sr">ऐप रिकॉर्डिंग, ट्रांसक्रिप्शन और डाउनलोड के दौरान आपके कंप्यूटर को स्लीप मोड में जाने से रोकने का अनुरोध करता है।</p>
-      <p class="feature-more sr">MCP के साथ, आप एक क्लिप चुन सकते हैं या किसी लोकल फ़ाइल के लिए दो भाषाएँ निर्दिष्ट कर सकते हैं।</p>
-      <p class="feature-more sr">साथ ही AI टूल्स (सारांश, कार्य मद, एक द्विभाषी SRT पास), एक वैकल्पिक ऑफ़लाइन वॉइस-क्लोनिंग टैब, और एक लोकल-नेटवर्क मोड — <a href="https://github.com/Milomilo777/whisper-transcriber-suite#features" rel="noopener">README</a> में और भी।</p>
+      <div><a class="history-target" id="whats-new" href="/hi/features/#whats-new">सभी विशेषताएँ</a></div>
+      <div><a class="history-target" id="new-title" href="/hi/features/#new-title">सभी विशेषताएँ</a></div>
+      <div><a class="history-target" id="previous-release-title" href="/hi/features/#previous-release-title">सभी विशेषताएँ</a></div>
+      <div><a class="history-target" id="release-history-title" href="/hi/features/#release-history-title">सभी विशेषताएँ</a></div>
+      <div><a class="history-target" id="v2-6" href="/hi/features/#v2-6">सभी विशेषताएँ</a></div>
+      <div><a class="history-target" id="v2-5" href="/hi/features/#v2-5">सभी विशेषताएँ</a></div>
+      <div><a class="history-target" id="v2-4" href="/hi/features/#v2-4">सभी विशेषताएँ</a></div>
+      <div><a class="history-target" id="v2-3" href="/hi/features/#v2-3">सभी विशेषताएँ</a></div>
+      <div><a class="history-target" id="v2-2" href="/hi/features/#v2-2">सभी विशेषताएँ</a></div>
+      <div><a class="history-target" id="v2-1" href="/hi/features/#v2-1">सभी विशेषताएँ</a></div>
+      <div><a class="history-target" id="v2-0" href="/hi/features/#v2-0">सभी विशेषताएँ</a></div>
+      <p class="history-link"><a href="/hi/features/">सभी विशेषताएँ देखें</a></p>
     </div>
   </section>
 
@@ -1006,11 +831,11 @@
     <div class="wrap">
       <header class="section-head sr">
         <p class="eyebrow">यह कैसे काम करता है</p>
-        <h2 id="how-title">आपके कंप्यूटर पर चलता है। <span class="h2-soft">आपका ऑडियो वहीं रहता है।</span></h2>
-        <p class="section-lede">डिफ़ॉल्ट रूप से ऑडियो को आपके कंप्यूटर पर ही टेक्स्ट में बदला जाता है। क्लाउड इंजन को ऑडियो मिलता है। रिमोट एआई सेवाओं को टेक्स्ट मिल सकता है। अगर आप ट्रांसक्रिप्ट शेयर करने का विकल्प चालू करते हैं, तो काम पूरा होने पर वेबहुक को भी टेक्स्ट मिल सकता है।</p>
+        <h2 id="how-title">आपका ऑडियो आपके कंप्यूटर पर ही रहता है</h2>
+        <p class="section-lede">डिफ़ॉल्ट रूप से ट्रांसक्रिप्शन आपके कंप्यूटर पर होता है। वैकल्पिक क्लाउड इंजन को ऑडियो भेजा जाता है। अगर आप रिमोट AI टूल या काम पूरा होने पर चलने वाला वेबहुक (दूसरे ऐप को संदेश) चालू करते हैं, तो उन्हें टेक्स्ट भेजा जाता है।</p>
+        <p class="section-lede">पूरा ऐप डिफ़ॉल्ट रूप से इस्तेमाल के आँकड़े भेजता है। इनमें कभी ऑडियो या ट्रांसक्रिप्ट शामिल नहीं होते। इन्हें सहायता → इस्तेमाल के आँकड़े में बंद करें। <a href="/privacy/" hreflang="en">गोपनीयता</a></p>
       </header>
 
-      <figure class="promo sr"><img src="/assets/promo/loom-still.webp" data-still="/assets/promo/loom-still.webp" data-anim="/assets/promo/loom.svg" alt="एनिमेशन: एक टाइमलाइन हर शब्द के समय वाले सबटाइटल बन जाती है, faster-whisper, whisper.cpp या Parakeet के साथ ऑफ़लाइन बनाए गए अंग्रेज़ी सबटाइटल, और बिना किसी अकाउंट के 14 ट्रांसक्रिप्ट फ़ॉर्मेट।" width="1280" height="640" loading="lazy" decoding="async"></figure>
 
       <ol class="pipeline">
         <li class="step sr">
@@ -1020,22 +845,21 @@
         </li>
         <li class="step sr">
           <span class="step-num">02</span>
-          <h3>एक वर्कर मॉडल को थामे रहता है</h3>
-          <p>बैकग्राउंड में चलने वाली एक प्रक्रिया मॉडल लोड करती है और विंडो में काम की प्रगति दिखाती है।</p>
+          <h3>मॉडल आपके कंप्यूटर पर चलता है</h3>
+          <p>कतार में प्रोग्रेस देखें। क्लाउड इंजन वैकल्पिक हैं।</p>
         </li>
         <li class="step sr">
           <span class="step-num">03</span>
-          <h3>ट्रांसक्रिप्ट आपकी फ़ाइल के बगल में आता है</h3>
-          <p>प्रति-वर्कर टोकन और हार्टबीट रूटिंग को मज़बूत रखते हैं और ऐप को फंसे हुए वर्कर का पता लगाने की अनुमति देते हैं बजाय इसके कि उसके साथ फंस जाए।</p>
+          <h3>टेक्स्ट और सबटाइटल सहेजें</h3>
+          <p>टेक्स्ट और सबटाइटल की फ़ाइलें मूल फ़ाइल के फ़ोल्डर में आपके चुने हुए फ़ॉर्मैट में सहेजी जाती हैं।</p>
         </li>
       </ol>
-      <p class="built-on sr">OpenAI के <a href="https://arxiv.org/abs/2212.04356" rel="noopener">Whisper स्पीच-रिकग्निशन मॉडल</a> पर बनाया गया, जो <a href="https://github.com/SYSTRAN/faster-whisper" rel="noopener">faster-whisper</a>, <a href="https://github.com/ggml-org/whisper.cpp" rel="noopener">whisper.cpp</a> या <a href="https://huggingface.co/nvidia/parakeet-tdt-0.6b-v3" rel="noopener">NVIDIA Parakeet</a> के ज़रिए लोकल रूप से चलता है, और मीडिया हैंडलिंग के लिए <a href="https://github.com/yt-dlp/yt-dlp" rel="noopener">yt-dlp</a> और <a href="https://ffmpeg.org/" rel="noopener">FFmpeg</a> के साथ।</p>
-      <div class="rail sr" aria-hidden="true"><span class="rail-pulse"></span></div>
-      <a class="text-link sr" href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/ARCHITECTURE.md" rel="noopener">पूरी आर्किटेक्चर पढ़ें<svg class="i" aria-hidden="true"><use href="#i-arrow"/></svg></a>
       <p class="muted guide-links">चरण-दर-चरण गाइड: <a href="/hi/youtube-to-text/">YouTube वीडियो को टेक्स्ट में</a> · <a href="/hi/video-to-srt/">वीडियो को SRT सबटाइटल में</a> · <a href="/hi/speaker-labels/">वक्ता लेबल के साथ ट्रांसक्रिप्ट</a></p>
-      <p class="muted guide-links">जल्दी शुरुआत → सहेजें और अंग्रेज़ी की नमूना क्लिप आज़माएँ</p>
-      <p class="muted guide-links">उन्नत सेटिंग्स → फ़ाइलें ले जाएँ…</p>
+      <details class="more-guides">
+        <summary>और गाइड</summary>
       <p class="muted guide-links"><a href="/hi/windows-offline-transcription/">Windows पर Whisper से मुफ़्त ऑफ़लाइन ट्रांसक्रिप्शन</a></p>
+      <a class="text-link sr" href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/ARCHITECTURE.md" rel="noopener">पूरी आर्किटेक्चर पढ़ें<svg class="i" aria-hidden="true"><use href="#i-arrow"/></svg></a>
+      </details>
     </div>
   </section>
 
@@ -1043,73 +867,73 @@
   <section class="section download" id="download" aria-labelledby="download-title">
     <div class="wrap">
       <header class="section-head sr">
-        <p class="eyebrow">डाउनलोड करें · <span data-auto="version">v2.6.0</span> · रिलीज़ <span data-auto="released">2026-12-16</span></p>
-        <h2 id="download-title">डाउनलोड करें। <span class="h2-soft">आज रात ट्रांसक्राइब करें।</span></h2>
-        <p class="section-lede">डेस्कटॉप पैकेज में Python, ffmpeg, ffprobe और yt-dlp शामिल हैं। ऑफ़लाइन काम करने से पहले वाक् पहचान मॉडल डाउनलोड करें।</p>
+        <h2 id="download-title"><span data-auto="version">v2.6.0</span> डाउनलोड करें</h2>
+        <p class="section-lede">ऐप चलाने की सारी ज़रूरी चीज़ें शामिल हैं। पहली बार सिर्फ़ आवाज़ पहचानने वाला मॉडल डाउनलोड होता है।</p>
       </header>
 
       <div class="dl-grid">
         <article class="dl-card sr" data-os="windows" data-tilt-card>
-          <p class="dl-os"><svg class="i" aria-hidden="true"><use href="#i-windows"/></svg>Windows <span class="dl-badge" data-rec-badge hidden>आपके लिए सुझाया गया</span></p>
+          <p class="dl-os"><svg class="i" aria-hidden="true"><use href="#i-windows"/></svg>Windows <span class="dl-badge" data-rec-badge>आपके लिए सुझाया गया</span></p>
           <h3>इंस्टॉलर <code>.exe</code></h3>
           <p class="dl-size" data-auto="size-installer">~241&nbsp;MB</p>
-          <p class="dl-desc">ज़्यादातर लोगों के लिए — सामान्य इंस्टॉलर, Start-menu शॉर्टकट, मौजूदा इंस्टॉलेशन पर ही अपग्रेड। यह इंस्टॉलर कोड-साइन नहीं है, इसलिए Windows SmartScreen चेतावनी दिखा सकता है: <b>अधिक जानकारी → फिर भी चलाएँ</b>।</p>
+          <p class="dl-desc">स्टार्ट मेनू में शॉर्टकट जोड़ता है और मौजूदा इंस्टॉलेशन को उसी जगह अपडेट करता है। इस इंस्टॉलर पर डिजिटल हस्ताक्षर नहीं हैं, इसलिए Windows SmartScreen चेतावनी दिखा सकता है। आगे बढ़ने के लिए “अधिक जानकारी” और फिर “फिर भी चलाएँ” पर क्लिक करें।</p>
           <a class="btn btn-primary" data-auto-href="installer" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.6.0/WhisperTranscriberSuite-Installer-Windows-v2.6.0.exe" rel="noopener"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg>इंस्टॉलर प्राप्त करें</a>
         </article>
         <article class="dl-card sr" data-os="windows-portable" data-tilt-card>
           <p class="dl-os"><svg class="i" aria-hidden="true"><use href="#i-windows"/></svg>Windows पोर्टेबल</p>
           <h3>पोर्टेबल <code>.zip</code></h3>
           <p class="dl-size" data-auto="size-portable">~360&nbsp;MB</p>
-          <p class="dl-desc">अनज़िप करें और चलाएँ। इंस्टॉल नहीं, एडमिन अधिकार नहीं, USB स्टिक पर आराम से चलता है।</p>
+          <p class="dl-desc">ZIP खोलें और ऐप चलाएँ। इंस्टॉल करने या एडमिन अधिकारों की ज़रूरत नहीं। USB स्टिक से भी चलता है। इस पर भी डिजिटल हस्ताक्षर नहीं हैं।</p>
           <a class="btn btn-ghost" data-auto-href="portable" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.6.0/WhisperTranscriberSuite-Portable-Windows-v2.6.0.zip" rel="noopener">ZIP प्राप्त करें</a>
         </article>
-        <article class="dl-card sr" data-os="mac" data-tilt-card>
+        <p class="usage-note">पूरा ऐप डिफ़ॉल्ट रूप से इस्तेमाल के आँकड़े भेजता है। इनमें कभी ऑडियो या ट्रांसक्रिप्ट शामिल नहीं होते। इन्हें सहायता → इस्तेमाल के आँकड़े में बंद करें।</p>
+        <div class="store-edition">
+          <a href="https://apps.microsoft.com/detail/9P2LJD875RBF" rel="noopener"><img src="/assets/microsoft-store.svg" alt="Microsoft Store" translate="no" width="132" height="36"></a>
+          <p>Microsoft Store पसंद है? वहाँ कम सुविधाओं वाला एक मुफ़्त संस्करण है, जिसे Microsoft ने प्रमाणित किया है और उस पर डिजिटल हस्ताक्षर किए हैं। यह CPU पर फ़ाइलों और लाइव आवाज़ को ट्रांसक्राइब करता है। इसमें वीडियो लिंक, GPU से तेज़ प्रोसेसिंग, वक्ताओं की पहचान, AI टूल और API की सुविधा नहीं है। प्रमाणन सिर्फ़ Store संस्करण के लिए है। पूरे ऐप के लिए ऊपर दिया गया इंस्टॉलर इस्तेमाल करें।</p>
+        </div>
+        <article class="dl-card sr" id="mac-install" data-os="mac">
           <p class="dl-os"><svg class="i" aria-hidden="true"><use href="#i-apple"/></svg>macOS <span class="dl-badge" data-rec-badge hidden>आपके लिए सुझाया गया</span></p>
+          <h3>टर्मिनल से इंस्टॉल करें</h3>
+          <p class="dl-desc">टर्मिनल इस्तेमाल करें या डिस्क इमेज डाउनलोड करें। Intel के लिए macOS 12 या नया और Apple Silicon के लिए macOS 14 या नया चाहिए।</p>
+          <div class="code-box">
+            <button class="copy-btn" type="button" data-copy="#mac-cmd">कॉपी करें</button>
+            <pre dir="ltr" tabindex="0" translate="no"><code id="mac-cmd">curl -fsSL https://whisper-transcriber-suite.com/install-mac.sh | bash</code></pre>
+          </div>
+          <p>यह कमांड GitHub Releases से ऐप डाउनलोड करती है, उसे Applications फ़ोल्डर में कॉपी करती है और खोलती है। <a href="/install-mac.sh">स्क्रिप्ट का कोड पढ़ें</a>। macOS के नए संस्करणों में टर्मिनल में कमांड चिपकाने पर चेतावनी दिख सकती है।</p>
           <h3>डिस्क इमेज <code>.dmg</code></h3>
           <p class="dl-size"><span data-auto="size-mac-arm64" dir="ltr">~280&nbsp;MB</span> · <span data-auto="size-mac-x64" dir="ltr">~306&nbsp;MB</span></p>
-          <p class="dl-desc">टर्मिनल इस्तेमाल करें या डिस्क इमेज डाउनलोड करें। Intel के लिए macOS 12 या नया और Apple Silicon के लिए macOS 14 या नया चाहिए।</p>
-          <a class="btn btn-primary" href="#mac-install"><svg class="i" aria-hidden="true"><use href="#i-terminal"/></svg>एक लाइन इंस्टॉल</a>
+          <p class="dl-desc">Apple ने इस ऐप की जाँच करके इसे मंज़ूरी नहीं दी है। इसलिए डिस्क इमेज से इंस्टॉल करने के बाद macOS इसे पहली बार खुलने से रोकता है।</p>
+          <p class="dl-desc"><a href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/INSTALL.md#on-a-mac" rel="noopener">Mac पर ऐप कैसे खोलें</a></p>
           <div class="dl-pair"><a class="btn btn-ghost" data-auto-href="mac-arm64" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.6.0/WhisperTranscriberSuite-v2.6.0-macOS-arm64.dmg" rel="noopener">Apple Silicon</a><a class="btn btn-ghost" data-auto-href="mac-x64" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.6.0/WhisperTranscriberSuite-v2.6.0-macOS-x64.dmg" rel="noopener">Intel</a></div>
         </article>
         <article class="dl-card dl-card-source sr" data-os="linux" data-tilt-card>
           <p class="dl-os"><svg class="i" aria-hidden="true"><use href="#i-terminal"/></svg>Linux और सोर्स <span class="dl-badge" data-rec-badge hidden>आपके लिए सुझाया गया</span></p>
           <h3>सोर्स से बिल्ड करें</h3>
           <p class="dl-size">Python 3.11+</p>
-          <pre class="dl-code"><code>git clone https://github.com/Milomilo777/whisper-transcriber-suite.git
+          <pre class="dl-code" tabindex="0" dir="ltr"><code>git clone https://github.com/Milomilo777/whisper-transcriber-suite.git
 cd whisper-transcriber-suite
 pip install -r requirements.txt
 python gui.py</code></pre>
           <a class="btn btn-ghost" href="https://github.com/Milomilo777/whisper-transcriber-suite#build-from-source" rel="noopener">सोर्स गाइड</a>
         </article>
       </div>
-      <p class="dl-note sr">Windows के लिए एक मुफ़्त एडिशन <a href="https://apps.microsoft.com/detail/9P2LJD875RBF" rel="noopener">Microsoft Store</a> में भी उपलब्ध है। इसे Microsoft के Store का प्रमाणन मिला है, लेकिन इसमें कम सुविधाएँ हैं: ऑनलाइन वीडियो लिंक से ट्रांसक्रिप्शन, GPU एक्सेलरेशन और वक्ता लेबल की सुविधाएँ नहीं हैं। सभी सुविधाओं वाले ऐप के लिए ऊपर दिए गए डाउनलोड बटनों का इस्तेमाल करें।</p>
-      <div class="store-badge" translate="no">
-        <a href="https://apps.microsoft.com/detail/9P2LJD875RBF" rel="noopener">
-          <img src="/assets/microsoft-store.svg" alt="Microsoft Store" translate="no" width="132" height="36" loading="lazy">
-        </a>
-      </div>
-
-      <figure class="promo sr promo-after"><img src="/assets/promo/vise-still.webp" data-still="/assets/promo/vise-still.webp" data-anim="/assets/promo/vise.svg" alt="एनिमेशन: Sound in शब्द दो वक्ताओं के समयबद्ध ट्रांसक्रिप्ट बन जाते हैं, जिन्हें SRT, DOCX और PDF के रूप में सहेजा जाता है, बिना किसी अकाउंट और बिना अपलोड के।" width="1280" height="640" loading="lazy" decoding="async"></figure>
-      <div class="mac-install sr" id="mac-install">
-        <div class="mac-install-head">
-          <p class="dl-os"><svg class="i" aria-hidden="true"><use href="#i-apple"/></svg>macOS — एक लाइन इंस्टॉल</p>
-          <h3>टर्मिनल में चिपकाएं। बस।</h3>
-          <p>आपके Mac के लिए सही बिल्ड डाउनलोड करता है (macOS 14+ पर Apple Silicon, अन्यथा Rosetta के माध्यम से Intel), ऐप को <code>Applications</code> में कॉपी करता है और उसे खोलता है। <code>curl</code> द्वारा लाई गई फ़ाइलें क्वारंटाइन नहीं होती हैं, इसलिए पास करने के लिए कोई "अज्ञात डेवलपर" चेतावनी नहीं होती है।</p>
-          <table class="mac-builds">
-            <thead><tr><th scope="col">Mac</th><th scope="col">न्यूनतम macOS संस्करण</th><th scope="col">डाउनलोड</th></tr></thead>
-            <tbody>
-              <tr><th scope="row"><bdi dir="ltr" translate="no">Intel</bdi></th><td><bdi dir="ltr" translate="no">macOS 12+</bdi></td><td><bdi dir="ltr" translate="no">x64 DMG</bdi></td></tr>
-              <tr><th scope="row"><bdi dir="ltr" translate="no">Apple Silicon</bdi></th><td><bdi dir="ltr" translate="no">macOS 14+</bdi></td><td><bdi dir="ltr" translate="no">arm64 DMG</bdi></td></tr>
-            </tbody>
-          </table>
-        </div>
-        <div class="code-box">
-          <button class="copy-btn" type="button" data-copy="#mac-cmd">कॉपी करें</button>
-          <pre><code id="mac-cmd" data-auto="mac-oneliner">(D="/Applications/Whisper Transcriber Suite.app"; B=""; L="/Applications/.wts-install-lock"; owned=""; running() { pgrep -x "Whisper Transcriber Suite" &gt;/dev/null || pgrep -f "^$D/Contents/MacOS/" &gt;/dev/null; }; if running; then echo "Quit Whisper Transcriber Suite before updating."; else A=x64; [ "$(uname -m)" = arm64 ] &amp;&amp; [ "$(sw_vers -productVersion | cut -d. -f1)" -ge 14 ] &amp;&amp; A=arm64; S="$(mktemp -d /Applications/.wts-update.XXXXXX)" || exit 1; cleanup() { trap "" HUP INT TERM; if [ -n "$B" ] &amp;&amp; [ -d "$B/Whisper Transcriber Suite.app" ] &amp;&amp; [ ! -e "$D" ] &amp;&amp; [ ! -L "$D" ]; then mv "$B/Whisper Transcriber Suite.app" "$D" || echo "Restore the previous app from $B"; fi; if [ -n "$owned" ]; then rmdir "$L"; fi; hdiutil detach -quiet "$S/disk" 2&gt;/dev/null; rm -f "$S/wts.dmg"; rm -rf "$S/Whisper Transcriber Suite.app"; rmdir "$S"; }; trap cleanup EXIT; trap 'exit 1' HUP INT TERM; curl -fL -o "$S/wts.dmg" "https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.6.0/WhisperTranscriberSuite-v2.6.0-macOS-$A.dmg" &amp;&amp; hdiutil attach -nobrowse -quiet -mountpoint "$S/disk" "$S/wts.dmg" &amp;&amp; cp -R "$S/disk/Whisper Transcriber Suite.app" "$S/" &amp;&amp; hdiutil detach -quiet "$S/disk" &amp;&amp; { mkdir "$L" || { echo "Update locked. Check for another installer before retrying."; exit 1; }; owned=1; } &amp;&amp; { if running; then echo "Quit Whisper Transcriber Suite before updating."; exit 1; fi; } &amp;&amp; { [ ! -e "$D" ] || { B="$(mktemp -d "$HOME/.Trash/wts-replaced.XXXXXX")" &amp;&amp; mv "$D" "$B/"; }; } &amp;&amp; if mv "$S/Whisper Transcriber Suite.app" "$D"; then open "$D"; else exit 1; fi; fi)</code></pre>
-        </div>
-        <p class="mac-note">पुराने तरीके को प्राथमिकता दें? <code>.dmg</code> खोलें और ऐप को Applications में खींचें; पहली बार लॉन्च करने के लिए राइट-क्लिक → <b>Open</b> (macOS 14 और पुराने) या System Settings → गोपनीयता और सुरक्षा → <b>Open Anyway</b> (macOS 15+) की आवश्यकता होती है।</p>
-      </div>
       <p class="dl-note sr">अभी इंस्टॉल के लिए तैयार नहीं? पहले <a href="/hi/try/">ब्राउज़र में एक छोटी फ़ाइल आज़माएँ</a>। नोट्स के साथ हर रिलीज़ <a href="https://github.com/Milomilo777/whisper-transcriber-suite/releases" rel="noopener">GitHub Releases</a> पर है। <a href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/INSTALL.md" rel="noopener">इंस्टॉल गाइड</a>।</p>
+    </div>
+  </section>
+
+  <section class="user-notes" aria-labelledby="user-notes-title">
+    <div class="wrap">
+      <h2 id="user-notes-title">GitHub से टिप्पणियाँ</h2>
+      <div class="notes">
+        <figure translate="no" lang="en" dir="ltr">
+          <blockquote cite="https://github.com/Milomilo777/whisper-transcriber-suite/discussions/18"><p>Thanks for Whisper Transcriber Suite, works good for live transcription.</p></blockquote>
+          <figcaption><a href="https://github.com/Milomilo777/whisper-transcriber-suite/discussions/18" rel="noopener">dulatyessimov</a>, <time datetime="2026-11">November 2026</time></figcaption>
+        </figure>
+        <figure translate="no" lang="en" dir="ltr">
+          <blockquote cite="https://github.com/Milomilo777/whisper-transcriber-suite/issues/7#issuecomment-6098654542"><p>GPU detection is now working perfectly in v2.0.0, and Faster-Whisper runs on my RTX 5060 using CUDA float16.</p></blockquote>
+          <figcaption><a href="https://github.com/Milomilo777/whisper-transcriber-suite/issues/7#issuecomment-6098654542" rel="noopener">razzthefreak-cmyk</a>, <time datetime="2026-10">October 2026</time></figcaption>
+        </figure>
+      </div>
     </div>
   </section>
 
@@ -1119,7 +943,8 @@ python gui.py</code></pre>
       <header class="section-head sr">
         <p class="eyebrow">तुलना करें</p>
         <h2 id="compare-title">यह अन्य Whisper ऐप्स से कैसे तुलना करता है?</h2>
-        <p class="section-lede"><a href="/compare/" hreflang="en">पूरी तुलना (अंग्रेज़ी में)</a></p>
+        <p class="section-lede"><a href="/compare/" hreflang="en">पूरी तुलना</a></p>
+        <p class="table-hint">चारों ऐप देखने के लिए स्क्रीन पर बगल की ओर स्वाइप करें।</p>
       </header>
       <div class="table-wrap sr" tabindex="0" role="region" aria-labelledby="compare-title">
         <table class="compare-table" aria-describedby="compare-note">
@@ -1129,29 +954,19 @@ python gui.py</code></pre>
           <tbody>
             <tr><th scope="row">मूल्य, लाइसेंस</th><td>मुफ़्त, BSD-3-Clause</td><td>मुफ़्त, MIT</td><td>मुफ़्त, MIT</td><td>मुफ़्त, MIT</td></tr>
             <tr><th scope="row">डाउनलोड</th><td>Windows इंस्टॉलर और पोर्टेबल ZIP, macOS (Apple silicon, Intel); सोर्स से Linux</td><td>Windows: इंस्टॉलर और ZIP · macOS · Linux</td><td>Windows: इंस्टॉलर · macOS · Linux</td><td>Windows: इंस्टॉलर · macOS · Linux</td></tr>
-            <tr><th scope="row">ऑफ़लाइन लिप्यंतरण</th><td>हाँ</td><td>हाँ</td><td>हाँ</td><td>हाँ</td></tr>
-            <tr><th scope="row">बैच लिप्यंतरण</th><td>हाँ</td><td>हाँ</td><td>हाँ</td><td>हाँ</td></tr>
             <tr><th scope="row">GPU त्वरण</th><td><bdi dir="ltr" translate="no">NVIDIA (CUDA); Apple Silicon (MLX)</bdi></td><td><bdi dir="ltr" translate="no">NVIDIA (CUDA), Vulkan, Metal</bdi></td><td>NVIDIA, AMD, Intel (Vulkan / CoreML)</td><td>NVIDIA (CUDA), Apple silicon, Vulkan</td></tr>
             <tr><th scope="row">वक्ता लेबल</th><td>हाँ</td><td>इंजन पर निर्भर</td><td>हाँ</td><td>हाँ</td></tr>
             <tr><th scope="row">YouTube स्रोत</th><td>डाउनलोड करें और लिखित रूप में बदलें</td><td>URL से स्ट्रीम करें</td><td>URL से लिखित रूप में बदलें</td><td>URL से लिखित रूप में बदलें</td></tr>
             <tr><th scope="row">निर्यात फ़ॉर्मेट</th><td><bdi dir="ltr" translate="no">SRT, VTT, DOCX, PDF + 10</bdi></td><td><bdi dir="ltr" translate="no">SRT, VTT, ASS</bdi></td><td><bdi dir="ltr" translate="no">SRT, VTT, DOCX, PDF</bdi></td><td><bdi dir="ltr" translate="no">SRT, VTT, TXT, DOCX</bdi></td></tr>
-            <tr><th scope="row">साइन किया गया Windows इंस्टॉलर</th><td>नहीं</td><td>उल्लेखित नहीं</td><td>हाँ, इसके डॉक्स के अनुसार</td><td>नहीं</td></tr>
+            <tr><th scope="row">सीधे डाउनलोड के इंस्टॉलर पर डिजिटल हस्ताक्षर</th><td>नहीं (कम सुविधाओं वाला Microsoft Store संस्करण: हाँ)</td><td>उल्लेखित नहीं</td><td>हाँ, इसके डॉक्स के अनुसार</td><td>नहीं</td></tr>
+            <tr><th scope="row">Microsoft Store संस्करण</th><td>हाँ, कम सुविधाओं वाला संस्करण</td><td>—</td><td>—</td><td>—</td></tr>
             <tr><th scope="row">इंटरफ़ेस भाषाएँ</th><td>42</td><td>36</td><td>22</td><td>15</td></tr>
-            <tr><th scope="row">फ़ारसी इंटरफ़ेस</th><td>हाँ</td><td>हाँ</td><td>—</td><td>—</td></tr>
             <tr><th scope="row">दाएँ से बाएँ लेआउट</th><td>हाँ</td><td>—</td><td>—</td><td>—</td></tr>
             <tr><th scope="row">लाइव कैप्शन</th><td>हाँ</td><td>—</td><td>—</td><td>हाँ</td></tr>
-            <tr><th scope="row">ऑडियो ट्रैक चुनना</th><td>हाँ</td><td>हाँ</td><td>—</td><td>—</td></tr>
-            <tr><th scope="row">क्षतिग्रस्त मीडिया की रिकवरी</th><td>हाँ</td><td>—</td><td>—</td><td>—</td></tr>
-            <tr><th scope="row">लिप्यंतरण संपादित करना</th><td>हाँ</td><td>हाँ</td><td>—</td><td>हाँ</td></tr>
-            <tr><th scope="row">दोबारा लिप्यंतरण के परिणाम की तुलना</th><td>हाँ</td><td>—</td><td>—</td><td>—</td></tr>
-            <tr><th scope="row">स्थानीय MCP से AI सहायक</th><td>हाँ</td><td>—</td><td>—</td><td>—</td></tr>
-            <tr><th scope="row">GPU तापमान सीमा</th><td><bdi dir="ltr" translate="no">NVIDIA</bdi></td><td>—</td><td>—</td><td>—</td></tr>
-            <tr><th scope="row" translate="no">Obsidian / n8n</th><td>हाँ</td><td>—</td><td>—</td><td>—</td></tr>
-            <tr><th scope="row">अंतर्निर्मित सर्वर</th><td>वेब और API</td><td>—</td><td><bdi dir="ltr" translate="no">HTTP API</bdi></td><td>—</td></tr>
           </tbody>
         </table>
       </div>
-      <p class="compare-note" id="compare-note"><time dir="ltr" datetime="2026-12-12">2026-12-12</time> को जाँचा गया। डैश उस सुविधा को दर्शाता है जिसकी पुष्टि नहीं हो सकी। <a href="/compare/" hreflang="en">आधिकारिक स्रोत</a> देखें।</p>
+      <p class="compare-note" id="compare-note">Windows के डिजिटल हस्ताक्षरों और Microsoft Store संस्करणों की जाँच <time dir="ltr" datetime="2026-12-19">2026-12-19</time> को हुई। बाकी पंक्तियों की जाँच <time dir="ltr" datetime="2026-12-12">2026-12-12</time> को हुई। डैश उन सुविधाओं के लिए है जिनकी पुष्टि नहीं हो सकी। <a href="/compare/" hreflang="en">आधिकारिक स्रोत</a> देखें।</p>
     </div>
   </section>
 
@@ -1164,24 +979,24 @@ python gui.py</code></pre>
         <p class="section-lede">क्या आपके मन में कुछ और है? <a href="https://github.com/Milomilo777/whisper-transcriber-suite/discussions" rel="noopener">GitHub Discussions</a> में पूछें।</p>
       </header>
       <div class="faq-list sr">
-        <article class="qa"><h3>क्रैश के बाद मैं रिकॉर्डिंग कैसे खोजूँ?</h3><div class="faq-a"><p>सहेजा गया टेक्स्ट खोजने या ट्रांसक्रिप्शन हेतु ऑडियो की एक कॉपी बनाने के लिए लाइव खोलें।</p></div></article>
-        <article class="qa"><h3>अगर मेरे कंप्यूटर की मेमोरी ख़त्म हो जाए तो क्या होगा?</h3><div class="faq-a"><p>अगर विकल्प दिया जाए, तो छोटे मॉडल के साथ फिर से कोशिश करें। आपका सहेजा गया टेक्स्ट बना रहता है।</p></div></article>
-        <article class="qa"><h3>क्या Whisper Transcriber Suite मुफ़्त है?</h3><div class="faq-a"><p>हाँ। ऐप BSD-3-Clause लाइसेंस के तहत मुफ़्त है। पहली बार इस्तेमाल करते समय मॉडल डाउनलोड करें, फिर ऑफ़लाइन ऑडियो को टेक्स्ट में बदलें।</p></div></article>
-        <article class="qa"><h3>क्या यह मेरे ऑडियो या वीडियो को कहीं अपलोड करता है?</h3><div class="faq-a"><p>डिफ़ॉल्ट रूप से फ़ाइलें अपलोड नहीं होतीं। क्लाउड में ट्रांसक्रिप्शन के लिए ऑडियो भेजा जाता है। <b>फ़ाइल → ऑफ़लाइन काम करें</b> चुनने पर ऑनलाइन सुविधाएँ और अपने आप भेजे जाने वाले अनुरोध बंद हो जाते हैं।</p></div></article>
-        <article class="qa"><h3>यह किन प्लेटफ़ॉर्म पर चलता है?</h3><div class="faq-a"><p>Windows, macOS और Linux। प्रकाशित डाउनलोड एक Windows इंस्टॉलर, एक Windows पोर्टेबल ZIP, और एक macOS DMG हैं; Linux सोर्स से चलता है।</p></div></article>
-        <article class="qa"><h3>क्या ऐप Microsoft Store में उपलब्ध है?</h3><div class="faq-a"><p>हाँ। Windows के लिए एक मुफ़्त एडिशन को Microsoft के Store का प्रमाणन मिला है, जो सिर्फ़ उसी एडिशन पर लागू होता है। यह CPU का इस्तेमाल करके स्थानीय फ़ाइलों और लाइव स्पीच को टेक्स्ट में बदलता है। इसमें ऑनलाइन वीडियो लिंक से ट्रांसक्रिप्शन, GPU एक्सेलरेशन, वक्ता लेबल, AI टूल या API की सुविधा नहीं है। सभी सुविधाओं वाले ऐप के लिए इस वेबसाइट पर दिए गए डाउनलोड विकल्पों का इस्तेमाल करें।</p></div></article>
-        <article class="qa"><h3>यह कौन से ट्रांसक्रिप्ट फ़ॉर्मेट बना सकता है?</h3><div class="faq-a"><p><code>srt</code> <code>vtt</code> <code>ass</code> <code>tsv</code> <code>txt</code> <code>json</code> <code>lrc</code> <code>md</code> <code>docx</code> <code>pdf</code>, साथ ही oTranscribe, ELAN, InqScribe और Express Scribe।</p></div></article>
-        <article class="qa"><h3>क्या यह लेबल कर सकता है कि कौन बोल रहा है?</h3><div class="faq-a"><p>हाँ — वैकल्पिक स्पीकर डायराइज़ेशन ("वक्ताओं की पहचान करें"), हर शब्द के टाइमस्टैम्प और समय-सीमा क्लिपिंग के साथ।</p></div></article>
-        <article class="qa"><h3>क्या यह लाइव माइक्रोफ़ोन या सिस्टम ऑडियो को ट्रांसक्राइब कर सकता है?</h3><div class="faq-a"><p>हाँ, Live टैब से — एक माइक्रोफ़ोन या सिस्टम ऑडियो, जैसे ही होता है ट्रांसक्रिप्ट हो जाता है।</p></div></article>
-        <article class="qa"><h3>क्या यह ऑनलाइन वीडियो डाउनलोड और ट्रांसक्राइब कर सकता है, जैसे YouTube से?</h3><div class="faq-a"><p>हाँ, yt-dlp द्वारा समर्थित कोई भी साइट, वैकल्पिक ट्रांसक्राइब-ऑन-फिनिश चरण के साथ।</p></div></article>
-        <article class="qa"><h3>क्या यह ट्रांसक्रिप्ट को संक्षिप्त कर सकता है, एक्शन आइटम निकाल सकता है, या इसके बारे में सवालों के जवाब दे सकता है?</h3><div class="faq-a"><p>हाँ, ट्रांसक्रिप्ट व्यूअर में वैकल्पिक AI टूल टैब के माध्यम से — सारांश, एक्शन आइटम, प्रश्न पूछें, और प्रति-सेगमेंट अनुवाद पास जो एक द्विभाषी <code>.srt</code> लिखता है। यह डिफ़ॉल्ट रूप से बंद रहता है।</p></div></article>
-        <article class="qa"><h3>क्या यह किसी आवाज़ को क्लोन कर सकता है और उससे नया टेक्स्ट बोलवा सकता है?</h3><div class="faq-a"><p>हाँ, वैकल्पिक Clone Your Voice टैब के माध्यम से, OmniVoice (Apache-2.0) का उपयोग करके पूरी तरह से आपकी मशीन पर। डिफ़ॉल्ट रूप से बंद; इंस्टॉल के समय ऑप्ट-इन करें, और आपको पुष्टि करनी होगी कि आपके पास संदर्भ आवाज़ को क्लोन करने की अनुमति है।</p></div></article>
-        <article class="qa"><h3>यह सीधे Whisper API को कॉल करने से कैसे अलग है?</h3><div class="faq-a"><p>यह डिफ़ॉल्ट रूप से faster-whisper के माध्यम से मॉडल को लोकल चलाता है, इसलिए कोई प्रति-मिनट API लागत नहीं है और आपकी मशीन से कोई ऑडियो बाहर नहीं जाता — जब तक कि आप स्पष्ट रूप से दो क्लाउड बैकएंड में से किसी एक को ऑप्ट-इन नहीं करते।</p></div></article>
-        <article class="qa"><h3>क्या एक ही नेटवर्क पर कई लोग इसका उपयोग हर मशीन पर इसे इंस्टॉल किए बिना कर सकते हैं?</h3><div class="faq-a"><p>हाँ — वेब/LAN एक्सेस मोड इस मशीन को एक ट्रांसक्रिप्शन पेज में बदल देता है जिसका उपयोग नेटवर्क पर अन्य डिवाइस कर सकते हैं।</p></div></article>
-        <article class="qa"><h3>वर्ज़न 2.3 में नया क्या है?</h3><div class="faq-a"><p>टैब के ऊपर ग्लोब बटन से इंटरफ़ेस की भाषा बदली जा सकती है। अब फ़ारसी, अरबी और हिब्रू भाषाएँ macOS पर भी काम करती हैं। M-series चिप वाले Mac पर Whisper, Apple के MLX के ज़रिए GPU पर चलता है। तैयार ट्रांसक्रिप्ट को Obsidian नोट के रूप में सेव किया जा सकता है या n8n जैसे webhook पर भेजा जा सकता है। बिल्ट-इन सर्वर डाउनलोड किए जाने वाले लिंक की सुरक्षा जाँच करता है और गलत पासवर्ड डालने की कोशिशों को धीमा करता है। डाउनलोड कभी भी उसी नाम की फ़ाइल को ओवरराइट नहीं करता, लाइव कैप्शन ऐप क्रैश होने पर भी सुरक्षित रहते हैं, और <em>उन्नत → AI</em> में एक क्लिक से Groq इस्तेमाल किया जा सकता है। 107 से ज़्यादा बग ठीक किए गए हैं। वर्ज़न 2.2 में Fast, Balanced या Best सटीकता के विकल्प, एक भाषा के लिए प्रशिक्षित मॉडल, QR कोड से फ़ोन पर एक्सेस, Windows पर दाएँ से बाएँ चलने वाली विंडो और <a href="/hi/try/">ब्राउज़र में छोटी फ़ाइल का ट्रांसक्रिप्शन करने वाला पेज</a> जोड़ा गया। वर्ज़न 2.1 में 42 भाषाओं का इंटरफ़ेस, भरोसेमंद स्पीकर लेबल और ज़्यादा सुरक्षित सेविंग आई। वर्ज़न 2.0 में कतार की गति और बचा हुआ समय, लिंक से सबटाइटल वाला वीडियो, एक ऑफ़लाइन वेब पेज में ट्रांसक्रिप्ट, जाँचने योग्य Work offline मोड और अंग्रेज़ी में अनुवाद जोड़ा गया। <a href="#release-history-title">2.3 में नया क्या है</a> और <a href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/CHANGELOG.md" rel="noopener">बदलावों की सूची</a> देखें।</p></div></article>
-        <article class="qa"><h3>क्या यह वीडियो लिंक को सबटाइटल वाले वीडियो में बदल सकता है?</h3><div class="faq-a"><p>हाँ। वीडियो डाउनलोड करें टैब पर, <b>सबटाइटल वाला वीडियो बनाएं</b> पर टिक करें: ऐप वीडियो डाउनलोड करता है, इसे Whisper से ट्रांसक्रिप्ट करता है और ffmpeg के साथ सबटाइटल बर्न करता है, जिससे वीडियो के नाम पर <code>-subbed.mp4</code> के साथ एक फ़ाइल बनती है। डाउनलोड और ट्रांसक्रिप्ट रखे जाते हैं, और किसी मौजूदा <code>-subbed.mp4</code> को कभी नहीं बदला जाता।</p></div></article>
-        <article class="qa"><h3>क्या मैं ऐप को पूरी तरह से नेटवर्क से दूर रख सकता हूँ?</h3><div class="faq-a"><p><b>फ़ाइल → ऑफ़लाइन काम करें</b> चुनने से ऑनलाइन सुविधाएँ और अपने आप होने वाली जाँचें बंद हो जाती हैं। पुष्टि के लिए <em>अभी ऑफ़लाइन सत्यापित करें</em> चुनें। स्थानीय नेटवर्क पर शेयर करना चालू रह सकता है। ऑनलाइन होने पर सभी सुविधाओं वाला ऐप डिफ़ॉल्ट रूप से सेटिंग और अपडेट की जाँच भी करता है और इस्तेमाल के आँकड़े भेजता है (सहायता → इस्तेमाल के आँकड़े)। Microsoft Store वाला एडिशन खुद सेटिंग या अपडेट की जाँच नहीं करता और इस्तेमाल के आँकड़े तभी भेजता है, जब आप यह सुविधा चालू करते हैं।</p><p>सहायता → गोपनीयता जाँचें… (नेटवर्क लॉग)</p></div></article>
-        <article class="qa"><h3>मैं प्रोजेक्ट से कैसे संपर्क करूं?</h3><div class="faq-a"><p>बग और फ़ीचर अनुरोध <a href="https://github.com/Milomilo777/whisper-transcriber-suite/issues" rel="noopener">GitHub Issues</a> पर जाते हैं, प्रश्न <a href="https://github.com/Milomilo777/whisper-transcriber-suite/discussions" rel="noopener">Discussions</a> पर, और ईमेल के माध्यम से कुछ भी और (पता <a href="#contact">संपर्क अनुभाग</a> में अनुरोध पर दिखाया गया है)। सुरक्षा रिपोर्ट GitHub की निजी भेद्यता रिपोर्टिंग के माध्यम से जाती हैं।</p></div></article>
+        <details><summary>क्या Whisper Transcriber Suite मुफ़्त है?</summary><div class="faq-a"><p>हाँ। ऐप BSD-3-Clause लाइसेंस के तहत मुफ़्त है। पहली बार इस्तेमाल करते समय मॉडल डाउनलोड करें, फिर ऑफ़लाइन ऑडियो को टेक्स्ट में बदलें।</p></div></details>
+        <details><summary>क्या यह मेरे ऑडियो या वीडियो को कहीं अपलोड करता है?</summary><div class="faq-a"><p>अपने कंप्यूटर पर ट्रांसक्रिप्शन के दौरान ऑडियो अपलोड नहीं होता। वैकल्पिक क्लाउड इंजन को ऑडियो भेजा जाता है। पूरा ऐप डिफ़ॉल्ट रूप से इस्तेमाल के आँकड़े भेजता है। इनमें कभी ऑडियो या ट्रांसक्रिप्ट शामिल नहीं होते। इन्हें सहायता → इस्तेमाल के आँकड़े में बंद करें।</p></div></details>
+        <details><summary>क्या इसे इंस्टॉल करना सुरक्षित है?</summary><div class="faq-a"><p>सोर्स कोड, समस्याओं की सूची और बदलावों का रिकॉर्ड सार्वजनिक हैं। Windows और Linux पर अपने आप टेस्ट चलते हैं। सीधे डाउनलोड किए जाने वाले Windows इंस्टॉलर पर डिजिटल हस्ताक्षर नहीं हैं, इसलिए SmartScreen चेतावनी दिखा सकता है। कम सुविधाओं वाले Microsoft Store संस्करण पर Microsoft के हस्ताक्षर हैं।</p></div></details>
+        <details><summary>क्या ऐप Microsoft Store में उपलब्ध है?</summary><div class="faq-a"><p>हाँ। Windows के लिए एक मुफ़्त एडिशन को Microsoft के Store का प्रमाणन मिला है, जो सिर्फ़ उसी एडिशन पर लागू होता है। यह CPU का इस्तेमाल करके स्थानीय फ़ाइलों और लाइव स्पीच को टेक्स्ट में बदलता है। इसमें ऑनलाइन वीडियो लिंक से ट्रांसक्रिप्शन, GPU एक्सेलरेशन, वक्ता लेबल, AI टूल या API की सुविधा नहीं है। सभी सुविधाओं वाले ऐप के लिए इस वेबसाइट पर दिए गए डाउनलोड विकल्पों का इस्तेमाल करें।</p></div></details>
+        <details><summary>यह किन प्लेटफ़ॉर्म पर चलता है?</summary><div class="faq-a"><p>Windows, macOS और Linux। प्रकाशित डाउनलोड एक Windows इंस्टॉलर, एक Windows पोर्टेबल ZIP, और एक macOS DMG हैं; Linux सोर्स से चलता है।</p></div></details>
+        <details><summary>यह कौन से ट्रांसक्रिप्ट फ़ॉर्मेट बना सकता है?</summary><div class="faq-a"><p>SRT, VTT, ASS, TSV, TXT, JSON, LRC, Markdown, DOCX और PDF, साथ ही oTranscribe, ELAN, InqScribe और Express Scribe।</p></div></details>
+        <details><summary>क्या यह लेबल कर सकता है कि कौन बोल रहा है?</summary><div class="faq-a"><p>हाँ। वक्ताओं की पहचान (speaker diarization) के लिए “वक्ताओं की पहचान करें” पर टिक लगाएँ। हर शब्द के टाइमस्टैम्प और चुने हुए हिस्से को काटने की सुविधा भी है।</p></div></details>
+        <details><summary>क्या यह लाइव माइक्रोफ़ोन या सिस्टम ऑडियो को ट्रांसक्राइब कर सकता है?</summary><div class="faq-a"><p>हाँ, Live टैब से — एक माइक्रोफ़ोन या सिस्टम ऑडियो, जैसे ही होता है ट्रांसक्रिप्ट हो जाता है।</p></div></details>
+        <details><summary>क्या यह ऑनलाइन वीडियो डाउनलोड और ट्रांसक्राइब कर सकता है, जैसे YouTube से?</summary><div class="faq-a"><p>हाँ, yt-dlp द्वारा समर्थित कोई भी साइट, वैकल्पिक ट्रांसक्राइब-ऑन-फिनिश चरण के साथ।</p></div></details>
+        <details><summary>क्या यह ट्रांसक्रिप्ट को संक्षिप्त कर सकता है, एक्शन आइटम निकाल सकता है, या इसके बारे में सवालों के जवाब दे सकता है?</summary><div class="faq-a"><p>हाँ, ट्रांसक्रिप्ट व्यूअर में वैकल्पिक AI टूल टैब के माध्यम से: संक्षिप्त करें, एक्शन आइटम, एक-प्रश्न-पूछें, और एक प्रति-सेगमेंट अनुवाद पास जो एक द्विभाषी SRT लिखता है। यह डिफ़ॉल्ट रूप से बंद रहता है।</p></div></details>
+        <details><summary>क्या यह किसी आवाज़ को क्लोन कर सकता है और उससे नया टेक्स्ट बोलवा सकता है?</summary><div class="faq-a"><p>हाँ, वैकल्पिक Clone Your Voice टैब के माध्यम से, OmniVoice (Apache-2.0) का उपयोग करके पूरी तरह से आपकी मशीन पर। डिफ़ॉल्ट रूप से बंद; इंस्टॉल के समय ऑप्ट-इन करें, और आपको पुष्टि करनी होगी कि आपके पास संदर्भ आवाज़ को क्लोन करने की अनुमति है।</p></div></details>
+        <details><summary>यह सीधे Whisper API को कॉल करने से कैसे अलग है?</summary><div class="faq-a"><p>यह डिफ़ॉल्ट रूप से faster-whisper के माध्यम से मॉडल को लोकल चलाता है, इसलिए कोई प्रति-मिनट API लागत नहीं है और आपकी मशीन से कोई ऑडियो बाहर नहीं जाता — जब तक कि आप स्पष्ट रूप से दो क्लाउड बैकएंड में से किसी एक को ऑप्ट-इन नहीं करते।</p></div></details>
+        <details><summary>क्या एक ही नेटवर्क पर कई लोग इसका उपयोग हर मशीन पर इसे इंस्टॉल किए बिना कर सकते हैं?</summary><div class="faq-a"><p>हाँ — वेब/LAN एक्सेस मोड इस मशीन को एक ट्रांसक्रिप्शन पेज में बदल देता है जिसका उपयोग नेटवर्क पर अन्य डिवाइस कर सकते हैं।</p></div></details>
+        <details><summary>क्या यह वीडियो लिंक को सबटाइटल वाले वीडियो में बदल सकता है?</summary><div class="faq-a"><p>हाँ। वीडियो डाउनलोड करें टैब पर, <b>सबटाइटल वाला वीडियो बनाएं</b> पर टिक करें: ऐप वीडियो डाउनलोड करता है, इसे Whisper से ट्रांसक्रिप्ट करता है और ffmpeg के साथ सबटाइटल बर्न करता है, जिससे वीडियो के नाम पर <code>-subbed.mp4</code> के साथ एक फ़ाइल बनती है। डाउनलोड और ट्रांसक्रिप्ट रखे जाते हैं, और किसी मौजूदा <code>-subbed.mp4</code> को कभी नहीं बदला जाता।</p></div></details>
+        <details><summary>“ऑफ़लाइन काम करें” क्या रोकता है?</summary><div class="faq-a"><p><b>फ़ाइल → ऑफ़लाइन काम करें</b> चुनने से ऑनलाइन सुविधाएँ और अपने आप होने वाली जाँचें बंद हो जाती हैं। पुष्टि के लिए <em>अभी ऑफ़लाइन सत्यापित करें</em> चुनें। स्थानीय नेटवर्क पर शेयर करना चालू रह सकता है। ऑनलाइन होने पर सभी सुविधाओं वाला ऐप डिफ़ॉल्ट रूप से सेटिंग और अपडेट की जाँच भी करता है और इस्तेमाल के आँकड़े भेजता है (सहायता → इस्तेमाल के आँकड़े)। Microsoft Store वाला एडिशन खुद सेटिंग या अपडेट की जाँच नहीं करता और इस्तेमाल के आँकड़े तभी भेजता है, जब आप यह सुविधा चालू करते हैं।</p></div></details>
+        <details><summary>मैं प्रोजेक्ट से कैसे संपर्क करूं?</summary><div class="faq-a"><p>बग और फ़ीचर अनुरोध <a href="https://github.com/Milomilo777/whisper-transcriber-suite/issues" rel="noopener">GitHub Issues</a> पर जाते हैं, प्रश्न <a href="https://github.com/Milomilo777/whisper-transcriber-suite/discussions" rel="noopener">Discussions</a> पर, और ईमेल के माध्यम से कुछ भी और (पता <a href="#contact">संपर्क अनुभाग</a> में अनुरोध पर दिखाया गया है)। सुरक्षा रिपोर्ट GitHub की निजी भेद्यता रिपोर्टिंग के माध्यम से जाती हैं।</p></div></details>
+        <details><summary>क्रैश के बाद मैं रिकॉर्डिंग कैसे खोजूँ?</summary><div class="faq-a"><p>सहेजा गया टेक्स्ट खोजने या ट्रांसक्रिप्शन हेतु ऑडियो की एक कॉपी बनाने के लिए लाइव खोलें।</p></div></details>
+        <details><summary>अगर मेरे कंप्यूटर की मेमोरी ख़त्म हो जाए तो क्या होगा?</summary><div class="faq-a"><p>अगर विकल्प दिया जाए, तो छोटे मॉडल के साथ फिर से कोशिश करें। आपका सहेजा गया टेक्स्ट बना रहता है।</p></div></details>
       </div>
     </div>
   </section>
@@ -1192,6 +1007,7 @@ python gui.py</code></pre>
       <header class="section-head sr">
         <p class="eyebrow">संपर्क और सहायता</p>
         <h2 id="contact-title">हमसे बात करें। <span class="h2-soft">इसे बढ़ने में मदद करें।</span></h2>
+        <p class="section-lede">देखरेख एक स्वतंत्र डेवलपर करता है</p>
       </header>
       <div class="contact-grid">
         <div class="contact-card sr" data-tilt-card data-contact>
@@ -1233,7 +1049,7 @@ python gui.py</code></pre>
   <div class="wrap footer-row">
     <div class="footer-brand">
       <a class="brand" href="#top" aria-label="Whisper Transcriber Suite — होम"><img class="brand-logo" src="/assets/logo.svg" alt="" width="30" height="30"><span class="brand-name">Whisper Transcriber Suite</span></a>
-      <p class="muted">एक स्वतंत्र डेवलपर, <a href="https://github.com/translation-robot" rel="noopener">translation-robot</a> द्वारा मेंटेन किया जाता है। सोर्स BSD-3-Clause के तहत लाइसेंस प्राप्त है।</p>
+      <p class="muted">ऐप की देखरेख एक स्वतंत्र डेवलपर करता है। सोर्स कोड BSD-3-Clause लाइसेंस के तहत उपलब्ध है।</p>
       <p class="muted"><a href="#contact">संपर्क करें</a></p>
       <p class="site-stats" data-site-stats hidden><span data-stat="visits" hidden><strong></strong> विज़िट</span><span data-stat="downloads" hidden><strong></strong> डाउनलोड</span></p>
       <p class="muted small mt-note">इस पेज का अनुवाद अंग्रेज़ी से एक मशीन द्वारा किया गया है और दूसरी मशीन द्वारा जाँचा गया है। कुछ गलत पढ़ने में आ रहा है? <a href="https://github.com/Milomilo777/whisper-transcriber-suite/issues" rel="noopener">हमें GitHub पर बताएं</a>।</p>
@@ -1268,8 +1084,6 @@ python gui.py</code></pre>
   "Could not load it. Try again": "इसे लोड नहीं किया जा सका। फिर से कोशिश करें",
   "so the words appear as you speak": "ताकि आप बोलते ही शब्द दिखाई दें",
   "cuts land on natural pauses": "कट प्राकृतिक ठहराव पर आते हैं",
-  "and no word is ever split in two": "और कोई भी शब्द कभी दो भागों में नहीं बंटता",
-  "Your audio stays on your computer.": "आपका ऑडियो आपके कंप्यूटर पर ही रहता है।",
   "No account. No per-minute cost.": "कोई अकाउंट नहीं। कोई प्रति-मिनट लागत नहीं।",
   "Whisper runs on your own computer.": "Whisper आपके अपने कंप्यूटर पर चलता है।",
   "Fourteen formats, one click.": "चौदह फ़ॉर्मेट, एक क्लिक।",
@@ -1277,8 +1091,10 @@ python gui.py</code></pre>
   "Copied": "कॉपी हो गया"
 }
 </script>
-<script src="/js/main.js?v=20261212b" defer></script>
+<script src="/js/main.js?v=20261219home" defer></script>
 <script src="/js/lang.js?v=20261212home" defer></script>
-<script src="/js/tour.js?v=20261031a" defer></script>
+<dialog class="cinema" aria-labelledby="film-title">
+  <div><strong id="film-title"></strong><form method="dialog"><button type="submit" autofocus>बंद करें</button></form></div>
+</dialog>
 </body>
 </html>

@@ -111,7 +111,7 @@ a.more-films { color: #82ebdc; font-weight: 600; }
 .history .new-card p { line-height: 1.48; }
 .history .release-gap { margin-top: 34px; }
 .milestones { list-style: none; padding: 0; columns: 2; column-gap: 36px; margin-top: 18px; }
-.milestones li { display: grid; grid-template-columns: 3em 6.5em 1fr; padding-block: 9px; border-top: 1px solid var(--line-2); break-inside: avoid; }
+.milestones li { display: grid; grid-template-columns: 3em max-content 1fr; column-gap: 14px; padding-block: 9px; border-top: 1px solid var(--line-2); break-inside: avoid; }
 .milestones bdi { font-weight: 700; }
 .milestones time { color: var(--muted); font-variant-numeric: tabular-nums; }
 
@@ -145,4 +145,8 @@ a.more-films { color: #82ebdc; font-weight: 600; }
   .ability { padding: 18px; }
   .milestones li { grid-template-columns: 3em 1fr; }
   .milestones span { grid-column: span 2; }
+}
+/* Long translated labels take two lines on a phone. */
+@media (max-width: 420px) {
+  .btn { white-space: normal; text-align: center; line-height: 1.2; }
 }

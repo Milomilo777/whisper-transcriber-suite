@@ -62,7 +62,7 @@
 
 <meta property="og:type" content="website">
 <meta property="og:title" content="Whisper Transcriber Suite — Transcription audio &amp; vidéo gratuite et hors ligne">
-<meta property="og:description" content="Exécute OpenAI Whisper en local. Votre audio reste sur votre ordinateur, aucun compte requis. 14 formats de sortie, transcription en direct, identification des locuteurs, téléchargements YouTube. Gratuit, sous licence BSD-3-Clause, pour Windows, macOS et Linux.">
+<meta property="og:description" content="Convertissez vos fichiers audio et vidéo en texte et en sous-titres SRT sous Windows, macOS ou Linux. La transcription locale se fait sans compte ni envoi d’audio.">
 <meta property="og:url" content="https://whisper-transcriber-suite.com/fr/">
 <meta property="og:image" content="https://whisper-transcriber-suite.com/assets/social-card-2026-09b.png">
 <meta property="og:image:width" content="1200">
@@ -72,7 +72,7 @@
 <meta property="og:locale" content="fr_FR">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Whisper Transcriber Suite — Transcription audio &amp; vidéo gratuite et hors ligne">
-<meta name="twitter:description" content="Exécute OpenAI Whisper en local. Votre audio reste sur votre ordinateur, aucun compte requis. 14 formats de sortie, transcription en direct, identification des locuteurs, téléchargements YouTube.">
+<meta name="twitter:description" content="Convertissez vos fichiers audio et vidéo en texte et en sous-titres SRT sous Windows, macOS ou Linux. La transcription locale se fait sans compte ni envoi d’audio.">
 <meta name="twitter:image" content="https://whisper-transcriber-suite.com/assets/social-card-2026-09b.png">
 
 <link rel="icon" href="/assets/logo.svg" type="image/svg+xml">
@@ -84,7 +84,7 @@
 <link rel="preload" href="/assets/fonts/geist-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/assets/shots/transcribe.webp" as="image" type="image/webp" imagesrcset="/assets/shots/transcribe-640.webp 640w, /assets/shots/transcribe.webp 1180w" imagesizes="(max-width: 1080px) 72vw, 480px">
 <script src="/js/motion-init.js?v=20260927b"></script>
-<link rel="stylesheet" href="/styles.css?v=20261219storebadge">
+<link rel="stylesheet" href="/styles.css?v=20261219home">
 
 <script type="application/ld+json">
 {
@@ -145,7 +145,7 @@
         "Transcription vocale hors ligne avec faster-whisper, whisper.cpp ou NVIDIA Parakeet",
         "14 formats de transcription, dont SRT, VTT, DOCX et PDF",
         "Transcription en direct du microphone et de l'audio du système",
-        "Diarisation des locuteurs avec horodatage par mot",
+        "Identification des locuteurs (diarisation) avec horodatage par mot",
         "File d'attente par lots avec pause, reprise et réexécution",
         "Téléchargements vidéo et audio depuis n'importe quel site pris en charge par yt-dlp",
         "Réduction adaptative du bruit",
@@ -243,22 +243,6 @@
   "mainEntity": [
     {
       "@type": "Question",
-      "name": "Comment retrouver un enregistrement après un plantage ?",
-      "acceptedAnswer": {
-        "@type": "Answer",
-        "text": "Ouvrez l’onglet « En direct » pour retrouver le texte enregistré ou créer une copie de l’audio à transcrire."
-      }
-    },
-    {
-      "@type": "Question",
-      "name": "Que faire si mon ordinateur manque de mémoire ?",
-      "acceptedAnswer": {
-        "@type": "Answer",
-        "text": "Si l’application le propose, réessayez avec un modèle plus petit. Le texte déjà enregistré est conservé."
-      }
-    },
-    {
-      "@type": "Question",
       "name": "Whisper Transcriber Suite est-il gratuit ?",
       "acceptedAnswer": {
         "@type": "Answer",
@@ -270,15 +254,15 @@
       "name": "Mes fichiers audio ou vidéo sont-ils envoyés quelque part ?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Par défaut, aucun fichier n’est envoyé. La transcription dans le cloud envoie l’audio au service. Fichier → Travailler hors ligne bloque les fonctions en ligne et les requêtes automatiques."
+        "text": "La transcription locale n’envoie aucun fichier audio. Les moteurs cloud facultatifs reçoivent l’audio. La version complète envoie par défaut des statistiques d’utilisation. Elles ne contiennent jamais d’audio ni de transcriptions. Désactivez-les dans Aide → Statistiques d'utilisation."
       }
     },
     {
       "@type": "Question",
-      "name": "Sur quelles plateformes fonctionne-t-il ?",
+      "name": "L’installation est-elle sûre ?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Windows, macOS et Linux. Les téléchargements publiés comprennent un programme d'installation Windows, une archive ZIP portable pour Windows et un fichier DMG pour macOS ; Linux fonctionne à partir du code source."
+        "text": "Le code source, les tickets et l’historique des modifications sont publics. Des tests automatisés tournent sous Windows et Linux. Le programme d’installation Windows téléchargé directement n’a pas de signature numérique, ce qui peut déclencher un avertissement SmartScreen. Microsoft signe l’édition allégée du Microsoft Store."
       }
     },
     {
@@ -287,6 +271,14 @@
       "acceptedAnswer": {
         "@type": "Answer",
         "text": "Oui. Une édition gratuite pour Windows a passé avec succès la certification du Microsoft Store. Cette certification ne concerne que cette édition. Elle utilise le CPU pour transcrire les fichiers locaux et la parole en direct. Elle ne prend pas en charge les liens vers des vidéos en ligne, l’accélération GPU, les étiquettes de locuteurs, les outils d’IA ni l’API. Pour obtenir l’application complète, utilisez les options de téléchargement de ce site web."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Sur quelles plateformes fonctionne-t-il ?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Windows, macOS et Linux. Les téléchargements publiés comprennent un programme d'installation Windows, une archive ZIP portable pour Windows et un fichier DMG pour macOS ; Linux fonctionne à partir du code source."
       }
     },
     {
@@ -302,7 +294,7 @@
       "name": "Peut-il identifier qui parle ?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Oui, grâce à la diarisation facultative des locuteurs (Identifier les locuteurs), avec horodatage par mot et découpage par intervalle de temps."
+        "text": "Oui. Cochez « Identifier les locuteurs » pour distinguer les personnes qui parlent (diarisation), avec horodatage par mot et possibilité de ne garder qu’un passage."
       }
     },
     {
@@ -310,7 +302,7 @@
       "name": "Peut-il transcrire en direct depuis un microphone ou l'audio du système ?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Oui, depuis l'onglet En direct : un microphone ou l'audio du système, transcrit au fur et à mesure."
+        "text": "Oui, depuis l'onglet En direct — un microphone ou l'audio du système, transcrit en direct."
       }
     },
     {
@@ -334,7 +326,7 @@
       "name": "Peut-il cloner une voix et lui faire prononcer un nouveau texte ?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Oui, via l'onglet facultatif Cloner votre voix, grâce à OmniVoice (Apache-2.0) exécuté entièrement sur votre machine. Désactivé par défaut ; à activer lors de l'installation."
+        "text": "Oui, via l'onglet optionnel Cloner votre voix, utilisant OmniVoice (Apache-2.0) entièrement sur votre machine. Désactivé par défaut ; activation au moment de l'installation, avec confirmation obligatoire que vous avez l'autorisation de cloner la voix de référence."
       }
     },
     {
@@ -342,7 +334,7 @@
       "name": "En quoi cela diffère-t-il d'un appel direct à l'API Whisper ?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Le modèle s'exécute localement via faster-whisper par défaut, ce qui évite tout coût d'API à la minute et empêche vos données audio de quitter votre machine, sauf si vous choisissez expressément l'un des deux moteurs cloud."
+        "text": "Le modèle s'exécute localement via faster-whisper par défaut : il n'y a donc aucun coût d'API à la minute et aucun fichier audio ne quitte votre machine — sauf si vous optez explicitement pour l'un des deux moteurs cloud."
       }
     },
     {
@@ -350,15 +342,7 @@
       "name": "Plusieurs personnes sur le même réseau peuvent-elles l'utiliser sans avoir à l'installer sur chaque poste ?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Oui, le mode Accès web / LAN transforme cette machine en page de transcription que les autres appareils du réseau peuvent utiliser."
-      }
-    },
-    {
-      "@type": "Question",
-      "name": "Quoi de neuf dans la version 2.3 ?",
-      "acceptedAnswer": {
-        "@type": "Answer",
-        "text": "Un bouton en forme de globe au-dessus des onglets permet de changer la langue de l'interface. Le persan, l'arabe et l'hébreu fonctionnent désormais aussi sur macOS. Sur les Mac équipés d'une puce de série M, Whisper utilise le GPU grâce à MLX d'Apple. Les transcriptions terminées peuvent être enregistrées comme notes dans Obsidian ou envoyées à un webhook comme n8n. Le serveur intégré bloque les liens de téléchargement dangereux et ralentit les tentatives de connexion avec un mauvais mot de passe. Les téléchargements n'écrasent plus les fichiers du même nom, les sous-titres en direct sont conservés après un plantage et Groq est accessible en un clic dans Paramètres avancés → AI. Plus de 107 bugs ont été corrigés. La version 2.2 a ajouté les niveaux de précision Rapide, Équilibré et Meilleure qualité, des modèles entraînés pour une seule langue, l'accès depuis un téléphone par code QR et une fenêtre de droite à gauche sur Windows. La version 2.1 a apporté l'interface en 42 langues, des étiquettes de locuteurs fiables et un enregistrement plus sûr. La version 2.0 a ajouté la vitesse et le temps restant dans la file d'attente, la création de vidéos sous-titrées à partir d'un lien, les transcriptions sous forme d'une seule page web hors ligne, un mode hors ligne vérifiable et la traduction en anglais."
+        "text": "Oui — le mode Accès web / LAN transforme cette machine en une page de transcription utilisable par les autres appareils du réseau."
       }
     },
     {
@@ -366,12 +350,12 @@
       "name": "Peut-il transformer un lien vidéo en vidéo sous-titrée ?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Oui. Dans l'onglet Télécharger des vidéos, cochez Créer une vidéo sous-titrée : l'application télécharge la vidéo, la transcrit avec Whisper et incruste les sous-titres avec ffmpeg, produisant un fichier nommé d'après la vidéo avec -subbed.mp4. Le téléchargement et la transcription sont conservés, et un fichier -subbed.mp4 existant n'est jamais écrasé."
+        "text": "Oui. Dans l'onglet Télécharger des vidéos, cochez Créer une vidéo sous-titrée : l'application télécharge la vidéo, la transcrit avec Whisper et incruste les sous-titres avec ffmpeg, produisant un fichier nommé d'après la vidéo avec -subbed.mp4. Le téléchargement et la transcription sont conservés, et un fichier -subbed.mp4 existant n'est jamais remplacé."
       }
     },
     {
       "@type": "Question",
-      "name": "Puis-je couper complètement l'accès réseau de l'application ?",
+      "name": "Que bloque « Travailler hors ligne » ?",
       "acceptedAnswer": {
         "@type": "Answer",
         "text": "Fichier → Travailler hors ligne bloque les fonctions en ligne et les vérifications automatiques. Pour vous en assurer, choisissez Vérifier le mode hors ligne. Le partage sur le réseau local peut rester actif. Lorsque vous êtes en ligne, l’application complète vérifie aussi les paramètres et les mises à jour et envoie des statistiques d’utilisation par défaut (Aide → Statistiques d'utilisation). L’édition du Microsoft Store n’effectue aucune vérification des paramètres ou des mises à jour de son côté et n’envoie des statistiques d’utilisation que si vous activez leur envoi."
@@ -382,37 +366,107 @@
       "name": "Comment contacter l'équipe du projet ?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Les signalements de bugs et suggestions de fonctionnalités se font sur GitHub Issues, les questions sur GitHub Discussions, et toute autre demande par e-mail (l'adresse est affichée sur demande dans la section Contact). Les signalements de sécurité passent par le système privé de signalement des vulnérabilités de GitHub."
+        "text": "Les bugs et demandes de fonctionnalités sont à signaler sur GitHub Issues, les questions sur Discussions, et tout le reste par e-mail (l'adresse est affichée sur demande dans la section Contact). Les rapports de sécurité passent par le signalement privé de vulnérabilités de GitHub."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Comment retrouver un enregistrement après un plantage ?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Ouvrez l’onglet « En direct » pour retrouver le texte enregistré ou créer une copie de l’audio à transcrire."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Que faire si mon ordinateur manque de mémoire ?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Si l’application le propose, réessayez avec un modèle plus petit. Le texte déjà enregistré est conservé."
       }
     }
   ]
 }
 </script>
-<link rel="stylesheet" href="/tour.css?v=20261031a">
+<link rel="stylesheet" href="/tour.css?v=20261219h">
+<script src="/js/tour.js?v=20261219f" defer></script>
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
   "@type": "VideoObject",
   "@id": "https://whisper-transcriber-suite.com/tour/#video",
-  "name": "Whisper Transcriber Suite: free offline transcription, full tour",
-  "description": "Découvrez l’application gratuite de transcription hors ligne en 13 minutes, avec une narration en anglais et des sous-titres en 13 langues.",
-  "thumbnailUrl": "https://whisper-transcriber-suite.com/assets/tour-thumbnail.jpg",
-  "uploadDate": "2026-10-30",
+  "name": "Présentation complète",
+  "description": "Découvrez Whisper Transcriber Suite en 13 minutes.",
+  "thumbnailUrl": "https://whisper-transcriber-suite.com/assets/tour/pfnjrinmayA.webp",
+  "uploadDate": "2026-10-29",
   "duration": "PT13M16S",
   "embedUrl": "https://www.youtube-nocookie.com/embed/pfnjrinmayA",
-  "contentUrl": "https://www.youtube.com/watch?v=pfnjrinmayA",
   "inLanguage": "en",
-  "isAccessibleForFree": true,
-  "publisher": {
-    "@id": "https://whisper-transcriber-suite.com/#org"
-  },
-  "author": {
-    "@id": "https://whisper-transcriber-suite.com/#org"
-  }
+  "isAccessibleForFree": true
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "VideoObject",
+  "@id": "https://whisper-transcriber-suite.com/tour/#g5FNUlISvVA",
+  "name": "Démarrez en une minute",
+  "description": "Découvrez Whisper Transcriber Suite 2.6.",
+  "thumbnailUrl": "https://whisper-transcriber-suite.com/assets/tour/g5FNUlISvVA.webp",
+  "uploadDate": "2026-12-18",
+  "duration": "PT1M",
+  "embedUrl": "https://www.youtube-nocookie.com/embed/g5FNUlISvVA",
+  "inLanguage": "en",
+  "isAccessibleForFree": true
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "VideoObject",
+  "@id": "https://whisper-transcriber-suite.com/tour/#1Jih3YbyWJQ",
+  "name": "Créez une vidéo sous-titrée à partir d’un lien",
+  "description": "Collez un lien vidéo pour commencer.",
+  "thumbnailUrl": "https://whisper-transcriber-suite.com/assets/tour/1Jih3YbyWJQ.webp",
+  "uploadDate": "2026-10-29",
+  "duration": "PT20S",
+  "embedUrl": "https://www.youtube-nocookie.com/embed/1Jih3YbyWJQ",
+  "inLanguage": "en",
+  "isAccessibleForFree": true
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "VideoObject",
+  "@id": "https://whisper-transcriber-suite.com/tour/#qR08jTIHiB0",
+  "name": "Transcrivez vos fichiers par lots",
+  "description": "Utilisez la file d’attente ou surveillez un dossier.",
+  "thumbnailUrl": "https://whisper-transcriber-suite.com/assets/tour/qR08jTIHiB0.webp",
+  "uploadDate": "2026-12-18",
+  "duration": "PT28S",
+  "embedUrl": "https://www.youtube-nocookie.com/embed/qR08jTIHiB0",
+  "inLanguage": "en",
+  "isAccessibleForFree": true
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "VideoObject",
+  "@id": "https://whisper-transcriber-suite.com/tour/#rc_vORc1-i8",
+  "name": "Gardez vos enregistrements privés",
+  "description": "Votre audio reste sur votre ordinateur portable.",
+  "thumbnailUrl": "https://whisper-transcriber-suite.com/assets/tour/rc_vORc1-i8.webp",
+  "uploadDate": "2026-10-29",
+  "duration": "PT23S",
+  "embedUrl": "https://www.youtube-nocookie.com/embed/rc_vORc1-i8",
+  "inLanguage": "en",
+  "isAccessibleForFree": true
 }
 </script>
 </head>
-<body>
+<body class="home">
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
   <defs>
@@ -442,7 +496,7 @@
       <img class="brand-logo" src="/assets/logo.svg" alt="" width="32" height="32"> <span class="brand-name">Whisper Transcriber Suite</span>
     </a>
     <nav class="site-nav" aria-label="Principal">
-      <a href="#showreel">Découvrir</a> <a href="#features">Fonctionnalités</a> <a href="#how-it-works">Comment ça marche</a> <a href="/fr/try/">Essayer</a> <a href="#download">Télécharger</a> <a href="#compare">Comparatif</a> <a href="#faq">FAQ</a> <a href="#contact">Contact</a>
+      <a href="#showreel">Découvrir</a> <a href="#features">Fonctionnalités</a> <a href="#how-it-works">Comment ça marche</a> <a href="#compare">Comparatif</a> <a href="#faq">FAQ</a> <a href="#contact">Contact</a>
     </nav>
     <div class="header-cta">
       <!-- i18n:english:start --><a class="btn btn-ghost btn-sm lang-en" href="/?lang=en" hreflang="en" lang="en" dir="ltr" data-lang-pick="en" translate="no">English</a><!-- i18n:english:end -->
@@ -517,20 +571,20 @@
 
     <div class="wrap hero-grid">
       <div class="hero-copy">
-        <p class="kicker reveal" style="--d:0"><span class="kicker-dot" aria-hidden="true"></span>Gratuit &amp; open source · BSD-3-Clause · <span data-auto="version">v2.6.0</span></p>
-        <p class="eyebrow reveal">Du son au texte.</p>
+        <p class="kicker"><span class="kicker-dot" aria-hidden="true"></span>Gratuit &amp; open source · BSD-3-Clause · <span data-auto="version">v2.6.0</span></p>
         <h1 class="hero-title" id="hero-title">
-          <span class="line"><span class="rise" style="--d:1">Transcription gratuite</span></span> <span class="line"><span class="rise" style="--d:2">hors ligne avec Whisper</span></span> <span class="line"><span class="rise grad-text" style="--d:3">sur votre ordinateur</span></span>
+          <span class="line"><span class="headline">Transcription gratuite</span></span> <span class="line"><span class="headline">hors ligne avec Whisper</span></span> <span class="line"><span class="headline grad-text">sur votre ordinateur</span></span>
         </h1>
-        <p class="hero-lede reveal" style="--d:4">Transformez un fichier audio ou vidéo en texte et en sous-titres sur votre ordinateur. Aucun compte n’est requis pour transcrire en local. Le modèle de reconnaissance vocale se télécharge une seule fois, lors de la première transcription.</p>
-        <div class="hero-actions reveal" style="--d:5">
-          <a class="btn btn-primary btn-lg" data-os-cta data-auto-href="installer" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.6.0/WhisperTranscriberSuite-Installer-Windows-v2.6.0.exe" rel="noopener"> <svg class="i" aria-hidden="true"><use href="#i-download"/></svg><span data-os-label>Télécharger pour Windows</span> </a> <a class="btn btn-ghost btn-lg" href="#showreel">Découvrir l'application<svg class="i i-trail" aria-hidden="true"><use href="#i-arrow"/></svg></a> <a class="btn btn-ghost btn-lg" href="/example/">Voir un exemple de transcription</a>
+        <p class="hero-lede">Convertissez vos fichiers audio et vidéo en texte et en sous-titres SRT sous Windows, macOS ou Linux. La transcription locale se fait sans compte ni envoi d’audio.</p>
+        <div class="hero-actions">
+          <a class="btn btn-primary btn-lg" data-os-cta data-auto-href="installer" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.6.0/WhisperTranscriberSuite-Installer-Windows-v2.6.0.exe" rel="noopener"> <svg class="i" aria-hidden="true"><use href="#i-download"/></svg><span data-os-label>Télécharger pour Windows</span> </a> <a class="btn btn-ghost btn-lg" href="/example/">Voir un exemple de résultat</a> <a class="try-link" href="/fr/try/">Essayer dans votre navigateur</a>
         </div>
-        <ul class="proof reveal" style="--d:6" aria-label="En un coup d&#39;œil">
-          <li><strong data-count="14">14</strong><span>formats de transcription</span></li>
-          <li><strong data-auto="downloads">25,600+</strong><span>téléchargements à ce jour</span></li>
-          <li><strong>0</strong><span>transfert audio par défaut</span></li>
-          <li><strong>$0</strong><span>pour toujours</span></li>
+        <p class="installer-note" data-installer-note>Programme d’installation <span data-auto="size-installer">~241&nbsp;MB</span> · modèle vocal téléchargé une seule fois, à la première utilisation</p>
+        <ul class="proof" aria-label="En un coup d&#39;œil">
+          <li class="store-proof"><a href="https://apps.microsoft.com/detail/9P2LJD875RBF" rel="noopener"><img src="/assets/microsoft-store.svg" alt="Microsoft Store" translate="no" width="132" height="36"></a><span>L’édition Microsoft Store est certifiée par Microsoft. Elle offre moins de fonctionnalités que la version complète.</span></li>
+          <li><strong data-auto="downloads">25,600+</strong> téléchargements</li>
+          <li><a href="https://github.com/Milomilo777/whisper-transcriber-suite" rel="noopener">Code source sur GitHub</a></li>
+          <li>Interface en 42 langues</li>
         </ul>
       </div>
 
@@ -551,7 +605,7 @@
           <div class="float-layer l-pop2">
             <div class="chip-card srt-card">
               <p class="srt-ts">00:00:04,120 → 00:00:06,880</p>
-              <p class="srt-line"><span data-hero-typer>Votre audio reste sur votre ordinateur.</span><span class="caret"></span></p>
+              <p class="srt-line"><span data-hero-typer>Whisper fonctionne sur votre ordinateur.</span><span class="caret"></span></p>
             </div>
           </div>
           <div class="float-layer l-pop3">
@@ -578,36 +632,22 @@
         </li>
         <li class="step">
           <span class="step-num" aria-hidden="true">2</span>
-          <p><strong>Choisissez la qualité.</strong> Commencez par « Rapide ». L’application affiche d’abord la taille du modèle.</p>
+          <p><strong>Choisissez un niveau de précision.</strong> Commencez par « Rapide ». L’application affiche d’abord la taille du modèle.</p>
         </li>
         <li class="step">
           <span class="step-num" aria-hidden="true">3</span>
-          <p><strong>Créez votre première transcription.</strong> Glissez un fichier dans la fenêtre et cliquez sur « Transcrire » ou essayez l’extrait fourni.</p>
+          <p><strong>Faites votre première transcription.</strong> Déposez un fichier vidéo ou audio, puis cliquez sur « Transcrire ». Le texte et les sous-titres SRT sont enregistrés dans le même dossier.</p>
         </li>
       </ol>
-    </div>
-  </section>
-
-  <!-- ============ TRY IN THE BROWSER ============ -->
-  <section class="try-strip" aria-labelledby="try-strip-title">
-    <div class="wrap">
       <div class="try-strip-card">
         <div class="try-strip-copy">
-          <p class="eyebrow">Sans installation</p>
           <h2 id="try-strip-title">Essayez dans votre navigateur</h2>
-          <p>Déposez ici un fichier de 10 minutes maximum (5 sur téléphone). Pour les fichiers plus longs, utilisez l’<a href="#download">application de bureau</a>.</p>
+          <p>Votre fichier reste sur votre appareil. Jusqu’à 10 minutes (5 sur téléphone). Pour les fichiers plus longs, utilisez l’<a href="#download">application de bureau</a>.</p>
         </div>
         <a class="btn btn-primary btn-lg" style="white-space: normal; text-align: center; line-height: 1.2" href="/fr/try/">Essayer Whisper en ligne<svg class="i i-trail" aria-hidden="true"><use href="#i-arrow"/></svg></a>
       </div>
     </div>
   </section>
-
-  <!-- ============ MARQUEE ============ -->
-  <div class="marquee" aria-hidden="true">
-    <div class="marquee-track">
-      <span>faster-whisper</span> <span>whisper.cpp</span> <span>NVIDIA Parakeet</span> <span>large-v3</span> <span>large-v3-turbo</span> <span>distil-large-v3.5</span> <span>SRT</span> <span>VTT</span> <span>DOCX</span> <span>PDF</span> <span>yt-dlp</span> <span>Diarisation des locuteurs</span> <span>Micro en direct</span> <span>Clonage vocal</span> <span>faster-whisper</span> <span>whisper.cpp</span> <span>NVIDIA Parakeet</span> <span>large-v3</span> <span>large-v3-turbo</span> <span>distil-large-v3.5</span> <span>SRT</span> <span>VTT</span> <span>DOCX</span> <span>PDF</span> <span>yt-dlp</span> <span>Diarisation des locuteurs</span> <span>Micro en direct</span> <span>Clonage vocal</span>
-    </div>
-  </div>
 
   <!-- ============ SHOWREEL (3D carousel) ============ -->
   <section class="section showreel" id="showreel" aria-labelledby="reel-title">
@@ -619,7 +659,6 @@
         <p class="section-lede">Déposez un fichier, choisissez vos options, cliquez sur Transcrire. Tout le reste — la file d'attente, les téléchargements, la capture en direct, le clonage vocal et le partage LAN — est accessible en un clic dans les autres onglets. Faites glisser l'anneau ou utilisez les flèches.</p>
       </header>
 
-      <figure class="promo sr"><img src="/assets/promo/showreel-still.webp" data-still="/assets/promo/showreel-still.webp" data-anim="/assets/promo/showreel.svg" alt="Animation : une interview avec deux locuteurs identifiés, un cours magistral converti en sous-titres synchronisés, un lien vidéo transformé en vidéo sous-titrée, des sous-titres en direct depuis un microphone, et la transcription enregistrée à côté du fichier aux formats SRT, VTT, DOCX et PDF." width="1280" height="640" loading="lazy" decoding="async"></figure>
 
       <div class="reel" data-reel>
         <div class="reel-viewport" data-reel-viewport>
@@ -636,7 +675,7 @@
           <button class="reel-btn" type="button" data-reel-prev aria-label="Écran précédent"><svg class="i" aria-hidden="true"><use href="#i-left"/></svg></button>
           <div class="reel-meta" aria-live="off" data-reel-live>
             <p class="reel-title" data-reel-title>Transcrire</p>
-            <p class="reel-caption" data-reel-caption>Une zone de dépôt, des sélecteurs de moteur, de modèle et de langue, ainsi que des options d'identification des locuteurs et d'horodatage par mot.</p>
+            <p class="reel-caption" data-reel-caption>Une zone de dépôt, un sélecteur de langue et un niveau de « Précision » ; le reste se trouve sous « Plus d'options ».</p>
           </div>
           <button class="reel-btn" type="button" data-reel-next aria-label="Écran suivant"><svg class="i" aria-hidden="true"><use href="#i-right"/></svg></button>
         </div>
@@ -645,255 +684,33 @@
     </div>
   </section>
 
-  <section class="tour-card-section">
-    <div class="tour-card">
-      <div class="tour-player" data-tour-player>
-        <button class="tour-load" type="button" data-tour-load aria-label="Regarder la visite guidée de 13 minutes">
-          <img src="/assets/tour-thumbnail.jpg" alt="" width="1280" height="720" loading="lazy">
-          <span class="tour-play" aria-hidden="true">&#9654;</span>
-        </button>
-      </div>
-      <p>Une visite guidée de Whisper Transcriber Suite en 13 minutes.</p>
-      <a href="/tour/">Tous les chapitres</a>
-    </div>
-  </section>
-
-  <!-- ============ WHAT'S NEW IN 2.5 (AND 2.3, 2.2, 2.1, 2.0) ============ -->
-  <section class="section whatsnew" id="whats-new" aria-labelledby="new-title">
+  <section class="tour-card-section" aria-labelledby="videos">
     <div class="wrap">
-      <div data-release="2.6.0">
-        <header class="section-head">
-          <h2 id="new-title">Quoi de neuf dans la version 2.6 ? <span class="h2-soft">De l’enregistrement aux sous-titres définitifs.</span></h2>
-        </header>
-        <div class="new-grid">
-          <article class="new-card" data-release-feature="recording-recovery">
-            <h3>Enregistrements interrompus</h3>
-            <p>Après un plantage, ouvrez <b>En direct</b> et repérez l’enregistrement à l’aide de sa date et de sa durée. Ouvrez son dossier pour retrouver le texte enregistré ou enregistrez une copie de l’audio pour la transcrire.</p>
-          </article>
-          <article class="new-card" data-release-feature="storage-drive">
-            <h3>Choisissez un disque pour les modèles et les fichiers temporaires.</h3>
-            <p>Choisissez un lecteur dans <b>Démarrage rapide</b>. Pour déplacer les fichiers existants, choisissez <b>Paramètres avancés → Déplacer les fichiers…</b> et redémarrez si l’application vous le demande.</p>
-          </article>
-          <article class="new-card" data-release-feature="flagged-lines">
-            <h3>Voyez pourquoi une ligne est signalée.</h3>
-            <p>Survolez une ligne signalée ou sélectionnez-la au clavier. F8 permet de parcourir les résultats de la recherche en cours.</p>
-          </article>
-          <article class="new-card">
-            <h3>Continuer l’enregistrement lorsque l’écran est éteint</h3>
-            <p>L’application demande à l’ordinateur de ne pas se mettre en veille pendant son fonctionnement. Un avertissement vous indique si l’enregistrement risque de comporter des passages manquants.</p>
-          </article>
-          <article class="new-card">
-            <h3>Copier toute la transcription</h3>
-            <p>Choisissez <b>Exporter les paragraphes → Copier toute la transcription</b>. Le texte copié comprend les noms des locuteurs, les modifications non enregistrées et les lignes masquées par la recherche.</p>
-          </article>
-          <article class="new-card">
-            <h3>Ajuster les sauts de ligne des sous-titres</h3>
-            <p>Prévisualisez et appliquez les sauts de ligne dans les fichiers SRT, WebVTT et ASS sans modifier leur minutage. Vous pouvez annuler les modifications.</p>
-          </article>
-          <article class="new-card">
-            <h3>Réessayer avec un modèle plus petit</h3>
-            <p>Après une erreur de mémoire, un modèle Whisper plus petit peut vous être proposé. Confirmez pour lancer une nouvelle transcription sous un nouveau nom de fichier de sortie. Le texte déjà enregistré est conservé.</p>
-          </article>
-          <article class="new-card">
-            <h3>Reprendre un travail interrompu</h3>
-            <p>L’application vérifie que la progression enregistrée correspond toujours à l’enregistrement. Si une sauvegarde entre en conflit avec un fichier modifié ailleurs, vérifiez dans la file d’attente si une transcription a été récupérée.</p>
-          </article>
-        </div>
+      <h2 id="videos">Voir l’application en action</h2>
+      <p>Vidéos en anglais avec sous-titres. YouTube se charge quand vous lancez la lecture.</p>
+      <div class="screening">
+      <a class="watch" href="https://www.youtube.com/watch?v=pfnjrinmayA" data-tour-load="pfnjrinmayA">
+        <span class="poster"><img src="/assets/tour/pfnjrinmayA.webp" alt="" width="1280" height="720" loading="lazy"><span aria-hidden="true">&#9654;</span></span>
+        <div class="watch-info"><div><strong>Présentation complète</strong></div> <bdi translate="no">13:16</bdi></div>
+      </a>
+      <a class="watch" href="https://www.youtube.com/watch?v=g5FNUlISvVA" data-tour-load="g5FNUlISvVA">
+        <span class="poster"><img src="/assets/tour/g5FNUlISvVA.webp" alt="" width="320" height="180" loading="lazy"><span aria-hidden="true">&#9654;</span></span>
+        <div class="watch-info"><div><strong>Démarrez en une minute</strong></div> <bdi translate="no">1:00</bdi></div>
+      </a>
+      <a class="watch upright" href="https://www.youtube.com/watch?v=1Jih3YbyWJQ" data-tour-load="1Jih3YbyWJQ">
+        <span class="poster"><img src="/assets/tour/1Jih3YbyWJQ.webp" alt="" width="288" height="512" loading="lazy"><span aria-hidden="true">&#9654;</span></span>
+        <div class="watch-info"><div><strong>Créez une vidéo sous-titrée à partir d’un lien</strong></div> <bdi translate="no">0:20</bdi></div>
+      </a>
+      <a class="watch" href="https://www.youtube.com/watch?v=qR08jTIHiB0" data-tour-load="qR08jTIHiB0">
+        <span class="poster"><img src="/assets/tour/qR08jTIHiB0.webp" alt="" width="320" height="180" loading="lazy"><span aria-hidden="true">&#9654;</span></span>
+        <div class="watch-info"><div><strong>Transcrivez vos fichiers par lots</strong></div> <bdi translate="no">0:28</bdi></div>
+      </a>
+      <a class="watch upright" href="https://www.youtube.com/watch?v=rc_vORc1-i8" data-tour-load="rc_vORc1-i8">
+        <span class="poster"><img src="/assets/tour/rc_vORc1-i8.webp" alt="" width="288" height="512" loading="lazy"><span aria-hidden="true">&#9654;</span></span>
+        <div class="watch-info"><div><strong>Gardez vos enregistrements privés</strong></div> <bdi translate="no">0:23</bdi></div>
+      </a>
       </div>
-      <div class="release-gap">
-        <header class="section-head">
-          <h2 id="previous-release-title">Quoi de neuf dans la version 2.5 ? <span class="h2-soft">Plus de façons de travailler avec votre transcription.</span></h2>
-          <p class="section-lede">Choisissez une piste audio, récupérez le son d’un enregistrement endommagé, et modifiez ou comparez vos transcriptions. Cette version ajoute aussi un accès local pour les assistants IA et une limite de température du GPU, et corrige plus de 60 bugs.</p>
-        </header>
-        <div class="new-grid">
-          <article class="new-card">
-            <h3>Choisir une piste audio</h3>
-            <p>Si un fichier comporte plusieurs pistes audio, choisissez celle que vous souhaitez transcrire, par exemple la piste en langue originale ou une piste doublée.</p>
-          </article>
-          <article class="new-card">
-            <h3>Récupérer l’audio de fichiers endommagés</h3>
-            <p>Enregistrez l’audio encore lisible dans une copie temporaire, puis choisissez si vous souhaitez relancer la transcription à partir de cette copie.</p>
-          </article>
-          <article class="new-card">
-            <h3>Modifier les transcriptions avec annulation et rétablissement</h3>
-            <p>Annulez ou rétablissez les modifications dans la visionneuse de transcription, scindez un sous-titre à l’endroit de votre choix dans le texte ou fusionnez des sous-titres voisins compatibles.</p>
-          </article>
-          <article class="new-card">
-            <h3>Lire et exporter les paragraphes</h3>
-            <p>Passez en Mode lecture pour afficher votre transcription sous forme de paragraphes. Enregistrez ces mêmes paragraphes au format texte brut ou Markdown.</p>
-          </article>
-          <article class="new-card">
-            <h3>Comparer une nouvelle transcription</h3>
-            <p>Transcrivez le même fichier avec un autre préréglage, comparez les deux résultats côte à côte et marquez celui que vous préférez.</p>
-          </article>
-          <article class="new-card">
-            <h3>Transcrire avec un assistant IA</h3>
-            <p>Connectez un assistant IA compatible via le serveur MCP local. Il peut demander à Whisper Transcriber Suite de transcrire les fichiers que vous l’autorisez à traiter.</p>
-          </article>
-          <article class="new-card">
-            <h3>Limiter la température du GPU</h3>
-            <p>Définissez une limite de température. L’application réduit la charge d’une carte graphique NVIDIA compatible lorsqu’elle chauffe, sans interrompre la transcription.</p>
-          </article>
-          <article class="new-card">
-            <h3>Téléchargements YouTube améliorés</h3>
-            <p>Le module de téléchargement mis à jour détecte mieux les formats vidéo et audio disponibles sur YouTube.</p>
-          </article>
-        </div>
-      </div>
-      <header class="section-head release-gap">
-        <h2>Quoi de neuf dans la version 2.4 ? <span class="h2-soft">Enregistrez vos paramètres et vérifiez vos sous-titres.</span></h2>
-      </header>
-      <div class="new-grid">
-        <article class="new-card">
-          <h3>Enregistrer des préréglages nommés</h3>
-          <p>Enregistrez sous un nom un ensemble d’options de transcription, une langue et un modèle, puis choisissez ce préréglage pour un autre travail.</p>
-        </article>
-        <article class="new-card">
-          <h3>Vérifier la qualité des sous-titres</h3>
-          <p>Repérez les sous-titres difficiles à lire ou dont le minutage est inadapté. Sélectionnez un problème détecté pour accéder au sous-titre concerné dans la visionneuse.</p>
-        </article>
-        <article class="new-card">
-          <h3>Limiter la vitesse de téléchargement</h3>
-          <p>Définissez une limite de vitesse pour les téléchargements pris en charge de vidéos, d’audio et de sous-titres. L’application mémorise votre choix.</p>
-        </article>
-        <article class="new-card">
-          <h3>Conserver le travail terminé</h3>
-          <p>Lorsqu’une transcription interrompue peut reprendre, l’application conserve les fichiers terminés et réutilise les paramètres de la transcription initiale.</p>
-        </article>
-      </div>
-      <header class="section-head sr release-gap">
-        <h2 id="release-history-title">Quoi de neuf dans la version 2.3 ? <span class="h2-soft">Votre langue, votre Mac, vos autres applications.</span></h2>
-        <p class="section-lede">Un bouton de langue au-dessus des onglets, Whisper sur le GPU des Mac M-series, l’envoi de transcriptions vers Obsidian ou n8n, un serveur intégré plus sûr et plus de 107 bugs corrigés.</p>
-      </header>
-
-      <div class="new-grid">
-        <article class="new-card sr">
-          <h3>Un bouton pour changer de langue</h3>
-          <p>Le bouton en forme de globe au-dessus des onglets affiche la langue actuelle de l'application et ouvre la liste de toutes les langues, chacune dans sa propre langue. Le persan, l'arabe et l'hébreu fonctionnent maintenant aussi sur macOS, et le persan et l'arabe sur Linux.</p>
-        </article>
-        <article class="new-card sr">
-          <h3>Whisper sur le GPU du Mac</h3>
-          <p>Sur un Mac équipé d'une puce de série M, Whisper utilise la puce graphique grâce à MLX d'Apple. Ce choix est automatique quand une version MLX du modèle existe. Pour le désactiver, sélectionnez Faster-Whisper dans la liste Moteur.</p>
-        </article>
-        <article class="new-card sr">
-          <h3>Envoyez vos transcriptions à d'autres applications</h3>
-          <p>Une fois une tâche terminée, la transcription peut aussi être enregistrée comme note dans votre coffre Obsidian. Un court message peut également être envoyé à une adresse web, comme un webhook n8n. Activez ces options dans <em>Paramètres avancés → Comportement de l'application</em>.</p>
-        </article>
-        <article class="new-card sr">
-          <h3>Un serveur intégré plus sûr</h3>
-          <p>Les liens envoyés au serveur Accès web / LAN passent par un système de téléchargement protégé qui refuse les adresses internes à votre réseau. Après five essais, les tentatives avec un mauvais mot de passe sont ralenties.</p>
-        </article>
-        <article class="new-card sr">
-          <h3>Les téléchargements préservent vos fichiers</h3>
-          <p>Si un fichier du même nom existe déjà dans le dossier, le nouveau téléchargement est enregistré sous <em>Titre (1)</em>, sans modifier l'ancien fichier. Les titres très longs ne font plus échouer les téléchargements.</p>
-        </article>
-        <article class="new-card sr">
-          <h3>Des sous-titres en direct conservés après un plantage</h3>
-          <p>Chaque phrase terminée dans l'onglet En direct est écrite sur le disque avant d'apparaître. Ainsi, un plantage ou une coupure de courant avant l'enregistrement ne la fait plus disparaître. Sur Mac, l'onglet En direct explique l'autorisation d'accès au microphone lors de la première utilisation.</p>
-        </article>
-        <article class="new-card sr">
-          <h3>Groq en un clic</h3>
-          <p>Cliquez sur <em>Utiliser Groq</em> dans <em>Paramètres avancés → AI</em> et ajoutez votre clé Groq gratuite pour obtenir des résumés et des traductions grâce à un modèle en ligne rapide. L'option persane <em>Meilleure qualité</em> utilise maintenant un modèle entraîné pour le persan.</p>
-        </article>
-      </div>
-      <header class="section-head sr release-gap">
-        <h2>Quoi de neuf dans la version 2.2 ? <span class="h2-soft">Des choix plus simples et des modèles pour votre langue.</span></h2>
-      </header>
-      <div class="new-grid">
-        <article class="new-card sr">
-          <h3>Un onglet Transcrire plus simple</h3>
-          <p>Choisissez la <em>Précision</em> (Rapide, Équilibré ou Meilleur) et l'application sélectionne un modèle adapté à votre langue et à votre ordinateur, avec sa taille de téléchargement. Locuteurs, horodatage par mot, traduction en anglais, plage horaire et langues mixtes se trouvent sous <em>Plus d'options</em>. Les nouvelles installations démarrent avec Large v3 Turbo : plusieurs fois plus rapide que Large v3 pour une précision presque identique.</p>
-        </article>
-        <article class="new-card sr">
-          <h3>Modèles entraînés pour une seule langue</h3>
-          <p>Choisissez le persan, le chinois, le japonais, l'allemand, le thaï, le suédois ou l'hébreu et l'application propose un modèle conçu pour cette langue, avec les chiffres de précision de son éditeur, sa taille, sa licence et un bouton <em>L'utiliser</em>.</p>
-        </article>
-        <article class="new-card sr">
-          <h3>Utilisez-le depuis votre téléphone</h3>
-          <p>Activez <em>Partager sur le réseau local</em> dans l'onglet Accès web / LAN, scannez le QR code et envoyez un enregistrement depuis un téléphone connecté au même Wi-Fi. La page a de gros boutons faciles à toucher, et c'est le PC qui fait la transcription.</p>
-        </article>
-        <article class="new-card sr">
-          <h3>Fenêtre de droite à gauche</h3>
-          <p>Avec une interface en persan, en arabe ou en hébreu, les onglets, listes, boîtes de dialogue et cases à cocher sont inversés pour que la fenêtre se lise de droite à gauche. Les chemins, liens et nombres restent lisibles de gauche à droite.</p>
-        </article>
-        <article class="new-card sr">
-          <h3>Deux langues dans un même enregistrement</h3>
-          <p>Expérimental : une case sous <em>Plus d'options</em>, avec un second sélecteur de langue, pour l'audio qui passe d'une langue à l'autre. Chaque passage est écrit dans la langue qu'il utilise, au lieu d'être traduit dans l'une des deux.</p>
-        </article>
-        <article class="new-card sr">
-          <h3>Un formulaire de téléchargement compact</h3>
-          <p>Le lien, le dossier, les choix de qualité et les cases à cocher d'après-téléchargement tiennent sur quelques lignes. Les cookies de connexion et la plage horaire sont passés sous <em>Plus d'options</em>, qui s'ouvre tout seul quand une plage horaire est définie.</p>
-        </article>
-        <article class="new-card sr">
-          <h3>Essayez dans votre navigateur</h3>
-          <p>Sans installation : un court fichier (10 minutes maximum, 5 sur téléphone) est transcrit par un petit modèle Whisper dans l'onglet de votre navigateur, et vous enregistrez le TXT, le SRT ou le VTT. Votre audio ne quitte jamais votre appareil. <a href="/fr/try/">Essayer maintenant</a>.</p>
-        </article>
-        <article class="new-card sr">
-          <h3>42 langues complètes, 35 bogues corrigés</h3>
-          <p>Chaque message de l'application est traduit dans les 42 langues de l'interface, et 35 bogues ont été corrigés, beaucoup pour protéger vos réglages, votre historique et votre travail terminé.</p>
-        </article>
-      </div>
-      <header class="section-head sr release-gap">
-        <h2>Quoi de neuf dans la version 2.1 ? <span class="h2-soft">L’application dans votre langue.</span></h2>
-      </header>
-      <div class="new-grid">
-        <article class="new-card sr">
-          <h3>L'application dans votre langue</h3>
-          <p>Menus, boutons et messages existent en 42 langues (39 sous macOS et Linux). L'application suit la langue de votre système, ou vous en choisissez une dans <em>Paramètres avancés</em>. Toutes les langues sauf l'anglais sont des traductions automatiques et sont signalées comme telles.</p>
-        </article>
-        <article class="new-card sr">
-          <h3>Une identification fiable des locuteurs</h3>
-          <p>Le nom des locuteurs est désormais maintenu jusqu'à la fin des enregistrements longs, la détection des locuteurs ne risque plus de faire planter une transcription, et à côté d'<em>Identifier les locuteurs</em>, vous pouvez définir le nombre d'intervenants (de 2 à 10) au lieu de laisser l'option sur Auto.</p>
-        </article>
-        <article class="new-card sr">
-          <h3>Votre travail est mieux protégé</h3>
-          <p>Les transcriptions, exportations et sous-titres sont entièrement écrits sur le disque avant de remplacer l'ancien fichier : une coupure de courant ne risque donc pas de laisser un fichier vide. Une transcription dont le processus d'arrière-plan s'est arrêté après avoir écrit tous ses fichiers est considérée comme terminée.</p>
-        </article>
-        <article class="new-card sr">
-          <h3>Fonctionnalités en ligne sur tous les Mac</h3>
-          <p>La recherche de mises à jour, l'envoi de rapports de problème et les autres requêtes web n'échouent plus avec l'erreur <em>certificate verify failed</em>.</p>
-        </article>
-      </div>
-      <header class="section-head sr release-gap">
-        <h2>Quoi de neuf dans la version 2.0 ? <span class="h2-soft">Suivez la progression et partagez le résultat.</span></h2>
-      </header>
-      <div class="new-grid">
-        <article class="new-card sr">
-          <h3>Vitesse et temps restant</h3>
-          <p>L'onglet File d'attente de transcription indique la vitesse d'exécution de chaque transcription et le temps approximatif restant, par exemple <em>environ 4.8x, 6 min restantes</em>. La fiche de résultat indique la vitesse, le modèle et le périphérique utilisé une fois la tâche terminée.</p>
-          <figure class="new-shot"><img src="/assets/shots/queue-640.webp" alt="Onglet File d&#39;attente de transcription avec une colonne Vitesse et temps restant affichant environ 6.8x, 2 min restantes pour la tâche en cours" width="640" height="362" loading="lazy" decoding="async"></figure>
-        </article>
-        <article class="new-card sr">
-          <h3>Créer une vidéo sous-titrée</h3>
-          <p>Cochez cette option dans l'onglet Télécharger des vidéos et un simple lien devient <code>&lt;title&gt;-subbed.mp4</code> avec les sous-titres incrustés : téléchargement, transcription et incrustation réunis en une seule tâche mise en file d'attente, avec suivi de progression et un bouton Annuler fonctionnel. Le téléchargement et la transcription sont conservés.</p>
-          <figure class="new-shot"><img src="/assets/shots/download-640.webp" alt="Onglet « Télécharger des vidéos » : lien de la vidéo, dossier, sélecteurs de qualité, « Transcrire après le téléchargement », « Créer une vidéo sous-titrée » et « Plus d&#39;options »" width="640" height="362" loading="lazy" decoding="async"></figure>
-        </article>
-        <article class="new-card sr">
-          <h3>Partager une transcription sous forme d'une page web unique</h3>
-          <p>Enregistrez une transcription terminée sous la forme d'un fichier <code>.html</code> unique qui s'ouvre dans n'importe quel navigateur, sans installation ni connexion Internet : horodatages, intervenants, chapitres et champ de recherche. Cliquez sur un mot pour lancer la lecture à cet endroit précis.</p>
-        </article>
-        <article class="new-card sr">
-          <h3>Le mode Travailler hors ligne, en toute visibilité</h3>
-          <p>Fichier → Travailler hors ligne bloque les fonctions en ligne et les vérifications automatiques. Pour vous en assurer, choisissez <em>Vérifier le mode hors ligne</em>. Le partage sur le réseau local peut rester actif.</p>
-        </article>
-        <article class="new-card sr">
-          <h3>Traduire les paroles en anglais</h3>
-          <p>L'option <em>Sortie : traduction anglaise</em> convertit en une seule passe les paroles non anglophones en sous-titres en anglais, grâce à la tâche de traduction intégrée de Whisper. Elle est désactivée par défaut et n'est pas disponible pour tous les moteurs ou modèles.</p>
-        </article>
-        <article class="new-card sr">
-          <h3>Une vraie expérience Mac</h3>
-          <p>Un menu d'application avec Réglages (Command-comma), les modes Clair et Sombre qui suivent macOS, la police du système, les fichiers ouverts depuis le Finder ou déposés sur l'icône du Dock, et une notification lorsqu'une tâche se termine pendant que l'application est en arrière-plan.</p>
-        </article>
-        <article class="new-card sr">
-          <h3>Progression dans la barre des tâches et barres de titre sombres</h3>
-          <p>Le bouton de la barre des tâches affiche la progression ainsi que le nombre de tâches en attente et en cours, et clignote lorsqu'une tâche se termine. Les barres de titre suivent le thème Sombre, et le texte reste net avec une mise à l'échelle de 125% et 150%.</p>
-        </article>
-        <article class="new-card sr">
-          <h3>Un démarrage rapide et un extrait d'exemple</h3>
-          <p>Une nouvelle installation vous demande votre langue, Rapide ou Meilleure qualité, ainsi qu'un dossier, et affiche la taille du modèle avant tout téléchargement. Un extrait du domaine public de 18 secondes vous permet de voir une vraie transcription avant de choisir votre propre fichier.</p>
-        </article>
-      </div>
-      <p class="feature-more sr">Également nouveau dans la 2.0 : Synthèse vocale lit des textes jusqu'à 100 000 caractères morceau par morceau, un bouton <em>Mettre à jour</em> actualise le téléchargeur de vidéos sans droits d'administrateur, et une discrète barre de mise à jour remplace la boîte de dialogue. L'onglet Video Tiling a disparu. Tout est dans le <a href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/CHANGELOG.md" rel="noopener">journal des modifications</a>.</p>
+      <a class="more-films" href="/tour/">Plus de vidéos et de chapitres</a>
     </div>
   </section>
 
@@ -902,10 +719,9 @@
     <div class="wrap">
       <header class="section-head sr">
         <p class="eyebrow">Fonctionnalités</p>
-        <h2 id="features-title">Tout ce que vous attendez d'un outil de transcription. <span class="h2-soft">Directement sur votre machine.</span></h2>
+        <h2 id="features-title">Fonctionnalités. <span class="h2-soft">De l’enregistrement aux sous-titres.</span></h2>
       </header>
 
-      <figure class="promo sr"><img src="/assets/promo/prism-still.webp" data-still="/assets/promo/prism-still.webp" data-anim="/assets/promo/prism.svg" alt="Animation : un grand W sépare deux locuteurs, montre les moteurs locaux faster-whisper, whisper.cpp et Parakeet fonctionnant hors ligne, et se déploie en 14 formats de transcription." width="1280" height="640" loading="lazy" decoding="async"></figure>
 
       <div class="bento" data-spotlight>
         <article class="cell cell-engines tone-teal sr" data-live data-tilt-card>
@@ -928,7 +744,7 @@
         <article class="cell cell-formats tone-violet sr" data-live data-tilt-card>
           <div class="cell-copy">
             <p class="chip-label">14 formats</p>
-            <h3>Tous les formats de transcription dont vous aurez besoin</h3>
+            <h3>14 formats d’export</h3>
             <p>Enregistrés directement à côté de votre fichier source — avec en plus oTranscribe, ELAN, InqScribe et Express Scribe pour les flux de travail professionnels.</p>
           </div>
           <div class="viz viz-formats" aria-hidden="true">
@@ -940,7 +756,7 @@
           <div class="cell-copy">
             <p class="chip-label">Micro · audio système</p>
             <h3>Transcription en direct</h3>
-            <p>Transcrit un microphone — ou tout son lu par votre machine — en direct. Le découpage se fait lors des pauses naturelles pour ne jamais couper les mots.</p>
+            <p>Transcrit en direct le son du micro ou de l’ordinateur. L’application repère les pauses pour éviter de couper les mots.</p>
           </div>
           <div class="viz viz-live" aria-hidden="true">
             <div class="live-bars"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
@@ -951,7 +767,7 @@
         <article class="cell cell-speakers tone-sun sr" data-live data-tilt-card>
           <div class="cell-copy">
             <p class="chip-label">Horodatage par mot</p>
-            <h3>Diarisation des locuteurs</h3>
+            <h3>Étiquettes de locuteurs</h3>
             <p>Passe facultative « Identifier les locuteurs », avec horodatage par mot et découpage par intervalle de temps pour modifier des segments précis.</p>
           </div>
           <div class="viz viz-speakers" aria-hidden="true">
@@ -977,7 +793,7 @@
           <div class="cell-copy">
             <p class="chip-label">Propulsé par yt-dlp</p>
             <h3>Téléchargements vidéo et audio</h3>
-            <p>Tout ce que <code>yt-dlp</code> prend en charge, avec transcription facultative une fois terminé. Les téléchargements reprennent au lieu de recommencer à zéro.</p>
+            <p>Téléchargez depuis les sites vidéo pris en charge et, si vous le souhaitez, lancez la transcription à la fin du téléchargement.</p>
           </div>
           <div class="viz viz-dl" aria-hidden="true">
             <div class="url"><span class="url-dot"></span>https://…/watch?v=…</div>
@@ -989,7 +805,7 @@
           <div class="cell-copy">
             <p class="chip-label">Mesure avant de filtrer</p>
             <h3>Réduction adaptative du bruit</h3>
-            <p>Mesure d'abord chaque enregistrement et ne le nettoie que si cela s'avère utile — vérifie sa propre sortie et annule les modifications si de la voix a été supprimée.</p>
+            <p>L’application détecte le bruit avant de filtrer l’audio et compare le résultat à l’original.</p>
           </div>
           <div class="viz viz-denoise" aria-hidden="true">
             <svg class="wave wave-noisy" viewBox="0 0 600 120" preserveAspectRatio="none"><path data-wave="noisy"/></svg> <svg class="wave wave-clean" viewBox="0 0 600 120" preserveAspectRatio="none"><path data-wave="clean"/></svg> <span class="sweep"></span> <span class="wave-label l-before">avant</span><span class="wave-label l-after">après</span>
@@ -997,9 +813,18 @@
         </article>
       </div>
 
-      <p class="feature-more sr">L’application demande à l’ordinateur de rester éveillé pendant l’enregistrement, la transcription et les téléchargements.</p>
-      <p class="feature-more sr">Avec MCP, vous pouvez sélectionner un extrait ou indiquer deux langues pour un fichier local.</p>
-      <p class="feature-more sr">Plus des outils IA (résumés, actions à mener, passe SRT bilingue), un onglet optionnel de clonage vocal hors ligne et un mode réseau local — plus de détails dans le <a href="https://github.com/Milomilo777/whisper-transcriber-suite#features" rel="noopener">README</a>.</p>
+      <div><a class="history-target" id="whats-new" href="/fr/features/#whats-new">Toutes les fonctionnalités</a></div>
+      <div><a class="history-target" id="new-title" href="/fr/features/#new-title">Toutes les fonctionnalités</a></div>
+      <div><a class="history-target" id="previous-release-title" href="/fr/features/#previous-release-title">Toutes les fonctionnalités</a></div>
+      <div><a class="history-target" id="release-history-title" href="/fr/features/#release-history-title">Toutes les fonctionnalités</a></div>
+      <div><a class="history-target" id="v2-6" href="/fr/features/#v2-6">Toutes les fonctionnalités</a></div>
+      <div><a class="history-target" id="v2-5" href="/fr/features/#v2-5">Toutes les fonctionnalités</a></div>
+      <div><a class="history-target" id="v2-4" href="/fr/features/#v2-4">Toutes les fonctionnalités</a></div>
+      <div><a class="history-target" id="v2-3" href="/fr/features/#v2-3">Toutes les fonctionnalités</a></div>
+      <div><a class="history-target" id="v2-2" href="/fr/features/#v2-2">Toutes les fonctionnalités</a></div>
+      <div><a class="history-target" id="v2-1" href="/fr/features/#v2-1">Toutes les fonctionnalités</a></div>
+      <div><a class="history-target" id="v2-0" href="/fr/features/#v2-0">Toutes les fonctionnalités</a></div>
+      <p class="history-link"><a href="/fr/features/">Voir toutes les fonctionnalités</a></p>
     </div>
   </section>
 
@@ -1008,11 +833,11 @@
     <div class="wrap">
       <header class="section-head sr">
         <p class="eyebrow">Comment ça marche</p>
-        <h2 id="how-title">Fonctionne sur votre ordinateur. <span class="h2-soft">Votre audio y reste.</span></h2>
-        <p class="section-lede">Par défaut, la transcription s’effectue sur votre ordinateur. Les moteurs dans le cloud reçoivent l’audio. Les services d’IA distants peuvent recevoir du texte. Si vous activez le partage de la transcription, un webhook peut aussi recevoir le texte à la fin de la tâche.</p>
+        <h2 id="how-title">Votre audio reste sur votre ordinateur</h2>
+        <p class="section-lede">Par défaut, la transcription se fait sur votre ordinateur. Les moteurs cloud facultatifs reçoivent l’audio. Si vous activez les outils d’IA à distance ou le webhook de fin de traitement (un message à une autre application), ils reçoivent le texte.</p>
+        <p class="section-lede">La version complète envoie par défaut des statistiques d’utilisation. Elles ne contiennent jamais d’audio ni de transcriptions. Désactivez-les dans Aide → Statistiques d'utilisation. <a href="/privacy/" hreflang="en">Confidentialité</a></p>
       </header>
 
-      <figure class="promo sr"><img src="/assets/promo/loom-still.webp" data-still="/assets/promo/loom-still.webp" data-anim="/assets/promo/loom.svg" alt="Animation : une ligne temporelle devient des sous-titres horodatés par mot, des sous-titres en anglais créés hors ligne avec faster-whisper, whisper.cpp ou Parakeet, et 14 formats de transcription sans aucun compte." width="1280" height="640" loading="lazy" decoding="async"></figure>
 
       <ol class="pipeline">
         <li class="step sr">
@@ -1022,22 +847,21 @@
         </li>
         <li class="step sr">
           <span class="step-num">02</span>
-          <h3>Un processus dédié conserve le modèle</h3>
-          <p>Un processus en arrière-plan charge le modèle et affiche la progression dans la fenêtre.</p>
+          <h3>Le modèle fonctionne sur votre ordinateur</h3>
+          <p>Suivez la progression dans la file d’attente. Les moteurs cloud sont facultatifs.</p>
         </li>
         <li class="step sr">
           <span class="step-num">03</span>
-          <h3>La transcription arrive à côté de votre fichier</h3>
-          <p>Un jeton par worker et un signal de pulsation (heartbeat) fiabilisent le routage et permettent à l'application de détecter un processus bloqué au lieu de se figer avec lui.</p>
+          <h3>Enregistrez le texte et les sous-titres</h3>
+          <p>Le texte et les sous-titres sont enregistrés dans le même dossier que l’original, dans les formats choisis.</p>
         </li>
       </ol>
-      <p class="built-on sr">Conçu autour du <a href="https://arxiv.org/abs/2212.04356" rel="noopener">modèle de reconnaissance vocale Whisper d'OpenAI</a>, exécuté localement via <a href="https://github.com/SYSTRAN/faster-whisper" rel="noopener">faster-whisper</a>, <a href="https://github.com/ggml-org/whisper.cpp" rel="noopener">whisper.cpp</a> ou <a href="https://huggingface.co/nvidia/parakeet-tdt-0.6b-v3" rel="noopener">NVIDIA Parakeet</a>, avec <a href="https://github.com/yt-dlp/yt-dlp" rel="noopener">yt-dlp</a> et <a href="https://ffmpeg.org/" rel="noopener">FFmpeg</a> pour la gestion des médias.</p>
-      <div class="rail sr" aria-hidden="true"><span class="rail-pulse"></span></div>
-      <a class="text-link sr" href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/ARCHITECTURE.md" rel="noopener">Découvrir l'architecture complète<svg class="i" aria-hidden="true"><use href="#i-arrow"/></svg></a>
       <p class="muted guide-links">Guides pas à pas : <a href="/fr/youtube-to-text/">De la vidéo YouTube au texte</a> · <a href="/fr/video-to-srt/">De la vidéo aux sous-titres SRT</a> · <a href="/fr/speaker-labels/">Transcriptions avec identification des locuteurs</a></p>
-      <p class="muted guide-links">Démarrage rapide → Enregistrer et essayer un extrait en anglais</p>
-      <p class="muted guide-links">Paramètres avancés → Déplacer les fichiers…</p>
+      <details class="more-guides">
+        <summary>Autres guides</summary>
       <p class="muted guide-links"><a href="/fr/windows-offline-transcription/">Transcription Whisper gratuite et hors ligne sous Windows</a></p>
+      <a class="text-link sr" href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/ARCHITECTURE.md" rel="noopener">Découvrir l'architecture complète<svg class="i" aria-hidden="true"><use href="#i-arrow"/></svg></a>
+      </details>
     </div>
   </section>
 
@@ -1045,73 +869,73 @@
   <section class="section download" id="download" aria-labelledby="download-title">
     <div class="wrap">
       <header class="section-head sr">
-        <p class="eyebrow">Télécharger · <span data-auto="version">v2.6.0</span> · publié le <span data-auto="released">2026-12-16</span></p>
-        <h2 id="download-title">Téléchargez. <span class="h2-soft">Transcrivez dès ce soir.</span></h2>
-        <p class="section-lede">Les versions pour ordinateur incluent Python, ffmpeg, ffprobe et yt-dlp. Téléchargez votre modèle de reconnaissance vocale avant de travailler hors connexion.</p>
+        <h2 id="download-title">Télécharger <span data-auto="version">v2.6.0</span></h2>
+        <p class="section-lede">Tout le nécessaire est inclus. Seul le modèle vocal se télécharge à la première utilisation.</p>
       </header>
 
       <div class="dl-grid">
         <article class="dl-card sr" data-os="windows" data-tilt-card>
-          <p class="dl-os"><svg class="i" aria-hidden="true"><use href="#i-windows"/></svg>Windows <span class="dl-badge" data-rec-badge hidden>Recommandé pour vous</span></p>
+          <p class="dl-os"><svg class="i" aria-hidden="true"><use href="#i-windows"/></svg>Windows <span class="dl-badge" data-rec-badge>Recommandé pour vous</span></p>
           <h3>Programme d'installation <code>.exe</code></h3>
           <p class="dl-size" data-auto="size-installer">~241&nbsp;MB</p>
-          <p class="dl-desc">Pour la plupart des utilisateurs — programme d'installation classique, raccourci dans le menu Démarrer, mises à niveau sur place. Ce programme d'installation n'est pas signé numériquement, Windows SmartScreen peut donc afficher un avertissement : <b>Informations complémentaires → Exécuter quand même</b>.</p>
+          <p class="dl-desc">Ajoute un raccourci au menu Démarrer et met à jour l’installation existante sur place. Ce programme d’installation n’a pas de signature numérique. Windows SmartScreen peut donc afficher un avertissement. Pour continuer, cliquez sur « Informations complémentaires », puis sur « Exécuter quand même ».</p>
           <a class="btn btn-primary" data-auto-href="installer" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.6.0/WhisperTranscriberSuite-Installer-Windows-v2.6.0.exe" rel="noopener"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg>Télécharger le programme d'installation</a>
         </article>
         <article class="dl-card sr" data-os="windows-portable" data-tilt-card>
           <p class="dl-os"><svg class="i" aria-hidden="true"><use href="#i-windows"/></svg>Windows portable</p>
           <h3>Version portable <code>.zip</code></h3>
           <p class="dl-size" data-auto="size-portable">~360&nbsp;MB</p>
-          <p class="dl-desc">Décompressez et lancez. Aucune installation, aucun droit administrateur requis, idéal sur une clé USB.</p>
+          <p class="dl-desc">Décompressez et lancez. Sans installation ni droits administrateur, même depuis une clé USB. Cette version n’a pas non plus de signature numérique.</p>
           <a class="btn btn-ghost" data-auto-href="portable" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.6.0/WhisperTranscriberSuite-Portable-Windows-v2.6.0.zip" rel="noopener">Télécharger le ZIP</a>
         </article>
-        <article class="dl-card sr" data-os="mac" data-tilt-card>
+        <p class="usage-note">La version complète envoie par défaut des statistiques d’utilisation. Elles ne contiennent jamais d’audio ni de transcriptions. Désactivez-les dans Aide → Statistiques d'utilisation.</p>
+        <div class="store-edition">
+          <a href="https://apps.microsoft.com/detail/9P2LJD875RBF" rel="noopener"><img src="/assets/microsoft-store.svg" alt="Microsoft Store" translate="no" width="132" height="36"></a>
+          <p>Vous préférez le Microsoft Store ? Vous y trouverez une édition gratuite allégée, certifiée et signée par Microsoft. Elle transcrit les fichiers et la parole en direct sur le CPU, sans liens vidéo, accélération GPU, identification des locuteurs, outils d’IA ni API. La certification ne couvre que l’édition Microsoft Store. Pour la version complète, utilisez le programme d’installation ci-dessus.</p>
+        </div>
+        <article class="dl-card sr" id="mac-install" data-os="mac">
           <p class="dl-os"><svg class="i" aria-hidden="true"><use href="#i-apple"/></svg>macOS <span class="dl-badge" data-rec-badge hidden>Recommandé pour vous</span></p>
+          <h3>Installer depuis le Terminal</h3>
+          <p class="dl-desc">Utilisez le Terminal ou téléchargez une image disque. Il faut macOS 12 ou plus récent sur Intel, et macOS 14 ou plus récent sur Apple Silicon.</p>
+          <div class="code-box">
+            <button class="copy-btn" type="button" data-copy="#mac-cmd">Copier</button>
+            <pre dir="ltr" tabindex="0" translate="no"><code id="mac-cmd">curl -fsSL https://whisper-transcriber-suite.com/install-mac.sh | bash</code></pre>
+          </div>
+          <p>La commande télécharge l’application depuis GitHub Releases, la copie dans le dossier Applications et l’ouvre. <a href="/install-mac.sh">Lire le script</a>. Les versions récentes de macOS peuvent afficher un avertissement lorsque vous collez une commande dans le Terminal.</p>
           <h3>Image disque <code>.dmg</code></h3>
           <p class="dl-size"><span data-auto="size-mac-arm64" dir="ltr">~280&nbsp;MB</span> · <span data-auto="size-mac-x64" dir="ltr">~306&nbsp;MB</span></p>
-          <p class="dl-desc">Utilisez le Terminal ou téléchargez une image disque. Il faut macOS 12 ou plus récent sur Intel, et macOS 14 ou plus récent sur Apple Silicon.</p>
-          <a class="btn btn-primary" href="#mac-install"><svg class="i" aria-hidden="true"><use href="#i-terminal"/></svg>Installation en une ligne</a>
+          <p class="dl-desc">Apple n’a pas validé cette version de l’application. macOS bloque donc le premier lancement après l’installation depuis l’image disque.</p>
+          <p class="dl-desc"><a href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/INSTALL.md#on-a-mac" rel="noopener">Comment l’ouvrir sur Mac</a></p>
           <div class="dl-pair"><a class="btn btn-ghost" data-auto-href="mac-arm64" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.6.0/WhisperTranscriberSuite-v2.6.0-macOS-arm64.dmg" rel="noopener">Apple Silicon</a><a class="btn btn-ghost" data-auto-href="mac-x64" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.6.0/WhisperTranscriberSuite-v2.6.0-macOS-x64.dmg" rel="noopener">Intel</a></div>
         </article>
         <article class="dl-card dl-card-source sr" data-os="linux" data-tilt-card>
           <p class="dl-os"><svg class="i" aria-hidden="true"><use href="#i-terminal"/></svg>Linux et sources <span class="dl-badge" data-rec-badge hidden>Recommandé pour vous</span></p>
           <h3>Compiler depuis les sources</h3>
           <p class="dl-size">Python 3.11+</p>
-          <pre class="dl-code"><code>git clone https://github.com/Milomilo777/whisper-transcriber-suite.git
+          <pre class="dl-code" tabindex="0" dir="ltr"><code>git clone https://github.com/Milomilo777/whisper-transcriber-suite.git
 cd whisper-transcriber-suite
 pip install -r requirements.txt
 python gui.py</code></pre>
           <a class="btn btn-ghost" href="https://github.com/Milomilo777/whisper-transcriber-suite#build-from-source" rel="noopener">Guide des sources</a>
         </article>
       </div>
-      <p class="dl-note sr">Une édition gratuite pour Windows est également disponible dans le <a href="https://apps.microsoft.com/detail/9P2LJD875RBF" rel="noopener">Microsoft Store</a>. Elle a passé avec succès la certification du Microsoft Store, mais offre moins de fonctionnalités : pas de liens vers des vidéos en ligne, d’accélération GPU ni d’étiquettes de locuteurs. Pour obtenir l’application complète, utilisez les boutons de téléchargement ci-dessus.</p>
-      <div class="store-badge" translate="no">
-        <a href="https://apps.microsoft.com/detail/9P2LJD875RBF" rel="noopener">
-          <img src="/assets/microsoft-store.svg" alt="Microsoft Store" translate="no" width="132" height="36" loading="lazy">
-        </a>
-      </div>
-
-      <figure class="promo sr promo-after"><img src="/assets/promo/vise-still.webp" data-still="/assets/promo/vise-still.webp" data-anim="/assets/promo/vise.svg" alt="Animation : les mots Sound in se transforment en une transcription horodatée de deux locuteurs, enregistrée en SRT, DOCX et PDF, sans aucun compte ni téléversement." width="1280" height="640" loading="lazy" decoding="async"></figure>
-      <div class="mac-install sr" id="mac-install">
-        <div class="mac-install-head">
-          <p class="dl-os"><svg class="i" aria-hidden="true"><use href="#i-apple"/></svg>macOS — installation en une ligne</p>
-          <h3>Collez dans Terminal. C'est tout.</h3>
-          <p>Télécharge la version adaptée à votre Mac (Apple Silicon sur macOS 14+, sinon Intel via Rosetta), copie l'application dans <code>Applications</code> et l'ouvre. Les fichiers récupérés par <code>curl</code> ne sont pas mis en quarantaine, il n'y a donc aucun avertissement « développeur non identifié » à franchir.</p>
-          <table class="mac-builds">
-            <thead><tr><th scope="col">Mac</th><th scope="col">Version minimale de macOS</th><th scope="col">Téléchargement</th></tr></thead>
-            <tbody>
-              <tr><th scope="row"><bdi dir="ltr" translate="no">Intel</bdi></th><td><bdi dir="ltr" translate="no">macOS 12+</bdi></td><td><bdi dir="ltr" translate="no">x64 DMG</bdi></td></tr>
-              <tr><th scope="row"><bdi dir="ltr" translate="no">Apple Silicon</bdi></th><td><bdi dir="ltr" translate="no">macOS 14+</bdi></td><td><bdi dir="ltr" translate="no">arm64 DMG</bdi></td></tr>
-            </tbody>
-          </table>
-        </div>
-        <div class="code-box">
-          <button class="copy-btn" type="button" data-copy="#mac-cmd">Copier</button>
-          <pre><code id="mac-cmd" data-auto="mac-oneliner">(D="/Applications/Whisper Transcriber Suite.app"; B=""; L="/Applications/.wts-install-lock"; owned=""; running() { pgrep -x "Whisper Transcriber Suite" &gt;/dev/null || pgrep -f "^$D/Contents/MacOS/" &gt;/dev/null; }; if running; then echo "Quit Whisper Transcriber Suite before updating."; else A=x64; [ "$(uname -m)" = arm64 ] &amp;&amp; [ "$(sw_vers -productVersion | cut -d. -f1)" -ge 14 ] &amp;&amp; A=arm64; S="$(mktemp -d /Applications/.wts-update.XXXXXX)" || exit 1; cleanup() { trap "" HUP INT TERM; if [ -n "$B" ] &amp;&amp; [ -d "$B/Whisper Transcriber Suite.app" ] &amp;&amp; [ ! -e "$D" ] &amp;&amp; [ ! -L "$D" ]; then mv "$B/Whisper Transcriber Suite.app" "$D" || echo "Restore the previous app from $B"; fi; if [ -n "$owned" ]; then rmdir "$L"; fi; hdiutil detach -quiet "$S/disk" 2&gt;/dev/null; rm -f "$S/wts.dmg"; rm -rf "$S/Whisper Transcriber Suite.app"; rmdir "$S"; }; trap cleanup EXIT; trap 'exit 1' HUP INT TERM; curl -fL -o "$S/wts.dmg" "https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.6.0/WhisperTranscriberSuite-v2.6.0-macOS-$A.dmg" &amp;&amp; hdiutil attach -nobrowse -quiet -mountpoint "$S/disk" "$S/wts.dmg" &amp;&amp; cp -R "$S/disk/Whisper Transcriber Suite.app" "$S/" &amp;&amp; hdiutil detach -quiet "$S/disk" &amp;&amp; { mkdir "$L" || { echo "Update locked. Check for another installer before retrying."; exit 1; }; owned=1; } &amp;&amp; { if running; then echo "Quit Whisper Transcriber Suite before updating."; exit 1; fi; } &amp;&amp; { [ ! -e "$D" ] || { B="$(mktemp -d "$HOME/.Trash/wts-replaced.XXXXXX")" &amp;&amp; mv "$D" "$B/"; }; } &amp;&amp; if mv "$S/Whisper Transcriber Suite.app" "$D"; then open "$D"; else exit 1; fi; fi)</code></pre>
-        </div>
-        <p class="mac-note">Vous préférez la méthode habituelle ? Ouvrez le <code>.dmg</code> et glissez l'application dans Applications ; au premier lancement, effectuez un clic droit → <b>Ouvrir</b> (macOS 14 et versions antérieures) ou allez dans Réglages Système → Confidentialité et sécurité → <b>Ouvrir quand même</b> (macOS 15+).</p>
-      </div>
       <p class="dl-note sr">Pas encore prêt à installer ? <a href="/fr/try/">Essayez d'abord un court fichier dans votre navigateur</a>. Toutes les versions, avec leurs notes, sont sur <a href="https://github.com/Milomilo777/whisper-transcriber-suite/releases" rel="noopener">GitHub Releases</a>. <a href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/INSTALL.md" rel="noopener">Guide d'installation</a>.</p>
+    </div>
+  </section>
+
+  <section class="user-notes" aria-labelledby="user-notes-title">
+    <div class="wrap">
+      <h2 id="user-notes-title">Commentaires sur GitHub</h2>
+      <div class="notes">
+        <figure translate="no" lang="en" dir="ltr">
+          <blockquote cite="https://github.com/Milomilo777/whisper-transcriber-suite/discussions/18"><p>Thanks for Whisper Transcriber Suite, works good for live transcription.</p></blockquote>
+          <figcaption><a href="https://github.com/Milomilo777/whisper-transcriber-suite/discussions/18" rel="noopener">dulatyessimov</a>, <time datetime="2026-11">November 2026</time></figcaption>
+        </figure>
+        <figure translate="no" lang="en" dir="ltr">
+          <blockquote cite="https://github.com/Milomilo777/whisper-transcriber-suite/issues/7#issuecomment-6098654542"><p>GPU detection is now working perfectly in v2.0.0, and Faster-Whisper runs on my RTX 5060 using CUDA float16.</p></blockquote>
+          <figcaption><a href="https://github.com/Milomilo777/whisper-transcriber-suite/issues/7#issuecomment-6098654542" rel="noopener">razzthefreak-cmyk</a>, <time datetime="2026-10">October 2026</time></figcaption>
+        </figure>
+      </div>
     </div>
   </section>
 
@@ -1121,7 +945,8 @@ python gui.py</code></pre>
       <header class="section-head sr">
         <p class="eyebrow">Comparatif</p>
         <h2 id="compare-title">Comment se positionne-t-elle par rapport aux autres applications Whisper ?</h2>
-        <p class="section-lede"><a href="/compare/" hreflang="en">Comparatif complet (en anglais)</a></p>
+        <p class="section-lede"><a href="/compare/" hreflang="en">Comparatif complet</a></p>
+        <p class="table-hint">Balayez horizontalement pour voir les quatre applications.</p>
       </header>
       <div class="table-wrap sr" tabindex="0" role="region" aria-labelledby="compare-title">
         <table class="compare-table" aria-describedby="compare-note">
@@ -1131,29 +956,19 @@ python gui.py</code></pre>
           <tbody>
             <tr><th scope="row">Prix, licence</th><td>Gratuit, BSD-3-Clause</td><td>Gratuit, MIT</td><td>Gratuit, MIT</td><td>Gratuit, MIT</td></tr>
             <tr><th scope="row">Téléchargements</th><td>Programme d'installation Windows et ZIP portable, macOS (Apple silicon, Intel) ; Linux depuis les sources</td><td>Windows: installateur et ZIP · macOS · Linux</td><td>Windows: installateur · macOS · Linux</td><td>Windows: installateur · macOS · Linux</td></tr>
-            <tr><th scope="row">Transcription hors ligne</th><td>Oui</td><td>Oui</td><td>Oui</td><td>Oui</td></tr>
-            <tr><th scope="row">Transcription par lot</th><td>Oui</td><td>Oui</td><td>Oui</td><td>Oui</td></tr>
             <tr><th scope="row">Accélération GPU</th><td><bdi dir="ltr" translate="no">NVIDIA (CUDA); Apple Silicon (MLX)</bdi></td><td><bdi dir="ltr" translate="no">NVIDIA (CUDA), Vulkan, Metal</bdi></td><td>NVIDIA, AMD, Intel (Vulkan / CoreML)</td><td>NVIDIA (CUDA), Apple silicon, Vulkan</td></tr>
             <tr><th scope="row">Étiquettes de locuteurs</th><td>Oui</td><td>Selon le moteur</td><td>Oui</td><td>Oui</td></tr>
             <tr><th scope="row">Source YouTube</th><td>Télécharger et transcrire</td><td>Lire depuis une URL</td><td>Transcrire depuis une URL</td><td>Transcrire depuis une URL</td></tr>
             <tr><th scope="row">Formats d’export</th><td><bdi dir="ltr" translate="no">SRT, VTT, DOCX, PDF + 10</bdi></td><td><bdi dir="ltr" translate="no">SRT, VTT, ASS</bdi></td><td><bdi dir="ltr" translate="no">SRT, VTT, DOCX, PDF</bdi></td><td><bdi dir="ltr" translate="no">SRT, VTT, TXT, DOCX</bdi></td></tr>
-            <tr><th scope="row">Programme d'installation Windows signé</th><td>Non</td><td>Non précisé</td><td>Oui, d'après sa documentation</td><td>Non</td></tr>
+            <tr><th scope="row">Programme d’installation direct signé numériquement</th><td>Non (oui pour l’édition allégée du Microsoft Store)</td><td>Non précisé</td><td>Oui, d'après sa documentation</td><td>Non</td></tr>
+            <tr><th scope="row">Édition Microsoft Store</th><td>Oui, édition allégée</td><td>—</td><td>—</td><td>—</td></tr>
             <tr><th scope="row">Langues de l'interface</th><td>42</td><td>36</td><td>22</td><td>15</td></tr>
-            <tr><th scope="row">Interface en persan</th><td>Oui</td><td>Oui</td><td>—</td><td>—</td></tr>
             <tr><th scope="row">Disposition de droite à gauche</th><td>Oui</td><td>—</td><td>—</td><td>—</td></tr>
             <tr><th scope="row">Sous-titres en direct</th><td>Oui</td><td>—</td><td>—</td><td>Oui</td></tr>
-            <tr><th scope="row">Choix de la piste audio</th><td>Oui</td><td>Oui</td><td>—</td><td>—</td></tr>
-            <tr><th scope="row">Récupération de médias endommagés</th><td>Oui</td><td>—</td><td>—</td><td>—</td></tr>
-            <tr><th scope="row">Modification de la transcription</th><td>Oui</td><td>Oui</td><td>—</td><td>Oui</td></tr>
-            <tr><th scope="row">Comparaison après retranscription</th><td>Oui</td><td>—</td><td>—</td><td>—</td></tr>
-            <tr><th scope="row">Assistants IA via MCP local</th><td>Oui</td><td>—</td><td>—</td><td>—</td></tr>
-            <tr><th scope="row">Limite de température du GPU</th><td><bdi dir="ltr" translate="no">NVIDIA</bdi></td><td>—</td><td>—</td><td>—</td></tr>
-            <tr><th scope="row" translate="no">Obsidian / n8n</th><td>Oui</td><td>—</td><td>—</td><td>—</td></tr>
-            <tr><th scope="row">Serveur intégré</th><td>Web et API</td><td>—</td><td><bdi dir="ltr" translate="no">HTTP API</bdi></td><td>—</td></tr>
           </tbody>
         </table>
       </div>
-      <p class="compare-note" id="compare-note">Vérifié le <time dir="ltr" datetime="2026-12-12">2026-12-12</time>. Un tiret signale une fonction non vérifiée. Voir les <a href="/compare/" hreflang="en">sources officielles</a>.</p>
+      <p class="compare-note" id="compare-note">Signature Windows et éditions Microsoft Store vérifiées le <time dir="ltr" datetime="2026-12-19">2026-12-19</time>. Autres lignes vérifiées le <time dir="ltr" datetime="2026-12-12">2026-12-12</time>. Un tiret indique une fonctionnalité que nous n’avons pas pu vérifier. Consultez les <a href="/compare/" hreflang="en">sources officielles</a>.</p>
     </div>
   </section>
 
@@ -1166,24 +981,24 @@ python gui.py</code></pre>
         <p class="section-lede">Une autre question ? Posez-la sur <a href="https://github.com/Milomilo777/whisper-transcriber-suite/discussions" rel="noopener">GitHub Discussions</a>.</p>
       </header>
       <div class="faq-list sr">
-        <article class="qa"><h3>Comment retrouver un enregistrement après un plantage ?</h3><div class="faq-a"><p>Ouvrez l’onglet « En direct » pour retrouver le texte enregistré ou créer une copie de l’audio à transcrire.</p></div></article>
-        <article class="qa"><h3>Que faire si mon ordinateur manque de mémoire ?</h3><div class="faq-a"><p>Si l’application le propose, réessayez avec un modèle plus petit. Le texte déjà enregistré est conservé.</p></div></article>
-        <article class="qa"><h3>Whisper Transcriber Suite est-il gratuit ?</h3><div class="faq-a"><p>Oui. L’application est gratuite et distribuée sous licence BSD-3-Clause. Téléchargez le modèle à la première utilisation, puis transcrivez hors connexion.</p></div></article>
-        <article class="qa"><h3>Mes fichiers audio ou vidéo sont-ils envoyés quelque part ?</h3><div class="faq-a"><p>Par défaut, aucun fichier n’est envoyé. La transcription dans le cloud envoie l’audio au service. <b>Fichier → Travailler hors ligne</b> bloque les fonctions en ligne et les requêtes automatiques.</p></div></article>
-        <article class="qa"><h3>Sur quelles plateformes fonctionne-t-il ?</h3><div class="faq-a"><p>Windows, macOS et Linux. Les téléchargements publiés comprennent un programme d'installation Windows, une archive ZIP portable pour Windows et un fichier DMG pour macOS ; Linux fonctionne à partir du code source.</p></div></article>
-        <article class="qa"><h3>L’application est-elle disponible dans le Microsoft Store ?</h3><div class="faq-a"><p>Oui. Une édition gratuite pour Windows a passé avec succès la certification du Microsoft Store. Cette certification ne concerne que cette édition. Elle utilise le CPU pour transcrire les fichiers locaux et la parole en direct. Elle ne prend pas en charge les liens vers des vidéos en ligne, l’accélération GPU, les étiquettes de locuteurs, les outils d’IA ni l’API. Pour obtenir l’application complète, utilisez les options de téléchargement de ce site web.</p></div></article>
-        <article class="qa"><h3>Quels formats de transcription peut-il générer ?</h3><div class="faq-a"><p><code>srt</code> <code>vtt</code> <code>ass</code> <code>tsv</code> <code>txt</code> <code>json</code> <code>lrc</code> <code>md</code> <code>docx</code> <code>pdf</code>, ainsi que oTranscribe, ELAN, InqScribe et Express Scribe.</p></div></article>
-        <article class="qa"><h3>Peut-il identifier qui parle ?</h3><div class="faq-a"><p>Oui — diarisation des locuteurs facultative (« Identifier les locuteurs »), avec horodatage par mot et découpage par intervalle de temps.</p></div></article>
-        <article class="qa"><h3>Peut-il transcrire en direct depuis un microphone ou l'audio du système ?</h3><div class="faq-a"><p>Oui, depuis l'onglet En direct — un microphone ou l'audio du système, transcrit en direct.</p></div></article>
-        <article class="qa"><h3>Peut-il télécharger et transcrire des vidéos en ligne, par exemple depuis YouTube ?</h3><div class="faq-a"><p>Oui, depuis n'importe quel site pris en charge par yt-dlp, avec une étape facultative de transcription à la fin du téléchargement.</p></div></article>
-        <article class="qa"><h3>Peut-il résumer une transcription, en extraire les actions à mener ou répondre à des questions à son sujet ?</h3><div class="faq-a"><p>Oui, via l'onglet optionnel Outils IA dans le visualiseur de transcription — résumé, actions à mener, poser une question et une passe de traduction par segment qui génère un <code>.srt</code> bilingue. Désactivé par défaut.</p></div></article>
-        <article class="qa"><h3>Peut-il cloner une voix et lui faire prononcer un nouveau texte ?</h3><div class="faq-a"><p>Oui, via l'onglet optionnel Cloner votre voix, utilisant OmniVoice (Apache-2.0) entièrement sur votre machine. Désactivé par défaut ; activation au moment de l'installation, avec confirmation obligatoire que vous avez l'autorisation de cloner la voix de référence.</p></div></article>
-        <article class="qa"><h3>En quoi cela diffère-t-il d'un appel direct à l'API Whisper ?</h3><div class="faq-a"><p>Le modèle s'exécute localement via faster-whisper par défaut : il n'y a donc aucun coût d'API à la minute et aucun fichier audio ne quitte votre machine — sauf si vous optez explicitement pour l'un des deux moteurs cloud.</p></div></article>
-        <article class="qa"><h3>Plusieurs personnes sur le même réseau peuvent-elles l'utiliser sans avoir à l'installer sur chaque poste ?</h3><div class="faq-a"><p>Oui — le mode Accès web / LAN transforme cette machine en une page de transcription utilisable par les autres appareils du réseau.</p></div></article>
-        <article class="qa"><h3>Quoi de neuf dans la version 2.3 ?</h3><div class="faq-a"><p>Un bouton en forme de globe au-dessus des onglets permet de changer la langue de l'interface. Le persan, l'arabe et l'hébreu fonctionnent désormais aussi sur macOS. Sur les Mac équipés d'une puce de série M, Whisper utilise le GPU grâce à MLX d'Apple. Les transcriptions terminées peuvent être enregistrées comme notes dans Obsidian ou envoyées à un webhook comme n8n. Le serveur intégré bloque les liens de téléchargement dangereux et ralentit les tentatives avec un mauvais mot de passe. Les téléchargements n'écrasent plus les fichiers du même nom, les sous-titres en direct sont conservés après un plantage et Groq est accessible en un clic dans <em>Paramètres avancés → AI</em>. Plus de 107 bugs ont été corrigés. La version 2.2 a ajouté les niveaux de précision Rapide, Équilibré et Meilleure qualité, des modèles entraînés pour une seule langue, l'accès depuis un téléphone par code QR, une fenêtre de droite à gauche sur Windows et une <a href="/fr/try/">page permettant de transcrire un court fichier directement dans votre navigateur</a>. La version 2.1 a apporté l'interface en 42 langues, des étiquettes de locuteurs fiables et un enregistrement plus sûr. La version 2.0 a ajouté la vitesse et le temps restant dans la file d'attente, la création de vidéos sous-titrées à partir d'un lien, les transcriptions sous forme d'une seule page web hors ligne, un mode hors ligne vérifiable et la traduction en anglais. Consultez les <a href="#release-history-title">nouveautés de la version 2.3</a> et le <a href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/CHANGELOG.md" rel="noopener">journal des modifications</a>.</p></div></article>
-        <article class="qa"><h3>Peut-il transformer un lien vidéo en vidéo sous-titrée ?</h3><div class="faq-a"><p>Oui. Dans l'onglet Télécharger des vidéos, cochez <b>Créer une vidéo sous-titrée</b> : l'application télécharge la vidéo, la transcrit avec Whisper et incruste les sous-titres avec ffmpeg, produisant un fichier nommé d'après la vidéo avec <code>-subbed.mp4</code>. Le téléchargement et la transcription sont conservés, et un fichier <code>-subbed.mp4</code> existant n'est jamais remplacé.</p></div></article>
-        <article class="qa"><h3>Puis-je couper complètement l'accès réseau de l'application ?</h3><div class="faq-a"><p><b>Fichier → Travailler hors ligne</b> bloque les fonctions en ligne et les vérifications automatiques. Pour vous en assurer, choisissez <em>Vérifier le mode hors ligne</em>. Le partage sur le réseau local peut rester actif. Lorsque vous êtes en ligne, l’application complète vérifie aussi les paramètres et les mises à jour et envoie des statistiques d’utilisation par défaut (Aide → Statistiques d'utilisation). L’édition du Microsoft Store n’effectue aucune vérification des paramètres ou des mises à jour de son côté et n’envoie des statistiques d’utilisation que si vous activez leur envoi.</p><p>Aide → Vérifier la confidentialité… (Journal réseau)</p></div></article>
-        <article class="qa"><h3>Comment contacter l'équipe du projet ?</h3><div class="faq-a"><p>Les bugs et demandes de fonctionnalités sont à signaler sur <a href="https://github.com/Milomilo777/whisper-transcriber-suite/issues" rel="noopener">GitHub Issues</a>, les questions sur <a href="https://github.com/Milomilo777/whisper-transcriber-suite/discussions" rel="noopener">Discussions</a>, et tout le reste par e-mail (l'adresse est affichée sur demande dans la <a href="#contact">section Contact</a>). Les rapports de sécurité passent par le signalement privé de vulnérabilités de GitHub.</p></div></article>
+        <details><summary>Whisper Transcriber Suite est-il gratuit ?</summary><div class="faq-a"><p>Oui. L’application est gratuite et distribuée sous licence BSD-3-Clause. Téléchargez le modèle à la première utilisation, puis transcrivez hors connexion.</p></div></details>
+        <details><summary>Mes fichiers audio ou vidéo sont-ils envoyés quelque part ?</summary><div class="faq-a"><p>La transcription locale n’envoie aucun fichier audio. Les moteurs cloud facultatifs reçoivent l’audio. La version complète envoie par défaut des statistiques d’utilisation. Elles ne contiennent jamais d’audio ni de transcriptions. Désactivez-les dans Aide → Statistiques d'utilisation.</p></div></details>
+        <details><summary>L’installation est-elle sûre ?</summary><div class="faq-a"><p>Le code source, les tickets et l’historique des modifications sont publics. Des tests automatisés tournent sous Windows et Linux. Le programme d’installation Windows téléchargé directement n’a pas de signature numérique, ce qui peut déclencher un avertissement SmartScreen. Microsoft signe l’édition allégée du Microsoft Store.</p></div></details>
+        <details><summary>L’application est-elle disponible dans le Microsoft Store ?</summary><div class="faq-a"><p>Oui. Une édition gratuite pour Windows a passé avec succès la certification du Microsoft Store. Cette certification ne concerne que cette édition. Elle utilise le CPU pour transcrire les fichiers locaux et la parole en direct. Elle ne prend pas en charge les liens vers des vidéos en ligne, l’accélération GPU, les étiquettes de locuteurs, les outils d’IA ni l’API. Pour obtenir l’application complète, utilisez les options de téléchargement de ce site web.</p></div></details>
+        <details><summary>Sur quelles plateformes fonctionne-t-il ?</summary><div class="faq-a"><p>Windows, macOS et Linux. Les téléchargements publiés comprennent un programme d'installation Windows, une archive ZIP portable pour Windows et un fichier DMG pour macOS ; Linux fonctionne à partir du code source.</p></div></details>
+        <details><summary>Quels formats de transcription peut-il générer ?</summary><div class="faq-a"><p>SRT, VTT, ASS, TSV, TXT, JSON, LRC, Markdown, DOCX et PDF, ainsi qu'oTranscribe, ELAN, InqScribe et Express Scribe.</p></div></details>
+        <details><summary>Peut-il identifier qui parle ?</summary><div class="faq-a"><p>Oui. Cochez « Identifier les locuteurs » pour distinguer les personnes qui parlent (diarisation), avec horodatage par mot et possibilité de ne garder qu’un passage.</p></div></details>
+        <details><summary>Peut-il transcrire en direct depuis un microphone ou l'audio du système ?</summary><div class="faq-a"><p>Oui, depuis l'onglet En direct — un microphone ou l'audio du système, transcrit en direct.</p></div></details>
+        <details><summary>Peut-il télécharger et transcrire des vidéos en ligne, par exemple depuis YouTube ?</summary><div class="faq-a"><p>Oui, depuis n'importe quel site pris en charge par yt-dlp, avec une étape facultative de transcription à la fin du téléchargement.</p></div></details>
+        <details><summary>Peut-il résumer une transcription, en extraire les actions à mener ou répondre à des questions à son sujet ?</summary><div class="faq-a"><p>Oui, via l'onglet facultatif Outils IA dans le visualiseur de transcription : résumé, actions à mener, questions-réponses et une étape de traduction segment par segment qui génère un fichier SRT bilingue. Cette fonctionnalité est désactivée par défaut.</p></div></details>
+        <details><summary>Peut-il cloner une voix et lui faire prononcer un nouveau texte ?</summary><div class="faq-a"><p>Oui, via l'onglet optionnel Cloner votre voix, utilisant OmniVoice (Apache-2.0) entièrement sur votre machine. Désactivé par défaut ; activation au moment de l'installation, avec confirmation obligatoire que vous avez l'autorisation de cloner la voix de référence.</p></div></details>
+        <details><summary>En quoi cela diffère-t-il d'un appel direct à l'API Whisper ?</summary><div class="faq-a"><p>Le modèle s'exécute localement via faster-whisper par défaut : il n'y a donc aucun coût d'API à la minute et aucun fichier audio ne quitte votre machine — sauf si vous optez explicitement pour l'un des deux moteurs cloud.</p></div></details>
+        <details><summary>Plusieurs personnes sur le même réseau peuvent-elles l'utiliser sans avoir à l'installer sur chaque poste ?</summary><div class="faq-a"><p>Oui — le mode Accès web / LAN transforme cette machine en une page de transcription utilisable par les autres appareils du réseau.</p></div></details>
+        <details><summary>Peut-il transformer un lien vidéo en vidéo sous-titrée ?</summary><div class="faq-a"><p>Oui. Dans l'onglet Télécharger des vidéos, cochez <b>Créer une vidéo sous-titrée</b> : l'application télécharge la vidéo, la transcrit avec Whisper et incruste les sous-titres avec ffmpeg, produisant un fichier nommé d'après la vidéo avec <code>-subbed.mp4</code>. Le téléchargement et la transcription sont conservés, et un fichier <code>-subbed.mp4</code> existant n'est jamais remplacé.</p></div></details>
+        <details><summary>Que bloque « Travailler hors ligne » ?</summary><div class="faq-a"><p><b>Fichier → Travailler hors ligne</b> bloque les fonctions en ligne et les vérifications automatiques. Pour vous en assurer, choisissez <em>Vérifier le mode hors ligne</em>. Le partage sur le réseau local peut rester actif. Lorsque vous êtes en ligne, l’application complète vérifie aussi les paramètres et les mises à jour et envoie des statistiques d’utilisation par défaut (Aide → Statistiques d'utilisation). L’édition du Microsoft Store n’effectue aucune vérification des paramètres ou des mises à jour de son côté et n’envoie des statistiques d’utilisation que si vous activez leur envoi.</p></div></details>
+        <details><summary>Comment contacter l'équipe du projet ?</summary><div class="faq-a"><p>Les bugs et demandes de fonctionnalités sont à signaler sur <a href="https://github.com/Milomilo777/whisper-transcriber-suite/issues" rel="noopener">GitHub Issues</a>, les questions sur <a href="https://github.com/Milomilo777/whisper-transcriber-suite/discussions" rel="noopener">Discussions</a>, et tout le reste par e-mail (l'adresse est affichée sur demande dans la <a href="#contact">section Contact</a>). Les rapports de sécurité passent par le signalement privé de vulnérabilités de GitHub.</p></div></details>
+        <details><summary>Comment retrouver un enregistrement après un plantage ?</summary><div class="faq-a"><p>Ouvrez l’onglet « En direct » pour retrouver le texte enregistré ou créer une copie de l’audio à transcrire.</p></div></details>
+        <details><summary>Que faire si mon ordinateur manque de mémoire ?</summary><div class="faq-a"><p>Si l’application le propose, réessayez avec un modèle plus petit. Le texte déjà enregistré est conservé.</p></div></details>
       </div>
     </div>
   </section>
@@ -1194,6 +1009,7 @@ python gui.py</code></pre>
       <header class="section-head sr">
         <p class="eyebrow">Contact et assistance</p>
         <h2 id="contact-title">Contactez-nous. <span class="h2-soft">Aidez le projet à grandir.</span></h2>
+        <p class="section-lede">Maintenu par un seul développeur indépendant</p>
       </header>
       <div class="contact-grid">
         <div class="contact-card sr" data-tilt-card data-contact>
@@ -1235,7 +1051,7 @@ python gui.py</code></pre>
   <div class="wrap footer-row">
     <div class="footer-brand">
       <a class="brand" href="#top" aria-label="Whisper Transcriber Suite — Accueil"><img class="brand-logo" src="/assets/logo.svg" alt="" width="30" height="30"><span class="brand-name">Whisper Transcriber Suite</span></a>
-      <p class="muted">Maintenu par un développeur indépendant, <a href="https://github.com/translation-robot" rel="noopener">translation-robot</a>. Code source sous licence BSD-3-Clause.</p>
+      <p class="muted">Maintenu par un seul développeur indépendant. Code source sous licence BSD-3-Clause.</p>
       <p class="muted"><a href="#contact">Contact</a></p>
       <p class="site-stats" data-site-stats hidden><span data-stat="visits" hidden><strong></strong> visites</span><span data-stat="downloads" hidden><strong></strong> téléchargements</span></p>
       <p class="muted small mt-note">Cette page a été traduite de l'anglais par une machine et vérifiée par une seconde. Quelque chose vous semble incorrect ? <a href="https://github.com/Milomilo777/whisper-transcriber-suite/issues" rel="noopener">Signalez-le-nous sur GitHub</a>.</p>
@@ -1270,8 +1086,6 @@ python gui.py</code></pre>
   "Could not load it. Try again": "Impossible de charger. Réessayez",
   "so the words appear as you speak": "pour que les mots s'affichent au fil de la parole",
   "cuts land on natural pauses": "les coupures tombent sur des pauses naturelles",
-  "and no word is ever split in two": "et aucun mot n'est jamais coupé en deux",
-  "Your audio stays on your computer.": "Vos fichiers audio restent sur votre ordinateur.",
   "No account. No per-minute cost.": "Aucun compte. Aucun coût à la minute.",
   "Whisper runs on your own computer.": "Whisper s'exécute sur votre propre ordinateur.",
   "Fourteen formats, one click.": "Quatorze formats, en un clic.",
@@ -1279,8 +1093,10 @@ python gui.py</code></pre>
   "Copied": "Copié"
 }
 </script>
-<script src="/js/main.js?v=20261212b" defer></script>
+<script src="/js/main.js?v=20261219home" defer></script>
 <script src="/js/lang.js?v=20261212home" defer></script>
-<script src="/js/tour.js?v=20261031a" defer></script>
+<dialog class="cinema" aria-labelledby="film-title">
+  <div><strong id="film-title"></strong><form method="dialog"><button type="submit" autofocus>Fermer</button></form></div>
+</dialog>
 </body>
 </html>

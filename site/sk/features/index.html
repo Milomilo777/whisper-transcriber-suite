@@ -1,0 +1,744 @@
+<!doctype html>
+<html lang="sk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Všetky funkcie – bezplatný offline prepis s Whisper</title>
+<meta name="description" content="Všetky funkcie bezplatnej aplikácie na offline prepis: titulky SRT, označenie hovoriacich (diarizácia), živé titulky, hromadný prepis a odkazy na YouTube. Pozrite sa, ako sa vyvíjala od verzie 1.x.">
+<meta name="author" content="translation-robot">
+<meta name="theme-color" content="#f5f7fb">
+<meta name="color-scheme" content="light">
+<meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1">
+<link rel="canonical" href="https://whisper-transcriber-suite.com/sk/features/">
+<!-- i18n:hreflang:start -->
+<link rel="alternate" hreflang="en" href="https://whisper-transcriber-suite.com/features/">
+<link rel="alternate" hreflang="de" href="https://whisper-transcriber-suite.com/de/features/">
+<link rel="alternate" hreflang="fr" href="https://whisper-transcriber-suite.com/fr/features/">
+<link rel="alternate" hreflang="es" href="https://whisper-transcriber-suite.com/es/features/">
+<link rel="alternate" hreflang="it" href="https://whisper-transcriber-suite.com/it/features/">
+<link rel="alternate" hreflang="pt-BR" href="https://whisper-transcriber-suite.com/pt-br/features/">
+<link rel="alternate" hreflang="pt" href="https://whisper-transcriber-suite.com/pt/features/">
+<link rel="alternate" hreflang="nl" href="https://whisper-transcriber-suite.com/nl/features/">
+<link rel="alternate" hreflang="pl" href="https://whisper-transcriber-suite.com/pl/features/">
+<link rel="alternate" hreflang="ru" href="https://whisper-transcriber-suite.com/ru/features/">
+<link rel="alternate" hreflang="uk" href="https://whisper-transcriber-suite.com/uk/features/">
+<link rel="alternate" hreflang="tr" href="https://whisper-transcriber-suite.com/tr/features/">
+<link rel="alternate" hreflang="cs" href="https://whisper-transcriber-suite.com/cs/features/">
+<link rel="alternate" hreflang="sk" href="https://whisper-transcriber-suite.com/sk/features/">
+<link rel="alternate" hreflang="hu" href="https://whisper-transcriber-suite.com/hu/features/">
+<link rel="alternate" hreflang="ro" href="https://whisper-transcriber-suite.com/ro/features/">
+<link rel="alternate" hreflang="bg" href="https://whisper-transcriber-suite.com/bg/features/">
+<link rel="alternate" hreflang="el" href="https://whisper-transcriber-suite.com/el/features/">
+<link rel="alternate" hreflang="sv" href="https://whisper-transcriber-suite.com/sv/features/">
+<link rel="alternate" hreflang="da" href="https://whisper-transcriber-suite.com/da/features/">
+<link rel="alternate" hreflang="nb" href="https://whisper-transcriber-suite.com/nb/features/">
+<link rel="alternate" hreflang="fi" href="https://whisper-transcriber-suite.com/fi/features/">
+<link rel="alternate" hreflang="hr" href="https://whisper-transcriber-suite.com/hr/features/">
+<link rel="alternate" hreflang="sr" href="https://whisper-transcriber-suite.com/sr/features/">
+<link rel="alternate" hreflang="sl" href="https://whisper-transcriber-suite.com/sl/features/">
+<link rel="alternate" hreflang="lt" href="https://whisper-transcriber-suite.com/lt/features/">
+<link rel="alternate" hreflang="zh-CN" href="https://whisper-transcriber-suite.com/zh-cn/features/">
+<link rel="alternate" hreflang="zh-TW" href="https://whisper-transcriber-suite.com/zh-tw/features/">
+<link rel="alternate" hreflang="ja" href="https://whisper-transcriber-suite.com/ja/features/">
+<link rel="alternate" hreflang="ko" href="https://whisper-transcriber-suite.com/ko/features/">
+<link rel="alternate" hreflang="vi" href="https://whisper-transcriber-suite.com/vi/features/">
+<link rel="alternate" hreflang="th" href="https://whisper-transcriber-suite.com/th/features/">
+<link rel="alternate" hreflang="id" href="https://whisper-transcriber-suite.com/id/features/">
+<link rel="alternate" hreflang="ms" href="https://whisper-transcriber-suite.com/ms/features/">
+<link rel="alternate" hreflang="hi" href="https://whisper-transcriber-suite.com/hi/features/">
+<link rel="alternate" hreflang="ar" href="https://whisper-transcriber-suite.com/ar/features/">
+<link rel="alternate" hreflang="fa" href="https://whisper-transcriber-suite.com/fa/features/">
+<link rel="alternate" hreflang="he" href="https://whisper-transcriber-suite.com/he/features/">
+<link rel="alternate" hreflang="lv" href="https://whisper-transcriber-suite.com/lv/features/">
+<link rel="alternate" hreflang="ca" href="https://whisper-transcriber-suite.com/ca/features/">
+<link rel="alternate" hreflang="bn" href="https://whisper-transcriber-suite.com/bn/features/">
+<link rel="alternate" hreflang="fil" href="https://whisper-transcriber-suite.com/fil/features/">
+<link rel="alternate" hreflang="x-default" href="https://whisper-transcriber-suite.com/features/">
+<!-- i18n:hreflang:end -->
+
+<meta property="og:type" content="article">
+<meta property="og:title" content="Všetky funkcie – bezplatný offline prepis s Whisper">
+<meta property="og:description" content="Všetky funkcie bezplatnej aplikácie na offline prepis: titulky SRT, označenie hovoriacich (diarizácia), živé titulky, hromadný prepis a odkazy na YouTube. Pozrite sa, ako sa vyvíjala od verzie 1.x.">
+<meta property="og:url" content="https://whisper-transcriber-suite.com/sk/features/">
+<meta property="og:image" content="https://whisper-transcriber-suite.com/assets/social-card-2026-09b.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Whisper Transcriber Suite — bezplatný, offline prepis zvuku a videa pre Windows, macOS a Linux.">
+<meta property="og:site_name" content="Whisper Transcriber Suite">
+<meta property="og:locale" content="sk_SK">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Všetky funkcie – bezplatný offline prepis s Whisper">
+<meta name="twitter:description" content="Všetky funkcie bezplatnej aplikácie na offline prepis: titulky SRT, označenie hovoriacich (diarizácia), živé titulky, hromadný prepis a odkazy na YouTube. Pozrite sa, ako sa vyvíjala od verzie 1.x.">
+<meta name="twitter:image" content="https://whisper-transcriber-suite.com/assets/social-card-2026-09b.png">
+
+<link rel="icon" href="/assets/logo.svg" type="image/svg+xml">
+<link rel="icon" href="/assets/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
+
+<link rel="preload" href="/assets/fonts/sora-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/fonts/geist-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/styles.css?v=20261219home">
+<link rel="stylesheet" href="/tour.css?v=20261219h">
+<script src="/js/tour.js?v=20261219f" defer></script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    {
+      "@type": "ListItem",
+      "position": 1,
+      "name": "Whisper Transcriber Suite",
+      "item": "https://whisper-transcriber-suite.com/sk/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 2,
+      "name": "Všetky funkcie",
+      "item": "https://whisper-transcriber-suite.com/sk/features/"
+    }
+  ]
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "VideoObject",
+  "@id": "https://whisper-transcriber-suite.com/tour/#_1hDVodcx8w",
+  "name": "Zlepšite čitateľnosť titulkov",
+  "description": "Určte, kde sa má titulok zalomiť.",
+  "thumbnailUrl": "https://whisper-transcriber-suite.com/assets/tour/_1hDVodcx8w.webp",
+  "uploadDate": "2026-12-18",
+  "duration": "PT1M47S",
+  "embedUrl": "https://www.youtube-nocookie.com/embed/_1hDVodcx8w",
+  "inLanguage": "en",
+  "isAccessibleForFree": true
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "VideoObject",
+  "@id": "https://whisper-transcriber-suite.com/tour/#qR08jTIHiB0",
+  "name": "Hromadný prepis súborov",
+  "description": "Použite rad úloh alebo sledovanie priečinka.",
+  "thumbnailUrl": "https://whisper-transcriber-suite.com/assets/tour/qR08jTIHiB0.webp",
+  "uploadDate": "2026-12-18",
+  "duration": "PT28S",
+  "embedUrl": "https://www.youtube-nocookie.com/embed/qR08jTIHiB0",
+  "inLanguage": "en",
+  "isAccessibleForFree": true
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "VideoObject",
+  "@id": "https://whisper-transcriber-suite.com/tour/#1Jih3YbyWJQ",
+  "name": "Vytvorte z odkazu video s titulkami",
+  "description": "Začnite vložením odkazu na video.",
+  "thumbnailUrl": "https://whisper-transcriber-suite.com/assets/tour/1Jih3YbyWJQ.webp",
+  "uploadDate": "2026-10-29",
+  "duration": "PT20S",
+  "embedUrl": "https://www.youtube-nocookie.com/embed/1Jih3YbyWJQ",
+  "inLanguage": "en",
+  "isAccessibleForFree": true
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "VideoObject",
+  "@id": "https://whisper-transcriber-suite.com/tour/#rc_vORc1-i8",
+  "name": "Chráňte súkromie nahrávok",
+  "description": "Zvuk zostáva vo vašom notebooku.",
+  "thumbnailUrl": "https://whisper-transcriber-suite.com/assets/tour/rc_vORc1-i8.webp",
+  "uploadDate": "2026-10-29",
+  "duration": "PT23S",
+  "embedUrl": "https://www.youtube-nocookie.com/embed/rc_vORc1-i8",
+  "inLanguage": "en",
+  "isAccessibleForFree": true
+}
+</script>
+</head>
+<body class="releases">
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <defs>
+    <symbol id="i-globe" viewBox="0 0 20 20"><path fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" d="M10 2.5a7.5 7.5 0 1 0 0 15 7.5 7.5 0 0 0 0-15zM2.5 10h15M10 2.5c2 2.1 3 4.6 3 7.5s-1 5.4-3 7.5c-2-2.1-3-4.6-3-7.5s1-5.4 3-7.5z"/></symbol>
+    <symbol id="i-download" viewBox="0 0 20 20"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M10 3v10m0 0 4-4m-4 4-4-4M4 16h12"/></symbol>
+    <symbol id="i-github" viewBox="0 0 16 16"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></symbol>
+    <symbol id="i-star" viewBox="0 0 20 20"><path fill="currentColor" d="m10 1.8 2.5 5.2 5.7.8-4.1 4 1 5.6L10 14.7l-5.1 2.7 1-5.6-4.1-4 5.7-.8z"/></symbol>
+  </defs>
+</svg> <a class="skip-link" href="#main">Preskočiť na obsah</a>
+
+<header class="site-header" data-header>
+  <div class="wrap header-row">
+    <a class="brand" href="/sk/" aria-label="Whisper Transcriber Suite — domov">
+      <img class="brand-logo" src="/assets/logo.svg" alt="" width="32" height="32"> <span class="brand-name">Whisper Transcriber Suite</span>
+    </a>
+    <nav class="site-nav" aria-label="Hlavná">
+      <a href="/sk/#showreel">Prehliadka</a> <a href="/sk/#features">Funkcie</a> <a href="/sk/#how-it-works">Ako to funguje</a> <a href="/sk/#compare">Porovnanie</a> <a href="/sk/#faq">Časté otázky</a> <a href="/sk/#contact">Kontakt</a>
+    </nav>
+    <div class="header-cta">
+      <!-- i18n:english:start --><a class="btn btn-ghost btn-sm lang-en" href="/features/?lang=en" hreflang="en" lang="en" dir="ltr" data-lang-pick="en" translate="no">English</a><!-- i18n:english:end -->
+      <details class="lang-menu" data-lang-menu>
+        <summary class="btn btn-ghost btn-sm" title="Jazyk" aria-label="Jazyk"><svg class="i" aria-hidden="true"><use href="#i-globe"/></svg><span class="lang-current" translate="no"><!-- i18n:current:start -->Slovenčina<!-- i18n:current:end --></span></summary>
+        <ul class="lang-list" translate="no"><!-- i18n:menu:start -->
+<li><a href="/features/?lang=en" hreflang="en" lang="en" data-lang-pick="en">English</a></li>
+<li><a href="/de/features/" hreflang="de" lang="de" data-lang-pick="de">Deutsch</a></li>
+<li><a href="/fr/features/" hreflang="fr" lang="fr" data-lang-pick="fr">Français</a></li>
+<li><a href="/es/features/" hreflang="es" lang="es" data-lang-pick="es">Español</a></li>
+<li><a href="/it/features/" hreflang="it" lang="it" data-lang-pick="it">Italiano</a></li>
+<li><a href="/pt-br/features/" hreflang="pt-BR" lang="pt-BR" data-lang-pick="pt-BR">Português (Brasil)</a></li>
+<li><a href="/pt/features/" hreflang="pt" lang="pt" data-lang-pick="pt">Português (Portugal)</a></li>
+<li><a href="/nl/features/" hreflang="nl" lang="nl" data-lang-pick="nl">Nederlands</a></li>
+<li><a href="/pl/features/" hreflang="pl" lang="pl" data-lang-pick="pl">Polski</a></li>
+<li><a href="/ru/features/" hreflang="ru" lang="ru" data-lang-pick="ru">Русский</a></li>
+<li><a href="/uk/features/" hreflang="uk" lang="uk" data-lang-pick="uk">Українська</a></li>
+<li><a href="/tr/features/" hreflang="tr" lang="tr" data-lang-pick="tr">Türkçe</a></li>
+<li><a href="/cs/features/" hreflang="cs" lang="cs" data-lang-pick="cs">Čeština</a></li>
+<li><a href="/sk/features/" hreflang="sk" lang="sk" data-lang-pick="sk" aria-current="true">Slovenčina</a></li>
+<li><a href="/hu/features/" hreflang="hu" lang="hu" data-lang-pick="hu">Magyar</a></li>
+<li><a href="/ro/features/" hreflang="ro" lang="ro" data-lang-pick="ro">Română</a></li>
+<li><a href="/bg/features/" hreflang="bg" lang="bg" data-lang-pick="bg">Български</a></li>
+<li><a href="/el/features/" hreflang="el" lang="el" data-lang-pick="el">Ελληνικά</a></li>
+<li><a href="/sv/features/" hreflang="sv" lang="sv" data-lang-pick="sv">Svenska</a></li>
+<li><a href="/da/features/" hreflang="da" lang="da" data-lang-pick="da">Dansk</a></li>
+<li><a href="/nb/features/" hreflang="nb" lang="nb" data-lang-pick="nb">Norsk bokmål</a></li>
+<li><a href="/fi/features/" hreflang="fi" lang="fi" data-lang-pick="fi">Suomi</a></li>
+<li><a href="/hr/features/" hreflang="hr" lang="hr" data-lang-pick="hr">Hrvatski</a></li>
+<li><a href="/sr/features/" hreflang="sr" lang="sr" data-lang-pick="sr">Српски</a></li>
+<li><a href="/sl/features/" hreflang="sl" lang="sl" data-lang-pick="sl">Slovenščina</a></li>
+<li><a href="/lt/features/" hreflang="lt" lang="lt" data-lang-pick="lt">Lietuvių</a></li>
+<li><a href="/zh-cn/features/" hreflang="zh-CN" lang="zh-CN" data-lang-pick="zh-CN">简体中文</a></li>
+<li><a href="/zh-tw/features/" hreflang="zh-TW" lang="zh-TW" data-lang-pick="zh-TW">繁體中文</a></li>
+<li><a href="/ja/features/" hreflang="ja" lang="ja" data-lang-pick="ja">日本語</a></li>
+<li><a href="/ko/features/" hreflang="ko" lang="ko" data-lang-pick="ko">한국어</a></li>
+<li><a href="/vi/features/" hreflang="vi" lang="vi" data-lang-pick="vi">Tiếng Việt</a></li>
+<li><a href="/th/features/" hreflang="th" lang="th" data-lang-pick="th">ไทย</a></li>
+<li><a href="/id/features/" hreflang="id" lang="id" data-lang-pick="id">Bahasa Indonesia</a></li>
+<li><a href="/ms/features/" hreflang="ms" lang="ms" data-lang-pick="ms">Bahasa Melayu</a></li>
+<li><a href="/hi/features/" hreflang="hi" lang="hi" data-lang-pick="hi">हिन्दी</a></li>
+<li><a href="/ar/features/" hreflang="ar" lang="ar" dir="rtl" data-lang-pick="ar">العربية</a></li>
+<li><a href="/fa/features/" hreflang="fa" lang="fa" dir="rtl" data-lang-pick="fa">فارسی</a></li>
+<li><a href="/he/features/" hreflang="he" lang="he" dir="rtl" data-lang-pick="he">עברית</a></li>
+<li><a href="/lv/features/" hreflang="lv" lang="lv" data-lang-pick="lv">Latviešu</a></li>
+<li><a href="/ca/features/" hreflang="ca" lang="ca" data-lang-pick="ca">Català</a></li>
+<li><a href="/bn/features/" hreflang="bn" lang="bn" data-lang-pick="bn">বাংলা</a></li>
+<li><a href="/fil/features/" hreflang="fil" lang="fil" data-lang-pick="fil">Filipino</a></li>
+<!-- i18n:menu:end --></ul>
+      </details>
+      <a class="btn-icon gh-btn" href="https://github.com/Milomilo777/whisper-transcriber-suite" rel="noopener" title="GitHub" aria-label="Pridať hviezdičku Whisper Transcriber Suite na GitHube"> <svg class="i" aria-hidden="true"><use href="#i-github"/></svg> </a> <a class="btn btn-primary btn-sm" href="/sk/#download">Stiahnuť</a>
+    </div>
+  </div>
+</header>
+
+<main id="main" class="history">
+  <div class="wrap">
+    <h1>Všetky funkcie</h1>
+    <p class="feature-lead">Preveďte zvuk a video na text a titulky SRT vo Windows, macOS alebo Linuxe. Pri lokálnom prepise nepotrebujete účet a zvuk sa nikam neodosiela.</p>
+    <nav class="feature-index" aria-label="Všetky funkcie">
+      <div class="task-links">
+        <div><a href="#transcribe">Prepísať</a></div>
+        <div><a href="#subtitles">Titulky a export</a></div>
+        <div><a href="#batch">Dávkový front</a></div>
+        <div><a href="#edit">Úpravy a kontrola</a></div>
+        <div><a href="#speakers">Označenia hovoriacich</a></div>
+        <div><a href="#live">Živý prepis</a></div>
+        <div><a href="#search">Hľadanie a zdieľanie</a></div>
+        <div><a href="#links">Odkazy na videá</a></div>
+        <div><a href="#languages">Jazyky</a></div>
+        <div><a href="#models">Nástroje a modely na prepis</a></div>
+        <div><a href="#privacy">Súkromie v predvolenom nastavení</a></div>
+        <div><a href="#recovery">Dlhé úlohy a obnova</a></div>
+        <div><a href="#network">Telefón a automatizácia</a></div>
+        <div><a href="#ai">Voliteľné nástroje AI</a></div>
+        <div><a href="#voice">Voliteľné hlasové nástroje</a></div>
+        <div><a href="#comfort">Nástroje na každý deň</a></div>
+      </div>
+      <div class="versions"><a href="#whats-new">Ako sa vyvíjala</a><a translate="no" href="#v2-6">2.6</a><a translate="no" href="#v2-5">2.5</a><a translate="no" href="#v2-4">2.4</a><a translate="no" href="#v2-3">2.3</a><a translate="no" href="#v2-2">2.2</a><a translate="no" href="#v2-1">2.1</a><a translate="no" href="#v2-0">2.0</a><a translate="no" href="#v1"><bdi dir="ltr">1.x</bdi></a></div>
+    </nav>
+    <p class="key">Funkcie označené „Len plná verzia“ nie sú dostupné vo <a href="/store/#editions">verzii z Microsoft Store</a>.</p>
+    <p class="film-note">Videá v angličtine s titulkami. YouTube sa načíta až po spustení prehrávania.</p>
+    <div class="abilities">
+<section class="ability" id="transcribe">
+  <h2>Prepísať</h2>
+  <ul>
+    <li>Presuňte do aplikácie zvukové súbory alebo videá.</li>
+    <li><a href="#choose-an-audio-track">Vyberte zvukovú stopu</a></li>
+    <li>Prepíšte vybraný časový úsek.</li>
+    <li>Pridajte časové značky slov.</li>
+    <li>Použite pokyny a kľúčové slová na správny zápis.</li>
+    <li>Preskočte ticho a odhaľte opakované frázy.</li>
+    <li>Stlmte šum v pozadí (voliteľné).</li>
+  </ul>
+</section>
+<section class="ability" id="subtitles">
+  <h2>Titulky a export</h2>
+  <ul>
+    <li><a href="#review-subtitle-quality">Skontrolujte kvalitu titulkov</a></li>
+    <li><a href="#adjust-subtitle-line-breaks">Upravte zalomenie riadkov titulkov</a></li>
+    <li>Vpáľte titulky do kópie videa.</li>
+    <li>Exportujte do SRT, VTT, ASS, TXT, TSV, JSON, LRC, Markdown, DOCX alebo PDF.</li>
+    <li>Exportujte vo formáte pre oTranscribe, ELAN, InqScribe alebo Express Scribe.</li>
+    <li>Konvertujte hotové prepisy.</li>
+  </ul>
+  <a class="watch" href="https://www.youtube.com/watch?v=_1hDVodcx8w" data-tour-load="_1hDVodcx8w">
+        <span class="poster"><img src="/assets/tour/_1hDVodcx8w.webp" alt="" width="320" height="180" loading="lazy"><span aria-hidden="true">&#9654;</span></span>
+        <div class="watch-info"><div><strong>Zlepšite čitateľnosť titulkov</strong></div> <bdi translate="no">1:47</bdi></div>
+      </a>
+</section>
+<section class="ability" id="batch">
+  <h2>Dávkový front</h2>
+  <ul>
+    <li>Zaraďte do radu úloh viac súborov naraz.</li>
+    <li>Sledujte priečinok a zachyťte nové nahrávky.</li>
+    <li>Pozastavte, obnovte, zrušte alebo znova spustite úlohy.</li>
+    <li>Sledujte rýchlosť a zostávajúci čas s faster-whisper.</li>
+    <li><a href="#save-named-presets">Ukladajte pomenované prednastavenia</a></li>
+  </ul>
+  <a class="watch" href="https://www.youtube.com/watch?v=qR08jTIHiB0" data-tour-load="qR08jTIHiB0">
+        <span class="poster"><img src="/assets/tour/qR08jTIHiB0.webp" alt="" width="320" height="180" loading="lazy"><span aria-hidden="true">&#9654;</span></span>
+        <div class="watch-info"><div><strong>Hromadný prepis súborov</strong></div> <bdi translate="no">0:28</bdi></div>
+      </a>
+</section>
+<section class="ability" id="edit">
+  <h2>Úpravy a kontrola</h2>
+  <ul>
+    <li><a href="#see-why-a-line-is-flagged">Zistite, prečo je riadok označený.</a></li>
+    <li>Podľa farby zistite, ako isto model rozpoznal slová.</li>
+    <li>Vyhľadajte a nahraďte text.</li>
+    <li>Odstráňte výplňové slová.</li>
+    <li>Opravte časové značky.</li>
+    <li>Rozdeľte alebo spojte bloky titulkov.</li>
+    <li>Otvorte titulky v Subtitle Edit (voliteľné, Windows). <small>Len plná verzia</small></li>
+    <li><a href="#edit-transcripts-with-undo-and-redo">Úprava prepisov s funkciami „Vrátiť späť“ a „Znova vykonať“</a></li>
+    <li><a href="#compare-a-re-run">Porovnajte výsledky opakovaného prepisu</a></li>
+  </ul>
+</section>
+<section class="ability" id="speakers">
+  <h2>Označenie hovoriacich (diarizácia)</h2>
+  <small>Len plná verzia</small>
+  <ul>
+    <li>Rozlíšte hovoriacich v nahrávkach offline.</li>
+    <li>Zistite počet hovoriacich automaticky alebo nastavte 2 až 10.</li>
+    <li>Premenujte hovoriaceho v celom prepise.</li>
+  </ul>
+</section>
+<section class="ability" id="live">
+  <h2>Živý prepis</h2>
+  <ul>
+    <li>Titulkujte zvuk z mikrofónu naživo.</li>
+    <li>Titulkujte zvuk prehrávaný vo Windows.</li>
+    <li>Vyberte samostatný model na živý prepis.</li>
+    <li>Uložte text alebo si ponechajte zvuk vo WAV.</li>
+    <li><a href="#interrupted-recordings">Obnovte prerušené nahrávky</a></li>
+  </ul>
+</section>
+<section class="ability" id="search">
+  <h2>Hľadanie a zdieľanie</h2>
+  <ul>
+    <li>Vyhľadávajte vo všetkých uložených prepisoch.</li>
+    <li>Preskočte na automaticky vytvorené kapitoly.</li>
+    <li><a href="#read-and-export-paragraphs">Čítajte a exportujte odseky</a></li>
+    <li><a href="#share-a-transcript-as-one-web-page">Zdieľajte prepis ako jednu webovú stránku</a></li>
+    <li>Sledujte prepis pri prehrávaní vo VLC slovo za slovom. <small>Len plná verzia</small></li>
+  </ul>
+</section>
+<section class="ability" id="links">
+  <h2>Odkazy na videá</h2>
+  <small>Len plná verzia</small>
+  <ul>
+    <li>Stiahnite zvuk alebo video z podporovaných stránok.</li>
+    <li>Vyberte kvalitu, formát a časový úsek.</li>
+    <li><a href="#limit-download-speed">Obmedzte rýchlosť sťahovania</a></li>
+    <li>Použite existujúce titulky.</li>
+    <li>Po stiahnutí prepísať.</li>
+    <li><a href="#make-subtitled-video">Vytvoriť video s titulkami</a></li>
+  </ul>
+  <a class="watch upright" href="https://www.youtube.com/watch?v=1Jih3YbyWJQ" data-tour-load="1Jih3YbyWJQ">
+        <span class="poster"><img src="/assets/tour/1Jih3YbyWJQ.webp" alt="" width="288" height="512" loading="lazy"><span aria-hidden="true">&#9654;</span></span>
+        <div class="watch-info"><div><strong>Vytvorte z odkazu video s titulkami</strong></div> <bdi translate="no">0:20</bdi></div>
+      </a>
+</section>
+<section class="ability" id="languages">
+  <h2>Jazyky</h2>
+  <ul>
+    <li>Vyberte jazyk alebo ho nechajte rozpoznať automaticky.</li>
+    <li>Prepisujte dva jazyky v jednej nahrávke (experimentálne, iba faster-whisper).</li>
+    <li>Preložte reč do angličtiny kompatibilnými modelmi Whisper.</li>
+    <li>Získajte odporúčania modelov podľa jazyka. <small>Len plná verzia</small></li>
+  </ul>
+</section>
+<section class="ability" id="models">
+  <h2>Nástroje a modely na prepis</h2>
+  <ul>
+    <li>Prispôsobte presnosť jazyku a dostupnej pamäti.</li>
+    <li>Spustite faster-whisper na CPU.</li>
+    <li>Použite CUDA na GPU od NVIDIA alebo MLX na Apple silicon. <small>Len plná verzia</small></li>
+    <li>Vyskúšajte voliteľné nástroje whisper.cpp alebo Parakeet (nie sú dostupné v pripravenom balíku pre Mac). <small>Len plná verzia</small></li>
+    <li>Spresnite časovanie slov alebo oddeľte hlas (voliteľné, vo Windows alebo zo zdrojového kódu). <small>Len plná verzia</small></li>
+  </ul>
+</section>
+<section class="ability" id="privacy">
+  <h2>Súkromie v predvolenom nastavení</h2>
+  <ul>
+    <li>Po nastavení modelu môžete pracovať offline.</li>
+    <li>Skontrolujte sieťovú aktivitu.</li>
+    <li>Vypnite štatistiky používania (vo verzii z Microsoft Store sú už vypnuté).</li>
+    <li>Voliteľný prepis cez Gemini a Google Cloud odosiela zvuk. <small>Len plná verzia</small></li>
+  </ul>
+  <a class="watch upright" href="https://www.youtube.com/watch?v=rc_vORc1-i8" data-tour-load="rc_vORc1-i8">
+        <span class="poster"><img src="/assets/tour/rc_vORc1-i8.webp" alt="" width="288" height="512" loading="lazy"><span aria-hidden="true">&#9654;</span></span>
+        <div class="watch-info"><div><strong>Chráňte súkromie nahrávok</strong></div> <bdi translate="no">0:23</bdi></div>
+      </a>
+</section>
+<section class="ability" id="recovery">
+  <h2>Dlhé úlohy a obnova</h2>
+  <ul>
+    <li><a href="#keep-recording-while-the-screen-is-off">Nahrávajte aj pri vypnutej obrazovke</a></li>
+    <li>Pokračujte v prepise celých súborov od platného bodu obnovy faster-whisper.</li>
+    <li><a href="#recover-audio-from-damaged-files">Obnovte zvuk z poškodených súborov</a></li>
+    <li><a href="#retry-with-a-smaller-model">Skúste to znova s menším modelom</a></li>
+    <li><a href="#choose-a-drive-for-models-and-temporary-files">Vyberte disk pre modely a dočasné súbory.</a> <small>Len plná verzia</small></li>
+    <li><a href="#limit-gpu-temperature">Obmedzte teplotu GPU od NVIDIA</a> <small>Len plná verzia</small></li>
+  </ul>
+</section>
+<section class="ability" id="network">
+  <h2>Telefón a automatizácia</h2>
+  <small>Len plná verzia</small>
+  <ul>
+    <li>Posielajte súbory cez QR odkaz v dôveryhodnej sieti Wi-Fi.</li>
+    <li>Zapnite ochranu heslom alebo HTTPS.</li>
+    <li>Použite API na správu úloh alebo prepis kompatibilný s OpenAI.</li>
+    <li><a href="#transcribe-with-an-ai-assistant">Prepisujte s asistentom AI</a></li>
+    <li>Podľa potreby posielajte poznámky do Obsidianu alebo spúšťajte webhooky.</li>
+  </ul>
+</section>
+<section class="ability" id="ai">
+  <h2>Voliteľné nástroje AI</h2>
+  <small>Len plná verzia</small>
+  <ul>
+    <li>Zhrňte prepisy a spíšte úlohy, ktoré z nich vyplývajú.</li>
+    <li>Pýtajte sa na obsah nahrávky.</li>
+    <li>Vytvorte dvojjazyčné titulky SRT.</li>
+    <li>Použite ich lokálne s doplnkovým softvérom alebo odošlite text svojmu poskytovateľovi.</li>
+  </ul>
+</section>
+<section class="ability" id="voice">
+  <h2>Voliteľné hlasové nástroje</h2>
+  <small>Len plná verzia</small>
+  <ul>
+    <li>Nechajte si text prečítať nahlas offline pomocou Kokoro.</li>
+    <li>So súhlasom vytvorte alebo naklonujte hlas (vo Windows alebo zo zdrojového kódu).</li>
+    <li>Pokračujte v prerušenom predčítaní dlhých textov.</li>
+  </ul>
+</section>
+<section class="ability" id="comfort">
+  <h2>Nástroje na každý deň</h2>
+  <ul>
+    <li>Vyberte si zo 42 jazykov rozhrania (dostupnosť v Linuxe sa líši).</li>
+    <li>Prepnite na svetlý, tmavý alebo systémový vzhľad.</li>
+    <li>Používajte klávesové skratky.</li>
+    <li>Pozrite si štatistiky prepisu.</li>
+    <li>Sledujte priebeh na paneli úloh vo Windows alebo upozornenia na Macu.</li>
+    <li>Prepisujte z príkazového riadka (pri spustení zo zdrojového kódu).</li>
+  </ul>
+</section>
+    </div>
+  </div>
+  <section class="section whatsnew" id="whats-new" aria-labelledby="growth">
+    <div class="wrap">
+      <h2 id="growth">Ako sa vyvíjala</h2>
+      <div data-release="2.6.0">
+        <header class="section-head" id="v2-6">
+          <h2 id="new-title">Čo je nové vo verzii 2.6. <span class="h2-soft">Od nahrávania až po hotové titulky.</span></h2>
+        <time class="release-date" dir="ltr" translate="no" datetime="2026-12-16">2026-12-16</time>
+        </header>
+        <div class="new-grid">
+          <article class="new-card" data-release-feature="recording-recovery" id="interrupted-recordings">
+            <h3>Prerušené nahrávky</h3>
+            <p>Po páde aplikácie otvorte <b>Naživo</b> a vyhľadajte dátum a dĺžku nahrávky. Otvorte priečinok s uloženým textom alebo uložte kópiu zvuku na prepis.</p>
+          </article>
+          <article class="new-card" data-release-feature="storage-drive" id="choose-a-drive-for-models-and-temporary-files">
+            <h3>Vyberte disk pre modely a dočasné súbory.</h3>
+            <p>Vyberte disk v časti <b>Rýchly štart</b>. Ak chcete presunúť existujúce súbory, vyberte <b>Rozšírené nastavenia → Presunúť súbory…</b> a na výzvu reštartujte aplikáciu.</p>
+          </article>
+          <article class="new-card" data-release-feature="flagged-lines" id="see-why-a-line-is-flagged">
+            <h3>Zistite, prečo je riadok označený.</h3>
+            <p>Podržte kurzor myši nad označeným riadkom alebo ho vyberte pomocou klávesnice. Kláves F8 prechádza aktuálnymi výsledkami vyhľadávania.</p>
+          </article>
+          <article class="new-card" id="keep-recording-while-the-screen-is-off">
+            <h3>Nahrávajte aj pri vypnutej obrazovke</h3>
+            <p>Aplikácia počas práce požiada počítač, aby neprešiel do režimu spánku. Upozorní vás, ak v nahrávke môžu chýbať niektoré úseky.</p>
+          </article>
+          <article class="new-card">
+            <h3>Kopírujte celý prepis</h3>
+            <p>Vyberte <b>Exportovať odseky → Kopírovať celý prepis</b>. Kópia obsahuje mená hovoriacich, neuložené úpravy aj riadky skryté vyhľadávaním.</p>
+          </article>
+          <article class="new-card" id="adjust-subtitle-line-breaks">
+            <h3>Upravte zalomenie riadkov titulkov</h3>
+            <p>Pozrite si náhľad zalomenia riadkov v SRT, WebVTT a ASS a použite ho bez zmeny časovania. Zmeny môžete vrátiť späť.</p>
+          </article>
+          <article class="new-card" id="retry-with-a-smaller-model">
+            <h3>Skúste to znova s menším modelom</h3>
+            <p>Po chybe pamäte vám môže aplikácia ponúknuť menší model Whisper. Potvrdením spustíte nový prepis s novým názvom výstupu. Uložený text zostane zachovaný.</p>
+          </article>
+          <article class="new-card">
+            <h3>Pokračujte v prerušenej práci</h3>
+            <p>Aplikácia overí, či uložený stav spracovania stále zodpovedá nahrávke. Ak pri ukladaní vznikne konflikt so súborom zmeneným inde, skontrolujte, či vo fronte nie je obnovený prepis.</p>
+          </article>
+        </div>
+      </div>
+      <div class="release-gap">
+        <header class="section-head" id="v2-5">
+          <h2 id="previous-release-title">Čo je nové vo verzii 2.5. <span class="h2-soft">Viac možností práce s prepisom.</span></h2>
+        <time class="release-date" dir="ltr" translate="no" datetime="2026-11-26">2026-11-26</time>
+          <p class="section-lede">Vyberte zvukovú stopu, obnovte zvuk z poškodenej nahrávky a upravujte alebo porovnávajte prepisy. Táto verzia pridáva aj lokálne pripojenie asistenta AI a možnosť obmedziť teplotu GPU. Opravených bolo viac ako 60 chýb.</p>
+        </header>
+        <div class="new-grid">
+          <article class="new-card" id="choose-an-audio-track">
+            <h3>Vyberte zvukovú stopu</h3>
+            <p>Ak súbor obsahuje viacero zvukových stôp, vyberte tú, ktorú chcete prepísať, napríklad stopu v pôvodnom jazyku alebo dabovanú stopu.</p>
+          </article>
+          <article class="new-card" id="recover-audio-from-damaged-files">
+            <h3>Obnovte zvuk z poškodených súborov</h3>
+            <p>Zvuk, ktorý sa ešte dá načítať, uložte do dočasnej kópie a vyberte, či chcete pomocou nej zopakovať prepis.</p>
+          </article>
+          <article class="new-card" id="edit-transcripts-with-undo-and-redo">
+            <h3>Úprava prepisov s funkciami „Vrátiť späť“ a „Znova vykonať“</h3>
+            <p>V prehliadači prepisu môžete vrátiť zmeny späť alebo ich znova vykonať, rozdeliť titulok na zvolenom mieste v texte alebo spojiť susedné titulky, ktoré možno zlúčiť.</p>
+          </article>
+          <article class="new-card" id="read-and-export-paragraphs">
+            <h3>Čítajte a exportujte odseky</h3>
+            <p>Prepnite na „Zobrazenie na čítanie“ a pozrite si prepis rozdelený do odsekov. Tie isté odseky uložte ako obyčajný text alebo Markdown.</p>
+          </article>
+          <article class="new-card" id="compare-a-re-run">
+            <h3>Porovnajte výsledky opakovaného prepisu</h3>
+            <p>Prepíšte ten istý súbor s iným prednastavením, porovnajte oba výsledky vedľa seba a označte ten, ktorý vám vyhovuje viac.</p>
+          </article>
+          <article class="new-card" id="transcribe-with-an-ai-assistant">
+            <h3>Prepisujte s asistentom AI</h3>
+            <p>Pripojte kompatibilného asistenta AI prostredníctvom lokálneho servera MCP. Môže požiadať Whisper Transcriber Suite o prepis súborov, ktoré mu povolíte.</p>
+          </article>
+          <article class="new-card" id="limit-gpu-temperature">
+            <h3>Obmedzte teplotu GPU</h3>
+            <p>Nastavte teplotný limit. Keď sa podporovaná grafická karta NVIDIA zahrieva, aplikácia znižuje jej zaťaženie, pričom prepis pokračuje.</p>
+          </article>
+          <article class="new-card">
+            <h3>Vylepšené sťahovanie z YouTube</h3>
+            <p>Aktualizovaný nástroj na sťahovanie lepšie rozpoznáva, ktoré formáty videa a zvuku sú na YouTube dostupné.</p>
+          </article>
+        </div>
+      </div>
+      <header class="section-head release-gap" id="v2-4">
+        <h2>Čo je nové vo verzii 2.4. <span class="h2-soft">Uložte si nastavenia a skontrolujte titulky.</span></h2>
+        <time class="release-date" dir="ltr" translate="no" datetime="2026-11-15">2026-11-15</time>
+      </header>
+      <div class="new-grid">
+        <article class="new-card" id="save-named-presets">
+          <h3>Ukladajte pomenované prednastavenia</h3>
+          <p>Uložte nastavenia prepisu spolu s jazykom a modelom pod zvoleným názvom a potom použite toto prednastavenie pri ďalšej úlohe.</p>
+        </article>
+        <article class="new-card" id="review-subtitle-quality">
+          <h3>Skontrolujte kvalitu titulkov</h3>
+          <p>Skontrolujte, či titulky nie sú ťažko čitateľné alebo nesprávne načasované. Vyberte zistený problém a prejdete priamo na príslušný titulok v prehliadači.</p>
+        </article>
+        <article class="new-card" id="limit-download-speed">
+          <h3>Obmedzte rýchlosť sťahovania</h3>
+          <p>Nastavte limit rýchlosti pri podporovaných typoch sťahovania videí, zvuku a titulkov. Aplikácia si vašu voľbu zapamätá.</p>
+        </article>
+        <article class="new-card">
+          <h3>Zachovajte dokončenú prácu</h3>
+          <p>Ak je možné pokračovať v prerušenom prepise, aplikácia zachová dokončené súbory a použije nastavenia z pôvodnej úlohy.</p>
+        </article>
+      </div>
+      <header class="section-head sr release-gap" id="v2-3">
+        <h2 id="release-history-title">Čo je nové vo verzii 2.3. <span class="h2-soft">Váš jazyk, váš Mac, vaše ďalšie aplikácie.</span></h2>
+        <time class="release-date" dir="ltr" translate="no" datetime="2026-10-30">2026-10-30</time>
+        <p class="section-lede">Tlačidlo výberu jazyka nad kartami, Whisper využívajúci GPU Macov s čipmi M-series, odosielanie prepisov do aplikácií Obsidian alebo n8n, bezpečnejší vstavaný server a viac ako 107 opravených chýb.</p>
+      </header>
+
+      <div class="new-grid">
+        <article class="new-card sr">
+          <h3>Tlačidlo na výber jazyka</h3>
+          <p>Tlačidlo s glóbusom nad kartami zobrazuje aktuálny jazyk aplikácie a otvára zoznam všetkých jazykov s názvami v ich vlastnom jazyku. Perzština, arabčina a hebrejčina teraz fungujú aj na macOS, perzština a arabčina aj na Linux.</p>
+        </article>
+        <article class="new-card sr">
+          <h3>Whisper na GPU Macu</h3>
+          <p>Na Macu s čipom série M beží Whisper na grafickom čipe cez MLX od Apple. Táto možnosť sa vyberie automaticky, ak má model verziu MLX. Ak ju chcete vypnúť, v zozname Engine vyberte Faster-Whisper.</p>
+        </article>
+        <article class="new-card sr">
+          <h3>Odosielajte prepisy do ďalších aplikácií</h3>
+          <p>Po dokončení úlohy možno prepis uložiť aj ako poznámku do vášho trezoru Obsidian a odoslať krátku správu na webovú adresu, napríklad webhook n8n. Zapnite tieto možnosti v časti <em>Rozšírené → Správanie aplikácie</em>.</p>
+        </article>
+        <article class="new-card sr">
+          <h3>Bezpečnejší vstavaný server</h3>
+          <p>Odkazy odoslané na server Webový / LAN prístup sa sťahujú cez chránený mechanizmus, ktorý odmieta adresy vo vašej sieti. Po piatich nesprávnych pokusoch sa zadávanie hesla spomalí.</p>
+        </article>
+        <article class="new-card sr">
+          <h3>Sťahovanie nezasahuje do vašich súborov</h3>
+          <p>Ak už v priečinku existuje súbor s rovnakým názvom, nový súbor sa uloží ako <em>Názov (1)</em> a pôvodný súbor zostane nedotknutý. Veľmi dlhé názvy už nespôsobujú zlyhanie sťahovania.</p>
+        </article>
+        <article class="new-card sr">
+          <h3>Živé titulky, ktoré prežijú pád aplikácie</h3>
+          <p>Každá dokončená veta na karte Naživo sa zapíše na disk ešte pred zobrazením. Pád aplikácie ani výpadok prúdu pred uložením tak už nespôsobí jej stratu. Na Macu karta Naživo pri prvom počúvaní vysvetlí povolenie prístupu k mikrofónu.</p>
+        </article>
+        <article class="new-card sr">
+          <h3>Groq jediným kliknutím</h3>
+          <p>Kliknite na <em>Použiť Groq</em> v časti <em>Rozšírené → AI</em> a pridajte svoj bezplatný kľúč Groq na vytváranie súhrnov a prekladov pomocou rýchleho online modelu. Perzština v režime <em>Najlepšia kvalita</em> teraz používa model trénovaný pre perzštinu.</p>
+        </article>
+      </div>
+      <header class="section-head sr release-gap" id="v2-2">
+        <h2>Čo je nové vo verzii 2.2. <span class="h2-soft">Jednoduchší výber a modely pre váš jazyk.</span></h2>
+        <time class="release-date" dir="ltr" translate="no" datetime="2026-10-22">2026-10-22</time>
+      </header>
+      <div class="new-grid">
+        <article class="new-card sr">
+          <h3>Jednoduchšia karta Prepísať</h3>
+          <p>Vyberte <em>Presnosť</em> (Rýchly, Vyvážený alebo Najlepší) a aplikácia zvolí model podľa vášho jazyka a počítača a ukáže jeho veľkosť na stiahnutie. Hovoriaci, časové značky jednotlivých slov, preklad do angličtiny, časový rozsah a zmiešané jazyky nájdete v časti <em>Ďalšie možnosti</em>. Nové inštalácie začínajú s modelom Large v3 Turbo: niekoľkokrát rýchlejším ako Large v3 a takmer rovnako presným.</p>
+        </article>
+        <article class="new-card sr">
+          <h3>Modely natrénované pre jeden jazyk</h3>
+          <p>Vyberte perzštinu, čínštinu, japončinu, nemčinu, thajčinu, švédčinu alebo hebrejčinu a aplikácia navrhne model vytvorený pre daný jazyk, s údajmi o presnosti od jeho autora, veľkosťou, licenciou a tlačidlom <em>Použiť</em>.</p>
+        </article>
+        <article class="new-card sr">
+          <h3>Používajte to z telefónu</h3>
+          <p>Zapnite <em>Zdieľanie v lokálnej sieti</em> na karte Webový / LAN prístup, naskenujte QR kód a pošlite nahrávku z telefónu v tej istej sieti Wi-Fi. Stránka má veľké tlačidlá a prepis robí počítač.</p>
+        </article>
+        <article class="new-card sr">
+          <h3>Okno sprava doľava</h3>
+          <p>S perzským, arabským alebo hebrejským rozhraním sú karty, zoznamy, dialógy a začiarkavacie políčka zrkadlené, takže sa okno číta sprava. Cesty, odkazy a čísla sa naďalej čítajú zľava doprava.</p>
+        </article>
+        <article class="new-card sr">
+          <h3>Dva jazyky v jednej nahrávke</h3>
+          <p>Experimentálne: začiarkavacie políčko v časti <em>Ďalšie možnosti</em> s výberom druhého jazyka pre nahrávky, v ktorých sa striedajú dva jazyky. Každý úsek sa zapíše v jazyku, v ktorom znie, a nepreloží sa do jedného z nich.</p>
+        </article>
+        <article class="new-card sr">
+          <h3>Kompaktný formulár na sťahovanie</h3>
+          <p>Odkaz, priečinok, voľby kvality a políčka po stiahnutí sa zmestia na niekoľko riadkov. Prihlasovacie cookies a časový rozsah sa presunuli do časti <em>Ďalšie možnosti</em>, ktorá sa sama otvorí, keď nastavíte časový rozsah.</p>
+        </article>
+        <article class="new-card sr">
+          <h3>Vyskúšajte to v prehliadači</h3>
+          <p>Bez inštalácie: krátky súbor (do 10 minút, na telefóne do 5) prepíše malý model Whisper priamo na karte prehliadača a vy uložíte TXT, SRT alebo VTT. Váš zvuk neopustí zariadenie. <a href="/sk/try/">Vyskúšať</a>.</p>
+        </article>
+        <article class="new-card sr">
+          <h3>Všetkých 42 jazykov hotových, opravených 35 chýb</h3>
+          <p>Všetky správy aplikácie sú preložené do všetkých 42 jazykov rozhrania a opravilo sa 35 chýb, mnohé z nich preto, aby vaše nastavenia, história a hotová práca zostali v bezpečí.</p>
+        </article>
+      </div>
+      <header class="section-head sr release-gap" id="v2-1">
+        <h2>Čo je nové vo verzii 2.1. <span class="h2-soft">Aplikácia vo vašom jazyku.</span></h2>
+        <time class="release-date" dir="ltr" translate="no" datetime="2026-10-12">2026-10-12</time>
+      </header>
+      <div class="new-grid">
+        <article class="new-card sr">
+          <h3>Aplikácia vo vašom jazyku</h3>
+          <p>Ponuky, tlačidlá a správy sú v 42 jazykoch (39 v macOS a Linuxe). Aplikácia používa jazyk systému, alebo si jazyk vyberiete v <em>Rozšírených nastaveniach</em>. Každý jazyk okrem angličtiny je strojový preklad a je tak označený.</p>
+        </article>
+        <article class="new-card sr">
+          <h3>Označenia hovoriacich, na ktoré sa môžete spoľahnúť</h3>
+          <p>Mená hovoriacich teraz siahajú až do konca dlhých nahrávok, detekcia hovoriacich už nemôže spôsobiť pád prepisu a vedľa možnosti <em>Identifikovať hovoriacich</em> môžete nastaviť, koľko ľudí hovorí (2 až 10), namiesto ponechania nastavenia na Auto.</p>
+        </article>
+        <article class="new-card sr">
+          <h3>Vaša práca je vo väčšom bezpečí</h3>
+          <p>Prepisy, exporty a titulky sa pred nahradením starého súboru kompletne zapíšu na disk, takže výpadok napájania nemôže zanechať prázdny súbor. Prepis, ktorého pracovný proces sa zastavil po zapísaní všetkých súborov, sa počíta ako dokončený.</p>
+        </article>
+        <article class="new-card sr">
+          <h3>Online funkcie na každom Macu</h3>
+          <p>Kontrola aktualizácií, hlásenia problémov a ďalšie webové požiadavky už nezlyhávajú s chybou <em>certificate verify failed</em>.</p>
+        </article>
+      </div>
+      <header class="section-head sr release-gap" id="v2-0">
+        <h2>Čo je nové vo verzii 2.0. <span class="h2-soft">Sledujte priebeh a zdieľajte výsledok.</span></h2>
+        <time class="release-date" dir="ltr" translate="no" datetime="2026-10-10">2026-10-10</time>
+      </header>
+      <div class="new-grid">
+        <article class="new-card sr">
+          <h3>Rýchlosť a zostávajúci čas</h3>
+          <p>Karta Front prepisov zobrazuje, ako rýchlo jednotlivé prepisy prebiehajú a približne koľko času zostáva, napríklad <em>asi 4,8×, zostáva 6 min</em>. Karta s výsledkom po dokončení úlohy uvádza rýchlosť, model a zariadenie.</p>
+          <figure class="new-shot"><img src="/assets/shots/queue-640.webp" alt="Karta Front prepisov so stĺpcom Rýchlosť a zostávajúci čas zobrazujúcim približne 6,8×, zostávajú 2 min pre prebiehajúcu úlohu" width="640" height="362" loading="lazy" decoding="async"></figure>
+        </article>
+        <article class="new-card sr" id="make-subtitled-video">
+          <h3>Vytvoriť video s titulkami</h3>
+          <p>Začiarknite túto možnosť na karte Stiahnuť videá a z odkazu sa stane <code>&lt;title&gt;-subbed.mp4</code> s vypálenými titulkami: stiahnutie, prepis a vypálenie titulkov prebehnú ako jedna úloha vo fronte so sledovaním priebehu a funkčným tlačidlom Zrušiť. Stiahnutý súbor aj prepis zostanú zachované.</p>
+          <figure class="new-shot"><img src="/assets/shots/download-640.webp" alt="Karta „Stiahnuť videá“: odkaz na video, priečinok, výber kvality, „Po stiahnutí prepísať“, „Vytvoriť video s titulkami“ a „Ďalšie možnosti“" width="640" height="362" loading="lazy" decoding="async"></figure>
+        </article>
+        <article class="new-card sr" id="share-a-transcript-as-one-web-page">
+          <h3>Zdieľajte prepis ako jednu webovú stránku</h3>
+          <p>Uložte hotový prepis ako jediný súbor <code>.html</code>, ktorý sa otvorí v ľubovoľnom prehliadači bez inštalácie a bez internetového pripojenia: časové značky, hovoriaci, kapitoly a vyhľadávacie pole. Kliknite na slovo a prehrávanie média sa spustí od daného miesta.</p>
+        </article>
+        <article class="new-card sr">
+          <h3>Práca offline prehľadne a viditeľne</h3>
+          <p>Voľba Súbor → Pracovať offline zablokuje online funkcie a automatické kontroly. Stav si overíte voľbou <em>Overiť offline teraz</em>. Zdieľanie v lokálnej sieti môže zostať zapnuté.</p>
+        </article>
+        <article class="new-card sr">
+          <h3>Preklad hovoreného slova do angličtiny</h3>
+          <p>Možnosť <em>Výstup: anglický preklad</em> prevedie neanglické hovorené slovo na anglické titulky v jednom kroku pomocou vstavanej úlohy prekladu v modeli Whisper. V predvolenom nastavení je vypnutá a nie je k dispozícii pre každý engine alebo model.</p>
+        </article>
+        <article class="new-card sr">
+          <h3>Mac, ktorý pôsobí ako skutočný Mac</h3>
+          <p>Ponuka aplikácie s Nastaveniami (Command-comma), svetlý a tmavý režim podľa macOS, systémové písmo, súbory otvorené z Finderu alebo pretiahnuté na ikonu v Docku a upozornenie po dokončení úlohy, keď je aplikácia na pozadí.</p>
+        </article>
+        <article class="new-card sr">
+          <h3>Priebeh na paneli úloh a tmavé záhlavia okien</h3>
+          <p>Tlačidlo na paneli úloh zobrazuje priebeh, počet úloh v poradí aj prebiehajúcich úloh a po dokončení úlohy zabliká. Záhlavia okien sa prispôsobujú tmavému motívu a text zostáva ostrý aj pri mierke zobrazenia 125% a 150%.</p>
+        </article>
+        <article class="new-card sr">
+          <h3>Rýchly štart a ukážkový klip</h3>
+          <p>Nová inštalácia sa opýta na váš jazyk, režim Rýchly alebo Najlepšia kvalita a priečinok a ešte pred stiahnutím čohokoľvek zobrazí veľkosť modelu. 18-sekundový voľne šíriteľný klip vám umožní pozrieť si skutočný prepis skôr, než si vyberiete vlastný súbor.</p>
+        </article>
+      </div>
+      <p class="feature-more sr">Tiež nové vo verzii 2.0: funkcia Text na hlas číta texty s dĺžkou až 100 000 znakov po častiach, tlačidlo <em>Aktualizovať</em> obnoví nástroj na sťahovanie videí bez administrátorských práv a nenápadný panel aktualizácií nahrádza dialógové okno aktualizácie. Karta Video Tiling bola odstránená. Všetko nájdete v <a href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/CHANGELOG.md" rel="noopener">zozname zmien</a>.</p>
+      <h2 id="v1" class="release-gap" translate="no"><bdi dir="ltr">1.x</bdi></h2>
+      <ol class="milestones">
+        <li><bdi translate="no">1.9.3</bdi> <time dir="ltr" translate="no" datetime="2026-09-27">2026-09-27</time> <span>Stiahnutie iba odkazovaného videa zo zoznamu prehrávania</span></li>
+        <li><bdi translate="no">1.9.1</bdi> <time dir="ltr" translate="no" datetime="2026-09-24">2026-09-24</time> <span>Opravy sťahovania na Macu</span></li>
+        <li><bdi translate="no">1.9.0</bdi> <time dir="ltr" translate="no" datetime="2026-09-23">2026-09-23</time> <span>Výber modelu na živý prepis a pripravené hlasy</span></li>
+        <li><bdi translate="no">1.8.0</bdi> <time dir="ltr" translate="no" datetime="2026-08-23">2026-08-23</time> <span>Voliteľné vzdialené nástroje AI</span></li>
+        <li><bdi translate="no">1.7.0</bdi> <time dir="ltr" translate="no" datetime="2026-08-15">2026-08-15</time> <span>Zálohovanie nastavení</span></li>
+        <li><bdi translate="no">1.6.0</bdi> <time dir="ltr" translate="no" datetime="2026-08-12">2026-08-12</time> <span>Živý prepis a adaptívne potláčanie šumu</span></li>
+        <li><bdi translate="no">1.5.0</bdi> <time dir="ltr" translate="no" datetime="2026-07-03">2026-07-03</time> <span>Konverzia do formátu oTranscribe</span></li>
+        <li><bdi translate="no">1.4.0</bdi> <time dir="ltr" translate="no" datetime="2026-06-22">2026-06-22</time> <span>Príprava modelu Parakeet</span></li>
+        <li><bdi translate="no">1.3.9</bdi> <time dir="ltr" translate="no" datetime="2026-06-08">2026-06-08</time> <span>Výber nástroja na karte Prepis</span></li>
+        <li><bdi translate="no">1.3.8</bdi> <time dir="ltr" translate="no" datetime="2026-06-06">2026-06-06</time> <span>Sieťový server a konverzia prepisov</span></li>
+        <li><bdi translate="no">1.3.7</bdi> <time dir="ltr" translate="no" datetime="2026-05-29">2026-05-29</time> <span>Opravy stability</span></li>
+        <li><bdi translate="no">1.3.6</bdi> <time dir="ltr" translate="no" datetime="2026-05-26">2026-05-26</time> <span>Dlaždicové zobrazenie videí (odstránené vo verzii 2.0)</span></li>
+        <li><bdi translate="no">1.3.5</bdi> <time dir="ltr" translate="no" datetime="2026-05-25">2026-05-25</time> <span>Pozastavenie, obnovenie a zrušenie úloh</span></li>
+        <li><bdi translate="no">1.3.4</bdi> <time dir="ltr" translate="no" datetime="2026-05-25">2026-05-25</time> <span>Inštalácia zaberá menej miesta</span></li>
+        <li><bdi translate="no">1.3.3</bdi> <time dir="ltr" translate="no" datetime="2026-05-25">2026-05-25</time> <span>Prenosný ZIP</span></li>
+        <li><bdi translate="no">1.3.2</bdi> <time dir="ltr" translate="no" datetime="2026-05-25">2026-05-25</time> <span>Prepis časového úseku</span></li>
+        <li><bdi translate="no">1.3.1</bdi> <time dir="ltr" translate="no" datetime="2026-05-25">2026-05-25</time> <span>Opravy pre spoľahlivejší chod</span></li>
+        <li><bdi translate="no">1.3.0</bdi> <time dir="ltr" translate="no" datetime="2026-05-25">2026-05-25</time> <span>Ukazovatele priebehu úloh</span></li>
+        <li><bdi translate="no">1.2.0</bdi> <time dir="ltr" translate="no" datetime="2026-05-25">2026-05-25</time> <span>Hromadné operácie s úlohami</span></li>
+        <li><bdi translate="no">1.1.0</bdi> <time dir="ltr" translate="no" datetime="2026-05-25">2026-05-25</time> <span>Voliteľné cookies z prehliadača</span></li>
+        <li><bdi translate="no">1.0.3</bdi> <time dir="ltr" translate="no" datetime="2026-05-23">2026-05-23</time> <span>Stiahnutie časového úseku</span></li>
+        <li><bdi translate="no">1.0.2</bdi> <time dir="ltr" translate="no" datetime="2026-05-23">2026-05-23</time> <span>Pokračovanie po zrušení</span></li>
+        <li><bdi translate="no">1.0.1</bdi> <time dir="ltr" translate="no" datetime="2026-05-23">2026-05-23</time> <span>Prvé stabilné vydanie</span></li>
+      </ol>
+      <p class="history-link"><a href="#main">Všetky funkcie</a></p>
+    </div>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap footer-row">
+    <div class="footer-brand">
+      <a class="brand" href="/sk/" aria-label="Whisper Transcriber Suite — domov"><img class="brand-logo" src="/assets/logo.svg" alt="" width="30" height="30"><span class="brand-name">Whisper Transcriber Suite</span></a>
+      <p class="muted">Aplikáciu spravuje jeden nezávislý vývojár. Zdrojový kód je pod licenciou BSD-3-Clause.</p>
+      <p class="muted"><a href="/sk/#contact">Kontakt</a></p>
+      <p class="muted small mt-note">Táto stránka bola preložená z angličtiny strojovo a skontrolovaná druhým strojom. Číta sa niečo zvláštne? <a href="https://github.com/Milomilo777/whisper-transcriber-suite/issues" rel="noopener">Dajte nám vedieť na GitHub</a>.</p>
+    </div>
+    <nav class="footer-nav" aria-label="Päta stránky">
+      <a href="https://github.com/Milomilo777/whisper-transcriber-suite" rel="noopener">GitHub</a> <a href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/INSTALL.md" rel="noopener">Inštalačná príručka</a> <a href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/CHANGELOG.md" rel="noopener">Zoznam zmien</a> <a href="https://github.com/Milomilo777/whisper-transcriber-suite/discussions" rel="noopener">Diskusie</a> <a href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/SECURITY.md" rel="noopener">Zabezpečenie</a> <a href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/LICENSE" rel="noopener">Licencia</a> <a href="/llms.txt">llms.txt</a>
+    </nav>
+  </div>
+</footer>
+
+<script src="/js/lang.js?v=20261020a" defer></script>
+<dialog class="cinema" aria-labelledby="film-title">
+  <div><strong id="film-title"></strong><form method="dialog"><button type="submit" autofocus>Zavrieť</button></form></div>
+</dialog>
+</body>
+</html>

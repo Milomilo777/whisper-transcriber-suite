@@ -62,7 +62,7 @@
 
 <meta property="og:type" content="website">
 <meta property="og:title" content="Whisper Transcriber Suite — 무료 오프라인 오디오 &amp; 비디오 전사">
-<meta property="og:description" content="OpenAI Whisper를 로컬에서 직접 실행합니다. 오디오는 사용자 컴퓨터에 그대로 유지되며 계정이 필요하지 않습니다. 14가지 출력 형식, 실시간 전사, 화자 라벨, YouTube 다운로드 지원. 무료, BSD-3-Clause, Windows, macOS 및 Linux 지원.">
+<meta property="og:description" content="Windows, macOS 또는 Linux에서 오디오와 동영상을 텍스트와 SRT 자막으로 변환하세요. 내 컴퓨터에서 전사할 때는 계정도 오디오 업로드도 필요 없습니다.">
 <meta property="og:url" content="https://whisper-transcriber-suite.com/ko/">
 <meta property="og:image" content="https://whisper-transcriber-suite.com/assets/social-card-2026-09b.png">
 <meta property="og:image:width" content="1200">
@@ -72,7 +72,7 @@
 <meta property="og:locale" content="ko_KR">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Whisper Transcriber Suite — 무료 오프라인 오디오 &amp; 비디오 전사">
-<meta name="twitter:description" content="OpenAI Whisper를 로컬에서 직접 실행합니다. 오디오는 사용자 컴퓨터에 그대로 유지되며 계정이 필요하지 않습니다. 14가지 출력 형식, 실시간 전사, 화자 라벨, YouTube 다운로드 지원.">
+<meta name="twitter:description" content="Windows, macOS 또는 Linux에서 오디오와 동영상을 텍스트와 SRT 자막으로 변환하세요. 내 컴퓨터에서 전사할 때는 계정도 오디오 업로드도 필요 없습니다.">
 <meta name="twitter:image" content="https://whisper-transcriber-suite.com/assets/social-card-2026-09b.png">
 
 <link rel="icon" href="/assets/logo.svg" type="image/svg+xml">
@@ -82,7 +82,7 @@
 
 <link rel="preload" href="/assets/shots/transcribe.webp" as="image" type="image/webp" imagesrcset="/assets/shots/transcribe-640.webp 640w, /assets/shots/transcribe.webp 1180w" imagesizes="(max-width: 1080px) 72vw, 480px">
 <script src="/js/motion-init.js?v=20260927b"></script>
-<link rel="stylesheet" href="/styles.css?v=20261219storebadge">
+<link rel="stylesheet" href="/styles.css?v=20261219home">
 
 <script type="application/ld+json">
 {
@@ -143,7 +143,7 @@
         "faster-whisper, whisper.cpp 또는 NVIDIA Parakeet를 통한 오프라인 음성 텍스트 변환",
         "SRT, VTT, DOCX 및 PDF를 포함한 14가지 전사 형식",
         "마이크 및 시스템 오디오 실시간 전사",
-        "단어별 타임스탬프를 지원하는 화자 분리",
+        "화자 구분(다이어리제이션) 및 단어별 타임스탬프",
         "일시 정지, 재개 및 재실행을 지원하는 일괄 처리 대기열",
         "yt-dlp가 지원하는 모든 사이트에서 동영상 및 오디오 다운로드",
         "적응형 노이즈 제거",
@@ -241,22 +241,6 @@
   "mainEntity": [
     {
       "@type": "Question",
-      "name": "앱이 비정상 종료된 후 녹음은 어디서 찾나요?",
-      "acceptedAnswer": {
-        "@type": "Answer",
-        "text": "‘실시간’ 탭을 열면 저장된 텍스트를 찾거나 전사에 사용할 오디오 사본을 만들 수 있습니다."
-      }
-    },
-    {
-      "@type": "Question",
-      "name": "컴퓨터 메모리가 부족하면 어떻게 하나요?",
-      "acceptedAnswer": {
-        "@type": "Answer",
-        "text": "앱에서 더 작은 모델을 제안하면 해당 모델로 다시 시도하세요. 저장한 텍스트는 유지됩니다."
-      }
-    },
-    {
-      "@type": "Question",
       "name": "Whisper Transcriber Suite는 무료인가요?",
       "acceptedAnswer": {
         "@type": "Answer",
@@ -268,15 +252,15 @@
       "name": "오디오나 비디오가 외부로 업로드되나요?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "기본 설정에서는 파일을 업로드하지 않습니다. 클라우드에서 변환할 때는 오디오를 전송합니다. 파일 → 오프라인 작업을 선택하면 온라인 기능과 자동 요청이 차단됩니다."
+        "text": "내 컴퓨터에서 전사할 때는 오디오를 업로드하지 않습니다. 클라우드 엔진을 선택하면 오디오가 해당 엔진으로 전송됩니다. 전체 버전은 기본적으로 사용 통계를 전송합니다. 사용 통계에는 오디오나 전사본이 절대 포함되지 않습니다. 도움말 → 사용 통계에서 끌 수 있습니다."
       }
     },
     {
       "@type": "Question",
-      "name": "어떤 플랫폼에서 실행할 수 있나요?",
+      "name": "설치해도 안전한가요?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Windows, macOS 및 Linux를 지원합니다. 배포되는 다운로드 파일은 Windows 설치 프로그램, Windows 포터블 ZIP, macOS DMG 파일이며, Linux는 소스 코드에서 실행할 수 있습니다."
+        "text": "소스 코드, 이슈, 변경 내역은 공개되어 있습니다. Windows와 Linux에서 자동 테스트를 실행합니다. 직접 다운로드하는 Windows 설치 파일에는 디지털 서명이 없어 SmartScreen 경고가 표시될 수 있습니다. 기능을 줄인 Microsoft Store 버전에는 Microsoft가 서명합니다."
       }
     },
     {
@@ -285,6 +269,14 @@
       "acceptedAnswer": {
         "@type": "Answer",
         "text": "네. Windows용 무료 에디션은 Microsoft의 스토어 인증을 통과했습니다. 이 인증은 해당 에디션에만 적용됩니다. CPU를 사용해 로컬 파일의 음성과 실시간 음성을 텍스트로 변환합니다. 온라인 동영상 링크를 통한 텍스트 변환, GPU 가속, 화자 라벨, AI 도구, API는 지원하지 않습니다. 모든 기능을 갖춘 앱은 이 웹사이트에서 다운로드하세요."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "어떤 플랫폼에서 실행할 수 있나요?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Windows, macOS 및 Linux를 지원합니다. 배포되는 다운로드 파일은 Windows 설치 프로그램, Windows 포터블 ZIP, macOS DMG 파일이며, Linux는 소스 코드에서 실행할 수 있습니다."
       }
     },
     {
@@ -300,7 +292,7 @@
       "name": "누가 말하고 있는지 화자를 구분하여 표시할 수 있나요?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "네, 단어별 타임스탬프와 시간 범위 클리핑을 지원하는 선택적 화자 분리(화자 식별) 기능을 제공합니다."
+        "text": "네. ‘화자 식별’을 켜면 화자 구분(다이어리제이션)이 적용됩니다. 단어별 타임스탬프와 시간 구간 잘라내기도 지원합니다."
       }
     },
     {
@@ -308,7 +300,7 @@
       "name": "마이크나 시스템 오디오를 실시간으로 전사할 수 있나요?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "네, Live 탭에서 가능합니다. 마이크 또는 시스템 오디오를 입력되는 즉시 실시간으로 전사합니다."
+        "text": "네, 실시간 탭에서 마이크나 시스템 오디오를 실시간으로 전사할 수 있습니다."
       }
     },
     {
@@ -332,7 +324,7 @@
       "name": "목소리를 복제하여 새로운 텍스트를 말하게 할 수 있나요?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "네, 선택 기능인 목소리 복제(Clone Your Voice) 탭에서 사용자의 컴퓨터에서 완전히 동작하는 OmniVoice (Apache-2.0)를 통해 지원합니다. 기본적으로는 꺼져 있으며 설치 시 활성화할 수 있습니다."
+        "text": "네, 선택 기능인 목소리 복제(Clone Your Voice) 탭에서 사용자의 컴퓨터에서 완전히 동작하는 OmniVoice (Apache-2.0)를 통해 지원합니다. 기본적으로는 꺼져 있으며 설치 시 활성화할 수 있습니다. 사용 시에는 참조 목소리를 복제할 권한이 있음을 확인해야 합니다."
       }
     },
     {
@@ -340,7 +332,7 @@
       "name": "Whisper API를 직접 호출하는 것과 어떻게 다른가요?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "기본적으로 faster-whisper를 통해 로컬에서 모델을 실행하므로, 두 가지 클라우드 백엔드 중 하나를 명시적으로 선택하지 않는 한 분당 API 요금이 발생하지 않으며 어떤 오디오도 컴퓨터 외부로 전송되지 않습니다."
+        "text": "기본적으로 faster-whisper를 통해 모델을 로컬에서 실행하므로 분당 API 비용이 발생하지 않으며, 사용자가 두 가지 클라우드 백엔드 중 하나를 직접 선택하지 않는 한 오디오가 사용자의 기기 외부로 전송되지 않습니다."
       }
     },
     {
@@ -348,15 +340,7 @@
       "name": "모든 기기에 설치하지 않고도 같은 네트워크에 있는 여러 사람이 함께 사용할 수 있나요?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "네, 웹 / LAN 접속 모드를 사용하면 현재 기기를 네트워크의 다른 기기들이 이용할 수 있는 전사 웹 페이지로 전환할 수 있습니다."
-      }
-    },
-    {
-      "@type": "Question",
-      "name": "2.3 버전의 새로운 기능은 무엇인가요?",
-      "acceptedAnswer": {
-        "@type": "Answer",
-        "text": "탭 위의 지구본 버튼으로 인터페이스 언어를 바꿀 수 있으며, 이제 페르시아어, 아랍어, 히브리어도 macOS에서 사용할 수 있습니다. M 시리즈 칩이 탑재된 Mac에서는 Apple의 MLX를 통해 Whisper가 GPU에서 실행됩니다. 완성된 전사 내용을 Obsidian 노트로 저장하거나 n8n 같은 웹훅으로 보낼 수 있습니다. 내장 서버는 다운로드 링크의 안전성을 확인하고 비밀번호를 잘못 입력하면 재시도를 지연시킵니다. 다운로드할 때 같은 이름의 파일을 덮어쓰지 않으며, 프로그램이 비정상 종료되어도 실시간 자막이 보존됩니다. 고급 → AI에서 클릭 한 번으로 Groq를 사용할 수 있습니다. 107개가 넘는 오류를 수정했습니다. 2.2 버전에는 빠른 속도, 균형 또는 최고 정확도 옵션, 단일 언어 전용 모델, QR 코드를 통한 휴대전화 접속, Windows의 오른쪽에서 왼쪽으로 표시되는 창이 추가되었습니다. 2.1 버전에는 42개 언어의 인터페이스, 안정적인 화자 표시, 더 안전한 저장 기능이 추가되었습니다. 2.0 버전에는 대기열 처리 속도와 남은 시간 표시, 링크로 자막이 있는 동영상 만들기, 전사 내용을 하나의 오프라인 웹페이지로 저장하기, 작동 여부를 확인할 수 있는 오프라인 작업 모드, 영어 번역 기능이 추가되었습니다."
+        "text": "네 — 웹/LAN 접속 모드를 통해 이 컴퓨터를 네트워크의 다른 기기에서도 사용할 수 있는 전사 페이지로 전환할 수 있습니다."
       }
     },
     {
@@ -364,12 +348,12 @@
       "name": "동영상 링크를 자막이 포함된 동영상으로 만들 수 있나요?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "네, 가능합니다. 동영상 다운로드 탭에서 자막 동영상 만들기를 선택하세요. 앱이 동영상을 다운로드하고 Whisper로 전사한 뒤 ffmpeg로 자막을 합성하여 동영상 이름 뒤에 -subbed.mp4가 붙은 파일을 생성합니다. 다운로드한 원본 동영상과 전사본은 보존되며, 기존에 존재하는 -subbed.mp4 파일은 절대 덮어쓰지 않습니다."
+        "text": "네. 동영상 다운로드 탭에서 자막 동영상 만들기를 선택하세요. 앱이 동영상을 다운로드하여 Whisper로 전사하고 ffmpeg로 자막을 입혀, 동영상 이름 뒤에 -subbed.mp4가 붙은 파일을 만듭니다. 다운로드한 파일과 전사본은 유지되며, 기존 -subbed.mp4 파일은 절대 덮어쓰지 않습니다."
       }
     },
     {
       "@type": "Question",
-      "name": "앱의 네트워크 연결을 완전히 차단한 상태로 사용할 수 있나요?",
+      "name": "‘오프라인 작업’은 무엇을 차단하나요?",
       "acceptedAnswer": {
         "@type": "Answer",
         "text": "파일 → 오프라인 작업을 선택하면 온라인 기능과 자동 확인이 차단됩니다. 지금 오프라인 확인을 눌러 확인하세요. 로컬 네트워크 공유는 계속 켜 둘 수 있습니다. 온라인 상태에서는 기본적으로 모든 기능을 갖춘 앱이 설정과 업데이트도 확인하고 사용 통계를 전송합니다 (도움말 → 사용 통계). Microsoft Store 에디션은 자체적으로 설정이나 업데이트를 확인하지 않으며, 사용 통계는 사용자가 해당 기능을 켠 경우에만 전송합니다."
@@ -380,37 +364,107 @@
       "name": "프로젝트 팀에 어떻게 문의하나요?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "버그 보고 및 기능 요청은 GitHub Issues에, 질문은 GitHub Discussions에 등록해 주시고, 기타 문의는 이메일(문의 섹션에서 요청 시 주소가 표시됩니다)로 보내주세요. 보안 취약점 보고는 GitHub의 비공개 취약점 보고 기능을 이용하시면 됩니다."
+        "text": "버그 신고 및 기능 요청은 GitHub Issues에, 질문은 Discussions에 남겨주세요. 기타 문의는 이메일을 이용하실 수 있습니다(이메일 주소는 문의 섹션에서 요청 시 표시됩니다). 보안 취약점 제보는 GitHub의 비공개 취약점 보고를 통해 접수됩니다."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "앱이 비정상 종료된 후 녹음은 어디서 찾나요?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "‘실시간’ 탭을 열면 저장된 텍스트를 찾거나 전사에 사용할 오디오 사본을 만들 수 있습니다."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "컴퓨터 메모리가 부족하면 어떻게 하나요?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "앱에서 더 작은 모델을 제안하면 해당 모델로 다시 시도하세요. 저장한 텍스트는 유지됩니다."
       }
     }
   ]
 }
 </script>
-<link rel="stylesheet" href="/tour.css?v=20261031a">
+<link rel="stylesheet" href="/tour.css?v=20261219h">
+<script src="/js/tour.js?v=20261219f" defer></script>
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
   "@type": "VideoObject",
   "@id": "https://whisper-transcriber-suite.com/tour/#video",
-  "name": "Whisper Transcriber Suite: free offline transcription, full tour",
-  "description": "13분짜리 영상으로 무료 오프라인 전사 앱을 둘러보세요. 영어 내레이션과 13개 언어의 자막이 제공됩니다.",
-  "thumbnailUrl": "https://whisper-transcriber-suite.com/assets/tour-thumbnail.jpg",
-  "uploadDate": "2026-10-30",
+  "name": "전체 기능 둘러보기",
+  "description": "13분 동안 Whisper Transcriber Suite를 둘러보세요.",
+  "thumbnailUrl": "https://whisper-transcriber-suite.com/assets/tour/pfnjrinmayA.webp",
+  "uploadDate": "2026-10-29",
   "duration": "PT13M16S",
   "embedUrl": "https://www.youtube-nocookie.com/embed/pfnjrinmayA",
-  "contentUrl": "https://www.youtube.com/watch?v=pfnjrinmayA",
   "inLanguage": "en",
-  "isAccessibleForFree": true,
-  "publisher": {
-    "@id": "https://whisper-transcriber-suite.com/#org"
-  },
-  "author": {
-    "@id": "https://whisper-transcriber-suite.com/#org"
-  }
+  "isAccessibleForFree": true
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "VideoObject",
+  "@id": "https://whisper-transcriber-suite.com/tour/#g5FNUlISvVA",
+  "name": "1분 만에 시작하기",
+  "description": "Whisper Transcriber Suite 2.6을 만나보세요.",
+  "thumbnailUrl": "https://whisper-transcriber-suite.com/assets/tour/g5FNUlISvVA.webp",
+  "uploadDate": "2026-12-18",
+  "duration": "PT1M",
+  "embedUrl": "https://www.youtube-nocookie.com/embed/g5FNUlISvVA",
+  "inLanguage": "en",
+  "isAccessibleForFree": true
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "VideoObject",
+  "@id": "https://whisper-transcriber-suite.com/tour/#1Jih3YbyWJQ",
+  "name": "링크로 자막 동영상 만들기",
+  "description": "동영상 링크를 붙여 넣어 시작하세요.",
+  "thumbnailUrl": "https://whisper-transcriber-suite.com/assets/tour/1Jih3YbyWJQ.webp",
+  "uploadDate": "2026-10-29",
+  "duration": "PT20S",
+  "embedUrl": "https://www.youtube-nocookie.com/embed/1Jih3YbyWJQ",
+  "inLanguage": "en",
+  "isAccessibleForFree": true
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "VideoObject",
+  "@id": "https://whisper-transcriber-suite.com/tour/#qR08jTIHiB0",
+  "name": "여러 파일 일괄 전사",
+  "description": "대기열을 이용하거나 새 녹음 파일이 생기는 폴더를 감시하세요.",
+  "thumbnailUrl": "https://whisper-transcriber-suite.com/assets/tour/qR08jTIHiB0.webp",
+  "uploadDate": "2026-12-18",
+  "duration": "PT28S",
+  "embedUrl": "https://www.youtube-nocookie.com/embed/qR08jTIHiB0",
+  "inLanguage": "en",
+  "isAccessibleForFree": true
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "VideoObject",
+  "@id": "https://whisper-transcriber-suite.com/tour/#rc_vORc1-i8",
+  "name": "녹음 파일을 내 기기에만",
+  "description": "오디오는 내 노트북에 그대로 남습니다.",
+  "thumbnailUrl": "https://whisper-transcriber-suite.com/assets/tour/rc_vORc1-i8.webp",
+  "uploadDate": "2026-10-29",
+  "duration": "PT23S",
+  "embedUrl": "https://www.youtube-nocookie.com/embed/rc_vORc1-i8",
+  "inLanguage": "en",
+  "isAccessibleForFree": true
 }
 </script>
 </head>
-<body>
+<body class="home">
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
   <defs>
@@ -440,7 +494,7 @@
       <img class="brand-logo" src="/assets/logo.svg" alt="" width="32" height="32"> <span class="brand-name">Whisper Transcriber Suite</span>
     </a>
     <nav class="site-nav" aria-label="기본">
-      <a href="#showreel">둘러보기</a> <a href="#features">주요 기능</a> <a href="#how-it-works">작동 방식</a> <a href="/ko/try/">체험</a> <a href="#download">다운로드</a> <a href="#compare">비교</a> <a href="#faq">FAQ</a> <a href="#contact">문의</a>
+      <a href="#showreel">둘러보기</a> <a href="#features">주요 기능</a> <a href="#how-it-works">작동 방식</a> <a href="#compare">비교</a> <a href="#faq">FAQ</a> <a href="#contact">문의</a>
     </nav>
     <div class="header-cta">
       <!-- i18n:english:start --><a class="btn btn-ghost btn-sm lang-en" href="/?lang=en" hreflang="en" lang="en" dir="ltr" data-lang-pick="en" translate="no">English</a><!-- i18n:english:end -->
@@ -515,20 +569,20 @@
 
     <div class="wrap hero-grid">
       <div class="hero-copy">
-        <p class="kicker reveal" style="--d:0"><span class="kicker-dot" aria-hidden="true"></span>무료 &amp; 오픈 소스 · BSD-3-Clause · <span data-auto="version">v2.6.0</span></p>
-        <p class="eyebrow reveal">소리를 넣으면 글이 됩니다.</p>
+        <p class="kicker"><span class="kicker-dot" aria-hidden="true"></span>무료 &amp; 오픈 소스 · BSD-3-Clause · <span data-auto="version">v2.6.0</span></p>
         <h1 class="hero-title" id="hero-title">
-          <span class="line"><span class="rise" style="--d:1">내 컴퓨터에서</span></span> <span class="line"><span class="rise" style="--d:2">Whisper로 하는</span></span> <span class="line"><span class="rise grad-text" style="--d:3">무료 오프라인 음성 전사</span></span>
+          <span class="line"><span class="headline">내 컴퓨터에서</span></span> <span class="line"><span class="headline">Whisper로 하는</span></span> <span class="line"><span class="headline grad-text">무료 오프라인 음성 전사</span></span>
         </h1>
-        <p class="hero-lede reveal" style="--d:4">내 컴퓨터에서 오디오나 동영상을 텍스트와 자막으로 변환하세요. 로컬 전사에는 계정이 필요 없습니다. 음성 인식 모델은 처음 전사할 때 한 번만 다운로드됩니다.</p>
-        <div class="hero-actions reveal" style="--d:5">
-          <a class="btn btn-primary btn-lg" data-os-cta data-auto-href="installer" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.6.0/WhisperTranscriberSuite-Installer-Windows-v2.6.0.exe" rel="noopener"> <svg class="i" aria-hidden="true"><use href="#i-download"/></svg><span data-os-label>Windows용 다운로드</span> </a> <a class="btn btn-ghost btn-lg" href="#showreel">둘러보기<svg class="i i-trail" aria-hidden="true"><use href="#i-arrow"/></svg></a> <a class="btn btn-ghost btn-lg" href="/example/">전사 결과 예시 보기</a>
+        <p class="hero-lede">Windows, macOS 또는 Linux에서 오디오와 동영상을 텍스트와 SRT 자막으로 변환하세요. 내 컴퓨터에서 전사할 때는 계정도 오디오 업로드도 필요 없습니다.</p>
+        <div class="hero-actions">
+          <a class="btn btn-primary btn-lg" data-os-cta data-auto-href="installer" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.6.0/WhisperTranscriberSuite-Installer-Windows-v2.6.0.exe" rel="noopener"> <svg class="i" aria-hidden="true"><use href="#i-download"/></svg><span data-os-label>Windows용 다운로드</span> </a> <a class="btn btn-ghost btn-lg" href="/example/">완성 예시 보기</a> <a class="try-link" href="/ko/try/">브라우저에서 체험</a>
         </div>
-        <ul class="proof reveal" style="--d:6" aria-label="한눈에 보기">
-          <li><strong data-count="14">14</strong><span>가지 전사본 형식</span></li>
-          <li><strong data-auto="downloads">25,600+</strong><span>현재까지 다운로드 수</span></li>
-          <li><strong>0</strong><span>건의 오디오 업로드 (기본값)</span></li>
-          <li><strong>$0</strong><span>평생</span></li>
+        <p class="installer-note" data-installer-note>설치 파일 <span data-auto="size-installer">~241&nbsp;MB</span> · 처음 사용할 때 음성 모델을 한 번 다운로드합니다</p>
+        <ul class="proof" aria-label="한눈에 보기">
+          <li class="store-proof"><a href="https://apps.microsoft.com/detail/9P2LJD875RBF" rel="noopener"><img src="/assets/microsoft-store.svg" alt="Microsoft Store" translate="no" width="132" height="36"></a><span>Microsoft Store 버전은 Microsoft의 인증을 받았습니다. 전체 버전보다 기능이 적습니다.</span></li>
+          <li>다운로드 <strong data-auto="downloads">25,600+</strong>회</li>
+          <li><a href="https://github.com/Milomilo777/whisper-transcriber-suite" rel="noopener">GitHub 소스 코드</a></li>
+          <li>인터페이스 언어 42개</li>
         </ul>
       </div>
 
@@ -549,7 +603,7 @@
           <div class="float-layer l-pop2">
             <div class="chip-card srt-card">
               <p class="srt-ts">00:00:04,120 → 00:00:06,880</p>
-              <p class="srt-line"><span data-hero-typer>오디오는 사용자의 컴퓨터에 안전하게 유지됩니다.</span><span class="caret"></span></p>
+              <p class="srt-line"><span data-hero-typer>Whisper는 내 컴퓨터에서 실행됩니다.</span><span class="caret"></span></p>
             </div>
           </div>
           <div class="float-layer l-pop3">
@@ -576,36 +630,22 @@
         </li>
         <li class="step">
           <span class="step-num" aria-hidden="true">2</span>
-          <p><strong>품질 선택.</strong> 먼저 ‘빠름’을 선택하세요. 앱에서 모델 크기를 미리 보여 줍니다.</p>
+          <p><strong>정확도를 선택하세요.</strong> ‘빠름’으로 시작해 보세요. 앱이 먼저 모델의 다운로드 용량을 보여 줍니다.</p>
         </li>
         <li class="step">
           <span class="step-num" aria-hidden="true">3</span>
-          <p><strong>첫 전사 시작.</strong> 파일을 끌어다 놓고 ‘전사’를 클릭하거나 앱에 포함된 샘플 클립으로 시도해 보세요.</p>
+          <p><strong>첫 전사본을 만들어 보세요.</strong> 동영상이나 오디오 파일을 끌어다 놓고 ‘전사’를 클릭하세요. 텍스트와 SRT 자막이 원본과 같은 폴더에 저장됩니다.</p>
         </li>
       </ol>
-    </div>
-  </section>
-
-  <!-- ============ TRY IN THE BROWSER ============ -->
-  <section class="try-strip" aria-labelledby="try-strip-title">
-    <div class="wrap">
       <div class="try-strip-card">
         <div class="try-strip-copy">
-          <p class="eyebrow">설치 필요 없음</p>
           <h2 id="try-strip-title">브라우저에서 바로 체험</h2>
-          <p>최대 10분 길이의 파일을 여기에 끌어다 놓으세요(휴대폰은 5분). 더 긴 파일은 <a href="#download">데스크톱 앱</a>을 이용하세요.</p>
+          <p>파일은 내 기기에 그대로 남습니다. 컴퓨터에서는 최대 10분, 휴대전화에서는 최대 5분입니다. 더 긴 파일은 <a href="#download">데스크톱 앱</a>을 사용하세요.</p>
         </div>
         <a class="btn btn-primary btn-lg" style="white-space: normal; text-align: center; line-height: 1.2" href="/ko/try/">Whisper 온라인 체험<svg class="i i-trail" aria-hidden="true"><use href="#i-arrow"/></svg></a>
       </div>
     </div>
   </section>
-
-  <!-- ============ MARQUEE ============ -->
-  <div class="marquee" aria-hidden="true">
-    <div class="marquee-track">
-      <span>faster-whisper</span> <span>whisper.cpp</span> <span>NVIDIA Parakeet</span> <span>large-v3</span> <span>large-v3-turbo</span> <span>distil-large-v3.5</span> <span>SRT</span> <span>VTT</span> <span>DOCX</span> <span>PDF</span> <span>yt-dlp</span> <span>화자 분리</span> <span>실시간 마이크</span> <span>목소리 복제</span> <span>faster-whisper</span> <span>whisper.cpp</span> <span>NVIDIA Parakeet</span> <span>large-v3</span> <span>large-v3-turbo</span> <span>distil-large-v3.5</span> <span>SRT</span> <span>VTT</span> <span>DOCX</span> <span>PDF</span> <span>yt-dlp</span> <span>화자 분리</span> <span>실시간 마이크</span> <span>목소리 복제</span>
-    </div>
-  </div>
 
   <!-- ============ SHOWREEL (3D carousel) ============ -->
   <section class="section showreel" id="showreel" aria-labelledby="reel-title">
@@ -617,7 +657,6 @@
         <p class="section-lede">파일을 끌어다 놓고 옵션을 선택한 뒤 '전사'를 누르세요. 그 밖의 모든 기능은 — 대기열, 다운로드, 실시간 캡처, 목소리 복제, LAN 공유 — 탭 하나만 넘기면 바로 이용할 수 있습니다. 링을 드래그하거나 화살표를 사용해 보세요.</p>
       </header>
 
-      <figure class="promo sr"><img src="/assets/promo/showreel-still.webp" data-still="/assets/promo/showreel-still.webp" data-anim="/assets/promo/showreel.svg" alt="애니메이션: 화자 라벨이 지정된 2인 인터뷰, 타임스탬프 자막으로 변환된 강의, 자막 동영상으로 변환된 동영상 링크, 마이크 실시간 자막, 그리고 파일 옆에 SRT, VTT, DOCX, PDF 형식으로 저장되는 전사본." width="1280" height="640" loading="lazy" decoding="async"></figure>
 
       <div class="reel" data-reel>
         <div class="reel-viewport" data-reel-viewport>
@@ -634,7 +673,7 @@
           <button class="reel-btn" type="button" data-reel-prev aria-label="이전 화면"><svg class="i" aria-hidden="true"><use href="#i-left"/></svg></button>
           <div class="reel-meta" aria-live="off" data-reel-live>
             <p class="reel-title" data-reel-title>전사</p>
-            <p class="reel-caption" data-reel-caption>파일 드롭 영역, 엔진, 모델 및 언어 선택기, 화자 라벨 및 단어별 타임스탬프 옵션.</p>
+            <p class="reel-caption" data-reel-caption>드롭 영역, 언어 선택, “정확도” 수준이 있고, 나머지는 “추가 옵션” 아래에 있습니다.</p>
           </div>
           <button class="reel-btn" type="button" data-reel-next aria-label="다음 화면"><svg class="i" aria-hidden="true"><use href="#i-right"/></svg></button>
         </div>
@@ -643,255 +682,33 @@
     </div>
   </section>
 
-  <section class="tour-card-section">
-    <div class="tour-card">
-      <div class="tour-player" data-tour-player>
-        <button class="tour-load" type="button" data-tour-load aria-label="13분짜리 둘러보기 영상 보기">
-          <img src="/assets/tour-thumbnail.jpg" alt="" width="1280" height="720" loading="lazy">
-          <span class="tour-play" aria-hidden="true">&#9654;</span>
-        </button>
-      </div>
-      <p>Whisper Transcriber Suite를 13분 동안 둘러보는 영상입니다.</p>
-      <a href="/tour/">모든 챕터</a>
-    </div>
-  </section>
-
-  <!-- ============ WHAT'S NEW IN 2.5 (AND 2.3, 2.2, 2.1, 2.0) ============ -->
-  <section class="section whatsnew" id="whats-new" aria-labelledby="new-title">
+  <section class="tour-card-section" aria-labelledby="videos">
     <div class="wrap">
-      <div data-release="2.6.0">
-        <header class="section-head">
-          <h2 id="new-title">2.6의 새로운 기능. <span class="h2-soft">녹음부터 최종 자막 완성까지.</span></h2>
-        </header>
-        <div class="new-grid">
-          <article class="new-card" data-release-feature="recording-recovery">
-            <h3>중단된 녹음</h3>
-            <p>앱이 비정상 종료된 후에는 <b>실시간</b> 탭을 열고 녹음 날짜와 길이를 확인하세요. 저장된 텍스트가 있는 폴더를 열거나 전사할 오디오의 복사본을 저장하세요.</p>
-          </article>
-          <article class="new-card" data-release-feature="storage-drive">
-            <h3>모델과 임시 파일을 저장할 드라이브를 선택하세요.</h3>
-            <p><b>빠른 시작</b>에서 드라이브를 선택하세요. 기존 파일을 이동하려면 <b>고급 설정 → 파일 이동…</b>을 선택하고 안내 메시지가 표시되면 앱을 다시 시작하세요.</p>
-          </article>
-          <article class="new-card" data-release-feature="flagged-lines">
-            <h3>줄에 플래그가 지정된 이유를 확인하세요.</h3>
-            <p>플래그가 지정된 줄에 마우스 포인터를 올리거나 키보드로 선택하세요. F8 키를 누르면 현재 검색 결과 사이를 순서대로 이동합니다.</p>
-          </article>
-          <article class="new-card">
-            <h3>화면이 꺼져도 녹음 계속하기</h3>
-            <p>앱은 작업 중에 컴퓨터가 절전 모드로 전환되지 않도록 요청합니다. 녹음의 일부가 누락되었을 가능성이 있으면 경고가 표시됩니다.</p>
-          </article>
-          <article class="new-card">
-            <h3>전체 전사본 복사</h3>
-            <p><b>문단 내보내기 → 전체 전사본 복사</b>를 선택하세요. 복사되는 텍스트에는 화자 이름, 저장하지 않은 편집 내용, 검색으로 숨겨진 줄도 포함됩니다.</p>
-          </article>
-          <article class="new-card">
-            <h3>자막 줄바꿈 조정</h3>
-            <p>시간 정보를 변경하지 않고 SRT, WebVTT 및 ASS 자막의 줄바꿈을 미리 보고 적용하세요. 변경 사항을 실행 취소할 수도 있습니다.</p>
-          </article>
-          <article class="new-card">
-            <h3>더 작은 모델로 재시도</h3>
-            <p>메모리 오류가 발생하면 더 작은 Whisper 모델을 사용하는 옵션이 표시될 수 있습니다. 확인하면 새로운 출력 파일 이름으로 전사를 다시 시작합니다. 저장된 텍스트는 그대로 유지됩니다.</p>
-          </article>
-          <article class="new-card">
-            <h3>중단된 작업 재개</h3>
-            <p>앱이 저장된 진행 상태가 여전히 녹음과 일치하는지 확인합니다. 다른 곳에서 변경된 파일과 저장 내용이 충돌하면 작업 대기열에서 복구된 전사본을 확인하세요.</p>
-          </article>
-        </div>
+      <h2 id="videos">작동 모습 보기</h2>
+      <p>자막이 있는 영어 동영상입니다. 재생을 누르면 YouTube가 로드됩니다.</p>
+      <div class="screening">
+      <a class="watch" href="https://www.youtube.com/watch?v=pfnjrinmayA" data-tour-load="pfnjrinmayA">
+        <span class="poster"><img src="/assets/tour/pfnjrinmayA.webp" alt="" width="1280" height="720" loading="lazy"><span aria-hidden="true">&#9654;</span></span>
+        <div class="watch-info"><div><strong>전체 기능 둘러보기</strong></div> <bdi translate="no">13:16</bdi></div>
+      </a>
+      <a class="watch" href="https://www.youtube.com/watch?v=g5FNUlISvVA" data-tour-load="g5FNUlISvVA">
+        <span class="poster"><img src="/assets/tour/g5FNUlISvVA.webp" alt="" width="320" height="180" loading="lazy"><span aria-hidden="true">&#9654;</span></span>
+        <div class="watch-info"><div><strong>1분 만에 시작하기</strong></div> <bdi translate="no">1:00</bdi></div>
+      </a>
+      <a class="watch upright" href="https://www.youtube.com/watch?v=1Jih3YbyWJQ" data-tour-load="1Jih3YbyWJQ">
+        <span class="poster"><img src="/assets/tour/1Jih3YbyWJQ.webp" alt="" width="288" height="512" loading="lazy"><span aria-hidden="true">&#9654;</span></span>
+        <div class="watch-info"><div><strong>링크로 자막 동영상 만들기</strong></div> <bdi translate="no">0:20</bdi></div>
+      </a>
+      <a class="watch" href="https://www.youtube.com/watch?v=qR08jTIHiB0" data-tour-load="qR08jTIHiB0">
+        <span class="poster"><img src="/assets/tour/qR08jTIHiB0.webp" alt="" width="320" height="180" loading="lazy"><span aria-hidden="true">&#9654;</span></span>
+        <div class="watch-info"><div><strong>여러 파일 일괄 전사</strong></div> <bdi translate="no">0:28</bdi></div>
+      </a>
+      <a class="watch upright" href="https://www.youtube.com/watch?v=rc_vORc1-i8" data-tour-load="rc_vORc1-i8">
+        <span class="poster"><img src="/assets/tour/rc_vORc1-i8.webp" alt="" width="288" height="512" loading="lazy"><span aria-hidden="true">&#9654;</span></span>
+        <div class="watch-info"><div><strong>녹음 파일을 내 기기에만</strong></div> <bdi translate="no">0:23</bdi></div>
+      </a>
       </div>
-      <div class="release-gap">
-        <header class="section-head">
-          <h2 id="previous-release-title">2.5의 새로운 기능. <span class="h2-soft">전사본을 활용하는 더 다양한 방법.</span></h2>
-          <p class="section-lede">오디오 트랙을 선택하고, 손상된 녹음에서 소리를 복구하고, 전사본을 편집하거나 비교하세요. 이번 버전에서는 AI 도우미의 로컬 접근 기능과 GPU 온도 제한 기능도 추가되었으며, 60개가 넘는 버그가 수정되었습니다.</p>
-        </header>
-        <div class="new-grid">
-          <article class="new-card">
-            <h3>오디오 트랙 선택</h3>
-            <p>파일에 오디오 트랙이 여러 개 있는 경우 원어 트랙이나 더빙 트랙 등 전사할 트랙을 선택하세요.</p>
-          </article>
-          <article class="new-card">
-            <h3>손상된 파일에서 오디오 복구</h3>
-            <p>아직 읽을 수 있는 오디오를 임시 복사본으로 저장하고, 해당 복사본으로 전사를 다시 시도할지 선택하세요.</p>
-          </article>
-          <article class="new-card">
-            <h3>실행 취소 및 다시 실행으로 전사본 편집</h3>
-            <p>전사본 뷰어에서 변경 사항을 실행 취소하거나 다시 실행하고, 원하는 텍스트 위치에서 자막을 나누거나 서로 합칠 수 있는 인접 자막을 병합하세요.</p>
-          </article>
-          <article class="new-card">
-            <h3>문단 단위로 읽고 내보내기</h3>
-            <p>읽기 모드로 전환하여 전사본을 문단 단위로 확인하세요. 해당 문단을 그대로 일반 텍스트나 Markdown으로 저장할 수 있습니다.</p>
-          </article>
-          <article class="new-card">
-            <h3>재전사 결과 비교</h3>
-            <p>같은 파일을 다른 프리셋으로 전사하고, 두 결과를 나란히 비교한 뒤 더 마음에 드는 결과를 표시하세요.</p>
-          </article>
-          <article class="new-card">
-            <h3>AI 도우미로 전사하기</h3>
-            <p>로컬 MCP 서버를 통해 호환되는 AI 도우미를 연결하세요. AI 도우미는 허용한 파일을 전사하도록 Whisper Transcriber Suite에 요청할 수 있습니다.</p>
-          </article>
-          <article class="new-card">
-            <h3>GPU 온도 제한</h3>
-            <p>온도 제한을 설정하세요. 지원되는 NVIDIA 그래픽 카드의 온도가 올라가면 앱은 전사를 계속하면서 그래픽 카드의 부하를 줄입니다.</p>
-          </article>
-          <article class="new-card">
-            <h3>YouTube 다운로드 기능 업데이트</h3>
-            <p>업데이트된 다운로더는 YouTube에서 이용할 수 있는 영상 및 오디오 형식을 더 정확하게 감지합니다.</p>
-          </article>
-        </div>
-      </div>
-      <header class="section-head release-gap">
-        <h2>2.4의 새로운 기능. <span class="h2-soft">설정을 저장하고 자막을 확인하세요.</span></h2>
-      </header>
-      <div class="new-grid">
-        <article class="new-card">
-          <h3>프리셋에 이름을 붙여 저장</h3>
-          <p>전사 옵션, 언어 및 모델을 하나의 이름으로 묶어 저장한 다음 다른 작업에서 해당 프리셋을 선택하세요.</p>
-        </article>
-        <article class="new-card">
-          <h3>자막 품질 검토</h3>
-          <p>읽기 어렵거나 타이밍이 부적절한 자막이 있는지 확인하세요. 검토 결과에서 항목을 선택하면 뷰어의 해당 자막으로 이동합니다.</p>
-        </article>
-        <article class="new-card">
-          <h3>다운로드 속도 제한</h3>
-          <p>지원되는 영상, 오디오 및 자막 다운로드에 속도 제한을 설정하세요. 앱에 선택한 설정이 저장됩니다.</p>
-        </article>
-        <article class="new-card">
-          <h3>완료한 작업 유지</h3>
-          <p>중단된 전사를 재개할 수 있는 경우, 완료된 파일을 유지하고 처음 전사할 때 사용한 설정을 그대로 적용합니다.</p>
-        </article>
-      </div>
-      <header class="section-head sr release-gap">
-        <h2 id="release-history-title">2.3의 새로운 기능. <span class="h2-soft">내 언어로, 내 Mac에서, 다른 앱과 함께.</span></h2>
-        <p class="section-lede">탭 위의 언어 버튼, M-series Mac의 GPU에서 실행되는 Whisper, Obsidian 또는 n8n으로 전사본 전송, 보안이 강화된 내장 서버, 107개가 넘는 버그 수정.</p>
-      </header>
-
-      <div class="new-grid">
-        <article class="new-card sr">
-          <h3>언어 전환 버튼</h3>
-          <p>탭 위의 지구본 버튼에는 앱에서 현재 사용 중인 언어가 표시됩니다. 버튼을 누르면 각 언어의 이름이 해당 언어로 표시된 목록이 열립니다. 이제 페르시아어, 아랍어, 히브리어는 macOS에서도, 페르시아어와 아랍어는 Linux에서도 사용할 수 있습니다.</p>
-        </article>
-        <article class="new-card sr">
-          <h3>Mac의 GPU에서 실행되는 Whisper</h3>
-          <p>M 시리즈 칩이 탑재된 Mac에서는 Whisper가 Apple의 MLX를 통해 그래픽 칩에서 실행됩니다. 모델에 MLX 버전이 있으면 자동으로 선택됩니다. 이 기능을 끄려면 엔진 목록에서 Faster-Whisper를 선택하세요.</p>
-        </article>
-        <article class="new-card sr">
-          <h3>다른 앱으로 전사 내용 보내기</h3>
-          <p>작업이 끝나면 전사 내용을 Obsidian 보관함에 노트로 저장하거나 n8n 웹훅 같은 웹 주소로 짧은 메시지를 보낼 수 있습니다. <em>고급 → 앱 동작</em>에서 이 기능들을 켜세요.</p>
-        </article>
-        <article class="new-card sr">
-          <h3>더 안전해진 내장 서버</h3>
-          <p>웹 / LAN 접속 서버로 전송된 링크는 안전한 경로를 통해 다운로드되며, 내부 네트워크 주소는 거부됩니다. 비밀번호를 five번 틀리면 이후 시도가 지연됩니다.</p>
-        </article>
-        <article class="new-card sr">
-          <h3>기존 파일을 보호하는 다운로드</h3>
-          <p>폴더에 같은 이름의 파일이 이미 있으면 새 다운로드는 <em>제목 (1)</em>이라는 이름으로 저장되며 기존 파일은 변경되지 않습니다. 제목이 아주 길어도 다운로드가 실패하지 않도록 개선했습니다.</p>
-        </article>
-        <article class="new-card sr">
-          <h3>비정상 종료 후에도 보존되는 실시간 자막</h3>
-          <p>실시간 탭에서는 완성된 문장이 화면에 표시되기 전에 디스크에 기록됩니다. 따라서 저장하기 전에 앱이 비정상 종료되거나 전원이 꺼져도 내용이 사라지지 않습니다. Mac에서는 실시간 탭에서 처음 소리를 입력받을 때 마이크 권한에 대한 안내가 표시됩니다.</p>
-        </article>
-        <article class="new-card sr">
-          <h3>클릭 한 번으로 Groq 사용</h3>
-          <p><em>고급 → AI</em>에서 <em>Groq 사용</em>을 누르고 무료 Groq 키를 추가하면 빠른 온라인 모델로 요약과 번역을 만들 수 있습니다. 페르시아어의 <em>최고 품질</em> 옵션은 이제 페르시아어 전용으로 학습된 모델을 사용합니다.</p>
-        </article>
-      </div>
-      <header class="section-head sr release-gap">
-        <h2>2.2의 새로운 기능. <span class="h2-soft">더 간편한 선택과 내 언어에 맞는 모델.</span></h2>
-      </header>
-      <div class="new-grid">
-        <article class="new-card sr">
-          <h3>더 간단해진 전사 탭</h3>
-          <p><em>정확도</em>(빠름, 균형, 최고)를 고르면 앱이 언어와 컴퓨터에 맞는 모델을 선택하고 다운로드 크기도 보여 줍니다. 화자, 단어별 타임스탬프, 영어 번역, 시간 범위, 혼합 언어는 <em>추가 옵션</em>에 있습니다. 새로 설치하면 Large v3 Turbo로 시작하며, Large v3보다 몇 배 빠르면서 정확도는 거의 같습니다.</p>
-        </article>
-        <article class="new-card sr">
-          <h3>한 언어 전용 모델</h3>
-          <p>페르시아어, 중국어, 일본어, 독일어, 태국어, 스웨덴어, 히브리어를 고르면 그 언어를 위해 만든 모델을 추천합니다. 배포처가 밝힌 정확도 수치, 크기, 라이선스가 함께 표시되고 <em>사용하기</em> 버튼이 있습니다.</p>
-        </article>
-        <article class="new-card sr">
-          <h3>휴대폰에서 사용하기</h3>
-          <p>웹 / LAN 접속 탭에서 <em>로컬 네트워크로 공유</em>를 켜고, QR 코드를 스캔해 같은 Wi-Fi의 휴대폰에서 녹음을 보내세요. 엄지로 누르기 좋은 큰 버튼이 있고, 전사는 PC가 처리합니다.</p>
-        </article>
-        <article class="new-card sr">
-          <h3>오른쪽에서 왼쪽으로 읽는 창</h3>
-          <p>페르시아어, 아랍어, 히브리어 인터페이스에서는 탭, 목록, 대화상자, 체크박스가 좌우 반전되어 창을 오른쪽부터 읽을 수 있습니다. 경로, 링크, 숫자는 그대로 왼쪽에서 오른쪽으로 읽습니다.</p>
-        </article>
-        <article class="new-card sr">
-          <h3>한 녹음 안의 두 언어</h3>
-          <p>실험적 기능: <em>추가 옵션</em> 안의 체크박스와 두 번째 언어 선택으로, 두 언어를 오가는 오디오를 처리합니다. 한쪽 언어로 번역하지 않고, 들리는 언어 그대로 적습니다.</p>
-        </article>
-        <article class="new-card sr">
-          <h3>간결해진 다운로드 양식</h3>
-          <p>링크, 폴더, 화질 선택, 다운로드 후 체크 항목이 몇 줄에 모두 들어갑니다. 로그인 쿠키와 시간 범위는 <em>추가 옵션</em>으로 옮겼고, 시간 범위를 설정하면 자동으로 열립니다.</p>
-        </article>
-        <article class="new-card sr">
-          <h3>브라우저에서 바로 체험</h3>
-          <p>설치 불필요: 짧은 파일(최대 10분, 휴대폰은 5분)을 브라우저 탭 안에서 작은 Whisper 모델이 전사하고, TXT, SRT, VTT로 저장할 수 있습니다. 오디오는 기기 밖으로 나가지 않습니다. <a href="/ko/try/">지금 체험하기</a>.</p>
-        </article>
-        <article class="new-card sr">
-          <h3>42개 언어 완성, 버그 35건 수정</h3>
-          <p>앱의 모든 메시지가 42개 인터페이스 언어로 번역되었고, 버그 35건을 고쳤습니다. 대부분 설정, 기록, 완료된 작업을 안전하게 지키기 위한 수정입니다.</p>
-        </article>
-      </div>
-      <header class="section-head sr release-gap">
-        <h2>2.1의 새로운 기능. <span class="h2-soft">내 언어로 사용하는 앱.</span></h2>
-      </header>
-      <div class="new-grid">
-        <article class="new-card sr">
-          <h3>여러분의 언어로 만나는 앱</h3>
-          <p>메뉴, 버튼, 메시지를 42개 언어로 볼 수 있습니다(macOS와 Linux는 39개). 앱은 시스템 언어를 따르며, <em>고급 설정</em>에서 직접 고를 수도 있습니다. 영어를 제외한 모든 언어는 기계 번역이며 그렇게 표시됩니다.</p>
-        </article>
-        <article class="new-card sr">
-          <h3>믿을 수 있는 화자 라벨</h3>
-          <p>이제 긴 녹음 파일에서도 화자 이름이 끝까지 유지되며, 화자 감지 때문에 전사가 중단되는 일도 없습니다. 또한 <em>화자 식별</em> 옆에서 '자동' 대신 대화자 수(2~10명)를 직접 설정할 수 있습니다.</p>
-        </article>
-        <article class="new-card sr">
-          <h3>더욱 안전해진 작업</h3>
-          <p>전사본, 내보내기 파일 및 자막은 기존 파일을 대체하기 전에 디스크에 완전히 기록되므로, 정전이 발생하더라도 파일이 빈 채로 남을 염려가 없습니다. 모든 파일을 저장한 뒤 워커가 중단된 전사 작업 역시 완료된 것으로 정상 처리됩니다.</p>
-        </article>
-        <article class="new-card sr">
-          <h3>모든 Mac에서 지원되는 온라인 기능</h3>
-          <p>업데이트 확인, 문제 보고 및 기타 웹 조회 작업이 더 이상 <em>certificate verify failed</em> 오류로 실패하지 않습니다.</p>
-        </article>
-      </div>
-      <header class="section-head sr release-gap">
-        <h2>2.0의 새로운 기능. <span class="h2-soft">진행 상황을 확인하고 결과를 공유하세요.</span></h2>
-      </header>
-      <div class="new-grid">
-        <article class="new-card sr">
-          <h3>속도 및 남은 시간</h3>
-          <p>전사 대기열 탭에서는 각 전사 작업의 처리 속도와 대략적인 남은 시간을 보여줍니다(예: <em>약 4.8배속, 6분 남음</em>). 작업이 끝나면 결과 카드에 속도, 사용된 모델 및 기기 정보가 표시됩니다.</p>
-          <figure class="new-shot"><img src="/assets/shots/queue-640.webp" alt="전사 대기열 탭: 실행 중인 작업에 대해 약 6.8배속, 2분 남음이 표시된 &#39;속도 및 남은 시간&#39; 열" width="640" height="362" loading="lazy" decoding="async"></figure>
-        </article>
-        <article class="new-card sr">
-          <h3>자막 동영상 만들기</h3>
-          <p>동영상 다운로드 탭에서 이 옵션을 선택하면 링크가 자막이 입혀진 <code>&lt;title&gt;-subbed.mp4</code> 파일로 완성됩니다. 다운로드, 전사, 자막 합성이 하나의 대기열 작업으로 진행되며 실시간 진행률 확인과 정상 작동하는 '취소' 기능을 지원합니다. 다운로드 원본과 전사본도 함께 보관됩니다.</p>
-          <figure class="new-shot"><img src="/assets/shots/download-640.webp" alt="“동영상 다운로드” 탭: 동영상 링크, 폴더, 화질 선택, “다운로드 후 전사”, “자막 동영상 만들기”, “추가 옵션”" width="640" height="362" loading="lazy" decoding="async"></figure>
-        </article>
-        <article class="new-card sr">
-          <h3>전사본을 단일 웹 페이지로 공유</h3>
-          <p>완료된 전사본을 별도의 설치나 인터넷 연결 없이 모든 브라우저에서 열 수 있는 단일 <code>.html</code> 파일로 저장해 보세요. 타임스탬프, 화자, 챕터 및 검색창이 제공되며, 단어를 클릭하면 해당 위치부터 미디어가 재생됩니다.</p>
-        </article>
-        <article class="new-card sr">
-          <h3>눈으로 확인하는 오프라인 작업</h3>
-          <p>파일 → 오프라인 작업을 선택하면 온라인 기능과 자동 확인이 차단됩니다. <em>지금 오프라인 확인</em>을 눌러 확인하세요. 로컬 네트워크 공유는 계속 켜 둘 수 있습니다.</p>
-        </article>
-        <article class="new-card sr">
-          <h3>음성을 영어로 번역</h3>
-          <p><em>출력: 영어 번역</em> 옵션은 Whisper의 자체 번역 작업을 활용하여 영어가 아닌 음성을 한 번에 영어 자막으로 변환합니다. 기본적으로 꺼져 있으며, 모든 엔진이나 모델에서 지원되는 것은 아닙니다.</p>
-        </article>
-        <article class="new-card sr">
-          <h3>Mac다운 자연스러운 경험</h3>
-          <p>설정(Command-comma)이 포함된 앱 메뉴, macOS 설정을 따르는 라이트 및 다크 모드, 시스템 글꼴, Finder에서 열거나 Dock 아이콘으로 드롭한 파일 지원, 앱이 백그라운드에 있을 때 작업이 완료되면 표시되는 알림을 제공합니다.</p>
-        </article>
-        <article class="new-card sr">
-          <h3>작업 표시줄 진행 상태와 어두운 제목 표시줄</h3>
-          <p>작업 표시줄 버튼에 진행 상태와 대기 및 실행 중인 작업 수가 표시되며, 작업이 끝나면 버튼이 깜빡입니다. 제목 표시줄은 다크 테마를 따르며, 125% 및 150% 디스플레이 배율에서도 텍스트가 선명하게 유지됩니다.</p>
-        </article>
-        <article class="new-card sr">
-          <h3>빠른 시작과 샘플 클립</h3>
-          <p>새로 설치하면 언어, 빠름 또는 최고 품질, 폴더를 선택하도록 안내하며, 다운로드가 시작되기 전에 모델 크기를 미리 보여줍니다. 18초 분량의 퍼블릭 도메인 클립을 제공하므로 직접 파일을 선택하기 전에 실제 전사 결과를 먼저 확인해 볼 수 있습니다.</p>
-        </article>
-      </div>
-      <p class="feature-more sr">2.0의 또 다른 변경 사항: Text to Voice가 최대 100,000자의 텍스트를 나누어 읽어주며, <em>업데이트</em> 버튼으로 관리자 권한 없이 동영상 다운로더를 업데이트할 수 있고, 업데이트 대화 상자 대신 방해되지 않는 업데이트 표시줄이 도입되었습니다. Video Tiling 탭은 제거되었습니다. 모든 세부 사항은 <a href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/CHANGELOG.md" rel="noopener">변경 로그</a>에서 확인하실 수 있습니다.</p>
+      <a class="more-films" href="/tour/">동영상과 챕터 더 보기</a>
     </div>
   </section>
 
@@ -900,10 +717,9 @@
     <div class="wrap">
       <header class="section-head sr">
         <p class="eyebrow">주요 기능</p>
-        <h2 id="features-title">전사 도구에 필요한 모든 기능. <span class="h2-soft">내 컴퓨터에서 직접 실행됩니다.</span></h2>
+        <h2 id="features-title">주요 기능. <span class="h2-soft">녹음부터 자막까지.</span></h2>
       </header>
 
-      <figure class="promo sr"><img src="/assets/promo/prism-still.webp" data-still="/assets/promo/prism-still.webp" data-anim="/assets/promo/prism.svg" alt="애니메이션: 커다란 W가 두 명의 화자를 분리하고, 오프라인으로 실행되는 로컬 엔진인 faster-whisper, whisper.cpp, Parakeet를 보여준 다음 14가지 전사 형식으로 펼쳐집니다." width="1280" height="640" loading="lazy" decoding="async"></figure>
 
       <div class="bento" data-spotlight>
         <article class="cell cell-engines tone-teal sr" data-live data-tilt-card>
@@ -926,7 +742,7 @@
         <article class="cell cell-formats tone-violet sr" data-live data-tilt-card>
           <div class="cell-copy">
             <p class="chip-label">14가지 형식</p>
-            <h3>필요한 모든 전사 형식</h3>
+            <h3>내보내기 형식 14개</h3>
             <p>입력 파일 바로 옆에 저장되며 — 전문 전사 작업을 위한 oTranscribe, ELAN, InqScribe, Express Scribe도 함께 지원합니다.</p>
           </div>
           <div class="viz viz-formats" aria-hidden="true">
@@ -938,7 +754,7 @@
           <div class="cell-copy">
             <p class="chip-label">마이크 · 시스템 오디오</p>
             <h3>실시간 전사</h3>
-            <p>마이크 입력은 물론 컴퓨터에서 재생 중인 모든 소리를 실시간으로 전사합니다. 자연스러운 멈춤 구간에서 분할하므로 단어가 중간에 잘리지 않습니다.</p>
+            <p>마이크 입력이나 컴퓨터에서 재생 중인 소리를 실시간으로 전사합니다. 단어 중간이 끊기지 않도록 소리가 잠시 멈추는 지점을 찾습니다.</p>
           </div>
           <div class="viz viz-live" aria-hidden="true">
             <div class="live-bars"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
@@ -949,7 +765,7 @@
         <article class="cell cell-speakers tone-sun sr" data-live data-tilt-card>
           <div class="cell-copy">
             <p class="chip-label">단어별 타임스탬프</p>
-            <h3>화자 분리</h3>
+            <h3>화자 라벨</h3>
             <p>선택 사항인 "화자 식별" 기능과 단어별 타임스탬프, 정밀한 구간 편집을 위한 시간 범위 클리핑을 지원합니다.</p>
           </div>
           <div class="viz viz-speakers" aria-hidden="true">
@@ -975,7 +791,7 @@
           <div class="cell-copy">
             <p class="chip-label">yt-dlp 기반</p>
             <h3>동영상 및 오디오 다운로드</h3>
-            <p><code>yt-dlp</code>가 지원하는 모든 영상을 다운로드할 수 있으며, 완료 시 자동 전사 옵션도 지원합니다. 다운로드는 처음부터 다시 시작하지 않고 끊긴 지점부터 이어서 받습니다.</p>
+            <p>지원되는 동영상 사이트에서 다운로드하고, 원하면 다운로드가 끝난 뒤 전사할 수 있습니다.</p>
           </div>
           <div class="viz viz-dl" aria-hidden="true">
             <div class="url"><span class="url-dot"></span>https://…/watch?v=…</div>
@@ -987,7 +803,7 @@
           <div class="cell-copy">
             <p class="chip-label">필터링 전에 먼저 측정</p>
             <h3>적응형 노이즈 제거</h3>
-            <p>각 녹음의 상태를 먼저 측정한 후 개선에 도움이 될 때만 노이즈를 제거하며, 결과물을 스스로 확인하여 음성이 함께 지워진 경우 원래대로 되돌립니다.</p>
+            <p>앱이 필터를 적용하기 전에 소음을 확인하고, 처리 결과를 원본과 비교합니다.</p>
           </div>
           <div class="viz viz-denoise" aria-hidden="true">
             <svg class="wave wave-noisy" viewBox="0 0 600 120" preserveAspectRatio="none"><path data-wave="noisy"/></svg> <svg class="wave wave-clean" viewBox="0 0 600 120" preserveAspectRatio="none"><path data-wave="clean"/></svg> <span class="sweep"></span> <span class="wave-label l-before">처리 전</span><span class="wave-label l-after">처리 후</span>
@@ -995,9 +811,18 @@
         </article>
       </div>
 
-      <p class="feature-more sr">녹음, 전사, 다운로드 중에는 앱이 컴퓨터에 절전 모드로 전환하지 않도록 요청합니다.</p>
-      <p class="feature-more sr">MCP를 사용하면 로컬 파일에서 구간을 선택하거나 두 가지 언어를 지정할 수 있습니다.</p>
-      <p class="feature-more sr">여기에 AI 도구(요약, 작업 항목, 이중 언어 SRT 생성), 선택적으로 사용 가능한 오프라인 목소리 복제 탭, 로컬 네트워크 모드까지 지원합니다 — 자세한 내용은 <a href="https://github.com/Milomilo777/whisper-transcriber-suite#features" rel="noopener">README</a>에서 확인해 보세요.</p>
+      <div><a class="history-target" id="whats-new" href="/ko/features/#whats-new">모든 기능</a></div>
+      <div><a class="history-target" id="new-title" href="/ko/features/#new-title">모든 기능</a></div>
+      <div><a class="history-target" id="previous-release-title" href="/ko/features/#previous-release-title">모든 기능</a></div>
+      <div><a class="history-target" id="release-history-title" href="/ko/features/#release-history-title">모든 기능</a></div>
+      <div><a class="history-target" id="v2-6" href="/ko/features/#v2-6">모든 기능</a></div>
+      <div><a class="history-target" id="v2-5" href="/ko/features/#v2-5">모든 기능</a></div>
+      <div><a class="history-target" id="v2-4" href="/ko/features/#v2-4">모든 기능</a></div>
+      <div><a class="history-target" id="v2-3" href="/ko/features/#v2-3">모든 기능</a></div>
+      <div><a class="history-target" id="v2-2" href="/ko/features/#v2-2">모든 기능</a></div>
+      <div><a class="history-target" id="v2-1" href="/ko/features/#v2-1">모든 기능</a></div>
+      <div><a class="history-target" id="v2-0" href="/ko/features/#v2-0">모든 기능</a></div>
+      <p class="history-link"><a href="/ko/features/">모든 기능 보기</a></p>
     </div>
   </section>
 
@@ -1006,11 +831,11 @@
     <div class="wrap">
       <header class="section-head sr">
         <p class="eyebrow">작동 방식</p>
-        <h2 id="how-title">사용자의 컴퓨터에서 직접 실행됩니다. <span class="h2-soft">오디오 파일은 외부로 유출되지 않습니다.</span></h2>
-        <p class="section-lede">기본적으로 사용자의 컴퓨터에서 음성을 텍스트로 변환합니다. 클라우드 엔진에는 오디오가 전송됩니다. 원격 AI 서비스에 텍스트가 전송될 수 있으며, 변환 결과 공유를 켜면 작업 완료 시 웹훅에도 텍스트가 전송될 수 있습니다.</p>
+        <h2 id="how-title">오디오는 내 컴퓨터에 그대로</h2>
+        <p class="section-lede">기본적으로 전사는 내 컴퓨터에서 진행됩니다. 클라우드 엔진을 선택하면 오디오가 해당 엔진으로 전송됩니다. 원격 AI 도구나 완료 웹훅(다른 앱에 보내는 알림)을 켜면 해당 기능에 텍스트가 전송됩니다.</p>
+        <p class="section-lede">전체 버전은 기본적으로 사용 통계를 전송합니다. 사용 통계에는 오디오나 전사본이 절대 포함되지 않습니다. 도움말 → 사용 통계에서 끌 수 있습니다. <a href="/privacy/" hreflang="en">개인정보 보호</a></p>
       </header>
 
-      <figure class="promo sr"><img src="/assets/promo/loom-still.webp" data-still="/assets/promo/loom-still.webp" data-anim="/assets/promo/loom.svg" alt="애니메이션: 타임라인이 단어별 타임스탬프 자막으로 바뀌고, faster-whisper, whisper.cpp 또는 Parakeet를 통해 오프라인에서 생성되는 영어 자막과 계정 없이 제공되는 14가지 전사 형식을 보여줍니다." width="1280" height="640" loading="lazy" decoding="async"></figure>
 
       <ol class="pipeline">
         <li class="step sr">
@@ -1020,22 +845,21 @@
         </li>
         <li class="step sr">
           <span class="step-num">02</span>
-          <h3>워커 프로세스가 모델을 메모리에 유지</h3>
-          <p>백그라운드 프로세스가 모델을 불러오고 창에 진행 상황을 표시합니다.</p>
+          <h3>모델은 내 컴퓨터에서 실행</h3>
+          <p>대기열에서 진행 상황을 확인하세요. 클라우드 엔진은 필요할 때 선택할 수 있습니다.</p>
         </li>
         <li class="step sr">
           <span class="step-num">03</span>
-          <h3>원본 파일 옆에 바로 저장되는 전사 결과</h3>
-          <p>워커별 토큰과 하트비트 덕분에 라우팅이 견고하게 유지되며, 워커가 멈추더라도 앱이 함께 멈추는 대신 중단된 워커를 바로 감지합니다.</p>
+          <h3>텍스트와 자막 저장</h3>
+          <p>텍스트와 자막 파일은 선택한 형식으로 원본과 같은 폴더에 저장됩니다.</p>
         </li>
       </ol>
-      <p class="built-on sr">OpenAI의 <a href="https://arxiv.org/abs/2212.04356" rel="noopener">Whisper 음성 인식 모델</a>을 기반으로 구축되었으며, <a href="https://github.com/SYSTRAN/faster-whisper" rel="noopener">faster-whisper</a>, <a href="https://github.com/ggml-org/whisper.cpp" rel="noopener">whisper.cpp</a>, <a href="https://huggingface.co/nvidia/parakeet-tdt-0.6b-v3" rel="noopener">NVIDIA Parakeet</a>를 통해 로컬에서 실행되고, 미디어 처리를 위해 <a href="https://github.com/yt-dlp/yt-dlp" rel="noopener">yt-dlp</a> 및 <a href="https://ffmpeg.org/" rel="noopener">FFmpeg</a>을 활용합니다.</p>
-      <div class="rail sr" aria-hidden="true"><span class="rail-pulse"></span></div>
-      <a class="text-link sr" href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/ARCHITECTURE.md" rel="noopener">전체 아키텍처 살펴보기<svg class="i" aria-hidden="true"><use href="#i-arrow"/></svg></a>
       <p class="muted guide-links">단계별 가이드: <a href="/ko/youtube-to-text/">YouTube 동영상을 텍스트로 변환</a> · <a href="/ko/video-to-srt/">동영상을 SRT 자막으로 변환</a> · <a href="/ko/speaker-labels/">화자 라벨이 포함된 전사</a></p>
-      <p class="muted guide-links">빠른 시작 → 저장하고 영어 샘플 클립으로 사용해 보기</p>
-      <p class="muted guide-links">고급 설정 → 파일 이동…</p>
+      <details class="more-guides">
+        <summary>추가 가이드</summary>
       <p class="muted guide-links"><a href="/ko/windows-offline-transcription/">Windows에서 Whisper로 무료 오프라인 전사하기</a></p>
+      <a class="text-link sr" href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/ARCHITECTURE.md" rel="noopener">전체 아키텍처 살펴보기<svg class="i" aria-hidden="true"><use href="#i-arrow"/></svg></a>
+      </details>
     </div>
   </section>
 
@@ -1043,73 +867,73 @@
   <section class="section download" id="download" aria-labelledby="download-title">
     <div class="wrap">
       <header class="section-head sr">
-        <p class="eyebrow">다운로드 · <span data-auto="version">v2.6.0</span> · <span data-auto="released">2026-12-16</span> 출시</p>
-        <h2 id="download-title">다운로드. <span class="h2-soft">오늘 밤 바로 전사를 시작하세요.</span></h2>
-        <p class="section-lede">데스크톱 설치 패키지에는 Python, ffmpeg, ffprobe, yt-dlp가 포함되어 있습니다. 오프라인으로 작업하기 전에 음성 인식 모델을 다운로드하세요.</p>
+        <h2 id="download-title"><span data-auto="version">v2.6.0</span> 다운로드</h2>
+        <p class="section-lede">앱 실행에 필요한 구성 요소가 모두 포함되어 있습니다. 처음 사용할 때는 음성 모델만 다운로드합니다.</p>
       </header>
 
       <div class="dl-grid">
         <article class="dl-card sr" data-os="windows" data-tilt-card>
-          <p class="dl-os"><svg class="i" aria-hidden="true"><use href="#i-windows"/></svg>Windows <span class="dl-badge" data-rec-badge hidden>권장</span></p>
+          <p class="dl-os"><svg class="i" aria-hidden="true"><use href="#i-windows"/></svg>Windows <span class="dl-badge" data-rec-badge>권장</span></p>
           <h3>설치 프로그램 <code>.exe</code></h3>
           <p class="dl-size" data-auto="size-installer">~241&nbsp;MB</p>
-          <p class="dl-desc">대부분의 사용자를 위한 옵션 — 일반 설치 프로그램, 시작 메뉴 바로가기, 기존 위치 그대로 업그레이드 지원. 이 설치 프로그램은 코드 서명되어 있지 않아 Windows SmartScreen 경고가 나타날 수 있습니다: <b>추가 정보 → 실행</b>.</p>
+          <p class="dl-desc">시작 메뉴에 바로 가기를 추가하고 기존 설치를 같은 위치에서 업데이트합니다. 이 설치 파일에는 디지털 서명이 없어 Windows SmartScreen 경고가 표시될 수 있습니다. 계속하려면 ‘추가 정보’를 클릭한 뒤 ‘실행’을 클릭하세요.</p>
           <a class="btn btn-primary" data-auto-href="installer" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.6.0/WhisperTranscriberSuite-Installer-Windows-v2.6.0.exe" rel="noopener"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg>설치 프로그램 다운로드</a>
         </article>
         <article class="dl-card sr" data-os="windows-portable" data-tilt-card>
           <p class="dl-os"><svg class="i" aria-hidden="true"><use href="#i-windows"/></svg>Windows 포터블</p>
           <h3>포터블 <code>.zip</code></h3>
           <p class="dl-size" data-auto="size-portable">~360&nbsp;MB</p>
-          <p class="dl-desc">압축을 풀고 바로 실행하세요. 설치나 관리자 권한이 필요 없으며, USB 드라이브에서도 원활하게 작동합니다.</p>
+          <p class="dl-desc">압축을 풀고 실행하세요. 설치나 관리자 권한 없이 USB 메모리에서도 실행할 수 있습니다. 이 버전에도 디지털 서명이 없습니다.</p>
           <a class="btn btn-ghost" data-auto-href="portable" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.6.0/WhisperTranscriberSuite-Portable-Windows-v2.6.0.zip" rel="noopener">ZIP 파일 다운로드</a>
         </article>
-        <article class="dl-card sr" data-os="mac" data-tilt-card>
+        <p class="usage-note">전체 버전은 기본적으로 사용 통계를 전송합니다. 사용 통계에는 오디오나 전사본이 절대 포함되지 않습니다. 도움말 → 사용 통계에서 끌 수 있습니다.</p>
+        <div class="store-edition">
+          <a href="https://apps.microsoft.com/detail/9P2LJD875RBF" rel="noopener"><img src="/assets/microsoft-store.svg" alt="Microsoft Store" translate="no" width="132" height="36"></a>
+          <p>Microsoft Store를 선호하시나요? Microsoft의 인증과 서명을 받은 무료 버전이 있습니다. 기능을 줄인 이 버전은 CPU로 파일과 실시간 음성을 전사하며, 동영상 링크, GPU 가속, 화자 구분, AI 도구, API는 지원하지 않습니다. 인증은 Microsoft Store 버전에만 적용됩니다. 전체 버전은 위 설치 파일을 사용하세요.</p>
+        </div>
+        <article class="dl-card sr" id="mac-install" data-os="mac">
           <p class="dl-os"><svg class="i" aria-hidden="true"><use href="#i-apple"/></svg>macOS <span class="dl-badge" data-rec-badge hidden>권장</span></p>
+          <h3>터미널에서 설치</h3>
+          <p class="dl-desc">터미널을 사용하거나 디스크 이미지를 다운로드하세요. Intel Mac은 macOS 12 이상, Apple Silicon Mac은 macOS 14 이상이 필요합니다.</p>
+          <div class="code-box">
+            <button class="copy-btn" type="button" data-copy="#mac-cmd">복사</button>
+            <pre dir="ltr" tabindex="0" translate="no"><code id="mac-cmd">curl -fsSL https://whisper-transcriber-suite.com/install-mac.sh | bash</code></pre>
+          </div>
+          <p>이 명령은 GitHub Releases에서 앱을 다운로드하고 응용 프로그램 폴더에 복사한 뒤 실행합니다. <a href="/install-mac.sh">설치 스크립트 보기</a>. 최신 macOS 버전에서는 터미널에 명령을 붙여 넣을 때 경고가 표시될 수 있습니다.</p>
           <h3>디스크 이미지 <code>.dmg</code></h3>
           <p class="dl-size"><span data-auto="size-mac-arm64" dir="ltr">~280&nbsp;MB</span> · <span data-auto="size-mac-x64" dir="ltr">~306&nbsp;MB</span></p>
-          <p class="dl-desc">터미널을 사용하거나 디스크 이미지를 다운로드하세요. Intel Mac은 macOS 12 이상, Apple Silicon Mac은 macOS 14 이상이 필요합니다.</p>
-          <a class="btn btn-primary" href="#mac-install"><svg class="i" aria-hidden="true"><use href="#i-terminal"/></svg>한 줄 설치</a>
+          <p class="dl-desc">앱이 Apple의 공증을 받지 않아, 디스크 이미지에서 설치하면 macOS가 첫 실행을 차단합니다.</p>
+          <p class="dl-desc"><a href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/INSTALL.md#on-a-mac" rel="noopener">Mac에서 앱 여는 방법</a></p>
           <div class="dl-pair"><a class="btn btn-ghost" data-auto-href="mac-arm64" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.6.0/WhisperTranscriberSuite-v2.6.0-macOS-arm64.dmg" rel="noopener">Apple Silicon</a><a class="btn btn-ghost" data-auto-href="mac-x64" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.6.0/WhisperTranscriberSuite-v2.6.0-macOS-x64.dmg" rel="noopener">Intel</a></div>
         </article>
         <article class="dl-card dl-card-source sr" data-os="linux" data-tilt-card>
           <p class="dl-os"><svg class="i" aria-hidden="true"><use href="#i-terminal"/></svg>Linux &amp; 소스 <span class="dl-badge" data-rec-badge hidden>권장</span></p>
           <h3>소스에서 빌드</h3>
           <p class="dl-size">Python 3.11+</p>
-          <pre class="dl-code"><code>git clone https://github.com/Milomilo777/whisper-transcriber-suite.git
+          <pre class="dl-code" tabindex="0" dir="ltr"><code>git clone https://github.com/Milomilo777/whisper-transcriber-suite.git
 cd whisper-transcriber-suite
 pip install -r requirements.txt
 python gui.py</code></pre>
           <a class="btn btn-ghost" href="https://github.com/Milomilo777/whisper-transcriber-suite#build-from-source" rel="noopener">소스 가이드</a>
         </article>
       </div>
-      <p class="dl-note sr">Windows용 무료 에디션도 <a href="https://apps.microsoft.com/detail/9P2LJD875RBF" rel="noopener">Microsoft Store</a>에서 제공됩니다. 이 에디션은 Microsoft의 스토어 인증을 통과했지만 기능이 더 적습니다. 온라인 동영상 링크를 통한 텍스트 변환, GPU 가속, 화자 라벨은 지원하지 않습니다. 모든 기능을 갖춘 앱은 위의 다운로드 버튼을 이용해 주세요.</p>
-      <div class="store-badge" translate="no">
-        <a href="https://apps.microsoft.com/detail/9P2LJD875RBF" rel="noopener">
-          <img src="/assets/microsoft-store.svg" alt="Microsoft Store" translate="no" width="132" height="36" loading="lazy">
-        </a>
-      </div>
-
-      <figure class="promo sr promo-after"><img src="/assets/promo/vise-still.webp" data-still="/assets/promo/vise-still.webp" data-anim="/assets/promo/vise.svg" alt="애니메이션: &#39;Sound in&#39;이라는 문구가 두 화자의 타임스탬프가 포함된 전사본으로 변환되고, 계정 생성이나 파일 업로드 없이 SRT, DOCX, PDF로 저장됩니다." width="1280" height="640" loading="lazy" decoding="async"></figure>
-      <div class="mac-install sr" id="mac-install">
-        <div class="mac-install-head">
-          <p class="dl-os"><svg class="i" aria-hidden="true"><use href="#i-apple"/></svg>macOS — 한 줄 설치</p>
-          <h3>터미널에 붙여넣기만 하면 끝입니다.</h3>
-          <p>사용자의 Mac에 맞는 빌드(macOS 14 이상에서는 Apple Silicon, 그 외에는 Rosetta를 통한 Intel)를 다운로드하여 앱을 <code>Applications</code>에 복사하고 실행합니다. <code>curl</code>에서 가져온 파일은 격리되지 않으므로, "확인되지 않은 개발자" 경고를 클릭해 넘길 필요가 없습니다.</p>
-          <table class="mac-builds">
-            <thead><tr><th scope="col">Mac</th><th scope="col">최소 macOS 버전</th><th scope="col">다운로드</th></tr></thead>
-            <tbody>
-              <tr><th scope="row"><bdi dir="ltr" translate="no">Intel</bdi></th><td><bdi dir="ltr" translate="no">macOS 12+</bdi></td><td><bdi dir="ltr" translate="no">x64 DMG</bdi></td></tr>
-              <tr><th scope="row"><bdi dir="ltr" translate="no">Apple Silicon</bdi></th><td><bdi dir="ltr" translate="no">macOS 14+</bdi></td><td><bdi dir="ltr" translate="no">arm64 DMG</bdi></td></tr>
-            </tbody>
-          </table>
-        </div>
-        <div class="code-box">
-          <button class="copy-btn" type="button" data-copy="#mac-cmd">복사</button>
-          <pre><code id="mac-cmd" data-auto="mac-oneliner">(D="/Applications/Whisper Transcriber Suite.app"; B=""; L="/Applications/.wts-install-lock"; owned=""; running() { pgrep -x "Whisper Transcriber Suite" &gt;/dev/null || pgrep -f "^$D/Contents/MacOS/" &gt;/dev/null; }; if running; then echo "Quit Whisper Transcriber Suite before updating."; else A=x64; [ "$(uname -m)" = arm64 ] &amp;&amp; [ "$(sw_vers -productVersion | cut -d. -f1)" -ge 14 ] &amp;&amp; A=arm64; S="$(mktemp -d /Applications/.wts-update.XXXXXX)" || exit 1; cleanup() { trap "" HUP INT TERM; if [ -n "$B" ] &amp;&amp; [ -d "$B/Whisper Transcriber Suite.app" ] &amp;&amp; [ ! -e "$D" ] &amp;&amp; [ ! -L "$D" ]; then mv "$B/Whisper Transcriber Suite.app" "$D" || echo "Restore the previous app from $B"; fi; if [ -n "$owned" ]; then rmdir "$L"; fi; hdiutil detach -quiet "$S/disk" 2&gt;/dev/null; rm -f "$S/wts.dmg"; rm -rf "$S/Whisper Transcriber Suite.app"; rmdir "$S"; }; trap cleanup EXIT; trap 'exit 1' HUP INT TERM; curl -fL -o "$S/wts.dmg" "https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.6.0/WhisperTranscriberSuite-v2.6.0-macOS-$A.dmg" &amp;&amp; hdiutil attach -nobrowse -quiet -mountpoint "$S/disk" "$S/wts.dmg" &amp;&amp; cp -R "$S/disk/Whisper Transcriber Suite.app" "$S/" &amp;&amp; hdiutil detach -quiet "$S/disk" &amp;&amp; { mkdir "$L" || { echo "Update locked. Check for another installer before retrying."; exit 1; }; owned=1; } &amp;&amp; { if running; then echo "Quit Whisper Transcriber Suite before updating."; exit 1; fi; } &amp;&amp; { [ ! -e "$D" ] || { B="$(mktemp -d "$HOME/.Trash/wts-replaced.XXXXXX")" &amp;&amp; mv "$D" "$B/"; }; } &amp;&amp; if mv "$S/Whisper Transcriber Suite.app" "$D"; then open "$D"; else exit 1; fi; fi)</code></pre>
-        </div>
-        <p class="mac-note">기존 방식을 선호하시나요? <code>.dmg</code>을 열고 앱을 Applications 폴더로 드래그하세요. 처음 실행할 때는 마우스 우클릭 → <b>열기</b>(macOS 14 및 이전 버전)를 선택하거나 시스템 설정 → 개인정보 보호 및 보안 → <b>그래도 열기</b>(macOS 15 이상)를 선택해야 합니다.</p>
-      </div>
       <p class="dl-note sr">아직 설치하기 부담스러우신가요? 먼저 <a href="/ko/try/">브라우저에서 짧은 파일을 체험</a>해 보세요. 모든 릴리스와 노트는 <a href="https://github.com/Milomilo777/whisper-transcriber-suite/releases" rel="noopener">GitHub Releases</a>에 있습니다. <a href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/INSTALL.md" rel="noopener">설치 가이드</a>.</p>
+    </div>
+  </section>
+
+  <section class="user-notes" aria-labelledby="user-notes-title">
+    <div class="wrap">
+      <h2 id="user-notes-title">GitHub 댓글</h2>
+      <div class="notes">
+        <figure translate="no" lang="en" dir="ltr">
+          <blockquote cite="https://github.com/Milomilo777/whisper-transcriber-suite/discussions/18"><p>Thanks for Whisper Transcriber Suite, works good for live transcription.</p></blockquote>
+          <figcaption><a href="https://github.com/Milomilo777/whisper-transcriber-suite/discussions/18" rel="noopener">dulatyessimov</a>, <time datetime="2026-11">November 2026</time></figcaption>
+        </figure>
+        <figure translate="no" lang="en" dir="ltr">
+          <blockquote cite="https://github.com/Milomilo777/whisper-transcriber-suite/issues/7#issuecomment-6098654542"><p>GPU detection is now working perfectly in v2.0.0, and Faster-Whisper runs on my RTX 5060 using CUDA float16.</p></blockquote>
+          <figcaption><a href="https://github.com/Milomilo777/whisper-transcriber-suite/issues/7#issuecomment-6098654542" rel="noopener">razzthefreak-cmyk</a>, <time datetime="2026-10">October 2026</time></figcaption>
+        </figure>
+      </div>
     </div>
   </section>
 
@@ -1119,7 +943,8 @@ python gui.py</code></pre>
       <header class="section-head sr">
         <p class="eyebrow">비교</p>
         <h2 id="compare-title">다른 Whisper 앱과 비교하면 어떤가요?</h2>
-        <p class="section-lede"><a href="/compare/" hreflang="en">전체 비교 (영어)</a></p>
+        <p class="section-lede"><a href="/compare/" hreflang="en">전체 비교</a></p>
+        <p class="table-hint">옆으로 밀면 앱 네 개를 모두 볼 수 있습니다.</p>
       </header>
       <div class="table-wrap sr" tabindex="0" role="region" aria-labelledby="compare-title">
         <table class="compare-table" aria-describedby="compare-note">
@@ -1129,29 +954,19 @@ python gui.py</code></pre>
           <tbody>
             <tr><th scope="row">가격, 라이선스</th><td>무료, BSD-3-Clause</td><td>무료, MIT</td><td>무료, MIT</td><td>무료, MIT</td></tr>
             <tr><th scope="row">다운로드</th><td>Windows 설치 프로그램 및 포터블 ZIP, macOS(Apple silicon, Intel); Linux 소스에서 빌드</td><td>Windows: 설치 프로그램 및 ZIP · macOS · Linux</td><td>Windows: 설치 프로그램 · macOS · Linux</td><td>Windows: 설치 프로그램 · macOS · Linux</td></tr>
-            <tr><th scope="row">오프라인 음성 전사</th><td>지원</td><td>지원</td><td>지원</td><td>지원</td></tr>
-            <tr><th scope="row">일괄 전사</th><td>지원</td><td>지원</td><td>지원</td><td>지원</td></tr>
             <tr><th scope="row">GPU 가속</th><td><bdi dir="ltr" translate="no">NVIDIA (CUDA); Apple Silicon (MLX)</bdi></td><td><bdi dir="ltr" translate="no">NVIDIA (CUDA), Vulkan, Metal</bdi></td><td>NVIDIA, AMD, Intel (Vulkan / CoreML)</td><td>NVIDIA (CUDA), Apple silicon, Vulkan</td></tr>
             <tr><th scope="row">화자 라벨</th><td>지원</td><td>엔진에 따라 다름</td><td>지원</td><td>지원</td></tr>
             <tr><th scope="row">YouTube 입력</th><td>다운로드 후 전사</td><td>URL에서 스트리밍</td><td>URL에서 전사</td><td>URL에서 전사</td></tr>
             <tr><th scope="row">내보내기 형식</th><td><bdi dir="ltr" translate="no">SRT, VTT, DOCX, PDF + 10</bdi></td><td><bdi dir="ltr" translate="no">SRT, VTT, ASS</bdi></td><td><bdi dir="ltr" translate="no">SRT, VTT, DOCX, PDF</bdi></td><td><bdi dir="ltr" translate="no">SRT, VTT, TXT, DOCX</bdi></td></tr>
-            <tr><th scope="row">서명된 Windows 설치 프로그램</th><td>아니요</td><td>명시되지 않음</td><td>예, 자체 문서 기준</td><td>아니요</td></tr>
+            <tr><th scope="row">직접 다운로드 설치 파일의 디지털 서명</th><td>없음(기능을 줄인 Microsoft Store 버전은 있음)</td><td>명시되지 않음</td><td>예, 자체 문서 기준</td><td>아니요</td></tr>
+            <tr><th scope="row">Microsoft Store 버전</th><td>있음(기능을 줄인 버전)</td><td>—</td><td>—</td><td>—</td></tr>
             <tr><th scope="row">인터페이스 언어</th><td>42</td><td>36</td><td>22</td><td>15</td></tr>
-            <tr><th scope="row">페르시아어 인터페이스</th><td>지원</td><td>지원</td><td>—</td><td>—</td></tr>
             <tr><th scope="row">오른쪽에서 왼쪽으로 배치</th><td>지원</td><td>—</td><td>—</td><td>—</td></tr>
             <tr><th scope="row">실시간 자막</th><td>지원</td><td>—</td><td>—</td><td>지원</td></tr>
-            <tr><th scope="row">오디오 트랙 선택</th><td>지원</td><td>지원</td><td>—</td><td>—</td></tr>
-            <tr><th scope="row">손상된 미디어 복구</th><td>지원</td><td>—</td><td>—</td><td>—</td></tr>
-            <tr><th scope="row">전사문 편집</th><td>지원</td><td>지원</td><td>—</td><td>지원</td></tr>
-            <tr><th scope="row">다시 전사한 결과 비교</th><td>지원</td><td>—</td><td>—</td><td>—</td></tr>
-            <tr><th scope="row">로컬 MCP로 AI 도우미 연결</th><td>지원</td><td>—</td><td>—</td><td>—</td></tr>
-            <tr><th scope="row">GPU 온도 제한</th><td><bdi dir="ltr" translate="no">NVIDIA</bdi></td><td>—</td><td>—</td><td>—</td></tr>
-            <tr><th scope="row" translate="no">Obsidian / n8n</th><td>지원</td><td>—</td><td>—</td><td>—</td></tr>
-            <tr><th scope="row">내장 서버</th><td>웹 및 API</td><td>—</td><td><bdi dir="ltr" translate="no">HTTP API</bdi></td><td>—</td></tr>
           </tbody>
         </table>
       </div>
-      <p class="compare-note" id="compare-note"><time dir="ltr" datetime="2026-12-12">2026-12-12</time>에 확인했습니다. 대시는 확인하지 못한 기능을 뜻합니다. <a href="/compare/" hreflang="en">공식 출처</a>를 참고하세요.</p>
+      <p class="compare-note" id="compare-note">Windows 디지털 서명 및 Microsoft Store 버전 확인일 <time dir="ltr" datetime="2026-12-19">2026-12-19</time>. 나머지 항목 확인일 <time dir="ltr" datetime="2026-12-12">2026-12-12</time>. 대시는 확인하지 못한 기능입니다. <a href="/compare/" hreflang="en">공식 자료</a>를 참고하세요.</p>
     </div>
   </section>
 
@@ -1164,24 +979,24 @@ python gui.py</code></pre>
         <p class="section-lede">다른 궁금한 점이 있으신가요? <a href="https://github.com/Milomilo777/whisper-transcriber-suite/discussions" rel="noopener">GitHub Discussions</a>에 질문해 보세요.</p>
       </header>
       <div class="faq-list sr">
-        <article class="qa"><h3>앱이 비정상 종료된 후 녹음은 어디서 찾나요?</h3><div class="faq-a"><p>‘실시간’ 탭을 열면 저장된 텍스트를 찾거나 전사에 사용할 오디오 사본을 만들 수 있습니다.</p></div></article>
-        <article class="qa"><h3>컴퓨터 메모리가 부족하면 어떻게 하나요?</h3><div class="faq-a"><p>앱에서 더 작은 모델을 제안하면 해당 모델로 다시 시도하세요. 저장한 텍스트는 유지됩니다.</p></div></article>
-        <article class="qa"><h3>Whisper Transcriber Suite는 무료인가요?</h3><div class="faq-a"><p>네. BSD-3-Clause 라이선스에 따라 무료로 사용할 수 있습니다. 처음 사용할 때 모델을 다운로드하면 이후에는 오프라인에서 음성을 텍스트로 변환할 수 있습니다.</p></div></article>
-        <article class="qa"><h3>오디오나 비디오가 외부로 업로드되나요?</h3><div class="faq-a"><p>기본 설정에서는 파일을 업로드하지 않습니다. 클라우드에서 변환할 때는 오디오를 전송합니다. <b>파일 → 오프라인 작업</b>을 선택하면 온라인 기능과 자동 요청이 차단됩니다.</p></div></article>
-        <article class="qa"><h3>어떤 플랫폼에서 실행할 수 있나요?</h3><div class="faq-a"><p>Windows, macOS 및 Linux를 지원합니다. 배포되는 다운로드 파일은 Windows 설치 프로그램, Windows 포터블 ZIP, macOS DMG 파일이며, Linux는 소스 코드에서 실행할 수 있습니다.</p></div></article>
-        <article class="qa"><h3>이 앱은 Microsoft Store에서 다운로드할 수 있나요?</h3><div class="faq-a"><p>네. Windows용 무료 에디션은 Microsoft의 스토어 인증을 통과했습니다. 이 인증은 해당 에디션에만 적용됩니다. CPU를 사용해 로컬 파일의 음성과 실시간 음성을 텍스트로 변환합니다. 온라인 동영상 링크를 통한 텍스트 변환, GPU 가속, 화자 라벨, AI 도구, API는 지원하지 않습니다. 모든 기능을 갖춘 앱은 이 웹사이트에서 다운로드하세요.</p></div></article>
-        <article class="qa"><h3>어떤 전사 형식을 생성할 수 있나요?</h3><div class="faq-a"><p><code>srt</code> <code>vtt</code> <code>ass</code> <code>tsv</code> <code>txt</code> <code>json</code> <code>lrc</code> <code>md</code> <code>docx</code> <code>pdf</code> 외에도 oTranscribe, ELAN, InqScribe 및 Express Scribe를 지원합니다.</p></div></article>
-        <article class="qa"><h3>누가 말하고 있는지 화자를 구분하여 표시할 수 있나요?</h3><div class="faq-a"><p>네 — 선택 가능한 화자 분리("화자 식별") 기능을 제공하며, 단어별 타임스탬프 및 시간 구간 클리핑을 지원합니다.</p></div></article>
-        <article class="qa"><h3>마이크나 시스템 오디오를 실시간으로 전사할 수 있나요?</h3><div class="faq-a"><p>네, 실시간 탭에서 마이크나 시스템 오디오를 실시간으로 전사할 수 있습니다.</p></div></article>
-        <article class="qa"><h3>YouTube 등 온라인 동영상을 다운로드하여 전사할 수 있나요?</h3><div class="faq-a"><p>네, yt-dlp가 지원하는 모든 사이트에서 가능하며, 다운로드 완료 후 자동 전사 옵션도 제공합니다.</p></div></article>
-        <article class="qa"><h3>전사본을 요약하거나 작업 항목을 추출하고, 내용에 대한 질문에 답변할 수 있나요?</h3><div class="faq-a"><p>네, 전사본 뷰어의 선택 기능인 AI 도구 탭에서 요약, 액션 아이템 생성, 질문하기, 이중 언어 <code>.srt</code>을 생성하는 세그먼트별 번역 기능을 이용할 수 있습니다. 기본적으로는 꺼져 있습니다.</p></div></article>
-        <article class="qa"><h3>목소리를 복제하여 새로운 텍스트를 말하게 할 수 있나요?</h3><div class="faq-a"><p>네, 선택 기능인 목소리 복제(Clone Your Voice) 탭에서 사용자의 컴퓨터에서 완전히 동작하는 OmniVoice (Apache-2.0)를 통해 지원합니다. 기본적으로는 꺼져 있으며 설치 시 활성화할 수 있습니다. 사용 시에는 참조 목소리를 복제할 권한이 있음을 확인해야 합니다.</p></div></article>
-        <article class="qa"><h3>Whisper API를 직접 호출하는 것과 어떻게 다른가요?</h3><div class="faq-a"><p>기본적으로 faster-whisper를 통해 모델을 로컬에서 실행하므로 분당 API 비용이 발생하지 않으며, 사용자가 두 가지 클라우드 백엔드 중 하나를 직접 선택하지 않는 한 오디오가 사용자의 기기 외부로 전송되지 않습니다.</p></div></article>
-        <article class="qa"><h3>모든 기기에 설치하지 않고도 같은 네트워크에 있는 여러 사람이 함께 사용할 수 있나요?</h3><div class="faq-a"><p>네 — 웹/LAN 접속 모드를 통해 이 컴퓨터를 네트워크의 다른 기기에서도 사용할 수 있는 전사 페이지로 전환할 수 있습니다.</p></div></article>
-        <article class="qa"><h3>2.3 버전의 새로운 기능은 무엇인가요?</h3><div class="faq-a"><p>탭 위의 지구본 버튼으로 인터페이스 언어를 바꿀 수 있으며, 이제 페르시아어, 아랍어, 히브리어도 macOS에서 사용할 수 있습니다. M 시리즈 칩이 탑재된 Mac에서는 Apple의 MLX를 통해 Whisper가 GPU에서 실행됩니다. 완성된 전사 내용을 Obsidian 노트로 저장하거나 n8n 같은 웹훅으로 보낼 수 있습니다. 내장 서버는 다운로드 링크의 안전성을 확인하고 비밀번호를 잘못 입력하면 재시도를 지연시킵니다. 다운로드할 때 같은 이름의 파일을 덮어쓰지 않으며, 프로그램이 비정상 종료되어도 실시간 자막이 보존됩니다. <em>고급 → AI</em>에서 클릭 한 번으로 Groq를 사용할 수 있습니다. 107개가 넘는 오류를 수정했습니다. 2.2 버전에는 빠른 속도, 균형 또는 최고 정확도 옵션, 단일 언어 전용 모델, QR 코드를 통한 휴대전화 접속, Windows의 오른쪽에서 왼쪽으로 표시되는 창, <a href="/ko/try/">브라우저에서 짧은 파일을 전사할 수 있는 페이지</a>가 추가되었습니다. 2.1 버전에는 42개 언어의 인터페이스, 안정적인 화자 표시, 더 안전한 저장 기능이 추가되었습니다. 2.0 버전에는 대기열 처리 속도와 남은 시간 표시, 링크로 자막이 있는 동영상 만들기, 전사 내용을 하나의 오프라인 웹페이지로 저장하기, 작동 여부를 확인할 수 있는 오프라인 작업 모드, 영어 번역 기능이 추가되었습니다. <a href="#release-history-title">2.3의 새로운 기능</a>과 <a href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/CHANGELOG.md" rel="noopener">변경 내역</a>을 확인하세요.</p></div></article>
-        <article class="qa"><h3>동영상 링크를 자막이 포함된 동영상으로 만들 수 있나요?</h3><div class="faq-a"><p>네. 동영상 다운로드 탭에서 <b>자막 동영상 만들기</b>를 선택하세요. 앱이 동영상을 다운로드하여 Whisper로 전사하고 ffmpeg로 자막을 입혀, 동영상 이름 뒤에 <code>-subbed.mp4</code>가 붙은 파일을 만듭니다. 다운로드한 파일과 전사본은 유지되며, 기존 <code>-subbed.mp4</code> 파일은 절대 덮어쓰지 않습니다.</p></div></article>
-        <article class="qa"><h3>앱의 네트워크 연결을 완전히 차단한 상태로 사용할 수 있나요?</h3><div class="faq-a"><p><b>파일 → 오프라인 작업</b>을 선택하면 온라인 기능과 자동 확인이 차단됩니다. <em>지금 오프라인 확인</em>을 눌러 확인하세요. 로컬 네트워크 공유는 계속 켜 둘 수 있습니다. 온라인 상태에서는 기본적으로 모든 기능을 갖춘 앱이 설정과 업데이트도 확인하고 사용 통계를 전송합니다 (도움말 → 사용 통계). Microsoft Store 에디션은 자체적으로 설정이나 업데이트를 확인하지 않으며, 사용 통계는 사용자가 해당 기능을 켠 경우에만 전송합니다.</p><p>도움말 → 개인정보 보호 확인… (네트워크 로그)</p></div></article>
-        <article class="qa"><h3>프로젝트 팀에 어떻게 문의하나요?</h3><div class="faq-a"><p>버그 신고 및 기능 요청은 <a href="https://github.com/Milomilo777/whisper-transcriber-suite/issues" rel="noopener">GitHub Issues</a>에, 질문은 <a href="https://github.com/Milomilo777/whisper-transcriber-suite/discussions" rel="noopener">Discussions</a>에 남겨주세요. 기타 문의는 이메일을 이용하실 수 있습니다(이메일 주소는 <a href="#contact">문의 섹션</a>에서 요청 시 표시됩니다). 보안 취약점 제보는 GitHub의 비공개 취약점 보고를 통해 접수됩니다.</p></div></article>
+        <details><summary>Whisper Transcriber Suite는 무료인가요?</summary><div class="faq-a"><p>네. BSD-3-Clause 라이선스에 따라 무료로 사용할 수 있습니다. 처음 사용할 때 모델을 다운로드하면 이후에는 오프라인에서 음성을 텍스트로 변환할 수 있습니다.</p></div></details>
+        <details><summary>오디오나 비디오가 외부로 업로드되나요?</summary><div class="faq-a"><p>내 컴퓨터에서 전사할 때는 오디오를 업로드하지 않습니다. 클라우드 엔진을 선택하면 오디오가 해당 엔진으로 전송됩니다. 전체 버전은 기본적으로 사용 통계를 전송합니다. 사용 통계에는 오디오나 전사본이 절대 포함되지 않습니다. 도움말 → 사용 통계에서 끌 수 있습니다.</p></div></details>
+        <details><summary>설치해도 안전한가요?</summary><div class="faq-a"><p>소스 코드, 이슈, 변경 내역은 공개되어 있습니다. Windows와 Linux에서 자동 테스트를 실행합니다. 직접 다운로드하는 Windows 설치 파일에는 디지털 서명이 없어 SmartScreen 경고가 표시될 수 있습니다. 기능을 줄인 Microsoft Store 버전에는 Microsoft가 서명합니다.</p></div></details>
+        <details><summary>이 앱은 Microsoft Store에서 다운로드할 수 있나요?</summary><div class="faq-a"><p>네. Windows용 무료 에디션은 Microsoft의 스토어 인증을 통과했습니다. 이 인증은 해당 에디션에만 적용됩니다. CPU를 사용해 로컬 파일의 음성과 실시간 음성을 텍스트로 변환합니다. 온라인 동영상 링크를 통한 텍스트 변환, GPU 가속, 화자 라벨, AI 도구, API는 지원하지 않습니다. 모든 기능을 갖춘 앱은 이 웹사이트에서 다운로드하세요.</p></div></details>
+        <details><summary>어떤 플랫폼에서 실행할 수 있나요?</summary><div class="faq-a"><p>Windows, macOS 및 Linux를 지원합니다. 배포되는 다운로드 파일은 Windows 설치 프로그램, Windows 포터블 ZIP, macOS DMG 파일이며, Linux는 소스 코드에서 실행할 수 있습니다.</p></div></details>
+        <details><summary>어떤 전사 형식을 생성할 수 있나요?</summary><div class="faq-a"><p>SRT, VTT, ASS, TSV, TXT, JSON, LRC, Markdown, DOCX 및 PDF뿐만 아니라 oTranscribe, ELAN, InqScribe 및 Express Scribe도 지원합니다.</p></div></details>
+        <details><summary>누가 말하고 있는지 화자를 구분하여 표시할 수 있나요?</summary><div class="faq-a"><p>네. ‘화자 식별’을 켜면 화자 구분(다이어리제이션)이 적용됩니다. 단어별 타임스탬프와 시간 구간 잘라내기도 지원합니다.</p></div></details>
+        <details><summary>마이크나 시스템 오디오를 실시간으로 전사할 수 있나요?</summary><div class="faq-a"><p>네, 실시간 탭에서 마이크나 시스템 오디오를 실시간으로 전사할 수 있습니다.</p></div></details>
+        <details><summary>YouTube 등 온라인 동영상을 다운로드하여 전사할 수 있나요?</summary><div class="faq-a"><p>네, yt-dlp가 지원하는 모든 사이트에서 가능하며, 다운로드 완료 후 자동 전사 옵션도 제공합니다.</p></div></details>
+        <details><summary>전사본을 요약하거나 작업 항목을 추출하고, 내용에 대한 질문에 답변할 수 있나요?</summary><div class="faq-a"><p>네, 전사본 보기 창의 선택형 AI 도구 탭에서 가능합니다. 요약, 작업 항목, 질문하기 기능 및 세그먼트별 번역을 통해 이중 언어 SRT를 생성하는 기능을 제공합니다. 기본적으로 꺼져 있습니다.</p></div></details>
+        <details><summary>목소리를 복제하여 새로운 텍스트를 말하게 할 수 있나요?</summary><div class="faq-a"><p>네, 선택 기능인 목소리 복제(Clone Your Voice) 탭에서 사용자의 컴퓨터에서 완전히 동작하는 OmniVoice (Apache-2.0)를 통해 지원합니다. 기본적으로는 꺼져 있으며 설치 시 활성화할 수 있습니다. 사용 시에는 참조 목소리를 복제할 권한이 있음을 확인해야 합니다.</p></div></details>
+        <details><summary>Whisper API를 직접 호출하는 것과 어떻게 다른가요?</summary><div class="faq-a"><p>기본적으로 faster-whisper를 통해 모델을 로컬에서 실행하므로 분당 API 비용이 발생하지 않으며, 사용자가 두 가지 클라우드 백엔드 중 하나를 직접 선택하지 않는 한 오디오가 사용자의 기기 외부로 전송되지 않습니다.</p></div></details>
+        <details><summary>모든 기기에 설치하지 않고도 같은 네트워크에 있는 여러 사람이 함께 사용할 수 있나요?</summary><div class="faq-a"><p>네 — 웹/LAN 접속 모드를 통해 이 컴퓨터를 네트워크의 다른 기기에서도 사용할 수 있는 전사 페이지로 전환할 수 있습니다.</p></div></details>
+        <details><summary>동영상 링크를 자막이 포함된 동영상으로 만들 수 있나요?</summary><div class="faq-a"><p>네. 동영상 다운로드 탭에서 <b>자막 동영상 만들기</b>를 선택하세요. 앱이 동영상을 다운로드하여 Whisper로 전사하고 ffmpeg로 자막을 입혀, 동영상 이름 뒤에 <code>-subbed.mp4</code>가 붙은 파일을 만듭니다. 다운로드한 파일과 전사본은 유지되며, 기존 <code>-subbed.mp4</code> 파일은 절대 덮어쓰지 않습니다.</p></div></details>
+        <details><summary>‘오프라인 작업’은 무엇을 차단하나요?</summary><div class="faq-a"><p><b>파일 → 오프라인 작업</b>을 선택하면 온라인 기능과 자동 확인이 차단됩니다. <em>지금 오프라인 확인</em>을 눌러 확인하세요. 로컬 네트워크 공유는 계속 켜 둘 수 있습니다. 온라인 상태에서는 기본적으로 모든 기능을 갖춘 앱이 설정과 업데이트도 확인하고 사용 통계를 전송합니다 (도움말 → 사용 통계). Microsoft Store 에디션은 자체적으로 설정이나 업데이트를 확인하지 않으며, 사용 통계는 사용자가 해당 기능을 켠 경우에만 전송합니다.</p></div></details>
+        <details><summary>프로젝트 팀에 어떻게 문의하나요?</summary><div class="faq-a"><p>버그 신고 및 기능 요청은 <a href="https://github.com/Milomilo777/whisper-transcriber-suite/issues" rel="noopener">GitHub Issues</a>에, 질문은 <a href="https://github.com/Milomilo777/whisper-transcriber-suite/discussions" rel="noopener">Discussions</a>에 남겨주세요. 기타 문의는 이메일을 이용하실 수 있습니다(이메일 주소는 <a href="#contact">문의 섹션</a>에서 요청 시 표시됩니다). 보안 취약점 제보는 GitHub의 비공개 취약점 보고를 통해 접수됩니다.</p></div></details>
+        <details><summary>앱이 비정상 종료된 후 녹음은 어디서 찾나요?</summary><div class="faq-a"><p>‘실시간’ 탭을 열면 저장된 텍스트를 찾거나 전사에 사용할 오디오 사본을 만들 수 있습니다.</p></div></details>
+        <details><summary>컴퓨터 메모리가 부족하면 어떻게 하나요?</summary><div class="faq-a"><p>앱에서 더 작은 모델을 제안하면 해당 모델로 다시 시도하세요. 저장한 텍스트는 유지됩니다.</p></div></details>
       </div>
     </div>
   </section>
@@ -1192,6 +1007,7 @@ python gui.py</code></pre>
       <header class="section-head sr">
         <p class="eyebrow">문의 및 지원</p>
         <h2 id="contact-title">의견을 들려주세요. <span class="h2-soft">프로젝트의 발전을 도와주세요.</span></h2>
+        <p class="section-lede">독립 개발자 한 명이 유지보수</p>
       </header>
       <div class="contact-grid">
         <div class="contact-card sr" data-tilt-card data-contact>
@@ -1233,7 +1049,7 @@ python gui.py</code></pre>
   <div class="wrap footer-row">
     <div class="footer-brand">
       <a class="brand" href="#top" aria-label="Whisper Transcriber Suite — 홈"><img class="brand-logo" src="/assets/logo.svg" alt="" width="30" height="30"><span class="brand-name">Whisper Transcriber Suite</span></a>
-      <p class="muted">독립 개발자 <a href="https://github.com/translation-robot" rel="noopener">translation-robot</a>이 관리합니다. 소스 코드는 BSD-3-Clause 라이선스에 따라 제공됩니다.</p>
+      <p class="muted">독립 개발자 한 명이 유지보수합니다. 소스 코드에는 BSD-3-Clause 라이선스가 적용됩니다.</p>
       <p class="muted"><a href="#contact">문의</a></p>
       <p class="site-stats" data-site-stats hidden><span data-stat="visits" hidden><strong></strong>회 방문</span><span data-stat="downloads" hidden><strong></strong>회 다운로드</span></p>
       <p class="muted small mt-note">이 페이지는 영어 원문에서 기계 번역된 후 추가 기계 검수를 거쳤습니다. 어색한 부분이 있나요? <a href="https://github.com/Milomilo777/whisper-transcriber-suite/issues" rel="noopener">GitHub에 알려주세요</a>.</p>
@@ -1268,8 +1084,6 @@ python gui.py</code></pre>
   "Could not load it. Try again": "불러오지 못했습니다. 다시 시도해 주세요",
   "so the words appear as you speak": "말하는 타이밍에 맞춰 단어가 나타나고",
   "cuts land on natural pauses": "자연스럽게 말을 쉬는 구간에서 자막이 나뉘며",
-  "and no word is ever split in two": "어떤 단어도 중간에 둘로 잘리지 않습니다",
-  "Your audio stays on your computer.": "오디오는 사용자의 컴퓨터 밖으로 나가지 않습니다.",
   "No account. No per-minute cost.": "계정 등록도, 분당 요금도 없습니다.",
   "Whisper runs on your own computer.": "Whisper는 사용자의 컴퓨터에서 직접 실행됩니다.",
   "Fourteen formats, one click.": "14가지 형식, 클릭 한 번으로.",
@@ -1277,8 +1091,10 @@ python gui.py</code></pre>
   "Copied": "복사됨"
 }
 </script>
-<script src="/js/main.js?v=20261212b" defer></script>
+<script src="/js/main.js?v=20261219home" defer></script>
 <script src="/js/lang.js?v=20261212home" defer></script>
-<script src="/js/tour.js?v=20261031a" defer></script>
+<dialog class="cinema" aria-labelledby="film-title">
+  <div><strong id="film-title"></strong><form method="dialog"><button type="submit" autofocus>닫기</button></form></div>
+</dialog>
 </body>
 </html>

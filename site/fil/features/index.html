@@ -1,0 +1,744 @@
+<!doctype html>
+<html lang="fil">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Lahat ng Feature ng Libreng App para sa Offline na Transcription Gamit ang Whisper</title>
+<meta name="description" content="Lahat ng feature ng libreng app para sa offline na transcription: SRT subtitles, pagtukoy sa mga nagsasalita (speaker diarization), live na caption, mga batch job at suporta sa mga link ng YouTube. Tingnan kung ano ang nadagdag mula 1.x.">
+<meta name="author" content="translation-robot">
+<meta name="theme-color" content="#f5f7fb">
+<meta name="color-scheme" content="light">
+<meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1">
+<link rel="canonical" href="https://whisper-transcriber-suite.com/fil/features/">
+<!-- i18n:hreflang:start -->
+<link rel="alternate" hreflang="en" href="https://whisper-transcriber-suite.com/features/">
+<link rel="alternate" hreflang="de" href="https://whisper-transcriber-suite.com/de/features/">
+<link rel="alternate" hreflang="fr" href="https://whisper-transcriber-suite.com/fr/features/">
+<link rel="alternate" hreflang="es" href="https://whisper-transcriber-suite.com/es/features/">
+<link rel="alternate" hreflang="it" href="https://whisper-transcriber-suite.com/it/features/">
+<link rel="alternate" hreflang="pt-BR" href="https://whisper-transcriber-suite.com/pt-br/features/">
+<link rel="alternate" hreflang="pt" href="https://whisper-transcriber-suite.com/pt/features/">
+<link rel="alternate" hreflang="nl" href="https://whisper-transcriber-suite.com/nl/features/">
+<link rel="alternate" hreflang="pl" href="https://whisper-transcriber-suite.com/pl/features/">
+<link rel="alternate" hreflang="ru" href="https://whisper-transcriber-suite.com/ru/features/">
+<link rel="alternate" hreflang="uk" href="https://whisper-transcriber-suite.com/uk/features/">
+<link rel="alternate" hreflang="tr" href="https://whisper-transcriber-suite.com/tr/features/">
+<link rel="alternate" hreflang="cs" href="https://whisper-transcriber-suite.com/cs/features/">
+<link rel="alternate" hreflang="sk" href="https://whisper-transcriber-suite.com/sk/features/">
+<link rel="alternate" hreflang="hu" href="https://whisper-transcriber-suite.com/hu/features/">
+<link rel="alternate" hreflang="ro" href="https://whisper-transcriber-suite.com/ro/features/">
+<link rel="alternate" hreflang="bg" href="https://whisper-transcriber-suite.com/bg/features/">
+<link rel="alternate" hreflang="el" href="https://whisper-transcriber-suite.com/el/features/">
+<link rel="alternate" hreflang="sv" href="https://whisper-transcriber-suite.com/sv/features/">
+<link rel="alternate" hreflang="da" href="https://whisper-transcriber-suite.com/da/features/">
+<link rel="alternate" hreflang="nb" href="https://whisper-transcriber-suite.com/nb/features/">
+<link rel="alternate" hreflang="fi" href="https://whisper-transcriber-suite.com/fi/features/">
+<link rel="alternate" hreflang="hr" href="https://whisper-transcriber-suite.com/hr/features/">
+<link rel="alternate" hreflang="sr" href="https://whisper-transcriber-suite.com/sr/features/">
+<link rel="alternate" hreflang="sl" href="https://whisper-transcriber-suite.com/sl/features/">
+<link rel="alternate" hreflang="lt" href="https://whisper-transcriber-suite.com/lt/features/">
+<link rel="alternate" hreflang="zh-CN" href="https://whisper-transcriber-suite.com/zh-cn/features/">
+<link rel="alternate" hreflang="zh-TW" href="https://whisper-transcriber-suite.com/zh-tw/features/">
+<link rel="alternate" hreflang="ja" href="https://whisper-transcriber-suite.com/ja/features/">
+<link rel="alternate" hreflang="ko" href="https://whisper-transcriber-suite.com/ko/features/">
+<link rel="alternate" hreflang="vi" href="https://whisper-transcriber-suite.com/vi/features/">
+<link rel="alternate" hreflang="th" href="https://whisper-transcriber-suite.com/th/features/">
+<link rel="alternate" hreflang="id" href="https://whisper-transcriber-suite.com/id/features/">
+<link rel="alternate" hreflang="ms" href="https://whisper-transcriber-suite.com/ms/features/">
+<link rel="alternate" hreflang="hi" href="https://whisper-transcriber-suite.com/hi/features/">
+<link rel="alternate" hreflang="ar" href="https://whisper-transcriber-suite.com/ar/features/">
+<link rel="alternate" hreflang="fa" href="https://whisper-transcriber-suite.com/fa/features/">
+<link rel="alternate" hreflang="he" href="https://whisper-transcriber-suite.com/he/features/">
+<link rel="alternate" hreflang="lv" href="https://whisper-transcriber-suite.com/lv/features/">
+<link rel="alternate" hreflang="ca" href="https://whisper-transcriber-suite.com/ca/features/">
+<link rel="alternate" hreflang="bn" href="https://whisper-transcriber-suite.com/bn/features/">
+<link rel="alternate" hreflang="fil" href="https://whisper-transcriber-suite.com/fil/features/">
+<link rel="alternate" hreflang="x-default" href="https://whisper-transcriber-suite.com/features/">
+<!-- i18n:hreflang:end -->
+
+<meta property="og:type" content="article">
+<meta property="og:title" content="Lahat ng Feature ng Libreng App para sa Offline na Transcription Gamit ang Whisper">
+<meta property="og:description" content="Lahat ng feature ng libreng app para sa offline na transcription: SRT subtitles, pagtukoy sa mga nagsasalita (speaker diarization), live na caption, mga batch job at suporta sa mga link ng YouTube. Tingnan kung ano ang nadagdag mula 1.x.">
+<meta property="og:url" content="https://whisper-transcriber-suite.com/fil/features/">
+<meta property="og:image" content="https://whisper-transcriber-suite.com/assets/social-card-2026-09b.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Whisper Transcriber Suite — libreng, offline na audio at video transcription para sa Windows, macOS at Linux.">
+<meta property="og:site_name" content="Whisper Transcriber Suite">
+<meta property="og:locale" content="fil_PH">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Lahat ng Feature ng Libreng App para sa Offline na Transcription Gamit ang Whisper">
+<meta name="twitter:description" content="Lahat ng feature ng libreng app para sa offline na transcription: SRT subtitles, pagtukoy sa mga nagsasalita (speaker diarization), live na caption, mga batch job at suporta sa mga link ng YouTube. Tingnan kung ano ang nadagdag mula 1.x.">
+<meta name="twitter:image" content="https://whisper-transcriber-suite.com/assets/social-card-2026-09b.png">
+
+<link rel="icon" href="/assets/logo.svg" type="image/svg+xml">
+<link rel="icon" href="/assets/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
+
+<link rel="preload" href="/assets/fonts/sora-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/fonts/geist-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/styles.css?v=20261219home">
+<link rel="stylesheet" href="/tour.css?v=20261219h">
+<script src="/js/tour.js?v=20261219f" defer></script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    {
+      "@type": "ListItem",
+      "position": 1,
+      "name": "Whisper Transcriber Suite",
+      "item": "https://whisper-transcriber-suite.com/fil/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 2,
+      "name": "Lahat ng feature",
+      "item": "https://whisper-transcriber-suite.com/fil/features/"
+    }
+  ]
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "VideoObject",
+  "@id": "https://whisper-transcriber-suite.com/tour/#_1hDVodcx8w",
+  "name": "Gawing mas madaling basahin ang mga subtitle",
+  "description": "Piliin kung saan hahatiin ang subtitle.",
+  "thumbnailUrl": "https://whisper-transcriber-suite.com/assets/tour/_1hDVodcx8w.webp",
+  "uploadDate": "2026-12-18",
+  "duration": "PT1M47S",
+  "embedUrl": "https://www.youtube-nocookie.com/embed/_1hDVodcx8w",
+  "inLanguage": "en",
+  "isAccessibleForFree": true
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "VideoObject",
+  "@id": "https://whisper-transcriber-suite.com/tour/#qR08jTIHiB0",
+  "name": "Mag-transcribe ng maramihang file",
+  "description": "Gamitin ang pila o subaybayan ang isang folder.",
+  "thumbnailUrl": "https://whisper-transcriber-suite.com/assets/tour/qR08jTIHiB0.webp",
+  "uploadDate": "2026-12-18",
+  "duration": "PT28S",
+  "embedUrl": "https://www.youtube-nocookie.com/embed/qR08jTIHiB0",
+  "inLanguage": "en",
+  "isAccessibleForFree": true
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "VideoObject",
+  "@id": "https://whisper-transcriber-suite.com/tour/#1Jih3YbyWJQ",
+  "name": "Mula sa link, gumawa ng video na may subtitle",
+  "description": "I-paste ang link ng video para magsimula.",
+  "thumbnailUrl": "https://whisper-transcriber-suite.com/assets/tour/1Jih3YbyWJQ.webp",
+  "uploadDate": "2026-10-29",
+  "duration": "PT20S",
+  "embedUrl": "https://www.youtube-nocookie.com/embed/1Jih3YbyWJQ",
+  "inLanguage": "en",
+  "isAccessibleForFree": true
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "VideoObject",
+  "@id": "https://whisper-transcriber-suite.com/tour/#rc_vORc1-i8",
+  "name": "Panatilihing pribado ang mga recording",
+  "description": "Mananatili sa laptop mo ang audio mo.",
+  "thumbnailUrl": "https://whisper-transcriber-suite.com/assets/tour/rc_vORc1-i8.webp",
+  "uploadDate": "2026-10-29",
+  "duration": "PT23S",
+  "embedUrl": "https://www.youtube-nocookie.com/embed/rc_vORc1-i8",
+  "inLanguage": "en",
+  "isAccessibleForFree": true
+}
+</script>
+</head>
+<body class="releases">
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <defs>
+    <symbol id="i-globe" viewBox="0 0 20 20"><path fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" d="M10 2.5a7.5 7.5 0 1 0 0 15 7.5 7.5 0 0 0 0-15zM2.5 10h15M10 2.5c2 2.1 3 4.6 3 7.5s-1 5.4-3 7.5c-2-2.1-3-4.6-3-7.5s1-5.4 3-7.5z"/></symbol>
+    <symbol id="i-download" viewBox="0 0 20 20"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M10 3v10m0 0 4-4m-4 4-4-4M4 16h12"/></symbol>
+    <symbol id="i-github" viewBox="0 0 16 16"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></symbol>
+    <symbol id="i-star" viewBox="0 0 20 20"><path fill="currentColor" d="m10 1.8 2.5 5.2 5.7.8-4.1 4 1 5.6L10 14.7l-5.1 2.7 1-5.6-4.1-4 5.7-.8z"/></symbol>
+  </defs>
+</svg> <a class="skip-link" href="#main">Laktawan ang content</a>
+
+<header class="site-header" data-header>
+  <div class="wrap header-row">
+    <a class="brand" href="/fil/" aria-label="Whisper Transcriber Suite — home">
+      <img class="brand-logo" src="/assets/logo.svg" alt="" width="32" height="32"> <span class="brand-name">Whisper Transcriber Suite</span>
+    </a>
+    <nav class="site-nav" aria-label="Pangunahin">
+      <a href="/fil/#showreel">Tour</a> <a href="/fil/#features">Mga feature</a> <a href="/fil/#how-it-works">Paano ito gumagana</a> <a href="/fil/#compare">Ihambing</a> <a href="/fil/#faq">FAQ</a> <a href="/fil/#contact">Makipag-ugnayan</a>
+    </nav>
+    <div class="header-cta">
+      <!-- i18n:english:start --><a class="btn btn-ghost btn-sm lang-en" href="/features/?lang=en" hreflang="en" lang="en" dir="ltr" data-lang-pick="en" translate="no">English</a><!-- i18n:english:end -->
+      <details class="lang-menu" data-lang-menu>
+        <summary class="btn btn-ghost btn-sm" title="Wika" aria-label="Wika"><svg class="i" aria-hidden="true"><use href="#i-globe"/></svg><span class="lang-current" translate="no"><!-- i18n:current:start -->Filipino<!-- i18n:current:end --></span></summary>
+        <ul class="lang-list" translate="no"><!-- i18n:menu:start -->
+<li><a href="/features/?lang=en" hreflang="en" lang="en" data-lang-pick="en">English</a></li>
+<li><a href="/de/features/" hreflang="de" lang="de" data-lang-pick="de">Deutsch</a></li>
+<li><a href="/fr/features/" hreflang="fr" lang="fr" data-lang-pick="fr">Français</a></li>
+<li><a href="/es/features/" hreflang="es" lang="es" data-lang-pick="es">Español</a></li>
+<li><a href="/it/features/" hreflang="it" lang="it" data-lang-pick="it">Italiano</a></li>
+<li><a href="/pt-br/features/" hreflang="pt-BR" lang="pt-BR" data-lang-pick="pt-BR">Português (Brasil)</a></li>
+<li><a href="/pt/features/" hreflang="pt" lang="pt" data-lang-pick="pt">Português (Portugal)</a></li>
+<li><a href="/nl/features/" hreflang="nl" lang="nl" data-lang-pick="nl">Nederlands</a></li>
+<li><a href="/pl/features/" hreflang="pl" lang="pl" data-lang-pick="pl">Polski</a></li>
+<li><a href="/ru/features/" hreflang="ru" lang="ru" data-lang-pick="ru">Русский</a></li>
+<li><a href="/uk/features/" hreflang="uk" lang="uk" data-lang-pick="uk">Українська</a></li>
+<li><a href="/tr/features/" hreflang="tr" lang="tr" data-lang-pick="tr">Türkçe</a></li>
+<li><a href="/cs/features/" hreflang="cs" lang="cs" data-lang-pick="cs">Čeština</a></li>
+<li><a href="/sk/features/" hreflang="sk" lang="sk" data-lang-pick="sk">Slovenčina</a></li>
+<li><a href="/hu/features/" hreflang="hu" lang="hu" data-lang-pick="hu">Magyar</a></li>
+<li><a href="/ro/features/" hreflang="ro" lang="ro" data-lang-pick="ro">Română</a></li>
+<li><a href="/bg/features/" hreflang="bg" lang="bg" data-lang-pick="bg">Български</a></li>
+<li><a href="/el/features/" hreflang="el" lang="el" data-lang-pick="el">Ελληνικά</a></li>
+<li><a href="/sv/features/" hreflang="sv" lang="sv" data-lang-pick="sv">Svenska</a></li>
+<li><a href="/da/features/" hreflang="da" lang="da" data-lang-pick="da">Dansk</a></li>
+<li><a href="/nb/features/" hreflang="nb" lang="nb" data-lang-pick="nb">Norsk bokmål</a></li>
+<li><a href="/fi/features/" hreflang="fi" lang="fi" data-lang-pick="fi">Suomi</a></li>
+<li><a href="/hr/features/" hreflang="hr" lang="hr" data-lang-pick="hr">Hrvatski</a></li>
+<li><a href="/sr/features/" hreflang="sr" lang="sr" data-lang-pick="sr">Српски</a></li>
+<li><a href="/sl/features/" hreflang="sl" lang="sl" data-lang-pick="sl">Slovenščina</a></li>
+<li><a href="/lt/features/" hreflang="lt" lang="lt" data-lang-pick="lt">Lietuvių</a></li>
+<li><a href="/zh-cn/features/" hreflang="zh-CN" lang="zh-CN" data-lang-pick="zh-CN">简体中文</a></li>
+<li><a href="/zh-tw/features/" hreflang="zh-TW" lang="zh-TW" data-lang-pick="zh-TW">繁體中文</a></li>
+<li><a href="/ja/features/" hreflang="ja" lang="ja" data-lang-pick="ja">日本語</a></li>
+<li><a href="/ko/features/" hreflang="ko" lang="ko" data-lang-pick="ko">한국어</a></li>
+<li><a href="/vi/features/" hreflang="vi" lang="vi" data-lang-pick="vi">Tiếng Việt</a></li>
+<li><a href="/th/features/" hreflang="th" lang="th" data-lang-pick="th">ไทย</a></li>
+<li><a href="/id/features/" hreflang="id" lang="id" data-lang-pick="id">Bahasa Indonesia</a></li>
+<li><a href="/ms/features/" hreflang="ms" lang="ms" data-lang-pick="ms">Bahasa Melayu</a></li>
+<li><a href="/hi/features/" hreflang="hi" lang="hi" data-lang-pick="hi">हिन्दी</a></li>
+<li><a href="/ar/features/" hreflang="ar" lang="ar" dir="rtl" data-lang-pick="ar">العربية</a></li>
+<li><a href="/fa/features/" hreflang="fa" lang="fa" dir="rtl" data-lang-pick="fa">فارسی</a></li>
+<li><a href="/he/features/" hreflang="he" lang="he" dir="rtl" data-lang-pick="he">עברית</a></li>
+<li><a href="/lv/features/" hreflang="lv" lang="lv" data-lang-pick="lv">Latviešu</a></li>
+<li><a href="/ca/features/" hreflang="ca" lang="ca" data-lang-pick="ca">Català</a></li>
+<li><a href="/bn/features/" hreflang="bn" lang="bn" data-lang-pick="bn">বাংলা</a></li>
+<li><a href="/fil/features/" hreflang="fil" lang="fil" data-lang-pick="fil" aria-current="true">Filipino</a></li>
+<!-- i18n:menu:end --></ul>
+      </details>
+      <a class="btn-icon gh-btn" href="https://github.com/Milomilo777/whisper-transcriber-suite" rel="noopener" title="GitHub" aria-label="I-star ang Whisper Transcriber Suite sa GitHub"> <svg class="i" aria-hidden="true"><use href="#i-github"/></svg> </a> <a class="btn btn-primary btn-sm" href="/fil/#download">I-download</a>
+    </div>
+  </div>
+</header>
+
+<main id="main" class="history">
+  <div class="wrap">
+    <h1>Lahat ng feature</h1>
+    <p class="feature-lead">Gawing teksto at SRT subtitles ang audio at video sa Windows, macOS o Linux. Sa sarili mong computer ginagawa ang transcription, walang kailangang account at walang audio na ina-upload.</p>
+    <nav class="feature-index" aria-label="Lahat ng feature">
+      <div class="task-links">
+        <div><a href="#transcribe">I-transcribe</a></div>
+        <div><a href="#subtitles">Mga subtitle at export</a></div>
+        <div><a href="#batch">Pila ng batch</a></div>
+        <div><a href="#edit">Pag-edit at pagsuri</a></div>
+        <div><a href="#speakers">Mga label ng speaker</a></div>
+        <div><a href="#live">Live na transcription</a></div>
+        <div><a href="#search">Paghahanap at pagbabahagi</a></div>
+        <div><a href="#links">Mga link ng video</a></div>
+        <div><a href="#languages">Mga wika</a></div>
+        <div><a href="#models">Mga speech engine at model</a></div>
+        <div><a href="#privacy">Pribado bilang default</a></div>
+        <div><a href="#recovery">Mahahabang job at pagpapatuloy</a></div>
+        <div><a href="#network">Telepono at automation</a></div>
+        <div><a href="#ai">Mga opsyonal na AI tool</a></div>
+        <div><a href="#voice">Mga opsyonal na tool sa boses</a></div>
+        <div><a href="#comfort">Mga tool sa araw-araw</a></div>
+      </div>
+      <div class="versions"><a href="#whats-new">Mga pagbabago sa app</a><a translate="no" href="#v2-6">2.6</a><a translate="no" href="#v2-5">2.5</a><a translate="no" href="#v2-4">2.4</a><a translate="no" href="#v2-3">2.3</a><a translate="no" href="#v2-2">2.2</a><a translate="no" href="#v2-1">2.1</a><a translate="no" href="#v2-0">2.0</a><a translate="no" href="#v1"><bdi dir="ltr">1.x</bdi></a></div>
+    </nav>
+    <p class="key">Ang “Sa buong app lang” ay nangangahulugang wala ito sa <a href="/store/#editions">edisyon sa Microsoft Store</a>.</p>
+    <p class="film-note">Mga video sa English na may caption. Maglo-load ang YouTube kapag pinindot mo ang play.</p>
+    <div class="abilities">
+<section class="ability" id="transcribe">
+  <h2>I-transcribe</h2>
+  <ul>
+    <li>I-drop ang mga audio o video file.</li>
+    <li><a href="#choose-an-audio-track">Pumili ng audio track</a></li>
+    <li>I-transcribe ang napiling bahagi.</li>
+    <li>Magdagdag ng timestamp kada salita.</li>
+    <li>Gabayan ang pagbaybay gamit ang mga prompt at hotword.</li>
+    <li>Laktawan ang katahimikan at tukuyin ang mga nauulit na parirala.</li>
+    <li>Bawasan ang ingay sa background (opsyonal).</li>
+  </ul>
+</section>
+<section class="ability" id="subtitles">
+  <h2>Mga subtitle at export</h2>
+  <ul>
+    <li><a href="#review-subtitle-quality">Suriin ang kalidad ng mga subtitle</a></li>
+    <li><a href="#adjust-subtitle-line-breaks">Ayusin ang mga line break ng subtitle</a></li>
+    <li>Gawing permanenteng bahagi ng kopya ng video ang mga subtitle.</li>
+    <li>Mag-export bilang SRT, VTT, ASS, TXT, TSV, JSON, LRC, Markdown, DOCX o PDF.</li>
+    <li>Mag-export sa format na mabubuksan sa oTranscribe, ELAN, InqScribe o Express Scribe.</li>
+    <li>I-convert ang mga dati nang transcript.</li>
+  </ul>
+  <a class="watch" href="https://www.youtube.com/watch?v=_1hDVodcx8w" data-tour-load="_1hDVodcx8w">
+        <span class="poster"><img src="/assets/tour/_1hDVodcx8w.webp" alt="" width="320" height="180" loading="lazy"><span aria-hidden="true">&#9654;</span></span>
+        <div class="watch-info"><div><strong>Gawing mas madaling basahin ang mga subtitle</strong></div> <bdi translate="no">1:47</bdi></div>
+      </a>
+</section>
+<section class="ability" id="batch">
+  <h2>Pila ng batch</h2>
+  <ul>
+    <li>Ipila nang sabay-sabay ang mga file.</li>
+    <li>Subaybayan ang folder para sa mga bagong recording.</li>
+    <li>I-pause, ituloy, kanselahin o ulitin ang mga job.</li>
+    <li>Tingnan ang bilis at natitirang oras gamit ang faster-whisper.</li>
+    <li><a href="#save-named-presets">Mag-save ng mga preset na may pangalan</a></li>
+  </ul>
+  <a class="watch" href="https://www.youtube.com/watch?v=qR08jTIHiB0" data-tour-load="qR08jTIHiB0">
+        <span class="poster"><img src="/assets/tour/qR08jTIHiB0.webp" alt="" width="320" height="180" loading="lazy"><span aria-hidden="true">&#9654;</span></span>
+        <div class="watch-info"><div><strong>Mag-transcribe ng maramihang file</strong></div> <bdi translate="no">0:28</bdi></div>
+      </a>
+</section>
+<section class="ability" id="edit">
+  <h2>Pag-edit at pagsuri</h2>
+  <ul>
+    <li><a href="#see-why-a-line-is-flagged">Tingnan kung bakit minarkahan ang isang linya.</a></li>
+    <li>Tingnan sa kulay kung gaano katiyak ang model sa bawat salita.</li>
+    <li>Maghanap at magpalit ng teksto.</li>
+    <li>Alisin ang mga salitang pampuno.</li>
+    <li>Itama ang mga timestamp.</li>
+    <li>Hatiin o pagsamahin ang mga bloke ng subtitle.</li>
+    <li>Buksan ang mga subtitle sa Subtitle Edit (opsyonal, Windows). <small>Sa buong app lang</small></li>
+    <li><a href="#edit-transcripts-with-undo-and-redo">I-edit ang transkripsyon gamit ang undo at redo</a></li>
+    <li><a href="#compare-a-re-run">Ikumpara ang resulta ng muling transkripsyon</a></li>
+  </ul>
+</section>
+<section class="ability" id="speakers">
+  <h2>Mga label ng nagsasalita (speaker diarization)</h2>
+  <small>Sa buong app lang</small>
+  <ul>
+    <li>Tukuyin offline ang mga nagsasalita sa recording.</li>
+    <li>Awtomatikong bilangin ang mga nagsasalita o itakda ang bilang mula 2 hanggang 10.</li>
+    <li>Palitan ang pangalan ng nagsasalita sa buong transcript.</li>
+  </ul>
+</section>
+<section class="ability" id="live">
+  <h2>Live na transcription</h2>
+  <ul>
+    <li>Gumawa ng live na caption mula sa mikropono.</li>
+    <li>Lagyan ng live na caption ang tunog mula sa computer sa Windows.</li>
+    <li>Pumili ng hiwalay na model para sa live na transcription.</li>
+    <li>I-save ang teksto o itabi ang WAV audio.</li>
+    <li><a href="#interrupted-recordings">I-recover ang mga naputol na recording</a></li>
+  </ul>
+</section>
+<section class="ability" id="search">
+  <h2>Paghahanap at pagbabahagi</h2>
+  <ul>
+    <li>Maghanap sa lahat ng na-save na transcript.</li>
+    <li>Lumaktaw sa mga awtomatikong ginawang kabanata.</li>
+    <li><a href="#read-and-export-paragraphs">Basahin at i-export ang mga talata</a></li>
+    <li><a href="#share-a-transcript-as-one-web-page">Ibahagi ang isang transcript bilang isang web page</a></li>
+    <li>Sundan ang bawat salita habang nagpe-play sa VLC. <small>Sa buong app lang</small></li>
+  </ul>
+</section>
+<section class="ability" id="links">
+  <h2>Mga link ng video</h2>
+  <small>Sa buong app lang</small>
+  <ul>
+    <li>Mag-download ng audio o video mula sa mga suportadong site.</li>
+    <li>Pumili ng kalidad, format at saklaw ng oras.</li>
+    <li><a href="#limit-download-speed">Limitahan ang bilis ng pag-download</a></li>
+    <li>Gamitin ang mga caption na mayroon na.</li>
+    <li>I-transcribe pagkatapos ng download.</li>
+    <li><a href="#make-subtitled-video">Gumawa ng video na may subtitle</a></li>
+  </ul>
+  <a class="watch upright" href="https://www.youtube.com/watch?v=1Jih3YbyWJQ" data-tour-load="1Jih3YbyWJQ">
+        <span class="poster"><img src="/assets/tour/1Jih3YbyWJQ.webp" alt="" width="288" height="512" loading="lazy"><span aria-hidden="true">&#9654;</span></span>
+        <div class="watch-info"><div><strong>Mula sa link, gumawa ng video na may subtitle</strong></div> <bdi translate="no">0:20</bdi></div>
+      </a>
+</section>
+<section class="ability" id="languages">
+  <h2>Mga wika</h2>
+  <ul>
+    <li>Piliin ang wika o awtomatikong tukuyin ito.</li>
+    <li>Kilalanin ang dalawang wika sa iisang recording (eksperimental, sa faster-whisper lang).</li>
+    <li>Isalin sa English ang sinasabi gamit ang mga compatible na Whisper model.</li>
+    <li>Tingnan ang mga iminumungkahing model para sa bawat wika. <small>Sa buong app lang</small></li>
+  </ul>
+</section>
+<section class="ability" id="models">
+  <h2>Mga speech engine at model</h2>
+  <ul>
+    <li>Iangkop ang antas ng katumpakan sa wika at memory ng computer.</li>
+    <li>Patakbuhin ang faster-whisper gamit ang CPU.</li>
+    <li>Gamitin ang CUDA sa mga NVIDIA GPU o MLX sa Apple silicon. <small>Sa buong app lang</small></li>
+    <li>Subukan ang opsyonal na whisper.cpp o Parakeet (hindi available sa naka-package na Mac app). <small>Sa buong app lang</small></li>
+    <li>Ayusin ang timing ng bawat salita o ihiwalay ang boses (opsyonal, sa Windows o kapag pinapatakbo mula sa source code). <small>Sa buong app lang</small></li>
+  </ul>
+</section>
+<section class="ability" id="privacy">
+  <h2>Pribado bilang default</h2>
+  <ul>
+    <li>Gamitin offline kapag handa na ang model.</li>
+    <li>Suriin ang aktibidad sa network.</li>
+    <li>I-off ang pagpapadala ng mga istatistika ng paggamit (naka-off na sa edisyon sa Store).</li>
+    <li>Nag-a-upload ng audio ang opsyonal na transcription gamit ang Gemini at Google Cloud. <small>Sa buong app lang</small></li>
+  </ul>
+  <a class="watch upright" href="https://www.youtube.com/watch?v=rc_vORc1-i8" data-tour-load="rc_vORc1-i8">
+        <span class="poster"><img src="/assets/tour/rc_vORc1-i8.webp" alt="" width="288" height="512" loading="lazy"><span aria-hidden="true">&#9654;</span></span>
+        <div class="watch-info"><div><strong>Panatilihing pribado ang mga recording</strong></div> <bdi translate="no">0:23</bdi></div>
+      </a>
+</section>
+<section class="ability" id="recovery">
+  <h2>Mahahabang job at pagpapatuloy</h2>
+  <ul>
+    <li><a href="#keep-recording-while-the-screen-is-off">Magpatuloy sa pagre-record kahit patay ang screen</a></li>
+    <li>Ituloy ang transcription ng buong file mula sa balidong checkpoint ng faster-whisper.</li>
+    <li><a href="#recover-audio-from-damaged-files">I-recover ang audio mula sa mga sirang file</a></li>
+    <li><a href="#retry-with-a-smaller-model">Subukang muli gamit ang mas maliit na model</a></li>
+    <li><a href="#choose-a-drive-for-models-and-temporary-files">Pumili ng drive para sa mga model at pansamantalang file.</a> <small>Sa buong app lang</small></li>
+    <li><a href="#limit-gpu-temperature">Limitahan ang temperatura ng NVIDIA GPU</a> <small>Sa buong app lang</small></li>
+  </ul>
+</section>
+<section class="ability" id="network">
+  <h2>Telepono at automation</h2>
+  <small>Sa buong app lang</small>
+  <ul>
+    <li>Magpadala ng mga file gamit ang QR link sa mapagkakatiwalaang Wi-Fi.</li>
+    <li>Mag-enable ng password o HTTPS.</li>
+    <li>Gamitin ang API para sa mga job o ang transcription na compatible sa OpenAI.</li>
+    <li><a href="#transcribe-with-an-ai-assistant">Mag-transcribe gamit ang AI assistant</a></li>
+    <li>Puwede ring magpadala ng mga tala sa Obsidian o mag-trigger ng mga webhook.</li>
+  </ul>
+</section>
+<section class="ability" id="ai">
+  <h2>Mga opsyonal na AI tool</h2>
+  <small>Sa buong app lang</small>
+  <ul>
+    <li>Ibuod ang mga transcript at ilista ang mga dapat gawin.</li>
+    <li>Magtanong tungkol sa isang recording.</li>
+    <li>Gumawa ng SRT subtitles sa dalawang wika.</li>
+    <li>Patakbuhin sa computer mo gamit ang karagdagang software o ipadala ang teksto sa provider mo.</li>
+  </ul>
+</section>
+<section class="ability" id="voice">
+  <h2>Mga opsyonal na tool sa boses</h2>
+  <small>Sa buong app lang</small>
+  <ul>
+    <li>Ipabasa nang malakas ang teksto offline gamit ang Kokoro.</li>
+    <li>Magdisenyo o kumopya ng boses nang may pahintulot (sa Windows o kapag pinapatakbo mula sa source code).</li>
+    <li>Ituloy ang pagbasa nang malakas ng mahabang teksto.</li>
+  </ul>
+</section>
+<section class="ability" id="comfort">
+  <h2>Mga tool sa araw-araw</h2>
+  <ul>
+    <li>Pumili sa 42 wika para sa interface (nag-iiba ang mga available na wika sa Linux).</li>
+    <li>Pumili ng maliwanag o madilim na tema, o sundin ang tema ng system.</li>
+    <li>Gumamit ng mga keyboard shortcut.</li>
+    <li>Tingnan ang mga istatistika ng transcription.</li>
+    <li>Tingnan ang progress sa taskbar ng Windows o ang mga notification sa Mac.</li>
+    <li>Mag-transcribe sa command line (kapag pinapatakbo mula sa source code).</li>
+  </ul>
+</section>
+    </div>
+  </div>
+  <section class="section whatsnew" id="whats-new" aria-labelledby="growth">
+    <div class="wrap">
+      <h2 id="growth">Mga pagbabago sa app</h2>
+      <div data-release="2.6.0">
+        <header class="section-head" id="v2-6">
+          <h2 id="new-title">Ano ang bago sa 2.6. <span class="h2-soft">Mula sa pagre-record hanggang sa mga pinal na subtitle.</span></h2>
+        <time class="release-date" dir="ltr" translate="no" datetime="2026-12-16">2026-12-16</time>
+        </header>
+        <div class="new-grid">
+          <article class="new-card" data-release-feature="recording-recovery" id="interrupted-recordings">
+            <h3>Mga recording na naantala</h3>
+            <p>Pagkatapos mag-crash ang app, buksan ang <b>Live</b> at hanapin ang petsa at tagal ng recording. Buksan ang folder para makita ang na-save na text, o mag-save ng kopya ng audio para i-transcribe.</p>
+          </article>
+          <article class="new-card" data-release-feature="storage-drive" id="choose-a-drive-for-models-and-temporary-files">
+            <h3>Pumili ng drive para sa mga model at pansamantalang file.</h3>
+            <p>Pumili ng drive sa <b>Mabilis na simula</b>. Para ilipat ang mga kasalukuyang file, piliin ang <b>Mga advanced na setting → Ilipat ang mga file…</b> at i-restart ang app kung hihilingin ito.</p>
+          </article>
+          <article class="new-card" data-release-feature="flagged-lines" id="see-why-a-line-is-flagged">
+            <h3>Tingnan kung bakit minarkahan ang isang linya.</h3>
+            <p>Itapat ang pointer sa minarkahang linya o piliin ito gamit ang keyboard. Sinusundan ng F8 ang kasalukuyang mga resulta ng paghahanap.</p>
+          </article>
+          <article class="new-card" id="keep-recording-while-the-screen-is-off">
+            <h3>Magpatuloy sa pagre-record kahit patay ang screen</h3>
+            <p>Hinihiling ng app sa computer na huwag mag-sleep habang gumagana ito. May babala kung posibleng may nawawalang bahagi ng recording.</p>
+          </article>
+          <article class="new-card">
+            <h3>Kopyahin ang buong transkripsyon</h3>
+            <p>Piliin ang <b>I-export ang mga talata → Kopyahin ang buong transkripsyon</b>. Kasama sa kopya ang mga pangalan ng speaker, mga edit na hindi pa nase-save, at mga linyang nakatago dahil sa paghahanap.</p>
+          </article>
+          <article class="new-card" id="adjust-subtitle-line-breaks">
+            <h3>Ayusin ang mga line break ng subtitle</h3>
+            <p>I-preview at ilapat ang mga line break sa SRT, WebVTT at ASS nang hindi binabago ang timing. Puwede mong i-undo ang mga pagbabago.</p>
+          </article>
+          <article class="new-card" id="retry-with-a-smaller-model">
+            <h3>Subukang muli gamit ang mas maliit na model</h3>
+            <p>Pagkatapos ng memory error, maaaring mag-alok ang app ng mas maliit na Whisper model. Kumpirmahin para magsimula ng panibagong transkripsyon na may bagong pangalan ng output. Mananatili ang na-save mong text.</p>
+          </article>
+          <article class="new-card">
+            <h3>Ipagpatuloy ang naantalang gawain</h3>
+            <p>Tinitiyak ng app na tugma pa rin sa recording ang na-save na progreso. Kung may conflict sa pag-save dahil nabago ang file sa ibang lugar, tingnan ang queue para sa na-recover na transkripsyon.</p>
+          </article>
+        </div>
+      </div>
+      <div class="release-gap">
+        <header class="section-head" id="v2-5">
+          <h2 id="previous-release-title">Ano ang bago sa 2.5. <span class="h2-soft">Mas marami kang magagawa sa transkripsyon mo.</span></h2>
+        <time class="release-date" dir="ltr" translate="no" datetime="2026-11-26">2026-11-26</time>
+          <p class="section-lede">Pumili ng audio track, i-recover ang tunog mula sa sirang recording, at i-edit o ikumpara ang mga transkripsyon mo. Sa bersyong ito, may lokal na access na rin para sa AI assistant at opsyong limitahan ang temperatura ng GPU, at mahigit 60 bug ang naayos.</p>
+        </header>
+        <div class="new-grid">
+          <article class="new-card" id="choose-an-audio-track">
+            <h3>Pumili ng audio track</h3>
+            <p>Kung may ilang audio track ang isang file, piliin ang gusto mong i-transcribe, gaya ng track sa orihinal na wika o isang dubbed na track.</p>
+          </article>
+          <article class="new-card" id="recover-audio-from-damaged-files">
+            <h3>I-recover ang audio mula sa mga sirang file</h3>
+            <p>I-save sa isang pansamantalang kopya ang audio na nababasa pa at piliin kung gusto mong subukang muli ang transkripsyon gamit ito.</p>
+          </article>
+          <article class="new-card" id="edit-transcripts-with-undo-and-redo">
+            <h3>I-edit ang transkripsyon gamit ang undo at redo</h3>
+            <p>I-undo o ulitin ang mga pagbabago sa viewer ng transkripsyon, hatiin ang isang subtitle sa bahagi ng text na pinili mo, o pagsamahin ang magkasunod na magkakatugmang subtitle.</p>
+          </article>
+          <article class="new-card" id="read-and-export-paragraphs">
+            <h3>Basahin at i-export ang mga talata</h3>
+            <p>Lumipat sa View sa pagbabasa para makita ang transkripsyon mo bilang mga talata. I-save ang mga talatang iyon bilang plain text o Markdown.</p>
+          </article>
+          <article class="new-card" id="compare-a-re-run">
+            <h3>Ikumpara ang resulta ng muling transkripsyon</h3>
+            <p>I-transcribe ang parehong file gamit ang ibang preset, ikumpara nang magkatabi ang dalawang resulta, at markahan ang mas gusto mo.</p>
+          </article>
+          <article class="new-card" id="transcribe-with-an-ai-assistant">
+            <h3>Mag-transcribe gamit ang AI assistant</h3>
+            <p>Ikonekta ang isang compatible na AI assistant sa pamamagitan ng lokal na MCP server. Maaari nitong hilingin sa Whisper Transcriber Suite na i-transcribe ang mga file na pinahihintulutan mo.</p>
+          </article>
+          <article class="new-card" id="limit-gpu-temperature">
+            <h3>Limitahan ang temperatura ng GPU</h3>
+            <p>Magtakda ng limitasyon sa temperatura. Binabawasan ng app ang load sa suportadong NVIDIA graphics card habang umiinit ito, nang hindi itinitigil ang transkripsyon.</p>
+          </article>
+          <article class="new-card">
+            <h3>Pinahusay na pag-download mula sa YouTube</h3>
+            <p>Mas mahusay nang natutukoy ng na-update na downloader ang mga format ng video at audio na available sa YouTube.</p>
+          </article>
+        </div>
+      </div>
+      <header class="section-head release-gap" id="v2-4">
+        <h2>Ano ang bago sa 2.4. <span class="h2-soft">I-save ang mga setting mo at suriin ang mga subtitle mo.</span></h2>
+        <time class="release-date" dir="ltr" translate="no" datetime="2026-11-15">2026-11-15</time>
+      </header>
+      <div class="new-grid">
+        <article class="new-card" id="save-named-presets">
+          <h3>Mag-save ng mga preset na may pangalan</h3>
+          <p>I-save sa ilalim ng isang pangalan ang mga setting para sa transkripsyon, wika at model, at piliin ang preset na iyon sa iba pang gawain.</p>
+        </article>
+        <article class="new-card" id="review-subtitle-quality">
+          <h3>Suriin ang kalidad ng mga subtitle</h3>
+          <p>Tingnan kung may mga subtitle na mahirap basahin o hindi maayos ang timing. Pumili ng natukoy na problema para dumiretso sa subtitle na iyon sa viewer.</p>
+        </article>
+        <article class="new-card" id="limit-download-speed">
+          <h3>Limitahan ang bilis ng pag-download</h3>
+          <p>Magtakda ng limitasyon sa bilis ng mga suportadong pag-download ng video, audio at caption. Tatandaan ng app ang pinili mo.</p>
+        </article>
+        <article class="new-card">
+          <h3>Panatilihin ang natapos na gawain</h3>
+          <p>Kapag maipagpapatuloy ang naantalang transkripsyon, pinapanatili ng app ang mga natapos na file at ginagamit ang mga setting ng orihinal na transkripsyon.</p>
+        </article>
+      </div>
+      <header class="section-head sr release-gap" id="v2-3">
+        <h2 id="release-history-title">Ano ang bago sa 2.3. <span class="h2-soft">Ang wika mo, ang Mac mo, ang iba mo pang app.</span></h2>
+        <time class="release-date" dir="ltr" translate="no" datetime="2026-10-30">2026-10-30</time>
+        <p class="section-lede">May button para sa wika sa itaas ng mga tab, Whisper na gumagana sa GPU ng M-series Macs, pagpapadala ng mga transkripsyon sa Obsidian o n8n, mas ligtas na built-in server, at mahigit 107 bug na naayos.</p>
+      </header>
+
+      <div class="new-grid">
+        <article class="new-card sr">
+          <h3>Button para sa wika</h3>
+          <p>Ipinapakita ng globe button sa itaas ng mga tab ang kasalukuyang wika ng app at nagbubukas ito ng listahan ng lahat ng wika, na nakasulat sa sariling pangalan ng bawat isa. Gumagana na rin ang Persian, Arabic, at Hebrew sa macOS, at ang Persian at Arabic sa Linux.</p>
+        </article>
+        <article class="new-card sr">
+          <h3>Whisper sa GPU ng Mac</h3>
+          <p>Sa Mac na may M-series chip, tumatakbo ang Whisper sa graphics chip gamit ang MLX ng Apple. Awtomatiko itong pinipili kapag may MLX version ang model. Para i-off ito, piliin ang Faster-Whisper sa listahan ng Engine.</p>
+        </article>
+        <article class="new-card sr">
+          <h3>Magpadala ng mga transcript sa ibang app</h3>
+          <p>Kapag tapos na ang isang job, puwede ring i-save ang transcript bilang note sa iyong Obsidian vault at magpadala ng maikling mensahe sa web address, tulad ng n8n webhook. I-on ang mga ito sa <em>Advanced → Gawi ng app</em>.</p>
+        </article>
+        <article class="new-card sr">
+          <h3>Mas ligtas na built-in na server</h3>
+          <p>Ang mga link na ipinadala sa Web / LAN access server ay dina-download sa pamamagitan ng protektadong paraan na tumatanggi sa mga address sa loob ng iyong network. Pagkatapos ng five maling password, pinapabagal ang mga susunod na pagsubok.</p>
+        </article>
+        <article class="new-card sr">
+          <h3>Hindi ginagalaw ng mga download ang dati mong file</h3>
+          <p>Kung may file na sa folder na kapareho ang pangalan, ise-save ang bagong download bilang <em>Pamagat (1)</em> at hindi kailanman gagalawin ang dating file. Hindi na rin pumapalya ang download dahil sa napakahabang pamagat.</p>
+        </article>
+        <article class="new-card sr">
+          <h3>Mga Live caption na hindi nawawala kahit mag-crash</h3>
+          <p>Ang bawat natapos na pangungusap sa Live tab ay isinusulat sa disk bago ito lumabas sa screen. Kaya hindi na ito mawawala kung mag-crash ang app o mawalan ng kuryente bago ka makapag-save. Sa Mac, ipinapaliwanag ng Live tab ang pahintulot sa mikropono sa unang pagkakataong makikinig ito.</p>
+        </article>
+        <article class="new-card sr">
+          <h3>Groq sa isang click</h3>
+          <p>Pindutin ang <em>Gamitin ang Groq</em> sa <em>Advanced → AI</em> at idagdag ang iyong libreng Groq key para gumawa ng mga buod at pagsasalin gamit ang mabilis na online model. Gumagamit na ngayon ang Persian <em>Pinakamahusay na kalidad</em> ng model na sinanay para sa Persian.</p>
+        </article>
+      </div>
+      <header class="section-head sr release-gap" id="v2-2">
+        <h2>Ano ang bago sa 2.2. <span class="h2-soft">Mas simpleng mga pagpipilian at mga model para sa wika mo.</span></h2>
+        <time class="release-date" dir="ltr" translate="no" datetime="2026-10-22">2026-10-22</time>
+      </header>
+      <div class="new-grid">
+        <article class="new-card sr">
+          <h3>Mas simpleng tab na I-transcribe</h3>
+          <p>Piliin ang <em>Katumpakan</em> (Mabilis, Balanse o Pinakamahusay) at pipili ang app ng model na bagay sa wika at computer mo, kasama ang laki ng download nito. Ang mga speaker, timestamp kada salita, pagsasalin sa English, saklaw ng oras at magkahalong wika ay nasa ilalim ng <em>Higit pang mga opsyon</em>. Nagsisimula sa Large v3 Turbo ang mga bagong install: ilang beses na mas mabilis kaysa sa Large v3 at halos pareho ang katumpakan.</p>
+        </article>
+        <article class="new-card sr">
+          <h3>Mga model na sinanay para sa isang wika</h3>
+          <p>Piliin ang Persian, Chinese, Japanese, German, Thai, Swedish o Hebrew at magmumungkahi ang app ng model na ginawa para sa wikang iyon, kasama ang mismong katumpakan figures ng publisher nito, laki at lisensya, at isang <em>Gamitin ito</em> na button.</p>
+        </article>
+        <article class="new-card sr">
+          <h3>Gamitin ito mula sa phone mo</h3>
+          <p>I-on ang <em>Ibahagi sa local network</em> sa tab na Web / LAN access, i-scan ang QR code at magpadala ng recording mula sa phone sa parehong Wi-Fi. May mga button ang page na kasing-laki ng hinlalaki, at ang PC ang gagawa ng transcription.</p>
+        </article>
+        <article class="new-card sr">
+          <h3>Right-to-left na window</h3>
+          <p>Kapag Persian, Arabic o Hebrew ang interface, naka-mirror ang mga tab, listahan, dialog at tick box kaya nababasa ang window mula sa kanan. Nananatiling kaliwa-pakanan ang pagbasa ng mga path, link at numero.</p>
+        </article>
+        <article class="new-card sr">
+          <h3>Dalawang wika sa isang recording</h3>
+          <p>Eksperimental: isang tick box sa ilalim ng <em>Higit pang mga opsyon</em> na may pangalawang language picker, para sa audio na nagpapalit-palit ng dalawang wika. Isinusulat ang bawat bahagi sa wikang naririnig, sa halip na isalin sa isa sa dalawa.</p>
+        </article>
+        <article class="new-card sr">
+          <h3>Compact na Download form</h3>
+          <p>Kasya sa ilang linya ang link, folder, mga pagpipilian sa quality at mga tick pagkatapos mag-download. Inilipat sa ilalim ng <em>Higit pang mga opsyon</em> ang log-in cookies at saklaw ng oras, na kusang bumubukas kapag may nakatakdang saklaw ng oras.</p>
+        </article>
+        <article class="new-card sr">
+          <h3>Subukan sa browser mo</h3>
+          <p>Walang install: ang maikling file (hanggang 10 minuto, 5 sa phone) ay tina-transcribe ng maliit na Whisper model sa loob ng tab ng browser mo, at maaari mo itong i-save bilang TXT, SRT o VTT. Hindi kailanman umaalis sa device mo ang audio mo. <a href="/fil/try/">Subukan ngayon</a>.</p>
+        </article>
+        <article class="new-card sr">
+          <h3>Kumpleto na ang lahat ng 42 wika, 35 bug ang naayos</h3>
+          <p>Isinalin na ang bawat mensahe ng app sa lahat ng 42 wika ng interface, at 35 bug ang naayos, marami sa mga ito para mapanatiling ligtas ang mga setting, history at natapos mong gawa.</p>
+        </article>
+      </div>
+      <header class="section-head sr release-gap" id="v2-1">
+        <h2>Ano ang bago sa 2.1. <span class="h2-soft">Ang app sa wika mo.</span></h2>
+        <time class="release-date" dir="ltr" translate="no" datetime="2026-10-12">2026-10-12</time>
+      </header>
+      <div class="new-grid">
+        <article class="new-card sr">
+          <h3>Ang app sa iyong wika</h3>
+          <p>May 42 wika ang mga menu, button at mensahe (39 sa macOS at Linux). Sinusunod ng app ang wika ng system mo, o pumili ka ng isa sa <em>Advanced settings</em>. Machine translation ang bawat wika maliban sa English, at may marka itong nagsasabing ganoon.</p>
+        </article>
+        <article class="new-card sr">
+          <h3>Mga label ng speaker na mapagkakatiwalaan</h3>
+          <p>Ang mga pangalan ng speaker ay umabot na ngayon hanggang sa dulo ng mahahabang recording, hindi na makakasira ng transcription ang pag-detect ng speaker, at sa tabi ng <em>Tukuyin ang mga speaker</em> maaari mong itakda kung ilang tao ang nagsasalita (2 hanggang 10) sa halip na iwanan ito sa Auto.</p>
+        </article>
+        <article class="new-card sr">
+          <h3>Mas ligtas ang iyong trabaho</h3>
+          <p>Mga transcript, export, at subtitle ay ganap na isusulat sa disk bago palitan ang lumang file, kaya hindi mag-iiwan ng walang laman na file ang isang power cut. Ang isang transcription na ang worker ay huminto pagkatapos isulat ang lahat ng file nito ay itinuturing na tapos.</p>
+        </article>
+        <article class="new-card sr">
+          <h3>Mga online feature sa bawat Mac</h3>
+          <p>Ang pag-check ng update, mga ulat ng problema, at iba pang web lookup ay hindi na mabibigo nang may <em>certificate verify failed</em>.</p>
+        </article>
+      </div>
+      <header class="section-head sr release-gap" id="v2-0">
+        <h2>Ano ang bago sa 2.0. <span class="h2-soft">Subaybayan ang progreso at ibahagi ang resulta.</span></h2>
+        <time class="release-date" dir="ltr" translate="no" datetime="2026-10-10">2026-10-10</time>
+      </header>
+      <div class="new-grid">
+        <article class="new-card sr">
+          <h3>Bilis at natitirang oras</h3>
+          <p>Ipinapakita ng tab ng Pila ng Transcription kung gaano kabilis tumakbo ang bawat transcription at halos kung gaano katagal ang natitira, halimbawa <em>mga 4.8x, 6 min na lang</em>. Nag-uulat ang result card ng bilis, model, at device kapag tapos na ang trabaho.</p>
+          <figure class="new-shot"><img src="/assets/shots/queue-640.webp" alt="Tab ng Pila ng Transcription na may column ng Bilis at natitirang oras na nagpapakita ng mga 6.8x, 2 min na lang para sa tumatakbong trabaho" width="640" height="362" loading="lazy" decoding="async"></figure>
+        </article>
+        <article class="new-card sr" id="make-subtitled-video">
+          <h3>Gumawa ng video na may subtitle</h3>
+          <p>Lagyan ng tsek sa tab ng Mag-download ng Video at ang isang link ay magiging <code>&lt;title&gt;-subbed.mp4</code> kasama ang mga subtitle na nai-burn in: i-download, i-transcribe, at i-burn in bilang isang naka-pilang trabaho na may progress at gumaganang Kanselahin. Ang download at transcript ay pinapanatili.</p>
+          <figure class="new-shot"><img src="/assets/shots/download-640.webp" alt="Tab na “Mag-download ng Video”: link ng video, folder, mga pagpipilian sa kalidad, “I-transcribe pagkatapos ng download”, “Gumawa ng video na may subtitle” at “Higit pang mga opsyon”" width="640" height="362" loading="lazy" decoding="async"></figure>
+        </article>
+        <article class="new-card sr" id="share-a-transcript-as-one-web-page">
+          <h3>Ibahagi ang isang transcript bilang isang web page</h3>
+          <p>I-save ang isang tapos na transcript bilang isang <code>.html</code> file na magbubukas sa anumang browser nang walang install at walang internet connection: mga timestamp, speaker, kabanata, at isang search box. I-click ang isang salita at magpe-play ang media mula roon.</p>
+        </article>
+        <article class="new-card sr">
+          <h3>Gumana nang offline, ginawang nakikita</h3>
+          <p>Hinaharangan ng File → Gumana nang offline ang mga online na feature at awtomatikong pagsusuri. Piliin ang <em>Suriin ang offline ngayon</em> para makasiguro. Puwedeng manatiling aktibo ang pagbabahagi sa lokal na network.</p>
+        </article>
+        <article class="new-card sr">
+          <h3>Isalin ang pananalita sa Ingles</h3>
+          <p>Isang opsyon na <em>Output: salin sa Ingles</em> ang nagbabago ng pananalitang hindi Ingles tungong subtitle sa Ingles sa isang pass, gamit ang sariling translate task ng Whisper. Nakapatay ito bilang default at hindi available para sa lahat ng engine o model.</p>
+        </article>
+        <article class="new-card sr">
+          <h3>Isang Mac na parang Mac</h3>
+          <p>Isang app menu na may Settings (Command-comma), Light at Dark na sumusunod sa macOS, ang system font, mga file na binuksan mula sa Finder o nilagay sa icon ng Dock, at isang notification kapag tapos na ang trabaho habang nasa background ang app.</p>
+        </article>
+        <article class="new-card sr">
+          <h3>Progreso ng taskbar at mga dark na title bar</h3>
+          <p>Ipinapakita ng taskbar button ang progreso, ang bilang ng mga nakapilang at tumatakbong trabaho, at kumukislap kapag tapos na ang isang trabaho. Sumusunod ang mga title bar sa Dark theme, at mananatiling maliwanag ang text sa 125% at 150% display scaling.</p>
+        </article>
+        <article class="new-card sr">
+          <h3>Isang mabilis na pagsisimula at isang sample clip</h3>
+          <p>Hihilingin ng bagong install ang iyong wika, Mabilis o Pinakamahusay na kalidad, at isang folder, at ipapakita ang laki ng model bago mag-download ng kahit ano. Papayagan ka ng isang 18-segundong public-domain clip na makakita ng tunay na transcript bago ka pumili ng sarili mong file.</p>
+        </article>
+      </div>
+      <p class="feature-more sr">Bago rin sa 2.0: Binabasa ng Text to Voice ang mga text na hanggang 100,000 karakter nang piraso-piraso, nagre-refresh ang <em>I-update ito</em> button sa video downloader nang walang administrator rights, at pumapalit ang isang tahimik na update bar sa update dialog. Wala na ang Video Tiling tab. Nasa <a href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/CHANGELOG.md" rel="noopener">changelog</a> ang lahat.</p>
+      <h2 id="v1" class="release-gap" translate="no"><bdi dir="ltr">1.x</bdi></h2>
+      <ol class="milestones">
+        <li><bdi translate="no">1.9.3</bdi> <time dir="ltr" translate="no" datetime="2026-09-27">2026-09-27</time> <span>Pag-download lang ng naka-link na video sa playlist</span></li>
+        <li><bdi translate="no">1.9.1</bdi> <time dir="ltr" translate="no" datetime="2026-09-24">2026-09-24</time> <span>Mga ayos sa pag-download ng video sa Mac app</span></li>
+        <li><bdi translate="no">1.9.0</bdi> <time dir="ltr" translate="no" datetime="2026-09-23">2026-09-23</time> <span>Pagpili ng live na model at mga handang gamiting boses</span></li>
+        <li><bdi translate="no">1.8.0</bdi> <time dir="ltr" translate="no" datetime="2026-08-23">2026-08-23</time> <span>Mga opsyonal na remote na AI tool</span></li>
+        <li><bdi translate="no">1.7.0</bdi> <time dir="ltr" translate="no" datetime="2026-08-15">2026-08-15</time> <span>Backup ng mga setting</span></li>
+        <li><bdi translate="no">1.6.0</bdi> <time dir="ltr" translate="no" datetime="2026-08-12">2026-08-12</time> <span>Live na transcription at pagbabawas ng ingay na umaangkop sa audio</span></li>
+        <li><bdi translate="no">1.5.0</bdi> <time dir="ltr" translate="no" datetime="2026-07-03">2026-07-03</time> <span>Pag-convert sa format ng oTranscribe</span></li>
+        <li><bdi translate="no">1.4.0</bdi> <time dir="ltr" translate="no" datetime="2026-06-22">2026-06-22</time> <span>Paghahanda ng Parakeet model</span></li>
+        <li><bdi translate="no">1.3.9</bdi> <time dir="ltr" translate="no" datetime="2026-06-08">2026-06-08</time> <span>Pagpili ng engine sa tab na Transcribe</span></li>
+        <li><bdi translate="no">1.3.8</bdi> <time dir="ltr" translate="no" datetime="2026-06-06">2026-06-06</time> <span>Network server at pag-convert ng transcript</span></li>
+        <li><bdi translate="no">1.3.7</bdi> <time dir="ltr" translate="no" datetime="2026-05-29">2026-05-29</time> <span>Mga ayos para maging mas matatag ang app</span></li>
+        <li><bdi translate="no">1.3.6</bdi> <time dir="ltr" translate="no" datetime="2026-05-26">2026-05-26</time> <span>Paghahanay ng mga video (inalis sa 2.0)</span></li>
+        <li><bdi translate="no">1.3.5</bdi> <time dir="ltr" translate="no" datetime="2026-05-25">2026-05-25</time> <span>Pag-pause, pagpapatuloy at pagkansela</span></li>
+        <li><bdi translate="no">1.3.4</bdi> <time dir="ltr" translate="no" datetime="2026-05-25">2026-05-25</time> <span>Mas maliit na espasyong kailangan sa disk</span></li>
+        <li><bdi translate="no">1.3.3</bdi> <time dir="ltr" translate="no" datetime="2026-05-25">2026-05-25</time> <span>Portable ZIP</span></li>
+        <li><bdi translate="no">1.3.2</bdi> <time dir="ltr" translate="no" datetime="2026-05-25">2026-05-25</time> <span>Pag-transcribe ng napiling bahagi</span></li>
+        <li><bdi translate="no">1.3.1</bdi> <time dir="ltr" translate="no" datetime="2026-05-25">2026-05-25</time> <span>Mga ayos para mas maaasahan ang app</span></li>
+        <li><bdi translate="no">1.3.0</bdi> <time dir="ltr" translate="no" datetime="2026-05-25">2026-05-25</time> <span>Mga progress bar sa pila</span></li>
+        <li><bdi translate="no">1.2.0</bdi> <time dir="ltr" translate="no" datetime="2026-05-25">2026-05-25</time> <span>Sabay-sabay na pagkilos sa mga nakapilang job</span></li>
+        <li><bdi translate="no">1.1.0</bdi> <time dir="ltr" translate="no" datetime="2026-05-25">2026-05-25</time> <span>Mga opsyonal na cookie mula sa browser</span></li>
+        <li><bdi translate="no">1.0.3</bdi> <time dir="ltr" translate="no" datetime="2026-05-23">2026-05-23</time> <span>Pag-download ng napiling bahagi</span></li>
+        <li><bdi translate="no">1.0.2</bdi> <time dir="ltr" translate="no" datetime="2026-05-23">2026-05-23</time> <span>Pagpapatuloy pagkatapos magkansela</span></li>
+        <li><bdi translate="no">1.0.1</bdi> <time dir="ltr" translate="no" datetime="2026-05-23">2026-05-23</time> <span>Unang matatag na release</span></li>
+      </ol>
+      <p class="history-link"><a href="#main">Lahat ng feature</a></p>
+    </div>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap footer-row">
+    <div class="footer-brand">
+      <a class="brand" href="/fil/" aria-label="Whisper Transcriber Suite — home"><img class="brand-logo" src="/assets/logo.svg" alt="" width="30" height="30"><span class="brand-name">Whisper Transcriber Suite</span></a>
+      <p class="muted">Pinapanatili ng iisang independent na developer. Nasa ilalim ng lisensyang BSD-3-Clause ang source code.</p>
+      <p class="muted"><a href="/fil/#contact">Makipag-ugnayan</a></p>
+      <p class="muted small mt-note">Isinalin ang pahinang ito mula sa Ingles ng makina at sinusuri ng isa pang makina. May maling pagbasa? <a href="https://github.com/Milomilo777/whisper-transcriber-suite/issues" rel="noopener">Sabihin sa amin sa GitHub</a>.</p>
+    </div>
+    <nav class="footer-nav" aria-label="Footer">
+      <a href="https://github.com/Milomilo777/whisper-transcriber-suite" rel="noopener">GitHub</a> <a href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/INSTALL.md" rel="noopener">Gabay sa pag-install</a> <a href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/CHANGELOG.md" rel="noopener">Changelog</a> <a href="https://github.com/Milomilo777/whisper-transcriber-suite/discussions" rel="noopener">Mga diskusyon</a> <a href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/SECURITY.md" rel="noopener">Seguridad</a> <a href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/LICENSE" rel="noopener">Lisensya</a> <a href="/llms.txt">llms.txt</a>
+    </nav>
+  </div>
+</footer>
+
+<script src="/js/lang.js?v=20261020a" defer></script>
+<dialog class="cinema" aria-labelledby="film-title">
+  <div><strong id="film-title"></strong><form method="dialog"><button type="submit" autofocus>Isara</button></form></div>
+</dialog>
+</body>
+</html>
