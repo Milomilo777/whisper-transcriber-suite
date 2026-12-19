@@ -84,7 +84,7 @@
 <link rel="preload" href="/assets/fonts/geist-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/assets/shots/transcribe.webp" as="image" type="image/webp" imagesrcset="/assets/shots/transcribe-640.webp 640w, /assets/shots/transcribe.webp 1180w" imagesizes="(max-width: 1080px) 72vw, 480px">
 <script src="/js/motion-init.js?v=20260927b"></script>
-<link rel="stylesheet" href="/styles.css?v=20261212reveal">
+<link rel="stylesheet" href="/styles.css?v=20261219storebadge">
 
 <script type="application/ld+json">
 {
@@ -283,6 +283,14 @@
     },
     {
       "@type": "Question",
+      "name": "Apakah aplikasi ini tersedia di Microsoft Store?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Ya. Edisi gratis untuk Windows telah lulus sertifikasi Store dari Microsoft, yang hanya berlaku untuk edisi tersebut. Edisi ini mentranskripsikan berkas lokal dan ucapan langsung menggunakan CPU. Tidak ada dukungan untuk tautan video online, akselerasi GPU, label pembicara, alat AI, atau API. Untuk mendapatkan aplikasi dengan fitur lengkap, gunakan opsi unduhan di situs web ini."
+      }
+    },
+    {
+      "@type": "Question",
       "name": "Format transkripsi apa saja yang bisa dihasilkan?",
       "acceptedAnswer": {
         "@type": "Answer",
@@ -366,7 +374,7 @@
       "name": "Bisakah saya menjaga aplikasi tetap di luar jaringan sepenuhnya?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Berkas → Kerja luring memblokir fitur online dan pemeriksaan otomatis. Pilih Verifikasi luring sekarang untuk memastikannya. Berbagi melalui jaringan lokal bisa tetap aktif. Saat online, aplikasi secara default juga memeriksa pengaturan dan pembaruan serta mengirim statistik penggunaan (Bantuan → Statistik pemakaian)."
+        "text": "Berkas → Kerja luring memblokir fitur online dan pemeriksaan otomatis. Pilih Verifikasi luring sekarang untuk memastikannya. Berbagi melalui jaringan lokal bisa tetap aktif. Saat online, aplikasi dengan fitur lengkap secara default juga memeriksa pengaturan dan pembaruan serta mengirim statistik penggunaan (Bantuan → Statistik pemakaian). Edisi Microsoft Store tidak melakukan pemeriksaan pengaturan atau pembaruan sendiri dan hanya mengirim statistik penggunaan jika Anda mengaktifkannya."
       }
     },
     {
@@ -654,154 +662,233 @@
   <section class="section whatsnew" id="whats-new" aria-labelledby="new-title">
     <div class="wrap">
       <div data-release="2.6.0">
-<header class="section-head"><h2 id="new-title">2.6.0</h2></header>
-<div class="new-grid">
-<article class="new-card" data-release-feature="recording-recovery"><h3>Rekaman terputus</h3></article>
-<article class="new-card" data-release-feature="storage-drive"><h3>Pilih drive untuk model dan berkas sementara.</h3></article>
-<article class="new-card" data-release-feature="flagged-lines"><h3>Lihat alasan suatu baris ditandai.</h3></article>
-</div>
-</div>
-      <header class="section-head sr">
-        <p class="eyebrow">Baru di 2.3</p>
+        <header class="section-head">
+          <h2 id="new-title">Apa yang baru di 2.6. <span class="h2-soft">Dari rekaman hingga subtitel akhir.</span></h2>
+        </header>
+        <div class="new-grid">
+          <article class="new-card" data-release-feature="recording-recovery">
+            <h3>Rekaman terputus</h3>
+            <p>Setelah aplikasi crash, buka <b>Langsung</b> dan cari tanggal serta durasi rekaman. Buka folder untuk melihat teks yang tersimpan atau simpan salinan audio untuk ditranskripsi.</p>
+          </article>
+          <article class="new-card" data-release-feature="storage-drive">
+            <h3>Pilih drive untuk model dan berkas sementara.</h3>
+            <p>Pilih drive di <b>Mulai cepat</b>. Untuk memindahkan berkas yang sudah ada, pilih <b>Pengaturan lanjutan → Pindahkan berkas…</b>, lalu mulai ulang aplikasi jika diminta.</p>
+          </article>
+          <article class="new-card" data-release-feature="flagged-lines">
+            <h3>Lihat alasan suatu baris ditandai.</h3>
+            <p>Arahkan kursor ke baris yang ditandai atau pilih baris itu dengan keyboard. Gunakan F8 untuk menelusuri hasil pencarian saat ini.</p>
+          </article>
+          <article class="new-card">
+            <h3>Terus merekam saat layar mati</h3>
+            <p>Aplikasi meminta komputer tetap aktif selama bekerja. Anda akan mendapat peringatan jika ada kemungkinan sebagian rekaman hilang.</p>
+          </article>
+          <article class="new-card">
+            <h3>Salin seluruh transkrip</h3>
+            <p>Pilih <b>Ekspor paragraf → Salin seluruh transkrip</b>. Salinannya mencakup nama pembicara, perubahan yang belum disimpan, dan baris yang tersembunyi oleh pencarian.</p>
+          </article>
+          <article class="new-card">
+            <h3>Atur pemisah baris subtitel</h3>
+            <p>Pratinjau dan terapkan pemisah baris pada SRT, WebVTT, dan ASS tanpa mengubah waktu tayang. Perubahan dapat dibatalkan.</p>
+          </article>
+          <article class="new-card">
+            <h3>Coba lagi dengan model yang lebih kecil</h3>
+            <p>Jika terjadi kesalahan memori, aplikasi mungkin menawarkan model Whisper yang lebih kecil. Konfirmasikan untuk memulai transkripsi baru dengan nama keluaran baru. Teks yang sudah disimpan tetap ada.</p>
+          </article>
+          <article class="new-card">
+            <h3>Lanjutkan pekerjaan yang terputus</h3>
+            <p>Aplikasi memeriksa apakah progres yang tersimpan masih cocok dengan rekaman. Jika penyimpanan berbenturan dengan berkas yang diubah di tempat lain, periksa antrean untuk menemukan transkrip yang dipulihkan.</p>
+          </article>
+        </div>
+      </div>
+      <div class="release-gap">
+        <header class="section-head">
+          <h2 id="previous-release-title">Apa yang baru di 2.5. <span class="h2-soft">Lebih banyak cara mengolah transkrip Anda.</span></h2>
+          <p class="section-lede">Pilih trek audio, pulihkan suara dari rekaman yang rusak, serta edit atau bandingkan transkrip Anda. Rilis ini juga menambahkan akses asisten AI lokal dan batas suhu GPU, serta memperbaiki lebih dari 60 bug.</p>
+        </header>
+        <div class="new-grid">
+          <article class="new-card">
+            <h3>Pilih trek audio</h3>
+            <p>Jika sebuah berkas memiliki beberapa trek audio, pilih trek yang ingin ditranskripsi, misalnya trek bahasa asli atau trek sulih suara.</p>
+          </article>
+          <article class="new-card">
+            <h3>Pulihkan audio dari berkas yang rusak</h3>
+            <p>Simpan audio yang masih dapat dibaca sebagai salinan sementara, lalu pilih apakah ingin mencoba transkripsi lagi dengan salinan tersebut.</p>
+          </article>
+          <article class="new-card">
+            <h3>Edit transkrip, urungkan dan ulangi perubahan</h3>
+            <p>Urungkan atau ulangi perubahan di penampil transkrip, pisahkan subtitel pada bagian teks yang Anda pilih, atau gabungkan subtitel berdekatan yang dapat digabungkan.</p>
+          </article>
+          <article class="new-card">
+            <h3>Baca dan ekspor paragraf</h3>
+            <p>Beralihlah ke Tampilan baca untuk melihat transkrip dalam bentuk paragraf. Simpan paragraf yang sama sebagai teks biasa atau Markdown.</p>
+          </article>
+          <article class="new-card">
+            <h3>Bandingkan hasil transkripsi ulang</h3>
+            <p>Transkripsikan berkas yang sama dengan preset lain, bandingkan kedua hasilnya secara berdampingan, lalu tandai hasil yang Anda sukai.</p>
+          </article>
+          <article class="new-card">
+            <h3>Transkripsi dengan asisten AI</h3>
+            <p>Hubungkan asisten AI yang kompatibel melalui server MCP lokal. Asisten dapat meminta Whisper Transcriber Suite untuk mentranskripsi berkas yang Anda izinkan.</p>
+          </article>
+          <article class="new-card">
+            <h3>Batasi suhu GPU</h3>
+            <p>Tetapkan batas suhu. Saat kartu grafis NVIDIA yang didukung semakin panas, aplikasi mengurangi bebannya sementara transkripsi tetap berjalan.</p>
+          </article>
+          <article class="new-card">
+            <h3>Unduhan YouTube yang diperbarui</h3>
+            <p>Pengunduh yang diperbarui lebih baik dalam mendeteksi format video dan audio yang tersedia di YouTube.</p>
+          </article>
+        </div>
+      </div>
+      <header class="section-head release-gap">
+        <h2>Apa yang baru di 2.4. <span class="h2-soft">Simpan pengaturan dan periksa subtitel Anda.</span></h2>
+      </header>
+      <div class="new-grid">
+        <article class="new-card">
+          <h3>Simpan preset dengan nama</h3>
+          <p>Simpan sekumpulan opsi transkripsi, bahasa, dan model dengan nama tertentu, lalu pilih preset tersebut untuk pekerjaan lain.</p>
+        </article>
+        <article class="new-card">
+          <h3>Periksa kualitas subtitel</h3>
+          <p>Periksa apakah ada subtitel yang sulit dibaca atau waktu tayangnya kurang tepat. Pilih salah satu temuan untuk langsung menuju subtitel terkait di penampil.</p>
+        </article>
+        <article class="new-card">
+          <h3>Batasi kecepatan unduhan</h3>
+          <p>Tetapkan batas kecepatan untuk unduhan video, audio, dan subtitel yang didukung. Aplikasi akan mengingat pilihan Anda.</p>
+        </article>
+        <article class="new-card">
+          <h3>Simpan hasil pekerjaan yang sudah selesai</h3>
+          <p>Jika transkripsi yang terputus dapat dilanjutkan, berkas yang sudah selesai tetap disimpan dan pengaturan dari transkripsi awal tetap digunakan.</p>
+        </article>
+      </div>
+      <header class="section-head sr release-gap">
         <h2 id="release-history-title">Apa yang baru di 2.3. <span class="h2-soft">Bahasa Anda, Mac Anda, aplikasi Anda yang lain.</span></h2>
-        <p class="section-lede">Tombol bahasa di atas tab, Whisper di GPU Mac dengan chip M-series, pengiriman transkrip ke Obsidian atau n8n, server bawaan yang lebih aman, dan lebih dari 107 bug diperbaiki. Di bawahnya, lihat juga fitur yang ditambahkan di 2.2, 2.1, dan 2.0.</p>
+        <p class="section-lede">Tombol bahasa di atas tab, Whisper pada GPU di Mac M-series, pengiriman transkrip ke Obsidian atau n8n, server bawaan yang lebih aman, dan lebih dari 107 bug diperbaiki.</p>
       </header>
 
       <div class="new-grid">
         <article class="new-card sr">
-          <p class="new-tag">2.3 · Semua platform</p>
           <h3>Tombol bahasa</h3>
           <p>Tombol globe di atas tab menampilkan bahasa yang sedang digunakan aplikasi dan membuka daftar semua bahasa dengan nama masing-masing dalam bahasa aslinya. Bahasa Persia, Arab, dan Ibrani kini juga berfungsi di macOS, serta bahasa Persia dan Arab di Linux.</p>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.3 · macOS</p>
           <h3>Whisper di GPU Mac</h3>
           <p>Di Mac dengan chip M-series, Whisper berjalan di chip grafis melalui MLX dari Apple. Ini dipilih secara otomatis jika model memiliki versi MLX. Pilih Faster-Whisper dalam daftar Mesin untuk menonaktifkannya.</p>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.3 · Semua platform</p>
           <h3>Kirim transkrip ke aplikasi lain</h3>
           <p>Saat tugas selesai, transkrip juga dapat disimpan sebagai catatan di vault Obsidian Anda, dan pesan singkat dapat dikirim ke alamat web seperti webhook n8n. Aktifkan di <em>Pengaturan lanjutan → Perilaku aplikasi</em>.</p>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.3 · Semua platform</p>
           <h3>Server bawaan yang lebih aman</h3>
           <p>Tautan yang dikirim ke server Akses Web / LAN diunduh melalui jalur yang dilindungi dan menolak alamat di dalam jaringan Anda. Percobaan kata sandi yang salah diperlambat setelah five kali percobaan.</p>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.3 · Semua platform</p>
           <h3>Unduhan tidak mengubah file Anda</h3>
           <p>Jika file dengan nama yang sama sudah ada di folder, unduhan baru disimpan sebagai <em>Title (1)</em> dan file lama tidak akan diubah. Judul yang sangat panjang juga tidak lagi menyebabkan unduhan gagal.</p>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.3 · Semua platform</p>
           <h3>Teks Langsung tetap aman saat aplikasi crash</h3>
           <p>Setiap kalimat yang selesai di tab Langsung ditulis ke disk sebelum ditampilkan. Jadi, crash atau pemadaman listrik sebelum Anda menyimpan tidak lagi menghilangkannya. Di Mac, tab Langsung menjelaskan izin mikrofon saat pertama kali mulai mendengarkan.</p>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.3 · Semua platform</p>
           <h3>Groq dalam satu klik</h3>
           <p>Tekan <em>Gunakan Groq</em> di <em>Pengaturan lanjutan → AI</em> dan tambahkan kunci Groq gratis Anda untuk membuat ringkasan dan terjemahan dengan model online yang cepat. Opsi <em>Kualitas terbaik</em> untuk bahasa Persia kini menggunakan model yang dilatih khusus untuk bahasa Persia.</p>
         </article>
+      </div>
+      <header class="section-head sr release-gap">
+        <h2>Apa yang baru di 2.2. <span class="h2-soft">Pilihan lebih sederhana dan model yang sesuai dengan bahasa Anda.</span></h2>
+      </header>
+      <div class="new-grid">
         <article class="new-card sr">
-          <p class="new-tag">2.2 · Semua platform</p>
           <h3>Tab Transkripsikan yang lebih sederhana</h3>
           <p>Pilih <em>Akurasi</em> (Cepat, Seimbang, atau Terbaik) dan aplikasi memilih model yang cocok untuk bahasa dan komputer Anda, lengkap dengan ukuran unduhannya. Identifikasi pembicara, stempel waktu per kata, terjemahan bahasa Inggris, rentang waktu, dan bahasa campuran ada di bawah <em>Opsi lainnya</em>. Instalasi baru dimulai dengan Large v3 Turbo: beberapa kali lebih cepat daripada Large v3 dengan akurasi yang hampir sama.</p>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.2 · Semua platform</p>
           <h3>Model yang dilatih untuk satu bahasa</h3>
           <p>Pilih bahasa Persia, Mandarin, Jepang, Jerman, Thai, Swedia, atau Ibrani dan aplikasi menyarankan model yang dibuat untuk bahasa itu, dengan angka akurasi dari penerbitnya sendiri, ukuran, dan lisensi, serta tombol <em>Gunakan</em>.</p>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.2 · Semua platform</p>
           <h3>Pakai dari ponsel Anda</h3>
           <p>Aktifkan <em>Bagikan di jaringan lokal</em> di tab Akses Web / LAN, pindai kode QR, dan kirim rekaman dari ponsel di Wi-Fi yang sama. Halamannya punya tombol seukuran jempol, dan PC yang melakukan transkripsi.</p>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.2 · Windows</p>
           <h3>Jendela kanan-ke-kiri</h3>
           <p>Dengan antarmuka bahasa Persia, Arab, atau Ibrani, tab, daftar, dialog, dan kotak centang dicerminkan sehingga jendela dibaca dari kanan. Jalur file, tautan, dan angka tetap dibaca dari kiri ke kanan.</p>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.2 · Semua platform</p>
           <h3>Dua bahasa dalam satu rekaman</h3>
           <p>Eksperimental: kotak centang di bawah <em>Opsi lainnya</em> dengan pemilih bahasa kedua, untuk audio yang berpindah antara dua bahasa. Setiap bagian ditulis dalam bahasa yang terdengar, bukan diterjemahkan ke salah satunya.</p>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.2 · Semua platform</p>
           <h3>Formulir Unduh yang ringkas</h3>
           <p>Tautan, folder, pilihan kualitas, dan centang setelah unduh muat dalam beberapa baris. Cookie login dan rentang waktu dipindahkan ke <em>Opsi lainnya</em>, yang terbuka sendiri saat rentang waktu diisi.</p>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.2 · Situs web</p>
           <h3>Coba di browser Anda</h3>
           <p>Tanpa instal: file pendek (hingga 10 menit, 5 menit di ponsel) ditranskripsikan oleh model Whisper kecil di dalam tab browser Anda, lalu Anda simpan sebagai TXT, SRT, atau VTT. Audio Anda tidak pernah meninggalkan perangkat. <a href="/id/try/">Coba sekarang</a>.</p>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.2 · Semua platform</p>
           <h3>Semua 42 bahasa lengkap, 35 bug diperbaiki</h3>
           <p>Setiap pesan aplikasi sudah diterjemahkan ke semua 42 bahasa antarmuka, dan 35 bug diperbaiki, banyak di antaranya demi menjaga pengaturan, riwayat, dan hasil kerja Anda tetap aman.</p>
         </article>
+      </div>
+      <header class="section-head sr release-gap">
+        <h2>Apa yang baru di 2.1. <span class="h2-soft">Aplikasi dalam bahasa Anda.</span></h2>
+      </header>
+      <div class="new-grid">
         <article class="new-card sr">
-          <p class="new-tag">2.1 · Semua platform</p>
           <h3>Aplikasi dalam bahasa Anda</h3>
           <p>Menu, tombol, dan pesan tersedia dalam 42 bahasa (39 di macOS dan Linux). Aplikasi mengikuti bahasa sistem Anda, atau Anda bisa memilihnya di <em>Pengaturan lanjutan</em>. Semua bahasa selain Inggris adalah terjemahan mesin dan diberi tanda sebagai terjemahan mesin.</p>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.1 · Semua platform</p>
           <h3>Label pembicara yang bisa Anda percaya</h3>
           <p>Nama pembicara kini mencapai akhir rekaman panjang, deteksi pembicara tidak lagi bisa membuat transkripsi mogok, dan di sebelah <em>Identifikasi pembicara</em> Anda dapat mengatur berapa banyak orang yang berbicara (2 hingga 10) alih-alih membiarkannya di Otomatis.</p>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.1 · Semua platform</p>
           <h3>Pekerjaan Anda lebih aman</h3>
           <p>Transkrip, ekspor, dan subtitel sepenuhnya ditulis ke disk sebelum menggantikan berkas lama, sehingga pemadaman listrik tidak dapat meninggalkan berkas kosong. Transkripsi yang pekerjanya berhenti setelah menulis semua berkasnya dihitung selesai.</p>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.1 · macOS</p>
           <h3>Fitur daring di setiap Mac</h3>
           <p>Pemeriksaan pembaruan, laporan masalah, dan pencarian web lainnya tidak lagi gagal dengan <em>certificate verify failed</em>.</p>
         </article>
+      </div>
+      <header class="section-head sr release-gap">
+        <h2>Apa yang baru di 2.0. <span class="h2-soft">Ikuti progresnya dan bagikan hasilnya.</span></h2>
+      </header>
+      <div class="new-grid">
         <article class="new-card sr">
-          <p class="new-tag">2.0 · Semua platform</p>
           <h3>Kecepatan dan waktu tersisa</h3>
           <p>Tab Antrean Transkripsi menunjukkan seberapa cepat setiap transkripsi berjalan dan kira-kira berapa lama waktu yang tersisa, misalnya <em>sekitar 4.8x, tersisa 6 menit</em>. Kartu hasil melaporkan kecepatan, model, dan perangkat saat tugas selesai.</p>
           <figure class="new-shot"><img src="/assets/shots/queue-640.webp" alt="Tab Antrean Transkripsi dengan kolom Kecepatan dan waktu tersisa yang menunjukkan sekitar 6.8x, sisa 2 menit untuk pekerjaan yang sedang berjalan" width="640" height="362" loading="lazy" decoding="async"></figure>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.0 · Semua platform</p>
           <h3>Buat video bersubtitel</h3>
           <p>Centang di tab Unduh Video dan sebuah tautan menjadi <code>&lt;title&gt;-subbed.mp4</code> dengan subtitel yang dibakar: unduh, transkripsikan, dan bakar dalam satu pekerjaan antrean dengan progres dan tombol Batal yang berfungsi. Unduhan dan transkripnya tetap disimpan.</p>
           <figure class="new-shot"><img src="/assets/shots/download-640.webp" alt="Tab “Unduh Video”: tautan video, folder, pilihan kualitas, “Transkripsikan setelah diunduh”, “Buat video bersubtitel”, dan “Opsi lainnya”" width="640" height="362" loading="lazy" decoding="async"></figure>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.0 · Semua platform</p>
           <h3>Bagikan transkrip sebagai satu halaman web</h3>
           <p>Simpan transkrip yang selesai sebagai satu berkas <code>.html</code> yang terbuka di peramban apa pun tanpa instalasi dan tanpa koneksi internet: cap waktu, pembicara, bab, dan kotak pencarian. Klik sebuah kata dan media akan diputar dari situ.</p>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.0 · Semua platform</p>
           <h3>Kerja luring, dibuat terlihat</h3>
           <p>Berkas → Kerja luring memblokir fitur online dan pemeriksaan otomatis. Pilih <em>Verifikasi luring sekarang</em> untuk memastikannya. Berbagi melalui jaringan lokal bisa tetap aktif.</p>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.0 · Semua platform</p>
           <h3>Terjemahkan ucapan ke bahasa Inggris</h3>
           <p>Opsi <em>Keluaran: terjemahan bahasa Inggris</em> mengubah ucapan non-Inggris menjadi subtitel bahasa Inggris dalam satu proses, menggunakan tugas terjemahan milik Whisper sendiri. Opsi ini nonaktif secara default dan tidak tersedia untuk setiap mesin atau model.</p>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.0 · macOS</p>
           <h3>Mac yang terasa seperti Mac</h3>
           <p>Menu aplikasi dengan Pengaturan (Command-koma), Terang dan Gelap yang mengikuti macOS, font sistem, file yang dibuka dari Finder atau dijatuhkan ke ikon Dock, dan pemberitahuan saat tugas selesai saat aplikasi berada di latar belakang.</p>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.0 · Windows</p>
           <h3>Kemajuan taskbar dan bilah judul gelap</h3>
           <p>Tombol taskbar menampilkan kemajuan, jumlah tugas yang diantrekan dan berjalan, serta berkedip saat tugas selesai. Bilah judul mengikuti tema Gelap, dan teks tetap tajam pada skala tampilan 125% dan 150%.</p>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.0 · Peluncuran pertama</p>
           <h3>Mulai cepat dan cuplikan contoh</h3>
           <p>Instalasi baru menanyakan bahasa Anda, Cepat atau Kualitas terbaik, dan sebuah folder, lalu menampilkan ukuran model sebelum apa pun diunduh. Cuplikan domain publik berdurasi 18 detik memungkinkan Anda melihat transkrip nyata sebelum memilih file Anda sendiri.</p>
         </article>
@@ -968,7 +1055,7 @@
           <p class="dl-os"><svg class="i" aria-hidden="true"><use href="#i-windows"/></svg>Windows <span class="dl-badge" data-rec-badge hidden>Disarankan untuk Anda</span></p>
           <h3>Penginstal <code>.exe</code></h3>
           <p class="dl-size" data-auto="size-installer">~241&nbsp;MB</p>
-          <p class="dl-desc">Sebagian besar orang — penginstal normal, pintasan menu Mulai, pembaruan di tempat. Aplikasi ini tidak ditandatangani kode, sehingga Windows SmartScreen mungkin memperingatkan sekali: <b>Info selengkapnya → Tetap jalankan</b>.</p>
+          <p class="dl-desc">Untuk sebagian besar pengguna — penginstal biasa, pintasan menu Mulai, pembaruan di tempat. Penginstal ini tidak ditandatangani secara digital, sehingga Windows SmartScreen mungkin menampilkan peringatan: <b>Info selengkapnya → Tetap jalankan</b>.</p>
           <a class="btn btn-primary" data-auto-href="installer" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.6.0/WhisperTranscriberSuite-Installer-Windows-v2.6.0.exe" rel="noopener"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg>Dapatkan penginstal</a>
         </article>
         <article class="dl-card sr" data-os="windows-portable" data-tilt-card>
@@ -996,6 +1083,12 @@ pip install -r requirements.txt
 python gui.py</code></pre>
           <a class="btn btn-ghost" href="https://github.com/Milomilo777/whisper-transcriber-suite#build-from-source" rel="noopener">Panduan sumber</a>
         </article>
+      </div>
+      <p class="dl-note sr">Edisi gratis untuk Windows juga tersedia di <a href="https://apps.microsoft.com/detail/9P2LJD875RBF" rel="noopener">Microsoft Store</a>. Edisi ini telah lulus sertifikasi Store dari Microsoft, tetapi fiturnya lebih sedikit: tidak mendukung tautan video online, akselerasi GPU, atau label pembicara. Untuk mendapatkan aplikasi dengan fitur lengkap, gunakan tombol unduh di atas.</p>
+      <div class="store-badge" translate="no">
+        <a href="https://apps.microsoft.com/detail/9P2LJD875RBF" rel="noopener">
+          <img src="/assets/microsoft-store.svg" alt="Microsoft Store" translate="no" width="132" height="36" loading="lazy">
+        </a>
       </div>
 
       <figure class="promo sr promo-after"><img src="/assets/promo/vise-still.webp" data-still="/assets/promo/vise-still.webp" data-anim="/assets/promo/vise.svg" alt="Animasi: kata-kata Sound in menjadi transkrip berwaktu dari dua pembicara, disimpan sebagai SRT, DOCX, dan PDF, tanpa akun dan tanpa unggahan." width="1280" height="640" loading="lazy" decoding="async"></figure>
@@ -1078,6 +1171,7 @@ python gui.py</code></pre>
         <article class="qa"><h3>Apakah Whisper Transcriber Suite gratis?</h3><div class="faq-a"><p>Ya. Aplikasi ini gratis dengan lisensi BSD-3-Clause. Unduh model saat pertama kali menggunakan aplikasi, lalu lakukan transkripsi secara offline.</p></div></article>
         <article class="qa"><h3>Apakah ia mengunggah audio atau video saya ke mana pun?</h3><div class="faq-a"><p>Secara default, file tidak diunggah. Transkripsi di cloud mengirimkan audio. <b>Berkas → Kerja luring</b> memblokir fitur online dan permintaan otomatis.</p></div></article>
         <article class="qa"><h3>Di platform apa aplikasi ini berjalan?</h3><div class="faq-a"><p>Windows, macOS dan Linux. Unduhan yang dipublikasikan adalah penginstal Windows, ZIP portabel Windows, dan DMG macOS; Linux berjalan dari sumber.</p></div></article>
+        <article class="qa"><h3>Apakah aplikasi ini tersedia di Microsoft Store?</h3><div class="faq-a"><p>Ya. Edisi gratis untuk Windows telah lulus sertifikasi Store dari Microsoft, yang hanya berlaku untuk edisi tersebut. Edisi ini mentranskripsikan berkas lokal dan ucapan langsung menggunakan CPU. Tidak ada dukungan untuk tautan video online, akselerasi GPU, label pembicara, alat AI, atau API. Untuk mendapatkan aplikasi dengan fitur lengkap, gunakan opsi unduhan di situs web ini.</p></div></article>
         <article class="qa"><h3>Format transkripsi apa saja yang bisa dihasilkan?</h3><div class="faq-a"><p><code>srt</code> <code>vtt</code> <code>ass</code> <code>tsv</code> <code>txt</code> <code>json</code> <code>lrc</code> <code>md</code> <code>docx</code> <code>pdf</code>, plus oTranscribe, ELAN, InqScribe, dan Express Scribe.</p></div></article>
         <article class="qa"><h3>Bisakah aplikasi menandai siapa yang sedang berbicara?</h3><div class="faq-a"><p>Ya — diarisasi pembicara opsional ("Identifikasi pembicara"), dengan stempel waktu per kata dan pemotongan rentang waktu.</p></div></article>
         <article class="qa"><h3>Dapatkah aplikasi ini mentranskripsikan mikrofon langsung atau audio sistem?</h3><div class="faq-a"><p>Ya, dari tab Live — mikrofon atau audio sistem, ditranskrip saat terjadi.</p></div></article>
@@ -1088,7 +1182,7 @@ python gui.py</code></pre>
         <article class="qa"><h3>Bisakah beberapa orang di jaringan yang sama menggunakannya tanpa memasangnya di setiap mesin?</h3><div class="faq-a"><p>Ya — mode akses Web/LAN mengubah mesin ini menjadi halaman transkripsi yang dapat digunakan oleh perangkat lain di jaringan.</p></div></article>
         <article class="qa"><h3>Apa yang baru di versi 2.3?</h3><div class="faq-a"><p>Tombol globe di atas tab memungkinkan Anda mengganti bahasa antarmuka. Bahasa Persia, Arab, dan Ibrani kini juga berfungsi di macOS. Di Mac dengan chip M-series, Whisper berjalan di GPU melalui MLX dari Apple. Transkrip yang sudah selesai dapat disimpan sebagai catatan Obsidian atau dikirim ke webhook seperti n8n. Server bawaan melindungi proses pengunduhan tautan dan memperlambat percobaan kata sandi yang salah. Unduhan tidak pernah menimpa file dengan nama yang sama, teks Langsung tetap tersimpan meski aplikasi mengalami crash, dan Groq dapat diakses dengan satu klik di <em>Pengaturan lanjutan → AI</em>. Lebih dari 107 bug telah diperbaiki. Versi 2.2 menghadirkan pilihan akurasi Fast, Balanced, atau Best, model yang dilatih untuk satu bahasa, akses dari ponsel melalui kode QR, jendela kanan-ke-kiri di Windows, dan <a href="/id/try/">halaman untuk mentranskripsikan file pendek di browser Anda</a>. Versi 2.1 menambahkan antarmuka dalam 42 bahasa, label pembicara yang lebih andal, dan penyimpanan yang lebih aman. Versi 2.0 menambahkan kecepatan dan sisa waktu antrean, pembuatan video bersubtitel dari tautan, transkrip sebagai satu halaman web offline, mode Work offline yang dapat diperiksa, dan terjemahan ke bahasa Inggris. Lihat <a href="#release-history-title">Apa yang baru di 2.3</a> dan <a href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/CHANGELOG.md" rel="noopener">catatan perubahan</a>.</p></div></article>
         <article class="qa"><h3>Bisakah aplikasi ini mengubah tautan video menjadi video bersubtitel?</h3><div class="faq-a"><p>Ya. Di tab Unduh Video, centang <b>Buat video bersubtitel</b>: aplikasi mengunduh video, mentranskripsinya dengan Whisper dan membakar subtitel menggunakan ffmpeg, menghasilkan berkas bernama sama dengan video beserta <code>-subbed.mp4</code>. Unduhan dan transkrip disimpan, dan <code>-subbed.mp4</code> yang ada tidak pernah diganti.</p></div></article>
-        <article class="qa"><h3>Bisakah saya menjaga aplikasi tetap di luar jaringan sepenuhnya?</h3><div class="faq-a"><p><b>Berkas → Kerja luring</b> memblokir fitur online dan pemeriksaan otomatis. Pilih <em>Verifikasi luring sekarang</em> untuk memastikannya. Berbagi melalui jaringan lokal bisa tetap aktif. Saat online, aplikasi secara default juga memeriksa pengaturan dan pembaruan serta mengirim statistik penggunaan (Bantuan → Statistik pemakaian).</p><p>Bantuan → Periksa privasi… (Log jaringan)</p></div></article>
+        <article class="qa"><h3>Bisakah saya menjaga aplikasi tetap di luar jaringan sepenuhnya?</h3><div class="faq-a"><p><b>Berkas → Kerja luring</b> memblokir fitur online dan pemeriksaan otomatis. Pilih <em>Verifikasi luring sekarang</em> untuk memastikannya. Berbagi melalui jaringan lokal bisa tetap aktif. Saat online, aplikasi dengan fitur lengkap secara default juga memeriksa pengaturan dan pembaruan serta mengirim statistik penggunaan (Bantuan → Statistik pemakaian). Edisi Microsoft Store tidak melakukan pemeriksaan pengaturan atau pembaruan sendiri dan hanya mengirim statistik penggunaan jika Anda mengaktifkannya.</p><p>Bantuan → Periksa privasi… (Log jaringan)</p></div></article>
         <article class="qa"><h3>Bagaimana cara saya menghubungi proyek?</h3><div class="faq-a"><p>Bug dan permintaan fitur ditujukan ke <a href="https://github.com/Milomilo777/whisper-transcriber-suite/issues" rel="noopener">GitHub Issues</a>, pertanyaan ke <a href="https://github.com/Milomilo777/whisper-transcriber-suite/discussions" rel="noopener">Discussions</a>, dan lainnya melalui email (alamatnya ditampilkan jika diminta di <a href="#contact">bagian Kontak</a>). Laporan keamanan melalui pelaporan kerentanan pribadi GitHub.</p></div></article>
       </div>
     </div>

@@ -82,7 +82,7 @@
 
 <link rel="preload" href="/assets/shots/transcribe.webp" as="image" type="image/webp" imagesrcset="/assets/shots/transcribe-640.webp 640w, /assets/shots/transcribe.webp 1180w" imagesizes="(max-width: 1080px) 72vw, 480px">
 <script src="/js/motion-init.js?v=20260927b"></script>
-<link rel="stylesheet" href="/styles.css?v=20261212reveal">
+<link rel="stylesheet" href="/styles.css?v=20261219storebadge">
 
 <script type="application/ld+json">
 {
@@ -281,6 +281,14 @@
     },
     {
       "@type": "Question",
+      "name": "这款应用在 Microsoft Store 上架了吗？",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "是的。一个适用于 Windows 的免费版本已通过 Microsoft 的应用商店认证，该认证仅适用于这一版本。该版本使用 CPU 转录本地文件和实时语音。不支持在线视频链接、GPU 加速、说话人标签、AI 工具或 API。若要使用完整版应用，请使用本网站的下载按钮。"
+      }
+    },
+    {
+      "@type": "Question",
       "name": "它可以生成哪些转录格式？",
       "acceptedAnswer": {
         "@type": "Answer",
@@ -364,7 +372,7 @@
       "name": "我可以让应用完全断开网络吗？",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "选择文件 → 离线工作会阻止在线功能和自动检查。选择立即验证离线状态即可确认。局域网共享可以保持开启。联网时，应用默认还会检查设置和更新，并发送使用统计数据(帮助 → 使用统计)。"
+        "text": "选择文件 → 离线工作会阻止在线功能和自动检查。选择立即验证离线状态即可确认。局域网共享可以保持开启。联网时，完整版应用默认还会检查设置和更新，并发送使用统计数据(帮助 → 使用统计)。Microsoft Store 版不会自行检查设置或更新，仅在您开启使用统计功能后才发送使用统计数据。"
       }
     },
     {
@@ -652,154 +660,233 @@
   <section class="section whatsnew" id="whats-new" aria-labelledby="new-title">
     <div class="wrap">
       <div data-release="2.6.0">
-<header class="section-head"><h2 id="new-title">2.6.0</h2></header>
-<div class="new-grid">
-<article class="new-card" data-release-feature="recording-recovery"><h3>中断的录音</h3></article>
-<article class="new-card" data-release-feature="storage-drive"><h3>选择存放模型和临时文件的驱动器。</h3></article>
-<article class="new-card" data-release-feature="flagged-lines"><h3>查看某一行被标记的原因。</h3></article>
-</div>
-</div>
-      <header class="section-head sr">
-        <p class="eyebrow">2.3 版本新功能</p>
+        <header class="section-head">
+          <h2 id="new-title">2.6 版本有哪些新功能？<span class="h2-soft">从录音到最终字幕。</span></h2>
+        </header>
+        <div class="new-grid">
+          <article class="new-card" data-release-feature="recording-recovery">
+            <h3>中断的录音</h3>
+            <p>程序崩溃后，打开<b>实时</b>，按日期和录音时长查找录音。打开文件夹查看已保存的文本，或另存一份音频用于转录。</p>
+          </article>
+          <article class="new-card" data-release-feature="storage-drive">
+            <h3>选择存放模型和临时文件的驱动器。</h3>
+            <p>在<b>快速入门</b>中选择驱动器。要移动现有文件，请选择<b>高级设置 → 移动文件…</b>，并在出现提示时重启应用。</p>
+          </article>
+          <article class="new-card" data-release-feature="flagged-lines">
+            <h3>查看某一行被标记的原因。</h3>
+            <p>将鼠标悬停在被标记的行上，或用键盘选中该行。F8 按当前搜索结果跳转。</p>
+          </article>
+          <article class="new-card">
+            <h3>屏幕关闭时继续录音</h3>
+            <p>应用运行时会请求电脑保持唤醒状态。如果录音可能有片段缺失，应用会发出警告。</p>
+          </article>
+          <article class="new-card">
+            <h3>复制完整转录文本</h3>
+            <p>选择<b>导出段落 → 复制完整转录文本</b>。复制的内容包括说话人姓名、未保存的编辑内容和因搜索而隐藏的行。</p>
+          </article>
+          <article class="new-card">
+            <h3>调整字幕换行</h3>
+            <p>在不改变字幕时间的情况下，预览并应用 SRT、WebVTT 和 ASS 字幕的换行调整。你可以撤销更改。</p>
+          </article>
+          <article class="new-card">
+            <h3>使用更小的模型重试</h3>
+            <p>遇到内存错误后，应用可能会建议改用更小的 Whisper 模型。确认后将使用新的输出名称重新开始转录，已保存的文本会保留。</p>
+          </article>
+          <article class="new-card">
+            <h3>恢复中断的工作</h3>
+            <p>应用会检查已保存的进度是否仍与录音匹配。如果保存时与在其他地方修改过的文件发生冲突，请在队列中查找恢复的转录文本。</p>
+          </article>
+        </div>
+      </div>
+      <div class="release-gap">
+        <header class="section-head">
+          <h2 id="previous-release-title">2.5 版本有哪些新功能？<span class="h2-soft">更多处理转录文本的方式。</span></h2>
+          <p class="section-lede">选择音轨、从损坏的录音中恢复声音，以及编辑或对比转录文本。本版本还新增了本地 AI 助手接入和 GPU 温度上限设置，并修复了超过 60 个错误。</p>
+        </header>
+        <div class="new-grid">
+          <article class="new-card">
+            <h3>选择音轨</h3>
+            <p>如果文件有多个音轨，可以选择要转录的音轨，例如原声轨或配音轨。</p>
+          </article>
+          <article class="new-card">
+            <h3>从损坏的文件中恢复音频</h3>
+            <p>将仍可读取的音频另存为临时副本，再决定是否用它重新尝试转录。</p>
+          </article>
+          <article class="new-card">
+            <h3>编辑转录文本时撤销和重做</h3>
+            <p>在转录文本查看器中撤销或重做更改，在选定的文字位置拆分字幕，或合并符合条件的相邻字幕。</p>
+          </article>
+          <article class="new-card">
+            <h3>阅读和导出段落</h3>
+            <p>切换到阅读视图，按段落查看转录文本。这些段落可保存为纯文本或 Markdown。</p>
+          </article>
+          <article class="new-card">
+            <h3>对比重新转录的结果</h3>
+            <p>使用另一组预设对同一文件进行转录，并排对比两次结果，再标记你更喜欢的一份。</p>
+          </article>
+          <article class="new-card">
+            <h3>借助 AI 助手进行转录</h3>
+            <p>通过本地 MCP 服务器连接兼容的 AI 助手。它可以让 Whisper Transcriber Suite 转录你允许它处理的文件。</p>
+          </article>
+          <article class="new-card">
+            <h3>限制 GPU 温度</h3>
+            <p>设置温度上限。受支持的 NVIDIA 显卡温度升高时，应用会降低显卡负载，同时继续转录。</p>
+          </article>
+          <article class="new-card">
+            <h3>YouTube 下载功能更新</h3>
+            <p>更新后的下载器能更准确地检测 YouTube 上可用的视频和音频格式。</p>
+          </article>
+        </div>
+      </div>
+      <header class="section-head release-gap">
+        <h2>2.4 版本有哪些新功能？<span class="h2-soft">保存你的设置，检查你的字幕。</span></h2>
+      </header>
+      <div class="new-grid">
+        <article class="new-card">
+          <h3>命名并保存预设</h3>
+          <p>为一组转录选项、语言和模型命名并保存，然后在其他任务中选择该预设。</p>
+        </article>
+        <article class="new-card">
+          <h3>检查字幕质量</h3>
+          <p>检查是否存在难以阅读或时间设置不佳的字幕。选择检测到的问题，即可在查看器中跳转到对应的字幕。</p>
+        </article>
+        <article class="new-card">
+          <h3>限制下载速度</h3>
+          <p>为受支持的视频、音频和字幕下载设置速度上限。应用会记住你的选择。</p>
+        </article>
+        <article class="new-card">
+          <h3>保留已完成的工作</h3>
+          <p>如果中断的转录任务可以恢复，应用会保留已完成的文件，并继续使用原任务的设置。</p>
+        </article>
+      </div>
+      <header class="section-head sr release-gap">
         <h2 id="release-history-title">2.3 版本有哪些新功能？<span class="h2-soft">你的语言、你的 Mac、你的其他应用。</span></h2>
-        <p class="section-lede">标签页上方的语言按钮、在 M 系列 Mac 的 GPU 上运行 Whisper、将转录文本发送到 Obsidian 或 n8n、更安全的内置服务器，以及超过 107 项错误修复。下方还介绍了 2.2、2.1 和 2.0 版本的新功能。</p>
+        <p class="section-lede">标签页上方新增语言按钮，可在 M-series Mac 的 GPU 上运行 Whisper，可将转录文本发送到 Obsidian 或 n8n，内置服务器更加安全，并修复了超过 107 个错误。</p>
       </header>
 
       <div class="new-grid">
         <article class="new-card sr">
-          <p class="new-tag">2.3 · 所有平台</p>
           <h3>语言切换按钮</h3>
           <p>标签页上方的地球图标按钮会显示应用当前使用的语言。点击后可打开语言列表，每种语言都以自己的名称显示。波斯语、阿拉伯语和希伯来语现在也支持 macOS，波斯语和阿拉伯语也支持 Linux。</p>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.3 · macOS</p>
           <h3>在 Mac 的 GPU 上运行 Whisper</h3>
           <p>在搭载 M 系列芯片的 Mac 上，Whisper 可通过 Apple 的 MLX 在图形芯片上运行。如果模型有 MLX 版本，应用会自动选用。要关闭此功能，请在引擎列表中选择 Faster-Whisper。</p>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.3 · 所有平台</p>
           <h3>将转录文本发送到其他应用</h3>
           <p>任务完成后，还可以将转录文本保存为 Obsidian 知识库中的笔记，并向 n8n webhook 等网络地址发送一条简短消息。在<em>高级 → 应用行为</em>中开启这些功能。</p>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.3 · 所有平台</p>
           <h3>更安全的内置服务器</h3>
           <p>发送到网页 / 局域网访问服务器的链接会经过安全检查后才下载，内部网络地址会被拒绝。密码连续输错 five 次后，后续尝试会被延缓。</p>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.3 · 所有平台</p>
           <h3>下载不会影响已有文件</h3>
           <p>如果文件夹中已有同名文件，新下载的文件会保存为 <em>标题 (1)</em>，原文件不会被修改。标题过长也不会再导致下载失败。</p>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.3 · 所有平台</p>
           <h3>程序崩溃也不会丢失的实时字幕</h3>
           <p>实时标签页中的每个完整句子都会先写入磁盘，再显示在屏幕上。因此，即使保存前程序崩溃或突然断电，也不会丢失这些内容。在 Mac 上，实时标签页首次开始收音时会说明麦克风权限要求。</p>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.3 · 所有平台</p>
           <h3>一键使用 Groq</h3>
           <p>在<em>高级 → AI</em>中点击<em>使用 Groq</em>，添加你的免费 Groq 密钥，即可使用快速在线模型生成摘要和翻译。波斯语的<em>最佳质量</em>选项现在使用专门针对波斯语训练的模型。</p>
         </article>
+      </div>
+      <header class="section-head sr release-gap">
+        <h2>2.2 版本有哪些新功能？<span class="h2-soft">更简单的选项，以及适合你所用语言的模型。</span></h2>
+      </header>
+      <div class="new-grid">
         <article class="new-card sr">
-          <p class="new-tag">2.2 · 所有平台</p>
           <h3>更简单的转录标签页</h3>
           <p>选择<em>准确度</em>（快速、均衡或最佳），应用会选出适合你的语言和电脑的模型，并显示下载大小。说话人、逐词时间戳、英语翻译、时间范围和混合语言都放在<em>更多选项</em>里。全新安装默认使用 Large v3 Turbo：速度是 Large v3 的数倍，准确度几乎相同。</p>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.2 · 所有平台</p>
           <h3>单一语言专用模型</h3>
           <p>选择波斯语、中文、日语、德语、泰语、瑞典语或希伯来语，应用会推荐专为该语言打造的模型，并显示发布方公布的准确度数据、大小和许可证，还有一个<em>使用</em>按钮。</p>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.2 · 所有平台</p>
           <h3>用手机使用</h3>
           <p>在 网页 / 局域网访问标签页里打开<em>在本地网络共享</em>，扫描 QR 码，就能用同一 Wi-Fi 下的手机发送录音。页面按钮大小适合手指点按，转录由电脑完成。</p>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.2 · Windows</p>
           <h3>从右到左的窗口</h3>
           <p>使用波斯语、阿拉伯语或希伯来语界面时，标签页、列表、对话框和复选框都会镜像，窗口从右向左阅读。路径、链接和数字仍然从左向右。</p>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.2 · 所有平台</p>
           <h3>一段录音里的两种语言</h3>
           <p>实验性功能：<em>更多选项</em>里的一个复选框和第二个语言选择器，适用于在两种语言之间切换的音频。每一段都按听到的语言书写，而不是翻译成其中一种。</p>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.2 · 所有平台</p>
           <h3>更紧凑的下载表单</h3>
           <p>链接、文件夹、画质选项和下载后的勾选项只占几行。登录 Cookie 和时间范围移到了<em>更多选项</em>里，设置了时间范围时它会自动展开。</p>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.2 · 网站</p>
           <h3>在浏览器中试用</h3>
           <p>无需安装：短文件（最长 10 分钟，手机上 5 分钟）由一个小型 Whisper 模型在你的浏览器标签页里转录，你可以保存为 TXT、SRT 或 VTT。你的音频不会离开你的设备。<a href="/zh-cn/try/">立即试用</a>。</p>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.2 · 所有平台</p>
           <h3>42 种语言全部完整，修复 35 个错误</h3>
           <p>应用的每条消息都已翻译成全部 42 种界面语言，并修复了 35 个错误，其中很多是为了保护你的设置、历史记录和已完成的工作。</p>
         </article>
+      </div>
+      <header class="section-head sr release-gap">
+        <h2>2.1 版本有哪些新功能？<span class="h2-soft">用你的语言操作应用。</span></h2>
+      </header>
+      <div class="new-grid">
         <article class="new-card sr">
-          <p class="new-tag">2.1 · 全平台</p>
           <h3>支持您的语言的应用</h3>
           <p>菜单、按钮和消息提供 42 种语言（macOS 和 Linux 上为 39 种）。应用会跟随系统语言，也可以在<em>高级设置</em>里选择。除英语外的所有语言都是机器翻译，并会标明。</p>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.1 · 全平台</p>
           <h3>值得信赖的说话人标签</h3>
           <p>说话人名称现在可覆盖至长录音的结尾，说话人检测不会再导致转录崩溃，并且在<em>识别说话人</em>旁边，您可以设置有多少人说话（2 到 10 人），而不是将其保留为自动。</p>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.1 · 全平台</p>
           <h3>您的工作更安全</h3>
           <p>转录文本、导出文件和字幕会在替换旧文件之前完全写入磁盘，因此断电不会留下空文件。如果转录任务在写入所有文件后其工作进程停止，该任务将被计为已完成。</p>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.1 · macOS</p>
           <h3>每台 Mac 上的在线功能</h3>
           <p>更新检查、问题报告和其他网络查询不再因<em>证书验证失败</em>而失败。</p>
         </article>
+      </div>
+      <header class="section-head sr release-gap">
+        <h2>2.0 版本有哪些新功能？<span class="h2-soft">跟踪进度，分享结果。</span></h2>
+      </header>
+      <div class="new-grid">
         <article class="new-card sr">
-          <p class="new-tag">2.0 · 全平台</p>
           <h3>速度和剩余时间</h3>
           <p>转录队列标签页显示每次转录的运行速度以及大致剩余时间，例如<em>约 4.8 倍速，剩 6 分钟</em>。结果卡片会在任务完成时报告速度、模型和设备。</p>
           <figure class="new-shot"><img src="/assets/shots/queue-640.webp" alt="转录队列标签页，其中的“速度和剩余时间”列显示当前运行任务为约 6.8 倍速，剩 2 分钟" width="640" height="362" loading="lazy" decoding="async"></figure>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.0 · 全平台</p>
           <h3>制作带字幕视频</h3>
           <p>在下载视频标签页上勾选此项，链接即变为烧录了字幕的 <code>&lt;title&gt;-subbed.mp4</code>：下载、转录和烧录作为一个带有进度且可正常取消的队列任务。下载的视频和转录文本会被保留。</p>
           <figure class="new-shot"><img src="/assets/shots/download-640.webp" alt="“下载视频”标签页：视频链接、文件夹、画质选择器、“下载后转录”、“制作带字幕的视频”和“更多选项”" width="640" height="362" loading="lazy" decoding="async"></figure>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.0 · 全平台</p>
           <h3>将转录文本分享为单个网页</h3>
           <p>将完成的转录文本保存为单个 <code>.html</code> 文件，无需安装或联网即可在任何浏览器中打开：包含时间戳、说话人、章节和搜索框。点击一个词，媒体就会从该处播放。</p>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.0 · 全平台</p>
           <h3>离线工作，一目了然</h3>
           <p>选择文件 → 离线工作会阻止在线功能和自动检查。选择<em>立即验证离线状态</em>即可确认。局域网共享可以保持开启。</p>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.0 · 全平台</p>
           <h3>将语音翻译为英语</h3>
           <p><em>输出：英语翻译</em>选项使用 Whisper 自带的翻译任务，一步将非英语语音转换为英语字幕。它默认关闭，并且并非适用于所有引擎或模型。</p>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.0 · macOS</p>
           <h3>一台像 Mac 的 Mac</h3>
           <p>应用菜单包含设置（Command-逗号）、跟随 macOS 的浅色和深色模式、系统字体、从访达打开或拖入 Dock 图标的文件，以及应用在后台时任务完成的通知。</p>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.0 · Windows</p>
           <h3>任务栏进度和深色标题栏</h3>
           <p>任务栏按钮会显示进度、排队中和运行中的任务数量，并在任务完成时闪烁。标题栏跟随深色主题，文本在 125% 和 150% 的显示缩放比例下依然清晰。</p>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.0 · 首次启动</p>
           <h3>快速入门和示例片段</h3>
           <p>全新安装时会询问您的语言偏好、选择快速或最佳质量以及文件夹，并在任何下载之前显示模型大小。一段 18 秒的公共领域片段让您在选择自己的文件之前就能看到真实的转录效果。</p>
         </article>
@@ -966,7 +1053,7 @@
           <p class="dl-os"><svg class="i" aria-hidden="true"><use href="#i-windows"/></svg>Windows <span class="dl-badge" data-rec-badge hidden>为您推荐</span></p>
           <h3>安装程序 <code>.exe</code></h3>
           <p class="dl-size" data-auto="size-installer">~241&nbsp;MB</p>
-          <p class="dl-desc">适合大多数用户——标准安装程序，开始菜单快捷方式，原地升级。该应用未进行代码签名，因此 Windows SmartScreen 可能会提示一次警告：<b>更多信息 → 仍要运行</b>。</p>
+          <p class="dl-desc">适合大多数用户——标准安装程序，开始菜单快捷方式，原地升级。该安装程序未进行代码签名，因此 Windows SmartScreen 可能会显示警告：<b>更多信息 → 仍要运行</b>。</p>
           <a class="btn btn-primary" data-auto-href="installer" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.6.0/WhisperTranscriberSuite-Installer-Windows-v2.6.0.exe" rel="noopener"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg>获取安装程序</a>
         </article>
         <article class="dl-card sr" data-os="windows-portable" data-tilt-card>
@@ -994,6 +1081,12 @@ pip install -r requirements.txt
 python gui.py</code></pre>
           <a class="btn btn-ghost" href="https://github.com/Milomilo777/whisper-transcriber-suite#build-from-source" rel="noopener">源码指南</a>
         </article>
+      </div>
+      <p class="dl-note sr">此外，<a href="https://apps.microsoft.com/detail/9P2LJD875RBF" rel="noopener">Microsoft Store</a> 中也提供适用于 Windows 的免费版本。该版本已通过 Microsoft 的应用商店认证，但功能较少：不支持在线视频链接、GPU 加速或说话人标签。若要使用完整版应用，请使用上方的下载按钮。</p>
+      <div class="store-badge" translate="no">
+        <a href="https://apps.microsoft.com/detail/9P2LJD875RBF" rel="noopener">
+          <img src="/assets/microsoft-store.svg" alt="Microsoft Store" translate="no" width="132" height="36" loading="lazy">
+        </a>
       </div>
 
       <figure class="promo sr promo-after"><img src="/assets/promo/vise-still.webp" data-still="/assets/promo/vise-still.webp" data-anim="/assets/promo/vise.svg" alt="动画：输入的声音变为带有时间轴的两人对话转录文本，保存为 SRT、DOCX 和 PDF，无需账号，无需上传。" width="1280" height="640" loading="lazy" decoding="async"></figure>
@@ -1076,6 +1169,7 @@ python gui.py</code></pre>
         <article class="qa"><h3>Whisper Transcriber Suite 是免费的吗？</h3><div class="faq-a"><p>是的。本应用采用 BSD-3-Clause 许可证，可免费使用。首次使用时下载模型，之后即可离线转录。</p></div></article>
         <article class="qa"><h3>它会把我的音频或视频上传到任何地方吗？</h3><div class="faq-a"><p>默认不上传文件。使用云端转录时会发送音频。选择<b>文件 → 离线工作</b>可禁用联网功能并阻止自动请求。</p></div></article>
         <article class="qa"><h3>它可以在哪些平台上运行？</h3><div class="faq-a"><p>Windows、macOS 和 Linux。已发布的下载包括 Windows 安装程序、Windows 便携版 ZIP 和 macOS DMG；Linux 从源码运行。</p></div></article>
+        <article class="qa"><h3>这款应用在 Microsoft Store 上架了吗？</h3><div class="faq-a"><p>是的。一个适用于 Windows 的免费版本已通过 Microsoft 的应用商店认证，该认证仅适用于这一版本。该版本使用 CPU 转录本地文件和实时语音。不支持在线视频链接、GPU 加速、说话人标签、AI 工具或 API。若要使用完整版应用，请使用本网站的下载按钮。</p></div></article>
         <article class="qa"><h3>它可以生成哪些转录格式？</h3><div class="faq-a"><p><code>srt</code> <code>vtt</code> <code>ass</code> <code>tsv</code> <code>txt</code> <code>json</code> <code>lrc</code> <code>md</code> <code>docx</code> <code>pdf</code>，以及 oTranscribe、ELAN、InqScribe 和 Express Scribe。</p></div></article>
         <article class="qa"><h3>它可以标记谁在说话吗？</h3><div class="faq-a"><p>是 —— 可选的说话人分离（“识别说话人”），带有逐词时间戳和时间范围裁剪。</p></div></article>
         <article class="qa"><h3>它可以转录实时麦克风或系统音频吗？</h3><div class="faq-a"><p>是，在“实时”选项卡中 —— 支持麦克风或系统音频，实时进行转录。</p></div></article>
@@ -1086,7 +1180,7 @@ python gui.py</code></pre>
         <article class="qa"><h3>同一网络上的几个人能否在不将其安装到每台机器上的情况下使用它？</h3><div class="faq-a"><p>是 —— Web/局域网访问模式可将此设备变为一个转录页面，供网络上的其他设备使用。</p></div></article>
         <article class="qa"><h3>2.3 版本有哪些新功能？</h3><div class="faq-a"><p>标签页上方新增地球图标按钮，可切换界面语言。波斯语、阿拉伯语和希伯来语现在也能在 macOS 上使用。在搭载 M 系列芯片的 Mac 上，Whisper 可通过 Apple 的 MLX 使用 GPU 运行。完成的转录文本可以保存为 Obsidian 笔记，或发送到 n8n 等 webhook。内置服务器会检查下载链接的安全性，并在密码输入错误时延缓重试。下载不会覆盖同名文件，实时字幕在程序崩溃后仍可保留，还能在<em>高级 → AI</em>中一键使用 Groq。修复了超过 107 个错误。2.2 版本带来了快速、均衡或最佳准确度选项、针对单一语言训练的模型、通过 QR 码使用手机访问、Windows 上从右向左显示的窗口，以及<a href="/zh-cn/try/">可直接在浏览器中转录短文件的网页</a>。2.1 版本新增了 42 种界面语言、可靠的说话人标记和更安全的保存方式；2.0 版本新增了队列处理速度和剩余时间显示、通过链接制作带字幕视频、将转录文本保存为单个离线网页、可检查是否生效的离线工作模式，以及翻译成英语的功能。查看<a href="#release-history-title">2.3 版本新功能</a>和<a href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/CHANGELOG.md" rel="noopener">更新日志</a>。</p></div></article>
         <article class="qa"><h3>它可以把视频链接变成带字幕的视频吗？</h3><div class="faq-a"><p>是。在“下载视频”选项卡上，勾选 <b>生成字幕视频</b>：应用下载视频，使用 Whisper 进行转录，并用 ffmpeg 将字幕烧录进去，生成一个以视频命名的文件，扩展名为 <code>-subbed.mp4</code>。下载的文件和转录文本会被保留，且永远不会替换已有的 <code>-subbed.mp4</code>。</p></div></article>
-        <article class="qa"><h3>我可以让应用完全断开网络吗？</h3><div class="faq-a"><p>选择<b>文件 → 离线工作</b>会阻止在线功能和自动检查。选择<em>立即验证离线状态</em>即可确认。局域网共享可以保持开启。联网时，应用默认还会检查设置和更新，并发送使用统计数据(帮助 → 使用统计)。</p><p>帮助 → 检查隐私…（网络日志）</p></div></article>
+        <article class="qa"><h3>我可以让应用完全断开网络吗？</h3><div class="faq-a"><p>选择<b>文件 → 离线工作</b>会阻止在线功能和自动检查。选择<em>立即验证离线状态</em>即可确认。局域网共享可以保持开启。联网时，完整版应用默认还会检查设置和更新，并发送使用统计数据(帮助 → 使用统计)。Microsoft Store 版不会自行检查设置或更新，仅在您开启使用统计功能后才发送使用统计数据。</p><p>帮助 → 检查隐私…（网络日志）</p></div></article>
         <article class="qa"><h3>我该如何联系该项目？</h3><div class="faq-a"><p>Bug 和功能请求请提交至 <a href="https://github.com/Milomilo777/whisper-transcriber-suite/issues" rel="noopener">GitHub Issues</a>，问题请发至 <a href="https://github.com/Milomilo777/whisper-transcriber-suite/discussions" rel="noopener">Discussions</a>，其他事宜请通过电子邮件联系（地址可在 <a href="#contact">联系部分</a> 中按需查看）。安全报告请通过 GitHub 的私有漏洞报告渠道提交。</p></div></article>
       </div>
     </div>

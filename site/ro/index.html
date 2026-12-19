@@ -84,7 +84,7 @@
 <link rel="preload" href="/assets/fonts/geist-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/assets/shots/transcribe.webp" as="image" type="image/webp" imagesrcset="/assets/shots/transcribe-640.webp 640w, /assets/shots/transcribe.webp 1180w" imagesizes="(max-width: 1080px) 72vw, 480px">
 <script src="/js/motion-init.js?v=20260927b"></script>
-<link rel="stylesheet" href="/styles.css?v=20261212reveal">
+<link rel="stylesheet" href="/styles.css?v=20261219storebadge">
 
 <script type="application/ld+json">
 {
@@ -283,6 +283,14 @@
     },
     {
       "@type": "Question",
+      "name": "Aplicația este disponibilă în Microsoft Store?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Da. O ediție gratuită pentru Windows a trecut de procesul de certificare al Microsoft Store, care vizează doar acea ediție. Aceasta transcrie fișiere locale și vorbirea în direct cu ajutorul CPU-ului. Nu acceptă linkuri către videoclipuri online și nu oferă accelerare GPU, etichete pentru vorbitori, instrumente AI sau API. Pentru aplicația completă, folosiți butoanele de descărcare de pe acest site."
+      }
+    },
+    {
+      "@type": "Question",
       "name": "Ce formate de transcriere poate genera?",
       "acceptedAnswer": {
         "@type": "Answer",
@@ -366,7 +374,7 @@
       "name": "Pot păstra aplicația complet deconectată de la rețea?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Fișier → Lucru offline blochează funcțiile online și verificările automate. Pentru confirmare, alege Verificați offline acum. Partajarea în rețeaua locală poate rămâne activă. Când sunteți online, în mod implicit aplicația verifică și setările și actualizările și trimite statistici de utilizare (Ajutor → Statistici de utilizare)."
+        "text": "Fișier → Lucru offline blochează funcțiile online și verificările automate. Pentru confirmare, alegeți Verificați offline acum. Partajarea în rețeaua locală poate rămâne activă. Când sunteți online, în mod implicit aplicația completă verifică și setările și actualizările și trimite statistici de utilizare (Ajutor → Statistici de utilizare). Ediția din Microsoft Store nu efectuează propriile verificări ale setărilor sau actualizărilor și trimite statistici de utilizare doar dacă activați această opțiune."
       }
     },
     {
@@ -654,154 +662,233 @@
   <section class="section whatsnew" id="whats-new" aria-labelledby="new-title">
     <div class="wrap">
       <div data-release="2.6.0">
-<header class="section-head"><h2 id="new-title">2.6.0</h2></header>
-<div class="new-grid">
-<article class="new-card" data-release-feature="recording-recovery"><h3>Înregistrări întrerupte</h3></article>
-<article class="new-card" data-release-feature="storage-drive"><h3>Alegeți o unitate pentru modele și fișierele temporare.</h3></article>
-<article class="new-card" data-release-feature="flagged-lines"><h3>Aflați de ce a fost marcat un rând.</h3></article>
-</div>
-</div>
-      <header class="section-head sr">
-        <p class="eyebrow">Noutăți în 2.3</p>
+        <header class="section-head">
+          <h2 id="new-title">Ce este nou în 2.6. <span class="h2-soft">De la înregistrare la subtitrările finale.</span></h2>
+        </header>
+        <div class="new-grid">
+          <article class="new-card" data-release-feature="recording-recovery">
+            <h3>Înregistrări întrerupte</h3>
+            <p>După o blocare, deschideți <b>Live</b> și căutați înregistrarea după dată și durată. Deschideți dosarul cu textul salvat sau salvați o copie a fișierului audio pentru transcriere.</p>
+          </article>
+          <article class="new-card" data-release-feature="storage-drive">
+            <h3>Alegeți o unitate pentru modele și fișierele temporare.</h3>
+            <p>Alegeți o unitate în <b>Pornire rapidă</b>. Pentru a muta fișierele existente, alegeți <b>Setări avansate → Mutați fișierele…</b> și reporniți aplicația dacă vi se cere.</p>
+          </article>
+          <article class="new-card" data-release-feature="flagged-lines">
+            <h3>Aflați de ce a fost marcat un rând.</h3>
+            <p>Treceți cu cursorul peste un rând marcat sau selectați-l cu tastatura. Tasta F8 permite navigarea prin rezultatele căutării curente.</p>
+          </article>
+          <article class="new-card">
+            <h3>Continuați înregistrarea cu ecranul oprit</h3>
+            <p>Aplicația îi cere computerului să nu intre în repaus cât timp lucrează. Un avertisment vă anunță dacă este posibil să lipsească fragmente din înregistrare.</p>
+          </article>
+          <article class="new-card">
+            <h3>Copiați întreaga transcriere</h3>
+            <p>Alegeți <b>Exportați paragrafele → Copiați întreaga transcriere</b>. Copia include numele vorbitorilor, modificările nesalvate și rândurile ascunse de căutare.</p>
+          </article>
+          <article class="new-card">
+            <h3>Ajustați împărțirea subtitrărilor pe rânduri</h3>
+            <p>Previzualizați și aplicați împărțirea subtitrărilor pe rânduri în SRT, WebVTT și ASS fără a modifica timpii de afișare. Puteți anula modificările.</p>
+          </article>
+          <article class="new-card">
+            <h3>Încercați din nou cu un model mai mic</h3>
+            <p>După o eroare de memorie, vi se poate propune un model Whisper mai mic. Confirmați pentru a porni o nouă transcriere cu un alt nume pentru fișierul rezultat. Textul salvat este păstrat.</p>
+          </article>
+          <article class="new-card">
+            <h3>Reluați activitatea întreruptă</h3>
+            <p>Aplicația verifică dacă progresul salvat corespunde în continuare înregistrării. Dacă la salvare apare un conflict cu modificările făcute fișierului în altă parte, verificați dacă în coada de așteptare se află o transcriere recuperată.</p>
+          </article>
+        </div>
+      </div>
+      <div class="release-gap">
+        <header class="section-head">
+          <h2 id="previous-release-title">Ce este nou în 2.5. <span class="h2-soft">Mai multe moduri de a lucra cu transcrierea.</span></h2>
+          <p class="section-lede">Alegeți o pistă audio, recuperați sunetul dintr-o înregistrare deteriorată și editați sau comparați transcrierile. Această versiune adaugă și acces local pentru asistenții AI și o limită de temperatură pentru GPU. Au fost remediate peste 60 de erori.</p>
+        </header>
+        <div class="new-grid">
+          <article class="new-card">
+            <h3>Alegeți o pistă audio</h3>
+            <p>Dacă un fișier are mai multe piste audio, alegeți-o pe cea pe care doriți să o transcrieți, de exemplu pista în limba originală sau cea dublată.</p>
+          </article>
+          <article class="new-card">
+            <h3>Recuperați sunetul din fișiere deteriorate</h3>
+            <p>Salvați într-o copie temporară sunetul care mai poate fi citit și decideți dacă doriți să încercați din nou transcrierea folosind copia.</p>
+          </article>
+          <article class="new-card">
+            <h3>Editați transcrierile cu opțiunile Anulați și Refaceți</h3>
+            <p>Folosiți Anulați sau Refaceți pentru modificările din vizualizatorul de transcriere, împărțiți o subtitrare în locul ales din text sau uniți subtitrările învecinate compatibile.</p>
+          </article>
+          <article class="new-card">
+            <h3>Citiți și exportați paragrafe</h3>
+            <p>Treceți la Mod de citire pentru a vedea transcrierea împărțită în paragrafe. Salvați aceleași paragrafe ca text simplu sau în format Markdown.</p>
+          </article>
+          <article class="new-card">
+            <h3>Comparați rezultatele unei noi transcrieri</h3>
+            <p>Transcrieți același fișier cu alt profil de setări, comparați cele două rezultate unul lângă altul și marcați-l pe cel preferat.</p>
+          </article>
+          <article class="new-card">
+            <h3>Transcrieți cu un asistent AI</h3>
+            <p>Conectați un asistent AI compatibil prin serverul MCP local. Acesta poate solicita aplicației Whisper Transcriber Suite să transcrie fișierele pentru care îi acordați permisiunea.</p>
+          </article>
+          <article class="new-card">
+            <h3>Limitați temperatura GPU</h3>
+            <p>Stabiliți o limită de temperatură. Aplicația reduce sarcina unei plăci grafice NVIDIA compatibile pe măsură ce aceasta se încălzește, fără a întrerupe transcrierea.</p>
+          </article>
+          <article class="new-card">
+            <h3>Descărcări îmbunătățite de pe YouTube</h3>
+            <p>Modulul actualizat de descărcare detectează mai bine formatele video și audio disponibile pe YouTube.</p>
+          </article>
+        </div>
+      </div>
+      <header class="section-head release-gap">
+        <h2>Ce este nou în 2.4. <span class="h2-soft">Salvați setările și verificați subtitrările.</span></h2>
+      </header>
+      <div class="new-grid">
+        <article class="new-card">
+          <h3>Salvați profiluri cu nume proprii</h3>
+          <p>Salvați sub un nume un set de opțiuni de transcriere, limba și modelul, apoi alegeți acel profil pentru altă sarcină de transcriere.</p>
+        </article>
+        <article class="new-card">
+          <h3>Verificați calitatea subtitrărilor</h3>
+          <p>Verificați dacă există subtitrări greu de citit sau prost sincronizate. Selectați o problemă detectată pentru a ajunge la subtitrarea respectivă în vizualizator.</p>
+        </article>
+        <article class="new-card">
+          <h3>Limitați viteza de descărcare</h3>
+          <p>Stabiliți o limită de viteză pentru descărcările acceptate de fișiere video, audio și subtitrări. Aplicația vă reține alegerea.</p>
+        </article>
+        <article class="new-card">
+          <h3>Păstrați lucrările finalizate</h3>
+          <p>Când o transcriere întreruptă poate fi reluată, aplicația păstrează fișierele finalizate și folosește setările sarcinii inițiale de transcriere.</p>
+        </article>
+      </div>
+      <header class="section-head sr release-gap">
         <h2 id="release-history-title">Ce este nou în 2.3. <span class="h2-soft">Limba ta, Mac-ul tău, celelalte aplicații ale tale.</span></h2>
-        <p class="section-lede">Un buton pentru limbă deasupra filelor, Whisper pe GPU-ul Mac-urilor cu cipuri din seria M, transcrieri trimise către Obsidian sau n8n, un server integrat mai sigur și peste 107 erori corectate. Mai jos găsești și noutățile din 2.2, 2.1 și 2.0.</p>
+        <p class="section-lede">Un buton pentru alegerea limbii deasupra filelor, Whisper pe GPU-ul Mac-urilor cu cipuri M-series, transcrieri trimise către Obsidian sau n8n, un server integrat mai sigur și peste 107 erori remediate.</p>
       </header>
 
       <div class="new-grid">
         <article class="new-card sr">
-          <p class="new-tag">2.3 · Toate platformele</p>
           <h3>Un buton pentru limbă</h3>
           <p>Butonul cu glob deasupra filelor arată limba în care rulează aplicația și deschide lista tuturor limbilor, fiecare afișată cu numele său propriu. Persana, araba și ebraica funcționează acum și pe macOS, iar persana și araba și pe Linux.</p>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.3 · macOS</p>
           <h3>Whisper pe GPU-ul Mac-ului</h3>
           <p>Pe un Mac cu cip din seria M, Whisper rulează pe cipul grafic prin MLX de la Apple. Această opțiune este aleasă automat când modelul are o versiune MLX. Pentru a o dezactiva, alege Faster-Whisper din lista Motor.</p>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.3 · Toate platformele</p>
           <h3>Trimite transcrierile către alte aplicații</h3>
           <p>Când o sarcină se încheie, transcrierea poate fi salvată și ca notă în spațiul tău Obsidian, iar un mesaj scurt poate fi trimis la o adresă web, precum un webhook n8n. Activează aceste opțiuni în <em>Avansate → Comportamentul aplicației</em>.</p>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.3 · Toate platformele</p>
           <h3>Un server integrat mai sigur</h3>
           <p>Linkurile trimise către serverul Acces web / LAN sunt descărcate printr-un mecanism protejat care refuză adresele din rețeaua ta. După cinci încercări cu parole greșite, verificarea parolelor este încetinită.</p>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.3 · Toate platformele</p>
           <h3>Descărcările nu modifică fișierele existente</h3>
           <p>Dacă în folder există deja un fișier cu același nume, noua descărcare este salvată ca <em>Titlu (1)</em>, iar fișierul vechi rămâne neatins. Titlurile foarte lungi nu mai provoacă eșecul descărcării.</p>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.3 · Toate platformele</p>
           <h3>Subtitrări Live păstrate după o blocare</h3>
           <p>Fiecare propoziție finalizată din fila Live este scrisă pe disc înainte să apară, astfel încât o blocare sau o pană de curent înainte de salvare nu mai duce la pierderea ei. Pe Mac, fila Live explică permisiunea pentru microfon la prima utilizare.</p>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.3 · Toate platformele</p>
           <h3>Groq cu un singur clic</h3>
           <p>Apasă <em>Folosiți Groq</em> în <em>Avansate → AI</em> și adaugă cheia ta gratuită Groq pentru rezumate și traduceri realizate cu un model online rapid. Opțiunea <em>Cea mai bună calitate</em> pentru persană folosește acum un model antrenat pentru această limbă.</p>
         </article>
+      </div>
+      <header class="section-head sr release-gap">
+        <h2>Ce este nou în 2.2. <span class="h2-soft">Opțiuni mai simple și modele pentru limba dumneavoastră.</span></h2>
+      </header>
+      <div class="new-grid">
         <article class="new-card sr">
-          <p class="new-tag">2.2 · Toate platformele</p>
           <h3>O filă Transcriere mai simplă</h3>
           <p>Alegeți <em>Acuratețea</em> (Rapid, Echilibrat sau Cel mai bun), iar aplicația alege un model potrivit pentru limba și computerul dumneavoastră, cu dimensiunea descărcării afișată. Vorbitorii, marcajele temporale pe cuvânt, traducerea în engleză, intervalul de timp și limbile mixte sunt la <em>Mai multe opțiuni</em>. Instalările noi pornesc cu Large v3 Turbo: de câteva ori mai rapid decât Large v3, cu aproape aceeași acuratețe.</p>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.2 · Toate platformele</p>
           <h3>Modele antrenate pentru o singură limbă</h3>
           <p>Alegeți persană, chineză, japoneză, germană, thailandeză, suedeză sau ebraică, iar aplicația sugerează un model creat pentru limba respectivă, cu cifrele de acuratețe ale editorului, dimensiunea și licența, plus un buton <em>Folosiți-l</em>.</p>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.2 · Toate platformele</p>
           <h3>Folosiți-o de pe telefon</h3>
           <p>Activați <em>Partajare în rețeaua locală</em> în fila Acces web / LAN, scanați codul QR și trimiteți o înregistrare de pe un telefon, pe același Wi-Fi. Pagina are butoane mari, pentru deget, iar transcrierea o face PC-ul.</p>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.2 · Windows</p>
           <h3>Fereastră de la dreapta la stânga</h3>
           <p>Cu o interfață în persană, arabă sau ebraică, filele, listele, dialogurile și casetele de bifat sunt oglindite, astfel încât fereastra se citește de la dreapta. Căile, linkurile și numerele se citesc în continuare de la stânga la dreapta.</p>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.2 · Toate platformele</p>
           <h3>Două limbi într-o singură înregistrare</h3>
           <p>Experimental: o casetă de bifat la <em>Mai multe opțiuni</em> cu un al doilea selector de limbă, pentru audio care trece de la o limbă la alta. Fiecare porțiune este scrisă în limba în care sună, nu este tradusă într-una dintre ele.</p>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.2 · Toate platformele</p>
           <h3>Un formular Descărcare compact</h3>
           <p>Linkul, folderul, opțiunile de calitate și bifele de după descărcare încap pe câteva rânduri. Cookie-urile de autentificare și intervalul de timp au fost mutate la <em>Mai multe opțiuni</em>, care se deschid singure când este setat un interval de timp.</p>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.2 · Site</p>
           <h3>Încercați în browser</h3>
           <p>Fără instalare: un fișier scurt (cel mult 10 minute, 5 pe telefon) este transcris de un model Whisper mic în fila browserului, iar dumneavoastră salvați TXT, SRT sau VTT. Sunetul dumneavoastră nu părăsește niciodată dispozitivul. <a href="/ro/try/">Încercați acum</a>.</p>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.2 · Toate platformele</p>
           <h3>Toate cele 42 de limbi complete, 35 de erori remediate</h3>
           <p>Fiecare mesaj al aplicației este tradus în toate cele 42 de limbi ale interfeței și au fost remediate 35 de erori, multe dintre ele pentru a vă ține în siguranță setările, istoricul și munca terminată.</p>
         </article>
+      </div>
+      <header class="section-head sr release-gap">
+        <h2>Ce este nou în 2.1. <span class="h2-soft">Aplicația în limba dumneavoastră.</span></h2>
+      </header>
+      <div class="new-grid">
         <article class="new-card sr">
-          <p class="new-tag">2.1 · Toate platformele</p>
           <h3>Aplicația în limba ta</h3>
           <p>Meniurile, butoanele și mesajele există în 42 de limbi (39 pe macOS și Linux). Aplicația urmează limba sistemului sau alegeți una la <em>Setări avansate</em>. Fiecare limbă în afară de engleză este o traducere automată și este marcată ca atare.</p>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.1 · Toate platformele</p>
           <h3>Etichete de vorbitor pe care vă puteți baza</h3>
           <p>Numele vorbitorilor ajung acum până la sfârșitul înregistrărilor lungi, detectarea vorbitorilor nu mai poate bloca o transcriere, iar lângă <em>Identifică vorbitorii</em> puteți stabili numărul de persoane care vorbesc (de la 2 la 10), în loc să lăsați opțiunea pe Auto.</p>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.1 · Toate platformele</p>
           <h3>Munca dumneavoastră este mai în siguranță</h3>
           <p>Transcrierile, exporturile și subtitrările sunt scrise complet pe disc înainte de a înlocui fișierul vechi, astfel încât o pană de curent nu poate lăsa un fișier gol. O transcriere al cărei proces s-a oprit după scrierea tuturor fișierelor este considerată finalizată.</p>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.1 · macOS</p>
           <h3>Funcții online pe orice Mac</h3>
           <p>Verificarea actualizărilor, rapoartele de probleme și alte interogări web nu mai eșuează cu <em>certificate verify failed</em>.</p>
         </article>
+      </div>
+      <header class="section-head sr release-gap">
+        <h2>Ce este nou în 2.0. <span class="h2-soft">Urmăriți progresul și distribuiți rezultatul.</span></h2>
+      </header>
+      <div class="new-grid">
         <article class="new-card sr">
-          <p class="new-tag">2.0 · Toate platformele</p>
           <h3>Viteză și timp rămas</h3>
           <p>Fila Coadă de transcriere arată cât de rapid rulează fiecare transcriere și cu aproximație cât timp a mai rămas, de exemplu <em>aproximativ 4.8x, 6 min rămase</em>. Cardul de rezultat afișează viteza, modelul și dispozitivul la finalizarea sarcinii.</p>
           <figure class="new-shot"><img src="/assets/shots/queue-640.webp" alt="Fila Coadă de transcriere cu o coloană Viteză și timp rămas care indică aproximativ 6.8x, 2 min rămase pentru sarcina în curs de rulare" width="640" height="362" loading="lazy" decoding="async"></figure>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.0 · Toate platformele</p>
           <h3>Creează videoclip subtitrat</h3>
           <p>Bifați opțiunea în fila Descărcare videoclipuri, iar linkul devine <code>&lt;title&gt;-subbed.mp4</code> cu subtitrările încorporate: descărcare, transcriere și încorporare ca o singură sarcină în coadă, cu progres și un buton funcțional Anulați. Descărcarea și transcrierea sunt păstrate.</p>
           <figure class="new-shot"><img src="/assets/shots/download-640.webp" alt="Fila «Descărcare videoclipuri»: linkul videoclipului, dosar, selectoare de calitate, «Transcrie după descărcare», «Creează videoclip subtitrat» și «Mai multe opțiuni»" width="640" height="362" loading="lazy" decoding="async"></figure>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.0 · Toate platformele</p>
           <h3>Partajați o transcriere ca o singură pagină web</h3>
           <p>Salvați o transcriere finalizată ca un singur fișier <code>.html</code> care se deschide în orice browser, fără instalare și fără conexiune la internet: marcaje temporale, vorbitori, capitole și o casetă de căutare. Faceți clic pe un cuvânt și redarea media începe de acolo.</p>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.0 · Toate platformele</p>
           <h3>Lucru offline, făcut vizibil</h3>
           <p>Fișier → Lucru offline blochează funcțiile online și verificările automate. Pentru confirmare, alege <em>Verificați offline acum</em>. Partajarea în rețeaua locală poate rămâne activă.</p>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.0 · Toate platformele</p>
           <h3>Traducerea vorbirii în engleză</h3>
           <p>Opțiunea <em>Ieșire: traducere în engleză</em> transformă vorbirea în alte limbi decât engleza în subtitrări în limba engleză dintr-un singur pas, folosind funcția proprie de traducere din Whisper. Aceasta este dezactivată în mod implicit și nu este disponibilă pentru toate motoarele sau modelele.</p>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.0 · macOS</p>
           <h3>Un Mac care se simte ca un Mac</h3>
           <p>Un meniu al aplicației cu Setări (Command-comma), mod luminos și întunecat care urmează macOS, fontul sistemului, fișiere deschise din Finder sau plasate pe pictograma din Dock și o notificare când o sarcină se finalizează în timp ce aplicația este în fundal.</p>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.0 · Windows</p>
           <h3>Progres în bara de activități și bare de titlu întunecate</h3>
           <p>Butonul din bara de activități arată progresul, numărul de sarcini în așteptare și în derulare, și clipește când o sarcină se finalizează. Barele de titlu respectă tema întunecată, iar textul rămâne clar la o scalare a afișajului de 125% și 150%.</p>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.0 · Prima lansare</p>
           <h3>O pornire rapidă și un clip demonstrativ</h3>
           <p>O instalare nouă vă solicită limba, Rapid sau Cea mai bună calitate, și un dosar, afișând dimensiunea modelului înainte de a descărca ceva. Un clip de 18 secunde din domeniul public vă permite să vedeți o transcriere reală înainte de a alege un fișier propriu.</p>
         </article>
@@ -968,7 +1055,7 @@
           <p class="dl-os"><svg class="i" aria-hidden="true"><use href="#i-windows"/></svg>Windows <span class="dl-badge" data-rec-badge hidden>Recomandat pentru dumneavoastră</span></p>
           <h3>Program de instalare <code>.exe</code></h3>
           <p class="dl-size" data-auto="size-installer">~241&nbsp;MB</p>
-          <p class="dl-desc">Pentru majoritatea utilizatorilor — program de instalare obișnuit, comandă rapidă în meniul Start, actualizări pe loc. Aplicația nu este semnată digital, așa că Windows SmartScreen poate afișa un avertisment o singură dată: <b>Mai multe informații → Rulați oricum</b>.</p>
+          <p class="dl-desc">Pentru majoritatea utilizatorilor — program de instalare obișnuit, comandă rapidă în meniul Start, actualizări pe loc. Acest program de instalare nu este semnat digital, așa că Windows SmartScreen poate afișa un avertisment: <b>Mai multe informații → Rulați oricum</b>.</p>
           <a class="btn btn-primary" data-auto-href="installer" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.6.0/WhisperTranscriberSuite-Installer-Windows-v2.6.0.exe" rel="noopener"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg>Descărcați programul de instalare</a>
         </article>
         <article class="dl-card sr" data-os="windows-portable" data-tilt-card>
@@ -996,6 +1083,12 @@ pip install -r requirements.txt
 python gui.py</code></pre>
           <a class="btn btn-ghost" href="https://github.com/Milomilo777/whisper-transcriber-suite#build-from-source" rel="noopener">Ghid pentru surse</a>
         </article>
+      </div>
+      <p class="dl-note sr">În <a href="https://apps.microsoft.com/detail/9P2LJD875RBF" rel="noopener">Microsoft Store</a> este disponibilă și o ediție gratuită pentru Windows. A trecut de procesul de certificare al Microsoft Store, dar are mai puține funcții: nu acceptă linkuri către videoclipuri online și nu oferă accelerare GPU sau etichete pentru vorbitori. Pentru aplicația completă, folosiți butoanele de descărcare de mai sus.</p>
+      <div class="store-badge" translate="no">
+        <a href="https://apps.microsoft.com/detail/9P2LJD875RBF" rel="noopener">
+          <img src="/assets/microsoft-store.svg" alt="Microsoft Store" translate="no" width="132" height="36" loading="lazy">
+        </a>
       </div>
 
       <figure class="promo sr promo-after"><img src="/assets/promo/vise-still.webp" data-still="/assets/promo/vise-still.webp" data-anim="/assets/promo/vise.svg" alt="Animație: cuvintele Sound in devin o transcriere sincronizată a doi vorbitori, salvată ca SRT, DOCX și PDF, fără cont și fără încărcare." width="1280" height="640" loading="lazy" decoding="async"></figure>
@@ -1078,6 +1171,7 @@ python gui.py</code></pre>
         <article class="qa"><h3>Este Whisper Transcriber Suite gratuit?</h3><div class="faq-a"><p>Da. Aplicația este gratuită și distribuită sub licența BSD-3-Clause. Descărcați modelul la prima utilizare, apoi transcrieți offline.</p></div></article>
         <article class="qa"><h3>Încarcă fișierele mele audio sau video undeva?</h3><div class="faq-a"><p>În mod implicit, fișierele nu sunt încărcate. La transcrierea în cloud se trimite sunetul. <b>Fișier → Lucru offline</b> blochează funcțiile online și solicitările automate.</p></div></article>
         <article class="qa"><h3>Pe ce platforme rulează?</h3><div class="faq-a"><p>Windows, macOS și Linux. Descărcările publicate sunt un program de instalare pentru Windows, o arhivă ZIP portabilă pentru Windows și un fișier DMG pentru macOS; Linux rulează din sursă.</p></div></article>
+        <article class="qa"><h3>Aplicația este disponibilă în Microsoft Store?</h3><div class="faq-a"><p>Da. O ediție gratuită pentru Windows a trecut de procesul de certificare al Microsoft Store, care vizează doar acea ediție. Aceasta transcrie fișiere locale și vorbirea în direct cu ajutorul CPU-ului. Nu acceptă linkuri către videoclipuri online și nu oferă accelerare GPU, etichete pentru vorbitori, instrumente AI sau API. Pentru aplicația completă, folosiți butoanele de descărcare de pe acest site.</p></div></article>
         <article class="qa"><h3>Ce formate de transcriere poate genera?</h3><div class="faq-a"><p><code>srt</code> <code>vtt</code> <code>ass</code> <code>tsv</code> <code>txt</code> <code>json</code> <code>lrc</code> <code>md</code> <code>docx</code> <code>pdf</code>, plus oTranscribe, ELAN, InqScribe și Express Scribe.</p></div></article>
         <article class="qa"><h3>Poate eticheta cine vorbește?</h3><div class="faq-a"><p>Da — diarizare opțională a vorbitorilor („Identifică vorbitorii”), cu marcaje temporale pentru fiecare cuvânt și decupare pe intervale de timp.</p></div></article>
         <article class="qa"><h3>Poate transcrie live un microfon sau sunetul de sistem?</h3><div class="faq-a"><p>Da, din fila Live — un microfon sau sunetul sistemului, transcrise în timp real.</p></div></article>
@@ -1088,7 +1182,7 @@ python gui.py</code></pre>
         <article class="qa"><h3>Pot mai multe persoane din aceeași rețea să o folosească fără a o instala pe fiecare computer?</h3><div class="faq-a"><p>Da — modul de acces Web/LAN transformă acest computer într-o pagină de transcriere pe care o pot utiliza și celelalte dispozitive din rețea.</p></div></article>
         <article class="qa"><h3>Ce este nou în versiunea 2.3?</h3><div class="faq-a"><p>Un buton cu glob deasupra filelor schimbă limba interfeței, iar persana, araba și ebraica funcționează acum și pe macOS. Pe Mac-urile cu cipuri din seria M, Whisper rulează pe GPU prin MLX de la Apple. Transcrierile finalizate pot fi salvate ca note în Obsidian sau trimise către un webhook precum n8n. Serverul integrat protejează descărcările din linkuri și încetinește încercările repetate cu parole greșite. O descărcare nu suprascrie niciodată un fișier cu același nume, subtitrările Live se păstrează după o blocare, iar Groq este disponibil cu un singur clic în <em>Avansate → AI</em>. Au fost corectate peste 107 erori. Versiunea 2.2 a adus nivelurile de precizie Fast, Balanced sau Best, modele antrenate pentru o singură limbă, acces de pe telefon prin cod QR, o fereastră orientată de la dreapta la stânga pe Windows și o <a href="/ro/try/">pagină care transcrie un fișier scurt direct în browser</a>. Versiunea 2.1 a adăugat interfața în 42 de limbi, identificarea fiabilă a vorbitorilor și salvarea mai sigură. Versiunea 2.0 a adăugat viteza și timpul rămas pentru coadă, videoclipuri subtitrate dintr-un link, transcrieri salvate ca o singură pagină web offline, un mod Lucru offline care poate fi verificat și traducerea în engleză. Vezi <a href="#release-history-title">noutățile din 2.3</a> și <a href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/CHANGELOG.md" rel="noopener">jurnalul modificărilor</a>.</p></div></article>
         <article class="qa"><h3>Poate transforma un link video într-un videoclip cu subtitrări?</h3><div class="faq-a"><p>Da. În fila Descărcare videoclipuri, bifați <b>Creează videoclip subtitrat</b>: aplicația descarcă videoclipul, îl transcrie cu Whisper și încorporează subtitrările cu ffmpeg, generând un fișier denumit după videoclip cu <code>-subbed.mp4</code>. Descărcarea și transcrierea sunt păstrate, iar un <code>-subbed.mp4</code> existent nu este înlocuit niciodată.</p></div></article>
-        <article class="qa"><h3>Pot păstra aplicația complet deconectată de la rețea?</h3><div class="faq-a"><p><b>Fișier → Lucru offline</b> blochează funcțiile online și verificările automate. Pentru confirmare, alege <em>Verificați offline acum</em>. Partajarea în rețeaua locală poate rămâne activă. Când sunteți online, în mod implicit aplicația verifică și setările și actualizările și trimite statistici de utilizare (Ajutor → Statistici de utilizare).</p><p>Ajutor → Verificați confidențialitatea… (Jurnal de rețea)</p></div></article>
+        <article class="qa"><h3>Pot păstra aplicația complet deconectată de la rețea?</h3><div class="faq-a"><p><b>Fișier → Lucru offline</b> blochează funcțiile online și verificările automate. Pentru confirmare, alegeți <em>Verificați offline acum</em>. Partajarea în rețeaua locală poate rămâne activă. Când sunteți online, în mod implicit aplicația completă verifică și setările și actualizările și trimite statistici de utilizare (Ajutor → Statistici de utilizare). Ediția din Microsoft Store nu efectuează propriile verificări ale setărilor sau actualizărilor și trimite statistici de utilizare doar dacă activați această opțiune.</p><p>Ajutor → Verificați confidențialitatea… (Jurnal de rețea)</p></div></article>
         <article class="qa"><h3>Cum pot contacta proiectul?</h3><div class="faq-a"><p>Raportările de erori și propunerile de funcționalități se trimit pe <a href="https://github.com/Milomilo777/whisper-transcriber-suite/issues" rel="noopener">GitHub Issues</a>, întrebările pe <a href="https://github.com/Milomilo777/whisper-transcriber-suite/discussions" rel="noopener">Discussions</a>, iar orice altceva prin e-mail (adresa este afișată la cerere în <a href="#contact">secțiunea Contact</a>). Rapoartele de securitate se transmit prin sistemul privat de raportare a vulnerabilităților de pe GitHub.</p></div></article>
       </div>
     </div>

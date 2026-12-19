@@ -209,3 +209,17 @@ def test_release_page_cli_refuses_optimized_python():
                             capture_output=True, text=True, timeout=60)
     assert result.returncode != 0, "release-page checks passed with their asserts optimized away"
     assert "PASS" not in result.stdout
+
+
+@pytest.mark.parametrize("heading", [
+    '2.6.0',
+    'What\'s new in 2.6. <span class="h2-soft">From recording to final subtitles.</span>',
+    'Neu in 2.5. <span class="h2-soft">Text</span>',
+    'Neu in 12.6. <span class="h2-soft">Text</span>',
+])
+def test_translated_release_heading_needs_its_own_text_and_version(heading):
+    html = (ROOT / "site/de/index.html").read_text(encoding="utf-8")
+    title = re.search(r'<h2 id="new-title">.*?</h2>', html)[0]
+    damaged = html.replace(title, f'<h2 id="new-title">{heading}</h2>', 1)
+    with pytest.raises(AssertionError, match="wrong release heading: de"):
+        check_page(damaged, "de", ROOT / "site", Path("de/index.html"))

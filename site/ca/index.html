@@ -84,7 +84,7 @@
 <link rel="preload" href="/assets/fonts/geist-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/assets/shots/transcribe.webp" as="image" type="image/webp" imagesrcset="/assets/shots/transcribe-640.webp 640w, /assets/shots/transcribe.webp 1180w" imagesizes="(max-width: 1080px) 72vw, 480px">
 <script src="/js/motion-init.js?v=20260927b"></script>
-<link rel="stylesheet" href="/styles.css?v=20261212reveal">
+<link rel="stylesheet" href="/styles.css?v=20261219storebadge">
 
 <script type="application/ld+json">
 {
@@ -283,6 +283,14 @@
     },
     {
       "@type": "Question",
+      "name": "L'aplicació està disponible a Microsoft Store?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Sí. Una edició gratuïta per a Windows ha superat el procés de certificació de la botiga de Microsoft, que només cobreix aquesta edició. Transcriu fitxers locals i veu en directe amb la CPU. No admet enllaços a vídeos en línia, acceleració amb GPU, etiquetes de parlant, eines d'IA ni API. Per obtenir l'aplicació completa, utilitza els botons de baixada d'aquest lloc web."
+      }
+    },
+    {
+      "@type": "Question",
       "name": "Quins formats de transcripció pot produir?",
       "acceptedAnswer": {
         "@type": "Answer",
@@ -366,7 +374,7 @@
       "name": "Puc mantenir l'aplicació completament fora de la xarxa?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Fitxer → Treballa sense connexió bloqueja les funcions en línia i les comprovacions automàtiques. Per comprovar-ho, tria Verifica ara el mode sense connexió. Pots mantenir actiu l'ús compartit a la xarxa local. Quan hi ha connexió, per defecte l’aplicació també comprova la configuració i les actualitzacions i envia estadístiques d’ús (Ajuda → Estadístiques d'ús)."
+        "text": "Fitxer → Treballa sense connexió bloqueja les funcions en línia i les comprovacions automàtiques. Per comprovar-ho, tria Verifica ara el mode sense connexió. Pots mantenir actiu l'ús compartit a la xarxa local. Quan hi ha connexió, per defecte l’aplicació completa també comprova la configuració i les actualitzacions i envia estadístiques d’ús (Ajuda → Estadístiques d'ús). L'edició de Microsoft Store no fa comprovacions pròpies de la configuració ni de les actualitzacions i només envia estadístiques d'ús si les actives."
       }
     },
     {
@@ -654,154 +662,233 @@
   <section class="section whatsnew" id="whats-new" aria-labelledby="new-title">
     <div class="wrap">
       <div data-release="2.6.0">
-<header class="section-head"><h2 id="new-title">2.6.0</h2></header>
-<div class="new-grid">
-<article class="new-card" data-release-feature="recording-recovery"><h3>Enregistraments interromputs</h3></article>
-<article class="new-card" data-release-feature="storage-drive"><h3>Tria una unitat per als models i els fitxers temporals.</h3></article>
-<article class="new-card" data-release-feature="flagged-lines"><h3>Consulta per què s’ha marcat una línia.</h3></article>
-</div>
-</div>
-      <header class="section-head sr">
-        <p class="eyebrow">Novetats de la versió 2.3</p>
+        <header class="section-head">
+          <h2 id="new-title">Què hi ha de nou a la versió 2.6. <span class="h2-soft">De l’enregistrament als subtítols finals.</span></h2>
+        </header>
+        <div class="new-grid">
+          <article class="new-card" data-release-feature="recording-recovery">
+            <h3>Enregistraments interromputs</h3>
+            <p>Després d’una fallada, obre <b>En directe</b> i cerca la data i la durada de l’enregistrament. Obre la carpeta per trobar el text desat o desa una còpia de l’àudio per transcriure’l.</p>
+          </article>
+          <article class="new-card" data-release-feature="storage-drive">
+            <h3>Tria una unitat per als models i els fitxers temporals.</h3>
+            <p>Tria una unitat a <b>Inici ràpid</b>. Per moure els fitxers existents, tria <b>Configuració avançada → Mou els fitxers…</b> i reinicia l’aplicació si t’ho demana.</p>
+          </article>
+          <article class="new-card" data-release-feature="flagged-lines">
+            <h3>Consulta per què s’ha marcat una línia.</h3>
+            <p>Passa el cursor per sobre d’una línia marcada o selecciona-la amb el teclat. F8 segueix els resultats de la cerca actual.</p>
+          </article>
+          <article class="new-card">
+            <h3>Continua enregistrant amb la pantalla apagada</h3>
+            <p>L’aplicació demana a l’ordinador que no entri en repòs mentre treballa. Un avís t’indica si pot faltar alguna part de l’enregistrament.</p>
+          </article>
+          <article class="new-card">
+            <h3>Copia tota la transcripció</h3>
+            <p>Tria <b>Exporta paràgrafs → Copia tota la transcripció</b>. La còpia inclou els noms dels parlants, els canvis que encara no has desat i les línies ocultes per la cerca.</p>
+          </article>
+          <article class="new-card">
+            <h3>Ajusta els salts de línia dels subtítols</h3>
+            <p>Previsualitza i aplica salts de línia en fitxers SRT, WebVTT i ASS sense canviar els temps dels subtítols. Pots desfer els canvis.</p>
+          </article>
+          <article class="new-card">
+            <h3>Torna-ho a provar amb un model més petit</h3>
+            <p>Després d’un error de memòria, l’aplicació et pot oferir un model de Whisper més petit. Confirma-ho per iniciar una nova transcripció amb un nom de sortida nou. El text que ja has desat es conserva.</p>
+          </article>
+          <article class="new-card">
+            <h3>Reprèn les tasques interrompudes</h3>
+            <p>L’aplicació comprova que el progrés desat encara coincideixi amb l’enregistrament. Si hi ha un conflicte en desar amb un fitxer modificat en un altre lloc, cerca una transcripció recuperada a la cua de tasques.</p>
+          </article>
+        </div>
+      </div>
+      <div class="release-gap">
+        <header class="section-head">
+          <h2 id="previous-release-title">Què hi ha de nou a la versió 2.5. <span class="h2-soft">Més maneres de treballar amb la teva transcripció.</span></h2>
+          <p class="section-lede">Tria una pista d’àudio, recupera el so d’un enregistrament malmès i edita o compara les teves transcripcions. Aquesta versió també permet accedir a l’aplicació mitjançant assistents d’IA en local i limitar la temperatura de la GPU, i corregeix més de 60 errors.</p>
+        </header>
+        <div class="new-grid">
+          <article class="new-card">
+            <h3>Tria una pista d’àudio</h3>
+            <p>Si un fitxer té diverses pistes d’àudio, tria la que vulguis transcriure, com ara la de l’idioma original o una pista doblada.</p>
+          </article>
+          <article class="new-card">
+            <h3>Recupera l’àudio de fitxers malmesos</h3>
+            <p>Desa l’àudio que encara es pot llegir en una còpia temporal i decideix si vols intentar transcriure’l de nou.</p>
+          </article>
+          <article class="new-card">
+            <h3>Edita transcripcions i desfés o refés canvis</h3>
+            <p>Desfés o refés canvis al visor de transcripcions, divideix un subtítol al punt del text que triïs o uneix subtítols consecutius compatibles.</p>
+          </article>
+          <article class="new-card">
+            <h3>Llegeix i exporta paràgrafs</h3>
+            <p>Canvia a la Vista de lectura per veure la transcripció en paràgrafs. Desa aquests mateixos paràgrafs com a text sense format o en Markdown.</p>
+          </article>
+          <article class="new-card">
+            <h3>Compara una nova transcripció</h3>
+            <p>Transcriu el mateix fitxer amb un altre perfil predefinit, compara els dos resultats l’un al costat de l’altre i marca el que prefereixis.</p>
+          </article>
+          <article class="new-card">
+            <h3>Transcriu amb un assistent d’IA</h3>
+            <p>Connecta un assistent d’IA compatible a través del servidor MCP local. Pot demanar a Whisper Transcriber Suite que transcrigui els fitxers que autoritzis.</p>
+          </article>
+          <article class="new-card">
+            <h3>Limita la temperatura de la GPU</h3>
+            <p>Estableix un límit de temperatura. L’aplicació redueix la càrrega de les targetes gràfiques NVIDIA compatibles a mesura que s’escalfen, mentre la transcripció continua.</p>
+          </article>
+          <article class="new-card">
+            <h3>Descàrregues de YouTube actualitzades</h3>
+            <p>El programa de descàrrega actualitzat detecta millor quins formats de vídeo i d’àudio estan disponibles a YouTube.</p>
+          </article>
+        </div>
+      </div>
+      <header class="section-head release-gap">
+        <h2>Què hi ha de nou a la versió 2.4. <span class="h2-soft">Desa la teva configuració i comprova els subtítols.</span></h2>
+      </header>
+      <div class="new-grid">
+        <article class="new-card">
+          <h3>Desa perfils predefinits amb un nom</h3>
+          <p>Desa un conjunt d’opcions de transcripció, l’idioma i el model amb un nom, i tria aquest perfil predefinit per a una altra tasca.</p>
+        </article>
+        <article class="new-card">
+          <h3>Revisa la qualitat dels subtítols</h3>
+          <p>Comprova si hi ha subtítols difícils de llegir o amb una sincronització deficient. Selecciona un problema detectat per saltar directament al subtítol corresponent al visor.</p>
+        </article>
+        <article class="new-card">
+          <h3>Limita la velocitat de descàrrega</h3>
+          <p>Estableix un límit de velocitat per a les descàrregues compatibles de vídeos, àudio i subtítols. L’aplicació recorda la teva tria.</p>
+        </article>
+        <article class="new-card">
+          <h3>Conserva la feina acabada</h3>
+          <p>Quan es pot reprendre una transcripció interrompuda, l’aplicació conserva els fitxers completats i utilitza la configuració de la tasca original.</p>
+        </article>
+      </div>
+      <header class="section-head sr release-gap">
         <h2 id="release-history-title">Què hi ha de nou a la versió 2.3. <span class="h2-soft">El teu idioma, el teu Mac, les teves altres aplicacions.</span></h2>
-        <p class="section-lede">Un botó d'idioma a sobre de les pestanyes, Whisper a la GPU dels Mac amb xips de la sèrie M, transcripcions enviades a Obsidian o n8n, un servidor integrat més segur i més de 107 errors corregits. A continuació, les novetats de les versions 2.2, 2.1 i 2.0.</p>
+        <p class="section-lede">Un botó d’idioma a sobre de les pestanyes, Whisper a la GPU dels Mac M-series, enviament de transcripcions a Obsidian o n8n, un servidor integrat més segur i més de 107 errors corregits.</p>
       </header>
 
       <div class="new-grid">
         <article class="new-card sr">
-          <p class="new-tag">2.3 · Totes les plataformes</p>
           <h3>Un botó d'idioma</h3>
           <p>Un botó amb forma de globus a sobre de les pestanyes mostra l'idioma actual de l'aplicació i obre una llista de tots els idiomes, cadascun amb el seu nom propi. Ara el persa, l'àrab i l'hebreu també funcionen a macOS, i el persa i l'àrab a Linux.</p>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.3 · macOS</p>
           <h3>Whisper a la GPU del Mac</h3>
           <p>En un Mac amb un xip de la sèrie M, Whisper funciona amb el processador gràfic mitjançant MLX d'Apple. S'activa automàticament quan el model té una versió MLX. Per desactivar-ho, tria Faster-Whisper a la llista Motor.</p>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.3 · Totes les plataformes</p>
           <h3>Envia transcripcions a altres aplicacions</h3>
           <p>Quan acaba una tasca, també pots desar la transcripció com una nota al teu espai d'Obsidian i enviar un missatge breu a una adreça web, com ara un webhook de n8n. Activa aquestes opcions a <em>Avançat → Comportament de l'aplicació</em>.</p>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.3 · Totes les plataformes</p>
           <h3>Un servidor integrat més segur</h3>
           <p>Els enllaços enviats al servidor d'Accés web / LAN es descarreguen mitjançant un sistema protegit que rebutja les adreces de la teva xarxa interna. Després de five intents amb contrasenyes incorrectes, els intents següents s'alenteixen.</p>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.3 · Totes les plataformes</p>
           <h3>Les descàrregues respecten els teus fitxers</h3>
           <p>Si ja hi ha un fitxer amb el mateix nom a la carpeta, la descàrrega nova es desa com a <em>Títol (1)</em> i el fitxer anterior no es modifica mai. Els títols molt llargs tampoc fan que falli la descàrrega.</p>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.3 · Totes les plataformes</p>
           <h3>Subtítols en directe que sobreviuen a una fallada</h3>
           <p>Cada frase acabada a la pestanya En directe s'escriu al disc abans d'aparèixer a la pantalla. Així, si l'aplicació falla o es talla el corrent abans de desar, ja no es perd. En un Mac, la pestanya En directe explica el permís del micròfon la primera vegada que comença a escoltar.</p>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.3 · Totes les plataformes</p>
           <h3>Groq amb un sol clic</h3>
           <p>Prem <em>Fes servir Groq</em> a <em>Avançat → AI</em> i afegeix la teva clau gratuïta de Groq per crear resums i traduccions amb un model en línia ràpid. L'opció <em>Màxima qualitat</em> per al persa ara fa servir un model entrenat per a aquest idioma.</p>
         </article>
+      </div>
+      <header class="section-head sr release-gap">
+        <h2>Què hi ha de nou a la versió 2.2. <span class="h2-soft">Opcions més senzilles i models per al teu idioma.</span></h2>
+      </header>
+      <div class="new-grid">
         <article class="new-card sr">
-          <p class="new-tag">2.2 · Totes les plataformes</p>
           <h3>Una pestanya Transcriu més senzilla</h3>
           <p>Tria la <em>Precisió</em> (Ràpid, Equilibrat o Millor) i l'aplicació escull un model adequat per al teu idioma i el teu ordinador, amb la mida de baixada a la vista. Parlants, marques de temps per paraula, traducció a l'anglès, interval de temps i idiomes barrejats són a <em>Més opcions</em>. Les instal·lacions noves comencen amb Large v3 Turbo: diverses vegades més ràpid que Large v3 amb una precisió gairebé igual.</p>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.2 · Totes les plataformes</p>
           <h3>Models entrenats per a un sol idioma</h3>
           <p>Tria persa, xinès, japonès, alemany, tailandès, suec o hebreu i l'aplicació et suggereix un model creat per a aquest idioma, amb les xifres de precisió del seu editor, la mida, la llicència i un botó <em>Fes-lo servir</em>.</p>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.2 · Totes les plataformes</p>
           <h3>Fes-lo servir des del mòbil</h3>
           <p>Activa <em>Comparteix a la xarxa local</em> a la pestanya Accés web / LAN, escaneja el codi QR i envia un enregistrament des d'un mòbil connectat a la mateixa xarxa Wi-Fi. La pàgina té botons grans, fàcils de tocar, i l'ordinador s'encarrega de transcriure.</p>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.2 · Windows</p>
           <h3>Finestra de dreta a esquerra</h3>
           <p>Amb una interfície en persa, àrab o hebreu, les pestanyes, llistes, diàlegs i caselles es reflecteixen perquè la finestra es llegeixi de dreta a esquerra. Les rutes, els enllaços i els números continuen llegint-se d'esquerra a dreta.</p>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.2 · Totes les plataformes</p>
           <h3>Dos idiomes en un mateix enregistrament</h3>
           <p>Experimental: una casella a <em>Més opcions</em> amb un segon selector d'idioma, per a l'àudio que canvia entre dos idiomes. Cada fragment s'escriu en l'idioma en què sona, en lloc de traduir-se a un dels dos.</p>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.2 · Totes les plataformes</p>
           <h3>Un formulari de baixada compacte</h3>
           <p>L'enllaç, la carpeta, les opcions de qualitat i les caselles de després de la baixada caben en unes poques línies. Les galetes d'inici de sessió i l'interval de temps han passat a <em>Més opcions</em>, que s'obre sol quan hi ha un interval definit.</p>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.2 · Web</p>
           <h3>Prova-ho al navegador</h3>
           <p>Sense instal·lar: un fitxer curt (fins a 10 minuts, 5 al mòbil) el transcriu un petit model de Whisper dins la pestanya del teu navegador, i deses el TXT, l'SRT o el VTT. El teu àudio no surt mai del teu dispositiu. <a href="/ca/try/">Prova-ho ara</a>.</p>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.2 · Totes les plataformes</p>
           <h3>Els 42 idiomes complets, 35 errors corregits</h3>
           <p>Tots els missatges de l'aplicació estan traduïts als 42 idiomes de la interfície i s'han corregit 35 errors, molts per mantenir segurs els teus ajustos, el teu historial i la feina acabada.</p>
         </article>
+      </div>
+      <header class="section-head sr release-gap">
+        <h2>Què hi ha de nou a la versió 2.1. <span class="h2-soft">L’aplicació en el teu idioma.</span></h2>
+      </header>
+      <div class="new-grid">
         <article class="new-card sr">
-          <p class="new-tag">2.1 · Totes les plataformes</p>
           <h3>L'aplicació en el teu idioma</h3>
           <p>Els menús, botons i missatges són en 42 idiomes (39 a macOS i Linux). L'aplicació segueix l'idioma del teu sistema, o en pots triar un a <em>Configuració avançada</em>. Tots els idiomes tret de l'anglès són traduccions automàtiques i estan marcats com a tals.</p>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.1 · Totes les plataformes</p>
           <h3>Etiquetes de parlant en les quals pots confiar</h3>
           <p>Els noms dels parlants ara arriben al final de gravacions llargues, la detecció de parlants ja no pot penjar una transcripció, i al costat de <em>Identifica els parlants</em> pots configurar quanta gent parla (de 2 a 10) en lloc de deixar-ho en Auto.</p>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.1 · Totes les plataformes</p>
           <h3>El teu treball està més segur</h3>
           <p>Les transcripcions, les exportacions i els subtítols s'escriuen completament al disc abans que substitueixin l'antic fitxer, de manera que un tall de corrent no pot deixar un arxiu buit. Una transcripció d'un treballador que s'ha aturat un cop escrits tots els seus fitxers es considera finalitzada.</p>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.1 · macOS</p>
           <h3>Funcions en línia a cada Mac</h3>
           <p>La comprovació d'actualitzacions, els informes de problemes i d'altres cerques web ja no fallen amb <em>certificate verify failed</em>.</p>
         </article>
+      </div>
+      <header class="section-head sr release-gap">
+        <h2>Què hi ha de nou a la versió 2.0. <span class="h2-soft">Segueix el progrés i comparteix el resultat.</span></h2>
+      </header>
+      <div class="new-grid">
         <article class="new-card sr">
-          <p class="new-tag">2.0 · Totes les plataformes</p>
           <h3>Velocitat i temps restant</h3>
           <p>La pestanya Cua de transcripció mostra la velocitat d'execució de cada transcripció i, aproximadament, el temps que li queda, per exemple <em>al voltant de 4.8x, queden 6 min</em>. La targeta de resultat informa de la velocitat, el model i el dispositiu en el moment que la feina s'ha acabat.</p>
           <figure class="new-shot"><img src="/assets/shots/queue-640.webp" alt="Pestanya Cua de transcripció amb una columna de Velocitat i temps restant que mostra aproximadament 6.8x, 2 minuts per al treball en execució" width="640" height="362" loading="lazy" decoding="async"></figure>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.0 · Totes les plataformes</p>
           <h3>Crea un vídeo subtitulat</h3>
           <p>Marca-ho a la pestanya Baixa vídeos i un enllaç es converteix en un <code>&lt;title&gt;-subbed.mp4</code> amb els subtítols incrustats: baixa, transcriu i incrusta en una sola feina a la cua amb progrés i un Cancel·la funcional. Es mantenen la baixada i la transcripció.</p>
           <figure class="new-shot"><img src="/assets/shots/download-640.webp" alt="Pestanya «Baixa vídeos»: enllaç del vídeo, carpeta, selectors de qualitat, «Transcriu després de baixar», «Crea un vídeo subtitulat» i «Més opcions»" width="640" height="362" loading="lazy" decoding="async"></figure>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.0 · Totes les plataformes</p>
           <h3>Comparteix una transcripció com a pàgina web</h3>
           <p>Desa una transcripció completada com un sol fitxer <code>.html</code> que s'obre a qualsevol navegador sense instal·lació i sense connexió a Internet: marques de temps, parlants, capítols i un quadre de cerca. Fes clic en una paraula i el contingut multimèdia es reproduirà a partir d'allà.</p>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.0 · Totes les plataformes</p>
           <h3>Treballa sense connexió, més visible</h3>
           <p>Fitxer → Treballa sense connexió bloqueja les funcions en línia i les comprovacions automàtiques. Per comprovar-ho, tria <em>Verifica ara el mode sense connexió</em>. Pots mantenir actiu l'ús compartit a la xarxa local.</p>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.0 · Totes les plataformes</p>
           <h3>Traduir el discurs a l'anglès</h3>
           <p>Una opció de <em>Sortida: traducció a l'anglès</em> converteix un discurs en un idioma diferent de l'anglès en subtítols en anglès en un sol pas, utilitzant la mateixa tasca de traducció de Whisper. Està desactivada per defecte i no està disponible per a cada motor o model.</p>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.0 · macOS</p>
           <h3>Un Mac que se sent com un Mac</h3>
           <p>Un menú de l'aplicació amb Configuració (Ordre-coma), Clar i Fosc que segueixen el macOS, el tipus de lletra del sistema, fitxers oberts des del Finder o deixats anar a la icona del Dock, i una notificació quan acaba una feina mentre l'aplicació està en segon pla.</p>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.0 · Windows</p>
           <h3>Progrés a la barra de tasques i barres de títol fosques</h3>
           <p>El botó de la barra de tasques mostra el progrés, el nombre de treballs a la cua i en execució, i parpelleja quan acaba un treball. Les barres de títol segueixen el tema fosc i el text es manté nítid amb una escala de visualització del 125% i del 150%.</p>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.0 · Primer inici</p>
           <h3>Un inici ràpid i un clip de mostra</h3>
           <p>Una nova instal·lació demana l'idioma, Ràpid o Màxima qualitat i una carpeta, i mostra la mida del model abans que es baixi res. Un clip de domini públic de 18 segons et permet veure una transcripció real abans de triar un fitxer propi.</p>
         </article>
@@ -968,7 +1055,7 @@
           <p class="dl-os"><svg class="i" aria-hidden="true"><use href="#i-windows"/></svg>Windows <span class="dl-badge" data-rec-badge hidden>Recomanat per a tu</span></p>
           <h3>Instal·lador <code>.exe</code></h3>
           <p class="dl-size" data-auto="size-installer">~241&nbsp;MB</p>
-          <p class="dl-desc">La majoria de les persones: instal·lador normal, drecera al menú Inici, actualitzacions directes. L'aplicació no està signada per codi, així que el Windows SmartScreen pot emetre un avís inicial: <b>Més informació → Executa de totes maneres</b>.</p>
+          <p class="dl-desc">Per a la majoria de les persones: instal·lador normal, drecera al menú Inici, actualitzacions directes. Aquest instal·lador no té signatura de codi, així que el Windows SmartScreen pot mostrar un avís: <b>Més informació → Executa de totes maneres</b>.</p>
           <a class="btn btn-primary" data-auto-href="installer" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.6.0/WhisperTranscriberSuite-Installer-Windows-v2.6.0.exe" rel="noopener"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg>Aconsegueix l'instal·lador</a>
         </article>
         <article class="dl-card sr" data-os="windows-portable" data-tilt-card>
@@ -996,6 +1083,12 @@ pip install -r requirements.txt
 python gui.py</code></pre>
           <a class="btn btn-ghost" href="https://github.com/Milomilo777/whisper-transcriber-suite#build-from-source" rel="noopener">Guia del codi font</a>
         </article>
+      </div>
+      <p class="dl-note sr">També hi ha una edició gratuïta per a Windows a <a href="https://apps.microsoft.com/detail/9P2LJD875RBF" rel="noopener">Microsoft Store</a>. Ha superat el procés de certificació de la botiga de Microsoft, però té menys funcions: no admet enllaços a vídeos en línia, acceleració amb GPU ni etiquetes de parlant. Per obtenir l'aplicació completa, utilitza els botons de baixada de més amunt.</p>
+      <div class="store-badge" translate="no">
+        <a href="https://apps.microsoft.com/detail/9P2LJD875RBF" rel="noopener">
+          <img src="/assets/microsoft-store.svg" alt="Microsoft Store" translate="no" width="132" height="36" loading="lazy">
+        </a>
       </div>
 
       <figure class="promo sr promo-after"><img src="/assets/promo/vise-still.webp" data-still="/assets/promo/vise-still.webp" data-anim="/assets/promo/vise.svg" alt="Animació: les paraules Entrada de so es converteixen en una transcripció amb temps de dos parlants, desada com a SRT, DOCX i PDF, sense compte i sense pujada." width="1280" height="640" loading="lazy" decoding="async"></figure>
@@ -1078,6 +1171,7 @@ python gui.py</code></pre>
         <article class="qa"><h3>És gratuït Whisper Transcriber Suite?</h3><div class="faq-a"><p>Sí. L’aplicació és gratuïta i té llicència BSD-3-Clause. Baixa el model el primer cop que la facis servir i després transcriu fora de línia.</p></div></article>
         <article class="qa"><h3>Puja el meu àudio o vídeo enlloc?</h3><div class="faq-a"><p>Per defecte, no es puja cap fitxer. La transcripció al núvol envia l’àudio. <b>Fitxer → Treballa sense connexió</b> bloqueja les funcions en línia i les sol·licituds automàtiques.</p></div></article>
         <article class="qa"><h3>En quines plataformes funciona?</h3><div class="faq-a"><p>Windows, macOS i Linux. Les baixades publicades són un instal·lador de Windows, un ZIP portàtil de Windows i un DMG de macOS; Linux s'executa des del codi font.</p></div></article>
+        <article class="qa"><h3>L'aplicació està disponible a Microsoft Store?</h3><div class="faq-a"><p>Sí. Una edició gratuïta per a Windows ha superat el procés de certificació de la botiga de Microsoft, que només cobreix aquesta edició. Transcriu fitxers locals i veu en directe amb la CPU. No admet enllaços a vídeos en línia, acceleració amb GPU, etiquetes de parlant, eines d'IA ni API. Per obtenir l'aplicació completa, utilitza els botons de baixada d'aquest lloc web.</p></div></article>
         <article class="qa"><h3>Quins formats de transcripció pot produir?</h3><div class="faq-a"><p><code>srt</code> <code>vtt</code> <code>ass</code> <code>tsv</code> <code>txt</code> <code>json</code> <code>lrc</code> <code>md</code> <code>docx</code> <code>pdf</code>, i també oTranscribe, ELAN, InqScribe i Express Scribe.</p></div></article>
         <article class="qa"><h3>Pot etiquetar qui està parlant?</h3><div class="faq-a"><p>Sí: hi ha una diarització opcional de parlants ("Identifica els parlants"), amb marques de temps per paraula i amb escurçament de períodes de temps.</p></div></article>
         <article class="qa"><h3>Pot transcriure un micròfon en directe o l'àudio del sistema?</h3><div class="faq-a"><p>Sí, des de la pestanya En directe: un micròfon o l'àudio del sistema, transcrits en el moment que ocorre.</p></div></article>
@@ -1088,7 +1182,7 @@ python gui.py</code></pre>
         <article class="qa"><h3>Diverses persones a la mateixa xarxa poden utilitzar-lo sense instal·lar-lo a cada ordinador?</h3><div class="faq-a"><p>Sí, el mode d'Accés web / LAN converteix aquest ordinador en una pàgina per transcriure l'àudio a la resta de dispositius a la xarxa, els quals ho poden fer servir.</p></div></article>
         <article class="qa"><h3>Què hi ha de nou a la versió 2.3?</h3><div class="faq-a"><p>Un botó amb forma de globus a sobre de les pestanyes permet canviar l'idioma de la interfície, i ara el persa, l'àrab i l'hebreu també funcionen a macOS. Als Mac amb xips de la sèrie M, Whisper funciona amb la GPU mitjançant MLX d'Apple. Les transcripcions acabades es poden desar com a notes d'Obsidian o enviar a un webhook com n8n. El servidor integrat protegeix les descàrregues dels enllaços i alenteix els intents amb contrasenyes incorrectes. Les descàrregues no sobreescriuen mai cap fitxer amb el mateix nom, els subtítols d'En directe es conserven encara que l'aplicació falli, i Groq és a un sol clic a <em>Avançat → AI</em>. S'han corregit més de 107 errors. La versió 2.2 va incorporar els nivells de precisió Ràpid, Equilibrat o Òptim, models entrenats per a un sol idioma, accés des del telèfon amb un codi QR, una finestra de dreta a esquerra a Windows i una <a href="/ca/try/">pàgina que transcriu un fitxer curt al navegador</a>. La versió 2.1 va afegir la interfície en 42 idiomes, etiquetes de parlants fiables i un desament més segur; la versió 2.0 va afegir la velocitat i el temps restant de la cua, vídeos subtitulats a partir d'un enllaç, transcripcions en una sola pàgina web sense connexió, un mode Treballa sense connexió que es pot comprovar i la traducció a l'anglès. Consulta <a href="#release-history-title">les novetats de la versió 2.3</a> i el <a href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/CHANGELOG.md" rel="noopener">registre de canvis</a>.</p></div></article>
         <article class="qa"><h3>Pot convertir un enllaç de vídeo en un vídeo amb subtítols?</h3><div class="faq-a"><p>Sí. A la pestanya de Baixa vídeos, marca <b>Crea un vídeo subtitulat</b>: l'aplicació descarrega el vídeo, el transcriu usant Whisper i hi incrusta els subtítols amb ffmpeg, obtenint un arxiu amb el nom del vídeo acompanyat d'un <code>-subbed.mp4</code>. Es mantenen la baixada i la transcripció, i mai se sobreescriu un <code>-subbed.mp4</code> existent.</p></div></article>
-        <article class="qa"><h3>Puc mantenir l'aplicació completament fora de la xarxa?</h3><div class="faq-a"><p><b>Fitxer → Treballa sense connexió</b> bloqueja les funcions en línia i les comprovacions automàtiques. Per comprovar-ho, tria <em>Verifica ara el mode sense connexió</em>. Pots mantenir actiu l'ús compartit a la xarxa local. Quan hi ha connexió, per defecte l’aplicació també comprova la configuració i les actualitzacions i envia estadístiques d’ús (Ajuda → Estadístiques d'ús).</p><p>Ajuda → Comprova la privadesa… (Registre de xarxa)</p></div></article>
+        <article class="qa"><h3>Puc mantenir l'aplicació completament fora de la xarxa?</h3><div class="faq-a"><p><b>Fitxer → Treballa sense connexió</b> bloqueja les funcions en línia i les comprovacions automàtiques. Per comprovar-ho, tria <em>Verifica ara el mode sense connexió</em>. Pots mantenir actiu l'ús compartit a la xarxa local. Quan hi ha connexió, per defecte l’aplicació completa també comprova la configuració i les actualitzacions i envia estadístiques d’ús (Ajuda → Estadístiques d'ús). L'edició de Microsoft Store no fa comprovacions pròpies de la configuració ni de les actualitzacions i només envia estadístiques d'ús si les actives.</p><p>Ajuda → Comprova la privadesa… (Registre de xarxa)</p></div></article>
         <article class="qa"><h3>Com puc contactar amb el projecte?</h3><div class="faq-a"><p>Pels errors i peticions de funcions dirigiu-vos als <a href="https://github.com/Milomilo777/whisper-transcriber-suite/issues" rel="noopener">Problemes a GitHub</a>, per a preguntes als <a href="https://github.com/Milomilo777/whisper-transcriber-suite/discussions" rel="noopener">Debats</a>, i qualsevol altra cosa via correu electrònic (l'adreça es mostra sota petició a la <a href="#contact">Secció de contacte</a>). Els informes de seguretat van a través dels informes de vulnerabilitats privats a GitHub.</p></div></article>
       </div>
     </div>

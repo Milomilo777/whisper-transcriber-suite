@@ -84,7 +84,7 @@
 <link rel="preload" href="/assets/fonts/geist-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/assets/shots/transcribe.webp" as="image" type="image/webp" imagesrcset="/assets/shots/transcribe-640.webp 640w, /assets/shots/transcribe.webp 1180w" imagesizes="(max-width: 1080px) 72vw, 480px">
 <script src="/js/motion-init.js?v=20260927b"></script>
-<link rel="stylesheet" href="/styles.css?v=20261212reveal">
+<link rel="stylesheet" href="/styles.css?v=20261219storebadge">
 
 <script type="application/ld+json">
 {
@@ -283,6 +283,14 @@
     },
     {
       "@type": "Question",
+      "name": "Onko sovellus saatavilla Microsoft Storesta?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Kyllä. Ilmainen Windows-versio on läpäissyt Microsoft Storen sertifioinnin, joka koskee vain kyseistä versiota. Se litteroi paikallisia tiedostoja ja puhetta reaaliajassa CPU:lla. Se ei tue linkkejä verkkovideoihin, GPU-kiihdytystä, puhujatunnisteita, tekoälytyökaluja eikä API-rajapintaa. Lataa sovelluksen täysversio tämän sivuston latausvalinnoista."
+      }
+    },
+    {
+      "@type": "Question",
       "name": "Mitä litterointimuotoja se voi tuottaa?",
       "acceptedAnswer": {
         "@type": "Answer",
@@ -366,7 +374,7 @@
       "name": "Voinko pitää sovelluksen kokonaan erossa verkosta?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Tiedosto → Työskentele offline estää verkkotoiminnot ja automaattiset tarkistukset. Varmista asia valitsemalla Varmista offline-tila nyt. Jakaminen lähiverkossa voi jäädä käyttöön. Kun verkkoyhteys on käytössä, sovellus tarkistaa oletuksena myös asetukset ja päivitykset ja lähettää käyttötilastoja (Ohje → Käyttötilastot)."
+        "text": "Tiedosto → Työskentele offline estää verkkotoiminnot ja automaattiset tarkistukset. Varmista asia valitsemalla Varmista offline-tila nyt. Jakaminen lähiverkossa voi jäädä käyttöön. Kun verkkoyhteys on käytössä, sovelluksen täysversio tarkistaa oletuksena myös asetukset ja päivitykset ja lähettää käyttötilastoja (Ohje → Käyttötilastot). Microsoft Store -versio ei tee omia asetus- tai päivitystarkistuksia ja lähettää käyttötilastoja vain, jos otat niiden lähetyksen käyttöön."
       }
     },
     {
@@ -654,154 +662,233 @@
   <section class="section whatsnew" id="whats-new" aria-labelledby="new-title">
     <div class="wrap">
       <div data-release="2.6.0">
-<header class="section-head"><h2 id="new-title">2.6.0</h2></header>
-<div class="new-grid">
-<article class="new-card" data-release-feature="recording-recovery"><h3>Keskeytyneet äänitykset</h3></article>
-<article class="new-card" data-release-feature="storage-drive"><h3>Valitse asema malleille ja väliaikaistiedostoille.</h3></article>
-<article class="new-card" data-release-feature="flagged-lines"><h3>Katso, miksi rivi on merkitty.</h3></article>
-</div>
-</div>
-      <header class="section-head sr">
-        <p class="eyebrow">Uutta versiossa 2.3</p>
+        <header class="section-head">
+          <h2 id="new-title">Mitä uutta versiossa 2.6 on? <span class="h2-soft">Äänityksestä valmiisiin tekstityksiin.</span></h2>
+        </header>
+        <div class="new-grid">
+          <article class="new-card" data-release-feature="recording-recovery">
+            <h3>Keskeytyneet äänitykset</h3>
+            <p>Avaa sovelluksen kaatumisen jälkeen <b>Reaaliaikainen</b> ja etsi tallenne päivämäärän ja keston perusteella. Avaa tallennetun tekstin kansio tai tallenna äänestä kopio litterointia varten.</p>
+          </article>
+          <article class="new-card" data-release-feature="storage-drive">
+            <h3>Valitse asema malleille ja väliaikaistiedostoille.</h3>
+            <p>Valitse asema kohdassa <b>Pikaopas</b>. Jos haluat siirtää olemassa olevat tiedostot, valitse <b>Lisäasetukset → Siirrä tiedostot…</b> ja käynnistä sovellus uudelleen, jos sinua pyydetään tekemään niin.</p>
+          </article>
+          <article class="new-card" data-release-feature="flagged-lines">
+            <h3>Katso, miksi rivi on merkitty.</h3>
+            <p>Vie hiiren osoitin merkityn rivin kohdalle tai valitse rivi näppäimistöllä. F8-näppäimellä voit edetä nykyisten hakutulosten mukaan.</p>
+          </article>
+          <article class="new-card">
+            <h3>Jatka äänitystä näytön ollessa sammutettuna</h3>
+            <p>Sovellus pyytää tietokonetta pysymään hereillä työskentelyn ajan. Saat varoituksen, jos äänityksestä saattaa puuttua osia.</p>
+          </article>
+          <article class="new-card">
+            <h3>Kopioi koko litterointi</h3>
+            <p>Valitse <b>Vie kappaleet → Kopioi koko litterointi</b>. Kopio sisältää puhujien nimet, tallentamattomat muutokset ja haun piilottamat rivit.</p>
+          </article>
+          <article class="new-card">
+            <h3>Säädä tekstityksen rivinvaihtoja</h3>
+            <p>Esikatsele ja ota käyttöön rivinvaihdot SRT-, WebVTT- ja ASS-tekstityksissä muuttamatta ajoituksia. Voit kumota muutokset.</p>
+          </article>
+          <article class="new-card">
+            <h3>Yritä uudelleen pienemmällä mallilla</h3>
+            <p>Muistivirheen jälkeen sovellus voi ehdottaa pienempää Whisper-mallia. Vahvista valinta, niin uusi litterointi käynnistyy uudella tulostiedoston nimellä. Tallennettu teksti säilyy.</p>
+          </article>
+          <article class="new-card">
+            <h3>Jatka keskeytynyttä työtä</h3>
+            <p>Sovellus tarkistaa, että tallennettu edistyminen vastaa edelleen äänitystä. Jos muualla tehty tiedoston muutos aiheuttaa ristiriidan tallennettaessa, etsi palautettua litterointia työjonosta.</p>
+          </article>
+        </div>
+      </div>
+      <div class="release-gap">
+        <header class="section-head">
+          <h2 id="previous-release-title">Mitä uutta versiossa 2.5 on? <span class="h2-soft">Lisää tapoja käsitellä litterointia.</span></h2>
+          <p class="section-lede">Valitse ääniraita, palauta ääntä vioittuneesta tallenteesta ja muokkaa tai vertaile litterointeja. Tässä versiossa voit myös käyttää paikallista tekoälyavustajaa ja rajoittaa GPU:n lämpötilaa, ja yli 60 ohjelmavirhettä on korjattu.</p>
+        </header>
+        <div class="new-grid">
+          <article class="new-card">
+            <h3>Valitse ääniraita</h3>
+            <p>Jos tiedostossa on useita ääniraitoja, voit valita litteroitavan raidan, kuten alkuperäiskielisen tai dubatun raidan.</p>
+          </article>
+          <article class="new-card">
+            <h3>Palauta ääni vioittuneista tiedostoista</h3>
+            <p>Tallenna vielä luettavissa oleva ääni väliaikaiseen kopioon ja valitse, haluatko yrittää litterointia uudelleen sen avulla.</p>
+          </article>
+          <article class="new-card">
+            <h3>Muokkaa litterointia, kumoa ja tee uudelleen</h3>
+            <p>Kumoa muutoksia tai tee ne uudelleen litterointinäkymässä, jaa tekstitys valitsemastasi tekstikohdasta tai yhdistä yhteensopivia peräkkäisiä tekstityksiä.</p>
+          </article>
+          <article class="new-card">
+            <h3>Lue ja vie kappaleita</h3>
+            <p>Valitse Lukunäkymä, niin näet litteroinnin kappaleisiin jaettuna. Tallenna samat kappaleet pelkkänä tekstinä tai Markdown-muodossa.</p>
+          </article>
+          <article class="new-card">
+            <h3>Vertaile uuden litteroinnin tulosta</h3>
+            <p>Litteroi sama tiedosto toisella esiasetuksella, vertaa tuloksia rinnakkain ja merkitse mieleisesi.</p>
+          </article>
+          <article class="new-card">
+            <h3>Litteroi tekoälyavustajan avulla</h3>
+            <p>Yhdistä yhteensopiva tekoälyavustaja paikallisen MCP-palvelimen kautta. Se voi pyytää Whisper Transcriber Suite -sovellusta litteroimaan tiedostoja, joihin annat luvan.</p>
+          </article>
+          <article class="new-card">
+            <h3>Rajoita GPU:n lämpötilaa</h3>
+            <p>Aseta lämpötilaraja. Sovellus keventää tuetun NVIDIA-näytönohjaimen kuormitusta sen lämmetessä, ja litterointi jatkuu.</p>
+          </article>
+          <article class="new-card">
+            <h3>Päivitetyt YouTube-lataukset</h3>
+            <p>Päivitetty lataustoiminto tunnistaa aiempaa paremmin YouTubessa saatavilla olevat video- ja äänimuodot.</p>
+          </article>
+        </div>
+      </div>
+      <header class="section-head release-gap">
+        <h2>Mitä uutta versiossa 2.4 on? <span class="h2-soft">Tallenna asetuksesi ja tarkista tekstityksesi.</span></h2>
+      </header>
+      <div class="new-grid">
+        <article class="new-card">
+          <h3>Tallenna nimetyt esiasetukset</h3>
+          <p>Tallenna litterointiasetukset, kieli ja malli yhtenä nimettynä esiasetuksena ja valitse se uudelleen seuraavassa työssä.</p>
+        </article>
+        <article class="new-card">
+          <h3>Tarkista tekstityksen laatu</h3>
+          <p>Tarkista, onko tekstityksessä vaikeasti luettavia tai huonosti ajoitettuja kohtia. Valitse havaittu ongelma, niin siirryt kyseiseen tekstityskohtaan litterointinäkymässä.</p>
+        </article>
+        <article class="new-card">
+          <h3>Rajoita latausnopeutta</h3>
+          <p>Aseta nopeusrajoitus tuetuille videoiden, äänen ja tekstitysten latauksille. Sovellus muistaa valintasi.</p>
+        </article>
+        <article class="new-card">
+          <h3>Säilytä valmis työ</h3>
+          <p>Kun keskeytynyttä litterointia voidaan jatkaa, sovellus säilyttää valmiit tiedostot ja käyttää alkuperäisen litteroinnin asetuksia.</p>
+        </article>
+      </div>
+      <header class="section-head sr release-gap">
         <h2 id="release-history-title">Mitä uutta versiossa 2.3 on? <span class="h2-soft">Oma kielesi, oma Macisi ja muut sovelluksesi.</span></h2>
-        <p class="section-lede">Kielipainike välilehtien yläpuolella, Whisper M-sarjan Mac-tietokoneiden GPU:lla, litterointien lähetys Obsidianiin tai n8n:ään, turvallisempi sisäänrakennettu palvelin ja yli 107 korjattua virhettä. Alla kerrotaan, mitä versiot 2.2, 2.1 ja 2.0 toivat mukanaan.</p>
+        <p class="section-lede">Kielipainike välilehtien yläpuolella, Whisper M-series-Macien GPU:lla, litterointien lähettäminen Obsidianiin tai n8n:ään, entistä turvallisempi sisäänrakennettu palvelin ja yli 107 korjattua ohjelmavirhettä.</p>
       </header>
 
       <div class="new-grid">
         <article class="new-card sr">
-          <p class="new-tag">2.3 · Kaikki alustat</p>
           <h3>Kielipainike</h3>
           <p>Välilehtien yläpuolella oleva maapallopainike näyttää sovelluksen nykyisen kielen ja avaa luettelon, jossa jokainen kieli näkyy omalla nimellään. Myös persia, arabia ja heprea toimivat nyt macOS-järjestelmässä sekä persia ja arabia Linux-järjestelmässä.</p>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.3 · macOS</p>
           <h3>Whisper Macin GPU:lla</h3>
           <p>M-sarjan sirulla varustetussa Macissa Whisper käyttää grafiikkasirua Applen MLX:n kautta. Tämä valitaan automaattisesti, kun mallista on saatavilla MLX-versio. Voit poistaa sen käytöstä valitsemalla Moottori-luettelosta Faster-Whisper.</p>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.3 · Kaikki alustat</p>
           <h3>Lähetä litteroinnit muihin sovelluksiin</h3>
           <p>Kun työ valmistuu, litterointi voidaan tallentaa myös muistiinpanoksi Obsidian-holviisi ja lyhyt viesti voidaan lähettää verkko-osoitteeseen, kuten n8n-webhookiin. Ota toiminnot käyttöön kohdassa <em>Lisäasetukset → Sovelluksen toiminta</em>.</p>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.3 · Kaikki alustat</p>
           <h3>Turvallisempi sisäänrakennettu palvelin</h3>
           <p>Verkko- / LAN-käyttö -palvelimelle lähetetyt linkit ladataan suojatun toiminnon kautta, joka estää paikallisverkkosi osoitteet. Väärän salasanan syöttämistä hidastetaan five yrityksen jälkeen.</p>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.3 · Kaikki alustat</p>
           <h3>Lataukset eivät muuta olemassa olevia tiedostojasi</h3>
           <p>Jos kansiossa on jo samanniminen tiedosto, uusi lataus tallennetaan nimellä <em>Otsikko (1)</em>, eikä vanhaan tiedostoon kosketa. Erittäin pitkät otsikot eivät myöskään enää aiheuta latauksen epäonnistumista.</p>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.3 · Kaikki alustat</p>
           <h3>Reaaliaikaiset tekstitykset säilyvät kaatumisen jälkeen</h3>
           <p>Jokainen Reaaliaikainen-välilehden valmis lause kirjoitetaan levylle ennen kuin se näytetään. Siksi se ei enää katoa kaatumisen tai sähkökatkon vuoksi, vaikka et olisi vielä tallentanut. Macissa Reaaliaikainen-välilehti selittää mikrofonin käyttöluvan, kun kuuntelu aloitetaan ensimmäisen kerran.</p>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.3 · Kaikki alustat</p>
           <h3>Groq yhdellä napsautuksella</h3>
           <p>Paina <em>Käytä Groqia</em> kohdassa <em>Lisäasetukset → AI</em> ja lisää ilmainen Groq-avaimesi, niin saat tiivistelmiä ja käännöksiä nopealla verkkomallilla. Persian <em>Paras laatu</em> käyttää nyt persialle koulutettua mallia.</p>
         </article>
+      </div>
+      <header class="section-head sr release-gap">
+        <h2>Mitä uutta versiossa 2.2 on? <span class="h2-soft">Selkeämmät valinnat ja mallit omalle kielellesi.</span></h2>
+      </header>
+      <div class="new-grid">
         <article class="new-card sr">
-          <p class="new-tag">2.2 · Kaikki alustat</p>
           <h3>Yksinkertaisempi Litteroi-välilehti</h3>
           <p>Valitse <em>Tarkkuus</em> (Nopea, Tasapainoinen tai Paras), niin sovellus valitsee kielellesi ja tietokoneellesi sopivan mallin ja näyttää sen latauskoon. Puhujat, sanakohtaiset aikaleimat, englanninkielinen käännös, aikaväli ja sekakieliset äänitteet ovat kohdassa <em>Lisää vaihtoehtoja</em>. Uudet asennukset aloittavat mallilla Large v3 Turbo: moninkertaisesti nopeampi kuin Large v3 lähes samalla tarkkuudella.</p>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.2 · Kaikki alustat</p>
           <h3>Yhdelle kielelle koulutetut mallit</h3>
           <p>Valitse persia, kiina, japani, saksa, thai, ruotsi tai heprea, niin sovellus ehdottaa kyseiselle kielelle tehtyä mallia sekä julkaisijan omat tarkkuusluvut, koon ja lisenssin ja <em>Ota käyttöön</em> -painikkeen.</p>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.2 · Kaikki alustat</p>
           <h3>Käytä sitä puhelimella</h3>
           <p>Laita päälle <em>Jaa paikallisessa verkossa</em> Verkko- / LAN-käyttö-välilehdellä, skannaa QR-koodi ja lähetä tallenne puhelimesta samassa Wi-Fi-verkossa. Sivun painikkeet on tehty peukalolle, ja litteroinnin tekee tietokone.</p>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.2 · Windows</p>
           <h3>Oikealta vasemmalle -ikkuna</h3>
           <p>Kun käyttöliittymä on persiaa, arabiaa tai hepreaa, välilehdet, luettelot, valintaikkunat ja valintaruudut peilataan, jotta ikkuna luetaan oikealta. Polut, linkit ja numerot luetaan edelleen vasemmalta oikealle.</p>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.2 · Kaikki alustat</p>
           <h3>Kaksi kieltä yhdessä tallenteessa</h3>
           <p>Kokeellinen: valintaruutu kohdassa <em>Lisää vaihtoehtoja</em> ja toinen kielivalinta ääntä varten, joka vaihtaa kahden kielen välillä. Jokainen jakso kirjoitetaan sillä kielellä, jolta se kuulostaa, eikä sitä käännetä toiselle kielelle.</p>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.2 · Kaikki alustat</p>
           <h3>Tiivis Lataa-lomake</h3>
           <p>Linkki, kansio, laatuvalinnat ja latauksen jälkeiset valinnat mahtuvat muutamalle riville. Kirjautumisevästeet ja aikaväli siirtyivät kohtaan <em>Lisää vaihtoehtoja</em>, joka aukeaa itsestään, kun aikaväli on asetettu.</p>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.2 · Verkkosivusto</p>
           <h3>Kokeile selaimessa</h3>
           <p>Ei asennusta: pieni Whisper-malli litteroi lyhyen tiedoston (enintään 10 minuuttia, puhelimella 5) selainvälilehdessäsi, ja tallennat TXT-, SRT- tai VTT-tiedoston. Äänesi ei koskaan poistu laitteeltasi. <a href="/fi/try/">Kokeile nyt</a>.</p>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.2 · Kaikki alustat</p>
           <h3>Kaikki 42 kieltä valmiina, 35 virhettä korjattu</h3>
           <p>Kaikki sovelluksen viestit on käännetty kaikille 42 käyttöliittymäkielelle, ja 35 virhettä korjattiin, monet niistä asetustesi, historiasi ja valmiiden töidesi turvaamiseksi.</p>
         </article>
+      </div>
+      <header class="section-head sr release-gap">
+        <h2>Mitä uutta versiossa 2.1 on? <span class="h2-soft">Sovellus omalla kielelläsi.</span></h2>
+      </header>
+      <div class="new-grid">
         <article class="new-card sr">
-          <p class="new-tag">2.1 · Kaikki alustat</p>
           <h3>Sovellus omalla kielelläsi</h3>
           <p>Valikot, painikkeet ja viestit ovat 42 kielellä (macOS:ssä ja Linuxissa 39). Sovellus seuraa järjestelmäsi kieltä, tai voit valita kielen kohdassa <em>Lisäasetukset</em>. Jokainen muu kieli kuin englanti on konekäännös, ja se on merkitty sellaiseksi.</p>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.1 · Kaikki alustat</p>
           <h3>Puhujatunnisteet, joihin voit luottaa</h3>
           <p>Puhujien nimet ulottuvat nyt pitkienkin tallenteiden loppuun asti, puhujantunnistus ei voi enää kaataa litterointia, ja kohdan <em>Tunnista puhujat</em> vierestä voit asettaa puhujien määrän (2–10) sen sijaan, että jättäisit sen Auto-tilaan.</p>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.1 · Kaikki alustat</p>
           <h3>Työsi on paremmassa turvassa</h3>
           <p>Litteroinnit, viennit ja tekstitykset kirjoitetaan kokonaan levylle ennen vanhan tiedoston korvaamista, joten sähkökatkos ei voi jättää jälkeensä tyhjää tiedostoa. Litterointi, jonka taustaprosessi pysähtyi kaikkien tiedostojensa kirjoittamisen jälkeen, katsotaan valmistuneeksi.</p>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.1 · macOS</p>
           <h3>Verkko-ominaisuudet jokaisella Macilla</h3>
           <p>Päivitysten tarkistus, ongelmaraportit ja muut verkkokyselyt eivät enää epäonnistu virheeseen <em>certificate verify failed</em>.</p>
         </article>
+      </div>
+      <header class="section-head sr release-gap">
+        <h2>Mitä uutta versiossa 2.0 on? <span class="h2-soft">Seuraa edistymistä ja jaa tulos.</span></h2>
+      </header>
+      <div class="new-grid">
         <article class="new-card sr">
-          <p class="new-tag">2.0 · Kaikki alustat</p>
           <h3>Nopeus ja aikaa jäljellä</h3>
           <p>Litterointijono-välilehti näyttää, kuinka nopeasti kukin litterointi etenee ja suunnilleen kuinka paljon aikaa on jäljellä, esimerkiksi <em>noin 4.8x, 6 min jäljellä</em>. Tuloskortti ilmoittaa nopeuden, mallin ja laitteen, kun työ on valmis.</p>
           <figure class="new-shot"><img src="/assets/shots/queue-640.webp" alt="Litterointijono-välilehti, jonka Nopeus ja aikaa jäljellä -sarakkeessa näkyy käynnissä olevalle työlle noin 6.8x, 2 min jäljellä" width="640" height="362" loading="lazy" decoding="async"></figure>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.0 · Kaikki alustat</p>
           <h3>Tee tekstitetty video</h3>
           <p>Valitse ruutu Lataa videoita -välilehdellä, niin linkistä tulee <code>&lt;title&gt;-subbed.mp4</code> tekstitykset kuvaan poltettuina: lataus, litterointi ja poltto yhtenä jonotettuna työnä edistymisseurannalla ja toimivalla Peruuta-painikkeella. Ladattu tiedosto ja litterointi pidetään tallessa.</p>
           <figure class="new-shot"><img src="/assets/shots/download-640.webp" alt="”Lataa videoita”-välilehti: videolinkki, kansio, laatuvalinnat, ”Litteroi latauksen jälkeen”, ”Tee tekstitetty video” ja ”Lisää vaihtoehtoja”" width="640" height="362" loading="lazy" decoding="async"></figure>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.0 · Kaikki alustat</p>
           <h3>Jaa litterointi yhtenä verkkosivuna</h3>
           <p>Tallenna valmis litterointi yhtenä <code>.html</code>-tiedostona, joka avautuu missä tahansa selaimessa ilman asennusta ja ilman internetyhteyttä: aikaleimat, puhujat, luvut ja hakukenttä. Napsauta sanaa, ja media toistuu kyseisestä kohdasta.</p>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.0 · Kaikki alustat</p>
           <h3>Työskentele offline, tehty näkyväksi</h3>
           <p>Tiedosto → Työskentele offline estää verkkotoiminnot ja automaattiset tarkistukset. Varmista asia valitsemalla <em>Varmista offline-tila nyt</em>. Jakaminen lähiverkossa voi jäädä käyttöön.</p>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.0 · Kaikki alustat</p>
           <h3>Käännä puhe englanniksi</h3>
           <p>Valinta <em>Tuloste: englanninkielinen käännös</em> muuntaa muun kuin englanninkielisen puheen englanninkielisiksi tekstityksiksi yhdellä ajolla Whisperin omaa translate-tehtävää käyttäen. Se on oletuksena pois päältä eikä ole saatavilla kaikille moottoreille tai malleille.</p>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.0 · macOS</p>
           <h3>Mac, joka tuntuu Macilta</h3>
           <p>Sovellusvalikko, jossa on Asetukset (Command-comma), macOS:ää noudattavat vaalea ja tumma teema, järjestelmäfontti, tiedostojen avaaminen Finderista tai pudottaminen Dock-kuvakkeeseen sekä ilmoitus työn valmistumisesta sovelluksen ollessa taustalla.</p>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.0 · Windows</p>
           <h3>Tehtäväpalkin edistyminen ja tummat otsikkopalkit</h3>
           <p>Tehtäväpalkin painike näyttää edistymisen sekä jonossa ja käynnissä olevien töiden määrän ja välkkyy työn valmistuessa. Otsikkopalkit noudattavat tummaa teemaa, ja teksti pysyy terävänä 125 %:n ja 150 %:n näytön skaalauksella.</p>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.0 · Ensimmäinen käynnistys</p>
           <h3>Pika-aloitus ja näyteleike</h3>
           <p>Uusi asennus kysyy kieltäsi, vaihtoehtoa Nopea tai Paras laatu sekä kansiota ja näyttää mallin koon ennen kuin mitään ladataan. 18 sekunnin tekijänoikeusvapaan leikkeen avulla näet oikean litteraatin ennen oman tiedostosi valitsemista.</p>
         </article>
@@ -968,7 +1055,7 @@
           <p class="dl-os"><svg class="i" aria-hidden="true"><use href="#i-windows"/></svg>Windows <span class="dl-badge" data-rec-badge hidden>Suositeltu sinulle</span></p>
           <h3>Asennusohjelma <code>.exe</code></h3>
           <p class="dl-size" data-auto="size-installer">~241&nbsp;MB</p>
-          <p class="dl-desc">Useimmille käyttäjille — tavallinen asennusohjelma, Käynnistä-valikon pikakuvake, päivitykset suoraan aiemman päälle. Sovellusta ei ole koodiallekirjoitettu, joten Windows SmartScreen saattaa varoittaa kerran: <b>Lisätietoja → Suorita silti</b>.</p>
+          <p class="dl-desc">Useimmille käyttäjille — tavallinen asennusohjelma, Käynnistä-valikon pikakuvake, päivitykset suoraan aiemman päälle. Tätä asennusohjelmaa ei ole koodiallekirjoitettu, joten Windows SmartScreen saattaa näyttää varoituksen: <b>Lisätietoja → Suorita silti</b>.</p>
           <a class="btn btn-primary" data-auto-href="installer" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.6.0/WhisperTranscriberSuite-Installer-Windows-v2.6.0.exe" rel="noopener"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg>Lataa asennusohjelma</a>
         </article>
         <article class="dl-card sr" data-os="windows-portable" data-tilt-card>
@@ -996,6 +1083,12 @@ pip install -r requirements.txt
 python gui.py</code></pre>
           <a class="btn btn-ghost" href="https://github.com/Milomilo777/whisper-transcriber-suite#build-from-source" rel="noopener">Lähdekoodiopas</a>
         </article>
+      </div>
+      <p class="dl-note sr">Saatavilla on myös ilmainen Windows-versio <a href="https://apps.microsoft.com/detail/9P2LJD875RBF" rel="noopener">Microsoft Storesta</a>. Se on läpäissyt Microsoft Storen sertifioinnin, mutta siinä on vähemmän ominaisuuksia: se ei tue linkkejä verkkovideoihin, GPU-kiihdytystä eikä puhujatunnisteita. Lataa sovelluksen täysversio yllä olevista latauspainikkeista.</p>
+      <div class="store-badge" translate="no">
+        <a href="https://apps.microsoft.com/detail/9P2LJD875RBF" rel="noopener">
+          <img src="/assets/microsoft-store.svg" alt="Microsoft Store" translate="no" width="132" height="36" loading="lazy">
+        </a>
       </div>
 
       <figure class="promo sr promo-after"><img src="/assets/promo/vise-still.webp" data-still="/assets/promo/vise-still.webp" data-anim="/assets/promo/vise.svg" alt="Animaatio: sanat Sound in muuttuvat kahden puhujan aikaleimatuksi transkriptioksi, joka tallennetaan muodoissa SRT, DOCX ja PDF ilman käyttäjätiliä ja ilman palvelimelle lataamista." width="1280" height="640" loading="lazy" decoding="async"></figure>
@@ -1078,6 +1171,7 @@ python gui.py</code></pre>
         <article class="qa"><h3>Onko Whisper Transcriber Suite ilmainen?</h3><div class="faq-a"><p>Kyllä. Sovellus on maksuton ja julkaistu BSD-3-Clause-lisenssillä. Lataa malli ensimmäisellä käyttökerralla ja litteroi sen jälkeen ilman verkkoyhteyttä.</p></div></article>
         <article class="qa"><h3>Lähettääkö se ääntäni tai videotani minnekään?</h3><div class="faq-a"><p>Oletuksena ääni- tai videotiedostoja ei lähetetä palvelimelle. Pilvilitteroinnissa ääni lähetetään palveluun. <b>Tiedosto → Työskentele offline</b> estää verkkotoiminnot ja automaattiset pyynnöt.</p></div></article>
         <article class="qa"><h3>Millä alustoilla se toimii?</h3><div class="faq-a"><p>Windows, macOS ja Linux. Julkaistut lataukset ovat Windows-asennusohjelma, siirrettävä Windows ZIP -paketti ja macOS DMG; Linux toimii lähdekoodista.</p></div></article>
+        <article class="qa"><h3>Onko sovellus saatavilla Microsoft Storesta?</h3><div class="faq-a"><p>Kyllä. Ilmainen Windows-versio on läpäissyt Microsoft Storen sertifioinnin, joka koskee vain kyseistä versiota. Se litteroi paikallisia tiedostoja ja puhetta reaaliajassa CPU:lla. Se ei tue linkkejä verkkovideoihin, GPU-kiihdytystä, puhujatunnisteita, tekoälytyökaluja eikä API-rajapintaa. Lataa sovelluksen täysversio tämän sivuston latausvalinnoista.</p></div></article>
         <article class="qa"><h3>Mitä litterointimuotoja se voi tuottaa?</h3><div class="faq-a"><p><code>srt</code> <code>vtt</code> <code>ass</code> <code>tsv</code> <code>txt</code> <code>json</code> <code>lrc</code> <code>md</code> <code>docx</code> <code>pdf</code>, sekä oTranscribe, ELAN, InqScribe ja Express Scribe.</p></div></article>
         <article class="qa"><h3>Voiko se merkitä, kuka puhuu?</h3><div class="faq-a"><p>Kyllä — valinnainen puhujien erottelu ("Tunnista puhujat"), sanakohtaiset aikaleimat ja aikavälin rajaus.</p></div></article>
         <article class="qa"><h3>Voiko se litteroida suoraa mikrofoni- tai järjestelmä-ääntä?</h3><div class="faq-a"><p>Kyllä, Live-välilehdeltä — mikrofoni tai järjestelmän ääni litteroituna reaaliajassa.</p></div></article>
@@ -1088,7 +1182,7 @@ python gui.py</code></pre>
         <article class="qa"><h3>Voivatko useat samassa verkossa olevat käyttää sitä asentamatta sitä jokaiseen koneeseen?</h3><div class="faq-a"><p>Kyllä — Verkko- / LAN-käyttötila muuttaa tämän koneen litterointisivuksi, jota muut verkon laitteet voivat käyttää.</p></div></article>
         <article class="qa"><h3>Mitä uutta versiossa 2.3 on?</h3><div class="faq-a"><p>Välilehtien yläpuolella olevalla maapallopainikkeella voi vaihtaa käyttöliittymän kieltä. Myös persia, arabia ja heprea toimivat nyt macOS-järjestelmässä. M-sarjan siruilla varustetuissa Mac-tietokoneissa Whisper käyttää GPU:ta Applen MLX:n kautta. Valmiit litteroinnit voi tallentaa Obsidian-muistiinpanoiksi tai lähettää webhook-osoitteeseen, kuten n8n:ään. Sisäänrakennettu palvelin suojaa latauslinkeiltä, jotka osoittavat turvattomiin kohteisiin, ja hidastaa toistuvia vääriä salasanayrityksiä. Lataukset eivät koskaan korvaa samannimisiä tiedostoja, reaaliaikaiset tekstitykset säilyvät kaatumisen jälkeen, ja Groq on vain yhden napsautuksen päässä kohdassa <em>Lisäasetukset → AI</em>. Yli 107 virhettä on korjattu. Versio 2.2 toi Nopea-, Tasapainoinen- ja Paras-tarkkuustasot, yhdelle kielelle koulutetut mallit, puhelinkäytön QR-koodilla, oikealta vasemmalle toimivan ikkunan Windows-järjestelmään ja <a href="/fi/try/">sivun, jolla voi litteroida lyhyen tiedoston selaimessa</a>. Versio 2.1 toi käyttöliittymän 42 kielellä, luotettavat puhujatunnisteet ja turvallisemman tallennuksen. Versio 2.0 toi jonon nopeuden ja jäljellä olevan ajan näytön, tekstitetyt videot linkistä, litteroinnit yhtenä ilman verkkoyhteyttä toimivana verkkosivuna, tarkistettavan Offline-tilan ja käännöksen englanniksi. Katso <a href="#release-history-title">Mitä uutta versiossa 2.3 on?</a> ja <a href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/CHANGELOG.md" rel="noopener">muutosloki</a>.</p></div></article>
         <article class="qa"><h3>Voiko se muuttaa videolinkin tekstitetyksi videoksi?</h3><div class="faq-a"><p>Kyllä. Valitse Lataa videoita -välilehdellä <b>Tee tekstitetty video</b>: sovellus lataa videon, litteroi sen Whisperillä ja polttaa tekstityksen kuvaan ffmpeg-työkalulla, jolloin syntyy videon mukaan nimetty tiedosto, jossa on <code>-subbed.mp4</code>. Ladattu tiedosto ja litterointi säilytetään, eikä olemassa olevaa tiedostoa <code>-subbed.mp4</code> koskaan korvata.</p></div></article>
-        <article class="qa"><h3>Voinko pitää sovelluksen kokonaan erossa verkosta?</h3><div class="faq-a"><p><b>Tiedosto → Työskentele offline</b> estää verkkotoiminnot ja automaattiset tarkistukset. Varmista asia valitsemalla <em>Varmista offline-tila nyt</em>. Jakaminen lähiverkossa voi jäädä käyttöön. Kun verkkoyhteys on käytössä, sovellus tarkistaa oletuksena myös asetukset ja päivitykset ja lähettää käyttötilastoja (Ohje → Käyttötilastot).</p><p>Ohje → Tarkista tietosuoja… (Verkkoloki)</p></div></article>
+        <article class="qa"><h3>Voinko pitää sovelluksen kokonaan erossa verkosta?</h3><div class="faq-a"><p><b>Tiedosto → Työskentele offline</b> estää verkkotoiminnot ja automaattiset tarkistukset. Varmista asia valitsemalla <em>Varmista offline-tila nyt</em>. Jakaminen lähiverkossa voi jäädä käyttöön. Kun verkkoyhteys on käytössä, sovelluksen täysversio tarkistaa oletuksena myös asetukset ja päivitykset ja lähettää käyttötilastoja (Ohje → Käyttötilastot). Microsoft Store -versio ei tee omia asetus- tai päivitystarkistuksia ja lähettää käyttötilastoja vain, jos otat niiden lähetyksen käyttöön.</p><p>Ohje → Tarkista tietosuoja… (Verkkoloki)</p></div></article>
         <article class="qa"><h3>Miten voin ottaa yhteyttä projektiin?</h3><div class="faq-a"><p>Virheilmoitukset ja ominaisuuspyynnöt kuuluvat osioon <a href="https://github.com/Milomilo777/whisper-transcriber-suite/issues" rel="noopener">GitHub Issues</a>, kysymykset osioon <a href="https://github.com/Milomilo777/whisper-transcriber-suite/discussions" rel="noopener">Discussions</a> ja kaikki muu sähköpostiin (osoite näytetään pyydettäessä <a href="#contact">Yhteystiedot-osiossa</a>). Tietoturvaraportit toimitetaan GitHubin yksityisen haavoittuvuusraportoinnin kautta.</p></div></article>
       </div>
     </div>

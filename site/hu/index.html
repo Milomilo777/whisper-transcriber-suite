@@ -84,7 +84,7 @@
 <link rel="preload" href="/assets/fonts/geist-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/assets/shots/transcribe.webp" as="image" type="image/webp" imagesrcset="/assets/shots/transcribe-640.webp 640w, /assets/shots/transcribe.webp 1180w" imagesizes="(max-width: 1080px) 72vw, 480px">
 <script src="/js/motion-init.js?v=20260927b"></script>
-<link rel="stylesheet" href="/styles.css?v=20261212reveal">
+<link rel="stylesheet" href="/styles.css?v=20261219storebadge">
 
 <script type="application/ld+json">
 {
@@ -283,6 +283,14 @@
     },
     {
       "@type": "Question",
+      "name": "Elérhető az alkalmazás a Microsoft Store áruházban?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Igen. Egy ingyenes Windows-kiadás átment a Microsoft áruházi tanúsításán, amely kizárólag erre a kiadásra vonatkozik. A helyi fájlokat és az élő beszédet a CPU használatával írja át szöveggé. Nem támogatja az online videók hivatkozásainak megadását, a GPU-gyorsítást, a beszélőcímkéket, az AI-eszközöket és az API-t. Az összes funkciót tartalmazó alkalmazást ezen a webhelyen töltheti le."
+      }
+    },
+    {
+      "@type": "Question",
       "name": "Milyen átiratformátumokat tud előállítani?",
       "acceptedAnswer": {
         "@type": "Answer",
@@ -366,7 +374,7 @@
       "name": "Teljesen hálózati kapcsolat nélkül tarthatom az alkalmazást?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "A Fájl → Offline munka letiltja az online funkciókat és az automatikus ellenőrzéseket. Ennek ellenőrzéséhez válassza az Offline ellenőrzés most lehetőséget. A helyi hálózati megosztás bekapcsolva maradhat. Internetkapcsolat esetén az alkalmazás alapértelmezés szerint a beállításokat és a frissítéseket is ellenőrzi, és használati statisztikákat küld (Súgó → Használati statisztika)."
+        "text": "A Fájl → Offline munka letiltja az online funkciókat és az automatikus ellenőrzéseket. Ennek ellenőrzéséhez válassza az Offline ellenőrzés most lehetőséget. A helyi hálózati megosztás bekapcsolva maradhat. Internetkapcsolat esetén a teljes alkalmazás alapértelmezés szerint a beállításokat és a frissítéseket is ellenőrzi, és használati statisztikákat küld (Súgó → Használati statisztika). A Microsoft Store-kiadás saját maga nem ellenőrzi a beállításokat vagy a frissítéseket, és csak akkor küld használati statisztikákat, ha Ön bekapcsolja ezt a funkciót."
       }
     },
     {
@@ -654,154 +662,233 @@
   <section class="section whatsnew" id="whats-new" aria-labelledby="new-title">
     <div class="wrap">
       <div data-release="2.6.0">
-<header class="section-head"><h2 id="new-title">2.6.0</h2></header>
-<div class="new-grid">
-<article class="new-card" data-release-feature="recording-recovery"><h3>Félbeszakadt felvételek</h3></article>
-<article class="new-card" data-release-feature="storage-drive"><h3>Válassz meghajtót a modelleknek és az ideiglenes fájloknak.</h3></article>
-<article class="new-card" data-release-feature="flagged-lines"><h3>Nézd meg, miért van megjelölve egy sor.</h3></article>
-</div>
-</div>
-      <header class="section-head sr">
-        <p class="eyebrow">Újdonságok a 2.3-as verzióban</p>
+        <header class="section-head">
+          <h2 id="new-title">A 2.6-os verzió újdonságai. <span class="h2-soft">A felvételtől a kész feliratokig.</span></h2>
+        </header>
+        <div class="new-grid">
+          <article class="new-card" data-release-feature="recording-recovery">
+            <h3>Félbeszakadt felvételek</h3>
+            <p>Összeomlás után nyissa meg az <b>Élő</b> lapot, és keresse meg a felvételt a dátuma és a hossza alapján. Nyissa meg a mentett szöveget tartalmazó mappát, vagy mentse el a hanganyag másolatát az átíráshoz.</p>
+          </article>
+          <article class="new-card" data-release-feature="storage-drive">
+            <h3>Válassz meghajtót a modelleknek és az ideiglenes fájloknak.</h3>
+            <p>Válasszon meghajtót a <b>Gyors kezdés</b> résznél. A meglévő fájlok áthelyezéséhez válassza a <b>Speciális beállítások → Fájlok áthelyezése…</b> menüpontot, majd indítsa újra az alkalmazást, ha erre kéri a program.</p>
+          </article>
+          <article class="new-card" data-release-feature="flagged-lines">
+            <h3>Nézd meg, miért van megjelölve egy sor.</h3>
+            <p>Vigye az egérmutatót a megjelölt sor fölé, vagy válassza ki a sort a billentyűzettel. Az F8 az aktuális keresési találatok szerint léptet.</p>
+          </article>
+          <article class="new-card">
+            <h3>A felvétel folytatása kikapcsolt képernyő mellett</h3>
+            <p>Az alkalmazás arra kéri a számítógépet, hogy működés közben ne lépjen alvó módba. Figyelmeztetést kap, ha a felvételből részek hiányozhatnak.</p>
+          </article>
+          <article class="new-card">
+            <h3>A teljes átirat másolása</h3>
+            <p>Válassza a <b>Bekezdések exportálása → A teljes átirat másolása</b> menüpontot. A másolat tartalmazza a beszélők nevét, a még nem mentett módosításokat és a keresés miatt elrejtett sorokat is.</p>
+          </article>
+          <article class="new-card">
+            <h3>A feliratok sortöréseinek igazítása</h3>
+            <p>Megtekintheti és alkalmazhatja a sortöréseket SRT, WebVTT és ASS formátumban anélkül, hogy megváltozna az időzítés. A módosítások visszavonhatók.</p>
+          </article>
+          <article class="new-card">
+            <h3>Újrapróbálkozás kisebb modellel</h3>
+            <p>Memóriahiba után az alkalmazás felajánlhat egy kisebb Whisper modellt. Jóváhagyással új átírási feladatot indíthat új kimeneti névvel. A mentett szöveg megmarad.</p>
+          </article>
+          <article class="new-card">
+            <h3>Megszakadt munka folytatása</h3>
+            <p>Az alkalmazás ellenőrzi, hogy a mentett előrehaladás továbbra is megfelel-e a felvételnek. Ha a mentés ütközik egy máshol módosított fájllal, keresse a helyreállított átiratot a várólistán.</p>
+          </article>
+        </div>
+      </div>
+      <div class="release-gap">
+        <header class="section-head">
+          <h2 id="previous-release-title">A 2.5-ös verzió újdonságai. <span class="h2-soft">Még több lehetőség az átiratok kezelésére.</span></h2>
+          <p class="section-lede">Válasszon hangsávot, nyerje vissza a hangot sérült felvételekből, és szerkessze vagy hasonlítsa össze átiratait. Ez a kiadás helyi AI-asszisztensek csatlakoztatását és a GPU hőmérsékletének korlátozását is lehetővé teszi, és több mint 60 hibát javít.</p>
+        </header>
+        <div class="new-grid">
+          <article class="new-card">
+            <h3>Hangsáv kiválasztása</h3>
+            <p>Ha egy fájl több hangsávot tartalmaz, válassza ki az átírni kívánt sávot, például az eredeti nyelvű vagy a szinkronizált hangsávot.</p>
+          </article>
+          <article class="new-card">
+            <h3>Hang helyreállítása sérült fájlokból</h3>
+            <p>Mentse a még olvasható hanganyagot egy ideiglenes másolatba, és döntse el, megpróbálja-e újra az átírást ezzel a másolattal.</p>
+          </article>
+          <article class="new-card">
+            <h3>Átiratszerkesztés visszavonással és ismétléssel</h3>
+            <p>Az átiratnézetben visszavonhatja vagy ismét alkalmazhatja a módosításokat, a kiválasztott szövegrésznél kettébonthat egy feliratot, vagy egyesítheti az összevonható szomszédos feliratokat.</p>
+          </article>
+          <article class="new-card">
+            <h3>Bekezdések olvasása és exportálása</h3>
+            <p>Váltson az Olvasási nézetre, hogy bekezdésekben jelenjen meg az átirat. Ugyanezeket a bekezdéseket egyszerű szövegként vagy Markdown formátumban is mentheti.</p>
+          </article>
+          <article class="new-card">
+            <h3>Új átírás összehasonlítása</h3>
+            <p>Írja át ugyanazt a fájlt egy másik beállításkészlettel, hasonlítsa össze egymás mellett a két eredményt, és jelölje meg az Önnek tetszőt.</p>
+          </article>
+          <article class="new-card">
+            <h3>Átírás AI-asszisztenssel</h3>
+            <p>Csatlakoztasson egy kompatibilis AI-asszisztenst a helyi MCP szerveren keresztül. Az asszisztens megkérheti a Whisper Transcriber Suite alkalmazást, hogy írja át az Ön által engedélyezett fájlokat.</p>
+          </article>
+          <article class="new-card">
+            <h3>GPU-hőmérséklet korlátozása</h3>
+            <p>Állítson be hőmérsékleti határértéket. Melegedés közben az alkalmazás csökkenti a támogatott NVIDIA grafikus kártya terhelését, miközben az átírás folytatódik.</p>
+          </article>
+          <article class="new-card">
+            <h3>Frissített YouTube-letöltések</h3>
+            <p>A frissített letöltő jobban felismeri, mely video- és hangformátumok érhetők el a YouTube-on.</p>
+          </article>
+        </div>
+      </div>
+      <header class="section-head release-gap">
+        <h2>A 2.4-es verzió újdonságai. <span class="h2-soft">Mentse a beállításait, és ellenőrizze a feliratokat.</span></h2>
+      </header>
+      <div class="new-grid">
+        <article class="new-card">
+          <h3>Elnevezett beállításkészletek mentése</h3>
+          <p>Mentse el névvel az átírási beállításokat, a nyelvet és a modellt, majd válassza ki ezt a beállításkészletet egy másik feladathoz.</p>
+        </article>
+        <article class="new-card">
+          <h3>A feliratok minőségének ellenőrzése</h3>
+          <p>Ellenőrizze, vannak-e nehezen olvasható vagy rosszul időzített feliratok. Válasszon ki egy jelzett problémát, hogy a nézetben az érintett felirathoz ugorjon.</p>
+        </article>
+        <article class="new-card">
+          <h3>Letöltési sebesség korlátozása</h3>
+          <p>Állítson be sebességkorlátot a támogatott videó-, hang- és feliratletöltésekhez. Az alkalmazás megjegyzi a választását.</p>
+        </article>
+        <article class="new-card">
+          <h3>Az elkészült munka megőrzése</h3>
+          <p>Ha egy megszakadt átírás folytatható, az alkalmazás megőrzi a kész fájlokat, és az eredetileg indított feladat beállításait használja.</p>
+        </article>
+      </div>
+      <header class="section-head sr release-gap">
         <h2 id="release-history-title">A 2.3-as verzió újdonságai. <span class="h2-soft">Az Ön nyelve, az Ön Macje, az Ön többi alkalmazása.</span></h2>
-        <p class="section-lede">Nyelvválasztó gomb a lapok felett, Whisper az M-sorozatú Macek GPU-ján, átiratok küldése az Obsidian vagy az n8n számára, biztonságosabb beépített szerver és több mint 107 kijavított hiba. Alább a 2.2-es, 2.1-es és 2.0-s verzió újdonságai is megtalálhatók.</p>
+        <p class="section-lede">Nyelvválasztó gomb a lapok fölött, Whisper az M-series Mac gépek GPU-ján, átiratok küldése az Obsidian vagy az n8n felé, biztonságosabb beépített szerver és több mint 107 hibajavítás.</p>
       </header>
 
       <div class="new-grid">
         <article class="new-card sr">
-          <p class="new-tag">2.3 · Minden platform</p>
           <h3>Nyelvválasztó gomb</h3>
           <p>A lapok feletti földgömb gomb megmutatja az alkalmazás jelenlegi nyelvét, és megnyitja az összes nyelv listáját, mindegyiket a saját nyelvén megnevezve. A perzsa, az arab és a héber már macOS rendszeren is működik, a perzsa és az arab pedig Linux rendszeren is.</p>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.3 · macOS</p>
           <h3>Whisper a Mac GPU-ján</h3>
           <p>Az M-sorozatú chippel szerelt Maceken a Whisper az Apple MLX segítségével a grafikus chipen fut. A program automatikusan ezt választja, ha a modellnek van MLX-változata. A kikapcsolásához válassza a Faster-Whisper lehetőséget a Motor listában.</p>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.3 · Minden platform</p>
           <h3>Átiratok küldése más alkalmazásokba</h3>
           <p>A feladat befejezésekor az átirat jegyzetként is menthető az Obsidian-tárhelyére, és rövid üzenet küldhető egy webcímre, például egy n8n-webhookra. Ezeket a <em>Speciális → Alkalmazás viselkedése</em> menüben kapcsolhatja be.</p>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.3 · Minden platform</p>
           <h3>Biztonságosabb beépített szerver</h3>
           <p>A Webes / LAN-hozzáférés szerverére küldött hivatkozásokat védett módon tölti le a program, amely elutasítja a saját hálózatán belüli címeket. Öt hibás próbálkozás után a jelszóellenőrzés lelassul.</p>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.3 · Minden platform</p>
           <h3>A letöltések nem módosítják a meglévő fájlokat</h3>
           <p>Ha a mappában már van azonos nevű fájl, az új letöltés <em>Cím (1)</em> néven kerül mentésre, a régi fájl pedig érintetlen marad. A nagyon hosszú címek sem okoznak többé letöltési hibát.</p>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.3 · Minden platform</p>
           <h3>Összeomlás után is megmaradó élő feliratok</h3>
           <p>Az Élő lapon minden befejezett mondat még a megjelenése előtt lemezre kerül, így az alkalmazás összeomlása vagy a mentés előtti áramszünet sem okozza az elvesztését. Macen az Élő lap az első használatkor elmagyarázza a mikrofonengedélyt.</p>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.3 · Minden platform</p>
           <h3>Groq egyetlen kattintással</h3>
           <p>Kattintson a <em>Groq használata</em> gombra a <em>Speciális → AI</em> menüben, és adja meg az ingyenes Groq-kulcsát, hogy gyors online modellel készíthessen összefoglalókat és fordításokat. A perzsa nyelv <em>Legjobb minőség</em> beállítása mostantól perzsára tanított modellt használ.</p>
         </article>
+      </div>
+      <header class="section-head sr release-gap">
+        <h2>A 2.2-es verzió újdonságai. <span class="h2-soft">Egyszerűbb választási lehetőségek és a nyelvéhez illő modellek.</span></h2>
+      </header>
+      <div class="new-grid">
         <article class="new-card sr">
-          <p class="new-tag">2.2 · Minden platform</p>
           <h3>Egyszerűbb Átírás lap</h3>
           <p>Válaszd ki a <em>Pontosságot</em> (Gyors, Kiegyensúlyozott vagy Legjobb), és az alkalmazás olyan modellt választ, amely illik a nyelvedhez és a géped teljesítményéhez, a letöltési mérettel együtt. A beszélők, a szónkénti időbélyegek, az angol fordítás, az időtartomány és a vegyes nyelvek a <em>További lehetőségek</em> alatt várnak. Az új telepítések a Large v3 Turbóval indulnak: többszörösen gyorsabb, mint a Large v3, szinte ugyanolyan pontossággal.</p>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.2 · Minden platform</p>
           <h3>Egy nyelvre tanított modellek</h3>
           <p>Válaszd a perzsát, kínait, japánt, németet, thait, svédet vagy hébert, és az alkalmazás az adott nyelvre épített modellt ajánl, a kiadó saját pontossági adataival, méretével és licencével, valamint egy <em>Használd</em> gombbal.</p>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.2 · Minden platform</p>
           <h3>Használd telefonról</h3>
           <p>Kapcsold be a <em>Megosztás a helyi hálózaton</em> opciót a Webes / LAN-hozzáférés lapon, olvasd be a QR-kódot, és küldj felvételt telefonról, ugyanazon a Wi-Fi-n. Az oldalon hüvelykujjnyi gombok vannak, az átírást pedig a számítógép végzi.</p>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.2 · Windows</p>
           <h3>Jobbról balra író ablak</h3>
           <p>Perzsa, arab vagy héber felület esetén a lapok, listák, párbeszédablakok és jelölőnégyzetek tükröződnek, így az ablak jobbról olvasható. Az elérési utak, a linkek és a számok továbbra is balról jobbra olvashatók.</p>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.2 · Minden platform</p>
           <h3>Két nyelv egy felvételen</h3>
           <p>Kísérleti: egy jelölőnégyzet a <em>További lehetőségek</em> alatt, második nyelvválasztóval olyan hanghoz, amely két nyelv között vált. Minden szakasz azon a nyelven íródik le, amelyiken hangzik, nem fordítódik le az egyik nyelvre.</p>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.2 · Minden platform</p>
           <h3>Tömör Letöltés űrlap</h3>
           <p>A link, a mappa, a minőségi beállítások és a letöltés utáni jelölőnégyzetek néhány sorba férnek. A bejelentkezési sütik és az időtartomány a <em>További lehetőségek</em> alá kerültek, amely magától kinyílik, ha időtartományt adsz meg.</p>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.2 · Weboldal</p>
           <h3>Próbáld ki a böngészőben</h3>
           <p>Telepítés nélkül: egy rövid fájlt (legfeljebb 10 perc, telefonon 5) egy kis Whisper-modell ír át a böngészőfülön belül, te pedig TXT, SRT vagy VTT formátumban mented. A hangod soha nem hagyja el az eszközödet. <a href="/hu/try/">Próbáld ki most</a>.</p>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.2 · Minden platform</p>
           <h3>Mind a 42 nyelv teljes, 35 hiba javítva</h3>
           <p>Az alkalmazás minden üzenete le van fordítva mind a 42 felületnyelvre, és 35 hibát javítottunk, sokat közülük azért, hogy a beállításaid, az előzményeid és a kész munkád biztonságban legyen.</p>
         </article>
+      </div>
+      <header class="section-head sr release-gap">
+        <h2>A 2.1-es verzió újdonságai. <span class="h2-soft">Az alkalmazás az Ön nyelvén.</span></h2>
+      </header>
+      <div class="new-grid">
         <article class="new-card sr">
-          <p class="new-tag">2.1 · Minden platform</p>
           <h3>Az alkalmazás a te nyelveden</h3>
           <p>A menük, a gombok és az üzenetek 42 nyelven érhetők el (macOS-en és Linuxon 39). Az alkalmazás követi a rendszer nyelvét, vagy a <em>Speciális beállítások</em> között választhatsz egyet. Az angolon kívül minden nyelv gépi fordítás, és ennek is van jelölve.</p>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.1 · Minden platform</p>
           <h3>Beszélőcímkék, amelyekben megbízhatsz</h3>
           <p>A beszélőnevek mostantól a hosszú felvételek végéig elérnek, a beszélőfelismerés miatt többé nem omlik össze az átírás, a <em>Beszélők azonosítása</em> mellett pedig beállíthatod, hogy hány ember beszél (2 és 10 között), ahelyett, hogy Auto értéken hagynád.</p>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.1 · Minden platform</p>
           <h3>A munkád nagyobb biztonságban van</h3>
           <p>Az átiratok, exportok és feliratok teljesen kiíródnak a lemezre, mielőtt felváltanák a régi fájlt, így egy áramszünet nem hagyhat maga után üres fájlt. Az az átírás, amelynek háttérfolyamata az összes fájl kiírása után állt le, befejezettnek minősül.</p>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.1 · macOS</p>
           <h3>Online funkciók minden Macen</h3>
           <p>A frissítések keresése, a hibajelentések és az egyéb webes lekérdezések többé nem hiúsulnak meg <em>certificate verify failed</em> hibával.</p>
         </article>
+      </div>
+      <header class="section-head sr release-gap">
+        <h2>A 2.0-s verzió újdonságai. <span class="h2-soft">Kövesse az előrehaladást, és ossza meg az eredményt.</span></h2>
+      </header>
+      <div class="new-grid">
         <article class="new-card sr">
-          <p class="new-tag">2.0 · Minden platform</p>
           <h3>Sebesség és hátralévő idő</h3>
           <p>Az Átírási várólista fül megjeleníti, hogy az egyes átírások milyen sebességgel futnak, és nagyjából mennyi idő van hátra, például: <em>kb. 4,8x, 6 perc van hátra</em>. A feladat befejeztével az eredménykártya összefoglalja a sebességet, a modellt és az eszközt.</p>
           <figure class="new-shot"><img src="/assets/shots/queue-640.webp" alt="Átírási várólista fül a Sebesség és hátralévő idő oszloppal, amely a futó feladatnál a kb. 6,8x, 2 perc van hátra értéket mutatja" width="640" height="362" loading="lazy" decoding="async"></figure>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.0 · Minden platform</p>
           <h3>Feliratos videó készítése</h3>
           <p>Jelöld be a Videók letöltése fülön, és a linkből beégetett feliratos <code>&lt;title&gt;-subbed.mp4</code> lesz: letöltés, átírás és beégetés egyetlen várólistás feladatként, folyamatjelzővel és működő Mégse gombbal. A letöltés és az átirat is megmarad.</p>
           <figure class="new-shot"><img src="/assets/shots/download-640.webp" alt="„Videók letöltése” lap: videóhivatkozás, mappa, minőségválasztók, „Átírás letöltés után”, „Feliratos videó készítése” és „További lehetőségek”" width="640" height="362" loading="lazy" decoding="async"></figure>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.0 · Minden platform</p>
           <h3>Átirat megosztása egyetlen weboldalként</h3>
           <p>Mentsd el az elkészült átiratot egyetlen <code>.html</code> fájlként, amely telepítés és internetkapcsolat nélkül, bármilyen böngészőben megnyitható: időbélyegek, beszélők, fejezetek és keresőmező. Kattints egy szóra, és a média onnantól játszódik le.</p>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.0 · Minden platform</p>
           <h3>Offline munka, láthatóvá téve</h3>
           <p>A Fájl → Offline munka letiltja az online funkciókat és az automatikus ellenőrzéseket. Ennek ellenőrzéséhez válassza az <em>Offline ellenőrzés most</em> lehetőséget. A helyi hálózati megosztás bekapcsolva maradhat.</p>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.0 · Minden platform</p>
           <h3>Beszéd fordítása angolra</h3>
           <p>A <em>Kimenet: angol fordítás</em> opció egy menetben alakítja a nem angol nyelvű beszédet angol felirattá a Whisper saját translate feladatával. Alapértelmezés szerint ki van kapcsolva, és nem érhető el minden motorhoz vagy modellhez.</p>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.0 · macOS</p>
           <h3>Egy Mac, amely valóban Macnek érződik</h3>
           <p>Alkalmazásmenü Beállításokkal (Command-comma), a macOS-t követő világos és sötét móddal, rendszerbetűtípussal, a Finderből megnyitott vagy a Dock ikonjára húzott fájlokkal, valamint értesítéssel, ha egy feladat a háttérben fejeződik be.</p>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.0 · Windows</p>
           <h3>Folyamatjelzés a tálcán és sötét címsorok</h3>
           <p>A tálcagomb mutatja a folyamatot, a sorban álló és futó feladatok számát, és villog, amikor egy feladat befejeződik. A címsorok követik a sötét témát, a szöveg pedig 125%-os és 150%-os képernyőméretezés mellett is éles marad.</p>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.0 · Első indítás</p>
           <h3>Gyors kezdés és mintaklip</h3>
           <p>Az új telepítés rákérdez a nyelvedre, a Gyors vagy Legjobb minőség beállításra és egy mappára, valamint még a letöltés előtt kijelzi a modell méretét. Egy 18 másodperces közkincs mintaklip segítségével már a saját fájlod kiválasztása előtt láthatsz egy valódi átiratot.</p>
         </article>
@@ -968,7 +1055,7 @@
           <p class="dl-os"><svg class="i" aria-hidden="true"><use href="#i-windows"/></svg>Windows <span class="dl-badge" data-rec-badge hidden>Neked ajánlott</span></p>
           <h3>Telepítő <code>.exe</code></h3>
           <p class="dl-size" data-auto="size-installer">~241&nbsp;MB</p>
-          <p class="dl-desc">A legtöbbeknek — normál telepítő, Start menü parancsikon, helyben történő frissítés. Az alkalmazás nincs digitálisan aláírva, így a Windows SmartScreen egyszer figyelmeztethet: <b>További információ → Futtatás mindenképpen</b>.</p>
+          <p class="dl-desc">A legtöbbeknek — normál telepítő, parancsikon a Start menüben, helyben történő frissítés. Ez a telepítő nincs digitálisan aláírva, így a Windows SmartScreen figyelmeztetést jeleníthet meg: <b>További információ → Futtatás mindenképpen</b>.</p>
           <a class="btn btn-primary" data-auto-href="installer" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.6.0/WhisperTranscriberSuite-Installer-Windows-v2.6.0.exe" rel="noopener"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg>A telepítő letöltése</a>
         </article>
         <article class="dl-card sr" data-os="windows-portable" data-tilt-card>
@@ -996,6 +1083,12 @@ pip install -r requirements.txt
 python gui.py</code></pre>
           <a class="btn btn-ghost" href="https://github.com/Milomilo777/whisper-transcriber-suite#build-from-source" rel="noopener">Forráskód-útmutató</a>
         </article>
+      </div>
+      <p class="dl-note sr">A <a href="https://apps.microsoft.com/detail/9P2LJD875RBF" rel="noopener">Microsoft Store</a> áruházban egy ingyenes Windows-kiadás is elérhető. Ez a kiadás átment a Microsoft áruházi tanúsításán, de kevesebb funkciót kínál: nem támogatja az online videók hivatkozásainak megadását, a GPU-gyorsítást és a beszélőcímkéket. Az összes funkciót tartalmazó alkalmazást a fenti letöltési gombokkal töltheti le.</p>
+      <div class="store-badge" translate="no">
+        <a href="https://apps.microsoft.com/detail/9P2LJD875RBF" rel="noopener">
+          <img src="/assets/microsoft-store.svg" alt="Microsoft Store" translate="no" width="132" height="36" loading="lazy">
+        </a>
       </div>
 
       <figure class="promo sr promo-after"><img src="/assets/promo/vise-still.webp" data-still="/assets/promo/vise-still.webp" data-anim="/assets/promo/vise.svg" alt="Animáció: a Sound in szavak két beszélő időzített átiratává alakulnak, elmentve SRT, DOCX és PDF formátumban, felhasználói fiók és feltöltés nélkül." width="1280" height="640" loading="lazy" decoding="async"></figure>
@@ -1078,6 +1171,7 @@ python gui.py</code></pre>
         <article class="qa"><h3>Ingyenes a Whisper Transcriber Suite?</h3><div class="faq-a"><p>Igen. Az alkalmazás a BSD-3-Clause licenc alapján ingyenes. Első használatkor töltse le a modellt, utána internetkapcsolat nélkül is készíthet átiratot.</p></div></article>
         <article class="qa"><h3>Feltölti valahová a hang- vagy videóanyagomat?</h3><div class="faq-a"><p>Alapértelmezés szerint nem tölt fel fájlokat. Felhőalapú átíráskor az alkalmazás elküldi a hanganyagot. A(z) <b>Fájl → Offline munka</b> menüpont letiltja az online funkciókat és az automatikus kéréseket.</p></div></article>
         <article class="qa"><h3>Milyen platformokon fut?</h3><div class="faq-a"><p>Windows, macOS és Linux. A közzétett letöltések: egy Windows-telepítő, egy hordozható Windows ZIP és egy macOS DMG; a Linux forráskódból fut.</p></div></article>
+        <article class="qa"><h3>Elérhető az alkalmazás a Microsoft Store áruházban?</h3><div class="faq-a"><p>Igen. Egy ingyenes Windows-kiadás átment a Microsoft áruházi tanúsításán, amely kizárólag erre a kiadásra vonatkozik. A helyi fájlokat és az élő beszédet a CPU használatával írja át szöveggé. Nem támogatja az online videók hivatkozásainak megadását, a GPU-gyorsítást, a beszélőcímkéket, az AI-eszközöket és az API-t. Az összes funkciót tartalmazó alkalmazást ezen a webhelyen töltheti le.</p></div></article>
         <article class="qa"><h3>Milyen átiratformátumokat tud előállítani?</h3><div class="faq-a"><p><code>srt</code> <code>vtt</code> <code>ass</code> <code>tsv</code> <code>txt</code> <code>json</code> <code>lrc</code> <code>md</code> <code>docx</code> <code>pdf</code>, valamint az oTranscribe, az ELAN, az InqScribe és az Express Scribe.</p></div></article>
         <article class="qa"><h3>Meg tudja jelölni, hogy ki beszél?</h3><div class="faq-a"><p>Igen — opcionális beszélőszétválasztással („Beszélők azonosítása”), szónkénti időbélyegekkel és időtartomány szerinti vágással.</p></div></article>
         <article class="qa"><h3>Át tudja írni az élő mikrofont vagy a rendszerhangot?</h3><div class="faq-a"><p>Igen, a Live lapról — mikrofonról vagy a rendszer hangjából, valós időben átírva.</p></div></article>
@@ -1088,7 +1182,7 @@ python gui.py</code></pre>
         <article class="qa"><h3>Használhatják többen is ugyanazon a hálózaton anélkül, hogy minden gépre telepíteni kellene?</h3><div class="faq-a"><p>Igen — a Webes / LAN-hozzáférés mód átíró oldallá alakítja ezt a gépet, amelyet a hálózat többi eszköze is használhat.</p></div></article>
         <article class="qa"><h3>Milyen újdonságokat hoz a 2.3-as verzió?</h3><div class="faq-a"><p>A lapok feletti földgömb gombbal váltható a felület nyelve, és a perzsa, az arab és a héber már macOS rendszeren is működik. Az M-sorozatú chippel szerelt Maceken a Whisper az Apple MLX segítségével a GPU-n fut. Az elkészült átiratok Obsidian-jegyzetként menthetők, vagy elküldhetők egy webhookra, például az n8n rendszerébe. A beépített szerver védi a hivatkozásokból történő letöltést, és lassítja az ismételt hibás jelszópróbálkozásokat. A letöltések soha nem írják felül az azonos nevű fájlokat, az Élő feliratok alkalmazásösszeomlás után is megmaradnak, a Groq pedig egyetlen kattintással elérhető a <em>Speciális → AI</em> menüben. Több mint 107 hibát javítottunk. A 2.2-es verzió bevezette a Fast, Balanced és Best pontossági szinteket, az egyetlen nyelvre tanított modelleket, a QR-kódos telefonos hozzáférést, a jobbról balra rendezett ablakot Windows rendszeren, valamint egy <a href="/hu/try/">oldalt, amely rövid fájlokat ír át közvetlenül a böngészőben</a>. A 2.1-es verzió 42 nyelvű felületet, megbízható beszélőazonosítást és biztonságosabb mentést hozott. A 2.0-s verzió megjelenítette a feldolgozási sor sebességét és hátralévő idejét, lehetővé tette a feliratos videók készítését hivatkozásból, az átiratok mentését egyetlen offline weboldalként, az ellenőrizhető offline üzemmódot és az angolra fordítást. Tekintse meg <a href="#release-history-title">a 2.3-as verzió újdonságait</a> és a <a href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/CHANGELOG.md" rel="noopener">változásnaplót</a>.</p></div></article>
         <article class="qa"><h3>Képes egy videóhivatkozásból feliratos videót készíteni?</h3><div class="faq-a"><p>Igen. A Videók letöltése lapon jelöld be a <b>Feliratos videó készítése</b> lehetőséget: az app letölti a videót, átírja a Whisperrel, és az ffmpeg segítségével ráégeti a feliratokat, létrehozva egy a videóról elnevezett fájlt ezzel: <code>-subbed.mp4</code>. A letöltés és az átirat megmarad, és egy már meglévő <code>-subbed.mp4</code> soha nem íródik felül.</p></div></article>
-        <article class="qa"><h3>Teljesen hálózati kapcsolat nélkül tarthatom az alkalmazást?</h3><div class="faq-a"><p>A <b>Fájl → Offline munka</b> letiltja az online funkciókat és az automatikus ellenőrzéseket. Ennek ellenőrzéséhez válassza az <em>Offline ellenőrzés most</em> lehetőséget. A helyi hálózati megosztás bekapcsolva maradhat. Internetkapcsolat esetén az alkalmazás alapértelmezés szerint a beállításokat és a frissítéseket is ellenőrzi, és használati statisztikákat küld (Súgó → Használati statisztika).</p><p>Súgó → Adatvédelem ellenőrzése… (Hálózati napló)</p></div></article>
+        <article class="qa"><h3>Teljesen hálózati kapcsolat nélkül tarthatom az alkalmazást?</h3><div class="faq-a"><p>A <b>Fájl → Offline munka</b> letiltja az online funkciókat és az automatikus ellenőrzéseket. Ennek ellenőrzéséhez válassza az <em>Offline ellenőrzés most</em> lehetőséget. A helyi hálózati megosztás bekapcsolva maradhat. Internetkapcsolat esetén a teljes alkalmazás alapértelmezés szerint a beállításokat és a frissítéseket is ellenőrzi, és használati statisztikákat küld (Súgó → Használati statisztika). A Microsoft Store-kiadás saját maga nem ellenőrzi a beállításokat vagy a frissítéseket, és csak akkor küld használati statisztikákat, ha Ön bekapcsolja ezt a funkciót.</p><p>Súgó → Adatvédelem ellenőrzése… (Hálózati napló)</p></div></article>
         <article class="qa"><h3>Hogyan léphetek kapcsolatba a projekttel?</h3><div class="faq-a"><p>A hibajelentéseket és funkciókéréseket a <a href="https://github.com/Milomilo777/whisper-transcriber-suite/issues" rel="noopener">GitHub Issues</a>, a kérdéseket a <a href="https://github.com/Milomilo777/whisper-transcriber-suite/discussions" rel="noopener">Discussions</a> felületén várjuk, minden egyéb pedig e-mailben intézhető (a cím kérésre megjelenik a <a href="#contact">Kapcsolat szakaszban</a>). A biztonsági bejelentések a GitHub privát sebezhetőség-bejelentőjén keresztül küldhetők be.</p></div></article>
       </div>
     </div>

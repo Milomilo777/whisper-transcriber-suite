@@ -84,7 +84,7 @@
 <link rel="preload" href="/assets/fonts/geist-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/assets/shots/transcribe.webp" as="image" type="image/webp" imagesrcset="/assets/shots/transcribe-640.webp 640w, /assets/shots/transcribe.webp 1180w" imagesizes="(max-width: 1080px) 72vw, 480px">
 <script src="/js/motion-init.js?v=20260927b"></script>
-<link rel="stylesheet" href="/styles.css?v=20261212reveal">
+<link rel="stylesheet" href="/styles.css?v=20261219storebadge">
 
 <script type="application/ld+json">
 {
@@ -283,6 +283,14 @@
     },
     {
       "@type": "Question",
+      "name": "Ứng dụng có trên Microsoft Store không?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Có. Một phiên bản miễn phí dành cho Windows đã vượt qua quy trình chứng nhận của Microsoft Store. Chứng nhận này chỉ áp dụng cho phiên bản đó. Phiên bản này dùng CPU để chuyển các tệp cục bộ và lời nói trực tiếp thành văn bản. Phiên bản này không hỗ trợ liên kết video trực tuyến, tăng tốc bằng GPU, nhãn người nói, công cụ AI hoặc API. Để dùng ứng dụng đầy đủ tính năng, hãy sử dụng các nút tải xuống trên trang web này."
+      }
+    },
+    {
+      "@type": "Question",
       "name": "Nó có thể tạo ra những định dạng bản chép lời nào?",
       "acceptedAnswer": {
         "@type": "Answer",
@@ -366,7 +374,7 @@
       "name": "Tôi có thể giữ ứng dụng hoàn toàn ngoại tuyến không?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Tệp → Làm việc ngoại tuyến chặn các tính năng trực tuyến và hoạt động kiểm tra tự động. Để xác nhận, chọn Kiểm tra ngoại tuyến ngay. Bạn vẫn có thể bật tính năng chia sẻ qua mạng cục bộ. Khi có kết nối mạng, theo mặc định ứng dụng cũng kiểm tra cài đặt và bản cập nhật, đồng thời gửi số liệu thống kê sử dụng (Trợ giúp → Thống kê sử dụng)."
+        "text": "Tệp → Làm việc ngoại tuyến chặn các tính năng trực tuyến và hoạt động kiểm tra tự động. Để xác nhận, chọn Kiểm tra ngoại tuyến ngay. Bạn vẫn có thể bật tính năng chia sẻ qua mạng cục bộ. Khi có kết nối mạng, theo mặc định ứng dụng đầy đủ tính năng cũng kiểm tra cài đặt và bản cập nhật, đồng thời gửi số liệu thống kê sử dụng (Trợ giúp → Thống kê sử dụng). Phiên bản Microsoft Store không tự kiểm tra cài đặt hay bản cập nhật và chỉ gửi số liệu thống kê sử dụng nếu bạn bật tính năng này."
       }
     },
     {
@@ -654,154 +662,233 @@
   <section class="section whatsnew" id="whats-new" aria-labelledby="new-title">
     <div class="wrap">
       <div data-release="2.6.0">
-<header class="section-head"><h2 id="new-title">2.6.0</h2></header>
-<div class="new-grid">
-<article class="new-card" data-release-feature="recording-recovery"><h3>Bản ghi âm bị gián đoạn</h3></article>
-<article class="new-card" data-release-feature="storage-drive"><h3>Chọn ổ đĩa để lưu mô hình và tệp tạm.</h3></article>
-<article class="new-card" data-release-feature="flagged-lines"><h3>Xem lý do một dòng được đánh dấu.</h3></article>
-</div>
-</div>
-      <header class="section-head sr">
-        <p class="eyebrow">Điểm mới trong 2.3</p>
+        <header class="section-head">
+          <h2 id="new-title">Có gì mới trong 2.6? <span class="h2-soft">Từ bản ghi âm đến phụ đề hoàn chỉnh.</span></h2>
+        </header>
+        <div class="new-grid">
+          <article class="new-card" data-release-feature="recording-recovery">
+            <h3>Bản ghi âm bị gián đoạn</h3>
+            <p>Sau khi ứng dụng gặp sự cố, mở <b>Trực tiếp</b> rồi tìm ngày và thời lượng ghi âm. Mở thư mục để xem văn bản đã lưu hoặc lưu một bản sao âm thanh để chép lời.</p>
+          </article>
+          <article class="new-card" data-release-feature="storage-drive">
+            <h3>Chọn ổ đĩa để lưu mô hình và tệp tạm.</h3>
+            <p>Chọn một ổ đĩa trong <b>Bắt đầu nhanh</b>. Để di chuyển các tệp hiện có, hãy chọn <b>Cài đặt nâng cao → Di chuyển tệp…</b> và khởi động lại nếu được yêu cầu.</p>
+          </article>
+          <article class="new-card" data-release-feature="flagged-lines">
+            <h3>Xem lý do một dòng được đánh dấu.</h3>
+            <p>Di chuột qua dòng được đánh dấu hoặc chọn dòng đó bằng bàn phím. Dùng F8 để di chuyển qua các kết quả tìm kiếm hiện tại.</p>
+          </article>
+          <article class="new-card">
+            <h3>Tiếp tục ghi âm khi tắt màn hình</h3>
+            <p>Ứng dụng yêu cầu máy tính không chuyển sang chế độ ngủ khi đang hoạt động. Bạn sẽ nhận được cảnh báo nếu bản ghi âm có thể bị thiếu một số đoạn.</p>
+          </article>
+          <article class="new-card">
+            <h3>Sao chép toàn bộ bản chép lời</h3>
+            <p>Chọn <b>Xuất đoạn văn → Sao chép toàn bộ bản chép lời</b>. Nội dung sao chép bao gồm tên người nói, các chỉnh sửa chưa lưu và những dòng bị ẩn khi tìm kiếm.</p>
+          </article>
+          <article class="new-card">
+            <h3>Điều chỉnh cách ngắt dòng phụ đề</h3>
+            <p>Xem trước và áp dụng ngắt dòng trong SRT, WebVTT và ASS mà không thay đổi thời gian hiển thị. Bạn có thể hoàn tác các thay đổi.</p>
+          </article>
+          <article class="new-card">
+            <h3>Thử lại với mô hình nhỏ hơn</h3>
+            <p>Sau khi gặp lỗi bộ nhớ, bạn có thể được đề xuất một mô hình Whisper nhỏ hơn. Xác nhận để bắt đầu lượt chép lời mới với tên đầu ra mới. Văn bản đã lưu của bạn vẫn được giữ lại.</p>
+          </article>
+          <article class="new-card">
+            <h3>Tiếp tục công việc bị gián đoạn</h3>
+            <p>Ứng dụng kiểm tra xem tiến độ đã lưu còn khớp với bản ghi âm hay không. Nếu thao tác lưu xung đột với một tệp đã được chỉnh sửa ở nơi khác, hãy kiểm tra hàng đợi để tìm bản chép lời được khôi phục.</p>
+          </article>
+        </div>
+      </div>
+      <div class="release-gap">
+        <header class="section-head">
+          <h2 id="previous-release-title">Có gì mới trong 2.5? <span class="h2-soft">Thêm nhiều cách làm việc với bản chép lời của bạn.</span></h2>
+          <p class="section-lede">Chọn rãnh âm thanh, khôi phục âm thanh từ bản ghi bị hỏng và chỉnh sửa hoặc so sánh các bản chép lời của bạn. Phiên bản này còn bổ sung khả năng truy cập cục bộ cho trợ lý AI và giới hạn nhiệt độ GPU, đồng thời khắc phục hơn 60 lỗi.</p>
+        </header>
+        <div class="new-grid">
+          <article class="new-card">
+            <h3>Chọn rãnh âm thanh</h3>
+            <p>Nếu một tệp có nhiều rãnh âm thanh, hãy chọn rãnh bạn muốn chép lời, chẳng hạn như bản tiếng gốc hoặc bản lồng tiếng.</p>
+          </article>
+          <article class="new-card">
+            <h3>Khôi phục âm thanh từ tệp bị hỏng</h3>
+            <p>Lưu phần âm thanh còn đọc được thành một bản sao tạm thời, rồi chọn có thử chép lời lại từ bản sao đó hay không.</p>
+          </article>
+          <article class="new-card">
+            <h3>Chỉnh sửa bản chép lời với tính năng hoàn tác và làm lại</h3>
+            <p>Hoàn tác hoặc làm lại các thay đổi trong trình xem bản chép lời, tách một mục phụ đề tại vị trí văn bản bạn chọn hoặc gộp các mục phụ đề liền kề phù hợp.</p>
+          </article>
+          <article class="new-card">
+            <h3>Đọc và xuất đoạn văn</h3>
+            <p>Chuyển sang Chế độ đọc để xem bản chép lời theo từng đoạn văn. Lưu các đoạn văn đó dưới dạng văn bản thuần túy hoặc Markdown.</p>
+          </article>
+          <article class="new-card">
+            <h3>So sánh kết quả chép lời lại</h3>
+            <p>Chép lời cùng một tệp với một bộ thiết lập đã lưu khác, so sánh hai kết quả cạnh nhau và đánh dấu kết quả bạn ưa thích.</p>
+          </article>
+          <article class="new-card">
+            <h3>Chép lời bằng trợ lý AI</h3>
+            <p>Kết nối trợ lý AI tương thích qua máy chủ MCP cục bộ. Trợ lý có thể yêu cầu Whisper Transcriber Suite chép lời các tệp bạn cho phép.</p>
+          </article>
+          <article class="new-card">
+            <h3>Giới hạn nhiệt độ GPU</h3>
+            <p>Đặt giới hạn nhiệt độ. Khi card đồ họa NVIDIA được hỗ trợ nóng lên, ứng dụng giảm tải cho card trong khi vẫn tiếp tục chép lời.</p>
+          </article>
+          <article class="new-card">
+            <h3>Cải tiến tải xuống từ YouTube</h3>
+            <p>Trình tải xuống đã được cập nhật để phát hiện tốt hơn các định dạng video và âm thanh có sẵn trên YouTube.</p>
+          </article>
+        </div>
+      </div>
+      <header class="section-head release-gap">
+        <h2>Có gì mới trong 2.4? <span class="h2-soft">Lưu các thiết lập và kiểm tra phụ đề của bạn.</span></h2>
+      </header>
+      <div class="new-grid">
+        <article class="new-card">
+          <h3>Lưu bộ thiết lập có tên</h3>
+          <p>Lưu các tùy chọn chép lời, ngôn ngữ và mô hình thành một bộ thiết lập có tên, sau đó chọn bộ thiết lập đó cho công việc khác.</p>
+        </article>
+        <article class="new-card">
+          <h3>Kiểm tra chất lượng phụ đề</h3>
+          <p>Kiểm tra các mục phụ đề khó đọc hoặc có thời gian hiển thị chưa hợp lý. Chọn một vấn đề được phát hiện để chuyển ngay đến phụ đề đó trong trình xem.</p>
+        </article>
+        <article class="new-card">
+          <h3>Giới hạn tốc độ tải xuống</h3>
+          <p>Đặt giới hạn tốc độ tải xuống cho video, âm thanh và phụ đề được hỗ trợ. Ứng dụng ghi nhớ lựa chọn của bạn.</p>
+        </article>
+        <article class="new-card">
+          <h3>Giữ lại công việc đã hoàn thành</h3>
+          <p>Khi một lượt chép lời bị gián đoạn có thể tiếp tục, ứng dụng giữ lại các tệp đã hoàn thành và sử dụng các thiết lập của lượt chép lời ban đầu.</p>
+        </article>
+      </div>
+      <header class="section-head sr release-gap">
         <h2 id="release-history-title">Có gì mới trong 2.3? <span class="h2-soft">Ngôn ngữ của bạn, máy Mac của bạn, các ứng dụng khác của bạn.</span></h2>
-        <p class="section-lede">Nút đổi ngôn ngữ phía trên các thẻ, Whisper chạy trên GPU của máy Mac dòng M, gửi bản chép lời đến Obsidian hoặc n8n, máy chủ tích hợp an toàn hơn và hơn 107 lỗi được sửa. Bên dưới là những tính năng được bổ sung trong 2.2, 2.1 và 2.0.</p>
+        <p class="section-lede">Nút chọn ngôn ngữ phía trên các thẻ, Whisper chạy trên GPU của máy Mac M-series, gửi bản chép lời đến Obsidian hoặc n8n, máy chủ tích hợp an toàn hơn và hơn 107 lỗi đã được khắc phục.</p>
       </header>
 
       <div class="new-grid">
         <article class="new-card sr">
-          <p class="new-tag">2.3 · Tất cả nền tảng</p>
           <h3>Nút đổi ngôn ngữ</h3>
           <p>Nút hình quả địa cầu phía trên các thẻ hiển thị ngôn ngữ ứng dụng đang dùng và mở danh sách tất cả ngôn ngữ, mỗi ngôn ngữ được ghi bằng tên của chính nó. Tiếng Ba Tư, tiếng Ả Rập và tiếng Do Thái giờ cũng hoạt động trên macOS; tiếng Ba Tư và tiếng Ả Rập cũng hoạt động trên Linux.</p>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.3 · macOS</p>
           <h3>Whisper trên GPU của Mac</h3>
           <p>Trên máy Mac có chip dòng M, Whisper chạy trên chip đồ họa thông qua MLX của Apple. Ứng dụng tự chọn cách này khi mô hình có phiên bản MLX. Để tắt, hãy chọn Faster-Whisper trong danh sách Bộ máy.</p>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.3 · Tất cả nền tảng</p>
           <h3>Gửi bản chép lời đến ứng dụng khác</h3>
           <p>Khi công việc hoàn tất, bạn cũng có thể lưu bản chép lời thành ghi chú trong kho Obsidian và gửi một tin nhắn ngắn đến địa chỉ web như webhook của n8n. Bật các tính năng này trong <em>Nâng cao → Hành vi ứng dụng</em>.</p>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.3 · Tất cả nền tảng</p>
           <h3>Máy chủ tích hợp an toàn hơn</h3>
           <p>Các liên kết gửi đến máy chủ Truy cập Web / LAN được tải xuống qua cơ chế bảo vệ, từ chối các địa chỉ trong mạng nội bộ của bạn. Sau five lần nhập sai mật khẩu, các lần thử tiếp theo sẽ bị làm chậm.</p>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.3 · Tất cả nền tảng</p>
           <h3>Tải xuống không ảnh hưởng đến tệp hiện có</h3>
           <p>Nếu thư mục đã có tệp trùng tên, tệp tải xuống mới sẽ được lưu thành <em>Tiêu đề (1)</em> và tệp cũ không bị thay đổi. Tiêu đề quá dài cũng không còn khiến tải xuống thất bại.</p>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.3 · Tất cả nền tảng</p>
           <h3>Phụ đề Trực tiếp vẫn còn sau sự cố</h3>
           <p>Mỗi câu hoàn chỉnh trong thẻ Trực tiếp đều được ghi vào ổ đĩa trước khi xuất hiện trên màn hình. Vì vậy, nếu ứng dụng gặp sự cố hoặc mất điện trước khi bạn lưu, nội dung sẽ không còn bị mất. Trên Mac, thẻ Trực tiếp giải thích quyền truy cập micro khi bắt đầu nghe lần đầu.</p>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.3 · Tất cả nền tảng</p>
           <h3>Dùng Groq chỉ với một cú nhấp</h3>
           <p>Nhấn <em>Dùng Groq</em> trong <em>Nâng cao → AI</em> và thêm khóa Groq miễn phí của bạn để tạo bản tóm tắt và bản dịch bằng mô hình trực tuyến nhanh. Tùy chọn <em>Chất lượng tốt nhất</em> cho tiếng Ba Tư giờ sử dụng mô hình được huấn luyện riêng cho tiếng Ba Tư.</p>
         </article>
+      </div>
+      <header class="section-head sr release-gap">
+        <h2>Có gì mới trong 2.2? <span class="h2-soft">Lựa chọn đơn giản hơn và mô hình phù hợp với ngôn ngữ của bạn.</span></h2>
+      </header>
+      <div class="new-grid">
         <article class="new-card sr">
-          <p class="new-tag">2.2 · Mọi nền tảng</p>
           <h3>Tab Chép lời đơn giản hơn</h3>
           <p>Chọn <em>Độ chính xác</em> (Nhanh, Cân bằng hoặc Tốt nhất) và ứng dụng sẽ chọn mô hình phù hợp với ngôn ngữ và máy tính của bạn, kèm dung lượng tải xuống. Người nói, dấu thời gian từng từ, bản dịch tiếng Anh, khoảng thời gian và ngôn ngữ hỗn hợp nằm trong <em>Tùy chọn khác</em>. Bản cài mới bắt đầu với Large v3 Turbo: nhanh gấp nhiều lần Large v3 mà độ chính xác gần như tương đương.</p>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.2 · Mọi nền tảng</p>
           <h3>Mô hình huấn luyện riêng cho một ngôn ngữ</h3>
           <p>Chọn tiếng Ba Tư, Trung, Nhật, Đức, Thái, Thụy Điển hoặc Do Thái, ứng dụng sẽ gợi ý mô hình xây dựng riêng cho ngôn ngữ đó, kèm số liệu độ chính xác do nhà phát hành công bố, dung lượng, giấy phép và nút <em>Dùng mô hình này</em>.</p>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.2 · Mọi nền tảng</p>
           <h3>Dùng từ điện thoại của bạn</h3>
           <p>Bật <em>Chia sẻ trên mạng cục bộ</em> ở tab Truy cập Web / LAN, quét mã QR và gửi bản ghi âm từ điện thoại dùng chung Wi-Fi. Trang có các nút đủ lớn để bấm bằng ngón tay cái, còn máy tính sẽ lo phần chép lời.</p>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.2 · Windows</p>
           <h3>Cửa sổ phải sang trái</h3>
           <p>Với giao diện tiếng Ba Tư, Ả Rập hoặc Do Thái, các tab, danh sách, hộp thoại và ô đánh dấu được đảo chiều để cửa sổ đọc từ bên phải. Đường dẫn, liên kết và số vẫn đọc từ trái sang phải.</p>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.2 · Mọi nền tảng</p>
           <h3>Hai ngôn ngữ trong một bản ghi âm</h3>
           <p>Thử nghiệm: một ô đánh dấu trong <em>Tùy chọn khác</em> cùng một bộ chọn ngôn ngữ thứ hai, dành cho âm thanh chuyển qua lại giữa hai ngôn ngữ. Mỗi đoạn được viết bằng đúng ngôn ngữ nghe được, thay vì bị dịch sang một trong hai thứ tiếng.</p>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.2 · Mọi nền tảng</p>
           <h3>Biểu mẫu Tải xuống gọn hơn</h3>
           <p>Liên kết, thư mục, lựa chọn chất lượng và các ô đánh dấu sau khi tải gói gọn trong vài dòng. Cookie đăng nhập và khoảng thời gian đã chuyển vào <em>Tùy chọn khác</em>, mục này tự mở khi bạn đặt khoảng thời gian.</p>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.2 · Trang web</p>
           <h3>Dùng thử ngay trên trình duyệt</h3>
           <p>Không cần cài đặt: một tệp ngắn (tối đa 10 phút, 5 phút trên điện thoại) được một mô hình Whisper nhỏ chép lời ngay trong tab trình duyệt, rồi bạn lưu thành TXT, SRT hoặc VTT. Âm thanh của bạn không bao giờ rời khỏi thiết bị. <a href="/vi/try/">Dùng thử ngay</a>.</p>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.2 · Mọi nền tảng</p>
           <h3>Đủ 42 ngôn ngữ, sửa 35 lỗi</h3>
           <p>Mọi thông báo của ứng dụng đã được dịch sang đủ 42 ngôn ngữ giao diện, và 35 lỗi đã được sửa, nhiều lỗi trong số đó nhằm giữ an toàn cho cài đặt, lịch sử và công việc đã hoàn thành của bạn.</p>
         </article>
+      </div>
+      <header class="section-head sr release-gap">
+        <h2>Có gì mới trong 2.1? <span class="h2-soft">Ứng dụng bằng ngôn ngữ của bạn.</span></h2>
+      </header>
+      <div class="new-grid">
         <article class="new-card sr">
-          <p class="new-tag">2.1 · Tất cả nền tảng</p>
           <h3>Ứng dụng bằng ngôn ngữ của bạn</h3>
           <p>Menu, nút và thông báo có 42 ngôn ngữ (39 trên macOS và Linux). Ứng dụng theo ngôn ngữ hệ thống, hoặc bạn chọn một ngôn ngữ trong <em>Cài đặt nâng cao</em>. Mọi ngôn ngữ trừ tiếng Anh đều là bản dịch máy và được ghi rõ như vậy.</p>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.1 · Tất cả nền tảng</p>
           <h3>Nhãn người nói đáng tin cậy</h3>
           <p>Tên người nói giờ kéo dài đến hết bản ghi dài, nhận diện người nói không còn làm chép lời bị sập, và bên cạnh <em>Nhận diện người nói</em> bạn có thể đặt số người nói (2 đến 10) thay vì để Tự động.</p>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.1 · Tất cả nền tảng</p>
           <h3>Công việc của bạn an toàn hơn</h3>
           <p>Bản chép lời, bản xuất và phụ đề được ghi hoàn toàn vào ổ đĩa trước khi thay thế tệp cũ, nên mất điện không thể để lại tệp rỗng. Một tác vụ chép lời có worker dừng sau khi ghi xong tất cả tệp được tính là hoàn thành.</p>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.1 · macOS</p>
           <h3>Tính năng trực tuyến trên mọi Mac</h3>
           <p>Kiểm tra cập nhật, báo cáo vấn đề và các tra cứu web khác không còn lỗi <em>certificate verify failed</em>.</p>
         </article>
+      </div>
+      <header class="section-head sr release-gap">
+        <h2>Có gì mới trong 2.0? <span class="h2-soft">Theo dõi tiến độ và chia sẻ kết quả.</span></h2>
+      </header>
+      <div class="new-grid">
         <article class="new-card sr">
-          <p class="new-tag">2.0 · Tất cả nền tảng</p>
           <h3>Tốc độ và thời gian còn lại</h3>
           <p>Tab Hàng đợi chép lời hiển thị tốc độ mỗi tác vụ chép lời và khoảng thời gian còn lại, ví dụ <em>khoảng 4.8x, còn 6 phút</em>. Thẻ kết quả báo cáo tốc độ, mô hình và thiết bị khi hoàn thành.</p>
           <figure class="new-shot"><img src="/assets/shots/queue-640.webp" alt="Tab Hàng đợi chép lời với cột Tốc độ và thời gian còn lại hiển thị khoảng 6.8x, còn 2 phút cho tác vụ đang chạy" width="640" height="362" loading="lazy" decoding="async"></figure>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.0 · Tất cả nền tảng</p>
           <h3>Tạo video có phụ đề</h3>
           <p>Đánh dấu trong tab Tải video và một liên kết trở thành <code>&lt;title&gt;-subbed.mp4</code> có phụ đề ghép sẵn: Tải xuống, chép lời và ghép phụ đề trong một tác vụ hàng đợi có tiến độ và nút Hủy hoạt động. Bản Tải xuống và bản chép lời được giữ lại.</p>
           <figure class="new-shot"><img src="/assets/shots/download-640.webp" alt="Tab “Tải video”: liên kết video, thư mục, bộ chọn chất lượng, “Chép lời sau khi tải xuống”, “Tạo video có phụ đề” và “Tùy chọn khác”" width="640" height="362" loading="lazy" decoding="async"></figure>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.0 · Tất cả nền tảng</p>
           <h3>Chia sẻ bản chép lời dưới dạng một trang web</h3>
           <p>Lưu bản chép lời hoàn thành dưới dạng một tệp <code>.html</code> mở trong bất kỳ trình duyệt nào không cần cài đặt và không cần internet: dấu thời gian, người nói, chương và ô tìm kiếm. Nhấp vào một từ và media phát từ vị trí đó.</p>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.0 · Tất cả nền tảng</p>
           <h3>Làm việc ngoại tuyến, hiển thị rõ ràng</h3>
           <p>Tệp → Làm việc ngoại tuyến chặn các tính năng trực tuyến và hoạt động kiểm tra tự động. Để xác nhận, chọn <em>Kiểm tra ngoại tuyến ngay</em>. Bạn vẫn có thể bật tính năng chia sẻ qua mạng cục bộ.</p>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.0 · Tất cả nền tảng</p>
           <h3>Dịch giọng nói sang Tiếng Anh</h3>
           <p>Tùy chọn <em>Đầu ra: bản dịch Tiếng Anh</em> chuyển giọng nói không phải Tiếng Anh thành phụ đề Tiếng Anh trong một lần, sử dụng tác vụ translate của Whisper. Nó tắt mặc định và không khả dụng cho mọi bộ máy hay mô hình.</p>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.0 · macOS</p>
           <h3>Một chiếc Mac mang đúng chất Mac</h3>
           <p>Menu ứng dụng với Cài đặt (Command-dấu phẩy), giao diện Sáng và Tối theo macOS, phông chữ hệ thống, các tệp được mở từ Finder hoặc thả vào biểu tượng Dock, và thông báo khi một tác vụ hoàn tất trong khi ứng dụng đang chạy ở nền.</p>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.0 · Windows</p>
           <h3>Tiến trình trên thanh tác vụ và thanh tiêu đề tối</h3>
           <p>Nút trên thanh tác vụ hiển thị tiến trình, số lượng tác vụ đang chờ và đang chạy, đồng thời nhấp nháy khi một tác vụ hoàn tất. Thanh tiêu đề theo chủ đề Tối, và chữ vẫn sắc nét ở mức thu phóng hiển thị 125% và 150%.</p>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.0 · Lần khởi động đầu tiên</p>
           <h3>Khởi động nhanh và một đoạn cắt mẫu</h3>
           <p>Một bản cài đặt mới sẽ hỏi ngôn ngữ của bạn, Nhanh hay Chất lượng tốt nhất, và một thư mục, đồng thời hiển thị kích thước mô hình trước khi tải xuống bất cứ thứ gì. Một đoạn cắt 18 giây thuộc phạm vi công cộng cho phép bạn xem bản chép lời thực tế trước khi bạn tự chọn tệp của mình.</p>
         </article>
@@ -968,7 +1055,7 @@
           <p class="dl-os"><svg class="i" aria-hidden="true"><use href="#i-windows"/></svg>Windows <span class="dl-badge" data-rec-badge hidden>Khuyên dùng cho bạn</span></p>
           <h3>Trình cài đặt <code>.exe</code></h3>
           <p class="dl-size" data-auto="size-installer">~241&nbsp;MB</p>
-          <p class="dl-desc">Dành cho hầu hết mọi người — trình cài đặt thông thường, lối tắt menu Bắt đầu, nâng cấp tại chỗ. Ứng dụng không được ký mã, vì vậy Windows SmartScreen có thể cảnh báo một lần: <b>Thông tin thêm → Chạy bằng mọi giá</b>.</p>
+          <p class="dl-desc">Dành cho hầu hết mọi người — trình cài đặt thông thường, lối tắt menu Bắt đầu, nâng cấp tại chỗ. Trình cài đặt này không có chữ ký mã, vì vậy Windows SmartScreen có thể hiển thị cảnh báo: <b>Thông tin thêm → Chạy bằng mọi giá</b>.</p>
           <a class="btn btn-primary" data-auto-href="installer" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.6.0/WhisperTranscriberSuite-Installer-Windows-v2.6.0.exe" rel="noopener"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg>Tải trình cài đặt</a>
         </article>
         <article class="dl-card sr" data-os="windows-portable" data-tilt-card>
@@ -996,6 +1083,12 @@ pip install -r requirements.txt
 python gui.py</code></pre>
           <a class="btn btn-ghost" href="https://github.com/Milomilo777/whisper-transcriber-suite#build-from-source" rel="noopener">Hướng dẫn mã nguồn</a>
         </article>
+      </div>
+      <p class="dl-note sr">Ngoài ra, <a href="https://apps.microsoft.com/detail/9P2LJD875RBF" rel="noopener">Microsoft Store</a> cũng có một phiên bản ứng dụng miễn phí dành cho Windows. Phiên bản này đã vượt qua quy trình chứng nhận của Microsoft Store nhưng có ít tính năng hơn: không hỗ trợ liên kết video trực tuyến, tăng tốc bằng GPU hoặc nhãn người nói. Để dùng ứng dụng đầy đủ tính năng, hãy sử dụng các nút tải xuống ở trên.</p>
+      <div class="store-badge" translate="no">
+        <a href="https://apps.microsoft.com/detail/9P2LJD875RBF" rel="noopener">
+          <img src="/assets/microsoft-store.svg" alt="Microsoft Store" translate="no" width="132" height="36" loading="lazy">
+        </a>
       </div>
 
       <figure class="promo sr promo-after"><img src="/assets/promo/vise-still.webp" data-still="/assets/promo/vise-still.webp" data-anim="/assets/promo/vise.svg" alt="Hoạt ảnh: dòng chữ &quot;Sound in&quot; trở thành bản ghi có thời gian của hai người nói, được lưu thành SRT, DOCX và PDF, không cần tài khoản, không tải lên." width="1280" height="640" loading="lazy" decoding="async"></figure>
@@ -1078,6 +1171,7 @@ python gui.py</code></pre>
         <article class="qa"><h3>Whisper Transcriber Suite có miễn phí không?</h3><div class="faq-a"><p>Có. Ứng dụng miễn phí theo giấy phép BSD-3-Clause. Hãy tải mô hình về trong lần sử dụng đầu tiên, sau đó bạn có thể chép lời ngoại tuyến.</p></div></article>
         <article class="qa"><h3>Nó có tải âm thanh hoặc video của tôi lên đâu đó không?</h3><div class="faq-a"><p>Theo mặc định, ứng dụng không tải tệp lên. Khi chép lời trên đám mây, ứng dụng sẽ gửi âm thanh. <b>Tệp → Làm việc ngoại tuyến</b> chặn các tính năng trực tuyến và yêu cầu tự động.</p></div></article>
         <article class="qa"><h3>Nó chạy trên những nền tảng nào?</h3><div class="faq-a"><p>Windows, macOS và Linux. Các bản tải xuống được phát hành là bộ cài đặt Windows, tệp ZIP di động Windows và tệp DMG cho macOS; Linux chạy từ mã nguồn.</p></div></article>
+        <article class="qa"><h3>Ứng dụng có trên Microsoft Store không?</h3><div class="faq-a"><p>Có. Một phiên bản miễn phí dành cho Windows đã vượt qua quy trình chứng nhận của Microsoft Store. Chứng nhận này chỉ áp dụng cho phiên bản đó. Phiên bản này dùng CPU để chuyển các tệp cục bộ và lời nói trực tiếp thành văn bản. Phiên bản này không hỗ trợ liên kết video trực tuyến, tăng tốc bằng GPU, nhãn người nói, công cụ AI hoặc API. Để dùng ứng dụng đầy đủ tính năng, hãy sử dụng các nút tải xuống trên trang web này.</p></div></article>
         <article class="qa"><h3>Nó có thể tạo ra những định dạng bản chép lời nào?</h3><div class="faq-a"><p><code>srt</code> <code>vtt</code> <code>ass</code> <code>tsv</code> <code>txt</code> <code>json</code> <code>lrc</code> <code>md</code> <code>docx</code> <code>pdf</code>, cùng với oTranscribe, ELAN, InqScribe và Express Scribe.</p></div></article>
         <article class="qa"><h3>Nó có thể gắn nhãn người đang nói không?</h3><div class="faq-a"><p>Có — phân biệt người nói tùy chọn ("Nhận diện người nói"), kèm thời gian từng từ và cắt theo khoảng thời gian.</p></div></article>
         <article class="qa"><h3>Nó có thể chép lời từ micrô trực tiếp hoặc âm thanh hệ thống không?</h3><div class="faq-a"><p>Có, từ tab Live — micro hoặc âm thanh hệ thống, được phiên âm theo thời gian thực.</p></div></article>
@@ -1088,7 +1182,7 @@ python gui.py</code></pre>
         <article class="qa"><h3>Nhiều người trên cùng một mạng có thể sử dụng nó mà không cần cài đặt trên mọi máy không?</h3><div class="faq-a"><p>Có — chế độ truy cập Web/LAN biến máy này thành trang phiên âm để các thiết bị khác trên mạng dùng.</p></div></article>
         <article class="qa"><h3>Có gì mới trong phiên bản 2.3?</h3><div class="faq-a"><p>Nút hình quả địa cầu phía trên các thẻ giúp đổi ngôn ngữ giao diện. Tiếng Ba Tư, tiếng Ả Rập và tiếng Do Thái giờ cũng hoạt động trên macOS. Trên máy Mac dùng chip dòng M, Whisper chạy trên GPU thông qua MLX của Apple. Bản chép lời hoàn tất có thể được lưu thành ghi chú Obsidian hoặc gửi đến webhook như n8n. Máy chủ tích hợp kiểm tra an toàn các liên kết tải xuống và làm chậm các lần thử sai mật khẩu. Tải xuống không bao giờ ghi đè tệp trùng tên, phụ đề Trực tiếp vẫn được giữ lại nếu ứng dụng gặp sự cố, và bạn có thể dùng Groq chỉ với một cú nhấp trong <em>Nâng cao → AI</em>. Đã sửa hơn 107 lỗi. Phiên bản 2.2 bổ sung các lựa chọn độ chính xác Nhanh, Cân bằng hoặc Tốt nhất, các mô hình được huấn luyện cho một ngôn ngữ, truy cập bằng điện thoại qua mã QR, cửa sổ hiển thị từ phải sang trái trên Windows và <a href="/vi/try/">trang cho phép chép lời một tệp ngắn ngay trong trình duyệt</a>. Phiên bản 2.1 bổ sung giao diện bằng 42 ngôn ngữ, nhãn người nói đáng tin cậy và cách lưu an toàn hơn. Phiên bản 2.0 bổ sung tốc độ xử lý và thời gian còn lại của hàng đợi, tạo video có phụ đề từ liên kết, lưu bản chép lời thành một trang web dùng ngoại tuyến, chế độ Làm việc ngoại tuyến có thể kiểm tra và dịch sang tiếng Anh. Xem <a href="#release-history-title">Điểm mới trong 2.3</a> và <a href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/CHANGELOG.md" rel="noopener">nhật ký thay đổi</a>.</p></div></article>
         <article class="qa"><h3>Nó có thể biến một liên kết video thành video có phụ đề không?</h3><div class="faq-a"><p>Có. Trong tab Tải video, đánh dấu <b>Tạo video có phụ đề</b>: ứng dụng Tải xuống video, phiên âm bằng Whisper và ghi phụ đề vào bằng ffmpeg, tạo tệp đặt theo tên video với <code>-subbed.mp4</code>. Bản Tải xuống và bản ghi được giữ lại, và <code>-subbed.mp4</code> sẵn có không bao giờ bị thay.</p></div></article>
-        <article class="qa"><h3>Tôi có thể giữ ứng dụng hoàn toàn ngoại tuyến không?</h3><div class="faq-a"><p><b>Tệp → Làm việc ngoại tuyến</b> chặn các tính năng trực tuyến và hoạt động kiểm tra tự động. Để xác nhận, chọn <em>Kiểm tra ngoại tuyến ngay</em>. Bạn vẫn có thể bật tính năng chia sẻ qua mạng cục bộ. Khi có kết nối mạng, theo mặc định ứng dụng cũng kiểm tra cài đặt và bản cập nhật, đồng thời gửi số liệu thống kê sử dụng (Trợ giúp → Thống kê sử dụng).</p><p>Trợ giúp → Kiểm tra quyền riêng tư… (Nhật ký mạng)</p></div></article>
+        <article class="qa"><h3>Tôi có thể giữ ứng dụng hoàn toàn ngoại tuyến không?</h3><div class="faq-a"><p><b>Tệp → Làm việc ngoại tuyến</b> chặn các tính năng trực tuyến và hoạt động kiểm tra tự động. Để xác nhận, chọn <em>Kiểm tra ngoại tuyến ngay</em>. Bạn vẫn có thể bật tính năng chia sẻ qua mạng cục bộ. Khi có kết nối mạng, theo mặc định ứng dụng đầy đủ tính năng cũng kiểm tra cài đặt và bản cập nhật, đồng thời gửi số liệu thống kê sử dụng (Trợ giúp → Thống kê sử dụng). Phiên bản Microsoft Store không tự kiểm tra cài đặt hay bản cập nhật và chỉ gửi số liệu thống kê sử dụng nếu bạn bật tính năng này.</p><p>Trợ giúp → Kiểm tra quyền riêng tư… (Nhật ký mạng)</p></div></article>
         <article class="qa"><h3>Tôi có thể liên hệ với dự án như thế nào?</h3><div class="faq-a"><p>Lỗi và yêu cầu tính năng gửi đến <a href="https://github.com/Milomilo777/whisper-transcriber-suite/issues" rel="noopener">GitHub Issues</a>, câu hỏi đến <a href="https://github.com/Milomilo777/whisper-transcriber-suite/discussions" rel="noopener">Discussions</a>, và còn lại qua email (địa chỉ hiện khi yêu cầu trong <a href="#contact">phần Liên hệ</a>). Báo cáo bảo mật gửi qua tính năng báo lỗ hổng riêng tư của GitHub.</p></div></article>
       </div>
     </div>

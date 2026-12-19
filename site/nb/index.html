@@ -84,7 +84,7 @@
 <link rel="preload" href="/assets/fonts/geist-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/assets/shots/transcribe.webp" as="image" type="image/webp" imagesrcset="/assets/shots/transcribe-640.webp 640w, /assets/shots/transcribe.webp 1180w" imagesizes="(max-width: 1080px) 72vw, 480px">
 <script src="/js/motion-init.js?v=20260927b"></script>
-<link rel="stylesheet" href="/styles.css?v=20261212reveal">
+<link rel="stylesheet" href="/styles.css?v=20261219storebadge">
 
 <script type="application/ld+json">
 {
@@ -283,6 +283,14 @@
     },
     {
       "@type": "Question",
+      "name": "Finnes appen i Microsoft Store?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Ja. En gratis utgave for Windows har bestått Microsofts sertifisering for Microsoft Store. Sertifiseringen gjelder bare denne utgaven. Den transkriberer lokale filer og tale i sanntid ved hjelp av CPU. Den har ikke støtte for lenker til nettvideoer, GPU-akselerasjon, talermerking, KI-verktøy eller API. Bruk nedlastingsknappene på dette nettstedet for å få den fullstendige appen."
+      }
+    },
+    {
+      "@type": "Question",
       "name": "Hvilke transkripsjonsformater kan den lage?",
       "acceptedAnswer": {
         "@type": "Answer",
@@ -366,7 +374,7 @@
       "name": "Kan jeg holde appen helt avskåret fra nettverket?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Fil → Arbeid frakoblet blokkerer nettfunksjoner og automatiske kontroller. Velg Bekreft frakoblet nå for å bekrefte det. Deling på lokalnettet kan fortsatt være aktivert. Når du er på nett, sjekker appen som standard også innstillinger og oppdateringer og sender bruksstatistikk (Hjelp → Bruksstatistikk)."
+        "text": "Fil → Arbeid frakoblet blokkerer nettfunksjoner og automatiske kontroller. Velg Bekreft frakoblet nå for å bekrefte det. Deling på lokalnettet kan fortsatt være aktivert. Når du er på nett, sjekker den fullstendige appen som standard også innstillinger og oppdateringer og sender bruksstatistikk (Hjelp → Bruksstatistikk). Utgaven i Microsoft Store sjekker ikke innstillinger eller oppdateringer på egen hånd og sender bare bruksstatistikk hvis du slår på denne funksjonen."
       }
     },
     {
@@ -654,154 +662,233 @@
   <section class="section whatsnew" id="whats-new" aria-labelledby="new-title">
     <div class="wrap">
       <div data-release="2.6.0">
-<header class="section-head"><h2 id="new-title">2.6.0</h2></header>
-<div class="new-grid">
-<article class="new-card" data-release-feature="recording-recovery"><h3>Avbrutte opptak</h3></article>
-<article class="new-card" data-release-feature="storage-drive"><h3>Velg en stasjon for modeller og midlertidige filer.</h3></article>
-<article class="new-card" data-release-feature="flagged-lines"><h3>Se hvorfor en linje er merket.</h3></article>
-</div>
-</div>
-      <header class="section-head sr">
-        <p class="eyebrow">Nytt i 2.3</p>
+        <header class="section-head">
+          <h2 id="new-title">Hva er nytt i 2.6? <span class="h2-soft">Fra opptak til ferdige undertekster.</span></h2>
+        </header>
+        <div class="new-grid">
+          <article class="new-card" data-release-feature="recording-recovery">
+            <h3>Avbrutte opptak</h3>
+            <p>Etter et krasj åpner du <b>Direkte</b> og ser etter datoen og opptakets varighet. Åpne mappen med lagret tekst, eller lagre en kopi av lyden som du kan transkribere.</p>
+          </article>
+          <article class="new-card" data-release-feature="storage-drive">
+            <h3>Velg en stasjon for modeller og midlertidige filer.</h3>
+            <p>Velg en stasjon i <b>Hurtigstart</b>. For å flytte eksisterende filer velger du <b>Avanserte innstillinger → Flytt filer…</b> og starter appen på nytt hvis du blir bedt om det.</p>
+          </article>
+          <article class="new-card" data-release-feature="flagged-lines">
+            <h3>Se hvorfor en linje er merket.</h3>
+            <p>Hold musepekeren over en merket linje eller velg den med tastaturet. Med F8 blar du gjennom de gjeldende søkeresultatene.</p>
+          </article>
+          <article class="new-card">
+            <h3>Fortsett opptaket mens skjermen er av</h3>
+            <p>Appen ber datamaskinen om ikke å gå i hvilemodus mens arbeidet pågår. Du får en advarsel hvis det kan mangle deler av opptaket.</p>
+          </article>
+          <article class="new-card">
+            <h3>Kopier hele transkripsjonen</h3>
+            <p>Velg <b>Eksporter avsnitt → Kopier hele transkripsjonen</b>. Kopien inneholder navn på talerne, ulagrede endringer og linjer som er skjult av søket.</p>
+          </article>
+          <article class="new-card">
+            <h3>Juster linjeskift i undertekster</h3>
+            <p>Forhåndsvis og bruk linjeskift i SRT, WebVTT og ASS uten å endre tidskodene. Du kan angre endringene.</p>
+          </article>
+          <article class="new-card">
+            <h3>Prøv på nytt med en mindre modell</h3>
+            <p>Etter en minnefeil kan du få tilbud om en mindre Whisper-modell. Bekreft for å starte en ny transkripsjonsjobb med et nytt navn på resultatet. Lagret tekst beholdes.</p>
+          </article>
+          <article class="new-card">
+            <h3>Fortsett avbrutt arbeid</h3>
+            <p>Appen sjekker at lagret fremdrift fortsatt stemmer med opptaket. Hvis en lagring er i konflikt med en fil som er endret et annet sted, ser du etter en gjenopprettet transkripsjon i køen.</p>
+          </article>
+        </div>
+      </div>
+      <div class="release-gap">
+        <header class="section-head">
+          <h2 id="previous-release-title">Hva er nytt i 2.5? <span class="h2-soft">Flere måter å jobbe med transkripsjonen din på.</span></h2>
+          <p class="section-lede">Velg et lydspor, gjenopprett lyd fra et skadet opptak og rediger eller sammenlign transkripsjonene dine. Denne versjonen gir også KI-assistenter lokal tilgang til appen, legger til en temperaturgrense for GPU og retter over 60 feil.</p>
+        </header>
+        <div class="new-grid">
+          <article class="new-card">
+            <h3>Velg et lydspor</h3>
+            <p>Hvis en fil har flere lydspor, velger du det du vil transkribere, for eksempel sporet på originalspråket eller et dubbet spor.</p>
+          </article>
+          <article class="new-card">
+            <h3>Gjenopprett lyd fra skadede filer</h3>
+            <p>Lagre lyden som fortsatt kan leses, i en midlertidig kopi, og velg om du vil prøve å transkribere den på nytt.</p>
+          </article>
+          <article class="new-card">
+            <h3>Rediger transkripsjoner med Angre og Gjør om</h3>
+            <p>Angre eller gjør om endringer i transkripsjonsvisningen, del en undertekst der du vil i teksten, eller slå sammen undertekster som ligger inntil hverandre og kan kombineres.</p>
+          </article>
+          <article class="new-card">
+            <h3>Les og eksporter avsnitt</h3>
+            <p>Bytt til Lesevisning for å se transkripsjonen i avsnitt. Lagre de samme avsnittene som ren tekst eller Markdown.</p>
+          </article>
+          <article class="new-card">
+            <h3>Sammenlign en ny transkripsjon</h3>
+            <p>Transkriber den samme filen med en annen forhåndsinnstilling, sammenlign begge resultatene side om side og merk det du foretrekker.</p>
+          </article>
+          <article class="new-card">
+            <h3>Transkriber med en KI-assistent</h3>
+            <p>Koble til en kompatibel KI-assistent via den lokale MCP-serveren. Den kan be Whisper Transcriber Suite om å transkribere filer du gir den tilgang til.</p>
+          </article>
+          <article class="new-card">
+            <h3>Begrens GPU-temperaturen</h3>
+            <p>Angi en temperaturgrense. Appen reduserer belastningen på et støttet NVIDIA-grafikkort etter hvert som det blir varmere, mens transkripsjonen fortsetter.</p>
+          </article>
+          <article class="new-card">
+            <h3>Oppdaterte YouTube-nedlastinger</h3>
+            <p>Det oppdaterte nedlastingsverktøyet finner lettere ut hvilke video- og lydformater som er tilgjengelige på YouTube.</p>
+          </article>
+        </div>
+      </div>
+      <header class="section-head release-gap">
+        <h2>Hva er nytt i 2.4? <span class="h2-soft">Lagre innstillingene dine og sjekk undertekstene dine.</span></h2>
+      </header>
+      <div class="new-grid">
+        <article class="new-card">
+          <h3>Lagre navngitte forhåndsinnstillinger</h3>
+          <p>Lagre et sett med transkripsjonsinnstillinger, språk og modell under et navn, og velg deretter den forhåndsinnstillingen for en annen jobb.</p>
+        </article>
+        <article class="new-card">
+          <h3>Sjekk kvaliteten på undertekstene</h3>
+          <p>Se etter undertekster som er vanskelige å lese eller har dårlig timing. Velg et funn for å gå direkte til den aktuelle underteksten i visningen.</p>
+        </article>
+        <article class="new-card">
+          <h3>Begrens nedlastingshastigheten</h3>
+          <p>Sett en hastighetsgrense for nedlasting av video, lyd og undertekster der dette støttes. Appen husker valget ditt.</p>
+        </article>
+        <article class="new-card">
+          <h3>Behold ferdig arbeid</h3>
+          <p>Når en avbrutt transkripsjon kan fortsette, beholder appen ferdige filer og bruker innstillingene fra den opprinnelige jobben.</p>
+        </article>
+      </div>
+      <header class="section-head sr release-gap">
         <h2 id="release-history-title">Hva er nytt i 2.3? <span class="h2-soft">Ditt språk, din Mac, dine andre apper.</span></h2>
-        <p class="section-lede">En språkknapp over fanene, Whisper på GPU-en i Mac-maskiner med M-serie-brikker, transkripsjoner sendt til Obsidian eller n8n, en tryggere innebygd server og mer enn 107 rettede feil. Nedenfor ser du hva 2.2, 2.1 og 2.0 la til.</p>
+        <p class="section-lede">En språkknapp over fanene, Whisper på GPU-en i Mac-er med M-series-brikker, transkripsjoner som sendes til Obsidian eller n8n, en sikrere innebygd server og over 107 rettede feil.</p>
       </header>
 
       <div class="new-grid">
         <article class="new-card sr">
-          <p class="new-tag">2.3 · Alle plattformer</p>
           <h3>En språkknapp</h3>
           <p>En globusknapp over fanene viser hvilket språk appen bruker, og åpner en liste der alle språk vises med sine egne navn. Persisk, arabisk og hebraisk fungerer nå også på macOS, og persisk og arabisk på Linux.</p>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.3 · macOS</p>
           <h3>Whisper på Mac-ens GPU</h3>
           <p>På en Mac med en M-serie-brikke kjører Whisper på grafikkbrikken via Apples MLX. Dette velges automatisk når modellen finnes i en MLX-versjon. Velg Faster-Whisper i listen Motor for å slå det av.</p>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.3 · Alle plattformer</p>
           <h3>Send transkripsjoner til andre apper</h3>
           <p>Når en jobb er ferdig, kan transkripsjonen også lagres som et notat i Obsidian-hvelvet ditt, og en kort melding kan sendes til en nettadresse som en n8n-webhook. Slå på funksjonene under <em>Avansert → Appens virkemåte</em>.</p>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.3 · Alle plattformer</p>
           <h3>En tryggere innebygd server</h3>
           <p>Lenker som sendes til serveren via Nett-/LAN-tilgang, lastes ned gjennom en beskyttet funksjon som avviser adresser på det lokale nettverket ditt. Etter five forsøk med feil passord går nye forsøk tregere.</p>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.3 · Alle plattformer</p>
           <h3>Nedlastinger lar filene dine være i fred</h3>
           <p>Hvis en fil med samme navn allerede finnes i mappen, lagres den nye nedlastingen som <em>Tittel (1)</em>, og den gamle filen endres aldri. Svært lange titler fører heller ikke lenger til at en nedlasting mislykkes.</p>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.3 · Alle plattformer</p>
           <h3>Direkteteksting som overlever et krasj</h3>
           <p>Hver fullførte setning i fanen Direkte skrives til disken før den vises. Dermed går den ikke lenger tapt ved et krasj eller strømbrudd, selv om du ikke har lagret ennå. På Mac forklarer fanen Direkte mikrofontillatelsen første gang den begynner å lytte.</p>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.3 · Alle plattformer</p>
           <h3>Groq med ett klikk</h3>
           <p>Trykk på <em>Bruk Groq</em> under <em>Avansert → AI</em>, og legg til den gratis Groq-nøkkelen din for sammendrag og oversettelser fra en rask nettmodell. Persisk med <em>Beste kvalitet</em> bruker nå en modell som er trent for persisk.</p>
         </article>
+      </div>
+      <header class="section-head sr release-gap">
+        <h2>Hva er nytt i 2.2? <span class="h2-soft">Enklere valg og modeller for språket ditt.</span></h2>
+      </header>
+      <div class="new-grid">
         <article class="new-card sr">
-          <p class="new-tag">2.2 · Alle plattformer</p>
           <h3>En enklere Transkriber-fane</h3>
           <p>Velg <em>Nøyaktighet</em> (Rask, Balansert eller Beste), så velger appen en modell som passer språket og datamaskinen din, med nedlastingsstørrelsen oppgitt. Talere, tidsstempler per ord, engelsk oversettelse, tidsområde og blandede språk ligger under <em>Flere alternativer</em>. Nye installasjoner starter med Large v3 Turbo: flere ganger raskere enn Large v3 med nesten samme nøyaktighet.</p>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.2 · Alle plattformer</p>
           <h3>Modeller trent for ett språk</h3>
           <p>Velg persisk, kinesisk, japansk, tysk, thai, svensk eller hebraisk, så foreslår appen en modell laget for det språket, med utgiverens egne nøyaktighetstall, størrelse og lisens, og en <em>Bruk den</em>-knapp.</p>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.2 · Alle plattformer</p>
           <h3>Bruk den fra mobilen</h3>
           <p>Slå på <em>Del på lokalt nettverk</em> på fanen Nett-/LAN-tilgang, skann QR-koden og send et opptak fra en mobil på samme Wi-Fi. Siden har knapper i tommelstørrelse, og PC-en gjør selve transkriberingen.</p>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.2 · Windows</p>
           <h3>Vindu fra høyre mot venstre</h3>
           <p>Med grensesnitt på persisk, arabisk eller hebraisk speiles faner, lister, dialoger og avkrysningsbokser, slik at vinduet leses fra høyre. Stier, lenker og tall leses fortsatt fra venstre mot høyre.</p>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.2 · Alle plattformer</p>
           <h3>To språk i ett opptak</h3>
           <p>Eksperimentelt: en avkrysningsboks under <em>Flere alternativer</em> med en andre språkvelger, for lyd som bytter mellom to språk. Hver del skrives på språket den høres ut som, i stedet for å bli oversatt til ett av dem.</p>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.2 · Alle plattformer</p>
           <h3>Et kompakt Last ned-skjema</h3>
           <p>Lenken, mappen, kvalitetsvalgene og avkrysningene etter nedlasting får plass på noen få linjer. Innloggingsinformasjonskapsler og tidsområde er flyttet under <em>Flere alternativer</em>, som åpner seg selv når et tidsområde er satt.</p>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.2 · Nettsted</p>
           <h3>Prøv i nettleseren</h3>
           <p>Ingen installasjon: en kort fil (opptil 10 minutter, 5 på mobil) transkriberes av en liten Whisper-modell i nettleserfanen din, og du lagrer TXT, SRT eller VTT. Lyden din forlater aldri enheten din. <a href="/nb/try/">Prøv nå</a>.</p>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.2 · Alle plattformer</p>
           <h3>Alle 42 språk komplette, 35 feil rettet</h3>
           <p>Alle meldinger i appen er oversatt til alle 42 grensesnittspråk, og 35 feil er rettet, mange av dem for å holde innstillingene, historikken og det ferdige arbeidet ditt trygt.</p>
         </article>
+      </div>
+      <header class="section-head sr release-gap">
+        <h2>Hva er nytt i 2.1? <span class="h2-soft">Appen på ditt språk.</span></h2>
+      </header>
+      <div class="new-grid">
         <article class="new-card sr">
-          <p class="new-tag">2.1 · Alle plattformer</p>
           <h3>Appen på språket ditt</h3>
           <p>Menyer, knapper og meldinger finnes på 42 språk (39 på macOS og Linux). Appen følger systemspråket ditt, eller du velger et under <em>Avanserte innstillinger</em>. Alle språk unntatt engelsk er maskinoversatt og merket som det.</p>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.1 · Alle plattformer</p>
           <h3>Talermerking du kan stole på</h3>
           <p>Talernavn når nå helt til slutten av lange opptak, talergjenkjenning kan ikke lenger krasje en transkripsjon, og ved siden av <em>Identifiser talere</em> kan du angi hvor mange personer som snakker (2 til 10) i stedet for å la den stå på Auto.</p>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.1 · Alle plattformer</p>
           <h3>Arbeidet ditt er tryggere</h3>
           <p>Transkripsjoner, eksporter og undertekster skrives fullstendig til disk før de erstatter den gamle filen, slik at et strømbrudd ikke kan etterlate en tom fil. En transkripsjon der arbeidsprosessen stoppet etter å ha skrevet alle filene sine, regnes som fullført.</p>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.1 · macOS</p>
           <h3>Nettfunksjoner på enhver Mac</h3>
           <p>Oppdateringssjekken, problemrapporter og andre nettoppslag feiler ikke lenger med <em>certificate verify failed</em>.</p>
         </article>
+      </div>
+      <header class="section-head sr release-gap">
+        <h2>Hva er nytt i 2.0? <span class="h2-soft">Følg fremdriften og del resultatet.</span></h2>
+      </header>
+      <div class="new-grid">
         <article class="new-card sr">
-          <p class="new-tag">2.0 · Alle plattformer</p>
           <h3>Hastighet og gjenstående tid</h3>
           <p>Transkripsjonskø-fanen viser hvor raskt hver transkripsjon kjører og omtrent hvor lang tid som gjenstår, for eksempel <em>omtrent 4,8x, 6 min igjen</em>. Resultatkortet rapporterer hastigheten, modellen og enheten når jobben er ferdig.</p>
           <figure class="new-shot"><img src="/assets/shots/queue-640.webp" alt="Transkripsjonskø-fanen med en kolonne for Hastighet og gjenstående tid som viser omtrent 6,8x, 2 min igjen for den pågående jobben" width="640" height="362" loading="lazy" decoding="async"></figure>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.0 · Alle plattformer</p>
           <h3>Lag video med undertekster</h3>
           <p>Kryss av for dette i Last ned videoer-fanen, så blir en lenke til <code>&lt;title&gt;-subbed.mp4</code> med undertekstene brent inn: last ned, transkriber og brenn inn som én køjobb med fremdrift og en fungerende Avbryt-knapp. Både nedlastingen og transkripsjonen beholdes.</p>
           <figure class="new-shot"><img src="/assets/shots/download-640.webp" alt="Fanen ”Last ned videoer”: videolenke, mappe, kvalitetsvalg, ”Transkriber etter nedlasting”, ”Lag video med undertekster” og ”Flere alternativer”" width="640" height="362" loading="lazy" decoding="async"></figure>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.0 · Alle plattformer</p>
           <h3>Del en transkripsjon som én nettside</h3>
           <p>Lagre en ferdig transkripsjon som en enkelt <code>.html</code>-fil som åpnes i enhver nettleser uten installasjon og uten internettilkobling: tidsstempler, talere, kapitler og et søkefelt. Klikk på et ord, så spilles mediet av derfra.</p>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.0 · Alle plattformer</p>
           <h3>Arbeid frakoblet, gjort synlig</h3>
           <p>Fil → Arbeid frakoblet blokkerer nettfunksjoner og automatiske kontroller. Velg <em>Bekreft frakoblet nå</em> for å bekrefte det. Deling på lokalnettet kan fortsatt være aktivert.</p>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.0 · Alle plattformer</p>
           <h3>Oversett tale til engelsk</h3>
           <p>Alternativet <em>Utdata: engelsk oversettelse</em> gjør ikke-engelsk tale om til engelske undertekster i én omgang, ved hjelp av Whispers egen oversettelsesoppgave. Det er slått av som standard og er ikke tilgjengelig for alle motorer eller modeller.</p>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.0 · macOS</p>
           <h3>En Mac som føles som en Mac</h3>
           <p>En appmeny med Innstillinger (Command-comma), lyst og mørkt tema som følger macOS, systemfonten, filer åpnet fra Finder eller sluppet på Dock-ikonet, og et varsel når en jobb fullføres mens appen er i bakgrunnen.</p>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.0 · Windows</p>
           <h3>Fremdrift på oppgavelinjen og mørke tittellinjer</h3>
           <p>Knappen på oppgavelinjen viser fremdrift, antall jobber i kø og som kjører, og blinker når en jobb fullføres. Tittellinjene følger det mørke temaet, og teksten forblir skarp ved 125 % og 150 % skjermskalering.</p>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.0 · Første oppstart</p>
           <h3>En rask start og et eksempelklipp</h3>
           <p>En ny installasjon spør om språk, Rask eller Beste kvalitet, og en mappe, og viser modellstørrelsen før noe lastes ned. Et 18-sekunders opphavsrettsfritt klipp lar deg se en ekte transkripsjon før du velger en egen fil.</p>
         </article>
@@ -968,7 +1055,7 @@
           <p class="dl-os"><svg class="i" aria-hidden="true"><use href="#i-windows"/></svg>Windows <span class="dl-badge" data-rec-badge hidden>Anbefalt for deg</span></p>
           <h3>Installasjonsprogram <code>.exe</code></h3>
           <p class="dl-size" data-auto="size-installer">~241&nbsp;MB</p>
-          <p class="dl-desc">For de fleste — vanlig installasjonsprogram, snarvei i Start-menyen, oppgraderes direkte. Appen er ikke kodesignert, så Windows SmartScreen kan varsle én gang: <b>Mer informasjon → Kjør likevel</b>.</p>
+          <p class="dl-desc">For de fleste — vanlig installasjonsprogram, snarvei i Start-menyen, oppgraderes direkte. Dette installasjonsprogrammet er ikke kodesignert, så Windows SmartScreen kan vise en advarsel: <b>Mer informasjon → Kjør likevel</b>.</p>
           <a class="btn btn-primary" data-auto-href="installer" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.6.0/WhisperTranscriberSuite-Installer-Windows-v2.6.0.exe" rel="noopener"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg>Last ned installasjonsprogrammet</a>
         </article>
         <article class="dl-card sr" data-os="windows-portable" data-tilt-card>
@@ -996,6 +1083,12 @@ pip install -r requirements.txt
 python gui.py</code></pre>
           <a class="btn btn-ghost" href="https://github.com/Milomilo777/whisper-transcriber-suite#build-from-source" rel="noopener">Kildekodeveiledning</a>
         </article>
+      </div>
+      <p class="dl-note sr">En gratis utgave for Windows er også tilgjengelig i <a href="https://apps.microsoft.com/detail/9P2LJD875RBF" rel="noopener">Microsoft Store</a>. Den har bestått Microsofts sertifisering for butikken, men har færre funksjoner: ingen støtte for lenker til nettvideoer, GPU-akselerasjon eller talermerking. Bruk nedlastingsknappene ovenfor for å få den fullstendige appen.</p>
+      <div class="store-badge" translate="no">
+        <a href="https://apps.microsoft.com/detail/9P2LJD875RBF" rel="noopener">
+          <img src="/assets/microsoft-store.svg" alt="Microsoft Store" translate="no" width="132" height="36" loading="lazy">
+        </a>
       </div>
 
       <figure class="promo sr promo-after"><img src="/assets/promo/vise-still.webp" data-still="/assets/promo/vise-still.webp" data-anim="/assets/promo/vise.svg" alt="Animasjon: Ordene «Sound in» blir til en tidsstemplet transkripsjon av to talere, lagret som SRT, DOCX og PDF, uten konto og uten opplasting." width="1280" height="640" loading="lazy" decoding="async"></figure>
@@ -1078,6 +1171,7 @@ python gui.py</code></pre>
         <article class="qa"><h3>Er Whisper Transcriber Suite gratis?</h3><div class="faq-a"><p>Ja. Appen er gratis og utgitt under lisensen BSD-3-Clause. Last ned modellen ved første gangs bruk, og transkriber deretter uten nett.</p></div></article>
         <article class="qa"><h3>Laster den opp lyden eller videoen min noe sted?</h3><div class="faq-a"><p>Som standard lastes ingen filer opp. Ved transkribering i skyen sendes lyden til tjenesten. <b>Fil → Arbeid frakoblet</b> blokkerer nettfunksjoner og automatiske forespørsler.</p></div></article>
         <article class="qa"><h3>Hvilke plattformer kjører den på?</h3><div class="faq-a"><p>Windows, macOS og Linux. Tilgjengelige nedlastinger er et installasjonsprogram for Windows, en portabel ZIP for Windows og en macOS-DMG; Linux kjøres fra kildekode.</p></div></article>
+        <article class="qa"><h3>Finnes appen i Microsoft Store?</h3><div class="faq-a"><p>Ja. En gratis utgave for Windows har bestått Microsofts sertifisering for Microsoft Store. Sertifiseringen gjelder bare denne utgaven. Den transkriberer lokale filer og tale i sanntid ved hjelp av CPU. Den har ikke støtte for lenker til nettvideoer, GPU-akselerasjon, talermerking, KI-verktøy eller API. Bruk nedlastingsknappene på dette nettstedet for å få den fullstendige appen.</p></div></article>
         <article class="qa"><h3>Hvilke transkripsjonsformater kan den lage?</h3><div class="faq-a"><p><code>srt</code> <code>vtt</code> <code>ass</code> <code>tsv</code> <code>txt</code> <code>json</code> <code>lrc</code> <code>md</code> <code>docx</code> <code>pdf</code>, pluss oTranscribe, ELAN, InqScribe og Express Scribe.</p></div></article>
         <article class="qa"><h3>Kan den merke hvem som snakker?</h3><div class="faq-a"><p>Ja — valgfri talerdiarisering («Identifiser talere»), med tidsstempler per ord og klipping av tidsintervaller.</p></div></article>
         <article class="qa"><h3>Kan den transkribere direkte fra mikrofon eller systemlyd?</h3><div class="faq-a"><p>Ja, fra Live-fanen — en mikrofon eller systemlyden, transkribert i sanntid.</p></div></article>
@@ -1088,7 +1182,7 @@ python gui.py</code></pre>
         <article class="qa"><h3>Kan flere personer på samme nettverk bruke den uten å installere den på hver maskin?</h3><div class="faq-a"><p>Ja — Nett-/LAN-tilgangsmodus gjør denne maskinen om til en transkripsjonsside som andre enheter på nettverket kan bruke.</p></div></article>
         <article class="qa"><h3>Hva er nytt i versjon 2.3?</h3><div class="faq-a"><p>En globusknapp over fanene bytter språk i grensesnittet, og persisk, arabisk og hebraisk fungerer nå også på macOS. På Mac-maskiner med M-serie-brikker kjører Whisper på GPU-en via Apples MLX. Ferdige transkripsjoner kan lagres som notater i Obsidian eller sendes til en webhook som n8n. Den innebygde serveren beskytter mot usikre nedlastingslenker og forsinker gjentatte forsøk med feil passord. Nedlastinger overskriver aldri filer med samme navn, direkteteksting overlever et krasj, og Groq er bare ett klikk unna under <em>Avansert → AI</em>. Mer enn 107 feil er rettet. Versjon 2.2 introduserte nøyaktighetsnivåene Rask, Balansert og Best, modeller trent for ett språk, telefontilgang via QR-kode, et høyre-mot-venstre-vindu på Windows og en <a href="/nb/try/">side som transkriberer en kort fil i nettleseren din</a>. Versjon 2.1 la til grensesnittet på 42 språk, pålitelige taleretiketter og tryggere lagring. Versjon 2.0 la til køens hastighet og gjenstående tid, videoer med undertekster fra en lenke, transkripsjoner som én nettside som fungerer uten nett, en kontrollerbar Jobb frakoblet-modus og oversettelse til engelsk. Se <a href="#release-history-title">Hva er nytt i 2.3?</a> og <a href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/CHANGELOG.md" rel="noopener">endringsloggen</a>.</p></div></article>
         <article class="qa"><h3>Kan den gjøre om en videolenke til en video med undertekster?</h3><div class="faq-a"><p>Ja. Under fanen Last ned videoer krysser du av for <b>Lag video med undertekster</b>: appen laster ned videoen, transkriberer den med Whisper og brenner inn undertekstene med ffmpeg, noe som gir en fil oppkalt etter videoen med <code>-subbed.mp4</code>. Både nedlastingen og transkripsjonen beholdes, og en eksisterende <code>-subbed.mp4</code> erstattes aldri.</p></div></article>
-        <article class="qa"><h3>Kan jeg holde appen helt avskåret fra nettverket?</h3><div class="faq-a"><p><b>Fil → Arbeid frakoblet</b> blokkerer nettfunksjoner og automatiske kontroller. Velg <em>Bekreft frakoblet nå</em> for å bekrefte det. Deling på lokalnettet kan fortsatt være aktivert. Når du er på nett, sjekker appen som standard også innstillinger og oppdateringer og sender bruksstatistikk (Hjelp → Bruksstatistikk).</p><p>Hjelp → Kontroller personvern… (Nettverkslogg)</p></div></article>
+        <article class="qa"><h3>Kan jeg holde appen helt avskåret fra nettverket?</h3><div class="faq-a"><p><b>Fil → Arbeid frakoblet</b> blokkerer nettfunksjoner og automatiske kontroller. Velg <em>Bekreft frakoblet nå</em> for å bekrefte det. Deling på lokalnettet kan fortsatt være aktivert. Når du er på nett, sjekker den fullstendige appen som standard også innstillinger og oppdateringer og sender bruksstatistikk (Hjelp → Bruksstatistikk). Utgaven i Microsoft Store sjekker ikke innstillinger eller oppdateringer på egen hånd og sender bare bruksstatistikk hvis du slår på denne funksjonen.</p><p>Hjelp → Kontroller personvern… (Nettverkslogg)</p></div></article>
         <article class="qa"><h3>Hvordan kontakter jeg prosjektet?</h3><div class="faq-a"><p>Feil og funksjonsønsker meldes i <a href="https://github.com/Milomilo777/whisper-transcriber-suite/issues" rel="noopener">GitHub Issues</a>, spørsmål i <a href="https://github.com/Milomilo777/whisper-transcriber-suite/discussions" rel="noopener">Discussions</a>, og alt annet på e-post (adressen vises på forespørsel i <a href="#contact">kontaktseksjonen</a>). Sikkerhetsrapporter sendes via GitHubs private sårbarhetsrapportering.</p></div></article>
       </div>
     </div>

@@ -84,7 +84,7 @@
 <link rel="preload" href="/assets/fonts/geist-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/assets/shots/transcribe.webp" as="image" type="image/webp" imagesrcset="/assets/shots/transcribe-640.webp 640w, /assets/shots/transcribe.webp 1180w" imagesizes="(max-width: 1080px) 72vw, 480px">
 <script src="/js/motion-init.js?v=20260927b"></script>
-<link rel="stylesheet" href="/styles.css?v=20261212reveal">
+<link rel="stylesheet" href="/styles.css?v=20261219storebadge">
 
 <script type="application/ld+json">
 {
@@ -283,6 +283,14 @@
     },
     {
       "@type": "Question",
+      "name": "Vai lietotne ir pieejama veikalā Microsoft Store?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Jā. Bezmaksas lietotnes izdevums operētājsistēmai Windows ir sekmīgi izturējis Microsoft Store sertifikāciju, kas attiecas tikai uz šo izdevumu. Tas izmanto CPU, lai transkribētu lokālos failus un runu reāllaikā. Tajā netiek atbalstītas saites uz tiešsaistes video, GPU paātrinājums, runātāju etiķetes, mākslīgā intelekta rīki vai API. Lai iegūtu pilno lietotni, izmantojiet lejupielādes pogas šajā tīmekļa vietnē."
+      }
+    },
+    {
+      "@type": "Question",
       "name": "Kādus transkripcijas formātus tā var izveidot?",
       "acceptedAnswer": {
         "@type": "Answer",
@@ -366,7 +374,7 @@
       "name": "Vai es varu lietotni pilnībā atvienot no tīkla?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Izvēloties Fails → Strādāt bezsaistē, tiek bloķētas tiešsaistes funkcijas un automātiskās pārbaudes. Lai par to pārliecinātos, atlasiet Pārbaudīt bezsaisti tūlīt. Kopīgošana lokālajā tīklā var palikt ieslēgta. Tiešsaistē lietotne pēc noklusējuma arī pārbauda iestatījumus un atjauninājumus un sūta lietošanas statistiku (Palīdzība → Lietojuma statistika)."
+        "text": "Izvēloties Fails → Strādāt bezsaistē, tiek bloķētas tiešsaistes funkcijas un automātiskās pārbaudes. Lai par to pārliecinātos, atlasiet Pārbaudīt bezsaisti tūlīt. Kopīgošana lokālajā tīklā var palikt ieslēgta. Tiešsaistē pilnā lietotne pēc noklusējuma arī pārbauda iestatījumus un atjauninājumus un sūta lietošanas statistiku (Palīdzība → Lietojuma statistika). Microsoft Store izdevums pats nepārbauda iestatījumus vai atjauninājumus un sūta lietošanas statistiku tikai tad, ja ieslēdzat tās sūtīšanu."
       }
     },
     {
@@ -654,154 +662,233 @@
   <section class="section whatsnew" id="whats-new" aria-labelledby="new-title">
     <div class="wrap">
       <div data-release="2.6.0">
-<header class="section-head"><h2 id="new-title">2.6.0</h2></header>
-<div class="new-grid">
-<article class="new-card" data-release-feature="recording-recovery"><h3>Pārtrauktie ieraksti</h3></article>
-<article class="new-card" data-release-feature="storage-drive"><h3>Izvēlieties disku modeļiem un pagaidu failiem.</h3></article>
-<article class="new-card" data-release-feature="flagged-lines"><h3>Uzziniet, kāpēc rinda ir atzīmēta.</h3></article>
-</div>
-</div>
-      <header class="section-head sr">
-        <p class="eyebrow">Jaunumi versijā 2.3</p>
+        <header class="section-head">
+          <h2 id="new-title">Kas jauns versijā 2.6. <span class="h2-soft">No ierakstīšanas līdz gataviem subtitriem.</span></h2>
+        </header>
+        <div class="new-grid">
+          <article class="new-card" data-release-feature="recording-recovery">
+            <h3>Pārtrauktie ieraksti</h3>
+            <p>Pēc lietotnes avārijas atveriet cilni <b>Tiešraide</b> un meklējiet ierakstu pēc datuma un ilguma. Atveriet mapi ar saglabāto tekstu vai saglabājiet audio kopiju, ko transkribēt.</p>
+          </article>
+          <article class="new-card" data-release-feature="storage-drive">
+            <h3>Izvēlieties disku modeļiem un pagaidu failiem.</h3>
+            <p>Sadaļā <b>Ātrais sākums</b> izvēlieties disku. Lai pārvietotu esošos failus, izvēlieties <b>Papildu iestatījumi → Pārvietot failus…</b> un pēc uzaicinājuma restartējiet lietotni.</p>
+          </article>
+          <article class="new-card" data-release-feature="flagged-lines">
+            <h3>Uzziniet, kāpēc rinda ir atzīmēta.</h3>
+            <p>Novietojiet peles rādītāju virs atzīmētās rindas vai atlasiet to ar tastatūru. Ar F8 var pāriet no viena pašreizējā meklēšanas rezultāta uz citu.</p>
+          </article>
+          <article class="new-card">
+            <h3>Turpiniet ierakstīt, kad ekrāns ir izslēgts</h3>
+            <p>Darbības laikā lietotne lūdz datoru nepārslēgties miega režīmā. Ja ierakstā varētu būt iztrūkumi, tiek parādīts brīdinājums.</p>
+          </article>
+          <article class="new-card">
+            <h3>Kopēt visu transkriptu</h3>
+            <p>Izvēlieties <b>Eksportēt rindkopas → Kopēt visu transkriptu</b>. Kopijā ir iekļauti runātāju vārdi, nesaglabātie labojumi un rindas, ko paslēpusi meklēšana.</p>
+          </article>
+          <article class="new-card">
+            <h3>Pielāgojiet subtitru rindu dalījumu</h3>
+            <p>Priekšskatiet un piemērojiet rindu dalījumu SRT, WebVTT un ASS subtitros, nemainot to laika atzīmes. Izmaiņas var atsaukt.</p>
+          </article>
+          <article class="new-card">
+            <h3>Mēģiniet vēlreiz ar mazāku modeli</h3>
+            <p>Pēc atmiņas kļūdas lietotne var piedāvāt mazāku Whisper modeli. Apstipriniet izvēli, lai sāktu jaunu transkribēšanas uzdevumu ar jaunu rezultāta faila nosaukumu. Saglabātais teksts netiek zaudēts.</p>
+          </article>
+          <article class="new-card">
+            <h3>Atsāciet pārtraukto darbu</h3>
+            <p>Lietotne pārbauda, vai saglabātā darba gaita joprojām atbilst ierakstam. Ja saglabāšanas laikā rodas konflikts ar citur mainītu failu, meklējiet atkopto transkriptu uzdevumu rindā.</p>
+          </article>
+        </div>
+      </div>
+      <div class="release-gap">
+        <header class="section-head">
+          <h2 id="previous-release-title">Kas jauns versijā 2.5. <span class="h2-soft">Vairāk iespēju strādāt ar transkriptu.</span></h2>
+          <p class="section-lede">Izvēlieties audio celiņu, atgūstiet skaņu no bojāta ieraksta un rediģējiet vai salīdziniet transkriptus. Šajā versijā pievienota arī lokāla piekļuve MI asistentiem un GPU temperatūras ierobežojums, kā arī novērstas vairāk nekā 60 kļūdas.</p>
+        </header>
+        <div class="new-grid">
+          <article class="new-card">
+            <h3>Izvēlieties audio celiņu</h3>
+            <p>Ja failā ir vairāki audio celiņi, izvēlieties to, kuru vēlaties transkribēt, piemēram, oriģinālvalodas vai dublēto celiņu.</p>
+          </article>
+          <article class="new-card">
+            <h3>Atgūstiet audio no bojātiem failiem</h3>
+            <p>Saglabājiet audio, ko vēl iespējams nolasīt, pagaidu kopijā un izvēlieties, vai mēģināt transkribēt vēlreiz, izmantojot šo kopiju.</p>
+          </article>
+          <article class="new-card">
+            <h3>Transkriptu rediģēšana ar atsaukšanu un atkārtošanu</h3>
+            <p>Transkripta skatā atsauciet vai atkārtojiet izmaiņas, sadaliet subtitru izvēlētajā teksta vietā vai apvienojiet saderīgus blakus esošus subtitrus.</p>
+          </article>
+          <article class="new-card">
+            <h3>Lasiet un eksportējiet rindkopas</h3>
+            <p>Izvēlieties „Lasīšanas skats”, lai skatītu transkriptu rindkopās. Saglabājiet tās pašas rindkopas vienkārša teksta vai Markdown formātā.</p>
+          </article>
+          <article class="new-card">
+            <h3>Salīdziniet atkārtotas transkribēšanas rezultātus</h3>
+            <p>Transkribējiet to pašu failu, izmantojot citu iestatījumu kopu, salīdziniet abus rezultātus blakus un atzīmējiet to, kuram dodat priekšroku.</p>
+          </article>
+          <article class="new-card">
+            <h3>Transkribējiet ar MI asistentu</h3>
+            <p>Pievienojiet saderīgu MI asistentu, izmantojot vietējo MCP serveri. Tas var lūgt Whisper Transcriber Suite transkribēt failus, kuriem piešķirat atļauju.</p>
+          </article>
+          <article class="new-card">
+            <h3>Ierobežojiet GPU temperatūru</h3>
+            <p>Iestatiet temperatūras ierobežojumu. Kad atbalstītā NVIDIA grafiskā karte uzsilst, lietotne samazina tās noslodzi, nepārtraucot transkribēšanu.</p>
+          </article>
+          <article class="new-card">
+            <h3>Atjaunināta lejupielāde no YouTube</h3>
+            <p>Atjauninātais lejupielādes rīks labāk nosaka, kādi video un audio formāti ir pieejami platformā YouTube.</p>
+          </article>
+        </div>
+      </div>
+      <header class="section-head release-gap">
+        <h2>Kas jauns versijā 2.4. <span class="h2-soft">Saglabājiet iestatījumus un pārbaudiet subtitrus.</span></h2>
+      </header>
+      <div class="new-grid">
+        <article class="new-card">
+          <h3>Saglabājiet iestatījumu kopas ar nosaukumiem</h3>
+          <p>Saglabājiet transkribēšanas opciju, valodas un modeļa iestatījumu kopu ar izvēlētu nosaukumu, pēc tam izvēlieties šo kopu citam uzdevumam.</p>
+        </article>
+        <article class="new-card">
+          <h3>Pārbaudiet subtitru kvalitāti</h3>
+          <p>Pārbaudiet, vai subtitrus nav grūti izlasīt un vai tie ir pareizi sinhronizēti. Atlasot atrasto problēmu, skatā uzreiz pāriesiet pie attiecīgā subtitra.</p>
+        </article>
+        <article class="new-card">
+          <h3>Ierobežojiet lejupielādes ātrumu</h3>
+          <p>Iestatiet ātruma ierobežojumu atbalstīto video, audio un subtitru lejupielādēm. Lietotne atceras jūsu izvēli.</p>
+        </article>
+        <article class="new-card">
+          <h3>Saglabājiet pabeigto darbu</h3>
+          <p>Ja pārtraukto transkribēšanu var atsākt, lietotne saglabā jau pabeigtos failus un izmanto sākotnējā uzdevuma iestatījumus.</p>
+        </article>
+      </div>
+      <header class="section-head sr release-gap">
         <h2 id="release-history-title">Kas jauns versijā 2.3. <span class="h2-soft">Jūsu valoda, jūsu Mac, jūsu pārējās lietotnes.</span></h2>
-        <p class="section-lede">Valodas maiņas poga virs cilnēm, Whisper darbība M sērijas Mac datoru GPU, transkriptu nosūtīšana uz Obsidian vai n8n, drošāks iebūvētais serveris un vairāk nekā 107 izlabotas kļūdas. Zemāk — arī versiju 2.2, 2.1 un 2.0 jaunumi.</p>
+        <p class="section-lede">Valodas izvēles poga virs cilnēm, Whisper darbība ar M-series Mac datoru GPU, transkriptu nosūtīšana uz Obsidian vai n8n, drošāks iebūvētais serveris un vairāk nekā 107 novērstas kļūdas.</p>
       </header>
 
       <div class="new-grid">
         <article class="new-card sr">
-          <p class="new-tag">2.3 · Visas platformas</p>
           <h3>Valodas maiņas poga</h3>
           <p>Globusa poga virs cilnēm rāda lietotnes pašreizējo valodu un atver visu valodu sarakstu, kur katra valoda norādīta tās pašnosaukumā. Tagad macOS atbalsta arī persiešu, arābu un ebreju valodu, bet Linux — persiešu un arābu valodu.</p>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.3 · macOS</p>
           <h3>Whisper Mac datora GPU</h3>
           <p>Mac datorā ar M sērijas mikroshēmu Whisper darbojas grafiskajā procesorā, izmantojot Apple MLX. Tas tiek izvēlēts automātiski, ja modelim ir MLX versija. Lai to izslēgtu, sarakstā Dzinējs izvēlieties Faster-Whisper.</p>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.3 · Visas platformas</p>
           <h3>Sūtiet transkriptus uz citām lietotnēm</h3>
           <p>Kad uzdevums ir pabeigts, transkriptu var saglabāt arī kā piezīmi jūsu Obsidian krātuvē un nosūtīt īsu ziņojumu uz tīmekļa adresi, piemēram, n8n tīmekļa āķi. Ieslēdziet šīs iespējas sadaļā <em>Papildu → Lietotnes darbība</em>.</p>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.3 · Visas platformas</p>
           <h3>Drošāks iebūvētais serveris</h3>
           <p>Uz Tīmekļa / LAN piekļuve serveri nosūtītās saites tiek lejupielādētas ar aizsargātu mehānismu, kas noraida adreses jūsu vietējā tīklā. Pēc five nepareizas paroles ievadīšanas mēģinājumiem turpmākie mēģinājumi tiek palēnināti.</p>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.3 · Visas platformas</p>
           <h3>Lejupielādes neaiztiek esošos failus</h3>
           <p>Ja mapē jau ir fails ar tādu pašu nosaukumu, jaunā lejupielāde tiek saglabāta kā <em>Nosaukums (1)</em>, bet vecais fails paliek neskarts. Arī ļoti gari nosaukumi vairs neizraisa lejupielādes kļūmi.</p>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.3 · Visas platformas</p>
           <h3>Tiešraides subtitri saglabājas arī pēc avārijas</h3>
           <p>Katrs pabeigtais teikums cilnē Tiešraide tiek ierakstīts diskā, pirms tas parādās ekrānā. Tāpēc programmas avārija vai strāvas pārrāvums pirms saglabāšanas vairs neizraisa tā zudumu. Mac datorā cilne Tiešraide pirmajā klausīšanās reizē izskaidro mikrofona atļauju.</p>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.3 · Visas platformas</p>
           <h3>Groq ar vienu klikšķi</h3>
           <p>Sadaļā <em>Papildu → AI</em> nospiediet <em>Izmantot Groq</em> un pievienojiet savu bezmaksas Groq atslēgu, lai ar ātru tiešsaistes modeli veidotu kopsavilkumus un tulkojumus. Persiešu valodas režīms <em>Labākā kvalitāte</em> tagad izmanto persiešu valodai apmācītu modeli.</p>
         </article>
+      </div>
+      <header class="section-head sr release-gap">
+        <h2>Kas jauns versijā 2.2. <span class="h2-soft">Vienkāršāka izvēle un modeļi jūsu valodai.</span></h2>
+      </header>
+      <div class="new-grid">
         <article class="new-card sr">
-          <p class="new-tag">2.2 · Visas platformas</p>
           <h3>Vienkāršāka cilne Transkribēt</h3>
           <p>Izvēlieties <em>Precizitāti</em> (Ātrs, Sabalansēts vai Vislabākais), un lietotne izvēlas modeli, kas der jūsu valodai un datoram, parādot tā lejupielādes izmēru. Runātāji, laika zīmogi katram vārdam, tulkojums angļu valodā, laika diapazons un jauktas valodas atrodas sadaļā <em>Vairāk opciju</em>. Jaunas instalācijas sākas ar Large v3 Turbo: vairākas reizes ātrāks nekā Large v3 ar gandrīz tādu pašu precizitāti.</p>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.2 · Visas platformas</p>
           <h3>Vienai valodai apmācīti modeļi</h3>
           <p>Izvēlieties persiešu, ķīniešu, japāņu, vācu, taju, zviedru vai ivrita valodu, un lietotne ieteiks šai valodai veidotu modeli ar izdevēja paša precizitātes datiem, izmēru un licenci, kā arī pogu <em>Izmantot</em>.</p>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.2 · Visas platformas</p>
           <h3>Izmantojiet no tālruņa</h3>
           <p>Ieslēdziet <em>Koplietot vietējā tīklā</em> cilnē Tīmekļa / LAN piekļuve, noskenējiet QR kodu un nosūtiet ierakstu no tālruņa tajā pašā Wi-Fi. Lapā ir īkšķa izmēra pogas, un transkribē dators.</p>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.2 · Windows</p>
           <h3>Logs no labās uz kreiso</h3>
           <p>Ja saskarne ir persiešu, arābu vai ivrita valodā, cilnes, saraksti, dialogi un atzīmēšanas lodziņi tiek atspoguļoti, lai logu lasītu no labās puses. Ceļi, saites un skaitļi joprojām tiek lasīti no kreisās uz labo.</p>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.2 · Visas platformas</p>
           <h3>Divas valodas vienā ierakstā</h3>
           <p>Eksperimentāli: atzīmēšanas lodziņš sadaļā <em>Vairāk opciju</em> ar otru valodas izvēli audio, kurā valodas mijas. Katrs posms tiek uzrakstīts valodā, kādā tas skan, nevis iztulkots vienā no tām.</p>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.2 · Visas platformas</p>
           <h3>Kompakta lejupielādes veidlapa</h3>
           <p>Saite, mape, kvalitātes izvēles un atzīmes pēc lejupielādes ietilpst dažās rindās. Pieteikšanās sīkfaili un laika diapazons pārcelti uz <em>Vairāk opciju</em>, kas atveras pašas, kad ir iestatīts laika diapazons.</p>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.2 · Vietne</p>
           <h3>Izmēģiniet pārlūkā</h3>
           <p>Bez instalēšanas: īsu failu (līdz 10 minūtēm, tālrunī 5) jūsu pārlūka cilnē transkribē neliels Whisper modelis, un jūs saglabājat TXT, SRT vai VTT. Jūsu audio nekad neatstāj jūsu ierīci. <a href="/lv/try/">Izmēģiniet tūlīt</a>.</p>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.2 · Visas platformas</p>
           <h3>Visas 42 valodas pabeigtas, izlabotas 35 kļūdas</h3>
           <p>Visi lietotnes ziņojumi ir iztulkoti visās 42 saskarnes valodās, un izlabotas 35 kļūdas, daudzas no tām, lai jūsu iestatījumi, vēsture un pabeigtais darbs paliktu drošībā.</p>
         </article>
+      </div>
+      <header class="section-head sr release-gap">
+        <h2>Kas jauns versijā 2.1. <span class="h2-soft">Lietotne jūsu valodā.</span></h2>
+      </header>
+      <div class="new-grid">
         <article class="new-card sr">
-          <p class="new-tag">2.1 · Visas platformas</p>
           <h3>Lietotne jūsu valodā</h3>
           <p>Izvēlnes, pogas un ziņojumi ir 42 valodās (39 sistēmās macOS un Linux). Lietotne seko jūsu sistēmas valodai, vai arī varat izvēlēties valodu sadaļā <em>Papildu iestatījumi</em>. Katra valoda, izņemot angļu, ir mašīntulkojums, un tā ir attiecīgi atzīmēta.</p>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.1 · Visas platformas</p>
           <h3>Uzticami runātāju apzīmējumi</h3>
           <p>Runātāju vārdi tagad sasniedz garu ierakstu beigas, runātāju atpazīšana vairs nevar izraisīt transkripcijas avāriju, un blakus <em>Identificēt runātājus</em> varat iestatīt, cik cilvēku runā (no 2 līdz 10), nevis atstāt to uz Automātiski.</p>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.1 · Visas platformas</p>
           <h3>Jūsu darbs ir drošāks</h3>
           <p>Transkripti, eksporti un subtitri pirms vecā faila aizvietošanas tiek pilnībā ierakstīti diskā, lai strāvas pārtraukums neatstātu tukšu failu. Transkripcija, kuras darbinieks ir apstājies pēc visu failu ierakstīšanas, tiek uzskatīta par pabeigtu.</p>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.1 · macOS</p>
           <h3>Tiešsaistes funkcijas katrā Mac</h3>
           <p>Atjauninājumu pārbaude, problēmu ziņojumi un citi tīmekļa pieprasījumi vairs neizdodas ar kļūdu <em>sertifikāta pārbaude neizdevās</em>.</p>
         </article>
+      </div>
+      <header class="section-head sr release-gap">
+        <h2>Kas jauns versijā 2.0. <span class="h2-soft">Sekojiet līdzi darba gaitai un kopīgojiet rezultātu.</span></h2>
+      </header>
+      <div class="new-grid">
         <article class="new-card sr">
-          <p class="new-tag">2.0 · Visas platformas</p>
           <h3>Ātrums un atlikušais laiks</h3>
           <p>Cilne Transkripcijas rinda parāda, cik ātri norit katra transkripcija un aptuveni cik laika atlicis, piemēram, <em>aptuveni 4.8x, atlikušas 6 min</em>. Rezultāta kartīte pēc darba pabeigšanas norāda ātrumu, modeli un ierīci.</p>
           <figure class="new-shot"><img src="/assets/shots/queue-640.webp" alt="Cilne Transkripcijas rinda ar kolonnu Ātrums un atlikušais laiks, kas rāda aptuveni 6.8x, atlikušas 2 min pašreizējam darbam" width="640" height="362" loading="lazy" decoding="async"></figure>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.0 · Visas platformas</p>
           <h3>Izveidot video ar subtitriem</h3>
           <p>Atzīmējiet to cilnē Lejupielādēt video, un saite kļūst par <code>&lt;title&gt;-subbed.mp4</code> ar iekļautiem subtitriem: lejupielādējiet, transkribējiet un iekļaujiet tos kā vienu rindas uzdevumu ar progresu un funkcionējošu pogu Atcelt. Lejupielāde un transkripts tiek saglabāti.</p>
           <figure class="new-shot"><img src="/assets/shots/download-640.webp" alt="Cilne „Lejupielādēt video“: video saite, mape, kvalitātes izvēle, „Transkribēt pēc lejupielādes“, „Izveidot video ar subtitriem“ un „Vairāk opciju“" width="640" height="362" loading="lazy" decoding="async"></figure>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.0 · Visas platformas</p>
           <h3>Koplietot transkriptu kā vienu tīmekļa lapu</h3>
           <p>Saglabājiet pabeigto transkriptu kā vienu <code>.html</code> failu, kas atveras jebkurā pārlūkā bez instalēšanas un bez interneta savienojuma: laika atzīmes, runātāji, nodaļas un meklēšanas lodziņš. Noklikšķiniet uz vārda, un multivide tiks atskaņota no šī vietas.</p>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.0 · Visas platformas</p>
           <h3>Strādāt bezsaistē, padarīts redzams</h3>
           <p>Izvēloties Fails → Strādāt bezsaistē, tiek bloķētas tiešsaistes funkcijas un automātiskās pārbaudes. Lai par to pārliecinātos, atlasiet <em>Pārbaudīt bezsaisti tūlīt</em>. Kopīgošana lokālajā tīklā var palikt ieslēgta.</p>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.0 · Visas platformas</p>
           <h3>Tulkot runu angļu valodā</h3>
           <p>Opcija <em>Izvade: tulkojums angļu valodā</em> vienā darbībā pārvērš runu, kas nav angļu valodā, angļu subtitros, izmantojot paša Whisper tulkošanas uzdevumu. Tā pēc noklusējuma ir izslēgta un nav pieejama katram dzinējam vai modelim.</p>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.0 · macOS</p>
           <h3>Mac, kas jūtas kā Mac</h3>
           <p>Lietotnes izvēlne ar Iestatījumiem (Command-comma), gaišo un tumšo režīmu, kas seko macOS, sistēmas fontu, failiem, ko atver no Finder vai velk uz Dock ikonas, un paziņojumu, kad darbs tiek pabeigts, kamēr lietotne ir fonā.</p>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.0 · Windows</p>
           <h3>Uzdevumjoslas progress un tumšas virsrakstjoslas</h3>
           <p>Uzdevumjoslas poga rāda progresu, rindā esošo un aktīvo darbu skaitu, un mirgo, kad darbs ir pabeigts. Virsrakstjoslas atbilst tumšajai tēmai, un teksts paliek ass pie 125% un 150% displeja mērogojuma.</p>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.0 · Pirmā palaišana</p>
           <h3>Ātrs sākums un parauga klips</h3>
           <p>Jauna instalācija prasa izvēlēties valodu, Ātrs vai Labākā kvalitāte un mapi, kā arī parāda modeļa izmēru, pirms kaut kas tiek lejupielādēts. 18 sekundes ilgs publiskās domēna klips ļauj iepazīties ar īstu transkripciju, pirms izvēlaties savu failu.</p>
         </article>
@@ -968,7 +1055,7 @@
           <p class="dl-os"><svg class="i" aria-hidden="true"><use href="#i-windows"/></svg>Windows <span class="dl-badge" data-rec-badge hidden>Ieteicams jums</span></p>
           <h3>Instalētājs <code>.exe</code></h3>
           <p class="dl-size" data-auto="size-installer">~241&nbsp;MB</p>
-          <p class="dl-desc">Vairumam cilvēku — parasts instalētājs, Sākt izvēlnes saīsne, atjauninājumi uz vietas. Lietotne nav parakstīta ar kodu, tāpēc Windows SmartScreen var brīdināt vienreiz: <b>Vairāk informācijas → Tik un tā palaist</b>.</p>
+          <p class="dl-desc">Vairumam cilvēku — parasts instalētājs, Sākt izvēlnes saīsne, atjauninājumi uz vietas. Šis instalētājs nav digitāli parakstīts, tāpēc Windows SmartScreen var parādīt brīdinājumu: <b>Vairāk informācijas → Tik un tā palaist</b>.</p>
           <a class="btn btn-primary" data-auto-href="installer" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.6.0/WhisperTranscriberSuite-Installer-Windows-v2.6.0.exe" rel="noopener"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg>Iegūt instalētāju</a>
         </article>
         <article class="dl-card sr" data-os="windows-portable" data-tilt-card>
@@ -996,6 +1083,12 @@ pip install -r requirements.txt
 python gui.py</code></pre>
           <a class="btn btn-ghost" href="https://github.com/Milomilo777/whisper-transcriber-suite#build-from-source" rel="noopener">Pirmkoda rokasgrāmata</a>
         </article>
+      </div>
+      <p class="dl-note sr">Bezmaksas lietotnes izdevums operētājsistēmai Windows ir pieejams arī veikalā <a href="https://apps.microsoft.com/detail/9P2LJD875RBF" rel="noopener">Microsoft Store</a>. Tas ir sekmīgi izturējis Microsoft Store sertifikāciju, taču tam ir mazāk funkciju: nav atbalsta saitēm uz tiešsaistes video, GPU paātrinājumam vai runātāju etiķetēm. Lai iegūtu pilno lietotni, izmantojiet augstāk redzamās lejupielādes pogas.</p>
+      <div class="store-badge" translate="no">
+        <a href="https://apps.microsoft.com/detail/9P2LJD875RBF" rel="noopener">
+          <img src="/assets/microsoft-store.svg" alt="Microsoft Store" translate="no" width="132" height="36" loading="lazy">
+        </a>
       </div>
 
       <figure class="promo sr promo-after"><img src="/assets/promo/vise-still.webp" data-still="/assets/promo/vise-still.webp" data-anim="/assets/promo/vise.svg" alt="Animācija: vārdi Sound in pārtop laika atzīmētā divu runātāju transkripcijā, kas saglabāta kā SRT, DOCX un PDF, bez konta un augšupielādes." width="1280" height="640" loading="lazy" decoding="async"></figure>
@@ -1078,6 +1171,7 @@ python gui.py</code></pre>
         <article class="qa"><h3>Vai Whisper Transcriber Suite ir bezmaksas?</h3><div class="faq-a"><p>Jā. Lietotne ir pieejama bez maksas ar BSD-3-Clause licenci. Pirmajā lietošanas reizē lejupielādējiet modeli un pēc tam transkribējiet bezsaistē.</p></div></article>
         <article class="qa"><h3>Vai tā augšupielādē manu audio vai video kaut kur?</h3><div class="faq-a"><p>Pēc noklusējuma faili netiek augšupielādēti. Veicot transkripciju mākonī, tiek nosūtīts audioieraksts. <b>Fails → Strādāt bezsaistē</b> bloķē tiešsaistes funkcijas un automātiskos pieprasījumus.</p></div></article>
         <article class="qa"><h3>Kādās platformās tā darbojas?</h3><div class="faq-a"><p>Windows, macOS un Linux. Publicētās lejupielādes ir Windows instalators, Windows portatīvais ZIP un macOS DMG; Linux darbojas no pirmkoda.</p></div></article>
+        <article class="qa"><h3>Vai lietotne ir pieejama veikalā Microsoft Store?</h3><div class="faq-a"><p>Jā. Bezmaksas lietotnes izdevums operētājsistēmai Windows ir sekmīgi izturējis Microsoft Store sertifikāciju, kas attiecas tikai uz šo izdevumu. Tas izmanto CPU, lai transkribētu lokālos failus un runu reāllaikā. Tajā netiek atbalstītas saites uz tiešsaistes video, GPU paātrinājums, runātāju etiķetes, mākslīgā intelekta rīki vai API. Lai iegūtu pilno lietotni, izmantojiet lejupielādes pogas šajā tīmekļa vietnē.</p></div></article>
         <article class="qa"><h3>Kādus transkripcijas formātus tā var izveidot?</h3><div class="faq-a"><p><code>srt</code> <code>vtt</code> <code>ass</code> <code>tsv</code> <code>txt</code> <code>json</code> <code>lrc</code> <code>md</code> <code>docx</code> <code>pdf</code>, kā arī oTranscribe, ELAN, InqScribe un Express Scribe.</p></div></article>
         <article class="qa"><h3>Vai tā var atzīmēt, kurš runā?</h3><div class="faq-a"><p>Jā — neobligāta runātāju diarizācija ("Identificēt runātājus"), ar laika zīmogiem katram vārdam un laika diapazona sagriešanu.</p></div></article>
         <article class="qa"><h3>Vai tā var transkribēt tiešraides mikrofonu vai sistēmas audio?</h3><div class="faq-a"><p>Jā, no cilnes Live — mikrofons vai sistēmas audio, transkribēts reālā laikā.</p></div></article>
@@ -1088,7 +1182,7 @@ python gui.py</code></pre>
         <article class="qa"><h3>Vai vairāki cilvēki vienā tīklā to var izmantot, neinstalējot to katrā datorā?</h3><div class="faq-a"><p>Jā — Tīmekļa/LAN piekļuves režīms pārveido šo datoru par transkripcijas lapu, ko var izmantot citas ierīces tīklā.</p></div></article>
         <article class="qa"><h3>Kas jauns versijā 2.3?</h3><div class="faq-a"><p>Globusa poga virs cilnēm ļauj mainīt saskarnes valodu, un tagad macOS atbalsta arī persiešu, arābu un ebreju valodu. Mac datoros ar M sērijas mikroshēmām Whisper darbojas GPU, izmantojot Apple MLX. Pabeigtos transkriptus var saglabāt kā Obsidian piezīmes vai nosūtīt uz tīmekļa āķi, piemēram, n8n. Iebūvētais serveris aizsargā saišu lejupielādes un palēnina nepareizu paroļu ievadīšanas mēģinājumus. Lejupielāde nekad nepārraksta failu ar tādu pašu nosaukumu, Tiešraide subtitri saglabājas arī pēc avārijas, un Groq var ieslēgt ar vienu klikšķi sadaļā <em>Papildu → AI</em>. Izlabotas vairāk nekā 107 kļūdas. Versijā 2.2 tika ieviesti precizitātes režīmi Ātrs, Līdzsvarots un Vislabākais, vienai valodai apmācīti modeļi, piekļuve no tālruņa ar QR kodu, no labās uz kreiso pusi orientēts logs Windows vidē un <a href="/lv/try/">lapa īsu failu transkribēšanai pārlūkprogrammā</a>. Versijā 2.1 tika pievienota saskarne 42 valodās, uzticamas runātāju atzīmes un drošāka saglabāšana; versijā 2.0 — rindas apstrādes ātrums un atlikušais laiks, subtitrēta video izveide no saites, transkripti vienā bezsaistes tīmekļa lapā, pārbaudāms bezsaistes darba režīms un tulkošana angļu valodā. Skatiet <a href="#release-history-title">Jaunumus versijā 2.3</a> un <a href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/CHANGELOG.md" rel="noopener">izmaiņu žurnālu</a>.</p></div></article>
         <article class="qa"><h3>Vai tā var pārveidot video saiti par video ar subtitriem?</h3><div class="faq-a"><p>Jā. Cilnē Lejupielādēt video atzīmējiet <b>Izveidot video ar subtitriem</b>: lietotne lejupielādē video, transkribē to ar Whisper un iekļauj subtitrus, izmantojot ffmpeg, radot failu, kas nosaukts video vārdā ar <code>-subbed.mp4</code>. Lejupielāde un transkripcija tiek saglabāta, un esošais <code>-subbed.mp4</code> nekad netiek aizvietots.</p></div></article>
-        <article class="qa"><h3>Vai es varu lietotni pilnībā atvienot no tīkla?</h3><div class="faq-a"><p>Izvēloties <b>Fails → Strādāt bezsaistē</b>, tiek bloķētas tiešsaistes funkcijas un automātiskās pārbaudes. Lai par to pārliecinātos, atlasiet <em>Pārbaudīt bezsaisti tūlīt</em>. Kopīgošana lokālajā tīklā var palikt ieslēgta. Tiešsaistē lietotne pēc noklusējuma arī pārbauda iestatījumus un atjauninājumus un sūta lietošanas statistiku (Palīdzība → Lietojuma statistika).</p><p>Palīdzība → Pārbaudīt privātumu… (Tīkla žurnāls)</p></div></article>
+        <article class="qa"><h3>Vai es varu lietotni pilnībā atvienot no tīkla?</h3><div class="faq-a"><p>Izvēloties <b>Fails → Strādāt bezsaistē</b>, tiek bloķētas tiešsaistes funkcijas un automātiskās pārbaudes. Lai par to pārliecinātos, atlasiet <em>Pārbaudīt bezsaisti tūlīt</em>. Kopīgošana lokālajā tīklā var palikt ieslēgta. Tiešsaistē pilnā lietotne pēc noklusējuma arī pārbauda iestatījumus un atjauninājumus un sūta lietošanas statistiku (Palīdzība → Lietojuma statistika). Microsoft Store izdevums pats nepārbauda iestatījumus vai atjauninājumus un sūta lietošanas statistiku tikai tad, ja ieslēdzat tās sūtīšanu.</p><p>Palīdzība → Pārbaudīt privātumu… (Tīkla žurnāls)</p></div></article>
         <article class="qa"><h3>Kā sazināties ar projektu?</h3><div class="faq-a"><p>Kļūdas un funkciju pieprasījumi tiek sūtīti uz <a href="https://github.com/Milomilo777/whisper-transcriber-suite/issues" rel="noopener">GitHub Issues</a>, jautājumi uz <a href="https://github.com/Milomilo777/whisper-transcriber-suite/discussions" rel="noopener">Discussions</a>, un viss pārējais pa e-pastu (adrese tiek parādīta pēc pieprasījuma sadaļā <a href="#contact">Kontakti</a>). Drošības ziņojumi tiek sūtīti, izmantojot GitHub privāto ievainojamības ziņošanu.</p></div></article>
       </div>
     </div>

@@ -228,13 +228,11 @@ def check_page(html: str, lang: str, site: Path, relative: Path) -> None:
     assert page.blocks == 1 and page.features == FEATURES, f"missing {SITE_VERSION} feature block: {lang}"
     assert page.release_headings == ["new-title"] and page.headings == [1, 1, 1], f"release structure differs: {lang}"
     title = "".join(page.release_heading_content)
-    if lang == "en":
-        series = SITE_VERSION.rsplit(".", 1)[0]
-        heading = rf"What's new in {re.escape(series)}\. " + r'<span class="h2-soft">[^<]+</span>'
-        valid_title = re.fullmatch(heading, title) is not None
-    else:
-        valid_title = title == SITE_VERSION
-    assert valid_title, f"wrong release heading: {lang}"
+    series = re.escape(SITE_VERSION.rsplit(".", 1)[0])
+    english = "What's new in " in title
+    heading = rf"What's new in {series}\. " if lang == "en" else rf"[^<]*(?<![\d.]){series}(?![\d]|\.\d)[^<]*"
+    valid_title = re.fullmatch(heading + r'<span class="h2-soft">[^<]+</span>', title) is not None
+    assert valid_title and english == (lang == "en"), f"wrong release heading: {lang}"
     assert f'"softwareVersion": "{SITE_VERSION}"' in html, f"wrong structured version: {lang}"
     assert f'"dateModified": "{SITE_RELEASED}"' in html, f"wrong structured release date: {lang}"
     assert "macOS 12 or later (Intel build) or macOS 14 or later (Apple Silicon build)" in html

@@ -84,7 +84,7 @@
 <link rel="preload" href="/assets/fonts/geist-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/assets/shots/transcribe.webp" as="image" type="image/webp" imagesrcset="/assets/shots/transcribe-640.webp 640w, /assets/shots/transcribe.webp 1180w" imagesizes="(max-width: 1080px) 72vw, 480px">
 <script src="/js/motion-init.js?v=20260927b"></script>
-<link rel="stylesheet" href="/styles.css?v=20261212reveal">
+<link rel="stylesheet" href="/styles.css?v=20261219storebadge">
 
 <script type="application/ld+json">
 {
@@ -283,6 +283,14 @@
     },
     {
       "@type": "Question",
+      "name": "Je aplikácia dostupná v obchode Microsoft Store?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Áno. Bezplatná edícia pre Windows prešla certifikáciou pre Microsoft Store, ktorá sa vzťahuje iba na túto edíciu. Prepisuje lokálne súbory a živú reč pomocou CPU. Nepodporuje odkazy na online videá, akceleráciu pomocou GPU, označenia hovoriacich, nástroje AI ani API. Ak chcete získať aplikáciu so všetkými funkciami, použite tlačidlá na stiahnutie na tejto webovej stránke."
+      }
+    },
+    {
+      "@type": "Question",
       "name": "Aké formáty prepisu dokáže vytvoriť?",
       "acceptedAnswer": {
         "@type": "Answer",
@@ -366,7 +374,7 @@
       "name": "Môžem aplikáciu úplne odpojiť od siete?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Voľba Súbor → Pracovať offline zablokuje online funkcie a automatické kontroly. Stav si overíte voľbou Overiť offline teraz. Zdieľanie v lokálnej sieti môže zostať zapnuté. Pri pripojení na internet aplikácia v predvolenom nastavení kontroluje aj nastavenia a aktualizácie a odosiela štatistiky používania (Pomocník → Štatistiky používania)."
+        "text": "Voľba Súbor → Pracovať offline zablokuje online funkcie a automatické kontroly. Stav si overíte voľbou Overiť offline teraz. Zdieľanie v lokálnej sieti môže zostať zapnuté. Pri pripojení na internet aplikácia so všetkými funkciami v predvolenom nastavení kontroluje aj nastavenia a aktualizácie a odosiela štatistiky používania (Pomocník → Štatistiky používania). Edícia z obchodu Microsoft Store nevykonáva vlastné kontroly nastavení ani aktualizácií a štatistiky používania odosiela iba vtedy, keď túto možnosť zapnete."
       }
     },
     {
@@ -654,154 +662,233 @@
   <section class="section whatsnew" id="whats-new" aria-labelledby="new-title">
     <div class="wrap">
       <div data-release="2.6.0">
-<header class="section-head"><h2 id="new-title">2.6.0</h2></header>
-<div class="new-grid">
-<article class="new-card" data-release-feature="recording-recovery"><h3>Prerušené nahrávky</h3></article>
-<article class="new-card" data-release-feature="storage-drive"><h3>Vyberte disk pre modely a dočasné súbory.</h3></article>
-<article class="new-card" data-release-feature="flagged-lines"><h3>Zistite, prečo je riadok označený.</h3></article>
-</div>
-</div>
-      <header class="section-head sr">
-        <p class="eyebrow">Novinky vo verzii 2.3</p>
+        <header class="section-head">
+          <h2 id="new-title">Čo je nové vo verzii 2.6. <span class="h2-soft">Od nahrávania až po hotové titulky.</span></h2>
+        </header>
+        <div class="new-grid">
+          <article class="new-card" data-release-feature="recording-recovery">
+            <h3>Prerušené nahrávky</h3>
+            <p>Po páde aplikácie otvorte <b>Naživo</b> a vyhľadajte dátum a dĺžku nahrávky. Otvorte priečinok s uloženým textom alebo uložte kópiu zvuku na prepis.</p>
+          </article>
+          <article class="new-card" data-release-feature="storage-drive">
+            <h3>Vyberte disk pre modely a dočasné súbory.</h3>
+            <p>Vyberte disk v časti <b>Rýchly štart</b>. Ak chcete presunúť existujúce súbory, vyberte <b>Rozšírené nastavenia → Presunúť súbory…</b> a na výzvu reštartujte aplikáciu.</p>
+          </article>
+          <article class="new-card" data-release-feature="flagged-lines">
+            <h3>Zistite, prečo je riadok označený.</h3>
+            <p>Podržte kurzor myši nad označeným riadkom alebo ho vyberte pomocou klávesnice. Kláves F8 prechádza aktuálnymi výsledkami vyhľadávania.</p>
+          </article>
+          <article class="new-card">
+            <h3>Nahrávajte aj pri vypnutej obrazovke</h3>
+            <p>Aplikácia počas práce požiada počítač, aby neprešiel do režimu spánku. Upozorní vás, ak v nahrávke môžu chýbať niektoré úseky.</p>
+          </article>
+          <article class="new-card">
+            <h3>Kopírujte celý prepis</h3>
+            <p>Vyberte <b>Exportovať odseky → Kopírovať celý prepis</b>. Kópia obsahuje mená hovoriacich, neuložené úpravy aj riadky skryté vyhľadávaním.</p>
+          </article>
+          <article class="new-card">
+            <h3>Upravte zalomenie riadkov titulkov</h3>
+            <p>Pozrite si náhľad zalomenia riadkov v SRT, WebVTT a ASS a použite ho bez zmeny časovania. Zmeny môžete vrátiť späť.</p>
+          </article>
+          <article class="new-card">
+            <h3>Skúste to znova s menším modelom</h3>
+            <p>Po chybe pamäte vám môže aplikácia ponúknuť menší model Whisper. Potvrdením spustíte nový prepis s novým názvom výstupu. Uložený text zostane zachovaný.</p>
+          </article>
+          <article class="new-card">
+            <h3>Pokračujte v prerušenej práci</h3>
+            <p>Aplikácia overí, či uložený stav spracovania stále zodpovedá nahrávke. Ak pri ukladaní vznikne konflikt so súborom zmeneným inde, skontrolujte, či vo fronte nie je obnovený prepis.</p>
+          </article>
+        </div>
+      </div>
+      <div class="release-gap">
+        <header class="section-head">
+          <h2 id="previous-release-title">Čo je nové vo verzii 2.5. <span class="h2-soft">Viac možností práce s prepisom.</span></h2>
+          <p class="section-lede">Vyberte zvukovú stopu, obnovte zvuk z poškodenej nahrávky a upravujte alebo porovnávajte prepisy. Táto verzia pridáva aj lokálne pripojenie asistenta AI a možnosť obmedziť teplotu GPU. Opravených bolo viac ako 60 chýb.</p>
+        </header>
+        <div class="new-grid">
+          <article class="new-card">
+            <h3>Vyberte zvukovú stopu</h3>
+            <p>Ak súbor obsahuje viacero zvukových stôp, vyberte tú, ktorú chcete prepísať, napríklad stopu v pôvodnom jazyku alebo dabovanú stopu.</p>
+          </article>
+          <article class="new-card">
+            <h3>Obnovte zvuk z poškodených súborov</h3>
+            <p>Zvuk, ktorý sa ešte dá načítať, uložte do dočasnej kópie a vyberte, či chcete pomocou nej zopakovať prepis.</p>
+          </article>
+          <article class="new-card">
+            <h3>Úprava prepisov s funkciami „Vrátiť späť“ a „Znova vykonať“</h3>
+            <p>V prehliadači prepisu môžete vrátiť zmeny späť alebo ich znova vykonať, rozdeliť titulok na zvolenom mieste v texte alebo spojiť susedné titulky, ktoré možno zlúčiť.</p>
+          </article>
+          <article class="new-card">
+            <h3>Čítajte a exportujte odseky</h3>
+            <p>Prepnite na „Zobrazenie na čítanie“ a pozrite si prepis rozdelený do odsekov. Tie isté odseky uložte ako obyčajný text alebo Markdown.</p>
+          </article>
+          <article class="new-card">
+            <h3>Porovnajte výsledky opakovaného prepisu</h3>
+            <p>Prepíšte ten istý súbor s iným prednastavením, porovnajte oba výsledky vedľa seba a označte ten, ktorý vám vyhovuje viac.</p>
+          </article>
+          <article class="new-card">
+            <h3>Prepisujte s asistentom AI</h3>
+            <p>Pripojte kompatibilného asistenta AI prostredníctvom lokálneho servera MCP. Môže požiadať Whisper Transcriber Suite o prepis súborov, ktoré mu povolíte.</p>
+          </article>
+          <article class="new-card">
+            <h3>Obmedzte teplotu GPU</h3>
+            <p>Nastavte teplotný limit. Keď sa podporovaná grafická karta NVIDIA zahrieva, aplikácia znižuje jej zaťaženie, pričom prepis pokračuje.</p>
+          </article>
+          <article class="new-card">
+            <h3>Vylepšené sťahovanie z YouTube</h3>
+            <p>Aktualizovaný nástroj na sťahovanie lepšie rozpoznáva, ktoré formáty videa a zvuku sú na YouTube dostupné.</p>
+          </article>
+        </div>
+      </div>
+      <header class="section-head release-gap">
+        <h2>Čo je nové vo verzii 2.4. <span class="h2-soft">Uložte si nastavenia a skontrolujte titulky.</span></h2>
+      </header>
+      <div class="new-grid">
+        <article class="new-card">
+          <h3>Ukladajte pomenované prednastavenia</h3>
+          <p>Uložte nastavenia prepisu spolu s jazykom a modelom pod zvoleným názvom a potom použite toto prednastavenie pri ďalšej úlohe.</p>
+        </article>
+        <article class="new-card">
+          <h3>Skontrolujte kvalitu titulkov</h3>
+          <p>Skontrolujte, či titulky nie sú ťažko čitateľné alebo nesprávne načasované. Vyberte zistený problém a prejdete priamo na príslušný titulok v prehliadači.</p>
+        </article>
+        <article class="new-card">
+          <h3>Obmedzte rýchlosť sťahovania</h3>
+          <p>Nastavte limit rýchlosti pri podporovaných typoch sťahovania videí, zvuku a titulkov. Aplikácia si vašu voľbu zapamätá.</p>
+        </article>
+        <article class="new-card">
+          <h3>Zachovajte dokončenú prácu</h3>
+          <p>Ak je možné pokračovať v prerušenom prepise, aplikácia zachová dokončené súbory a použije nastavenia z pôvodnej úlohy.</p>
+        </article>
+      </div>
+      <header class="section-head sr release-gap">
         <h2 id="release-history-title">Čo je nové vo verzii 2.3. <span class="h2-soft">Váš jazyk, váš Mac, vaše ďalšie aplikácie.</span></h2>
-        <p class="section-lede">Tlačidlo na výber jazyka nad kartami, Whisper na GPU počítačov Mac s čipmi série M, odosielanie prepisov do Obsidian alebo n8n, bezpečnejší vstavaný server a viac ako 107 opravených chýb. Nižšie nájdete aj novinky z verzií 2.2, 2.1 a 2.0.</p>
+        <p class="section-lede">Tlačidlo výberu jazyka nad kartami, Whisper využívajúci GPU Macov s čipmi M-series, odosielanie prepisov do aplikácií Obsidian alebo n8n, bezpečnejší vstavaný server a viac ako 107 opravených chýb.</p>
       </header>
 
       <div class="new-grid">
         <article class="new-card sr">
-          <p class="new-tag">2.3 · Všetky platformy</p>
           <h3>Tlačidlo na výber jazyka</h3>
           <p>Tlačidlo s glóbusom nad kartami zobrazuje aktuálny jazyk aplikácie a otvára zoznam všetkých jazykov s názvami v ich vlastnom jazyku. Perzština, arabčina a hebrejčina teraz fungujú aj na macOS, perzština a arabčina aj na Linux.</p>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.3 · macOS</p>
           <h3>Whisper na GPU Macu</h3>
           <p>Na Macu s čipom série M beží Whisper na grafickom čipe cez MLX od Apple. Táto možnosť sa vyberie automaticky, ak má model verziu MLX. Ak ju chcete vypnúť, v zozname Engine vyberte Faster-Whisper.</p>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.3 · Všetky platformy</p>
           <h3>Odosielajte prepisy do ďalších aplikácií</h3>
           <p>Po dokončení úlohy možno prepis uložiť aj ako poznámku do vášho trezoru Obsidian a odoslať krátku správu na webovú adresu, napríklad webhook n8n. Zapnite tieto možnosti v časti <em>Rozšírené → Správanie aplikácie</em>.</p>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.3 · Všetky platformy</p>
           <h3>Bezpečnejší vstavaný server</h3>
           <p>Odkazy odoslané na server Webový / LAN prístup sa sťahujú cez chránený mechanizmus, ktorý odmieta adresy vo vašej sieti. Po piatich nesprávnych pokusoch sa zadávanie hesla spomalí.</p>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.3 · Všetky platformy</p>
           <h3>Sťahovanie nezasahuje do vašich súborov</h3>
           <p>Ak už v priečinku existuje súbor s rovnakým názvom, nový súbor sa uloží ako <em>Názov (1)</em> a pôvodný súbor zostane nedotknutý. Veľmi dlhé názvy už nespôsobujú zlyhanie sťahovania.</p>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.3 · Všetky platformy</p>
           <h3>Živé titulky, ktoré prežijú pád aplikácie</h3>
           <p>Každá dokončená veta na karte Naživo sa zapíše na disk ešte pred zobrazením. Pád aplikácie ani výpadok prúdu pred uložením tak už nespôsobí jej stratu. Na Macu karta Naživo pri prvom počúvaní vysvetlí povolenie prístupu k mikrofónu.</p>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.3 · Všetky platformy</p>
           <h3>Groq jediným kliknutím</h3>
           <p>Kliknite na <em>Použiť Groq</em> v časti <em>Rozšírené → AI</em> a pridajte svoj bezplatný kľúč Groq na vytváranie súhrnov a prekladov pomocou rýchleho online modelu. Perzština v režime <em>Najlepšia kvalita</em> teraz používa model trénovaný pre perzštinu.</p>
         </article>
+      </div>
+      <header class="section-head sr release-gap">
+        <h2>Čo je nové vo verzii 2.2. <span class="h2-soft">Jednoduchší výber a modely pre váš jazyk.</span></h2>
+      </header>
+      <div class="new-grid">
         <article class="new-card sr">
-          <p class="new-tag">2.2 · Všetky platformy</p>
           <h3>Jednoduchšia karta Prepísať</h3>
           <p>Vyberte <em>Presnosť</em> (Rýchly, Vyvážený alebo Najlepší) a aplikácia zvolí model podľa vášho jazyka a počítača a ukáže jeho veľkosť na stiahnutie. Hovoriaci, časové značky jednotlivých slov, preklad do angličtiny, časový rozsah a zmiešané jazyky nájdete v časti <em>Ďalšie možnosti</em>. Nové inštalácie začínajú s modelom Large v3 Turbo: niekoľkokrát rýchlejším ako Large v3 a takmer rovnako presným.</p>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.2 · Všetky platformy</p>
           <h3>Modely natrénované pre jeden jazyk</h3>
           <p>Vyberte perzštinu, čínštinu, japončinu, nemčinu, thajčinu, švédčinu alebo hebrejčinu a aplikácia navrhne model vytvorený pre daný jazyk, s údajmi o presnosti od jeho autora, veľkosťou, licenciou a tlačidlom <em>Použiť</em>.</p>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.2 · Všetky platformy</p>
           <h3>Používajte to z telefónu</h3>
           <p>Zapnite <em>Zdieľanie v lokálnej sieti</em> na karte Webový / LAN prístup, naskenujte QR kód a pošlite nahrávku z telefónu v tej istej sieti Wi-Fi. Stránka má veľké tlačidlá a prepis robí počítač.</p>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.2 · Windows</p>
           <h3>Okno sprava doľava</h3>
           <p>S perzským, arabským alebo hebrejským rozhraním sú karty, zoznamy, dialógy a začiarkavacie políčka zrkadlené, takže sa okno číta sprava. Cesty, odkazy a čísla sa naďalej čítajú zľava doprava.</p>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.2 · Všetky platformy</p>
           <h3>Dva jazyky v jednej nahrávke</h3>
           <p>Experimentálne: začiarkavacie políčko v časti <em>Ďalšie možnosti</em> s výberom druhého jazyka pre nahrávky, v ktorých sa striedajú dva jazyky. Každý úsek sa zapíše v jazyku, v ktorom znie, a nepreloží sa do jedného z nich.</p>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.2 · Všetky platformy</p>
           <h3>Kompaktný formulár na sťahovanie</h3>
           <p>Odkaz, priečinok, voľby kvality a políčka po stiahnutí sa zmestia na niekoľko riadkov. Prihlasovacie cookies a časový rozsah sa presunuli do časti <em>Ďalšie možnosti</em>, ktorá sa sama otvorí, keď nastavíte časový rozsah.</p>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.2 · Web</p>
           <h3>Vyskúšajte to v prehliadači</h3>
           <p>Bez inštalácie: krátky súbor (do 10 minút, na telefóne do 5) prepíše malý model Whisper priamo na karte prehliadača a vy uložíte TXT, SRT alebo VTT. Váš zvuk neopustí zariadenie. <a href="/sk/try/">Vyskúšať</a>.</p>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.2 · Všetky platformy</p>
           <h3>Všetkých 42 jazykov hotových, opravených 35 chýb</h3>
           <p>Všetky správy aplikácie sú preložené do všetkých 42 jazykov rozhrania a opravilo sa 35 chýb, mnohé z nich preto, aby vaše nastavenia, história a hotová práca zostali v bezpečí.</p>
         </article>
+      </div>
+      <header class="section-head sr release-gap">
+        <h2>Čo je nové vo verzii 2.1. <span class="h2-soft">Aplikácia vo vašom jazyku.</span></h2>
+      </header>
+      <div class="new-grid">
         <article class="new-card sr">
-          <p class="new-tag">2.1 · Všetky platformy</p>
           <h3>Aplikácia vo vašom jazyku</h3>
           <p>Ponuky, tlačidlá a správy sú v 42 jazykoch (39 v macOS a Linuxe). Aplikácia používa jazyk systému, alebo si jazyk vyberiete v <em>Rozšírených nastaveniach</em>. Každý jazyk okrem angličtiny je strojový preklad a je tak označený.</p>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.1 · Všetky platformy</p>
           <h3>Označenia hovoriacich, na ktoré sa môžete spoľahnúť</h3>
           <p>Mená hovoriacich teraz siahajú až do konca dlhých nahrávok, detekcia hovoriacich už nemôže spôsobiť pád prepisu a vedľa možnosti <em>Identifikovať hovoriacich</em> môžete nastaviť, koľko ľudí hovorí (2 až 10), namiesto ponechania nastavenia na Auto.</p>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.1 · Všetky platformy</p>
           <h3>Vaša práca je vo väčšom bezpečí</h3>
           <p>Prepisy, exporty a titulky sa pred nahradením starého súboru kompletne zapíšu na disk, takže výpadok napájania nemôže zanechať prázdny súbor. Prepis, ktorého pracovný proces sa zastavil po zapísaní všetkých súborov, sa počíta ako dokončený.</p>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.1 · macOS</p>
           <h3>Online funkcie na každom Macu</h3>
           <p>Kontrola aktualizácií, hlásenia problémov a ďalšie webové požiadavky už nezlyhávajú s chybou <em>certificate verify failed</em>.</p>
         </article>
+      </div>
+      <header class="section-head sr release-gap">
+        <h2>Čo je nové vo verzii 2.0. <span class="h2-soft">Sledujte priebeh a zdieľajte výsledok.</span></h2>
+      </header>
+      <div class="new-grid">
         <article class="new-card sr">
-          <p class="new-tag">2.0 · Všetky platformy</p>
           <h3>Rýchlosť a zostávajúci čas</h3>
           <p>Karta Front prepisov zobrazuje, ako rýchlo jednotlivé prepisy prebiehajú a približne koľko času zostáva, napríklad <em>asi 4,8×, zostáva 6 min</em>. Karta s výsledkom po dokončení úlohy uvádza rýchlosť, model a zariadenie.</p>
           <figure class="new-shot"><img src="/assets/shots/queue-640.webp" alt="Karta Front prepisov so stĺpcom Rýchlosť a zostávajúci čas zobrazujúcim približne 6,8×, zostávajú 2 min pre prebiehajúcu úlohu" width="640" height="362" loading="lazy" decoding="async"></figure>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.0 · Všetky platformy</p>
           <h3>Vytvoriť video s titulkami</h3>
           <p>Začiarknite túto možnosť na karte Stiahnuť videá a z odkazu sa stane <code>&lt;title&gt;-subbed.mp4</code> s vypálenými titulkami: stiahnutie, prepis a vypálenie titulkov prebehnú ako jedna úloha vo fronte so sledovaním priebehu a funkčným tlačidlom Zrušiť. Stiahnutý súbor aj prepis zostanú zachované.</p>
           <figure class="new-shot"><img src="/assets/shots/download-640.webp" alt="Karta „Stiahnuť videá“: odkaz na video, priečinok, výber kvality, „Po stiahnutí prepísať“, „Vytvoriť video s titulkami“ a „Ďalšie možnosti“" width="640" height="362" loading="lazy" decoding="async"></figure>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.0 · Všetky platformy</p>
           <h3>Zdieľajte prepis ako jednu webovú stránku</h3>
           <p>Uložte hotový prepis ako jediný súbor <code>.html</code>, ktorý sa otvorí v ľubovoľnom prehliadači bez inštalácie a bez internetového pripojenia: časové značky, hovoriaci, kapitoly a vyhľadávacie pole. Kliknite na slovo a prehrávanie média sa spustí od daného miesta.</p>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.0 · Všetky platformy</p>
           <h3>Práca offline prehľadne a viditeľne</h3>
           <p>Voľba Súbor → Pracovať offline zablokuje online funkcie a automatické kontroly. Stav si overíte voľbou <em>Overiť offline teraz</em>. Zdieľanie v lokálnej sieti môže zostať zapnuté.</p>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.0 · Všetky platformy</p>
           <h3>Preklad hovoreného slova do angličtiny</h3>
           <p>Možnosť <em>Výstup: anglický preklad</em> prevedie neanglické hovorené slovo na anglické titulky v jednom kroku pomocou vstavanej úlohy prekladu v modeli Whisper. V predvolenom nastavení je vypnutá a nie je k dispozícii pre každý engine alebo model.</p>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.0 · macOS</p>
           <h3>Mac, ktorý pôsobí ako skutočný Mac</h3>
           <p>Ponuka aplikácie s Nastaveniami (Command-comma), svetlý a tmavý režim podľa macOS, systémové písmo, súbory otvorené z Finderu alebo pretiahnuté na ikonu v Docku a upozornenie po dokončení úlohy, keď je aplikácia na pozadí.</p>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.0 · Windows</p>
           <h3>Priebeh na paneli úloh a tmavé záhlavia okien</h3>
           <p>Tlačidlo na paneli úloh zobrazuje priebeh, počet úloh v poradí aj prebiehajúcich úloh a po dokončení úlohy zabliká. Záhlavia okien sa prispôsobujú tmavému motívu a text zostáva ostrý aj pri mierke zobrazenia 125% a 150%.</p>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.0 · Prvé spustenie</p>
           <h3>Rýchly štart a ukážkový klip</h3>
           <p>Nová inštalácia sa opýta na váš jazyk, režim Rýchly alebo Najlepšia kvalita a priečinok a ešte pred stiahnutím čohokoľvek zobrazí veľkosť modelu. 18-sekundový voľne šíriteľný klip vám umožní pozrieť si skutočný prepis skôr, než si vyberiete vlastný súbor.</p>
         </article>
@@ -968,7 +1055,7 @@
           <p class="dl-os"><svg class="i" aria-hidden="true"><use href="#i-windows"/></svg>Windows <span class="dl-badge" data-rec-badge hidden>Odporúčané pre vás</span></p>
           <h3>Inštalátor <code>.exe</code></h3>
           <p class="dl-size" data-auto="size-installer">~241&nbsp;MB</p>
-          <p class="dl-desc">Pre väčšinu používateľov — bežný inštalátor, zástupca v ponuke Štart, priame aktualizácie. Aplikácia nie je digitálne podpísaná, takže Windows SmartScreen môže raz zobraziť upozornenie: <b>Ďalšie informácie → Spustiť aj tak</b>.</p>
+          <p class="dl-desc">Pre väčšinu používateľov — bežný inštalátor, zástupca v ponuke Štart, priame aktualizácie. Tento inštalátor nie je digitálne podpísaný, takže Windows SmartScreen môže zobraziť upozornenie: <b>Ďalšie informácie → Spustiť aj tak</b>.</p>
           <a class="btn btn-primary" data-auto-href="installer" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.6.0/WhisperTranscriberSuite-Installer-Windows-v2.6.0.exe" rel="noopener"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg>Stiahnuť inštalátor</a>
         </article>
         <article class="dl-card sr" data-os="windows-portable" data-tilt-card>
@@ -996,6 +1083,12 @@ pip install -r requirements.txt
 python gui.py</code></pre>
           <a class="btn btn-ghost" href="https://github.com/Milomilo777/whisper-transcriber-suite#build-from-source" rel="noopener">Sprievodca zdrojovým kódom</a>
         </article>
+      </div>
+      <p class="dl-note sr">V obchode <a href="https://apps.microsoft.com/detail/9P2LJD875RBF" rel="noopener">Microsoft Store</a> je dostupná aj bezplatná edícia pre Windows. Prešla certifikáciou pre Microsoft Store, má však menej funkcií: nepodporuje odkazy na online videá, akceleráciu pomocou GPU ani označenia hovoriacich. Ak chcete získať aplikáciu so všetkými funkciami, použite tlačidlá na stiahnutie vyššie.</p>
+      <div class="store-badge" translate="no">
+        <a href="https://apps.microsoft.com/detail/9P2LJD875RBF" rel="noopener">
+          <img src="/assets/microsoft-store.svg" alt="Microsoft Store" translate="no" width="132" height="36" loading="lazy">
+        </a>
       </div>
 
       <figure class="promo sr promo-after"><img src="/assets/promo/vise-still.webp" data-still="/assets/promo/vise-still.webp" data-anim="/assets/promo/vise.svg" alt="Animácia: slová Sound in sa zmenia na časovo synchronizovaný prepis dvoch hovoriacich, uložený vo formátoch SRT, DOCX a PDF, bez účtu a bez odosielania údajov." width="1280" height="640" loading="lazy" decoding="async"></figure>
@@ -1078,6 +1171,7 @@ python gui.py</code></pre>
         <article class="qa"><h3>Je Whisper Transcriber Suite bezplatný?</h3><div class="faq-a"><p>Áno. Aplikácia je bezplatná a dostupná pod licenciou BSD-3-Clause. Pri prvom použití stiahnite model a potom prepisujte offline.</p></div></article>
         <article class="qa"><h3>Odosiela môj zvuk alebo video niekam?</h3><div class="faq-a"><p>V predvolenom nastavení sa súbory nikam neodosielajú. Pri prepise v cloude sa odosiela zvuk. <b>Súbor → Pracovať offline</b> blokuje online funkcie a automatické požiadavky.</p></div></article>
         <article class="qa"><h3>Na akých platformách funguje?</h3><div class="faq-a"><p>Windows, macOS a Linux. Zverejnené súbory na stiahnutie zahŕňajú inštalátor pre Windows, prenosný ZIP pre Windows a DMG pre macOS; v Linuxe sa spúšťa zo zdrojového kódu.</p></div></article>
+        <article class="qa"><h3>Je aplikácia dostupná v obchode Microsoft Store?</h3><div class="faq-a"><p>Áno. Bezplatná edícia pre Windows prešla certifikáciou pre Microsoft Store, ktorá sa vzťahuje iba na túto edíciu. Prepisuje lokálne súbory a živú reč pomocou CPU. Nepodporuje odkazy na online videá, akceleráciu pomocou GPU, označenia hovoriacich, nástroje AI ani API. Ak chcete získať aplikáciu so všetkými funkciami, použite tlačidlá na stiahnutie na tejto webovej stránke.</p></div></article>
         <article class="qa"><h3>Aké formáty prepisu dokáže vytvoriť?</h3><div class="faq-a"><p><code>srt</code> <code>vtt</code> <code>ass</code> <code>tsv</code> <code>txt</code> <code>json</code> <code>lrc</code> <code>md</code> <code>docx</code> <code>pdf</code>, plus oTranscribe, ELAN, InqScribe a Express Scribe.</p></div></article>
         <article class="qa"><h3>Dokáže označiť, kto hovorí?</h3><div class="faq-a"><p>Áno — voliteľná diarizácia hovoriacich („Identifikovať hovoriacich“), s časovými značkami pre jednotlivé slová a orezaním časového rozsahu.</p></div></article>
         <article class="qa"><h3>Dokáže prepisovať živý mikrofón alebo systémový zvuk?</h3><div class="faq-a"><p>Áno, z karty Live — mikrofón alebo systémový zvuk, prepisovaný v reálnom čase.</p></div></article>
@@ -1088,7 +1182,7 @@ python gui.py</code></pre>
         <article class="qa"><h3>Môže aplikáciu používať viacero ľudí v rovnakej sieti bez toho, aby ju museli inštalovať na každý počítač?</h3><div class="faq-a"><p>Áno — režim Webový / LAN prístup premení tento počítač na stránku na prepis, ktorú môžu používať ostatné zariadenia v sieti.</p></div></article>
         <article class="qa"><h3>Čo je nové vo verzii 2.3?</h3><div class="faq-a"><p>Tlačidlo s glóbusom nad kartami prepína jazyk rozhrania a perzština, arabčina a hebrejčina teraz fungujú aj na macOS. Na počítačoch Mac s čipmi série M beží Whisper na GPU cez MLX od Apple. Hotové prepisy možno uložiť ako poznámky v Obsidian alebo odoslať na webhook, napríklad n8n. Vstavaný server chráni sťahovanie z odkazov a spomaľuje opakované zadávanie nesprávnych hesiel. Sťahovanie nikdy neprepíše súbor s rovnakým názvom, živé titulky sa zachovajú aj pri páde aplikácie a Groq je dostupný jediným kliknutím v časti <em>Rozšírené → AI</em>. Opravených bolo viac ako 107 chýb. Verzia 2.2 priniesla presnosť Fast, Balanced alebo Best, modely trénované pre jeden jazyk, prístup z telefónu pomocou QR kódu, okno s rozložením sprava doľava na Windows a <a href="/sk/try/">stránku na prepis krátkeho súboru priamo v prehliadači</a>. Verzia 2.1 pridala rozhranie v 42 jazykoch, spoľahlivé označovanie hovoriacich a bezpečnejšie ukladanie. Verzia 2.0 pridala rýchlosť a zostávajúci čas vo fronte, vytváranie videí s titulkami z odkazu, prepisy ako jednu offline webovú stránku, režim Pracovať offline s možnosťou kontroly a preklad do angličtiny. Pozrite si <a href="#release-history-title">novinky vo verzii 2.3</a> a <a href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/CHANGELOG.md" rel="noopener">zoznam zmien</a>.</p></div></article>
         <article class="qa"><h3>Dokáže z odkazu na video vytvoriť video s titulkami?</h3><div class="faq-a"><p>Áno. Na karte Stiahnuť videá začiarknite <b>Vytvoriť video s titulkami</b>: aplikácia stiahne video, prepíše ho pomocou Whisper a vpáli titulky cez ffmpeg, čím vytvorí súbor pomenovaný podľa videa s <code>-subbed.mp4</code>. Stiahnuté video aj prepis sa zachovajú a existujúci <code>-subbed.mp4</code> sa nikdy nenahradí.</p></div></article>
-        <article class="qa"><h3>Môžem aplikáciu úplne odpojiť od siete?</h3><div class="faq-a"><p>Voľba <b>Súbor → Pracovať offline</b> zablokuje online funkcie a automatické kontroly. Stav si overíte voľbou <em>Overiť offline teraz</em>. Zdieľanie v lokálnej sieti môže zostať zapnuté. Pri pripojení na internet aplikácia v predvolenom nastavení kontroluje aj nastavenia a aktualizácie a odosiela štatistiky používania (Pomocník → Štatistiky používania).</p><p>Pomocník → Skontrolovať súkromie… (Sieťový denník)</p></div></article>
+        <article class="qa"><h3>Môžem aplikáciu úplne odpojiť od siete?</h3><div class="faq-a"><p>Voľba <b>Súbor → Pracovať offline</b> zablokuje online funkcie a automatické kontroly. Stav si overíte voľbou <em>Overiť offline teraz</em>. Zdieľanie v lokálnej sieti môže zostať zapnuté. Pri pripojení na internet aplikácia so všetkými funkciami v predvolenom nastavení kontroluje aj nastavenia a aktualizácie a odosiela štatistiky používania (Pomocník → Štatistiky používania). Edícia z obchodu Microsoft Store nevykonáva vlastné kontroly nastavení ani aktualizácií a štatistiky používania odosiela iba vtedy, keď túto možnosť zapnete.</p><p>Pomocník → Skontrolovať súkromie… (Sieťový denník)</p></div></article>
         <article class="qa"><h3>Ako kontaktovať projekt?</h3><div class="faq-a"><p>Chyby a požiadavky na funkcie smerujte do <a href="https://github.com/Milomilo777/whisper-transcriber-suite/issues" rel="noopener">GitHub Issues</a>, otázky do <a href="https://github.com/Milomilo777/whisper-transcriber-suite/discussions" rel="noopener">Discussions</a> a všetko ostatné e-mailom (adresa sa zobrazí na vyžiadanie v <a href="#contact">časti Kontakt</a>). Bezpečnostné hlásenia sa posielajú cez privátne hlásenie zraniteľností na GitHub.</p></div></article>
       </div>
     </div>

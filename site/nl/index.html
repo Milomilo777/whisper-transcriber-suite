@@ -84,7 +84,7 @@
 <link rel="preload" href="/assets/fonts/geist-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/assets/shots/transcribe.webp" as="image" type="image/webp" imagesrcset="/assets/shots/transcribe-640.webp 640w, /assets/shots/transcribe.webp 1180w" imagesizes="(max-width: 1080px) 72vw, 480px">
 <script src="/js/motion-init.js?v=20260927b"></script>
-<link rel="stylesheet" href="/styles.css?v=20261212reveal">
+<link rel="stylesheet" href="/styles.css?v=20261219storebadge">
 
 <script type="application/ld+json">
 {
@@ -283,6 +283,14 @@
     },
     {
       "@type": "Question",
+      "name": "Staat de app in de Microsoft Store?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Ja. Een gratis editie voor Windows heeft de Store-certificering van Microsoft doorstaan. Die certificering geldt alleen voor die editie. Deze editie transcribeert lokale bestanden en spraak in realtime met de CPU. Er is geen ondersteuning voor links naar onlinevideo's, GPU-versnelling, sprekerslabels, AI-tools of een API. Gebruik de downloadknoppen op deze website voor de volledige app."
+      }
+    },
+    {
+      "@type": "Question",
       "name": "Welke transcriptieformaten kan het produceren?",
       "acceptedAnswer": {
         "@type": "Answer",
@@ -366,7 +374,7 @@
       "name": "Kan ik de app volledig offline houden?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Bestand → Offline werken blokkeert online functies en automatische controles. Kies Offline nu controleren om dit te controleren. Delen via het lokale netwerk kan ingeschakeld blijven. Als je online bent, controleert de app standaard ook de instellingen en updates en verstuurt de app gebruiksstatistieken (Help → Gebruiksstatistieken)."
+        "text": "Bestand → Offline werken blokkeert online functies en automatische controles. Kies Offline nu controleren om dit te controleren. Delen via het lokale netwerk kan ingeschakeld blijven. Als je online bent, controleert de volledige app standaard ook de instellingen en updates en verstuurt de app gebruiksstatistieken (Help → Gebruiksstatistieken). De editie in de Microsoft Store voert zelf geen controles op instellingen of updates uit en verstuurt alleen gebruiksstatistieken als je dat inschakelt."
       }
     },
     {
@@ -654,154 +662,233 @@
   <section class="section whatsnew" id="whats-new" aria-labelledby="new-title">
     <div class="wrap">
       <div data-release="2.6.0">
-<header class="section-head"><h2 id="new-title">2.6.0</h2></header>
-<div class="new-grid">
-<article class="new-card" data-release-feature="recording-recovery"><h3>Onderbroken opnamen</h3></article>
-<article class="new-card" data-release-feature="storage-drive"><h3>Kies een schijf voor modellen en tijdelijke bestanden.</h3></article>
-<article class="new-card" data-release-feature="flagged-lines"><h3>Bekijk waarom een regel is gemarkeerd.</h3></article>
-</div>
-</div>
-      <header class="section-head sr">
-        <p class="eyebrow">Nieuw in 2.3</p>
+        <header class="section-head">
+          <h2 id="new-title">Wat is er nieuw in 2.6? <span class="h2-soft">Van opname tot definitieve ondertitels.</span></h2>
+        </header>
+        <div class="new-grid">
+          <article class="new-card" data-release-feature="recording-recovery">
+            <h3>Onderbroken opnamen</h3>
+            <p>Open na een crash <b>Live</b> en zoek naar de datum en de duur van de opname. Open de map met opgeslagen tekst of sla een kopie van de audio op om die te transcriberen.</p>
+          </article>
+          <article class="new-card" data-release-feature="storage-drive">
+            <h3>Kies een schijf voor modellen en tijdelijke bestanden.</h3>
+            <p>Kies een schijf in <b>Snel aan de slag</b>. Kies <b>Geavanceerde instellingen → Bestanden verplaatsen…</b> om bestaande bestanden te verplaatsen en start de app opnieuw als daarom wordt gevraagd.</p>
+          </article>
+          <article class="new-card" data-release-feature="flagged-lines">
+            <h3>Bekijk waarom een regel is gemarkeerd.</h3>
+            <p>Houd de muisaanwijzer boven een gemarkeerde regel of selecteer die met het toetsenbord. Met F8 doorloop je de huidige zoekresultaten.</p>
+          </article>
+          <article class="new-card">
+            <h3>Blijven opnemen terwijl het scherm uitstaat</h3>
+            <p>De app vraagt de computer om niet in de slaapstand te gaan zolang het werk bezig is. Je krijgt een waarschuwing als er mogelijk stukken van de opname ontbreken.</p>
+          </article>
+          <article class="new-card">
+            <h3>Volledig transcript kopiëren</h3>
+            <p>Kies <b>Alinea's exporteren → Volledig transcript kopiëren</b>. De kopie bevat de namen van de sprekers, niet-opgeslagen wijzigingen en regels die door de zoekopdracht verborgen zijn.</p>
+          </article>
+          <article class="new-card">
+            <h3>Regelafbrekingen van ondertitels aanpassen</h3>
+            <p>Bekijk een voorbeeld van de regelafbrekingen in SRT, WebVTT en ASS en pas ze toe zonder de timing te wijzigen. Je kunt de wijzigingen ongedaan maken.</p>
+          </article>
+          <article class="new-card">
+            <h3>Opnieuw proberen met een kleiner model</h3>
+            <p>Na een geheugenfout krijg je mogelijk een kleiner Whisper-model aangeboden. Bevestig om een nieuwe transcriptietaak met een nieuwe naam voor het resultaat te starten. Je opgeslagen tekst blijft behouden.</p>
+          </article>
+          <article class="new-card">
+            <h3>Onderbroken werk hervatten</h3>
+            <p>De app controleert of de opgeslagen voortgang nog overeenkomt met de opname. Als er bij het opslaan een conflict ontstaat met een bestand dat elders is gewijzigd, kijk dan in de wachtrij of er een hersteld transcript staat.</p>
+          </article>
+        </div>
+      </div>
+      <div class="release-gap">
+        <header class="section-head">
+          <h2 id="previous-release-title">Wat is er nieuw in 2.5? <span class="h2-soft">Meer manieren om met je transcript te werken.</span></h2>
+          <p class="section-lede">Kies een audiospoor, herstel geluid uit een beschadigde opname en bewerk of vergelijk je transcripten. Deze versie biedt AI-assistenten ook lokale toegang tot de app, voegt een temperatuurgrens voor de GPU toe en lost meer dan 60 bugs op.</p>
+        </header>
+        <div class="new-grid">
+          <article class="new-card">
+            <h3>Een audiospoor kiezen</h3>
+            <p>Als een bestand meerdere audiosporen heeft, kies je het spoor dat je wilt transcriberen, bijvoorbeeld het spoor in de oorspronkelijke taal of een nagesynchroniseerd spoor.</p>
+          </article>
+          <article class="new-card">
+            <h3>Audio uit beschadigde bestanden herstellen</h3>
+            <p>Sla de audio die nog leesbaar is op in een tijdelijke kopie en kies of je de transcriptie daarmee opnieuw wilt proberen.</p>
+          </article>
+          <article class="new-card">
+            <h3>Transcripten bewerken met Ongedaan maken en Opnieuw</h3>
+            <p>Maak wijzigingen in de transcriptweergave ongedaan of voer ze opnieuw uit, splits een ondertitel op een plek die je kiest in de tekst of voeg aangrenzende ondertitels samen als dat kan.</p>
+          </article>
+          <article class="new-card">
+            <h3>Alinea's lezen en exporteren</h3>
+            <p>Schakel over naar de Leesweergave om je transcript in alinea's te bekijken. Sla diezelfde alinea's op als platte tekst of Markdown.</p>
+          </article>
+          <article class="new-card">
+            <h3>Een nieuwe transcriptie vergelijken</h3>
+            <p>Transcribeer hetzelfde bestand met een andere voorinstelling, vergelijk beide resultaten naast elkaar en markeer het resultaat dat je voorkeur heeft.</p>
+          </article>
+          <article class="new-card">
+            <h3>Transcriberen met een AI-assistent</h3>
+            <p>Verbind een compatibele AI-assistent via de lokale MCP-server. Deze kan Whisper Transcriber Suite vragen om bestanden te transcriberen waarvoor jij toestemming geeft.</p>
+          </article>
+          <article class="new-card">
+            <h3>GPU-temperatuur begrenzen</h3>
+            <p>Stel een temperatuurgrens in. De app verlaagt de belasting van een ondersteunde NVIDIA-videokaart naarmate deze warmer wordt, terwijl de transcriptie doorgaat.</p>
+          </article>
+          <article class="new-card">
+            <h3>Bijgewerkte YouTube-downloads</h3>
+            <p>De vernieuwde downloader herkent beter welke video- en audioformaten beschikbaar zijn op YouTube.</p>
+          </article>
+        </div>
+      </div>
+      <header class="section-head release-gap">
+        <h2>Wat is er nieuw in 2.4? <span class="h2-soft">Sla je instellingen op en controleer je ondertitels.</span></h2>
+      </header>
+      <div class="new-grid">
+        <article class="new-card">
+          <h3>Voorinstellingen onder een naam opslaan</h3>
+          <p>Sla een reeks transcriptie-opties, een taal en een model op onder een naam en kies die voorinstelling voor een andere taak.</p>
+        </article>
+        <article class="new-card">
+          <h3>Kwaliteit van ondertitels controleren</h3>
+          <p>Controleer of er ondertitels zijn die lastig te lezen zijn of waarvan de timing niet klopt. Selecteer een bevinding om naar die ondertitel in de weergave te gaan.</p>
+        </article>
+        <article class="new-card">
+          <h3>Downloadsnelheid beperken</h3>
+          <p>Stel een snelheidslimiet in voor ondersteunde downloads van video, audio en ondertitels. De app onthoudt je keuze.</p>
+        </article>
+        <article class="new-card">
+          <h3>Afgerond werk behouden</h3>
+          <p>Wanneer een onderbroken transcriptie kan worden hervat, behoudt de app de voltooide bestanden en gebruikt hij de instellingen van de oorspronkelijke taak.</p>
+        </article>
+      </div>
+      <header class="section-head sr release-gap">
         <h2 id="release-history-title">Wat is er nieuw in 2.3? <span class="h2-soft">Jouw taal, jouw Mac, jouw andere apps.</span></h2>
-        <p class="section-lede">Een taalknop boven de tabbladen, Whisper op de GPU van Macs met een M-serie-chip, transcripties naar Obsidian of n8n, een veiligere ingebouwde server en meer dan 107 opgeloste bugs. Daaronder lees je wat 2.2, 2.1 en 2.0 toevoegden.</p>
+        <p class="section-lede">Een taalknop boven de tabbladen, Whisper op de GPU van Macs uit de M-series, transcripten die naar Obsidian of n8n worden gestuurd, een veiligere ingebouwde server en meer dan 107 opgeloste bugs.</p>
       </header>
 
       <div class="new-grid">
         <article class="new-card sr">
-          <p class="new-tag">2.3 · Alle platforms</p>
           <h3>Een taalknop</h3>
           <p>Een wereldbolknop boven de tabbladen toont de huidige taal van de app en opent een lijst waarin elke taal met zijn eigen naam staat. Perzisch, Arabisch en Hebreeuws werken nu ook op macOS, en Perzisch en Arabisch ook op Linux.</p>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.3 · macOS</p>
           <h3>Whisper op de GPU van je Mac</h3>
           <p>Op een Mac met een M-serie-chip draait Whisper via Apple's MLX op de grafische chip. Dit wordt automatisch gekozen als er een MLX-versie van het model bestaat. Kies Faster-Whisper in de lijst Engine om dit uit te schakelen.</p>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.3 · Alle platforms</p>
           <h3>Transcripties naar andere apps sturen</h3>
           <p>Wanneer een taak klaar is, kan de transcriptie ook als notitie in je Obsidian-kluis worden opgeslagen. Er kan ook een kort bericht naar een webadres worden gestuurd, zoals een n8n-webhook. Schakel deze opties in via <em>Geavanceerd → Gedrag van de app</em>.</p>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.3 · Alle platforms</p>
           <h3>Een veiligere ingebouwde server</h3>
           <p>Links die naar de server voor Web-/LAN-toegang worden gestuurd, worden via een beveiligde route gedownload die adressen binnen je netwerk weigert. Na vijf verkeerde wachtwoordpogingen worden nieuwe pogingen vertraagd.</p>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.3 · Alle platforms</p>
           <h3>Downloads laten je bestanden ongemoeid</h3>
           <p>Als er al een bestand met dezelfde naam in de map staat, wordt de nieuwe download opgeslagen als <em>Titel (1)</em>. Het oude bestand blijft altijd ongewijzigd. Zeer lange titels zorgen er niet meer voor dat downloads mislukken.</p>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.3 · Alle platforms</p>
           <h3>Live-ondertiteling die een crash overleeft</h3>
           <p>Elke voltooide zin op het tabblad Live wordt op schijf opgeslagen voordat deze verschijnt. Zo raak je de tekst niet meer kwijt als de app crasht of de stroom uitvalt voordat je opslaat. Op een Mac legt het tabblad Live bij het eerste gebruik uit waarom microfoontoestemming nodig is.</p>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.3 · Alle platforms</p>
           <h3>Groq met één klik</h3>
           <p>Klik op <em>Groq gebruiken</em> onder <em>Geavanceerd → AI</em> en voeg je gratis Groq-sleutel toe voor samenvattingen en vertalingen met een snel online model. De optie <em>Beste kwaliteit</em> voor Perzisch gebruikt nu een model dat voor het Perzisch is getraind.</p>
         </article>
+      </div>
+      <header class="section-head sr release-gap">
+        <h2>Wat is er nieuw in 2.2? <span class="h2-soft">Eenvoudigere keuzes en modellen voor je taal.</span></h2>
+      </header>
+      <div class="new-grid">
         <article class="new-card sr">
-          <p class="new-tag">2.2 · Alle platforms</p>
           <h3>Een eenvoudiger tabblad Transcriberen</h3>
           <p>Kies de <em>Nauwkeurigheid</em> (Snel, Gebalanceerd of Beste) en de app kiest een model dat past bij je taal en je computer, met de downloadgrootte erbij. Sprekers, tijdstempels per woord, Engelse vertaling, tijdsbereik en gemengde talen staan onder <em>Meer opties</em>. Nieuwe installaties starten met Large v3 Turbo: meerdere keren sneller dan Large v3 met bijna dezelfde nauwkeurigheid.</p>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.2 · Alle platforms</p>
           <h3>Modellen die voor één taal zijn getraind</h3>
           <p>Kies Perzisch, Chinees, Japans, Duits, Thai, Zweeds of Hebreeuws en de app stelt een model voor dat voor die taal is gebouwd, met de nauwkeurigheidscijfers van de uitgever zelf, de grootte, de licentie en een knop <em>Gebruiken</em>.</p>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.2 · Alle platforms</p>
           <h3>Gebruik het vanaf je telefoon</h3>
           <p>Zet <em>Delen op het lokale netwerk</em> aan op het tabblad Web-/LAN-toegang, scan de QR-code en stuur een opname vanaf een telefoon op hetzelfde wifi-netwerk. De pagina heeft grote knoppen die makkelijk aan te tikken zijn, en de pc doet het transcriberen.</p>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.2 · Windows</p>
           <h3>Venster van rechts naar links</h3>
           <p>Bij een Perzische, Arabische of Hebreeuwse interface worden de tabbladen, lijsten, dialoogvensters en selectievakjes gespiegeld, zodat het venster van rechts naar links leest. Paden, links en getallen blijven van links naar rechts leesbaar.</p>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.2 · Alle platforms</p>
           <h3>Twee talen in één opname</h3>
           <p>Experimenteel: een selectievakje onder <em>Meer opties</em> met een tweede taalkeuze, voor audio die wisselt tussen twee talen. Elk stuk wordt geschreven in de taal waarin het klinkt, in plaats van naar een van beide te worden vertaald.</p>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.2 · Alle platforms</p>
           <h3>Een compact downloadformulier</h3>
           <p>De link, de map, de kwaliteitskeuzes en de vinkjes voor na het downloaden passen op een paar regels. Inlogcookies en het tijdsbereik zijn verplaatst naar <em>Meer opties</em>, dat vanzelf opengaat als er een tijdsbereik is ingesteld.</p>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.2 · Website</p>
           <h3>Probeer het in je browser</h3>
           <p>Geen installatie: een kort bestand (maximaal 10 minuten, 5 op een telefoon) wordt door een klein Whisper-model in je browsertabblad getranscribeerd, en je bewaart het als TXT, SRT of VTT. Je audio verlaat nooit je apparaat. <a href="/nl/try/">Probeer het nu</a>.</p>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.2 · Alle platforms</p>
           <h3>Alle 42 talen compleet, 35 bugs opgelost</h3>
           <p>Elk bericht van de app is vertaald in alle 42 interfacetalen en er zijn 35 bugs opgelost, veel ervan om je instellingen, je geschiedenis en je afgeronde werk veilig te houden.</p>
         </article>
+      </div>
+      <header class="section-head sr release-gap">
+        <h2>Wat is er nieuw in 2.1? <span class="h2-soft">De app in jouw taal.</span></h2>
+      </header>
+      <div class="new-grid">
         <article class="new-card sr">
-          <p class="new-tag">2.1 · Alle platforms</p>
           <h3>De app in jouw taal</h3>
           <p>Menu's, knoppen en berichten zijn er in 42 talen (39 op macOS en Linux). De app volgt de taal van je systeem, of je kiest er een onder <em>Geavanceerde instellingen</em>. Elke taal behalve Engels is een automatische vertaling en wordt ook zo aangeduid.</p>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.1 · Alle platforms</p>
           <h3>Sprekerslabels waarop je kunt vertrouwen</h3>
           <p>Sprekersnamen halen nu het einde van lange opnames, sprekersdetectie kan een transcriptie niet meer laten crashen, en naast <em>Sprekers identificeren</em> kun je instellen hoeveel mensen er praten (2 tot 10) in plaats van dit op Auto te laten staan.</p>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.1 · Alle platforms</p>
           <h3>Je werk is veiliger</h3>
           <p>Transcripten, exports en ondertitels worden volledig naar schijf geschreven voordat ze het oude bestand vervangen, waardoor een stroomuitval geen leeg bestand kan achterlaten. Een transcriptie waarvan het worker-proces is gestopt na het schrijven van alle bestanden, telt als voltooid.</p>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.1 · macOS</p>
           <h3>Onlinefuncties op elke Mac</h3>
           <p>De updatecontrole, probleemrapporten en andere webverzoeken mislukken niet langer met <em>certificate verify failed</em>.</p>
         </article>
+      </div>
+      <header class="section-head sr release-gap">
+        <h2>Wat is er nieuw in 2.0? <span class="h2-soft">Volg de voortgang en deel het resultaat.</span></h2>
+      </header>
+      <div class="new-grid">
         <article class="new-card sr">
-          <p class="new-tag">2.0 · Alle platforms</p>
           <h3>Snelheid en resterende tijd</h3>
           <p>Het tabblad Transcriptiewachtrij toont hoe snel elke transcriptie verloopt en ongeveer hoeveel tijd er nog resteert, bijvoorbeeld <em>ongeveer 4,8x, nog 6 min</em>. De resultatenkaart vermeldt de snelheid, het model en het apparaat zodra de taak klaar is.</p>
           <figure class="new-shot"><img src="/assets/shots/queue-640.webp" alt="Tabblad Transcriptiewachtrij met een kolom Snelheid en resterende tijd die ongeveer 6,8x, nog 2 min toont voor de actieve taak" width="640" height="362" loading="lazy" decoding="async"></figure>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.0 · Alle platforms</p>
           <h3>Ondertitelde video maken</h3>
           <p>Vink dit aan op het tabblad Video's downloaden en een link wordt <code>&lt;title&gt;-subbed.mp4</code> met de ondertitels ingebrand: downloaden, transcriberen en inbranden als één taak in de wachtrij met voortgang en een werkende knop Annuleren. De download en het transcript blijven bewaard.</p>
           <figure class="new-shot"><img src="/assets/shots/download-640.webp" alt="Tabblad “Video&#39;s downloaden”: videolink, map, kwaliteitskeuzes, “Transcriberen na download”, “Ondertitelde video maken” en “Meer opties”" width="640" height="362" loading="lazy" decoding="async"></figure>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.0 · Alle platforms</p>
           <h3>Deel een transcript als één webpagina</h3>
           <p>Sla een voltooid transcript op als één enkel <code>.html</code>-bestand dat in elke browser opent zonder installatie of internetverbinding: tijdstempels, sprekers, hoofdstukken en een zoekvak. Klik op een woord en de media speelt vanaf daar af.</p>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.0 · Alle platforms</p>
           <h3>Offline werken, zichtbaar gemaakt</h3>
           <p>Bestand → Offline werken blokkeert online functies en automatische controles. Kies <em>Offline nu controleren</em> om dit te controleren. Delen via het lokale netwerk kan ingeschakeld blijven.</p>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.0 · Alle platforms</p>
           <h3>Spraak vertalen naar het Engels</h3>
           <p>De optie <em>Uitvoer: Engelse vertaling</em> zet niet-Engelstalige spraak in één doorgang om in Engelse ondertitels, via de eigen vertaaltaak van Whisper. Deze optie staat standaard uit en is niet voor elke engine of elk model beschikbaar.</p>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.0 · macOS</p>
           <h3>Een Mac die aanvoelt als een Mac</h3>
           <p>Een appmenu met Instellingen (Command-comma), Licht en Donker die macOS volgen, het systeemlettertype, bestanden geopend vanuit Finder of neergezet op het Dock-symbool, en een melding wanneer een taak op de achtergrond klaar is.</p>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.0 · Windows</p>
           <h3>Taakbalkvoortgang en donkere titelbalken</h3>
           <p>De taakbalkknop toont de voortgang, het aantal taken in de wachtrij en actieve taken, en knippert zodra een taak klaar is. Titelbalken volgen het donkere thema en tekst blijft scherp bij een schermschaling van 125% en 150%.</p>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.0 · Eerste start</p>
           <h3>Een snelle start en een voorbeeldfragment</h3>
           <p>Bij een nieuwe installatie kies je je taal, Snel of Beste kwaliteit en een map, en zie je de modelgrootte voordat er iets wordt gedownload. Met een fragment van 18 seconden uit het publieke domein zie je een echt transcript voordat je zelf een bestand kiest.</p>
         </article>
@@ -968,7 +1055,7 @@
           <p class="dl-os"><svg class="i" aria-hidden="true"><use href="#i-windows"/></svg>Windows <span class="dl-badge" data-rec-badge hidden>Aanbevolen voor jou</span></p>
           <h3>Installatieprogramma <code>.exe</code></h3>
           <p class="dl-size" data-auto="size-installer">~241&nbsp;MB</p>
-          <p class="dl-desc">Voor de meeste mensen — gewoon installatieprogramma, snelkoppeling in het Start-menu, upgrades op dezelfde plek. De app is niet digitaal ondertekend, dus Windows SmartScreen waarschuwt mogelijk eenmalig: <b>Meer informatie → Toch uitvoeren</b>.</p>
+          <p class="dl-desc">Voor de meeste mensen — gewoon installatieprogramma, snelkoppeling in het Start-menu, upgrades op dezelfde plek. Dit installatieprogramma is niet digitaal ondertekend, dus Windows SmartScreen kan een waarschuwing weergeven: <b>Meer informatie → Toch uitvoeren</b>.</p>
           <a class="btn btn-primary" data-auto-href="installer" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.6.0/WhisperTranscriberSuite-Installer-Windows-v2.6.0.exe" rel="noopener"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg>Download het installatieprogramma</a>
         </article>
         <article class="dl-card sr" data-os="windows-portable" data-tilt-card>
@@ -996,6 +1083,12 @@ pip install -r requirements.txt
 python gui.py</code></pre>
           <a class="btn btn-ghost" href="https://github.com/Milomilo777/whisper-transcriber-suite#build-from-source" rel="noopener">Broncodehandleiding</a>
         </article>
+      </div>
+      <p class="dl-note sr">In de <a href="https://apps.microsoft.com/detail/9P2LJD875RBF" rel="noopener">Microsoft Store</a> is ook een gratis editie voor Windows beschikbaar. Deze editie heeft de Store-certificering van Microsoft doorstaan, maar heeft minder functies: geen ondersteuning voor links naar onlinevideo's, GPU-versnelling of sprekerslabels. Gebruik de downloadknoppen hierboven voor de volledige app.</p>
+      <div class="store-badge" translate="no">
+        <a href="https://apps.microsoft.com/detail/9P2LJD875RBF" rel="noopener">
+          <img src="/assets/microsoft-store.svg" alt="Microsoft Store" translate="no" width="132" height="36" loading="lazy">
+        </a>
       </div>
 
       <figure class="promo sr promo-after"><img src="/assets/promo/vise-still.webp" data-still="/assets/promo/vise-still.webp" data-anim="/assets/promo/vise.svg" alt="Animatie: de woorden Sound in worden een getimed transcript van twee sprekers, opgeslagen als SRT, DOCX en PDF, zonder account en zonder upload." width="1280" height="640" loading="lazy" decoding="async"></figure>
@@ -1078,6 +1171,7 @@ python gui.py</code></pre>
         <article class="qa"><h3>Is Whisper Transcriber Suite gratis?</h3><div class="faq-a"><p>Ja. De app is gratis en valt onder de BSD-3-Clause-licentie. Download het model bij het eerste gebruik. Daarna kun je offline transcriberen.</p></div></article>
         <article class="qa"><h3>Wordt mijn audio of video ergens naartoe geüpload?</h3><div class="faq-a"><p>Standaard worden er geen bestanden geüpload. Bij transcriptie in de cloud wordt de audio verstuurd. <b>Bestand → Offline werken</b> blokkeert onlinefuncties en automatische verzoeken.</p></div></article>
         <article class="qa"><h3>Op welke platforms draait het?</h3><div class="faq-a"><p>Windows, macOS en Linux. De gepubliceerde downloads zijn een Windows-installatieprogramma, een portable Windows-ZIP en een macOS-DMG; Linux draait vanuit de broncode.</p></div></article>
+        <article class="qa"><h3>Staat de app in de Microsoft Store?</h3><div class="faq-a"><p>Ja. Een gratis editie voor Windows heeft de Store-certificering van Microsoft doorstaan. Die certificering geldt alleen voor die editie. Deze editie transcribeert lokale bestanden en spraak in realtime met de CPU. Er is geen ondersteuning voor links naar onlinevideo's, GPU-versnelling, sprekerslabels, AI-tools of een API. Gebruik de downloadknoppen op deze website voor de volledige app.</p></div></article>
         <article class="qa"><h3>Welke transcriptieformaten kan het produceren?</h3><div class="faq-a"><p><code>srt</code> <code>vtt</code> <code>ass</code> <code>tsv</code> <code>txt</code> <code>json</code> <code>lrc</code> <code>md</code> <code>docx</code> <code>pdf</code>, plus oTranscribe, ELAN, InqScribe en Express Scribe.</p></div></article>
         <article class="qa"><h3>Kan het aangeven wie er spreekt?</h3><div class="faq-a"><p>Ja — optionele sprekerdiarisatie ("Sprekers identificeren"), met tijdstempels per woord en het knippen van tijdsbereiken.</p></div></article>
         <article class="qa"><h3>Kan het een live microfoon of systeemaudio transcriberen?</h3><div class="faq-a"><p>Ja, vanaf het tabblad Live — een microfoon of de systeemaudio, direct getranscribeerd terwijl het plaatsvindt.</p></div></article>
@@ -1088,7 +1182,7 @@ python gui.py</code></pre>
         <article class="qa"><h3>Kunnen meerdere mensen op hetzelfde netwerk het gebruiken zonder het op elke computer te installeren?</h3><div class="faq-a"><p>Ja — de Web-/LAN-toegangsmodus verandert deze computer in een transcriptiepagina die andere apparaten op het netwerk kunnen gebruiken.</p></div></article>
         <article class="qa"><h3>Wat is er nieuw in versie 2.3?</h3><div class="faq-a"><p>Met een wereldbolknop boven de tabbladen verander je de interfacetaal. Perzisch, Arabisch en Hebreeuws werken nu ook op macOS. Op Macs met een M-serie-chip draait Whisper via Apple's MLX op de GPU. Voltooide transcripties kunnen als notities in Obsidian worden opgeslagen of naar een webhook zoals n8n worden gestuurd. De ingebouwde server beveiligt de links die hij downloadt en vertraagt nieuwe pogingen met een verkeerd wachtwoord. Downloads overschrijven nooit een bestand met dezelfde naam, Live-ondertiteling blijft bewaard na een crash en Groq is met één klik bereikbaar via <em>Geavanceerd → AI</em>. Meer dan 107 bugs zijn opgelost. Versie 2.2 bracht de nauwkeurigheidsopties Snel, Gebalanceerd en Best, modellen die voor één taal zijn getraind, toegang vanaf je telefoon via een QR-code, een venster met een indeling van rechts naar links op Windows en een <a href="/nl/try/">pagina waarop je een kort bestand in je browser kunt transcriberen</a>. Versie 2.1 voegde een interface in 42 talen, betrouwbare sprekerlabels en veiliger opslaan toe. Versie 2.0 voegde de snelheid en resterende tijd van de wachtrij, video's met ondertiteling vanuit een link, transcripties als één offline webpagina, een controleerbare offlinewerkmodus en vertaling naar het Engels toe. Bekijk <a href="#release-history-title">Wat is er nieuw in 2.3?</a> en het <a href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/CHANGELOG.md" rel="noopener">wijzigingenoverzicht</a>.</p></div></article>
         <article class="qa"><h3>Kan het een videolink omzetten in een video met ondertitels?</h3><div class="faq-a"><p>Ja. Vink op het tabblad Video's downloaden <b>Ondertitelde video maken</b> aan: de app downloadt de video, transcribeert deze met Whisper en brandt de ondertitels in met ffmpeg, wat een bestand oplevert met de naam van de video en <code>-subbed.mp4</code>. De download en het transcript blijven bewaard, en een bestaande <code>-subbed.mp4</code> wordt nooit vervangen.</p></div></article>
-        <article class="qa"><h3>Kan ik de app volledig offline houden?</h3><div class="faq-a"><p><b>Bestand → Offline werken</b> blokkeert online functies en automatische controles. Kies <em>Offline nu controleren</em> om dit te controleren. Delen via het lokale netwerk kan ingeschakeld blijven. Als je online bent, controleert de app standaard ook de instellingen en updates en verstuurt de app gebruiksstatistieken (Help → Gebruiksstatistieken).</p><p>Help → Privacy controleren… (Netwerklogboek)</p></div></article>
+        <article class="qa"><h3>Kan ik de app volledig offline houden?</h3><div class="faq-a"><p><b>Bestand → Offline werken</b> blokkeert online functies en automatische controles. Kies <em>Offline nu controleren</em> om dit te controleren. Delen via het lokale netwerk kan ingeschakeld blijven. Als je online bent, controleert de volledige app standaard ook de instellingen en updates en verstuurt de app gebruiksstatistieken (Help → Gebruiksstatistieken). De editie in de Microsoft Store voert zelf geen controles op instellingen of updates uit en verstuurt alleen gebruiksstatistieken als je dat inschakelt.</p><p>Help → Privacy controleren… (Netwerklogboek)</p></div></article>
         <article class="qa"><h3>Hoe neem ik contact op met het project?</h3><div class="faq-a"><p>Bugs en functieverzoeken kunnen worden gemeld via <a href="https://github.com/Milomilo777/whisper-transcriber-suite/issues" rel="noopener">GitHub Issues</a>, vragen via <a href="https://github.com/Milomilo777/whisper-transcriber-suite/discussions" rel="noopener">Discussions</a>, en al het overige per e-mail (het adres wordt op verzoek getoond in de <a href="#contact">sectie Contact</a>). Beveiligingsmeldingen verlopen via de besloten kwetsbaarheidsrapportage van GitHub.</p></div></article>
       </div>
     </div>

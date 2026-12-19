@@ -84,7 +84,7 @@
 <link rel="preload" href="/assets/fonts/geist-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/assets/shots/transcribe.webp" as="image" type="image/webp" imagesrcset="/assets/shots/transcribe-640.webp 640w, /assets/shots/transcribe.webp 1180w" imagesizes="(max-width: 1080px) 72vw, 480px">
 <script src="/js/motion-init.js?v=20260927b"></script>
-<link rel="stylesheet" href="/styles.css?v=20261212reveal">
+<link rel="stylesheet" href="/styles.css?v=20261219storebadge">
 
 <script type="application/ld+json">
 {
@@ -283,6 +283,14 @@
     },
     {
       "@type": "Question",
+      "name": "Czy program jest dostępny w Microsoft Store?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Tak. Bezpłatna edycja dla systemu Windows przeszła certyfikację sklepu Microsoft Store, która dotyczy wyłącznie tej edycji. Transkrybuje pliki lokalne oraz mowę w czasie rzeczywistym przy użyciu CPU. Nie obsługuje linków do filmów online, przyspieszenia GPU, etykiet mówców, narzędzi AI ani API. Aby pobrać pełną wersję programu, użyj przycisków pobierania na tej stronie."
+      }
+    },
+    {
+      "@type": "Question",
       "name": "Jakie formaty transkrypcji potrafi wygenerować?",
       "acceptedAnswer": {
         "@type": "Answer",
@@ -366,7 +374,7 @@
       "name": "Czy mogę całkowicie odciąć aplikację od sieci?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Opcja Plik → Praca offline blokuje funkcje online i automatyczne kontrole. Aby to potwierdzić, wybierz Sprawdź tryb offline teraz. Udostępnianie w sieci lokalnej może pozostać włączone. Po połączeniu z internetem aplikacja domyślnie sprawdza też ustawienia i aktualizacje oraz wysyła statystyki użytkowania (Pomoc → Statystyki użycia)."
+        "text": "Opcja Plik → Praca offline blokuje funkcje online i automatyczne kontrole. Aby to potwierdzić, wybierz Sprawdź tryb offline teraz. Udostępnianie w sieci lokalnej może pozostać włączone. Po połączeniu z internetem pełna wersja aplikacji domyślnie sprawdza też ustawienia i aktualizacje oraz wysyła statystyki użytkowania (Pomoc → Statystyki użycia). Edycja z Microsoft Store nie sprawdza samodzielnie ustawień ani aktualizacji i wysyła statystyki użytkowania tylko wtedy, gdy włączysz ich wysyłanie."
       }
     },
     {
@@ -654,154 +662,233 @@
   <section class="section whatsnew" id="whats-new" aria-labelledby="new-title">
     <div class="wrap">
       <div data-release="2.6.0">
-<header class="section-head"><h2 id="new-title">2.6.0</h2></header>
-<div class="new-grid">
-<article class="new-card" data-release-feature="recording-recovery"><h3>Przerwane nagrania</h3></article>
-<article class="new-card" data-release-feature="storage-drive"><h3>Wybierz dysk na modele i pliki tymczasowe.</h3></article>
-<article class="new-card" data-release-feature="flagged-lines"><h3>Sprawdź, dlaczego wiersz został oznaczony.</h3></article>
-</div>
-</div>
-      <header class="section-head sr">
-        <p class="eyebrow">Nowości w 2.3</p>
+        <header class="section-head">
+          <h2 id="new-title">Co nowego w 2.6? <span class="h2-soft">Od nagrania do gotowych napisów.</span></h2>
+        </header>
+        <div class="new-grid">
+          <article class="new-card" data-release-feature="recording-recovery">
+            <h3>Przerwane nagrania</h3>
+            <p>Po awarii otwórz <b>Na żywo</b> i odszukaj nagranie według daty i czasu trwania. Otwórz folder z zapisanym tekstem lub zapisz kopię nagrania audio do transkrypcji.</p>
+          </article>
+          <article class="new-card" data-release-feature="storage-drive">
+            <h3>Wybierz dysk na modele i pliki tymczasowe.</h3>
+            <p>Wybierz dysk w sekcji <b>Szybki start</b>. Aby przenieść istniejące pliki, wybierz <b>Ustawienia zaawansowane → Przenieś pliki…</b> i uruchom ponownie aplikację, jeśli pojawi się taki komunikat.</p>
+          </article>
+          <article class="new-card" data-release-feature="flagged-lines">
+            <h3>Sprawdź, dlaczego wiersz został oznaczony.</h3>
+            <p>Najedź kursorem na oznaczony wiersz lub wybierz go za pomocą klawiatury. Klawisz F8 pozwala przechodzić między bieżącymi wynikami wyszukiwania.</p>
+          </article>
+          <article class="new-card">
+            <h3>Nagrywaj przy wyłączonym ekranie</h3>
+            <p>Aplikacja prosi komputer, by nie przechodził w stan uśpienia podczas pracy. Ostrzeżenie informuje, jeśli w nagraniu mogą występować braki.</p>
+          </article>
+          <article class="new-card">
+            <h3>Kopiuj cały transkrypt</h3>
+            <p>Wybierz <b>Eksportuj akapity → Kopiuj cały transkrypt</b>. Skopiowany tekst zawiera również nazwy mówców, niezapisane zmiany i wiersze ukryte przez wyszukiwanie.</p>
+          </article>
+          <article class="new-card">
+            <h3>Dostosuj podział napisów na wiersze</h3>
+            <p>Zobacz podgląd nowego podziału na wiersze i zastosuj go w plikach SRT, WebVTT i ASS bez zmiany czasu wyświetlania napisów. Zmiany można cofnąć.</p>
+          </article>
+          <article class="new-card">
+            <h3>Spróbuj ponownie z mniejszym modelem</h3>
+            <p>Po błędzie pamięci aplikacja może zaproponować mniejszy model Whisper. Potwierdź, aby rozpocząć nową transkrypcję z nową nazwą pliku wynikowego. Zapisany tekst zostanie zachowany.</p>
+          </article>
+          <article class="new-card">
+            <h3>Wznów przerwaną pracę</h3>
+            <p>Aplikacja sprawdza, czy zapisany postęp nadal odpowiada nagraniu. Jeśli podczas zapisywania wystąpi konflikt ze zmianami dokonanymi w pliku w innym miejscu, sprawdź w kolejce, czy znajduje się odzyskany transkrypt.</p>
+          </article>
+        </div>
+      </div>
+      <div class="release-gap">
+        <header class="section-head">
+          <h2 id="previous-release-title">Co nowego w 2.5? <span class="h2-soft">Więcej możliwości pracy z transkryptem.</span></h2>
+          <p class="section-lede">Wybierz ścieżkę audio, odzyskaj dźwięk z uszkodzonego nagrania oraz edytuj lub porównuj transkrypty. Ta wersja dodaje też lokalny dostęp dla asystentów AI i limit temperatury GPU. Naprawiono ponad 60 błędów.</p>
+        </header>
+        <div class="new-grid">
+          <article class="new-card">
+            <h3>Wybierz ścieżkę audio</h3>
+            <p>Jeśli plik zawiera kilka ścieżek audio, wybierz tę, którą chcesz poddać transkrypcji, na przykład ścieżkę w języku oryginalnym lub z dubbingiem.</p>
+          </article>
+          <article class="new-card">
+            <h3>Odzyskaj dźwięk z uszkodzonych plików</h3>
+            <p>Zapisz dźwięk, który nadal można odczytać, w tymczasowej kopii i zdecyduj, czy ponowić transkrypcję z jej użyciem.</p>
+          </article>
+          <article class="new-card">
+            <h3>Edytuj transkrypty z opcjami Cofnij i Ponów</h3>
+            <p>Użyj opcji Cofnij lub Ponów w podglądzie transkryptu, podziel napis w wybranym miejscu tekstu lub połącz sąsiadujące napisy, jeśli są zgodne.</p>
+          </article>
+          <article class="new-card">
+            <h3>Czytaj i eksportuj akapity</h3>
+            <p>Przełącz się na Widok do czytania, aby zobaczyć transkrypt podzielony na akapity. Zapisz te same akapity jako zwykły tekst lub w formacie Markdown.</p>
+          </article>
+          <article class="new-card">
+            <h3>Porównaj wyniki ponownej transkrypcji</h3>
+            <p>Transkrybuj ten sam plik z innym zestawem ustawień, porównaj oba wyniki obok siebie i oznacz ten, który wolisz.</p>
+          </article>
+          <article class="new-card">
+            <h3>Transkrybuj z asystentem AI</h3>
+            <p>Połącz zgodnego asystenta AI przez lokalny serwer MCP. Może on zlecać aplikacji Whisper Transcriber Suite transkrypcję plików, na które zezwolisz.</p>
+          </article>
+          <article class="new-card">
+            <h3>Ogranicz temperaturę GPU</h3>
+            <p>Ustaw limit temperatury. W miarę nagrzewania się obsługiwanej karty graficznej NVIDIA aplikacja zmniejsza jej obciążenie, nie przerywając transkrypcji.</p>
+          </article>
+          <article class="new-card">
+            <h3>Ulepszone pobieranie z YouTube</h3>
+            <p>Zaktualizowany moduł pobierania lepiej wykrywa, które formaty wideo i audio są dostępne w YouTube.</p>
+          </article>
+        </div>
+      </div>
+      <header class="section-head release-gap">
+        <h2>Co nowego w 2.4? <span class="h2-soft">Zapisuj ustawienia i sprawdzaj napisy.</span></h2>
+      </header>
+      <div class="new-grid">
+        <article class="new-card">
+          <h3>Zapisuj nazwane zestawy ustawień</h3>
+          <p>Zapisz pod wybraną nazwą zestaw opcji transkrypcji, język i model, a następnie wybierz ten zestaw ustawień do kolejnego zadania.</p>
+        </article>
+        <article class="new-card">
+          <h3>Sprawdź jakość napisów</h3>
+          <p>Sprawdź, które napisy są trudne do odczytania lub mają źle ustawiony czas wyświetlania. Wybierz wykryty problem, aby przejść do danego napisu w podglądzie.</p>
+        </article>
+        <article class="new-card">
+          <h3>Ogranicz prędkość pobierania</h3>
+          <p>Ustaw limit prędkości dla obsługiwanych operacji pobierania wideo, audio i napisów. Aplikacja zapamięta Twój wybór.</p>
+        </article>
+        <article class="new-card">
+          <h3>Zachowaj ukończoną pracę</h3>
+          <p>Gdy można wznowić przerwaną transkrypcję, aplikacja zachowuje ukończone pliki i używa ustawień z pierwotnego zadania.</p>
+        </article>
+      </div>
+      <header class="section-head sr release-gap">
         <h2 id="release-history-title">Co nowego w 2.3? <span class="h2-soft">Twój język, Twój Mac, Twoje inne aplikacje.</span></h2>
-        <p class="section-lede">Przycisk zmiany języka nad kartami, Whisper na GPU Maców z układami serii M, wysyłanie transkrypcji do Obsidian lub n8n, bezpieczniejszy wbudowany serwer i ponad 107 naprawionych błędów. Poniżej znajdziesz też nowości z wersji 2.2, 2.1 i 2.0.</p>
+        <p class="section-lede">Przycisk wyboru języka nad kartami, Whisper na GPU komputerów Mac z procesorami M-series, przesyłanie transkryptów do Obsidian lub n8n, bezpieczniejszy wbudowany serwer i ponad 107 naprawionych błędów.</p>
       </header>
 
       <div class="new-grid">
         <article class="new-card sr">
-          <p class="new-tag">2.3 · Wszystkie platformy</p>
           <h3>Przycisk zmiany języka</h3>
           <p>Przycisk z globusem nad kartami pokazuje aktualny język aplikacji i otwiera listę wszystkich języków, każdy pod własną nazwą. Perski, arabski i hebrajski działają teraz także na macOS, a perski i arabski również na Linux.</p>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.3 · macOS</p>
           <h3>Whisper na GPU Maca</h3>
           <p>Na Macu z układem serii M Whisper korzysta z procesora graficznego przez MLX firmy Apple. Jest to wybierane automatycznie, jeśli model ma wersję MLX. Aby to wyłączyć, wybierz Faster-Whisper z listy Silnik.</p>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.3 · Wszystkie platformy</p>
           <h3>Wysyłanie transkrypcji do innych aplikacji</h3>
           <p>Po zakończeniu zadania transkrypcję można też zapisać jako notatkę w skarbcu Obsidian, a krótki komunikat wysłać na adres internetowy, np. webhook n8n. Włącz te opcje w <em>Zaawansowane → Zachowanie aplikacji</em>.</p>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.3 · Wszystkie platformy</p>
           <h3>Bezpieczniejszy wbudowany serwer</h3>
           <p>Linki przesyłane do serwera Dostęp przez sieć / LAN są pobierane przez zabezpieczony mechanizm, który odrzuca adresy wewnątrz Twojej sieci. Po pięciu błędnych próbach wpisania hasła kolejne próby są spowalniane.</p>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.3 · Wszystkie platformy</p>
           <h3>Pobieranie nie narusza Twoich plików</h3>
           <p>Jeśli w folderze jest już plik o tej samej nazwie, nowy zostanie zapisany jako <em>Tytuł (1)</em>, a stary pozostanie nietknięty. Bardzo długie tytuły nie powodują już błędów pobierania.</p>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.3 · Wszystkie platformy</p>
           <h3>Napisy na żywo, które nie giną po awarii</h3>
           <p>Każde ukończone zdanie na karcie Na żywo jest zapisywane na dysku, zanim pojawi się na ekranie. Dzięki temu awaria lub przerwa w zasilaniu przed zapisaniem nie powoduje już jego utraty. Na Macu karta Na żywo przy pierwszym użyciu wyjaśnia, dlaczego potrzebuje dostępu do mikrofonu.</p>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.3 · Wszystkie platformy</p>
           <h3>Groq jednym kliknięciem</h3>
           <p>Kliknij <em>Użyj Groq</em> w <em>Zaawansowane → AI</em> i dodaj bezpłatny klucz Groq, aby tworzyć podsumowania i tłumaczenia za pomocą szybkiego modelu online. Opcja <em>Najlepsza jakość</em> dla języka perskiego korzysta teraz z modelu trenowanego dla tego języka.</p>
         </article>
+      </div>
+      <header class="section-head sr release-gap">
+        <h2>Co nowego w 2.2? <span class="h2-soft">Prostszy wybór i modele dla Twojego języka.</span></h2>
+      </header>
+      <div class="new-grid">
         <article class="new-card sr">
-          <p class="new-tag">2.2 · Wszystkie platformy</p>
           <h3>Prostsza zakładka Transkrybuj</h3>
           <p>Wybierz <em>Dokładność</em> (Szybki, Zrównoważony lub Najlepszy), a aplikacja dobierze model do Twojego języka i komputera, pokazując rozmiar pobierania. Mówcy, znaczniki czasu dla słów, tłumaczenie na angielski, zakres czasu i mieszane języki czekają w sekcji <em>Więcej opcji</em>. Nowe instalacje startują z Large v3 Turbo: kilka razy szybszym niż Large v3, a prawie tak samo dokładnym.</p>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.2 · Wszystkie platformy</p>
           <h3>Modele wytrenowane dla jednego języka</h3>
           <p>Wybierz perski, chiński, japoński, niemiecki, tajski, szwedzki lub hebrajski, a aplikacja zaproponuje model zbudowany dla tego języka, z danymi o dokładności od jego autora, rozmiarem, licencją i przyciskiem <em>Użyj</em>.</p>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.2 · Wszystkie platformy</p>
           <h3>Używaj z telefonu</h3>
           <p>Włącz <em>Udostępnianie w sieci lokalnej</em> na zakładce Dostęp przez sieć / LAN, zeskanuj kod QR i wyślij nagranie z telefonu w tej samej sieci Wi-Fi. Strona ma duże przyciski, a transkrypcję robi komputer.</p>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.2 · Windows</p>
           <h3>Okno od prawej do lewej</h3>
           <p>Przy interfejsie perskim, arabskim lub hebrajskim zakładki, listy, okna dialogowe i pola wyboru są odbite lustrzanie, więc okno czyta się od prawej strony. Ścieżki, linki i liczby nadal czyta się od lewej do prawej.</p>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.2 · Wszystkie platformy</p>
           <h3>Dwa języki w jednym nagraniu</h3>
           <p>Eksperymentalnie: pole wyboru w sekcji <em>Więcej opcji</em> z drugim językiem do nagrań, w których rozmówcy przechodzą z jednego języka na drugi. Każdy fragment jest zapisywany w języku, w którym brzmi, zamiast być tłumaczony na jeden z nich.</p>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.2 · Wszystkie platformy</p>
           <h3>Zwarty formularz pobierania</h3>
           <p>Link, folder, opcje jakości i pola po pobraniu mieszczą się w kilku wierszach. Pliki cookie logowania i zakres czasu przeniesiono do sekcji <em>Więcej opcji</em>, która otwiera się sama, gdy ustawisz zakres czasu.</p>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.2 · Strona</p>
           <h3>Wypróbuj w przeglądarce</h3>
           <p>Bez instalacji: krótki plik (do 10 minut, na telefonie do 5) transkrybuje mały model Whisper w karcie przeglądarki, a Ty zapisujesz TXT, SRT lub VTT. Twoje audio nie opuszcza urządzenia. <a href="/pl/try/">Wypróbuj</a>.</p>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.2 · Wszystkie platformy</p>
           <h3>Wszystkie 42 języki gotowe, naprawiono 35 błędów</h3>
           <p>Każdy komunikat aplikacji jest przetłumaczony na wszystkie 42 języki interfejsu, a naprawiono 35 błędów, wiele z nich po to, by chronić Twoje ustawienia, historię i ukończoną pracę.</p>
         </article>
+      </div>
+      <header class="section-head sr release-gap">
+        <h2>Co nowego w 2.1? <span class="h2-soft">Aplikacja w Twoim języku.</span></h2>
+      </header>
+      <div class="new-grid">
         <article class="new-card sr">
-          <p class="new-tag">2.1 · Wszystkie platformy</p>
           <h3>Aplikacja w Twoim języku</h3>
           <p>Menu, przyciski i komunikaty są w 42 językach (39 w macOS i Linux). Aplikacja używa języka systemu albo wybierasz język w <em>Ustawieniach zaawansowanych</em>. Każdy język poza angielskim to tłumaczenie maszynowe i jest tak oznaczony.</p>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.1 · Wszystkie platformy</p>
           <h3>Etykiety mówców, na których możesz polegać</h3>
           <p>Oznaczenia mówców sięgają teraz do końca długich nagrań, wykrywanie mówców nie może już spowodować awarii transkrypcji, a obok opcji <em>Identyfikuj mówców</em> możesz określić liczbę rozmówców (od 2 do 10) zamiast pozostawiać tryb Auto.</p>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.1 · Wszystkie platformy</p>
           <h3>Twoja praca jest bezpieczniejsza</h3>
           <p>Transkrypty, pliki eksportu i napisy są w całości zapisywane na dysku przed zastąpieniem starego pliku, więc awaria zasilania nie pozostawi pustego pliku. Transkrypcja, której proces roboczy zatrzymał się po zapisaniu wszystkich plików, jest uznawana za ukończoną.</p>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.1 · macOS</p>
           <h3>Funkcje online na każdym komputerze Mac</h3>
           <p>Sprawdzanie aktualizacji, zgłaszanie problemów i inne zapytania sieciowe nie kończą się już błędem <em>certificate verify failed</em>.</p>
         </article>
+      </div>
+      <header class="section-head sr release-gap">
+        <h2>Co nowego w 2.0? <span class="h2-soft">Śledź postęp i udostępnij wynik.</span></h2>
+      </header>
+      <div class="new-grid">
         <article class="new-card sr">
-          <p class="new-tag">2.0 · Wszystkie platformy</p>
           <h3>Prędkość i pozostały czas</h3>
           <p>Karta Kolejka transkrypcji pokazuje, jak szybko przebiega każda transkrypcja i w przybliżeniu ile czasu pozostało, na przykład <em>około 4.8x, pozostało 6 min</em>. Karta wyniku informuje o prędkości, modelu i urządzeniu po ukończeniu zadania.</p>
           <figure class="new-shot"><img src="/assets/shots/queue-640.webp" alt="Karta Kolejka transkrypcji z kolumną Prędkość i pozostały czas wskazującą około 6.8x, pozostały 2 min dla trwającego zadania" width="640" height="362" loading="lazy" decoding="async"></figure>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.0 · Wszystkie platformy</p>
           <h3>Utwórz wideo z napisami</h3>
           <p>Zaznacz tę opcję na karcie Pobierz wideo, a link stanie się <code>&lt;title&gt;-subbed.mp4</code> z wtopionymi napisami: pobieranie, transkrypcja i wtapianie napisów jako jedno zadanie w kolejce z paskiem postępu i działającym przyciskiem Anuluj. Pobrany plik oraz transkrypcja zostają zachowane.</p>
           <figure class="new-shot"><img src="/assets/shots/download-640.webp" alt="Karta „Pobierz wideo”: link do wideo, folder, wybór jakości, „Transkrybuj po pobraniu”, „Utwórz wideo z napisami” i „Więcej opcji”" width="640" height="362" loading="lazy" decoding="async"></figure>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.0 · Wszystkie platformy</p>
           <h3>Udostępnij transkrypcję jako jedną stronę internetową</h3>
           <p>Zapisz gotową transkrypcję jako pojedynczy plik <code>.html</code>, który otwiera się w dowolnej przeglądarce bez konieczności instalacji i bez połączenia z internetem: znaczniki czasu, mówcy, rozdziały i pole wyszukiwania. Kliknij dowolne słowo, a odtwarzanie rozpocznie się od tego momentu.</p>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.0 · Wszystkie platformy</p>
           <h3>Praca offline, w pełni widoczna</h3>
           <p>Opcja Plik → Praca offline blokuje funkcje online i automatyczne kontrole. Aby to potwierdzić, wybierz <em>Sprawdź tryb offline teraz</em>. Udostępnianie w sieci lokalnej może pozostać włączone.</p>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.0 · Wszystkie platformy</p>
           <h3>Przetłumacz mowę na angielski</h3>
           <p>Opcja <em>Wynik: tłumaczenie na angielski</em> przekształca mowę w języku innym niż angielski na napisy w języku angielskim w jednym przebiegu, korzystając z natywnego zadania tłumaczenia Whisper. Jest domyślnie wyłączona i nie jest dostępna dla każdego silnika ani modelu.</p>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.0 · macOS</p>
           <h3>Mac, który działa jak prawdziwy Mac</h3>
           <p>Menu aplikacji z Ustawieniami (Command-comma), motywy jasny i ciemny dopasowane do systemu macOS, czcionka systemowa, pliki otwierane z Findera lub upuszczane na ikonę w Docku oraz powiadomienie o ukończeniu zadania, gdy aplikacja działa w tle.</p>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.0 · Windows</p>
           <h3>Wskaźnik postępu na pasku zadań i ciemne paski tytułu</h3>
           <p>Przycisk na pasku zadań pokazuje postęp oraz liczbę zadań w kolejce i w toku, a po ukończeniu zadania miga. Paski tytułu dopasowują się do ciemnego motywu, a tekst pozostaje ostry przy skalowaniu ekranu 125% i 150%.</p>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.0 · Pierwsze uruchomienie</p>
           <h3>Szybki start i przykładowy klip</h3>
           <p>Nowa instalacja pyta o język, tryb Szybki lub Najlepsza jakość oraz folder i pokazuje rozmiar modelu przed pobraniem czegokolwiek. 18-sekundowy klip z domeny publicznej pozwala zobaczyć rzeczywistą transkrypcję, zanim wybierzesz własny plik.</p>
         </article>
@@ -968,7 +1055,7 @@
           <p class="dl-os"><svg class="i" aria-hidden="true"><use href="#i-windows"/></svg>Windows <span class="dl-badge" data-rec-badge hidden>Zalecane dla Ciebie</span></p>
           <h3>Instalator <code>.exe</code></h3>
           <p class="dl-size" data-auto="size-installer">~241&nbsp;MB</p>
-          <p class="dl-desc">Dla większości użytkowników — standardowy instalator, skrót w menu Start, aktualizacje w miejscu instalacji. Aplikacja nie jest podpisana cyfrowo, dlatego Windows SmartScreen może wyświetlić jednorazowe ostrzeżenie: <b>Więcej informacji → Uruchom mimo to</b>.</p>
+          <p class="dl-desc">Dla większości użytkowników — standardowy instalator, skrót w menu Start, aktualizacje w miejscu instalacji. Ten instalator nie jest podpisany cyfrowo, dlatego Windows SmartScreen może wyświetlić ostrzeżenie: <b>Więcej informacji → Uruchom mimo to</b>.</p>
           <a class="btn btn-primary" data-auto-href="installer" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.6.0/WhisperTranscriberSuite-Installer-Windows-v2.6.0.exe" rel="noopener"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg>Pobierz instalator</a>
         </article>
         <article class="dl-card sr" data-os="windows-portable" data-tilt-card>
@@ -996,6 +1083,12 @@ pip install -r requirements.txt
 python gui.py</code></pre>
           <a class="btn btn-ghost" href="https://github.com/Milomilo777/whisper-transcriber-suite#build-from-source" rel="noopener">Instrukcja kompilacji ze źródeł</a>
         </article>
+      </div>
+      <p class="dl-note sr">W sklepie <a href="https://apps.microsoft.com/detail/9P2LJD875RBF" rel="noopener">Microsoft Store</a> dostępna jest również bezpłatna edycja dla systemu Windows. Przeszła ona certyfikację sklepu Microsoft Store, ale ma mniej funkcji: nie obsługuje linków do filmów online, przyspieszenia GPU ani etykiet mówców. Aby pobrać pełną wersję programu, użyj przycisków pobierania powyżej.</p>
+      <div class="store-badge" translate="no">
+        <a href="https://apps.microsoft.com/detail/9P2LJD875RBF" rel="noopener">
+          <img src="/assets/microsoft-store.svg" alt="Microsoft Store" translate="no" width="132" height="36" loading="lazy">
+        </a>
       </div>
 
       <figure class="promo sr promo-after"><img src="/assets/promo/vise-still.webp" data-still="/assets/promo/vise-still.webp" data-anim="/assets/promo/vise.svg" alt="Animacja: słowa „Sound in” zmieniają się w transkrypcję ze znacznikami czasu dla dwóch mówców, zapisaną jako SRT, DOCX i PDF — bez konta i bez wysyłania danych." width="1280" height="640" loading="lazy" decoding="async"></figure>
@@ -1078,6 +1171,7 @@ python gui.py</code></pre>
         <article class="qa"><h3>Czy Whisper Transcriber Suite jest darmowy?</h3><div class="faq-a"><p>Tak. Aplikacja jest bezpłatna i dostępna na licencji BSD-3-Clause. Przy pierwszym użyciu pobierz model, a potem transkrybuj offline.</p></div></article>
         <article class="qa"><h3>Czy program przesyła gdziekolwiek moje pliki audio lub wideo?</h3><div class="faq-a"><p>Domyślnie pliki audio ani wideo nie są przesyłane na serwer. Przy transkrypcji w chmurze wysyłane jest nagranie dźwiękowe. <b>Plik → Praca offline</b> blokuje funkcje online i automatyczne żądania.</p></div></article>
         <article class="qa"><h3>Na jakich platformach działa program?</h3><div class="faq-a"><p>Windows, macOS i Linux. Udostępnione pliki do pobrania to instalator dla Windows, przenośny plik ZIP dla Windows oraz DMG dla macOS; na systemie Linux program uruchamia się ze źródeł.</p></div></article>
+        <article class="qa"><h3>Czy program jest dostępny w Microsoft Store?</h3><div class="faq-a"><p>Tak. Bezpłatna edycja dla systemu Windows przeszła certyfikację sklepu Microsoft Store, która dotyczy wyłącznie tej edycji. Transkrybuje pliki lokalne oraz mowę w czasie rzeczywistym przy użyciu CPU. Nie obsługuje linków do filmów online, przyspieszenia GPU, etykiet mówców, narzędzi AI ani API. Aby pobrać pełną wersję programu, użyj przycisków pobierania na tej stronie.</p></div></article>
         <article class="qa"><h3>Jakie formaty transkrypcji potrafi wygenerować?</h3><div class="faq-a"><p><code>srt</code> <code>vtt</code> <code>ass</code> <code>tsv</code> <code>txt</code> <code>json</code> <code>lrc</code> <code>md</code> <code>docx</code> <code>pdf</code> oraz oTranscribe, ELAN, InqScribe i Express Scribe.</p></div></article>
         <article class="qa"><h3>Czy program potrafi oznaczyć, kto mówi?</h3><div class="faq-a"><p>Tak — opcjonalna diaryzacja mówców („Identyfikuj mówców”), ze znacznikami czasu dla każdego słowa i przycinaniem zakresu czasu.</p></div></article>
         <article class="qa"><h3>Czy program potrafi transkrybować na żywo dźwięk z mikrofonu lub systemu?</h3><div class="faq-a"><p>Tak, w zakładce Na żywo — mikrofon lub dźwięk systemowy, transkrybowany na bieżąco.</p></div></article>
@@ -1088,7 +1182,7 @@ python gui.py</code></pre>
         <article class="qa"><h3>Czy kilka osób w tej samej sieci może korzystać z programu bez instalowania go na każdym komputerze?</h3><div class="faq-a"><p>Tak — tryb Dostęp przez sieć / LAN zamienia ten komputer w stronę do transkrypcji, z której mogą korzystać inne urządzenia w sieci.</p></div></article>
         <article class="qa"><h3>Co nowego w wersji 2.3?</h3><div class="faq-a"><p>Przycisk z globusem nad kartami pozwala zmienić język interfejsu. Perski, arabski i hebrajski działają teraz także na macOS. Na Macach z układami serii M Whisper korzysta z GPU przez MLX firmy Apple. Gotowe transkrypcje można zapisywać jako notatki w Obsidian lub wysyłać do webhooka, np. n8n. Wbudowany serwer zabezpiecza pobierane linki i spowalnia kolejne próby podania błędnego hasła. Pobieranie nigdy nie nadpisuje pliku o tej samej nazwie, napisy na żywo nie giną po awarii, a Groq jest dostępny jednym kliknięciem w <em>Zaawansowane → AI</em>. Naprawiono ponad 107 błędów. Wersja 2.2 wprowadziła poziomy dokładności Szybki, Zrównoważony i Najlepszy, modele trenowane dla jednego języka, dostęp z telefonu przez kod QR, układ okna od prawej do lewej w Windows oraz <a href="/pl/try/">stronę do transkrypcji krótkiego pliku w przeglądarce</a>. Wersja 2.1 dodała interfejs w 42 językach, niezawodne oznaczanie mówców i bezpieczniejsze zapisywanie. Wersja 2.0 dodała prędkość i pozostały czas kolejki, tworzenie filmów z napisami z linku, transkrypcje jako jedną stronę internetową działającą offline, tryb pracy offline z możliwością sprawdzenia jego działania oraz tłumaczenie na angielski. Zobacz <a href="#release-history-title">Co nowego w 2.3?</a> i <a href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/CHANGELOG.md" rel="noopener">listę zmian</a>.</p></div></article>
         <article class="qa"><h3>Czy program potrafi przekształcić link do wideo w film z napisami?</h3><div class="faq-a"><p>Tak. W zakładce Pobierz wideo zaznacz <b>Utwórz wideo z napisami</b>: aplikacja pobiera wideo, wykonuje transkrypcję za pomocą Whisper i wtapia napisy przy użyciu ffmpeg, tworząc plik o nazwie wideo z <code>-subbed.mp4</code>. Pobrany plik oraz transkrypcja są zachowywane, a istniejący <code>-subbed.mp4</code> nigdy nie zostanie nadpisany.</p></div></article>
-        <article class="qa"><h3>Czy mogę całkowicie odciąć aplikację od sieci?</h3><div class="faq-a"><p>Opcja <b>Plik → Praca offline</b> blokuje funkcje online i automatyczne kontrole. Aby to potwierdzić, wybierz <em>Sprawdź tryb offline teraz</em>. Udostępnianie w sieci lokalnej może pozostać włączone. Po połączeniu z internetem aplikacja domyślnie sprawdza też ustawienia i aktualizacje oraz wysyła statystyki użytkowania (Pomoc → Statystyki użycia).</p><p>Pomoc → Sprawdź prywatność… (Dziennik sieci)</p></div></article>
+        <article class="qa"><h3>Czy mogę całkowicie odciąć aplikację od sieci?</h3><div class="faq-a"><p>Opcja <b>Plik → Praca offline</b> blokuje funkcje online i automatyczne kontrole. Aby to potwierdzić, wybierz <em>Sprawdź tryb offline teraz</em>. Udostępnianie w sieci lokalnej może pozostać włączone. Po połączeniu z internetem pełna wersja aplikacji domyślnie sprawdza też ustawienia i aktualizacje oraz wysyła statystyki użytkowania (Pomoc → Statystyki użycia). Edycja z Microsoft Store nie sprawdza samodzielnie ustawień ani aktualizacji i wysyła statystyki użytkowania tylko wtedy, gdy włączysz ich wysyłanie.</p><p>Pomoc → Sprawdź prywatność… (Dziennik sieci)</p></div></article>
         <article class="qa"><h3>Jak skontaktować się z twórcami projektu?</h3><div class="faq-a"><p>Błędy i propozycje funkcji prosimy zgłaszać w <a href="https://github.com/Milomilo777/whisper-transcriber-suite/issues" rel="noopener">GitHub Issues</a>, pytania w <a href="https://github.com/Milomilo777/whisper-transcriber-suite/discussions" rel="noopener">Discussions</a>, a pozostałe sprawy przez e-mail (adres wyświetla się na żądanie w <a href="#contact">sekcji Kontakt</a>). Zgłoszenia dotyczące bezpieczeństwa są przyjmowane za pośrednictwem prywatnego zgłaszania luk w zabezpieczeniach na GitHubie.</p></div></article>
       </div>
     </div>
