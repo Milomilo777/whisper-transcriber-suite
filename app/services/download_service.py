@@ -2175,6 +2175,8 @@ class DownloadService:
             app.download_current = None
             task.status = "error"
             task.end_time = _t.time()
+            if getattr(app, "__dict__", {}).get("_star_longest"):
+                app._star_queue_end()
             self._finish_history(task, "error", [], error=str(exc))
             app.log(str(exc))
             app.refresh_download_queue()
@@ -4343,6 +4345,8 @@ class DownloadService:
             self.process_queue()
         else:
             logger.warning("Unrecognized download event kind: %r", kind)
+        if kind in ("done", "done_full", "error") and getattr(app, "__dict__", {}).get("_star_longest"):
+            app._star_queue_end(successful=task.status == "finished")
 
     def _start_history(self, task: "VideoDownloadTask") -> None:
         """Open the task's history row. A paused or retried task that already

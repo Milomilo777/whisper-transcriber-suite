@@ -249,4 +249,6 @@ def end_chain(
     else:
         app.log(f"Subtitled video not made: {error} The downloaded file and any transcript are kept.")
         desktop_alert.chain_failed(app, dl, error)
+    if getattr(app, "__dict__", {}).get("_star_longest"):
+        app._star_queue_end(successful=dl.status == "finished")
     app.refresh_download_queue()

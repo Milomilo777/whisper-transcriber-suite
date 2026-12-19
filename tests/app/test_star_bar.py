@@ -24,7 +24,7 @@ _FIRST = date(2026, 10, 1)
 _TODAY = _FIRST + timedelta(days=s.MIN_DAYS)
 
 _BORROWED = (
-    "_star_save", "_star_stamp_first_run", "_jobs_active", "note_job_success",
+    "_star_save", "_star_stamp_first_run", "_jobs_active", "_star_queue_end", "note_job_success",
     "_show_star_bar", "_hide_star_bar", "_star_open_page", "_star_open", "_star_never",
 )
 
@@ -314,3 +314,127 @@ def test_about_star_click_suppresses_future_invitations(host, opened, monkeypatc
     assert host.saved[-1][s.KEY_DONT_ASK]
     host.note_job_success(media_seconds=1200)
     assert not _visible(host)
+
+
+def test_batch_keeps_longest_until_short_success(host, monkeypatch):
+    host.app_config = {}
+    host.queue = [_task("waiting")]
+    host.note_job_success(media_seconds=2100)
+    host.note_job_success(media_seconds=1200)
+    assert not _visible(host)
+    assert set(host.saved[-1]) <= set(s.KEYS)
+    host.queue.clear()
+    seen = []
+    original = s.should_invite
+
+    def capture(*args, **kw):
+        seen.append(kw["media_seconds"])
+        return original(*args, **kw)
+
+    monkeypatch.setattr(s, "should_invite", capture)
+    host.note_job_success(media_seconds=180)
+    assert seen == [2100]
+    assert _visible(host)
+    assert host.app_config[s.KEY_JOBS] == 3
+    host.note_job_success(media_seconds=30)
+    assert seen[-1] == 30
+
+
+@pytest.mark.parametrize("ending", ["error", "cancelled", "offline", "sample"])
+def test_batch_refusal_consumes_duration(host, ending):
+    host.app_config = {}
+    task = _job(file_path="گفت‌وگو.mp4")
+    host.queue = [task]
+    host.note_job_success(media_seconds=2100)
+    if ending == "offline":
+        task.status = "finished"
+        offline.set_offline(True)
+        host.note_job_success()
+        offline.set_offline(False)
+    else:
+        host.update_overall_progress = lambda: None
+        host.open_sample_result = lambda *a, **k: None
+        host.show_last_result = lambda t: None
+        host.history = None
+        task.status = ending
+        task.cancelled = ending == "cancelled"
+        task.open_when_done = ending == "sample"
+        service = TranscriptionService(host)
+        service._post_usage_stats = lambda *a, **k: None
+        service.finish_task({"task": task, "temporary": False}, keep_status=ending == "error")
+    host.queue.clear()
+    host.note_job_success(media_seconds=180)
+    assert not _visible(host)
+
+
+@pytest.mark.parametrize("status", ["finished", "cancelled", "error"])
+def test_batch_download_end_never_counts_twice(host, status):
+    from app.services.download_service import DownloadService
+
+    host.app_config = {s.KEY_JOBS: 1}
+    row = _task("running")
+    host.download_queue = [row]
+    host.note_job_success(media_seconds=1800)
+    assert not _visible(host)
+    service = SimpleNamespace(
+        _finish=lambda task, state, saved_path: setattr(task, "status", state),
+        _hide_yt_dlp_offer_after=lambda state: None,
+    )
+    DownloadService._dispatch_event(service, host, "done", row, status)
+    assert _visible(host) == (status == "finished")
+    assert host.app_config[s.KEY_JOBS] == 2
+    assert not host._star_longest
+
+
+def test_batch_error_in_middle_keeps_duration(host):
+    host.app_config = {}
+    host.queue = [_task("running")]
+    host.note_job_success(media_seconds=1800)
+    host._star_queue_end()
+    host.queue.clear()
+    host.note_job_success(media_seconds=180)
+    assert _visible(host)
+
+
+@pytest.mark.parametrize("ending", ["pause", "launch", "history", "chain"])
+def test_batch_without_worker_callback(host, monkeypatch, ending):
+    from app.services.download_service import DownloadService
+
+    host.app_config = {s.KEY_JOBS: 1}
+    row = SimpleNamespace(status="waiting", process=None, end_time=None, format_info={}, url="https://example.org")
+    host.download_queue = [row]
+    host.download_current = None
+    host.refresh_download_queue = lambda: None
+    host.download_service = SimpleNamespace(process_queue=lambda: None)
+    host.note_job_success(media_seconds=1800)
+    if ending == "pause":
+        row.status = "running"
+        App.pause_download(host, row)
+    elif ending == "launch":
+        service = DownloadService(host)
+        service._finish_history = lambda *a, **k: None
+
+        def fail(*a, **k):
+            raise RuntimeError("no worker")
+
+        monkeypatch.setattr("core._threads.safe_thread", fail)
+        service.process_queue()
+    elif ending == "history":
+        host.download_queue.clear()
+        host.queue = [_task("error")]
+        host.pb = {}
+        App.update_overall_progress(host)
+    else:
+        row.status = "transcribing"
+        row.make_subbed_video = True
+        host.history = None
+        host.update_overall_progress = lambda: None
+        host.show_last_result = lambda t: None
+        monkeypatch.setattr("app.services.subbed_video.after_transcription",
+                            lambda *a: setattr(row, "status", "error"))
+        task = _job(source_download=row, speed_audio_s=1300, word_count=20)
+        service = TranscriptionService(host)
+        service._post_usage_stats = lambda *a, **k: None
+        service.finish_task({"task": task, "temporary": False})
+    assert not _visible(host)
+    assert not host._star_longest

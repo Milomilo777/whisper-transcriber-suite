@@ -7022,11 +7022,13 @@ class App(tk.Tk):
         cancel_stopped = getattr(_inst_attr(self, "download_service"), "cancel_stopped", None)
         if no_worker and callable(cancel_stopped):
             cancel_stopped(task)
+        App._star_queue_end(self)
         self.refresh_download_queue()
 
     def remove_download(self, task: VideoDownloadTask) -> None:
         if task in self.download_queue:
             self.download_queue.remove(task)
+        App._star_queue_end(self)
         self.refresh_download_queue()
 
     def pause_download(self, task: VideoDownloadTask) -> None:
@@ -7053,6 +7055,7 @@ class App(tk.Tk):
             return
         task.paused = True
         task.status = "paused"
+        App._star_queue_end(self)
         # During the updater wait there may be no process to report a
         # pause. Close the open download row even in that case.
         if getattr(task, "history_id", 0):
@@ -7268,6 +7271,7 @@ class App(tk.Tk):
             desktop_alert.job_ended(self, t)
         else:
             self.log("Cancelling task; saving a resume checkpoint...")
+        App._star_queue_end(self)
         # The status line kept "<name>: 7% done — <last words>" and the overall bar its value
         # after a Cancel (screenshot reviews, 2026-10-21): say it was cancelled.
         status = _inst_attr(self, "status_var")  # stand-in objects (tests) may lack these
@@ -8092,6 +8096,7 @@ class App(tk.Tk):
             self._anim_running = False
 
     def refresh(self) -> None:
+        App._star_queue_end(self)
         from app.widgets.tabs import fit_tree_cell, queue_language_cell, task_status_label
 
         # An unrelated save, including one on a worker thread, can discover
@@ -8902,18 +8907,45 @@ class App(tk.Tk):
         Called from the task-done handler (main thread) after the queue rows
         are final, so the finished job itself is no longer "running".
         """
-        if distribution.is_store_build():
+        App._star_check(self, media_seconds, count=True)
+
+    def _star_queue_end(self, successful: bool = False) -> None:
+        """Settle a pending batch when no transcription success will do it."""
+        if not _inst_attr(self, "_star_longest"):
             return
-        from core import star_invite
-        if self._closing:
-            return
-        today = _today()
         try:
-            star_invite.record_success(self.app_config, today)
-            if star_invite.should_invite(
+            if not self._jobs_active():
+                if successful:
+                    App._star_check(self, 0.0, count=False)
+                else:
+                    self._star_longest = 0.0
+        except Exception:
+            self._star_longest = 0.0
+            logger.exception("Star batch check failed")
+
+    def _star_check(self, media_seconds: float, *, count: bool) -> None:
+        from math import isfinite
+        from core import star_invite
+
+        # Consume before checking policy or writing counters. A refusal or
+        # exception at idle must never carry this duration into another batch.
+        longest = _inst_attr(self, "_star_longest", 0.0)
+        self._star_longest = 0.0
+        try:
+            if distribution.is_store_build() or self._closing:
+                return
+            today = _today()
+            if count:
+                star_invite.record_success(self.app_config, today)
+            if isfinite(media_seconds):
+                longest = max(longest, media_seconds)
+            if self._jobs_active():
+                if longest >= star_invite.LONG_JOB_SECONDS:
+                    self._star_longest = longest
+            elif star_invite.should_invite(
                 self.app_config, today,
-                job_running=self._jobs_active(), offline=offline.is_offline(),
-                media_seconds=media_seconds,
+                job_running=False, offline=offline.is_offline(),
+                media_seconds=longest,
             ):
                 star_invite.mark_shown(self.app_config, today)
                 self._show_star_bar()
@@ -10289,6 +10321,7 @@ class App(tk.Tk):
 
     # Driver loops ------------------------------------------------------------
     def update_overall_progress(self) -> None:
+        App._star_queue_end(self)
         running = [t for t in self.queue if t.status == "running"]
         value = sum(t.progress for t in running) / len(running) if running else 0
         self.pb["value"] = value

@@ -3704,6 +3704,10 @@ class TranscriptionService:
         worker["task"] = None
         if getattr(task, "repair_name", None):
             app._dismiss_repaired_audio(task)
+        chain_failed = getattr(dl, "make_subbed_video", False) and getattr(dl, "status", None) in ("error", "cancelled")
+        count_success = newly_finished and not chain_failed and not getattr(task, "open_when_done", False)
+        if (not count_success or task.cancelled) and getattr(app, "__dict__", {}).get("_star_longest"):
+            app._star_queue_end()
         # The gentle star invitation counts real jobs only (not the sample clip)
         # and shows its bar when nothing else is running.
         if newly_finished and not getattr(task, "open_when_done", False):
@@ -3712,6 +3716,7 @@ class TranscriptionService:
                     app.offer_first_file_result(task)
                 except Exception:  # noqa: BLE001 - the transcript is saved already
                     logger.exception("Could not offer the first-file result")
+        if count_success:
             try:
                 # The worker's speed meter covers only this decode. Transcript
                 # timestamps can include an entire checkpoint on an export-only
