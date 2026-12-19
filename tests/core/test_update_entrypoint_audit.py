@@ -1,19 +1,16 @@
 """Exercise the displayed update command and selector with network-free runtimes."""
-import hashlib
-import io
 import json
 import os
 from pathlib import Path
 import shutil
-import struct
 import subprocess
 import sys
 import venv
-import zipfile
 
 import pytest
 
 from core.updates import update_command
+from tests.test_windows_source import copy_setup, fake_exe
 
 ROOT = Path(__file__).resolve().parents[2]
 pytestmark = pytest.mark.skipif(sys.platform != 'win32', reason='Windows updater entry points')
@@ -22,28 +19,21 @@ NAMES = ['Amp&ersand', 'Space Path', 'bang!folder', 'paren (1)', '100%done',
 
 
 def _fake_py(path, interpreter):
-    # Uses distlib's Windows entry-point stub, installed with the test runner's
-    # pip, only for a temporary fixture; no executable is shipped by this repo.
-    # https://distlib.readthedocs.io/en/latest/overview.html#wrappers
-    import pip._vendor.distlib
-    stub = Path(pip._vendor.distlib.__file__).with_name('t64.exe' if struct.calcsize('P') == 8 else 't32.exe')
-    code = '''import json,os,subprocess,sys
+    # Only the selector may bootstrap the environment. The two pip commands
+    # and the sanity check must then run under the project interpreter.
+    fake_exe(path, r"""import json, os, shutil, sys, venv
 from pathlib import Path
-args=sys.argv[1:]
-with Path(os.environ['WTS_FAKE_PY_LOG']).open('a') as f:f.write(json.dumps(args)+'\\n')
-if not args or args[0]!='-3':sys.exit(79)
-if args[1:3]==['-m','pip'] and not Path('pip.py').read_text().startswith('# network-free updater fixture'):
+args = sys.argv[1:]
+with Path(os.environ["WTS_FAKE_PY_LOG"]).open("a") as f:
+    f.write(json.dumps(args) + "\n")
+if not args or args[0] != "-3.12":
+    sys.exit(79)
+if args[-3:] == ["-m", "venv", ".venv"]:
+    venv.EnvBuilder(with_pip=False).create(".venv")
+    shutil.copy("fake-pip", ".venv/Lib/site-packages/pip.py")
+elif "-c" not in args:
     sys.exit(78)
-result=subprocess.run([sys.executable,*args[1:]],capture_output=True,creationflags=0x08000000)
-sys.stdout.buffer.write(result.stdout)
-sys.stderr.buffer.write(result.stderr)
-sys.exit(result.returncode)
-'''
-    buffer = io.BytesIO()
-    with zipfile.ZipFile(buffer, 'w') as archive:
-        archive.writestr('__main__.py', code)
-    shebang = f'#!"{interpreter}"\n'.encode('utf-8')
-    path.write_bytes(stub.read_bytes() + shebang + buffer.getvalue())
+""", interpreter)
 
 
 def _layout(tmp_path, name, *, project=True, mutation=None):
@@ -51,17 +41,19 @@ def _layout(tmp_path, name, *, project=True, mutation=None):
     script = source / 'platform/windows/update.bat'
     script.parent.mkdir(parents=True)
     text = (ROOT / 'platform/windows/update.bat').read_text()
-    if mutation == 'priority':
-        old = 'if exist "%REPO_ROOT%\\.venv\\Scripts\\python.exe" ('
+    copy_setup(source)
+    if mutation in ('bootstrap', 'requirements'):
+        helper = script.with_name('source_env.py')
+        body = helper.read_text()
+        old = '[sys.executable,'
+        assert old in body
+        condition = '"-r" in args' if mutation == 'requirements' else '"wheel" in args'
+        launcher = str(tmp_path / "_launcher/py.exe")
+        helper.write_text(body.replace(old, f'[{launcher!r} if {condition} else sys.executable,', 1))
+    elif mutation == 'sanity':
+        old = r'".venv\Scripts\python.exe" -c'
         assert old in text
-        text = text.replace(old, 'if 1==0 (', 1)
-    elif mutation in ('bootstrap', 'requirements', 'sanity'):
-        suffix = {'bootstrap': '-m pip install --upgrade pip wheel',
-                  'requirements': '-m pip install --upgrade -r',
-                  'sanity': '-c "import core, sys;'}[mutation]
-        old = '"%PY%" %PY_ARGS% ' + suffix
-        assert old in text
-        text = text.replace(old, '"%PY%" ' + suffix, 1)
+        text = text.replace(old, 'py.exe -c', 1)
     script.write_text(text)
     (source / 'gui.py').write_text('')
     (source / 'app').mkdir()
@@ -73,7 +65,7 @@ def _layout(tmp_path, name, *, project=True, mutation=None):
         "import json,sys\nfrom pathlib import Path\n"
         "Path('sanity-call.json').write_text(json.dumps({'prefix':sys.prefix,'executable':sys.executable}))\n"
         "__version__='fixture'\n")
-    (source / 'pip.py').write_text(
+    (source / 'fake-pip').write_text(
         '# network-free updater fixture\nfrom pathlib import Path\nimport json,sys\n'
         "with Path('pip-calls.jsonl').open('a') as f:f.write(json.dumps("
         "{'argv':sys.argv[1:],'prefix':sys.prefix,'executable':sys.executable})+'\\n')\n")
@@ -81,6 +73,14 @@ def _layout(tmp_path, name, *, project=True, mutation=None):
     venv.EnvBuilder(with_pip=False, symlinks=False).create(system)
     if project:
         venv.EnvBuilder(with_pip=False, symlinks=False).create(source / '.venv')
+        shutil.copy(source / 'fake-pip', source / '.venv/Lib/site-packages/pip.py')
+    if mutation == 'priority':
+        # Simulate sending both installs and the sanity check to the same
+        # wrong Python. The argument lists alone cannot catch this.
+        shutil.copy(source / 'fake-pip', system / 'Lib/site-packages/pip.py')
+        helper = script.with_name('source_env.py')
+        helper.write_text(helper.read_text().replace('[sys.executable,', f'[{str(system / "Scripts/python.exe")!r},'))
+        script.write_text(text.replace(r'".venv\Scripts\python.exe"', f'"{system / "Scripts/python.exe"}"'))
     binary = tmp_path / '_launcher'
     binary.mkdir()
     _fake_py(binary / 'py.exe', system / 'Scripts/python.exe')
@@ -101,7 +101,7 @@ def _run(source, command, env, shell='cmd'):
         args = [str(powershell), '-NoProfile', '-NonInteractive', '-Command', command]
     else:
         args = subprocess.list2cmdline([env.get('COMSPEC', 'cmd.exe')]) + ' /d /s /c ' + command
-    return subprocess.run(args, cwd=source, env=env, capture_output=True,
+    return subprocess.run(args, cwd=source, env=env, capture_output=True, input=b'x\r\n',
                           timeout=45, creationflags=subprocess.CREATE_NO_WINDOW)
 
 
@@ -127,23 +127,23 @@ def test_advertised_command_runs_the_real_updater(tmp_path, name, shell):
     assert not Path(env['WTS_FAKE_PY_LOG']).exists(), 'Project venv must win over launcher fallback'
 
 
-def test_no_venv_uses_selector_on_both_pip_calls_and_sanity(tmp_path):
+def test_selector_creates_venv_for_both_pip_calls_and_sanity(tmp_path):
     source, script, system, env = _layout(tmp_path, 'fallback', project=False)
     result = _run(source, update_command(source, sys_platform='win32'), env)
-    _assert_calls(result, source, system)
+    _assert_calls(result, source, source / '.venv')
     argv = [json.loads(line) for line in Path(env['WTS_FAKE_PY_LOG']).read_text().splitlines()]
-    assert len(argv) == 3 and all(args[0] == '-3' for args in argv)
-    assert argv[0][1:3] == argv[1][1:3] == ['-m', 'pip'] and argv[2][1] == '-c'
+    assert len(argv) == 2 and all(args[0] == '-3.12' for args in argv)
+    assert '-c' in argv[0] and argv[1][-3:] == ['-m', 'venv', '.venv']
 
 
 @pytest.mark.parametrize('mutation', ['bootstrap', 'requirements', 'sanity'])
-def test_missing_selector_mutations_are_detected(tmp_path, mutation):
+def test_bypassing_venv_mutations_are_detected(tmp_path, mutation):
     source, script, system, env = _layout(tmp_path, 'fallback', project=False, mutation=mutation)
     result = _run(source, update_command(source, sys_platform='win32'), env)
     argv = [json.loads(line) for line in Path(env['WTS_FAKE_PY_LOG']).read_text().splitlines()]
-    assert any(args[0] != '-3' for args in argv)
+    assert any(args[0] != '-3.12' for args in argv)
     with pytest.raises((AssertionError, FileNotFoundError)):
-        _assert_calls(result, source, system)
+        _assert_calls(result, source, source / '.venv')
 
 
 def test_priority_mutation_passes_legacy_argv_checks_but_fails_identity(tmp_path):

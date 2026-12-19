@@ -20,7 +20,7 @@ REM %~dp0 ends with a backslash; ..\.. walks up to the repo root.
 set "SCRIPT_DIR=%~dp0"
 pushd "%SCRIPT_DIR%..\.." || (
     echo [whisper] ERROR: could not enter the repository root.
-    exit /b 1
+    goto :error
 )
 set "REPO_ROOT=%CD%"
 
@@ -35,7 +35,7 @@ if not exist "%REPO_ROOT%\gui.py" (
     echo           source checkout. If you installed with Setup-Standard.exe,
     echo           download the newer installer instead; it upgrades in place.
     popd
-    exit /b 1
+    goto :error
 )
 
 REM --- 1. Update the source --------------------------------------------------
@@ -60,49 +60,18 @@ if exist "%REPO_ROOT%\.git" (
 )
 echo.
 
-REM --- 2. Pick an interpreter ------------------------------------------------
-REM A .venv next to the source wins, so the update lands in the same place
-REM a source install put the packages.
-set "PY="
-set "PY_ARGS="
-if exist "%REPO_ROOT%\.venv\Scripts\python.exe" (
-    set "PY=%REPO_ROOT%\.venv\Scripts\python.exe"
-    echo [whisper] using the project virtualenv: .venv
-) else (
-    where py >nul 2>&1
-    if not errorlevel 1 (
-        set "PY=py"
-        set "PY_ARGS=-3"
-    ) else (
-        where python >nul 2>&1
-        if not errorlevel 1 (
-            set "PY=python"
-        )
-    )
-    if defined PY echo [whisper] no .venv found - using the system Python.
-)
-
-if not defined PY (
-    echo [whisper] ERROR: no Python found. Install Python 3.11+ from
-    echo           https://www.python.org/downloads/ and re-run this script.
+REM --- 2. Refresh the shared source environment ------------------------------
+set "PYTHONHOME="
+set "PYTHONPATH="
+call platform\windows\source_env.bat update
+if not "%errorlevel%"=="0" (
+    echo [whisper] ERROR: dependency setup failed - see the output above.
     popd
-    exit /b 1
-)
-
-REM --- 3. Refresh dependencies ----------------------------------------------
-echo [whisper] upgrading pip...
-"%PY%" %PY_ARGS% -m pip install --upgrade pip wheel >nul 2>&1
-
-echo [whisper] installing/upgrading requirements...
-"%PY%" %PY_ARGS% -m pip install --upgrade -r "%REPO_ROOT%\requirements.txt"
-if errorlevel 1 (
-    echo [whisper] ERROR: dependency install failed - see the output above.
-    popd
-    exit /b 1
+    goto :error
 )
 echo.
 
-REM --- 4. Refresh the bundled yt-dlp ----------------------------------------
+REM --- 3. Refresh the bundled yt-dlp ----------------------------------------
 REM Sites change their players constantly; a stale yt-dlp is the single most
 REM common cause of "the download suddenly stopped working".
 if exist "%REPO_ROOT%\bin\yt-dlp.exe" (
@@ -114,26 +83,30 @@ if exist "%REPO_ROOT%\bin\yt-dlp.exe" (
 )
 echo.
 
-REM --- 5. Sanity check -------------------------------------------------------
+REM --- 4. Sanity check -------------------------------------------------------
 REM Import the app rather than only trusting pip's exit code: a resolver
 REM conflict can install "successfully" and still leave a tree that cannot
 REM start. Better to fail here than on the user's next launch.
 echo [whisper] verifying the install...
-"%PY%" %PY_ARGS% -c "import core, sys; from app import App; print('[whisper] core version', core.__version__); sys.exit(0)"
-if errorlevel 1 (
+".venv\Scripts\python.exe" -c "import core, sys; from app import App; print('[whisper] core version', core.__version__); sys.exit(0)"
+if not "%errorlevel%"=="0" (
     echo [whisper] ERROR: the app does not import after the update.
     echo           Fix the errors above before launching.
     popd
-    exit /b 1
+    goto :error
 )
 
 echo.
 if defined PULL_FAILED (
     echo [whisper] Dependencies refreshed, but the source update failed.
     popd
-    exit /b 1
+    goto :error
 )
-echo [whisper] update complete. Launch with:  python gui.py
+echo [whisper] update complete. Launch with:  run_from_source.bat
 popd
 endlocal
 exit /b 0
+
+:error
+pause
+exit /b 1

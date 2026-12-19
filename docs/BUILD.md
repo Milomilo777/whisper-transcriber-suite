@@ -22,6 +22,20 @@ Compact/onedir (Method B) pipelines still exist and still build —
 their specs are kept in lock-step so they don't bit-rot — but
 neither is published.
 
+## Run a Windows checkout without building
+
+Install [Python 3.12 or 3.11](https://www.python.org/downloads/) with the Python
+launcher or add it to PATH. Double-click `run_from_source.bat`. It tries a fast-forward
+Git pull, then uses the checkout's `.venv`. If needed, it creates one with Python
+3.12, then 3.11, then another Python 3.11 or newer. It moves an unusable environment
+aside as `.venv.broken-<numbers>` so you can recover local files.
+
+The first run checks `requirements.txt` with pip, even in an existing environment.
+After a successful install, unchanged requirements need no network access.
+If pip fails, the launcher tries the existing packages and retries setup next time.
+Run `platform\windows\update.bat` to explicitly upgrade packages in the same
+environment and refresh its record of the installed requirements.
+
 ## TL;DR — the two shipped deliverables
 
 (replace `X.Y.Z` with the current `core.__version__` / `MyAppVersion`)

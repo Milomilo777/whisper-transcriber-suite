@@ -9,6 +9,8 @@ import venv
 
 import pytest
 
+from tests.test_windows_source import copy_setup
+
 ROOT=Path(__file__).resolve().parents[2]
 
 
@@ -19,17 +21,17 @@ def test_source_updater_uses_the_project_interpreter_in_special_paths(tmp_path,n
     script=source/'platform/windows/update.bat'
     script.parent.mkdir(parents=True)
     shutil.copyfile(ROOT/'platform/windows/update.bat',script)
+    copy_setup(source)
     (source/'gui.py').write_text('',encoding='utf-8')
     (source/'app.py').write_text('class App: pass\n',encoding='utf-8')
     (source/'requirements.txt').write_text('',encoding='utf-8')
     (source/'core').mkdir()
     (source/'core/__init__.py').write_text("__version__='fixture'",encoding='utf-8')
-    # -m pip resolves the private module beside the script's repository root.
+    venv.EnvBuilder(with_pip=False,clear=False,symlinks=False).create(source/'.venv')
     # No package installer or network request can run in this fixture.
-    (source/'pip.py').write_text("from pathlib import Path\nimport json,sys\n"
+    (source/'.venv/Lib/site-packages/pip.py').write_text("from pathlib import Path\nimport json,sys\n"
         "with Path('pip-calls.jsonl').open('a') as f:f.write(json.dumps("
         "{'argv':sys.argv[1:],'prefix':sys.prefix,'executable':sys.executable})+'\\n')\n",encoding='utf-8')
-    venv.EnvBuilder(with_pip=False,clear=False,symlinks=False).create(source/'.venv')
     env=os.environ.copy()
     for key in ('PYTHONPATH','PYTHONHOME','PYTHONSAFEPATH','PYTHONSTARTUP'):
         env.pop(key,None)
