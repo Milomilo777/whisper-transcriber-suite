@@ -52,6 +52,14 @@
     links.forEach((_, id) => { const el = document.getElementById(id); if (el) spy.observe(el); });
   }
 
+  // Preserve bookmarks to release sections moved off the home page.
+  const followRelease = () => {
+    const target = document.getElementById(location.hash.slice(1));
+    if (target && target.matches('a.history-target')) location.replace(target.href);
+  };
+  addEventListener('hashchange', followRelease);
+  followRelease();
+
   /* Platform-aware primary download. */
   const platform = (() => {
     const p = (navigator.userAgentData && navigator.userAgentData.platform) || navigator.platform || '';
@@ -70,7 +78,10 @@
     if (platform === 'mobile') { ctaLabel.textContent = t('Get it for your computer'); cta.href = '#download'; cta.removeAttribute('rel'); }
   }
   const recCard = $(`.dl-card[data-os="${platform === 'mobile' ? 'windows' : platform}"]`);
-  if (recCard && platform !== 'mobile') {
+  const installerNote = $('[data-installer-note]');
+  if (installerNote) installerNote.hidden = platform !== 'windows';
+  if (recCard) {
+    $$('[data-rec-badge]').forEach((badge) => { badge.hidden = true; });
     recCard.classList.add('is-recommended');
     const badge = $('[data-rec-badge]', recCard);
     if (badge) badge.hidden = false;
@@ -93,7 +104,7 @@
     });
   });
 
-  /* One friendly star ask, right after a download starts (or the Mac one-liner is copied).
+  /* One friendly star ask, only when a visitor follows a direct package link.
      Shown at most once per visit; never again once dismissed or clicked. */
   const toastEl = $('[data-star-toast]');
   if (toastEl) {
@@ -106,7 +117,7 @@
       remember(sessionStorage);
       setTimeout(() => { toastEl.hidden = false; requestAnimationFrame(() => toastEl.classList.add('is-on')); }, 1200);
     };
-    $$('[data-auto-href], [data-copy]').forEach((el) => el.addEventListener('click', show));
+    $$('a[data-auto-href][href^="https://"]').forEach((el) => el.addEventListener('click', show));
     $('[data-star-close]', toastEl).addEventListener('click', () => hide(true));
     $('[data-star-go]', toastEl).addEventListener('click', () => hide(true));
     addEventListener('keydown', (ev) => { if (ev.key === 'Escape' && !toastEl.hidden) hide(true); });
@@ -220,8 +231,8 @@
     onMotionChange((m) => { stop(); el.textContent = phrases[p]; c = phrases[p].length; dir = -1; if (m !== 'off') start(); });
   };
   const typer = $('[data-typer]');
-  makeTyper(typer, [t('so the words appear as you speak'), t('cuts land on natural pauses'), t('and no word is ever split in two')], typer && typer.closest('[data-live]'));
-  makeTyper($('[data-hero-typer]'), [t('Your audio stays on your computer.'), t('No account. No per-minute cost.'), t('Whisper runs on your own computer.'), t('Fourteen formats, one click.')]);
+  makeTyper(typer, [t('so the words appear as you speak'), t('cuts land on natural pauses')], typer && typer.closest('[data-live]'));
+  makeTyper($('[data-hero-typer]'), [t('No account. No per-minute cost.'), t('Whisper runs on your own computer.'), t('Fourteen formats, one click.')]);
 
   /* Denoise before/after waveforms (deterministic, so the art never changes between visits). */
   const noisy = $('[data-wave="noisy"]');

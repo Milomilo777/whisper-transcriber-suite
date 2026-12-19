@@ -60,6 +60,7 @@ Choose an audio track to transcribe, recover readable audio from damaged files, 
 - [Free offline Whisper transcription on Windows](https://whisper-transcriber-suite.com/windows-offline-transcription/). For a folder of videos, select SRT before adding the files. Look for GPU - CUDA during a job to check NVIDIA acceleration. The guide covers setup, watched folders and recovery after a restart.
 - [Dated Whisper app comparison](https://whisper-transcriber-suite.com/compare/): local transcription apps for Windows and Mac, with official sources.
 - [Transcribe a YouTube video to text](https://whisper-transcriber-suite.com/youtube-to-text/): paste a link, download with yt-dlp, transcribe locally, save TXT, DOCX, PDF or SRT.
+- [What's new in every version](https://whisper-transcriber-suite.com/whats-new/)
 - [Convert a video to SRT subtitles](https://whisper-transcriber-suite.com/video-to-srt/). Choose an audio track and check line breaks without changing the timing. Includes VTT and ASS.
 - [Burn subtitles into your own MP4](https://whisper-transcriber-suite.com/burn-subtitles-into-mp4/). Generate the SRT locally and start the burn from the finished queue row. The new video has permanent captions and no added watermark.
 - [Video to SRT on a Mac](https://whisper-transcriber-suite.com/mac-video-to-srt/). Choose the Apple silicon or Intel download, check GPU or CPU use and find the subtitle file in Finder.
@@ -132,29 +133,25 @@ Website: https://whisper-transcriber-suite.com/ · Source: https://github.com/Mi
 
 ## Frequently asked questions
 
-### How do I find a recording after a crash?
-
-Open Live to find saved text or make a copy of the audio for transcription.
-
-### What if my computer runs out of memory?
-
-If offered, retry with a smaller model. Your saved text is kept.
-
 ### Is Whisper Transcriber Suite free?
 
 Yes. The app is free under BSD-3-Clause. Download the model on first use, then transcribe offline.
 
 ### Does it upload my audio or video anywhere?
 
-No upload by default. Cloud transcription sends audio. File → Work offline blocks online features and automatic requests.
+Local transcription uploads no audio. Optional cloud engines receive audio. The full app sends usage statistics by default, never audio or transcripts. Turn them off in Help → Usage statistics.
 
-### What platforms does it run on?
+### Is it safe to install?
 
-Windows, macOS and Linux. Published downloads are a Windows installer, a Windows portable ZIP, and a macOS DMG; Linux runs from source.
+The source, issues and changelog are public. Automated tests run on Windows and Linux. The direct Windows installer isn't code-signed, so SmartScreen may warn you. Microsoft signs the smaller Microsoft Store edition.
 
 ### Is the app in the Microsoft Store?
 
 Yes. A free edition for Windows passed Microsoft's Store certification, which covers only that edition. It transcribes local files and live speech on the CPU. It has no video links, GPU acceleration, speaker labels, AI tools or API. For the full app, use the downloads on this website.
+
+### What platforms does it run on?
+
+Windows, macOS and Linux. Published downloads are a Windows installer, a Windows portable ZIP, and a macOS DMG; Linux runs from source.
 
 ### What transcript formats can it produce?
 
@@ -162,15 +159,15 @@ SRT, VTT, ASS, TSV, TXT, JSON, LRC, Markdown, DOCX and PDF, plus oTranscribe, EL
 
 ### Can it label who is speaking?
 
-Yes, optional speaker diarisation (Identify speakers), with per-word timestamps and time-range clipping.
+Yes — optional speaker diarisation ("Identify speakers"), with per-word timestamps and time-range clipping.
 
 ### Can it transcribe a live microphone or system audio?
 
-Yes, from the Live tab: a microphone or the system audio, transcribed as it happens.
+Yes, from the Live tab — a microphone or the system audio, transcribed as it happens.
 
 ### Can it download and transcribe online videos, e.g. from YouTube?
 
-Yes, any site yt-dlp supports, with an optional transcribe-on-finish step.
+Yes, from supported sites, with an optional transcribe-on-finish step.
 
 ### Can it summarize a transcript, pull out action items, or answer questions about it?
 
@@ -178,31 +175,39 @@ Yes, via the optional AI Tools tab in the transcript viewer: summarize, action i
 
 ### Can it clone a voice and make it say new text?
 
-Yes, via the optional Clone Your Voice tab, using OmniVoice (Apache-2.0) entirely on your machine. Off by default; opt in at install time.
+Yes, via the optional Clone Your Voice tab, using OmniVoice (Apache-2.0) entirely on your machine. Off by default; opt in at install time, and you must confirm you have permission to clone the reference voice.
 
 ### How is this different from calling the Whisper API directly?
 
-It runs the model locally via faster-whisper by default, so there is no per-minute API cost and no audio leaves your machine, unless you explicitly opt into one of the two cloud backends.
+Local transcription uses your computer and has no per-minute API cost. Optional cloud engines receive audio.
 
 ### Can several people on the same network use it without installing it on every machine?
 
-Yes, Web/LAN access mode turns this machine into a transcription page the other devices on the network can use.
+Yes — Web/LAN access mode turns this machine into a transcription page the other devices on the network can use.
 
-### What is new in version 2.3?
+### What is new in version 2.6?
 
-A globe button above the tabs switches the interface language, and Persian, Arabic and Hebrew now work on macOS too. On M-series Macs, Whisper runs on the GPU through Apple's MLX. Finished transcripts can be saved as Obsidian notes or sent to a webhook such as n8n, the built-in server guards the links it downloads and slows down wrong passwords, a download never overwrites a file with the same name, Live captions survive a crash, and Groq is one click away in Advanced → AI. More than 107 bugs were fixed. Version 2.2 brought Fast, Balanced or Best accuracy, models trained for one language, phone access by QR code and a right-to-left window on Windows. Version 2.1 added the interface in 42 languages, reliable speaker labels and safer saving; version 2.0 added the queue's speed and time left, subtitled video from a link, transcripts as one offline web page, a checkable Work offline mode and translation to English.
+You can look for interrupted recordings in Live and choose a drive for models. You can also check flagged lines and may be offered a smaller model after a memory error.
 
 ### Can it turn a video link into a video with subtitles?
 
 Yes. On the Download Videos tab, tick Make subtitled video: the app downloads the video, transcribes it with Whisper and burns the subtitles in with ffmpeg, producing a file named after the video with -subbed.mp4. The download and the transcript are kept, and an existing -subbed.mp4 is never replaced.
 
-### Can I keep the app off the network completely?
+### What does Work offline block?
 
 File → Work offline blocks online features and automatic checks. Use Verify offline now to check. Local network sharing can stay active. When online, the full app also checks settings and updates and sends usage statistics by default (Help → Usage statistics). The Microsoft Store edition makes no settings or update checks of its own and sends usage statistics only if you turn them on.
 
 ### How do I contact the project?
 
-Bugs and feature requests go to GitHub Issues, questions to GitHub Discussions, and anything else by email (the address is shown on request in the Contact section). Security reports go through GitHub's private vulnerability reporting.
+Bugs and feature requests go to GitHub Issues, questions to Discussions, and anything else by email (the address is shown on request in the Contact section). Security reports go through GitHub's private vulnerability reporting.
+
+### How do I find a recording after a crash?
+
+Open Live to find saved text or make a copy of the audio for transcription.
+
+### What if my computer runs out of memory?
+
+If offered, retry with a smaller model. Your saved text is kept.
 
 ---
 
