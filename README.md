@@ -18,6 +18,10 @@
 
 **Download** · [Windows installer](https://github.com/Milomilo777/whisper-transcriber-suite/releases/latest) · [Portable ZIP](#download) · [Mac](#download) · [Linux](#linux) · [Try in browser](https://whisper-transcriber-suite.com/try/)
 
+<a href="https://apps.microsoft.com/detail/9P2LJD875RBF"><img src="site/assets/microsoft-store.svg" alt="Download from the Microsoft Store" height="40"></a>
+
+The free Microsoft Store edition for Windows is certified by Microsoft. It has [fewer features](#download) than the full app above.
+
 [Transcribe a file](#quick-start) · [Label speakers](#speaker-labels) · [Make subtitles](#subtitled-video-from-a-link) · [See all features](#features-at-a-glance) · [New in 2.6.0](#whats-new-in-26)
 
 [![Watch the 13-minute Whisper Transcriber Suite product tour on YouTube](https://img.youtube.com/vi/pfnjrinmayA/maxresdefault.jpg)](https://www.youtube.com/watch?v=pfnjrinmayA "Whisper Transcriber Suite: free offline transcription, full tour (13:16)")
