@@ -26,6 +26,6 @@ jobs:
         with:
           python-version: "3.12"
       - name: Install the newest yt-dlp
-        run: python -m pip install --upgrade "yt-dlp[default]"
+        run: python -m pip install --upgrade "yt-dlp[default,curl-cffi]"
       - name: Check the sample pages
         run: python tools/ytdlp_watch.py
