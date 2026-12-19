@@ -84,7 +84,7 @@
 <link rel="preload" href="assets/fonts/geist-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/shots/transcribe.webp" as="image" type="image/webp" imagesrcset="assets/shots/transcribe-640.webp 640w, assets/shots/transcribe.webp 1180w" imagesizes="(max-width: 1080px) 72vw, 480px">
 <script src="js/motion-init.js?v=20260927b"></script>
-<link rel="stylesheet" href="styles.css?v=20261212reveal">
+<link rel="stylesheet" href="styles.css?v=20261219history">
 
 <script type="application/ld+json">
 {
@@ -538,13 +538,11 @@
   <!-- ============ WHAT'S NEW IN 2.5 (AND 2.3, 2.2, 2.1, 2.0) ============ -->
   <section class="section whatsnew" id="whats-new" aria-labelledby="new-title">
     <div class="wrap">
-<!-- i18n:en-only -->
       <div data-release="2.6.0">
         <header class="section-head">
-          <p class="eyebrow">New in 2.6</p>
           <h2 id="new-title">What's new in 2.6. <span class="h2-soft">From recording to final subtitles.</span></h2>
         </header>
-        <div class="new-grid" style="margin-bottom: clamp(36px, 5vw, 64px);">
+        <div class="new-grid">
           <article class="new-card" data-release-feature="recording-recovery">
             <h3>Interrupted recordings</h3>
             <p>After a crash, open <b>Live</b> and look for the date and recording length. Open the folder for saved text or save a copy of the audio to transcribe.</p>
@@ -579,228 +577,195 @@
           </article>
         </div>
       </div>
-      <div>
+      <div class="release-gap">
         <header class="section-head">
-          <p class="eyebrow">New in 2.5</p>
           <h2 id="previous-release-title">What's new in 2.5. <span class="h2-soft">More ways to work with your transcript.</span></h2>
           <p class="section-lede">Pick an audio track, recover sound from a damaged recording and edit or compare your transcripts. This release also adds local AI assistant access and a GPU temperature limit, with more than 60 bugs fixed.</p>
         </header>
-        <div class="new-grid" style="margin-bottom: clamp(36px, 5vw, 64px);">
+        <div class="new-grid">
           <article class="new-card">
-            <p class="new-tag">2.5 · All platforms</p>
             <h3>Choose an audio track</h3>
             <p>If a file has several audio tracks, choose the one you want to transcribe, such as the original language or a dubbed track.</p>
           </article>
           <article class="new-card">
-            <p class="new-tag">2.5 · All platforms</p>
             <h3>Recover audio from damaged files</h3>
             <p>Save the audio that can still be read to a temporary copy and choose whether to retry transcription with it.</p>
           </article>
           <article class="new-card">
-            <p class="new-tag">2.5 · All platforms</p>
             <h3>Edit transcripts with undo and redo</h3>
             <p>Undo or redo changes in the transcript viewer, split a subtitle at the text you choose, or join compatible neighboring subtitles.</p>
           </article>
           <article class="new-card">
-            <p class="new-tag">2.5 · All platforms</p>
             <h3>Read and export paragraphs</h3>
             <p>Switch to the reading view to see your transcript in paragraphs. Save those same paragraphs as plain text or Markdown.</p>
           </article>
           <article class="new-card">
-            <p class="new-tag">2.5 · All platforms</p>
             <h3>Compare a re-run</h3>
             <p>Transcribe the same file with another preset, compare both results side by side and mark the one you prefer.</p>
           </article>
           <article class="new-card">
-            <p class="new-tag">2.5 · All platforms</p>
             <h3>Transcribe with an AI assistant</h3>
             <p>Connect a compatible AI assistant through the local MCP server. It can ask Whisper Transcriber Suite to transcribe files you allow.</p>
           </article>
           <article class="new-card">
-            <p class="new-tag">2.5 · NVIDIA GPUs</p>
             <h3>Limit GPU temperature</h3>
             <p>Set a temperature limit. The app eases the load on a supported NVIDIA graphics card as it warms up, while transcription continues.</p>
           </article>
           <article class="new-card">
-            <p class="new-tag">2.5 · All platforms</p>
             <h3>Updated YouTube downloads</h3>
             <p>The updated downloader better detects which video and audio formats are available on YouTube.</p>
           </article>
         </div>
       </div>
-      <div class="new-grid" style="margin-bottom: clamp(36px, 5vw, 64px);">
+      <header class="section-head release-gap">
+        <h2>What's new in 2.4. <span class="h2-soft">Save your settings and check your subtitles.</span></h2>
+      </header>
+      <div class="new-grid">
         <article class="new-card">
-          <p class="new-tag">2.4 · All platforms</p>
           <h3>Save named presets</h3>
           <p>Save a set of transcription options, language and model under a name, then choose that preset for another job.</p>
         </article>
         <article class="new-card">
-          <p class="new-tag">2.4 · All platforms</p>
           <h3>Review subtitle quality</h3>
           <p>Check for hard-to-read or poorly timed subtitles. Select a finding to jump to that subtitle in the viewer.</p>
         </article>
         <article class="new-card">
-          <p class="new-tag">2.4 · All platforms</p>
           <h3>Limit download speed</h3>
           <p>Set a speed limit for supported video, audio and caption downloads. The app remembers your choice.</p>
         </article>
         <article class="new-card">
-          <p class="new-tag">2.4 · All platforms</p>
           <h3>Keep finished work</h3>
           <p>When an interrupted transcription can resume, it keeps completed files and uses the settings from the original run.</p>
         </article>
       </div>
-<!-- i18n:localized
-      <div data-release="2.6.0">
-<header class="section-head"><h2 id="new-title">2.6.0</h2></header>
-<div class="new-grid">
-<article class="new-card" data-release-feature="recording-recovery"><h3>Interrupted recordings</h3></article>
-<article class="new-card" data-release-feature="storage-drive"><h3>Choose a drive for models and temporary files.</h3></article>
-<article class="new-card" data-release-feature="flagged-lines"><h3>See why a line is flagged.</h3></article>
-</div>
-</div>-->
-      <header class="section-head sr">
-        <p class="eyebrow">New in 2.3</p>
+      <header class="section-head sr release-gap">
         <h2 id="release-history-title">What's new in 2.3. <span class="h2-soft">Your language, your Mac, your other apps.</span></h2>
-        <p class="section-lede">A language button above the tabs, Whisper on the GPU of M-series Macs, transcripts sent to Obsidian or n8n, a safer built-in server and more than 107 bugs fixed. <!-- i18n:en-only -->The cards below cover 2.3, 2.2, 2.1 and 2.0.<!-- i18n:localized
-Below them, what 2.2, 2.1 and 2.0 added.--></p>
+        <p class="section-lede">A language button above the tabs, Whisper on the GPU of M-series Macs, transcripts sent to Obsidian or n8n, a safer built-in server and more than 107 bugs fixed.</p>
       </header>
 
       <div class="new-grid">
         <article class="new-card sr">
-          <p class="new-tag">2.3 · All platforms</p>
           <h3>A language button</h3>
           <p>A globe button above the tabs shows the language the app runs in and opens a list of every language by its own name. Persian, Arabic and Hebrew now work on macOS too, and Persian and Arabic on Linux.</p>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.3 · macOS</p>
           <h3>Whisper on the Mac's GPU</h3>
           <p>On a Mac with an M-series chip, Whisper runs on the graphics chip through Apple's MLX, chosen for you when the model has an MLX version. Pick Faster-Whisper in the Engine list to turn it off.</p>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.3 · All platforms</p>
           <h3>Send transcripts to other apps</h3>
           <p>When a job finishes, the transcript can also be saved as a note in your Obsidian vault, and a short message can go to a web address such as an n8n webhook. Turn them on in <em>Advanced → App behaviour</em>.</p>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.3 · All platforms</p>
           <h3>A safer built-in server</h3>
           <p>Links sent to the Web / LAN server download through a guarded path that refuses addresses inside your network, and wrong passwords are slowed down after five tries.</p>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.3 · All platforms</p>
           <h3>Downloads leave your files alone</h3>
           <p>If a file with the same name is already in the folder, the new download is saved as <em>Title (1)</em> and the old file is never touched. Very long titles no longer make a download fail.</p>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.3 · All platforms</p>
           <h3>Live captions that survive a crash</h3>
           <p>Every finished sentence in the Live tab is written to disk before it appears, so a crash or power cut before you save no longer loses it. On a Mac, the Live tab explains the microphone permission the first time it listens.</p>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.3 · All platforms</p>
           <h3>Groq in one click</h3>
           <p>Press <em>Use Groq</em> in <em>Advanced → AI</em> and add your free Groq key for summaries and translations from a fast online model. Persian <em>Best quality</em> now uses a model trained for Persian.</p>
         </article>
+      </div>
+      <header class="section-head sr release-gap">
+        <h2>What's new in 2.2. <span class="h2-soft">Simpler choices and models for your language.</span></h2>
+      </header>
+      <div class="new-grid">
         <article class="new-card sr">
-          <p class="new-tag">2.2 · All platforms</p>
           <h3>A simpler Transcribe tab</h3>
           <p>Pick <em>Accuracy</em> (Fast, Balanced or Best) and the app chooses a model that fits your language and your computer, with its download size shown. Speakers, per-word timestamps, English translation, a time range and mixed languages wait under <em>More options</em>. New installs start on Large v3 Turbo: several times faster than Large v3 with nearly the same accuracy.</p>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.2 · All platforms</p>
           <h3>Models trained for one language</h3>
           <p>Pick Persian, Chinese, Japanese, German, Thai, Swedish or Hebrew and the app suggests a model built for that language, with its publisher's own accuracy figures, size and licence, and a <em>Use it</em> button.</p>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.2 · All platforms</p>
           <h3>Use it from your phone</h3>
           <p>Turn on <em>Share on local network</em> on the Web / LAN access tab, scan the QR code and send a recording from a phone on the same Wi-Fi. The page has thumb-sized buttons, and the PC does the transcribing.</p>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.2 · Windows</p>
           <h3>Right-to-left window</h3>
           <p>With a Persian, Arabic or Hebrew interface the tabs, lists, dialogs and tick boxes are mirrored so the window reads from the right. Paths, links and numbers keep reading left to right.</p>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.2 · All platforms</p>
           <h3>Two languages in one recording</h3>
           <p>Experimental: a tick box under <em>More options</em> with a second language picker, for audio that switches between two languages. Each stretch is written in the language it sounds like instead of being translated into one of them.</p>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.2 · All platforms</p>
           <h3>A compact Download form</h3>
           <p>The link, folder, quality choices and after-download ticks fit on a few lines. Log-in cookies and the time range moved under <em>More options</em>, which opens by itself when a time range is set.</p>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.2 · Website</p>
           <h3>Try it in your browser</h3>
           <p>No install: a short file (up to 10 minutes, 5 on a phone) is transcribed by a small Whisper model inside your browser tab, and you save TXT, SRT or VTT. Your audio never leaves your device. <a href="/try/">Try it now</a>.</p>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.2 · All platforms</p>
           <h3>All 42 languages complete, 35 bugs fixed</h3>
           <p>Every message of the app is translated in all 42 interface languages, and 35 bugs were fixed, many of them to keep your settings, history and finished work safe.</p>
         </article>
+      </div>
+      <header class="section-head sr release-gap">
+        <h2>What's new in 2.1. <span class="h2-soft">The app in your language.</span></h2>
+      </header>
+      <div class="new-grid">
         <article class="new-card sr">
-          <p class="new-tag">2.1 · All platforms</p>
           <h3>The app in your language</h3>
           <p>Menus, buttons and messages come in 42 languages (39 on macOS and Linux). The app follows your system language, or you pick one in <em>Advanced settings</em>. Every language except English is a machine translation and is marked as one.</p>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.1 · All platforms</p>
           <h3>Speaker labels you can trust</h3>
           <p>Speaker names now reach the end of long recordings, speaker detection can no longer crash a transcription, and next to <em>Identify speakers</em> you can set how many people talk (2 to 10) instead of leaving it on Auto.</p>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.1 · All platforms</p>
           <h3>Your work is safer</h3>
           <p>Transcripts, exports and subtitles are fully written to disk before they replace the old file, so a power cut cannot leave an empty file. A transcription whose worker stopped after writing all its files counts as finished.</p>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.1 · macOS</p>
           <h3>Online features on every Mac</h3>
           <p>The update check, problem reports and other web lookups no longer fail with <em>certificate verify failed</em>.</p>
         </article>
+      </div>
+      <header class="section-head sr release-gap">
+        <h2>What's new in 2.0. <span class="h2-soft">Follow the progress and share the result.</span></h2>
+      </header>
+      <div class="new-grid">
         <article class="new-card sr">
-          <p class="new-tag">2.0 · All platforms</p>
           <h3>Speed and time left</h3>
           <p>The Transcription Queue tab shows how fast each transcription runs and roughly how long is left, for example <em>about 4.8x, 6 min left</em>. The result card reports the speed, the model and the device when the job is done.</p>
           <figure class="new-shot"><img src="assets/shots/queue-640.webp" alt="Transcription Queue tab with a Speed and time left column showing about 6.8x, 2 min left for the running job" width="640" height="362" loading="lazy" decoding="async"></figure>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.0 · All platforms</p>
           <h3>Make subtitled video</h3>
           <p>Tick it on the Download Videos tab and a link becomes <code>&lt;title&gt;-subbed.mp4</code> with the subtitles burned in: download, transcribe and burn in as one queued job with progress and a working Cancel. The download and the transcript are kept.</p>
           <figure class="new-shot"><img src="assets/shots/download-640.webp" alt="Download Videos tab: video link, folder, quality pickers, Transcribe after download, Make subtitled video and More options" width="640" height="362" loading="lazy" decoding="async"></figure>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.0 · All platforms</p>
           <h3>Share a transcript as one web page</h3>
           <p>Save a finished transcript as a single <code>.html</code> file that opens in any browser with no install and no internet connection: timestamps, speakers, chapters and a search box. Click a word and the media plays from there.</p>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.0 · All platforms</p>
           <h3>Work offline, made visible</h3>
           <p>File → Work offline blocks online features and automatic checks. Use <em>Verify offline now</em> to check. Local network sharing can stay active.</p>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.0 · All platforms</p>
           <h3>Translate speech to English</h3>
           <p>An <em>Output: English translation</em> option turns non-English speech into English subtitles in one pass, using Whisper's own translate task. It is off by default and not available for every engine or model.</p>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.0 · macOS</p>
           <h3>A Mac that feels like a Mac</h3>
           <p>An app menu with Settings (Command-comma), Light and Dark that follow macOS, the system font, files opened from Finder or dropped on the Dock icon, and a notification when a job finishes while the app is in the background.</p>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.0 · Windows</p>
           <h3>Taskbar progress and dark title bars</h3>
           <p>The taskbar button shows progress, a count of queued and running jobs, and flashes when a job finishes. Title bars follow the Dark theme, and text stays sharp at 125% and 150% display scaling.</p>
         </article>
         <article class="new-card sr">
-          <p class="new-tag">2.0 · First launch</p>
           <h3>A quick start and a sample clip</h3>
           <p>A new install asks for your language, Fast or Best quality, and a folder, and shows the model size before anything downloads. An 18-second public-domain clip lets you see a real transcript before you pick a file of your own.</p>
         </article>

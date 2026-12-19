@@ -44,22 +44,38 @@ def test_language_release_block_and_links(lang):
 
 def test_english_home_has_full_release_history():
     html = (ROOT / "site/index.html").read_text(encoding="utf-8")
-    visible = re.sub(r"<!--.*?-->", "", html, flags=re.S)
-    release = visible.split('<div data-release="2.6.0">', 1)[1]
-    current, history = re.split(r"</div>\s*</div>", release, maxsplit=1)
-    assert '<p class="eyebrow">New in 2.6</p>' in current
+    section = html.split('id="whats-new"', 1)[1].split('</section>', 1)[0]
+    assert 'aria-labelledby="new-title"' in section
+    assert "i18n:en-only" not in section and "i18n:localized" not in section
+    assert "new-tag" not in section and "eyebrow" not in section
+    visible = re.sub(r"<!--.*?-->", "", section, flags=re.S)
+    current, history = re.split(r"</div>\s*</div>", visible.split('<div data-release="2.6.0">', 1)[1], maxsplit=1)
     assert '<h2 id="new-title">What\'s new in 2.6. <span class="h2-soft">' in current
-    cards = re.findall(r'<article class="new-card"[^>]*>\s*'
-                       r'<h3>[^<]+</h3>\s*<p>.+?</p>\s*</article>', current, re.S)
-    assert len(cards) == 8
-    assert '<p class="eyebrow">New in 2.5</p>' in history
-    assert "more than 60 bugs fixed" in history
-    cards_25 = list(re.finditer(r'<p class="new-tag">2\.5 · [^<]+</p>', history))
-    assert len(cards_25) == 8
-    cards_24 = list(re.finditer(r'<p class="new-tag">2\.4 · [^<]+</p>', history))
-    assert 3 <= len(cards_24) <= 4
-    assert cards_25[-1].end() < cards_24[0].start()
-    assert cards_24[-1].end() < history.index('<h2 id="release-history-title">')
+    assert current.count('<article class="new-card"') == 8
+    assert '<h2 id="previous-release-title">What\'s new in 2.5.' in history
+    assert '<h2 id="release-history-title">What\'s new in 2.3.' in history
+    assert "more than 60 bugs fixed" in history.split('<div class="new-grid"', 1)[0]
+    assert "more than 107 bugs fixed.</p>" in history
+    for minor, subtitle in {
+        4: "Save your settings and check your subtitles.",
+        2: "Simpler choices and models for your language.",
+        1: "The app in your language.",
+        0: "Follow the progress and share the result.",
+    }.items():
+        assert f'What\'s new in 2.{minor}. <span class="h2-soft">{subtitle}</span>' in history
+    blocks = re.findall(
+        r'<h2[^>]*>What\'s new in (2\.\d)\. <span class="h2-soft">[^<]+</span></h2>'
+        r'\s*(?:<p class="section-lede">[^<]+</p>\s*)?</header>\s*'
+        r'<div class="new-grid"[^>]*>(.*?)</div>', visible, re.S)
+    assert visible.count("<h2") == visible.count('class="new-grid"') == len(blocks) == 7
+    assert visible.count("<article") == 47
+    for (version, grid), minor, count in zip(blocks, range(6, -1, -1), (8, 8, 4, 7, 8, 4, 8)):
+        assert version == f"2.{minor}"
+        cards = re.findall(r'<article class="new-card(?: sr)?"[^>]*>(.*?)</article>', grid, re.S)
+        assert len(cards) == count
+        shot = r'(?:<figure class="new-shot">.*?</figure>\s*)?' if minor == 0 else ""
+        for card in cards:
+            assert re.fullmatch(r'\s*<h3>[^<]+</h3>\s*<p>.+?</p>\s*' + shot, card, re.S)
 
 
 @pytest.mark.parametrize("hidden", ["<!-- {} -->", "<script>/* {} */</script>"])
