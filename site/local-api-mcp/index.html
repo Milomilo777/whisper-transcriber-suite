@@ -86,7 +86,7 @@
 
     <h2 id="openai">Can I use my OpenAI transcription request on Windows?</h2>
     <p>Yes, for basic transcription if you can change your client’s base URL. Select a local engine, download its model and click <strong>Web / LAN access → Start web access</strong>. For the default local HTTP address with no password, open PowerShell in a folder containing <code>meeting.wav</code> and run this one line. Use the port shown in the app if it changed.</p>
-    <pre class="dl-code"><code>curl.exe -4 http://localhost:8765/v1/audio/transcriptions -F "file=@meeting.wav" -F "model=whisper-1"</code></pre>
+    <!--email_off--><pre class="dl-code"><code>curl.exe -4 http://localhost:8765/v1/audio/transcriptions -F "file=@meeting.wav" -F "model=whisper-1"</code></pre><!--/email_off-->
     <p>Wait for JSON with a <code>text</code> field. To get subtitles instead, append <code>-F "response_format=srt"</code>. If you set an access password, include the authorization header shown below.</p>
     <p><strong>Where compatibility ends.</strong> The server ignores <code>prompt</code>, <code>temperature</code> and <code>timestamp_granularities[]</code>. If your workflow depends on these controls or requires streaming responses, use a service that implements those features.</p>
 
@@ -94,7 +94,7 @@
     <p>The following shell examples use Bash. Replace the sample password, port and file path with your own values.</p>
     <p>Point OpenAI-compatible clients at <code>http://&lt;host&gt;:8765/v1</code>. Two routes are served: <code>GET /v1/models</code> (returns <code>whisper-1</code>) and <code>POST /v1/audio/transcriptions</code> (synchronous multipart upload that holds the request open until transcription completes).</p>
     <p>Required fields are <code>file</code> and <code>model</code> (pass <code>whisper-1</code>; the server uses the model configured in the app). Optional fields are <code>language</code> (ISO code, or empty for auto-detect) and <code>response_format</code>: <code>json</code> (default), <code>text</code>, <code>srt</code>, <code>verbose_json</code> or <code>vtt</code>. <code>diarized_json</code> is not supported and returns HTTP 400.</p>
-    <pre class="dl-code full-comparison"><code># 1. Is it up? (needs the token because one is set)
+    <!--email_off--><pre class="dl-code full-comparison"><code># 1. Is it up? (needs the token because one is set)
 curl -H "X-Auth-Token: mysecret" http://localhost:8765/api/health
 
 # 2. OpenAI-style transcription: waits and returns the transcript
@@ -107,7 +107,7 @@ curl http://localhost:8765/v1/audio/transcriptions \
 # 3. Same, but as subtitles
 curl http://localhost:8765/v1/audio/transcriptions \
   -H "Authorization: Bearer mysecret" \
-  -F file=@meeting.wav -F model=whisper-1 -F response_format=srt</code></pre>
+  -F file=@meeting.wav -F model=whisper-1 -F response_format=srt</code></pre><!--/email_off-->
     <p>With the Python <code>openai</code> SDK (pass any non-empty <code>api_key</code> when no token is configured):</p>
     <pre class="dl-code full-comparison"><code>from openai import OpenAI
 
@@ -123,7 +123,7 @@ AUDIO_STT_MODEL=whisper-1</code></pre>
 
     <h2 id="jobs">JSON job API</h2>
     <p>For longer files or scripts that prefer submit-then-poll, use the asynchronous <code>/api/jobs</code> routes. Upload a file (put the <code>file</code> part first), poll <code>GET /api/jobs/&lt;id&gt;</code> until <code>status</code> is <code>finished</code>, then download any requested format:</p>
-    <pre class="dl-code full-comparison"><code>curl -H "X-Auth-Token: mysecret" http://localhost:8765/api/jobs \
+    <!--email_off--><pre class="dl-code full-comparison"><code>curl -H "X-Auth-Token: mysecret" http://localhost:8765/api/jobs \
   -F file=@meeting.wav -F formats=srt,txt -F language=en
 # -&gt; {"job_id": "..."}
 
@@ -134,7 +134,7 @@ curl -H "X-Auth-Token: mysecret" "http://localhost:8765/api/jobs/$JOB_ID"
 #     "paused": false, "outputs": [{"fmt": "srt", "name": "meeting.srt"}, ...]}
 
 curl -H "X-Auth-Token: mysecret" -o meeting.srt \
-  "http://localhost:8765/api/jobs/$JOB_ID/result?fmt=srt"</code></pre>
+  "http://localhost:8765/api/jobs/$JOB_ID/result?fmt=srt"</code></pre><!--/email_off-->
     <p>You can also queue a supported HTTP/HTTPS video link with <code>Content-Type: application/json</code> (required; other content types return HTTP 415):</p>
     <pre class="dl-code full-comparison"><code>curl -H "X-Auth-Token: mysecret" -H "Content-Type: application/json" \
   http://localhost:8765/api/jobs \
