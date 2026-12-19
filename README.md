@@ -24,9 +24,11 @@ The free Microsoft Store edition for Windows is certified by Microsoft. It has [
 
 [Transcribe a file](#quick-start) · [Label speakers](#speaker-labels) · [Make subtitles](#subtitled-video-from-a-link) · [See all features](#features-at-a-glance) · [New in 2.6.0](#whats-new-in-26)
 
-[![Watch the 13-minute Whisper Transcriber Suite product tour on YouTube](https://img.youtube.com/vi/pfnjrinmayA/maxresdefault.jpg)](https://www.youtube.com/watch?v=pfnjrinmayA "Whisper Transcriber Suite: free offline transcription, full tour (13:16)")
+[![Audio and Video to Text on Your Own PC, Free | Whisper Transcriber Suite 2.6](https://img.youtube.com/vi/g5FNUlISvVA/maxresdefault.jpg)](https://www.youtube.com/watch?v=g5FNUlISvVA "Audio and Video to Text on Your Own PC, Free | Whisper Transcriber Suite 2.6 (1:00)")
 
-**[▶ Watch the full 13-minute video tour on YouTube](https://www.youtube.com/watch?v=pfnjrinmayA)**: local transcription with
+**[▶ Audio and Video to Text on Your Own PC, Free | Whisper Transcriber Suite 2.6 (1:00)](https://www.youtube.com/watch?v=g5FNUlISvVA)**
+
+[▶ Watch the full 13-minute video tour on YouTube](https://www.youtube.com/watch?v=pfnjrinmayA): local transcription with
 faster-whisper, whisper.cpp and NVIDIA Parakeet, editing with click-to-play, speaker labels, SRT/VTT subtitles,
 link downloads, phone upload over Wi-Fi and live captions. Chapters and subtitles in 13 languages.
 
