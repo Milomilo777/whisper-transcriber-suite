@@ -12,8 +12,46 @@ import tempfile
 import time
 
 
-# Tk supplies the coordinates, XTEST supplies the click. No fixed pixels or
-# invocation of widget callbacks. Run only on the job's private Xvfb display.
+EXTERNAL_KEYS = (
+    "LD_LIBRARY_PATH", "LD_LIBRARY_PATH_ORIG", "APPDIR", "APPIMAGE",
+    "_PYI_APPLICATION_HOME_DIR", "_PYI_ARCHIVE_FILE",
+    "TCL_LIBRARY", "TK_LIBRARY", "SSL_CERT_FILE", "SSL_CERT_DIR",
+    "REQUESTS_CA_BUNDLE", "CURL_CA_BUNDLE", "FONTCONFIG_FILE", "FONTCONFIG_PATH",
+)
+
+
+def check_external_env(observed: dict, expected_ld: str) -> None:
+    expected = {key: expected_ld if key == "LD_LIBRARY_PATH" else None
+                for key in EXTERNAL_KEYS}
+    if observed != expected:
+        wrong = [key for key in expected if key not in observed or observed[key] != expected[key]]
+        raise RuntimeError(f"Unexpected xdg-open environment, check external-env.json: {wrong}")
+
+
+def opener_probe(profile: Path, receipt: Path) -> dict[str, str]:
+    """Capture only allowlisted settings from a separate, system-Python child."""
+    tools = profile / "host tools"
+    tools.mkdir()
+    opener = tools / "xdg-open"
+    opener.write_text(f"""#!/usr/bin/python3 -I
+import json, os, sys
+from pathlib import Path
+if sys.argv[1:] != [{str(profile / "logs")!r}]:
+    sys.exit(1)
+observed = {{key: os.environ.get(key) for key in {EXTERNAL_KEYS!r}}}
+Path({str(receipt)!r}).write_text(json.dumps(observed, indent=2), encoding="utf-8")
+""", encoding="utf-8")
+    opener.chmod(0o755)
+    env = {key: value for key, value in os.environ.items() if key not in EXTERNAL_KEYS}
+    env["PATH"] = str(tools) + os.pathsep + env["PATH"]
+    caller = profile / "caller libraries"
+    caller.mkdir()
+    env["LD_LIBRARY_PATH"] = str(caller)
+    return env
+
+
+# For transcription Tk supplies coordinates and XTEST clicks the sample.
+# Run only on the job's private Xvfb display.
 SAMPLE_BUTTON = """
 apply {{} {
     set pending [list .]
@@ -66,7 +104,7 @@ def burn(tools: Path, out: Path) -> None:
         raise RuntimeError("Subtitle burn is truncated or has no visible glyphs")
 
 
-def locate_sample(app) -> tuple[int, int]:
+def locate_sample(app, receipt: Path, expected_ld: str) -> tuple[int, int]:
     import tkinter as tk
     root = tk.Tk()
     root.withdraw()
@@ -82,16 +120,22 @@ def locate_sample(app) -> tuple[int, int]:
                     continue
                 try:
                     pos = root.tk.call("send", interp, SAMPLE_BUTTON)
-                    if pos:
-                        x, y = root.tk.splitlist(pos)
-                        # Allow window-manager placement and startup layout to settle.
-                        if previous == (x, y):
-                            return int(x), int(y)
-                        previous = x, y
-                        continue
-                    last = f"{interp}: no visible sample button"
                 except tk.TclError as exc:
                     last = str(exc)
+                    continue
+                if not pos:
+                    last = f"{interp}: no visible sample button"
+                    continue
+                x, y = root.tk.splitlist(pos)
+                # Allow window-manager placement and startup layout to settle.
+                if previous == (x, y):
+                    # Invoke the actual Help menu entry. It waits for xdg-open.
+                    receipt.unlink(missing_ok=True)
+                    root.tk.call("send", interp,
+                                 '[[. cget -menu] entrycget end -menu] invoke "Open log folder"')
+                    check_external_env(json.loads(receipt.read_text(encoding="utf-8")), expected_ld)
+                    return int(x), int(y)
+                previous = x, y
             time.sleep(1)
         raise TimeoutError(f"Cannot locate sample button: {last}")
     finally:
@@ -102,14 +146,16 @@ def gui(image: Path, profile: Path, out: Path) -> None:
     def shot(name):
         run("import", "-window", "root", out / f"{name}.png")
 
+    receipt = profile / "external-env.json"
+    env = opener_probe(profile, receipt)
     with (out / "gui.log").open("wb") as log:
         wm = subprocess.Popen(["openbox"], stdout=log, stderr=subprocess.STDOUT)
         try:
             time.sleep(2)
-            app = subprocess.Popen([image, "--appimage-extract-and-run"],
+            app = subprocess.Popen([image, "--appimage-extract-and-run"], env=env,
                                    stdout=log, stderr=subprocess.STDOUT)
             try:
-                x, y = locate_sample(app)
+                x, y = locate_sample(app, receipt, env["LD_LIBRARY_PATH"])
                 shot("before")
                 run("xdotool", "mousemove", str(x), str(y), "click", "1")
                 time.sleep(1)
@@ -132,6 +178,8 @@ def gui(image: Path, profile: Path, out: Path) -> None:
                 shot("failure")
                 raise
             finally:
+                if receipt.exists():
+                    shutil.copyfile(receipt, out / receipt.name)
                 # Ask Tk to quit before terminating the outer extraction wrapper.
                 subprocess.run(["xdotool", "search", "--onlyvisible", "--name",
                                 "Whisper Transcriber Suite v", "windowactivate",

@@ -37,7 +37,7 @@ for dist in ("sherpa-onnx-core", "tokenizers", "numpy", "reportlab"):
 
 a = Analysis(
     [str(root / "gui.py")], pathex=[str(root)], binaries=binaries, datas=datas,
-    hiddenimports=hidden, runtime_hooks=[str(here / "rthook_portaudio.py")],
+    hiddenimports=hidden, runtime_hooks=[str(here / "rthook_children.py"), str(here / "rthook_portaudio.py")],
 )
 pyz = PYZ(a.pure)
 exe = EXE(pyz, a.scripts, [], name="WhisperTranscriberSuite",

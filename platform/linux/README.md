@@ -41,9 +41,10 @@ the replacement executable yourself. Removing the image keeps your data.
 
 Run **Build Linux AppImage** in Actions on the reviewed revision. It runs
 `bash platform/linux/build_appimage.sh` on Ubuntu 22.04 with Python 3.11
-and Tk, then scans the extracted ELF files, opens the app in a clean
-Jammy container and transcribes the sample from the CLI and GUI under Xvfb.
-It checks subtitle pixels after encoding. Inspect `linux-diagnostics` for
+and Tk, then scans the extracted ELF files, opens the app in clean
+Ubuntu 22.04 and 24.04 containers and transcribes the sample from the CLI and GUI under Xvfb.
+It records the external folder opener’s library settings in `external-env.json`
+and checks subtitle pixels after encoding. Inspect `linux-diagnostics` for
 logs, screenshots, file size and per-file glibc requirements. The
 `linux-x86_64` artifact requires successful checks. No release is created.
 Before shipping, check the microphone, tray, RTL layout, a download and

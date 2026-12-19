@@ -1,11 +1,19 @@
 #!/usr/bin/env bash
-# Run inside a fresh Jammy container without Python, FUSE or the checkout.
+# Run inside a fresh Ubuntu container without Python, FUSE or the checkout.
 set -euo pipefail
 export DEBIAN_FRONTEND=noninteractive
+source /etc/os-release
+export VERSION_CODENAME
+audio=libasound2
+gtk=libgtk-3-0
+if [[ $VERSION_CODENAME == noble ]]; then
+    audio=libasound2t64
+    gtk=libgtk-3-0t64
+fi
 apt-get update -qq
 apt-get install -y --no-install-recommends xvfb xauth xdotool imagemagick fonts-dejavu-core \
   libgl1 libxft2 libxss1 libxext6 libxrender1 libxinerama1 libxrandr2 libxcomposite1 \
-  libxcursor1 libxfixes3 libxdamage1 libxi6 libgtk-3-0 libasound2 libpulse0 ca-certificates
+  libxcursor1 libxfixes3 libxdamage1 libxi6 "$gtk" "$audio" libpulse0 ca-certificates
 /suite --appimage-extract-and-run --help
 xvfb-run -a bash -eu <<'GUI'
 /bundle/AppRun &
@@ -13,6 +21,6 @@ pid=$!
 trap 'kill "$pid" || true' EXIT
 timeout 150 xdotool search --sync --onlyvisible --name "Whisper Transcriber Suite v"
 sleep 5
-import -window root /out/jammy.png
+import -window root "/out/$VERSION_CODENAME.png"
 kill -0 "$pid"
 GUI
