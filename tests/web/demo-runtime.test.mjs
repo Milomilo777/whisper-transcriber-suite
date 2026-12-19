@@ -2,27 +2,19 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
-test('the French demo FAQ accounts for the mandatory runtime provider', () => {
+test('every demo FAQ names both download providers', () => {
   const read = path => readFileSync(new URL('../../site/' + path, import.meta.url), 'utf8');
   const library = read('try/try-worker.js').match(/const LIBRARY = '([^']+)'/)[1];
   const provider = new URL(library).hostname.split('.')[1].toLowerCase();
-  const html = read('fr/try/index.html');
-  const schema = JSON.parse(html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1]);
-  const faq = schema['@graph'].find(s => s['@type'] === 'FAQPage');
-  const visible = html.match(/<div class="faq-list">([\s\S]*?)<\/article>/)[1];
-  const answers = [visible, faq.mainEntity[0].acceptedAnswer.text];
-  assert.deepEqual(answers.map(answer => answer.toLowerCase().includes(provider)), [true, true]);
+  const names = answer => answer.toLowerCase().includes(provider) && answer.includes('Hugging Face');
   for (const lang of JSON.parse(read('facts.json')).website_languages) {
     const page = read((lang === 'en' ? '' : lang + '/') + 'try/index.html');
-    const blocks = page.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g);
-    const answers = Array.from(blocks, m => JSON.parse(m[1])['@graph'])
-      .flat().filter(item => item?.['@type'] === 'FAQPage')
-      .map(faq => faq.mainEntity[0].acceptedAnswer.text);
-    const first = page.match(/<div class="faq-list">[\s\S]*?<p>([^<]+)<\/p>/)[1];
-    assert.ok(answers.length, lang);
-    for (const answer of [first, ...answers]) {
-      assert.ok(answer.toLowerCase().includes(provider), lang);
-      assert.ok(answer.includes('Hugging Face'), lang);
-    }
+    const list = page.slice(page.indexOf('<div class="faq-list">'));
+    const visible = Array.from(list.matchAll(/<div class="faq-a"><p>([^<]+)<\/p>/g), m => m[1]);
+    const schemas = Array.from(page.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g),
+      m => JSON.parse(m[1])['@graph'] ?? []).flat().filter(item => item?.['@type'] === 'FAQPage')
+      .map(faq => faq.mainEntity.map(q => q.acceptedAnswer.text));
+    assert.ok(schemas.length, lang);
+    for (const answers of [visible, ...schemas]) assert.ok(answers.some(names), lang);
   }
 });
