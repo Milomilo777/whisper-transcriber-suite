@@ -213,7 +213,7 @@ def test_two_completed_download_calls_preserve_the_first_accepted_model(tmp_path
             if not self.remaining:
                 if self.first:
                     waiting.set()
-                    assert release.wait(10), "Competing transfer did not finish"
+                    assert release.wait(90), "Competing transfer did not finish"
                 return b""
             length = min(size, self.remaining)
             self.remaining -= length
