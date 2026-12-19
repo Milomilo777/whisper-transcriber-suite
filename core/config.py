@@ -770,7 +770,11 @@ def refresh_online_config() -> None:
     _forget_online_missing(online_cache_path())
 
 
-def _legacy_config_path() -> str:
+def _legacy_config_path() -> str | None:
+    # The parent of an AppImage mount can be shared /tmp. Never import or
+    # rename somebody else's config.json there. User profile migrations stay on.
+    if sys.platform == "linux" and getattr(sys, "frozen", False):
+        return None
     base = os.path.dirname(sys.executable if getattr(sys, "frozen", False) else __file__)
     return os.path.abspath(os.path.join(base, "..", "config.json"))
 
@@ -870,7 +874,7 @@ def migrate_config_location() -> str:
         )
         return new_path
 
-    if _profile_root() is not None or not os.path.exists(legacy):
+    if _profile_root() is not None or not legacy or not os.path.exists(legacy):
         return new_path
     if os.path.abspath(legacy) == os.path.abspath(new_path):
         return new_path
@@ -1864,7 +1868,7 @@ def _pending_legacy_path() -> str | None:
     if _profile_root() is not None:
         return None
     source = _legacy_config_path()
-    if os.path.exists(source):
+    if source and os.path.exists(source):
         return source
     try:
         legacy = _legacy_app_dirs()

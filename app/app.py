@@ -9276,6 +9276,8 @@ class App(tk.Tk):
         if not _open_update_url(self, _updates.asset_download_url(info.latest_tag, name)):
             return
         self._hide_update_bar()
+        if kind == _updates.INSTALL_APPIMAGE:
+            return  # Standalone file. There is no installation step to offer.
         if kind == _updates.INSTALL_WINDOWS_INSTALLER:
             guidance = _("Once downloaded, close the app and run the installer.")
         elif kind == _updates.INSTALL_WINDOWS_PORTABLE:

@@ -231,6 +231,7 @@ def parse_release(text: str) -> ReleaseDetails:
         f"whispertranscribersuite-portable-windows-v{release_version}.zip",
         f"whispertranscribersuite-v{release_version}-macos-arm64.dmg",
         f"whispertranscribersuite-v{release_version}-macos-x64.dmg",
+        f"whispertranscribersuite-v{release_version}-linux-x86_64.appimage",
     }
     assets = data.get("assets")
     if isinstance(assets, list):
@@ -246,7 +247,8 @@ def parse_release(text: str) -> ReleaseDetails:
             # Filter here, where the release tag is still available, before
             # both the availability check and the direct download selection.
             name = name.strip()
-            if current_layout and name.lower().endswith((".exe", ".zip", ".dmg")) and name.lower() not in packages:
+            if (current_layout and name.lower().endswith((".exe", ".zip", ".dmg", ".appimage"))
+                    and name.lower() not in packages):
                 continue
             names.append(name)
     return ReleaseDetails(
@@ -449,12 +451,13 @@ def notice_highlights(highlights: tuple[str, ...], tag: str, local_version: str)
 INSTALL_WINDOWS_INSTALLER = "windows-installer"
 INSTALL_WINDOWS_PORTABLE = "windows-portable"
 INSTALL_MACOS_APP = "macos-app"
+INSTALL_APPIMAGE = "linux-appimage"
 INSTALL_SOURCE = "source"
 INSTALL_UNKNOWN = "unknown"
 
 #: Kinds that have their own release file; the notice waits until it is uploaded.
 _KINDS_WITH_A_FILE = frozenset({
-    INSTALL_WINDOWS_INSTALLER, INSTALL_WINDOWS_PORTABLE, INSTALL_MACOS_APP,
+    INSTALL_WINDOWS_INSTALLER, INSTALL_WINDOWS_PORTABLE, INSTALL_MACOS_APP, INSTALL_APPIMAGE,
 })
 
 #: The launcher build_embed_installer.bat writes into the embed tree (installer
@@ -463,6 +466,9 @@ PORTABLE_LAUNCHER = "Run Whisper Transcriber Suite.bat"
 
 # Release file names (docs/BUILD.md, "Release file names").
 _ASSET_PATTERNS: dict[str, re.Pattern[str]] = {
+    INSTALL_APPIMAGE: re.compile(
+        r"^WhisperTranscriberSuite-v[0-9]+(?:\.[0-9]+){2}-linux-x86_64\.AppImage\Z"
+    ),
     INSTALL_WINDOWS_INSTALLER: re.compile(r"installer.*windows.*\.exe$", re.IGNORECASE),
     INSTALL_WINDOWS_PORTABLE: re.compile(r"portable.*windows.*\.zip$", re.IGNORECASE),
 }
@@ -487,6 +493,8 @@ def detect_install_kind(
     try:
         if sys_platform == "darwin" and frozen:
             return INSTALL_MACOS_APP
+        if sys_platform == "linux" and frozen:
+            return INSTALL_APPIMAGE
         if sys_platform == "win32":
             if any(app_dir.glob("unins0*.exe")):
                 return INSTALL_WINDOWS_INSTALLER

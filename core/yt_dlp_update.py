@@ -40,6 +40,7 @@ Tk-free; safe to import from the worker, the server and the UI.
 from __future__ import annotations
 
 import contextlib
+import functools
 import hashlib
 import http.client
 import io
@@ -339,6 +340,19 @@ def _marked_unsupported(state: Mapping[str, Any], bundled: str) -> bool:
     )
 
 
+def _appimage_tool(path: str | Path) -> bool:
+    return (sys.platform == "linux" and getattr(sys, "frozen", False)
+            and str(path) == bundled_binary("yt-dlp"))
+
+
+@functools.lru_cache(maxsize=2)
+def _image_digest(path: str, stamp: os.stat_result) -> int:
+    # The immutable image gets a fresh mount directory (and, when extracted,
+    # possibly new timestamps) on every launch. Hash once per mount.
+    with open(path, "rb") as program:
+        return int.from_bytes(hashlib.file_digest(program, "sha256").digest(), "big")
+
+
 def _fingerprint(path: str | Path) -> list[int] | None:
     try:
         st = os.stat(path)
@@ -346,10 +360,14 @@ def _fingerprint(path: str | Path) -> list[int] | None:
         return None
     if not stat.S_ISREG(st.st_mode):
         return None
+    if _appimage_tool(path):
+        return [st.st_size, _image_digest(str(path), st)]
     return [st.st_size, st.st_mtime_ns]
 
 
 def _norm(path: str | Path) -> str:
+    if _appimage_tool(path):
+        return "appimage:bin/yt-dlp"
     return os.path.normcase(os.path.abspath(str(path)))
 
 
