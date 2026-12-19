@@ -6,6 +6,10 @@
 <title>Free offline Whisper transcription on Windows</title>
 <meta name="description" content="Install Whisper Transcriber Suite or run the portable ZIP on Windows 10/11. Download a model once, use CPU or NVIDIA GPU, batch files and export SRT or DOCX.">
 <link rel="canonical" href="https://whisper-transcriber-suite.com/windows-offline-transcription/">
+<!-- i18n:hreflang:start -->
+<link rel="alternate" hreflang="en" href="https://whisper-transcriber-suite.com/windows-offline-transcription/">
+<link rel="alternate" hreflang="x-default" href="https://whisper-transcriber-suite.com/windows-offline-transcription/">
+<!-- i18n:hreflang:end -->
 <meta property="og:type" content="website">
 <meta property="og:title" content="Free offline Whisper transcription on Windows">
 <meta property="og:description" content="Install Whisper Transcriber Suite or run the portable ZIP on Windows 10/11. Download a model once, use CPU or NVIDIA GPU, batch files and export SRT or DOCX.">
@@ -47,7 +51,7 @@
           "name": "Do I need Python or FFmpeg installed on Windows first?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "No. Both Windows downloads from GitHub bundle a private Python runtime, FFmpeg, ffprobe, yt-dlp, the Visual C++ runtime files."
+            "text": "No. Both GitHub packages include Python, FFmpeg, ffprobe, yt-dlp and the Visual C++ runtime."
           }
         },
         {
@@ -55,7 +59,7 @@
           "name": "Why does Windows Defender SmartScreen warn on first launch?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "The Windows builds from GitHub are not code-signed, so SmartScreen may show a warning on first launch. Check that the file came from the project’s GitHub Releases page, then choose More info and Run anyway."
+            "text": "GitHub builds are unsigned. If you see “Windows protected your PC”, use More info → Run anyway only if you trust the download from the project’s GitHub Releases page."
           }
         },
         {
@@ -63,7 +67,7 @@
           "name": "Do I need an NVIDIA graphics card to run Whisper on Windows?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "No. Every local Whisper model runs on a 64-bit CPU. CUDA acceleration is optional and needs a compatible NVIDIA GPU. With AMD or Intel graphics the app uses the CPU."
+            "text": "No. All local Whisper models run on a 64-bit CPU (faster-whisper defaults to int8). CUDA acceleration is optional and needs a compatible NVIDIA GPU. With AMD or Intel graphics the app uses the CPU."
           }
         },
         {
@@ -87,13 +91,71 @@
   ]
 }
 </script>
+<style>
+.plain-guide { overflow-wrap: anywhere; }
+.plain-guide code { direction: ltr; unicode-bidi: isolate; }
+.plain-guide-header .header-row { flex-wrap: wrap; height: auto; }
+.plain-guide-header .header-cta { flex-wrap: wrap; }
+.plain-guide .btn { white-space: normal; }
+</style>
 </head>
 <body>
+<svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" width="0" height="0" style="position:absolute"><symbol id="i-globe" viewBox="0 0 20 20"><path fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" d="M10 2.5a7.5 7.5 0 1 0 0 15 7.5 7.5 0 0 0 0-15zM2.5 10h15M10 2.5c2 2.1 3 4.6 3 7.5s-1 5.4-3 7.5c-2-2.1-3-4.6-3-7.5s1-5.4 3-7.5z"/></symbol></svg>
 <a class="skip-link" href="#main">Skip to content</a>
 <header class="site-header plain-guide-header">
   <div class="wrap header-row">
     <a class="brand" href="/">Whisper Transcriber Suite</a>
-    <a class="btn btn-primary btn-sm" href="/#download">Download</a>
+    <div class="header-cta">
+      <!-- i18n:english:start --><!-- i18n:english:end -->
+      <details class="lang-menu" data-lang-menu>
+        <summary class="btn btn-ghost btn-sm" title="Language" aria-label="Language"><svg class="i" aria-hidden="true"><use href="#i-globe"/></svg><span class="lang-current" translate="no"><!-- i18n:current:start -->English<!-- i18n:current:end --></span></summary>
+        <ul class="lang-list" translate="no"><!-- i18n:menu:start -->
+<li><a href="/windows-offline-transcription/?lang=en" hreflang="en" lang="en" data-lang-pick="en" aria-current="true">English</a></li>
+<li><a href="/de/" hreflang="de" lang="de" data-lang-pick="de">Deutsch</a></li>
+<li><a href="/fr/" hreflang="fr" lang="fr" data-lang-pick="fr">Français</a></li>
+<li><a href="/es/" hreflang="es" lang="es" data-lang-pick="es">Español</a></li>
+<li><a href="/it/" hreflang="it" lang="it" data-lang-pick="it">Italiano</a></li>
+<li><a href="/pt-br/" hreflang="pt-BR" lang="pt-BR" data-lang-pick="pt-BR">Português (Brasil)</a></li>
+<li><a href="/pt/" hreflang="pt" lang="pt" data-lang-pick="pt">Português (Portugal)</a></li>
+<li><a href="/nl/" hreflang="nl" lang="nl" data-lang-pick="nl">Nederlands</a></li>
+<li><a href="/pl/" hreflang="pl" lang="pl" data-lang-pick="pl">Polski</a></li>
+<li><a href="/ru/" hreflang="ru" lang="ru" data-lang-pick="ru">Русский</a></li>
+<li><a href="/uk/" hreflang="uk" lang="uk" data-lang-pick="uk">Українська</a></li>
+<li><a href="/tr/" hreflang="tr" lang="tr" data-lang-pick="tr">Türkçe</a></li>
+<li><a href="/cs/" hreflang="cs" lang="cs" data-lang-pick="cs">Čeština</a></li>
+<li><a href="/sk/" hreflang="sk" lang="sk" data-lang-pick="sk">Slovenčina</a></li>
+<li><a href="/hu/" hreflang="hu" lang="hu" data-lang-pick="hu">Magyar</a></li>
+<li><a href="/ro/" hreflang="ro" lang="ro" data-lang-pick="ro">Română</a></li>
+<li><a href="/bg/" hreflang="bg" lang="bg" data-lang-pick="bg">Български</a></li>
+<li><a href="/el/" hreflang="el" lang="el" data-lang-pick="el">Ελληνικά</a></li>
+<li><a href="/sv/" hreflang="sv" lang="sv" data-lang-pick="sv">Svenska</a></li>
+<li><a href="/da/" hreflang="da" lang="da" data-lang-pick="da">Dansk</a></li>
+<li><a href="/nb/" hreflang="nb" lang="nb" data-lang-pick="nb">Norsk bokmål</a></li>
+<li><a href="/fi/" hreflang="fi" lang="fi" data-lang-pick="fi">Suomi</a></li>
+<li><a href="/hr/" hreflang="hr" lang="hr" data-lang-pick="hr">Hrvatski</a></li>
+<li><a href="/sr/" hreflang="sr" lang="sr" data-lang-pick="sr">Српски</a></li>
+<li><a href="/sl/" hreflang="sl" lang="sl" data-lang-pick="sl">Slovenščina</a></li>
+<li><a href="/lt/" hreflang="lt" lang="lt" data-lang-pick="lt">Lietuvių</a></li>
+<li><a href="/zh-cn/" hreflang="zh-CN" lang="zh-CN" data-lang-pick="zh-CN">简体中文</a></li>
+<li><a href="/zh-tw/" hreflang="zh-TW" lang="zh-TW" data-lang-pick="zh-TW">繁體中文</a></li>
+<li><a href="/ja/" hreflang="ja" lang="ja" data-lang-pick="ja">日本語</a></li>
+<li><a href="/ko/" hreflang="ko" lang="ko" data-lang-pick="ko">한국어</a></li>
+<li><a href="/vi/" hreflang="vi" lang="vi" data-lang-pick="vi">Tiếng Việt</a></li>
+<li><a href="/th/" hreflang="th" lang="th" data-lang-pick="th">ไทย</a></li>
+<li><a href="/id/" hreflang="id" lang="id" data-lang-pick="id">Bahasa Indonesia</a></li>
+<li><a href="/ms/" hreflang="ms" lang="ms" data-lang-pick="ms">Bahasa Melayu</a></li>
+<li><a href="/hi/" hreflang="hi" lang="hi" data-lang-pick="hi">हिन्दी</a></li>
+<li><a href="/ar/" hreflang="ar" lang="ar" dir="rtl" data-lang-pick="ar">العربية</a></li>
+<li><a href="/fa/" hreflang="fa" lang="fa" dir="rtl" data-lang-pick="fa">فارسی</a></li>
+<li><a href="/he/" hreflang="he" lang="he" dir="rtl" data-lang-pick="he">עברית</a></li>
+<li><a href="/lv/" hreflang="lv" lang="lv" data-lang-pick="lv">Latviešu</a></li>
+<li><a href="/ca/" hreflang="ca" lang="ca" data-lang-pick="ca">Català</a></li>
+<li><a href="/bn/" hreflang="bn" lang="bn" data-lang-pick="bn">বাংলা</a></li>
+<li><a href="/fil/" hreflang="fil" lang="fil" data-lang-pick="fil">Filipino</a></li>
+<!-- i18n:menu:end --></ul>
+      </details>
+      <a class="btn btn-primary btn-sm" href="/#download">Download</a>
+    </div>
   </div>
 </header>
 
@@ -101,7 +163,7 @@
   <nav class="crumbs" aria-label="Breadcrumb"><a href="/">Home</a> &rsaquo; Offline transcription on Windows</nav>
   <article>
     <h1>Free offline Whisper transcription on Windows</h1>
-    <p class="plain-lede">Whisper Transcriber Suite is a free, BSD-3-Clause desktop app that transcribes audio and video into text, SRT subtitles and DOCX documents on Windows 10 or 11 (64-bit). Its default local engine (faster-whisper) works offline once a speech model is downloaded.</p>
+    <p class="plain-lede">Whisper Transcriber Suite turns audio and video into text, SRT subtitles and Word documents on Windows 10 or 11 (64-bit). It’s free (BSD-3-Clause). Download a model once to use the default faster-whisper engine offline.</p>
     <p><a class="btn btn-primary" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/latest">Download for Windows</a></p>
 
     <h2>Requirements on Windows</h2>
@@ -112,30 +174,29 @@
       <li><strong>CPU / GPU:</strong> any 64-bit CPU (4+ cores recommended); an NVIDIA CUDA GPU is optional.</li>
       <li><strong>Internet:</strong> needed once to download the model; local transcription runs offline afterwards.</li>
     </ul>
-    <p>Both Windows downloads from GitHub bundle a private Python runtime, FFmpeg, ffprobe, yt-dlp and the Visual C++ runtime files.</p>
 
     <h2>1. Choose the installer or portable ZIP</h2>
-    <p>Download either package from <a href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/latest">GitHub Releases</a>:</p>
+
     <ul>
-      <li><strong>Installer (<code>WhisperTranscriberSuite-Installer-Windows-vX.Y.Z.exe</code>).</strong> Best for most people. Installs to <code>C:\Program Files\WhisperTranscriberSuite\</code> (requires admin rights), adds a Start menu shortcut, and upgrades in place while keeping settings and history. Optional tasks add a desktop icon, a right-click Explorer entry (<strong>Transcribe with Whisper Transcriber Suite</strong>) and the optional <strong>Clone Your Voice / Text to Voice</strong> tab (unticked by default).</li>
+      <li><strong>Installer (<code>WhisperTranscriberSuite-Installer-Windows-vX.Y.Z.exe</code>).</strong> Installs to <code>C:\Program Files\WhisperTranscriberSuite\</code> (requires admin rights), adds a Start menu shortcut, and upgrades in place while keeping settings and history. Options include a desktop icon, an Explorer command (<strong>Transcribe with Whisper Transcriber Suite</strong>) and the <strong>Clone Your Voice / Text to Voice</strong> tab (unticked by default).</li>
       <li><strong>Portable ZIP (<code>WhisperTranscriberSuite-Portable-Windows-vX.Y.Z.zip</code>).</strong> Needs no install and no admin rights. Unzip anywhere (such as <code>C:\Apps\</code>, Desktop or a USB stick) and double-click <strong>Run Whisper Transcriber Suite.bat</strong>. Upgrade by replacing the folder, or remove by deleting it.</li>
     </ul>
     <p>Both store settings (<code>config.json</code>), history (<code>history.db</code>) and default models (<code>Cache\models\</code>) under <code>%LOCALAPPDATA%\WhisperTranscriberSuite\</code>.</p>
 
     <h2>2. First launch and model download</h2>
-    <p>Because the Windows builds from GitHub are unsigned, Windows Defender SmartScreen may show <em>Windows protected your PC</em> on first launch. If the file came from the project’s GitHub Releases page, choose <strong>More info</strong>, then <strong>Run anyway</strong>.</p>
-    <p>The one-time <strong>Quick start</strong> window lets you choose your main language, <strong>Fast</strong> or <strong>Best quality</strong>, a drive for models and temporary files, and a download folder for online videos. Click <strong>Finish</strong> to apply your choices, or <strong>Skip</strong> to keep the defaults. To transcribe the built-in clip, choose <strong>Save &amp; try English sample</strong>.</p>
-    <p>Stay online for your first run. On the <strong>Transcribe</strong> tab, pick an <strong>Accuracy</strong> level. Drop one file and click <strong>Transcribe</strong>. With an empty queue, you can instead click <strong>Try it now (sample clip)</strong>. The 18-second sample starts immediately once the model is ready.</p>
+
+    <p>In <strong>Quick start</strong>, choose a language, <strong>Fast</strong> or <strong>Best quality</strong>, a drive for models and temporary files, and a video download folder. Click <strong>Finish</strong>, <strong>Skip</strong> for defaults or <strong>Save &amp; try English sample</strong> to transcribe the built-in clip.</p>
+    <p>Start online. On the <strong>Transcribe</strong> tab, pick an <strong>Accuracy</strong> level. Drop one file and click <strong>Transcribe</strong>. With an empty queue, you can instead click <strong>Try it now (sample clip)</strong>. The 18.5-second sample starts immediately once the model is ready.</p>
     <ul>
       <li><strong>Fast</strong> (Small, about 500 MB): quick drafts and older PCs.</li>
       <li><strong>Balanced</strong> (Large v3 Turbo, about 1.6 GB): used by default on suitable hardware. The app can choose a smaller model on low-memory PCs.</li>
       <li><strong>Best</strong> (up to about 3 GB): the app selects a model based on your language and available memory.</li>
     </ul>
-    <p>The app fetches the weights once from Hugging Face Hub and resumes if a download stops. To move existing files, use <strong>Advanced settings → Move files…</strong>. The app checks the copies before switching folders. Restart if prompted.</p>
+    <p>Model downloads from Hugging Face Hub resume after a stop. To move files, use <strong>Advanced settings → Move files…</strong>. The app checks the copies before switching. Restart if prompted.</p>
 
     <h2>3. CPU vs NVIDIA GPU</h2>
-    <p>Every local Whisper model runs on the CPU (faster-whisper uses <code>int8</code> by default). On a 4-core / 8-thread desktop CPU with 16 GB RAM and no GPU, the project benchmark took about 28 minutes per hour of audio with Small, 1 hour 25 minutes with Large v3 Turbo, and 2 hours 15 minutes with Large v3. Your PC will differ; the queue shows live speed and time left.</p>
-    <p>A compatible NVIDIA GPU can speed up transcription through CUDA. The speedup depends on your hardware and model. AMD and Intel GPUs run on the CPU on Windows. To set up CUDA:</p>
+    <p>On a 4-core, 8-thread desktop CPU with 16 GB RAM and no GPU, the median speed across eight languages gives these estimates per hour of audio: 28 minutes with Small, 85 with Large v3 Turbo and 135 with Large v3. The queue shows your speed and time left.</p>
+    <p>CUDA speed gains depend on your NVIDIA card and model. To set it up:</p>
     <ol>
       <li>Open <strong>Advanced → Re-detect hardware…</strong> and check whether CUDA is selected.</li>
       <li>If the driver is present but NVIDIA's cuBLAS library is missing, click <strong>Install GPU support</strong> (about 550 MB, needs internet once).</li>
@@ -154,19 +215,19 @@
     <p>For a planned break, use <strong>Pause</strong> and <strong>Resume</strong> in <strong>Transcription Queue</strong>. You can also <strong>Cancel</strong>, <strong>Re-run</strong> or <strong>Remove</strong> jobs there and follow progress on the Windows taskbar. Double-click a finished row to open the transcript viewer, or right-click to open the folder, export to oTranscribe or burn subtitles into the video.</p>
 
     <h3>Can I transcribe new recordings as they arrive?</h3>
-    <p>Yes. Open <strong>Advanced settings…</strong>, find <strong>Watched folder</strong> under <strong>App preferences</strong>, choose a folder, tick <strong>Auto-transcribe new files dropped here</strong> and click <strong>Save</strong>. Keep the app open. It watches one folder, excluding subfolders. Each new recording is transcribed as a whole using one language. For files already there, use the batch steps above.</p>
+    <p>In <strong>Advanced settings… → App preferences → Watched folder</strong>, choose a folder, tick <strong>Auto-transcribe new files dropped here</strong> and click <strong>Save</strong>. Keep the app open. It watches one folder without subfolders. New files run in full, in one language. Batch existing files separately.</p>
     <p>By default, the app asks Windows to stay awake during recording, transcription and downloads. After a crash, check <strong>Live → Interrupted recordings</strong> for saved audio or text.</p>
 
     <h2>5. Exporting SRT, DOCX and other formats</h2>
-    <p>Fresh installs write <code>.srt</code>, <code>.json</code> and <code>.txt</code> beside each source file by default (for example, <code>lecture.mp4</code> → <code>lecture.srt</code>). Open <strong>Advanced settings → Output formats</strong> to add any of the 14 formats, including <strong>DOCX</strong> (Word with timestamps, bold speaker names and right-to-left support for Arabic-script and Hebrew), <strong>PDF</strong>, <strong>VTT</strong>, <strong>ASS</strong>, <strong>Markdown</strong>, <strong>TSV</strong>, <strong>LRC</strong>, oTranscribe, ELAN, InqScribe and Express Scribe.</p>
-    <p>Keep <strong>JSON</strong> enabled to use <strong>View transcript</strong> for click-to-play review with VLC, find and replace (<code>Ctrl+F</code>), filler removal, timestamp edits and speaker renaming; saving (<code>Ctrl+S</code>) rebuilds text exports next to the file (except PDF and hand-edited files). Use <strong>File → Convert transcript…</strong> to convert existing transcripts or save a standalone offline <code>.html</code> page.</p>
+    <p>New installs save <code>.srt</code>, <code>.json</code> and <code>.txt</code> beside the source (<code>lecture.mp4</code> → <code>lecture.srt</code>). Choose from 14 formats under <strong>Advanced settings → Output formats</strong>. Options include <strong>DOCX</strong> (Word with timestamps, bold speaker names and right-to-left support for Arabic-script and Hebrew), <strong>PDF</strong>, <strong>VTT</strong>, <strong>ASS</strong>, <strong>Markdown</strong>, <strong>TSV</strong>, <strong>LRC</strong>, oTranscribe, ELAN, InqScribe and Express Scribe.</p>
+    <p>Keep <strong>JSON</strong> enabled to use <strong>View transcript</strong> for playback with VLC (double-click a line if paused), find and replace (<code>Ctrl+F</code>), filler removal, timestamp edits and speaker renaming; saving (<code>Ctrl+S</code>) rebuilds text exports next to the file (except PDF and hand-edited files). Use <strong>File → Convert transcript…</strong> to convert existing transcripts or save a standalone offline <code>.html</code> page.</p>
 
     <h2>6. Working offline</h2>
-    <p>Once your local model is on disk, transcription needs no internet connection. Turn on <strong>File → Work offline</strong> to skip automatic requests and block online features such as URL downloads. The status bar samples open TCP connections. Open <strong>Network log</strong> there and select <strong>Verify offline now</strong>. See the <a href="/privacy/">Privacy page</a> for details on usage statistics.</p>
+    <p>After downloading the model, select <strong>File → Work offline</strong> to block online downloads and stop automatic checks. The status bar samples open TCP connections. Open <strong>Network log</strong> there and select <strong>Verify offline now</strong>. See <a href="/privacy/">Privacy</a> for usage statistics.</p>
 
     <h2>7. Common Windows problems</h2>
     <ul>
-      <li><strong>SmartScreen ("Windows protected your PC"):</strong> unsigned build warning. Click <strong>More info → Run anyway</strong> if you trust the download from the project’s GitHub Releases page.</li>
+
       <li><strong>Missing runtime files:</strong> reinstall or extract a fresh copy of the entire ZIP. If a file was quarantined, check the detection details before restoring or running it.</li>
       <li><strong>Disk space or stopped model download:</strong> free ~5 GB (or ~2 GB for Small), or move the model files via <strong>Advanced settings → Move files…</strong>. Restarting transcription resumes an interrupted download.</li>
       <li><strong>Out of memory:</strong> if offered, choose <strong>Retry with a smaller model</strong>. A new run starts after you confirm. Your saved text is kept.</li>
@@ -178,15 +239,15 @@
     <div class="faq-list">
       <article class="qa">
         <h3>Do I need Python or FFmpeg installed on Windows first?</h3>
-        <div class="faq-a"><p>No. Both Windows downloads from GitHub bundle a private Python runtime, FFmpeg, ffprobe, yt-dlp, the Visual C++ runtime files.</p></div>
+        <div class="faq-a"><p>No. Both GitHub packages include Python, FFmpeg, ffprobe, yt-dlp and the Visual C++ runtime.</p></div>
       </article>
       <article class="qa">
         <h3>Why does Windows Defender SmartScreen warn on first launch?</h3>
-        <div class="faq-a"><p>The Windows builds from GitHub are not code-signed, so SmartScreen may show a warning on first launch. Check that the file came from the project’s GitHub Releases page, then choose More info and Run anyway.</p></div>
+        <div class="faq-a"><p>GitHub builds are unsigned. If you see “Windows protected your PC”, use More info → Run anyway only if you trust the download from the project’s GitHub Releases page.</p></div>
       </article>
       <article class="qa">
         <h3>Do I need an NVIDIA graphics card to run Whisper on Windows?</h3>
-        <div class="faq-a"><p>No. Every local Whisper model runs on a 64-bit CPU. CUDA acceleration is optional and needs a compatible NVIDIA GPU. With AMD or Intel graphics the app uses the CPU.</p></div>
+        <div class="faq-a"><p>No. All local Whisper models run on a 64-bit CPU (faster-whisper defaults to int8). CUDA acceleration is optional and needs a compatible NVIDIA GPU. With AMD or Intel graphics the app uses the CPU.</p></div>
       </article>
       <article class="qa">
         <h3>How much disk space do the Windows app and models need?</h3>
@@ -220,5 +281,6 @@
     </nav>
   </div>
 </footer>
+<script src="../js/lang.js?v=20261020a" defer></script>
 </body>
 </html>
