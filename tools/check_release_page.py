@@ -31,6 +31,7 @@ SITE_SIZES = {
 RELEASE = "https://github.com/Milomilo777/whisper-transcriber-suite/releases/"
 BADGES = "https://raw.githubusercontent.com/Milomilo777/whisper-transcriber-suite/master/docs/badges/"
 SITE_DOWNLOAD = f"{RELEASE}download/v{SITE_VERSION}/WhisperTranscriberSuite-"
+MAC_COMMAND = "curl -fsSL https://whisper-transcriber-suite.com/install-mac.sh | bash"
 SITE_FILES = {
     "installer": f"Installer-Windows-v{SITE_VERSION}.exe",
     "portable": f"Portable-Windows-v{SITE_VERSION}.zip",
@@ -217,7 +218,7 @@ class Page(HTMLParser):
             self.release_heading_content.append(data)
 
 
-def check_page(html: str, lang: str, site: Path, relative: Path) -> None:
+def _parse_page(html: str, lang: str) -> Page:
     page = Page()
     page.feed(html)
     page.close()
@@ -225,6 +226,12 @@ def check_page(html: str, lang: str, site: Path, relative: Path) -> None:
     assert page.lang == lang, f"wrong HTML language: {lang}"
     assert page.tags.count("html") == 1 and page.tags.count("body") == 1
     assert len(page.ids) == len(set(page.ids)), f"duplicate IDs: {lang}"
+    return page
+
+
+def check_features_page(html: str, lang: str, site: Path, relative: Path) -> None:
+    """Check the release history, which lives on the features page."""
+    page = _parse_page(html, lang)
     assert page.blocks == 1 and page.features == FEATURES, f"missing {SITE_VERSION} feature block: {lang}"
     assert page.release_headings == ["new-title"] and page.headings == [1, 1, 1], f"release structure differs: {lang}"
     title = "".join(page.release_heading_content)
@@ -233,20 +240,41 @@ def check_page(html: str, lang: str, site: Path, relative: Path) -> None:
     heading = rf"What's new in {series}\. " if lang == "en" else rf"[^<]*(?<![\d.]){series}(?![\d]|\.\d)[^<]*"
     valid_title = re.fullmatch(heading + r'<span class="h2-soft">[^<]+</span>', title) is not None
     assert valid_title and english == (lang == "en"), f"wrong release heading: {lang}"
+    date = re.search(r'id="new-title">.*?<time class="release-date"[^>]*datetime="([^"]*)">([^<]*)</time>', html, re.S)
+    assert date and date.groups() == (SITE_RELEASED, SITE_RELEASED), f"wrong release date: {lang}"
+    _check_links(page, lang, site, relative)
+
+
+def check_page(html: str, lang: str, site: Path, relative: Path) -> None:
+    """Check the home page: versions, sizes, downloads and links."""
+    page = _parse_page(html, lang)
+    assert not page.blocks and not page.features, f"release history belongs on the features page: {lang}"
+    assert f'href="{"" if lang == "en" else "/" + lang}/features/"' in html, f"missing features link: {lang}"
     assert f'"softwareVersion": "{SITE_VERSION}"' in html, f"wrong structured version: {lang}"
     assert f'"dateModified": "{SITE_RELEASED}"' in html, f"wrong structured release date: {lang}"
     assert "macOS 12 or later (Intel build) or macOS 14 or later (Apple Silicon build)" in html
-    expected = {"version": f"v{SITE_VERSION}", "released": SITE_RELEASED, **SITE_SIZES}
+    expected = {"version": f"v{SITE_VERSION}", **SITE_SIZES}
     for key, value in expected.items():
         matches = re.findall(rf'data-auto="{key}"[^>]*>([^<]*)', html)
         values = [" ".join(unescape(match).split()).removeprefix("~") for match in matches]
-        assert values == [value] * (2 if key == "version" else 1), f"unverified {key}: {lang}"
-    command = re.search(r'data-auto="mac-oneliner"[^>]*>([^<]*)', html)
-    assert command and SITE_DOWNLOAD + f"v{SITE_VERSION}-macOS-$A.dmg" in command[1], f"wrong Mac command: {lang}"
+        assert values == [value] * (2 if key in ("version", "size-installer") else 1), f"unverified {key}: {lang}"
+    command = re.search(r'id="mac-cmd"[^>]*>([^<]*)', html)
+    assert command and unescape(command[1]) == MAC_COMMAND, f"wrong Mac command: {lang}"
     assert page.downloads == {
         key: [SITE_DOWNLOAD + name] * (2 if key == "installer" else 1) for key, name in SITE_FILES.items()
     }, f"wrong download markers: {lang}"
     assert "2.3.1" not in html and "2.4.0" not in html, f"old current version: {lang}"
+    _check_links(page, lang, site, relative)
+
+
+def check_mac_script(script: str) -> None:
+    """The Terminal installer fetches the current release."""
+    assert re.findall(r'^ *VERSION="([^"]*)"$', script, re.M) == [f"v{SITE_VERSION}"], "wrong Mac installer version"
+    url = f'{RELEASE}download/$VERSION/WhisperTranscriberSuite-$VERSION-macOS-$ARCH.dmg'
+    assert re.findall(r'^ *URL="([^"]*)"$', script, re.M) == [url], "wrong Mac installer download"
+
+
+def _check_links(page: Page, lang: str, site: Path, relative: Path) -> None:
     for link in page.links:
         u = urlsplit(link)
         if u.netloc == "whisper-transcriber-suite.com":
@@ -297,9 +325,12 @@ def main() -> int:
     else:
         baseline = json.loads((root / "tests/fixtures/promo-release-timing-2.3.1.json").read_text())
     check_svg((root / "docs/img/promo-release.svg").read_text(encoding="utf-8"), baseline)
+    check_mac_script((root / "site/install-mac.sh").read_text(encoding="utf-8"))
     for lang in LANGUAGES:
-        relative = Path("index.html") if lang == "en" else Path(lang) / "index.html"
-        check_page((root / "site" / relative).read_text(encoding="utf-8"), lang, root / "site", relative)
+        folder = Path() if lang == "en" else Path(lang)
+        for relative, check in ((folder / "index.html", check_page),
+                                (folder / "features/index.html", check_features_page)):
+            check((root / "site" / relative).read_text(encoding="utf-8"), lang, root / "site", relative)
     print(f"PASS: SVG ({sum(map(len, baseline['tracks'].values()))} holds), {len(LANGUAGES)} language home pages")
     return 0
 

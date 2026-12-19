@@ -8,7 +8,7 @@ from pathlib import Path
 import pytest
 from tools import check_release_page as release_checks
 
-from tools.check_release_page import LANGUAGES, ROOT, animation_timing, check_page, check_svg
+from tools.check_release_page import LANGUAGES, ROOT, animation_timing, check_features_page, check_mac_script, check_page, check_svg
 
 BASELINE = json.loads((ROOT / "tests/fixtures/promo-release-timing-2.3.1.json").read_text())
 # Current loop length of docs/img/promo-release.svg: the same play timeline as the 36-second
@@ -40,12 +40,53 @@ def test_shortened_real_hold_is_rejected():
 def test_language_release_block_and_links(lang):
     relative = Path("index.html") if lang == "en" else Path(lang) / "index.html"
     check_page((ROOT / "site" / relative).read_text(encoding="utf-8"), lang, ROOT / "site", relative)
+    relative = relative.parent / "features/index.html"
+    check_features_page((ROOT / "site" / relative).read_text(encoding="utf-8"), lang, ROOT / "site", relative)
 
 
-def test_english_home_has_full_release_history():
+def test_mac_installer_fetches_the_current_release():
+    script = (ROOT / "site/install-mac.sh").read_text(encoding="utf-8")
+    check_mac_script(script)
+    with pytest.raises(AssertionError, match="wrong Mac installer version"):
+        check_mac_script(script.replace("v2.6.0", "v2.5.1"))
+    with pytest.raises(AssertionError, match="wrong Mac installer download"):
+        check_mac_script(script.replace("/Milomilo777/whisper-transcriber-suite/releases/", "/someone/else/releases/"))
+
+
+@pytest.mark.parametrize("old, new, message", [
+    ("curl -fsSL https://", "curl -fsSL http://", "wrong Mac command: en"),
+    ('href="/features/"', 'href="/tour/"', "missing features link: en"),
+])
+def test_home_page_damage_is_rejected(old, new, message):
     html = (ROOT / "site/index.html").read_text(encoding="utf-8")
+    assert old in html
+    with pytest.raises(AssertionError, match=message):
+        check_page(html.replace(old, new), "en", ROOT / "site", Path("index.html"))
+
+
+def test_release_history_on_the_home_page_is_rejected():
+    html = (ROOT / "site/index.html").read_text(encoding="utf-8")
+    anchor = '<a class="history-target" id="whats-new"'
+    assert html.count(anchor) == 1
+    damaged = html.replace(anchor, '<a class="history-target"').replace(
+        "</body>", '<section id="whats-new"><div data-release="2.6.0"></div></section></body>')
+    with pytest.raises(AssertionError, match="belongs on the features page: en"):
+        check_page(damaged, "en", ROOT / "site", Path("index.html"))
+
+
+def test_wrong_release_date_is_rejected():
+    relative = Path("features/index.html")
+    html = (ROOT / "site" / relative).read_text(encoding="utf-8")
+    assert html.count('datetime="2026-12-16">2026-12-16<') == 1
+    with pytest.raises(AssertionError, match="wrong release date: en"):
+        check_features_page(html.replace('datetime="2026-12-16">2026-12-16<', 'datetime="2026-12-16">2026-12-15<'),
+                            "en", ROOT / "site", relative)
+
+
+def test_english_features_page_has_full_release_history():
+    html = (ROOT / "site/features/index.html").read_text(encoding="utf-8")
     section = html.split('id="whats-new"', 1)[1].split('</section>', 1)[0]
-    assert 'aria-labelledby="new-title"' in section
+    assert 'aria-labelledby="growth"' in section
     assert "i18n:en-only" not in section and "i18n:localized" not in section
     assert "new-tag" not in section and "eyebrow" not in section
     visible = re.sub(r"<!--.*?-->", "", section, flags=re.S)
@@ -65,11 +106,13 @@ def test_english_home_has_full_release_history():
         assert f'What\'s new in 2.{minor}. <span class="h2-soft">{subtitle}</span>' in history
     blocks = re.findall(
         r'<h2[^>]*>What\'s new in (2\.\d)\. <span class="h2-soft">[^<]+</span></h2>'
+        r'\s*<time class="release-date"[^>]*datetime="([\d-]{10})">\2</time>'
         r'\s*(?:<p class="section-lede">[^<]+</p>\s*)?</header>\s*'
         r'<div class="new-grid"[^>]*>(.*?)</div>', visible, re.S)
-    assert visible.count("<h2") == visible.count('class="new-grid"') == len(blocks) == 7
+    # The page adds one heading for the whole history and one for the 1.x list.
+    assert visible.count("<h2") - 2 == visible.count('class="new-grid"') == len(blocks) == 7
     assert visible.count("<article") == 47
-    for (version, grid), minor, count in zip(blocks, range(6, -1, -1), (8, 8, 4, 7, 8, 4, 8)):
+    for (version, _date, grid), minor, count in zip(blocks, range(6, -1, -1), (8, 8, 4, 7, 8, 4, 8)):
         assert version == f"2.{minor}"
         cards = re.findall(r'<article class="new-card(?: sr)?"[^>]*>(.*?)</article>', grid, re.S)
         assert len(cards) == count
@@ -80,24 +123,24 @@ def test_english_home_has_full_release_history():
 
 @pytest.mark.parametrize("hidden", ["<!-- {} -->", "<script>/* {} */</script>"])
 def test_english_release_heading_cannot_be_replaced_by_hidden_markup(hidden):
-    relative = Path("index.html")
+    relative = Path("features/index.html")
     html = (ROOT / "site" / relative).read_text(encoding="utf-8")
     title = re.search(r'<h2 id="new-title">What\'s new in 2\.6\..*?</h2>', html)[0]
     damaged = html.replace(title, '<h2 id="new-title">Release details</h2>', 1)
     damaged = damaged.replace("</body>", hidden.format(title) + "</body>")
     with pytest.raises(AssertionError, match="wrong release heading: en"):
-        check_page(damaged, "en", ROOT / "site", relative)
+        check_features_page(damaged, "en", ROOT / "site", relative)
 
 
 def test_missing_one_feature_is_rejected():
-    relative = Path("fil/index.html")
+    relative = Path("fil/features/index.html")
     html = (ROOT / "site" / relative).read_text(encoding="utf-8")
     damaged, count = re.subn(r'<article[^>]*data-release-feature="storage-drive"[^>]*>.*?</article>', "", html, count=1, flags=re.S)
     assert count == 1
     assert 'data-release-feature="recording-recovery"' in damaged
     assert 'data-release-feature="flagged-lines"' in damaged
     with pytest.raises(AssertionError, match=r"missing 2\.6\.0 feature block: fil"):
-        check_page(damaged, "fil", ROOT / "site", relative)
+        check_features_page(damaged, "fil", ROOT / "site", relative)
 
 
 def test_second_animation_shortening_is_rejected():
@@ -109,21 +152,21 @@ def test_second_animation_shortening_is_rejected():
 
 
 def test_feature_outside_release_section_is_rejected():
-    relative = Path("index.html")
+    relative = Path("features/index.html")
     html = (ROOT / "site" / relative).read_text(encoding="utf-8")
     article = re.search(r'<article[^>]*data-release-feature="storage-drive"[^>]*>.*?</article>', html, re.S)[0]
     damaged = html.replace(article, "", 1).replace("</body>", article + "</body>")
     with pytest.raises(AssertionError, match="feature outside release section"):
-        check_page(damaged, "en", ROOT / "site", relative)
+        check_features_page(damaged, "en", ROOT / "site", relative)
 
 
 def test_release_block_in_wrong_section_is_rejected():
-    relative = Path("index.html")
+    relative = Path("features/index.html")
     html = (ROOT / "site" / relative).read_text(encoding="utf-8")
     block = re.search(r'<div data-release="2\.6\.0">.*?</div>\s*</div>', html, re.S)[0]
     damaged = html.replace(block, "", 1).replace("</body>", block + "</body>")
     with pytest.raises(AssertionError, match="release block outside whats-new section"):
-        check_page(damaged, "en", ROOT / "site", relative)
+        check_features_page(damaged, "en", ROOT / "site", relative)
 
 
 def test_public_artifact_rows_have_sizes_and_numbered_fixes():
@@ -218,8 +261,8 @@ def test_release_page_cli_refuses_optimized_python():
     'Neu in 12.6. <span class="h2-soft">Text</span>',
 ])
 def test_translated_release_heading_needs_its_own_text_and_version(heading):
-    html = (ROOT / "site/de/index.html").read_text(encoding="utf-8")
+    html = (ROOT / "site/de/features/index.html").read_text(encoding="utf-8")
     title = re.search(r'<h2 id="new-title">.*?</h2>', html)[0]
     damaged = html.replace(title, f'<h2 id="new-title">{heading}</h2>', 1)
     with pytest.raises(AssertionError, match="wrong release heading: de"):
-        check_page(damaged, "de", ROOT / "site", Path("de/index.html"))
+        check_features_page(damaged, "de", ROOT / "site", Path("de/features/index.html"))
