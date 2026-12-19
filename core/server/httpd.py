@@ -64,6 +64,7 @@ import hmac
 import contextlib
 import io
 import ipaddress
+import itertools
 import json
 import logging
 import math
@@ -252,6 +253,10 @@ _UPLOAD_STALL_S = 60.0
 _UPLOAD_SANITY_RATE_BPS = 16 * 1024
 _UPLOAD_MIN_TOTAL_S = 600.0
 _UPLOAD_MAX_TOTAL_S = 6 * 3600.0
+_UPLOAD_BLOCK = 64 * 1024
+_CHUNK_LINE_LIMIT = 1024
+_MAX_TRAILERS = 100
+_CHUNK_CLOSE_S = 0.1
 
 # Names that reach this computer directly although they are not IP literals,
 # and that no website can point at it: localhost, and the name Docker gives
@@ -1633,6 +1638,8 @@ class JobRequestHandler(BaseHTTPRequestHandler):
 
     # Status code of the response being written (0 before the first one).
     _status_code = 0
+    # Remaining discard allowance after a chunked read timed out.
+    _chunk_close: tuple[int, float] | None = None
     # Session cookie value to send with the next final response, if any.
     _session_cookie: str | None = None
 
@@ -1870,6 +1877,14 @@ class JobRequestHandler(BaseHTTPRequestHandler):
             self.send_header("Retry-After", str(retry_after))
         self.end_headers()
         self.wfile.write(body)
+        if self._chunk_close is not None:
+            # A trickling sender may still have bytes in flight. As in
+            # _refuse_and_drain, send the FIN first so an immediate Windows
+            # reset cannot erase the response before the peer sees it.
+            count, seconds = self._chunk_close
+            with contextlib.suppress(OSError):
+                self.connection.shutdown(socket.SHUT_WR)
+                self._discard_body(count, seconds, seconds)
 
     def _send_error_json_close(self, status: int, message: str, retry_after: int | None = None) -> None:
         self._send_json_close(status, {"error": message}, retry_after=retry_after)
@@ -2202,7 +2217,14 @@ class JobRequestHandler(BaseHTTPRequestHandler):
         of :data:`_EARLY_REJECT_IDLE_S` ends it at once. The reply then goes
         out with Connection: close either way.
         """
-        length = self._declared_length()
+        try:
+            length = self._upload_length()
+        except _UploadError:
+            return  # No unambiguous body to discard.
+        if length is None:
+            self._discard_chunks(self._chunk_sizes(), _EARLY_REJECT_DRAIN_S,
+                                 _EARLY_REJECT_IDLE_S, self._srv.max_upload_bytes)
+            return
         if length <= 0 or length > self._srv.max_upload_bytes:
             return
         self._discard_body(length, _EARLY_REJECT_DRAIN_S, _EARLY_REJECT_IDLE_S)
@@ -2391,11 +2413,113 @@ class JobRequestHandler(BaseHTTPRequestHandler):
                                           getter("clip_end"))
         return options, clip_start, clip_end
 
+    def _upload_length(self) -> int | None:
+        """Return the declared length, or None for a single chunked coding."""
+        encodings = self.headers.get_all("Transfer-Encoding", [])
+        lengths = self.headers.get_all("Content-Length", [])
+        if len(encodings) + len(lengths) > 1:
+            raise _UploadError(HTTPStatus.BAD_REQUEST, "ambiguous upload framing")
+        if encodings:
+            if encodings[0].strip(" \t").lower() != "chunked":
+                raise _UploadError(HTTPStatus.NOT_IMPLEMENTED, "unsupported Transfer-Encoding")
+            return None
+        if not lengths:
+            raise _UploadError(HTTPStatus.LENGTH_REQUIRED,
+                               "send a Content-Length header or a chunked body")
+        value = lengths[0].strip(" \t")
+        if not re.fullmatch(r"[0-9]+", value):
+            raise _UploadError(HTTPStatus.BAD_REQUEST, "bad length")
+        digits = value.lstrip("0") or "0"
+        if len(digits) > 18:
+            raise _UploadError(HTTPStatus.REQUEST_ENTITY_TOO_LARGE, "upload too large")
+        return int(digits)
+
+    def _chunk_line(self) -> bytes:
+        line = self.rfile.readline(_CHUNK_LINE_LIMIT)
+        if not line.endswith(b"\r\n"):
+            raise _UploadError(HTTPStatus.BAD_REQUEST, "incomplete or long chunk line")
+        return line[:-2]
+
+    def _read_trailers(self) -> None:
+        """Consume bounded trailer fields without merging them into headers."""
+        for _ in range(_MAX_TRAILERS + 1):
+            line = self._chunk_line()
+            if not line:
+                return
+            name, sep, value = line.partition(b":")
+            if (not sep or not re.fullmatch(rb"[!#$%&'*+.^_`|~0-9A-Za-z-]+", name)
+                    or name.lower() in (b"content-length", b"transfer-encoding")
+                    or re.search(rb"[\x00-\x08\x0a-\x1f\x7f]", value)):
+                raise _UploadError(HTTPStatus.BAD_REQUEST, "bad chunk trailer")
+        raise _UploadError(HTTPStatus.BAD_REQUEST, "too many chunk trailers")
+
+    def _chunk_sizes(self) -> Iterator[int]:
+        """The caller consumes exactly the yielded size before advancing."""
+        while True:
+            line = self._chunk_line()
+            match = re.fullmatch(rb"([0-9A-Fa-f]+)(?:[ \t]*;[^\r\n]*)?", line)
+            if not match:
+                raise _UploadError(HTTPStatus.BAD_REQUEST, "bad chunk size")
+            size = int(match[1], 16)
+            if size == 0:
+                self._read_trailers()
+                return
+            yield size
+            if self.rfile.read(2) != b"\r\n":
+                raise _UploadError(HTTPStatus.BAD_REQUEST, "bad chunk framing")
+
+    def _discard_chunks(self, sizes: Iterator[int], total_s: float,
+                        idle_s: float, limit: int | None = None) -> None:
+        """Let a streaming client finish sending so it can read the rejection."""
+        # Reserve the close interval inside both existing discard budgets.
+        reserve = min(_CHUNK_CLOSE_S, total_s / 4, idle_s / 4)
+        try:
+            self.connection.settimeout(idle_s - reserve)
+            with self._within(total_s - reserve):
+                for size in sizes:
+                    if limit is not None:
+                        if size > limit:
+                            return
+                        limit -= size
+                    while size:
+                        block = self.rfile.read(min(size, _UPLOAD_BLOCK))
+                        if not block:
+                            return
+                        size -= len(block)
+        except TimeoutError:
+            count = _UPLOAD_BLOCK if limit is None else min(_UPLOAD_BLOCK, limit)
+            self._chunk_close = count, reserve
+        except (_UploadError, OSError):
+            pass  # Preserve the original rejection even on timeout or bad framing.
+        finally:
+            self.connection.settimeout(self.timeout)
+
+    def _upload_blocks(self, length: int | None) -> Iterator[bytes]:
+        """Yield decoded bytes, stopping only at the exact framing boundary."""
+        sizes = self._chunk_sizes() if length is None else iter((length,))
+        remaining = self._srv.max_upload_bytes
+        progress = 0
+        for size in sizes:
+            if size > remaining:
+                self._discard_chunks(itertools.chain((size,), sizes),
+                                     _DISCARD_TOTAL_S, _DISCARD_IDLE_S)
+                raise _UploadError(HTTPStatus.REQUEST_ENTITY_TOO_LARGE, "upload too large")
+            remaining -= size
+            while size:
+                count = min(size, _UPLOAD_BLOCK - progress)
+                block = self.rfile.read(count)
+                if len(block) != count:
+                    raise _UploadError(HTTPStatus.BAD_REQUEST,
+                                       "upload incomplete: the connection ended early")
+                size -= count
+                progress = (progress + count) % _UPLOAD_BLOCK
+                yield block
+
     def _receive_upload(self, boundary: str) -> _StreamedUpload:
         """Stream a multipart body to a temp file and locate its file part.
 
-        Reads the raw body in 64 KB chunks, enforcing the upload cap against
-        Content-Length, then locates the single ``file`` part's byte RANGE
+        Streams the body in blocks of at most 64 KB, enforcing the cap on
+        decoded bytes, then locates the single ``file`` part's byte RANGE
         (from a bounded leading + trailing window — never the whole body).
         The payload is therefore never materialised in RAM (the old
         whole-body ``read()`` + ``extract_upload`` copy buffered it ~twice);
@@ -2407,15 +2531,8 @@ class JobRequestHandler(BaseHTTPRequestHandler):
         import tempfile
         from core.storage import temp_dir
 
-        if ("chunked" in self.headers.get("Transfer-Encoding", "").lower()
-                or self.headers.get("Content-Length") is None):
-            # No length to check the body against (and no chunked reader).
-            raise _UploadError(
-                HTTPStatus.LENGTH_REQUIRED,
-                "send a Content-Length header; chunked uploads are not "
-                "supported")
-        length = self._declared_length()
-        if length > self._srv.max_upload_bytes:
+        length = self._upload_length()
+        if length is not None and length > self._srv.max_upload_bytes:
             self._drain_body(length)
             raise _UploadError(
                 HTTPStatus.REQUEST_ENTITY_TOO_LARGE,
@@ -2430,40 +2547,39 @@ class JobRequestHandler(BaseHTTPRequestHandler):
             self._drain_for_reject()
             raise _UploadError(HTTPStatus.INTERNAL_SERVER_ERROR, _JOB_STORAGE_FAILED) from e
         written = 0
-        too_slow = False
-        sanity_end = time.monotonic() + min(
-            _UPLOAD_MAX_TOTAL_S,
-            max(_UPLOAD_MIN_TOTAL_S, length / _UPLOAD_SANITY_RATE_BPS))
+        started = time.monotonic()
+
+        def total_deadline(size: int) -> float:
+            return started + min(_UPLOAD_MAX_TOTAL_S,
+                                 max(_UPLOAD_MIN_TOTAL_S, size / _UPLOAD_SANITY_RATE_BPS))
+
+        def next_deadline(now: float) -> float:
+            # Give the pending block time to arrive at the minimum rate.
+            # Recheck the exact size once the final chunk arrives.
+            size = length if length is not None else min(
+                written + _UPLOAD_BLOCK, self._srv.max_upload_bytes)
+            return min(total_deadline(size), now + _UPLOAD_STALL_S)
+
         try:
             with os.fdopen(fd, "wb") as out:
-                remaining = length
-                chunk = 64 * 1024
+                # Every underlying socket read, including framing, shares this
+                # absolute deadline. Tiny chunks cannot buy extra stall time.
+                deadline = next_deadline(started)
+                self._reader.deadline = deadline
                 try:
-                    while remaining > 0:
-                        left = sanity_end - time.monotonic()
-                        if left <= 0:
-                            too_slow = True
-                            break
-                        # Each chunk that arrives earns another stall window.
-                        self._set_deadline(min(_UPLOAD_STALL_S, left))
-                        buf = self.rfile.read(min(chunk, remaining))
-                        if not buf:
-                            break
+                    for buf in self._upload_blocks(length):
+                        now = time.monotonic()
+                        if now >= deadline:
+                            raise _BudgetExceeded
                         out.write(buf)
                         written += len(buf)
-                        remaining -= len(buf)
+                        if written % _UPLOAD_BLOCK == 0:
+                            deadline = next_deadline(now)
+                            self._reader.deadline = deadline
+                    if time.monotonic() >= min(deadline, total_deadline(written)):
+                        raise _BudgetExceeded
                 finally:
                     self._set_deadline(None)
-            if remaining > 0 and too_slow:
-                raise _UploadError(
-                    HTTPStatus.REQUEST_TIMEOUT, _UPLOAD_TOO_SLOW_MSG)
-            if remaining > 0:
-                # The client left (or stalled past the socket timeout) before
-                # the declared length arrived: a partial file must not become
-                # a job.
-                raise _UploadError(
-                    HTTPStatus.BAD_REQUEST,
-                    "upload incomplete: the connection ended early")
             # Hard cap guard even when Content-Length lied about the size.
             if written > self._srv.max_upload_bytes:
                 raise _UploadError(
@@ -2471,6 +2587,8 @@ class JobRequestHandler(BaseHTTPRequestHandler):
             filename, file_start, file_end, fields = (
                 self._extract_upload_from_file(tmp_path, written, boundary))
         except _BudgetExceeded as e:
+            if length is None:
+                self._chunk_close = _UPLOAD_BLOCK, _CHUNK_CLOSE_S
             try:
                 os.unlink(tmp_path)
             except OSError:

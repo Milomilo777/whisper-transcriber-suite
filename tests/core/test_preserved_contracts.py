@@ -1,6 +1,7 @@
 """Contract repros for changes deliberately refused by the review brief."""
 import io
 import json
+from http.client import HTTPMessage
 from types import SimpleNamespace
 from urllib.error import HTTPError
 
@@ -20,7 +21,9 @@ class _Handler(httpd.JobRequestHandler):
     """Drive the actual GET/POST/auth methods with byte streams, no socket."""
     def __init__(self, method, path, throttle, navigation, password="bad", token="secret"):
         self.command, self.path = method, path
-        self.headers = {"Authorization": "Bearer " + password, "Content-Length": "2"}
+        self.headers = HTTPMessage()
+        self.headers["Authorization"] = "Bearer " + password
+        self.headers["Content-Length"] = "2"
         self.client_address = ("127.0.0.1", 0)
         self.rfile, self.wfile = io.BytesIO(b"{}"), io.BytesIO()
         self.connection = SimpleNamespace(settimeout=lambda seconds: None)

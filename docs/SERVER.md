@@ -240,7 +240,7 @@ Errors use OpenAI's envelope:
 | 400 | missing `file` or `model`, unsupported `response_format`, not multipart, or a `language` the server's English-only model cannot do (see [Security caveats](#security-caveats)) |
 | 401 | wrong or missing token (`code` is `invalid_api_key`) |
 | 403 | refused by the [browser protections](#browser-protections) (`code` is `forbidden`) |
-| 411 | upload without a `Content-Length` (chunked) |
+| 411 | upload with neither `Content-Length` nor `Transfer-Encoding: chunked` |
 | 413 | upload larger than the cap |
 | 500 | transcription failed or was cancelled |
 | 503 | job queue full, or the server is shutting down |
@@ -285,8 +285,8 @@ If Open WebUI runs in Docker, the container cannot reach the host's
 `127.0.0.1`. Start the server with `--lan` and use the computer's LAN address
 or `host.docker.internal` as `<host>`; any other host name needs a password
 (see [Browser protections](#browser-protections)). Menu labels can differ between Open
-WebUI versions. The `/v1` calls above were tested with `curl`; this page has
-not been run against a live Open WebUI.
+WebUI versions. This setup was tested with Open WebUI 0.14.3 through its
+transcription API. Browser microphone input was not tested.
 
 ## Use it from Claude Code
 
@@ -775,9 +775,10 @@ Behaviour to know:
   files remain distinct. Retry information also preserves subfolder paths
   across server restarts.
 - **Upload size cap.** A single upload is capped (`--max-upload-mb`,
-  default 512 MB, hard ceiling 4096 MB) and rejected with HTTP 413 before
-  being buffered. An upload needs a `Content-Length` (chunked uploads get
-  HTTP 411), and one that ends before that length (the client left) is
+  default 512 MB, hard ceiling 4096 MB). Multipart uploads accept either
+  `Content-Length` or `Transfer-Encoding: chunked`. The cap applies to the
+  entire multipart body after dechunking. Oversized uploads get HTTP 413.
+  An upload that ends before its declared length or final chunk is
   refused with HTTP 400 and creates no job. File names are read as UTF-8, as
   browsers send them.
 - **Link downloads are bounded.** One URL job may download at most 4 GB and

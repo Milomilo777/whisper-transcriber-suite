@@ -3,7 +3,7 @@
 * a browser sends a non-English file name as raw UTF-8 bytes in the multipart
   header; it used to be read as latin-1 and saved as mojibake;
 * a client that disconnects mid-upload must not create a job from the partial
-  file; a chunked upload (no Content-Length) gets a clear 411;
+  file; an empty chunked upload has no file part;
 * discarding a refused body has a total deadline: a client that declares a big
   length and trickles bytes cannot pin a handler thread.
 
@@ -95,7 +95,7 @@ def test_complete_upload_still_creates_a_job(tmp_path):
         assert len(srv.manager.list()) == 1
 
 
-def test_chunked_upload_gets_411(tmp_path):
+def test_empty_chunked_upload_has_no_file_part(tmp_path):
     with _RunningServer(tmp_path) as srv:
         s = _raw_post(
             srv.port,
@@ -106,7 +106,7 @@ def test_chunked_upload_gets_411(tmp_path):
             head = s.recv(200)
         finally:
             s.close()
-        assert head.startswith(b"HTTP/1.1 411"), head
+        assert head.startswith(b"HTTP/1.1 400"), head
         assert srv.manager.list() == []
 
 
