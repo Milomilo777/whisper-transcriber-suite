@@ -7,6 +7,11 @@
     "status": "machine"
   },
   "messages": {
+    "This computer cannot capture computer sound.": "This computer cannot capture computer sound.",
+    "Microphone + computer sound": "Microphone + computer sound",
+    "Me": "Me",
+    "Computer": "Computer",
+    "Both recordings are kept. Use headphones to reduce echo.": "Both recordings are kept. Use headphones to reduce echo.",
     "'Audio and video' downloads a normal video file. 'Audio' extracts just the audio track — smaller and faster if you only need the sound or plan to transcribe it.": "Volba „Zvuk a video“ stáhne běžný videosoubor. Pokud potřebujete jen zvuk nebo ho chcete přepsat, zvolte „Zvuk“. Aplikace z videa získá jen zvukovou stopu, takže soubor bude menší a stahování rychlejší.",
     "'{needle}' not found.": "„{needle}“ nebylo nalezeno.",
     "(Pause stops the download but keeps the partial file; Resume continues it)": "(Tlačítkem „Pozastavit“ přerušíte stahování a zachováte staženou část souboru. Tlačítkem „Pokračovat“ stahování obnovíte.)",

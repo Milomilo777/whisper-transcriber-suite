@@ -1,10 +1,8 @@
 # Live transcription (the Live tab)
 
-Transcribe a microphone — or whatever this computer is currently playing
-— as it happens, instead of recording a file first and transcribing it
-afterwards.
+Transcribe your microphone, computer sound, or both as you listen.
 
-Implemented in `core/live.py` (engine, Tk-free),
+Implemented in `core/live.py` and `core/live_dual.py` (Tk-free engines),
 `app/services/live_service.py` (worker plumbing) and
 `app/widgets/live_tab.py` (the tab).
 
@@ -12,7 +10,9 @@ Implemented in `core/live.py` (engine, Tk-free),
 
 1. Open the **Live** tab.
 2. Pick a **source**: *Microphone*, or *System audio (what you hear)* for
-   a meeting, a video, or a call you are listening to.
+   a meeting, a video, or a call you are listening to. On Windows, pick
+   **Microphone + computer sound** to include both sides. Live remembers
+   the selected source.
 3. Pick the **language** if you know it. Auto-detect works, but each
    chunk is only a few seconds long and detection on short audio can
    guess wrong and switch mid-session.
@@ -24,6 +24,39 @@ Implemented in `core/live.py` (engine, Tk-free),
    Unless you choose to discard it, the app tries to save any remaining
    text at exit in the download folder or the app's data folder. Check
    the log for the file location.
+
+### Recording both sides
+
+Get permission to record the call. Computer sound includes other apps
+and notifications on the default playback device. **Me** means the
+microphone, including anyone else near it. **Computer** means playback.
+Live keeps overlapping lines separate and orders them by speech start.
+Use headphones when possible. With loudspeakers, Live leaves out a
+microphone line that only repeats the playback. It keeps uncertain ones, so
+a repeated line can still appear. Speech over loud playback is kept, but
+its text is less accurate.
+
+**Save transcript…** defaults to labeled text. Choose a subtitle format
+such as SRT or VTT for timing, or JSON for editable cues with speaker
+fields. HTML includes the labels and timing without a media player.
+Saving several sessions together places each after the previous
+one. **Copy all** includes the labels.
+
+Live always keeps the two original mono WAVs in the same session folder.
+The log shows the location. Keep the clock files with the WAVs. They map
+the original samples to meeting time, including silent intervals when
+Windows delivered no playback data. A player that opens just the WAV
+will skip those intervals. Plan for about 1.4 GB over three hours with
+a 16 kHz microphone and 48 kHz output, or 2.1 GB at 48 kHz on both.
+Leave room for exports. A full drive can prevent further recording.
+
+A warning names a failed source. The other continues. If you change the
+default output or reconnect a device, stop and start a new session to
+select the new endpoint. When the speech model falls behind, Stop ends
+capture and waits for pending audio on both sides. **Discard rest** skips
+pending transcription and leaves the recordings intact.
+
+### Recording one source
 
 The app writes the session to a WAV file in its cache as you speak.
 Tick **Keep the audio** to keep that file after Stop. The log gives its
@@ -68,6 +101,11 @@ recording out of the list.
    language, then click **Transcribe**. If you select the app's watched
    folder, confirming the warning lets the watcher queue the copy
    automatically. Check **Queue** before starting another job.
+
+For a two-source session, look for **Me** and **Computer** with the same
+start time. Save a copy of each separately. Both entries open the same
+folder. The microphone is `live-session.wav`, playback is
+`live-computer.wav`, and the labeled text is in the shared journal.
 
 Recovery leaves the originals in the cache. A power cut can lose the
 last moments of sound. Text can end mid-sentence if a write was interrupted.
@@ -118,6 +156,7 @@ later timestamps may be earlier than you expect.
 | Source | Needs | Notes |
 |---|---|---|
 | Microphone | `sounddevice` | Any platform |
+| Microphone + computer sound | Both capture libraries and microphone access | Windows only |
 | System audio | `PyAudioWPatch` | **Windows only** (WASAPI loopback) |
 
 Both ship in `requirements.txt` by default (as of 2026-08-14 — see
@@ -160,7 +199,12 @@ dropping the chunk costs nothing.
 
 ### It says when it falls behind
 
-If transcription is slower than real time (a large model on a weak CPU),
+Dual mode uses a separate segmenter per source and one model worker.
+It queues ranges in the two native recordings on disk. The oldest ready
+utterance waits for any earlier speech still in progress on the other
+source. This can add a chunk of latency. See [decision 0025](DECISIONS.md).
+
+For a single source, if transcription is slower than real time (a large model on a weak CPU),
 the bounded queue drops the **oldest** pending chunk and counts it. The
 status line and the log say so.
 
@@ -212,8 +256,8 @@ win. Tuning lives in `core.live.SegmenterConfig`.
 
 - **Not a dictation tool.** Words appear per utterance, not per word.
 - **No live translation.** The transcript is in the spoken language.
-- **No speaker labels.** Diarisation needs the whole file; use the
-  Transcribe tab on the saved WAV for that.
+- **Source labels only.** To distinguish several people on one track,
+  use diarisation in the Transcribe tab on that WAV.
 - **System audio is Windows-only** — macOS and Linux have no equivalent
   loopback device without a third-party virtual audio driver.
 - **System audio may deliver no frames while nothing is playing.**

@@ -7,6 +7,11 @@
     "status": "machine"
   },
   "messages": {
+    "This computer cannot capture computer sound.": "This computer cannot capture computer sound.",
+    "Microphone + computer sound": "Microphone + computer sound",
+    "Me": "Me",
+    "Computer": "Computer",
+    "Both recordings are kept. Use headphones to reduce echo.": "Both recordings are kept. Use headphones to reduce echo.",
     "'Audio and video' downloads a normal video file. 'Audio' extracts just the audio track — smaller and faster if you only need the sound or plan to transcribe it.": "«Аудіо та відео» завантажує звичайний відеофайл. «Аудіо» видобуває лише звукову доріжку — так файл буде меншим і завантаження пройде швидше, якщо вам потрібен лише звук або ви плануєте його транскрибувати.",
     "'{needle}' not found.": "«{needle}» не знайдено.",
     "(Pause stops the download but keeps the partial file; Resume continues it)": "(«Пауза» зупиняє завантаження, але зберігає частково завантажений файл; «Продовжити» відновлює завантаження)",

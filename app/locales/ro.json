@@ -7,6 +7,11 @@
     "status": "machine"
   },
   "messages": {
+    "This computer cannot capture computer sound.": "This computer cannot capture computer sound.",
+    "Microphone + computer sound": "Microphone + computer sound",
+    "Me": "Me",
+    "Computer": "Computer",
+    "Both recordings are kept. Use headphones to reduce echo.": "Both recordings are kept. Use headphones to reduce echo.",
     "'Audio and video' downloads a normal video file. 'Audio' extracts just the audio track — smaller and faster if you only need the sound or plan to transcribe it.": "„Audio și video” descarcă un fișier video obișnuit. „Audio” extrage doar pista audio. Fișierul este mai mic și descărcarea este mai rapidă dacă aveți nevoie doar de sunet sau doriți să îl transcrieți.",
     "'{needle}' not found.": "„{needle}” nu a fost găsit.",
     "(Pause stops the download but keeps the partial file; Resume continues it)": "(„Pauză” oprește descărcarea și păstrează fișierul descărcat parțial. Apăsați „Reluați” pentru a continua descărcarea.)",

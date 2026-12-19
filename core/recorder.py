@@ -385,6 +385,8 @@ class Recorder:
     #: :meth:`stop` can abort a read that does not return on its own.
     _stream: Any = field(default=None, repr=False)
     last_error: Optional[str] = None
+    #: Optional endpoint check on the loopback thread, including silent polls.
+    check_output: Callable[[], None] | None = field(default=None, repr=False, kw_only=True)
     #: Elapsed time since the last loopback packet, on the capture thread.
     on_idle: Optional[Callable[[float], None]] = field(default=None, repr=False, kw_only=True)
     # Live owns its own lease until the transcript is safe. A standalone
@@ -826,6 +828,8 @@ class Recorder:
                     while not self._stop_event.is_set() and not self.startup_cancel.is_set():
                         # Even silent speakers produce regular polls.
                         self._capture_tick()
+                        if self.check_output is not None:
+                            self.check_output()
                         available = stream.get_read_available()
                         if available <= 0:
                             if idle_sink is not None and last_packet_at is not None:

@@ -7,6 +7,11 @@
     "status": "machine"
   },
   "messages": {
+    "This computer cannot capture computer sound.": "This computer cannot capture computer sound.",
+    "Microphone + computer sound": "Microphone + computer sound",
+    "Me": "Me",
+    "Computer": "Computer",
+    "Both recordings are kept. Use headphones to reduce echo.": "Both recordings are kept. Use headphones to reduce echo.",
     "'Audio and video' downloads a normal video file. 'Audio' extracts just the audio track — smaller and faster if you only need the sound or plan to transcribe it.": "« Audio et vidéo » télécharge un fichier vidéo normal. « Audio » extrait uniquement la piste audio — plus léger et plus rapide si vous n'avez besoin que du son ou comptez le transcrire.",
     "'{needle}' not found.": "« {needle} » introuvable.",
     "(Pause stops the download but keeps the partial file; Resume continues it)": "(« Pause » suspend le téléchargement et conserve le fichier partiel. Cliquez sur « Reprendre » pour continuer.)",

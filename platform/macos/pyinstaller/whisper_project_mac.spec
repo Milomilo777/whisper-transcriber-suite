@@ -512,6 +512,8 @@ a = Analysis(
         'core.search',
         'core.denoise',
         'core.live',
+        'core.live_dual',
+        'core.live_echo',
         'core.separator',
         'core.voiceprint',
         'core.synthetic_audio',

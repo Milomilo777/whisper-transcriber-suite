@@ -7,6 +7,11 @@
     "status": "machine"
   },
   "messages": {
+    "This computer cannot capture computer sound.": "This computer cannot capture computer sound.",
+    "Microphone + computer sound": "Microphone + computer sound",
+    "Me": "Me",
+    "Computer": "Computer",
+    "Both recordings are kept. Use headphones to reduce echo.": "Both recordings are kept. Use headphones to reduce echo.",
     "'Audio and video' downloads a normal video file. 'Audio' extracts just the audio track — smaller and faster if you only need the sound or plan to transcribe it.": "„Аудио и видео“ преузима обичну видео-датотеку. Ако вам треба само звук или планирате да га транскрибујете, изаберите „Аудио“. Тако се издваја само звучни запис, па је датотека мања, а обрада бржа.",
     "'{needle}' not found.": "„{needle}“ није пронађено.",
     "(Pause stops the download but keeps the partial file; Resume continues it)": "(Дугметом „Пауза“ заустављате преузимање и задржавате већ преузети део датотеке. Да бисте наставили преузимање, кликните на „Настави“.)",

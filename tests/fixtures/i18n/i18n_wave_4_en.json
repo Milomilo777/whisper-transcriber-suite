@@ -4367,6 +4367,10 @@
    "System audio (what you hear)"
   ],
   [
+   ".!frame7.!labelframe.!combobox:values",
+   "Microphone + computer sound"
+  ],
+  [
    ".!frame7.!labelframe.!label2",
    "Device:"
   ],
@@ -5281,6 +5285,10 @@
   [
    ".!frame7.!labelframe.!combobox:values",
    "System audio (what you hear)"
+  ],
+  [
+   ".!frame7.!labelframe.!combobox:values",
+   "Microphone + computer sound"
   ],
   [
    ".!frame7.!labelframe.!label2",

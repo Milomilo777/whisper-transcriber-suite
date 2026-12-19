@@ -37,7 +37,7 @@ from app import mac_permissions
 from app.dialogs import viewer_exports
 from app.dialogs.mac_permission import show_mic_notice
 from app.dpi import scaled
-from app.i18n import N_, _, ngettext, pgettext, translate
+from app.i18n import N_, _, ngettext, pgettext, plain, translate
 from app.model_text import localize_size_text
 from app.theme import script_fonts, tokens
 from app.widgets.error_dialog import show_error
@@ -54,6 +54,8 @@ _POLL_MS = 200
 # Stored in live_source_var in English (compared below); the combobox shows them translated.
 _SOURCE_MIC = N_("Microphone")
 _SOURCE_SYSTEM = N_("System audio (what you hear)")
+_SOURCE_DUAL = N_("Microphone + computer sound")
+_SOURCE_MODES = {_SOURCE_MIC: "mic", _SOURCE_SYSTEM: "loopback", _SOURCE_DUAL: "dual"}
 # The device list's first entry; not a device name, so it is translated where it is shown.
 _DEFAULT_DEVICE = N_("Default input device")
 
@@ -592,7 +594,10 @@ def _recording_label(item: recording_recovery.Recording) -> str:
         minutes, tenths = divmod(round(item.seconds * 10), 600)
         hours, minutes = divmod(minutes, 60)
         length = f"{hours}:{minutes:02}:{tenths // 10:02}.{tenths % 10}"
-    return f"{date}  ·  {length}" + ("  ·  " + _("Transcript") if item.has_text else "")
+    side = {"mic": _("Me"), "loopback": _("Computer")}.get(getattr(item, "source", ""), "")
+    return (f"{side}  ·  " if side else "") + f"{date}  ·  {length}" + (
+        "  ·  " + _("Transcript") if item.has_text else ""
+    )
 
 
 class _InterruptedRecordings:
@@ -827,11 +832,12 @@ def _open_microphone_settings(app: Any) -> None:
 
 def build_live_tab(app: Any, parent: Any) -> None:
     """Construct the Live tab onto ``parent`` and wire it to ``app``."""
-    from core import live as _live
-
     app.live_session = None
     app.live_transcriber = None
     app.live_lines = []
+    app._live_segments = []
+    app._live_offset = 0.0
+    app._live_dual_dirs = set()
     #: len(live_lines) at the last save; more lines = unsaved text.
     app._live_saved_count = 0
     #: Stopped sessions whose audio + text journal wait for the transcript to
@@ -882,18 +888,15 @@ def build_live_tab(app: Any, parent: Any) -> None:
     app.live_recovery = _InterruptedRecordings(app, src)
 
     ttk.Label(src, text=_("Source:")).grid(row=0, column=0, sticky="e", padx=8, pady=6)
-    sources = [_SOURCE_MIC]
-    if _live.is_available("loopback"):
-        sources.append(_SOURCE_SYSTEM)
-    source_labels = {value: translate(value) for value in sources}
+    source_labels = {value: translate(value) for value in _SOURCE_MODES}
     app.live_source_combo = ttk.Combobox(
         src, textvariable=translated_choice_var(src, app.live_source_var, source_labels),
-        values=list(source_labels.values()),
-        state="readonly", width=32,
+        state="readonly", width=36,
     )
+    _refresh_sources(app)
     app.live_source_combo.grid(row=0, column=1, sticky="w", padx=8, pady=6)
     app.live_source_combo.bind(
-        "<<ComboboxSelected>>", lambda _e: _sync_device_state(app)
+        "<<ComboboxSelected>>", lambda _e: _source_changed(app)
     )
 
     if sys.platform == "win32" or distribution.is_store_build():
@@ -1045,12 +1048,8 @@ def build_live_tab(app: Any, parent: Any) -> None:
                command=lambda: _copy(app)).pack(side="left", padx=(8, 0))
     ttk.Button(actions, text=pgettext("button", "Clear"),
                command=lambda: _clear(app)).pack(side="left", padx=(8, 0))
-    ttk.Label(
-        actions,
-        text=(_("Uses its own copy of the speech model while listening, "
-                "separate from the Transcribe queue.")),
-        foreground=tokens.themed(tokens.TEXT_MUTED),
-    ).pack(side="right")
+    app.live_source_hint = ttk.Label(actions, foreground=tokens.themed(tokens.TEXT_MUTED))
+    app.live_source_hint.pack(side="right")
 
     _refresh_devices(app)
     _sync_device_state(app)
@@ -1125,6 +1124,9 @@ def _rescan_devices(app: Any) -> None:
             app.live_start_btn.configure(state="normal")
         if result[0] is not None:
             _apply_devices(app, result[0])
+        if hasattr(app, "live_source_combo"):
+            _refresh_sources(app)
+            _sync_device_state(app)
 
     try:
         threading.Thread(target=worker, name="live-rescan", daemon=True).start()
@@ -1134,13 +1136,58 @@ def _rescan_devices(app: Any) -> None:
     settle()
 
 
+def _refresh_sources(app: Any) -> None:
+    """Recheck Windows access after returning from the privacy settings."""
+    from core import live as _live
+
+    sources = [_SOURCE_MIC]
+    if _live.is_available("loopback"):
+        sources.append(_SOURCE_SYSTEM)
+    if _live.is_available("dual") and not _windows_mic_blocked():
+        sources.append(_SOURCE_DUAL)
+    app._live_dual_available = _SOURCE_DUAL in sources
+    app._live_system_available = _SOURCE_SYSTEM in sources
+    app.live_source_combo.configure(values=[translate(key) for key in sources])
+    app.live_source_var.set(next(
+        (s for s in sources if _SOURCE_MODES[s] == app.app_config.get("live_source")), _SOURCE_MIC,
+    ))
+
+
+def _source_changed(app: Any) -> None:
+    from core.config import save_config
+
+    _sync_device_state(app)
+    mode = _SOURCE_MODES[app.live_source_var.get()]
+    if mode != app.app_config.get("live_source"):
+        app.app_config["live_source"] = mode
+        try:
+            save_config(app.app_config)
+        except Exception:
+            logger.exception("Could not save the Live audio source")
+
+
 def _sync_device_state(app: Any) -> None:
     """The device picker only applies to microphone capture."""
     try:
-        is_mic = app.live_source_var.get() == _SOURCE_MIC
+        source = app.live_source_var.get()
         app.live_device_combo.configure(
-            state=("readonly" if is_mic else "disabled")
+            state=("disabled" if source == _SOURCE_SYSTEM else "readonly")
         )
+        if not hasattr(app, "live_source_hint"):
+            return
+        dual = source == _SOURCE_DUAL
+        app.live_keep_check.configure(state="disabled" if dual else "normal")
+        app.live_keep_var.set(dual or bool(app.app_config.get("live_keep_recording", False)))
+        if dual:
+            hint = _("Both recordings are kept. Use headphones to reduce echo.")
+        elif not app._live_system_available:
+            hint = _("This computer cannot capture computer sound.")
+        elif not app._live_dual_available:
+            hint = _("This computer cannot capture microphone audio yet.")
+        else:
+            hint = _("Uses its own copy of the speech model while listening, "
+                     "separate from the Transcribe queue.")
+        app.live_source_hint.configure(text=hint)
     except Exception:  # noqa: BLE001
         logger.debug("Could not sync the device picker", exc_info=True)
 
@@ -1238,13 +1285,13 @@ def _start(app: Any) -> None:
             or getattr(app, "_live_scanning", False)):
         return
     source = app.live_source_var.get()
-    mode = "loopback" if source == _SOURCE_SYSTEM else "mic"
+    mode = _SOURCE_MODES.get(source, "mic")
     if mode == "mic" and _windows_mic_blocked():
         message = translate(_WINDOWS_BLOCKED)
         app.live_status_var.set(message)
         show_error(app, _("Microphone access"), message)
         return
-    if mode == "mic" and hasattr(app, "live_device_keys") and not app.live_device_var.get():
+    if mode != "loopback" and hasattr(app, "live_device_keys") and not app.live_device_var.get():
         app.live_device_combo.focus_set()
         app.live_device_combo.event_generate("<Down>")
         return
@@ -1269,6 +1316,9 @@ def _start_session(app: Any, mode: str) -> None:
     if getattr(app, "live_gap_label", None) is not None:
         try:
             app.live_gap_label.grid_remove()
+            if getattr(app, "_live_source_warning", ""):
+                app.live_gap_label.configure(text=_("Some audio may be missing from this recording."))
+                app._live_source_warning = ""
         except tk.TclError:
             logger.debug("Could not hide the Live recording warning", exc_info=True)
     app._live_cancel_pending = False
@@ -1280,11 +1330,19 @@ def _start_session(app: Any, mode: str) -> None:
 
     language = _selected_language_code(app)
     model_snapshot = dict(app.app_config)
-    device_index = _selected_device_index(app) if mode == "mic" else None
+    device_index = _selected_device_index(app) if mode != "loopback" else None
     expected_mic = (getattr(app, "live_device_keys", {}).get(app.live_device_var.get())
                     if device_index is not None else None)
     work_dir = _live.session_work_dir()
-    keep = _keep_recording(app)
+    keep = mode == "dual" or _keep_recording(app)
+    factory: Callable[..., Any] = _live.LiveSession
+    if mode == "dual":
+        from functools import partial
+        from core.live_dual import DualSession
+
+        factory = partial(DualSession, labels=(plain(_("Me")), plain(_("Computer"))))
+        app._live_dual_dirs.add(work_dir)
+    app._live_offset = max((seg["end"] for seg in getattr(app, "_live_segments", [])), default=0.0)
     viz = getattr(app, "live_visualizer", None)
     startup = app._live_startup = _LiveStartup()
     startup.recording_path = os.path.join(work_dir, "live-session.wav")
@@ -1346,7 +1404,7 @@ def _start_session(app: Any, mode: str) -> None:
                 transcriber.start(wait_ready=False)
             transcriber.wait_ready()
             decoder = transcriber
-            session = _live.LiveSession(
+            session = factory(
                 transcribe_chunk=lambda path: decoder.transcribe_chunk(path, defer_language=True),
                 on_result=lambda result: decoder.accept_language(result),
                 work_dir=work_dir,
@@ -1776,7 +1834,7 @@ def _discard_rest(app: Any, session: Any, transcriber: Any) -> None:
 def _finish_recording(session: Any, keep: bool) -> str:
     """Delete the session's audio unless kept; returns the kept path."""
     try:
-        session.keep_recording = keep
+        session.keep_recording = keep or getattr(session, "mode", "") == "dual"
         return str(session.finish_recording() or "")
     except Exception:  # noqa: BLE001
         logger.exception("Cleaning up the live recording failed")
@@ -2024,8 +2082,17 @@ def _show_capture_gap(app: Any, session: Any) -> None:
     # Stop, outside the transcript and independent of the event queue.
     label = getattr(app, "live_gap_label", None)
     try:
-        if label is not None and getattr(session, "gap_detected", False) and not label.winfo_manager():
-            label.grid(row=1, column=0, sticky="w", padx=8, pady=(0, 6))
+        warning = getattr(session, "source_warning", "")
+        if label is not None and (warning or getattr(session, "gap_detected", False)):
+            if isinstance(warning, str) and warning != getattr(app, "_live_source_warning", ""):
+                label.configure(text=warning or _("Some audio may be missing from this recording."))
+                app._live_source_warning = warning
+            if not label.winfo_manager():
+                label.grid(row=1, column=0, sticky="w", padx=8, pady=(0, 6))
+        elif label is not None and session is not None and getattr(app, "_live_source_warning", ""):
+            label.grid_remove()
+            app._live_source_warning = ""
+            label.configure(text=_("Some audio may be missing from this recording."))
     except tk.TclError:
         logger.debug("Could not display the Live recording warning", exc_info=True)
 
@@ -2113,6 +2180,14 @@ def _poll_once(app: Any) -> int:
         try:
             if ev.kind == "text":
                 _append_line(app, ev.text)
+                segments = getattr(app, "_live_segments", None)
+                if ev.text and segments is not None:
+                    offset = app._live_offset
+                    segments.append({
+                        "speaker": getattr(ev, "speaker", ""),
+                        "text": replace_lone_surrogates(getattr(ev, "raw_text", "") or ev.text),
+                        "start": offset + ev.start, "end": offset + ev.end,
+                    })
                 acknowledge = getattr(session, "text_reported", None)
                 if callable(acknowledge):
                     acknowledge()
@@ -2195,7 +2270,7 @@ def _save_revision(path: str) -> tuple[int, int, viewer_exports.FileStamp] | Non
 
 
 def _save_text_atomically(
-    path: str, text: str, *, autosave: bool = False,
+    path: str, text: str | bytes, *, autosave: bool = False,
     previous: tuple[int, int, viewer_exports.FileStamp] | None = None,
 ) -> str:
     """Publish synced text. Only a manual Save may replace the chosen name."""
@@ -2206,10 +2281,16 @@ def _save_text_atomically(
     try:
         from core._checkpoint import _strict_sync
 
-        with open(staged, "x", encoding="utf-8", errors="replace") as fp:
-            created = True
-            fp.write(text)
-            _strict_sync(fp)
+        if isinstance(text, bytes):
+            with open(staged, "xb") as binary:
+                created = True
+                binary.write(text)
+                _strict_sync(binary)
+        else:
+            with open(staged, "x", encoding="utf-8", errors="replace") as fp:
+                created = True
+                fp.write(text)
+                _strict_sync(fp)
         if autosave or previous is None:
             from core.paths import publish_new_file
 
@@ -2296,6 +2377,22 @@ def _reserve_save_target(app: Any, path: str) -> list[tuple[Any, str]]:
     return reservations
 
 
+def _check_dual_target(app: Any, owners: list[Any], path: str) -> None:
+    """Protect both native tracks and their clocks, even after a previous Save."""
+    folders = set(getattr(app, "_live_dual_dirs", ()))
+    folders.update(s.work_dir for s in owners if getattr(s, "mode", "") == "dual")
+    target = Path(path)
+    for folder in folders:
+        for name in (recording_recovery.LIVE_AUDIO, recording_recovery.COMPUTER_AUDIO,
+                     recording_recovery.MARKER, "live-mic.clock", "live-loopback.clock"):
+            artifact = Path(folder) / name
+            try:
+                if target.resolve() == artifact.resolve() or target.samefile(artifact):
+                    raise OSError("Choose a different filename. This file belongs to a live recording.")
+            except FileNotFoundError:
+                continue
+
+
 def _save(app: Any) -> bool:
     """Ask for a file and save the transcript. True once it is on disk."""
     body = _transcript_text(app)
@@ -2308,10 +2405,19 @@ def _save(app: Any) -> bool:
         show_error(app, _("Nothing to save"),
                    _("The live transcript is empty."))
         return False
+    # Keep the pre-dialog snapshot intact, including when Clear or another
+    # session runs inside the platform's nested file-dialog loop.
+    segments = list(getattr(app, "_live_segments", []))
+    exports: dict[str, str] = {}
+    if len(segments) == count and any(seg["speaker"] for seg in segments):
+        exports = {suffix: fmt for fmt, suffix in viewer_exports.SIBLING_FILES if suffix != ".txt"}
+        exports.update({".json": "json", ".pdf": "pdf", ".html": "html"})
     path = filedialog.asksaveasfilename(
         parent=app, title=_("Save live transcript"),
         defaultextension=".txt",
-        filetypes=[(_("Text file"), "*.txt"), (_("All files"), "*.*")],
+        filetypes=[(_("Text file"), "*.txt"),
+                   *((fmt.upper(), "*" + suffix) for suffix, fmt in exports.items()),
+                   (_("All files"), "*.*")],
         initialfile="live-transcript.txt",
     )
     if not path:
@@ -2324,6 +2430,7 @@ def _save(app: Any) -> bool:
 
         owners = [getattr(app, "live_session", None)]
         owners.extend(s for s, _ in getattr(app, "_live_held", []) or [])
+        _check_dual_target(app, owners, path)
         writers = [chunk for owner in owners if isinstance(owner, LiveSession)
                    and (chunk := owner.pending_chunk) is not None]
         unstable_chunk = False
@@ -2369,8 +2476,17 @@ def _save(app: Any) -> bool:
             separate = getattr(session, "separate_journal", None)
             if callable(separate):
                 separate(path)
-        _save_text_atomically(path, body + "\n", previous=previous)
-    except OSError as e:
+        fmt = next((fmt for suffix, fmt in exports.items() if path.lower().endswith(suffix)), None)
+        # No single media file represents the shared timeline. Resolving
+        # a placeholder relative name would also expose the working folder.
+        if fmt == "html":
+            from core.writers.html_transcript import build_page
+
+            output = build_page(segments, audio_href=None).encode("utf-8")
+        else:
+            output = viewer_exports.render_bytes(fmt, segments, "") if fmt else body + "\n"
+        _save_text_atomically(path, output, previous=previous)
+    except Exception as e:
         for session, reserved_path in reservations:
             session.unprotect_path(reserved_path)
         show_error(app, _("Could not save the transcript"),
@@ -2492,6 +2608,8 @@ def _clear(app: Any) -> None:
             logger.debug("Could not log the kept session", exc_info=True)
     app._live_held = []
     app.live_lines = []
+    app._live_segments = []
+    app._live_offset = 0.0
     app._live_saved_count = 0
     try:
         app.live_text.delete("1.0", "end")

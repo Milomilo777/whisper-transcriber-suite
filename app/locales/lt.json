@@ -7,6 +7,11 @@
     "status": "machine"
   },
   "messages": {
+    "This computer cannot capture computer sound.": "This computer cannot capture computer sound.",
+    "Microphone + computer sound": "Microphone + computer sound",
+    "Me": "Me",
+    "Computer": "Computer",
+    "Both recordings are kept. Use headphones to reduce echo.": "Both recordings are kept. Use headphones to reduce echo.",
     "'Audio and video' downloads a normal video file. 'Audio' extracts just the audio track — smaller and faster if you only need the sound or plan to transcribe it.": "Pasirinkus „Garsas ir vaizdas“ atsisiunčiamas įprastas vaizdo failas. Jei reikia tik garso arba ketinate jį transkribuoti, pasirinkite „Garsas“. Išskiriamas tik garso takelis, todėl failas mažesnis ir atsisiunčiamas greičiau.",
     "'{needle}' not found.": "„{needle}“ nerasta.",
     "(Pause stops the download but keeps the partial file; Resume continues it)": "(Pasirinkus „Pristabdyti“ atsisiuntimas sustabdomas, o iš dalies atsisiųstas failas išsaugomas. Norėdami tęsti, pasirinkite „Tęsti“.)",

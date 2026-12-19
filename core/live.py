@@ -410,6 +410,8 @@ class LiveEvent:
     end: float = 0.0
     language: str = ""
     detail: str = ""
+    speaker: str = ""
+    raw_text: str = ""
 
 
 # --------------------------------------------------------------- session
@@ -885,7 +887,9 @@ class LiveSession:
             return ""
         # Failed or cancelled before Windows opened the microphone. Only
         # retire the exact empty reservation, never a partial take.
-        if (own_audio and recording is not None and self._recording_identity is not None
+        # In dual mode a failed microphone can still have a complete peer.
+        if (self.mode != "dual" and own_audio and recording is not None
+                and self._recording_identity is not None
                 and getattr(self._recorder, "mic_opened_at", 0.0) is None
                 and _same_version(self._recording_identity, recording)):
             self._remove_own(self.recording_path)
@@ -1111,10 +1115,19 @@ class LiveSession:
         text, language = _result_text(result)
         if not text:
             return
+        self._publish_text(result, text, language, start_s, len(pcm))
+
+    def _publish_text(self, result: Any, text: str, language: str, start_s: float,
+                      size: int, speaker: str = "", *, journaled: bool = False) -> None:
+        raw = text
+        if speaker:
+            raw = " ".join(text.splitlines()).strip()
+            text = f"{speaker}: {raw}"
         # Save first, report second: the words reach the journal file
         # before the UI can show them.
-        self._text_events += 1
-        self._journal(text)
+        if not journaled:
+            self._text_events += 1
+            self._journal(text)
         if self.on_result is not None and isinstance(result, dict):
             try:
                 self.on_result(result)
@@ -1124,7 +1137,8 @@ class LiveSession:
             kind="text",
             text=text,
             start=start_s,
-            end=start_s + (len(pcm) / float(self.config.bytes_per_second())),
+            end=start_s + (size / float(self.config.bytes_per_second())),
+            speaker=speaker, raw_text=raw if speaker else "",
             language=language,
         ))
 
@@ -1474,10 +1488,14 @@ def _result_text(result: Any) -> tuple[str, str]:
 
 
 def is_available(mode: str = "mic") -> bool:
+    if mode == "dual":
+        return _rec.mic_available() and _rec.loopback_available()
     return _rec.loopback_available() if mode == "loopback" else _rec.mic_available()
 
 
 def availability_reason(mode: str = "mic") -> str:
+    if mode == "dual":
+        return " ".join(filter(None, (availability_reason("mic"), availability_reason("loopback"))))
     if mode == "loopback":
         return _rec.loopback_availability_reason()
     return _rec.mic_availability_reason()

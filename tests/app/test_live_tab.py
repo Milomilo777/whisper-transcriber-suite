@@ -1479,3 +1479,105 @@ def test_exit_removes_the_audio_when_the_user_threw_the_text_away(built, monkeyp
     built._live_exit_discard = True
     live_tab.stop_live_session(built)
     assert keep_flags == [False]
+
+
+def test_dual_choice_keep_and_persistence(app, root, monkeypatch):
+    from core import config, live
+
+    saved = []
+    monkeypatch.setattr(config, "save_config", lambda cfg: saved.append(dict(cfg)))
+    monkeypatch.setattr(live, "is_available", lambda mode: True)
+    monkeypatch.setattr(live, "list_input_devices", lambda: [])
+    monkeypatch.setattr(live_tab, "_windows_mic_blocked", lambda: False)
+    app.app_config["live_source"] = "dual"
+    live_tab.build_live_tab(app, ttk.Frame(root))
+    assert app.live_source_combo.get() == "Microphone + computer sound"
+    assert app.live_device_combo.instate(["readonly"])
+    assert app.live_keep_check.instate(["disabled", "selected"])
+    assert "headphones" in app.live_source_hint.cget("text").lower()
+    for index, mode in [(1, "loopback"), (0, "mic"), (2, "dual")]:
+        app.live_source_combo.current(index)
+        app.live_source_combo.event_generate("<<ComboboxSelected>>")
+        _update(root)
+        assert saved[-1]["live_source"] == mode
+        assert app.live_keep_var.get() is (mode == "dual")
+        assert not saved[-1].get("live_keep_recording")
+
+
+def test_dual_unavailable_falls_back_without_recording(app, root, monkeypatch):
+    from core import live
+
+    app.app_config["live_source"] = "dual"
+    monkeypatch.setattr(live, "is_available", lambda mode: mode == "mic")
+    monkeypatch.setattr(live, "list_input_devices", lambda: [])
+    live_tab.build_live_tab(app, ttk.Frame(root))
+    assert app.live_source_combo.get() == "Microphone"
+    assert "computer sound" in app.live_source_hint.cget("text").lower()
+    assert app.app_config["live_source"] == "dual"
+
+
+def test_dual_warning_and_exports(built, monkeypatch, tmp_path):
+    import json
+
+    raw = "می‌دانم نعم 中文 ไทย tiếng Việt"
+    events = [types.SimpleNamespace(kind="text", speaker=name, raw_text=raw,
+                                    text=f"{name}: {raw}", start=1.25, end=3)
+              for name in ("Computer", "Me")]
+    built.live_session = _fake_session(events)
+    built.live_session.source_warning = "Computer stopped"
+    live_tab._show_capture_gap(built, built.live_session)
+    assert "Computer" in built.live_gap_label.cget("text")
+    built.live_session.source_warning = ""
+    built.live_session.gap_detected = True
+    live_tab._show_capture_gap(built, built.live_session)
+    assert "Some audio may be missing" in built.live_gap_label.cget("text")
+    assert live_tab._poll_once(built) == 2
+    for suffix in ("txt", "srt", "vtt", "json", "ass", "tsv", "md", "eaf", "otr", "lrc", "inqscr"):
+        target = tmp_path / ("تماس." + suffix)
+        monkeypatch.setattr(live_tab.filedialog, "asksaveasfilename", lambda **kw: str(target))
+        assert live_tab._save(built)
+        content = target.read_text(encoding="utf-8")
+        assert "Computer" in content and "Me" in content
+        assert "live-session.wav" not in content and "MEDIA_DESCRIPTOR" not in content
+        if suffix == "json":
+            items = json.loads(content)
+            assert [s["speaker"] for s in items] == ["Computer", "Me"]
+            assert [s["text"] for s in items] == [raw, raw]
+        if suffix == "srt":
+            assert content.count("00:00:01,250 --> 00:00:03,000") == 2
+            assert content.count(raw) == 2
+    live_tab._clear(built)
+    assert not built._live_segments
+
+
+def test_dual_save_cannot_replace_audio_or_clocks(built, monkeypatch, tmp_path):
+    from core import recording_recovery
+
+    monkeypatch.setattr(live_tab, "show_error", lambda *a, **kw: None)
+    built.live_lines = ["Me: hello"]
+    built.live_session = types.SimpleNamespace(mode="dual", work_dir=str(tmp_path))
+    for name in ("live-session.wav", "live-computer.wav", "live-mic.clock",
+                 "live-loopback.clock", recording_recovery.MARKER):
+        target = tmp_path / name
+        target.write_bytes(b"keep")
+        alias = tmp_path / (name + ".txt")
+        alias.hardlink_to(target)
+        for choice in (target, alias):
+            monkeypatch.setattr(live_tab.filedialog, "asksaveasfilename", lambda **kw: str(choice))
+            assert not live_tab._save(built)
+            assert choice.read_bytes() == b"keep"
+
+
+def test_permission_refresh_keeps_saved_dual_preference(built, monkeypatch):
+    from core import live
+
+    built.app_config["live_source"] = "dual"
+    monkeypatch.setattr(live, "is_available", lambda mode: True)
+    for denied in (True, False, True):
+        monkeypatch.setattr(live_tab, "_windows_mic_blocked", lambda: denied)
+        live_tab._refresh_sources(built)
+        assert ("Microphone + computer sound" in built.live_source_combo["values"]) != denied
+        assert built.live_source_combo.get() == (
+            "Microphone" if denied else "Microphone + computer sound"
+        )
+        assert built.app_config["live_source"] == "dual"

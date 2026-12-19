@@ -154,6 +154,8 @@
         "core.language_models",
         "core.language_prior",
         "core.live",
+        "core.live_dual",
+        "core.live_echo",
         "core.live_model",
         "core.llama_runtime",
         "core.llm",

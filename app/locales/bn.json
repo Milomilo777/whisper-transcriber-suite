@@ -7,6 +7,11 @@
     "status": "machine"
   },
   "messages": {
+    "This computer cannot capture computer sound.": "This computer cannot capture computer sound.",
+    "Microphone + computer sound": "Microphone + computer sound",
+    "Me": "Me",
+    "Computer": "Computer",
+    "Both recordings are kept. Use headphones to reduce echo.": "Both recordings are kept. Use headphones to reduce echo.",
     "'Audio and video' downloads a normal video file. 'Audio' extracts just the audio track — smaller and faster if you only need the sound or plan to transcribe it.": "‘অডিও এবং ভিডিও’ একটি সাধারণ ভিডিও ফাইল ডাউনলোড করে। ‘অডিও’ শুধু অডিও ট্র্যাকটি বের করে — শুধু শব্দ দরকার হলে বা ট্রান্সক্রাইব করতে চাইলে এটি ছোট ও দ্রুত।",
     "'{needle}' not found.": "‘{needle}’ পাওয়া যায়নি।",
     "(Pause stops the download but keeps the partial file; Resume continues it)": "(‘বিরতি দিন’ চাপলে ডাউনলোড থামে এবং আংশিক ফাইলটি থেকে যায়। ‘চালিয়ে যান’ চাপলে যেখানে থেমেছিল সেখান থেকেই ডাউনলোড চলতে থাকে।)",

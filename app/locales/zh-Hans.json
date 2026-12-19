@@ -7,6 +7,11 @@
     "status": "machine"
   },
   "messages": {
+    "This computer cannot capture computer sound.": "This computer cannot capture computer sound.",
+    "Microphone + computer sound": "Microphone + computer sound",
+    "Me": "Me",
+    "Computer": "Computer",
+    "Both recordings are kept. Use headphones to reduce echo.": "Both recordings are kept. Use headphones to reduce echo.",
     "'Audio and video' downloads a normal video file. 'Audio' extracts just the audio track — smaller and faster if you only need the sound or plan to transcribe it.": "“音频和视频”会下载普通视频文件。“音频”只提取音轨——如果只需要声音或打算转录，它更小、更快。",
     "'{needle}' not found.": "未找到“{needle}”。",
     "(Pause stops the download but keeps the partial file; Resume continues it)": "（“暂停”会停止下载但保留未完成的文件；“继续”会接着下载）",

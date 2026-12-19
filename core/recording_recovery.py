@@ -19,7 +19,10 @@ logger = logging.getLogger(__name__)
 
 MARKER = ".recording"
 LIVE_AUDIO = "live-session.wav"
+COMPUTER_AUDIO = "live-computer.wav"
 JOURNAL = "live-journal.txt"
+# "dual\n" plus two decimal 128-bit file IDs separated by a newline.
+_MARKER_LIMIT = 84
 # The RIFF length includes 36 bytes before the mono PCM16 samples.
 MAX_PCM_BYTES = (0xFFFFFFFF - 36) & ~1
 _ReportError = Callable[[OSError], None]
@@ -74,9 +77,14 @@ def _info(path: Path, *, directory: bool = False) -> os.stat_result:
 class CaptureLease:
     """One new folder per capture. Only its creator can retire the marker."""
 
-    def __init__(self, audio: Path):
+    def __init__(self, audio: Path, *, dual: bool = False):
         self.path = audio.with_name(MARKER)
-        if os.path.lexists(audio) or os.path.lexists(audio.with_name(JOURNAL)):
+        self.computer_stamp: os.stat_result | None = None
+        computer = audio.with_name(COMPUTER_AUDIO)
+        if dual and audio.name != LIVE_AUDIO:
+            raise ValueError("Dual capture requires a Live recording")
+        if (os.path.lexists(audio) or os.path.lexists(audio.with_name(JOURNAL))
+                or (dual and os.path.lexists(computer))):
             raise FileExistsError(str(audio.parent))
         stream = self.path.open("x+b")
         try:
@@ -85,7 +93,13 @@ class CaptureLease:
             # file ID across restarts, even if another WAV takes its name.
             with audio.open("xb") as recording:
                 self.audio_stamp = os.fstat(recording.fileno())
-            stream.write(f"{audio.name}\n{self.audio_stamp.st_ino}".encode("ascii"))
+            if dual:
+                with computer.open("xb") as recording:
+                    self.computer_stamp = os.fstat(recording.fileno())
+                marker = f"dual\n{self.audio_stamp.st_ino}\n{self.computer_stamp.st_ino}"
+            else:
+                marker = f"{audio.name}\n{self.audio_stamp.st_ino}"
+            stream.write(marker.encode("ascii"))
             _flush_to_disk(stream)
             for folder in (audio.parent, audio.parent.parent, audio.parent.parent.parent):
                 sync_directory(folder)
@@ -125,13 +139,13 @@ class CaptureLease:
 
 
 @contextmanager
-def _claim(folder: Path) -> Iterator[tuple[Path, os.stat_result, int]]:
+def _claim(folder: Path) -> Iterator[tuple[dict[str, tuple[Path, int]], os.stat_result]]:
     """Recheck the lock on every action and hold it for the entire read."""
     _info(folder.parent, directory=True)
     _info(folder, directory=True)
     path = folder / MARKER
     info = _info(path)
-    if not 0 < info.st_size <= 64:
+    if not 0 < info.st_size <= _MARKER_LIMIT:
         raise OSError("No unfinished recording")
     # Some network filesystems need a writable handle for an exclusive
     # flock. A local read-only volume can still support the same lock.
@@ -149,15 +163,25 @@ def _claim(folder: Path) -> Iterator[tuple[Path, os.stat_result, int]]:
         current = os.fstat(stream.fileno())
         if not os.path.samestat(info, current) or not os.path.samestat(current, _info(path)):
             raise OSError("Recording changed")
-        name, _, inode = stream.read(65).partition(b"\n")
-        if not inode.isdigit():
+        raw = stream.read(_MARKER_LIMIT + 1)
+        name, _, inode = raw.partition(b"\n")
+        if folder.parent.name == "live" and name == b"dual":
+            mic, _, computer = inode.partition(b"\n")
+            if not (mic.isdigit() and computer.isdigit() and max(len(mic), len(computer)) <= 39):
+                raise OSError("Invalid dual recording identity")
+            yield {
+                "mic": (folder / LIVE_AUDIO, int(mic)),
+                "loopback": (folder / COMPUTER_AUDIO, int(computer)),
+            }, current
+            return
+        if len(raw) > 64 or not inode.isdigit():
             raise OSError("Invalid recording identity")
         if folder.parent.name == "live":
             if name != LIVE_AUDIO.encode("ascii"):
                 raise OSError("Invalid live recording")
         elif folder.parent.name != "voice_clone" or not re.fullmatch(rb"sample_[0-9]+\.wav", name):
             raise OSError("Invalid reference recording")
-        yield folder / name.decode("ascii"), current, int(inode)
+        yield {"": (folder / name.decode("ascii"), int(inode))}, current
 
 
 def _pcm(stream: IO[bytes]) -> tuple[int, int]:
@@ -212,6 +236,7 @@ class Recording:
     has_text: bool
     _marker_id: tuple[int, int, int, int]
     _audio_id: tuple[int, int, int, int] | None
+    source: str = ""
 
     def local_stamp(self, pattern: str) -> str:
         """A filesystem timestamp can be outside the platform's local time range."""
@@ -222,10 +247,10 @@ class Recording:
 
     @contextmanager
     def _claimed_audio(self) -> Iterator[Path]:
-        with _claim(self.folder) as (audio, marker, _):
-            if _identity(marker) != self._marker_id:
+        with _claim(self.folder) as (tracks, marker):
+            if _identity(marker) != self._marker_id or self.source not in tracks:
                 raise OSError("Recording changed")
-            yield audio
+            yield tracks[self.source][0]
 
     def checked_folder(self) -> Path:
         with self._claimed_audio():
@@ -241,7 +266,8 @@ class Recording:
             if has_marker(destination):
                 raise OSError("Choose a folder outside a recording session")
             stamp = self.local_stamp("-%Y%m%d-%H%M%S")
-            target = str(destination / f"recording{stamp}.wav")
+            suffix = f"-{self.source}" if self.source else ""
+            target = str(destination / f"recording{stamp}{suffix}.wav")
             with audio.open("rb") as stream:
                 def blocks() -> Iterator[bytes]:
                     if _identity(os.fstat(stream.fileno())) != self._audio_id:
@@ -276,22 +302,28 @@ def _has_journal(folder: Path, on_error: _ReportError | None) -> bool:
     return False
 
 
-def _inspect(folder: Path, on_error: _ReportError | None = None) -> Recording | None:
-    with _claim(folder) as (audio, marker, inode):
-        has_text = audio.name == LIVE_AUDIO and _has_journal(folder, on_error)
+def _inspect(folder: Path, on_error: _ReportError | None = None) -> Iterator[Recording]:
+    with _claim(folder) as (tracks, marker):
+        has_text = folder.parent.name == "live" and _has_journal(folder, on_error)
+        yield from _inspect_tracks(tracks, marker, has_text, on_error)
+
+
+def _inspect_tracks(tracks: dict[str, tuple[Path, int]], marker: os.stat_result,
+                    has_text: bool, on_error: _ReportError | None) -> Iterator[Recording]:
+    for source, (audio, inode) in tracks.items():
         seconds = None
         audio_id = None
         try:
             info = _info(audio)
-            if inode and info.st_ino != inode:
+            if (source or inode) and info.st_ino != inode:
                 raise OSError("Recording replaced")
         except OSError as error:
             _report_failure(error, on_error)
             if not has_text:
-                return None
+                continue
         else:
             if info.st_size <= 44 and not has_text:
-                return None
+                continue
             try:
                 with audio.open("rb") as stream:
                     audio_id = _identity(os.fstat(stream.fileno()))
@@ -301,7 +333,8 @@ def _inspect(folder: Path, on_error: _ReportError | None = None) -> Recording | 
                 seconds = frames / rate
             except OSError as error:
                 _report_failure(error, on_error)  # Still offer the folder.
-        return Recording(folder, marker.st_mtime, seconds, has_text, _identity(marker), audio_id)
+        yield Recording(audio.parent, marker.st_mtime, seconds, has_text, _identity(marker),
+                        audio_id, source)
 
 
 def find_recordings(cache: Path | None = None, *,
@@ -316,14 +349,12 @@ def find_recordings(cache: Path | None = None, *,
             _info(root, directory=True)
             for folder in root.iterdir():
                 try:
-                    item = _inspect(folder, on_error)
+                    found.extend(_inspect(folder, on_error))
                 except (FileNotFoundError, BlockingIOError):
                     continue  # Unmarked or still in use.
                 except OSError as error:
                     _report_failure(error, on_error)
                     continue
-                if item is not None:
-                    found.append(item)
         except FileNotFoundError:
             continue  # First use.
         except OSError as error:

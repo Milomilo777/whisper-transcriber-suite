@@ -1138,3 +1138,99 @@ draft edits before a revision is committed.
 **Consequences:** Undo and redo restore cues, timing, and metadata together.
 Saving records the saved revision without clearing history. Restoring any
 other revision makes the viewer dirty. Branching after Undo discards Redo.
+
+---
+
+## 0025 — Keep Live meeting sources separate through recognition
+
+**Status** Accepted
+
+**Date** 2026-12-19
+
+**Context**
+
+Microphone and loopback clocks run independently. WASAPI can send no
+packets for minutes during silence. Mixing loses the source of overlapping
+speech. Two resident models would compete for CPU and memory. A FIFO
+of PCM chunks either grows with the meeting or drops work on slow CPUs.
+
+**Decision**
+
+Use two recorders, two segmenters and one existing Live worker.
+Keep both native mono PCM16 WAVs. `live-session.wav` holds the microphone
+and `live-computer.wav` holds loopback. An open recording lease binds both
+file identities to one folder and journal. A crash releases the OS lock.
+Discovery validates each file separately and can recover one without the
+other. Stop signals both capture loops before joining either and drains
+all pending spans unless the user discards them. A changed default
+output ends that leg where Windows reports an endpoint change. Restarting
+is explicit so reconnecting hardware cannot silently switch a recording.
+
+Use monotonic session time and native sample offsets. Backdate a packet
+by its duration. Correct 2% of the timing error on each successive packet,
+limited to 10% of its duration in either direction. A hole over 180 ms
+closes the preceding span and anchors the next packet to the clock.
+Represent missing sound as a time jump. Zero-fill only the echo reference
+window, never the originals. Padding on every idle poll would turn
+callback jitter into cumulative error.
+
+`live-mic.clock` and `live-loopback.clock` are append-only indexes.
+Each 25-byte little-endian record (`<dQII?`) stores start seconds,
+first native frame, frame count, sample rate and speech flag. Read one
+speech range ahead per source. Wait for earlier speech still being
+segmented and allow 250 ms for late callbacks. Resolve equal starts
+with playback first. A forced split shares one native frame boundary
+between consecutive ranges. The recogniser rereads only the selected
+range. Pending audio stays on disk, and the bounded playback reference
+holds recent successful chunks. Transcript storage grows with the text.
+
+**Measurements**
+
+- Jittered three-hour simulations at +100 and −100 ppm with 750-second
+  loopback gaps gave maximum start errors of 24 and 14 ms relative to
+  the first voiced packet. A paired run through both WAV writers replayed
+  356,243 packets with 795-second playback gaps and variable callback
+  sizes. The 180 microphone and 63 playback events stayed within 91 ms
+  and 30 ms of scheduled speech. The process peaked at 99 MiB sampled
+  RSS with a test decoder. In a separate 60-second two-source test, a
+  decoder taking six seconds per two-second chunk completed ten while
+  capturing and drained the remaining fifty without dropping samples.
+- Judge a microphone chunk only after all playback it overlaps is
+  recognised with a nonempty result. Predict each frequency band of the
+  microphone (250-4000 Hz) from the last 100 ms of playback, with a filter
+  fitted per 1.5-second block. When playback explains over 90% of the
+  energy and no 96 ms window holds clearly audible extra sound, drop the
+  line. When it explains over half, recognise the line and drop it only if
+  it has four or more words and they run the same way in the playback text.
+  Otherwise keep it. A playback line recognised first is journaled at once
+  and waits only in the window, so lines appear in time order. This needs
+  no additional package and leaves both original recordings untouched.
+- A first version compared the microphone with one delayed, scaled copy of
+  playback. It passed on simulated echoes, but beside a real desktop
+  speaker it caught 0 of 6. The room and the speaker change the waveform.
+  With the filter, 15 of 19 real chunks in four languages at three volumes
+  were echo and 4 went to the word check. None was taken for a new voice.
+  In repeated runs through speaker and microphone one line of six remained,
+  with words missing from or spelled differently in the playback text.
+- 418 mixes of a second voice into those recordings (0.4 to 3 seconds, from
+  +3 to -9 dB against the echo) gave 8 wrong echo results, all for voices
+  of 1 second or less and 7 of them at -9 dB. A 2% slowed repeat was never echo.
+- Playback keeps 300 ms more minimum context and a 200 ms longer pause than
+  the microphone, so one echo rarely straddles two playback chunks.
+- In a separate Tiny int8 CPU run, normalized transcript equality matched
+  only 1 of 8 echoes and would have deleted 2 of 8 slowed repeats. The
+  dual pipeline processed 32 six-second clip pairs in 165 seconds on
+  four CPU threads. Sampled process RSS peaked at 239 MiB. Tiny returned
+  empty playback text in both Persian echo cases. The microphone result
+  was kept in each. Source labels identify the recorded input, and model
+  accuracy still limits the transcript.
+
+**Consequences**
+
+Waiting for earlier speech can add up to a chunk of latency. The two WAVs
+alone do not reproduce silent playback gaps. A disk outage can interrupt
+both writers. Recovery preserves previously written frames and text,
+but cannot reconstruct missing samples or replay interrupted inference.
+The index is an aid to timing and scheduling. Recovery reads the WAVs
+directly even if the indexes did not survive. Speech over loud playback
+stays, but recognition of it is poor. Headphones remain advisable.
