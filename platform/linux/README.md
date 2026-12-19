@@ -1,11 +1,62 @@
 # Whisper Transcriber Suite on Linux
 
+## AppImage (x86_64)
+
+A single-file build is available through the manual build workflow. For a
+downloaded artifact, unzip it first. In the directory containing one image:
+
+```bash
+image=(./WhisperTranscriberSuite-v*-linux-x86_64.AppImage)
+chmod +x "${image[0]}"
+"${image[0]}"
+"${image[0]}" transcribe "/path/to/recording.mp4" --model tiny --formats txt srt
+```
+
+Without libfuse2, insert `--appimage-extract-and-run` immediately after
+the filename on each launch. This needs executable temporary storage and
+space for the unpacked app. For repeated use, run with `--appimage-extract`
+once in an empty folder and use `./squashfs-root/AppRun` instead.
+FFmpeg and FFprobe licence notices are in `squashfs-root/usr/bin/notices/`.
+
+The target is glibc 2.35 or newer on an x86_64 desktop, including Ubuntu
+22.04 and 24.04, Linux Mint 21 and 22, and Debian 12 and 13. Ubuntu 22.04
+is the oldest standard Ubuntu LTS runner targeted here. Older glibc and
+musl systems are outside this build's target. Use X11 or XWayland, install
+fonts for the scripts you use and enable a system tray for tray controls.
+Live uses the desktop's audio devices through PortAudio. VLC playback
+needs system VLC. Optional voice cloning is disabled in this build.
+The default is CPU even on NVIDIA systems. If your source profile forces
+CUDA, switch to Auto or CPU first. No CUDA libraries are included. For GPU use, prefer the source install with a
+compatible NVIDIA driver, cuBLAS and cuDNN.
+
+The first transcription needs internet access for the chosen model.
+The image shares settings, history and models with the source install.
+Under the usual XDG defaults, look for `WhisperTranscriberSuite` under
+`~/.config`, `~/.local/share` and `~/.cache`. Updated yt-dlp copies go
+to the user's cache. Choose a writable output directory for read-only media.
+Update notices open the download in a browser. Close the app and make
+the replacement executable yourself. Removing the image keeps your data.
+
+### Building and checking the image
+
+Run **Build Linux AppImage** in Actions on the reviewed revision. It runs
+`bash platform/linux/build_appimage.sh` on Ubuntu 22.04 with Python 3.11
+and Tk, then scans the extracted ELF files, opens the app in a clean
+Jammy container and transcribes the sample from the CLI and GUI under Xvfb.
+It checks subtitle pixels after encoding. Inspect `linux-diagnostics` for
+logs, screenshots, file size and per-file glibc requirements. The
+`linux-x86_64` artifact requires successful checks. No release is created.
+Before shipping, check the microphone, tray, RTL layout, a download and
+tool update across restarts on a real desktop.
+
+## From source
+
 The app is plain Python (Tkinter UI + faster-whisper + yt-dlp + ffmpeg),
 so it runs on Linux from source. These scripts set up a self-contained
 virtualenv next to the repo and add launchers — updating later is just a
 `git pull` + `update.sh`, no reinstall.
 
-## Install
+### Install
 
 Clone the repo, then:
 
@@ -67,13 +118,13 @@ ExecStart=%h/.local/bin/whisper-transcribe %i --formats srt json
 ```
 `systemctl --user start whisper-transcribe@/srv/media/clip.mp4.service`
 
-## Update
+### Update
 
 ```bash
 bash platform/linux/update.sh     # git pull + refresh the venv
 ```
 
-## Uninstall
+### Uninstall
 
 ```bash
 bash platform/linux/uninstall.sh  # removes launchers + .venv; keeps your data

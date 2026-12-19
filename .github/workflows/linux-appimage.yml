@@ -1,0 +1,60 @@
+name: Build Linux AppImage
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: "3.11"
+      - name: Build on Jammy
+        shell: bash
+        run: |
+          mkdir -p evidence
+          bash platform/linux/build_appimage.sh 2>&1 | tee evidence/build.log
+          images=(dist/*.AppImage)
+          test "${#images[@]}" = 1
+          stat -c '%n %s bytes' "${images[0]}" | tee evidence/size.txt
+          echo "IMAGE=$GITHUB_WORKSPACE/${images[0]}" >> "$GITHUB_ENV"
+      - name: Audit the final filesystem
+        shell: bash
+        run: |
+          cd "$RUNNER_TEMP"
+          "$IMAGE" --appimage-extract >/dev/null
+          python3 "$GITHUB_WORKSPACE/platform/linux/glibc_floor.py" squashfs-root |
+            tee "$GITHUB_WORKSPACE/evidence/glibc.tsv"
+      - name: Start without FUSE in a clean desktop environment
+        shell: bash
+        run: |
+          docker run --rm -i -v "$IMAGE:/suite:ro" -v "$PWD/evidence:/out" \
+            -v "$RUNNER_TEMP/squashfs-root:/bundle:ro" ubuntu:22.04 bash \
+            < platform/linux/check_container.sh 2>&1 | tee evidence/container.log
+      - name: Transcribe and burn from the image
+        if: ${{ !cancelled() && env.IMAGE != '' }}
+        shell: bash
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y python3-tk openbox xdotool imagemagick xvfb xauth fonts-noto-core fonts-dejavu
+          xvfb-run -a -s '-screen 0 1600x1000x24' /usr/bin/python3 tools/linux_gui/appimage_smoke.py \
+            "$IMAGE" "$PWD/evidence/smoke" 2>&1 | tee evidence/smoke.log
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: linux-diagnostics
+          path: evidence/
+          retention-days: 14
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: linux-x86_64
+          path: dist/*.AppImage
+          compression-level: 0
+          if-no-files-found: error

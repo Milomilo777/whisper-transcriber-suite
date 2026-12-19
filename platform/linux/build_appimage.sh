@@ -1,0 +1,88 @@
+#!/usr/bin/env bash
+# Run in a clean Ubuntu 22.04 checkout with CPython 3.11 and Tk.
+set -Eeuo pipefail
+trap 'echo "AppImage build failed at line $LINENO: $BASH_COMMAND" >&2' ERR
+cd "$(dirname "$0")/../.."
+[[ $(uname -m) == x86_64 && $(getconf GNU_LIBC_VERSION) == 'glibc 2.35' ]]
+python3 -c 'import sys, tkinter; assert sys.version_info[:2] == (3,11)'
+sudo apt-get update -qq
+sudo apt-get install -y --no-install-recommends libportaudio2 binutils unzip desktop-file-utils
+
+work=$(mktemp -d)
+trap 'rm -rf -- "$work"' EXIT
+fetch() {
+    local url=$1 hash=$2 file=$3
+    echo "Fetching $url"
+    curl --proto '=https' --proto-redir '=https' -fsSL --retry 4 -o "$file" "$url"
+    printf '%s  %s\n' "$hash" "$file" | sha256sum --check -
+}
+
+# Use tagged releases including a month-end FFmpeg archive (daily builds expire).
+fetch https://github.com/AppImage/appimagetool/releases/download/1.9.1/appimagetool-x86_64.AppImage \
+    ed4ce84f0d9caff66f50bcca6ff6f35aae54ce8135408b3fa33abfc3cb384eb0 "$work/appimagetool"
+fetch https://github.com/AppImage/type2-runtime/releases/download/20251108/runtime-x86_64 \
+    2fca8b443c92510f1483a883f60061ad09b46b978b2631c807cd873a47ec260d "$work/runtime"
+fetch https://github.com/yt-dlp/yt-dlp/releases/download/2026.12.12/yt-dlp_linux \
+    57fb976d662123be366065e364f0f4a8924007c2988c7b1ca3b309201333cc7a "$work/yt-dlp"
+fetch https://github.com/denoland/deno/releases/download/v2.9.9/deno-x86_64-unknown-linux-gnu.zip \
+    96d071a7efe3104f3aab665ea4cfd7be8268a9b0e1ecdb4648b0108da91dd909 "$work/deno.zip"
+ff_url=https://github.com/BtbN/FFmpeg-Builds/releases/download/autobuild-2026-11-30-12-45/ffmpeg-n8.1.3-1018-g945159fc5b-linux64-gpl-8.1.tar.xz
+fetch "$ff_url" 3bd3f0fbc19de29dc1ab395ca8539cd4f202d6a95be6a7ff7a8e2ddb966f92da "$work/ffmpeg.tar.xz"
+chmod +x "$work/appimagetool"
+unzip -q "$work/deno.zip" deno -d "$work"
+mkdir "$work/ff"
+tar -xJf "$work/ffmpeg.tar.xz" --strip-components=1 -C "$work/ff"
+
+python3 -m venv "$work/env"
+py=$work/env/bin/python
+"$py" -m pip install --only-binary=:all: --require-hashes --force-reinstall -r platform/linux/appimage-requirements.txt
+"$py" -m pip check
+"$py" -c 'import av, bidi, ctranslate2, faster_whisper, onnxruntime, sherpa_onnx, sounddevice, _pywhispercpp'
+"$py" -m PyInstaller --clean --workpath "$work/freeze" platform/linux/whisper_project_linux.spec
+
+# Stage standalone tools after freezing. In particular, never rewrite yt-dlp's
+# own PyInstaller archive or include a developer's local bin/ directory.
+appdir=$work/WhisperTranscriberSuite.AppDir
+payload=dist/WhisperTranscriberSuite
+tools=$payload/bin
+mkdir -p "$tools" "$appdir/usr" "$payload/notices"
+# Share the platform-independent ONNX downloads and verified hashes.
+"$py" tools/fetch_windows_build_deps.py --root "$payload" --select diarization-segmentation --select diarization-embedding
+cp THIRD_PARTY_NOTICES.md "$payload/"
+touch "$payload/no_voice_clone.flag"
+test -s "$payload/libportaudio.so.2"
+install -m755 "$work/ff/bin/ffmpeg" "$work/ff/bin/ffprobe" "$work/yt-dlp" "$work/deno" "$tools/"
+cp "$work/ff/LICENSE.txt" "$payload/notices/"
+cp /usr/share/common-licenses/GPL-3 "$payload/COPYING.GPLv3.txt"
+cp /usr/share/doc/libportaudio2/copyright "$payload/notices/PortAudio.txt"
+{
+    echo "FFmpeg and FFprobe from $ff_url"
+    echo "Build scripts and source references at https://github.com/BtbN/FFmpeg-Builds"
+    "$tools/ffmpeg" -L
+    "$tools/ffprobe" -L
+} > "$payload/notices/FFmpeg.txt"
+"$tools/ffmpeg" -hide_banner -filters | grep -w subtitles
+"$tools/yt-dlp" --version
+"$tools/deno" --version
+cp -a "$payload" "$appdir/usr/bin"
+cp assets/whisper.png "$appdir/whisper.png"
+ln -s whisper.png "$appdir/.DirIcon"
+cat > "$appdir/whisper.desktop" <<'DESKTOP'
+[Desktop Entry]
+Type=Application
+Name=Whisper Transcriber Suite
+Exec=WhisperTranscriberSuite %F
+Icon=whisper
+Categories=AudioVideo;Audio;
+Terminal=false
+DESKTOP
+cat > "$appdir/AppRun" <<'RUN'
+#!/bin/sh
+export CUDA_VISIBLE_DEVICES=${CUDA_VISIBLE_DEVICES-}
+exec "$(dirname "$0")/usr/bin/WhisperTranscriberSuite" "$@"
+RUN
+chmod +x "$appdir/AppRun"
+version=$("$py" -c 'from core import __version__; print(__version__)')
+image="dist/WhisperTranscriberSuite-v${version}-linux-x86_64.AppImage"
+ARCH=x86_64 "$work/appimagetool" --appimage-extract-and-run --runtime-file "$work/runtime" "$appdir" "$image"
+test -x "$image"

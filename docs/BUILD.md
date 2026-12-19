@@ -1,5 +1,10 @@
 # Build
 
+For Linux x86_64, dispatch **Build Linux AppImage** from a reviewed ref.
+The workflow builds `WhisperTranscriberSuite-vX.Y.Z-linux-x86_64.AppImage` and
+keeps the tested file and diagnostics as separate Actions artifacts.
+See [Linux build and checks](../platform/linux/README.md#building-and-checking-the-image).
+
 **Release file names** keep the installer, Portable ZIP and Mac disk images
 in this order when sorted alphabetically without regard to case.
 
