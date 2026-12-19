@@ -616,8 +616,10 @@ def test_hung_window_extraction_hits_stall_limit_not_masked_by_heartbeat(fake_wo
             ]}),
         )
     """)
-    monkeypatch.setattr(diar, "WORKER_STALL_TIMEOUT_S", 0.25)
-    monkeypatch.setattr(diar, "WORKER_MIN_TIMEOUT_S", 0.9)
+    monkeypatch.setattr(diar, "WORKER_STALL_TIMEOUT_S", 1.0)
+    # Only the stall limit may end this: a slow worker start must not use up
+    # the overall limit, and the extraction itself returns after 30 s.
+    monkeypatch.setattr(diar, "WORKER_MIN_TIMEOUT_S", HANG_TIMEOUT)
     monkeypatch.setattr("core.transcriber.get_duration", lambda path: 0.01)
     assert diar.diarize("in-memory.wav") == [diar.DiarSegment(0, 2, "Speaker 07")]
     assert started[-1].poll() is not None

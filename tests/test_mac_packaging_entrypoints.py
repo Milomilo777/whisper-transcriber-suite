@@ -8,6 +8,7 @@ import pytest
 from tests.test_mac_build_pins import _find_bash
 from tests.mac_path_alias import directory_alias
 from tests.test_mac_review_regressions import app,SPEC
+from tests.timing import HANG_TIMEOUT
 
 def run_entry(tmp_path,host='10.15.7',audit=0,*,image=False,copied_audit=0,mutation=None,args='',existing=False,suffix='x64',thin=False):
  bash=_find_bash()
@@ -28,7 +29,7 @@ def run_entry(tmp_path,host='10.15.7',audit=0,*,image=False,copied_audit=0,mutat
  code='sw_vers() { echo "$TEST_HOST"; }\nuname() { echo x86_64; }\ncreate-dmg() { echo called > "$PACKAGE_MARKER"; '+build_image+build_mutation+'}\nexport -f sw_vers uname create-dmg\nexport PYTHON="$TEST_PY"\nsource "$ENTRY" '+args+'\n'
  env['TEST_HOST']=host
  env['WTS_DMG_SUFFIX']=suffix
- result=subprocess.run([bash,'-c',code],cwd=root,env=env,capture_output=True,text=True,timeout=15)
+ result=subprocess.run([bash,'-c',code],cwd=root,env=env,capture_output=True,text=True,timeout=HANG_TIMEOUT)
  return result,marker
 
 def test_standalone_packager_refuses_unsupported_host(tmp_path):
@@ -131,7 +132,7 @@ hdiutil() {
 export -f uname sw_vers python_stub hdiutil
 export PYTHON=python_stub
 source "$ENTRY" "$IMAGE" --no-gui'''+options+'\n'
- result=subprocess.run([bash,'-c',code],cwd=tmp_path,env=env,capture_output=True,text=True,timeout=15)
+ result=subprocess.run([bash,'-c',code],cwd=tmp_path,env=env,capture_output=True,text=True,timeout=HANG_TIMEOUT)
  assert result.returncode!=0,result.stdout+result.stderr
  assert log.exists(),result.stdout+result.stderr
  assert log.read_text().splitlines()==[wanted or 'x86_64']
@@ -207,6 +208,9 @@ open() {
 pgrep() { [ "$OWNED_PROCESS" = 1 ] && [[ "$ACTUAL_OWNED_ARGV" =~ $2 ]] && printf '42424\\n'; }
 kill() { printf '%s\\n' "$1" >> "$BASE/killed"; OWNED_PROCESS=0; }
 sleep() { :; }
+# The launch poll must ask for its full 90 rounds; three prove the failure path
+# without spawning hundreds of processes.
+seq() { [ "$*" = "1 90" ] && command seq 1 3; }
 hdiutil() { :; }
 python_stub() {
   if [ "$1" = -c ]; then printf '1000\\n'; return 0; fi
@@ -236,7 +240,7 @@ mktemp() {
 }
 '''
  code=prelude+setup+'\nAPP="$DEST/$NAME.app"\nmkdir -p "$APP/Contents/MacOS"\n'+gui+'\n[ "$fail" = 0 ]\n'
- return subprocess.run([bash,'-c',code],cwd=tmp_path,env=env,capture_output=True,text=True,timeout=15)
+ return subprocess.run([bash,'-c',code],cwd=tmp_path,env=env,capture_output=True,text=True,timeout=HANG_TIMEOUT)
 
 
 def test_missing_process_dependency_stops_before_open(tmp_path):
@@ -269,6 +273,6 @@ def test_builder_passes_the_dependency_python_to_dmg(tmp_path):
  line=next(line for line in script.splitlines() if line.startswith('PYTHON=') and 'builddmg.command' in line)
  environment=os.environ.copy();environment['BASE_FIXTURE']=str(tmp_path).replace('\\','/')
  code='set -euo pipefail\ncd "$BASE_FIXTURE"\nPY=base_python; SUFFIX=x64; PACKAGE_ARGS=(--manifest manifest.json)\nbash() { printf "%s" "$PYTHON"; }\n'+line+'\n'
- result=subprocess.run([bash,'-c',code],env=environment,capture_output=True,text=True,timeout=10)
+ result=subprocess.run([bash,'-c',code],env=environment,capture_output=True,text=True,timeout=HANG_TIMEOUT)
  assert result.returncode==0,result.stderr
  assert result.stdout.endswith('/.buildenv/bin/python'),result.stdout

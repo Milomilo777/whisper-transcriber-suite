@@ -13,6 +13,8 @@ import zipfile
 
 import pytest
 
+from tests.timing import HANG_TIMEOUT
+
 ROOT = Path(__file__).resolve().parents[1]
 pytestmark = pytest.mark.skipif(sys.platform != "win32", reason="Windows source checkout")
 UPDATE = "platform/windows/update.bat"
@@ -97,7 +99,7 @@ sys.exit(int(os.getenv('FAIL_GIT', 0)))
 def pause_prompt():
     result = subprocess.run(
         [os.environ["COMSPEC"], "/d", "/c", "pause"], input=b"x", capture_output=True,
-        timeout=10, creationflags=subprocess.CREATE_NO_WINDOW)
+        timeout=HANG_TIMEOUT, creationflags=subprocess.CREATE_NO_WINDOW)
     return result.stdout.strip()
 
 
@@ -139,7 +141,7 @@ sys.exit(int(os.getenv('FAIL_GUI', 0)))
             f'"{cmd}" /d /s /c ""{self.root / script}""', cwd=self.root.parent,
             env={**os.environ, "PATH": path, "VERSIONS": versions, "PIP_NO_INDEX": "1",
                  "PIP_CONFIG_FILE": os.devnull, **env},
-            capture_output=True, input=b"x\r\n", timeout=35,
+            capture_output=True, input=b"x\r\n", timeout=2 * HANG_TIMEOUT,  # builds a real venv
             creationflags=subprocess.CREATE_NO_WINDOW)
         self.output = (result.stdout + result.stderr).decode(errors="replace")
         self.calls = [json.loads(row) for row in events.read_text(encoding="utf8").splitlines()]
