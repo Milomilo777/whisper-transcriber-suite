@@ -5,10 +5,11 @@ fails inside ``tk.Tk()`` itself with ``Can't find a usable init.tcl ... couldn't
 ".../init.tcl"``, although the file is readable from Python in the same process and every
 affected test passes alone. The read fails transiently inside Tcl, before any test code runs.
 
-The same fault surfaces under three spellings, depending on which library script Tcl failed to
+The same fault surfaces under four spellings, depending on which library script Tcl failed to
 read first: the ``init.tcl`` message above, ``Can't find a usable tk.tcl ...`` and the follow-on
 ``invalid command name "tcl_findLibrary"`` (``init.tcl`` defines that command, so it only appears
-when ``init.tcl`` was not read). All three are retried; they are one fault.
+when ``init.tcl`` was not read), and a bare ``couldn't read file`` for another script in Tcl's or
+Tk's own library folder (``auto.tcl`` on the Windows 3.11 runner). All are retried; they are one fault.
 
 Only those errors are retried, at most ``MAX_TRIES`` attempts in total. Any other
 ``TclError`` (for example "no display name") propagates at once. Every retry is printed and
@@ -17,12 +18,14 @@ hidden. After the last attempt the original error is raised unchanged.
 """
 from __future__ import annotations
 
+import re
 import sys
 import time
 from typing import Any, Callable
 
 MAX_TRIES = 3
 _MARKERS = ("init.tcl", "tk.tcl", 'invalid command name "tcl_findLibrary"')
+_LIBRARY_SCRIPT = re.compile(r"""couldn't read file "[^"]*/t(?:cl|k)[0-9]+[.][0-9]+/[^"]*[.]tcl\"""")
 
 retries: list[str] = []
 
@@ -32,7 +35,9 @@ def is_init_tcl_error(exc: BaseException) -> bool:
     if type(exc).__name__ != "TclError":
         return False
     text = str(exc)
-    return any(marker in text for marker in _MARKERS)
+    if any(marker in text for marker in _MARKERS):
+        return True
+    return _LIBRARY_SCRIPT.search(text.replace("\\", "/")) is not None
 
 
 def wrap_init(original: Callable[..., Any]) -> Callable[..., Any]:

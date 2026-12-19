@@ -49,6 +49,8 @@ def test_retries_init_tcl_error_then_succeeds(capsys):
     [
         "Can't find a usable tk.tcl in the following directories: \n    C:/Python314/tcl/tk8.6",
         'invalid command name "tcl_findLibrary"',
+        'couldn\'t read file "C:/Python/3.11.9/x64/tcl/tcl8.6/auto.tcl": no such file or directory',
+        'couldn\'t read file "C:\\Python\\tcl\\tk8.6\\listbox.tcl": No error',
     ],
 )
 def test_retries_the_other_spellings_of_the_same_fault(message):
@@ -61,6 +63,14 @@ def test_retries_the_other_spellings_of_the_same_fault(message):
 def test_unrelated_invalid_command_name_is_not_retried():
     wrapped, calls = _flaky(failures=99, message='invalid command name ".!frame.!button"')
     with pytest.raises(tkinter.TclError, match="invalid command"):
+        wrapped(object())
+    assert calls["n"] == 1
+    assert r.retries == []
+
+
+def test_an_unreadable_script_outside_the_tcl_library_is_not_retried():
+    wrapped, calls = _flaky(failures=99, message='couldn\'t read file "C:/app/theme/dark.tcl": No error')
+    with pytest.raises(tkinter.TclError, match="dark.tcl"):
         wrapped(object())
     assert calls["n"] == 1
     assert r.retries == []
