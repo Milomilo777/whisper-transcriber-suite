@@ -4,6 +4,7 @@ import errno
 import json
 from pathlib import Path
 import sqlite3
+from types import SimpleNamespace
 
 import pytest
 
@@ -11,6 +12,12 @@ from core import config as cfg
 from core import search
 from tests.core.test_legacy_app_migration import dirs
 from tests.timing import HANG_TIMEOUT
+
+
+@pytest.fixture(autouse=True)
+def stopped_snapshot_clock(monkeypatch):
+    """The 5 s snapshot limit has its own test; elsewhere a slow disk must not use it up."""
+    monkeypatch.setattr(search, "time", SimpleNamespace(monotonic=lambda: 0.0))
 
 
 def legacy_index(old):
