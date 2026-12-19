@@ -103,6 +103,8 @@ Latest release: **[releases page](https://github.com/Milomilo777/whisper-transcr
 
 Linux runs from source: [platform/linux/README.md](platform/linux/README.md).
 
+There is also a free edition for Windows in the [Microsoft Store](https://apps.microsoft.com/detail/9P2LJD875RBF). It passed Microsoft's Store certification, which covers that package only, and has fewer features: local files and live captions on the CPU, without video links, GPU acceleration, speaker labels, AI tools, LAN sharing, the API or MCP. For the full app, use the files above.
+
 <details>
 <summary>Package details and downloads by version</summary>
 
@@ -892,6 +894,8 @@ and engine chosen in its settings ([docs/SERVER.md](docs/SERVER.md)).
 - Jobs run one at a time. Uploads are capped at 512 MB by default; a link job may download up to 4 GB.
 
 ### The API
+
+The MCP server is also listed on [Glama](https://glama.ai/mcp/servers/Milomilo777/whisper-transcriber-suite) and [mcpservers.org](https://mcpservers.org/servers/milomilo777/whisper-transcriber-suite).
 
 The same server offers a JSON job API, an **OpenAI-compatible** speech-to-text route and an **MCP** endpoint for
 AI assistants. Start it from the tab, or choose one of these two commands.

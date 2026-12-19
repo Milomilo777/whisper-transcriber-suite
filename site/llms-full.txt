@@ -10,7 +10,7 @@
 
 Whisper Transcriber Suite runs faster-whisper, MLX Whisper (Apple silicon), whisper.cpp or NVIDIA Parakeet locally to turn audio and video into SRT, VTT, ASS, TSV, TXT, JSON, LRC, Markdown, DOCX and PDF (plus oTranscribe, ELAN, InqScribe and Express Scribe). It adds live microphone/system-audio transcription, offline speaker diarisation with per-word timestamps, yt-dlp-powered downloads from any site it supports, adaptive denoise, a pause/resume/re-run batch queue, optional offline voice cloning (OmniVoice), optional AI summaries and a bilingual SRT pass, and a local-network mode that turns the machine into a transcription page for other devices on the LAN. Two cloud backends (a Gemini API option and Google Cloud Speech-to-Text) exist purely as opt-in extras, off by default — every default path keeps recordings on the user's own machine. Actively maintained; CI runs the full test suite on every push. Written by translation-robot.
 
-Common questions this page answers: Is it free? Yes. The app is free under BSD-3-Clause. Download the model on first use, then transcribe offline. Does it upload recordings anywhere? No, not by default — the two cloud backends above are opt-in and stay off until enabled. What platforms does it run on? Windows, macOS and Linux, with published Windows and macOS installers and a from-source build for Linux. How is this different from calling the Whisper API directly? No per-minute cost and no audio leaves the machine, because transcription runs locally by default instead of through a paid cloud API.
+Common questions this page answers: Is it free? Yes. The app is free under BSD-3-Clause. For the full app, download the model on first use, then transcribe offline. Does it upload recordings anywhere? No, not by default — the two cloud backends above are opt-in and stay off until enabled. What platforms does it run on? Windows, macOS and Linux, with published Windows and macOS installers and a from-source build for Linux. How is this different from calling the Whisper API directly? No per-minute cost and no audio leaves the machine, because transcription runs locally by default instead of through a paid cloud API.
 
 ## Version 2.6.0
 
@@ -99,7 +99,7 @@ The website, including the three guides and the in-browser page, is also publish
 ## Key facts
 - Free and open source: no subscription, no per-minute cost.
 - License: BSD-3-Clause for the project's own source; bundled ffmpeg, ffprobe, yt-dlp and the Whisper model keep their own upstream licenses (see THIRD_PARTY_NOTICES.md in the repository).
-- Transcription is local by default with faster-whisper, MLX Whisper, whisper.cpp or NVIDIA Parakeet. Cloud engines receive audio. Remote AI or a configured finish webhook can receive transcript text if enabled. The app checks online settings and updates and sends usage statistics by default. File → Work offline blocks online features and automatic requests.
+- Transcription is local by default with faster-whisper, MLX Whisper, whisper.cpp or NVIDIA Parakeet. Cloud engines receive audio. Remote AI or a configured finish webhook can receive transcript text if enabled. The full app checks online settings and updates and sends usage statistics by default. The Microsoft Store edition makes neither check and sends usage statistics only if you turn them on. File → Work offline blocks online features and automatic requests.
 - Cross-platform: Windows and macOS installers published; Linux builds from source.
 - Local engines: faster-whisper, MLX Whisper (Apple silicon), whisper.cpp, NVIDIA Parakeet. Transcription works without an internet connection after a one-time Whisper model download (about 1-3 GB); no account or API key for local use.
 - Output formats: srt, vtt, ass, tsv, txt, json, lrc, md, docx, pdf, plus oTranscribe, ELAN, InqScribe and Express Scribe.
@@ -137,7 +137,7 @@ If offered, retry with a smaller model. Your saved text is kept.
 
 ### Is Whisper Transcriber Suite free?
 
-Yes. The app is free under BSD-3-Clause. Download the model on first use, then transcribe offline.
+Yes. The app is free under BSD-3-Clause. For the full app, download the model on first use, then transcribe offline.
 
 ### Does it upload my audio or video anywhere?
 
@@ -189,7 +189,7 @@ Yes. On the Download Videos tab, tick Make subtitled video: the app downloads th
 
 ### Can I keep the app off the network completely?
 
-File → Work offline blocks online features and automatic checks. Use Verify offline now to check. Local network sharing can stay active. When online, the app also checks settings and updates and sends usage statistics by default (Help → Usage statistics).
+File → Work offline blocks online features and automatic checks. Use Verify offline now to check. Local network sharing can stay active. When online, the full app also checks settings and updates and sends usage statistics by default (Help → Usage statistics). The Microsoft Store edition makes no settings or update checks of its own and sends usage statistics only if you turn them on.
 
 ### How do I contact the project?
 
@@ -288,7 +288,7 @@ ffmpeg and yt-dlp are bundled. On first launch a quick start window picks
 the speech model for your language: Fast (Small, about 500 MB) or Best
 quality (up to about 3 GB); it downloads once, on first use. Plan for 8 GB
 of RAM; on a CPU the Large models take about 1.5–2.5 times the length of
-the audio and Small about half, an NVIDIA GPU is much faster. The Windows builds are not code-signed and the Mac builds are not
+the audio and Small about half, an NVIDIA GPU is much faster. The Windows builds from GitHub are not code-signed and the Mac builds are not
 notarized, so SmartScreen and Gatekeeper warn on first launch;
 [docs/INSTALL.md](https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/INSTALL.md) shows what to click. To update, run the
 newer installer over the old one; settings are kept.
@@ -347,7 +347,7 @@ From your first download to a saved transcript
 
 1. **Download** the Windows installer (or the Mac `.dmg`) from the
    [latest release](https://github.com/Milomilo777/whisper-transcriber-suite/releases/latest) and install it.
-   Windows SmartScreen and macOS Gatekeeper warn the first time because the Windows builds are unsigned and the Mac app is not notarized;
+   Windows SmartScreen and macOS Gatekeeper warn the first time because the Windows builds from GitHub are unsigned and the Mac app is not notarized;
    [docs/INSTALL.md](https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/INSTALL.md) shows what to click.
 2. **Quick start window:** on the first launch, pick your main language, Fast or Best quality and a download
    folder. Each choice shows the model, its download size and a rough time per minute of audio on your
@@ -1038,9 +1038,9 @@ With the default settings your audio and transcripts stay on your computer.
 The app does use the network for:
 
 - downloading a model or an optional component the first time it is needed;
-- its online settings at startup and a daily update check on GitHub, which
+- in the full app, online settings at startup and a daily update check on GitHub, which
   only tells you about a new version;
-- usage statistics, on by default, after each transcription that ends (finished, failed or cancelled): model,
+- usage statistics, on by default in the full app and off in the Store edition, after each transcription that ends (finished, failed or cancelled): model,
   language, durations, word count, app version, operating system, CPU and
   memory size, region and a random install id (made by the app, not derived from your name, computer or
   files, deleted when you turn the statistics off), never the file's name. Turn them off under
@@ -1054,9 +1054,9 @@ also sends transcript text if you select **Also send the transcript text**, even
 
 | What | When | Turn it off |
 |---|---|---|
-| Online settings of the app | at startup | Work offline |
-| Update check (GitHub) | at most once a day, and on Help → Check for updates… | Advanced → App behaviour, or Work offline |
-| Usage statistics | after each transcription that ends in the app (finished, failed or cancelled) | Help → Usage statistics |
+| Online settings (full app only) | at startup | Work offline |
+| Update check (GitHub, full app only) | at most once a day, and on Help → Check for updates… | Advanced → App behaviour, or Work offline |
+| Usage statistics (full app default on, Store edition default off) | after each transcription that ends in the app (finished, failed or cancelled) | Help → Usage statistics |
 | Model and component downloads | the first time each one is needed | Work offline refuses them |
 | Video downloads, subtitles, yt-dlp updates | when you start them | Work offline |
 | Cloud engines (audio to Google) | only if you pick one | do not pick them |
@@ -1087,7 +1087,7 @@ the window title ends in *— Work offline* ([docs/WORK_OFFLINE.md](https://gith
 
 Upgrade or remove the app
 
-- **Update:** the app checks GitHub at most once a day and shows a quiet bar (What's new, Download, Later, Skip
+- **Update:** the full app checks GitHub at most once a day and shows a quiet bar (What's new, Download, Later, Skip
   this version) when a new version exists. It never downloads or installs anything by itself. Run the newer
   installer over the old one; settings, history and models are kept. For the Portable ZIP, replace the folder.
   **Help → Check for updates…** checks on demand.
@@ -1159,7 +1159,7 @@ output for MAXQDA, ATLAS.ti or NVivo (aTrain), or a full subtitle editor with ma
 
 Limitations and workarounds
 
-- Windows builds are not code-signed and Mac builds are not notarized, so the first launch shows a warning.
+- Windows builds from GitHub are not code-signed and Mac builds are not notarized, so the first launch shows a warning.
 - GPU acceleration works with NVIDIA graphics cards (CUDA) and, on M-series Macs, with the Apple-silicon GPU (MLX).
 - Linux has no package (no .deb, Flatpak or Snap); it installs from source with a script.
 - Capturing the system audio in Live works on Windows only. Live has no speaker labels and no translation.
@@ -1202,7 +1202,7 @@ from the server's job webhook.
 
 Answer
 
-Its online settings at startup, a daily update check on GitHub, model downloads the first time, the downloads
+The full app requests online settings at startup, a daily update check on GitHub, model downloads the first time, the downloads
 you start, and usage statistics after each transcription that ends (finished, failed or cancelled). Those statistics have no audio, no file
 names and no transcript text, and **Help → Usage statistics** turns them off. See
 [What leaves your computer](#what-leaves-your-computer).

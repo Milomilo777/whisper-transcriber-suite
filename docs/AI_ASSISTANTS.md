@@ -8,6 +8,8 @@ A frozen executable accepts `mcp` directly. Windowed Windows builds restore
 inherited client pipes; a launch without stdin/stdout exits with code 2.
 Packaging imports cover both transports.
 
+The MCP server is also listed on [Glama](https://glama.ai/mcp/servers/Milomilo777/whisper-transcriber-suite) and [mcpservers.org](https://mcpservers.org/servers/milomilo777/whisper-transcriber-suite).
+
 ## Local media and settings
 
 Close the app and edit its `config.json` (see [configuration](CONFIG.md)):

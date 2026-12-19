@@ -7,6 +7,23 @@
   "release_status": "published",
   "release_features": ["recording-recovery", "storage-drive", "flagged-lines"],
   "artifact_verification": "verified shipping bytes",
+  "microsoft_store_edition": {
+    "url": "https://apps.microsoft.com/detail/9P2LJD875RBF",
+    "version": "2.6.0",
+    "platform": "Windows x64",
+    "recommended": false,
+    "certification_scope": "Microsoft Store package only",
+    "missing_features": [
+      "Video links",
+      "NVIDIA GPU acceleration",
+      "Speaker labels",
+      "AI tools",
+      "Voice tools",
+      "Phone and local network access",
+      "HTTP API",
+      "MCP server"
+    ]
+  },
   "files": {
     "installer": {
       "bytes": 253165743

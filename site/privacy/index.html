@@ -57,7 +57,7 @@
   <article>
     <h1>Privacy: what stays on your computer</h1>
     <p>For the Microsoft Store edition, see <a href="/store/">Store privacy and support</a> instead of the direct download information below.</p>
-    <p class="plain-lede">By default, your audio and transcripts stay on your computer. The desktop app sends anonymous usage statistics by default, with a random ID that links runs from the same installation. They contain no audio, transcript text or file names. To turn them off, untick <strong>Help → Usage statistics</strong>.</p>
+    <p class="plain-lede">By default, your audio and transcripts stay on your computer. The full app sends anonymous usage statistics by default. In the <a href="/store/">Microsoft Store edition</a>, they are off until you turn them on. The statistics use a random ID to link runs from the same installation and contain no audio, transcript text or file names. To turn them off, untick <strong>Help → Usage statistics</strong>.</p>
 
     <h2>What usage statistics contain</h2>
     <p>When a desktop transcription finishes, fails or is cancelled, the app can send a form-encoded usage record. The CLI, the Web / LAN server and the Live tab do not send these records. Automatic records contain no file names, paths, audio, transcript text or account names.</p>
@@ -77,7 +77,7 @@
     <p>Choose <strong>Help → Check privacy…</strong> to open the Network log and see which settings may use the network. You can also open it from Quick start.</p>
     <ul>
       <li><strong>Models and components.</strong> The first use of a missing model or optional component may download it. Later runs can use the files already on your computer.</li>
-      <li><strong>Online settings and updates.</strong> The app checks for app-level settings at startup and checks GitHub for a newer release. Online settings cannot change your privacy choices. The release check only notifies you. Turn off automatic update checks under <strong>Advanced → App behaviour → Don't check for updates</strong>.</li>
+      <li><strong>Online settings and updates.</strong> The full app checks for app-level settings at startup and checks GitHub for a newer release. Online settings cannot change your privacy choices. The release check only notifies you. Turn off automatic update checks under <strong>Advanced → App behaviour → Don't check for updates</strong>.</li>
       <li><strong>Video and caption links.</strong> Opening a supported link in <strong>Download Videos</strong> can look up its title and formats. Downloads connect to the source and its media servers.</li>
       <li><strong>Optional cloud features.</strong> Choosing Gemini API or Google Cloud Speech-to-Text under <strong>Advanced → Backend</strong> sends audio to Google using credentials you provide. The AI Layer is off by default. If you enable it and configure a remote provider, the AI tools send the text they need to that provider.</li>
       <li><strong>Optional sharing.</strong> A phone upload sends the recording to the computer running the app. A desktop completion webhook, if configured, sends a job summary and can include transcript text if you enable that option.</li>
