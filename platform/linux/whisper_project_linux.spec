@@ -14,6 +14,9 @@ imports = next(node.value for node in ast.walk(windows)
                if isinstance(node, ast.keyword) and node.arg == "hiddenimports")
 hidden = [item.value for item in imports.elts if isinstance(item, ast.Constant)]
 hidden += ["pystray._xorg", "_cffi_backend", "_sounddevice", "tkinterdnd2"]
+# Pillow's native _imagingtk imports this helper when ImageTk draws the first
+# PhotoImage. PyInstaller can see the extension but not its C-level import.
+hidden.append("PIL._tkinter_finder")
 hidden += collect_submodules("Xlib")
 datas = [(str(root / path), path) for path in (
     "assets", "core/server/static", "core/writers/templates", "app/locales",
@@ -39,6 +42,9 @@ a = Analysis(
     [str(root / "gui.py")], pathex=[str(root)], binaries=binaries, datas=datas,
     hiddenimports=hidden, runtime_hooks=[str(here / "rthook_children.py"), str(here / "rthook_portaudio.py")],
 )
+# Native VLC plugins share our loader namespace. Jammy's C++ runtime can
+# shadow newer GLIBCXX symbols required by the desktop's own plugin stack.
+a.binaries = [item for item in a.binaries if item[0] not in {"libstdc++.so.6", "libgcc_s.so.1"}]
 pyz = PYZ(a.pure)
 exe = EXE(pyz, a.scripts, [], name="WhisperTranscriberSuite",
           exclude_binaries=True, console=True, contents_directory=".")

@@ -815,7 +815,11 @@ def _try_load_vlc() -> tuple[Any, str]:
     """
     # Point python-vlc at a standard VLC install before importing, so an
     # installed-but-not-on-PATH VLC is still found.
-    vlc_dir = _locate_vlc_dir()
+    # The AppImage uses the host's loader and libvlc's own plugin discovery.
+    # A Snap library or an unrelated /usr/lib/plugins directory must not
+    # override them. Explicit python-vlc environment settings still work.
+    appimage = sys.platform == "linux" and getattr(sys, "frozen", False)
+    vlc_dir = None if appimage else _locate_vlc_dir()
     if vlc_dir:
         lib_file = _vlc_lib_file(vlc_dir)
         if lib_file:
@@ -836,8 +840,20 @@ def _try_load_vlc() -> tuple[Any, str]:
         # libvlc.dll not loadable — either VLC isn't installed, or it's the
         # wrong architecture (this app is 64-bit, so it needs 64-bit VLC).
         return None, _vlc_missing_hint(sys.platform)
+    except (Exception, SystemExit) as exc:
+        # python-vlc can exit on a bad explicit library path or raise
+        # NotImplementedError. Frozen ctypes can also wrap a loader error.
+        if not appimage:
+            raise
+        logger.warning("System VLC import failed (%s)", type(exc).__name__)
+        return None, _vlc_missing_hint(sys.platform)
+    # python-vlc 3.0.21203 passes a failed find_library result to CDLL.
+    # CDLL(None) succeeds but refers to this process, not to libvlc.
+    if appimage and not hasattr(getattr(vlc, "dll", None), "libvlc_new"):
+        logger.info("No system libvlc entry point. Using the system player.")
+        return None, _vlc_missing_hint(sys.platform)
     try:
-        inst = vlc.Instance()
+        inst = vlc.Instance("--no-xlib") if appimage else vlc.Instance()
         if inst is None:
             raise RuntimeError("vlc.Instance() returned None")
         # Release the probe instance immediately. Leaking it (and then
@@ -849,7 +865,9 @@ def _try_load_vlc() -> tuple[Any, str]:
         except Exception:  # noqa: BLE001
             pass
         return vlc, ""
-    except Exception:  # noqa: BLE001
+    except Exception as exc:  # noqa: BLE001
+        if appimage:
+            logger.warning("System VLC instance failed (%s)", type(exc).__name__)
         return None, _vlc_start_failed_hint(sys.platform)
 
 

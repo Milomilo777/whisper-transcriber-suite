@@ -50,9 +50,17 @@ jobs:
         shell: bash
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y python3-tk openbox xdotool imagemagick xvfb xauth fonts-noto-core fonts-dejavu
+          sudo apt-get install -y python3-tk openbox xdotool imagemagick xvfb xauth fonts-noto-core fonts-dejavu vlc pulseaudio pulseaudio-utils
+          pulseaudio --start --exit-idle-time=-1
+          pactl info
           xvfb-run -a -s '-screen 0 1600x1000x24' /usr/bin/python3 tools/linux_gui/appimage_smoke.py \
             "$IMAGE" "$PWD/evidence/smoke" 2>&1 | tee evidence/smoke.log
+      - name: Reject application and worker errors
+        if: ${{ !cancelled() && env.IMAGE != '' }}
+        run: |
+          python3 tools/linux_gui/appimage_logs.py evidence/smoke \
+            evidence/smoke.log evidence/jammy.log evidence/noble.log \
+            evidence/jammy-logs/*.log* evidence/noble-logs/*.log*
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:

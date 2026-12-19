@@ -14,6 +14,12 @@ apt-get update -qq
 apt-get install -y --no-install-recommends xvfb xauth xdotool imagemagick fonts-dejavu-core \
   libgl1 libxft2 libxss1 libxext6 libxrender1 libxinerama1 libxrandr2 libxcomposite1 \
   libxcursor1 libxfixes3 libxdamage1 libxi6 "$gtk" "$audio" libpulse0 ca-certificates
+export WTS_PROFILE_DIR=/tmp/wts-profile
+save_logs() {
+    mkdir -p "/out/$VERSION_CODENAME-logs"
+    install -m644 "$WTS_PROFILE_DIR"/logs/*.log* "/out/$VERSION_CODENAME-logs/"
+}
+trap save_logs EXIT
 /suite --appimage-extract-and-run --help
 xvfb-run -a bash -eu <<'GUI'
 /bundle/AppRun &

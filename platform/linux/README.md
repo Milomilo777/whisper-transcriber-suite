@@ -24,7 +24,8 @@ is the oldest standard Ubuntu LTS runner targeted here. Older glibc and
 musl systems are outside this build's target. Use X11 or XWayland, install
 fonts for the scripts you use and enable a system tray for tray controls.
 Live uses the desktop's audio devices through PortAudio. VLC playback
-needs system VLC. Optional voice cloning is disabled in this build.
+needs a distribution installation of VLC with its plugins. If embedded
+playback is unavailable, use **Open in system player**. Optional voice cloning is disabled in this build.
 The default is CPU even on NVIDIA systems. If your source profile forces
 CUDA, switch to Auto or CPU first. No CUDA libraries are included. For GPU use, prefer the source install with a
 compatible NVIDIA driver, cuBLAS and cuDNN.
@@ -44,7 +45,9 @@ Run **Build Linux AppImage** in Actions on the reviewed revision. It runs
 and Tk, then scans the extracted ELF files, opens the app in clean
 Ubuntu 22.04 and 24.04 containers and transcribes the sample from the CLI and GUI under Xvfb.
 It records the external folder opener’s library settings in `external-env.json`
-and checks subtitle pixels after encoding. Inspect `linux-diagnostics` for
+and checks subtitle pixels after encoding. On the runner, it installs VLC
+after packaging and checks that the sample's playback clock advances.
+Tracebacks and ERROR records in the desktop and worker logs fail the build. Inspect `linux-diagnostics` for
 logs, screenshots, file size and per-file glibc requirements. The
 `linux-x86_64` artifact requires successful checks. No release is created.
 Before shipping, check the microphone, tray, RTL layout, a download and

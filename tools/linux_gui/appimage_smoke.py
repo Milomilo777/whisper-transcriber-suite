@@ -104,7 +104,85 @@ def burn(tools: Path, out: Path) -> None:
         raise RuntimeError("Subtitle burn is truncated or has no visible glyphs")
 
 
-def locate_sample(app, receipt: Path, expected_ld: str) -> tuple[int, int]:
+# Read the same MM:SS / MM:SS indicator that the user sees. Its textvariable
+# comes from libvlc.get_time()/get_length(), independent of the button caption.
+VIEWER_TRANSPORT = r"""
+apply {{} {
+    set pending {}
+    foreach top [winfo children .] {
+        if {[winfo toplevel $top] eq $top &&
+            [string match "Transcript *sample_clip.json" [wm title $top]]} {
+            lappend pending $top
+        }
+    }
+    set button {}
+    set times {}
+    while {[llength $pending]} {
+        set w [lindex $pending 0]
+        set pending [lrange $pending 1 end]
+        if {![winfo viewable $w]} continue
+        if {[winfo class $w] eq "TButton" &&
+            [regexp { (Play|Pause)$} [$w cget -text] -> action]} {
+            set state [string tolower $action]
+            if {[$w instate disabled]} {set state disabled}
+            set x [expr {[winfo rootx $w]+[winfo width $w]/2}]
+            set y [expr {[winfo rooty $w]+[winfo height $w]/2}]
+            set button [list $x $y $state]
+        }
+        if {[winfo class $w] eq "TLabel"} {
+            set var [$w cget -textvariable]
+            if {$var ne "" && [regexp {^00:[0-9]{2} / 00:[0-9]{2}$} [set ::$var] value]} {
+                set times [scan $value "00:%d / 00:%d"]
+            }
+        }
+        lappend pending {*}[winfo children $w]
+    }
+    if {[llength $button] && [llength $times]} {return [concat $button $times]}
+    return {}
+}}
+"""
+
+
+def playback_advanced(readings: list[tuple[str, int, int]]) -> bool:
+    # A changed button, loaded duration, or one position jump cannot pass.
+    positive = [elapsed for state, elapsed, total in readings
+                if state == "pause" and 0 < elapsed <= total and 17 <= total <= 20]
+    return bool(positive) and positive[-1] >= positive[0] + 2
+
+
+def verify_playback(app, interp: str, out: Path) -> None:
+    import tkinter as tk
+    root = tk.Tk()
+    root.withdraw()
+    readings = []
+    clicked = False
+    try:
+        deadline = time.monotonic() + 45
+        while time.monotonic() < deadline:
+            if app.poll() is not None:
+                raise RuntimeError(f"GUI exited during playback ({app.returncode})")
+            data = root.tk.call("send", interp, VIEWER_TRANSPORT)
+            if data:
+                x, y, state, elapsed, total = root.tk.splitlist(data)
+                reading = str(state), int(elapsed), int(total)
+                if not readings or reading != readings[-1]:
+                    readings.append(reading)
+                    print("Sample viewer (button, elapsed, duration)", reading, flush=True)
+                if not clicked and state == "play":
+                    run("xdotool", "mousemove", str(x), str(y), "click", "1")
+                    clicked = True
+                elif clicked and playback_advanced(readings):
+                    run("import", "-window", "root", out / "playing.png")
+                    run("xdotool", "mousemove", str(x), str(y), "click", "1")
+                    return
+            time.sleep(0.35)
+        raise TimeoutError(f"Sample playback did not advance: clicked={clicked}, readings={readings}")
+    finally:
+        root.destroy()
+        (out / "playback.json").write_text(json.dumps(readings, indent=2), encoding="utf-8")
+
+
+def locate_sample(app, receipt: Path, expected_ld: str) -> tuple[int, int, str]:
     import tkinter as tk
     root = tk.Tk()
     root.withdraw()
@@ -134,12 +212,25 @@ def locate_sample(app, receipt: Path, expected_ld: str) -> tuple[int, int]:
                     root.tk.call("send", interp,
                                  '[[. cget -menu] entrycget end -menu] invoke "Open log folder"')
                     check_external_env(json.loads(receipt.read_text(encoding="utf-8")), expected_ld)
-                    return int(x), int(y)
+                    return int(x), int(y), interp
                 previous = x, y
             time.sleep(1)
         raise TimeoutError(f"Cannot locate sample button: {last}")
     finally:
         root.destroy()
+
+
+def wait_for_exit(app) -> None:
+    try:
+        code = app.wait(timeout=15)
+    except subprocess.TimeoutExpired:
+        # Some desktops minimize to tray. Only tolerate our own termination.
+        app.terminate()
+        code = app.wait(timeout=30)
+        if code in (-15, 143):
+            return
+    if code:
+        raise RuntimeError(f"GUI exited abnormally during teardown ({code})")
 
 
 def gui(image: Path, profile: Path, out: Path) -> None:
@@ -155,7 +246,7 @@ def gui(image: Path, profile: Path, out: Path) -> None:
             app = subprocess.Popen([image, "--appimage-extract-and-run"], env=env,
                                    stdout=log, stderr=subprocess.STDOUT)
             try:
-                x, y = locate_sample(app, receipt, env["LD_LIBRARY_PATH"])
+                x, y, interp = locate_sample(app, receipt, env["LD_LIBRARY_PATH"])
                 shot("before")
                 run("xdotool", "mousemove", str(x), str(y), "click", "1")
                 time.sleep(1)
@@ -171,6 +262,7 @@ def gui(image: Path, profile: Path, out: Path) -> None:
                         shutil.copyfile(transcripts[0], out / "gui.srt")
                         time.sleep(3)
                         shot("finished")
+                        verify_playback(app, interp, out)
                         return
                     time.sleep(1)
                 raise TimeoutError(f"No GUI SRT in {samples}")
@@ -184,11 +276,7 @@ def gui(image: Path, profile: Path, out: Path) -> None:
                 subprocess.run(["xdotool", "search", "--onlyvisible", "--name",
                                 "Whisper Transcriber Suite v", "windowactivate",
                                 "key", "alt+F4"], check=False, timeout=10)
-                try:
-                    app.wait(timeout=15)
-                except subprocess.TimeoutExpired:
-                    app.terminate()
-                    app.wait(timeout=30)
+                wait_for_exit(app)
         finally:
             wm.terminate()
             wm.wait(timeout=10)
