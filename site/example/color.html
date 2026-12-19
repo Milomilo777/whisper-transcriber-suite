@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-R+hUvsmF9syk70HmWMjuvc8HaWHyojliNnsIOWVmgkI='; style-src 'unsafe-inline'; media-src 'self' file:; img-src data:; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>color</title>
+<style>
+:root{color-scheme:light dark;--bg:#fff;--fg:#1d1d1f;--muted:#6b6b70;--line:#e3e3e8;
+--word:#ffe58a;--seg:#fff8d6;--hit:#cfe3ff;--cur:#7fb0ff;--link:#0b57d0}
+@media (prefers-color-scheme:dark){:root{--bg:#17181a;--fg:#e8e8ea;--muted:#a0a0a8;
+--line:#2c2d31;--word:#7a6400;--seg:#2e2a14;--hit:#1f3a5c;--cur:#2f5f9e;--link:#8ab4f8}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);
+font:17px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans","Vazirmatn",Tahoma,sans-serif}
+header{position:sticky;top:0;z-index:1;background:var(--bg);border-bottom:1px solid var(--line);
+padding:.6rem 1rem}
+header,nav,main,footer{max-width:52rem;margin-left:auto;margin-right:auto}
+h1{font-size:1.25rem;margin:0 0 .4rem;overflow-wrap:anywhere}
+h2{font-size:1rem;margin:.2rem 0}
+audio{width:100%;display:block}
+.note{margin:.3rem 0 0;color:var(--muted);font-size:.9rem}
+.search{display:flex;flex-wrap:wrap;gap:.4rem;align-items:center;margin-top:.4rem;font-size:.9rem}
+.search[hidden],.note[hidden],audio[hidden]{display:none}
+.search input[type=search]{flex:1 1 12rem;min-width:8rem;font:inherit;padding:.2rem .4rem}
+button{font:inherit;padding:.15rem .6rem}
+nav{padding:.4rem 1rem;border-bottom:1px solid var(--line)}
+nav ol{margin:0;padding-inline-start:1.4rem}
+main{padding:.4rem 1rem 2rem}
+.seg{margin:0;padding:.35rem .5rem;border-radius:6px;scroll-margin-top:var(--top,15rem)}
+.meta{display:block;font-size:.8rem;color:var(--muted)}
+.meta a{color:var(--muted);text-decoration:none}
+.spk{font-weight:600}
+.txt{display:block;overflow-wrap:anywhere}
+.playable .txt{cursor:pointer}
+.w{border-radius:3px}
+.seg.active{background:var(--seg)}
+.w.active{background:var(--word)}
+.seg.hit{box-shadow:inset 3px 0 0 var(--hit)}
+.seg.cur-hit{box-shadow:inset 4px 0 0 var(--cur);background:var(--hit)}
+footer{padding:1rem;font-size:.85rem;color:var(--muted);text-align:center}
+footer a{color:var(--link)}
+@media (max-width:600px){body{font-size:16px}header{padding:.5rem .6rem}main{padding:.3rem .4rem 2rem}}
+@media print{:root{--bg:#fff;--fg:#000;--muted:#555;--line:#ccc}
+header audio,.note,.search,footer{display:none}header{position:static;border:0}
+.seg{break-inside:avoid}.seg.active,.w.active,.seg.hit,.seg.cur-hit{background:none;box-shadow:none}}
+</style>
+</head>
+<body>
+<header id="wts-top">
+<h1 dir="ltr">color</h1>
+<audio id="wts-audio" controls preload="metadata" src="color.mp3"></audio>
+<p id="wts-missing" class="note" hidden>The audio file was not found. Keep it in the same place relative to this page (for example, both in one folder) and reload.</p>
+<p id="wts-hint" class="note" hidden>Click any word or line to hear it.</p>
+<div id="wts-search" class="search" hidden>
+<input id="wts-q" type="search" placeholder="Search" aria-label="Search the transcript">
+<button id="wts-prev" type="button">Previous</button>
+<button id="wts-next" type="button">Next</button>
+<span id="wts-count" aria-live="polite"></span>
+<label><input id="wts-follow" type="checkbox" checked> Follow playback</label>
+</div>
+</header>
+<main id="wts-transcript">
+<p class="seg" id="s0" data-i="0"><span class="meta" dir="ltr"><a class="ts" href="#s0">0:00</a></span><span class="txt" dir="ltr">Writing from Samoa to Sidney Colvin in London, Stevenson says,</span></p>
+<p class="seg" id="s1" data-i="1"><span class="meta" dir="ltr"><a class="ts" href="#s1">0:06</a></span><span class="txt" dir="ltr">Perhaps in the same way it might amuse you to send us any pattern of wallpaper that might strike</span></p>
+<p class="seg" id="s2" data-i="2"><span class="meta" dir="ltr"><a class="ts" href="#s2">0:11</a></span><span class="txt" dir="ltr">you as cheap, pretty and suitable for a room in a hot and extremely bright climate.</span></p>
+<p class="seg" id="s3" data-i="3"><span class="meta" dir="ltr"><a class="ts" href="#s3">0:18</a></span><span class="txt" dir="ltr">It should be born in mind that our climate can be extremely dark too.</span></p>
+<p class="seg" id="s4" data-i="4"><span class="meta" dir="ltr"><a class="ts" href="#s4">0:24</a></span><span class="txt" dir="ltr">Our sitting room is to be in varnished wood. The room I have particularly in mind is</span></p>
+<p class="seg" id="s5" data-i="5"><span class="meta" dir="ltr"><a class="ts" href="#s5">0:29</a></span><span class="txt" dir="ltr">a sort of bed and sitting room, pretty large, lit on three sides, and the colour in favour of</span></p>
+<p class="seg" id="s6" data-i="6"><span class="meta" dir="ltr"><a class="ts" href="#s6">0:36</a></span><span class="txt" dir="ltr">its proprietor at present is a topazi yellow. But then with what colour to relieve it?</span></p>
+</main>
+<footer><a href="https://github.com/Milomilo777/whisper-transcriber-suite" rel="noopener noreferrer">made with Whisper Transcriber Suite</a></footer>
+<script type="application/json" id="wts-data">{"segments":[[0.0,4.96,null],[6.56,11.84,null],[11.84,17.76,null],[18.88,22.8,null],[24.0,29.6,null],[29.6,36.16,null],[36.16,43.44,null]],"chapters":[]}</script>
+<script>
+(function () {
+  "use strict";
+  var data = JSON.parse(document.getElementById("wts-data").textContent);
+  var segs = data.segments;
+  var segEls = document.querySelectorAll("#wts-transcript .seg");
+  var audio = document.getElementById("wts-audio");
+  var activeSeg = -1, activeWord = null, pin = null;
+  var follow = document.getElementById("wts-follow");
+  var header = document.getElementById("wts-top");
+
+  // Scrolled-to lines stop below the sticky header, whatever its height.
+  function pad() {
+    document.documentElement.style.setProperty("--top", (header.offsetHeight + 8) + "px");
+  }
+  pad();
+  window.addEventListener("resize", pad);
+
+  function wordEl(i, j) {
+    return segEls[i] ? segEls[i].querySelector('.w[data-j="' + j + '"]') : null;
+  }
+
+  // A click pins its own word (or line) for a moment: several words can share
+  // one time (zero-length words) and segments can overlap, so the time alone
+  // cannot always tell which one was clicked.
+  function seek(t, i, j) {
+    if (!audio || audio.hidden || !isFinite(t)) { return; }
+    pin = (i === undefined) ? null : {t: t, i: i, j: j};
+    try { audio.currentTime = t; } catch (e) { return; }
+    var p = audio.play();
+    if (p && p.catch) { p.catch(function () {}); }
+    update();
+  }
+
+  function setActive(i, j) {
+    if (i !== activeSeg) {
+      if (activeSeg >= 0 && segEls[activeSeg]) { segEls[activeSeg].classList.remove("active"); }
+      activeSeg = i;
+      if (i >= 0) {
+        segEls[i].classList.add("active");
+        if (follow && follow.checked && audio && !audio.paused) {
+          segEls[i].scrollIntoView({block: "nearest"});
+        }
+      }
+    }
+    var w = (i >= 0 && j >= 0) ? wordEl(i, j) : null;
+    if (w !== activeWord) {
+      if (activeWord) { activeWord.classList.remove("active"); }
+      activeWord = w;
+      if (w) { w.classList.add("active"); }
+    }
+  }
+
+  function update() {
+    if (!audio) { return; }
+    // The LAST item containing t wins: where one segment ends exactly as the
+    // next starts (or they overlap), a click on the next one's first word
+    // highlights that word, not the end of the previous segment. EPS absorbs
+    // the browser storing a seek target in whole microseconds (64.32 reads
+    // back as 64.319999).
+    var EPS = 0.005;
+    var t = audio.currentTime, i, k, found = -1, word = -1;
+    if (pin && Math.abs(t - pin.t) < 0.3) { setActive(pin.i, pin.j); return; }
+    pin = null;
+    for (i = 0; i < segs.length; i++) {
+      if (segs[i][0] - EPS <= t && t <= segs[i][1]) { found = i; }
+    }
+    if (found >= 0 && segs[found][2]) {
+      var ws = segs[found][2];
+      for (k = 0; k < ws.length; k++) {
+        if (ws[k][0] - EPS <= t && t <= ws[k][1]) { word = k; }
+      }
+    }
+    setActive(found, word);
+  }
+
+  if (audio) {
+    var missing = document.getElementById("wts-missing");
+    var hint = document.getElementById("wts-hint");
+    var showMissing = function () { missing.hidden = false; hint.hidden = true; };
+    audio.addEventListener("error", showMissing);
+    function enableAudio() {
+      if (audio.error) { showMissing(); return; }
+      if (audio.hasAttribute("data-track")) {
+        var tracks = audio.audioTracks, requested = +audio.getAttribute("data-track");
+        if (!tracks || !tracks[requested]) { return; }
+        try {
+          for (var k = 0; k < tracks.length; k++) { tracks[k].enabled = k === requested; }
+          for (var j = 0; j < tracks.length; j++) {
+            if (tracks[j].enabled !== (j === requested)) { return; }
+          }
+        } catch (e) { return; }
+        audio.controls = true;
+        audio.hidden = false;
+        follow.parentElement.hidden = false;
+      }
+      missing.hidden = true;
+      hint.hidden = false;
+      document.body.classList.add("playable");
+      pad();
+    }
+    if (audio.hidden) { follow.parentElement.hidden = true; }
+    audio.addEventListener("loadedmetadata", enableAudio);
+    if (!audio.hidden || audio.readyState || audio.error) { enableAudio(); }
+    audio.addEventListener("timeupdate", update);
+    audio.addEventListener("seeked", update);
+    var tick = function () { update(); if (!audio.paused) { requestAnimationFrame(tick); } };
+    audio.addEventListener("play", function () { requestAnimationFrame(tick); });
+  }
+
+  document.getElementById("wts-transcript").addEventListener("click", function (ev) {
+    if (!audio || audio.hidden || audio.error) { return; }
+    if (window.getSelection && String(window.getSelection())) { return; }
+    var el = ev.target;
+    while (el && el !== this) {
+      if (el.classList && el.classList.contains("w")) {
+        var seg = el.closest(".seg");
+        var i = +seg.getAttribute("data-i"), j = +el.getAttribute("data-j");
+        if (segs[i] && segs[i][2] && segs[i][2][j]) { ev.preventDefault(); seek(segs[i][2][j][0], i, j); }
+        return;
+      }
+      if (el.classList && el.classList.contains("seg")) {
+        var n = +el.getAttribute("data-i");
+        if (segs[n]) { ev.preventDefault(); seek(segs[n][0], n, -1); }
+        return;
+      }
+      el = el.parentNode;
+    }
+  });
+
+  // Chapter links: scroll to the chapter and play from its start. Without
+  // playable audio they stay plain in-page links.
+  var nav = document.getElementById("wts-chapters");
+  if (nav) {
+    nav.addEventListener("click", function (ev) {
+      var a = ev.target.closest ? ev.target.closest("a[data-c]") : null;
+      if (!a || !audio || audio.hidden || audio.error) { return; }
+      var t = data.chapters[+a.getAttribute("data-c")];
+      if (typeof t !== "number") { return; }
+      ev.preventDefault();
+      var target = document.getElementById(a.getAttribute("href").slice(1));
+      if (target) { target.scrollIntoView({block: "start"}); }
+      seek(t);
+    });
+  }
+
+  // Search folding: Arabic and Persian letter variants (kaf, yeh, alef with
+  // hamza or madda, teh marbuta), Arabic-Indic and Persian digits, and no
+  // diacritics, zero-width non-joiner or tatweel.
+  var C = String.fromCharCode, FOLD = {}, c;
+  FOLD[C(0x643)] = C(0x6a9);
+  FOLD[C(0x64a)] = FOLD[C(0x649)] = C(0x6cc);
+  FOLD[C(0x623)] = FOLD[C(0x625)] = FOLD[C(0x622)] = FOLD[C(0x671)] = C(0x627);
+  FOLD[C(0x629)] = C(0x647);
+  for (c = 0; c < 10; c++) { FOLD[C(0x660 + c)] = FOLD[C(0x6f0 + c)] = String(c); }
+  for (c = 0x64b; c <= 0x652; c++) { FOLD[C(c)] = ""; }
+  FOLD[C(0x670)] = FOLD[C(0x640)] = FOLD[C(0x200c)] = "";
+  function fold(s) {
+    s = (s.normalize ? s.normalize("NFKC") : s).toLowerCase();
+    var out = "";
+    for (var k = 0; k < s.length; k++) {
+      var ch = s.charAt(k);
+      out += Object.prototype.hasOwnProperty.call(FOLD, ch) ? FOLD[ch] : ch;
+    }
+    return out;
+  }
+  var texts = [];
+  for (var s = 0; s < segEls.length; s++) {
+    var spk = segEls[s].querySelector(".spk");
+    texts.push(fold(segEls[s].querySelector(".txt").textContent +
+                    (spk ? " " + spk.textContent : "")));
+  }
+  var bar = document.getElementById("wts-search");
+  var q = document.getElementById("wts-q");
+  var count = document.getElementById("wts-count");
+  var hits = [], cur = -1;
+  function clearHits() {
+    for (var h = 0; h < hits.length; h++) { segEls[hits[h]].classList.remove("hit", "cur-hit"); }
+    hits = []; cur = -1;
+  }
+  function show(step) {
+    if (!hits.length) { count.textContent = q.value.trim() ? "No matches" : ""; return; }
+    if (cur >= 0) { segEls[hits[cur]].classList.remove("cur-hit"); }
+    cur = (cur + step + hits.length) % hits.length;
+    var el = segEls[hits[cur]];
+    el.classList.add("cur-hit");
+    el.scrollIntoView({block: "center"});
+    count.textContent = (cur + 1) + " / " + hits.length;
+  }
+  function search() {
+    clearHits();
+    var needle = fold(q.value.trim());
+    if (needle) {
+      for (var i = 0; i < texts.length; i++) {
+        if (texts[i].indexOf(needle) >= 0) { hits.push(i); segEls[i].classList.add("hit"); }
+      }
+    }
+    show(1);
+  }
+  q.addEventListener("input", search);
+  q.addEventListener("keydown", function (ev) {
+    if (ev.key === "Enter" && !ev.isComposing) {
+      ev.preventDefault();
+      show(ev.shiftKey ? -1 : 1);
+    }
+  });
+  document.getElementById("wts-next").addEventListener("click", function () { show(1); });
+  document.getElementById("wts-prev").addEventListener("click", function () { show(-1); });
+  bar.hidden = false;
+})();
+</script>
+</body>
+</html>

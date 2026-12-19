@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Whisper Transcriber Suite: A finished transcript example</title>
+<meta name="description" content="Listen to a reading from A Color Notation and download the unedited subtitles, Word document and interactive HTML transcript.">
+<link rel="canonical" href="https://whisper-transcriber-suite.com/example/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Whisper Transcriber Suite: A finished transcript example">
+<meta property="og:description" content="Listen to a reading from A Color Notation and download the unedited subtitles, Word document and interactive HTML transcript.">
+<meta property="og:url" content="https://whisper-transcriber-suite.com/example/">
+<link rel="icon" href="/assets/favicon-32.png" sizes="32x32">
+<link rel="stylesheet" href="/styles.css?v=20261219storebadge">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Home",
+          "item": "https://whisper-transcriber-suite.com/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "Example",
+          "item": "https://whisper-transcriber-suite.com/example/"
+        }
+      ]
+    },
+    {
+      "@type": "WebPage",
+      "name": "A finished transcript example",
+      "url": "https://whisper-transcriber-suite.com/example/",
+      "inLanguage": "en"
+    }
+  ]
+}
+</script>
+<script src="player.js" defer></script>
+<style>
+.example { display: grid; grid-template-columns: 2fr 3fr; gap: 2rem; align-items: start; }
+.example h1 { font-size: clamp(2rem, 3.5vw, 3rem); }
+.example audio { width: 100%; margin: 1rem 0; }
+.files { display: flex; flex-wrap: wrap; gap: .5rem; margin-bottom: 1rem; }
+.lines { border: 1px solid var(--line-2); border-radius: 16px; background: var(--surface); box-shadow: var(--shadow-sm); }
+.lines button { display: flex; gap: 1rem; width: 100%; padding: .8rem 1rem; font: inherit;
+  text-align: left; color: var(--ink); border: 0; background: transparent; cursor: pointer; }
+.lines button:first-child { border-radius: 16px 16px 0 0; }
+.lines button:last-child { border-radius: 0 0 16px 16px; }
+.lines button + button { border-top: 1px solid var(--line); }
+.lines span { font-family: var(--font-mono); color: #086960; }
+.lines button:hover, .lines button:focus-visible { background: var(--surface-2); }
+.lines button[aria-current] { background: #dcf8f3; box-shadow: inset 4px 0 var(--teal); }
+.plain-guide .credit { max-width: none; margin-top: 1.5rem; color: var(--muted); font-size: .92rem; }
+@media (max-width: 760px) {
+  .example { display: flex; flex-direction: column; gap: 1rem; align-items: stretch; }
+  .files .btn-ghost { padding-inline: .7rem; }
+  .lines button { gap: .6rem; padding: .75rem; }
+}
+</style>
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<header class="site-header plain-guide-header">
+  <div class="wrap header-row">
+    <a class="brand" href="/">Whisper Transcriber Suite</a>
+    <a class="btn btn-primary btn-sm" href="/#download">Download</a>
+  </div>
+</header>
+
+<main id="main" class="wrap plain-guide">
+  <nav class="crumbs" aria-label="Breadcrumb"><a href="/">Home</a> &rsaquo; Example</nav>
+  <article>
+    <div class="example">
+      <div>
+        <h1>A finished transcript</h1>
+        <p class="plain-lede">Which wallpaper would you pick for a room in Samoa? Listen to Robert Louis Stevenson’s letter. Select any line to play from there.</p>
+        <audio controls preload="none" src="color.mp3" aria-label="A Color Notation"></audio>
+        <p>The app’s exports are unedited, mistakes included.</p>
+        <div class="files">
+          <a class="btn btn-ghost" href="color.srt" download="color.srt">SRT</a>
+          <a class="btn btn-ghost" href="color.docx" download="color.docx">DOCX</a>
+          <a class="btn btn-ghost" href="color.html" download="color.html">HTML</a>
+          <a class="btn btn-ghost" href="color.mp3" download="color.mp3">MP3</a>
+        </div>
+        <p class="muted">To play the HTML offline, save the MP3 in the same folder.</p>
+      </div>
+      <div class="lines" role="group" aria-label="Play from a line">
+        <button type="button" data-start="0.0" data-end="4.96"><span>0:00</span>Writing from Samoa to Sidney Colvin in London, Stevenson says,</button>
+        <button type="button" data-start="6.56" data-end="11.84"><span>0:06</span>Perhaps in the same way it might amuse you to send us any pattern of wallpaper that might strike</button>
+        <button type="button" data-start="11.84" data-end="17.76"><span>0:11</span>you as cheap, pretty and suitable for a room in a hot and extremely bright climate.</button>
+        <button type="button" data-start="18.88" data-end="22.8"><span>0:18</span>It should be born in mind that our climate can be extremely dark too.</button>
+        <button type="button" data-start="24.0" data-end="29.6"><span>0:24</span>Our sitting room is to be in varnished wood. The room I have particularly in mind is</button>
+        <button type="button" data-start="29.6" data-end="36.16"><span>0:29</span>a sort of bed and sitting room, pretty large, lit on three sides, and the colour in favour of</button>
+        <button type="button" data-start="36.16" data-end="43.44"><span>0:36</span>its proprietor at present is a topazi yellow. But then with what colour to relieve it?</button>
+      </div>
+    </div>
+    <p class="credit">Whisper base.en · English, voice activity detection off · <a href="https://commons.wikimedia.org/wiki/File:Albert_Henry_Munsell_-_A_Color_Notation_(LibriVox)_01.mp3">A Color Notation</a> by A. H. Munsell, read by Availle for LibriVox (CC0, excerpt).</p>
+    <div class="files">
+      <a class="btn btn-primary" href="/#download">Download the app</a>
+      <a class="btn btn-ghost" href="/try/">Try your own file</a>
+    </div>
+  </article>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap footer-row">
+    <nav class="footer-nav" aria-label="Footer">
+      <a href="/">Home</a>
+      <a href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/LICENSE">License</a>
+      <a href="/llms.txt">llms.txt</a>
+    </nav>
+  </div>
+</footer>
+</body>
+</html>

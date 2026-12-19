@@ -45,6 +45,7 @@ Choose an audio track to transcribe, recover readable audio from damaged files, 
 - [Which settings + where to get it](https://www.youtube.com/watch?v=pfnjrinmayA&t=759s) (12:39)
 
 ## Tools
+- [Finished example](https://whisper-transcriber-suite.com/example/): play a recording alongside its unedited transcript and download the SRT, DOCX and HTML files.
 - [Try it in your browser](https://whisper-transcriber-suite.com/try/): free online audio transcription with no upload and no sign-up. Whisper Small (about 250 MB, WebAssembly) or Large v3 Turbo (730 MB, WebGPU) runs inside the browser tab, for MP3, WAV, M4A or MP4 files of up to 10 minutes (5 on a phone); download TXT, SRT or VTT. The page transcribes audio in the browser and downloads the model from Hugging Face and the runtime from jsDelivr. In English and 41 more languages (for example /de/try/); the desktop app handles longer files.
 
 ## Download

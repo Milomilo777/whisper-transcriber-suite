@@ -29,3 +29,7 @@ tools/mac_rpath_native_source/*.py text eol=lf
 
 # Preserve the official badge byte for byte, including its CRLF endings.
 site/assets/microsoft-store.svg binary
+
+# Keep the example downloads byte-identical to the app's exports on Windows.
+site/example/color.html text eol=lf
+site/example/color.srt text eol=lf

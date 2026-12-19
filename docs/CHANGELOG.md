@@ -4,6 +4,10 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 ## [Unreleased]
 
+### Added
+
+- The website now lets you play a recording alongside its transcript and download the unedited exports.
+
 ### Changed
 
 - The guides now cover MP4 burn-in, SRT on Mac, live captions on Windows and local API and MCP setup.
