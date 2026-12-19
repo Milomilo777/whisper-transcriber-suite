@@ -1,0 +1,324 @@
+<!doctype html>
+<html lang="sk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bezplatný offline prepis pomocou Whisper vo Windows</title>
+<meta name="description" content="Nainštalujte Whisper Transcriber Suite alebo spustite prenosnú verziu zo ZIP vo Windows 10/11. Stačí raz stiahnuť model. Potom môžete použiť CPU alebo GPU od NVIDIA, prepisovať súbory hromadne a exportovať ich do SRT alebo DOCX.">
+<link rel="canonical" href="https://whisper-transcriber-suite.com/sk/windows-offline-transcription/">
+<!-- i18n:hreflang:start -->
+<link rel="alternate" hreflang="en" href="https://whisper-transcriber-suite.com/windows-offline-transcription/">
+<link rel="alternate" hreflang="de" href="https://whisper-transcriber-suite.com/de/windows-offline-transcription/">
+<link rel="alternate" hreflang="fr" href="https://whisper-transcriber-suite.com/fr/windows-offline-transcription/">
+<link rel="alternate" hreflang="es" href="https://whisper-transcriber-suite.com/es/windows-offline-transcription/">
+<link rel="alternate" hreflang="it" href="https://whisper-transcriber-suite.com/it/windows-offline-transcription/">
+<link rel="alternate" hreflang="pt-BR" href="https://whisper-transcriber-suite.com/pt-br/windows-offline-transcription/">
+<link rel="alternate" hreflang="pt" href="https://whisper-transcriber-suite.com/pt/windows-offline-transcription/">
+<link rel="alternate" hreflang="nl" href="https://whisper-transcriber-suite.com/nl/windows-offline-transcription/">
+<link rel="alternate" hreflang="pl" href="https://whisper-transcriber-suite.com/pl/windows-offline-transcription/">
+<link rel="alternate" hreflang="ru" href="https://whisper-transcriber-suite.com/ru/windows-offline-transcription/">
+<link rel="alternate" hreflang="uk" href="https://whisper-transcriber-suite.com/uk/windows-offline-transcription/">
+<link rel="alternate" hreflang="tr" href="https://whisper-transcriber-suite.com/tr/windows-offline-transcription/">
+<link rel="alternate" hreflang="cs" href="https://whisper-transcriber-suite.com/cs/windows-offline-transcription/">
+<link rel="alternate" hreflang="sk" href="https://whisper-transcriber-suite.com/sk/windows-offline-transcription/">
+<link rel="alternate" hreflang="hu" href="https://whisper-transcriber-suite.com/hu/windows-offline-transcription/">
+<link rel="alternate" hreflang="ro" href="https://whisper-transcriber-suite.com/ro/windows-offline-transcription/">
+<link rel="alternate" hreflang="bg" href="https://whisper-transcriber-suite.com/bg/windows-offline-transcription/">
+<link rel="alternate" hreflang="el" href="https://whisper-transcriber-suite.com/el/windows-offline-transcription/">
+<link rel="alternate" hreflang="sv" href="https://whisper-transcriber-suite.com/sv/windows-offline-transcription/">
+<link rel="alternate" hreflang="da" href="https://whisper-transcriber-suite.com/da/windows-offline-transcription/">
+<link rel="alternate" hreflang="nb" href="https://whisper-transcriber-suite.com/nb/windows-offline-transcription/">
+<link rel="alternate" hreflang="fi" href="https://whisper-transcriber-suite.com/fi/windows-offline-transcription/">
+<link rel="alternate" hreflang="hr" href="https://whisper-transcriber-suite.com/hr/windows-offline-transcription/">
+<link rel="alternate" hreflang="sr" href="https://whisper-transcriber-suite.com/sr/windows-offline-transcription/">
+<link rel="alternate" hreflang="sl" href="https://whisper-transcriber-suite.com/sl/windows-offline-transcription/">
+<link rel="alternate" hreflang="lt" href="https://whisper-transcriber-suite.com/lt/windows-offline-transcription/">
+<link rel="alternate" hreflang="zh-CN" href="https://whisper-transcriber-suite.com/zh-cn/windows-offline-transcription/">
+<link rel="alternate" hreflang="zh-TW" href="https://whisper-transcriber-suite.com/zh-tw/windows-offline-transcription/">
+<link rel="alternate" hreflang="ja" href="https://whisper-transcriber-suite.com/ja/windows-offline-transcription/">
+<link rel="alternate" hreflang="ko" href="https://whisper-transcriber-suite.com/ko/windows-offline-transcription/">
+<link rel="alternate" hreflang="vi" href="https://whisper-transcriber-suite.com/vi/windows-offline-transcription/">
+<link rel="alternate" hreflang="th" href="https://whisper-transcriber-suite.com/th/windows-offline-transcription/">
+<link rel="alternate" hreflang="id" href="https://whisper-transcriber-suite.com/id/windows-offline-transcription/">
+<link rel="alternate" hreflang="ms" href="https://whisper-transcriber-suite.com/ms/windows-offline-transcription/">
+<link rel="alternate" hreflang="hi" href="https://whisper-transcriber-suite.com/hi/windows-offline-transcription/">
+<link rel="alternate" hreflang="ar" href="https://whisper-transcriber-suite.com/ar/windows-offline-transcription/">
+<link rel="alternate" hreflang="fa" href="https://whisper-transcriber-suite.com/fa/windows-offline-transcription/">
+<link rel="alternate" hreflang="he" href="https://whisper-transcriber-suite.com/he/windows-offline-transcription/">
+<link rel="alternate" hreflang="lv" href="https://whisper-transcriber-suite.com/lv/windows-offline-transcription/">
+<link rel="alternate" hreflang="ca" href="https://whisper-transcriber-suite.com/ca/windows-offline-transcription/">
+<link rel="alternate" hreflang="bn" href="https://whisper-transcriber-suite.com/bn/windows-offline-transcription/">
+<link rel="alternate" hreflang="fil" href="https://whisper-transcriber-suite.com/fil/windows-offline-transcription/">
+<link rel="alternate" hreflang="x-default" href="https://whisper-transcriber-suite.com/windows-offline-transcription/">
+<!-- i18n:hreflang:end -->
+<meta property="og:type" content="website">
+<meta property="og:title" content="Bezplatný offline prepis pomocou Whisper vo Windows">
+<meta property="og:description" content="Nainštalujte Whisper Transcriber Suite alebo spustite prenosnú verziu zo ZIP vo Windows 10/11. Stačí raz stiahnuť model. Potom môžete použiť CPU alebo GPU od NVIDIA, prepisovať súbory hromadne a exportovať ich do SRT alebo DOCX.">
+<meta property="og:url" content="https://whisper-transcriber-suite.com/sk/windows-offline-transcription/">
+<link rel="icon" href="/assets/favicon-32.png" sizes="32x32">
+<link rel="stylesheet" href="/styles.css?v=20261219history">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Domov",
+          "item": "https://whisper-transcriber-suite.com/sk/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "Offline prepis vo Windows",
+          "item": "https://whisper-transcriber-suite.com/sk/windows-offline-transcription/"
+        }
+      ]
+    },
+    {
+      "@type": "TechArticle",
+      "headline": "Bezplatný offline prepis pomocou Whisper vo Windows",
+      "url": "https://whisper-transcriber-suite.com/sk/windows-offline-transcription/",
+      "inLanguage": "sk"
+    },
+    {
+      "@type": "FAQPage",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "Musím si vo Windows najprv nainštalovať Python alebo FFmpeg?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Nie. Oba balíky dostupné na stránke GitHub obsahujú Python, FFmpeg, ffprobe, yt-dlp aj komponenty Visual C++ potrebné na spustenie."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Prečo Windows Defender SmartScreen pri prvom spustení zobrazí upozornenie?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Verzie na stránke GitHub nemajú digitálny podpis. Ak sa zobrazí hlásenie „Systém Windows ochránil váš počítač“, použite Ďalšie informácie → Spustiť aj tak iba vtedy, ak dôverujete súboru stiahnutému zo sekcie Releases projektu na GitHub."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Potrebujem na spustenie Whisper vo Windows grafickú kartu NVIDIA?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Nie. Všetky lokálne modely Whisper fungujú na 64-bitovom CPU (faster-whisper predvolene používa int8). Zrýchlenie pomocou CUDA je voliteľné a vyžaduje kompatibilný GPU od NVIDIA. Pri grafických kartách AMD alebo Intel aplikácia používa CPU."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Koľko miesta na disku potrebuje aplikácia pre Windows a jej modely?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Pre aplikáciu, veľký model a pracovné súbory si vyhraďte približne 5 GB voľného miesta, prípadne približne 2 GB s modelom Small (500 MB). Large v3 Turbo má približne 1.6 GB a Large v3 približne 3 GB. Modely môžete presunúť na iný disk v časti Rozšírené nastavenia."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Môžem po stiahnutí modelu nechať aplikáciu odpojenú od siete?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Áno. Keď máte lokálny model na disku, zapnite Súbor → Pracovať offline. Tým zastavíte automatické kontroly aktualizácií, načítavanie nastavení z internetu aj zhromažďovanie štatistík používania a zablokujete sťahovanie z internetu a používanie voliteľných cloudových nástrojov na prepis."
+          }
+        }
+      ]
+    }
+  ]
+}
+</script>
+<style>
+.plain-guide { overflow-wrap: anywhere; }
+.plain-guide code { direction: ltr; unicode-bidi: isolate; }
+.plain-guide-header .header-row { flex-wrap: wrap; height: auto; }
+.plain-guide-header .header-cta { flex-wrap: wrap; }
+.plain-guide .btn { white-space: normal; }
+</style>
+</head>
+<body>
+<svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" width="0" height="0" style="position:absolute"><symbol id="i-globe" viewBox="0 0 20 20"><path fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" d="M10 2.5a7.5 7.5 0 1 0 0 15 7.5 7.5 0 0 0 0-15zM2.5 10h15M10 2.5c2 2.1 3 4.6 3 7.5s-1 5.4-3 7.5c-2-2.1-3-4.6-3-7.5s1-5.4 3-7.5z"/></symbol></svg> <a class="skip-link" href="#main">Preskočiť na obsah</a>
+<header class="site-header plain-guide-header">
+  <div class="wrap header-row">
+    <a class="brand" href="/sk/">Whisper Transcriber Suite</a>
+    <div class="header-cta">
+      <!-- i18n:english:start --><a class="btn btn-ghost btn-sm lang-en" href="/windows-offline-transcription/?lang=en" hreflang="en" lang="en" dir="ltr" data-lang-pick="en" translate="no">English</a><!-- i18n:english:end -->
+      <details class="lang-menu" data-lang-menu>
+        <summary class="btn btn-ghost btn-sm" title="Jazyk" aria-label="Jazyk"><svg class="i" aria-hidden="true"><use href="#i-globe"/></svg><span class="lang-current" translate="no"><!-- i18n:current:start -->Slovenčina<!-- i18n:current:end --></span></summary>
+        <ul class="lang-list" translate="no"><!-- i18n:menu:start -->
+<li><a href="/windows-offline-transcription/?lang=en" hreflang="en" lang="en" data-lang-pick="en">English</a></li>
+<li><a href="/de/windows-offline-transcription/" hreflang="de" lang="de" data-lang-pick="de">Deutsch</a></li>
+<li><a href="/fr/windows-offline-transcription/" hreflang="fr" lang="fr" data-lang-pick="fr">Français</a></li>
+<li><a href="/es/windows-offline-transcription/" hreflang="es" lang="es" data-lang-pick="es">Español</a></li>
+<li><a href="/it/windows-offline-transcription/" hreflang="it" lang="it" data-lang-pick="it">Italiano</a></li>
+<li><a href="/pt-br/windows-offline-transcription/" hreflang="pt-BR" lang="pt-BR" data-lang-pick="pt-BR">Português (Brasil)</a></li>
+<li><a href="/pt/windows-offline-transcription/" hreflang="pt" lang="pt" data-lang-pick="pt">Português (Portugal)</a></li>
+<li><a href="/nl/windows-offline-transcription/" hreflang="nl" lang="nl" data-lang-pick="nl">Nederlands</a></li>
+<li><a href="/pl/windows-offline-transcription/" hreflang="pl" lang="pl" data-lang-pick="pl">Polski</a></li>
+<li><a href="/ru/windows-offline-transcription/" hreflang="ru" lang="ru" data-lang-pick="ru">Русский</a></li>
+<li><a href="/uk/windows-offline-transcription/" hreflang="uk" lang="uk" data-lang-pick="uk">Українська</a></li>
+<li><a href="/tr/windows-offline-transcription/" hreflang="tr" lang="tr" data-lang-pick="tr">Türkçe</a></li>
+<li><a href="/cs/windows-offline-transcription/" hreflang="cs" lang="cs" data-lang-pick="cs">Čeština</a></li>
+<li><a href="/sk/windows-offline-transcription/" hreflang="sk" lang="sk" data-lang-pick="sk" aria-current="true">Slovenčina</a></li>
+<li><a href="/hu/windows-offline-transcription/" hreflang="hu" lang="hu" data-lang-pick="hu">Magyar</a></li>
+<li><a href="/ro/windows-offline-transcription/" hreflang="ro" lang="ro" data-lang-pick="ro">Română</a></li>
+<li><a href="/bg/windows-offline-transcription/" hreflang="bg" lang="bg" data-lang-pick="bg">Български</a></li>
+<li><a href="/el/windows-offline-transcription/" hreflang="el" lang="el" data-lang-pick="el">Ελληνικά</a></li>
+<li><a href="/sv/windows-offline-transcription/" hreflang="sv" lang="sv" data-lang-pick="sv">Svenska</a></li>
+<li><a href="/da/windows-offline-transcription/" hreflang="da" lang="da" data-lang-pick="da">Dansk</a></li>
+<li><a href="/nb/windows-offline-transcription/" hreflang="nb" lang="nb" data-lang-pick="nb">Norsk bokmål</a></li>
+<li><a href="/fi/windows-offline-transcription/" hreflang="fi" lang="fi" data-lang-pick="fi">Suomi</a></li>
+<li><a href="/hr/windows-offline-transcription/" hreflang="hr" lang="hr" data-lang-pick="hr">Hrvatski</a></li>
+<li><a href="/sr/windows-offline-transcription/" hreflang="sr" lang="sr" data-lang-pick="sr">Српски</a></li>
+<li><a href="/sl/windows-offline-transcription/" hreflang="sl" lang="sl" data-lang-pick="sl">Slovenščina</a></li>
+<li><a href="/lt/windows-offline-transcription/" hreflang="lt" lang="lt" data-lang-pick="lt">Lietuvių</a></li>
+<li><a href="/zh-cn/windows-offline-transcription/" hreflang="zh-CN" lang="zh-CN" data-lang-pick="zh-CN">简体中文</a></li>
+<li><a href="/zh-tw/windows-offline-transcription/" hreflang="zh-TW" lang="zh-TW" data-lang-pick="zh-TW">繁體中文</a></li>
+<li><a href="/ja/windows-offline-transcription/" hreflang="ja" lang="ja" data-lang-pick="ja">日本語</a></li>
+<li><a href="/ko/windows-offline-transcription/" hreflang="ko" lang="ko" data-lang-pick="ko">한국어</a></li>
+<li><a href="/vi/windows-offline-transcription/" hreflang="vi" lang="vi" data-lang-pick="vi">Tiếng Việt</a></li>
+<li><a href="/th/windows-offline-transcription/" hreflang="th" lang="th" data-lang-pick="th">ไทย</a></li>
+<li><a href="/id/windows-offline-transcription/" hreflang="id" lang="id" data-lang-pick="id">Bahasa Indonesia</a></li>
+<li><a href="/ms/windows-offline-transcription/" hreflang="ms" lang="ms" data-lang-pick="ms">Bahasa Melayu</a></li>
+<li><a href="/hi/windows-offline-transcription/" hreflang="hi" lang="hi" data-lang-pick="hi">हिन्दी</a></li>
+<li><a href="/ar/windows-offline-transcription/" hreflang="ar" lang="ar" dir="rtl" data-lang-pick="ar">العربية</a></li>
+<li><a href="/fa/windows-offline-transcription/" hreflang="fa" lang="fa" dir="rtl" data-lang-pick="fa">فارسی</a></li>
+<li><a href="/he/windows-offline-transcription/" hreflang="he" lang="he" dir="rtl" data-lang-pick="he">עברית</a></li>
+<li><a href="/lv/windows-offline-transcription/" hreflang="lv" lang="lv" data-lang-pick="lv">Latviešu</a></li>
+<li><a href="/ca/windows-offline-transcription/" hreflang="ca" lang="ca" data-lang-pick="ca">Català</a></li>
+<li><a href="/bn/windows-offline-transcription/" hreflang="bn" lang="bn" data-lang-pick="bn">বাংলা</a></li>
+<li><a href="/fil/windows-offline-transcription/" hreflang="fil" lang="fil" data-lang-pick="fil">Filipino</a></li>
+<!-- i18n:menu:end --></ul>
+      </details>
+      <a class="btn btn-primary btn-sm" href="/sk/#download">Stiahnutie</a>
+    </div>
+  </div>
+</header>
+
+<main id="main" class="wrap plain-guide">
+  <nav class="crumbs" aria-label="Navigačná cesta"><a href="/sk/">Domov</a> › Offline prepis vo Windows</nav>
+  <article>
+    <h1>Bezplatný offline prepis pomocou Whisper vo Windows</h1>
+    <p class="plain-lede">Whisper Transcriber Suite prevádza zvuk a video na text, titulky SRT a dokumenty Word vo Windows 10 alebo 11 (64-bitová verzia). Aplikácia je bezplatná (BSD-3-Clause). Ak chcete používať predvolený nástroj na prepis faster-whisper offline, stačí raz stiahnuť model.</p>
+    <p><a class="btn btn-primary" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/latest">Stiahnuť pre Windows</a></p>
+
+    <h2>Požiadavky pre Windows</h2>
+    <ul>
+      <li><strong>OS:</strong> Windows 10 alebo 11 (64-bitová verzia).</li>
+      <li><strong>RAM:</strong> odporúča sa 8 GB alebo viac (Large v3 potrebuje aspoň 6.5 GB; pri menej ako 5 GB aplikácia vyberie Small).</li>
+      <li><strong>Miesto na disku:</strong> približne 5 GB voľného miesta pre aplikáciu, veľký model a pracovné súbory (alebo približne 2 GB s modelom Small).</li>
+      <li><strong>CPU / GPU:</strong> ľubovoľný 64-bitový CPU (odporúčajú sa 4+ jadrá); GPU od NVIDIA s podporou CUDA je voliteľný.</li>
+      <li><strong>Internet:</strong> potrebujete ho na jednorazové stiahnutie modelu; lokálny prepis potom funguje offline.</li>
+    </ul>
+
+    <h2>1. Vyberte inštalátor alebo prenosný ZIP</h2>
+
+    <ul>
+      <li><strong>Inštalátor (<code>WhisperTranscriberSuite-Installer-Windows-vX.Y.Z.exe</code>).</strong> Nainštaluje aplikáciu do <code>C:\Program Files\WhisperTranscriberSuite\</code> (vyžaduje oprávnenia správcu), pridá odkaz do ponuky Štart a pri aktualizácii zachová nastavenia aj históriu. Medzi voliteľné položky patria ikona na pracovnej ploche, príkaz v Prieskumníkovi (<strong>Prepísať pomocou Whisper Transcriber Suite</strong>) a karta <strong>Klonovanie hlasu / Prevod textu na reč</strong> (táto možnosť predvolene nie je začiarknutá).</li>
+      <li><strong>Prenosný ZIP (<code>WhisperTranscriberSuite-Portable-Windows-vX.Y.Z.zip</code>).</strong> Nevyžaduje inštaláciu ani oprávnenia správcu. Rozbaľte ho kamkoľvek (napríklad do <code>C:\Apps\</code>, na pracovnú plochu alebo USB kľúč) a dvakrát kliknite na <strong>Run Whisper Transcriber Suite.bat</strong>. Ak chcete aplikáciu aktualizovať, nahraďte jej priečinok. Ak ju chcete odstrániť, priečinok vymažte.</li>
+    </ul>
+    <p>Obe verzie ukladajú nastavenia (<code>config.json</code>), históriu (<code>history.db</code>) a predvolené modely (<code>Cache\models\</code>) do <code>%LOCALAPPDATA%\WhisperTranscriberSuite\</code>.</p>
+
+    <h2>2. Prvé spustenie a stiahnutie modelu</h2>
+
+    <p>V okne <strong>Rýchly štart</strong> vyberte jazyk, možnosť <strong>Rýchly</strong> alebo <strong>Najlepšia kvalita</strong>, disk pre modely a dočasné súbory a priečinok na sťahovanie videí. Kliknite na <strong>Dokončiť</strong>, na <strong>Preskočiť</strong> pre predvolené nastavenia alebo na <strong>Uložiť a vyskúšať anglickú ukážku</strong>, ak chcete prepísať pribalený ukážkový klip.</p>
+    <p>Začnite s pripojením na internet. Na karte <strong>Prepísať</strong> vyberte úroveň v poli <strong>Presnosť:</strong>. Presuňte do aplikácie jeden súbor a kliknite na <strong>Prepísať</strong>. Ak je rad úloh prázdny, môžete namiesto toho kliknúť na <strong>Vyskúšať hneď (ukážkový klip)</strong>. Prepis ukážky s dĺžkou 18.5 sekundy sa spustí hneď, ako bude model pripravený.</p>
+    <ul>
+      <li><strong>Rýchly</strong> (Small, približne 500 MB): rýchle pracovné prepisy a staršie počítače.</li>
+      <li><strong>Vyvážený</strong> (Large v3 Turbo, približne 1.6 GB): predvolená možnosť na vhodnom hardvéri. Na počítačoch s malou pamäťou môže aplikácia vybrať menší model.</li>
+      <li><strong>Najlepší</strong> (až približne 3 GB): aplikácia vyberie model podľa vášho jazyka a dostupnej pamäte.</li>
+    </ul>
+    <p>Prerušené sťahovanie modelov z Hugging Face Hub môže pokračovať tam, kde skončilo. Na presun súborov použite <strong>Rozšírené nastavenia → Presunúť súbory…</strong>. Aplikácia overí kópie, kým ich začne používať. Ak vás na to vyzve, reštartujte aplikáciu.</p>
+
+    <h2>3. CPU verzus GPU od NVIDIA</h2>
+    <p>Na stolnom počítači so 4-jadrovým, 8-vláknovým CPU, 16 GB RAM a bez GPU vychádzajú z mediánu rýchlosti pri ôsmich jazykoch tieto odhady času na hodinu zvuku: 28 minút s modelom Small, 85 s Large v3 Turbo a 135 s Large v3. Rad úloh zobrazuje aktuálnu rýchlosť aj zostávajúci čas.</p>
+    <p>Miera zrýchlenia pomocou CUDA závisí od vašej karty NVIDIA a modelu. Nastavíte ho takto:</p>
+    <ol>
+      <li>Otvorte <strong>Rozšírené → Znova zistiť hardvér…</strong> a skontrolujte, či je vybratá možnosť CUDA.</li>
+      <li>Ak je ovládač nainštalovaný, ale chýba knižnica cuBLAS od NVIDIA, kliknite na <strong>Nainštalovať podporu GPU</strong> (približne 550 MB; jednorazovo potrebujete internet).</li>
+    </ol>
+    <p>Aplikácia predvolene spracúva na CPU po jednej úlohe a pri aktívnom GPU po dvoch naraz. Ak sa nepodarí načítať CUDA, aplikácia namiesto pádu prejde na CPU <code>int8</code>.</p>
+
+    <h2>4. Rad úloh pri hromadnom prepise a sledovaný priečinok</h2>
+    <h3>Ako vytvorím SRT pre každé video pomocou GPU od NVIDIA?</h3>
+    <p>Pri hromadnom prepise vyberte <strong>SRT</strong> v časti <strong>Rozšírené nastavenia → Výstupné formáty</strong> a kliknite na <strong>Uložiť</strong>. Vyberte jazyk a ak chcete prepísať celé videá, nechajte v oboch poliach <strong>Časový rozsah:</strong> nulu.</p>
+    <p>Najprv vyskúšajte jedno krátke video mimo priečinka na hromadné spracovanie. Kliknite na <strong>Prepísať</strong> a skontrolujte, či sa zobrazuje <strong>GPU - CUDA</strong>. Ak vidíte <strong>CPU</strong> alebo <strong>GPU nie je k dispozícii, používa sa CPU (pomalšie)</strong>, ešte pred pridaním ostatných videí skontrolujte nastavenie NVIDIA podľa kroku 3.</p>
+    <p>Na kartu <strong>Prepísať</strong> presuňte súbory alebo celý priečinok. Môžete tiež vybrať viacero videí pomocou <strong>Prehľadávať súbory…</strong> (<code>Ctrl+O</code>) a výber potvrdiť. Viacero súborov sa automaticky zaradí do radu úloh. Pri presunutí priečinka sa jeho podpriečinky vynechajú. Ak sa nájde iba jeden zvukový súbor alebo video, kliknite na <strong>Prepísať</strong>.</p>
+    <p>Aplikácia otvára MP3, WAV, M4A, FLAC, OGG, MP4, MKV, MOV, WebM a väčšinu formátov podporovaných FFmpeg. Pred začatím hromadného prepisu overí, či môže zapisovať do výstupných priečinkov.</p>
+
+    <h3>Čo sa stane, ak sa počítač počas spracovania priečinka reštartuje?</h3>
+    <p>Pred opätovným pridaním priečinka znova otvorte aplikáciu. Ak sa zobrazí <strong>Pokračovať v prerušených prepisoch?</strong>, vyberte <strong>Áno</strong> a obnovte ponúkané úlohy. Pri prepise celých súborov pomocou faster-whisper sa dá pokračovať od platného uloženého bodu spracovania. Prepis časových úsekov sa spustí od začiatku vybraného úseku.</p>
+    <p>Ak si chcete dať plánovanú prestávku, použite <strong>Pozastaviť</strong> a <strong>Pokračovať</strong> v časti <strong>Rad úloh na prepis</strong>. Pre jednotlivé úlohy tu môžete použiť aj <strong>Zrušiť</strong>, <strong>Spustiť znova</strong> alebo <strong>Odstrániť</strong> a sledovať priebeh na paneli úloh Windows. Dvojitým kliknutím na dokončený riadok otvoríte prehliadač prepisu. Kliknutím pravým tlačidlom môžete otvoriť priečinok, exportovať do oTranscribe alebo natrvalo vložiť titulky do obrazu videa.</p>
+
+    <h3>Môžem prepisovať nové nahrávky hneď, ako pribudnú?</h3>
+    <p>V časti <strong>Rozšírené nastavenia → Predvoľby aplikácie → Sledovaný priečinok</strong> vyberte priečinok, začiarknite <strong>Automaticky prepisovať nové súbory vložené sem</strong> a kliknite na <strong>Uložiť</strong>. Nechajte aplikáciu otvorenú. Sleduje jeden priečinok bez podpriečinkov. Nové súbory sa prepíšu celé v jednom jazyku. Existujúce súbory spracujte hromadne samostatne.</p>
+    <p>Aplikácia predvolene požiada systém Windows, aby počas nahrávania, prepisu a sťahovania neprepínal počítač do režimu spánku. Po páde aplikácie skontrolujte, či sa v časti <strong>Naživo → Prerušené nahrávky</strong> nenachádza uložený zvuk alebo text.</p>
+
+    <h2>5. Export do SRT, DOCX a iných formátov</h2>
+    <p>Pri novej inštalácii aplikácia ukladá <code>.srt</code>, <code>.json</code> a <code>.txt</code> vedľa zdrojového súboru (<code>lecture.mp4</code> → <code>lecture.srt</code>). V časti <strong>Rozšírené nastavenia → Výstupné formáty</strong> si môžete vybrať zo 14 formátov. Patrí medzi ne <strong>DOCX</strong> (Word s časovými značkami, menami hovoriacich tučným písmom a podporou písania sprava doľava pre jazyky používajúce arabské písmo a hebrejčinu), <strong>PDF</strong>, <strong>VTT</strong>, <strong>ASS</strong>, <strong>Markdown</strong>, <strong>TSV</strong>, <strong>LRC</strong>, oTranscribe, ELAN, InqScribe aj Express Scribe.</p>
+    <p>Formát <strong>JSON</strong> nechajte zapnutý, aby ste mohli cez <strong>Zobraziť prepis</strong> prehrávať súbory pomocou VLC (pri pozastavenom prehrávaní dvakrát kliknite na riadok), vyhľadávať a nahrádzať text (<code>Ctrl+F</code>), odstraňovať výplňové slová, upravovať časové značky a premenovávať hovoriacich. Pri uložení (<code>Ctrl+S</code>) sa vedľa súboru znova vytvoria textové exporty (okrem PDF a ručne upravených súborov). Pomocou <strong>Súbor → Previesť prepis</strong> môžete previesť existujúce prepisy do iného formátu alebo uložiť samostatnú stránku <code>.html</code> dostupnú offline.</p>
+
+    <h2>6. Práca offline</h2>
+    <p>Po stiahnutí modelu vyberte <strong>Súbor → Pracovať offline</strong>, čím zablokujete sťahovanie z internetu a zastavíte automatické kontroly. Stavový riadok v pravidelných intervaloch kontroluje otvorené TCP spojenia. Otvorte v ňom <strong>Sieťový denník</strong> a vyberte <strong>Overiť offline teraz</strong>. Informácie o štatistikách používania nájdete v časti <a href="/privacy/">Ochrana súkromia</a>.</p>
+
+    <h2>7. Bežné problémy vo Windows</h2>
+    <ul>
+
+      <li><strong>Chýbajúce súbory potrebné na spustenie:</strong> preinštalujte aplikáciu alebo znova rozbaľte celý archív ZIP z novej kópie. Ak antivírus umiestnil súbor do karantény, pred jeho obnovením alebo spustením si skontrolujte podrobnosti o detekcii.</li>
+      <li><strong>Nedostatok miesta na disku alebo prerušené sťahovanie modelu:</strong> uvoľnite ~5 GB (alebo ~2 GB pre Small), prípadne presuňte súbory modelov cez <strong>Rozšírené nastavenia → Presunúť súbory…</strong>. Opätovné spustenie prepisu obnoví prerušené sťahovanie.</li>
+      <li><strong>Nedostatok pamäte:</strong> ak sa ponúkne možnosť <strong>Skúsiť znova s menším modelom</strong>, vyberte ju. Po potvrdení sa spustí nová úloha prepisu. Uložený text zostane zachovaný.</li>
+      <li><strong>Pomalý prepis:</strong> pri použití CPU vyberte <strong>Vyvážený</strong> alebo <strong>Rýchly</strong>. Ak máte kartu NVIDIA, použite <strong>Rozšírené → Znova zistiť hardvér…</strong> a <strong>Nainštalovať podporu GPU</strong>.</li>
+      <li><strong>Obnovenie konfigurácie alebo čítanie denníkov:</strong> spustením <code>python\pythonw.exe gui.py --safe-mode</code> z priečinka aplikácie obnovíte predvolený stav <code>config.json</code> a vytvoríte zálohu. Denníky sú v <code>%LOCALAPPDATA%\WhisperTranscriberSuite\Logs\app.log</code> (<strong>Pomocník → Otvoriť priečinok denníkov</strong>).</li>
+    </ul>
+
+    <h2>Často kladené otázky</h2>
+    <div class="faq-list">
+      <article class="qa">
+        <h3>Musím si vo Windows najprv nainštalovať Python alebo FFmpeg?</h3>
+        <div class="faq-a"><p>Nie. Oba balíky dostupné na stránke GitHub obsahujú Python, FFmpeg, ffprobe, yt-dlp aj komponenty Visual C++ potrebné na spustenie.</p></div>
+      </article>
+      <article class="qa">
+        <h3>Prečo Windows Defender SmartScreen pri prvom spustení zobrazí upozornenie?</h3>
+        <div class="faq-a"><p>Verzie na stránke GitHub nemajú digitálny podpis. Ak sa zobrazí hlásenie „Systém Windows ochránil váš počítač“, použite Ďalšie informácie → Spustiť aj tak iba vtedy, ak dôverujete súboru stiahnutému zo sekcie Releases projektu na GitHub.</p></div>
+      </article>
+      <article class="qa">
+        <h3>Potrebujem na spustenie Whisper vo Windows grafickú kartu NVIDIA?</h3>
+        <div class="faq-a"><p>Nie. Všetky lokálne modely Whisper fungujú na 64-bitovom CPU (faster-whisper predvolene používa int8). Zrýchlenie pomocou CUDA je voliteľné a vyžaduje kompatibilný GPU od NVIDIA. Pri grafických kartách AMD alebo Intel aplikácia používa CPU.</p></div>
+      </article>
+      <article class="qa">
+        <h3>Koľko miesta na disku potrebuje aplikácia pre Windows a jej modely?</h3>
+        <div class="faq-a"><p>Pre aplikáciu, veľký model a pracovné súbory si vyhraďte približne 5 GB voľného miesta, prípadne približne 2 GB s modelom Small (500 MB). Large v3 Turbo má približne 1.6 GB a Large v3 približne 3 GB. Modely môžete presunúť na iný disk v časti Rozšírené nastavenia.</p></div>
+      </article>
+      <article class="qa">
+        <h3>Môžem po stiahnutí modelu nechať aplikáciu odpojenú od siete?</h3>
+        <div class="faq-a"><p>Áno. Keď máte lokálny model na disku, zapnite Súbor → Pracovať offline. Tým zastavíte automatické kontroly aktualizácií, načítavanie nastavení z internetu aj zhromažďovanie štatistík používania a zablokujete sťahovanie z internetu a používanie voliteľných cloudových nástrojov na prepis.</p></div>
+      </article>
+    </div>
+
+    <h2>Súvisiace návody</h2>
+    <ul>
+      <li><a href="/sk/try/">Vyskúšajte Whisper v prehliadači</a>. Pri prvom prepise sa stiahne model.</li>
+      <li><a href="/privacy/">Ochrana súkromia: čo zostáva vo vašom počítači</a></li>
+      <li><a href="/local-api-mcp/">Lokálne Whisper API a server MCP</a></li>
+      <li><a href="/sk/video-to-srt/">Vytváranie, úprava alebo trvalé vloženie titulkov SRT do obrazu videa</a></li>
+      <li><a href="/sk/youtube-to-text/">Prepis videa z YouTube</a></li>
+      <li><a href="/sk/speaker-labels/">Prepis s označením hovoriacich</a></li>
+      <li><a href="/compare/">Porovnanie aplikácií Whisper na offline prepis</a></li>
+    </ul>
+  </article>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap footer-row">
+    <nav class="footer-nav" aria-label="Päta stránky">
+      <a href="/sk/">Domov</a> <a href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/LICENSE">Licencia</a> <a href="/llms.txt">llms.txt</a>
+    </nav>
+  </div>
+</footer>
+<script src="/js/lang.js?v=20261020a" defer></script>
+</body>
+</html>

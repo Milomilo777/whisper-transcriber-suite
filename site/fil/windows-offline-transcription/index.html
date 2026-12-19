@@ -1,0 +1,324 @@
+<!doctype html>
+<html lang="fil">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Libreng offline na transcription gamit ang Whisper sa Windows</title>
+<meta name="description" content="I-install ang Whisper Transcriber Suite o patakbuhin ang portable ZIP sa Windows 10/11. Isang beses lang mag-download ng model, gumamit ng CPU o NVIDIA GPU, mag-transcribe ng maramihang file at mag-export sa SRT o DOCX.">
+<link rel="canonical" href="https://whisper-transcriber-suite.com/fil/windows-offline-transcription/">
+<!-- i18n:hreflang:start -->
+<link rel="alternate" hreflang="en" href="https://whisper-transcriber-suite.com/windows-offline-transcription/">
+<link rel="alternate" hreflang="de" href="https://whisper-transcriber-suite.com/de/windows-offline-transcription/">
+<link rel="alternate" hreflang="fr" href="https://whisper-transcriber-suite.com/fr/windows-offline-transcription/">
+<link rel="alternate" hreflang="es" href="https://whisper-transcriber-suite.com/es/windows-offline-transcription/">
+<link rel="alternate" hreflang="it" href="https://whisper-transcriber-suite.com/it/windows-offline-transcription/">
+<link rel="alternate" hreflang="pt-BR" href="https://whisper-transcriber-suite.com/pt-br/windows-offline-transcription/">
+<link rel="alternate" hreflang="pt" href="https://whisper-transcriber-suite.com/pt/windows-offline-transcription/">
+<link rel="alternate" hreflang="nl" href="https://whisper-transcriber-suite.com/nl/windows-offline-transcription/">
+<link rel="alternate" hreflang="pl" href="https://whisper-transcriber-suite.com/pl/windows-offline-transcription/">
+<link rel="alternate" hreflang="ru" href="https://whisper-transcriber-suite.com/ru/windows-offline-transcription/">
+<link rel="alternate" hreflang="uk" href="https://whisper-transcriber-suite.com/uk/windows-offline-transcription/">
+<link rel="alternate" hreflang="tr" href="https://whisper-transcriber-suite.com/tr/windows-offline-transcription/">
+<link rel="alternate" hreflang="cs" href="https://whisper-transcriber-suite.com/cs/windows-offline-transcription/">
+<link rel="alternate" hreflang="sk" href="https://whisper-transcriber-suite.com/sk/windows-offline-transcription/">
+<link rel="alternate" hreflang="hu" href="https://whisper-transcriber-suite.com/hu/windows-offline-transcription/">
+<link rel="alternate" hreflang="ro" href="https://whisper-transcriber-suite.com/ro/windows-offline-transcription/">
+<link rel="alternate" hreflang="bg" href="https://whisper-transcriber-suite.com/bg/windows-offline-transcription/">
+<link rel="alternate" hreflang="el" href="https://whisper-transcriber-suite.com/el/windows-offline-transcription/">
+<link rel="alternate" hreflang="sv" href="https://whisper-transcriber-suite.com/sv/windows-offline-transcription/">
+<link rel="alternate" hreflang="da" href="https://whisper-transcriber-suite.com/da/windows-offline-transcription/">
+<link rel="alternate" hreflang="nb" href="https://whisper-transcriber-suite.com/nb/windows-offline-transcription/">
+<link rel="alternate" hreflang="fi" href="https://whisper-transcriber-suite.com/fi/windows-offline-transcription/">
+<link rel="alternate" hreflang="hr" href="https://whisper-transcriber-suite.com/hr/windows-offline-transcription/">
+<link rel="alternate" hreflang="sr" href="https://whisper-transcriber-suite.com/sr/windows-offline-transcription/">
+<link rel="alternate" hreflang="sl" href="https://whisper-transcriber-suite.com/sl/windows-offline-transcription/">
+<link rel="alternate" hreflang="lt" href="https://whisper-transcriber-suite.com/lt/windows-offline-transcription/">
+<link rel="alternate" hreflang="zh-CN" href="https://whisper-transcriber-suite.com/zh-cn/windows-offline-transcription/">
+<link rel="alternate" hreflang="zh-TW" href="https://whisper-transcriber-suite.com/zh-tw/windows-offline-transcription/">
+<link rel="alternate" hreflang="ja" href="https://whisper-transcriber-suite.com/ja/windows-offline-transcription/">
+<link rel="alternate" hreflang="ko" href="https://whisper-transcriber-suite.com/ko/windows-offline-transcription/">
+<link rel="alternate" hreflang="vi" href="https://whisper-transcriber-suite.com/vi/windows-offline-transcription/">
+<link rel="alternate" hreflang="th" href="https://whisper-transcriber-suite.com/th/windows-offline-transcription/">
+<link rel="alternate" hreflang="id" href="https://whisper-transcriber-suite.com/id/windows-offline-transcription/">
+<link rel="alternate" hreflang="ms" href="https://whisper-transcriber-suite.com/ms/windows-offline-transcription/">
+<link rel="alternate" hreflang="hi" href="https://whisper-transcriber-suite.com/hi/windows-offline-transcription/">
+<link rel="alternate" hreflang="ar" href="https://whisper-transcriber-suite.com/ar/windows-offline-transcription/">
+<link rel="alternate" hreflang="fa" href="https://whisper-transcriber-suite.com/fa/windows-offline-transcription/">
+<link rel="alternate" hreflang="he" href="https://whisper-transcriber-suite.com/he/windows-offline-transcription/">
+<link rel="alternate" hreflang="lv" href="https://whisper-transcriber-suite.com/lv/windows-offline-transcription/">
+<link rel="alternate" hreflang="ca" href="https://whisper-transcriber-suite.com/ca/windows-offline-transcription/">
+<link rel="alternate" hreflang="bn" href="https://whisper-transcriber-suite.com/bn/windows-offline-transcription/">
+<link rel="alternate" hreflang="fil" href="https://whisper-transcriber-suite.com/fil/windows-offline-transcription/">
+<link rel="alternate" hreflang="x-default" href="https://whisper-transcriber-suite.com/windows-offline-transcription/">
+<!-- i18n:hreflang:end -->
+<meta property="og:type" content="website">
+<meta property="og:title" content="Libreng offline na transcription gamit ang Whisper sa Windows">
+<meta property="og:description" content="I-install ang Whisper Transcriber Suite o patakbuhin ang portable ZIP sa Windows 10/11. Isang beses lang mag-download ng model, gumamit ng CPU o NVIDIA GPU, mag-transcribe ng maramihang file at mag-export sa SRT o DOCX.">
+<meta property="og:url" content="https://whisper-transcriber-suite.com/fil/windows-offline-transcription/">
+<link rel="icon" href="/assets/favicon-32.png" sizes="32x32">
+<link rel="stylesheet" href="/styles.css?v=20261219history">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Home",
+          "item": "https://whisper-transcriber-suite.com/fil/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "Offline na transcription sa Windows",
+          "item": "https://whisper-transcriber-suite.com/fil/windows-offline-transcription/"
+        }
+      ]
+    },
+    {
+      "@type": "TechArticle",
+      "headline": "Libreng offline na transcription gamit ang Whisper sa Windows",
+      "url": "https://whisper-transcriber-suite.com/fil/windows-offline-transcription/",
+      "inLanguage": "fil"
+    },
+    {
+      "@type": "FAQPage",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "Kailangan bang naka-install muna ang Python o FFmpeg sa Windows?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Hindi. Kasama na sa parehong package sa GitHub ang Python, FFmpeg, ffprobe, yt-dlp at ang Visual C++ runtime."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Bakit lumalabas ang babala ng Windows Defender SmartScreen sa unang pagbukas ng app?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Walang digital na lagda ang mga build sa GitHub. Kung lumabas ang “Pinrotektahan ng Windows ang iyong PC”, piliin lamang ang Higit pang impormasyon → Patakbuhin pa rin kung pinagkakatiwalaan mo ang na-download mula sa Releases page ng proyekto sa GitHub."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Kailangan ba ng NVIDIA graphics card para patakbuhin ang Whisper sa Windows?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Hindi. Gumagana ang lahat ng lokal na Whisper model sa 64-bit na CPU (int8 ang default ng faster-whisper). Opsyonal ang CUDA acceleration at kailangan nito ng compatible na NVIDIA GPU. Kung AMD o Intel ang graphics card, CPU ang ginagamit ng app."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Gaano kalaking disk space ang kailangan ng app para sa Windows at ng mga model?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Maglaan ng humigit-kumulang 5 GB na libreng space para sa app, isang malaking model at space para sa pagproseso, o humigit-kumulang 2 GB kung Small (500 MB) ang gagamitin. Humigit-kumulang 1.6 GB ang Large v3 Turbo at 3 GB ang Large v3. Maaaring ilipat ang mga model sa ibang drive sa Mga advanced na setting."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Maaari bang hindi na kumonekta sa network ang app pagkatapos mag-download ng model?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Oo. Kapag nasa disk na ang lokal na model mo, i-on ang File → Gumana nang offline para ihinto ang mga awtomatikong pagsusuri sa update, pagkuha ng mga setting online at pagpapadala ng istatistika ng paggamit, at para i-block ang mga online na download o opsyonal na cloud engine."
+          }
+        }
+      ]
+    }
+  ]
+}
+</script>
+<style>
+.plain-guide { overflow-wrap: anywhere; }
+.plain-guide code { direction: ltr; unicode-bidi: isolate; }
+.plain-guide-header .header-row { flex-wrap: wrap; height: auto; }
+.plain-guide-header .header-cta { flex-wrap: wrap; }
+.plain-guide .btn { white-space: normal; }
+</style>
+</head>
+<body>
+<svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" width="0" height="0" style="position:absolute"><symbol id="i-globe" viewBox="0 0 20 20"><path fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" d="M10 2.5a7.5 7.5 0 1 0 0 15 7.5 7.5 0 0 0 0-15zM2.5 10h15M10 2.5c2 2.1 3 4.6 3 7.5s-1 5.4-3 7.5c-2-2.1-3-4.6-3-7.5s1-5.4 3-7.5z"/></symbol></svg> <a class="skip-link" href="#main">Laktawan ang content</a>
+<header class="site-header plain-guide-header">
+  <div class="wrap header-row">
+    <a class="brand" href="/fil/">Whisper Transcriber Suite</a>
+    <div class="header-cta">
+      <!-- i18n:english:start --><a class="btn btn-ghost btn-sm lang-en" href="/windows-offline-transcription/?lang=en" hreflang="en" lang="en" dir="ltr" data-lang-pick="en" translate="no">English</a><!-- i18n:english:end -->
+      <details class="lang-menu" data-lang-menu>
+        <summary class="btn btn-ghost btn-sm" title="Wika" aria-label="Wika"><svg class="i" aria-hidden="true"><use href="#i-globe"/></svg><span class="lang-current" translate="no"><!-- i18n:current:start -->Filipino<!-- i18n:current:end --></span></summary>
+        <ul class="lang-list" translate="no"><!-- i18n:menu:start -->
+<li><a href="/windows-offline-transcription/?lang=en" hreflang="en" lang="en" data-lang-pick="en">English</a></li>
+<li><a href="/de/windows-offline-transcription/" hreflang="de" lang="de" data-lang-pick="de">Deutsch</a></li>
+<li><a href="/fr/windows-offline-transcription/" hreflang="fr" lang="fr" data-lang-pick="fr">Français</a></li>
+<li><a href="/es/windows-offline-transcription/" hreflang="es" lang="es" data-lang-pick="es">Español</a></li>
+<li><a href="/it/windows-offline-transcription/" hreflang="it" lang="it" data-lang-pick="it">Italiano</a></li>
+<li><a href="/pt-br/windows-offline-transcription/" hreflang="pt-BR" lang="pt-BR" data-lang-pick="pt-BR">Português (Brasil)</a></li>
+<li><a href="/pt/windows-offline-transcription/" hreflang="pt" lang="pt" data-lang-pick="pt">Português (Portugal)</a></li>
+<li><a href="/nl/windows-offline-transcription/" hreflang="nl" lang="nl" data-lang-pick="nl">Nederlands</a></li>
+<li><a href="/pl/windows-offline-transcription/" hreflang="pl" lang="pl" data-lang-pick="pl">Polski</a></li>
+<li><a href="/ru/windows-offline-transcription/" hreflang="ru" lang="ru" data-lang-pick="ru">Русский</a></li>
+<li><a href="/uk/windows-offline-transcription/" hreflang="uk" lang="uk" data-lang-pick="uk">Українська</a></li>
+<li><a href="/tr/windows-offline-transcription/" hreflang="tr" lang="tr" data-lang-pick="tr">Türkçe</a></li>
+<li><a href="/cs/windows-offline-transcription/" hreflang="cs" lang="cs" data-lang-pick="cs">Čeština</a></li>
+<li><a href="/sk/windows-offline-transcription/" hreflang="sk" lang="sk" data-lang-pick="sk">Slovenčina</a></li>
+<li><a href="/hu/windows-offline-transcription/" hreflang="hu" lang="hu" data-lang-pick="hu">Magyar</a></li>
+<li><a href="/ro/windows-offline-transcription/" hreflang="ro" lang="ro" data-lang-pick="ro">Română</a></li>
+<li><a href="/bg/windows-offline-transcription/" hreflang="bg" lang="bg" data-lang-pick="bg">Български</a></li>
+<li><a href="/el/windows-offline-transcription/" hreflang="el" lang="el" data-lang-pick="el">Ελληνικά</a></li>
+<li><a href="/sv/windows-offline-transcription/" hreflang="sv" lang="sv" data-lang-pick="sv">Svenska</a></li>
+<li><a href="/da/windows-offline-transcription/" hreflang="da" lang="da" data-lang-pick="da">Dansk</a></li>
+<li><a href="/nb/windows-offline-transcription/" hreflang="nb" lang="nb" data-lang-pick="nb">Norsk bokmål</a></li>
+<li><a href="/fi/windows-offline-transcription/" hreflang="fi" lang="fi" data-lang-pick="fi">Suomi</a></li>
+<li><a href="/hr/windows-offline-transcription/" hreflang="hr" lang="hr" data-lang-pick="hr">Hrvatski</a></li>
+<li><a href="/sr/windows-offline-transcription/" hreflang="sr" lang="sr" data-lang-pick="sr">Српски</a></li>
+<li><a href="/sl/windows-offline-transcription/" hreflang="sl" lang="sl" data-lang-pick="sl">Slovenščina</a></li>
+<li><a href="/lt/windows-offline-transcription/" hreflang="lt" lang="lt" data-lang-pick="lt">Lietuvių</a></li>
+<li><a href="/zh-cn/windows-offline-transcription/" hreflang="zh-CN" lang="zh-CN" data-lang-pick="zh-CN">简体中文</a></li>
+<li><a href="/zh-tw/windows-offline-transcription/" hreflang="zh-TW" lang="zh-TW" data-lang-pick="zh-TW">繁體中文</a></li>
+<li><a href="/ja/windows-offline-transcription/" hreflang="ja" lang="ja" data-lang-pick="ja">日本語</a></li>
+<li><a href="/ko/windows-offline-transcription/" hreflang="ko" lang="ko" data-lang-pick="ko">한국어</a></li>
+<li><a href="/vi/windows-offline-transcription/" hreflang="vi" lang="vi" data-lang-pick="vi">Tiếng Việt</a></li>
+<li><a href="/th/windows-offline-transcription/" hreflang="th" lang="th" data-lang-pick="th">ไทย</a></li>
+<li><a href="/id/windows-offline-transcription/" hreflang="id" lang="id" data-lang-pick="id">Bahasa Indonesia</a></li>
+<li><a href="/ms/windows-offline-transcription/" hreflang="ms" lang="ms" data-lang-pick="ms">Bahasa Melayu</a></li>
+<li><a href="/hi/windows-offline-transcription/" hreflang="hi" lang="hi" data-lang-pick="hi">हिन्दी</a></li>
+<li><a href="/ar/windows-offline-transcription/" hreflang="ar" lang="ar" dir="rtl" data-lang-pick="ar">العربية</a></li>
+<li><a href="/fa/windows-offline-transcription/" hreflang="fa" lang="fa" dir="rtl" data-lang-pick="fa">فارسی</a></li>
+<li><a href="/he/windows-offline-transcription/" hreflang="he" lang="he" dir="rtl" data-lang-pick="he">עברית</a></li>
+<li><a href="/lv/windows-offline-transcription/" hreflang="lv" lang="lv" data-lang-pick="lv">Latviešu</a></li>
+<li><a href="/ca/windows-offline-transcription/" hreflang="ca" lang="ca" data-lang-pick="ca">Català</a></li>
+<li><a href="/bn/windows-offline-transcription/" hreflang="bn" lang="bn" data-lang-pick="bn">বাংলা</a></li>
+<li><a href="/fil/windows-offline-transcription/" hreflang="fil" lang="fil" data-lang-pick="fil" aria-current="true">Filipino</a></li>
+<!-- i18n:menu:end --></ul>
+      </details>
+      <a class="btn btn-primary btn-sm" href="/fil/#download">I-download</a>
+    </div>
+  </div>
+</header>
+
+<main id="main" class="wrap plain-guide">
+  <nav class="crumbs" aria-label="Breadcrumb"><a href="/fil/">Home</a> › Offline na transcription sa Windows</nav>
+  <article>
+    <h1>Libreng offline na transcription gamit ang Whisper sa Windows</h1>
+    <p class="plain-lede">Ginagawang text, mga subtitle na SRT at mga dokumentong Word ng Whisper Transcriber Suite ang audio at video sa Windows 10 o 11 (64-bit). Libre ito (BSD-3-Clause). Isang beses lang mag-download ng model para magamit offline ang default na faster-whisper engine.</p>
+    <p><a class="btn btn-primary" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/latest">I-download para sa Windows</a></p>
+
+    <h2>Mga kinakailangan sa Windows</h2>
+    <ul>
+      <li><strong>OS:</strong> Windows 10 o 11 (64-bit).</li>
+      <li><strong>RAM:</strong> Inirerekomenda ang 8 GB o higit pa (kailangan ng Large v3 ng hindi bababa sa 6.5 GB; kapag mas mababa sa 5 GB, Small ang pipiliin ng app).</li>
+      <li><strong>Disk space:</strong> humigit-kumulang 5 GB na libreng space para sa app, isang malaking model at space para sa pagproseso (o humigit-kumulang 2 GB kung Small ang gagamitin).</li>
+      <li><strong>CPU / GPU:</strong> anumang 64-bit na CPU (inirerekomenda ang 4+ core); opsyonal ang NVIDIA GPU na may CUDA.</li>
+      <li><strong>Internet:</strong> kailangan lang sa pag-download ng model; gagana na offline ang lokal na transcription pagkatapos nito.</li>
+    </ul>
+
+    <h2>1. Piliin ang installer o portable ZIP</h2>
+
+    <ul>
+      <li><strong>Installer (<code>WhisperTranscriberSuite-Installer-Windows-vX.Y.Z.exe</code>).</strong> Nag-i-install sa <code>C:\Program Files\WhisperTranscriberSuite\</code> (kailangan ng admin rights), nagdaragdag ng shortcut sa Start menu at nag-a-update sa parehong lokasyon nang hindi nawawala ang mga setting at history. Kasama sa mga opsyon ang icon sa desktop, isang command sa Explorer (<strong>I-transcribe gamit ang Whisper Transcriber Suite</strong>) at ang tab na <strong>I-clone ang Iyong Boses / Text sa Boses</strong> (hindi naka-check bilang default).</li>
+      <li><strong>Portable ZIP (<code>WhisperTranscriberSuite-Portable-Windows-vX.Y.Z.zip</code>).</strong> Hindi kailangan ng pag-install o admin rights. I-unzip kahit saan (gaya ng <code>C:\Apps\</code>, Desktop o USB stick) at i-double-click ang <strong>Run Whisper Transcriber Suite.bat</strong>. Para mag-update, palitan ang folder; para alisin ang app, i-delete ito.</li>
+    </ul>
+    <p>Parehong sine-save ng mga ito ang mga setting (<code>config.json</code>), history (<code>history.db</code>) at mga default na model (<code>Cache\models\</code>) sa loob ng <code>%LOCALAPPDATA%\WhisperTranscriberSuite\</code>.</p>
+
+    <h2>2. Unang pagbukas ng app at pag-download ng model</h2>
+
+    <p>Sa <strong>Mabilis na simula</strong>, pumili ng wika, <strong>Mabilis</strong> o <strong>Pinakamahusay na kalidad</strong>, drive para sa mga model at pansamantalang file, at folder para sa mga nada-download na video. I-click ang <strong>Tapusin</strong>, <strong>Laktawan</strong> para gamitin ang mga default, o <strong>I-save at subukan ang sample clip sa Ingles</strong> para i-transcribe ang kasamang clip sa app.</p>
+    <p>Magsimula nang nakakonekta sa internet. Sa tab na <strong>I-transcribe</strong>, pumili ng antas sa <strong>Katumpakan:</strong> at i-drag papasok ang isang file. I-click ang <strong>I-transcribe</strong>. Kung walang laman ang pila, maaari mo namang i-click ang <strong>Subukan ngayon (sample clip)</strong>. Agad na magsisimula ang 18.5-segundong sample kapag handa na ang model.</p>
+    <ul>
+      <li><strong>Mabilis</strong> (Small, humigit-kumulang 500 MB): para sa mabilisang draft at mga lumang PC.</li>
+      <li><strong>Balanse</strong> (Large v3 Turbo, humigit-kumulang 1.6 GB): ginagamit bilang default sa mga angkop na hardware. Maaaring pumili ang app ng mas maliit na model sa mga PC na kaunti ang memory.</li>
+      <li><strong>Pinakamahusay</strong> (hanggang humigit-kumulang 3 GB): pumipili ang app ng model batay sa iyong wika at available na memory.</li>
+    </ul>
+    <p>Maaaring ipagpatuloy ang pag-download ng model mula sa Hugging Face Hub kapag naputol ito. Para ilipat ang mga file, gamitin ang <strong>Mga advanced na setting → Ilipat ang mga file…</strong>. Sinusuri muna ng app ang mga kopya bago lumipat sa mga ito. I-restart ang app kung hihilingin.</p>
+
+    <h2>3. CPU kumpara sa NVIDIA GPU</h2>
+    <p>Sa desktop CPU na may 4 na core, 8 thread at 16 GB na RAM, at walang GPU, ang median na bilis sa walong wika ay nagbibigay ng mga sumusunod na tantiya sa tagal ng pagproseso kada oras ng audio: 28 minuto gamit ang Small, 85 gamit ang Large v3 Turbo at 135 gamit ang Large v3. Makikita sa pila ang bilis ng pagproseso at natitirang oras.</p>
+    <p>Ang dagdag na bilis mula sa CUDA ay depende sa iyong NVIDIA card at model. Para i-set up ito:</p>
+    <ol>
+      <li>Buksan ang <strong>Advanced → I-detect muli ang hardware…</strong> at tingnan kung CUDA ang napili.</li>
+      <li>Kung naroon na ang driver pero wala ang cuBLAS library ng NVIDIA, i-click ang <strong>I-install ang GPU support</strong> (humigit-kumulang 550 MB, kailangan ng internet nang isang beses).</li>
+    </ol>
+    <p>Bilang default, isang gawain lang ang pinoproseso ng app sa CPU sa bawat pagkakataon, at dalawa naman kapag aktibo ang GPU. Kung hindi ma-load ang CUDA, gagamit ito ng CPU <code>int8</code> sa halip na mag-crash.</p>
+
+    <h2>4. Pila ng maramihang file at binabantayang folder</h2>
+    <h3>Paano gumawa ng SRT para sa bawat video gamit ang NVIDIA GPU ko?</h3>
+    <p>Para magproseso ng maramihang file, piliin ang <strong>SRT</strong> sa <strong>Mga advanced na setting → Mga output format</strong> at i-click ang <strong>I-save</strong>. Piliin ang wika at hayaang zero ang parehong field ng <strong>Saklaw ng oras:</strong> para maproseso ang buong video.</p>
+    <p>Subukan muna ang isang maikling video na wala sa folder ng mga file na ipoproseso. I-click ang <strong>I-transcribe</strong> at hanapin ang <strong>GPU - CUDA</strong>. Kung nakikita mo ang <strong>CPU</strong> o <strong>Hindi magagamit ang GPU, ginagamit ang CPU (mas mabagal)</strong>, suriin ang pag-set up ng NVIDIA sa hakbang 3 bago idagdag ang iba pang file.</p>
+    <p>Sa <strong>I-transcribe</strong>, i-drag papasok ang mga file o isang folder. Maaari ka ring pumili ng ilang video gamit ang <strong>Mag-browse ng file…</strong> (<code>Ctrl+O</code>) at kumpirmahin. Awtomatikong idinadagdag sa pila ang maramihang file. Kung magda-drag ka ng folder, lalaktawan ang mga subfolder. Kung isang media file lang ang makita, i-click ang <strong>I-transcribe</strong>.</p>
+    <p>Nabubuksan ng app ang MP3, WAV, M4A, FLAC, OGG, MP4, MKV, MOV, WebM at karamihan sa mga format ng FFmpeg. Tinitiyak muna nito na makakapag-save ito sa mga output folder bago magsimulang magproseso ng maramihang file.</p>
+
+    <h3>Ano ang mangyayari kung mag-restart ang computer habang pinoproseso ang mga file sa isang folder?</h3>
+    <p>Buksan muli ang app bago idagdag ulit ang folder. Kung lumabas ang <strong>Ituloy ang mga naputol na transcription?</strong>, piliin ang <strong>Oo</strong> para maibalik ang mga gawaing maaaring ipagpatuloy. Maaaring magpatuloy ang mga transcription ng buong file gamit ang faster-whisper mula sa wastong naka-save na progreso. Para sa mga itinakdang saklaw ng oras, magsisimula ulit sa simula ng napiling saklaw.</p>
+    <p>Kung gusto mong magpahinga muna, gamitin ang <strong>I-pause</strong> at <strong>Ituloy</strong> sa <strong>Pila ng Transcription</strong>. Maaari mo ring <strong>Kanselahin</strong>, <strong>Patakbuhin muli</strong> o <strong>Alisin</strong> ang mga gawain doon at subaybayan ang progreso sa taskbar ng Windows. I-double-click ang natapos na row para buksan ang transcript viewer, o i-right-click para buksan ang folder, mag-export sa oTranscribe o permanenteng ilagay ang mga subtitle sa mismong video.</p>
+
+    <h3>Maaari ko bang i-transcribe ang mga bagong recording pagdating ng mga ito?</h3>
+    <p>Sa <strong>Mga advanced na setting → Mga kagustuhan sa app → Binabantayang folder</strong>, pumili ng folder, lagyan ng check ang <strong>Awtomatikong i-transcribe ang mga bagong file na inilagay dito</strong> at i-click ang <strong>I-save</strong>. Panatilihing bukas ang app. Isang folder lang ang binabantayan nito, hindi kasama ang mga subfolder. Pinoproseso nang buo ang mga bagong file, gamit ang iisang wika. Iproseso nang hiwalay bilang batch ang mga dati nang file.</p>
+    <p>Bilang default, hinihiling ng app sa Windows na huwag mag-sleep ang computer habang nagre-record, nagta-transcribe at nagda-download. Pagkatapos mag-crash, tingnan ang <strong>Live → Mga naputol na recording</strong> para sa naka-save na audio o text.</p>
+
+    <h2>5. Pag-export sa SRT, DOCX at iba pang format</h2>
+    <p>Sa mga bagong install, sine-save ang <code>.srt</code>, <code>.json</code> at <code>.txt</code> sa tabi ng source file (<code>lecture.mp4</code> → <code>lecture.srt</code>). Pumili mula sa 14 na format sa <strong>Mga advanced na setting → Mga output format</strong>. Kasama sa mga opsyon ang <strong>DOCX</strong> (Word na may timestamp, mga pangalan ng speaker na naka-bold at suporta sa pagsulat mula kanan pakaliwa para sa mga wikang gumagamit ng sulat Arabe at sa Hebreo), <strong>PDF</strong>, <strong>VTT</strong>, <strong>ASS</strong>, <strong>Markdown</strong>, <strong>TSV</strong>, <strong>LRC</strong>, oTranscribe, ELAN, InqScribe at Express Scribe.</p>
+    <p>Panatilihing naka-enable ang <strong>JSON</strong> para magamit ang <strong>Tingnan ang transcript</strong> para sa playback gamit ang VLC (i-double-click ang linya kung naka-pause), paghahanap at pagpapalit ng text (<code>Ctrl+F</code>), pag-aalis ng mga filler word, pag-edit ng timestamp at pagpapalit ng pangalan ng speaker. Kapag nag-save ka (<code>Ctrl+S</code>), muling bubuuin ang mga na-export na text file sa tabi ng file (maliban sa PDF at mga file na mano-manong na-edit). Gamitin ang <strong>File → I-convert ang transcript</strong> para i-convert ang mga dati nang transcript o mag-save ng standalone na <code>.html</code> page na magagamit offline.</p>
+
+    <h2>6. Paggamit ng app nang offline</h2>
+    <p>Pagkatapos i-download ang model, piliin ang <strong>File → Gumana nang offline</strong> para i-block ang mga online na download at ihinto ang mga awtomatikong pagsusuri. Paminsan-minsang sinusuri ng status bar ang mga bukas na TCP connection. Buksan doon ang <strong>Network log</strong> at piliin ang <strong>Suriin ngayon kung offline ang app</strong>. Tingnan ang <a href="/privacy/">Privacy</a> para sa istatistika ng paggamit.</p>
+
+    <h2>7. Mga karaniwang problema sa Windows</h2>
+    <ul>
+
+      <li><strong>Kulang ang mga runtime file:</strong> i-install muli ang app o mag-extract ng bagong kopya ng buong ZIP. Kung ibinukod ng antivirus ang isang file, tingnan ang mga detalye ng detection bago ito ibalik o patakbuhin.</li>
+      <li><strong>Kulang ang disk space o naputol ang pag-download ng model:</strong> magbakante ng ~5 GB (o ~2 GB para sa Small), o ilipat ang mga model file sa pamamagitan ng <strong>Mga advanced na setting → Ilipat ang mga file…</strong>. Kapag sinimulan muli ang transcription, magpapatuloy ang naputol na pag-download.</li>
+      <li><strong>Kulang ang memory:</strong> kung may ganitong opsyon, piliin ang <strong>Subukang muli sa mas maliit na model</strong>. Magsisimula ang bagong transcription pagkatapos mong kumpirmahin. Mananatili ang naka-save mong text.</li>
+      <li><strong>Mabagal ang pagproseso:</strong> piliin ang <strong>Balanse</strong> o <strong>Mabilis</strong> sa CPU, o gamitin ang <strong>Advanced → I-detect muli ang hardware…</strong> at <strong>I-install ang GPU support</strong> para sa mga NVIDIA card.</li>
+      <li><strong>I-reset ang config o basahin ang mga log:</strong> patakbuhin ang <code>python\pythonw.exe gui.py --safe-mode</code> mula sa folder ng app para i-reset ang <code>config.json</code> na may backup. Nasa <code>%LOCALAPPDATA%\WhisperTranscriberSuite\Logs\app.log</code> ang mga log (<strong>Tulong → Buksan ang folder ng log</strong>).</li>
+    </ul>
+
+    <h2>Mga madalas itanong</h2>
+    <div class="faq-list">
+      <article class="qa">
+        <h3>Kailangan bang naka-install muna ang Python o FFmpeg sa Windows?</h3>
+        <div class="faq-a"><p>Hindi. Kasama na sa parehong package sa GitHub ang Python, FFmpeg, ffprobe, yt-dlp at ang Visual C++ runtime.</p></div>
+      </article>
+      <article class="qa">
+        <h3>Bakit lumalabas ang babala ng Windows Defender SmartScreen sa unang pagbukas ng app?</h3>
+        <div class="faq-a"><p>Walang digital na lagda ang mga build sa GitHub. Kung lumabas ang “Pinrotektahan ng Windows ang iyong PC”, piliin lamang ang Higit pang impormasyon → Patakbuhin pa rin kung pinagkakatiwalaan mo ang na-download mula sa Releases page ng proyekto sa GitHub.</p></div>
+      </article>
+      <article class="qa">
+        <h3>Kailangan ba ng NVIDIA graphics card para patakbuhin ang Whisper sa Windows?</h3>
+        <div class="faq-a"><p>Hindi. Gumagana ang lahat ng lokal na Whisper model sa 64-bit na CPU (int8 ang default ng faster-whisper). Opsyonal ang CUDA acceleration at kailangan nito ng compatible na NVIDIA GPU. Kung AMD o Intel ang graphics card, CPU ang ginagamit ng app.</p></div>
+      </article>
+      <article class="qa">
+        <h3>Gaano kalaking disk space ang kailangan ng app para sa Windows at ng mga model?</h3>
+        <div class="faq-a"><p>Maglaan ng humigit-kumulang 5 GB na libreng space para sa app, isang malaking model at space para sa pagproseso, o humigit-kumulang 2 GB kung Small (500 MB) ang gagamitin. Humigit-kumulang 1.6 GB ang Large v3 Turbo at 3 GB ang Large v3. Maaaring ilipat ang mga model sa ibang drive sa Mga advanced na setting.</p></div>
+      </article>
+      <article class="qa">
+        <h3>Maaari bang hindi na kumonekta sa network ang app pagkatapos mag-download ng model?</h3>
+        <div class="faq-a"><p>Oo. Kapag nasa disk na ang lokal na model mo, i-on ang File → Gumana nang offline para ihinto ang mga awtomatikong pagsusuri sa update, pagkuha ng mga setting online at pagpapadala ng istatistika ng paggamit, at para i-block ang mga online na download o opsyonal na cloud engine.</p></div>
+      </article>
+    </div>
+
+    <h2>Mga kaugnay na gabay</h2>
+    <ul>
+      <li><a href="/fil/try/">Subukan ang Whisper sa iyong browser</a>. Magda-download ng model sa unang paggamit.</li>
+      <li><a href="/privacy/">Privacy: ano ang nananatili sa iyong computer</a></li>
+      <li><a href="/local-api-mcp/">Lokal na Whisper API at MCP server</a></li>
+      <li><a href="/fil/video-to-srt/">Gumawa, mag-edit o permanenteng maglagay ng SRT na subtitle sa video</a></li>
+      <li><a href="/fil/youtube-to-text/">Mag-transcribe ng video mula sa YouTube</a></li>
+      <li><a href="/fil/speaker-labels/">Mag-transcribe na may mga label ng speaker</a></li>
+      <li><a href="/compare/">Paghambingin ang mga offline na Whisper app</a></li>
+    </ul>
+  </article>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap footer-row">
+    <nav class="footer-nav" aria-label="Footer">
+      <a href="/fil/">Home</a> <a href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/LICENSE">Lisensya</a> <a href="/llms.txt">llms.txt</a>
+    </nav>
+  </div>
+</footer>
+<script src="/js/lang.js?v=20261020a" defer></script>
+</body>
+</html>

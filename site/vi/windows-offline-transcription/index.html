@@ -1,0 +1,324 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chép lời ngoại tuyến miễn phí bằng Whisper trên Windows</title>
+<meta name="description" content="Cài đặt Whisper Transcriber Suite hoặc chạy bản ZIP di động trên Windows 10/11. Chỉ cần tải mô hình một lần, sau đó dùng CPU hoặc GPU NVIDIA, chép lời hàng loạt và xuất SRT hoặc DOCX.">
+<link rel="canonical" href="https://whisper-transcriber-suite.com/vi/windows-offline-transcription/">
+<!-- i18n:hreflang:start -->
+<link rel="alternate" hreflang="en" href="https://whisper-transcriber-suite.com/windows-offline-transcription/">
+<link rel="alternate" hreflang="de" href="https://whisper-transcriber-suite.com/de/windows-offline-transcription/">
+<link rel="alternate" hreflang="fr" href="https://whisper-transcriber-suite.com/fr/windows-offline-transcription/">
+<link rel="alternate" hreflang="es" href="https://whisper-transcriber-suite.com/es/windows-offline-transcription/">
+<link rel="alternate" hreflang="it" href="https://whisper-transcriber-suite.com/it/windows-offline-transcription/">
+<link rel="alternate" hreflang="pt-BR" href="https://whisper-transcriber-suite.com/pt-br/windows-offline-transcription/">
+<link rel="alternate" hreflang="pt" href="https://whisper-transcriber-suite.com/pt/windows-offline-transcription/">
+<link rel="alternate" hreflang="nl" href="https://whisper-transcriber-suite.com/nl/windows-offline-transcription/">
+<link rel="alternate" hreflang="pl" href="https://whisper-transcriber-suite.com/pl/windows-offline-transcription/">
+<link rel="alternate" hreflang="ru" href="https://whisper-transcriber-suite.com/ru/windows-offline-transcription/">
+<link rel="alternate" hreflang="uk" href="https://whisper-transcriber-suite.com/uk/windows-offline-transcription/">
+<link rel="alternate" hreflang="tr" href="https://whisper-transcriber-suite.com/tr/windows-offline-transcription/">
+<link rel="alternate" hreflang="cs" href="https://whisper-transcriber-suite.com/cs/windows-offline-transcription/">
+<link rel="alternate" hreflang="sk" href="https://whisper-transcriber-suite.com/sk/windows-offline-transcription/">
+<link rel="alternate" hreflang="hu" href="https://whisper-transcriber-suite.com/hu/windows-offline-transcription/">
+<link rel="alternate" hreflang="ro" href="https://whisper-transcriber-suite.com/ro/windows-offline-transcription/">
+<link rel="alternate" hreflang="bg" href="https://whisper-transcriber-suite.com/bg/windows-offline-transcription/">
+<link rel="alternate" hreflang="el" href="https://whisper-transcriber-suite.com/el/windows-offline-transcription/">
+<link rel="alternate" hreflang="sv" href="https://whisper-transcriber-suite.com/sv/windows-offline-transcription/">
+<link rel="alternate" hreflang="da" href="https://whisper-transcriber-suite.com/da/windows-offline-transcription/">
+<link rel="alternate" hreflang="nb" href="https://whisper-transcriber-suite.com/nb/windows-offline-transcription/">
+<link rel="alternate" hreflang="fi" href="https://whisper-transcriber-suite.com/fi/windows-offline-transcription/">
+<link rel="alternate" hreflang="hr" href="https://whisper-transcriber-suite.com/hr/windows-offline-transcription/">
+<link rel="alternate" hreflang="sr" href="https://whisper-transcriber-suite.com/sr/windows-offline-transcription/">
+<link rel="alternate" hreflang="sl" href="https://whisper-transcriber-suite.com/sl/windows-offline-transcription/">
+<link rel="alternate" hreflang="lt" href="https://whisper-transcriber-suite.com/lt/windows-offline-transcription/">
+<link rel="alternate" hreflang="zh-CN" href="https://whisper-transcriber-suite.com/zh-cn/windows-offline-transcription/">
+<link rel="alternate" hreflang="zh-TW" href="https://whisper-transcriber-suite.com/zh-tw/windows-offline-transcription/">
+<link rel="alternate" hreflang="ja" href="https://whisper-transcriber-suite.com/ja/windows-offline-transcription/">
+<link rel="alternate" hreflang="ko" href="https://whisper-transcriber-suite.com/ko/windows-offline-transcription/">
+<link rel="alternate" hreflang="vi" href="https://whisper-transcriber-suite.com/vi/windows-offline-transcription/">
+<link rel="alternate" hreflang="th" href="https://whisper-transcriber-suite.com/th/windows-offline-transcription/">
+<link rel="alternate" hreflang="id" href="https://whisper-transcriber-suite.com/id/windows-offline-transcription/">
+<link rel="alternate" hreflang="ms" href="https://whisper-transcriber-suite.com/ms/windows-offline-transcription/">
+<link rel="alternate" hreflang="hi" href="https://whisper-transcriber-suite.com/hi/windows-offline-transcription/">
+<link rel="alternate" hreflang="ar" href="https://whisper-transcriber-suite.com/ar/windows-offline-transcription/">
+<link rel="alternate" hreflang="fa" href="https://whisper-transcriber-suite.com/fa/windows-offline-transcription/">
+<link rel="alternate" hreflang="he" href="https://whisper-transcriber-suite.com/he/windows-offline-transcription/">
+<link rel="alternate" hreflang="lv" href="https://whisper-transcriber-suite.com/lv/windows-offline-transcription/">
+<link rel="alternate" hreflang="ca" href="https://whisper-transcriber-suite.com/ca/windows-offline-transcription/">
+<link rel="alternate" hreflang="bn" href="https://whisper-transcriber-suite.com/bn/windows-offline-transcription/">
+<link rel="alternate" hreflang="fil" href="https://whisper-transcriber-suite.com/fil/windows-offline-transcription/">
+<link rel="alternate" hreflang="x-default" href="https://whisper-transcriber-suite.com/windows-offline-transcription/">
+<!-- i18n:hreflang:end -->
+<meta property="og:type" content="website">
+<meta property="og:title" content="Chép lời ngoại tuyến miễn phí bằng Whisper trên Windows">
+<meta property="og:description" content="Cài đặt Whisper Transcriber Suite hoặc chạy bản ZIP di động trên Windows 10/11. Chỉ cần tải mô hình một lần, sau đó dùng CPU hoặc GPU NVIDIA, chép lời hàng loạt và xuất SRT hoặc DOCX.">
+<meta property="og:url" content="https://whisper-transcriber-suite.com/vi/windows-offline-transcription/">
+<link rel="icon" href="/assets/favicon-32.png" sizes="32x32">
+<link rel="stylesheet" href="/styles.css?v=20261219history">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Trang chủ",
+          "item": "https://whisper-transcriber-suite.com/vi/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "Chép lời ngoại tuyến trên Windows",
+          "item": "https://whisper-transcriber-suite.com/vi/windows-offline-transcription/"
+        }
+      ]
+    },
+    {
+      "@type": "TechArticle",
+      "headline": "Chép lời ngoại tuyến miễn phí bằng Whisper trên Windows",
+      "url": "https://whisper-transcriber-suite.com/vi/windows-offline-transcription/",
+      "inLanguage": "vi"
+    },
+    {
+      "@type": "FAQPage",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "Tôi có cần cài sẵn Python hoặc FFmpeg trên Windows không?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Không. Cả hai gói trên GitHub đều có sẵn Python, FFmpeg, ffprobe, yt-dlp và thư viện thời gian chạy Visual C++."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Tại sao Windows Defender SmartScreen cảnh báo khi mở ứng dụng lần đầu?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Các bản phát hành trên GitHub chưa được ký số. Nếu thấy thông báo “Windows đã bảo vệ PC của bạn”, chỉ chọn Thông tin thêm → Vẫn chạy nếu bạn tin tưởng tệp đã tải từ trang Releases của dự án trên GitHub."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Tôi có cần card đồ họa NVIDIA để chạy Whisper trên Windows không?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Không. Mọi mô hình Whisper cục bộ đều chạy được trên CPU 64 bit (faster-whisper mặc định dùng int8). Tăng tốc bằng CUDA là tùy chọn và cần GPU NVIDIA tương thích. Nếu dùng đồ họa AMD hoặc Intel, ứng dụng sẽ sử dụng CPU."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Ứng dụng Windows và các mô hình cần bao nhiêu dung lượng ổ đĩa?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Nên dành khoảng 5 GB dung lượng trống cho ứng dụng, mô hình lớn và không gian làm việc, hoặc khoảng 2 GB nếu dùng Small (500 MB). Large v3 Turbo chiếm khoảng 1.6 GB và Large v3 khoảng 3 GB. Bạn có thể chuyển mô hình sang ổ đĩa khác trong Cài đặt nâng cao."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Tôi có thể ngắt kết nối mạng của ứng dụng sau khi tải mô hình không?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Có. Khi đã tải mô hình cục bộ về ổ đĩa, hãy bật Tệp > Làm việc ngoại tuyến để ngừng tự động kiểm tra cập nhật, lấy cài đặt trực tuyến và thu thập số liệu sử dụng, đồng thời chặn tải xuống từ mạng hoặc sử dụng các công cụ đám mây tùy chọn."
+          }
+        }
+      ]
+    }
+  ]
+}
+</script>
+<style>
+.plain-guide { overflow-wrap: anywhere; }
+.plain-guide code { direction: ltr; unicode-bidi: isolate; }
+.plain-guide-header .header-row { flex-wrap: wrap; height: auto; }
+.plain-guide-header .header-cta { flex-wrap: wrap; }
+.plain-guide .btn { white-space: normal; }
+</style>
+</head>
+<body>
+<svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" width="0" height="0" style="position:absolute"><symbol id="i-globe" viewBox="0 0 20 20"><path fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" d="M10 2.5a7.5 7.5 0 1 0 0 15 7.5 7.5 0 0 0 0-15zM2.5 10h15M10 2.5c2 2.1 3 4.6 3 7.5s-1 5.4-3 7.5c-2-2.1-3-4.6-3-7.5s1-5.4 3-7.5z"/></symbol></svg> <a class="skip-link" href="#main">Bỏ qua tới nội dung</a>
+<header class="site-header plain-guide-header">
+  <div class="wrap header-row">
+    <a class="brand" href="/vi/">Whisper Transcriber Suite</a>
+    <div class="header-cta">
+      <!-- i18n:english:start --><a class="btn btn-ghost btn-sm lang-en" href="/windows-offline-transcription/?lang=en" hreflang="en" lang="en" dir="ltr" data-lang-pick="en" translate="no">English</a><!-- i18n:english:end -->
+      <details class="lang-menu" data-lang-menu>
+        <summary class="btn btn-ghost btn-sm" title="Ngôn ngữ" aria-label="Ngôn ngữ"><svg class="i" aria-hidden="true"><use href="#i-globe"/></svg><span class="lang-current" translate="no"><!-- i18n:current:start -->Tiếng Việt<!-- i18n:current:end --></span></summary>
+        <ul class="lang-list" translate="no"><!-- i18n:menu:start -->
+<li><a href="/windows-offline-transcription/?lang=en" hreflang="en" lang="en" data-lang-pick="en">English</a></li>
+<li><a href="/de/windows-offline-transcription/" hreflang="de" lang="de" data-lang-pick="de">Deutsch</a></li>
+<li><a href="/fr/windows-offline-transcription/" hreflang="fr" lang="fr" data-lang-pick="fr">Français</a></li>
+<li><a href="/es/windows-offline-transcription/" hreflang="es" lang="es" data-lang-pick="es">Español</a></li>
+<li><a href="/it/windows-offline-transcription/" hreflang="it" lang="it" data-lang-pick="it">Italiano</a></li>
+<li><a href="/pt-br/windows-offline-transcription/" hreflang="pt-BR" lang="pt-BR" data-lang-pick="pt-BR">Português (Brasil)</a></li>
+<li><a href="/pt/windows-offline-transcription/" hreflang="pt" lang="pt" data-lang-pick="pt">Português (Portugal)</a></li>
+<li><a href="/nl/windows-offline-transcription/" hreflang="nl" lang="nl" data-lang-pick="nl">Nederlands</a></li>
+<li><a href="/pl/windows-offline-transcription/" hreflang="pl" lang="pl" data-lang-pick="pl">Polski</a></li>
+<li><a href="/ru/windows-offline-transcription/" hreflang="ru" lang="ru" data-lang-pick="ru">Русский</a></li>
+<li><a href="/uk/windows-offline-transcription/" hreflang="uk" lang="uk" data-lang-pick="uk">Українська</a></li>
+<li><a href="/tr/windows-offline-transcription/" hreflang="tr" lang="tr" data-lang-pick="tr">Türkçe</a></li>
+<li><a href="/cs/windows-offline-transcription/" hreflang="cs" lang="cs" data-lang-pick="cs">Čeština</a></li>
+<li><a href="/sk/windows-offline-transcription/" hreflang="sk" lang="sk" data-lang-pick="sk">Slovenčina</a></li>
+<li><a href="/hu/windows-offline-transcription/" hreflang="hu" lang="hu" data-lang-pick="hu">Magyar</a></li>
+<li><a href="/ro/windows-offline-transcription/" hreflang="ro" lang="ro" data-lang-pick="ro">Română</a></li>
+<li><a href="/bg/windows-offline-transcription/" hreflang="bg" lang="bg" data-lang-pick="bg">Български</a></li>
+<li><a href="/el/windows-offline-transcription/" hreflang="el" lang="el" data-lang-pick="el">Ελληνικά</a></li>
+<li><a href="/sv/windows-offline-transcription/" hreflang="sv" lang="sv" data-lang-pick="sv">Svenska</a></li>
+<li><a href="/da/windows-offline-transcription/" hreflang="da" lang="da" data-lang-pick="da">Dansk</a></li>
+<li><a href="/nb/windows-offline-transcription/" hreflang="nb" lang="nb" data-lang-pick="nb">Norsk bokmål</a></li>
+<li><a href="/fi/windows-offline-transcription/" hreflang="fi" lang="fi" data-lang-pick="fi">Suomi</a></li>
+<li><a href="/hr/windows-offline-transcription/" hreflang="hr" lang="hr" data-lang-pick="hr">Hrvatski</a></li>
+<li><a href="/sr/windows-offline-transcription/" hreflang="sr" lang="sr" data-lang-pick="sr">Српски</a></li>
+<li><a href="/sl/windows-offline-transcription/" hreflang="sl" lang="sl" data-lang-pick="sl">Slovenščina</a></li>
+<li><a href="/lt/windows-offline-transcription/" hreflang="lt" lang="lt" data-lang-pick="lt">Lietuvių</a></li>
+<li><a href="/zh-cn/windows-offline-transcription/" hreflang="zh-CN" lang="zh-CN" data-lang-pick="zh-CN">简体中文</a></li>
+<li><a href="/zh-tw/windows-offline-transcription/" hreflang="zh-TW" lang="zh-TW" data-lang-pick="zh-TW">繁體中文</a></li>
+<li><a href="/ja/windows-offline-transcription/" hreflang="ja" lang="ja" data-lang-pick="ja">日本語</a></li>
+<li><a href="/ko/windows-offline-transcription/" hreflang="ko" lang="ko" data-lang-pick="ko">한국어</a></li>
+<li><a href="/vi/windows-offline-transcription/" hreflang="vi" lang="vi" data-lang-pick="vi" aria-current="true">Tiếng Việt</a></li>
+<li><a href="/th/windows-offline-transcription/" hreflang="th" lang="th" data-lang-pick="th">ไทย</a></li>
+<li><a href="/id/windows-offline-transcription/" hreflang="id" lang="id" data-lang-pick="id">Bahasa Indonesia</a></li>
+<li><a href="/ms/windows-offline-transcription/" hreflang="ms" lang="ms" data-lang-pick="ms">Bahasa Melayu</a></li>
+<li><a href="/hi/windows-offline-transcription/" hreflang="hi" lang="hi" data-lang-pick="hi">हिन्दी</a></li>
+<li><a href="/ar/windows-offline-transcription/" hreflang="ar" lang="ar" dir="rtl" data-lang-pick="ar">العربية</a></li>
+<li><a href="/fa/windows-offline-transcription/" hreflang="fa" lang="fa" dir="rtl" data-lang-pick="fa">فارسی</a></li>
+<li><a href="/he/windows-offline-transcription/" hreflang="he" lang="he" dir="rtl" data-lang-pick="he">עברית</a></li>
+<li><a href="/lv/windows-offline-transcription/" hreflang="lv" lang="lv" data-lang-pick="lv">Latviešu</a></li>
+<li><a href="/ca/windows-offline-transcription/" hreflang="ca" lang="ca" data-lang-pick="ca">Català</a></li>
+<li><a href="/bn/windows-offline-transcription/" hreflang="bn" lang="bn" data-lang-pick="bn">বাংলা</a></li>
+<li><a href="/fil/windows-offline-transcription/" hreflang="fil" lang="fil" data-lang-pick="fil">Filipino</a></li>
+<!-- i18n:menu:end --></ul>
+      </details>
+      <a class="btn btn-primary btn-sm" href="/vi/#download">Tải xuống</a>
+    </div>
+  </div>
+</header>
+
+<main id="main" class="wrap plain-guide">
+  <nav class="crumbs" aria-label="Breadcrumb"><a href="/vi/">Trang chủ</a> › Chép lời ngoại tuyến trên Windows</nav>
+  <article>
+    <h1>Chép lời ngoại tuyến miễn phí bằng Whisper trên Windows</h1>
+    <p class="plain-lede">Whisper Transcriber Suite chuyển âm thanh và video thành văn bản, phụ đề SRT và tài liệu Word trên Windows 10 hoặc 11 (64 bit). Ứng dụng miễn phí (BSD-3-Clause). Chỉ cần tải mô hình một lần để sử dụng công cụ mặc định faster-whisper ngoại tuyến.</p>
+    <p><a class="btn btn-primary" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/latest">Tải xuống cho Windows</a></p>
+
+    <h2>Yêu cầu hệ thống trên Windows</h2>
+    <ul>
+      <li><strong>Hệ điều hành:</strong> Windows 10 hoặc 11 (64 bit).</li>
+      <li><strong>RAM:</strong> Khuyến nghị từ 8 GB trở lên (Large v3 cần ít nhất 6.5 GB; dưới 5 GB, ứng dụng sẽ chọn Small).</li>
+      <li><strong>Dung lượng ổ đĩa:</strong> khoảng 5 GB trống cho ứng dụng, mô hình lớn và không gian làm việc (hoặc khoảng 2 GB nếu dùng Small).</li>
+      <li><strong>CPU / GPU:</strong> bất kỳ CPU 64 bit nào (khuyến nghị 4+ lõi); GPU NVIDIA hỗ trợ CUDA là tùy chọn.</li>
+      <li><strong>Internet:</strong> chỉ cần kết nối một lần để tải mô hình; sau đó có thể chép lời cục bộ khi ngoại tuyến.</li>
+    </ul>
+
+    <h2>1. Chọn bộ cài đặt hoặc bản ZIP di động</h2>
+
+    <ul>
+      <li><strong>Bộ cài đặt (<code>WhisperTranscriberSuite-Installer-Windows-vX.Y.Z.exe</code>).</strong> Cài vào <code>C:\Program Files\WhisperTranscriberSuite\</code> (cần quyền quản trị viên), thêm lối tắt vào menu Bắt đầu và nâng cấp ngay tại chỗ mà vẫn giữ cài đặt và lịch sử. Các tùy chọn gồm biểu tượng trên màn hình nền, lệnh trong File Explorer (<strong>Chép lời bằng Whisper Transcriber Suite</strong>) và thẻ <strong>Nhân bản giọng nói / Văn bản thành giọng nói</strong> (mặc định không được chọn).</li>
+      <li><strong>Bản ZIP di động (<code>WhisperTranscriberSuite-Portable-Windows-vX.Y.Z.zip</code>).</strong> Không cần cài đặt hoặc quyền quản trị viên. Giải nén vào bất kỳ đâu (chẳng hạn như <code>C:\Apps\</code>, màn hình nền hoặc USB) rồi bấm đúp vào <strong>Run Whisper Transcriber Suite.bat</strong>. Để nâng cấp, hãy thay thế thư mục; để gỡ bỏ, chỉ cần xóa thư mục đó.</li>
+    </ul>
+    <p>Cả hai bản đều lưu cài đặt (<code>config.json</code>), lịch sử (<code>history.db</code>) và mô hình mặc định (<code>Cache\models\</code>) trong <code>%LOCALAPPDATA%\WhisperTranscriberSuite\</code>.</p>
+
+    <h2>2. Mở ứng dụng lần đầu và tải mô hình</h2>
+
+    <p>Trong <strong>Bắt đầu nhanh</strong>, chọn ngôn ngữ, <strong>Nhanh</strong> hoặc <strong>Chất lượng tốt nhất</strong>, ổ đĩa để lưu mô hình và tệp tạm, cùng thư mục lưu video tải xuống. Bấm <strong>Hoàn tất</strong>, <strong>Bỏ qua</strong> để dùng cài đặt mặc định hoặc <strong>Lưu và thử đoạn mẫu tiếng Anh</strong> để chép lời đoạn âm thanh mẫu có sẵn.</p>
+    <p>Hãy kết nối Internet khi bắt đầu. Trong thẻ <strong>Chép lời</strong>, chọn mức ở mục <strong>Độ chính xác:</strong>. Thả một tệp vào rồi bấm <strong>Chép lời</strong>. Khi hàng đợi trống, bạn cũng có thể bấm <strong>Thử ngay (đoạn mẫu)</strong>. Quá trình chép lời đoạn mẫu dài 18.5 giây sẽ bắt đầu ngay khi mô hình sẵn sàng.</p>
+    <ul>
+      <li><strong>Nhanh</strong> (Small, khoảng 500 MB): phù hợp để tạo bản nháp nhanh và dùng trên máy tính cũ.</li>
+      <li><strong>Cân bằng</strong> (Large v3 Turbo, khoảng 1.6 GB): mặc định trên phần cứng phù hợp. Ứng dụng có thể chọn mô hình nhỏ hơn trên máy tính có ít bộ nhớ.</li>
+      <li><strong>Tốt nhất</strong> (lên đến khoảng 3 GB): ứng dụng chọn mô hình dựa trên ngôn ngữ và bộ nhớ khả dụng.</li>
+    </ul>
+    <p>Quá trình tải mô hình từ Hugging Face Hub có thể tiếp tục sau khi bị gián đoạn. Để di chuyển tệp, dùng <strong>Cài đặt nâng cao → Di chuyển tệp…</strong>. Ứng dụng sẽ kiểm tra các bản sao trước khi chuyển sang dùng chúng. Khởi động lại ứng dụng nếu được yêu cầu.</p>
+
+    <h2>3. CPU và GPU NVIDIA</h2>
+    <p>Trên máy tính để bàn có CPU 4 lõi, 8 luồng, RAM 16 GB và không có GPU, tốc độ trung vị ở tám ngôn ngữ cho thời gian xử lý ước tính cho mỗi giờ âm thanh như sau: 28 phút với Small, 85 phút với Large v3 Turbo và 135 phút với Large v3. Hàng đợi hiển thị tốc độ và thời gian còn lại.</p>
+    <p>Mức tăng tốc nhờ CUDA phụ thuộc vào card NVIDIA và mô hình bạn dùng. Để thiết lập:</p>
+    <ol>
+      <li>Mở <strong>Nâng cao → Phát hiện lại phần cứng…</strong> và kiểm tra xem CUDA đã được chọn chưa.</li>
+      <li>Nếu đã có trình điều khiển nhưng thiếu thư viện cuBLAS của NVIDIA, hãy bấm <strong>Cài hỗ trợ GPU</strong> (khoảng 550 MB, cần kết nối Internet một lần).</li>
+    </ol>
+    <p>Theo mặc định, ứng dụng xử lý một tác vụ tại một thời điểm bằng CPU và hai tác vụ khi GPU hoạt động. Nếu không tải được CUDA, ứng dụng sẽ chuyển sang CPU <code>int8</code> thay vì gặp sự cố và thoát.</p>
+
+    <h2>4. Hàng đợi chép lời hàng loạt và thư mục theo dõi</h2>
+    <h3>Làm cách nào để tạo tệp SRT cho từng video bằng GPU NVIDIA của tôi?</h3>
+    <p>Để chép lời hàng loạt, chọn <strong>SRT</strong> trong <strong>Cài đặt nâng cao → Định dạng đầu ra</strong> và bấm <strong>Lưu</strong>. Chọn ngôn ngữ và giữ cả hai ô <strong>Khoảng thời gian:</strong> bằng không để xử lý toàn bộ video.</p>
+    <p>Trước tiên, hãy thử với một video ngắn nằm ngoài thư mục cần xử lý hàng loạt. Bấm <strong>Chép lời</strong> và tìm dòng <strong>GPU - CUDA</strong>. Nếu thấy <strong>CPU</strong> hoặc <strong>Không có sẵn GPU, đang dùng CPU (chậm hơn)</strong>, hãy kiểm tra thiết lập NVIDIA ở bước 3 trước khi thêm các tệp còn lại.</p>
+    <p>Trong thẻ <strong>Chép lời</strong>, thả các tệp hoặc một thư mục vào. Bạn cũng có thể chọn nhiều video bằng nút <strong>Duyệt tệp…</strong> (<code>Ctrl+O</code>) rồi xác nhận. Nếu có nhiều tệp, chúng sẽ tự động được đưa vào hàng đợi. Khi thả thư mục, ứng dụng bỏ qua các thư mục con. Nếu chỉ tìm thấy một tệp đa phương tiện, hãy bấm <strong>Chép lời</strong>.</p>
+    <p>Ứng dụng mở được MP3, WAV, M4A, FLAC, OGG, MP4, MKV, MOV, WebM và hầu hết các định dạng được FFmpeg hỗ trợ. Ứng dụng kiểm tra quyền ghi vào các thư mục đầu ra trước khi bắt đầu xử lý hàng loạt.</p>
+
+    <h3>Điều gì xảy ra nếu máy tính khởi động lại khi đang chép lời một thư mục?</h3>
+    <p>Hãy mở lại ứng dụng trước khi thêm lại thư mục. Nếu thấy lời nhắc <strong>Tiếp tục các lần chép lời bị gián đoạn?</strong>, chọn <strong>Có</strong> để khôi phục các tác vụ được đề xuất. Các tác vụ chép lời toàn bộ tệp bằng faster-whisper có thể tiếp tục từ tiến độ đã lưu hợp lệ. Các tác vụ giới hạn theo khoảng thời gian sẽ bắt đầu lại từ đầu khoảng đã chọn.</p>
+    <p>Nếu muốn tạm nghỉ, hãy dùng <strong>Tạm dừng</strong> và <strong>Tiếp tục</strong> trong <strong>Hàng đợi chép lời</strong>. Tại đây, bạn cũng có thể <strong>Hủy</strong>, <strong>Chạy lại</strong> hoặc <strong>Xóa</strong> tác vụ và theo dõi tiến độ trên thanh tác vụ Windows. Bấm đúp vào một hàng đã hoàn thành để mở trình xem bản chép lời, hoặc bấm chuột phải để mở thư mục, xuất sang oTranscribe hay ghép cứng phụ đề vào video.</p>
+
+    <h3>Tôi có thể tự động chép lời các bản ghi âm mới ngay khi có không?</h3>
+    <p>Trong <strong>Cài đặt nâng cao → Tùy chọn ứng dụng → Thư mục theo dõi</strong>, chọn một thư mục, đánh dấu <strong>Tự động chép lời các tệp mới được thả vào đây</strong> rồi bấm <strong>Lưu</strong>. Hãy giữ ứng dụng mở. Ứng dụng theo dõi một thư mục và bỏ qua các thư mục con. Tệp mới được chép lời toàn bộ bằng một ngôn ngữ. Hãy xử lý hàng loạt các tệp có sẵn riêng.</p>
+    <p>Theo mặc định, ứng dụng yêu cầu Windows không chuyển sang chế độ ngủ khi đang ghi âm, chép lời và tải xuống. Sau khi ứng dụng gặp sự cố, hãy kiểm tra <strong>Trực tiếp → Bản ghi bị gián đoạn</strong> để tìm âm thanh hoặc văn bản đã lưu.</p>
+
+    <h2>5. Xuất SRT, DOCX và các định dạng khác</h2>
+    <p>Bản cài đặt mới mặc định lưu <code>.srt</code>, <code>.json</code> và <code>.txt</code> bên cạnh tệp nguồn (<code>lecture.mp4</code> → <code>lecture.srt</code>). Có thể chọn trong số 14 định dạng tại <strong>Cài đặt nâng cao → Định dạng đầu ra</strong>. Các tùy chọn gồm <strong>DOCX</strong> (Word có mốc thời gian, tên người nói in đậm và hỗ trợ hướng viết từ phải sang trái cho các ngôn ngữ dùng chữ Ả Rập và tiếng Hebrew), <strong>PDF</strong>, <strong>VTT</strong>, <strong>ASS</strong>, <strong>Markdown</strong>, <strong>TSV</strong>, <strong>LRC</strong>, oTranscribe, ELAN, InqScribe và Express Scribe.</p>
+    <p>Giữ <strong>JSON</strong> được bật để dùng <strong>Xem bản chép lời</strong> với tính năng phát bằng VLC (bấm đúp vào một dòng nếu đang tạm dừng), tìm và thay thế (<code>Ctrl+F</code>), loại bỏ từ đệm, chỉnh sửa mốc thời gian và đổi tên người nói; khi lưu (<code>Ctrl+S</code>), ứng dụng sẽ tạo lại các tệp văn bản đã xuất bên cạnh tệp gốc (trừ PDF và các tệp đã chỉnh sửa thủ công). Dùng <strong>Tệp → Chuyển đổi bản chép lời</strong> để chuyển đổi bản chép lời có sẵn hoặc lưu một trang <code>.html</code> độc lập có thể dùng ngoại tuyến.</p>
+
+    <h2>6. Làm việc ngoại tuyến</h2>
+    <p>Sau khi tải mô hình, chọn <strong>Tệp → Làm việc ngoại tuyến</strong> để chặn tải xuống trực tuyến và ngừng kiểm tra tự động. Thanh trạng thái kiểm tra định kỳ các kết nối TCP đang mở. Mở <strong>Nhật ký mạng</strong> ở đó và chọn <strong>Kiểm tra ngoại tuyến ngay</strong>. Xem <a href="/privacy/">Quyền riêng tư</a> để biết thêm về số liệu sử dụng.</p>
+
+    <h2>7. Các vấn đề thường gặp trên Windows</h2>
+    <ul>
+
+      <li><strong>Thiếu tệp thư viện thời gian chạy:</strong> cài đặt lại hoặc giải nén lại toàn bộ tệp ZIP từ một bản mới. Nếu tệp bị phần mềm diệt vi-rút cách ly, hãy kiểm tra chi tiết phát hiện trước khi khôi phục hoặc chạy tệp.</li>
+      <li><strong>Thiếu dung lượng hoặc tải mô hình bị gián đoạn:</strong> giải phóng ~5 GB (hoặc ~2 GB cho Small) hoặc di chuyển các tệp mô hình qua <strong>Cài đặt nâng cao → Di chuyển tệp…</strong>. Khi bắt đầu lại việc chép lời, quá trình tải bị gián đoạn sẽ tiếp tục.</li>
+      <li><strong>Hết bộ nhớ:</strong> nếu có tùy chọn này, hãy chọn <strong>Thử lại với mô hình nhỏ hơn</strong>. Một tác vụ chép lời mới sẽ bắt đầu sau khi bạn xác nhận. Văn bản đã lưu vẫn được giữ lại.</li>
+      <li><strong>Tốc độ chậm:</strong> chọn <strong>Cân bằng</strong> hoặc <strong>Nhanh</strong> nếu dùng CPU, hoặc chọn <strong>Nâng cao → Phát hiện lại phần cứng…</strong> và <strong>Cài hỗ trợ GPU</strong> cho card NVIDIA.</li>
+      <li><strong>Đặt lại cấu hình hoặc đọc nhật ký:</strong> chạy <code>python\pythonw.exe gui.py --safe-mode</code> trong thư mục ứng dụng để đặt lại <code>config.json</code> và tạo bản sao lưu. Nhật ký nằm trong <code>%LOCALAPPDATA%\WhisperTranscriberSuite\Logs\app.log</code> (<strong>Trợ giúp → Mở thư mục nhật ký</strong>).</li>
+    </ul>
+
+    <h2>Các câu hỏi thường gặp</h2>
+    <div class="faq-list">
+      <article class="qa">
+        <h3>Tôi có cần cài sẵn Python hoặc FFmpeg trên Windows không?</h3>
+        <div class="faq-a"><p>Không. Cả hai gói trên GitHub đều có sẵn Python, FFmpeg, ffprobe, yt-dlp và thư viện thời gian chạy Visual C++.</p></div>
+      </article>
+      <article class="qa">
+        <h3>Tại sao Windows Defender SmartScreen cảnh báo khi mở ứng dụng lần đầu?</h3>
+        <div class="faq-a"><p>Các bản phát hành trên GitHub chưa được ký số. Nếu thấy thông báo “Windows đã bảo vệ PC của bạn”, chỉ chọn Thông tin thêm → Vẫn chạy nếu bạn tin tưởng tệp đã tải từ trang Releases của dự án trên GitHub.</p></div>
+      </article>
+      <article class="qa">
+        <h3>Tôi có cần card đồ họa NVIDIA để chạy Whisper trên Windows không?</h3>
+        <div class="faq-a"><p>Không. Mọi mô hình Whisper cục bộ đều chạy được trên CPU 64 bit (faster-whisper mặc định dùng int8). Tăng tốc bằng CUDA là tùy chọn và cần GPU NVIDIA tương thích. Nếu dùng đồ họa AMD hoặc Intel, ứng dụng sẽ sử dụng CPU.</p></div>
+      </article>
+      <article class="qa">
+        <h3>Ứng dụng Windows và các mô hình cần bao nhiêu dung lượng ổ đĩa?</h3>
+        <div class="faq-a"><p>Nên dành khoảng 5 GB dung lượng trống cho ứng dụng, mô hình lớn và không gian làm việc, hoặc khoảng 2 GB nếu dùng Small (500 MB). Large v3 Turbo chiếm khoảng 1.6 GB và Large v3 khoảng 3 GB. Bạn có thể chuyển mô hình sang ổ đĩa khác trong Cài đặt nâng cao.</p></div>
+      </article>
+      <article class="qa">
+        <h3>Tôi có thể ngắt kết nối mạng của ứng dụng sau khi tải mô hình không?</h3>
+        <div class="faq-a"><p>Có. Khi đã tải mô hình cục bộ về ổ đĩa, hãy bật Tệp &gt; Làm việc ngoại tuyến để ngừng tự động kiểm tra cập nhật, lấy cài đặt trực tuyến và thu thập số liệu sử dụng, đồng thời chặn tải xuống từ mạng hoặc sử dụng các công cụ đám mây tùy chọn.</p></div>
+      </article>
+    </div>
+
+    <h2>Hướng dẫn liên quan</h2>
+    <ul>
+      <li><a href="/vi/try/">Thử Whisper trên trình duyệt</a>. Lần chạy đầu tiên sẽ tải mô hình.</li>
+      <li><a href="/privacy/">Quyền riêng tư: dữ liệu nào được giữ trên máy tính của bạn</a></li>
+      <li><a href="/local-api-mcp/">API Whisper cục bộ và máy chủ MCP</a></li>
+      <li><a href="/vi/video-to-srt/">Tạo, chỉnh sửa hoặc ghép cứng phụ đề SRT</a></li>
+      <li><a href="/vi/youtube-to-text/">Chép lời video YouTube</a></li>
+      <li><a href="/vi/speaker-labels/">Chép lời có nhãn người nói</a></li>
+      <li><a href="/compare/">So sánh các ứng dụng Whisper ngoại tuyến</a></li>
+    </ul>
+  </article>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap footer-row">
+    <nav class="footer-nav" aria-label="Chân trang">
+      <a href="/vi/">Trang chủ</a> <a href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/LICENSE">Giấy phép</a> <a href="/llms.txt">llms.txt</a>
+    </nav>
+  </div>
+</footer>
+<script src="/js/lang.js?v=20261020a" defer></script>
+</body>
+</html>

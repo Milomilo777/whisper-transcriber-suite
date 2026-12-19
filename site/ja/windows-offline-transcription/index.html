@@ -1,0 +1,324 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WindowsでWhisperを使った無料のオフライン文字起こし</title>
+<meta name="description" content="Windows 10/11にWhisper Transcriber Suiteをインストールするか、ポータブル版のZIPを使います。モデルを一度ダウンロードすれば、CPUまたはNVIDIA GPUで複数のファイルを一括処理し、SRTやDOCX形式で出力できます。">
+<link rel="canonical" href="https://whisper-transcriber-suite.com/ja/windows-offline-transcription/">
+<!-- i18n:hreflang:start -->
+<link rel="alternate" hreflang="en" href="https://whisper-transcriber-suite.com/windows-offline-transcription/">
+<link rel="alternate" hreflang="de" href="https://whisper-transcriber-suite.com/de/windows-offline-transcription/">
+<link rel="alternate" hreflang="fr" href="https://whisper-transcriber-suite.com/fr/windows-offline-transcription/">
+<link rel="alternate" hreflang="es" href="https://whisper-transcriber-suite.com/es/windows-offline-transcription/">
+<link rel="alternate" hreflang="it" href="https://whisper-transcriber-suite.com/it/windows-offline-transcription/">
+<link rel="alternate" hreflang="pt-BR" href="https://whisper-transcriber-suite.com/pt-br/windows-offline-transcription/">
+<link rel="alternate" hreflang="pt" href="https://whisper-transcriber-suite.com/pt/windows-offline-transcription/">
+<link rel="alternate" hreflang="nl" href="https://whisper-transcriber-suite.com/nl/windows-offline-transcription/">
+<link rel="alternate" hreflang="pl" href="https://whisper-transcriber-suite.com/pl/windows-offline-transcription/">
+<link rel="alternate" hreflang="ru" href="https://whisper-transcriber-suite.com/ru/windows-offline-transcription/">
+<link rel="alternate" hreflang="uk" href="https://whisper-transcriber-suite.com/uk/windows-offline-transcription/">
+<link rel="alternate" hreflang="tr" href="https://whisper-transcriber-suite.com/tr/windows-offline-transcription/">
+<link rel="alternate" hreflang="cs" href="https://whisper-transcriber-suite.com/cs/windows-offline-transcription/">
+<link rel="alternate" hreflang="sk" href="https://whisper-transcriber-suite.com/sk/windows-offline-transcription/">
+<link rel="alternate" hreflang="hu" href="https://whisper-transcriber-suite.com/hu/windows-offline-transcription/">
+<link rel="alternate" hreflang="ro" href="https://whisper-transcriber-suite.com/ro/windows-offline-transcription/">
+<link rel="alternate" hreflang="bg" href="https://whisper-transcriber-suite.com/bg/windows-offline-transcription/">
+<link rel="alternate" hreflang="el" href="https://whisper-transcriber-suite.com/el/windows-offline-transcription/">
+<link rel="alternate" hreflang="sv" href="https://whisper-transcriber-suite.com/sv/windows-offline-transcription/">
+<link rel="alternate" hreflang="da" href="https://whisper-transcriber-suite.com/da/windows-offline-transcription/">
+<link rel="alternate" hreflang="nb" href="https://whisper-transcriber-suite.com/nb/windows-offline-transcription/">
+<link rel="alternate" hreflang="fi" href="https://whisper-transcriber-suite.com/fi/windows-offline-transcription/">
+<link rel="alternate" hreflang="hr" href="https://whisper-transcriber-suite.com/hr/windows-offline-transcription/">
+<link rel="alternate" hreflang="sr" href="https://whisper-transcriber-suite.com/sr/windows-offline-transcription/">
+<link rel="alternate" hreflang="sl" href="https://whisper-transcriber-suite.com/sl/windows-offline-transcription/">
+<link rel="alternate" hreflang="lt" href="https://whisper-transcriber-suite.com/lt/windows-offline-transcription/">
+<link rel="alternate" hreflang="zh-CN" href="https://whisper-transcriber-suite.com/zh-cn/windows-offline-transcription/">
+<link rel="alternate" hreflang="zh-TW" href="https://whisper-transcriber-suite.com/zh-tw/windows-offline-transcription/">
+<link rel="alternate" hreflang="ja" href="https://whisper-transcriber-suite.com/ja/windows-offline-transcription/">
+<link rel="alternate" hreflang="ko" href="https://whisper-transcriber-suite.com/ko/windows-offline-transcription/">
+<link rel="alternate" hreflang="vi" href="https://whisper-transcriber-suite.com/vi/windows-offline-transcription/">
+<link rel="alternate" hreflang="th" href="https://whisper-transcriber-suite.com/th/windows-offline-transcription/">
+<link rel="alternate" hreflang="id" href="https://whisper-transcriber-suite.com/id/windows-offline-transcription/">
+<link rel="alternate" hreflang="ms" href="https://whisper-transcriber-suite.com/ms/windows-offline-transcription/">
+<link rel="alternate" hreflang="hi" href="https://whisper-transcriber-suite.com/hi/windows-offline-transcription/">
+<link rel="alternate" hreflang="ar" href="https://whisper-transcriber-suite.com/ar/windows-offline-transcription/">
+<link rel="alternate" hreflang="fa" href="https://whisper-transcriber-suite.com/fa/windows-offline-transcription/">
+<link rel="alternate" hreflang="he" href="https://whisper-transcriber-suite.com/he/windows-offline-transcription/">
+<link rel="alternate" hreflang="lv" href="https://whisper-transcriber-suite.com/lv/windows-offline-transcription/">
+<link rel="alternate" hreflang="ca" href="https://whisper-transcriber-suite.com/ca/windows-offline-transcription/">
+<link rel="alternate" hreflang="bn" href="https://whisper-transcriber-suite.com/bn/windows-offline-transcription/">
+<link rel="alternate" hreflang="fil" href="https://whisper-transcriber-suite.com/fil/windows-offline-transcription/">
+<link rel="alternate" hreflang="x-default" href="https://whisper-transcriber-suite.com/windows-offline-transcription/">
+<!-- i18n:hreflang:end -->
+<meta property="og:type" content="website">
+<meta property="og:title" content="WindowsでWhisperを使った無料のオフライン文字起こし">
+<meta property="og:description" content="Windows 10/11にWhisper Transcriber Suiteをインストールするか、ポータブル版のZIPを使います。モデルを一度ダウンロードすれば、CPUまたはNVIDIA GPUで複数のファイルを一括処理し、SRTやDOCX形式で出力できます。">
+<meta property="og:url" content="https://whisper-transcriber-suite.com/ja/windows-offline-transcription/">
+<link rel="icon" href="/assets/favicon-32.png" sizes="32x32">
+<link rel="stylesheet" href="/styles.css?v=20261219history">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "ホーム",
+          "item": "https://whisper-transcriber-suite.com/ja/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "Windowsでのオフライン文字起こし",
+          "item": "https://whisper-transcriber-suite.com/ja/windows-offline-transcription/"
+        }
+      ]
+    },
+    {
+      "@type": "TechArticle",
+      "headline": "WindowsでWhisperを使った無料のオフライン文字起こし",
+      "url": "https://whisper-transcriber-suite.com/ja/windows-offline-transcription/",
+      "inLanguage": "ja"
+    },
+    {
+      "@type": "FAQPage",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "WindowsにあらかじめPythonやFFmpegをインストールする必要はありますか？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "いいえ。GitHubで配布されているどちらのパッケージにもPython、FFmpeg、ffprobe、yt-dlp、Visual C++ランタイムが含まれています。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "初回起動時にWindows Defender SmartScreenの警告が表示されるのはなぜですか？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "GitHubで配布しているビルドにはデジタル署名がありません。「Windows によって PC が保護されました」と表示された場合は、プロジェクトのGitHub Releasesページからダウンロードしたファイルを信頼できる場合に限り、「詳細情報」→「実行」を選択してください。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "WindowsでWhisperを使うにはNVIDIAのグラフィックスカードが必要ですか？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "いいえ。すべてのローカルWhisperモデルは64ビットCPUで動作します（faster-whisperの既定値はint8です）。CUDAによる高速化は任意で、対応するNVIDIA GPUが必要です。AMDやIntelのグラフィックスを使用している場合、アプリはCPUで処理します。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Windows版アプリとモデルにはどのくらいのディスク容量が必要ですか？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "アプリ、大容量モデル、作業領域を合わせて約5 GB、Small（500 MB）を使う場合は約2 GBの空き容量を確保してください。Large v3 Turboは約1.6 GB、Large v3は約3 GBです。モデルは「詳細設定」で別のドライブに移動できます。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "モデルのダウンロード後は、アプリをネットワークに接続せずに使えますか？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "はい。ローカルモデルがディスクに保存されたら、「ファイル」→「オフラインで作業」を有効にしてください。更新の自動確認、オンライン設定の取得、利用統計の送信が停止し、オンラインダウンロードやオプションのクラウドエンジンの利用もできなくなります。"
+          }
+        }
+      ]
+    }
+  ]
+}
+</script>
+<style>
+.plain-guide { overflow-wrap: anywhere; }
+.plain-guide code { direction: ltr; unicode-bidi: isolate; }
+.plain-guide-header .header-row { flex-wrap: wrap; height: auto; }
+.plain-guide-header .header-cta { flex-wrap: wrap; }
+.plain-guide .btn { white-space: normal; }
+</style>
+</head>
+<body>
+<svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" width="0" height="0" style="position:absolute"><symbol id="i-globe" viewBox="0 0 20 20"><path fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" d="M10 2.5a7.5 7.5 0 1 0 0 15 7.5 7.5 0 0 0 0-15zM2.5 10h15M10 2.5c2 2.1 3 4.6 3 7.5s-1 5.4-3 7.5c-2-2.1-3-4.6-3-7.5s1-5.4 3-7.5z"/></symbol></svg> <a class="skip-link" href="#main">コンテンツへスキップ</a>
+<header class="site-header plain-guide-header">
+  <div class="wrap header-row">
+    <a class="brand" href="/ja/">Whisper Transcriber Suite</a>
+    <div class="header-cta">
+      <!-- i18n:english:start --><a class="btn btn-ghost btn-sm lang-en" href="/windows-offline-transcription/?lang=en" hreflang="en" lang="en" dir="ltr" data-lang-pick="en" translate="no">English</a><!-- i18n:english:end -->
+      <details class="lang-menu" data-lang-menu>
+        <summary class="btn btn-ghost btn-sm" title="言語" aria-label="言語"><svg class="i" aria-hidden="true"><use href="#i-globe"/></svg><span class="lang-current" translate="no"><!-- i18n:current:start -->日本語<!-- i18n:current:end --></span></summary>
+        <ul class="lang-list" translate="no"><!-- i18n:menu:start -->
+<li><a href="/windows-offline-transcription/?lang=en" hreflang="en" lang="en" data-lang-pick="en">English</a></li>
+<li><a href="/de/windows-offline-transcription/" hreflang="de" lang="de" data-lang-pick="de">Deutsch</a></li>
+<li><a href="/fr/windows-offline-transcription/" hreflang="fr" lang="fr" data-lang-pick="fr">Français</a></li>
+<li><a href="/es/windows-offline-transcription/" hreflang="es" lang="es" data-lang-pick="es">Español</a></li>
+<li><a href="/it/windows-offline-transcription/" hreflang="it" lang="it" data-lang-pick="it">Italiano</a></li>
+<li><a href="/pt-br/windows-offline-transcription/" hreflang="pt-BR" lang="pt-BR" data-lang-pick="pt-BR">Português (Brasil)</a></li>
+<li><a href="/pt/windows-offline-transcription/" hreflang="pt" lang="pt" data-lang-pick="pt">Português (Portugal)</a></li>
+<li><a href="/nl/windows-offline-transcription/" hreflang="nl" lang="nl" data-lang-pick="nl">Nederlands</a></li>
+<li><a href="/pl/windows-offline-transcription/" hreflang="pl" lang="pl" data-lang-pick="pl">Polski</a></li>
+<li><a href="/ru/windows-offline-transcription/" hreflang="ru" lang="ru" data-lang-pick="ru">Русский</a></li>
+<li><a href="/uk/windows-offline-transcription/" hreflang="uk" lang="uk" data-lang-pick="uk">Українська</a></li>
+<li><a href="/tr/windows-offline-transcription/" hreflang="tr" lang="tr" data-lang-pick="tr">Türkçe</a></li>
+<li><a href="/cs/windows-offline-transcription/" hreflang="cs" lang="cs" data-lang-pick="cs">Čeština</a></li>
+<li><a href="/sk/windows-offline-transcription/" hreflang="sk" lang="sk" data-lang-pick="sk">Slovenčina</a></li>
+<li><a href="/hu/windows-offline-transcription/" hreflang="hu" lang="hu" data-lang-pick="hu">Magyar</a></li>
+<li><a href="/ro/windows-offline-transcription/" hreflang="ro" lang="ro" data-lang-pick="ro">Română</a></li>
+<li><a href="/bg/windows-offline-transcription/" hreflang="bg" lang="bg" data-lang-pick="bg">Български</a></li>
+<li><a href="/el/windows-offline-transcription/" hreflang="el" lang="el" data-lang-pick="el">Ελληνικά</a></li>
+<li><a href="/sv/windows-offline-transcription/" hreflang="sv" lang="sv" data-lang-pick="sv">Svenska</a></li>
+<li><a href="/da/windows-offline-transcription/" hreflang="da" lang="da" data-lang-pick="da">Dansk</a></li>
+<li><a href="/nb/windows-offline-transcription/" hreflang="nb" lang="nb" data-lang-pick="nb">Norsk bokmål</a></li>
+<li><a href="/fi/windows-offline-transcription/" hreflang="fi" lang="fi" data-lang-pick="fi">Suomi</a></li>
+<li><a href="/hr/windows-offline-transcription/" hreflang="hr" lang="hr" data-lang-pick="hr">Hrvatski</a></li>
+<li><a href="/sr/windows-offline-transcription/" hreflang="sr" lang="sr" data-lang-pick="sr">Српски</a></li>
+<li><a href="/sl/windows-offline-transcription/" hreflang="sl" lang="sl" data-lang-pick="sl">Slovenščina</a></li>
+<li><a href="/lt/windows-offline-transcription/" hreflang="lt" lang="lt" data-lang-pick="lt">Lietuvių</a></li>
+<li><a href="/zh-cn/windows-offline-transcription/" hreflang="zh-CN" lang="zh-CN" data-lang-pick="zh-CN">简体中文</a></li>
+<li><a href="/zh-tw/windows-offline-transcription/" hreflang="zh-TW" lang="zh-TW" data-lang-pick="zh-TW">繁體中文</a></li>
+<li><a href="/ja/windows-offline-transcription/" hreflang="ja" lang="ja" data-lang-pick="ja" aria-current="true">日本語</a></li>
+<li><a href="/ko/windows-offline-transcription/" hreflang="ko" lang="ko" data-lang-pick="ko">한국어</a></li>
+<li><a href="/vi/windows-offline-transcription/" hreflang="vi" lang="vi" data-lang-pick="vi">Tiếng Việt</a></li>
+<li><a href="/th/windows-offline-transcription/" hreflang="th" lang="th" data-lang-pick="th">ไทย</a></li>
+<li><a href="/id/windows-offline-transcription/" hreflang="id" lang="id" data-lang-pick="id">Bahasa Indonesia</a></li>
+<li><a href="/ms/windows-offline-transcription/" hreflang="ms" lang="ms" data-lang-pick="ms">Bahasa Melayu</a></li>
+<li><a href="/hi/windows-offline-transcription/" hreflang="hi" lang="hi" data-lang-pick="hi">हिन्दी</a></li>
+<li><a href="/ar/windows-offline-transcription/" hreflang="ar" lang="ar" dir="rtl" data-lang-pick="ar">العربية</a></li>
+<li><a href="/fa/windows-offline-transcription/" hreflang="fa" lang="fa" dir="rtl" data-lang-pick="fa">فارسی</a></li>
+<li><a href="/he/windows-offline-transcription/" hreflang="he" lang="he" dir="rtl" data-lang-pick="he">עברית</a></li>
+<li><a href="/lv/windows-offline-transcription/" hreflang="lv" lang="lv" data-lang-pick="lv">Latviešu</a></li>
+<li><a href="/ca/windows-offline-transcription/" hreflang="ca" lang="ca" data-lang-pick="ca">Català</a></li>
+<li><a href="/bn/windows-offline-transcription/" hreflang="bn" lang="bn" data-lang-pick="bn">বাংলা</a></li>
+<li><a href="/fil/windows-offline-transcription/" hreflang="fil" lang="fil" data-lang-pick="fil">Filipino</a></li>
+<!-- i18n:menu:end --></ul>
+      </details>
+      <a class="btn btn-primary btn-sm" href="/ja/#download">ダウンロード</a>
+    </div>
+  </div>
+</header>
+
+<main id="main" class="wrap plain-guide">
+  <nav class="crumbs" aria-label="パンくずリスト"><a href="/ja/">ホーム</a> › Windowsでのオフライン文字起こし</nav>
+  <article>
+    <h1>WindowsでWhisperを使った無料のオフライン文字起こし</h1>
+    <p class="plain-lede">Whisper Transcriber Suiteは、Windows 10または11（64ビット）で音声や動画をテキスト、SRT字幕、Word文書に変換する無料アプリです（BSD-3-Clause）。モデルを一度ダウンロードすれば、標準のfaster-whisperエンジンをオフラインで使用できます。</p>
+    <p><a class="btn btn-primary" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/latest">Windows版をダウンロード</a></p>
+
+    <h2>Windowsでの動作要件</h2>
+    <ul>
+      <li><strong>OS:</strong> Windows 10または11（64ビット）。</li>
+      <li><strong>RAM:</strong> 8 GB以上を推奨（Large v3には最低6.5 GBが必要です。5 GB未満の場合はSmallが選択されます）。</li>
+      <li><strong>ディスク容量:</strong> アプリ、大容量モデル、作業領域を合わせて約5 GBの空き容量（Smallの場合は約2 GB）。</li>
+      <li><strong>CPU / GPU:</strong> 任意の64ビットCPU（4コア以上を推奨）。NVIDIA CUDA対応GPUは任意です。</li>
+      <li><strong>インターネット:</strong> モデルのダウンロード時に一度必要です。その後のローカル文字起こしはオフラインで動作します。</li>
+    </ul>
+
+    <h2>1. インストーラー版またはポータブル版ZIPを選ぶ</h2>
+
+    <ul>
+      <li><strong>インストーラー版（<code>WhisperTranscriberSuite-Installer-Windows-vX.Y.Z.exe</code>）。</strong> <code>C:\Program Files\WhisperTranscriberSuite\</code>にインストールされます（管理者権限が必要）。スタートメニューにショートカットが追加され、設定や履歴を保持したまま上書き更新できます。デスクトップアイコン、エクスプローラーのコマンド（<strong>Whisper Transcriber Suiteで文字起こし</strong>）、<strong>声の複製 / テキスト読み上げ</strong>タブ（初期状態ではチェックなし）を追加するオプションがあります。</li>
+      <li><strong>ポータブル版ZIP（<code>WhisperTranscriberSuite-Portable-Windows-vX.Y.Z.zip</code>）。</strong> インストールや管理者権限は不要です。任意の場所（<code>C:\Apps\</code>、デスクトップ、USBメモリなど）に展開し、<strong>Run Whisper Transcriber Suite.bat</strong>をダブルクリックします。更新するにはフォルダーを置き換え、削除するにはフォルダーごと消去します。</li>
+    </ul>
+    <p>どちらの版も、設定（<code>config.json</code>）、履歴（<code>history.db</code>）、既定のモデル（<code>Cache\models\</code>）は<code>%LOCALAPPDATA%\WhisperTranscriberSuite\</code>内に保存されます。</p>
+
+    <h2>2. 初回起動とモデルのダウンロード</h2>
+
+    <p><strong>クイック スタート</strong>で言語、<strong>高速</strong>または<strong>最高品質</strong>、モデルや一時ファイルを保存するドライブ、動画のダウンロード先フォルダーを選びます。<strong>完了</strong>をクリックするか、既定の設定を使うには<strong>スキップ</strong>、内蔵サンプルを文字起こしするには<strong>保存して英語のサンプルで試す</strong>をクリックします。</p>
+    <p>最初はインターネットに接続した状態で始めてください。<strong>文字起こし</strong>タブで<strong>精度:</strong>の項目を設定します。ファイルを1つドロップし、<strong>文字起こし</strong>をクリックします。キューが空なら、代わりに<strong>今すぐ試す（サンプル クリップ）</strong>をクリックすることもできます。モデルの準備ができると、18.5秒のサンプルの文字起こしがすぐに始まります。</p>
+    <ul>
+      <li><strong>高速</strong>（Small、約500 MB）：下書きを手早く作りたいときや古いPC向けです。</li>
+      <li><strong>バランス</strong>（Large v3 Turbo、約1.6 GB）：十分な性能のハードウェアではこれが標準です。メモリの少ないPCでは、アプリがより小さなモデルを選ぶことがあります。</li>
+      <li><strong>最高</strong>（最大約3 GB）：選択した言語と使用可能なメモリに応じて、アプリがモデルを選択します。</li>
+    </ul>
+    <p>Hugging Face Hubからのモデルのダウンロードは、中断後も続きから再開できます。ファイルを移動するには<strong>詳細設定 → ファイルを移動…</strong>を使います。アプリは移動先にコピーしたファイルを確認してから使用先を切り替えます。再起動を求められた場合は、アプリを再起動してください。</p>
+
+    <h2>3. CPUとNVIDIA GPU</h2>
+    <p>GPUを使わず、RAMが16 GBの4コア・8スレッドのデスクトップCPUで8言語の処理速度の中央値を測定した場合、音声1時間あたりの所要時間の目安はSmallで28分、Large v3 Turboで85分、Large v3で135分です。文字起こしキューで現在の処理速度と残り時間を確認できます。</p>
+    <p>CUDAによる高速化の効果は、NVIDIAのグラフィックスカードやモデルによって異なります。次の手順で設定します。</p>
+    <ol>
+      <li><strong>詳細 → ハードウェアを再検出…</strong>を開き、CUDAが選択されているか確認します。</li>
+      <li>ドライバーがインストールされていてもNVIDIAのcuBLASライブラリがない場合は、<strong>GPU サポートをインストール</strong>をクリックします（約550 MB。初回のみインターネット接続が必要です）。</li>
+    </ol>
+    <p>既定では、CPU使用時は一度に1件、GPU有効時は一度に2件の文字起こしを実行します。CUDAの読み込みに失敗した場合、アプリは異常終了せずCPU <code>int8</code>に切り替わります。</p>
+
+    <h2>4. 一括処理キューと監視フォルダー</h2>
+    <h3>NVIDIA GPUを使い、動画ごとにSRTを作成するにはどうすればよいですか？</h3>
+    <p>一括処理する場合は、<strong>詳細設定… → 出力形式</strong>で<strong>SRT</strong>を選択し、<strong>保存</strong>をクリックします。言語を選択し、動画全体を文字起こしするには2つの<strong>時間範囲:</strong>欄をどちらもゼロにしておきます。</p>
+    <p>まず一括処理対象のフォルダーとは別の場所にある短い動画で試してください。<strong>文字起こし</strong>をクリックして、<strong>GPU - CUDA</strong>の表示を確認します。<strong>CPU</strong>または<strong>GPUが利用できないため、CPUを使用します (低速)</strong>と表示された場合は、残りのファイルを追加する前に手順3のNVIDIAの設定を確認してください。</p>
+    <p><strong>文字起こし</strong>タブにファイルまたはフォルダーをドロップします。<strong>ファイルを参照…</strong>（<code>Ctrl+O</code>）で複数の動画を選択して確定することもできます。複数のファイルは自動的にキューに追加されます。フォルダーをドロップした場合、サブフォルダーは対象外です。メディアファイルが1つだけ見つかった場合は、<strong>文字起こし</strong>をクリックしてください。</p>
+    <p>MP3、WAV、M4A、FLAC、OGG、MP4、MKV、MOV、WebM、およびFFmpegが対応するほとんどの形式を開けます。一括処理の開始前に、アプリは出力先フォルダーへの書き込みが可能か確認します。</p>
+
+    <h3>フォルダーの一括処理の途中でPCが再起動したらどうなりますか？</h3>
+    <p>フォルダーを追加し直す前に、アプリを起動し直してください。<strong>中断された文字起こしを再開しますか？</strong>と表示された場合は、<strong>はい</strong>を選ぶと対象の処理を復元できます。faster-whisperでファイル全体を処理していた場合、有効な進捗データが保存されていれば続きから再開できます。時間範囲を指定していた場合は、指定範囲の先頭からやり直します。</p>
+    <p>途中で休止したい場合は、<strong>文字起こしキュー</strong>で<strong>一時停止</strong>と<strong>再開</strong>を使います。処理の<strong>キャンセル</strong>、<strong>再実行</strong>、<strong>削除</strong>もでき、Windowsのタスクバーで進捗を確認できます。完了した行をダブルクリックすると文字起こしビューアーが開きます。右クリックすると、フォルダーを開く、oTranscribeへエクスポートする、動画に字幕を焼き付けるなどの操作ができます。</p>
+
+    <h3>新しい録音ファイルが届くたびに自動で文字起こしできますか？</h3>
+    <p><strong>詳細設定… → アプリの環境設定 → 監視フォルダー</strong>でフォルダーを選び、<strong>ここに置かれた新しいファイルを自動で文字起こし</strong>にチェックを入れて、<strong>保存</strong>をクリックします。アプリは開いたままにしてください。監視するのは1つのフォルダーのみで、サブフォルダーは対象外です。新しいファイルは、1つの言語設定でファイル全体が処理されます。既存のファイルは別途一括処理してください。</p>
+    <p>既定では、録音、文字起こし、ダウンロードの実行中は、PCがスリープしないようにアプリがWindowsに要求します。アプリが異常終了した後は、<strong>ライブ → 中断された録音</strong>で保存された音声やテキストを確認してください。</p>
+
+    <h2>5. SRT、DOCXなどの形式で出力する</h2>
+    <p>新規インストール時の設定では、元ファイルと同じ場所に<code>.srt</code>、<code>.json</code>、<code>.txt</code>が保存されます（<code>lecture.mp4</code> → <code>lecture.srt</code>）。<strong>詳細設定 → 出力形式</strong>で14種類の形式から選択できます。<strong>DOCX</strong>（タイムスタンプ、太字の話者名、アラビア文字やヘブライ語の右から左への表記に対応したWord文書）、<strong>PDF</strong>、<strong>VTT</strong>、<strong>ASS</strong>、<strong>Markdown</strong>、<strong>TSV</strong>、<strong>LRC</strong>、oTranscribe、ELAN、InqScribe、Express Scribeなどがあります。</p>
+    <p><strong>JSON</strong>を有効にしておくと、<strong>文字起こしを表示</strong>でVLCによる再生（一時停止中は行をダブルクリック）、検索と置換（<code>Ctrl+F</code>）、フィラーの削除、タイムスタンプの編集、話者名の変更ができます。保存（<code>Ctrl+S</code>）すると、ファイルと同じ場所に出力されたテキストファイルが再生成されます（PDFと手動で編集したファイルを除く）。既存の文字起こし結果を別の形式に変換したり、単独でオフライン閲覧できる<code>.html</code>ページを保存したりするには、<strong>ファイル → 文字起こしの変換</strong>を使います。</p>
+
+    <h2>6. オフラインで作業する</h2>
+    <p>モデルをダウンロードしたら、<strong>ファイル → オフラインで作業</strong>を選択して、オンラインダウンロードと自動確認を停止します。ステータスバーでは開いているTCP接続を定期的に確認しています。そこから<strong>ネットワーク ログ</strong>を開き、<strong>今すぐオフラインを確認</strong>を選択してください。利用統計については<a href="/privacy/">プライバシー</a>をご確認ください。</p>
+
+    <h2>7. Windowsでよくある問題</h2>
+    <ul>
+
+      <li><strong>ランタイムファイルが不足している:</strong> 再インストールするか、新たにZIP全体を展開し直してください。ウイルス対策ソフトによってファイルが隔離された場合は、復元または実行する前に検出内容を確認してください。</li>
+      <li><strong>空き容量不足やモデルのダウンロード中断:</strong> 約5 GB（Smallの場合は約2 GB）の空き容量を確保するか、<strong>詳細設定 → ファイルを移動…</strong>でモデルファイルを移動してください。文字起こしをもう一度実行すると、中断したダウンロードを続きから再開できます。</li>
+      <li><strong>メモリ不足:</strong> 選択肢が表示された場合は、<strong>小さいモデルで再試行</strong>を選んでください。確認すると新しい文字起こし処理が始まります。保存済みのテキストは残ります。</li>
+      <li><strong>処理速度が遅い:</strong> CPUでは<strong>バランス</strong>または<strong>高速</strong>を選択してください。NVIDIAのグラフィックスカードが搭載されている場合は、<strong>詳細 → ハードウェアを再検出…</strong>と<strong>GPU サポートをインストール</strong>を実行してください。</li>
+      <li><strong>設定をリセットする、またはログを確認する:</strong> アプリのフォルダーから<code>python\pythonw.exe gui.py --safe-mode</code>を実行すると、<code>config.json</code>のバックアップを取ったうえでリセットします。ログは<code>%LOCALAPPDATA%\WhisperTranscriberSuite\Logs\app.log</code>にあります（<strong>ヘルプ → ログ フォルダーを開く</strong>）。</li>
+    </ul>
+
+    <h2>よくある質問</h2>
+    <div class="faq-list">
+      <article class="qa">
+        <h3>WindowsにあらかじめPythonやFFmpegをインストールする必要はありますか？</h3>
+        <div class="faq-a"><p>いいえ。GitHubで配布されているどちらのパッケージにもPython、FFmpeg、ffprobe、yt-dlp、Visual C++ランタイムが含まれています。</p></div>
+      </article>
+      <article class="qa">
+        <h3>初回起動時にWindows Defender SmartScreenの警告が表示されるのはなぜですか？</h3>
+        <div class="faq-a"><p>GitHubで配布しているビルドにはデジタル署名がありません。「Windows によって PC が保護されました」と表示された場合は、プロジェクトのGitHub Releasesページからダウンロードしたファイルを信頼できる場合に限り、「詳細情報」→「実行」を選択してください。</p></div>
+      </article>
+      <article class="qa">
+        <h3>WindowsでWhisperを使うにはNVIDIAのグラフィックスカードが必要ですか？</h3>
+        <div class="faq-a"><p>いいえ。すべてのローカルWhisperモデルは64ビットCPUで動作します（faster-whisperの既定値はint8です）。CUDAによる高速化は任意で、対応するNVIDIA GPUが必要です。AMDやIntelのグラフィックスを使用している場合、アプリはCPUで処理します。</p></div>
+      </article>
+      <article class="qa">
+        <h3>Windows版アプリとモデルにはどのくらいのディスク容量が必要ですか？</h3>
+        <div class="faq-a"><p>アプリ、大容量モデル、作業領域を合わせて約5 GB、Small（500 MB）を使う場合は約2 GBの空き容量を確保してください。Large v3 Turboは約1.6 GB、Large v3は約3 GBです。モデルは「詳細設定」で別のドライブに移動できます。</p></div>
+      </article>
+      <article class="qa">
+        <h3>モデルのダウンロード後は、アプリをネットワークに接続せずに使えますか？</h3>
+        <div class="faq-a"><p>はい。ローカルモデルがディスクに保存されたら、「ファイル」→「オフラインで作業」を有効にしてください。更新の自動確認、オンライン設定の取得、利用統計の送信が停止し、オンラインダウンロードやオプションのクラウドエンジンの利用もできなくなります。</p></div>
+      </article>
+    </div>
+
+    <h2>関連ガイド</h2>
+    <ul>
+      <li><a href="/ja/try/">ブラウザーでWhisperを試す</a>。初回実行時にモデルがダウンロードされます。</li>
+      <li><a href="/privacy/">プライバシー：PC内にとどまるデータ</a></li>
+      <li><a href="/local-api-mcp/">ローカルWhisper APIとMCPサーバー</a></li>
+      <li><a href="/ja/video-to-srt/">SRT字幕の作成・編集・焼き付け</a></li>
+      <li><a href="/ja/youtube-to-text/">YouTube動画を文字起こしする</a></li>
+      <li><a href="/ja/speaker-labels/">話者ラベル付きで文字起こしする</a></li>
+      <li><a href="/compare/">オフラインWhisperアプリの比較</a></li>
+    </ul>
+  </article>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap footer-row">
+    <nav class="footer-nav" aria-label="フッター">
+      <a href="/ja/">ホーム</a> <a href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/LICENSE">ライセンス</a> <a href="/llms.txt">llms.txt</a>
+    </nav>
+  </div>
+</footer>
+<script src="/js/lang.js?v=20261020a" defer></script>
+</body>
+</html>

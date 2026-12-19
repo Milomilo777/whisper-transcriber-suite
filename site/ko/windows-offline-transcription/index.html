@@ -1,0 +1,324 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Windows에서 Whisper로 무료 오프라인 전사하기</title>
+<meta name="description" content="Windows 10/11에 Whisper Transcriber Suite를 설치하거나 포터블 ZIP 버전을 실행하세요. 모델을 한 번 다운로드한 뒤 CPU나 NVIDIA GPU로 여러 파일을 일괄 전사하고 SRT 또는 DOCX로 내보낼 수 있습니다.">
+<link rel="canonical" href="https://whisper-transcriber-suite.com/ko/windows-offline-transcription/">
+<!-- i18n:hreflang:start -->
+<link rel="alternate" hreflang="en" href="https://whisper-transcriber-suite.com/windows-offline-transcription/">
+<link rel="alternate" hreflang="de" href="https://whisper-transcriber-suite.com/de/windows-offline-transcription/">
+<link rel="alternate" hreflang="fr" href="https://whisper-transcriber-suite.com/fr/windows-offline-transcription/">
+<link rel="alternate" hreflang="es" href="https://whisper-transcriber-suite.com/es/windows-offline-transcription/">
+<link rel="alternate" hreflang="it" href="https://whisper-transcriber-suite.com/it/windows-offline-transcription/">
+<link rel="alternate" hreflang="pt-BR" href="https://whisper-transcriber-suite.com/pt-br/windows-offline-transcription/">
+<link rel="alternate" hreflang="pt" href="https://whisper-transcriber-suite.com/pt/windows-offline-transcription/">
+<link rel="alternate" hreflang="nl" href="https://whisper-transcriber-suite.com/nl/windows-offline-transcription/">
+<link rel="alternate" hreflang="pl" href="https://whisper-transcriber-suite.com/pl/windows-offline-transcription/">
+<link rel="alternate" hreflang="ru" href="https://whisper-transcriber-suite.com/ru/windows-offline-transcription/">
+<link rel="alternate" hreflang="uk" href="https://whisper-transcriber-suite.com/uk/windows-offline-transcription/">
+<link rel="alternate" hreflang="tr" href="https://whisper-transcriber-suite.com/tr/windows-offline-transcription/">
+<link rel="alternate" hreflang="cs" href="https://whisper-transcriber-suite.com/cs/windows-offline-transcription/">
+<link rel="alternate" hreflang="sk" href="https://whisper-transcriber-suite.com/sk/windows-offline-transcription/">
+<link rel="alternate" hreflang="hu" href="https://whisper-transcriber-suite.com/hu/windows-offline-transcription/">
+<link rel="alternate" hreflang="ro" href="https://whisper-transcriber-suite.com/ro/windows-offline-transcription/">
+<link rel="alternate" hreflang="bg" href="https://whisper-transcriber-suite.com/bg/windows-offline-transcription/">
+<link rel="alternate" hreflang="el" href="https://whisper-transcriber-suite.com/el/windows-offline-transcription/">
+<link rel="alternate" hreflang="sv" href="https://whisper-transcriber-suite.com/sv/windows-offline-transcription/">
+<link rel="alternate" hreflang="da" href="https://whisper-transcriber-suite.com/da/windows-offline-transcription/">
+<link rel="alternate" hreflang="nb" href="https://whisper-transcriber-suite.com/nb/windows-offline-transcription/">
+<link rel="alternate" hreflang="fi" href="https://whisper-transcriber-suite.com/fi/windows-offline-transcription/">
+<link rel="alternate" hreflang="hr" href="https://whisper-transcriber-suite.com/hr/windows-offline-transcription/">
+<link rel="alternate" hreflang="sr" href="https://whisper-transcriber-suite.com/sr/windows-offline-transcription/">
+<link rel="alternate" hreflang="sl" href="https://whisper-transcriber-suite.com/sl/windows-offline-transcription/">
+<link rel="alternate" hreflang="lt" href="https://whisper-transcriber-suite.com/lt/windows-offline-transcription/">
+<link rel="alternate" hreflang="zh-CN" href="https://whisper-transcriber-suite.com/zh-cn/windows-offline-transcription/">
+<link rel="alternate" hreflang="zh-TW" href="https://whisper-transcriber-suite.com/zh-tw/windows-offline-transcription/">
+<link rel="alternate" hreflang="ja" href="https://whisper-transcriber-suite.com/ja/windows-offline-transcription/">
+<link rel="alternate" hreflang="ko" href="https://whisper-transcriber-suite.com/ko/windows-offline-transcription/">
+<link rel="alternate" hreflang="vi" href="https://whisper-transcriber-suite.com/vi/windows-offline-transcription/">
+<link rel="alternate" hreflang="th" href="https://whisper-transcriber-suite.com/th/windows-offline-transcription/">
+<link rel="alternate" hreflang="id" href="https://whisper-transcriber-suite.com/id/windows-offline-transcription/">
+<link rel="alternate" hreflang="ms" href="https://whisper-transcriber-suite.com/ms/windows-offline-transcription/">
+<link rel="alternate" hreflang="hi" href="https://whisper-transcriber-suite.com/hi/windows-offline-transcription/">
+<link rel="alternate" hreflang="ar" href="https://whisper-transcriber-suite.com/ar/windows-offline-transcription/">
+<link rel="alternate" hreflang="fa" href="https://whisper-transcriber-suite.com/fa/windows-offline-transcription/">
+<link rel="alternate" hreflang="he" href="https://whisper-transcriber-suite.com/he/windows-offline-transcription/">
+<link rel="alternate" hreflang="lv" href="https://whisper-transcriber-suite.com/lv/windows-offline-transcription/">
+<link rel="alternate" hreflang="ca" href="https://whisper-transcriber-suite.com/ca/windows-offline-transcription/">
+<link rel="alternate" hreflang="bn" href="https://whisper-transcriber-suite.com/bn/windows-offline-transcription/">
+<link rel="alternate" hreflang="fil" href="https://whisper-transcriber-suite.com/fil/windows-offline-transcription/">
+<link rel="alternate" hreflang="x-default" href="https://whisper-transcriber-suite.com/windows-offline-transcription/">
+<!-- i18n:hreflang:end -->
+<meta property="og:type" content="website">
+<meta property="og:title" content="Windows에서 Whisper로 무료 오프라인 전사하기">
+<meta property="og:description" content="Windows 10/11에 Whisper Transcriber Suite를 설치하거나 포터블 ZIP 버전을 실행하세요. 모델을 한 번 다운로드한 뒤 CPU나 NVIDIA GPU로 여러 파일을 일괄 전사하고 SRT 또는 DOCX로 내보낼 수 있습니다.">
+<meta property="og:url" content="https://whisper-transcriber-suite.com/ko/windows-offline-transcription/">
+<link rel="icon" href="/assets/favicon-32.png" sizes="32x32">
+<link rel="stylesheet" href="/styles.css?v=20261219history">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "홈",
+          "item": "https://whisper-transcriber-suite.com/ko/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "Windows에서 오프라인 전사",
+          "item": "https://whisper-transcriber-suite.com/ko/windows-offline-transcription/"
+        }
+      ]
+    },
+    {
+      "@type": "TechArticle",
+      "headline": "Windows에서 Whisper로 무료 오프라인 전사하기",
+      "url": "https://whisper-transcriber-suite.com/ko/windows-offline-transcription/",
+      "inLanguage": "ko"
+    },
+    {
+      "@type": "FAQPage",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "Windows에 Python이나 FFmpeg를 먼저 설치해야 하나요?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "아니요. 두 GitHub 패키지 모두 Python, FFmpeg, ffprobe, yt-dlp와 Visual C++ 런타임을 포함합니다."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "처음 실행할 때 Windows Defender SmartScreen 경고가 뜨는 이유는 무엇인가요?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "GitHub에서 제공하는 빌드에는 디지털 서명이 없습니다. “Windows의 PC 보호”라는 메시지가 표시되면 프로젝트의 GitHub Releases 페이지에서 받은 파일을 신뢰할 수 있는 경우에만 추가 정보 → 실행을 선택하세요."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Windows에서 Whisper를 실행하려면 NVIDIA 그래픽 카드가 필요한가요?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "아니요. 모든 로컬 Whisper 모델은 64비트 CPU에서 실행됩니다(faster-whisper는 기본적으로 int8을 사용합니다). CUDA 가속은 선택 사항이며 호환되는 NVIDIA GPU가 필요합니다. AMD 또는 Intel 그래픽을 사용하는 경우 앱은 CPU로 전사합니다."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Windows용 앱과 모델에 필요한 디스크 공간은 얼마나 되나요?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "앱과 대형 모델, 작업 공간을 위해 약 5 GB의 여유 공간을 확보하세요. Small(500 MB)을 사용한다면 약 2 GB면 됩니다. Large v3 Turbo는 약 1.6 GB, Large v3는 약 3 GB입니다. 고급 설정에서 모델을 다른 드라이브로 옮길 수 있습니다."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "모델을 다운로드한 뒤 앱의 네트워크 접속을 차단할 수 있나요?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "예. 로컬 모델이 디스크에 저장되면 파일 → 오프라인 작업을 켜세요. 자동 업데이트 확인, 온라인 설정 가져오기 및 사용 통계 수집이 중지되며, 온라인 다운로드와 선택적으로 사용하는 클라우드 엔진도 차단됩니다."
+          }
+        }
+      ]
+    }
+  ]
+}
+</script>
+<style>
+.plain-guide { overflow-wrap: anywhere; }
+.plain-guide code { direction: ltr; unicode-bidi: isolate; }
+.plain-guide-header .header-row { flex-wrap: wrap; height: auto; }
+.plain-guide-header .header-cta { flex-wrap: wrap; }
+.plain-guide .btn { white-space: normal; }
+</style>
+</head>
+<body>
+<svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" width="0" height="0" style="position:absolute"><symbol id="i-globe" viewBox="0 0 20 20"><path fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" d="M10 2.5a7.5 7.5 0 1 0 0 15 7.5 7.5 0 0 0 0-15zM2.5 10h15M10 2.5c2 2.1 3 4.6 3 7.5s-1 5.4-3 7.5c-2-2.1-3-4.6-3-7.5s1-5.4 3-7.5z"/></symbol></svg> <a class="skip-link" href="#main">본문으로 건너뛰기</a>
+<header class="site-header plain-guide-header">
+  <div class="wrap header-row">
+    <a class="brand" href="/ko/">Whisper Transcriber Suite</a>
+    <div class="header-cta">
+      <!-- i18n:english:start --><a class="btn btn-ghost btn-sm lang-en" href="/windows-offline-transcription/?lang=en" hreflang="en" lang="en" dir="ltr" data-lang-pick="en" translate="no">English</a><!-- i18n:english:end -->
+      <details class="lang-menu" data-lang-menu>
+        <summary class="btn btn-ghost btn-sm" title="언어" aria-label="언어"><svg class="i" aria-hidden="true"><use href="#i-globe"/></svg><span class="lang-current" translate="no"><!-- i18n:current:start -->한국어<!-- i18n:current:end --></span></summary>
+        <ul class="lang-list" translate="no"><!-- i18n:menu:start -->
+<li><a href="/windows-offline-transcription/?lang=en" hreflang="en" lang="en" data-lang-pick="en">English</a></li>
+<li><a href="/de/windows-offline-transcription/" hreflang="de" lang="de" data-lang-pick="de">Deutsch</a></li>
+<li><a href="/fr/windows-offline-transcription/" hreflang="fr" lang="fr" data-lang-pick="fr">Français</a></li>
+<li><a href="/es/windows-offline-transcription/" hreflang="es" lang="es" data-lang-pick="es">Español</a></li>
+<li><a href="/it/windows-offline-transcription/" hreflang="it" lang="it" data-lang-pick="it">Italiano</a></li>
+<li><a href="/pt-br/windows-offline-transcription/" hreflang="pt-BR" lang="pt-BR" data-lang-pick="pt-BR">Português (Brasil)</a></li>
+<li><a href="/pt/windows-offline-transcription/" hreflang="pt" lang="pt" data-lang-pick="pt">Português (Portugal)</a></li>
+<li><a href="/nl/windows-offline-transcription/" hreflang="nl" lang="nl" data-lang-pick="nl">Nederlands</a></li>
+<li><a href="/pl/windows-offline-transcription/" hreflang="pl" lang="pl" data-lang-pick="pl">Polski</a></li>
+<li><a href="/ru/windows-offline-transcription/" hreflang="ru" lang="ru" data-lang-pick="ru">Русский</a></li>
+<li><a href="/uk/windows-offline-transcription/" hreflang="uk" lang="uk" data-lang-pick="uk">Українська</a></li>
+<li><a href="/tr/windows-offline-transcription/" hreflang="tr" lang="tr" data-lang-pick="tr">Türkçe</a></li>
+<li><a href="/cs/windows-offline-transcription/" hreflang="cs" lang="cs" data-lang-pick="cs">Čeština</a></li>
+<li><a href="/sk/windows-offline-transcription/" hreflang="sk" lang="sk" data-lang-pick="sk">Slovenčina</a></li>
+<li><a href="/hu/windows-offline-transcription/" hreflang="hu" lang="hu" data-lang-pick="hu">Magyar</a></li>
+<li><a href="/ro/windows-offline-transcription/" hreflang="ro" lang="ro" data-lang-pick="ro">Română</a></li>
+<li><a href="/bg/windows-offline-transcription/" hreflang="bg" lang="bg" data-lang-pick="bg">Български</a></li>
+<li><a href="/el/windows-offline-transcription/" hreflang="el" lang="el" data-lang-pick="el">Ελληνικά</a></li>
+<li><a href="/sv/windows-offline-transcription/" hreflang="sv" lang="sv" data-lang-pick="sv">Svenska</a></li>
+<li><a href="/da/windows-offline-transcription/" hreflang="da" lang="da" data-lang-pick="da">Dansk</a></li>
+<li><a href="/nb/windows-offline-transcription/" hreflang="nb" lang="nb" data-lang-pick="nb">Norsk bokmål</a></li>
+<li><a href="/fi/windows-offline-transcription/" hreflang="fi" lang="fi" data-lang-pick="fi">Suomi</a></li>
+<li><a href="/hr/windows-offline-transcription/" hreflang="hr" lang="hr" data-lang-pick="hr">Hrvatski</a></li>
+<li><a href="/sr/windows-offline-transcription/" hreflang="sr" lang="sr" data-lang-pick="sr">Српски</a></li>
+<li><a href="/sl/windows-offline-transcription/" hreflang="sl" lang="sl" data-lang-pick="sl">Slovenščina</a></li>
+<li><a href="/lt/windows-offline-transcription/" hreflang="lt" lang="lt" data-lang-pick="lt">Lietuvių</a></li>
+<li><a href="/zh-cn/windows-offline-transcription/" hreflang="zh-CN" lang="zh-CN" data-lang-pick="zh-CN">简体中文</a></li>
+<li><a href="/zh-tw/windows-offline-transcription/" hreflang="zh-TW" lang="zh-TW" data-lang-pick="zh-TW">繁體中文</a></li>
+<li><a href="/ja/windows-offline-transcription/" hreflang="ja" lang="ja" data-lang-pick="ja">日本語</a></li>
+<li><a href="/ko/windows-offline-transcription/" hreflang="ko" lang="ko" data-lang-pick="ko" aria-current="true">한국어</a></li>
+<li><a href="/vi/windows-offline-transcription/" hreflang="vi" lang="vi" data-lang-pick="vi">Tiếng Việt</a></li>
+<li><a href="/th/windows-offline-transcription/" hreflang="th" lang="th" data-lang-pick="th">ไทย</a></li>
+<li><a href="/id/windows-offline-transcription/" hreflang="id" lang="id" data-lang-pick="id">Bahasa Indonesia</a></li>
+<li><a href="/ms/windows-offline-transcription/" hreflang="ms" lang="ms" data-lang-pick="ms">Bahasa Melayu</a></li>
+<li><a href="/hi/windows-offline-transcription/" hreflang="hi" lang="hi" data-lang-pick="hi">हिन्दी</a></li>
+<li><a href="/ar/windows-offline-transcription/" hreflang="ar" lang="ar" dir="rtl" data-lang-pick="ar">العربية</a></li>
+<li><a href="/fa/windows-offline-transcription/" hreflang="fa" lang="fa" dir="rtl" data-lang-pick="fa">فارسی</a></li>
+<li><a href="/he/windows-offline-transcription/" hreflang="he" lang="he" dir="rtl" data-lang-pick="he">עברית</a></li>
+<li><a href="/lv/windows-offline-transcription/" hreflang="lv" lang="lv" data-lang-pick="lv">Latviešu</a></li>
+<li><a href="/ca/windows-offline-transcription/" hreflang="ca" lang="ca" data-lang-pick="ca">Català</a></li>
+<li><a href="/bn/windows-offline-transcription/" hreflang="bn" lang="bn" data-lang-pick="bn">বাংলা</a></li>
+<li><a href="/fil/windows-offline-transcription/" hreflang="fil" lang="fil" data-lang-pick="fil">Filipino</a></li>
+<!-- i18n:menu:end --></ul>
+      </details>
+      <a class="btn btn-primary btn-sm" href="/ko/#download">다운로드</a>
+    </div>
+  </div>
+</header>
+
+<main id="main" class="wrap plain-guide">
+  <nav class="crumbs" aria-label="탐색 경로"><a href="/ko/">홈</a> › Windows에서 오프라인 전사</nav>
+  <article>
+    <h1>Windows에서 Whisper로 무료 오프라인 전사하기</h1>
+    <p class="plain-lede">Whisper Transcriber Suite는 Windows 10 또는 11(64비트)에서 오디오와 영상을 텍스트, SRT 자막 및 Word 문서로 변환합니다. 무료 앱입니다(BSD-3-Clause). 모델을 한 번 다운로드하면 기본 엔진인 faster-whisper를 오프라인으로 사용할 수 있습니다.</p>
+    <p><a class="btn btn-primary" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/latest">Windows용 다운로드</a></p>
+
+    <h2>Windows 시스템 요구 사항</h2>
+    <ul>
+      <li><strong>운영 체제:</strong> Windows 10 또는 11(64비트).</li>
+      <li><strong>RAM:</strong> 8 GB 이상 권장(Large v3에는 최소 6.5 GB가 필요하며, 5 GB 미만이면 앱이 Small을 선택합니다).</li>
+      <li><strong>디스크 공간:</strong> 앱과 대형 모델, 작업 공간에 약 5 GB의 여유 공간 필요(Small 사용 시 약 2 GB).</li>
+      <li><strong>CPU / GPU:</strong> 모든 64비트 CPU(4개 이상의 코어 권장). NVIDIA CUDA GPU는 선택 사항입니다.</li>
+      <li><strong>인터넷:</strong> 모델 다운로드 시 한 번만 필요하며, 이후 로컬 전사는 오프라인으로 이루어집니다.</li>
+    </ul>
+
+    <h2>1. 설치 프로그램 또는 포터블 ZIP 선택</h2>
+
+    <ul>
+      <li><strong>설치 프로그램 (<code>WhisperTranscriberSuite-Installer-Windows-vX.Y.Z.exe</code>).</strong> <code>C:\Program Files\WhisperTranscriberSuite\</code>에 설치되며(관리자 권한 필요) 시작 메뉴에 바로 가기가 추가됩니다. 기존 설정과 기록을 유지한 채 업데이트할 수 있습니다. 바탕 화면 아이콘, 파일 탐색기 명령(<strong>Whisper Transcriber Suite로 전사</strong>), <strong>내 목소리 복제 / 텍스트 음성 변환</strong> 탭(기본적으로 선택 해제됨) 등의 옵션이 있습니다.</li>
+      <li><strong>포터블 ZIP (<code>WhisperTranscriberSuite-Portable-Windows-vX.Y.Z.zip</code>).</strong> 설치나 관리자 권한이 필요하지 않습니다. 원하는 위치(<code>C:\Apps\</code>, 바탕 화면 또는 USB 메모리 등)에 압축을 풀고 <strong>Run Whisper Transcriber Suite.bat</strong>를 두 번 클릭하세요. 폴더를 교체하여 업데이트하거나 삭제하여 앱을 제거할 수 있습니다.</li>
+    </ul>
+    <p>두 버전 모두 설정(<code>config.json</code>), 기록(<code>history.db</code>) 및 기본 모델(<code>Cache\models\</code>)을 <code>%LOCALAPPDATA%\WhisperTranscriberSuite\</code> 아래에 저장합니다.</p>
+
+    <h2>2. 첫 실행 및 모델 다운로드</h2>
+
+    <p><strong>빠른 시작</strong>에서 언어, <strong>빠름</strong> 또는 <strong>최고 품질</strong>, 모델과 임시 파일을 저장할 드라이브 및 영상 다운로드 폴더를 선택하세요. <strong>마침</strong>을 클릭하세요. 기본값을 사용하려면 <strong>건너뛰기</strong>를, 내장된 클립을 전사하려면 <strong>저장하고 영어 샘플 클립으로 사용해 보기</strong>를 클릭하세요.</p>
+    <p>인터넷에 연결된 상태에서 시작하세요. <strong>전사</strong> 탭에서 <strong>정확도:</strong>에서 원하는 수준을 선택하세요. 파일 하나를 끌어다 놓고 <strong>전사</strong>를 클릭하세요. 대기열이 비어 있다면 대신 <strong>지금 사용해 보기(샘플 클립)</strong>를 클릭할 수 있습니다. 모델이 준비되는 즉시 18.5초 분량의 샘플 전사가 시작됩니다.</p>
+    <ul>
+      <li><strong>빠름</strong>(Small, 약 500 MB): 빠른 초안 작성 및 오래된 PC에 적합합니다.</li>
+      <li><strong>균형</strong>(Large v3 Turbo, 약 1.6 GB): 하드웨어 사양이 충분하면 기본값으로 사용됩니다. 메모리가 적은 PC에서는 앱이 더 작은 모델을 선택할 수 있습니다.</li>
+      <li><strong>최고</strong>(최대 약 3 GB): 사용 언어와 사용 가능한 메모리에 따라 앱이 모델을 선택합니다.</li>
+    </ul>
+    <p>Hugging Face Hub에서 모델을 다운로드하다가 중단된 경우 이어서 다운로드할 수 있습니다. 파일을 옮기려면 <strong>고급 설정 → 파일 이동…</strong>을 사용하세요. 앱은 복사한 파일을 확인한 뒤 새 위치를 사용합니다. 다시 시작하라는 메시지가 표시되면 앱을 다시 시작하세요.</p>
+
+    <h2>3. CPU와 NVIDIA GPU 비교</h2>
+    <p>16 GB RAM을 갖춘 4코어, 8스레드 데스크톱 CPU에서 GPU 없이 여덟 개 언어의 전사 속도 중앙값을 측정한 결과, 오디오 한 시간당 예상 소요 시간은 Small 28분, Large v3 Turbo 85분, Large v3 135분입니다. 대기열에서 전사 속도와 남은 시간을 확인할 수 있습니다.</p>
+    <p>CUDA 가속으로 빨라지는 정도는 사용하는 NVIDIA 카드와 모델에 따라 다릅니다. 다음과 같이 설정하세요.</p>
+    <ol>
+      <li><strong>고급 → 하드웨어 다시 감지…</strong>를 열어 CUDA가 선택되어 있는지 확인하세요.</li>
+      <li>드라이버가 설치되어 있지만 NVIDIA의 cuBLAS 라이브러리가 없다면 <strong>GPU 지원 설치</strong>를 클릭하세요(약 550 MB, 인터넷 연결 한 번 필요).</li>
+    </ol>
+    <p>기본적으로 앱은 CPU를 사용하면 한 번에 작업 하나를 처리하고 GPU가 활성화되면 두 개를 처리합니다. CUDA를 불러오지 못하면 앱이 비정상 종료되는 대신 CPU <code>int8</code>로 자동 전환됩니다.</p>
+
+    <h2>4. 일괄 전사 대기열 및 감시 폴더</h2>
+    <h3>NVIDIA GPU로 영상마다 SRT 파일을 만들려면 어떻게 하나요?</h3>
+    <p>일괄 전사를 하려면 <strong>고급 설정… → 출력 형식</strong>에서 <strong>SRT</strong>를 선택한 뒤 <strong>저장</strong>을 클릭하세요. 언어를 선택하고 영상 전체를 전사하려면 <strong>시간 범위:</strong>의 두 입력란 모두 값을 0으로 두세요.</p>
+    <p>먼저 일괄 전사할 폴더 밖에 있는 짧은 영상 하나를 테스트하세요. <strong>전사</strong>를 클릭하고 <strong>GPU - CUDA</strong>가 표시되는지 확인하세요. <strong>CPU</strong> 또는 <strong>GPU를 사용할 수 없어 CPU를 사용합니다 (더 느림)</strong>이 표시되면 나머지 파일을 추가하기 전에 3단계의 NVIDIA 설정을 확인하세요.</p>
+    <p><strong>전사</strong> 탭에 파일이나 폴더를 끌어다 놓으세요. 또는 <strong>파일 찾아보기…</strong>(<code>Ctrl+O</code>)에서 영상 여러 개를 선택하고 확인할 수도 있습니다. 여러 파일은 자동으로 대기열에 추가됩니다. 폴더를 끌어다 놓으면 하위 폴더는 제외됩니다. 미디어 파일이 하나뿐이라면 <strong>전사</strong>를 클릭하세요.</p>
+    <p>앱은 MP3, WAV, M4A, FLAC, OGG, MP4, MKV, MOV, WebM 및 대부분의 FFmpeg 지원 형식을 열 수 있습니다. 일괄 작업을 시작하기 전에 출력 폴더에 파일을 쓸 수 있는지 확인합니다.</p>
+
+    <h3>폴더 전사 도중에 컴퓨터가 다시 시작되면 어떻게 되나요?</h3>
+    <p>폴더를 다시 추가하기 전에 앱을 다시 여세요. <strong>중단된 전사를 재개하시겠습니까?</strong>라는 메시지가 표시되면 <strong>예</strong>를 선택해 복구할 수 있는 작업을 재개하세요. faster-whisper로 파일 전체를 전사하는 작업은 정상적으로 저장된 진행 지점부터 이어서 처리할 수 있습니다. 시간 범위를 지정한 작업은 선택 범위의 처음부터 다시 시작됩니다.</p>
+    <p>잠시 작업을 중단할 때는 <strong>전사 대기열</strong>에서 <strong>일시 정지</strong>와 <strong>재개</strong>를 사용하세요. 여기서 작업을 <strong>취소</strong>하거나 <strong>다시 실행</strong> 또는 <strong>제거</strong>할 수도 있고, Windows 작업 표시줄에서 진행 상태를 확인할 수 있습니다. 완료된 행을 두 번 클릭하면 전사본 뷰어가 열립니다. 마우스 오른쪽 버튼을 클릭하면 폴더를 열거나 oTranscribe로 내보내거나 영상 화면에 자막을 영구적으로 입힐 수 있습니다.</p>
+
+    <h3>새 녹음 파일이 들어올 때마다 자동으로 전사할 수 있나요?</h3>
+    <p><strong>고급 설정… → 앱 환경설정 → 감시 폴더</strong>에서 폴더를 선택하고 <strong>여기에 넣은 새 파일 자동 전사</strong>를 체크한 뒤 <strong>저장</strong>을 클릭하세요. 앱은 열린 상태로 유지하세요. 하위 폴더를 제외한 폴더 하나만 감시하며, 새 파일은 전체를 한 언어로 전사합니다. 기존 파일은 별도로 일괄 처리하세요.</p>
+    <p>기본적으로 앱은 녹음, 전사 및 다운로드 중에 컴퓨터가 절전 모드에 들어가지 않도록 Windows에 요청합니다. 앱이 비정상 종료된 후에는 <strong>실시간 → 중단된 녹음</strong>에서 저장된 오디오나 텍스트가 있는지 확인하세요.</p>
+
+    <h2>5. SRT, DOCX 및 기타 형식으로 내보내기</h2>
+    <p>새로 설치하면 <code>.srt</code>, <code>.json</code> 및 <code>.txt</code> 파일이 원본과 같은 폴더에 저장됩니다(<code>lecture.mp4</code> → <code>lecture.srt</code>). <strong>고급 설정 → 출력 형식</strong>에서 14가지 형식을 선택할 수 있습니다. <strong>DOCX</strong>(타임스탬프, 굵은 글씨로 표시되는 화자 이름 및 아랍 문자와 히브리어의 오른쪽에서 왼쪽으로 쓰기 기능을 지원하는 Word 문서), <strong>PDF</strong>, <strong>VTT</strong>, <strong>ASS</strong>, <strong>Markdown</strong>, <strong>TSV</strong>, <strong>LRC</strong>, oTranscribe, ELAN, InqScribe, Express Scribe 등의 형식을 지원합니다.</p>
+    <p><strong>JSON</strong>을 활성화한 상태로 두면 <strong>전사본 보기</strong>에서 VLC로 재생(일시 정지 상태라면 줄을 두 번 클릭), 찾기 및 바꾸기(<code>Ctrl+F</code>), 불필요한 말버릇 표현 제거, 타임스탬프 수정 및 화자 이름 변경 등을 할 수 있습니다. 저장(<code>Ctrl+S</code>)하면 파일과 같은 폴더에 내보낸 텍스트 파일이 다시 생성됩니다(PDF 및 직접 편집한 파일 제외). 기존 전사본을 변환하거나 독립적으로 오프라인에서 열 수 있는 <code>.html</code> 페이지를 저장하려면 <strong>파일 → 전사본 변환</strong>을 사용하세요.</p>
+
+    <h2>6. 오프라인으로 작업하기</h2>
+    <p>모델을 다운로드한 뒤 <strong>파일 → 오프라인 작업</strong>을 선택하면 온라인 다운로드가 차단되고 자동 확인이 중지됩니다. 상태 표시줄은 열려 있는 TCP 연결을 주기적으로 확인합니다. 여기서 <strong>네트워크 로그</strong>를 열고 <strong>지금 오프라인 확인</strong>을 선택하세요. 사용 통계에 대해서는 <a href="/privacy/">개인정보 보호</a>를 참조하세요.</p>
+
+    <h2>7. Windows에서 자주 발생하는 문제</h2>
+    <ul>
+
+      <li><strong>런타임 파일 누락:</strong> 앱을 다시 설치하거나 ZIP 파일 전체를 새로 압축 해제하세요. 바이러스 백신이 파일을 격리했다면 복원하거나 실행하기 전에 탐지 내역을 확인하세요.</li>
+      <li><strong>디스크 공간 부족 또는 모델 다운로드 중단:</strong> 약 5 GB(Small은 약 2 GB)의 여유 공간을 확보하거나 <strong>고급 설정 → 파일 이동…</strong>을 통해 모델 파일을 옮기세요. 전사를 다시 시작하면 중단됐던 다운로드가 이어집니다.</li>
+      <li><strong>메모리 부족:</strong> <strong>더 작은 모델로 재시도</strong> 옵션이 표시되면 선택하세요. 확인하면 새로운 전사 작업이 시작되며 기존에 저장된 텍스트는 유지됩니다.</li>
+      <li><strong>느린 전사 속도:</strong> CPU에서는 <strong>균형</strong> 또는 <strong>빠름</strong>을 선택하세요. NVIDIA 카드를 사용할 경우 <strong>고급 → 하드웨어 다시 감지…</strong>를 실행하고 <strong>GPU 지원 설치</strong>를 선택하세요.</li>
+      <li><strong>설정 초기화 또는 로그 확인:</strong> 앱 폴더에서 <code>python\pythonw.exe gui.py --safe-mode</code>를 실행하여 <code>config.json</code>의 백업을 만들고 초기화하세요. 로그는 <code>%LOCALAPPDATA%\WhisperTranscriberSuite\Logs\app.log</code>에 있습니다(<strong>도움말 → 로그 폴더 열기</strong>).</li>
+    </ul>
+
+    <h2>자주 묻는 질문</h2>
+    <div class="faq-list">
+      <article class="qa">
+        <h3>Windows에 Python이나 FFmpeg를 먼저 설치해야 하나요?</h3>
+        <div class="faq-a"><p>아니요. 두 GitHub 패키지 모두 Python, FFmpeg, ffprobe, yt-dlp와 Visual C++ 런타임을 포함합니다.</p></div>
+      </article>
+      <article class="qa">
+        <h3>처음 실행할 때 Windows Defender SmartScreen 경고가 뜨는 이유는 무엇인가요?</h3>
+        <div class="faq-a"><p>GitHub에서 제공하는 빌드에는 디지털 서명이 없습니다. “Windows의 PC 보호”라는 메시지가 표시되면 프로젝트의 GitHub Releases 페이지에서 받은 파일을 신뢰할 수 있는 경우에만 추가 정보 → 실행을 선택하세요.</p></div>
+      </article>
+      <article class="qa">
+        <h3>Windows에서 Whisper를 실행하려면 NVIDIA 그래픽 카드가 필요한가요?</h3>
+        <div class="faq-a"><p>아니요. 모든 로컬 Whisper 모델은 64비트 CPU에서 실행됩니다(faster-whisper는 기본적으로 int8을 사용합니다). CUDA 가속은 선택 사항이며 호환되는 NVIDIA GPU가 필요합니다. AMD 또는 Intel 그래픽을 사용하는 경우 앱은 CPU로 전사합니다.</p></div>
+      </article>
+      <article class="qa">
+        <h3>Windows용 앱과 모델에 필요한 디스크 공간은 얼마나 되나요?</h3>
+        <div class="faq-a"><p>앱과 대형 모델, 작업 공간을 위해 약 5 GB의 여유 공간을 확보하세요. Small(500 MB)을 사용한다면 약 2 GB면 됩니다. Large v3 Turbo는 약 1.6 GB, Large v3는 약 3 GB입니다. 고급 설정에서 모델을 다른 드라이브로 옮길 수 있습니다.</p></div>
+      </article>
+      <article class="qa">
+        <h3>모델을 다운로드한 뒤 앱의 네트워크 접속을 차단할 수 있나요?</h3>
+        <div class="faq-a"><p>예. 로컬 모델이 디스크에 저장되면 파일 → 오프라인 작업을 켜세요. 자동 업데이트 확인, 온라인 설정 가져오기 및 사용 통계 수집이 중지되며, 온라인 다운로드와 선택적으로 사용하는 클라우드 엔진도 차단됩니다.</p></div>
+      </article>
+    </div>
+
+    <h2>관련 가이드</h2>
+    <ul>
+      <li><a href="/ko/try/">브라우저에서 Whisper 사용해 보기</a>. 처음 실행할 때 모델을 다운로드합니다.</li>
+      <li><a href="/privacy/">개인정보 보호: 컴퓨터에 남는 데이터</a></li>
+      <li><a href="/local-api-mcp/">로컬 Whisper API 및 MCP 서버</a></li>
+      <li><a href="/ko/video-to-srt/">SRT 자막 만들기, 편집하기 또는 영상에 영구 삽입하기</a></li>
+      <li><a href="/ko/youtube-to-text/">YouTube 영상 전사하기</a></li>
+      <li><a href="/ko/speaker-labels/">화자 표시와 함께 전사하기</a></li>
+      <li><a href="/compare/">오프라인 Whisper 앱 비교</a></li>
+    </ul>
+  </article>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap footer-row">
+    <nav class="footer-nav" aria-label="바닥글">
+      <a href="/ko/">홈</a> <a href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/LICENSE">라이선스</a> <a href="/llms.txt">llms.txt</a>
+    </nav>
+  </div>
+</footer>
+<script src="/js/lang.js?v=20261020a" defer></script>
+</body>
+</html>
