@@ -177,3 +177,31 @@ def test_the_statistics_payload_has_no_star_field():
         transcription_time=1.0, status="finished", word_count=1,
     )
     assert not [k for k in payload if k.startswith("star")]
+
+
+@pytest.mark.parametrize("jobs,seconds,expected", [
+    (1, 1200, False), (2, 1199.99, False), (2, 1200, True),
+    (2, float("inf"), False), (5, 0, False),
+])
+def test_long_success_today(jobs, seconds, expected):
+    config = _ready(star_success_count=jobs)
+    assert _ask(config, _FIRST, media_seconds=seconds) is expected
+
+
+def test_long_success_respects_history_and_activity():
+    config = _ready(star_success_count=2)
+    def ask(**kw):
+        return _ask(config, _FIRST, media_seconds=1800, **kw)
+
+    assert not ask(offline=True)
+    assert not ask(job_running=True)
+    config[s.KEY_SHOWN] = 1
+    config[s.KEY_LAST_SHOWN] = (_FIRST - timedelta(days=29)).isoformat()
+    assert not ask()
+    config[s.KEY_LAST_SHOWN] = (_FIRST - timedelta(days=30)).isoformat()
+    assert ask()
+    config[s.KEY_SHOWN] = 2
+    assert not ask()
+    config[s.KEY_SHOWN] = 1
+    s.decline(config)
+    assert not ask()

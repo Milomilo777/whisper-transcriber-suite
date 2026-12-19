@@ -3713,7 +3713,17 @@ class TranscriptionService:
                 except Exception:  # noqa: BLE001 - the transcript is saved already
                     logger.exception("Could not offer the first-file result")
             try:
-                app.note_job_success()
+                # The worker's speed meter covers only this decode. Transcript
+                # timestamps can include an entire checkpoint on an export-only
+                # resume, or a long lead-in before a short selected range.
+                covered = getattr(task, "speed_audio_s", 0.0)
+                if (not task.cancelled and not getattr(task, "no_speech", False)
+                        # A resumed transcript can inherit all its words from the checkpoint.
+                        and not getattr(task, "speed_resumed", False)
+                        and word_count > 0 and covered > 0):
+                    app.note_job_success(media_seconds=covered)
+                else:
+                    app.note_job_success()
             except Exception:  # noqa: BLE001
                 logger.exception("Could not count the finished job")
         desktop_alert.job_ended(app, task)

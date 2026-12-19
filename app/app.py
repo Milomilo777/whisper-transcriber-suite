@@ -2870,7 +2870,7 @@ class App(tk.Tk):
                 cursor="hand2",
             )
             star_line.pack(anchor="w", pady=(4, 0))
-            star_line.bind("<Button-1>", lambda _e: self._star_open_page())
+            star_line.bind("<Button-1>", lambda _e: self._star_open())
 
         body_frame = ttk.Frame(dlg, padding=(16, 4, 16, 8))
         body_frame.pack(fill="both", expand=True)
@@ -8896,7 +8896,7 @@ class App(tk.Tk):
             for d in self.download_queue
         )
 
-    def note_job_success(self) -> None:
+    def note_job_success(self, *, media_seconds: float = 0.0) -> None:
         """One transcription finished well: count it, maybe show the star bar.
 
         Called from the task-done handler (main thread) after the queue rows
@@ -8913,6 +8913,7 @@ class App(tk.Tk):
             if star_invite.should_invite(
                 self.app_config, today,
                 job_running=self._jobs_active(), offline=offline.is_offline(),
+                media_seconds=media_seconds,
             ):
                 star_invite.mark_shown(self.app_config, today)
                 self._show_star_bar()

@@ -1,6 +1,6 @@
 """The gentle GitHub star invitation: when it may appear, and what it remembers.
 
-A user who has finished a few jobs and has used the app for a week sees one
+After a long transcription or a week of regular use, a user may see one
 quiet bar (``app.widgets.update_bar.StarBar``) saying a star on GitHub helps
 other people find the app. It is asked at most twice, never again after "Don't
 ask again" or after the page was opened, never while a job is running and never
@@ -17,9 +17,13 @@ tested without Tk; the app glue is ``App._star_*``.
 from __future__ import annotations
 
 from datetime import date
+from math import isfinite
 from typing import Any, MutableMapping
 
-#: Successful jobs needed before the first invitation.
+LONG_JOB_SECONDS = 20 * 60
+LONG_JOB_MIN_SUCCESSES = 2
+
+#: Successful jobs needed on the regular path.
 MIN_JOBS = 5
 #: Days since the first launch needed before the first invitation.
 MIN_DAYS = 7
@@ -85,6 +89,7 @@ def should_invite(
     *,
     job_running: bool,
     offline: bool,
+    media_seconds: float = 0.0,
 ) -> bool:
     """True when the bar may appear now."""
     if job_running or offline:
@@ -94,11 +99,14 @@ def should_invite(
     shown = _count(config, KEY_SHOWN)
     if shown >= MAX_INVITES:
         return False
-    if _count(config, KEY_JOBS) < MIN_JOBS:
-        return False
-    first = _parse_date(config.get(KEY_FIRST_RUN))
-    if first is None or (today - first).days < MIN_DAYS:
-        return False
+    jobs = _count(config, KEY_JOBS)
+    if isfinite(media_seconds) and media_seconds >= LONG_JOB_SECONDS:
+        if jobs < LONG_JOB_MIN_SUCCESSES:
+            return False
+    else:
+        first = _parse_date(config.get(KEY_FIRST_RUN))
+        if jobs < MIN_JOBS or first is None or (today - first).days < MIN_DAYS:
+            return False
     if shown:
         last = _parse_date(config.get(KEY_LAST_SHOWN))
         # An unreadable or future "last shown" date must not block for ever or

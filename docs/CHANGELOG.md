@@ -11,6 +11,8 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 ### Changed
 
+- The GitHub star invitation can appear after a transcription of at least 20 minutes from the second successful job onward.
+
 - The guides now cover MP4 burn-in, SRT on Mac, live captions on Windows and local API and MCP setup.
 - The guides explain how to check GPU use, queue a folder, pick an audio track and transcribe bilingual recordings.
 - The update bar shows both versions in your language and gives installation tips for your download. If the browser fails to open, you can try again from the bar.

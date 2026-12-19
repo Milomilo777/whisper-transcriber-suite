@@ -214,7 +214,7 @@ def test_open_github_page_opens_the_repo_page_and_stops_asking(host, opened):
     assert host.saved[-1][s.KEY_DONT_ASK] is True
 
 
-def test_the_about_link_opens_the_repo_page(host, opened):
+def test_low_level_page_opener_only_launches_browser(host, opened):
     host._star_open_page()
     assert opened == [s.REPO_URL]
     assert host.app_config[s.KEY_DONT_ASK] is False
@@ -286,3 +286,31 @@ def test_a_counter_failure_cannot_break_the_finished_job():
     svc.finish_task(worker)
     assert task.status == "finished"
     assert worker["task"] is None
+
+
+def test_long_job_can_prompt_on_second_success_today(host):
+    host.app_config = {}
+    host.note_job_success(media_seconds=1200)
+    assert not _visible(host)
+    host.note_job_success(media_seconds=1200)
+    assert _visible(host)
+    assert host.saved[-1][s.KEY_SHOWN] == 1
+
+
+def test_about_star_click_suppresses_future_invitations(host, opened, monkeypatch):
+    callbacks = []
+    original = ttk.Label.bind
+
+    def capture(label, sequence=None, func=None, add=None):
+        if sequence == "<Button-1>" and label.cget("text") == s.ABOUT_LINE:
+            callbacks.append(func)
+        return original(label, sequence, func, add)
+
+    monkeypatch.setattr(ttk.Label, "bind", capture)
+    App._show_about(host)
+    click, = callbacks
+    click(None)
+    assert opened == [s.REPO_URL]
+    assert host.saved[-1][s.KEY_DONT_ASK]
+    host.note_job_success(media_seconds=1200)
+    assert not _visible(host)
