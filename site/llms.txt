@@ -60,7 +60,7 @@ Choose an audio track to transcribe, recover readable audio from damaged files, 
 - [Free offline Whisper transcription on Windows](https://whisper-transcriber-suite.com/windows-offline-transcription/). For a folder of videos, select SRT before adding the files. Look for GPU - CUDA during a job to check NVIDIA acceleration. The guide covers setup, watched folders and recovery after a restart.
 - [Dated Whisper app comparison](https://whisper-transcriber-suite.com/compare/): local transcription apps for Windows and Mac, with official sources.
 - [Transcribe a YouTube video to text](https://whisper-transcriber-suite.com/youtube-to-text/): paste a link, download with yt-dlp, transcribe locally, save TXT, DOCX, PDF or SRT.
-- [What's new in every version](https://whisper-transcriber-suite.com/whats-new/)
+- [All features](https://whisper-transcriber-suite.com/features/)
 - [Convert a video to SRT subtitles](https://whisper-transcriber-suite.com/video-to-srt/). Choose an audio track and check line breaks without changing the timing. Includes VTT and ASS.
 - [Burn subtitles into your own MP4](https://whisper-transcriber-suite.com/burn-subtitles-into-mp4/). Generate the SRT locally and start the burn from the finished queue row. The new video has permanent captions and no added watermark.
 - [Video to SRT on a Mac](https://whisper-transcriber-suite.com/mac-video-to-srt/). Choose the Apple silicon or Intel download, check GPU or CPU use and find the subtitle file in Finder.

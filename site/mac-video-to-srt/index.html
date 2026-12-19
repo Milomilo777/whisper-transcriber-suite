@@ -62,15 +62,21 @@
   <article>
     <h1>How do I turn a video into an SRT file on a Mac?</h1>
     <p class="plain-lede">Whisper Transcriber Suite turns a recorded video into a timed SRT file for free on your Mac, without uploading the recording when you use the default local engine. Intel Macs use the CPU, and Apple silicon Macs can use the GPU through MLX.</p>
-    <p class="guide-download"><a class="btn btn-primary" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/latest">Download for Mac</a></p>
+    <p class="guide-download"><a class="btn btn-primary" href="/#mac-install">Install on a Mac</a></p>
 
-    <h2>Which Mac download do I need?</h2>
+    <h2>Install from Terminal</h2>
+    <p>The app needs macOS 14 or newer on Apple silicon, or macOS 12 or newer on Intel. Open <strong>Terminal</strong>, paste this line and press <strong>Return</strong>. It chooses the build for your Mac.</p>
+    <div class="code-box"><pre class="one-line" tabindex="0"><code>curl -fsSL https://whisper-transcriber-suite.com/install-mac.sh | bash</code></pre></div>
+    <p>The command downloads the app from GitHub Releases, copies it into Applications and opens it. <a href="/install-mac.sh">Read the script</a>. Newer macOS versions can show a warning when you paste a command into Terminal.</p>
+
+    <h2>Which disk image do I need?</h2>
+    <p>The second way is a <code>.dmg</code> from the <a href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/latest">latest release</a>.</p>
     <p>Check <strong>Apple menu → About This Mac</strong> for the chip or processor and your macOS version. Match them to the end of the file name in the release assets.</p>
     <ul>
       <li><strong>Apple silicon</strong> needs macOS 14 or newer. Choose <code>macOS-arm64.dmg</code>.</li>
       <li><strong>Intel</strong> needs macOS 12 or newer. Choose <code>macOS-x64.dmg</code>.</li>
     </ul>
-    <p>Open the disk image and drag the app into <strong>Applications</strong>. The app isn’t notarized. If macOS blocks the first launch, check the <a href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/INSTALL.md#on-a-mac">Mac installation steps</a>. On an older system, try the <a href="/try/">browser tool for a short clip</a> if your browser supports it.</p>
+    <p>Open the disk image and drag the app into <strong>Applications</strong>. The app isn’t notarized. macOS blocks the first launch of a browser download. Check the <a href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/INSTALL.md#on-a-mac">Mac installation steps</a>. On an older system, try the <a href="/try/">browser tool for a short clip</a> if your browser supports it.</p>
 
     <h2>Check the engine with a short clip</h2>
     <ol>

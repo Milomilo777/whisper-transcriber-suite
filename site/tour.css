@@ -18,3 +18,131 @@
 .tour-page h2 { margin: 48px 0 16px; font-size: clamp(1.35rem, 3.2vw, 1.8rem); }
 .tour-chapters { display: grid; gap: 10px; padding-inline-start: 1.5em; }
 @media (max-width: 760px) { .tour-page { padding-top: 92px; } }
+
+/* The entire poster, title and duration form a single playable link. */
+.watch { display: block; min-width: 0; color: var(--ink); text-decoration: none; line-height: 1.35; overflow-wrap: anywhere; }
+.watch:hover strong, .watch:focus-visible strong { text-decoration: underline; text-underline-offset: 3px; }
+.watch:focus-visible { outline: 3px solid currentColor; outline-offset: 4px; border-radius: 10px; }
+.poster { display: block; position: relative; }
+.watch .poster img { display: block; width: 100%; height: auto; margin: 0; border: 0; border-radius: 10px; object-fit: contain; }
+.poster span { position: absolute; right: 8px; bottom: 8px; background: #070d24dd; border-radius: 50%; color: white; width: 2em; line-height: 2; text-align: center; }
+.watch:hover .poster span { background: #006d68; }
+.watch-info { display: flex; gap: 10px; justify-content: space-between; align-items: baseline; margin-top: 8px; }
+.watch-info > div { min-width: 0; }
+.watch-info bdi { flex: none; white-space: nowrap; font-variant-numeric: tabular-nums; font-size: .88rem; }
+.cinema { width: min(94vw, 1080px, 142vh); margin: auto; background: var(--night); color: white; border: none; border-radius: 12px; padding: 0; }
+.cinema.vertical { width: min(94vw, 45vh); }
+.cinema::backdrop { background: #070c21de; }
+.cinema div { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 14px; line-height: 1.3; }
+.cinema button { font: inherit; color: white; background: transparent; border: 1px solid; border-radius: 8px; padding: 8px 14px; cursor: pointer; }
+.cinema button:focus-visible { outline: 3px solid #55efdb; outline-offset: 3px; }
+.cinema iframe { display: block; border: 0; aspect-ratio: 16 / 9; width: 100%; }
+.vertical iframe { aspect-ratio: 9 / 16; }
+body:has(.cinema[open]) { overflow: hidden; }
+
+.home .tour-card-section { color: var(--night-muted); text-align: center; padding-top: 28px; }
+.tour-card-section h2 { color: white; font-size: clamp(1.7rem, 3vw, 2.5rem); margin-bottom: 10px; }
+.screening { display: grid; gap: 18px; margin: 24px auto; grid-template-columns: 2.1fr 1fr 1fr; max-width: 1080px; text-align: start; }
+.screening .watch { color: white; font-size: .96rem; }
+.screening .watch:first-child { grid-row: span 2; font-size: 1.2rem; align-self: center; }
+.screening .watch:first-child .poster span, .main-film .poster span { font-size: 1.7rem; }
+.screening bdi { color: #becbec; }
+a.more-films { color: #82ebdc; font-weight: 600; }
+.home main .section { padding-block: clamp(32px, 3.2vw, 52px); }
+.home #mac-install { gap: 8px; }
+@media (min-width: 821px) { .home .dl-card-source { align-self: start; } }
+#mac-install .dl-desc { flex: none; }
+#mac-install p:not([class]) { color: var(--ink-2); font-size: .95rem; }
+#mac-install .code-box pre { padding: 14px 84px 14px 14px; font-size: 11.5px; word-break: normal; overflow-wrap: anywhere; }
+#mac-install .dl-size + .dl-desc { margin-top: 0; }
+.user-notes { padding-block: 28px 8px; }
+.user-notes h2 { font-size: 1.15rem; margin-bottom: 12px; }
+.notes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.notes figure { margin: 0; padding: 16px 20px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; }
+.notes blockquote { margin: 0 0 8px; }
+.notes blockquote p { margin: 0; line-height: 1.5; }
+.notes blockquote p::before { content: "\201C"; }
+.notes blockquote p::after { content: "\201D"; }
+.notes figcaption { font-size: .9rem; color: var(--ink-2); overflow-wrap: anywhere; }
+.home .history-link { text-align: center; font-weight: 600; }
+.film-library { --muted: #485d74; --teal: #006d68; --violet: #5642c8; overflow-wrap: anywhere; }
+.film-library .site-header { background: var(--bg); border-bottom: 1px solid var(--line); }
+.film-library [id], .film-library a { scroll-margin-top: 88px; }
+.short-films { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; margin-bottom: 28px; }
+/* An upright clip keeps its own shape inside the same wide frame as its neighbours. */
+:is(.screening,.short-films) .upright .poster { aspect-ratio: 16 / 9; background: #18234a; border-radius: 10px; overflow: hidden; }
+:is(.screening,.short-films) .upright .poster img { width: auto; height: 100%; margin-inline: auto; border-radius: 0; }
+.channel { display: grid; place-items: center; align-self: start; aspect-ratio: 16 / 9; padding: 16px; text-align: center; font-weight: 600; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
+:is(.short-films,.main-film) p, .guide-film p { font-size: .95rem; margin: 4px 0; color: var(--ink-2); }
+.guide-film { max-width: 500px; margin-block: 18px; }
+:is(.guide-film,.ability) .watch { display: flex; align-items: center; gap: 14px; color: var(--ink); text-decoration: none; }
+:is(.guide-film,.ability) .poster { flex: none; width: 34%; max-width: 160px; }
+:is(.guide-film,.ability) .upright .poster { width: 65px; }
+:is(.guide-film,.ability) .watch-info { display: grid; gap: 4px; margin: 0; }
+:is(.guide-film,.ability) .poster span { right: 4px; bottom: 4px; font-size: .85rem; }
+
+.feature-index { padding: 16px 22px; background: var(--night); border-radius: var(--r); }
+.task-links { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.feature-index a { color: white; font-weight: 500; text-decoration: none; line-height: 1.35; }
+.feature-index a:hover, .feature-index a:focus-visible { text-decoration: underline; }
+.versions { display: flex; flex-wrap: wrap; border-top: 1px solid #394261; margin-top: 12px; padding-top: 10px; gap: 0 10px; }
+.versions a { color: #82ebdc; font-weight: 650; }
+.feature-lead { font-size: 1.1rem; max-width: 46em; color: var(--ink-2); margin: 12px 0 20px; }
+.release-date { display: block; margin-top: 4px; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.key, .film-note { color: var(--ink-2); }
+.key { margin-top: 18px; }
+.film-note { margin-bottom: 24px; }
+.abilities { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; padding-bottom: 36px; }
+.ability { display: flex; flex-direction: column; align-items: start; padding: 22px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); box-shadow: var(--shadow-sm); }
+.ability:target, .history header:target, .new-card:target { outline: 3px solid var(--teal); outline-offset: 3px; }
+.ability h2 { font-size: 1.32rem; line-height: 1.25; }
+.ability ul { margin: 12px 0; padding-inline-start: 1.1em; line-height: 1.45; }
+.ability li { margin-block: 5px; }
+.ability li::marker { color: var(--teal); }
+.ability small { font-size: .84rem; color: #234e67; background: #e5f1fa; border-radius: 4px; padding: 1px 5px; font-weight: 600; display: inline-block; line-height: 1.3; }
+.ability > small { margin-top: 8px; }
+.ability .watch { width: 100%; margin-top: auto; padding-top: 14px; border-top: 1px solid var(--line); font-size: 1rem; }
+.history #growth { margin-bottom: 34px; font-size: clamp(2rem, 4vw, 3.4rem); }
+.history .section-head { margin-bottom: 16px; max-width: none; }
+.history .section-head h2 { font-size: clamp(1.3rem, 2vw, 1.65rem); line-height: 1.35; }
+.history .new-grid { gap: 12px; }
+.history .new-card { padding: 16px; gap: 6px; border-radius: 12px; }
+.history .new-card h3 { font-size: 1.08rem; }
+.history .new-card p { line-height: 1.48; }
+.history .release-gap { margin-top: 34px; }
+.milestones { list-style: none; padding: 0; columns: 2; column-gap: 36px; margin-top: 18px; }
+.milestones li { display: grid; grid-template-columns: 3em 6.5em 1fr; padding-block: 9px; border-top: 1px solid var(--line-2); break-inside: avoid; }
+.milestones bdi { font-weight: 700; }
+.milestones time { color: var(--muted); font-variant-numeric: tabular-nums; }
+
+/* Sixteen groups fill six rows of three: the long list and the last one take two places. */
+@media (min-width: 1001px) {
+  #edit, #comfort { grid-column: span 2; }
+  :is(#edit,#comfort) ul { columns: 2; column-gap: 36px; width: 100%; }
+  :is(#edit,#comfort) li { break-inside: avoid; }
+}
+
+@media (max-width: 1000px) {
+  .abilities, .task-links { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .milestones { columns: 1; }
+}
+@media (max-width: 820px) {
+  .screening { grid-template-columns: repeat(2, minmax(0, 1fr)); max-width: 580px; gap: 16px 12px; }
+  .screening .watch:first-child { grid-column: span 2; }
+  .screening .watch-info { display: grid; gap: 2px; }
+  .screening .watch:first-child .watch-info { display: flex; }
+  .home .tour-card-section { padding-inline: 0; padding-bottom: 30px; }
+}
+@media (max-width: 660px) {
+  .home main .section { padding-block: 12px; }
+  .home .tour-card-section { padding-top: 12px; }
+  .notes { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  .abilities, .short-films { grid-template-columns: minmax(0, 1fr); }
+  .channel { aspect-ratio: auto; justify-self: start; padding: 12px 18px; }
+
+  .history, .film-library .tour-page { padding-top: 86px; }
+  .feature-index { padding: 8px; font-size: .96rem; }
+  .ability { padding: 18px; }
+  .milestones li { grid-template-columns: 3em 1fr; }
+  .milestones span { grid-column: span 2; }
+}

@@ -254,7 +254,6 @@
     {"@type":"Question","name":"Can it clone a voice and make it say new text?","acceptedAnswer":{"@type":"Answer","text":"Yes, via the optional Clone Your Voice tab, using OmniVoice (Apache-2.0) entirely on your machine. Off by default; opt in at install time, and you must confirm you have permission to clone the reference voice."}},
     {"@type":"Question","name":"How is this different from calling the Whisper API directly?","acceptedAnswer":{"@type":"Answer","text":"Local transcription uses your computer and has no per-minute API cost. Optional cloud engines receive audio."}},
     {"@type":"Question","name":"Can several people on the same network use it without installing it on every machine?","acceptedAnswer":{"@type":"Answer","text":"Yes — Web/LAN access mode turns this machine into a transcription page the other devices on the network can use."}},
-    {"@type":"Question","name":"What is new in version 2.6?","acceptedAnswer":{"@type":"Answer","text":"You can look for interrupted recordings in Live and choose a drive for models. You can also check flagged lines and may be offered a smaller model after a memory error."}},
     {"@type":"Question","name":"Can it turn a video link into a video with subtitles?","acceptedAnswer":{"@type":"Answer","text":"Yes. On the Download Videos tab, tick Make subtitled video: the app downloads the video, transcribes it with Whisper and burns the subtitles in with ffmpeg, producing a file named after the video with -subbed.mp4. The download and the transcript are kept, and an existing -subbed.mp4 is never replaced."}},
     {"@type":"Question","name":"What does Work offline block?","acceptedAnswer":{"@type":"Answer","text":"File → Work offline blocks online features and automatic checks. Use Verify offline now to check. Local network sharing can stay active. When online, the full app also checks settings and updates and sends usage statistics by default (Help → Usage statistics). The Microsoft Store edition makes no settings or update checks of its own and sends usage statistics only if you turn them on."}},
     {"@type":"Question","name":"How do I contact the project?","acceptedAnswer":{"@type":"Answer","text":"Bugs and feature requests go to GitHub Issues, questions to Discussions, and anything else by email (the address is shown on request in the Contact section). Security reports go through GitHub's private vulnerability reporting."}},
@@ -263,9 +262,82 @@
   ]
 }
 </script>
-<link rel="stylesheet" href="/tour.css?v=20261031a">
+<link rel="stylesheet" href="/tour.css?v=20261219g">
+<script src="/js/tour.js?v=20261219f" defer></script>
 <script type="application/ld+json">
-{"@context": "https://schema.org", "@type": "VideoObject", "@id": "https://whisper-transcriber-suite.com/tour/#video", "name": "Whisper Transcriber Suite: free offline transcription, full tour", "description": "Explore the free offline transcription app in a 13-minute tour, with English narration and subtitles in 13 languages.", "thumbnailUrl": "https://whisper-transcriber-suite.com/assets/tour-thumbnail.jpg", "uploadDate": "2026-10-30", "duration": "PT13M16S", "embedUrl": "https://www.youtube-nocookie.com/embed/pfnjrinmayA", "contentUrl": "https://www.youtube.com/watch?v=pfnjrinmayA", "inLanguage": "en", "isAccessibleForFree": true, "publisher": {"@id": "https://whisper-transcriber-suite.com/#org"}, "author": {"@id": "https://whisper-transcriber-suite.com/#org"}}
+{
+  "@context": "https://schema.org",
+  "@type": "VideoObject",
+  "@id": "https://whisper-transcriber-suite.com/tour/#video",
+  "name": "Full product tour",
+  "description": "Explore Whisper Transcriber Suite in 13 minutes.",
+  "thumbnailUrl": "https://whisper-transcriber-suite.com/assets/tour/pfnjrinmayA.webp",
+  "uploadDate": "2026-10-29",
+  "duration": "PT13M16S",
+  "embedUrl": "https://www.youtube-nocookie.com/embed/pfnjrinmayA",
+  "inLanguage": "en",
+  "isAccessibleForFree": true
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "VideoObject",
+  "@id": "https://whisper-transcriber-suite.com/tour/#g5FNUlISvVA",
+  "name": "Get started in one minute",
+  "description": "Meet Whisper Transcriber Suite 2.6.",
+  "thumbnailUrl": "https://whisper-transcriber-suite.com/assets/tour/g5FNUlISvVA.webp",
+  "uploadDate": "2026-12-18",
+  "duration": "PT1M",
+  "embedUrl": "https://www.youtube-nocookie.com/embed/g5FNUlISvVA",
+  "inLanguage": "en",
+  "isAccessibleForFree": true
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "VideoObject",
+  "@id": "https://whisper-transcriber-suite.com/tour/#1Jih3YbyWJQ",
+  "name": "Turn a link into a subtitled video",
+  "description": "Paste a video link to get started.",
+  "thumbnailUrl": "https://whisper-transcriber-suite.com/assets/tour/1Jih3YbyWJQ.webp",
+  "uploadDate": "2026-10-29",
+  "duration": "PT20S",
+  "embedUrl": "https://www.youtube-nocookie.com/embed/1Jih3YbyWJQ",
+  "inLanguage": "en",
+  "isAccessibleForFree": true
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "VideoObject",
+  "@id": "https://whisper-transcriber-suite.com/tour/#qR08jTIHiB0",
+  "name": "Transcribe files in batches",
+  "description": "Use the queue or watch a folder.",
+  "thumbnailUrl": "https://whisper-transcriber-suite.com/assets/tour/qR08jTIHiB0.webp",
+  "uploadDate": "2026-12-18",
+  "duration": "PT28S",
+  "embedUrl": "https://www.youtube-nocookie.com/embed/qR08jTIHiB0",
+  "inLanguage": "en",
+  "isAccessibleForFree": true
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "VideoObject",
+  "@id": "https://whisper-transcriber-suite.com/tour/#rc_vORc1-i8",
+  "name": "Keep recordings private",
+  "description": "Your audio stays on your laptop.",
+  "thumbnailUrl": "https://whisper-transcriber-suite.com/assets/tour/rc_vORc1-i8.webp",
+  "uploadDate": "2026-10-29",
+  "duration": "PT23S",
+  "embedUrl": "https://www.youtube-nocookie.com/embed/rc_vORc1-i8",
+  "inLanguage": "en",
+  "isAccessibleForFree": true
+}
 </script>
 </head>
 <body class="home">
@@ -505,16 +577,33 @@
     </div>
   </section>
 
-  <section class="tour-card-section">
-    <div class="tour-card">
-      <div class="tour-player" data-tour-player>
-        <button class="tour-load" type="button" data-tour-load aria-label="Watch the 13-minute tour">
-          <img src="/assets/tour-thumbnail.jpg" alt="" width="1280" height="720" loading="lazy">
-          <span class="tour-play" aria-hidden="true">&#9654;</span>
-        </button>
+  <section class="tour-card-section" aria-labelledby="videos">
+    <div class="wrap">
+      <h2 id="videos">See it at work</h2>
+      <p>Videos in English with captions. YouTube loads when you press play.</p>
+      <div class="screening">
+      <a class="watch" href="https://www.youtube.com/watch?v=pfnjrinmayA" data-tour-load="pfnjrinmayA">
+        <span class="poster"><img src="/assets/tour/pfnjrinmayA.webp" alt="" width="1280" height="720" loading="lazy"><span aria-hidden="true">&#9654;</span></span>
+        <div class="watch-info"><div><strong>Full product tour</strong></div> <bdi translate="no">13:16</bdi></div>
+      </a>
+      <a class="watch" href="https://www.youtube.com/watch?v=g5FNUlISvVA" data-tour-load="g5FNUlISvVA">
+        <span class="poster"><img src="/assets/tour/g5FNUlISvVA.webp" alt="" width="320" height="180" loading="lazy"><span aria-hidden="true">&#9654;</span></span>
+        <div class="watch-info"><div><strong>Get started in one minute</strong></div> <bdi translate="no">1:00</bdi></div>
+      </a>
+      <a class="watch upright" href="https://www.youtube.com/watch?v=1Jih3YbyWJQ" data-tour-load="1Jih3YbyWJQ">
+        <span class="poster"><img src="/assets/tour/1Jih3YbyWJQ.webp" alt="" width="288" height="512" loading="lazy"><span aria-hidden="true">&#9654;</span></span>
+        <div class="watch-info"><div><strong>Turn a link into a subtitled video</strong></div> <bdi translate="no">0:20</bdi></div>
+      </a>
+      <a class="watch" href="https://www.youtube.com/watch?v=qR08jTIHiB0" data-tour-load="qR08jTIHiB0">
+        <span class="poster"><img src="/assets/tour/qR08jTIHiB0.webp" alt="" width="320" height="180" loading="lazy"><span aria-hidden="true">&#9654;</span></span>
+        <div class="watch-info"><div><strong>Transcribe files in batches</strong></div> <bdi translate="no">0:28</bdi></div>
+      </a>
+      <a class="watch upright" href="https://www.youtube.com/watch?v=rc_vORc1-i8" data-tour-load="rc_vORc1-i8">
+        <span class="poster"><img src="/assets/tour/rc_vORc1-i8.webp" alt="" width="288" height="512" loading="lazy"><span aria-hidden="true">&#9654;</span></span>
+        <div class="watch-info"><div><strong>Keep recordings private</strong></div> <bdi translate="no">0:23</bdi></div>
+      </a>
       </div>
-      <p>A 13-minute tour of Whisper Transcriber Suite.</p>
-      <a href="/tour/">All chapters</a>
+      <a class="more-films" href="/tour/">More videos and chapters</a>
     </div>
   </section>
 
@@ -620,6 +709,18 @@
         </article>
       </div>
 
+      <div><a class="history-target" id="whats-new" href="/features/#whats-new">All features</a></div>
+      <div><a class="history-target" id="new-title" href="/features/#new-title">All features</a></div>
+      <div><a class="history-target" id="previous-release-title" href="/features/#previous-release-title">All features</a></div>
+      <div><a class="history-target" id="release-history-title" href="/features/#release-history-title">All features</a></div>
+      <div><a class="history-target" id="v2-6" href="/features/#v2-6">All features</a></div>
+      <div><a class="history-target" id="v2-5" href="/features/#v2-5">All features</a></div>
+      <div><a class="history-target" id="v2-4" href="/features/#v2-4">All features</a></div>
+      <div><a class="history-target" id="v2-3" href="/features/#v2-3">All features</a></div>
+      <div><a class="history-target" id="v2-2" href="/features/#v2-2">All features</a></div>
+      <div><a class="history-target" id="v2-1" href="/features/#v2-1">All features</a></div>
+      <div><a class="history-target" id="v2-0" href="/features/#v2-0">All features</a></div>
+      <p class="history-link"><a href="/features/">See all features</a></p>
     </div>
   </section>
 
@@ -694,26 +795,18 @@
         </div>
         <article class="dl-card sr" id="mac-install" data-os="mac">
           <p class="dl-os"><svg class="i" aria-hidden="true"><use href="#i-apple"/></svg>macOS <span class="dl-badge" data-rec-badge hidden>Recommended for you</span></p>
+          <h3>Install from Terminal</h3>
+          <p class="dl-desc">Use Terminal or download a disk image. Intel needs macOS 12+. Apple Silicon needs macOS 14+.</p>
+          <div class="code-box">
+            <button class="copy-btn" type="button" data-copy="#mac-cmd">Copy</button>
+            <pre dir="ltr" tabindex="0" translate="no"><code id="mac-cmd">curl -fsSL https://whisper-transcriber-suite.com/install-mac.sh | bash</code></pre>
+          </div>
+          <p>The command downloads the app from GitHub Releases, copies it into Applications and opens it. <a href="/install-mac.sh">Read the script</a>. Newer macOS versions can show a warning when you paste a command into Terminal.</p>
           <h3>Disk image <code>.dmg</code></h3>
           <p class="dl-size"><span data-auto="size-mac-arm64" dir="ltr">~280&nbsp;MB</span> · <span data-auto="size-mac-x64" dir="ltr">~306&nbsp;MB</span></p>
-          <p class="dl-desc">Apple Silicon needs macOS 14+. Intel needs macOS 12+. This Mac build is not notarized by Apple, so macOS blocks the first launch.</p>
+          <p class="dl-desc">The app is not notarized by Apple, so macOS blocks the first launch after you install from the disk image.</p>
           <p class="dl-desc"><a href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/INSTALL.md#on-a-mac" rel="noopener">How to open it on a Mac</a></p>
           <div class="dl-pair"><a class="btn btn-ghost" data-auto-href="mac-arm64" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.6.0/WhisperTranscriberSuite-v2.6.0-macOS-arm64.dmg" rel="noopener">Apple Silicon</a><a class="btn btn-ghost" data-auto-href="mac-x64" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.6.0/WhisperTranscriberSuite-v2.6.0-macOS-x64.dmg" rel="noopener">Intel</a></div>
-          <details class="terminal">
-            <summary>Install from Terminal</summary>
-            <p>The command downloads the app from GitHub Releases, copies it into Applications and opens it. Read it before you run it.</p>
-          <table class="mac-builds">
-            <thead><tr><th scope="col">Mac</th><th scope="col">Minimum macOS</th><th scope="col">Download</th></tr></thead>
-            <tbody>
-              <tr><th scope="row"><bdi dir="ltr" translate="no">Intel</bdi></th><td><bdi dir="ltr" translate="no">macOS 12+</bdi></td><td><bdi dir="ltr" translate="no">x64 DMG</bdi></td></tr>
-              <tr><th scope="row"><bdi dir="ltr" translate="no">Apple Silicon</bdi></th><td><bdi dir="ltr" translate="no">macOS 14+</bdi></td><td><bdi dir="ltr" translate="no">arm64 DMG</bdi></td></tr>
-            </tbody>
-          </table>
-        <div class="code-box">
-          <button class="copy-btn" type="button" data-copy="#mac-cmd">Copy</button>
-          <pre dir="ltr" tabindex="0"><code id="mac-cmd" data-auto="mac-oneliner">(D="/Applications/Whisper Transcriber Suite.app"; B=""; L="/Applications/.wts-install-lock"; owned=""; running() { pgrep -x "Whisper Transcriber Suite" &gt;/dev/null || pgrep -f "^$D/Contents/MacOS/" &gt;/dev/null; }; if running; then echo "Quit Whisper Transcriber Suite before updating."; else A=x64; [ "$(uname -m)" = arm64 ] &amp;&amp; [ "$(sw_vers -productVersion | cut -d. -f1)" -ge 14 ] &amp;&amp; A=arm64; S="$(mktemp -d /Applications/.wts-update.XXXXXX)" || exit 1; cleanup() { trap "" HUP INT TERM; if [ -n "$B" ] &amp;&amp; [ -d "$B/Whisper Transcriber Suite.app" ] &amp;&amp; [ ! -e "$D" ] &amp;&amp; [ ! -L "$D" ]; then mv "$B/Whisper Transcriber Suite.app" "$D" || echo "Restore the previous app from $B"; fi; if [ -n "$owned" ]; then rmdir "$L"; fi; hdiutil detach -quiet "$S/disk" 2&gt;/dev/null; rm -f "$S/wts.dmg"; rm -rf "$S/Whisper Transcriber Suite.app"; rmdir "$S"; }; trap cleanup EXIT; trap 'exit 1' HUP INT TERM; curl -fL -o "$S/wts.dmg" "https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.6.0/WhisperTranscriberSuite-v2.6.0-macOS-$A.dmg" &amp;&amp; hdiutil attach -nobrowse -quiet -mountpoint "$S/disk" "$S/wts.dmg" &amp;&amp; cp -R "$S/disk/Whisper Transcriber Suite.app" "$S/" &amp;&amp; hdiutil detach -quiet "$S/disk" &amp;&amp; { mkdir "$L" || { echo "Update locked. Check for another installer before retrying."; exit 1; }; owned=1; } &amp;&amp; { if running; then echo "Quit Whisper Transcriber Suite before updating."; exit 1; fi; } &amp;&amp; { [ ! -e "$D" ] || { B="$(mktemp -d "$HOME/.Trash/wts-replaced.XXXXXX")" &amp;&amp; mv "$D" "$B/"; }; } &amp;&amp; if mv "$S/Whisper Transcriber Suite.app" "$D"; then open "$D"; else exit 1; fi; fi)</code></pre>
-        </div>
-          </details>
         </article>
         <article class="dl-card dl-card-source sr" data-os="linux" data-tilt-card>
           <p class="dl-os"><svg class="i" aria-hidden="true"><use href="#i-terminal"/></svg>Linux &amp; source <span class="dl-badge" data-rec-badge hidden>Recommended for you</span></p>
@@ -727,6 +820,22 @@ python gui.py</code></pre>
         </article>
       </div>
       <p class="dl-note sr">Not ready to install? <a href="/try/">Try a short file in your browser</a> first. Every release, with notes, lives on <a href="https://github.com/Milomilo777/whisper-transcriber-suite/releases" rel="noopener">GitHub Releases</a>. <a href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/INSTALL.md" rel="noopener">Install guide</a>.</p>
+    </div>
+  </section>
+
+  <section class="user-notes" aria-labelledby="user-notes-title">
+    <div class="wrap">
+      <h2 id="user-notes-title">Comments from GitHub</h2>
+      <div class="notes">
+        <figure translate="no" lang="en" dir="ltr">
+          <blockquote cite="https://github.com/Milomilo777/whisper-transcriber-suite/discussions/18"><p>Thanks for Whisper Transcriber Suite, works good for live transcription.</p></blockquote>
+          <figcaption><a href="https://github.com/Milomilo777/whisper-transcriber-suite/discussions/18" rel="noopener">dulatyessimov</a>, <time datetime="2026-11">November 2026</time></figcaption>
+        </figure>
+        <figure translate="no" lang="en" dir="ltr">
+          <blockquote cite="https://github.com/Milomilo777/whisper-transcriber-suite/issues/7#issuecomment-6098654542"><p>GPU detection is now working perfectly in v2.0.0, and Faster-Whisper runs on my RTX 5060 using CUDA float16.</p></blockquote>
+          <figcaption><a href="https://github.com/Milomilo777/whisper-transcriber-suite/issues/7#issuecomment-6098654542" rel="noopener">razzthefreak-cmyk</a>, <time datetime="2026-10">October 2026</time></figcaption>
+        </figure>
+      </div>
     </div>
   </section>
 
@@ -763,45 +872,6 @@ python gui.py</code></pre>
     </div>
   </section>
 
-  <!-- ============ WHAT'S NEW ============ -->
-  <section class="section whatsnew" id="whats-new" aria-labelledby="new-title">
-    <div class="wrap">
-      <div data-release="2.6.0">
-        <header class="section-head">
-          <h2 id="new-title">What's new in 2.6. <span class="h2-soft">From recording to final subtitles.</span></h2>
-        </header>
-        <div class="new-grid">
-          <article class="new-card" data-release-feature="recording-recovery">
-            <h3>Interrupted recordings</h3>
-            <p>After a crash, open <b>Live</b> and look for the date and recording length. Open the folder for saved text or save a copy of the audio to transcribe.</p>
-          </article>
-          <article class="new-card" data-release-feature="storage-drive">
-            <h3>Choose a drive for models and temporary files.</h3>
-            <p>Pick a drive in <b>Quick start</b>. To move existing files, choose <b>Advanced settings → Move files…</b> and restart if prompted.</p>
-          </article>
-          <article class="new-card">
-            <h3>Retry with a smaller model</h3>
-            <p>After a memory error, you may be offered a smaller Whisper model. Confirm to start a new run with a new output name. Your saved text is kept.</p>
-          </article>
-          <article class="new-card" data-release-feature="flagged-lines">
-            <h3>See why a line is flagged.</h3>
-            <p>The app marks lines that may be wrong. Hover over one to see why. Press F8 for the next one.</p>
-          </article>
-        </div>
-      </div>
-      <p class="history-link"><a href="/whats-new/">What's new in every version</a></p>
-      <a class="history-target" translate="no" id="previous-release-title" href="/whats-new/#v2-5">2.5</a>
-      <a class="history-target" translate="no" id="release-history-title" href="/whats-new/#v2-3">2.3</a>
-      <a class="history-target" translate="no" id="v2-6" href="/whats-new/#v2-6">2.6</a>
-      <a class="history-target" translate="no" id="v2-5" href="/whats-new/#v2-5">2.5</a>
-      <a class="history-target" translate="no" id="v2-4" href="/whats-new/#v2-4">2.4</a>
-      <a class="history-target" translate="no" id="v2-3" href="/whats-new/#v2-3">2.3</a>
-      <a class="history-target" translate="no" id="v2-2" href="/whats-new/#v2-2">2.2</a>
-      <a class="history-target" translate="no" id="v2-1" href="/whats-new/#v2-1">2.1</a>
-      <a class="history-target" translate="no" id="v2-0" href="/whats-new/#v2-0">2.0</a>
-    </div>
-  </section>
-
   <!-- ============ FAQ ============ -->
   <section class="section faq" id="faq" aria-labelledby="faq-title">
     <div class="wrap faq-grid">
@@ -824,7 +894,6 @@ python gui.py</code></pre>
         <details><summary>Can it clone a voice and make it say new text?</summary><div class="faq-a"><p>Yes, via the optional Clone Your Voice tab, using OmniVoice (Apache-2.0) entirely on your machine. Off by default; opt in at install time, and you must confirm you have permission to clone the reference voice.</p></div></details>
         <details><summary>How is this different from calling the Whisper API directly?</summary><div class="faq-a"><p>Local transcription uses your computer and has no per-minute API cost. Optional cloud engines receive audio.</p></div></details>
         <details><summary>Can several people on the same network use it without installing it on every machine?</summary><div class="faq-a"><p>Yes — Web/LAN access mode turns this machine into a transcription page the other devices on the network can use.</p></div></details>
-        <details><summary>What is new in version 2.6?</summary><div class="faq-a"><p>You can look for interrupted recordings in Live and choose a drive for models. You can also check flagged lines and may be offered a smaller model after a memory error.</p></div></details>
         <details><summary>Can it turn a video link into a video with subtitles?</summary><div class="faq-a"><p>Yes. On the Download Videos tab, tick <b>Make subtitled video</b>: the app downloads the video, transcribes it with Whisper and burns the subtitles in with ffmpeg, producing a file named after the video with <code>-subbed.mp4</code>. The download and the transcript are kept, and an existing <code>-subbed.mp4</code> is never replaced.</p></div></details>
         <details><summary>What does Work offline block?</summary><div class="faq-a"><p><b>File → Work offline</b> blocks online features and automatic checks. Use <em>Verify offline now</em> to check. Local network sharing can stay active. When online, the full app also checks settings and updates and sends usage statistics by default (Help → Usage statistics). The Microsoft Store edition makes no settings or update checks of its own and sends usage statistics only if you turn them on.</p></div></details>
         <details><summary>How do I contact the project?</summary><div class="faq-a"><p>Bugs and feature requests go to <a href="https://github.com/Milomilo777/whisper-transcriber-suite/issues" rel="noopener">GitHub Issues</a>, questions to <a href="https://github.com/Milomilo777/whisper-transcriber-suite/discussions" rel="noopener">Discussions</a>, and anything else by email (the address is shown on request in the <a href="#contact">Contact section</a>). Security reports go through GitHub's private vulnerability reporting.</p></div></details>
@@ -940,6 +1009,8 @@ python gui.py</code></pre>
 </script>
 <script src="js/main.js?v=20261219home" defer></script>
 <script src="js/lang.js?v=20261212home" defer></script>
-<script src="/js/tour.js?v=20261031a" defer></script>
+<dialog class="cinema" aria-labelledby="film-title">
+  <div><strong id="film-title"></strong><form method="dialog"><button type="submit" autofocus>Close</button></form></div>
+</dialog>
 </body>
 </html>
