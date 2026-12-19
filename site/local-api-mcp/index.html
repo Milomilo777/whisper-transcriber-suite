@@ -63,7 +63,7 @@
     <h1>How do I transcribe local files with MCP or the OpenAI API?</h1>
     <p class="plain-lede">Whisper Transcriber Suite is a free local MCP server for Claude and Cursor and supports OpenAI-compatible transcription requests on Windows. With a local engine selected, it transcribes audio and video on your computer through <code>transcribe_file</code> or <code>POST /v1/audio/transcriptions</code>.</p>
     <p class="guide-download"><a href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/latest">Download Whisper Transcriber Suite</a></p>
-    <p class="guide-note">For a script, <a href="#openai">test a Windows transcription request</a>. For an assistant, <a href="#mcp">give Claude or Cursor access to one folder</a>. For a long recording, <a href="#jobs">queue a job and check back later</a>.</p>
+    <p class="guide-note">For a script, <a href="#openai">test a Windows transcription request</a>. For an assistant, <a href="#mcp">give Claude or Cursor access to one folder</a>. For a long recording, <a href="#jobs">queue a job and check back later</a>. To let Claude, Cursor or Codex transcribe files without installing the app, use the small <a href="https://github.com/Milomilo777/whisper-transcriber-mcp">Whisper Transcriber MCP server</a>.</p>
 
     <h2>What runs locally</h2>
     <p>The server uses the engine and model configured on the host. To keep transcription local, select a local backend and prepare its model in the desktop app before starting the server. If the host selects a cloud engine, that engine can send audio to its provider and incur charges. An AI assistant connected through MCP can read the transcripts you request and may send them to its own model provider.</p>

@@ -92,6 +92,7 @@ The website, including the three guides and the in-browser page, is also publish
 - [Microsoft Store privacy and support](https://whisper-transcriber-suite.com/store/): local data, optional reporting and deletion requests.
 - [Privacy and usage statistics](https://whisper-transcriber-suite.com/privacy/): local speech processing, automatic usage records, how to opt out, and Work offline.
 - [Local Whisper API and MCP server](https://whisper-transcriber-suite.com/local-api-mcp/). Give Claude or Cursor access to local media in an allowed folder, test an OpenAI-compatible transcription request in PowerShell or queue a JSON job.
+- [Whisper Transcriber MCP](https://github.com/Milomilo777/whisper-transcriber-mcp): standalone stdio server that gives Claude, Cursor or Codex local transcription to TXT, SRT, VTT or JSON without installing the app. Runs faster-whisper on the CPU.
 
 ## Optional
 - [Adaptive denoise](https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/DENOISE.md): the optional pre-process that measures each recording and only cleans it when that helps.
