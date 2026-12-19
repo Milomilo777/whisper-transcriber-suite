@@ -861,3 +861,6 @@ html[data-motion="calm"] .home .sr { opacity: 1; transform: none; transition: no
   .home .chip-label { margin-bottom: 8px; }
   .home .faq-list summary { padding: 10px 12px; }
 }
+
+.table-hint { display: none; margin-top: 8px; font-size: 0.9rem; color: var(--ink-2); }
+@media (max-width: 760px) { .table-hint { display: block; } }

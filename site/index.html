@@ -145,7 +145,7 @@
         "Offline speech-to-text with faster-whisper, whisper.cpp or NVIDIA Parakeet",
         "14 transcript formats including SRT, VTT, DOCX and PDF",
         "Live microphone and system-audio transcription",
-        "Speaker diarisation with per-word timestamps",
+        "Speaker labels with per-word timestamps",
         "Batch queue with pause, resume and re-run",
         "Video and audio downloads from any yt-dlp supported site",
         "Adaptive denoise",
@@ -242,12 +242,12 @@
   "@type": "FAQPage",
   "mainEntity": [
     {"@type":"Question","name":"Is Whisper Transcriber Suite free?","acceptedAnswer":{"@type":"Answer","text":"Yes. The app is free under BSD-3-Clause. Download the model on first use, then transcribe offline."}},
-    {"@type":"Question","name":"Does it upload my audio or video anywhere?","acceptedAnswer":{"@type":"Answer","text":"Local transcription uploads no audio. Optional cloud engines receive audio. The full app sends usage statistics by default, never audio or transcripts. Turn them off in Help → Usage statistics."}},
+    {"@type":"Question","name":"Does it upload my audio or video anywhere?","acceptedAnswer":{"@type":"Answer","text":"Local transcription uploads no audio. Optional cloud engines receive audio. The full app sends usage statistics by default. They never include audio or transcripts. Turn them off in Help → Usage statistics."}},
     {"@type":"Question","name":"Is it safe to install?","acceptedAnswer":{"@type":"Answer","text":"The source, issues and changelog are public. Automated tests run on Windows and Linux. The direct Windows installer isn't code-signed, so SmartScreen may warn you. Microsoft signs the smaller Microsoft Store edition."}},
     {"@type":"Question","name":"Is the app in the Microsoft Store?","acceptedAnswer":{"@type":"Answer","text":"Yes. A free edition for Windows passed Microsoft's Store certification, which covers only that edition. It transcribes local files and live speech on the CPU. It has no video links, GPU acceleration, speaker labels, AI tools or API. For the full app, use the downloads on this website."}},
     {"@type":"Question","name":"What platforms does it run on?","acceptedAnswer":{"@type":"Answer","text":"Windows, macOS and Linux. Published downloads are a Windows installer, a Windows portable ZIP, and a macOS DMG; Linux runs from source."}},
     {"@type":"Question","name":"What transcript formats can it produce?","acceptedAnswer":{"@type":"Answer","text":"SRT, VTT, ASS, TSV, TXT, JSON, LRC, Markdown, DOCX and PDF, plus oTranscribe, ELAN, InqScribe and Express Scribe."}},
-    {"@type":"Question","name":"Can it label who is speaking?","acceptedAnswer":{"@type":"Answer","text":"Yes — optional speaker diarisation (\"Identify speakers\"), with per-word timestamps and time-range clipping."}},
+    {"@type":"Question","name":"Can it label who is speaking?","acceptedAnswer":{"@type":"Answer","text":"Yes — optional speaker labels (\"Identify speakers\"), with per-word timestamps and time-range clipping."}},
     {"@type":"Question","name":"Can it transcribe a live microphone or system audio?","acceptedAnswer":{"@type":"Answer","text":"Yes, from the Live tab — a microphone or the system audio, transcribed as it happens."}},
     {"@type":"Question","name":"Can it download and transcribe online videos, e.g. from YouTube?","acceptedAnswer":{"@type":"Answer","text":"Yes, from supported sites, with an optional transcribe-on-finish step."}},
     {"@type":"Question","name":"Can it summarize a transcript, pull out action items, or answer questions about it?","acceptedAnswer":{"@type":"Answer","text":"Yes, via the optional AI Tools tab in the transcript viewer: summarize, action items, ask-a-question, and a per-segment translate pass that writes a bilingual SRT. It is off by default."}},
@@ -402,7 +402,7 @@
         </div>
         <p class="installer-note" data-installer-note>Installer <span data-auto="size-installer">~241&nbsp;MB</span> · a speech model downloads once, on first use</p>
         <ul class="proof" aria-label="At a glance">
-          <li class="store-proof"><a href="https://apps.microsoft.com/detail/9P2LJD875RBF" rel="noopener"><img src="assets/microsoft-store.svg" alt="Microsoft Store" translate="no" width="132" height="36"></a><span>Store edition certified by Microsoft. Smaller than the full download.</span></li>
+          <li class="store-proof"><a href="https://apps.microsoft.com/detail/9P2LJD875RBF" rel="noopener"><img src="assets/microsoft-store.svg" alt="Microsoft Store" translate="no" width="132" height="36"></a><span>The Microsoft Store edition is certified by Microsoft. It has fewer features than the full app.</span></li>
           <li><strong data-auto="downloads">25,600+</strong> downloads</li>
           <li><a href="https://github.com/Milomilo777/whisper-transcriber-suite" rel="noopener">Source on GitHub</a></li>
           <li>42 interface languages</li>
@@ -453,17 +453,17 @@
         </li>
         <li class="step">
           <span class="step-num" aria-hidden="true">2</span>
-          <p><strong>Choose a quality level.</strong> Start with Fast; the app shows the model size first.</p>
+          <p><strong>Choose an accuracy level.</strong> Start with Fast; the app shows the model size first.</p>
         </li>
         <li class="step">
           <span class="step-num" aria-hidden="true">3</span>
-          <p><strong>Make your first transcript.</strong> Drop in a file and click Transcribe, or try the built-in sample clip.</p>
+          <p><strong>Make your first transcript.</strong> Drop in a video or audio file and click Transcribe. Text and SRT subtitles are saved beside it.</p>
         </li>
       </ol>
       <div class="try-strip-card">
         <div class="try-strip-copy">
           <h2 id="try-strip-title">Try it in your browser</h2>
-          <p>Drop a file of up to 10 minutes (5 on a phone). For longer files, use the <a href="#download">desktop app</a>.</p>
+          <p>Your file stays on your device. Up to 10 minutes (5 on a phone). For longer files, use the <a href="#download">desktop app</a>.</p>
         </div>
         <a class="btn btn-primary btn-lg" style="white-space: normal; text-align: center; line-height: 1.2" href="/try/">Try Whisper online<svg class="i i-trail" aria-hidden="true"><use href="#i-arrow"/></svg></a>
       </div>
@@ -496,7 +496,7 @@
           <button class="reel-btn" type="button" data-reel-prev aria-label="Previous screen"><svg class="i" aria-hidden="true"><use href="#i-left"/></svg></button>
           <div class="reel-meta" aria-live="off" data-reel-live>
             <p class="reel-title" data-reel-title>Transcribe</p>
-            <p class="reel-caption" data-reel-caption>A drop target, engine, model and language pickers, speaker-label and per-word timestamp options.</p>
+            <p class="reel-caption" data-reel-caption>A drop target, a language picker and an Accuracy level; the extras wait under More options.</p>
           </div>
           <button class="reel-btn" type="button" data-reel-next aria-label="Next screen"><svg class="i" aria-hidden="true"><use href="#i-right"/></svg></button>
         </div>
@@ -523,7 +523,7 @@
     <div class="wrap">
       <header class="section-head sr">
         <p class="eyebrow">Features</p>
-        <h2 id="features-title">What it does. <span class="h2-soft">All on your computer.</span></h2>
+        <h2 id="features-title">What it does. <span class="h2-soft">From recording to subtitles.</span></h2>
       </header>
 
 
@@ -571,7 +571,7 @@
         <article class="cell cell-speakers tone-sun sr" data-live data-tilt-card>
           <div class="cell-copy">
             <p class="chip-label">Per-word timestamps</p>
-            <h3>Speaker diarisation</h3>
+            <h3>Speaker labels</h3>
             <p>Optional "Identify speakers" pass, plus per-word timestamps and time-range clipping for editing precise segments.</p>
           </div>
           <div class="viz viz-speakers" aria-hidden="true">
@@ -628,9 +628,9 @@
     <div class="wrap">
       <header class="section-head sr">
         <p class="eyebrow">How it works</p>
-        <h2 id="how-title">Private by default</h2>
-        <p class="section-lede">By default, transcription stays on your computer. Cloud engines receive audio. Remote AI can receive text, as can a finish webhook if you enable transcript sharing.</p>
-        <p class="section-lede">The full app sends usage statistics by default, never audio or transcripts. Turn them off in Help → Usage statistics.</p>
+        <h2 id="how-title">Your audio stays on your computer</h2>
+        <p class="section-lede">Transcription runs on your computer by default. Optional cloud engines receive audio. If you turn them on, remote AI tools and a finish webhook (a message to another app) receive text.</p>
+        <p class="section-lede">The full app sends usage statistics by default. They never include audio or transcripts. Turn them off in Help → Usage statistics. <a href="/privacy/" hreflang="en">Privacy</a></p>
       </header>
 
 
@@ -669,7 +669,7 @@
     <div class="wrap">
       <header class="section-head sr">
         <h2 id="download-title">Download <span data-auto="version">v2.6.0</span></h2>
-        <p class="section-lede">The desktop packages include Python, ffmpeg, ffprobe and yt-dlp. Download your speech model before working offline.</p>
+        <p class="section-lede">Everything the app needs is included. Only the speech model downloads on first use.</p>
       </header>
 
       <div class="dl-grid">
@@ -677,17 +677,17 @@
           <p class="dl-os"><svg class="i" aria-hidden="true"><use href="#i-windows"/></svg>Windows <span class="dl-badge" data-rec-badge>Recommended for you</span></p>
           <h3>Installer <code>.exe</code></h3>
           <p class="dl-size" data-auto="size-installer">~241&nbsp;MB</p>
-          <p class="dl-desc">Adds a Start menu shortcut and upgrades in place. This installer isn't code-signed, so Windows SmartScreen may display a warning.</p>
+          <p class="dl-desc">Adds a Start menu shortcut and upgrades in place. This installer isn't code-signed, so Windows SmartScreen may show a warning. To continue, click More info, then Run anyway.</p>
           <a class="btn btn-primary" data-auto-href="installer" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.6.0/WhisperTranscriberSuite-Installer-Windows-v2.6.0.exe" rel="noopener"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg>Get the installer</a>
         </article>
         <article class="dl-card sr" data-os="windows-portable" data-tilt-card>
           <p class="dl-os"><svg class="i" aria-hidden="true"><use href="#i-windows"/></svg>Windows portable</p>
           <h3>Portable <code>.zip</code></h3>
           <p class="dl-size" data-auto="size-portable">~360&nbsp;MB</p>
-          <p class="dl-desc">Unzip and run. No install, no admin rights, works from a USB stick.</p>
+          <p class="dl-desc">Unzip and run. No install, no admin rights, works from a USB stick. It isn't code-signed either.</p>
           <a class="btn btn-ghost" data-auto-href="portable" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.6.0/WhisperTranscriberSuite-Portable-Windows-v2.6.0.zip" rel="noopener">Get the ZIP</a>
         </article>
-        <p class="usage-note">The full app sends usage statistics by default, never audio or transcripts. Turn them off in Help → Usage statistics.</p>
+        <p class="usage-note">The full app sends usage statistics by default. They never include audio or transcripts. Turn them off in Help → Usage statistics.</p>
         <div class="store-edition">
           <a href="https://apps.microsoft.com/detail/9P2LJD875RBF" rel="noopener"><img src="assets/microsoft-store.svg" alt="Microsoft Store" translate="no" width="132" height="36"></a>
           <p>Prefer the Microsoft Store? A smaller free edition is there, certified and signed by Microsoft. It transcribes files and live speech on the CPU, without video links, GPU acceleration, speaker labels, AI tools or the API. The certification covers the Store edition only. For the full app, use the installer above.</p>
@@ -696,7 +696,8 @@
           <p class="dl-os"><svg class="i" aria-hidden="true"><use href="#i-apple"/></svg>macOS <span class="dl-badge" data-rec-badge hidden>Recommended for you</span></p>
           <h3>Disk image <code>.dmg</code></h3>
           <p class="dl-size"><span data-auto="size-mac-arm64" dir="ltr">~280&nbsp;MB</span> · <span data-auto="size-mac-x64" dir="ltr">~306&nbsp;MB</span></p>
-          <p class="dl-desc">Apple Silicon needs macOS 14+. Intel needs macOS 12+. This Mac build is not notarized by Apple.</p>
+          <p class="dl-desc">Apple Silicon needs macOS 14+. Intel needs macOS 12+. This Mac build is not notarized by Apple, so macOS blocks the first launch.</p>
+          <p class="dl-desc"><a href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/INSTALL.md#on-a-mac" rel="noopener">How to open it on a Mac</a></p>
           <div class="dl-pair"><a class="btn btn-ghost" data-auto-href="mac-arm64" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.6.0/WhisperTranscriberSuite-v2.6.0-macOS-arm64.dmg" rel="noopener">Apple Silicon</a><a class="btn btn-ghost" data-auto-href="mac-x64" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.6.0/WhisperTranscriberSuite-v2.6.0-macOS-x64.dmg" rel="noopener">Intel</a></div>
           <details class="terminal">
             <summary>Install from Terminal</summary>
@@ -735,7 +736,8 @@ python gui.py</code></pre>
       <header class="section-head sr">
         <p class="eyebrow">Compare</p>
         <h2 id="compare-title">How does it compare to other Whisper apps?</h2>
-        <p class="section-lede"><a href="/compare/" hreflang="en">Full comparison (English)</a></p>
+        <p class="section-lede"><a href="/compare/" hreflang="en">Full comparison</a></p>
+        <p class="table-hint">Swipe sideways to see all four apps.</p>
       </header>
       <div class="table-wrap sr" tabindex="0" role="region" aria-labelledby="compare-title">
         <table class="compare-table" aria-describedby="compare-note">
@@ -783,7 +785,7 @@ python gui.py</code></pre>
           </article>
           <article class="new-card" data-release-feature="flagged-lines">
             <h3>See why a line is flagged.</h3>
-            <p>Hover over a flagged line or select it with the keyboard. F8 follows the current search results.</p>
+            <p>The app marks lines that may be wrong. Hover over one to see why. Press F8 for the next one.</p>
           </article>
         </div>
       </div>
@@ -810,12 +812,12 @@ python gui.py</code></pre>
       </header>
       <div class="faq-list sr">
         <details><summary>Is Whisper Transcriber Suite free?</summary><div class="faq-a"><p>Yes. The app is free under BSD-3-Clause. Download the model on first use, then transcribe offline.</p></div></details>
-        <details><summary>Does it upload my audio or video anywhere?</summary><div class="faq-a"><p>Local transcription uploads no audio. Optional cloud engines receive audio. The full app sends usage statistics by default, never audio or transcripts. Turn them off in Help → Usage statistics.</p></div></details>
+        <details><summary>Does it upload my audio or video anywhere?</summary><div class="faq-a"><p>Local transcription uploads no audio. Optional cloud engines receive audio. The full app sends usage statistics by default. They never include audio or transcripts. Turn them off in Help → Usage statistics.</p></div></details>
         <details><summary>Is it safe to install?</summary><div class="faq-a"><p>The source, issues and changelog are public. Automated tests run on Windows and Linux. The direct Windows installer isn't code-signed, so SmartScreen may warn you. Microsoft signs the smaller Microsoft Store edition.</p></div></details>
         <details><summary>Is the app in the Microsoft Store?</summary><div class="faq-a"><p>Yes. A free edition for Windows passed Microsoft's Store certification, which covers only that edition. It transcribes local files and live speech on the CPU. It has no video links, GPU acceleration, speaker labels, AI tools or API. For the full app, use the downloads on this website.</p></div></details>
         <details><summary>What platforms does it run on?</summary><div class="faq-a"><p>Windows, macOS and Linux. Published downloads are a Windows installer, a Windows portable ZIP, and a macOS DMG; Linux runs from source.</p></div></details>
         <details><summary>What transcript formats can it produce?</summary><div class="faq-a"><p>SRT, VTT, ASS, TSV, TXT, JSON, LRC, Markdown, DOCX and PDF, plus oTranscribe, ELAN, InqScribe and Express Scribe.</p></div></details>
-        <details><summary>Can it label who is speaking?</summary><div class="faq-a"><p>Yes — optional speaker diarisation ("Identify speakers"), with per-word timestamps and time-range clipping.</p></div></details>
+        <details><summary>Can it label who is speaking?</summary><div class="faq-a"><p>Yes — optional speaker labels ("Identify speakers"), with per-word timestamps and time-range clipping.</p></div></details>
         <details><summary>Can it transcribe a live microphone or system audio?</summary><div class="faq-a"><p>Yes, from the Live tab — a microphone or the system audio, transcribed as it happens.</p></div></details>
         <details><summary>Can it download and transcribe online videos, e.g. from YouTube?</summary><div class="faq-a"><p>Yes, from supported sites, with an optional transcribe-on-finish step.</p></div></details>
         <details><summary>Can it summarize a transcript, pull out action items, or answer questions about it?</summary><div class="faq-a"><p>Yes, via the optional AI Tools tab in the transcript viewer: summarize, action items, ask-a-question, and a per-segment translate pass that writes a bilingual SRT. It is off by default.</p></div></details>
@@ -881,7 +883,7 @@ python gui.py</code></pre>
   <div class="wrap footer-row">
     <div class="footer-brand">
       <a class="brand" href="#top" aria-label="Whisper Transcriber Suite — home"><img class="brand-logo" src="assets/logo.svg" alt="" width="30" height="30"><span class="brand-name">Whisper Transcriber Suite</span></a>
-      <p class="muted">Maintained by one independent developer, <a href="https://github.com/translation-robot" rel="noopener">translation-robot</a>. Source licensed under BSD-3-Clause.</p>
+      <p class="muted">Maintained by one independent developer. Source licensed under BSD-3-Clause.</p>
       <p class="muted"><a href="#contact">Contact</a></p>
       <p class="site-stats" data-site-stats hidden><span data-stat="visits" hidden><strong></strong> visits</span><span data-stat="downloads" hidden><strong></strong> downloads</span></p>
       <p class="muted small mt-note">This page was translated from English by a machine and checked by a second one. Something reads wrong? <a href="https://github.com/Milomilo777/whisper-transcriber-suite/issues" rel="noopener">Tell us on GitHub</a>.</p>

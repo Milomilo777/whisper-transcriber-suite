@@ -139,7 +139,7 @@ Yes. The app is free under BSD-3-Clause. Download the model on first use, then t
 
 ### Does it upload my audio or video anywhere?
 
-Local transcription uploads no audio. Optional cloud engines receive audio. The full app sends usage statistics by default, never audio or transcripts. Turn them off in Help → Usage statistics.
+Local transcription uploads no audio. Optional cloud engines receive audio. The full app sends usage statistics by default. They never include audio or transcripts. Turn them off in Help → Usage statistics.
 
 ### Is it safe to install?
 
@@ -159,7 +159,7 @@ SRT, VTT, ASS, TSV, TXT, JSON, LRC, Markdown, DOCX and PDF, plus oTranscribe, EL
 
 ### Can it label who is speaking?
 
-Yes — optional speaker diarisation ("Identify speakers"), with per-word timestamps and time-range clipping.
+Yes — optional speaker labels ("Identify speakers"), with per-word timestamps and time-range clipping.
 
 ### Can it transcribe a live microphone or system audio?
 
