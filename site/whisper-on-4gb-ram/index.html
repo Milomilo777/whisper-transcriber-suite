@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Can Whisper run on a 4 GB laptop without a GPU?</title>
+<meta name="description" content="Tiny finished a short English clip on CPU under a 1.5 GiB memory cap. Small failed even at 2 GiB. See the Windows test and how to choose a model.">
+<link rel="canonical" href="https://whisper-transcriber-suite.com/whisper-on-4gb-ram/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Can Whisper run on a 4 GB laptop without a GPU?">
+<meta property="og:description" content="Tiny finished a short English clip on CPU under a 1.5 GiB memory cap. Small failed even at 2 GiB. See the Windows test and how to choose a model.">
+<meta property="og:url" content="https://whisper-transcriber-suite.com/whisper-on-4gb-ram/">
+<link rel="icon" href="/assets/favicon-32.png" sizes="32x32">
+<link rel="stylesheet" href="/styles.css?v=20261219history">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Home",
+          "item": "https://whisper-transcriber-suite.com/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "Can Whisper run on a 4 GB laptop without a GPU?",
+          "item": "https://whisper-transcriber-suite.com/whisper-on-4gb-ram/"
+        }
+      ]
+    },
+    {
+      "@type": "TechArticle",
+      "about": {
+        "@type": "SoftwareApplication",
+        "name": "Whisper Transcriber Suite",
+        "softwareVersion": "2.6.0",
+        "operatingSystem": "Windows 10"
+      },
+      "headline": "Can Whisper run on a 4 GB laptop without a GPU?",
+      "url": "https://whisper-transcriber-suite.com/whisper-on-4gb-ram/",
+      "inLanguage": "en"
+    }
+  ]
+}
+</script>
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<header class="site-header plain-guide-header">
+  <div class="wrap header-row">
+    <a class="brand" href="/">Whisper Transcriber Suite</a>
+    <a class="btn btn-primary btn-sm" href="/#download">Download</a>
+  </div>
+</header>
+
+<main id="main" class="wrap plain-guide">
+  <nav class="crumbs" aria-label="Breadcrumb"><a href="/">Home</a> &rsaquo; Can Whisper run on a 4 GB laptop without a GPU?</nav>
+  <article>
+    <h1>Can Whisper run on a 4 GB laptop without a GPU?</h1>
+    <p class="plain-lede">Try Tiny first for short English recordings. Whisper Transcriber Suite is free and can transcribe offline on the CPU. On a laptop with 4 GB of RAM, Windows and other apps may leave too little memory even for Tiny.</p>
+    <h2>What fit in memory?</h2>
+    <p>We ran the same 18.5-second English MP3 in a fresh process for each test. With a 1,024 MiB limit, Tiny failed to load. With 1,536 MiB it wrote text and SRT subtitles. Small failed at both 1,536 and 2,048 MiB.</p>
+    <ul>
+      <li><strong>Tiny</strong> finished in <strong>1.62 seconds</strong> under a 1,536 MiB cap. Its peak working set was 260 MiB.</li>
+      <li><strong>Small</strong> finished in <strong>4.90 seconds</strong> under a 3,072 MiB cap. Its peak working set was 708 MiB.</li>
+    </ul>
+    <p>The working set measures memory in physical RAM. The Windows Job Object limited committed memory for the engine and its children. That can be much higher. Seeing 260 MiB free does not mean Tiny will load.</p>
+    <h2>How we tested</h2>
+    <p>We used a ThinkPad with an Intel Core i7-8550U, 16 GB of RAM and Windows 10. We limited the engine to simulate different amounts left for it on a 4 GB machine. We did not test the full desktop app on a physical 4 GB laptop.</p>
+    <p>We ran the engine from the December 16, 2026 release of Whisper Transcriber Suite with faster-whisper on CPU, int8, English selected and models already on disk. Time includes engine imports, model loading, transcription of the bundled sample and writing the files. It excludes the interface and model download. A longer file or a different language can give different results.</p>
+    <h2>Try your own recording</h2>
+    <ol>
+      <li>Close other apps. In <strong>Advanced settings</strong>, choose <strong>Tiny</strong> and use <strong>Save + Download now</strong> while online. The <strong>Fast</strong> preset uses Small.</li>
+      <li>Once the model is ready, choose <strong>File → Work offline</strong>. Start with one short clip and check names and numbers against the audio.</li>
+      <li>If Tiny runs out of memory or misses too many words, try a computer with more RAM. We recommend 8 GB or more. See the <a href="/transcript-editor/">transcript editor guide</a> for corrections.</li>
+    </ol>
+    <p><a href="/windows-offline-transcription/">Windows setup and offline use</a> · <a href="/#download">Download for Windows</a></p>
+  </article>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap footer-row">
+    <nav class="footer-nav" aria-label="Footer">
+      <a href="/">Home</a>
+      <a href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/LICENSE">License</a>
+      <a href="/llms.txt">llms.txt</a>
+    </nav>
+  </div>
+</footer>
+</body>
+</html>

@@ -280,8 +280,18 @@
     <lastmod>2026-12-17</lastmod>
   </url>
   <url>
+    <loc>https://whisper-transcriber-suite.com/transcript-editor/</loc>
+    <lastmod>2026-12-19</lastmod>
+  </url>
+  <url>
+    <loc>https://whisper-transcriber-suite.com/whisper-on-4gb-ram/</loc>
+    <lastmod>2026-12-19</lastmod>
+  </url>
+  <url>
     <loc>https://whisper-transcriber-suite.com/windows-offline-transcription/</loc>
-    <lastmod>2026-12-18</lastmod>
+    <xhtml:link rel="alternate" hreflang="en" href="https://whisper-transcriber-suite.com/windows-offline-transcription/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://whisper-transcriber-suite.com/windows-offline-transcription/"/>
+    <lastmod>2026-12-19</lastmod>
   </url>
   <url>
     <loc>https://whisper-transcriber-suite.com/compare/buzz/</loc>
