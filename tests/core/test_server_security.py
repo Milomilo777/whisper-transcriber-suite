@@ -49,6 +49,8 @@ from core.server.jobs import (
     redact_url,
 )
 
+from tests.timing import HANG_TIMEOUT
+
 
 def _writing_transcribe(task, progress_cb=None, log_cb=None, language_cb=None):
     base, _ = os.path.splitext(task.file_path)
@@ -113,9 +115,9 @@ def _multipart(filename: str, payload: bytes, boundary: str = "BOUND") -> bytes:
     ).encode("utf-8") + payload + f"\r\n--{boundary}--\r\n".encode()
 
 
-def _wait_terminal(manager, job_id, timeout=10.0):
-    deadline = time.time() + timeout
-    while time.time() < deadline:
+def _wait_terminal(manager, job_id, timeout=HANG_TIMEOUT):
+    deadline = time.monotonic() + timeout
+    while time.monotonic() < deadline:
         job = manager.get(job_id)
         if job is not None and job.status in ("finished", "error", "cancelled"):
             return job
@@ -377,9 +379,9 @@ def test_redact_secrets_variants():
 def test_redact_secrets_is_linear_on_hostile_lines(line):
     """Every response line is redacted: a crafted request line must not
     stall the server (the first version backtracked quadratically)."""
-    t0 = time.perf_counter()
+    t0 = time.thread_time()
     redact_secrets(line)
-    assert time.perf_counter() - t0 < 0.5
+    assert time.thread_time() - t0 < 0.5
 
 
 # --- S11-8: the page reads ?token= once and drops it from the address --------
@@ -511,10 +513,10 @@ def test_public_error_text_and_redact_paths():
     "//" + "a" * 100000,
 ], ids=["slash-spaces", "many-dirs", "drive-spaces", "double-slash"])
 def test_redact_paths_stays_fast(text):
-    t0 = time.perf_counter()
+    t0 = time.thread_time()
     redact_paths(text)
     public_error_text(RuntimeError(text))
-    assert time.perf_counter() - t0 < 0.5
+    assert time.thread_time() - t0 < 0.5
 
 
 # --- S11-18: socket timeout; no drain before a 401 ---------------------------
@@ -629,7 +631,7 @@ def test_idle_tls_connection_does_not_block_other_clients(tmp_path, monkeypatch)
     with _RunningServer(tmp_path, ssl_context=ctx) as srv:
         idle = socket.create_connection(("127.0.0.1", srv.port))
         try:
-            assert handshaking.wait(5), "the idle TLS connection never entered its handler"
+            assert handshaking.wait(HANG_TIMEOUT), "the idle TLS connection never entered its handler"
             conn = http.client.HTTPSConnection(
                 "127.0.0.1", srv.port, timeout=5,
                 context=ssl._create_unverified_context())

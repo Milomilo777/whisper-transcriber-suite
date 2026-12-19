@@ -8,6 +8,7 @@ import pytest
 
 from app.widgets import live_tab
 from core import config, live
+from tests.timing import HANG_TIMEOUT
 
 
 @pytest.mark.parametrize("initial", [False, True])
@@ -39,21 +40,21 @@ def test_keep_change_during_drain_applies_to_the_take(tmp_path, monkeypatch, ini
     def drain():
         stop_threads.append(threading.current_thread())
         waiting.set()
-        if resume.wait(5):
+        if resume.wait(HANG_TIMEOUT):
             session._consume()
         return wait_drained()
 
     monkeypatch.setattr(session, "wait_drained", drain)
     live_tab._stop(app)
     try:
-        assert waiting.wait(5) and session.pending_chunks() == 1
+        assert waiting.wait(HANG_TIMEOUT) and session.pending_chunks() == 1
         app.live_keep_var.get.return_value = not initial
         live_tab._on_keep_toggled(app)
         assert app.app_config["live_keep_recording"] is not initial
     finally:
         resume.set()
         for thread in stop_threads:
-            thread.join(timeout=5)
+            thread.join(timeout=HANG_TIMEOUT)
     if drop_callback:
         app.after.call_args.args[1]()
     else:

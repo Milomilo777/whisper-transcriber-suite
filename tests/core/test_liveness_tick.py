@@ -15,11 +15,12 @@ import threading
 import time
 
 from core._liveness_tick import liveness_tick
+from tests.timing import HANG_TIMEOUT
 
 _TICKER_PREFIX = "liveness-"
 
 
-def _wait_for_tickers_to_stop(timeout: float = 2.0) -> bool:
+def _wait_for_tickers_to_stop(timeout: float = HANG_TIMEOUT) -> bool:
     deadline = time.monotonic() + timeout
     while time.monotonic() < deadline:
         if not any(t.name.startswith(_TICKER_PREFIX) for t in threading.enumerate()):
@@ -37,7 +38,7 @@ def test_liveness_tick_emits_periodic_lines():
         emitted.set()
 
     with liveness_tick(record, "alignment", interval_seconds=0.02):
-        assert emitted.wait(10), "No liveness tick arrived"
+        assert emitted.wait(HANG_TIMEOUT), "No liveness tick arrived"
     assert any("alignment - still working..." in s for s in lines)
 
 

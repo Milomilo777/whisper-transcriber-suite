@@ -24,6 +24,7 @@ from queue import SimpleQueue
 from typing import Any, Callable
 
 import pytest
+from tests.timing import HANG_TIMEOUT
 
 tk = pytest.importorskip("tkinter")
 from tkinter import ttk  # noqa: E402
@@ -210,7 +211,7 @@ def capture_main_tabs(mp: pytest.MonkeyPatch, root: tk.Tk) -> dict[str, Rows]:
         frame = ttk.Frame(root)
         builder(app, frame)
         if builder is tabs.build_transcribe_tab:
-            app.posted.get(timeout=5)()
+            app.posted.get(timeout=HANG_TIMEOUT)()
         frame.pack()
         root.update_idletasks()
         states[name] = _walk(frame) + tips.take()
@@ -617,7 +618,7 @@ def _stored_values(mp: pytest.MonkeyPatch, root: tk.Tk) -> dict[str, Any]:
     app = _StubApp(root)
     frame = ttk.Frame(root)
     tabs.build_transcribe_tab(app, frame)
-    app.posted.get(timeout=5)()
+    app.posted.get(timeout=HANG_TIMEOUT)()
     combos = [w for w in _descendants(frame) if w.winfo_class() == "TCombobox"]
     # (the Accuracy combo now sits between the language and the speaker count)
     lang_combo, speakers_combo = combos[2], app.diarization_speakers_combo

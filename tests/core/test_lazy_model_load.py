@@ -23,6 +23,7 @@ from typing import Any
 from unittest.mock import MagicMock, patch
 
 from app.services.transcription_service import TranscriptionService
+from tests.timing import HANG_TIMEOUT
 
 
 # ---------------------------------------------------------------------------
@@ -239,7 +240,7 @@ def test_ensure_worker_ready_spawns_when_no_worker_alive_headless() -> None:
         # marks it ready, then releases the waiter.
         app.workers[-1]["ready"] = True
         svc._pending_load_event.set()
-        t.join(timeout=5.0)
+        t.join(timeout=HANG_TIMEOUT)
 
     mock_spawn.assert_called_once()
     assert result_holder == [True]

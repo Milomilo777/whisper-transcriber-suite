@@ -22,6 +22,7 @@ pytest.importorskip("tkinter")
 from app.app import App
 from app.domain.tasks import VideoDownloadTask
 from app.services.download_service import DownloadService
+from tests.timing import HANG_TIMEOUT
 
 
 def _task(folder: str) -> VideoDownloadTask:
@@ -67,19 +68,6 @@ def _hermetic(monkeypatch, svc: DownloadService) -> list[threading.Thread]:
     return threads
 
 
-def _wait_for(cond, timeout: float = 5.0) -> None:
-    done = threading.Event()
-
-    def _spin():
-        while not cond():
-            done.wait(0.01)
-
-    th = threading.Thread(target=_spin, daemon=True)
-    th.start()
-    th.join(timeout)
-    assert cond(), "condition not met in time"
-
-
 @pytest.mark.parametrize("ending", ["error", "done_full"])
 def test_stale_terminal_event_does_not_end_the_resumed_run(tmp_path, monkeypatch, ending):
     saved = Path(tmp_path) / "v.mp4"
@@ -97,20 +85,21 @@ def test_stale_terminal_event_does_not_end_the_resumed_run(tmp_path, monkeypatch
                 raise RuntimeError("run 1 failed")
             return 0, "", "", str(saved), True
         second_run_started.set()
-        release_second_run.wait(5)
+        release_second_run.wait(HANG_TIMEOUT)
         return 1, "", "", None, False
 
     monkeypatch.setattr(svc, "_run_media_process", _process)
 
     # Run 1 ends (error or success) and its terminal event waits for the poll.
     svc.process_queue()
-    _wait_for(lambda: not threads[0].is_alive())
+    threads[0].join(HANG_TIMEOUT)
+    assert not threads[0].is_alive()
     assert app.download_events.qsize() >= 1
 
     # Pause + resume before the poll tick: run 2 of the same task starts.
     App.pause_download(app, task)  # type: ignore[arg-type]
     App.resume_download(app, task)  # type: ignore[arg-type]
-    _wait_for(second_run_started.is_set)
+    assert second_run_started.wait(HANG_TIMEOUT)
     assert task._run_generation == 2
     assert task.status == "running" and app.download_current is task
 
@@ -122,7 +111,7 @@ def test_stale_terminal_event_does_not_end_the_resumed_run(tmp_path, monkeypatch
         assert getattr(task, "saved_path", None) in (None, "")
     finally:
         release_second_run.set()
-        threads[-1].join(5)
+        threads[-1].join(HANG_TIMEOUT)
 
 
 @pytest.mark.parametrize("ending", ["error", "done_full"])
@@ -141,7 +130,7 @@ def test_a_current_terminal_event_still_ends_the_run(tmp_path, monkeypatch, endi
 
     monkeypatch.setattr(svc, "_run_media_process", _process)
     svc.process_queue()
-    threads[0].join(5)
+    threads[0].join(HANG_TIMEOUT)
     svc.poll()
     assert task.status == ("error" if ending == "error" else "finished")
     assert app.download_current is None

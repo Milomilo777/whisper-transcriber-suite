@@ -6,6 +6,8 @@ import pytest
 
 from tests.core.test_server_security import _RunningServer, _request, _SHARED
 
+from tests.timing import HANG_TIMEOUT
+
 
 def _session(srv):
     connection = http.client.HTTPConnection("127.0.0.1", srv.port, timeout=5)
@@ -64,13 +66,13 @@ def test_foreign_cookie_request_cannot_cancel_a_running_upload(tmp_path):
 
     def transcribe(task, progress_cb=None, log_cb=None, language_cb=None):
         entered.set()
-        assert release.wait(5), "test did not release the running upload"
+        assert release.wait(HANG_TIMEOUT), "test did not release the running upload"
 
     with _RunningServer(tmp_path, token=_SHARED, transcribe_fn=transcribe) as srv:
         try:
             session = _session(srv)
             job_id = srv.manager.submit_upload("fixture.wav", b"fixture", ["txt"])
-            assert entered.wait(5)
+            assert entered.wait(HANG_TIMEOUT)
             job = srv.manager.get(job_id)
             assert job is not None and not job.cancelled
             headers = {"Origin": "http://foreign.example", "Cookie": session,

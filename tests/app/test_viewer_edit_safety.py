@@ -14,6 +14,7 @@ import time
 from typing import Any
 
 import pytest
+from tests.timing import HANG_TIMEOUT
 
 tk = pytest.importorskip("tkinter")
 
@@ -262,7 +263,7 @@ def test_subtitle_edit_after_yes_shows_the_unsaved_edits(root, tmp_path, notices
         _edit_first_segment(viewer, "Unsaved edit")
         viewer._open_in_subtitle_edit()
         # A pending save defers the launch to a Tk timer.
-        deadline = time.monotonic() + 10
+        deadline = time.monotonic() + HANG_TIMEOUT
         while not se_calls and time.monotonic() < deadline:
             root.update()
             time.sleep(0.01)

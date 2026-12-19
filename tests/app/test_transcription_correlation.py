@@ -27,6 +27,7 @@ from app.services.transcription_service import (
 )
 from core import worker as core_worker
 from core.task import TranscriptionTask
+from tests.timing import HANG_TIMEOUT
 
 
 def _task(history_id: int = 0) -> TranscriptionTask:
@@ -35,9 +36,9 @@ def _task(history_id: int = 0) -> TranscriptionTask:
     return t
 
 
-def _wait_for_line(buf: io.StringIO, timeout: float = 3.0) -> str:
-    deadline = time.time() + timeout
-    while time.time() < deadline:
+def _wait_for_line(buf: io.StringIO, timeout: float = HANG_TIMEOUT) -> str:
+    deadline = time.monotonic() + timeout
+    while time.monotonic() < deadline:
         text = buf.getvalue().strip()
         if text:
             return text

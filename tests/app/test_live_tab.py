@@ -12,6 +12,7 @@ import time
 import types
 
 import pytest
+from tests.timing import HANG_TIMEOUT
 
 tk = pytest.importorskip("tkinter")
 from tests.app.tk_pump import pump as _update
@@ -342,7 +343,7 @@ def test_started_after_cancel_tears_down_instead_of_activating(built):
     built._live_cancel_pending = True
     live_tab._started(built, fake_transcriber, fake_session)
 
-    assert done.wait(timeout=2.0), "the cancel-teardown worker never posted back"
+    assert done.wait(timeout=HANG_TIMEOUT), "the cancel-teardown worker never posted back"
     assert stopped == ["session", "worker"]
     assert posted, "_stopped was never queued back to the main thread"
     posted[0]()  # drain on the main (Tk) thread, like the real bridge would
@@ -456,9 +457,9 @@ def test_teardown_continues_when_the_session_raises(built):
 # ------------------------------------------------------ stop: drain / discard
 
 
-def _drain_posted(app, root, until, timeout=5.0):
-    deadline = time.time() + timeout
-    while time.time() < deadline and not until():
+def _drain_posted(app, root, until, timeout=HANG_TIMEOUT):
+    deadline = time.monotonic() + timeout
+    while time.monotonic() < deadline and not until():
         while app.posted:
             app.posted.pop(0)()
         _update(root)
@@ -479,7 +480,7 @@ def test_first_stop_drains_backlog_second_stop_discards(built, root):
 
     session = types.SimpleNamespace(
         stop_capture=lambda: calls.append("capture"),
-        wait_drained=lambda timeout=None: finished.wait(5.0),
+        wait_drained=lambda timeout=None: finished.wait(HANG_TIMEOUT),
         discard_pending=discard_pending,
         pending_chunks=lambda: 3,
         drain_events=lambda limit=64: [],
@@ -583,8 +584,8 @@ def test_download_button_fetches_the_selected_model(app, root, monkeypatch, tmp_
     queued: list = []
     app.post_to_main = queued.append  # like the real app: run later, on Tk
     live_tab._download_live_model(app)
-    deadline = time.time() + 5
-    while app._live_model_downloading and time.time() < deadline:
+    deadline = time.monotonic() + HANG_TIMEOUT
+    while app._live_model_downloading and time.monotonic() < deadline:
         while queued:
             queued.pop(0)()
         _update(root)
@@ -1104,7 +1105,7 @@ def _pick(built, slug, language):
 
 
 def _finish_device_check(built):
-    deadline = time.monotonic() + 5
+    deadline = time.monotonic() + HANG_TIMEOUT
     while not built.posted and time.monotonic() < deadline:
         time.sleep(0.01)
     assert built.posted, "the Live device check never posted its result"
@@ -1235,8 +1236,8 @@ def test_choose_another_opens_the_model_menu(built, ask, monkeypatch, root):
     ask.answer = dlg.CHOICE_CHOOSE
     _pick(built, "tiny.en", "Persian")
     assert not _check_language(built)
-    deadline = time.time() + 2
-    while not opened and time.time() < deadline:
+    deadline = time.monotonic() + HANG_TIMEOUT
+    while not opened and time.monotonic() < deadline:
         _update(root)
         time.sleep(0.02)
     assert opened == [built]
@@ -1263,14 +1264,14 @@ def test_live_language_callback_returns_during_device_probe(built, ask, root, mo
         threads.append(threading.current_thread())
         entered.set()
         if threading.current_thread() is not threading.main_thread():
-            release.wait(5)
+            release.wait(HANG_TIMEOUT)
         return "cuda"
 
     monkeypatch.setattr(live_tab, "_live_device", device)
     try:
         built.live_lang_combo.event_generate("<<ComboboxSelected>>")
         _update(root)
-        assert entered.wait(5)
+        assert entered.wait(HANG_TIMEOUT)
         assert threads[0] is not threading.current_thread()
         assert ask.prompts == []
     finally:

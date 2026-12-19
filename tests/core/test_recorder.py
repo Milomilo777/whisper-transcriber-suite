@@ -11,6 +11,8 @@ import pytest
 
 from core import recorder as rec
 
+from tests.timing import HANG_TIMEOUT
+
 
 # ---------- availability -------------------------------------------------------
 
@@ -267,7 +269,7 @@ def test_voice_sample_does_not_record_after_suspend(tmp_path, monkeypatch, durin
         query_devices=probe, query_hostapis=lambda i: dict(name="MME"),
         RawInputStream=lambda **kw: Stream()))
     recorder.start()
-    recorder._thread.join(timeout=2)
+    recorder._thread.join(timeout=HANG_TIMEOUT)
     recorder.stop()
     assert not recorder.is_running()
     assert recorder.gap_detected

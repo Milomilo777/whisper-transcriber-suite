@@ -14,6 +14,7 @@ from pathlib import Path
 import pytest
 
 import gui
+from tests.timing import HANG_TIMEOUT
 
 _REPO = Path(__file__).resolve().parents[2]
 
@@ -82,5 +83,5 @@ def test_mutex_exists_while_the_process_runs_and_goes_with_it():
     finally:
         assert proc.stdin is not None
         proc.stdin.close()
-        proc.wait(timeout=30)
+        proc.wait(timeout=HANG_TIMEOUT)
     assert not mutex_exists() and not mutex_exists("Global\\")

@@ -9,6 +9,7 @@ from app.widgets import voice_clone_tab as tab
 from tests.app.test_voice_clone_tab import (
     _build, _clone_mode, _state, _tick, _update, _write_wav, fakes, no_dialogs, root,
 )
+from tests.timing import HANG_TIMEOUT
 
 
 @pytest.mark.parametrize("phase", ["start", "generate", "cancel"])
@@ -40,7 +41,7 @@ def test_repeated_worker_failure_preserves_output_and_allows_retry(
                 raise OSError("aoti_torch_library_def DLL initialization failed")
             if failure[0] and phase == "cancel":
                 tab._cancel_generate(app)
-                self.stopped.wait(1)
+                self.stopped.wait(HANG_TIMEOUT)
                 raise RuntimeError("worker cancelled")
             return super().generate(*args, **kwargs)
 

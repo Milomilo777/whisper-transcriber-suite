@@ -13,6 +13,7 @@ from app.widgets import smtv_tab
 from core import offline
 from core.integrations import smtv_books
 from core.integrations import smtv_browse as sb
+from tests.timing import HANG_TIMEOUT
 
 tk = pytest.importorskip("tkinter")
 from tkinter import ttk  # noqa: E402
@@ -69,9 +70,9 @@ def built(root, monkeypatch, tmp_path):
     root.deiconify()
     root.update()
 
-    def pump(until=lambda: True, seconds: float = 10.0):
-        deadline = time.time() + seconds
-        while time.time() < deadline:
+    def pump(until=lambda: True, seconds: float = HANG_TIMEOUT):
+        deadline = time.monotonic() + seconds
+        while time.monotonic() < deadline:
             while posted:
                 posted.pop(0)()
             if until():
@@ -292,16 +293,20 @@ def test_a_late_cover_for_another_book_is_ignored(built, monkeypatch):
 
     def slow_fetch(book, **_k):
         if book is CRISIS:
-            release.wait(3)
+            release.wait(HANG_TIMEOUT)
         return _jpeg()
 
     monkeypatch.setattr(smtv_books, "fetch_cover", slow_fetch)
     st = built.smtv_state
     st.show_book(CRISIS.title)      # its cover is slow
-    st.show_book(LOVE.title)
-    built.pump(lambda: st.panel.cover_state == "cover")
-    release.set()
-    built.pump(lambda: False, seconds=0.4)   # the slow one lands late
+    try:
+        st.show_book(LOVE.title)
+        built.pump(lambda: st.panel.cover_state == "cover")
+        assert st.panel.cover_state == "cover" and CRISIS.key in st.panel._inflight
+    finally:
+        release.set()
+    built.pump(lambda: CRISIS.key not in st.panel._inflight)
+    assert CRISIS.key not in st.panel._inflight
     assert st.panel.book is LOVE and st.panel.cover_state == "cover"
 
 

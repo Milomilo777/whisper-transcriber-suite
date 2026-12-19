@@ -7,6 +7,8 @@ import pytest
 from core import hardware as hw
 from core import model_manager as mm
 
+from tests.timing import HANG_TIMEOUT
+
 
 def _gpu(memory_mb: int) -> hw.CudaStatus:
     return hw.CudaStatus(
@@ -110,10 +112,10 @@ def test_dialog_shows_the_picks_and_applies_one(monkeypatch, tmp_path):
 
         dlg = ModelAdvisorDialog(root, _App())  # type: ignore[arg-type]
         dlg.withdraw()
-        dlg._thread.join(timeout=10)
+        dlg._thread.join(timeout=HANG_TIMEOUT)
         import time
-        deadline = time.time() + 5
-        while time.time() < deadline and not dlg.picks_frame.winfo_children():
+        deadline = time.monotonic() + HANG_TIMEOUT
+        while time.monotonic() < deadline and not dlg.picks_frame.winfo_children():
             dlg.update()
             time.sleep(0.02)
         cards = dlg.picks_frame.winfo_children()
@@ -144,9 +146,9 @@ def _open_dialog(monkeypatch, tmp_path, status, config):
 
     dlg = ModelAdvisorDialog(root, _App())  # type: ignore[arg-type]
     dlg.withdraw()
-    dlg._thread.join(timeout=10)
-    deadline = time.time() + 5
-    while time.time() < deadline and not dlg.picks_frame.winfo_children():
+    dlg._thread.join(timeout=HANG_TIMEOUT)
+    deadline = time.monotonic() + HANG_TIMEOUT
+    while time.monotonic() < deadline and not dlg.picks_frame.winfo_children():
         dlg.update()
         time.sleep(0.02)
     return root, dlg

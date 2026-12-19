@@ -1,13 +1,12 @@
 """Hardware review regressions: native liveness and safe persisted CPU choices."""
-import ctypes
 import sys
 import threading
-import time
 from types import SimpleNamespace
 
 import pytest
 from core import hardware as hw
 from app.widgets import hardware_wizard as ui
+from tests.timing import HANG_TIMEOUT
 
 @pytest.mark.parametrize('config',[{'device':'auto','compute_type':'float16'},{'device':'auto','compute_type':'int8_float16'},{'device':'cpu','compute_type':'float16'}])
 def test_cpu_route_never_inherits_gpu_only_precision(monkeypatch,config):
@@ -43,33 +42,39 @@ def test_wizard_native_probe_is_not_executed_in_parent(monkeypatch):
  status=hw.CudaStatus(False,False)
  monkeypatch.setattr(hw,'probe_hardware_snapshot',lambda:([hw.Tier('cpu_int8','CPU','cpu','int8')],status),raising=False)
  def native_block():
-  if sys.platform=='win32':ctypes.PyDLL('kernel32').Sleep(1000)
-  else:ctypes.PyDLL(None).sleep(1)
-  return status
+  pytest.fail('A parent GIL-holding native probe bypassed the child boundary')
  monkeypatch.setattr(hw,'cuda_status',native_block)
  monkeypatch.setattr(hw,'probe_tiers',lambda *_:[])
  box=ui._ProbeBox(seq=1)
- started=time.monotonic();ui._run_reprobe_worker(threading.Lock(),box,1)
- assert time.monotonic()-started<0.5,'A parent GIL-holding native probe bypassed the child boundary'
+ ui._run_reprobe_worker(threading.Lock(),box,1)
  assert box.result is not None and box.result[2] is status
 
 
-def test_disposable_child_bounds_native_gil_hold(tmp_path):
+def test_disposable_child_bounds_native_gil_hold(tmp_path,monkeypatch):
  import subprocess
  from core import hardware_probe as probe
  code=("import ctypes;ctypes.PyDLL('kernel32').Sleep(3000)" if sys.platform=='win32' else "import ctypes;ctypes.PyDLL(None).sleep(3)")
- started=time.monotonic()
+ waits=[]
+ children=[]
+ wait=subprocess.Popen.wait
+ def observe(child,timeout=None):
+  waits.append(timeout)
+  children.append(child)
+  return wait(child,timeout=timeout)
+ monkeypatch.setattr(subprocess.Popen,'wait',observe)
  with pytest.raises(subprocess.TimeoutExpired):
   probe._run_command([sys.executable,'-c',code],tmp_path/'result.json',0.05)
- assert time.monotonic()-started<1.5
+ assert waits[0]==0.05
+ # Exit code 0 would mean the hold ran to its end instead of being killed.
+ assert children[0].returncode not in (None,0)
 
 def test_child_failure_is_not_a_cpu_verdict(tmp_path):
  from core import hardware_probe as probe
- with pytest.raises(RuntimeError):probe._run_command([sys.executable,'-c','raise SystemExit(3)'],tmp_path/'result.json',2)
+ with pytest.raises(RuntimeError):probe._run_command([sys.executable,'-c','raise SystemExit(3)'],tmp_path/'result.json',HANG_TIMEOUT)
 
 def test_missing_child_result_is_not_a_cpu_verdict(tmp_path):
  from core import hardware_probe as probe
- with pytest.raises(FileNotFoundError):probe._run_command([sys.executable,'-c','pass'],tmp_path/'result.json',2)
+ with pytest.raises(FileNotFoundError):probe._run_command([sys.executable,'-c','pass'],tmp_path/'result.json',HANG_TIMEOUT)
 
 def test_isolated_timeout_is_inconclusive_and_cpu_opt_in(monkeypatch):
  from core import hardware_probe as probe

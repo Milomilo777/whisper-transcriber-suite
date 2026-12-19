@@ -9,6 +9,8 @@ import pytest
 
 from core.server import jobs as J
 
+from tests.timing import HANG_TIMEOUT
+
 
 @pytest.mark.parametrize("nested", [False, True])
 @pytest.mark.parametrize("failure", ["none", "copy", "copy-and-receipt", "receipt-only"])
@@ -48,7 +50,7 @@ def test_completed_output_survives_receipt_creation_failure_and_real_restart(tmp
         manager.start()
         try:
             job_id = manager.submit_upload("fixture.wav", b"RIFF0000", ["srt"])
-            deadline = time.monotonic() + 5
+            deadline = time.monotonic() + HANG_TIMEOUT
             while time.monotonic() < deadline:
                 job = manager.get(job_id)
                 if job is not None and job.status in J._TERMINAL:
@@ -137,7 +139,7 @@ def test_engine_never_runs_without_a_persisted_retention_guard(tmp_path, monkeyp
     manager.start()
     try:
         job_id = manager.submit_upload("fixture.wav", b"RIFF0000", ["srt"])
-        deadline = time.monotonic() + 5
+        deadline = time.monotonic() + HANG_TIMEOUT
         while time.monotonic() < deadline:
             job = manager.get(job_id)
             if job is not None and job.status in J._TERMINAL:
@@ -172,7 +174,7 @@ def test_late_engine_exit_never_discards_already_written_results(tmp_path, neste
     manager.start()
     try:
         job_id = manager.submit_upload("fixture.wav", b"RIFF0000", ["srt"])
-        deadline = time.monotonic() + 5
+        deadline = time.monotonic() + HANG_TIMEOUT
         while time.monotonic() < deadline:
             job = manager.get(job_id)
             if job is not None and job.status in J._TERMINAL:
@@ -213,7 +215,7 @@ def test_reported_output_does_not_authorize_deleting_an_unreported_sibling(tmp_p
     manager.start()
     try:
         job_id = manager.submit_upload("fixture.wav", b"RIFF0000", ["srt"])
-        deadline = time.monotonic() + 5
+        deadline = time.monotonic() + HANG_TIMEOUT
         while time.monotonic() < deadline:
             job = manager.get(job_id)
             if job is not None and job.status in J._TERMINAL:

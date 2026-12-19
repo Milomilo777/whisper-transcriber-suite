@@ -4,6 +4,7 @@ import threading
 from types import SimpleNamespace
 
 from app.dialogs import viewer_exports
+from tests.timing import HANG_TIMEOUT
 
 
 def test_save_leaves_another_recordings_markdown_alone(tmp_path, monkeypatch):
@@ -50,5 +51,5 @@ def test_repaired_playback_does_not_replace_source_for_export_scan(tmp_path):
     )
     TranscriptViewer._scan_siblings(window, json.dumps(segments))
     window._scan_start()
-    assert window._scan_done.wait(5)
+    assert window._scan_done.wait(HANG_TIMEOUT)
     assert window._sibling_plan[str(doc)] == ("md", "answer.wav")

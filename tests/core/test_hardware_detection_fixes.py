@@ -17,6 +17,7 @@ import pytest
 
 from core import hardware as hw
 from core import offline
+from tests.timing import HANG_TIMEOUT
 
 
 def _status(**kw: Any) -> hw.CudaStatus:
@@ -503,7 +504,7 @@ def test_a_reprobe_forgets_the_earlier_click():
         wiz = HardwareWizard(root)
         wiz.withdraw()
         if wiz._probe_thread is not None:
-            wiz._probe_thread.join(timeout=10.0)
+            wiz._probe_thread.join(timeout=HANG_TIMEOUT)
         wiz._user_picked = True
         status = hw.CudaStatus(usable=False, gpu_present=True)
         wiz._reprobe_done(wiz._probe_seq, hw._probe_cpu(), status)

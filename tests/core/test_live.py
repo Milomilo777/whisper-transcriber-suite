@@ -19,6 +19,7 @@ import wave
 import pytest
 
 from core import live
+from tests.timing import HANG_TIMEOUT
 
 
 RATE = 16_000
@@ -281,11 +282,11 @@ def fake_recorder(monkeypatch):
     return _FakeRecorder
 
 
-def _drain_until(session, kind, timeout=5.0):
+def _drain_until(session, kind, timeout=HANG_TIMEOUT):
     """Collect events until one of ``kind`` arrives (or time runs out)."""
     got = []
-    deadline = time.time() + timeout
-    while time.time() < deadline:
+    deadline = time.monotonic() + timeout
+    while time.monotonic() < deadline:
         for ev in session.drain_events():
             got.append(ev)
             if ev.kind == kind:
@@ -383,7 +384,7 @@ def test_session_reports_falling_behind_instead_of_hiding_it(fake_recorder,
     release = threading.Event()
 
     def slow(path):
-        release.wait(timeout=10.0)
+        release.wait(timeout=HANG_TIMEOUT)
         return "late"
 
     session = live.LiveSession(
@@ -395,7 +396,7 @@ def test_session_reports_falling_behind_instead_of_hiding_it(fake_recorder,
     rec = fake_recorder.instances[0]
     for _ in range(6):
         rec.push(_speech(3.0) + _silence(0.8))
-    warnings = _drain_until(session, "warning", timeout=3.0)
+    warnings = _drain_until(session, "warning", timeout=HANG_TIMEOUT)
     release.set()
     session.stop()
 
@@ -435,7 +436,7 @@ def test_stop_capture_keeps_transcribing_the_whole_backlog(fake_recorder, tmp_pa
     done: list[str] = []
 
     def slow_transcribe(path):
-        release.wait(5.0)
+        release.wait(HANG_TIMEOUT)
         done.append(path)
         return f"part {len(done)}"
 
@@ -448,7 +449,7 @@ def test_stop_capture_keeps_transcribing_the_whole_backlog(fake_recorder, tmp_pa
     assert session.pending_chunks() == 3
     assert session.wait_drained(timeout=0.05) is False   # still working
     release.set()
-    assert session.wait_drained(timeout=5.0) is True
+    assert session.wait_drained(timeout=HANG_TIMEOUT) is True
     texts = [e.text for e in session.drain_events(limit=100) if e.kind == "text"]
     assert texts == ["part 1", "part 2", "part 3"]
     assert session.pending_chunks() == 0
@@ -460,7 +461,7 @@ def test_discard_pending_drops_the_backlog_quietly(fake_recorder, tmp_path):
 
     def blocking_transcribe(path):
         started.set()
-        release.wait(5.0)
+        release.wait(HANG_TIMEOUT)
         raise RuntimeError("worker stopped under this chunk")
 
     session = live.LiveSession(
@@ -469,10 +470,10 @@ def test_discard_pending_drops_the_backlog_quietly(fake_recorder, tmp_path):
     session.start()
     fake_recorder.instances[0].push(_three_utterances())
     session.stop_capture()
-    assert started.wait(5.0)
+    assert started.wait(HANG_TIMEOUT)
     assert session.discard_pending() == 2     # the in-flight one is not queued
     release.set()                             # simulate the killed worker
-    assert session.wait_drained(timeout=5.0) is True
+    assert session.wait_drained(timeout=HANG_TIMEOUT) is True
     events = session.drain_events(limit=100)
     assert not [e for e in events if e.kind in ("error", "text")]
     assert [e.detail for e in events if e.kind == "state"][-1] == "stopped"
@@ -524,7 +525,7 @@ def test_feed_and_flush_do_not_race_over_the_segmenter(fake_recorder, tmp_path):
     t.start()
     time.sleep(0.01)  # let the hammering thread get into feed()
     session.stop()
-    t.join(timeout=5.0)
+    t.join(timeout=HANG_TIMEOUT)
 
     assert not t.is_alive(), "the hammering thread never finished"
     assert not errors, f"concurrent feed/flush raised: {errors}"
@@ -537,16 +538,15 @@ def test_session_start_failure_does_not_leak_the_consumer_thread(
         raise live._rec.RecorderUnavailable("no microphone")
 
     monkeypatch.setattr(_FakeRecorder, "start", boom)
-    before = threading.active_count()
     session = live.LiveSession(
         transcribe_chunk=lambda p: "", work_dir=str(tmp_path / "work")
     )
     with pytest.raises(live._rec.RecorderUnavailable):
         session.start()
-    deadline = time.time() + 3.0
-    while threading.active_count() > before and time.time() < deadline:
-        time.sleep(0.02)
-    assert threading.active_count() <= before, "consumer thread leaked"
+    # Other tests may have unrelated background threads ending or starting.
+    assert session._consumer is not None
+    session._consumer.join(HANG_TIMEOUT)
+    assert not session._consumer.is_alive(), "consumer thread leaked"
 
 
 def test_session_cannot_be_started_twice(fake_recorder, tmp_path):
@@ -624,7 +624,7 @@ class _RacedQueue:
         self._inner.put_nowait(item)
         if self._armed and item is not None:
             self._armed = False
-            assert self._taken.wait(timeout=5.0), (
+            assert self._taken.wait(timeout=HANG_TIMEOUT), (
                 "consumer never picked the chunk up"
             )
 
@@ -666,7 +666,7 @@ def test_a_chunk_taken_during_submit_is_not_counted_forever(tmp_path):
     session._submit(_speech(3.0) + _silence(0.8))
     session._capture_done.set()
     session._put_sentinel()
-    consumer.join(timeout=5.0)
+    consumer.join(timeout=HANG_TIMEOUT)
     assert not consumer.is_alive(), "the consumer never finished the backlog"
     assert session.pending_chunks() == 0, (
         "a fully transcribed chunk is still counted as pending"

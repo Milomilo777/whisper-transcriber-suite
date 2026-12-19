@@ -15,6 +15,8 @@ import pytest
 
 from core import process_exit
 
+from tests.timing import HANG_TIMEOUT
+
 
 def _no_proc(monkeypatch):
     real_open = open
@@ -116,7 +118,7 @@ def test_real_non_child_zombie_is_not_alive():
     try:
         assert mid.stdout is not None
         grandchild = int(mid.stdout.readline())
-        deadline = time.monotonic() + 5
+        deadline = time.monotonic() + HANG_TIMEOUT
         while process_exit.pid_alive(grandchild) and time.monotonic() < deadline:
             time.sleep(0.05)
         assert process_exit.pid_alive(grandchild) is False

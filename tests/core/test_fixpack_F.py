@@ -25,6 +25,7 @@ import pytest
 
 from core import logging_setup, optional_deps
 from core.history import HistoryDB
+from tests.timing import HANG_TIMEOUT, ObservedLock
 
 
 # ---------------------------------------------------------------------------
@@ -43,6 +44,7 @@ def test_list_methods_acquire_write_lock(tmp_path):
         # If list_* takes the lock, acquiring it first and never releasing
         # blocks the reader. We verify by running the reader on a thread and
         # asserting it does NOT complete while we hold the lock.
+        db._write_lock = ObservedLock(db._write_lock)
         db._write_lock.acquire()
         done = threading.Event()
 
@@ -53,12 +55,14 @@ def test_list_methods_acquire_write_lock(tmp_path):
 
         t = threading.Thread(target=_reader, daemon=True)
         t.start()
-        # Reader must be blocked on the lock we hold.
-        assert not done.wait(timeout=0.5), (
-            "list_* returned while _write_lock was held — reader is unlocked"
-        )
-        db._write_lock.release()
-        assert done.wait(timeout=2.0), "reader never completed after release"
+        try:
+            assert db._write_lock.blocked.wait(HANG_TIMEOUT), "reader bypassed the write lock"
+            assert not done.is_set(), (
+                "list_* returned while _write_lock was held — reader is unlocked"
+            )
+        finally:
+            db._write_lock.release()
+        assert done.wait(timeout=HANG_TIMEOUT), "reader never completed after release"
     finally:
         db.close()
 
@@ -98,7 +102,7 @@ def test_list_methods_concurrent_with_writes_no_error(tmp_path):
     time.sleep(1.0)
     stop.set()
     for t in threads:
-        t.join(timeout=3)
+        t.join(timeout=HANG_TIMEOUT)
     db.close()
     assert not errors, f"concurrent read/write raised: {errors!r}"
 

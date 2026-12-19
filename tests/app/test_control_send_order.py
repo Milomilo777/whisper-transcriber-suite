@@ -24,6 +24,7 @@ import app.services.transcription_service as service_module
 from app.services.transcription_service import TranscriptionService
 from core import worker as core_worker
 from core.task import TranscriptionTask
+from tests.timing import HANG_TIMEOUT
 
 
 def _service_with_fake_stdin() -> tuple[TranscriptionService, dict, io.StringIO, TranscriptionTask]:
@@ -36,9 +37,9 @@ def _service_with_fake_stdin() -> tuple[TranscriptionService, dict, io.StringIO,
     return service, worker, buf, t
 
 
-def _lines(buf: io.StringIO, n: int, timeout: float = 3.0) -> list[dict]:
-    deadline = time.time() + timeout
-    while time.time() < deadline:
+def _lines(buf: io.StringIO, n: int, timeout: float = HANG_TIMEOUT) -> list[dict]:
+    deadline = time.monotonic() + timeout
+    while time.monotonic() < deadline:
         lines = [json.loads(s) for s in buf.getvalue().splitlines() if s.strip()]
         if len(lines) >= n:
             return lines
@@ -158,12 +159,12 @@ def test_delayed_sends_cannot_write_to_a_restarted_worker(monkeypatch):
     new_writer = real_thread(target=scheduled[2], daemon=True)
     new_writer.start()
     try:
-        new_writer.join(timeout=10)
+        new_writer.join(timeout=HANG_TIMEOUT)
         assert not new_writer.is_alive(), "replacement waited for a ticket on the old pipe"
     finally:
         for send in scheduled[:2]:
             send()
-        new_writer.join(timeout=1)
+        new_writer.join(timeout=HANG_TIMEOUT)
 
     assert [json.loads(line) for line in new_stdin.getvalue().splitlines()] == [
         {"action": "resume", "task_id": "h8"},

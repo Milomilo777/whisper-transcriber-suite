@@ -19,8 +19,10 @@ from tests.core.test_server_dlproxy import (  # noqa: F401  (fixtures)
     proxy,
 )
 
+from tests.timing import HANG_TIMEOUT
 
-def _wait_until(predicate, timeout=5.0):
+
+def _wait_until(predicate, timeout=HANG_TIMEOUT):
     end = time.monotonic() + timeout
     while time.monotonic() < end:
         if predicate():

@@ -16,6 +16,8 @@ import pytest
 
 from core.server import ServerHandle, find_available_port
 
+from tests.timing import HANG_TIMEOUT
+
 
 def _writing_transcribe(task, progress_cb=None, log_cb=None, language_cb=None):
     """Write a dummy output beside the input — never touches the model."""
@@ -152,9 +154,12 @@ def test_stop_does_not_wait_for_a_start_that_is_still_loading_the_model(monkeypa
     loading = threading.Event()
     release = threading.Event()
 
+    load_finished = threading.Event()
+
     def _slow_model_load():
         loading.set()
-        release.wait(10)
+        release.wait(HANG_TIMEOUT)
+        load_finished.set()
 
     monkeypatch.setattr(server_mod, "_ensure_model_loaded", _slow_model_load)
     handle = ServerHandle(transcribe_fn=_writing_transcribe, load_model=True)
@@ -162,14 +167,13 @@ def test_stop_does_not_wait_for_a_start_that_is_still_loading_the_model(monkeypa
         target=lambda: handle.start("127.0.0.1", 0, auto_port=False), daemon=True)
     starter.start()
     try:
-        assert loading.wait(5)
-        t0 = time.monotonic()
+        assert loading.wait(HANG_TIMEOUT)
         assert not handle.is_running()
         handle.stop(timeout=3.0)
-        assert time.monotonic() - t0 < 1.0, "stop() waited for the model load"
+        assert not load_finished.is_set() and starter.is_alive(), "stop() waited for the model load"
     finally:
         release.set()
-        starter.join(10)
+        starter.join(HANG_TIMEOUT)
     # The start that was stopped part-way must not begin serving afterwards.
     assert not starter.is_alive()
     assert not handle.is_running()
@@ -188,7 +192,7 @@ def _slow_loading_handle(monkeypatch):
     def _slow_model_load():
         loads.append(1)
         loading.set()
-        release.wait(10)
+        release.wait(HANG_TIMEOUT)
 
     monkeypatch.setattr(server_mod, "_ensure_model_loaded", _slow_model_load)
     handle = ServerHandle(transcribe_fn=_writing_transcribe, load_model=True)
@@ -208,13 +212,24 @@ def test_a_second_start_waits_for_the_first_and_does_not_load_again(monkeypatch)
     handle, loads, loading, release = _slow_loading_handle(monkeypatch)
     first = _start_in_thread(handle)
     try:
-        assert loading.wait(5)
+        assert loading.wait(HANG_TIMEOUT)
+        import threading
+
+        waiting = threading.Event()
+        wait = handle._start_done.wait
+
+        def observe_wait(*args, **kwargs):
+            waiting.set()
+            return wait(*args, **kwargs)
+
+        monkeypatch.setattr(handle._start_done, "wait", observe_wait)
         second = _start_in_thread(handle)
-        second.join(0.3)
+        assert waiting.wait(HANG_TIMEOUT)
         assert second.is_alive(), "the second start() returned before the server was up"
         release.set()
-        first.join(10)
-        second.join(10)
+        first.join(HANG_TIMEOUT)
+        second.join(HANG_TIMEOUT)
+        assert not first.is_alive() and not second.is_alive()
         assert loads == [1]
         assert handle.is_running()
     finally:
@@ -228,12 +243,12 @@ def test_a_start_after_a_stop_during_loading_still_starts(monkeypatch):
     handle, loads, loading, release = _slow_loading_handle(monkeypatch)
     first = _start_in_thread(handle)
     try:
-        assert loading.wait(5)
+        assert loading.wait(HANG_TIMEOUT)
         handle.stop(timeout=1.0)
         second = _start_in_thread(handle)
         release.set()
-        first.join(10)
-        second.join(10)
+        first.join(HANG_TIMEOUT)
+        second.join(HANG_TIMEOUT)
         assert loads == [1, 1]
         assert handle.is_running(), "the last request was start, so a server must run"
     finally:
@@ -328,9 +343,9 @@ def test_handle_serves_a_full_upload_job(tmp_path):
         )
         with urllib.request.urlopen(req, timeout=5) as r:
             job_id = json.loads(r.read().decode("utf-8"))["job_id"]
-        deadline = time.time() + 5
+        deadline = time.monotonic() + HANG_TIMEOUT
         final = None
-        while time.time() < deadline:
+        while time.monotonic() < deadline:
             with urllib.request.urlopen(
                 base + f"api/jobs/{job_id}", timeout=5
             ) as r:

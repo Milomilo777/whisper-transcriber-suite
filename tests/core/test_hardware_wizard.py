@@ -15,6 +15,7 @@ from pathlib import Path
 import pytest
 
 from core import hardware as hw
+from tests.timing import HANG_TIMEOUT
 
 
 def _pretend_cuda_platform(monkeypatch) -> None:
@@ -299,10 +300,10 @@ def test_hardware_wizard_constructs_without_crashing(monkeypatch, tmp_path):
 
             probe = wiz._probe_thread
             if probe is not None:
-                probe.join(timeout=10.0)
+                probe.join(timeout=HANG_TIMEOUT)
                 assert not probe.is_alive(), "hardware probe did not finish"
-            deadline = _time.time() + 5.0
-            while _time.time() < deadline and not wiz.tree.get_children():
+            deadline = _time.monotonic() + HANG_TIMEOUT
+            while _time.monotonic() < deadline and not wiz.tree.get_children():
                 wiz.update()
                 _time.sleep(0.02)
             children = wiz.tree.get_children()
@@ -327,26 +328,36 @@ def test_cuda_dll_probe_returns_false_on_wedged_loader(monkeypatch):
     (the safe CPU fallback) and the helper must return quickly.
     """
     import threading as _threading
-    import time as _time
 
     started = _threading.Event()
+    release = _threading.Event()
+    joins = []
+
+    class ProbeThread(_threading.Thread):
+        def join(self, timeout=None):
+            joins.append((self, timeout))
+            super().join(timeout)
 
     def _hang(_target):
         started.set()
-        _time.sleep(30)  # simulate a wedged loader
-        raise OSError("never reached")
+        release.wait(HANG_TIMEOUT)
+        raise OSError("loader released")
 
+    monkeypatch.setattr(hw, "threading", types.SimpleNamespace(Thread=ProbeThread))
     monkeypatch.setattr(hw, "_load_library", _hang)
     monkeypatch.setattr(hw, "_CUDA_DLL_PROBE_TIMEOUT_S", 0.2)
 
-    t0 = _time.time()
-    result = hw._cuda_runtime_dlls_loadable()
-    elapsed = _time.time() - t0
-
-    assert result is False
-    # Must return on the timeout budget, not wait out the 30 s sleep.
-    assert elapsed < 5.0
-    assert started.is_set()
+    try:
+        assert hw._cuda_runtime_dlls_loadable() is False
+        assert started.wait(HANG_TIMEOUT), "loader never reached"
+        # Verify the actual join budget, even when the loader thread starts late.
+        assert [timeout for _, timeout in joins] == [0.2]
+        assert joins[0][0].is_alive()
+    finally:
+        release.set()
+        for thread, _ in joins:
+            _threading.Thread.join(thread, HANG_TIMEOUT)
+            assert not thread.is_alive()
 
 
 def test_cuda_dll_probe_true_when_libs_load(monkeypatch):
@@ -394,7 +405,7 @@ def test_close_restores_the_masters_modal_grab(monkeypatch, tmp_path):
 
         probe = wiz._probe_thread
         if probe is not None:
-            probe.join(timeout=10.0)
+            probe.join(timeout=HANG_TIMEOUT)
         wiz._on_close()
 
         assert root.grab_current() is master

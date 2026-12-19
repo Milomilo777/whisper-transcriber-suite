@@ -7,6 +7,8 @@ from pathlib import Path
 
 import pytest
 
+from tests.timing import HANG_TIMEOUT
+
 
 def test_smoke_does_not_check_or_stop_unrelated_copies_by_image_name():
     # Inspect the commands without ever running the build or killing a process.
@@ -54,7 +56,7 @@ def test_smoke_checks_only_its_child_and_cleans_up_its_tree(tmp_path, early_exit
         assert other.poll() is None
     finally:
         other.kill()
-        other.wait(timeout=5)
+        other.wait(timeout=HANG_TIMEOUT)
 
 
 @pytest.mark.skipif(sys.platform != "win32", reason="Windows build")

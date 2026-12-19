@@ -17,6 +17,7 @@ from typing import Any
 import pytest
 
 import app.services.transcription_service as ts
+from tests.timing import HANG_TIMEOUT, ManualClock
 
 
 class _Alive:
@@ -67,6 +68,26 @@ def _svc(app: SimpleNamespace) -> ts.TranscriptionService:
 # --- W1 ----------------------------------------------------------------------
 
 
+def _drive_headless_waits(svc, monkeypatch):
+    """Advance the model deadline only when the main thread polls for ready."""
+    clock = ManualClock()
+    register = svc._add_load_waiter
+
+    def observe(worker_id, event, dialog):
+        def poll(timeout):
+            assert 0 < timeout <= 0.1
+            if not event.is_set():
+                clock.sleep(timeout)
+            return event.is_set()
+
+        monkeypatch.setattr(event, "wait", poll)
+        return register(worker_id, event, dialog)
+
+    monkeypatch.setattr(svc, "_add_load_waiter", observe)
+    monkeypatch.setattr(time, "monotonic", clock.monotonic)
+    return clock
+
+
 def test_two_headless_waiters_both_see_the_worker_ready(monkeypatch):
     """Reproduces the verifier's probe p3_f: caller B re-enters through the
     headless pump while caller A waits. Before the fix B overwrote A's single
@@ -86,9 +107,9 @@ def test_two_headless_waiters_both_see_the_worker_ready(monkeypatch):
             svc.poll()
 
     app.update = update
-    t0 = time.monotonic()
+    clock = _drive_headless_waits(svc, monkeypatch)
     a = svc.ensure_worker_ready(None, headless=True)  # type: ignore[arg-type]
-    elapsed = time.monotonic() - t0
+    elapsed = clock.now
     assert state["B"] is True
     assert a is True
     assert elapsed < 2.0, f"caller A waited {elapsed:.1f}s for a worker that was ready"
@@ -123,7 +144,9 @@ def test_timeout_does_not_retire_a_worker_another_caller_waits_for(monkeypatch):
             svc._add_load_waiter(1, threading.Event(), None)
 
     app.update = update
+    clock = _drive_headless_waits(svc, monkeypatch)
     assert svc.ensure_worker_ready(None, headless=True) is False  # type: ignore[arg-type]
+    assert clock.now == pytest.approx(0.3)
     assert [w["id"] for w in app.workers] == [1], "the worker B waits for was retired"
 
 
@@ -138,57 +161,52 @@ def test_headless_wait_stops_when_the_window_closes(monkeypatch):
         app._closing = True
 
     app.update = update
-    t0 = time.monotonic()
+    clock = _drive_headless_waits(svc, monkeypatch)
     assert svc.ensure_worker_ready(None, headless=True) is False  # type: ignore[arg-type]
-    assert time.monotonic() - t0 < 2.0
+    assert clock.now < 2.0 and app._closing
 
 
 # --- W3 ----------------------------------------------------------------------
 
 
 class _SlowExit:
-    """A worker process that takes ``delay`` seconds to exit after shutdown."""
+    """A process that cannot exit until the caller releases it."""
 
     pid = 777
     stdin = None
 
-    def __init__(self, delay: float) -> None:
-        self.delay = delay
-        self.started = None
+    def __init__(self):
+        self.started = threading.Event()
+        self.release = threading.Event()
         self.killed = False
 
     def poll(self):
-        if self.killed:
-            return 0
-        return None
+        return 0 if self.killed else None
 
     def wait(self, timeout=None):
-        if self.started is None:
-            self.started = time.monotonic()
-        left = self.delay - (time.monotonic() - self.started)
-        if timeout is not None and left > timeout:
-            time.sleep(timeout)
-            raise ts.subprocess.TimeoutExpired("worker", timeout)
-        time.sleep(max(0.0, left))
-        self.killed = True
+        self.started.set()
+        self.killed = self.release.wait(HANG_TIMEOUT)
         return 0
 
 
 def test_retire_worker_does_not_block_the_caller():
     app = _app()
     svc = _svc(app)
-    proc = _SlowExit(1.5)
+    proc = _SlowExit()
     worker = {"id": 9, "process": proc, "ready": True, "task": None, "temporary": True,
               "stdin_lock": threading.Lock()}
     app.workers.append(worker)
-    t0 = time.monotonic()
-    svc.retire_worker(worker)
-    assert time.monotonic() - t0 < 0.5
-    assert worker not in app.workers
-    assert worker["process"] is None
-    # The helper thread still finishes the stop; stop_all covers it meanwhile.
-    assert [w["process"] for w in svc._retiring] == [proc]
-    deadline = time.monotonic() + 5
+    try:
+        svc.retire_worker(worker)
+        assert worker not in app.workers
+        assert worker["process"] is None
+        assert proc.started.wait(HANG_TIMEOUT)
+        # The helper is still in wait(), and stop_all still tracks it.
+        assert not proc.killed
+        assert [w["process"] for w in svc._retiring] == [proc]
+    finally:
+        proc.release.set()
+    deadline = time.monotonic() + HANG_TIMEOUT
     while svc._retiring and time.monotonic() < deadline:
         time.sleep(0.05)
     assert svc._retiring == []

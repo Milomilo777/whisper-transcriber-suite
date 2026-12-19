@@ -15,6 +15,7 @@ import pytest
 from app.app import App
 from core import watcher
 from core.config import DEFAULT_CONFIG
+from tests.timing import HANG_TIMEOUT
 
 
 @pytest.fixture
@@ -40,7 +41,7 @@ def app(tmp_path):
                 pass
 
 
-def _pump(app: App, until, seconds: float = 5.0) -> None:
+def _pump(app: App, until, seconds: float = HANG_TIMEOUT) -> None:
     end = time.monotonic() + seconds
     while time.monotonic() < end and not until():
         app.update()

@@ -14,6 +14,7 @@ import urllib.request
 import pytest
 
 from core import verified_download as vd
+from tests.timing import HANG_TIMEOUT, ManualClock
 
 
 class _Server:
@@ -31,7 +32,7 @@ class _Server:
             def handle(self):
                 owner.handlers.append(threading.current_thread())
                 owner.connections.append(self.request)
-                self.request.settimeout(3)
+                self.request.settimeout(HANG_TIMEOUT)
                 request = b""
                 while not request.endswith(b"\r\n\r\n"):
                     block = self.request.recv(1)
@@ -60,9 +61,9 @@ class _Server:
                 conn.shutdown(socket.SHUT_RDWR)
         self.server.shutdown()
         self.server.server_close()
-        self.thread.join(2)
+        self.thread.join(HANG_TIMEOUT)
         for handler in self.handlers:
-            handler.join(2)
+            handler.join(HANG_TIMEOUT)
             assert not handler.is_alive()
         assert not self.thread.is_alive()
 
@@ -72,7 +73,7 @@ def _stall(initial):
         conn.sendall(initial)
         server.sent.set()
         conn.settimeout(0.05)
-        deadline = time.monotonic() + 4
+        deadline = time.monotonic() + HANG_TIMEOUT
         while not server.release.is_set() and time.monotonic() < deadline:
             try:
                 if not conn.recv(1):
@@ -81,6 +82,27 @@ def _stall(initial):
             except socket.timeout:
                 continue
     return reply
+
+
+def _watch_cancel_poll(monkeypatch, thread, cancel):
+    """A stalled read may finish one short poll after Cancel, never start another."""
+    cancelled_poll = False
+    for cls in (socket.socket, ssl.SSLSocket):
+        recv = cls.recv_into
+
+        def checked(sock, *args, _recv=recv, **kwargs):
+            nonlocal cancelled_poll
+            if threading.current_thread() is not thread:
+                return _recv(sock, *args, **kwargs)
+            assert not cancelled_poll, "reader retried a cancelled poll"
+            assert 0 < sock.gettimeout() <= 0.1, "reader blocked without polling"
+            try:
+                return _recv(sock, *args, **kwargs)
+            except socket.timeout:
+                cancelled_poll = cancel.is_set()
+                raise
+
+        monkeypatch.setattr(cls, "recv_into", checked)
 
 
 def _get(url, dest, **kwargs):
@@ -118,7 +140,7 @@ def test_cancel_finishes_before_server_release(tmp_path, monkeypatch, phase, ini
 
     def download():
         try:
-            _get(server.url, dest, cancel_event=cancel, timeout=3,
+            _get(server.url, dest, cancel_event=cancel, timeout=HANG_TIMEOUT,
                  progress_cb=lambda *_: progress.set())
         except Exception as exc:
             errors.append(exc)
@@ -126,27 +148,28 @@ def test_cancel_finishes_before_server_release(tmp_path, monkeypatch, phase, ini
             finished.set()
 
     thread = threading.Thread(target=download, daemon=True)
+    _watch_cancel_poll(monkeypatch, thread, cancel)
     thread.start()
     try:
-        assert server.sent.wait(2) and entered.wait(2)
+        assert server.sent.wait(HANG_TIMEOUT) and entered.wait(HANG_TIMEOUT)
         if phase == "prefix":
-            progress.wait(0.5)
+            assert progress.wait(HANG_TIMEOUT)
         cancel.set()
-        assert finished.wait(1), "cancel stayed inside a blocking HTTP read"
+        assert finished.wait(HANG_TIMEOUT), "cancel stayed inside a blocking HTTP read"
         assert not server.release.is_set()
         assert len(errors) == 1 and isinstance(errors[0], vd.DownloadCancelled)
-        assert server.peer_closed.wait(1), "retained traceback kept the transport open"
+        assert server.peer_closed.wait(HANG_TIMEOUT), "retained traceback kept the transport open"
         assert not dest.exists()
         if phase == "prefix":
             assert vd.part_path(dest).read_bytes() == b"d"
         assert all(b"verified_download_context" not in req.lower() for req in server.requests)
     finally:
         server.close()
-        thread.join(2)
+        thread.join(HANG_TIMEOUT)
         assert not thread.is_alive()
 
 
-def test_redirect_preserves_cancellation_on_the_next_request(tmp_path):
+def test_redirect_preserves_cancellation_on_the_next_request(tmp_path, monkeypatch):
     def redirect(server, conn):
         conn.sendall(b"HTTP/1.1 302 Found\r\nLocation: /next\r\nContent-Length: 0\r\n\r\n")
 
@@ -156,38 +179,54 @@ def test_redirect_preserves_cancellation_on_the_next_request(tmp_path):
 
     def download():
         try:
-            _get(server.url, tmp_path / "file", cancel_event=cancel, timeout=3)
+            _get(server.url, tmp_path / "file", cancel_event=cancel, timeout=HANG_TIMEOUT)
         except Exception as exc:
             errors.append(exc)
 
     thread = threading.Thread(target=download, daemon=True)
+    _watch_cancel_poll(monkeypatch, thread, cancel)
     thread.start()
     try:
-        assert server.sent.wait(2)
+        assert server.sent.wait(HANG_TIMEOUT)
         cancel.set()
-        thread.join(1)
+        thread.join(HANG_TIMEOUT)
         assert not thread.is_alive(), "redirect lost its cancellation context"
         assert len(errors) == 1 and isinstance(errors[0], vd.DownloadCancelled)
-        assert server.peer_closed.wait(1)
+        assert server.peer_closed.wait(HANG_TIMEOUT)
         assert len(server.requests) == 2
     finally:
         server.close()
-        thread.join(2)
+        thread.join(HANG_TIMEOUT)
         assert not thread.is_alive()
 
 
-def test_polling_does_not_turn_timeout_into_a_total_transfer_deadline(tmp_path):
-    def paced(server, conn):
-        conn.sendall(b"HTTP/1.1 200 OK\r\nContent-Length: 4\r\n\r\n")
-        for byte in b"data":
-            time.sleep(0.16)
-            conn.sendall(bytes([byte]))
+def test_polling_does_not_turn_timeout_into_a_total_transfer_deadline(tmp_path, monkeypatch):
+    headers = b"HTTP/1.1 200 OK\r\nContent-Length: 4\r\n\r\n"
+    server = _Server([lambda _, conn: conn.sendall(headers + b"data")])
+    clock = ManualClock()
+    received = 0
+    recv = socket.socket.recv_into
 
-    server = _Server([paced])
+    def paced(sock, buffer, *args, **kwargs):
+        nonlocal received
+        if sock.getpeername() != server.server.server_address:
+            return recv(sock, buffer, *args, **kwargs)
+        # Force separate real reads, regardless of TCP coalescing. Each byte
+        # arrives inside the idle timeout but the four together exceed it.
+        size = len(headers) - received if received < len(headers) else 1
+        count = recv(sock, buffer, min(size, len(buffer)))
+        received += count
+        if received > len(headers):
+            clock.sleep(0.2)
+        return count
+
+    monkeypatch.setattr(vd, "time", clock)
+    monkeypatch.setattr(socket.socket, "recv_into", paced)
     try:
         dest = tmp_path / "file"
         _get(server.url, dest, timeout=0.5)
         assert dest.read_bytes() == b"data"
+        assert clock.monotonic() > 0.5
     finally:
         server.close()
 
@@ -208,19 +247,40 @@ def test_timeout_disposes_transport_even_with_retained_exception(tmp_path, monke
 
     monkeypatch.setattr(http.client.HTTPResponse, "begin", track_response)
     server = _Server([_stall(initial)])
+    clock = ManualClock()
+    recv = socket.socket.recv_into
+    received = 0
+
+    def tick_idle(sock, buffer, *args, **kwargs):
+        nonlocal received
+        if sock.getpeername() != server.server.server_address:
+            return recv(sock, buffer, *args, **kwargs)
+        try:
+            count = recv(sock, buffer, *args, **kwargs)
+            received += count
+            return count
+        except socket.timeout:
+            if received == len(initial):
+                clock.sleep(sock.gettimeout())
+                assert clock.monotonic() <= 0.250001, "reader ignored its idle deadline"
+            raise
+
+    monkeypatch.setattr(vd, "time", clock)
+    monkeypatch.setattr(socket.socket, "recv_into", tick_idle)
     try:
-        with pytest.raises(vd.DownloadError) as error:
+        with pytest.raises(vd.DownloadError, match="timed out waiting for download bytes") as error:
             _get(server.url, tmp_path / "file", timeout=0.25)
+        assert clock.monotonic() == pytest.approx(0.25)
         assert error.value is not None  # Keep the entire exception chain alive.
         assert not server.release.is_set()
-        assert server.peer_closed.wait(1)
+        assert server.peer_closed.wait(HANG_TIMEOUT)
         assert responses and all(response.closed for response in responses)
         assert not (tmp_path / "file").exists()
     finally:
         server.close()
 
 
-def test_received_prefix_is_resumed_after_cancel(tmp_path):
+def test_received_prefix_is_resumed_after_cancel(tmp_path, monkeypatch):
     def remainder(server, conn):
         conn.sendall(b"HTTP/1.1 206 Partial Content\r\nContent-Length: 3\r\n"
                      b"Content-Range: bytes 1-3/4\r\n\r\nata")
@@ -233,32 +293,33 @@ def test_received_prefix_is_resumed_after_cancel(tmp_path):
 
     def download():
         try:
-            _get(server.url, dest, cancel_event=cancel, timeout=3,
+            _get(server.url, dest, cancel_event=cancel, timeout=HANG_TIMEOUT,
                  progress_cb=lambda *_: progress.set())
         except Exception as exc:
             errors.append(exc)
 
     thread = threading.Thread(target=download, daemon=True)
+    _watch_cancel_poll(monkeypatch, thread, cancel)
     thread.start()
     try:
-        assert progress.wait(2), "available prefix was held inside a full-chunk read"
+        assert progress.wait(HANG_TIMEOUT), "available prefix was held inside a full-chunk read"
         cancel.set()
-        thread.join(1)
+        thread.join(HANG_TIMEOUT)
         assert not thread.is_alive()
         assert len(errors) == 1 and isinstance(errors[0], vd.DownloadCancelled)
         assert vd.part_path(dest).read_bytes() == b"d" and not dest.exists()
-        _get(server.url, dest, timeout=1)
+        _get(server.url, dest, timeout=HANG_TIMEOUT)
         assert b"Range: bytes=1-\r\n" in server.requests[1]
         assert dest.read_bytes() == b"data"
         assert not vd.part_path(dest).exists()
     finally:
         cancel.set()
         server.close()
-        thread.join(2)
+        thread.join(HANG_TIMEOUT)
         assert not thread.is_alive()
 
 
-def test_concurrent_requests_do_not_share_cancellation(tmp_path):
+def test_concurrent_requests_do_not_share_cancellation(tmp_path, monkeypatch):
     stalled = _Server([_stall(b"HTTP/1.1 20")])
     successful = _Server([lambda s, c: c.sendall(
         b"HTTP/1.1 200 OK\r\nContent-Length: 4\r\n\r\ndata")])
@@ -267,27 +328,28 @@ def test_concurrent_requests_do_not_share_cancellation(tmp_path):
 
     def download():
         try:
-            _get(stalled.url, tmp_path / "cancelled", timeout=3, cancel_event=cancel)
+            _get(stalled.url, tmp_path / "cancelled", timeout=HANG_TIMEOUT, cancel_event=cancel)
         except Exception as exc:
             errors.append(exc)
 
     thread = threading.Thread(target=download, daemon=True)
+    _watch_cancel_poll(monkeypatch, thread, cancel)
     thread.start()
     try:
-        assert stalled.sent.wait(2)
-        _get(successful.url, tmp_path / "complete", timeout=1)
+        assert stalled.sent.wait(HANG_TIMEOUT)
+        _get(successful.url, tmp_path / "complete", timeout=HANG_TIMEOUT)
         assert (tmp_path / "complete").read_bytes() == b"data"
         assert thread.is_alive()
         cancel.set()
-        thread.join(1)
+        thread.join(HANG_TIMEOUT)
         assert not thread.is_alive()
         assert len(errors) == 1 and isinstance(errors[0], vd.DownloadCancelled)
-        assert stalled.peer_closed.wait(1)
+        assert stalled.peer_closed.wait(HANG_TIMEOUT)
     finally:
         cancel.set()
         stalled.close()
         successful.close()
-        thread.join(2)
+        thread.join(HANG_TIMEOUT)
         assert not thread.is_alive()
 
 
@@ -347,29 +409,30 @@ def test_connect_retains_tls_timeout_auth_and_hostname_validation(
 
             def download():
                 try:
-                    _get(f"https://{hostname}/file", dest, timeout=1.5, cancel_event=cancel)
+                    _get(f"https://{hostname}/file", dest, timeout=HANG_TIMEOUT, cancel_event=cancel)
                 except Exception as exc:
                     errors.append(exc)
 
             thread = threading.Thread(target=download, daemon=True)
+            _watch_cancel_poll(monkeypatch, thread, cancel)
             thread.start()
-            assert server.sent.wait(2)
+            assert server.sent.wait(HANG_TIMEOUT)
             cancel.set()
-            thread.join(1)
+            thread.join(HANG_TIMEOUT)
             assert not thread.is_alive()
             assert len(errors) == 1 and isinstance(errors[0], vd.DownloadCancelled)
-            assert server.peer_closed.wait(1)
+            assert server.peer_closed.wait(HANG_TIMEOUT)
             assert not dest.exists()
         elif hostname == "download.example":
-            _get(f"https://{hostname}/file", dest, timeout=1.5)
+            _get(f"https://{hostname}/file", dest, timeout=HANG_TIMEOUT)
             assert dest.read_bytes() == b"data"
             assert b"Proxy-Authorization:" not in tunneled[0]
         else:
             with pytest.raises(vd.DownloadError) as error:
-                _get(f"https://{hostname}/file", dest, timeout=1.5)
+                _get(f"https://{hostname}/file", dest, timeout=HANG_TIMEOUT)
             assert "CERTIFICATE_VERIFY_FAILED" in str(error.value)
             assert not dest.exists()
-        assert timeouts == [1.5]
+        assert timeouts == [HANG_TIMEOUT]
         assert server.requests[0].startswith(f"CONNECT {hostname}:443 HTTP/".encode())
         assert b"Proxy-Authorization: Basic " in server.requests[0]
         assert b"verified_download_context" not in server.requests[0].lower()
@@ -377,7 +440,7 @@ def test_connect_retains_tls_timeout_auth_and_hostname_validation(
         cancel.set()
         server.close()
         if thread is not None:
-            thread.join(2)
+            thread.join(HANG_TIMEOUT)
             assert not thread.is_alive()
 
 

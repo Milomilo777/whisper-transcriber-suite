@@ -6,13 +6,13 @@ comparison flow; the App-level glue below had no direct coverage.
 from __future__ import annotations
 
 import threading
-import time
 from types import SimpleNamespace
 
 from app import app as app_module
 from core import _checkpoint
 from core.media_audio import repair_identity
 from core.task import TranscriptionTask
+from tests.timing import HANG_TIMEOUT
 
 
 def _fake_app_for_repair(queue: list, workers: list | None = None) -> SimpleNamespace:
@@ -166,16 +166,18 @@ class TestEngineProbeSupersede:
     def test_superseded_probe_never_delivers(self, monkeypatch):
         from core.backends import availability as eng
 
-        delivered = []
-        gate = threading.Event()
+        first_started = threading.Event()
+        second_started = threading.Event()
+        probes = []
 
         def fake_isolated(value, cfg, *, current=None):
             assert current is not None
-            first = current()
-            gate.set()
-            deadline = time.monotonic() + 5
-            while current() is first and time.monotonic() < deadline:
-                time.sleep(0.01)
+            probes.append(threading.current_thread())
+            if not first_started.is_set():
+                first_started.set()
+                assert second_started.wait(HANG_TIMEOUT)
+            else:
+                second_started.set()
             return eng.EngineStatus(value, True, "")
 
         monkeypatch.setattr(eng, "isolated_engine_status", fake_isolated)
@@ -189,12 +191,13 @@ class TestEngineProbeSupersede:
         app_module.App.probe_engine_status(
             app, "faster_whisper", lambda st: first_results.append(st))
         first_ticket = app._engine_probe_ticket
-        assert gate.wait(5)
+        assert first_started.wait(HANG_TIMEOUT)
         app_module.App.probe_engine_status(
             app, "faster_whisper", lambda st: second_results.append(st))
         assert app._engine_probe_ticket is not first_ticket
-        deadline = time.monotonic() + 10
-        while not second_results and time.monotonic() < deadline:
-            time.sleep(0.02)
+        assert second_started.wait(HANG_TIMEOUT)
+        for probe in probes:
+            probe.join(HANG_TIMEOUT)
+            assert not probe.is_alive()
         assert first_results == [], "a superseded probe delivered its result"
         assert second_results and second_results[0].ready is True

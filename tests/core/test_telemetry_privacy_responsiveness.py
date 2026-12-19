@@ -3,13 +3,13 @@ from __future__ import annotations
 
 import json
 import threading
-import time
 from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
 
 from core import config, diagnostic, stats
+from tests.timing import HANG_TIMEOUT
 
 
 @pytest.fixture(autouse=True)
@@ -19,7 +19,26 @@ def isolated(tmp_path, monkeypatch):
     yield
     done = getattr(stats, "_ERASURE_DONE", None)
     if done is not None:
-        assert done.wait(3), "Owned erasure worker did not finish before profile teardown"
+        assert done.wait(HANG_TIMEOUT), "Owned erasure worker did not finish before profile teardown"
+
+
+@pytest.fixture
+def join_workers(monkeypatch):
+    """Check for absent sends only after the real workers have returned."""
+    threads = []
+
+    def tracked(*args, **kwargs):
+        thread = threading.Thread(*args, **kwargs)
+        threads.append(thread)
+        return thread
+
+    def join():
+        for thread in threads:
+            thread.join(HANG_TIMEOUT)
+            assert not thread.is_alive()
+
+    monkeypatch.setattr(stats, "threading", SimpleNamespace(Thread=tracked, Event=threading.Event))
+    return join
 
 
 def test_opt_out_returns_while_actual_sender_is_blocked(monkeypatch):
@@ -28,46 +47,52 @@ def test_opt_out_returns_while_actual_sender_is_blocked(monkeypatch):
 
     def blocked(*args):
         entered.set()
-        release.wait(1.0)
+        release.wait(HANG_TIMEOUT)
         finished.set()
 
     monkeypatch.setattr(stats, "_post", blocked)
     row = stats.build_stats_payload(model="base", language="en", audio_duration=1,
                                     transcription_time=1, status="finished")
     assert stats.post_stats_async(cfg, row)
-    assert entered.wait(2)
+    assert entered.wait(HANG_TIMEOUT)
     try:
-        assert stats._ERROR_LOCK.acquire(timeout=0.1), "The network request holds the local-state lock"
+        assert stats._ERROR_LOCK.acquire(blocking=False), "The network request holds the local-state lock"
         stats._ERROR_LOCK.release()
         cfg["telemetry_opt_in"] = False
-        start = time.monotonic()
         stats.forget_install_id(cfg)
-        assert time.monotonic() - start < 0.2, "Opt-out waited for an in-flight HTTP request"
+        assert not finished.is_set(), "Opt-out waited for an in-flight HTTP request"
     finally:
         release.set()
-        assert finished.wait(2)
+        assert finished.wait(HANG_TIMEOUT)
 
 
 def test_disk_erasure_runs_off_the_caller_thread(monkeypatch, tmp_path):
     rate = tmp_path / "telemetry-errors.json"
     rate.write_text("{}", encoding="utf-8")
     main = threading.get_ident()
+    entered, release, finished = threading.Event(), threading.Event(), threading.Event()
     called = []
     original = Path.unlink
 
     def slow_unlink(path, *args, **kwargs):
         if path == rate:
             called.append(threading.get_ident())
-            time.sleep(0.3)
+            entered.set()
+            if threading.get_ident() != main:
+                release.wait(HANG_TIMEOUT)
+            finished.set()
         return original(path, *args, **kwargs)
 
     monkeypatch.setattr(Path, "unlink", slow_unlink)
-    start = time.monotonic()
-    stats.forget_install_id({"telemetry_opt_in": False})
-    assert time.monotonic() - start < 0.2, "The caller performed disk erasure"
+    try:
+        stats.forget_install_id({"telemetry_opt_in": False})
+        assert entered.wait(HANG_TIMEOUT)
+        assert not finished.is_set(), "The caller waited for disk erasure"
+    finally:
+        release.set()
     done = getattr(stats, "_ERASURE_DONE", None)
     if done is not None:
-        assert done.wait(2)
+        assert done.wait(HANG_TIMEOUT)
     assert called and all(identity != main for identity in called)
     assert not rate.exists()
 
@@ -78,7 +103,7 @@ def test_opt_out_erases_previously_collected_diagnostics(tmp_path):
     stats.forget_install_id({"telemetry_opt_in": False})
     done = getattr(stats, "_ERASURE_DONE", None)
     if done is not None:
-        assert done.wait(2)
+        assert done.wait(HANG_TIMEOUT)
     assert not path.exists()
 
 
@@ -114,7 +139,7 @@ def test_quoted_title_property():
     check()
 
 
-def test_saved_opt_out_blocks_another_stale_config_copy(monkeypatch, tmp_path):
+def test_saved_opt_out_blocks_another_stale_config_copy(monkeypatch, tmp_path, join_workers):
     (tmp_path / "config.json").write_text(json.dumps({"telemetry_opt_in": False}), encoding="utf-8")
     calls, finished = [], threading.Event()
 
@@ -127,7 +152,8 @@ def test_saved_opt_out_blocks_another_stale_config_copy(monkeypatch, tmp_path):
     row = stats.build_stats_payload(model="base", language="en", audio_duration=1,
                                     transcription_time=1, status="finished")
     stats.post_stats_async(cfg, row)
-    assert not finished.wait(0.2)
+    join_workers()
+    assert not finished.is_set()
     assert calls == []
 
 
@@ -142,7 +168,7 @@ def test_failed_diagnostic_send_does_not_claim_nothing_was_lost(monkeypatch):
     assert shown and "Nothing was lost" not in shown[0]
 
 
-def test_cancelled_reservation_never_reaches_the_network(monkeypatch):
+def test_cancelled_reservation_never_reaches_the_network(monkeypatch, join_workers):
     entered, release, finished = threading.Event(), threading.Event(), threading.Event()
     calls = []
     cfg = {"telemetry_opt_in": True, "telemetry_notice_version": 2, "stats_url": "https://example.invalid/v1/runs",
@@ -150,7 +176,7 @@ def test_cancelled_reservation_never_reaches_the_network(monkeypatch):
 
     def reserve(row, *args):
         entered.set()
-        assert release.wait(2)
+        assert release.wait(HANG_TIMEOUT)
         finished.set()
         return row
 
@@ -159,20 +185,24 @@ def test_cancelled_reservation_never_reaches_the_network(monkeypatch):
     row = stats.build_stats_payload(model="base", language="en", audio_duration=0,
                                     transcription_time=0, status="error")
     assert stats.post_stats_async(cfg, row)
-    assert entered.wait(2)
+    assert entered.wait(HANG_TIMEOUT)
     try:
         cfg["telemetry_opt_in"] = False
         stats.forget_install_id(cfg)
         cfg["telemetry_opt_in"] = True  # Even a quick re-enable cannot revive it.
     finally:
         release.set()
-    assert finished.wait(2)
-    assert stats._ERASURE_DONE.wait(2)
+    assert finished.wait(HANG_TIMEOUT)
+    assert stats._ERASURE_DONE.wait(HANG_TIMEOUT)
+    join_workers()
     assert calls == []
 
 
-def test_reenable_waits_for_old_cleanup_before_new_state(monkeypatch, tmp_path):
+@pytest.mark.parametrize("expires", [False, True])
+def test_reenable_waits_for_old_cleanup_before_new_state(monkeypatch, tmp_path, join_workers, expires):
     entered, release, sent = threading.Event(), threading.Event(), threading.Event()
+    order = []
+    observed = threading.Event()
     path = tmp_path / "diagnostics.jsonl"
     path.write_text("old", encoding="utf-8")
     original = Path.unlink
@@ -180,24 +210,47 @@ def test_reenable_waits_for_old_cleanup_before_new_state(monkeypatch, tmp_path):
     def blocked(path_arg, *args, **kwargs):
         if path_arg == path:
             entered.set()
-            assert release.wait(2)
+            assert release.wait(HANG_TIMEOUT)
         return original(path_arg, *args, **kwargs)
 
+    def posted(*args):
+        order.append(("post", stats._ERASURE_DONE.is_set()))
+        sent.set()
+
     monkeypatch.setattr(Path, "unlink", blocked)
-    monkeypatch.setattr(stats, "_post", lambda *args: sent.set())
+    monkeypatch.setattr(stats, "_post", posted)
     cfg = {"telemetry_opt_in": False, "telemetry_notice_version": 2, "stats_url": "https://example.invalid/v1/runs"}
     stats.forget_install_id(cfg)
-    assert entered.wait(2)
+    assert entered.wait(HANG_TIMEOUT)
     try:
+        wait = stats._ERASURE_DONE.wait
+
+        def observe_wait(timeout=None):
+            # Release from the sender so scheduling the test thread cannot
+            # consume the real sender's five-second erasure budget.
+            order.append(("wait", stats._ERASURE_DONE.is_set(), timeout))
+            observed.set()
+            if expires:
+                return False
+            release.set()
+            return wait(HANG_TIMEOUT)
+
+        monkeypatch.setattr(stats._ERASURE_DONE, "wait", observe_wait)
         cfg["telemetry_opt_in"] = True
         assert not stats.diagnostics_enabled(cfg)
         row = stats.build_stats_payload(model="base", language="en", audio_duration=1,
                                         transcription_time=1, status="finished")
         assert stats.post_stats_async(cfg, row)
-        assert not sent.wait(0.1)
+        assert observed.wait(HANG_TIMEOUT)
+        if not expires:
+            assert sent.wait(HANG_TIMEOUT)
     finally:
         release.set()
-    assert sent.wait(2)
+        monkeypatch.setattr(stats._ERASURE_DONE, "wait", wait)
+        assert wait(HANG_TIMEOUT)
+        join_workers()
+    assert order == [("wait", False, 5.0)] + ([] if expires else [("post", True)])
+    assert sent.is_set() is not expires
     assert stats.diagnostics_enabled(cfg)
     diagnostic.remember("new technical excerpt")
     assert "new technical excerpt" in path.read_text(encoding="utf-8")
@@ -215,11 +268,11 @@ def test_erasure_io_failure_does_not_poison_next_cleanup(monkeypatch, tmp_path):
 
     monkeypatch.setattr(Path, "unlink", denied)
     stats.forget_install_id({"telemetry_opt_in": False})
-    assert stats._ERASURE_DONE.wait(2)
+    assert stats._ERASURE_DONE.wait(HANG_TIMEOUT)
     assert path.exists()
     monkeypatch.setattr(Path, "unlink", original)
     stats.forget_install_id({"telemetry_opt_in": False})
-    assert stats._ERASURE_DONE.wait(2)
+    assert stats._ERASURE_DONE.wait(HANG_TIMEOUT)
     assert not path.exists()
 
 
@@ -239,40 +292,31 @@ def test_filter_preserves_technical_codes_but_removes_unclosed_quotes():
 
 
 @pytest.mark.parametrize("reenable", [False, True])
-def test_opt_out_during_final_disk_read_invalidates_send(monkeypatch, reenable):
+def test_opt_out_during_final_disk_read_invalidates_send(monkeypatch, reenable, join_workers):
     entered, release = threading.Event(), threading.Event()
-    calls, threads = [], []
-    original = threading.Thread
+    calls = []
     reads = 0
-
-    def tracked(*args, **kwargs):
-        thread = original(*args, **kwargs)
-        threads.append(thread)
-        return thread
 
     def consent(path):
         nonlocal reads
         reads += 1
         if reads == 2:
             entered.set()
-            assert release.wait(2)
+            assert release.wait(HANG_TIMEOUT)
         return True
 
-    monkeypatch.setattr(stats.threading, "Thread", tracked)
     monkeypatch.setattr(stats, "_saved_consent_allows", consent)
     monkeypatch.setattr(stats, "_post", lambda *args: calls.append(args))
     cfg = {"telemetry_opt_in": True, "telemetry_notice_version": 2, "stats_url": "https://example.invalid/v1/runs"}
     row = stats.build_stats_payload(model="base", language="en", audio_duration=1,
                                     transcription_time=1, status="finished")
     assert stats.post_stats_async(cfg, row)
-    assert entered.wait(2)
+    assert entered.wait(HANG_TIMEOUT)
     try:
         cfg["telemetry_opt_in"] = False
         stats.forget_install_id(cfg)
         cfg["telemetry_opt_in"] = reenable
     finally:
         release.set()
-    for thread in threads:
-        thread.join(2)
-        assert not thread.is_alive()
+    join_workers()
     assert calls == []

@@ -28,6 +28,7 @@ import pytest
 
 from app import i18n
 from tests.app.i18n_walk import is_pseudo_marked
+from tests.timing import HANG_TIMEOUT
 
 FIXTURE =Path(__file__).resolve().parent.parent / "fixtures" / "i18n" / "i18n_wave_5_en.json"
 SENTINEL = FIXTURE.parent / "CAPTURE_WAVE_5"
@@ -508,8 +509,8 @@ def capture_tk(mp: pytest.MonkeyPatch) -> dict[str, Any]:
 
         mp.setattr(offline, "self_test", _self_test_fails)
         win.verify()
-        deadline = time.time() + 10
-        while not posted and time.time() < deadline:
+        deadline = time.monotonic() + HANG_TIMEOUT
+        while not posted and time.monotonic() < deadline:
             time.sleep(0.02)
         assert posted, "verification did not post its result"
         for fn in posted:
@@ -525,8 +526,8 @@ def capture_tk(mp: pytest.MonkeyPatch) -> dict[str, Any]:
         bar.show(before=frame)
         # The bar polls on a thread and lands via post_to_main (as the
         # verify window above): drain the landing before reading texts.
-        deadline = time.time() + 10
-        while not posted and time.time() < deadline:
+        deadline = time.monotonic() + HANG_TIMEOUT
+        while not posted and time.monotonic() < deadline:
             time.sleep(0.02)
         for fn in posted:
             fn()

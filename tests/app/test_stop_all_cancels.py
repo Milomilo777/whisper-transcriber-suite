@@ -20,6 +20,7 @@ import pytest
 
 from app.services import transcription_service as ts_mod
 from app.services.transcription_service import TranscriptionService, task_correlation_id
+from tests.timing import HANG_TIMEOUT
 
 
 class _Task:
@@ -41,7 +42,7 @@ class _Proc:
         return None if self.alive else 0
 
     def wait(self, timeout: float | None = None) -> int:
-        assert self.shutdown.wait(10), "Worker did not receive shutdown"
+        assert self.shutdown.wait(HANG_TIMEOUT), "Worker did not receive shutdown"
         self.alive = False
         return 0
 
@@ -197,7 +198,7 @@ class _LateProc(_Proc):
     def wait(self, timeout: float | None = None) -> int:
         if not self.alive:
             return 0
-        assert self.shutdown.wait(5), "Worker did not receive shutdown"
+        assert self.shutdown.wait(HANG_TIMEOUT), "Worker did not receive shutdown"
         left = self.exit_after - self.waited
         if timeout is not None and timeout < left:
             self.waited += timeout

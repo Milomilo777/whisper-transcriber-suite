@@ -18,6 +18,7 @@ import pytest
 
 from core import failure_clue as clue, stats
 from tests.core.test_cuda_decode_recovery import Engine, OOM, decode, segment
+from tests.timing import HANG_TIMEOUT
 
 ROOT = Path(__file__).resolve().parents[2]
 NEW_FIELDS = set("run_id fingerprint top_frame shape_hash last_stage progress_pct elapsed_bucket recovered "
@@ -377,7 +378,7 @@ def test_post_gate_runs_limiter_off_thread_and_revalidates(monkeypatch, tmp_path
                                     transcription_time=0, status="error")
     row["private_extra"] = "private title"
     assert stats.post_stats_async(cfg, row)
-    assert ready.wait(5)
+    assert ready.wait(HANG_TIMEOUT)
     assert len(calls) == 1 and calls[0]["session_error_bucket"] == "1"
     assert_closed(calls[0])
 
@@ -454,7 +455,7 @@ def test_rate_limit_survives_real_process_restarts(tmp_path):
               "print('sent' if limit_error_row(row,'install',path=Path(sys.argv[1]),now=1000) else 'dropped')")
     for index in range(6):
         result = subprocess.run([sys.executable, "-c", script, str(path), f"{index:012x}"],
-                                cwd=ROOT, capture_output=True, text=True, timeout=20, check=True)
+                                cwd=ROOT, capture_output=True, text=True, timeout=HANG_TIMEOUT, check=True)
         assert result.stdout.strip() == ("sent" if index < 5 else "dropped")
     assert len(json.loads(path.read_text())["sent"]) == 5
 

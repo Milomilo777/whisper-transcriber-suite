@@ -10,6 +10,7 @@ import pytest
 
 from app.widgets import live_tab
 from core import live
+from tests.timing import HANG_TIMEOUT
 
 
 def make_session(tmp_path, transcribe):
@@ -239,7 +240,7 @@ def test_save_during_initial_chunk_write_survives_the_later_writer(tmp_path, mon
 
     def pause_writer(target, pcm, rate):
         opened.set()
-        assert resume_writer.wait(10), "chunk writer was not released"
+        assert resume_writer.wait(HANG_TIMEOUT), "chunk writer was not released"
         write(target, pcm, rate)
 
     def choose(**kwargs):
@@ -258,16 +259,16 @@ def test_save_during_initial_chunk_write_survives_the_later_writer(tmp_path, mon
     with ThreadPoolExecutor(max_workers=2) as pool:
         consumer = pool.submit(session._consume_one, (1, b"\x01\x00" * 512, 0.0, 16000))
         try:
-            assert opened.wait(10)
+            assert opened.wait(HANG_TIMEOUT)
             saver = pool.submit(save)
-            assert dialog_ready.wait(10)
+            assert dialog_ready.wait(HANG_TIMEOUT)
             # If Save finishes while initialization is paused, the old writer
             # must still never replace that completed result afterward.
             save_done.wait(0.2)
         finally:
             resume_writer.set()
-        consumer.result(timeout=10)
-        assert saver.result(timeout=10) is True
+        consumer.result(timeout=HANG_TIMEOUT)
+        assert saver.result(timeout=HANG_TIMEOUT) is True
     assert paths[0].read_text(encoding="utf-8") == app.live_lines[0] + "\n"
     session.finish_recording()
     assert paths[0].read_text(encoding="utf-8") == app.live_lines[0] + "\n"
@@ -283,7 +284,7 @@ def test_save_waits_for_own_chunk_but_rejects_peer_edit(tmp_path, monkeypatch, p
 
     def decode(path):
         decoding.set()
-        assert finish.wait(10)
+        assert finish.wait(HANG_TIMEOUT)
         return ""
 
     session = make_session(tmp_path, decode)
@@ -298,17 +299,17 @@ def test_save_waits_for_own_chunk_but_rejects_peer_edit(tmp_path, monkeypatch, p
     def creating(*args, **kwargs):
         result = create(*args, **kwargs)
         writing.set()
-        assert resume.wait(10)
+        assert resume.wait(HANG_TIMEOUT)
         return result
 
     def paused(output, pcm, rate):
         writing.set()
-        assert resume.wait(10)
+        assert resume.wait(HANG_TIMEOUT)
         write(output, pcm, rate)
 
     def wait_for_writer(app, path):
         resume.set()
-        assert decoding.wait(10)
+        assert decoding.wait(HANG_TIMEOUT)
         if peer:
             before = target.stat()
             changed = target.read_bytes()[:-1] + b"!"
@@ -326,7 +327,7 @@ def test_save_waits_for_own_chunk_but_rejects_peer_edit(tmp_path, monkeypatch, p
     with ThreadPoolExecutor(max_workers=1) as pool:
         consumer = pool.submit(session._consume_one, (1, b"\x01\x00" * 512, 0.0, 16000))
         try:
-            assert writing.wait(10)
+            assert writing.wait(HANG_TIMEOUT)
             target, = Path(session.work_dir).glob("chunk-*.wav")
             if phase == "alias":
                 alias = tmp_path / "linked.txt"
@@ -344,7 +345,7 @@ def test_save_waits_for_own_chunk_but_rejects_peer_edit(tmp_path, monkeypatch, p
         finally:
             resume.set()
             finish.set()
-        consumer.result(timeout=10)
+        consumer.result(timeout=HANG_TIMEOUT)
     assert bool(errors) is peer
     assert live_tab.has_unsaved_transcript(app) is peer
     if peer:

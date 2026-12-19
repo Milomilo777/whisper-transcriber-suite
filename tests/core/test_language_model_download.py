@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import json
 import threading
+import time
 import types
 from dataclasses import dataclass
 from pathlib import Path
@@ -21,6 +22,7 @@ from core import language_models as lm
 from core import transcriber as tr
 from core.server import httpd
 from tests.core.test_server_security import _RunningServer, _request
+from tests.timing import HANG_TIMEOUT
 
 FA = lm.LANGUAGE_MODELS["fa"]
 ZH = lm.LANGUAGE_MODELS["zh"]
@@ -258,7 +260,8 @@ def test_the_override_is_per_thread(engine_env):
 # --- the download ------------------------------------------------------------------------------
 
 def _wait_done(language: str) -> dict[str, Any]:
-    for _ in range(200):
+    deadline = time.monotonic() + HANG_TIMEOUT
+    while time.monotonic() < deadline:
         state = fetch.status(language)
         if state and state["state"] != "downloading":
             return state
@@ -305,11 +308,13 @@ def test_a_whisper_row_downloads_into_its_folder_without_switching_the_desktop(w
 
     calls: list[dict[str, Any]] = []
     gate = threading.Event()
+    progressed = threading.Event()
 
     def fake_ensure(cfg, status_cb=None, progress_cb=None, cancel_event=None):
         calls.append(cfg)
         progress_cb({"phase": "download", "percent": 40})
-        gate.wait(5)
+        progressed.set()
+        assert gate.wait(HANG_TIMEOUT)
         folder = Path(cfg["model_path"])
         folder.mkdir(parents=True)
         (folder / "model.bin").write_bytes(b"w")
@@ -318,13 +323,12 @@ def test_a_whisper_row_downloads_into_its_folder_without_switching_the_desktop(w
     monkeypatch.setattr(mm, "ensure_model", fake_ensure)
     before = dict(whisper_cfg)
     assert fetch.start("zh", whisper_cfg)[0] == "started"
-    assert fetch.start("de", whisper_cfg)[0] == "busy"  # one download at a time
-    for _ in range(100):
-        if (fetch.status("zh") or {}).get("percent") == 40:
-            break
-        threading.Event().wait(0.02)
-    assert fetch.status("zh")["percent"] == 40
-    gate.set()
+    try:
+        assert fetch.start("de", whisper_cfg)[0] == "busy"  # one download at a time
+        assert progressed.wait(HANG_TIMEOUT)
+        assert fetch.status("zh")["percent"] == 40
+    finally:
+        gate.set()
     assert _wait_done("zh")["state"] == "done"
     assert calls[0]["model_path"] == lm.whisper_model_folder(whisper_cfg, ZH)
     assert calls[0]["model"]["name"]
@@ -480,10 +484,12 @@ def test_the_page_asks_and_options_report_progress_then_ready(tmp_path, whisper_
     import core.model_manager as mm
 
     gate = threading.Event()
+    progressed = threading.Event()
 
     def fake_ensure(cfg, status_cb=None, progress_cb=None, cancel_event=None):
         progress_cb({"phase": "download", "percent": 12})
-        gate.wait(5)
+        progressed.set()
+        assert gate.wait(HANG_TIMEOUT)
         folder = Path(cfg["model_path"])
         folder.mkdir(parents=True)
         (folder / "model.bin").write_bytes(b"w")
@@ -496,16 +502,15 @@ def test_the_page_asks_and_options_report_progress_then_ready(tmp_path, whisper_
         assert note["state"] == "missing" and note["size_gb"] == round(ZH.size_gb, 1)
         status, raw = _request(srv, "POST", "/api/language-models/zh/download", b"")
         assert status == 202 and json.loads(raw)["outcome"] == "started"
-        status, raw = _request(srv, "POST", "/api/language-models/de/download", b"")
-        assert status == 409 and json.loads(raw)["outcome"] == "busy"
-        for _ in range(100):
+        try:
+            status, raw = _request(srv, "POST", "/api/language-models/de/download", b"")
+            assert status == 409 and json.loads(raw)["outcome"] == "busy"
+            assert progressed.wait(HANG_TIMEOUT)
             _s, raw = _request(srv, "GET", "/api/options")
             note = json.loads(raw)["language_models"]["zh"]
-            if note.get("percent") == 12:
-                break
-            threading.Event().wait(0.02)
-        assert note["state"] == "downloading" and note["percent"] == 12
-        gate.set()
+            assert note["state"] == "downloading" and note["percent"] == 12
+        finally:
+            gate.set()
         _wait_done("zh")
         _s, raw = _request(srv, "GET", "/api/options")
         note = json.loads(raw)["language_models"]["zh"]

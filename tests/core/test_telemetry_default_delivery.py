@@ -12,6 +12,7 @@ from app import observability
 from app.widgets import update_bar
 from app.services import telemetry_notice
 from core import config, stats
+from tests.timing import HANG_TIMEOUT
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -36,7 +37,7 @@ def test_saved_enabled_profile_does_not_need_marker(tmp_path):
 
 
 def test_diagnostics_do_not_depend_on_marker_but_still_wait_for_erasure():
-    assert stats._ERASURE_DONE.wait(2)
+    assert stats._ERASURE_DONE.wait(HANG_TIMEOUT)
     assert stats.diagnostics_enabled({"telemetry_opt_in": True})
     assert not stats.diagnostics_enabled({"telemetry_opt_in": False})
 

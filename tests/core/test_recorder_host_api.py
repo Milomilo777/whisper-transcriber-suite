@@ -9,6 +9,8 @@ import pytest
 
 from core import recorder as rec
 
+from tests.timing import HANG_TIMEOUT
+
 
 class DeviceBackend:
     """Device indices deliberately differ from reordered host indices."""
@@ -113,7 +115,7 @@ def _assert_refused_without_mutation(tmp_path, backend, index):
         error = exc
     finally:
         if recorder._thread is not None:
-            recorder._thread.join(timeout=2)
+            recorder._thread.join(timeout=HANG_TIMEOUT)
         before_stop = output.read_bytes()
         recorder.stop()
         first_stop = output.read_bytes()
@@ -211,7 +213,7 @@ def test_supported_capture_preserves_negotiated_rate_and_live_tap(tmp_path, monk
     backend.recorder = recorder
     recorder.start()
     assert recorder._thread is not None
-    recorder._thread.join(timeout=2)
+    recorder._thread.join(timeout=HANG_TIMEOUT)
     recorder.stop()
     assert not recorder.is_running()
     assert recorder.last_error is None
@@ -242,7 +244,7 @@ def test_changed_system_default_cannot_switch_capture_or_native_rate_retry(tmp_p
     recorder = rec.Recorder(str(tmp_path / "pinned.wav"))
     backend.recorder = recorder
     recorder.start()
-    recorder._thread.join(timeout=2)
+    recorder._thread.join(timeout=HANG_TIMEOUT)
     recorder.stop()
     assert recorder.last_error is None
     assert [call["device"] for call in backend.opened] == [5, 5]
@@ -297,7 +299,7 @@ def test_start_rescans_missing_default_once(tmp_path, monkeypatch):
     backend.allow_stream = True
     take = backend.recorder = rec.Recorder(str(tmp_path / "take.wav"))
     take.start()
-    take._thread.join(timeout=2)
+    take._thread.join(timeout=HANG_TIMEOUT)
     take.stop()
     assert calls == ["term", "init"]
     assert [stream["device"] for stream in backend.opened] == [5]
@@ -317,12 +319,12 @@ def test_refresh_never_terminates_during_capture(tmp_path, monkeypatch, mode):
 
     def hold():
         entered.set()
-        release.wait(timeout=5)
+        release.wait(timeout=HANG_TIMEOUT)
 
     monkeypatch.setattr(take, f"_{mode}_loop", hold)
     take.start()
     try:
-        assert entered.wait(timeout=2)
+        assert entered.wait(timeout=HANG_TIMEOUT)
         take.stop(timeout=0)
         assert take.is_running()
         assert rec.rescan_mic_devices() is None
@@ -408,20 +410,20 @@ def test_refresh_button_runs_once_off_tk_and_publishes_on_tk(monkeypatch):
     def scan():
         worker.append(threading.current_thread())
         entered.set()
-        allow.wait(5)
+        allow.wait(HANG_TIMEOUT)
         return [rec.InputDevice(4, "USB Mic", 1, 48000, "MME")]
 
     monkeypatch.setattr(rec, "rescan_mic_devices", scan)
     try:
         live_tab._rescan_devices(app)
-        assert entered.wait(2)
+        assert entered.wait(HANG_TIMEOUT)
         assert worker[0] is not threading.current_thread()
         live_tab._rescan_devices(app)
         assert len(polls) == 1
         app.live_start_btn.configure.assert_called_with(state="disabled")
     finally:
         allow.set()
-    worker[0].join(2)
+    worker[0].join(HANG_TIMEOUT)
     app.live_device_combo.configure.assert_not_called()
     polls.pop()()
     assert app.live_device_map == {"4: USB Mic": 4}
@@ -459,7 +461,7 @@ def test_failed_stream_start_must_close_before_refresh(tmp_path, monkeypatch, cl
     monkeypatch.setattr(sys.modules["sounddevice"], "RawInputStream", lambda **kwargs: stream)
     take = rec.Recorder(str(tmp_path / "failed.wav"), device_index=5)
     take.start()
-    take._thread.join(timeout=2)
+    take._thread.join(timeout=HANG_TIMEOUT)
     take.stop()
     assert "Failed to start" in take.last_error
     rec.rescan_mic_devices()

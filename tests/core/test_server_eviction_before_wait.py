@@ -6,6 +6,8 @@ from pathlib import Path
 
 from tests.core.test_server_result_eviction import _Server, _multipart
 
+from tests.timing import HANG_TIMEOUT
+
 
 def test_eviction_before_wait_keeps_openai_reply(tmp_path, monkeypatch):
     evicted = []
@@ -16,7 +18,7 @@ def test_eviction_before_wait_keeps_openai_reply(tmp_path, monkeypatch):
         def enqueue_and_yield(jid):
             job = manager.get(jid)
             result = enqueue(jid)
-            deadline = time.monotonic() + 5
+            deadline = time.monotonic() + HANG_TIMEOUT
             while job.status == "queued" or job.status == "running":
                 if time.monotonic() > deadline:
                     raise TimeoutError("worker never finished")

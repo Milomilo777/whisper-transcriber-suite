@@ -17,6 +17,8 @@ import pytest
 
 from core import optional_deps
 
+from tests.timing import HANG_TIMEOUT
+
 DEAD = 4_000_001
 LIVE = 4_000_002
 
@@ -179,7 +181,7 @@ def test_the_sweep_is_started_off_the_ui_thread(monkeypatch: pytest.MonkeyPatch)
 
     optional_deps.start_leftover_sweep()
 
-    assert done.wait(10)
+    assert done.wait(HANG_TIMEOUT)
     assert ran and ran[0] != threading.main_thread().name
 
 
@@ -196,7 +198,7 @@ def test_a_failing_sweep_never_raises_into_the_start_up(
 
     optional_deps.start_leftover_sweep()
 
-    assert done.wait(10)
+    assert done.wait(HANG_TIMEOUT)
 
 
 # ------------------------------------- links: nothing outside the extras folder is touched

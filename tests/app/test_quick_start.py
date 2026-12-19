@@ -22,6 +22,7 @@ from core import hardware as hw
 from core import hub
 from core.model_manager import DEFAULT_MODEL_SLUG, MODEL_REGISTRY
 from tests.app.tk_pump import pump
+from tests.timing import HANG_TIMEOUT
 
 _CPU = hw.CudaStatus(usable=False, gpu_present=False)
 _GPU = hw.CudaStatus(usable=True, gpu_present=True, gpu_name="NVIDIA Test GPU", memory_mb=8192)
@@ -326,7 +327,7 @@ def tk_root(monkeypatch):
         yield root
     finally:
         for thread in threads:
-            thread.join(timeout=10)
+            thread.join(timeout=HANG_TIMEOUT)
         try:
             root.destroy()
         except tk.TclError:
@@ -395,7 +396,7 @@ def test_check_privacy_returns_the_grab_only_to_its_previous_owner(tk_root, from
     else:
         privacy.invoke()
     win = tk_root._network_log_window
-    _pump(tk_root, lambda: dialog.grab_current() is win, timeout=2)
+    _pump(tk_root, lambda: dialog.grab_current() is win, timeout=HANG_TIMEOUT)
     assert App.open_network_log(tk_root) is win
     win.destroy()
     assert dialog.grab_current() is dialog
@@ -403,7 +404,7 @@ def test_check_privacy_returns_the_grab_only_to_its_previous_owner(tk_root, from
     dialog.grab_release()
     privacy.invoke()
     win = tk_root._network_log_window
-    _pump(tk_root, lambda: dialog.grab_current() is win, timeout=2)
+    _pump(tk_root, lambda: dialog.grab_current() is win, timeout=HANG_TIMEOUT)
     win.destroy()
     assert dialog.grab_current() is None
 

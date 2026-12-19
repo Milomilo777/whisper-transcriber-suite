@@ -26,6 +26,8 @@ import pytest
 from core.server.httpd import JobHTTPServer
 from core.server.jobs import JobManager
 
+from tests.timing import HANG_TIMEOUT
+
 _SENTINEL_TEXT = "sentinel-file-content-A"
 _BACKSLASH = chr(92)
 
@@ -73,9 +75,9 @@ class _Server:
         finally:
             conn.close()
 
-    def wait_terminal(self, job_id, timeout=10.0):
-        deadline = time.time() + timeout
-        while time.time() < deadline:
+    def wait_terminal(self, job_id, timeout=HANG_TIMEOUT):
+        deadline = time.monotonic() + timeout
+        while time.monotonic() < deadline:
             job = self.manager.get(job_id)
             if job is not None and job.status in (
                     "finished", "error", "cancelled"):

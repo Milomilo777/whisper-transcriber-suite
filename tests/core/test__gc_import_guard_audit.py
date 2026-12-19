@@ -1,9 +1,9 @@
 from __future__ import annotations
 import gc
 import threading
-import time
 import pytest
 from core import _gc_import_guard
+from tests.timing import HANG_TIMEOUT
 
 def test_gc_disabled_import_disables_and_restores():
     # Make sure GC is enabled initially
@@ -55,7 +55,7 @@ def test_gc_disabled_import_recursive_deadlock():
 
     t = threading.Thread(target=recursive_call, daemon=True)
     t.start()
-    t.join(timeout=10)
+    t.join(timeout=HANG_TIMEOUT)
     
     assert not t.is_alive(), "Deadlock occurred"
     assert result == ["success"]

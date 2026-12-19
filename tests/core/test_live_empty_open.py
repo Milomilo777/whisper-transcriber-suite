@@ -11,6 +11,7 @@ from types import SimpleNamespace
 import pytest
 
 from core import live, recorder
+from tests.timing import HANG_TIMEOUT
 
 
 @pytest.fixture
@@ -36,7 +37,7 @@ def _deny(**kwargs):
 @pytest.mark.parametrize("keep", [True, False])
 def test_refused_open_retires_empty_reservation(mic, keep):
     session = mic(_deny)
-    session._recorder._thread.join(3)
+    session._recorder._thread.join(HANG_TIMEOUT)
     session.mark_interrupted()
     session.stop()
     assert session.last_error == "Unanticipated host error"
@@ -50,19 +51,19 @@ def test_changed_reservation_survives_cancel_while_opening(mic):
 
     def opening(**kwargs):
         entered.set()
-        release.wait(5)
+        release.wait(HANG_TIMEOUT)
         _deny()
 
     session = mic(opening)
     path = Path(session.recording_path)
     try:
-        assert entered.wait(3)
+        assert entered.wait(HANG_TIMEOUT)
         path.write_bytes(b"partial")
         session.keep_recording = False
         session.startup_cancel.set()
     finally:
         release.set()
-        session._recorder._thread.join(3)
+        session._recorder._thread.join(HANG_TIMEOUT)
         session.stop()
         session.finish_recording()
     assert path.read_bytes() == b"partial"
@@ -70,7 +71,7 @@ def test_changed_reservation_survives_cancel_while_opening(mic):
 
 def test_changed_reservation_survives_refusal(mic):
     session = mic(_deny)
-    session._recorder._thread.join(3)
+    session._recorder._thread.join(HANG_TIMEOUT)
     path = Path(session.recording_path)
     path.write_bytes(b"partial")
     session.stop()
@@ -86,12 +87,12 @@ def test_waiting_for_consent_is_not_missing_audio(mic, monkeypatch, warning):
 
     def ask(**kwargs):
         entered.set()
-        resume.wait(5)
+        resume.wait(HANG_TIMEOUT)
         _deny()
 
     session = mic(ask)
     try:
-        assert entered.wait(3)
+        assert entered.wait(HANG_TIMEOUT)
         wall[0] += 30
         if warning == "gap":
             assert not session.gap_detected
@@ -120,18 +121,18 @@ def test_first_read_stall_and_partial_take_are_preserved(mic, monkeypatch):
             if entered.is_set():
                 raise OSError("device lost")
             entered.set()
-            resume.wait(5)
+            resume.wait(HANG_TIMEOUT)
             return b"\x00\x00", False
 
     session = mic(lambda **kwargs: Stream())
     try:
-        assert entered.wait(3)
+        assert entered.wait(HANG_TIMEOUT)
         wall[0] += 30
         assert session.gap_detected
         assert session.input_signal_state(now=time.monotonic() + 30) == "no_audio"
     finally:
         resume.set()
-        session._recorder._thread.join(3)
+        session._recorder._thread.join(HANG_TIMEOUT)
         session.stop()
     assert session.last_error == "device lost"
     session.keep_recording = False

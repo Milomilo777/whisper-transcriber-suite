@@ -4,6 +4,7 @@ import threading
 from core import config,llm
 from app.dialogs import transcript_viewer as tv
 from tests.app.test_ai_worker_startup import viewer
+from tests.timing import HANG_TIMEOUT
 
 
 def test_close_decline_keeps_later_unsaved_provider_result_reachable(tmp_path, monkeypatch):
@@ -29,18 +30,18 @@ def test_close_decline_keeps_later_unsaved_provider_result_reachable(tmp_path, m
     monkeypatch.setattr(_threads, "safe_thread", spawn)
     def work(runner):
         entered.set()
-        assert release.wait(30)
+        assert release.wait(HANG_TIMEOUT)
         return "completed while closing, with failed storage"
     asked = []
     monkeypatch.setattr(tv.messagebox, "askyesno", lambda *a, **kw: asked.append(kw) or False)
     tv.TranscriptViewer._run_ai_task(state, "Ask", work, "en")
-    assert entered.wait(10)
+    assert entered.wait(HANG_TIMEOUT)
     try:
         tv.TranscriptViewer._on_close(state)
         closed_early = state._closing
     finally:
         release.set()
-        threads[0].join(timeout=10)
+        threads[0].join(timeout=HANG_TIMEOUT)
     assert not threads[0].is_alive()
     assert not closed_early and not destroyed, "The owner of a running response disappeared without consent"
     assert asked == [{"parent": state, "default": "no"}]

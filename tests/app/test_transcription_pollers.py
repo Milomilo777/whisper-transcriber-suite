@@ -22,6 +22,7 @@ import pytest
 
 from app.services import transcription_service as ts_mod
 from app.services.transcription_service import TranscriptionService
+from tests.timing import HANG_TIMEOUT
 
 
 class _Task:
@@ -122,7 +123,7 @@ class _ScriptedProc:
         return 0
 
 
-def _events_until_exit(app: SimpleNamespace, timeout: float = 5.0) -> list[dict[str, Any]]:
+def _events_until_exit(app: SimpleNamespace, timeout: float = HANG_TIMEOUT) -> list[dict[str, Any]]:
     events: list[dict[str, Any]] = []
     deadline = time.monotonic() + timeout
     while time.monotonic() < deadline:

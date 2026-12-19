@@ -4,6 +4,7 @@ from __future__ import annotations
 import pytest
 import errno
 import io
+import os
 import sys
 import subprocess
 import time
@@ -12,6 +13,8 @@ import threading
 
 from core import llm
 from core.backends import whisper_cpp
+
+from tests.timing import HANG_TIMEOUT
 
 
 @pytest.mark.parametrize("provider", [whisper_cpp, llm], ids=["cpp", "gguf"])
@@ -107,6 +110,7 @@ def test_publication_respects_an_actual_other_process_lock(tmp_path, monkeypatch
     script = """
 from pathlib import Path
 import sys,time
+from tests.timing import HANG_TIMEOUT
 from core.verified_download import exclusive_lock
 dest,ready,release=map(Path,sys.argv[1:])
 with exclusive_lock(dest.with_name(dest.name+'.lock'),'busy'):
@@ -114,7 +118,7 @@ with exclusive_lock(dest.with_name(dest.name+'.lock'),'busy'):
         stream.write(b'completed by another process')
         stream.truncate(100000001)
     ready.write_text('ready')
-    deadline=time.monotonic()+15
+    deadline=time.monotonic()+HANG_TIMEOUT
     while not release.exists():
         if time.monotonic()>deadline:raise RuntimeError('test release timed out')
         time.sleep(.01)
@@ -129,9 +133,10 @@ with exclusive_lock(dest.with_name(dest.name+'.lock'),'busy'):
         def __enter__(self):
             child = subprocess.Popen([sys.executable, "-c", script, str(dest), str(ready), str(release)],
                                      cwd=Path(__file__).resolve().parents[2],
-                                     stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+                                     stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                                     creationflags=subprocess.CREATE_NO_WINDOW if os.name == "nt" else 0)
             children.append(child)
-            deadline = time.monotonic() + 8
+            deadline = time.monotonic() + HANG_TIMEOUT
             while not ready.exists():
                 assert child.poll() is None, child.communicate()[1].decode(errors="replace")
                 assert time.monotonic() < deadline
@@ -150,7 +155,7 @@ with exclusive_lock(dest.with_name(dest.name+'.lock'),'busy'):
     finally:
         release.write_text("release", encoding="utf-8")
         for child in children:
-            _out, error = child.communicate(timeout=20)
+            _out, error = child.communicate(timeout=HANG_TIMEOUT)
             assert child.returncode == 0, error.decode(errors="replace")
 
 
@@ -194,10 +199,24 @@ def test_two_completed_download_calls_preserve_the_first_accepted_model(tmp_path
     results, errors = [], []
     accepted_size = 100_000_001
 
+    # Both providers require a custom model larger than 100 MB. Extend
+    # only the winning staged file at flush, as in the other publication
+    # fixtures. Keep both real transfers, locks, size checks and renames.
+    from core import _checkpoint
+
+    flush = _checkpoint._flush_to_disk
+
+    def size_winner(stream):
+        if stream.tell() == 32:
+            stream.truncate(accepted_size)
+        flush(stream)
+
+    monkeypatch.setattr(_checkpoint, "_flush_to_disk", size_winner)
+
     class Response:
         def __init__(self, first):
             self.first = first
-            self.remaining = 3 if first else accepted_size
+            self.remaining = 3 if first else 32
             self.headers = {"content-length": str(self.remaining)}
 
         def getheader(self, name):
@@ -213,7 +232,7 @@ def test_two_completed_download_calls_preserve_the_first_accepted_model(tmp_path
             if not self.remaining:
                 if self.first:
                     waiting.set()
-                    assert release.wait(90), "Competing transfer did not finish"
+                    assert release.wait(HANG_TIMEOUT), "Competing transfer did not finish"
                 return b""
             length = min(size, self.remaining)
             self.remaining -= length
@@ -234,11 +253,11 @@ def test_two_completed_download_calls_preserve_the_first_accepted_model(tmp_path
     first = threading.Thread(target=first_download)
     first.start()
     try:
-        assert waiting.wait(5)
+        assert waiting.wait(HANG_TIMEOUT)
         results.append(provider.download_default_model(dest=dest, url="https://models.example.invalid/second"))
     finally:
         release.set()
-        first.join(15)
+        first.join(HANG_TIMEOUT)
     assert not first.is_alive() and errors == []
     assert results == [str(dest), str(dest)]
     assert dest.stat().st_size == accepted_size

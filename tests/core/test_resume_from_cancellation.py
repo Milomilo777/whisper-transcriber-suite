@@ -438,7 +438,7 @@ def test_resume_cancel_during_model_wait_ends_promptly_and_keeps_checkpoint(
     """The resume's wait for MODEL_READY (a lazy reload can take minutes) honours
     the task's cancel flag: the resume returns at once, slices nothing and keeps
     the saved progress for the next resume."""
-    import threading
+    from unittest.mock import Mock
 
     from core import _checkpoint
     from core.task import TranscriptionTask
@@ -466,27 +466,17 @@ def test_resume_cancel_during_model_wait_ends_promptly_and_keeps_checkpoint(
         lambda *a, **kw: pytest.fail("a cancelled resume must not slice the audio"),
     )
     logs: list[str] = []
-    outcome: list[bool] = []
-    done = threading.Event()
+    clock = Mock(wraps=transcriber.time)
 
-    def _run() -> None:
-        try:
-            outcome.append(transcriber.resume_transcription(task, log_cb=logs.append))
-        finally:
-            done.set()
+    def cancel(delay):
+        assert not task.cancelled, "resume kept waiting for the model after cancellation"
+        task.cancelled = True
 
-    timer = threading.Timer(0.3, lambda: setattr(task, "cancelled", True))
-    timer.start()
-    worker = threading.Thread(target=_run, name="probe-resume", daemon=True)
-    worker.start()
-    try:
-        assert done.wait(5.0), "resume_transcription kept waiting for the model after a cancel"
-    finally:
-        timer.cancel()
-        task.cancelled = True  # frees a still-waiting worker so the test can end
-        worker.join(2.0)
-
-    assert outcome == [True]
+    # A timer could cancel before resume even checked the checkpoint.
+    clock.sleep.side_effect = cancel
+    monkeypatch.setattr(transcriber, "time", clock)
+    assert transcriber.resume_transcription(task, log_cb=logs.append) is True
+    clock.sleep.assert_called_once_with(0.5)
     assert any("cancelled during resume" in line for line in logs)
     assert _checkpoint.checkpoint_path(audio).exists(), "a cancel must keep the saved progress"
 

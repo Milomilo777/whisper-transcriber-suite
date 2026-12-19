@@ -16,13 +16,15 @@ import pytest
 from core.server.httpd import JobHTTPServer
 from core.server.jobs import JobManager
 
+from tests.timing import HANG_TIMEOUT
+
 
 class _BlockingTranscribe:
     def __init__(self):
         self.blocker = threading.Event()
 
     def __call__(self, task, progress_cb=None, log_cb=None, language_cb=None):
-        self.blocker.wait(timeout=10.0)
+        self.blocker.wait(timeout=HANG_TIMEOUT)
 
 
 class _RunningServer:
@@ -87,8 +89,8 @@ def test_queue_counts_property(manager):
         f.write("dummy")
     mgr.enqueue_upload(job_id1)
 
-    deadline = time.time() + 2.0
-    while time.time() < deadline:
+    deadline = time.monotonic() + HANG_TIMEOUT
+    while time.monotonic() < deadline:
         counts = mgr.queue_counts()
         if counts["running"] == 1:
             break
@@ -113,8 +115,8 @@ def test_queue_counts_property(manager):
 
     transcriber.blocker.set()
 
-    deadline = time.time() + 2.0
-    while time.time() < deadline:
+    deadline = time.monotonic() + HANG_TIMEOUT
+    while time.monotonic() < deadline:
         counts = mgr.queue_counts()
         if counts["finished"] == 2:
             break

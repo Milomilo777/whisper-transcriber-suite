@@ -9,6 +9,7 @@ import pytest
 from core import vad_window
 from core.backends import faster_whisper_be as be
 from tests.core.test_word_timing_safety import model_for_loop
+from tests.timing import HANG_TIMEOUT
 
 
 def test_late_tokens_do_not_decode_the_emitted_tail_again(monkeypatch):
@@ -331,7 +332,7 @@ def test_concurrent_models_use_their_own_exact_chunk_bounds(monkeypatch):
     long_meta = [dict(offset=23.456, duration=1.04)]
     short, tokenizer, options = batched(monkeypatch, short_meta)
     long, _, _ = batched(monkeypatch, long_meta)
-    barrier = Barrier(2, timeout=5)
+    barrier = Barrier(2, timeout=HANG_TIMEOUT)
 
     def unusable(self, groups, *a):
         barrier.wait()

@@ -38,6 +38,8 @@ from tests.core.test_server_security import (
     _writing_transcribe,
 )
 
+from tests.timing import HANG_TIMEOUT
+
 _BOUNDARY_HDR = {"Content-Type": "multipart/form-data; boundary=BOUND"}
 
 
@@ -61,7 +63,7 @@ def _closed_by_server(sock: socket.socket, within: float) -> bool:
     return data == b"" or not data.startswith(b"HTTP/1.1 2")
 
 
-def _wait_until(predicate, timeout=5.0):
+def _wait_until(predicate, timeout=HANG_TIMEOUT):
     deadline = time.monotonic() + timeout
     while time.monotonic() < deadline:
         if predicate():
@@ -425,7 +427,7 @@ def test_queue_precheck_counts_queued_jobs_only(tmp_path, monkeypatch):
     gate = threading.Event()
 
     def slow(task, progress_cb=None, log_cb=None, language_cb=None):
-        gate.wait(10)
+        gate.wait(HANG_TIMEOUT)
         return _writing_transcribe(task, progress_cb, log_cb, language_cb)
 
     manager = JobManager(slow, jobs_root=str(tmp_path / "jobs"),
@@ -466,7 +468,7 @@ def _blocking_server(tmp_path, **kw):
     gate = threading.Event()
 
     def slow(task, progress_cb=None, log_cb=None, language_cb=None):
-        gate.wait(20)
+        gate.wait(HANG_TIMEOUT)
         return _writing_transcribe(task, progress_cb, log_cb, language_cb)
 
     srv = _Server(tmp_path, transcribe_fn=slow, **kw)
@@ -538,7 +540,7 @@ def test_v1_half_closed_client_keeps_its_job_and_gets_the_reply(tmp_path):
     gate = threading.Event()
 
     def slow(task, progress_cb=None, log_cb=None, language_cb=None):
-        gate.wait(20)
+        gate.wait(HANG_TIMEOUT)
         return _json_transcribe(task, progress_cb, log_cb, language_cb)
 
     srv = _Server(tmp_path, transcribe_fn=slow)
@@ -614,7 +616,7 @@ def test_tls_v1_wait_cancels_on_a_reset_and_keeps_the_job_on_close(
     gate = threading.Event()
 
     def slow(task, progress_cb=None, log_cb=None, language_cb=None):
-        gate.wait(20)
+        gate.wait(HANG_TIMEOUT)
         return _json_transcribe(task, progress_cb, log_cb, language_cb)
 
     from core.server import tls
@@ -844,7 +846,7 @@ def test_the_reader_stops_a_trickle_at_its_deadline():
         assert time.monotonic() - started < 10.0
     finally:
         stop.set()
-        t.join(2)
+        t.join(HANG_TIMEOUT)
         a.close()
         b.close()
 

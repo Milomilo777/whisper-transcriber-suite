@@ -10,6 +10,7 @@ import pytest
 from core import config as cfg
 from core import search
 from tests.core.test_legacy_app_migration import dirs
+from tests.timing import HANG_TIMEOUT
 
 
 def legacy_index(old):
@@ -277,7 +278,7 @@ def test_two_concurrent_snapshot_publishers_keep_one_complete_index(dirs):
     destination = new["data"] / "search.db"
     barrier = Barrier(2)
     def publish():
-        barrier.wait(timeout=5)
+        barrier.wait(timeout=HANG_TIMEOUT)
         return search.copy_legacy_index(source, destination)
     with ThreadPoolExecutor(max_workers=2) as pool:
         results = list(pool.map(lambda _: publish(), range(2)))

@@ -23,6 +23,8 @@ import pytest
 from core import _proc, worker
 from core.history import HistoryDB
 
+from tests.timing import HANG_TIMEOUT
+
 
 # ------------------------------------------------- transcription worker
 
@@ -39,7 +41,7 @@ class _StdinUntil:
         chunk = self._buf.read(n)
         if chunk:
             return chunk
-        self._eof.wait(10)
+        self._eof.wait(HANG_TIMEOUT)
         return ""
 
 
@@ -50,7 +52,7 @@ def test_worker_cancels_a_paused_task_and_exits_when_the_app_goes(monkeypatch, c
     def fake_transcribe(task, progress_cb, log_cb, language_cb=None):
         task.paused = True  # the user pressed Pause
         paused.set()
-        deadline = time.monotonic() + 8
+        deadline = time.monotonic() + HANG_TIMEOUT
         while task.paused and not task.cancelled and time.monotonic() < deadline:
             time.sleep(0.02)
         seen["cancelled"] = task.cancelled
@@ -97,7 +99,7 @@ def test_parent_loss_backstop_exits_a_worker_that_never_returns(monkeypatch):
     worker._begin_session()
     try:
         worker._mark_parent_lost("test")
-        assert exited.wait(3)
+        assert exited.wait(HANG_TIMEOUT)
     finally:
         worker._end_session()
 
@@ -140,7 +142,7 @@ def test_voice_worker_exits_mid_generation_when_the_app_is_gone(monkeypatch, cap
 
     def generate(*a, **k):
         generating.set()
-        exited.wait(8)  # blocks like OmniVoice until the process ends
+        exited.wait(HANG_TIMEOUT)  # blocks like OmniVoice until the process ends
         raise RuntimeError("process ended")
 
     _fake_voice_clone(monkeypatch, generate)
@@ -204,7 +206,7 @@ class _LineStdin:
 
     def __iter__(self):
         yield from self._lines
-        self._eof.wait(10)
+        self._eof.wait(HANG_TIMEOUT)
 
 
 # ------------------------------------------------- yt-dlp updater
@@ -231,7 +233,7 @@ def test_update_timeout_kills_the_whole_tree(tmp_path: Path, monkeypatch):
     class ReadyTree(subprocess.Popen):
         def communicate(self, *args, **kwargs):
             if not started:
-                deadline = time.monotonic() + 20
+                deadline = time.monotonic() + HANG_TIMEOUT
                 while not pid_file.exists() and self.poll() is None and time.monotonic() < deadline:
                     time.sleep(0.02)
                 started.append(time.monotonic())
@@ -247,7 +249,7 @@ def test_update_timeout_kills_the_whole_tree(tmp_path: Path, monkeypatch):
     # the "timeout" let the update run on.
     assert time.monotonic() - started[0] < 30
     child = int(pid_file.read_text())
-    deadline = time.monotonic() + 10
+    deadline = time.monotonic() + HANG_TIMEOUT
     alive = True
     while time.monotonic() < deadline:
         try:

@@ -17,10 +17,12 @@ from core.server.jobs import (
     JobManager,
 )
 
+from tests.timing import HANG_TIMEOUT
 
-def _wait_terminal(mgr: JobManager, job_id: str, timeout: float = 5.0) -> Any:
-    deadline = time.time() + timeout
-    while time.time() < deadline:
+
+def _wait_terminal(mgr: JobManager, job_id: str, timeout: float = HANG_TIMEOUT) -> Any:
+    deadline = time.monotonic() + timeout
+    while time.monotonic() < deadline:
         job = mgr.get(job_id)
         if job is not None and job.status == STATUS_FINISHED:
             return job
@@ -106,7 +108,7 @@ def test_pause_resume_flips_job_and_task(tmp_path):
 
     def _slow(task, progress_cb=None, log_cb=None, language_cb=None):
         # Spin until the test pauses then resumes us, proving the bridge.
-        deadline = time.monotonic() + 10
+        deadline = time.monotonic() + HANG_TIMEOUT
         while time.monotonic() < deadline:
             if task.paused:
                 saw_pause.set()
@@ -123,13 +125,13 @@ def test_pause_resume_flips_job_and_task(tmp_path):
     try:
         jid = mgr.submit_upload("a.mp4", b"d", ["srt"])
         # Wait until it is running.
-        deadline = time.time() + 3
-        while time.time() < deadline and (mgr.get(jid).status != "running"):
+        deadline = time.monotonic() + HANG_TIMEOUT
+        while time.monotonic() < deadline and (mgr.get(jid).status != "running"):
             time.sleep(0.02)
         assert mgr.pause(jid) is True
         job = mgr.get(jid)
         assert job is not None and job.paused is True
-        assert saw_pause.wait(5), "the live task never observed the pause"
+        assert saw_pause.wait(HANG_TIMEOUT), "the live task never observed the pause"
         assert mgr.resume(jid) is True
         assert mgr.get(jid).paused is False
         release.set()
@@ -152,15 +154,15 @@ def test_pause_resume_unknown_job_returns_false(tmp_path):
 
 def test_cancel_clears_paused_flag(tmp_path):
     def _slow(task, progress_cb=None, log_cb=None, language_cb=None):
-        deadline = time.time() + 2
-        while time.time() < deadline and not task.cancelled:
+        deadline = time.monotonic() + HANG_TIMEOUT
+        while time.monotonic() < deadline and not task.cancelled:
             time.sleep(0.02)
 
     mgr = _make_manager(tmp_path, _slow)
     try:
         jid = mgr.submit_upload("a.mp4", b"d", ["srt"])
-        deadline = time.time() + 3
-        while time.time() < deadline and (mgr.get(jid).status != "running"):
+        deadline = time.monotonic() + HANG_TIMEOUT
+        while time.monotonic() < deadline and (mgr.get(jid).status != "running"):
             time.sleep(0.02)
         assert mgr.pause(jid) is True
         assert mgr.cancel(jid) is True

@@ -13,6 +13,8 @@ import pytest
 
 from app import i18n, rtl_shaping
 
+from tests.timing import HANG_TIMEOUT
+
 
 @pytest.fixture(autouse=True)
 def _english_and_fresh_warnings(monkeypatch: pytest.MonkeyPatch, tmp_path: Path):
@@ -308,7 +310,7 @@ def test_lookups_are_safe_while_another_thread_switches(locales: Path) -> None:
         i18n.set_language("de" if _i % 2 else "en")
     stop.set()
     for t in threads:
-        t.join(5)
+        t.join(HANG_TIMEOUT)
     assert errors == []
 
 

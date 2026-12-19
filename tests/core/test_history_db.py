@@ -8,6 +8,7 @@ import pytest
 
 from core import history
 from core.history import HistoryDB
+from tests.timing import HANG_TIMEOUT, ObservedLock
 
 
 @pytest.fixture
@@ -85,25 +86,27 @@ def test_close_waits_for_an_in_flight_write(db):
     started = threading.Event()
     finish = threading.Event()
     rid = db.insert_download("https://race")
+    db._write_lock = ObservedLock(db._write_lock)
 
     def slow_write():
         with db._write_lock:
             started.set()
-            finish.wait(timeout=2.0)
+            finish.wait(timeout=HANG_TIMEOUT)
 
     t = threading.Thread(target=slow_write, daemon=True)
     t.start()
-    assert started.wait(timeout=2.0)
+    assert started.wait(timeout=HANG_TIMEOUT)
 
     closer = threading.Thread(target=db.close, daemon=True)
     closer.start()
-    time.sleep(0.05)
-    assert closer.is_alive(), "close() did not wait for the write lock"
-
-    finish.set()
-    t.join(timeout=2.0)
+    try:
+        assert db._write_lock.blocked.wait(HANG_TIMEOUT), "close() bypassed the write lock"
+        assert closer.is_alive(), "close() did not wait for the write lock"
+    finally:
+        finish.set()
+        t.join(timeout=HANG_TIMEOUT)
     # Generous: a busy CI runner can take seconds to checkpoint and close the file.
-    closer.join(timeout=15.0)
+    closer.join(timeout=HANG_TIMEOUT)
     assert not closer.is_alive()
 
 

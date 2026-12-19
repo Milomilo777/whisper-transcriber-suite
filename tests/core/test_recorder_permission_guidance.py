@@ -10,6 +10,8 @@ import pytest
 
 from core import recorder as rec
 
+from tests.timing import HANG_TIMEOUT
+
 
 _HOST_NAMES = ["Windows WDM-KS", "Windows WASAPI", "Windows DirectSound", "MME"]
 
@@ -72,7 +74,7 @@ def _capture_failure(monkeypatch, tmp_path, error, *, platform_name="nt", native
     except Exception as exc:
         raised = exc
     if recorder._thread is not None:
-        recorder._thread.join(timeout=2)
+        recorder._thread.join(timeout=HANG_TIMEOUT)
     assert not recorder.is_running()
     return str(raised) if raised is not None else recorder.last_error or "", attempts
 
@@ -175,7 +177,7 @@ def test_destination_permission_error_is_not_microphone_privacy(monkeypatch, tmp
     monkeypatch.setattr(rec.Recorder, "_open_wave", denied_output)
     recorder = rec.Recorder(str(tmp_path / "output.wav"))
     recorder.start()
-    recorder._thread.join(timeout=2)
+    recorder._thread.join(timeout=HANG_TIMEOUT)
     assert not recorder.is_running()
     assert recorder.last_error == str(error)
 
@@ -208,7 +210,7 @@ def test_input_read_permission_error_keeps_microphone_guidance(monkeypatch, tmp_
     monkeypatch.setattr(rec, "os", fake_os)
     recorder = rec.Recorder(str(tmp_path / "output.wav"))
     recorder.start()
-    recorder._thread.join(timeout=2)
+    recorder._thread.join(timeout=HANG_TIMEOUT)
     assert not recorder.is_running()
     _assert_desktop_permission_guidance(recorder.last_error or "", error)
 

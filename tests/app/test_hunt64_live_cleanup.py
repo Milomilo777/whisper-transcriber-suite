@@ -7,6 +7,7 @@ from pathlib import Path
 
 from app.widgets import live_tab
 from core import live
+from tests.timing import HANG_TIMEOUT
 
 
 def test_failed_probe_does_not_adopt_an_in_place_write(tmp_path, monkeypatch):
@@ -20,7 +21,7 @@ def test_failed_probe_does_not_adopt_an_in_place_write(tmp_path, monkeypatch):
     monkeypatch.setattr(live._rec.Recorder, "start", fail_probe)
     with pytest.raises(RuntimeError, match="probe failed"):
         session.start()
-    assert session.wait_drained(timeout=2)
+    assert session.wait_drained(timeout=HANG_TIMEOUT)
     assert not session.finish_recording()
     assert target.read_bytes() == b"independent content"
 

@@ -2,12 +2,13 @@
 import socket
 import ssl
 import threading
-import time
 
 import pytest
 
 from core import model_download
 from core.server.tls import generate_self_signed_cert
+
+from tests.timing import HANG_TIMEOUT
 
 
 @pytest.fixture
@@ -18,7 +19,7 @@ def proxy_request(tmp_path, monkeypatch):
     server_context.load_cert_chain(str(cert), str(key))
     original_wrap = ssl.SSLContext.wrap_socket
 
-    def exercise(delay=0, *, host="model.test", trust=True):
+    def exercise(delay=0, *, host="model.test", trust=True, timeout=HANG_TIMEOUT):
         client_context = (ssl.create_default_context(cafile=str(cert)) if trust
                           else ssl.create_default_context())
         assert client_context.verify_mode == ssl.CERT_REQUIRED
@@ -26,7 +27,7 @@ def proxy_request(tmp_path, monkeypatch):
         listener = socket.socket()
         listener.bind(("127.0.0.1", 0))
         listener.listen(1)
-        listener.settimeout(3)
+        listener.settimeout(HANG_TIMEOUT)
         address = listener.getsockname()
         stop = threading.Event()
         sockets, received, observed = [], [], []
@@ -46,7 +47,7 @@ def proxy_request(tmp_path, monkeypatch):
             try:
                 raw, _ = listener.accept()
                 sockets.append(raw)
-                raw.settimeout(3)
+                raw.settimeout(HANG_TIMEOUT)
                 received.append(headers(raw))
                 raw.sendall(b"HTTP/1.1 200 Connection established\r\n\r\n")
                 if stop.wait(delay):
@@ -73,7 +74,6 @@ def proxy_request(tmp_path, monkeypatch):
         thread = threading.Thread(target=serve)
         thread.start()
         result = error = None
-        started = time.monotonic()
         try:
             with monkeypatch.context() as patch:
                 patch.setattr("urllib.request.getproxies",
@@ -81,14 +81,14 @@ def proxy_request(tmp_path, monkeypatch):
                 patch.setattr("urllib.request.proxy_bypass", lambda host: False)
                 patch.setattr("ssl._create_default_https_context", lambda: client_context)
                 patch.setattr(ssl.SSLContext, "wrap_socket", wrap)
-                downloader = model_download.ModelDownloader(stall_timeout=3, retry_delays=())
+                downloader = model_download.ModelDownloader(stall_timeout=timeout, retry_delays=())
                 with downloader._open(f"https://{host}/model.bin", {}, None) as response:
                     result = response.read()
         except Exception as caught:
             error = caught
         finally:
             stop.set()
-            thread.join(4)
+            thread.join(HANG_TIMEOUT)
             if thread.is_alive():
                 for sock in sockets:
                     try:
@@ -96,33 +96,36 @@ def proxy_request(tmp_path, monkeypatch):
                     except OSError:
                         pass
                 listener.close()
-                thread.join(4)
+                thread.join(HANG_TIMEOUT)
             assert not thread.is_alive()
         assert received and received[0].startswith(f"CONNECT {host}:443 ")
-        return result, error, observed, time.monotonic() - started
+        return result, error, observed
 
     return exercise
 
 
 @pytest.mark.parametrize("delay", [0, 0.35])
 def test_proxy_tls_accepts_a_handshake_within_configured_timeout(proxy_request, delay):
-    result, error, _, _ = proxy_request(delay)
+    result, error, _ = proxy_request(delay)
     assert error is None, error
     assert result == b"controlled model bytes"
 
 
-def test_connect_restores_socket_timeout_before_tls(proxy_request):
-    result, error, observed, _ = proxy_request()
+@pytest.mark.parametrize("timeout", [23, HANG_TIMEOUT])
+def test_connect_restores_socket_timeout_before_tls(proxy_request, timeout):
+    result, error, observed = proxy_request(timeout=timeout)
     assert error is None, error
     assert result == b"controlled model bytes"
-    assert observed == [3]
+    # _open caps connection setup at 30 s. The CONNECT reader must
+    # restore that timeout instead of leaving its 100 ms poll interval.
+    assert observed == [min(30, timeout)]
 
 
 def test_proxy_keeps_hostname_verification(proxy_request):
-    _, error, _, _ = proxy_request(host="wrong.test")
+    _, error, _ = proxy_request(host="wrong.test")
     assert error is not None and "CERTIFICATE_VERIFY_FAILED" in str(error)
 
 
 def test_proxy_rejects_untrusted_certificate(proxy_request):
-    _, error, _, _ = proxy_request(trust=False)
+    _, error, _ = proxy_request(trust=False)
     assert error is not None and "CERTIFICATE_VERIFY_FAILED" in str(error)

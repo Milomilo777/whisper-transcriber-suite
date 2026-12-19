@@ -4,6 +4,8 @@ import urllib.error
 
 from core.backends import whisper_cpp as wc
 
+from tests.timing import HANG_TIMEOUT
+
 def test_is_available(monkeypatch):
     import sys
     import types
@@ -247,7 +249,7 @@ def test_cpp_overlapping_downloads_keep_their_own_bytes(tmp_path, monkeypatch, s
 
     def hold_first():
         first_written.set()
-        if not release_first.wait(5):
+        if not release_first.wait(HANG_TIMEOUT):
             raise RuntimeError("synthetic download interleave timed out")
 
     def response(url, timeout):
@@ -267,7 +269,7 @@ def test_cpp_overlapping_downloads_keep_their_own_bytes(tmp_path, monkeypatch, s
     worker = threading.Thread(target=first_download, name="wts-cpp-first")
     worker.start()
     try:
-        assert first_written.wait(5)
+        assert first_written.wait(HANG_TIMEOUT)
         if second_fails:
             with pytest.raises(urllib.error.URLError, match="second download failed"):
                 wc.download_default_model(dest=dest, url="https://model.invalid/second")
@@ -275,7 +277,7 @@ def test_cpp_overlapping_downloads_keep_their_own_bytes(tmp_path, monkeypatch, s
             assert wc.download_default_model(dest=dest, url="https://model.invalid/second") == str(dest)
     finally:
         release_first.set()
-        worker.join(5)
+        worker.join(HANG_TIMEOUT)
     assert not worker.is_alive()
     assert failures == [] and results == [str(dest)]
     assert dest.read_bytes() == first_bytes

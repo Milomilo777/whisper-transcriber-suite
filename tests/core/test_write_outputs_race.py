@@ -14,6 +14,8 @@ import threading
 
 import core.transcriber as tr
 
+from tests.timing import HANG_TIMEOUT
+
 
 def test_two_sources_same_stem_lose_one_transcript(tmp_path, monkeypatch):
     base = str(tmp_path / "talk")
@@ -44,7 +46,7 @@ def test_two_sources_same_stem_lose_one_transcript(tmp_path, monkeypatch):
     for t in threads:
         t.start()
     for t in threads:
-        t.join(20)
+        t.join(HANG_TIMEOUT)
 
     written = sorted(p for paths in results.values() for p in paths)
     on_disk = sorted(str(p) for p in tmp_path.glob("talk*.srt"))

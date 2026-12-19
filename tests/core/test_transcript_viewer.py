@@ -15,6 +15,8 @@ import sys
 
 import pytest
 
+from tests.timing import HANG_TIMEOUT
+
 tk = pytest.importorskip("tkinter")
 from tests.app.tk_pump import pump as _update
 
@@ -1552,7 +1554,7 @@ def test_quality_preview_undo_and_save_regenerates_multiline_exports(tmp_path, m
         assert viewer.segments == segments
         viewer._redo_edit()
         viewer._save_changes()
-        assert viewer._export_idle.wait(10)
+        assert viewer._export_idle.wait(HANG_TIMEOUT)
         saved = viewer_exports.segments_from_json(path.read_text(encoding="utf-8"))
         assert saved == [{
             **segments[0],

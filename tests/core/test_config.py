@@ -14,6 +14,7 @@ from pathlib import Path
 import pytest
 
 from core import config as cfg
+from tests.timing import HANG_TIMEOUT
 
 
 @pytest.fixture(autouse=True)
@@ -734,7 +735,7 @@ def test_save_config_lock_serialises_concurrent_calls(isolated_dirs, monkeypatch
     for t in threads:
         t.start()
     for t in threads:
-        t.join(timeout=5)
+        t.join(timeout=HANG_TIMEOUT)
     assert not errors, f"save_config raced: {errors}"
     final = cfg.load_config(fetch_online=False)
     # Final on-disk value must match one of the input themes —

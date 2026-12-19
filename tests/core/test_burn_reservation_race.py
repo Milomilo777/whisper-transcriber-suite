@@ -7,6 +7,7 @@ from __future__ import annotations
 import os
 
 from core import burn_subs as burn
+from tests.timing import HANG_TIMEOUT
 
 
 def test_missing_placeholder_does_not_let_two_burns_share_a_winning_name(tmp_path, monkeypatch):
@@ -84,13 +85,13 @@ def test_loser_cleanup_cannot_unreserve_a_placeholder_created_but_not_yet_return
         if name == "job-A" and not seen["a_paused"]:
             seen["a_paused"] = True
             a_before_open.set()
-            assert a_go.wait(10)
+            assert a_go.wait(HANG_TIMEOUT)
         fd = real_open(path, flags, *a, **k)
         if name == "job-B" and not seen["b_paused"]:
             seen["b_paused"] = True
             seen["b_path"] = str(path)
             b_created.set()
-            assert b_go.wait(10)
+            assert b_go.wait(HANG_TIMEOUT)
         return fd
 
     monkeypatch.setattr(burn.os, "open", _open)
@@ -102,23 +103,23 @@ def test_loser_cleanup_cannot_unreserve_a_placeholder_created_but_not_yet_return
     ta = threading.Thread(target=_job, args=("A",), name="job-A")
     tb = threading.Thread(target=_job, args=("B",), name="job-B")
     ta.start()
-    assert a_before_open.wait(10)
+    assert a_before_open.wait(HANG_TIMEOUT)
     tb.start()
     # With the fix B may be held back until A has finished; either way the
     # check below runs at the moment B has created its placeholder.
     b_created.wait(1.0)
     a_go.set()
     if not b_created.is_set():
-        ta.join(10)
-        assert b_created.wait(10)
+        ta.join(HANG_TIMEOUT)
+        assert b_created.wait(HANG_TIMEOUT)
     else:
-        ta.join(10)
+        ta.join(HANG_TIMEOUT)
     try:
         assert not ta.is_alive()
         assert seen["b_path"] is not None
         assert burn.is_reserved(seen["b_path"]) is True
     finally:
         b_go.set()
-        tb.join(10)
+        tb.join(HANG_TIMEOUT)
     assert results["A"] != results["B"]
     assert burn.is_reserved(results["A"]) and burn.is_reserved(results["B"])

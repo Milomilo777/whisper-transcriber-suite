@@ -8,6 +8,7 @@ import pytest
 from app.theme import tokens
 from app.widgets import chip_cloud, smtv_tab
 from core.integrations import smtv_browse as sb
+from tests.timing import HANG_TIMEOUT
 
 tk = pytest.importorskip("tkinter")
 from tkinter import ttk  # noqa: E402
@@ -63,8 +64,8 @@ def built(root, monkeypatch):
 
     def pump():
         import time
-        deadline = time.time() + 3
-        while time.time() < deadline:
+        deadline = time.monotonic() + HANG_TIMEOUT
+        while time.monotonic() < deadline:
             while posted:
                 posted.pop(0)()
             root.update()

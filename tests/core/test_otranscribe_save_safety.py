@@ -11,6 +11,8 @@ import pytest
 from app.services import integrations_service as service
 from core import _checkpoint, convert
 
+from tests.timing import HANG_TIMEOUT
+
 
 @pytest.fixture
 def integration(tmp_path, monkeypatch):
@@ -112,10 +114,10 @@ def test_parallel_explicit_saves_keep_their_own_complete_staging(tmp_path, monke
         flush(stream)
         if threading.current_thread().name.endswith("_0"):
             first_ready.set()
-            assert second_ready.wait(10)
+            assert second_ready.wait(HANG_TIMEOUT)
         else:
             second_ready.set()
-            assert first_published.wait(10)
+            assert first_published.wait(HANG_TIMEOUT)
 
     monkeypatch.setattr(_checkpoint, "_flush_to_disk", flush_together)
     def save(text, first=False):
@@ -130,7 +132,7 @@ def test_parallel_explicit_saves_keep_their_own_complete_staging(tmp_path, monke
     # actual payload of EACH success without Windows rename-sharing noise.
     with ThreadPoolExecutor(max_workers=2, thread_name_prefix="otr-save") as pool:
         first = pool.submit(save, "first complete save", True)
-        assert first_ready.wait(10)
+        assert first_ready.wait(HANG_TIMEOUT)
         second = pool.submit(save, "second complete save")
         assert first.result(timeout=15) == "first complete save"
         assert second.result(timeout=15) == "second complete save"

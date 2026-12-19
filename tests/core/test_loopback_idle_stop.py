@@ -5,6 +5,7 @@ import types
 import wave
 
 from core import recorder as rec
+from tests.timing import HANG_TIMEOUT
 
 
 class Loopback:
@@ -30,7 +31,7 @@ class Loopback:
         self.read_called = True
         self.requested_frames.append(frames)
         if frames > self.last_available:
-            self.release.wait(10)
+            self.release.wait(HANG_TIMEOUT)
         return b"\x01\x00\x03\x00" * frames  # stereo
 
     def stop_stream(self):
@@ -68,7 +69,7 @@ def test_idle_loopback_stops_without_waiting_for_playback(tmp_path, monkeypatch)
     recorder = rec.Recorder(str(path), mode="loopback")
     recorder.start()
     try:
-        assert stream.ready.wait(5)
+        assert stream.ready.wait(HANG_TIMEOUT)
         # Generous for a busy machine, still far below the 10 s a blocked read takes.
         recorder.stop(timeout=3)
         assert not recorder.is_running(), "Idle loopback must observe Stop before any audio arrives"
@@ -90,7 +91,7 @@ def test_availability_failure_keeps_completed_frames(tmp_path, monkeypatch):
     path = tmp_path / "retained.wav"
     recorder = rec.Recorder(str(path), mode="loopback")
     recorder.start()
-    recorder._thread.join(timeout=5)
+    recorder._thread.join(timeout=HANG_TIMEOUT)
     assert not recorder.is_running()
     recorder.stop()
     assert recorder.last_error == "Loopback device removed"
@@ -115,7 +116,7 @@ def test_partial_available_packet_is_saved_and_delivered_without_full_block_wait
     recorder.on_frames = frames
     recorder.start()
     try:
-        recorder._thread.join(timeout=5)
+        recorder._thread.join(timeout=HANG_TIMEOUT)
         assert not recorder.is_running()
         assert stream.requested_frames == [240]
         assert len(taps) == 1 and len(taps[0][0]) == 240 * 2 and taps[0][1] == 48000

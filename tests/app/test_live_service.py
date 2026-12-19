@@ -11,10 +11,12 @@ import json
 import queue
 import threading
 import time
+from types import SimpleNamespace
 
 import pytest
 
 from app.services.live_service import LiveTranscriber, LiveWorkerError
+from tests.timing import HANG_TIMEOUT
 
 
 class _FakeStdout:
@@ -79,9 +81,9 @@ def _sent(proc: _FakeProc) -> list[dict]:
     return out
 
 
-def _wait(predicate, timeout=3.0) -> bool:
-    deadline = time.time() + timeout
-    while time.time() < deadline:
+def _wait(predicate, timeout=HANG_TIMEOUT) -> bool:
+    deadline = time.monotonic() + timeout
+    while time.monotonic() < deadline:
         if predicate():
             return True
         time.sleep(0.01)
@@ -105,7 +107,7 @@ def _stop_and_join(lt: LiveTranscriber, proc: _FakeProc) -> None:
     proc.stdout.close_stream()  # idempotent even if already closed
     lt.stop()
     if reader is not None:
-        reader.join(timeout=2.0)
+        reader.join(timeout=HANG_TIMEOUT)
         assert not reader.is_alive(), "live-worker-reader thread leaked"
 
 
@@ -115,14 +117,14 @@ def _stop_and_join(lt: LiveTranscriber, proc: _FakeProc) -> None:
 def test_wait_ready_returns_once_the_model_loads(wired):
     lt, proc = wired
     proc.stdout.push({"event": "ready"})
-    lt.wait_ready(timeout=3.0)   # must not raise
+    lt.wait_ready(timeout=HANG_TIMEOUT)   # must not raise
 
 
 def test_ready_worker_with_eof_is_not_running(wired):
     lt, proc = wired
     proc.stdout.push({"event": "ready"})
     proc.stdout.close_stream()
-    assert lt._dead.wait(2) and lt._ready.is_set()
+    assert lt._dead.wait(HANG_TIMEOUT) and lt._ready.is_set()
     assert proc.poll() is None and not lt.is_running()
     with pytest.raises(LiveWorkerError, match="exited"):
         lt.wait_ready(timeout=0)
@@ -132,7 +134,7 @@ def test_wait_ready_surfaces_a_startup_error(wired):
     lt, proc = wired
     proc.stdout.push({"event": "startup_error", "message": "model missing"})
     with pytest.raises(LiveWorkerError, match="model missing"):
-        lt.wait_ready(timeout=3.0)
+        lt.wait_ready(timeout=HANG_TIMEOUT)
 
 
 def test_wait_ready_times_out_rather_than_hanging(wired):
@@ -161,7 +163,7 @@ def test_chunk_round_trip_returns_the_text(wired):
         "event": "live_result", "id": request["id"],
         "text": "hello there", "language": "en", "segments": [],
     })
-    t.join(timeout=3.0)
+    t.join(timeout=HANG_TIMEOUT)
     assert result["text"] == "hello there"
     assert result["language"] == "en"
 
@@ -185,7 +187,7 @@ def test_language_is_forwarded(monkeypatch):
     proc.stdout.push({
         "event": "live_result", "id": _sent(proc)[0]["id"], "text": "",
     })
-    caller.join(timeout=3.0)
+    caller.join(timeout=HANG_TIMEOUT)
     assert not caller.is_alive(), "the chunk-caller thread leaked"
     _stop_and_join(lt, proc)
 
@@ -200,7 +202,7 @@ def _answer_next(lt, proc, n_before, **reply):
     assert _wait(lambda: len(_sent(proc)) > n_before)
     request = _sent(proc)[n_before]
     proc.stdout.push({"event": "live_result", "id": request["id"], **reply})
-    t.join(timeout=3.0)
+    t.join(timeout=HANG_TIMEOUT)
     return request, out
 
 
@@ -246,7 +248,7 @@ def test_only_verified_live_audio_can_lock_the_language(wired, tmp_path, replace
         Path(request["file_path"]).write_bytes(b"replacement")
     proc.stdout.push({"event": "live_result", "id": request["id"], "text": "words",
                       "language": "en", "language_probability": 0.99})
-    caller.join(timeout=3)
+    caller.join(timeout=HANG_TIMEOUT)
     assert not caller.is_alive()
     assert worker.locked_language == ("" if replace else "en")
     assert session._failed_chunks == int(replace)
@@ -289,7 +291,7 @@ def test_a_worker_side_error_raises_for_that_chunk_only(wired):
         "event": "live_error", "id": _sent(proc)[0]["id"],
         "message": "bad chunk",
     })
-    t.join(timeout=3.0)
+    t.join(timeout=HANG_TIMEOUT)
     assert "bad chunk" in box.get("error", "")
 
 
@@ -315,15 +317,16 @@ def test_responses_are_routed_by_id_not_arrival_order(wired):
                       "text": "second text"})
     proc.stdout.push({"event": "live_result", "id": by_file["first.wav"],
                       "text": "first text"})
-    t1.join(timeout=3.0)
-    t2.join(timeout=3.0)
+    t1.join(timeout=HANG_TIMEOUT)
+    t2.join(timeout=HANG_TIMEOUT)
     assert results == {"first": "first text", "second": "second text"}
 
 
 def test_an_unknown_response_id_is_ignored(wired):
     lt, proc = wired
     proc.stdout.push({"event": "live_result", "id": "nope", "text": "ghost"})
-    time.sleep(0.2)
+    proc.stdout.push({"event": "ready"})  # reader crossed the unknown response
+    lt.wait_ready(timeout=HANG_TIMEOUT)
     assert lt.is_running()
 
 
@@ -345,7 +348,7 @@ def test_worker_death_releases_a_waiting_chunk(wired):
     t.start()
     assert _wait(lambda: _sent(proc))
     proc.stdout.close_stream()   # worker exits
-    t.join(timeout=5.0)
+    t.join(timeout=HANG_TIMEOUT)
     assert not t.is_alive(), "the caller hung on a dead worker"
     assert "exited" in box.get("error", "").lower()
 
@@ -367,16 +370,19 @@ def test_a_chunk_registered_after_the_worker_died_burns_no_timeout(
     dies right between two chunks must fail the next one immediately."""
     import app.services.live_service as live_service
 
-    monkeypatch.setattr(live_service, "CHUNK_TIMEOUT_S", 5.0)
     lt, proc = wired
     proc.stdout.close_stream()   # the reader exits: dead, pending failed
     assert _wait(lambda: not lt._reader.is_alive())
-    started = time.monotonic()
-    with pytest.raises(LiveWorkerError):
+
+    # A dead reader cannot possibly set a newly registered slot.
+    def forbidden_wait(*args, **kwargs):
+        pytest.fail("the chunk waited out the timeout with no answer possible")
+
+    monkeypatch.setattr(live_service, "threading", SimpleNamespace(
+        Event=lambda: SimpleNamespace(wait=forbidden_wait)))
+    with pytest.raises(LiveWorkerError, match="not running"):
         lt.transcribe_chunk("chunk.wav")
-    assert time.monotonic() - started < 2.0, (
-        "the chunk waited out the timeout with no answer possible"
-    )
+    assert not lt._pending
 
 
 def test_stop_releases_pending_chunks(wired):
@@ -393,7 +399,7 @@ def test_stop_releases_pending_chunks(wired):
     t.start()
     assert _wait(lambda: _sent(proc))
     lt.stop()
-    t.join(timeout=5.0)
+    t.join(timeout=HANG_TIMEOUT)
     assert not t.is_alive()
     assert box.get("error")
 
@@ -421,7 +427,7 @@ def test_non_json_worker_output_is_logged_not_fatal(monkeypatch):
     lt.start(wait_ready=False)
     proc.stdout.push("Traceback (most recent call last):\n")
     proc.stdout.push({"event": "ready"})
-    lt.wait_ready(timeout=3.0)
+    lt.wait_ready(timeout=HANG_TIMEOUT)
     assert any("Traceback" in line for line in logged)
     _stop_and_join(lt, proc)
 
@@ -439,7 +445,7 @@ def test_json_that_is_not_an_object_is_logged_not_fatal(monkeypatch, line):
     lt.start(wait_ready=False)
     proc.stdout.push(line + "\n")
     proc.stdout.push({"event": "ready"})
-    lt.wait_ready(timeout=3.0)
+    lt.wait_ready(timeout=HANG_TIMEOUT)
     assert any(line in entry for entry in logged)
     _stop_and_join(lt, proc)
 

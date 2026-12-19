@@ -28,6 +28,7 @@ import pytest
 
 from core.backends import get_backend
 from core.backends import google_cloud_stt as g
+from tests.timing import HANG_TIMEOUT, ObservedLock
 
 
 # ---------------------------------------------------------------- JSON / project_id
@@ -1233,7 +1234,7 @@ def test_runtime_available_disables_gc_during_the_import(monkeypatch):
     assert seen.get("gc_enabled_during_import") is False
 
 
-def test_runtime_available_serializes_concurrent_calls():
+def test_runtime_available_serializes_concurrent_calls(monkeypatch):
     """A concurrent caller must block on the shared lock, not race through.
 
     Doesn't reproduce the native crash itself (inherently timing-dependent,
@@ -1241,9 +1242,11 @@ def test_runtime_available_serializes_concurrent_calls():
     serialization contract the fix relies on: only one caller is ever
     inside the import step at a time.
     """
-    from core._gc_import_guard import _lock as guard_lock
+    from core import _gc_import_guard
 
-    acquired = guard_lock.acquire(timeout=1.0)
+    guard_lock = ObservedLock(_gc_import_guard._lock)
+    monkeypatch.setattr(_gc_import_guard, "_lock", guard_lock)
+    acquired = guard_lock.acquire(timeout=HANG_TIMEOUT)
     assert acquired, "test setup: could not acquire the lock"
     result: dict[str, bool] = {}
 
@@ -1252,12 +1255,12 @@ def test_runtime_available_serializes_concurrent_calls():
 
     t = threading.Thread(target=call, daemon=True)
     t.start()
-    t.join(timeout=0.3)
     try:
+        assert guard_lock.blocked.wait(HANG_TIMEOUT), "probe never contended for the guard"
         assert t.is_alive(), "runtime_available() did not block on the lock"
     finally:
         guard_lock.release()
-    t.join(timeout=3.0)
+    t.join(timeout=HANG_TIMEOUT)
     assert not t.is_alive(), "runtime_available() never returned after unlock"
     assert "done" in result
 

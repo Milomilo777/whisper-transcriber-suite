@@ -17,6 +17,7 @@ from core import finish_hooks as fh
 from core import offline
 from core.config import DEFAULT_CONFIG, LOCAL_ONLY_KEYS
 from core.server.jobs import DEFAULT_WEBHOOK_HEADER
+from tests.timing import HANG_TIMEOUT
 
 SECRET = "dummy-credential-A"
 ROOT = Path(__file__).resolve().parents[2]
@@ -332,7 +333,7 @@ def test_deliver_reads_segments_from_the_srt_when_no_json(
 def test_deliver_async_runs_on_a_daemon_thread(tmp_path: Path) -> None:
     t = fh.deliver_async(_config(tmp_path), _job(tmp_path, output_paths=_write_json(tmp_path)))
     assert t is not None and t.daemon
-    t.join(10)
+    t.join(HANG_TIMEOUT)
     assert (tmp_path / "vault" / "My talk.md").is_file()
 
 

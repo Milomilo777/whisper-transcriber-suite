@@ -13,9 +13,11 @@ import shutil
 import threading
 import time
 import zipfile
+from types import SimpleNamespace
 from typing import Any
 
 import pytest
+from tests.timing import HANG_TIMEOUT
 
 tk = pytest.importorskip("tkinter")
 
@@ -90,113 +92,159 @@ def _warnings(notices) -> str:
 # --- 1: the window never waits for a long Word build ------------------------------
 
 
-def _slow_docx(monkeypatch, seconds: float) -> list[float]:
-    real = writers.BINARY_WRITERS["docx"]
-    started: list[float] = []
+def _watch_ui_waits(monkeypatch):
+    """Account for UI waits even when another thread gets the CPU."""
+    caller = threading.get_ident()
+    waits = []
+    wait = threading.Event.wait
 
-    def slow(segments, audio_path=""):
-        started.append(time.monotonic())
-        time.sleep(seconds)
+    def observe(event, timeout=None):
+        if threading.get_ident() == caller:
+            waits.append((event, timeout))
+        return wait(event, timeout)
+
+    monkeypatch.setattr(threading.Event, "wait", observe)
+    return waits
+
+
+def _hold_writer(monkeypatch, name="docx"):
+    """Keep the export outstanding until the scenario reaches its release point."""
+    registry = writers.BINARY_WRITERS if name == "docx" else writers.WRITERS
+    real = registry[name]
+    entered, release = threading.Event(), threading.Event()
+
+    def held(segments, audio_path=""):
+        entered.set()
+        assert release.wait(HANG_TIMEOUT), f"{name} writer was never released"
         return real(segments, audio_path)
 
-    monkeypatch.setitem(writers.BINARY_WRITERS, "docx", slow)
-    return started
+    monkeypatch.setitem(registry, name, held)
+    return entered, release
 
 
 def test_opening_does_not_wait_for_the_word_build(root, tmp_path, notices, monkeypatch) -> None:
     json_path = _make(tmp_path, ["srt", "txt", "docx", "json"], count=300)
-    _slow_docx(monkeypatch, 3.0)
-    t0 = time.monotonic()
+    entered, release = _hold_writer(monkeypatch)
+    waits = _watch_ui_waits(monkeypatch)
+    t0 = time.thread_time()
     viewer = _open(root, json_path, wait=False)
-    opened_in = time.monotonic() - t0
     try:
-        assert opened_in < 1.5, f"open blocked for {opened_in:.1f} s"
+        assert time.thread_time() - t0 < 1.5
+        assert all(event is not viewer._scan_done for event, _ in waits)
         assert not viewer._scan_done.is_set()  # the Word check is still running
+        viewer._start_scan()
+        assert entered.wait(HANG_TIMEOUT)
+        release.set()
         viewer._finish_exports()
         assert len(viewer._synced_siblings) == 3  # and it ends with every file matched
     finally:
+        release.set()
         _close(viewer)
 
 
 def test_save_does_not_wait_for_the_word_build(root, tmp_path, notices, monkeypatch) -> None:
     json_path = _make(tmp_path, ["srt", "txt", "docx", "json"], count=300)
     viewer = _open(root, json_path)
-    _slow_docx(monkeypatch, 3.0)
+    entered, release = _hold_writer(monkeypatch)
     try:
         _edit(viewer)
-        t0 = time.monotonic()
+        waits = _watch_ui_waits(monkeypatch)
+        t0 = time.thread_time()
         viewer._save_changes()
-        saved_in = time.monotonic() - t0
-        assert saved_in < 1.5, f"Save blocked for {saved_in:.1f} s"
+        assert time.thread_time() - t0 < 1.5
+        assert all(event is not viewer._export_idle for event, _ in waits)
         assert NEW in _text(json_path)  # persist first: the JSON is already on disk
         assert not viewer._export_idle.is_set()  # the Word file is still being built
         assert "Saved 300 segment(s)" in notices[-1][0]
         viewer._wait_for_subtitle_files()  # quick files do not wait for the Word build
         assert NEW in _text(tmp_path / "talk.srt") and NEW in _text(tmp_path / "talk.txt")
+        assert entered.wait(HANG_TIMEOUT)
         assert not viewer._export_idle.is_set()
+        release.set()
         viewer._finish_exports()
         assert any(t.startswith("Updated") and "talk.docx" in t for t, _k in notices)
     finally:
+        release.set()
         _close(viewer)
 
 
 def test_the_window_keeps_running_while_the_exports_build(root, tmp_path, notices, monkeypatch) -> None:
     json_path = _make(tmp_path, ["docx", "json"], count=50)
     viewer = _open(root, json_path)
-    _slow_docx(monkeypatch, 1.5)
+    entered, release = _hold_writer(monkeypatch)
     try:
         _edit(viewer)
         viewer._save_changes()
-        longest = 0.0
-        end = time.monotonic() + 1.0
-        while time.monotonic() < end:
-            t0 = time.monotonic()
+        assert entered.wait(HANG_TIMEOUT)
+        # Exercise actual UI turns while the Word writer cannot finish.
+        turns = []
+        waits = _watch_ui_waits(monkeypatch)
+        for i in range(3):
+            root.after_idle(turns.append, i)
+            t0 = time.thread_time()
             root.update()
-            longest = max(longest, time.monotonic() - t0)
-            time.sleep(0.01)
-        assert longest < 0.5 and not viewer._export_idle.is_set()
+            assert time.thread_time() - t0 < 0.5
+            assert turns == list(range(i + 1))
+            assert not viewer._export_idle.is_set()
+        assert all(event is not viewer._export_idle for event, _ in waits)
     finally:
+        release.set()
         _close(viewer)
 
 
 def test_two_quick_saves_end_with_the_last_text(root, tmp_path, notices, monkeypatch) -> None:
     json_path = _make(tmp_path, ["srt", "docx", "json"], count=20)
     viewer = _open(root, json_path)
-    _slow_docx(monkeypatch, 0.5)
+    entered, release = _hold_writer(monkeypatch)
     try:
         for text in ("first", "second", "third"):
             _edit(viewer, text)
             viewer._save_changes()
+            if text == "first":
+                assert entered.wait(HANG_TIMEOUT)
+        release.set()
         viewer._finish_exports()
         assert "third" in _text(tmp_path / "talk.srt")
         body = zipfile.ZipFile(tmp_path / "talk.docx").read("word/document.xml").decode("utf-8")
         assert "third" in body and "second" not in body
         assert not list(tmp_path.glob("*.part"))
     finally:
+        release.set()
         _close(viewer)
 
 
 def test_real_writers_on_a_moderate_transcript_open_and_save_off_the_ui_thread(
-    root, tmp_path, notices
+    root, tmp_path, notices, monkeypatch
 ) -> None:
     """The real Word writer (about a second for this size): the calls return before it ends."""
     json_path = _make(tmp_path, ["srt", "md", "docx", "json"], count=1500)
-    t0 = time.monotonic()
+    waits = _watch_ui_waits(monkeypatch)
+    t0 = time.thread_time()
     viewer = _open(root, json_path, wait=False)
-    open_ui = time.monotonic() - t0
+    open_ui = time.thread_time() - t0
+    entered, release = _hold_writer(monkeypatch)
+    release.set()  # Let the initial scan use the real writer immediately.
     try:
+        assert all(event is not viewer._scan_done for event, _ in waits)
         assert not viewer._scan_done.is_set()
         viewer._finish_exports()
+        waits.clear()
+        entered.clear()
+        release.clear()
         _edit(viewer)
-        t0 = time.monotonic()
+        t0 = time.thread_time()
         viewer._save_changes()
-        save_ui = time.monotonic() - t0
+        save_ui = time.thread_time() - t0
+        assert all(event is not viewer._export_idle for event, _ in waits)
+        assert entered.wait(HANG_TIMEOUT)
         assert not viewer._export_idle.is_set()
+        release.set()
         viewer._finish_exports()
         assert NEW in _text(tmp_path / "talk.md")
         assert NEW in zipfile.ZipFile(tmp_path / "talk.docx").read("word/document.xml").decode("utf-8")
         assert open_ui < 2.0 and save_ui < 1.0, (open_ui, save_ui)
     finally:
+        release.set()
         _close(viewer)
 
 
@@ -438,16 +486,18 @@ def test_closing_while_the_exports_build_cancels_the_poll_and_loses_nothing(
 ) -> None:
     json_path = _make(tmp_path, ["srt", "docx", "json"], count=20)
     viewer = _open(root, json_path)
-    _slow_docx(monkeypatch, 0.5)
-    _edit(viewer)
-    viewer._save_changes()
-    assert viewer._export_poll_id is not None
-    viewer._dirty = False
-    viewer._on_close()  # the window goes; the worker finishes the files on its own
-    assert viewer._export_poll_id is None
-    deadline = time.monotonic() + 20
-    while not viewer._export_idle.is_set() and time.monotonic() < deadline:
-        time.sleep(0.05)
+    entered, release = _hold_writer(monkeypatch)
+    try:
+        _edit(viewer)
+        viewer._save_changes()
+        assert viewer._export_poll_id is not None
+        assert entered.wait(HANG_TIMEOUT)
+        viewer._dirty = False
+        viewer._on_close()  # the window goes; the worker finishes the files on its own
+        assert viewer._export_poll_id is None
+    finally:
+        release.set()
+    assert viewer._export_idle.wait(HANG_TIMEOUT)
     assert NEW in _text(tmp_path / "talk.srt")
     assert NEW in zipfile.ZipFile(tmp_path / "talk.docx").read("word/document.xml").decode("utf-8")
 
@@ -455,25 +505,23 @@ def test_closing_while_the_exports_build_cancels_the_poll_and_loses_nothing(
 # --- round 2: exit waits, quick-file waiters, poll race, logging, damaged zips -------------
 
 
-def _slow_writer(monkeypatch, name: str, seconds: float) -> None:
-    real = writers.WRITERS[name]
-
-    def slow(segments, audio_path=""):
-        time.sleep(seconds)
-        return real(segments, audio_path)
-
-    monkeypatch.setitem(writers.WRITERS, name, slow)
-
-
 def test_exit_waits_for_a_running_word_rebuild(root, tmp_path, notices, monkeypatch) -> None:
     json_path = _make(tmp_path, ["srt", "docx", "json"], count=20)
     viewer = _open(root, json_path)
-    _slow_docx(monkeypatch, 1.0)
-    _edit(viewer)
-    viewer._save_changes()
-    assert not viewer._export_idle.is_set()
+    _, release = _hold_writer(monkeypatch)
     shown: list[int] = []
-    left = tv.finish_exports_before_exit(timeout=15, on_wait=shown.append, pump=root.update)
+
+    def on_wait(count):
+        shown.append(count)
+        release.set()
+
+    try:
+        _edit(viewer)
+        viewer._save_changes()
+        assert not viewer._export_idle.is_set()
+        left = tv.finish_exports_before_exit(timeout=HANG_TIMEOUT, on_wait=on_wait, pump=root.update)
+    finally:
+        release.set()
     assert left == [] and viewer._export_idle.is_set() and shown  # it said why it waited
     body = zipfile.ZipFile(tmp_path / "talk.docx").read("word/document.xml").decode("utf-8")
     assert NEW in body
@@ -485,23 +533,31 @@ def test_exit_wait_is_bounded_and_names_what_was_not_rebuilt(
 ) -> None:
     json_path = _make(tmp_path, ["srt", "docx", "json"], count=20)
     viewer = _open(root, json_path)
-    started = _slow_docx(monkeypatch, 2.5)
-    _edit(viewer)
-    viewer._save_changes()
-    # Quick formats are rebuilt before slow ones (viewer_exports.update_exports), so once the docx
-    # writer has started the srt is done. Without this wait a slow CI runner could still be on the srt
-    # after the 0.4 s exit wait, and both files were (rightly) reported as not rebuilt.
-    deadline = time.monotonic() + 10
-    while not started and time.monotonic() < deadline:
-        time.sleep(0.02)
-    assert started
-    t0 = time.monotonic()
-    with caplog.at_level("WARNING", logger=tv.logger.name):
-        left = tv.finish_exports_before_exit(timeout=0.4)
-    assert time.monotonic() - t0 < 1.5  # never for ever
-    assert [os.path.basename(p) for p in left] == ["talk.docx"]  # srt was done, docx was not
-    assert "talk.docx" in caplog.text
-    _close(viewer)
+    entered, release = _hold_writer(monkeypatch)
+    # Advance only the exit loop's clock. Real worker scheduling cannot consume
+    # its budget, and an ignored deadline fails on the next simulated poll.
+    elapsed = 0.0
+
+    def sleep(seconds):
+        nonlocal elapsed
+        elapsed += seconds
+        assert 0 < seconds and elapsed <= 0.4, "exit exceeded its timeout"
+
+    try:
+        _edit(viewer)
+        viewer._save_changes()
+        # Quick formats are rebuilt before slow ones, so the SRT is now done.
+        assert entered.wait(HANG_TIMEOUT)
+        clock = SimpleNamespace(monotonic=lambda: elapsed, sleep=sleep)
+        with monkeypatch.context() as patch, caplog.at_level("WARNING", logger=tv.logger.name):
+            patch.setattr(tv, "time", clock)
+            left = tv.finish_exports_before_exit(timeout=0.4)
+        assert elapsed == pytest.approx(0.4)
+        assert [os.path.basename(p) for p in left] == ["talk.docx"]
+        assert "talk.docx" in caplog.text
+    finally:
+        release.set()
+        _close(viewer)
 
 
 def test_exit_also_waits_for_a_viewer_closed_during_the_rebuild(
@@ -509,22 +565,30 @@ def test_exit_also_waits_for_a_viewer_closed_during_the_rebuild(
 ) -> None:
     json_path = _make(tmp_path, ["docx", "json"], count=20)
     viewer = _open(root, json_path)
-    _slow_docx(monkeypatch, 1.0)
-    _edit(viewer)
-    viewer._save_changes()
-    viewer._dirty = False
-    viewer._on_close()
-    assert tv.finish_exports_before_exit(timeout=15) == []
+    entered, release = _hold_writer(monkeypatch)
+    try:
+        _edit(viewer)
+        viewer._save_changes()
+        assert entered.wait(HANG_TIMEOUT)
+        viewer._dirty = False
+        viewer._on_close()
+        assert tv.finish_exports_before_exit(timeout=HANG_TIMEOUT, on_wait=lambda _: release.set()) == []
+        assert release.is_set() and viewer._export_idle.is_set()
+    finally:
+        release.set()
     body = zipfile.ZipFile(tmp_path / "talk.docx").read("word/document.xml").decode("utf-8")
     assert NEW in body
 
 
-def test_exit_with_nothing_running_returns_at_once(root, tmp_path, notices) -> None:
+def test_exit_with_nothing_running_returns_at_once(root, tmp_path, notices, monkeypatch) -> None:
     json_path = _make(tmp_path, ["srt", "json"])
     viewer = _open(root, json_path)
-    t0 = time.monotonic()
-    assert tv.finish_exports_before_exit(timeout=30) == []
-    assert time.monotonic() - t0 < 0.5
+    def unexpected_wait(*args):
+        pytest.fail("exit waited with no pending export")
+
+    with monkeypatch.context() as patch:
+        patch.setattr(tv, "time", SimpleNamespace(monotonic=time.monotonic, sleep=unexpected_wait))
+        assert tv.finish_exports_before_exit(timeout=30, on_wait=unexpected_wait) == []
     _close(viewer)
 
 
@@ -533,16 +597,18 @@ def test_a_waiter_for_the_quick_files_is_not_released_by_an_older_save(
 ) -> None:
     json_path = _make(tmp_path, ["srt", "txt", "json"], count=20)
     viewer = _open(root, json_path)
-    _slow_writer(monkeypatch, "txt", 0.6)
+    entered, release = _hold_writer(monkeypatch, "txt")
     try:
         _edit(viewer, "text from save A")
         viewer._save_changes()
-        time.sleep(0.2)  # A's job is inside the slow txt writer
+        assert entered.wait(HANG_TIMEOUT)  # A is inside the txt writer
         _edit(viewer, "text from save B")
         viewer._save_changes()
-        viewer._wait_for_subtitle_files()
+        release.set()
+        assert viewer._wait_for_subtitle_files()
         assert "text from save B" in _text(tmp_path / "talk.srt")
     finally:
+        release.set()
         _close(viewer)
 
 
@@ -623,15 +689,17 @@ def test_a_timeout_before_the_worker_started_still_names_every_waiting_file(
     root, tmp_path, notices, monkeypatch
 ) -> None:
     json_path = _make(tmp_path, ["srt", "txt", "json"], count=20)
-    _slow_writer(monkeypatch, "txt", 1.0)  # the open-time check sits in this writer
+    entered, release = _hold_writer(monkeypatch, "txt")
     viewer = _open(root, json_path, wait=False)
     try:
         viewer._start_scan()
+        assert entered.wait(HANG_TIMEOUT)
         _edit(viewer)
         viewer._save_changes()  # the worker is still waiting for the check
         left = tv.finish_exports_before_exit(timeout=0.2)
         assert sorted(os.path.basename(p) for p in left) == ["talk.srt", "talk.txt"]
     finally:
+        release.set()
         _close(viewer)
 
 
@@ -651,7 +719,7 @@ def test_a_dying_worker_never_leaves_the_exit_waiting(root, tmp_path, notices, m
     try:
         _edit(viewer)
         viewer._save_changes()
-        assert viewer._export_idle.wait(5)  # idle is set even though the error handler failed
+        assert viewer._export_idle.wait(HANG_TIMEOUT)  # idle is set even though the error handler failed
         assert viewer not in tv._EXPORTING
         assert tv.finish_exports_before_exit(timeout=5) == []
     finally:

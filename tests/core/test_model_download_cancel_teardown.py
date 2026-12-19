@@ -4,14 +4,17 @@ import threading
 import time
 from pathlib import Path
 from core import model_download as md
-from tests.core.test_verified_download_cancel_io import _Server, _stall
+from tests.core.test_verified_download_cancel_io import _Server, _stall, _watch_cancel_poll
+from tests.timing import HANG_TIMEOUT
 
 
 def test_cancel_survives_failing_restart_unlink(tmp_path, monkeypatch):
     monkeypatch.setattr(md, "_FILE_RETRY_TIMEOUT", 3)
+    attempts = []
     real_unlink = Path.unlink
     def unlink(path, *args, **kwargs):
         if path.name.endswith(".restart"):
+            attempts.append(path)
             raise PermissionError("synthetic scanner")
         return real_unlink(path, *args, **kwargs)
     monkeypatch.setattr(Path, "unlink", unlink)
@@ -26,23 +29,25 @@ def test_cancel_survives_failing_restart_unlink(tmp_path, monkeypatch):
         except BaseException as error:
             errors.append(error)
     thread = threading.Thread(target=work, daemon=True)
+    _watch_cancel_poll(monkeypatch, thread, cancel)
     thread.start()
     try:
         restart = tmp_path / ".f.part.restart"
-        deadline = time.monotonic() + 2
+        deadline = time.monotonic() + HANG_TIMEOUT
         while not restart.exists() and time.monotonic() < deadline:
             time.sleep(.01)
         assert restart.exists()
         cancel.set()
-        thread.join(1)
+        thread.join(HANG_TIMEOUT)
         assert not thread.is_alive(), "cleanup retry held Cancel"
         assert len(errors) == 1 and isinstance(errors[0], md._Cancelled)
-        assert server.peer_closed.wait(1)
+        assert server.peer_closed.wait(HANG_TIMEOUT)
+        assert attempts == [restart], "cleanup must be one best-effort unlink"
         assert part.read_bytes() == b"d"
     finally:
         cancel.set()
         server.close()
-        thread.join(4)
+        thread.join(HANG_TIMEOUT)
 
 
 def test_rejected_restart_path_is_not_cleaned_up(tmp_path, monkeypatch):

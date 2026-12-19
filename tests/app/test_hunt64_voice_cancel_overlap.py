@@ -9,6 +9,7 @@ import pytest
 from app.services.voice_clone_service import VoiceCloneWorker, VoiceCloneWorkerError
 from core import synthetic_audio, tts_job
 from tests.core.test_tts_job import _write_wav
+from tests.timing import HANG_TIMEOUT
 
 
 def test_cancelled_worker_cannot_publish_over_next_windows_piece(tmp_path):
@@ -29,7 +30,7 @@ def test_cancelled_worker_cannot_publish_over_next_windows_piece(tmp_path):
             stopper.start()
 
     def wait(timeout):
-        release.wait(timeout=2)
+        release.wait(timeout=HANG_TIMEOUT)
         exited.set()
         return 0
 
@@ -67,4 +68,4 @@ def test_cancelled_worker_cannot_publish_over_next_windows_piece(tmp_path):
     finally:
         release.set()
         if stopper.ident is not None:
-            stopper.join(timeout=3)
+            stopper.join(timeout=HANG_TIMEOUT)

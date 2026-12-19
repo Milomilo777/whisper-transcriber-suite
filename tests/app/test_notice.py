@@ -16,6 +16,7 @@ import pytest
 
 from app.widgets import notice as notice_mod
 from app.widgets.notice import MAX_QUEUE, NoticeHost, duration_ms, host_for, notify
+from tests.timing import HANG_TIMEOUT
 
 _BOX_FUNCTIONS = (
     "showinfo", "showwarning", "showerror", "askyesno", "askokcancel", "askquestion",
@@ -52,7 +53,7 @@ def root():
 
 
 def _wait_until(window: tk.Misc, ready) -> None:
-    deadline = time.monotonic() + 5
+    deadline = time.monotonic() + HANG_TIMEOUT
     while not ready():
         assert time.monotonic() < deadline, "Notice timer did not advance"
         window.update()

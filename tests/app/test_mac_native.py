@@ -27,6 +27,7 @@ from app import mac_native, shortcuts
 from app.app import App
 from app.widgets import platform as platform_mod
 from tests.app.test_menu_and_empty_state import _labels, _menu_host
+from tests.timing import HANG_TIMEOUT
 
 
 @pytest.fixture
@@ -43,7 +44,7 @@ def not_aqua(request: pytest.FixtureRequest, monkeypatch: pytest.MonkeyPatch) ->
     return str(request.param)
 
 
-def _pump(root: tk.Misc, done: Callable[[], bool], seconds: float = 3.0) -> bool:
+def _pump(root: tk.Misc, done: Callable[[], bool], seconds: float = HANG_TIMEOUT) -> bool:
     end = time.monotonic() + seconds
     while time.monotonic() < end:
         root.update()

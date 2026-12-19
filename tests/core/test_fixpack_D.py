@@ -42,6 +42,7 @@ from core.server.jobs import (
     JobManager,
     is_safe_url,
 )
+from tests.timing import HANG_TIMEOUT
 
 
 # =============================================================================
@@ -313,11 +314,11 @@ class _RunningServer:
         self.manager.stop()
 
 
-def _wait_finished(srv, job_id, timeout=5):
-    deadline = time.time() + timeout
-    conn = http.client.HTTPConnection("127.0.0.1", srv.port, timeout=5)
+def _wait_finished(srv, job_id, timeout=HANG_TIMEOUT):
+    deadline = time.monotonic() + timeout
+    conn = http.client.HTTPConnection("127.0.0.1", srv.port, timeout=HANG_TIMEOUT)
     try:
-        while time.time() < deadline:
+        while time.monotonic() < deadline:
             conn.request("GET", f"/api/jobs/{job_id}")
             body = json.loads(conn.getresponse().read().decode("utf-8"))
             if body["status"] in ("finished", "error", "cancelled"):
@@ -350,7 +351,7 @@ def test_streamed_upload_preserves_exact_payload(tmp_path):
     with _RunningServer(tmp_path, transcribe_fn=_capture) as srv:
         boundary = "----bnd"
         body = _multipart_body(boundary, {"formats": "srt"}, "v.bin", payload)
-        conn = http.client.HTTPConnection("127.0.0.1", srv.port, timeout=5)
+        conn = http.client.HTTPConnection("127.0.0.1", srv.port, timeout=HANG_TIMEOUT)
         try:
             conn.request("POST", "/api/jobs", body=body, headers={
                 "Content-Type": f"multipart/form-data; boundary={boundary}",
@@ -375,7 +376,7 @@ def test_json_control_body_is_capped_small(tmp_path):
     with _RunningServer(tmp_path, max_upload_mb=512) as srv:
         # Just over the 1 MiB JSON cap, well under the 512 MB upload cap.
         big = b'{"url":"' + b"a" * (2 * 1024 * 1024) + b'"}'
-        conn = http.client.HTTPConnection("127.0.0.1", srv.port, timeout=5)
+        conn = http.client.HTTPConnection("127.0.0.1", srv.port, timeout=HANG_TIMEOUT)
         try:
             conn.request("POST", "/api/jobs", body=big,
                          headers={"Content-Type": "application/json"})
@@ -394,7 +395,7 @@ def test_small_json_url_body_still_accepted(tmp_path, monkeypatch):
     with _RunningServer(tmp_path) as srv:
         payload = json.dumps({"url": "http://media.lan.test/v",
                               "formats": "srt"}).encode()
-        conn = http.client.HTTPConnection("127.0.0.1", srv.port, timeout=5)
+        conn = http.client.HTTPConnection("127.0.0.1", srv.port, timeout=HANG_TIMEOUT)
         try:
             conn.request("POST", "/api/jobs", body=payload,
                          headers={"Content-Type": "application/json"})
@@ -422,6 +423,7 @@ def test_stop_joins_worker_when_job_is_paused(tmp_path):
     the spin exits and the worker thread joins.
     """
     entered = threading.Event()
+    parked = threading.Event()
 
     def _pausing(task, progress_cb=None, log_cb=None, language_cb=None):
         # Mirror the engine's segment loop: many iterations, each honouring
@@ -433,6 +435,7 @@ def test_stop_joins_worker_when_job_is_paused(tmp_path):
             if task.cancelled:
                 return
             while task.paused and not task.cancelled:
+                parked.set()
                 time.sleep(0.02)
             if task.cancelled:
                 return
@@ -446,10 +449,10 @@ def test_stop_joins_worker_when_job_is_paused(tmp_path):
         _pausing, jobs_root=str(tmp_path / "j"), record_history=False)
     mgr.start()
     jid = mgr.submit_upload("clip.mp4", b"\x00\x01\x02", ["srt"])
-    assert entered.wait(timeout=5), "worker never started the job"
+    assert entered.wait(timeout=HANG_TIMEOUT), "worker never started the job"
     # Pause the in-flight job, then confirm the worker is parked in the spin.
     assert mgr.pause(jid) is True
-    time.sleep(0.1)
+    assert parked.wait(HANG_TIMEOUT)
     job = mgr.get(jid)
     assert job is not None and job.paused is True
 
@@ -477,6 +480,7 @@ def test_cancel_still_unblocks_paused_job(tmp_path):
     """Sanity: the existing cancel() path (cancelled=True / paused=False)
     still ends a paused in-flight job (the behaviour stop() now mirrors)."""
     entered = threading.Event()
+    parked = threading.Event()
 
     def _pausing(task, progress_cb=None, log_cb=None, language_cb=None):
         for _ in range(100_000):
@@ -484,6 +488,7 @@ def test_cancel_still_unblocks_paused_job(tmp_path):
             if task.cancelled:
                 return
             while task.paused and not task.cancelled:
+                parked.set()
                 time.sleep(0.02)
             if task.cancelled:
                 return
@@ -494,12 +499,12 @@ def test_cancel_still_unblocks_paused_job(tmp_path):
     mgr.start()
     try:
         jid = mgr.submit_upload("a.mp4", b"d", ["srt"])
-        assert entered.wait(timeout=5)
+        assert entered.wait(timeout=HANG_TIMEOUT)
         assert mgr.pause(jid) is True
-        time.sleep(0.05)
+        assert parked.wait(HANG_TIMEOUT)
         assert mgr.cancel(jid) is True
-        deadline = time.time() + 5
-        while time.time() < deadline:
+        deadline = time.monotonic() + HANG_TIMEOUT
+        while time.monotonic() < deadline:
             job = mgr.get(jid)
             if job is not None and job.status in (
                     STATUS_CANCELLED, STATUS_FINISHED):

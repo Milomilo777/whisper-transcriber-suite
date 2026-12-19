@@ -4,6 +4,8 @@ import threading
 from core.server.auth_throttle import AuthThrottle, prefix_key
 from tests.core.test_server_auth_throttle import _Clock
 
+from tests.timing import HANG_TIMEOUT
+
 
 def _address(subnet, host=1, allocation="1234"):
     return f"2001:db8:{allocation}:{subnet:x}::{host:x}"
@@ -58,7 +60,7 @@ def test_concurrent_subnet_rotation_has_one_atomic_budget():
     admitted = []
 
     def guess(subnet):
-        barrier.wait(timeout=5)
+        barrier.wait(timeout=HANG_TIMEOUT)
         for host in range(5):
             if throttle.admit(_address(subnet, host + 1)) == 0:
                 admitted.append(1)
@@ -67,7 +69,7 @@ def test_concurrent_subnet_rotation_has_one_atomic_budget():
     for thread in threads:
         thread.start()
     for thread in threads:
-        thread.join(timeout=10)
+        thread.join(timeout=HANG_TIMEOUT)
         assert not thread.is_alive()
     assert len(admitted) == 200
 
@@ -161,7 +163,7 @@ def test_concurrent_prefix_table_churn_stays_bounded():
     admitted = []
 
     def guess(allocation):
-        barrier.wait(timeout=5)
+        barrier.wait(timeout=HANG_TIMEOUT)
         if throttle.admit(_address(0, allocation=f"{allocation:x}")) == 0:
             admitted.append(1)
 
@@ -169,7 +171,7 @@ def test_concurrent_prefix_table_churn_stays_bounded():
     for thread in threads:
         thread.start()
     for thread in threads:
-        thread.join(timeout=10)
+        thread.join(timeout=HANG_TIMEOUT)
         assert not thread.is_alive()
     assert len(throttle._prefixes) == 2
     assert len(admitted) == 7  # two tracked allocations plus shared overflow

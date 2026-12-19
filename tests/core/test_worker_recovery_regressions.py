@@ -5,6 +5,7 @@ import io
 import json
 import sys
 import threading
+import time
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -12,6 +13,8 @@ import pytest
 
 from core import failure_clue, worker
 from tests.core.test_worker_error_outputs import _run
+
+from tests.timing import HANG_TIMEOUT
 
 
 @pytest.mark.parametrize("code", [None, 0])
@@ -89,7 +92,7 @@ def test_helper_failure_waits_for_saved_outputs_and_sends_one_terminal(monkeypat
             if not self.sent:
                 self.sent = True
                 return '{"action":"transcribe","file_path":"input.wav","task_id":"job-1"}\n'
-            assert accepted.wait(5)
+            assert accepted.wait(HANG_TIMEOUT)
             if reader:
                 raise UnicodeError("reader failed")
             return ""
@@ -106,7 +109,8 @@ def test_helper_failure_waits_for_saved_outputs_and_sends_one_terminal(monkeypat
         accepted.set()
         if reader:
             # Wait for either implementation to mark the task cancelled.
-            for _ in range(500):
+            deadline = time.monotonic() + HANG_TIMEOUT
+            while time.monotonic() < deadline:
                 if task.cancelled:
                     break
                 reader_failed.wait(0.01)
@@ -272,7 +276,7 @@ def test_helper_failure_after_the_task_finished_still_delivers_done(monkeypatch,
             if not self.sent:
                 self.sent = True
                 return '{"action":"transcribe","file_path":"input.wav","task_id":"job-1"}\n'
-            assert delivered.wait(5)
+            assert delivered.wait(HANG_TIMEOUT)
             return ""
 
     def transcribe(task, *a, **kw):

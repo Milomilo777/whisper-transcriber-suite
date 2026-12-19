@@ -15,9 +15,10 @@ import tkinter as tk
 import pytest
 
 from core.config import DEFAULT_CONFIG
+from tests.timing import HANG_TIMEOUT
 
 
-def _pump_until(root, cond, seconds: float = 3.0) -> bool:
+def _pump_until(root, cond, seconds: float = HANG_TIMEOUT) -> bool:
     end = time.monotonic() + seconds
     while time.monotonic() < end:
         root.update()

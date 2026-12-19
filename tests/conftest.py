@@ -34,6 +34,8 @@ import pytest
 
 from tests import tk_init_retry as _tk_init_retry
 
+from tests.timing import HANG_TIMEOUT
+
 
 @pytest.fixture(autouse=True)
 def _isolate_sleep_requests(monkeypatch):
@@ -106,7 +108,7 @@ def _isolate_user_dirs(tmp_path_factory, monkeypatch):
     stats_module = sys.modules.get("core.stats")
     erased = getattr(stats_module, "_ERASURE_DONE", None)
     if erased is not None:
-        assert erased.wait(5), "Telemetry erasure did not drain before profile teardown"
+        assert erased.wait(HANG_TIMEOUT), "Telemetry erasure did not drain before profile teardown"
 
 # core.transcriber module globals that the real load paths mutate in place.
 _TRANSCRIBER_GLOBALS = (

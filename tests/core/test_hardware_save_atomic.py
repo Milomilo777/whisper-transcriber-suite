@@ -7,6 +7,7 @@ import threading
 import pytest
 
 from core import hardware as hw
+from tests.timing import HANG_TIMEOUT
 
 
 def tier(device):
@@ -30,7 +31,7 @@ def test_overlapping_save_cannot_remove_or_take_another_staging_file(target, mon
     def interleave(fd):
         if threading.current_thread().name == "wts-hardware-first":
             first_flushed.set()
-            if not release_first.wait(5):
+            if not release_first.wait(HANG_TIMEOUT):
                 raise RuntimeError("synthetic test synchronization timed out")
         elif second_fails:
             raise OSError(errno.ENOSPC, "synthetic second writer sync failure")
@@ -46,7 +47,7 @@ def test_overlapping_save_cannot_remove_or_take_another_staging_file(target, mon
     worker = threading.Thread(target=first_save, name="wts-hardware-first")
     worker.start()
     try:
-        assert first_flushed.wait(5)
+        assert first_flushed.wait(HANG_TIMEOUT)
         if second_fails:
             with pytest.raises(OSError, match="second writer sync failure"):
                 hw.save_hardware_choice(tier("second"))
@@ -54,7 +55,7 @@ def test_overlapping_save_cannot_remove_or_take_another_staging_file(target, mon
             assert hw.save_hardware_choice(tier("second")) == target
     finally:
         release_first.set()
-        worker.join(5)
+        worker.join(HANG_TIMEOUT)
     assert not worker.is_alive()
     assert failures == [], "a healthy writer must retain its own staging file"
     assert results == [target]

@@ -9,6 +9,8 @@ import pytest
 from core import history
 from core.server import jobs as J
 
+from tests.timing import HANG_TIMEOUT
+
 
 @pytest.mark.parametrize("legacy", [False, True])
 def test_crashed_server_clip_never_queues_the_whole_staged_upload(tmp_path, monkeypatch, legacy):
@@ -94,7 +96,7 @@ def test_late_engine_exit_delivers_saved_results_and_persists_history(
     manager.start()
     try:
         job_id = manager.submit_upload("fixture.wav", b"RIFF0000", list(complete))
-        deadline = time.monotonic() + 5
+        deadline = time.monotonic() + HANG_TIMEOUT
         job = None
         while time.monotonic() < deadline:
             job = manager.get(job_id)
@@ -121,7 +123,7 @@ def test_late_engine_exit_delivers_saved_results_and_persists_history(
         finally:
             server.shutdown()
             server.server_close()
-            thread.join(timeout=5)
+            thread.join(timeout=HANG_TIMEOUT)
         assert not thread.is_alive()
         with history.HistoryDB() as saved:
             rows = saved.list_transcriptions()

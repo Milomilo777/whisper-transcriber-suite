@@ -8,6 +8,7 @@ import time
 import wave
 
 from core import _checkpoint as cp
+from tests.timing import HANG_TIMEOUT
 
 
 def test_old_slice_owned_by_live_child_is_retained_then_cleaned_after_exit(tmp_path, monkeypatch):
@@ -34,7 +35,7 @@ sys.stdin.read(1)
         stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
         creationflags=subprocess.CREATE_NO_WINDOW if os.name == "nt" else 0)
     try:
-        deadline = time.monotonic() + 10
+        deadline = time.monotonic() + HANG_TIMEOUT
         while not ready.exists():
             assert process.poll() is None, "the native slice owner exited before readiness"
             assert time.monotonic() < deadline
@@ -48,14 +49,14 @@ sys.stdin.read(1)
         os.utime(path, (1, 1))
         assert cp.sweep_partials() == 0
         assert path.read_bytes() == original
-        stdout, stderr = process.communicate(input="x", timeout=5)
+        stdout, stderr = process.communicate(input="x", timeout=HANG_TIMEOUT)
         assert process.returncode == 0, (stdout, stderr)
         assert cp.sweep_partials() == 1
         assert not path.exists()
     finally:
         if process.poll() is None:
             process.terminate()
-            process.communicate(timeout=5)
+            process.communicate(timeout=HANG_TIMEOUT)
 
 
 def test_unknown_owner_of_legacy_slice_is_not_assumed_dead(tmp_path, monkeypatch):

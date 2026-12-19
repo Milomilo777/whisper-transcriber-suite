@@ -17,6 +17,8 @@ from core import __version__
 from core.server.httpd import JobHTTPServer
 from core.server.jobs import JobManager
 
+from tests.timing import HANG_TIMEOUT
+
 
 def _writing_transcribe(task, progress_cb=None, log_cb=None, language_cb=None):
     base, _ = os.path.splitext(task.file_path)
@@ -141,9 +143,9 @@ def test_upload_lifecycle_over_http(tmp_path):
             job_id = json.loads(resp.read().decode("utf-8"))["job_id"]
 
         # Poll until finished.
-        deadline = time.time() + 5
+        deadline = time.monotonic() + HANG_TIMEOUT
         final = None
-        while time.time() < deadline:
+        while time.monotonic() < deadline:
             status, body_json = _get(srv.url(f"/api/jobs/{job_id}"))
             if body_json["status"] in ("finished", "error", "cancelled"):
                 final = body_json

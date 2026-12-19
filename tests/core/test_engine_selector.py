@@ -32,6 +32,7 @@ import types
 import pytest
 
 from core.backends import availability as eng
+from tests.timing import HANG_TIMEOUT
 
 
 # --------------------------------------------------------------------- fixtures
@@ -390,7 +391,7 @@ def test_engine_child_inherits_runtime_paths_without_parent_secrets(monkeypatch,
     )
     verdict = hardware_probe._run_command(
         [sys.executable, "-c", code, str(result), *keys, "WTS_PROFILE_DIR", "PATH"],
-        result, 5, engine=True,
+        result, HANG_TIMEOUT, engine=True,
     )
     assert verdict == {**dict.fromkeys(keys, False), "WTS_PROFILE_DIR": True, "PATH": True}
 
@@ -410,9 +411,9 @@ def test_overlapping_engine_requests_both_get_deep_results(monkeypatch):
         calls.append(engine)
         if engine == "nvidia_asr":
             entered.set()
-            assert release_a.wait(5)
+            assert release_a.wait(HANG_TIMEOUT)
         elif engine == "whisper_cpp":
-            assert release_b.wait(5)
+            assert release_b.wait(HANG_TIMEOUT)
         return {"value": engine, "ready": False, "detail": "deep verdict"}
 
     def request(engine, requesting):
@@ -424,19 +425,19 @@ def test_overlapping_engine_requests_both_get_deep_results(monkeypatch):
     with ThreadPoolExecutor(max_workers=3) as pool:
         first = pool.submit(eng.isolated_engine_status, "nvidia_asr", {})
         try:
-            assert entered.wait(5)
+            assert entered.wait(HANG_TIMEOUT)
             second = pool.submit(request, "whisper_cpp", requesting_b)
             third = pool.submit(request, "faster_whisper", requesting_c)
-            assert requesting_b.wait(5) and requesting_c.wait(5)
+            assert requesting_b.wait(HANG_TIMEOUT) and requesting_c.wait(HANG_TIMEOUT)
             # Even the latest caller behind an occupied slot gets a verdict.
             with pytest.raises(TimeoutError):
                 third.result(timeout=0.35)
         finally:
             release_a.set()
             release_b.set()
-        assert first.result(timeout=5).detail == "deep verdict"
-        assert second.result(timeout=5).detail == "deep verdict"
-        assert third.result(timeout=5) == eng.EngineStatus("faster_whisper", False, "deep verdict")
+        assert first.result(timeout=HANG_TIMEOUT).detail == "deep verdict"
+        assert second.result(timeout=HANG_TIMEOUT).detail == "deep verdict"
+        assert third.result(timeout=HANG_TIMEOUT) == eng.EngineStatus("faster_whisper", False, "deep verdict")
     assert sorted(calls) == ["faster_whisper", "nvidia_asr", "whisper_cpp"]
 
 

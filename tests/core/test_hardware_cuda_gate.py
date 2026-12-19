@@ -17,6 +17,7 @@ import types
 import pytest
 
 from core import hardware as hw
+from tests.timing import HANG_TIMEOUT, ObservedLock
 
 
 def _fake_ct2(monkeypatch, *, has_device: bool):
@@ -208,14 +209,16 @@ def test_cuda_load_failure_reason_is_generic_runtime_libs_message_by_default():
     assert "cublas" in reason.lower()
 
 
-def test_probe_tiers_serializes_concurrent_calls():
+def test_probe_tiers_serializes_concurrent_calls(monkeypatch):
     """A concurrent caller must block on the shared lock, not race
     through — same contract as the other hardened availability probes."""
     import threading
 
-    from core._gc_import_guard import _lock as guard_lock
+    from core import _gc_import_guard
 
-    acquired = guard_lock.acquire(timeout=1.0)
+    guard_lock = ObservedLock(_gc_import_guard._lock)
+    monkeypatch.setattr(_gc_import_guard, "_lock", guard_lock)
+    acquired = guard_lock.acquire(timeout=HANG_TIMEOUT)
     assert acquired, "test setup: could not acquire the lock"
     result: dict[str, bool] = {}
 
@@ -224,11 +227,11 @@ def test_probe_tiers_serializes_concurrent_calls():
 
     t = threading.Thread(target=call, daemon=True)
     t.start()
-    t.join(timeout=0.3)
     try:
+        assert guard_lock.blocked.wait(HANG_TIMEOUT), "probe never contended for the guard"
         assert t.is_alive(), "probe_tiers() did not block on the lock"
     finally:
         guard_lock.release()
-    t.join(timeout=5.0)
+    t.join(timeout=HANG_TIMEOUT)
     assert not t.is_alive(), "probe_tiers() never returned after unlock"
     assert "done" in result

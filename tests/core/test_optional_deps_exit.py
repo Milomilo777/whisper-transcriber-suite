@@ -21,6 +21,8 @@ from app import app as app_module
 from app.app import App
 from core import optional_deps
 
+from tests.timing import HANG_TIMEOUT
+
 
 @pytest.fixture(autouse=True)
 def _fresh_stop_flag() -> Any:
@@ -136,7 +138,13 @@ def test_the_exit_request_aborts_a_running_pip_and_removes_its_staging(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path,
 ) -> None:
     _env(monkeypatch, tmp_path)
-    monkeypatch.setattr(optional_deps.subprocess, "Popen", lambda *a, **k: _HangingProc())
+    launched = threading.Event()
+
+    def start_pip(*args, **kwargs):
+        launched.set()
+        return _HangingProc()
+
+    monkeypatch.setattr(optional_deps.subprocess, "Popen", start_pip)
     staged: dict[str, str] = {}
     real_mkdtemp = optional_deps.tempfile.mkdtemp
 
@@ -150,15 +158,12 @@ def test_the_exit_request_aborts_a_running_pip_and_removes_its_staging(
     thread = threading.Thread(
         target=lambda: result.append(optional_deps.install("alignment", timeout=60)))
     thread.start()
-    for _ in range(100):  # pip started: the staging directory exists
-        if "path" in staged:
-            break
-        threading.Event().wait(0.05)
-
+    assert launched.wait(HANG_TIMEOUT)
+    assert "path" in staged
     optional_deps.request_stop_installs()
 
     assert optional_deps.wait_until_idle(15.0) is True
-    thread.join(5)
+    thread.join(HANG_TIMEOUT)
     assert result == [False]
     assert not os.path.exists(staged["path"])
 
@@ -175,13 +180,13 @@ def test_the_exit_waits_for_a_merge_in_progress_and_nothing_is_half_done(
 
     def _slow_copytree(src: Any, dst: Any, *a: Any, **k: Any) -> Any:
         in_merge.set()
-        release.wait(10)
+        release.wait(HANG_TIMEOUT)
         return real_copytree(src, dst, *a, **k)
 
     monkeypatch.setattr(optional_deps.shutil, "copytree", _slow_copytree)
     thread = threading.Thread(target=lambda: optional_deps.install("alignment", timeout=60))
     thread.start()
-    assert in_merge.wait(10)
+    assert in_merge.wait(HANG_TIMEOUT)
 
     optional_deps.request_stop_installs()  # the merge is not interruptible: it must finish
     assert optional_deps.installs_merging() is True
@@ -189,7 +194,7 @@ def test_the_exit_waits_for_a_merge_in_progress_and_nothing_is_half_done(
 
     release.set()
     assert optional_deps.wait_until_idle(10.0) is True
-    thread.join(5)
+    thread.join(HANG_TIMEOUT)
     assert (final / "bigpkg" / "__init__.py").exists()
     assert not [p for p in final.iterdir() if ".bak-" in p.name or ".merge-" in p.name]
     assert optional_deps.installs_merging() is False

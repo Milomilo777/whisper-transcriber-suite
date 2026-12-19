@@ -11,6 +11,7 @@ import pytest
 from core import config as cfg
 from core.history import HistoryDB, import_legacy_history
 from tests.core.test_legacy_app_migration import dirs
+from tests.timing import HANG_TIMEOUT
 
 
 def make_database(path, label):
@@ -151,12 +152,13 @@ def test_two_processes_import_only_one_copy_of_each_job(tmp_path):
     script = """
 from pathlib import Path
 import sys, time
+from tests.timing import HANG_TIMEOUT
 from core import offline
 offline._override = True
 from core.history import import_legacy_history
 source, destination, ready, go = map(Path, sys.argv[1:])
 ready.touch()
-deadline = time.monotonic() + 10
+deadline = time.monotonic() + HANG_TIMEOUT
 while not go.exists():
     if time.monotonic() > deadline:
         raise TimeoutError('parent did not release imports')
@@ -174,14 +176,14 @@ import_legacy_history(source, destination, 'legacy-source')
         env={**os.environ, "WTS_PROFILE_DIR": str(tmp_path / ("profile-" + marker.name))},
     ) for marker in ready]
     try:
-        deadline = time.monotonic() + 15
+        deadline = time.monotonic() + HANG_TIMEOUT
         while not all(marker.exists() for marker in ready):
             assert all(process.poll() is None for process in processes)
             assert time.monotonic() < deadline
             time.sleep(.01)
         go.touch()
         for process in processes:
-            stdout, stderr = process.communicate(timeout=20)
+            stdout, stderr = process.communicate(timeout=HANG_TIMEOUT)
             assert process.returncode == 0, (stdout, stderr)
         assert len(records(destination, "downloads")) == 2
         assert len(records(destination, "transcriptions")) == 2
@@ -189,7 +191,7 @@ import_legacy_history(source, destination, 'legacy-source')
         for process in processes:
             if process.poll() is None:
                 process.terminate()
-                process.communicate(timeout=5)
+                process.communicate(timeout=HANG_TIMEOUT)
 
 
 def test_unknown_source_metadata_refuses_to_silently_drop_fields(tmp_path):

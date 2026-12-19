@@ -10,6 +10,7 @@ from __future__ import annotations
 from typing import Any
 
 from app.services.transcription_service import TranscriptionService
+from tests.timing import HANG_TIMEOUT
 
 
 class _Var:
@@ -71,7 +72,7 @@ def _svc(app):
 def _settle(app, svc):
     """Let the background GPU check finish and run the main-thread polls."""
     if svc._gpu_check_thread is not None:
-        svc._gpu_check_thread.join(5)
+        svc._gpu_check_thread.join(HANG_TIMEOUT)
     while app.after_calls:
         app.after_calls.pop(0)()
 

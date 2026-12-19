@@ -18,6 +18,7 @@ import psutil
 import pytest
 
 from core import local_llm_server as lls
+from tests.timing import HANG_TIMEOUT
 
 HERE = Path(__file__).resolve().parent
 FAKE = HERE / "_fake_llama_server.py"
@@ -50,7 +51,7 @@ def make(model: Path, tmp_path: Path, **opts) -> lls.LocalLLMServer:
         on_progress=progress, read_timeout_s=read_timeout)
 
 
-def gone(pid: int, timeout: float = 10.0) -> bool:
+def gone(pid: int, timeout: float = HANG_TIMEOUT) -> bool:
     deadline = time.monotonic() + timeout
     while time.monotonic() < deadline:
         try:
@@ -305,12 +306,31 @@ def test_wait_descendants_is_quiet_when_all_ended(monkeypatch, caplog):
     assert not caplog.records
 
 
-def test_real_helpers_wait_until_a_real_child_is_gone():
-    code = ("import subprocess, sys, time; "
-            "c = subprocess.Popen([sys.executable, '-c', 'import time; time.sleep(2)']); "
-            "print(c.pid, flush=True); time.sleep(30)")
+def test_real_helpers_wait_until_a_real_child_is_gone(tmp_path, monkeypatch):
+    # Hold the child until the wait actually starts. Spawning the parent and
+    # discovering its descendants may take longer than a short child lifetime.
+    release = tmp_path / "release"
+    child_code = (
+        "import sys, time; from pathlib import Path; "
+        f"deadline = time.monotonic() + {HANG_TIMEOUT}\n"
+        "while not Path(sys.argv[1]).exists() and time.monotonic() < deadline: time.sleep(.02)"
+    )
+    code = (
+        "import subprocess, sys, time; from pathlib import Path; "
+        "c = subprocess.Popen([sys.executable, '-c', sys.argv[1], sys.argv[2]], "
+        "creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0)); "
+        f"print(c.pid, flush=True); deadline = time.monotonic() + {HANG_TIMEOUT}\n"
+        "while not Path(sys.argv[2]).exists() and time.monotonic() < deadline: time.sleep(.02)"
+    )
+    wait_procs = psutil.wait_procs
+
+    def wait(procs, timeout):
+        release.touch()
+        return wait_procs(procs, timeout=timeout)
+
+    monkeypatch.setattr(psutil, "wait_procs", wait)
     parent = subprocess.Popen(
-        [sys.executable, "-c", code],
+        [sys.executable, "-c", code, child_code, str(release)],
         stdout=subprocess.PIPE, text=True, creationflags=NO_WINDOW)
     child = 0
     try:
@@ -319,11 +339,13 @@ def test_real_helpers_wait_until_a_real_child_is_gone():
         found = lls._descendants(parent.pid)
         assert child in [p.pid for p in found]  # a python launcher may add a hop
         parent.kill()
-        parent.wait(timeout=10)
+        parent.wait(timeout=HANG_TIMEOUT)
         assert psutil.pid_exists(child)  # still running: the wait below has real work
         lls._wait_descendants(found)
+        assert release.exists()
         assert not psutil.pid_exists(child)
     finally:
+        release.touch()
         parent.kill()
         if child and psutil.pid_exists(child):
             try:
@@ -369,7 +391,7 @@ def _spawn_fake(tmp_path: Path) -> subprocess.Popen[bytes]:
         [sys.executable, str(FAKE), "--host", "127.0.0.1", "--port", "0"],
         stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
         env=env, creationflags=NO_WINDOW)
-    deadline = time.monotonic() + 10
+    deadline = time.monotonic() + HANG_TIMEOUT
     while time.monotonic() < deadline:
         try:
             psutil.Process(proc.pid).create_time()
@@ -420,7 +442,7 @@ def test_reaper_kills_a_server_whose_app_is_gone(tmp_path, fake_is_server):
     try:
         path = _record(tmp_path / "run", proc.pid)
         assert lls.reap_stale_servers(tmp_path / "run") == [proc.pid]
-        assert proc.wait(timeout=10) is not None
+        assert proc.wait(timeout=HANG_TIMEOUT) is not None
         assert not path.exists()
     finally:
         proc.kill()
@@ -570,7 +592,7 @@ def test_windows_job_object_ends_the_server_when_the_app_is_killed(model, tmp_pa
         assert psutil.pid_exists(child)
         subprocess.run(["taskkill", "/F", "/PID", str(parent.pid)], check=True,
                        capture_output=True, creationflags=NO_WINDOW)
-        parent.wait(timeout=10)
+        parent.wait(timeout=HANG_TIMEOUT)
         assert gone(child), "llama-server outlived the killed app"
     finally:
         parent.kill()
@@ -585,7 +607,7 @@ def test_a_killed_apps_server_is_gone_after_the_next_start(model, tmp_path, fake
         run = tmp_path / "run"
         record = json.loads((run / f"llama-server-{child}.json").read_text(encoding="utf-8"))
         parent.kill()
-        parent.wait(timeout=10)
+        parent.wait(timeout=HANG_TIMEOUT)
         # A Windows venv launcher may exit before the Python app it started.
         assert gone(record["owner_pid"]), "the recorded server owner is still running"
         reaped = lls.reap_stale_servers(run)
@@ -662,11 +684,11 @@ def test_cancel_from_another_thread_ends_the_answer_and_the_next_one_is_served(m
         time.sleep(0.01)
         assert time.monotonic() - started < 10
     stream.cancel()
-    t.join(timeout=5)
+    t.join(timeout=HANG_TIMEOUT)
     assert not t.is_alive()
     assert stream.cancelled
     assert 3 <= len(got) < 200
-    deadline = time.monotonic() + 5
+    deadline = time.monotonic() + HANG_TIMEOUT
     while time.monotonic() < deadline:
         if gone_file.exists() and gone_file.read_text(encoding="utf-8").endswith("\n"):
             break
@@ -693,11 +715,11 @@ def test_cancel_works_before_the_server_has_answered(model, tmp_path, monkeypatc
     t = threading.Thread(target=lambda: got.extend(stream))
     t.start()
     try:
-        assert waiting.wait(5), "the reader never entered the response wait"
+        assert waiting.wait(HANG_TIMEOUT), "the reader never entered the response wait"
         started = time.monotonic()
     finally:
         stream.cancel()
-        t.join(timeout=5)
+        t.join(timeout=HANG_TIMEOUT)
     assert not t.is_alive(), "cancel did not interrupt the wait for the reply"
     assert time.monotonic() - started < 3
     assert got == []
@@ -779,7 +801,7 @@ def _start_in_thread(server: lls.LocalLLMServer) -> tuple[threading.Thread, list
 
     t = threading.Thread(target=run)
     t.start()
-    deadline = time.monotonic() + 10
+    deadline = time.monotonic() + HANG_TIMEOUT
     while server.pid is None and time.monotonic() < deadline:
         time.sleep(0.02)
     return t, errors
@@ -799,11 +821,11 @@ def test_stop_during_a_load_does_not_wait_for_the_load(model, tmp_path, monkeypa
     t, errors = _start_in_thread(server)
     pid = server.pid
     assert pid
-    assert loading.wait(5), "the server never entered the model readiness wait"
+    assert loading.wait(HANG_TIMEOUT), "the server never entered the model readiness wait"
     started = time.monotonic()
     server.stop()
     assert time.monotonic() - started < 5
-    t.join(timeout=5)
+    t.join(timeout=HANG_TIMEOUT)
     assert not t.is_alive()
     assert errors and isinstance(errors[0], lls.LocalLLMError) and "stopped while loading" in str(errors[0])
     assert gone(pid)
@@ -817,9 +839,9 @@ def test_state_reads_never_block_during_a_load(model, tmp_path, monkeypatch):
     started = time.monotonic()
     assert server.running() is False
     assert server.pid is not None
-    assert time.monotonic() - started < 1
+    assert time.monotonic() - started < 30  # a read that waits for the load takes 60 s
     server.stop()
-    t.join(timeout=5)
+    t.join(timeout=HANG_TIMEOUT)
 
 
 def test_a_stop_before_start_does_not_abort_the_next_start(model, tmp_path):

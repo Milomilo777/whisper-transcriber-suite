@@ -21,11 +21,11 @@ import json
 import os
 import sys
 import threading
-import time
 
 import pytest
 
 from core import worker
+from tests.timing import HANG_TIMEOUT
 
 
 # --------------------------------------------------------------------------
@@ -326,32 +326,28 @@ def test_read_capped_lines_reads_from_real_pipe_promptly():
     rfd, wfd = os.pipe()
     out: list[tuple[str, bool]] = []
     err: list[BaseException] = []
+    received = threading.Event()
 
     def _reader() -> None:
         try:
             with os.fdopen(rfd, "r", encoding="utf-8", newline="") as stream:
-                out.extend(worker.read_capped_lines(stream, 1000))
+                for line in worker.read_capped_lines(stream, 1000):
+                    out.append(line)
+                    received.set()
         except BaseException as exc:  # pragma: no cover - failure path
             err.append(exc)
 
     t = threading.Thread(target=_reader)
     t.start()
     try:
-        time.sleep(0.2)
         with os.fdopen(wfd, "w", encoding="utf-8", newline="") as writer:
             writer.write(json.dumps({"action": "transcribe"}) + "\n")
             writer.flush()
-            deadline = time.time() + 5
             expected = (json.dumps({"action": "transcribe"}) + "\n", False)
-            while time.time() < deadline and expected not in out:
-                time.sleep(0.05)
+            assert received.wait(HANG_TIMEOUT), "reader required EOF to return a complete line"
             assert expected in out
     finally:
-        if t.is_alive():
-            try:
-                os.close(wfd)
-            except OSError:
-                pass
-            t.join(timeout=5)
+        t.join(timeout=HANG_TIMEOUT)
+        assert not t.is_alive()
     assert not err
     assert out == [(json.dumps({"action": "transcribe"}) + "\n", False)]

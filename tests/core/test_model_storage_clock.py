@@ -11,6 +11,8 @@ import pytest
 
 from core import model_download as md
 
+from tests.timing import HANG_TIMEOUT
+
 
 @pytest.mark.parametrize("operation,delay", [("none", 0), ("open", 40),
                                              ("write", 40), ("write", 130)])
@@ -225,5 +227,5 @@ def test_public_download_publishes_after_slow_storage(tmp_path, monkeypatch):
     finally:
         server.shutdown()
         server.server_close()
-        thread.join(timeout=3)
+        thread.join(timeout=HANG_TIMEOUT)
         assert not thread.is_alive()

@@ -391,9 +391,9 @@ def test_inqscribe_long_backslash_runs_stay_fast(tmp_path):
     import time
 
     text = BS * 20000 + "[00:01] end"
-    t0 = time.perf_counter()
+    t0 = time.thread_time()
     back = _parse(tmp_path, "slow.inqscr", inqscribe.write([{"start": 0.0, "text": text}]))
-    assert time.perf_counter() - t0 < 2.0
+    assert time.thread_time() - t0 < 2.0
     assert _texts(back) == [text]
 
 

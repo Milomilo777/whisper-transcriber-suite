@@ -24,6 +24,7 @@ from app.services.transcription_service import output_formats_for, task_correlat
 from app.widgets.tabs import format_locate_confirmation, should_offer_locate
 from core import _checkpoint, media_audio, task_settings
 from core.task import TranscriptionTask, apply_run_options, relocate_task, task_run_options
+from tests.timing import HANG_TIMEOUT
 
 
 # --- Output folder writability ----------------------------------------------
@@ -488,16 +489,16 @@ def test_input_check_posts_from_worker_and_drops_results_after_exit():
 
     def work():
         started.set()
-        assert release.wait(5)
+        assert release.wait(HANG_TIMEOUT)
         return threading.get_ident()
 
     app._run_input_check(work, delivered.append)
     try:
-        assert started.wait(5)
+        assert started.wait(HANG_TIMEOUT)
         assert callbacks.empty()
     finally:
         release.set()
-    callback = callbacks.get(timeout=5)
+    callback = callbacks.get(timeout=HANG_TIMEOUT)
     app._closing = True
     callback()
     assert delivered == []

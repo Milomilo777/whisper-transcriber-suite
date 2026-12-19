@@ -13,6 +13,7 @@ import pytest
 from core import _checkpoint as cp
 from core import transcriber as t
 from core.task import TranscriptionTask
+from tests.timing import ManualClock
 
 
 def _write(source: str, segments: list) -> None:
@@ -38,14 +39,15 @@ def test_a_permanently_locked_target_stalls_one_write_for_about_a_second(
         raise PermissionError(13, "Access is denied")
 
     monkeypatch.setattr(cp.os, "replace", always_denied)
-    started = time.monotonic()
-    with pytest.raises(PermissionError):
-        _write(source, [])
-    elapsed = time.monotonic() - started
-    # Measured against the real default window (not patched): it must keep
-    # retrying (the race fix) yet stay far below the old 5 s stall.
-    assert elapsed >= cp._REPLACE_RETRY_SECONDS * 0.9
-    assert elapsed < 2.5
+    # Advance only on backoff. A slow flush cannot use up the retry window.
+    clock = ManualClock()
+    with monkeypatch.context() as patch:
+        patch.setattr(time, "monotonic", clock.monotonic)
+        patch.setattr(time, "sleep", clock.sleep)
+        with pytest.raises(PermissionError):
+            _write(source, [])
+    assert cp._REPLACE_RETRY_SECONDS == 1.0
+    assert cp._REPLACE_RETRY_SECONDS <= clock.now <= cp._REPLACE_RETRY_SECONDS + 0.1
     assert list(tmp_path.glob("*.tmp")) == []
 
 

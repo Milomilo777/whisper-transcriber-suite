@@ -10,7 +10,7 @@ from concurrent.futures import ThreadPoolExecutor
 from contextlib import closing
 from pathlib import Path
 from queue import Queue
-from threading import Timer
+from threading import Event
 from types import SimpleNamespace
 from unittest.mock import Mock
 
@@ -29,6 +29,7 @@ from app.dialogs.quick_start import should_show_first_file_guidance
 from core.history import HistoryDB
 from core.model_manager import InsufficientDiskSpace, ModelDestinationNotWritable
 from core.offline import OfflineModeError
+from tests.timing import HANG_TIMEOUT
 
 
 # ---------- first-file guidance decision -----------------------------------
@@ -92,35 +93,60 @@ def test_history_onboarding_check_does_not_wait_for_a_writer(tmp_path: Path) -> 
     with HistoryDB(tmp_path / "history.db") as db, ThreadPoolExecutor() as pool:
         with db._write_lock:
             check = pool.submit(db.has_finished_transcription)
-            assert check.result(timeout=2) is False
+            assert check.result(timeout=HANG_TIMEOUT) is False
 
 
-def test_history_onboarding_check_fails_fast_under_an_external_lock(tmp_path: Path) -> None:
+def test_history_onboarding_check_fails_fast_under_an_external_lock(tmp_path: Path, monkeypatch) -> None:
     path = tmp_path / "history.db"
     with HistoryDB(path) as db:
         db._conn.execute("PRAGMA journal_mode=DELETE").fetchone()
         with closing(sqlite3.connect(path)) as writer, ThreadPoolExecutor() as pool:
             writer.execute("BEGIN EXCLUSIVE")
+            connect = sqlite3.connect
+            timeouts = []
+
+            def record_timeout(*args, **kwargs):
+                timeouts.append(kwargs.get("timeout"))
+                return connect(*args, **kwargs)
+
+            monkeypatch.setattr(sqlite3, "connect", record_timeout)
             try:
                 check = pool.submit(db.has_finished_transcription)
                 with pytest.raises(sqlite3.OperationalError, match="locked"):
-                    check.result(timeout=2)
+                    check.result(timeout=HANG_TIMEOUT)
+                assert timeouts == [0.2]
             finally:
                 writer.rollback()
 
 
-def test_history_onboarding_waits_for_a_brief_external_lock(tmp_path: Path) -> None:
+def test_history_onboarding_waits_for_a_brief_external_lock(tmp_path: Path, monkeypatch) -> None:
     path = tmp_path / "history.db"
     with HistoryDB(path) as db:
         db._conn.execute("PRAGMA journal_mode=DELETE").fetchone()
-        with closing(sqlite3.connect(path, check_same_thread=False)) as writer:
+        with closing(sqlite3.connect(path)) as writer, ThreadPoolExecutor() as pool:
             writer.execute("BEGIN EXCLUSIVE")
-            unlock = Timer(0.04, writer.rollback)
-            unlock.start()
+            reading = Event()
+            connect = sqlite3.connect
+
+            class Reader(sqlite3.Connection):
+                def execute(self, *args, **kwargs):
+                    reading.set()
+                    return super().execute(*args, **kwargs)
+
+            def patient_reader(*args, **kwargs):
+                # The adjacent locked case exercises the real busy deadline.
+                assert kwargs["timeout"] == 0.2
+                kwargs.update(timeout=HANG_TIMEOUT, factory=Reader)
+                return connect(*args, **kwargs)
+
+            monkeypatch.setattr(sqlite3, "connect", patient_reader)
+            check = pool.submit(db.has_finished_transcription)
             try:
-                assert db.has_finished_transcription() is False
+                assert reading.wait(HANG_TIMEOUT)
+                assert not check.done()
             finally:
-                unlock.join()
+                writer.rollback()
+            assert check.result(timeout=HANG_TIMEOUT) is False
 
 
 # ---------- model download error -> next step mapping ----------------------
@@ -494,7 +520,6 @@ def test_download_error_shows_one_step_and_redacts_the_details(monkeypatch) -> N
     monkeypatch.setattr(model_download, "ensure_model", fail)
     showerror = Mock()
     monkeypatch.setattr(model_download.messagebox, "showerror", showerror)
-    from threading import Event
     dialog = SimpleNamespace(events=Queue(), cancel_event=Event(), not_writable_dir=None, destroy=Mock())
     model_download.ModelDownloadDialog._worker(dialog)
     model_download.ModelDownloadDialog._poll(dialog)

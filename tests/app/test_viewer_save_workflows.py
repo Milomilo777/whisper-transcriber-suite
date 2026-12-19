@@ -9,6 +9,7 @@ import pytest
 from app.dialogs import transcript_viewer as tv
 from app.dialogs import viewer_exports
 from core.writers import json_writer
+from tests.timing import HANG_TIMEOUT
 
 
 @pytest.fixture
@@ -47,10 +48,10 @@ def viewer(tmp_path, monkeypatch):
     monkeypatch.setattr(tv, "notify", lambda *args: None)
     host._load_segments()
     host._start_scan()
-    assert host._scan_done.wait(5)
+    assert host._scan_done.wait(HANG_TIMEOUT)
     assert len(host._synced_siblings) == 2
     yield host
-    assert host._export_idle.wait(5)
+    assert host._export_idle.wait(HANG_TIMEOUT)
 
 
 @pytest.mark.parametrize("name", ["viewer-export-scan", "viewer-export-update"])
@@ -72,7 +73,7 @@ def test_refused_export_thread_cannot_strand_a_save(viewer, monkeypatch, name):
     for text in ("First correction", "Second correction"):
         viewer._apply_cue_text(0, text, "Edit cue")
         viewer._save_changes()
-        assert viewer._export_idle.wait(5)
+        assert viewer._export_idle.wait(HANG_TIMEOUT)
         assert viewer._scan_done.is_set()
         with viewer._export_lock:
             assert viewer not in tv._EXPORTING
@@ -101,7 +102,7 @@ def test_replacement_during_final_hash_survives(viewer, monkeypatch, suffix):
     monkeypatch.setattr(tv, "show_error", lambda *a, **kw: None)
     viewer._apply_cue_text(1, "Changed.", "Edit cue")
     viewer._save_changes()
-    assert viewer._export_idle.wait(5)
+    assert viewer._export_idle.wait(HANG_TIMEOUT)
     assert len(reads) >= 2 and path.read_bytes() == expected
     if suffix == ".json":
         assert viewer._dirty
@@ -110,19 +111,36 @@ def test_replacement_during_final_hash_survives(viewer, monkeypatch, suffix):
 
 
 def test_competing_saves_cannot_both_replace_the_same_revision(tmp_path, monkeypatch):
+    from types import SimpleNamespace
+
+    from core import _checkpoint
+
     path = str(tmp_path / "talk.json")
     Path(path).write_bytes(b"old")
     stamp = viewer_exports.file_stamp(path)
     stamp_file = viewer_exports.file_stamp
     entered = threading.Event()
     release = threading.Event()
+    contended = threading.Event()
+    published = threading.Event()
     outcomes = []
+
+    # Observe the real file lock's first retry. Starting a second thread
+    # alone does not prove it got past staging while the first held the lock.
+    clock = _checkpoint.time
+
+    def retry(seconds):
+        if threading.current_thread() is second:
+            contended.set()
+            assert published.wait(HANG_TIMEOUT)
+        else:
+            clock.sleep(seconds)
 
     def hold_after_check(name):
         result = stamp_file(name)
         if not entered.is_set():
             entered.set()
-            release.wait(5)
+            assert release.wait(HANG_TIMEOUT)
         return result
 
     def save(data):
@@ -131,17 +149,25 @@ def test_competing_saves_cannot_both_replace_the_same_revision(tmp_path, monkeyp
             outcomes.append(data)
         except viewer_exports.ChangedWhileBuilding:
             outcomes.append(None)
+        finally:
+            if threading.current_thread() is first:
+                published.set()
 
     monkeypatch.setattr(viewer_exports, "file_stamp", hold_after_check)
+    monkeypatch.setattr(_checkpoint, "time", SimpleNamespace(monotonic=clock.monotonic, sleep=retry))
     first = threading.Thread(target=save, args=(b"one",))
     second = threading.Thread(target=save, args=(b"two",))
     first.start()
-    assert entered.wait(5)
-    second.start()
-    second.join(0.15)
-    release.set()
-    first.join(5)
-    second.join(5)
+    try:
+        assert entered.wait(HANG_TIMEOUT)
+        second.start()
+        assert contended.wait(HANG_TIMEOUT)
+    finally:
+        release.set()
+        first.join(HANG_TIMEOUT)
+        if second.ident is not None:
+            second.join(HANG_TIMEOUT)
+    assert not first.is_alive() and not second.is_alive()
     assert Path(path).read_bytes() == b"one"
     assert b"one" in outcomes and None in outcomes
 
@@ -160,7 +186,7 @@ def test_equal_size_and_time_do_not_authorize_overwriting_an_edit(viewer, monkey
     monkeypatch.setattr(tv.messagebox, "askyesno", lambda *a, **kw: False)
     viewer._apply_cue_text(1, "Er kommt um neun Uhr.", "Edit cue")
     viewer._save_changes()
-    assert viewer._export_idle.wait(5)
+    assert viewer._export_idle.wait(HANG_TIMEOUT)
     assert b"good morning" in path.read_bytes()
 
 
@@ -187,7 +213,7 @@ def test_same_stamp_edit_during_staging_is_not_replaced(viewer, monkeypatch, suf
     monkeypatch.setattr(tv, "show_error", lambda *a, **kw: errors.append(a))
     viewer._apply_cue_text(1, "Er kommt um neun Uhr.", "Edit cue")
     viewer._save_changes()
-    assert viewer._export_idle.wait(5)
+    assert viewer._export_idle.wait(HANG_TIMEOUT)
     assert path.read_bytes() == external
     if suffix == ".json":
         assert viewer._dirty and errors
@@ -214,7 +240,7 @@ def test_thread_start_failure_does_not_strand_export_updates(viewer, monkeypatch
     for text in ("First correction.", "Final correction."):
         viewer._apply_cue_text(0, text, "Edit")
         viewer._save_changes()
-        assert viewer._export_idle.wait(5)
+        assert viewer._export_idle.wait(HANG_TIMEOUT)
         assert viewer._scan_done.is_set() and viewer._export_fast_done.is_set()
         assert text in path.with_suffix(".srt").read_text(encoding="utf-8")
     with viewer._export_lock:
@@ -230,7 +256,7 @@ def test_remove_fillers_keeps_real_words_in_a_different_language(viewer, monkeyp
     assert viewer.segments[1]["text"] == german
     viewer._redo_edit()
     viewer._save_changes()
-    assert viewer._export_idle.wait(5)
+    assert viewer._export_idle.wait(HANG_TIMEOUT)
     saved = json.loads(path.read_bytes())
     assert saved[0]["text"] == "welcome back."
     outputs = [path.with_suffix(ext).read_text(encoding="utf-8") for ext in (".srt", ".vtt")]
@@ -247,10 +273,10 @@ def test_only_recorded_exports_are_rebuilt_even_across_directories(viewer):
     viewer._output_paths = (str(path), str(other))
     viewer._load_segments()
     viewer._start_scan()
-    assert viewer._scan_done.wait(5)
+    assert viewer._scan_done.wait(HANG_TIMEOUT)
     viewer._apply_cue_text(0, "Corrected.", "Edit cue")
     viewer._save_changes()
-    assert viewer._export_idle.wait(5)
+    assert viewer._export_idle.wait(HANG_TIMEOUT)
     assert b"Corrected." in other.read_bytes()
     assert unrelated.read_bytes() == before
 
@@ -260,7 +286,7 @@ def test_listing_miss_after_scan_still_rebuilds(viewer, monkeypatch):
     monkeypatch.setattr(viewer_exports, "sibling_files", lambda path: [])
     viewer._apply_cue_text(0, "Corrected.", "Edit cue")
     viewer._save_changes()
-    assert viewer._export_idle.wait(5)
+    assert viewer._export_idle.wait(HANG_TIMEOUT)
     assert b"Corrected." in Path(viewer.json_path).with_suffix(".srt").read_bytes()
 
 
@@ -272,7 +298,7 @@ def test_a_picker_open_requires_consent_to_adopt_unrecorded_exports(viewer, monk
     viewer._confirm_legacy_exports = True
     viewer._apply_cue_text(0, "Corrected.", "Edit cue")
     viewer._save_changes()
-    assert viewer._export_idle.wait(5)
+    assert viewer._export_idle.wait(HANG_TIMEOUT)
     assert prompts[0]["default"] == "no"
     assert b"Corrected." in path.read_bytes()
     assert path.with_suffix(".srt").read_bytes() == previous
@@ -335,7 +361,7 @@ def test_save_then_open_subtitle_edit_does_not_send_the_stale_srt(viewer, monkey
     monkeypatch.setattr(tv.subtitle_edit_ui, "open_in_subtitle_edit",
                         lambda parent, config, name: opened.append(Path(name).read_bytes()))
     viewer._open_in_subtitle_edit()
-    assert viewer._export_idle.wait(5)
+    assert viewer._export_idle.wait(HANG_TIMEOUT)
     assert srt.read_bytes() == external
     assert b"Good afternoon." in path.read_bytes()
     assert b"Good afternoon." in path.with_suffix(".vtt").read_bytes()
@@ -353,7 +379,7 @@ def test_open_waits_for_a_separate_save_and_rechecks_the_file(viewer, monkeypatc
     def pause(fmt, cues, audio):
         if fmt == "vtt":
             entered.set()
-            assert release.wait(5)
+            assert release.wait(HANG_TIMEOUT)
         return render(fmt, cues, audio)
 
     wait = viewer._wait_for_subtitle_files
@@ -372,7 +398,7 @@ def test_open_waits_for_a_separate_save_and_rechecks_the_file(viewer, monkeypatc
     viewer._apply_cue_text(0, "Updated.", "Edit cue")
     viewer._save_changes()
     try:
-        assert entered.wait(5)
+        assert entered.wait(HANG_TIMEOUT)
         viewer._open_in_subtitle_edit()
     finally:
         release.set()
@@ -386,7 +412,7 @@ def test_failed_second_export_needs_consent_to_open_the_previous_version(viewer,
                         lambda parent, config, name: opened.append(Path(name).read_bytes()))
     viewer._apply_cue_text(0, "First version.", "Edit cue")
     viewer._save_changes()
-    assert viewer._export_idle.wait(5)
+    assert viewer._export_idle.wait(HANG_TIMEOUT)
 
     def fail(*args):
         raise OSError("Disk full")
@@ -394,7 +420,7 @@ def test_failed_second_export_needs_consent_to_open_the_previous_version(viewer,
     monkeypatch.setattr(viewer_exports, "render_bytes", fail)
     viewer._apply_cue_text(0, "Second version.", "Edit cue")
     viewer._save_changes()
-    assert viewer._export_idle.wait(5)
+    assert viewer._export_idle.wait(HANG_TIMEOUT)
     monkeypatch.setattr(tv.messagebox, "askyesno", lambda *a, **kw: prompts.append(kw) or False)
     viewer._open_in_subtitle_edit()
     assert not opened and prompts[0]["default"] == "no"
@@ -414,7 +440,7 @@ def test_burn_and_result_card_refuse_a_pending_or_conflicted_subtitle(viewer, mo
     def pause(fmt, cues, audio):
         if fmt == "srt":
             entered.set()
-            assert release.wait(5)
+            assert release.wait(HANG_TIMEOUT)
         return render(fmt, cues, audio)
 
     monkeypatch.setattr(viewer_exports, "render_bytes", pause)
@@ -424,13 +450,13 @@ def test_burn_and_result_card_refuse_a_pending_or_conflicted_subtitle(viewer, mo
     viewer._apply_cue_text(0, "Corrected.", "Edit cue")
     viewer._save_changes()
     try:
-        assert entered.wait(5)
+        assert entered.wait(HANG_TIMEOUT)
         assert not tv.can_burn_subtitle(viewer, srt)
         tv.open_result_subtitle(viewer, {}, [srt, vtt])
         assert not opened
     finally:
         release.set()
-    assert viewer._export_idle.wait(5)
+    assert viewer._export_idle.wait(HANG_TIMEOUT)
     assert tv.can_burn_subtitle(viewer, srt)
     Path(srt).write_bytes(b"timing edits")
     assert not tv.can_burn_subtitle(viewer, srt)

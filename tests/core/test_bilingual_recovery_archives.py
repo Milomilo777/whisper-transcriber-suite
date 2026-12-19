@@ -12,6 +12,7 @@ import pytest
 
 from core import _checkpoint, config, convert
 from core.writers import bilingual_srt
+from tests.timing import HANG_TIMEOUT
 
 
 @pytest.fixture
@@ -165,14 +166,14 @@ def test_parallel_requests_keep_independent_archives_and_outputs(sample, monkeyp
     def install_together(staged, target):
         if not getattr(thread, "staged", False):
             thread.staged = True
-            barrier.wait(timeout=10)
+            barrier.wait(timeout=HANG_TIMEOUT)
         return install(staged, target)
 
     monkeypatch.setattr(convert, "_install_new_output", install_together)
     with ThreadPoolExecutor(max_workers=2) as pool:
         first = pool.submit(save, sample, "FIRST TRANSLATION")
         second = pool.submit(save, sample, "SECOND TRANSLATION")
-        results = [first.result(timeout=15), second.result(timeout=15)]
+        results = [first.result(timeout=HANG_TIMEOUT), second.result(timeout=HANG_TIMEOUT)]
     assert len({result.saved_path for result in results}) == 2
     assert len({result.recovery_path for result in results}) == 2
     for result in results:

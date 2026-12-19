@@ -13,7 +13,6 @@ import json
 import os
 import subprocess
 import threading
-import time
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from types import SimpleNamespace
@@ -22,6 +21,8 @@ import pytest
 
 from core import config as cfg
 from core import yt_dlp_update as ytu
+
+from tests.timing import HANG_TIMEOUT, ObservedLock
 
 _OLD = "2026.08.19"
 _NEW = "2026.09.27"
@@ -474,7 +475,7 @@ def test_an_unremovable_build_is_renamed_away_when_possible(env, monkeypatch):
     assert not target.with_name(target.name + ".rejected").exists()  # cleaned by the next copy
 
 
-def test_a_slow_refresh_never_overwrites_a_newer_record(env):
+def test_a_slow_refresh_never_overwrites_a_newer_record(env, monkeypatch):
     """Two refreshes overlap: the startup one (slow, saw the old copy) and the
     one an update makes after replacing the copy. The newer record must win,
     or the app would run the bundled copy until the next launch."""
@@ -486,22 +487,27 @@ def test_a_slow_refresh_never_overwrites_a_newer_record(env):
     def _slow_version(path: str) -> tuple[int, ...]:
         if path == str(cached) and not release.is_set():
             asked.set()
-            release.wait(5)
+            release.wait(HANG_TIMEOUT)
             return (2026, 9, 1)  # what the old copy said
         return _version_of(path)
 
+    lock = ObservedLock(ytu._state_lock)
+    monkeypatch.setattr(ytu, "_state_lock", lock)
     slow = threading.Thread(target=lambda: ytu.refresh_state(version_of=_slow_version))
     slow.start()
-    assert asked.wait(5)
+    assert asked.wait(HANG_TIMEOUT)
     # The update replaces the copy and records it, while the slow refresh still runs.
     _write_binary(cached, _NEW)
     _bump_mtime(cached)
     fast = threading.Thread(target=lambda: ytu.refresh_state(version_of=_version_of))
     fast.start()
-    time.sleep(0.2)
-    release.set()
-    slow.join(5)
-    fast.join(5)
+    try:
+        assert lock.blocked.wait(HANG_TIMEOUT)
+    finally:
+        release.set()
+        slow.join(HANG_TIMEOUT)
+        fast.join(HANG_TIMEOUT)
+    assert not slow.is_alive() and not fast.is_alive()
     state = ytu.load_state()
     assert state["cached"]["fingerprint"] == ytu._fingerprint(cached)
     assert state["cached"]["version"] == [2026, 9, 27]
@@ -539,31 +545,42 @@ def test_no_update_while_a_download_runs(env):
     assert _update(run=runner).status == "updated"
 
 
-def test_a_download_waits_for_a_running_update(env):
+def test_a_download_waits_for_a_running_update(env, monkeypatch):
     release = threading.Event()
     started = threading.Event()
     real = _FakeUpdater()
 
     def _slow(cmd, **kwargs):
         started.set()
-        release.wait(5)
+        release.wait(HANG_TIMEOUT)
         return real(cmd, **kwargs)
 
     results: list[ytu.UpdateResult] = []
     worker = threading.Thread(target=lambda: results.append(_update(run=_slow)))
     worker.start()
-    assert started.wait(5)
+    assert started.wait(HANG_TIMEOUT)
     entered = threading.Event()
+    waiting = threading.Event()
+    wait = ytu._cond.wait
+
+    def observe_wait(*args, **kwargs):
+        waiting.set()
+        return wait(*args, **kwargs)
+
+    monkeypatch.setattr(ytu._cond, "wait", observe_wait)
     downloader = threading.Thread(
         target=lambda: (ytu.begin_download("d"), entered.set()),
     )
     downloader.start()
-    assert not entered.wait(0.3)  # still waiting for the update
-    assert ytu.downloads_running() == 0
-    release.set()
-    worker.join(5)
-    assert entered.wait(5)
-    downloader.join(5)
+    try:
+        assert waiting.wait(HANG_TIMEOUT)
+        assert ytu.downloads_running() == 0
+        assert not entered.is_set()
+    finally:
+        release.set()
+    worker.join(HANG_TIMEOUT)
+    assert entered.wait(HANG_TIMEOUT)
+    downloader.join(HANG_TIMEOUT)
     assert results and results[0].status == "updated"
     assert ytu.downloads_running() == 1
     # The download that waited now gets the updated copy.
@@ -578,18 +595,18 @@ def test_a_second_update_while_one_runs_is_busy(env):
 
     def _slow(cmd, **kwargs):
         started.set()
-        release.wait(5)
+        release.wait(HANG_TIMEOUT)
         return real(cmd, **kwargs)
 
     worker = threading.Thread(target=lambda: _update(run=_slow))
     worker.start()
-    assert started.wait(5)
+    assert started.wait(HANG_TIMEOUT)
     second = _FakeUpdater()
     assert _update(run=second).status == "busy"
     assert second.calls == []
     assert ytu.wait_while_updating(timeout=0.05) is False
     release.set()
-    worker.join(5)
+    worker.join(HANG_TIMEOUT)
     assert ytu.wait_while_updating(timeout=1) is True
 
 
@@ -603,11 +620,21 @@ def test_download_running_unregisters_even_on_error(env):
     assert ytu.downloads_running() == 0
 
 
-def test_a_download_does_not_wait_forever_for_a_stuck_update(env):
+def test_a_download_does_not_wait_forever_for_a_stuck_update(env, monkeypatch):
     ytu._updating = True
-    t0 = time.monotonic()
+    waits = []
+    wait_for = ytu._cond.wait_for
+
+    def observe_timeout(predicate, timeout=None):
+        waits.append(timeout)
+        assert timeout == 0.1
+        result = wait_for(predicate, timeout=timeout)
+        assert not result
+        return result
+
+    monkeypatch.setattr(ytu._cond, "wait_for", observe_timeout)
     ytu.begin_download("d", timeout=0.1)
-    assert time.monotonic() - t0 < 2
+    assert waits == [0.1]
     assert ytu.downloads_running() == 1
 
 

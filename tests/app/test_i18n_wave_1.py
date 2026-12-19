@@ -33,6 +33,7 @@ import pytest
 
 from app import i18n
 from tests.app.i18n_walk import is_pseudo_marked, windows_paths
+from tests.timing import HANG_TIMEOUT
 
 FIXTURE_DIR = Path(__file__).resolve().parent.parent / "fixtures" / "i18n"
 FIXTURE = FIXTURE_DIR / "i18n_wave_1_en.json"
@@ -466,7 +467,7 @@ def tk_states(root: Any, mp: pytest.MonkeyPatch, tmp_path: Path) -> States:
     gpu_status = _cuda(usable=True, gpu_present=True, gpu_name="«RTX 9090»", memory_mb=8192)
     quick = qs.QuickStartDialog(root, {"download_folder": str(tmp_path)}, on_done=done.append,
                                 probe=lambda: (gpu_status, 8), on_try_sample=lambda: None)
-    quick._thread.join(5)
+    quick._thread.join(HANG_TIMEOUT)
     states["quick_open"] = _texts(quick)
     quick._result = {"done": (gpu_status, 8, 4.0)}
     quick._poll()

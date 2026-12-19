@@ -15,6 +15,8 @@ import pytest
 
 from core import config, hub, voice_clone as vc
 
+from tests.timing import HANG_TIMEOUT
+
 
 def test_forced_worker_exit_leaves_only_owned_sweepable_reference(tmp_path, monkeypatch):
     profile = tmp_path / "profile"
@@ -47,7 +49,7 @@ with vc.prepare_reference([sys.argv[1]], consent_accepted=True) as prepared:
                              creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
                              stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
     try:
-        deadline = time.monotonic() + 10
+        deadline = time.monotonic() + HANG_TIMEOUT
         while not receipt.exists() and child.poll() is None and time.monotonic() < deadline:
             time.sleep(0.02)
         assert receipt.exists(), "Worker did not finish freezing its reference"

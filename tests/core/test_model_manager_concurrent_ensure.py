@@ -2,11 +2,11 @@
 
 The download dialog's worker thread and the transcribe worker's
 first-use ensure can both want the same missing model at once. They run
-in one process, so the serialization belongs in ``ensure_model`` itself
-(no lock exists there today).
+in one process, so the serialization belongs in ``ensure_model`` itself.
 """
 from __future__ import annotations
 
+import os
 import sys
 import threading
 import types
@@ -14,6 +14,8 @@ from pathlib import Path
 
 from core import model_manager as mm
 from core import offline
+
+from tests.timing import HANG_TIMEOUT, ObservedLock
 
 
 ENTRY = mm.MODEL_REGISTRY["small"]
@@ -30,6 +32,8 @@ def test_concurrent_ensure_of_the_same_model_downloads_it_once(
     tmp_path, monkeypatch,
 ):
     model_path = tmp_path / "cache" / f"models--Systran--{ENTRY['name']}"
+    lock = ObservedLock(mm._ensure_model_lock(model_path))
+    monkeypatch.setitem(mm._ENSURE_LOCKS, os.path.normcase(os.path.abspath(model_path)), lock)
     first_in_download = threading.Event()
     second_download_started = threading.Event()
     calls: list[int] = []
@@ -38,10 +42,9 @@ def test_concurrent_ensure_of_the_same_model_downloads_it_once(
         calls.append(threading.get_ident())
         if len(calls) == 1:
             first_in_download.set()
-            # Hold the first download open long enough that a racing
-            # second call would reach it too; a serialized second call
-            # cannot arrive until this one has returned.
-            second_download_started.wait(1.0)
+            # Do not publish the weights until the other caller actually
+            # contends for the same model lock.
+            assert lock.blocked.wait(HANG_TIMEOUT)
         else:
             second_download_started.set()
         out = Path(output_dir)
@@ -66,11 +69,11 @@ def test_concurrent_ensure_of_the_same_model_downloads_it_once(
 
     first = threading.Thread(target=run)
     first.start()
-    assert first_in_download.wait(5.0), "the first call never reached the download"
+    assert first_in_download.wait(HANG_TIMEOUT), "the first call never reached the download"
     second = threading.Thread(target=run)
     second.start()
-    first.join(15.0)
-    second.join(15.0)
+    first.join(HANG_TIMEOUT)
+    second.join(HANG_TIMEOUT)
 
     assert not errors, errors
     assert results == [str(model_path), str(model_path)]
@@ -113,7 +116,8 @@ def test_a_waiting_ensure_honours_cancel_instead_of_blocking(
     own cancel event is set, not block until the other download ends."""
     model_path = tmp_path / "cache" / f"models--Systran--{ENTRY['name']}"
     monkeypatch.setattr(mm, "_ENSURE_LOCK_POLL_SECONDS", 0.05)
-    holder = mm._ensure_model_lock(model_path)
+    holder = ObservedLock(mm._ensure_model_lock(model_path))
+    monkeypatch.setitem(mm._ENSURE_LOCKS, os.path.normcase(os.path.abspath(model_path)), holder)
     assert holder.acquire(timeout=1.0)
     cancel = threading.Event()
     outcome: list[BaseException | str] = []
@@ -127,12 +131,13 @@ def test_a_waiting_ensure_honours_cancel_instead_of_blocking(
     waiter = threading.Thread(target=run)
     try:
         waiter.start()
-        waiter.join(0.3)
+        assert holder.blocked.wait(HANG_TIMEOUT)
         assert waiter.is_alive(), "the call must wait while the lock is held"
         cancel.set()
-        waiter.join(5.0)
+        waiter.join(HANG_TIMEOUT)
         assert not waiter.is_alive(), "cancel did not end the wait"
+        assert set(holder.timeouts) == {0.05}
     finally:
         holder.release()
-        waiter.join(5.0)
+        waiter.join(HANG_TIMEOUT)
     assert len(outcome) == 1 and isinstance(outcome[0], mm.DownloadCancelled), outcome

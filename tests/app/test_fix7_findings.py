@@ -17,6 +17,7 @@ from app.services.transcription_service import (
     TranscriptionService,
     task_correlation_id,
 )
+from tests.timing import HANG_TIMEOUT
 
 
 class _AliveProc:
@@ -177,14 +178,7 @@ def test_f1_dispatch_failure_event_carries_task_id():
 
     svc._locked_stdin_write = _boom  # type: ignore[method-assign]
     svc._dispatch_command_async(worker, task, {"action": "transcribe"})
-    deadline = time.time() + 3.0
-    event = None
-    while time.time() < deadline:
-        try:
-            event = q.get_nowait()
-            break
-        except Exception:
-            time.sleep(0.01)
+    event = q.get(timeout=HANG_TIMEOUT)
     assert event is not None
     assert event["event"] == "error"
     assert event.get("task_id") == "h8"

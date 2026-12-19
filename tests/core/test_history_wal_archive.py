@@ -10,6 +10,7 @@ import pytest
 
 from core.history import HistoryDB
 from core import history
+from tests.timing import HANG_TIMEOUT
 
 
 @pytest.fixture
@@ -28,7 +29,7 @@ db.commit()
 os._exit(0)
 """
     subprocess.run(
-        [sys.executable, "-c", code, str(path)], check=True, timeout=15,
+        [sys.executable, "-c", code, str(path)], check=True, timeout=HANG_TIMEOUT,
         creationflags=subprocess.CREATE_NO_WINDOW if os.name == "nt" else 0,
     )
     wal = Path(str(path) + "-wal")

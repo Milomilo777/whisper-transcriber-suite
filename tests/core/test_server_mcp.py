@@ -22,6 +22,8 @@ from core.server.httpd import JobHTTPServer
 from core.server.jobs import STATUS_FINISHED, Job, JobManager, QueueFull
 from core.writers import BINARY_WRITERS, supported_formats
 
+from tests.timing import HANG_TIMEOUT
+
 
 # --- dispatcher (no socket) ---------------------------------------------------
 
@@ -590,9 +592,9 @@ def test_http_full_session_on_one_keep_alive_connection(tmp_path):
                           "formats": ["txt", "docx"]}}, 3), hdr)
         job_id = sub["result"]["structuredContent"]["job_id"]
 
-        deadline = time.time() + 10
+        deadline = time.monotonic() + HANG_TIMEOUT
         status: dict[str, Any] = {}
-        while time.time() < deadline:
+        while time.monotonic() < deadline:
             res = _post_rpc(conn, _rpc("tools/call", {
                 "name": "job_status", "arguments": {"job_id": job_id}}, 4),
                 hdr)

@@ -12,6 +12,8 @@ from app.services.download_service import write_subtitle_extra_formats
 from core import convert
 from core.integrations import otranscribe
 
+from tests.timing import HANG_TIMEOUT
+
 
 @pytest.fixture
 def subtitle(tmp_path):
@@ -66,7 +68,7 @@ def test_parallel_companions_return_distinct_complete_outputs(subtitle, monkeypa
 
     def render_together(*args, **kwargs):
         payload = render(*args, **kwargs)
-        barrier.wait(timeout=10)
+        barrier.wait(timeout=HANG_TIMEOUT)
         return payload
 
     monkeypatch.setattr(otranscribe, "whisper_json_to_otr", render_together)

@@ -5,6 +5,8 @@ from unittest.mock import MagicMock
 
 from core import config, stats
 
+from tests.timing import HANG_TIMEOUT
+
 
 def test_tutorial_does_not_promise_automatic_offline_mode_after_model_download(monkeypatch):
     settings = dict(config.DEFAULT_CONFIG)
@@ -22,7 +24,7 @@ def test_tutorial_does_not_promise_automatic_offline_mode_after_model_download(m
         status="finished", word_count=8,
     )
     assert stats.post_stats_async(settings, payload)
-    assert attempted.wait(5) and requests == ["POST"]
+    assert attempted.wait(HANG_TIMEOUT) and requests == ["POST"]
 
     guide = Path(__file__).resolve().parents[1] / "docs" / "tutorial" / "INSTALL_AND_USE.md"
     text = " ".join(guide.read_text(encoding="utf-8").lower().split())

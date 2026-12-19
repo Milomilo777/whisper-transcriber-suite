@@ -26,6 +26,7 @@ from core import js_runtime as js
 from core import yt_dlp_update as ytu
 from core.history import HistoryDB
 from core.integrations import smtv
+from tests.timing import HANG_TIMEOUT
 
 if "faster_whisper" not in sys.modules:
     _fw = types.ModuleType("faster_whisper")
@@ -611,9 +612,9 @@ def test_clean_url_is_fast_on_a_long_run_of_spaces():
     import time
 
     text = "a" + " " * 50000 + "b"
-    start = time.perf_counter()
+    start = time.thread_time()
     assert smtv.clean_url(text) == text
-    assert time.perf_counter() - start < 0.5
+    assert time.thread_time() - start < 0.5
 
 
 # ------------------------------------------------ P6-02 time-range file name
@@ -640,7 +641,13 @@ def test_smtv_parts_are_looked_up_off_the_calling_thread(monkeypatch):
     fetch_threads: list[str] = []
     posted: list = []
     app = _app(download_queue=[], _closing=False)
-    app.post_to_main = posted.append  # type: ignore[method-assign]
+    posted_event = threading.Event()
+
+    def post(callback):
+        posted.append(callback)
+        posted_event.set()
+
+    app.post_to_main = post  # type: ignore[method-assign]
     app.refresh_download_queue = lambda: None  # type: ignore[method-assign]
     svc = DownloadService(app)
     monkeypatch.setattr(svc, "process_queue", lambda: None)
@@ -656,11 +663,8 @@ def test_smtv_parts_are_looked_up_off_the_calling_thread(monkeypatch):
     svc._enqueue_smtv_siblings_async(episode, mode="Audio", video_label="", folder="f",  # type: ignore[arg-type]
                                      format_label="x", output="mp3",
                                      transcribe_language="fr", translate_to_english=True)
-    assert done.wait(5)
-    for _ in range(100):
-        if posted:
-            break
-        threading.Event().wait(0.02)
+    assert done.wait(HANG_TIMEOUT)
+    assert posted_event.wait(HANG_TIMEOUT)
     assert fetch_threads and fetch_threads[0] != threading.current_thread().name
     assert len(posted) == 1
     posted[0]()
@@ -670,14 +674,12 @@ def test_smtv_parts_are_looked_up_off_the_calling_thread(monkeypatch):
     # Parts that arrive while the app closes are dropped.
     app._closing = True
     done.clear()
+    posted_event.clear()
     posted.clear()
     svc._enqueue_smtv_siblings_async(episode, mode="Audio", video_label="", folder="f",  # type: ignore[arg-type]
                                      format_label="x", output="mp3")
-    assert done.wait(5)
-    for _ in range(100):
-        if posted:
-            break
-        threading.Event().wait(0.02)
+    assert done.wait(HANG_TIMEOUT)
+    assert posted_event.wait(HANG_TIMEOUT)
     posted[0]()
     assert len(app.download_queue) == 1
 

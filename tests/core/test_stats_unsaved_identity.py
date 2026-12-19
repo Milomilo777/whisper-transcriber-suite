@@ -6,6 +6,7 @@ import threading
 import pytest
 
 from core import config, offline, stats
+from tests.timing import HANG_TIMEOUT
 
 
 @pytest.mark.parametrize('save_fails', [True, False])
@@ -20,7 +21,7 @@ def test_concurrent_pending_identity_retains_both_usage_rows(tmp_path, monkeypat
 
     def blocked_save(value):
         entered.set()
-        if not release.wait(3):
+        if not release.wait(HANG_TIMEOUT):
             failures.append('pending identity save barrier timed out')
             raise AssertionError(failures[-1])
         if save_fails:
@@ -49,12 +50,12 @@ def test_concurrent_pending_identity_retains_both_usage_rows(tmp_path, monkeypat
     monkeypatch.setattr(stats, '_post', lambda _url, row, _timeout: posted.append(dict(row)))
     first.start()
     try:
-        assert entered.wait(2), 'first caller did not enter identity persistence'
+        assert entered.wait(HANG_TIMEOUT), 'first caller did not enter identity persistence'
         send('B')
         assert first.is_alive(), 'second caller waited for pending identity persistence'
     finally:
         release.set()
-        first.join(3)
+        first.join(HANG_TIMEOUT)
     assert not first.is_alive()
     assert failures == []
     assert id(cfg) not in stats._PENDING_INSTALL_IDS

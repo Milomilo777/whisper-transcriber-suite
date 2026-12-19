@@ -4,6 +4,7 @@ from __future__ import annotations
 import contextlib
 import errno
 import hashlib
+import http.client
 import json
 import os
 import socket
@@ -21,6 +22,8 @@ import pytest
 
 from core import model_download as md
 from core import model_manager as mm
+from tests.core.test_verified_download_cancel_io import _watch_cancel_poll
+from tests.timing import HANG_TIMEOUT, ManualClock, ObservedLock
 
 
 REPO = "fixture/tiny"
@@ -48,6 +51,7 @@ class Server:
         self.head_entered = threading.Event()
         self.sent = threading.Event()
         self.release = threading.Event()
+        self.stalled = set()
         owner = self
 
         class Handler(BaseHTTPRequestHandler):
@@ -66,7 +70,8 @@ class Server:
                 owner.heads.append(self.path)
                 owner.head_entered.set()
                 if head_stall:
-                    owner.release.wait(3)
+                    owner.stalled.add(self.client_address)
+                    owner.release.wait(HANG_TIMEOUT)
                 self.send_response(200)
                 self.send_header("Content-Length", str(len(owner.data)))
                 self.end_headers()
@@ -78,7 +83,8 @@ class Server:
                     self.reset_connection()
                     return
                 if action.get("stall_headers"):
-                    owner.release.wait(3)
+                    owner.stalled.add(self.client_address)
+                    owner.release.wait(HANG_TIMEOUT)
                 status = action.get("status", 206 if self.headers.get("Range") else 200)
                 body = action.get("data", owner.data)
                 start = int(self.headers.get("Range", "bytes=0-")[6:-1]) if status == 206 else 0
@@ -108,26 +114,28 @@ class Server:
                 try:
                     if action.get("chunked"):
                         self.wfile.write(f"{len(body):x};extension=".encode())
-                        for _ in range(20 if action.get("drip") else 0):
-                            self.wfile.write(b"x")
-                            self.wfile.flush()
-                            time.sleep(action["drip"])
+                        if action.get("drip"):
+                            self.wfile.write(b"x" * 20)
                         self.wfile.write(b"\r\n")
                     self.wfile.write(body[:cut])
                     if action.get("chunked"):
                         if "trailer_gate" in action:
                             self.wfile.flush()
-                            action["trailer_gate"].wait(3)
+                            action["trailer_gate"].wait(HANG_TIMEOUT)
                         self.wfile.write(b"\r\n0\r\n\r\n")
                     self.wfile.flush()
                     owner.sent.set()
                     if action.get("reset"):
                         # Real abortive TCP close, rather than a clean short response.
-                        time.sleep(0.03)
+                        if "prefix_read" in action:
+                            assert action["prefix_read"].wait(HANG_TIMEOUT)
+                        else:
+                            time.sleep(0.03)
                         self.reset_connection()
                         return
                     if action.get("stall"):
-                        owner.release.wait(3)
+                        owner.stalled.add(self.client_address)
+                        owner.release.wait(HANG_TIMEOUT)
                     if cut < len(body) or action.get("stall"):
                         self.close_connection = True
                         with contextlib.suppress(OSError):
@@ -147,11 +155,34 @@ class Server:
         self.release.set()
         self.httpd.shutdown()
         self.httpd.server_close()
-        self.thread.join(3)
+        self.thread.join(HANG_TIMEOUT)
 
 
 def downloader(*hosts, **kw):
     return md.ModelDownloader(hosts=list(hosts), retry_delays=(), allow_loopback_redirects=True, **kw)
+
+
+def time_stalled_polls(monkeypatch, server):
+    """Only charge real socket polls on the connection deliberately held open."""
+    clock = ManualClock()
+    recv = socket.socket.recv_into
+    polls = {}
+
+    def tick(sock, *args, **kwargs):
+        try:
+            return recv(sock, *args, **kwargs)
+        except socket.timeout:
+            address = sock.getsockname()
+            if address in server.stalled:
+                polls[address] = polls.get(address, 0) + 1
+                # The 120-150 ms watchdog must trip after two 100 ms polls.
+                assert polls[address] <= 2, "reader ignored the idle deadline"
+                clock.sleep(sock.gettimeout())
+            raise
+
+    monkeypatch.setattr(md, "time", clock)
+    monkeypatch.setattr(socket.socket, "recv_into", tick)
+    return clock
 
 
 def expire_stalled_probe(monkeypatch, server):
@@ -161,7 +192,7 @@ def expire_stalled_probe(monkeypatch, server):
     def controlled_read(reader, buffer):
         if (reader.deadline is not None
                 and reader.sock.getpeername()[1] == server.httpd.server_port):
-            assert server.head_entered.wait(10), "HEAD never reached the stalled server"
+            assert server.head_entered.wait(HANG_TIMEOUT), "HEAD never reached the stalled server"
             raise md._Stalled("controlled probe timeout")
         return read(reader, buffer)
 
@@ -189,11 +220,13 @@ def test_ignored_range_restarts_cleanly(tmp_path):
     assert (tmp_path / "model.bin").read_bytes() == PAYLOAD
 
 
-def test_stall_reconnects_without_retry_budget(tmp_path):
+def test_stall_reconnects_without_retry_budget(tmp_path, monkeypatch):
     with Server(actions=[{"cut": 65536, "stall": True}]) as server:
+        clock = time_stalled_polls(monkeypatch, server)
         assert downloader(server.url, stall_timeout=0.15).download(REPO, tmp_path, entry())
         assert [r for _, r in server.gets] == [None, "bytes=65536-"]
         assert len(server.heads) == 1
+        assert clock.monotonic() == pytest.approx(0.2)
     assert (tmp_path / "model.bin").read_bytes() == PAYLOAD
 
 
@@ -249,19 +282,23 @@ def test_disk_check_before_any_connection(tmp_path, monkeypatch):
         assert server.gets == server.heads == []
 
 
-def test_cancel_transfer_keeps_part_and_returns_false(tmp_path):
+def test_cancel_transfer_keeps_part_and_returns_false(tmp_path, monkeypatch):
     cancel = threading.Event()
     with Server(actions=[{"cut": 65536, "stall": True}]) as server:
         result = []
         worker = threading.Thread(target=lambda: result.append(
             downloader(server.url).download(REPO, tmp_path, entry(), cancel_event=cancel)))
+        _watch_cancel_poll(monkeypatch, worker, cancel)
         worker.start()
-        assert server.sent.wait(3)
-        deadline = time.monotonic() + 3
-        while not (tmp_path / "model.bin.part").exists() and time.monotonic() < deadline:
-            time.sleep(0.01)
-        cancel.set()
-        worker.join(1)
+        try:
+            assert server.sent.wait(HANG_TIMEOUT)
+            deadline = time.monotonic() + HANG_TIMEOUT
+            while not (tmp_path / "model.bin.part").exists():
+                assert time.monotonic() < deadline
+                time.sleep(0.01)
+        finally:
+            cancel.set()
+            worker.join(HANG_TIMEOUT)
         assert not worker.is_alive(), "cancellation blocked behind a stalled read"
         assert result == [False]
     assert (tmp_path / "model.bin.part").is_file()
@@ -457,13 +494,13 @@ def test_attack_two_downloads_one_model_are_exclusive(tmp_path):
             downloader(server.url).download(REPO, tmp_path, entry(), cancel_event=cancel)))
         worker.start()
         try:
-            assert server.sent.wait(3)
+            assert server.sent.wait(HANG_TIMEOUT)
             with pytest.raises(mm.HuggingFaceDownloadError, match="already being downloaded"):
                 downloader(server.url).download(REPO, tmp_path, entry())
             assert len(server.gets) == 1
         finally:
             cancel.set()
-            worker.join(2)
+            worker.join(HANG_TIMEOUT)
         assert not worker.is_alive()
         assert result == [False]
         server.release.set()
@@ -483,19 +520,36 @@ def test_attack_finished_model_and_user_files_never_deleted(tmp_path):
     assert keep.read_bytes() == b"user data"
 
 
-def test_attack_cancel_backoff_immediately(tmp_path):
+def observe_backoff(monkeypatch, cancel):
+    """Cancel must interrupt the actual Event.wait, without sleeping out a retry."""
+    waiting = threading.Event()
+    wait = cancel.wait
+
+    def observed(delay):
+        assert delay == 32
+        waiting.set()
+        interrupted = wait(delay)
+        assert interrupted, "retry ran to expiry instead of being cancelled"
+        return interrupted
+
+    monkeypatch.setattr(cancel, "wait", observed)
+    return waiting
+
+
+def test_attack_cancel_backoff_immediately(tmp_path, monkeypatch):
     cancel = threading.Event()
+    waiting = observe_backoff(monkeypatch, cancel)
     with Server(actions=[{"status": 502}]) as server:
         result = []
         worker = threading.Thread(target=lambda: result.append(md.ModelDownloader(
             hosts=[server.url], retry_delays=(32,)).download(
                 REPO, tmp_path, entry(), cancel_event=cancel)))
         worker.start()
-        deadline = time.monotonic() + 3
-        while not server.gets and time.monotonic() < deadline:
-            time.sleep(0.01)
-        cancel.set()
-        worker.join(1)
+        try:
+            assert waiting.wait(HANG_TIMEOUT), "never reached retry backoff"
+        finally:
+            cancel.set()
+            worker.join(HANG_TIMEOUT)
         assert not worker.is_alive()
         assert result == [False]
 
@@ -564,7 +618,7 @@ def test_pinned_progress_counts_resumed_bytes_without_legacy_cache(tmp_path, mon
     transfer = md.ModelDownloader._transfer
 
     def next_size_after(previous):
-        deadline = time.monotonic() + 5
+        deadline = time.monotonic() + HANG_TIMEOUT
         while time.monotonic() < deadline:
             tick = updates.get(timeout=max(0, deadline - time.monotonic()))
             if tick["downloaded"] != previous:
@@ -572,7 +626,7 @@ def test_pinned_progress_counts_resumed_bytes_without_legacy_cache(tmp_path, mon
         pytest.fail("progress did not report the growing part")
 
     def sample_transfer(self, url, path, info, cancel):
-        before = updates.get(timeout=5)
+        before = updates.get(timeout=HANG_TIMEOUT)
         assert before["downloaded"] == len(config_bytes) + 65536
         with path.open("ab") as stream:
             stream.write(PAYLOAD[65536:131072])
@@ -636,17 +690,41 @@ def test_existing_weights_are_not_rejected_by_new_pins(tmp_path, monkeypatch):
 
 
 @pytest.mark.parametrize("drip", [0, 0.03])
-def test_attack_chunk_framing_does_not_reset_payload_watchdog(tmp_path, drip):
+def test_attack_chunk_framing_does_not_reset_payload_watchdog(tmp_path, monkeypatch, drip):
     with Server(actions=[{"chunked": True, "drip": drip}]) as first, Server() as second:
+        clock = ManualClock()
+        read = md._SocketReader.readinto
+        framing_bytes = 0
+
+        def paced(reader, buffer):
+            nonlocal framing_bytes
+            if reader.deadline is not None or reader.sock.getpeername()[1] != first.httpd.server_port:
+                return read(reader, buffer)
+            # Separate headers from framing, even if TCP coalesced the reply.
+            # The first eight body bytes belong to the chunk size and extension.
+            if not reader.body_started:
+                return read(reader, memoryview(buffer)[:1])
+            if framing_bytes < 8:
+                count = read(reader, memoryview(buffer)[:1])
+                framing_bytes += count
+                clock.sleep(drip)
+                return count
+            return read(reader, buffer)
+
+        monkeypatch.setattr(md, "time", clock)
+        monkeypatch.setattr(md._SocketReader, "readinto", paced)
         assert downloader(first.url, second.url, stall_timeout=0.12, max_stalls=1).download(
             REPO, tmp_path, entry())
+        assert framing_bytes >= 4
         assert bool(second.gets) == bool(drip), "chunk framing kept an idle model transfer alive"
     assert (tmp_path / "model.bin").read_bytes() == PAYLOAD
 
 
-def test_attack_header_stall_reconnects_without_retry_budget(tmp_path):
+def test_attack_header_stall_reconnects_without_retry_budget(tmp_path, monkeypatch):
     with Server(actions=[{"stall_headers": True}]) as server:
+        clock = time_stalled_polls(monkeypatch, server)
         assert downloader(server.url, stall_timeout=0.12).download(REPO, tmp_path, entry())
+        assert clock.monotonic() == pytest.approx(0.2)
         assert len(server.gets) == 2 and len(server.heads) == 1
     assert (tmp_path / "model.bin").read_bytes() == PAYLOAD
 
@@ -678,9 +756,11 @@ def test_retry_budget_is_six_tries_with_expected_backoff(tmp_path, monkeypatch):
         assert len(good.gets) == 1
 
 
-def test_repeated_stalls_fall_back_with_range(tmp_path):
+def test_repeated_stalls_fall_back_with_range(tmp_path, monkeypatch):
     with Server(actions=[{"cut": 65536, "stall": True}] * 3) as bad, Server() as good:
+        clock = time_stalled_polls(monkeypatch, bad)
         assert downloader(bad.url, good.url, stall_timeout=0.12).download(REPO, tmp_path, entry())
+        assert clock.monotonic() == pytest.approx(0.6)
         assert len(bad.gets) == 3
         assert good.gets[0][1] == "bytes=196608-"
     assert (tmp_path / "model.bin").read_bytes() == PAYLOAD
@@ -795,9 +875,28 @@ def test_installed_model_survives_resume_storage_failure(tmp_path, monkeypatch, 
     assert "using the installed model" in statuses[-1]
 
 
-def test_eight_tcp_resets_with_progress_resume_on_single_host(tmp_path):
+def resets_after_prefix(monkeypatch, cut, count=1):
+    """Windows may discard unread bytes on RST. Ack each exact prefix first."""
+    gates = [threading.Event() for _ in range(count)]
+    read = http.client.HTTPResponse.read1
+    received = 0
+
+    def observed(response, *args, **kwargs):
+        nonlocal received
+        chunk = read(response, *args, **kwargs)
+        if received < cut * count:
+            received += len(chunk)
+            if received and received % cut == 0:
+                gates[received // cut - 1].set()
+        return chunk
+
+    monkeypatch.setattr(http.client.HTTPResponse, "read1", observed)
+    return [{"cut": cut, "reset": True, "prefix_read": gate} for gate in gates]
+
+
+def test_eight_tcp_resets_with_progress_resume_on_single_host(tmp_path, monkeypatch):
     cut = 65536
-    with Server(actions=[{"cut": cut, "reset": True}] * 8) as server:
+    with Server(actions=resets_after_prefix(monkeypatch, cut, 8)) as server:
         client = md.ModelDownloader(hosts=[server.url], retry_delays=(0,) * 6, chunk_size=cut)
         assert client.download(REPO, tmp_path, entry())
         assert [value for _, value in server.gets] == [None] + [
@@ -837,9 +936,11 @@ def test_bad_fresh_hash_moves_to_next_host_even_if_range_was_ignored(tmp_path, s
     assert (tmp_path / "model.bin").read_bytes() == PAYLOAD
 
 
-def test_only_host_with_timed_out_head_still_serves_get(tmp_path):
+def test_only_host_with_timed_out_head_still_serves_get(tmp_path, monkeypatch):
     with Server(head_stall=True) as server:
+        clock = time_stalled_polls(monkeypatch, server)
         assert downloader(server.url, probe_timeout=0.12).download(REPO, tmp_path, entry())
+        assert clock.monotonic() == pytest.approx(0.2)
         assert len(server.heads) == len(server.gets) == 1
     assert (tmp_path / "model.bin").read_bytes() == PAYLOAD
 
@@ -863,6 +964,7 @@ def test_get_connect_timeout_is_independent_of_probe(tmp_path, monkeypatch, stal
         return connect(address, timeout, *args, **kwargs)
 
     monkeypatch.setattr(socket, "create_connection", record_connection)
+    monkeypatch.setattr(md, "time", ManualClock())
     with Server() as server:
         assert downloader(server.url, stall_timeout=stall_timeout, probe_timeout=0.3).download(
             REPO, tmp_path, entry())
@@ -907,19 +1009,14 @@ def test_fallback_progress_does_not_claim_primary_host_served_model(tmp_path, mo
 
 def test_round2_cancel_during_reset_retry_wait_keeps_resumable_bytes(tmp_path, monkeypatch):
     cancel = threading.Event()
-    waiting = threading.Event()
+    waiting = observe_backoff(monkeypatch, cancel)
+    clock = ManualClock()
+    monkeypatch.setattr(md, "time", clock)
     result = []
     errors = []
     cut = 65536
-    with Server(actions=[{"cut": cut, "reset": True}]) as server:
+    with Server(actions=resets_after_prefix(monkeypatch, cut)) as server:
         client = md.ModelDownloader(hosts=[server.url], retry_delays=(32,) * 6)
-        wait = client._wait
-
-        def observed_wait(delay, event):
-            waiting.set()
-            wait(delay, event)
-
-        monkeypatch.setattr(client, "_wait", observed_wait)
 
         def run():
             try:
@@ -930,12 +1027,12 @@ def test_round2_cancel_during_reset_retry_wait_keeps_resumable_bytes(tmp_path, m
         worker = threading.Thread(target=run)
         worker.start()
         try:
-            assert waiting.wait(3), "never reached retry backoff"
-            started = time.monotonic()
+            assert waiting.wait(HANG_TIMEOUT), "never reached retry backoff"
+            started = clock.monotonic()
             cancel.set()
-            worker.join(1)
+            worker.join(HANG_TIMEOUT)
             assert not worker.is_alive()
-            assert time.monotonic() - started < 1
+            assert clock.monotonic() - started < 1
             assert not errors and result == [False]
             assert not (tmp_path / "model.bin").exists()
             assert (tmp_path / "model.bin.part").read_bytes() == PAYLOAD[:cut]
@@ -943,7 +1040,7 @@ def test_round2_cancel_during_reset_retry_wait_keeps_resumable_bytes(tmp_path, m
             assert server.gets[-1][1] == f"bytes={cut}-"
         finally:
             cancel.set()
-            worker.join(3)
+            worker.join(HANG_TIMEOUT)
     assert (tmp_path / "model.bin").read_bytes() == PAYLOAD
 
 
@@ -963,8 +1060,8 @@ def test_round2_reset_at_final_byte(tmp_path, cut):
     assert (tmp_path / "model.bin").read_bytes() == PAYLOAD
 
 
-def test_round2_reset_then_ignored_range_restarts_cleanly(tmp_path):
-    with Server(actions=[{"cut": 65536, "reset": True}, {"status": 200}]) as server:
+def test_round2_reset_then_ignored_range_restarts_cleanly(tmp_path, monkeypatch):
+    with Server(actions=resets_after_prefix(monkeypatch, 65536) + [{"status": 200}]) as server:
         client = md.ModelDownloader(hosts=[server.url], retry_delays=(0,) * 6)
         assert client.download(REPO, tmp_path, entry())
         assert [value for _, value in server.gets] == [None, "bytes=65536-"]
@@ -987,12 +1084,11 @@ def test_round2_two_threads_ensure_same_model(tmp_path, monkeypatch):
     config = {"model": {"name": "fixture", "hf_repo": REPO}, "model_path": str(tmp_path)}
     results = []
     errors = []
-    second_started = threading.Event()
+    lock = ObservedLock(mm._ensure_model_lock(tmp_path))
+    monkeypatch.setitem(mm._ENSURE_LOCKS, os.path.normcase(os.path.abspath(tmp_path)), lock)
 
-    def run(started=None):
+    def run():
         try:
-            if started is not None:
-                started.set()
             results.append(mm.ensure_model(config))
         except BaseException as exc:
             errors.append(exc)
@@ -1000,20 +1096,19 @@ def test_round2_two_threads_ensure_same_model(tmp_path, monkeypatch):
     with Server(actions=[{"cut": 65536, "stall": True}]) as server:
         monkeypatch.setattr(md, "DEFAULT_HOSTS", (server.url,))
         first = threading.Thread(target=run)
-        second = threading.Thread(target=run, args=(second_started,))
+        second = threading.Thread(target=run)
         first.start()
         try:
-            assert server.sent.wait(3)
+            assert server.sent.wait(HANG_TIMEOUT)
             second.start()
-            assert second_started.wait(3)
-            second.join(0.1)
+            assert lock.blocked.wait(HANG_TIMEOUT)
             assert second.is_alive(), "second ensure did not wait for the first"
             assert len(server.gets) == 1
         finally:
             server.release.set()
-            first.join(5)
+            first.join(HANG_TIMEOUT)
             if second.ident is not None:
-                second.join(5)
+                second.join(HANG_TIMEOUT)
         assert not first.is_alive() and not second.is_alive()
         assert not errors
         assert results == [str(tmp_path), str(tmp_path)]
@@ -1045,6 +1140,7 @@ def test_round2_failed_connect_moves_to_next_host_without_retry(tmp_path, monkey
             address = ("127.0.0.1", closed.httpd.server_port)
         client = md.ModelDownloader(hosts=[unavailable, rejected.url, patient.url],
                                     retry_delays=(0,) * 6, probe_timeout=0.12, stall_timeout=2)
+        time_stalled_polls(monkeypatch, patient)
         assert client.download(REPO, tmp_path, entry())
         # One HEAD probe and one real GET connection attempt; neither is retried.
         assert addresses.count(address) == 2
@@ -1474,12 +1570,12 @@ def hold_download_file(path, monkeypatch, release_after=None):
     thread = threading.Thread(target=hold)
     thread.start()
     try:
-        assert held.wait(5), "file holder never started"
+        assert held.wait(HANG_TIMEOUT), "file holder never started"
         assert not errors
         yield release
     finally:
         release.set()
-        thread.join(5)
+        thread.join(HANG_TIMEOUT)
         assert not thread.is_alive() and not errors
 
 
@@ -1501,22 +1597,25 @@ def test_r3_windows_lock_past_limit_then_cancel(tmp_path, monkeypatch):
     cancel = threading.Event()
     with Server() as server:
         with hold_download_file(part, monkeypatch):
-            started = time.monotonic()
+            clock = ManualClock()
+            monkeypatch.setattr(md, "time", clock)
+            started = clock.monotonic()
             with pytest.raises(mm.HuggingFaceDownloadError, match="in use"):
                 downloader(server.url).download(REPO, tmp_path, entry())
-            assert time.monotonic() - started < 2
+            assert 0.3 <= clock.monotonic() - started < 2
             cancel.set()
             assert downloader(server.url).download(REPO, tmp_path, entry(), cancel_event=cancel) is False
             cancel.clear()
             waiting = threading.Event()
             client = downloader(server.url)
-            wait = client._wait
+            wait = cancel.wait
 
-            def observed_wait(delay, event):
+            def observed_wait(delay):
+                assert 0 < delay <= 0.1
                 waiting.set()
-                wait(delay, event)
+                return wait(delay)
 
-            monkeypatch.setattr(client, "_wait", observed_wait)
+            monkeypatch.setattr(cancel, "wait", observed_wait)
             results = []
             errors = []
 
@@ -1529,13 +1628,13 @@ def test_r3_windows_lock_past_limit_then_cancel(tmp_path, monkeypatch):
             worker = threading.Thread(target=run)
             worker.start()
             try:
-                assert waiting.wait(3)
+                assert waiting.wait(HANG_TIMEOUT)
                 cancel.set()
-                worker.join(1)
+                worker.join(HANG_TIMEOUT)
                 assert not worker.is_alive() and not errors and results == [False]
             finally:
                 cancel.set()
-                worker.join(3)
+                worker.join(HANG_TIMEOUT)
     assert part.read_bytes() == PAYLOAD
     assert not (tmp_path / "model.bin").exists()
 
@@ -1637,11 +1736,11 @@ def process_command(mode, root, url):
 
 
 def wait_for_process_gate(root, process):
-    deadline = time.monotonic() + 10
+    deadline = time.monotonic() + HANG_TIMEOUT
     while not (root / "ready").exists() and process.poll() is None:
         assert time.monotonic() < deadline, "download process did not reach its gate"
         time.sleep(0.01)
-    assert (root / "ready").exists(), process.communicate(timeout=2)
+    assert (root / "ready").exists(), process.communicate(timeout=HANG_TIMEOUT)
 
 
 def test_r3_second_process_does_not_accept_unfinished_download(tmp_path, request):
@@ -1655,7 +1754,7 @@ def test_r3_second_process_does_not_accept_unfinished_download(tmp_path, request
         try:
             wait_for_process_gate(tmp_path, first)
             second = subprocess.run(process_command("check", root, server.url), capture_output=True,
-                                    text=True, timeout=10,
+                                    text=True, timeout=HANG_TIMEOUT,
                                     creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
             assert second.returncode == 0, second.stderr
             report = json.loads(second.stdout)
@@ -1664,13 +1763,13 @@ def test_r3_second_process_does_not_accept_unfinished_download(tmp_path, request
             assert first.poll() is None
             assert not (tmp_path / "model" / "model.bin").exists()
             (tmp_path / "release").touch()
-            stdout, stderr = first.communicate(timeout=10)
+            stdout, stderr = first.communicate(timeout=HANG_TIMEOUT)
             assert first.returncode == 0, stderr
             assert json.loads(stdout)["installed"]
         finally:
             if first.poll() is None:
                 first.kill()
-                first.communicate(timeout=5)
+                first.communicate(timeout=HANG_TIMEOUT)
     assert (tmp_path / "model" / "model.bin").read_bytes() == PAYLOAD
     assert (tmp_path / "model" / "config.json").read_bytes() == PAYLOAD
 
@@ -1811,9 +1910,9 @@ def test_r3_attack_kill_after_hash_before_rename_resumes(tmp_path):
             assert not (tmp_path / "model" / "model.bin").exists()
             assert (tmp_path / "model" / "model.bin.part").read_bytes() == PAYLOAD
             first.kill()
-            first.communicate(timeout=5)
+            first.communicate(timeout=HANG_TIMEOUT)
             second = subprocess.run(process_command("check", root, server.url),
-                                    capture_output=True, text=True, timeout=10,
+                                    capture_output=True, text=True, timeout=HANG_TIMEOUT,
                                     creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
             assert second.returncode == 0, second.stderr
             assert json.loads(second.stdout)["installed"]
@@ -1821,7 +1920,7 @@ def test_r3_attack_kill_after_hash_before_rename_resumes(tmp_path):
         finally:
             if first.poll() is None:
                 first.kill()
-                first.communicate(timeout=5)
+                first.communicate(timeout=HANG_TIMEOUT)
     assert (tmp_path / "model" / "model.bin").read_bytes() == PAYLOAD
 
 
@@ -1835,7 +1934,7 @@ def test_r3_cancel_during_blocked_connect_waits_for_connect_return(tmp_path, mon
 
     def blocked(*args, **kwargs):
         entered.set()
-        assert release.wait(5)
+        assert release.wait(HANG_TIMEOUT)
         return connect(*args, **kwargs)
 
     monkeypatch.setattr(socket, "create_connection", blocked)
@@ -1849,13 +1948,13 @@ def test_r3_cancel_during_blocked_connect_waits_for_connect_return(tmp_path, mon
         worker = threading.Thread(target=run)
         worker.start()
         try:
-            assert entered.wait(3)
+            assert entered.wait(HANG_TIMEOUT)
             cancel.set()
             worker.join(0.1)
             assert worker.is_alive(), "connect unexpectedly became cancellable; update this limitation test"
         finally:
             release.set()
-            worker.join(3)
+            worker.join(HANG_TIMEOUT)
         assert not worker.is_alive() and not errors
         assert results == [False]
         assert not (tmp_path / "model.bin").exists()

@@ -17,6 +17,7 @@ from types import SimpleNamespace
 import pytest
 
 from core._gc_import_guard import gc_disabled_import
+from tests.timing import HANG_TIMEOUT, ObservedLock
 
 
 def test_ai_install_click_returns_while_isolated_engine_probe_runs(monkeypatch):
@@ -35,7 +36,7 @@ def test_ai_install_click_returns_while_isolated_engine_probe_runs(monkeypatch):
 
     def deep(*args, **kwargs):
         probing.set()
-        assert release_probe.wait(30)
+        assert release_probe.wait(HANG_TIMEOUT)
         return availability.EngineStatus("nvidia_asr", True)
 
     def other_import():
@@ -43,7 +44,7 @@ def test_ai_install_click_returns_while_isolated_engine_probe_runs(monkeypatch):
             unrelated_guard_entered.set()
 
     def observe():
-        verdict.append(returned.wait(10))
+        verdict.append(returned.wait(HANG_TIMEOUT))
         release_probe.set()
 
     def runtime():
@@ -59,21 +60,21 @@ def test_ai_install_click_returns_while_isolated_engine_probe_runs(monkeypatch):
     app = SimpleNamespace(app_config={}, post_to_main=lambda callback: callback_posted.set(),
                           log=logs.append, log_threadsafe=logs.append)
     App.probe_engine_status(app, "nvidia_asr", lambda status: None)
-    assert probing.wait(5)
+    assert probing.wait(HANG_TIMEOUT)
     importer = threading.Thread(target=other_import, daemon=True)
     watcher = threading.Thread(target=observe, daemon=True)
     try:
         importer.start()
-        parent_guard_available = unrelated_guard_entered.wait(10)
+        parent_guard_available = unrelated_guard_entered.wait(HANG_TIMEOUT)
         watcher.start()
         AdvancedDialog._install_ai_model(SimpleNamespace(app=app))
         returned.set()
     finally:
         release_probe.set()
-        importer.join(5)
+        importer.join(HANG_TIMEOUT)
         if watcher.ident is not None:
-            watcher.join(5)
-        assert callback_posted.wait(5)
+            watcher.join(HANG_TIMEOUT)
+        assert callback_posted.wait(HANG_TIMEOUT)
     assert verdict == [True], "Tk click handler waited for the background probe"
     assert parent_guard_available, "the engine probe held the Tk process's import guard"
     assert len(workers) == 1 and not logs
@@ -137,13 +138,13 @@ def test_gc_disabled_import_releases_the_guard_when_the_body_raises():
 
     t = threading.Thread(target=second, daemon=True)
     t.start()
-    t.join(timeout=10)
+    t.join(timeout=HANG_TIMEOUT)
     assert entered.is_set(), "guard lock was not released after the body raised"
     assert not t.is_alive()
     assert gc.isenabled() is True
 
 
-def test_gc_disabled_import_serializes_across_two_different_callers():
+def test_gc_disabled_import_serializes_across_two_different_callers(monkeypatch):
     """The bug this regression-tests: two guarded blocks entered from
     different call sites must share ONE lock, not race each other.
 
@@ -155,6 +156,10 @@ def test_gc_disabled_import_serializes_across_two_different_callers():
     original bug), the second thread would sail through immediately
     and could re-enable GC while the first is still "importing".
     """
+    from core import _gc_import_guard
+
+    lock = ObservedLock(_gc_import_guard._lock)
+    monkeypatch.setattr(_gc_import_guard, "_lock", lock)
     entered = threading.Event()
     release = threading.Event()
     second_entered = threading.Event()
@@ -162,12 +167,12 @@ def test_gc_disabled_import_serializes_across_two_different_callers():
     def first():
         with gc_disabled_import():
             entered.set()
-            release.wait(timeout=30)
+            release.wait(timeout=HANG_TIMEOUT)
 
     t1 = threading.Thread(target=first, daemon=True)
     t1.start()
     try:
-        assert entered.wait(timeout=10), "first caller never entered the guard"
+        assert entered.wait(timeout=HANG_TIMEOUT), "first caller never entered the guard"
 
         def second():
             with gc_disabled_import():
@@ -175,17 +180,16 @@ def test_gc_disabled_import_serializes_across_two_different_callers():
 
         t2 = threading.Thread(target=second, daemon=True)
         t2.start()
-        # The second caller must NOT be able to enter while the first still
-        # holds the guard -- give it a real chance to (wrongly) race through.
-        assert not second_entered.wait(timeout=0.3), (
+        assert lock.blocked.wait(HANG_TIMEOUT), "second caller never contended for the guard"
+        assert not second_entered.is_set(), (
             "a second guarded caller entered while the first still held the "
             "guard -- the lock is not actually shared"
         )
     finally:
         release.set()
-    t1.join(timeout=10)
-    assert second_entered.wait(timeout=10), (
+    t1.join(timeout=HANG_TIMEOUT)
+    assert second_entered.wait(timeout=HANG_TIMEOUT), (
         "second caller never got in after the first released the guard"
     )
-    t2.join(timeout=10)
+    t2.join(timeout=HANG_TIMEOUT)
     assert gc.isenabled(), "GC must end up enabled after both guards exit"

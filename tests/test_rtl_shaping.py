@@ -657,10 +657,10 @@ def test_a_thousand_bracket_free_file_names_are_shaped_quickly(empty_memory: Non
     import time
 
     names = [f"گزارش جلسه شماره {i} - نسخه نهایی.txt" for i in range(1000)]
-    start = time.perf_counter()
+    start = time.thread_time()
     for name in names:
         rtl_shaping.visual(name, base="L")
-    elapsed = time.perf_counter() - start
+    elapsed = time.thread_time() - start
     print(f"\n1000 visual() calls on bracket-free Persian names: {elapsed:.3f} s")
     assert elapsed < 2.0
 
@@ -672,9 +672,9 @@ def test_recovery_over_many_remembered_keys_is_fast(empty_memory: None) -> None:
         rtl_shaping._remember(f"{chr(0xFE8D + i % 40)}ﺏ{i}", f"ب{i}")
     # Worst case: the text holds the first character of every key (about 23k characters).
     text = ("".join(chr(0xFE8D + i) for i in range(40)) + " ") * 550
-    start = time.perf_counter()
+    start = time.thread_time()
     rtl_shaping.logical(text)
-    elapsed = time.perf_counter() - start
+    elapsed = time.thread_time() - start
     print(f"\nlogical() on {len(text)} chars with {len(rtl_shaping._VISUAL_TO_LOGICAL)} keys: {elapsed:.3f} s")
     assert elapsed < 1.0
 

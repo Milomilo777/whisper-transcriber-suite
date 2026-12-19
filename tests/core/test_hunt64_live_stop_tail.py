@@ -9,6 +9,7 @@ import wave
 import pytest
 
 from core import live, recorder
+from tests.timing import HANG_TIMEOUT
 
 
 @pytest.mark.parametrize(("mode", "rate", "blocks"), [
@@ -46,7 +47,7 @@ def test_stop_includes_final_block_already_in_wav(tmp_path, monkeypatch, mode, r
     def pause_after_write(rec, pcm, actual_rate):
         if stream.read.call_count == blocks:
             written.set()
-            rec._stop_event.wait(5)
+            rec._stop_event.wait(HANG_TIMEOUT)
         forward(rec, pcm, actual_rate)
 
     monkeypatch.setattr(recorder.Recorder, "_emit_frames", pause_after_write)
@@ -60,7 +61,7 @@ def test_stop_includes_final_block_already_in_wav(tmp_path, monkeypatch, mode, r
     session = live.LiveSession(decode, str(tmp_path / "session"), mode=mode)
     session.start()
     try:
-        assert written.wait(5)
+        assert written.wait(HANG_TIMEOUT)
     finally:
         session.stop()
     with wave.open(session.recording_path, "rb") as wav:

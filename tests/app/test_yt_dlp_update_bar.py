@@ -6,7 +6,6 @@ replaced here; it is tested in tests/core/test_yt_dlp_update.py.
 """
 from __future__ import annotations
 
-import time
 import tkinter as tk
 import types
 from queue import Queue
@@ -18,6 +17,7 @@ from app.app import App
 from app.services.download_service import DownloadService
 from app.services.format_service import FormatService
 from core import yt_dlp_update as ytu
+from tests.timing import HANG_TIMEOUT
 
 _BORROWED = (
     "offer_yt_dlp_update", "_ensure_yt_dlp_bar", "_yt_dlp_bar_dismiss",
@@ -506,7 +506,7 @@ def test_a_download_is_registered_while_its_yt_dlp_runs(caption_only):
 
 @pytest.mark.parametrize("caption_only", [False, True])
 @pytest.mark.parametrize("stop", ["cancelled", "paused"])
-def test_a_stop_during_the_wait_for_an_update_launches_nothing(caption_only, stop):
+def test_a_stop_during_the_wait_for_an_update_launches_nothing(caption_only, stop, monkeypatch):
     """Found by the review: the run waits at the registration while an update
     runs. A cancel or pause landing during that wait must still keep yt-dlp
     from starting (the pre-start guards come after the registration)."""
@@ -519,16 +519,26 @@ def test_a_stop_during_the_wait_for_an_update_launches_nothing(caption_only, sto
     svc._run_caption_only_task = (  # type: ignore[attr-defined]
         lambda _t, run_generation=None: entered.append("captions"))
     task = _task(caption_only=caption_only)
+    waiting = threading.Event()
+    wait = ytu._cond.wait
+
+    def observe_wait(timeout=None):
+        waiting.set()
+        return wait(timeout)
+
+    monkeypatch.setattr(ytu._cond, "wait", observe_wait)
     ytu._updating = True  # an update is running
     runner = threading.Thread(target=DownloadService._run_task, args=(svc, task))
     runner.start()
-    time.sleep(0.3)
-    assert runner.is_alive()  # waiting for the update
-    setattr(task, stop, True)
-    with ytu._cond:
-        ytu._updating = False
-        ytu._cond.notify_all()
-    runner.join(5)
+    try:
+        assert waiting.wait(HANG_TIMEOUT)
+        assert runner.is_alive()  # waiting for the update
+        setattr(task, stop, True)
+    finally:
+        with ytu._cond:
+            ytu._updating = False
+            ytu._cond.notify_all()
+        runner.join(HANG_TIMEOUT)
     assert not runner.is_alive()
     assert entered == []
     if stop == "cancelled":

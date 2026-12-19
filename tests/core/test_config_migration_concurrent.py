@@ -11,6 +11,7 @@ from pathlib import Path
 import pytest
 
 from core import config as cfg
+from tests.timing import HANG_TIMEOUT
 
 
 @pytest.fixture
@@ -58,7 +59,7 @@ def run_interleaving(monkeypatch, pause, second):
 
     def checkpoint():
         entered.set()
-        assert release.wait(5), "second migration did not reach its checkpoint"
+        assert release.wait(HANG_TIMEOUT), "second migration did not reach its checkpoint"
 
     pause(checkpoint)
 
@@ -80,13 +81,13 @@ def run_interleaving(monkeypatch, pause, second):
     b = threading.Thread(target=other, name="migration-B")
     a.start()
     try:
-        assert entered.wait(5), "first migration did not reach its checkpoint"
+        assert entered.wait(HANG_TIMEOUT), "first migration did not reach its checkpoint"
         b.start()
     finally:
         if b.ident is not None:
-            b.join(8)
+            b.join(HANG_TIMEOUT)
         release.set()
-        a.join(8)
+        a.join(HANG_TIMEOUT)
     assert not a.is_alive() and not b.is_alive()
     assert not failures, failures
 
@@ -199,7 +200,7 @@ def test_other_process_settings_lock_blocks_migration(migration, monkeypatch, ca
     reader = threading.Thread(target=read_ready, daemon=True)
     reader.start()
     try:
-        assert ready.wait(5) and messages == ["locked"]
+        assert ready.wait(HANG_TIMEOUT) and messages == ["locked"]
         monkeypatch.setattr(cfg, "_LOCK_DEADLINE_SECONDS", 0.05)
         assert cfg.migrate_config_location() == str(target)
         assert source.read_bytes() == original and not target.exists()
@@ -209,12 +210,12 @@ def test_other_process_settings_lock_blocks_migration(migration, monkeypatch, ca
         try:
             child.stdin.write("release\n")
             child.stdin.flush()
-            child.wait(timeout=5)
+            child.wait(timeout=HANG_TIMEOUT)
         finally:
             if child.poll() is None:
                 child.terminate()
-                child.wait(timeout=5)
-            reader.join(5)
+                child.wait(timeout=HANG_TIMEOUT)
+            reader.join(HANG_TIMEOUT)
             for stream in (child.stdin, child.stdout, child.stderr):
                 if stream is not None:
                     stream.close()
@@ -231,7 +232,7 @@ def test_backup_created_after_absence_check_is_not_replaced(migration, monkeypat
 
     def independent_backup():
         try:
-            assert checked.wait(5)
+            assert checked.wait(HANG_TIMEOUT)
             backup.write_bytes(older)
         except BaseException as error:
             failures.append(error)
@@ -242,7 +243,7 @@ def test_backup_created_after_absence_check_is_not_replaced(migration, monkeypat
         value = real(path)
         if os.fspath(path) == str(backup) and not value:
             checked.set()
-            assert created.wait(5)
+            assert created.wait(HANG_TIMEOUT)
         return value
 
     writer = threading.Thread(target=independent_backup)
@@ -252,7 +253,7 @@ def test_backup_created_after_absence_check_is_not_replaced(migration, monkeypat
         cfg.migrate_config_location()
     finally:
         checked.set()
-        writer.join(5)
+        writer.join(HANG_TIMEOUT)
     assert not writer.is_alive() and not failures
     assert target.read_bytes() == original
     assert backup.read_bytes() == older

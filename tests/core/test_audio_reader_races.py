@@ -10,6 +10,7 @@ from unittest.mock import Mock
 import pytest
 
 from core import _checkpoint as cp, denoise, paths, separator
+from tests.timing import HANG_TIMEOUT
 
 
 @pytest.mark.parametrize("error", [errno.ENOSYS, errno.ENOTSUP, errno.ENOLCK, errno.EAGAIN, errno.EACCES])
@@ -82,7 +83,7 @@ def test_slow_sweep(tmp_path):
     worker = threading.Thread(target=sweep)
     worker.start()
     try:
-        assert ready.wait(5)
+        assert ready.wait(HANG_TIMEOUT)
         with ExitStack() as stack:
             cp.retain_repair(path, stack)
             worker.join()

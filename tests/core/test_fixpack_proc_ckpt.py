@@ -25,6 +25,7 @@ import time
 import pytest
 
 from core import _checkpoint, _proc
+from tests.timing import ManualClock
 
 
 # --------------------------------------------------------------------------
@@ -170,12 +171,15 @@ def test_posix_force_sends_sigkill_once(monkeypatch):
     )
 
 
-def test_wait_for_exit_returns_quickly_on_timeout():
+def test_wait_for_exit_returns_quickly_on_timeout(monkeypatch):
     """_wait_for_exit must honour the timeout and never raise."""
-    start = time.monotonic()
-    out = _proc._wait_for_exit(_WedgedProc(), timeout=0.05)
+    clock = ManualClock()
+    with monkeypatch.context() as patch:
+        patch.setattr(time, "monotonic", clock.monotonic)
+        patch.setattr(time, "sleep", clock.sleep)
+        out = _proc._wait_for_exit(_WedgedProc(), timeout=0.05)
     assert out is False
-    assert (time.monotonic() - start) < 1.0
+    assert clock.now == pytest.approx(0.05)
 
 
 # --------------------------------------------------------------------------

@@ -9,6 +9,7 @@ import numpy as np
 import pytest
 
 from core import config, failure_clue as clue, stats
+from tests.timing import HANG_TIMEOUT
 
 
 @pytest.fixture
@@ -109,7 +110,7 @@ def test_opt_out_forgets_disk_and_memory_even_without_current_id(tmp_path, monke
     assert path.exists() and stats._SESSION_ERRORS
     cfg = {'telemetry_opt_in': False, 'install_id': ''}
     stats.forget_install_id(cfg)
-    assert stats._ERASURE_DONE.wait(3), 'Owned erasure worker did not finish'
+    assert stats._ERASURE_DONE.wait(HANG_TIMEOUT), 'Owned erasure worker did not finish'
     assert not path.exists()
     assert not stats._SESSION_ERRORS
     # A stable non-identifying lock must not be unlinked under another holder.
@@ -133,7 +134,7 @@ def test_opt_out_during_sender_reservation_does_not_send_or_recreate_state(tmp_p
     monkeypatch.setattr(stats, 'limit_error_row', opt_out_then_reserve)
     assert stats.post_stats_async(cfg, {'status': 'error', 'fingerprint': 'a'*12})
     deferred_sends[0]()
-    assert stats._ERASURE_DONE.wait(3), 'Owned erasure worker did not finish'
+    assert stats._ERASURE_DONE.wait(HANG_TIMEOUT), 'Owned erasure worker did not finish'
     assert posts == []
     assert not (tmp_path/'telemetry-errors.json').exists()
     assert not stats._SESSION_ERRORS
@@ -157,5 +158,5 @@ def test_reenable_does_not_send_rows_queued_before_opt_out(tmp_path, monkeypatch
     assert stats.post_stats_async(cfg, {'status': 'finished', 'install_id': current})
     for send in deferred_sends:
         send()
-    assert stats._ERASURE_DONE.wait(3), 'Owned erasure worker did not finish'
+    assert stats._ERASURE_DONE.wait(HANG_TIMEOUT), 'Owned erasure worker did not finish'
     assert posts == [{'status': 'finished', 'install_id': current}]

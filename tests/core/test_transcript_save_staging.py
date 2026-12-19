@@ -3,10 +3,13 @@ import errno
 import json
 import multiprocessing
 import os
+import time
 from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
+
+from tests.timing import HANG_TIMEOUT
 
 
 def editor(path, label):
@@ -37,12 +40,12 @@ def save_in_process(path, role, first_staged, second_closed, first_done, results
         sync(stream)
         if role == "first":
             first_staged.set()
-            assert second_closed.wait(15), "second save never reached publication"
+            assert second_closed.wait(HANG_TIMEOUT), "second save never reached publication"
 
     def publish(source, destination):
         if role == "second":
             second_closed.set()
-            assert first_done.wait(15), "first save never finished"
+            assert first_done.wait(HANG_TIMEOUT), "first save never finished"
         return replace(source, destination)
 
     _checkpoint._flush_to_disk = staged
@@ -70,13 +73,20 @@ def test_separate_app_processes_never_publish_each_others_staging(tmp_path):
         target=save_in_process,
         args=(str(path), role, first_staged, second_closed, first_done, results),
     ) for role in ("first", "second")]
+    deadline = time.monotonic() + HANG_TIMEOUT
+
+    def remaining():
+        return max(0, deadline - time.monotonic())
+
     try:
         processes[0].start()
-        assert first_staged.wait(15), "first save never reached staging"
+        assert first_staged.wait(remaining()), "first save never reached staging"
         processes[1].start()
-        observed = {item["role"]: item for item in [results.get(timeout=20), results.get(timeout=20)]}
+        items = [results.get(timeout=remaining()) for _ in processes]
+        observed = {item["role"]: item for item in items}
+        assert set(observed) == {"first", "second"}
         for process in processes:
-            process.join(timeout=5)
+            process.join(timeout=remaining())
             assert process.exitcode == 0
         for role, result in observed.items():
             assert "fatal" not in result, result
@@ -88,12 +98,12 @@ def test_separate_app_processes_never_publish_each_others_staging(tmp_path):
     finally:
         first_done.set()
         second_closed.set()
+        deadline = time.monotonic() + HANG_TIMEOUT
         for process in processes:
-            if process.pid is not None:
-                process.join(timeout=2)
-                if process.is_alive():
-                    process.terminate()
-                    process.join(timeout=5)
+            if process.pid is not None and process.is_alive():
+                process.terminate()
+                process.join(timeout=remaining())
+                assert not process.is_alive()
         results.close()
         results.join_thread()
 

@@ -15,6 +15,7 @@ import types
 from typing import Any
 
 import pytest
+from tests.timing import HANG_TIMEOUT
 
 tk = pytest.importorskip("tkinter")
 
@@ -54,7 +55,8 @@ def test_play_opens_the_file_on_macos_and_linux(root, fakes, monkeypatch, tmp_pa
     _write_wav(str(out), 1.0)
     app.vc_last_output = str(out)
     vct._play(app)
-    for _ in range(300):  # the opener runs off the Tk thread; its answer comes back through after()
+    deadline = time.monotonic() + HANG_TIMEOUT
+    while time.monotonic() < deadline:  # the opener runs off the Tk thread
         root.update()
         if opened:
             break

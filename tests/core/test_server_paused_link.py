@@ -5,6 +5,8 @@ from threading import Event
 
 from core.server import jobs
 
+from tests.timing import HANG_TIMEOUT
+
 
 def test_paused_link_waits_before_downloading(tmp_path, monkeypatch):
     checked, called = Event(), Event()
@@ -38,10 +40,10 @@ def test_paused_link_waits_before_downloading(tmp_path, monkeypatch):
     manager.start()
     try:
         # Wait until dispatch (or the download itself) actually observes the pause.
-        assert checked.wait(5)
+        assert checked.wait(HANG_TIMEOUT)
         assert manager.get(jid).status == "queued"
         assert manager.resume(jid)
-        assert called.wait(5)
+        assert called.wait(HANG_TIMEOUT)
         assert paused_at_download == [False]
     finally:
         manager.stop()

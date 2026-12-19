@@ -4,6 +4,7 @@ from types import SimpleNamespace
 import pytest
 
 from app.dialogs import transcript_viewer as tv
+from tests.timing import HANG_TIMEOUT
 
 
 def viewer():
@@ -68,7 +69,7 @@ def test_a_new_ai_action_can_finish_after_start_failure(monkeypatch):
         return "completed synthetic answer"
     tv.TranscriptViewer._run_ai_task(state, "Ask", work, "en")
     assert len(threads) == 1
-    threads[0].join(timeout=5)
+    threads[0].join(timeout=HANG_TIMEOUT)
     assert not threads[0].is_alive()
     assert state.calls == ["runner", "work"]
     assert state.results[-1][1] == "en"

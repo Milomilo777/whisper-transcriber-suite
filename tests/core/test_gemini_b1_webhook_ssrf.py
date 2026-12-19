@@ -23,6 +23,7 @@ from core.server.jobs import (
     JobManager,
     is_safe_url,
 )
+from tests.timing import HANG_TIMEOUT
 
 
 # --- webhook thread start failure -----------------------------------------------
@@ -57,9 +58,9 @@ def _threading_without_webhook_threads():
     return stub
 
 
-def _wait_status(mgr, job_id, wanted, timeout=5.0):
-    deadline = time.time() + timeout
-    while time.time() < deadline:
+def _wait_status(mgr, job_id, wanted, timeout=HANG_TIMEOUT):
+    deadline = time.monotonic() + timeout
+    while time.monotonic() < deadline:
         job = mgr.get(job_id)
         if job is not None and job.status == wanted:
             return job

@@ -27,6 +27,8 @@ from core.server.jobs import (
     webhook_payload,
 )
 
+from tests.timing import HANG_TIMEOUT
+
 
 # --- helpers -----------------------------------------------------------------
 
@@ -68,13 +70,13 @@ def webhook_threads(monkeypatch):
 def _join_webhook_threads(threads):
     # Call after stopping the manager, so it cannot dispatch any later sends.
     for thread in threads:
-        thread.join(timeout=10)
+        thread.join(timeout=HANG_TIMEOUT)
         assert not thread.is_alive()
 
 
-def _wait_terminal(mgr: JobManager, job_id: str, timeout: float = 5.0) -> Job | None:
-    deadline = time.time() + timeout
-    while time.time() < deadline:
+def _wait_terminal(mgr: JobManager, job_id: str, timeout: float = HANG_TIMEOUT) -> Job | None:
+    deadline = time.monotonic() + timeout
+    while time.monotonic() < deadline:
         job = mgr.get(job_id)
         if job is not None and job.status in (
             STATUS_FINISHED, STATUS_ERROR, STATUS_CANCELLED,
@@ -219,8 +221,8 @@ def test_post_webhook_delivers_when_guard_allows(monkeypatch):
         monkeypatch.setattr(
             netguard, "address_blocked", lambda ip, allow_private=True: False)
         post_webhook(rec.url, {"event": "job.finished", "job_id": "abc"})
-        deadline = time.time() + 3
-        while time.time() < deadline and not rec.received:
+        deadline = time.monotonic() + HANG_TIMEOUT
+        while time.monotonic() < deadline and not rec.received:
             time.sleep(0.02)
         assert rec.received == [
             ("/hook", {"event": "job.finished", "job_id": "abc"}),
@@ -279,7 +281,7 @@ def test_manager_fires_webhook_on_finish(tmp_path):
     try:
         jid = mgr.submit_upload("clip.mp4", b"d", ["srt"])
         assert _wait_terminal(mgr, jid) is not None
-        assert done.wait(3.0), "webhook was not delivered"
+        assert done.wait(HANG_TIMEOUT), "webhook was not delivered"
         assert calls[0][0] == "https://example.com/hook"
         assert calls[0][1]["event"] == "job.finished"
         assert calls[0][1]["job_id"] == jid
@@ -304,7 +306,7 @@ def test_manager_webhook_carries_the_warnings_a_job_collected(tmp_path):
     try:
         jid = mgr.submit_upload("clip.mp4", b"d", ["srt"])
         assert _wait_terminal(mgr, jid) is not None
-        assert done.wait(3.0), "webhook was not delivered"
+        assert done.wait(HANG_TIMEOUT), "webhook was not delivered"
         assert calls[0]["warnings"] == ["Running on the CPU because the GPU could not be used."]
         assert calls[0]["warnings"] == mgr.get(jid).public_dict()["warnings"]
     finally:
@@ -335,7 +337,7 @@ def test_speaker_problem_reaches_status_and_webhook_without_losing_text(tmp_path
         jid = mgr.submit_upload("clip.wav", b"audio", ["srt"], options={"diarization_enabled": True})
         job = _wait_terminal(mgr, jid)
         assert job is not None and job.status == STATUS_FINISHED
-        assert done.wait(3.0)
+        assert done.wait(HANG_TIMEOUT)
         status = job.public_dict()
         assert status["warning"] == "Using the general model."
         assert status["warnings"] == calls[0]["warnings"] == ["Running on the CPU.", message]
@@ -357,7 +359,7 @@ def test_manager_webhook_of_a_quiet_job_has_an_empty_warnings_list(tmp_path):
     try:
         jid = mgr.submit_upload("clip.mp4", b"d", ["srt"])
         assert _wait_terminal(mgr, jid) is not None
-        assert done.wait(3.0)
+        assert done.wait(HANG_TIMEOUT)
         assert calls[0]["warnings"] == []
     finally:
         mgr.stop()
@@ -382,7 +384,7 @@ def test_manager_fires_webhook_on_error(tmp_path):
     try:
         jid = mgr.submit_upload("clip.mp4", b"d", ["srt"])
         assert _wait_terminal(mgr, jid) is not None
-        assert done.wait(3.0)
+        assert done.wait(HANG_TIMEOUT)
         assert calls[0]["event"] == "job.error"
         assert "kaboom" in calls[0]["error"]
     finally:
@@ -395,7 +397,7 @@ def test_manager_does_not_fire_webhook_on_cancel(tmp_path, webhook_threads):
 
     def slow(task, progress_cb=None, log_cb=None, language_cb=None):
         entered.set()
-        if release.wait(10):
+        if release.wait(HANG_TIMEOUT):
             _writing_transcribe(task, progress_cb, log_cb, language_cb)
 
     calls: list[dict] = []
@@ -404,7 +406,7 @@ def test_manager_does_not_fire_webhook_on_cancel(tmp_path, webhook_threads):
         webhook_sender=lambda url, payload: calls.append(payload))
     try:
         first_id = mgr.submit_upload("a.mp4", b"d", ["srt"])
-        assert entered.wait(5)
+        assert entered.wait(HANG_TIMEOUT)
         jid = mgr.submit_upload("b.mp4", b"d", ["srt"])
         assert mgr.cancel(jid) is True
         release.set()
@@ -456,7 +458,7 @@ def test_slow_webhook_does_not_block_job_completion(tmp_path):
 
     def sender(url, payload):
         entered.set()
-        release.wait(5.0)
+        release.wait(HANG_TIMEOUT)
 
     mgr = _make_manager(
         tmp_path, webhook_url="https://example.com/hook",
@@ -466,7 +468,7 @@ def test_slow_webhook_does_not_block_job_completion(tmp_path):
         job = _wait_terminal(mgr, jid)
         # The job reached its terminal state while the sender is still hung.
         assert job is not None and job.status == STATUS_FINISHED
-        assert entered.wait(3.0)
+        assert entered.wait(HANG_TIMEOUT)
         assert not release.is_set()
     finally:
         release.set()

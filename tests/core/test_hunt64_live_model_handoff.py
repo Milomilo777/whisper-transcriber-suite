@@ -8,6 +8,7 @@ import pytest
 from app.services import live_service
 from app.widgets import live_tab
 from core import hardware, live_model, model_manager
+from tests.timing import HANG_TIMEOUT
 
 
 def test_picker_matches_resolved_worker_but_not_an_override(tmp_path):
@@ -80,7 +81,7 @@ def test_french_start_cannot_silently_load_english_only(tmp_path, monkeypatch, c
         expected_main=live_model.main_model_identity(before),
     )
     worker.start(wait_ready=False)
-    worker._reader.join(timeout=2)
+    worker._reader.join(timeout=HANG_TIMEOUT)
     env = launch.call_args.kwargs["env"]
     for key in (live_model.LIVE_MODEL_ENV, live_model.LIVE_MAIN_ENV):
         if key in env:

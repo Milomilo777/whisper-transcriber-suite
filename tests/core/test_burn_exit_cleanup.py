@@ -21,6 +21,7 @@ from types import SimpleNamespace
 import pytest
 
 from core import burn_subs, watcher
+from tests.timing import HANG_TIMEOUT, ManualClock
 
 # Stand-in for ffmpeg: writes part of the output and then hangs.
 _HANG = r"""
@@ -96,7 +97,7 @@ def _start_burn(video, srt, out, **kw):
     return thread, result
 
 
-def _wait_until(cond, what, timeout=20.0):
+def _wait_until(cond, what, timeout=HANG_TIMEOUT):
     end = time.monotonic() + timeout
     while time.monotonic() < end:
         if cond():
@@ -121,7 +122,7 @@ def test_exit_stops_a_manual_burn_and_removes_its_partial(tmp_path, monkeypatch,
 
     assert burn_subs.abandon_active_burns() == 1
 
-    thread.join(20)
+    thread.join(HANG_TIMEOUT)
     assert not thread.is_alive()
     assert isinstance(result.get("error"), burn_subs.BurnCancelled)
     assert procs[0].poll() is not None
@@ -143,7 +144,7 @@ def test_exit_removes_the_chains_empty_placeholder(tmp_path, monkeypatch):
 
     burn_subs.abandon_active_burns()
 
-    thread.join(20)
+    thread.join(HANG_TIMEOUT)
     assert sorted(os.listdir(folder)) == ["clip.mp4", "clip.srt"]
     assert isinstance(result.get("error"), burn_subs.BurnCancelled)
     assert not burn_subs.is_reserved(reserved)  # no longer listed as reserved
@@ -260,7 +261,7 @@ def test_exit_never_removes_a_placeholder_that_holds_data(tmp_path, monkeypatch)
 
     burn_subs.abandon_active_burns()
 
-    thread.join(20)
+    thread.join(HANG_TIMEOUT)
     assert open(out, "rb").read() == b"an earlier result"
 
 
@@ -621,20 +622,21 @@ def test_exit_kills_every_burn_first_then_waits_once(tmp_path, systmp, monkeypat
     procs = [_FakeProc() for _ in range(3)]
     for i, p in enumerate(procs):
         _register(tmp_path, systmp, proc=p, n=i)
-    real_wait = _FakeProc.wait
+    clock = ManualClock()
+    monkeypatch.setattr(burn_subs, "time", clock)
 
     def spy_wait(self, timeout=None):
-        events.append("wait")
-        return real_wait(self, timeout)
+        events.append(("wait", timeout))
+        clock.sleep(timeout)
+        raise subprocess.TimeoutExpired("ffmpeg", timeout)
 
     monkeypatch.setattr(_FakeProc, "wait", spy_wait)
 
-    start = time.monotonic()
     assert burn_subs.abandon_active_burns(patience=1.0) == 3
-    elapsed = time.monotonic() - start
 
     assert events[:3] == ["kill"] * 3          # all killed before the first wait
-    assert elapsed < 2.5                       # one shared deadline, not 3 x 1 s
+    assert [e for e in events if e != "kill"] == [("wait", 1.0), ("wait", 0.0), ("wait", 0.0)]
+    assert clock.now == 1.0
     assert os.listdir(systmp) == []
 
 
@@ -675,12 +677,12 @@ def test_an_ffmpeg_that_starts_while_the_app_closes_is_killed(tmp_path, monkeypa
     def late(cmd, **kw):
         # ffmpeg starts only after abandon_active_burns already ran.
         reached.set()
-        assert go.wait(20)
+        assert go.wait(HANG_TIMEOUT)
         proc = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(120)"])
         spawned.append(proc)
         kw["on_process"](proc)
         try:
-            proc.wait(15)
+            proc.wait(HANG_TIMEOUT)
         finally:
             if proc.poll() is None:
                 proc.kill()
@@ -689,10 +691,10 @@ def test_an_ffmpeg_that_starts_while_the_app_closes_is_killed(tmp_path, monkeypa
 
     monkeypatch.setattr(burn_subs, "_run_ffmpeg", late)
     thread, result = _start_burn(video, srt, out)
-    assert reached.wait(20)
+    assert reached.wait(HANG_TIMEOUT)
     assert burn_subs.abandon_active_burns() == 1        # ffmpeg does not exist yet
     go.set()
-    thread.join(30)
+    thread.join(HANG_TIMEOUT)
 
     assert not thread.is_alive()
     assert isinstance(result.get("error"), burn_subs.BurnCancelled)
@@ -710,15 +712,15 @@ def test_closing_before_ffmpeg_starts_ends_as_a_cancel_not_an_error(tmp_path, mo
 
     def late(cmd, **kw):
         reached.set()
-        assert go.wait(20)
+        assert go.wait(HANG_TIMEOUT)
         return inner(cmd, **kw)       # its work folder is gone by now
 
     monkeypatch.setattr(burn_subs, "_run_ffmpeg", late)
     thread, result = _start_burn(video, srt, out)
-    assert reached.wait(20)
+    assert reached.wait(HANG_TIMEOUT)
     burn_subs.abandon_active_burns()
     go.set()
-    thread.join(30)
+    thread.join(HANG_TIMEOUT)
 
     assert isinstance(result.get("error"), burn_subs.BurnCancelled)
     assert all(p.poll() is not None for p in procs)

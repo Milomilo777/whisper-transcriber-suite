@@ -10,6 +10,7 @@ import pytest
 
 from core import keep_awake as ka
 from core import config
+from tests.timing import HANG_TIMEOUT
 
 
 @pytest.fixture(autouse=True)
@@ -59,22 +60,22 @@ def test_device_error_or_stuck_stop_releases_on_owner_thread(mode, wedged, owner
         released.set()
 
     def fail():
-        if not started.wait(2):
+        if not started.wait(HANG_TIMEOUT):
             return
         entered.set()
         if wedged:
-            unblock.wait(5)
+            unblock.wait(HANG_TIMEOUT)
         rec.last_error = "lost device"
 
     monkeypatch.setattr(ka, "_request", observed)
     monkeypatch.setattr(rec, f"_{mode}_loop", fail)
     rec.start()
     try:
-        assert entered.wait(3)
+        assert entered.wait(HANG_TIMEOUT)
         if wedged:
             rec.stop(timeout=0)
             assert rec.is_running() and "incomplete" in rec.last_error
-        assert released.wait(2)  # device failure needs no Stop
+        assert released.wait(HANG_TIMEOUT)  # device failure needs no Stop
         tid = ownership[0][1]
         assert tid != threading.get_ident()
         assert ownership == [("start", tid), ("end", tid)]
@@ -93,13 +94,13 @@ def test_live_capture_and_tail_share_one_request(ownership, tmp_path, monkeypatc
 
     def capture(rec):
         capturing.set()
-        rec._stop_event.wait(5)
+        rec._stop_event.wait(HANG_TIMEOUT)
 
     monkeypatch.setattr(recorder.Recorder, "_loopback_loop", capture)
     session = live.LiveSession(lambda path: "", str(tmp_path), mode="loopback")
     session.start()
     try:
-        assert capturing.wait(2)
+        assert capturing.wait(HANG_TIMEOUT)
     finally:
         session.stop()
         session.finish_recording()
@@ -136,7 +137,7 @@ def test_live_setup_error_never_leaves_a_waiting_consumer(ownership, tmp_path, m
         with pytest.raises(PermissionError if opened_consumer else RuntimeError, match="device setup"):
             session.start()
         if opened_consumer:
-            assert session.wait_drained(timeout=2)
+            assert session.wait_drained(timeout=HANG_TIMEOUT)
             assert ownership == [("start", session._consumer.ident), ("end", session._consumer.ident)]
         else:
             assert session._consumer is None and not ownership
@@ -161,7 +162,7 @@ def test_failed_tail_flush_releases_request_and_keeps_audio(ownership, tmp_path,
     monkeypatch.setattr(session._segmenter, "flush", broken)
     with pytest.raises(RuntimeError, match="tail flush"):
         session.stop_capture()
-    assert session.wait_drained(timeout=2)
+    assert session.wait_drained(timeout=HANG_TIMEOUT)
     assert [event for event, _ in ownership] == ["start", "end"]
     session.finish_recording()
     assert wav.read_bytes() == b"captured audio"
@@ -663,7 +664,7 @@ def test_nested_calls_and_other_threads_release_only_their_own_request(monkeypat
         assert len(calls) == 1
         thread = threading.Thread(target=nested)
         thread.start()
-        thread.join(timeout=2)
+        thread.join(timeout=HANG_TIMEOUT)
         assert len(calls) == 3
     main, other = calls[0][0], calls[1][0]
     assert main != other

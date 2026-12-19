@@ -14,6 +14,7 @@ import threading
 import time
 
 from core import _checkpoint as cp
+from tests.timing import HANG_TIMEOUT
 
 
 def _write(source, suffix, barrier, errors):
@@ -108,7 +109,7 @@ def test_concurrent_writes_for_the_same_source_never_produce_a_torn_file(
     for t in threads:
         t.start()
     for t in threads:
-        t.join(timeout=5.0)
+        t.join(timeout=HANG_TIMEOUT)
     assert all(not t.is_alive() for t in threads)
     assert not errors, f"a concurrent writer raised: {errors}"
 

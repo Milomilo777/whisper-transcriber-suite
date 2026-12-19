@@ -20,6 +20,8 @@ from core import transcriber as tr
 from core.history import HistoryDB
 from core.task import TranscriptionTask, relocate_task
 
+from tests.timing import HANG_TIMEOUT
+
 
 @pytest.fixture(autouse=True)
 def default_names(monkeypatch):
@@ -511,7 +513,7 @@ def test_real_child_exit_one_recovers_history_before_showing_result(tmp_path, mo
         for child in children:
             if child.poll() is None:
                 child.kill()  # Only this test's own captured child.
-            child.wait(timeout=5)
+            child.wait(timeout=HANG_TIMEOUT)
             for stream in (child.stdin, child.stdout, child.stderr):
                 if stream is not None:
                     stream.close()

@@ -14,6 +14,7 @@ import pytest
 
 from app.widgets.tabs import running_job_line
 from core.task import TranscriptionTask
+from tests.timing import HANG_TIMEOUT
 
 
 def _task(path: str, status: str = "running", progress: int = 0, eta: float | None = None) -> TranscriptionTask:
@@ -175,7 +176,7 @@ def test_ready_line_probes_unlisted_media_off_the_tk_thread(app, tmp_path, monke
         calls.append((path, on_tk_thread))
         if path == str(first) and not on_tk_thread:
             first_started.set()
-            release_first.wait(5)
+            release_first.wait(HANG_TIMEOUT)
         return path == str(second)
 
     real_start = threading.Thread.start
@@ -191,13 +192,13 @@ def test_ready_line_probes_unlisted_media_off_the_tk_thread(app, tmp_path, monke
     try:
         app.fv.set(str(first))
         assert all(not on_tk for _, on_tk in calls)
-        assert first_started.wait(5)
+        assert first_started.wait(HANG_TIMEOUT)
         app.fv.set(str(second))
         assert all(not on_tk for _, on_tk in calls)
     finally:
         release_first.set()
     for i in range(2):
-        threads[i].join(timeout=5)
+        threads[i].join(timeout=HANG_TIMEOUT)
         assert not threads[i].is_alive()
         app.sync_transcribe_ready()
     assert app.transcribe_ready_var.get().startswith("Ready: recording.amr")
@@ -231,7 +232,7 @@ def test_ready_line_recovers_from_a_failed_probe_thread_launch(app, tmp_path, mo
     app.fv.set(str(first))
     app.fv.set(str(second))
     assert len(attempts) == 2
-    threads[0].join(timeout=5)
+    threads[0].join(timeout=HANG_TIMEOUT)
     assert not threads[0].is_alive()
     app.sync_transcribe_ready()
     assert app.transcribe_ready_var.get().startswith("Ready: second.amr")

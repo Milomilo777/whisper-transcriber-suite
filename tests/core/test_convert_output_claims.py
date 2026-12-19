@@ -12,6 +12,7 @@ import time
 import pytest
 
 from core import convert
+from tests.timing import HANG_TIMEOUT
 
 
 @pytest.fixture
@@ -33,7 +34,7 @@ def test_parallel_default_outputs_are_separate_complete_files(sources, monkeypat
 
         def render(*args, **kwargs):
             body = writer(*args, **kwargs)
-            barrier.wait(timeout=10)
+            barrier.wait(timeout=HANG_TIMEOUT)
             return body
 
         return render
@@ -92,6 +93,7 @@ def test_explicit_overwrite_flag_retains_default_name(sources):
 
 _CHILD = """
 import json, sys, time
+from tests.timing import HANG_TIMEOUT
 from pathlib import Path
 from core import offline
 offline._override = True
@@ -103,7 +105,7 @@ def get_writer(fmt):
     def render(*args, **kwargs):
         body = writer(*args, **kwargs)
         ready.touch()
-        deadline = time.monotonic() + 10
+        deadline = time.monotonic() + HANG_TIMEOUT
         while not go.exists():
             if time.monotonic() >= deadline:
                 raise RuntimeError('conversion barrier timed out')
@@ -127,7 +129,7 @@ def test_separate_processes_claim_separate_output_names(sources, tmp_path):
         creationflags=subprocess.CREATE_NO_WINDOW if os.name == "nt" else 0,
     ) for source, marker in zip((first, second), ready)]
     try:
-        deadline = time.monotonic() + 15
+        deadline = time.monotonic() + HANG_TIMEOUT
         while not all(marker.exists() for marker in ready):
             assert all(process.poll() is None for process in processes), "conversion child exited before barrier"
             assert time.monotonic() < deadline, "conversion children never reached barrier"
@@ -135,7 +137,7 @@ def test_separate_processes_claim_separate_output_names(sources, tmp_path):
         go.touch()
         outputs = []
         for process in processes:
-            stdout, stderr = process.communicate(timeout=15)
+            stdout, stderr = process.communicate(timeout=HANG_TIMEOUT)
             assert process.returncode == 0, stderr
             outputs.append(Path(json.loads(stdout)))
         assert outputs[0] != outputs[1]
@@ -145,7 +147,7 @@ def test_separate_processes_claim_separate_output_names(sources, tmp_path):
         for process in processes:
             if process.poll() is None:
                 process.terminate()
-                process.communicate(timeout=5)
+                process.communicate(timeout=HANG_TIMEOUT)
 
 
 @pytest.mark.parametrize("contents", [b"", b"another completed transcript"])

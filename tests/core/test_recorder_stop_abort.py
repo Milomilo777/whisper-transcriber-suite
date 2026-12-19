@@ -12,6 +12,8 @@ import wave
 
 from core import recorder as rec
 
+from tests.timing import HANG_TIMEOUT
+
 
 class _BlockingStream:
     """read() blocks until abort() is called, like a wedged capture driver."""
@@ -61,13 +63,22 @@ def test_stop_aborts_a_blocked_read_and_ends_the_thread(tmp_path, monkeypatch):
     out = tmp_path / "wedged.wav"
     r = rec.Recorder(output_path=str(out), mode="mic")
     r.start()
-    assert stream.entered_block.wait(timeout=5)
-    began = time.monotonic()
+    assert stream.entered_block.wait(timeout=HANG_TIMEOUT)
+    joins = []
+    join = r._thread.join
+
+    def observe_join(timeout=None):
+        joins.append((timeout, stream.aborted.is_set()))
+        return join(timeout)
+
+    monkeypatch.setattr(r._thread, "join", observe_join)
     r.stop(timeout=5.0)
-    elapsed = time.monotonic() - began
     assert stream.aborted.is_set(), "a blocked read must be aborted"
     assert not r.is_running(), "the capture thread must have ended"
-    assert elapsed < 4.0
+    # The first wait is only the healthy-read grace period, never the
+    # full stop timeout. All further joins must follow the abort.
+    assert joins[0] == (0.5, False)
+    assert all(aborted for _, aborted in joins[1:])
     assert r.last_error is None, "an abort caused by Stop is not a recording failure"
     assert r._stream is None
     with wave.open(str(out), "rb") as wf:  # closed by the capture thread itself
@@ -99,5 +110,5 @@ def test_a_real_failure_still_sets_last_error(tmp_path, monkeypatch):
     r = rec.Recorder(output_path=str(tmp_path / "bad.wav"), mode="mic")
     r.start()
     assert r._thread is not None
-    r._thread.join(timeout=5)
+    r._thread.join(timeout=HANG_TIMEOUT)
     assert r.last_error and "unplugged" in r.last_error

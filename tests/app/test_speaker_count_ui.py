@@ -4,6 +4,7 @@ import threading
 import time
 import pytest
 from unittest.mock import patch
+from tests.timing import HANG_TIMEOUT
 
 pytest.importorskip("tkinter")
 
@@ -12,7 +13,7 @@ from core.config import DEFAULT_CONFIG
 
 
 def _wait_for_available(app):
-    deadline = time.monotonic() + 5
+    deadline = time.monotonic() + HANG_TIMEOUT
     while app.diarization_check.instate(["disabled"]) and time.monotonic() < deadline:
         app.update()
         time.sleep(0.01)
@@ -40,14 +41,14 @@ def test_startup_returns_during_diarization_probe(startup_config, monkeypatch):
         threads.append(threading.current_thread())
         entered.set()
         if threading.current_thread() is not threading.main_thread():
-            release.wait(10)
+            release.wait(HANG_TIMEOUT)
         return True
 
     monkeypatch.setattr("core.diarization.is_available", available)
     app = App()
     try:
         try:
-            assert entered.wait(5)
+            assert entered.wait(HANG_TIMEOUT)
             assert threads[0] is not threading.current_thread()
             assert app.diarization_check.instate(["disabled"])
             assert not app.diarization_speakers_combo.winfo_manager()
@@ -83,7 +84,7 @@ def test_speaker_check_survives_lost_callback(monkeypatch):
         )
         monkeypatch.setattr("core.diarization.is_available", lambda: True)
         _check_diarization_availability(app, check)
-        deadline = time.monotonic() + 3
+        deadline = time.monotonic() + HANG_TIMEOUT
         while not syncs and time.monotonic() < deadline:
             root.update()
             time.sleep(0.01)

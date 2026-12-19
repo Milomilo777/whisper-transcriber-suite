@@ -10,7 +10,6 @@ from __future__ import annotations
 import logging
 import subprocess
 import threading
-import time
 import tkinter as tk
 from types import SimpleNamespace
 from typing import Any
@@ -19,6 +18,7 @@ import pytest
 
 from app import desktop_alert as da
 from app import mac_native
+from tests.timing import HANG_TIMEOUT
 
 _REAL_NS_APP_ACTIVE = da._ns_app_active   # before the autouse stub replaces it
 
@@ -188,21 +188,27 @@ def test_posting_returns_at_once_even_if_osascript_hangs(monkeypatch: pytest.Mon
     monkeypatch.setattr(da, "OSASCRIPT", str(fake))
     gate, started = threading.Event(), threading.Event()
     seen: list[list[str]] = []
+    finished = threading.Event()
+    caller = threading.current_thread()
 
     def slow_run(argv: list[str], **kwargs: Any) -> Any:
         seen.append(argv)
         started.set()
-        gate.wait(10)
+        if threading.current_thread() is not caller:
+            gate.wait(HANG_TIMEOUT)
+        finished.set()
         return SimpleNamespace(returncode=0, stderr=b"")
 
     monkeypatch.setattr(da.subprocess, "run", slow_run)
-    t0 = time.monotonic()
-    da.post_notification("body", "title")
-    assert time.monotonic() - t0 < 1.0
-    assert started.wait(5)
-    assert seen[0][-2:] == ["body", "title"]
-    gate.set()
-    da.join_pending_for_tests()
+    try:
+        da.post_notification("body", "title")
+        assert started.wait(HANG_TIMEOUT)
+        assert not finished.is_set(), "posting waited for the subprocess"
+        assert seen[0][-2:] == ["body", "title"]
+    finally:
+        gate.set()
+        da.join_pending_for_tests(timeout=HANG_TIMEOUT)
+    assert finished.is_set()
 
 
 def test_subprocess_is_started_without_a_shell_and_with_a_timeout(monkeypatch: pytest.MonkeyPatch,

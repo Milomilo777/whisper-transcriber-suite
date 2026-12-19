@@ -6,8 +6,26 @@ import types
 
 import pytest
 
+from tests.timing import HANG_TIMEOUT
 
-def test_stop_returns_even_when_the_icon_stop_blocks():
+
+def _watch_stop_join(monkeypatch):
+    import threading
+
+    joins = []
+    join = threading.Thread.join
+
+    def observe(thread, timeout=None):
+        if thread.name == "tray-stop":
+            joins.append(timeout)
+            assert timeout is not None and 0 < timeout < 6
+        return join(thread, timeout)
+
+    monkeypatch.setattr(threading.Thread, "join", observe)
+    return joins
+
+
+def test_stop_returns_even_when_the_icon_stop_blocks(monkeypatch):
     """stop() runs on every App.destroy(), so it must never hang the exit.
 
     pystray's Xorg backend can block inside icon.stop() while its loop
@@ -18,50 +36,51 @@ def test_stop_returns_even_when_the_icon_stop_blocks():
 
     from app.widgets import tray as tray_mod
 
+    joins = _watch_stop_join(monkeypatch)
     release = threading.Event()
 
     class _BlockingIcon:
         def stop(self):
-            release.wait(30)
+            release.wait(HANG_TIMEOUT)
 
     fake_app = types.SimpleNamespace(post_to_main=lambda fn: None)
     c = tray_mod.TrayController(fake_app)  # type: ignore[arg-type]
     c._icon = _BlockingIcon()
     caller = threading.Thread(target=c.stop, daemon=True)
     caller.start()
-    caller.join(timeout=6)
     try:
+        caller.join(timeout=HANG_TIMEOUT)
+        assert joins == [2.0]
         assert not caller.is_alive(), "TrayController.stop() hung on a blocking icon.stop()"
         assert c._icon is None
     finally:
         release.set()
 
 
-def test_stop_without_wait_returns_at_once_and_still_asks_the_icon_to_stop():
+def test_stop_without_wait_returns_at_once_and_still_asks_the_icon_to_stop(monkeypatch):
     """App.destroy() uses stop(wait=False): no waiting at all, but the
     icon loop must still be told to end (it holds a reference to the App)."""
     import threading
-    import time
 
     from app.widgets import tray as tray_mod
 
     asked = threading.Event()
+    joins = _watch_stop_join(monkeypatch)
     release = threading.Event()
 
     class _BlockingIcon:
         def stop(self):
             asked.set()
-            release.wait(30)
+            release.wait(HANG_TIMEOUT)
 
     fake_app = types.SimpleNamespace(post_to_main=lambda fn: None)
     c = tray_mod.TrayController(fake_app)  # type: ignore[arg-type]
     c._icon = _BlockingIcon()
-    t0 = time.monotonic()
     try:
         c.stop(wait=False)
-        assert time.monotonic() - t0 < 0.5
+        assert joins == []
         assert c._icon is None
-        assert asked.wait(2), "icon.stop() was never called"
+        assert asked.wait(HANG_TIMEOUT), "icon.stop() was never called"
     finally:
         release.set()
 
@@ -390,5 +409,5 @@ def test_tests_never_add_real_icons_to_the_system_tray(monkeypatch):
         thread = c._thread
         c.stop()
     assert thread is not None
-    thread.join(timeout=2.0)
+    thread.join(timeout=HANG_TIMEOUT)
     assert not thread.is_alive()

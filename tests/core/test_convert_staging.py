@@ -8,6 +8,7 @@ from types import SimpleNamespace
 import pytest
 
 from core import _checkpoint, convert
+from tests.timing import HANG_TIMEOUT
 
 
 def test_parallel_conversion_to_one_destination_keeps_each_payload(tmp_path, monkeypatch):
@@ -25,10 +26,10 @@ def test_parallel_conversion_to_one_destination_keeps_each_payload(tmp_path, mon
         original_flush(stream)
         if threading.current_thread().name.endswith("_0"):
             first_ready.set()
-            assert second_ready.wait(10), "second conversion never reached its flush"
+            assert second_ready.wait(HANG_TIMEOUT), "second conversion never reached its flush"
         else:
             second_ready.set()
-            assert first_published.wait(10), "first conversion never completed"
+            assert first_published.wait(HANG_TIMEOUT), "first conversion never completed"
 
     monkeypatch.setattr(_checkpoint, "_flush_to_disk", pause_after_flush)
 
@@ -44,9 +45,9 @@ def test_parallel_conversion_to_one_destination_keeps_each_payload(tmp_path, mon
 
     with ThreadPoolExecutor(max_workers=2, thread_name_prefix="convert") as pool:
         first = pool.submit(run, first_source, True)
-        assert first_ready.wait(10)
+        assert first_ready.wait(HANG_TIMEOUT)
         second = pool.submit(run, second_source)
-        first_result, second_result = first.result(timeout=15), second.result(timeout=15)
+        first_result, second_result = first.result(timeout=HANG_TIMEOUT), second.result(timeout=HANG_TIMEOUT)
     assert first_result == "FIRST TRANSCRIPT\n"
     assert second_result == "SECOND TRANSCRIPT\n"
     assert not list(tmp_path.glob("*.part"))

@@ -14,6 +14,7 @@ import pytest
 
 from core import _checkpoint as cp
 from core import worker
+from tests.timing import HANG_TIMEOUT
 
 
 @pytest.fixture(autouse=True)
@@ -34,8 +35,8 @@ def _run(monkeypatch, resume_impl, transcribe_impl, path="x.wav"):
     cmd = {"action": "transcribe", "file_path": path, "resume": True, "task_id": "w1"}
     monkeypatch.setattr(sys, "stdin", io.StringIO(json.dumps(cmd) + "\n"))
     assert worker.main() == 0
-    deadline = time.time() + 5
-    while time.time() < deadline and not any(e["event"] in ("done", "error") for e in events):
+    deadline = time.monotonic() + HANG_TIMEOUT
+    while time.monotonic() < deadline and not any(e["event"] in ("done", "error") for e in events):
         time.sleep(0.01)
     return events
 

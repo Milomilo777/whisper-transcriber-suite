@@ -20,6 +20,7 @@ import pytest
 
 import app.services.transcription_service as ts_mod
 from app.services.transcription_service import TranscriptionService
+from tests.timing import HANG_TIMEOUT
 
 
 # ------------------------------------------------- transcription worker
@@ -65,13 +66,13 @@ def test_a_loading_worker_is_awaited_not_doubled():
     svc, app, spawned = _service()
     svc.start_worker()  # the watched folder / crash resume started worker 1
     th, result = _wait_ready_in_thread(svc)
-    deadline = time.monotonic() + 5
+    deadline = time.monotonic() + HANG_TIMEOUT
     while svc._pending_load_worker_id is None and time.monotonic() < deadline:
         time.sleep(0.01)
     assert svc._pending_load_worker_id == 1
     app.workers[0]["ready"] = True
     svc._release_pending_load(app.workers[0], success=True)
-    th.join(5)
+    th.join(HANG_TIMEOUT)
     assert result.get("ok") is True
     assert spawned == [1]
 
@@ -83,7 +84,7 @@ def test_an_adopted_worker_is_not_retired_on_timeout(monkeypatch):
     monkeypatch.setattr(svc, "retire_worker", lambda w: retired.append(w["id"]))
     monkeypatch.setattr(ts_mod, "HEADLESS_READY_TIMEOUT_S", 0.2)
     th, result = _wait_ready_in_thread(svc)
-    th.join(5)
+    th.join(HANG_TIMEOUT)
     assert result.get("ok") is False
     assert spawned == [1] and retired == []  # its starter still waits for it
 
@@ -94,7 +95,7 @@ def test_a_worker_spawned_here_is_still_retired_on_timeout(monkeypatch):
     monkeypatch.setattr(svc, "retire_worker", lambda w: retired.append(w["id"]))
     monkeypatch.setattr(ts_mod, "HEADLESS_READY_TIMEOUT_S", 0.2)
     th, result = _wait_ready_in_thread(svc)
-    th.join(5)
+    th.join(HANG_TIMEOUT)
     assert result.get("ok") is False
     assert spawned == [1] and retired == [1]
 
@@ -134,7 +135,7 @@ def test_cancelled_voice_worker_is_waited_for_before_a_new_one(tmp_path: Path, m
 
         @staticmethod
         def _kill_process_tree(proc):
-            assert allow_kill.wait(15)
+            assert allow_kill.wait(HANG_TIMEOUT)
             vcs.VoiceCloneWorker._kill_process_tree(proc)
 
         def start(self) -> None:
@@ -160,16 +161,16 @@ def test_cancelled_voice_worker_is_waited_for_before_a_new_one(tmp_path: Path, m
 
         g = threading.Thread(target=gen)
         g.start()
-        assert started.wait(10), "The stub never started generation"
+        assert started.wait(HANG_TIMEOUT), "The stub never started generation"
         stopper = threading.Thread(target=w.stop)  # the tab's Cancel
         stopper.start()
-        g.join(5)
+        g.join(HANG_TIMEOUT)
         assert errors  # generate() gave up at once; the tab enables Generate
         assert not w.is_running() and old.poll() is None  # ... while it still lives
         allow_kill.set()
-        assert w.wait_for_exit(timeout=10)
+        assert w.wait_for_exit(timeout=HANG_TIMEOUT)
         assert old.poll() is not None
-        stopper.join(10)
+        stopper.join(HANG_TIMEOUT)
     finally:
         allow_kill.set()
         if old.poll() is None:

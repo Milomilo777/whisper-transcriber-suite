@@ -24,6 +24,8 @@ from core.server import jobs as jobs_mod
 from core.server.httpd import JobHTTPServer, JobRequestHandler
 from core.server.jobs import STATUS_ERROR, STATUS_FINISHED, JobManager
 
+from tests.timing import HANG_TIMEOUT
+
 SEGMENTS = [{"start": 0.0, "end": 1.5, "text": "Hello world"}]
 
 
@@ -65,8 +67,8 @@ class _Server:
 
     def finished_job(self):
         job_id = self.manager.submit_upload("clip.mp4", b"RAWMEDIA", ["json"])
-        deadline = time.time() + 10
-        while time.time() < deadline:
+        deadline = time.monotonic() + HANG_TIMEOUT
+        while time.monotonic() < deadline:
             job = self.manager.get(job_id)
             if job is not None and job.status in (STATUS_FINISHED, STATUS_ERROR):
                 break

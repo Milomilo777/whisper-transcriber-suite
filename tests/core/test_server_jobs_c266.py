@@ -31,6 +31,8 @@ from core.server.jobs import (
     JobManager,
 )
 
+from tests.timing import HANG_TIMEOUT
+
 
 def _manager(tmp_path, transcribe=None, **kw):
     kw.setdefault("record_history", False)
@@ -38,9 +40,9 @@ def _manager(tmp_path, transcribe=None, **kw):
                       jobs_root=str(tmp_path / "server_jobs"), **kw)
 
 
-def _wait(mgr, job_id, timeout=10.0):
-    end = time.time() + timeout
-    while time.time() < end:
+def _wait(mgr, job_id, timeout=HANG_TIMEOUT):
+    end = time.monotonic() + timeout
+    while time.monotonic() < end:
         job = mgr.get(job_id)
         if job is not None and job.status in (
                 STATUS_FINISHED, STATUS_ERROR, "cancelled"):
@@ -108,7 +110,7 @@ def test_failed_job_without_partial_still_reclaims_its_folder(tmp_path):
     try:
         job_id = mgr.submit_upload("talk.wav", b"RIFF0000", ["srt"])
         job = _wait(mgr, job_id)
-        deadline = time.monotonic() + 5.0
+        deadline = time.monotonic() + HANG_TIMEOUT
         while os.path.isdir(job.work_dir) and time.monotonic() < deadline:
             time.sleep(0.02)
         assert not os.path.isdir(job.work_dir)
@@ -666,7 +668,7 @@ def test_cancel_is_refused_once_the_job_is_settling(tmp_path):
     class _Slow(JobManager):
         def _archive_outputs(self, job):
             entered.set()
-            gate.wait(10)
+            gate.wait(HANG_TIMEOUT)
             return super()._archive_outputs(job)
 
     mgr = _Slow(_srt_transcribe, jobs_root=str(tmp_path / "server_jobs"),
@@ -674,7 +676,7 @@ def test_cancel_is_refused_once_the_job_is_settling(tmp_path):
     mgr.start()
     try:
         job_id = mgr.submit_upload("a.wav", b"x", ["srt"])
-        assert entered.wait(10)
+        assert entered.wait(HANG_TIMEOUT)
         assert mgr.cancel(job_id) is False
         gate.set()
         job = _wait(mgr, job_id)

@@ -20,6 +20,7 @@ import pytest
 
 from core import live
 from core import recorder as rec
+from tests.timing import HANG_TIMEOUT
 
 
 def _tone(rate: int, seconds: float, amp: int, freq: float = 220.0) -> bytes:
@@ -54,9 +55,9 @@ def _fake_sd(monkeypatch, factory, default_rate: float = 48_000.0):
     return fake
 
 
-def _wait(cond, timeout: float = 3.0) -> bool:
-    deadline = time.time() + timeout
-    while time.time() < deadline:
+def _wait(cond, timeout: float = HANG_TIMEOUT) -> bool:
+    deadline = time.monotonic() + timeout
+    while time.monotonic() < deadline:
         if cond():
             return True
         time.sleep(0.02)
@@ -318,11 +319,11 @@ def test_a_success_resets_the_failure_count(tmp_path):
 # ------------------------------------------ _put_sentinel / L7
 
 
-def test_stop_capture_never_blocks_on_a_full_queue(tmp_path):
+def test_stop_capture_never_blocks_on_a_full_queue(tmp_path, monkeypatch):
     release = threading.Event()
 
     def stuck(path):
-        release.wait(10)
+        release.wait(HANG_TIMEOUT)
         return ""
 
     s = live.LiveSession(transcribe_chunk=stuck, work_dir=str(tmp_path),
@@ -332,13 +333,25 @@ def test_stop_capture_never_blocks_on_a_full_queue(tmp_path):
     s._chunks.put((1, b"\x10\x00" * 100, 0.0, 16_000))
     assert _wait(lambda: s.pending_chunks() == 1 and s._chunks.empty())
     s._chunks.put((2, b"\x10\x00" * 100, 0.0, 16_000))  # queue now full
+    # Observe the real queue call. A timed blocking put also freezes Tk,
+    # even if the delayed consumer would eventually let the stop return.
+    put = s._chunks.put
+    blocking = []
+
+    def observe(item, block=True, timeout=None):
+        blocking.append(block)
+        return put(item, block=block, timeout=timeout)
+
+    monkeypatch.setattr(s._chunks, "put", observe)
     done = threading.Event()
     threading.Thread(target=lambda: (s.stop_capture(), done.set()), daemon=True).start()
     try:
-        assert done.wait(2.0), "stop_capture blocked on a full chunk queue (Tk freezes at exit)"
+        assert done.wait(HANG_TIMEOUT), "stop_capture blocked on a full chunk queue (Tk freezes at exit)"
+        assert not any(blocking)
+        assert s._chunks.full()
     finally:
         release.set()
-    assert s.wait_drained(timeout=5.0), "the consumer must still end after the backlog"
+    assert s.wait_drained(timeout=HANG_TIMEOUT), "the consumer must still end after the backlog"
 
 
 def test_consumer_ends_even_when_drop_oldest_ate_the_sentinel(tmp_path):
@@ -348,7 +361,7 @@ def test_consumer_ends_even_when_drop_oldest_ate_the_sentinel(tmp_path):
     s.stop_capture()          # sets the stop flags and queues the sentinel
     s._submit(b"\x10\x00" * 100)  # a late chunk drops the oldest item: the sentinel
     s._consumer.start()
-    assert s.wait_drained(timeout=3.0)
+    assert s.wait_drained(timeout=HANG_TIMEOUT)
 
 
 # ----------------------------------------- S07-6 / L8: the recording
@@ -412,7 +425,7 @@ def test_cleanup_waits_for_a_slow_capture_thread_then_runs(tmp_path):
 def test_chunks_are_not_deleted_under_a_running_consumer(tmp_path):
     s = _session_with_files(tmp_path, keep=True)
     busy = threading.Event()
-    s._consumer = threading.Thread(target=busy.wait, args=(5,), daemon=True)
+    s._consumer = threading.Thread(target=busy.wait, args=(HANG_TIMEOUT,), daemon=True)
     s._consumer.start()
     try:
         assert s.finish_recording() == s.recording_path, "the kept path is still named"

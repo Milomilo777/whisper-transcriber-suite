@@ -13,6 +13,8 @@ import pytest
 
 from core import process_exit
 
+from tests.timing import HANG_TIMEOUT
+
 
 @pytest.fixture(autouse=True)
 def _clean() -> Any:
@@ -167,7 +169,7 @@ def test_a_real_process_is_waited_for() -> None:
         assert process_exit.pid_alive(child.pid) is False
     finally:
         pipe.close()
-        child.wait(timeout=20)
+        child.wait(timeout=HANG_TIMEOUT)
     assert process_exit.pid_alive(child.pid) is False
     assert process_exit.pid_alive(0) is False
 

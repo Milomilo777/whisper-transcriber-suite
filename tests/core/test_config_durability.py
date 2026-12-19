@@ -22,6 +22,7 @@ import pytest
 
 import core.config as cfgmod
 from core import offline
+from tests.timing import HANG_TIMEOUT, ManualClock
 
 REPO = Path(__file__).resolve().parents[2]
 
@@ -465,18 +466,20 @@ def test_a_lock_held_past_the_deadline_refuses_and_writes_nothing(cfg_dir, monke
     holder = _hold_lock(cfg_dir)
     try:
         cfg["theme"] = "light"
-        t0 = time.monotonic()
-        with caplog.at_level("WARNING", logger="core.config"):
+        clock = ManualClock()
+        with monkeypatch.context() as patch, caplog.at_level("WARNING", logger="core.config"):
+            patch.setattr(cfgmod, "time", clock)
             with pytest.raises(cfgmod.ConfigBusyError):
                 cfgmod.save_config(cfg)
             with pytest.raises(cfgmod.ConfigBusyError):
                 cfgmod.update_config(lambda d: d.__setitem__("n", 2))
-        assert time.monotonic() - t0 < 5
+        # Save and update exhaust their respective budgets, plus at most one poll each.
+        assert 0.6 <= clock.now <= 0.65
         assert _disk(cfg_dir) == {"theme": "dark", "n": 1}
         assert any("lock" in r.getMessage().lower() for r in caplog.records)
     finally:
         holder.kill()
-        holder.wait(timeout=30)
+        holder.wait(timeout=HANG_TIMEOUT)
     # The holder is gone (the OS dropped its lock): the retry lands, and the
     # failed save left the baseline alone, so it still knows what changed.
     monkeypatch.setattr(cfgmod, "_SAVE_LOCK_DEADLINE_SECONDS", 8.0)
@@ -494,7 +497,7 @@ def test_a_lock_released_within_the_deadline_lets_the_save_land(cfg_dir):
         assert _disk(cfg_dir)["theme"] == "light"
     finally:
         holder.kill()
-        holder.wait(timeout=30)
+        holder.wait(timeout=HANG_TIMEOUT)
 
 
 def test_an_unusable_lock_file_still_saves(cfg_dir, monkeypatch, caplog):

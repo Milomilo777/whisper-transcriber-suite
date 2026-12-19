@@ -20,6 +20,8 @@ from core.server import jobs as jobs_mod
 from core.server.jobs import STATUS_FINISHED, JobManager
 from tests.core.test_server_jobs import _make_manager, _wait_terminal
 
+from tests.timing import HANG_TIMEOUT
+
 CUBLAS = "Library cublas64_12.dll is not found or cannot be loaded"
 
 
@@ -165,7 +167,7 @@ def test_a_polling_client_reads_the_warning_while_the_job_runs_and_after(tmp_pat
     def fake_transcribe(task, progress_cb=None, log_cb=None, language_cb=None):
         progress_cb(10)
         reached.set()
-        assert release.wait(10)
+        assert release.wait(HANG_TIMEOUT)
         base, _ = os.path.splitext(task.file_path)
         with open(f"{base}.srt", "w", encoding="utf-8") as f:
             f.write("1\n")
@@ -175,7 +177,7 @@ def test_a_polling_client_reads_the_warning_while_the_job_runs_and_after(tmp_pat
     mgr = _make_manager(tmp_path, server_pkg._real_transcribe)
     try:
         job_id = mgr.submit_upload("a.wav", b"RIFF", ["srt"])
-        assert reached.wait(10)
+        assert reached.wait(HANG_TIMEOUT)
         running = mgr.get(job_id).public_dict()
         assert running["status"] == "running"
         assert len(running["warnings"]) == 1 and "slower" in running["warnings"][0]

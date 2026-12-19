@@ -14,6 +14,7 @@ def main():
     mode, root_name, url = sys.argv[1:4]
     root = Path(root_name).resolve()
     import platformdirs
+    from tests.timing import HANG_TIMEOUT
 
     for name in ("user_config_dir", "user_cache_dir", "user_log_dir", "user_data_dir", "user_state_dir"):
         setattr(platformdirs, name, lambda *a, **k: str(root / "userdirs-child"))
@@ -34,7 +35,7 @@ def main():
 
     def gate():
         (root / "ready").touch()
-        deadline = time.monotonic() + 20
+        deadline = time.monotonic() + HANG_TIMEOUT
         while not (root / "release").exists():
             if time.monotonic() > deadline:
                 raise RuntimeError("test gate expired")

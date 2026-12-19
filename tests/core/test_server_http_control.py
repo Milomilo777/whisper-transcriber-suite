@@ -17,6 +17,8 @@ from core.config import PROJECT_FILE_NAME
 from core.server.httpd import JobHTTPServer
 from core.server.jobs import JobManager
 
+from tests.timing import HANG_TIMEOUT
+
 
 def _writing_transcribe(task, progress_cb=None, log_cb=None, language_cb=None):
     base, _ = os.path.splitext(task.file_path)
@@ -105,9 +107,9 @@ def _submit_upload(srv, fields, filename="clip.mp4", file_bytes=b"RAWMEDIA"):
         conn.close()
 
 
-def _wait_finished(srv, job_id, timeout=30):
-    deadline = time.time() + timeout
-    while time.time() < deadline:
+def _wait_finished(srv, job_id, timeout=HANG_TIMEOUT):
+    deadline = time.monotonic() + timeout
+    while time.monotonic() < deadline:
         status, body = _get_json(srv, f"/api/jobs/{job_id}")
         if body and body["status"] in ("finished", "error", "cancelled"):
             return body
@@ -198,8 +200,8 @@ def test_pause_resume_over_http(tmp_path):
     release = []
 
     def _slow(task, progress_cb=None, log_cb=None, language_cb=None):
-        deadline = time.time() + 3
-        while time.time() < deadline and not release:
+        deadline = time.monotonic() + HANG_TIMEOUT
+        while time.monotonic() < deadline and not release:
             time.sleep(0.02)
         base, _ = os.path.splitext(task.file_path)
         with open(f"{base}.srt", "w", encoding="utf-8") as f:
@@ -213,8 +215,8 @@ def test_pause_resume_over_http(tmp_path):
             _, data = _submit_upload(srv, {"formats": "srt"})
             jid = data["job_id"]
             # Wait until running.
-            deadline = time.time() + 3
-            while time.time() < deadline:
+            deadline = time.monotonic() + HANG_TIMEOUT
+            while time.monotonic() < deadline:
                 _, b = _get_json(srv, f"/api/jobs/{jid}")
                 if b and b["status"] == "running":
                     break

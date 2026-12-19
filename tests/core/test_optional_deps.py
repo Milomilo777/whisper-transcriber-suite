@@ -11,6 +11,8 @@ import pytest
 
 from core import optional_deps
 
+from tests.timing import HANG_TIMEOUT
+
 
 @pytest.mark.parametrize("first_feature", ["voice_clone", "nvidia_asr"])
 @pytest.mark.parametrize("resource", [
@@ -488,7 +490,7 @@ def test_install_lock_is_held_across_processes(tmp_path):
             assert ok == "waited"
     finally:
         child.kill() if child.poll() is None else None
-        child.wait(10)
+        child.wait(HANG_TIMEOUT)
 
 
 def test_a_package_in_use_asks_to_reopen_the_app(monkeypatch, tmp_path):
@@ -522,9 +524,9 @@ def test_spec_parsing_is_linear_on_a_long_clause_list():
 
     # 24 clauses first: the old regex fails here in seconds instead of hanging on the 5000-clause string
     for clauses in (24, 5000):
-        t0 = time.perf_counter()
+        t0 = time.thread_time()
         assert optional_deps._SPEC_RE.match("a" + " >=1" * clauses + "!") is None
-        assert time.perf_counter() - t0 < 0.5, clauses
+        assert time.thread_time() - t0 < 0.5, clauses
 
 
 @pytest.mark.parametrize("spec, name, clauses", [

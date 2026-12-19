@@ -17,10 +17,12 @@ from core.server.jobs import (
     JobManager,
 )
 
+from tests.timing import HANG_TIMEOUT
 
-def _wait_terminal(mgr: JobManager, job_id: str, timeout: float = 5.0) -> Any:
-    deadline = time.time() + timeout
-    while time.time() < deadline:
+
+def _wait_terminal(mgr: JobManager, job_id: str, timeout: float = HANG_TIMEOUT) -> Any:
+    deadline = time.monotonic() + timeout
+    while time.monotonic() < deadline:
         job = mgr.get(job_id)
         if job is not None and job.status in (
             STATUS_FINISHED, STATUS_ERROR, "cancelled",
@@ -79,8 +81,8 @@ def test_failed_job_with_settings_folder_is_reclaimed(tmp_path, monkeypatch):
         job = _wait_terminal(mgr, jid)
         assert job is not None and job.status == STATUS_ERROR
         assert settings_seen == {"present": True}
-        deadline = time.time() + 5.0
-        while time.time() < deadline and os.path.isdir(job.work_dir):
+        deadline = time.monotonic() + HANG_TIMEOUT
+        while time.monotonic() < deadline and os.path.isdir(job.work_dir):
             time.sleep(0.02)
         assert not os.path.isdir(job.work_dir), (
             "job folder holding only server-owned files was never reclaimed")
@@ -103,8 +105,8 @@ def test_failed_job_folder_with_an_unknown_file_is_still_retained(tmp_path):
                                 options={"diarization_enabled": True})
         job = _wait_terminal(mgr, jid)
         assert job is not None and job.status == STATUS_ERROR
-        deadline = time.time() + 1.0
-        while time.time() < deadline and not os.path.isfile(
+        deadline = time.monotonic() + HANG_TIMEOUT
+        while time.monotonic() < deadline and not os.path.isfile(
                 os.path.join(job.work_dir, "clip.mystery.bin")):
             time.sleep(0.02)
         # Give the worker's post-run reclaim a chance to run.

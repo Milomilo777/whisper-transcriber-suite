@@ -15,6 +15,8 @@ import pytest
 from core import diarization as diar, speaker_cluster as cluster
 from tests.core.test_diarize_crash import fake_worker  # noqa: F401 - fixture
 
+from tests.timing import HANG_TIMEOUT
+
 
 def blobs(counts, *, dim=64, noise=0.15, seed=1):
     rng = np.random.default_rng(seed)
@@ -323,7 +325,7 @@ def test_unknown_progress_is_monotonic_and_heartbeat_survives_the_solve(worker, 
 
     def slow_cluster(*args, progress_cb, **kwargs):
         assert fractions[-1] < 1.0
-        assert heartbeat.wait(2.0)
+        assert heartbeat.wait(HANG_TIMEOUT)
         progress_cb(0.5)
         return [0, 1, 0]
 

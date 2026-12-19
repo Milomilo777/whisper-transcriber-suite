@@ -7,6 +7,7 @@ from types import MethodType, SimpleNamespace
 import pytest
 
 from app.dialogs import transcript_viewer as tv, viewer_exports as ve
+from tests.timing import HANG_TIMEOUT
 
 
 def segments(text):
@@ -38,7 +39,7 @@ def test_queued_save_retains_every_unfinished_latest_export(tmp_path, monkeypatc
     failures = []
 
     def wait_for_release(event, label):
-        if not event.wait(5):
+        if not event.wait(HANG_TIMEOUT):
             error = AssertionError(f"Timed out waiting for {label}")
             failures.append(error)  # Export error handling must not hide a broken barrier.
             raise error
@@ -71,13 +72,13 @@ def test_queued_save_retains_every_unfinished_latest_export(tmp_path, monkeypatc
     worker = threading.Thread(target=run)
     worker.start()
     try:
-        assert a_paused.wait(5)
+        assert a_paused.wait(HANG_TIMEOUT)
         payload = json.dumps(segments("edit B"))
         Path(path).write_text(payload, encoding="utf-8")
         host._disk_stamp = ve.file_stamp(path)
         tv.TranscriptViewer._queue_exports(host, payload)
         release_a.set()
-        assert b_paused.wait(5)
+        assert b_paused.wait(HANG_TIMEOUT)
         # The older pass must stop publishing after the authoritative JSON changes.
         assert b"edit A" not in Path(files[1]).read_bytes()
         assert host._export_remaining == set(files)
@@ -86,7 +87,7 @@ def test_queued_save_retains_every_unfinished_latest_export(tmp_path, monkeypatc
     finally:
         release_a.set()
         release_b.set()
-        worker.join(8)
+        worker.join(HANG_TIMEOUT)
     assert not worker.is_alive() and not failures
     assert not any(report.failed for report in host._export_reports)
     assert not host._export_reports[0].old_text_files()

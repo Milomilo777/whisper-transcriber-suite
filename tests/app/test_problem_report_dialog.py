@@ -7,6 +7,7 @@ import pytest
 
 from app.dialogs import problem_report as dialog
 from core import problem_report as pr
+from tests.timing import HANG_TIMEOUT
 
 
 @pytest.fixture(scope="module")
@@ -19,7 +20,7 @@ def root():
     r.destroy()
 
 
-def _pump_until(root, cond, seconds=3.0):
+def _pump_until(root, cond, seconds=HANG_TIMEOUT):
     import time
     end = time.monotonic() + seconds
     while time.monotonic() < end:

@@ -21,6 +21,8 @@ from core.server.httpd import (
 )
 from core.server.jobs import JobManager
 
+from tests.timing import HANG_TIMEOUT
+
 
 def _json_transcribe(task, progress_cb=None, log_cb=None, language_cb=None):
     """Write a JSON segment sidecar (the engine's real output shape)."""
@@ -328,9 +330,9 @@ def test_openai_job_appears_in_job_list(tmp_path):
     """The synchronous route still goes through the normal job queue."""
     with _RunningServer(tmp_path) as srv:
         _post_transcription(srv, {"model": "whisper-1"})
-        deadline = time.time() + 3
+        deadline = time.monotonic() + HANG_TIMEOUT
         jobs = []
-        while time.time() < deadline:
+        while time.monotonic() < deadline:
             _status, body = _get_json(srv, "/api/jobs")
             jobs = body["jobs"]
             if jobs and jobs[0]["status"] == "finished":

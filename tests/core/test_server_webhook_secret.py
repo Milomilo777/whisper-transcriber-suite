@@ -29,6 +29,8 @@ from core.server.jobs import (
     webhook_payload,
 )
 
+from tests.timing import HANG_TIMEOUT
+
 # Neutral dummy; never a real credential.
 SECRET = "dummy-credential-A"
 
@@ -57,9 +59,9 @@ class _Receiver:
         self.url = f"http://127.0.0.1:{self.server.server_address[1]}/hook"
         threading.Thread(target=self.server.serve_forever, daemon=True).start()
 
-    def wait(self, count: int = 1, timeout: float = 5.0) -> None:
-        deadline = time.time() + timeout
-        while time.time() < deadline and len(self.requests) < count:
+    def wait(self, count: int = 1, timeout: float = HANG_TIMEOUT) -> None:
+        deadline = time.monotonic() + timeout
+        while time.monotonic() < deadline and len(self.requests) < count:
             time.sleep(0.02)
 
     def close(self) -> None:
@@ -119,7 +121,7 @@ def test_unusable_header_is_refused_without_leaking(
 # --- the secret never reaches the logs ---------------------------------------
 
 def _wait_for_webhook_log(caplog, matches):
-    deadline = time.monotonic() + 10.0
+    deadline = time.monotonic() + HANG_TIMEOUT
     while True:
         # The capture handler appends a record before formatting its text.
         with caplog.handler.lock:
@@ -246,7 +248,7 @@ def test_delivery_id_differs_per_posted_webhook(tmp_path):
     try:
         mgr.submit_upload("a.mp4", b"d", ["srt"])
         mgr.submit_upload("b.mp4", b"d", ["srt"])
-        assert done.wait(5.0)
+        assert done.wait(HANG_TIMEOUT)
     finally:
         mgr.stop()
     assert seen[0]["delivery_id"] != seen[1]["delivery_id"]
@@ -646,8 +648,8 @@ def test_two_real_deliveries_carry_distinct_uuid4_ids(tmp_path, monkeypatch):
     try:
         mgr.submit_upload("a.mp4", b"d", ["srt"])
         mgr.submit_upload("b.mp4", b"d", ["srt"])
-        deadline = time.time() + 8
-        while time.time() < deadline and len(bodies) < 2:
+        deadline = time.monotonic() + HANG_TIMEOUT
+        while time.monotonic() < deadline and len(bodies) < 2:
             time.sleep(0.05)
     finally:
         mgr.stop()

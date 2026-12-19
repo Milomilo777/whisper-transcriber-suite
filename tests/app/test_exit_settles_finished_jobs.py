@@ -215,22 +215,29 @@ def test_a_done_event_that_arrives_late_is_still_picked_up(tmp_path: Path, monke
         return events.pop(0)
 
     app.worker_events.get = read
-    started = time.monotonic()
     with monkeypatch.context() as patch:
         patch.setattr(time, "monotonic", lambda: elapsed)
         assert svc.settle_done_on_exit(wait_s=3.0) == 1
-    assert time.monotonic() - started < 2.0
     assert not events and 0.4 <= elapsed < 2.0
     assert _row(db, rid)["status"] == "finished"
 
 
-def test_the_wait_is_bounded_when_no_event_ever_comes(tmp_path: Path) -> None:
-    svc, _app, db, rid, _task = _setup(tmp_path)
-    started = time.monotonic()
+def test_the_wait_is_bounded_when_no_event_ever_comes(tmp_path: Path, monkeypatch) -> None:
+    svc, app, db, rid, _task = _setup(tmp_path)
+    elapsed = 0.0
 
-    assert svc.settle_done_on_exit(wait_s=0.5) == 0
+    def empty(timeout):
+        nonlocal elapsed
+        assert 0 < timeout <= 0.5 - elapsed
+        elapsed += timeout
+        raise Empty
 
-    assert time.monotonic() - started < 2.0
+    app.worker_events.get = empty
+    with monkeypatch.context() as patch:
+        patch.setattr(time, "monotonic", lambda: elapsed)
+        assert svc.settle_done_on_exit(wait_s=0.5) == 0
+
+    assert elapsed == 0.5
     assert _row(db, rid)["status"] == "interrupted"
 
 

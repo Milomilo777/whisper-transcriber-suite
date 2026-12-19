@@ -27,11 +27,13 @@ from core.server.jobs import (
     QueueFull,
 )
 
+from tests.timing import HANG_TIMEOUT
 
-def _wait_terminal(mgr: JobManager, job_id: str, timeout: float = 5.0) -> Any:
+
+def _wait_terminal(mgr: JobManager, job_id: str, timeout: float = HANG_TIMEOUT) -> Any:
     """Poll until the job reaches a terminal state or the timeout elapses."""
-    deadline = time.time() + timeout
-    while time.time() < deadline:
+    deadline = time.monotonic() + timeout
+    while time.monotonic() < deadline:
         job = mgr.get(job_id)
         if job is not None and job.status in (
             STATUS_FINISHED, STATUS_ERROR, STATUS_CANCELLED,
@@ -243,13 +245,13 @@ def test_queued_cap_rejects_with_queuefull(tmp_path):
 
     def slow(task, progress_cb=None, log_cb=None, language_cb=None):
         entered.set()
-        release.wait(10)
+        release.wait(HANG_TIMEOUT)
 
     mgr = _make_manager(tmp_path, slow, max_queued=2)
     try:
         # First is picked up by the worker (running); the next two queue.
         mgr.submit_upload("a.mp4", b"d", ["srt"])
-        assert entered.wait(5)
+        assert entered.wait(HANG_TIMEOUT)
         mgr.submit_upload("b.mp4", b"d", ["srt"])
         mgr.submit_upload("c.mp4", b"d", ["srt"])
         with pytest.raises(QueueFull):
@@ -283,13 +285,13 @@ def test_cancel_before_run_marks_cancelled(tmp_path):
 
     def slow(task, progress_cb=None, log_cb=None, language_cb=None):
         entered.set()
-        release.wait(10)
+        release.wait(HANG_TIMEOUT)
 
     mgr = _make_manager(tmp_path, slow)
     try:
         # Fill the worker with one job, queue a second, cancel the second.
         mgr.submit_upload("a.mp4", b"d", ["srt"])
-        assert entered.wait(5)
+        assert entered.wait(HANG_TIMEOUT)
         jid = mgr.submit_upload("b.mp4", b"d", ["srt"])
         assert mgr.cancel(jid) is True
         release.set()

@@ -19,6 +19,7 @@ from typing import Any
 import pytest
 
 from core import diarization
+from tests.timing import HANG_TIMEOUT
 
 
 @pytest.fixture
@@ -57,10 +58,10 @@ def fake_worker(monkeypatch, tmp_path):
 def _observe_progress(fake_worker, tmp_path, body: str) -> list[float]:
     # Keep the child alive until the parent has had a chance to poll. A fixed
     # sleep lets a delayed parent read progress and done in the same batch.
-    fake_worker(textwrap.dedent("""
-        deadline = time.monotonic() + 10
+    fake_worker(textwrap.dedent(f"""
+        deadline = time.monotonic() + {HANG_TIMEOUT}
         def wait_for(fraction, count):
-            marker = os.path.join(os.path.dirname(__file__), f"seen-{fraction}-{count}")
+            marker = os.path.join(os.path.dirname(__file__), f"seen-{{fraction}}-{{count}}")
             while not os.path.exists(marker) and time.monotonic() < deadline:
                 time.sleep(0.01)
     """) + textwrap.dedent(body))

@@ -20,6 +20,7 @@ import pytest
 from app.widgets import live_tab
 from core import live
 from core.recorder import Recorder
+from tests.timing import HANG_TIMEOUT
 
 RATE = 16_000
 
@@ -72,7 +73,7 @@ class FakeTranscriber:
     def transcribe_chunk(self, wav_path):
         self.calls += 1
         n = self.calls
-        if self.gate is not None and not self.gate.wait(timeout=30):
+        if self.gate is not None and not self.gate.wait(timeout=HANG_TIMEOUT):
             raise RuntimeError("gate never opened")
         if self.stopped.wait(timeout=self.delay):
             raise RuntimeError("Live session stopped.")
@@ -164,9 +165,9 @@ def _spoken_session(tmp_path, *, delay=0.0, sentences=1, gate=None):
     return s, t
 
 
-def _wait(cond, timeout=10.0):
-    end = time.time() + timeout
-    while time.time() < end:
+def _wait(cond, timeout=HANG_TIMEOUT):
+    end = time.monotonic() + timeout
+    while time.monotonic() < end:
         if cond():
             return True
         time.sleep(0.02)
@@ -219,7 +220,7 @@ def test_loopback_without_packets_transcribes_before_stop(tmp_path, monkeypatch)
                                work_dir=str(tmp_path))
     session.start()
     try:
-        assert _wait(lambda: session.unsaved_text, timeout=2)
+        assert _wait(lambda: session.unsaved_text, timeout=HANG_TIMEOUT)
     finally:
         session.stop()
     assert t.calls == 1
@@ -314,14 +315,14 @@ def test_exit_tears_down_unpublished_live_start(tmp_path, monkeypatch, stage):
                 self.wait_ready()
 
         def wait_ready(self):
-            assert ready.wait(5)
+            assert ready.wait(HANG_TIMEOUT)
             if stage == "load_failed":
                 raise RuntimeError("model load failed")
 
         def stop(self):
             if stage == "load_failed":
                 failure_cleanup.set()
-                assert allow_cleanup.wait(5)
+                assert allow_cleanup.wait(HANG_TIMEOUT)
             stopped.set()
             ready.set()
 
@@ -336,7 +337,7 @@ def test_exit_tears_down_unpublished_live_start(tmp_path, monkeypatch, stage):
 
     def open_capture(session):
         opening_capture.set()
-        assert allow_capture.wait(5)
+        assert allow_capture.wait(HANG_TIMEOUT)
         start_capture(session)
 
     def close_capture(session, **kwargs):
@@ -359,25 +360,27 @@ def test_exit_tears_down_unpublished_live_start(tmp_path, monkeypatch, stage):
     live_tab._start_session(app, "mic")
     close_thread = threading.Thread(target=exit_app, daemon=True)
     try:
-        assert loading.wait(2)
+        assert loading.wait(HANG_TIMEOUT)
         if stage != "loading":
             ready.set()
         if stage == "capture_ready":
-            assert _wait(lambda: app.posted, timeout=2)
+            assert _wait(lambda: app.posted, timeout=HANG_TIMEOUT)
         elif stage == "opening_capture":
-            assert opening_capture.wait(2)
+            assert opening_capture.wait(HANG_TIMEOUT)
         elif stage == "load_failed":
-            assert failure_cleanup.wait(2)
+            assert failure_cleanup.wait(HANG_TIMEOUT)
         app._closing = True
+        startup = app._live_startup
         close_thread.start()
         if stage == "load_failed":
+            assert startup.cancel.wait(HANG_TIMEOUT), "exit never reached the startup"
             assert not exited.wait(0.25), "exit abandoned the worker during teardown"
             allow_cleanup.set()
-        assert exited.wait(2), "exit waited for the native capture startup"
+        assert exited.wait(HANG_TIMEOUT), "exit waited for the native capture startup"
         assert stopped.is_set()
         if stage == "opening_capture":
             allow_capture.set()
-            assert capture_closed.wait(2)
+            assert capture_closed.wait(HANG_TIMEOUT)
             assert _wait(lambda: not (pending / "live-session.wav").exists())
         for callback in app.posted:
             callback()
@@ -388,7 +391,7 @@ def test_exit_tears_down_unpublished_live_start(tmp_path, monkeypatch, stage):
         allow_cleanup.set()
         allow_capture.set()
         if close_thread.ident is not None:
-            close_thread.join(2)
+            close_thread.join(HANG_TIMEOUT)
 
 
 def test_prepare_live_model_refreshes_picker_after_download(tmp_path, monkeypatch):
@@ -428,7 +431,7 @@ def test_text_reaches_the_journal_before_it_is_shown(tmp_path):
     s._emit = spy  # type: ignore[method-assign]
     gate.set()
     s.stop_capture()
-    assert s.wait_drained(timeout=10)
+    assert s.wait_drained(timeout=HANG_TIMEOUT)
     assert seen and "sentence-1" in seen[0], "journal must hold the text when the event is sent"
 
 
@@ -563,7 +566,7 @@ def test_exit_without_a_saved_transcript_keeps_files_but_saves_text(tmp_path):
     s, t = _spoken_session(tmp_path)
     app = _make_app(s, t, tmp_path)
     s.stop_capture()
-    s.wait_drained(timeout=10)
+    s.wait_drained(timeout=HANG_TIMEOUT)
     live_tab.stop_live_session(app)
     saved = list((tmp_path / "dl").glob("live-transcript-*.txt"))
     assert saved and "sentence-1" in saved[0].read_text(encoding="utf-8")
@@ -574,7 +577,7 @@ def test_exit_keeps_the_files_when_the_autosave_fails(tmp_path, monkeypatch):
     s, t = _spoken_session(tmp_path)
     app = _make_app(s, t, tmp_path)
     s.stop_capture()
-    s.wait_drained(timeout=10)
+    s.wait_drained(timeout=HANG_TIMEOUT)
     monkeypatch.setattr(live_tab, "autosave_unsaved_transcript", lambda a: "")
     live_tab.stop_live_session(app)
     assert os.path.isfile(s.journal_path) and os.path.isfile(s.recording_path)
@@ -585,7 +588,7 @@ def test_exit_discard_choice_releases_the_files(tmp_path):
     app = _make_app(s, t, tmp_path)
     app._live_exit_discard = True
     s.stop_capture()
-    s.wait_drained(timeout=10)
+    s.wait_drained(timeout=HANG_TIMEOUT)
     live_tab.stop_live_session(app)
     assert not os.path.exists(s.work_dir)
 
@@ -699,7 +702,7 @@ def test_a_failed_chunk_marks_the_session_incomplete(tmp_path):
     for b in _blocks(_pcm(0.6, 0.0)):
         s._on_frames(b, RATE)
     s.stop_capture()
-    assert s.wait_drained(timeout=10)
+    assert s.wait_drained(timeout=HANG_TIMEOUT)
     assert "failed" in s.incomplete_reason
     assert s.finish_recording() == s.recording_path
     from core import recording_recovery
@@ -861,4 +864,4 @@ def test_cleanup_outlives_the_deferral_and_runs_when_the_thread_ends(tmp_path):
     time.sleep(0.8)  # well past the deferral: still nothing is touched
     assert os.path.isfile(s.recording_path)
     running["value"] = False  # the capture thread finally ends
-    assert _wait(lambda: not os.path.exists(s.work_dir), timeout=5)
+    assert _wait(lambda: not os.path.exists(s.work_dir), timeout=HANG_TIMEOUT)

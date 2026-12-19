@@ -9,11 +9,13 @@ import pytest
 
 from core._threads import safe_thread
 
+from tests.timing import HANG_TIMEOUT
 
-def _wait_for(condition, timeout=2.0):
+
+def _wait_for(condition, timeout=HANG_TIMEOUT):
     """Tiny poll helper — fail loud if the condition never becomes true."""
-    deadline = time.time() + timeout
-    while time.time() < deadline:
+    deadline = time.monotonic() + timeout
+    while time.monotonic() < deadline:
         if condition():
             return True
         time.sleep(0.01)
@@ -103,7 +105,7 @@ def test_safe_thread_logs_exception_when_target_raises(caplog):
         t = safe_thread(_explode, name="explode-worker")
         assert _wait_for(crashed.is_set)
         # Give the wrapper a moment to log + the thread to exit.
-        t.join(timeout=2.0)
+        t.join(timeout=HANG_TIMEOUT)
 
     # The exception type + message + thread name must all appear.
     rendered = " ".join(record.getMessage() for record in caplog.records)
@@ -127,7 +129,7 @@ def test_safe_thread_failure_does_not_propagate_to_caller():
     # The caller should not see the exception — it must be contained
     # by the wrapper. Construction + start must return cleanly.
     t = safe_thread(_explode, name="contained")
-    t.join(timeout=2.0)
+    t.join(timeout=HANG_TIMEOUT)
     assert not t.is_alive()
 
 

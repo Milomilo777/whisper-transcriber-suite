@@ -13,6 +13,7 @@ import wave
 import pytest
 
 from core import recorder as rec
+from tests.timing import HANG_TIMEOUT
 
 
 def _write_frames_wav(path: str, frames: bytes, rate: int = rec.SAMPLE_RATE) -> None:
@@ -46,7 +47,7 @@ def test_stop_does_not_truncate_wav_while_capture_thread_wedged(tmp_path):
     release = threading.Event()
 
     def _wedged() -> None:
-        release.wait(timeout=10.0)
+        release.wait(timeout=HANG_TIMEOUT)
 
     t = threading.Thread(target=_wedged, daemon=True)
     t.start()
@@ -58,7 +59,7 @@ def test_stop_does_not_truncate_wav_while_capture_thread_wedged(tmp_path):
         returned = r.stop(timeout=0.2)
     finally:
         release.set()
-        t.join(timeout=5.0)
+        t.join(timeout=HANG_TIMEOUT)
 
     assert returned == str(out)
     # The already-streamed frames must survive untouched — NOT truncated.
@@ -77,7 +78,7 @@ def test_stop_finalizes_when_thread_finished_without_wav(tmp_path):
     # A thread that finished immediately (not alive at stop time).
     t = threading.Thread(target=lambda: None, daemon=True)
     t.start()
-    t.join(timeout=5.0)
+    t.join(timeout=HANG_TIMEOUT)
     r._thread = t
     r._wrote_wave = False
 
@@ -102,7 +103,7 @@ def test_stop_preserves_existing_wav_when_already_wrote(tmp_path):
     r = rec.Recorder(output_path=str(out), mode="mic")
     t = threading.Thread(target=lambda: None, daemon=True)
     t.start()
-    t.join(timeout=5.0)
+    t.join(timeout=HANG_TIMEOUT)
     r._thread = t
     r._wrote_wave = True
 

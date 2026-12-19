@@ -17,17 +17,36 @@ from typing import Any, Callable
 import pytest
 
 from app.widgets import platform as plat
+from tests.timing import HANG_TIMEOUT
+
+
+class _BlockedOpener:
+    def __init__(self) -> None:
+        self.caller = threading.current_thread()
+        self.started = threading.Event()
+        self.release = threading.Event()
+        self.finished = threading.Event()
+
+    def wait(self) -> None:
+        self.started.set()
+        if threading.current_thread() is not self.caller:
+            self.release.wait(HANG_TIMEOUT)
+        self.finished.set()
+
+    def assert_running(self) -> None:
+        assert self.started.wait(HANG_TIMEOUT)
+        assert not self.finished.is_set(), "the caller waited for the opener"
 
 
 class _Proc:
-    def __init__(self, code: int = 0, hang: bool = False, gate: threading.Event | None = None) -> None:
+    def __init__(self, code: int = 0, hang: bool = False, gate: _BlockedOpener | None = None) -> None:
         self.code = code
         self.hang = hang
         self.gate = gate
 
     def wait(self, timeout: float | None = None) -> int:
         if self.gate is not None:
-            self.gate.wait(10)  # the opener "runs" until the test lets it finish
+            self.gate.wait()
         if self.hang:
             raise subprocess.TimeoutExpired("opener", timeout or 0)
         return self.code
@@ -99,7 +118,7 @@ class _Window:
         self.calls.append(func)
         return "after#1"
 
-    def pump(self, seconds: float = 5.0) -> None:
+    def pump(self, seconds: float = HANG_TIMEOUT) -> None:
         end = time.monotonic() + seconds
         while self.calls and time.monotonic() < end:
             batch, self.calls = self.calls, []
@@ -206,28 +225,31 @@ def test_success_shows_nothing(platform_name, opener, shown, srt) -> None:
 def test_the_tk_thread_never_waits_for_the_opener(platform_name, opener, shown, srt) -> None:
     """open_file returns at once while the opener is still running; the answer comes later."""
     platform_name("darwin")
-    opener.gate = threading.Event()
+    opener.gate = _BlockedOpener()
     opener.default = 1
     window = _Window()
-    started = time.monotonic()
-    plat.open_file(srt, parent=window)  # type: ignore[arg-type]
-    assert time.monotonic() - started < 0.5          # the opener has not finished (gate is shut)
-    window.calls.pop(0)()                              # one Tk poll: still waiting, nothing shown
-    assert not (shown.folders or shown.notices or shown.errors)
-    opener.gate.set()
+    try:
+        plat.open_file(srt, parent=window)  # type: ignore[arg-type]
+        opener.gate.assert_running()
+        window.calls.pop(0)()  # one Tk poll: still waiting, nothing shown
+        assert not (shown.folders or shown.notices or shown.errors)
+    finally:
+        opener.gate.release.set()
     window.pump()
     assert shown.folders and shown.notices           # the no-app fallback arrived afterwards
 
 
 def test_a_slow_opener_does_not_block_other_callers_either(platform_name, opener, srt, tmp_path) -> None:
     platform_name("linux")
-    opener.gate = threading.Event()
+    opener.gate = _BlockedOpener()
     window = _Window()
     seen: list[BaseException | None] = []
-    started = time.monotonic()
-    plat.open_async(srt, window, seen.append)  # type: ignore[arg-type]
-    assert time.monotonic() - started < 0.5 and seen == []
-    opener.gate.set()
+    try:
+        plat.open_async(srt, window, seen.append)  # type: ignore[arg-type]
+        opener.gate.assert_running()
+        assert seen == []
+    finally:
+        opener.gate.release.set()
     window.pump()
     assert seen == [None]
 

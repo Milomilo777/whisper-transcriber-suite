@@ -4,11 +4,13 @@ from __future__ import annotations
 
 import inspect
 import sqlite3
+import threading
 
 import pytest
 
 from core import stats
 from core.history import HistoryDB
+from tests.timing import HANG_TIMEOUT
 
 
 # --- word_count migration ---------------------------------------------------
@@ -278,21 +280,18 @@ def test_no_post_when_no_url(monkeypatch):
 
 def test_posts_when_opted_in(monkeypatch):
     calls = {}
+    posted = threading.Event()
 
     def fake_post(url, payload, timeout):
         calls["url"] = url
         calls["payload"] = payload
+        posted.set()
 
     monkeypatch.setattr(stats, "_post", fake_post)
     cfg = {"telemetry_opt_in": True, "telemetry_notice_version": 2, "stats_url": "https://example.com/s.php"}
     started = stats.post_stats_async(cfg, _payload(), timeout=1.0)
     assert started is True
-    # The POST runs on a daemon thread — give it a moment to land.
-    import time as _t
-    for _ in range(50):
-        if "url" in calls:
-            break
-        _t.sleep(0.01)
+    assert posted.wait(HANG_TIMEOUT)
     assert calls.get("url") == "https://example.com/s.php"
     assert calls["payload"] == _payload()
 

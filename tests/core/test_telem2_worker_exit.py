@@ -15,6 +15,7 @@ from app.services import transcription_service as ts
 from core import _proc, _threads, failure_clue, worker
 from core.task import TranscriptionTask
 from tests.core.test_worker_lifecycle_c251b import _app
+from tests.timing import HANG_TIMEOUT
 
 
 class Process:
@@ -78,7 +79,7 @@ def test_retire_helper_keeps_its_original_process_and_task(monkeypatch):
     def delayed_stop(targets):
         entered.set()
         try:
-            assert release.wait(3)
+            assert release.wait(HANG_TIMEOUT)
             original_stop(targets)
         finally:
             finished.set()
@@ -91,13 +92,13 @@ def test_retire_helper_keeps_its_original_process_and_task(monkeypatch):
     monkeypatch.setattr(service, "_send_shutdown_async", receive)
     service.retire_worker(slot)
     try:
-        assert entered.wait(3)
+        assert entered.wait(HANG_TIMEOUT)
         replacement = Process()
         next_task = TranscriptionTask("another.wav")
         slot.update(process=replacement, task=next_task, ready=True)
     finally:
         release.set()
-        assert finished.wait(3)
+        assert finished.wait(HANG_TIMEOUT)
     assert sent == [(old, ts.task_correlation_id(task))]
     assert slot["task"] is next_task and slot["ready"]
     assert replacement.poll() is None
@@ -132,14 +133,14 @@ def test_busy_retired_worker_stays_owned_after_done_until_stop_finishes(monkeypa
     def stop(targets):
         entered.set()
         try:
-            assert release.wait(3)
+            assert release.wait(HANG_TIMEOUT)
         finally:
             finished.set()
 
     monkeypatch.setattr(service, "_stop_workers", stop)
     service.retire_worker(slot)
     try:
-        assert entered.wait(3)
+        assert entered.wait(HANG_TIMEOUT)
         transcript = tmp_path / "completed.srt"
         transcript.write_text("completed speech", encoding="utf-8")
         app.worker_events.put({"event": "done", "outputs": [str(transcript)],
@@ -149,7 +150,7 @@ def test_busy_retired_worker_stays_owned_after_done_until_stop_finishes(monkeypa
         assert [target["process"] for target in service._retiring] == [process]
     finally:
         release.set()
-        assert finished.wait(3)
+        assert finished.wait(HANG_TIMEOUT)
 
 
 def test_live_stop_rejects_legacy_empty_done(monkeypatch):
@@ -408,7 +409,7 @@ builtins.__import__ = missing
 runpy.run_module('core.worker', run_name='__main__')
 """
     result = subprocess.run(
-        [sys.executable, "-c", script, module], capture_output=True, timeout=10,
+        [sys.executable, "-c", script, module], capture_output=True, timeout=HANG_TIMEOUT,
         env={**os.environ, worker_exit.EXIT_FILE_ENV: str(path)}, **_proc.new_session_kwargs(),
     )
     assert result.returncode == 1
@@ -430,7 +431,7 @@ def test_windows_uses_specific_os_status(monkeypatch, status, code):
 @pytest.mark.parametrize("method", ["terminate", "kill", "tree", "app_stop"])
 def test_windows_termination_of_owned_child_returns_one(method):
     process = subprocess.Popen(
-        [sys.executable, "-c", "import time; time.sleep(30)"],
+        [sys.executable, "-c", "import sys; sys.stdin.read(1)"], stdin=subprocess.PIPE,
         **_proc.new_session_kwargs(),
     )
     try:
@@ -441,28 +442,31 @@ def test_windows_termination_of_owned_child_returns_one(method):
         else:
             getattr(process, method)()
         expected = _proc.WORKER_STOP_EXIT_CODE if method == "app_stop" else 1
-        assert process.wait(timeout=5) == expected
+        assert process.wait(timeout=HANG_TIMEOUT) == expected
     finally:
         if process.poll() is None:
             process.kill()
-            process.wait(timeout=5)
+            process.wait(timeout=HANG_TIMEOUT)
+        if process.stdin is not None:
+            process.stdin.close()
 
 
 @pytest.mark.skipif(sys.platform != "win32", reason="Windows exit code")
 def test_app_stop_signals_the_worker_and_its_real_descendant():
     import psutil
 
+    # Keep both readers blocked until termination. A sleeping descendant
+    # could exit normally during the wait and hide a missed tree signal.
     script = """
 import subprocess
 import sys
-import time
-child = subprocess.Popen([sys.executable, '-c', 'import time; time.sleep(30)'],
+child = subprocess.Popen([sys.executable, '-c', 'import sys; sys.stdin.read(1)'], stdin=sys.stdin,
                          creationflags=subprocess.CREATE_NO_WINDOW)
 print(child.pid, flush=True)
-time.sleep(30)
+sys.stdin.read(1)
 """
     worker_process = subprocess.Popen(
-        [sys.executable, "-c", script], stdout=subprocess.PIPE, text=True,
+        [sys.executable, "-c", script], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True,
         **_proc.new_session_kwargs(),
     )
     child = None
@@ -471,14 +475,16 @@ time.sleep(30)
         assert stream is not None
         child = psutil.Process(int(stream.readline()))
         assert _proc.stop_transcription_tree(worker_process, force=True)
-        assert worker_process.wait(timeout=5) == _proc.WORKER_STOP_EXIT_CODE
-        child.wait(timeout=5)
+        assert worker_process.wait(timeout=HANG_TIMEOUT) == _proc.WORKER_STOP_EXIT_CODE
+        child.wait(timeout=HANG_TIMEOUT)
     finally:
         if stream is not None:
             stream.close()
         if worker_process.poll() is None:
             worker_process.kill()
-            worker_process.wait(timeout=5)
+            worker_process.wait(timeout=HANG_TIMEOUT)
         if child is not None and child.is_running():
             child.kill()
-            child.wait(timeout=5)
+            child.wait(timeout=HANG_TIMEOUT)
+        if worker_process.stdin is not None:
+            worker_process.stdin.close()

@@ -27,6 +27,8 @@ from core.server.jobs import (
     webhook_payload,
 )
 
+from tests.timing import HANG_TIMEOUT
+
 
 def _manager(tmp_path, transcribe=None, **kw):
     kw.setdefault("record_history", False)
@@ -36,9 +38,9 @@ def _manager(tmp_path, transcribe=None, **kw):
 
 
 def _wait(mgr, job_id, states=(STATUS_FINISHED, STATUS_CANCELLED, "error"),
-          timeout=10.0):
-    end = time.time() + timeout
-    while time.time() < end:
+          timeout=HANG_TIMEOUT):
+    end = time.monotonic() + timeout
+    while time.monotonic() < end:
         job = mgr.get(job_id)
         if job is not None and job.status in states:
             return job
@@ -221,7 +223,7 @@ def test_cancel_stops_a_download_in_progress(tmp_path):
     mgr.start()
     try:
         job_id = mgr.submit_url("http://93.184.216.34/a.mp4", ["srt"])
-        assert started.wait(5)
+        assert started.wait(HANG_TIMEOUT)
         assert mgr.cancel(job_id)
         job = _wait(mgr, job_id)
         assert job.status == STATUS_CANCELLED

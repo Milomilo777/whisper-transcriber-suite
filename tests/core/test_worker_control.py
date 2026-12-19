@@ -12,11 +12,14 @@ from __future__ import annotations
 import io
 import json
 import threading
+import time
 import types
 
 import pytest
 
 from core import worker
+
+from tests.timing import HANG_TIMEOUT
 
 
 @pytest.fixture(autouse=True)
@@ -80,7 +83,7 @@ class _GatedStdin:
         if self._i == 0:
             self._i += 1
             return self._lines[0]
-        if not self._gate.wait(timeout=5.0):
+        if not self._gate.wait(timeout=HANG_TIMEOUT):
             raise StopIteration
         if self._i < len(self._lines):
             line = self._lines[self._i]
@@ -99,7 +102,8 @@ def test_control_command_cancels_running_transcribe(monkeypatch, capsys):
     def fake_transcribe(task, progress_cb, log_cb, language_cb=None):
         # Simulate a long transcribe that honours cooperative cancel.
         running.set()  # tell the gated stdin it's safe to deliver 'cancel'
-        for _ in range(500):  # ~5s max guard
+        deadline = time.monotonic() + HANG_TIMEOUT
+        while time.monotonic() < deadline:
             if task.cancelled:
                 return
             threading.Event().wait(0.01)

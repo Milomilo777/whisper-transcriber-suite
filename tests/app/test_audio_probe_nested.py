@@ -16,6 +16,7 @@ import pytest
 
 from app.dialogs import media_audio
 from core.media_audio import AudioTrack
+from tests.timing import HANG_TIMEOUT
 
 
 class _FakeLoop:
@@ -26,7 +27,7 @@ class _FakeLoop:
         self.windows: list[_FakeToplevel] = []
 
     def pump_until_destroyed(self, window: "_FakeToplevel") -> None:
-        deadline = time.monotonic() + 10
+        deadline = time.monotonic() + HANG_TIMEOUT
         while not window.destroyed:
             assert time.monotonic() < deadline, "the nested loop never finished"
             if self.jobs:
@@ -77,7 +78,7 @@ def test_nested_probe_gets_its_own_tracks_while_another_probe_is_pending(
 
     def probe(source: str) -> list[AudioTrack]:
         if source == "first.mp4":
-            release_first.wait(10)
+            release_first.wait(HANG_TIMEOUT)
             return [_track(0), _track(1)]
         return [_track(0), _track(1), _track(2)]
 

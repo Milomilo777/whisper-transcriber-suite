@@ -15,6 +15,8 @@ import pytest
 import core.config as cfg
 from core import offline
 
+from tests.timing import HANG_TIMEOUT
+
 
 @pytest.fixture
 def isolated_config(tmp_path, monkeypatch):
@@ -364,7 +366,7 @@ def test_backstop_keeps_loopback_working(guard):
     try:
         with socket.create_connection(("localhost", port), timeout=5) as c:
             c.sendall(b"hello")
-        t.join(5)
+        t.join(HANG_TIMEOUT)
     finally:
         server.close()
     assert got == [b"hello"]

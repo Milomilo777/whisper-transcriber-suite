@@ -2,6 +2,7 @@ import pytest
 import types
 from app.widgets import smtv_tab
 from core.integrations import smtv_browse as sb
+from tests.timing import HANG_TIMEOUT
 
 tk = pytest.importorskip("tkinter")
 from tests.app.tk_pump import pump as _update
@@ -44,8 +45,8 @@ def app_mock(root):
 
     def pump():
         import time
-        deadline = time.time() + 3
-        while time.time() < deadline:
+        deadline = time.monotonic() + HANG_TIMEOUT
+        while time.monotonic() < deadline:
             while posted:
                 posted.pop(0)()
             _update(root)
@@ -66,8 +67,6 @@ def test_smtv_search_thread_crash_is_logged(app_mock, monkeypatch, caplog):
     smtv_tab.build_smtv_tab(app_mock, frame)
     app_mock.smtv_state.new_search()
 
-    import time
-    time.sleep(0.1) # let the thread crash
     app_mock.pump()
 
     assert "simulated crash inside work" in caplog.text

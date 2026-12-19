@@ -29,6 +29,7 @@ from app.app import App
 from app.dialogs import transcript_viewer as tv
 from app.widgets.tray import TrayController
 from core.transcriber import _write_outputs
+from tests.timing import HANG_TIMEOUT
 
 
 def _segments() -> list[dict[str, Any]]:
@@ -873,7 +874,7 @@ def test_nothing_is_shown_when_every_export_finished_in_time(
     tv._EXPORTING.append(quick)  # type: ignore[arg-type]
     threading.Timer(0.15, quick._export_idle.set).start()
     shown = _record_warnings(app, monkeypatch, calls)
-    _short_wait(monkeypatch, seconds=5)
+    _short_wait(monkeypatch, seconds=HANG_TIMEOUT)
 
     app_module._finish_viewer_exports(app)
 

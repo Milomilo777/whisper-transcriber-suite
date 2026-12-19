@@ -20,6 +20,7 @@ import pytest
 from app import app as app_module
 from app.app import App
 from core.history import EXIT_REASON, HistoryDB
+from tests.timing import HANG_TIMEOUT
 
 
 def _bare_app() -> App:
@@ -105,7 +106,7 @@ def test_the_tcl_quit_command_reaches_force_exit_on_a_real_root(
         App._install_quit_handler(proxy)  # type: ignore[arg-type]
         root.tk.call("::tk::mac::Quit")  # what Cmd+Q makes Tk run
         assert calls == []  # deferred out of the app-menu action (see _install_quit_handler)
-        deadline = time.monotonic() + 5
+        deadline = time.monotonic() + HANG_TIMEOUT
         while not calls and time.monotonic() < deadline:
             root.update()
             time.sleep(0.02)

@@ -5,6 +5,7 @@ import json
 
 import pytest
 from core import config as config_module, diagnostic, offline, stats
+from tests.timing import HANG_TIMEOUT
 
 REAL_SAVE_CONFIG = config_module.save_config
 
@@ -43,7 +44,7 @@ def isolated_stats(tmp_path, monkeypatch):
     monkeypatch.setattr(offline, "is_offline", lambda: False)
     monkeypatch.setattr(config_module, "save_config", lambda cfg: None)
     yield
-    assert stats._ERASURE_DONE.wait(3)
+    assert stats._ERASURE_DONE.wait(HANG_TIMEOUT)
 
 
 def test_install_id_mint_cannot_survive_completed_opt_out(monkeypatch):
@@ -55,7 +56,7 @@ def test_install_id_mint_cannot_survive_completed_opt_out(monkeypatch):
     def paused_uuid4():
         if threading.current_thread().name == "argon-install-id":
             entered.set()
-            assert release.wait(3)
+            assert release.wait(HANG_TIMEOUT)
         return original_uuid4()
 
     monkeypatch.setattr(stats.uuid, "uuid4", paused_uuid4)
@@ -63,13 +64,13 @@ def test_install_id_mint_cannot_survive_completed_opt_out(monkeypatch):
     thread = threading.Thread(target=stats.install_id_for, args=(cfg,), name="argon-install-id")
     thread.start()
     try:
-        assert entered.wait(2)
+        assert entered.wait(HANG_TIMEOUT)
         cfg["telemetry_opt_in"] = False
         stats.forget_install_id(cfg)
-        assert stats._ERASURE_DONE.wait(2)
+        assert stats._ERASURE_DONE.wait(HANG_TIMEOUT)
     finally:
         release.set()
-        thread.join(3)
+        thread.join(HANG_TIMEOUT)
     assert not thread.is_alive()
     assert cfg["install_id"] == "", "a revoked mint repopulated the opted-out configuration"
     assert not any(not row["telemetry_opt_in"] and row["install_id"] for row in saved)
@@ -82,7 +83,7 @@ def test_payload_from_revoked_install_is_not_sent_after_reenable(monkeypatch):
                                         transcription_time=1., status="finished", install_id=old)
     cfg["telemetry_opt_in"] = False
     stats.forget_install_id(cfg)
-    assert stats._ERASURE_DONE.wait(2)
+    assert stats._ERASURE_DONE.wait(HANG_TIMEOUT)
     cfg["telemetry_opt_in"] = True
     new = stats.install_id_for(cfg)
     assert new and new != old
@@ -105,34 +106,47 @@ def test_payload_from_revoked_install_is_not_sent_after_reenable(monkeypatch):
 
 def test_opt_out_cleanup_orders_after_an_already_admitted_disk_save(tmp_path, monkeypatch):
     entered, release = threading.Event(), threading.Event()
+    erasing = threading.Event()
+    completed_at_write = []
+    erase = stats._erase_saved_install_ids
     original_write = config_module._write_disk_dict
     cfg = {"telemetry_opt_in": True, "install_id": ""}
 
+    def observe_erasure(*args):
+        erasing.set()
+        return erase(*args)
+
     def paused_write(path, value):
-        if value.get("install_id"):
+        identified = bool(value.get("install_id"))
+        if identified:
             entered.set()
-            assert release.wait(3)
+            assert release.wait(HANG_TIMEOUT)
         original_write(path, value)
+        if identified:
+            completed_at_write.append(stats._ERASURE_DONE.is_set())
 
     monkeypatch.setattr(config_module, "save_config", REAL_SAVE_CONFIG)
     monkeypatch.setattr(config_module, "_write_disk_dict", paused_write)
+    monkeypatch.setattr(stats, "_erase_saved_install_ids", observe_erasure)
     thread = threading.Thread(target=stats.install_id_for, args=(cfg,))
     thread.start()
     try:
-        assert entered.wait(2)
+        assert entered.wait(HANG_TIMEOUT)
         cfg["telemetry_opt_in"] = False
         stats.forget_install_id(cfg)
         # Revocation stays responsive, but completion cannot precede a write
         # already holding the config storage lock.
-        completed_too_early = stats._ERASURE_DONE.wait(0.1)
+        assert erasing.wait(HANG_TIMEOUT)
+        completed_too_early = stats._ERASURE_DONE.is_set()
     finally:
         release.set()
-        thread.join(3)
+        thread.join(HANG_TIMEOUT)
     assert not thread.is_alive()
-    assert stats._ERASURE_DONE.wait(3)
+    assert stats._ERASURE_DONE.wait(HANG_TIMEOUT)
     saved = json.loads((tmp_path / "config.json").read_text(encoding="utf-8"))
     assert not saved.get("install_id"), "an admitted disk write resurrected the revoked ID"
     assert not completed_too_early
+    assert completed_at_write == [False]
 
 
 def test_two_mints_publish_one_identity(monkeypatch):
@@ -142,7 +156,7 @@ def test_two_mints_publish_one_identity(monkeypatch):
     cfg = {"telemetry_opt_in": True, "install_id": ""}
 
     def together():
-        entered.wait(3)
+        entered.wait(HANG_TIMEOUT)
         return original()
 
     monkeypatch.setattr(stats.uuid, "uuid4", together)
@@ -151,7 +165,7 @@ def test_two_mints_publish_one_identity(monkeypatch):
     for thread in threads:
         thread.start()
     for thread in threads:
-        thread.join(4)
+        thread.join(HANG_TIMEOUT)
         assert not thread.is_alive()
     assert len(results) == 2 and results[0] == results[1] == cfg["install_id"]
     assert len(saved) == 1
@@ -218,22 +232,22 @@ def test_old_mint_cannot_replace_the_new_identity_after_an_off_on_cycle(monkeypa
     def paused():
         if threading.current_thread().name=='old-mint':
             entered.set()
-            assert release.wait(3)
+            assert release.wait(HANG_TIMEOUT)
         return original()
 
     monkeypatch.setattr(stats.uuid,'uuid4',paused)
     thread=threading.Thread(target=lambda:results.append(stats.install_id_for(cfg)),name='old-mint')
     thread.start()
     try:
-        assert entered.wait(2)
+        assert entered.wait(HANG_TIMEOUT)
         cfg['telemetry_opt_in']=False
         stats.forget_install_id(cfg)
-        assert stats._ERASURE_DONE.wait(2)
+        assert stats._ERASURE_DONE.wait(HANG_TIMEOUT)
         cfg['telemetry_opt_in']=True
         new=stats.install_id_for(cfg)
     finally:
         release.set()
-        thread.join(3)
+        thread.join(HANG_TIMEOUT)
     assert not thread.is_alive()
     assert results==['']
     assert cfg['install_id']==new and new
@@ -246,7 +260,7 @@ def test_revoked_error_payload_cannot_reserve_quota(monkeypatch):
         transcription_time=0,status='error',install_id=old)
     cfg['telemetry_opt_in']=False
     stats.forget_install_id(cfg)
-    assert stats._ERASURE_DONE.wait(2)
+    assert stats._ERASURE_DONE.wait(HANG_TIMEOUT)
     cfg['telemetry_opt_in']=True
     assert stats.install_id_for(cfg)!=old
     calls=[]

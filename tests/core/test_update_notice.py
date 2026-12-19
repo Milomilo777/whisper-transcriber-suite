@@ -132,10 +132,10 @@ def test_hostile_bodies_stay_fast_and_never_raise() -> None:
 
     for body in ("[" * 200_000, "## Highlights\n- " + "[" * 200_000, "(" * 200_000 + "]",
                  "## Highlights\n" + "- x\n" * 100_000, ("\x00" + chr(0xFEFF)) * 1000):
-        start = time.monotonic()
+        start = time.thread_time()
         u.release_headline(body)
         u.release_highlights(body)
-        assert time.monotonic() - start < 2.0
+        assert time.thread_time() - start < 2.0
 
 
 def test_highlights_stay_within_the_600_character_budget() -> None:
