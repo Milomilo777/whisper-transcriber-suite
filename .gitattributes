@@ -26,3 +26,6 @@ app/locales/*.json text eol=lf
 
 # The native diagnostic verifies these snapshots against exact manifest hashes.
 tools/mac_rpath_native_source/*.py text eol=lf
+
+# Preserve the official badge byte for byte, including its CRLF endings.
+site/assets/microsoft-store.svg binary

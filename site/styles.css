@@ -447,6 +447,9 @@ html[data-scroll-reveal] .sr.in { opacity: 1; transform: none; }
 .copy-btn:hover { transform: translateY(-1px); background: var(--teal-soft); }
 .copy-btn.is-done { background: var(--teal); color: #fff; }
 .mac-note { grid-column: 1 / -1; color: var(--muted); font-size: 0.88rem; }
+.store-badge { display: block; width: fit-content; margin-block: 16px; }
+.store-badge a { display: block; }
+.dl-note + .store-badge { margin-inline: auto; }
 .dl-note { margin-top: 26px; text-align: center; color: var(--muted); }
 
 /* ---------- FAQ ---------- */

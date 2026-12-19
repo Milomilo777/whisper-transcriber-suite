@@ -175,6 +175,7 @@ that the hosting platform adds to each page:
 
 | Component | License | Notes |
 |---|---|---|
+| **Microsoft Store badge** (`assets/microsoft-store.svg`) | Trademark of Microsoft | Used under Microsoft's badge guidelines. |
 | **three.js** r186 (`assets/vendor/three/`) | MIT | WebGL hero scene. Full text in `assets/vendor/three/LICENSE`. |
 | **Sora** (`assets/fonts/sora-*.woff2`) | SIL Open Font License 1.1 | Display typeface. |
 | **Geist** (`assets/fonts/geist-*.woff2`) | SIL Open Font License 1.1 | Body typeface. |
