@@ -130,7 +130,7 @@
         "https://whisper-transcriber-suite.com/assets/shots/voice.webp",
         "https://whisper-transcriber-suite.com/assets/shots/web.webp"
       ],
-      "description": "Turn audio and video into text and SRT subtitles on Windows, macOS or Linux. Local transcription needs no account and uploads no audio.",
+      "description": "Desktop app that runs OpenAI's Whisper model locally via faster-whisper, whisper.cpp or NVIDIA Parakeet. Transcribes audio and video to SRT, VTT, ASS, TSV, TXT, JSON, LRC, Markdown, DOCX and PDF. Your audio stays on your computer and no account is needed.",
       "softwareVersion": "2.6.0",
       "datePublished": "2026-05-11",
       "dateModified": "2026-12-16",
@@ -145,7 +145,7 @@
         "Offline speech-to-text with faster-whisper, whisper.cpp or NVIDIA Parakeet",
         "14 transcript formats including SRT, VTT, DOCX and PDF",
         "Live microphone and system-audio transcription",
-        "Speaker labels with per-word timestamps",
+        "Speaker labels (speaker diarization) with per-word timestamps",
         "Batch queue with pause, resume and re-run",
         "Video and audio downloads from any yt-dlp supported site",
         "Adaptive denoise",
@@ -247,12 +247,12 @@
     {"@type":"Question","name":"Is the app in the Microsoft Store?","acceptedAnswer":{"@type":"Answer","text":"Yes. A free edition for Windows passed Microsoft's Store certification, which covers only that edition. It transcribes local files and live speech on the CPU. It has no video links, GPU acceleration, speaker labels, AI tools or API. For the full app, use the downloads on this website."}},
     {"@type":"Question","name":"What platforms does it run on?","acceptedAnswer":{"@type":"Answer","text":"Windows, macOS and Linux. Published downloads are a Windows installer, a Windows portable ZIP, and a macOS DMG; Linux runs from source."}},
     {"@type":"Question","name":"What transcript formats can it produce?","acceptedAnswer":{"@type":"Answer","text":"SRT, VTT, ASS, TSV, TXT, JSON, LRC, Markdown, DOCX and PDF, plus oTranscribe, ELAN, InqScribe and Express Scribe."}},
-    {"@type":"Question","name":"Can it label who is speaking?","acceptedAnswer":{"@type":"Answer","text":"Yes — optional speaker labels (\"Identify speakers\"), with per-word timestamps and time-range clipping."}},
+    {"@type":"Question","name":"Can it label who is speaking?","acceptedAnswer":{"@type":"Answer","text":"Yes. Tick \"Identify speakers\" for speaker labels (speaker diarization), with per-word timestamps and time-range clipping."}},
     {"@type":"Question","name":"Can it transcribe a live microphone or system audio?","acceptedAnswer":{"@type":"Answer","text":"Yes, from the Live tab — a microphone or the system audio, transcribed as it happens."}},
-    {"@type":"Question","name":"Can it download and transcribe online videos, e.g. from YouTube?","acceptedAnswer":{"@type":"Answer","text":"Yes, from supported sites, with an optional transcribe-on-finish step."}},
+    {"@type":"Question","name":"Can it download and transcribe online videos, e.g. from YouTube?","acceptedAnswer":{"@type":"Answer","text":"Yes, any site yt-dlp supports, with an optional transcribe-on-finish step."}},
     {"@type":"Question","name":"Can it summarize a transcript, pull out action items, or answer questions about it?","acceptedAnswer":{"@type":"Answer","text":"Yes, via the optional AI Tools tab in the transcript viewer: summarize, action items, ask-a-question, and a per-segment translate pass that writes a bilingual SRT. It is off by default."}},
     {"@type":"Question","name":"Can it clone a voice and make it say new text?","acceptedAnswer":{"@type":"Answer","text":"Yes, via the optional Clone Your Voice tab, using OmniVoice (Apache-2.0) entirely on your machine. Off by default; opt in at install time, and you must confirm you have permission to clone the reference voice."}},
-    {"@type":"Question","name":"How is this different from calling the Whisper API directly?","acceptedAnswer":{"@type":"Answer","text":"Local transcription uses your computer and has no per-minute API cost. Optional cloud engines receive audio."}},
+    {"@type":"Question","name":"How is this different from calling the Whisper API directly?","acceptedAnswer":{"@type":"Answer","text":"It runs the model locally via faster-whisper by default, so there's no per-minute API cost and no audio leaves your machine — unless you explicitly opt into one of the two cloud backends."}},
     {"@type":"Question","name":"Can several people on the same network use it without installing it on every machine?","acceptedAnswer":{"@type":"Answer","text":"Yes — Web/LAN access mode turns this machine into a transcription page the other devices on the network can use."}},
     {"@type":"Question","name":"Can it turn a video link into a video with subtitles?","acceptedAnswer":{"@type":"Answer","text":"Yes. On the Download Videos tab, tick Make subtitled video: the app downloads the video, transcribes it with Whisper and burns the subtitles in with ffmpeg, producing a file named after the video with -subbed.mp4. The download and the transcript are kept, and an existing -subbed.mp4 is never replaced."}},
     {"@type":"Question","name":"What does Work offline block?","acceptedAnswer":{"@type":"Answer","text":"File → Work offline blocks online features and automatic checks. Use Verify offline now to check. Local network sharing can stay active. When online, the full app also checks settings and updates and sends usage statistics by default (Help → Usage statistics). The Microsoft Store edition makes no settings or update checks of its own and sends usage statistics only if you turn them on."}},
@@ -860,7 +860,7 @@ python gui.py</code></pre>
             <tr><th scope="row">Speaker labels</th><td>Yes</td><td>By engine</td><td>Yes</td><td>Yes</td></tr>
             <tr><th scope="row">YouTube input</th><td>Download and transcribe</td><td>Stream from URL</td><td>Transcribe from URL</td><td>Transcribe from URL</td></tr>
             <tr><th scope="row">Export formats</th><td><bdi dir="ltr" translate="no">SRT, VTT, DOCX, PDF + 10</bdi></td><td><bdi dir="ltr" translate="no">SRT, VTT, ASS</bdi></td><td><bdi dir="ltr" translate="no">SRT, VTT, DOCX, PDF</bdi></td><td><bdi dir="ltr" translate="no">SRT, VTT, TXT, DOCX</bdi></td></tr>
-            <tr><th scope="row">Code-signed direct installer</th><td>No</td><td>Not stated</td><td>Yes, per its docs</td><td>No</td></tr>
+            <tr><th scope="row">Code-signed direct installer</th><td>No (smaller Microsoft Store edition: yes)</td><td>Not stated</td><td>Yes, per its docs</td><td>No</td></tr>
             <tr><th scope="row">Microsoft Store edition</th><td>Yes, smaller edition</td><td>—</td><td>—</td><td>—</td></tr>
             <tr><th scope="row">Interface languages</th><td>42</td><td>36</td><td>22</td><td>15</td></tr>
             <tr><th scope="row">Right-to-left layout</th><td>Yes</td><td>—</td><td>—</td><td>—</td></tr>
@@ -887,12 +887,12 @@ python gui.py</code></pre>
         <details><summary>Is the app in the Microsoft Store?</summary><div class="faq-a"><p>Yes. A free edition for Windows passed Microsoft's Store certification, which covers only that edition. It transcribes local files and live speech on the CPU. It has no video links, GPU acceleration, speaker labels, AI tools or API. For the full app, use the downloads on this website.</p></div></details>
         <details><summary>What platforms does it run on?</summary><div class="faq-a"><p>Windows, macOS and Linux. Published downloads are a Windows installer, a Windows portable ZIP, and a macOS DMG; Linux runs from source.</p></div></details>
         <details><summary>What transcript formats can it produce?</summary><div class="faq-a"><p>SRT, VTT, ASS, TSV, TXT, JSON, LRC, Markdown, DOCX and PDF, plus oTranscribe, ELAN, InqScribe and Express Scribe.</p></div></details>
-        <details><summary>Can it label who is speaking?</summary><div class="faq-a"><p>Yes — optional speaker labels ("Identify speakers"), with per-word timestamps and time-range clipping.</p></div></details>
+        <details><summary>Can it label who is speaking?</summary><div class="faq-a"><p>Yes. Tick "Identify speakers" for speaker labels (speaker diarization), with per-word timestamps and time-range clipping.</p></div></details>
         <details><summary>Can it transcribe a live microphone or system audio?</summary><div class="faq-a"><p>Yes, from the Live tab — a microphone or the system audio, transcribed as it happens.</p></div></details>
-        <details><summary>Can it download and transcribe online videos, e.g. from YouTube?</summary><div class="faq-a"><p>Yes, from supported sites, with an optional transcribe-on-finish step.</p></div></details>
+        <details><summary>Can it download and transcribe online videos, e.g. from YouTube?</summary><div class="faq-a"><p>Yes, any site yt-dlp supports, with an optional transcribe-on-finish step.</p></div></details>
         <details><summary>Can it summarize a transcript, pull out action items, or answer questions about it?</summary><div class="faq-a"><p>Yes, via the optional AI Tools tab in the transcript viewer: summarize, action items, ask-a-question, and a per-segment translate pass that writes a bilingual SRT. It is off by default.</p></div></details>
         <details><summary>Can it clone a voice and make it say new text?</summary><div class="faq-a"><p>Yes, via the optional Clone Your Voice tab, using OmniVoice (Apache-2.0) entirely on your machine. Off by default; opt in at install time, and you must confirm you have permission to clone the reference voice.</p></div></details>
-        <details><summary>How is this different from calling the Whisper API directly?</summary><div class="faq-a"><p>Local transcription uses your computer and has no per-minute API cost. Optional cloud engines receive audio.</p></div></details>
+        <details><summary>How is this different from calling the Whisper API directly?</summary><div class="faq-a"><p>It runs the model locally via faster-whisper by default, so there's no per-minute API cost and no audio leaves your machine — unless you explicitly opt into one of the two cloud backends.</p></div></details>
         <details><summary>Can several people on the same network use it without installing it on every machine?</summary><div class="faq-a"><p>Yes — Web/LAN access mode turns this machine into a transcription page the other devices on the network can use.</p></div></details>
         <details><summary>Can it turn a video link into a video with subtitles?</summary><div class="faq-a"><p>Yes. On the Download Videos tab, tick <b>Make subtitled video</b>: the app downloads the video, transcribes it with Whisper and burns the subtitles in with ffmpeg, producing a file named after the video with <code>-subbed.mp4</code>. The download and the transcript are kept, and an existing <code>-subbed.mp4</code> is never replaced.</p></div></details>
         <details><summary>What does Work offline block?</summary><div class="faq-a"><p><b>File → Work offline</b> blocks online features and automatic checks. Use <em>Verify offline now</em> to check. Local network sharing can stay active. When online, the full app also checks settings and updates and sends usage statistics by default (Help → Usage statistics). The Microsoft Store edition makes no settings or update checks of its own and sends usage statistics only if you turn them on.</p></div></details>
