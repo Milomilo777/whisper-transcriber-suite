@@ -2,8 +2,9 @@
 
 ## AppImage (x86_64)
 
-A single-file build is available through the manual build workflow. For a
-downloaded artifact, unzip it first. In the directory containing one image:
+No published release contains an AppImage yet. Until one does, install
+[from source](#from-source). Maintainers can build a single-file image with
+the manual workflow described below. For a downloaded artifact, unzip it first. In the directory containing one image:
 
 ```bash
 image=(./WhisperTranscriberSuite-v*-linux-x86_64.AppImage)
@@ -17,6 +18,7 @@ the filename on each launch. This needs executable temporary storage and
 space for the unpacked app. For repeated use, run with `--appimage-extract`
 once in an empty folder and use `./squashfs-root/AppRun` instead.
 FFmpeg and FFprobe licence notices are in `squashfs-root/usr/bin/notices/`.
+The bundled FFmpeg is a GPL build.
 
 The target is glibc 2.35 or newer on an x86_64 desktop, including Ubuntu
 22.04 and 24.04, Linux Mint 21 and 22, and Debian 12 and 13. Ubuntu 22.04
@@ -50,7 +52,8 @@ after packaging and checks that the sample's playback clock advances.
 Tracebacks and ERROR records in the desktop and worker logs fail the build. Inspect `linux-diagnostics` for
 logs, screenshots, file size and per-file glibc requirements. The
 `linux-x86_64` artifact requires successful checks. No release is created.
-Before shipping, check the microphone, tray, RTL layout, a download and
+Before shipping, attach the matching FFmpeg source as described in
+[the release process](../../docs/RELEASE_PROCESS.md), and check the microphone, tray, RTL layout, a download and
 tool update across restarts on a real desktop.
 
 ## From source

@@ -6,10 +6,14 @@ New work on `master` ships with the next release.
 ## On master since 2.6.0
 
 - Update notices now show both versions in the interface language. The app gives installation tips
-  after it opens a package link in the browser. See the [unreleased changes](CHANGELOG.md#unreleased).
+  after it opens a package link in the browser.
+- Live can record the microphone and computer sound together on Windows.
+- A manual workflow builds an x86_64 Linux AppImage. No release contains it yet.
+- The full list is in the [unreleased changes](CHANGELOG.md#unreleased).
 
 ## Open
 
+- Linux AppImage, before its first release: check it on a real desktop and publish the source of its FFmpeg build.
 - Mixed-language recordings can still lose some speech in hard cases.
 - Language-model jobs on the local server do not report a GPU-to-CPU fallback (deliberate for now: they are not
   judged by the Whisper device settings).

@@ -237,6 +237,10 @@ installer and the Portable ZIP, never afterwards (assets are never re-uploaded):
 |---|---|
 | Windows and macOS | `WhisperTranscriberSuite-vX.Y.Z-source-ffmpeg-9.0.2.tar.xz` (both builds are FFmpeg 9.0.2: one file, attached once) |
 
+The Linux AppImage bundles a different GPL build of FFmpeg 8.1, pinned as `ff_url` in
+`platform/linux/build_appimage.sh`. Its source is not in `platform/ffmpeg-source.json` yet. Before a release
+includes an AppImage, pin that source there, add it to the notices table and attach it with the other files.
+
 When sorted alphabetically without regard to case, the source archive follows
 the installer, Portable ZIP and disk images. When a pin in
 `build-deps.json` or `fetch_mac_binaries.sh` moves, move `platform/ffmpeg-source.json` and the
