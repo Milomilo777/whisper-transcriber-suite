@@ -97,6 +97,10 @@ class VideoDownloadTask:
         self.saved_path: str | None = None
         # Files the linked transcription wrote (set when it finishes), so the row
         # can open the transcript, not only the downloaded video.
+        # Transfer status stays independent of the requested speech result.
+        self.transcript_error = ""
+        self.model_continuation: Any = None
+        self.model_retried = False
         self.transcript_paths: list[str] = []
         self.transcript_language: str = ""
         # Files yt-dlp announced it was writing ("[download] Destination:",

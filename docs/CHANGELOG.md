@@ -26,6 +26,8 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 ### Fixed
 
+- A missing model no longer loses a requested transcription. After setup the app retries once, shows any missing transcript on the saved row and offers matching files before downloading again.
+
 - The local server now accepts chunked audio uploads from Open WebUI and other clients.
 - Long transcriptions keep their processed audio when another window cleans up old files.
 - Cancelling microphone startup leaves a changed recording file intact.

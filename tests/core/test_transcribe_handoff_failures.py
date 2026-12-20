@@ -49,15 +49,16 @@ def test_a_failed_transcription_hand_off_ends_the_row_as_an_error(monkeypatch, t
     )
     svc = DownloadService(app)
     svc.process_queue = lambda: None
-    svc._finish_history = lambda task, status, paths, error="": history.append((status, paths, error))
+    svc._finish_history = lambda task, status, paths, error="", **kw: history.append((status, paths, error, kw))
     monkeypatch.setattr(ds, "desktop_alert", types.SimpleNamespace(download_done=lambda _a, p: banners.append(p)))
 
     task = _Download()
     svc._finish(task, "finished", str(saved))
 
     assert task.status == "error"
-    status, paths, error = history[-1]
-    assert status == "error" and paths == [str(saved)]
+    status, paths, error, flags = history[-1]
+    assert task.transcript_error == "error" and not banners
+    assert status == "finished" and paths == [str(saved)] and flags["transcript_pending"]
     assert "could not be started" in error and "queue is closed" in error
     assert any("could not be started" in m for m in logs)
     assert saved.exists()  # the downloaded file is never removed for this

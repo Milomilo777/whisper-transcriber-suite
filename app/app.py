@@ -1685,6 +1685,7 @@ class App(tk.Tk):
         self.device_badge_tip = ""
         self.model_ready = False
         self.model_loading = False
+        self._model_setup_scheduled = False
         self.model_setup_running = False
         self.workers: list[dict[str, Any]] = []
         # Audit A13: bound the inter-thread event queues. 2000 is
@@ -3546,6 +3547,7 @@ class App(tk.Tk):
         build_live_tab(self, fit_or_scroll(self.t6))
         if direct:
             build_download_tab(self, fit_or_scroll(self.t3))
+            self.after_idle(self._restore_download_requests)
             build_smtv_tab(self, self.t8)
             build_server_tab(self, fit_or_scroll(self.t5))
             if self._voice_clone_tab_visible:
@@ -5053,6 +5055,7 @@ class App(tk.Tk):
     def ensure_model_with_modal(self, mandatory: bool = False) -> bool:
         if self.model_ready:
             self.status_var.set(_("Model loaded"))
+            App._settle_model_requests(self, True)
             return True
         return self._open_model_download_modal(mandatory=mandatory)
 
@@ -5086,6 +5089,7 @@ class App(tk.Tk):
         # the continuation must not touch widgets or report success then.
         if getattr(self, "_closing", False):
             return False
+        App._settle_model_requests(self, dialog.success)
         if dialog.success:
             # v1.0.3 — lazy model load.
             # Used to call ``transcription_service.start_standby()``
@@ -6126,6 +6130,30 @@ class App(tk.Tk):
             return mlx_whisper_be.model_present(self.app_config)
         return _faster_whisper_model_present(self.app_config)
 
+    def _restore_download_requests(self) -> None:
+        if not self.history:
+            return
+        try:
+            for record in reversed(self.history.pending_downloads()):
+                if any(t.history_id == record["id"] for t in self.download_queue):
+                    continue
+                row = self.download_service._saved_row(record)
+                if row:
+                    row.transcript_error = "paused"
+                    self.download_queue.append(row)
+            self.refresh_download_queue()
+        except Exception:
+            logger.exception("Could not restore pending transcripts")
+
+    def _settle_model_requests(self, success: bool) -> None:
+        # Consume before invoking. Modal nested event loops can deliver another
+        # completion or Cancel while the worker starts.
+        for row in list(_inst_attr(self, "download_queue", ())):
+            resume = getattr(row, "model_continuation", None)
+            if resume and not (success and row.model_retried):
+                row.model_continuation = None
+                resume(success)
+
     def enqueue_transcription_from_download(
         self, file_path: str, language: str, source_download: "Any" = None
     ) -> None:
@@ -6139,9 +6167,8 @@ class App(tk.Tk):
 
         Instead we spawn a worker if none is alive yet and poll for
         readiness with ``after()`` so the event loop keeps running; the
-        task is enqueued the moment a worker reports ready. If the load
-        never completes we drop the task rather than queue one that can
-        never run.
+        task is enqueued the moment a worker reports ready. Model setup
+        owns one retry. A failed request stays available on the saved row.
         """
         base = os.path.basename(file_path)
         task = TranscriptionTask(file_path)
@@ -6162,6 +6189,19 @@ class App(tk.Tk):
                 except OSError:
                     # A missing download cannot be identified by a later stat.
                     pass
+
+        ordinary = source_download is not None and not getattr(source_download, "make_subbed_video", False)
+        if ordinary and source_download is not None:
+            source_download.transcript_paths = []
+            source_download.transcript_error = ""
+            source_download.model_retried = False
+            history = _inst_attr(self, "history")
+            row_id = getattr(source_download, "history_id", 0)
+            if row_id and hasattr(history, "set_transcript_pending"):
+                try:
+                    history.set_transcript_pending(row_id, True)
+                except Exception:
+                    logger.exception("Could not record pending transcript")
 
         def _enqueue() -> None:
             # The model-load wait can run up to ~120 s. If the user cancelled
@@ -6197,6 +6237,7 @@ class App(tk.Tk):
                                    "no subtitled video was made."),
                         )
                         return
+                    source_download.transcript_error = "changed" if changed else "duplicate"
                     source_download.status = "finished"
                     if getattr(source_download, "end_time", None) is None:
                         source_download.end_time = time.time()
@@ -6236,16 +6277,53 @@ class App(tk.Tk):
                 )
                 return
             else:
+                source_download.transcript_error = "model"
                 source_download.status = "finished"
                 if getattr(source_download, "end_time", None) is None:
                     source_download.end_time = time.time()
             self.refresh_download_queue()
 
-        self._when_worker_ready(
-            _enqueue,
-            on_timeout=_on_timeout,
-            loading_label=f"will transcribe {base} when ready.",
-        )
+        def _wait(retry: bool = False) -> None:
+            def _resume(success: bool) -> None:
+                if source_download is None or source_download.status != "transcribing":
+                    return
+                if success and not retry:
+                    source_download.model_retried = True
+                    _wait(True)
+                else:
+                    _on_timeout()
+
+            def _complete(ready: bool) -> None:
+                if ordinary and source_download is not None:
+                    if source_download.model_continuation is not _resume:
+                        return
+                    if not ready and not retry and (_inst_attr(self, "model_setup_running")
+                                      or _inst_attr(self, "_model_setup_scheduled")):
+                        return  # The setup window now owns this continuation.
+                    source_download.model_continuation = None
+                if ready:
+                    _enqueue()
+                else:
+                    _on_timeout()
+
+            if ordinary and source_download is not None:
+                source_download.model_continuation = _resume
+                if _inst_attr(self, "model_setup_running") or _inst_attr(self, "_model_setup_scheduled"):
+                    return
+            try:
+                self._when_worker_ready(
+                    lambda: _complete(True), on_timeout=lambda: _complete(False),
+                    loading_label=f"will transcribe {base} when ready.",
+                )
+            except Exception:
+                if ordinary and source_download is not None:
+                    source_download.model_continuation = None
+                if not retry:
+                    raise
+                logger.exception("Could not restart model after setup")
+                _on_timeout()
+
+        _wait()
 
     def _when_worker_ready(
         self,
@@ -6286,6 +6364,15 @@ class App(tk.Tk):
             # A healthy load or a scheduled restart can still become ready.
             # Give up once the remaining processes are only shutting down.
             if not svc.model_load_pending():
+                # The reader posts startup_error before worker_exit. A dead
+                # process is still registered until the event poll drains it.
+                if now < hard_deadline and any(
+                    not w.get("ready") and (proc := w.get("process")) is not None
+                    and w.get("shutdown_process") is not proc and proc.poll() is not None
+                    for w in _inst_attr(self, "workers", ())
+                ):
+                    self.after(400, _await_ready)
+                    return
                 # Say what happened: "timed out" here sent people looking for a slow disk.
                 self.log("The transcription engine stopped while loading the Whisper model.")
                 if on_timeout is not None:
@@ -6445,7 +6532,7 @@ class App(tk.Tk):
             if transcript_file:
                 m.add_command(
                     label=_("Open transcript"),
-                    command=lambda p=transcript_file: self._open_file(p),
+                    command=lambda p=transcript_file: self._open_download_result(task, p),
                 )
             reveal_target = saved if task.status == "finished" and saved and os.path.isfile(saved) else None
             m.add_command(
@@ -6795,6 +6882,9 @@ class App(tk.Tk):
 
     def _rerun_download(self, task: VideoDownloadTask) -> None:
         from app.domain.tasks import VideoDownloadTask as VDT
+        service = _inst_attr(self, "download_service")
+        if service and hasattr(service, "offer_saved") and service.offer_saved(task):
+            return
         copy = VDT(
             task.url, task.folder, task.format_label, task.format_info, task.title,
             subtitles_enabled=task.subtitles_enabled,
@@ -6977,6 +7067,9 @@ class App(tk.Tk):
         # up after the cancel, so do its part (partial files, history row).
         no_worker = task.status in ("paused", "waiting")
         cancel_chain = task.status == "transcribing" and getattr(task, "make_subbed_video", False)
+        if task.status == "transcribing" and not cancel_chain:
+            task.model_continuation = None
+            task.transcript_error = "cancelled"
         task.cancelled = True
         # Clear any pause hold so the (now cancelled) task can't be mistaken
         # for resumable, and a stale torn-down "paused" event can't resurrect
@@ -7026,6 +7119,7 @@ class App(tk.Tk):
         self.refresh_download_queue()
 
     def remove_download(self, task: VideoDownloadTask) -> None:
+        task.model_continuation = None
         if task in self.download_queue:
             self.download_queue.remove(task)
         App._star_queue_end(self)
@@ -7132,15 +7226,53 @@ class App(tk.Tk):
     @staticmethod
     def _download_transcript_file(task: Any) -> str | None:
         """The transcript file to open for a download row, or None (checked on disk every time)."""
-        from app.domain.task_outputs import pick_openable_transcript
-        return pick_openable_transcript(getattr(task, "transcript_paths", None))
+        from app.domain.task_outputs import pick_openable_transcript, pick_transcript_json
+        paths = getattr(task, "transcript_paths", None)
+        return pick_openable_transcript(paths) or pick_transcript_json(paths, must_exist=True)
+
+    def _open_download_result(self, task: VideoDownloadTask, target: str) -> None:
+        if target.lower().endswith(".json"):
+            self.open_transcript_viewer_for(
+                task.saved_path or "", target, task.transcript_language,
+                allow_guess=False, output_paths=task.transcript_paths,
+            )
+        else:
+            self._open_file(target)
+
+    @staticmethod
+    def _can_transcribe_saved(task: Any) -> bool:
+        from app.services.download_service import _changed_download
+        path = getattr(task, "saved_path", None)
+        return bool(path and (task.status == "finished" or (
+            task.status in ("error", "cancelled") and getattr(task, "transcript_error", "")))
+            and not getattr(task, "caption_only", False)
+            and not getattr(task, "make_subbed_video", False)
+            and not App._download_transcript_file(task)
+            and os.path.isfile(path) and not _changed_download(task, path))
 
     def _download_action_open_transcript(self) -> None:
         """Transcript button: open the transcript of each selected row; say so when the file is gone."""
-        for t in list(self._selected_downloads()):
+        selected = list(self._selected_downloads())
+        for t in selected:
+            if _inst_attr(self, "_speech_action_row") is t:
+                if len(selected) != 1 or not App._can_transcribe_saved(t):
+                    self._update_download_action_bar()
+                    return
+                t.status = "transcribing"
+                t.cancelled = False
+                t.end_time = None
+                try:
+                    self.enqueue_transcription_from_download(str(t.saved_path), t.detected_language, t)
+                except Exception:
+                    logger.exception("Could not start saved transcript")
+                    t.status = "finished"
+                    t.end_time = time.time()
+                    t.transcript_error = "error"
+                self.refresh_download_queue()
+                return
             target = App._download_transcript_file(t)
             if target:
-                self._open_file(target)
+                App._open_download_result(self, t, target)
             elif getattr(t, "transcript_paths", None):
                 messagebox.showinfo(
                     _("Transcript"),
@@ -7194,11 +7326,17 @@ class App(tk.Tk):
         from app.widgets.tabs import DOWNLOAD_ACTION_KEYS
 
         merged = {k: False for k in DOWNLOAD_ACTION_KEYS}
-        for t in self._selected_downloads():
+        selected = list(self._selected_downloads())
+        retry = len(selected) == 1 and App._can_transcribe_saved(selected[0])
+        self._speech_action_row = selected[0] if retry else None
+        for t in selected:
             for k, v in self._download_button_states(t).items():
                 if v:
                     merged[k] = True
         for key, btn in buttons.items():
+            if key == "transcript":
+                btn.configure(text=pgettext("button", "Transcribe") if retry else _("Open transcript"))
+                merged[key] = merged[key] or retry
             _set_enabled(btn, bool(merged.get(key)))
 
     def pause(self, t: TranscriptionTask) -> None:
@@ -7292,6 +7430,7 @@ class App(tk.Tk):
             from app.services.subbed_video import after_transcription
             after_transcription(self, dl, t, False)
             return
+        dl.transcript_error = "error" if t.status == "error" else "cancelled"
         dl.status = "finished"
         # The hand-off set end_time = None so the Time column ran while the
         # row said "transcribing"; it is finished now, so freeze it here like
@@ -8237,6 +8376,16 @@ class App(tk.Tk):
             # live progress on the download row (otherwise a finished
             # download would sit at 100% and look idle while it transcribes).
             prog = self._download_row_progress(task)
+            reason = getattr(task, "transcript_error", "")
+            status = download_status_label(task.status)
+            if task.status == "transcribing" and not getattr(task, "transcription_task", None):
+                status = download_status_label("waiting")
+                prog = 0
+            detail = {
+                "model": _("Model is required"),
+                "duplicate": _("Already queued"),
+                "changed": _("File changed"),
+            }.get(reason) or download_status_label(reason)
             item_id = self.download_tree.insert(
                 "",
                 "end",
@@ -8244,8 +8393,8 @@ class App(tk.Tk):
                     ltr_base(task.title),
                     task.url,
                     task.format_label,
-                    download_status_label(task.status),
-                    self._row_progress_text(task.status, prog),
+                    _("Video saved · No transcript") if reason else status,
+                    detail if reason else self._row_progress_text(task.status, prog),
                     self.fmt_time(task),
                 ),
                 tags=script_fonts.tree_row_tags(

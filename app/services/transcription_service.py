@@ -2511,12 +2511,27 @@ class TranscriptionService:
                         # row open, queue blocked by the active-but-dead
                         # worker). Only the second download modal is gated.
                         self._stop_workers_after_startup_error(worker)
-                        if not app.model_setup_running:
+                        pending = [d for d in getattr(app, "download_queue", ())
+                                   if getattr(d, "model_continuation", None)]
+                        # A newly arrived request may still need setup, even
+                        # when an older request has exhausted its one retry.
+                        needs_setup = not pending or any(not d.model_retried for d in pending)
+                        for download in pending:
+                            if download.model_retried:
+                                fail = download.model_continuation
+                                download.model_continuation = None
+                                fail(False)
+                        if needs_setup and not app.model_setup_running and not getattr(app, "_model_setup_scheduled", False):
+                            app._model_setup_scheduled = True
                             app.log("Existing model failed to load. Starting required download.")
                             # Defer so the loading modal is fully torn down (its
                             # cancel() runs on the next main-thread drain) before the
                             # download modal opens — no stacked modals.
-                            app.after(0, lambda: app.ensure_model_with_modal(mandatory=True))
+                            def setup() -> None:
+                                app._model_setup_scheduled = False
+                                app.ensure_model_with_modal(mandatory=True)
+
+                            app.after(0, setup)
                 elif event_type == "started":
                     pass
                 elif event_type == "warning":
@@ -3491,6 +3506,16 @@ class TranscriptionService:
         newly_finished = (
             not keep_status and (not task.cancelled or completed_despite_cancel)
         )
+        origin = getattr(task, "source_download", None)
+        if newly_finished and origin is not None and not getattr(origin, "make_subbed_video", False):
+            # An empty delivery or a file removed before the event arrived
+            # cannot be opened, even when the decoder reported success.
+            from app.domain.task_outputs import pick_openable_transcript, pick_transcript_json
+            delivered = [str(p) for p in (getattr(task, "output_paths", None) or []) if p]
+            if not (pick_openable_transcript(delivered) or pick_transcript_json(delivered, must_exist=True)):
+                newly_finished = False
+                task.status = "error"
+                task.error_reason = "The transcript file could not be found."
         if newly_finished and getattr(task, "recovery_note", "") == APP_STOP_NOTE:
             task.recovery_note = ""
         # The status this run must be recorded/reported under. task.status
@@ -3692,6 +3717,16 @@ class TranscriptionService:
                     logger.exception("Could not start the subtitle burn")
                     subbed_video.fail_unstarted_burn(app, dl, e)
             else:
+                if newly_finished and getattr(dl, "transcript_paths", None):
+                    dl.transcript_error = ""
+                    db = getattr(app, "history", None)
+                    if getattr(dl, "history_id", 0) and db is not None and hasattr(db, "set_transcript_pending"):
+                        try:
+                            db.set_transcript_pending(dl.history_id, False)
+                        except Exception:
+                            logger.exception("Could not retire the download request")
+                else:
+                    dl.transcript_error = "cancelled" if terminal_status == "cancelled" else "error"
                 dl.status = "finished"
                 dl.progress = 100
             if getattr(dl, "status", "") in ("finished", "error", "cancelled") and getattr(dl, "end_time", None) is None:

@@ -40,9 +40,8 @@ def test_history_row_closes_before_the_downloaded_line(tmp_path):
 
 
 def test_history_row_closes_before_the_transcribing_line(tmp_path):
-    """The "-> Now transcribing" report also follows the history write (the
-    enqueue attempt itself must come first: its failure decides the row's
-    recorded status)."""
+    """The saved transfer and pending request must survive even a worker
+    failure during the enqueue attempt."""
     media = tmp_path / "clip.mp4"
     media.write_bytes(b"x" * 2048)
     order: list[str] = []
@@ -60,7 +59,7 @@ def test_history_row_closes_before_the_transcribing_line(tmp_path):
 
     svc._finish(task, "finished", str(media))
 
-    assert order[:2] == ["enqueue", "history"], order
+    assert order[:2] == ["history", "enqueue"], order
     assert any(entry.startswith("log:✓ Downloaded") for entry in order), order
     assert order[-1] == "log:-> Now transcribing: clip.mp4", order
 
