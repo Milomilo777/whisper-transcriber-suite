@@ -10,6 +10,7 @@ import logging
 import sys
 import threading
 import tkinter as tk
+from pathlib import Path
 from tkinter import font as tkfont
 from tkinter import messagebox, ttk
 from typing import TYPE_CHECKING, Any, Callable
@@ -1893,6 +1894,137 @@ def build_queue_tab(app: "App", parent: ttk.Frame) -> None:
     app.tree.bind("<<TreeviewSelect>>", lambda _e: app._update_queue_action_bar())
 
 
+def _model_folder_unavailable(storage: str, hub: str, model: str) -> bool:
+    """Check the selected storage, not whether the first model was downloaded."""
+    try:
+        folder = Path(model).parent if model else Path(hub or storage)
+        if storage and folder.is_relative_to(Path(storage)):
+            return not Path(storage).is_dir()
+        # The installer may still need to create the models directory.
+        if not (model or hub):
+            return False
+        try:
+            folder.stat()
+        except FileNotFoundError:
+            return not folder.parent.is_dir()
+        return not folder.is_dir()
+    except (OSError, ValueError):
+        return True
+
+
+def _download_actions(app: "App", top: ttk.Frame, url_entry: ttk.Entry) -> None:
+    """Both buttons act on the link. Enter follows the saved choice."""
+    from app.services.transcription_service import output_formats_for
+    from core.writers import extension_for
+
+    actions = ttk.Frame(top, name="actions")
+    actions.grid(row=7, column=0, columnspan=4, sticky="ew", pady=(10, 0))
+    actions.columnconfigure(1, weight=1)
+    formats = ttk.Label(actions, name="formats", foreground=tokens.themed(tokens.TEXT_MUTED))
+    formats.grid(row=0, column=0, sticky="w")
+    destination = tk.StringVar(master=actions)
+    folder = ttk.Entry(actions, name="folder", state="readonly", width=8, textvariable=destination)
+    folder.grid(row=0, column=1, sticky="ew", padx=8)
+    warning = ttk.Label(actions, name="warning", foreground=tokens.themed(tokens.WARNING_STRONG))
+    generation = 0
+    preview = 0
+
+    def _locations() -> tuple[str, str, str]:
+        cfg = app.app_config
+        return (str(cfg.get("storage_folder") or ""), str(cfg.get("hub_folder") or ""),
+                str(cfg.get("model_path") or ""))
+
+    def _clear_warning(*_args: object) -> None:
+        nonlocal generation
+        generation += 1
+        warning.grid_remove()
+
+    def _check_model() -> None:
+        request, locations = generation, _locations()
+
+        def _show() -> None:
+            if request != generation or not warning.winfo_exists():
+                return
+            if locations != _locations() or app.model_ready or not app._engine_uses_whisper_model():
+                _clear_warning()
+                return
+            warning.configure(text=_("Model folder not available"))
+            warning.grid(**rtl_layout.grid_kw(actions, row=1, column=0, columnspan=4, sticky="e"))
+            # A model dialog may repair the location while the download runs.
+            app.after(1000, _show)
+
+        def _probe() -> None:
+            if _model_folder_unavailable(*locations):
+                app.post_to_main(_show)
+
+        threading.Thread(target=_probe, daemon=True, name="download-model-folder").start()
+
+    def _submit(speech: bool) -> None:
+        _clear_warning()
+        app.auto_transcribe_var.set(speech)
+        app._save_auto_transcribe_pref()
+        if ((speech or app.make_subbed_video_var.get()) and app.download_url_var.get().strip()
+                and not app.model_ready and app._engine_uses_whisper_model()):
+            _check_model()
+        app.add_download()
+
+    download = ttk.Button(actions, name="download", text="⬇    " + pgettext("button", "Download"),
+                          command=lambda: _submit(False))
+    transcribe = ttk.Button(actions, name="transcribe", text=_("Download and transcribe"),
+                            command=lambda: _submit(True))
+    download.grid(row=0, column=2, ipady=5, padx=(0, 6))
+    transcribe.grid(row=0, column=3, ipady=5)
+
+    def _refresh(*_args: object) -> None:
+        nonlocal preview
+        preview += 1
+        revision = preview
+        directory = app.download_folder_var.get().strip()
+        destination.set(directory)
+        speech = app.auto_transcribe_var.get()
+        download.configure(style="TButton" if speech else "Accent.TButton")
+        transcribe.configure(style="Accent.TButton" if speech else "TButton")
+        text = pgettext("download form", "Output")
+        burn = app.make_subbed_video_var.get()
+        if speech or burn:
+            selected = output_formats_for(None, app.app_config.get("output_formats"), project={})
+            if burn:
+                selected.append("srt")
+            extensions = dict.fromkeys(extension_for(fmt).upper() for fmt in selected)
+            text += " · " + ", ".join(extensions)
+            template = str(app.app_config.get("output_filename_template") or "{base}.{ext}")
+            if directory and template != "{base}.{ext}":
+                # The writer's traversal check resolves links, potentially on a slow share.
+                # Debounce folder edits and never apply a result to a later choice.
+                def _resolve() -> None:
+                    from app.domain.task_outputs import output_folders_for_paths
+                    paths = output_folders_for_paths(
+                        [str(Path(directory) / "….mp4")], template, formats=selected,
+                    )
+
+                    def _show_preview() -> None:
+                        if revision == preview and actions.winfo_exists():
+                            destination.set(" · ".join(paths))
+
+                    app.post_to_main(_show_preview)
+
+                def _start_preview() -> None:
+                    if revision == preview and actions.winfo_exists():
+                        threading.Thread(target=_resolve, daemon=True, name="download-preview").start()
+
+                app.after(180, _start_preview)
+        formats.configure(text=text, wraplength=px(240))
+
+    _refresh()
+    app.download_url_var.trace_add("write", _clear_warning)
+    for var in (app.auto_transcribe_var, app.make_subbed_video_var, app.download_folder_var):
+        var.trace_add("write", _refresh)
+    actions.bind("<Map>", _refresh)
+    start = once_per(1.5, lambda: _submit(app.auto_transcribe_var.get()))
+    for key in ("<Return>", "<KP_Enter>"):
+        url_entry.bind(key, start)
+
+
 def build_download_tab(app: "App", parent: ttk.Frame) -> None:
     top = ttk.Frame(parent, padding=10)
     top.pack(fill="x")
@@ -1915,9 +2047,6 @@ def build_download_tab(app: "App", parent: ttk.Frame) -> None:
     url_cell.grid(row=0, column=1, columnspan=2, sticky="ew", padx=(6, 0))
     url_entry = ttk.Entry(url_cell, textvariable=app.download_url_var, width=80)
     url_entry.pack(fill="x")
-    start_download = once_per(1.5, app.add_download)  # as the Download button
-    for key in ("<Return>", "<KP_Enter>"):
-        url_entry.bind(key, start_download)
     # Which subtitles the looked-up video already has; packed only when there
     # are some (App.update_caption_bar), so it takes no room otherwise.
     app.caption_bar_var = tk.StringVar(value="")
@@ -2031,7 +2160,7 @@ def build_download_tab(app: "App", parent: ttk.Frame) -> None:
     ).pack(side="left", padx=(6, 0))
     quality.add(output_cell)
 
-    # After the download: transcribe, make a subtitled video, fetch the subtitles. One
+    # After the download: make a subtitled video, fetch the subtitles. One
     # WrapRow, so a long language flows onto a second line instead of leaving the window.
     after_row = WrapRow(top)
     after_row.grid(row=3, column=1, columnspan=3, sticky="ew", padx=(6, 0), pady=(10, 0))
@@ -2039,20 +2168,6 @@ def build_download_tab(app: "App", parent: ttk.Frame) -> None:
     app.auto_transcribe_var = tk.BooleanVar(
         value=bool(app.app_config.get("auto_transcribe_after_download", False))
     )
-    transcribe_cell = ttk.Frame(after_row)
-    ttk.Checkbutton(
-        transcribe_cell,
-        text=_("Transcribe after download"),
-        variable=app.auto_transcribe_var,
-        command=app._save_auto_transcribe_pref,
-    ).pack(side="left")
-    help_icon(
-        transcribe_cell,
-        _("Automatically queues the downloaded file for transcription as "
-          "soon as the download finishes, using the settings in the "
-          "Transcribe tab."),
-    ).pack(side="left", padx=(6, 0))
-    after_row.add(transcribe_cell)
 
     # "Make subtitled video": per job, not saved (a re-encode can take as
     # long as the video), see app/services/subbed_video.py.
@@ -2329,20 +2444,7 @@ def build_download_tab(app: "App", parent: ttk.Frame) -> None:
           "formats are missing and downloads can fail."),
     )
 
-    # Primary CTA for the Download tab — same Accent style + larger
-    # ipadx/ipady as the Transcribe button on the other tab, so the
-    # user has a single visual rule for "this is the main action".
-    # Spans the full row (columnspan=3) and sits at the bottom of the
-    # form so it's the natural last step after filling URL + format.
-    download_btn = ttk.Button(
-        top, text="⬇    " + pgettext("button", "Download"),
-        command=app.add_download,
-        style="Accent.TButton",
-    )
-    download_btn.grid(
-        row=7, column=0, columnspan=3, sticky="e",
-        padx=(0, 0), pady=(12, 0), ipadx=24, ipady=8,
-    )
+    _download_actions(app, top, url_entry)
 
     top.columnconfigure(1, weight=1)
 
@@ -2364,15 +2466,15 @@ def build_download_tab(app: "App", parent: ttk.Frame) -> None:
     }
     for c in cols:
         app.download_tree.heading(c, text=download_headings[c])
-    app.download_tree.column("name", width=px(220))
-    # Status, format and time were cut ("finishe", "Audio and video -> m", "00:00:");
-    # the link column gives up the room.
-    app.download_tree.column("url", width=px(300))
-    app.download_tree.column("format", width=px(220))
-    app.download_tree.column("status", width=px(130))
+    app.download_tree.column("name", width=px(210))
+    # Keep the saved-file and missing-transcript message readable even when
+    # the longer translations share a 1366 px display at 150% scaling.
+    app.download_tree.column("url", width=px(140))
+    app.download_tree.column("format", width=px(190))
+    app.download_tree.column("status", width=px(300), minwidth=px(240))
     app.download_tree.column("progress", anchor="w")
     fit_progress_column(app.download_tree)
-    app.download_tree.column("time", width=px(90))
+    app.download_tree.column("time", width=px(90), minwidth=px(76))
     _dvsb = _AutoScrollbar(bottom, orient="vertical", command=app.download_tree.yview)
     app.download_tree.configure(yscrollcommand=_dvsb.set)
     app.download_tree.grid(row=0, column=0, sticky="nsew")
@@ -2420,6 +2522,9 @@ def build_download_tab(app: "App", parent: ttk.Frame) -> None:
         ),
         "transcript": ttk.Button(
             dl_action_bar, text=_("Open transcript"),
+            # Keep the slot stable as a completed transfer changes its action.
+            # Negative width is a minimum, so translations can grow.
+            width=-max(len(_("Open transcript")), len(pgettext("button", "Transcribe"))),
             command=app._download_action_open_transcript,
         ),
     }
