@@ -104,8 +104,8 @@ Latest release: **[releases page](https://github.com/Milomilo777/whisper-transcr
 |---|---|
 | `WhisperTranscriberSuite-Installer-Windows-vX.Y.Z.exe` | Windows 10 or 11, 64-bit. Most people want this one. |
 | `WhisperTranscriberSuite-Portable-Windows-vX.Y.Z.zip` | Windows without installing: unzip and run. |
-| `WhisperTranscriberSuite-vX.Y.Z-macOS-arm64.dmg` | Macs with Apple silicon, macOS 14 or newer. |
-| `WhisperTranscriberSuite-vX.Y.Z-macOS-x64.dmg` | Intel Macs, macOS 12 or newer. |
+| `WhisperTranscriberSuite-vX.Y.Z-macOS-arm64.dmg` | Apple-silicon Mac 14+ |
+| `WhisperTranscriberSuite-vX.Y.Z-macOS-x64.dmg` | Intel Mac 12+ |
 
 Linux runs from source: [platform/linux/README.md](platform/linux/README.md).
 
@@ -114,7 +114,7 @@ There is also a free edition for Windows in the [Microsoft Store](https://apps.m
 <details>
 <summary>Package details and downloads by version</summary>
 
-The 2.6.0 Intel package requires macOS 12 or later. Earlier releases retain their stated compatibility requirements.
+Apple-silicon Mac 14+, Intel Mac 12+. Older releases keep their own requirements.
 
 <div align="center">
 <img src="docs/img/promo-release.svg" alt="The words Sound in become a timed transcript of two speakers, saved as SRT, DOCX and PDF, with no account and no upload." width="80%">
