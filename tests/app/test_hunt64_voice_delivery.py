@@ -29,7 +29,7 @@ def test_full_ui_queue_does_not_strand_a_finished_wav(tmp_path, monkeypatch):
         return tts_kokoro.KokoroResult(path, 1.0, 0.5)
 
     monkeypatch.setattr(tts_kokoro, "generate", generate)
-    tab._generate_kokoro(app, "Finished speech.")
+    tab._generate_preset(app, "Finished speech.")
     output = tmp_path / "output.wav"
     assert output.is_file()
     while not app._main_thread_calls.empty():

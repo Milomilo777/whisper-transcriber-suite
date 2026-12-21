@@ -49,6 +49,7 @@ def _store_local_inputs(kwargs):
         "app.services.voice_clone_service", "core.server", "core.phone_link",
         "core.voice_clone", "core.voice_clone_worker", "core.tts_job", "core.tts_kokoro",
         "core.llama_runtime", "core.local_llm_server", "core.diarization_worker",
+        "core.tts_tinyava",
         "pip", "ensurepip", "yt_dlp", "pywhispercpp", "_pywhispercpp",
         "stable_whisper", "whisper", "tiktoken", "sherpa_onnx", "torch", "torchaudio",
         "nvidia", "nemo", "transformers", "google.cloud", "google.auth", "google.oauth2",

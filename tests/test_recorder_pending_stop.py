@@ -79,6 +79,7 @@ def controller(recording, monkeypatch):
         vc_busy=False, vc_confirm_open=False, vc_load_btn=Widget(), vc_remove_btn=Widget(),
         vc_consent_check=Widget(), vc_mode_radios=[], vc_design_widgets=[],
         vc_voice_combo=Widget(), vc_lang_combo=Widget(), vc_record_btn=Widget(),
+        vc_engine_value_var=SimpleNamespace(get=lambda: 'omnivoice'),
         vc_status_var=SimpleNamespace(set=statuses.append, get=lambda: statuses[-1] if statuses else ''),
         after=after, after_cancel=cancel)
     namespace = {'logger': logging.getLogger(__name__), 'os': __import__('os'),
@@ -86,7 +87,7 @@ def controller(recording, monkeypatch):
         '_': lambda text, **kwargs: text.format(**kwargs),
         'show_error': lambda *args, **kwargs: errors.append((args, kwargs)),
         '_validate_and_add_sample': lambda app, path: added.append(path),
-        'ttk': SimpleNamespace(Combobox=type('Combobox', (), {})), '_is_kokoro': lambda app: False}
+        'ttk': SimpleNamespace(Combobox=type('Combobox', (), {}))}
     source = Path(__file__).resolve().parents[1] / 'app/widgets/voice_clone_tab.py'
     tree = ast.parse(source.read_text(encoding='utf-8'))
     names = {'_finish_recording', '_poll_recording_stop', 'stop_voice_clone_worker',

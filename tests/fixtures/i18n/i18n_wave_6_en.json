@@ -59,8 +59,16 @@
     "OmniVoice — clone any voice, or design one (slow on CPU; ~2 GB download)"
    ],
    [
+    ".!frame.!labelframe.!combobox:values",
+    "tiny-ava (Persian + English)"
+   ],
+   [
     ".!frame.!labelframe.!label2",
     "Kokoro-82M (Apache-2.0), runs locally -- downloaded."
+   ],
+   [
+    ".!frame.!labelframe.!button",
+    "Powered by tiny-ava (Mehdi Allahyari / OncillaAI)"
    ],
    [
     ".!frame.!labelframe2.!frame.!label",

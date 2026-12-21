@@ -1,8 +1,6 @@
 """Planning a Text to Voice job before it starts.
 
-The Clone Your Voice / Text to Voice tab runs two engines, Kokoro
-(``core.tts_kokoro``) and OmniVoice (``core.voice_clone``). This module
-holds what both share before a job starts:
+The tab runs Kokoro, tiny-ava and OmniVoice. This module holds what they share:
 
 * the length limits for one job and one generation pass
   (:data:`MAX_TEXT_CHARS`, :data:`MAX_PASS_CHARS`, :func:`text_limit`);
@@ -112,6 +110,8 @@ class EngineProfile:
 
 
 ENGINES: "dict[str, EngineProfile]" = {
+    # tiny-ava v2 on CPU, including the Persian phonemizer.
+    "tinyava": EngineProfile(min_pass_seconds=0.0, reference_ratio={"cpu": 0.15}),
     # fp32 model through sherpa-onnx: 0.62-0.66 s per second of speech.
     "kokoro": EngineProfile(min_pass_seconds=0.0, reference_ratio={"cpu": 0.7}),
     # 17.6-21.2 s per second of speech for passes of 4.9-9.9 s; a 1.8 s
@@ -337,6 +337,10 @@ def engine_version(engine: str) -> str:
         except Exception:  # noqa: BLE001 -- a broken install still gets a stable string
             return f"{dist} unknown"
 
+    if engine == "tinyava":
+        from .tts_tinyava import VERSION
+
+        return f"{VERSION}; {ver('onnxruntime')}"
     if engine == "kokoro":
         from .tts_kokoro import MODEL_NAME
 
@@ -378,6 +382,10 @@ def estimate(
     """Speech length, compute time and WAV size for speaking *text*."""
     profile = ENGINES[engine]
     speed = speed if _valid_number(speed) else 1.0
+    if engine == "tinyava":
+        from .tts_tinyava import numbers
+
+        text = numbers(text)
     units = speech_units(text)
     ups = calibration.units_per_second if calibration is not None else DEFAULT_UNITS_PER_SECOND
     audio_mid = units / ups / speed

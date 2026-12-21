@@ -48,7 +48,7 @@ logger = logging.getLogger(__name__)
 #: minute or two of compute on a CPU). OmniVoice on a CPU needs about 20 s
 #: per second of speech, so its pieces stay short: a crash or a Cancel loses
 #: at most one piece (500 characters, about 30 s of speech).
-PIECE_CHARS = {"kokoro": 2000, "omnivoice": 500}
+PIECE_CHARS = {"kokoro": 2000, "tinyava": 95, "omnivoice": 500}
 
 #: Unfinished job folders are kept this long after their last finished piece
 #: (finished outputs follow ``core.voice_clone.SCRATCH_MAX_AGE_DAYS``).
@@ -234,9 +234,21 @@ def split_text(text: str, max_chars: int, *, legacy: bool = False) -> "list[str]
 # ------------------------------------------------------------------ identity
 
 
+def split_for_engine(engine: str, text: str) -> list[str]:
+    if engine == "tinyava":
+        from .tts_tinyava import numbers
+
+        text = numbers(text)
+    return split_text(text, PIECE_CHARS[engine])
+
+
 def job_key(engine: str, text: str, voice: "dict[str, object]", speed: float) -> str:
     """Identity of a job: the same text, engine, voice settings and speed
     give the same key, so the next run can continue an unfinished job."""
+    if engine == "tinyava":
+        from .tts_tinyava import VERSION
+
+        voice = {**voice, "version": VERSION}
     payload = json.dumps(
         {"v": _PROGRESS_VERSION, "engine": engine, "text": text, "voice": voice,
          "speed": round(float(speed), 3), "piece_chars": PIECE_CHARS[engine]},
@@ -716,6 +728,8 @@ class Job:
             total_frames += self.done[i].frames
         assert params is not None
         channels, width, rate = params
+        gap = rate // 10 if self.engine == "tinyava" else 0
+        total_frames += gap * (len(digests) - 1)
         for stale in (*self.folder.glob(".join-*.wav"), *self.folder.glob(".tag-*.tmp")):
             try:  # left by a join that was killed half-way
                 stale.unlink()
@@ -731,7 +745,9 @@ class Job:
                 out.setnchannels(channels)
                 out.setsampwidth(width)
                 out.setframerate(rate)
-                for i in self.spoken():
+                for position, i in enumerate(self.spoken()):
+                    if position and gap:
+                        out.writeframes(bytes(gap * channels * width))
                     # Hash exactly what the join will consume. Opening the
                     # public name again after verification lets a replacement
                     # with the same frame count silently change the speech.
@@ -829,7 +845,7 @@ def open_job(engine: str, text: str, voice: "dict[str, object]", speed: float,
     key = job_key(engine, text, voice, speed)
     refs = voice.get("references")
     return Job(root if root is not None else tts_plan.output_root(), key, engine,
-               split_text(text, PIECE_CHARS[engine]),
+               split_for_engine(engine, text),
                reference_hashes=tuple(refs) if isinstance(refs, (list, tuple)) else ())
 
 

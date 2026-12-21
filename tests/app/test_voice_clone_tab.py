@@ -349,6 +349,79 @@ def test_short_text_starts_without_the_confirm_step(root, fakes):
     assert app.vc_status_var.get().startswith("Done")
 
 
+def test_tinyava_picker_preview_and_restore(root, fakes, monkeypatch, no_dialogs):
+    import webbrowser
+    from core import tts_kokoro, tts_tinyava
+
+    opened, downloads, spoken = [], [], []
+    monkeypatch.setattr(webbrowser, "open", opened.append)
+    monkeypatch.setattr(tts_tinyava, "files_present", lambda: bool(downloads))
+    monkeypatch.setattr(tts_tinyava, "is_downloaded", lambda: bool(downloads))
+    monkeypatch.setattr(tts_tinyava, "download", lambda **kw: downloads.append(kw))
+    monkeypatch.setattr(vct, "open_async", lambda *_a, **_kw: None)
+
+    def generate(text, voice, path, **kwargs):
+        spoken.append((text, voice, kwargs["speed"]))
+        _write_wav(path, 1.0)
+        return tts_kokoro.KokoroResult(path, 1.0, 0.1)
+
+    monkeypatch.setattr(tts_tinyava, "generate", generate)
+    app = _build(root, fakes, {"voice_clone": {"kokoro_voice": "am_adam"}})
+    app.vc_speed_var.set(1.9)
+    app.vc_lang_value_var.set("Persian")
+    _engine(app, "tiny-ava (Persian + English)", "Hello!", mode=vct._MODE_CLONE)
+    assert not app.vc_recommendation_frame.winfo_manager()
+    assert app.vc_tinyava_credit.winfo_manager() and not opened
+    app.vc_tinyava_credit.invoke()
+    assert opened == ["https://huggingface.co/mehdi-hf/tiny-ava"]
+    assert app.vc_engine_value_var.get() == "tinyava"
+    assert app.vc_voice_var.get().startswith("Mana")
+    assert len(app.vc_voice_combo.cget("values")) == 3
+    assert str(app.vc_lang_combo.cget("state")) == "disabled"
+    assert not app.vc_omni_frame.winfo_manager() and _state(app) == "normal"
+    assert "46 MB" in app.vc_engine_state.cget("text") and not downloads
+    app.vc_preview_btn.invoke()
+    assert len(downloads) == 1 and spoken == [(vct._PREVIEW_TEXT["Persian"], "mana", 1.4)]
+    app.vc_voice_combo.current(2)
+    app.vc_voice_combo.event_generate("<<ComboboxSelected>>")
+    app.vc_generate_btn.invoke()
+    assert len(downloads) == 1 and spoken[-1] == ("Hello!", "maya", 1.4)
+    assert not no_dialogs and not fakes["kokoro"] and not fakes["generate"]
+    restored = _build(root, fakes, app.app_config)
+    assert restored.vc_voice_var.get().startswith("Maya")
+    restored.vc_engine_combo.current(0)
+    vct._sync_engine(restored)
+    assert restored.vc_voice_var.get() == tts_kokoro.voice_by_key("am_adam").label
+    assert not restored.vc_tinyava_credit.winfo_manager()
+    assert float(restored.vc_speed_scale.cget("to")) == 2.0
+
+
+def test_tinyava_long_job_uses_the_chosen_voice(root, fakes, monkeypatch, no_dialogs):
+    from core import tts_kokoro, tts_plan, tts_tinyava
+
+    spoken = []
+
+    def generate(text, voice, path, **kwargs):
+        spoken.append((text, voice))
+        _write_wav(path, 1.0)
+        return tts_kokoro.KokoroResult(path, 1.0, 0.1)
+
+    monkeypatch.setattr(tts_plan, "CONFIRM_ABOVE_SECONDS", 1)
+    monkeypatch.setattr(tts_tinyava, "files_present", lambda: True)
+    monkeypatch.setattr(tts_tinyava, "is_downloaded", lambda: True)
+    monkeypatch.setattr(tts_tinyava, "generate", generate)
+    app = _build(root, fakes, {"voice_clone": {"engine": "tinyava", "tinyava_voice": "parisa"}})
+    text = ("سلام! امروز به خانه می‌روم. " * 40).strip()
+    app.vc_text.insert("1.0", text)
+    app.vc_generate_btn.invoke()
+    assert _confirm_shown(app) and len(app.vc_plan.job.pieces) > 1
+    assert not _packed(app.vc_confirm_measure_btn)
+    app.vc_confirm_start_btn.invoke()
+    assert spoken == [(s.strip(), "parisa") for s in tts_job.split_for_engine("tinyava", text)]
+    assert not no_dialogs and not fakes["kokoro"] and not fakes["generate"]
+    assert app.vc_status_var.get().startswith("Done")
+
+
 def test_cancel_on_the_confirm_step_runs_nothing(root, fakes, tmp_path):
     app = _build(root, fakes)
     _engine(app, vct._engine_label(True), LONG)

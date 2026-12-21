@@ -317,6 +317,7 @@ a = Analysis(
         'core.voice_clone',
         'core.voice_clone_worker',
         'core.tts_kokoro',
+        'core.tts_tinyava',
         'core.synthetic_audio',
         'core.tts_plan',
         'core.tts_job',

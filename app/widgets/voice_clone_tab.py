@@ -1,7 +1,7 @@
 """The Clone Your Voice / Text to Voice tab.
 
-Completely independent feature, two models: Kokoro (``core.tts_kokoro``)
-speaks typed text in one of its ready-made voices; OmniVoice
+Kokoro (``core.tts_kokoro``) and tiny-ava (``core.tts_tinyava``)
+speak typed text in ready-made voices; OmniVoice
 (``core.voice_clone``) clones a voice from a few short recordings,
 designs one from attributes, or picks one itself. Off by default (see ``core.hub.voice_clone_tab_enabled``);
 its speech model downloads on demand the first time "Generate" is
@@ -88,9 +88,10 @@ _OMNI_INSTALL_STATUS = N_(
 _KOKORO_DOWNLOAD_LINE = N_("The Kokoro voice model downloads first (about 350 MB, one time).")
 _OMNI_DOWNLOAD_LINE = N_("OmniVoice downloads first (about 2 GB, one time).")
 
-# The model picker shows these (translated); the config stores "kokoro" / "omnivoice".
+# The model picker shows translated labels and the config stores stable keys.
 _ENGINE_KOKORO = N_("Kokoro — {n} ready-made voices, 9 languages (fast; ~350 MB download)")
 _ENGINE_OMNI = N_("OmniVoice — clone any voice, or design one (slow on CPU; ~2 GB download)")
+_ENGINE_TINYAVA = N_("tiny-ava (Persian + English)")
 
 _MODE_CLONE = "clone"
 _MODE_DESIGN = "design"
@@ -148,8 +149,24 @@ def _engine_label(kokoro: bool) -> str:
 
 
 def _engine_labels() -> dict[str, str]:
-    """The engine picker: stored value ("kokoro" / "omnivoice") -> label shown, in order."""
-    return {"kokoro": _engine_label(True), "omnivoice": _engine_label(False)}
+    """Stored keys mapped to the displayed labels, in picker order."""
+    return {"kokoro": _engine_label(True), "omnivoice": _engine_label(False),
+            "tinyava": translate(_ENGINE_TINYAVA)}
+
+
+def _preset_engine(engine: str):
+    """Ready-made voices share the preview, planning and generation path."""
+    if engine == "tinyava":
+        from core import tts_tinyava
+        return tts_tinyava
+    from core import tts_kokoro
+    return tts_kokoro
+
+
+def _tinyava_notice() -> str:
+    from core import tts_tinyava
+    return _("{model} model: {size} download on first use", model="tiny-ava",
+             size=_("about {size} MB", size=tts_tinyava.APPROX_DOWNLOAD_MB))
 
 
 def _language_labels() -> dict[str, str]:
@@ -163,6 +180,7 @@ def _language_labels() -> dict[str, str]:
     return labels
 
 _PREVIEW_TEXT = {
+    "Persian": "سلام، صبح به خیر! از دیدن شما خیلی خوشحالم.",
     "US English": "Hello! This is how I sound. I can read any text you type.",
     "UK English": "Hello! This is how I sound. I can read any text you type.",
     "Spanish": "¡Hola! Así es como sueno. Puedo leer cualquier texto.",
@@ -178,13 +196,13 @@ _PREVIEW_TEXT = {
 @dataclass
 class _JobPlan:
     """One Generate press, planned before it starts (see ``core.tts_plan``)."""
-    engine: str            # "kokoro" or "omnivoice"
+    engine: str
     text: str
     speed: float
     device: str
     version: str
     hardware: str
-    installed: bool        # model (Kokoro) / package (OmniVoice) already on disk
+    installed: bool        # model / package already on disk
     calibration: Any       # core.tts_plan.Calibration | None
     estimate: Any          # core.tts_plan.Estimate
     disk: Any              # core.tts_plan.DiskCheck
@@ -219,7 +237,7 @@ def _combo(parent: Any, var: Any, values: "list[str]", width: int = 22) -> ttk.C
 def build_voice_clone_tab(app: Any, parent: Any) -> None:
     """Construct the Clone Your Voice / Text to Voice tab onto ``parent``.
 
-    Layout follows the reference UIs of the two engines it wraps -- the
+    Layout follows the reference UIs of the
     Kokoro-82M demo (voice picker + speed + one Generate button) and
     OmniVoice's own demo (Voice Clone / Voice Design / Auto modes, design
     attributes as dropdowns, language + speed) -- so the controls look
@@ -240,13 +258,13 @@ def build_voice_clone_tab(app: Any, parent: Any) -> None:
     cfg = app.app_config.setdefault("voice_clone", {})
     # The *_value_var variables keep stable values ("kokoro", an English language name); the
     # pickers show translated labels through translated_choice_var.
-    app.vc_engine_value_var = tk.StringVar(
-        value="omnivoice" if cfg.get("engine") == "omnivoice" else "kokoro")
-    app.vc_engine_var = translated_choice_var(parent, app.vc_engine_value_var, _engine_labels())
+    engines = _engine_labels()
+    saved = str(cfg.get("engine"))
+    app.vc_engine_value_var = tk.StringVar(value=saved if saved in engines else "kokoro")
+    app.vc_engine_var = translated_choice_var(parent, app.vc_engine_value_var, engines)
     app.vc_mode_var = tk.StringVar(value=cfg.get("mode") or _MODE_CLONE)
-    voice_labels = [v.label for v in tts_kokoro.VOICES]
-    saved_voice = tts_kokoro.voice_by_key(str(cfg.get("kokoro_voice") or tts_kokoro.DEFAULT_VOICE))
-    app.vc_voice_var = tk.StringVar(value=saved_voice.label)
+    app.vc_voice_var = tk.StringVar()
+    app.vc_voice_engine = None
     app.vc_gender_var = tk.StringVar(value=_any_label())
     app.vc_age_var = tk.StringVar(value=_any_label())
     app.vc_pitch_var = tk.StringVar(value=_any_label())
@@ -285,12 +303,15 @@ def build_voice_clone_tab(app: Any, parent: Any) -> None:
     eng.columnconfigure(1, weight=1)
     ttk.Label(eng, text=pgettext("speech model", "Model:")).grid(
         row=0, column=0, sticky="e", padx=8, pady=6)
-    # Index 0 is Kokoro, 1 OmniVoice; _is_kokoro reads the stored value, not the label.
-    app.vc_engine_combo = _combo(eng, app.vc_engine_var, list(_engine_labels().values()), 70)
+    app.vc_engine_combo = _combo(eng, app.vc_engine_var, list(engines.values()), 70)
     app.vc_engine_combo.grid(row=0, column=1, sticky="w", padx=8, pady=6)
     app.vc_engine_combo.bind("<<ComboboxSelected>>", lambda _e: _sync_engine(app))
     app.vc_engine_state = ttk.Label(eng, foreground=tokens.themed(tokens.TEXT_MUTED))
     app.vc_engine_state.grid(row=1, column=1, sticky="w", padx=8, pady=(0, 6))
+    import webbrowser
+    app.vc_tinyava_credit = ttk.Button(
+        eng, text=_("Powered by tiny-ava (Mehdi Allahyari / OncillaAI)"),
+        command=lambda: webbrowser.open("https://huggingface.co/mehdi-hf/tiny-ava"))
 
     # ── Voice ───────────────────────────────────────────────────────────
     voice = section_labelframe(
@@ -302,12 +323,12 @@ def build_voice_clone_tab(app: Any, parent: Any) -> None:
     voice.grid(row=1, column=0, sticky="ew", padx=15, pady=(0, 6))
     voice.columnconfigure(0, weight=1)
 
-    # Kokoro: ready-made voices.
+    # Kokoro and tiny-ava: ready-made voices.
     app.vc_kokoro_frame = ttk.Frame(voice)
     app.vc_kokoro_frame.columnconfigure(1, weight=1)
     ttk.Label(app.vc_kokoro_frame, text=_("Voice:")).grid(
         row=0, column=0, sticky="e", padx=8, pady=6)
-    app.vc_voice_combo = _combo(app.vc_kokoro_frame, app.vc_voice_var, voice_labels, 44)
+    app.vc_voice_combo = _combo(app.vc_kokoro_frame, app.vc_voice_var, [], 44)
     app.vc_voice_combo.grid(row=0, column=1, sticky="w", padx=8, pady=6)
     app.vc_voice_combo.bind("<<ComboboxSelected>>", lambda _e: _save_prefs(app))
     app.vc_preview_btn = ttk.Button(
@@ -499,18 +520,38 @@ def _is_kokoro(app: Any) -> bool:
 
 def _sync_engine(app: Any) -> None:
     """Show only the controls the selected model/mode uses."""
-    from core import tts_kokoro
-
-    kokoro = _is_kokoro(app)
-    if kokoro:
+    engine = app.vc_engine_value_var.get()
+    low, high = (0.7, 1.4) if engine == "tinyava" else (0.5, 2.0)
+    app.vc_speed_scale.configure(from_=low, to=high)
+    speed = min(high, max(low, app.vc_speed_var.get()))
+    app.vc_speed_var.set(speed)
+    app.vc_speed_label.configure(text=_speed_text(speed))
+    _sync_voice_recommendation(app)
+    app.vc_tinyava_credit.grid_remove()
+    if engine != "omnivoice":
+        model = _preset_engine(engine)
+        if app.vc_voice_engine != engine:
+            saved = app.app_config["voice_clone"].get(f"{engine}_voice")
+            voice = model.voice_by_key(str(saved or model.DEFAULT_VOICE))
+            app.vc_voice_combo.configure(values=[v.label for v in model.VOICES])
+            app.vc_voice_var.set(voice.label)
+            app.vc_voice_engine = engine
         app.vc_omni_frame.grid_remove()
         app.vc_kokoro_frame.grid(row=0, column=0, sticky="ew")
-        app.vc_engine_state.configure(
-            text=_("Kokoro-82M (Apache-2.0), runs locally -- downloaded.")
-            if tts_kokoro.is_downloaded()
-            else _("Kokoro-82M (Apache-2.0), runs locally -- not downloaded yet "
-                   "(~{size} MB, downloads on first use).",
-                   size=tts_kokoro.APPROX_DOWNLOAD_MB))
+        if engine == "tinyava":
+            from core import tts_tinyava
+
+            app.vc_tinyava_credit.grid(row=2, column=1, sticky="w", padx=8, pady=(0, 6))
+            app.vc_engine_state.configure(
+                text=_("{model} model: already downloaded", model="tiny-ava")
+                if tts_tinyava.files_present() else _tinyava_notice())
+        else:
+            app.vc_engine_state.configure(
+                text=_("Kokoro-82M (Apache-2.0), runs locally -- downloaded.")
+                if model.is_downloaded()
+                else _("Kokoro-82M (Apache-2.0), runs locally -- not downloaded yet "
+                       "(~{size} MB, downloads on first use).",
+                       size=model.APPROX_DOWNLOAD_MB))
     else:
         from core import voice_clone as _vc
 
@@ -539,8 +580,7 @@ def _sync_lock(app: Any) -> None:
     """The voice controls (clips, consent, mode, voice, language, design)
     are locked while a job is planned, confirmed or running: the job is
     spoken with the settings taken at Generate, so the controls must keep
-    showing them. Kokoro's voice decides the language, so OmniVoice's
-    language picker is off for Kokoro."""
+    showing them. Only OmniVoice uses the language picker."""
     locked = bool(app.vc_busy or app.vc_confirm_open)
     plain = "disabled" if locked else "normal"
     picker = "disabled" if locked else "readonly"
@@ -550,7 +590,8 @@ def _sync_lock(app: Any) -> None:
     for widget in app.vc_design_widgets:
         widget.configure(state=picker if isinstance(widget, ttk.Combobox) else plain)
     app.vc_voice_combo.configure(state=picker)
-    app.vc_lang_combo.configure(state="disabled" if _is_kokoro(app) else picker)
+    app.vc_lang_combo.configure(state=picker if app.vc_engine_value_var.get() == "omnivoice"
+                                else "disabled")
     # A recording in progress keeps its own button off.
     app.vc_record_btn.configure(
         state="disabled" if locked or app.vc_recorder is not None else "normal")
@@ -558,12 +599,12 @@ def _sync_lock(app: Any) -> None:
 
 def _consent_required(app: Any) -> bool:
     """True when Generate would clone from reference audio (OmniVoice, clone mode)."""
-    return not _is_kokoro(app) and app.vc_mode_var.get() == _MODE_CLONE
+    return app.vc_engine_value_var.get() == "omnivoice" and app.vc_mode_var.get() == _MODE_CLONE
 
 
 def _sync_generate_state(app: Any) -> None:
     """Generate is off during a run, and while a clone lacks the permission tick.
-    Voice design, the model's own voice and Kokoro need no tick."""
+    Voice design, the model's own voice and ready-made voices need no tick."""
     blocked = app.vc_busy or (_consent_required(app) and not app.vc_consent_var.get())
     app.vc_generate_btn.configure(state="disabled" if blocked else "normal")
 
@@ -588,11 +629,10 @@ def _samples_changed_status(app: Any, untick: bool) -> str:
 
 def _save_prefs(app: Any) -> None:
     cfg = app.app_config.setdefault("voice_clone", {})
-    new = {
-        "engine": "kokoro" if _is_kokoro(app) else "omnivoice",
-        "mode": app.vc_mode_var.get(),
-        "kokoro_voice": _selected_voice(app).key,
-    }
+    engine = app.vc_engine_value_var.get()
+    new = {"engine": engine, "mode": app.vc_mode_var.get()}
+    if engine != "omnivoice":
+        new[f"{engine}_voice"] = _selected_voice(app).key
     if all(cfg.get(k) == v for k, v in new.items()):
         return
     cfg.update(new)
@@ -604,11 +644,10 @@ def _save_prefs(app: Any) -> None:
 
 
 def _selected_voice(app: Any) -> Any:
-    from core import tts_kokoro
-
+    model = _preset_engine(app.vc_engine_value_var.get())
     label = app.vc_voice_var.get()
-    return next((v for v in tts_kokoro.VOICES if v.label == label),
-                tts_kokoro.voice_by_key(tts_kokoro.DEFAULT_VOICE))
+    return next((v for v in model.VOICES if v.label == label),
+                model.voice_by_key(model.DEFAULT_VOICE))
 
 
 def _text_limit(app: Any) -> "int | None":
@@ -687,7 +726,8 @@ def _open_persian_voice_model() -> None:
 
 
 def _sync_voice_recommendation(app: Any) -> None:
-    if _language_code(app).split(",", 1)[0].split("-", 1)[0] == "fa":
+    if (app.vc_engine_value_var.get() != "tinyava"
+            and _language_code(app).split(",", 1)[0].split("-", 1)[0] == "fa"):
         app.vc_recommendation_frame.grid()
     else:
         app.vc_recommendation_frame.grid_remove()
@@ -1020,10 +1060,10 @@ def _set_progress(app: Any, fraction: float) -> None:
 
 
 def _preview(app: Any) -> None:
-    """Speak a short sample sentence in the selected Kokoro voice."""
+    """Speak a short sample in the selected ready-made voice."""
     voice = _selected_voice(app)
     app.vc_plan = None  # a preview is not a job: no plan, no speed measurement
-    _generate_kokoro(app, _PREVIEW_TEXT.get(voice.language, _PREVIEW_TEXT["US English"]),
+    _generate_preset(app, _PREVIEW_TEXT.get(voice.language, _PREVIEW_TEXT["US English"]),
                      play_when_done=True)
 
 
@@ -1111,15 +1151,15 @@ def _generate(app: Any) -> None:
               count=f"{len(text):,}", limit=f"{limit:,}"),
         )
         return
-    kokoro = _is_kokoro(app)
-    if kokoro and _kokoro_refused(app, text):
+    engine = app.vc_engine_value_var.get()
+    if _is_kokoro(app) and _kokoro_refused(app, text):
         return
     speed = float(app.vc_speed_var.get() or 1.0)
-    if not kokoro and _offer_kept_clips(app, text, speed):
+    if engine == "omnivoice" and _offer_kept_clips(app, text, speed):
         return
-    if not kokoro and _omni_refused(app):
+    if engine == "omnivoice" and _omni_refused(app):
         return
-    if (not kokoro and app.vc_mode_var.get() != _MODE_CLONE
+    if (engine == "omnivoice" and app.vc_mode_var.get() != _MODE_CLONE
             and len(text) > tts_plan.MAX_PASS_CHARS):
         show_error(
             app, _("Text too long for this voice"),
@@ -1131,7 +1171,6 @@ def _generate(app: Any) -> None:
               count=f"{len(text):,}", limit=f"{tts_plan.MAX_PASS_CHARS:,}"),
         )
         return
-    engine = "kokoro" if kokoro else "omnivoice"
     settings = _voice_settings(app, engine)
     voice = _job_voice(engine, settings)
     approved = tuple(vars(app).get("vc_sample_digests", ())) if settings.get("samples") else ()
@@ -1172,7 +1211,7 @@ def _generate(app: Any) -> None:
 
 def _voice_settings(app: Any, engine: str) -> "dict[str, Any]":
     """The voice controls at Generate (see ``_JobPlan.settings``)."""
-    if engine == "kokoro":
+    if engine != "omnivoice":
         return {"voice_key": _selected_voice(app).key}
     mode = app.vc_mode_var.get()
     return {"mode": mode,
@@ -1186,7 +1225,7 @@ def _job_voice(engine: str, settings: "dict[str, Any]") -> "dict[str, Any] | Non
     """What makes the voice of a piece-by-piece job, or None when the job
     runs in one pass (OmniVoice's designed and own voices change with every
     pass, so they are never split)."""
-    if engine == "kokoro":
+    if engine != "omnivoice":
         return {"voice": settings["voice_key"]}
     if settings["mode"] != _MODE_CLONE:
         return None
@@ -1199,12 +1238,12 @@ def _make_plan(engine: str, text: str, speed: float,
     """Device, stored speed figure, estimate and disk check for one job, and
     the piece-by-piece job when the text is longer than one piece. Runs off
     the Tk thread; never downloads or loads a model."""
-    from core import tts_job, tts_kokoro, voice_clone
+    from core import tts_job, voice_clone
     from core.synthetic_audio import sha256_file
 
-    if engine == "kokoro":
-        installed = tts_kokoro.is_downloaded()
-        device = "cpu"  # sherpa-onnx runs Kokoro on the CPU
+    if engine != "omnivoice":
+        installed = _preset_engine(engine).is_downloaded()
+        device = "cpu"
     else:
         installed = voice_clone.is_available()
         device = voice_clone.default_device() if installed else "cpu"
@@ -1217,7 +1256,7 @@ def _make_plan(engine: str, text: str, speed: float,
             # The clips' contents, not their paths, identify the voice.
             plan.reference_hashes = tuple(sha256_file(p) for p in identity["references"])
             identity["references"] = list(plan.reference_hashes)
-        if len(tts_job.split_text(text, tts_job.PIECE_CHARS[engine])) > 1:
+        if len(tts_job.split_for_engine(engine, text)) > 1:
             plan.job = tts_job.open_job(engine, text, identity, speed)
             plan.resume_done = len(plan.job.done)
     _replan(plan)
@@ -1397,7 +1436,8 @@ def _confirm_text(plan: _JobPlan) -> str:
                    speech=tts_plan.format_duration_range(est.audio_low, est.audio_high),
                    size=tts_plan.format_size_range(est.size_low, est.size_high)))
     if not plan.installed:
-        lines.append(translate(_KOKORO_DOWNLOAD_LINE if plan.engine == "kokoro"
+        lines.append(_tinyava_notice() if plan.engine == "tinyava" else
+                     translate(_KOKORO_DOWNLOAD_LINE if plan.engine == "kokoro"
                                else _OMNI_DOWNLOAD_LINE))
     drive = Path(disk.folder).anchor or disk.folder
     if _too_big(plan):
@@ -1673,8 +1713,8 @@ def _measure_failed(app: Any, plan: _JobPlan, message: str,
 
 def _start(app: Any) -> None:
     plan = app.vc_plan
-    if plan.engine == "kokoro":
-        _generate_kokoro(app, plan.text)
+    if plan.engine != "omnivoice":
+        _generate_preset(app, plan.text)
     else:
         _generate_omnivoice(app, plan.text)
 
@@ -1705,7 +1745,7 @@ def _record_speed(app: Any, result: "dict[str, Any]") -> None:
 
 def _piece_status(voice: "str | None", current: int, total: int,
                   seconds_left: "float | None") -> str:
-    """The status line while a job is spoken piece by piece: with ``voice`` (a Kokoro
+    """The status line while a job is spoken piece by piece: with ``voice`` (a preset
     voice's name) "Speaking as ...", without it (OmniVoice) "Generating". Whole sentences
     for translators; plural forms by the piece count (both English forms are the same)."""
     from core import tts_plan
@@ -1768,11 +1808,13 @@ def _kept(plan: "_JobPlan | None") -> "tuple[int, int] | None":
     return len(plan.job.done), len(plan.job.spoken())
 
 
-def _generate_kokoro(app: Any, text: str, play_when_done: bool = False) -> None:
-    from core import synthetic_audio, tts_kokoro, voice_clone
+def _generate_preset(app: Any, text: str, play_when_done: bool = False) -> None:
+    from core import synthetic_audio, voice_clone
 
     plan = app.vc_plan
-    voice = (tts_kokoro.voice_by_key(plan.settings["voice_key"])
+    engine = plan.engine if plan is not None else app.vc_engine_value_var.get()
+    model = _preset_engine(engine)
+    voice = (model.voice_by_key(plan.settings["voice_key"])
              if plan is not None and plan.settings else _selected_voice(app))
     speed = plan.speed if plan is not None else float(app.vc_speed_var.get() or 1.0)
     _set_busy(app, True)
@@ -1782,21 +1824,22 @@ def _generate_kokoro(app: Any, text: str, play_when_done: bool = False) -> None:
 
     def worker() -> None:
         try:
-            if not tts_kokoro.is_downloaded():
+            if not model.is_downloaded():
                 def dl(done: int, total: int) -> None:
                     frac = done / total if total else 0.0
                     _set_progress(app, frac)
-                    status = _("Downloading the Kokoro voice model (one time): "
-                               "{done} / {total} MB",
-                               done=f"{done / 1e6:.0f}", total=f"{total / 1e6:.0f}")
+                    status = (_("Downloading…") if engine == "tinyava" else
+                              _("Downloading the Kokoro voice model (one time): "
+                                "{done} / {total} MB",
+                                done=f"{done / 1e6:.0f}", total=f"{total / 1e6:.0f}"))
                     app.post_to_main(lambda: app.vc_status_var.set(status))
-                tts_kokoro.download(progress_cb=dl, cancel_event=cancel_event)
+                model.download(progress_cb=dl, cancel_event=cancel_event)
                 app.post_to_main(lambda: _sync_engine(app))
                 if cancel_event.is_set():
                     _post_result(app, lambda: _generate_cancelled(app, _kept(plan)))
                     return
                 if plan is None:  # Preview has no job plan.
-                    ready = _make_plan("kokoro", text, speed, None)
+                    ready = _make_plan(engine, text, speed, None)
                 else:
                     ready = plan
                     ready.installed = True
@@ -1805,7 +1848,7 @@ def _generate_kokoro(app: Any, text: str, play_when_done: bool = False) -> None:
                     raise OSError(_("Not enough free disk space for this text."))
             if plan is not None and plan.job is not None:
                 def speak(piece: str, path: str, on_fraction: Any) -> float:
-                    return tts_kokoro.generate(
+                    return model.generate(
                         piece, voice.key, path, speed=speed, progress_cb=on_fraction,
                         cancel_event=cancel_event).elapsed_seconds
 
@@ -1818,7 +1861,7 @@ def _generate_kokoro(app: Any, text: str, play_when_done: bool = False) -> None:
             _set_progress(app, 0.0)
             out = os.path.join(voice_clone.session_work_dir(),
                                "preview.wav" if play_when_done else "output.wav")
-            result = tts_kokoro.generate(
+            result = model.generate(
                 text, voice.key, out, speed=speed,
                 progress_cb=lambda f: _set_progress(app, f), cancel_event=cancel_event)
             payload = {"output_path": result.output_path,
@@ -1831,13 +1874,13 @@ def _generate_kokoro(app: Any, text: str, play_when_done: bool = False) -> None:
             if cancel_event.is_set():
                 _post_result(app, lambda: _generate_cancelled(app, kept))
             else:
-                logger.exception("Kokoro generation failed")
+                logger.exception("%s generation failed", engine)
                 message = str(e)  # `e` is unbound once this block exits
                 busy = _is_job_busy(e)
                 _post_result(app, lambda: _generate_failed(app, message, kept, busy))
 
     from core._threads import safe_thread
-    safe_thread(worker, name="kokoro-generate")
+    safe_thread(worker, name=f"{engine}-generate")
 
 
 def _generate_omnivoice(app: Any, text: str) -> None:
@@ -2154,8 +2197,8 @@ def _cancel_generate(app: Any) -> None:
             _confirm_cancelled(app)
         return
     app.vc_cancel_btn.configure(state="disabled")
-    if _is_kokoro(app):
-        return  # the in-process Kokoro run stops at its next sentence
+    if app.vc_engine_value_var.get() != "omnivoice":
+        return  # in-process generation watches the cancellation event
     worker = getattr(app, "vc_worker", None)
     if worker is None or not worker.is_running():
         return

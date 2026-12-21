@@ -833,6 +833,8 @@ optional task in the installer (unticked means no tab).
   times faster than real time on an ordinary CPU.
 - **OmniVoice** (k2-fsa, Apache-2.0): clones a voice from 1 to 3 short recordings, designs a voice from a
   description, or uses its own. It downloads once on first use (about 2 GB) and is slow on a CPU.
+- **tiny-ava** reads Persian with Mana (default) or Parisa and English with Maya. It works offline after a
+  one-time download of about 46 MB. [Powered by tiny-ava (Mehdi Allahyari / OncillaAI)](https://huggingface.co/mehdi-hf/tiny-ava).
 - Cloning asks you to confirm that you have the speaker's permission (or that it is your own voice), every
   session. A local consent log stores hashes, the time and the output path, and never leaves the computer.
 - Long texts (up to 100,000 characters; 5,000 for OmniVoice voice design and own voice) are spoken piece by piece and can resume; an estimate of time, size

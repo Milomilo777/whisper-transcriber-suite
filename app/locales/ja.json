@@ -7,6 +7,8 @@
     "status": "machine"
   },
   "messages": {
+    "Powered by tiny-ava (Mehdi Allahyari / OncillaAI)": "Powered by tiny-ava (Mehdi Allahyari / OncillaAI)",
+    "tiny-ava (Persian + English)": "tiny-ava (Persian + English)",
     "This computer cannot capture computer sound.": "This computer cannot capture computer sound.",
     "Microphone + computer sound": "Microphone + computer sound",
     "Me": "Me",

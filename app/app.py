@@ -1246,6 +1246,8 @@ def build_about_links() -> list[tuple[str, str]]:
         (_("Cloud setup guide — Google Cloud Speech-to-Text"),
          "https://github.com/Milomilo777/whisper-transcriber-suite"
          "/blob/master/docs/CLOUD_STT_GOOGLE.md"),
+        (_("Powered by tiny-ava (Mehdi Allahyari / OncillaAI)"),
+         "https://huggingface.co/mehdi-hf/tiny-ava"),
     ]
 
 

@@ -489,6 +489,7 @@ a = Analysis(
         'core.server.dlproxy',
         'core.star_invite',
         'core.tts_kokoro',
+        'core.tts_tinyava',
         'core.voice_clone',
         'core.voice_clone_worker',
         'core.alignment',

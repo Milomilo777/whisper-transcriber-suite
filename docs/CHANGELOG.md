@@ -6,6 +6,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 ### Added
 
+- Text to Voice now offers tiny-ava for offline Persian (Mana and Parisa) and English (Maya) after a one-time download of about 46 MB.
 - A standalone x86_64 Linux AppImage can be built with the manual GitHub Actions workflow.
 - On Windows, Live can record your microphone and computer sound together. It keeps both recordings and labels the transcript and subtitle exports by source.
 - The website now lets you play a recording alongside its transcript and download the unedited exports.

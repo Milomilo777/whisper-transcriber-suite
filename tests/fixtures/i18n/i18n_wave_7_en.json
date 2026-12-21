@@ -158,7 +158,8 @@
    "• Get a free Gemini API key — aistudio.google.com",
    "• Google Cloud console (service account, billing)",
    "• Cloud setup guide — Gemini (paste a key)",
-   "• Cloud setup guide — Google Cloud Speech-to-Text"
+   "• Cloud setup guide — Google Cloud Speech-to-Text",
+   "• Powered by tiny-ava (Mehdi Allahyari / OncillaAI)"
   ],
   "about_window": [
    "About Whisper Transcriber Suite",
@@ -390,6 +391,10 @@
    [
     "about.link",
     "Cloud setup guide — Google Cloud Speech-to-Text"
+   ],
+   [
+    "about.link",
+    "Powered by tiny-ava (Mehdi Allahyari / OncillaAI)"
    ]
   ],
   "about_sections": [
