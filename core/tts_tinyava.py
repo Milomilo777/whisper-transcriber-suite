@@ -218,8 +218,37 @@ _NUMERIC = re.compile(
 )
 
 
+EN_ONES = ("zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen "
+           "sixteen seventeen eighteen nineteen").split()
+EN_TENS = "_ _ twenty thirty forty fifty sixty seventy eighty ninety".split()
+
+
+def english_number(n: int) -> str:
+    if n < 20:
+        return EN_ONES[n]
+    if n < 100:
+        tens, rest = divmod(n, 10)
+        return EN_TENS[tens] + (" " + EN_ONES[rest] if rest else "")
+    for scale, label in ((10**9, "billion"), (10**6, "million"), (1000, "thousand"), (100, "hundred")):
+        if n >= scale:
+            qty, rest = divmod(n, scale)
+            return english_number(qty) + " " + label + (" " + english_number(rest) if rest else "")
+    raise ValueError("Expected a non-negative integer")
+
+
+_ARABIC_SCRIPT = re.compile("[\u0600-\u06FF]")
+_LATIN = re.compile("[A-Za-z]")
+
+
 def numbers(text: str) -> str:
-    """Expand before splitting so even a date across a piece boundary survives."""
+    """Expand before splitting so even a date across a piece boundary survives.
+
+    Latin text without any Arabic-script character (Persian digits included) goes to the English voice, so its numbers become English words;
+    any other text keeps Persian words.
+    """
+    if _LATIN.search(text) and not _ARABIC_SCRIPT.search(text):
+        return _english_numbers(text)
+
     def speak(m: re.Match[str]) -> str:
         if m["date"]:
             phrase = "، ".join(map(_digits, m[0].split("/")))
@@ -238,6 +267,29 @@ def numbers(text: str) -> str:
         return left + phrase + right
 
     return _NUMERIC.sub(speak, text.translate(DIGITS))
+
+
+def _english_numbers(text: str) -> str:
+    def say(value: str) -> str:
+        return " ".join(EN_ONES[int(d)] for d in value) if len(value) > 12 else english_number(int(value))
+
+    def speak(m: re.Match[str]) -> str:
+        if m["date"]:
+            phrase = ", ".join(map(say, m[0].split("/")))
+        elif m["clock"]:
+            h, minute = map(int, m[0].split(":"))
+            phrase = say(str(h)) + ((" oh " if minute < 10 else " ") + say(str(minute)) if minute else " o'clock")
+        else:
+            phrase = say(m["whole"].replace(",", ""))
+            if frac := m["fraction"]:
+                phrase += " point " + " ".join(EN_ONES[int(d)] for d in frac)
+            if m["percent"]:
+                phrase += " percent"
+        left = " " if m.start() and m.string[m.start()-1].isalpha() else ""
+        right = " " if m.end() < len(m.string) and m.string[m.end()].isalpha() else ""
+        return left + phrase + right
+
+    return _NUMERIC.sub(speak, text)
 
 
 # Adapted from tiny-ava (https://github.com/mallahyari/tiny-ava) — punctuation and language spans

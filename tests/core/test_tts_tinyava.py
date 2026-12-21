@@ -22,6 +22,19 @@ def test_numbers(source, spoken):
     assert ava.numbers(source) == spoken
 
 
+@pytest.mark.parametrize(("source", "spoken"), [
+    ("Battery at 85%.", "Battery at eighty five percent."),
+    ("Price up 12.5% in 2026", "Price up twelve point five percent in two thousand twenty six"),
+    ("Meet at 9:05", "Meet at nine oh five"),
+])
+def test_english_numbers(source, spoken):
+    assert ava.numbers(source) == spoken
+
+
+def test_mixed_text_keeps_persian_numbers():
+    assert "هشتاد و پنج درصد" in ava.numbers("فایل PDF به 85% رسید")
+
+
 def test_long_number():
     assert ava.numbers("۳" * 5000).split() == ["سه"] * 5000
 
