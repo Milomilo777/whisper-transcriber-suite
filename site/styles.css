@@ -785,6 +785,7 @@ html:lang(ja) :where(h1, h2, h3, .hero-title), html:lang(ko) :where(h1, h2, h3, 
 .home .guide-links, .more-guides { text-align: center; margin-top: 18px; }
 .home .dl-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
 .home .dl-card { min-width: 0; }
+.home .dl-card .btn { white-space: normal; overflow-wrap: anywhere; text-align: center; line-height: 1.2; }
 .home .dl-os { color: var(--ink); }
 .usage-note { grid-column: 1 / -1; text-align: center; }
 .store-edition { background: var(--surface-2); padding: 20px; border-radius: var(--r); }
@@ -835,6 +836,12 @@ html[data-motion="calm"] .home .sr { opacity: 1; transform: none; transition: no
   .installer-note { font-size: .82rem; line-height: 1.4; text-align: center; }
   .home .proof { gap: 12px; margin-top: 14px; padding-top: 14px; font-size: .85rem; }
   .home .proof .store-proof { gap: 12px; }
+  /* Reserve the extra lines used by the Persian fallback font. */
+  @media (max-width: 430px) {
+    html:lang(fa) .home .hero-lede { min-height: 4lh; }
+    html:lang(fa) .home .installer-note { min-height: 2lh; }
+    html:lang(fa) .home .proof { min-height: 7.7rem; }
+  }
   .home .section { padding-block: 32px; }
   .home .section-head { margin-bottom: 22px; }
   .home .section-lede { margin-top: 12px; font-size: 1rem; }
