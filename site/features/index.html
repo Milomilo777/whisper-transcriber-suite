@@ -257,7 +257,9 @@
         <div><a href="#ai">Optional AI tools</a></div>
         <div><a href="#voice">Optional voice tools</a></div>
         <div><a href="#comfort">Everyday tools</a></div>
-      </div>
+<!-- i18n:en-only -->        <div><a href="#known-limits">Known limits</a></div>
+<!-- i18n:localized
+-->      </div>
       <div class="versions"><a href="#whats-new">How it grew</a><a translate="no" href="#v2-6">2.6</a><a translate="no" href="#v2-5">2.5</a><a translate="no" href="#v2-4">2.4</a><a translate="no" href="#v2-3">2.3</a><a translate="no" href="#v2-2">2.2</a><a translate="no" href="#v2-1">2.1</a><a translate="no" href="#v2-0">2.0</a><a translate="no" href="#v1"><bdi dir="ltr">1.x</bdi></a></div>
     </nav>
     <p class="key">“Full app only” means unavailable in the <a href="/store/#editions">Microsoft Store edition</a>.</p>
@@ -448,7 +450,23 @@
   </ul>
 </section>
     </div>
-  </div>
+<!-- i18n:en-only -->    <section class="ability" id="known-limits">
+      <h2>Known limits</h2>
+      <ul>
+        <li>Windows builds are unsigned and Mac builds are not notarized. Expect a warning on first launch.</li>
+        <li>GPU acceleration works with NVIDIA cards through CUDA and on M-series Macs through MLX.</li>
+        <li>Linux installs from source with a script. There is no .deb, Flatpak or Snap package.</li>
+        <li>Live captures system audio only on Windows. It has no speaker labels or translation.</li>
+        <li>Whisper translates only into English. Large v3 Turbo and English-only models cannot translate. For other target languages, use the optional AI tools.</li>
+        <li>Each link downloads one video, even if it belongs to a playlist.</li>
+        <li>The web page and API handle one job at a time. Use them on trusted networks.</li>
+        <li>Whisper can invent or repeat text when speech is very weak, noisy or overlapping. Quality aids reduce these errors but cannot eliminate them.</li>
+        <li>All interface translations except Hindi are machine-made.</li>
+      </ul>
+      <a href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/ROADMAP.md">Project roadmap</a>
+    </section>
+<!-- i18n:localized
+-->  </div>
   <section class="section whatsnew" id="whats-new" aria-labelledby="growth">
     <div class="wrap">
       <h2 id="growth">How it grew</h2>

@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Whisper benchmarks: accuracy and CPU speed</title>
+<meta name="description" content="Compare six local Whisper models in eight languages. See word and character error rates, CPU time estimates and the limits of a small read-speech test.">
+<link rel="canonical" href="https://whisper-transcriber-suite.com/benchmarks/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Whisper benchmarks: accuracy and CPU speed">
+<meta property="og:description" content="Compare six local Whisper models in eight languages. See word and character error rates, CPU time estimates and the limits of a small read-speech test.">
+<meta property="og:url" content="https://whisper-transcriber-suite.com/benchmarks/">
+<meta property="og:site_name" content="Whisper Transcriber Suite">
+<link rel="icon" href="/assets/favicon-32.png" sizes="32x32">
+<link rel="stylesheet" href="/styles.css?v=20261219history">
+<style>
+  .results { margin-block: 18px; }
+  .results table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+  .results caption { text-align: left; padding: 12px; color: var(--muted); }
+  .results th, .results td { padding: 10px 12px; text-align: right; border-top: 1px solid var(--line); }
+  .results th:first-child { text-align: left; }
+  .results thead, .results tbody tr:nth-child(even) { background: var(--surface-2); }
+  .rates td { min-width: 5.5em; }
+  .rates caption { position: sticky; left: 0; width: max-content; }
+  .rates th:first-child { position: sticky; left: 0; background: var(--surface-2); }
+  .scroll-tip { display: none; }
+  @media (max-width: 800px) {
+    .scroll-tip { display: block; color: var(--muted); }
+    .results th, .results td { padding: 10px 6px; }
+    .rates th:first-child { width: 7em; }
+  }
+  @media (max-width: 580px) {
+    /* Three model columns beside the sticky language, two on narrow phones. */
+    .rates table { table-layout: fixed; width: calc(200% - 7em); }
+  }
+  @media (max-width: 374px) {
+    .rates table { width: calc(300% - 14em); }
+  }
+</style>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "WebPage",
+  "name": "Whisper benchmarks: accuracy and CPU speed",
+  "url": "https://whisper-transcriber-suite.com/benchmarks/",
+  "inLanguage": "en"
+}
+</script>
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<header class="site-header plain-guide-header">
+  <div class="wrap header-row">
+    <a class="brand" href="/">Whisper Transcriber Suite</a>
+    <a class="btn btn-primary btn-sm" href="/#download">Download</a>
+  </div>
+</header>
+
+<main id="main" class="wrap plain-guide">
+  <nav class="crumbs" aria-label="Breadcrumb"><a href="/">Home</a> &rsaquo; Benchmarks</nav>
+  <article>
+    <h1>Whisper benchmarks: accuracy and CPU speed</h1>
+    <p class="plain-lede">We tested six local Whisper models in eight languages with Whisper Transcriber Suite. Each model heard the same five utterances per language from the Google FLEURS test split.</p>
+    <p><strong>What this test covers.</strong> This small sample of mostly clean read speech does not cover noise, conversation, accents or long recordings. A few errors can change the order of the models.</p>
+    <h2>Transcription accuracy</h2>
+    <p>Lower error rates are better. Word error rate (WER) counts edits per reference word. For Chinese and Japanese we used character error rate (CER), excluding spaces. Extra words can push WER above one.</p>
+    <p class="scroll-tip">Scroll the table sideways to compare all six models.</p>
+    <div class="table-wrap results rates" role="region" aria-label="Error rates by language and model" tabindex="0">
+      <table>
+        <caption>Error rates by language</caption>
+        <thead><tr><th scope="col">Language</th><th scope="col">Tiny</th><th scope="col">Base</th><th scope="col">Small</th><th scope="col">Medium</th><th scope="col">Large v3 Turbo</th><th scope="col">Large v3</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Persian (WER)</th><td>0.903</td><td>0.911</td><td>0.589</td><td>0.371</td><td>0.234</td><td>0.218</td></tr>
+          <tr><th scope="row">Arabic (WER)</th><td>0.475</td><td>0.394</td><td>0.232</td><td>0.111</td><td>0.101</td><td>0.101</td></tr>
+          <tr><th scope="row">Chinese (CER)</th><td>0.364</td><td>0.231</td><td>0.118</td><td>0.149</td><td>0.046</td><td>0.046</td></tr>
+          <tr><th scope="row">Japanese (CER)</th><td>0.400</td><td>0.280</td><td>0.152</td><td>0.116</td><td>0.084</td><td>0.064</td></tr>
+          <tr><th scope="row">Russian (WER)</th><td>0.205</td><td>0.159</td><td>0.045</td><td>0.034</td><td>0.000</td><td>0.011</td></tr>
+          <tr><th scope="row">Hindi (WER)</th><td>1.065</td><td>1.081</td><td>0.512</td><td>0.325</td><td>0.309</td><td>0.276</td></tr>
+          <tr><th scope="row">Spanish (WER)</th><td>0.160</td><td>0.115</td><td>0.046</td><td>0.031</td><td>0.015</td><td>0.015</td></tr>
+          <tr><th scope="row">Turkish (WER)</th><td>0.358</td><td>0.295</td><td>0.200</td><td>0.105</td><td>0.084</td><td>0.063</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>Large v3 Turbo and Large v3 differed by at most five errors in each language. Turbo decoded faster. Medium made more errors than Turbo in every language.</p>
+    <h2>CPU speed</h2>
+    <p>We timed decoding on a single 4-core, 8-thread desktop CPU with 16 GB RAM and no GPU. The median across languages includes warm-up and excludes model loading. Below one second of work per second of audio, decoding is faster than playback.</p>
+    <div class="table-wrap results" role="region" aria-label="CPU decoding times" tabindex="0">
+      <table>
+        <caption>CPU time by model</caption>
+        <thead><tr><th scope="col">Model</th><th scope="col">Seconds per second of audio</th><th scope="col">Estimate for one hour</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Tiny</th><td>0.10</td><td>6 min</td></tr>
+          <tr><th scope="row">Base</th><td>0.18</td><td>11 min</td></tr>
+          <tr><th scope="row">Small</th><td>0.46</td><td>28 min</td></tr>
+          <tr><th scope="row">Medium</th><td>1.27</td><td>1 h 16 min</td></tr>
+          <tr><th scope="row">Large v3 Turbo</th><td>1.41</td><td>1 h 25 min</td></tr>
+          <tr><th scope="row">Large v3</th><td>2.24</td><td>2 h 15 min</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>The hour estimates scale up the short samples. We did not time hour-long recordings. Your computer may take more or less time.</p>
+    <h2>How we measured</h2>
+    <p>We took the first five distinct sentences in each test archive. We set the language explicitly and ran the app’s faster-whisper backend with int8 computation. We normalized the reference and transcript the same way, then divided total insertions, deletions and substitutions by the total reference words or characters.</p>
+    <p>Traditional Chinese characters can count as errors against the Simplified Chinese reference. Results can vary between runs.</p>
+    <p>FLEURS by Conneau et al. (CC BY 4.0). <a href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/evaluations/benchmark-v1/README.md">Read the full method and per-language results on GitHub</a>.</p>
+  </article>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap footer-row">
+    <nav class="footer-nav" aria-label="Footer">
+      <a href="/">Home</a>
+      <a href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/LICENSE">License</a>
+      <a href="/llms.txt">llms.txt</a>
+    </nav>
+  </div>
+</footer>
+</body>
+</html>

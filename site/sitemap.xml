@@ -276,8 +276,12 @@
     </video:video>
   </url>
   <url>
+    <loc>https://whisper-transcriber-suite.com/benchmarks/</loc>
+    <lastmod>2026-12-21</lastmod>
+  </url>
+  <url>
     <loc>https://whisper-transcriber-suite.com/compare/</loc>
-    <lastmod>2026-12-17</lastmod>
+    <lastmod>2026-12-21</lastmod>
   </url>
   <url>
     <loc>https://whisper-transcriber-suite.com/transcript-editor/</loc>
@@ -423,7 +427,7 @@
     <xhtml:link rel="alternate" hreflang="bn" href="https://whisper-transcriber-suite.com/bn/features/"/>
     <xhtml:link rel="alternate" hreflang="fil" href="https://whisper-transcriber-suite.com/fil/features/"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://whisper-transcriber-suite.com/features/"/>
-    <lastmod>2026-12-19</lastmod>
+    <lastmod>2026-12-21</lastmod>
   </url>
   <!-- i18n:sitemap:start -->
   <url>
