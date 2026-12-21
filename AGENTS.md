@@ -115,6 +115,11 @@ Keep these in every clone; they protect users and release history.
   or merge sections, move content out of it or rewrite it wholesale without the maintainer's
   explicit approval in that session. Allowed without asking: the per-release badge above,
   correcting a statement that has become false, and adding facts about new features.
+- Files that search engines and AI assistants read (`site/llms.txt`, `site/llms-full.txt`,
+  `site/facts.json`, `site/sitemap.xml`, `site/robots.txt`, the JSON-LD in `site/` pages and
+  `README.md`) only get stronger: a change may add, correct or clarify, but must not drop a
+  fact, link, search term, section or structured-data property that is still true. Removing
+  one is allowed only when it became false or moved, and the commit body names what replaced it.
 - macOS: never build or dispatch a macOS artifact (the local `platform/macos/` pipeline or
   `gh workflow run macos-app.yml`) unless the result will be verified on a real macOS system (a
   real Mac or a supervised macOS VM); a passing CI smoke test alone does not count. Read
