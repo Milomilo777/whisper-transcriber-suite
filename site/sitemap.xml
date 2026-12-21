@@ -112,7 +112,7 @@
     <xhtml:link rel="alternate" hreflang="bn" href="https://whisper-transcriber-suite.com/bn/youtube-to-text/"/>
     <xhtml:link rel="alternate" hreflang="fil" href="https://whisper-transcriber-suite.com/fil/youtube-to-text/"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://whisper-transcriber-suite.com/youtube-to-text/"/>
-    <lastmod>2026-12-19</lastmod>
+    <lastmod>2026-12-21</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
@@ -161,7 +161,7 @@
     <xhtml:link rel="alternate" hreflang="bn" href="https://whisper-transcriber-suite.com/bn/video-to-srt/"/>
     <xhtml:link rel="alternate" hreflang="fil" href="https://whisper-transcriber-suite.com/fil/video-to-srt/"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://whisper-transcriber-suite.com/video-to-srt/"/>
-    <lastmod>2026-12-19</lastmod>
+    <lastmod>2026-12-21</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
@@ -210,7 +210,7 @@
     <xhtml:link rel="alternate" hreflang="bn" href="https://whisper-transcriber-suite.com/bn/speaker-labels/"/>
     <xhtml:link rel="alternate" hreflang="fil" href="https://whisper-transcriber-suite.com/fil/speaker-labels/"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://whisper-transcriber-suite.com/speaker-labels/"/>
-    <lastmod>2026-12-19</lastmod>
+    <lastmod>2026-12-21</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
@@ -259,7 +259,7 @@
     <xhtml:link rel="alternate" hreflang="bn" href="https://whisper-transcriber-suite.com/bn/try/"/>
     <xhtml:link rel="alternate" hreflang="fil" href="https://whisper-transcriber-suite.com/fil/try/"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://whisper-transcriber-suite.com/try/"/>
-    <lastmod>2026-12-19</lastmod>
+    <lastmod>2026-12-21</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
@@ -356,6 +356,7 @@
   </url>
   <url>
     <loc>https://whisper-transcriber-suite.com/about/</loc>
+    <lastmod>2026-12-21</lastmod>
   </url>
   <url>
     <loc>https://whisper-transcriber-suite.com/privacy/</loc>
