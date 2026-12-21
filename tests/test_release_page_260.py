@@ -9,6 +9,7 @@ from tools.check_release_page import ROOT, RELEASE, check_release_artifacts
 
 
 NOTES = (ROOT / "docs/releases/2.6.0.md").read_text(encoding="utf-8")
+RAW = "https://raw.githubusercontent.com/Milomilo777/whisper-transcriber-suite/master/"
 
 
 def test_notes_fit_the_update_bar():
@@ -54,6 +55,13 @@ def test_download_cells_stay_compact():
     assert "need macOS" not in NOTES
     terminal = NOTES.split("<details><summary>Or update from Terminal</summary>", 1)[1]
     assert terminal.index("```bash") < terminal.index("</details>")
+
+
+def test_one_screenshot_at_the_end_and_no_promo_svg():
+    images = re.findall(r'<img src="([^"]+)"', NOTES)
+    assert images == [f"{RAW}docs/img/screenshot-macos.png"]
+    assert NOTES.rstrip().endswith("</p>") and NOTES.rindex("<img") > NOTES.index("## Thank you")
+    assert "docs/img/" not in NOTES.replace(images[0], "")
 
 
 def test_mac_install_command_keeps_the_verified_upgrade_steps():
