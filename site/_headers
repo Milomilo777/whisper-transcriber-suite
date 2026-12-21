@@ -36,17 +36,17 @@
 
 
 /assets/*
-  Cache-Control: public, max-age=3600
+  Cache-Control: public, max-age=14400, stale-while-revalidate=300
 
 /assets/fonts/*
   ! Cache-Control
-  Cache-Control: public, max-age=604800, immutable
+  Cache-Control: public, max-age=604800, stale-while-revalidate=300
 
 /js/*
   Cache-Control: public, max-age=3600
 
 /styles.css
-  Cache-Control: public, max-age=86400
+  Cache-Control: public, max-age=3600
 
 /robots.txt
   Cache-Control: public, max-age=3600
