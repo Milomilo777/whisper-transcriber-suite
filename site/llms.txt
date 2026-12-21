@@ -146,6 +146,7 @@ The website, including the three guides and the in-browser page, is also publish
 - Author: translation-robot.
 
 ## Contact
+- [About Whisper Transcriber Suite](https://whisper-transcriber-suite.com/about/). Who maintains the app, how to get help, cost and licence.
 - Website: https://whisper-transcriber-suite.com
 - GitHub: https://github.com/Milomilo777/whisper-transcriber-suite
 - Issues / support: https://github.com/Milomilo777/whisper-transcriber-suite/issues
