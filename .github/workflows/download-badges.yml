@@ -2,7 +2,8 @@ name: Download badges
 
 on:
   schedule:
-    - cron: "23 */2 * * *"
+    - cron: "23 0 * * *"
+    - cron: "23 2-22/2 * * *"
   release:
     types: [published, created, edited]
   workflow_dispatch:
@@ -31,6 +32,7 @@ jobs:
           python-version: "3.12"
       - name: Refresh the download badges on master
         env:
+          SCHEDULE: ${{ github.event.schedule }}
           GITHUB_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
@@ -39,14 +41,28 @@ jobs:
             exit 1
           fi
 
-          python tools/download_badges.py "$GITHUB_REPOSITORY" docs/badges
-          outside=$(git status --porcelain --untracked-files=all --no-renames -- . ':(exclude,top,glob)docs/badges/*.svg')
+          # Allow only tracked home pages that already carry a download label.
+          homes=$(git grep --cached -l -F 'data-auto="downloads"' -- site/index.html ':(top,glob)site/*/index.html')
+          paths=(':(top,glob)docs/badges/*.svg')
+          exclusions=(':(exclude,top,glob)docs/badges/*.svg')
+          while IFS= read -r home; do
+            paths+=(":(top,literal)$home")
+            exclusions+=(":(exclude,top,literal)$home")
+          done <<< "$homes"
+
+          python -B tools/download_badges.py "$GITHUB_REPOSITORY" docs/badges --site site
+          outside=$(git status --porcelain --untracked-files=all --no-renames -- . "${exclusions[@]}")
           if [[ -n "$outside" ]]; then
-            echo 'Refusing to publish changes outside docs/badges/*.svg.' >&2
+            echo 'Refusing to publish changes outside docs/badges/*.svg and site home pages.' >&2
             exit 1
           fi
-          git add -- ':(top,glob)docs/badges/*.svg'
-          if git diff --cached --quiet; then
+          git add -- "${paths[@]}"
+          message='[skip ci] Refresh download badges and site counts'
+          # A delayed run still belongs to its scheduled slot. Publish earlier
+          # skipped updates even if the count hasn't changed since the last run.
+          if [[ "$GITHUB_EVENT_NAME" == schedule && "$SCHEDULE" == '23 0 * * *' ]]; then
+            message='Refresh download badges and site counts'
+          elif git diff --cached --quiet; then
             exit 0
           fi
 
@@ -54,7 +70,7 @@ jobs:
           export GIT_AUTHOR_EMAIL='41898282+github-actions[bot]@users.noreply.github.com'
           export GIT_COMMITTER_NAME="$GIT_AUTHOR_NAME" GIT_COMMITTER_EMAIL="$GIT_AUTHOR_EMAIL"
           base=$(git rev-parse HEAD)
-          git commit -m '[skip ci] Refresh download badges'
+          git commit --allow-empty -m "$message" -m 'Keep site downloads in sync with the published release totals.'
 
           for attempt in 1 2 3; do
             if git push origin HEAD:refs/heads/master; then

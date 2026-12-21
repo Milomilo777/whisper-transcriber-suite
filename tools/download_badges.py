@@ -1,4 +1,4 @@
-"""Generate static release download badges from the GitHub REST API."""
+"""Refresh download badges and optional website counters from the GitHub REST API."""
 from __future__ import annotations
 
 import argparse
@@ -84,7 +84,8 @@ def release_counts(repository: str, token: str) -> dict[str, int]:
         visited.add(url)
         request = Request(url, headers={"Accept": "application/vnd.github+json"})
         # Do not send credentials along with an automatic redirect.
-        request.add_unredirected_header("Authorization", f"Bearer {token}")
+        if token:
+            request.add_unredirected_header("Authorization", f"Bearer {token}")
         with urlopen(request, timeout=30) as response:
             page = json.load(response)
             next_link = NEXT_LINK.search(response.headers.get("Link", ""))
@@ -118,8 +119,51 @@ def release_counts(repository: str, token: str) -> dict[str, int]:
     return dict.fromkeys(drafts, 0) | published
 
 
+def download_total(counts: dict[str, int]) -> int:
+    return sum(counts.values())
+
+
+def downloads_label(n: int) -> str:
+    """Show a lower bound in whole hundreds once the total reaches 100."""
+    return str(n) if n < 100 else f"{n // 100 * 100:,}+"
+
+
+COUNT = re.compile(r'("userInteractionCount": )[0-9]+(?=\s*[,}]|\s*$)', re.M)
+LABEL = re.compile(r'(<strong data-auto="downloads">)[0-9][0-9,]*\+?(?=</strong>)')
+
+
+def with_downloads(html: str, total: int, *, strict: bool = True) -> str:
+    """Replace just the two values. Partial templates may omit either marker."""
+    for pattern, value in ((COUNT, str(total)), (LABEL, downloads_label(total))):
+        html, matches = pattern.subn(lambda m: m[1] + value, html)
+        if strict and matches != 1:
+            raise ValueError(f"Expected one {pattern.pattern} match, found {matches}")
+    return html
+
+
+def home_changes(site: Path, total: int) -> dict[Path, bytes]:
+    """Validate the whole language set before writing anything, including badges."""
+    if __package__:
+        from .make_i18n_readmes import LANGS
+    else:
+        from make_i18n_readmes import LANGS
+    changes = {}
+    for code, _ in LANGS:
+        path = (site if code == "en" else site / code.lower()) / "index.html"
+        if site.is_symlink() or path.parent.is_symlink() or path.is_symlink():
+            raise ValueError(f"Refusing a symlink in {path}")
+        old = path.read_bytes()
+        try:
+            new = with_downloads(old.decode("utf-8"), total).encode("utf-8")
+        except ValueError as exc:
+            raise ValueError(f"{path}: {exc}") from exc
+        if old != new:
+            changes[path] = new
+    return changes
+
+
 def badge_files(counts: dict[str, int]) -> dict[str, bytes]:
-    total = format_count(sum(counts.values()))
+    total = format_count(download_total(counts))
     files = {"total.svg": render_badge("downloads", total, TEAL),
              "total-all-versions.svg": render_badge("all versions", total, TEAL)}
     filenames = set(files)
@@ -153,18 +197,24 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("repository", help="GitHub OWNER/REPO")
     parser.add_argument("output", type=Path, help="directory for generated SVG files")
+    parser.add_argument("--site", type=Path, help="also update all home pages under this directory")
     args = parser.parse_args(argv)
     token = os.environ.get("GITHUB_TOKEN")
     if not token:
         print("GITHUB_TOKEN is required to read draft releases", file=sys.stderr)
         return 1
     try:
-        files = badge_files(release_counts(args.repository, token))
+        counts = release_counts(args.repository, token)
+        total = download_total(counts)
+        files = badge_files(counts)
+        changes = home_changes(args.site, total) if args.site else {}
         write_badges(args.output, files)
+        for path, data in changes.items():
+            path.write_bytes(data)
     except (OSError, ValueError, KeyError, TypeError) as exc:
         print(f"Download badges: {exc}", file=sys.stderr)
         return 1
-    print(f"Generated {len(files)} download badges")
+    print(f"{total} downloads, generated {len(files)} badges, updated {len(changes)} home pages")
     return 0
 
 

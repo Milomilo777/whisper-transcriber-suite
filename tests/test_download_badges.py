@@ -2,6 +2,8 @@ from __future__ import annotations
 
 import io
 import json
+import os
+from pathlib import Path
 from urllib.error import HTTPError
 import xml.etree.ElementTree as ET
 
@@ -125,3 +127,76 @@ def test_published_release_takes_priority_over_draft_with_same_tag(monkeypatch):
     fake_api(monkeypatch, ([release("v2.0.0", 8), release("v2.0.0", draft=True),
                            release("", draft=True), release("v3.0.0", draft=True)], ""))
     assert badges.release_counts(REPO, "token") == {"v2.0.0": 8, "v3.0.0": 0}
+
+
+def sample_home(total="42", label="42"):
+    return ('\ufeff<p lang="fa">می‌خواهم العربية 中文 ไทย Tiếng Việt</p>\r\n'
+            f'"userInteractionCount": {total}\n'
+            f'<strong data-auto="downloads">{label}</strong> downloads\r\n').encode()
+
+
+def make_homes(site):
+    source = Path(__file__).resolve().parents[1] / "site"
+    homes = [site / p.relative_to(source) for p in source.rglob("index.html")
+             if b'data-auto="downloads"' in p.read_bytes()]
+    assert len(homes) == 42
+    for home in homes:
+        home.parent.mkdir(parents=True, exist_ok=True)
+        home.write_bytes(sample_home())
+    return homes
+
+
+def test_all_homes_share_one_badge_snapshot(monkeypatch, tmp_path):
+    site = tmp_path / "site"
+    homes = make_homes(site)
+    guide = site / "try/index.html"
+    guide.parent.mkdir()
+    guide.write_bytes(b"guide")
+    output = tmp_path / "badges"
+    args = [REPO, str(output), "--site", str(site)]
+    page = [release("v1", 26900, 99), release("v2", 9000, draft=True)]
+    for attempt in range(2):
+        calls = fake_api(monkeypatch, (page, ""))
+        assert badges.main(args) == 0
+        assert len(calls) == 1
+        assert (output / "total.svg").read_bytes() == badges.render_badge("downloads", "27k", badges.TEAL)
+        assert guide.read_bytes() == b"guide"
+        assert all(p.read_bytes() == sample_home("26999", "26,900+") for p in homes)
+        if attempt == 0:
+            for p in homes:
+                os.utime(p, (1000000000, 1000000000))
+        else:
+            assert all(p.stat().st_mtime == 1000000000 for p in homes)
+
+
+@pytest.mark.parametrize("marker", [b'userInteractionCount', b'data-auto="downloads"', b'duplicate', b'missing'])
+def test_bad_home_stops_refresh_before_writing(monkeypatch, tmp_path, marker):
+    site = tmp_path / "site"
+    homes = make_homes(site)
+    broken = site / "fil/index.html"
+    if marker == b'missing':
+        broken.unlink()
+    elif marker == b'duplicate':
+        broken.write_bytes(sample_home() * 2)
+    else:
+        broken.write_bytes(sample_home().replace(marker, b"absent"))
+    fake_api(monkeypatch, ([release("v1", 100)], ""))
+    output = tmp_path / "badges"
+    assert badges.main([REPO, str(output), "--site", str(site)]) == 1
+    assert not output.exists()
+    assert all(p.read_bytes() == sample_home() for p in homes if p != broken)
+
+
+@pytest.mark.parametrize("part", ["site", "fa", "index.html"])
+def test_refuse_linked_homes(tmp_path, monkeypatch, part):
+    site = tmp_path / "site"
+    make_homes(site)
+    link = {"site": site, "fa": site / "fa", "index.html": site / "fa/index.html"}[part]
+    monkeypatch.setattr(Path, "is_symlink", lambda path: path == link)
+    with pytest.raises(ValueError, match="symlink"):
+        badges.home_changes(site, 999)
+
+
+@pytest.mark.parametrize("total,label", [(0, "0"), (99, "99"), (100, "100+"), (1234567890, "1,234,567,800+")])
+def test_label_boundaries(total, label):
+    assert badges.downloads_label(total) == label

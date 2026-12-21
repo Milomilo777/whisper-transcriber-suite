@@ -79,7 +79,8 @@ Once the release draft has its tag, run **Download badges** from `master`
 in GitHub Actions. Draft creation and edits do not trigger GitHub Actions. Wait for
 the run to succeed and verify the two release image URLs and the new README badge
 before publishing the release or merging the README link. Draft badges initially
-show zero downloads. The workflow commits updates under `docs/badges/` on `master`.
+show zero downloads. The workflow updates `docs/badges/` and the download counts on the
+`site/` home pages together on `master`.
 Rebase onto the latest `origin/master` before pushing release changes.
 
 For a historical release with inline Shields or legacy branch badge images, pass its UTF-8 body

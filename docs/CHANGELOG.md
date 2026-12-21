@@ -22,6 +22,8 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 ### Fixed
 
+- The website now refreshes its download count daily from the same release totals as the README badge.
+
 - The local server now accepts chunked audio uploads from Open WebUI and other clients.
 - Long transcriptions keep their processed audio when another window cleans up old files.
 - Cancelling microphone startup leaves a changed recording file intact.
