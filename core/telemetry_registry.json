@@ -215,6 +215,7 @@
         "core.tts_job",
         "core.tts_kokoro",
         "core.tts_plan",
+        "core.tts_tinyava",
         "core.updates",
         "core.vad_window",
         "core.verified_download",
