@@ -35,16 +35,25 @@ def test_notes_link_the_four_release_builds():
         assert "Released " not in NOTES
         assert all(row.count("|") == 3 for row in rows)
     else:
-        released = re.search(r"^Released (\d{4}-\d{2}-\d{2})\.$", NOTES, re.M)
-        assert released
-        date.fromisoformat(released[1])
+        # GitHub shows the publication date beside the title, so the final body carries no "Released" line.
+        assert "Released " not in NOTES
         changelog = (ROOT / "docs/CHANGELOG.md").read_text(encoding="utf-8")
         section = changelog.split("## [2.6.0] - ", 1)[1].split("\n## [", 1)[0]
-        assert section.splitlines()[0] == released[1]
+        assert date.fromisoformat(section.splitlines()[0]) == date(2026, 12, 16)
         fixed = section.split("### Fixed\n", 1)[1].split("\n### ", 1)[0]
         count = len(re.findall(r"^- ", fixed, re.M))
         assert f"## 🐞 {count} bugs fixed\n" in NOTES
         check_release_artifacts(NOTES)
+
+
+def test_download_cells_stay_compact():
+    rows = [line for line in NOTES.splitlines() if line.startswith("| [")]
+    cells = [[part.strip() for part in row.strip("|").split("|")][1] for row in rows]
+    assert cells[2:] == ["Apple-silicon Mac 14+ ¹", "Intel Mac 12+"]
+    assert all(len(cell.replace("*", "").split()) <= 5 for cell in cells)
+    assert "need macOS" not in NOTES
+    terminal = NOTES.split("<details><summary>Or update from Terminal</summary>", 1)[1]
+    assert terminal.index("```bash") < terminal.index("</details>")
 
 
 def test_mac_install_command_keeps_the_verified_upgrade_steps():
