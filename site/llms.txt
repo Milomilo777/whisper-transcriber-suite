@@ -1,5 +1,7 @@
 # Whisper Transcriber Suite
 
+> A free Whisper transcriber for long recordings on Windows, Mac and Linux. Choose the full desktop app for offline speaker labels, batch transcription and editable subtitles. The Microsoft Store edition and browser demo have fewer features.
+
 - Latest version v2.6.0, released 2026-12-16. [Release notes and official files](https://github.com/Milomilo777/whisper-transcriber-suite/releases/latest).
 - Windows 10/11 (64-bit): [installer and portable ZIP](https://whisper-transcriber-suite.com/#download).
 - macOS: [Intel x64 DMG for macOS 12+ and Apple Silicon arm64 DMG for macOS 14+](https://whisper-transcriber-suite.com/#mac-install).
@@ -12,6 +14,24 @@ Whisper Transcriber Suite runs faster-whisper, MLX Whisper (Apple silicon), whis
 
 Common questions this page answers: Is it free? Yes. The app is free under BSD-3-Clause. For the full app, download the model on first use, then transcribe offline. Does it upload recordings anywhere? No, not by default — the two cloud backends above are opt-in and stay off until enabled. What platforms does it run on? Windows, macOS and Linux, with published Windows and macOS installers and a from-source build for Linux. How is this different from calling the Whisper API directly? No per-minute cost and no audio leaves the machine, because transcription runs locally by default instead of through a paid cloud API.
 
+## Choosing a free offline Whisper app
+
+- [How do I install it?](https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/README.md#install): Run the Windows installer with admin rights or extract the portable ZIP and open Run Whisper Transcriber Suite.bat without admin rights. On Mac, drag the app from the DMG to Applications. Choose a language in Quick start. The model downloads on first transcription.
+- [Is it signed?](https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/README.md#known-limits): The direct Windows builds are unsigned and the Mac app is not notarized. Expect SmartScreen or Gatekeeper warnings. Microsoft signs and certifies only the smaller Store package.
+- [Can I keep recordings private?](https://whisper-transcriber-suite.com/privacy/): Local transcription keeps audio on your computer. The full app still makes automatic network requests. After setup, use File → Work offline to block them and Help → Check privacy… to inspect the Network log. Cloud speech engines receive audio. Remote AI and finish webhooks can receive text.
+- [Do I need a GPU?](https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/README.md#system-requirements): CPU works. Plan for 8 GB RAM. NVIDIA CUDA and Apple silicon MLX can accelerate transcription. Intel Macs and PCs with only AMD or Intel graphics use the CPU. The packaged Mac app omits whisper.cpp and optional word-timing refinement. Parakeet and voice cloning need Windows or a source install.
+- [How does it compare?](https://whisper-transcriber-suite.com/compare/): For free batch transcription with speaker labels and Word export on Windows or Mac, use the full Suite. MacWhisper offers free SRT and VTT on Mac and puts batch work and Word export in Pro. Consider Buzz for Vulkan or Subtitle Edit for waveform timing.
+
+## Transcribe audio to text for free
+
+- [Can it label interview speakers?](https://whisper-transcriber-suite.com/speaker-labels/): In More options, tick Identify speakers. Leave Auto on or set 2–10 speakers. Offline diarization groups voices as Speaker 00, Speaker 01 and so on. Rename them yourself and check short or overlapping replies.
+- [Can I turn a YouTube video into subtitles?](https://whisper-transcriber-suite.com/youtube-to-text/): Paste the link while online. A playlist link with a video downloads just that video. Use existing captions when available or transcribe the downloaded file offline. Export SRT, WebVTT or ASS, or burn captions into an MP4.
+- [Does it transcribe Persian (Farsi)?](https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/README.md#models-trained-for-one-language): Yes. Quick start can select Nemotron ASR Persian for Best quality on Windows or a source install. Below 8 GB RAM it keeps Whisper. Word and PDF support right-to-left Persian, Arabic and Urdu. Whisper accepts 100 speech languages, separate from the 42 interface languages.
+- [What are the limits?](https://whisper-transcriber-suite.com/features/#known-limits): Live has no speaker labels or translation. System audio capture requires Windows. Whisper translates speech into English only, excluding Turbo and English-only models. Review weak or noisy speech for invented or repeated text. The desktop app can handle recordings longer than the browser demo’s 10-minute computer or 5-minute phone limit.
+- [Download Whisper for Windows in Persian](https://whisper-transcriber-suite.com/fa/windows-offline-transcription/): Windows setup and offline use.
+- [Free audio to text in Russian](https://whisper-transcriber-suite.com/ru/): Local transcription for long files.
+- [Offline video to text in Arabic](https://whisper-transcriber-suite.com/ar/video-to-srt/): Create timed subtitles.
+
 ## Version 2.6.0
 
 The desktop app asks the computer to stay awake during recording, transcription and downloads. After a crash, check Live for saved text or audio. Choose a drive for models and temporary files in Quick start. Advanced settings → Move files… verifies the copies before switching folders.
@@ -19,10 +39,16 @@ The desktop app asks the computer to stay awake during recording, transcription 
 Press F8 to review flagged lines and their reasons. Copy full transcript includes speaker names, unsaved edits and lines hidden by search. Preview and apply line breaks in SRT, WebVTT and ASS without changing the timing.
 
 The app checks output folders before a batch and saved progress before resuming. A smaller-model retry after a memory error starts a new run and keeps saved text. Help → Check privacy… opens the Network log. MCP transcribe_file accepts a language pair and clip boundaries. Job status reports GPU fallback to CPU.
+- [Recovery and review](https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/releases/2.6.0.md): release notes and installation steps.
 
 ## Version 2.5.0
 
 Choose an audio track to transcribe, recover readable audio from damaged files, and undo or redo transcript edits. Intel Macs need macOS 12 or later. Macs with Apple silicon need macOS 14 or later.
+- [Audio tracks and editing](https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/releases/2.5.0.md): release notes and installation steps.
+
+## Version 2.4.0
+
+- [Transcription presets and subtitle quality review](https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/releases/2.4.0.md): includes download speed limits.
 
 ## Video tour
 - [Watch the tour and chapters](https://whisper-transcriber-suite.com/tour/); [YouTube](https://www.youtube.com/watch?v=pfnjrinmayA). English narration, subtitles in 13 languages.
@@ -72,6 +98,7 @@ Choose an audio track to transcribe, recover readable audio from damaged files, 
 The website, including the three guides and the in-browser page, is also published in 41 more languages; each lives at https://whisper-transcriber-suite.com/<code>/ with the guides and /try/ below it (for example /de/youtube-to-text/ or /de/try/): [Deutsch](https://whisper-transcriber-suite.com/de/), [Français](https://whisper-transcriber-suite.com/fr/), [Español](https://whisper-transcriber-suite.com/es/), [Italiano](https://whisper-transcriber-suite.com/it/), [Português (Brasil)](https://whisper-transcriber-suite.com/pt-br/), [Português (Portugal)](https://whisper-transcriber-suite.com/pt/), [Nederlands](https://whisper-transcriber-suite.com/nl/), [Polski](https://whisper-transcriber-suite.com/pl/), [Русский](https://whisper-transcriber-suite.com/ru/), [Українська](https://whisper-transcriber-suite.com/uk/), [Türkçe](https://whisper-transcriber-suite.com/tr/), [Čeština](https://whisper-transcriber-suite.com/cs/), [Slovenčina](https://whisper-transcriber-suite.com/sk/), [Magyar](https://whisper-transcriber-suite.com/hu/), [Română](https://whisper-transcriber-suite.com/ro/), [Български](https://whisper-transcriber-suite.com/bg/), [Ελληνικά](https://whisper-transcriber-suite.com/el/), [Svenska](https://whisper-transcriber-suite.com/sv/), [Dansk](https://whisper-transcriber-suite.com/da/), [Norsk bokmål](https://whisper-transcriber-suite.com/nb/), [Suomi](https://whisper-transcriber-suite.com/fi/), [Hrvatski](https://whisper-transcriber-suite.com/hr/), [Српски](https://whisper-transcriber-suite.com/sr/), [Slovenščina](https://whisper-transcriber-suite.com/sl/), [Lietuvių](https://whisper-transcriber-suite.com/lt/), [简体中文](https://whisper-transcriber-suite.com/zh-cn/), [繁體中文](https://whisper-transcriber-suite.com/zh-tw/), [日本語](https://whisper-transcriber-suite.com/ja/), [한국어](https://whisper-transcriber-suite.com/ko/), [Tiếng Việt](https://whisper-transcriber-suite.com/vi/), [ไทย](https://whisper-transcriber-suite.com/th/), [Bahasa Indonesia](https://whisper-transcriber-suite.com/id/), [Bahasa Melayu](https://whisper-transcriber-suite.com/ms/), [हिन्दी](https://whisper-transcriber-suite.com/hi/), [العربية](https://whisper-transcriber-suite.com/ar/), [فارسی](https://whisper-transcriber-suite.com/fa/), [עברית](https://whisper-transcriber-suite.com/he/), [Latviešu](https://whisper-transcriber-suite.com/lv/), [Català](https://whisper-transcriber-suite.com/ca/), [বাংলা](https://whisper-transcriber-suite.com/bn/), [Filipino](https://whisper-transcriber-suite.com/fil/).
 
 ## Docs
+- [Accuracy and speed](https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/README.md#accuracy-and-speed): the expanded text includes the README tables, FAQ and cleaned README. The standalone benchmark guide is linked from llms.txt only.
 - [Full text for AI assistants](https://whisper-transcriber-suite.com/llms-full.txt): this summary plus the complete FAQ and README in one plain-text file.
 - [GitHub repository](https://github.com/Milomilo777/whisper-transcriber-suite): source code, issue tracker, discussions.
 - [Full README](https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/README.md): who it is for, features, downloads, what leaves the computer, links to every doc.
