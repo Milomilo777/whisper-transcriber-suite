@@ -114,7 +114,7 @@ There is also a free edition for Windows in the [Microsoft Store](https://apps.m
 <details>
 <summary>Package details and downloads by version</summary>
 
-The 2.5.0 Intel package requires macOS 12 or later. Earlier releases retain their stated compatibility requirements.
+The 2.6.0 Intel package requires macOS 12 or later. Earlier releases retain their stated compatibility requirements.
 
 <div align="center">
 <img src="docs/img/promo-release.svg" alt="The words Sound in become a timed transcript of two speakers, saved as SRT, DOCX and PDF, with no account and no upload." width="80%">
@@ -133,8 +133,8 @@ notarized, so SmartScreen and Gatekeeper warn on first launch;
 [docs/INSTALL.md](docs/INSTALL.md) shows what to click. To update, run the
 newer installer over the old one; settings are kept.
 
-For version 2.3.1 the Windows installer is about 250 MB, the Portable ZIP about 380 MB and the Mac files about
-290 MB (Apple silicon) and 350 MB (Intel). The Apple-silicon `.dmg` is built and tested on GitHub's
+For version 2.6.0 the Windows installer is about 240 MB, the Portable ZIP about 360 MB and the Mac files about
+280 MB (Apple silicon) and 305 MB (Intel). The Apple-silicon `.dmg` is built and tested on GitHub's
 Apple-silicon machines, not yet by hand on a real Apple-silicon Mac; if it does not start, the Intel `.dmg`
 runs through Rosetta.
 
