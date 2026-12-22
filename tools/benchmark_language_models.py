@@ -191,7 +191,7 @@ def measure(backend, lang: str, clips: list[Clip], anchors: list[tuple[float, fl
     # Repeat the same five-clip block twice more. Accuracy always uses pass one.
     sample = clips[:5]
     length = sum(bm.audio_seconds(wav) for _, wav, _ in sample)
-    times = [sum(elapsed[:5])]
+    times: list[float] = [sum(elapsed[:5])]
     for _ in range(2):
         times.append(sum(decode(wav)[1] for _, wav, _ in sample))
     rtf = statistics.median(times) / length
