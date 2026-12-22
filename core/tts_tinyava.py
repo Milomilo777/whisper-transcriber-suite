@@ -9,7 +9,6 @@ from __future__ import annotations
 import hashlib
 import json
 import logging
-import os
 import re
 import tempfile
 import threading
@@ -147,7 +146,9 @@ def download(progress_cb: Callable[[int, int], None] | None = None,
                 _check_cancel(cancel_event)
                 if received != size or sha.hexdigest() != digest:
                     raise ValueError(f"Failed to verify tiny-ava file: {name}")
-                os.replace(part, target)
+                from .verified_download import replace_with_retry
+
+                replace_with_retry(part, target, check_cancel=lambda: _check_cancel(cancel_event))
             done += size
     return root
 

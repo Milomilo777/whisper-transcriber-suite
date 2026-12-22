@@ -247,6 +247,7 @@ Errors use OpenAI's envelope:
 | 413 | upload larger than the cap |
 | 500 | transcription failed or was cancelled |
 | 503 | job queue full, or the server is shutting down |
+| 507 | the server's disk is full; `POST /api/jobs` answers the same way |
 
 The `401` for a **GET** route (for example `/v1/models` without a token) uses
 the plain `{"error": "auth required"}` shape of the job API instead.
@@ -408,7 +409,10 @@ set, except `GET /` (the page itself).
 
 `status` is one of `queued`, `downloading`, `running`, `finished`, `error`,
 `cancelled`. Cancel, pause and resume answer 404 `no such active job` for a
-job that already ended. A job's `error` names files by their file name only,
+job that already ended. A paused job that is still `queued` keeps its place in
+the queue while the jobs behind it run; once resumed it starts before them.
+Pausing the job that is `running` or `downloading` holds the queue, because the
+server works on one job at a time. A job's `error` names files by their file name only,
 never by their full path on the server.
 
 `/api/health` also reports the queue, so a client can wait before it submits:

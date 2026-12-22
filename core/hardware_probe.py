@@ -42,7 +42,9 @@ def _command(operation: str, result: Path) -> list[str]:
     root = str(Path(__file__).resolve().parents[1])
     bootstrap = ("import sys;sys.path.insert(0,sys.argv.pop(1));"
                  "from core.hardware_probe import worker_main;worker_main()")
-    return [sys.executable, "-u", "-c", bootstrap, root, *args]
+    from ._proc import python_command
+
+    return [*python_command(), "-u", "-c", bootstrap, root, *args]
 
 
 def _run_command(

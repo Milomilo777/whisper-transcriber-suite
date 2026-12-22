@@ -38,9 +38,10 @@ from typing import Callable
 from . import offline
 from ._gc_import_guard import gc_disabled_import
 from ._liveness_tick import liveness_tick
+from ._proc import python_command
 from .config import user_cache_dir
 from .storage import cache_root, ensure_directory
-from .paths import audio_cache_key, audio_input_guard, remove_idle_audio, retain_audio, truncated_wave
+from .paths import audio_cache_key, audio_input_guard, bundled_binary, remove_idle_audio, retain_audio, truncated_wave
 
 logger = logging.getLogger(__name__)
 
@@ -357,7 +358,14 @@ def _separate_vocals_inner(
                 )
                 os.close(fd)
                 shutil.copyfile(str(found), staging)
-                os.replace(staging, str(cached))
+                try:
+                    os.replace(staging, str(cached))
+                except PermissionError:
+                    if key and _cache_hit(cached):
+                        raise  # a reader holds the winning render: used below
+                    from .verified_download import replace_with_retry
+
+                    replace_with_retry(Path(staging), cached)
                 staging = None
             except OSError as e:
                 if key and _cache_hit(cached) and key == _cache_key(audio_path, model):
@@ -430,7 +438,7 @@ def _run_demucs_cli(
         # sys.executable, not bare "python": the frozen/embed build has no
         # "python" on PATH, so the bare name raised FileNotFoundError and
         # silently killed vocal separation.
-        sys.executable, "-m", "demucs",
+        *python_command(), "-m", "demucs",
         "--two-stems", "vocals",
         "-n", model,
         "-o", str(out_dir),
@@ -452,13 +460,17 @@ def _run_demucs_cli(
     from .storage import selected_root
 
     root = selected_root()
-    offline_now = offline.is_offline()
-    if root is not None or offline_now:
-        env = offline.child_env(os.environ)
-        if root is not None:
-            env.setdefault("TORCH_HOME", str(root / "torch"))
-        kwargs["env"] = env
-        if offline_now and log:
+    env = offline.child_env(os.environ)
+    if root is not None:
+        env.setdefault("TORCH_HOME", str(root / "torch"))
+    # Demucs reads every file through a bare "ffmpeg" and "ffprobe": give it the
+    # app's own, which are not on PATH, before any other copy there.
+    ffmpeg = bundled_binary("ffmpeg")
+    if os.path.isabs(ffmpeg):
+        env["PATH"] = os.pathsep.join(p for p in (os.path.dirname(ffmpeg), env.get("PATH")) if p)
+    kwargs["env"] = env
+    if offline.is_offline():
+        if log:
             log("Offline mode is on: Demucs uses only weights already on this computer.")
     # The demucs CLI emits its own progress bar to stderr but we
     # capture stderr (PIPE) so the worker stdout sees nothing until

@@ -6284,7 +6284,7 @@ class App(tk.Tk):
                     )
                     for queued, row_id in zip(batch, ids):
                         queued.waiting_history_id = queued.history_id = row_id
-                except sqlite3.Error as exc:
+                except (sqlite3.Error, UnicodeEncodeError) as exc:
                     self.log(f"Waiting files cannot be recovered after a restart: {exc}")
             self.pb["value"] = 0
             self.nb.select(self.t2)

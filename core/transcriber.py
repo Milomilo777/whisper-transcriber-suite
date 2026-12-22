@@ -52,7 +52,8 @@ from . import vad_window as _vad_window
 from ._proc import new_session_kwargs
 from .config import effective_word_timestamps, load_config
 from .model_manager import DownloadCancelled, ensure_model
-from .paths import audio_input_guard, bundled_binary, render_filename_template as _render_filename_template
+from .paths import (audio_input_guard, bundled_binary, name_excess,
+                    render_filename_template as _render_filename_template, shorten_stem)
 from .task import TranscriptionTask, task_output_stem
 from .writers import (
     FORMAT_EXTENSIONS,
@@ -396,8 +397,11 @@ def _load_whisper_model_self_healing(
     # large model would briefly be held twice.
     model = None
     gc.collect()
+    from .hardware import cuda_load_failure_reason, cuda_refused_compute_type
+    if cuda_refused_compute_type(error, req_compute):
+        logger.warning("The GPU refused %s (%s); trying int8 on it.", req_compute, error)
+        return _load_whisper_model_self_healing(model_path, req_device, "int8", status_cb)
     cpu_device, cpu_compute = _CPU_FALLBACK
-    from .hardware import cuda_load_failure_reason
     reason = cuda_load_failure_reason(error)
     logger.warning(
         "CUDA model load failed (%s); downgrading to %s/%s. %s",
@@ -2112,8 +2116,10 @@ def _smtv_output_path(base: str, lang: str) -> str:
         label = label.replace(bad, "")
     label = label.strip() or "..."
     # en-dash (U+2013) matches the template title exactly.
-    filename = f"{stem} -Transcription in {label} – Translation in English.docx"
-    return os.path.join(directory, filename) if directory else filename
+    suffix = f" -Transcription in {label} – Translation in English.docx"
+    # A long source name leaves no room for the fixed ending; the ending stays whole.
+    stem = shorten_stem(stem + ".docx", name_excess(os.path.join(directory, stem + suffix))).removesuffix(".docx")
+    return os.path.join(directory, stem + suffix) if directory else stem + suffix
 
 
 class _WrittenOutputs(list[str]):
@@ -2144,7 +2150,7 @@ def _is_output_destination_error(error: BaseException | None) -> bool:
                         errno.ETIMEDOUT}
         # A disconnected Windows share can surface as a generic EINVAL.
         or getattr(error, "winerror", None) in {
-            2, 3, 5, 19, 39, 53, 59, 64, 67, 112, 121, 183, 206, 1201, 1231, 1232, 1236, 2250,
+            2, 3, 5, 19, 39, 53, 59, 64, 67, 112, 121, 123, 183, 206, 1201, 1231, 1232, 1236, 2250,
         }
     )
 
@@ -2456,8 +2462,12 @@ def _write_outputs_impl(
             tagged.add(fmt_name)
         seen_paths.add(key)
 
+    # A source name can be so long that " (1)" or a longer extension no longer
+    # fits. The whole set loses the same characters, so it keeps one stem.
+    cut = 0
+
     def _final_path(fmt_name: str, rendered: str, index: int) -> str:
-        path = _indexed_path(rendered, index)
+        path = _indexed_path(shorten_stem(rendered, cut), index)
         if fmt_name in tagged:
             root, ext = os.path.splitext(path)
             path = f"{root}.{fmt_name}{ext}"
@@ -2494,7 +2504,9 @@ def _write_outputs_impl(
         )
     # Hold private claims until the whole set is finished. Public paths are
     # never used for cleanup, even when another format forces an index retry.
-    claimed: dict[str, str] = {}
+    from .convert import OutputClaim, reclaim_output_name
+
+    claimed: dict[str, OutputClaim] = {}
     claim_permission_failures = 0
 
     def _claim(path: str) -> bool:
@@ -2510,7 +2522,13 @@ def _write_outputs_impl(
                 raise RuntimeError("Could not create the output directory.") from exc
         marker = _output_claim_path(path)
         try:
-            fd = os.open(marker, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
+            try:
+                fd = os.open(marker, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
+            except FileExistsError:
+                # An export that crashed here must not block its name for good.
+                if not reclaim_output_name(marker):
+                    return False
+                fd = os.open(marker, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
         except FileExistsError:
             return False
         except PermissionError as exc:
@@ -2527,20 +2545,22 @@ def _write_outputs_impl(
             # Changing the collision index cannot fix a full disk or an
             # invalid destination. Keep the OS identity for failure clues.
             raise RuntimeError("Could not create an output file.") from exc
-        claimed[path] = marker
-        os.close(fd)
+        claimed[path] = claim = OutputClaim(marker, fd)
+        claim.record_owner()
         return not os.path.lexists(path)
 
     def _release(path: str) -> None:
-        if marker := claimed.pop(path, None):
+        if claim := claimed.pop(path, None):
             try:
                 if publication_stamp is not None:
                     parent = os.stat(os.path.dirname(os.path.abspath(audio_path)))
                     if publication_stamp[-2:] != (parent.st_dev, parent.st_ino):
                         return
-                os.unlink(marker)
+                claim.release()
             except OSError:
                 pass
+            finally:
+                claim.close()
 
     def check_destination() -> None:
         _check_publication(audio_path, publication_stamp)
@@ -2548,6 +2568,13 @@ def _write_outputs_impl(
     try:
         index = 0
         while True:
+            cut = 0
+            cut = max((name_excess(_final_path(f, p, index)) for f, p in indexed_planned), default=0)
+            # The chapter file alone never renames the transcripts: a player finds
+            # subtitles by the media's own name.
+            if cut and want_sidecar and json_name is not None:
+                sidecar_path = os.path.splitext(_final_path("json", json_name, index))[0] + ".chapters.json"
+                cut += name_excess(sidecar_path)
             candidates = [_final_path(f, p, index) for f, p in indexed_planned]
             json_path = sidecar_path = ""
             if json_name is not None:
@@ -2647,7 +2674,8 @@ def _write_outputs_impl(
                         format_segments = [dict(segment, audio_track=audio_track, audio_repaired=audio_repaired)
                                            for segment in format_segments]
                     payload = get_writer(fmt_name)(format_segments, audio_path).encode("utf-8")
-                from .convert import _install_new_output, _publish_staged_output, _remove_staging, _stage_output
+                from .convert import (_install_new_output, _publish_staged_output, _remove_staging, _settled,
+                                      _stage_output)
                 check_destination()
                 part_path = _stage_output(path, payload)
                 check_destination()
@@ -2670,8 +2698,9 @@ def _write_outputs_impl(
                               and _copied_output_matches(path, *previous)):
                             # The claim coordinates app windows. An external editor
                             # can still win the final check-to-replace interval.
-                            owned[path] = os.stat(part_path, follow_symlinks=False)
+                            staged = os.stat(part_path, follow_symlinks=False)
                             os.replace(part_path, path)
+                            owned[path] = _settled(path, staged)
                         else:
                             # Reuse an identical export without writing to it.
                             try:
@@ -4017,11 +4046,11 @@ def transcribe_chunk_to_text(
     Raises ``RuntimeError`` if the model never becomes ready — the caller
     surfaces that once rather than per chunk.
     """
-    deadline = time.time() + max(0.0, timeout_wait_model_s)
+    deadline = time.monotonic() + max(0.0, timeout_wait_model_s)
     while not MODEL_READY:
         if MODEL_ERROR:
             raise RuntimeError(MODEL_ERROR)
-        if time.time() >= deadline:
+        if time.monotonic() >= deadline:
             raise RuntimeError("Model is still loading; live transcription "
                                "cannot start yet.")
         time.sleep(0.1)
@@ -4958,6 +4987,14 @@ def _transcribe_via_alt_backend(
         duration = max(0.0, task._audio_end - clip_start_s)
 
     from .backends.base import PartialResultError
+    from .backends.cloud_stt import fit_to_audio
+
+    def fit_model_clocks(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
+        # Gemini invents its clocks: lines past the end are speech, not padding.
+        end = _positive_duration(getattr(task, "_audio_end", None))
+        if backend_name != "cloud_stt" or end is None:
+            return rows
+        return fit_to_audio(rows, end, start=clip_start_s if is_clipped else 0.0)
 
     # Alternative engines return all segments at once: no live speed or
     # time left, only the final average. The clock stops while the engine
@@ -5009,7 +5046,8 @@ def _transcribe_via_alt_backend(
                 # put them on the source's timeline like a finished run.
                 if is_clipped:
                     _offset_segments(partial.segments, clip_start_s)
-                detail = _save_partial_subtitles(task, partial.segments, log_cb, partial.language)
+                detail = _save_partial_subtitles(
+                    task, fit_model_clocks(partial.segments), log_cb, partial.language)
                 partial.args = (f"{partial} {detail}",)
             else:
                 task.output_paths = _WrittenOutputs()
@@ -5017,6 +5055,7 @@ def _transcribe_via_alt_backend(
         # Shift slice-relative timestamps back onto the original timeline.
         if is_clipped:
             _offset_segments(segments_data, clip_start_s)
+        segments_data = fit_model_clocks(segments_data)
     finally:
         # Count completed requests even on Stop, a partial result or a
         # subsequent export failure. Never bill the unsubmitted remainder.

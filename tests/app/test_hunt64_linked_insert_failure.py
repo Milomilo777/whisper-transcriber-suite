@@ -1,4 +1,4 @@
-"""A failed dispatch must also end the linked subtitled-video job."""
+"""A history database that takes no row must not end the linked subtitled-video job."""
 import sqlite3
 from unittest.mock import Mock
 
@@ -8,7 +8,7 @@ from app.services import transcription_service as ts
 from tests.core.test_worker_lifecycle_c251b import _Alive, _app
 
 
-def test_insert_retry_exhaustion_closes_the_download(tmp_path, monkeypatch):
+def test_insert_retry_exhaustion_keeps_the_download_going(tmp_path, monkeypatch):
     media = tmp_path / "talk.mp4"
     media.write_bytes(b"downloaded")
     dl = VideoDownloadTask("https://example.org/talk", str(tmp_path), "MP4", {}, make_subbed_video=True)
@@ -23,12 +23,12 @@ def test_insert_retry_exhaustion_closes_the_download(tmp_path, monkeypatch):
     app.workers.append({"id": 1, "process": _Alive(), "ready": True, "task": None})
     service = ts.TranscriptionService(app)
     monkeypatch.setattr(ts, "_MAX_HISTORY_INSERT_ATTEMPTS", 2)
-    monkeypatch.setattr(ts.desktop_alert, "chain_failed", Mock())
+    monkeypatch.setattr(service, "_dispatch_command_async", Mock())
 
     service.dispatch_waiting()
     assert task.status == "waiting" and dl.status == "transcribing"
     service.dispatch_waiting()
-    assert task.status == "error"
-    assert dl.status == "error" and dl.end_time is not None
-    assert task.source_download is None and dl.transcription_task is None
-    assert not App._jobs_active(app)
+    assert task.status == "running" and task.history_id == 0
+    assert dl.status == "transcribing" and dl.end_time is None
+    assert task.source_download is dl and dl.transcription_task is task
+    assert App._jobs_active(app)

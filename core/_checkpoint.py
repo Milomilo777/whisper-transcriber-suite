@@ -36,7 +36,7 @@ from typing import Any, BinaryIO, Literal
 
 from . import storage
 from .config import user_data_dir
-from .paths import remove_idle_audio, retain_audio
+from .paths import keeps_file_identity, remove_idle_audio, retain_audio, saved_device, saved_stamp
 
 logger = logging.getLogger(__name__)
 
@@ -111,6 +111,11 @@ _CONFIG_FINGERPRINT_KEYS: tuple[str, ...] = (
     "whisper_model",
     "word_timestamps",
 )
+
+# Where and how fast the same model runs. The words can differ by a trifle, as they already do
+# when a run falls back from the GPU to the CPU by itself, but not enough to throw away hours of
+# work: a person who resumes on the CPU after a GPU failure keeps the saved part.
+_SPEED_KEYS = frozenset({"batch_size", "compute_type", "device"})
 
 # Keys a fresh profile's config does not store while a run fills them in for its own
 # duration (core.transcriber._RUNTIME_OVERRIDE_DEFAULTS). Like the VAD window below, such a
@@ -317,7 +322,8 @@ def _repair_lock(folder: Path):
 
 
 def config_fingerprint(
-    cfg: dict[str, Any], whisper_task: str = "transcribe", *, _keep_defaults: bool = False,
+    cfg: dict[str, Any], whisper_task: str = "transcribe", *,
+    _speed_keys: bool = False, _keep_defaults: bool = False,
 ) -> str:
     """Stable sha1 over the transcription-affecting config keys.
 
@@ -330,9 +336,13 @@ def config_fingerprint(
     ``whisper_task`` joins the hash only for ``"translate"``, so the
     fingerprint of a normal transcription (and every checkpoint written
     before the translate option existed) stays unchanged.
+
+    The underscored options spell the hash as earlier builds did.
     """
     extracted: dict[str, Any] = {}
     for key in _CONFIG_FINGERPRINT_KEYS:
+        if key in _SPEED_KEYS and not _speed_keys:
+            continue
         if key in cfg and (_keep_defaults or cfg[key] != _FINGERPRINT_DEFAULTS.get(key, _UNSET)):
             extracted[key] = cfg[key]
     if whisper_task == "translate":
@@ -353,14 +363,17 @@ def config_fingerprint(
 
 
 def accepted_fingerprints(cfg: dict[str, Any], whisper_task: str = "transcribe") -> tuple[str, ...]:
-    """Fingerprints a resume accepts for ``cfg``: today's and the earlier spelling.
+    """Fingerprints a resume accepts for ``cfg``: today's and the earlier spellings.
 
-    Builds before the default-omitting rule hashed an explicit ``alignment: "none"`` (a run
-    fills it in); a partial they wrote must stay resumable.
+    Up to 2.6 the device settings were hashed too, and builds before the default-omitting rule
+    also hashed an explicit ``alignment: "none"`` (a run fills it in). A partial they wrote
+    must stay resumable.
     """
-    current = config_fingerprint(cfg, whisper_task)
-    earlier = config_fingerprint(cfg, whisper_task, _keep_defaults=True)
-    return (current,) if earlier == current else (current, earlier)
+    return tuple(dict.fromkeys((
+        config_fingerprint(cfg, whisper_task),
+        config_fingerprint(cfg, whisper_task, _speed_keys=True),
+        config_fingerprint(cfg, whisper_task, _speed_keys=True, _keep_defaults=True),
+    )))
 
 
 def config_for_resume(
@@ -438,7 +451,17 @@ def _previous_identity(abs_path: str) -> tuple[int, float] | None:
 
 
 def _source_file_stamp(st: os.stat_result) -> list[int]:
-    return [st.st_dev, st.st_ino, st.st_mtime_ns]
+    return [saved_device(st.st_dev), st.st_ino, st.st_mtime_ns]
+
+
+def _same_source_file(saved: Any, st: os.stat_result, path: str) -> bool:
+    now = _source_file_stamp(st)
+    if st.st_ino and saved_stamp(saved) == now:
+        return True
+    # FAT, exFAT and shares can number an unchanged file anew at each mount.
+    # The callers compare the size; the exact write time must match as well.
+    return (isinstance(saved, list) and len(saved) == 3 and saved[2] == now[2]
+            and not keeps_file_identity(path))
 
 
 def matching_resume_source(data: dict[str, Any], source_path: str) -> os.stat_result | None:
@@ -452,8 +475,8 @@ def matching_resume_source(data: dict[str, Any], source_path: str) -> os.stat_re
         st = os.stat(source_path)
     except OSError:
         return None
-    if (not st.st_ino or data.get("source_size") != st.st_size
-            or data.get("source_file_stamp") != _source_file_stamp(st)):
+    if (data.get("source_size") != st.st_size
+            or not _same_source_file(data.get("source_file_stamp"), st, source_path)):
         return None
     return st
 
@@ -1357,9 +1380,7 @@ def media_identity_problem(data: dict[str, Any]) -> str:
     # coarser than Python's float repr suggests.
     if abs(saved_mtime - float(st.st_mtime)) > 0.001:
         return "source file mtime has changed since checkpoint"
-    if "source_file_stamp" in data and (
-        not st.st_ino or data["source_file_stamp"] != _source_file_stamp(st)
-    ):
+    if "source_file_stamp" in data and not _same_source_file(data["source_file_stamp"], st, src):
         return "source file identity has changed since checkpoint"
     return ""
 

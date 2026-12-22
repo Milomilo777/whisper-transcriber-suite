@@ -120,8 +120,8 @@ tests/                      hermetic suite; tests/smoke/ needs real resources
 ### Transcription
 
 1. `App.add()` (or the batch, watched-folder, crash-resume and download-hand-off paths) creates a `TranscriptionTask` and appends it to `App.queue` (a per-instance list) after the gates in `_ensure_transcribe_ready`. For a single file from the Transcribe tab, the file and output-folder checks run first on a background thread (`_run_input_check`), and the rest of the Transcribe continues from `post_to_main`, so the model-loading wait of step 5 under Startup can run inside `_drain_main_calls` (see Threading rules).
-2. `App.loop` runs every 500 ms and calls `TranscriptionService.dispatch_waiting`. It spawns temporary workers while `parallel_workers` allows, inserts the history row, stamps the current output formats and settings onto the task, and writes `transcribe_command(task)` to an idle worker's stdin from a daemon thread.
-3. The worker (`core/worker.py`) calls `core.transcriber.transcribe`, which emits `progress` events and `log` lines, keeps a resume checkpoint, and writes the selected formats through `core/writers/`.
+2. `App.loop` runs every 500 ms and calls `TranscriptionService.dispatch_waiting`. It spawns temporary workers while `parallel_workers` allows, inserts the history row (after 60 failed attempts, or at once for a file name SQLite cannot store, the task runs without a row and the log says so), stamps the current output formats and settings onto the task, and writes `transcribe_command(task)` to an idle worker's stdin from a daemon thread.
+3. The worker (`core/worker.py`) calls `core.transcriber.transcribe`, which emits `progress` events and `log` lines, keeps a resume checkpoint, and writes the selected formats through `core/writers/`. While a set of outputs is written, each name is reserved by a hidden `.wts-<key>.claim` file beside the media. It holds a one-way mark of the computer, the writer's process number and start time, and the name of the unfinished private file, and the writer keeps it open. A later run removes a reservation, with that private file, only when it was made on the same computer, the process is gone and nothing holds the file (`core.convert.reclaim_output_name`). Reservations of other computers or older versions stay, and the run takes the next free name.
 4. The worker emits `done` with the files it wrote. `TranscriptionService.poll` routes the event to `finish_task`, which writes the history row **before** it reports success to the UI, updates the linked download row, and retires the worker if it was a temporary one and no task is waiting (`retire_worker`). The worker started by `ensure_worker_ready` stays alive for the next job.
 5. A worker that stops sending events (heartbeats included) for `LIVENESS_TIMEOUT_S` is declared wedged and restarted (`restart_worker`); a worker process that died without its `worker_exit` is detected by `_expire_dead_workers`.
 
@@ -129,9 +129,11 @@ tests/                      hermetic suite; tests/smoke/ needs real resources
 `partials/<hash>.json` in the app's data folder (on Windows `%LOCALAPPDATA%\WhisperTranscriberSuite\partials`),
 and the media's size and date are recorded when the run starts and kept for the whole run. On resume, a
 checkpoint is **kept aside, never deleted**, unless its settings, model or engine differ from the current ones
-(the media is verified unchanged and can be transcribed again) or its segment list is unusable. Anything else
+(the media is verified unchanged and can be transcribed again; device, compute type and batch size do not count,
+so a job can move from the GPU to the CPU and go on) or its segment list is unusable. Anything else
 keeps it: the media is missing, has a different size or date, cannot be verified, or the checkpoint is from an
-unknown format. This is decided before a task on an engine without resume starts over the file. The same check runs before every fresh whole-file run (a new job for a path whose media was replaced), so a fresh run never overwrites or deletes the saved text of other media. A kept-aside
+unknown format. File numbers are compared too, but only on volumes that keep them: on FAT32, exFAT and network
+volumes the size and the exact write time decide (`core.paths.keeps_file_identity`). This is decided before a task on an engine without resume starts over the file. The same check runs before every fresh whole-file run (a new job for a path whose media was replaced), so a fresh run never overwrites or deletes the saved text of other media. A kept-aside
 checkpoint is renamed to `<hash>.json.unverified-<tag>`, together with a plain-text copy of the saved
 transcript, `<hash>.unverified-<tag>.txt`, that any text editor can open (source path, time, reason, then one
 line per segment with its start time). The app never picks

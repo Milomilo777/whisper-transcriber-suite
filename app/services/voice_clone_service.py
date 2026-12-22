@@ -20,7 +20,7 @@ import uuid
 from typing import Any, Callable, Optional
 
 from app.i18n import _, ngettext
-from core._proc import kill_process_tree, new_session_kwargs
+from core._proc import kill_process_tree, new_session_kwargs, python_command
 
 logger = logging.getLogger(__name__)
 
@@ -75,7 +75,7 @@ class VoiceCloneWorker:
         if getattr(sys, "frozen", False):
             cmd = [sys.executable, "--voice-clone-worker"]
         else:
-            cmd = [sys.executable, "-u", "-m", "core.voice_clone_worker"]
+            cmd = [*python_command(), "-u", "-m", "core.voice_clone_worker"]
         kwargs: dict[str, Any] = {
             "cwd": os.path.dirname(os.path.abspath(self.entry_file)),
             "stdin": subprocess.PIPE,
