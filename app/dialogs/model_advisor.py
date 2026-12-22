@@ -16,18 +16,21 @@ from tkinter import ttk
 from typing import TYPE_CHECKING, Any
 
 from app.dpi import place_over, px
+from app import i18n
 from app.i18n import N_, _, pgettext, translate
-from app.model_text import localize_size_text
+from app.model_text import localize_model_label, localize_size_text
 from app.theme import tokens
 from core import hardware as _hw
 from core import distribution, offline
+from core.accuracy import BALANCED_MODEL
 
 if TYPE_CHECKING:
     from app.app import App
 
 logger = logging.getLogger(__name__)
 
-_TITLES = {"fastest": N_("Fastest"), "accurate": N_("Most accurate")}
+# The names of the Transcribe tab's Accuracy choice: Large v3 Turbo is "Balanced" there.
+_TITLES = {"fastest": N_("Fast"), "accurate": N_("Best")}
 
 
 def advisor_summary(
@@ -167,6 +170,7 @@ class ModelAdvisorDialog(tk.Toplevel):
         cfg = self.app.app_config
         labels = dict(catalog_models(cfg))
         current = str(cfg.get("whisper_model") or DEFAULT_MODEL_SLUG)
+        english = i18n.current_language() == "en"
         shown = 0
         for pick in picks:
             if pick.slug not in labels:
@@ -174,15 +178,17 @@ class ModelAdvisorDialog(tk.Toplevel):
             if len(picks) == 1:
                 title = _("Recommended")
             else:
-                title = translate(_TITLES[pick.kind]) if pick.kind in _TITLES else pick.kind
+                title = _("Balanced") if pick.slug == BALANCED_MODEL else translate(_TITLES[pick.kind])
             card = ttk.LabelFrame(self.picks_frame, text=title, padding=10)
             card.pack(fill="x", pady=(0, 8))
             ttk.Label(
-                card, text=labels[pick.slug], font=("TkDefaultFont", 10, "bold"),
+                card, text=localize_model_label(cfg, pick.slug, labels[pick.slug]),
+                font=("TkDefaultFont", 10, "bold"),
             ).pack(anchor="w")
-            ttk.Label(card, text=pick.reason, wraplength=px(500), justify="left").pack(
-                anchor="w", pady=(2, 4),
-            )
+            if english:  # core.hardware words its reasons in English only
+                ttk.Label(card, text=pick.reason, wraplength=px(500), justify="left").pack(
+                    anchor="w", pady=(2, 4),
+                )
             shown += 1
             if model_downloaded(cfg, pick.slug):
                 note = _("Already downloaded.")

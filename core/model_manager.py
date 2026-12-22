@@ -328,7 +328,7 @@ MODEL_REGISTRY: dict[str, dict[str, Any]] = {
         ),
     },
     "large-v3": {
-        "label": "Large v3 — best accuracy (default, ~3 GB)",
+        "label": "Large v3 — best accuracy (~3 GB)",
         "name": "faster-whisper-large-v3",
         "hf_repo": "Systran/faster-whisper-large-v3",
         "approx_size_gb": 3.0,

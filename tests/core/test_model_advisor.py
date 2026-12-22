@@ -119,7 +119,7 @@ def test_dialog_shows_the_picks_and_applies_one(monkeypatch, tmp_path):
             dlg.update()
             time.sleep(0.02)
         cards = dlg.picks_frame.winfo_children()
-        assert [c.cget("text") for c in cards] == ["Fastest", "Most accurate"]
+        assert [c.cget("text") for c in cards] == ["Balanced", "Best"]
         assert "models run on the GPU" in dlg.summary_var.get()
         dlg._use("large-v3")
         assert applied == ["large-v3"]
@@ -160,7 +160,7 @@ def test_dialog_follows_a_cpu_setting_even_with_a_gpu(monkeypatch, tmp_path):
     try:
         assert "models run on the GPU" not in dlg.summary_var.get()
         assert "CPU" in dlg.summary_var.get()
-        assert [c.cget("text") for c in dlg.picks_frame.winfo_children()] == ["Fastest", "Most accurate"]
+        assert [c.cget("text") for c in dlg.picks_frame.winfo_children()] == ["Fast", "Balanced"]
     finally:
         root.destroy()
 

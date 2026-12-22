@@ -1131,8 +1131,8 @@ def build_transcribe_tab(app: "App", parent: ttk.Frame) -> None:
             browse_row,
             _("Pick an audio or video file to transcribe locally (mp3, wav, mp4, "
               "mkv, and most other common formats). The file is processed on "
-              "this machine and never leaves it unless you pick a cloud Engine "
-              "below."),
+              "this machine and never leaves it unless you pick a cloud engine "
+              "in Advanced settings."),
         ).pack(side="left", padx=(6, 0))
     # The sample comes second: picking your own file is the main action (it sat above
     # Browse: screenshot review, 2026-10-21). Shown and hidden with the empty state.

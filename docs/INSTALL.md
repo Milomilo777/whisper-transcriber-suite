@@ -105,13 +105,14 @@ This is **normal** because the binary is not code-signed. To continue:
 2. The **Run anyway** button appears — click it
 
 #### Quick start (one time)
-On first launch, choose your main language, **Fast** or **Best quality**
-and a folder for downloaded videos and audio. You can also choose a drive
-for models and temporary media. Quick start shows the proposed model, its download
-size and a rough time per minute of audio on your computer. For Persian,
-**Best quality** picks a model trained for Persian (Nemotron ASR Persian).
-Click **Finish**, or **Skip** to keep the defaults (Large v3 Turbo,
-about 1.6 GB). Both buttons complete setup. To decide later, press Escape
+On first launch, choose your main language and **Fast** or **Best**. Quick start
+shows the proposed model, its download size and a rough time per minute of audio
+on your computer. For Persian, **Best** picks a model trained for Persian
+(Nemotron ASR Persian). **Change...** sets the folder for downloaded videos and
+audio and the drive for models and temporary media; it opens by itself when the
+model does not fit on the drive. Click **Transcribe your first file** or
+**Finish**, or **Skip** to keep the defaults (Large v3 Turbo, about 1.6 GB).
+All three complete setup. To decide later, press Escape
 or close the window. If the bundled clip is available, **Save & try English sample**
 saves your choices and transcribes that clip. The first-file guide helps you
 choose your own recording and open the result.
@@ -141,12 +142,13 @@ If the download fails, you can install the model manually (see Troubleshooting b
 Once the download finishes, the app is ready to use.
 
 #### Where the models live
-In Quick start, use **Browse…** beside **Models, optional components and temporary media**
+In Quick start, click **Change...** and use **Browse…** beside **Models, optional components and temporary media**
 to pick a drive before the first download. Check the free space against the model size.
 **Finish** creates a private subfolder there. The other **Browse…** sets where downloaded
 videos and audio go. Without a storage choice the existing locations stay in use, including
 the default Windows model folder at `%LOCALAPPDATA%\WhisperTranscriberSuite\Cache\models`.
-After **Skip**, you can still choose a model folder.
+After **Skip** the app uses the default model folder, and asks for another one only when
+that folder cannot be written or is too small.
 
 To move existing files, finish your jobs, stop the local server and close other app windows.
 In **Advanced settings → Model & engine → More options**, choose **Move files…**, pick a folder on a drive you trust and

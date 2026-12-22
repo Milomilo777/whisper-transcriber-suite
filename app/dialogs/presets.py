@@ -5,9 +5,10 @@ import tkinter as tk
 from tkinter import messagebox, ttk
 from typing import TYPE_CHECKING, Any
 
-from app.dpi import place_over
+from app.dpi import place_over, px
 from app.domain.languages import SUBTITLE_LANGUAGES, subtitle_language_label, transcribe_language_names
 from app.i18n import _
+from app.widgets.tooltip import help_icon
 from core import distribution
 from core.config import LoadedConfig, _persistable_model_path, save_config
 from core.model_manager import catalog_resolve_entry
@@ -104,23 +105,30 @@ class PresetsDialog(tk.Toplevel):
         self.transient(app)
         self.columnconfigure(0, weight=1)
         self.name_var = tk.StringVar(self)
-        ttk.Label(self, text=_(
+        picker = ttk.Frame(self)
+        picker.grid(row=1, column=0, padx=16, pady=(16, 8), sticky="ew")
+        picker.columnconfigure(0, weight=1)
+        self.combo = ttk.Combobox(picker, textvariable=self.name_var, width=45)
+        self.combo.grid(row=0, column=0, sticky="ew")
+        help_icon(picker, _(
             "Save current transcription options, language and catalog Whisper model.\n"
             "Engine, hardware, folders, accounts and network settings stay as they are.\n"
             "Custom model paths are excluded. Prompts and hotwords are saved locally."
-        ), wraplength=520, justify="left").grid(row=0, column=0, padx=16, pady=12, sticky="w")
-        self.combo = ttk.Combobox(self, textvariable=self.name_var, width=45)
-        self.combo.grid(row=1, column=0, padx=16, pady=8, sticky="ew")
+        )).grid(row=0, column=1, padx=(8, 0))
         self._entries: dict[str, dict[str, Any]] = {}
         self.name_var.trace_add("write", self._show_details)
         self.details_var = tk.StringVar(self, value=_("Choose a preset to see its settings, or type a new name."))
-        ttk.Label(self, textvariable=self.details_var, wraplength=520, justify="left").grid(
+        ttk.Label(self, textvariable=self.details_var, wraplength=px(520), justify="left").grid(
             row=2, column=0, padx=16, pady=8, sticky="w")
         buttons = ttk.Frame(self)
         buttons.grid(row=3, column=0, padx=16, pady=12, sticky="ew")
-        for text, command in ((_("Apply"), self._apply), (_("Save current"), self._save),
-                              (_("Delete"), self._delete), (_("Close"), self.destroy)):
-            ttk.Button(buttons, text=text, command=command).pack(side="left", padx=4)
+        # Apply and Delete need a saved preset (_show_details).
+        self._apply_button = ttk.Button(buttons, text=_("Apply"), command=self._apply)
+        self._delete_button = ttk.Button(buttons, text=_("Delete"), command=self._delete)
+        for button in (self._apply_button, ttk.Button(buttons, text=_("Save current"), command=self._save),
+                       self._delete_button, ttk.Button(buttons, text=_("Close"), command=self.destroy)):
+            button.pack(side="left", padx=4)
+            button.lift()  # Tab in the order shown
         self.bind("<Escape>", lambda _event: self.destroy())
         self._refresh()
         self.grab_set()
@@ -145,6 +153,8 @@ class PresetsDialog(tk.Toplevel):
         # and check the saved revision again before applying the preview.
         try:
             settings = self._entries.get(self.name_var.get())
+            for button in (self._apply_button, self._delete_button):
+                button.state(["disabled"] if settings is None else ["!disabled"])
             if settings is None:
                 self.details_var.set(_("Choose a preset to see its settings, or type a new name."))
                 return
