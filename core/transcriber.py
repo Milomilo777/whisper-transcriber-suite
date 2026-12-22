@@ -1037,10 +1037,17 @@ def _pcm_duration(path: str, *, include_empty: bool = False) -> float | None:
         return None
 
 
-def _report_damage(path: str, log_cb: Callable[[str], None] | None) -> None:
+def _report_damage(path: str, log_cb: Callable[[str], None] | None, announced: float = 0.0) -> None:
+    """Name what the decoder could not read; ``announced`` is the length in the file's header."""
     found = _speech_collect.decoding_of(path)
-    if found is not None and found.damaged:
+    if found is None:
+        return
+    if found.damaged:
         log(f"WARN: {found.damaged} damaged audio packet(s) skipped; the rest of the file was read.", log_cb)
+    # Only a line in the log: some headers hold an estimate, and the picture may outlast the sound.
+    if announced - found.seconds > max(5.0, announced * 0.02):
+        says, ends = (f"{int(s // 3600)}:{int(s // 60 % 60):02d}:{int(s % 60):02d}" for s in (announced, found.seconds))
+        log(f"WARN: the file says it is {says} long, but its sound ends at {ends}.", log_cb)
 
 
 def _remember_audio_end(
@@ -4504,6 +4511,11 @@ def transcribe(
             if duration and _clip_start_s >= duration:
                 progress_span = _range_after_end(_clip_slice_path, _clip_start_s, duration)
                 duration = _clip_start_s + progress_span
+            elif _pcm_duration(_clip_slice_path, include_empty=True) == 0:
+                # The file ends before its announced length.
+                _remove_quietly(_clip_slice_path)
+                raise RuntimeError(
+                    "The selected time range contains no audio — nothing to transcribe. Pick an earlier start.")
 
         # Adaptive denoise, after any clip slice so a time range only pays
         # for the span it actually transcribes. A clipped run denoises the
@@ -4561,7 +4573,7 @@ def transcribe(
                 return
             raise
         _clue_phase(task, "worker.segments")
-        _report_damage(audio_path, log_cb)
+        _report_damage(audio_path, log_cb, duration if clip is None else 0.0)
         _remember_audio_end(task, audio_path, info, offset=_ts_offset)
         audio_end = task._audio_end
         if audio_end is not None:
@@ -5012,7 +5024,7 @@ def _transcribe_via_alt_backend(
             else:
                 task.output_paths = _WrittenOutputs()
             raise
-        _report_damage(transcribe_path, log_cb)
+        _report_damage(transcribe_path, log_cb, 0.0 if is_clipped else duration)
         # Shift slice-relative timestamps back onto the original timeline.
         if is_clipped:
             _offset_segments(segments_data, clip_start_s)
