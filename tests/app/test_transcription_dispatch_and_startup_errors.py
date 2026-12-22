@@ -108,11 +108,19 @@ def test_a_retried_task_gets_a_fresh_correlation_id(sent):
     assert sent[0]["task_id"] == "h456"
 
 
-def _start_up_error_poll(model_setup_running: bool):
+def _start_up_error_poll(model_setup_running: bool, agree: bool = True, seen: list | None = None):
     app = _app(model_setup_running=model_setup_running)
     app.after = lambda ms, func: func() if ms == 0 else None
     downloads: list[dict] = []
     app.ensure_model_with_modal = lambda **kw: downloads.append(kw)
+
+    def ask() -> bool:
+        if seen is not None:
+            seen.append(("asked", app._model_setup_scheduled))
+        return agree
+
+    app._ask_model_download = ask
+    app._settle_model_requests = lambda ok: seen.append(("settled", ok)) if seen is not None else None
     app.workers.append(
         {"id": 1, "process": SimpleNamespace(pid=111, poll=lambda: None,
                                              wait=lambda **_kw: 0)}
@@ -127,6 +135,13 @@ def _start_up_error_poll(model_setup_running: bool):
 
 def test_a_start_up_error_opens_the_mandatory_download():
     assert _start_up_error_poll(model_setup_running=False) == [{"mandatory": True}]
+
+
+def test_a_start_up_error_asks_before_it_downloads_a_model():
+    """A refused question starts no download, and the waiting requests end."""
+    seen: list = []
+    assert _start_up_error_poll(model_setup_running=False, agree=False, seen=seen) == []
+    assert seen == [("asked", True), ("settled", False)]
 
 
 def test_a_start_up_error_does_not_stack_a_second_download():
