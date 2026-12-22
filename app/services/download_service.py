@@ -470,16 +470,60 @@ def _mentions_login(low: str) -> bool:
     return any(k in low for k in _LOGIN_PHRASES)
 
 
+_PATH_TOO_LONG_CUES = (
+    "errno 22", "invalid argument", "name too long", "errno 36", "path too long", "winerror 206",
+)
+_NOT_WRITABLE_CUES = ("permission denied", "errno 13", "access is denied")
+# yt-dlp's own words for a connection that failed, beyond those of the model downloader.
+_NO_CONNECTION_CUES = (
+    "transporterror", "failed to establish a new connection", "failed to resolve", "urlopen error", "incompleteread",
+    "remote end closed connection",
+)
+_DISK_FULL_CUES = ("no space left on device", "not enough space on the disk", "the disk is full")
+
+
+def classify_download_error(text: str) -> str:
+    """The closed class of a failed video download for the usage statistics; the text itself is never sent."""
+    from app.dialogs.model_download import classify_model_download_error
+
+    low = text.lower()
+    if mentions_missing_js_runtime(text):
+        return "js_runtime_missing"
+    if any(cue in low for cue in _PATH_TOO_LONG_CUES):
+        return "path_too_long"
+    if any(cue in low for cue in _NOT_WRITABLE_CUES):
+        return "not_writable"
+    if any(cue in low for cue in _DISK_FULL_CUES):
+        return "disk_full"
+    if is_cookie_extraction_error(text):
+        return "cookies_unreadable"
+    if looks_like_login_wall(text) or _mentions_login(low):
+        return "login_required"
+    if yt_dlp_update.looks_outdated(text):
+        return "extractor_outdated"
+    error_class = classify_model_download_error(text)
+    if error_class == "unknown" and any(cue in low for cue in _NO_CONNECTION_CUES):
+        return "network"
+    return error_class
+
+
+def _report_download_failure(app: Any, task: Any, error_class: str) -> None:
+    """One anonymous usage row for a video that failed to download (captions-only jobs are not videos)."""
+    if getattr(task, "caption_only", False) or getattr(task, "_download_refused", False):
+        return
+    from core import stats
+
+    stats.post_download_failure(getattr(app, "app_config", {}), "video_download_error", error_class)
+
+
 def file_system_hint(low: str) -> str:
     """Plain words for a yt-dlp error that is the file system's, not the site's ("" when it is not).
 
     *low* is the lower-cased error line. A name or path that is too long reaches yt-dlp as
     ``[Errno 22] Invalid argument`` on Windows and ``[Errno 36] File name too long`` elsewhere."""
-    if any(k in low for k in (
-        "errno 22", "invalid argument", "name too long", "errno 36", "path too long", "winerror 206",
-    )):
+    if any(k in low for k in _PATH_TOO_LONG_CUES):
         return _("The file name or folder path is too long. Choose a shorter download folder and try again.")
-    if any(k in low for k in ("permission denied", "errno 13", "access is denied")):
+    if any(k in low for k in _NOT_WRITABLE_CUES):
         return _("The app is not allowed to write there. Choose another download folder and try again.")
     return ""
 
@@ -2519,6 +2563,7 @@ class DownloadService:
         if _superseded():
             return
 
+        task._download_refused = False
         # Registered while this run's yt-dlp works, so an update of the
         # user-writable copy never runs during it (core.yt_dlp_update). The
         # registration waits for an update that is already running, so it
@@ -2659,6 +2704,8 @@ class DownloadService:
             self._media_phase(task, run_generation=my_gen)
         except Exception as e:  # noqa: BLE001
             if not _superseded():
+                # The app's own refusal (a file already there, a playlist link) is not a failed download.
+                task._download_refused = isinstance(e, DownloadRefused)
                 self._post_terminal("error", task, str(e), my_gen)
         finally:
             _finalize_owned_process(task, my_gen)
@@ -4384,10 +4431,7 @@ class DownloadService:
                 )
             # ENOSPC as Python and ffmpeg word it, and Windows' own text for
             # ERROR_DISK_FULL (112) and ERROR_HANDLE_DISK_FULL (39).
-            elif any(k in low for k in (
-                "no space left on device", "not enough space on the disk",
-                "the disk is full",
-            )):
+            elif any(k in low for k in _DISK_FULL_CUES):
                 msg += "  — your disk is full: clear some space and try again."
             # Specific phrases only — bare "age"/"account" matched unrelated
             # errors ("storage", "page", "message").
@@ -4541,6 +4585,7 @@ class DownloadService:
                 task.status = "paused"
             else:
                 task.status = "error"
+                _report_download_failure(app, task, classify_download_error(str(payload or "")))
             import time as _time
             if getattr(task, "end_time", None) is None:
                 try:
@@ -4953,6 +4998,8 @@ class DownloadService:
                         app.log(video_notice)
                         chain_error += " " + plain(video_notice)
                     status = task.status = "error"
+                    if not ambiguous:
+                        _report_download_failure(app, task, "output_missing")
                     task.saved_path = None
                     saved_path = None
             if getattr(task, "_start_listing", None):

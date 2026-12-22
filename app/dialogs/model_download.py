@@ -358,6 +358,13 @@ class ModelDownloadDialog(tk.Toplevel):
                 if self.success:
                     self.destroy()
                     return
+                if self.error or self.not_writable_dir is not None:
+                    from core import stats
+
+                    stats.post_download_failure(
+                        getattr(getattr(self, "master", None), "app_config", {}), "model_download_error",
+                        ERROR_KIND_NOT_WRITABLE if self.not_writable_dir is not None else self.error_kind,
+                    )
                 if self.not_writable_dir is not None:
                     # Offer a writable folder instead of the raw OS error.
                     if self._handle_not_writable(self.not_writable_dir):
