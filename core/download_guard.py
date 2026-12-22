@@ -23,6 +23,10 @@ _AUDIO_EXT = {"aac": "m4a", "alac": "m4a", "vorbis": "ogg"}
 _PIECES = (".part", ".ytdl")
 # yt-dlp names fragments "<file>.part-Frag<N>" (downloader/fragment.py); norm() keeps case off Windows.
 _PIECE_SUFFIX = re.compile(r"\.(?:part(?:-frag\d+)?|ytdl)", re.IGNORECASE)
+# yt-dlp's post-processors put a working copy beside the file and overwrite whatever has its name:
+# "Title.temp.mp4" (merge, container fix, chapter cut), "Title.uncut.mp4" and "Title.orig.m4a" (the
+# input of a cut, or of a conversion that keeps the extension).
+_SCRATCH_MARKS = ("temp", "uncut", "orig")
 
 
 class MediaResponse:
@@ -138,6 +142,12 @@ def parse_plan(output: str, command: Sequence[str]) -> list[PlannedItem]:
     return items
 
 
+def scratch_paths(path: str) -> list[str]:
+    """The working copies yt-dlp's post-processors may write for *path*."""
+    root, ext = os.path.splitext(path)
+    return [f"{root}.{mark}{ext}" for mark in _SCRATCH_MARKS] + [f"{root}.temp{ext}.concat"]
+
+
 def is_own(path: str, own: Iterable[str]) -> bool:
     """True when *path* is a file the job created earlier (*own*) or an unfinished piece of one
     (``.part``, ``.part-Frag3``, ``.ytdl``)."""
@@ -157,6 +167,7 @@ def _paths_in_use(item: PlannedItem) -> list[str]:
     for base in {item.source, item.final}:
         found.add(base)
         found.update(base + piece for piece in _PIECES)
+        found.update(scratch_paths(base))
     folder = os.path.dirname(item.final) or "."
     stems = {os.path.splitext(os.path.basename(p))[0] for p in (item.source, item.final)}
     names_in = {os.path.basename(p) for p in (item.source, item.final)}

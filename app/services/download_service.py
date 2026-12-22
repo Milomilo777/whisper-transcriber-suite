@@ -875,6 +875,8 @@ _DEST_RE = re.compile(r"^\[download\] Destination:\s+(.+)$")
 _MERGE_RE = re.compile(r'^\[Merger\] Merging formats into "(.+)"$')
 _EXTRACT_RE = re.compile(r"^\[ExtractAudio\] Destination:\s+(.+)$")
 _ALREADY_RE = re.compile(r"^\[download\] (.+) has already been downloaded$")
+# The post-processors that rewrite a finished file through "name.temp.ext" (download_guard.scratch_paths).
+_REWRITE_RE = re.compile(r'^\[(?:Fixup\w*\] .+ of "(.+)"|ModifyChapters\] Removing chapters from (.+))$')
 
 
 def _utf8_subprocess_env() -> dict[str, str]:
@@ -994,14 +996,15 @@ def _remember_formats(task: Any, line: str) -> None:
 def _remember_partial(task: Any, line: str, path: str) -> None:
     """Note a file this run writes for
     :meth:`DownloadService.remove_partial_files`: a "[download] Destination:"
-    target, or for a merge only the merger's temporary ``name.temp.ext``
-    (the merge target itself is the finished file)."""
+    target, or for a merge or a rewrite only the temporary ``name.temp.ext``
+    (its target itself is the finished file)."""
     s = line.strip()
-    if _MERGE_RE.match(s):
+    if _MERGE_RE.match(s) or _REWRITE_RE.match(s):
         root, ext = os.path.splitext(path)
         path = root + ".temp" + ext
         if path not in getattr(task, "partial_paths", ()):
             getattr(task, "merge_temps", set()).add(path)
+            _note_scratch(task, path)
     elif not _DEST_RE.match(s):
         return
     else:
@@ -1325,6 +1328,34 @@ def _claim_stem(path: str, stems: Container[str]) -> str:
     return exact if exact in stems else download_guard.path_stem(path)
 
 
+def _note_scratch(task: Any, path: str) -> None:
+    """Record on this job's claim the working copy a post-processor starts now, so a download that
+    dies in that step (a crash, a power cut) still knows the file as its own."""
+    token = _task_token(task)
+    with _CLAIMS_LOCK:
+        claims = _load_claims()
+        rec = claims.get(_claim_stem(path, claims))
+        if rec is None or rec["task"] != token or rec.get("reserved"):
+            return
+        rec["scratch"] = sorted({*_scratch_of(rec), download_guard.norm(path)})
+        _save_claims(claims)
+
+
+def _scratch_of(rec: dict[str, Any]) -> list[str]:
+    noted = rec.get("scratch")
+    return [p for p in noted if isinstance(p, str)] if isinstance(noted, list) else []
+
+
+def _scratch_files(task: Any, path: str, command: list[str]) -> list[str]:
+    """The working copies the post-processors will write once *path* is downloaded."""
+    targets = [item.final for item in download_guard.parse_plan(download_guard.PLAN_PREFIX + path, command)]
+    targets.append(path)
+    m = _FORMAT_STREAM_RE.match(path)
+    if m and "--merge-output-format" in command and m.group(2) in getattr(task, "stream_format_ids", ()):
+        targets.append(f"{m.group(1)}.{command[command.index('--merge-output-format') + 1]}")
+    return [scratch for target in targets for scratch in download_guard.scratch_paths(target)]
+
+
 def _resume_paths(
     task: Any, created: list[str], claims: dict[str, dict[str, Any]], owned: set[str],
 ) -> dict[str, list[int]]:
@@ -1340,7 +1371,10 @@ def _resume_paths(
             if stem not in owned:
                 continue
             identities = record.get("identities")
-            if isinstance(identities, dict):
+            if path in _scratch_of(record):
+                if (stamp := _media_stamp(path)) is not None:
+                    known[path] = stamp
+            elif isinstance(identities, dict):
                 if path in identities and (stamp := _media_stamp(path)) is not None and identities[path] == stamp:
                     known[path] = stamp
             elif download_guard.is_partial(path) and stem != download_guard.norm(os.path.splitext(path)[0]):
@@ -1375,6 +1409,7 @@ def _note_claim_files(task: Any, files: list[str]) -> None:
             identities = {p: stamp for p, stamp in existing.items() if _claim_stem(p, claims) == stem}
             rec["files"] = list(identities)
             rec["identities"] = identities
+            rec.pop("scratch", None)  # its exact identity is in the inventory now
         _save_claims(claims)
 
 
@@ -4146,6 +4181,10 @@ class DownloadService:
                             taken = path
                         elif kind[0] == "dest" and foreign(path + ".part"):
                             taken = path + ".part"
+                        elif kind[0] == "dest":
+                            # The plan avoids these names. Without a plan, stop while the
+                            # merge or conversion that would overwrite them is still ahead.
+                            taken = next((p for p in _scratch_files(task, path, command) if foreign(p)), "")
                     if taken:
                         # Not the job's file: stop before yt-dlp resumes, converts or
                         # reports it (the plan pass normally refuses this earlier).
@@ -4192,6 +4231,8 @@ class DownloadService:
                     if is_final or not saved_is_final:
                         saved_path = path
                         saved_is_final = saved_is_final or is_final
+                elif rewrite := _REWRITE_RE.match(line.strip()):
+                    _remember_partial(task, line, rewrite[1] or rewrite[2])
                 app.download_events.put(("log", task, line))
 
         return_code = proc.wait()
@@ -4269,7 +4310,8 @@ class DownloadService:
                     pass
             else:
                 task.source_snapshots = {s: snapshots[s] for s in task.pending_sources if s in snapshots}
-                _note_claim_files(task, [*created, *task.pending_sources])
+                _note_claim_files(task, [*created, *task.pending_sources,
+                                         *getattr(task, "merge_temps", ())])
         if refused is not None:
             raise DownloadRefused(_taken_message(refused))
         return return_code, last_error_line, last_line, saved_path, saved_is_final

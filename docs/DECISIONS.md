@@ -909,7 +909,8 @@ losing a finished file).
 5. The same plan, but write to the first free numbered name, browser style (`Title (1).mp4`). Chosen.
 
 **Decision:** Option 5. Before the real run, a plan pass lists the planned source and final path per item.
-When a planned final path, source, or any `.part`, `.ytdl`, fragment or per-format stream of it exists and
+When a planned final path, source, or any `.part`, `.ytdl`, fragment, per-format stream or post-processor
+working copy (`Title.temp.mp4`, which ffmpeg overwrites without asking) of it exists and
 the job did not create it (or another running job holds the name), the download goes to the first free
 `Title (N)`: free means no file or sidecar of that name exists (final, partial, stream, subtitle, any
 `Title (N).*`) and no other running job holds it. The existing file is never touched, and a one-line log
