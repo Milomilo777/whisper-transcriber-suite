@@ -2596,6 +2596,11 @@ def build_server_tab(app: "App", parent: ttk.Frame) -> None:
         command=app.open_server_in_browser, state="disabled",
     )
     app.server_open_btn.pack(side="left", padx=(8, 0))
+    if not distribution.is_store_build():
+        # For AI assistants: the `claude mcp add` command for this app's MCP
+        # endpoint, with the live port filled in (the password stays a
+        # placeholder — the clipboard never carries the real one).
+        ttk.Button(toggle_row, text=_("Copy MCP setup"), command=app.copy_mcp_setup).pack(side="right")
 
     # Status line ("Off" / "Running...").
     app.server_status_var = tk.StringVar(value=pgettext("web access status", "Off"))

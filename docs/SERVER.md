@@ -299,8 +299,8 @@ button, or `python gui.py serve` — then register it once:
 claude mcp add --transport http whisper http://127.0.0.1:<port>/mcp --header "Authorization: Bearer <access password>"
 ```
 
-- `<port>` is the server's port (the default is 8765). The app's Help menu
-  has a **Copy MCP setup** item that copies this command with the live port
+- `<port>` is the server's port (the default is 8765). The **Web / LAN access**
+  tab has a **Copy MCP setup** button that copies this command with the live port
   filled in; only the password is left for you to replace.
 - `<access password>` is the server's optional **Access password**. With no
   password set, leave the whole `--header` argument out.

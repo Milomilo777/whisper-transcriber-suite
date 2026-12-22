@@ -292,7 +292,7 @@ If **Download and transcribe** on this tab is pressed, the downloaded file is tr
 1. After a successful transcription, go to **Transcription Queue**
 2. **Right-click** the row → **Export → oTranscribe (.otr)**
 3. Open the `.otr` file at https://otranscribe.com, edit, export
-4. Back in the app: **Help** menu → **Import oTranscribe (.otr) → SRT...**
+4. Back in the app: **File** menu → **oTranscribe** → **Import oTranscribe (.otr) → SRT...**
 
 ---
 

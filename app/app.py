@@ -1104,7 +1104,7 @@ def build_about_sections() -> list[AboutSection]:
         ]),
         (_("Transcript viewer"), [
             (_("Open via"), [
-                _("Help → Open transcript viewer…"),
+                _("File → Open transcript viewer…"),
                 _("Last-Result card → View transcript"),
             ]),
             (_("Editing"), [
@@ -2192,8 +2192,21 @@ class App(tk.Tk):
         # Help menu their native form (app/mac_native.py); Windows and Linux
         # build the menu bar exactly as before.
         aqua = mac_native.is_aqua(self)
+        f.add_command(label=_("Open transcript viewer..."), command=self._open_transcript_viewer_picker)
+        f.add_command(label=_("Search transcripts..."), command=self._open_search_dialog)
         m = tk.Menu(self)
         f = tk.Menu(m, tearoff=0)
+        # oTranscribe round-trip: a secondary workflow most users never touch, so
+        # one line here with its own submenu.
+        otr = tk.Menu(f, tearoff=0)
+        otr.add_command(
+            label=_("Import oTranscribe (.otr) → SRT..."),
+            command=self.integrations_service.import_otr_to_srt,
+        )
+        if not distribution.is_store_build():
+            otr.add_command(label=_("Open oTranscribe website..."),
+                            command=self.integrations_service.open_otranscribe)
+        f.add_cascade(label="oTranscribe", menu=otr)
         f.add_command(**shortcuts.menu_item(_("Browse..."), "o", gap=26), command=self.browse)
         # Recent files submenu — populated from history.db at menu-open
         # time so it always reflects the latest run. Skips when history
@@ -2255,30 +2268,7 @@ class App(tk.Tk):
         v.add_command(label=_("Interface language…"), command=self.open_ui_language_chooser)
 
         h = tk.Menu(m, tearoff=0, **mac_native.help_menu_kwargs(self))
-        h.add_command(label=_("Open transcript viewer..."), command=self._open_transcript_viewer_picker)
-        h.add_command(label=_("Search transcripts..."), command=self._open_search_dialog)
-        h.add_separator()
-        # oTranscribe round-trip — used to be a button on the Transcribe
-        # tab; moved here in the UI simplification pass because it's a
-        # secondary workflow (most users never touch it), and consumer
-        # transcription apps (MacWhisper, Buzz, Aiko) keep
-        # secondary imports under a menu.
-        h.add_command(
-            label=_("Import oTranscribe (.otr) → SRT..."),
-            command=self.integrations_service.import_otr_to_srt,
-        )
         if not distribution.is_store_build():
-            h.add_command(label=_("Open oTranscribe website..."),
-                          command=self.integrations_service.open_otranscribe)
-        h.add_separator()
-        h.add_command(label=folder_label(_("Open log folder"), _("Open Log Folder in Finder")),
-                      command=self.open_log_folder)
-        if not distribution.is_store_build():
-            # For AI assistants: the `claude mcp add` command for this app's MCP
-            # endpoint, with the live port filled in (the password stays a
-            # placeholder — the clipboard never carries the real one).
-            h.add_command(label=_("Copy MCP setup"), command=self.copy_mcp_setup)
-            h.add_separator()
             # Manual update check — always runs (ignores the once-per-day
             # throttle the quiet launch check obeys) and DOES report the
             # "you're up to date" / "couldn't reach the server" cases, unlike
@@ -2289,7 +2279,8 @@ class App(tk.Tk):
                           command=self._check_for_updates_manual)
             self._help_menu = h
             self._check_updates_index = h.index("end")
-        h.add_separator()
+            h.add_separator()
+        h.add_command(label=_("Check privacy…"), command=lambda: self.open_network_log())
         # The usage-statistics switch, reachable without opening Advanced.
         # Same config key as the Advanced → App behaviour checkbox: the dialog
         # reads app_config when it opens, and open_advanced_dialog re-syncs
@@ -2299,16 +2290,17 @@ class App(tk.Tk):
                    else bool(self.app_config.get("telemetry_opt_in", True)))
         )
         h.add_checkbutton(
-            label=_("Usage statistics"),
-            variable=self.telemetry_opt_in_var,
-            command=self._save_telemetry_pref,
-        )
+        h.add_separator()
+        h.add_command(label=folder_label(_("Open log folder"), _("Open Log Folder in Finder")),
+                      command=self.open_log_folder)
         # Report a problem sits right above About. About is the last Help item
         # (the usual place), one click from Help. On macOS it lives in the app
         # menu instead ("About <App>", wired to tkAboutDialog by
         # mac_native.install), so Help does not repeat it.
-        h.add_separator()
-        h.add_command(label=_("Check privacy…"), command=lambda: self.open_network_log())
+            label=_("Usage statistics"),
+            variable=self.telemetry_opt_in_var,
+            command=self._save_telemetry_pref,
+        )
         if distribution.is_store_build():
             import webbrowser
             h.add_command(label=_("Privacy policy"), command=lambda: webbrowser.open(_PRIVACY_POLICY))
@@ -2766,7 +2758,8 @@ class App(tk.Tk):
             if bar is None:
                 from app.widgets.offline_status import OfflineStatusBar
                 bar = OfflineStatusBar(
-                    self, post_to_main=self.post_to_main, on_open_log=self.open_network_log,
+                    self, post_to_main=self.post_to_main,
+                    on_open_log=lambda: self.open_network_log(details=True),
                 )
                 rtl_layout.mirror_tree(bar)
                 self._offline_bar = bar
@@ -2787,8 +2780,10 @@ class App(tk.Tk):
         if win is not None:
             win.refresh()
 
-    def open_network_log(self, parent: tk.Toplevel | None = None) -> NetworkLogWindow:
-        """Open (or lift and refresh) the Network log window."""
+    def open_network_log(
+        self, parent: tk.Toplevel | None = None, *, details: bool = False,
+    ) -> NetworkLogWindow:
+        """Open (or lift and refresh) "Check privacy"; ``details`` opens its Network log too."""
         from app.widgets.grab import take_grab_over
         from app.widgets.offline_status import NetworkLogWindow
 
@@ -2797,6 +2792,8 @@ class App(tk.Tk):
             # The native Help menu can run while another dialog holds a grab.
             try:
                 grab = self.grab_current()
+                if details:
+                    win.show_details()
             except (tk.TclError, KeyError):
                 grab = None
             if isinstance(grab, tk.Toplevel) and grab is not win:
@@ -2827,7 +2824,12 @@ class App(tk.Tk):
             return running_backend()
 
         win = NetworkLogWindow(
+            # Before it is shown: Tk hides a shown window that is made transient.
             parent if parent is not None else self,
+        place_over(win, parent if parent is not None else self)
+        if details:
+            win.show_details()
+        if parent is not None:
             get_check=_current_check,
             post_to_main=self.post_to_main,
             get_config=lambda: self.app_config,
@@ -8149,6 +8151,7 @@ class App(tk.Tk):
             scheme = "https" if handle.https else "http"
         else:
             port = App._selected_server_port(self)
+        notify(self, _("MCP setup command copied."))
             scheme = "https" if bool(self.server_https_enabled_var.get()) else "http"
         port = port if 1 <= port <= 65535 else 8765
         command = (

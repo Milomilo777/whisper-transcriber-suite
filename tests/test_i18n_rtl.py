@@ -342,6 +342,7 @@ def test_network_log_copy_is_plain_text(fa_windows: None) -> None:
     win.text = SimpleNamespace(configure=noop, delete=noop, insert=noop)  # type: ignore[attr-defined]
     win.verify_button = SimpleNamespace(configure=noop)  # type: ignore[attr-defined]
     win._verifying = False  # type: ignore[attr-defined]
+    win._show_answer = noop  # type: ignore[attr-defined]
     win.content = lambda: i18n._("Save") + "\n  12:00  " + i18n._("Interface language:")  # type: ignore[attr-defined]
     NetworkLogWindow.refresh(win)  # type: ignore[arg-type]
     NetworkLogWindow.copy_all(win)  # type: ignore[arg-type]
