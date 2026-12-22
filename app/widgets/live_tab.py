@@ -2172,6 +2172,9 @@ _NO_AUDIO_HINT = N_("Listening… no sound arrives from this device. "
                     "Check that it is connected and selected.")
 _SILENT_HINT = N_("Listening… the device sends only silence. Check that it is "
                   "not muted and that this app may use the microphone.")
+_QUIET_HINT = N_("Listening… the microphone is very quiet. Move closer or raise its "
+                 "level in the sound settings.")
+_SIGNAL_HINTS = {"no_audio": _NO_AUDIO_HINT, "silent": _SILENT_HINT, "quiet": _QUIET_HINT}
 _NOTHING_PLAYS_HINT = N_("Listening… nothing is playing on this computer.")
 #: Seconds without sound before the status line says so (as LiveSession.input_signal_state).
 _QUIET_S = 5.0
@@ -2185,9 +2188,6 @@ def _nothing_plays(app: Any, session: Any) -> bool:
     since = max(float(getattr(app, "_live_listening_at", 0.0) or 0.0),
                 float(getattr(getattr(app, "live_visualizer", None), "last_sound_at", 0.0) or 0.0))
     return time.monotonic() - since >= _QUIET_S
-_QUIET_HINT = N_("Listening… the microphone is very quiet. Move closer or raise its "
-                 "level in the sound settings.")
-_SIGNAL_HINTS = {"no_audio": _NO_AUDIO_HINT, "silent": _SILENT_HINT, "quiet": _QUIET_HINT}
 
 
 def _show_capture_gap(app: Any, session: Any) -> None:
