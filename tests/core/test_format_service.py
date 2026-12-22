@@ -330,3 +330,12 @@ def test_a_read_link_names_its_video(payload, expected):
     app = _ReadyApp()
     FormatService(app)._handle_event("formats", app.download_url_var.get(), payload)  # type: ignore[arg-type]
     assert app.format_status_var.get() == expected
+
+
+def test_lookup_leaves_out_the_persons_own_yt_dlp_configuration(monkeypatch):
+    calls = _run_lookup(monkeypatch, _LookupApp("chrome"), [
+        (1, "", "ERROR: Could not copy Chrome cookie database. See yt-dlp#7271"),
+        (0, '{"formats": []}', ""),
+    ])
+    assert len(calls) == 2
+    assert all(cmd.index("--ignore-config") < cmd.index("--") for cmd in calls)

@@ -894,7 +894,7 @@ def _run_updater(
     if offline.is_offline():
         return UpdateResult("offline", message=offline.refused("updating the video downloader"))
     try:
-        proc = run([str(target), "--update-to", "stable"], **kwargs)
+        proc = run([str(target), "--ignore-config", "--update-to", "stable"], **kwargs)
     except subprocess.TimeoutExpired:
         refresh_state(version_of=version_of)
         return UpdateResult("failed", before=cached_v, message="The update timed out.")

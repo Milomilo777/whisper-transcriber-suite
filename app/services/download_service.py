@@ -532,6 +532,9 @@ _is_cookie_extraction_error = is_cookie_extraction_error
 # "Destination" and "Writing video subtitles to" lines, and the path read back
 # named no real file. yt-dlp's own --encoding sets its output encoding.
 _YT_DLP_UTF8_ARGS = ("--encoding", "utf-8")
+# Leaves out the portable, user and system configuration files of a command-line yt-dlp: a section,
+# format or output rule there would silently change what this app asked for.
+_YT_DLP_OWN_SETTINGS = ("--ignore-config",)
 
 
 def build_subtitle_command(
@@ -552,7 +555,7 @@ def build_subtitle_command(
     stem = f"{title} ({number})" if number > 0 else title
     output = os.path.join(task.folder, stem + ".%(ext)s")
     sub_langs = subtitle_lang_patterns(lang)
-    command = [yt_dlp_path]
+    command = [yt_dlp_path, *_YT_DLP_OWN_SETTINGS]
     rate = validate_download_rate_limit(getattr(task, "download_rate_limit_kib", 0))
     if rate:
         command.extend(["--limit-rate", str(rate * 1024)])
@@ -762,7 +765,7 @@ def build_download_command(
     output = os.path.join(
         task.folder, title_template(task.folder, clip_tag) + clip_tag + ".%(ext)s"
     )
-    command = [yt_dlp_path]
+    command = [yt_dlp_path, *_YT_DLP_OWN_SETTINGS]
     rate = validate_download_rate_limit(getattr(task, "download_rate_limit_kib", 0))
     if rate:
         command.extend(["--limit-rate", str(rate * 1024)])

@@ -249,7 +249,8 @@ class FormatService:
             # the user-writable yt-dlp copy has finished (core.yt_dlp_update).
             yt_dlp_update.wait_while_updating()
             yt_dlp = self.app.yt_dlp_path()
-            cmd = [yt_dlp]
+            # A command-line yt-dlp's own configuration stays out, as in the download.
+            cmd = [yt_dlp, "--ignore-config"]
             # Deno for YouTube's JS challenges (core.js_runtime); [] when
             # absent. Resolved here, on the lookup thread: the first call
             # asks yt-dlp for its version.

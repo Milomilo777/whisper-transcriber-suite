@@ -61,7 +61,7 @@ class TestAppImagePaths(unittest.TestCase):
         cached = self.profile / "cache" / "tools" / "yt-dlp" / binary.name
 
         def run(cmd, **kwargs):
-            self.assertEqual(cmd, [str(cached), "--update-to", "stable"])
+            self.assertEqual(cmd, [str(cached), "--ignore-config", "--update-to", "stable"])
             self.assertEqual(kwargs["cwd"], str(cached.parent))
             self.assertEqual(cached.read_bytes(), b"old")
             cached.write_bytes(b"updated")
