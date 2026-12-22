@@ -62,6 +62,10 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - Fix Windows keyboard shortcuts such as Ctrl+F with non-Latin keyboard layouts.
 - A finished transcript is saved even if its recording was moved, renamed or deleted meanwhile.
 - Long recordings need much less memory.
+- Damaged and joined recordings are transcribed to the end, and late or missing audio no longer shifts the times.
+- Time ranges work in files whose announced length is wrong, and a finished range is kept if a later step fails.
+- A cancelled transcription that hangs no longer blocks the queue.
+- Damaged model files are repaired one by one, and model downloads work behind more proxies.
 - Transcripts, burned-in subtitles and resuming work on USB sticks (FAT32 and exFAT). A full disk, a too-long name or a virus scan no longer loses a finished file.
 - Older NVIDIA cards that refuse float16 use int8 on the GPU. A job can resume on the CPU after a GPU failure.
 - Downloads with missing parts are kept and marked. Cancel, exit, clip ranges and lookups that hang now end cleanly.
