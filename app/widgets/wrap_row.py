@@ -49,7 +49,7 @@ def wrap_to_width(label: ttk.Label) -> ttk.Label:
     label.configure(wraplength=px(320))  # until it is laid out: no line may widen the page
 
     def _rewrap(event: tk.Event) -> None:
-        width = max(px(120), int(event.width))
+        width = rtl_layout.wrap_width(max(px(120), int(event.width)))
         if int(str(label.cget("wraplength"))) != width:
             label.configure(wraplength=width)
 
