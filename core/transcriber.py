@@ -3993,11 +3993,11 @@ def transcribe_chunk_to_text(
     Raises ``RuntimeError`` if the model never becomes ready — the caller
     surfaces that once rather than per chunk.
     """
-    deadline = time.time() + max(0.0, timeout_wait_model_s)
+    deadline = time.monotonic() + max(0.0, timeout_wait_model_s)
     while not MODEL_READY:
         if MODEL_ERROR:
             raise RuntimeError(MODEL_ERROR)
-        if time.time() >= deadline:
+        if time.monotonic() >= deadline:
             raise RuntimeError("Model is still loading; live transcription "
                                "cannot start yet.")
         time.sleep(0.1)

@@ -1100,8 +1100,8 @@ class CloudSttBackend(Backend):
     def _wait_for_active(self, file_name: str, cancelled: Callable[[], bool] | None = None) -> None:
         """Poll GET /files/{name} until state==ACTIVE (or FAILED/timeout)."""
         url = f"{API_HOST}/{API_VERSION}/{file_name}"
-        deadline = time.time() + FILE_ACTIVE_TIMEOUT_S
-        while time.time() < deadline:
+        deadline = time.monotonic() + FILE_ACTIVE_TIMEOUT_S
+        while time.monotonic() < deadline:
             req = urllib.request.Request(
                 url, method="GET", headers={API_KEY_HEADER: self._api_key, "User-Agent": APP_USER_AGENT}
             )

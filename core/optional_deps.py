@@ -1014,7 +1014,7 @@ def _install_impl(
         reader = threading.Thread(target=_pump, name=f"pip-{feature}", daemon=True)
         reader.start()
 
-        deadline = (time.time() + timeout) if timeout else None
+        deadline = (time.monotonic() + timeout) if timeout else None
         aborted = False
         while True:
             try:
@@ -1027,7 +1027,7 @@ def _install_impl(
                     log_cb("Install cancelled.")
                 aborted = True
                 break
-            if deadline is not None and time.time() > deadline:
+            if deadline is not None and time.monotonic() > deadline:
                 if log_cb:
                     log_cb(f"Install timed out after {int(timeout)}s.")
                 aborted = True
