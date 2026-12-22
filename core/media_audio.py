@@ -16,6 +16,7 @@ from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Literal
 
+from . import speech_collect
 from .paths import bundled_binary
 
 if TYPE_CHECKING:
@@ -301,6 +302,32 @@ def _new_copy(folder: Path, *, repair: bool = False) -> tuple[Path, int]:
     descriptor, name = tempfile.mkstemp(prefix=prefix, suffix=".wav", dir=folder)
     os.close(descriptor)
     return Path(name), limit
+
+
+_decoded_copies: dict[str, str] = {}
+
+
+def cut_source(path: str) -> str:
+    """The file FFmpeg may seek in for ``path``.
+
+    That is ``path``, or its decoded copy when the decoder found a clock that
+    starts again: FFmpeg would cut such a file at other places.
+    """
+    if not speech_collect.has_own_clock(path):
+        return path
+    key = os.path.abspath(path)
+    if key not in _decoded_copies:
+        from ._checkpoint import scratch_dir
+        copy, _limit = _new_copy(scratch_dir())
+        _decoded_copies[key] = str(copy)
+        speech_collect.write_decoded(path, str(copy))
+    return _decoded_copies[key]
+
+
+def drop_decoded_copies() -> None:
+    while _decoded_copies:
+        Path(_decoded_copies.popitem()[1]).unlink(missing_ok=True)
+    speech_collect.forget()
 
 
 def prepare_audio_track(

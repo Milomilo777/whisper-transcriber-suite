@@ -123,6 +123,7 @@ class Decoding:
 
     seconds: float = 0.0  # with the silence that was put in
     damaged: int = 0  # packets left out
+    own_clock: bool = False  # FFmpeg seeks and cuts this file on another timeline
 
 
 #: Seconds. The same step for which FFmpeg's ``aresample=async=1`` puts silence in.
@@ -130,7 +131,8 @@ GAP_MIN = 0.1
 #: A longer gap is believed only when the file is announced to be that long: a broken
 #: clock can jump by hours.
 GAP_MAX = 600.0
-#: A step back of this much is a restarted clock (parts joined into one file).
+#: A step back of this much is a restarted clock (parts joined into one file). FFmpeg
+#: also takes such a step forward in an MPEG transport stream for one.
 CLOCK_RESTART = 10.0
 _READ_ERRORS_MAX = 100
 _decodings: dict[str, Decoding] = {}
@@ -139,6 +141,60 @@ _decodings: dict[str, Decoding] = {}
 def decoding_of(path: str) -> Decoding | None:
     """What the last decode of this file in this process met."""
     return _decodings.get(os.path.abspath(path))
+
+
+def forget() -> None:
+    """The next job may find other files at the same paths."""
+    _decodings.clear()
+
+
+def has_own_clock(path: str) -> bool:
+    found = decoding_of(path)
+    return found is not None and found.own_clock
+
+
+def remember_own_clock(path: str) -> None:
+    """An earlier run found this; see :class:`Decoding`."""
+    _decodings.setdefault(os.path.abspath(path), Decoding()).own_clock = True
+
+
+def has_gaps(path: str) -> bool:
+    """Whether the timestamps of the audio jump. Reads the packets, decodes nothing."""
+    from faster_whisper import audio
+
+    av: Any = getattr(audio, "av")
+    try:
+        with av.open(path, mode="r", metadata_errors="ignore") as container:
+            codec = container.streams.audio[0].codec_context
+            frame = (codec.frame_size or 0) / (codec.sample_rate or 1)
+            # MP4 stores the distance to the next packet as the length of a packet.
+            by_frame = frame > 0 and "mp4" in container.format.name
+            end = None
+            for packet in _packets(av, container):
+                if packet.pts is None:
+                    continue
+                at = float(packet.pts * packet.time_base)
+                if end is not None and not -1.0 < at - end <= GAP_MIN:
+                    return True
+                length = 0.0 if by_frame else float((packet.duration or 0) * packet.time_base)
+                end = at + max(length, frame)
+    except (av.error.FFmpegError, IndexError) as error:
+        logger.warning("Could not look for gaps in the audio: %s", type(error).__name__)
+    return False
+
+
+def write_decoded(path: str, target: str) -> None:
+    """A 16 kHz mono WAV of the whole file, on the timeline of :func:`decode_audio`."""
+    import wave
+
+    from faster_whisper import audio
+
+    av: Any = getattr(audio, "av")
+    with (av.open(path, mode="r", metadata_errors="ignore") as container,
+          wave.open(target, "wb") as out):
+        out.setparams((1, 2, 16000, 0, "NONE", ""))
+        for sound in _sound(av, container, 16000, Decoding()):
+            out.writeframesraw(bytes(2 * sound) if isinstance(sound, int) else sound.to_ndarray().tobytes())
 
 
 def _packets(av: Any, container: Any) -> Iterator[Any]:
@@ -186,8 +242,11 @@ def _sound(av: Any, container: Any, rate: int, result: Decoding) -> Iterator[Any
                 if origin is None:
                     origin = at
                 gap = at - origin - result.seconds
+                if gap < -1.0 or (gap > CLOCK_RESTART and "mpegts" in container.format.name):
+                    result.own_clock = True
                 if gap < -CLOCK_RESTART or (gap > GAP_MAX and at - origin > announced + 1):
                     origin += gap
+                    result.own_clock = True
                 elif gap > GAP_MIN:
                     yield from rest()
                     shape = None

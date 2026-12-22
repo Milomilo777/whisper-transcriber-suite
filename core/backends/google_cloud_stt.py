@@ -2203,6 +2203,8 @@ def _encode_chunk_flac(
     cmd += ["-i", audio_path, "-map", "0:a:0"]
     if end_seconds > start_seconds:
         cmd += ["-t", f"{end_seconds - start_seconds:.3f}"]
+    # Silence for a gap in the audio: the times count from the start of the media.
+    cmd += ["-af", "aresample=16000:async=1:first_pts=0"]
     cmd += ["-ac", "1", "-ar", "16000", "-c:a", "flac", out_path]
 
     kwargs: dict[str, Any] = {

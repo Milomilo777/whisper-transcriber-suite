@@ -744,7 +744,7 @@ def _apply_chain(
         "-i", src,
         "-map", "0:a:0",
         "-vn",
-        "-af", chain,
+        "-af", "aresample=async=1:first_pts=0," + chain,  # silence for a gap in the audio
         "-ac", "1",
         "-ar", "16000",
         "-c:a", "pcm_s16le",

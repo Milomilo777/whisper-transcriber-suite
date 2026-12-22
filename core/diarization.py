@@ -32,6 +32,7 @@ from dataclasses import dataclass
 from importlib import util
 from typing import Any, Callable
 
+from .media_audio import cut_source
 from .paths import bin_dir, bundled_binary
 from .storage import temp_dir
 
@@ -117,13 +118,15 @@ def _prepare_audio_16k_mono(audio_path: str, *, clip: _Clip | None = None) -> tu
     # Match the ASR slice, without decoding the prefix or making a second WAV.
     if clip is not None:
         cmd += ["-ss", f"{clip[0]:.3f}"]
-    cmd += ["-i", audio_path, "-map", "0:a:0"]
+    cmd += ["-i", cut_source(audio_path), "-map", "0:a:0"]
     if clip is not None:
         if clip[1] is not None:
             cmd += ["-t", f"{clip[1] - clip[0]:.3f}"]
         # Direct float downmix can be louder than the PCM16 ASR slice.
         # Match that mix before converting to the model's float samples.
         cmd += ["-af", "aresample=16000:ochl=mono:osf=s16:async=1:first_pts=0"]
+    else:
+        cmd += ["-af", "aresample=16000:async=1:first_pts=0"]
     cmd += [
         "-ac", "1",
         "-ar", "16000",

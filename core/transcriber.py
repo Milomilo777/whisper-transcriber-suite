@@ -1493,7 +1493,7 @@ def _rescue_collapsed(
 
         def read_window(start: float, end: float) -> Any:
             check_input()
-            audio = _decode_window(audio_path, start, end)
+            audio = _decode_window(media_audio.cut_source(audio_path), start, end)
             check_input()
             return audio
 
@@ -1850,6 +1850,7 @@ def _prepare_task_input(task: TranscriptionTask, stack: ExitStack) -> bool:
     from core.paths import track_audio_readers
 
     track_audio_readers(stack)
+    stack.callback(media_audio.drop_decoded_copies)
 
     def ready() -> bool:
         # Optional post-processing reopens this file, even when the decoder
@@ -1957,6 +1958,7 @@ def _write_periodic_checkpoint(
             word_timestamps=effective_word_timestamps(config),
             audio_end=getattr(task, "_audio_end", None),
             audio_delay=getattr(task, "_audio_delay", 0.0),
+            timeline="decoder" if _speech_collect.has_own_clock(_audio_input(task)) else "media",
             audio_track=getattr(task, "audio_track", None),
             repair_name=getattr(task, "repair_name", None),
             repair_identity=getattr(task, "repair_identity", None),
@@ -5291,7 +5293,7 @@ def _slice_audio_from(
         ffmpeg,
         "-loglevel", "error",
         "-ss", f"{float(start_seconds):.3f}",
-        "-i", source_path,
+        "-i", media_audio.cut_source(source_path),
         "-map", "0:a:0",
     ]
     if end_seconds is not None and float(end_seconds) > float(start_seconds):
@@ -5598,6 +5600,16 @@ def resume_transcription(
         task._audio_delay = saved_delay
         if not _prepare_task_input(task, media):
             return True
+        if data.get("timeline") == "decoder":
+            _speech_collect.remember_own_clock(_audio_input(task))
+        elif (data.get("timeline") is None and saved_track is None and not data.get("repair_name")
+                and str(data.get("backend") or "") in ("", "faster_whisper")
+                and _speech_collect.has_gaps(task.file_path)):
+            # An earlier version left the gaps out of its times.
+            _keep_checkpoint_aside(task, "the saved times leave out gaps in the audio", log_cb)
+            log("Resume: the saved times leave out gaps in the audio; the saved text is kept aside "
+                "and a fresh run starts.", log_cb)
+            return False
         if task._audio_delay and not saved_delay:
             _move_to_media_timeline(data, task._audio_delay)
 

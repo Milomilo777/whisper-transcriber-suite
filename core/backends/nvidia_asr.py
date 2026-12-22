@@ -1188,6 +1188,8 @@ def _decode_window(audio_path: str, start_seconds: float, end_seconds: float) ->
     cmd += ["-i", audio_path, "-map", "0:a:0"]
     if end_seconds > start_seconds:
         cmd += ["-t", f"{end_seconds - start_seconds:.3f}"]
+    # Silence for a gap in the audio: the times count from the start of the media.
+    cmd += ["-af", "aresample=16000:async=1:first_pts=0"]
     cmd += [
         "-ac", "1", "-ar", str(TARGET_SR),
         "-f", "s16le", "-acodec", "pcm_s16le", "pipe:1",
