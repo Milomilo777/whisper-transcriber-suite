@@ -21,6 +21,7 @@ from app.model_text import localize_size_text
 from app.theme import tokens
 from core import hardware as _hw
 from core import distribution, offline
+from core.language_models import normalize
 
 if TYPE_CHECKING:
     from app.app import App
@@ -74,7 +75,9 @@ def advisor_summary(
     return _("No usable NVIDIA GPU, so models run on {cpu}.", cpu=cpu)
 
 
-def _run_advisor_check(config: dict[str, Any], result: dict[str, Any]) -> None:
+def _run_advisor_check(
+    config: dict[str, Any], result: dict[str, Any], language: str | None = None,
+) -> None:
     """Run the blocking hardware check off the Tk thread, holding no Tk objects."""
     try:
         status = _hw.CudaStatus(False, False) if distribution.is_store_build() else _hw.isolated_cuda_status()
@@ -84,7 +87,7 @@ def _run_advisor_check(config: dict[str, Any], result: dict[str, Any]) -> None:
         result["done"] = (
             status,
             _hw.recommend_models(
-                status, ram_gb=ram_gb, cpu_cores=cores, force_cpu=force_cpu,
+                status, ram_gb=ram_gb, cpu_cores=cores, force_cpu=force_cpu, language=language,
             ),
             ram_gb,
             cores,
@@ -120,7 +123,7 @@ class ModelAdvisorDialog(tk.Toplevel):
 
         self._thread = threading.Thread(
             target=_run_advisor_check,
-            args=(dict(app.app_config), self._result),
+            args=(dict(app.app_config), self._result, normalize(app._selected_transcribe_language())),
             daemon=True,
         )
         self._thread.start()
@@ -141,6 +144,7 @@ class ModelAdvisorDialog(tk.Toplevel):
             self.after(100, self._poll)
             return
         status, picks, ram_gb, cores, force_cpu = self._result["done"]
+        self.app._accuracy_gpu = _hw.runs_on_gpu("large-v3", status)
         self._show(status, picks, ram_gb, cores, force_cpu)
 
     # ---------- result ----------------------------------------------------

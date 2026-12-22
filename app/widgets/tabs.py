@@ -1354,6 +1354,7 @@ def build_transcribe_tab(app: "App", parent: ttk.Frame) -> None:
     from core import hardware as _hw
 
     app._accuracy_ram_gb = _hw.system_ram_gb()
+    app._accuracy_cores = _hw.physical_cpu_cores()
     app._accuracy_choice = None
     accuracy_frame = ttk.Frame(opts_line1)
     accuracy_frame.pack(side="left")

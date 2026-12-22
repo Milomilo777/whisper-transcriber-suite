@@ -1,7 +1,8 @@
 """Quick start: three choices on the first launch of a new install.
 
 The user picks the main spoken language, "Fast" or "Best quality", and the folder for
-downloads. The model comes from the per-language table (``core.language_defaults``);
+downloads. The model comes from the rule shared with the Accuracy levels
+(``core.hardware.model_for_computer``: language, memory, processor and GPU);
 each choice shows its download size and a rough time per minute of audio on this
 computer (``core.hardware.estimate_seconds_per_audio_minute``). The hardware check can
 take a few seconds (it loads the CUDA libraries), so it runs on a daemon thread and a
@@ -35,7 +36,6 @@ from core import hardware as _hw
 from core import hub as _hub
 from core import language_models as _lm
 from core import distribution, storage
-from core.language_defaults import recommended_model
 
 logger = logging.getLogger(__name__)
 
@@ -131,11 +131,14 @@ class QuickStartChoice:
     output_folder: str
     ram_gb: float = 0.0  # this computer's memory; 0 = unknown (no cap)
     storage_folder: str = ""  # only an explicit choice changes the old cache layout
+    cores: int = 0  # physical; 0 = unknown
+    gpu: bool | None = None  # Large v3 can run on the GPU; None = not checked
 
     @property
     def model_slug(self) -> str:
-        """The language's measured pick, one size down when the memory is too small."""
-        return _hw.fit_model_to_ram(recommended_model(self.language, self.mode), self.ram_gb)
+        """The language's measured pick that suits this computer."""
+        return _hw.model_for_computer(
+            self.language, self.mode, _hw.Computer(self.ram_gb, self.cores, self.gpu))
 
     @property
     def language_model(self) -> _lm.LanguageModel | None:
@@ -327,6 +330,9 @@ class QuickStartDialog(tk.Toplevel):
         # Read at once (it is instant) so Finish before the slow GPU check ends
         # still caps the model; an injected probe (tests) supplies its own.
         self._ram_gb = _hw.system_ram_gb() if probe is None else 0.0
+        self._cores = 0
+        self._gpu = _hw.large_model_gpu(None, config)
+        self._finish_after_check: bool | None = None  # finish()'s try_sample while it waits
         self._force_cpu = False
         self._result: dict[str, Any] = {}
         self._storage_folder = ""
@@ -470,6 +476,8 @@ class QuickStartDialog(tk.Toplevel):
             output_folder=self.folder_var.get().strip(),
             ram_gb=self._ram_gb,
             storage_folder=self._storage_folder,
+            cores=self._cores,
+            gpu=self._gpu,
         )
 
     def _refresh_details(self) -> None:
@@ -495,8 +503,10 @@ class QuickStartDialog(tk.Toplevel):
                         "Whisper options (hot words, prompt).")
                 self.language_model_note_var.set(note)
                 continue
-            wanted = recommended_model(language, mode)
-            slug = _hw.fit_model_to_ram(wanted, self._ram_gb)
+            slug = _hw.model_for_computer(
+                language, mode, _hw.Computer(self._ram_gb, self._cores, self._gpu))
+            uncapped = _hw.model_for_computer(
+                language, mode, _hw.Computer(float("inf"), self._cores, self._gpu))
             parts = [short_model_name(self._config, slug)]
             size_text = approx_download_size_text(self._config, slug)
             if mlx and (nbytes := mlx_whisper_be.approx_bytes_for({"whisper_model": slug})):
@@ -513,7 +523,7 @@ class QuickStartDialog(tk.Toplevel):
                 )
                 if seconds is not None:
                     parts.append(_("{time} per minute of audio", time=format_per_minute(seconds)))
-            if slug != wanted:
+            if slug != uncapped:
                 parts.append(_("sized for this computer's {ram} GB of memory",
                                ram=f"{self._ram_gb:.0f}"))
             self.mode_detail_vars[mode].set(" · ".join(parts))
@@ -572,7 +582,10 @@ class QuickStartDialog(tk.Toplevel):
         if self._closed:
             return
         if "error" in self._result:
+            self._gpu = bool(self._gpu)  # an unchecked GPU cannot be counted on
             self.hardware_var.set(_("Could not check this computer, so no time estimate is shown."))
+            self._refresh_details()
+            self._resume_finish()
             return
         if "done" not in self._result:
             self._poll_id = self.after(100, self._poll)
@@ -582,12 +595,22 @@ class QuickStartDialog(tk.Toplevel):
         if rest:
             self._ram_gb = float(rest[0])
         self._hardware = (status, cores)
+        self._cores = cores
+        self._gpu = _hw.large_model_gpu(
+            status, {**self._config, **({"device": "cpu"} if self._force_cpu else {})})
         # The timing benchmarks describe Faster-Whisper on CPU or CUDA.
         if self._config.get("transcribe_backend") == "mlx_whisper":
             self.hardware_var.set("MLX · " + _("Apple GPU"))
         else:
             self.hardware_var.set(self._hardware_text(status, cores))
         self._refresh_details()
+        self._resume_finish()
+
+    def _resume_finish(self) -> None:
+        """Carry out a Finish that waited for the answer about the GPU."""
+        try_sample, self._finish_after_check = self._finish_after_check, None
+        if try_sample is not None:
+            self.finish(try_sample)
 
     # ---------- actions ----------------------------------------------------
 
@@ -714,6 +737,11 @@ class QuickStartDialog(tk.Toplevel):
             )
             return
         self.folder_var.set(folder)
+        if (choice.gpu is None and choice.language_model is None
+                and choice.model_slug != replace(choice, gpu=False).model_slug):
+            # "Checking this computer…" is still shown: the answer decides the model.
+            self._finish_after_check = try_sample
+            return
         self._check_space(choice, try_sample)
 
     def _finish_choice(self, choice: QuickStartChoice, try_sample: bool) -> bool:

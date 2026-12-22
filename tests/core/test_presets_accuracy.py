@@ -11,6 +11,7 @@ import pytest
 from app.app import App
 from app.dialogs import presets
 from core import config
+from core.hardware import Computer
 from core.model_manager import catalog_resolve_entry
 
 
@@ -67,6 +68,7 @@ def host(tmp_path, monkeypatch):
     app._selected_transcribe_language = lambda: {"English": "en", "French": "fr", "Arabic": "ar"}.get(
         app.transcribe_lang_var.get())
     app._refresh_accuracy_row = MethodType(App._refresh_accuracy_row, app)
+    app._this_computer = lambda: Computer(ram_gb=32, cores=8, gpu=True)
     return app
 
 

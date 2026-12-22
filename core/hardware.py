@@ -1591,6 +1591,67 @@ def fit_model_to_ram(slug: str, ram_gb: float) -> str:
     return slug  # unreachable: "small" has no minimum
 
 
+# Large v3 is slow on the processor, so it is picked there only on a strong computer.
+# RAM as the OS reports it (a 12 GB computer shows a little less).
+_LARGE_ON_CPU_MIN_CORES = 8
+_LARGE_ON_CPU_MIN_RAM_GB = 11.0
+
+
+@dataclass(frozen=True)
+class Computer:
+    """What a model pick depends on; 0 / None = not known."""
+
+    ram_gb: float = 0.0
+    cores: int = 0  # physical
+    gpu: bool | None = None  # Large v3 can run on a GPU (large_model_gpu)
+
+
+def large_model_gpu(status: CudaStatus | None, config: dict[str, Any]) -> bool | None:
+    """Whether Large v3 can run on this computer's GPU with these settings.
+
+    Without ``status`` only what is certain without loading a driver is answered; None then
+    means that :func:`isolated_cuda_status` has to look.
+    """
+    if config.get("transcribe_backend") == "mlx_whisper":
+        return True
+    if distribution.is_store_build() or sys.platform == "darwin" or cpu_forced(config):
+        return False
+    if status is not None:
+        return runs_on_gpu("large-v3", status)
+    if sys.platform == "win32":
+        # The NVIDIA driver installs this file; without it no CUDA GPU can be used.
+        windows = os.environ.get("SystemRoot") or r"C:\Windows"
+        if not os.path.exists(os.path.join(windows, "System32", "nvcuda.dll")):
+            return False
+    return None
+
+
+def model_for_computer(
+    language: str | None, mode: str, computer: Computer, *, translate: bool = False,
+) -> str:
+    """The model behind "Fast" and "Best" for ``language`` (a Whisper code) on this computer.
+
+    Quick start, the Accuracy levels and "Check this computer" all ask here. Without a GPU
+    that can hold it, Large v3 is picked only where the benchmark measured it as the best
+    model for the language and the processor and memory are strong enough; Turbo is several
+    times faster and nearly as accurate elsewhere. Turbo cannot translate to English, so
+    ``translate`` never gets it. A GPU that was not looked for yet rules nothing out.
+    """
+    from .language_defaults import MODEL_BY_LANGUAGE, recommended_model
+
+    slug = recommended_model(language, mode)
+    if mode == "best" and translate:
+        slug = "large-v3"
+    elif slug == "large-v3" and computer.gpu is False:
+        measured = (language or "").strip().lower() in MODEL_BY_LANGUAGE
+        strong = (computer.cores >= _LARGE_ON_CPU_MIN_CORES
+                  and computer.ram_gb >= _LARGE_ON_CPU_MIN_RAM_GB)
+        if not (measured and strong):
+            slug = "large-v3-turbo"
+    fitted = fit_model_to_ram(slug, computer.ram_gb)
+    return "medium" if translate and fitted == "large-v3-turbo" else fitted
+
+
 # Approximate peak host RAM (MB) per Whisper model size for the advisory
 # low-memory check before a worker loads the model. CPU runs int8 (batch size
 # does not change CPU memory). On CUDA, model weights live in GPU VRAM, so
@@ -1796,14 +1857,15 @@ def recommend_models(
     ram_gb: float | None = None,
     cpu_cores: int | None = None,
     force_cpu: bool = False,
+    language: str | None = None,
 ) -> list[ModelPick]:
     """Fastest + most accurate Whisper model for this machine.
 
     Uses the GPU's memory when CUDA is usable, else CPU cores and RAM
     (``force_cpu``: the settings pin the CPU, so the GPU is ignored). A core
     count or RAM size that cannot be read counts as a weak computer, not a
-    strong one. When both picks are the same model, one "accurate" pick is
-    returned.
+    strong one. ``language`` is the spoken language (a Whisper code), if one is
+    picked. When both picks are the same model, one "accurate" pick is returned.
     """
     status = cuda_status() if status is None else status
     if status.usable and not force_cpu:
@@ -1858,11 +1920,13 @@ def recommend_models(
                 "Runs on the CPU faster than real time on a typical 4-core "
                 "computer.",
             )
+            best = model_for_computer(language, "best", Computer(ram, cores, gpu=False))
             accurate = ModelPick(
-                "accurate", "large-v3-turbo",
+                "accurate", best,
                 "Near-best accuracy; on the CPU it takes roughly twice the "
                 "audio's length on a typical 4-core computer (faster with "
-                "more cores).",
+                "more cores)." if best == "large-v3-turbo" else
+                "The most accurate model measured for this language.",
             )
     if fastest.slug == accurate.slug:
         return [accurate]
