@@ -342,6 +342,7 @@ a = Analysis(
         'whisper',
         'tiktoken',
         'core.burn_subs',
+        'core.clip_export',
         'core.config',
         'core.distribution',
         'core.presets',

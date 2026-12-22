@@ -34,6 +34,7 @@ def viewer():
     v.tree.selection.return_value = ("1",)
     v._reading_enabled = SimpleNamespace(get=lambda: False)
     v._edit_menu = Menu()
+    v.media_path = None
     v._can_join_next = lambda idx: idx < 2
     for name in ("_edit_cue_text", "_open_edit_timestamp", "_open_split_cue", "_join_next",
                  "_copy_to_clipboard", "_rename_speaker"):
@@ -64,6 +65,13 @@ def test_the_menu_follows_the_selection(viewer):
     assert dict((r[0], r[1]) for r in viewer._edit_menu.rows)["Join with next"] == "disabled"
 
 
+def test_several_lines_are_copied_in_order(viewer):
+    viewer.tree.selection.return_value = ("0", "2")
+    viewer._refresh_history_menu()
+    viewer._edit_menu.run("Copy text")
+    viewer._copy_to_clipboard.assert_called_once_with("one\nthree")
+
+
 @pytest.mark.parametrize("selected, reading", [((), False), (("0", "1"), False), (("9",), False), (("1",), True)])
 def test_without_one_visible_line_the_commands_are_off(viewer, selected, reading):
     viewer.tree.selection.return_value = selected
@@ -71,4 +79,5 @@ def test_without_one_visible_line_the_commands_are_off(viewer, selected, reading
     viewer._refresh_history_menu()
     rows = viewer._edit_menu.rows
     assert [r[0] for r in rows[:2]] == ["Undo", "Redo"]
-    assert len(rows) == 8 and all(state == "disabled" for _l, state, _c in rows[3:])
+    several = len(selected) == 2 and not reading
+    assert [name for name, state, _c in rows[3:] if state == "normal"] == (["Copy text"] if several else [])

@@ -1424,7 +1424,7 @@ def test_right_click_menu_reused_and_destroyed_with_viewer(sample_json, monkeypa
             ]
             assert leftover == [viewer._row_menu]
             menu = leftover[0]
-            assert menu.index("end") == 5
+            assert menu.index("end") == 6
         finally:
             viewer._on_close()
         assert not menu.winfo_exists()
@@ -1450,11 +1450,11 @@ def test_right_click_menu_entry_runs_after_popup_returns(sample_json, monkeypatc
             copied: list[str] = []
             monkeypatch.setattr(viewer, "_copy_to_clipboard", copied.append)
 
-            def popup_then_choose_last(self, x, y):
+            def popup_then_copy(self, x, y):
                 # like the Windows menu loop: the choice arrives as a queued event
-                self.after(250, lambda: self.invoke("last"))
+                self.after(250, lambda: self.invoke("Copy text"))
 
-            monkeypatch.setattr(tv_mod.tk.Menu, "tk_popup", popup_then_choose_last)
+            monkeypatch.setattr(tv_mod.tk.Menu, "tk_popup", popup_then_copy)
             monkeypatch.setattr(viewer.tree, "identify_row", lambda _y: "0")
             viewer._on_segment_right_click(types.SimpleNamespace(y=10, x_root=0, y_root=0))
             root.after(400, root.quit)

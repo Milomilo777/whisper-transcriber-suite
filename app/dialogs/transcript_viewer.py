@@ -62,7 +62,7 @@ from app.widgets.platform import (
     is_darwin, open_async, open_file, open_folder, reveal_label,
 )
 from app.widgets.tooltip import help_icon
-from core import burn_subs, corrections, distribution, paths as core_paths, segment_ops, subtitle_edit, subtitle_qc
+from core import burn_subs, clip_export, corrections, distribution, paths as core_paths, segment_ops, subtitle_edit, subtitle_qc
 from core.media_types import MEDIA_EXTENSIONS
 from core.paths import path_key
 from core.search import find_folded_span, folded_contains
@@ -1006,6 +1006,7 @@ class TranscriptViewer(tk.Toplevel):
     _timeline: list[tuple[float, int, float]]
     _reselected: str | None = None  # row selected again by _show_edit_revision
     _file_jobs: int = 0  # exports running in a thread (_run_file_job)
+    _clip_cancel: threading.Event | None = None  # set while a clip is being saved
     _playback_audio_track: int | None = None
     _vlc_media: Any = None
     # Where Play starts when the player is stopped; None = where the player is.
@@ -1257,7 +1258,7 @@ class TranscriptViewer(tk.Toplevel):
             self._edit_menu.add_command(label=label, accelerator=shortcuts.accel_text(key),
                                         command=command, state="disabled")
         self._edit_menu.add_separator()
-        self._add_line_commands(self._edit_menu, -1)
+        self._add_line_commands(self._edit_menu, [])
         edit.pack(side="left", padx=(0, 4))
         ttk.Button(toolbar, text=_("Find & Replace  ({shortcut})",
                                    shortcut=shortcuts.accel_text('f')),
@@ -1334,6 +1335,13 @@ class TranscriptViewer(tk.Toplevel):
             wraplength=max(1, event.width - 6),
         ))
         self._build_reading_controls(left, vsb)
+        # Shown while a clip is written.
+        self._clip_row = ttk.Frame(left)
+        self._clip_row.grid(row=4, column=0, columnspan=2, sticky="ew", pady=(6, 0))
+        ttk.Button(self._clip_row, text=_("Cancel"), command=self._cancel_clip).pack(side="right")
+        self._clip_progress = ttk.Progressbar(self._clip_row, maximum=100)
+        self._clip_progress.pack(side="left", fill="x", expand=True, padx=(0, 8))
+        self._clip_row.grid_remove()
         self.tree.configure(yscrollcommand=self._on_tree_scroll)
         self.tree.bind("<Motion>", self._on_flag_hover)
         self.tree.bind("<Leave>", self._on_flag_leave)
@@ -3154,16 +3162,15 @@ class TranscriptViewer(tk.Toplevel):
             play_transcript_audio(self)
             self.play_btn.configure(text=_("⏸ Pause"))
 
-    def _selected_line(self) -> int:
-        """Index of the one selected line; -1 when none or several are selected."""
-        selected = self.tree.selection()
-        if len(selected) != 1 or self._reading_enabled.get():
-            return -1
-        idx = int(selected[0])
-        return idx if idx < len(self.segments) else -1
+    def _selected_lines(self) -> list[int]:
+        if self._reading_enabled.get():
+            return []
+        return [idx for item in self.tree.selection() if (idx := int(item)) < len(self.segments)]
 
-    def _add_line_commands(self, menu: tk.Menu, idx: int) -> None:
-        """The commands for line *idx*; disabled when it is -1 (no line is selected)."""
+    def _add_line_commands(self, menu: tk.Menu, lines: list[int]) -> None:
+        """The commands for the selected *lines*; most of them need exactly one."""
+        cues = [self.segments[line] for line in lines]
+        idx = lines[0] if len(lines) == 1 else -1
         seg = self.segments[idx] if idx >= 0 else {}
         state: Literal["normal", "disabled"] = "normal" if idx >= 0 else "disabled"
         speaker = _seg_text(seg, "speaker").strip()
@@ -3185,8 +3192,91 @@ class TranscriptViewer(tk.Toplevel):
         menu.add_command(label=_("Split cue…"), command=lambda: self._open_split_cue(idx), state=state)
         menu.add_command(label=_("Join with next"), command=lambda: self._join_next(idx),
                          state="normal" if idx >= 0 and self._can_join_next(idx) else "disabled")
-        menu.add_command(label=_("Copy text"), state=state,
-                         command=lambda: self._copy_to_clipboard(_seg_text(seg).strip()))
+        menu.add_command(
+            label=_("Copy text"), state="normal" if lines else "disabled",
+            command=lambda: self._copy_to_clipboard(
+                "\n".join(_seg_text(cue).strip() for cue in cues)),
+        )
+        part = self._clip_part(lines)
+        menu.add_command(
+            label=_("Save as clip…"),
+            state="normal" if part is not None and self._clip_cancel is None else "disabled",
+            command=lambda: part and self._save_clip(*part),
+        )
+
+    def _clip_part(self, lines: list[int]) -> tuple[float, float] | None:
+        """From the start of the first of *lines* to the end of the last, or None."""
+        cues = [self.segments[line] for line in lines]
+        starts = [start for cue in cues if (start := _cue_seek_seconds(cue)) is not None]
+        ends = [end for cue in cues if math.isfinite(end := _seg_float(cue, "end", math.nan))]
+        if not self.media_path or not starts or not ends or max(ends) <= min(starts):
+            return None
+        return min(starts), max(ends)
+
+    def _save_clip(self, start: float, end: float) -> None:
+        source = self.media_path
+        if not source or self._clip_cancel is not None:
+            return
+        self._clip_cancel = threading.Event()
+        formats: list[str] = []
+        self._run_file_job(  # ffprobe can wait for a slow drive
+            lambda: formats.extend(clip_export.formats_for(source)), "viewer-clip-probe",
+            lambda: self._choose_clip_file(source, start, end, formats or ["mp3"]))
+
+    def _choose_clip_file(self, source: str, start: float, end: float, formats: list[str]) -> None:
+        if self._closing:
+            return
+        chosen = tk.StringVar(self)
+        times = f"{_fmt_hms(start)}-{_fmt_hms(end)}".replace(":", ".")
+        path = filedialog.asksaveasfilename(
+            parent=self, title=_("Save as clip…"), initialdir=os.path.dirname(self.json_path),
+            initialfile=f"{os.path.splitext(os.path.basename(self.json_path))[0]} {times}",
+            filetypes=[(fmt.upper(), f"*.{fmt}") for fmt in formats], typevariable=chosen,
+            confirmoverwrite=False,
+        )
+        if not path:
+            self._clip_cancel = None
+            return
+        if os.path.splitext(path)[1].lower().lstrip(".") not in formats:
+            kind = chosen.get().lower()
+            path += f".{kind if kind in formats else formats[0]}"
+        cancel = self._clip_cancel = threading.Event()
+        percent = [0.0]
+        outcome: list[str | Exception] = []
+
+        def work() -> None:
+            try:
+                outcome.append(clip_export.export_clip(
+                    source, path, start, end, audio_track=self._chosen_audio_track(),
+                    progress_cb=lambda value: percent.__setitem__(0, value), cancel_check=cancel.is_set))
+            except Exception as exc:  # noqa: BLE001 - shown to the user below
+                outcome.append(exc)
+
+        def show_progress() -> None:
+            if not self._closing and self._clip_cancel is cancel:
+                self._clip_progress.configure(value=percent[0])
+                self.after(200, show_progress)
+
+        self._clip_row.grid()
+        show_progress()
+        self._run_file_job(work, "viewer-clip", lambda: self._clip_done(outcome[0]))
+
+    def _cancel_clip(self) -> None:
+        if self._clip_cancel is not None:
+            self._clip_cancel.set()
+
+    def _clip_done(self, result: str | Exception) -> None:
+        self._clip_cancel = None
+        window = self.master if self._closing else self
+        if not self._closing:
+            self._clip_row.grid_remove()
+        if isinstance(result, clip_export.ClipCancelled):
+            return
+        if isinstance(result, Exception):
+            logger.warning("Saving a clip failed: %s", type(result).__name__)
+            show_error(window, _("Export failed"), _("Could not save the file"), detail=str(result))
+        else:
+            notify(window, _("Saved {name}", name=os.path.basename(result)), "success")
 
     def _on_segment_right_click(self, event: tk.Event) -> None:
         """Post the cue editing menu for the row under the pointer."""
@@ -3197,14 +3287,16 @@ class TranscriptViewer(tk.Toplevel):
             idx = int(item)
         except ValueError:
             return
-        # Select the row so subsequent edit ops act on it.
-        self.tree.selection_set(item)
+        # Several selected lines stay selected; another row becomes the selection.
+        if item not in self.tree.selection():
+            self.tree.selection_set(item)
+        lines = [line for row in self.tree.selection() if (line := int(row)) < len(self.segments)]
         menu = self._row_menu
         if menu is None:
             menu = self._row_menu = tk.Menu(self, tearoff=0)
         else:
             menu.delete(0, "end")
-        self._add_line_commands(menu, idx)
+        self._add_line_commands(menu, lines or [idx])
         # X11 returns while the menu is still posted. Tk keeps the grab
         # until dismissal, and the same widget can serve the next row.
         menu.tk_popup(event.x_root, event.y_root)
@@ -3447,7 +3539,7 @@ class TranscriptViewer(tk.Toplevel):
             state="normal" if redo else "disabled",
         )
         self._edit_menu.delete(3, "end")  # what follows the separator is about the selected line
-        self._add_line_commands(self._edit_menu, self._selected_line())
+        self._add_line_commands(self._edit_menu, self._selected_lines())
 
     def _history_shortcut(self, action: Callable[[], None]) -> str | None:
         focused = self.focus_get()
@@ -3874,10 +3966,7 @@ class TranscriptViewer(tk.Toplevel):
                 options.append("--no-sub-autodetect-file")
             self.vlc_instance = self.vlc_mod.Instance(*options)
             self.vlc_player = self.vlc_instance.media_player_new()
-            cue = self.segments[0] if self.segments else {}
-            ordinal = cue.get("audio_track")
-            if type(ordinal) is int and ordinal >= 0 and cue.get("audio_repaired") is not True:
-                self._playback_audio_track = ordinal
+            self._playback_audio_track = self._chosen_audio_track()
             self._load_media()
             # CRITICAL: do NOT bind the native window handle here. This runs
             # during __init__, before the Toplevel has been realized/mapped,
@@ -3904,6 +3993,14 @@ class TranscriptViewer(tk.Toplevel):
             # the play/transport controls greyed out so they don't sit
             # enabled while silently doing nothing.
             self._disable_embedded_playback()
+
+    def _chosen_audio_track(self) -> int | None:
+        """The audio track this transcript was made from, when one was picked."""
+        cue = self.segments[0] if self.segments else {}
+        ordinal = cue.get("audio_track")
+        if type(ordinal) is int and ordinal >= 0 and cue.get("audio_repaired") is not True:
+            return ordinal
+        return None
 
     def _load_media(self) -> None:
         """Give the stopped player its recording; playback starts at the place chosen last."""

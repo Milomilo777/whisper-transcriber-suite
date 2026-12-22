@@ -115,7 +115,9 @@ def test_segment_popup_stays_live_and_reuses_its_menu(monkeypatch):
     create_menu = Mock(return_value=menu)
     monkeypatch.setattr(tv.tk, "Menu", create_menu)
     viewer = SimpleNamespace(
-        _row_menu=None, tree=Mock(identify_row=lambda _y: "0"), segments=[{"text": "First"}],
+        _row_menu=None, segments=[{"text": "First"}],
+        tree=Mock(identify_row=lambda _y: "0", selection=lambda: ("0",)), media_path=None,
+        _clip_cancel=None, _clip_part=lambda _lines: None,
         _qc_suggestion_for_cue=lambda _idx: None,  # 2.6 line-break item: none for this cue
         _can_join_next=lambda _idx: False,
     )
