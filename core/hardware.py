@@ -1055,9 +1055,9 @@ def smaller_cuda_type(current: str) -> str:
     except Exception as error:  # noqa: BLE001 - the load itself reports an unsupported type
         logger.info("Could not read the CUDA compute types: %s", type(error).__name__)
         supported = set()
-    if not supported:
-        return "int8_float16"
-    return next((kind for kind in ("int8_float16", "int8") if kind in supported), "")
+    # Every working CUDA card lists int8. A list without it comes from a broken
+    # driver; then the load itself decides, and the CPU is the next step.
+    return "int8" if "int8" in supported and "int8_float16" not in supported else "int8_float16"
 
 
 def _probe_qnn_npu() -> list[Tier]:

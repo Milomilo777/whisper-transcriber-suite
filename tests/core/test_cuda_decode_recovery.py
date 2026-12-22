@@ -176,7 +176,7 @@ def test_unbatched_oom_quantizes_then_uses_cpu_without_losing_text(decode, monke
 @pytest.mark.parametrize("effective, supported, asked", [
     ("int8_float32", {"float32", "int8", "int8_float32"}, []),  # GTX 10: already quantized
     ("float32", {"float32", "int8", "int8_float32"}, ["int8"]),
-    ("float32", {"float32"}, []),
+    ("float32", {"float32"}, ["int8_float16"]),  # the list of a broken driver
     ("float16", set(), ["int8_float16"]),  # the list cannot be read; the load itself says no
 ])
 def test_recovery_asks_only_for_a_precision_the_card_has(
