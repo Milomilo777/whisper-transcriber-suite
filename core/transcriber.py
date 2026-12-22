@@ -2032,7 +2032,7 @@ def _smtv_output_path(base: str, lang: str) -> str:
     # en-dash (U+2013) matches the template title exactly.
     suffix = f" -Transcription in {label} – Translation in English.docx"
     # A long source name leaves no room for the fixed ending; the ending stays whole.
-    stem = shorten_stem(stem + ".docx", name_excess(stem + suffix)).removesuffix(".docx")
+    stem = shorten_stem(stem + ".docx", name_excess(os.path.join(directory, stem + suffix))).removesuffix(".docx")
     return os.path.join(directory, stem + suffix) if directory else stem + suffix
 
 

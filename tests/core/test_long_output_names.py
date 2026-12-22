@@ -69,6 +69,8 @@ def test_the_whole_path_fits_where_long_paths_are_switched_off(tmp_path, monkeyp
     assert _export(tmp_path, stem, ["srt"]) == [f"{stem}.srt"]
     again, = _export(tmp_path, stem, ["srt"])
     assert again == f"{'e' * (room - 4)} (1).srt" and len(str(tmp_path / again)) == 259
+    team = tr._smtv_output_path(str(tmp_path / ("h" * (room - 5))), "en")
+    assert len(team) == 259 and team.endswith("h -Transcription in English – Translation in English.docx")
     # One more character in ".json" shortens the set, here from the start.
     assert _export(tmp_path, "f" * room, ["srt", "json"]) == [f"{'f' * (room - 1)}.{ext}" for ext in ("srt", "json")]
 
