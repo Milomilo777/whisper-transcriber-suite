@@ -1555,19 +1555,28 @@ class JobManager:
 
     # --- worker --------------------------------------------------------------
 
+    def _next_queued(self) -> str | None:
+        """The first waiting job that is not paused.
+
+        A paused one keeps its place, cancellable, until it is resumed (a
+        metered download must not start meanwhile); the jobs behind it run.
+        """
+        for job_id in self._queue:
+            job = self._jobs.get(job_id)
+            if job is None or not job.paused:
+                return job_id
+        return None
+
     def _drain(self) -> None:
         while True:
             with self._ready:
-                self._ready.wait_for(lambda: self.stopped or bool(self._queue))
+                self._ready.wait_for(lambda: self.stopped or self._next_queued() is not None)
                 if self.stopped:
                     return
-                job = self._jobs.get(self._queue[0])
-                if job is not None and job.paused:
-                    # Leave the job queued and cancellable until resumed.
-                    # In particular, do not start a metered download yet.
-                    self._ready.wait()
-                    continue
-                self._queue.popleft()
+                job_id = self._next_queued()
+                assert job_id is not None
+                self._queue.remove(job_id)
+                job = self._jobs.get(job_id)
                 if job is None or job.status != STATUS_QUEUED:
                     continue
                 self._set_status(job, STATUS_DOWNLOADING if job.kind == "url" else STATUS_RUNNING)
