@@ -32,9 +32,10 @@ from __future__ import annotations
 import gc
 import threading
 from contextlib import contextmanager
-from typing import Iterator
+from typing import Callable, Iterator
 
 _lock = threading.RLock()
+_importing = 0  # guarded imports in progress; changed only while holding _lock
 
 
 @contextmanager
@@ -45,11 +46,31 @@ def gc_disabled_import() -> Iterator[None]:
     finishes, then disables GC for the body, restoring the PRIOR
     process-wide GC state (not unconditionally re-enabling it) on exit.
     """
+    global _importing
     with _lock:
         was_enabled = gc.isenabled()
         gc.disable()
+        _importing += 1
         try:
             yield
         finally:
+            _importing -= 1
             if was_enabled:
                 gc.enable()
+
+
+def collect_outside_imports(collect: Callable[[], object]) -> bool:
+    """Run ``collect`` unless a guarded import is in progress; False when it was not run.
+
+    For ``app.tk_gc``, which collects by hand while the automatic collection is off, so
+    ``gc.disable()`` above does not hold it back. Never waits.
+    """
+    if not _lock.acquire(blocking=False):
+        return False
+    try:
+        if _importing:  # the lock is this thread's own: an event loop nested in an import
+            return False
+        collect()
+        return True
+    finally:
+        _lock.release()

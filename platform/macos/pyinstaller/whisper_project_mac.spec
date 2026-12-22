@@ -394,6 +394,7 @@ a = Analysis(
         'app.i18n',
         'app.model_text',
         'app.offline_text',
+        'app.tk_gc',
         'app.mac_permissions',
         'app.rtl_layout',
         'app.rtl_shaping',
