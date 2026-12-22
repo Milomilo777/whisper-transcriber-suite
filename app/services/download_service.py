@@ -1345,6 +1345,28 @@ def _same_media(first: "VideoDownloadTask", second: "VideoDownloadTask") -> bool
             and _media_choice(first) == _media_choice(second))
 
 
+def _speech_choice(task: "VideoDownloadTask") -> tuple[str, bool]:
+    return task.transcribe_language or "", bool(task.translate_to_english)
+
+
+def _awaits_media(task: "VideoDownloadTask", queue: "list[VideoDownloadTask]") -> bool:
+    """The row whose file *task* will use still downloads or transcribes it. (A paused, failed or
+    removed row is not waited for: *task* then downloads by itself.)"""
+    source = getattr(task, "media_source", None)
+    return (source is not None and source.status in ("waiting", "running", "transcribing")
+            and any(row is source for row in queue))
+
+
+def _source_media(task: "VideoDownloadTask") -> str:
+    """The finished file of ``task.media_source`` while it is exactly what that row saved, else ""."""
+    source = getattr(task, "media_source", None)
+    path = getattr(source, "saved_path", None) or ""
+    if (not path or source.status != "finished" or not source.completed_media
+            or _changed_download(source, path) or not _is_nonempty_file(path)):
+        return ""
+    return path
+
+
 def _claim_stem(path: str, stems: Container[str]) -> str:
     """Prefer a planned title like Talk.f1 over a possible stream of Talk."""
     base = re.sub(r"\.(?:part-Frag\d+|part|ytdl)$", "", path, flags=re.I)
@@ -1896,6 +1918,7 @@ class DownloadService:
             return False
         app = self.app
         speech = bool(task.auto_transcribe)
+        other: VideoDownloadTask | None = None
         for active in app.download_queue:
             if (active.status not in ("waiting", "running", "transcribing")
                     or active.caption_only or active.make_subbed_video
@@ -1903,13 +1926,24 @@ class DownloadService:
                                                     or task.subtitle_lang != active.subtitle_lang))
                     or not _same_media(task, active)):
                 continue
-            if speech and not active.auto_transcribe and active.status != "transcribing":
+            here = download_guard.norm(task.folder) == download_guard.norm(active.folder)
+            transcribes = bool(active.auto_transcribe) or active.status == "transcribing"
+            if not here or speech and transcribes and _speech_choice(task) != _speech_choice(active):
+                # Another request for the same media: its own row, after this one. The history
+                # below would offer this very row, which still works with its own options.
+                other = other or active
+                if here:
+                    task.media_source = task.media_source or active
+                continue
+            if speech and not transcribes:
                 active.auto_transcribe = True
                 active.transcribe_language = task.transcribe_language
                 active.translate_to_english = task.translate_to_english
             self._select_download(active)
             used()
             return True
+        if other is not None:
+            return False
         history = _app_attr(app, "history")
         lookup = getattr(history, "matching_downloads", None)
         if lookup is None:
@@ -2461,7 +2495,8 @@ class DownloadService:
             return
         if app.download_current:
             return
-        task = next((t for t in app.download_queue if t.status == "waiting"), None)
+        task = next((t for t in app.download_queue
+                     if t.status == "waiting" and not _awaits_media(t, app.download_queue)), None)
         if not task:
             return
 
@@ -2480,6 +2515,15 @@ class DownloadService:
         task.end_time = None
         task.transcript_paths = []  # the earlier run's transcript is not this run's
         app.refresh_download_queue()
+
+        path, source = _source_media(task), getattr(task, "media_source", None)
+        task.media_source = None
+        if path and source is not None:
+            task.completed_media = dict(source.completed_media)
+            task.missing_parts = source.missing_parts
+            self._start_history(task)
+            self._finish(task, "finished", path)
+            return
 
         from core._threads import safe_thread
         try:
@@ -4641,6 +4685,13 @@ class DownloadService:
             except Exception:  # noqa: BLE001
                 logger.exception("Download queue refresh failed")
 
+        # A row that waits for another row's transcription gets no download event when that ends.
+        if any(getattr(row, "media_source", None) is not None and row.status == "waiting"
+               for row in _app_attr(app, "download_queue", ())):
+            try:
+                self.process_queue()
+            except Exception:  # noqa: BLE001
+                logger.exception("Could not start the next download")
         app.after(300, self.poll)
 
     def _dispatch_event(

@@ -7002,6 +7002,7 @@ class App(tk.Tk):
         copy.source_snapshots = dict(getattr(task, "source_snapshots", {}))
         copy.merge_temps = set(getattr(task, "merge_temps", ()))
         copy.missing_pieces = set(getattr(task, "missing_pieces", ()))
+        copy.media_source = getattr(task, "media_source", None)
         copy.stream_format_ids = set(getattr(task, "stream_format_ids", ()))
         copy._start_listing = getattr(task, "_start_listing", frozenset())
         # The files now belong to the new row: Cancel on the old failed row must not delete the
