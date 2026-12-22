@@ -24,6 +24,7 @@ from app import i18n, rtl_shaping
 
 RLE = chr(0x202B)
 PDF = chr(0x202C)
+NBSP = chr(0xA0)
 LRE, LRO, RLO = chr(0x202A), chr(0x202D), chr(0x202E)
 ISOLATES = {chr(c) for c in range(0x2066, 0x206A)}
 RLM, LRM = chr(0x200F), chr(0x200E)
@@ -96,7 +97,7 @@ def test_a_translated_line_is_wrapped(fa_windows: None) -> None:
 def test_placeholders_are_inside_the_marks(fa_windows: None) -> None:
     assert i18n._("Saved {name}", name="report.txt") == RLE + "report.txt ذخیره شد" + PDF
     assert i18n._("Model {model} ({size} GB)", model="large-v3", size=3) == \
-        RLE + "مدل large-v3 (3 GB)" + PDF
+        RLE + "مدل large-v3 (" + LRE + "3" + NBSP + "GB" + PDF + ")" + PDF
 
 
 def test_each_line_gets_its_own_pair_and_empty_or_latin_lines_none(fa_windows: None) -> None:
@@ -350,3 +351,20 @@ def test_network_log_copy_is_plain_text(fa_windows: None) -> None:
     win.content = lambda: i18n._("Saved {name}", name="later.txt")  # type: ignore[attr-defined]
     NetworkLogWindow.copy_all(win)  # type: ignore[arg-type]
     assert win.clip == ["ذخیره\n  12:00  زبان رابط:"]
+
+
+def test_every_row_of_a_wrapped_line_starts_right_to_left() -> None:
+    """Tk wraps a label at any space and draws each row alone: a row without its own mark shows its
+    words around a Latin word in the wrong order and its full stop on the wrong side."""
+    text = ("این مدل با موتور محلی transformers اجرا می‌شود (حدود 3.5 GB) و گزینه‌های "
+            "Google Cloud Speech to Text را نادیده می‌گیرد.")
+    out = i18n.embed_rtl(text)
+    assert all(word.startswith(RLE) for word in out.split(" "))
+    assert "Google" + NBSP + "Cloud" + NBSP + "Speech" + NBSP + "to" + NBSP + "Text" in out
+    assert i18n.plain(out) == text
+    assert i18n.embed_rtl(out) == out
+
+
+def test_a_long_latin_phrase_may_still_wrap() -> None:
+    phrase = "one two three four five six seven eight nine ten"
+    assert phrase in i18n.embed_rtl("متن " + phrase + " پایان")

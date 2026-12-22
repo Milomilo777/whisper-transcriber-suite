@@ -445,7 +445,7 @@ def _unembedded(text: str) -> list[str]:
     for line in text.split("\n"):
         depth = 0
         for ch in line:
-            if ch == RLE_MARK:
+            if ch in (chr(0x202A), RLE_MARK):  # LRE: around a size ("3.5 GB")
                 depth += 1
             elif ch == PDF_MARK:
                 depth -= 1

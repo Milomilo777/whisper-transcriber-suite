@@ -79,11 +79,18 @@ def rtl_language_offered(code: str) -> bool:
 #: :func:`rtl_layout_ready`). True or False forces the answer (tests).
 RTL_LAYOUT_READY: bool | None = None
 
+LRE = chr(0x202A)  # LEFT-TO-RIGHT EMBEDDING
 RLE = chr(0x202B)  # RIGHT-TO-LEFT EMBEDDING
 PDF = chr(0x202C)  # POP DIRECTIONAL FORMATTING
 # LRE, RLE, PDF, LRO, RLO: what plain() removes. The isolates U+2066..U+2069 are never emitted:
 # Tk on Windows draws them as boxes.
 _EMBEDDING_MARKS = re.compile("[" + chr(0x202A) + "-" + chr(0x202E) + "]")
+NBSP = chr(0xA0)
+#: "3.5 GB" inside a right-to-left line: without its own direction it reads "GB 3.5".
+_SIZE = re.compile(r"(?<![\w.,])(\d[\d.,]*) ([KMGT]B|kbps|k?Hz|fps)\b")
+#: Characters from which a line may be wrapped by Tk, and the longest Latin phrase kept on one row.
+_WRAPS_FROM = 24
+_LONGEST_UNBROKEN = 32
 # LRE, RLE, LRO, RLO: each opens a level that PDF closes.
 _OPENERS = frozenset(chr(c) for c in (0x202A, 0x202B, 0x202D, 0x202E))
 
@@ -738,7 +745,37 @@ def _embed_line(line: str) -> str:
         return line
     lead = len(line) - len(line.lstrip())
     end = lead + len(core)
+    core = _SIZE.sub(lambda m: f"{LRE}{m[1]}{NBSP}{m[2]}{PDF}", core)
+    if len(core) >= _WRAPS_FROM:
+        core = _embed_words(core)
     return line[:lead] + RLE + core + PDF + line[end:]
+
+
+def _word_direction(word: str) -> str:
+    kinds = {unicodedata.bidirectional(ch) for ch in word}
+    return "R" if kinds & {"R", "AL"} else "L" if "L" in kinds else ""
+
+
+def _embed_words(core: str) -> str:
+    """``core`` with an RLE before every later word as well. Tk wraps a long label by itself and
+    draws each row as a text of its own, so the mark at the start only serves the first row.
+    Latin words in a row keep one mark, so they stay in their order, and stay on one row."""
+    words = core.split(" ")
+    kinds = [_word_direction(word) for word in words]
+    groups: list[str] = []
+    i = 0
+    while i < len(words):
+        last = i
+        if kinds[i] == "L":
+            for k in range(i + 1, len(words)):
+                if kinds[k] == "R":
+                    break
+                if kinds[k] == "L":
+                    last = k
+        run = " ".join(words[i:last + 1])
+        groups.append(run.replace(" ", NBSP) if len(run) <= _LONGEST_UNBROKEN else run)
+        i = last + 1
+    return f" {RLE}".join(groups) + PDF * (len(groups) - 1)
 
 
 def embed_rtl(text: str) -> str:
@@ -747,7 +784,7 @@ def embed_rtl(text: str) -> str:
     Tk draws every string with a left-to-right base direction, so a Persian sentence with a
     Latin word or a number in it, or ending in ":" or ")", comes out in the wrong order. The
     embedding makes each line right to left. It does not reach past a line break, so each line
-    gets its own pair. Whitespace at the edges of a line stays outside the pair (``strip()``
+    gets its own pair, and a line long enough to be wrapped a mark at every word. Whitespace at the edges of a line stays outside the pair (``strip()``
     works as before); empty lines, lines without a right-to-left letter (a Latin file name, a
     number) and lines already wrapped are left as they are. Never the isolates U+2066..U+2069:
     Tk on Windows draws them as boxes.
@@ -765,6 +802,8 @@ def plain(text: str) -> str:
     """
     if isinstance(text, rtl_shaping.Shaped):  # Linux: a shaped text knows its logical text
         return text.logical
+    if RLE in text:
+        text = _EMBEDDING_MARKS.sub("", text).replace(NBSP, " ")
     return rtl_shaping.to_logical(_EMBEDDING_MARKS.sub("", text))
 
 
