@@ -124,6 +124,7 @@ from typing import TYPE_CHECKING, Any
 
 from app import desktop_alert
 from app.i18n import _, ngettext, pgettext, plain
+from app.offline_text import english_error
 from app.domain.cookies import (
     COOKIE_BROWSERS,
     COOKIE_EXTRACTION_ERROR_RE,
@@ -1779,7 +1780,7 @@ class DownloadService:
             # The title already says the link cannot be loaded; a lead sentence above the reason
             # said it a second time (real-click test, 2026-10-21).
             message = reason
-            app.log(f"Download blocked -- format lookup failed: {reason}")
+            app.log(f"Download blocked -- format lookup failed: {english_error(reason)}")
         elif video:
             message = _("Wait for formats to load, then select a video format.")
         else:

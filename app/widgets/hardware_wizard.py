@@ -43,6 +43,7 @@ from app.i18n import _, pgettext
 from app.theme import tokens
 from app.widgets.error_dialog import show_error
 from app.widgets.platform import pack_dialog_buttons
+from app.offline_text import refusal_text
 from core import hardware as _hw
 from core import offline
 
@@ -558,7 +559,7 @@ class HardwareWizard(tk.Toplevel):
         from core import optional_deps
 
         if offline.is_offline():
-            self.status_var.set(offline.refused("installing GPU support"))
+            self.status_var.set(refusal_text(offline.refused("installing GPU support")))
             return
         if not messagebox.askyesno(
             _("Install GPU support"),
@@ -602,7 +603,7 @@ class HardwareWizard(tk.Toplevel):
                 return
             self._set_buttons_enabled(True)
             if offline.is_offline():
-                self.status_var.set(offline.message("installing GPU support"))
+                self.status_var.set(refusal_text())
                 return
             self.status_var.set(_("GPU support install failed — see the log."))
             show_error(

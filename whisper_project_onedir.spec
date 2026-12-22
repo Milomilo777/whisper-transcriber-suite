@@ -194,6 +194,7 @@ a = Analysis(
         'app.crash_report',
         'app.i18n',
         'app.model_text',
+        'app.offline_text',
         'app.mac_permissions',
         'app.rtl_layout',
         'app.rtl_shaping',

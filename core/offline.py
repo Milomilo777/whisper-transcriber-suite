@@ -65,12 +65,39 @@ class OfflineModeError(ConnectionError):
     """
 
 
+_REFUSAL_START = "Offline mode is on: "
+
+
 def message(what: str) -> str:
-    """The sentence shown when ``what`` (e.g. "downloading this link") is refused."""
+    """The sentence for ``what`` (e.g. "downloading this link") being refused.
+
+    English, for the log, the command line and the server; the desktop app shows
+    ``app.offline_text`` instead.
+    """
     return (
-        f"Offline mode is on: {what} needs the internet. "
+        f"{_REFUSAL_START}{what} needs the internet. "
         f"Turn off {SWITCH_NAME} to allow it."
     )
+
+
+def names_refusal(text: str) -> bool:
+    """True when ``text`` holds a :func:`message`.
+
+    Only for a text that lost its exception (a worker process's error event, a
+    backend's ``get_error()``); :func:`is_refusal` answers for an exception.
+    """
+    return _REFUSAL_START in text
+
+
+def is_refusal(error: BaseException | None) -> bool:
+    """True when ``error`` is, or was raised because of, an :class:`OfflineModeError`."""
+    seen: set[int] = set()
+    while error is not None and id(error) not in seen:
+        if isinstance(error, OfflineModeError):
+            return True
+        seen.add(id(error))
+        error = error.__cause__ or (None if error.__suppress_context__ else error.__context__)
+    return False
 
 
 _TRUE_WORDS = frozenset({"true", "yes", "on", "1"})

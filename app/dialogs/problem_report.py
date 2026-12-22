@@ -14,6 +14,7 @@ from typing import Any
 
 from app.dpi import place_over
 from app.i18n import _, pgettext
+from app.offline_text import shown_error
 from app.theme import tokens
 from app.widgets.platform import pack_dialog_buttons
 from core import distribution, problem_report as pr
@@ -98,7 +99,7 @@ def open_problem_report(parent: tk.Misc, config: dict[str, Any], github_url: str
             pr.send(config, message)
             results.put(None)
         except pr.ProblemReportError as e:
-            results.put(str(e))
+            results.put(shown_error(e))
         except Exception as e:  # noqa: BLE001 - any failure is shown, never raised into Tk
             results.put(_("Could not send the report: {error}", error=e))
 

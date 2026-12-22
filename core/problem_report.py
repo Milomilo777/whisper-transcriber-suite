@@ -151,7 +151,8 @@ def send(config: dict[str, Any], text: str, *, timeout: float = 15.0) -> None:
     payloads = build_payloads(text)
     if offline.is_offline():
         raise ProblemReportError(
-            "Work offline is on, so nothing is sent. Switch it off in the File menu and try again.")
+            "Work offline is on, so nothing is sent. Switch it off in the File menu and try again."
+        ) from offline.OfflineModeError()
     url = str(config.get("stats_url") or "").strip()
     try:
         scheme = urllib.parse.urlsplit(url).scheme if url else ""

@@ -521,14 +521,12 @@ _ALLOWED_PREFIX = "CORE: "  # messages the fakes pass in as core/ would (engine 
 
 
 def _allowed(text: str) -> bool:
-    from core import offline, tts_kokoro
+    from core import tts_kokoro
 
     if text.startswith(_ALLOWED_PREFIX):
         return True
     if text in {v.label for v in tts_kokoro.VOICES}:
         return True  # Kokoro voice names come from core/tts_kokoro.py
-    if text == offline.message("downloading the speech model software"):
-        return True  # the offline sentence is built in core/offline.py
     return False
 
 
