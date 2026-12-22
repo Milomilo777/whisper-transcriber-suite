@@ -198,6 +198,7 @@ def test_download_status_cell_names_active_download_stage(monkeypatch):
     tasks = [_download_task(status) for status in statuses]
     for task, status in zip(tasks, statuses):
         task.status = status
+        task.transcription_task = object() if status == "transcribing" else None
     app = _fake_download_refresh_app(tasks)
     insert = app.download_tree.insert
     cells = []
