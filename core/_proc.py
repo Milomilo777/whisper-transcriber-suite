@@ -20,12 +20,25 @@ import logging
 import os
 import signal
 import subprocess
+import sys
 from typing import Any
 
 logger = logging.getLogger(__name__)
 
 # Reserved for a forced stop through the worker's own process handle.
 WORKER_STOP_EXIT_CODE = 0x57545301
+
+
+def python_command() -> list[str]:
+    """This interpreter, started the way this process was.
+
+    The installed and portable apps start with ``-E``, so that ``PYTHONHOME`` or
+    ``PYTHONPATH`` of another program cannot break them; their child processes
+    need the same switch. A source run keeps the variables of its developer.
+    """
+    if sys.flags.ignore_environment and not getattr(sys, "frozen", False):
+        return [sys.executable, "-E"]
+    return [sys.executable]
 
 
 def new_session_kwargs() -> dict[str, Any]:

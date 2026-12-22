@@ -38,6 +38,7 @@ from typing import Callable
 from . import offline
 from ._gc_import_guard import gc_disabled_import
 from ._liveness_tick import liveness_tick
+from ._proc import python_command
 from .config import user_cache_dir
 from .storage import cache_root, ensure_directory
 from .paths import audio_cache_key, audio_input_guard, remove_idle_audio, retain_audio, truncated_wave
@@ -437,7 +438,7 @@ def _run_demucs_cli(
         # sys.executable, not bare "python": the frozen/embed build has no
         # "python" on PATH, so the bare name raised FileNotFoundError and
         # silently killed vocal separation.
-        sys.executable, "-m", "demucs",
+        *python_command(), "-m", "demucs",
         "--two-stems", "vocals",
         "-n", model,
         "-o", str(out_dir),

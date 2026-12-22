@@ -7,7 +7,8 @@
 ; build_embed_installer.bat. The tree contains a self-contained
 ; CPython 3.11 embeddable interpreter, all dependencies under
 ; Lib\site-packages\, the app's source under app\ + core\, and the
-; bundled bin\ binaries. Shortcuts launch pythonw.exe gui.py.
+; bundled bin\ binaries. Shortcuts launch pythonw.exe -E gui.py: with -E,
+; PYTHONHOME / PYTHONPATH of another program cannot stop the app from starting.
 
 ; Single version knob — drives AppVersion, the output filename, and the
 ; (version-stamped) shortcut name so the user can see which build is
@@ -59,9 +60,9 @@ UninstallLogMode=overwrite
 Source: "embed_build\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 
 [Icons]
-Name: "{group}\Whisper Transcriber Suite {#MyAppVersion}"; Filename: "{app}\python\pythonw.exe"; Parameters: """{app}\gui.py"""; WorkingDir: "{app}"; IconFilename: "{app}\assets\whisper.ico"
+Name: "{group}\Whisper Transcriber Suite {#MyAppVersion}"; Filename: "{app}\python\pythonw.exe"; Parameters: "-E ""{app}\gui.py"""; WorkingDir: "{app}"; IconFilename: "{app}\assets\whisper.ico"
 Name: "{group}\Uninstall Whisper Transcriber Suite"; Filename: "{uninstallexe}"
-Name: "{commondesktop}\Whisper Transcriber Suite {#MyAppVersion}"; Filename: "{app}\python\pythonw.exe"; Parameters: """{app}\gui.py"""; WorkingDir: "{app}"; IconFilename: "{app}\assets\whisper.ico"; Tasks: desktopicon
+Name: "{commondesktop}\Whisper Transcriber Suite {#MyAppVersion}"; Filename: "{app}\python\pythonw.exe"; Parameters: "-E ""{app}\gui.py"""; WorkingDir: "{app}"; IconFilename: "{app}\assets\whisper.ico"; Tasks: desktopicon
 
 [Tasks]
 Name: "desktopicon"; Description: "Create a desktop icon"; GroupDescription: "Shortcuts:"
@@ -82,10 +83,10 @@ Root: HKCR; Subkey: "*\shell\WhisperTranscriberSuiteTranscribe"; ValueType: none
 ; doesn't pop a console.
 Root: HKCR; Subkey: "*\shell\WhisperTranscriberSuiteTranscribe"; ValueType: string; ValueName: ""; ValueData: "Transcribe with Whisper Transcriber Suite"; Flags: uninsdeletekey; Tasks: shellext
 Root: HKCR; Subkey: "*\shell\WhisperTranscriberSuiteTranscribe"; ValueType: string; ValueName: "Icon"; ValueData: "{app}\python\pythonw.exe,0"; Tasks: shellext
-Root: HKCR; Subkey: "*\shell\WhisperTranscriberSuiteTranscribe\command"; ValueType: string; ValueName: ""; ValueData: """{app}\python\pythonw.exe"" ""{app}\gui.py"" transcribe ""%1"""; Tasks: shellext
+Root: HKCR; Subkey: "*\shell\WhisperTranscriberSuiteTranscribe\command"; ValueType: string; ValueName: ""; ValueData: """{app}\python\pythonw.exe"" -E ""{app}\gui.py"" transcribe ""%1"""; Tasks: shellext
 
 [Run]
-Filename: "{app}\python\pythonw.exe"; Parameters: """{app}\gui.py"""; WorkingDir: "{app}"; Description: "Launch Whisper Transcriber Suite"; Flags: nowait postinstall skipifsilent
+Filename: "{app}\python\pythonw.exe"; Parameters: "-E ""{app}\gui.py"""; WorkingDir: "{app}"; Description: "Launch Whisper Transcriber Suite"; Flags: nowait postinstall skipifsilent
 
 [UninstallDelete]
 ; Python writes __pycache__ trees at runtime; Inno doesn't track
@@ -363,7 +364,8 @@ begin
               Target := Shortcut.TargetPath;
               Arguments := Shortcut.Arguments;
               if (CompareText(ExpandFileName(Target), ExpandConstant('{app}\python\pythonw.exe')) = 0) and
-                 (CompareText(Arguments, '"' + ExpandConstant('{app}\gui.py') + '"') = 0) then begin
+                 ((CompareText(Arguments, '-E "' + ExpandConstant('{app}\gui.py') + '"') = 0) or
+                  (CompareText(Arguments, '"' + ExpandConstant('{app}\gui.py') + '"') = 0)) then begin
                 if not DeleteFile(LinkPath) then Log('Could not remove historical shortcut: ' + LinkPath);
               end;
             except

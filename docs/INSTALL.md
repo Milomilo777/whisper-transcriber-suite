@@ -174,7 +174,7 @@ To start over, open a Command Prompt in the app's folder
 with `--safe-mode`:
 
 ```cmd
-python\pythonw.exe gui.py --safe-mode
+python\pythonw.exe -E gui.py --safe-mode
 ```
 
 That renames your `config.json` to a timestamped backup and shows the

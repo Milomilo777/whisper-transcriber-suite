@@ -407,10 +407,15 @@ def extras_dir() -> str:
 
 def _pip_environment() -> dict[str, str] | None:
     """Keep the unpacked wheels off the system disk as well as the installed files."""
+    env = dict(os.environ)
+    if sys.flags.ignore_environment and not getattr(sys, "frozen", False):
+        # pip starts Python processes of its own, without this app's -E.
+        for name in ("PYTHONHOME", "PYTHONPATH"):
+            env.pop(name, None)
     scratch = storage.temp_dir()
-    if scratch is None:
-        return None
-    return dict(os.environ, TMPDIR=scratch, TMP=scratch, TEMP=scratch, PIP_NO_CACHE_DIR="1")
+    if scratch is not None:
+        env.update(TMPDIR=scratch, TMP=scratch, TEMP=scratch, PIP_NO_CACHE_DIR="1")
+    return env if env != dict(os.environ) else None
 
 
 # What a cut install leaves behind: ``.<name>.bak-<pid>`` (the live package moved aside),
@@ -961,7 +966,7 @@ def _install_impl(
         parent = os.path.dirname(final_target) or None
         staging = tempfile.mkdtemp(prefix="pylibs-stage-", dir=parent)
         cmd = [
-            sys.executable, "-m", "pip", "install",
+            *python_command(), "-m", "pip", "install",
             # No stdin: a private-index login prompt fails cleanly instead of EOFError.
             "--no-input",
             "--target", staging, "--upgrade",

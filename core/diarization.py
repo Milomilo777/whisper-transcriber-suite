@@ -191,7 +191,9 @@ def _worker_command() -> list[str]:
 
     if getattr(sys, "frozen", False):
         return [sys.executable, "--diarize-worker"]
-    return [sys.executable, "-u", "-m", "core.diarization_worker"]
+    from ._proc import python_command
+
+    return [*python_command(), "-u", "-m", "core.diarization_worker"]
 
 
 def _crash_reason(returncode: int | None, stderr_lines: list[str]) -> str:
