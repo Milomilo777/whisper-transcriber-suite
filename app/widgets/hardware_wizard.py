@@ -709,6 +709,8 @@ class HardwareWizard(tk.Toplevel):
             except tk.TclError:
                 pass
             self._probe_after_id = None
+        if self.app is not None:
+            self.app._accuracy_gpu = None  # a repaired GPU counts for the next Accuracy pick
         try:
             self.grab_release()
         except tk.TclError:

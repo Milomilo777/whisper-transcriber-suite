@@ -64,14 +64,26 @@ def test_exchange_after_decode_keeps_words_off_replacement_drive(
     assert list(folder.iterdir()) == [media]
 
 
-def test_replaced_recording_cannot_receive_partial_subtitles(endpoint_case, tmp_path):
-    task = TranscriptionTask(str(endpoint_case.audio))
+@pytest.mark.parametrize("other_folder", [False, True])
+def test_partial_subtitles_follow_the_folder(endpoint_case, tmp_path, other_folder):
+    folder = tmp_path / "Field"
+    folder.mkdir()
+    media = folder / "recording.wav"
+    media.write_bytes(endpoint_case.audio.read_bytes())
+    task = TranscriptionTask(str(media))
     tr._note_run_identity(task)
-    endpoint_case.audio.write_bytes(b"new recording")
+    if other_folder:
+        folder.rename(tmp_path / "first")
+        folder.mkdir()
+    media.write_bytes(b"new recording")
     detail = tr._save_partial_subtitles(
         task, [{"start": 0.0, "end": 1.0, "text": "paid words"}], None,
     )
-    assert not endpoint_case.audio.with_suffix(".partial.srt").exists()
+    partial = media.with_suffix(".partial.srt")
+    if not other_folder:
+        assert str(partial) in detail and "paid words" in partial.read_text(encoding="utf-8")
+        return
+    assert not partial.exists()
     kept, = (tmp_path / "transcript-recovery").glob("*.json")
     assert str(kept) in detail
     data = json.loads(kept.read_text(encoding="utf-8"))

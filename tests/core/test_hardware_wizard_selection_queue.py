@@ -157,10 +157,12 @@ def test_cancel_then_late_result_does_not_apply_a_pick() -> None:
         _master_had_grab=False, _probe_lock=threading.Lock(), _probe_result=None, _probe_after_id=None,
         grab_release=lambda: state.update(released=True),
         destroy=lambda: state.update(alive=False),
+        app=SimpleNamespace(_accuracy_gpu=False),
     )
 
     HardwareWizard._on_close(wizard)
     HardwareWizard._reprobe_done(wizard, 2, [], None)
+    assert wizard.app._accuracy_gpu is None  # looked for again at the next pick
 
     assert state == {"alive": False, "released": True}
     assert wizard._tiers == ["unchanged"]

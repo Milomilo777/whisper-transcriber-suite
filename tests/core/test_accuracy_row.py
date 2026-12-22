@@ -79,7 +79,7 @@ LABELS = {"Fast": "fast", "Balanced": "balanced", "Best": "best"}
 
 
 def _bare_app(App, monkeypatch, *, whisper_model: str, language: str = "Auto", ram_gb: float = 0.0,
-              backend: str = "faster_whisper"):
+              backend: str = "faster_whisper", gpu: bool | None = True, cores: int = 4):
     a = App.__new__(App)
     a.app_config = {"transcribe_backend": backend, "whisper_model": whisper_model}
     a.logs = []
@@ -92,6 +92,9 @@ def _bare_app(App, monkeypatch, *, whisper_model: str, language: str = "Auto", r
     a.model_status_var = _Var("")
     a._transcribe_accuracy_label_to_level = dict(LABELS)
     a._accuracy_ram_gb = ram_gb
+    a._accuracy_cores = cores
+    a._closing = False
+    monkeypatch.setattr("core.hardware.large_model_gpu", lambda status, config: gpu)
     a._accuracy_choice = None
     a.transcribe_accuracy_var = _Var("")
     a.transcribe_accuracy_combo = _Combo(list(LABELS))
@@ -271,6 +274,62 @@ def test_re_picking_custom_changes_nothing(App, monkeypatch):
     App._on_accuracy_selected(a)
     assert a.app_config["whisper_model"] == "medium"
     assert a.transcribe_accuracy_var.get() == CUSTOM
+
+
+# ------------------------------------------------------- no usable GPU
+
+def test_best_without_a_gpu_takes_turbo_and_its_size(App, monkeypatch):
+    a = _bare_app(App, monkeypatch, whisper_model="small", ram_gb=7.8, gpu=False)
+    App._refresh_accuracy_row(a)
+    a.transcribe_accuracy_var.set("Best")
+    App._on_accuracy_selected(a)
+    assert a.app_config["whisper_model"] == "large-v3-turbo"
+    assert a.transcribe_accuracy_var.get() == "Best"
+    assert "1.6 GB" in a.transcribe_accuracy_note_var.get()
+
+
+def test_a_saved_large_v3_without_a_gpu_is_kept(App, monkeypatch):
+    a = _bare_app(App, monkeypatch, whisper_model="large-v3", ram_gb=7.8, gpu=False)
+    for language in ("Auto", "Arabic", "Turkish"):
+        a.transcribe_lang_var.set(language)
+        App._refresh_accuracy_row(a, language_changed=True)
+        assert a.app_config["whisper_model"] == "large-v3"
+        assert a.transcribe_accuracy_var.get() == CUSTOM
+
+
+def test_best_with_translation_on_can_translate(App, monkeypatch):
+    a = _bare_app(App, monkeypatch, whisper_model="small", ram_gb=7.8, gpu=False)
+    a.app_config["translate_to_english"] = True
+    App._refresh_accuracy_row(a)
+    a.transcribe_accuracy_var.set("Best")
+    App._on_accuracy_selected(a)
+    assert a.app_config["whisper_model"] == "large-v3"
+    assert a.transcribe_accuracy_var.get() == "Best"
+
+
+@pytest.mark.parametrize("memory_mb,expected", [(8151, "large-v3"), (4096, "large-v3-turbo")])
+def test_best_waits_for_the_first_look_at_the_gpu(App, monkeypatch, memory_mb, expected):
+    from core import hardware as hw
+
+    a = _bare_app(App, monkeypatch, whisper_model="small", gpu=None)
+    pending = []
+    monkeypatch.setattr(App, "_run_input_check", lambda self, work, done: pending.append((work, done)))
+    App._refresh_accuracy_row(a)
+    a.transcribe_accuracy_var.set("Best")
+    App._on_accuracy_selected(a)
+    App._refresh_accuracy_row(a)  # e.g. another setting changed meanwhile
+    assert a.app_config["whisper_model"] == "small" and a.transcribe_accuracy_var.get() == "Best"
+    assert a.transcribe_accuracy_note_var.get() == "Checking this computer…"
+    (work, done), = pending
+    assert work is hw.isolated_cuda_status
+    done(hw.CudaStatus(True, True, memory_mb=memory_mb))
+    assert a.app_config["whisper_model"] == expected
+    assert a.transcribe_accuracy_var.get() == "Best"
+    a.transcribe_accuracy_var.set("Fast")
+    App._on_accuracy_selected(a)
+    a.transcribe_accuracy_var.set("Best")
+    App._on_accuracy_selected(a)
+    assert len(pending) == 1 and a.app_config["whisper_model"] == expected
 
 
 # ------------------------------------------------------- a language change

@@ -10,6 +10,7 @@ import sys
 import threading
 import time
 import tkinter as tk
+from dataclasses import replace
 from datetime import date
 from pathlib import Path
 from queue import Empty, Full, Queue
@@ -57,6 +58,7 @@ from app.services.integrations_service import IntegrationsService
 from app.services.transcription_service import (
     HEADLESS_LOAD_CAP_S,
     TranscriptionService,
+    failure_reason,
     output_formats_for,
 )
 from app.dialogs.statistics import show_statistics as _show_stats
@@ -85,6 +87,7 @@ from app.widgets.tray import TrayController
 from app.widgets.update_bar import FirstFileBar
 from core import __version__ as _APP_VERSION
 from core import distribution, offline, subtitle_edit, task_settings
+from core import hardware as _hw
 from app.theme import (
     mac_appearance, script_fonts, system_appearance, theme_colours, tokens, win_chrome, win_taskbar,
 )
@@ -416,6 +419,33 @@ def _queue_approved(app: App, task: TranscriptionTask) -> None:
     """Remember the loader approved before a waiting task can change hands."""
     task.queue_selection = task_settings.model_selection(_inst_attr(app, "app_config", {}) or {})
     app.queue.append(task)
+
+
+def _set_aside_silent_files(app: App, tasks: list[TranscriptionTask]) -> list[TranscriptionTask]:
+    """Show the files with nothing to transcribe as failed rows; return the other tasks.
+
+    Runs before the model is loaded or downloaded, which used to come before the same news.
+    """
+    failed = [t for t in tasks if t.audio_check is not None and t.audio_check[0] != "ok"]
+    if not failed:
+        return tasks
+    for task in failed:
+        name = os.path.basename(task.file_path)
+        task.status = "error"
+        task.end_time = time.time()
+        task.error_reason = (
+            _("{name} could not be read as audio or video.", name=name)
+            if task.audio_check is not None and task.audio_check[0] == "unreadable" else
+            failure_reason(task.file_path, f"{name} has no audio track, so there is nothing to transcribe."))
+        app.queue.append(task)
+        app.log(task.error_reason)
+    app.nb.select(app.t2)
+    app.refresh()
+    iids = _iids_for_tasks(_inst_attr(app, "row_map") or {}, failed)
+    if iids:
+        app.tree.selection_set(iids[:1])  # the line under the list says why
+        app.tree.see(iids[0])
+    return [t for t in tasks if t.status != "error"]
 
 
 def _confirm_task_model(app: App, task: TranscriptionTask) -> bool:
@@ -1542,6 +1572,9 @@ class App(tk.Tk):
     download_after_row: "WrapRow"
     _transcribe_accuracy_label_to_level: "dict[str, str]"
     _accuracy_ram_gb: float  # this computer's memory; 0 = unknown
+    _accuracy_cores: int  # physical; 0 = unknown
+    _accuracy_gpu: "bool | None"  # Large v3 fits the GPU; None = not looked for yet
+    _accuracy_checking: bool  # a picked level waits for that answer
     _accuracy_choice: "str | None"  # the level picked or shown last; None = Custom
     # The level a person picked in this session (None = none, or a Custom model since):
     # only this one follows a language change.
@@ -2078,6 +2111,8 @@ class App(tk.Tk):
         if (choice.language_model is None
                 and self.app_config.get("whisper_model") == choice.model_slug):
             self._accuracy_choice = self._accuracy_picked_level = choice.mode
+        if choice.gpu is not None:
+            self._accuracy_gpu = choice.gpu
         if lang_var is not None and name:
             lang_var.set(name)
         self._refresh_model_selector()
@@ -4232,13 +4267,16 @@ class App(tk.Tk):
         from core.model_manager import DEFAULT_MODEL_SLUG, approx_download_size_text, selected_model_downloaded
 
         language = self._selected_transcribe_language()
-        ram_gb = float(self.__dict__.get("_accuracy_ram_gb") or 0.0)
         slug = str(self.app_config.get("whisper_model") or DEFAULT_MODEL_SLUG).strip()
         uses_model = self._engine_uses_whisper_model()
+        if uses_model and self.__dict__.get("_accuracy_checking"):
+            return  # the row keeps the picked level until the GPU answer comes
+        computer = self._this_computer()
+        translate = bool(self.app_config.get("translate_to_english"))
         choice = self.__dict__.get("_accuracy_choice")
         picked = self.__dict__.get("_accuracy_picked_level")
         if uses_model and language_changed and picked is not None and not self._transcribing_now():
-            wanted = _acc.model_for_level(language, picked, ram_gb)
+            wanted = _acc.model_for_level(language, picked, computer, translate=translate)
             if wanted != slug and self._switch_transcribe_model(wanted):
                 return  # _on_model_selected redrew the row for the new model
         pick = _inst_attr(self, "transcribe_accuracy_pick")
@@ -4254,9 +4292,9 @@ class App(tk.Tk):
                 if link is not None:
                     link.pack_forget()
                 return
-            picks = _acc.models_by_level(language, ram_gb)
+            picks = _acc.models_by_level(language, computer, translate=translate)
             level = choice if choice in picks and picks[choice] == slug else _acc.level_for_model(
-                slug, language, ram_gb)
+                slug, language, computer, translate=translate)
             self._accuracy_choice = level
             if level is None and not language_changed:
                 self._accuracy_picked_level = None  # a model picked in Advanced settings
@@ -4294,6 +4332,29 @@ class App(tk.Tk):
         except Exception:  # noqa: BLE001
             logger.debug("Could not redraw the Accuracy row", exc_info=True)
 
+    def _this_computer(self) -> "_hw.Computer":
+        gpu = _hw.large_model_gpu(None, self.app_config)
+        return _hw.Computer(
+            float(self.__dict__.get("_accuracy_ram_gb") or 0.0),
+            int(self.__dict__.get("_accuracy_cores") or 0),
+            self.__dict__.get("_accuracy_gpu") if gpu is None else gpu,
+        )
+
+    def _check_gpu_for_accuracy(self) -> None:
+        """Look at the GPU off the Tk thread, then apply the level picked in the row."""
+        if self.__dict__.get("_accuracy_checking"):
+            return
+        self._accuracy_checking = True
+        self.transcribe_accuracy_note_var.set(_("Checking this computer…"))
+
+        def done(status: _hw.CudaStatus) -> None:
+            self._accuracy_checking = False
+            self._accuracy_gpu = _hw.runs_on_gpu("large-v3", status)
+            if self._engine_uses_whisper_model():
+                self._on_accuracy_selected()
+
+        self._run_input_check(_hw.isolated_cuda_status, done)
+
     def _on_accuracy_selected(self) -> None:
         """Pick the level's model for the current language exactly as the Model picker
         does (config rewrite + worker restart, see _on_model_selected); a declined
@@ -4307,8 +4368,14 @@ class App(tk.Tk):
             from core import accuracy as _acc
             from core.model_manager import DEFAULT_MODEL_SLUG
 
-            ram_gb = float(self.__dict__.get("_accuracy_ram_gb") or 0.0)
-            wanted = _acc.model_for_level(self._selected_transcribe_language(), level, ram_gb)
+            language = self._selected_transcribe_language()
+            computer = self._this_computer()
+            translate = bool(self.app_config.get("translate_to_english"))
+            wanted = _acc.model_for_level(language, level, computer, translate=translate)
+            if computer.gpu is None and wanted != _acc.model_for_level(
+                    language, level, replace(computer, gpu=False), translate=translate):
+                self._check_gpu_for_accuracy()
+                return
             # Remembered before the switch, so the redraw keeps this level when two
             # levels share a model (a small computer where every level is Small).
             previous_choice = self.__dict__.get("_accuracy_choice")
@@ -5329,6 +5396,8 @@ class App(tk.Tk):
     def _enqueue_checked_file(self, task: TranscriptionTask) -> None:
         from app.dialogs.media_audio import choose_queued_audio
 
+        if not _set_aside_silent_files(self, [task]):
+            return
         selection = _model_selection(self)
         if not self._ensure_transcribe_ready() or not _model_still_ready(self, selection):
             return
@@ -6015,6 +6084,7 @@ class App(tk.Tk):
                       and getattr(t, "queue_file_id", None) is None]
 
         def check() -> tuple[bool, str, str] | None:
+            from core.media_audio import check_added_files
             from core.task import cache_queue_identity
             for source in [*active, *tasks]:
                 cache_queue_identity(source)
@@ -6044,6 +6114,8 @@ class App(tk.Tk):
                 ):
                     folders.setdefault(os.path.normcase(folder), folder)
             result = check_output_folders_writable(list(folders.values()))
+            if result[0]:
+                check_added_files(tasks)
             if result[0] and validate_source is not None and not validate_source():
                 return None
             return result
@@ -6074,6 +6146,9 @@ class App(tk.Tk):
     def _enqueue_checked_batch(self, tasks: list[TranscriptionTask]) -> None:
         from app.dialogs.media_audio import choose_queued_audio
 
+        tasks = _set_aside_silent_files(self, tasks)
+        if not tasks:
+            return
         selection = _model_selection(self)
         if not self._ensure_transcribe_ready() or not _model_still_ready(self, selection):
             return

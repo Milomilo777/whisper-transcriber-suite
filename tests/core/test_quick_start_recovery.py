@@ -119,7 +119,7 @@ def test_skip_can_continue_when_config_is_unwritable(monkeypatch, tmp_path):
 
 
 def details(language, ram_gb=16):
-    return NS(language_code=lambda: language, _ram_gb=ram_gb, _config={}, _hardware=None,
+    return NS(language_code=lambda: language, _ram_gb=ram_gb, _cores=8, _gpu=True, _config={}, _hardware=None,
               language_var=Var(value="Persian" if language == "fa" else "Spanish"),
               language_model_note_var=Var(),
               mode_detail_vars={m: Var() for m, _ in qs.MODES}, _refresh_try_button=MagicMock())

@@ -103,6 +103,7 @@ def test_dialog_shows_the_picks_and_applies_one(monkeypatch, tmp_path):
 
         class _App:
             app_config: dict = {"whisper_model": "small", "hub_folder": str(tmp_path)}
+            _selected_transcribe_language = staticmethod(lambda: None)
             transcribe_model_var = tk.StringVar(master=root, value=labels["small"])
 
             def _on_model_selected(self) -> None:
@@ -142,6 +143,7 @@ def _open_dialog(monkeypatch, tmp_path, status, config):
 
     class _App:
         app_config = {"hub_folder": str(tmp_path), **config}
+        _selected_transcribe_language = staticmethod(lambda: None)
         transcribe_model_var = tk.StringVar(master=root, value="")
 
     dlg = ModelAdvisorDialog(root, _App())  # type: ignore[arg-type]

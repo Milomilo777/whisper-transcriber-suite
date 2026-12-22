@@ -87,6 +87,7 @@ import sys
 import threading
 import time
 from collections import deque
+from functools import partial
 from typing import Any, Callable, Iterator, cast
 
 from .worker_exit import enable_native_trace, record, record_bootstrap_error
@@ -1112,8 +1113,9 @@ def _install_log_filters() -> None:
         target.addFilter(_OnceFilter(_ENGLISH_ONLY_WARNING))
 
 
-def _report_low_memory() -> None:
-    """Sample the worker's actual configuration before loading its model."""
+def _report_low_memory(task: TranscriptionTask | None = None, audio_seconds: float = 0.0) -> None:
+    """Compare the free memory with the worker's actual model before it loads, or with
+    the length of ``task``'s audio once the model is in memory."""
     from .backends.availability import normalise_engine
     from .hardware import available_ram_mb, low_memory_warning
     from .transcriber import _current_backend_and_model, config, device
@@ -1125,7 +1127,9 @@ def _report_low_memory() -> None:
     warning = low_memory_warning(
         model, available_mb=available_ram_mb(),
         device="cpu" if backend == "mlx_whisper" else device,
-        backend=backend, translate=bool(config.get("translate_to_english")),
+        backend=backend,
+        translate=bool(config.get("translate_to_english")) if task is None else task.whisper_task == "translate",
+        audio_seconds=audio_seconds, model_loaded=task is not None,
     )
     if warning is not None:
         emit("low_memory", model=warning.model, smaller=warning.suggested_model)
@@ -1572,6 +1576,8 @@ def _main() -> int:
             # started (speaker labels, VAD, ...). Applied for this task only
             # by transcriber._runtime_overrides_scope; None = older parent.
             task.task_settings = task_settings.from_command(command.get("settings"))
+            if _SESSION_TOKEN:
+                task.audio_length_cb = partial(_report_low_memory, task)
             # A clipped run must NOT resume: the checkpoint is keyed to the
             # whole file with no clip marker, so resuming would transcribe
             # past clip_end. Clips are short — re-transcribe the slice fresh.

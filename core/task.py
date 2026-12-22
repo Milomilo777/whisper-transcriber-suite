@@ -13,6 +13,8 @@ class TranscriptionTask:
         self.queue_file_id: tuple[int, int] | None = None
         self.source_identity: tuple[int, int, int] | None = None
         self.audio_track: int | None = None
+        # core.media_audio.check_audio()'s answer from the moment the file was added.
+        self.audio_check: tuple[str, list[Any]] | None = None
         self.repair_name: str | None = None
         self.repair_identity: tuple[int, int, int] | None = None
         self.can_repair_audio: bool = False
@@ -32,6 +34,8 @@ class TranscriptionTask:
         self._telemetry_gpu_vendor: str = "unknown"
         self._failure_compute_type: str | None = None
         self._input_duration: float | None = None
+        # Called once with the seconds that will be decoded, before the decoder starts.
+        self.audio_length_cb: Callable[[float], None] | None = None
         # Sample-derived end on the source timeline; format duration is only
         # a progress estimate and must not truncate the decoder's audio.
         self._audio_end: float | None = None
