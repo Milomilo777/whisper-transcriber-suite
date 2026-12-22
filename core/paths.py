@@ -18,6 +18,7 @@ import functools
 import hashlib
 import logging
 import os
+import stat
 import sys
 import unicodedata
 from contextlib import ExitStack
@@ -260,6 +261,53 @@ def same_file(a: str, b: str, *, protect_existing: bool = False) -> bool:
     except OSError:
         pass
     return path_key(a) == path_key(b)
+
+
+def keeps_file_identity(path: str) -> bool:
+    """True only where a file surely keeps its ID across a rename.
+
+    FAT32 and exFAT derive the ID from the directory entry, so a rename changes it, and round the
+    write time when the writer closes. Shares and unknown mounts can do the same and may name any
+    file system, so only local NTFS/ReFS and the POSIX system and home volumes are trusted.
+    """
+    folder = os.path.dirname(os.path.abspath(path))
+    if os.name != "nt":
+        try:
+            volume = os.stat(folder).st_dev
+            return any(os.stat(known).st_dev == volume for known in ("/", os.path.expanduser("~")))
+        except OSError:
+            return False
+    import ctypes
+
+    kernel = ctypes.windll.kernel32
+    root, name = ctypes.create_unicode_buffer(32768), ctypes.create_unicode_buffer(64)
+    drive_fixed, drive_removable = 3, 2
+    return bool(
+        kernel.GetVolumePathNameW(ctypes.c_wchar_p(folder), root, len(root))
+        and kernel.GetDriveTypeW(root) in (drive_fixed, drive_removable)
+        and kernel.GetVolumeInformationW(root, None, 0, None, None, None, name, len(name))
+        and name.value.upper() in ("NTFS", "REFS")
+    )
+
+
+# FAT stores write times in steps of two seconds.
+_COARSE_TIME_NS = 2_000_000_000
+
+
+def settled_stat(path: str, before: os.stat_result) -> os.stat_result | None:
+    """Stat *path* after a rename or a close; None if it is not the file seen as *before*.
+
+    The answer, not *before*, describes the file from now on: see :func:`keeps_file_identity`.
+    Without a lasting ID the size and the write time decide; compare content too where it is known.
+    """
+    now = os.lstat(path)
+    if not stat.S_ISREG(now.st_mode) or now.st_size != before.st_size:
+        return None
+    if os.path.samestat(before, now) and now.st_mtime_ns == before.st_mtime_ns:
+        return now
+    if abs(now.st_mtime_ns - before.st_mtime_ns) > _COARSE_TIME_NS or keeps_file_identity(path):
+        return None
+    return now
 
 
 def output_claim_path(path: str) -> str:

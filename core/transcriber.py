@@ -2553,7 +2553,8 @@ def _write_outputs_impl(
                         format_segments = [dict(segment, audio_track=audio_track, audio_repaired=audio_repaired)
                                            for segment in format_segments]
                     payload = get_writer(fmt_name)(format_segments, audio_path).encode("utf-8")
-                from .convert import _install_new_output, _publish_staged_output, _remove_staging, _stage_output
+                from .convert import (_install_new_output, _publish_staged_output, _remove_staging, _settled,
+                                      _stage_output)
                 check_destination()
                 part_path = _stage_output(path, payload)
                 check_destination()
@@ -2576,8 +2577,9 @@ def _write_outputs_impl(
                               and _copied_output_matches(path, *previous)):
                             # The claim coordinates app windows. An external editor
                             # can still win the final check-to-replace interval.
-                            owned[path] = os.stat(part_path, follow_symlinks=False)
+                            staged = os.stat(part_path, follow_symlinks=False)
                             os.replace(part_path, path)
+                            owned[path] = _settled(path, staged)
                         else:
                             # Reuse an identical export without writing to it.
                             try:

@@ -67,7 +67,7 @@ from xml.etree import ElementTree as ET
 
 from . import distribution, writers as _writers
 from .integrations import otranscribe as _otr
-from .paths import windows_io_path
+from .paths import settled_stat, windows_io_path
 from .writers.base import coerce_seconds
 from .writers.base import normalize_text as _normalize_text
 
@@ -1054,9 +1054,7 @@ def _retire_unchanged(path: str, owned: os.stat_result) -> None:
     held = os.path.join(folder, "file")
     try:
         os.rename(path, held)
-        actual = os.stat(held, follow_symlinks=False)
-        if (os.path.samestat(owned, actual) and owned.st_size == actual.st_size
-                and owned.st_mtime_ns == actual.st_mtime_ns):
+        if settled_stat(held, owned) is not None:
             os.unlink(held)
         else:
             if not _install_new_output(held, path):
@@ -1160,7 +1158,15 @@ def _copy_new_output(staged: str, target: str) -> os.stat_result:
             owned = os.fstat(output.fileno())
     if not _copied_output_matches(target, owned, digest.digest()):
         raise FileExistsError(target)
-    return owned
+    return _settled(target, owned)
+
+
+def _settled(path: str, owned: os.stat_result) -> os.stat_result:
+    """The stamp that recognizes *path* later. A file already replaced keeps the old one, which no longer matches."""
+    try:
+        return settled_stat(path, owned) or owned
+    except OSError:
+        return owned  # Published already: only a later check may report it.
 
 
 def _install_new_output(
@@ -1179,7 +1185,7 @@ def _install_new_output(
                 raise
             stamp = _copy_new_output(staged, target)
     if ownership is not None and stamp is not None:
-        ownership[target] = stamp
+        ownership[target] = _settled(target, stamp)
     return _IS_WINDOWS
 
 
@@ -1216,7 +1222,7 @@ def _publish_staged_output(
                     publish_new_file(Path(staged), Path(windows_io_path(target)))
                     moved = True
                     if ownership is not None and stamp is not None:
-                        ownership[target] = stamp
+                        ownership[target] = _settled(target, stamp)
                 elif ownership is None:
                     moved = _install_new_output(staged, target)
                 else:

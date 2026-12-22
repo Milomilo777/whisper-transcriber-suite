@@ -36,7 +36,7 @@ from typing import Any, BinaryIO, Literal
 
 from . import storage
 from .config import user_data_dir
-from .paths import remove_idle_audio, retain_audio
+from .paths import keeps_file_identity, remove_idle_audio, retain_audio
 
 logger = logging.getLogger(__name__)
 
@@ -441,6 +441,16 @@ def _source_file_stamp(st: os.stat_result) -> list[int]:
     return [st.st_dev, st.st_ino, st.st_mtime_ns]
 
 
+def _same_source_file(saved: Any, st: os.stat_result, path: str) -> bool:
+    now = _source_file_stamp(st)
+    if st.st_ino and saved == now:
+        return True
+    # FAT, exFAT and shares can number an unchanged file anew at each mount.
+    # The callers compare the size; the exact write time must match as well.
+    return (isinstance(saved, list) and len(saved) == 3 and saved[2] == now[2]
+            and not keeps_file_identity(path))
+
+
 def matching_resume_source(data: dict[str, Any], source_path: str) -> os.stat_result | None:
     """Return the observed identity if the checkpoint still matches this file."""
     saved = data.get("source_path")
@@ -452,8 +462,8 @@ def matching_resume_source(data: dict[str, Any], source_path: str) -> os.stat_re
         st = os.stat(source_path)
     except OSError:
         return None
-    if (not st.st_ino or data.get("source_size") != st.st_size
-            or data.get("source_file_stamp") != _source_file_stamp(st)):
+    if (data.get("source_size") != st.st_size
+            or not _same_source_file(data.get("source_file_stamp"), st, source_path)):
         return None
     return st
 
@@ -1357,9 +1367,7 @@ def media_identity_problem(data: dict[str, Any]) -> str:
     # coarser than Python's float repr suggests.
     if abs(saved_mtime - float(st.st_mtime)) > 0.001:
         return "source file mtime has changed since checkpoint"
-    if "source_file_stamp" in data and (
-        not st.st_ino or data["source_file_stamp"] != _source_file_stamp(st)
-    ):
+    if "source_file_stamp" in data and not _same_source_file(data["source_file_stamp"], st, src):
         return "source file identity has changed since checkpoint"
     return ""
 
