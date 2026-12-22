@@ -322,16 +322,17 @@ def _advanced(rtl_app):
 
 
 def test_grid_removed_rows_come_back_in_their_mirrored_slot(rtl_app) -> None:
-    """The VAD "Fine-tune" sliders start collapsed (grid_remove before the pass); shown
-    later with a bare grid() they must land in the mirrored columns, as their visible
-    siblings did, and the Jump-to links rebuilt after the pass are right-aligned too."""
+    """The rows of a closed "More options" are mirrored with the rest, a row taken off the
+    grid before the pass (the engine warning) comes back in its mirrored column, and the
+    Jump-to links rebuilt after the pass are right-aligned too."""
     dialog = _advanced(rtl_app)
     try:
         master = dialog._vad_control_rows[0][0].master
         ncols = master.grid_size()[0]
-        managers = [w.winfo_manager() for row in dialog._vad_control_rows for w in row]
-        assert not any(managers), (managers, getattr(dialog, rtl_layout.MIRRORED_ATTR, None))
-        dialog._toggle_vad_sliders()
+        assert not dialog._engine_warning.winfo_manager()
+        dialog._engine_warning.grid()
+        assert dialog._engine_warning.grid_info()["sticky"] == "e"
+        dialog._show(master)
         dialog.update_idletasks()
         for row_label, scale, echo_label in dialog._vad_control_rows:
             # built as label col 0 (sticky w), scale col 1, echo col 2 -> mirrored

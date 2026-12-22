@@ -105,3 +105,23 @@ class Disclosure(ttk.Frame):
         if self._plain_font is None or self._focus_font is None:
             return
         self.header.configure(font=self._focus_font if focused else self._plain_font)
+
+
+def make_link(label: ttk.Label, action: Callable[[], object]) -> ttk.Label:
+    """Run ``action`` when ``label`` is clicked, or on Enter / Space while it has the focus
+    (Tab reaches it; underlined then, as a disclosure's header)."""
+
+    def activate(_event: object = None) -> str:
+        action()
+        return "break"
+
+    label.configure(cursor="hand2", takefocus=True)
+    for sequence in ("<Button-1>", "<Return>", "<KP_Enter>", "<space>"):
+        label.bind(sequence, activate)
+    plain = str(label.cget("font")) or "TkDefaultFont"
+    focused = tkfont.Font(root=label, font=plain)
+    focused.configure(underline=True)
+    label._focus_font_ref = focused  # type: ignore[attr-defined]  # Tk drops an unreferenced font
+    label.bind("<FocusIn>", lambda _e: label.configure(font=focused))
+    label.bind("<FocusOut>", lambda _e: label.configure(font=plain))
+    return label

@@ -9,7 +9,7 @@ import sys
 import threading
 import tkinter as tk
 from collections.abc import Callable
-from tkinter import messagebox
+from tkinter import messagebox, ttk
 
 from app.i18n import _
 from app.widgets.error_dialog import show_error
@@ -300,3 +300,17 @@ def open_folder(
             )
         return False
     return True
+
+
+def pack_dialog_buttons(action: ttk.Button, *others: ttk.Button) -> None:
+    """Lay out a dialog's closing buttons at the right end of their row, in the order of the
+    system: the action first and Cancel (the last of ``others``) at the edge on Windows;
+    the action at the edge and Cancel first on macOS and Linux. Tab follows what is seen.
+    """
+    row = [action, *others]
+    if sys.platform != "win32":
+        row.reverse()
+    for index, button in enumerate(reversed(row)):
+        button.pack(side="right", padx=(0, 8) if index else 0)
+    for button in row:
+        button.lift()

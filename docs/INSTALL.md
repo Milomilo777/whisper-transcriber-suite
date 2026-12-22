@@ -61,7 +61,7 @@ took, then try **Balanced** (Large v3 Turbo) on the same file. Each model
 needs its own download on first use.
 
 On Apple silicon, look for **GPU - MLX** during transcription. To check the
-engine, open **Advanced settings… → Model & engine** and look for **Apple
+engine, open **Advanced settings… → Model & engine → More options** and look for **Apple
 silicon (MLX)**. It needs a supported model. Intel Macs use the CPU.
 
 ### If you picked Portable
@@ -149,7 +149,7 @@ the default Windows model folder at `%LOCALAPPDATA%\WhisperTranscriberSuite\Cach
 After **Skip**, you can still choose a model folder.
 
 To move existing files, finish your jobs, stop the local server and close other app windows.
-In **Advanced settings**, choose **Move files…**, pick a folder on a drive you trust and
+In **Advanced settings → Model & engine → More options**, choose **Move files…**, pick a folder on a drive you trust and
 confirm the destination. Leave both drives connected. The app copies the managed files,
 checks them and saves the new location before clearing verified originals. Restart the app
 when prompted. A move takes effect independently of the other settings in this window.
@@ -240,7 +240,7 @@ An English-only model such as `small.en` is unsuitable for Dutch.
 Use **Mixed-language audio (experimental)** for a local file. It requires
 Faster-Whisper. For a French and English interview, follow these steps.
 
-1. In **Advanced settings… → Model & engine**, select **Faster-Whisper** and save.
+1. In **Advanced settings… → Model & engine → More options**, select **Faster-Whisper** and save.
 2. On **Transcribe**, set **Language** to French. Choose **Accuracy → Fast** (Small)
    so you can clear **Output: English translation** under **More options**.
 3. Tick **Mixed-language audio (experimental)**, set **Second language** to
@@ -349,7 +349,7 @@ This needs **Python**, installable from https://python.org (tick "Add to PATH" d
 - A model folder without `model.bin` is an unfinished download, not a model; the app offers to
   download it again.
 - The error box says why it failed. "Not enough free disk space" names the space needed: free it
-  or choose another folder in **Advanced settings → Model folder**. "Could not reach huggingface.co"
+  or choose another folder in **Advanced settings → Model & engine → More options → Model folder**. "Could not reach huggingface.co"
   means the computer is offline or the site is blocked on that network (check the proxy or VPN).
 
 ### Use an existing Whisper model from elsewhere
@@ -388,7 +388,7 @@ corrupted (non-UTF8 bytes, malformed JSON), the app moves it aside as
    `HTTP Error 403: Forbidden`, click **Update it** on the bar above the tabs
    ("The video downloader may be out of date"). It updates a copy of yt-dlp in
    your user folder, so no administrator rights are needed, and never runs
-   while a download runs. **Advanced → Downloads (yt-dlp)** can keep it up to
+   while a download runs. **Advanced → Downloads** can keep it up to
    date automatically instead, or turn the offer off. On a Mac (macOS 10.15
    or newer) the update installs yt-dlp's own folder build (about 54 MB)
    after checking it against the published checksum; an older Mac needs the

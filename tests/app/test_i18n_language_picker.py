@@ -334,14 +334,12 @@ def test_tk_picker_sits_in_app_behaviour_and_lists_the_catalogs(harness: Any, lo
     assert _values(dlg) == [AUTO_LABEL, "Deutsch", "English", "Français", *rtl]
     assert dlg._ui_language_display.get() == AUTO_LABEL
     assert str(dlg._ui_language_combo.cget("state")) == "readonly"
-    # Inside "App behaviour", right before the "New versions:" choice.
+    # The first row of "App behaviour".
     row = dlg._ui_language_combo.master
     misc = row.master
     assert dict(dlg._nav_targets)["App behaviour"] is misc
     slaves = misc.pack_slaves()
-    texts = [str(w.cget("text")) if "text" in w.keys() else "" for w in slaves]
-    at = slaves.index(row)
-    assert texts[at + 1] == "New versions:"
+    assert slaves[0] is row
     label = [w for w in row.winfo_children() if w.winfo_class() == "TLabel"][0]
     assert label.cget("text") == "Interface language:"
 
