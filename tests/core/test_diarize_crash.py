@@ -155,7 +155,7 @@ def test_clip_decode_seeks_before_input_and_bounds_output(monkeypatch, end):
     def decode(cmd, *, stdout, **kwargs):
         assert cmd[cmd.index("-ss") + 1] == "600.250"
         assert cmd.index("-ss") < cmd.index("-i")
-        assert cmd[cmd.index("-af") + 1] == "aresample=16000:ochl=mono:osf=s16"
+        assert cmd[cmd.index("-af") + 1] == "aresample=16000:ochl=mono:osf=s16:async=1:first_pts=0"
         if end is None:
             assert "-t" not in cmd
         else:

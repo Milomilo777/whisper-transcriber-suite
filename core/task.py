@@ -19,6 +19,8 @@ class TranscriptionTask:
         self.repair_identity: tuple[int, int, int] | None = None
         self.can_repair_audio: bool = False
         self._prepared_audio: str | None = None
+        # Seconds of silence put before a late audio track, on the media's timeline.
+        self._audio_delay: float = 0.0
         self._check_post_audio: Callable[[], None] | None = None
         self.status: str = "waiting"
         self.progress: int = 0

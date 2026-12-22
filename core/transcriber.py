@@ -1594,6 +1594,17 @@ def _offset_segments(segments_data: list[dict[str, Any]], offset: float) -> None
                     continue
 
 
+def _move_to_media_timeline(data: dict[str, Any], delay: float) -> None:
+    """Shift a checkpoint whose times count from the first sound of a late track."""
+    segments = data.get("segments")
+    if isinstance(segments, list):
+        _offset_segments([segment for segment in segments if isinstance(segment, dict)], delay)
+    for key in ("last_end_time", "audio_end"):
+        moved = _positive_duration(data.get(key))
+        if moved is not None:
+            data[key] = moved + delay
+
+
 def _current_backend_and_model() -> tuple[str, str]:
     """Snapshot the (backend, model_name) pair the checkpoint records.
 
@@ -1850,13 +1861,33 @@ def _prepare_task_input(task: TranscriptionTask, stack: ExitStack) -> bool:
         stack.callback(setattr, task, "_prepared_audio", None)
         return ready()
     ordinal = getattr(task, "audio_track", None)
+    late = False
     if ordinal is None:
-        return ready()
+        if not task._audio_delay:
+            delay = media_audio.audio_delay(task.file_path)
+            if delay is None:
+                logger.warning("The start time of the audio track is unknown; assuming it starts with the media")
+            elif delay >= media_audio.AUDIO_DELAY_MIN:
+                task._audio_delay = delay
+        if not task._audio_delay:
+            return ready()
+        # The copy begins with silence, so every later step counts from the start
+        # of the media. No track is recorded: players need no selection here.
+        ordinal, late = 0, True
     _clue_phase(task, "worker.prepare")
     try:
-        path = media_audio.prepare_audio_track(
-            task.file_path, ordinal, _checkpoint.scratch_dir(), lambda: task.cancelled,
-        )
+        try:
+            path = media_audio.prepare_audio_track(
+                task.file_path, ordinal, _checkpoint.scratch_dir(), lambda: task.cancelled,
+            )
+        except media_audio.AudioPreparationError as exc:
+            if not late:
+                raise
+            # The decoder reads past damaged packets of an ordinary file too.
+            logger.warning("Damaged audio; preparing it without the bad packets: %s", exc)
+            path = media_audio.prepare_audio_track(
+                task.file_path, ordinal, _checkpoint.scratch_dir(), lambda: task.cancelled, tolerant=True,
+            )
     except media_audio.AudioPreparationCancelled:
         return False
     task._prepared_audio = str(path)
@@ -1920,6 +1951,7 @@ def _write_periodic_checkpoint(
             languages=list(mixed_language_pair(task) or ()) or None,
             word_timestamps=effective_word_timestamps(config),
             audio_end=getattr(task, "_audio_end", None),
+            audio_delay=getattr(task, "_audio_delay", 0.0),
             audio_track=getattr(task, "audio_track", None),
             repair_name=getattr(task, "repair_name", None),
             repair_identity=getattr(task, "repair_identity", None),
@@ -4325,6 +4357,7 @@ def transcribe(
     _protect_existing_checkpoint(task, log_cb)
     _note_run_identity(task)
     task._audio_end = None
+    task._audio_delay = 0.0
     # Wrap the per-file work in ``_runtime_overrides_scope`` so any
     # ``.whisperproject.json`` mutation of the module-level ``config``
     # is reverted before the next file runs (audit P0-6). The scope
@@ -5252,6 +5285,9 @@ def _slice_audio_from(
         # pre-input -ss this yields exactly [start_seconds, end_seconds].
         cmd += ["-t", f"{float(end_seconds) - float(start_seconds):.3f}"]
     cmd += [
+        # Keep silence where the audio starts late or has a gap: the times of the
+        # slice are added to its start on the media's timeline.
+        "-af", "aresample=16000:async=1:first_pts=0",
         "-ac", "1",
         "-ar", "16000",
         "-f", "wav",
@@ -5544,8 +5580,12 @@ def resume_transcription(
             log(f"Resume: checkpoint invalid ({reason}); deleting partial.", log_cb)
             _clear_finished_checkpoint(task, resumed=True)
             return False
+        saved_delay = _positive_duration(data.get("audio_delay")) or 0.0
+        task._audio_delay = saved_delay
         if not _prepare_task_input(task, media):
             return True
+        if task._audio_delay and not saved_delay:
+            _move_to_media_timeline(data, task._audio_delay)
 
         saved_input = data
         stamped = "source_file_stamp" in saved_input

@@ -798,6 +798,7 @@ def write_checkpoint(
     languages: list[str] | None = None,
     word_timestamps: bool | None = None,
     audio_end: float | None = None,
+    audio_delay: float = 0.0,
     audio_track: int | None = None,
     repair_name: str | None = None,
     repair_identity: tuple[int, int, int] | None = None,
@@ -870,6 +871,9 @@ def write_checkpoint(
         payload["word_timestamps"] = bool(word_timestamps)
     if audio_end is not None:
         payload["audio_end"] = audio_end
+    if audio_delay:
+        # Without this field the saved times count from the first sound.
+        payload["audio_delay"] = float(audio_delay)
 
     path = checkpoint_path(abs_path)
     # A fixed ".tmp" name let two writers for the same source (two app

@@ -57,6 +57,35 @@ def _probe(source: str, timeout: float) -> dict:
     return json.loads(result.stdout)
 
 
+#: Seconds. Codec priming and container rounding stay below this.
+AUDIO_DELAY_MIN = 0.1
+
+
+def audio_delay(source: str, *, timeout: float = 60) -> float | None:
+    """Seconds from the start of the media to its first audio packet; None when unknown.
+
+    Decoders that read samples only (PyAV) drop this gap. The stream's own start
+    time does not tell: FFprobe reports 0 for a late track in a Matroska file.
+    """
+    try:
+        result = subprocess.run(
+            [bundled_binary("ffprobe"), "-v", "error", "-protocol_whitelist", "file",
+             "-select_streams", "a:0", "-read_intervals", "%+#1",
+             "-show_entries", "packet=pts_time:format=start_time", "-of", "json",
+             "-i", os.path.abspath(source)],
+            stdin=subprocess.DEVNULL, capture_output=True, check=True, timeout=timeout,
+            encoding="utf-8", errors="replace",
+            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+        )
+        media = json.loads(result.stdout)
+        first = float(media["packets"][0]["pts_time"])
+        begin = float(media.get("format", {}).get("start_time") or 0)
+    except (OSError, ValueError, LookupError, subprocess.SubprocessError):
+        return None
+    delay = first - begin
+    return max(0.0, delay) if math.isfinite(delay) else None
+
+
 def probe_audio_tracks(source: str, *, timeout: float = 5) -> list[AudioTrack]:
     return check_audio(source, timeout=timeout)[1]
 
@@ -216,11 +245,12 @@ def _new_copy(folder: Path, *, repair: bool = False) -> tuple[Path, int]:
 
 
 def prepare_audio_track(
-    source: str, ordinal: int, folder: Path, cancelled: Callable[[], bool],
+    source: str, ordinal: int, folder: Path, cancelled: Callable[[], bool], *, tolerant: bool = False,
 ) -> Path:
+    """Decode one track onto the media's timeline; ``tolerant`` skips damaged packets."""
     target, limit = _new_copy(folder)
     try:
-        code, detail = _decode(source, target, ordinal, limit, cancelled)
+        code, detail = _decode(source, target, ordinal, limit, cancelled, repair=tolerant)
         size = target.stat().st_size
         if size >= limit - 65536:
             raise OSError("Not enough free space for the selected audio track.")
