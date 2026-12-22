@@ -326,14 +326,34 @@ def settled_stat(path: str, before: os.stat_result) -> os.stat_result | None:
     return now
 
 
-def name_excess(path: str, limit: int = 255) -> int:
-    """How far the file name of *path* is over what a folder entry can hold.
+def _name_units(name: str) -> int:
+    """The length Windows (UTF-16 units) or another system (UTF-8 bytes) counts."""
+    return len(name.encode("utf-16-le", "surrogatepass")) // 2 if os.name == "nt" else len(os.fsencode(name))
 
-    Windows counts UTF-16 units, the other systems UTF-8 bytes.
-    """
+
+def _long_paths_enabled() -> bool:
+    """Whether this process may use paths over 259 characters. Windows ships with that switched off."""
+    if os.name != "nt":
+        return True
+    try:
+        import ctypes
+
+        return bool(ctypes.WinDLL("ntdll").RtlAreLongPathsEnabled())
+    except (OSError, AttributeError):
+        return False
+
+
+def name_excess(path: str) -> int:
+    """How much the file name of *path* must lose to be usable in its folder."""
     name = os.path.basename(path)
-    size = (len(name.encode("utf-16-le", "surrogatepass")) // 2 if os.name == "nt" else len(os.fsencode(name)))
-    return max(0, size - limit)
+    units = _name_units(name)
+    excess = max(0, units - 255)
+    if not path.startswith("\\\\?\\") and not _long_paths_enabled():
+        over = _name_units(os.path.abspath(path)) - 259
+        # A folder that is itself too deep is not helped by a crippled name.
+        if excess < over <= units // 2:
+            excess = over
+    return excess
 
 
 def shorten_stem(path: str, excess: int) -> str:
@@ -342,8 +362,8 @@ def shorten_stem(path: str, excess: int) -> str:
         return path
     folder, name = os.path.split(path)
     stem, ext = os.path.splitext(name)
-    fits = name_excess(name, 0) - excess
-    while len(stem) > 1 and name_excess(stem + ext, 0) > fits:
+    fits = _name_units(name) - excess
+    while len(stem) > 1 and _name_units(stem + ext) > fits:
         stem = stem[:-1]
     # Windows drops a trailing space or dot; a lone joiner or accent start would look broken.
     while len(stem) > 1 and (stem[-1] in " .\u200c\u200d" or unicodedata.combining(name[len(stem)])):
