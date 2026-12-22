@@ -76,6 +76,7 @@ def _cloud_run(tmp_path, monkeypatch, reply_lines, *, chunk_seconds=None, **task
     task.output_formats = ["srt", "json", "txt", "ass"]
     for name, value in task_options.items():
         setattr(task, name, value)
+    monkeypatch.setattr(tr, "get_duration", lambda _path: 60.0)
     tr._transcribe_via_alt_backend("cloud_stt", task, None, None, None, backend=backend)
     return tmp_path
 

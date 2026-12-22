@@ -1074,6 +1074,11 @@ def _retire_unchanged(path: str, owned: os.stat_result) -> None:
 _HELD_FILE_SECONDS = 5.0
 
 
+def _held_elsewhere(error: OSError) -> bool:
+    """Windows refused a move because of an open file: access denied, sharing or lock violation."""
+    return _IS_WINDOWS and getattr(error, "winerror", None) in {5, 32, 33}
+
+
 def _wait_out_scanner(action: Callable[[], None]) -> None:
     """Run a move or delete, again and again while another program holds the file.
 
@@ -1084,8 +1089,8 @@ def _wait_out_scanner(action: Callable[[], None]) -> None:
     while True:
         try:
             return action()
-        except PermissionError:
-            if not _IS_WINDOWS or time.monotonic() >= deadline:
+        except PermissionError as error:
+            if not _held_elsewhere(error) or time.monotonic() >= deadline:
                 raise
         time.sleep(0.1)
 
@@ -1381,11 +1386,11 @@ def _install_new_output(
         try:
             # Unlike POSIX rename, Windows rename always refuses an existing target.
             _wait_out_scanner(lambda: os.rename(staged, target))
-        except PermissionError:
+        except PermissionError as error:
             # Held for longer. The finished bytes can still be read, so save them as a
             # new file rather than lose them, unless the disk has no room for both.
             folder = os.path.dirname(os.path.abspath(target))
-            if shutil.disk_usage(folder).free <= os.path.getsize(staged):
+            if not _held_elsewhere(error) or shutil.disk_usage(folder).free <= os.path.getsize(staged):
                 raise
             stamp = _copy_new_output(staged, target)
             moved = False
@@ -1404,7 +1409,12 @@ def _install_new_output(
 def _publish_new_output(
     path: str, payload: bytes, *, ownership: dict[str, os.stat_result] | None = None,
 ) -> str:
-    return _publish_staged_output(_stage_output(path, payload), path, ownership=ownership)
+    staged = _stage_output(path, payload)
+    try:
+        return _publish_staged_output(staged, path, ownership=ownership)
+    except PermissionError:
+        _remove_staging(staged)  # Unlike a download, this can be made again at once.
+        raise
 
 
 def _publish_staged_output(

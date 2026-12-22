@@ -68,8 +68,19 @@ def test_write_outputs_ordering(tmp_path, monkeypatch):
         events.append(("install", str(src), str(dst)))
         return original_install(src, dst, **kwargs)
 
+    original_record = convert.OutputClaim.record_owner
+    reservations = []
+
+    def mock_record(claim):
+        # The hidden reservations are synced as well, before any output exists.
+        before = len(events)
+        original_record(claim)
+        reservations.append(events[before:])
+        del events[before:]
+
     monkeypatch.setattr(os, "fsync", mock_fsync)
     monkeypatch.setattr(convert, "_install_new_output", mock_install)
+    monkeypatch.setattr(convert.OutputClaim, "record_owner", mock_record)
 
     pytest.importorskip("docx")
         
@@ -85,6 +96,9 @@ def test_write_outputs_ordering(tmp_path, monkeypatch):
     expected_files = 3
     assert fsync_count == expected_files
     assert install_count == expected_files
+
+    # SRT, DOCX, the JSON name and its chapters, each synced exactly once.
+    assert [[kind for kind, *_ in batch] for batch in reservations] == [["fsync"]] * 4
 
     # They should happen in pairs for each file written.
     for i in range(expected_files):
