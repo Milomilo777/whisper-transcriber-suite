@@ -177,10 +177,12 @@ def apply_choice(config: dict[str, Any], choice: QuickStartResult) -> None:
         config["whisper_model"] = choice.model_slug
         config["model"] = entry
         config["model_path"] = ""
+        config["model_choice"] = "quick_start"
     row = choice.language_model
     if row is not None:
         # After the Whisper pick above, so the Transcribe tab's "Switch back" returns to it.
         _lm.apply_language_model(config, row)
+        config["model_choice"] = "quick_start"
     config["download_folder"] = choice.output_folder
     if not _hub.is_hub_configured(config):
         config["hub_folder"] = _hub.normalise_hub_path(str(_hub.default_hub_folder()))

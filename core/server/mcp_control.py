@@ -242,6 +242,8 @@ def call(name: str, args: dict[str, Any], manager: Any, peer: str) -> dict[str, 
                 raise _ToolError("unknown model")
             cfg["model"] = {"name": entry["name"], "hf_repo": entry["hf_repo"]}
             cfg["model_path"] = ""
+            if values["whisper_model"] != cfg.get("whisper_model"):
+                cfg["model_choice"] = ""  # picked by a program, not by the person at the app
         cfg.update({("mcp_language" if k == "language" else k): v for k, v in values.items()})
         config.save_config(cfg)
         return _tool_result({"settings": safe_settings(cfg)})

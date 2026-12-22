@@ -298,7 +298,9 @@ def apply_language_model(cfg: dict[str, Any], row: LanguageModel) -> dict[str, A
             "model": cfg.get("model"),
             "model_path": _persistable_model_path(cfg),
             "nvidia_asr_model_id": str(cfg.get("nvidia_asr_model_id") or ""),
+            **({"model_choice": cfg["model_choice"]} if cfg.get("model_choice") else {}),
         }
+    cfg["model_choice"] = "language_offer"
     cfg["transcribe_backend"] = row.engine
     if row.engine == ENGINE_WHISPER:
         _set_whisper_model(cfg, row.model)
@@ -327,6 +329,9 @@ def restore_previous(cfg: dict[str, Any]) -> dict[str, Any]:
     if any(r.engine == ENGINE_TRANSFORMERS and r.model.lower() == nvidia_id.lower() for r in desktop_models()):
         nvidia_id = ""
     cfg["transcribe_backend"] = engine
+    cfg.pop("model_choice", None)  # no memory of how the general model was picked: unknown
+    if prev.get("model_choice"):
+        cfg["model_choice"] = str(prev["model_choice"])
     _set_whisper_model(cfg, slug)
     # A dormant language-specific slug can be reset even when the remembered
     # engine was general. Its entry and weights belong to that slug together.

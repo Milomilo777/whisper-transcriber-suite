@@ -303,6 +303,10 @@ BASE_FIELDS = frozenset("form_submitted model language audio_duration transcript
                         "platform_processor cpu_count mem_total install_id".split())
 LEGACY_FIELDS = frozenset("failure_site exception_family observed_code classifier_version os_error exit_code "
                           "device peak_mem_mb".split())
+# A failed download is one row of its own kind that carries nothing else: no install id, model, language or country.
+DOWNLOAD_STATUSES = frozenset({"model_download_error", "video_download_error"})
+_DOWNLOAD_BASE_FIELDS = frozenset({"form_submitted", "status", "program_version", "platform_system"})
+_CLOSED_STATUSES = frozenset({"error", "finished", "cancelled"}) | DOWNLOAD_STATUSES
 MAX_ROW_BYTES = 8192
 MAX_ROW_KEYS = 64
 _DEFAULTS: dict[str, str] = {"failure_site": "other", "exception_family": "other", "observed_code": "none",
@@ -343,6 +347,8 @@ def sanitise_clue(clue: Mapping[str, Any] | None = None, *, status: str | None =
 
     The original eight clue fields keep their safe defaults. New optional facts
     are absent when unobserved. The same validator covers the legacy usage row.
+    A field's ``rows`` in the registry names the statuses it may accompany
+    (failed rows only when absent); without ``status`` every field passes.
     """
     from urllib.parse import urlencode
 
@@ -353,12 +359,15 @@ def sanitise_clue(clue: Mapping[str, Any] | None = None, *, status: str | None =
     source = clue if isinstance(clue, Mapping) else {}
     result: dict[str, str] = {}
     for name, spec in fields.items():
-        if status in {"finished", "cancelled"} and name not in BASE_FIELDS:
-            if status == "cancelled" or name not in {"run_id", "recovered", "classifier_version"}:
+        if status in _CLOSED_STATUSES:
+            if name not in BASE_FIELDS:
+                if status not in spec.get("rows", ("error",)):
+                    continue
+            elif status in DOWNLOAD_STATUSES and name not in _DOWNLOAD_BASE_FIELDS:
                 continue
         value = _valid_value(name, source.get(name), spec)
         if value is None:
-            if name in _DEFAULTS and status not in {"finished", "cancelled"}:
+            if name in _DEFAULTS and (status == "error" or status not in _CLOSED_STATUSES):
                 value = _DEFAULTS[name]
             elif source.get(name) is not None and "other" in spec.get("values", ()):
                 value = "other"
@@ -374,9 +383,18 @@ def sanitise_clue(clue: Mapping[str, Any] | None = None, *, status: str | None =
     if status == "finished" and result.get("recovered") in {None, "none", "failed_after_recovery"}:
         for name in ("run_id", "recovered", "classifier_version"):
             result.pop(name, None)
+    if result.get("word_count", "0") != "0":
+        result.pop("empty_reason", None)
+    if status in DOWNLOAD_STATUSES and "download_error" not in result:
+        return {}
     if len(result) > MAX_ROW_KEYS or len(urlencode(result).encode("ascii")) > MAX_ROW_BYTES:
         return {}
     return result
+
+
+def outcome_clue(source: Mapping[str, Any]) -> dict[str, str]:
+    """The registered facts of a run that did not fail; the terminal status decides later which are sent."""
+    return {**sanitise_clue(source, status="finished"), **sanitise_clue(source, status="cancelled")}
 
 
 def _module_for_file(filename: str) -> str | None:
@@ -480,12 +498,13 @@ def context_clue(task: Any = None, *, device: str = "unknown", probe: bool = Tru
             result["elapsed_bucket"] = _bucket(time.time() - start, (
                 (10, "lt10s"), (60, "lt1m"), (300, "lt5m"), (1800, "lt30m"), (7200, "lt2h")))
         result["recovered"] = getattr(task, "_telemetry_recovery", "none")
-        if result["recovered"] in {"cpu_fallback", "cuda_batch_reduced", "retried_ok"}:
+        if result["recovered"] not in {"none", "failed_after_recovery"}:
             result["classifier_version"] = "2"
             if _valid_value("run_id", result.get("run_id"), registry()["fields"]["run_id"]) is None:
                 result["run_id"] = uuid.uuid4().hex[:16]
                 task.run_id = result["run_id"]
         result["compute_type"] = getattr(task, "_failure_compute_type", None)
+        result["source_change"] = getattr(task, "_telemetry_source_change", None)
         settings = getattr(task, "_telemetry_settings", None) or getattr(task, "task_settings", None) or {}
         for field, key in (("diarization", "diarization_enabled"), ("vad", "vad_enabled")):
             value = settings.get(key)
@@ -587,6 +606,10 @@ def worker_clue(exc: BaseException, task: Any = None, *, site: str | None = None
                "shape_hash": shape_hash("" if isinstance(origin, OSError) else _safe_message(origin))}
         if frames:
             row["top_frame"] = frames[-1]
+        if isinstance(origin, PublicationChanged) and origin.change:
+            row["source_change"] = origin.change
+        if failure_site == "worker.decode":
+            row["input_origin"] = getattr(task, "_telemetry_input_origin", None)
         clean = sanitise_clue(row, status="error")
         clean["fingerprint"] = _fingerprint(clean, frames)
         return sanitise_clue(clean, status="error")
@@ -622,7 +645,7 @@ def parent_clue(site: str, *, device: str = "unknown", exit_code: Any = 0,
                  "last_stage", "recovered", "run_id", "progress_pct", "elapsed_bucket",
                  "gpu_vendor", "vram_bucket", "compute_type", "diarization", "vad", "language_mode",
                  "input_kind", "input_container", "input_duration_bucket", "input_size_bucket",
-                 "disk_free_bucket", "ram_free_bucket", "build_kind"):
+                 "disk_free_bucket", "ram_free_bucket", "build_kind", "source_change", "input_origin"):
         if name in observed:
             row[name] = observed[name]
     if site == "parent.worker_exit":

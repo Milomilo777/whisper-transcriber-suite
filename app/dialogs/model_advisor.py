@@ -222,7 +222,7 @@ class ModelAdvisorDialog(tk.Toplevel):
         if not label or var is None:
             return
         var.set(label)
-        self.app._on_model_selected()
+        self.app._on_model_selected(choice="advisor")
         if str(self.app.app_config.get("whisper_model") or "") == slug:
             self.destroy()  # applied (a declined "stop the running job?" keeps it open)
 

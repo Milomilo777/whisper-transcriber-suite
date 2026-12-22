@@ -325,6 +325,9 @@ DEFAULT_CONFIG = {
     # When the user changes this, the Advanced dialog also rewrites
     # ``model`` + ``model_path`` so ensure_model downloads the new one.
     "whisper_model": "large-v3",
+    # How that model was picked, for the usage statistics only: default, quick_start, advisor,
+    # language_offer or manual; "" = unknown (a config from before 2.7.0). A LOCAL_ONLY_KEYS entry.
+    "model_choice": "",
     # Live tab model: a catalog slug (default "tiny"), "auto" (small model
     # on CPU, main model on GPU) or "main" (same as whisper_model). See
     # core/live_model.py.
@@ -635,6 +638,7 @@ ONLINE_MODEL_OWNERS: frozenset[str] = frozenset({
 # Subtitle Edit path names a program the app starts, so only the user sets it. The interface
 # language is the user's own choice too.
 LOCAL_ONLY_KEYS: frozenset[str] = frozenset({
+    "model_choice",
     "storage_folder",
     "ui_language",
     "ui_language_hint_done",
@@ -2397,6 +2401,7 @@ def load_config(*, fetch_online: bool = True, cached_only: bool = False) -> dict
         else:
             merged["whisper_model"] = FRESH_INSTALL_MODEL_SLUG
             merged["model"] = dict(FRESH_INSTALL_MODEL)
+        merged["model_choice"] = baseline["model_choice"] = "default"
         baseline["whisper_model"] = merged["whisper_model"]
         baseline["model"] = copy.deepcopy(merged["model"])
     # Plain text joined the default formats for new installs only: a config.json
@@ -2862,7 +2867,7 @@ def save_config(config: dict[str, Any]) -> None:
                 if "output_formats" in snapshot and "output_formats" not in on_disk:
                     to_persist["output_formats"] = snapshot["output_formats"]
                 if not (set(on_disk) - _COUNTER_ONLY_KEYS):
-                    for key in ("whisper_model", "model"):
+                    for key in ("whisper_model", "model", "model_choice"):
                         if key in snapshot:
                             to_persist[key] = snapshot[key]
             else:

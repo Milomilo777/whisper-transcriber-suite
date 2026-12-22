@@ -105,7 +105,8 @@ def test_dialog_shows_the_picks_and_applies_one(monkeypatch, tmp_path):
             app_config: dict = {"whisper_model": "small", "hub_folder": str(tmp_path)}
             transcribe_model_var = tk.StringVar(master=root, value=labels["small"])
 
-            def _on_model_selected(self) -> None:
+            def _on_model_selected(self, choice: str = "manual") -> None:
+                assert choice == "advisor"
                 slug = {v: k for k, v in labels.items()}[self.transcribe_model_var.get()]
                 applied.append(slug)
                 self.app_config["whisper_model"] = slug

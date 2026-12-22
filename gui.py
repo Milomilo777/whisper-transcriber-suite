@@ -92,6 +92,7 @@ def _cli_transcribe(args: argparse.Namespace) -> int:
             cfg["whisper_model"] = model_slug
             cfg["model"] = entry
             cfg["model_path"] = ""
+            cfg["model_choice"] = "manual"
             try:
                 save_config(cfg)
             except ConfigSaveError as e:
