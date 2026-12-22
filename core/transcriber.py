@@ -1037,6 +1037,12 @@ def _pcm_duration(path: str, *, include_empty: bool = False) -> float | None:
         return None
 
 
+def _report_damage(path: str, log_cb: Callable[[str], None] | None) -> None:
+    found = _speech_collect.decoding_of(path)
+    if found is not None and found.damaged:
+        log(f"WARN: {found.damaged} damaged audio packet(s) skipped; the rest of the file was read.", log_cb)
+
+
 def _remember_audio_end(
     task: TranscriptionTask, path: str, info: Any = None, *, offset: float = 0.0,
 ) -> None:
@@ -1863,7 +1869,6 @@ def _prepare_task_input(task: TranscriptionTask, stack: ExitStack) -> bool:
         stack.callback(setattr, task, "_prepared_audio", None)
         return ready()
     ordinal = getattr(task, "audio_track", None)
-    late = False
     if ordinal is None:
         if not task._audio_delay:
             delay = media_audio.audio_delay(task.file_path)
@@ -1875,7 +1880,7 @@ def _prepare_task_input(task: TranscriptionTask, stack: ExitStack) -> bool:
             return ready()
         # The copy begins with silence, so every later step counts from the start
         # of the media. No track is recorded: players need no selection here.
-        ordinal, late = 0, True
+        ordinal = 0
     _clue_phase(task, "worker.prepare")
     try:
         try:
@@ -1883,8 +1888,6 @@ def _prepare_task_input(task: TranscriptionTask, stack: ExitStack) -> bool:
                 task.file_path, ordinal, _checkpoint.scratch_dir(), lambda: task.cancelled,
             )
         except media_audio.AudioPreparationError as exc:
-            if not late:
-                raise
             # The decoder reads past damaged packets of an ordinary file too.
             logger.warning("Damaged audio; preparing it without the bad packets: %s", exc)
             path = media_audio.prepare_audio_track(
@@ -4556,6 +4559,7 @@ def transcribe(
                 return
             raise
         _clue_phase(task, "worker.segments")
+        _report_damage(audio_path, log_cb)
         _remember_audio_end(task, audio_path, info, offset=_ts_offset)
         audio_end = task._audio_end
         if audio_end is not None:
@@ -5006,6 +5010,7 @@ def _transcribe_via_alt_backend(
             else:
                 task.output_paths = _WrittenOutputs()
             raise
+        _report_damage(transcribe_path, log_cb)
         # Shift slice-relative timestamps back onto the original timeline.
         if is_clipped:
             _offset_segments(segments_data, clip_start_s)
