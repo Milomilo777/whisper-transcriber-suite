@@ -125,7 +125,7 @@ choose your own recording and open the result.
   F8 follows the current search results. Select a subtitle finding to preview
   the suggested break. Choose **Apply line break** or **Apply all line breaks**,
   then undo or **Save changes**. SRT, WebVTT and ASS preserve the breaks.
-- **Export paragraphs → Copy full transcript** includes speaker names, unsaved
+- **Export → Copy full transcript** includes speaker names, unsaved
   edits and paragraphs outside the current search results.
 
 #### Model download (one time)
@@ -217,6 +217,9 @@ and `Ctrl+Y` to redo it. On a Mac, use `Cmd` in place of `Ctrl`.
 Tick **Also fix this in new transcripts** in Find and replace to have the same words corrected in every later
 transcript, whatever engine makes it. The list is in **Advanced settings… → Prompt & hotwords**, one
 `wrong = right` per line; only whole words change.
+Under the list you read the selected line in full. The **Edit** menu and a right-click change, split, join or
+copy it, and **Export** makes a new Word, PDF, text or Markdown file. A star before the window title means there
+are edits to save; **Save changes** also updates the other files of this transcript, PDF included.
 
 #### How do I get plain text without timestamps?
 
