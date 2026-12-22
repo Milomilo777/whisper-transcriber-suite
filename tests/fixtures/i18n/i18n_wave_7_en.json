@@ -204,6 +204,7 @@
   ],
   "download_menu_finished": [
    "Open file",
+   "Transcribe",
    "Open download folder",
    "Re-run",
    "Remove"

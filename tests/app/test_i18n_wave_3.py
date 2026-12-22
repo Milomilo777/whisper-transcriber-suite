@@ -90,7 +90,7 @@ def capture_pure(mp: pytest.MonkeyPatch) -> States:
         ("off", {}),
         ("remote_no_model", {"ai_enabled": True, "llm_provider": "remote"}),
         ("remote_model", {"ai_enabled": True, "llm_provider": "remote", "llm_remote_model": "m-1"}),
-        ("local", {"ai_enabled": True}),
+        ("local", {"ai_enabled": True, "ai_model_path": "m-2.gguf"}),
     ):
         fake = _llm_self(config)
         tv.TranscriptViewer._refresh_ai_status(fake)

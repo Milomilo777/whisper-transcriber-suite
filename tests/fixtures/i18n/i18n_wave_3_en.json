@@ -40,7 +40,7 @@
   ],
   [
    "status:local",
-   "Provider: local ({model})"
+   "Provider: local (m-2.gguf)"
   ],
   [
    "runner:off",
