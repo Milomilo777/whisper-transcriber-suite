@@ -111,7 +111,7 @@ def test_a_notice_that_expired_while_hovered_hides_when_the_pointer_leaves(root,
 
 def test_the_queue_holds_at_most_three_and_drops_the_oldest_waiting(root, fast):
     for n in range(1, 6):
-        notify(root, f"message {n}")
+        notify(root, f"message {n}", "warning")
     host = host_for(root)
     assert host.queued == MAX_QUEUE == 3
     assert host.current is not None and host.current[0] == "message 1"
@@ -123,6 +123,24 @@ def test_the_queue_holds_at_most_three_and_drops_the_oldest_waiting(root, fast):
             seen.append(host.current[0])
     assert seen == ["message 1", "message 4", "message 5"]
     assert not host.visible
+
+
+def test_a_new_result_replaces_the_one_on_screen(root, fast):
+    for n in range(1, 4):
+        notify(root, f"result {n}", "success")
+    host = host_for(root)
+    assert host.current == ("result 3", "success") and host.queued == 1
+
+
+def test_a_warning_keeps_the_screen_and_only_the_newest_result_waits(root, fast):
+    notify(root, "old result")
+    notify(root, "careful", "warning")
+    notify(root, "result 1", "success")
+    notify(root, "careful too", "warning")
+    notify(root, "result 2")
+    host = host_for(root)
+    assert host.current == ("careful", "warning")
+    assert list(host.pending) == [("careful too", "warning"), ("result 2", "info")]
 
 
 def test_the_same_message_twice_is_one_notice(root, fast):
