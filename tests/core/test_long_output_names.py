@@ -50,6 +50,16 @@ def test_the_team_document_keeps_its_fixed_ending(tmp_path):
 
 
 @pytest.mark.skipif(os.name != "nt", reason="Windows path lengths")
+def test_the_long_path_switch_is_read_as_windows_applies_it(tmp_path):
+    try:
+        with open(tmp_path / ("g" * 250), "xb"):
+            works = True
+    except OSError:
+        works = False
+    assert len(str(tmp_path)) > 10 and paths._long_paths_enabled() is works
+
+
+@pytest.mark.skipif(os.name != "nt", reason="Windows path lengths")
 def test_the_whole_path_fits_where_long_paths_are_switched_off(tmp_path, monkeypatch):
     monkeypatch.setattr(paths, "_long_paths_enabled", lambda: False)
     room = 259 - len(str(tmp_path)) - 1 - len(".srt")

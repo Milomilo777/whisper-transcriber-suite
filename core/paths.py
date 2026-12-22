@@ -338,7 +338,9 @@ def _long_paths_enabled() -> bool:
     try:
         import ctypes
 
-        return bool(ctypes.WinDLL("ntdll").RtlAreLongPathsEnabled())
+        enabled = ctypes.WinDLL("ntdll").RtlAreLongPathsEnabled
+        enabled.restype = ctypes.c_ubyte  # a one-byte BOOLEAN, the rest of the register is garbage
+        return bool(enabled())
     except (OSError, AttributeError):
         return False
 

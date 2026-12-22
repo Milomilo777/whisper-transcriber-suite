@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import shutil
 import wave
 
 import pytest
@@ -88,7 +89,8 @@ REPLY = [f"[00:{s // 60:02d}:{s % 60:02d}.000 --> 00:{(s + 5) // 60:02d}:{(s + 5
 @pytest.mark.parametrize("options", [{}, {"clip_start": 0.0, "clip_end": 59.0}])
 def test_no_line_is_missing_from_the_saved_files(tmp_path, monkeypatch, options):
     if options:
-        monkeypatch.setattr(tr, "_slice_audio_for_clip", lambda path, *a, **k: path, raising=False)
+        part = tmp_path / "clip.wav"
+        monkeypatch.setattr(tr, "_slice_audio_from", lambda source, *a, **k: str(shutil.copy(source, part)))
     folder = _cloud_run(tmp_path, monkeypatch, REPLY, **options)
     for suffix in ("txt", "srt", "ass"):
         text = (folder / f"meeting.{suffix}").read_text(encoding="utf-8")
