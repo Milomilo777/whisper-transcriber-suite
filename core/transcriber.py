@@ -1033,7 +1033,7 @@ def _pcm_duration(path: str, *, include_empty: bool = False) -> float | None:
             if len(source.readframes(1)) != width:
                 return None  # A declared duration is not proof of complete samples.
             return _positive_duration(frames / source.getframerate())
-    except (OSError, EOFError, ValueError, wave.Error):
+    except (OSError, EOFError, ValueError, RuntimeError, wave.Error):  # RuntimeError: a length of 0xFFFFFFFF
         return None
 
 
