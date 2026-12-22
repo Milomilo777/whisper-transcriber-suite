@@ -26,7 +26,7 @@ from app import desktop_alert
 from app.domain.task_outputs import is_sidecar_json, pick_transcript_json, task_transcript_json
 from core import distribution, task_settings
 from core._errors import OUT_OF_MEMORY_NOTE
-from core._proc import WORKER_STOP_EXIT_CODE, new_session_kwargs
+from core._proc import WORKER_STOP_EXIT_CODE, new_session_kwargs, python_command
 from core._proc import stop_transcription_tree as kill_process_tree
 from core.speed_meter import apply_final_speed, apply_live_speed, reset_speed
 from core.task import (
@@ -1324,7 +1324,7 @@ class TranscriptionService:
         if getattr(sys, "frozen", False):
             cmd = [sys.executable, "--worker"]
         else:
-            cmd = [sys.executable, "-u", "-m", "core.worker"]
+            cmd = [*python_command(), "-u", "-m", "core.worker"]
         from core.hardware import transcription_worker_env
 
         env = transcription_worker_env()

@@ -119,12 +119,21 @@ def download_default_model(
         if log:
             log(f"whisper.cpp model already present at {dest}")
         return str(dest)
+    from core.verified_download import adopt_verified_part
+
+    if url == DEFAULT_MODEL_URL and adopt_verified_part(
+            sorted(dest.parent.glob(".whisper-cpp-*.part")), dest,
+            size=DEFAULT_MODEL_SIZE_BYTES, sha256=DEFAULT_MODEL_SHA256):
+        if log:
+            log(f"Done: {dest}")
+        return str(dest)
     offline.require_online("downloading the whisper.cpp model")
     if log:
         log(f"Downloading {url} → {dest}")
 
     fd, staged = tempfile.mkstemp(prefix=".whisper-cpp-", suffix=".part", dir=dest.parent)
     digest = hashlib.sha256() if url == DEFAULT_MODEL_URL else None
+    verified = False
     try:
         with os.fdopen(fd, "wb") as fp, keep_awake():
             # Bound each blocking socket operation as before. Closing either
@@ -178,8 +187,11 @@ def download_default_model(
                 downloaded != DEFAULT_MODEL_SIZE_BYTES or digest.hexdigest() != DEFAULT_MODEL_SHA256
             ):
                 raise RuntimeError("whisper.cpp model does not match its pinned size/checksum; it was not installed.")
+            verified = digest is not None
             replace_with_retry(Path(staged), dest)
-    except BaseException:
+    except BaseException as e:
+        if verified and isinstance(e, OSError):
+            raise  # another program holds the file: the next try installs it
         try:
             os.unlink(staged)
         except OSError:

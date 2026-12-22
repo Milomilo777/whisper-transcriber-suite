@@ -251,6 +251,8 @@ def test_windows_portable_launcher_finds_its_files_on_a_unc_share(tmp_path):
     shutil.copyfile(base_exe, interpreter / "pythonw.exe")
     for dll in base_exe.parent.glob("*.dll"):
         shutil.copyfile(dll, interpreter / dll.name)
+    # The standard library of this copy; the launcher ignores PYTHONHOME.
+    (interpreter / "pyvenv.cfg").write_text(f"home = {base_exe.parent}\n", encoding="utf-8")
     # Catch the old relative launch without letting START open a missing-file dialog.
     fallback = tmp_path / "python"
     shutil.copytree(interpreter, fallback)
@@ -262,7 +264,7 @@ def test_windows_portable_launcher_finds_its_files_on_a_unc_share(tmp_path):
     assert generated.returncode == 0, generated.stdout + generated.stderr
     unc_launcher = share / tree.name / "Run Whisper Transcriber Suite.bat"
     result = _run_batch(unc_launcher, cwd=tmp_path, env={
-        **os.environ, "PYTHONHOME": sys.base_prefix, "WTS_LAUNCH_RECEIPT": str(receipt),
+        **os.environ, "PYTHONHOME": str(tmp_path / "other program"), "WTS_LAUNCH_RECEIPT": str(receipt),
     })
     assert receipt.is_file(), result.stdout + result.stderr
     assert tree.samefile(receipt.read_text(encoding="utf-8"))

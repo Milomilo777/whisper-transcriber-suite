@@ -429,7 +429,7 @@ def test_log_text_lists_events_connections_probes_and_limits():
 _NET_NAMES = frozenset({
     "urlopen", "urlretrieve", "build_opener", "create_connection", "HTTPConnection",
     "HTTPSConnection", "SMTP", "SMTP_SSL", "FTP", "snapshot_download", "hf_hub_download",
-    "download_url_to_file", "load_state_dict_from_url", "download_model",
+    "download_url_to_file", "load_state_dict_from_url", "download_model", "open_url",
 })
 _NET_MODULES = frozenset({"requests", "httpx", "aiohttp", "websockets"})
 _CHECK_NAMES = frozenset({

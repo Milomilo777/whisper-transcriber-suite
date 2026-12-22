@@ -395,8 +395,11 @@ def _load_whisper_model_self_healing(
     # large model would briefly be held twice.
     model = None
     gc.collect()
+    from .hardware import cuda_load_failure_reason, cuda_refused_compute_type
+    if cuda_refused_compute_type(error, req_compute):
+        logger.warning("The GPU refused %s (%s); trying int8 on it.", req_compute, error)
+        return _load_whisper_model_self_healing(model_path, req_device, "int8", status_cb)
     cpu_device, cpu_compute = _CPU_FALLBACK
-    from .hardware import cuda_load_failure_reason
     reason = cuda_load_failure_reason(error)
     logger.warning(
         "CUDA model load failed (%s); downgrading to %s/%s. %s",
@@ -3990,11 +3993,11 @@ def transcribe_chunk_to_text(
     Raises ``RuntimeError`` if the model never becomes ready — the caller
     surfaces that once rather than per chunk.
     """
-    deadline = time.time() + max(0.0, timeout_wait_model_s)
+    deadline = time.monotonic() + max(0.0, timeout_wait_model_s)
     while not MODEL_READY:
         if MODEL_ERROR:
             raise RuntimeError(MODEL_ERROR)
-        if time.time() >= deadline:
+        if time.monotonic() >= deadline:
             raise RuntimeError("Model is still loading; live transcription "
                                "cannot start yet.")
         time.sleep(0.1)

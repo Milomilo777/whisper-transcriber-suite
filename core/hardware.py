@@ -928,6 +928,11 @@ def cuda_load_failure_reason(exc_text: str) -> str:
     return _RUNTIME_LIBS_REASON
 
 
+def cuda_refused_compute_type(exc_text: str, compute_type: str) -> bool:
+    """True when the GPU works but not with ``compute_type`` (float16 on a GTX 10 or older): int8 does."""
+    return compute_type != "int8" and "compute type" in exc_text.lower()
+
+
 def warm_up_cuda_model(model: Any) -> None:
     """Run one small real encoder pass on a freshly built CUDA model.
 

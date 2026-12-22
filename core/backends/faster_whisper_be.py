@@ -572,7 +572,12 @@ class FasterWhisperBackend(Backend):
         # traceback's frames keep the half-working CUDA model alive.
         self._model = None
         gc.collect()
-        from ..hardware import cuda_load_failure_reason
+        from ..hardware import cuda_load_failure_reason, cuda_refused_compute_type
+        if cuda_refused_compute_type(error, req_compute):
+            logger.warning("The GPU refused %s (%s); trying int8 on it.", req_compute, error)
+            self._compute_type = "int8"
+            self._load_self_healing(model_path, status_cb)
+            return
         reason = cuda_load_failure_reason(error)
         logger.warning(
             "CUDA model load failed (%s); downgrading to cpu/int8. %s",

@@ -301,7 +301,9 @@ def install_deno(
                 extracted = Path(zf.extract(member, tmp_dir / "x"))
             if os.name != "nt":
                 extracted.chmod(extracted.stat().st_mode | stat.S_IXUSR | stat.S_IXGRP | stat.S_IXOTH)
-            os.replace(extracted, target)  # same volume: atomic
+            from .verified_download import replace_with_retry
+
+            replace_with_retry(extracted, target)  # same volume: atomic
         logger.info("Deno installed at %s", target)
         return str(target)
 

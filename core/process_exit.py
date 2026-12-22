@@ -113,7 +113,9 @@ def relaunch_command() -> list[str] | None:
     script = os.path.abspath(sys.argv[0]) if sys.argv and sys.argv[0] else ""
     if not script.lower().endswith(".py") or not os.path.isfile(script):
         return None
-    return [sys.executable, script]
+    from core._proc import python_command
+
+    return [*python_command(), script]
 
 
 def request_relaunch(command: list[str] | None = None) -> bool:

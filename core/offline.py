@@ -397,6 +397,22 @@ def url_stays_local(url: str) -> bool:
         return False
 
 
+def open_url(req: Any, timeout: float) -> Any:
+    """``urllib.request.urlopen`` that reaches this computer directly.
+
+    ``HTTP_PROXY`` without a ``NO_PROXY`` also covers 127.0.0.1: a request
+    for a local server, with the transcript in it, would go to the proxy.
+    A replaced ``urllib.request.urlopen`` (a test double) is honoured.
+    """
+    import urllib.request
+
+    stdlib = getattr(urllib.request.urlopen, "__module__", "") == "urllib.request"
+    if stdlib and url_stays_local(req.full_url):
+        opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+        return opener.open(req, timeout=timeout)
+    return urllib.request.urlopen(req, timeout=timeout)
+
+
 def send_allowed(family: int, address: object) -> bool:
     """A UDP datagram (``sendto`` / ``sendmsg``) that stays on this computer."""
     if family not in (socket.AF_INET, socket.AF_INET6):

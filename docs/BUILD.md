@@ -211,7 +211,8 @@ Then wrap the tree in an Inno Setup installer:
 
 Output: `dist_installer\WhisperTranscriberSuite-Installer-Windows-vX.Y.Z.exe`
 
-Method C's shortcuts launch `pythonw.exe gui.py` rather than a
+Method C's shortcuts launch `pythonw.exe -E gui.py` (`-E`: a foreign
+`PYTHONHOME` or `PYTHONPATH` has no effect) rather than a
 frozen exe, so the entire Python source tree lives on disk after
 install — friendlier for debugging or local patching at the cost
 of a slightly larger installed footprint.

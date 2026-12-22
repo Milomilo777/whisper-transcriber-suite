@@ -29,6 +29,7 @@ import socket
 import threading
 import time
 import urllib.parse
+from pathlib import Path
 from typing import Any
 
 from core import download_guard, offline
@@ -40,6 +41,7 @@ from core.server.jobs import (
     _WIN_RESERVED_NAMES,
     strip_url_secrets,
 )
+from core.verified_download import replace_with_retry
 
 logger = logging.getLogger(__name__)
 
@@ -330,7 +332,7 @@ def fetch(url: str, dest_dir: str, limits: DownloadLimits | None = None) -> str:
             raise RuntimeError("the download ended early")
         if total == 0:
             raise RuntimeError("download produced no file")
-        os.replace(part, path)
+        replace_with_retry(Path(part), Path(path))
         part = ""
         return path
     finally:
