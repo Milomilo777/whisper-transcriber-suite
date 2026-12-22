@@ -58,12 +58,14 @@ import json
 import logging
 import os
 import re
+import shutil
 import stat
 import sys
 import tempfile
+import time
 import uuid
 from pathlib import Path
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
 from typing import Any
 from xml.etree import ElementTree as ET
 
@@ -1068,9 +1070,29 @@ def _retire_unchanged(path: str, owned: os.stat_result) -> None:
             logger.warning("Could not clear the holding folder. Check %s for a recovered file.", held)
 
 
+# How long a finished file may stay held by another program before a move gives up.
+_HELD_FILE_SECONDS = 5.0
+
+
+def _wait_out_scanner(action: Callable[[], None]) -> None:
+    """Run a move or delete, again and again while another program holds the file.
+
+    A virus scanner or a sync program opens every new file for a moment, and Windows
+    refuses to rename or delete an open file. The last refusal is raised.
+    """
+    deadline = time.monotonic() + _HELD_FILE_SECONDS
+    while True:
+        try:
+            return action()
+        except PermissionError:
+            if not _IS_WINDOWS or time.monotonic() >= deadline:
+                raise
+        time.sleep(0.1)
+
+
 def _remove_staging(path: str) -> None:
     try:
-        os.unlink(path)
+        _wait_out_scanner(lambda: os.unlink(path))
     except OSError:
         pass
 
@@ -1354,9 +1376,19 @@ def _install_new_output(
 ) -> bool:
     """Install without replacing anything. Return whether staging was moved."""
     stamp = os.stat(staged, follow_symlinks=False) if ownership is not None else None
+    moved = _IS_WINDOWS
     if _IS_WINDOWS:
-        # Unlike POSIX rename, Windows rename always refuses an existing target.
-        os.rename(staged, target)
+        try:
+            # Unlike POSIX rename, Windows rename always refuses an existing target.
+            _wait_out_scanner(lambda: os.rename(staged, target))
+        except PermissionError:
+            # Held for longer. The finished bytes can still be read, so save them as a
+            # new file rather than lose them, unless the disk has no room for both.
+            folder = os.path.dirname(os.path.abspath(target))
+            if shutil.disk_usage(folder).free <= os.path.getsize(staged):
+                raise
+            stamp = _copy_new_output(staged, target)
+            moved = False
     else:
         try:
             os.link(staged, target)
@@ -1366,7 +1398,7 @@ def _install_new_output(
             stamp = _copy_new_output(staged, target)
     if ownership is not None and stamp is not None:
         ownership[target] = _settled(target, stamp)
-    return _IS_WINDOWS
+    return moved
 
 
 def _publish_new_output(
@@ -1382,10 +1414,11 @@ def _publish_staged_output(
     """Publish the complete private file *staged* as *path*, or as the first free ``name (N).ext``.
 
     Nothing that exists is replaced, not even a name created after it was checked. The staging
-    file is always consumed: moved onto the public name or removed.
+    file is consumed: moved onto the public name or removed. Only when Windows refuses the
+    move for good does the finished file stay where it is.
     With require_atomic, never copy bytes into a name visible to a watcher.
     """
-    moved = False
+    moved = kept = False
     root, ext = os.path.splitext(path)
     target, number, collisions = path, 0, 0
     try:
@@ -1399,7 +1432,8 @@ def _publish_staged_output(
                     from .paths import publish_new_file
 
                     stamp = os.lstat(staged) if ownership is not None else None
-                    publish_new_file(Path(staged), Path(windows_io_path(target)))
+                    public = Path(windows_io_path(target))
+                    _wait_out_scanner(lambda: publish_new_file(Path(staged), public))
                     moved = True
                     if ownership is not None and stamp is not None:
                         ownership[target] = _settled(target, stamp)
@@ -1414,8 +1448,11 @@ def _publish_staged_output(
                     raise ConvertError("Conversion output kept changing; try a different output folder.")
                 number += 1
                 target = f"{root} ({number}){ext}"
+            except PermissionError:
+                kept = _IS_WINDOWS  # The file is finished; only its move was refused.
+                raise
     finally:
-        if not moved:
+        if not moved and not kept:
             _remove_staging(staged)
 
 
