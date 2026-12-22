@@ -4508,10 +4508,8 @@ def transcribe(
                 if (_clip_end_v and float(_clip_end_v) > _clip_start_s)
                 else None
             )
-            _clip_slice_path = _slice_audio_from(
-                audio_path, _clip_start_s, _checkpoint.scratch_dir(),
-                end_seconds=_clip_end_arg,
-            )
+            _clip_slice_path = _cut_time_range(
+                audio_path, _clip_start_s, _checkpoint.scratch_dir(), _clip_end_arg)
             audio_path = _clip_slice_path
             _ts_offset = _clip_start_s
             if duration and _clip_start_s >= duration:
@@ -4924,12 +4922,9 @@ def _transcribe_via_alt_backend(
     slice_to_clean: str | None = None
     if is_clipped:
         try:
-            slice_to_clean = _slice_audio_from(
-                audio_path,
-                clip_start_s,
-                _checkpoint.scratch_dir(),
-                end_seconds=(clip_end_s if clip_end_s > clip_start_s else None),
-            )
+            slice_to_clean = _cut_time_range(
+                audio_path, clip_start_s, _checkpoint.scratch_dir(),
+                clip_end_s if clip_end_s > clip_start_s else None)
         except RuntimeError as e:
             raise RuntimeError(
                 f"Could not extract the selected time range for the "
@@ -5268,6 +5263,19 @@ def _range_after_end(slice_path: str, start: float, length: float) -> float:
             "transcribe. Pick an earlier start."
         )
     return measured
+
+
+def _cut_time_range(source: str, start: float, folder: Path, end: float | None) -> str:
+    """The slice of a chosen range; an empty one is cut again from the decoded audio.
+
+    FFmpeg finds nothing behind the first part of a file whose clock starts again.
+    """
+    cut = _slice_audio_from(source, start, folder, end_seconds=end)
+    if _pcm_duration(cut, include_empty=True) == 0 and not _speech_collect.has_own_clock(source):
+        _remove_quietly(cut)
+        _speech_collect.remember_own_clock(source)
+        cut = _slice_audio_from(source, start, folder, end_seconds=end)
+    return cut
 
 
 _SLICE_SEQUENCE = count()

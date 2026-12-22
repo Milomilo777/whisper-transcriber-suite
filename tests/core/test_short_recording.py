@@ -1,7 +1,6 @@
 """A recording that holds less than its header says, and a time range behind its end."""
 from __future__ import annotations
 
-from pathlib import Path
 import wave
 
 import pytest
@@ -38,14 +37,19 @@ def test_a_time_range_is_not_compared_with_the_whole_file(endpoint_case, monkeyp
 
 
 def test_a_time_range_behind_the_real_end_says_so(endpoint_case, monkeypatch, tmp_path):
-    empty = tmp_path / "empty.wav"
-    with wave.open(str(empty), "wb") as out:
-        out.setparams((1, 2, 16000, 0, "NONE", ""))
+    def cut(*args, **kwargs):
+        path = tmp_path / f"empty{len(cuts)}.wav"
+        with wave.open(str(path), "wb") as out:
+            out.setparams((1, 2, 16000, 0, "NONE", ""))
+        cuts.append(path)
+        return str(path)
+
+    cuts = []
     monkeypatch.setattr(tr, "get_duration", lambda path: 72.7)
-    monkeypatch.setattr(tr, "_slice_audio_from", lambda *a, **k: str(empty))
+    monkeypatch.setattr(tr, "_slice_audio_from", cut)
     install_model(monkeypatch, [])
     task = output_task(endpoint_case)
     task.clip_start, task.clip_end = 50.0, 70.0
     with pytest.raises(RuntimeError, match="contains no audio"):
         tr.transcribe(task)
-    assert not Path(empty).exists()
+    assert len(cuts) == 2 and not any(path.exists() for path in cuts)

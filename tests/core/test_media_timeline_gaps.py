@@ -139,3 +139,16 @@ def test_a_resume_of_a_joined_recording_uses_the_same_clock(endpoint_case, tmp_p
     again.file_path = source
     assert not tr.resume_transcription(again)
     assert heard == [pytest.approx([7], abs=0.15)]
+
+
+@needs_ffmpeg
+def test_a_range_in_the_second_part_of_a_joined_recording_is_found(tmp_path):
+    source = _joined(tmp_path)
+    total = len(speech_collect.decode_audio(source)) / 16000
+    speech_collect.forget()  # nothing is known about the file before its range is cut
+    try:
+        cut = tr._cut_time_range(source, 20.5, tmp_path, None)
+        assert tones(_samples(cut)) == pytest.approx([1.5], abs=0.15)
+        assert tr._pcm_duration(tr._cut_time_range(source, total + 5, tmp_path, None), include_empty=True) == 0
+    finally:
+        media_audio.drop_decoded_copies()

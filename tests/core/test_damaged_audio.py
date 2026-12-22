@@ -11,7 +11,7 @@ np = pytest.importorskip("numpy")
 av = pytest.importorskip("av")
 pytest.importorskip("faster_whisper")
 
-from core import speech_collect, transcriber  # noqa: E402
+from core import media_audio, speech_collect, transcriber  # noqa: E402
 from core.task import TranscriptionTask  # noqa: E402
 from tests.core.test_delayed_audio_timeline import needs_ffmpeg  # noqa: E402
 
@@ -164,3 +164,21 @@ def test_a_file_in_which_nothing_can_be_decoded_is_an_error(tmp_path):
     Path(path).write_bytes(data[:where] + b"\xff" * size + data[where + size:])
     with pytest.raises(av.error.FFmpegError):
         speech_collect.decode_audio(path)
+
+
+@needs_ffmpeg
+@pytest.mark.parametrize("suffix", [".mp3", ".mp2", ".ac3"])
+def test_a_time_range_behind_the_damage_has_the_times_of_the_whole_file(tmp_path, suffix):
+    path = damage(encode(tmp_path / f"a{suffix}", 20, [2, 17]), 30000)
+    speech_collect.forget()  # a time range is cut without a decode of the whole file
+    try:
+        cut = transcriber._slice_audio_from(path, 15.0, tmp_path)
+        assert tones(speech_collect.decode_audio(cut)) == pytest.approx([2], abs=0.2)
+    finally:
+        media_audio.drop_decoded_copies()
+
+
+def test_an_ordinary_file_is_cut_directly(tmp_path):
+    for suffix in (".mp3", ".mp2", ".ac3", ".aac"):
+        path = encode(tmp_path / f"a{suffix}", 5, [2])
+        assert media_audio.cut_source(path) == path

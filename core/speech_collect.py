@@ -39,6 +39,7 @@ from bisect import bisect_left
 from contextlib import contextmanager
 from contextvars import ContextVar
 from dataclasses import dataclass
+from functools import lru_cache
 from itertools import accumulate
 from typing import Any, Callable, Iterator
 
@@ -137,6 +138,8 @@ CLOCK_RESTART = 10.0
 #: Formats without timestamps: FFmpeg counts packets and does not know how long a damaged place is.
 #: (Its AAC reader also drops bytes without a word, so there a part of the lost time stays unknown.)
 _COUNTED_CLOCK = frozenset({"mp3", "aac", "ac3", "eac3"})
+#: Bytes in the longest valid frame (MPEG audio, AC-3); a longer packet is a damaged place.
+_FRAME_BYTES_MAX = {"mp3": 1729, "ac3": 4096, "eac3": 4096}
 _READ_ERRORS_MAX = 100
 _decodings: dict[str, Decoding] = {}
 
@@ -149,11 +152,27 @@ def decoding_of(path: str) -> Decoding | None:
 def forget() -> None:
     """The next job may find other files at the same paths."""
     _decodings.clear()
+    _has_damaged_place.cache_clear()
 
 
 def has_own_clock(path: str) -> bool:
     found = decoding_of(path)
-    return found is not None and found.own_clock
+    return found.own_clock if found is not None else _has_damaged_place(path)
+
+
+@lru_cache(maxsize=8)
+def _has_damaged_place(path: str) -> bool:
+    """For a file not decoded yet: reads the packets of a format without timestamps."""
+    from faster_whisper import audio
+
+    av: Any = getattr(audio, "av")
+    try:
+        with av.open(path, mode="r", metadata_errors="ignore") as container:
+            longest = _FRAME_BYTES_MAX.get(container.format.name)
+            return longest is not None and any(packet.size > longest for packet in _packets(av, container))
+    except (av.error.FFmpegError, IndexError) as error:
+        logger.warning("Could not look for damaged audio: %s", type(error).__name__)
+        return False
 
 
 def remember_own_clock(path: str) -> None:
