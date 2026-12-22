@@ -6249,6 +6249,7 @@ class App(tk.Tk):
         """
         base = os.path.basename(file_path)
         task = TranscriptionTask(file_path)
+        task.missing_parts = getattr(source_download, "missing_parts", 0)
         if source_download is not None:
             from core import download_guard
             from core.media_audio import repair_identity
@@ -6731,6 +6732,7 @@ class App(tk.Tk):
             if identities is not None:
                 nt.source_identity = identities.get(id(t))
             nt.open_when_done = bool(getattr(t, "open_when_done", False))
+            nt.missing_parts = getattr(t, "missing_parts", 0)
             nt.audio_track = getattr(t, "audio_track", None)
             nt.repair_name = getattr(t, "repair_name", None)
             nt.repair_identity = getattr(t, "repair_identity", None)
@@ -6764,6 +6766,7 @@ class App(tk.Tk):
             nt.repair_name = getattr(t, "repair_name", None)
             nt.repair_identity = getattr(t, "repair_identity", None)
             nt.source_identity = getattr(t, "source_identity", None)
+            nt.missing_parts = getattr(t, "missing_parts", 0)
             if getattr(t, "language", None):
                 nt.language = t.language
             nt.languages = getattr(t, "languages", None)
@@ -7770,6 +7773,7 @@ class App(tk.Tk):
         retry = TranscriptionTask(failed.file_path)
         apply_run_options(retry, task_run_options(failed))
         retry.language = failed.language
+        retry.missing_parts = getattr(failed, "missing_parts", 0)
         retry.whisper_task = failed.whisper_task
         retry.repair_name = repaired.path.name
         retry.repair_identity = repaired.identity
@@ -8437,7 +8441,7 @@ class App(tk.Tk):
             self._auto_selected_download = picked
 
     def refresh_download_queue(self) -> None:
-        from app.widgets.tabs import download_status_label
+        from app.widgets.tabs import download_status_label, missing_parts_text, task_status_label
 
         # Snapshot the SELECTED tasks (by identity) before tearing the tree
         # down -- same rationale as refresh() above: a plain delete()+
@@ -8463,6 +8467,11 @@ class App(tk.Tk):
                 "duplicate": _("Already queued"),
                 "changed": _("File changed"),
             }.get(reason) or download_status_label(reason)
+            progress = detail if reason else self._row_progress_text(task.status, prog)
+            missing = getattr(task, "missing_parts", 0)
+            if missing and task.status == "finished":
+                status = task_status_label(task)
+                progress = f"{detail} · {missing_parts_text(missing)}" if reason else missing_parts_text(missing)
             item_id = self.download_tree.insert(
                 "",
                 "end",
@@ -8471,7 +8480,7 @@ class App(tk.Tk):
                     task.url,
                     task.format_label,
                     _("Video saved · No transcript") if reason else status,
-                    detail if reason else self._row_progress_text(task.status, prog),
+                    progress,
                     self.fmt_time(task),
                 ),
                 tags=script_fonts.tree_row_tags(
@@ -8607,6 +8616,11 @@ class App(tk.Tk):
                        "another language, choose that language and transcribe it again."),
                 foreground=tokens.themed(tokens.WARNING_TEXT),
             ).pack(anchor="w")
+        if missing := getattr(task, "missing_parts", 0):
+            ttk.Label(
+                self.last_result_body, text="⚠ " + missing_parts_text(missing),
+                foreground=tokens.themed(tokens.WARNING_TEXT),
+            ).pack(anchor="w", pady=(2, 0))
         if not no_speech and (getattr(task, "speaker_labels_failed", False)
                               or getattr(task, "speaker_labels_missing", False)):
             ttk.Label(

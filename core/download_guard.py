@@ -142,6 +142,33 @@ def parse_plan(output: str, command: Sequence[str]) -> list[PlannedItem]:
     return items
 
 
+# A piece of a stream that stayed unavailable after every retry. yt-dlp (HLS, DASH) and ffmpeg (time
+# ranges) leave it out and still report success.
+_MISSING_PART = re.compile(
+    r"^\[download\].* Skipping fragment (\d+) \.\.\.$"
+    r"|^\[[^\]]*\bhls @ \w+\] Segment (\d+ of playlist \d+) failed too many times, skipping$"
+)
+_DESTINATION = "[download] Destination: "
+
+
+def missing_part(line: str) -> str:
+    """The name of the stream piece this output line gives up on, or ""."""
+    m = _MISSING_PART.match(line.strip())
+    return (m[1] or m[2]) if m else ""
+
+
+def count_missing_parts(output: str) -> int:
+    """How many pieces the files of one finished yt-dlp run lack."""
+    found: set[tuple[str, str]] = set()
+    target = ""
+    for line in output.splitlines():
+        if line.startswith(_DESTINATION):
+            target = line[len(_DESTINATION):]
+        elif part := missing_part(line):
+            found.add((target, part))
+    return len(found)
+
+
 def scratch_paths(path: str) -> list[str]:
     """The working copies yt-dlp's post-processors may write for *path*."""
     root, ext = os.path.splitext(path)

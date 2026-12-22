@@ -108,6 +108,10 @@ class VideoDownloadTask:
         # unmerged streams); a pause keeps them so a resume can continue.
         self.partial_paths: list[str] = []
         self.merge_temps: set[str] = set()
+        # Stream pieces (file, piece) the site no longer delivers, noted while the download
+        # runs and kept across a pause, and how many the finished file lacks.
+        self.missing_pieces: set[tuple[str, str]] = set()
+        self.missing_parts: int = 0
         # Only unchanged files published by this run can be removed on cancel.
         self.subtitle_files: dict[str, os.stat_result] = {}
         # Format ids yt-dlp announced ("Downloading 1 format(s): 137+140"): only "name.f137.ext"

@@ -73,9 +73,11 @@ def _apply_done_metadata(task: Any, event: dict[str, Any]) -> None:
 
 
 def _finished_note(task: Any) -> str:
+    missing = getattr(task, "missing_parts", 0)
+    gaps = f" The downloaded recording lacks {missing} part(s)." if missing else ""
     if getattr(task, "no_speech", False):
-        return NO_SPEECH_NOTE
-    note = str(getattr(task, "recovery_note", "") or "")
+        return NO_SPEECH_NOTE + gaps
+    note = (str(getattr(task, "recovery_note", "") or "") + gaps).strip()
     if getattr(task, "speaker_labels_failed", False) or getattr(task, "speaker_labels_missing", False):
         return (note + " Transcript saved without speaker labels.").strip()
     return note
@@ -283,6 +285,7 @@ def prepare_smaller_model_retry_task(
     new_task = TranscriptionTask(failed_task.file_path)
     apply_run_options(new_task, task_run_options(failed_task))
     new_task.language = failed_task.language
+    new_task.missing_parts = getattr(failed_task, "missing_parts", 0)
     new_task.whisper_task = failed_task.whisper_task
     new_task.open_when_done = failed_task.open_when_done
     new_task.output_formats = list(failed_task.output_formats) if failed_task.output_formats else None

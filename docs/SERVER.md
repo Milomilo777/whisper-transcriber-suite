@@ -505,7 +505,8 @@ assistant can see it while the job is still running:
 ```
 
 `warnings` is a list of plain-English strings and is absent when there is nothing to say
-(a GPU run, or a run that asked for the CPU, has none). The web page shows each entry in red
+(a GPU run, or a run that asked for the CPU, has none). A link whose stream has pieces the site no longer
+delivers is transcribed anyway; an entry then says how many parts are missing. The web page shows each entry in red
 under the job's status, and the [completion webhook](#completion-webhook) carries the same list. The same
 fallback is also reported to a program that drives the transcription worker directly: see the `warning` event
 (`code` `gpu_fallback_cpu`) in `core/worker.py` and [ARCHITECTURE.md](ARCHITECTURE.md#worker-stdio-protocol).

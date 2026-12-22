@@ -20,6 +20,7 @@ format``) and mimics the yt-dlp behaviours the tests depend on:
   ``FAKE_YTDLP_HANG_CONVERT=<title>`` (writes a truncated target, then waits to be killed),
   ``FAKE_YTDLP_MERGE=1`` (two streams merged through ``<title>.temp.<ext>``, overwritten as ffmpeg
   does; ``crash`` dies and ``hang`` waits in the merge),
+  ``FAKE_YTDLP_GAPS=2,5`` (these stream pieces stay unavailable and are left out),
   ``FAKE_YTDLP_SLOW=<seconds>`` (pause after announcing a file, so a test can stop the run first);
 * ``--skip-download`` is the caption phase: ``<title>.<leading letters of --sub-langs>.vtt`` is written for
   each item and announced with ``Writing video subtitles to:``.
@@ -157,6 +158,8 @@ def main(argv: list[str]) -> int:
             time.sleep(float(os.environ.get("FAKE_YTDLP_SLOW", "0")))
         else:
             print(f"[download] Destination: {src}", flush=True)
+            for piece in filter(None, os.environ.get("FAKE_YTDLP_GAPS", "").split(",")):
+                print(f"[download] fragment not found; Skipping fragment {piece} ...", flush=True)
             if os.environ.get("FAKE_YTDLP_DIE_PART"):
                 with open(src + ".part", "wb") as fh:
                     fh.write(b"first half")

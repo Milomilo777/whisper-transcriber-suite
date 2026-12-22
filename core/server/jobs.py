@@ -329,11 +329,13 @@ class DownloadLimits:
     Passed as a third argument to download functions that accept one (a
     two-argument ``fn(url, dest_dir)`` still works and gets no limits).
     ``cancelled`` is polled; ``max_bytes`` / ``timeout_s`` of 0 mean no limit.
+    ``warn`` tells the client about a usable but imperfect download.
     """
 
     cancelled: Callable[[], bool]
     max_bytes: int = 0
     timeout_s: float = 0.0
+    warn: Callable[[str], None] | None = None
 
 
 def _accepts_limits(fn: Callable[..., Any]) -> bool:
@@ -1614,7 +1616,8 @@ class JobManager:
                         DownloadLimits(
                             cancelled=lambda: job.cancelled,
                             max_bytes=self._max_download_bytes,
-                            timeout_s=self._download_timeout_s))
+                            timeout_s=self._download_timeout_s,
+                            warn=job.add_warning))
                 else:
                     job.media_path = self._download(job.source, job.work_dir)
             if job.cancelled:

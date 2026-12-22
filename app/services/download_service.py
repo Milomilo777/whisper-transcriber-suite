@@ -1308,10 +1308,14 @@ def _media_info(task: "VideoDownloadTask", path: str) -> dict[str, Any]:
     if not stamp or not stamp[1] or not stamp[2]:
         return {}
     task.completed_media = {download_guard.norm(path): stamp}
-    return dict(stamp=stamp, format_info=_media_choice(task),
-                section_start=task.section_start, section_end=task.section_end,
-                transcribe_language=task.transcribe_language,
-                translate_to_english=task.translate_to_english)
+    info: dict[str, Any] = dict(
+        stamp=stamp, format_info=_media_choice(task),
+        section_start=task.section_start, section_end=task.section_end,
+        transcribe_language=task.transcribe_language,
+        translate_to_english=task.translate_to_english)
+    if missing := getattr(task, "missing_parts", 0):
+        info["missing_parts"] = missing
+    return info
 
 
 def _same_media(first: "VideoDownloadTask", second: "VideoDownloadTask") -> bool:
@@ -1328,17 +1332,46 @@ def _claim_stem(path: str, stems: Container[str]) -> str:
     return exact if exact in stems else download_guard.path_stem(path)
 
 
-def _note_scratch(task: Any, path: str) -> None:
-    """Record on this job's claim the working copy a post-processor starts now, so a download that
-    dies in that step (a crash, a power cut) still knows the file as its own."""
+def _note_on_claim(task: Any, path: str, change: "Callable[[dict[str, Any]], None]") -> None:
+    """Record a fact about the running download at once, so it survives a crash or a power cut."""
     token = _task_token(task)
     with _CLAIMS_LOCK:
         claims = _load_claims()
         rec = claims.get(_claim_stem(path, claims))
         if rec is None or rec["task"] != token or rec.get("reserved"):
             return
-        rec["scratch"] = sorted({*_scratch_of(rec), download_guard.norm(path)})
+        change(rec)
         _save_claims(claims)
+
+
+def _note_scratch(task: Any, path: str) -> None:
+    """The working copy a post-processor starts now is this job's own."""
+    def add(rec: dict[str, Any]) -> None:
+        rec["scratch"] = sorted({*_scratch_of(rec), download_guard.norm(path)})
+
+    _note_on_claim(task, path, add)
+
+
+def _missing_of(rec: dict[str, Any]) -> set[tuple[str, str]]:
+    noted = rec.get("missing")
+    return {(p[0], p[1]) for p in noted if isinstance(p, list) and len(p) == 2
+            and all(isinstance(v, str) for v in p)} if isinstance(noted, list) else set()
+
+
+def _note_missing(task: Any, path: str, part: str) -> None:
+    """A piece of *path* stayed unavailable. The resumed download never asks for it again, so the
+    note must outlive a pause and a restart."""
+    piece = (download_guard.norm(path) if path else "", part)
+    pieces = getattr(task, "missing_pieces", None)
+    if isinstance(pieces, set) and piece not in pieces:
+        pieces.add(piece)
+        if path:
+            _note_on_claim(task, path, lambda rec: rec.update(missing=sorted(_missing_of(rec) | {piece})))
+
+
+def _missing_notice(count: int) -> str:
+    return (f"⚠ {count} part(s) of the stream could not be downloaded. The file was kept, "
+            "but it has gaps there.")
 
 
 def _scratch_of(rec: dict[str, Any]) -> list[str]:
@@ -1772,14 +1805,17 @@ class DownloadService:
         row.auto_transcribe = bool(record.get("transcript_pending"))
         row.transcribe_language = info.get("transcribe_language")
         row.translate_to_english = bool(info.get("translate_to_english"))
+        missing = info.get("missing_parts")
+        row.missing_parts = missing if type(missing) is int and missing > 0 else 0
         return row
 
-    def _ask_saved(self, path: str, speech: bool, legacy: bool) -> str:
+    def _ask_saved(self, path: str, speech: bool, legacy: bool, missing: int = 0) -> str:
         """A local action is the default. Escape and closing the dialog do nothing."""
         import tkinter as tk
         from tkinter import ttk
         from app.dpi import place_over, px
         from app.theme.bidi_display import ltr_base
+        from app.widgets.tabs import missing_parts_text
 
         dialog = tk.Toplevel(self.app)
         dialog.transient(self.app)
@@ -1797,6 +1833,8 @@ class DownloadService:
         ttk.Label(body, text=note, wraplength=px(460)).pack(anchor="w", pady=(0, px(6)))
         for text in (os.path.basename(path), os.path.dirname(path)):
             ttk.Label(body, text=ltr_base(text), wraplength=px(460)).pack(anchor="w")
+        if missing:
+            ttk.Label(body, text="⚠ " + missing_parts_text(missing)).pack(anchor="w")
         actions = ttk.Frame(body)
         actions.pack(fill="x", pady=(px(12), 0))
         local = ttk.Button(actions, text=pgettext("button", "Transcribe") if speech else pgettext("button", "Open"),
@@ -1858,7 +1896,7 @@ class DownloadService:
             path = saved.saved_path
             info = record.get("media_info")
             legacy = info is None or bool(info.get("legacy"))
-            answer = self._ask_saved(path, speech, legacy)
+            answer = self._ask_saved(path, speech, legacy, *filter(None, [saved.missing_parts]))
             if answer != "use":
                 return answer != "again"
             if _changed_download(saved, path):
@@ -3417,6 +3455,7 @@ class DownloadService:
         no_subs_warning = False
         last_error_line = ""
         last_line = ""
+        lines: list[str] = []
         for line in proc.stdout:  # type: ignore[union-attr]
             line = line.rstrip()
             if line.startswith("wts-caption-id:"):
@@ -3428,6 +3467,7 @@ class DownloadService:
             if not line:
                 continue
             last_line = line
+            lines.append(line)
             if "error" in line.lower():
                 last_error_line = line
             app.download_events.put(("log", task, line))
@@ -3447,6 +3487,11 @@ class DownloadService:
         # yt-dlp prints "Writing video subtitles to:" BEFORE it writes: after an Errno 22 the
         # file is missing or empty, and reporting it as downloaded gave "could not be read".
         wrote_files = [p for p in wrote_files if _is_nonempty_file(p)]
+        missing = 0 if sub_rc else download_guard.count_missing_parts("\n".join(lines))
+        if missing:
+            app.download_events.put(("log", task, _missing_notice(missing)))
+        if getattr(task, "caption_only", False):
+            task.missing_parts = missing
         if getattr(task, "caption_only", False) and not sub_rc and not _stop_requested(task, run_generation):
             expected = task.format_info.get("caption_video_id")
             if len(video_ids) > 1:
@@ -4016,6 +4061,11 @@ class DownloadService:
                                     if _claim_stem(p, {k}) == k}
                         claims[k]["identities"] = retained
                         claims[k]["files"] = list(retained)
+                    if prior and prior["key"] == key and (missing := _missing_of(prior)):
+                        # The partial resumes behind the gaps its earlier run left.
+                        claims[k]["missing"] = sorted(missing)
+                        if isinstance(getattr(task, "missing_pieces", None), set):
+                            task.missing_pieces |= missing
                     if not reserve and hasattr(task, "claimed_stems") and k not in task.claimed_stems:
                         task.claimed_stems.append(k)
                     # Only earlier media claims may authorize files in the snapshot.
@@ -4194,6 +4244,10 @@ class DownloadService:
                     if kind[0] == "dest":
                         convert_open = None
                         last_source = path
+                        if download_guard.norm(path + ".part") not in before:
+                            # Starts from its first piece, so earlier gaps may close.
+                            pieces = getattr(task, "missing_pieces", None) or set()
+                            pieces -= {p for p in pieces if p[0] == download_guard.norm(path)}
                         _add_path(created, path)
                         if audio:
                             sources.append(path)
@@ -4220,6 +4274,8 @@ class DownloadService:
                                 logger.debug("Cannot verify audio source %s", last_source, exc_info=True)
                         _add_path(created, path)
                         pairs.append((last_source or "", path))
+                elif part := download_guard.missing_part(line):
+                    _note_missing(task, last_source or "", part)
                 _remember_formats(task, line)
                 dest = parse_destination_line(line)
                 if dest is not None:
@@ -4299,6 +4355,10 @@ class DownloadService:
                     }
                 task.source_snapshots = {}
                 created.clear()
+                task.missing_parts = len(getattr(task, "missing_pieces", None) or ())
+                task.missing_pieces = set()
+                if task.missing_parts:
+                    app.download_events.put(("log", task, _missing_notice(task.missing_parts)))
                 task.partial_paths = []
                 task.merge_temps = set()
                 task.stream_format_ids = set()

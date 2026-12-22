@@ -277,7 +277,7 @@ def _download_url(url: str, dest_dir: str,
     from core._proc import kill_process_tree, new_session_kwargs
     from core.paths import bin_dir
 
-    from core import offline, yt_dlp_update
+    from core import download_guard, offline, yt_dlp_update
     from core.js_runtime import yt_dlp_js_args
 
     # A direct link to a host inside an operator-listed local network
@@ -404,6 +404,13 @@ def _download_url(url: str, dest_dir: str,
             "download produced no file"
             + (" (it may be larger than the server's download limit)"
                if limits is not None and limits.max_bytes > 0 else ""))
+    missing = download_guard.count_missing_parts(f"{stdout or ''}\n{stderr or ''}")
+    if missing:
+        text = (f"{missing} part(s) of this link could not be downloaded, so the recording "
+                "and its transcript have gaps")
+        logger.warning("server: %s", text)
+        if limits is not None and limits.warn is not None:
+            limits.warn(text)
     candidates.sort(key=os.path.getmtime, reverse=True)
     return candidates[0]
 
