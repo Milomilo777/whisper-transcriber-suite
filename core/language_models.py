@@ -34,6 +34,8 @@ class LanguageModel:
     source: str    # where the claim is published
     hf_repo: str = ""  # new CT2 rows also supply their own registry entry
     notices: tuple[str, ...] = ()
+    #: faster-whisper options this model needs, from its own card; no other model gets them.
+    decode: tuple[tuple[str, Any], ...] = ()
 
 
 # One primary per language for the existing web/LAN and quick-start policies.
@@ -69,6 +71,9 @@ LANGUAGE_MODELS: dict[str, LanguageModel] = {
         claim=("11.6% character errors on ReazonSpeech against 14.9% for Whisper Large v3, "
                "about 6x faster"),
         source="https://huggingface.co/kotoba-tech/kotoba-whisper-v2.0",
+        # From the card of the CT2 files. On long recordings the library's defaults (30 s windows, the
+        # previous text as prompt) made this distilled model skip most of the speech in published tests.
+        decode=(("chunk_length", 15), ("condition_on_previous_text", False)),
     ),
     "de": LanguageModel(
         language="de",
@@ -424,3 +429,16 @@ def by_model(model_id: str) -> LanguageModel | None:
     wanted = (model_id or "").strip().lower()
     return next((r for r in desktop_models() if r.model.lower() == wanted), None) if wanted else None
 
+
+def decode_options(model: str) -> dict[str, Any]:
+    """The faster-whisper options the Whisper model ``model`` needs, or ``{}`` for any other model.
+
+    ``model`` is what the transcriber knows of the running model: a registry slug (web jobs) or the
+    name of its folder under the model folder (the desktop's ``config["model"]["name"]``)."""
+    from .model_manager import MODEL_REGISTRY
+
+    for row in desktop_models():
+        if row.decode and row.engine == ENGINE_WHISPER and model in (
+                row.model, MODEL_REGISTRY.get(row.model, {}).get("name")):
+            return dict(row.decode)
+    return {}

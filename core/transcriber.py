@@ -3862,6 +3862,11 @@ def _build_transcribe_kwargs(task: "TranscriptionTask") -> dict[str, Any]:
     hotwords = config.get("hotwords") or None
     if hotwords:
         kwargs["hotwords"] = hotwords
+    # What the running one-language model needs (Kotoba: short windows, no previous text).
+    # Last and never over a key set above.
+    from .language_models import decode_options
+    for key, value in decode_options(_current_backend_and_model()[1]).items():
+        kwargs.setdefault(key, value)
     return kwargs
 
 
