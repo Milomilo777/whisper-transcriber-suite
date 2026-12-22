@@ -76,7 +76,7 @@ def test_install_routes_long_inputs_to_blocks_and_short_ones_upstream(monkeypatc
     real = mel_blocks.blockwise_log_mel
     monkeypatch.setattr(mel_blocks, "blockwise_log_mel",
                         lambda *a, **k: seen.append(1) or real(*a, **k))
-    monkeypatch.setattr(mel_blocks, "BLOCK_FRAMES", 500)
+    monkeypatch.setattr(mel_blocks, "UPSTREAM_FRAMES", 500)
     short = _signal(16000 * 4)    # 400 frames: upstream
     np.testing.assert_array_equal(fe(short), _upstream()(fe, short))
     assert seen == []

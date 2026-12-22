@@ -37,6 +37,7 @@ SITE_FRAMES: dict[tuple[str, str | None], str] = {
     ("av.container.input", None): "worker.decode",
     ("faster_whisper.vad", None): "worker.vad",
     ("core.vad_window", None): "worker.vad",
+    ("core.speech_collect", "decode_audio"): "worker.decode",
     ("core.speech_collect", "collect_chunks"): "worker.vad",
     ("core.speech_collect", "gather_speech"): "worker.vad",
     ("faster_whisper.feature_extractor", None): "worker.features",
@@ -100,7 +101,8 @@ def _has_frame(tb: TracebackType | None, module: str, function: str) -> bool:
 
 def _library_frame(tb: TracebackType | None, code: str) -> bool:
     # NumPy's native concatenate can raise without a Python numpy frame.
-    if code == "numpy_alloc_failed" and _has_frame(tb, "core.speech_collect", "gather_speech"):
+    if code == "numpy_alloc_failed" and any(
+            _has_frame(tb, "core.speech_collect", name) for name in ("gather_speech", "decode_audio")):
         return True
     # faster-whisper decodes and resamples the audio with NumPy calls that raise without a numpy frame of their own.
     prefixes = (("numpy", "core.mel_blocks", "faster_whisper") if code == "numpy_alloc_failed"
@@ -195,7 +197,7 @@ def _call_code(exc: BaseException) -> str:
         frame = tb.tb_frame
         module = frame.f_globals.get("__name__", "")
         function = frame.f_code.co_name
-        if module == "faster_whisper.audio" and isinstance(exc, ValueError):
+        if module in ("faster_whisper.audio", "core.speech_collect") and isinstance(exc, ValueError):
             code = _DECODE_VALUES.get(function, code)
         elif not isinstance(exc, (MemoryError, OSError)):
             code = _ENGINE_CALLS.get((module, function), code)
@@ -690,7 +692,7 @@ def stderr_clue(lines: list[str]) -> dict[str, str]:
                 library |= bool(re.search(r'/(?:faster_whisper|ctranslate2|numpy)/(?:[A-Za-z0-9_]+/)*[A-Za-z0-9_]+\.py$', path))
                 tokenizer |= bool(re.search(r'/tokenizers/(?:[A-Za-z0-9_]+/)*[A-Za-z0-9_]+\.py$|/faster_whisper/tokenizer\.py$', path))
                 module = _module_for_file(match[1])
-                speech_collect |= module == "core.speech_collect" and match[3] == "gather_speech"
+                speech_collect |= module == "core.speech_collect" and match[3] in ("gather_speech", "decode_audio")
                 if module:
                     frame = f"{module}:{match[3]}:{match[2]}"
                     if _valid_value("top_frame", frame, registry()["fields"]["top_frame"]):

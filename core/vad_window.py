@@ -69,6 +69,13 @@ def window_seconds(cfg: dict[str, Any]) -> float:
     return value
 
 
+def window_seconds_in_use() -> float:
+    """The window of the enclosing :func:`windowed_vad`; 0 = one pass over the caller's array."""
+    from faster_whisper import vad as fw_vad
+
+    return _WINDOW_S.get() if getattr(fw_vad.get_vad_model, _MARKER, False) else 0.0
+
+
 def _window_samples(seconds: float, frame: int) -> int:
     """Window length in samples, a whole number of *frame*-sample frames."""
     if not math.isfinite(seconds) or seconds <= 0 or frame <= 0:

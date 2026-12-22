@@ -1554,6 +1554,9 @@ def transcription_worker_env() -> dict[str, str]:
     # Adapted from faster-whisper (https://github.com/SYSTRAN/faster-whisper/issues/829) — caching allocator workaround for CUDA model-unload crashes.
     if sys.platform == "win32":
         env.setdefault("CT2_CUDA_ALLOCATOR", "cub_caching")
+    # NumPy's OpenBLAS reserves about 32 MB per thread at import (491 MB with 16 threads,
+    # 105 MB with 4), and the log-mel product it is used for is not faster with more.
+    env.setdefault("OPENBLAS_NUM_THREADS", str(min(4, os.cpu_count() or 4)))
     return env
 
 
@@ -1690,6 +1693,13 @@ MODEL_PEAK_RAM_MB_CUDA: dict[str, int] = {
 
 LOW_MEMORY_MARGIN_MB: int = 256
 
+# Host RAM (MB) per hour of audio on top of the model. One float32 copy at 16 kHz is
+# 230 MB and the 128-bin features of Large v3 and Turbo are 184 MB; the plain path holds one
+# of each (measured with 80 bins on a 2-hour file: 330). The batched CUDA pipeline also
+# copies the speech chunks and stacks their features once more.
+AUDIO_RAM_MB_PER_HOUR_CPU: int = 415
+AUDIO_RAM_MB_PER_HOUR_CUDA: int = 830
+
 _SMALLER_LADDER_MULTI: tuple[str, ...] = (
     "large-v3-turbo",
     "medium",
@@ -1708,7 +1718,7 @@ _LOCAL_WHISPER_BACKENDS = frozenset({"faster_whisper", "mlx_whisper"})
 
 @dataclass(frozen=True)
 class LowMemoryWarning:
-    """Advisory low-memory warning before a worker loads a Whisper model."""
+    """Advisory low-memory warning for a Whisper model and, if known, a recording."""
 
     model: str
     device: str
@@ -1820,9 +1830,14 @@ def low_memory_warning(
     device: str = "cpu",
     backend: str = "faster_whisper",
     translate: bool = False,
+    audio_seconds: float = 0.0,
+    model_loaded: bool = False,
 ) -> LowMemoryWarning | None:
-    """Decide whether to show a low-memory advisory warning before model load.
+    """Decide whether to show a low-memory advisory warning.
 
+    ``audio_seconds`` is the length to transcribe (0 = not known yet).
+    ``model_loaded``: ``available_mb`` was read with ``model`` in memory, so only
+    the audio must still fit, and a smaller model would give the difference back.
     Prefer a smaller model within the RAM budget. If none fits, suggest a
     smaller model as a fallback without implying it will fit.
     """
@@ -1834,9 +1849,11 @@ def low_memory_warning(
     estimated = estimate_model_ram_mb(model, norm_device)
     if estimated is None:
         return None
-    if available_mb >= estimated + LOW_MEMORY_MARGIN_MB:
+    per_hour = AUDIO_RAM_MB_PER_HOUR_CUDA if norm_device == "cuda" else AUDIO_RAM_MB_PER_HOUR_CPU
+    audio_mb = int(max(0.0, audio_seconds) / 3600 * per_hour)
+    if available_mb >= audio_mb + (0 if model_loaded else estimated) + LOW_MEMORY_MARGIN_MB:
         return None
-    budget = max(0, int(available_mb) - LOW_MEMORY_MARGIN_MB)
+    budget = max(0, int(available_mb) + (estimated if model_loaded else 0) - audio_mb - LOW_MEMORY_MARGIN_MB)
     suggested = smaller_model_for(
         model, available_mb=budget, device=norm_device, translate=translate,
     ) or smaller_model_for(model, device=norm_device, translate=translate)
@@ -1845,7 +1862,7 @@ def low_memory_warning(
     return LowMemoryWarning(
         model=model,
         device=norm_device,
-        estimated_mb=estimated,
+        estimated_mb=estimated + audio_mb,
         available_mb=int(available_mb),
         suggested_model=suggested,
     )

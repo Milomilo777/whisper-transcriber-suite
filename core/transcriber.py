@@ -818,6 +818,17 @@ def require_audio_stream(path: str) -> None:
         )
 
 
+def _report_audio_length(task: TranscriptionTask, seconds: float) -> None:
+    """Tell the caller how much audio is about to be decoded; it can only advise."""
+    report = getattr(task, "audio_length_cb", None)
+    if report is None or seconds <= 0:
+        return
+    try:
+        report(seconds)
+    except Exception:  # noqa: BLE001 - an advisory must never stop the job
+        logger.debug("Could not report the audio length", exc_info=True)
+
+
 def _prepare_transcription_audio(path: str, log_cb: Callable[[str], None] | None) -> float:
     try:
         duration = get_duration(path)
@@ -4382,6 +4393,7 @@ def transcribe(
             if (_clip_end_v and float(_clip_end_v) > _clip_start_s)
             else max(0.0, duration - _clip_start_s)
         )
+        _report_audio_length(task, progress_span)
 
         # Time range: pre-slice the [clip_start, clip_end] span with a fast
         # ffmpeg -ss seek and transcribe ONLY that slice — not clip_timestamps,
@@ -4837,6 +4849,7 @@ def _transcribe_via_alt_backend(
         if clip_end_s > clip_start_s:
             estimated_end = min(duration, clip_end_s) if duration > 0 else clip_end_s
         duration = measured if measured is not None else max(0.0, estimated_end - clip_start_s)
+    _report_audio_length(task, duration)
 
     # Noise hurts every engine, not just faster-whisper — whisper.cpp and
     # the cloud backends get the same pre-process.
@@ -5689,6 +5702,7 @@ def resume_transcription(
             _tail_dur = max(0.0, get_duration(_audio_input(task)) - last_end_time)
         except Exception:  # noqa: BLE001
             _tail_dur = 0.0
+        _report_audio_length(task, _tail_dur)
         transcribe_slice, denoise_tmp = _maybe_denoise(
             demucs_tail_path,
             duration=_tail_dur,
