@@ -132,15 +132,18 @@ def test_a_new_result_replaces_the_one_on_screen(root, fast):
     assert host.current == ("result 3", "success") and host.queued == 1
 
 
-def test_a_warning_keeps_the_screen_and_only_the_newest_result_waits(root, fast):
-    notify(root, "old result")
+def test_warnings_are_never_replaced_and_only_the_newest_result_waits(root, fast):
+    notify(root, "result 1")
     notify(root, "careful", "warning")
-    notify(root, "result 1", "success")
-    notify(root, "careful too", "warning")
-    notify(root, "result 2")
+    notify(root, "result 2", "success")
     host = host_for(root)
+    assert host.current == ("result 2", "success") and list(host.pending) == [("careful", "warning")]
+    host.dismiss()
+    notify(root, "result 3")
+    notify(root, "careful too", "warning")
+    notify(root, "result 4")
     assert host.current == ("careful", "warning")
-    assert list(host.pending) == [("careful too", "warning"), ("result 2", "info")]
+    assert list(host.pending) == [("careful too", "warning"), ("result 4", "info")]
 
 
 def test_the_same_message_twice_is_one_notice(root, fast):

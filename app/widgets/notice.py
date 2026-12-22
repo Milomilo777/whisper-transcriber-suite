@@ -8,10 +8,10 @@ data-loss warnings stay dialogs.
 ``notify(widget, text)`` is the one entry point. Each top-level window gets its own
 ``NoticeHost`` the first time it is asked, so a transcript viewer shows its notices in its own
 window. The notice is laid out with ``place`` over the bottom edge, so it works with any layout
-manager the window already uses. Nothing waits behind an "info" or "success" notice: the next one
-takes its place, because the newest result is the one the person is waiting for. A warning keeps
-the screen until it hides; what comes meanwhile waits, at most ``MAX_QUEUE`` notices in all, and
-of several waiting results only the newest is kept.
+manager the window already uses. A new "info" or "success" notice takes the place of the one on
+screen, because the newest result is the one the person is waiting for. A warning neither replaces
+a notice nor is replaced: it waits its turn, and what comes while it shows waits too. At most
+``MAX_QUEUE`` notices are held, and of several waiting results only the newest is kept.
 
 Keyboard: ``Ctrl+.`` dismisses the notice on screen from anywhere in the window; Tab reaches the
 close button (Enter/Space/Escape close it there). Escape alone is not bound on the window,
@@ -105,7 +105,8 @@ class NoticeHost:
             return
         if kind not in _ACCENT:
             kind = "info"
-        if self.current is None or (self.current[1] != "warning" and self.current != (text, kind)):
+        if self.current is None or (
+                "warning" not in (kind, self.current[1]) and self.current != (text, kind)):
             self._cancel_timer()
             self._show((text, kind))
             return
