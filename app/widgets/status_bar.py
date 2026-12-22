@@ -3,8 +3,8 @@
 One quiet line: the last message worth telling (``say``), and a small "Show details" toggle that
 opens the full log (``body`` holds the console). A problem gets rows of its own above that line,
 marked with a sign and the danger colour, and stays until the person closes it: a routine message
-never replaces it. A batch of failures shows the newest ``MAX_PROBLEMS`` and how many came before;
-every one of them is in the details.
+never replaces it, and the details open with it until then. A batch of failures shows the newest
+``MAX_PROBLEMS`` and how many came before; every one of them is in the details.
 
 Which log messages come here is decided by ``app.domain.log_line``.
 """
@@ -49,6 +49,7 @@ class StatusBar(ttk.Frame):
         self._open = bool(details_open)
         self._problems: list[str] = []
         self._text = ""
+        self._opened_for_problem = False
 
         ttk.Separator(self, orient="horizontal").pack(fill="x")
         # A problem: rows above the line, only while there is one.
@@ -116,10 +117,24 @@ class StatusBar(ttk.Frame):
             self._problems.remove(text)  # the same one again: the newest place, not a second row
         self._problems.append(text)
         self._render_problems()
+        if not self._open:
+            # What led to it stands in the details. For now only: the choice stays as it was.
+            self._opened_for_problem = True
+            self._open = True
+            self._render_details()
+
+    def clear(self) -> None:
+        """Empty the routine line; problems stay until they are closed."""
+        if self._text:
+            self._text = ""
+            self._fit()
 
     def dismiss(self) -> None:
         """The × of the problem rows: the person has read them."""
         self._problems.clear()
+        if self._opened_for_problem:
+            self._opened_for_problem = self._open = False
+            self._render_details()
         # Unmapping leaves the keyboard focus on the hidden button: hand it on.
         if str(self.tk.call("focus")) == str(self.dismiss_button):
             self.toggle_link.focus_set()
@@ -128,6 +143,7 @@ class StatusBar(ttk.Frame):
     def _render_problems(self) -> None:
         if not self._problems:
             self.problem_row.pack_forget()
+            self._problem_slot.configure(height=1)  # a frame keeps its height when its last child goes
             return
         shown = self._problems[-MAX_PROBLEMS:][::-1]
         earlier = len(self._problems) - len(shown)
@@ -172,8 +188,11 @@ class StatusBar(ttk.Frame):
     def set_details(self, open_: bool) -> None:
         if bool(open_) == self._open:
             return
+        opened_for_problem, self._opened_for_problem = self._opened_for_problem, False
         self._open = bool(open_)
         self._render_details()
+        if opened_for_problem:
+            return  # closing what a problem opened: the remembered choice was "closed" already
         if self._on_details is not None:
             self._on_details(self._open)
 

@@ -42,6 +42,7 @@ from app.domain.log_line import (
     about_file,
     for_details,
     for_person,
+    is_logger_line,
     settings_not_saved,
     to_person,
 )
@@ -425,6 +426,16 @@ def _queue_approved(app: App, task: TranscriptionTask) -> None:
     """Remember the loader approved before a waiting task can change hands."""
     task.queue_selection = task_settings.model_selection(_inst_attr(app, "app_config", {}) or {})
     app.queue.append(task)
+    bar = _inst_attr(app, "status_bar")
+    if bar is not None:
+        bar.clear()  # what the line said was about something earlier
+
+
+def _drop_replaced_row(app: App, old: TranscriptionTask) -> None:
+    """Take a failed or cancelled job off the list once its new run is in it: the same file
+    stood there twice. Only the row: its files, its history entry and its checkpoint stay."""
+    if getattr(old, "status", "") in ("error", "cancelled") and old in app.queue:
+        app.queue.remove(old)
 
 
 def _confirm_task_model(app: App, task: TranscriptionTask) -> bool:
@@ -1696,7 +1707,7 @@ class App(tk.Tk):
         self.download_queue: list[VideoDownloadTask] = []
         self.download_current: VideoDownloadTask | None = None
 
-        self.status_var = tk.StringVar(value=_("Initializing..."))
+        self.status_var = tk.StringVar(value="")
         # R3: device badge state created up-front so a worker "ready" event
         # firing before the tabs are built can't AttributeError. The Labels
         # register themselves in tabs.py; apply_device_badge recolours them.
@@ -10528,6 +10539,8 @@ class App(tk.Tk):
         a person needs of it (``app.domain.log_line``: ``for_person``, ``detail``)."""
         # The log file gets the text without the right-to-left marks; the panel keeps them.
         self._ui_logger.info(plain(msg) if isinstance(msg, str) else msg)
+        if is_logger_line(msg):
+            return  # a library's own log line, for the file only
         if hasattr(self, "txt") and self.txt is not None:
             insert_log_line(self.txt, msg)
         bar = _inst_attr(self, "status_bar")

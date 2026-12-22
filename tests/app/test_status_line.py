@@ -11,6 +11,8 @@ from app.domain.status_line import MAX_CHARS, status_line
     "compression_ratio=2.28, no_speech_prob=0.01)",
     "[file=audio.flac] Resume: transcribing tail slice C:\\Users\\x\\partials\\abc.slice.wav",
     "model_path_resolved path=C:\\models\\x source=hub",
+    "[file=audio.flac] 2026-12-22 23:16:42,063 WARNING core.transcriber could not read the tag",
+    "[file=audio.flac] Task cancelled",  # App.cancel said it already, with how far it got
     "",
     "   ",
 ])
@@ -72,3 +74,8 @@ def test_a_long_file_name_never_leaves_an_unclosed_quote(name_len):
     line = status_line(f"[file={name}] [12%] 00:01:37 --> 00:01:38 | some words here")
     assert line is not None and len(line) <= MAX_CHARS
     assert "“" not in line or line.endswith("”")
+
+
+def test_the_end_of_a_job_is_said_in_the_interface_language(monkeypatch):
+    monkeypatch.setattr("app.domain.status_line._", lambda text, **kw: "<" + text.format(**kw) + ">")
+    assert status_line("[file=audio.flac] Done in 3.23s") == "audio.flac: <Done in 3.23s.>"

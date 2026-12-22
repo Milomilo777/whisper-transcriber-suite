@@ -21,8 +21,11 @@ MAX_CHARS = 110
 _FILE_PREFIX = re.compile(r"^\[file=(?P<name>[^\]]*)\]\s*")
 _SEGMENT = re.compile(r"^\[\s*(?P<pct>\d{1,3})%\]\s+[\d:.]+\s+-->\s+[\d:.]+\s+\|\s*(?P<text>.*)$")
 _PROCESSING = re.compile(r"^Processing(?: \([^)]*\))?:\s*(?P<path>.+)$")
+_DONE = re.compile(r"^Done in (?P<elapsed>[\d.]+)s$")
 #: Engine diagnostics for the log only: they keep the previous status line.
 _LOG_ONLY = (
+    re.compile(r"^\d{4}-\d\d-\d\d \d\d:\d\d:\d\d,\d{3} [A-Z]+ "),  # a line of Python's logging
+    re.compile(r"^Task cancelled$"),  # App.cancel already said it, with the file and how far it got
     re.compile(r"^CUDA (?:ran out of memory|decode failed); retrying\b"),
     re.compile(r"^Loop guard\b"),
     re.compile(r"\b(avg_logprob|compression_ratio|no_speech_prob)="),
@@ -83,4 +86,7 @@ def status_line(message: str) -> str | None:
     processing = _PROCESSING.match(message)
     if processing:
         return _clip(_("Transcribing {name}…", name=os.path.basename(processing.group("path").strip())))
-    return _clip(f"{name}: {message}" if name else message)
+    done = _DONE.match(message)
+    if done:
+        message = _("Done in {elapsed}s.", elapsed=done.group("elapsed"))
+    return _clip(display(name + ": " + message) if name else message)

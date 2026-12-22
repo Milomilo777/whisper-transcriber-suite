@@ -3,6 +3,8 @@ from __future__ import annotations
 
 import sys
 import tkinter as tk
+from tkinter import ttk
+
 from app.domain.log_line import LogLine, reads_like_error
 from app.i18n import _, pgettext, plain
 from app.theme import tokens
@@ -25,7 +27,12 @@ def build_console(parent: tk.Misc, height: int = 8, theme: str = "dark") -> tk.T
     when the widget is read-only and regardless of keyboard layout. This
     instance binding takes precedence over the app-wide Text menu.
     """
-    txt = tk.Text(parent, height=height)
+    txt = tk.Text(parent, height=height, state="disabled")  # to read, not to type in
+    # A disabled Text takes no focus on a click on macOS, and Copy needs the focus.
+    txt.bind("<Button-1>", lambda _e: txt.focus_set(), add="+")
+    scroll = ttk.Scrollbar(parent, orient="vertical", command=txt.yview)
+    txt.configure(yscrollcommand=scroll.set)
+    scroll.pack(side="right", fill="y")
     txt.pack(fill="x")
     apply_console_theme(txt, theme)
     _attach_context_menu(txt)
@@ -56,7 +63,10 @@ def insert_log_line(txt: tk.Text, msg: str) -> None:
     """
     problem = isinstance(msg, LogLine) and msg.kind == "problem"
     shown = msg.shown if isinstance(msg, LogLine) else msg
+    state = str(txt.cget("state"))
+    txt.configure(state="normal")
     txt.insert("end", shown + "\n", ("error",) if problem or reads_like_error(shown) else ())
+    txt.configure({"state": state})
     txt.see("end")
 
 

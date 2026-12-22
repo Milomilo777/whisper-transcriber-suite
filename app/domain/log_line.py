@@ -32,6 +32,11 @@ Kind = Literal["info", "problem", "detail"]
 _ERROR_PATTERN = re.compile(r"could not|\bfailed\b|\berror\b", re.IGNORECASE)
 
 
+# "2026-12-22 23:16:42,063 WARNING core.transcriber ...": a line of Python's logging, relayed
+# from the worker process.
+_LOGGER_LINE = re.compile(r"^(?:\[file=[^\]]*\]\s*)?\d{4}-\d\d-\d\d \d\d:\d\d:\d\d,\d{3} [A-Z]+ ")
+
+
 class LogLine(str):
     """A log message (the string itself) with what the person is told, if anything."""
 
@@ -76,6 +81,11 @@ def reads_like_error(message: str) -> bool:
     return _ERROR_PATTERN.search(message) is not None
 
 
+def is_logger_line(message: object) -> bool:
+    """Whether ``message`` is a line of Python's logging: it goes to the log file only."""
+    return isinstance(message, str) and _LOGGER_LINE.match(message) is not None
+
+
 def to_person(message: str) -> tuple[str, Kind] | None:
     """What the status bar shows for ``message``, or None to leave it as it is."""
     if isinstance(message, LogLine):
@@ -83,5 +93,5 @@ def to_person(message: str) -> tuple[str, Kind] | None:
     return (message, "problem") if reads_like_error(message) else None
 
 
-__all__ = ["Kind", "LogLine", "about_file", "for_details", "for_person", "reads_like_error",
+__all__ = ["Kind", "LogLine", "about_file", "for_details", "for_person", "is_logger_line", "reads_like_error",
            "settings_not_saved", "to_person"]

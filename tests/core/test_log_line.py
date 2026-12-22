@@ -5,7 +5,7 @@ import types
 
 import pytest
 
-from app.domain.log_line import LogLine, about_file, for_details, for_person, to_person
+from app.domain.log_line import LogLine, about_file, for_details, for_person, is_logger_line, to_person
 from app.services import transcription_service as ts
 
 
@@ -44,3 +44,10 @@ def test_a_failed_job_is_told_with_its_file_and_reason():
     assert isinstance(line, LogLine)
     assert line == "Traceback: av.error.InvalidDataError"
     assert to_person(line) == ("talk.mp3: The audio could not be decoded.", "problem")
+
+
+def test_a_line_of_pythons_logging_is_known_from_a_message():
+    line = "2026-12-22 23:16:42,063 ERROR core.transcriber decode failed"
+    assert is_logger_line(line) and is_logger_line("[file=a.mp3] " + line)
+    assert not is_logger_line("Could not save 2026-12-22 23:16:42,063 ERROR notes.srt")
+    assert not is_logger_line("[file=a.mp3] Done in 3.2s")

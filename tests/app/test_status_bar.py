@@ -105,6 +105,62 @@ def test_clip_to_width():
     assert clip_to_width("abcdef", 4, len) == "abc…"
 
 
+def test_a_problem_opens_the_details_for_as_long_as_it_stands(root):
+    """What led to it is in the details; the remembered choice stays as the person left it."""
+    chosen: list[bool] = []
+    bar = StatusBar(root, on_details=chosen.append)
+    bar.say("Saved talk.srt")
+    assert not bar.details_open
+    bar.say("Could not save the file", problem=True)
+    assert bar.details_open
+    bar.dismiss()
+    assert not bar.details_open and chosen == []
+    bar.say("Could not save the file", problem=True)
+    bar.set_details(False)  # closed by hand while the problem still stands
+    assert not bar.details_open and bar.problems and chosen == []
+    bar.set_details(True)
+    bar.say("And another", problem=True)
+    bar.dismiss()
+    assert bar.details_open and chosen == [True]  # opened by the person: it stays open
+
+
+def test_a_closed_problem_gives_its_room_back(root):
+    bar = StatusBar(root)
+    bar.pack(side="bottom", fill="x")
+    root.update()
+    before = bar.winfo_reqheight()
+    bar.say("Could not save the file", problem=True)
+    root.update()
+    assert bar.winfo_reqheight() > before
+    bar.dismiss()
+    root.update()
+    assert bar.winfo_reqheight() == before
+
+
+def test_clear_takes_only_the_routine_message(root):
+    bar = StatusBar(root)
+    bar.say("Model is required")
+    bar.say("Could not save the file", problem=True)
+    bar.clear()
+    assert bar.message == "" and bar.problems == ("Could not save the file",)
+
+
+def test_the_pane_can_be_read_but_not_typed_in(app):
+    app.log("one")
+    assert str(app.txt.cget("state")) == "disabled"
+    app.txt.insert("end", "typed")
+    app.log("two")
+    assert app.txt.get("1.0", "end-1c") == "one\ntwo\n"
+
+
+def test_a_librarys_own_log_line_goes_to_the_file_only(app):
+    line = "2026-12-22 23:16:42,063 WARNING core.transcriber could not read the tag"
+    app.log(line)
+    app.log("[file=a.mp3] " + line)
+    assert app.lines == [line, "[file=a.mp3] " + line]
+    assert app.txt.get("1.0", "end-1c") == "" and app.status_bar.problems == ()
+
+
 def test_the_details_choice_is_remembered(monkeypatch):
     saved: list[dict[str, object]] = []
     monkeypatch.setattr("app.app.save_config", lambda cfg: saved.append(dict(cfg)))
