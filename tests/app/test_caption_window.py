@@ -269,7 +269,9 @@ def test_buttons_and_escape(app) -> None:
     assert captions.font_size == caption_window.FONT_SIZES[-1]
     assert captions.rect()[3] >= captions._height_for(2)
     assert captions.window.bind("<Escape>")
-    captions.window.event_generate("<Escape>")
+    app.root.tk.call("focus", "-force", str(captions.canvas))  # keys go to the focus window
+    pump(app.root)
+    captions.canvas.event_generate("<Escape>")
     pump(app.root)
     assert app._live_captions is None
 
