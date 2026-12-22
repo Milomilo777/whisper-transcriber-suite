@@ -1,4 +1,4 @@
-"""LLM panel — local Qwen2.5-1.5B-Instruct, or a remote OpenAI-compatible
+"""LLM panel — a small model on this computer, or a remote OpenAI-compatible
 endpoint the user points at themselves.
 
 The AI Layer (v0.8 Phase 2) provides post-processing of a finished
@@ -11,19 +11,19 @@ transcript, from either provider:
   * **Translate**  — language-pair translation through the LLM, so
     we don't need a separate NLLB model.
 
-Two providers, chosen via ``config["llm_provider"]`` ("local" is the
-default):
+Three runners with the same 4-method surface. ``config["llm_provider"]``
+picks between "local" (the default: the first two) and "remote":
 
-  * :class:`LLMRunner` — Qwen2.5-1.5B-Instruct via llama-cpp-python,
-    **download-on-first-use**, NOT bundled. Qwen2.5-1.5B Q4_K_M is
-    ~1 GB; bundling pushes Portable from 450 MB → 1.45 GB. Instead
-    a one-click "Enable AI features" button downloads the model
-    into ``user_cache_dir()/llm/``. The wizard reports
-    :func:`is_model_present` so the UI can show "Install AI model"
-    vs "Ready" states. **Lazy import** of llama-cpp-python so the
-    module is safe to import even when the optional dep isn't
-    installed. **Singleton model** — keeps one llama_cpp.Llama
-    instance to avoid the multi-second reload cost on every call.
+  * :class:`LocalServerRunner` — the pinned ``llama-server``
+    (``core.llama_runtime``, ``core.local_llm_server``, ADR 0013) with one
+    of :data:`LOCAL_MODELS`. Nothing is bundled: :func:`install_local_ai`
+    downloads engine and model after the user agreed
+    (``app.dialogs.ai_install``). A long transcript is worked through in
+    parts instead of being cut to the model's context.
+  * :class:`LLMRunner` — the same small model in this process through
+    ``llama-cpp-python``, for source installs that have that package and
+    have not installed the engine above. **Lazy import**, so the module is
+    safe to import without the optional dep.
   * :class:`RemoteLLMRunner` — any OpenAI-compatible
     ``/chat/completions`` endpoint the user configures with their own
     base URL, model name, and API key (the real OpenAI API, or a
@@ -33,8 +33,7 @@ default):
 
 :func:`build_runner_from_config` picks the configured provider so
 callers (the auto-chapter titler, the transcript viewer's AI panel)
-don't need to know which one is active — both expose the same 4-method
-surface.
+don't need to know which one is active.
 
 When neither provider is available/configured, every public function
 either returns ``None`` / raises :class:`LLMUnavailable` /
@@ -47,7 +46,7 @@ import contextlib
 import datetime
 import email.utils
 import http.client
-import hashlib
+import importlib.util
 import json
 import logging
 import os
@@ -60,14 +59,17 @@ import urllib.request
 import uuid
 from dataclasses import dataclass, replace
 from pathlib import Path
-from typing import Any, Callable, Iterator
+from typing import TYPE_CHECKING, Any, Callable, Iterator
 
-from . import APP_USER_AGENT, offline
-from .keep_awake import keep_awake
+from . import APP_USER_AGENT, offline, transcript_qa, verified_download
 from ._gc_import_guard import gc_disabled_import
 from .config import user_cache_dir
-from .storage import cache_root, ensure_directory
+from .storage import cache_root
 from .text_metrics import count_words
+
+# The Store build leaves the llama.cpp modules out, so they are imported where they are used.
+if TYPE_CHECKING:
+    from . import llama_runtime, local_llm_server
 
 logger = logging.getLogger(__name__)
 
@@ -79,6 +81,38 @@ DEFAULT_MODEL_URL = (
 )
 DEFAULT_MODEL_SIZE_BYTES = 1_117_320_736
 DEFAULT_MODEL_SHA256 = "6a1a2eb6d15622bf3c96857206351ba97e1af16c30d7a74ee38970e434e9407e"
+
+
+@dataclass(frozen=True)
+class LocalModel:
+    """A model file the app can install: pinned revision, size and SHA-256."""
+
+    label: str
+    licence: str
+    file_name: str
+    url: str
+    size: int
+    sha256: str
+    peak_ram_mb: int  # measured with llama-server at LOCAL_CONTEXT
+
+    @property
+    def path(self) -> Path:
+        return model_dir() / self.file_name
+
+
+# The first is the one to install. The last, which gets more facts wrong, stays for those who have it and
+# for llama-cpp-python (LLMRunner).
+LOCAL_MODELS: tuple[LocalModel, ...] = (
+    LocalModel(
+        "Qwen3.5 2B", "Apache-2.0", "Qwen3.5-2B-Q4_K_M.gguf",
+        "https://huggingface.co/unsloth/Qwen3.5-2B-GGUF/"
+        "resolve/f6d5376be1edb4d416d56da11e5397a961aca8ae/Qwen3.5-2B-Q4_K_M.gguf",
+        1_280_835_840, "aaf42c8b7c3cab2bf3d69c355048d4a0ee9973d48f16c731c0520ee914699223", 2300),
+    LocalModel(
+        "Qwen2.5 1.5B", "Apache-2.0", DEFAULT_MODEL_NAME, DEFAULT_MODEL_URL,
+        DEFAULT_MODEL_SIZE_BYTES, DEFAULT_MODEL_SHA256, 2000),
+)
+LOCAL_CONTEXT = 8192
 
 # One-click remote preset (Advanced > AI). Groq serves an OpenAI-compatible API
 # and has a free tier. The model id must be one a free key can call: on 2026-10-26
@@ -93,7 +127,8 @@ GROQ_MODEL = "openai/gpt-oss-120b"
 
 
 class LLMUnavailable(RuntimeError):
-    """Raised when llama-cpp-python isn't installed."""
+    """The local model cannot run now (not installed, too little free memory, it does not
+    start). Loops over many calls stop on it."""
 
 
 def runtime_available() -> bool:
@@ -133,167 +168,113 @@ def default_model_path() -> Path:
 
 
 def is_model_present(path: Path | None = None) -> bool:
-    """Quick size check for loading. Only the managed default has a known size."""
+    """Quick size check for loading. Only the app's own model files have a known size."""
     p = path if path is not None else default_model_path()
     if not p.is_file():
         return False
     try:
         size = p.stat().st_size
-        return size == DEFAULT_MODEL_SIZE_BYTES if p == default_model_path() else size > 100_000_000
+        if p == default_model_path():
+            return size == DEFAULT_MODEL_SIZE_BYTES
+        for model in LOCAL_MODELS:
+            if p == model.path:
+                return size == model.size
+        return size > 100_000_000
     except OSError:
         return False
 
 
-# Minimum cleanup age. A producer can still be alive after this interval.
-_STALE_PART_AGE_S = 6 * 60 * 60.0
+def _total_ram_mb() -> int | None:
+    try:
+        import psutil  # noqa: PLC0415
+
+        return int(psutil.virtual_memory().total // (1024 * 1024))
+    except Exception:  # noqa: BLE001 - unknown memory: the server start checks the free part
+        logger.warning("Could not read this computer's memory size", exc_info=True)
+        return None
 
 
-def _remove_stale_parts(dest: Path) -> None:
-    """Delete old owned partials only after their local producer is confirmed gone."""
-    from core._proc import pid_may_be_alive
-
-    cutoff = time.time() - _STALE_PART_AGE_S
-    pattern = re.compile(re.escape(dest.name) + r"\.([1-9][0-9]*)-[0-9a-f]{8}\.part")
-    for part in dest.parent.glob(dest.name + "*.part"):
-        owner = pattern.fullmatch(part.name)
-        if owner is None:
-            continue  # Older/foreign names do not prove that their writer stopped.
-        try:
-            if part.stat().st_mtime < cutoff and not pid_may_be_alive(int(owner[1])):
-                part.unlink()
-        except OSError:
-            pass
+def installed_model() -> LocalModel | None:
+    """The app's installed model to use, the better one first."""
+    return next((m for m in LOCAL_MODELS if is_model_present(m.path)), None)
 
 
-def download_default_model(
+@dataclass(frozen=True)
+class LocalAIPlan:
+    """What "Install AI model" puts on this computer."""
+
+    engine: llama_runtime.RuntimeAsset | None  # None: already there, or none exists for this system
+    model: LocalModel
+    model_present: bool
+
+    @property
+    def size(self) -> int:
+        """Bytes still to download."""
+        return (self.engine.size if self.engine else 0) + (0 if self.model_present else self.model.size)
+
+
+class LocalAIUnsupported(RuntimeError):
+    """The offline AI cannot run on this computer. ``min_ram_gb`` is set when memory is why."""
+
+    def __init__(self, message: str, *, min_ram_gb: int = 0) -> None:
+        super().__init__(message)
+        self.min_ram_gb = min_ram_gb
+
+
+_MIN_RAM_GB = 6  # the model takes 2.3 GB beside the app and the system
+
+
+def local_ai_plan() -> LocalAIPlan:
+    """What the local AI needs on this computer; raises :class:`LocalAIUnsupported`."""
+    from . import llama_runtime
+
+    engine, model = None, LOCAL_MODELS[0]
+    reason = llama_runtime.unsupported_reason()
+    if reason:
+        # A source install can still run the small model in-process (LLMRunner).
+        if importlib.util.find_spec("llama_cpp") is None:
+            raise LocalAIUnsupported(reason)
+        model = LOCAL_MODELS[-1]
+    elif llama_runtime.installed_server() is None:
+        engine = llama_runtime.asset_for()
+    ram = _total_ram_mb()
+    if ram is not None and ram < _MIN_RAM_GB * 1024 * 0.85:  # part of it can be reserved
+        raise LocalAIUnsupported(
+            f"The offline AI needs a computer with at least {_MIN_RAM_GB} GB of memory.",
+            min_ram_gb=_MIN_RAM_GB)
+    return LocalAIPlan(engine, model, is_model_present(model.path))
+
+
+def install_local_ai(
+    plan: LocalAIPlan,
     *,
-    log: Callable[[str], None] | None = None,
-    url: str = DEFAULT_MODEL_URL,
-    dest: Path | None = None,
-    chunk_size: int = 1 << 20,
+    progress_cb: Callable[[int, int], None] | None = None,
     cancel_event: threading.Event | None = None,
-) -> str:
-    """Download the LLM model to ``model_dir()`` atomically.
+) -> None:
+    """Download, check and install what ``plan`` names: the engine first, then the model.
 
-    Writes to ``<dest>.part`` and ``os.replace``s on success so a
-    partial download (network drop, user-cancel) never leaves the
-    user with a half-broken model file. Returns the absolute path.
-
-    Verify the managed default before reusing it, including after a
-    concurrent install. Other destinations can hold custom models.
+    A model that is already there is checked against its SHA-256 and downloaded
+    again only when it does not match. ``progress_cb(done_bytes, total_bytes)``
+    covers both files. Cancel raises ``verified_download.DownloadCancelled``
+    and keeps the partial file: the next call resumes it. Also raises
+    ``offline.OfflineModeError`` and RuntimeError with a readable message.
     """
-    dest = dest if dest is not None else default_model_path()
-    ensure_directory(dest.parent)
+    from . import llama_runtime
 
-    def already_installed(path: Path) -> bool:
-        if url == DEFAULT_MODEL_URL and path == default_model_path():
-            from .verified_download import is_verified, raise_if_cancelled
-            return is_verified(
-                path, DEFAULT_MODEL_SIZE_BYTES, DEFAULT_MODEL_SHA256,
-                check_cancel=lambda: raise_if_cancelled(cancel_event, "model verification"),
-            )
-        return is_model_present(path)
+    before = 0
 
-    if already_installed(dest):
-        if log:
-            log(f"LLM model already present at {dest}")
-        return str(dest)
-    offline.require_online("downloading the AI Layer model")
-    # A name of its own per attempt: two downloads started at once (two
-    # windows) must not truncate each other's partial file.
-    part = dest.with_suffix(
-        dest.suffix + f".{os.getpid()}-{uuid.uuid4().hex[:8]}.part")
-    _remove_stale_parts(dest)
-    if log:
-        log(f"Downloading LLM model from {url} → {dest} (~1 GB)…")
-    req = urllib.request.Request(url, headers={"User-Agent": "WhisperTranscriberSuite/0.8"})
-    started = time.time()
-    bytes_done = 0
-    cancelled = False
-    digest = hashlib.sha256() if url == DEFAULT_MODEL_URL else None
-    try:
-        with keep_awake(), urllib.request.urlopen(req, timeout=60) as r:
-            total = int(r.headers.get("content-length") or 0)
-            from core import _checkpoint
-            with open(part, "wb") as f:
-                while True:
-                    if cancel_event is not None and cancel_event.is_set():
-                        cancelled = True
-                        break
-                    chunk = r.read(chunk_size)
-                    if not chunk:
-                        break
-                    if digest is not None and bytes_done + len(chunk) > DEFAULT_MODEL_SIZE_BYTES:
-                        raise RuntimeError("AI Layer model exceeds its pinned size; it was not installed.")
-                    f.write(chunk)
-                    bytes_done += len(chunk)
-                    if digest is not None:
-                        digest.update(chunk)
-                    if log and total:
-                        pct = int(bytes_done / total * 100)
-                        if pct % 5 == 0:
-                            log(f"  …{pct}% ({bytes_done/1e9:.2f} / {total/1e9:.2f} GB)")
-                if not bytes_done and not total and not cancelled:
-                    raise RuntimeError("AI Layer model download is empty. Check your connection and try again.")
-                _checkpoint._flush_to_disk(f)
-    except Exception:
-        # File handle now closed by `with`; safe to unlink the
-        # partial download before re-raising. Windows in particular
-        # refuses os.unlink on a handle that's still open, so we
-        # MUST exit the with-block first.
-        try:
-            os.unlink(part)
-        except OSError:
-            pass
-        raise
-    if cancelled:
-        try:
-            os.unlink(part)
-        except OSError:
-            pass
-        raise RuntimeError("LLM download cancelled")
-    # A server that closes the stream early ends read() with b"" as if
-    # the file were complete. Reject a short response even for custom models.
-    if total and bytes_done != total:
-        try:
-            os.unlink(part)
-        except OSError:
-            pass
-        raise RuntimeError(
-            f"AI Layer model download truncated: got {bytes_done} of {total} "
-            "bytes. Check your connection and try again."
-        )
-    from .verified_download import exclusive_lock
+    def report(done: int, size: int) -> None:
+        if progress_cb is not None:
+            progress_cb(before + done, max(plan.size, before + size))
 
-    try:
-        with exclusive_lock(dest.with_name(dest.name + ".lock"),
-                            "The model is being published by another download. Try again shortly.",
-                            strict=True):
-            if cancel_event is not None and cancel_event.is_set():
-                raise RuntimeError("LLM download cancelled")
-            if already_installed(dest):
-                try:
-                    os.unlink(part)
-                except OSError:
-                    pass
-                if log:
-                    log(f"LLM model already present at {dest}")
-                return str(dest)
-            if digest is not None and (
-                bytes_done != DEFAULT_MODEL_SIZE_BYTES or digest.hexdigest() != DEFAULT_MODEL_SHA256
-            ):
-                raise RuntimeError("AI Layer model does not match its pinned size/checksum; it was not installed.")
-            os.replace(part, dest)
-    except BaseException:
-        try:
-            os.unlink(part)
-        except OSError:
-            pass
-        raise
-    if log:
-        elapsed = time.time() - started
-        log(f"LLM model ready at {dest} (in {elapsed:.1f}s)")
-    return str(dest)
+    if plan.engine is not None:
+        exe = llama_runtime.install_runtime(progress_cb=report, cancel_event=cancel_event)
+        llama_runtime.server_version(exe)  # it must start here before a gigabyte is downloaded
+        before = plan.engine.size
+    verified_download.download_verified(
+        plan.model.url, plan.model.path, size=plan.model.size, sha256=plan.model.sha256,
+        what="downloading the AI model", progress_cb=report, cancel_event=cancel_event,
+    )
 
 
 # ---------------------------------------------------------------- runner
@@ -648,6 +629,185 @@ class LLMRunner:
         return _strip_wrapped_quotes(self._chat(
             [{"role": "user", "content": _translate_prompt(text, target_language)}],
             max_tokens=max(256, int(count_words(text) * 1.5)),
+            require_complete=True,
+        ))
+
+
+# ---------------------------------------------------------------- local server runner
+
+#: A part of a long transcript for one request. Small models follow a few thousand tokens
+#: well, and a slow CPU still answers each part within a minute or two.
+_PART_TOKENS = 3000
+
+
+def _split_text(text: str, count_tokens: Callable[[str], int], limit: int) -> list[str]:
+    """``text`` cut into parts of at most ``limit`` tokens, at line ends where possible.
+
+    Tokens are counted per part, not per line: each count is a request to the server.
+    """
+    text = text.strip()
+    total = count_tokens(text) if text else 0
+    if total <= limit:
+        return [text] if text else []
+    count = int(total * 1.1) // limit + 1
+    size = max(1, len(text) // count)
+    parts: list[list[str]] = [[] for _ in range(count)]
+    position = 0
+    for line in text.split("\n"):
+        for piece in [line[i:i + size] for i in range(0, len(line), size)] or [""]:
+            # By position, so that all parts are about equal: a tiny last part gives empty points.
+            parts[min(count - 1, position * count // len(text))].append(piece)
+            position += len(piece)
+        position += 1
+    # Scripts differ in tokens per character, so a part can still be too large.
+    return [small for part in parts for small in _split_text("\n".join(part), count_tokens, limit)]
+
+
+def _local_summary_prompt(text: str, max_bullets: int) -> str:
+    """The summary request for a small local model: the instructions come after the text, ask for
+    stated facts only and name the language, or it retells the text or answers in English."""
+    return (
+        f'Transcript:\n"""\n{text}\n"""\n\n'
+        f"List the {max_bullets} most important points of the transcript above, for someone who did "
+        "not hear it. Take them from the whole transcript: its beginning, its middle and its end. One "
+        "short sentence per line, each line starts with \"- \". Every point must be stated in the "
+        "transcript: do not guess, do not combine separate facts, copy names and numbers exactly. Do "
+        "not repeat a point. Leave out greetings and thanks, and write about the speaker in the third "
+        "person, never as \"I\" or \"we\". No Markdown. Write in the language of the transcript."
+    )
+
+
+def _local_summary_options(max_bullets: int) -> dict[str, Any]:
+    """Without a hard limit a small model can repeat one point until its tokens run out: at most
+    ``max_bullets`` lines, and no " - " inside a line, which starts the list again there."""
+    return {
+        "grammar": f'root ::= line{{1,{max_bullets}}}\n'
+                   r'line ::= "- " ([^\n-] | "-" [^ \n])+ "\n"',
+        "presence_penalty": 1.0,
+    }
+
+
+class LocalServerRunner:
+    """Same 4-method surface as :class:`LLMRunner`, over this process's ``llama-server``.
+
+    Long transcripts: a summary and the action items are made part by part and put together;
+    a question gets the passages that match it; a translation covers the first part.
+    ``last_trimmed`` is True when the model did not see all of the text.
+    """
+
+    def __init__(self, options: local_llm_server.ServerOptions,
+                 server: local_llm_server.LocalLLMServer | None = None) -> None:
+        self.options = options
+        self.last_trimmed = False
+        self._server = server
+        self._in_batch = False
+        self._start_error: LLMUnavailable | None = None
+
+    def _get_server(self) -> local_llm_server.LocalLLMServer:
+        if self._server is not None:
+            return self._server
+        from .local_llm_server import shared_server
+
+        return shared_server(self.options)
+
+    def begin_batch(self) -> None:
+        self._in_batch, self._start_error = True, None
+
+    def end_batch(self) -> None:
+        """The end of a long loop (chapter titles, a bilingual subtitle): give the memory back."""
+        self._in_batch, self._start_error = False, None
+        self.unload()
+
+    def is_loaded(self) -> bool:
+        return self._get_server().running()
+
+    def load(self) -> None:
+        from .local_llm_server import LocalLLMError
+
+        if self._start_error is not None:
+            raise self._start_error  # do not wait out the same failed start once per segment
+        try:
+            self._get_server().ensure_running()
+        except LocalLLMError as e:
+            error = LLMUnavailable(str(e))
+            if self._in_batch:
+                self._start_error = error
+            raise error from e
+
+    def unload(self) -> None:
+        self._get_server().stop()
+
+    def _count(self, text: str) -> int:
+        self.load()
+        return self._get_server().count_tokens(text)
+
+    def _chat(
+        self,
+        messages: list[dict[str, str]],
+        *,
+        max_tokens: int = 512,
+        temperature: float = 0.3,
+        require_complete: bool = False,
+        options: dict[str, Any] | None = None,
+    ) -> str:
+        self.load()
+        fitted, max_tokens = _fit_messages_to_context(
+            messages, max_tokens, self.options.context, self._count)
+        self.last_trimmed = self.last_trimmed or fitted != messages
+        with self._get_server().open_chat(
+                fitted, max_tokens=max_tokens, temperature=temperature, options=options) as stream:
+            content = "".join(stream).strip()
+        if require_complete and stream.finish_reason == "length":
+            raise TranslationCutoff(content)
+        return content
+
+    def summarise(self, transcript_text: str, *, max_bullets: int = 8) -> str:
+        self.last_trimmed = False
+        parts = _split_text(transcript_text, self._count, _PART_TOKENS)
+        bullets = max_bullets if len(parts) < 2 else max(4, -(-max_bullets // len(parts)))
+        points: dict[str, None] = {}  # in order, each once
+        for part in parts:
+            try:
+                reply = self._chat(
+                    [{"role": "user", "content": _local_summary_prompt(part, bullets)}],
+                    max_tokens=600, temperature=0.2, options=_local_summary_options(bullets),
+                    require_complete=True)
+            except TranslationCutoff as e:
+                whole_lines, _newline, _cut_line = e.partial.rpartition("\n")
+                reply = whole_lines or e.partial
+            points.update(dict.fromkeys(plain_summary_text(reply).splitlines()))
+        return "\n".join(points)
+
+    def action_items(self, transcript_text: str) -> list[str]:
+        self.last_trimmed = False
+        replies = [
+            self._chat([{"role": "user", "content": _action_items_prompt(part)}], max_tokens=400)
+            for part in _split_text(transcript_text, self._count, _PART_TOKENS)]
+        try:
+            items = [item for raw in replies for item in _parse_action_items(raw)]
+        except ActionItemsFormatError as e:
+            raise ActionItemsFormatError("\n\n".join(replies)) from e
+        return list(dict.fromkeys(items))
+
+    def ask(self, transcript_text: str, question: str) -> str:
+        self.last_trimmed = False
+        text = transcript_text
+        if self._count(text) > _PART_TOKENS:
+            segments = [{"text": line} for line in text.split("\n") if line.strip()]
+            chosen = transcript_qa.select_context(
+                segments, question, count_tokens=self._count, budget_tokens=_PART_TOKENS,
+                max_chars=1500, top_k=6)
+            if chosen:
+                self.last_trimmed = len(chosen) < len(segments)
+                text = "\n".join(segments[i]["text"] for i in chosen)
+        return self._chat([{"role": "user", "content": _ask_prompt(text, question)}], max_tokens=400)
+
+    def translate(self, text: str, *, target_language: str = "English") -> str:
+        parts = _split_text(text, self._count, _PART_TOKENS)
+        self.last_trimmed = len(parts) > 1
+        return _strip_wrapped_quotes(self._chat(
+            [{"role": "user", "content": _translate_prompt(parts[0] if parts else text, target_language)}],
+            max_tokens=self.options.context,  # _fit_messages_to_context leaves what the text does not use
             require_complete=True,
         ))
 
@@ -1123,9 +1283,33 @@ def _budget_from_config(config: dict[str, Any]) -> int:
     return max(0, value)
 
 
+def _local_server_runner(model_path: str) -> LocalServerRunner | None:
+    """The runner over the installed engine, or None when engine or model is missing.
+
+    ``model_path`` is the user's own GGUF file (``ai_model_path``), "" for the app's model.
+    """
+    from . import llama_runtime, local_llm_server
+
+    if llama_runtime.unsupported_reason() or llama_runtime.installed_server() is None:
+        return None
+    if model_path:
+        path = Path(model_path)
+        if not is_model_present(path):
+            return None
+        # Weights plus context and buffers, as measured on LOCAL_MODELS.
+        peak = int(path.stat().st_size / (1024 * 1024) * 1.2) + 700
+    else:
+        model = installed_model()
+        if model is None:
+            return None
+        path, peak = model.path, model.peak_ram_mb
+    return LocalServerRunner(local_llm_server.ServerOptions(
+        model=path, peak_ram_mb=peak, context=LOCAL_CONTEXT, cache_ram_mb=0))
+
+
 def build_runner_from_config(
     config: dict[str, Any],
-) -> "LLMRunner | RemoteLLMRunner | None":
+) -> "LLMRunner | LocalServerRunner | RemoteLLMRunner | None":
     """Construct the configured LLM runner, or ``None`` when unavailable.
 
     Reads ``ai_enabled`` (master on/off) and ``llm_provider``
@@ -1134,7 +1318,9 @@ def build_runner_from_config(
     remote endpoint not yet configured) returns ``None`` so callers
     can treat "no runner" as "skip this optional step" uniformly,
     whether it's the auto-chapter titler in core.transcriber or the
-    transcript viewer's AI panel.
+    transcript viewer's AI panel. The local engine is not started here: too
+    little memory or a failed start raises :class:`LLMUnavailable` with the
+    reason on the first call.
     """
     if not config.get("ai_enabled", False):
         return None
@@ -1151,9 +1337,12 @@ def build_runner_from_config(
             max_input_tokens=_budget_from_config(config),
         ))
     try:
+        model_path = (config.get("ai_model_path") or "").strip()
+        served = _local_server_runner(model_path)
+        if served is not None:
+            return served
         if not runtime_available():
             return None
-        model_path = (config.get("ai_model_path") or "").strip()
         if not model_path:
             model_path = str(default_model_path())
         if not is_model_present(Path(model_path)):
@@ -1162,6 +1351,7 @@ def build_runner_from_config(
         runner.load()
         return runner
     except Exception:  # noqa: BLE001
+        logger.warning("The local AI model could not be loaded", exc_info=True)
         return None
 
 
@@ -1211,8 +1401,8 @@ def _translate_segments(
     Returns a list the same length as ``segments``. An empty source
     segment or a translation failure yields ``""`` at that index
     rather than raising, so one bad segment doesn't discard an
-    otherwise-good pass. Work offline raises only if nothing has been
-    translated yet. ``progress_cb(done, total)`` (if given) is
+    otherwise-good pass. Work offline and a local model that cannot run
+    raise only if nothing has been translated yet. ``progress_cb(done, total)`` (if given) is
     called after every segment, and ``cancel_event`` (if set)
     short-circuits the remaining segments to ``""``. When ``failed`` is a
     list, the index of every segment that had text but got no translation
@@ -1248,11 +1438,12 @@ def _translate_segments(
                     out.append("")
                 except Exception as e:  # noqa: BLE001
                     refused = isinstance(e.__cause__, offline.OfflineModeError)
-                    if refused and not any(out):
+                    unavailable = isinstance(e, LLMUnavailable)
+                    if (refused or unavailable) and not any(out):
                         raise
                     if refused:
                         out.offline_count = 1
-                    if refused or isinstance(e, RemoteLLMRateLimitError):
+                    if refused or unavailable or isinstance(e, RemoteLLMRateLimitError):
                         stopped = True
                         logger.warning(
                             "translate_segments: stopping at segment %d: %s", i, e)

@@ -40,7 +40,7 @@
   ],
   [
    "status:local",
-   "Provider: local (Qwen2.5-1.5B)"
+   "Provider: local ({model})"
   ],
   [
    "runner:off",
@@ -52,7 +52,7 @@
   ],
   [
    "runner:local",
-   "Local AI model isn't installed yet — use 'Install AI model…' in Advanced Settings' AI Layer section."
+   "The local AI model isn't installed yet."
   ]
  ],
  "export_notices": [

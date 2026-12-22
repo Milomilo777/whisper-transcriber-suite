@@ -1,64 +1,75 @@
 """Install AI model must distinguish the pinned model from a partial restore."""
+import dataclasses
 import hashlib
 import io
 from types import SimpleNamespace
 
-from app.dialogs import advanced, transcript_viewer as tv
-from core import _threads, llm
+import pytest
+
+from app.dialogs import transcript_viewer as tv
+from core import llama_runtime, llm
 
 
-def test_install_does_not_call_truncated_default_model_ready(tmp_path, monkeypatch):
-    path = tmp_path / llm.DEFAULT_MODEL_NAME
-    with path.open("wb") as file:
-        file.truncate(101_000_000)
-    assert path.stat().st_size < llm.DEFAULT_MODEL_SIZE_BYTES
+def _model(tmp_path, monkeypatch, content: bytes) -> llm.LocalModel:
+    monkeypatch.setattr(llm, "model_dir", lambda: tmp_path)
+    monkeypatch.setattr(llm.offline, "require_online", lambda *args: None)
+    model = dataclasses.replace(
+        llm.LOCAL_MODELS[0], size=len(content), sha256=hashlib.sha256(content).hexdigest())
+    monkeypatch.setattr(llm, "LOCAL_MODELS", (model,))
+    monkeypatch.setattr(llm, "_total_ram_mb", lambda: 16_000)
+    monkeypatch.setattr(llama_runtime, "unsupported_reason", lambda *_a: "")
+    return model
 
-    def fail_load(self):
-        raise ValueError("incomplete model")
 
-    def no_download(*args, **kwargs):
-        raise OSError("download unavailable")
-
-    monkeypatch.setattr(llm, "default_model_path", lambda: path)
-    monkeypatch.setattr(llm, "runtime_available", lambda: True)
-    monkeypatch.setattr(llm.LLMRunner, "load", fail_load)
-    monkeypatch.setattr(llm.urllib.request, "urlopen", no_download)
-    monkeypatch.setattr(_threads, "safe_thread", lambda target, **kwargs: target())
+def test_a_truncated_model_is_not_ready_and_is_downloaded_again(tmp_path, monkeypatch):
+    model = _model(tmp_path, monkeypatch, b"verified default")
+    model.path.write_bytes(b"verified")
+    monkeypatch.setattr(llama_runtime, "installed_server", lambda: tmp_path / "llama-server")
+    monkeypatch.setattr(llm, "runtime_available", lambda: False)
     state = SimpleNamespace(
         _llm_runner=None, _llm_runner_cache_key=None,
         _app_config=lambda: {"ai_enabled": True, "llm_provider": "local"},
     )
     runner, reason = tv.TranscriptViewer._get_llm_runner(state)
     assert runner is None and reason
-
-    logs = []
-    dialog = SimpleNamespace(app=SimpleNamespace(log_threadsafe=logs.append))
-    advanced.AdvancedDialog._install_ai_model(dialog)
-    assert logs
-    assert not any("LLM model ready" in line for line in logs)
-    assert not llm.is_model_present(path)
-    assert path.stat().st_size == 101_000_000
+    plan = llm.local_ai_plan()
+    assert not plan.model_present and plan.size == model.size
 
 
 def test_install_repairs_wrong_bytes_once_and_reuses_verified_default(tmp_path, monkeypatch):
-    path = tmp_path / llm.DEFAULT_MODEL_NAME
     expected = b"verified default"
-    path.write_bytes(b"x" * len(expected))
-    monkeypatch.setattr(llm, "default_model_path", lambda: path)
-    monkeypatch.setattr(llm, "DEFAULT_MODEL_SIZE_BYTES", len(expected))
-    monkeypatch.setattr(llm, "DEFAULT_MODEL_SHA256", hashlib.sha256(expected).hexdigest())
-    monkeypatch.setattr(llm.offline, "require_online", lambda *args: None)
+    model = _model(tmp_path, monkeypatch, expected)
+    model.path.write_bytes(b"x" * len(expected))
     requests = []
 
     class Response(io.BytesIO):
-        headers = {}
+        status = 200
+        headers = {"content-length": str(len(expected))}
+
+        def getheader(self, name, default=None):
+            return self.headers.get(name.lower(), default)
 
     def download(*args, **kwargs):
         requests.append(True)
         return Response(expected)
 
-    monkeypatch.setattr(llm.urllib.request, "urlopen", download)
-    assert llm.download_default_model() == str(path)
-    assert path.read_bytes() == expected
-    assert llm.download_default_model() == str(path)
+    monkeypatch.setattr(llm.verified_download, "_opener", SimpleNamespace(open=download))
+    plan = llm.LocalAIPlan(None, model, llm.is_model_present(model.path))
+    assert plan.model_present
+    llm.install_local_ai(plan)
+    assert model.path.read_bytes() == expected
+    llm.install_local_ai(plan)
     assert requests == [True]
+
+
+def test_a_corrupt_model_that_cannot_be_downloaded_stays_reported(tmp_path, monkeypatch):
+    model = _model(tmp_path, monkeypatch, b"verified default")
+    model.path.write_bytes(b"x" * model.size)
+
+    def refuse(*args, **kwargs):
+        raise OSError("download unavailable")
+
+    monkeypatch.setattr(llm.verified_download, "_opener", SimpleNamespace(open=refuse))
+    with pytest.raises(RuntimeError, match="download unavailable"):
+        llm.install_local_ai(llm.LocalAIPlan(None, model, True))
+    assert model.path.read_bytes() == b"x" * model.size

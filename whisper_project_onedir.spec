@@ -213,6 +213,7 @@ a = Analysis(
         'app.dialogs.hub_setup',
         'app.dialogs.mac_permission',
         'app.dialogs.model_download',
+        'app.dialogs.ai_install',
         'app.dialogs.statistics',
         'app.dialogs.transcript_viewer',
         'app.dialogs.search_dialog',

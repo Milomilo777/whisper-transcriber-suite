@@ -358,7 +358,7 @@ DEFAULT_CONFIG = {
     "ai_enabled": False,
     "ai_model_path": "",
     # Which LLM implementation ``ai_enabled`` turns on. "local" (default)
-    # is the bundled-on-first-use Qwen2.5-1.5B above; "remote" sends the
+    # is the offline model of core.llm.LOCAL_MODELS; "remote" sends the
     # same 4 prompts (summarise/action items/ask/translate) to a
     # user-configured OpenAI-compatible ``/chat/completions`` endpoint —
     # the real OpenAI API, or a self-hosted server (Ollama/LM

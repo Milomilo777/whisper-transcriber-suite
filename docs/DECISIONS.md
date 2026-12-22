@@ -633,6 +633,30 @@ older Macs are told so (an own build for them is separate work).
 - Starting and stopping the server (a managed child bound to 127.0.0.1 with a per-session key, no
   orphan processes) is a separate step that builds on this module.
 
+**Amendment (2026-12-23): the engine behind all local AI tools.** Summaries, action items, questions
+and translation use it through `LocalServerRunner` in `core/llm.py`, with the interface of the
+other runners. One window (`app/dialogs/ai_install.py`), opened from Advanced and from the viewer,
+shows names, sizes and licences and installs engine and model. `llama-cpp-python` stays as the
+fallback of a source install that has it and has not installed the engine. One server per process;
+it stops after a long loop (chapter titles, a bilingual subtitle) and frees the model after five idle
+minutes. It ends with the app, also when the app is killed: through a Job Object on Windows, on macOS
+and Linux through a small shell process that waits on a pipe from the app.
+
+Model, pinned in `LOCAL_MODELS`: Qwen3.5 2B (Q4_K_M, 1.28 GB, Apache-2.0) for computers with 6 GB of
+memory or more. The candidates were small instruct models with an
+open licence and a file of at most about 2.5 GB. Read by hand on five transcripts (English,
+Spanish, Russian, Chinese, Persian; 400-650 tokens) on a 4-core laptop: Qwen3.5 2B answered in the
+right language every time, a summary took about half a minute, and some points were wrong. Qwen2.5
+1.5B mostly answered in English and got more facts wrong, also in English. Measured peak memory of
+the server: 2.2 GB and 2.0 GB. The small model saves too little to be offered; it stays usable for
+those who already have it and for `llama-cpp-python`.
+
+A small model can retell the text, answer in English or repeat one line until its tokens run out.
+So the local summary request puts the instructions after the text, asks only for stated facts, and
+a grammar limits the number of lines. A long transcript is summarised in equal parts of at most
+3,000 tokens (an hour of speech: about 11,000 tokens, four to nine minutes); a question gets the passages
+that match it, and the viewer says when only a part was used.
+
 ## 0014 — Mixed-language audio: per-stretch detection limited to two languages, on a per-job model copy
 
 **Status:** Accepted (experimental option)
