@@ -266,6 +266,26 @@ class _RenameBlocked(PermissionError):
     pass
 
 
+def _local_address(ip: ipaddress.IPv4Address | ipaddress.IPv6Address) -> bool:
+    return ip.is_loopback or ip.is_link_local or ip.is_unspecified or ip.is_multicast
+
+
+def _through_proxy(target: urllib.parse.SplitResult) -> bool:
+    """The choice urllib's ProxyHandler makes for the same address."""
+    return bool(urllib.request.getproxies().get(target.scheme)) and not urllib.request.proxy_bypass(target.netloc)
+
+
+def _check_proxied_name(host: str) -> None:
+    try:
+        local = _local_address(ipaddress.ip_address(host))
+    except ValueError:
+        # A name of the outside world: not "localhost", nor another spelling of an address.
+        name, _dot, last = host.rstrip(".").rpartition(".")
+        local = not name or last == "localhost" or last[0].isdigit()
+    if local:
+        raise ValueError("invalid model host")
+
+
 class _ModelRedirects(verified._HttpsOnlyRedirects):
     """Retain urllib's redirect limits without draining an untrusted body."""
 
@@ -284,12 +304,14 @@ class _ModelRedirects(verified._HttpsOnlyRedirects):
         try:
             target = urllib.parse.urlsplit(newurl)
             _host(f"{target.scheme}://{target.netloc}")
-            if not (self.allow_loopback and target.hostname == "127.0.0.1"):
+            if _through_proxy(target):
+                # The proxy looks the name up; this computer may not be able to.
+                _check_proxied_name(target.hostname or "")
+            elif not (self.allow_loopback and target.hostname == "127.0.0.1"):
                 addresses = socket.getaddrinfo(target.hostname, target.port or 443,
                                                type=socket.SOCK_STREAM)
                 ips = [ipaddress.ip_address(a[4][0]) for a in addresses]
-                if not ips or any(ip.is_loopback or ip.is_link_local or ip.is_unspecified
-                                  or ip.is_multicast for ip in ips):
+                if not ips or any(map(_local_address, ips)):
                     raise ValueError("invalid model host")
         except socket.gaierror as exc:
             raise urllib.error.URLError(exc) from exc
