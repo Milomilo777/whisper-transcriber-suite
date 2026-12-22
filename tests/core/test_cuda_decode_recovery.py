@@ -44,6 +44,8 @@ def decode(monkeypatch, tmp_path, rescue_vad_import):
     from core import hardware
 
     monkeypatch.setattr(hardware, "cuda_free_memory_mb", lambda index=0: None, raising=False)
+    # The card of the computer that runs the tests must not matter.
+    monkeypatch.setattr("ctranslate2.get_supported_compute_types", lambda device: set())
     monkeypatch.setattr(cp, "user_data_dir", lambda: tmp_path)
     cfg = {**tr.config, "transcribe_backend": "faster_whisper", "model_path": "fake-model",
            "model_size": "small", "batch_size": 16, "word_timestamps": False,
@@ -168,6 +170,48 @@ def test_unbatched_oom_quantizes_then_uses_cpu_without_losing_text(decode, monke
     assert [start for _, start, _ in slices] == [5, 8]
     assert tr.get_effective_device().device == "cpu"
     assert tr.get_effective_device().downgraded
+
+
+@pytest.mark.parametrize("backend", [False, True])
+@pytest.mark.parametrize("effective, supported, asked", [
+    ("int8_float32", {"float32", "int8", "int8_float32"}, []),  # GTX 10: already quantized
+    ("float32", {"float32", "int8", "int8_float32"}, ["int8"]),
+    ("float32", {"float32"}, []),
+    ("float16", set(), ["int8_float16"]),  # the list cannot be read; the load itself says no
+])
+def test_recovery_asks_only_for_a_precision_the_card_has(
+        decode, monkeypatch, backend, effective, supported, asked):
+    import ctranslate2
+
+    audio, written, _slices = decode
+    monkeypatch.setattr(ctranslate2, "get_supported_compute_types", lambda device: supported, raising=False)
+    gpu = Engine([[segment(0, 5, "first"), RuntimeError(OOM)]], compute=effective)
+    cpu = Engine([[segment(0, 2, "second")]], "cpu", "int8")
+    loads = []
+
+    def load(path, *, device, compute_type):
+        loads.append((device, compute_type))
+        if device == "cuda":
+            raise ValueError("Requested compute type, but the target device does not support it")
+        return cpu
+
+    monkeypatch.setattr(tr, "MODEL", gpu)
+    monkeypatch.setattr(tr, "compute_type", effective)
+    monkeypatch.setattr(tr, "WhisperModel", load)
+    monkeypatch.setattr(tr, "_wrap_for_batched", lambda model: None)
+    if backend:
+        from core.backends import faster_whisper_be as be
+        adapter = be.FasterWhisperBackend()
+        adapter._model = gpu
+        adapter._device, adapter._compute_type, adapter._ready = "cuda", effective, True
+        monkeypatch.setattr(be, "WhisperModel", load)
+        monkeypatch.setattr(adapter, "_wrap_for_batched", lambda: None)
+        data, _ = adapter.transcribe_to_segments(audio, vad_parameters={})
+    else:
+        tr.transcribe(TranscriptionTask(audio))
+        data = written[0]
+    assert loads == [("cuda", compute) for compute in asked] + [("cpu", "int8")]
+    assert [s["text"] for s in data] == ["first", "second"]
 
 
 def test_resumed_tail_recovers_without_repeating_checkpoint(decode, monkeypatch):

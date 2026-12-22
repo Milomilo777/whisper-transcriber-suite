@@ -510,8 +510,10 @@ def _whisper_runner(
             task._telemetry_recovery = "cuda_batch_reduced"
             log(f"CUDA ran out of memory; retrying the remaining audio with batch size {_CUDA_BATCH_SIZE}.", log_cb)
             return
-        target = "cuda" if oom and compute_type not in ("int8", "int8_float16") else "cpu"
-        compute = "int8_float16" if target == "cuda" else "int8"
+        from .hardware import smaller_cuda_type
+
+        smaller = smaller_cuda_type(compute_type) if oom else ""
+        target, compute = ("cuda", smaller) if smaller else ("cpu", "int8")
         task._telemetry_recovery = "cpu_fallback" if target == "cpu" else "retried_ok"
         device, compute_type, _DEVICE_DOWNGRADED = target, compute, True
         path = slot.folder if slot is not None else str(config["model_path"])
@@ -523,7 +525,7 @@ def _whisper_runner(
         model = None
         try:
             model = WhisperModel(path, device=target, compute_type=compute)
-        except RuntimeError:
+        except (RuntimeError, ValueError):  # ValueError: the card does not support the type
             if target != "cuda":
                 raise
             target, compute = "cpu", "int8"
