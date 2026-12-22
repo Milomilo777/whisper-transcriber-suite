@@ -2093,6 +2093,15 @@ class App(tk.Tk):
 
             # A result saved while the off-thread read is pending belongs to
             # this onboarding session. History records whole seconds.
+            self._first_file_history_before = int(time.time())
+            self._awaiting_first_result = True
+            try:
+                safe_thread(self._check_first_file_history, name="first-file-history")
+            except RuntimeError:
+                self._awaiting_first_result = False
+                logger.exception("Could not start the first-file history check")
+        return True
+
     def _settle_model_folder(self, *, remember: bool) -> None:
         """After Skip or a closed quick start: use the default model folder without a second
         question. The picker opens only when the folder cannot be written or is too small
@@ -2134,15 +2143,6 @@ class App(tk.Tk):
         except RuntimeError:
             logger.exception("Could not check the default model folder")
 
-            self._first_file_history_before = int(time.time())
-            self._awaiting_first_result = True
-            try:
-                safe_thread(self._check_first_file_history, name="first-file-history")
-            except RuntimeError:
-                self._awaiting_first_result = False
-                logger.exception("Could not start the first-file history check")
-        return True
-
     def _ensure_hub_folder(self) -> None:
         """First-run Hub Folder picker, when no model folder is set yet."""
         # The hub-setup dialog still fires on first launch so the user
@@ -2183,10 +2183,19 @@ class App(tk.Tk):
         # Help menu their native form (app/mac_native.py); Windows and Linux
         # build the menu bar exactly as before.
         aqua = mac_native.is_aqua(self)
-        f.add_command(label=_("Open transcript viewer..."), command=self._open_transcript_viewer_picker)
-        f.add_command(label=_("Search transcripts..."), command=self._open_search_dialog)
         m = tk.Menu(self)
         f = tk.Menu(m, tearoff=0)
+        f.add_command(**shortcuts.menu_item(_("Browse..."), "o", gap=26), command=self.browse)
+        # Recent files submenu — populated from history.db at menu-open
+        # time so it always reflects the latest run. Skips when history
+        # is None (SQLite init failed) and shows a single disabled
+        # "(no recent files)" placeholder.
+        self._recent_menu = tk.Menu(f, tearoff=0, postcommand=self._populate_recent_menu)
+        f.add_cascade(label=_("Recent files"), menu=self._recent_menu)
+        f.add_command(label=_("Open transcript viewer..."), command=self._open_transcript_viewer_picker)
+        f.add_command(label=_("Search transcripts..."), command=self._open_search_dialog)
+        f.add_separator()
+        f.add_command(label=_("Convert transcript..."), command=self.convert_transcript)
         # oTranscribe round-trip: a secondary workflow most users never touch, so
         # one line here with its own submenu.
         otr = tk.Menu(f, tearoff=0)
@@ -2198,15 +2207,6 @@ class App(tk.Tk):
             otr.add_command(label=_("Open oTranscribe website..."),
                             command=self.integrations_service.open_otranscribe)
         f.add_cascade(label="oTranscribe", menu=otr)
-        f.add_command(**shortcuts.menu_item(_("Browse..."), "o", gap=26), command=self.browse)
-        # Recent files submenu — populated from history.db at menu-open
-        # time so it always reflects the latest run. Skips when history
-        # is None (SQLite init failed) and shows a single disabled
-        # "(no recent files)" placeholder.
-        self._recent_menu = tk.Menu(f, tearoff=0, postcommand=self._populate_recent_menu)
-        f.add_cascade(label=_("Recent files"), menu=self._recent_menu)
-        f.add_separator()
-        f.add_command(label=_("Convert transcript..."), command=self.convert_transcript)
         f.add_separator()
         f.add_command(label=_("Statistics..."), command=self.show_statistics)
         f.add_separator()
@@ -2281,13 +2281,6 @@ class App(tk.Tk):
                    else bool(self.app_config.get("telemetry_opt_in", True)))
         )
         h.add_checkbutton(
-        h.add_separator()
-        h.add_command(label=folder_label(_("Open log folder"), _("Open Log Folder in Finder")),
-                      command=self.open_log_folder)
-        # Report a problem sits right above About. About is the last Help item
-        # (the usual place), one click from Help. On macOS it lives in the app
-        # menu instead ("About <App>", wired to tkAboutDialog by
-        # mac_native.install), so Help does not repeat it.
             label=_("Usage statistics"),
             variable=self.telemetry_opt_in_var,
             command=self._save_telemetry_pref,
@@ -2297,6 +2290,13 @@ class App(tk.Tk):
             h.add_command(label=_("Privacy policy"), command=lambda: webbrowser.open(_PRIVACY_POLICY))
             # The report form uses the same consent switch as statistics.
             self._report_menu = h
+        h.add_separator()
+        h.add_command(label=folder_label(_("Open log folder"), _("Open Log Folder in Finder")),
+                      command=self.open_log_folder)
+        # Report a problem sits right above About. About is the last Help item
+        # (the usual place), one click from Help. On macOS it lives in the app
+        # menu instead ("About <App>", wired to tkAboutDialog by
+        # mac_native.install), so Help does not repeat it.
         h.add_command(label=_("Report a problem…"),
                       command=lambda: self._open_problem_report(self))
         if distribution.is_store_build():
@@ -2783,8 +2783,6 @@ class App(tk.Tk):
             # The native Help menu can run while another dialog holds a grab.
             try:
                 grab = self.grab_current()
-                if details:
-                    win.show_details()
             except (tk.TclError, KeyError):
                 grab = None
             if isinstance(grab, tk.Toplevel) and grab is not win:
@@ -2794,6 +2792,8 @@ class App(tk.Tk):
                 win.deiconify()
                 win.lift()
                 win.refresh()
+                if details:
+                    win.show_details()
                 return win
             win.destroy()
 
@@ -2815,12 +2815,7 @@ class App(tk.Tk):
             return running_backend()
 
         win = NetworkLogWindow(
-            # Before it is shown: Tk hides a shown window that is made transient.
             parent if parent is not None else self,
-        place_over(win, parent if parent is not None else self)
-        if details:
-            win.show_details()
-        if parent is not None:
             get_check=_current_check,
             post_to_main=self.post_to_main,
             get_config=lambda: self.app_config,
@@ -2829,7 +2824,12 @@ class App(tk.Tk):
         )
         rtl_layout.mirror_tree(win)
         if parent is not None:
+            # Before it is shown: Tk hides a shown window that is made transient.
             win.transient(parent)
+        place_over(win, parent if parent is not None else self)
+        if details:
+            win.show_details()
+        if parent is not None:
             take_grab_over(parent, win)
         self._network_log_window = win
         return win
@@ -8143,7 +8143,6 @@ class App(tk.Tk):
             scheme = "https" if handle.https else "http"
         else:
             port = App._selected_server_port(self)
-        notify(self, _("MCP setup command copied."))
             scheme = "https" if bool(self.server_https_enabled_var.get()) else "http"
         port = port if 1 <= port <= 65535 else 8765
         command = (
@@ -8152,6 +8151,7 @@ class App(tk.Tk):
             '--header "Authorization: Bearer <access password>"')
         self.clipboard_clear()
         self.clipboard_append(command)
+        notify(self, _("MCP setup command copied."))
         self.log(_("MCP setup command copied."))
 
     def open_server_in_browser(self) -> None:
