@@ -4,7 +4,8 @@
 app config** — the maintainer uploads it to `config_url`
 (`https://whisper-transcriber-suite.com/app_config.json`). It contains only the
 `ONLINE_ALLOWED_KEYS` keys (`model_catalog`, `stats_url`, `latest_version`)
-and is fetched/merged as described below. It is NOT
+and is fetched/merged as described below. The published file, `site/app_config.json`, may also carry
+[`language_models`](#published-language-models), which is checked separately and never merged. It is NOT
 read by the app directly from the repo — it must be uploaded to `config_url`
 for the online layer to pick it up.
 
@@ -214,13 +215,11 @@ Two keys above are deliberately config-only: `batch_size` and `output_filename_t
 
 ### Models (config-driven catalog, P4-2)
 
-**Models under evaluation.** Edda for Danish, KInIT for Slovak, BuzzASR for Lithuanian and
-Typhoon Turbo for Thai are [pending evaluation](evaluations/language-models/README.md).
-They do not appear in the model list. Thonburian remains available for Thai.
-After a model is approved, choosing its language on **Transcribe** shows **Use it**.
-Review the external comparison, licence, download source and size before confirming.
-The first transcription needs the files. **Switch back** restores your earlier model and
-folder even if you tried both Thai choices. Quick start keeps its current defaults.
+**Models trained for one language.** Choosing one of twenty languages on **Transcribe**, or finishing a
+file whose language was detected, offers a model trained for that language with **Use it** and **Dismiss**.
+The question before the switch shows the published comparison, licence, download source and size. The first
+transcription needs the files. **Back to Whisper** restores your earlier model and folder. How the models
+are chosen is described in [this policy](evaluations/language-models/README.md).
 
 The selectable model list shown in **Advanced > Whisper model** comes from the **merged catalog**: the built-in `core.model_manager.MODEL_REGISTRY` overlaid with the `model_catalog` key from the merged config (so the online config can add or re-point models without an app update). Read it via `core.model_manager.catalog_models(config)`, `catalog_resolve_entry(config, slug)`, and `catalog_entry_info(config, slug)` (label/description/size for the "?" info button).
 
@@ -271,6 +270,51 @@ To add a model from the **online** config (no app update), put it under `model_c
 Changing the catalog in `configuration.json` also means adding its digest to `core.config._SHIPPED_MODEL_CATALOG_DIGESTS` (`tests/core/test_config_catalog_cleanup.py` checks it): older versions still in use copy the hosted catalog into `config.json`, and the digest lets the cleanup recognise that copy as unedited.
 
 A malformed catalog entry (missing/empty `name`, or with no `url` AND no `hf_repo`, or not a dict) is skipped so a bad online payload never breaks the picker — the built-ins always survive.
+
+### Published language models
+
+The online config can add models trained for one language, or stop offering one, without an app update:
+
+```json
+{
+  "language_models": {
+    "rows": [{
+      "language": "uk",
+      "name": "Example Ukrainian Turbo",
+      "engine": "faster_whisper",
+      "model": "example-large-v3-turbo-uk",
+      "base": "large-v3-turbo",
+      "licence": "Apache-2.0",
+      "claim": "5.0% word errors on FLEURS Ukrainian against 9.0% for Whisper Large v3, measured by its authors",
+      "source": "https://huggingface.co/example/uk",
+      "hf_repo": "example/uk-ct2",
+      "revision": "<40 hexadecimal digits>",
+      "files": {"model.bin": {"size": 1617884929, "sha256": "<64 hexadecimal digits>"}}
+    }],
+    "withdrawn": ["another-slug"]
+  }
+}
+```
+
+`files` lists all five files of a CTranslate2 model (`model.bin`, `config.json`, `preprocessor_config.json`,
+`tokenizer.json`, `vocabulary.json`). `notices` (up to three links) and `decode` (`chunk_length` from 5 to 30,
+`condition_on_previous_text`) are optional. `core/language_model_feed.py` checks each row. A row with a
+missing, unknown or odd value is ignored, one row per language is used, and a list of more than 60 rows is
+ignored as a whole. The list is kept in memory and never saved in `config.json`. Work offline uses the cached
+copy, and `"config_url": ""` turns the list off.
+
+To publish, write the row without `engine` and `files` to a file and run the tool from the repository root.
+It asks the Hugging Face API for the sizes and hashes of that commit and changes `site/app_config.json`:
+
+```sh
+python tools/build_language_model_feed.py add row.json
+python tools/build_language_model_feed.py withdraw some-slug
+python tools/build_language_model_feed.py check
+```
+
+`restore some-slug` ends a withdrawal. The change reaches users once the site is deployed. A withdrawn model
+is no longer offered, and a computer that already uses it keeps it. When a row moves into a release, keep its
+slug and leave the online row in place for older versions.
 
 ### Keys of removed features
 
@@ -770,7 +814,8 @@ Not a config key — a **File → Convert transcript…** menu action backed by 
 | `output_formats` | array of strings | `["srt", "json", "txt"]` | Subset of `srt / vtt / tsv / json / txt / lrc / md / ass / docx / elan / express_scribe / inqscribe / otr / pdf`. A `config.json` saved by an earlier version without this key keeps `["srt", "json"]`; the value is written on the next save. |
 | `transcribe_backend` | string | `"faster_whisper"` | The transcription engine (Advanced settings). Cloud engines run only when chosen here, with the user's own credentials. On an Apple-silicon Mac a loaded `faster_whisper` reads as `mlx_whisper` while `apple_silicon_engine` is true (ADR 0020); that automatic pick is not saved. |
 | `apple_silicon_engine` | bool | `true` | Apple-silicon Macs only: use the MLX engine instead of faster-whisper when it is usable. Picking Faster-Whisper in the Engine list sets it to `false`; picking the Apple-silicon entry sets it to `true`. No effect on any other system. |
-| `language_model_previous` | object | absent | Written by the Transcribe tab's "Use it" for a model trained for one language (ADR 0015): the engine, Whisper model, model entry, model folder and transformers model id it replaced. "Switch back" restores them and removes the key. |
+| `language_model_previous` | object | absent | Written by the Transcribe tab's "Use it" for a model trained for one language (ADR 0015): the engine, Whisper model, model entry, model folder and transformers model id it replaced. "Back to Whisper" (or "Switch back", when another engine was replaced) restores them and removes the key. For a model from the online list it also holds that model's checked row (`row`). |
+| `language_model_dismissed` | array of strings | absent | Slugs of the one-language models whose offer was closed with **Dismiss**. Remove a slug to see its offer again. |
 | `transcribe_language` | string | `"Auto"` | Spoken-language picker on the Transcribe tab (display name). Kept for older files; the picker itself is not saved. |
 | `transcribe_more_options_open` | bool | `false` | Whether the Transcribe tab's **More options** disclosure (speakers, per-word times, English translation, time range, mixed languages) was left open. |
 | `download_more_options_open` | bool | `false` | Whether the Download tab's **More options** disclosure (log-in cookies, time range) was left open. A time range that is set opens it for the session without changing this. |

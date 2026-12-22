@@ -306,6 +306,28 @@ def test_dismiss_is_remembered_and_never_hides_the_way_back(App, monkeypatch):
     assert len(saved) == 1
 
 
+def test_stale_second_button_cannot_switch_or_revert_a_different_choice(App, monkeypatch):
+    import app.app as app_mod
+    from core.language_model_feed import parse_row
+    from tests.core.test_language_model_feed import raw_row
+
+    row = parse_row(raw_row(language="th"))
+    lm.set_online((row,), frozenset())
+    monkeypatch.setattr(app_mod.messagebox, "askyesno", lambda *a, **k: pytest.fail("stale question"))
+    monkeypatch.setattr(app_mod, "save_config", lambda cfg: pytest.fail("stale switch"))
+    a = _bare_app(App, "Thai")
+    a.language_model_alternative = (_Row(), _Var(), _Button())
+    a._refresh_language_model_hint()
+    assert a.language_model_alternative[2].text == "Use it"
+    a.app_config["whisper_model"] = row.model
+    a._on_language_model_button(1)
+    assert a.app_config["whisper_model"] == row.model
+    assert a.language_model_alternative[2].text == "Back to Whisper"
+    a.transcribe_lang_var.set("English")
+    a._on_language_model_button(1)
+    assert not a.language_model_alternative[0].shown
+
+
 @pytest.mark.parametrize("leaving", [False, True])
 def test_unsaved_language_switch_keeps_the_setup_and_worker(App, monkeypatch, leaving):
     import app.app as app_mod

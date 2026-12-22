@@ -279,3 +279,28 @@ def test_a_pinned_row_downloads_only_its_pinned_files(row, monkeypatch, tmp_path
 def test_quick_start_uses_a_row_only_when_it_is_not_heavier(language, ram_gb, instead_of, engine, used):
     row = lm.quick_start_best(language, ram_gb, instead_of=instead_of, engine=engine)
     assert row == (lm.LANGUAGE_MODELS[language] if used else None)
+
+
+def test_thai_choices_preserve_the_first_model_and_restore_guard():
+    from core import language_model_feed as feed
+    from tests.core.test_language_model_feed import raw_row
+
+    old = lm.LANGUAGE_MODELS["th"]
+    new = feed.parse_row(raw_row(language="th", model="typhoon-turbo-th", base="large-v3-turbo"))
+    lm.set_online((new,), frozenset())
+    cfg = _whisper_cfg("medium")
+    before = copy.deepcopy(cfg)
+    assert lm.suggestions(cfg, "th-TH") == [("offer", old), ("offer", new)]
+    lm.apply_language_model(cfg, old)
+    assert lm.suggestions(cfg, "th") == [("leave", old), ("offer", new)]
+    lm.apply_language_model(cfg, new)
+    assert lm.suggestions(cfg, "th") == [("offer", old), ("leave", new)]
+    # Another language: the way back keeps one of the two lines the tab has.
+    assert lm.suggestions(cfg, "zh") == [("offer", lm.LANGUAGE_MODELS["zh"]), ("leave", new)]
+    assert lm.for_language("th") == old
+    assert lm.suggestion(cfg, None) == ("leave", new)
+    assert lm.restore_previous(cfg) == before
+    for row in (old, new):
+        cfg[lm.PREVIOUS_KEY] = _whisper_cfg(row.model)
+        lm.restore_previous(cfg)
+        assert cfg["whisper_model"] == mm.DEFAULT_MODEL_SLUG
