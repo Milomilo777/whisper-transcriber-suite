@@ -3910,6 +3910,16 @@ def _build_transcribe_kwargs(task: "TranscriptionTask") -> dict[str, Any]:
     hotwords = config.get("hotwords") or None
     if hotwords:
         kwargs["hotwords"] = hotwords
+    # What the running one-language model needs (Kotoba: short windows, no previous text), and its
+    # language on Auto: a model trained on one language no longer detects languages reliably.
+    # Last and never over a key set above.
+    from .language_models import running_row
+    row = running_row(_current_backend_and_model()[1])
+    if row is not None:
+        if "multilingual" not in kwargs:
+            kwargs.setdefault("language", row.language)
+        for key, value in row.decode:
+            kwargs.setdefault(key, value)
     return kwargs
 
 
@@ -4136,6 +4146,7 @@ def _apply_language_prior(
     """Best-effort auto-only preflight; leave engine detection intact on any failure."""
     if (str(getattr(task, "language", None) or "").strip().lower() not in ("", "auto")
             or mixed_language_pair(task)
+            or kwargs.get("language")  # a one-language model runs (_build_transcribe_kwargs)
             or _translate.normalise_task(getattr(task, "whisper_task", None)) != _translate.TASK_TRANSCRIBE
             or backend_name != "faster_whisper"
             or (getattr(task, "resume", False) and getattr(task, "detected_language", ""))):

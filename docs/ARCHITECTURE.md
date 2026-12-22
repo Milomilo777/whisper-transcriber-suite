@@ -87,7 +87,8 @@ core/
 ├── download_guard.py       which files a download may use or delete (plan, ownership; ADR 0019)
 ├── yt_dlp_update.py        user-writable, self-updating yt-dlp copy
 ├── optional_deps.py        on-demand optional packages
-├── language_models.py      models trained for one language (ADR 0015, 0016, 0018)
+├── language_models.py      models trained for one language (ADR 0015, 0016, 0018, 0026)
+├── language_model_feed.py  strict reader of the rows published between releases (ADR 0026)
 ├── language_model_fetch.py background download of one of them, asked for by the web page (ADR 0018)
 ├── server/                 optional HTTP job server
 └── integrations/           oTranscribe, a site-specific video download

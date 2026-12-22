@@ -1585,6 +1585,8 @@ class App(tk.Tk):
     language_model_hint_var: tk.StringVar
     language_model_button: "ttk.Button"
     language_model_alternative: tuple[ttk.Frame, tk.StringVar, ttk.Button] | None
+    language_model_dismiss_buttons: "list[ttk.Button]"
+    _finished_language: str  # the last finished file's language (set by note_finished_language)
     # R3: GPU/CPU device badge. The text var is set in update_model_state();
     # the two Labels (Transcribe-tab header + Queue-tab status line) are built
     # in tabs.py and registered here so apply_device_badge can recolour them.
@@ -4540,10 +4542,10 @@ class App(tk.Tk):
         return subtitle_language_label(name)
 
     def _refresh_language_model_hint(self) -> None:
-        """Show or hide the Transcribe tab's "a model trained for <language>" line (ADR 0015).
+        """Show or hide the Transcribe tab's "a better model for <language>" line (ADR 0015, 0026).
 
-        Offers a one-language model when the picked language has one that is not in use,
-        and the way back when such a model is in use for another language or Auto.
+        Offers a one-language model when the picked language (on Auto: the one the last finished
+        file turned out to be in) has one that is not in use, and the way back while one is in use.
         """
         if distribution.is_store_build():
             return
@@ -4558,8 +4560,9 @@ class App(tk.Tk):
         if alternative:
             widgets.append(alternative)
         anchor = _inst_attr(self, "language_model_anchor")
-        actions = lm.suggestions(self.app_config, self._selected_transcribe_language())
+        actions = lm.suggestions(self.app_config, self._language_for_model_offer())
         self._language_model_actions = actions
+        dismiss_buttons = _inst_attr(self, "language_model_dismiss_buttons") or []
         for slot, (row, var, button) in enumerate(widgets):
             if slot >= len(actions):
                 row.pack_forget()
@@ -4567,56 +4570,85 @@ class App(tk.Tk):
             kind, model = actions[slot]
             language = self._language_label(model.language)
             if kind == "offer":
-                var.set(_("A model trained for {language} is available: {name} (about {size} GB).",
+                var.set(_("A better model for {language} is available: {name} (about {size} GB).",
                           language=language, name=model.name, size=f"{model.size_gb:.1f}"))
                 button.configure(text=_("Use it"))
             else:
                 var.set(_("{name} writes {language} only, whatever language is picked.",
                           name=model.name, language=language))
-                button.configure(text=_("Switch back"))
+                button.configure(text=self._switch_back_text())
+            if slot < len(dismiss_buttons):
+                if kind == "offer":
+                    dismiss_buttons[slot].pack(side="left", padx=(6, 0))
+                else:
+                    dismiss_buttons[slot].pack_forget()
             if not row.winfo_manager():
                 row.pack(fill="x", pady=(6, 0), after=anchor)
             anchor = row
 
+    def _switch_back_text(self) -> str:
+        from core import language_models as lm
+        return _("Back to Whisper") if lm.previous_is_whisper(self.app_config) else _("Switch back")
+
+    def _language_for_model_offer(self) -> str | None:
+        """The picked language; on Auto the language of the last file finished in this session."""
+        return self._selected_transcribe_language() or _inst_attr(self, "_finished_language")
+
+    def note_finished_language(self, task: Any) -> None:
+        """A finished file turned out to be in a language: offer its better model, if any (ADR 0026)."""
+        language = str(getattr(task, "detected_language", "") or "")
+        try:
+            sure = float(getattr(task, "language_probability", 0.0) or 0.0) >= 0.5
+        except (TypeError, ValueError):
+            sure = False
+        if not language or not sure or getattr(task, "no_speech", False) or getattr(task, "languages", None):
+            return
+        self._finished_language = language
+        self._refresh_language_model_hint()
+
+    def _dismiss_language_model(self, slot: int = 0) -> None:
+        """"Dismiss" on an offer: this model is not offered again; the model list still has it."""
+        from core import language_models as lm
+        actions = _inst_attr(self, "_language_model_actions") or []
+        if 0 <= slot < len(actions) and actions[slot][0] == "offer":
+            saved = self.app_config.get(lm.DISMISSED_KEY)
+            self.app_config[lm.DISMISSED_KEY] = [
+                *(saved if isinstance(saved, list) else []), actions[slot][1].model]
+            try:
+                save_config(self.app_config)
+            except Exception as e:  # noqa: BLE001 - at worst the offer comes back after a restart
+                logger.exception("Failed to save the dismissed language model offer")
+                self.log(f"Could not save the dismissed offer: {e}")
+        self._refresh_language_model_hint()
+
     def _on_language_model_button(self, slot: int = 0) -> None:
-        """"Use it" / "Switch back" on the language-model line: confirm, rewrite the engine and
+        """"Use it" / "Back to Whisper" on the language-model line: confirm, rewrite the engine and
         model keys, restart the worker, and re-sync the pickers."""
         from core import language_models as lm
         from core.model_manager import MODEL_REGISTRY
         # Recompute: the config may have changed since the line was drawn (Advanced settings).
-        actions = lm.suggestions(self.app_config, self._selected_transcribe_language())
+        actions = lm.suggestions(self.app_config, self._language_for_model_offer())
         if actions != _inst_attr(self, "_language_model_actions") or not 0 <= slot < len(actions):
             self._refresh_language_model_hint()
             return
         kind, model = actions[slot]
         language = self._language_label(model.language)
         if kind == "offer":
-            repo = (MODEL_REGISTRY.get(model.model, {}).get("hf_repo") if model.engine == lm.ENGINE_WHISPER
-                    else model.model)
-            if model in lm.CANDIDATES:
-                text = _(
-                    "Use {name} for {language}?\n\n"
-                    "These results were measured outside this app.\n{claim}\n{source}\n\n"
-                    "The next transcription downloads about {size} GB from huggingface.co/{repo}. "
-                    "The licence is {licence}.",
-                    name=model.name, language=language, claim=model.claim,
-                    size=f"{model.size_gb:.1f}", repo=repo, licence=model.licence, source=model.source,
-                )
-                if model.notices:
-                    text += "\n" + "\n".join(model.notices)
-            else:
-                text = _(
-                    "Use {name} for {language}?\n\n"
-                    "Reported: {claim}. These are published figures on the publisher's own test "
-                    "sets; this app has not measured them.\n\n"
-                    "Download: about {size} GB from huggingface.co/{repo}, on the next "
-                    "transcription. Licence: {licence}.\nFigures from: {source}",
-                    name=model.name, language=language, claim=model.claim,
-                    size=f"{model.size_gb:.1f}", repo=repo, licence=model.licence, source=model.source,
-                )
+            repo = model.model if model.engine != lm.ENGINE_WHISPER else (
+                model.hf_repo or MODEL_REGISTRY.get(model.model, {}).get("hf_repo"))
+            text = _(
+                "Use {name} for {language}?\n\n"
+                "These results were measured outside this app.\n{claim}\n{source}\n\n"
+                "The next transcription downloads about {size} GB from huggingface.co/{repo}. "
+                "The licence is {licence}.",
+                name=model.name, language=language, claim=model.claim,
+                size=f"{model.size_gb:.1f}", repo=repo, licence=model.licence, source=model.source,
+            )
+            if model.notices:
+                text += "\n" + "\n".join(model.notices)
             text += "\n\n" + _(
-                "It writes {language} only, whatever language is picked: pick Switch back for "
-                "other languages.", language=language)
+                "It writes {language} only, whatever language is picked: pick {button} for "
+                "other languages.", language=language, button=self._switch_back_text())
             if model.engine == lm.ENGINE_TRANSFORMERS:
                 text += " " + _(
                     "It runs on the local transformers engine, which installs once the first "

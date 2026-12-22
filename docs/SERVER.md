@@ -464,7 +464,8 @@ request cannot redirect your audio to a cloud service.
 
 One exception, chosen by the server itself (ADR 0016, 0018): a job that names a
 language with a model trained for it (Persian, Chinese, Japanese, German, Thai,
-Swedish, Hebrew), when that model is already on this PC and the server runs the
+Swedish, Hebrew, Russian, Hindi, Turkish, Korean, Bengali, Tamil, Telugu, Marathi,
+Kannada, Finnish, Norwegian, Danish, Slovak), when that model is already on this PC and the server runs the
 Whisper engine, runs on that local model instead of the general one. Only one
 of the two models is kept in memory, so switching between kinds of jobs costs
 one model load. `GET /api/options` lists these languages under
@@ -479,9 +480,10 @@ load, the job runs on the general model and says so in `warning`.
 `POST /api/language-models/<language>/download` asks the PC to download that
 language's model in the background (ADR 0018): `202` when it starts, `200`
 when it is already there, `409` while another model downloads or when the PC
-refuses (Work offline, not enough disk space, a build that cannot install the
-engine), `404` for a language without one. Only the models of that fixed list
-can be fetched, from their fixed Hugging Face repositories; the request never
+refuses (Work offline, not enough disk space or memory, a build that cannot
+install the engine), `404` for a language without one. Only the models of that
+list and those the project published since (ADR 0026) can be fetched, from their
+fixed Hugging Face repositories; the request never
 names a URL, an engine or a folder, and the desktop's own engine and model
 stay as they are. The page offers it as **Download it to the PC**. It takes
 the same password as every other request when one is set.

@@ -1012,6 +1012,14 @@ def test_finish_waits_for_the_gpu_answer(tk_root, tmp_path, monkeypatch):
     assert results[0].gpu is True and results[0].model_slug == "large-v3"
 
 
+def test_a_large_language_model_needs_a_computer_that_suits_it():
+    choice = qs.QuickStartChoice("fi", "best", "x", 16.0, cores=4)
+    assert [qs.replace(choice, gpu=gpu).outcome for gpu in (True, None, False)] == [
+        "finnish-nlp-large-v3-fi", "finnish-nlp-large-v3-fi", "large-v3-turbo"]
+    turbo_sized = qs.replace(choice, language="ru", gpu=False)
+    assert turbo_sized.outcome == "podlodka-large-v3-turbo-ru"
+
+
 def test_a_forced_cpu_setting_gets_cpu_times_and_text(tk_root, tmp_path):
     dialog, _results = _open(
         tk_root, {"download_folder": str(tmp_path), "device": "cpu"},

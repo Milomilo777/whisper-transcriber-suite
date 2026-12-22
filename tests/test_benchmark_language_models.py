@@ -58,14 +58,14 @@ def test_run_isolates_profile_and_pairs_identical_clips(tmp_path, monkeypatch):
     assert checks == [str(tmp_path / "original")]
     assert os.environ["WTS_PROFILE_DIR"] == str(tmp_path / "original")
     assert picks == [("da", 60, "da_dk", bench.DATA)]
-    assert measured == [bench.LARGE, bench.TURBO, lm.CANDIDATES[0].model]
+    assert measured == [bench.LARGE, bench.TURBO, bench.ROWS[0].model]
     screen = next(tmp_path.glob("run-*/da/screen.json"))
     assert json.loads(screen.read_text(encoding="utf-8"))["manual_review_required"]
 
 
 def test_paired_models_include_both_whispers_and_the_original_thai_model():
     pins = md.load_manifest(Path(md.__file__).with_name("model_manifest.json"))
-    for candidate in lm.CANDIDATES:
+    for candidate in bench.ROWS:
         choices = bench.models(candidate)
         expected = ["large-v3", "large-v3-turbo"]
         if candidate.language == "th":
@@ -87,7 +87,7 @@ def test_incomplete_pins_stop_before_network_or_tokenizer_fallback(tmp_path, mon
     pin = md.ManifestEntry("0" * 40, {"model.bin": md.FileInfo(3, "0" * 64)})
     monkeypatch.setattr(md.ModelDownloader, "download", lambda *a: pytest.fail("incomplete pin"))
     with pytest.raises(ValueError, match="runtime files"):
-        bench.prepare_model(tmp_path, bench.models(lm.CANDIDATES[0])[bench.LARGE], pin)
+        bench.prepare_model(tmp_path, bench.models(bench.ROWS[0])[bench.LARGE], pin)
 
 
 def test_corpus_scores_count_deletions_and_preserve_diacritics():
@@ -143,7 +143,7 @@ def test_measure_uses_one_fixed_recipe_and_retains_the_actual_subtitles(tmp_path
 
 
 def test_screen_uses_the_better_baseline_and_cannot_pass_on_speed_alone():
-    row = next(r for r in lm.CANDIDATES if r.language == "th")
+    row = next(r for r in bench.ROWS if r.language == "th")
     base = dict(wer=0.2, cer=0.2, rtf=1.5, silence=False,
                 timing=[dict(on_time=0.9, missing=0, invalid=False)] * 2)
     scores = {slug: dict(base) for slug in bench.models(row)}
@@ -159,7 +159,7 @@ def test_screen_uses_the_better_baseline_and_cannot_pass_on_speed_alone():
 
 @pytest.mark.parametrize("language", ["da", "sk", "lt"])
 def test_no_wer_gain_cannot_pass_with_a_character_gain(language):
-    row = next(r for r in lm.CANDIDATES if r.language == language)
+    row = next(r for r in bench.ROWS if r.language == language)
     scores = {slug: dict(wer=0.1, cer=0.2, rtf=1, silence=False,
                          timing=[dict(on_time=1, missing=0, invalid=False)] * 2)
               for slug in bench.models(row)}

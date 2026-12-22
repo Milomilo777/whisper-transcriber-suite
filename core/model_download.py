@@ -123,8 +123,11 @@ def load_manifest(path: Path | None = None) -> dict[str, ManifestEntry]:
         # An explicit path lets the evaluation read all pins without enabling
         # any candidate in the running app.
         for row in language_models.CANDIDATES:
-            if row.model not in language_models.APPROVED_LANGUAGE_MODEL_SLUGS:
-                result.pop(row.hf_repo, None)
+            result.pop(row.hf_repo, None)
+        for row in language_models.pinned_models():
+            if row.files:  # published after this version, validated by core.language_model_feed
+                result.setdefault(row.hf_repo, ManifestEntry(
+                    row.revision, {name: FileInfo(size, digest) for name, size, digest in row.files}))
     return result
 
 

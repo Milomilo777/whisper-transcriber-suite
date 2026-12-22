@@ -133,17 +133,37 @@ class QuickStartChoice:
     storage_folder: str = ""  # only an explicit choice changes the old cache layout
     cores: int = 0  # physical; 0 = unknown
     gpu: bool | None = None  # Large v3 can run on the GPU; None = not checked
+    engine: str = _lm.ENGINE_WHISPER  # what runs the Whisper picks here
 
     @property
     def model_slug(self) -> str:
         """The language's measured pick that suits this computer."""
-        return _hw.model_for_computer(
-            self.language, self.mode, _hw.Computer(self.ram_gb, self.cores, self.gpu))
+        return _hw.model_for_computer(self.language, self.mode, self._computer)
+
+    @property
+    def _computer(self) -> _hw.Computer:
+        return _hw.Computer(self.ram_gb, self.cores, self.gpu)
+
+    @property
+    def outcome(self) -> str:
+        """The model that will really run."""
+        row = self.language_model
+        return row.model if row is not None else self.model_slug
 
     @property
     def language_model(self) -> _lm.LanguageModel | None:
         """The one-language model "Best quality" switches to (Persian: Nemotron ASR), else None."""
-        return _lm.quick_start_best(self.language, self.ram_gb) if self.mode == "best" else None
+        return (_best_language_model(self.language, self._computer, self.engine)
+                if self.mode == "best" else None)
+
+
+def _best_language_model(language: str, computer: _hw.Computer, engine: str) -> _lm.LanguageModel | None:
+    usual = _hw.model_for_computer(language, "best", computer)
+    return _lm.quick_start_best(language, computer.ram_gb, instead_of=usual, engine=engine)
+
+
+def _engine(config: dict[str, Any]) -> str:
+    return str(config.get("transcribe_backend") or _lm.ENGINE_WHISPER)
 
 
 @dataclass(frozen=True)
@@ -182,7 +202,7 @@ def apply_choice(config: dict[str, Any], choice: QuickStartResult) -> None:
         config["model_path"] = ""
     row = choice.language_model
     if row is not None:
-        # After the Whisper pick above, so the Transcribe tab's "Switch back" returns to it.
+        # After the Whisper pick above, so the Transcribe tab's way back returns to it.
         _lm.apply_language_model(config, row)
     config["download_folder"] = choice.output_folder
     if not _hub.is_hub_configured(config):
@@ -478,6 +498,7 @@ class QuickStartDialog(tk.Toplevel):
             storage_folder=self._storage_folder,
             cores=self._cores,
             gpu=self._gpu,
+            engine=_engine(self._config),
         )
 
     def _refresh_details(self) -> None:
@@ -488,7 +509,8 @@ class QuickStartDialog(tk.Toplevel):
         mlx = self._config.get("transcribe_backend") == "mlx_whisper"
         self.language_model_note_var.set("")
         for mode, _title in MODES:
-            row = _lm.quick_start_best(language, self._ram_gb) if mode == "best" else None
+            computer = _hw.Computer(self._ram_gb, self._cores, self._gpu)
+            row = _best_language_model(language, computer, _engine(self._config)) if mode == "best" else None
             if row is not None:
                 # No time estimate: the benchmark speeds are Whisper's.
                 size = row.size_gb + (_lm.TRANSFORMERS_ENGINE_GB if row.engine == _lm.ENGINE_TRANSFORMERS else 0.0)
@@ -503,10 +525,8 @@ class QuickStartDialog(tk.Toplevel):
                         "Whisper options (hot words, prompt).")
                 self.language_model_note_var.set(note)
                 continue
-            slug = _hw.model_for_computer(
-                language, mode, _hw.Computer(self._ram_gb, self._cores, self._gpu))
-            uncapped = _hw.model_for_computer(
-                language, mode, _hw.Computer(float("inf"), self._cores, self._gpu))
+            slug = _hw.model_for_computer(language, mode, computer)
+            uncapped = _hw.model_for_computer(language, mode, replace(computer, ram_gb=float("inf")))
             parts = [short_model_name(self._config, slug)]
             size_text = approx_download_size_text(self._config, slug)
             if mlx and (nbytes := mlx_whisper_be.approx_bytes_for({"whisper_model": slug})):
@@ -737,8 +757,7 @@ class QuickStartDialog(tk.Toplevel):
             )
             return
         self.folder_var.set(folder)
-        if (choice.gpu is None and choice.language_model is None
-                and choice.model_slug != replace(choice, gpu=False).model_slug):
+        if choice.gpu is None and choice.outcome != replace(choice, gpu=False).outcome:
             # "Checking this computer…" is still shown: the answer decides the model.
             self._finish_after_check = try_sample
             return

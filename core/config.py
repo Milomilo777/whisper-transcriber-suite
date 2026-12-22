@@ -2310,6 +2310,9 @@ def load_config(*, fetch_online: bool = True, cached_only: bool = False) -> dict
 
     online = _unexpired_online(online)
     merged = merge_config_sources(DEFAULT_CONFIG, online, local)
+    # Not a setting: published language-model rows are checked and kept in memory only.
+    from . import language_model_feed
+    language_model_feed.install(online if config_url else None, local.get("language_model_previous"))
     if "telemetry_opt_in" not in local:
         merged["telemetry_opt_in"] = distribution.telemetry_default()
     merged["gpu_temperature_limit_c"] = gpu_temperature_ceiling(merged)

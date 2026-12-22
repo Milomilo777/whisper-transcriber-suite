@@ -1406,8 +1406,8 @@ def build_transcribe_tab(app: "App", parent: ttk.Frame) -> None:
     )
     app._refresh_accuracy_row()
 
-    # Each choice keeps its own button, including when that button becomes Switch back.
-    from core import language_models as lm
+    # Each choice keeps its own button, including when that button becomes Back to Whisper.
+    app.language_model_dismiss_buttons = []
 
     def model_offer(slot: int) -> tuple[ttk.Frame, tk.StringVar, ttk.Button]:
         row = ttk.Frame(quick_opts)
@@ -1418,12 +1418,13 @@ def build_transcribe_tab(app: "App", parent: ttk.Frame) -> None:
         ).pack(side="left", padx=(0, 8))
         button = ttk.Button(row, text=_("Use it"), command=lambda: app._on_language_model_button(slot))
         button.pack(side="left")
+        app.language_model_dismiss_buttons.append(  # shown with an offer only
+            ttk.Button(row, text=_("Dismiss"), command=lambda: app._dismiss_language_model(slot)))
         return row, hint, button
 
     app.language_model_anchor = note_row
     app.language_model_row, app.language_model_hint_var, app.language_model_button = model_offer(0)
-    languages = [model.language for model in lm.desktop_models()]
-    app.language_model_alternative = model_offer(1) if len(languages) > len(set(languages)) else None
+    app.language_model_alternative = model_offer(1)  # a second choice, or the way back beside an offer
     app._refresh_language_model_hint()  # a language model may already be active from an earlier session
 
     # "More options": closed on a new install, remembered across restarts

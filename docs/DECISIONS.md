@@ -735,6 +735,8 @@ first, so the Transcribe tab's "Switch back" returns to Large v3. A computer wit
 Whisper. The sample button is disabled for the Persian model because the bundled sample is English and the model
 writes Persian only. Other languages keep Whisper in the quick start until their model is measured the same way.
 
+**Amendment (2026-12-22).** ADR 0026 replaces the approval list described in the next paragraph.
+
 **Amendment (2026-12-12).** A named external evaluator can supply a comparison. The new
 confirmation identifies the source and distinguishes those figures from local measurements.
 The [evaluation plan](evaluations/language-models/README.md) applies to each pinned conversion.
@@ -1234,3 +1236,57 @@ but cannot reconstruct missing samples or replay interrupted inference.
 The index is an aid to timing and scheduling. Recovery reads the WAVs
 directly even if the indexes did not survive. Speech over loud playback
 stays, but recognition of it is poor. Headphones remain advisable.
+
+---
+
+## 0026 — Offer language models on published evidence, also between releases
+
+**Status:** Accepted. Replaces the approval list in the 2026-12-12 amendment of ADR 0015
+
+**Date:** 2026-12-22
+
+**Context:** ADR 0015 offered seven languages. Further models waited behind a list of slugs approved after
+our own measurements, which never took place. Meanwhile people used stock Whisper for languages where
+published error rates are half as high or better with another model. New models also appear more often than
+releases do, and a model whose repository goes bad could only be removed with a release.
+
+**Options considered:**
+1. Keep the approval list. Safe, and the languages stay without an offer.
+2. Offer models on published figures, name who measured them, and make the way back one click. Chosen.
+3. Switch automatically when a language is detected. Refused as in ADR 0015: a download of 1.5 to 3 GB
+   and a change of engine need a click.
+4. For models between releases: reuse the online `model_catalog`. Refused. Its entries carry no hashes
+   and rely on a list of trusted repository owners.
+5. For models between releases: a separate online list whose rows carry a commit and the size and SHA-256
+   of every file. Chosen.
+
+**Decision:**
+- Thirteen languages join `core/language_models.py`. The
+  [policy and table](evaluations/language-models/README.md) list what a row needs.
+  `APPROVED_LANGUAGE_MODEL_SLUGS` is gone. Rows with a repository in the table download only the files
+  pinned in `core/model_manifest.json`, and an online `model_catalog` cannot redirect them.
+- A row may name decoding options its publisher asks for. They apply only while that model runs and never
+  replace a value the user set. Kotoba (Japanese) needs 15-second windows and no previous text.
+- While a one-language model runs and the language is **Auto**, its own language is used. Fine-tuning on
+  one language makes the model's language detection unreliable.
+- The offer also appears after a finished file whose language was detected with confidence. **Dismiss**
+  silences that model's offer for good. The line with the way back cannot be dismissed.
+- "Best quality" in the quick start uses a row only if the published evidence covers subtitle times, the
+  engine is faster-whisper, and the model needs no more memory than the Whisper pick it replaces: Russian,
+  Finnish and Norwegian today. Persian keeps its own rule (amendment of 2026-10-26).
+- The web page may ask for any built-in or published row, unless the computer has too little memory for it.
+- The online config may carry `language_models` with extra rows and withdrawn slugs
+  (`core/language_model_feed.py`). Only the faster-whisper engine, Hugging Face repositories, the five
+  known file names, listed licences and short plain text are accepted. A row with anything unexpected is
+  dropped whole. The list is never written to `config.json`. The row in use is kept in
+  `language_model_previous`, so the model and the way back work after a withdrawal and without a network.
+
+**Consequences:**
+- We do not know how these models do on a user's own recordings. The confirmation says that the figures
+  were measured elsewhere.
+- The pins in the online list prove that a download equals what was published there. The list itself is
+  protected by HTTPS and by control of the website, not by a signature. Whoever can change that file can
+  offer a repository of their choice, in a format that holds model weights and no code. The user sees its
+  name and must accept it.
+- Work offline sends no request, and an empty `config_url` turns the list off.
+- A withdrawal stops new offers. It does not delete a model from a computer that already uses it.

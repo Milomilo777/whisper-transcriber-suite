@@ -527,6 +527,7 @@ a = Analysis(
         'core.gpu_temperature',
         'core.language_defaults',
         'core.accuracy',
+        'core.language_model_feed',
         'core.language_model_fetch',
         'core.language_models',
         # Opt-in backends (see the Windows specs' comment).

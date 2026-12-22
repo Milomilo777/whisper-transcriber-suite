@@ -135,6 +135,23 @@ def test_best_quality_discloses_language_and_engine_feature_limits(monkeypatch):
     assert "no word-level timestamps" in note and "hot words, prompt" in note
 
 
+@pytest.mark.parametrize("language,ram,engine", [("ru", 16, None), ("ru", 4, None), ("ru", 16, "mlx_whisper")])
+def test_best_quality_names_the_russian_model_only_where_it_is_not_heavier(monkeypatch, language, ram, engine):
+    monkeypatch.setattr(qs, "short_model_name", lambda *args: "Whisper")
+    state = details(language, ram)
+    state._config = {"transcribe_backend": engine} if engine else {}
+    qs.QuickStartDialog._refresh_details(state)
+    used = ram == 16 and engine is None
+    assert (lm.LANGUAGE_MODELS["ru"].name in state.mode_detail_vars["best"].get()) is used
+    assert bool(state.language_model_note_var.get()) is used
+    choice = qs.QuickStartChoice(language, "best", "out", ram_gb=ram, engine=engine or "faster_whisper")
+    config = {"transcribe_backend": engine or "faster_whisper"}
+    qs.apply_choice(config, choice)
+    assert (config["whisper_model"] == "podlodka-large-v3-turbo-ru") is used
+    if used:  # the way back leads to the Whisper model this computer would have got
+        assert lm.restore_previous(config)["whisper_model"] == choice.model_slug == "large-v3-turbo"
+
+
 @pytest.mark.parametrize("language,ram", [("es", 16), ("fa", 4)])
 def test_whisper_choices_have_no_one_language_warning(monkeypatch, language, ram):
     monkeypatch.setattr(qs, "short_model_name", lambda *args: "Whisper")
