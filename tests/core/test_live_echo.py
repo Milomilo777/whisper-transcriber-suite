@@ -34,9 +34,9 @@ def test_delayed_copy(delay):
     assert is_echo(pcm(mic), pcm(ref))
 
 
-@pytest.mark.parametrize("ppm, verdict", [(-100, "echo"), (100, "echo"), (-200, "mixed"), (200, "mixed")])
+@pytest.mark.parametrize("ppm, verdict", [(-100, "echo"), (100, "echo"), (-200, "speech"), (200, "speech")])
 def test_independent_clocks(ppm, verdict):
-    # Beyond the usual 100 ppm the words decide.
+    # Beyond the usual 100 ppm the filter leaves audible rests: then the words decide, exactly.
     mic, ref = example(0.08, ppm=ppm)
     assert compare(pcm(mic), pcm(ref)) == verdict
 
@@ -61,7 +61,7 @@ def test_keep_one_syllable_inside_a_loud_echo(offset):
     mic = room(mic)
     size = RATE * 15 // 100
     mic[offset:offset + size] += 2 * example(0, seed=8)[0][:size]
-    assert compare(pcm(mic), pcm(ref)) == "mixed"
+    assert compare(pcm(mic), pcm(ref)) == "speech"
 
 
 def test_keep_a_second_voice_for_the_whole_chunk():
@@ -77,7 +77,7 @@ def test_keep_a_quiet_remark_before_a_loud_echo():
     remark[3200:19200] += 0.4 * example(0, seed=50)[0][:16000]
     silent = np.random.default_rng(8).normal(0, 60, 2 * RATE)
     before = np.concatenate([np.zeros(2 * RATE + 9600), ref[9600:]])
-    assert compare(pcm(np.concatenate([remark, echo])), pcm(before)) == "mixed"
+    assert compare(pcm(np.concatenate([remark, echo])), pcm(before)) == "speech"
     assert compare(pcm(np.concatenate([silent, echo])), pcm(before)) == "echo"
 
 
@@ -97,6 +97,10 @@ def test_same_words():
     assert not same_words("I do agree.", "I do not agree.")
     assert not same_words("I do agree with that", "I do not agree with that")
     assert not same_words("yes", "")
+    # One word more than was played: a misheard echo, or an answer beside it.
+    answer = "No. " + played
+    assert same_words(answer, played) and not same_words(answer, played, exact=True)
+    assert same_words("lag behind by 25", played, exact=True)
 
 
 def test_keep_independent_answer_or_repeat():

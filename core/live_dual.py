@@ -208,6 +208,7 @@ class DualSession(live.LiveSession):
     _later: list[tuple[Any, str, str, float, int]] = field(default_factory=list, init=False, repr=False)
     _heard: str = field(default="", init=False)
     _played: str | None = field(default=None, init=False)
+    _spoken: bool = field(default=False, init=False)
 
     def start(self) -> None:
         if self._tracks:
@@ -526,6 +527,7 @@ class DualSession(live.LiveSession):
             if verdict == "echo":
                 self._publish_later()
                 return
+            self._spoken = verdict == "speech"
             if verdict:
                 end = span.start + span.frames / span.rate
                 self._played = " ".join(
@@ -567,6 +569,6 @@ class DualSession(live.LiveSession):
                 self._journal(f"{self.labels[1]}: {' '.join(text.splitlines()).strip()}")
                 self._later.append((result, text, language, start_s, size))
                 return
-        elif self._played and same_words(text, self._played):
+        elif self._played and same_words(text, self._played, exact=self._spoken):
             return
         super()._publish_text(result, text, language, start_s, size, self.labels[self._source])
