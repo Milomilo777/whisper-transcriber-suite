@@ -58,9 +58,10 @@ will skip those intervals. Plan for about 1.4 GB over three hours with
 a 16 kHz microphone and 48 kHz output, or 2.1 GB at 48 kHz on both.
 Leave room for exports. A full drive can prevent further recording.
 
-A warning names a failed source. The other continues. If you change the
-default output or reconnect a device, stop and start a new session to
-select the new endpoint. When the speech model falls behind, Stop ends
+A warning names a failed source. The other continues. Computer sound
+follows the Windows default output: plug in or switch to headphones and
+the same recording goes on after a moment. The microphone stays the one
+you started with. When the speech model falls behind, Stop ends
 capture and waits for pending audio on both sides. **Discard rest** skips
 pending transcription and leaves the recordings intact.
 
