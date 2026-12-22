@@ -4,7 +4,7 @@ Save used to rewrite only the SRT/VTT/ASS files, so the TXT, Markdown, Word and 
 exports kept the old text and the notice said nothing. Now each text and Word export that
 still matches the transcript it was made from is rebuilt from the edited segments by the
 same writers the transcription uses; anything that cannot be rebuilt faithfully (a file
-edited elsewhere, a PDF, a writer that fails) is named in a warning and left as it is.
+edited elsewhere, a writer that fails) is named in a warning and left as it is.
 """
 from __future__ import annotations
 
@@ -254,7 +254,7 @@ def test_word_file_edited_elsewhere_is_left_alone(root, tmp_path, notices) -> No
         _close(viewer)
 
 
-def test_pdf_cannot_be_rebuilt_so_it_is_named(root, tmp_path, notices) -> None:
+def test_a_pdf_from_elsewhere_is_named_and_left_alone(root, tmp_path, notices) -> None:
     json_path = _write_outputs(tmp_path, ["srt", "json"])
     pdf = tmp_path / "talk.pdf"
     pdf.write_bytes(b"%PDF-1.4 not really")
