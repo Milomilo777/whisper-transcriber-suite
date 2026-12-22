@@ -786,7 +786,9 @@ def _seed(bundled: str, target: Path) -> None:
         shutil.copyfile(bundled, tmp)
         if os.name != "nt":
             tmp.chmod(tmp.stat().st_mode | stat.S_IXUSR | stat.S_IXGRP | stat.S_IXOTH)
-        os.replace(tmp, target)
+        from .verified_download import replace_with_retry
+
+        replace_with_retry(tmp, target)
     except BaseException:
         # A failed copy or rename (disk full, the target in use) must not
         # leave an extra yt-dlp-sized file in the cache folder.

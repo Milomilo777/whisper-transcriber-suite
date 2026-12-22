@@ -357,7 +357,14 @@ def _separate_vocals_inner(
                 )
                 os.close(fd)
                 shutil.copyfile(str(found), staging)
-                os.replace(staging, str(cached))
+                try:
+                    os.replace(staging, str(cached))
+                except PermissionError:
+                    if key and _cache_hit(cached):
+                        raise  # a reader holds the winning render: used below
+                    from .verified_download import replace_with_retry
+
+                    replace_with_retry(Path(staging), cached)
                 staging = None
             except OSError as e:
                 if key and _cache_hit(cached) and key == _cache_key(audio_path, model):

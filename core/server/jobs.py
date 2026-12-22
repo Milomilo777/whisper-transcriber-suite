@@ -63,6 +63,7 @@ from core.config import (
     user_data_dir,
     webhook_secret_valid,
 )
+from core.verified_download import rename_with_retry, replace_with_retry
 from core.server import dlproxy
 from core.server.netguard import (
     GuardedHTTPHandler,
@@ -233,9 +234,9 @@ def _copy_output_atomic(source: str, destination: str, *, exclusive: bool = Fals
         if exclusive and os.name != "nt":
             os.unlink(staging)
         elif exclusive:
-            os.rename(staging, destination)  # Windows refuses an existing name.
+            rename_with_retry(Path(staging), Path(destination))
         else:
-            os.replace(staging, destination)
+            replace_with_retry(Path(staging), Path(destination))
         staging = None
     finally:
         if staging is not None:

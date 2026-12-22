@@ -958,7 +958,9 @@ def _denoise_audio_inner(
                 if key and _cache_hit(target) and key == audio_cache_key(audio_path, effective):
                     check_input()
                     return str(target)
-                raise
+                from .verified_download import replace_with_retry
+
+                replace_with_retry(staging, target)
         except OSError as e:
             logger.info("Could not move denoised render into place: %s", e)
             return audio_path

@@ -46,6 +46,7 @@ from __future__ import annotations
 import contextlib
 import datetime
 import email.utils
+import glob
 import http.client
 import hashlib
 import json
@@ -198,6 +199,17 @@ def download_default_model(
         if log:
             log(f"LLM model already present at {dest}")
         return str(dest)
+    from .verified_download import adopt_verified_part, raise_if_cancelled, replace_with_retry
+
+    def check_cancel() -> None:
+        raise_if_cancelled(cancel_event, "the AI Layer model download")
+
+    if url == DEFAULT_MODEL_URL and adopt_verified_part(
+            sorted(dest.parent.glob(glob.escape(dest.name) + ".*.part")), dest,
+            size=DEFAULT_MODEL_SIZE_BYTES, sha256=DEFAULT_MODEL_SHA256, check_cancel=check_cancel):
+        if log:
+            log(f"LLM model ready at {dest}")
+        return str(dest)
     offline.require_online("downloading the AI Layer model")
     # A name of its own per attempt: two downloads started at once (two
     # windows) must not truncate each other's partial file.
@@ -265,6 +277,7 @@ def download_default_model(
         )
     from .verified_download import exclusive_lock
 
+    verified = False
     try:
         with exclusive_lock(dest.with_name(dest.name + ".lock"),
                             "The model is being published by another download. Try again shortly.",
@@ -283,8 +296,11 @@ def download_default_model(
                 bytes_done != DEFAULT_MODEL_SIZE_BYTES or digest.hexdigest() != DEFAULT_MODEL_SHA256
             ):
                 raise RuntimeError("AI Layer model does not match its pinned size/checksum; it was not installed.")
-            os.replace(part, dest)
-    except BaseException:
+            verified = digest is not None
+            replace_with_retry(part, dest, check_cancel=check_cancel)
+    except BaseException as e:
+        if verified and isinstance(e, OSError):
+            raise  # another program holds the file: the next try installs it
         try:
             os.unlink(part)
         except OSError:

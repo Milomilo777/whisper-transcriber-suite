@@ -367,7 +367,9 @@ def trim_reference_sample(
         from core import _checkpoint
         with open(tmp_out, "r+b") as f:
             _checkpoint._flush_to_disk(f)
-        os.replace(tmp_out, output_path)
+        from .verified_download import replace_with_retry
+
+        replace_with_retry(Path(tmp_out), Path(output_path))
     except Exception:
         try:
             os.remove(tmp_out)
