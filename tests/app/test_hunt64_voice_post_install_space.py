@@ -27,7 +27,7 @@ def test_no_synthesis_when_space_disappears_during_install(
         monkeypatch.setattr(tts_kokoro, "download", install)
 
     app = _build(root, fakes)
-    _engine(app, tab._engine_label(engine == "kokoro"), LONG, mode=tab._MODE_DESIGN)
+    _engine(app, tab._engine_labels()[engine], LONG, mode=tab._MODE_DESIGN)
     app.vc_generate_btn.invoke()
     assert _confirm_shown(app) and app.vc_plan.disk.ok
     app.vc_confirm_start_btn.invoke()
