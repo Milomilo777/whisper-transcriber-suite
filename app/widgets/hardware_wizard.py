@@ -38,6 +38,7 @@ import tkinter as tk
 from tkinter import messagebox, ttk
 from typing import TYPE_CHECKING, Callable, Optional
 
+from app.domain.log_line import for_details, for_person
 from app.dpi import place_over, px
 from app.i18n import _, pgettext
 from app.theme import tokens
@@ -537,7 +538,8 @@ class HardwareWizard(tk.Toplevel):
                 return
             text = str(report) if error is None else f"Diagnostics failed: {error}"
             if self.app is not None:
-                self.app.log(text)
+                # A report names failures too: only one that could not be made is told.
+                self.app.log(for_details(text) if error is None else text)
             try:
                 self.clipboard_clear()
                 self.clipboard_append(text)
@@ -581,7 +583,7 @@ class HardwareWizard(tk.Toplevel):
             del tail[:-15]
             if app is not None:
                 log = app.log
-                app.post_to_main(lambda: log(f"[GPU support] {line}"))
+                app.post_to_main(lambda: log(for_details(f"[GPU support] {line}")))
 
         # A present-but-unloadable copy must be reinstalled, not reported as
         # already installed by install()'s short-circuit.
@@ -641,10 +643,10 @@ class HardwareWizard(tk.Toplevel):
             # unusable right now. Saving "cpu" would pin it for good, so a later
             # driver or runtime fix would never reach the automatic CUDA pick.
             if self.app is not None:
-                self.app.log(
+                self.app.log(for_person(
                     "Hardware: no tier chosen and the NVIDIA GPU is not usable yet; "
                     "nothing saved, the automatic pick stays in charge."
-                )
+                ))
             self._on_close()
             return
         try:
@@ -666,8 +668,8 @@ class HardwareWizard(tk.Toplevel):
             if str(cfg.get("device") or "auto").strip().lower() == "auto":
                 self._restart_idle_engine()
             else:
-                self.app.log("Hardware preference saved for automatic mode. "
-                             "Set device to auto in config.json to use it.")
+                self.app.log(for_person("Hardware preference saved for automatic mode. "
+                                        "Set device to auto in config.json to use it."))
         self._on_close()
 
     def _restart_idle_engine(self) -> None:
@@ -695,7 +697,7 @@ class HardwareWizard(tk.Toplevel):
             return
         try:
             svc.stop_all()
-            self.app.log("The new hardware setting is used from the next transcription.")
+            self.app.log(for_person("The new hardware setting is used from the next transcription."))
         except Exception as e:  # noqa: BLE001
             self.app.log(f"Could not restart the transcription worker: {e}")
 

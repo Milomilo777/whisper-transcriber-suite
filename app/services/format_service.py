@@ -18,6 +18,7 @@ from queue import Empty
 from typing import TYPE_CHECKING, Any
 
 from app.i18n import _
+from app.domain.log_line import for_person
 from app.domain.cookies import (
     cookies_failed_before,
     cookies_from_browser_args,
@@ -489,8 +490,8 @@ class FormatService:
         app.format_lookup_error = message
         if getattr(app, "pending_link_start", "") == url:
             app.pending_link_start = ""
-            app.log("The link could not be read, so its download did not start; see the "
-                    "message on the Download Videos tab.")
+            app.log(for_person("The link could not be read, so its download did not start; see the "
+                               "message on the Download tab.", problem=True))
         offer = getattr(app, "offer_yt_dlp_update", None)
         if callable(offer) and yt_dlp_update.should_offer_update(message):
             offer(message)

@@ -40,6 +40,7 @@ from tkinter import filedialog, ttk
 from typing import Any, Callable
 
 from app import rtl_layout
+from app.domain.log_line import for_person
 from app.dpi import px
 from app.i18n import N_, _, display, ngettext, pgettext, translate
 from app.theme import script_fonts
@@ -2314,7 +2315,7 @@ def _save(app: Any) -> None:
                 pass
             except OSError:
                 logger.exception("Could not remove staged voice export")
-    app.log(f"Voice-clone result saved to {dest}")
+    app.log(for_person(_("Saved {name}", name=str(dest)), detail=f"Voice-clone result saved to {dest}"))
 
 
 def stop_voice_clone_worker(app: Any) -> None:

@@ -12,6 +12,7 @@ import os
 import re
 
 from app import rtl_shaping
+from app.domain.log_line import reads_like_error
 from app.i18n import _, display
 
 #: Longest status line; the bar shares its row with the device label.
@@ -22,6 +23,7 @@ _SEGMENT = re.compile(r"^\[\s*(?P<pct>\d{1,3})%\]\s+[\d:.]+\s+-->\s+[\d:.]+\s+\|
 _PROCESSING = re.compile(r"^Processing(?: \([^)]*\))?:\s*(?P<path>.+)$")
 #: Engine diagnostics for the log only: they keep the previous status line.
 _LOG_ONLY = (
+    re.compile(r"^CUDA (?:ran out of memory|decode failed); retrying\b"),
     re.compile(r"^Loop guard\b"),
     re.compile(r"\b(avg_logprob|compression_ratio|no_speech_prob)="),
     re.compile(r"^Resume: transcribing tail slice\b"),
@@ -37,6 +39,15 @@ def _clip(text: str) -> str:
     if len(text) > MAX_CHARS:
         text = text[: MAX_CHARS - 1].rstrip() + "…"
     return display(text, logical=True)
+
+
+def tells_a_problem(message: str) -> bool:
+    """Whether an engine message says that something failed. The words of the transcript and the
+    names of the user's files are not the engine's, and a diagnostic is no news."""
+    text = _FILE_PREFIX.sub("", (message or "").strip())
+    if _SEGMENT.match(text) or _PROCESSING.match(text) or any(p.search(text) for p in _LOG_ONLY):
+        return False
+    return reads_like_error(text)
 
 
 def status_line(message: str) -> str | None:

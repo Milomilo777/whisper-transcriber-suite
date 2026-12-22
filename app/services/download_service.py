@@ -129,6 +129,7 @@ from app.domain.cookies import (
     strip_cookie_args,
     usable_cookie_value,
 )
+from app.domain.log_line import about_file, for_details, for_person
 from app.domain.languages import automatic_caption_code, subtitle_lang_patterns
 from core import burn_subs, yt_dlp_update
 from core.config import save_config, parse_download_rate_limit, validate_download_rate_limit
@@ -1466,11 +1467,16 @@ def _remove_job_file(
                 app.download_events.put(("log", task, f"Could not remove the {what} {path}: {e}"))
                 return False
             time.sleep(0.2)
-    app.download_events.put(("log", task, f"Removed the {what}: {path}"))
+    app.download_events.put(("log", task, for_details(f"Removed the {what}: {path}")))
     return True
 
 
 # Service class wired into the App ------------------------------------------------
+
+def _no_subtitles(task: Any, reason: str, log_text: str) -> str:
+    """The log line of a download that gets no subtitle files although they were asked for."""
+    return for_person(about_file(getattr(task, "title", "") or "", reason), detail=log_text, problem=True)
+
 
 class DownloadService:
     def __init__(self, app: "App") -> None:
@@ -1484,7 +1490,7 @@ class DownloadService:
             distribution.require_feature("media_download")
         except (distribution.StoreFeatureUnavailable, distribution.StoreBuildError) as error:
             if task is None:
-                self.app.log(str(error))
+                self.app.log(for_person(str(error), problem=True))
             else:
                 self._post_terminal("error", task, str(error), generation)
             return True
@@ -1508,7 +1514,7 @@ class DownloadService:
             line = f"--- Log-in cookies from {value} cannot be read (browser encryption) — retrying {what} without cookies ---"
         else:
             line = f"--- Could not read cookies from your browser (close it fully if it's open) — retrying {what} without cookies ---"
-        self.app.download_events.put(("log", task, line))
+        self.app.download_events.put(("log", task, for_person(line.strip("- "), detail=line, problem=True)))
         return for_good
 
     # Helpers exposed to the App
@@ -1560,11 +1566,12 @@ class DownloadService:
             return
         events = self.app.download_events
         result = yt_dlp_update.update_cached_copy(
-            log=lambda line: events.put(("log", task, line)),
+            log=lambda line: events.put(("log", task, for_details(line))),
         )
         if result.status == "unsupported":
             return
-        events.put(("log", task, "yt-dlp update: " + yt_dlp_update.result_text(result)))
+        # Unasked for, and tried again later: a failure here is no news for the person.
+        events.put(("log", task, for_details("yt-dlp update: " + yt_dlp_update.result_text(result))))
         if not result.completed:
             return
         cfg["last_yt_dlp_update_check"] = now.isoformat()
@@ -1610,7 +1617,7 @@ class DownloadService:
             # The title already says the link cannot be loaded; a lead sentence above the reason
             # said it a second time (real-click test, 2026-10-21).
             message = reason
-            app.log(f"Download blocked -- format lookup failed: {reason}")
+            app.log(for_details(f"Download blocked -- format lookup failed: {reason}"))
         elif video:
             message = _("Wait for formats to load, then select a video format.")
         else:
@@ -1827,7 +1834,7 @@ class DownloadService:
             if answer != "use":
                 return answer != "again"
             if _changed_download(saved, path):
-                app.log(_("The selected file changed. Choose it again."))
+                app.log(for_person(_("The selected file changed. Choose it again."), problem=True))
                 return True
             if not speech:
                 app._open_file(path)
@@ -1899,10 +1906,10 @@ class DownloadService:
         ):
             # The link was not looked up while offline; turning the switch
             # off has just started that lookup, so there is no format yet.
-            app.log(
+            app.log(for_person(
                 "Work offline is off. The link is being looked up; click "
                 "Download again when its formats are listed."
-            )
+            ))
             return
 
         make_subbed = _make_subbed_video_requested(app)
@@ -2038,8 +2045,8 @@ class DownloadService:
                 and app.audio_format_map[audio_label].get("kind") == "best_audio"
                 and len(app.audio_format_map) == 1
                 and any(v.get("has_audio") for v in app.video_format_map.values())):
-            app.log("No separate audio track is listed. Extracting audio from the video "
-                    "uses extra bandwidth and temporary disk space.")
+            app.log(for_person("No separate audio track is listed. Extracting audio from the video "
+                               "uses extra bandwidth and temporary disk space."))
 
         if smtv_episode is not None:
             format_info["episode"] = smtv_episode
@@ -2117,9 +2124,10 @@ class DownloadService:
         any_range = section_start is not None or section_end is not None
         if any_range and rate and not is_smtv:
             app.download_events.put((
-                "log", None,
-                "This time range uses ffmpeg, which cannot apply the download speed limit; "
-                "the transfer may exceed the selected limit. Clear Start and End to limit the full download.",
+                "log", None, for_person(
+                    "This time range uses ffmpeg, which cannot apply the download speed limit; "
+                    "the transfer may exceed the selected limit. Clear Start and End to limit the full download.",
+                    problem=True),
             ))
             format_label += " (time range: speed limit unavailable)"
 
@@ -2139,9 +2147,9 @@ class DownloadService:
             # a slice. The actual download is unchanged.
             smtv_mod.warn_time_range_unsupported(url)
             app.download_events.put(
-                ("log", None,
-                 "Time-range download is not supported for Supreme Master "
-                 "TV URLs in this release; downloading the full clip.")
+                ("log", None, for_person(
+                    "Time-range download is not supported for Supreme Master "
+                    "TV URLs in this release; downloading the full clip.", problem=True))
             )
 
         caption_langs = (
@@ -2180,7 +2188,8 @@ class DownloadService:
             reason = app._translate_unsupported_reason()
             if reason:
                 if make_subbed or primary.auto_transcribe:
-                    app.log(f"English translation skipped for this file: {reason}")
+                    app.log(for_person(about_file(title, reason), problem=True,
+                                       detail=f"English translation skipped for this file: {reason}"))
             else:
                 primary.translate_to_english = True
 
@@ -2388,7 +2397,7 @@ class DownloadService:
             if getattr(app, "__dict__", {}).get("_star_longest"):
                 app._star_queue_end()
             self._finish_history(task, "error", [], error=str(exc))
-            app.log(str(exc))
+            app.log(for_person(about_file(getattr(task, "title", "") or "", str(exc)), detail=str(exc), problem=True))
             app.refresh_download_queue()
 
     def _post_terminal(
@@ -2884,7 +2893,7 @@ class DownloadService:
             return
 
         app.download_events.put(
-            ("log", task, f"--- SMTV download: {basename} ({cdn_url}) ---")
+            ("log", task, for_details(f"--- SMTV download: {basename} ({cdn_url}) ---"))
         )
 
         # Two tasks may have the same name and generation. Keep every
@@ -2905,7 +2914,7 @@ class DownloadService:
                 if extract_audio:
                     finished_part = os.path.join(stage, os.path.basename(target_path) + tag + ".part")
                     app.download_events.put(
-                        ("log", task, f"--- Preparing audio: {os.path.basename(target_path)} ---")
+                        ("log", task, for_details(f"--- Preparing audio: {os.path.basename(target_path)} ---"))
                     )
                     self._extract_smtv_audio(task, part_path, finished_part, audio_args, _superseded)
                 elif convert_video:
@@ -3029,7 +3038,7 @@ class DownloadService:
             )
             transcript_basename = os.path.basename(transcript_path)
             self.app.download_events.put(
-                ("log", task, f"--- SMTV page text saved: {transcript_basename} ---")
+                ("log", task, for_details(f"--- SMTV page text saved: {transcript_basename} ---"))
             )
         except (OSError, convert.ConvertError) as e:
             self.app.download_events.put(
@@ -3085,7 +3094,7 @@ class DownloadService:
                 or offline.is_offline()):
             return False
         audio = info.get("mode") == "Audio"
-        app.download_events.put(("log", task, (
+        app.download_events.put(("log", task, for_details(
             f"--- The download from the site's own server failed ({official_error}); "
             f"trying the same video on YouTube: {yt_url} ---")))
         output = str(info.get("output") or "").lower()
@@ -3395,7 +3404,8 @@ class DownloadService:
             last_line = line
             if "error" in line.lower():
                 last_error_line = line
-            app.download_events.put(("log", task, line))
+            # yt-dlp's own output; what went wrong in the end is told once, below.
+            app.download_events.put(("log", task, for_details(line)))
             if "Writing video subtitles to:" in line:
                 wrote_files.append(line.split("Writing video subtitles to:", 1)[1].strip())
             elif (
@@ -3497,7 +3507,8 @@ class DownloadService:
         sub_lang = self.resolve_subtitle_lang(task)
         if not sub_lang:
             self._subtitle_status(task, _("no language detected"), run_generation)
-            app.download_events.put(("log", task, "Skipping subtitles: original language could not be detected."))
+            app.download_events.put(("log", task, _no_subtitles(
+                task, _("no language detected"), "Skipping subtitles: original language could not be detected.")))
             return False
 
         self._subtitle_status(task, _("fetching subtitles ({language})...", language=sub_lang), run_generation)
@@ -3551,18 +3562,24 @@ class DownloadService:
                     )
                     continue
                 for extra in extras:
-                    app.download_events.put(("log", task, f"Also wrote: {extra}"))
+                    app.download_events.put(("log", task, for_details(f"Also wrote: {extra}")))
         elif no_subs_warning:
             self._subtitle_status(task, _("no captions available"), run_generation)
-            app.download_events.put(("log", task, "--- Subtitle phase: no captions available for the requested language ---"))
+            app.download_events.put(("log", task, _no_subtitles(
+                task, _("no captions available"),
+                "--- Subtitle phase: no captions available for the requested language ---")))
         elif sub_rc:
             self._subtitle_status(task, _("failed (rc={code})", code=sub_rc), run_generation)
             app.download_events.put(
-                ("log", task, f"--- Subtitle phase: yt-dlp exit code {sub_rc} (continuing with media) ---")
+                ("log", task, _no_subtitles(
+                    task, _("failed (rc={code})", code=sub_rc),
+                    f"--- Subtitle phase: yt-dlp exit code {sub_rc} (continuing with media) ---"))
             )
         else:
             self._subtitle_status(task, _("completed (no files written)"), run_generation)
-            app.download_events.put(("log", task, "--- Subtitle phase: completed without writing files ---"))
+            app.download_events.put(("log", task, _no_subtitles(
+                task, _("completed (no files written)"),
+                "--- Subtitle phase: completed without writing files ---")))
         return False
 
     def _run_caption_only_task(self, task: "VideoDownloadTask", run_generation: int | None = None) -> None:
@@ -3707,7 +3724,7 @@ class DownloadService:
             except (OSError, RuntimeError, _convert.ConvertError) as e:
                 failures.append(f"{fmt_lower}: {e}")
                 app.download_events.put(
-                    ("log", task, f"Caption conversion to {fmt_lower} failed: {e}")
+                    ("log", task, for_details(f"Caption conversion to {fmt_lower} failed: {e}"))
                 )
 
         # The conversion loop above can be slow (rolling-caption dedupe plus a
@@ -3733,9 +3750,9 @@ class DownloadService:
 
         if skipped:
             app.download_events.put((
-                "log", task,
-                "Skipped for the caption-only shortcut (need a full "
-                "transcription run to produce these): " + ", ".join(skipped),
+                "log", task, for_person(
+                    "Skipped for the caption-only shortcut (need a full "
+                    "transcription run to produce these): " + ", ".join(skipped), problem=True),
             ))
 
         if failures:
@@ -3763,8 +3780,9 @@ class DownloadService:
         )
         app.download_events.put((
             "log", task,
-            "--- Caption-only phase: wrote "
-            + ", ".join(os.path.basename(w) for w in written) + " ---",
+            for_person(_("Saved {name}", name=", ".join(os.path.basename(w) for w in written)),
+                       detail="--- Caption-only phase: wrote "
+                              + ", ".join(os.path.basename(w) for w in written) + " ---"),
         ))
         self._post_terminal(
             "done_full", task, {"status": "finished", "saved_path": written[0]}, run_generation,
@@ -3965,8 +3983,8 @@ class DownloadService:
                 if number and number != preferred:
                     app.download_events.put((
                         "log", task,
-                        f"--- {plain} is already in the folder; saving this download as "
-                        f"{os.path.basename(items[0].final)} ---",
+                        for_details(f"--- {plain} is already in the folder; saving this download as "
+                                    f"{os.path.basename(items[0].final)} ---"),
                     ))
                 for item in items:
                     k = download_guard.stem_key(item)
@@ -4192,7 +4210,7 @@ class DownloadService:
                     if is_final or not saved_is_final:
                         saved_path = path
                         saved_is_final = saved_is_final or is_final
-                app.download_events.put(("log", task, line))
+                app.download_events.put(("log", task, for_details(line)))  # yt-dlp's own output
 
         return_code = proc.wait()
         if task.process is proc:
@@ -4223,7 +4241,8 @@ class DownloadService:
                 # Leave it alone and make a retry pick a free destination.
                 if os.path.lexists(convert_open):
                     app.download_events.put((
-                        "log", task, f"Audio conversion stopped. Check this unverified file: {convert_open}",
+                        "log", task, for_person(
+                            f"Audio conversion stopped. Check this unverified file: {convert_open}", problem=True),
                     ))
                 _drop_path(created, convert_open)
                 resumed_paths.discard(download_guard.norm(convert_open))
@@ -4284,9 +4303,9 @@ class DownloadService:
         cookies_configured = configured and not skipped_cookies
         if skipped_cookies:
             app.download_events.put((
-                "log", task,
-                f"Log-in cookies from {cookie_setting.strip()} are skipped: they could not be "
-                "read earlier in this session.",
+                "log", task, for_person(
+                    f"Log-in cookies from {cookie_setting.strip()} are skipped: they could not be "
+                    "read earlier in this session."),
             ))
 
         return_code, last_error_line, last_line, saved_path, _ = (
@@ -4547,7 +4566,9 @@ class DownloadService:
                     task.end_time = _time.time()
                 except AttributeError:
                     pass
-            app.log(payload)
+            app.log(for_person(
+                about_file(getattr(task, "title", "") or "", str(payload)), detail=str(payload), problem=True,
+            ) if task.status == "error" else for_details(str(payload)))
             # Close the history row too: left "running" it read
             # "interrupted" on the next launch, with no error text.
             paths = (output_paths or []) if task.status == "error" else []
@@ -4703,7 +4724,7 @@ class DownloadService:
             pass
         _forget_claims(task)
         for leftover in removed:
-            self.app.download_events.put(("log", task, f"Removed partial file: {leftover}"))
+            self.app.download_events.put(("log", task, for_details(f"Removed partial file: {leftover}")))
         return removed
 
     def cancel_stopped(self, task: "VideoDownloadTask") -> None:
@@ -4939,18 +4960,18 @@ class DownloadService:
             if not recovered or recovered != saved_path:
                 if recovered:
                     if not saved_path or os.path.basename(recovered) != os.path.basename(saved_path):
-                        app.log(f"(recovered downloaded file: {os.path.basename(recovered)})")
+                        app.log(for_details(f"(recovered downloaded file: {os.path.basename(recovered)})"))
                     saved_path = recovered
                 else:
                     notice = (
                         _("The downloaded file could not be identified in the folder.")
                         if ambiguous else _("The download finished, but the output file could not be found.")
                     )
-                    app.log(notice)
+                    app.log(for_person(notice, problem=True))
                     chain_error = plain(notice)
                     if getattr(task, "make_subbed_video", False):
                         video_notice = _("No subtitled video was made.")
-                        app.log(video_notice)
+                        app.log(for_person(video_notice, problem=True))
                         chain_error += " " + plain(video_notice)
                     status = task.status = "error"
                     task.saved_path = None
@@ -5024,10 +5045,10 @@ class DownloadService:
                 paths, error=chain_error,
             )
         if not chain_settled and status == "finished" and saved_path:
-            app.log(
-                f"✓ Downloaded: {os.path.basename(saved_path)} "
-                f"({size_str}) → {os.path.dirname(saved_path) or '.'}"
-            )
+            app.log(for_person(
+                _("Downloaded: {name}", name=os.path.basename(saved_path)),
+                detail=f"✓ Downloaded: {os.path.basename(saved_path)} "
+                       f"({size_str}) → {os.path.dirname(saved_path) or '.'}"))
             if not speech_requested and getattr(app, "chime_on_complete_var", None) is not None:
                 try:
                     if app.chime_on_complete_var.get():
@@ -5035,7 +5056,7 @@ class DownloadService:
                 except Exception:  # noqa: BLE001
                     pass
             if task.status == "transcribing":
-                app.log(f"-> Now transcribing: {os.path.basename(saved_path)}")
+                app.log(for_details(f"-> Now transcribing: {os.path.basename(saved_path)}"))
             elif not speech_requested:
                 desktop_alert.download_done(app, saved_path)
         if chain_report:

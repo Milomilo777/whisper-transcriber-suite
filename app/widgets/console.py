@@ -1,9 +1,9 @@
-"""The Text widget at the bottom of the App (the log feed)."""
+"""The Text widget with the full log, behind "Show details" (app.widgets.status_bar)."""
 from __future__ import annotations
 
-import re
 import sys
 import tkinter as tk
+from app.domain.log_line import LogLine, reads_like_error
 from app.i18n import _, pgettext, plain
 from app.theme import tokens
 
@@ -15,20 +15,6 @@ _DARK = {"bg": tokens.DARK["console_bg"], "fg": tokens.DARK["console_fg"],
          "error_fg": tokens.DARK["console_error_fg"]}
 _LIGHT = {"bg": tokens.LIGHT["console_bg"], "fg": tokens.LIGHT["console_fg"],
           "error_fg": tokens.LIGHT["console_error_fg"]}
-
-# Every existing failure-path self.log(...) call in the app already
-# reads "Could not ...", "... failed", or "... error" (checked against
-# the real call sites, not guessed). Matched as whole words, not a bare
-# substring: self.log(...) calls routinely interpolate a user's own
-# filename into an otherwise-routine success line (e.g. "Saved
-# {otr_path}"), and a bare "fail"/"error" substring would wrongly light
-# up a line just because someone's file was named e.g.
-# "my_failsafe_video.mp4" or "errorlog_notes.srt".
-_ERROR_PATTERN = re.compile(r"could not|\bfailed\b|\berror\b", re.IGNORECASE)
-
-
-def _is_error_line(msg: str) -> bool:
-    return _ERROR_PATTERN.search(msg) is not None
 
 
 def build_console(parent: tk.Misc, height: int = 8, theme: str = "dark") -> tk.Text:
@@ -63,15 +49,14 @@ def apply_console_theme(txt: tk.Text, theme_name: str) -> None:
 
 
 def insert_log_line(txt: tk.Text, msg: str) -> None:
-    """Append msg + a newline, highlighting likely failures in red.
+    """Append msg + a newline, highlighting failures in red.
 
-    Scanning every log line for a handful of keywords is the whole
-    trick: it needs no cooperation from any of the dozens of existing
-    self.log(...) call sites across the app, which just pass plain
-    strings and were never going to be rewritten to carry a level.
+    A message its call site marked as a problem, or one that reads like a
+    failure (``reads_like_error``): most call sites pass plain strings.
     """
-    tag = ("error",) if _is_error_line(msg) else ()
-    txt.insert("end", msg + "\n", tag)
+    problem = isinstance(msg, LogLine) and msg.kind == "problem"
+    shown = msg.shown if isinstance(msg, LogLine) else msg
+    txt.insert("end", shown + "\n", ("error",) if problem or reads_like_error(shown) else ())
     txt.see("end")
 
 

@@ -56,6 +56,7 @@ from app.domain.cookies import (
     cookie_browser_value,
 )
 from app import i18n, rtl_layout
+from app.domain.log_line import for_details, for_person
 from app.dpi import fit_size, place_over, px, scaled, work_area
 from app.widgets.grab import take_grab_over
 from app.i18n import N_, _, ngettext, pgettext, translate
@@ -2687,7 +2688,7 @@ class AdvancedDialog(tk.Toplevel):
         if entry is None:
             return
         if self._model_downloaded(slug):
-            self.app.log("That model is already downloaded.")
+            self.app.log(for_person(_("Already downloaded."), detail="That model is already downloaded."))
             return
         # Save every visible choice together, including a pending switch
         # away from a cloud engine. A failed save leaves Advanced open.
@@ -2824,7 +2825,7 @@ class AdvancedDialog(tk.Toplevel):
                 # so rewriting cfg alone leaves it serving the previous model.
                 _model_changed = True
             else:
-                self.app.log(f"Unknown model slug {new_slug!r}; keeping current model.")
+                self.app.log(for_person(f"Unknown model slug {new_slug!r}; keeping current model.", problem=True))
         at_open = getattr(self, "_switches_at_open", {})
         for key, var in (
             ("telemetry_opt_in", self._telemetry_opt_in),
@@ -2894,7 +2895,7 @@ class AdvancedDialog(tk.Toplevel):
             cfg.clear()
             cfg.update(before)
             logger.exception("Failed to save settings")
-            self.app.log(f"Failed to save settings: {e}")
+            self.app.log(for_details(f"Failed to save settings: {e}"))  # the box below says it
             from tkinter import messagebox
             messagebox.showerror(
                 _("Settings not saved"),
@@ -2914,16 +2915,16 @@ class AdvancedDialog(tk.Toplevel):
             sync_offline()
         if download and offline.flag_from(cfg):
             download = False
-            self.app.log(offline.message("downloading the model"))
+            self.app.log(for_person(offline.message("downloading the model"), problem=True))
         from app.dialogs.transcript_viewer import refresh_ai_status
         refresh_ai_status(self.app)
         if turned_stats_off:
             forget_install_id(cfg, revoked_install_id=revoked_install_id)
         if _model_changed and not download:
-            self.app.log(
+            self.app.log(for_person(
                 f"Whisper model changed to {new_slug}. The new model "
                 "will download on the next transcription."
-            )
+            ))
         # A model or engine change needs a fresh worker: the live worker
         # snapshots transcribe_backend and loads the model once at spawn, so
         # rewriting cfg alone keeps the old engine / model running until the
@@ -2956,10 +2957,10 @@ class AdvancedDialog(tk.Toplevel):
                 except Exception as e:  # noqa: BLE001
                     self.app.log(f"Could not restart the transcription worker: {e}")
                 if _backend_changed:
-                    self.app.log(
+                    self.app.log(for_person(
                         f"{what}. The new engine will be used on the next "
                         "transcription."
-                    )
+                    ))
             else:
                 try:
                     self.app.transcription_service.restart_when_idle()
@@ -2969,10 +2970,10 @@ class AdvancedDialog(tk.Toplevel):
                         "The change applies after the app is restarted."
                     )
                 else:
-                    self.app.log(
+                    self.app.log(for_person(
                         f"{what}; the current worker keeps running its active job "
                         "and is replaced once it's free."
-                    )
+                    ))
         else:
             # These engines cache their options at load. Let active work finish
             # but retire the old instance before handing it another recording.
@@ -3078,7 +3079,7 @@ class AdvancedDialog(tk.Toplevel):
         try:
             from app.widgets.hardware_wizard import HardwareWizard
         except Exception as e:  # noqa: BLE001
-            self.app.log(f"Hardware wizard unavailable: {e}")
+            self.app.log(for_person(f"Hardware wizard unavailable: {e}", problem=True))
             return
         try:
             HardwareWizard(self, app=self.app)
@@ -3128,10 +3129,10 @@ class AdvancedDialog(tk.Toplevel):
         self._hallucination_detect.set(bool(preset["hallucination_detect_enabled"]))
         self._sync_vad_controls_state()
         self._sync_denoise_level_state()
-        self.app.log(
+        self.app.log(for_person(
             "Applied the noisy-audio preset: VAD threshold raised, denoise "
             "set to 'medium', hallucination flagging on."
-        )
+        ))
 
     def _on_denoise_level_changed(self, *_args: object) -> None:
         """Show the label of the stored strength whenever it changes (a preset
@@ -3177,11 +3178,11 @@ class AdvancedDialog(tk.Toplevel):
                 return
             try:
                 if not _llm.runtime_available():
-                    self.app.log_threadsafe(_llm.runtime_availability_reason())
+                    self.app.log_threadsafe(for_person(_llm.runtime_availability_reason(), problem=True))
                     return
-                self.app.log_threadsafe("Downloading Qwen2.5-1.5B LLM model (~1 GB)…")
+                self.app.log_threadsafe(for_person("Downloading Qwen2.5-1.5B LLM model (~1 GB)…"))
                 path = _llm.download_default_model(log=self.app.log_threadsafe)
-                self.app.log_threadsafe(f"LLM model ready at {path}")
+                self.app.log_threadsafe(for_person(f"LLM model ready at {path}"))
             except Exception as e:  # noqa: BLE001
                 logger.exception("LLM model download failed")
                 self.app.log_threadsafe(f"LLM model download failed: {e}")
@@ -3199,7 +3200,7 @@ class AdvancedDialog(tk.Toplevel):
         try:
             from core.backends import whisper_cpp as _wc
         except Exception as e:  # noqa: BLE001
-            self.app.log(f"whisper.cpp backend unavailable: {e}")
+            self.app.log(for_person(f"whisper.cpp backend unavailable: {e}", problem=True))
             return
 
         def _refresh() -> None:
@@ -3217,9 +3218,9 @@ class AdvancedDialog(tk.Toplevel):
 
         def _worker() -> None:
             try:
-                self.app.log_threadsafe("Downloading whisper.cpp model (~1.1 GB)…")
+                self.app.log_threadsafe(for_person("Downloading whisper.cpp model (~1.1 GB)…"))
                 path = _wc.download_default_model(dest=dest, log=self.app.log_threadsafe)
-                self.app.log_threadsafe(f"whisper.cpp model ready at {path}")
+                self.app.log_threadsafe(for_person(f"whisper.cpp model ready at {path}"))
             except Exception as e:  # noqa: BLE001
                 logger.exception("whisper.cpp model download failed")
                 self.app.log_threadsafe(f"whisper.cpp model download failed: {e}")
@@ -3251,7 +3252,7 @@ class AdvancedDialog(tk.Toplevel):
 
                 backend = NvidiaAsrBackend(config=options)
                 if backend.load(status_cb=self.app.log_threadsafe):
-                    self.app.log_threadsafe("NVIDIA Parakeet is ready.")
+                    self.app.log_threadsafe(for_person("NVIDIA Parakeet is ready."))
                 else:
                     self.app.log_threadsafe(
                         f"NVIDIA Parakeet preparation failed: {backend.get_error()}"
@@ -3299,7 +3300,7 @@ class AdvancedDialog(tk.Toplevel):
                 english = f"FAILED — Key check failed: {e}"
                 text = _("FAILED — Key check failed: {error}", error=e)
             self.app.post_to_main(lambda: _set_result(text))
-            self.app.log_threadsafe(f"Cloud STT key test: {english}")
+            self.app.log_threadsafe(for_details(f"Cloud STT key test: {english}"))  # shown beside the button
 
         from core._threads import safe_thread
         safe_thread(_worker, name="cloud-stt-key-test")

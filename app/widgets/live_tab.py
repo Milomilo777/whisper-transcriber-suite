@@ -36,6 +36,7 @@ from typing import Any, Callable
 from app import mac_permissions
 from app.dialogs import viewer_exports
 from app.dialogs.mac_permission import show_mic_notice
+from app.domain.log_line import for_person
 from app.dpi import scaled
 from app.i18n import N_, _, ngettext, pgettext, plain, translate
 from app.model_text import localize_size_text
@@ -766,7 +767,7 @@ class _InterruptedRecordings:
             elif destination is None:
                 self.app._open_folder(str(path))
             else:
-                self.app.log(_("Saved {name}", name=str(path)))
+                self.app.log(for_person(_("Saved {name}", name=str(path))))
                 # A large copy may finish after the user picked other
                 # media. A watched folder already queues its own files.
                 if (not confirmed_watch and not _exit_in_progress(self.app)
@@ -1515,7 +1516,7 @@ def _check_main_engine(app: Any, language: str | None) -> None:
             if language and language != fixed:
                 raise RuntimeError(notice)
             if not language:
-                app.post_to_main(lambda: app.log(notice))
+                app.post_to_main(lambda: app.log(for_person(notice)))
 
 
 def _check_main_fallback(
@@ -1577,9 +1578,9 @@ def _prepare_live_model(app: Any, language: str | None) -> str | None:
     model_cfg = _lm.live_model_config(app.app_config, slug)
     if model_cfg is None:
         _check_main_fallback(app, language, slug)
-        app.post_to_main(lambda: app.log(
-            f"Live: unknown model '{slug}'; using the Transcribe tab's model."
-        ))
+        app.post_to_main(lambda: app.log(for_person(
+            f"Live: unknown model '{slug}'; using the Transcribe tab's model.", problem=True
+        )))
         return None
     if not _lm.is_downloaded(model_cfg):
         startup = getattr(app, "_live_startup", None)
@@ -1865,7 +1866,7 @@ def _hold_session(app: Any, session: Any) -> None:
     held.append((session, len(getattr(app, "live_lines", []) or [])))
     where = str(getattr(session, "work_dir", ""))
     if getattr(session, "cleared_unsaved_text", False):
-        app.log(_("You can recover the cleared live text and session audio here.\n{folder}", folder=where))
+        app.log(for_person(_("You can recover the cleared live text and session audio here.\n{folder}", folder=where)))
         return
     logger.info("Live session files kept until the transcript is saved: %s", where)
     app.log(f"Live: the session text and audio stay in {where} until the transcript is saved")
@@ -2497,7 +2498,7 @@ def _save(app: Any) -> bool:
     if getattr(app, "live_lines", None) is lines:
         app._live_saved_count = max(getattr(app, "_live_saved_count", 0), count)
     _note_saved_path(app, path)
-    app.log(f"Live transcript saved to {path}")
+    app.log(for_person(_("Saved {name}", name=str(path)), detail=f"Live transcript saved to {path}"))
     _release_saved(app)
     return True
 

@@ -18,6 +18,7 @@ import time
 from typing import Any
 
 from app import desktop_alert
+from app.domain.log_line import for_details, for_person
 from app.domain.task_outputs import task_output_with_ext
 from app.i18n import _
 from core import burn_subs
@@ -83,7 +84,7 @@ def refuse_without_video(app: Any, dl: Any, media: str) -> str:
     if not has_no_video(media):
         return ""
     dl.status = "error"
-    app.log(f"Subtitled video not made: {NO_VIDEO_ERROR} The downloaded file is kept.")
+    app.log(for_person(f"Subtitled video not made: {NO_VIDEO_ERROR} The downloaded file is kept.", problem=True))
     return NO_VIDEO_ERROR
 
 
@@ -181,7 +182,7 @@ def start_burn(app: Any, dl: Any, srt_path: str, *, audio_track: int | None = No
     try:
         dl.status = "burning"
         dl.burn_progress = 0.0
-        app.log(f"-> Burning subtitles into {os.path.basename(out_path)}")
+        app.log(for_details(f"-> Burning subtitles into {os.path.basename(out_path)}"))
         app.refresh_download_queue()
         safe_thread(_worker, name="burn-subs-chain")
     except Exception as e:  # noqa: BLE001 - the placeholder must not outlive a burn that never ran
@@ -242,12 +243,14 @@ def end_chain(
         dl.end_time = time.time()  # the Time column ran through the transcription and the burn: stop it here
     if status == "finished":
         dl.progress = 100
-        app.log(f"✓ Subtitled video: {burned}")
+        app.log(for_person(_("Saved {name}", name=os.path.basename(burned or "")),
+                           detail=f"✓ Subtitled video: {burned}"))
         desktop_alert.burn_done(app, burned)
     elif status == "cancelled":
-        app.log(f"Subtitled video cancelled: {os.path.basename(media or '')} and its transcript are kept.")
+        app.log(for_person(f"Subtitled video cancelled: {os.path.basename(media or '')} and its transcript are kept."))
     else:
-        app.log(f"Subtitled video not made: {error} The downloaded file and any transcript are kept.")
+        app.log(for_person(f"Subtitled video not made: {error} The downloaded file and any transcript are kept.",
+                           problem=True))
         desktop_alert.chain_failed(app, dl, error)
     if getattr(app, "__dict__", {}).get("_star_longest"):
         app._star_queue_end(successful=dl.status == "finished")

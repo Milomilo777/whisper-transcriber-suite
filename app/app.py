@@ -37,6 +37,14 @@ from app.dialogs.transcript_viewer import confirm_unsaved_before_exit as confirm
 from app.dialogs.transcript_viewer import dirty_viewers as _dirty_viewers_now
 from app.dialogs.transcript_viewer import open_viewer as _open_transcript_viewer
 from app.dialogs.transcript_viewer import open_result_subtitle
+from app.domain.log_line import (
+    LogLine,
+    about_file,
+    for_details,
+    for_person,
+    settings_not_saved,
+    to_person,
+)
 from app.domain.task_outputs import (
     check_output_folders_writable,
     is_sidecar_json,
@@ -63,6 +71,7 @@ from app.dialogs.statistics import show_statistics as _show_stats
 from app.dpi import place_over, px, remember_scale, scaled_size, work_area
 from app.dpi import scaled as dpi_scaled
 from app.widgets.console import apply_console_theme, build_console, insert_log_line
+from app.widgets.status_bar import StatusBar, build_status_bar
 from app.widgets.disclosure import Disclosure
 from app.widgets.error_dialog import show_error
 from app.widgets.wrap_row import WrapRow
@@ -437,7 +446,7 @@ def _model_still_ready(app: App, selection: tuple[str, str]) -> bool:
     current = _model_selection(app)
     if selection != current:
         changed = 0 if selection[0] != current[0] else 1
-        app.log(f"{_('Cancelled.')} {selection[changed]} → {current[changed]}")
+        app.log(for_person(f"{_('Cancelled.')} {selection[changed]} → {current[changed]}", problem=True))
         return False
     return True
 
@@ -872,10 +881,17 @@ class _OpenedPaths(NamedTuple):
     messages: list[str]
 
 
+def _model_did_not_load(name: str, log_text: str) -> LogLine:
+    """The line for a file nobody was watching over (after a download, a watched folder)."""
+    return for_person(
+        about_file(name, _("The transcription engine or model could not start; try the file again.")),
+        detail=log_text, problem=True)
+
+
 def _report_unreadable(app: Any, paths: list[str]) -> None:
     if paths:
         names = ", ".join(os.path.basename(p) or p for p in paths[:5])
-        app.log(f"Not queued, could not read: {names}")
+        app.log(for_details(f"Not queued, could not read: {names}"))
         show_error(app, _("Cannot transcribe these files"),
                    _("Could not check the files or folders.") + "\n" + names,
                    detail="\n".join(paths))
@@ -1347,10 +1363,10 @@ def _finish_viewer_exports(app: Any) -> None:
             except tk.TclError:
                 pass
     if left:
-        app.log(
+        app.log(for_details(
             "Closed before these exports were rebuilt; they keep the old text: "
             + ", ".join(os.path.basename(p) for p in left)
-        )
+        ))
         _warn_exports_not_updated(app, left)
 
 
@@ -1576,8 +1592,10 @@ class App(tk.Tk):
     # Set by tabs.build_download_tab — toggles the series checkbox.
     # Signature: (visible: bool) -> None
     _smtv_series_toggle: Any
-    # Console widget (built by app.widgets.console.build_console)
+    # Console widget (built by app.widgets.console.build_console), behind the
+    # status bar's "Show details"
     txt: "tk.Text"
+    status_bar: "StatusBar"
     # Optional history DB; None when SQLite init fails
     history: "HistoryDB | None"
     # Last-result card on the Transcribe tab
@@ -1826,7 +1844,13 @@ class App(tk.Tk):
         # tabs are mirrored one by one at the end of _build_tabs (the root is never).
         rtl_layout.install_window_hook(self)
         self._build_tabs()
-        self.txt = build_console(self, theme=_resolve_theme(self.theme_var.get()))
+        # Packed first at the bottom, so a short window takes the room from the tab.
+        self.status_bar = build_status_bar(
+            self, details_open=bool(self.app_config.get("log_details_open", False)),
+            on_details=self._save_log_details_pref,
+        )
+        self.status_bar.pack(side="bottom", fill="x", before=self.nb)
+        self.txt = build_console(self.status_bar.body, theme=_resolve_theme(self.theme_var.get()))
         self._refresh_offline_status()
 
         # Wire global keyboard shortcuts now that the widgets exist:
@@ -2047,7 +2071,7 @@ class App(tk.Tk):
             save_config(candidate)
         except Exception as e:  # noqa: BLE001
             logger.exception("Failed to save the quick start choices")
-            self.log(f"Could not save the quick start choices: {e}")
+            self.log(settings_not_saved(e, f"Could not save the quick start choices: {e}"))
             if choice is not None:
                 return False
         else:
@@ -2124,7 +2148,7 @@ class App(tk.Tk):
 
             def _hub_picked(path: str) -> None:
                 self._hub_setup_open = False
-                self.log(f"Model hub folder set to: {path}")
+                self.log(for_details(f"Model hub folder set to: {path}"))
                 try:
                     self.app_config = load_config()
                 except Exception:  # noqa: BLE001
@@ -2388,7 +2412,8 @@ class App(tk.Tk):
         from app.dialogs.transcript_viewer import can_burn_subtitle
         if not can_burn_subtitle(self, srt_path):
             return
-        self.log(f"Burning subtitles into {os.path.basename(out_path)}...")
+        self.log(for_person(about_file(out_path, pgettext("task status", "adding subtitles")),
+                            detail=f"Burning subtitles into {os.path.basename(out_path)}..."))
         audio_track = getattr(task, "audio_track", None)
 
         def worker() -> None:
@@ -2419,7 +2444,8 @@ class App(tk.Tk):
         safe_thread(worker, name="burn-subs")
 
     def _burn_subs_done(self, out_path: str) -> None:
-        self.log(f"✓ Burned subtitles → {out_path}")
+        self.log(for_person(_("Saved {name}", name=os.path.basename(out_path)),
+                            detail=f"✓ Burned subtitles → {out_path}"))
         if getattr(self, "chime_on_complete_var", None) is not None:
             try:
                 if self.chime_on_complete_var.get():
@@ -2430,7 +2456,7 @@ class App(tk.Tk):
         self._open_folder(os.path.dirname(out_path) or ".", select=out_path)
 
     def _burn_subs_failed(self, msg: str) -> None:
-        self.log(f"Burn-subs failed: {msg}")
+        self.log(for_details(f"Burn-subs failed: {msg}"))
         messagebox.showerror(_("Burn subtitles failed"), msg, parent=self)
 
     def _open_transcript_viewer_picker(self) -> None:
@@ -2569,7 +2595,7 @@ class App(tk.Tk):
             save_config(self.app_config)
         except Exception as e:  # noqa: BLE001
             logger.exception("Failed to persist cleared recent-files list")
-            self.log(f"Could not save cleared recent list: {e}")
+            self.log(settings_not_saved(e, f"Could not save cleared recent list: {e}"))
 
     def _save_download_rate_limit(self) -> None:
         """Apply the Download tab speed preference only after strict validation."""
@@ -2587,7 +2613,7 @@ class App(tk.Tk):
             save_config(self.app_config)
         except Exception as e:
             logger.exception("Failed to save the Download tab preferences")
-            self.log(f"Could not save preference: {e}")
+            self.log(settings_not_saved(e))
 
     def _save_chime_pref(self) -> None:
         self.app_config["chime_on_complete"] = bool(self.chime_on_complete_var.get())
@@ -2595,7 +2621,7 @@ class App(tk.Tk):
             save_config(self.app_config)
         except Exception as e:
             logger.exception("Failed to save chime preference")
-            self.log(f"Could not save preference: {e}")
+            self.log(settings_not_saved(e))
 
     def _save_telemetry_pref(self) -> None:
         """Help → Usage statistics: store the choice like the Advanced checkbox does."""
@@ -2619,7 +2645,7 @@ class App(tk.Tk):
         except Exception as e:
             logger.exception("Failed to save the usage-statistics choice")
             self.telemetry_opt_in_var.set(bool(self.app_config.get("telemetry_opt_in", distribution.telemetry_default())))
-            self.log(f"Could not save preference: {e}")
+            self.log(settings_not_saved(e))
         else:
             self.log("Usage statistics: on." if on else "Usage statistics: off (nothing is sent).")
         App._sync_report_menu(self)
@@ -2664,7 +2690,7 @@ class App(tk.Tk):
                 "Could not save the Work offline choice ({error}); a transcription "
                 "that starts a new worker follows the old setting.", error=e,
             )
-            self.log(text)
+            self.log(for_person(text, problem=True))
             notify(self, text, "warning")
         if on:
             self.log(
@@ -2740,7 +2766,9 @@ class App(tk.Tk):
 
             serving = running_backend()
             if serving != normalise_engine(self.app_config.get("transcribe_backend")):
-                self.log(f"Web access still uses {serving}. Restart web access to use the new engine.")
+                self.log(for_person(
+                    f"Web access still uses {serving}. Restart web access to use the new engine.",
+                    problem=True))
         win = _inst_attr(self, "_network_log_window")
         if win is not None:
             win.refresh()
@@ -3034,7 +3062,8 @@ class App(tk.Tk):
             )
             return
 
-        self.log(f"Converted {os.path.basename(in_path)} -> {out_path}")
+        self.log(for_person(_("Saved {name}", name=os.path.basename(out_path)),
+                            detail=f"Converted {os.path.basename(in_path)} -> {out_path}"))
         if messagebox.askyesno(
             _("Convert transcript"),
             _("Wrote:\n{path}\n\nReveal it in Finder?", path=out_path) if shortcuts.is_mac()
@@ -3044,7 +3073,8 @@ class App(tk.Tk):
             try:
                 _open_folder_helper(os.path.dirname(out_path) or ".", select=out_path)
             except Exception as e:  # noqa: BLE001
-                self.log(f"Could not open output folder: {e}")
+                self.log(for_person(_("Could not open: {folder}", folder=os.path.dirname(out_path) or "."),
+                                    detail=f"Could not open output folder: {e}", problem=True))
 
     # Shown first in the Convert-transcript format picker, ahead of the
     # rest of core.convert.CONVERT_TARGETS (alphabetical) — these four are
@@ -3171,7 +3201,7 @@ class App(tk.Tk):
             save_config(self.app_config)
         except Exception as e:  # noqa: BLE001
             logger.exception("Failed to save theme preference")
-            self.log(f"Could not save theme setting: {e}")
+            self.log(settings_not_saved(e, f"Could not save theme setting: {e}"))
 
     def _install_quit_handler(self) -> None:
         """macOS: send Cmd+Q, the app-menu Quit and the Dock Quit through the
@@ -3575,7 +3605,7 @@ class App(tk.Tk):
             # lock), they need to know — otherwise their choice
             # silently reverts on the next launch.
             logger.exception("Failed to save auto-transcribe preference")
-            self.log(f"Could not save preference: {e}")
+            self.log(settings_not_saved(e))
         self.update_caption_shortcut_state()  # its offer shows only while the box is ticked
 
     def _on_download_cookies_selected(self) -> None:
@@ -3626,7 +3656,7 @@ class App(tk.Tk):
             save_config(self.app_config)
         except Exception as e:  # noqa: BLE001
             logger.exception("Failed to save cookies-from-browser preference")
-            self.log(f"Could not save preference: {e}")
+            self.log(settings_not_saved(e))
         self.log(
             f"Downloads now use log-in cookies from {value}." if value
             else "Downloads no longer use browser log-in cookies."
@@ -3746,7 +3776,7 @@ class App(tk.Tk):
             save_config(self.app_config)
         except Exception as e:
             logger.exception("Failed to save transcribe preferences")
-            self.log(f"Could not save preferences: {e}")
+            self.log(settings_not_saved(e, f"Could not save preferences: {e}"))
 
     def _on_transcribe_language_changed(self) -> None:
         """The Language picker: save as any option does, then resolve the Accuracy level
@@ -3844,7 +3874,7 @@ class App(tk.Tk):
                 _save_selection(self.app_config, **changes)
             except Exception as e:  # noqa: BLE001
                 logger.exception("Failed to save engine selection")
-                self.log(f"Could not save engine selection: {e}")
+                self.log(settings_not_saved(e, f"Could not save engine selection: {e}"))
                 evar.set(_eng.VALUE_TO_LABEL.get(old or _eng.FALLBACK_ENGINE, evar.get()))
                 self._refresh_engine_picker_labels()
                 return
@@ -4152,7 +4182,7 @@ class App(tk.Tk):
             return
         entry = catalog_resolve_entry(self.app_config, new_slug)
         if entry is None:
-            self.log(f"Unknown model slug {new_slug!r}; keeping current model.")
+            self.log(for_person(f"Unknown model slug {new_slug!r}; keeping current model.", problem=True))
             return
         # stop_all() below is a hard stop: never kill a running transcription
         # without asking (the engine picker already asked; this one did not).
@@ -4164,7 +4194,7 @@ class App(tk.Tk):
             _save_selection(self.app_config, whisper_model=new_slug, model=entry, model_path="")
         except Exception as e:  # noqa: BLE001
             logger.exception("Failed to save model selection")
-            self.log(f"Could not save model selection: {e}")
+            self.log(settings_not_saved(e, f"Could not save model selection: {e}"))
             mvar.set(next((label for label, slug in label_to_slug.items() if slug == old_slug), mvar.get()))
             return
         App._dismiss_low_memory_warning(self)
@@ -4779,7 +4809,7 @@ class App(tk.Tk):
             self.format_status_var.set(
                 _("Could not install the YouTube helper: {error}",
                   error="No worker thread was available."))
-            self.log("YouTube helper (Deno) install could not start; try again.")
+            self.log(for_details("YouTube helper (Deno) install could not start; try again."))
 
     def _js_runtime_install_done(self, path: str, error: str) -> None:
         self._js_runtime_installing = False
@@ -4791,7 +4821,7 @@ class App(tk.Tk):
                 pass
         if error:
             self.format_status_var.set(_("Could not install the YouTube helper: {error}", error=error))
-            self.log(f"YouTube helper (Deno) install failed: {error}")
+            self.log(for_details(f"YouTube helper (Deno) install failed: {error}"))
             return
         self.log(f"YouTube helper installed: {path}")
         self.update_js_runtime_prompt()
@@ -4901,12 +4931,14 @@ class App(tk.Tk):
         # could desync the app-global flag from real worker state (P2-30).
         # The log keeps the message as it is; the status bar gets a short plain line, and
         # engine diagnostics leave it unchanged.
-        from app.domain.status_line import status_line
+        from app.domain.status_line import status_line, tells_a_problem
 
         line = status_line(msg)
         if line is not None:
             self.status_var.set(line)
-        self.log(msg)
+        # The row and the Transcribe tab show the progress; only an engine message about
+        # something that went wrong is told.
+        self.log(for_person(line, detail=msg, problem=True) if line and tells_a_problem(msg) else for_details(msg))
 
     # R3: device badge --------------------------------------------------------
     def register_device_badge_label(self, label: "ttk.Label", tier_label: str = "") -> None:
@@ -5045,9 +5077,11 @@ class App(tk.Tk):
                 "Open Advanced > Re-detect hardware: it shows the exact reason "
                 "and can install the missing NVIDIA library."
             )
-        self.log(msg.replace("\n\n", " "))
+        logged = msg.replace("\n\n", " ")
         if not dialog:
+            self.log(for_person(_("GPU unavailable, using CPU (slower)"), detail=logged, problem=True))
             return
+        self.log(for_details(logged))
         try:
             messagebox.showwarning(_("Running on CPU (slower)"), msg, parent=self)
         except Exception:  # noqa: BLE001
@@ -5100,7 +5134,7 @@ class App(tk.Tk):
             # spawns on the first transcribe via
             # ``ensure_worker_ready``, which puts up its own modal.
             # Just log that the bytes are ready.
-            self.log("Model downloaded.")
+            self.log(for_person("Model downloaded."))
             # The Transcribe tab's "Model not downloaded yet" / "Downloads
             # automatically on first use" lines were computed before the
             # download; recompute them now.
@@ -5111,7 +5145,7 @@ class App(tk.Tk):
         self.model_ready = False
         self.status_var.set(_("Model is required"))
         if mandatory:
-            self.log("Model setup was cancelled or failed.")
+            self.log(for_details("Model setup was cancelled or failed."))
         return False
 
     # On-demand optional dependencies (slim build) ---------------------------
@@ -5129,8 +5163,8 @@ class App(tk.Tk):
         if optional_deps.is_available(feature):
             return True
         if not optional_deps.can_install():
-            self.log(f"{friendly}: not included in this app -- continuing without it. "
-                     + optional_deps.FROZEN_INSTALL_MESSAGE)
+            self.log(for_person(f"{friendly}: not included in this app -- continuing without it. "
+                                + optional_deps.FROZEN_INSTALL_MESSAGE, problem=True))
             return False
         # ``friendly`` is an English msgid (N_ at the call); the log lines keep it English.
         name = translate(friendly)
@@ -5186,7 +5220,7 @@ class App(tk.Tk):
             # self.log writes the Tk text widget directly; this runs off
             # the main thread, so marshal every line through post_to_main.
             def _safe_log(line: str) -> None:
-                self.post_to_main(lambda: self.log(line))
+                self.post_to_main(lambda: self.log(for_details(line)))
             try:
                 state["ok"] = optional_deps.install(
                     feature, log_cb=_safe_log, cancel_event=cancel_event
@@ -5281,10 +5315,11 @@ class App(tk.Tk):
                 from core.integrations import smtv as smtv_mod
                 self.pending_link_start = smtv_mod.clean_url(text)
                 self.nb.select(self.t3)
-                self.log(
-                    f"Link: it downloads first, then transcribes; starting as soon as the "
-                    f"link is read: {text[:60]}"
-                )
+                self.log(for_person(
+                    _("Link: it downloads first, then transcribes."),
+                    detail=f"Link: it downloads first, then transcribes; starting as soon as the "
+                           f"link is read: {text[:60]}",
+                ))
             except Exception as e:  # noqa: BLE001
                 self.log(f"URL handoff failed: {e}")
             return
@@ -5292,7 +5327,7 @@ class App(tk.Tk):
         # enqueue a task that only fails deep in the worker with a cryptic
         # error. Catch it here where we can give a clear message.
         if not os.path.isfile(text):
-            self.log(f"File not found — pick an existing file: {text}")
+            self.log(for_details(f"File not found — pick an existing file: {text}"))
             # The red line beside the button already says "File not found"; the click opens the
             # file picker, as with an empty box, instead of doing nothing visible (review, 2026-10-21).
             self.browse()
@@ -5303,7 +5338,7 @@ class App(tk.Tk):
 
         if not is_transcribable(text):
             name = os.path.basename(text)
-            self.log(f"Not queued: {name} is not an audio or video file.")
+            self.log(for_details(f"Not queued: {name} is not an audio or video file."))
             show_error(
                 self, _("Cannot transcribe this file"),
                 _("{name} is not an audio or video file.", name=name) if distribution.is_store_build() else
@@ -5347,12 +5382,12 @@ class App(tk.Tk):
             # (screenshot reviews, 2026-10-21): show the one that is there. Another part of
             # the same file (a different time range) is a new job and still goes in.
             self.nb.select(self.t2)
-            self.log(f"Already in the queue: {os.path.basename(task.file_path)}")
+            self.log(for_person(_("Already in the queue: {name}", name=os.path.basename(task.file_path))))
             return
         _queue_approved(self, task)
         self.pb["value"] = 0
         self.nb.select(self.t2)
-        self.log(f"Queued: {os.path.basename(task.file_path)}")
+        self.log(for_details(f"Queued: {os.path.basename(task.file_path)}"))
         self.refresh()
 
     def comparison_audio_track(self, media_path: str, source_json: str) -> int | None:
@@ -5541,14 +5576,14 @@ class App(tk.Tk):
         try:
             path = sample_clip.prepare_working_copy()
         except OSError as e:
-            self.log(f"Could not prepare the sample clip: {e}")
+            self.log(for_details(f"Could not prepare the sample clip: {e}"))
             show_error(
                 self, _("Sample clip unavailable"),
                 _("Could not copy the sample clip into your data folder."), detail=str(e),
             )
             return
         if path is None:
-            self.log("The sample clip is missing from this install.")
+            self.log(for_details("The sample clip is missing from this install."))
             show_error(
                 self, _("Sample clip missing"),
                 _("The sample clip could not be found in this install.")
@@ -5558,7 +5593,8 @@ class App(tk.Tk):
             t.file_path == path and t.status in ("waiting", "running", "paused")
             for t in self.queue
         ):
-            self.log("The sample clip is already in the queue.")
+            self.log(for_person(_("Already in the queue: {name}", name=os.path.basename(path)),
+                                detail="The sample clip is already in the queue."))
             self.nb.select(self.t2)
             return
         if not self._ensure_transcribe_ready():
@@ -5573,7 +5609,8 @@ class App(tk.Tk):
             t.file_path == path and t.status in ("waiting", "running", "paused")
             for t in self.queue
         ):
-            self.log("The sample clip is already in the queue.")
+            self.log(for_person(_("Already in the queue: {name}", name=os.path.basename(path)),
+                                detail="The sample clip is already in the queue."))
             self.nb.select(self.t2)
             return
         task = TranscriptionTask(path)
@@ -5605,7 +5642,9 @@ class App(tk.Tk):
             if not is_sidecar_json(out) and os.path.isfile(out):
                 self._open_file(out)
                 return
-        self.log("The job finished but no transcript file was found.")
+        self.log(for_person(
+            _("Finished, but no output files were found: {name}", name=os.path.basename(task.file_path)),
+            detail="The job finished but no transcript file was found.", problem=True))
 
     def _ensure_transcribe_ready(self) -> bool:
         """Run the one-time transcribe gates; True if a task may be enqueued.
@@ -5631,19 +5670,22 @@ class App(tk.Tk):
         engine = normalise_engine(self.app_config.get("transcribe_backend"))
         if engine in ("faster_whisper", "mlx_whisper") and not self._model_bytes_present():
             if self.model_setup_running:
-                self.log("Model download already in progress — please wait.")
+                self.log(for_person(_("Downloading required model"),
+                                    detail="Model download already in progress — please wait."))
                 return False
             agreed = self._ask_model_download()
             if _inst_attr(self, "_closing", False):
                 return False
             if not agreed:
-                self.log("Transcription cancelled: the Whisper model is required.")
+                self.log(for_person(_("Model is required"),
+                                    detail="Transcription cancelled: the Whisper model is required."))
                 return False
             downloaded = self.ensure_model_with_modal()
             if _inst_attr(self, "_closing", False):
                 return False
             if not downloaded:
-                self.log("Transcription cancelled: the Whisper model is not ready.")
+                self.log(for_person(_("Model is required"),
+                                    detail="Transcription cancelled: the Whisper model is not ready."))
                 return False
         # Slim build: if word-alignment is enabled but its (large, optional)
         # package isn't installed, offer the one-time download BEFORE the
@@ -5661,7 +5703,7 @@ class App(tk.Tk):
         if _inst_attr(self, "_closing", False):
             return False
         if not ready:
-            self.log("Transcription cancelled: model load was cancelled")
+            self.log(for_person(_("Cancelled."), detail="Transcription cancelled: model load was cancelled"))
             return False
         return True
 
@@ -5750,8 +5792,9 @@ class App(tk.Tk):
         """Downloads and the watched folder keep one language: say so while the tick box is on."""
         var = self.__dict__.get("mixed_lang_var")
         if var is not None and var.get():
-            self.log(_("Mixed-language audio applies to files added on the Transcribe tab; "
-                       "{name} uses one language.", name=name))
+            self.log(for_person(
+                _("Mixed-language audio applies to files added on the Transcribe tab; "
+                  "{name} uses one language.", name=name), problem=True))
 
     def _confirm_english_only_model(self, *, language_override: str | None = "") -> bool:
         """Before queueing: guide the user off an English-only model when the
@@ -5815,7 +5858,7 @@ class App(tk.Tk):
         if choice == dlg.CHOICE_SWITCH:
             if self._switch_transcribe_model(alt):
                 return True
-            self.log("Not queued: the Whisper model was not changed.")
+            self.log(for_person(_("Cancelled."), detail="Not queued: the Whisper model was not changed."))
             return False
         if choice == dlg.CHOICE_KEEP:
             kept.add((slug, language or ""))
@@ -5827,7 +5870,7 @@ class App(tk.Tk):
                 self.after(50, self.open_advanced_dialog)
             except Exception:  # noqa: BLE001
                 logger.debug("Could not open the model picker", exc_info=True)
-        self.log("Not queued: the Whisper model understands English only.")
+        self.log(for_person(_("Cancelled."), detail="Not queued: the Whisper model understands English only."))
         return False
 
     def _warn_english_only(self, language: str | None, name: str) -> None:
@@ -5850,12 +5893,14 @@ class App(tk.Tk):
         except Exception:  # noqa: BLE001 -- a warning must never block queueing
             logger.debug("English-only check failed", exc_info=True)
             return
-        self.log(
-            f"Warning: {name} will be transcribed with the '{slug}' model, which "
-            "understands English only; speech in another language comes out as "
-            f"wrong English text. Pick '{alt}' or another multilingual model in "
-            "the Transcribe tab."
-        )
+        self.log(for_person(
+            about_file(name, _("{model} understands English only.", model=short_model_name(self.app_config, slug))),
+            detail=f"Warning: {name} will be transcribed with the '{slug}' model, which "
+                   "understands English only; speech in another language comes out as "
+                   f"wrong English text. Pick '{alt}' or another multilingual model in "
+                   "the Transcribe tab.",
+            problem=True,
+        ))
 
     def _switch_transcribe_model(self, slug: str) -> bool:
         """Point the Transcribe-tab picker at ``slug`` the way a user pick does."""
@@ -5898,7 +5943,7 @@ class App(tk.Tk):
             task.languages = pair
         else:
             if why_not:
-                self.log(display(why_not + " " + _("This file uses one language.")))
+                self.log(for_person(display(why_not + " " + _("This file uses one language.")), problem=True))
             if code:
                 task.language = code
         App._apply_translation_option(self, task)
@@ -5911,7 +5956,8 @@ class App(tk.Tk):
         if bool(self.app_config.get("translate_to_english", False)):
             reason = self._translate_unsupported_reason()
             if reason:
-                self.log(f"English translation skipped for this file: {reason}")
+                self.log(for_person(about_file(task.file_path, reason), problem=True,
+                                    detail=f"English translation skipped for this file: {reason}"))
             else:
                 task.whisper_task = "translate"
 
@@ -5988,8 +6034,11 @@ class App(tk.Tk):
         if skipped:
             names = ", ".join(os.path.basename(p) for p in skipped[:5])
             more = f" (+{len(skipped) - 5} more)" if len(skipped) > 5 else ""
-            self.log(f"Not queued, not audio or video: {names}{more}")
-            if not tasks and not unreadable:
+            told = bool(tasks or unreadable)  # else the box below says it
+            line = f"Not queued, not audio or video: {names}{more}"
+            self.log(for_person(display(_("Cannot transcribe these files") + f": {names}{more}"),
+                                detail=line, problem=True) if told else for_details(line))
+            if not told:
                 show_error(
                     self, _("Cannot transcribe these files"),
                     _("None of the chosen files is audio or video."),
@@ -6089,7 +6138,7 @@ class App(tk.Tk):
         count = 0
         for task in selected:
             if self._same_job_active(task):
-                self.log(f"Already in the queue: {os.path.basename(task.file_path)}")
+                self.log(for_person(_("Already in the queue: {name}", name=os.path.basename(task.file_path))))
                 continue
             _queue_approved(self, task)
             count += 1
@@ -6105,7 +6154,8 @@ class App(tk.Tk):
                     for queued, row_id in zip(batch, ids):
                         queued.waiting_history_id = queued.history_id = row_id
                 except sqlite3.Error as exc:
-                    self.log(f"Waiting files cannot be recovered after a restart: {exc}")
+                    self.log(for_person(f"Waiting files cannot be recovered after a restart: {exc}",
+                                        problem=True))
             self.pb["value"] = 0
             self.nb.select(self.t2)
             self.log(f"Enqueued {count} files")
@@ -6226,7 +6276,10 @@ class App(tk.Tk):
             )
             if changed or App._same_job_active(self, task):
                 reason = "changed or disappeared" if changed else "is already in the queue"
-                self.log(f"Auto-transcribe skipped: {base} {reason}.")
+                self.log(for_person(
+                    about_file(base, _("The selected file changed. Choose it again.")) if changed
+                    else _("Already in the queue: {name}", name=base),
+                    detail=f"Auto-transcribe skipped: {base} {reason}.", problem=changed))
                 if source_download is not None:
                     source_download.transcription_task = None
                     if getattr(source_download, "make_subbed_video", False):
@@ -6265,7 +6318,7 @@ class App(tk.Tk):
             self.refresh()
 
         def _on_timeout() -> None:
-            self.log(f"Auto-transcribe skipped: the model did not load for {base}")
+            self.log(_model_did_not_load(base, f"Auto-transcribe skipped: the model did not load for {base}"))
             if source_download is None:
                 return
             source_download.transcription_task = None
@@ -6376,13 +6429,14 @@ class App(tk.Tk):
                     self.after(400, _await_ready)
                     return
                 # Say what happened: "timed out" here sent people looking for a slow disk.
-                self.log("The transcription engine stopped while loading the Whisper model.")
+                # on_timeout names the file it could not transcribe.
+                self.log(for_details("The transcription engine stopped while loading the Whisper model."))
                 if on_timeout is not None:
                     on_timeout()
                 return
             if now >= hard_deadline:
-                self.log(f"The Whisper model did not finish loading within "
-                         f"{HEADLESS_LOAD_CAP_S / 60:.0f} minutes.")
+                self.log(for_details(f"The Whisper model did not finish loading within "
+                                     f"{HEADLESS_LOAD_CAP_S / 60:.0f} minutes."))
                 if on_timeout is not None:
                     on_timeout()
                 return
@@ -6613,7 +6667,7 @@ class App(tk.Tk):
 
         def checked(identities: dict[int, tuple[int, int, int] | None]) -> None:
             if selection != task_settings.model_selection(self.app_config):
-                self.log(_("Cancelled."))
+                self.log(for_person(_("Cancelled.")))
                 return
             queued = {id(t) for t in self.queue}
             ready = []
@@ -6622,12 +6676,12 @@ class App(tk.Tk):
                         or task._rerun_request is not request):
                     continue
                 if id(task) in candidates and id(task) not in identities:
-                    self.log(f"{path}: " + _("Could not check the files or folders."))
+                    self.log(for_person(f"{path}: " + _("Could not check the files or folders."), problem=True))
                 elif id(task) in identities and identities[id(task)] is None:
                     if len(selected) == 1:
                         self._locate_task_file(task)
                         return
-                    self.log(_("That file is no longer at:\n{path}", path=path))
+                    self.log(for_person(_("That file is no longer at:\n{path}", path=path), problem=True))
                 else:
                     ready.append(task)
             if ready:
@@ -6641,16 +6695,15 @@ class App(tk.Tk):
             return
         selection = _model_selection(self)
         if not self.transcription_service.ensure_worker_ready(self):
-            self.log("Re-run cancelled: model load was cancelled")
+            self.log(for_person(_("Cancelled."), detail="Re-run cancelled: model load was cancelled"))
             return
         if not _model_still_ready(self, selection):
             return
         for t in tasks:
             if App._active_dup_in_queue(self, t.file_path, rerun=t):
-                self.log(
-                    f"Re-run skipped: {os.path.basename(t.file_path)} is "
-                    f"already in the queue."
-                )
+                self.log(for_person(
+                    _("Already in the queue: {name}", name=os.path.basename(t.file_path)),
+                    detail=f"Re-run skipped: {os.path.basename(t.file_path)} is already in the queue."))
                 continue
             nt = TranscriptionTask(t.file_path)
             if identities is not None:
@@ -6673,16 +6726,15 @@ class App(tk.Tk):
 
     def _bulk_resume(self, tasks: list[Any]) -> None:
         if not self.transcription_service.ensure_worker_ready(self):
-            self.log("Resume cancelled: model load was cancelled")
+            self.log(for_person(_("Cancelled."), detail="Resume cancelled: model load was cancelled"))
             return
         for t in tasks:
             if t.status == "error" and not self._task_has_checkpoint(t):
                 continue
             if self._active_dup_in_queue(t.file_path):
-                self.log(
-                    f"Resume skipped: {os.path.basename(t.file_path)} is "
-                    f"already in the queue."
-                )
+                self.log(for_person(
+                    _("Already in the queue: {name}", name=os.path.basename(t.file_path)),
+                    detail=f"Resume skipped: {os.path.basename(t.file_path)} is already in the queue."))
                 continue
             nt = TranscriptionTask(t.file_path)
             nt.audio_track = getattr(t, "audio_track", None)
@@ -7147,7 +7199,7 @@ class App(tk.Tk):
         if task.status != "running":
             return
         if _is_smtv_task(task):
-            self.log("Pause is unavailable for SMTV downloads (no resume point).")
+            self.log(for_person("Pause is unavailable for SMTV downloads (no resume point)."))
             return
         task.paused = True
         task.status = "paused"
@@ -7403,21 +7455,22 @@ class App(tk.Tk):
         # retire, if temporary) the worker — so a partial run is no longer
         # lost the way a hard kill+restart lost it. The liveness watchdog
         # still reaps a worker that wedges instead of honouring the cancel.
+        cancelled = _("{name}: cancelled at {percent}%",
+                      name=os.path.basename(t.file_path), percent=int(getattr(t, "progress", 0) or 0))
         if not self.transcription_service.send_control(t, "cancel"):
-            self.log("Cancelled (task was not yet running on a worker).")
+            self.log(for_person(cancelled, detail="Cancelled (task was not yet running on a worker)."))
             # No worker will report this task, so finish_task never runs:
             # release the Download row that waits on it here.
             self._release_waiting_download(t)
             desktop_alert.job_ended(self, t)
         else:
-            self.log("Cancelling task; saving a resume checkpoint...")
+            self.log(for_person(cancelled, detail="Cancelling task; saving a resume checkpoint..."))
         App._star_queue_end(self)
         # The status line kept "<name>: 7% done — <last words>" and the overall bar its value
         # after a Cancel (screenshot reviews, 2026-10-21): say it was cancelled.
         status = _inst_attr(self, "status_var")  # stand-in objects (tests) may lack these
         if status is not None:
-            status.set(_("{name}: cancelled at {percent}%",
-                         name=os.path.basename(t.file_path), percent=int(getattr(t, "progress", 0) or 0)))
+            status.set(cancelled)
         if _inst_attr(self, "pb") is not None:
             self.update_overall_progress()
         self.refresh()
@@ -7451,10 +7504,10 @@ class App(tk.Tk):
         # worker holds would drop its row while the run continues, with no
         # way left to cancel it.
         if getattr(t, "status", "") in ("running", "paused"):
-            self.log(
+            self.log(for_person(
                 f"Remove skipped: {os.path.basename(t.file_path)} already "
                 f"started running; cancel it instead."
-            )
+            ))
             return
         if t.status == "waiting":
             App._dismiss_waiting_resume(self, t)
@@ -7785,10 +7838,10 @@ class App(tk.Tk):
         if not typed_secret or webhook_secret_valid(typed_secret):
             self.app_config["server_webhook_secret"] = typed_secret
         else:
-            self.log(
+            self.log(for_person(
                 "The webhook secret was not saved: it has a character that "
                 "cannot be used in an HTTP header (a line break, a tab or a "
-                "character outside Latin-1).")
+                "character outside Latin-1).", problem=True))
         App._write_server_prefs(self)
 
     def _write_server_prefs(self) -> None:
@@ -7796,7 +7849,7 @@ class App(tk.Tk):
             save_config(self.app_config)
         except Exception as e:  # noqa: BLE001
             logger.exception("Failed to save web/LAN server preferences")
-            self.log(f"Could not save Web / LAN settings: {e}")
+            self.log(settings_not_saved(e, f"Could not save Web / LAN settings: {e}"))
 
     def _server_is_running(self) -> bool:
         h = self._server_handle
@@ -7843,15 +7896,18 @@ class App(tk.Tk):
         if self._model_bytes_present():
             return True
         if self.model_setup_running:
-            self.log("Model download already in progress — please wait.")
+            self.log(for_person(_("Downloading required model"),
+                                detail="Model download already in progress — please wait."))
             return False
         if not self._ask_model_download():
-            self.log("The server was not started: the Whisper model is required.")
+            self.log(for_person(_("Model is required"),
+                                detail="The server was not started: the Whisper model is required."))
             return False
         # download_model_now, not ensure_model_with_modal: that one returns at once when ANY model
         # was loaded, even if the currently selected one is missing.
         if not self.download_model_now():
-            self.log("The server was not started: the Whisper model is not ready.")
+            self.log(for_person(_("Model is required"),
+                                detail="The server was not started: the Whisper model is not ready."))
             return False
         return True
 
@@ -7923,7 +7979,8 @@ class App(tk.Tk):
             self.server_open_btn.config(state="disabled")
             self.server_status_var.set(pgettext("web access status", "Off"))
             self.server_url_var.set("")
-            self.log("Could not start web access (no worker thread available).")
+            self.log(for_person(_("Could not start web access"), problem=True,
+                                detail="Could not start web access (no worker thread available)."))
 
     def _stop_server_async(self) -> None:
         import threading as _t
@@ -8090,7 +8147,7 @@ class App(tk.Tk):
             return
         self.clipboard_clear()
         self.clipboard_append(link)
-        self.log(_("Phone link copied."))
+        self.log(for_person(_("Phone link copied.")))
 
     def copy_mcp_setup(self) -> None:
         """Copy the ``claude mcp add`` command for this app's MCP endpoint.
@@ -8115,7 +8172,7 @@ class App(tk.Tk):
             '--header "Authorization: Bearer <access password>"')
         self.clipboard_clear()
         self.clipboard_append(command)
-        self.log(_("MCP setup command copied."))
+        self.log(for_person(_("MCP setup command copied.")))
 
     def open_server_in_browser(self) -> None:
         """Open the loopback URL in the default browser."""
@@ -8532,8 +8589,9 @@ class App(tk.Tk):
                        "another language, choose that language and transcribe it again."),
                 foreground=tokens.themed(tokens.WARNING_TEXT),
             ).pack(anchor="w")
-        if not no_speech and (getattr(task, "speaker_labels_failed", False)
-                              or getattr(task, "speaker_labels_missing", False)):
+        speakers_missing = not no_speech and bool(
+            getattr(task, "speaker_labels_failed", False) or getattr(task, "speaker_labels_missing", False))
+        if speakers_missing:
             ttk.Label(
                 self.last_result_body,
                 text=_("Speaker detection failed — the transcript was saved without speaker labels."),
@@ -8646,10 +8704,20 @@ class App(tk.Tk):
                 pass
         # macOS has no tray: a desktop notification while the window is in the background.
         desktop_alert.job_done(self, task, len(existing))
-        self.log(
-            f"Done: {os.path.basename(task.file_path)} → "
-            f"{len(existing)} file(s) in {folder}"
-        )
+        name = os.path.basename(task.file_path)
+        done = f"Done: {name} → {len(existing)} file(s) in {folder}"
+        if no_speech:
+            self.log(for_person(_("Finished, but no speech was recognised: {name}", name=name),
+                                detail=done, problem=True))
+        elif not existing:
+            self.log(for_person(_("Finished, but no output files were found: {name}", name=name),
+                                detail=done, problem=True))
+        else:
+            self.log(for_person(ngettext("Saved {n} output file in {folder}", "Saved {n} output files in {folder}",
+                                         len(existing), folder=folder), detail=done))
+            if speakers_missing:
+                self.log(for_person(about_file(name, _(
+                    "Speaker detection failed — the transcript was saved without speaker labels.")), problem=True))
         # No jump to the Transcribe tab: from the Queue it took the tab away from a user who had
         # just clicked a row (deep review, 2026-10-21). The notification above says it is done.
 
@@ -8709,9 +8777,9 @@ class App(tk.Tk):
             return
         folder = str(self.app_config.get("watched_folder") or "").strip()
         if not folder or not os.path.isdir(folder):
-            self.log(
-                f"Watched folder ignored — not a directory: {folder!r}"
-            )
+            self.log(for_person(
+                _("Could not open: {folder}", folder=folder) if folder else _("Could not open: (empty)"),
+                detail=f"Watched folder ignored — not a directory: {folder!r}", problem=True))
             return
 
         def _on_new_file(path: str) -> None:
@@ -8732,10 +8800,11 @@ class App(tk.Tk):
             watcher = FolderWatcher(folder, _on_new_file)
             watcher.start()
         except Exception as e:  # noqa: BLE001
-            self.log(f"Could not start folder watcher: {e}")
+            self.log(for_person(_("Could not open: {folder}", folder=folder),
+                                detail=f"Could not start folder watcher: {e}", problem=True))
             return
         self._folder_watcher = watcher
-        self.log(f"Watching folder for new media: {folder}")
+        self.log(for_details(f"Watching folder for new media: {folder}"))
 
     def _drain_watched_paths(self) -> None:
         """Drain the cross-thread queue of watched-folder paths.
@@ -8968,7 +9037,7 @@ class App(tk.Tk):
             save_config(self.app_config)
         except Exception as e:  # noqa: BLE001
             logger.exception("Failed to save the update-notice state")
-            self.log(f"Could not save the update-notice choice: {e}")
+            self.log(settings_not_saved(e, f"Could not save the update-notice choice: {e}"))
 
     def _show_update_bar(self, info: Any) -> None:
         """Show (or refresh) the quiet bar above the tabs. Never moves the focus."""
@@ -9036,7 +9105,7 @@ class App(tk.Tk):
             save_config(self.app_config)
         except Exception as e:  # noqa: BLE001
             logger.exception("Failed to save the star-invitation state")
-            self.log(f"Could not save the star-invitation choice: {e}")
+            self.log(for_details(f"Could not save the star-invitation choice: {e}"))
 
     def _star_stamp_first_run(self) -> None:
         from core import star_invite
@@ -9299,7 +9368,7 @@ class App(tk.Tk):
             # download page).
             if not _inst_attr(self, "_yt_dlp_outdated_hint_shown") and yt_dlp_update.looks_outdated(reason):
                 self._yt_dlp_outdated_hint_shown = True
-                self.log("Note: " + yt_dlp_update.outdated_hint())
+                self.log(for_details("Note: " + yt_dlp_update.outdated_hint()))
             return
         logger.info("Offering a yt-dlp update after: %s", reason)
         self._yt_dlp_offer_open = True
@@ -9366,13 +9435,13 @@ class App(tk.Tk):
                 "Could not start the video downloader update. No worker thread was available.",
                 before=self.nb, can_retry=True,
             )
-            self.log("Could not update the video downloader (no worker thread available).")
+            self.log(for_details("Could not update the video downloader (no worker thread available)."))
 
     def _yt_dlp_update_done(self, result: Any) -> None:
         self._yt_dlp_updating = False
         from core import yt_dlp_update
         text = yt_dlp_update.result_text(result)
-        self.log(text)
+        self.log(for_details(text))  # the bar above the tabs shows it
         if self._closing or self._yt_dlp_bar is None:
             return
         self._yt_dlp_bar.show_result(
@@ -9635,7 +9704,8 @@ class App(tk.Tk):
                 return
             base = os.path.basename(path)
             if verdict == "empty":
-                self.log(f"Watched: skipped {base} — the file stayed empty.")
+                self.log(for_person(about_file(base, _("Cannot transcribe this file")), problem=True,
+                                    detail=f"Watched: skipped {base} — the file stayed empty."))
                 return
             # An empty .ts file was provisionally accepted at creation.
             if not is_media_file(path):
@@ -9659,7 +9729,8 @@ class App(tk.Tk):
                     return
                 current = _file_signature(path)
                 if current is None:
-                    self.log(f"Watched: skipped {base} — it was moved or deleted.")
+                    self.log(for_person(_("That file is no longer at:\n{path}", path=path), problem=True,
+                                        detail=f"Watched: skipped {base} — it was moved or deleted."))
                     return
                 if current != stable:
                     # Written to again while the model loaded: wait until it
@@ -9674,7 +9745,7 @@ class App(tk.Tk):
                 App._apply_translation_option(self, task)
                 _queue_approved(self, task)
                 self.refresh()
-                self.log(f"Watched: enqueued {base}")
+                self.log(for_details(f"Watched: enqueued {base}"))
                 self._warn_english_only(task.language, base)
                 App._note_mixed_not_applied(self, base)  # a class call: test stand-ins lack it
 
@@ -9682,9 +9753,7 @@ class App(tk.Tk):
                 if pending is not self._watched_pending:
                     return
                 pending.discard(norm)
-                self.log(
-                    f"Watched: skipped {base} — the model did not load"
-                )
+                self.log(_model_did_not_load(base, f"Watched: skipped {base} — the model did not load"))
 
             try:
                 self._when_worker_ready(
@@ -9855,7 +9924,7 @@ class App(tk.Tk):
                         r["file_path"], "resume declined by the user", expected_offer=offered_token,
                     )
                     if kept is not None:
-                        self.log(f"Resume declined: partial transcript kept at {kept}")
+                        self.log(for_person(f"Resume declined: partial transcript kept at {kept}"))
                 except Exception:  # noqa: BLE001
                     # Includes a checkpoint held by another process (a copy was
                     # kept); never delete in that case.
@@ -9959,14 +10028,17 @@ class App(tk.Tk):
                 else:
                     _restore_pending_retry(task, r.get("run_options"))
                     if task.languages and _model_selection(self)[0] != "faster_whisper":
-                        self.log(f"{task.file_path}: " + _("Mixed-language audio works with the faster-whisper engine only."))
+                        self.log(for_person(
+                            about_file(task.file_path, _("Mixed-language audio works with the faster-whisper engine only.")),
+                            problem=True))
                         continue
                     # An interruption is not permission to upload the full
                     # recording. Require an explicit new job for that.
                     if _inst_attr(self, "app_config", {}).get("transcribe_backend") in (
                         "google_cloud_stt", "cloud_stt",
                     ):
-                        self.log("An interrupted job needs an explicit restart to use a cloud engine.")
+                        self.log(for_person("An interrupted job needs an explicit restart to use a cloud engine.",
+                                            problem=True))
                         continue
                 # Keep even a fresh clip's range until dispatch commits the
                 # replacement. A waiting row is promoted in place instead.
@@ -9978,20 +10050,14 @@ class App(tk.Tk):
                 remember(name, identity, span)
                 enqueued += 1
             self.refresh()
-            if resumed:
-                self.log(
-                    f"Re-enqueued {enqueued} interrupted transcription(s) "
-                    f"({resumed} will resume from checkpoint)"
-                )
-            else:
-                self.log(f"Re-enqueued {enqueued} interrupted transcription(s)")
+            line = f"Re-enqueued {enqueued} interrupted transcription(s)"
+            self.log(for_person(line, detail=line + (f" ({resumed} will resume from checkpoint)" if resumed else "")))
 
         def _timeout() -> None:
             self._accepted_crash_resume = False
-            self.log(
-                f"Crash-resume skipped: the model did not load "
-                f"({n} task(s) not re-enqueued)"
-            )
+            self.log(for_person(
+                _("The transcription engine or model could not start; try the file again."), problem=True,
+                detail=f"Crash-resume skipped: the model did not load ({n} task(s) not re-enqueued)"))
 
         # These rows remain eligible in History while the model loads and
         # while tasks queue. Only prompt once for them in this window.
@@ -10307,10 +10373,10 @@ class App(tk.Tk):
                     f"{len(found)} media file(s)."
                 )
             else:
-                messages.append(
-                    f"Dropped folder {display} has no media files at its "
-                    f"top level; nothing to queue."
-                )
+                messages.append(for_person(
+                    about_file(folder.rstrip("\\/"), _("None of the chosen files is audio or video.")),
+                    detail=f"Dropped folder {display} has no media files at its "
+                           f"top level; nothing to queue."))
 
         return _OpenedPaths(paths, urls, folders, unsupported, unreadable, messages)
 
@@ -10322,43 +10388,44 @@ class App(tk.Tk):
         if unreadable and self._closing:
             return
         if urls and distribution.is_store_build():
-            self.log("Only local audio and video files can be added.")
+            self.log(for_person(_("Choose an audio or video file."),
+                                detail="Only local audio and video files can be added."))
         elif urls and hasattr(self, "download_url_var"):
             self.download_url_var.set(urls[0])
             self.nb.select(self.t3)
-            self.log(f"Pasted URL into Download tab: {urls[0]}")
+            self.log(for_details(f"Pasted URL into Download tab: {urls[0]}"))
             if len(urls) > 1:
                 # The Download tab takes one URL at a time; the rest of a
                 # multi-URL drop would otherwise vanish without a trace.
-                self.log(
+                self.log(for_person(
                     f"Only the first of {len(urls)} dropped URLs was used; "
-                    f"drop the others one at a time."
-                )
+                    f"drop the others one at a time.", problem=True))
         if paths:
             if len(paths) == 1:
                 self.nb.select(self.t1)  # first: the box scrolls best once its tab is shown
                 _show_file_in_box(self, paths[0])
-                self.log(f"Picked: {os.path.basename(paths[0])} (drag-and-drop)")
+                self.log(for_details(f"Picked: {os.path.basename(paths[0])} (drag-and-drop)"))
             else:
                 self._bulk_enqueue(paths)
         if distribution.is_store_build() and (unsupported or (
             not paths and not urls and not folders and not unreadable and not empty_payload
         )):
-            self.log("Drop a media file or a folder of media files.")
+            self.log(for_person(_("Choose an audio or video file."),
+                                detail="Drop a media file or a folder of media files."))
         elif unsupported:
-            self.log(
-                f"Ignored {len(unsupported)} dropped item(s) that aren't "
-                f"usable (e.g. {unsupported[0]}). Drop a media file, a "
-                f"folder of media files, or an http(s) URL."
-            )
+            self.log(for_person(
+                about_file(unsupported[0], _("Cannot transcribe this file")),
+                detail=f"Ignored {len(unsupported)} dropped item(s) that aren't "
+                       f"usable (e.g. {unsupported[0]}). Drop a media file, a "
+                       f"folder of media files, or an http(s) URL."))
         elif not paths and not urls and not folders and not unreadable and not empty_payload:
             # A non-empty payload that produced nothing actionable — e.g.
             # an empty selection. Without this the drop is a silent no-op
             # and the user can't tell what went wrong.
-            self.log(
-                "Nothing to do with that drop — drop a media file, a "
-                "folder of media files, or an http(s) URL."
-            )
+            self.log(for_person(
+                _("Choose an audio or video file."),
+                detail="Nothing to do with that drop — drop a media file, a "
+                       "folder of media files, or an http(s) URL."))
 
     def _cancel_running(self) -> None:
         """Esc handler — cancel whichever single running task is most relevant.
@@ -10457,10 +10524,26 @@ class App(tk.Tk):
         self._open_task_output_folder(task)
 
     def log(self, msg: str) -> None:
+        """Write ``msg`` to the log file and the details pane, and show on the status line what
+        a person needs of it (``app.domain.log_line``: ``for_person``, ``detail``)."""
         # The log file gets the text without the right-to-left marks; the panel keeps them.
         self._ui_logger.info(plain(msg) if isinstance(msg, str) else msg)
         if hasattr(self, "txt") and self.txt is not None:
             insert_log_line(self.txt, msg)
+        bar = _inst_attr(self, "status_bar")
+        told = to_person(msg)
+        if bar is not None and told is not None:
+            bar.say(told[0], problem=told[1] == "problem")
+
+    def _save_log_details_pref(self, open_: bool) -> None:
+        self.app_config["log_details_open"] = open_
+        if open_:
+            self.txt.see("end")
+        try:
+            save_config(self.app_config)
+        except Exception as e:  # noqa: BLE001
+            logger.exception("Failed to save the details pane choice")
+            self.log(settings_not_saved(e))
 
     def log_threadsafe(self, msg: str) -> None:
         """Thread-safe wrapper around :meth:`log` for background threads.
@@ -10549,6 +10632,7 @@ class App(tk.Tk):
         logger.error("Unhandled error in a Tk callback", exc_info=(exc, val, tb))
         try:
             details = " (details are in the log file)" if active_log_file() else ""
-            self.log(f"Unexpected error: {text}{details}")
+            self.log(for_person(_("Something went wrong."), detail=f"Unexpected error: {text}{details}",
+                                problem=True))
         except Exception:  # noqa: BLE001 - the error is already in the log
             logger.debug("Could not show the error in the console", exc_info=True)
