@@ -1345,6 +1345,7 @@ class TranscriptViewer(tk.Toplevel):
         self._line_text = tk.Text(left, wrap="word", width=1, height=5, padx=6, pady=2, relief="flat",
                                   state="disabled", takefocus=False)
         script_fonts.use_text_font(self._line_text)
+        self._line_text.bind("<<Copy>>", self._copy_shown_text)
         self._line_text.configure(height=5)
         self._line_text.grid(row=1, column=0, columnspan=2, sticky="ew", pady=(4, 0))
         self._hover_y: int | None = None
@@ -1411,6 +1412,7 @@ class TranscriptViewer(tk.Toplevel):
         )
         self._reading_text.configure(yscrollcommand=scroll.set)
         self._reading_text.bind("<Return>", self._seek_reading_caret)
+        self._reading_text.bind("<<Copy>>", self._copy_shown_text)
         script_fonts.use_text_font(self._reading_text)
         bar = ttk.Frame(parent)
         bar.grid(row=3, column=0, columnspan=2, sticky="ew", pady=(6, 0))
@@ -1492,6 +1494,13 @@ class TranscriptViewer(tk.Toplevel):
             body = embed_rtl(display(body.rstrip("\n"), logical=True)) + end
             widget.tag_configure(tag, justify="right")
         widget.insert("end", body, tag)
+
+    def _copy_shown_text(self, event: tk.Event) -> str:
+        """Copy the selection without the marks that put right-to-left text in order on screen."""
+        shown: Any = event.widget
+        if shown.tag_ranges("sel"):
+            self._copy_to_clipboard(plain(shown.get("sel.first", "sel.last")))
+        return "break"
 
     def _show_line_text(self, item: str) -> None:
         """Show the whole text of the selected row under the list."""

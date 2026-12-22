@@ -126,3 +126,16 @@ def test_an_edit_does_not_move_playback_but_a_double_click_does(viewer, monkeypa
     viewer._on_segment_double_click(None)
     viewer.update()
     assert seeks == [12.0, 12.0]
+
+
+def test_copying_a_shown_line_gives_the_transcript_text(viewer, monkeypatch):
+    text = "امروز با Anna Maria Smith درباره پروژه 3.5 GB صحبت کردیم و تمام شد"
+    viewer._apply_edit([{**viewer.segments[0], "text": text}, *viewer.segments[1:]], "edit")
+    assert _select(viewer, "0") != text
+    copied = []
+    monkeypatch.setattr(viewer, "_copy_to_clipboard", copied.append)
+    viewer._line_text.event_generate("<<Copy>>")
+    assert copied == []  # nothing is selected
+    viewer._line_text.tag_add("sel", "1.0", "end-1c")
+    viewer._line_text.event_generate("<<Copy>>")
+    assert copied == [text]
