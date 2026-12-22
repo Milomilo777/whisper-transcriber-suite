@@ -2254,7 +2254,7 @@ def _write_outputs(
 
 def _keep_output_recovery(
     source: str, segments: list[dict[str, Any]], language: str,
-    chapters: list[dict[str, Any]] | None, reason: str,
+    chapters: list[dict[str, Any]] | None, reason: str, run: dict[str, Any] | None = None,
 ) -> str:
     """Save an independently named JSON transcript; never rotate or remove it."""
     import json
@@ -2265,7 +2265,8 @@ def _keep_output_recovery(
     folder.mkdir(parents=True, exist_ok=True, mode=0o700)
     target = folder / f"output-{uuid.uuid4().hex}.output-recovery.json"
     payload = json.dumps({"source_path": source, "segments": segments,
-                          "language": language, "chapters": chapters or [], "reason": reason},
+                          "language": language, "chapters": chapters or [], "reason": reason,
+                          **({"run": run} if run else {})},
                          ensure_ascii=True).encode("utf-8")
     kept = _publish_new_output(str(target), payload)
     # The general publisher tolerates unsupported fsync, but this final check
@@ -2276,6 +2277,51 @@ def _keep_output_recovery(
             raise OSError("Completed transcript recovery could not be verified")
         _checkpoint._strict_sync(stream)
     return kept
+
+
+def _keep_finished_text(
+    task: TranscriptionTask, segments: list[dict[str, Any]], language: str,
+    log_cb: Callable[[str], None] | None,
+) -> None:
+    """Copy recognised text that no checkpoint holds, until its files are written.
+
+    A checkpoint is keyed to the whole file, so a time range never writes one;
+    a whole-file save can fail. The post steps run native code for minutes.
+    """
+    task._finished_copy = ""
+    if not segments or (_clip_timestamps_arg(task) is None and not task.checkpoint_failures):
+        return
+    try:
+        source = _source_before_processing(task)
+        backend, model_name = _current_backend_and_model()
+        run = {"clip_start": getattr(task, "clip_start", None), "clip_end": getattr(task, "clip_end", None),
+               "source_size": getattr(source, "st_size", None), "source_mtime": getattr(source, "st_mtime", None),
+               "audio_track": getattr(task, "audio_track", None), "backend": backend, "model": model_name,
+               "whisper_task": _translate.normalise_task(getattr(task, "whisper_task", None))}
+        task._finished_copy = _keep_output_recovery(
+            task.file_path, segments, language, None, "The output files were not written yet.", run)
+    except Exception as e:  # noqa: BLE001 - the outputs can still be written
+        logger.warning("Could not keep the finished text: %s", e)
+        log(f"WARN: could not keep a copy of the finished text: {e}", log_cb)
+    else:
+        log(f"Recognised text kept until the files are written: {task._finished_copy}", log_cb)
+
+
+def _drop_finished_text(task: TranscriptionTask) -> None:
+    """The text now has another durable home (its files or a checkpoint)."""
+    if task._finished_copy:
+        _remove_quietly(task._finished_copy)
+        task._finished_copy = ""
+
+
+def _keep_cancelled_clip(
+    task: TranscriptionTask, segments: list[dict[str, Any]], language: str,
+    log_cb: Callable[[str], None] | None,
+) -> None:
+    """A cancel after the last word of a time range: leave the text as a subtitle file."""
+    _save_partial_subtitles(task, segments, log_cb, language)
+    if task.output_paths:
+        _drop_finished_text(task)
 
 
 def _output_claim_path(path: str) -> str:
@@ -4578,6 +4624,10 @@ def transcribe(
                     log_cb,
                     transcription_completed=transcript_complete,
                 )
+                if not task.checkpoint_failures:
+                    _drop_finished_text(task)
+            elif transcript_complete:
+                _keep_cancelled_clip(task, segments_data, detected_lang_so_far, log_cb)
             log("Task cancelled", log_cb)
             return True
 
@@ -4666,6 +4716,8 @@ def transcribe(
                     lang_prob_so_far,
                     log_cb,
                 )
+            elif not task.cancelled:
+                _keep_finished_text(task, segments_data, detected_lang_so_far, log_cb)
             raise
         finally:
             # The iterator may perform the real decode during iteration, so
@@ -4696,6 +4748,8 @@ def transcribe(
                 lang_code, lang_prob,
                 log_cb, transcription_completed=True,
             )
+        transcript_complete = bool(segments_data)
+        _keep_finished_text(task, segments_data, lang_code, log_cb)
 
         _clue_phase(task, "worker.postprocess")
         # Speaker diarization (opt-in) + word-level alignment (opt-in).
@@ -4739,6 +4793,7 @@ def transcribe(
         # wipe an unrelated partial from a cancelled whole-file job.
         if clip is None:
             _clear_finished_checkpoint(task)
+        _drop_finished_text(task)
 
         progress.finish()
 
@@ -4987,6 +5042,7 @@ def _transcribe_via_alt_backend(
             log_cb,
             transcription_completed=True,
         )
+    _keep_finished_text(task, segments_data, str(lang_info.language or ""), log_cb)
 
     base = _task_output_base(task) if getattr(task, "retry_output_id", "") else os.path.splitext(task.file_path)[0]
     # Defensive str cast: backends may emit None for language when
@@ -5007,7 +5063,11 @@ def _transcribe_via_alt_backend(
     # outputs or delete the checkpoint that still holds its partial work.
     # Keep paid text accessible even for a clip or an expiring server upload.
     if task.cancelled:
-        keep_stopped_cloud_text()
+        if keep_stopped_cloud_text():
+            if task.output_paths:
+                _drop_finished_text(task)
+        elif is_clipped and segments_data:
+            _keep_cancelled_clip(task, segments_data, detected_lang, log_cb)
         log("Task cancelled", log_cb)
         return
 
@@ -5038,6 +5098,7 @@ def _transcribe_via_alt_backend(
     # whole-file partial (same key, no clip marker).
     if not is_clipped:
         _clear_finished_checkpoint(task)
+    _drop_finished_text(task)
     progress.finish()
     elapsed = time.time() - start
     log(f"Done in {elapsed:.2f}s", log_cb)
@@ -5953,6 +6014,7 @@ def resume_transcription(
                 task, final_segments, decode_cursor,
                 cp_language, cp_lang_prob, log_cb, transcription_completed=True,
             )
+            _keep_finished_text(task, final_segments, cp_language, log_cb)
 
         detected_lang = cp_language or str(getattr(info, "language", "") or "")
         del runner, new_segments_iter, info
@@ -5970,6 +6032,7 @@ def resume_transcription(
             return True
 
         _write_resumed_outputs(task, final_segments, detected_lang, speaker_count, log_cb, progress.finish)
+        _drop_finished_text(task)
         elapsed = time.time() - start
         log(f"Resume: done in {elapsed:.2f}s", log_cb)
         # runtime_cfg is used implicitly via the scope; reference it
