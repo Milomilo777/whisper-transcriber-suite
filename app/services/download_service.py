@@ -133,6 +133,7 @@ from app.domain.languages import automatic_caption_code, subtitle_lang_patterns
 from core import burn_subs, yt_dlp_update
 from core.config import save_config, parse_download_rate_limit, validate_download_rate_limit
 from core.integrations import smtv as smtv_mod
+from core.paths import keeps_file_identity, saved_device, saved_stamp
 from core.watcher import is_download_intermediate
 
 if TYPE_CHECKING:
@@ -1142,6 +1143,8 @@ def _load_claims() -> dict[str, dict[str, Any]]:
             rec["created"] = min(float(created), time.time()) if isinstance(created, (int, float)) else 0.0
             files = rec.get("files")
             rec["files"] = [f for f in files if isinstance(f, str)] if isinstance(files, list) else []
+            if isinstance(identities := rec.get("identities"), dict):
+                rec["identities"] = {path: saved_stamp(stamp) for path, stamp in identities.items()}
             out[str(stem)] = rec
     return out
 
@@ -1273,12 +1276,22 @@ def _media_snapshot(path: str) -> os.stat_result | None:
 
 
 def _stamp_fields(info: os.stat_result) -> list[int]:
-    return [info.st_dev, info.st_ino, info.st_size, info.st_mtime_ns]
+    return [saved_device(info.st_dev), info.st_ino, info.st_size, info.st_mtime_ns]
 
 
 def _media_stamp(path: str) -> list[int] | None:
     info = _media_snapshot(path)
     return _stamp_fields(info) if info is not None else None
+
+
+def _saved_media_stamp(saved: Any, path: str) -> list[int] | None:
+    """The file's stamp of now, when *saved* by an earlier app run describes the same file."""
+    now = _media_stamp(path)
+    if now is None or not isinstance(saved, list) or len(saved) != len(now):
+        return None
+    # FAT, exFAT and shares can number an unchanged file anew at each mount.
+    same = saved_stamp(saved) == now or (saved[2:] == now[2:] and not keeps_file_identity(path))
+    return now if same else None
 
 
 def _changed_download(task: Any, path: str) -> bool:
@@ -1723,7 +1736,7 @@ class DownloadService:
         )
         if request is not None and not _same_media(request, row):
             return None
-        stamp = info.get("stamp")
+        stamp = _saved_media_stamp(info.get("stamp"), path)
         if (not stamp or stamp != _media_stamp(path) or not stamp[1] or not stamp[2]
                 or os.path.islink(path) or not os.path.isfile(path)
                 or is_download_intermediate(path) or not is_media_file(path)):

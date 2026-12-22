@@ -32,7 +32,7 @@ from typing import Any, Callable, NamedTuple
 
 from ._proc import kill_process_tree, new_session_kwargs
 from .media_audio import audio_ordinal
-from .paths import bundled_binary, path_key, same_file, settled_stat
+from .paths import bundled_binary, path_key, same_file, saved_stamp, settled_stat
 
 logger = logging.getLogger(__name__)
 
@@ -615,7 +615,8 @@ def _journal_write(entry: _ActiveBurn) -> bool:
         record = {
             "pid": os.getpid(), "pid_started": entry.pid_started,
             "tmp_dir": entry.tmp_dir, "tmp_out": entry.tmp_out,
-            "placeholder": entry.placeholder, "placeholder_id": entry.placeholder_id,
+            "placeholder": entry.placeholder,
+            "placeholder_id": saved_stamp(list(entry.placeholder_id)) if entry.placeholder_id else None,
             "publishing": entry.publication is not None,
         }
         part = entry.journal + ".tmp"
@@ -901,7 +902,8 @@ def sweep_stale_burns() -> list[str]:
         placeholder = _text("placeholder")
         if placeholder and "placeholder_id" in record:
             try:
-                if list(_file_id(os.stat(placeholder, follow_symlinks=False))) != record["placeholder_id"]:
+                now = list(_file_id(os.stat(placeholder, follow_symlinks=False)))
+                if saved_stamp(now) != saved_stamp(record["placeholder_id"]):
                     placeholder = ""
             except OSError:
                 placeholder = ""

@@ -36,7 +36,7 @@ from typing import Any, BinaryIO, Literal
 
 from . import storage
 from .config import user_data_dir
-from .paths import keeps_file_identity, remove_idle_audio, retain_audio
+from .paths import keeps_file_identity, remove_idle_audio, retain_audio, saved_device, saved_stamp
 
 logger = logging.getLogger(__name__)
 
@@ -451,12 +451,12 @@ def _previous_identity(abs_path: str) -> tuple[int, float] | None:
 
 
 def _source_file_stamp(st: os.stat_result) -> list[int]:
-    return [st.st_dev, st.st_ino, st.st_mtime_ns]
+    return [saved_device(st.st_dev), st.st_ino, st.st_mtime_ns]
 
 
 def _same_source_file(saved: Any, st: os.stat_result, path: str) -> bool:
     now = _source_file_stamp(st)
-    if st.st_ino and saved == now:
+    if st.st_ino and saved_stamp(saved) == now:
         return True
     # FAT, exFAT and shares can number an unchanged file anew at each mount.
     # The callers compare the size; the exact write time must match as well.

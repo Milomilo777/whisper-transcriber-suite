@@ -25,7 +25,7 @@ from contextlib import ExitStack
 from contextvars import ContextVar
 from ntpath import normcase as _windows_normcase
 from pathlib import Path
-from typing import Callable, Iterable
+from typing import Any, Callable, Iterable
 
 APP_NAME = "WhisperTranscriberSuite"
 APP_AUTHOR = False  # platformdirs: omit author segment on Windows
@@ -292,6 +292,22 @@ def keeps_file_identity(path: str) -> bool:
 
 # FAT stores write times in steps of two seconds.
 _COARSE_TIME_NS = 2_000_000_000
+
+
+def saved_device(device: Any) -> Any:
+    """The volume number in the form that is saved and compared across program runs.
+
+    Python 3.12 widened ``st_dev`` on Windows; its low half is the number Python 3.11
+    reports. Without this, what one build saved looks like another file to the next.
+    """
+    if os.name == "nt" and isinstance(device, int) and not isinstance(device, bool):
+        return device & 0xFFFFFFFF
+    return device
+
+
+def saved_stamp(stamp: Any) -> Any:
+    """A saved ``[st_dev, ...]`` list with its volume number in today's form; anything else as it is."""
+    return [saved_device(stamp[0]), *stamp[1:]] if isinstance(stamp, list) and stamp else stamp
 
 
 def settled_stat(path: str, before: os.stat_result) -> os.stat_result | None:
