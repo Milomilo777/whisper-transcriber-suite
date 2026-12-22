@@ -6,6 +6,7 @@ deliberately broken variant, which it must reject (``test_a_broken_variant_is_ca
 """
 from __future__ import annotations
 
+import functools
 import json
 import os
 
@@ -150,11 +151,17 @@ def a_second_run_changes_nothing(sentence, mapping, short):
     assert _fix(once, longer) == once
 
 
+@functools.lru_cache
+def _ten_thousand_rules(parse):
+    """Parsed once per version of ``parse``: it takes most of a second."""
+    return parse("\n".join(f"n{i} = one{i}\nn{i} x = both{i}" for i in range(5000))).rules
+
+
 @settings(SETTINGS, max_examples=15)
 @given(st.lists(st.integers(0, 4999), min_size=1, max_size=40))
 def thousands_of_rules_still_find_the_right_one(numbers):
     # "n7" starts "n7 x" and "n71": the longest whole match must win among 10000 rules.
-    rules = corrections.parse("\n".join(f"n{i} = one{i}\nn{i} x = both{i}" for i in range(5000))).rules
+    rules = _ten_thousand_rules(corrections.parse)
     text = " ".join(f"n{n} x n{n} y" for n in numbers)
     assert corrections.correct_text(text, rules)[0] == " ".join(f"both{n} one{n} y" for n in numbers)
 
