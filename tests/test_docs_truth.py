@@ -106,14 +106,14 @@ def test_install_doc_places_download_and_transcribe_button(docs_by_file: dict[st
     )
 
 
-def test_install_doc_otr_import_is_in_the_help_menu(docs_by_file: dict[str, str]) -> None:
-    """INSTALL.md's oTranscribe round-trip must end in the Help menu item."""
+def test_install_doc_otr_import_is_in_the_file_menu(docs_by_file: dict[str, str]) -> None:
+    """INSTALL.md's oTranscribe round-trip must end in the File menu item."""
     install_md = docs_by_file.get("INSTALL.md", "")
     flat = re.sub(r"\s+", " ", install_md)
-    # The import moved from the Transcribe tab to the Help menu
+    # The import moved from the Transcribe tab to the menu bar
     # (app/app.py, "Import oTranscribe (.otr) → SRT...").
-    assert "**Help** menu → **Import oTranscribe (.otr) → SRT...**" in flat, (
-        "INSTALL.md must send the .otr import to the Help menu item"
+    assert "**File** menu → **oTranscribe** → **Import oTranscribe (.otr) → SRT...**" in flat, (
+        "INSTALL.md must send the .otr import to the File menu item"
     )
     assert "Transcribe** tab → **Import .otr" not in flat, (
         "INSTALL.md must not place the .otr import on the Transcribe tab"

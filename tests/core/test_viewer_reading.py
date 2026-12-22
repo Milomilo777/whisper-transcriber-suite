@@ -86,7 +86,7 @@ def test_copy_full_transcript_matches_plain_export_after_edits(copy_viewer, tmp_
     viewer = copy_viewer
     viewer.json_path = str(tmp_path / "source.json")
     viewer._apply_cue_text(2, "سلام،\nدنیا! *42*", "Edit cue text")
-    monkeypatch.setattr(tv.simpledialog, "askstring", lambda *a, **k: "ب")
+    monkeypatch.setattr(tv, "ask_text", lambda *a, **k: "ب")
     viewer._rename_speaker("B")
     target = tmp_path / "paragraphs.txt"
     picker = MagicMock(return_value=str(target))

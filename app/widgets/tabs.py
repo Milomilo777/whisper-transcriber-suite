@@ -1131,8 +1131,8 @@ def build_transcribe_tab(app: "App", parent: ttk.Frame) -> None:
             browse_row,
             _("Pick an audio or video file to transcribe locally (mp3, wav, mp4, "
               "mkv, and most other common formats). The file is processed on "
-              "this machine and never leaves it unless you pick a cloud Engine "
-              "below."),
+              "this machine and never leaves it unless you pick a cloud engine "
+              "in Advanced settings."),
         ).pack(side="left", padx=(6, 0))
     # The sample comes second: picking your own file is the main action (it sat above
     # Browse: screenshot review, 2026-10-21). Shown and hidden with the empty state.
@@ -2654,6 +2654,11 @@ def build_server_tab(app: "App", parent: ttk.Frame) -> None:
         command=app.open_server_in_browser, state="disabled",
     )
     app.server_open_btn.pack(side="left", padx=(8, 0))
+    if not distribution.is_store_build():
+        # For AI assistants: the `claude mcp add` command for this app's MCP
+        # endpoint, with the live port filled in (the password stays a
+        # placeholder — the clipboard never carries the real one).
+        ttk.Button(toggle_row, text=_("Copy MCP setup"), command=app.copy_mcp_setup).pack(side="right")
 
     # Status line ("Off" / "Running...").
     app.server_status_var = tk.StringVar(value=pgettext("web access status", "Off"))

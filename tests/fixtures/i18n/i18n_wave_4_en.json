@@ -90,7 +90,7 @@
   ],
   [
    ".!frame.!frame2.!frame2.!combobox:values",
-   "Large v3 — best accuracy (default, ~3 GB)"
+   "Large v3 — best accuracy (~3 GB)"
   ],
   [
    ".!frame.!frame2.!frame2.!combobox:values",
@@ -143,6 +143,58 @@
   [
    ".!frame.!frame2.!frame2.!combobox:values",
    "ivrit.ai Large v3 Turbo — Hebrew only (~1.6 GB)"
+  ],
+  [
+   ".!frame.!frame2.!frame2.!combobox:values",
+   "Podlodka Whisper Turbo Russian · RU (~1.6 GB)"
+  ],
+  [
+   ".!frame.!frame2.!frame2.!combobox:values",
+   "Vaani Whisper Large v3 Hindi · HI (~3.1 GB)"
+  ],
+  [
+   ".!frame.!frame2.!frame2.!combobox:values",
+   "Whisper Large v3 Turkish (turkmedstt) · TR (~1.6 GB)"
+  ],
+  [
+   ".!frame.!frame2.!frame2.!combobox:values",
+   "BuzzASR Korean · KO (~3.1 GB)"
+  ],
+  [
+   ".!frame.!frame2.!frame2.!combobox:values",
+   "Tugstugi Whisper Medium Bengali · BN (~1.5 GB)"
+  ],
+  [
+   ".!frame.!frame2.!frame2.!combobox:values",
+   "Whisper Medium Tamil (vasista22) · TA (~1.5 GB)"
+  ],
+  [
+   ".!frame.!frame2.!frame2.!combobox:values",
+   "Whisper Medium Telugu (vasista22) · TE (~1.5 GB)"
+  ],
+  [
+   ".!frame.!frame2.!frame2.!combobox:values",
+   "IndicWhisper Marathi (AI4Bharat) · MR (~1.5 GB)"
+  ],
+  [
+   ".!frame.!frame2.!frame2.!combobox:values",
+   "Whisper Medium Kannada (vasista22) · KN (~1.5 GB)"
+  ],
+  [
+   ".!frame.!frame2.!frame2.!combobox:values",
+   "Whisper Large v3 Finnish (Finnish-NLP) · FI (~3.1 GB)"
+  ],
+  [
+   ".!frame.!frame2.!frame2.!combobox:values",
+   "NB-Whisper Large (National Library of Norway) · NO (~3.1 GB)"
+  ],
+  [
+   ".!frame.!frame2.!frame2.!combobox:values",
+   "Edda v0.2 · DA (~1.6 GB)"
+  ],
+  [
+   ".!frame.!frame2.!frame2.!combobox:values",
+   "KInIT Whisper Large v3 · SK (~3.1 GB)"
   ],
   [
    ".!frame.!frame2.!frame2.!button",
@@ -547,6 +599,18 @@
   [
    ".!frame.!frame3.!frame3.!button",
    "Use it"
+  ],
+  [
+   ".!frame.!frame3.!frame3.!button2",
+   "Dismiss"
+  ],
+  [
+   ".!frame.!frame3.!frame4.!button",
+   "Use it"
+  ],
+  [
+   ".!frame.!frame3.!frame4.!button2",
+   "Dismiss"
   ],
   [
    ".!frame.!frame3.!disclosure.!label",
@@ -1034,7 +1098,7 @@
   ],
   [
    ".!frame.!frame2.!frame2.!combobox:current",
-   "Large v3 — best accuracy (default, ~3 GB)"
+   "Large v3 — best accuracy (~3 GB)"
   ],
   [
    ".!frame.!frame3.!frame.!combobox:current",
@@ -1050,7 +1114,7 @@
   ],
   [
    "help",
-   "Pick an audio or video file to transcribe locally (mp3, wav, mp4, mkv, and most other common formats). The file is processed on this machine and never leaves it unless you pick a cloud Engine below."
+   "Pick an audio or video file to transcribe locally (mp3, wav, mp4, mkv, and most other common formats). The file is processed on this machine and never leaves it unless you pick a cloud engine in Advanced settings."
   ],
   [
    "help",
@@ -1204,7 +1268,7 @@
   ],
   [
    ".!frame2.!frame2.!frame2.!combobox:values",
-   "Large v3 — best accuracy (default, ~3 GB)"
+   "Large v3 — best accuracy (~3 GB)"
   ],
   [
    ".!frame2.!frame2.!frame2.!combobox:values",
@@ -1257,6 +1321,58 @@
   [
    ".!frame2.!frame2.!frame2.!combobox:values",
    "ivrit.ai Large v3 Turbo — Hebrew only (~1.6 GB)"
+  ],
+  [
+   ".!frame2.!frame2.!frame2.!combobox:values",
+   "Podlodka Whisper Turbo Russian · RU (~1.6 GB)"
+  ],
+  [
+   ".!frame2.!frame2.!frame2.!combobox:values",
+   "Vaani Whisper Large v3 Hindi · HI (~3.1 GB)"
+  ],
+  [
+   ".!frame2.!frame2.!frame2.!combobox:values",
+   "Whisper Large v3 Turkish (turkmedstt) · TR (~1.6 GB)"
+  ],
+  [
+   ".!frame2.!frame2.!frame2.!combobox:values",
+   "BuzzASR Korean · KO (~3.1 GB)"
+  ],
+  [
+   ".!frame2.!frame2.!frame2.!combobox:values",
+   "Tugstugi Whisper Medium Bengali · BN (~1.5 GB)"
+  ],
+  [
+   ".!frame2.!frame2.!frame2.!combobox:values",
+   "Whisper Medium Tamil (vasista22) · TA (~1.5 GB)"
+  ],
+  [
+   ".!frame2.!frame2.!frame2.!combobox:values",
+   "Whisper Medium Telugu (vasista22) · TE (~1.5 GB)"
+  ],
+  [
+   ".!frame2.!frame2.!frame2.!combobox:values",
+   "IndicWhisper Marathi (AI4Bharat) · MR (~1.5 GB)"
+  ],
+  [
+   ".!frame2.!frame2.!frame2.!combobox:values",
+   "Whisper Medium Kannada (vasista22) · KN (~1.5 GB)"
+  ],
+  [
+   ".!frame2.!frame2.!frame2.!combobox:values",
+   "Whisper Large v3 Finnish (Finnish-NLP) · FI (~3.1 GB)"
+  ],
+  [
+   ".!frame2.!frame2.!frame2.!combobox:values",
+   "NB-Whisper Large (National Library of Norway) · NO (~3.1 GB)"
+  ],
+  [
+   ".!frame2.!frame2.!frame2.!combobox:values",
+   "Edda v0.2 · DA (~1.6 GB)"
+  ],
+  [
+   ".!frame2.!frame2.!frame2.!combobox:values",
+   "KInIT Whisper Large v3 · SK (~3.1 GB)"
   ],
   [
    ".!frame2.!frame2.!frame2.!button",
@@ -1661,6 +1777,18 @@
   [
    ".!frame2.!frame3.!frame3.!button",
    "Use it"
+  ],
+  [
+   ".!frame2.!frame3.!frame3.!button2",
+   "Dismiss"
+  ],
+  [
+   ".!frame2.!frame3.!frame4.!button",
+   "Use it"
+  ],
+  [
+   ".!frame2.!frame3.!frame4.!button2",
+   "Dismiss"
   ],
   [
    ".!frame2.!frame3.!disclosure.!label",
@@ -2148,7 +2276,7 @@
   ],
   [
    ".!frame2.!frame2.!frame2.!combobox:current",
-   "Large v3 — best accuracy (default, ~3 GB)"
+   "Large v3 — best accuracy (~3 GB)"
   ],
   [
    ".!frame2.!frame3.!frame.!combobox:current",
@@ -2164,7 +2292,7 @@
   ],
   [
    "help",
-   "Pick an audio or video file to transcribe locally (mp3, wav, mp4, mkv, and most other common formats). The file is processed on this machine and never leaves it unless you pick a cloud Engine below."
+   "Pick an audio or video file to transcribe locally (mp3, wav, mp4, mkv, and most other common formats). The file is processed on this machine and never leaves it unless you pick a cloud engine in Advanced settings."
   ],
   [
    "help",
@@ -2314,7 +2442,7 @@
   ],
   [
    ".!frame3.!frame2.!frame2.!combobox:values",
-   "Large v3 — best accuracy (default, ~3 GB)"
+   "Large v3 — best accuracy (~3 GB)"
   ],
   [
    ".!frame3.!frame2.!frame2.!combobox:values",
@@ -2367,6 +2495,58 @@
   [
    ".!frame3.!frame2.!frame2.!combobox:values",
    "ivrit.ai Large v3 Turbo — Hebrew only (~1.6 GB)"
+  ],
+  [
+   ".!frame3.!frame2.!frame2.!combobox:values",
+   "Podlodka Whisper Turbo Russian · RU (~1.6 GB)"
+  ],
+  [
+   ".!frame3.!frame2.!frame2.!combobox:values",
+   "Vaani Whisper Large v3 Hindi · HI (~3.1 GB)"
+  ],
+  [
+   ".!frame3.!frame2.!frame2.!combobox:values",
+   "Whisper Large v3 Turkish (turkmedstt) · TR (~1.6 GB)"
+  ],
+  [
+   ".!frame3.!frame2.!frame2.!combobox:values",
+   "BuzzASR Korean · KO (~3.1 GB)"
+  ],
+  [
+   ".!frame3.!frame2.!frame2.!combobox:values",
+   "Tugstugi Whisper Medium Bengali · BN (~1.5 GB)"
+  ],
+  [
+   ".!frame3.!frame2.!frame2.!combobox:values",
+   "Whisper Medium Tamil (vasista22) · TA (~1.5 GB)"
+  ],
+  [
+   ".!frame3.!frame2.!frame2.!combobox:values",
+   "Whisper Medium Telugu (vasista22) · TE (~1.5 GB)"
+  ],
+  [
+   ".!frame3.!frame2.!frame2.!combobox:values",
+   "IndicWhisper Marathi (AI4Bharat) · MR (~1.5 GB)"
+  ],
+  [
+   ".!frame3.!frame2.!frame2.!combobox:values",
+   "Whisper Medium Kannada (vasista22) · KN (~1.5 GB)"
+  ],
+  [
+   ".!frame3.!frame2.!frame2.!combobox:values",
+   "Whisper Large v3 Finnish (Finnish-NLP) · FI (~3.1 GB)"
+  ],
+  [
+   ".!frame3.!frame2.!frame2.!combobox:values",
+   "NB-Whisper Large (National Library of Norway) · NO (~3.1 GB)"
+  ],
+  [
+   ".!frame3.!frame2.!frame2.!combobox:values",
+   "Edda v0.2 · DA (~1.6 GB)"
+  ],
+  [
+   ".!frame3.!frame2.!frame2.!combobox:values",
+   "KInIT Whisper Large v3 · SK (~3.1 GB)"
   ],
   [
    ".!frame3.!frame2.!frame2.!button",
@@ -2771,6 +2951,18 @@
   [
    ".!frame3.!frame3.!frame3.!button",
    "Use it"
+  ],
+  [
+   ".!frame3.!frame3.!frame3.!button2",
+   "Dismiss"
+  ],
+  [
+   ".!frame3.!frame3.!frame4.!button",
+   "Use it"
+  ],
+  [
+   ".!frame3.!frame3.!frame4.!button2",
+   "Dismiss"
   ],
   [
    ".!frame3.!frame3.!disclosure.!label",
@@ -3258,7 +3450,7 @@
   ],
   [
    ".!frame3.!frame2.!frame2.!combobox:current",
-   "Large v3 — best accuracy (default, ~3 GB)"
+   "Large v3 — best accuracy (~3 GB)"
   ],
   [
    ".!frame3.!frame3.!frame.!combobox:current",
@@ -3274,7 +3466,7 @@
   ],
   [
    "help",
-   "Pick an audio or video file to transcribe locally (mp3, wav, mp4, mkv, and most other common formats). The file is processed on this machine and never leaves it unless you pick a cloud Engine below."
+   "Pick an audio or video file to transcribe locally (mp3, wav, mp4, mkv, and most other common formats). The file is processed on this machine and never leaves it unless you pick a cloud engine in Advanced settings."
   ],
   [
    "help",
@@ -4215,6 +4407,10 @@
    "Open in browser"
   ],
   [
+   ".!frame6.!frame.!frame2.!button3",
+   "Copy MCP setup"
+  ],
+  [
    ".!frame6.!frame.!label5",
    "Off"
   ],
@@ -4796,7 +4992,7 @@
   ],
   [
    ".!frame7.!labelframe.!disclosure.!frame.!frame.!frame.!menubutton.!menu#13",
-   "Large v3 — best accuracy (default, ~3 GB)   (not downloaded)"
+   "Large v3 — best accuracy (~3 GB)   (not downloaded)"
   ],
   [
    ".!frame7.!labelframe.!disclosure.!frame.!frame.!frame.!menubutton.!menu#14",
@@ -4849,6 +5045,58 @@
   [
    ".!frame7.!labelframe.!disclosure.!frame.!frame.!frame.!menubutton.!menu#26",
    "ivrit.ai Large v3 Turbo — Hebrew only (~1.6 GB)   (not downloaded)"
+  ],
+  [
+   ".!frame7.!labelframe.!disclosure.!frame.!frame.!frame.!menubutton.!menu#27",
+   "Podlodka Whisper Turbo Russian · RU (~1.6 GB)   (not downloaded)"
+  ],
+  [
+   ".!frame7.!labelframe.!disclosure.!frame.!frame.!frame.!menubutton.!menu#28",
+   "Vaani Whisper Large v3 Hindi · HI (~3.1 GB)   (not downloaded)"
+  ],
+  [
+   ".!frame7.!labelframe.!disclosure.!frame.!frame.!frame.!menubutton.!menu#29",
+   "Whisper Large v3 Turkish (turkmedstt) · TR (~1.6 GB)   (not downloaded)"
+  ],
+  [
+   ".!frame7.!labelframe.!disclosure.!frame.!frame.!frame.!menubutton.!menu#30",
+   "BuzzASR Korean · KO (~3.1 GB)   (not downloaded)"
+  ],
+  [
+   ".!frame7.!labelframe.!disclosure.!frame.!frame.!frame.!menubutton.!menu#31",
+   "Tugstugi Whisper Medium Bengali · BN (~1.5 GB)   (not downloaded)"
+  ],
+  [
+   ".!frame7.!labelframe.!disclosure.!frame.!frame.!frame.!menubutton.!menu#32",
+   "Whisper Medium Tamil (vasista22) · TA (~1.5 GB)   (not downloaded)"
+  ],
+  [
+   ".!frame7.!labelframe.!disclosure.!frame.!frame.!frame.!menubutton.!menu#33",
+   "Whisper Medium Telugu (vasista22) · TE (~1.5 GB)   (not downloaded)"
+  ],
+  [
+   ".!frame7.!labelframe.!disclosure.!frame.!frame.!frame.!menubutton.!menu#34",
+   "IndicWhisper Marathi (AI4Bharat) · MR (~1.5 GB)   (not downloaded)"
+  ],
+  [
+   ".!frame7.!labelframe.!disclosure.!frame.!frame.!frame.!menubutton.!menu#35",
+   "Whisper Medium Kannada (vasista22) · KN (~1.5 GB)   (not downloaded)"
+  ],
+  [
+   ".!frame7.!labelframe.!disclosure.!frame.!frame.!frame.!menubutton.!menu#36",
+   "Whisper Large v3 Finnish (Finnish-NLP) · FI (~3.1 GB)   (not downloaded)"
+  ],
+  [
+   ".!frame7.!labelframe.!disclosure.!frame.!frame.!frame.!menubutton.!menu#37",
+   "NB-Whisper Large (National Library of Norway) · NO (~3.1 GB)   (not downloaded)"
+  ],
+  [
+   ".!frame7.!labelframe.!disclosure.!frame.!frame.!frame.!menubutton.!menu#38",
+   "Edda v0.2 · DA (~1.6 GB)   (not downloaded)"
+  ],
+  [
+   ".!frame7.!labelframe.!disclosure.!frame.!frame.!frame.!menubutton.!menu#39",
+   "KInIT Whisper Large v3 · SK (~3.1 GB)   (not downloaded)"
   ],
   [
    ".!frame7.!labelframe.!disclosure.!frame.!frame.!frame.!button",
@@ -5712,7 +5960,7 @@
   ],
   [
    ".!frame7.!labelframe.!disclosure.!frame.!frame.!frame.!menubutton.!menu#13",
-   "Large v3 — best accuracy (default, ~3 GB)   (not downloaded)"
+   "Large v3 — best accuracy (~3 GB)   (not downloaded)"
   ],
   [
    ".!frame7.!labelframe.!disclosure.!frame.!frame.!frame.!menubutton.!menu#14",
@@ -5765,6 +6013,58 @@
   [
    ".!frame7.!labelframe.!disclosure.!frame.!frame.!frame.!menubutton.!menu#26",
    "ivrit.ai Large v3 Turbo — Hebrew only (~1.6 GB)   (not downloaded)"
+  ],
+  [
+   ".!frame7.!labelframe.!disclosure.!frame.!frame.!frame.!menubutton.!menu#27",
+   "Podlodka Whisper Turbo Russian · RU (~1.6 GB)   (not downloaded)"
+  ],
+  [
+   ".!frame7.!labelframe.!disclosure.!frame.!frame.!frame.!menubutton.!menu#28",
+   "Vaani Whisper Large v3 Hindi · HI (~3.1 GB)   (not downloaded)"
+  ],
+  [
+   ".!frame7.!labelframe.!disclosure.!frame.!frame.!frame.!menubutton.!menu#29",
+   "Whisper Large v3 Turkish (turkmedstt) · TR (~1.6 GB)   (not downloaded)"
+  ],
+  [
+   ".!frame7.!labelframe.!disclosure.!frame.!frame.!frame.!menubutton.!menu#30",
+   "BuzzASR Korean · KO (~3.1 GB)   (not downloaded)"
+  ],
+  [
+   ".!frame7.!labelframe.!disclosure.!frame.!frame.!frame.!menubutton.!menu#31",
+   "Tugstugi Whisper Medium Bengali · BN (~1.5 GB)   (not downloaded)"
+  ],
+  [
+   ".!frame7.!labelframe.!disclosure.!frame.!frame.!frame.!menubutton.!menu#32",
+   "Whisper Medium Tamil (vasista22) · TA (~1.5 GB)   (not downloaded)"
+  ],
+  [
+   ".!frame7.!labelframe.!disclosure.!frame.!frame.!frame.!menubutton.!menu#33",
+   "Whisper Medium Telugu (vasista22) · TE (~1.5 GB)   (not downloaded)"
+  ],
+  [
+   ".!frame7.!labelframe.!disclosure.!frame.!frame.!frame.!menubutton.!menu#34",
+   "IndicWhisper Marathi (AI4Bharat) · MR (~1.5 GB)   (not downloaded)"
+  ],
+  [
+   ".!frame7.!labelframe.!disclosure.!frame.!frame.!frame.!menubutton.!menu#35",
+   "Whisper Medium Kannada (vasista22) · KN (~1.5 GB)   (not downloaded)"
+  ],
+  [
+   ".!frame7.!labelframe.!disclosure.!frame.!frame.!frame.!menubutton.!menu#36",
+   "Whisper Large v3 Finnish (Finnish-NLP) · FI (~3.1 GB)   (not downloaded)"
+  ],
+  [
+   ".!frame7.!labelframe.!disclosure.!frame.!frame.!frame.!menubutton.!menu#37",
+   "NB-Whisper Large (National Library of Norway) · NO (~3.1 GB)   (not downloaded)"
+  ],
+  [
+   ".!frame7.!labelframe.!disclosure.!frame.!frame.!frame.!menubutton.!menu#38",
+   "Edda v0.2 · DA (~1.6 GB)   (not downloaded)"
+  ],
+  [
+   ".!frame7.!labelframe.!disclosure.!frame.!frame.!frame.!menubutton.!menu#39",
+   "KInIT Whisper Large v3 · SK (~3.1 GB)   (not downloaded)"
   ],
   [
    ".!frame7.!labelframe.!disclosure.!frame.!frame.!frame.!button",

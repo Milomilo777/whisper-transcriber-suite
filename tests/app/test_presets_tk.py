@@ -91,3 +91,20 @@ def test_failed_save_does_not_change_tk_controls(tk_preset_host, monkeypatch):
     assert app._accuracy_picked_level == "fast"
     app.transcription_service.stop_all.assert_not_called()
     assert Path(config.config_path()).read_bytes() == original
+
+
+def test_apply_and_delete_wait_for_a_saved_preset(tk_preset_host, monkeypatch, tmp_path):
+    from app.dialogs import presets
+
+    root = tk_preset_host[2]
+    monkeypatch.setattr(presets.PresetStore, "load", lambda _self: {"Interview": {"language": "Persian"}})
+    dialog = presets.PresetsDialog(root)
+    try:
+        buttons = (dialog._apply_button, dialog._delete_button)
+        assert all(button.instate(["disabled"]) for button in buttons)
+        dialog.name_var.set("Interview")
+        assert not any(button.instate(["disabled"]) for button in buttons)
+        dialog.name_var.set("Interview 2")
+        assert all(button.instate(["disabled"]) for button in buttons)
+    finally:
+        dialog.destroy()

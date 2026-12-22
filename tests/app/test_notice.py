@@ -306,7 +306,7 @@ def test_viewer_saved_is_a_success_notice(viewer):
 def test_viewer_rename_is_a_notice(viewer, monkeypatch):
     from app.dialogs import transcript_viewer as tv
 
-    monkeypatch.setattr(tv.simpledialog, "askstring", lambda *a, **k: "Alice")
+    monkeypatch.setattr(tv, "ask_text", lambda *a, **k: "Alice")
     viewer._rename_speaker("Speaker 00")
     text, kind = _last_notice(viewer)
     assert kind == "success" and text.startswith("Renamed 1 segment(s)")

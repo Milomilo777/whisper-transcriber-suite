@@ -1,7 +1,6 @@
 {
  "tk": {
   "about_text": [
-   "What's new in this version",
    "Highlights",
    "• Make a subtitled video: burn the subtitles into a copy of the video, with progress and a Stop button",
    "• Translate speech straight to English, and share a transcript as a single web page",
@@ -19,21 +18,18 @@
    "• Default: Whisper Large v3 Turbo (~5× faster, ~1.6 GB)",
    "• Whisper Large v3 model: ~3 GB download on first use",
    "• Distil Large v3.5 (fastest English-only, ~1.5 GB)",
-   "• Picker lives in the Advanced dialog",
    "Backends (pluggable)",
    "• Local Whisper via faster-whisper — the default, runs offline once its model is downloaded, your audio never leaves your computer",
    "• whisper.cpp via pywhispercpp — optional, quantised, kinder to weak CPUs",
    "• NVIDIA Parakeet TDT v3 via transformers — optional, local, multilingual",
-   "• Switch in the Advanced dialog under Backend",
    "Cloud transcription (optional, uploads your audio)",
    "• Off by default. These send your audio to Google, so they break the offline guarantee — only use them on purpose.",
    "• Gemini (simple API key): paste one free key from aistudio.google.com and it just works. Free tier is about 60 minutes a month.",
    "• Google Cloud Speech-to-Text (service account): a purpose-built transcription service with real word timestamps and speaker labels — the only engine here that combines all three: real word-level timestamps, speaker diarization, and a cheap Batch mode for long files. New accounts get 60 free minutes a month plus a $300 / 90-day credit.",
-   "• It needs a service-account JSON file — set it under Advanced › Backend, where a \"How do I get this file?\" button walks you through it step by step.",
+   "• It needs a service-account JSON file — set it under Advanced › Model & engine, where a \"How do I get this file?\" button walks you through it step by step.",
    "• Batch mode (Cloud Speech-to-Text): about 75% cheaper (~$0.004/minute vs ~$0.016/minute standard) but slower — usually ready within 24 hours — and needs a Cloud Storage bucket. Good for large jobs you are not waiting on.",
    "Hardware",
    "• Autodetect at first launch (CUDA / NPU / DirectML / CPU)",
-   "• Choice persisted in hardware.json",
    "• Manual override in the Advanced dialog",
    "Quality controls",
    "• Voice Activity Detection (Silero VAD), tunable",
@@ -57,9 +53,6 @@
    "• ELAN import/export (.eaf)",
    "• InqScribe import/export (.inqscr / [hh:mm:ss.ff])",
    "• Express Scribe export (.txt / [hh:mm:ss]) — export only",
-   "Templating",
-   "• output_filename_template config key with tokens {base} {ext} {lang} {date} {speaker_count}",
-   "• Sibling subdirectories created on the fly",
    "Post-processing",
    "Per-file extras",
    "• Speaker diarisation (sherpa-onnx, no HF token)",
@@ -88,7 +81,7 @@
    "• Use it only on a network you trust — it is not encrypted",
    "Transcript viewer",
    "Open via",
-   "• Help → Open transcript viewer…",
+   "• File → Open transcript viewer…",
    "• Last-Result card → View transcript",
    "Editing",
    "• Find / replace (Ctrl+F), case-insensitive default",
@@ -119,8 +112,6 @@
    "• Light / dark / system theme",
    "Reliability",
    "• Crash-auto-resume — re-enqueues interrupted files",
-   "• Worker subprocess with 5 s heartbeat + 30 s watchdog",
-   "• history.db opens in WAL mode + integrity check",
    "• --safe-mode CLI flag backs up config and re-runs first-run",
    "Updates",
    "Staying current",
@@ -272,7 +263,10 @@
   "menu_0": [
    "Browse...                          Ctrl+O",
    "Recent files",
+   "Open transcript viewer...",
+   "Search transcripts...",
    "Convert transcript...",
+   "oTranscribe",
    "Statistics...",
    "Work offline",
    "Exit                                  Ctrl+Q"
@@ -285,15 +279,10 @@
    "Interface language…"
   ],
   "menu_2": [
-   "Open transcript viewer...",
-   "Search transcripts...",
-   "Import oTranscribe (.otr) → SRT...",
-   "Open oTranscribe website...",
-   "Open log folder",
-   "Copy MCP setup",
    "Check for updates...",
-   "Usage statistics",
    "Check privacy…",
+   "Usage statistics",
+   "Open log folder",
    "Report a problem…",
    "About"
   ],
@@ -402,11 +391,11 @@
   "about_sections": [
    [
     "about.section",
-    "What's new in this version"
+    "Highlights"
    ],
    [
     "about.subsection",
-    "Highlights"
+    ""
    ],
    [
     "about.bullet",
@@ -473,10 +462,6 @@
     "Distil Large v3.5 (fastest English-only, ~1.5 GB)"
    ],
    [
-    "about.bullet",
-    "Picker lives in the Advanced dialog"
-   ],
-   [
     "about.subsection",
     "Backends (pluggable)"
    ],
@@ -491,10 +476,6 @@
    [
     "about.bullet",
     "NVIDIA Parakeet TDT v3 via transformers — optional, local, multilingual"
-   ],
-   [
-    "about.bullet",
-    "Switch in the Advanced dialog under Backend"
    ],
    [
     "about.subsection",
@@ -514,7 +495,7 @@
    ],
    [
     "about.bullet",
-    "It needs a service-account JSON file — set it under Advanced › Backend, where a \"How do I get this file?\" button walks you through it step by step."
+    "It needs a service-account JSON file — set it under Advanced › Model & engine, where a \"How do I get this file?\" button walks you through it step by step."
    ],
    [
     "about.bullet",
@@ -527,10 +508,6 @@
    [
     "about.bullet",
     "Autodetect at first launch (CUDA / NPU / DirectML / CPU)"
-   ],
-   [
-    "about.bullet",
-    "Choice persisted in hardware.json"
    ],
    [
     "about.bullet",
@@ -623,18 +600,6 @@
    [
     "about.bullet",
     "Express Scribe export (.txt / [hh:mm:ss]) — export only"
-   ],
-   [
-    "about.subsection",
-    "Templating"
-   ],
-   [
-    "about.bullet",
-    "output_filename_template config key with tokens {base} {ext} {lang} {date} {speaker_count}"
-   ],
-   [
-    "about.bullet",
-    "Sibling subdirectories created on the fly"
    ],
    [
     "about.section",
@@ -750,7 +715,7 @@
    ],
    [
     "about.bullet",
-    "Help → Open transcript viewer…"
+    "File → Open transcript viewer…"
    ],
    [
     "about.bullet",
@@ -871,14 +836,6 @@
    [
     "about.bullet",
     "Crash-auto-resume — re-enqueues interrupted files"
-   ],
-   [
-    "about.bullet",
-    "Worker subprocess with 5 s heartbeat + 30 s watchdog"
-   ],
-   [
-    "about.bullet",
-    "history.db opens in WAL mode + integrity check"
    ],
    [
     "about.bullet",

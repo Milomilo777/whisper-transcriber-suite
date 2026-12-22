@@ -258,8 +258,8 @@ def tk_states(root: Any, mp: pytest.MonkeyPatch, tmp_path: Path) -> States:
                     yield c
                     yield from walk(c)
             buttons = [w for w in walk(window) if isinstance(w, ttk.Button)]
-            # creation order: Cancel, "Save and open in browser", "Save..."
-            {"save": buttons[2], "open": buttons[1]}[label].invoke()
+            # creation order: "Save and open in browser", "Save...", Cancel
+            {"save": buttons[1], "open": buttons[0]}[label].invoke()
         return act
 
     json_path = tmp_path / "«t».json"
@@ -468,7 +468,8 @@ def tk_states(root: Any, mp: pytest.MonkeyPatch, tmp_path: Path) -> States:
     gpu_status = _cuda(usable=True, gpu_present=True, gpu_name="«RTX 9090»", memory_mb=8192)
     # Not whether the computer that runs the tests has an NVIDIA driver.
     mp.setattr(qs._hw, "large_model_gpu", lambda status, config: None if status is None else status.usable)
-    quick = qs.QuickStartDialog(root, {"download_folder": str(tmp_path)}, on_done=done.append,
+    # The chosen folder is shown as text: the person's data, not a message.
+    quick = qs.QuickStartDialog(root, {"download_folder": "«my videos»"}, on_done=done.append,
                                 probe=lambda: (gpu_status, 8), on_try_sample=lambda: None)
     quick._thread.join(HANG_TIMEOUT)
     states["quick_open"] = _texts(quick)

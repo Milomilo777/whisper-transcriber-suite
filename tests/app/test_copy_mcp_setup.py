@@ -1,4 +1,4 @@
-"""Help > Copy MCP setup: the copied ``claude mcp add`` command.
+"""Web / LAN access > Copy MCP setup: the copied ``claude mcp add`` command.
 
 The command must carry the server's live port (the one it actually bound,
 not only the one chosen on the Web / LAN tab) and must never carry the real
@@ -48,7 +48,7 @@ class _Handle:
 
 
 @pytest.fixture
-def ui(App):
+def ui(App, monkeypatch):
     root = tk.Tk()
     root.withdraw()
     # Let Tk create the window before the clipboard is used: on Tk 9 (Windows) a
@@ -61,6 +61,8 @@ def ui(App):
     a._server_handle = None
     a.logs = []
     a.log = a.logs.append
+    a.notices = []
+    monkeypatch.setattr("app.app.notify", lambda _widget, text: a.notices.append(text))
     a.clipboard_clear = root.clipboard_clear
     a.clipboard_append = root.clipboard_append
     yield a, root

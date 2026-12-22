@@ -32,7 +32,7 @@ and published figures. We did not run these models on speech.
 | Danish | [Edda v0.2](https://huggingface.co/ChristianESP16/edda-v0.2-ct2) | 1.62 GB | Apache-2.0 | 7.0% word errors on FLEURS Danish against 12.4% for Whisper Large v3, measured by RyeAI's Danish leaderboard ([source](https://huggingface.co/spaces/RyeAI/danish-asr-leaderboard)) |
 | Slovak | [KInIT Whisper Large v3](https://huggingface.co/marianslugcut/whisper-large-v3-sk-ct2) | 3.09 GB | Apache-2.0 | 7.7% word errors on Common Voice Slovak against 19.7% for Whisper Large v3, measured by the model's authors ([source](https://huggingface.co/kinit/whisper-large-v3-sk)) |
 
-Quick start proposes the Russian, Finnish and Norwegian models under **Best quality**, and only on a
+Quick start proposes the Russian, Finnish and Norwegian models under **Best**, and only on a
 computer where they need no more memory than the Whisper model it would propose otherwise. The other
 languages keep Whisper there and get the offer on the **Transcribe** tab.
 

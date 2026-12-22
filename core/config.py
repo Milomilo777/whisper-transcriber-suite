@@ -412,7 +412,7 @@ DEFAULT_CONFIG = {
     # A chosen storage folder also gets a dedicated model hub in models/.
     "storage_folder": "",
     # Quick start window (app.dialogs.quick_start): main language, Fast or
-    # Best quality, output folder, shown once on a new install.
+    # Best, output folder, shown once on a new install.
     #   quick_start_enabled — False switches the window off for good.
     #   quick_start_done    — set by Skip or Finish. load_config() treats an
     #     existing config.json without this key as done, so people upgrading

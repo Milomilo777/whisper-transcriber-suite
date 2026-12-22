@@ -989,8 +989,9 @@ def build_about_sections() -> list[AboutSection]:
             ]),
         ]
     return [
-        (_("What's new in this version"), [
-            (_("Highlights"), [
+        # No "what's new" list here: it went stale; the releases link shows the real one.
+        (_("Highlights"), [
+            ("", [
                 _("Make a subtitled video: burn the subtitles into a copy of "
                 "the video, with progress and a Stop button"),
                 _("Translate speech straight to English, and share a "
@@ -1016,7 +1017,6 @@ def build_about_sections() -> list[AboutSection]:
                 _("Default: {model}", model=_("Whisper Large v3 Turbo (~5× faster, ~1.6 GB)")),
                 _("{model} model: {size} download on first use", model="Whisper Large v3", size="~3 GB"),
                 _("Distil Large v3.5 (fastest English-only, ~1.5 GB)"),
-                _("Picker lives in the Advanced dialog"),
             ]),
             (_("Backends (pluggable)"), [
                 _("Local Whisper via faster-whisper — the default, runs "
@@ -1026,7 +1026,6 @@ def build_about_sections() -> list[AboutSection]:
                 "kinder to weak CPUs"),
                 _("NVIDIA Parakeet TDT v3 via transformers — optional, "
                 "local, multilingual"),
-                _("Switch in the Advanced dialog under Backend"),
             ]),
             (_("Cloud transcription (optional, uploads your audio)"), [
                 _("Off by default. These send your audio to Google, so they "
@@ -1042,7 +1041,7 @@ def build_about_sections() -> list[AboutSection]:
                 "files. New accounts get 60 free minutes a month plus a "
                 "$300 / 90-day credit."),
                 _("It needs a service-account JSON file — set it under "
-                "Advanced › Backend, where a \"How do I get this file?\" "
+                "Advanced › Model & engine, where a \"How do I get this file?\" "
                 "button walks you through it step by step."),
                 _("Batch mode (Cloud Speech-to-Text): about 75% cheaper "
                 "(~$0.004/minute vs ~$0.016/minute standard) but slower — "
@@ -1052,7 +1051,6 @@ def build_about_sections() -> list[AboutSection]:
             ]),
             (_("Hardware"), [
                 _("Autodetect at first launch (CUDA / NPU / DirectML / CPU)"),
-                _("Choice persisted in hardware.json"),
                 _("Manual override in the Advanced dialog"),
             ]),
             (_("Quality controls"), [
@@ -1080,11 +1078,6 @@ def build_about_sections() -> list[AboutSection]:
                 _("ELAN import/export (.eaf)"),
                 _("InqScribe import/export (.inqscr / [hh:mm:ss.ff])"),
                 _("Express Scribe export (.txt / [hh:mm:ss]) — export only"),
-            ]),
-            (_("Templating"), [
-                _("output_filename_template config key with tokens "
-                "{base} {ext} {lang} {date} {speaker_count}"),
-                _("Sibling subdirectories created on the fly"),
             ]),
         ]),
         (_("Post-processing"), [
@@ -1134,7 +1127,7 @@ def build_about_sections() -> list[AboutSection]:
         ]),
         (_("Transcript viewer"), [
             (_("Open via"), [
-                _("Help → Open transcript viewer…"),
+                _("File → Open transcript viewer…"),
                 _("Last-Result card → View transcript"),
             ]),
             (_("Editing"), [
@@ -1177,8 +1170,6 @@ def build_about_sections() -> list[AboutSection]:
             ]),
             (_("Reliability"), [
                 _("Crash-auto-resume — re-enqueues interrupted files"),
-                _("Worker subprocess with 5 s heartbeat + 30 s watchdog"),
-                _("history.db opens in WAL mode + integrity check"),
                 _("--safe-mode CLI flag backs up config and re-runs first-run"),
             ]),
         ]),
@@ -2037,10 +2028,10 @@ class App(tk.Tk):
         # the standby calls here — the trade-off is intentional.
         #
         # A new install first gets the quick start window (language, Fast or
-        # Best quality, output folder). Finish also settles the model folder;
-        # Skip falls through to the hub-setup dialog, as before.
-        # Both first-run windows are created below, in this one call; files
-        # macOS handed over earlier (mac_native) may now wait for them.
+        # Best). Afterwards models go to the default folder; the hub-setup
+        # dialog asks only when that folder cannot be used.
+        # The first-run window is created below, in this one call; files
+        # macOS handed over earlier (mac_native) may now wait for it.
         self._start_ran = True
         if should_show(self.app_config):
             try:
@@ -2054,7 +2045,8 @@ class App(tk.Tk):
                 QuickStartDialog(
                     self, self.app_config, on_done=self._on_quick_start_done,
                     on_try_sample=_try_sample_soon if bundled_clip_path() else None,
-                    on_check_privacy=getattr(self, "open_network_log", None),
+                    # After the dialog is gone, so the file window is not under it.
+                    on_choose_file=lambda: self.after(200, self._first_file_pick),
                 )
                 return
             except Exception as e:  # noqa: BLE001
@@ -2066,7 +2058,7 @@ class App(tk.Tk):
         """Save the quick start outcome, then sync the widgets that show it."""
         if isinstance(choice, QuickStartDismissed):
             self._quick_start_open = False
-            self._ensure_hub_folder()
+            self._settle_model_folder(remember=False)
             return True
         offer_first_file = (
             choice is not None
@@ -2102,7 +2094,7 @@ class App(tk.Tk):
                 self.app_config._config_baseline = candidate._config_baseline
         self._quick_start_open = False
         if choice is None:
-            self._ensure_hub_folder()
+            self._settle_model_folder(remember=True)
             return True
         var = getattr(self, "download_folder_var", None)
         if var is not None:
@@ -2124,7 +2116,7 @@ class App(tk.Tk):
         # The engine row was probed at start-up, before the model folder existed;
         # re-probe it (and drop the cached verdicts) so it agrees with the model row.
         self._refresh_engine_selector()
-        # "Best quality" for Persian switched to the Persian model: the Transcribe tab's
+        # "Best" for Persian switched to the Persian model: the Transcribe tab's
         # language-model line must stop offering it (and offer the way back for other languages).
         self._refresh_language_model_hint()
         row = choice.language_model
@@ -2149,6 +2141,47 @@ class App(tk.Tk):
                 self._awaiting_first_result = False
                 logger.exception("Could not start the first-file history check")
         return True
+
+    def _settle_model_folder(self, *, remember: bool) -> None:
+        """After Skip or a closed quick start: use the default model folder without a second
+        question. The picker opens only when the folder cannot be written or is too small
+        for the model. ``remember`` saves the folder as Finish does."""
+        from core import hub as _hub
+        from core._threads import safe_thread
+
+        config = self.app_config
+        if distribution.is_store_build() or _hub.is_hub_configured(config):
+            return
+        folder = _hub.default_hub_folder()
+
+        def _check() -> None:
+            from app.dialogs.quick_start import default_folder_problem
+
+            problem = default_folder_problem(dict(config), folder)
+            self.post_to_main(lambda: _settle(problem))
+
+        def _settle(problem: str) -> None:
+            if getattr(self, "_closing", False):
+                return
+            if problem:
+                self.log(problem)
+                self._ensure_hub_folder()
+                return
+            if not remember:
+                return
+            self.app_config["hub_folder"] = _hub.normalise_hub_path(str(folder))
+            try:
+                save_config(self.app_config)
+            except Exception:  # noqa: BLE001
+                # Used for this session all the same; the next start settles it again.
+                logger.exception("Could not save the default model folder")
+            self._refresh_model_selector()
+            self._refresh_engine_selector()
+
+        try:
+            safe_thread(_check, name="model-folder-space")
+        except RuntimeError:
+            logger.exception("Could not check the default model folder")
 
     def _ensure_hub_folder(self) -> None:
         """First-run Hub Folder picker, when no model folder is set yet."""
@@ -2199,8 +2232,21 @@ class App(tk.Tk):
         # "(no recent files)" placeholder.
         self._recent_menu = tk.Menu(f, tearoff=0, postcommand=self._populate_recent_menu)
         f.add_cascade(label=_("Recent files"), menu=self._recent_menu)
+        f.add_command(label=_("Open transcript viewer..."), command=self._open_transcript_viewer_picker)
+        f.add_command(label=_("Search transcripts..."), command=self._open_search_dialog)
         f.add_separator()
         f.add_command(label=_("Convert transcript..."), command=self.convert_transcript)
+        # oTranscribe round-trip: a secondary workflow most users never touch, so
+        # one line here with its own submenu.
+        otr = tk.Menu(f, tearoff=0)
+        otr.add_command(
+            label=_("Import oTranscribe (.otr) → SRT..."),
+            command=self.integrations_service.import_otr_to_srt,
+        )
+        if not distribution.is_store_build():
+            otr.add_command(label=_("Open oTranscribe website..."),
+                            command=self.integrations_service.open_otranscribe)
+        f.add_cascade(label="oTranscribe", menu=otr)
         f.add_separator()
         f.add_command(label=_("Statistics..."), command=self.show_statistics)
         f.add_separator()
@@ -2253,30 +2299,7 @@ class App(tk.Tk):
         v.add_command(label=_("Interface language…"), command=self.open_ui_language_chooser)
 
         h = tk.Menu(m, tearoff=0, **mac_native.help_menu_kwargs(self))
-        h.add_command(label=_("Open transcript viewer..."), command=self._open_transcript_viewer_picker)
-        h.add_command(label=_("Search transcripts..."), command=self._open_search_dialog)
-        h.add_separator()
-        # oTranscribe round-trip — used to be a button on the Transcribe
-        # tab; moved here in the UI simplification pass because it's a
-        # secondary workflow (most users never touch it), and consumer
-        # transcription apps (MacWhisper, Buzz, Aiko) keep
-        # secondary imports under a menu.
-        h.add_command(
-            label=_("Import oTranscribe (.otr) → SRT..."),
-            command=self.integrations_service.import_otr_to_srt,
-        )
         if not distribution.is_store_build():
-            h.add_command(label=_("Open oTranscribe website..."),
-                          command=self.integrations_service.open_otranscribe)
-        h.add_separator()
-        h.add_command(label=folder_label(_("Open log folder"), _("Open Log Folder in Finder")),
-                      command=self.open_log_folder)
-        if not distribution.is_store_build():
-            # For AI assistants: the `claude mcp add` command for this app's MCP
-            # endpoint, with the live port filled in (the password stays a
-            # placeholder — the clipboard never carries the real one).
-            h.add_command(label=_("Copy MCP setup"), command=self.copy_mcp_setup)
-            h.add_separator()
             # Manual update check — always runs (ignores the once-per-day
             # throttle the quiet launch check obeys) and DOES report the
             # "you're up to date" / "couldn't reach the server" cases, unlike
@@ -2287,7 +2310,8 @@ class App(tk.Tk):
                           command=self._check_for_updates_manual)
             self._help_menu = h
             self._check_updates_index = h.index("end")
-        h.add_separator()
+            h.add_separator()
+        h.add_command(label=_("Check privacy…"), command=lambda: self.open_network_log())
         # The usage-statistics switch, reachable without opening Advanced.
         # Same config key as the Advanced → App behaviour checkbox: the dialog
         # reads app_config when it opens, and open_advanced_dialog re-syncs
@@ -2301,17 +2325,18 @@ class App(tk.Tk):
             variable=self.telemetry_opt_in_var,
             command=self._save_telemetry_pref,
         )
-        # Report a problem sits right above About. About is the last Help item
-        # (the usual place), one click from Help. On macOS it lives in the app
-        # menu instead ("About <App>", wired to tkAboutDialog by
-        # mac_native.install), so Help does not repeat it.
-        h.add_separator()
-        h.add_command(label=_("Check privacy…"), command=lambda: self.open_network_log())
         if distribution.is_store_build():
             import webbrowser
             h.add_command(label=_("Privacy policy"), command=lambda: webbrowser.open(_PRIVACY_POLICY))
             # The report form uses the same consent switch as statistics.
             self._report_menu = h
+        h.add_separator()
+        h.add_command(label=folder_label(_("Open log folder"), _("Open Log Folder in Finder")),
+                      command=self.open_log_folder)
+        # Report a problem sits right above About. About is the last Help item
+        # (the usual place), one click from Help. On macOS it lives in the app
+        # menu instead ("About <App>", wired to tkAboutDialog by
+        # mac_native.install), so Help does not repeat it.
         h.add_command(label=_("Report a problem…"),
                       command=lambda: self._open_problem_report(self))
         if distribution.is_store_build():
@@ -2764,7 +2789,8 @@ class App(tk.Tk):
             if bar is None:
                 from app.widgets.offline_status import OfflineStatusBar
                 bar = OfflineStatusBar(
-                    self, post_to_main=self.post_to_main, on_open_log=self.open_network_log,
+                    self, post_to_main=self.post_to_main,
+                    on_open_log=lambda: self.open_network_log(details=True),
                 )
                 rtl_layout.mirror_tree(bar)
                 self._offline_bar = bar
@@ -2785,8 +2811,10 @@ class App(tk.Tk):
         if win is not None:
             win.refresh()
 
-    def open_network_log(self, parent: tk.Toplevel | None = None) -> NetworkLogWindow:
-        """Open (or lift and refresh) the Network log window."""
+    def open_network_log(
+        self, parent: tk.Toplevel | None = None, *, details: bool = False,
+    ) -> NetworkLogWindow:
+        """Open (or lift and refresh) "Check privacy"; ``details`` opens its Network log too."""
         from app.widgets.grab import take_grab_over
         from app.widgets.offline_status import NetworkLogWindow
 
@@ -2804,6 +2832,8 @@ class App(tk.Tk):
                 win.deiconify()
                 win.lift()
                 win.refresh()
+                if details:
+                    win.show_details()
                 return win
             win.destroy()
 
@@ -2834,7 +2864,12 @@ class App(tk.Tk):
         )
         rtl_layout.mirror_tree(win)
         if parent is not None:
+            # Before it is shown: Tk hides a shown window that is made transient.
             win.transient(parent)
+        place_over(win, parent if parent is not None else self)
+        if details:
+            win.show_details()
+        if parent is not None:
             take_grab_over(parent, win)
         self._network_log_window = win
         return win
@@ -2943,7 +2978,8 @@ class App(tk.Tk):
         for section_title, subsections in sections:
             text.insert("end", section_title + "\n", "section")
             for sub_title, bullets in subsections:
-                text.insert("end", sub_title + "\n", "subsection")
+                if sub_title:
+                    text.insert("end", sub_title + "\n", "subsection")
                 for line in bullets:
                     text.insert("end", "• " + line + "\n", "bullet")
 
@@ -8258,6 +8294,7 @@ class App(tk.Tk):
             '--header "Authorization: Bearer <access password>"')
         self.clipboard_clear()
         self.clipboard_append(command)
+        notify(self, _("MCP setup command copied."))
         self.log(_("MCP setup command copied."))
 
     def open_server_in_browser(self) -> None:

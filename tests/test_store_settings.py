@@ -56,8 +56,8 @@ def test_store_advanced_options(monkeypatch, tmp_path):
                                gpu_temperature_limit_enabled=False, model_path=str(tmp_path / "tiny"))
         dialog = advanced.AdvancedDialog(root)
         assert [name for name, _ in dialog._nav_targets] == [
-            "Model & engine", "Output formats", "Silence & noise",
-            "Prompt & hotwords", "Watched folder", "App behaviour",
+            "App behaviour", "Output formats", "Model & engine", "Silence & noise",
+            "Watched folder", "Names and unusual words",
         ]
         assert not hasattr(dialog, "_engine_combo")
         assert not hasattr(dialog, "_move_button")

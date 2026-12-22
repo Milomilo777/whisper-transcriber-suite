@@ -312,11 +312,11 @@ def pinned_models() -> tuple[LanguageModel, ...]:
     return tuple(row for row in desktop_models() if row.hf_repo)
 
 
-#: Languages whose row is the quick start's "Best quality" pick (ADR 0015, amended 2026-10-26, and 0026).
+#: Languages whose row is the quick start's "Best" pick (ADR 0015, amended 2026-10-26, and 0026).
 #: Persian: a 73-second phone call took 10.6 s on a CPU with this model against 383 s for Whisper Large v3,
 #: which lost most of the speech (ADR 0016). Russian, Finnish and Norwegian: the published win comes with
 #: subtitle times shown or described by the model's authors; the other rows say nothing about times, so they
-#: stay an offer on the Transcribe tab. Picking the language and "Best quality" is the click that switches.
+#: stay an offer on the Transcribe tab. Picking the language and "Best" is the click that switches.
 QUICK_START_BEST = frozenset({"fa", "ru", "fi", "no"})
 #: Below this much memory the quick start keeps Whisper (the transformers engine plus the model's weights).
 QUICK_START_MIN_RAM_GB = 8.0
@@ -326,10 +326,10 @@ TRANSFORMERS_ENGINE_GB = 1.0
 
 def quick_start_best(language: str | None, ram_gb: float = 0.0, *, instead_of: str = "",
                      engine: str = ENGINE_WHISPER) -> LanguageModel | None:
-    """The language model the quick start's "Best quality" uses for ``language``, or None (Whisper).
+    """The language model the quick start's "Best" uses for ``language``, or None (Whisper).
 
     ``ram_gb`` 0 means unknown: the model is kept, as for Whisper sizes (core.hardware.fit_model_to_ram).
-    ``instead_of`` is the Whisper model "Best quality" means on this computer and ``engine`` the engine
+    ``instead_of`` is the Whisper model "Best" means on this computer and ``engine`` the engine
     that would run it: a Whisper row is used only when it is not heavier than that."""
     code = normalize(language)
     row = LANGUAGE_MODELS.get(code)
