@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import logging
 import re
+import time
 import tkinter as tk
 from tkinter import font as tkfont
 from tkinter import ttk
@@ -525,36 +526,110 @@ def test_tree_rows_survive_a_theme_switch(windows: set[str], root: tk.Tk) -> Non
     assert _rowheight(style, name) == need
 
 
-# ------------------------------------------------------------- Treeview on Windows 10
+# ------------------------------------------------ the theme fonts and right-to-left text
 
-def test_tree_font_fix_replaces_a_missing_theme_font(windows: set[str], root: tk.Tk) -> None:
-    style = ttk.Style(root)
-    root.tk.call("font", "create", "FakeThemeFont", "-family", "No Such Font C242", "-size", -14)
-    style.configure("Treeview", font="FakeThemeFont", rowheight=21)
-    assert script_fonts.fix_tree_font(root)
-    assert str(style.lookup("Treeview", "font")) == script_fonts.TREE_FONT
-    fixed = tkfont.nametofont(script_fonts.TREE_FONT, root=root)
-    assert fixed.cget("family") == "Segoe UI" and fixed.cget("size") == -14
-    assert _rowheight(style, "Treeview") >= max(21, int(fixed.metrics("linespace")) + 3)
-    assert script_fonts.fix_tree_font(root)  # again (a theme switch): nothing breaks
+def _theme_font(root: tk.Tk, name: str) -> tuple[str, str]:
+    font = tkfont.nametofont(name, root=root)
+    return str(font.cget("family")), str(font.cget("weight"))
 
 
-def test_tree_font_fix_leaves_an_installed_theme_font(windows: set[str], root: tk.Tk) -> None:
-    style = ttk.Style(root)
-    family = tkfont.nametofont("TkDefaultFont", root=root).actual("family")
-    root.tk.call("font", "create", "RealThemeFont", "-family", family, "-size", -14)
-    style.configure("Treeview", font="RealThemeFont")
-    assert not script_fonts.fix_tree_font(root)
-    assert str(style.lookup("Treeview", "font")) == "RealThemeFont"
+def test_every_theme_font_is_segoe_ui_after_every_theme_switch(windows: set[str], root: tk.Tk) -> None:
+    sv_ttk = pytest.importorskip("sv_ttk")
+    windows.add("Segoe UI Semibold")
+    for theme in ("light", "dark", "light"):
+        sv_ttk.set_theme(theme, root)
+        script_fonts.apply_theme_fonts(root)
+        for name in script_fonts._THEME_FONTS:
+            strong = name in script_fonts._STRONG_THEME_FONTS
+            assert _theme_font(root, name) == ("Segoe UI Semibold" if strong else "Segoe UI", "normal")
+    assert not script_fonts.use_ui_family(root)  # already right: no font call
 
 
-def test_tree_font_fix_off_windows(monkeypatch: pytest.MonkeyPatch, root: tk.Tk) -> None:
-    monkeypatch.setattr(script_fonts, "_on_windows", lambda: False)
-    style = ttk.Style(root)
-    root.tk.call("font", "create", "FakeThemeFont2", "-family", "No Such Font C242", "-size", -14)
-    style.configure("Treeview", font="FakeThemeFont2")
-    assert not script_fonts.fix_tree_font(root)
-    assert str(style.lookup("Treeview", "font")) == "FakeThemeFont2"
+def test_theme_fonts_without_a_semibold_face_are_bold(windows: set[str], root: tk.Tk) -> None:
+    pytest.importorskip("sv_ttk").set_theme("light", root)
+    script_fonts.use_ui_family(root)
+    assert _theme_font(root, "SunValleyBodyStrongFont") == ("Segoe UI", "bold")
+    assert _theme_font(root, "SunValleyBodyFont") == ("Segoe UI", "normal")
+
+
+@pytest.mark.parametrize("case", ["other system", "font missing"])
+def test_theme_fonts_stay_as_they_are(
+    case: str, windows: set[str], root: tk.Tk, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    if case == "other system":
+        monkeypatch.setattr(script_fonts, "_on_windows", lambda: False)
+    else:
+        windows.discard("Segoe UI")
+    pytest.importorskip("sv_ttk").set_theme("light", root)
+    before = [_theme_font(root, name) for name in script_fonts._THEME_FONTS]
+    assert not script_fonts.use_ui_family(root)
+    assert [_theme_font(root, name) for name in script_fonts._THEME_FONTS] == before
+
+
+def _ink_columns(window: tk.Toplevel) -> list[bool]:
+    """Which pixel columns of the window hold ink, read from what Windows really painted."""
+    import ctypes
+    from ctypes import wintypes
+
+    user, gdi = ctypes.WinDLL("user32"), ctypes.WinDLL("gdi32")
+    for function, result, args in (
+        (user.GetDC, wintypes.HDC, [wintypes.HWND]),
+        (user.ReleaseDC, ctypes.c_int, [wintypes.HWND, wintypes.HDC]),
+        (user.PrintWindow, wintypes.BOOL, [wintypes.HWND, wintypes.HDC, wintypes.UINT]),
+        (gdi.CreateCompatibleDC, wintypes.HDC, [wintypes.HDC]),
+        (gdi.CreateCompatibleBitmap, wintypes.HBITMAP, [wintypes.HDC, ctypes.c_int, ctypes.c_int]),
+        (gdi.SelectObject, wintypes.HGDIOBJ, [wintypes.HDC, wintypes.HGDIOBJ]),
+        (gdi.DeleteObject, wintypes.BOOL, [wintypes.HGDIOBJ]),
+        (gdi.DeleteDC, wintypes.BOOL, [wintypes.HDC]),
+        (gdi.GetDIBits, ctypes.c_int, [wintypes.HDC, wintypes.HBITMAP, wintypes.UINT, wintypes.UINT,
+                                       ctypes.c_void_p, ctypes.c_void_p, wintypes.UINT]),
+    ):
+        function.restype, function.argtypes = result, args
+    width, height, hwnd = window.winfo_width(), window.winfo_height(), window.winfo_id()
+    screen = user.GetDC(None)
+    memory, bitmap = gdi.CreateCompatibleDC(screen), gdi.CreateCompatibleBitmap(screen, width, height)
+    try:
+        old = gdi.SelectObject(memory, bitmap)
+        user.PrintWindow(hwnd, memory, 2)
+        gdi.SelectObject(memory, old)
+        header = (ctypes.c_uint32 * 10)(40, width, ctypes.c_uint32(-height).value, (32 << 16) | 1)
+        pixels = ctypes.create_string_buffer(width * height * 4)
+        gdi.GetDIBits(memory, bitmap, 0, height, pixels, header, 0)
+    finally:
+        gdi.DeleteObject(bitmap)
+        gdi.DeleteDC(memory)
+        user.ReleaseDC(None, screen)
+    raw = pixels.raw
+    return [any(raw[4 * (y * width + x) + 1] < 128 for y in range(height)) for x in range(width)]
+
+
+@pytest.mark.skipif(not script_fonts._on_windows(), reason="the word order of Tk's GDI text")
+@pytest.mark.parametrize("long, short", [("مممممممممممم", "ما"), ("שששששששששששש", "שם")])
+@pytest.mark.parametrize("font", ["SunValleyBodyFont", "SunValleyBodyStrongFont"])
+def test_the_words_of_right_to_left_text_are_drawn_from_the_right(
+    root: tk.Tk, font: str, long: str, short: str,
+) -> None:
+    """A long and a short word: read from the right, the short second word is at the left."""
+    pytest.importorskip("sv_ttk").set_theme("light", root)
+    script_fonts.apply_theme_fonts(root)
+    window = tk.Toplevel(root, background="white")
+    window.overrideredirect(True)
+    window.geometry("+20+20")
+    label = tk.Label(window, text=f"{long} {short}", font=font, background="white", foreground="black",
+                     borderwidth=0, padx=0, pady=0)
+    label.pack()
+    ink: list[int] = []
+    for _attempt in range(40):  # the desktop shows a new window a few frames later
+        window.update()
+        ink = [x for x, dark in enumerate(_ink_columns(window)) if dark]
+        if 0 < len(ink) < window.winfo_width():
+            break
+        time.sleep(0.05)
+    else:
+        pytest.skip("this session does not paint windows")
+    gap, at = max((b - a, a) for a, b in zip(ink, ink[1:]))
+    assert gap >= 3, "the space between the words must be the widest gap"
+    assert at < (ink[0] + ink[-1]) / 2
 
 
 # ------------------------------------------------------------------ the app's widgets
