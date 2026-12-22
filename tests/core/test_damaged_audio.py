@@ -58,12 +58,15 @@ def tones(audio) -> list[float]:
 
 
 @pytest.mark.parametrize("suffix", [".mp3", ".m4a", ".aac", ".mp2", ".ac3"])
-@pytest.mark.parametrize("size", [64, 3000])
+@pytest.mark.parametrize("size", [64, 3000, 30000])
 def test_a_damaged_place_does_not_end_the_audio(tmp_path, suffix, size):
     path = damage(encode(tmp_path / f"a{suffix}", 20, [2, 17]), size)
     audio = speech_collect.decode_audio(path)
-    # Only a container with timestamps tells how much was lost.
-    lost = 0.1 if suffix == ".m4a" else 0.2 if size == 64 else 0.5
+    # Without timestamps the lost time is worked out from the lost bytes; FFmpeg's reader
+    # of raw AAC hides most of those.
+    lost = 0.1 if suffix == ".m4a" else 0.2
+    if suffix == ".aac" and size > 64:
+        lost = 0.5 if size == 3000 else 2.5
     assert tones(audio) == pytest.approx([2, 17], abs=lost)
     assert len(audio) / 16000 == pytest.approx(20, abs=lost)
 
@@ -84,6 +87,16 @@ def test_two_files_joined_into_one(tmp_path, rate):
     joined = tmp_path / "joined.mp3"
     joined.write_bytes(first[:-100] + second)
     assert tones(speech_collect.decode_audio(str(joined))) == pytest.approx([1, 7], abs=0.15)
+
+
+def test_a_picture_in_the_tag_of_the_second_file_is_not_time(tmp_path):
+    path = encode(tmp_path / "a.mp3", 5, [2])
+    sound = Path(path).read_bytes()
+    size = 60000
+    tag = b"ID3\x03\x00\x00" + bytes([0, size >> 14 & 127, size >> 7 & 127, size & 127])
+    Path(path).write_bytes(sound + tag + np.random.default_rng(3).bytes(size) + sound)
+    audio = speech_collect.decode_audio(path)
+    assert tones(audio) == pytest.approx([2, 7], abs=0.2)
 
 
 @pytest.mark.parametrize("name", ["whisper_cpp", "mlx_whisper_be"])

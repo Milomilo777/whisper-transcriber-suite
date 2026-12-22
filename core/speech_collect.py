@@ -134,6 +134,9 @@ GAP_MAX = 600.0
 #: A step back of this much is a restarted clock (parts joined into one file). FFmpeg
 #: also takes such a step forward in an MPEG transport stream for one.
 CLOCK_RESTART = 10.0
+#: Formats without timestamps: FFmpeg counts packets and does not know how long a damaged place is.
+#: (Its AAC reader also drops bytes without a word, so there a part of the lost time stays unknown.)
+_COUNTED_CLOCK = frozenset({"mp3", "aac", "ac3", "eac3"})
 _READ_ERRORS_MAX = 100
 _decodings: dict[str, Decoding] = {}
 
@@ -220,6 +223,10 @@ def _sound(av: Any, container: Any, rate: int, result: Decoding) -> Iterator[Any
     origin = None if container.start_time is None else container.start_time / av.time_base
     announced = (container.duration or 0) / av.time_base
     failure = None
+    counted = container.format.name in _COUNTED_CLOCK
+    good_bytes = good_seconds = 0.0
+    good_end = None  # position in the file
+    broken = tagged = False  # since the last good packet
 
     def rest() -> Iterator[Any]:
         if fifo is not None and fifo.samples > 0:
@@ -235,12 +242,28 @@ def _sound(av: Any, container: Any, rate: int, result: Decoding) -> Iterator[Any
         except av.error.FFmpegError as error:
             result.damaged += 1
             failure = error
+            broken = True
+            tagged = tagged or b"ID3" in bytes(packet)  # of a joined file; a picture in it is not sound
             continue
+        if counted and packet.size:
+            if broken and good_end is not None and packet.pos is not None:
+                origin = None
+                lost = min((packet.pos - good_end) * good_seconds / good_bytes, GAP_MAX)
+                if lost > 0 and not tagged:
+                    yield from rest()
+                    shape = None
+                    yield round(lost * rate)
+                    result.seconds += lost
+                    result.own_clock = True
+            broken = tagged = False
+            good_bytes += packet.size
+            good_seconds += sum(frame.samples / frame.sample_rate for frame in frames)
+            good_end = None if packet.pos is None else packet.pos + packet.size
         for frame in frames:
             if frame.pts is not None and frame.time_base:
                 at = float(frame.pts * frame.time_base)
                 if origin is None:
-                    origin = at
+                    origin = at - result.seconds
                 gap = at - origin - result.seconds
                 if gap < -1.0 or (gap > CLOCK_RESTART and "mpegts" in container.format.name):
                     result.own_clock = True
