@@ -19,6 +19,7 @@ fixed separately in ``_media_phase``).
 """
 from __future__ import annotations
 
+import os
 import types
 import tkinter.messagebox  # noqa: F401  -- ensures tkinter.messagebox is a bound attribute to monkeypatch
 
@@ -41,7 +42,7 @@ def _app(*, format_lookup_error: str = "") -> types.SimpleNamespace:
     log_lines: list[str] = []
     app = types.SimpleNamespace(
         download_url_var=_Var("https://www.facebook.com/watch/?v=123"),
-        download_folder_var=_Var(r"C:\dl"),
+        download_folder_var=_Var(os.path.abspath("/dl")),
         download_mode_var=_Var("Audio and video"),
         audio_format_var=_Var(""),
         video_format_var=_Var(""),

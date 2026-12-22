@@ -382,6 +382,21 @@ def output_claim_path(path: str) -> str:
     return windows_io_path(os.path.join(os.path.dirname(path), f".wts-{key}.claim"))
 
 
+def typed_folder(raw: str) -> str:
+    """The absolute folder a person typed; ``FileNotFoundError`` when it is not one.
+
+    A relative name (``Videos``, or on Windows ``\\Videos`` and ``D:Videos``) would depend on the
+    folder the app was started from, so it is refused. ``~`` and environment variables
+    (``%USERPROFILE%\\Videos``) are expanded; a path that is already absolute is kept as typed.
+    """
+    text = raw.strip().strip('"').strip()
+    for path in (text, os.path.expandvars(os.path.expanduser(text))):
+        # Python 3.12 on Windows calls a path absolute that starts with a backslash but has no drive.
+        if os.path.isabs(path) and (os.name != "nt" or os.path.splitdrive(path)[0]):
+            return path
+    raise FileNotFoundError(errno.ENOENT, os.strerror(errno.ENOENT), text)
+
+
 def windows_io_path(path: str) -> str:
     """Use an extended path for long Windows file operations only.
 

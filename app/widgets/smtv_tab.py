@@ -32,6 +32,7 @@ from tkinter import ttk
 from typing import Any, Callable
 
 from app.dpi import scale_factor, scaled
+from app.offline_text import RefusalText, english_error, shown_error
 from app.theme import system_fonts, tokens
 from app.widgets.book_panel import BookPanel
 from app.widgets import WidgetResult, chip_cloud
@@ -561,7 +562,7 @@ class _TabState:
                 delivery.post(lambda: self._on_page(gen, result))
             except Exception as e:  # noqa: BLE001
                 logger.warning("SMTV search failed: %s", e)
-                msg = str(e)
+                msg = shown_error(e)
                 delivery.post(lambda: self._on_error(gen, msg))
 
         try:
@@ -599,12 +600,12 @@ class _TabState:
         if gen != self._generation:
             return
         self.loading = False
-        if msg.startswith("Offline mode is on"):
-            self._set_status(msg)  # core.offline's refusal names the switch
+        if isinstance(msg, RefusalText):
+            self._set_status(msg)  # names the switch
         else:
             self._set_status("Could not reach Supreme Master TV — check the internet "
                              "connection and press Search to try again.")
-        self.app.log(f"Supreme Master TV: {msg}")
+        self.app.log(f"Supreme Master TV: {english_error(msg)}")
         if self._more_btn is not None:
             self._more_btn.configure(state="normal", text="Load more")
 

@@ -9,6 +9,7 @@ this logic needs one.
 """
 from __future__ import annotations
 
+import os
 import types
 
 import pytest
@@ -105,7 +106,7 @@ def _enqueue_app(*, audio_map, video_map, mode, smtv_episode=None,
 
     app = types.SimpleNamespace(
         download_url_var=_Var("https://smtv.example/clip"),
-        download_folder_var=_Var(r"C:\dl"),
+        download_folder_var=_Var(os.path.abspath("/dl")),
         download_mode_var=_Var(mode),
         audio_format_var=_Var(next(iter(audio_map), "")),
         video_format_var=_Var(next(iter(video_map), "")),
@@ -157,7 +158,7 @@ def test_smtv_video_only_clip_enqueues_without_audio_format(monkeypatch):
     svc = DownloadService.__new__(DownloadService)
     app = types.SimpleNamespace(
         download_url_var=_Var("https://smtv.example/clip"),
-        download_folder_var=_Var(r"C:\dl"),
+        download_folder_var=_Var(os.path.abspath("/dl")),
         download_mode_var=_Var("Audio and video"),
         audio_format_var=_Var(""),                 # no audio for a news clip
         video_format_var=_Var("HD 720p"),

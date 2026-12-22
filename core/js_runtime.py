@@ -269,7 +269,8 @@ def install_deno(
         if target.is_file():
             return str(target)
         if offline.is_offline():
-            raise RuntimeError(offline.refused("installing the YouTube helper"))
+            raise RuntimeError(
+                offline.refused("installing the YouTube helper")) from offline.OfflineModeError()
         ensure_directory(target.parent)
         with tempfile.TemporaryDirectory(dir=str(target.parent)) as tmp:
             tmp_dir = Path(tmp)

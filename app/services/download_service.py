@@ -61,6 +61,34 @@ def _warn_no_link(app: "App") -> None:
                            _("Paste a video link above to load its formats"), parent=app)
 
 
+def _chosen_folder(app: "App") -> str:
+    """The folder of the form as an absolute path; "" after telling the person what is wrong."""
+    from tkinter import messagebox
+
+    typed = app.download_folder_var.get().strip()
+    if not typed:
+        messagebox.showwarning(_("Missing folder"), _("Select a download folder first."), parent=app)
+        return ""
+    try:
+        folder = typed_folder(typed)
+    except OSError as error:
+        _warn_folder(app, typed, error)
+        return ""
+    if folder != typed:
+        app.download_folder_var.set(folder)  # "~" and variables: show where the files go
+    return folder
+
+
+def _warn_folder(app: "App", folder: str, error: OSError) -> None:
+    from tkinter import messagebox
+
+    messagebox.showwarning(
+        _("Folder unavailable"),
+        _("Cannot create or write the download folder:\n{folder}\n\n{error}", folder=folder, error=error),
+        parent=app,
+    )
+
+
 def _may_go_online(app: object, what: str) -> bool:
     """Work offline: the App asks to turn it off; without that hook, refuse."""
     ensure = getattr(app, "ensure_online", None)
@@ -124,6 +152,7 @@ from typing import TYPE_CHECKING, Any
 
 from app import desktop_alert
 from app.i18n import _, ngettext, pgettext, plain
+from app.offline_text import english_error
 from app.domain.cookies import (
     COOKIE_BROWSERS,
     COOKIE_EXTRACTION_ERROR_RE,
@@ -142,7 +171,7 @@ from app.domain.languages import automatic_caption_code, subtitle_lang_patterns
 from core import burn_subs, yt_dlp_update
 from core.config import save_config, parse_download_rate_limit, validate_download_rate_limit
 from core.integrations import smtv as smtv_mod
-from core.paths import keeps_file_identity, saved_device, saved_stamp
+from core.paths import keeps_file_identity, saved_device, saved_stamp, typed_folder
 from core.watcher import is_download_intermediate
 
 if TYPE_CHECKING:
@@ -1792,7 +1821,7 @@ class DownloadService:
             # The title already says the link cannot be loaded; a lead sentence above the reason
             # said it a second time (real-click test, 2026-10-21).
             message = reason
-            app.log(f"Download blocked -- format lookup failed: {reason}")
+            app.log(f"Download blocked -- format lookup failed: {english_error(reason)}")
         elif video:
             message = _("Wait for formats to load, then select a video format.")
         else:
@@ -2086,7 +2115,6 @@ class DownloadService:
             messagebox.showwarning(_("Invalid download speed"), str(error), parent=app)
             return
         url = smtv_mod.clean_url(app.download_url_var.get())
-        folder = app.download_folder_var.get().strip()
         mode = app.download_mode_var.get()
         audio_label = app.audio_format_var.get()
         video_label = app.video_format_var.get()
@@ -2094,9 +2122,8 @@ class DownloadService:
         if not url:
             _warn_no_link(app)
             return
+        folder = _chosen_folder(app)
         if not folder:
-            messagebox.showwarning(_("Missing folder"), _("Select a download folder first."),
-                                   parent=app)
             return
         was_offline = offline.is_offline()
         if not _may_go_online(app, "Downloading this link"):
@@ -2193,12 +2220,7 @@ class DownloadService:
         try:
             os.makedirs(folder, exist_ok=True)
         except OSError as e:
-            messagebox.showwarning(
-                _("Folder unavailable"),
-                _("Cannot create or write the download folder:\n{folder}\n\n{error}",
-                  folder=folder, error=e),
-                parent=app,
-            )
+            _warn_folder(app, folder, e)
             return
         app.app_config["download_rate_limit_kib"] = rate
         app.app_config["download_folder"] = folder
@@ -2467,13 +2489,11 @@ class DownloadService:
             messagebox.showwarning(_("Invalid download speed"), str(error), parent=app)
             return
         url = smtv_mod.clean_url(app.download_url_var.get())
-        folder = app.download_folder_var.get().strip()
         if not url:
             _warn_no_link(app)
             return
+        folder = _chosen_folder(app)
         if not folder:
-            messagebox.showwarning(_("Missing folder"), _("Select a download folder first."),
-                                   parent=app)
             return
         if not _may_go_online(app, "Fetching the subtitles of this link"):
             return
@@ -2509,12 +2529,7 @@ class DownloadService:
         try:
             os.makedirs(folder, exist_ok=True)
         except OSError as e:
-            messagebox.showwarning(
-                _("Folder unavailable"),
-                _("Cannot create or write the download folder:\n{folder}\n\n{error}",
-                  folder=folder, error=e),
-                parent=app,
-            )
+            _warn_folder(app, folder, e)
             return
         app.app_config["download_rate_limit_kib"] = rate
         app.app_config["download_folder"] = folder

@@ -37,6 +37,7 @@ from core.paths import same_existing_file
 from core.translate_task import TRANSLATED_SUFFIX
 
 from app.i18n import _, ngettext
+from app.offline_text import shown_error
 
 if TYPE_CHECKING:
     import tkinter as tk
@@ -208,7 +209,7 @@ def failure_reason(file_path: str, message: object) -> str:
         return _("The smaller model changed. Choose Retry with a smaller model again.")
     if text == "Saved progress belongs to a different or unknown run.":
         return _("Saved progress belongs to a different or unknown run.")
-    return _("Transcription failed: {message}", message=text) if text else ""
+    return _("Transcription failed: {message}", message=shown_error(text)) if text else ""
 
 
 # Engines that send the audio to a web service (core.backends): they report no device.

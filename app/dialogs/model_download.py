@@ -15,6 +15,7 @@ from typing import Any, Iterator
 
 from app.dpi import place_over, px
 from app.i18n import _
+from app.offline_text import shown_error
 from core import offline
 from core import model_manager as mm
 from core.config import load_config, save_config
@@ -326,7 +327,7 @@ class ModelDownloadDialog(tk.Toplevel):
             if self.error_kind == ERROR_KIND_NOT_WRITABLE and isinstance(e, OSError) and e.filename:
                 self.not_writable_dir = str(e.filename)
             else:
-                self.error = redact_urls(str(e) or repr(e))
+                self.error = redact_urls(shown_error(e) or repr(e))
             self.success = False
         finally:
             self.done = True

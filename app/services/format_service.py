@@ -18,6 +18,7 @@ from queue import Empty
 from typing import TYPE_CHECKING, Any
 
 from app.i18n import _
+from app.offline_text import RefusalText, english_error, refusal_text, shown_error
 from app.domain.cookies import (
     cookies_failed_before,
     cookies_from_browser_args,
@@ -255,7 +256,7 @@ class FormatService:
             return
         if offline.is_offline():
             # The lookup runs yt-dlp (or SMTV) against the site at once.
-            text = offline.refused("looking up this link")
+            text = refusal_text(offline.refused("looking up this link"))
             self.app.format_status_var.set(text)
             self.app.format_lookup_error = text
             return
@@ -460,7 +461,7 @@ class FormatService:
                 episode = smtv_mod.fetch_episode(url, timeout=30.0)
                 self.app.format_events.put(_LookupEvent(request, "smtv_formats", url, episode))
             except smtv_mod.SmtvError as e:
-                self.app.format_events.put(_LookupEvent(request, "error", url, str(e)))
+                self.app.format_events.put(_LookupEvent(request, "error", url, shown_error(e)))
             except Exception as e:  # noqa: BLE001
                 self.app.format_events.put(_LookupEvent(request, "error", url, f"SMTV lookup failed: {e}"))
 
@@ -513,9 +514,11 @@ class FormatService:
         )
         if not hint and mentions_missing_js_runtime(message):
             hint = missing_js_runtime_hint(app.yt_dlp_path())
-        shown = message if hint else plain_lookup_error(message)
-        if shown != message:
-            app.log(f"The link could not be read: {message}")
+        refused = isinstance(message, RefusalText)
+        # The refusal keeps its type: App._retry_refused_link_lookup asks for it.
+        shown = message if hint or refused else plain_lookup_error(message)
+        if refused or shown != message:
+            app.log(f"The link could not be read: {english_error(message)}")
         app.format_status_var.set(f"{hint}\n{message}" if hint else shown)
         app.format_lookup_error = shown
         if getattr(app, "pending_link_start", "") == url:
@@ -536,7 +539,7 @@ class FormatService:
             return
 
         if kind == "error":
-            self._handle_error_event(url, str(payload))
+            self._handle_error_event(url, payload if isinstance(payload, RefusalText) else str(payload))
             return
 
         if kind == "smtv_formats":
