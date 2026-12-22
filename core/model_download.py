@@ -23,7 +23,7 @@ from pathlib import Path
 from typing import Any, Callable, Iterator
 
 from core import model_manager as mm
-from core import language_models, offline, verified_download as verified
+from core import hub, language_models, offline, verified_download as verified
 from core.paths import publish_new_file as _publish_model_file
 
 logger = logging.getLogger(__name__)
@@ -134,20 +134,26 @@ def model_complete(folder: Path, entry: ManifestEntry) -> bool:
         return False
     if "model.bin" in entry.files:
         return mm.model_weights_present(folder)
-    return all((folder / name).is_file() for name in entry.files)
+    return all(_installed_file(folder / name) for name in entry.files)
+
+
+def _damaged(path: Path, name: str) -> bool:
+    if name in hub.SMALL_MODEL_FILES:
+        return hub.model_file_damaged(path, name)
+    return path.stat().st_size == 0
 
 
 def _installed_file(path: Path) -> bool:
-    return path.is_file() and (path.name != "model.bin" or path.stat().st_size > 0)
+    return path.is_file() and not _damaged(path, path.name)
 
 
-def _retire_empty_weights(path: Path) -> None:
+def _retire_damaged(path: Path) -> None:
     # Move the placeholder before downloading. A restore that wins the
     # race to this name must survive both this step and final publication.
     def move_empty(source: Path, saved: Path) -> None:
         os.rename(source, saved)
         info = saved.lstat()
-        if not stat.S_ISREG(info.st_mode) or info.st_size:
+        if not stat.S_ISREG(info.st_mode) or not _damaged(saved, source.name):
             _publish_model_file(saved, source)
             raise FileExistsError(source)
 
@@ -791,7 +797,7 @@ class ModelDownloader:
                         with verified.retire_part(part, saved):
                             pass
                     continue
-                _retire_empty_weights(final)
+                _retire_damaged(final)
             verified.sweep_fresh_parts(part, lock_name=_DOWNLOAD_LOCK_NAME)
             part_info = verified.part_stat(part, recover=True)
             have = part_info.st_size if part_info is not None else 0

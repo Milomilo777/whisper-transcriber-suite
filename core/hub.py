@@ -241,8 +241,40 @@ def model_folder_for(
     return hub / name
 
 
+#: What the engines read next to the weights. Which of them exist differs per model.
+SMALL_MODEL_FILES = ("config.json", "preprocessor_config.json", "tokenizer.json", "vocabulary.json", "vocabulary.txt")
+
+
+def model_file_damaged(path: Path, name: str = "") -> bool:
+    """Whether an existing file is empty or not what its name says.
+
+    A crash or a full disk leaves files that are empty, end early or hold only
+    zero bytes. Two short reads tell; a JSON file is not parsed. A file that is
+    only locked or not permitted is not damaged: a download cannot mend that.
+    """
+    suffix = os.path.splitext(name or path.name)[1].lower()
+    try:
+        with path.open("rb") as stream:
+            head = stream.read(16).removeprefix(b"\xef\xbb\xbf").lstrip()
+            if suffix != ".json":
+                return not head.strip(b"\0")
+            stream.seek(max(0, os.fstat(stream.fileno()).st_size - 16))
+            tail = stream.read().rstrip()
+    except (FileNotFoundError, PermissionError):
+        return False
+    except OSError:
+        return True
+    return not (head.startswith((b"{", b"[")) and tail.endswith((b"}", b"]")))
+
+
+def damaged_model_files(model_dir: str | Path) -> list[str]:
+    """Names of small model files that exist but cannot be used."""
+    folder = Path(str(model_dir))
+    return [name for name in SMALL_MODEL_FILES if model_file_damaged(folder / name)]
+
+
 def model_weights_present(model_dir: str | Path | None) -> bool:
-    """True when ``model_dir`` holds a non-empty ``model.bin``.
+    """True when ``model_dir`` holds a non-empty ``model.bin`` and no damaged file.
 
     A folder alone is not an installed model: a killed download leaves
     ``config.json`` / ``tokenizer.json`` next to an unfinished blob under
@@ -254,7 +286,7 @@ def model_weights_present(model_dir: str | Path | None) -> bool:
         return False
     try:
         weights = Path(str(model_dir)) / "model.bin"
-        return weights.is_file() and weights.stat().st_size > 0
+        return weights.is_file() and weights.stat().st_size > 0 and not damaged_model_files(model_dir)
     except (OSError, ValueError):
         return False
 
