@@ -52,12 +52,14 @@ from __future__ import annotations
 
 import html
 import errno
+import functools
 import hashlib
 import json
 import logging
 import os
 import re
 import stat
+import sys
 import tempfile
 import uuid
 from pathlib import Path
@@ -1073,13 +1075,191 @@ def _remove_staging(path: str) -> None:
         pass
 
 
+# --- Reservations of output names ------------------------------------------
+#
+# An export reserves each name with a hidden ``.wts-<key>.claim`` file until the set is
+# finished. A crash or a power cut leaves the reservation behind, and the name would be
+# skipped forever. So the writer keeps the file open (and locked where locks are advisory)
+# and notes who it is. Another run removes a reservation only when all of this holds: it was
+# made on this computer, its process is gone, and nothing holds the file any more.
+# Everything else, such as a reservation from another computer on a shared folder or from an
+# older version of the app, stays.
+_MAX_CLAIM_BYTES = 1024
+# Private file names promised to the reservations of this process, by marker path.
+_promised_parts: dict[str, str] = {}
+
+
+def _staging_token(target: str) -> str:
+    """The name part for the private file of *target*: what its reservation recorded, once, or a new one."""
+    from core.paths import output_claim_path
+
+    return _promised_parts.pop(output_claim_path(target), None) or uuid.uuid4().hex
+
+
+@functools.lru_cache(maxsize=1)
+def _machine_key() -> str:
+    """A one-way mark of this computer, or "" when it cannot be told from others."""
+    try:
+        if sys.platform == "win32":
+            import winreg
+
+            with winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE, r"SOFTWARE\Microsoft\Cryptography", 0,
+                                winreg.KEY_READ | winreg.KEY_WOW64_64KEY) as key:
+                # A copied system disk keeps the GUID, but not the computer name.
+                identity = f"{winreg.QueryValueEx(key, 'MachineGuid')[0]}|{os.environ.get('COMPUTERNAME', '')}"
+        elif sys.platform == "darwin":
+            import ctypes
+
+            raw = (ctypes.c_ubyte * 16)()
+            no_wait = (ctypes.c_long * 2)(0, 0)
+            if ctypes.CDLL(None).gethostuuid(raw, no_wait) != 0:
+                return ""
+            identity = bytes(raw).hex()
+        else:
+            with open("/etc/machine-id", encoding="ascii") as stream:
+                machine = stream.read().strip()
+            if not re.fullmatch(r"[0-9a-f]{32}", machine):
+                return ""
+            identity = f"{machine}|{os.uname().nodename}"
+    except (OSError, AttributeError, ValueError):
+        return ""
+    return hashlib.blake2b(identity.encode("utf-8", "surrogatepass"), key=b"wts output claim", digest_size=16).hexdigest()
+
+
+def _process_started(pid: int) -> float:
+    """Start time of a process; 0.0 when it is unknown. Raises LookupError when there is no such process."""
+    try:
+        import psutil  # type: ignore[import-not-found]
+    except ImportError:
+        return 0.0
+    try:
+        return float(psutil.Process(pid).create_time())
+    except psutil.NoSuchProcess:
+        raise LookupError(pid) from None
+    except Exception:  # noqa: BLE001 - refused or unreadable: unknown, so it counts as running
+        return 0.0
+
+
+def _hold_claim(fd: int) -> bool:
+    """Hold *fd* for this process. Windows already refuses to delete a file that is open."""
+    if sys.platform == "win32":
+        return True
+    import fcntl
+
+    try:
+        fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        return True
+    except OSError:
+        return False
+
+
+class OutputClaim:
+    """One reservation of this process. ``part`` names the private file of its export."""
+
+    def __init__(self, marker: str, fd: int) -> None:
+        self.marker = marker
+        self.part = uuid.uuid4().hex
+        self._fd = fd
+
+    def record_owner(self) -> None:
+        """Note who holds the reservation, so that a later run can tell when it is abandoned."""
+        try:
+            machine = _machine_key()
+            started = _process_started(os.getpid())
+            if not machine or started <= 0 or not _hold_claim(self._fd):
+                return
+            record = {"machine": machine, "pid": os.getpid(), "started": started, "part": self.part}
+            os.write(self._fd, json.dumps(record).encode("ascii"))
+            _promised_parts[self.marker] = self.part
+            os.fsync(self._fd)  # a power cut must not leave it empty
+        except (OSError, LookupError):
+            logger.debug("Could not describe an output reservation", exc_info=True)
+
+    def close(self) -> None:
+        """Let go of the file and leave it where it is."""
+        _promised_parts.pop(self.marker, None)
+        fd, self._fd = self._fd, -1
+        if fd >= 0:
+            try:
+                os.close(fd)
+            except OSError:
+                pass
+
+    def release(self) -> None:
+        if sys.platform == "win32":
+            self.close()
+        try:
+            os.unlink(self.marker)
+        except OSError:
+            pass
+        finally:
+            self.close()
+
+
+def _abandoned_part(raw: bytes) -> str | None:
+    """The private file name in the record of a dead writer of this computer, else None."""
+    try:
+        record = json.loads(raw)
+        machine, pid, started, part = (record[name] for name in ("machine", "pid", "started", "part"))
+        pid, started = int(pid), float(started)
+        if not machine or machine != _machine_key() or pid <= 0 or started <= 0:
+            return None
+        if not isinstance(part, str) or not re.fullmatch(r"[0-9a-f]{32}", part):
+            return None
+    except (ValueError, TypeError, KeyError, OverflowError):
+        return None
+    try:
+        now = _process_started(pid)
+    except LookupError:
+        return part
+    # The same number with another start time is a different process.
+    return part if now > 0 and abs(now - started) >= 2.0 else None
+
+
+def reclaim_output_name(marker: str) -> bool:
+    """Remove a reservation whose writer is certainly gone, with its unfinished private file."""
+    try:
+        fd = os.open(marker, os.O_RDWR | getattr(os, "O_BINARY", 0)
+                     | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_NONBLOCK", 0))
+    except OSError:
+        return False
+    try:
+        held = os.fstat(fd)
+        if not stat.S_ISREG(held.st_mode) or held.st_size > _MAX_CLAIM_BYTES:
+            return False
+        part = _abandoned_part(os.read(fd, _MAX_CLAIM_BYTES))
+        if part is None or not _hold_claim(fd):
+            return False
+        if sys.platform == "win32":
+            os.close(fd)
+            fd = -1
+        else:
+            # Another run may have removed this one and reserved the name again.
+            current = os.lstat(marker)
+            if (current.st_dev, current.st_ino) != (held.st_dev, held.st_ino):
+                return False
+        os.unlink(marker)
+    except OSError:
+        return False
+    finally:
+        if fd >= 0:
+            os.close(fd)
+    try:
+        leftover = os.path.join(os.path.dirname(marker), f".convert-{part}.part")
+        if stat.S_ISREG(os.lstat(leftover).st_mode):
+            os.unlink(leftover)
+    except OSError:
+        pass
+    return True
+
+
 def _stage_output(target: str, payload: bytes) -> str:
     return _stage_output_chunks(target, (payload,))
 
 
 def _stage_output_chunks(target: str, payload: Iterable[bytes]) -> str:
     tmp = windows_io_path(os.path.join(
-        os.path.dirname(os.path.abspath(target)), f".convert-{uuid.uuid4().hex}.part",
+        os.path.dirname(os.path.abspath(target)), f".convert-{_staging_token(target)}.part",
     ))
     created = False
     try:

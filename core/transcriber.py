@@ -2407,7 +2407,9 @@ def _write_outputs_impl(
         )
     # Hold private claims until the whole set is finished. Public paths are
     # never used for cleanup, even when another format forces an index retry.
-    claimed: dict[str, str] = {}
+    from .convert import OutputClaim, reclaim_output_name
+
+    claimed: dict[str, OutputClaim] = {}
     claim_permission_failures = 0
 
     def _claim(path: str) -> bool:
@@ -2423,7 +2425,13 @@ def _write_outputs_impl(
                 raise RuntimeError("Could not create the output directory.") from exc
         marker = _output_claim_path(path)
         try:
-            fd = os.open(marker, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
+            try:
+                fd = os.open(marker, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
+            except FileExistsError:
+                # An export that crashed here must not block its name for good.
+                if not reclaim_output_name(marker):
+                    return False
+                fd = os.open(marker, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
         except FileExistsError:
             return False
         except PermissionError as exc:
@@ -2440,20 +2448,22 @@ def _write_outputs_impl(
             # Changing the collision index cannot fix a full disk or an
             # invalid destination. Keep the OS identity for failure clues.
             raise RuntimeError("Could not create an output file.") from exc
-        claimed[path] = marker
-        os.close(fd)
+        claimed[path] = claim = OutputClaim(marker, fd)
+        claim.record_owner()
         return not os.path.lexists(path)
 
     def _release(path: str) -> None:
-        if marker := claimed.pop(path, None):
+        if claim := claimed.pop(path, None):
             try:
                 if publication_stamp is not None:
                     parent = os.stat(os.path.dirname(os.path.abspath(audio_path)))
                     if publication_stamp[-2:] != (parent.st_dev, parent.st_ino):
                         return
-                os.unlink(marker)
+                claim.release()
             except OSError:
                 pass
+            finally:
+                claim.close()
 
     def check_destination() -> None:
         _check_publication(audio_path, publication_stamp)
