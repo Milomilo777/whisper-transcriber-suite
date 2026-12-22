@@ -106,3 +106,30 @@ def test_a_right_click_keeps_a_selection_it_lands_in(viewer, row, kept):
     viewer._add_line_commands = Mock()
     viewer._on_segment_right_click(SimpleNamespace(y=0, x_root=0, y_root=0))
     assert viewer._add_line_commands.call_args.args[1] == [int(i) for i in kept]
+
+
+def test_the_highlight_runs_on_between_two_reports(viewer, monkeypatch):
+    now = [10.0]
+    monkeypatch.setattr(tv.time, "monotonic", lambda: now[0])
+    viewer._pending_seek_ms = None
+    viewer.vlc_player = SimpleNamespace(get_time=lambda: viewer.reported, is_playing=lambda: viewer.on,
+                                        set_rate=Mock())
+    viewer._speed_box = SimpleNamespace(get=lambda: "2×")
+    viewer.tree = Mock()
+    viewer._on_speed()
+    viewer.vlc_player.set_rate.assert_called_once_with(2.0)
+    viewer.reported, viewer.on = 5000, True
+    assert viewer._playhead_ms() == 5000
+    now[0] += 0.25
+    assert viewer._playhead_ms() == 5500
+    now[0] += 60  # playback stalled: do not run away
+    assert viewer._playhead_ms() == 7000
+    viewer.on = False
+    assert viewer._playhead_ms() == 5000
+    viewer.reported = 8000
+    assert viewer._playhead_ms() == 8000
+
+
+def test_every_speed_is_a_number():
+    speeds = [float(text.rstrip("×")) for text in tv._SPEEDS]
+    assert speeds == sorted(speeds) and speeds[0] == 0.5 and speeds[-1] == 2 and 1 in speeds

@@ -220,6 +220,9 @@ transcript, whatever engine makes it. The list is in **Advanced settings… → 
 Under the list you read the selected line in full. The **Edit** menu and a right-click change, split, join or
 copy it, and **Export** makes a new Word, PDF, text or Markdown file. A star before the window title means there
 are edits to save; **Save changes** also updates the other files of this transcript, PDF included.
+To share a part of the recording, select one or more lines (`Shift`+click), right-click and choose **Save as
+clip…**: you get the sound from the first to the last of these lines as MP3, or as MP4 with the picture when the
+recording is a video. The small box beside **Play** changes the speed.
 
 #### How do I get plain text without timestamps?
 

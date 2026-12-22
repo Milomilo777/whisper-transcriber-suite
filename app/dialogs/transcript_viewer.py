@@ -369,6 +369,8 @@ def _fmt_hms(seconds: float) -> str:
     return f"{h:02d}:{m:02d}:{sec:02d}"
 
 
+_SPEEDS = ("0.5×", "0.75×", "1×", "1.25×", "1.5×", "2×")
+
 # Resolution of the transport-bar seek slider. The slider runs 0..N and
 # we map that to libvlc's 0.0..1.0 fractional position. A higher number
 # = finer scrubbing granularity.
@@ -1008,6 +1010,8 @@ class TranscriptViewer(tk.Toplevel):
     _file_jobs: int = 0  # exports running in a thread (_run_file_job)
     _clip_cancel: threading.Event | None = None  # set while a clip is being saved
     _playback_audio_track: int | None = None
+    _speed = 1.0
+    _clock: tuple[int, float] | None = None  # (time libvlc reported last, when it was new)
     _vlc_media: Any = None
     # Where Play starts when the player is stopped; None = where the player is.
     _pending_seek_ms: int | None = None
@@ -1947,6 +1951,10 @@ class TranscriptViewer(tk.Toplevel):
         controls.pack(fill="x", side="bottom", before=self.video_canvas)
         self.play_btn = ttk.Button(controls, text=_("▶ Play"), command=self._toggle_play)
         self.play_btn.pack(side="left")
+        self._speed_box = ttk.Combobox(controls, values=_SPEEDS, state="readonly", width=5)
+        self._speed_box.set("1×")
+        self._speed_box.pack(side="left", padx=(6, 0))
+        self._speed_box.bind("<<ComboboxSelected>>", self._on_speed)
         ttk.Button(controls, text=_("⏮ Restart"), command=self._restart).pack(
             side="left", padx=(6, 0)
         )
@@ -2029,6 +2037,16 @@ class TranscriptViewer(tk.Toplevel):
             self.play_btn.state(["disabled"])
             self._set_transport_enabled(False)
 
+    def _on_speed(self, _event: tk.Event | None = None) -> None:
+        self._apply_speed()
+        self.tree.focus_set()  # Space and the arrow keys control the player again
+
+    def _apply_speed(self) -> None:
+        box = self.__dict__.get("_speed_box")
+        if box is not None and self.vlc_player is not None:
+            self._speed = float(box.get().rstrip("×"))
+            self.vlc_player.set_rate(self._speed)
+
     def _set_transport_enabled(self, enabled: bool) -> None:
         """Enable/disable every transport-bar control as a group.
 
@@ -2038,7 +2056,7 @@ class TranscriptViewer(tk.Toplevel):
         exist or after they're destroyed.
         """
         state = ["!disabled"] if enabled else ["disabled"]
-        for attr in ("seek_scale",):
+        for attr in ("seek_scale", "_speed_box"):
             widget = getattr(self, attr, None)
             if widget is not None:
                 try:
@@ -4018,6 +4036,7 @@ class TranscriptViewer(tk.Toplevel):
             logger.debug("Could not read the recording's length early", exc_info=True)
         self._vlc_media = media
         self.vlc_player.set_media(media)
+        self._apply_speed()
 
     def _player_state(self) -> str:
         """libvlc's state by name ("Playing", "Ended", ...); "" for a player without states."""
@@ -4044,7 +4063,14 @@ class TranscriptViewer(tk.Toplevel):
         """Where playback is, or where it will start."""
         if self._pending_seek_ms is not None:
             return self._pending_seek_ms
-        return max(0, self.vlc_player.get_time() or 0)
+        reported = max(0, self.vlc_player.get_time() or 0)
+        now = time.monotonic()
+        if self._clock is None or self._clock[0] != reported or not self.vlc_player.is_playing():
+            self._clock = (reported, now)
+            return reported
+        # libvlc reports a new time about twice a second. In between the clock runs on at the
+        # chosen speed, or at 2x the highlighted word would be a second late.
+        return reported + round(min(1.0, now - self._clock[1]) * 1000 * self._speed)
 
     def _apply_pending_seek(self) -> None:
         """Forget the wanted place once playback got there; seek if it started elsewhere."""
@@ -4348,7 +4374,8 @@ class TranscriptViewer(tk.Toplevel):
         if self._closing:
             return
         try:
-            self.vlc_seek_after = self.after(250, self._update_position)
+            playing = self.vlc_player is not None and self.vlc_player.is_playing()
+            self.vlc_seek_after = self.after(100 if playing else 250, self._update_position)
         except tk.TclError:
             self.vlc_seek_after = None
 

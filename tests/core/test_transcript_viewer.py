@@ -1256,6 +1256,9 @@ class _FakePlayer:
     def set_media(self, _m):
         pass
 
+    def set_rate(self, _rate):
+        return 0
+
     def set_hwnd(self, h):
         self.hwnd_calls.append(h)
 
