@@ -246,17 +246,18 @@ SMALL_MODEL_FILES = ("config.json", "preprocessor_config.json", "tokenizer.json"
 
 
 def model_file_damaged(path: Path, name: str = "") -> bool:
-    """Whether an existing file is empty or not what its name says.
+    """Whether an existing file is empty, holds only zero bytes or ends early.
 
-    A crash or a full disk leaves files that are empty, end early or hold only
-    zero bytes. Two short reads tell; a JSON file is not parsed. A file that is
-    only locked or not permitted is not damaged: a download cannot mend that.
+    A crash or a full disk leaves such files. Two short reads tell; a JSON file
+    is not parsed. A file that is only locked or not permitted is not damaged:
+    a download cannot mend that.
     """
     suffix = os.path.splitext(name or path.name)[1].lower()
     try:
         with path.open("rb") as stream:
             head = stream.read(16).removeprefix(b"\xef\xbb\xbf").lstrip()
-            if suffix != ".json":
+            closing = {b"{": b"}", b"[": b"]"}.get(head[:1]) if suffix == ".json" else None
+            if closing is None:
                 return not head.strip(b"\0")
             stream.seek(max(0, os.fstat(stream.fileno()).st_size - 16))
             tail = stream.read().rstrip()
@@ -264,7 +265,7 @@ def model_file_damaged(path: Path, name: str = "") -> bool:
         return False
     except OSError:
         return True
-    return not (head.startswith((b"{", b"[")) and tail.endswith((b"}", b"]")))
+    return not tail.endswith(closing)
 
 
 def damaged_model_files(model_dir: str | Path) -> list[str]:
