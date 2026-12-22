@@ -1,0 +1,76 @@
+"""Real viewer window: the selected line in full."""
+from __future__ import annotations
+
+import json
+import tkinter as tk
+
+import pytest
+
+from app.dialogs import transcript_viewer as tv
+
+LONG = "word " * 120 + "end"
+CUES = [
+    {"start": 0.0, "end": 9.0, "text": LONG},
+    {"start": 9.0, "end": 12.0, "text": "سلام دنیا، حال شما چطور است؟"},
+    {"start": 12.0, "end": 15.0, "text": "short"},
+]
+
+
+@pytest.fixture
+def viewer(tmp_path, monkeypatch):
+    try:
+        root = tk.Tk()
+    except tk.TclError as e:  # pragma: no cover - no display
+        pytest.skip(f"no Tk display: {e}")
+    root.withdraw()
+    monkeypatch.setattr(tv, "_try_load_vlc", lambda: (None, "no player in this test"))
+    root.app_config = {}  # type: ignore[attr-defined]
+    path = tmp_path / "talk.json"
+    path.write_text(json.dumps(CUES), encoding="utf-8")
+    window = tv.TranscriptViewer(root, str(path))
+    yield window
+    window._dirty = False
+    window._on_close()
+    root.destroy()
+
+
+def _select(viewer, item):
+    viewer.tree.focus(item)
+    viewer.tree.selection_set(item)
+    viewer.update()
+    return viewer._line_text.get("1.0", "end-1c")
+
+
+def test_the_whole_line_is_shown_and_the_list_does_not_move(viewer):
+    viewer.update()
+    height = viewer.tree.winfo_height()
+    assert _select(viewer, "0") == LONG
+    assert viewer.tree.winfo_height() == height
+    assert _select(viewer, "2") == "short" and viewer.tree.winfo_height() == height
+    assert str(viewer._line_text.cget("state")) == "disabled"
+
+
+def test_a_right_to_left_line_stands_at_the_right(viewer):
+    assert _select(viewer, "1") == tv.embed_rtl(tv.display(CUES[1]["text"], logical=True))
+    assert viewer._line_text.tag_cget("line", "justify") == "right"
+    _select(viewer, "2")
+    assert viewer._line_text.tag_cget("line", "justify") != "right"
+
+
+def test_an_edit_and_an_empty_search_reach_the_line(viewer):
+    _select(viewer, "2")
+    viewer._apply_edit([*viewer.segments[:2], {**viewer.segments[2], "text": "changed"}], "edit")
+    viewer.update()
+    assert viewer._line_text.get("1.0", "end-1c") == "changed" and viewer.title().startswith("* ")
+    viewer.search_var.set("nothing like this")
+    viewer.update()
+    assert viewer._line_text.get("1.0", "end-1c") == ""
+
+
+def test_the_line_hides_in_the_reading_view(viewer):
+    viewer._reading_enabled.set(True)
+    viewer._toggle_reading()
+    assert viewer._line_text.winfo_manager() == ""
+    viewer._reading_enabled.set(False)
+    viewer._toggle_reading()
+    assert viewer._line_text.winfo_manager() == "grid"

@@ -1314,10 +1314,17 @@ class TranscriptViewer(tk.Toplevel):
         vsb.grid(row=0, column=1, sticky="ns")
         left.rowconfigure(0, weight=1)
         left.columnconfigure(0, weight=1)
+        # The selected line in full. The height is fixed: a box that grew with its text would
+        # move the rows under the pointer between the two clicks of a double-click.
+        self._line_text = tk.Text(left, wrap="word", width=1, height=5, padx=6, pady=2, relief="flat",
+                                  state="disabled", takefocus=False)
+        script_fonts.use_text_font(self._line_text)
+        self._line_text.configure(height=5)
+        self._line_text.grid(row=1, column=0, columnspan=2, sticky="ew", pady=(4, 0))
         self._hover_y: int | None = None
         self._flag_item = ""
         self._flag_reason = ttk.Label(left, width=1, wraplength=px(400))
-        self._flag_reason.grid(row=1, column=0, columnspan=2, sticky="ew")
+        self._flag_reason.grid(row=2, column=0, columnspan=2, sticky="ew")
         self._flag_reason.bind("<Configure>", lambda event: self._flag_reason.configure(
             wraplength=max(1, event.width - 6),
         ))
@@ -1371,7 +1378,7 @@ class TranscriptViewer(tk.Toplevel):
         self._reading_text.bind("<Return>", self._seek_reading_caret)
         script_fonts.use_text_font(self._reading_text)
         bar = ttk.Frame(parent)
-        bar.grid(row=2, column=0, columnspan=2, sticky="ew", pady=(6, 0))
+        bar.grid(row=3, column=0, columnspan=2, sticky="ew", pady=(6, 0))
         ttk.Checkbutton(bar, text=_("Reading view"), variable=self._reading_enabled,
                         command=self._toggle_reading).pack(side="left")
         export = ttk.Menubutton(bar, text=_("Export"))
@@ -1401,6 +1408,7 @@ class TranscriptViewer(tk.Toplevel):
         self._next_flag_btn.state(["disabled" if reading or not self._flagged_indices else "!disabled"])
         if reading:
             self._flag_reason.grid_remove()
+            self._line_text.grid_remove()
             self.tree.grid_remove()
             self._reading_text.grid(row=0, column=0, sticky="nsew")
             self._reading_scroll.configure(command=self._reading_text.yview)
@@ -1408,6 +1416,7 @@ class TranscriptViewer(tk.Toplevel):
         else:
             self._reading_text.grid_remove()
             self._flag_reason.grid()
+            self._line_text.grid()
             self.tree.grid()
             self._reading_scroll.configure(command=self.tree.yview)
             self._reading_scroll.set(*self.tree.yview())
@@ -1432,17 +1441,36 @@ class TranscriptViewer(tk.Toplevel):
         self._reading_paragraphs = segment_ops.reading_paragraphs(self.segments)
         for index, paragraph in enumerate(self._reading_paragraphs):
             tag = f"paragraph_{index}"
-            body = paragraph.display_text()
-            direction = next((bidi for ch in paragraph.text
-                              if (bidi := unicodedata.bidirectional(ch)) in {"L", "R", "AL"}), "L")
-            if direction != "L":
-                body = embed_rtl(display(body, logical=True))
-                widget.tag_configure(tag, justify="right")
-            widget.insert("end", body + "\n\n", tag)
+            self._insert_reading_text(widget, paragraph.display_text() + "\n\n", tag, paragraph.text)
             widget.tag_bind(tag, "<Button-1>", lambda _event, t=paragraph.start: self._seek_to(t))
         widget.mark_set("insert", "1.0")
         widget.configure(state="disabled")
         widget.yview_moveto(fraction)
+
+    @staticmethod
+    def _insert_reading_text(widget: tk.Text, body: str, tag: str, spoken: str) -> None:
+        """Append *body*; at the right and in reading order when *spoken* is right-to-left."""
+        direction = next((bidi for ch in spoken
+                          if (bidi := unicodedata.bidirectional(ch)) in {"L", "R", "AL"}), "L")
+        if direction != "L":
+            end = body[len(body.rstrip("\n")):]
+            body = embed_rtl(display(body.rstrip("\n"), logical=True)) + end
+            widget.tag_configure(tag, justify="right")
+        widget.insert("end", body, tag)
+
+    def _show_line_text(self, item: str) -> None:
+        """Show the whole text of the selected row under the list."""
+        widget = self.__dict__.get("_line_text")
+        if widget is None:
+            return
+        widget.configure(state="normal")
+        widget.delete("1.0", "end")
+        widget.tag_delete("line")
+        if item.isdecimal() and int(item) < len(self.segments):
+            text = _seg_text(self.segments[int(item)]).strip()
+            self._insert_reading_text(widget, text, "line", text)
+            script_fonts.tag_script_lines(widget, language=self.language)
+        widget.configure(state="disabled")
 
     def _seek_reading_caret(self, _event: tk.Event) -> str:
         for tag in self._reading_text.tag_names("insert"):
@@ -3062,6 +3090,7 @@ class TranscriptViewer(tk.Toplevel):
             self.tree.focus(item)
         self._hover_y = None
         self._show_flag_reason(item)
+        self._show_line_text(item)
         if not item:
             return
         try:
