@@ -5623,6 +5623,22 @@ def finish_exports_before_exit(
     return left
 
 
+def _is_json_file(path: str) -> bool:
+    """Whether the file holds JSON. An unreadable one counts: the viewer says why."""
+    try:
+        with open(path, "rb") as f:
+            # A look at the start keeps an hour of audio out of the memory.
+            if not f.read(4096).removeprefix(b"\xef\xbb\xbf").lstrip().startswith((b"[", b"{")):
+                return False
+            f.seek(0)
+            json.loads(f.read().decode("utf-8-sig"))
+    except ValueError:  # not text, or text that is not JSON
+        return False
+    except (OSError, RecursionError):
+        pass
+    return True
+
+
 def open_viewer(
     master: "tk.Tk | tk.Toplevel",
     json_path: Optional[str] = None,
@@ -5662,6 +5678,15 @@ def open_viewer(
         messagebox.showerror(
             _("Transcript missing"),
             _("That JSON file does not exist:\n{path}", path=json_path),
+            parent=master,
+        )
+        return None
+    # A damaged .json goes on: the viewer says that it could not be read.
+    if not json_path.lower().endswith(".json") and not _is_json_file(json_path):
+        messagebox.showerror(
+            _("Failed to load transcript"),
+            _("This looks like a credentials/config file, not a transcript JSON — pick the .json next to your "
+              "audio/video."),
             parent=master,
         )
         return None
