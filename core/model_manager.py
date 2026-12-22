@@ -95,7 +95,7 @@ _FREE_SPACE_MARGIN = 64 * 1024 * 1024
 
 def _is_disk_full(exc: BaseException) -> bool:
     return isinstance(exc, OSError) and (
-        exc.errno == errno.ENOSPC
+        exc.errno in (errno.ENOSPC, errno.EDQUOT)
         or getattr(exc, "winerror", None) in _DISK_FULL_WINERRORS
     )
 

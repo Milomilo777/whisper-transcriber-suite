@@ -244,6 +244,7 @@ Errors use OpenAI's envelope:
 | 413 | upload larger than the cap |
 | 500 | transcription failed or was cancelled |
 | 503 | job queue full, or the server is shutting down |
+| 507 | the server's disk is full; `POST /api/jobs` answers the same way |
 
 The `401` for a **GET** route (for example `/v1/models` without a token) uses
 the plain `{"error": "auth required"}` shape of the job API instead.

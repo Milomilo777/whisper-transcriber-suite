@@ -126,6 +126,16 @@ logger = logging.getLogger(__name__)
 # What a client is told when the job folder cannot be created (disk full,
 # read-only drive); the reason goes to the local log only.
 _JOB_STORAGE_FAILED = "the server could not store the job; try again later"
+_DISK_FULL = "the server's disk is full; free some space there and try again"
+
+
+def _storage_error(exc: OSError, status: int, message: str) -> tuple[int, str]:
+    """Status and text for a failed write: a full disk is 507, never the client's fault."""
+    from core.model_manager import _is_disk_full
+
+    if _is_disk_full(exc):
+        return HTTPStatus.INSUFFICIENT_STORAGE, _DISK_FULL
+    return status, message
 
 _STATIC_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "static")
 
@@ -2515,6 +2525,16 @@ class JobRequestHandler(BaseHTTPRequestHandler):
                 progress = (progress + count) % _UPLOAD_BLOCK
                 yield block
 
+    def _drop_rest(self, blocks: Iterator[bytes]) -> None:
+        """After a failed write, read on within bounds: a client that is still
+        sending would see a connection reset instead of the reason."""
+        stop = self._reader.deadline = time.monotonic() + _EARLY_REJECT_DRAIN_S
+        with contextlib.suppress(_BudgetExceeded, _UploadError, OSError):
+            for _buf in blocks:
+                if time.monotonic() >= stop:
+                    break
+        self._chunk_close = _UPLOAD_BLOCK, _CHUNK_CLOSE_S
+
     def _receive_upload(self, boundary: str) -> _StreamedUpload:
         """Stream a multipart body to a temp file and locate its file part.
 
@@ -2545,7 +2565,8 @@ class JobRequestHandler(BaseHTTPRequestHandler):
         except OSError as e:
             logger.warning("server: could not create upload file: %s", e)
             self._drain_for_reject()
-            raise _UploadError(HTTPStatus.INTERNAL_SERVER_ERROR, _JOB_STORAGE_FAILED) from e
+            raise _UploadError(*_storage_error(
+                e, HTTPStatus.INTERNAL_SERVER_ERROR, _JOB_STORAGE_FAILED)) from e
         written = 0
         started = time.monotonic()
 
@@ -2567,11 +2588,16 @@ class JobRequestHandler(BaseHTTPRequestHandler):
                 deadline = next_deadline(started)
                 self._reader.deadline = deadline
                 try:
-                    for buf in self._upload_blocks(length):
+                    blocks = self._upload_blocks(length)
+                    for buf in blocks:
                         now = time.monotonic()
                         if now >= deadline:
                             raise _BudgetExceeded
-                        out.write(buf)
+                        try:
+                            out.write(buf)
+                        except OSError:
+                            self._drop_rest(blocks)
+                            raise
                         written += len(buf)
                         if written % _UPLOAD_BLOCK == 0:
                             deadline = next_deadline(now)
@@ -2603,8 +2629,8 @@ class JobRequestHandler(BaseHTTPRequestHandler):
             # The OSError text names local paths; the client gets a plain
             # message and the detail goes to the log.
             logger.warning("server: could not receive an upload: %s", e)
-            raise _UploadError(
-                HTTPStatus.BAD_REQUEST, "could not read the upload") from e
+            raise _UploadError(*_storage_error(
+                e, HTTPStatus.BAD_REQUEST, "could not read the upload")) from e
         except _UploadError:
             try:
                 os.unlink(tmp_path)
@@ -2658,8 +2684,8 @@ class JobRequestHandler(BaseHTTPRequestHandler):
                 return
             except OSError as e:
                 logger.warning("server: could not create a job: %s", e)
-                self._send_error_json(HTTPStatus.INTERNAL_SERVER_ERROR,
-                                      _JOB_STORAGE_FAILED)
+                self._send_error_json(*_storage_error(
+                    e, HTTPStatus.INTERNAL_SERVER_ERROR, _JOB_STORAGE_FAILED))
                 return
             try:
                 # Copy just the file part's byte range from the temp file to
@@ -2672,8 +2698,9 @@ class JobRequestHandler(BaseHTTPRequestHandler):
                 manager.discard(job_id)
                 logger.warning("server: could not save upload %s: %s",
                                job_id, e)
-                self._send_error_json(HTTPStatus.INTERNAL_SERVER_ERROR,
-                                      "could not save the upload on the server")
+                self._send_error_json(*_storage_error(
+                    e, HTTPStatus.INTERNAL_SERVER_ERROR,
+                    "could not save the upload on the server"))
                 return
             try:
                 manager.enqueue_upload(job_id)
@@ -2850,8 +2877,8 @@ class JobRequestHandler(BaseHTTPRequestHandler):
             return
         except OSError as e:
             logger.warning("server: could not create a job: %s", e)
-            self._send_error_json(HTTPStatus.INTERNAL_SERVER_ERROR,
-                                  _JOB_STORAGE_FAILED)
+            self._send_error_json(*_storage_error(
+                e, HTTPStatus.INTERNAL_SERVER_ERROR, _JOB_STORAGE_FAILED))
             return
         self._send_json(HTTPStatus.ACCEPTED, {"job_id": job_id})
 
@@ -3035,7 +3062,7 @@ class JobRequestHandler(BaseHTTPRequestHandler):
         except OSError as e:
             logger.warning("server: could not create a job: %s", e)
             self._send_openai_error(
-                HTTPStatus.INTERNAL_SERVER_ERROR, _JOB_STORAGE_FAILED,
+                *_storage_error(e, HTTPStatus.INTERNAL_SERVER_ERROR, _JOB_STORAGE_FAILED),
                 err_type="server_error")
             return
         try:
@@ -3045,8 +3072,8 @@ class JobRequestHandler(BaseHTTPRequestHandler):
             manager.discard(job_id)
             logger.warning("server: could not save upload %s: %s", job_id, e)
             self._send_openai_error(
-                HTTPStatus.INTERNAL_SERVER_ERROR,
-                "could not save the upload on the server",
+                *_storage_error(e, HTTPStatus.INTERNAL_SERVER_ERROR,
+                                "could not save the upload on the server"),
                 err_type="server_error")
             return
         try:
