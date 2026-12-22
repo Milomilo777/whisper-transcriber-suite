@@ -41,6 +41,7 @@ from core.config import (
     sync_from_disk,
     webhook_secret_from_input,
 )
+from core.paths import typed_folder
 from core.stats import forget_install_id
 from core.model_manager import (
     DEFAULT_MODEL_SLUG,
@@ -2916,6 +2917,15 @@ class AdvancedDialog(tk.Toplevel):
     def _save_and_close(self, *, download: bool = False) -> None:
         # A warning runs a nested event loop. Let callbacks save their own
         # changes before taking our snapshot or touching any live settings.
+        new_watched = (self._watched_folder.get() or "").strip()
+        new_watched_enabled = bool(self._watched_folder_enabled.get())
+        if new_watched and new_watched_enabled:
+            try:
+                new_watched = typed_folder(new_watched)
+            except OSError as error:
+                from app.dialogs.quick_start import storage_error
+                storage_error(self, Path(new_watched), error)
+                return
         from core import finish_hooks
         vault = finish_hooks.strip_path_quotes(self._obsidian_vault_dir.get())
         resolved = finish_hooks.resolve_vault_dir(vault) if vault else ""
@@ -3053,8 +3063,6 @@ class AdvancedDialog(tk.Toplevel):
         cfg["finish_webhook_secret"] = webhook_secret_from_input(
             self._finish_webhook_secret.get())
         cfg["finish_webhook_include_text"] = bool(self._finish_webhook_include_text.get())
-        new_watched = (self._watched_folder.get() or "").strip()
-        new_watched_enabled = bool(self._watched_folder_enabled.get())
         watched_changed = (
             cfg.get("watched_folder", "") != new_watched
             or bool(cfg.get("watched_folder_enabled", False)) != new_watched_enabled

@@ -8941,7 +8941,8 @@ class App(tk.Tk):
         if not bool(self.app_config.get("watched_folder_enabled", False)):
             return
         folder = str(self.app_config.get("watched_folder") or "").strip()
-        if not folder or not os.path.isdir(folder):
+        # A relative name saved by an earlier version would be looked up in the start folder.
+        if not os.path.isabs(folder) or not os.path.isdir(folder):
             self.log(
                 f"Watched folder ignored — not a directory: {folder!r}"
             )
