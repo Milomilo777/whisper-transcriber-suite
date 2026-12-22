@@ -192,6 +192,11 @@ LIVE_REFUSED = (
     "live streams are not supported by the server; use a recorded video "
     "or upload the file")
 _FILTERED_OUT_RE = re.compile(r"does not pass filter", re.IGNORECASE)
+# yt-dlp breaking filter: stops at the first entry of a list, before any download. A job has one
+# result; --no-playlist only covers a video link that names its playlist, not a playlist link.
+ONE_ITEM_FILTER = "n_entries<=?1"
+_MANY_ITEMS_RE = re.compile(r"does not pass filter \([^)]*n_entries", re.IGNORECASE)
+MANY_ITEMS_REFUSED = "This link opens several videos. Use a link to one video."
 GUARD_CONFIG_PREFIX = ".wts-ytdlp-guard-"
 GUARD_CONFIG_SUFFIX = ".conf"
 
@@ -322,6 +327,7 @@ def _download_url(url: str, dest_dir: str,
             # a user's own yt-dlp config out of a server job.
             "--downloader", "native",
             "--match-filters", NOT_LIVE_FILTER,
+            "--break-match-filters", ONE_ITEM_FILTER,
             "--ignore-config",
             "--config-locations", guard_config,
             # The frozen yt-dlp.exe ignores PYTHONUTF8 and prints cp1252,
@@ -374,6 +380,8 @@ def _download_url(url: str, dest_dir: str,
                     raise TimeoutError(
                         f"the download took longer than {minutes} minutes and "
                         "was stopped")
+            if _MANY_ITEMS_RE.search(stdout or ""):
+                raise RuntimeError(MANY_ITEMS_REFUSED)
             if process.returncode:
                 if _UNSUPPORTED_URL_RE.search(stderr or ""):
                     raise RuntimeError(DIRECT_LINK_REFUSED)
@@ -386,7 +394,7 @@ def _download_url(url: str, dest_dir: str,
                     process.communicate(timeout=10)
                 except (subprocess.TimeoutExpired, OSError, ValueError):
                     pass
-    # Pick the newest media file yt-dlp left in the dir.
+    # Exactly one media file is the job's recording: a guess could transcribe the wrong one.
     candidates = [
         os.path.join(dest_dir, n) for n in os.listdir(dest_dir)
         if _is_downloaded_media(dest_dir, n)
@@ -411,7 +419,10 @@ def _download_url(url: str, dest_dir: str,
         logger.warning("server: %s", text)
         if limits is not None and limits.warn is not None:
             limits.warn(text)
-    candidates.sort(key=os.path.getmtime, reverse=True)
+    if len(candidates) > 1:
+        raise RuntimeError(
+            "the download produced several media files, so it is not clear which one to "
+            "transcribe. Use a link to one video, or upload the file.")
     return candidates[0]
 
 

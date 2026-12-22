@@ -782,6 +782,8 @@ Behaviour to know:
   An upload that ends before its declared length or final chunk is
   refused with HTTP 400 and creates no job. File names are read as UTF-8, as
   browsers send them.
+- **One link, one recording.** A link that opens several videos (a playlist or channel page) is refused before
+  anything is downloaded.
 - **Link downloads are bounded.** One URL job may download at most 4 GB and
   run for 2 hours; Cancel stops a running download. The job list and the
   webhook show a link's address without its query string and user info.
