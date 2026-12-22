@@ -11,7 +11,8 @@ they use certifi's bundle on their own.
 load their default trust from ``SSL_CERT_FILE`` where set, and worker processes inherit the setting.
 Since Python 3.13 urllib's shared opener keeps the SSL context it made first.
 
-- A ``SSL_CERT_FILE`` / ``SSL_CERT_DIR`` the user has set is never touched.
+- A ``SSL_CERT_FILE`` / ``SSL_CERT_DIR`` the user has set is never touched, unless nothing is there: a
+  removed program left it behind, and every HTTPX or Requests download would fail.
 - Windows: combine the Windows ROOT and CA stores with certifi for OpenSSL, HTTPX and Requests.
 - Frozen macOS build: always certifi; the default path belongs to the build machine.
 - Elsewhere (Linux, macOS from source): the default store when it holds certificates (a Linux
@@ -141,10 +142,21 @@ def _use_windows_bundle() -> str:
     return "system+certifi"
 
 
+def _forget_missing_paths() -> None:
+    """Drop CA settings of this process that name a file or folder that does not exist."""
+    for name in (_ENV_FILE, _ENV_DIR, _REQUESTS_FILE, _CURL_FILE):
+        value = os.environ.get(name)
+        parts = value.split(os.pathsep) if value and name == _ENV_DIR else [value]
+        if value and not any(part and os.path.exists(part) for part in parts):
+            logger.warning("%s names a missing file or folder; it is ignored.", name)
+            del os.environ[name]
+
+
 def configure() -> str:
     """Pick the CA source for this process (see the module docstring) and return its name:
     ``env``, ``system+certifi``, ``system``, ``certifi`` or ``none`` (nothing usable)."""
     global source
+    _forget_missing_paths()
     if os.environ.get(_ENV_FILE) or os.environ.get(_ENV_DIR):
         source = "env"
     elif sys.platform == "win32":
