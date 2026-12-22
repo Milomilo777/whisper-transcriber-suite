@@ -42,6 +42,8 @@ class Loopback:
 
 
 def install(monkeypatch, stream):
+    monkeypatch.setattr(rec, "_REOPEN_WAIT_S", 0.001)
+
     class Audio:
         def __enter__(self):
             return self
@@ -50,6 +52,8 @@ def install(monkeypatch, stream):
             return False
 
         def get_default_wasapi_loopback(self):
+            if stream.closed:
+                raise OSError("no other output")
             return {"index": 4, "maxInputChannels": 2, "defaultSampleRate": 48000}
 
         def open(self, **kwargs):

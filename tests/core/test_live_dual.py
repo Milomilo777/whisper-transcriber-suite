@@ -53,7 +53,6 @@ def meeting(tmp_path, monkeypatch):
         return "hello"
 
     monkeypatch.setattr(recorder, "Recorder", factory)
-    monkeypatch.setattr("core.live_dual._default_output", lambda: None)
     session = DualSession(decode, str(tmp_path / "live" / "meeting"), clock=lambda: now[0])
     yield session, devices, now, calls
     session.stop()
@@ -165,27 +164,6 @@ def test_three_hours_of_clock_drift(tmp_path, mode, ppm):
         assert track.frames == track.indexed
     finally:
         track.index.close()
-
-
-def test_changed_output_never_reassigns_other_side(meeting, monkeypatch):
-    s, devices, now, _ = meeting
-    endpoint = ["headphones"]
-    monkeypatch.setattr("core.live_dual._default_output", lambda: endpoint[0])
-    s.start()
-    now[0] = 2
-    devices["loopback"].check_output()
-    endpoint[0] = "USB"
-    now[0] += 2
-    with pytest.raises(OSError, match="output changed") as error:
-        devices["loopback"].check_output()
-    devices["loopback"].running = False
-    devices["loopback"].last_error = str(error.value)
-    endpoint[0] = "headphones"
-    assert not s.capture_error()
-    assert "Computer" in s.source_warning
-    devices["mic"].feed(b'AB' * 1600)
-    s.stop()
-    assert [e.speaker for e in words(s)] == ["Me"]
 
 
 def test_slow_decoder_spills_in_order_and_drains(meeting, monkeypatch):
@@ -435,7 +413,6 @@ def test_failed_start_leaves_nothing_behind(tmp_path, monkeypatch):
             raise OSError("no device")
 
     monkeypatch.setattr(recorder, "Recorder", lambda **kw: Broken(**kw))
-    monkeypatch.setattr("core.live_dual._default_output", lambda: None)
     s = DualSession(lambda _: "", str(tmp_path / "live" / "m"))
     with pytest.raises(recorder.RecorderUnavailable):
         s.start()

@@ -5,7 +5,6 @@ import logging
 import math
 import os
 import struct
-import sys
 import threading
 import time
 from collections import deque
@@ -20,29 +19,6 @@ from .live_echo import LEAD_S, TAIL_S, compare, same_words
 logger = logging.getLogger(__name__)
 
 _LEAD_IN_S = .3
-
-
-def _default_output() -> str | None:
-    """Check the current endpoint independently of PortAudio's cached device list."""
-    if sys.platform != "win32":
-        return None
-    import ctypes as c
-
-    try:
-        message = c.windll.winmm.waveOutMessage
-        device, flags = c.c_uint(), c.c_uint()
-        # Windows SDK mmddk.h: DRVM_MAPPER_PREFERRED_GET, then
-        # DRV_QUERYFUNCTIONINSTANCEID. An unplug can reuse a device number.
-        if message(c.c_void_p(0xffffffff), 0x2015, c.byref(device), c.byref(flags)):
-            return None
-        if device.value == 0xffffffff:
-            return ""
-        endpoint = c.create_unicode_buffer(1024)
-        if message(c.c_void_p(device.value), 0x811, endpoint, c.c_size_t(c.sizeof(endpoint))):
-            return None
-        return endpoint.value
-    except (AttributeError, OSError):
-        return None
 
 
 class _Span(NamedTuple):
@@ -198,8 +174,6 @@ class DualSession(live.LiveSession):
     computer_path: str = ""
     _tracks: list[_Track] = field(default_factory=list, init=False)
     _wake: threading.Event = field(default_factory=threading.Event, init=False)
-    _output: str | None = None
-    _last_probe: float = 0.
     _behind: bool = False
     _source: int = 0
     #: Recognised playback: start, 16 kHz audio, words.
@@ -228,7 +202,6 @@ class DualSession(live.LiveSession):
             self._tracks.append(_Track(str(mic), self._lease.audio_stamp, "mic", self.config))
             self._tracks.append(_Track(self.computer_path, self._lease.computer_stamp,
                                        "loopback", self.config))
-            self._output = _default_output()
             self._started_at = self.clock()
             for track in self._tracks:
                 try:
@@ -257,20 +230,10 @@ class DualSession(live.LiveSession):
         device.startup_cancel = self.startup_cancel
         if track.mode == "mic":
             device.expected_mic = self.expected_mic
-        else:
-            device.check_output = self._check_output
         device.start()
         track.device = device
         if track.mode == "mic":
             self._recorder = device
-
-    def _check_output(self) -> None:
-        now = self.clock()
-        if self._output is not None and now - self._last_probe >= 1.:
-            self._last_probe = now
-            current = _default_output()
-            if current is not None and current != self._output:
-                raise OSError("Default output changed. Start again to use the new device.")
 
     def _failed(self, track: _Track, error: object) -> None:
         self._capture_failed = True
