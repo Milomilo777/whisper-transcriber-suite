@@ -226,7 +226,7 @@ def test_viewer_dict_root_explains_wrong_file(tmp_path, monkeypatch):
         viewer.withdraw()
         try:
             assert viewer.tree.get_children() == ()
-            assert "transcript JSON" in captured.get("message", "")
+            assert "not a transcript" in captured.get("message", "")
         finally:
             viewer._on_close()
     finally:
@@ -284,7 +284,7 @@ def test_viewer_rename_speaker_globally(tmp_path):
             assert viewer.segments[2]["speaker"] == "Alice"
             assert viewer._dirty is True
         finally:
-            tv_mod.messagebox.askyesno = lambda *a, **kw: True  # type: ignore[attr-defined]
+            tv_mod.messagebox.askyesnocancel = lambda *a, **kw: False  # type: ignore[attr-defined]
             viewer._on_close()
     finally:
         root.destroy()
@@ -314,7 +314,7 @@ def test_viewer_remove_fillers_button(tmp_path):
             assert "um" not in viewer.segments[1]["text"].lower().split(", ")
             assert viewer._dirty is True
         finally:
-            tv_mod.messagebox.askyesno = lambda *a, **kw: True  # type: ignore[attr-defined]
+            tv_mod.messagebox.askyesnocancel = lambda *a, **kw: False  # type: ignore[attr-defined]
             viewer._on_close()
     finally:
         root.destroy()
@@ -343,7 +343,7 @@ def test_viewer_save_changes_round_trips(tmp_path):
             payload = json.loads(p.read_text(encoding="utf-8"))
             assert payload[0]["text"] == "goodbye"
         finally:
-            tv_mod.messagebox.askyesno = lambda *a, **kw: True  # type: ignore[attr-defined]
+            tv_mod.messagebox.askyesnocancel = lambda *a, **kw: False  # type: ignore[attr-defined]
             viewer._on_close()
     finally:
         root.destroy()
@@ -412,7 +412,7 @@ def test_find_replace_replace_all(tmp_path):
             assert viewer._dirty is True
             dlg.destroy()
         finally:
-            tv_mod.messagebox.askyesno = lambda *a, **kw: True  # type: ignore[attr-defined]
+            tv_mod.messagebox.askyesnocancel = lambda *a, **kw: False  # type: ignore[attr-defined]
             viewer._on_close()
     finally:
         root.destroy()
@@ -518,7 +518,7 @@ def test_find_replace_rejects_whitespace_only_needle(tmp_path):
             assert viewer._dirty is False
             dlg.destroy()
         finally:
-            tv_mod.messagebox.askyesno = lambda *a, **kw: True  # type: ignore[attr-defined]
+            tv_mod.messagebox.askyesnocancel = lambda *a, **kw: False  # type: ignore[attr-defined]
             viewer._on_close()
     finally:
         root.destroy()
@@ -548,7 +548,7 @@ def test_speaker_rename_rejects_empty_input(tmp_path):
             assert viewer.segments[0]["speaker"] == "Speaker 00"
             assert viewer._dirty is False
         finally:
-            tv_mod.messagebox.askyesno = lambda *a, **kw: True  # type: ignore[attr-defined]
+            tv_mod.messagebox.askyesnocancel = lambda *a, **kw: False  # type: ignore[attr-defined]
             viewer._on_close()
     finally:
         root.destroy()
@@ -679,7 +679,7 @@ def test_edit_timestamp_rejects_infinite_value(tmp_path):
             assert "valid time" in dlg.error_var.get()
         finally:
             from app.dialogs import transcript_viewer as tv_mod
-            tv_mod.messagebox.askyesno = lambda *a, **kw: True  # type: ignore[attr-defined]
+            tv_mod.messagebox.askyesnocancel = lambda *a, **kw: False  # type: ignore[attr-defined]
             viewer._on_close()
     finally:
         root.destroy()
@@ -772,7 +772,7 @@ def test_viewer_edit_timestamp_updates_only_that_segment(tmp_path):
             assert viewer._dirty is True
         finally:
             from app.dialogs import transcript_viewer as tv_mod
-            tv_mod.messagebox.askyesno = lambda *a, **kw: True  # type: ignore[attr-defined]
+            tv_mod.messagebox.askyesnocancel = lambda *a, **kw: False  # type: ignore[attr-defined]
             viewer._on_close()
     finally:
         root.destroy()
@@ -811,7 +811,7 @@ def test_viewer_edit_timestamp_rejects_end_before_start(tmp_path):
             assert viewer._dirty is False
         finally:
             from app.dialogs import transcript_viewer as tv_mod
-            tv_mod.messagebox.askyesno = lambda *a, **kw: True  # type: ignore[attr-defined]
+            tv_mod.messagebox.askyesnocancel = lambda *a, **kw: False  # type: ignore[attr-defined]
             viewer._on_close()
     finally:
         root.destroy()
@@ -848,7 +848,7 @@ def test_viewer_timing_warning_tag_after_edit(tmp_path):
             assert "ts_warn" in viewer.tree.item(children[1], "tags")
         finally:
             from app.dialogs import transcript_viewer as tv_mod
-            tv_mod.messagebox.askyesno = lambda *a, **kw: True  # type: ignore[attr-defined]
+            tv_mod.messagebox.askyesnocancel = lambda *a, **kw: False  # type: ignore[attr-defined]
             viewer._on_close()
     finally:
         root.destroy()
@@ -1163,6 +1163,7 @@ def test_bilingual_button_disabled_while_ai_busy(sample_json):
 
     root = tk.Tk()
     root.withdraw()
+    root.app_config = {"ai_enabled": True}  # type: ignore[attr-defined]
     try:
         viewer = TranscriptViewer(root, sample_json)
         viewer.withdraw()
@@ -1254,6 +1255,9 @@ class _FakePlayer:
 
     def set_media(self, _m):
         pass
+
+    def set_rate(self, _rate):
+        return 0
 
     def set_hwnd(self, h):
         self.hwnd_calls.append(h)
@@ -1423,7 +1427,7 @@ def test_right_click_menu_reused_and_destroyed_with_viewer(sample_json, monkeypa
             ]
             assert leftover == [viewer._row_menu]
             menu = leftover[0]
-            assert menu.index("end") == 5
+            assert menu.index("end") == 7
         finally:
             viewer._on_close()
         assert not menu.winfo_exists()
@@ -1449,11 +1453,11 @@ def test_right_click_menu_entry_runs_after_popup_returns(sample_json, monkeypatc
             copied: list[str] = []
             monkeypatch.setattr(viewer, "_copy_to_clipboard", copied.append)
 
-            def popup_then_choose_last(self, x, y):
+            def popup_then_copy(self, x, y):
                 # like the Windows menu loop: the choice arrives as a queued event
-                self.after(250, lambda: self.invoke("last"))
+                self.after(250, lambda: self.invoke("Copy text"))
 
-            monkeypatch.setattr(tv_mod.tk.Menu, "tk_popup", popup_then_choose_last)
+            monkeypatch.setattr(tv_mod.tk.Menu, "tk_popup", popup_then_copy)
             monkeypatch.setattr(viewer.tree, "identify_row", lambda _y: "0")
             viewer._on_segment_right_click(types.SimpleNamespace(y=10, x_root=0, y_root=0))
             root.after(400, root.quit)
@@ -1639,3 +1643,13 @@ def test_quality_select_invalid_timing_reveals_cue_without_seek(tmp_path, start)
     finally:
         viewer.destroy()
         root.destroy()
+
+
+def test_right_to_left_lines_are_in_reading_order_in_the_list_and_the_caption() -> None:
+    from app.dialogs import transcript_viewer as tv
+    from app.i18n import RLE, plain
+
+    line = "این متن را Whisper Large نوشت."
+    assert tv._in_reading_order(line).startswith(RLE) and plain(tv._in_reading_order(line)) == line
+    english = "He said سلام to us."
+    assert tv._in_reading_order(english) == english

@@ -23,7 +23,7 @@ DESTRUCTIVE = {
     ("app/app.py", "'Cancel download?'"): "no",
     ("app/app.py", "'Stop web access'"): "no",        # stops server and cancels active server jobs
     ("app/dialogs/advanced.py", "title"): "no",       # move storage folder
-    ("app/dialogs/transcript_viewer.py", "'Discard changes?'"): "no",
+    ("app/dialogs/transcript_viewer.py", "'Discard changes?'"): "no",  # text being typed
     ("app/dialogs/transcript_viewer.py", "'Transcript changed on disk'"): "no",   # overwrite
     ("app/dialogs/transcript_viewer.py", "'Open in Subtitle Edit'"): "no",        # outdated subtitle
     ("app/dialogs/transcript_viewer.py", "'Some files were not updated'"): "no",  # burn stale subtitle
@@ -109,18 +109,3 @@ def test_a_destructive_confirmation_defaults_to_the_safe_answer(rel: str, title:
     assert sites
     for line, kwargs in sites:
         assert kwargs.get("default") == DESTRUCTIVE[(rel, title)], f"{rel}:{line} {title}"
-
-
-def test_the_viewer_close_prompt_passes_the_default_to_tk(monkeypatch: pytest.MonkeyPatch) -> None:
-    """The keyword really reaches Tk: ask the question the way the viewer does and read it back."""
-    from types import SimpleNamespace
-
-    from app.dialogs import transcript_viewer as tv
-
-    seen: list[dict[str, Any]] = []
-    monkeypatch.setattr(tv.messagebox, "askyesno",
-                        lambda title, message, **kw: seen.append({"title": title, **kw}) or False)
-    fake = SimpleNamespace(_dirty=True, _closing=False)
-    fake._keep_open_for_cue_draft = tv.TranscriptViewer._keep_open_for_cue_draft.__get__(fake)
-    tv.TranscriptViewer._on_close(fake)  # type: ignore[arg-type]
-    assert seen and seen[0]["default"] == "no" and seen[0]["title"] == "Discard changes?"

@@ -63,6 +63,7 @@ def _open_viewer(path, query=""):
     viewer._closing = False
     viewer._find_dialog = None
     viewer.tree = Mock()
+    viewer.tree.cget.return_value = ("#all",)
     viewer.tree.get_children.return_value = ()
     viewer.search_var = SimpleNamespace(get=lambda: query)
     viewer._tags_for = lambda index: ()

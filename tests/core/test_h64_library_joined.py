@@ -12,6 +12,7 @@ def test_joining_earlier_cues_keeps_the_final_chapter_in_html(tmp_path, monkeypa
     viewer = SimpleNamespace(
         json_path=str(tmp_path / "meeting.json"), media_path=None, language="en",
         _dirty=False, _find_dialog=None, _populate_listbox=lambda: None,
+        _show_speaker_column=lambda: None, _mark_unsaved=lambda: None,
         segments=[
             {"start": 0, "end": 30, "text": "First point."},
             {"start": 30, "end": 60, "text": "Second point."},

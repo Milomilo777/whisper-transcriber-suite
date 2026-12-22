@@ -6,7 +6,7 @@ import copy
 import math
 import string
 import unicodedata
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 
 from core.subtitle_qc import has_visible_text
@@ -441,6 +441,20 @@ def _split_text(text: str, offset: int) -> tuple[str, str]:
     return left, right
 
 
+def mark(segments: list[dict], indices: Iterable[int], marked: bool = True) -> list[dict]:
+    """A new list with the cues at *indices* marked as important, or no longer marked.
+
+    The mark is the cue field ``marked: true``. The JSON writer keeps it and the Markdown writer
+    puts a star before the line; subtitles and the other formats do not change. The live tab can
+    set it the same way on the cue being spoken before it saves its JSON.
+    """
+    out = list(segments)
+    for index in indices:
+        cue = {key: value for key, value in out[index].items() if key != "marked"}
+        out[index] = {**cue, "marked": True} if marked else cue
+    return out
+
+
 def split_viewer_cue(cue: dict, offset: int, translation_offset: int | None = None) -> list[dict]:
     """Split one cue without copying neighboring cues or losing word records."""
     start, end = _cue_clocks(cue)
@@ -453,6 +467,7 @@ def split_viewer_cue(cue: dict, offset: int, translation_offset: int | None = No
     right.pop("unspaced_break", None)
     left.pop("space_after", None)
     right.pop("space_before", None)
+    right.pop("marked", None)
     _remember_split(right, text, left_text, right_text)
     words = cue.get("words")
     if words:
@@ -501,7 +516,7 @@ def join_viewer_cues(left: dict, right: dict) -> dict:
     """Join a pair if a single cue can represent their metadata."""
     changing = {"start", "end", "text", "words", "translation", "suspect", "suspect_reason",
                 "unspaced_break", "hangul_continuation", "translation_continuation",
-                "split_boundary", "translation_boundary"}
+                "split_boundary", "translation_boundary", "recognized_text", "marked"}
     for field in {"speaker", "language"} | ((left.keys() & right.keys()) - changing):
         if left.get(field) != right.get(field):
             raise SegmentOpError("Cue metadata differs.")
@@ -518,6 +533,13 @@ def join_viewer_cues(left: dict, right: dict) -> dict:
             normalized.pop("words", None)
         pair.append(normalized)
     joined = merge_with_next(pair, 0)[0]
+    if "recognized_text" in joined:
+        # Both halves of a split cue carry the whole recognised line: keep it once.
+        first, second = (str(cue.get("recognized_text") or unwrapped_text(cue)).strip() for cue in pair)
+        joined["recognized_text"] = (
+            first if first == second else first + cue_separator(first, second) + second)
+    if left.get("marked") is True or right.get("marked") is True:
+        joined["marked"] = True
     if "words" in joined and not words_match_text(joined):
         del joined["words"]
     if "translation" in left or "translation" in right:

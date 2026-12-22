@@ -114,7 +114,8 @@ def test_native_playback_selects_nondefault_mp4_stream(tmp_path, executables):
     root = tk.Tk()
     root.withdraw()
     viewer = SimpleNamespace(vlc_player=player, vlc_mod=vlc, _closing=False,
-                             _playback_audio_track=1, after=root.after)
+                             _playback_audio_track=1, after=root.after,
+                             _load_at_start_time=lambda: None)
     try:
         play_transcript_audio(viewer)
         _pump_until(root, lambda: not viewer._audio_track_pending, seconds=3)

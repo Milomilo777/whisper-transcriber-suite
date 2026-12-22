@@ -43,6 +43,7 @@ from .keep_awake import set_job_paused
 from . import loop_guard as _loop_guard
 from . import mel_blocks as _mel_blocks
 from . import media_audio
+from . import corrections as _corrections
 from . import speech_collect as _speech_collect
 from . import speed_meter as _speed_meter
 from . import task_settings as _task_settings
@@ -2035,7 +2036,7 @@ def _save_partial_subtitles(
         except _TimingBoundsError as error:
             kept = _keep_timing_recovery(task.file_path, segments, str(error))
             raise _TimingBoundsError(f"{error} Recovery data: {kept}") from error
-        text = get_writer("srt")(bounded, task.file_path)
+        text = get_writer("srt")(_apply_corrections(bounded, log_cb), task.file_path)
         import hashlib
         from .convert import _publish_new_output
         _check_publication(task.file_path, getattr(task, "publication_stamp", None))
@@ -3178,6 +3179,28 @@ def _release_asr_for_diarization() -> None:
     gc.collect()
 
 
+def _apply_corrections(
+    segments: list[dict[str, Any]], log_cb: Callable[[str], None] | None,
+) -> list[dict[str, Any]]:
+    """The segments with the user's own corrections; the same list when nothing changed.
+
+    A problem with the list must never cost the transcript: the text is then saved as
+    recognised. The log names counts only, never a word of the transcript or the list.
+    """
+    try:
+        rules, refused = _corrections.parse(config.get("corrections"))
+        if refused:
+            log(f"WARN: {len(refused)} line(s) in the corrections list cannot be used "
+                "(expected: wrong = right).", log_cb)
+        corrected, count = _corrections.correct_segments(segments, rules) if rules else (segments, 0)
+        if count:
+            log(f"Your corrections changed {count} place(s) in the transcript.", log_cb)
+        return corrected if count else segments
+    except Exception as e:  # noqa: BLE001 - save first; a correction is an extra
+        log(f"WARN: The corrections list was not applied ({type(e).__name__}).", log_cb)
+        return segments
+
+
 def _run_post_pipeline(
     task: TranscriptionTask,
     segments_data: list[dict[str, Any]],
@@ -3336,6 +3359,10 @@ def _run_post_pipeline(
                 )
         except Exception as e:  # noqa: BLE001
             log(f"Hallucination detector failed (continuing): {e}", log_cb)
+
+    # After every check of the recognised text and before the chapter titles, which
+    # quote it. The checkpoint keeps the raw text, so a resume corrects it once too.
+    segments_data[:] = _apply_corrections(segments_data, log_cb)
 
     # Auto-chapter detection (v0.8 Phase 3). Pure heuristic by
     # default; if the LLM is enabled + loaded, chapter titles are

@@ -96,6 +96,7 @@ PER_TASK_KEYS: tuple[str, ...] = (
     "denoise_enabled",
     "denoise_level",
     # Post-processing.
+    "corrections",
     "diarization_enabled",
     "diarization_num_speakers",
     "diarization_cluster_threshold",
