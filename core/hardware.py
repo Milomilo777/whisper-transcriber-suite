@@ -1591,6 +1591,13 @@ def fit_model_to_ram(slug: str, ram_gb: float) -> str:
     return slug  # unreachable: "small" has no minimum
 
 
+def model_fits_ram(slug: str, ram_gb: float) -> bool:
+    """False when ``slug`` (or the size a one-language model was trained from) needs more memory
+    than ``ram_gb``, by the rule of :func:`fit_model_to_ram`."""
+    size = _canonical_ram_model_key(slug) or slug
+    return fit_model_to_ram(size, ram_gb) == size
+
+
 # Approximate peak host RAM (MB) per Whisper model size for the advisory
 # low-memory check before a worker loads the model. CPU runs int8 (batch size
 # does not change CPU memory). On CUDA, model weights live in GPU VRAM, so
@@ -1693,6 +1700,8 @@ def _ram_model_name(model: str) -> str:
 
 def _canonical_ram_model_key(model: str) -> str | None:
     """Map a catalog slug, config model name, or repo id to a RAM-table key."""
+    from .language_models import pinned_models
+
     raw = _ram_model_name(model).removesuffix(".en")
     if raw in MODEL_PEAK_RAM_MB_CPU:
         return raw
@@ -1713,7 +1722,8 @@ def _canonical_ram_model_key(model: str) -> str | None:
         "biodatlab-whisper-th-large-v3": "large-v3",
         "kb-whisper-large-sv": "large-v3",
         "kb-whisper-large": "large-v3",
-    }.get(raw)
+    }.get(raw) or next((row.base for row in pinned_models()
+                        if raw in (row.model.lower(), _ram_model_name(row.hf_repo))), None)
 
 
 def estimate_model_ram_mb(model: str, device: str = "cpu") -> int | None:

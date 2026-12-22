@@ -539,15 +539,6 @@ def test_options_say_when_the_engine_cannot_use_language_models(tmp_path, monkey
     assert set(notes) == {code for code in lm.LANGUAGE_MODELS if code in httpd.WEB_LANGUAGE_CODES}
 
 
-def test_active_second_thai_choice_is_not_reported_as_a_missing_first_choice(whisper_cfg, monkeypatch):
-    row = next(r for r in lm.CANDIDATES if r.language == "th")
-    monkeypatch.setattr(lm, "APPROVED_LANGUAGE_MODEL_SLUGS", frozenset({row.model}))
-    monkeypatch.setitem(whisper_cfg, "whisper_model", row.model)
-    note = httpd.language_model_notes()["th"]
-    assert note["name"] == row.name and note["state"] == "ready"
-    assert note["size_gb"] == round(row.size_gb, 1)
-
-
 def test_the_page_has_the_download_button_and_names_hebrew():
     page = (Path(httpd._STATIC_DIR) / "index.html").read_text(encoding="utf-8")
     assert 'id="lang_dl"' in page and '"/api/language-models/"' in page and '"/download"' in page
@@ -575,3 +566,22 @@ def test_a_failed_thread_start_clears_the_downloading_state(monkeypatch, whisper
     assert fetch.busy() is False
     # And a later start is no longer refused as busy.
     assert fetch.start("fa", whisper_cfg)[0] in ("refused", "started")
+
+
+def test_a_model_too_large_for_the_memory_is_not_downloaded(whisper_cfg, monkeypatch):
+    from core import hardware
+
+    monkeypatch.setattr(fetch.threading, "Thread", lambda *a, **k: pytest.fail("download started"))
+    monkeypatch.setattr(hardware, "system_ram_gb", lambda: 4.0)
+    for language in ("fi", "ru", "te", "sv"):
+        outcome, message = fetch.start(language, whisper_cfg)
+        assert outcome == "refused" and "memory" in message
+    monkeypatch.setattr(hardware, "system_ram_gb", lambda: 0.0)  # unknown: as for Whisper sizes, no cap
+    assert "memory" not in fetch._refusal(lm.LANGUAGE_MODELS["fi"], whisper_cfg)
+
+
+def test_the_web_page_offers_every_row_and_stops_with_a_withdrawn_one(whisper_cfg):
+    assert httpd.language_model_notes().keys() == lm.LANGUAGE_MODELS.keys()
+    lm.set_online((), frozenset({"podlodka-large-v3-turbo-ru"}))
+    assert "ru" not in httpd.language_model_notes()
+    assert fetch.start("ru", whisper_cfg)[0] == "unknown"

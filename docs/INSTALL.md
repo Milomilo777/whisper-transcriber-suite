@@ -109,7 +109,8 @@ On first launch, choose your main language, **Fast** or **Best quality**
 and a folder for downloaded videos and audio. You can also choose a drive
 for models and temporary media. Quick start shows the proposed model, its download
 size and a rough time per minute of audio on your computer. For Persian,
-**Best quality** picks a model trained for Persian (Nemotron ASR Persian).
+**Best quality** picks a model trained for Persian (Nemotron ASR Persian). For Russian,
+Finnish and Norwegian it does the same on a computer with enough memory.
 Click **Finish**, or **Skip** to keep the defaults (Large v3 Turbo,
 about 1.6 GB). Both buttons complete setup. To decide later, press Escape
 or close the window. If the bundled clip is available, **Save & try English sample**

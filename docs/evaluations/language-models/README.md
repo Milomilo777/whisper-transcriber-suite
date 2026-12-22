@@ -1,13 +1,54 @@
-# Comparing language models with Whisper on a CPU
+# Models trained for one language: how a row is chosen
 
-**Status** All four choices are disabled. No local results are available yet.
-The linked comparisons used other decoding or scoring setups. Even a good score for the
-original model does not establish how the downloaded conversion handles subtitles.
+**Policy (ADR 0026).** The app offers a model on the strength of figures somebody published. We do not
+measure each one ourselves. The offer says whose figures they are, and one click on **Back to Whisper**
+undoes the choice. A row needs all of these:
 
-| Language | Conversion and original model | Declared licence | External comparison shown in the offer |
+- A published comparison with Whisper on speech in that language, at an address the offer can show.
+- A permissive licence declared by both the conversion and the original model, and no access gate.
+- CTranslate2 files at the root of a public Hugging Face repository, pinned to one commit, with the size
+  and SHA-256 of each file in `core/model_manifest.json` (`tools/build_model_manifest.py`).
+- A text that promises no more than the figures do. Telugu and Kannada still get about one word in three
+  wrong, and their rows say so.
+
+The figures come from different test sets, so rows cannot be compared with each other. Most are for read
+sentences. Long recordings, noise and subtitle times are seldom covered, and a conversion can behave
+differently from the original its publisher measured. We checked the repositories, licences, pinned files
+and published figures. We did not run these models on speech.
+
+| Language | Files the app downloads | Size | Licence | Published figure |
+|---|---|---|---|---|
+| Russian | [Podlodka Whisper Turbo Russian](https://huggingface.co/bond005/whisper-podlodka-turbo-ct2) | 1.62 GB | Apache-2.0 | 5.2% word errors on Common Voice Russian against 6.6% for Whisper Large v3 Turbo (far microphone: 11.6% against 20.1%), measured by the model's author ([source](https://huggingface.co/bond005/whisper-podlodka-turbo)) |
+| Hindi | [Vaani Whisper Large v3 Hindi](https://huggingface.co/itsskofficial/livewhisper-hi-vaani) | 3.09 GB | Apache-2.0 | 10.3% word errors on FLEURS Hindi against 26.5% for Whisper Large v3, measured by the person who converted the files ([source](https://huggingface.co/itsskofficial/livewhisper-hi-vaani)) |
+| Turkish | [Whisper Large v3 Turkish (turkmedstt)](https://huggingface.co/altintasutku/whisper-large-v3-turkish-ct2-int8) | 1.55 GB | Apache-2.0 | 7.9% word errors against 12.1% for Whisper Large v3, measured by the model's authors on their own Turkish test set ([source](https://huggingface.co/turkmedstt/whisper-large-v3-turkish-general)) |
+| Korean | [BuzzASR Korean](https://huggingface.co/SiliconDioxide/faster-whisper-buzzasr-korean) | 3.09 GB | MIT | 4.2% character errors on Common Voice Korean against 6.0% for Whisper Large v3 (FLEURS: 5.2% against 5.3%), measured by the model's authors ([source](https://huggingface.co/BuzzASR/korean)) |
+| Bengali | [Tugstugi Whisper Medium Bengali](https://huggingface.co/itsskofficial/livewhisper-bn-medium) | 1.53 GB | Apache-2.0 | 20.9% word errors on FLEURS Bengali against 73.3% for Whisper Large v3, measured by the person who converted the files ([source](https://huggingface.co/itsskofficial/livewhisper-bn-medium)) |
+| Tamil | [Whisper Medium Tamil (vasista22)](https://huggingface.co/itsskofficial/livewhisper-ta-medium) | 1.53 GB | Apache-2.0 | 23.2% word errors on FLEURS Tamil against 56.9% for Whisper Large v3, measured by the person who converted the files ([source](https://huggingface.co/itsskofficial/livewhisper-ta-medium)) |
+| Telugu | [Whisper Medium Telugu (vasista22)](https://huggingface.co/itsskofficial/livewhisper-te-medium) | 1.53 GB | Apache-2.0 | 37.1% word errors on FLEURS Telugu against 74.4% for Whisper Large v3, measured by the person who converted the files. About one word in three is still wrong ([source](https://huggingface.co/itsskofficial/livewhisper-te-medium)) |
+| Marathi | [IndicWhisper Marathi (AI4Bharat)](https://huggingface.co/itsskofficial/livewhisper-mr-indicwhisper) | 1.53 GB | MIT | 26.5% word errors on FLEURS Marathi against 83.1% for Whisper Large v3, measured by the person who converted the files ([source](https://huggingface.co/itsskofficial/livewhisper-mr-indicwhisper)) |
+| Kannada | [Whisper Medium Kannada (vasista22)](https://huggingface.co/itsskofficial/livewhisper-kn-medium) | 1.53 GB | Apache-2.0 | 32.3% word errors on FLEURS Kannada against 67.4% for Whisper Large v3, measured by the person who converted the files. About one word in three is still wrong ([source](https://huggingface.co/itsskofficial/livewhisper-kn-medium)) |
+| Finnish | [Whisper Large v3 Finnish (Finnish-NLP)](https://huggingface.co/Finnish-NLP/whisper-large-finnish-v3-ct2) | 3.09 GB | Apache-2.0 | 8.2% word errors on Common Voice Finnish against 10.8% for Whisper Large v3 (FLEURS: 8.2% against 9.6%), measured by the model's authors ([source](https://huggingface.co/Finnish-NLP/whisper-large-finnish-v3)) |
+| Norwegian | [NB-Whisper Large (National Library of Norway)](https://huggingface.co/Necklace/faster-nb-whisper-large) | 3.09 GB | Apache-2.0 | 6.6% word errors on FLEURS Norwegian (Bokmål) against 10.4% for Whisper Large v3, measured by the model's authors ([source](https://arxiv.org/abs/2402.01917)) |
+| Danish | [Edda v0.2](https://huggingface.co/ChristianESP16/edda-v0.2-ct2) | 1.62 GB | Apache-2.0 | 7.0% word errors on FLEURS Danish against 12.4% for Whisper Large v3, measured by RyeAI's Danish leaderboard ([source](https://huggingface.co/spaces/RyeAI/danish-asr-leaderboard)) |
+| Slovak | [KInIT Whisper Large v3](https://huggingface.co/marianslugcut/whisper-large-v3-sk-ct2) | 3.09 GB | Apache-2.0 | 7.7% word errors on Common Voice Slovak against 19.7% for Whisper Large v3, measured by the model's authors ([source](https://huggingface.co/kinit/whisper-large-v3-sk)) |
+
+Quick start proposes the Russian, Finnish and Norwegian models under **Best quality**, and only on a
+computer where they need no more memory than the Whisper model it would propose otherwise. The other
+languages keep Whisper there and get the offer on the **Transcribe** tab.
+
+## Adding or withdrawing a model between releases
+
+The app reads extra rows from the online app config (`site/app_config.json`). See
+[Published language models](../../CONFIG.md#published-language-models). Move a row into
+`core/language_models.py` with the next release and keep its slug, so computers that use it notice nothing.
+
+# Comparing a model with Whisper on a CPU (optional)
+
+A measurement is welcome when a published figure looks doubtful. The tool covers two offered models,
+Danish and Slovak, and two that are pinned for it but offered nowhere:
+
+| Language | Conversion and original model | Declared licence | External comparison |
 |---|---|---|---|
-| Danish | [Edda v0.2](https://huggingface.co/ChristianESP16/edda-v0.2-ct2) · [original](https://huggingface.co/danish-foundation-models/edda-v0.2) | Apache-2.0 | [RyeAI](https://huggingface.co/spaces/RyeAI/danish-asr-leaderboard/blob/main/leaderboard.json), FLEURS word errors |
-| Slovak | [KInIT Large v3](https://huggingface.co/marianslugcut/whisper-large-v3-sk-ct2) · [original](https://huggingface.co/kinit/whisper-large-v3-sk) | Apache-2.0 | [KInIT](https://huggingface.co/kinit/whisper-large-v3-sk), Common Voice 24 word errors |
 | Lithuanian | [BuzzASR](https://huggingface.co/LukeJacob2023/buzzasr-lithuanian-ct2) · [original](https://huggingface.co/BuzzASR/lithuanian) | MIT | [BuzzASR](https://huggingface.co/BuzzASR/lithuanian), FLEURS character errors |
 | Thai | [Typhoon Turbo](https://huggingface.co/sub247/typhoon-whisper-turbo-ct2) · [original](https://huggingface.co/typhoon-ai/typhoon-whisper-turbo) | MIT | [Lomasub](https://huggingface.co/lomasub/lomasub-open), corrected TVSpeech character errors |
 
@@ -69,9 +110,9 @@ language as a full comparison. Never combine results from different machines, ve
    in `score.json` are estimates. A quiet consonant or background noise can move the estimate.
    The 60-second silence control uses the same voice detection.
 
-## Proposed pass marks
+## Screening marks
 
-Each `screen.json` lists failed checks. Require all of the following before manual review.
+Each `screen.json` lists failed checks against these marks. A clear failure is a reason to withdraw a row.
 
 - Reduce WER by at least 10% relative to the better stock model (Thai uses CER). Also reduce
   errors relative to Large v3 by at least 25% WER for Danish and Slovak, 15% CER for Lithuanian,
@@ -83,7 +124,7 @@ Each `screen.json` lists failed checks. Require all of the following before manu
   missing requested word times, uncovered spans of at least five seconds within a sentence,
   cues wholly outside the speech estimates and speech invented on silence.
 
-Read speech can overlap training data. Before approval, repeat the comparison on 60 fresh,
+Read speech can overlap training data. For a firmer answer, repeat the comparison on 60 fresh,
 consented 10–30 second samples per language from at least 12 speakers, equally divided among
 calls, interviews and noisy meetings. Remove duplicates and reconcile references with two
 native speakers. Require the same pooled 10% improvement with the lower bound of a 95% paired
@@ -94,9 +135,4 @@ drift, repeating lines, unusable punctuation or invented words on five one-minut
 controls. Pay particular attention to Danish pauses, Slovak code switching, Lithuanian accents
 and Thai word boundaries. Keep private speech and transcripts out of the repository.
 
-The public command never changes model availability. Record the decision separately for each
-conversion. Recheck the licence, first download, cancellation, offline restart and **Switch back**
-on Windows and macOS before enabling a choice. A changed conversion needs a new comparison.
-When approving a slug, update the expected model lists and translated picker snapshots with it.
-Review the online catalog's separate repository-owner policy at that time. A local approval
-does not authorize new online catalog sources.
+The command never changes which models the app offers. A changed conversion needs a new comparison.

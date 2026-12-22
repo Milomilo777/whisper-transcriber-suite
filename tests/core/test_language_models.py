@@ -14,7 +14,7 @@ from core.backends import nvidia_asr
 def test_every_row_points_at_something_the_app_can_load():
     for code, row in lm.LANGUAGE_MODELS.items():
         assert row.language == code
-        assert row.source.startswith("https://huggingface.co/")
+        assert row.source.startswith(("https://huggingface.co/", "https://arxiv.org/abs/"))
         assert row.size_gb > 0 and row.licence and row.claim
         if row.engine == lm.ENGINE_WHISPER:
             entry = mm.MODEL_REGISTRY[row.model]
@@ -67,9 +67,13 @@ def test_offer_when_the_language_has_a_model_not_in_use():
     assert lm.suggestion(_whisper_cfg(), None) is None
 
 
-def test_nothing_to_say_when_the_right_model_is_active():
-    cfg = lm.apply_language_model(_whisper_cfg(), lm.LANGUAGE_MODELS["fa"])
-    assert lm.suggestion(cfg, "fa") is None
+def test_the_model_in_use_always_shows_its_way_back():
+    # An unhappy user of the right language must find the way back to Whisper too.
+    for row in lm.LANGUAGE_MODELS.values():
+        cfg = lm.apply_language_model(_whisper_cfg(), row)
+        for picked in (row.language, "en", None):
+            assert ("leave", row) in lm.suggestions(cfg, picked)
+        assert lm.suggestions(cfg, row.language) == [("leave", row)]
 
 
 @pytest.mark.parametrize("language", ["en", None])
@@ -81,7 +85,28 @@ def test_leave_when_a_one_language_model_meets_another_language(language):
 def test_another_languages_model_is_offered_directly():
     # Persian model active, Chinese picked: offer the Chinese model, not "switch back" first
     cfg = lm.apply_language_model(_whisper_cfg(), lm.LANGUAGE_MODELS["fa"])
-    assert lm.suggestion(cfg, "zh") == ("offer", lm.LANGUAGE_MODELS["zh"])
+    assert lm.suggestions(cfg, "zh") == [("offer", lm.LANGUAGE_MODELS["zh"]), ("leave", lm.LANGUAGE_MODELS["fa"])]
+
+
+def test_a_dismissed_offer_stays_away_but_never_the_way_back():
+    cfg = {**_whisper_cfg(), lm.DISMISSED_KEY: ["podlodka-large-v3-turbo-ru"]}
+    row = lm.LANGUAGE_MODELS["ru"]
+    assert lm.suggestions(cfg, "ru") == []
+    lm.apply_language_model(cfg, row)
+    assert lm.suggestions(cfg, "ru") == [("leave", row)]
+    for damaged in ("podlodka-large-v3-turbo-ru", None, {"x": 1}, 3):
+        assert lm.suggestions({**_whisper_cfg(), lm.DISMISSED_KEY: damaged}, "ru") == [("offer", row)]
+
+
+@pytest.mark.parametrize("engine,whisper", [("faster_whisper", True), ("mlx_whisper", True), ("whisper_cpp", True),
+                                            ("nvidia_asr", False), ("google_cloud_stt", False)])
+def test_the_way_back_knows_whether_it_leads_to_whisper(engine, whisper):
+    cfg = {"transcribe_backend": engine, "whisper_model": "large-v3", "nvidia_asr_model_id": "nvidia/parakeet-tdt-0.6b-v3"}
+    assert lm.previous_is_whisper(cfg) is whisper  # asked before the switch
+    lm.apply_language_model(cfg, lm.LANGUAGE_MODELS["ru"])
+    assert lm.previous_is_whisper(cfg) is whisper  # and while the model is in use
+    del cfg[lm.PREVIOUS_KEY]
+    assert lm.previous_is_whisper(cfg) is True
 
 
 def test_restore_brings_back_a_model_folder_the_user_picked():
@@ -182,72 +207,57 @@ def test_restore_keeps_a_model_folder_without_a_model_entry():
     assert cfg["model_path"] == "D:/models/my-finetune" and cfg["whisper_model"] == "large-v3"
 
 
-def test_candidates_are_pinned_but_absent_from_every_picker(monkeypatch):
+def _shipped_pins(monkeypatch):
     from core import model_download as md
-    from app.domain.languages import SUBTITLE_LANGUAGES
 
-    assert not lm.APPROVED_LANGUAGE_MODEL_SLUGS
     monkeypatch.setattr(md, "MANIFEST_PATH", Path(md.__file__).with_name("model_manifest.json"))
+    return md.load_manifest()
+
+
+def test_candidates_are_pinned_for_the_evaluation_but_offered_nowhere(monkeypatch):
+    from core import model_download as md
+
+    offered = _shipped_pins(monkeypatch)
     pins = md.load_manifest(md.MANIFEST_PATH)
-    expected = {
-        "da": ("ChristianESP16/edda-v0.2-ct2", 1_621_665_959, "Apache-2.0"),
-        "sk": ("marianslugcut/whisper-large-v3-sk-ct2", 3_092_284_889, "Apache-2.0"),
-        "lt": ("LukeJacob2023/buzzasr-lithuanian-ct2", 3_092_337_854, "MIT"),
-        "th": ("sub247/typhoon-whisper-turbo-ct2", 1_622_937_452, "MIT"),
-    }
-    assert [r.language for r in lm.CANDIDATES] == list(expected)
-    names = {item["name"] for item in mm.MODEL_REGISTRY.values()}
+    assert [r.language for r in lm.CANDIDATES] == ["lt", "th"]
     for row in lm.CANDIDATES:
-        repo, total, licence = expected[row.language]
-        assert row.hf_repo == repo and row.licence == licence
-        assert row.size_gb == round(total / 1e9, 2)
-        assert row.language in {lm.normalize(c) for _, c in SUBTITLE_LANGUAGES}
-        assert row.engine == lm.ENGINE_WHISPER
-        assert row.source.startswith("https://huggingface.co/") and row.claim
-        assert set(pins[repo].files) == {"config.json", "model.bin", "preprocessor_config.json",
-                                         "tokenizer.json", "vocabulary.json"}
-        assert sum(f.size for f in pins[repo].files.values()) == total
-        assert repo not in md.load_manifest()
-        assert mm.resolve_model_entry(row.model) is None
+        assert pins[row.hf_repo].files.keys() == lm.CT2_RUNTIME_FILES
+        assert pins[row.hf_repo].commit == row.revision and row.hf_repo not in offered
         assert mm.catalog_resolve_entry({}, row.model) is None
         assert lm.by_model(row.model) is None and lm.active(_whisper_cfg(row.model)) is None
         assert lm.for_language(row.language) != row
-        assert lm.quick_start_best(row.language) is None
-        entry = lm.candidate_entry(row)
-        assert entry["name"] not in names
-        names.add(entry["name"])
         with pytest.raises(ValueError):
             lm.apply_language_model(_whisper_cfg(), row)
     assert lm.suggestions({}, "th") == [("offer", lm.LANGUAGE_MODELS["th"])]
 
 
-@pytest.mark.parametrize("row", lm.CANDIDATES, ids=lambda r: r.language)
-def test_single_approval_grants_only_an_explicit_desktop_choice(row, monkeypatch, tmp_path):
-    from core import language_model_fetch, model_download as md, translate_task
+def test_the_languages_added_with_published_evidence():
+    added = {row.language for row in lm.LANGUAGE_MODELS.values() if row.hf_repo}
+    assert added == set("ru hi tr ko bn ta te mr kn fi no da sk".split())
 
-    monkeypatch.setattr(lm, "APPROVED_LANGUAGE_MODEL_SLUGS", frozenset({row.model}))
-    monkeypatch.setitem(mm.MODEL_REGISTRY, row.model, lm.candidate_entry(row))
-    monkeypatch.setattr(lm, "installed_here", lambda *args: True)
-    monkeypatch.setattr(md, "MANIFEST_PATH", Path(md.__file__).with_name("model_manifest.json"))
-    assert row.hf_repo in md.load_manifest()
-    assert set(lm.desktop_models()) - set(lm.LANGUAGE_MODELS.values()) == {row}
-    assert lm.quick_start_best(row.language) is None
-    if row.language != "th":
-        assert lm.for_language(row.language) == row
-        assert lm.web_job_model({}, row.language) is None
-        assert language_model_fetch.start(row.language, {})[0] == "unknown"
+
+@pytest.mark.parametrize("row", [r for r in lm.LANGUAGE_MODELS.values() if r.hf_repo], ids=lambda r: r.language)
+def test_a_pinned_row_downloads_only_its_pinned_files(row, monkeypatch, tmp_path):
+    from core import hardware, model_download as md, translate_task
+
+    pin = _shipped_pins(monkeypatch)[row.hf_repo]
+    assert pin.commit == row.revision and pin.files.keys() == lm.CT2_RUNTIME_FILES and not pin.hosts
+    assert row.size_gb == round(sum(f.size for f in pin.files.values()) / 1e9, 2)
+    assert "measured by" in row.claim  # says whose numbers they are
+    assert "accura" not in row.claim.lower() and "accura" not in row.name.lower()
+    # The memory rules know its size, by slug and by folder name.
+    folder = mm.MODEL_REGISTRY[row.model]["name"]
+    assert hardware.estimate_model_ram_mb(row.model) == hardware.estimate_model_ram_mb(folder) \
+        == hardware.estimate_model_ram_mb(row.base) is not None
+
     cfg = {**_whisper_cfg("small"), "model_path": str(tmp_path),
            "model_catalog": {row.model: {"name": "different", "hf_repo": "other/repo"}}}
     before = copy.deepcopy(cfg)
-    assert ("offer", row) in lm.suggestions(cfg, row.language.upper())
+    assert lm.suggestions(cfg, row.language.upper()) == [("offer", row)]
     lm.apply_language_model(cfg, row)
     assert lm.by_model(row.model.upper()) == lm.active(cfg) == row
-    assert cfg["model"]["hf_repo"] == row.hf_repo
-    if row.language in {"da", "th"}:
-        assert "turbo" in translate_task.unsupported_reason(cfg)
-    assert not cfg["model_path"] and lm.web_job_model(cfg, row.language) is None
-    assert ("leave", row) in lm.suggestions(cfg, row.language)
-    assert lm.suggestion(cfg, None) == ("leave", row)
+    assert cfg["model"] == {"name": folder, "hf_repo": row.hf_repo} and not cfg["model_path"]
+    assert ("turbo" in translate_task.unsupported_reason(cfg)) == (row.base == "large-v3-turbo")
     assert lm.restore_previous(cfg) == before
     # No unpinned fallback even if the packaged manifest goes missing.
     monkeypatch.setattr(md, "load_manifest", lambda: {})
@@ -255,22 +265,17 @@ def test_single_approval_grants_only_an_explicit_desktop_choice(row, monkeypatch
         mm._download_via_huggingface(row.model, tmp_path, hf_repo=row.hf_repo)
 
 
-def test_thai_choices_preserve_the_first_model_and_restore_guard(monkeypatch):
-    old = lm.LANGUAGE_MODELS["th"]
-    new = next(row for row in lm.CANDIDATES if row.language == "th")
-    monkeypatch.setattr(lm, "APPROVED_LANGUAGE_MODEL_SLUGS", frozenset({new.model}))
-    monkeypatch.setitem(mm.MODEL_REGISTRY, new.model, lm.candidate_entry(new))
-    cfg = _whisper_cfg("medium")
-    before = copy.deepcopy(cfg)
-    assert lm.suggestions(cfg, "th-TH") == [("offer", old), ("offer", new)]
-    lm.apply_language_model(cfg, old)
-    assert lm.suggestions(cfg, "th") == [("leave", old), ("offer", new)]
-    lm.apply_language_model(cfg, new)
-    assert lm.suggestions(cfg, "th") == [("offer", old), ("leave", new)]
-    assert lm.for_language("th") == old
-    assert lm.suggestion(cfg, None) == ("leave", new)
-    assert lm.restore_previous(cfg) == before
-    for row in (old, new):
-        cfg[lm.PREVIOUS_KEY] = _whisper_cfg(row.model)
-        lm.restore_previous(cfg)
-        assert cfg["whisper_model"] == mm.DEFAULT_MODEL_SLUG
+@pytest.mark.parametrize("language,ram_gb,instead_of,engine,used", [
+    ("ru", 0.0, "large-v3-turbo", "faster_whisper", True),
+    ("ru", 16.0, "large-v3-turbo", "faster_whisper", True),
+    ("ru", 4.0, "small", "faster_whisper", False),       # heavier than what this computer would get
+    ("fi", 16.0, "large-v3", "faster_whisper", True),
+    ("fi", 6.0, "large-v3-turbo", "faster_whisper", False),
+    ("no", 16.0, "large-v3", "faster_whisper", True),
+    ("no", 16.0, "large-v3", "mlx_whisper", False),      # the graphics chip would stand idle
+    ("sk", 16.0, "large-v3", "faster_whisper", False),   # nothing published about its subtitle times
+    ("te", 16.0, "large-v3", "faster_whisper", False),
+])
+def test_quick_start_uses_a_row_only_when_it_is_not_heavier(language, ram_gb, instead_of, engine, used):
+    row = lm.quick_start_best(language, ram_gb, instead_of=instead_of, engine=engine)
+    assert row == (lm.LANGUAGE_MODELS[language] if used else None)

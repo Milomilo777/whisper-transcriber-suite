@@ -131,6 +131,7 @@ class QuickStartChoice:
     output_folder: str
     ram_gb: float = 0.0  # this computer's memory; 0 = unknown (no cap)
     storage_folder: str = ""  # only an explicit choice changes the old cache layout
+    engine: str = _lm.ENGINE_WHISPER  # what runs the Whisper picks here
 
     @property
     def model_slug(self) -> str:
@@ -140,7 +141,16 @@ class QuickStartChoice:
     @property
     def language_model(self) -> _lm.LanguageModel | None:
         """The one-language model "Best quality" switches to (Persian: Nemotron ASR), else None."""
-        return _lm.quick_start_best(self.language, self.ram_gb) if self.mode == "best" else None
+        return _best_language_model(self.language, self.ram_gb, self.engine) if self.mode == "best" else None
+
+
+def _best_language_model(language: str, ram_gb: float, engine: str) -> _lm.LanguageModel | None:
+    usual = _hw.fit_model_to_ram(recommended_model(language, "best"), ram_gb)
+    return _lm.quick_start_best(language, ram_gb, instead_of=usual, engine=engine)
+
+
+def _engine(config: dict[str, Any]) -> str:
+    return str(config.get("transcribe_backend") or _lm.ENGINE_WHISPER)
 
 
 @dataclass(frozen=True)
@@ -179,7 +189,7 @@ def apply_choice(config: dict[str, Any], choice: QuickStartResult) -> None:
         config["model_path"] = ""
     row = choice.language_model
     if row is not None:
-        # After the Whisper pick above, so the Transcribe tab's "Switch back" returns to it.
+        # After the Whisper pick above, so the Transcribe tab's way back returns to it.
         _lm.apply_language_model(config, row)
     config["download_folder"] = choice.output_folder
     if not _hub.is_hub_configured(config):
@@ -470,6 +480,7 @@ class QuickStartDialog(tk.Toplevel):
             output_folder=self.folder_var.get().strip(),
             ram_gb=self._ram_gb,
             storage_folder=self._storage_folder,
+            engine=_engine(self._config),
         )
 
     def _refresh_details(self) -> None:
@@ -480,7 +491,7 @@ class QuickStartDialog(tk.Toplevel):
         mlx = self._config.get("transcribe_backend") == "mlx_whisper"
         self.language_model_note_var.set("")
         for mode, _title in MODES:
-            row = _lm.quick_start_best(language, self._ram_gb) if mode == "best" else None
+            row = _best_language_model(language, self._ram_gb, _engine(self._config)) if mode == "best" else None
             if row is not None:
                 # No time estimate: the benchmark speeds are Whisper's.
                 size = row.size_gb + (_lm.TRANSFORMERS_ENGINE_GB if row.engine == _lm.ENGINE_TRANSFORMERS else 0.0)
