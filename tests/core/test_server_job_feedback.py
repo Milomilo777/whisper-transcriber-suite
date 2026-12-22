@@ -9,7 +9,7 @@ def test_job_lists_distinguish_refusal_from_empty_and_recover(view, notice):
     run_page(f'location.hash = "#{view}"; const notice = el("{notice}");' + """
     window.dispatch("hashchange");
     await reply("/api/jobs", {error:"unauthorized"}, 401);
-    assert.match(notice.textContent, /Auth token/);
+    assert.match(notice.textContent, /Access password/);
     el("token").value = "corrected";
     [...timers.values()].find(t => t.ms === 2000).fn();
     await reply("/api/jobs", {jobs:[]});
@@ -25,7 +25,7 @@ def test_submit_reports_access_failure_and_resumes_same_job():
     const tick = [...timers.values()].find(t => t.ms === 1500).fn;
     tick();
     await reply("/api/jobs/clip123", {error:"unauthorized"}, 401);
-    assert.match(el("submitStatus").innerHTML, /Auth token/);
+    assert.match(el("submitStatus").innerHTML, /Access password/);
     assert.match(el("submitStatus").innerHTML, /clip123/);
     assert.equal(el("start").disabled, true);
     el("token").value = "corrected";

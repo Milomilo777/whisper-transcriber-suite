@@ -601,7 +601,7 @@ still locked out with the rest of the address, and a stolen cookie works for
 up to 15 minutes without the password.
 
 The page at `/` loads without a token; its API calls need one. Type it into
-the page's **Auth token** box, or open a link with it added, for example
+the page's **Access password** box, or open a link with it added, for example
 `http://192.168.1.42:8765/?token=mysecret` (characters other than letters and
 digits must be percent-encoded there; the box takes the password as typed):
 the page moves the token into the box and removes it from the address bar and
