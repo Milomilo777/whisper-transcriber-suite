@@ -45,16 +45,19 @@ obvious button:
 - Click **Stop web access** to turn it off. It is off until you start it,
   and it stops automatically when you close the app.
 
-Optional settings on that tab (all remembered for next time):
+Choose these before you start it (all remembered for next time):
 
-- **Port**: the number after the address. Leave the default (8765) unless
-  it is already in use; if it is, the app quietly picks a free port and
-  shows you the one it used.
 - **Share on local network**: OFF (default) = only this computer can use it
   and there is no firewall prompt. ON = other devices on your network can
   use it; your system may ask to allow it through the firewall, click **Allow**.
 - **Access password (optional)**: leave blank for none. If you set one,
   share it; see [Authentication](#authentication) for how clients send it.
+
+Under **More options**:
+
+- **Port**: the number after the address. Leave the default (8765) unless
+  it is already in use; if it is, the app quietly picks a free port and
+  shows you the one it used.
 - **Use HTTPS (self-signed certificate)**: serve over TLS, see
   [HTTPS](#https-self-signed-certificate).
 - **Webhook URL (optional)**: see [Completion webhook](#completion-webhook).
@@ -603,7 +606,7 @@ still locked out with the rest of the address, and a stolen cookie works for
 up to 15 minutes without the password.
 
 The page at `/` loads without a token; its API calls need one. Type it into
-the page's **Auth token** box, or open a link with it added, for example
+the page's **Access password** box, or open a link with it added, for example
 `http://192.168.1.42:8765/?token=mysecret` (characters other than letters and
 digits must be percent-encoded there; the box takes the password as typed):
 the page moves the token into the box and removes it from the address bar and

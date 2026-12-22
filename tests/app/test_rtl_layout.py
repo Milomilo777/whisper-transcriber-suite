@@ -347,3 +347,22 @@ def test_labelframe_is_untouched_in_a_left_to_right_interface(frame: ttk.Frame) 
     box.pack()
     assert rtl_layout.mirror_tree(frame) == 0
     assert str(box.cget("labelanchor")) == "nw"
+
+
+@pytest.mark.parametrize("platform, expected", [("win32", rtl_layout._MAX_LINE_PX), ("linux", 760)])
+def test_a_mirrored_line_is_no_longer_than_tk_draws_in_one_piece(root, monkeypatch, platform, expected):
+    monkeypatch.setattr(rtl_layout, "active", lambda: True)
+    monkeypatch.setattr(rtl_layout.sys, "platform", platform)
+    monkeypatch.setattr(rtl_layout, "px", lambda value: value)
+    frame = ttk.Frame(root)
+    wide, narrow = ttk.Label(frame, wraplength=760), ttk.Label(frame, wraplength=300)
+    plain = ttk.Label(frame)
+    rtl_layout.mirror_tree(frame)
+    assert int(str(wide.cget("wraplength"))) == expected
+    assert int(str(narrow.cget("wraplength"))) == 300
+    assert not int(str(plain.cget("wraplength")) or 0)
+
+
+def test_a_left_to_right_interface_keeps_its_line_width(monkeypatch):
+    monkeypatch.setattr(rtl_layout, "active", lambda: False)
+    assert rtl_layout.wrap_width(760) == 760

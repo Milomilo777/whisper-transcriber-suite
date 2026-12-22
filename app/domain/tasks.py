@@ -100,6 +100,8 @@ class VideoDownloadTask:
         # can open the transcript, not only the downloaded video.
         # Transfer status stays independent of the requested speech result.
         self.transcript_error = ""
+        # Why the ticked companion subtitles are missing (shown on the finished row).
+        self.subtitle_note = ""
         self.model_continuation: Any = None
         self.model_retried = False
         self.transcript_paths: list[str] = []

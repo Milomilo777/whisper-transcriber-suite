@@ -52,6 +52,14 @@ def _name_key(stem: str) -> str:
                           if unicodedata.category(ch)[0] in "SP" and ch != "\ufffd")
 
 
+def _warn_no_link(app: "App") -> None:
+    """The link box is empty: name the box as the form does."""
+    from tkinter import messagebox
+
+    messagebox.showwarning(pgettext("download form", "Video link"),
+                           _("Paste a video link above to load its formats"), parent=app)
+
+
 def _may_go_online(app: object, what: str) -> bool:
     """Work offline: the App asks to turn it off; without that hook, refuse."""
     ensure = getattr(app, "ensure_online", None)
@@ -1929,7 +1937,7 @@ class DownloadService:
         video_label = app.video_format_var.get()
         output = app.output_format_var.get()
         if not url:
-            messagebox.showwarning(_("Missing URL"), _("Enter a URL first."), parent=app)
+            _warn_no_link(app)
             return
         if not folder:
             messagebox.showwarning(_("Missing folder"), _("Select a download folder first."),
@@ -2309,7 +2317,7 @@ class DownloadService:
         url = smtv_mod.clean_url(app.download_url_var.get())
         folder = app.download_folder_var.get().strip()
         if not url:
-            messagebox.showwarning(_("Missing URL"), _("Enter a URL first."), parent=app)
+            _warn_no_link(app)
             return
         if not folder:
             messagebox.showwarning(_("Missing folder"), _("Select a download folder first."),
@@ -2518,6 +2526,7 @@ class DownloadService:
         if task._run_generation != my_gen:
             return
         self._subtitle_status(task, "", my_gen)
+        self._subtitle_note(task, "", my_gen)
 
         # Serialize the decision to insert with publication of the row ID.
         # A resumed worker can arrive while the first insert is still in
@@ -3526,6 +3535,10 @@ class DownloadService:
             _release_run_claims(task)
             lock.release()
 
+    def _subtitle_note(self, task: "VideoDownloadTask", message: str, generation: int | None) -> None:
+        """Remember on the row why its ticked subtitles are missing ("" = nothing to say)."""
+        self.app.download_events.put(_RunEvent("subtitle_note", task, message, generation))
+
     def _subtitle_status(self, task: "VideoDownloadTask", message: str, generation: int | None) -> None:
         self.app.download_events.put(_RunEvent("subtitle_status", task, message, generation))
 
@@ -3544,6 +3557,7 @@ class DownloadService:
         sub_lang = self.resolve_subtitle_lang(task)
         if not sub_lang:
             self._subtitle_status(task, _("no language detected"), run_generation)
+            self._subtitle_note(task, _("no language detected"), run_generation)
             app.download_events.put(("log", task, "Skipping subtitles: original language could not be detected."))
             return False
 
@@ -3601,14 +3615,17 @@ class DownloadService:
                     app.download_events.put(("log", task, f"Also wrote: {extra}"))
         elif no_subs_warning:
             self._subtitle_status(task, _("no captions available"), run_generation)
+            self._subtitle_note(task, _("no captions available"), run_generation)
             app.download_events.put(("log", task, "--- Subtitle phase: no captions available for the requested language ---"))
         elif sub_rc:
             self._subtitle_status(task, _("failed (rc={code})", code=sub_rc), run_generation)
+            self._subtitle_note(task, _("no captions available"), run_generation)
             app.download_events.put(
                 ("log", task, f"--- Subtitle phase: yt-dlp exit code {sub_rc} (continuing with media) ---")
             )
         else:
             self._subtitle_status(task, _("completed (no files written)"), run_generation)
+            self._subtitle_note(task, _("no captions available"), run_generation)
             app.download_events.put(("log", task, "--- Subtitle phase: completed without writing files ---"))
         return False
 
@@ -4544,6 +4561,8 @@ class DownloadService:
             task.progress = min(100, max(0, int(pct)))
         elif kind == "log":
             app.log(payload)
+        elif kind == "subtitle_note":
+            task.subtitle_note = str(payload)
         elif kind == "subtitle_status":
             # This label is next to the link's language picker. A paused row
             # can still be draining while another link is being inspected.

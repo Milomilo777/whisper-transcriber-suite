@@ -2559,13 +2559,25 @@ class TranscriptionService:
                                 fail(False)
                         if needs_setup and not app.model_setup_running and not getattr(app, "_model_setup_scheduled", False):
                             app._model_setup_scheduled = True
-                            app.log("Existing model failed to load. Starting required download.")
+                            app.log("The speech model could not be loaded; it may need to be downloaded.")
                             # Defer so the loading modal is fully torn down (its
                             # cancel() runs on the next main-thread drain) before the
                             # download modal opens — no stacked modals.
                             def setup() -> None:
-                                app._model_setup_scheduled = False
-                                app.ensure_model_with_modal(mandatory=True)
+                                # The question first, as on the Transcribe tab: this download can
+                                # be 3 GB. The flag stays set while it is open, so another failed
+                                # worker opens no second one and new requests wait for the answer.
+                                try:
+                                    agreed = getattr(app, "model_ready", False) or app._ask_model_download()
+                                finally:
+                                    app._model_setup_scheduled = False
+                                if getattr(app, "_closing", False):
+                                    return
+                                if agreed:
+                                    app.ensure_model_with_modal(mandatory=True)
+                                else:
+                                    app.log("Transcription cancelled: the Whisper model is required.")
+                                    app._settle_model_requests(False)
 
                             app.after(0, setup)
                 elif event_type == "started":

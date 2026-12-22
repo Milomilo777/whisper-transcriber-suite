@@ -90,6 +90,21 @@ def looks_like_link(text: str) -> bool:
     return bool(_LINK_RE.match((text or "").strip()))
 
 
+def plain_lookup_error(message: str) -> str:
+    """What to show for a failed lookup: words for the two cases yt-dlp answers with program text
+    (no connection, a page without a video), else ``message`` as it is."""
+    from app.dialogs.model_download import (
+        ERROR_KIND_NETWORK, ERROR_KIND_TLS, classify_model_download_error, model_download_next_step,
+    )
+
+    kind = classify_model_download_error(message)
+    if kind in (ERROR_KIND_NETWORK, ERROR_KIND_TLS):
+        return model_download_next_step(kind)
+    if "unsupported url" in message.lower():
+        return _("Could not read formats for this URL")
+    return message
+
+
 def not_a_link_text() -> str:
     return _("That is not a video link. Copy the full address (it starts with https://) "
              "from your browser and paste it here.")
@@ -127,6 +142,8 @@ class FormatService:
             app.video_format_combo["values"] = []
             app.audio_format_var.set("")
             app.video_format_var.set("")
+            if hasattr(app, "update_download_mode"):
+                app.update_download_mode()
             app.current_video_title = ""
             app.current_video_id = ""
             app.current_video_language = ""
@@ -193,6 +210,8 @@ class FormatService:
         self.app.video_format_combo["values"] = []
         self.app.audio_format_var.set("")
         self.app.video_format_var.set("")
+        if hasattr(self.app, "update_download_mode"):
+            self.app.update_download_mode()  # the empty quality boxes go grey
         # Always drop the previous SMTV episode and hide the series
         # toggle. _apply_smtv_formats will re-stash and re-show them
         # if (and only if) the new lookup is an SMTV URL with
@@ -485,8 +504,11 @@ class FormatService:
         )
         if not hint and mentions_missing_js_runtime(message):
             hint = missing_js_runtime_hint(app.yt_dlp_path())
-        app.format_status_var.set(f"{hint}\n{message}" if hint else message)
-        app.format_lookup_error = message
+        shown = message if hint else plain_lookup_error(message)
+        if shown != message:
+            app.log(f"The link could not be read: {message}")
+        app.format_status_var.set(f"{hint}\n{message}" if hint else shown)
+        app.format_lookup_error = shown
         if getattr(app, "pending_link_start", "") == url:
             app.pending_link_start = ""
             app.log("The link could not be read, so its download did not start; see the "

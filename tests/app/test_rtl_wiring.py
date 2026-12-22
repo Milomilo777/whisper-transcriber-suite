@@ -98,9 +98,9 @@ def _shown(tree: ttk.Treeview) -> tuple[str, ...]:
 
 
 def _first_wrap_cell(app) -> tuple[tk.Widget, int]:
-    row = app.download_more_options.master  # the Download form; its WrapRows are gridded in it
-    from app.widgets.wrap_row import WrapRow
-    wrap = next(w for w in row.winfo_children() if isinstance(w, WrapRow))
+    app.download_more_options.set_open(True, remember=False)  # the quality row sits behind it
+    app.update()
+    wrap = app.download_quality_row
     cell = wrap._cells[0]
     return cell, max(len(line) for line in wrap._lines)
 

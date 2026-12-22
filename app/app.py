@@ -1570,6 +1570,7 @@ class App(tk.Tk):
     transcribe_accuracy_check_link: "ttk.Label"
     transcribe_more_options: "Disclosure"
     download_more_options: "Disclosure"
+    server_more_options: "Disclosure"
     download_quality_row: "WrapRow"
     download_after_row: "WrapRow"
     _transcribe_accuracy_label_to_level: "dict[str, str]"
@@ -4793,10 +4794,18 @@ class App(tk.Tk):
             if self.output_format_var.get() not in outputs:
                 self.output_format_var.set("mp4")
         self.output_format_combo["values"] = outputs
+        # Nothing to choose from before a link is read: no empty box that looks usable.
+        for combo in (self.audio_format_combo, self.video_format_combo):
+            if not combo["values"]:
+                combo.configure(state="disabled")
+            elif combo is self.audio_format_combo:
+                combo.configure(state="readonly")
 
     def update_subtitle_state(self) -> None:
-        # The caption-only shortcut uses the same language as companion subtitles.
-        if self.download_subtitles_var.get() or self.auto_transcribe_var.get():
+        # The caption-only shortcut uses the same language as companion subtitles, but only
+        # a video that has subtitles offers it.
+        if self.download_subtitles_var.get() or (
+                self.auto_transcribe_var.get() and getattr(self, "current_video_caption_langs", None)):
             self.subtitle_lang_combo.configure(state="readonly")
         else:
             self.subtitle_lang_combo.configure(state="disabled")
@@ -4941,6 +4950,8 @@ class App(tk.Tk):
         server), so it never applies while an SMTV episode is loaded.
         """
         self.update_caption_bar()
+        if hasattr(self, "subtitle_lang_combo"):
+            self.update_subtitle_state()  # the language matters once a video has subtitles
         status_var = getattr(self, "caption_shortcut_status_var", None)
         button = getattr(self, "caption_shortcut_button", None)
         if status_var is None or button is None:
@@ -6616,10 +6627,9 @@ class App(tk.Tk):
             return
         from app.services.download_service import _is_smtv_task
         from app.widgets.tabs import download_button_states_for_status
-        saved_dl = getattr(task, "saved_path", None)
-        has_file_dl = bool(saved_dl) and os.path.isfile(saved_dl) if saved_dl else False
+        result = App._download_result_file(task)
         dstates = download_button_states_for_status(
-            task.status, is_smtv=_is_smtv_task(task), has_saved_file=has_file_dl
+            task.status, is_smtv=_is_smtv_task(task), has_saved_file=result is not None
         )
         m = tk.Menu(self, tearoff=0)
         if task.status in ("waiting", "running", "transcribing", "burning"):
@@ -6634,11 +6644,10 @@ class App(tk.Tk):
             m.add_command(label=_("Resume"), command=lambda: self.resume_download(task))
             m.add_command(label=_("Cancel"), command=lambda: self.cancel_download(task))
         elif task.status in ("finished", "cancelled", "error"):
-            saved = getattr(task, "saved_path", None)
-            if task.status == "finished" and saved and os.path.isfile(saved):
+            if result:
                 m.add_command(
                     label=_("Open file"),
-                    command=lambda p=saved: self._open_file(p),
+                    command=lambda p=result: self._open_file(p),
                 )
             transcript_file = App._download_transcript_file(task) if task.status == "finished" else None
             if transcript_file:
@@ -6646,11 +6655,15 @@ class App(tk.Tk):
                     label=_("Open transcript"),
                     command=lambda p=transcript_file: self._open_download_result(task, p),
                 )
-            reveal_target = saved if task.status == "finished" and saved and os.path.isfile(saved) else None
+            if App._can_transcribe_saved(task):
+                m.add_command(
+                    label=pgettext("button", "Transcribe"),
+                    command=lambda: self._transcribe_saved_download(task),
+                )
             m.add_command(
                 label=folder_action_label(
-                    _("Open download folder"), _("Open Download Folder in Finder"), reveal_target),
-                command=lambda: self._open_folder(task.folder, select=reveal_target),
+                    _("Open download folder"), _("Open Download Folder in Finder"), result),
+                command=lambda: self._open_folder(task.folder, select=result),
             )
             m.add_command(label=_("Re-run"), command=lambda: self._rerun_download(task))
             m.add_command(label=_("Remove"), command=lambda: self.remove_download(task))
@@ -7063,6 +7076,9 @@ class App(tk.Tk):
                 sc.set(min(dur, bound or 0.0))
                 if dur <= 0:
                     sc.state(["disabled"])
+                    sc.grid_remove()  # no length, nothing to drag along
+                else:
+                    sc.grid()
         finally:
             self._suppress_scale_cb = False
         if getattr(self, "download_duration_var", None) is not None:
@@ -7327,11 +7343,10 @@ class App(tk.Tk):
         from app.services.download_service import _is_smtv_task
         from app.widgets.tabs import download_button_states_for_status
 
-        saved = getattr(task, "saved_path", None)
         return download_button_states_for_status(
             getattr(task, "status", ""),
             is_smtv=_is_smtv_task(task),
-            has_saved_file=bool(saved) and os.path.isfile(saved),
+            has_saved_file=App._download_result_file(task) is not None,
             has_transcript=App._download_transcript_file(task) is not None,  # class call: test stand-ins lack it
         )
 
@@ -7362,25 +7377,32 @@ class App(tk.Tk):
             and not App._download_transcript_file(task)
             and os.path.isfile(path) and not _changed_download(task, path))
 
+    def _transcribe_saved_download(self, t: VideoDownloadTask) -> None:
+        """Transcribe the file a download row already saved (button and right-click menu)."""
+        if not App._can_transcribe_saved(t):  # the file or the row changed since the menu opened
+            self._update_download_action_bar()
+            return
+        t.status = "transcribing"
+        t.cancelled = False
+        t.end_time = None
+        try:
+            self.enqueue_transcription_from_download(str(t.saved_path), t.detected_language, t)
+        except Exception:
+            logger.exception("Could not start saved transcript")
+            t.status = "finished"
+            t.end_time = time.time()
+            t.transcript_error = "error"
+        self.refresh_download_queue()
+
     def _download_action_open_transcript(self) -> None:
         """Transcript button: open the transcript of each selected row; say so when the file is gone."""
         selected = list(self._selected_downloads())
         for t in selected:
             if _inst_attr(self, "_speech_action_row") is t:
-                if len(selected) != 1 or not App._can_transcribe_saved(t):
+                if len(selected) != 1:
                     self._update_download_action_bar()
                     return
-                t.status = "transcribing"
-                t.cancelled = False
-                t.end_time = None
-                try:
-                    self.enqueue_transcription_from_download(str(t.saved_path), t.detected_language, t)
-                except Exception:
-                    logger.exception("Could not start saved transcript")
-                    t.status = "finished"
-                    t.end_time = time.time()
-                    t.transcript_error = "error"
-                self.refresh_download_queue()
+                App._transcribe_saved_download(self, t)  # a class call: test stand-ins lack it
                 return
             target = App._download_transcript_file(t)
             if target:
@@ -7415,13 +7437,24 @@ class App(tk.Tk):
                 pass
         self._update_download_action_bar()
 
+    @staticmethod
+    def _download_result_file(task: Any) -> str | None:
+        """The file a finished download row opens: the subtitled video when one was made, else
+        the saved file; None when neither is on disk any more."""
+        if getattr(task, "status", "") != "finished":
+            return None
+        for path in (getattr(task, "burned_path", None), getattr(task, "saved_path", None)):
+            if path and os.path.isfile(path):
+                return str(path)
+        return None
+
     def _download_action_open(self) -> None:
-        """Open button — opens the saved file of a finished download, else
+        """Open button — opens the result file of a finished download, else
         falls back to its download folder."""
         for t in list(self._selected_downloads()):
-            saved = getattr(t, "saved_path", None)
-            if t.status == "finished" and saved and os.path.isfile(saved):
-                self._open_file(saved)
+            result = App._download_result_file(t)
+            if result:
+                self._open_file(result)
             elif getattr(t, "folder", ""):
                 self._open_folder(t.folder)
 
@@ -8493,6 +8526,10 @@ class App(tk.Tk):
             if task.status == "transcribing" and not getattr(task, "transcription_task", None):
                 status = download_status_label("waiting")
                 prog = 0
+            subtitle_note = getattr(task, "subtitle_note", "")
+            if subtitle_note and task.status == "finished":
+                # Ticked, but none came: "finished" alone hid that (the reason was in the log).
+                status = f"{status} · {pgettext('download form', 'Subtitles')}: {subtitle_note}"
             detail = {
                 "model": _("Model is required"),
                 "duplicate": _("Already queued"),
