@@ -1004,6 +1004,7 @@ class TranscriptViewer(tk.Toplevel):
     _scan_generation: int = 0
     _timeline_revision: list[dict[str, Any]] | None = None
     _timeline: list[tuple[float, int, float]]
+    _reselected: str | None = None  # row selected again by _show_edit_revision
     _file_jobs: int = 0  # exports running in a thread (_run_file_job)
     _playback_audio_track: int | None = None
     _vlc_media: Any = None
@@ -1337,6 +1338,7 @@ class TranscriptViewer(tk.Toplevel):
         self.tree.bind("<Motion>", self._on_flag_hover)
         self.tree.bind("<Leave>", self._on_flag_leave)
         self.tree.bind("<<TreeviewSelect>>", self._on_segment_select)
+        self.tree.bind("<Button-1>", lambda _event: setattr(self, "_reselected", None))
         self.tree.bind("<Double-Button-1>", self._on_segment_double_click)
         # Right-click menu — currently only the speaker rename entry,
         # extensible later. Track which item was clicked so the menu
@@ -3134,6 +3136,9 @@ class TranscriptViewer(tk.Toplevel):
             return
         if not 0 <= idx < len(self.segments):
             return
+        if item == self._reselected:
+            return  # the list was only drawn again after an edit: playback stays where it is
+        self._reselected = None
         seg = self.segments[idx]
         start = _cue_seek_seconds(seg)
         if start is not None:
@@ -3421,6 +3426,7 @@ class TranscriptViewer(tk.Toplevel):
         if focused and self.tree.exists(focused):
             self.tree.focus(focused)
             self.tree.selection_set(focused)
+            self._reselected = focused
             self._show_flag_reason(focused)
 
     def _mark_unsaved(self) -> None:

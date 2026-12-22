@@ -112,3 +112,17 @@ def test_the_limits_are_behind_the_hover_icon(viewer):
 
     walk(viewer)
     assert limits not in shown and "Findings" in viewer._qc_summary_var.get()
+
+
+def test_an_edit_does_not_move_playback_but_a_double_click_does(viewer, monkeypatch):
+    seeks = []
+    monkeypatch.setattr(viewer, "_seek_to", seeks.append)
+    _select(viewer, "2")
+    assert seeks == [12.0]
+    viewer._apply_edit([*viewer.segments[:2], {**viewer.segments[2], "text": "changed"}], "edit")
+    viewer.update()
+    assert viewer.tree.selection() == ("2",) and seeks == [12.0]
+    viewer.tree.event_generate("<Button-1>", x=1, y=1)
+    viewer._on_segment_double_click(None)
+    viewer.update()
+    assert seeks == [12.0, 12.0]
