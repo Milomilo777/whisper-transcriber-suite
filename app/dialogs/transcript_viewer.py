@@ -1004,6 +1004,10 @@ class TranscriptViewer(tk.Toplevel):
     _scan_generation: int = 0
     _timeline_revision: list[dict[str, Any]] | None = None
     _timeline: list[tuple[float, int, float]]
+    _playback_audio_track: int | None = None
+    _vlc_media: Any = None
+    # Where Play starts when the player is stopped; None = where the player is.
+    _pending_seek_ms: int | None = None
     _ai_poll_id: str | None = None
 
     @property
@@ -1504,10 +1508,8 @@ class TranscriptViewer(tk.Toplevel):
         else:
             try:
                 self.vlc_player.stop()
-                media = self.vlc_instance.media_new(target)
-                if getattr(self, "_playback_audio_track", None) is not None:
-                    media.add_option(":start-paused")
-                self.vlc_player.set_media(media)
+                self._pending_seek_ms = None
+                self._load_media()
                 self.play_btn.configure(text=_("▶ Play"))
             except Exception:
                 self._disable_embedded_playback()
@@ -3688,13 +3690,11 @@ class TranscriptViewer(tk.Toplevel):
                 options.append("--no-sub-autodetect-file")
             self.vlc_instance = self.vlc_mod.Instance(*options)
             self.vlc_player = self.vlc_instance.media_player_new()
-            media = self.vlc_instance.media_new(self.media_path)
             cue = self.segments[0] if self.segments else {}
             ordinal = cue.get("audio_track")
             if type(ordinal) is int and ordinal >= 0 and cue.get("audio_repaired") is not True:
                 self._playback_audio_track = ordinal
-                media.add_option(":start-paused")
-            self.vlc_player.set_media(media)
+            self._load_media()
             # CRITICAL: do NOT bind the native window handle here. This runs
             # during __init__, before the Toplevel has been realized/mapped,
             # so video_canvas.winfo_id() is either 0 or a not-yet-valid HWND.
@@ -3720,6 +3720,61 @@ class TranscriptViewer(tk.Toplevel):
             # the play/transport controls greyed out so they don't sit
             # enabled while silently doing nothing.
             self._disable_embedded_playback()
+
+    def _load_media(self) -> None:
+        """Give the stopped player its recording; playback starts at the place chosen last."""
+        if self.vlc_mod is None:
+            return
+        media = self.vlc_instance.media_new(self.media_path)
+        if self._playback_audio_track is not None:
+            media.add_option(":start-paused")
+        if self._pending_seek_ms:
+            media.add_option(f":start-time={self._pending_seek_ms / 1000:.3f}")
+        try:
+            # The length is known before the first Play, so the slider works then too.
+            media.parse_with_options(self.vlc_mod.MediaParseFlag.local, 0)
+        except Exception:  # noqa: BLE001 - an old libvlc: the length comes with playback
+            logger.debug("Could not read the recording's length early", exc_info=True)
+        self._vlc_media = media
+        self.vlc_player.set_media(media)
+
+    def _player_state(self) -> str:
+        """libvlc's state by name ("Playing", "Ended", ...); "" for a player without states."""
+        states = getattr(self.vlc_mod, "State", None)
+        if states is None or self.vlc_player is None:
+            return ""
+        state = self.vlc_player.get_state()
+        return next((name for name in ("Opening", "Buffering", "Playing", "Paused", "Ended", "Error")
+                     if state == getattr(states, name)), "Stopped")
+
+    def _load_at_start_time(self) -> None:
+        """Called right before Play. libvlc ignores a seek while it is stopped, and after the
+        end it ignores Play as well: a fresh media object starts at the chosen place."""
+        if self._player_state() in ("Stopped", "Ended", "Error"):
+            self._load_media()
+
+    def _length_ms(self) -> int:
+        length = self.vlc_player.get_length() or 0
+        if length <= 0 and self._vlc_media is not None:
+            length = self._vlc_media.get_duration()
+        return max(0, length)
+
+    def _playhead_ms(self) -> int:
+        """Where playback is, or where it will start."""
+        if self._pending_seek_ms is not None:
+            return self._pending_seek_ms
+        return max(0, self.vlc_player.get_time() or 0)
+
+    def _apply_pending_seek(self) -> None:
+        """Forget the wanted place once playback got there; seek if it started elsewhere."""
+        if self._pending_seek_ms is None or self._player_state() not in ("Playing", "Paused"):
+            return
+        now = self.vlc_player.get_time()
+        if now <= 0 and self._pending_seek_ms > 0:
+            return  # started, but the clock does not run yet
+        if abs(now - self._pending_seek_ms) > 1500:
+            self.vlc_player.set_time(self._pending_seek_ms)
+        self._pending_seek_ms = None
 
     def _bind_vlc_window(self) -> None:
         """Bind libvlc to the video canvas — only once it is realized.
@@ -3839,7 +3894,7 @@ class TranscriptViewer(tk.Toplevel):
     def _restart(self) -> None:
         if self.vlc_player is None or self._vlc_bind_pending:
             return
-        self.vlc_player.set_time(0)
+        self._seek_to(0)
         if not self.vlc_player.is_playing():
             play_transcript_audio(self)
             self.play_btn.configure(text=_("⏸ Pause"))
@@ -3847,8 +3902,13 @@ class TranscriptViewer(tk.Toplevel):
     def _seek_to(self, seconds: float) -> None:
         if self.vlc_player is None:
             return
+        target = max(0, int(seconds * 1000))
         try:
-            self.vlc_player.set_time(int(seconds * 1000))
+            if self._player_state() in ("", "Playing", "Paused"):
+                self._pending_seek_ms = None
+                self.vlc_player.set_time(target)
+            else:
+                self._pending_seek_ms = target  # see _load_at_start_time
         except Exception:  # noqa: BLE001
             pass
 
@@ -3864,10 +3924,8 @@ class TranscriptViewer(tk.Toplevel):
         if self.vlc_player is None:
             return
         try:
-            cur_ms = self.vlc_player.get_time() or 0
-            total_ms = self.vlc_player.get_length() or 0
-            target = _clamp_time_ms(cur_ms, delta_ms, total_ms)
-            self.vlc_player.set_time(target)
+            target = _clamp_time_ms(self._playhead_ms(), delta_ms, self._length_ms())
+            self._seek_to(target / 1000)
         except Exception:  # noqa: BLE001
             pass
 
@@ -3937,7 +3995,7 @@ class TranscriptViewer(tk.Toplevel):
         if not self._seeking or self.vlc_player is None:
             return
         try:
-            total_ms = self.vlc_player.get_length() or 0
+            total_ms = self._length_ms()
             if total_ms and total_ms > 0:
                 frac = _slider_to_fraction(self.seek_var.get())
                 preview_ms = frac * total_ms
@@ -3957,9 +4015,9 @@ class TranscriptViewer(tk.Toplevel):
             return
         try:
             frac = _slider_to_fraction(self.seek_var.get())
-            total_ms = self.vlc_player.get_length() or 0
+            total_ms = self._length_ms()
             if total_ms and total_ms > 0:
-                self.vlc_player.set_time(int(frac * total_ms))
+                self._seek_to(frac * total_ms / 1000)
             else:
                 self.vlc_player.set_position(frac)
         except Exception:  # noqa: BLE001
@@ -3977,8 +4035,11 @@ class TranscriptViewer(tk.Toplevel):
         if self._closing or self.vlc_player is None:
             return
         try:
-            cur_ms = self.vlc_player.get_time() or 0
-            total_ms = self.vlc_player.get_length() or 0
+            self._apply_pending_seek()
+            if self._player_state() == "Ended":
+                self.play_btn.configure(text=_("▶ Play"))
+            cur_ms = self._playhead_ms()
+            total_ms = self._length_ms()
             self.position_var.set(
                 f"{_fmt_hms(cur_ms / 1000.0)} / {_fmt_hms(total_ms / 1000.0)}"
             )
@@ -3993,6 +4054,8 @@ class TranscriptViewer(tk.Toplevel):
                     f"{_fmt_mmss(cur_ms)} / {_fmt_mmss(total_ms)}"
                 )
                 pos = self.vlc_player.get_position()
+                if self._pending_seek_ms is not None and total_ms:
+                    pos = cur_ms / total_ms
                 if pos is not None and pos >= 0.0:
                     self.seek_var.set(_fraction_to_slider(float(pos)))
             self._update_karaoke(cur_ms / 1000.0)
