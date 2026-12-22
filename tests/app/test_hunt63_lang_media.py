@@ -35,7 +35,7 @@ def test_known_job_does_not_guess_neighbor_on_open_or_reopen(tmp_path, monkeypat
         media_path=str(neighbor), segments=[{"text": "unsaved"}], _saved_segments=[],
         _comparison_repair_path=None, _output_paths=None, _export_running=False,
         _disk_stamp=tv._file_stamp(path), _scan_siblings=Mock(), _refresh_media_label=Mock(),
-        vlc_player=Mock(), vlc_instance=Mock(), play_btn=Mock(), winfo_exists=lambda: True,
+        vlc_mod=Mock(), vlc_player=Mock(), vlc_instance=Mock(), play_btn=Mock(), winfo_exists=lambda: True,
         deiconify=Mock(), lift=Mock(), focus_force=Mock(),
     )
     constructor = Mock()

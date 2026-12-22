@@ -37,6 +37,7 @@ def test_share_keeps_chapter_after_earlier_edit(operation, expected_index, tmp_p
     state = SimpleNamespace(
         json_path=str(path), media_path="", language="en", segments=segments,
         _dirty=False, _find_dialog=None, _populate_listbox=lambda: None,
+        _show_speaker_column=lambda: None, _mark_unsaved=lambda: None,
         _populate_chapters_list=lambda: None,
     )
     for method in ("_chapters_path", "_apply_edit", "_show_edit_revision"):

@@ -46,7 +46,7 @@ def _fake_dialog(app: Any, **overrides: Any) -> types.SimpleNamespace:
         _format_vars={"srt": _V(True)},
         _reset_hidden_tuning=False,
         _initial_prompt=_V(""),
-        _hotwords=_V(""),
+        _hotwords=_V(""), _unusable_corrections=lambda: False, _edited_corrections=lambda: None,
         _sb_vars={},
         _cookies_browser=_V("(off)"),
         _cookies_browser_initial="(off)",

@@ -20,7 +20,7 @@ def editor(path, label):
         _dirty=True, _disk_stamp=viewer._file_stamp(str(path)),
         _confirm_legacy_exports=False, _output_paths=None,
         json_path=str(path), segments=[{"start": 0, "end": 1, "text": label}],
-        media_path="", _queue_exports=queued.append,
+        media_path="", _queue_exports=queued.append, _mark_unsaved=lambda: None,
     )
     return state, queued
 
