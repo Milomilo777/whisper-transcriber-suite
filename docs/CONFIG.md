@@ -71,7 +71,7 @@ without changing credentials, folders, hardware or network/privacy preferences.
 See [the preset guide](FEATURE_240_PRESETS.md) for the exact scope.
 
 `download_rate_limit_kib` is a local-only integer, default `0` (unlimited).
-**Download Videos → More options → Speed limit (KiB/s)** accepts positive whole
+**Download → More options → Speed limit (KiB/s)** accepts positive whole
 numbers or blank for unlimited. The value is captured by each queued task and
 converted to yt-dlp bytes/second. It does not cap model downloads, metadata
 requests or the whole PC, and ffmpeg-based transfers may exceed it. See
@@ -134,7 +134,7 @@ Every outbound connection the app can make. Transcription with a local engine wo
 | Site integrations | When the user opens a browse view (it loads the listing and thumbnails) or downloads from it | That site and its video CDN | GETs | User action. | Yes: no listing, thumbnail or episode is fetched; the view shows the offline message. |
 | Cloud engines | A job started with a cloud engine selected in **Advanced → Backend**, and the Gemini **Test key** button. The Google Cloud connection test (it also runs by itself when the Advanced dialog opens with that engine selected and a key file set) only reads the key file and builds the client; its one network use is the library install under **Optional components** | Gemini: `generativelanguage.googleapis.com`. Google Cloud Speech-to-Text: `speech.googleapis.com` (or `<region>-speech.googleapis.com`), `oauth2.googleapis.com` for the service-account sign-in, plus Cloud Storage in batch mode | Jobs: **the audio**. Every request: the API key / service-account credentials | Pick a local engine (the default). | Yes: a job with a cloud engine fails with the offline message before any audio is sent; **Test key** says the same. |
 | Remote AI provider | Only when the AI Layer is on (`ai_enabled`) and `llm_provider` is `remote` | `llm_remote_base_url` (default `https://api.openai.com/v1`) | **Transcript text** in the prompt, with `llm_remote_api_key` | Keep `llm_provider: "local"` (the default) or leave the AI Layer off (the default). | Yes, unless `llm_remote_base_url` is on this computer (a local Ollama or LM Studio): each request fails with the offline message, and a bilingual translation stops at the first one. |
-| Web / LAN server | Only while the server runs (`gui.py serve` or the **Web / LAN access** tab) | Inbound: loopback by default, the LAN when sharing is on. Outbound: the URLs clients submit, and the webhook URL when set (`server_webhook_url`, or `serve --webhook`) | Webhook: a small JSON job summary | Stop the server; leave the webhook unset (the default). | Outbound only: link jobs are refused (HTTP 400, also one queued earlier) and no webhook is sent. The server still answers clients on this computer, and on the LAN while sharing is on. |
+| Web / LAN server | Only while the server runs (`gui.py serve` or the **Phone access** tab) | Inbound: loopback by default, the LAN when sharing is on. Outbound: the URLs clients submit, and the webhook URL when set (`server_webhook_url`, or `serve --webhook`) | Webhook: a small JSON job summary | Stop the server; leave the webhook unset (the default). | Outbound only: link jobs are refused (HTTP 400, also one queued earlier) and no webhook is sent. The server still answers clients on this computer, and on the LAN while sharing is on. |
 | Launch ping, Sentry | Only when `$WHISPER_TELEMETRY_URL` / `$SENTRY_DSN` are set (published builds set neither) and `telemetry_opt_in` is on | The URL / DSN in those variables | See **Launch ping and crash reports** | Leave the variables unset. | Yes: neither starts. |
 
 Two features use packages the app never installs: semantic search (`core.search`, needs `sentence-transformers`) and voiceprint speaker matching (`core.voiceprint`, needs `pyannote.audio`). When a user has installed those packages by hand, their models (`all-MiniLM-L6-v2`, `pyannote/embedding`) download from Hugging Face on first use.
@@ -162,7 +162,7 @@ Opening a link (Help menu, About dialog, release page) hands the URL to the syst
 | `cpu_warning_shown` | bool | `false` | Set to `true` after the one-time "running on CPU (slower)" warning has been shown, so it never repeats. The warning only appears when a GPU was detected-but-unusable or a CUDA→CPU downgrade happened — never on a genuine CPU-only machine. |
 | `parallel_workers` | int | `0` | Maximum simultaneous transcription worker subprocesses. Each loads the model and uses ~3 GB RAM (or VRAM on GPU). `0` = automatic: one job at a time on a CPU (two jobs there only share the cores), two once a worker reports a GPU, and two for a cloud engine (it waits on the network). A stored `2`, the old default that earlier versions wrote into every `config.json`, reads as `0`; set `1`, `3` or more by hand to choose. |
 | `download_folder` | string | `""` | Default destination for video downloads. Updated by the Folder Browse button and by **Finish** in the quick start window (which pre-fills the user's Downloads folder). |
-| `download_subtitles_enabled` | bool | `false` | Last state of the subtitle checkbox on the Download Videos tab |
+| `download_subtitles_enabled` | bool | `false` | Last state of the subtitle checkbox on the Download tab |
 | `download_subtitle_lang` | string | `"Automatic"` | Last-selected subtitle language (display name from `SUBTITLE_LANGUAGES`, not the code). |
 | `download_caption_choice` | string | `"ask"` | What a download does when "Download and transcribe" is pressed and the video already has subtitles in the chosen language: `"ask"` shows the question "Use the existing subtitles or transcribe?", `"captions"` always fetches only the subtitles, `"transcribe"` always downloads and transcribes. The question's "Don't ask again" sets it; Advanced → Downloads changes it back. |
 | `theme` | string | `"light"` | `"light"` / `"dark"` / `"system"` — applied via `sv_ttk` (Phase 1.1). `"system"` follows the operating system: on Windows it reads the "Choose your default app mode" setting at start-up and follows a change while the app is open (checked every 2 seconds); on macOS it asks Tk for the system appearance and follows a change (Light/Dark) while the app is open, with no timer; on Linux it uses the optional `darkdetect` package once at start-up and falls back to `"dark"` (logged) without it. |
@@ -516,7 +516,7 @@ goes to the app log.
 
 ### Web / LAN access (optional local HTTP job server)
 
-Backs both the `gui.py serve` CLI and the one-click **Web / LAN access**
+Backs both the `gui.py serve` CLI and the one-click **Phone access**
 tab. The server is a stdlib-only HTTP server (no new dependency) that lets
 a phone or another PC send a file or a URL to transcribe from a browser.
 It binds **loopback (`127.0.0.1`) by default** — no Windows firewall prompt
@@ -795,11 +795,11 @@ Not a config key — a **File → Convert transcript…** menu action backed by 
 | `chime_on_complete` | bool | `true` | View → Chime on completion (on macOS the item reads "Chime and notify on completion"). Plays a sound when a job finishes; on Windows it also blinks the taskbar button three times when the window is not in front (`native_taskbar`, above); on macOS it also posts a notification while the app is in the background, minimised or hidden (a finished transcription, download or subtitle burn, or a subtitled-video chain that failed). |
 | `minimise_to_tray` | bool | `false` | Minimising hides the window to the tray. |
 | `window_geometry` | string | `""` | Last window size and position. |
-| `server_https_enabled` | bool | `false` | Web / LAN access tab: serve over HTTPS. |
-| `server_webhook_url` | string | `""` | Web / LAN access tab: URL told about finished jobs (skipped while Work offline is on). |
-| `server_webhook_secret` | string | `""` | Web / LAN access tab: optional secret sent in a header on every completion webhook; empty sends no header. Stored in CLEARTEXT like `server_token`; never logged. |
+| `server_https_enabled` | bool | `false` | Phone access tab: serve over HTTPS. |
+| `server_webhook_url` | string | `""` | Phone access tab: URL told about finished jobs (skipped while Work offline is on). |
+| `server_webhook_secret` | string | `""` | Phone access tab: optional secret sent in a header on every completion webhook; empty sends no header. Stored in CLEARTEXT like `server_token`; never logged. |
 | `server_webhook_header_name` | string | `"X-Whisper-Webhook-Secret"` | Name of the header that carries `server_webhook_secret` (config file and `--webhook-header` only). |
-| `voice_clone` | object | `{}` | Clone Your Voice tab: engine, mode and Kokoro voice. |
+| `voice_clone` | object | `{}` | Voice tab: engine, mode and Kokoro voice. |
 
 Not read by the app (planned only): `models`, `active_model`, `task`, `presets_dir`,
 `active_preset`, `parallel_downloads`, `extra_ytdlp_args`, `download_rate_limit`.

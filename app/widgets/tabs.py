@@ -435,7 +435,7 @@ def queue_failure_line(selected: list[Any]) -> str:
 
 
 def queue_result_task(selected: list[Any]) -> Any | None:
-    """The task whose result the Queue's "View transcript" / "Open output folder" buttons
+    """The task whose result the Queue's "Open transcript" / "Open output folder" buttons
     open: exactly one selected row that finished, else None. Before these buttons a
     finished row offered its result only by right-click or double-click (screenshot
     review, 2026-10-21). No Tk."""

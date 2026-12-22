@@ -1,6 +1,6 @@
 # Make subtitled video (link to a video with burned-in subtitles)
 
-One choice on the **Download Videos** tab turns a link into a video file with the subtitles drawn
+One choice on the **Download** tab turns a link into a video file with the subtitles drawn
 into the picture, ready to share or play anywhere.
 
 ## How to use it
@@ -9,8 +9,8 @@ into the picture, ready to share or play anywhere.
 2. Keep **Audio and video** as the mode (an audio-only download has no picture to draw on).
 3. On **Transcribe**, choose the spoken language. **Auto** uses the site's language if available.
    For English subtitles, choose a multilingual Faster-Whisper model such as Large v3 (without
-   Turbo) and turn on **English translation**. Set any time range on **Download Videos**.
-4. Return to **Download Videos**, tick **Make subtitled video** and click **Download**.
+   Turbo) and turn on **English translation**. Set any time range on **Download**.
+4. Return to **Download**, tick **Make subtitled video** and click **Download**.
    This saves the language and translation choices for that download.
 
 The download row then goes through three stages, with one percent that only rises:

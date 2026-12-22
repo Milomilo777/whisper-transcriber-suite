@@ -18,7 +18,7 @@ flowchart TB
     subgraph App ["Tk App  (single thread)"]
         direction TB
         Entry["gui.py → app/app.py"]
-        Tabs["Tabs include Transcribe · Transcription Queue · Live<br/>Download Videos · Clone Your Voice / Text to Voice · Web / LAN access"]
+        Tabs["Tabs include Transcribe · Queue · Download · Live<br/>Voice · Phone access"]
         Services["Services: transcription · download · format · integrations"]
         Queues[("Event queues: worker · format · download")]
         Entry --> Tabs --> Services --> Queues

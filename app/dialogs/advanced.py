@@ -1807,12 +1807,12 @@ class AdvancedDialog(tk.Toplevel):
         """"Downloads (yt-dlp)": SponsorBlock cuts, browser cookies, updates.
 
         "Transcribe after download" is deliberately not repeated here —
-        the Download Videos tab has its own checkbox for it, right next to
+        the Download tab has its own checkbox for it, right next to
         the download it applies to.
         """
         download = section_labelframe(
             body, _("Downloads (yt-dlp)"),
-            _("Options for video downloads (Download Videos tab): which "
+            _("Options for video downloads (Download tab): which "
             "SponsorBlock segments get cut, browser cookies for "
             "login-walled sites, and how the video downloader stays up "
             "to date."),
@@ -2756,7 +2756,7 @@ class AdvancedDialog(tk.Toplevel):
         # Settings with no control in this dialog are left exactly as they
         # are: batch_size (GPU tuning; only "Restore transcription defaults"
         # resets it), output_filename_template (config.json only), and
-        # auto_transcribe_after_download (the Download Videos tab's own
+        # auto_transcribe_after_download (the Download tab's own
         # checkbox saves it). Writing stale copies here would clobber them.
         if self._reset_hidden_tuning:
             cfg["batch_size"] = DEFAULT_CONFIG["batch_size"]

@@ -36,7 +36,7 @@ Contents: [In-app toggle](#easiest-the-one-click-toggle-in-the-app) ·
 
 ## Easiest: the one-click toggle in the app
 
-Open the desktop app and go to the **Web / LAN access** tab. There is one
+Open the desktop app and go to the **Phone access** tab. There is one
 obvious button:
 
 - Click **Start web access** to turn it on. The status line shows the
@@ -292,7 +292,7 @@ transcription API. Browser microphone input was not tested.
 
 [Claude Code](https://claude.com/claude-code) can use the server's
 [MCP endpoint](#mcp-for-ai-assistants) as tools. The app's server must be
-**on** — start it with the **Web / LAN access** tab's **Start web access**
+**on** — start it with the **Phone access** tab's **Start web access**
 button, or `python gui.py serve` — then register it once:
 
 ```
@@ -985,7 +985,7 @@ Keys in `config.json` (see [CONFIG.md](CONFIG.md)) hold the defaults. The
 `serve` subcommand reads `server_port`, `server_max_upload_mb`,
 `server_https_enabled`, `server_webhook_url`, `server_webhook_secret` and
 `server_webhook_header_name` when its flags are omitted;
-the in-app **Web / LAN access** toggle reads and writes all of them except
+the in-app **Phone access** toggle reads and writes all of them except
 `server_max_upload_mb`, which it only reads (edit that one in `config.json`):
 
 ```

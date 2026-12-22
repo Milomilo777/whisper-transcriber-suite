@@ -68,7 +68,7 @@ def test_whats_new_section_is_first():
         "parakeet",
         "transformers",
         "offline",
-        # Web / LAN access.
+        # Phone access.
         "web / lan access",
         "browser",
         "loopback",

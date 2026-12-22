@@ -10,7 +10,7 @@ nothing in this repository talks to n8n or Obsidian.
 ## 1. Start the server and point the webhook at n8n
 
 - Start the server shared, so other devices can reach it: in the app's
-  **Web / LAN access** tab turn **Share on local network** on and click
+  **Phone access** tab turn **Share on local network** on and click
   **Start web access**, or run `python gui.py serve --lan`. Note the LAN
   address it prints (e.g. `http://192.168.1.42:8765/`) and allow the
   firewall prompt.

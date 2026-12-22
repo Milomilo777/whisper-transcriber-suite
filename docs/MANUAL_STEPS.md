@@ -41,7 +41,7 @@ precedence. See [configuration](CONFIG.md) for custom model folders.
 In the direct edition, **Advanced → Downloads (yt-dlp) → Keep it up to date
 automatically** checks for a yt-dlp update at most once a day before a download.
 To queue downloaded files for transcription with the Transcribe tab's settings,
-select **Download and transcribe** on the Download Videos tab
+select **Download and transcribe** on the Download tab
 (`auto_transcribe_after_download`).
 
 ---

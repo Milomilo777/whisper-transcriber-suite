@@ -1115,9 +1115,9 @@ def build_about_sections() -> list[AboutSection]:
                 "some YouTube Shorts)"),
             ]),
         ]),
-        (_("Web / LAN access"), [
+        (_("Phone access"), [
             (_("Share transcription from a browser"), [
-                _("One click on the \"Web / LAN access\" tab opens a simple "
+                _("One click on the \"Phone access\" tab opens a simple "
                 "web page served by this app — no app to install on the "
                 "other devices"),
                 _("Loopback by default: only this computer can reach it "
@@ -1132,7 +1132,7 @@ def build_about_sections() -> list[AboutSection]:
         (_("Transcript viewer"), [
             (_("Open via"), [
                 _("Help → Open transcript viewer…"),
-                _("Last-Result card → View transcript"),
+                _("Last-Result card → Open transcript"),
             ]),
             (_("Editing"), [
                 _("Find / replace ({shortcut}), case-insensitive default",
@@ -2486,7 +2486,7 @@ class App(tk.Tk):
     ) -> None:
         """Open the viewer for the transcript JSON belonging to a task.
 
-        Used by the Last Result card's and queue menu's "View transcript"
+        Used by the Last Result card's and queue menu's "Open transcript"
         button so the user is one click away from the just-finished output.
 
         Prefer the ACTUAL .json the worker reported writing (``json_path``,
@@ -2518,7 +2518,7 @@ class App(tk.Tk):
             # just srt/vtt/... (json not among the formats) has nothing to open.
             # Say so, and still let the user pick a .json by hand.
             if messagebox.askyesno(
-                _("View transcript"),
+                _("Open transcript"),
                 _("No transcript .json was saved for {name}: "
                   "the viewer opens .json files only. Turn on \"Whisper JSON\" in the "
                   "output formats to get one next time. "
@@ -3561,21 +3561,21 @@ class App(tk.Tk):
         # The Supreme Master TV introduction is ALWAYS the last tab --
         # keep it last when adding a new one.
         self.nb.add(self.t1, text=pgettext("tab", "Transcribe"))
-        self.nb.add(self.t2, text=_("Transcription Queue"))
+        self.nb.add(self.t2, text=_("Queue"))  # with the number of unfinished jobs: _sync_queue_tab_text
         direct = not distribution.is_store_build()
         if direct:
-            self.nb.add(self.t3, text=_("Download Videos"))
+            self.nb.add(self.t3, text=_("Download"))
         self.nb.add(self.t6, text=pgettext("tab", "Live"))
-        # Clone Your Voice / Text to Voice is opt-in at install time
+        # The Voice tab (Clone Your Voice / Text to Voice in the installer) is opt-in at install time
         # (no_voice_clone.flag via voice_clone_tab_enabled); it is simply
         # not added when disabled. The voice-clone worker is spawned
         # lazily on first Generate, so a skipped tab leaves nothing to
         # tear down.
         self._voice_clone_tab_visible = direct and voice_clone_tab_enabled()
         if self._voice_clone_tab_visible:
-            self.nb.add(self.t7, text=_("Clone Your Voice / Text to Voice"))
+            self.nb.add(self.t7, text=_("Voice"))
         if direct:
-            self.nb.add(self.t5, text=_("Web / LAN access"))
+            self.nb.add(self.t5, text=_("Phone access"))
             # The video-site tab stays English-only (never wrapped, never in a catalog).
             self.nb.add(self.t8, text="Supreme Master TV")
         # The taller tabs scroll when the window is shorter than their
@@ -7635,7 +7635,7 @@ class App(tk.Tk):
         self._sync_queue_failure_line()
 
     def _action_bar_view_transcript(self) -> None:
-        """"View transcript" under the Queue: the selected finished job's transcript."""
+        """"Open transcript" under the Queue: the selected finished job's transcript."""
         from app.widgets.tabs import queue_result_task
 
         task = queue_result_task(list(self._selected_tasks()))
@@ -7893,7 +7893,7 @@ class App(tk.Tk):
                 self._server_busy = True
                 try:
                     detail = (ngettext("{n} job", "{n} jobs", active)
-                              if active is not None else _("Web / LAN access"))
+                              if active is not None else _("Phone access"))
                     if not messagebox.askyesno(
                         _("Stop web access"),
                         detail + "\n\n" + _("Cancel transcription?"),
@@ -10519,7 +10519,7 @@ class App(tk.Tk):
 
     def queue_row_double_click(self, event: tk.Event) -> None:
         """Double-click on a finished Queue row opens its transcript in the viewer, as
-        "View transcript" does; the folder made the user find and open the file (deep review,
+        "Open transcript" does; the folder made the user find and open the file (deep review,
         2026-10-21). Without a transcript .json (other formats only, or no speech) it opens
         the output folder, which an output-folder setting can put away from the source.
 

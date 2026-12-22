@@ -62,9 +62,9 @@ settings** before adding a batch.
   Check your settings and click **Transcribe**.
 - **Several files** — Set the options above first. Drop the files onto the
   window, or select them with **Browse files…** and confirm **Add files**.
-  The app queues them automatically. Go straight to **Transcription Queue**.
+  The app queues them automatically. Go straight to **Queue**.
 
-Watch progress in **Transcription Queue**. When a job finishes, its output
+Watch progress in **Queue**. When a job finishes, its output
 files appear **next to the original file**. The **Last result** card has
 an **Open** button.
 
@@ -75,7 +75,7 @@ an **Open** button.
 
 ## 3. Download a video and transcribe it
 
-1. Open the **Download Videos** tab.
+1. Open the **Download** tab.
 2. Paste a video URL (YouTube, X/Twitter, and many more sites).
 3. (Optional) drag the **Start/End** sliders for a clip.
 4. Tick **Auto-transcribe after download** if you want subtitles

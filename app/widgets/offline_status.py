@@ -159,7 +159,7 @@ def network_use_lines(config: dict[str, Any], *, server_webhook_enabled: bool = 
         detail = (_("- Optional cloud engine ({engine}): sends audio to that service.",
                     engine=translate(server_cloud)) if server_cloud
                   else _("- One-time model download: each local model downloads if it is missing."))
-        lines.append(_("Web / LAN access") + " " + detail)
+        lines.append(_("Phone access") + " " + detail)
     if not store and _has_web_endpoint(config.get("config_url", DEFAULT_CONFIG["config_url"])):
         lines.append(_("- App configuration: fetched automatically."))
     if not store and updates.automatic_check_enabled(config):

@@ -60,7 +60,7 @@ short file with names or background noise. Note the mistakes and the time it
 took, then try **Balanced** (Large v3 Turbo) on the same file. Each model
 needs its own download on first use.
 
-On Apple silicon, look for **GPU - MLX** during transcription. To check the
+On Apple silicon, look for **GPU** during transcription. To check the
 engine, open **Advanced settings… → Model & engine** and look for **Apple
 silicon (MLX)**. It needs a supported model. Intel Macs use the CPU.
 
@@ -204,7 +204,7 @@ Turn the check off under **Advanced → App behaviour**.
 1. Open the **Transcribe** tab
 2. **Browse files…** → pick an audio or video file (mp3, mp4, wav, m4a, mkv, …)
 3. Click **Transcribe**
-4. Watch the **Transcription Queue** tab for progress
+4. Watch the **Queue** tab for progress
 5. On a fresh install, three files are written next to your input:
    - `<filename>.srt` — subtitle file
    - `<filename>.json` — segments with precise timestamps
@@ -251,7 +251,7 @@ where the speakers switch languages. Watched folders use one language.
 
 #### How do I check for repeated lines or words during silence?
 
-Keep **JSON** selected, then open **Last result → View transcript**. Turn off
+Keep **JSON** selected, then open **Last result → Open transcript**. Turn off
 **Reading view** if active, clear the search box and press `F8` to visit
 flagged lines throughout the recording.
 Listen before removing a repetition, since the speaker may have said it twice.
@@ -267,9 +267,9 @@ The confidence warning uses the lowest available word score (below 60% or below 
 Missing scores add no warning. With a search active, **Next flagged line**
 and `F8` cycle only through matching lines.
 
-### Download Videos (from YouTube and other sites)
+### Download videos (from YouTube and other sites)
 
-1. **Download Videos** tab
+1. **Download** tab
 2. Paste the video URL
 3. **Browse** next to "Folder" → choose the destination
 4. For audio only, change format to mp3/m4a
@@ -287,7 +287,7 @@ If **Download and transcribe** on this tab is pressed, the downloaded file is tr
 
 ### oTranscribe round-trip (text editing)
 
-1. After a successful transcription, go to **Transcription Queue**
+1. After a successful transcription, go to **Queue**
 2. **Right-click** the row → **Export → oTranscribe (.otr)**
 3. Open the `.otr` file at https://otranscribe.com, edit, export
 4. Back in the app: **Help** menu → **Import oTranscribe (.otr) → SRT...**
@@ -383,7 +383,7 @@ corrupted (non-UTF8 bytes, malformed JSON), the app moves it aside as
 
 ### YouTube downloads fail ("No supported JavaScript runtime", 403 Forbidden)
 
-1. Click **Install YouTube helper** in the Download Videos tab if it is shown.
+1. Click **Install YouTube helper** in the Download tab if it is shown.
 2. If the error then says yt-dlp is too old, or downloads stop with
    `HTTP Error 403: Forbidden`, click **Update it** on the bar above the tabs
    ("The video downloader may be out of date"). It updates a copy of yt-dlp in

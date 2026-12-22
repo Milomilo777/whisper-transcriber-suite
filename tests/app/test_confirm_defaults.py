@@ -39,7 +39,7 @@ DESTRUCTIVE = {
 # "Yes" is the helpful, harmless answer (open, save, download, show, continue).
 HARMLESS = {
     ("app/app.py", "'Convert transcript'"),
-    ("app/app.py", "'View transcript'"),
+    ("app/app.py", "'Open transcript'"),
     ("app/app.py", "'Offline mode is on'"),
     ("app/app.py", "'{feature} needs a download'"),
     ("app/app.py", "'Resume interrupted transcriptions?'"),

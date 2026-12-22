@@ -2,7 +2,7 @@
 
 ## Using the setting
 
-Open **Download Videos → More options → Speed limit (KiB/s)**. Enter a positive whole number and click **Apply** to remember it, or start a download to save and use it. Leave the field blank for unlimited downloads (the default). For example, `256` allows about 256 KiB per second, and `1024` means 1 MiB per second. These are bytes, not bits.
+Open **Download → More options → Speed limit (KiB/s)**. Enter a positive whole number and click **Apply** to remember it, or start a download to save and use it. Leave the field blank for unlimited downloads (the default). For example, `256` allows about 256 KiB per second, and `1024` means 1 MiB per second. These are bytes, not bits.
 
 Each new queued download keeps the value it was created with, including its subtitle stage, retries and pause/resume. Changing the setting affects new downloads. A remembered nonzero limit opens More options on startup so the restriction is visible. Invalid text (including units, fractions, zero, negative numbers and extra command arguments) is rejected before saving preferences or adding a task.
 

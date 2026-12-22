@@ -65,7 +65,7 @@ connection to `203.0.113.1`, a lookup of `work-offline-check.invalid` and a UDP 
    queue, use a short local file instead. Wait for the model download and transcription to finish.
 2. Turn Wi-Fi off and unplug any Ethernet cable. Turn on **File → Work offline** to collect the
    app's log while testing.
-3. Keep the same engine and model. In **Transcription Queue**, select the finished row and
+3. Keep the same engine and model. In **Queue**, select the finished row and
    click **Re-run**. When the new row finishes, double-click it if the transcript has not
    opened automatically. Open **Help → Check privacy…** and choose **Verify offline now**.
    The probe results and the log's limits are shown in the same window.

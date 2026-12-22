@@ -93,13 +93,13 @@ def test_install_doc_names_the_default_output_formats(docs_by_file: dict[str, st
 
 
 def test_install_doc_places_download_and_transcribe_button(docs_by_file: dict[str, str]) -> None:
-    """INSTALL.md must point at the Download Videos tab button, not Advanced."""
+    """INSTALL.md must point at the Download tab button, not Advanced."""
     install_md = docs_by_file.get("INSTALL.md", "")
     flat = re.sub(r"\s+", " ", install_md)
     # Advanced has no control for auto_transcribe_after_download
-    # (app/dialogs/advanced.py); the button lives on the Download Videos tab.
+    # (app/dialogs/advanced.py); the button lives on the Download tab.
     assert "**Download and transcribe** on this tab is pressed" in flat, (
-        "INSTALL.md must name the Download Videos tab button"
+        "INSTALL.md must name the Download tab button"
     )
     assert "enabled in Advanced, the downloaded file is transcribed" not in flat, (
         "INSTALL.md must not claim the auto-transcribe switch is in Advanced"
