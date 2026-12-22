@@ -2595,14 +2595,56 @@ def build_server_tab(app: "App", parent: ttk.Frame) -> None:
               "you start it, and there is nothing to install on the other "
               "devices.")
         ),
-        wraplength=px(620), justify="left", foreground=tokens.themed(tokens.TEXT_MUTED),
+        wraplength=px(760), justify="left", foreground=tokens.themed(tokens.TEXT_MUTED),
+    ).pack(anchor="w", pady=(4, 12))
+
+    # --- who may use it: this computer only, or phones and other computers too ---
+    # Share on local network.
+    app.server_share_lan_var = tk.BooleanVar(
+        value=bool(cfg.get("server_share_lan", False))
+    )
+    ttk.Checkbutton(
+        frame, text=_("Share on local network (other devices can use it)"),
+        variable=app.server_share_lan_var,
+        command=app._save_server_prefs,
+    ).pack(anchor="w")
+    ttk.Label(
+        frame,
+        text=(
+            _("Off: only this computer can use it (no firewall prompt).\n"
+              "On: your system may ask to allow it through the firewall — click "
+              "Allow. Anyone on your network will be able to use it.")
+        ),
+        wraplength=px(720), justify="left", foreground=tokens.themed(tokens.TEXT_MUTED),
+    ).pack(anchor="w", padx=(22, 0), pady=(0, 8))
+
+    # Optional access password (the --token mechanism).
+    pw_row = ttk.Frame(frame)
+    pw_row.pack(fill="x")
+    ttk.Label(pw_row, text=_("Access password (optional):")).pack(side="left")
+    app.server_token_var = tk.StringVar(value=str(cfg.get("server_token", "")))
+    pw_entry = ttk.Entry(
+        pw_row, textvariable=app.server_token_var, width=24, show="•",
+    )
+    pw_entry.pack(side="left", padx=(8, 0))
+    pw_entry.bind("<FocusOut>", lambda _e: app._save_server_prefs())
+    ttk.Label(
+        frame,
+        text=(
+            _("Leave blank for no password. If you set one, share it with the "
+              "people you want to let in: they type it into the page's "
+              "password box, or open the address with  ?token=YOURPASSWORD  "
+              "added (letters and digits only; the page then removes it from "
+              "the address bar).")
+        ),
+        wraplength=px(720), justify="left", foreground=tokens.themed(tokens.TEXT_MUTED),
     ).pack(anchor="w", pady=(4, 12))
 
     # --- the one obvious control: Start / Stop -------------------------------
     toggle_row = ttk.Frame(frame)
     toggle_row.pack(fill="x", pady=(0, 6))
     app.server_toggle_btn = ttk.Button(
-        toggle_row, text=_("Start web access"), command=app.toggle_server,
+        toggle_row, text=_("Start web access"), command=app.toggle_server, style="Accent.TButton",
     )
     app.server_toggle_btn.pack(side="left")
     app.server_open_btn = ttk.Button(
@@ -2647,15 +2689,14 @@ def build_server_tab(app: "App", parent: ttk.Frame) -> None:
         qr_side, text=_("Copy phone link"), command=app.copy_phone_link,
     ).pack(anchor="w", pady=(8, 0))
 
-    # --- options -------------------------------------------------------------
-    opts = section_labelframe(
-        frame, _("Options"),
-        _("Port, network sharing, and an optional access password for the "
-          "web page this tab starts. Each field also has its own note "
-          "below it."),
-        padding=12,
+    # --- More options: what a phone or another computer does not need -----------
+    more = Disclosure(
+        frame, _("More options"), config=lambda: app.app_config,
+        key="server_more_options_open", on_toggle=app._save_server_prefs,
     )
-    opts.pack(fill="x", pady=(0, 8))
+    more.pack(fill="x")
+    app.server_more_options = more
+    opts = more.body
 
     # Port.
     port_row = ttk.Frame(opts)
@@ -2683,47 +2724,6 @@ def build_server_tab(app: "App", parent: ttk.Frame) -> None:
         foreground=tokens.themed(tokens.TEXT_MUTED),
     ).pack(side="left", padx=(8, 0))
 
-    # Share on local network.
-    app.server_share_lan_var = tk.BooleanVar(
-        value=bool(cfg.get("server_share_lan", False))
-    )
-    ttk.Checkbutton(
-        opts, text=_("Share on local network (other devices can use it)"),
-        variable=app.server_share_lan_var,
-        command=app._save_server_prefs,
-    ).pack(anchor="w")
-    ttk.Label(
-        opts,
-        text=(
-            _("Off: only this computer can use it (no firewall prompt).\n"
-              "On: your system may ask to allow it through the firewall — click "
-              "Allow. Anyone on your network will be able to use it.")
-        ),
-        wraplength=px(560), justify="left", foreground=tokens.themed(tokens.TEXT_MUTED),
-    ).pack(anchor="w", padx=(22, 0), pady=(0, 8))
-
-    # Optional access password (the --token mechanism).
-    pw_row = ttk.Frame(opts)
-    pw_row.pack(fill="x")
-    ttk.Label(pw_row, text=_("Access password (optional):")).pack(side="left")
-    app.server_token_var = tk.StringVar(value=str(cfg.get("server_token", "")))
-    pw_entry = ttk.Entry(
-        pw_row, textvariable=app.server_token_var, width=24, show="•",
-    )
-    pw_entry.pack(side="left", padx=(8, 0))
-    pw_entry.bind("<FocusOut>", lambda _e: app._save_server_prefs())
-    ttk.Label(
-        opts,
-        text=(
-            _("Leave blank for no password. If you set one, share it with the "
-              "people you want to let in: they type it into the page's "
-              "password box, or open the address with  ?token=YOURPASSWORD  "
-              "added (letters and digits only; the page then removes it from "
-              "the address bar).")
-        ),
-        wraplength=px(560), justify="left", foreground=tokens.themed(tokens.TEXT_MUTED),
-    ).pack(anchor="w", padx=(0, 0), pady=(4, 0))
-
     # HTTPS (self-signed certificate).
     app.server_https_enabled_var = tk.BooleanVar(
         value=bool(cfg.get("server_https_enabled", False))
@@ -2740,7 +2740,7 @@ def build_server_tab(app: "App", parent: ttk.Frame) -> None:
               "the browser will warn that the certificate is not trusted the "
               "first time — that is expected; accept it once.")
         ),
-        wraplength=px(560), justify="left", foreground=tokens.themed(tokens.TEXT_MUTED),
+        wraplength=px(720), justify="left", foreground=tokens.themed(tokens.TEXT_MUTED),
     ).pack(anchor="w", padx=(22, 0), pady=(0, 8))
 
     # Completion webhook.
@@ -2762,7 +2762,7 @@ def build_server_tab(app: "App", parent: ttk.Frame) -> None:
               "summary to this URL each time a job finishes (or fails). "
               "Loopback and private cloud-metadata addresses are refused.")
         ),
-        wraplength=px(560), justify="left", foreground=tokens.themed(tokens.TEXT_MUTED),
+        wraplength=px(720), justify="left", foreground=tokens.themed(tokens.TEXT_MUTED),
     ).pack(anchor="w", padx=(0, 0), pady=(4, 0))
 
     # Optional secret sent as a header with every webhook POST.
@@ -2781,8 +2781,13 @@ def build_server_tab(app: "App", parent: ttk.Frame) -> None:
     ttk.Label(
         opts,
         text=_("Sent in plain text when the URL starts with http://"),
-        wraplength=px(560), justify="left", foreground=tokens.themed(tokens.TEXT_MUTED),
+        wraplength=px(720), justify="left", foreground=tokens.themed(tokens.TEXT_MUTED),
     ).pack(anchor="w", padx=(0, 0), pady=(4, 0))
+
+    # A setting in use must not sit hidden: it opens the disclosure for this session.
+    if (saved_port != 8765 or app.server_https_enabled_var.get()
+            or app.server_webhook_url_var.get() or app.server_webhook_secret_var.get()):
+        more.set_open(True, remember=False)
 
     # --- safety note ---------------------------------------------------------
     ttk.Label(
@@ -2795,5 +2800,5 @@ def build_server_tab(app: "App", parent: ttk.Frame) -> None:
               "you turn it on it may need to download the speech model; jobs "
               "will wait for that.")
         ),
-        wraplength=px(620), justify="left", foreground=tokens.themed(tokens.WARNING_TEXT),
+        wraplength=px(760), justify="left", foreground=tokens.themed(tokens.WARNING_TEXT),
     ).pack(anchor="w", pady=(10, 0))

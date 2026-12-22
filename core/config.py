@@ -421,6 +421,9 @@ DEFAULT_CONFIG = {
     "download_more_options_open": False,
     # The Live tab's "More options" disclosure (device, model): open or closed, as last left.
     "live_more_options_open": False,
+    # The Web / LAN tab's "More options" (port, HTTPS, webhook): open or closed, as last left.
+    # A setting in use shows it for the session without writing this.
+    "server_more_options_open": False,
     # Clone Your Voice / Text to Voice tab — independent of every setting
     # above. The tab saves its engine / mode / Kokoro voice here. Consent
     # is a per-voice tick on the tab, never stored: a ``consent_accepted``

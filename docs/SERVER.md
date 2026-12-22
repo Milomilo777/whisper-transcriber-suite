@@ -45,16 +45,19 @@ obvious button:
 - Click **Stop web access** to turn it off. It is off until you start it,
   and it stops automatically when you close the app.
 
-Optional settings on that tab (all remembered for next time):
+Choose these before you start it (all remembered for next time):
 
-- **Port**: the number after the address. Leave the default (8765) unless
-  it is already in use; if it is, the app quietly picks a free port and
-  shows you the one it used.
 - **Share on local network**: OFF (default) = only this computer can use it
   and there is no firewall prompt. ON = other devices on your network can
   use it; your system may ask to allow it through the firewall, click **Allow**.
 - **Access password (optional)**: leave blank for none. If you set one,
   share it; see [Authentication](#authentication) for how clients send it.
+
+Under **More options**:
+
+- **Port**: the number after the address. Leave the default (8765) unless
+  it is already in use; if it is, the app quietly picks a free port and
+  shows you the one it used.
 - **Use HTTPS (self-signed certificate)**: serve over TLS, see
   [HTTPS](#https-self-signed-certificate).
 - **Webhook URL (optional)**: see [Completion webhook](#completion-webhook).

@@ -4191,92 +4191,80 @@
    "Turn this on to open a simple web page that uses this app to transcribe. Open it in a browser on this computer, or share it with phones and other PCs on your network. It stays off until you start it, and there is nothing to install on the other devices."
   ],
   [
-   ".!frame6.!frame.!frame.!button",
-   "Start web access"
-  ],
-  [
-   ".!frame6.!frame.!frame.!button2",
-   "Open in browser"
-  ],
-  [
-   ".!frame6.!frame.!label3",
-   "Off"
-  ],
-  [
-   ".!frame6.!frame.!frame2.!frame.!label",
-   "Use it from your phone"
-  ],
-  [
-   ".!frame6.!frame.!frame2.!frame.!button",
-   "Copy phone link"
-  ],
-  [
-   ".!frame6.!frame.!labelframe.!frame.!label",
-   "Options"
-  ],
-  [
-   ".!frame6.!frame.!labelframe.!frame.!label2",
-   " ⓘ "
-  ],
-  [
-   ".!frame6.!frame.!labelframe.!frame2.!label",
-   "Port:"
-  ],
-  [
-   ".!frame6.!frame.!labelframe.!frame2.!label2",
-   "(the number after the address; leave the default if unsure)"
-  ],
-  [
-   ".!frame6.!frame.!labelframe.!checkbutton",
+   ".!frame6.!frame.!checkbutton",
    "Share on local network (other devices can use it)"
   ],
   [
-   ".!frame6.!frame.!labelframe.!label",
+   ".!frame6.!frame.!label3",
    "Off: only this computer can use it (no firewall prompt).\nOn: your system may ask to allow it through the firewall — click Allow. Anyone on your network will be able to use it."
   ],
   [
-   ".!frame6.!frame.!labelframe.!frame3.!label",
+   ".!frame6.!frame.!frame.!label",
    "Access password (optional):"
   ],
   [
-   ".!frame6.!frame.!labelframe.!label2",
+   ".!frame6.!frame.!label4",
    "Leave blank for no password. If you set one, share it with the people you want to let in: they type it into the page's password box, or open the address with  ?token=YOURPASSWORD  added (letters and digits only; the page then removes it from the address bar)."
   ],
   [
-   ".!frame6.!frame.!labelframe.!checkbutton2",
-   "Use HTTPS (self-signed certificate)"
+   ".!frame6.!frame.!frame2.!button",
+   "Start web access"
   ],
   [
-   ".!frame6.!frame.!labelframe.!label3",
-   "Off by default. When on, the address starts with https:// and the browser will warn that the certificate is not trusted the first time — that is expected; accept it once."
-  ],
-  [
-   ".!frame6.!frame.!labelframe.!frame4.!label",
-   "Webhook URL (optional):"
-  ],
-  [
-   ".!frame6.!frame.!labelframe.!label4",
-   "Leave blank for none. When set, the server POSTs a small JSON summary to this URL each time a job finishes (or fails). Loopback and private cloud-metadata addresses are refused."
-  ],
-  [
-   ".!frame6.!frame.!labelframe.!frame5.!label",
-   "Webhook secret (optional):"
-  ],
-  [
-   ".!frame6.!frame.!labelframe.!label5",
-   "Sent in plain text when the URL starts with http://"
+   ".!frame6.!frame.!frame2.!button2",
+   "Open in browser"
   ],
   [
    ".!frame6.!frame.!label5",
+   "Off"
+  ],
+  [
+   ".!frame6.!frame.!frame3.!frame.!label",
+   "Use it from your phone"
+  ],
+  [
+   ".!frame6.!frame.!frame3.!frame.!button",
+   "Copy phone link"
+  ],
+  [
+   ".!frame6.!frame.!disclosure.!label",
+   "▸ More options"
+  ],
+  [
+   ".!frame6.!frame.!disclosure.!frame.!frame.!label",
+   "Port:"
+  ],
+  [
+   ".!frame6.!frame.!disclosure.!frame.!frame.!label2",
+   "(the number after the address; leave the default if unsure)"
+  ],
+  [
+   ".!frame6.!frame.!disclosure.!frame.!checkbutton",
+   "Use HTTPS (self-signed certificate)"
+  ],
+  [
+   ".!frame6.!frame.!disclosure.!frame.!label",
+   "Off by default. When on, the address starts with https:// and the browser will warn that the certificate is not trusted the first time — that is expected; accept it once."
+  ],
+  [
+   ".!frame6.!frame.!disclosure.!frame.!frame2.!label",
+   "Webhook URL (optional):"
+  ],
+  [
+   ".!frame6.!frame.!disclosure.!frame.!label2",
+   "Leave blank for none. When set, the server POSTs a small JSON summary to this URL each time a job finishes (or fails). Loopback and private cloud-metadata addresses are refused."
+  ],
+  [
+   ".!frame6.!frame.!disclosure.!frame.!frame3.!label",
+   "Webhook secret (optional):"
+  ],
+  [
+   ".!frame6.!frame.!disclosure.!frame.!label3",
+   "Sent in plain text when the URL starts with http://"
+  ],
+  [
+   ".!frame6.!frame.!label7",
    "Use this only on a network you trust (your home or office Wi-Fi). It has no accounts, and unless you turn on HTTPS above it is not encrypted — anyone who can reach the address (and knows the password, if you set one) can use it. The first time you turn it on it may need to download the speech model; jobs will wait for that."
-  ],
-  [
-   "section",
-   "Options"
-  ],
-  [
-   "help",
-   "Port, network sharing, and an optional access password for the web page this tab starts. Each field also has its own note below it."
   ]
  ],
  "pure": [

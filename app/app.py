@@ -1538,6 +1538,7 @@ class App(tk.Tk):
     transcribe_accuracy_check_link: "ttk.Label"
     transcribe_more_options: "Disclosure"
     download_more_options: "Disclosure"
+    server_more_options: "Disclosure"
     download_quality_row: "WrapRow"
     download_after_row: "WrapRow"
     _transcribe_accuracy_label_to_level: "dict[str, str]"
