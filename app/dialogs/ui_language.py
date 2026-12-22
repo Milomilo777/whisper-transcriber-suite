@@ -27,6 +27,7 @@ from app.dpi import place_over
 from app.i18n import _
 from app.theme import bidi_display, icons, tokens
 from app.widgets.notice import notify
+from app.widgets.platform import pack_dialog_buttons
 from app.widgets.tooltip import bind_tooltip
 
 logger = logging.getLogger(__name__)
@@ -144,8 +145,10 @@ def open_chooser(app: Any) -> None:
 
     buttons = ttk.Frame(body)
     buttons.pack(fill="x", pady=(10, 0))
-    ttk.Button(buttons, text=_("OK"), command=accept).pack(side="right")
-    ttk.Button(buttons, text=_("Cancel"), command=close).pack(side="right", padx=(0, 8))
+    pack_dialog_buttons(
+        ttk.Button(buttons, text=_("OK"), command=accept, style="Accent.TButton"),
+        ttk.Button(buttons, text=_("Cancel"), command=close),
+    )
     dlg.accept_choice = accept  # type: ignore[attr-defined]
     dlg.close_chooser = close  # type: ignore[attr-defined]
     box.bind("<Double-Button-1>", accept)
@@ -263,12 +266,12 @@ def ask_restart(app: Any, text: str, busy: bool) -> bool:
         dlg.destroy()
 
     later = ttk.Button(row, text=_("Later"), command=lambda: choose(False))
-    later.pack(side="right")
     if not busy:
         now_button = ttk.Button(row, text=_("Restart now"), command=lambda: choose(True))
-        now_button.pack(side="right", padx=(0, 8))
+        pack_dialog_buttons(now_button, later)
         now_button.focus_set()
     else:
+        later.pack(side="right")
         later.focus_set()
     dlg.protocol("WM_DELETE_WINDOW", lambda: choose(False))
     dlg.bind("<Escape>", lambda _e: choose(False))

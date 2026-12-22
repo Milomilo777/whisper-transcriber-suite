@@ -50,6 +50,7 @@ from tkinter import filedialog, messagebox, simpledialog, ttk
 from typing import TYPE_CHECKING, Any, Callable, Collection, NamedTuple, Optional
 
 from app.dialogs import share_page, viewer_exports
+from app.dialogs.ask_text import ask_text
 from app.dialogs.media_audio import play_transcript_audio
 from app import mac_native, rtl_layout, shortcuts
 from app.i18n import N_, _, display, embed_rtl, lazy, ngettext, pgettext, plain, translate
@@ -3342,11 +3343,8 @@ class TranscriptViewer(tk.Toplevel):
         self._find_dialog.show()
 
     def _rename_speaker(self, current: str) -> None:
-        new = simpledialog.askstring(
-            _("Rename speaker"),
-            _("Rename every '{speaker}' to:", speaker=current),
-            parent=self,
-            initialvalue=current,
+        new = ask_text(
+            self, _("Rename speaker"), _("Rename every '{speaker}' to:", speaker=current), initial=current,
         )
         # Guard against the user pressing OK with empty / whitespace-
         # only input — that would erase every matching speaker label.

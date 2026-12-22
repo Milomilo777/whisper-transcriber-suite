@@ -90,7 +90,7 @@
   ],
   [
    ".!frame.!frame2.!frame2.!combobox:values",
-   "Large v3 — best accuracy (default, ~3 GB)"
+   "Large v3 — best accuracy (~3 GB)"
   ],
   [
    ".!frame.!frame2.!frame2.!combobox:values",
@@ -1034,7 +1034,7 @@
   ],
   [
    ".!frame.!frame2.!frame2.!combobox:current",
-   "Large v3 — best accuracy (default, ~3 GB)"
+   "Large v3 — best accuracy (~3 GB)"
   ],
   [
    ".!frame.!frame3.!frame.!combobox:current",
@@ -1050,7 +1050,7 @@
   ],
   [
    "help",
-   "Pick an audio or video file to transcribe locally (mp3, wav, mp4, mkv, and most other common formats). The file is processed on this machine and never leaves it unless you pick a cloud Engine below."
+   "Pick an audio or video file to transcribe locally (mp3, wav, mp4, mkv, and most other common formats). The file is processed on this machine and never leaves it unless you pick a cloud engine in Advanced settings."
   ],
   [
    "help",
@@ -1204,7 +1204,7 @@
   ],
   [
    ".!frame2.!frame2.!frame2.!combobox:values",
-   "Large v3 — best accuracy (default, ~3 GB)"
+   "Large v3 — best accuracy (~3 GB)"
   ],
   [
    ".!frame2.!frame2.!frame2.!combobox:values",
@@ -2148,7 +2148,7 @@
   ],
   [
    ".!frame2.!frame2.!frame2.!combobox:current",
-   "Large v3 — best accuracy (default, ~3 GB)"
+   "Large v3 — best accuracy (~3 GB)"
   ],
   [
    ".!frame2.!frame3.!frame.!combobox:current",
@@ -2164,7 +2164,7 @@
   ],
   [
    "help",
-   "Pick an audio or video file to transcribe locally (mp3, wav, mp4, mkv, and most other common formats). The file is processed on this machine and never leaves it unless you pick a cloud Engine below."
+   "Pick an audio or video file to transcribe locally (mp3, wav, mp4, mkv, and most other common formats). The file is processed on this machine and never leaves it unless you pick a cloud engine in Advanced settings."
   ],
   [
    "help",
@@ -2314,7 +2314,7 @@
   ],
   [
    ".!frame3.!frame2.!frame2.!combobox:values",
-   "Large v3 — best accuracy (default, ~3 GB)"
+   "Large v3 — best accuracy (~3 GB)"
   ],
   [
    ".!frame3.!frame2.!frame2.!combobox:values",
@@ -3258,7 +3258,7 @@
   ],
   [
    ".!frame3.!frame2.!frame2.!combobox:current",
-   "Large v3 — best accuracy (default, ~3 GB)"
+   "Large v3 — best accuracy (~3 GB)"
   ],
   [
    ".!frame3.!frame3.!frame.!combobox:current",
@@ -3274,7 +3274,7 @@
   ],
   [
    "help",
-   "Pick an audio or video file to transcribe locally (mp3, wav, mp4, mkv, and most other common formats). The file is processed on this machine and never leaves it unless you pick a cloud Engine below."
+   "Pick an audio or video file to transcribe locally (mp3, wav, mp4, mkv, and most other common formats). The file is processed on this machine and never leaves it unless you pick a cloud engine in Advanced settings."
   ],
   [
    "help",
@@ -4199,6 +4199,10 @@
    "Open in browser"
   ],
   [
+   ".!frame6.!frame.!frame.!button3",
+   "Copy MCP setup"
+  ],
+  [
    ".!frame6.!frame.!label3",
    "Off"
   ],
@@ -4804,7 +4808,7 @@
   ],
   [
    ".!frame7.!labelframe.!frame2.!menubutton.!menu#13",
-   "Large v3 — best accuracy (default, ~3 GB)   (not downloaded)"
+   "Large v3 — best accuracy (~3 GB)   (not downloaded)"
   ],
   [
    ".!frame7.!labelframe.!frame2.!menubutton.!menu#14",
@@ -5724,7 +5728,7 @@
   ],
   [
    ".!frame7.!labelframe.!frame2.!menubutton.!menu#13",
-   "Large v3 — best accuracy (default, ~3 GB)   (not downloaded)"
+   "Large v3 — best accuracy (~3 GB)   (not downloaded)"
   ],
   [
    ".!frame7.!labelframe.!frame2.!menubutton.!menu#14",

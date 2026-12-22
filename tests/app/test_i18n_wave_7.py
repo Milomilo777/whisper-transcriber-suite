@@ -956,8 +956,8 @@ def test_tk_english_texts_match_the_capture(
 def test_tk_pseudo_locale_leaves_nothing_untranslated(
         pseudo: None, tk_root: None, monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     states = capture_tk(monkeypatch, tmp_path)
-    # The product name and the file names shown.
-    foreign = {"Whisper Transcriber Suite"}
+    # Product names and the file names shown.
+    foreign = {"Whisper Transcriber Suite", "oTranscribe"}
     left = sorted({
         f"{name}: {text}" for name, rows in states.items() for text in rows
         if text.strip() and not is_pseudo_marked(text) and text not in foreign

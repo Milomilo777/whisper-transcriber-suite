@@ -49,7 +49,7 @@ def test_replace_all_undo_restores_words_as_one_step(tmp_path, monkeypatch):
 def test_undo_after_save_leaves_the_disk_at_saved_version(tmp_path, monkeypatch):
     viewer = _viewer(tmp_path)
     monkeypatch.setattr(tv, "notify", lambda *a, **k: None)
-    monkeypatch.setattr(tv.simpledialog, "askstring", lambda *a, **k: "Renamed")
+    monkeypatch.setattr(tv, "ask_text", lambda *a, **k: "Renamed")
     viewer._rename_speaker("A")
     viewer._save_changes()
     viewer._undo_edit()
@@ -82,7 +82,7 @@ def test_rename_requires_consent_to_merge_a_hidden_speaker(tmp_path, monkeypatch
 
     viewer = _viewer(tmp_path)
     viewer.filtered_indices = [1]
-    monkeypatch.setattr(tv.simpledialog, "askstring", lambda *a, **k: " A ")
+    monkeypatch.setattr(tv, "ask_text", lambda *a, **k: " A ")
     confirm = Mock(return_value=False)
     monkeypatch.setattr(tv.messagebox, "askyesno", confirm)
     monkeypatch.setattr(tv, "notify", lambda *a, **k: None)

@@ -959,8 +959,9 @@ def build_about_sections() -> list[AboutSection]:
             ]),
         ]
     return [
-        (_("What's new in this version"), [
-            (_("Highlights"), [
+        # No "what's new" list here: it went stale; the releases link shows the real one.
+        (_("Highlights"), [
+            ("", [
                 _("Make a subtitled video: burn the subtitles into a copy of "
                 "the video, with progress and a Stop button"),
                 _("Translate speech straight to English, and share a "
@@ -986,7 +987,6 @@ def build_about_sections() -> list[AboutSection]:
                 _("Default: {model}", model=_("Whisper Large v3 Turbo (~5× faster, ~1.6 GB)")),
                 _("{model} model: {size} download on first use", model="Whisper Large v3", size="~3 GB"),
                 _("Distil Large v3.5 (fastest English-only, ~1.5 GB)"),
-                _("Picker lives in the Advanced dialog"),
             ]),
             (_("Backends (pluggable)"), [
                 _("Local Whisper via faster-whisper — the default, runs "
@@ -996,7 +996,6 @@ def build_about_sections() -> list[AboutSection]:
                 "kinder to weak CPUs"),
                 _("NVIDIA Parakeet TDT v3 via transformers — optional, "
                 "local, multilingual"),
-                _("Switch in the Advanced dialog under Backend"),
             ]),
             (_("Cloud transcription (optional, uploads your audio)"), [
                 _("Off by default. These send your audio to Google, so they "
@@ -1012,7 +1011,7 @@ def build_about_sections() -> list[AboutSection]:
                 "files. New accounts get 60 free minutes a month plus a "
                 "$300 / 90-day credit."),
                 _("It needs a service-account JSON file — set it under "
-                "Advanced › Backend, where a \"How do I get this file?\" "
+                "Advanced › Model & engine, where a \"How do I get this file?\" "
                 "button walks you through it step by step."),
                 _("Batch mode (Cloud Speech-to-Text): about 75% cheaper "
                 "(~$0.004/minute vs ~$0.016/minute standard) but slower — "
@@ -1022,7 +1021,6 @@ def build_about_sections() -> list[AboutSection]:
             ]),
             (_("Hardware"), [
                 _("Autodetect at first launch (CUDA / NPU / DirectML / CPU)"),
-                _("Choice persisted in hardware.json"),
                 _("Manual override in the Advanced dialog"),
             ]),
             (_("Quality controls"), [
@@ -1050,11 +1048,6 @@ def build_about_sections() -> list[AboutSection]:
                 _("ELAN import/export (.eaf)"),
                 _("InqScribe import/export (.inqscr / [hh:mm:ss.ff])"),
                 _("Express Scribe export (.txt / [hh:mm:ss]) — export only"),
-            ]),
-            (_("Templating"), [
-                _("output_filename_template config key with tokens "
-                "{base} {ext} {lang} {date} {speaker_count}"),
-                _("Sibling subdirectories created on the fly"),
             ]),
         ]),
         (_("Post-processing"), [
@@ -1147,8 +1140,6 @@ def build_about_sections() -> list[AboutSection]:
             ]),
             (_("Reliability"), [
                 _("Crash-auto-resume — re-enqueues interrupted files"),
-                _("Worker subprocess with 5 s heartbeat + 30 s watchdog"),
-                _("history.db opens in WAL mode + integrity check"),
                 _("--safe-mode CLI flag backs up config and re-runs first-run"),
             ]),
         ]),
@@ -2947,7 +2938,8 @@ class App(tk.Tk):
         for section_title, subsections in sections:
             text.insert("end", section_title + "\n", "section")
             for sub_title, bullets in subsections:
-                text.insert("end", sub_title + "\n", "subsection")
+                if sub_title:
+                    text.insert("end", sub_title + "\n", "subsection")
                 for line in bullets:
                     text.insert("end", "• " + line + "\n", "bullet")
 

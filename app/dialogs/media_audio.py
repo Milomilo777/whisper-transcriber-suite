@@ -14,6 +14,7 @@ from typing import Any
 from app.dpi import place_over, px
 from app.i18n import _, ngettext
 from app.widgets.notice import notify
+from app.widgets.platform import pack_dialog_buttons
 from core.media_audio import (
     AudioPreparationCancelled, AudioTrack, RepairedAudio, RepairSpaceError,
     default_audio_track, probe_audio_tracks, repair_audio,
@@ -150,8 +151,10 @@ def choose_audio_track(master: tk.Tk, name: str, tracks: list[AudioTrack]) -> in
         selected = tracks[choice.current()].ordinal
         dialog.destroy()
 
-    ttk.Button(body, text=_("Cancel"), command=dialog.destroy).pack(side="left")
-    ttk.Button(body, text=_("Add to queue"), command=accept).pack(side="right")
+    pack_dialog_buttons(
+        ttk.Button(body, text=_("Add to queue"), command=accept, style="Accent.TButton"),
+        ttk.Button(body, text=_("Cancel"), command=dialog.destroy),
+    )
     dialog.bind("<Escape>", lambda _event: dialog.destroy())
     dialog.bind("<Return>", lambda _event: accept())
     place_over(dialog, master)
