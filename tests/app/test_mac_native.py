@@ -465,7 +465,7 @@ def test_command_w_without_a_focused_widget_does_nothing(
 def test_the_unsaved_edits_prompt_stays_in_charge_of_command_w(
     host: _Host, monkeypatch: pytest.MonkeyPatch, tmp_path: Any,
 ) -> None:
-    """A real viewer with unsaved edits asks first; Cancel keeps it, Yes closes it."""
+    """A real viewer with unsaved edits asks first; Cancel keeps it, No closes it."""
     from app.dialogs import transcript_viewer as tv
     from tests.app.test_viewer_edit_safety import _open, _write_outputs
 
@@ -473,14 +473,14 @@ def test_the_unsaved_edits_prompt_stays_in_charge_of_command_w(
     monkeypatch.setattr(host, "focus_get", lambda: viewer)
     viewer._dirty = True
     asked: list[str] = []
-    answers = iter([False, True])
+    answers = iter([None, False])
     monkeypatch.setattr(
-        tv.messagebox, "askyesno", lambda title, *a, **k: asked.append(title) or next(answers))
+        tv.messagebox, "askyesnocancel", lambda title, *a, **k: asked.append(title) or next(answers))
     assert mac_native.close_front_window(host) is True
-    assert viewer.winfo_exists()  # answered no: the edits are kept
+    assert viewer.winfo_exists()  # answered Cancel: the edits are kept
     assert mac_native.close_front_window(host) is True
     assert not viewer.winfo_exists()
-    assert asked == ["Discard changes?", "Discard changes?"]
+    assert asked == ["Unsaved transcript edits"] * 2
 
 
 # ---------------------------------------- Command-W follows the key window, not Tk's focus
@@ -741,15 +741,15 @@ def test_the_unsaved_edits_prompt_stays_in_charge_of_the_key_window(
     title = str(viewer.title())
     _front(monkeypatch, host, title, [viewer, host], focus=None)
     viewer._dirty = True
-    answers = iter([False, True])
+    answers = iter([None, False])
     asked: list[str] = []
     monkeypatch.setattr(
-        tv.messagebox, "askyesno", lambda t, *a, **k: asked.append(t) or next(answers))
+        tv.messagebox, "askyesnocancel", lambda t, *a, **k: asked.append(t) or next(answers))
     assert mac_native.close_front_window(host) is True
     assert viewer.winfo_exists()
     assert mac_native.close_front_window(host) is True
     assert not viewer.winfo_exists()
-    assert asked == ["Discard changes?", "Discard changes?"]
+    assert asked == ["Unsaved transcript edits"] * 2
 
 
 def test_the_real_stacking_order_lists_the_front_window_first() -> None:

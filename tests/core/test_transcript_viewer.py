@@ -284,7 +284,7 @@ def test_viewer_rename_speaker_globally(tmp_path):
             assert viewer.segments[2]["speaker"] == "Alice"
             assert viewer._dirty is True
         finally:
-            tv_mod.messagebox.askyesno = lambda *a, **kw: True  # type: ignore[attr-defined]
+            tv_mod.messagebox.askyesnocancel = lambda *a, **kw: False  # type: ignore[attr-defined]
             viewer._on_close()
     finally:
         root.destroy()
@@ -314,7 +314,7 @@ def test_viewer_remove_fillers_button(tmp_path):
             assert "um" not in viewer.segments[1]["text"].lower().split(", ")
             assert viewer._dirty is True
         finally:
-            tv_mod.messagebox.askyesno = lambda *a, **kw: True  # type: ignore[attr-defined]
+            tv_mod.messagebox.askyesnocancel = lambda *a, **kw: False  # type: ignore[attr-defined]
             viewer._on_close()
     finally:
         root.destroy()
@@ -343,7 +343,7 @@ def test_viewer_save_changes_round_trips(tmp_path):
             payload = json.loads(p.read_text(encoding="utf-8"))
             assert payload[0]["text"] == "goodbye"
         finally:
-            tv_mod.messagebox.askyesno = lambda *a, **kw: True  # type: ignore[attr-defined]
+            tv_mod.messagebox.askyesnocancel = lambda *a, **kw: False  # type: ignore[attr-defined]
             viewer._on_close()
     finally:
         root.destroy()
@@ -412,7 +412,7 @@ def test_find_replace_replace_all(tmp_path):
             assert viewer._dirty is True
             dlg.destroy()
         finally:
-            tv_mod.messagebox.askyesno = lambda *a, **kw: True  # type: ignore[attr-defined]
+            tv_mod.messagebox.askyesnocancel = lambda *a, **kw: False  # type: ignore[attr-defined]
             viewer._on_close()
     finally:
         root.destroy()
@@ -518,7 +518,7 @@ def test_find_replace_rejects_whitespace_only_needle(tmp_path):
             assert viewer._dirty is False
             dlg.destroy()
         finally:
-            tv_mod.messagebox.askyesno = lambda *a, **kw: True  # type: ignore[attr-defined]
+            tv_mod.messagebox.askyesnocancel = lambda *a, **kw: False  # type: ignore[attr-defined]
             viewer._on_close()
     finally:
         root.destroy()
@@ -548,7 +548,7 @@ def test_speaker_rename_rejects_empty_input(tmp_path):
             assert viewer.segments[0]["speaker"] == "Speaker 00"
             assert viewer._dirty is False
         finally:
-            tv_mod.messagebox.askyesno = lambda *a, **kw: True  # type: ignore[attr-defined]
+            tv_mod.messagebox.askyesnocancel = lambda *a, **kw: False  # type: ignore[attr-defined]
             viewer._on_close()
     finally:
         root.destroy()
@@ -679,7 +679,7 @@ def test_edit_timestamp_rejects_infinite_value(tmp_path):
             assert "valid time" in dlg.error_var.get()
         finally:
             from app.dialogs import transcript_viewer as tv_mod
-            tv_mod.messagebox.askyesno = lambda *a, **kw: True  # type: ignore[attr-defined]
+            tv_mod.messagebox.askyesnocancel = lambda *a, **kw: False  # type: ignore[attr-defined]
             viewer._on_close()
     finally:
         root.destroy()
@@ -772,7 +772,7 @@ def test_viewer_edit_timestamp_updates_only_that_segment(tmp_path):
             assert viewer._dirty is True
         finally:
             from app.dialogs import transcript_viewer as tv_mod
-            tv_mod.messagebox.askyesno = lambda *a, **kw: True  # type: ignore[attr-defined]
+            tv_mod.messagebox.askyesnocancel = lambda *a, **kw: False  # type: ignore[attr-defined]
             viewer._on_close()
     finally:
         root.destroy()
@@ -811,7 +811,7 @@ def test_viewer_edit_timestamp_rejects_end_before_start(tmp_path):
             assert viewer._dirty is False
         finally:
             from app.dialogs import transcript_viewer as tv_mod
-            tv_mod.messagebox.askyesno = lambda *a, **kw: True  # type: ignore[attr-defined]
+            tv_mod.messagebox.askyesnocancel = lambda *a, **kw: False  # type: ignore[attr-defined]
             viewer._on_close()
     finally:
         root.destroy()
@@ -848,7 +848,7 @@ def test_viewer_timing_warning_tag_after_edit(tmp_path):
             assert "ts_warn" in viewer.tree.item(children[1], "tags")
         finally:
             from app.dialogs import transcript_viewer as tv_mod
-            tv_mod.messagebox.askyesno = lambda *a, **kw: True  # type: ignore[attr-defined]
+            tv_mod.messagebox.askyesnocancel = lambda *a, **kw: False  # type: ignore[attr-defined]
             viewer._on_close()
     finally:
         root.destroy()

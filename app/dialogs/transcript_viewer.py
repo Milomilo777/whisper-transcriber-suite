@@ -1037,7 +1037,8 @@ class TranscriptViewer(tk.Toplevel):
         confirm_legacy_exports: bool = False,
     ) -> None:
         super().__init__(master)
-        self.title(_("Transcript — {name}", name=os.path.basename(json_path)))
+        self._title = _("Transcript — {name}", name=os.path.basename(json_path))
+        self.title(self._title)
         width, height = scaled_size(self, 1180, 720)
         # macOS: end above the Dock; the window may then be dragged shorter (see minsize below).
         height = mac_native.fit_height(self, height)
@@ -3340,11 +3341,17 @@ class TranscriptViewer(tk.Toplevel):
         self.segments = segments
         self._show_speaker_column()
         self._dirty = segments is not self.__dict__.get("_saved_segments")
+        self._mark_unsaved()
         self._populate_listbox()
         if focused and self.tree.exists(focused):
             self.tree.focus(focused)
             self.tree.selection_set(focused)
             self._show_flag_reason(focused)
+
+    def _mark_unsaved(self) -> None:
+        """A star before the window title while there are edits to save."""
+        if "_title" in self.__dict__:
+            self.title(f"* {self._title}" if self._dirty else self._title)
 
     def _refresh_history_menu(self) -> None:
         history = self.__dict__.get("_edit_history")
@@ -3577,6 +3584,7 @@ class TranscriptViewer(tk.Toplevel):
             )
             return
         self._dirty = False
+        self._mark_unsaved()
         self._saved_segments = self.segments
         self._disk_stamp = written_stamp
         notify(
@@ -4295,13 +4303,20 @@ class TranscriptViewer(tk.Toplevel):
         if not _confirm_completed_results(lambda: [self], decisions):
             return
         if self._dirty:
-            if not messagebox.askyesno(
-                _("Discard changes?"),
-                _("There are unsaved transcript edits. Close anyway?"),
+            answer = messagebox.askyesnocancel(
+                _("Unsaved transcript edits"),
+                _("{name} has edits that were not saved.\n\n"
+                  "Yes: save them, then close.\n"
+                  "No: close and discard them.\n"
+                  "Cancel: keep the window open.", name=os.path.basename(self.json_path)),
                 parent=self,
-                default="no",
-            ):
+            )
+            if answer is None:
                 return
+            if answer:
+                self._save_changes()
+                if self._dirty:
+                    return  # not written: the reason is on screen and the edits are still here
         # The edit prompt can run callbacks that finish another AI result.
         if not _confirm_completed_results(lambda: [self], decisions):
             return

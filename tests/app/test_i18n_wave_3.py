@@ -288,9 +288,8 @@ def _capture_main_viewer(mp: pytest.MonkeyPatch, root: Any, tmp: Path, log: _Log
     states["save"] = log.take()
 
     viewer._dirty = True
-    log.answers["askyesno"] = False
-    viewer._on_close()
     log.answers["askyesnocancel"] = None
+    viewer._on_close()
     viewer._open_in_subtitle_edit()
     viewer._confirm_exit(False)
     viewer._confirm_exit(True)
