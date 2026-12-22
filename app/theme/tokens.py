@@ -10,7 +10,7 @@ in ``LIGHT`` / ``DARK`` (read with ``palette(theme)``).
 from __future__ import annotations
 
 # --------------------------------------------------------------- text and links
-LINK = "#1a66d9"           # clickable text (5.1:1 on the light panel)
+LINK = "#005fb8"           # clickable text: sv_ttk's own accent, as on the blue button (6.0:1)
 TEXT_DISABLED = "#a0a0a0"  # faint / unavailable text
 TEXT_MUTED = "#505e73"     # secondary captions
 TEXT_SUBTLE = "#8191a3"    # separators and tertiary hints
@@ -124,7 +124,7 @@ def palette(theme: str) -> dict[str, str]:
 DARK_PANELS = ("#1c1c1c", "#2b2b2b")
 LIGHT_PANEL = "#fafafa"
 DARK_VARIANTS = {
-    LINK: "#6cb4ff",
+    LINK: "#57c8ff",
     TEXT_MUTED: "#bac3cd",
     SUCCESS_TEXT: "#66bb6a",
     WARNING_TEXT: "#ffb74d",

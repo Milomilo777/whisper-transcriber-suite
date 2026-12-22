@@ -6,17 +6,16 @@ survives a restart; the caller saves the config when ``on_toggle`` runs.
 
 Keyboard: the header takes focus with Tab and toggles on Return, space or a click; while it
 has the focus its text is underlined, since a ``ttk.Label`` draws no focus ring of its own.
-Unlike ``app.widgets.tooltip.collapsible_section`` (a mouse-only muted header for a Settings
-section), this one is a widget with state, made for the main tabs.
+Unlike ``app.widgets.tooltip.collapsible_section`` (a muted header for a Settings section),
+this one is a widget with state, made for the main tabs.
 """
 from __future__ import annotations
 
 import tkinter as tk
-from tkinter import font as tkfont
 from tkinter import ttk
 from typing import Any, Callable
 
-from app.theme import tokens
+from app.theme import fonts, tokens
 
 CLOSED_MARK = "▸ "
 OPEN_MARK = "▾ "
@@ -49,19 +48,10 @@ class Disclosure(ttk.Frame):
         )
         self.header.pack(anchor="w")
         self.body = ttk.Frame(self)
-        try:
-            base = tkfont.nametofont("TkDefaultFont")
-            self._plain_font = tkfont.Font(font=base)
-            self._focus_font = tkfont.Font(font=base)
-            self._focus_font.configure(underline=True)
-            self.header.configure(font=self._plain_font)
-        except tk.TclError:
-            self._plain_font = self._focus_font = None
+        fonts.link_font(self.header, "body")
         self.header.bind("<Button-1>", self._on_activate)
         for key_name in ("<Return>", "<KP_Enter>", "<space>"):
             self.header.bind(key_name, self._on_activate)
-        self.header.bind("<FocusIn>", lambda _e: self._show_focus(True))
-        self.header.bind("<FocusOut>", lambda _e: self._show_focus(False))
         self._render()
 
     def _current_config(self) -> dict[str, Any]:
@@ -100,8 +90,3 @@ class Disclosure(ttk.Frame):
             self.body.pack(fill="x", pady=(6, 0))
         else:
             self.body.pack_forget()
-
-    def _show_focus(self, focused: bool) -> None:
-        if self._plain_font is None or self._focus_font is None:
-            return
-        self.header.configure(font=self._focus_font if focused else self._plain_font)

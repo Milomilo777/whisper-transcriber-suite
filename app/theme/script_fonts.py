@@ -51,7 +51,7 @@ from tkinter import font as tkfont
 from tkinter import ttk
 
 from app import dpi
-from app.theme import system_fonts, tokens
+from app.theme import fonts, system_fonts, tokens
 
 logger = logging.getLogger(__name__)
 
@@ -328,6 +328,7 @@ def apply_theme_fonts(root: tk.Misc) -> None:
     """
     system_fonts.apply(root)
     scale_theme_fonts(root)
+    fonts.embolden_substitutes(root)
     fix_tree_font(root)
     if not _on_windows():
         return
