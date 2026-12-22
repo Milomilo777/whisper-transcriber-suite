@@ -9,6 +9,7 @@ They take a task object and a "tools" descriptor and return a complete argv.
 """
 from __future__ import annotations
 
+import contextlib
 import json
 import logging
 import math
@@ -109,8 +110,8 @@ def _reap_process(proc: "subprocess.Popen | None") -> None:
         proc.wait(timeout=2)
     except Exception:  # noqa: BLE001
         pass
-from collections.abc import Callable, Iterable
-from queue import Empty
+from collections.abc import Callable, Generator, Iterable
+from queue import Empty, Full, Queue
 from typing import TYPE_CHECKING, Any
 
 from app import desktop_alert
@@ -3262,6 +3263,52 @@ class DownloadService:
             )
         return True
 
+    @staticmethod
+    def _smtv_response(req: urllib.request.Request, stopped: "Callable[[], bool]") -> "Generator[Any, None, None]":
+        """Yield the opened response, then its data as it arrives; ends early once *stopped* says so.
+
+        The blocking calls run in their own thread: a server that sends slowly, or nothing at all,
+        must not hold up a Cancel. After a stop that thread closes the connection by itself, at
+        the latest when its 60 s limit passes; its data goes nowhere."""
+        from core._threads import safe_thread
+
+        received: Queue[Any] = Queue(maxsize=8)
+        done = threading.Event()
+
+        def put(item: Any) -> None:
+            while not done.is_set():
+                try:
+                    received.put(item, timeout=0.2)
+                    return
+                except Full:
+                    continue
+
+        def transfer() -> None:
+            try:
+                with urllib.request.urlopen(req, timeout=60.0) as resp:
+                    put(resp)
+                    # read1: what has arrived, not a full buffer.
+                    while not done.is_set() and (chunk := resp.read1(262144)):
+                        put(chunk)
+                put(None)
+            except Exception as e:  # noqa: BLE001 - raised again by the waiting side
+                put(e)
+
+        safe_thread(transfer, name="smtv-download")
+        try:
+            while not stopped():
+                try:
+                    item = received.get(timeout=0.2)
+                except Empty:
+                    continue
+                if isinstance(item, Exception):
+                    raise item
+                if item is None:
+                    return
+                yield item
+        finally:
+            done.set()
+
     def _stream_smtv_file(
         self, task: "VideoDownloadTask", url: str, dest_path: str,
         *, run_generation: int | None = None,
@@ -3299,7 +3346,10 @@ class DownloadService:
         try:
             if _skip_network_launch(task, run_generation):
                 return
-            with urllib.request.urlopen(req, timeout=60.0) as resp:
+            with contextlib.closing(self._smtv_response(req, _stopped)) as items:
+                resp = next(items, None)
+                if resp is None:
+                    return  # stopped during the wait for the headers
                 total = _content_length_or_none(resp)
                 downloaded = 0
                 last_emit = 0.0
@@ -3316,12 +3366,9 @@ class DownloadService:
                     total = int(span[2])
                 media = download_guard.MediaResponse(resp.headers.get("Content-Type") if resp.headers else None)
                 with open(dest_path, "wb") as out:
-                    while True:
+                    for chunk in items:
                         if _stopped():
                             return
-                        chunk = resp.read(262144)
-                        if not chunk:
-                            break
                         media.check(chunk)
                         out.write(chunk)
                         downloaded += len(chunk)
