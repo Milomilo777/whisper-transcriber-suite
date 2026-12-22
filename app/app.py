@@ -8585,7 +8585,7 @@ class App(tk.Tk):
         one-click "Open" buttons. Also offers a single "Open folder"
         button as a shortcut.
         """
-        from app.widgets.tabs import _fmt_bytes, capped_rows
+        from app.widgets.tabs import _fmt_bytes, capped_rows, missing_parts_text
 
         if not hasattr(self, "last_result_frame"):
             return

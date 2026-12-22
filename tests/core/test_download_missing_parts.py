@@ -151,3 +151,37 @@ def test_a_server_job_reports_the_gaps(tmp_path, monkeypatch):
                                 DownloadLimits(cancelled=lambda: False, warn=notes.append))
     assert path == str(tmp_path / "Talk.mp4")
     assert len(notes) == 1 and "1 part(s)" in notes[0]
+
+
+def test_the_result_card_shows_the_gap(tmp_path, monkeypatch):
+    tk = pytest.importorskip("tkinter")
+    from tkinter import ttk
+    from types import SimpleNamespace
+    from unittest.mock import MagicMock
+
+    from app import app as appmod
+    from core.task import TranscriptionTask
+
+    try:
+        root = tk.Tk()
+    except tk.TclError as exc:
+        pytest.skip(f"no Tk display: {exc}")
+    root.withdraw()
+    try:
+        out = tmp_path / "talk.srt"
+        out.write_text("1\n", encoding="utf-8")
+        task = TranscriptionTask(str(tmp_path / "talk.mp4"))
+        task.output_paths = [str(out)]
+        task.missing_parts = 2
+        monkeypatch.setattr(appmod.desktop_alert, "job_done", MagicMock())
+        fake = SimpleNamespace(
+            last_result_frame=ttk.Frame(root), last_result_empty_label=MagicMock(),
+            last_result_body=ttk.Frame(root), tray=MagicMock(), log=MagicMock(), nb=MagicMock(),
+            t1=object(), app_config={}, chime_on_complete_var=None, _open_file=MagicMock(),
+            _open_folder=MagicMock(), open_transcript_viewer_for=MagicMock(),
+            _save_shareable_page_for=MagicMock())
+        appmod.App.show_last_result(fake, task)  # type: ignore[arg-type]
+        texts = [str(w.cget("text")) for w in fake.last_result_body.winfo_children() if isinstance(w, ttk.Label)]
+        assert any("2 parts missing" in text for text in texts), texts
+    finally:
+        root.destroy()
