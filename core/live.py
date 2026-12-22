@@ -43,7 +43,7 @@ import tempfile
 import threading
 import time
 import wave
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Any, Callable, Optional
 
@@ -73,6 +73,9 @@ class SegmenterConfig:
     silence_hold_s: float = 0.45
     #: Normalised RMS (0..1) at or below which a block counts as silence.
     silence_rms: float = 0.012
+    #: Computer sound only (0 = off): the gate follows quieter playback down to this
+    #: level. A player at 10 % volume sends speech far below ``silence_rms``.
+    quiet_rms: float = 0.0
     #: On a forced cut, look this far back for a quieter place to split.
     backtrack_s: float = 1.0
 
@@ -81,6 +84,8 @@ class SegmenterConfig:
 
 
 _MIN_TAIL_S = 0.4
+#: Nothing quieter (-54 dBFS) in the computer's own sound is taken for speech.
+QUIET_PLAYBACK_RMS = 0.002
 
 
 def block_rms(pcm: bytes) -> float:
@@ -139,6 +144,27 @@ class Segmenter:
     #: them: they are real seconds of the session even though no chunk
     #: carries them.
     _dropped_bytes: int = 0
+    #: Loudest recent block, fading by half every ten seconds of sound.
+    _loudest: float = 0.0
+
+    # ---------- the silence gate -------------------------------------
+
+    def is_silent(self, pcm: bytes) -> bool:
+        """Whether the block lies below the gate, which this block may move."""
+        cfg = self.config
+        level = block_rms(pcm)
+        if cfg.quiet_rms and level > cfg.quiet_rms:
+            # Pauses count as no sound: an hour of silence must not lower the gate.
+            faded = self._loudest * 0.5 ** (self._seconds(len(pcm)) / 10)
+            self._loudest = max(level, faded)
+        return level <= self.gate
+
+    @property
+    def gate(self) -> float:
+        cfg = self.config
+        if not cfg.quiet_rms:
+            return cfg.silence_rms
+        return min(cfg.silence_rms, max(cfg.quiet_rms, self._loudest * 0.12))
 
     # ---------- properties ------------------------------------------
 
@@ -155,10 +181,9 @@ class Segmenter:
         """Add captured audio; return any chunks that just completed."""
         if not pcm:
             return []
-        cfg = self.config
-        level = block_rms(pcm)
+        silent = self.is_silent(pcm)
         self._buf.extend(pcm)
-        if level <= cfg.silence_rms:
+        if silent:
             self._silence_bytes += len(pcm)
             self._last_quiet_offset = len(self._buf)
         else:
@@ -208,7 +233,7 @@ class Segmenter:
         del self._buf[:split_at]
         was_voiced = self._voiced
         # Whatever is left is the start of the next utterance.
-        self._voiced = block_rms(bytes(self._buf)) > cfg.silence_rms
+        self._voiced = block_rms(bytes(self._buf)) > self.gate
         self._silence_bytes = min(self._silence_bytes, len(self._buf))
         # An offset into the buffer: the bytes before the cut are gone, so it moves with them.
         self._last_quiet_offset = max(0, self._last_quiet_offset - split_at)
@@ -553,7 +578,8 @@ class LiveSession:
     _lock: threading.RLock = field(default_factory=threading.RLock, repr=False)
 
     def __post_init__(self) -> None:
-        self._segmenter = Segmenter(config=self.config)
+        self._segmenter = Segmenter(
+            replace(self.config, quiet_rms=QUIET_PLAYBACK_RMS) if self.mode == "loopback" else self.config)
         self._chunks = queue.Queue(maxsize=max(1, self.max_pending_chunks))
 
     # ---------- lifecycle -------------------------------------------

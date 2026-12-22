@@ -44,7 +44,8 @@ class _Track:
             # the microphone. Keep a little extra reference context across
             # pauses so one echo does not straddle two playback chunks.
             cfg = replace(cfg, silence_hold_s=cfg.silence_hold_s + .2,
-                          min_chunk_s=min(cfg.max_chunk_s, cfg.min_chunk_s + .3))
+                          min_chunk_s=min(cfg.max_chunk_s, cfg.min_chunk_s + .3),
+                          quiet_rms=live.QUIET_PLAYBACK_RMS)
         self.segmenter = live.Segmenter(cfg)
         self.converter: live.RateConverter | None = None
         self.device: recorder.Recorder | None = None
@@ -137,7 +138,7 @@ class _Track:
         if self.start is None:
             # Words often start below the gate. Keep a little before it.
             lead = round(_LEAD_IN_S * rate)
-            if live.block_rms(block) <= cfg.silence_rms:
+            if self.segmenter.is_silent(block):
                 self.frames += count
                 if self.frames - self.indexed >= rate + lead:
                     self._write(max(0., self.end - (self.frames - self.indexed) / rate),
@@ -147,7 +148,7 @@ class _Track:
             # a later-starting 21 ms output read. Locate onset within it.
             step = 2 * max(1, cfg.sample_rate // 100)
             skip = 0
-            while skip + step < len(block) and live.block_rms(block[skip:skip + step]) <= cfg.silence_rms:
+            while skip + step < len(block) and live.block_rms(block[skip:skip + step]) <= self.segmenter.gate:
                 skip += step
             trim = round(skip / cfg.bytes_per_second() * rate)
             first = max(self.indexed, self.frames + trim - lead)
