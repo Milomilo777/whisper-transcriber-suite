@@ -712,7 +712,7 @@
    ],
    [
     "about.section",
-    "Web / LAN access"
+    "Phone access"
    ],
    [
     "about.subsection",
@@ -720,7 +720,7 @@
    ],
    [
     "about.bullet",
-    "One click on the \"Web / LAN access\" tab opens a simple web page served by this app — no app to install on the other devices"
+    "One click on the \"Phone access\" tab opens a simple web page served by this app — no app to install on the other devices"
    ],
    [
     "about.bullet",
@@ -752,7 +752,7 @@
    ],
    [
     "about.bullet",
-    "Last-Result card → View transcript"
+    "Last-Result card → Open transcript"
    ],
    [
     "about.subsection",
@@ -1546,7 +1546,7 @@
   "viewer_and_recent": [
    [
     "askyesno.title",
-    "View transcript"
+    "Open transcript"
    ],
    [
     "askyesno.message",

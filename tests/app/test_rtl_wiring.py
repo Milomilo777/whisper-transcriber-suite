@@ -203,6 +203,8 @@ def test_pack_kw_flips_only_into_a_master_the_pass_has_visited(rtl_app) -> None:
     rtl_layout.mirror_tree(fresh)
     assert rtl_layout.pack_kw(child, side="left", padx=(1, 2)) == {"side": "right", "padx": (2, 1)}
     assert rtl_layout.grid_kw(fresh, column=0, sticky="w")["sticky"] == "e"
+    rtl_app.transcribe_more_options.toggle()  # the link is under "More options"
+    rtl_app.update()
     link = rtl_app.transcribe_accuracy_check_link
     assert link.pack_info()["side"] == "right" and _x(link) < _x(link.master.pack_slaves()[0])
 

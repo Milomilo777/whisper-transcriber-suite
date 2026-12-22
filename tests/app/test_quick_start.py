@@ -775,6 +775,9 @@ def test_first_file_bar_opens_the_saved_result_once(tk_root, monkeypatch, tmp_pa
     fake.nb = ttk.Notebook(tk_root)
     fake.t1 = ttk.Frame(fake.nb)
     fake.nb.add(fake.t1, text="Transcribe")
+    fake.t2 = ttk.Frame(fake.nb)
+    fake.nb.add(fake.t2, text="Queue")
+    fake.nb.select(fake.t2)  # the bar is for the other tabs: Transcribe has its own drop area and result
     fake.nb.pack()
     fake._closing = False
     fake.queue = []
@@ -811,6 +814,12 @@ def test_first_file_bar_opens_the_saved_result_once(tk_root, monkeypatch, tmp_pa
     assert bar.action_button.cget("text") == "Transcribe your first file"
     bar.action_button.invoke()
     fake.browse.assert_called_once_with(start_transcription=True)
+    assert str(fake.nb.select()) == str(fake.t1)
+    app_type._on_tab_changed(fake)
+    assert not bar.visible
+    fake.nb.select(fake.t2)
+    app_type._on_tab_changed(fake)
+    assert bar.visible
 
     transcript = tmp_path / "گفتار (1).srt"
     transcript.write_text("1\n00:00:00,000 --> 00:00:01,000\nسلام\n", encoding="utf-8")

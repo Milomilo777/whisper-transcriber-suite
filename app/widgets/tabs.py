@@ -1827,7 +1827,7 @@ def build_transcribe_tab(app: "App", parent: ttk.Frame) -> None:
         start = kind in ("file", "link") and not box_done and not busy and not failed_here
         _set_style(transcribe_btn, style="Accent.TButton" if start else "TButton")
         opened = getattr(app, "last_result_open_btn", None)
-        if opened is not None and opened.winfo_exists():
+        if isinstance(opened, ttk.Button) and opened.winfo_exists():
             _set_style(opened, style="TButton" if start or failed_here else "Accent.TButton")
         browse_first = not start and not busy and not failed_here and not source and kind != "checking"
         _set_style(browse_btn, style="Accent.TButton" if browse_first else "TButton")

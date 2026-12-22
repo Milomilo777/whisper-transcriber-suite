@@ -39,6 +39,7 @@ def widgets(monkeypatch):
     for name in ("help_icon", "bind_tooltip", "_AutoScrollbar", "fit_progress_column",
                  "section_labelframe"):
         monkeypatch.setattr(tabs, name, Mock())
+    monkeypatch.setattr(tabs.fonts, "font", Mock())
     return ttk
 
 
@@ -62,8 +63,8 @@ def test_queue_rerun_requests_the_model_once(widgets, model_ready, tmp_path, mon
     tabs.build_queue_tab(app, Mock())
     app.queue_action_buttons["rerun"].invoke()
     ready.assert_called_once_with(app)
-    assert [task.file_path for task in app.queue[3:]] == (
-        ["one.wav", "two.wav"] if model_ready else []
+    assert [task.file_path for task in app.queue] == (  # the failed row made room for its new run
+        ["one.wav", "three.wav", "one.wav", "two.wav"] if model_ready else ["one.wav", "two.wav", "three.wav"]
     )
     if model_ready:
         assert app.queue[-1].source_identity is not None
