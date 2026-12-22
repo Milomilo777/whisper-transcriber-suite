@@ -50,7 +50,8 @@ from . import vad_window as _vad_window
 from ._proc import new_session_kwargs
 from .config import effective_word_timestamps, load_config
 from .model_manager import DownloadCancelled, ensure_model
-from .paths import audio_input_guard, bundled_binary, render_filename_template as _render_filename_template
+from .paths import (audio_input_guard, bundled_binary, name_excess,
+                    render_filename_template as _render_filename_template, shorten_stem)
 from .task import TranscriptionTask, task_output_stem
 from .writers import (
     FORMAT_EXTENSIONS,
@@ -2029,8 +2030,10 @@ def _smtv_output_path(base: str, lang: str) -> str:
         label = label.replace(bad, "")
     label = label.strip() or "..."
     # en-dash (U+2013) matches the template title exactly.
-    filename = f"{stem} -Transcription in {label} – Translation in English.docx"
-    return os.path.join(directory, filename) if directory else filename
+    suffix = f" -Transcription in {label} – Translation in English.docx"
+    # A long source name leaves no room for the fixed ending; the ending stays whole.
+    stem = shorten_stem(stem + ".docx", name_excess(stem + suffix)).removesuffix(".docx")
+    return os.path.join(directory, stem + suffix) if directory else stem + suffix
 
 
 class _WrittenOutputs(list[str]):
@@ -2061,7 +2064,7 @@ def _is_output_destination_error(error: BaseException | None) -> bool:
                         errno.ETIMEDOUT}
         # A disconnected Windows share can surface as a generic EINVAL.
         or getattr(error, "winerror", None) in {
-            2, 3, 5, 19, 39, 53, 59, 64, 67, 112, 121, 183, 206, 1201, 1231, 1232, 1236, 2250,
+            2, 3, 5, 19, 39, 53, 59, 64, 67, 112, 121, 123, 183, 206, 1201, 1231, 1232, 1236, 2250,
         }
     )
 
@@ -2362,8 +2365,12 @@ def _write_outputs_impl(
             tagged.add(fmt_name)
         seen_paths.add(key)
 
+    # A source name can be so long that " (1)" or a longer extension no longer
+    # fits. The whole set loses the same characters, so it keeps one stem.
+    cut = 0
+
     def _final_path(fmt_name: str, rendered: str, index: int) -> str:
-        path = _indexed_path(rendered, index)
+        path = _indexed_path(shorten_stem(rendered, cut), index)
         if fmt_name in tagged:
             root, ext = os.path.splitext(path)
             path = f"{root}.{fmt_name}{ext}"
@@ -2454,6 +2461,13 @@ def _write_outputs_impl(
     try:
         index = 0
         while True:
+            cut = 0
+            cut = max((name_excess(_final_path(f, p, index)) for f, p in indexed_planned), default=0)
+            # The chapter file alone never renames the transcripts: a player finds
+            # subtitles by the media's own name.
+            if cut and want_sidecar and json_name is not None:
+                sidecar_path = os.path.splitext(_final_path("json", json_name, index))[0] + ".chapters.json"
+                cut += name_excess(sidecar_path)
             candidates = [_final_path(f, p, index) for f, p in indexed_planned]
             json_path = sidecar_path = ""
             if json_name is not None:

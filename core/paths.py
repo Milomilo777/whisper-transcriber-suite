@@ -310,6 +310,31 @@ def settled_stat(path: str, before: os.stat_result) -> os.stat_result | None:
     return now
 
 
+def name_excess(path: str, limit: int = 255) -> int:
+    """How far the file name of *path* is over what a folder entry can hold.
+
+    Windows counts UTF-16 units, the other systems UTF-8 bytes.
+    """
+    name = os.path.basename(path)
+    size = (len(name.encode("utf-16-le", "surrogatepass")) // 2 if os.name == "nt" else len(os.fsencode(name)))
+    return max(0, size - limit)
+
+
+def shorten_stem(path: str, excess: int) -> str:
+    """Cut *excess* units (see :func:`name_excess`) from the end of the stem, never inside a character."""
+    if excess <= 0:
+        return path
+    folder, name = os.path.split(path)
+    stem, ext = os.path.splitext(name)
+    fits = name_excess(name, 0) - excess
+    while len(stem) > 1 and name_excess(stem + ext, 0) > fits:
+        stem = stem[:-1]
+    # Windows drops a trailing space or dot; a lone joiner or accent start would look broken.
+    while len(stem) > 1 and (stem[-1] in " .\u200c\u200d" or unicodedata.combining(name[len(stem)])):
+        stem = stem[:-1]
+    return os.path.join(folder, stem + ext)
+
+
 def output_claim_path(path: str) -> str:
     """The writer keeps this reservation until the complete set is published."""
     import hashlib
