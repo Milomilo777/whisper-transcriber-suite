@@ -3654,6 +3654,10 @@ class TranscriptionService:
                 self.app.show_last_result(task)
             except Exception:  # noqa: BLE001 - the files are saved already
                 logger.exception("Could not show the last-result card")
+            try:
+                self.app.note_finished_language(task)
+            except Exception:  # noqa: BLE001 - only an offer; the files are saved already
+                logger.exception("Could not offer a model for the detected language")
             if getattr(task, "open_when_done", False):
                 try:
                     self.app.open_sample_result(task, automatic=True)
