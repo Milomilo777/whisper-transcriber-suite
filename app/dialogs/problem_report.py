@@ -8,12 +8,13 @@ from __future__ import annotations
 
 import queue
 import tkinter as tk
+import urllib.error
 import webbrowser
 from tkinter import ttk
 from typing import Any
 
 from app.dpi import place_over
-from app.i18n import _, pgettext
+from app.i18n import N_, _, pgettext, translate
 from app.offline_text import shown_error
 from app.theme import tokens
 from app.widgets.platform import pack_dialog_buttons
@@ -23,6 +24,15 @@ from core._threads import safe_thread
 _POLL_MS = 100
 _GRAB_POLL_MS = 50
 _GRAB_TRIES = 40  # about two seconds
+
+# What core.problem_report raises without a connection, for the extractor.
+_NO_CONNECTION = N_("Could not reach the server. Check the internet connection and try again.")
+
+
+def _failure_text(error: pr.ProblemReportError) -> str:
+    if isinstance(error.__cause__, urllib.error.HTTPError):
+        return _("Could not send the report: {error}", error=f"HTTP {error.__cause__.code}")
+    return translate(shown_error(error))
 
 
 def open_problem_report(parent: tk.Misc, config: dict[str, Any], github_url: str) -> tk.Toplevel:
@@ -99,7 +109,7 @@ def open_problem_report(parent: tk.Misc, config: dict[str, Any], github_url: str
             pr.send(config, message)
             results.put(None)
         except pr.ProblemReportError as e:
-            results.put(shown_error(e))
+            results.put(_failure_text(e))
         except Exception as e:  # noqa: BLE001 - any failure is shown, never raised into Tk
             results.put(_("Could not send the report: {error}", error=e))
 
