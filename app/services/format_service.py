@@ -29,7 +29,6 @@ from app.domain.cookies import (
     usable_cookie_value,
 )
 from core import distribution, offline, yt_dlp_update
-from core._proc import new_session_kwargs
 from core.integrations import smtv as smtv_mod
 from core.js_runtime import (
     mentions_missing_js_runtime,
@@ -46,6 +45,7 @@ logger = logging.getLogger(__name__)
 # can carry that are not a real caption track (e.g. a live stream's chat
 # replay) -- excluded so they never look like an available caption language.
 _NON_LANGUAGE_CAPTION_KEYS = frozenset({"live_chat"})
+_LOOKUP_TIMEOUT_S = 120.0
 _NO_LANGUAGE = frozenset({"", "und", "mul", "mis", "zxx", "none", "unknown"})
 
 
@@ -281,7 +281,9 @@ class FormatService:
                 "--",
                 url,
             ]
-            return subprocess.run(
+            # The whole tree ends at the limit: the onefile yt-dlp runs as a child of its loader
+            # and would keep the lookup (and the pipes) open.
+            return yt_dlp_update.run_killing_tree(
                 cmd,
                 cwd=os.path.dirname(os.path.abspath(self.app.entry_file)),
                 stdin=subprocess.DEVNULL,
@@ -291,10 +293,9 @@ class FormatService:
                 errors="replace",
                 # One probe took ~30 s on a macOS 10.15 machine (onefile
                 # yt-dlp unpacking + Deno solving YouTube's challenge).
-                timeout=120,
-                # No console window: from the windowed app every lookup popped a
-                # black yt-dlp window over it (click-through test, 2026-10-21).
-                **new_session_kwargs(),
+                # The runner opens no console window: from the windowed app every lookup popped
+                # a black yt-dlp window over it (click-through test, 2026-10-21).
+                timeout=_LOOKUP_TIMEOUT_S,
             )
 
         def run() -> None:

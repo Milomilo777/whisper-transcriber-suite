@@ -63,8 +63,8 @@ def test_yt_dlp_version_is_read_once_per_binary(tmp_path, monkeypatch):
         returncode = 0
         stdout = "2026.08.19\n"
 
-    import subprocess
-    monkeypatch.setattr(subprocess, "run", lambda *a, **k: calls.append(a) or _Res())
+    from core import yt_dlp_update
+    monkeypatch.setattr(yt_dlp_update, "run_killing_tree", lambda *a, **k: calls.append(a) or _Res())
     js._yt_dlp_version_cache.clear()
     assert js.yt_dlp_version(str(exe)) == (2026, 8, 19)
     assert js.yt_dlp_version(str(exe)) == (2026, 8, 19)

@@ -665,24 +665,41 @@ def run_killing_tree(
     child lived on: it could still swap the binary in after "timed out" was
     reported, and its ``_MEI*`` temp folder leaked. Raises
     ``subprocess.TimeoutExpired`` like ``subprocess.run``.
+
+    A process that left the tree can still hold the output pipes. It is not waited
+    for: the call ends within a few seconds after ``timeout`` in every case.
     """
     if capture_output:
         kwargs["stdout"] = subprocess.PIPE
         kwargs["stderr"] = subprocess.PIPE
     # Never the caller's stdin (a worker's command pipe) unless the caller says so.
     kwargs.setdefault("stdin", subprocess.DEVNULL)
-    with subprocess.Popen(cmd, **{**new_session_kwargs(), **kwargs}) as proc:
-        try:
-            out, err = proc.communicate(timeout=timeout)
-        except subprocess.TimeoutExpired:
+    # Not "with Popen(...)": its exit closes the pipes, which blocks while another process holds them.
+    proc = subprocess.Popen(cmd, **{**new_session_kwargs(), **kwargs})
+    try:
+        out, err = proc.communicate(timeout=timeout)
+    except subprocess.TimeoutExpired:
+        _end_tree(proc)
+        _drain(proc)
+        raise
+    except BaseException:
+        if proc.poll() is None:
             _end_tree(proc)
-            proc.communicate()  # reap it and close the pipes
-            raise
-        except BaseException:
-            if proc.poll() is None:
-                _end_tree(proc)
-            raise
+        _drain(proc)
+        raise
     return subprocess.CompletedProcess(cmd, proc.returncode, out, err)
+
+
+def _drain(proc: subprocess.Popen[Any]) -> None:
+    """Reap an ended process and close its pipes, unless a survivor keeps them open."""
+    try:
+        proc.communicate(timeout=5.0)
+    except (subprocess.TimeoutExpired, OSError, ValueError):
+        logger.debug("an ended process left its output pipes open", exc_info=True)
+        if os.name != "nt":  # on Windows Popen's reader threads own them and close them at the end
+            for pipe in (proc.stdout, proc.stderr):
+                if pipe is not None:
+                    pipe.close()
 
 
 def _end_tree(proc: subprocess.Popen[Any]) -> None:

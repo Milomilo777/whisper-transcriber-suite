@@ -127,7 +127,6 @@ class _LookupApp(_FakeApp):
 
 def _run_lookup(monkeypatch, app, results):
     """Run lookup_formats synchronously with scripted yt-dlp results."""
-    import subprocess
     import types
 
     import app.services.format_service as fs
@@ -139,7 +138,7 @@ def _run_lookup(monkeypatch, app, results):
         rc, out, err = results[len(calls) - 1]
         return types.SimpleNamespace(returncode=rc, stdout=out, stderr=err)
 
-    monkeypatch.setattr(subprocess, "run", fake_run)
+    monkeypatch.setattr(fs.yt_dlp_update, "run_killing_tree", fake_run)
     # The scripted results are the lookup's own yt-dlp runs. A Deno in the
     # user cache would add a "yt-dlp --version" probe first (unless an
     # earlier test cached that version), shifting every result by one.
@@ -214,20 +213,22 @@ def test_login_wall_with_unreadable_cookies_says_can_no_longer_be_read(monkeypat
 def test_lookup_opens_no_console_window(monkeypatch):
     """From the windowed app every lookup popped a black yt-dlp console window
     (click-through test, 2026-10-21): the probe runs with the no-window flags."""
-    import subprocess
-    import types
-
     import app.services.format_service as fs
     import core._threads as threads
     from core._proc import new_session_kwargs
 
     seen: list[dict] = []
 
-    def fake_run(_cmd, **kw):
-        seen.append(kw)
-        return types.SimpleNamespace(returncode=0, stdout="{}", stderr="")
+    class _Proc:
+        returncode = 0
 
-    monkeypatch.setattr(subprocess, "run", fake_run)
+        def __init__(self, _cmd, **kw):
+            seen.append(kw)
+
+        def communicate(self, timeout=None):
+            return "{}", ""
+
+    monkeypatch.setattr(fs.yt_dlp_update.subprocess, "Popen", _Proc)
     monkeypatch.setattr(fs, "yt_dlp_js_args", lambda _path=None: [])
     monkeypatch.setattr(threads, "safe_thread", lambda fn, name="": fn())
     monkeypatch.setattr(fs.smtv_mod, "parse_episode_id", lambda _u: None)
@@ -291,12 +292,12 @@ class _ReadyApp(_LookupApp):
 
 
 def test_plain_words_are_not_looked_up(monkeypatch):
-    import subprocess
+    import app.services.format_service as fs
 
     def no_run(*_a, **_k):
         raise AssertionError("yt-dlp must not run for plain words")
 
-    monkeypatch.setattr(subprocess, "run", no_run)
+    monkeypatch.setattr(fs.yt_dlp_update, "run_killing_tree", no_run)
     app = _ReadyApp("hello world")
     FormatService(app).lookup_formats()  # type: ignore[arg-type]
     assert app.format_status_var.get().startswith("That is not a video link.")
