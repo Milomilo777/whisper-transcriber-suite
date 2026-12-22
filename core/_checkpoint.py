@@ -112,6 +112,11 @@ _CONFIG_FINGERPRINT_KEYS: tuple[str, ...] = (
     "word_timestamps",
 )
 
+# Where and how fast the same model runs. The words can differ by a trifle, as they already do
+# when a run falls back from the GPU to the CPU by itself, but not enough to throw away hours of
+# work: a person who resumes on the CPU after a GPU failure keeps the saved part.
+_SPEED_KEYS = frozenset({"batch_size", "compute_type", "device"})
+
 # Keys a fresh profile's config does not store while a run fills them in for its own
 # duration (core.transcriber._RUNTIME_OVERRIDE_DEFAULTS). Like the VAD window below, such a
 # key joins the hash only when it is not the default: absent and default hash alike, or a
@@ -317,7 +322,8 @@ def _repair_lock(folder: Path):
 
 
 def config_fingerprint(
-    cfg: dict[str, Any], whisper_task: str = "transcribe", *, _keep_defaults: bool = False,
+    cfg: dict[str, Any], whisper_task: str = "transcribe", *,
+    _speed_keys: bool = False, _keep_defaults: bool = False,
 ) -> str:
     """Stable sha1 over the transcription-affecting config keys.
 
@@ -330,9 +336,13 @@ def config_fingerprint(
     ``whisper_task`` joins the hash only for ``"translate"``, so the
     fingerprint of a normal transcription (and every checkpoint written
     before the translate option existed) stays unchanged.
+
+    The underscored options spell the hash as earlier builds did.
     """
     extracted: dict[str, Any] = {}
     for key in _CONFIG_FINGERPRINT_KEYS:
+        if key in _SPEED_KEYS and not _speed_keys:
+            continue
         if key in cfg and (_keep_defaults or cfg[key] != _FINGERPRINT_DEFAULTS.get(key, _UNSET)):
             extracted[key] = cfg[key]
     if whisper_task == "translate":
@@ -353,14 +363,17 @@ def config_fingerprint(
 
 
 def accepted_fingerprints(cfg: dict[str, Any], whisper_task: str = "transcribe") -> tuple[str, ...]:
-    """Fingerprints a resume accepts for ``cfg``: today's and the earlier spelling.
+    """Fingerprints a resume accepts for ``cfg``: today's and the earlier spellings.
 
-    Builds before the default-omitting rule hashed an explicit ``alignment: "none"`` (a run
-    fills it in); a partial they wrote must stay resumable.
+    Up to 2.6 the device settings were hashed too, and builds before the default-omitting rule
+    also hashed an explicit ``alignment: "none"`` (a run fills it in). A partial they wrote
+    must stay resumable.
     """
-    current = config_fingerprint(cfg, whisper_task)
-    earlier = config_fingerprint(cfg, whisper_task, _keep_defaults=True)
-    return (current,) if earlier == current else (current, earlier)
+    return tuple(dict.fromkeys((
+        config_fingerprint(cfg, whisper_task),
+        config_fingerprint(cfg, whisper_task, _speed_keys=True),
+        config_fingerprint(cfg, whisper_task, _speed_keys=True, _keep_defaults=True),
+    )))
 
 
 def config_for_resume(
