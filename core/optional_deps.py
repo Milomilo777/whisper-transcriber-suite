@@ -966,7 +966,7 @@ def _install_impl(
         parent = os.path.dirname(final_target) or None
         staging = tempfile.mkdtemp(prefix="pylibs-stage-", dir=parent)
         cmd = [
-            *python_command(), "-m", "pip", "install",
+            *_proc.python_command(), "-m", "pip", "install",
             # No stdin: a private-index login prompt fails cleanly instead of EOFError.
             "--no-input",
             "--target", staging, "--upgrade",
