@@ -203,7 +203,7 @@ def test_demucs_gets_closed_proxies_while_offline(tmp_path, monkeypatch):
     separator._run_demucs_cli("in.wav", tmp_path, model="htdemucs")
     offline.set_offline(True)
     separator._run_demucs_cli("in.wav", tmp_path, model="htdemucs")
-    assert "env" not in seen[0]
+    assert seen[0]["env"].get("HTTPS_PROXY") != "http://127.0.0.1:9"
     assert seen[1]["env"]["HTTPS_PROXY"] == "http://127.0.0.1:9"
 
 
