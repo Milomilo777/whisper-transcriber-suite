@@ -41,6 +41,7 @@ ACCENT_BUTTON_PRESSED_TEXT = "#000000"
 ROW_ACTIVE = "#fffacd"   # karaoke highlight
 ROW_SUSPECT = "#ffe0e0"
 ROW_WARN = "#ffe6b3"
+ROW_SELECTED = "#cfe3f6"  # selected line of the transcript list (text: the theme's own)
 
 # ------------------------------------------------------------------- tooltips
 TOOLTIP_BG = "#ffffe0"
@@ -139,8 +140,9 @@ DARK_VARIANTS = {
     ROW_ACTIVE: "#4a4520",
     ROW_SUSPECT: "#5a2a2a",
     ROW_WARN: "#523d16",
+    ROW_SELECTED: "#2b4a68",
 }
-ROW_TINTS = (ROW_ACTIVE, ROW_SUSPECT, ROW_WARN)
+ROW_TINTS = (ROW_ACTIVE, ROW_SUSPECT, ROW_WARN, ROW_SELECTED)
 LIGHT_VARIANTS = {dark: light for light, dark in DARK_VARIANTS.items()}
 
 _theme = "light"

@@ -1283,7 +1283,11 @@ class TranscriptViewer(tk.Toplevel):
         body.add(left, weight=3)
 
         cols = ("time", "speaker", "text")
-        self.tree = ttk.Treeview(left, columns=cols, show="headings")
+        # sv_ttk's selected row is nearly the list's own colour on the dark theme, and its text
+        # colour would replace the confidence colour: an empty map leaves the row's own.
+        ttk.Style(self).map("Transcript.Treeview", foreground=[],
+                            background=[("selected", tokens.themed(tokens.ROW_SELECTED))])
+        self.tree = ttk.Treeview(left, columns=cols, show="headings", style="Transcript.Treeview")
         self.tree.heading("time", text=pgettext("column", "Time"))
         self.tree.heading("speaker", text=pgettext("column", "Speaker"))
         self.tree.heading("text", text=pgettext("column", "Segment"))
@@ -4714,7 +4718,8 @@ class EditCueDialog(simpledialog.Dialog):
         super().__init__(viewer, title=_("Edit cue text"))
 
     def body(self, master: tk.Misc) -> tk.Text:
-        self.text = tk.Text(master, wrap="word", width=52, height=7, undo=True, maxundo=32)
+        self.text = tk.Text(master, wrap="word", width=64, height=10, undo=True, maxundo=32)
+        script_fonts.use_text_font(self.text)
         self.text.pack(fill="both", expand=True, padx=8, pady=8)
         self.text.insert("1.0", self.initial_text)
         self.text.edit_reset()
