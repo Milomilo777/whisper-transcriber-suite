@@ -11,6 +11,8 @@ checkpoint for a clipped run.
 """
 from __future__ import annotations
 
+import wave
+
 import pytest
 
 from core import transcriber
@@ -120,10 +122,11 @@ def test_alt_backend_clip_start_beyond_eof_raises(monkeypatch, tmp_path):
         transcriber, "_get_alt_backend", lambda name, status_cb=None: backend
     )
     monkeypatch.setattr(transcriber, "get_duration", lambda p: 60.0)
-    monkeypatch.setattr(
-        transcriber, "_slice_audio_from",
-        lambda *a, **k: pytest.fail("must not slice past the media end"),
-    )
+    # The announced length can be wrong, so the empty slice decides.
+    empty = tmp_path / "empty.wav"
+    with wave.open(str(empty), "wb") as audio:
+        audio.setparams((1, 2, 16000, 0, "NONE", ""))
+    monkeypatch.setattr(transcriber, "_slice_audio_from", lambda *a, **k: str(empty))
 
     task = TranscriptionTask(str(tmp_path / "movie.mp4"))
     task.clip_start = 120.0

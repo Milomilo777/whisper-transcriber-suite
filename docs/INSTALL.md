@@ -361,7 +361,8 @@ This needs **Python**, installable from https://python.org (tick "Add to PATH" d
   huggingface.co resumes a partial file when the server accepts the requested byte range.
   If the file fails verification, the app may download it again from the beginning.
 - A model folder without `model.bin` is an unfinished download, not a model; the app offers to
-  download it again.
+  download it again. The same offer comes for a small model file that is empty or cut off (for
+  example `tokenizer.json`); for models in the bundled manifest only that file is downloaded.
 - The error box says why it failed. "Not enough free disk space" names the space needed: free it
   or choose another folder in **Advanced settings → Model & engine → More options → Model folder**. "Could not reach huggingface.co"
   means the computer is offline or the site is blocked on that network (check the proxy or VPN).

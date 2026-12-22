@@ -10,6 +10,7 @@ from __future__ import annotations
 from pathlib import Path
 import sys
 import types
+import wave
 from typing import Any, NamedTuple
 
 import pytest
@@ -158,11 +159,11 @@ def test_timerange_start_beyond_eof_raises(transcriber, monkeypatch, tmp_path):
     from core.task import TranscriptionTask
 
     audio = tmp_path / "src.wav"; audio.write_bytes(b"\0" * 16)
-    _stub_engine(t, monkeypatch, tmp_path / "slice.wav", [])
-    monkeypatch.setattr(
-        t, "_slice_audio_from",
-        lambda *a, **k: pytest.fail("must not slice at/after EOF"),
-    )
+    # The announced length can be wrong, so the empty slice decides.
+    empty = tmp_path / "slice.wav"
+    with wave.open(str(empty), "wb") as slice_file:
+        slice_file.setparams((1, 2, 16000, 0, "NONE", ""))
+    _stub_engine(t, monkeypatch, empty, [])
 
     task = TranscriptionTask(str(audio))
     task.clip_start = 5000.0

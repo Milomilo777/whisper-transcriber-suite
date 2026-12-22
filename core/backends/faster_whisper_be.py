@@ -705,15 +705,17 @@ class FasterWhisperBackend(Backend):
             self._decode_batch_size = options["batch_size"] = max(1, int(options["batch_size"]) // 2)
             message = f"CUDA ran out of memory; retrying the remaining audio with batch size {self._decode_batch_size}."
         else:
-            target = "cuda" if oom and self._compute_type not in ("int8", "int8_float16") else "cpu"
-            compute = "int8_float16" if target == "cuda" else "int8"
+            from ..hardware import smaller_cuda_type
+
+            smaller = smaller_cuda_type(self._compute_type) if oom else ""
+            target, compute = ("cuda", smaller) if smaller else ("cpu", "int8")
             self._device, self._compute_type, self._downgraded = target, compute, True
             self._ready = False
             self._pipeline = self._model = None
             gc.collect()
             try:
                 self._model = WhisperModel(self._model_path, device=target, compute_type=compute)
-            except RuntimeError:
+            except (RuntimeError, ValueError):  # ValueError: the card does not support the type
                 if target != "cuda":
                     raise
                 target, compute = "cpu", "int8"

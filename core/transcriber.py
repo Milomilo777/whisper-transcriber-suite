@@ -516,8 +516,10 @@ def _whisper_runner(
             task._telemetry_recovery = "cuda_batch_reduced"
             log(f"CUDA ran out of memory; retrying the remaining audio with batch size {_CUDA_BATCH_SIZE}.", log_cb)
             return
-        target = "cuda" if oom and compute_type not in ("int8", "int8_float16") else "cpu"
-        compute = "int8_float16" if target == "cuda" else "int8"
+        from .hardware import smaller_cuda_type
+
+        smaller = smaller_cuda_type(compute_type) if oom else ""
+        target, compute = ("cuda", smaller) if smaller else ("cpu", "int8")
         task._telemetry_recovery = "cpu_fallback" if target == "cpu" else "cuda_compute_reduced"
         device, compute_type, _DEVICE_DOWNGRADED = target, compute, True
         path = slot.folder if slot is not None else str(config["model_path"])
@@ -529,7 +531,7 @@ def _whisper_runner(
         model = None
         try:
             model = WhisperModel(path, device=target, compute_type=compute)
-        except RuntimeError:
+        except (RuntimeError, ValueError):  # ValueError: the card does not support the type
             if target != "cuda":
                 raise
             target, compute = "cpu", "int8"
@@ -632,13 +634,17 @@ def load_existing_model(status_cb: Callable[[str], None] | None = None) -> bool:
             status_cb(MODEL_ERROR)
         return False
 
-    from .hub import model_weights_present
+    from .hub import damaged_model_files, model_weights_present
     if not model_weights_present(model_path):
         # A killed download leaves the folder without its weights;
         # faster-whisper would only say "Unable to open file 'model.bin'".
+        damaged = ", ".join(damaged_model_files(model_path))
         MODEL_ERROR = (
+            f"The model in {model_path} is damaged ({damaged} cannot be read). Download the model "
+            if damaged else
             f"The model in {model_path} is incomplete (model.bin is missing "
             "or empty): its download did not finish. Download the model "
+        ) + (
             "again (start a transcription, or pick the model in Advanced "
             "settings)."
         )
@@ -1039,8 +1045,21 @@ def _pcm_duration(path: str, *, include_empty: bool = False) -> float | None:
             if len(source.readframes(1)) != width:
                 return None  # A declared duration is not proof of complete samples.
             return _positive_duration(frames / source.getframerate())
-    except (OSError, EOFError, ValueError, wave.Error):
+    except (OSError, EOFError, ValueError, RuntimeError, wave.Error):  # RuntimeError: a length of 0xFFFFFFFF
         return None
+
+
+def _report_damage(path: str, log_cb: Callable[[str], None] | None, announced: float = 0.0) -> None:
+    """Name what the decoder could not read; ``announced`` is the length in the file's header."""
+    found = _speech_collect.decoding_of(path)
+    if found is None:
+        return
+    if found.damaged:
+        log(f"WARN: {found.damaged} damaged audio packet(s) skipped; the rest of the file was read.", log_cb)
+    # Only a line in the log: some headers hold an estimate, and the picture may outlast the sound.
+    if announced - found.seconds > max(5.0, announced * 0.02):
+        says, ends = (f"{int(s // 3600)}:{int(s // 60 % 60):02d}:{int(s % 60):02d}" for s in (announced, found.seconds))
+        log(f"WARN: the file says it is {says} long, but its sound ends at {ends}.", log_cb)
 
 
 def _remember_audio_end(
@@ -1493,7 +1512,7 @@ def _rescue_collapsed(
 
         def read_window(start: float, end: float) -> Any:
             check_input()
-            audio = _decode_window(audio_path, start, end)
+            audio = _decode_window(media_audio.cut_source(audio_path), start, end)
             check_input()
             return audio
 
@@ -1620,6 +1639,17 @@ def _offset_segments(segments_data: list[dict[str, Any]], offset: float) -> None
                     w["end"] = float(w.get("end", 0.0)) + offset
                 except (TypeError, ValueError):
                     continue
+
+
+def _move_to_media_timeline(data: dict[str, Any], delay: float) -> None:
+    """Shift a checkpoint whose times count from the first sound of a late track."""
+    segments = data.get("segments")
+    if isinstance(segments, list):
+        _offset_segments([segment for segment in segments if isinstance(segment, dict)], delay)
+    for key in ("last_end_time", "audio_end"):
+        moved = _positive_duration(data.get(key))
+        if moved is not None:
+            data[key] = moved + delay
 
 
 def _current_backend_and_model() -> tuple[str, str]:
@@ -1833,11 +1863,13 @@ def _checkpoint_track_problem(task: TranscriptionTask, data: dict[str, Any]) -> 
     return ""
 
 
-def _choose_default_track(task: TranscriptionTask) -> None:
+def _choose_default_track(task: TranscriptionTask, log_cb: Callable[[str], None] | None) -> None:
     if getattr(task, "audio_track", None) is None and not getattr(task, "repair_name", None):
-        tracks = media_audio.probe_audio_tracks(task.file_path)
-        if len(tracks) > 1:
-            task.audio_track = media_audio.default_audio_track(tracks)
+        try:
+            task.audio_track = media_audio.track_to_decode(task.file_path)
+        except (OSError, ValueError, subprocess.SubprocessError) as error:
+            logger.warning("Could not read the audio tracks: %s", type(error).__name__)
+            log("WARN: could not read the audio tracks of this file; using the first one.", log_cb)
 
 
 def _audio_input(task: TranscriptionTask) -> str:
@@ -1877,6 +1909,7 @@ def _prepare_task_input(task: TranscriptionTask, stack: ExitStack) -> bool:
     from core.paths import track_audio_readers
 
     track_audio_readers(stack)
+    stack.callback(media_audio.drop_decoded_copies)
 
     def ready() -> bool:
         # Optional post-processing reopens this file, even when the decoder
@@ -1899,12 +1932,29 @@ def _prepare_task_input(task: TranscriptionTask, stack: ExitStack) -> bool:
         return ready()
     ordinal = getattr(task, "audio_track", None)
     if ordinal is None:
-        return ready()
+        if not task._audio_delay:
+            delay = media_audio.audio_delay(task.file_path)
+            if delay is None:
+                logger.warning("The start time of the audio track is unknown; assuming it starts with the media")
+            elif delay >= media_audio.AUDIO_DELAY_MIN:
+                task._audio_delay = delay
+        if not task._audio_delay:
+            return ready()
+        # The copy begins with silence, so every later step counts from the start
+        # of the media. No track is recorded: players need no selection here.
+        ordinal = 0
     _clue_phase(task, "worker.prepare")
     try:
-        path = media_audio.prepare_audio_track(
-            task.file_path, ordinal, _checkpoint.scratch_dir(), lambda: task.cancelled,
-        )
+        try:
+            path = media_audio.prepare_audio_track(
+                task.file_path, ordinal, _checkpoint.scratch_dir(), lambda: task.cancelled,
+            )
+        except media_audio.AudioPreparationError as exc:
+            # The decoder reads past damaged packets of an ordinary file too.
+            logger.warning("Damaged audio; preparing it without the bad packets: %s", exc)
+            path = media_audio.prepare_audio_track(
+                task.file_path, ordinal, _checkpoint.scratch_dir(), lambda: task.cancelled, tolerant=True,
+            )
     except media_audio.AudioPreparationCancelled:
         return False
     task._telemetry_input_origin = "slice"  # the chosen audio track, extracted to a temporary file
@@ -1969,6 +2019,8 @@ def _write_periodic_checkpoint(
             languages=list(mixed_language_pair(task) or ()) or None,
             word_timestamps=effective_word_timestamps(config),
             audio_end=getattr(task, "_audio_end", None),
+            audio_delay=getattr(task, "_audio_delay", 0.0),
+            timeline="decoder" if _speech_collect.has_own_clock(_audio_input(task)) else "media",
             audio_track=getattr(task, "audio_track", None),
             repair_name=getattr(task, "repair_name", None),
             repair_identity=getattr(task, "repair_identity", None),
@@ -2306,7 +2358,7 @@ def _write_outputs(
 
 def _keep_output_recovery(
     source: str, segments: list[dict[str, Any]], language: str,
-    chapters: list[dict[str, Any]] | None, reason: str,
+    chapters: list[dict[str, Any]] | None, reason: str, run: dict[str, Any] | None = None,
 ) -> str:
     """Save an independently named JSON transcript; never rotate or remove it."""
     import json
@@ -2317,7 +2369,8 @@ def _keep_output_recovery(
     folder.mkdir(parents=True, exist_ok=True, mode=0o700)
     target = folder / f"output-{uuid.uuid4().hex}.output-recovery.json"
     payload = json.dumps({"source_path": source, "segments": segments,
-                          "language": language, "chapters": chapters or [], "reason": reason},
+                          "language": language, "chapters": chapters or [], "reason": reason,
+                          **({"run": run} if run else {})},
                          ensure_ascii=True).encode("utf-8")
     kept = _publish_new_output(str(target), payload)
     # The general publisher tolerates unsupported fsync, but this final check
@@ -2328,6 +2381,51 @@ def _keep_output_recovery(
             raise OSError("Completed transcript recovery could not be verified")
         _checkpoint._strict_sync(stream)
     return kept
+
+
+def _keep_finished_text(
+    task: TranscriptionTask, segments: list[dict[str, Any]], language: str,
+    log_cb: Callable[[str], None] | None,
+) -> None:
+    """Copy recognised text that no checkpoint holds, until its files are written.
+
+    A checkpoint is keyed to the whole file, so a time range never writes one;
+    a whole-file save can fail. The post steps run native code for minutes.
+    """
+    task._finished_copy = ""
+    if not segments or (_clip_timestamps_arg(task) is None and not task.checkpoint_failures):
+        return
+    try:
+        source = _source_before_processing(task)
+        backend, model_name = _current_backend_and_model()
+        run = {"clip_start": getattr(task, "clip_start", None), "clip_end": getattr(task, "clip_end", None),
+               "source_size": getattr(source, "st_size", None), "source_mtime": getattr(source, "st_mtime", None),
+               "audio_track": getattr(task, "audio_track", None), "backend": backend, "model": model_name,
+               "whisper_task": _translate.normalise_task(getattr(task, "whisper_task", None))}
+        task._finished_copy = _keep_output_recovery(
+            task.file_path, segments, language, None, "The output files were not written yet.", run)
+    except Exception as e:  # noqa: BLE001 - the outputs can still be written
+        logger.warning("Could not keep the finished text: %s", e)
+        log(f"WARN: could not keep a copy of the finished text: {e}", log_cb)
+    else:
+        log(f"Recognised text kept until the files are written: {task._finished_copy}", log_cb)
+
+
+def _drop_finished_text(task: TranscriptionTask) -> None:
+    """The text now has another durable home (its files or a checkpoint)."""
+    if task._finished_copy:
+        _remove_quietly(task._finished_copy)
+        task._finished_copy = ""
+
+
+def _keep_cancelled_clip(
+    task: TranscriptionTask, segments: list[dict[str, Any]], language: str,
+    log_cb: Callable[[str], None] | None,
+) -> None:
+    """A cancel after the last word of a time range: leave the text as a subtitle file."""
+    _save_partial_subtitles(task, segments, log_cb, language)
+    if task.output_paths:
+        _drop_finished_text(task)
 
 
 def _output_claim_path(path: str) -> str:
@@ -3154,7 +3252,7 @@ def transcribe_with_language_model(
     # later resume could splice general-model segments onto this transcript.
     _LM_RUNNER.slot = _LmSlot(backend="nvidia_asr", model_id=model_id)
     try:
-        _choose_default_track(task)
+        _choose_default_track(task, log_cb)
         _protect_existing_checkpoint(task, log_cb)
         _note_run_identity(task)
         with _runtime_overrides_scope(task), ExitStack() as media:
@@ -4387,10 +4485,11 @@ def transcribe(
     # An earlier run's checkpoint of other media is kept aside first; then
     # remember which media this run starts on, so a later stat blip cannot
     # blank the identity stored in its checkpoints.
-    _choose_default_track(task)
+    _choose_default_track(task, log_cb)
     _protect_existing_checkpoint(task, log_cb)
     _note_run_identity(task)
     task._audio_end = None
+    task._audio_delay = 0.0
     # Wrap the per-file work in ``_runtime_overrides_scope`` so any
     # ``.whisperproject.json`` mutation of the module-level ``config``
     # is reverted before the next file runs (audit P0-6). The scope
@@ -4517,26 +4616,24 @@ def transcribe(
         _ts_offset = 0.0
         _clip_slice_path = ""
         if clip is not None:
-            # Guard: a start at/after the media duration would slice nothing —
-            # surface a clear error instead of silently writing an empty output.
-            if duration and _clip_start_s >= float(duration):
-                raise RuntimeError(
-                    f"Time range start ({_clip_start_s:.0f}s) is at or beyond "
-                    f"the media length ({float(duration):.0f}s) — nothing to "
-                    "transcribe. Pick an earlier start."
-                )
             _clip_end_arg = (
                 float(_clip_end_v)
                 if (_clip_end_v and float(_clip_end_v) > _clip_start_s)
                 else None
             )
-            _clip_slice_path = _slice_audio_from(
-                audio_path, _clip_start_s, _checkpoint.scratch_dir(),
-                end_seconds=_clip_end_arg,
-            )
+            _clip_slice_path = _cut_time_range(
+                audio_path, _clip_start_s, _checkpoint.scratch_dir(), _clip_end_arg)
             _note_input_origin(task, audio_path, _clip_slice_path, "slice")
             audio_path = _clip_slice_path
             _ts_offset = _clip_start_s
+            if duration and _clip_start_s >= duration:
+                progress_span = _range_after_end(_clip_slice_path, _clip_start_s, duration)
+                duration = _clip_start_s + progress_span
+            elif _pcm_duration(_clip_slice_path, include_empty=True) == 0:
+                # The file ends before its announced length.
+                _remove_quietly(_clip_slice_path)
+                raise RuntimeError(
+                    "The selected time range contains no audio — nothing to transcribe. Pick an earlier start.")
 
         # Adaptive denoise, after any clip slice so a time range only pays
         # for the span it actually transcribes. A clipped run denoises the
@@ -4597,6 +4694,7 @@ def transcribe(
                 return
             raise
         _clue_phase(task, "worker.segments")
+        _report_damage(audio_path, log_cb, duration if clip is None else 0.0)
         _remember_audio_end(task, audio_path, info, offset=_ts_offset)
         audio_end = task._audio_end
         if audio_end is not None:
@@ -4695,6 +4793,10 @@ def transcribe(
                     log_cb,
                     transcription_completed=transcript_complete,
                 )
+                if not task.checkpoint_failures:
+                    _drop_finished_text(task)
+            elif transcript_complete:
+                _keep_cancelled_clip(task, segments_data, detected_lang_so_far, log_cb)
             log("Task cancelled", log_cb)
             return True
 
@@ -4783,6 +4885,8 @@ def transcribe(
                     lang_prob_so_far,
                     log_cb,
                 )
+            elif not task.cancelled:
+                _keep_finished_text(task, segments_data, detected_lang_so_far, log_cb)
             raise
         finally:
             # The iterator may perform the real decode during iteration, so
@@ -4813,6 +4917,8 @@ def transcribe(
                 lang_code, lang_prob,
                 log_cb, transcription_completed=True,
             )
+        transcript_complete = bool(segments_data)
+        _keep_finished_text(task, segments_data, lang_code, log_cb)
 
         _clue_phase(task, "worker.postprocess")
         # Speaker diarization (opt-in) + word-level alignment (opt-in).
@@ -4856,6 +4962,7 @@ def transcribe(
         # wipe an unrelated partial from a cancelled whole-file job.
         if clip is None:
             _clear_finished_checkpoint(task)
+        _drop_finished_text(task)
 
         progress.finish()
 
@@ -4926,27 +5033,16 @@ def _transcribe_via_alt_backend(
     _clip_end_v = getattr(task, "clip_end", None)
     clip_end_s = float(_clip_end_v) if _clip_end_v else 0.0
     is_clipped = clip_start_s > 0.0 or clip_end_s > 0.0
-    # Same guard as the faster-whisper path: a start at/after the media
-    # duration would slice an empty temp WAV, and the backend would then
-    # "succeed" with zero segments and write empty output files. Fail
-    # loudly instead (duration is still the SOURCE's — it is remapped to
-    # the slice just below).
-    if is_clipped and duration and clip_start_s >= float(duration):
-        raise RuntimeError(
-            f"Time range start ({clip_start_s:.0f}s) is at or beyond "
-            f"the media length ({float(duration):.0f}s) — nothing to "
-            "transcribe. Pick an earlier start."
-        )
+    # What a paid engine may plan for: the slice of an open range can hold more
+    # than the file announced (the backend sends only a small rest unasked).
+    announced = duration - clip_start_s if is_clipped and not clip_end_s else 0.0
     transcribe_path = audio_path
     slice_to_clean: str | None = None
     if is_clipped:
         try:
-            slice_to_clean = _slice_audio_from(
-                audio_path,
-                clip_start_s,
-                _checkpoint.scratch_dir(),
-                end_seconds=(clip_end_s if clip_end_s > clip_start_s else None),
-            )
+            slice_to_clean = _cut_time_range(
+                audio_path, clip_start_s, _checkpoint.scratch_dir(),
+                clip_end_s if clip_end_s > clip_start_s else None)
         except RuntimeError as e:
             raise RuntimeError(
                 f"Could not extract the selected time range for the "
@@ -4954,6 +5050,10 @@ def _transcribe_via_alt_backend(
             ) from e
         _note_input_origin(task, transcribe_path, slice_to_clean, "slice")
         transcribe_path = slice_to_clean
+        # Same guard as the faster-whisper path. Checked on the slice: the
+        # announced length can be shorter than the recording.
+        if duration and clip_start_s >= duration:
+            _range_after_end(slice_to_clean, clip_start_s, duration)
         # Seeking past EOF can produce a valid WAV containing no frames
         # even when the source probe gave no warning. A zero duration
         # normally asks a cloud backend to plan an unknown-length job.
@@ -4985,6 +5085,9 @@ def _transcribe_via_alt_backend(
         # The backend chunk plan, speed and local usage all need the same
         # span, even if the requested end was well beyond the last frame.
         duration = max(0.0, task._audio_end - clip_start_s)
+    planned = duration
+    if backend_name in ("cloud_stt", "google_cloud_stt") and 0 < announced < duration:
+        planned = announced
 
     from .backends.base import PartialResultError
     from .backends.cloud_stt import fit_to_audio
@@ -5034,7 +5137,7 @@ def _transcribe_via_alt_backend(
                 log_cb=log_cb,
                 cancelled=lambda: bool(task.cancelled),
                 paused=_paused_for_backend,
-                duration=duration,
+                duration=planned,
             )
         except PartialResultError as partial:
             # A paid cloud run died after some chunks. Cloud engines cannot
@@ -5052,6 +5155,7 @@ def _transcribe_via_alt_backend(
             else:
                 task.output_paths = _WrittenOutputs()
             raise
+        _report_damage(transcribe_path, log_cb, 0.0 if is_clipped else duration)
         # Shift slice-relative timestamps back onto the original timeline.
         if is_clipped:
             _offset_segments(segments_data, clip_start_s)
@@ -5118,6 +5222,7 @@ def _transcribe_via_alt_backend(
             log_cb,
             transcription_completed=True,
         )
+    _keep_finished_text(task, segments_data, str(lang_info.language or ""), log_cb)
 
     base = _task_output_base(task) if getattr(task, "retry_output_id", "") else os.path.splitext(task.file_path)[0]
     # Defensive str cast: backends may emit None for language when
@@ -5138,7 +5243,11 @@ def _transcribe_via_alt_backend(
     # outputs or delete the checkpoint that still holds its partial work.
     # Keep paid text accessible even for a clip or an expiring server upload.
     if task.cancelled:
-        keep_stopped_cloud_text()
+        if keep_stopped_cloud_text():
+            if task.output_paths:
+                _drop_finished_text(task)
+        elif is_clipped and segments_data:
+            _keep_cancelled_clip(task, segments_data, detected_lang, log_cb)
         log("Task cancelled", log_cb)
         return
 
@@ -5169,6 +5278,7 @@ def _transcribe_via_alt_backend(
     # whole-file partial (same key, no clip marker).
     if not is_clipped:
         _clear_finished_checkpoint(task)
+    _drop_finished_text(task)
     progress.finish()
     elapsed = time.time() - start
     log(f"Done in {elapsed:.2f}s", log_cb)
@@ -5274,6 +5384,31 @@ def _close_iterator_quietly(iterator: Any) -> None:
         pass
 
 
+def _range_after_end(slice_path: str, start: float, length: float) -> float:
+    """Seconds in the slice of a range that starts after the announced media length."""
+    measured = _pcm_duration(slice_path, include_empty=True)
+    if not measured:
+        _remove_quietly(slice_path)
+        raise RuntimeError(
+            f"Time range start ({start:.0f}s) is at or beyond the media length ({length:.0f}s) — nothing to "
+            "transcribe. Pick an earlier start."
+        )
+    return measured
+
+
+def _cut_time_range(source: str, start: float, folder: Path, end: float | None) -> str:
+    """The slice of a chosen range; an empty one is cut again from the decoded audio.
+
+    FFmpeg finds nothing behind the first part of a file whose clock starts again.
+    """
+    cut = _slice_audio_from(source, start, folder, end_seconds=end)
+    if _pcm_duration(cut, include_empty=True) == 0 and not _speech_collect.has_own_clock(source):
+        _remove_quietly(cut)
+        _speech_collect.remember_own_clock(source)
+        cut = _slice_audio_from(source, start, folder, end_seconds=end)
+    return cut
+
+
 _SLICE_SEQUENCE = count()
 
 
@@ -5315,13 +5450,17 @@ def _slice_audio_from(
         ffmpeg,
         "-loglevel", "error",
         "-ss", f"{float(start_seconds):.3f}",
-        "-i", source_path,
+        "-i", media_audio.cut_source(source_path),
+        "-map", "0:a:0",
     ]
     if end_seconds is not None and float(end_seconds) > float(start_seconds):
         # -t after -i bounds the OUTPUT duration; combined with the
         # pre-input -ss this yields exactly [start_seconds, end_seconds].
         cmd += ["-t", f"{float(end_seconds) - float(start_seconds):.3f}"]
     cmd += [
+        # Keep silence where the audio starts late or has a gap: the times of the
+        # slice are added to its start on the media's timeline.
+        "-af", "aresample=16000:async=1:first_pts=0",
         "-ac", "1",
         "-ar", "16000",
         "-f", "wav",
@@ -5614,8 +5753,22 @@ def resume_transcription(
             log(f"Resume: checkpoint invalid ({reason}); deleting partial.", log_cb)
             _clear_finished_checkpoint(task, resumed=True)
             return False
+        saved_delay = _positive_duration(data.get("audio_delay")) or 0.0
+        task._audio_delay = saved_delay
         if not _prepare_task_input(task, media):
             return True
+        if data.get("timeline") == "decoder":
+            _speech_collect.remember_own_clock(_audio_input(task))
+        elif (data.get("timeline") is None and saved_track is None and not data.get("repair_name")
+                and str(data.get("backend") or "") in ("", "faster_whisper")
+                and _speech_collect.has_gaps(task.file_path)):
+            # An earlier version left the gaps out of its times.
+            _keep_checkpoint_aside(task, "the saved times leave out gaps in the audio", log_cb)
+            log("Resume: the saved times leave out gaps in the audio; the saved text is kept aside "
+                "and a fresh run starts.", log_cb)
+            return False
+        if task._audio_delay and not saved_delay:
+            _move_to_media_timeline(data, task._audio_delay)
 
         saved_input = data
         stamped = "source_file_stamp" in saved_input
@@ -6087,6 +6240,7 @@ def resume_transcription(
                 task, final_segments, decode_cursor,
                 cp_language, cp_lang_prob, log_cb, transcription_completed=True,
             )
+            _keep_finished_text(task, final_segments, cp_language, log_cb)
 
         detected_lang = cp_language or str(getattr(info, "language", "") or "")
         del runner, new_segments_iter, info
@@ -6104,6 +6258,7 @@ def resume_transcription(
             return True
 
         _write_resumed_outputs(task, final_segments, detected_lang, speaker_count, log_cb, progress.finish)
+        _drop_finished_text(task)
         elapsed = time.time() - start
         log(f"Resume: done in {elapsed:.2f}s", log_cb)
         # runtime_cfg is used implicitly via the scope; reference it

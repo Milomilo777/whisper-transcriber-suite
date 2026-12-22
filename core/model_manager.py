@@ -17,7 +17,7 @@ from typing import Any, Callable, Generator, Iterable
 from core import language_models, offline
 from core.keep_awake import keep_awake
 from core.logging_setup import redact_urls
-from core.hub import model_weights_present
+from core.hub import damaged_model_files, model_weights_present
 
 
 class DownloadCancelled(RuntimeError):
@@ -975,6 +975,9 @@ def _download_via_huggingface(
         detail="huggingface.co",
     )
 
+    for name in damaged_model_files(model_path):
+        # The Hub client trusts a file it has already recorded as finished.
+        (model_path / name).unlink(missing_ok=True)
     try:
         download_model(ref, output_dir=str(model_path))
     except Exception as e:  # noqa: BLE001

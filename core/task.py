@@ -19,6 +19,8 @@ class TranscriptionTask:
         self.repair_identity: tuple[int, int, int] | None = None
         self.can_repair_audio: bool = False
         self._prepared_audio: str | None = None
+        # Seconds of silence put before a late audio track, on the media's timeline.
+        self._audio_delay: float = 0.0
         self._check_post_audio: Callable[[], None] | None = None
         self.status: str = "waiting"
         self.progress: int = 0
@@ -43,6 +45,8 @@ class TranscriptionTask:
         # Sample-derived end on the source timeline; format duration is only
         # a progress estimate and must not truncate the decoder's audio.
         self._audio_end: float | None = None
+        # The recovery copy of finished text that no checkpoint holds.
+        self._finished_copy: str = ""
         # Frozen wall-clock for a terminal task. Set once by the
         # service / app cancel path when the task transitions to
         # finished / cancelled / error. Without this the Elapsed

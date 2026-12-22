@@ -1046,6 +1046,25 @@ def _probe_cuda(status: CudaStatus | None = None) -> list[Tier]:
     return tiers
 
 
+def smaller_cuda_type(current: str) -> str:
+    """The int8 type to try after a CUDA out-of-memory error; "" when there is none.
+
+    CTranslate2 reports the type it really runs, such as ``int8_float32`` on
+    cards without fast float16 (GTX 10), and refuses one the card cannot do.
+    """
+    if current.startswith("int8"):
+        return ""
+    try:
+        import ctranslate2
+        supported = set(ctranslate2.get_supported_compute_types("cuda"))
+    except Exception as error:  # noqa: BLE001 - the load itself reports an unsupported type
+        logger.info("Could not read the CUDA compute types: %s", type(error).__name__)
+        supported = set()
+    if not supported:
+        return "int8_float16"
+    return next((kind for kind in ("int8_float16", "int8") if kind in supported), "")
+
+
 def _probe_qnn_npu() -> list[Tier]:
     """Snapdragon X NPU via onnxruntime QNN execution provider.
 

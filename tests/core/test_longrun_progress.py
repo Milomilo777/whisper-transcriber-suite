@@ -17,7 +17,7 @@ def test_long_decode_progress_tracks_the_known_audio_span(endpoint_case, monkeyp
     duration = 6 * hour
     monkeypatch.setitem(tr.config, "diarization_enabled", False)
     # Simulate compressed input, so only decoder sample counts give an exact duration.
-    monkeypatch.setattr(tr, "_pcm_duration", lambda path: None)
+    monkeypatch.setattr(tr, "_pcm_duration", lambda path, **kwargs: None)
 
     def probe(path):
         if mode == "clip_past_end":

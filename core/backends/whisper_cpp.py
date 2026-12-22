@@ -204,9 +204,11 @@ def download_default_model(
 
 def _decode_audio(path: str) -> Any:
     """Decode media to 16 kHz mono float32 samples with PyAV (bundled with faster-whisper)."""
-    from faster_whisper.audio import decode_audio
+    import numpy as np
 
-    return decode_audio(path, sampling_rate=16000)
+    from ..speech_collect import decode_audio
+
+    return np.asarray(decode_audio(path))
 
 
 # How long a line may stay on screen when its own end is unusable.

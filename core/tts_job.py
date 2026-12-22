@@ -288,7 +288,7 @@ def _complete_wav_frames(path: Path) -> int:
             if len(w.readframes(1)) != w.getnchannels() * w.getsampwidth():
                 return 0
             return frames
-    except (FileNotFoundError, EOFError, wave.Error):
+    except (FileNotFoundError, EOFError, RuntimeError, wave.Error):
         return 0
 
 

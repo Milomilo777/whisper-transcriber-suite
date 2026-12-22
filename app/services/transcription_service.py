@@ -2404,6 +2404,9 @@ class TranscriptionService:
             if last and last <= last_poll:
                 w["last_event_at"] = last + gap
                 excused += 1
+            for clock in (w.get("pace"), w.get("cancel_wait")):
+                if clock is not None:
+                    clock["at"] += gap
         if excused and gap > 30.0:
             logger.info(
                 "No poll for %.0f s (system sleep or a stalled GUI); not counted as "
@@ -2610,6 +2613,7 @@ class TranscriptionService:
                         else:
                             p = event.get("percent", 0)
                             worker["task"].progress = p
+                            self._note_pace(worker, now)
                             apply_live_speed(worker["task"], event)
                             app.update_overall_progress()
                             # Mirror progress onto the Download row when this task
@@ -2912,6 +2916,7 @@ class TranscriptionService:
         # check every active worker. If one has been silent past the
         # threshold (heartbeat missed several times), restart it.
         self._expire_blocked_cancels(now)
+        self._expire_unfinished_cancels(now)
         self._expire_dead_workers(now)
         for w in list(self.active_workers()):
             if w.get("shutdown_process") is w.get("process"):
@@ -2971,6 +2976,69 @@ class TranscriptionService:
             task.recovery_note = (
                 "Cancellation could not reach the worker; stopped the blocked "
                 "transport. Any existing checkpoint was retained."
+            )
+            worker["ready"] = False
+            self.app.log(task.recovery_note)
+            self.retire_worker(worker)
+
+    # How long a worker may take to end a file after Cancel. The flag is read
+    # between two decoded pieces, so the wait is one step of the decoder: four
+    # times the longest step this file has needed, and at least five minutes for
+    # writing the checkpoint to a slow disk. Fifteen minutes while no step was
+    # measured (a 30 s window at 1/20 of real time takes ten) and for the cloud
+    # engines, whose request in flight may last ten and is already paid.
+    # Ending a worker that was only slow costs the lines since the last
+    # checkpoint; one that hangs blocks every waiting file.
+    CANCEL_FINISH_S: float = 300.0
+    CANCEL_FINISH_UNMEASURED_S: float = 900.0
+    CANCEL_FINISH_MAX_S: float = 3600.0
+    CANCEL_STEP_FACTOR: float = 4.0
+
+    @staticmethod
+    def _note_pace(worker: dict[str, Any], now: float) -> None:
+        """Remember the longest time between two progress reports of this file."""
+        pace = worker.get("pace")
+        if pace is None or pace["task"] is not worker["task"]:
+            worker["pace"] = {"task": worker["task"], "at": now, "longest": 0.0}
+            return
+        pace["longest"] = max(pace["longest"], now - pace["at"])
+        pace["at"] = now
+
+    def _cancel_limit(self, worker: dict[str, Any]) -> float:
+        pace = worker.get("pace")
+        step = pace["longest"] if pace is not None and pace["task"] is worker["task"] else 0.0
+        paid = worker.get("spawn_backend") in ("cloud_stt", "google_cloud_stt")
+        floor = self.CANCEL_FINISH_S if step and not paid else self.CANCEL_FINISH_UNMEASURED_S
+        return min(max(floor, step * self.CANCEL_STEP_FACTOR), self.CANCEL_FINISH_MAX_S)
+
+    def _expire_unfinished_cancels(self, now: float) -> None:
+        """Retire a worker that took a Cancel but never came back from the decoder.
+
+        Its heartbeat runs in another thread, so the liveness check cannot see
+        a native call that no longer returns.
+        """
+        for worker in list(self.app.workers):
+            task = worker.get("task")
+            process = worker.get("process")
+            pace = worker.get("pace")
+            if pace is not None and getattr(task, "status", None) == "paused":
+                pace["at"] = now
+            if (task is None or process is None or not _user_cancelled(task)
+                    or worker.get("shutdown_process") is process):
+                worker.pop("cancel_wait", None)
+                continue
+            wait = worker.get("cancel_wait")
+            if wait is None or wait["task"] is not task or wait["process"] is not process:
+                worker["cancel_wait"] = {"task": task, "process": process, "at": now}
+                continue
+            if now - wait["at"] < self._cancel_limit(worker):
+                continue
+            worker.pop("cancel_wait", None)
+            logger.warning("Worker %s did not end its cancelled file in %.0f s; stopping it",
+                           worker.get("id", "?"), now - wait["at"])
+            task.recovery_note = (
+                "The cancelled transcription did not stop, so its worker was ended. "
+                "Any existing checkpoint was retained."
             )
             worker["ready"] = False
             self.app.log(task.recovery_note)
