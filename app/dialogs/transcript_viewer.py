@@ -62,7 +62,7 @@ from app.widgets.platform import (
     is_darwin, open_async, open_file, open_folder, reveal_label,
 )
 from app.widgets.tooltip import help_icon
-from core import corrections, distribution, paths as core_paths, segment_ops, subtitle_edit, subtitle_qc
+from core import burn_subs, corrections, distribution, paths as core_paths, segment_ops, subtitle_edit, subtitle_qc
 from core.media_types import MEDIA_EXTENSIONS
 from core.paths import path_key
 from core.search import find_folded_span, folded_contains
@@ -1004,6 +1004,7 @@ class TranscriptViewer(tk.Toplevel):
     _scan_generation: int = 0
     _timeline_revision: list[dict[str, Any]] | None = None
     _timeline: list[tuple[float, int, float]]
+    _file_jobs: int = 0  # exports running in a thread (_run_file_job)
     _playback_audio_track: int | None = None
     _vlc_media: Any = None
     # Where Play starts when the player is stopped; None = where the player is.
@@ -1371,10 +1372,12 @@ class TranscriptViewer(tk.Toplevel):
         bar.grid(row=2, column=0, columnspan=2, sticky="ew", pady=(6, 0))
         ttk.Checkbutton(bar, text=_("Reading view"), variable=self._reading_enabled,
                         command=self._toggle_reading).pack(side="left")
-        export = ttk.Menubutton(bar, text=_("Export paragraphs"))
+        export = ttk.Menubutton(bar, text=_("Export"))
         menu = tk.Menu(export, tearoff=False, postcommand=lambda: menu.entryconfigure(
             "end", label=self._copy_transcript_label(),
         ))
+        menu.add_command(label=_("Microsoft Word — .docx"), command=lambda: self._export_document("docx"))
+        menu.add_command(label="PDF — .pdf", command=lambda: self._export_document("pdf"))
         menu.add_command(label=_("Plain text (.txt)"), command=lambda: self._export_paragraphs("txt"))
         menu.add_command(label=_("Markdown (.md)"), command=lambda: self._export_paragraphs("md"))
         menu.add_separator()
@@ -1486,6 +1489,80 @@ class TranscriptViewer(tk.Toplevel):
             show_error(self, _("Save failed"), _("Could not export paragraphs."), detail=str(exc))
         else:
             notify(self, _("Paragraphs exported."), "success")
+
+    def _export_document(self, fmt: str) -> None:
+        """Save what the list shows now as a new Word or PDF file."""
+        if not any(_seg_text(seg).strip() for seg in self.segments):
+            notify(self, _("The transcript is empty."), "info")
+            return
+        path = filedialog.asksaveasfilename(
+            parent=self, title=_("Export"), initialdir=os.path.dirname(self.json_path),
+            initialfile=os.path.basename(
+                burn_subs.free_output_path(f"{os.path.splitext(self.json_path)[0]}.{fmt}")),
+            defaultextension=f".{fmt}", confirmoverwrite=False,
+        )
+        if not path:
+            return
+        segments = self.segments
+        # The file's title. It is also how a later Save recognises and rebuilds the file.
+        source = (self._comparison_media_path or self.media_path
+                  or os.path.splitext(os.path.basename(self.json_path))[0])
+        outcome: list[viewer_exports.FileStamp | Exception] = []
+
+        def work() -> None:
+            # A Word file of a long recording takes tens of seconds.
+            try:
+                with viewer_exports.responsive_threads():
+                    body = viewer_exports.render_bytes(fmt, segments, source)
+                    outcome.append(viewer_exports.write_atomically(path, body, create_only=True))
+            except Exception as exc:  # noqa: BLE001 - shown to the user below
+                logger.warning("Exporting to %s failed", fmt, exc_info=True)
+                outcome.append(exc)
+
+        self._run_file_job(work, "viewer-export-document", lambda: self._document_exported(
+            path, fmt, source, outcome[0]))
+
+    def _run_file_job(self, work: Callable[[], None], name: str, done: Callable[[], None]) -> None:
+        """Run *work* in a thread, then *done* here; also when this window closed meanwhile."""
+        finished = threading.Event()
+        root = self.master
+
+        def run() -> None:
+            try:
+                work()
+            finally:
+                finished.set()
+
+        def check() -> None:
+            if finished.is_set():
+                self._file_jobs -= 1
+                if not self._closing:
+                    self._set_busy(self._file_jobs > 0 or not self._export_idle.is_set())
+                done()
+            else:
+                root.after(100, check)
+
+        self._file_jobs += 1
+        self._set_busy(True)
+        _start_export_thread(run, name)
+        root.after(100, check)
+
+    def _document_exported(
+        self, path: str, fmt: str, source: str, result: viewer_exports.FileStamp | Exception,
+    ) -> None:
+        window = self.master if self._closing else self
+        if isinstance(result, FileExistsError):
+            show_error(window, _("Save failed"), _("That file already exists. Choose another name."))
+        elif isinstance(result, Exception):
+            show_error(window, _("Export failed"), _("Could not save the file"), detail=str(result))
+        else:
+            notify(window, _("Saved {name}", name=os.path.basename(path)), "success")
+            if os.path.normcase(path) == os.path.normcase(f"{os.path.splitext(self.json_path)[0]}.{fmt}"):
+                # It carries the transcript's own name: Save keeps it in step from now on.
+                self._synced_siblings[path] = result
+                self._sibling_plan[path] = (fmt, source)
+                if self._output_paths is not None:
+                    self._output_paths += (path,)
 
     def _use_search_source(self, source: str | None) -> None:
         """Correct guessed playback without replacing the open edit session."""
@@ -3629,7 +3706,7 @@ class TranscriptViewer(tk.Toplevel):
         idle = self._export_idle.is_set()
         self._deliver_export_reports()
         if idle:
-            self._set_busy(False)
+            self._set_busy(self._file_jobs > 0)
         else:
             self._schedule_export_poll()
 
