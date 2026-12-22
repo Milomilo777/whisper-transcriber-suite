@@ -10642,6 +10642,8 @@ class App(tk.Tk):
         a person needs of it (``app.domain.log_line``: ``for_person``, ``detail``)."""
         # The log file gets the text without the right-to-left marks; the panel keeps them.
         self._ui_logger.info(plain(msg) if isinstance(msg, str) else msg)
+        if not isinstance(msg, str):
+            msg = str(msg)  # an exception
         if is_logger_line(msg):
             return  # a library's own log line, for the file only
         if hasattr(self, "txt") and self.txt is not None:
