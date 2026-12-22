@@ -1,4 +1,4 @@
-"""Real viewer window: the selected line in full."""
+"""Real viewer window: the selected line in full, and AI buttons that follow the settings."""
 from __future__ import annotations
 
 import json
@@ -25,6 +25,13 @@ def viewer(tmp_path, monkeypatch):
     root.withdraw()
     monkeypatch.setattr(tv, "_try_load_vlc", lambda: (None, "no player in this test"))
     root.app_config = {}  # type: ignore[attr-defined]
+    root.opened = []  # type: ignore[attr-defined]
+
+    def open_advanced_dialog():
+        root.opened.append(1)  # type: ignore[attr-defined]
+        root.app_config["ai_enabled"] = True  # type: ignore[attr-defined]
+
+    root.open_advanced_dialog = open_advanced_dialog  # type: ignore[attr-defined]
     path = tmp_path / "talk.json"
     path.write_text(json.dumps(CUES), encoding="utf-8")
     window = tv.TranscriptViewer(root, str(path))
@@ -74,3 +81,19 @@ def test_the_line_hides_in_the_reading_view(viewer):
     viewer._reading_enabled.set(False)
     viewer._toggle_reading()
     assert viewer._line_text.winfo_manager() == "grid"
+
+
+def test_ai_buttons_wait_for_the_setting(viewer):
+    buttons = [getattr(viewer, f"_ai_{name}_btn") for name in ("summarise", "actionitems", "ask", "translate", "bilingual")]
+    assert all(b.instate(["disabled"]) for b in buttons) and viewer._ai_settings_btn.winfo_manager()
+    viewer._ai_settings_btn.invoke()
+    assert viewer.master.opened == [1]
+    assert not any(b.instate(["disabled"]) for b in buttons)
+    assert viewer._ai_settings_btn.winfo_manager() == ""
+    viewer._set_ai_buttons_busy(True)
+    viewer._sync_ai_panel()  # focus came back while a task runs
+    assert all(b.instate(["disabled"]) for b in buttons)
+    viewer.master.app_config["ai_enabled"] = False
+    viewer._set_ai_buttons_busy(False)
+    viewer._sync_ai_panel()
+    assert all(b.instate(["disabled"]) for b in buttons) and viewer._ai_settings_btn.winfo_manager()

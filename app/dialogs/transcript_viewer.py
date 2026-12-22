@@ -2226,11 +2226,14 @@ class TranscriptViewer(tk.Toplevel):
             anchor="w"
         )
         self._ai_status_var = tk.StringVar(value="")
-        ttk.Label(
+        self._ai_status_label = ttk.Label(
             parent, textvariable=self._ai_status_var,
             foreground=tokens.themed(tokens.TEXT_MUTED), wraplength=px(380), justify="left",
-        ).pack(anchor="w", pady=(2, 8))
-        self._refresh_ai_status()
+        )
+        self._ai_status_label.pack(anchor="w", pady=(2, 8))
+        # Shown while the AI layer is off (_sync_ai_panel).
+        self._ai_settings_btn = ttk.Button(
+            parent, text=_("Advanced settings…"), command=self._open_ai_settings)
 
         row1 = ttk.Frame(parent)
         row1.pack(fill="x", pady=(0, 4))
@@ -2309,6 +2312,30 @@ class TranscriptViewer(tk.Toplevel):
         self._ai_result_text.configure(yscrollcommand=ai_vsb.set)
         self._ai_result_text.pack(side="left", fill="both", expand=True)
         ai_vsb.pack(side="left", fill="y")
+        self._sync_ai_panel()
+        # The settings may have changed in another window: look again on the way back.
+        self.bind("<FocusIn>", self._sync_ai_panel, add="+")
+
+    def _open_ai_settings(self) -> None:
+        self.master.open_advanced_dialog()  # type: ignore[attr-defined]  # returns when it closes
+        if not self._closing:
+            self._sync_ai_panel()
+
+    def _sync_ai_panel(self, _event: tk.Event | None = None) -> None:
+        """While the AI layer is off, offer its settings instead of buttons that cannot work."""
+        if self._closing or self._ai_busy:
+            return
+        self._refresh_ai_status()
+        on = bool(self._app_config().get("ai_enabled", False))
+        for button in (
+            self._ai_summarise_btn, self._ai_actionitems_btn, self._ai_ask_btn,
+            self._ai_translate_btn, self._ai_bilingual_btn,
+        ):
+            button.state(["!disabled" if on else "disabled"])
+        if on or not callable(getattr(self.master, "open_advanced_dialog", None)):
+            self._ai_settings_btn.pack_forget()
+        elif not self._ai_settings_btn.winfo_manager():
+            self._ai_settings_btn.pack(anchor="w", pady=(0, 8), after=self._ai_status_label)
 
     def _refresh_ai_status(self) -> None:
         cfg = getattr(self, "_ai_request_config", None)
@@ -2347,6 +2374,8 @@ class TranscriptViewer(tk.Toplevel):
                 b.state(state)
             except Exception:  # noqa: BLE001
                 pass
+        if not busy and "_ai_settings_btn" in self.__dict__:
+            self._sync_ai_panel()  # the layer may have been switched off meanwhile
 
     def _set_ai_result(self, text: str, language: str | None = None) -> None:
         """Show ``text`` in the result box; ``language`` is the result's, when known."""

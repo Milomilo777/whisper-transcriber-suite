@@ -1163,6 +1163,7 @@ def test_bilingual_button_disabled_while_ai_busy(sample_json):
 
     root = tk.Tk()
     root.withdraw()
+    root.app_config = {"ai_enabled": True}  # type: ignore[attr-defined]
     try:
         viewer = TranscriptViewer(root, sample_json)
         viewer.withdraw()
