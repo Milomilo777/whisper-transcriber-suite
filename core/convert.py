@@ -236,7 +236,7 @@ def _parse_json(text: str, path: str) -> list[dict]:
                 seg["hangul_continuation"] = marker
         if isinstance(entry.get("unspaced_break"), dict):
             seg["unspaced_break"] = entry["unspaced_break"]
-        for key in ("space_before", "space_after"):
+        for key in ("space_before", "space_after", "marked"):
             if entry.get(key) is True:
                 seg[key] = True
         for key in ("language", "suspect_reason", "recognized_text"):

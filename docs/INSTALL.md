@@ -223,6 +223,8 @@ are edits to save; **Save changes** also updates the other files of this transcr
 To share a part of the recording, select one or more lines (`Shift`+click), right-click and choose **Save as
 clip…**: you get the sound from the first to the last of these lines as MP3, or as MP4 with the picture when the
 recording is a video. The small box beside **Play** changes the speed.
+Press `M` to mark an important line: the line being played, or the selected lines while playback is stopped. A
+star shows the mark, the **★** button shows only marked lines, and JSON and Markdown files keep the star.
 
 #### How do I get plain text without timestamps?
 

@@ -61,7 +61,7 @@ from app.widgets.notice import Kind, notify
 from app.widgets.platform import (
     is_darwin, open_async, open_file, open_folder, reveal_label,
 )
-from app.widgets.tooltip import help_icon
+from app.widgets.tooltip import bind_tooltip, help_icon
 from core import burn_subs, clip_export, corrections, distribution, paths as core_paths, segment_ops, subtitle_edit, subtitle_qc
 from core.media_types import MEDIA_EXTENSIONS
 from core.paths import path_key
@@ -369,6 +369,7 @@ def _fmt_hms(seconds: float) -> str:
     return f"{h:02d}:{m:02d}:{sec:02d}"
 
 
+_STAR = "\u2605"  # before a line the user marked as important
 _SPEEDS = ("0.5×", "0.75×", "1×", "1.25×", "1.5×", "2×")
 
 # Resolution of the transport-bar seek slider. The slider runs 0..N and
@@ -503,6 +504,14 @@ def _cue_timeline(viewer: TranscriptViewer) -> list[tuple[float, int, float]]:
         viewer._timeline = timeline
         viewer._timeline_revision = viewer.segments
     return viewer._timeline
+
+
+def _show_all_lines(viewer: Any) -> None:
+    """Switch off the filters that hide lines: the star first, then the search redraws the list."""
+    marked_only = viewer.__dict__.get("_marked_only")
+    if marked_only is not None:
+        marked_only.set(False)
+    viewer.search_var.set("")
 
 
 def _cue_seek_seconds(seg: dict[str, Any]) -> float | None:
@@ -1242,6 +1251,12 @@ class TranscriptViewer(tk.Toplevel):
             searchbar, text=_("Next flagged line"), command=self._next_flag, takefocus=True,
         )
         self._next_flag_btn.pack(side="left", padx=(4, 0))
+        self._marked_only = tk.BooleanVar(self, False)
+        star = ttk.Checkbutton(searchbar, text=_STAR, variable=self._marked_only,
+                               command=self._refilter, style="Toggle.TButton")
+        star.pack(side="left", padx=(4, 0))
+        star.bind("<space>", lambda _event: (star.invoke(), "break")[1])
+        bind_tooltip(star, lazy("Show only the marked lines. The M key marks a line."))
         # A button press must not also trigger the window's Space-to-play binding.
         self._next_flag_btn.bind("<space>", self._next_flag)
         self._next_flag_btn.bind("<Return>", self._next_flag)
@@ -1299,7 +1314,7 @@ class TranscriptViewer(tk.Toplevel):
         self.tree.heading("text", text=pgettext("column", "Segment"))
         # Only the text takes the room that is left. Wider columns than the pane are cut at the
         # right, which in a right-to-left window is where the time and the speaker stand.
-        self.tree.column("time", width=px(80), anchor="w", stretch=False)
+        self.tree.column("time", width=px(92), anchor="w", stretch=False)
         self.tree.column("speaker", width=px(110), anchor="w", stretch=False)
         self.tree.column("text", width=px(300))
         # Confidence colour tags. The cell text becomes the colour;
@@ -1352,6 +1367,7 @@ class TranscriptViewer(tk.Toplevel):
         self.tree.bind("<<TreeviewSelect>>", self._on_segment_select)
         self.tree.bind("<Button-1>", lambda _event: setattr(self, "_reselected", None))
         self.tree.bind("<Double-Button-1>", self._on_segment_double_click)
+        self.tree.bind("<KeyPress>", self._on_mark_key)
         # Right-click menu — currently only the speaker rename entry,
         # extensible later. Track which item was clicked so the menu
         # acts on the right row even when no row is selected.
@@ -1845,7 +1861,7 @@ class TranscriptViewer(tk.Toplevel):
         self._qc_apply_break_btn.state(["!disabled"] if suggestion else ["disabled"])
         item = str(idx)
         if not self.tree.exists(item):
-            self.search_var.set("")
+            _show_all_lines(self)
         self.tree.selection_set(item)
         self.tree.focus(item)
         self.tree.see(item)
@@ -2168,7 +2184,7 @@ class TranscriptViewer(tk.Toplevel):
             if segment_index is not None:
                 TranscriptViewer._show_cue_list(self)
                 if not self.tree.exists(item):
-                    self.search_var.set("")
+                    _show_all_lines(self)
             if self.tree.exists(item):
                 self.tree.selection_set(item)
                 self.tree.focus(item)
@@ -3043,6 +3059,7 @@ class TranscriptViewer(tk.Toplevel):
         self._flag_item = ""
         raw_query = self.search_var.get() if hasattr(self, "search_var") else ""
         query = _cue_row_text(raw_query)
+        marked_only = "_marked_only" in self.__dict__ and self._marked_only.get()
         active_idx = self._active_segment_idx
         for idx, seg in enumerate(self.segments):
             row_text = _cue_row_text(_seg_text(seg))
@@ -3052,6 +3069,9 @@ class TranscriptViewer(tk.Toplevel):
             if query and not (folded_contains(row_text, query) or folded_contains(speaker, query)
                               or (("\r" in raw_query or "\n" in raw_query)
                                   and folded_contains(_cue_row_text(_seg_text(seg, subtitle=True)), query))):
+                continue
+            marked = seg.get("marked") is True
+            if marked_only and not marked:
                 continue
             self.filtered_indices.append(idx)
             # Confidence colour, suspect / timing backgrounds and the script
@@ -3068,7 +3088,7 @@ class TranscriptViewer(tk.Toplevel):
                 "",
                 "end",
                 iid=str(idx),
-                values=(_fmt_hms(_seg_float(seg, "start")), speaker, row_text),
+                values=(f"{_STAR} " * marked + _fmt_hms(_seg_float(seg, "start")), speaker, row_text),
                 tags=tags,
             )
         if "_flag_reason" in self.__dict__:
@@ -3215,12 +3235,39 @@ class TranscriptViewer(tk.Toplevel):
             command=lambda: self._copy_to_clipboard(
                 "\n".join(_seg_text(cue).strip() for cue in cues)),
         )
+        menu.add_command(label=_("Mark or unmark"), accelerator="M", command=lambda: self._toggle_mark(lines, cues),
+                         state="normal" if lines else "disabled")
         part = self._clip_part(lines)
         menu.add_command(
             label=_("Save as clip…"),
             state="normal" if part is not None and self._clip_cancel is None else "disabled",
             command=lambda: part and self._save_clip(*part),
         )
+
+    def _on_mark_key(self, event: tk.Event) -> str | None:
+        # On Windows the key code finds the M key in every keyboard language.
+        if event.keysym.lower() != "m" and not (sys.platform == "win32" and event.keycode == 77):
+            return None
+        # Ctrl, and Alt or Command. The bit of Mod1 is Num Lock on Windows.
+        held = {"win32": 0x20004, "darwin": 0x1C}.get(sys.platform, 0x0C)
+        if int(event.state) & held:
+            return None
+        playing = self.vlc_player is not None and self.vlc_player.is_playing()
+        idx = self._active_segment_idx
+        self._toggle_mark([idx] if playing and idx is not None else self._selected_lines())
+        return "break"
+
+    def _toggle_mark(self, lines: list[int], cues: list[dict[str, Any]] | None = None) -> None:
+        """Mark the lines; when all of them are marked, take the marks away.
+
+        A menu passes the *cues* it was opened for: other lines at these places stay as they are.
+        """
+        if not lines or (cues is not None and [self.segments[i] for i in lines if i < len(self.segments)] != cues):
+            return
+        selected = self.tree.selection()
+        marked = not all(self.segments[idx].get("marked") is True for idx in lines)
+        self._apply_edit(segment_ops.mark(self.segments, lines, marked), _("Mark or unmark"))
+        self.tree.selection_set([item for item in selected if self.tree.exists(item)])
 
     def _clip_part(self, lines: list[int]) -> tuple[float, float] | None:
         """From the start of the first of *lines* to the end of the last, or None."""
@@ -5200,7 +5247,7 @@ class FindReplaceDialog(tk.Toplevel):
             if not self.viewer.tree.exists(item):
                 # The search box hides this row: clear the filter so the
                 # match can be shown.
-                self.viewer.search_var.set("")
+                _show_all_lines(self.viewer)
             self.viewer.tree.see(item)
             self.viewer.tree.selection_set(item)
             self.viewer.tree.focus(item)

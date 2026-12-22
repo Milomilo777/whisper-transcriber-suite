@@ -442,7 +442,7 @@ def load_segments(output_paths: list[str]) -> list[dict]:
 
 _READ_ORDER = (".json", ".srt", ".vtt", ".tsv", ".ass", ".ssa", ".eaf", ".inqscr",
                ".otr", ".md", ".lrc", ".txt", ".docx")
-_MD_LINE = re.compile(r"^\*\*(\d+):(\d\d):(\d\d)\*\*\s+(?:_(.+?):_\s+)?(.*\S)\s*$")
+_MD_LINE = re.compile(r"^(?:\u2605 )?\*\*(\d+):(\d\d):(\d\d)\*\*\s+(?:_(.+?):_\s+)?(.*\S)\s*$")
 _LRC_LINE = re.compile(r"^\[(\d+):(\d+(?:\.\d+)?)\]\s*(.*\S)\s*$")
 
 

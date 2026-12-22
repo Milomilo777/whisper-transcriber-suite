@@ -1427,7 +1427,7 @@ def test_right_click_menu_reused_and_destroyed_with_viewer(sample_json, monkeypa
             ]
             assert leftover == [viewer._row_menu]
             menu = leftover[0]
-            assert menu.index("end") == 6
+            assert menu.index("end") == 7
         finally:
             viewer._on_close()
         assert not menu.winfo_exists()

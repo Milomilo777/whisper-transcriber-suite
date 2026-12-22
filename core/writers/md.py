@@ -13,6 +13,8 @@ heading is the audio basename and each segment is a single line:
 
   **HH:MM:SS**  segment text...
 
+A line the user marked as important starts with a star.
+
 Stdlib only.
 """
 from __future__ import annotations
@@ -62,10 +64,11 @@ def write(segments: list[dict], audio_path: str = "") -> str:
         # hand-edited label, which would split the markdown line in two
         # (speaker_prefix does the same for the other line-based formats).
         speaker = normalize_text(raw_speaker)
+        star = "\u2605 " if seg.get("marked") is True else ""
         if speaker:
-            lines.append(f"**{ts}** _{speaker}:_ {text}")
+            lines.append(f"{star}**{ts}** _{speaker}:_ {text}")
         else:
-            lines.append(f"**{ts}** {text}")
+            lines.append(f"{star}**{ts}** {text}")
         lines.append("")
     # The heading does not pass through normalize_text.
     return replace_lone_surrogates("\n".join(lines)).rstrip() + "\n"

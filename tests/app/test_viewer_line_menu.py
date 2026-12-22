@@ -13,7 +13,7 @@ class Menu:
     def __init__(self):
         self.rows = [("Undo", "normal", None), ("Redo", "normal", None), ("-", "", None)]
 
-    def add_command(self, label, command, state="normal"):
+    def add_command(self, label, command, state="normal", accelerator=""):
         self.rows.append((label, state, command))
 
     def entryconfigure(self, *_a, **_k):
@@ -80,4 +80,4 @@ def test_without_one_visible_line_the_commands_are_off(viewer, selected, reading
     rows = viewer._edit_menu.rows
     assert [r[0] for r in rows[:2]] == ["Undo", "Redo"]
     several = len(selected) == 2 and not reading
-    assert [name for name, state, _c in rows[3:] if state == "normal"] == (["Copy text"] if several else [])
+    assert [name for name, state, _c in rows[3:] if state == "normal"] == (["Copy text", "Mark or unmark"] if several else [])
