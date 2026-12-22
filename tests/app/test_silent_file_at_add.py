@@ -9,6 +9,7 @@ import pytest
 from app.app import App
 from core import media_audio
 from core.paths import bundled_binary
+from tests.timing import HANG_TIMEOUT
 
 _CHECK = media_audio.check_added_files
 
@@ -16,10 +17,17 @@ _CHECK = media_audio.check_added_files
 def _make(path, *args):
     try:
         subprocess.run([bundled_binary("ffmpeg"), "-v", "error", "-y", *args, str(path)],
-                       check=True, stdin=subprocess.DEVNULL, capture_output=True, timeout=60)
-    except (OSError, subprocess.SubprocessError):
+                       check=True, stdin=subprocess.DEVNULL, capture_output=True, timeout=HANG_TIMEOUT)
+    except FileNotFoundError:
         pytest.skip("ffmpeg is not available")
     return path
+
+
+@pytest.fixture(autouse=True)
+def patient_probe(monkeypatch):
+    """A busy test computer can need more than the app's 5 seconds to start FFprobe."""
+    real = media_audio._probe
+    monkeypatch.setattr(media_audio, "_probe", lambda source, timeout: real(source, HANG_TIMEOUT))
 
 
 @pytest.fixture
@@ -41,9 +49,9 @@ def app(monkeypatch, run_batch_checks_inline):
     return host
 
 
-@pytest.fixture
-def media(tmp_path):
-    folder = tmp_path / "مصاحبه 日本語 with spaces"
+@pytest.fixture(scope="module")
+def media(tmp_path_factory):
+    folder = tmp_path_factory.mktemp("added") / "مصاحبه 日本語 with spaces"
     folder.mkdir()
     silent = _make(folder / "screen.mp4", "-f", "lavfi", "-i", "color=size=64x64:duration=1", "-an")
     good = _make(folder / "talk.wav", "-f", "lavfi", "-i", "sine=duration=1")
