@@ -1026,7 +1026,7 @@ class RemoteLLMRunner:
     def _post_once(self, url: str, req: urllib.request.Request) -> bytes:
         """One HTTP attempt: the body, or a (maybe retryable) RemoteLLMError."""
         try:
-            with urllib.request.urlopen(req, timeout=self.cfg.timeout) as resp:
+            with offline.open_url(req, self.cfg.timeout) as resp:
                 raw = resp.read(_MAX_RESPONSE_BYTES + 1)
         except urllib.error.HTTPError as e:
             try:
