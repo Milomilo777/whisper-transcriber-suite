@@ -2185,6 +2185,9 @@ def _nothing_plays(app: Any, session: Any) -> bool:
     since = max(float(getattr(app, "_live_listening_at", 0.0) or 0.0),
                 float(getattr(getattr(app, "live_visualizer", None), "last_sound_at", 0.0) or 0.0))
     return time.monotonic() - since >= _QUIET_S
+_QUIET_HINT = N_("Listening… the microphone is very quiet. Move closer or raise its "
+                 "level in the sound settings.")
+_SIGNAL_HINTS = {"no_audio": _NO_AUDIO_HINT, "silent": _SILENT_HINT, "quiet": _QUIET_HINT}
 
 
 def _show_capture_gap(app: Any, session: Any) -> None:
@@ -2235,9 +2238,9 @@ def _check_health(app: Any) -> None:
         state = str(session.input_signal_state())
     except Exception:  # noqa: BLE001
         state = "ok"
-    if state in ("no_audio", "silent"):
+    if state in _SIGNAL_HINTS:
         app._live_signal_hint = True
-        app.live_status_var.set(translate(_NO_AUDIO_HINT if state == "no_audio" else _SILENT_HINT))
+        app.live_status_var.set(translate(_SIGNAL_HINTS[state]))
         if (state == "silent" and mac_permissions.is_macos()
                 and not getattr(app, "_live_mac_notice_shown", False)):
             # Once per session, and after the poll returns: a modal dialog inside the poll

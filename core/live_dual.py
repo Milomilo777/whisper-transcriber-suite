@@ -47,6 +47,8 @@ class _Track:
                           min_chunk_s=min(cfg.max_chunk_s, cfg.min_chunk_s + .3),
                           quiet_rms=live.QUIET_PLAYBACK_RMS)
         self.segmenter = live.Segmenter(cfg)
+        #: Set on the microphone's track only.
+        self.quiet: live.QuietSound | None = None
         self.converter: live.RateConverter | None = None
         self.device: recorder.Recorder | None = None
         self.problem = ""
@@ -135,6 +137,8 @@ class _Track:
         if self.converter is None:
             self.converter = live.RateConverter(rate, cfg.sample_rate)
         block = self.converter.convert(pcm)
+        if self.quiet:
+            self.quiet.feed(block)
         if self.start is None:
             # Words often start below the gate. Keep a little before it.
             lead = round(_LEAD_IN_S * rate)
@@ -240,6 +244,11 @@ class DualSession(live.LiveSession):
         self._capture_failed = True
         track.problem = track.problem or str(error) or "Recording stopped"
 
+    def input_signal_state(self, *, grace_s: float = 5.0, now: float | None = None) -> str:
+        """The other microphone faults are part of ``source_warning``."""
+        mic = self._recorder
+        return "quiet" if mic and mic.is_running() and self._quiet.now else "ok"
+
     @property
     def source_warning(self) -> str:
         for track in self._tracks:
@@ -297,6 +306,8 @@ class DualSession(live.LiveSession):
                 self._last_frames_at = self._started_at + now
                 self._silent_seconds = (0. if pcm.strip(b"\0") else
                                         self._silent_seconds + len(pcm) / (rate * 2))
+                # While the computer plays, faint microphone sound is mostly its echo.
+                track.quiet = None if self._tracks[1].start is not None else self._quiet
             try:
                 track.feed(pcm, rate, now)
             except Exception as error:
