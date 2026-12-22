@@ -40,6 +40,7 @@ from core.config import (
     sync_from_disk,
     webhook_secret_from_input,
 )
+from core.corrections import parse as parse_corrections
 from core.stats import forget_install_id
 from core.model_manager import (
     DEFAULT_MODEL_SLUG,
@@ -396,6 +397,10 @@ def _ui_language_family(code: str, text: str, installed: Collection[str]) -> str
 
 
 class AdvancedDialog(tk.Toplevel):
+    # Set by _build_prompt_section; None keeps a partly built dialog working (tests).
+    _corrections: tk.Text | None = None
+    _corrections_shown: str = ""
+
     def __init__(self, app: "App") -> None:
         super().__init__(app)
         self.app = app
@@ -1657,8 +1662,57 @@ class AdvancedDialog(tk.Toplevel):
             "should be biased toward recognizing correctly when it hears "
             "something close to them."),
         ).grid(row=1, column=2, sticky="w", padx=8, pady=4)
+        ttk.Label(prompt_section, text=_("Corrections (wrong = right)")).grid(
+            row=2, column=0, sticky="nw", padx=8, pady=4)
+        rules = ttk.Frame(prompt_section)
+        rules.grid(row=2, column=1, sticky="ew", padx=8, pady=4)
+        field = self._corrections = tk.Text(
+            rules, width=42, height=4, wrap="none", undo=True, font="TkTextFont")
+        scroll = ttk.Scrollbar(rules, orient="vertical", command=field.yview)
+        field.configure(yscrollcommand=scroll.set)
+        field.grid(row=0, column=0, sticky="nsew")
+        scroll.grid(row=0, column=1, sticky="ns")
+        rules.columnconfigure(0, weight=1)
+        saved = self.app.app_config.get("corrections")
+        field.insert("1.0", saved if isinstance(saved, str) else "")
+        field.edit_reset()
+        self._corrections_shown = field.get("1.0", "end-1c")
+        field.bind("<Tab>", lambda e: self._leave_text(e.widget.tk_focusNext()))
+        field.bind("<Shift-Tab>", lambda e: self._leave_text(e.widget.tk_focusPrev()))
+        help_icon(prompt_section, self._corrections_help()).grid(
+            row=2, column=2, sticky="nw", padx=8, pady=4)
         prompt_section.columnconfigure(1, weight=1)
         return prompt_section
+
+    @staticmethod
+    def _corrections_help() -> str:
+        return _("One correction per line: wrong = right. Every new transcript is corrected before "
+                 "it is saved. Only whole words change, and capital letters count.")
+
+    @staticmethod
+    def _leave_text(target: "tk.Misc | None") -> str:
+        """Tab moves on from a multi-line field instead of typing a tab into it."""
+        if target is not None:
+            target.focus_set()
+        return "break"
+
+    def _edited_corrections(self) -> str | None:
+        """The corrections list if it was changed here; another window may add to it meanwhile."""
+        if self._corrections is None:
+            return None
+        text = self._corrections.get("1.0", "end-1c")
+        return None if text == self._corrections_shown else text.strip()
+
+    def _unusable_corrections(self) -> bool:
+        """Tell the user about lines that hold no correction, before anything is saved."""
+        refused = parse_corrections(self._edited_corrections()).refused
+        if refused and self._corrections is not None:
+            from tkinter import messagebox
+            shown = [*refused[:5], *(["…"] if len(refused) > 5 else [])]
+            messagebox.showwarning(_("Corrections (wrong = right)"),
+                                   "\n".join(shown) + "\n\n" + self._corrections_help(), parent=self)
+            self._corrections.focus_set()
+        return bool(refused)
 
     def _build_ai_section(self, body: ttk.Frame) -> ttk.LabelFrame:
         """"AI Layer": the optional LLM behind the transcript viewer's AI
@@ -2735,6 +2789,8 @@ class AdvancedDialog(tk.Toplevel):
                 _("This folder was not found. No note is written until it exists."),
                 parent=self,
             )
+        if self._unusable_corrections():
+            return
         cfg = self.app.app_config
         # A failed save puts these values back, so the dialog (left open)
         # and a retry see exactly what they saw before this click.
@@ -2761,6 +2817,9 @@ class AdvancedDialog(tk.Toplevel):
             cfg["batch_size"] = DEFAULT_CONFIG["batch_size"]
         cfg["initial_prompt"] = self._initial_prompt.get().strip()
         cfg["hotwords"] = self._hotwords.get().strip()
+        rules = self._edited_corrections()
+        if rules is not None:
+            cfg["corrections"] = rules
         cfg["sponsorblock_categories"] = [c for c, v in self._sb_vars.items() if v.get()]
         if self._cookies_browser.get() != self._cookies_browser_initial:
             cfg["cookies_from_browser"] = cookie_browser_value(self._cookies_browser.get())

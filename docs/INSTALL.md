@@ -214,6 +214,9 @@ Keyboard: `Ctrl+O` browse · `Ctrl+Enter` transcribe · `Esc` cancel ·
 `Ctrl+Q` exit.
 In the transcript viewer, use `Ctrl+F` to find and replace, `Ctrl+S` to save, `Ctrl+Z` to undo a cue edit,
 and `Ctrl+Y` to redo it. On a Mac, use `Cmd` in place of `Ctrl`.
+Tick **Also fix this in new transcripts** in Find and replace to have the same words corrected in every later
+transcript, whatever engine makes it. The list is in **Advanced settings… → Prompt & hotwords**, one
+`wrong = right` per line; only whole words change.
 
 #### How do I get plain text without timestamps?
 

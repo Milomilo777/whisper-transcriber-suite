@@ -62,7 +62,7 @@ from app.widgets.platform import (
     is_darwin, open_async, open_file, open_folder, reveal_label,
 )
 from app.widgets.tooltip import help_icon
-from core import distribution, paths as core_paths, segment_ops, subtitle_edit, subtitle_qc
+from core import corrections, distribution, paths as core_paths, segment_ops, subtitle_edit, subtitle_qc
 from core.media_types import MEDIA_EXTENSIONS
 from core.paths import path_key
 from core.search import find_folded_span, folded_contains
@@ -4692,12 +4692,15 @@ class FindReplaceDialog(tk.Toplevel):
     in one shot. Save is a separate explicit step in the viewer.
     """
 
+    # Set in __init__; None keeps a partly built dialog working (tests).
+    remember_var: tk.BooleanVar | None = None
+
     def __init__(self, viewer: "TranscriptViewer") -> None:
         super().__init__(viewer)
         self.viewer = viewer
         self.title(_("Find and replace"))
         self.transient(viewer)
-        width, height = scaled_size(self, 420, 180)
+        width, height = scaled_size(self, 420, 205)
         self.geometry(f"{width}x{height}")
         place_over(self, viewer, width, height)
         self.resizable(False, False)
@@ -4706,6 +4709,8 @@ class FindReplaceDialog(tk.Toplevel):
         self.find_var = tk.StringVar()
         self.replace_var = tk.StringVar()
         self.case_var = tk.BooleanVar(value=False)
+        # The user's own list, applied to later transcripts (core.corrections).
+        self.remember_var = tk.BooleanVar(value=False)
         self.last_match_idx: int = -1
         # Start of the selected match inside that segment's text.
         self.last_match_pos: int = -1
@@ -4730,9 +4735,12 @@ class FindReplaceDialog(tk.Toplevel):
         ttk.Checkbutton(body, text=_("Match case"), variable=self.case_var).grid(
             row=2, column=1, sticky="w", padx=(6, 0)
         )
+        ttk.Checkbutton(body, text=_("Also fix this in new transcripts"), variable=self.remember_var).grid(
+            row=3, column=1, sticky="w", padx=(6, 0)
+        )
 
         btns = ttk.Frame(body)
-        btns.grid(row=3, column=0, columnspan=2, sticky="e", pady=(10, 0))
+        btns.grid(row=4, column=0, columnspan=2, sticky="e", pady=(10, 0))
         ttk.Button(btns, text=_("Find next"), command=self.find_next).pack(
             side="left", padx=4
         )
@@ -4862,9 +4870,27 @@ class FindReplaceDialog(tk.Toplevel):
         self.viewer._apply_cue_text(
             self.last_match_idx, text[:m[0]] + replacement + text[m[1]:], _("Replace"),
         )
+        if self._for_later():
+            spelling = corrections.whole_spelling(text, *m)
+            kept, note = self._remember([spelling] if spelling else [], replacement)
+            notify(self.viewer, note, "success" if kept else "warning")
         # Continue after the inserted text, so it is not matched again.
         self.last_match_pos = m[0] + len(replacement) - 1
         self.find_next()
+
+    def _for_later(self) -> bool:
+        """True when the replacement is also kept for new transcripts."""
+        return self.remember_var is not None and bool(self.remember_var.get())
+
+    def _remember(self, spellings: Collection[str], replacement: str) -> tuple[bool, str]:
+        """Keep the replacement for new transcripts, and what to tell the user about it."""
+        try:
+            added = corrections.remember(self.viewer._app_config(), spellings, replacement)
+        except OSError as exc:
+            return False, _("Save failed") + f": {exc}"
+        if not added:
+            return False, _("Not added for new transcripts: it needs a whole word and a replacement.")
+        return True, "\n".join([_("Also fix this in new transcripts") + ":", *added])
 
     def replace_all(self) -> None:
         needle = self._needle()
@@ -4873,6 +4899,9 @@ class FindReplaceDialog(tk.Toplevel):
         replacement = self.replace_var.get() or ""
         case_sensitive = self.case_var.get()
         count = 0
+        found = False
+        for_later = self._for_later()
+        spellings: dict[str, None] = {}  # every whole word that was replaced, as written
         segments = self.viewer.segments.copy()
         for index, seg in enumerate(self.viewer.segments):
             text = _seg_text(seg, subtitle=True)
@@ -4881,6 +4910,9 @@ class FindReplaceDialog(tk.Toplevel):
             for begin, end in _segment_matches(seg, needle, 0, case_sensitive, for_edit=True):
                 parts.extend((text[last:begin], replacement))
                 last = end
+                found = True
+                if for_later and (spelling := corrections.whole_spelling(text, begin, end)):
+                    spellings[spelling] = None
             parts.append(text[last:])
             new_text = "".join(parts)
             if new_text != text:
@@ -4890,11 +4922,11 @@ class FindReplaceDialog(tk.Toplevel):
         if count:
             self._forget_match()
             self.viewer._apply_edit(segments, _("Replace all"))
-        messagebox.showinfo(
-            _("Replace all"),
-            ngettext("Replaced in {n} segment(s).", "Replaced in {n} segment(s).", count),
-            parent=self,
-        )
+        message = ngettext("Replaced in {n} segment(s).", "Replaced in {n} segment(s).", count)
+        if for_later:
+            # Not in this transcript: keep what was typed.
+            message += "\n\n" + self._remember(spellings if found else [needle], replacement)[1]
+        messagebox.showinfo(_("Replace all"), message, parent=self)
 
     def destroy(self) -> None:  # type: ignore[override]
         # Clear the parent's reference so re-opening Ctrl+F builds a
