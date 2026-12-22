@@ -440,6 +440,7 @@ a = Analysis(
         'app.widgets.platform',
         'app.widgets.subtitle_edit',
         'app.widgets.live_tab',
+        'app.widgets.caption_window',
         'app.widgets.tabs',
         'app.widgets.tray',
         'app.widgets.update_bar',

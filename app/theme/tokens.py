@@ -57,6 +57,14 @@ def tooltip_colours(theme: str | None = None) -> tuple[str, str]:
         return TOOLTIP_BG, TOOLTIP_FG
     return TOOLTIP_BG_DARK, TOOLTIP_FG_DARK
 
+# ------------------------------------------------------------ Live caption window
+# Dark in both themes, so none of these is in DARK_VARIANTS. On the background the text reads
+# 16.9:1 and the hint 9.2:1.
+CAPTION_BG = "#141414"
+CAPTION_FG = "#f5f5f5"
+CAPTION_HINT = "#b8b8b8"
+CAPTION_BORDER = "#4a4a4a"
+
 # --------------------------------------------------------------- SMTV tab hero
 HERO_TEXT = "#f8fafc"
 HERO_SUB = "#bae6fd"

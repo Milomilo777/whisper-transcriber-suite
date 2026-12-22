@@ -831,6 +831,8 @@ Not a config key — a **File → Convert transcript…** menu action backed by 
 | `demucs_cache_mb` | int | `2048` | Disk budget (MB) for separated audio kept for reuse. |
 | `live_model` | string | `"tiny"` | Model of the Live tab. |
 | `live_keep_recording` | bool | `false` | Keeps the Live tab's session recording after Stop; off = it is deleted. |
+| `caption_window_geometry` | string | `""` | Last size and position of the Live tab's caption window (`WxH+X+Y`, size at 100 % display scale); empty = bottom of the screen. |
+| `caption_window_font_size` | int | `28` | Text size of the caption window (pixels at 100 % display scale), 16 to 70. |
 | `auto_transcribe_after_download` | bool | `false` | Remembers the last download button used. When true, Enter selects Download and transcribe. |
 | `cookies_from_browser` | string | `""` | Browser whose cookies yt-dlp uses (`"firefox"`, `"chrome"`, `"edge"`, `"brave"`, …); empty = none. |
 | `sponsorblock_categories` | array | `[]` | SponsorBlock segments to cut from downloads, e.g. `["sponsor", "intro", "outro"]`. |
