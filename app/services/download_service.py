@@ -1196,8 +1196,10 @@ def _job_key(task: Any) -> str:
 
     # Stream metadata is not a choice. Keep existing claims from older lookups usable.
     fmt = getattr(task, "format_info", None)
-    if isinstance(fmt, dict) and isinstance(fmt.get("video"), dict):
-        fmt = {**fmt, "video": {k: v for k, v in fmt["video"].items() if k != "has_audio"}}
+    if isinstance(fmt, dict):
+        fmt = {key: {k: v for k, v in value.items() if k not in ("has_audio", "language")}
+               if key in ("audio", "video") and isinstance(value, dict) else value
+               for key, value in fmt.items()}
     raw = json.dumps(
         [getattr(task, "url", ""), fmt,
          getattr(task, "section_start", None), getattr(task, "section_end", None)],
@@ -1292,6 +1294,18 @@ def _changed_download(task: Any, path: str) -> bool:
     return bool(completed) and completed.get(download_guard.norm(path)) != _media_stamp(path)
 
 
+def _chosen_audio_language(fmt: dict[str, Any]) -> str | None:
+    """The language of a sound track the person picked by hand: "" when the site does not name it,
+    None when no track was picked (the page's own language then applies)."""
+    audio, video = fmt.get("audio"), fmt.get("video")
+    if isinstance(audio, dict) and audio.get("kind") == "format_id":
+        return str(audio.get("language") or "")
+    if (fmt.get("mode") != "Audio" and isinstance(video, dict) and video.get("kind") == "format_id"
+            and video.get("has_audio")):
+        return video.get("language")  # the picture brings its own sound
+    return None
+
+
 def _media_choice(task: "VideoDownloadTask") -> dict[str, Any]:
     """Persist the selectors, never transient CDN URLs or a whole episode."""
     fmt = task.format_info
@@ -1318,6 +1332,8 @@ def _media_info(task: "VideoDownloadTask", path: str) -> dict[str, Any]:
         translate_to_english=task.translate_to_english)
     if missing := getattr(task, "missing_parts", 0):
         info["missing_parts"] = missing
+    if (spoken := getattr(task, "audio_language", None)) is not None:
+        info["audio_language"] = spoken
     return info
 
 
@@ -1810,6 +1826,8 @@ class DownloadService:
         row.translate_to_english = bool(info.get("translate_to_english"))
         missing = info.get("missing_parts")
         row.missing_parts = missing if type(missing) is int and missing > 0 else 0
+        spoken = info.get("audio_language")
+        row.audio_language = spoken if isinstance(spoken, str) else None
         return row
 
     def _ask_saved(self, path: str, speech: bool, legacy: bool, missing: int = 0) -> str:
@@ -1913,6 +1931,7 @@ class DownloadService:
                 app.download_queue.append(row)
             row.auto_transcribe = True
             row.transcribe_language = task.transcribe_language
+            row.audio_language = task.audio_language
             row.translate_to_english = task.translate_to_english
             row.transcript_paths = []
             row.transcript_error = ""
@@ -2249,6 +2268,7 @@ class DownloadService:
         # Capture the options before the download or a model load can
         # outlast the selection. Only the Download tab trims this file.
         primary = tasks_to_enqueue[0]
+        primary.audio_language = None if is_smtv else _chosen_audio_language(format_info)
         primary.auto_transcribe = choice == "transcribe" or auto_requested
         if app.__dict__.get("transcribe_lang_var") is not None:
             primary.transcribe_language = app._selected_transcribe_language()

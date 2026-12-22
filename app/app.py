@@ -6321,7 +6321,10 @@ class App(tk.Tk):
                         source_download.end_time = time.time()
                     self.refresh_download_queue()
                 return
-            task.language = getattr(source_download, "transcribe_language", None) or language
+            # A track picked by hand can be a dub in another language than the page.
+            spoken = getattr(source_download, "audio_language", None)
+            task.language = (getattr(source_download, "transcribe_language", None)
+                             or (language if spoken is None else spoken))
             if getattr(source_download, "translate_to_english", False):
                 # The worker checks the actual model again if it changed
                 # during the download, before writing or burning subtitles.
@@ -6984,6 +6987,7 @@ class App(tk.Tk):
             make_subbed_video=getattr(task, "make_subbed_video", False),
         )
         copy.transcribe_language = getattr(task, "transcribe_language", None)
+        copy.audio_language = getattr(task, "audio_language", None)
         copy.auto_transcribe = getattr(task, "auto_transcribe", None)
         copy.translate_to_english = getattr(task, "translate_to_english", False)
         # The unfinished files of a failed run are that run's own: the re-run continues them

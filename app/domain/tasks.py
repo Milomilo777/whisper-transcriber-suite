@@ -62,6 +62,9 @@ class VideoDownloadTask:
         # Keep the site's metadata for caption downloads. The spoken language
         # and translation choice belong to the linked transcription only.
         self.transcribe_language: str | None = None
+        # The language of a sound track picked by hand, which can differ from the page's
+        # (a dubbed track): "" = picked, but the site does not name its language.
+        self.audio_language: str | None = None
         self.translate_to_english = False
         # Phase 3a — primary key in core.history.HistoryDB.downloads
         self.history_id: int = 0

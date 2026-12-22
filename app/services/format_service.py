@@ -46,6 +46,13 @@ logger = logging.getLogger(__name__)
 # can carry that are not a real caption track (e.g. a live stream's chat
 # replay) -- excluded so they never look like an available caption language.
 _NON_LANGUAGE_CAPTION_KEYS = frozenset({"live_chat"})
+_NO_LANGUAGE = frozenset({"", "und", "mul", "mis", "zxx", "none", "unknown"})
+
+
+def _track_language(fmt: dict[str, Any]) -> dict[str, str]:
+    """The language the site gives for this one format's sound, for the format map."""
+    code = str(fmt.get("language") or "").strip()
+    return {} if code.lower() in _NO_LANGUAGE else {"language": code}
 
 
 def caption_lang_map(payload: dict) -> dict[str, str]:
@@ -588,7 +595,9 @@ class FormatService:
                 label = " | ".join(p for p in (format_id, ext, note, abr, f"a:{acodec}") if p)
                 if label not in app.audio_format_map:
                     audio_values.append(label)
-                    app.audio_format_map[label] = {"kind": "format_id", "format_id": format_id}
+                    app.audio_format_map[label] = {
+                        "kind": "format_id", "format_id": format_id, **_track_language(fmt),
+                    }
 
             if vcodec and vcodec != "none":
                 fps = f"{fmt.get('fps')}fps" if fmt.get("fps") else ""
@@ -600,6 +609,7 @@ class FormatService:
                     app.video_format_map[label] = {
                         "kind": "format_id", "format_id": format_id,
                         "has_audio": acodec != "none" if acodec else None,
+                        **(_track_language(fmt) if acodec != "none" else {}),
                     }
 
         app.audio_format_combo["values"] = audio_values
