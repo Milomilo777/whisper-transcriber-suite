@@ -1,4 +1,4 @@
-"""Shared hover-tooltip helper + a small "(?)" help-icon widget.
+"""Shared hover-tooltip helper + the small help sign that explains a control.
 
 Every tab and dialog in the app builds its own ttk widgets; before this
 module existed each place that wanted a hover explanation (only the R3
@@ -9,13 +9,14 @@ the popup plumbing.
 """
 from __future__ import annotations
 
+import sys
 import tkinter as tk
 from tkinter import font as tkfont
 from tkinter import ttk
 from typing import Any, Callable, Union
 from app import rtl_layout
 from app.dpi import px
-from app.theme import tokens
+from app.theme import fonts, tokens
 
 TextOrGetter = Union[str, Callable[[], str]]
 
@@ -29,28 +30,30 @@ _DELAY_MS = 450
 _CURSOR = "question_arrow"
 
 
-def bind_tooltip(
-    widget: tk.Widget, text: TextOrGetter, *,
-    wraplength: int = _WRAP, delay_ms: int = _DELAY_MS,
-) -> None:
-    """Show a classic yellow tooltip near *widget* on hover.
+class _Tip:
+    """The popup of one widget: shown on hover, or pinned by a click or a key (a help sign)."""
 
-    *text* may be a plain string or a zero-arg callable returning the
-    current text, for tooltips whose content changes at runtime (e.g. a
-    status badge). *wraplength* is in pixels at 96 dpi; it grows with the
-    display scale. The popup is a borderless Toplevel, shown after a
-    short grace delay, destroyed on <Leave> or on any click so it never
-    lingers.
-    """
-    state: dict[str, Any] = {"tip": None, "after": None}
+    def __init__(self, widget: tk.Widget, text: TextOrGetter, wraplength: int, delay_ms: int) -> None:
+        self.widget = widget
+        self.pinned = False
+        self._text = text
+        self._wraplength = wraplength
+        self._delay_ms = delay_ms
+        self._tip: tk.Toplevel | None = None
+        self._after: str | None = None
 
-    def _resolve() -> str:
+    @property
+    def shown(self) -> bool:
+        return self._tip is not None
+
+    def _resolve(self) -> str:
         try:
-            return text() if callable(text) else text
+            return self._text() if callable(self._text) else self._text
         except Exception:  # noqa: BLE001
             return ""
 
-    def _position(tip: tk.Toplevel) -> tuple[int, int]:
+    def _position(self, tip: tk.Toplevel) -> tuple[int, int]:
+        widget = self.widget
         x = widget.winfo_rootx() + 12
         if rtl_layout.active():
             # Mirrored: hangs from the widget's right edge, growing leftwards.
@@ -72,19 +75,27 @@ def bind_tooltip(
                 y = max(widget.winfo_rooty() - tip.winfo_reqheight() - 4, 0)
         return x, y
 
-    def _show() -> None:
-        state["after"] = None
-        if state["tip"] is not None:
+    def show(self) -> None:
+        self._after = None
+        if self._tip is not None:
             return
-        msg = _resolve()
+        msg = self._resolve()
         if not msg:
             return
         try:
-            tip = tk.Toplevel(widget)
+            tip = tk.Toplevel(self.widget)
             # Withdraw until sized + positioned, so it can't flash at the
             # window manager's default spot before wm_geometry lands.
             tip.wm_withdraw()
             tip.wm_overrideredirect(True)
+            if sys.platform == "darwin":
+                # Showing the popup must not take the focus: losing it closes a pinned text.
+                # Adapted from CPython's IDLE (https://github.com/python/cpython,
+                # Lib/idlelib/tooltip.py) — the "help noActivates" window style.
+                try:
+                    tip.tk.call("::tk::unsupported::MacWindowStyle", "style", str(tip), "help", "noActivates")
+                except tk.TclError:
+                    pass
             try:
                 tip.wm_attributes("-topmost", True)
             except tk.TclError:
@@ -93,57 +104,134 @@ def bind_tooltip(
             tk.Label(
                 tip, text=msg, justify="left",
                 background=bg, foreground=fg,
-                relief="solid", borderwidth=1, wraplength=px(wraplength),
+                relief="solid", borderwidth=1, wraplength=px(self._wraplength),
                 padx=6, pady=4,
             ).pack()
             rtl_layout.mirror_window(tip)  # right-justified text; the map hook then skips it
             tip.update_idletasks()
-            x, y = _position(tip)
+            x, y = self._position(tip)
             # Always a literal "+": Tk reads "+-500" as a left edge at -500
             # (a monitor left of the primary, where winfo_rootx() is
             # negative), while "-500" means 500 px from the right edge.
             tip.wm_geometry(f"+{x}+{y}")
             tip.wm_deiconify()
-            state["tip"] = tip
+            self._tip = tip
         except Exception:  # noqa: BLE001
-            state["tip"] = None
+            self._tip = None
 
-    def _schedule(_event: Any) -> None:
-        if state["tip"] is not None or state["after"] is not None:
-            return
-        try:
-            state["after"] = widget.after(delay_ms, _show)
-        except tk.TclError:
-            state["after"] = None
-
-    def _hide(_event: Any) -> None:
-        after_id = state["after"]
-        state["after"] = None
+    def hide(self) -> None:
+        self.pinned = False
+        after_id, self._after = self._after, None
         if after_id is not None:
             try:
-                widget.after_cancel(after_id)
+                self.widget.after_cancel(after_id)
             except tk.TclError:
                 pass
-        tip = state["tip"]
-        state["tip"] = None
+        tip, self._tip = self._tip, None
         if tip is not None:
             try:
                 tip.destroy()
             except Exception:  # noqa: BLE001
                 pass
 
-    widget.bind("<Enter>", _schedule, add="+")
-    widget.bind("<Leave>", _hide, add="+")
-    widget.bind("<ButtonPress>", _hide, add="+")
-    widget.bind("<Destroy>", _hide, add="+")
+    def on_enter(self, _event: Any) -> None:
+        if self._tip is not None or self._after is not None:
+            return
+        try:
+            self._after = self.widget.after(self._delay_ms, self.show)
+        except tk.TclError:
+            self._after = None
+
+    def on_leave(self, _event: Any) -> None:
+        if not self.pinned:
+            self.hide()
+
+
+def bind_tooltip(
+    widget: tk.Widget, text: TextOrGetter, *,
+    wraplength: int = _WRAP, delay_ms: int = _DELAY_MS,
+) -> None:
+    """Show a classic yellow tooltip near *widget* on hover.
+
+    *text* may be a plain string or a zero-arg callable returning the
+    current text, for tooltips whose content changes at runtime (e.g. a
+    status badge). *wraplength* is in pixels at 96 dpi; it grows with the
+    display scale. The popup is a borderless Toplevel, shown after a
+    short grace delay, destroyed on <Leave> or on any click so it never
+    lingers.
+    """
+    _bind_tip(widget, text, wraplength, delay_ms)
+
+
+def _bind_tip(widget: tk.Widget, text: TextOrGetter, wraplength: int, delay_ms: int,
+              *, hide_on_press: bool = True) -> _Tip:
+    tip = _Tip(widget, text, wraplength, delay_ms)
+    widget.bind("<Enter>", tip.on_enter, add="+")
+    widget.bind("<Leave>", tip.on_leave, add="+")
+    if hide_on_press:
+        widget.bind("<ButtonPress>", lambda _e: tip.hide(), add="+")
+    widget.bind("<Destroy>", lambda _e: tip.hide(), add="+")
+    return tip
+
+
+# The one help text held open by a click or a key; opening another closes it.
+_pinned: list[_Tip] = []
+_WINDOW_BOUND = "_wts_help_dismiss_bound"
+_FOLLOW_MS = 150
+
+
+def _dismiss_pinned(event: Any = None) -> None:
+    """Close the help text held open, unless the click is on its own sign (that toggles)."""
+    for tip in list(_pinned):
+        if event is not None and getattr(event, "widget", None) is tip.widget:
+            continue
+        _pinned.remove(tip)
+        tip.hide()
+
+
+def _pin(tip: _Tip) -> None:
+    _dismiss_pinned()
+    tip.show()
+    if not tip.shown:
+        return
+    tip.pinned = True
+    _pinned.append(tip)
+    window = tip.widget.winfo_toplevel()
+    if not getattr(window, _WINDOW_BOUND, False):
+        setattr(window, _WINDOW_BOUND, True)
+        window.bind("<ButtonPress>", _dismiss_pinned, add="+")
+    icon = tip.widget
+    place = (icon.winfo_rootx(), icon.winfo_rooty())
+
+    def _follow() -> None:
+        # The popup is a window of its own: close it when its sign moves away
+        # (scrolled, window moved) or is hidden (another tab), or it would hang alone.
+        if tip not in _pinned:
+            return
+        try:
+            if icon.winfo_viewable() and (icon.winfo_rootx(), icon.winfo_rooty()) == place:
+                icon.after(_FOLLOW_MS, _follow)
+                return
+        except tk.TclError:
+            pass  # the window is closing
+        _dismiss_pinned()
+
+    icon.after(_FOLLOW_MS, _follow)
+
+
+#: Smallest side of a help sign, in pixels at 100 % (WCAG 2.2, target size).
+HELP_TARGET = 24
 
 
 def help_icon(parent: tk.Misc, text: TextOrGetter, *, wraplength: int = _WRAP) -> ttk.Label:
-    """A small "ⓘ" label that shows *text* as a hover tooltip.
+    """A small "ⓘ" sign that explains the control beside it.
 
+    Hovering shows *text*; a click, or Enter / Space while the sign has the keyboard focus,
+    keeps it open until the same again, Escape, a click elsewhere or moving on with Tab.
     Pack/grid the returned Label next to a control or a section's title.
     """
-    icon = ttk.Label(parent, text=" ⓘ ", foreground=tokens.themed(tokens.LINK))
+    icon = ttk.Label(parent, text="ⓘ", foreground=tokens.themed(tokens.LINK), anchor="center",
+                     takefocus=True, borderwidth=1, relief="flat")
     # Bumped size + bold (2026-08-15): at the default label font size the
     # icon was the same weight as surrounding body text and easy to miss
     # entirely in a dense settings dialog -- confirmed by a real-mouse
@@ -159,7 +247,9 @@ def help_icon(parent: tk.Misc, text: TextOrGetter, *, wraplength: int = _WRAP) -
             size=base_size + (3 if base_size >= 0 else -3),
             weight="bold",
         )
-        icon.configure(font=icon_font)
+        side = px(HELP_TARGET)
+        icon.configure(font=icon_font, padding=(
+            max(0, side - icon_font.measure("ⓘ") + 1) // 2, max(0, side - icon_font.metrics("linespace") + 1) // 2))
         # Keep the Font object alive for as long as the widget is; Tk
         # drops an unnamed font's backing resource once nothing
         # references the Python object anymore.
@@ -170,7 +260,34 @@ def help_icon(parent: tk.Misc, text: TextOrGetter, *, wraplength: int = _WRAP) -
         icon.configure(cursor=_CURSOR)
     except tk.TclError:
         pass
-    bind_tooltip(icon, text, wraplength=wraplength)
+    tip = _bind_tip(icon, text, wraplength, _DELAY_MS, hide_on_press=False)
+
+    def _toggle(_event: Any) -> str:
+        if tip.pinned:
+            _dismiss_pinned()
+        else:
+            icon.focus_set()
+            _pin(tip)
+        return "break"  # not a click on whatever holds the sign
+
+    def _escape(_event: Any) -> str | None:
+        if not tip.shown:
+            return None  # let the window handle the key as before
+        _dismiss_pinned()
+        tip.hide()
+        return "break"
+
+    def _focus_out(_event: Any) -> None:
+        icon.configure(relief="flat")
+        if tip.pinned:
+            _dismiss_pinned()
+
+    for sequence in ("<Button-1>", "<Return>", "<KP_Enter>", "<space>"):
+        icon.bind(sequence, _toggle)
+    icon.bind("<Escape>", _escape)
+    # A ttk.Label draws no focus ring: its border does, in the space it always keeps.
+    icon.bind("<FocusIn>", lambda _e: icon.configure(relief="solid"))
+    icon.bind("<FocusOut>", _focus_out)
     return icon
 
 
@@ -202,17 +319,19 @@ def collapsible_section(
 
     Returns ``(outer, holder)``: lay ``outer`` out like any section and build
     the content with ``holder`` as its parent; ``holder`` is packed only while
-    expanded. ``muted`` draws the header in light grey so a rarely used,
+    expanded. ``muted`` draws the header in the secondary grey so a rarely used,
     optional section stays out of the way (owner request for the Google
-    Cloud / Gemini setup in Settings).
+    Cloud / Gemini setup in Settings). The header takes the keyboard focus
+    (underlined then) and toggles on Enter and Space as well as on a click.
     """
     outer = ttk.Frame(parent)
     header = ttk.Label(
         outer,
-        foreground=tokens.TEXT_DISABLED if muted else tokens.themed(tokens.LINK),
+        foreground=tokens.themed(tokens.TEXT_MUTED if muted else tokens.LINK),
         cursor="hand2",
-        font=("TkDefaultFont", 9),
+        takefocus=True,
     )
+    fonts.link_font(header, "caption")
     header.pack(anchor="w")
     holder = ttk.Frame(outer)
     state = {"open": expanded}
@@ -228,7 +347,8 @@ def collapsible_section(
         state["open"] = not state["open"]
         _render()
 
-    header.bind("<Button-1>", _toggle)
+    for sequence in ("<Button-1>", "<Return>", "<KP_Enter>", "<space>"):
+        header.bind(sequence, _toggle)
     _render()
     outer.toggle = _toggle  # type: ignore[attr-defined]
     outer.is_open = lambda: state["open"]  # type: ignore[attr-defined]
