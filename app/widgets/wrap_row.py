@@ -19,6 +19,7 @@ import tkinter as tk
 from tkinter import ttk
 
 from app import rtl_layout
+from app.dpi import px
 
 
 def flow_rows(widths: list[int], gap: int, available: int) -> list[list[int]]:
@@ -39,6 +40,21 @@ def flow_rows(widths: list[int], gap: int, available: int) -> list[list[int]]:
             lines[-1].append(index)
             used = needed
     return lines
+
+
+def wrap_to_width(label: ttk.Label) -> ttk.Label:
+    """Break the label's text at its own width, whatever the window, the scaling and the language
+    make of it, so that a long line is never cut off. Place it so that it takes the width of its
+    row (``fill="x"`` or ``sticky="ew"`` in a column with a weight)."""
+    label.configure(wraplength=px(320))  # until it is laid out: no line may widen the page
+
+    def _rewrap(event: tk.Event) -> None:
+        width = rtl_layout.wrap_width(max(px(120), int(event.width)))
+        if int(str(label.cget("wraplength"))) != width:
+            label.configure(wraplength=width)
+
+    label.bind("<Configure>", _rewrap, add="+")
+    return label
 
 
 class WrapRow(ttk.Frame):

@@ -43,6 +43,9 @@ _WINDOW_S: contextvars.ContextVar[float] = contextvars.ContextVar(
     "wts_vad_window_s", default=0.0
 )
 
+# Loudest sample of the last whole-file VAD call of this context; None = that call did not run.
+_PEAK: contextvars.ContextVar[float | None] = contextvars.ContextVar("wts_vad_peak", default=None)
+
 _MARKER = "_wts_windowed_vad"
 _CUE_PAD_MS: contextvars.ContextVar[float] = contextvars.ContextVar(
     "wts_vad_cue_pad_ms", default=0.0,
@@ -67,6 +70,13 @@ def window_seconds(cfg: dict[str, Any]) -> float:
     if not math.isfinite(value) or value < 0:
         return 0.0
     return value
+
+
+def window_seconds_in_use() -> float:
+    """The window of the enclosing :func:`windowed_vad`; 0 = one pass over the caller's array."""
+    from faster_whisper import vad as fw_vad
+
+    return _WINDOW_S.get() if getattr(fw_vad.get_vad_model, _MARKER, False) else 0.0
 
 
 def _window_samples(seconds: float, frame: int) -> int:
@@ -110,6 +120,8 @@ class WindowedVadModel:
         ):
             return self.inner(audio, *args, **kwargs)
         length = audio.shape[-1]
+        if length:
+            _PEAK.set(max(float(audio.max()), -float(audio.min())))
         window = _window_samples(_WINDOW_S.get(), num_samples)
         if window <= 0 or length <= window:
             return self.inner(audio, *args, **kwargs)
@@ -182,11 +194,17 @@ def windowed_vad(seconds: float) -> Generator[None, None, None]:
     """
     if seconds > 0:
         install()
+    _PEAK.set(None)
     token = _WINDOW_S.set(max(0.0, float(seconds)))
     try:
         yield
     finally:
         _WINDOW_S.reset(token)
+
+
+def last_peak() -> float | None:
+    """Loudest sample (0..1) the last :func:`windowed_vad` block saw, or None when no VAD ran in it."""
+    return _PEAK.get()
 
 
 def _clamp_cue_bounds(segments: Iterable[Any], chunks: list[dict[str, int]],

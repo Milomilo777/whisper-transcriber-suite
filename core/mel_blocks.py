@@ -15,8 +15,8 @@ any text is produced.
 computes the same frames block by block into one preallocated
 ``(n_mels, frames)`` array and then applies the same global log / clip /
 ``max - 8`` / scale steps, so the result equals upstream while the temporaries
-stay at one block (about five minutes of audio). Inputs no longer than one
-block take faster-whisper's own code path unchanged, which covers the batched
+stay at one block (one minute of audio). Inputs of up to five
+minutes take faster-whisper's own code path unchanged, which covers the batched
 pipeline's 30-second chunks. :func:`install` first checks the block version
 against upstream on a short noise signal (with tiny blocks, so the block edges
 are exercised) and leaves faster-whisper untouched when they differ, for
@@ -29,8 +29,11 @@ from typing import Any, Callable
 
 logger = logging.getLogger(__name__)
 
-# Frames per block: 30,000 frames = 5 minutes at faster-whisper's 10 ms hop.
-BLOCK_FRAMES = 30_000
+# Inputs up to this many frames (5 minutes at the 10 ms hop) take upstream's own code.
+UPSTREAM_FRAMES = 30_000
+# Frames per block: one minute. Five minutes gave the same bytes at the same speed, with
+# about 250 MB more of temporaries.
+BLOCK_FRAMES = 6_000
 
 _MARKER = "_wts_mel_blocks"
 
@@ -142,7 +145,7 @@ def _make_call(original: Callable[..., Any]) -> Callable[..., Any]:
         ndim = getattr(waveform, "ndim", 0)
         length = waveform.shape[-1] if ndim else 0
         frames = (length + (padding or 0)) // max(int(self.hop_length), 1)
-        if args or kwargs or ndim != 1 or frames <= BLOCK_FRAMES:
+        if args or kwargs or ndim != 1 or frames <= UPSTREAM_FRAMES:
             # Arguments a later faster-whisper may add: only upstream knows them.
             return original(self, waveform, padding, chunk_length, *args, **kwargs)
         return blockwise_log_mel(self, waveform, padding=padding,

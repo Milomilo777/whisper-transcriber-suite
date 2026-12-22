@@ -76,7 +76,9 @@ def _discard_copy(copy: RepairedAudio) -> None:
 
 
 def choose_queued_audio(master: tk.Tk, task: TranscriptionTask) -> bool:
-    if isinstance(master, tk.Tk):
+    if task.audio_check is not None:
+        tracks = task.audio_check[1]
+    elif isinstance(master, tk.Tk):
         tracks = _probe_without_blocking_tk(master, task.file_path)
     else:
         tracks = probe_audio_tracks(task.file_path)

@@ -34,7 +34,9 @@ _GATE = 0.012 * 32768
 
 def compare(mic: bytes, reference: bytes, rate: int = _RATE) -> str:
     """``"echo"``: playback explains the whole chunk. ``"mixed"``: it
-    explains most of the energy, so compare the words too. ``""``: keep.
+    explains most of the energy, so compare the words too. ``"speech"``: as
+    mixed, but something audible was not played: every word must match.
+    ``""``: keep.
 
     Mono PCM16. The reference starts :data:`LEAD_S` before the chunk and
     ends :data:`TAIL_S` after it.
@@ -53,7 +55,7 @@ def compare(mic: bytes, reference: bytes, rate: int = _RATE) -> str:
     if not voice.any() or not playback.any():
         return ""
     if _speech_without_playback(np, voice, playback):
-        return "mixed"
+        return "speech"
     blocks = max(1, round(len(voice) / (_BLOCK_S * rate)))
     step = len(voice) // blocks
     heard, left = [], []
@@ -77,17 +79,21 @@ def compare(mic: bytes, reference: bytes, rate: int = _RATE) -> str:
     audible = max(0.03 * float(signal[active].mean()),
                   # Room noise in the pauses is unexplained, and no voice.
                   3 * float(np.percentile(residual, 10)))
-    if share < 0.1 and not np.any((residual > 0.2 * signal) & (residual > audible)):
-        return "echo"
-    return "mixed"
+    if np.any((residual > 0.2 * signal) & (residual > audible)):
+        return "speech"
+    return "echo" if share < 0.1 else "mixed"
 
 
 def is_echo(mic: bytes, reference: bytes, rate: int = _RATE) -> bool:
     return compare(mic, reference, rate) == "echo"
 
 
-def same_words(mic_text: str, computer_text: str) -> bool:
-    """Nearly everything the microphone line says is in the playback text."""
+def same_words(mic_text: str, computer_text: str, *, exact: bool = False) -> bool:
+    """Nearly everything the microphone line says is in the playback text.
+
+    ``exact``: somebody may have spoken too. One word in ten is then their
+    "No.", not a misheard word: an echo shown twice is the smaller loss.
+    """
     from difflib import SequenceMatcher
 
     said, played = _words(mic_text), _words(computer_text)
@@ -102,7 +108,7 @@ def same_words(mic_text: str, computer_text: str) -> bool:
     # Count words skipped in the playback too: "I do agree with that" is not
     # an echo of "I do not agree with that".
     skipped = blocks[-1].b + blocks[-1].size - blocks[0].b - found
-    return len(said) - found + skipped <= 0.15 * len(said)
+    return len(said) - found + skipped <= (0 if exact else 0.15 * len(said))
 
 
 def _words(text: str) -> list[str]:

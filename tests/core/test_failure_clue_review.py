@@ -66,6 +66,28 @@ def test_vad_speech_collection_numpy_allocation_at_worker(monkeypatch, capsys):
     assert clue.observed_code(injected("unrelated", "run", MemoryError(message))) == "none"
 
 
+def test_decoded_audio_that_does_not_fit_is_a_memory_failure(monkeypatch, tmp_path):
+    import wave
+
+    import numpy as np
+
+    from core import speech_collect
+
+    path = tmp_path / "talk.wav"
+    with wave.open(str(path), "wb") as out:
+        out.setparams((1, 2, 16000, 0, "NONE", ""))
+        out.writeframes(b"\1\0" * 16000)
+
+    def fail(*args, **kwargs):
+        raise MemoryError("Unable to allocate 1.72 GiB for an array with shape (460800512,) and data type float32")
+
+    monkeypatch.setattr(np, "empty", fail)
+    with pytest.raises(MemoryError) as caught:
+        speech_collect.decode_audio(str(path))
+    assert clue.observed_code(caught.value) == "numpy_alloc_failed"
+    assert clue.site_from_traceback(caught.value.__traceback__) == "worker.decode"
+
+
 def test_false_return_startup_keeps_model_exception_clue(monkeypatch, capsys, tmp_path):
     model = tmp_path / "model"
     model.mkdir()

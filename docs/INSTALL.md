@@ -108,7 +108,8 @@ This is **normal** because the binary is not code-signed. To continue:
 On first launch, choose your main language and **Fast** or **Best**. Quick start
 shows the proposed model, its download size and a rough time per minute of audio
 on your computer. For Persian, **Best** picks a model trained for Persian
-(Nemotron ASR Persian). **Change...** sets the folder for downloaded videos and
+(Nemotron ASR Persian). For Russian, Finnish and Norwegian it does the same on a
+computer with enough memory. **Change...** sets the folder for downloaded videos and
 audio and the drive for models and temporary media; it opens by itself when the
 model does not fit on the drive. Click **Transcribe your first file** or
 **Finish**, or **Skip** to keep the defaults (Large v3 Turbo, about 1.6 GB).

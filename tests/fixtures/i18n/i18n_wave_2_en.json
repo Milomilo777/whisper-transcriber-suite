@@ -417,6 +417,58 @@
    "ivrit.ai Large v3 Turbo — Hebrew only (~1.6 GB)   [needs download]"
   ],
   [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe3.!combobox:values",
+   "Podlodka Whisper Turbo Russian · RU (~1.6 GB)   [needs download]"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe3.!combobox:values",
+   "Vaani Whisper Large v3 Hindi · HI (~3.1 GB)   [needs download]"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe3.!combobox:values",
+   "Whisper Large v3 Turkish (turkmedstt) · TR (~1.6 GB)   [needs download]"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe3.!combobox:values",
+   "BuzzASR Korean · KO (~3.1 GB)   [needs download]"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe3.!combobox:values",
+   "Tugstugi Whisper Medium Bengali · BN (~1.5 GB)   [needs download]"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe3.!combobox:values",
+   "Whisper Medium Tamil (vasista22) · TA (~1.5 GB)   [needs download]"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe3.!combobox:values",
+   "Whisper Medium Telugu (vasista22) · TE (~1.5 GB)   [needs download]"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe3.!combobox:values",
+   "IndicWhisper Marathi (AI4Bharat) · MR (~1.5 GB)   [needs download]"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe3.!combobox:values",
+   "Whisper Medium Kannada (vasista22) · KN (~1.5 GB)   [needs download]"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe3.!combobox:values",
+   "Whisper Large v3 Finnish (Finnish-NLP) · FI (~3.1 GB)   [needs download]"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe3.!combobox:values",
+   "NB-Whisper Large (National Library of Norway) · NO (~3.1 GB)   [needs download]"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe3.!combobox:values",
+   "Edda v0.2 · DA (~1.6 GB)   [needs download]"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe3.!combobox:values",
+   "KInIT Whisper Large v3 · SK (~3.1 GB)   [needs download]"
+  ],
+  [
    ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe3.!button",
    "?"
   ],
@@ -845,10 +897,6 @@
    "Install AI model…"
   ],
   [
-   ".!advanceddialog.!frame.!frame.!canvas.!frame.!disclosure2.!frame.!labelframe.!label4",
-   "Downloads the offline model once (~1 GB); Local needs it before it works."
-  ],
-  [
    ".!advanceddialog.!frame.!frame.!canvas.!frame.!disclosure2.!frame.!labelframe.!label5",
    "Base URL"
   ],
@@ -1208,7 +1256,7 @@
   ],
   [
    "tooltip#47",
-   "LLM provider\n\nLocal (default): a small offline model (Qwen2.5-1.5B) on this machine — nothing leaves it. Install it once with 'Install AI model…'.\n\nRemote: sends the same summarise/action-items/ask/translate requests to an OpenAI-compatible '/chat/completions' endpoint you configure instead — the real OpenAI API with your own key, or a self-hosted server (Ollama, LM Studio, vLLM) or proxy (OpenRouter) if you point the Base URL at one. Your transcript text is sent to whatever endpoint you configure — only use this with a provider you trust."
+   "LLM provider\n\nLocal (default): a small offline model on this machine — nothing leaves it. Install it once with 'Install AI model…'.\n\nRemote: sends the same summarise/action-items/ask/translate requests to an OpenAI-compatible '/chat/completions' endpoint you configure instead — the real OpenAI API with your own key, or a self-hosted server (Ollama, LM Studio, vLLM) or proxy (OpenRouter) if you point the Base URL at one. Your transcript text is sent to whatever endpoint you configure — only use this with a provider you trust."
   ],
   [
    "tooltip#48",

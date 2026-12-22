@@ -80,6 +80,7 @@ core/
 ├── keep_awake.py           platform-specific idle sleep requests during active work
 ├── history.py              SQLite history of downloads and transcriptions
 ├── transcript_qa.py        grounding core for questions about a transcript (retrieval, evidence ids)
+├── llm.py                  AI tools for a transcript: local (llama-server or llama-cpp-python) and remote runners, pinned local models
 ├── llama_runtime.py        pinned llama.cpp server download, safe unpack, install (ADR 0013)
 ├── local_llm_server.py     llama-server as a managed child (loopback, per-start key, Job Object, pid reaper) + streaming chat client
 ├── verified_download.py    resumable download checked against a pinned size + SHA-256
@@ -87,7 +88,8 @@ core/
 ├── download_guard.py       which files a download may use or delete (plan, ownership; ADR 0019)
 ├── yt_dlp_update.py        user-writable, self-updating yt-dlp copy
 ├── optional_deps.py        on-demand optional packages
-├── language_models.py      models trained for one language (ADR 0015, 0016, 0018)
+├── language_models.py      models trained for one language (ADR 0015, 0016, 0018, 0026)
+├── language_model_feed.py  strict reader of the rows published between releases (ADR 0026)
 ├── language_model_fetch.py background download of one of them, asked for by the web page (ADR 0018)
 ├── server/                 optional HTTP job server
 └── integrations/           oTranscribe, a site-specific video download

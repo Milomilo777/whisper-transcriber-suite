@@ -10,7 +10,7 @@ into the picture, ready to share or play anywhere.
 3. On **Transcribe**, choose the spoken language. **Auto** uses the site's language if available.
    For English subtitles, choose a multilingual Faster-Whisper model such as Large v3 (without
    Turbo) and turn on **English translation**. Set any time range on **Download Videos**.
-4. Return to **Download Videos**, tick **Make subtitled video** and click **Download**.
+4. Return to **Download Videos**, open **More options**, tick **Make subtitled video** and click **Download**.
    This saves the language and translation choices for that download.
 
 The download row then goes through three stages, with one percent that only rises:

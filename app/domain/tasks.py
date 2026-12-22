@@ -89,6 +89,7 @@ class VideoDownloadTask:
         # fetched caption info and decides whether the rolling-caption
         # dedup pass runs (see core.convert.dedupe_rolling_captions).
         self.caption_only: bool = caption_only
+        self._download_refused = False  # the last run ended in the app's own refusal, not in a failure
         self.caption_kind: str = caption_kind
         # Snapshot the lookup before another link replaces the form's tracks.
         self.caption_langs = dict(caption_langs or {})
@@ -99,6 +100,8 @@ class VideoDownloadTask:
         # can open the transcript, not only the downloaded video.
         # Transfer status stays independent of the requested speech result.
         self.transcript_error = ""
+        # Why the ticked companion subtitles are missing (shown on the finished row).
+        self.subtitle_note = ""
         self.model_continuation: Any = None
         self.model_retried = False
         self.transcript_paths: list[str] = []

@@ -35,7 +35,7 @@ def deferred_sends(monkeypatch):
 
 
 @pytest.mark.parametrize('status', ['finished', 'done'])
-@pytest.mark.parametrize('recovery', ['cpu_fallback', 'cuda_batch_reduced', 'retried_ok'])
+@pytest.mark.parametrize('recovery', ['cpu_fallback', 'cuda_batch_reduced', 'retried_ok', 'output_relocated', 'cuda_compute_reduced'])
 def test_recovered_success_has_version_and_run_id(status, recovery):
     context = clue.context_clue(SimpleNamespace(_telemetry_recovery=recovery), probe=False)
     row = stats.build_stats_payload(model='large-v3', language='en', audio_duration=1,

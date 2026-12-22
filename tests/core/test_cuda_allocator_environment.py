@@ -33,6 +33,15 @@ def test_allocator_preserves_explicit_user_override(monkeypatch):
     assert hardware.transcription_worker_env()["CT2_CUDA_ALLOCATOR"] == "cuda_malloc_async"
 
 
+@pytest.mark.parametrize("cores, set_by_user, expected", [(16, None, "4"), (2, None, "2"), (16, "9", "9")])
+def test_numpy_reserves_few_thread_buffers(monkeypatch, cores, set_by_user, expected):
+    monkeypatch.delenv("OPENBLAS_NUM_THREADS", raising=False)
+    if set_by_user:
+        monkeypatch.setenv("OPENBLAS_NUM_THREADS", set_by_user)
+    monkeypatch.setattr(hardware.os, "cpu_count", lambda: cores)
+    assert hardware.transcription_worker_env()["OPENBLAS_NUM_THREADS"] == expected
+
+
 def test_real_child_import_observes_allocator_before_ctranslate2(monkeypatch, tmp_path):
     # A recorded driver crash cannot be reproduced hermetically. This real
     # child instead verifies the ordering with an import-time assertion.

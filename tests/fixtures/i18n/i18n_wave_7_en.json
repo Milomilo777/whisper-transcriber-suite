@@ -59,7 +59,7 @@
    "• Auto-chapter markers (long-silence heuristic)",
    "• Hallucination detector — flags suspect segments in the viewer (red rows)",
    "Optional local LLM",
-   "• Qwen2.5-1.5B-Instruct, download-on-first-use",
+   "• Qwen3.5 2B, installed with one button",
    "• Summaries, Q&A, AI-generated chapter titles",
    "• Off by default; opt in from the Advanced dialog",
    "Video download",
@@ -141,6 +141,7 @@
    "• File → Work offline stops all network use; anything that needs the internet then says so (config: work_offline)",
    "Usage statistics",
    "• Sent after each transcription, including failed and cancelled ones; on by default. Switch: Help → Usage statistics, or Advanced → App behaviour (config: telemetry_opt_in)",
+   "• A failed model or video download sends only the kind of failure, the app version and the operating system",
    "• What is sent: model, language, audio length, processing time, job status, word count, app version, OS name/version, CPU and memory size, and the two-letter country of the OS region setting; the payload never includes the file's name or folder, the computer name or an IP address",
    "• Also a random install id made by the app; turning usage statistics off deletes it",
    "• Launch ping and Sentry crash reports: only when WHISPER_TELEMETRY_URL / SENTRY_DSN are set",
@@ -194,6 +195,7 @@
   ],
   "download_menu_finished": [
    "Open file",
+   "Transcribe",
    "Open download folder",
    "Re-run",
    "Remove"
@@ -625,7 +627,7 @@
    ],
    [
     "about.bullet",
-    "Qwen2.5-1.5B-Instruct, download-on-first-use"
+    "Qwen3.5 2B, installed with one button"
    ],
    [
     "about.bullet",
@@ -950,6 +952,10 @@
    [
     "about.bullet",
     "Sent after each transcription, including failed and cancelled ones; on by default. Switch: Help → Usage statistics, or Advanced → App behaviour (config: telemetry_opt_in)"
+   ],
+   [
+    "about.bullet",
+    "A failed model or video download sends only the kind of failure, the app version and the operating system"
    ],
    [
     "about.bullet",

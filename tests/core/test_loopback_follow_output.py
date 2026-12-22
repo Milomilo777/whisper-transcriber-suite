@@ -1,0 +1,188 @@
+"""Computer sound keeps recording when Windows plays through another device."""
+import sys
+import threading
+import types
+import wave
+
+import pytest
+
+from core import live
+from core import recorder as rec
+from tests.timing import HANG_TIMEOUT
+
+
+class Speakers:
+    """A fake PortAudio. ``devices`` maps an endpoint to (rate, channels)."""
+
+    def __init__(self, monkeypatch, devices, default):
+        self.devices, self.default = devices, default
+        self.streams = []
+        self.instances = 0
+        self.broken = False
+        outer = self
+
+        class Audio:
+            def __enter__(self):
+                outer.instances += 1
+                assert outer.instances == 1, "a second instance would keep the old device list"
+                self.default = outer.default  # PortAudio lists the devices once, when it starts
+                return self
+
+            def __exit__(self, *args):
+                outer.instances -= 1
+
+            def get_default_wasapi_loopback(self):
+                if outer.broken or not self.default:
+                    raise OSError("no output device")
+                rate, channels = outer.devices[self.default]
+                return {"index": 0, "defaultSampleRate": rate, "maxInputChannels": channels}
+
+            def open(self, *, rate, channels, **kwargs):
+                stream = Stream(self.default, rate, channels)
+                outer.streams.append(stream)
+                return stream
+
+        monkeypatch.setitem(sys.modules, "pyaudiowpatch", types.SimpleNamespace(PyAudio=Audio, paInt16=8))
+        monkeypatch.setattr(rec, "loopback_available", lambda: True)
+        monkeypatch.setattr(rec, "_default_output", lambda: self.default, raising=False)
+        monkeypatch.setattr(rec, "_OUTPUT_PROBE_S", 0., raising=False)
+        monkeypatch.setattr(rec, "_REOPEN_WAIT_S", 0.001, raising=False)
+
+    def wait_open(self, name, count=1):
+        assert wait(lambda: len(self.streams) >= count and self.streams[-1].name == name)
+        return self.streams[-1]
+
+
+class Stream:
+    def __init__(self, name, rate, channels):
+        self.name, self.rate, self.channels = name, rate, channels
+        self.waiting = 0
+        self.failure = None
+        self.closed = False
+        self.taken = threading.Event()
+
+    def play(self, seconds):
+        self.taken.clear()
+        self.waiting = round(seconds * self.rate)
+        assert self.taken.wait(HANG_TIMEOUT)
+
+    def get_read_available(self):
+        if isinstance(self.failure, Exception):
+            raise self.failure
+        return self.waiting if self.failure is None else self.failure
+
+    def read(self, frames, **kwargs):
+        self.waiting -= frames
+        data = (8000).to_bytes(2, "little") * self.channels * frames
+        if not self.waiting:
+            self.taken.set()
+        return data
+
+    def stop_stream(self):
+        pass
+
+    def close(self):
+        self.closed = True
+
+
+def wait(check):
+    pause = threading.Event()
+    for _ in range(int(HANG_TIMEOUT / .01)):
+        if check():
+            return True
+        pause.wait(.01)
+    return False
+
+
+def _session(tmp_path):
+    return live.LiveSession(lambda path: "heard", str(tmp_path / "live" / "one"),
+                            mode="loopback", keep_recording=True)
+
+
+def test_live_follows_the_new_output_in_one_recording(tmp_path, monkeypatch):
+    speakers = Speakers(monkeypatch, {"speakers": (48000, 2), "headset": (16000, 1)}, "speakers")
+    session = _session(tmp_path)
+    session.start()
+    try:
+        speakers.wait_open("speakers").play(3)
+        speakers.default = "headset"
+        speakers.wait_open("headset", 2).play(3)
+        assert speakers.streams[0].closed
+        assert session.capture_error() == ""
+    finally:
+        session.stop(timeout=HANG_TIMEOUT)
+    assert session.last_error is None
+    events = [e for e in session.drain_events() if e.kind == "text"]
+    # Six seconds of sound: the second device's audio follows the first on one clock.
+    assert events[-1].end == pytest.approx(6, abs=.05)
+    with wave.open(session.finish_recording(), "rb") as audio:
+        assert audio.getframerate() == 48000
+        assert audio.getnframes() / 48000 == pytest.approx(6, abs=.01)
+
+
+@pytest.mark.parametrize("failure", [OSError("unplugged"), -9999])
+def test_an_unplugged_output_moves_to_the_next_one(tmp_path, monkeypatch, failure):
+    # PortAudio reports a lost device as a negative frame count, not as an exception.
+    speakers = Speakers(monkeypatch, {"usb": (44100, 2), "speakers": (48000, 2)}, "usb")
+    session = _session(tmp_path)
+    session.start()
+    try:
+        first = speakers.wait_open("usb")
+        first.play(3)
+        speakers.default = "speakers"
+        first.failure = failure
+        speakers.wait_open("speakers", 2).play(3)
+        assert session.capture_error() == ""
+    finally:
+        session.stop(timeout=HANG_TIMEOUT)
+    assert session.last_error is None
+
+
+def test_a_new_format_on_the_same_output_reopens_it(tmp_path, monkeypatch):
+    speakers = Speakers(monkeypatch, {"headset": (48000, 2)}, "headset")
+    session = _session(tmp_path)
+    session.start()
+    try:
+        first = speakers.wait_open("headset")
+        first.play(3)
+        speakers.devices["headset"] = (16000, 1)
+        first.failure = -9999
+        speakers.wait_open("headset", 2).play(3)
+    finally:
+        session.stop(timeout=HANG_TIMEOUT)
+    assert session.last_error is None
+
+
+@pytest.mark.parametrize("failure", [OSError("unplugged"), -9999])
+def test_no_output_left_stops_visibly_and_keeps_the_recording(tmp_path, monkeypatch, failure):
+    speakers = Speakers(monkeypatch, {"usb": (48000, 2)}, "usb")
+    session = _session(tmp_path)
+    session.keep_recording = False
+    session.start()
+    try:
+        first = speakers.wait_open("usb")
+        first.play(3)
+        speakers.broken = True
+        first.failure = failure
+        assert wait(lambda: not session.is_running())
+        assert session.capture_error()
+    finally:
+        session.stop(timeout=HANG_TIMEOUT)
+    session.transcript_saved = True
+    with wave.open(session.finish_recording(), "rb") as audio:
+        assert audio.getnframes() == 3 * 48000
+
+
+def test_stop_works_while_no_output_can_be_opened(tmp_path, monkeypatch):
+    speakers = Speakers(monkeypatch, {"usb": (48000, 2)}, "usb")
+    monkeypatch.setattr(rec, "_REOPEN_WAIT_S", HANG_TIMEOUT, raising=False)
+    session = _session(tmp_path)
+    session.start()
+    first = speakers.wait_open("usb")
+    first.play(3)
+    speakers.broken = True
+    first.failure = -9999
+    assert wait(lambda: first.closed)
+    session.stop(timeout=HANG_TIMEOUT)
+    assert not session.is_running()
+    assert session.last_error is None

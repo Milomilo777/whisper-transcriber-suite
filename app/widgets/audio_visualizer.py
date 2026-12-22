@@ -397,6 +397,8 @@ class AudioVisualizer:
         self._lock = threading.Lock()
         self._pending: bytes | None = None
         self._pending_peak = 0.0
+        #: ``time.monotonic()`` of the last block that was not digital silence (0.0: none yet).
+        self.last_sound_at = 0.0
         self._active = False
         self._after_id: str | None = None
         self.amplitude = 0.0
@@ -427,6 +429,8 @@ class AudioVisualizer:
         if not pcm:
             return
         peak = pcm_to_peak(pcm)
+        if peak > 0.0:
+            self.last_sound_at = time.monotonic()
         with self._lock:
             # Keep the newest wave but remember peaks between redraws.
             self._pending_peak = max(self._pending_peak, peak)

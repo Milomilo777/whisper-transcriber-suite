@@ -1,6 +1,9 @@
 """Hermetic tests for low-memory estimation, pre-load warnings, and smaller-model retry."""
 from __future__ import annotations
 
+import io
+import json
+import sys
 from types import SimpleNamespace
 
 import pytest
@@ -17,6 +20,7 @@ from app.services.transcription_service import (
 from core._errors import OUT_OF_MEMORY_NOTE
 from core.task import TranscriptionTask, apply_run_options, task_run_options
 from core import transcriber, worker
+from tests.core.test_transcription_endpoint_bounds import Segment, endpoint_case  # noqa: F401
 
 
 # ---------------------------------------------------------------- estimator
@@ -150,6 +154,64 @@ def test_worker_reports_memory_before_model_load(monkeypatch) -> None:
     monkeypatch.setattr(worker, "emit", lambda name, **data: events.append((name, data)))
     worker._report_low_memory()
     assert events == [("low_memory", {"model": "faster-whisper-large-v3", "smaller": "small"})]
+
+
+@pytest.mark.parametrize("hours, available, loaded, device, suggested", [
+    (0.1, 3000, False, "cpu", None),                 # Turbo + a short clip
+    (3.0, 3000, False, "cpu", "small"),              # the same computer, 3 hours
+    (2.0, 1200, True, "cpu", None),                  # 830 MB of audio next to the loaded model
+    (3.0, 1200, True, "cpu", "small"),
+    (3.0, 2000, True, "cuda", "base"),               # the batched pipeline needs twice as much
+])
+def test_low_memory_warning_counts_the_length_of_the_recording(
+    hours, available, loaded, device, suggested,
+) -> None:
+    warning = hw.low_memory_warning(
+        "large-v3-turbo", available_mb=available, device=device,
+        audio_seconds=hours * 3600, model_loaded=loaded,
+    )
+    assert (warning and warning.suggested_model) == suggested
+
+
+@pytest.mark.parametrize("command, warned", [
+    ({}, True), ({"clip_start": 3600.0, "clip_end": 3660.0}, False), ({"clip_start": 3600.0}, True),
+])
+def test_worker_checks_memory_again_when_the_length_is_known(
+    endpoint_case, monkeypatch, capsys, command, warned,  # noqa: F811
+) -> None:
+    decoding: list[int] = []
+
+    class Model:
+        def transcribe(self, audio, **kwargs):
+            decoding.append(len(capsys.readouterr().out.split('"low_memory"')) - 1)
+            return iter([Segment(0.5, 1.0, "words")]), SimpleNamespace(
+                language="en", language_probability=0.9, duration=2.488, duration_after_vad=2.0)
+
+    # Enough for Small itself, not for three hours of audio next to it.
+    free = iter([2000])
+    monkeypatch.setattr(hw, "available_ram_mb", lambda: next(free, 1000))
+    monkeypatch.setattr(transcriber, "get_duration", lambda path: 3 * 3600.0)
+    monkeypatch.setattr(transcriber, "MODEL", Model())
+    transcriber.config.update(model={"name": "faster-whisper-small"}, device="cpu")
+    monkeypatch.setattr(worker, "load_existing_model", lambda cb: True)
+    monkeypatch.setattr(worker, "_worker_config", lambda: transcriber.config)
+    monkeypatch.setattr(worker, "_SESSION_TOKEN", "token")
+    lines = [{"action": "transcribe", "file_path": str(endpoint_case.audio), **command},
+             {"action": "shutdown"}]
+    monkeypatch.setattr(sys, "stdin", io.StringIO("".join(
+        json.dumps({**line, "_token": "token"}) + "\n" for line in lines)))
+    worker.main()
+    assert decoding == [int(warned)]
+
+
+def test_a_failing_memory_check_does_not_stop_the_job() -> None:
+    task = TranscriptionTask("clip.mp4")
+
+    def broken(seconds):
+        raise OSError("no memory figures")
+
+    task.audio_length_cb = broken
+    transcriber._report_audio_length(task, 60.0)
 
 
 def test_plan_smaller_model_retry_only_for_memory_failures() -> None:

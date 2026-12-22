@@ -1,10 +1,11 @@
-"""Models trained for one spoken language, suggested on the Transcribe tab (ADR 0015).
+"""Models trained for one spoken language, suggested on the Transcribe tab (ADR 0015, 0026).
 
 Each row is a model that, by a published comparison, beats
 stock Whisper (or the earlier best open model) for that language, has a permissive (or
 OpenMDW) licence, needs no Hugging Face login, and loads as published: CTranslate2 files at
 the repo root for the ``faster_whisper`` engine, or a transformers model for the local
-``nvidia_asr`` engine. The figures in ``claim`` come from the cited evaluation.
+``nvidia_asr`` engine. The figures in ``claim`` come from the cited evaluation, never from
+this app; a claim names who measured it when that is not the model's own author.
 
 Choosing a row never happens on its own: the Transcribe tab offers it, and "Use it" calls
 :func:`apply_language_model`, which also remembers the engine and model it replaced so
@@ -20,6 +21,8 @@ ENGINE_TRANSFORMERS = "nvidia_asr"
 
 #: Config key holding the engine/model in use before "Use it" switched to a language model.
 PREVIOUS_KEY = "language_model_previous"
+#: Config key listing the models (``LanguageModel.model``) whose offer the user dismissed.
+DISMISSED_KEY = "language_model_dismissed"
 
 
 @dataclass(frozen=True)
@@ -32,8 +35,15 @@ class LanguageModel:
     licence: str
     claim: str
     source: str    # where the claim is published
-    hf_repo: str = ""  # new CT2 rows also supply their own registry entry
+    hf_repo: str = ""  # a pinned CT2 row: supplies its own registry entry and never downloads unpinned
+    revision: str = ""  # the commit of ``hf_repo`` core/model_manifest.json pins
+    base: str = ""     # the Whisper size it was trained from (a registry slug): memory rules
     notices: tuple[str, ...] = ()
+    #: faster-whisper options this model needs, from its own card; no other model gets them.
+    decode: tuple[tuple[str, Any], ...] = ()
+    #: (name, size, sha256) of each file, for a row published after this version (core.language_model_feed);
+    #: the built-in rows have theirs in core/model_manifest.json.
+    files: tuple[tuple[str, int, str], ...] = ()
 
 
 # One primary per language for the existing web/LAN and quick-start policies.
@@ -69,6 +79,9 @@ LANGUAGE_MODELS: dict[str, LanguageModel] = {
         claim=("11.6% character errors on ReazonSpeech against 14.9% for Whisper Large v3, "
                "about 6x faster"),
         source="https://huggingface.co/kotoba-tech/kotoba-whisper-v2.0",
+        # From the card of the CT2 files. On long recordings the library's defaults (30 s windows, the
+        # previous text as prompt) made this distilled model skip most of the speech in published tests.
+        decode=(("chunk_length", 15), ("condition_on_previous_text", False)),
     ),
     "de": LanguageModel(
         language="de",
@@ -111,37 +124,130 @@ LANGUAGE_MODELS: dict[str, LanguageModel] = {
         claim="18.1% word errors on FLEURS Hebrew against 26.2% for Whisper Large v3 (ivrit.ai's leaderboard)",
         source="https://huggingface.co/spaces/ivrit-ai/hebrew-transcription-leaderboard",
     ),
+    "ru": LanguageModel(
+        language="ru", name="Podlodka Whisper Turbo Russian", engine=ENGINE_WHISPER,
+        model="podlodka-large-v3-turbo-ru", base="large-v3-turbo", size_gb=1.62, licence="Apache-2.0",
+        hf_repo="bond005/whisper-podlodka-turbo-ct2", revision="368d2715ca846ff4f2c62285abe455be3dbc32d5",
+        claim=("5.2% word errors on Common Voice Russian against 6.6% for Whisper Large v3 Turbo "
+               "(far microphone: 11.6% against 20.1%), measured by the model's author"),
+        source="https://huggingface.co/bond005/whisper-podlodka-turbo",
+    ),
+    "hi": LanguageModel(
+        language="hi", name="Vaani Whisper Large v3 Hindi", engine=ENGINE_WHISPER,
+        model="vaani-large-v3-hi", base="large-v3", size_gb=3.09, licence="Apache-2.0",
+        hf_repo="itsskofficial/livewhisper-hi-vaani", revision="29659c4e25d29ac27dd70ce15f05045aba23ba14",
+        claim=("10.3% word errors on FLEURS Hindi against 26.5% for Whisper Large v3, "
+               "measured by the person who converted the files"),
+        source="https://huggingface.co/itsskofficial/livewhisper-hi-vaani",
+    ),
+    "tr": LanguageModel(
+        language="tr", name="Whisper Large v3 Turkish (turkmedstt)", engine=ENGINE_WHISPER,
+        model="turkmedstt-large-v3-tr", base="large-v3", size_gb=1.55, licence="Apache-2.0",
+        hf_repo="altintasutku/whisper-large-v3-turkish-ct2-int8", revision="ed12e3844616ad7fa77b79ea44f92f8dfdbecf99",
+        claim=("7.9% word errors against 12.1% for Whisper Large v3, measured by the model's authors "
+               "on their own Turkish test set"),
+        source="https://huggingface.co/turkmedstt/whisper-large-v3-turkish-general",
+    ),
+    "ko": LanguageModel(
+        language="ko", name="BuzzASR Korean", engine=ENGINE_WHISPER,
+        model="buzzasr-large-v3-ko", base="large-v3", size_gb=3.09, licence="MIT",
+        hf_repo="SiliconDioxide/faster-whisper-buzzasr-korean", revision="1a2782487237f652b119c4b9e8b0c8825c873a86",
+        claim=("4.2% character errors on Common Voice Korean against 6.0% for Whisper Large v3 "
+               "(FLEURS: 5.2% against 5.3%), measured by the model's authors"),
+        source="https://huggingface.co/BuzzASR/korean",
+    ),
+    "bn": LanguageModel(
+        language="bn", name="Tugstugi Whisper Medium Bengali", engine=ENGINE_WHISPER,
+        model="tugstugi-medium-bn", base="medium", size_gb=1.53, licence="Apache-2.0",
+        hf_repo="itsskofficial/livewhisper-bn-medium", revision="cbc4ed2f7d90b70b861787936c31c32d107ba66e",
+        claim=("20.9% word errors on FLEURS Bengali against 73.3% for Whisper Large v3, "
+               "measured by the person who converted the files"),
+        source="https://huggingface.co/itsskofficial/livewhisper-bn-medium",
+    ),
+    "ta": LanguageModel(
+        language="ta", name="Whisper Medium Tamil (vasista22)", engine=ENGINE_WHISPER,
+        model="vasista22-medium-ta", base="medium", size_gb=1.53, licence="Apache-2.0",
+        hf_repo="itsskofficial/livewhisper-ta-medium", revision="97467835675438d48089c322fdcca131abb5df77",
+        claim=("23.2% word errors on FLEURS Tamil against 56.9% for Whisper Large v3, "
+               "measured by the person who converted the files"),
+        source="https://huggingface.co/itsskofficial/livewhisper-ta-medium",
+    ),
+    "te": LanguageModel(
+        language="te", name="Whisper Medium Telugu (vasista22)", engine=ENGINE_WHISPER,
+        model="vasista22-medium-te", base="medium", size_gb=1.53, licence="Apache-2.0",
+        hf_repo="itsskofficial/livewhisper-te-medium", revision="80139984ee114e49b00a5cee16565a55bf80acd2",
+        claim=("37.1% word errors on FLEURS Telugu against 74.4% for Whisper Large v3, "
+               "measured by the person who converted the files. About one word in three is still wrong"),
+        source="https://huggingface.co/itsskofficial/livewhisper-te-medium",
+    ),
+    "mr": LanguageModel(
+        language="mr", name="IndicWhisper Marathi (AI4Bharat)", engine=ENGINE_WHISPER,
+        model="indicwhisper-medium-mr", base="medium", size_gb=1.53, licence="MIT",
+        hf_repo="itsskofficial/livewhisper-mr-indicwhisper", revision="4232c3a83d56e4bc6e285a49499a06bf6dbab33c",
+        claim=("26.5% word errors on FLEURS Marathi against 83.1% for Whisper Large v3, "
+               "measured by the person who converted the files"),
+        source="https://huggingface.co/itsskofficial/livewhisper-mr-indicwhisper",
+    ),
+    "kn": LanguageModel(
+        language="kn", name="Whisper Medium Kannada (vasista22)", engine=ENGINE_WHISPER,
+        model="vasista22-medium-kn", base="medium", size_gb=1.53, licence="Apache-2.0",
+        hf_repo="itsskofficial/livewhisper-kn-medium", revision="029beb6ca293362506b491afc2c85cd860b6fed3",
+        claim=("32.3% word errors on FLEURS Kannada against 67.4% for Whisper Large v3, "
+               "measured by the person who converted the files. About one word in three is still wrong"),
+        source="https://huggingface.co/itsskofficial/livewhisper-kn-medium",
+    ),
+    "fi": LanguageModel(
+        language="fi", name="Whisper Large v3 Finnish (Finnish-NLP)", engine=ENGINE_WHISPER,
+        model="finnish-nlp-large-v3-fi", base="large-v3", size_gb=3.09, licence="Apache-2.0",
+        hf_repo="Finnish-NLP/whisper-large-finnish-v3-ct2", revision="a9270aadbe57a6f6d0e216b4da7cac31bff37f36",
+        claim=("8.2% word errors on Common Voice Finnish against 10.8% for Whisper Large v3 "
+               "(FLEURS: 8.2% against 9.6%), measured by the model's authors"),
+        source="https://huggingface.co/Finnish-NLP/whisper-large-finnish-v3",
+    ),
+    "no": LanguageModel(
+        language="no", name="NB-Whisper Large (National Library of Norway)", engine=ENGINE_WHISPER,
+        model="nb-whisper-large-no", base="large-v3", size_gb=3.09, licence="Apache-2.0",
+        hf_repo="Necklace/faster-nb-whisper-large", revision="2909b028ff9456a95167d38a060ef10eefb4d44c",
+        claim=("6.6% word errors on FLEURS Norwegian (Bokmål) against 10.4% for Whisper Large v3, "
+               "measured by the model's authors"),
+        source="https://arxiv.org/abs/2402.01917",
+    ),
+    "da": LanguageModel(
+        language="da", name="Edda v0.2", engine=ENGINE_WHISPER, model="edda-v0.2-turbo-da",
+        base="large-v3-turbo", size_gb=1.62, licence="Apache-2.0",
+        hf_repo="ChristianESP16/edda-v0.2-ct2", revision="62469b58091bfbab0ef64ca8cac35da6a3054838",
+        claim=("7.0% word errors on FLEURS Danish against 12.4% for Whisper Large v3, "
+               "measured by RyeAI's Danish leaderboard"),
+        source="https://huggingface.co/spaces/RyeAI/danish-asr-leaderboard",
+    ),
+    "sk": LanguageModel(
+        language="sk", name="KInIT Whisper Large v3", engine=ENGINE_WHISPER, model="kinit-large-v3-sk",
+        base="large-v3", size_gb=3.09, licence="Apache-2.0",
+        hf_repo="marianslugcut/whisper-large-v3-sk-ct2", revision="c51879a1620791d818dbb52872b076370ca13492",
+        claim=("7.7% word errors on Common Voice Slovak against 19.7% for Whisper Large v3, "
+               "measured by the model's authors"),
+        source="https://huggingface.co/kinit/whisper-large-v3-sk",
+    ),
 }
 
 
-# Add a slug only after measuring the pinned conversion and reviewing the results
-# (docs/evaluations/language-models). Approval enables a desktop choice only.
-APPROVED_LANGUAGE_MODEL_SLUGS: frozenset[str] = frozenset()
 CT2_RUNTIME_FILES = frozenset({"model.bin", "config.json", "preprocessor_config.json",
                                "tokenizer.json", "vocabulary.json"})
 
+# Pinned for the evaluation tool (docs/evaluations/language-models), offered nowhere: the published
+# gain is small (Lithuanian) or the language already has a primary row (Thai).
 CANDIDATES = (
     LanguageModel(
-        language="da", name="Edda v0.2", engine=ENGINE_WHISPER, model="edda-v0.2-turbo-da",
-        hf_repo="ChristianESP16/edda-v0.2-ct2", size_gb=1.62, licence="Apache-2.0",
-        claim="RyeAI · FLEURS da · WER\nEdda v0.2 6.99% / Whisper Large v3 12.36%",
-        source="https://huggingface.co/spaces/RyeAI/danish-asr-leaderboard",
-    ),
-    LanguageModel(
-        language="sk", name="KInIT Whisper Large v3", engine=ENGINE_WHISPER, model="kinit-large-v3-sk",
-        hf_repo="marianslugcut/whisper-large-v3-sk-ct2", size_gb=3.09, licence="Apache-2.0",
-        claim="KInIT · Common Voice 24 sk · WER\nKInIT 7.68% / Whisper Large v3 19.70%",
-        source="https://huggingface.co/kinit/whisper-large-v3-sk",
-    ),
-    LanguageModel(
         language="lt", name="BuzzASR", engine=ENGINE_WHISPER, model="buzzasr-large-v3-lt",
-        hf_repo="LukeJacob2023/buzzasr-lithuanian-ct2", size_gb=3.09, licence="MIT",
+        hf_repo="LukeJacob2023/buzzasr-lithuanian-ct2", revision="3703aec2b2e55d62b7ef43941fb6e409d797f34a",
+        base="large-v3", size_gb=3.09, licence="MIT",
         claim="BuzzASR · FLEURS lt · CER\nBuzzASR 4.81% / Whisper Large v3 6.24%",
         source="https://huggingface.co/BuzzASR/lithuanian",
     ),
     LanguageModel(
         language="th", name="Typhoon Whisper Turbo", engine=ENGINE_WHISPER, model="typhoon-whisper-turbo-th",
-        hf_repo="sub247/typhoon-whisper-turbo-ct2", size_gb=1.62, licence="MIT",
+        hf_repo="sub247/typhoon-whisper-turbo-ct2", revision="3322777153e1f149aa2c1988db6b460c1621753c",
+        base="large-v3-turbo", size_gb=1.62, licence="MIT",
         claim="Lomasub · thai_asr_corrected · TVSpeech · CER\nTyphoon Turbo 4.65% / Whisper Large v3 10.48%",
         source="https://huggingface.co/lomasub/lomasub-open",
         notices=("https://opentyphoon.ai/tac", "https://opentyphoon.ai/privacy"),
@@ -149,8 +255,8 @@ CANDIDATES = (
 )
 
 
-def candidate_entry(row: LanguageModel) -> dict[str, Any]:
-    """One source for the desktop catalog and the benchmark's isolated model folder."""
+def registry_entry(row: LanguageModel) -> dict[str, Any]:
+    """The model catalog entry of a pinned row (also used by the benchmark's isolated folder)."""
     return {
         "label": f"{row.name} · {row.language.upper()} (~{row.size_gb:.1f} GB)",
         "name": f"faster-whisper-{row.model}",
@@ -162,35 +268,89 @@ def candidate_entry(row: LanguageModel) -> dict[str, Any]:
     }
 
 
+# Rows published after this version (core.language_model_feed). A row seen once stays known to this
+# process, so a job or a config that names it keeps working when the list changes.
+_KNOWN_ONLINE: dict[str, LanguageModel] = {}
+_ONLINE_OFFERS: frozenset[str] = frozenset()
+_WITHDRAWN: frozenset[str] = frozenset()
+
+
+def remember(row: LanguageModel) -> None:
+    """Know a published row (it can run and be left) without offering it."""
+    global _KNOWN_ONLINE
+    if _KNOWN_ONLINE.get(row.model) != row:
+        _KNOWN_ONLINE = {**_KNOWN_ONLINE, row.model: row}
+
+
+def set_online(rows: tuple[LanguageModel, ...], withdrawn: frozenset[str]) -> None:
+    """Offer the published ``rows`` and stop offering the ``withdrawn`` slugs, built-in ones included."""
+    global _ONLINE_OFFERS, _WITHDRAWN
+    for row in rows:
+        remember(row)
+    _ONLINE_OFFERS = frozenset(row.model for row in rows)
+    _WITHDRAWN = withdrawn
+
+
 def desktop_models() -> tuple[LanguageModel, ...]:
-    """Existing models first, including the original Thai choice."""
-    return (*LANGUAGE_MODELS.values(), *(r for r in CANDIDATES if r.model in APPROVED_LANGUAGE_MODEL_SLUGS))
+    """Every row the app can run and switch back from."""
+    return (*LANGUAGE_MODELS.values(), *_KNOWN_ONLINE.values())
 
 
-#: Languages whose row is the quick start's "Best" pick (ADR 0015, amended 2026-10-26). Persian: a
-#: 73-second phone call took 10.6 s on a CPU with this model against 383 s for Whisper Large v3, which lost most of
-#: the speech (ADR 0016); and in the usage statistics no run used the model while it was only offered on the
-#: Transcribe tab. Picking the language and "Best" in the quick start is the click that switches.
-QUICK_START_BEST = frozenset({"fa"})
+def offered_models() -> tuple[LanguageModel, ...]:
+    """The rows to suggest: all but the withdrawn ones, the built-in row of a language first."""
+    return tuple(row for row in desktop_models() if row.model not in _WITHDRAWN
+                 and (row.model in _ONLINE_OFFERS or row.model not in _KNOWN_ONLINE))
+
+
+def primary_models() -> dict[str, LanguageModel]:
+    """The first offered row of each language: the one the web page and web jobs use."""
+    return {row.language: row for row in reversed(offered_models())}
+
+
+def pinned_models() -> tuple[LanguageModel, ...]:
+    """The rows that download only their pinned files (core/model_manifest.json or the row itself)."""
+    return tuple(row for row in desktop_models() if row.hf_repo)
+
+
+#: Languages whose row is the quick start's "Best" pick (ADR 0015, amended 2026-10-26, and 0026).
+#: Persian: a 73-second phone call took 10.6 s on a CPU with this model against 383 s for Whisper Large v3,
+#: which lost most of the speech (ADR 0016). Russian, Finnish and Norwegian: the published win comes with
+#: subtitle times shown or described by the model's authors; the other rows say nothing about times, so they
+#: stay an offer on the Transcribe tab. Picking the language and "Best" is the click that switches.
+QUICK_START_BEST = frozenset({"fa", "ru", "fi", "no"})
 #: Below this much memory the quick start keeps Whisper (the transformers engine plus the model's weights).
 QUICK_START_MIN_RAM_GB = 8.0
 #: The local transformers engine's one-time install ("about 1 GB more", the Transcribe tab's "Use it" prompt).
 TRANSFORMERS_ENGINE_GB = 1.0
 
 
-def quick_start_best(language: str | None, ram_gb: float = 0.0) -> LanguageModel | None:
-    """The language model the quick start's "Best" uses for ``language``, or None (Whisper). ``ram_gb`` 0
-    means unknown: the model is kept, as for Whisper sizes (core.hardware.fit_model_to_ram)."""
+def quick_start_best(language: str | None, ram_gb: float = 0.0, *, instead_of: str = "",
+                     engine: str = ENGINE_WHISPER) -> LanguageModel | None:
+    """The language model the quick start's "Best" uses for ``language``, or None (Whisper).
+
+    ``ram_gb`` 0 means unknown: the model is kept, as for Whisper sizes (core.hardware.fit_model_to_ram).
+    ``instead_of`` is the Whisper model "Best" means on this computer and ``engine`` the engine
+    that would run it: a Whisper row is used only when it is not heavier than that."""
     code = normalize(language)
-    if code not in QUICK_START_BEST or (0 < ram_gb < QUICK_START_MIN_RAM_GB):
-        return None
     row = LANGUAGE_MODELS.get(code)
-    if row is not None and row.engine == ENGINE_TRANSFORMERS:
-        from . import optional_deps
-        if not optional_deps.can_install():
-            from .backends.nvidia_asr import _deps_available
-            if not _deps_available() or optional_deps.outdated(ENGINE_TRANSFORMERS):
-                return None
+    if code not in QUICK_START_BEST or row is None or row.model in _WITHDRAWN:
+        return None
+    if row.engine == ENGINE_WHISPER:
+        from .hardware import estimate_model_ram_mb
+
+        # Another engine (mlx-whisper on Apple silicon) uses the graphics chip these files cannot use.
+        if engine != ENGINE_WHISPER:
+            return None
+        needs = estimate_model_ram_mb(row.model)
+        usual = estimate_model_ram_mb(instead_of or "large-v3")
+        return row if needs is not None and usual is not None and needs <= usual else None
+    if 0 < ram_gb < QUICK_START_MIN_RAM_GB:
+        return None
+    from . import optional_deps
+    if not optional_deps.can_install():
+        from .backends.nvidia_asr import _deps_available
+        if not _deps_available() or optional_deps.outdated(ENGINE_TRANSFORMERS):
+            return None
     return row
 
 
@@ -207,9 +367,8 @@ def normalize(code: str | None) -> str:
 
 
 def for_language(language: str | None) -> LanguageModel | None:
-    """First desktop choice for a picker code, or None for Auto or an unlisted language."""
-    code = normalize(language)
-    return next((r for r in desktop_models() if r.language == code), None)
+    """First offered row for a picker code, or None for Auto or an unlisted language."""
+    return primary_models().get(normalize(language))
 
 
 def active(cfg: dict[str, Any]) -> LanguageModel | None:
@@ -252,19 +411,31 @@ def _migrate_previous_path(cfg: dict[str, Any]) -> None:
 
 
 def suggestions(cfg: dict[str, Any], language: str | None) -> list[tuple[str, LanguageModel]]:
-    """Keep the active trial's Switch back in its own slot, even for the same language."""
+    """What the Transcribe tab says for ``language``: "offer" rows to use, "leave" for the one in use.
+
+    The model in use always keeps its way back, whatever language is picked. Offers the user
+    dismissed (:data:`DISMISSED_KEY`) are left out."""
     current = active(cfg)
     if current is not None:
         # The desktop draws the hint at startup, before a hub change can
         # erase the distinction between a derived path and an override.
         _migrate_previous_path(cfg)
     code = normalize(language)
-    choices = [r for r in desktop_models() if r.language == code]
-    if not choices:
-        return [("leave", current)] if current else []
-    if len(choices) == 1 and choices[0] == current and current not in CANDIDATES:
-        return []  # preserve the original single-model hint
-    return [("leave" if row == current else "offer", row) for row in choices]
+    dismissed = cfg.get(DISMISSED_KEY)
+    dismissed = dismissed if isinstance(dismissed, list) else []
+    actions = [("leave" if row == current else "offer", row) for row in offered_models()
+               if row.language == code and (row == current or row.model not in dismissed)]
+    if current is not None and ("leave", current) not in actions:
+        actions.insert(1, ("leave", current))
+    return actions
+
+
+def previous_is_whisper(cfg: dict[str, Any]) -> bool:
+    """True when the way back from a language model leads to Whisper: always, unless the engine it
+    replaced (or would replace, while none is in use) is another one."""
+    previous = cfg if active(cfg) is None else cfg.get(PREVIOUS_KEY)
+    engine = previous.get("transcribe_backend") if isinstance(previous, dict) else None
+    return str(engine or ENGINE_WHISPER) in (ENGINE_WHISPER, "mlx_whisper", "whisper_cpp")
 
 
 def suggestion(cfg: dict[str, Any], language: str | None) -> tuple[str, LanguageModel] | None:
@@ -280,8 +451,8 @@ def apply_language_model(cfg: dict[str, Any], row: LanguageModel) -> dict[str, A
     """
     from .model_manager import DEFAULT_MODEL_SLUG
 
-    if row in CANDIDATES and row.model not in APPROVED_LANGUAGE_MODEL_SLUGS:
-        raise ValueError("This language model has not been approved")
+    if row not in desktop_models():
+        raise ValueError("This language model is not offered")
     remembered = cfg.get(PREVIOUS_KEY)
     if active(cfg) is not None and isinstance(remembered, dict):
         # From one language model to another: go back to the general setup first, so the
@@ -298,7 +469,16 @@ def apply_language_model(cfg: dict[str, Any], row: LanguageModel) -> dict[str, A
             "model": cfg.get("model"),
             "model_path": _persistable_model_path(cfg),
             "nvidia_asr_model_id": str(cfg.get("nvidia_asr_model_id") or ""),
+            **({"model_choice": cfg["model_choice"]} if cfg.get("model_choice") else {}),
         }
+    # A published row travels with the choice: the next start knows it without the online list.
+    memory = {key: value for key, value in cfg[PREVIOUS_KEY].items() if key != "row"}
+    if row.files:
+        from .language_model_feed import to_raw
+
+        memory["row"] = to_raw(row)
+    cfg[PREVIOUS_KEY] = memory
+    cfg["model_choice"] = "language_offer"
     cfg["transcribe_backend"] = row.engine
     if row.engine == ENGINE_WHISPER:
         _set_whisper_model(cfg, row.model)
@@ -327,6 +507,9 @@ def restore_previous(cfg: dict[str, Any]) -> dict[str, Any]:
     if any(r.engine == ENGINE_TRANSFORMERS and r.model.lower() == nvidia_id.lower() for r in desktop_models()):
         nvidia_id = ""
     cfg["transcribe_backend"] = engine
+    cfg.pop("model_choice", None)  # no memory of how the general model was picked: unknown
+    if prev.get("model_choice"):
+        cfg["model_choice"] = str(prev["model_choice"])
     _set_whisper_model(cfg, slug)
     # A dormant language-specific slug can be reset even when the remembered
     # engine was general. Its entry and weights belong to that slug together.
@@ -409,7 +592,7 @@ def web_job_model(cfg: dict[str, Any], language: str | None, second_language: st
     not on the Whisper engine: on the transformers engine the server keeps its own model in the
     engine cache, and a second one would break the one-model rule.
     """
-    row = LANGUAGE_MODELS.get(normalize(language))
+    row = for_language(language)
     if row is None or second_language:
         return None
     engine = str(cfg.get("transcribe_backend") or ENGINE_WHISPER).strip().lower()
@@ -424,3 +607,18 @@ def by_model(model_id: str) -> LanguageModel | None:
     wanted = (model_id or "").strip().lower()
     return next((r for r in desktop_models() if r.model.lower() == wanted), None) if wanted else None
 
+
+def running_row(model: str) -> LanguageModel | None:
+    """The Whisper-engine row that ``model`` runs, or None for a general model.
+
+    ``model`` is what the transcriber knows of the running model: a registry slug (web jobs) or the
+    name of its folder under the model folder (the desktop's ``config["model"]["name"]``)."""
+    from .model_manager import MODEL_REGISTRY
+
+    for row in desktop_models():
+        if row.engine != ENGINE_WHISPER:
+            continue
+        entry = registry_entry(row) if row.hf_repo else MODEL_REGISTRY.get(row.model, {})
+        if model and model in (row.model, entry.get("name")):
+            return row
+    return None

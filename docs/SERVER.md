@@ -45,16 +45,19 @@ obvious button:
 - Click **Stop web access** to turn it off. It is off until you start it,
   and it stops automatically when you close the app.
 
-Optional settings on that tab (all remembered for next time):
+Choose these before you start it (all remembered for next time):
 
-- **Port**: the number after the address. Leave the default (8765) unless
-  it is already in use; if it is, the app quietly picks a free port and
-  shows you the one it used.
 - **Share on local network**: OFF (default) = only this computer can use it
   and there is no firewall prompt. ON = other devices on your network can
   use it; your system may ask to allow it through the firewall, click **Allow**.
 - **Access password (optional)**: leave blank for none. If you set one,
   share it; see [Authentication](#authentication) for how clients send it.
+
+Under **More options**:
+
+- **Port**: the number after the address. Leave the default (8765) unless
+  it is already in use; if it is, the app quietly picks a free port and
+  shows you the one it used.
 - **Use HTTPS (self-signed certificate)**: serve over TLS, see
   [HTTPS](#https-self-signed-certificate).
 - **Webhook URL (optional)**: see [Completion webhook](#completion-webhook).
@@ -464,7 +467,8 @@ request cannot redirect your audio to a cloud service.
 
 One exception, chosen by the server itself (ADR 0016, 0018): a job that names a
 language with a model trained for it (Persian, Chinese, Japanese, German, Thai,
-Swedish, Hebrew), when that model is already on this PC and the server runs the
+Swedish, Hebrew, Russian, Hindi, Turkish, Korean, Bengali, Tamil, Telugu, Marathi,
+Kannada, Finnish, Norwegian, Danish, Slovak), when that model is already on this PC and the server runs the
 Whisper engine, runs on that local model instead of the general one. Only one
 of the two models is kept in memory, so switching between kinds of jobs costs
 one model load. `GET /api/options` lists these languages under
@@ -479,9 +483,10 @@ load, the job runs on the general model and says so in `warning`.
 `POST /api/language-models/<language>/download` asks the PC to download that
 language's model in the background (ADR 0018): `202` when it starts, `200`
 when it is already there, `409` while another model downloads or when the PC
-refuses (Work offline, not enough disk space, a build that cannot install the
-engine), `404` for a language without one. Only the models of that fixed list
-can be fetched, from their fixed Hugging Face repositories; the request never
+refuses (Work offline, not enough disk space or memory, a build that cannot
+install the engine), `404` for a language without one. Only the models of that
+list and those the project published since (ADR 0026) can be fetched, from their
+fixed Hugging Face repositories; the request never
 names a URL, an engine or a folder, and the desktop's own engine and model
 stay as they are. The page offers it as **Download it to the PC**. It takes
 the same password as every other request when one is set.
@@ -601,7 +606,7 @@ still locked out with the rest of the address, and a stolen cookie works for
 up to 15 minutes without the password.
 
 The page at `/` loads without a token; its API calls need one. Type it into
-the page's **Auth token** box, or open a link with it added, for example
+the page's **Access password** box, or open a link with it added, for example
 `http://192.168.1.42:8765/?token=mysecret` (characters other than letters and
 digits must be percent-encoded there; the box takes the password as typed):
 the page moves the token into the box and removes it from the address bar and

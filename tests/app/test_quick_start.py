@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import json
 import socket
+import threading
 import time
 from pathlib import Path
 from tkinter import ttk
@@ -353,7 +354,7 @@ def test_window_shows_sizes_and_times_and_follows_the_language(tk_root, tmp_path
     dialog, _results = _open(tk_root, {"download_folder": str(tmp_path)})
     fast, best = dialog.mode_detail_vars["fast"].get(), dialog.mode_detail_vars["best"].get()
     assert fast == "Small · about 500 MB download · about 30 seconds per minute of audio"
-    assert best == "Large v3 · about 3 GB download · about 2 min 15 s per minute of audio"
+    assert best == "Large v3 Turbo · about 1.6 GB download · about 1 min 30 s per minute of audio"
     assert "4-core processor" in dialog.hardware_var.get()
     dialog.language_var.set("Spanish")
     dialog.language_combo.event_generate("<<ComboboxSelected>>")
@@ -399,8 +400,8 @@ def test_finish_returns_the_choice_and_creates_the_folder(tk_root, tmp_path):
     dialog.mode_var.set("best")
     dialog.finish()
     _pump(tk_root, lambda: bool(results))
-    assert results == [qs.QuickStartChoice("fa", "best", str(out))]
-    assert results[0].model_slug == "large-v3"
+    assert results == [qs.QuickStartChoice("fa", "best", str(out), cores=4, gpu=False)]
+    assert results[0].model_slug == "large-v3-turbo"
     assert out.is_dir()
     assert not dialog.winfo_exists()
 
@@ -443,7 +444,7 @@ def test_folders_stay_closed_until_asked_for_or_the_space_is_short(tk_root, tmp_
     assert dialog._folders.winfo_manager() and not dialog._folder_line.winfo_manager()
     dialog.dismiss()
 
-    free[0] = 2 * 1024**3  # enough for Fast (0.5 GB), too little for Best (3 GB)
+    free[0] = 1024**3  # enough for Fast (0.5 GB), too little for Best (1.6 GB without a graphics card)
     dialog, _results = _open(tk_root, config)
     assert not dialog._folders.winfo_manager()
     dialog.mode_var.set("best")
@@ -459,7 +460,7 @@ def test_one_sentence_names_the_download_of_the_chosen_model(tk_root, tmp_path):
     sentence = "The speech model is downloaded once ({}). After that it works offline."
     assert dialog._download_note.cget("text") == sentence.format("about 500 MB")
     dialog.mode_var.set("best")
-    assert dialog._download_note.cget("text") == sentence.format("about 3 GB")
+    assert dialog._download_note.cget("text") == sentence.format("about 1.6 GB")  # no graphics card: Turbo
     assert not dialog._hardware_note.winfo_manager()  # the estimate's source is in the hover help
     dialog.dismiss()
 
@@ -687,7 +688,7 @@ def test_hardware_check_failure_still_lets_the_user_finish(tk_root, tmp_path):
     assert "per minute" not in dialog.mode_detail_vars["fast"].get()
     dialog.finish()
     _pump(tk_root, lambda: bool(results))
-    assert results == [qs.QuickStartChoice("", "fast", str(tmp_path))]
+    assert results == [qs.QuickStartChoice("", "fast", str(tmp_path), gpu=False)]
 
 
 def test_no_network_call_while_the_window_is_open(tk_root, tmp_path, monkeypatch):
@@ -985,7 +986,7 @@ def test_mode_detail_labels_wrap_within_the_window_width(tk_root, tmp_path, monk
     try:
         assert geometries
         window_width = int(geometries[-1].split("x", 1)[0])
-        dialog._ram_gb = 6.0
+        dialog._ram_gb = 4.0
         dialog._refresh_details()
         dialog.update_idletasks()
         assert any("sized for" in var.get() for var in dialog.mode_detail_vars.values())
@@ -1042,18 +1043,58 @@ def test_persian_best_below_8_gb_keeps_whisper_and_the_sample(tk_root, tmp_path)
     dialog.language_combo.event_generate("<<ComboboxSelected>>")
     dialog.mode_var.set("best")
     pump(tk_root)
-    assert dialog.mode_detail_vars["best"].get().startswith("Large v3 ·")
+    assert dialog.mode_detail_vars["best"].get().startswith("Large v3 Turbo ·")
     assert dialog._try_button is not None and not dialog._try_button.instate(["disabled"])
     assert dialog.choice().language_model is None
     dialog.skip()
 
 
-def test_best_quality_keeps_large_v3_on_an_8_gb_laptop(tk_root, tmp_path):
+@pytest.mark.parametrize("status, cores, ram, language, name", [
+    (_CPU, 4, 7.2, "", "Large v3 Turbo"),
+    (_CPU, 8, 16.0, "", "Large v3 Turbo"),
+    (_CPU, 8, 16.0, "Turkish", "Large v3"),
+    (_GPU, 4, 7.2, "", "Large v3"),
+])
+def test_best_quality_suits_this_computer(tk_root, tmp_path, monkeypatch, status, cores, ram, language, name):
+    monkeypatch.setattr(hw, "_saved_device_choice", lambda: None)
     dialog, _results = _open(
-        tk_root, {"download_folder": str(tmp_path)}, probe=lambda: (_CPU, 4, 7.2),
+        tk_root, {"download_folder": str(tmp_path)}, probe=lambda: (status, cores, ram),
     )
-    assert dialog.mode_detail_vars["best"].get().startswith("Large v3 ·")
+    if language:
+        dialog.language_var.set(language)
+        dialog._refresh_details()
+    text = dialog.mode_detail_vars["best"].get()
+    assert text.startswith(f"{name} ·") and "sized for" not in text
     dialog.skip()
+
+
+def test_finish_waits_for_the_gpu_answer(tk_root, tmp_path, monkeypatch):
+    monkeypatch.setattr(hw, "large_model_gpu", lambda status, config: None if status is None else status.usable)
+    answer = threading.Event()
+    results: list = []
+
+    def probe():
+        assert answer.wait(HANG_TIMEOUT)
+        return _GPU, 4, 16.0
+
+    dialog = qs.QuickStartDialog(
+        tk_root, {"download_folder": str(tmp_path)}, on_done=results.append, probe=probe)
+    dialog.mode_var.set("best")
+    dialog.finish()
+    for _ in range(10):
+        pump(tk_root)
+    assert not results and dialog.winfo_exists()
+    answer.set()
+    _pump(tk_root, lambda: bool(results))
+    assert results[0].gpu is True and results[0].model_slug == "large-v3"
+
+
+def test_a_large_language_model_needs_a_computer_that_suits_it():
+    choice = qs.QuickStartChoice("fi", "best", "x", 16.0, cores=4)
+    assert [qs.replace(choice, gpu=gpu).outcome for gpu in (True, None, False)] == [
+        "finnish-nlp-large-v3-fi", "finnish-nlp-large-v3-fi", "large-v3-turbo"]
+    turbo_sized = qs.replace(choice, language="ru", gpu=False)
+    assert turbo_sized.outcome == "podlodka-large-v3-turbo-ru"
 
 
 def test_a_forced_cpu_setting_gets_cpu_times_and_text(tk_root, tmp_path):

@@ -44,7 +44,9 @@ def test_publication_guard_reports_convertible_recovery(monkeypatch, capsys, tmp
     from pathlib import Path
     from core import _checkpoint, convert, failure_clue, transcriber as tr
 
-    media = tmp_path / "private recording.wav"
+    folder = tmp_path / "Field"
+    folder.mkdir()
+    media = folder / "private recording.wav"
     media.write_bytes(b"original")
     segments = [{"start": 601., "end": 602., "text": "سلام", "speaker": "A",
                  "words": [{"word": "سلام", "start": 601., "end": 602.}]}]
@@ -53,12 +55,13 @@ def test_publication_guard_reports_convertible_recovery(monkeypatch, capsys, tmp
     def fake(task, progress_cb, log_cb, language_cb=None):
         task.file_path = str(media)
         tr._note_run_identity(task)
-        if change == "removed":
-            media.unlink()
-        elif change == "unknown":
+        if change == "unknown":
             task.publication_stamp = ()
-        else:
-            media.write_bytes(b"replacement")
+        else:  # only the folder decides: another one here, or none
+            folder.rename(tmp_path / "first")
+            if change == "replaced":
+                folder.mkdir()
+                media.write_bytes(b"original")
         tr._guard_publication(task, segments, "fa", chapters)
 
     events = _run(monkeypatch, capsys, fake)

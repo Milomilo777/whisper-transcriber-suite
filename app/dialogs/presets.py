@@ -57,6 +57,8 @@ def apply_settings(app: App, settings: dict[str, Any]) -> None:
             raise ValueError(_("The preset's Whisper model is no longer in the model catalog."))
         candidate["model"] = entry
         candidate["model_path"] = ""
+        if slug != candidate.get("whisper_model"):
+            candidate["model_choice"] = "manual"
     candidate.update(cleaned)
     if isinstance(candidate, LoadedConfig) and candidate._config_baseline is not None:
         # Apply is an explicit choice even for values equal to this window's

@@ -6,6 +6,7 @@ skip in ``core.transcriber._write_periodic_checkpoint``.
 """
 from __future__ import annotations
 
+import threading
 import time
 
 import pytest
@@ -13,7 +14,7 @@ import pytest
 from core import _checkpoint as cp
 from core import transcriber as t
 from core.task import TranscriptionTask
-from tests.timing import ManualClock
+from tests.timing import HANG_TIMEOUT, ManualClock
 
 
 def _write(source: str, segments: list) -> None:
@@ -35,17 +36,40 @@ def source(monkeypatch, tmp_path):
 def test_a_permanently_locked_target_stalls_one_write_for_about_a_second(
     monkeypatch, source, tmp_path,
 ):
+    attempts: list = []
+
     def always_denied(src, dst):
+        attempts.append(clock.now)
         raise PermissionError(13, "Access is denied")
 
     monkeypatch.setattr(cp.os, "replace", always_denied)
-    # Advance only on backoff. A slow flush cannot use up the retry window.
+    # Advance only on this writer's backoff. A slow flush cannot use up the retry
+    # window, and neither can a sleep in a thread that an earlier test left running.
     clock = ManualClock()
+    writer, real_sleep, real_monotonic = threading.get_ident(), time.sleep, time.monotonic
+    stop = threading.Event()
+
+    def other_thread():
+        while not stop.is_set():
+            time.sleep(0.001)
+
+    other = threading.Thread(target=other_thread, daemon=True)
     with monkeypatch.context() as patch:
-        patch.setattr(time, "monotonic", clock.monotonic)
-        patch.setattr(time, "sleep", clock.sleep)
-        with pytest.raises(PermissionError):
-            _write(source, [])
+        patch.setattr(time, "monotonic", lambda: (
+            clock.monotonic() if threading.get_ident() == writer else real_monotonic()))
+        patch.setattr(time, "sleep", lambda seconds: (
+            clock.sleep(seconds) if threading.get_ident() == writer else real_sleep(seconds)))
+        other.start()
+        try:
+            with pytest.raises(PermissionError):
+                _write(source, [])
+        finally:
+            stop.set()
+            other.join(HANG_TIMEOUT)
+    # It keeps trying until the window ends, a little slower each time.
+    gaps = [later - earlier for earlier, later in zip(attempts, attempts[1:])]
+    assert attempts[0] == 0.0 and attempts[-1] == clock.now
+    assert len(attempts) > 10 and gaps == pytest.approx(sorted(gaps))
     assert cp._REPLACE_RETRY_SECONDS == 1.0
     assert cp._REPLACE_RETRY_SECONDS <= clock.now <= cp._REPLACE_RETRY_SECONDS + 0.1
     assert list(tmp_path.glob("*.tmp")) == []

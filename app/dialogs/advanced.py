@@ -1864,7 +1864,7 @@ class AdvancedDialog(tk.Toplevel):
         )
         help_icon(
             ai,
-            _with_term(_("LLM provider"), _("Local (default): a small offline model (Qwen2.5-1.5B) on "
+            _with_term(_("LLM provider"), _("Local (default): a small offline model on "
             "this machine — nothing leaves it. Install it once with "
             "'Install AI model…'.\n\n"
             "Remote: sends the same summarise/action-items/ask/translate "
@@ -1883,10 +1883,11 @@ class AdvancedDialog(tk.Toplevel):
             command=self._install_ai_model,
         )
         install_btn.grid(row=2, column=0, sticky="w", padx=8, pady=4)
+        self._install_ai_note = tk.StringVar(value=self._ai_model_note())
         install_note = ttk.Label(
             ai,
-            text=_("Downloads the offline model once (~1 GB); Local needs it before it works."),
-            foreground=tokens.themed(tokens.TEXT_MUTED),
+            textvariable=self._install_ai_note,
+            foreground=tokens.themed(tokens.TEXT_MUTED), wraplength=px(360), justify="left",
         )
         install_note.grid(row=2, column=1, columnspan=2, sticky="w", padx=8, pady=4)
         self._llm_local_widgets: list[tk.Widget] = [install_btn, install_note]
@@ -3014,6 +3015,9 @@ class AdvancedDialog(tk.Toplevel):
                 _model_changed = True
             else:
                 self.app.log(f"Unknown model slug {new_slug!r}; keeping current model.")
+        if _backend_changed or cfg.get("whisper_model") != before.get("whisper_model") or (
+                str(cfg.get("nvidia_asr_model_id") or "") != str(before.get("nvidia_asr_model_id") or "")):
+            cfg["model_choice"] = "manual"
         at_open = getattr(self, "_switches_at_open", {})
         for key, var in (
             ("telemetry_opt_in", self._telemetry_opt_in),
@@ -3351,30 +3355,26 @@ class AdvancedDialog(tk.Toplevel):
             logger.debug("Could not sync denoise level state", exc_info=True)
 
     def _install_ai_model(self) -> None:
-        """Download the local LLM model in a background thread.
+        """Open the install window; when it is done, the tick and the note show it."""
+        from app.dialogs.ai_install import AIInstallDialog
 
-        ~1 GB Qwen2.5-1.5B-Instruct Q4_K_M; the wizard logs progress
-        to ``self.app.log`` so the user can leave the dialog open
-        while it runs.
-        """
-        def _worker() -> None:
-            try:
-                from core import llm as _llm
-            except Exception as e:  # noqa: BLE001
-                self.app.log_threadsafe(f"LLM module unavailable: {e}")
-                return
-            try:
-                if not _llm.runtime_available():
-                    self.app.log_threadsafe(_llm.runtime_availability_reason())
-                    return
-                self.app.log_threadsafe("Downloading Qwen2.5-1.5B LLM model (~1 GB)…")
-                path = _llm.download_default_model(log=self.app.log_threadsafe)
-                self.app.log_threadsafe(f"LLM model ready at {path}")
-            except Exception as e:  # noqa: BLE001
-                logger.exception("LLM model download failed")
-                self.app.log_threadsafe(f"LLM model download failed: {e}")
+        def ready() -> None:
+            from app.dialogs.transcript_viewer import refresh_ai_status
 
-        _start_model_job(_worker, "llm-model-download")
+            refresh_ai_status(self.app)
+            if self.winfo_exists():
+                self._ai_enabled.set(True)
+                self._install_ai_note.set(self._ai_model_note())
+
+        AIInstallDialog(self, self.app, on_ready=ready)
+
+    @staticmethod
+    def _ai_model_note() -> str:
+        """Beside "Install AI model": what is on this computer ("" while nothing is)."""
+        from core import llm as _llm
+
+        model = _llm.installed_model()
+        return _("Downloaded: {name}", name=model.label) if model is not None else ""
 
     def _download_whisper_cpp_model(self) -> None:
         """Kick off the whisper.cpp model download in a daemon thread.

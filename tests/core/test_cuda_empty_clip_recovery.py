@@ -92,7 +92,7 @@ def test_lazy_cuda_recovery_keeps_whole_file_or_requested_clip_tail(lazy_decode,
         (0, 5, "prefix"), (5, 8, "tail"),
     ]
     assert state.loads == [(state.folder, "cuda", "int8_float16")]
-    assert task._telemetry_recovery == "retried_ok"
+    assert task._telemetry_recovery == "cuda_compute_reduced"
     assert tr.device == "cuda"
     assert not state.pipeline.calls
     assert not state.inactive_model.calls and not state.inactive_pipeline.calls

@@ -35,10 +35,13 @@ Effort labels: **XS** under an hour · **S** half a day · **M** one to three da
 - **Desktop:** a table of one model per language (`core/language_models.py`, ADR 0015): Persian
   (`mehdi-hf/nemotron-asr-streaming-farsi`, OpenMDW-1.1, on the local transformers engine), Chinese (Belle
   Large v3 Turbo), Japanese (Kotoba-Whisper v2.0), German (primeline Large v3 Turbo), Thai (Thonburian
-  Large v3), Swedish (KB-Whisper Large) and Hebrew (ivrit.ai Large v3 Turbo), suggested on the Transcribe tab when that language is picked. The gains are each publisher's
-  own figures; the suggestion says so.
+  Large v3), Swedish (KB-Whisper Large) and Hebrew (ivrit.ai Large v3 Turbo), and since ADR 0026 Russian,
+  Hindi, Turkish, Korean, Bengali, Tamil, Telugu, Marathi, Kannada, Finnish, Norwegian, Danish and Slovak.
+  Suggested on the Transcribe tab when that language is picked or was detected in a finished file. The gains
+  are published figures, not ours; the suggestion says so.
+- **Between releases:** the online config can add or withdraw a model (`core/language_model_feed.py`).
 - **Web and phone:** a job sent from the web page or a phone runs on the installed model of its language
-  (ADR 0016 for Persian, ADR 0018 for all seven rows), and the page can ask the PC to download a missing one.
+  (ADR 0016 for Persian, ADR 0018 for all rows), and the page can ask the PC to download a missing one.
 
 ### Shipped in 2.4.0
 

@@ -353,7 +353,7 @@ which are listed in the workflow. Pushes to `master` do not trigger it.
 
 ## llama.cpp runtime pins
 
-The offline question-answering engine is not part of any build: the app downloads llama.cpp's
+The engine of the offline AI tools is not part of any build: the app downloads llama.cpp's
 `llama-server` on demand (ADR 0013). `core/llama_runtime.py` pins it in code: `LLAMA_CPP_TAG` and,
 in `ASSETS`, per OS/CPU the release asset's name, byte size and SHA-256. Never pin `latest`
 (llama.cpp's `releases/latest` points at an old dummy release, and every `bNNNNN` build is a
@@ -374,6 +374,11 @@ To bump the pin:
    On Windows also check the Visual C++ runtime path: with the system copy hidden, the app's own
    copy (`python\msvcp140.dll` and friends) must still start the server.
 5. Re-read the tag's `licenses/` folder and update `THIRD_PARTY_NOTICES.md` if it changed.
+
+The language models are pinned in `LOCAL_MODELS` (`core/llm.py`): a repository revision in the URL,
+never `main`, with the file's byte size and SHA-256, its licence and the measured peak memory of
+`llama-server` with it. Before a change, run the AI tools on real transcripts in several languages
+and read the answers; update `THIRD_PARTY_NOTICES.md`.
 
 ## Sanity check after any build
 

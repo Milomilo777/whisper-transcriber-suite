@@ -399,16 +399,20 @@ def test_local_catalog_entry_with_an_unknown_owner_still_works(monkeypatch, tmp_
 
 
 def test_every_built_in_repo_owner_is_trusted():
+    from core.language_models import pinned_models
     from core.model_manager import MODEL_REGISTRY
 
-    repos = [entry["hf_repo"] for entry in MODEL_REGISTRY.values()]
+    # An online model_catalog entry carries no hashes. The language models shipped with pinned
+    # files must not widen what such an entry may download, so their owners stay out of the list.
+    pinned = {row.model for row in pinned_models()}
+    repos = [entry["hf_repo"] for slug, entry in MODEL_REGISTRY.items() if slug not in pinned]
     repos += [cfg.DEFAULT_CONFIG["model"]["hf_repo"], cfg.FRESH_INSTALL_MODEL["hf_repo"]]
     for repo in repos:
         assert repo.split("/")[0].lower() in cfg.ONLINE_MODEL_OWNERS, repo
     # The built-in catalog published as an online one passes the filter whole.
-    online = {"model_catalog": {slug: dict(entry) for slug, entry in MODEL_REGISTRY.items()}}
+    online = {"model_catalog": {slug: dict(entry) for slug, entry in MODEL_REGISTRY.items() if slug not in pinned}}
     result = cfg.merge_config_sources({"model_catalog": {}}, online, None)["model_catalog"]
-    assert result.keys() == MODEL_REGISTRY.keys()
+    assert result.keys() == MODEL_REGISTRY.keys() - pinned
 
 
 def test_untimed_cache_keeps_other_keys(tmp_path):

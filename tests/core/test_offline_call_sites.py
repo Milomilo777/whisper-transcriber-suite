@@ -178,9 +178,10 @@ def test_whisper_cpp_model_download_is_refused(offline_on, tmp_path, monkeypatch
 def test_ai_layer_model_download_is_refused(offline_on, tmp_path, monkeypatch):
     from core import llm
 
-    monkeypatch.setattr(llm.urllib.request, "urlopen", _boom)
+    monkeypatch.setattr(llm, "model_dir", lambda: tmp_path)
+    monkeypatch.setattr(llm.verified_download._opener, "open", _boom)
     with pytest.raises(offline.OfflineModeError):
-        llm.download_default_model(dest=tmp_path / "model.gguf")
+        llm.install_local_ai(llm.LocalAIPlan(None, llm.LOCAL_MODELS[0], False))
 
 
 def test_kokoro_model_download_is_refused(offline_on, tmp_path, monkeypatch):

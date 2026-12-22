@@ -5,7 +5,6 @@ import logging
 import math
 import os
 import struct
-import sys
 import threading
 import time
 from collections import deque
@@ -20,29 +19,6 @@ from .live_echo import LEAD_S, TAIL_S, compare, same_words
 logger = logging.getLogger(__name__)
 
 _LEAD_IN_S = .3
-
-
-def _default_output() -> str | None:
-    """Check the current endpoint independently of PortAudio's cached device list."""
-    if sys.platform != "win32":
-        return None
-    import ctypes as c
-
-    try:
-        message = c.windll.winmm.waveOutMessage
-        device, flags = c.c_uint(), c.c_uint()
-        # Windows SDK mmddk.h: DRVM_MAPPER_PREFERRED_GET, then
-        # DRV_QUERYFUNCTIONINSTANCEID. An unplug can reuse a device number.
-        if message(c.c_void_p(0xffffffff), 0x2015, c.byref(device), c.byref(flags)):
-            return None
-        if device.value == 0xffffffff:
-            return ""
-        endpoint = c.create_unicode_buffer(1024)
-        if message(c.c_void_p(device.value), 0x811, endpoint, c.c_size_t(c.sizeof(endpoint))):
-            return None
-        return endpoint.value
-    except (AttributeError, OSError):
-        return None
 
 
 class _Span(NamedTuple):
@@ -68,7 +44,8 @@ class _Track:
             # the microphone. Keep a little extra reference context across
             # pauses so one echo does not straddle two playback chunks.
             cfg = replace(cfg, silence_hold_s=cfg.silence_hold_s + .2,
-                          min_chunk_s=min(cfg.max_chunk_s, cfg.min_chunk_s + .3))
+                          min_chunk_s=min(cfg.max_chunk_s, cfg.min_chunk_s + .3),
+                          quiet_rms=live.QUIET_PLAYBACK_RMS)
         self.segmenter = live.Segmenter(cfg)
         self.converter: live.RateConverter | None = None
         self.device: recorder.Recorder | None = None
@@ -161,7 +138,7 @@ class _Track:
         if self.start is None:
             # Words often start below the gate. Keep a little before it.
             lead = round(_LEAD_IN_S * rate)
-            if live.block_rms(block) <= cfg.silence_rms:
+            if self.segmenter.is_silent(block):
                 self.frames += count
                 if self.frames - self.indexed >= rate + lead:
                     self._write(max(0., self.end - (self.frames - self.indexed) / rate),
@@ -171,7 +148,7 @@ class _Track:
             # a later-starting 21 ms output read. Locate onset within it.
             step = 2 * max(1, cfg.sample_rate // 100)
             skip = 0
-            while skip + step < len(block) and live.block_rms(block[skip:skip + step]) <= cfg.silence_rms:
+            while skip + step < len(block) and live.block_rms(block[skip:skip + step]) <= self.segmenter.gate:
                 skip += step
             trim = round(skip / cfg.bytes_per_second() * rate)
             first = max(self.indexed, self.frames + trim - lead)
@@ -198,8 +175,6 @@ class DualSession(live.LiveSession):
     computer_path: str = ""
     _tracks: list[_Track] = field(default_factory=list, init=False)
     _wake: threading.Event = field(default_factory=threading.Event, init=False)
-    _output: str | None = None
-    _last_probe: float = 0.
     _behind: bool = False
     _source: int = 0
     #: Recognised playback: start, 16 kHz audio, words.
@@ -208,6 +183,7 @@ class DualSession(live.LiveSession):
     _later: list[tuple[Any, str, str, float, int]] = field(default_factory=list, init=False, repr=False)
     _heard: str = field(default="", init=False)
     _played: str | None = field(default=None, init=False)
+    _spoken: bool = field(default=False, init=False)
 
     def start(self) -> None:
         if self._tracks:
@@ -227,7 +203,6 @@ class DualSession(live.LiveSession):
             self._tracks.append(_Track(str(mic), self._lease.audio_stamp, "mic", self.config))
             self._tracks.append(_Track(self.computer_path, self._lease.computer_stamp,
                                        "loopback", self.config))
-            self._output = _default_output()
             self._started_at = self.clock()
             for track in self._tracks:
                 try:
@@ -256,20 +231,10 @@ class DualSession(live.LiveSession):
         device.startup_cancel = self.startup_cancel
         if track.mode == "mic":
             device.expected_mic = self.expected_mic
-        else:
-            device.check_output = self._check_output
         device.start()
         track.device = device
         if track.mode == "mic":
             self._recorder = device
-
-    def _check_output(self) -> None:
-        now = self.clock()
-        if self._output is not None and now - self._last_probe >= 1.:
-            self._last_probe = now
-            current = _default_output()
-            if current is not None and current != self._output:
-                raise OSError("Default output changed. Start again to use the new device.")
 
     def _failed(self, track: _Track, error: object) -> None:
         self._capture_failed = True
@@ -526,6 +491,7 @@ class DualSession(live.LiveSession):
             if verdict == "echo":
                 self._publish_later()
                 return
+            self._spoken = verdict == "speech"
             if verdict:
                 end = span.start + span.frames / span.rate
                 self._played = " ".join(
@@ -567,6 +533,6 @@ class DualSession(live.LiveSession):
                 self._journal(f"{self.labels[1]}: {' '.join(text.splitlines()).strip()}")
                 self._later.append((result, text, language, start_s, size))
                 return
-        elif self._played and same_words(text, self._played):
+        elif self._played and same_words(text, self._played, exact=self._spoken):
             return
         super()._publish_text(result, text, language, start_s, size, self.labels[self._source])
