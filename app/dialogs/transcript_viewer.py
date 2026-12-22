@@ -1692,17 +1692,19 @@ class TranscriptViewer(tk.Toplevel):
         ttk.Label(parent, text=_("Review findings; edit cues with the transcript tools. "
                                "Checks never change or save your transcript."),
                   wraplength=px(340)).pack(fill="x", pady=(0, 8))
-        ttk.Label(parent, text=_("Reading profile")).pack(anchor="w")
+        self._qc_limits_var = tk.StringVar()
+        heading = ttk.Frame(parent)
+        heading.pack(fill="x")
+        ttk.Label(heading, text=_("Reading profile")).pack(side="left")
+        help_icon(heading, lambda: self._qc_limits_var.get()).pack(side="left")
         self._qc_language_var = tk.StringVar(value=_("Transcript language"))
         profile = ttk.Combobox(parent, textvariable=self._qc_language_var,
                                values=list(self._qc_profiles), state="readonly")
         profile.pack(fill="x")
         profile.bind("<<ComboboxSelected>>", lambda _event: self._refresh_quality())
-        self._qc_limits_var = tk.StringVar()
-        ttk.Label(parent, textvariable=self._qc_limits_var, wraplength=px(340)).pack(
-            fill="x", pady=6)
         self._qc_summary_var = tk.StringVar()
-        ttk.Label(parent, textvariable=self._qc_summary_var, wraplength=px(340)).pack(fill="x")
+        ttk.Label(parent, textvariable=self._qc_summary_var, wraplength=px(340)).pack(
+            fill="x", pady=(6, 0))
         frame = ttk.Frame(parent)
         frame.pack(fill="both", expand=True, pady=6)
         frame.columnconfigure(0, weight=1)

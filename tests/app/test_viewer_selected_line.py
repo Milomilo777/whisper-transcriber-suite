@@ -97,3 +97,18 @@ def test_ai_buttons_wait_for_the_setting(viewer):
     viewer._set_ai_buttons_busy(False)
     viewer._sync_ai_panel()
     assert all(b.instate(["disabled"]) for b in buttons) and viewer._ai_settings_btn.winfo_manager()
+
+
+def test_the_limits_are_behind_the_hover_icon(viewer):
+    limits = viewer._qc_limits_var.get()
+    assert "characters/s" in limits
+    shown = []
+
+    def walk(widget):
+        for child in widget.winfo_children():
+            if "text" in child.keys():
+                shown.append(str(child.cget("text")))
+            walk(child)
+
+    walk(viewer)
+    assert limits not in shown and "Findings" in viewer._qc_summary_var.get()
