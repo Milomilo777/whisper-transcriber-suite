@@ -66,7 +66,7 @@
    "• Auto-chapter markers (long-silence heuristic)",
    "• Hallucination detector — flags suspect segments in the viewer (red rows)",
    "Optional local LLM",
-   "• Qwen2.5-1.5B-Instruct, download-on-first-use",
+   "• Qwen3.5 2B, installed with one button",
    "• Summaries, Q&A, AI-generated chapter titles",
    "• Off by default; opt in from the Advanced dialog",
    "Video download",
@@ -661,7 +661,7 @@
    ],
    [
     "about.bullet",
-    "Qwen2.5-1.5B-Instruct, download-on-first-use"
+    "Qwen3.5 2B, installed with one button"
    ],
    [
     "about.bullet",

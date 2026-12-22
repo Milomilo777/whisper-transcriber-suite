@@ -685,10 +685,6 @@
    "Install AI model…"
   ],
   [
-   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe6.!label4",
-   "Downloads the offline model once (~1 GB); Local needs it before it works."
-  ],
-  [
    ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe6.!label5",
    "Base URL"
   ],
@@ -1136,7 +1132,7 @@
   ],
   [
    "tooltip#38",
-   "Local (default): a small offline model (Qwen2.5-1.5B) on this machine — nothing leaves it. Install it once with 'Install AI model…'.\n\nRemote: sends the same summarise/action-items/ask/translate requests to an OpenAI-compatible '/chat/completions' endpoint you configure instead — the real OpenAI API with your own key, or a self-hosted server (Ollama, LM Studio, vLLM) or proxy (OpenRouter) if you point the Base URL at one. Your transcript text is sent to whatever endpoint you configure — only use this with a provider you trust."
+   "Local (default): a small offline model on this machine — nothing leaves it. Install it once with 'Install AI model…'.\n\nRemote: sends the same summarise/action-items/ask/translate requests to an OpenAI-compatible '/chat/completions' endpoint you configure instead — the real OpenAI API with your own key, or a self-hosted server (Ollama, LM Studio, vLLM) or proxy (OpenRouter) if you point the Base URL at one. Your transcript text is sent to whatever endpoint you configure — only use this with a provider you trust."
   ],
   [
    "tooltip#39",

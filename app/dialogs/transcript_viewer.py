@@ -2104,10 +2104,10 @@ class TranscriptViewer(tk.Toplevel):
                     "Remote LLM isn't configured — set Base URL + Model "
                     "in Advanced Settings' AI Layer section."
                 )
-            return None, _(
-                "Local AI model isn't installed yet — use 'Install AI "
-                "model…' in Advanced Settings' AI Layer section."
-            )
+            from app.dialogs.ai_install import offer_install
+
+            offer_install(self)
+            return None, _("The local AI model isn't installed yet.")
         self._llm_runner = runner
         self._llm_runner_cache_key = cache_key
         return runner, ""
@@ -2216,7 +2216,13 @@ class TranscriptViewer(tk.Toplevel):
             model = (cfg.get("llm_remote_model") or "").strip() or _("(no model set)")
             self._ai_status_var.set(_("Provider: remote — {model}", model=model))
         else:
-            self._ai_status_var.set(_("Provider: local (Qwen2.5-1.5B)"))
+            from core import llm
+
+            own_model = str(cfg.get("ai_model_path") or "").strip()
+            installed = llm.installed_model()
+            name = os.path.basename(own_model) or (installed.label if installed else "")
+            self._ai_status_var.set(_("Provider: local ({model})", model=name) if name
+                                    else _("The local AI model isn't installed yet."))
 
     def _set_ai_buttons_busy(self, busy: bool) -> None:
         self._ai_busy = busy

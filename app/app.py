@@ -1095,7 +1095,7 @@ def build_about_sections() -> list[AboutSection]:
                 "in the viewer (red rows)"),
             ]),
             (_("Optional local LLM"), [
-                _("Qwen2.5-1.5B-Instruct, download-on-first-use"),
+                _("Qwen3.5 2B, installed with one button"),
                 _("Summaries, Q&A, AI-generated chapter titles"),
                 _("Off by default; opt in from the Advanced dialog"),
             ]),
