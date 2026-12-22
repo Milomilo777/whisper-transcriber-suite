@@ -1286,6 +1286,38 @@ def _changed_download(task: Any, path: str) -> bool:
     return bool(completed) and completed.get(download_guard.norm(path)) != _media_stamp(path)
 
 
+def _media_choice(task: "VideoDownloadTask") -> dict[str, Any]:
+    """Persist the selectors, never transient CDN URLs or a whole episode."""
+    fmt = task.format_info
+    out = {key: fmt.get(key) for key in ("mode", "output")}
+    for key in ("audio", "video"):
+        selector = fmt.get(key)
+        if isinstance(selector, dict) and not (key == "video" and fmt.get("mode") == "Audio"):
+            out[key] = {k: selector[k] for k in ("kind", "format_id", "mode", "quality")
+                        if k in selector}
+    return out
+
+
+def _media_info(task: "VideoDownloadTask", path: str) -> dict[str, Any]:
+    # Never upgrade a changed path to trusted by taking a new snapshot.
+    completed = getattr(task, "completed_media", None) or {}
+    stamp = completed.get(download_guard.norm(path)) if completed else _media_stamp(path)
+    if not stamp or not stamp[1] or not stamp[2]:
+        return {}
+    task.completed_media = {download_guard.norm(path): stamp}
+    return dict(stamp=stamp, format_info=_media_choice(task),
+                section_start=task.section_start, section_end=task.section_end,
+                transcribe_language=task.transcribe_language,
+                translate_to_english=task.translate_to_english)
+
+
+def _same_media(first: "VideoDownloadTask", second: "VideoDownloadTask") -> bool:
+    return (first.url == second.url
+            and first.section_start == second.section_start
+            and first.section_end == second.section_end
+            and _media_choice(first) == _media_choice(second))
+
+
 def _claim_stem(path: str, stems: Container[str]) -> str:
     """Prefer a planned title like Talk.f1 over a possible stream of Talk."""
     base = re.sub(r"\.(?:part-Frag\d+|part|ytdl)$", "", path, flags=re.I)
@@ -1651,7 +1683,182 @@ class DownloadService:
                 logger.exception("Failed to persist the subtitle choice")
         return answer
 
-    def enqueue_from_form(self) -> None:
+    @staticmethod
+    def _saved_row(record: dict[str, Any], request: "VideoDownloadTask | None" = None) -> "VideoDownloadTask | None":
+        """Reconstruct one saved transfer. Only an explicit prompt can use a legacy record."""
+        from app.domain.tasks import VideoDownloadTask
+        from core.watcher import is_media_file
+
+        paths = record.get("output_paths")
+        if (record.get("status") != "finished" or not isinstance(paths, list) or len(paths) != 1
+                or not isinstance(paths[0], str) or not os.path.isabs(paths[0]) or "\x00" in paths[0]):
+            return None
+        path = paths[0]
+        info = record.get("media_info")
+        if info is None:
+            # Older records describe only the output mode and container. A clip has
+            # a trim badge AND a filename tag. Never match it to a full download.
+            if request is None or record.get("format_label") != request.format_label:
+                return None
+            badge = _time_range_badge(request.section_start, request.section_end)
+            title = record.get("title") or ""
+            name = os.path.basename(path)
+            if badge:
+                suffix = _section_name_suffix(_download_sections_arg(request.section_start, request.section_end))
+                if not title.endswith("  -  trim " + badge) or suffix not in name:
+                    return None
+            elif "  -  trim " in title or " (clip " in name:
+                return None
+            legacy_info: dict[str, Any] = dict(
+                format_info=_media_choice(request), section_start=request.section_start,
+                section_end=request.section_end, stamp=_media_stamp(path))
+            info = legacy_info
+        if (not isinstance(info, dict) or not isinstance(info.get("format_info"), dict)
+                or "section_start" not in info or "section_end" not in info):
+            return None
+        row = VideoDownloadTask(
+            record["url"], record["folder"], record["format_label"], info["format_info"],
+            record.get("title") or os.path.basename(path), detected_language=record.get("detected_language") or "",
+            section_start=info["section_start"], section_end=info["section_end"],
+        )
+        if request is not None and not _same_media(request, row):
+            return None
+        stamp = info.get("stamp")
+        if (not stamp or stamp != _media_stamp(path) or not stamp[1] or not stamp[2]
+                or os.path.islink(path) or not os.path.isfile(path)
+                or is_download_intermediate(path) or not is_media_file(path)):
+            return None
+        row.history_id = record["id"]
+        row.completed_media = {download_guard.norm(path): stamp}
+        row.saved_path = path
+        row.status = "finished"
+        row.progress = 100
+        row.end_time = record.get("finished_at")
+        row.auto_transcribe = bool(record.get("transcript_pending"))
+        row.transcribe_language = info.get("transcribe_language")
+        row.translate_to_english = bool(info.get("translate_to_english"))
+        return row
+
+    def _ask_saved(self, path: str, speech: bool, legacy: bool) -> str:
+        """A local action is the default. Escape and closing the dialog do nothing."""
+        import tkinter as tk
+        from tkinter import ttk
+        from app.dpi import place_over, px
+        from app.theme.bidi_display import ltr_base
+
+        dialog = tk.Toplevel(self.app)
+        dialog.transient(self.app)
+        dialog.title(pgettext("button", "Download"))
+        result = "cancel"
+
+        def pick(value: str) -> None:
+            nonlocal result
+            result = value
+            dialog.destroy()
+
+        body = ttk.Frame(dialog, padding=px(12))
+        body.pack(fill="both", expand=True)
+        note = _("This looks like the same download.") if legacy else _("Already downloaded.")
+        ttk.Label(body, text=note, wraplength=px(460)).pack(anchor="w", pady=(0, px(6)))
+        for text in (os.path.basename(path), os.path.dirname(path)):
+            ttk.Label(body, text=ltr_base(text), wraplength=px(460)).pack(anchor="w")
+        actions = ttk.Frame(body)
+        actions.pack(fill="x", pady=(px(12), 0))
+        local = ttk.Button(actions, text=pgettext("button", "Transcribe") if speech else pgettext("button", "Open"),
+                           style="Accent.TButton", command=lambda: pick("use"))
+        local.pack(side="right")
+        ttk.Button(actions, text=_("Download again"), command=lambda: pick("again")).pack(side="right", padx=8)
+        ttk.Button(actions, text=_("Cancel"), command=dialog.destroy).pack(side="left")
+        dialog.bind("<Escape>", lambda event: dialog.destroy())
+        dialog.bind("<Return>", lambda event: event.widget.invoke() if isinstance(event.widget, ttk.Button) else None)
+        place_over(dialog, self.app)
+        dialog.grab_set()
+        local.focus_set()
+        self.app.wait_window(dialog)
+        return result
+
+    def _select_download(self, row: "VideoDownloadTask") -> None:
+        app = self.app
+        for iid, candidate in _app_attr(app, "download_row_map", {}).items():
+            if candidate is row:
+                app.download_tree.selection_set(iid)
+                app.download_tree.see(iid)
+                return
+
+    def offer_saved(self, task: "VideoDownloadTask") -> bool:
+        """True consumes an interactive submission, leaving the transfer queue alone."""
+        if task.caption_only or task.make_subbed_video or task.partial_paths or task.pending_sources:
+            return False
+        app = self.app
+        speech = bool(task.auto_transcribe)
+        for active in app.download_queue:
+            if (active.status not in ("waiting", "running", "transcribing")
+                    or active.caption_only or active.make_subbed_video
+                    or (task.subtitles_enabled and (not active.subtitles_enabled
+                                                    or task.subtitle_lang != active.subtitle_lang))
+                    or not _same_media(task, active)):
+                continue
+            if speech and not active.auto_transcribe and active.status != "transcribing":
+                active.auto_transcribe = True
+                active.transcribe_language = task.transcribe_language
+                active.translate_to_english = task.translate_to_english
+            self._select_download(active)
+            return True
+        history = _app_attr(app, "history")
+        lookup = getattr(history, "matching_downloads", None)
+        if lookup is None:
+            return False
+        try:
+            matches = lookup(task.url)
+        except Exception:
+            logger.exception("Could not look up saved downloads")
+            return False
+        # History verifies the media, not the requested subtitle sidecars.
+        if task.subtitles_enabled:
+            return False
+        for record in matches:
+            saved = self._saved_row(record, task)
+            if saved is None or not saved.saved_path:
+                continue
+            path = saved.saved_path
+            info = record.get("media_info")
+            legacy = info is None or bool(info.get("legacy"))
+            answer = self._ask_saved(path, speech, legacy)
+            if answer != "use":
+                return answer != "again"
+            if _changed_download(saved, path):
+                app.log(_("The selected file changed. Choose it again."))
+                return True
+            if not speech:
+                app._open_file(path)
+                return True
+            row = next((item for item in app.download_queue if item.history_id == saved.history_id), saved)
+            if row is saved:
+                app.download_queue.append(row)
+            row.auto_transcribe = True
+            row.transcribe_language = task.transcribe_language
+            row.translate_to_english = task.translate_to_english
+            row.transcript_paths = []
+            row.transcript_error = ""
+            row.status = "transcribing"
+            row.end_time = None
+            try:
+                media = _media_info(row, path)
+                if legacy:
+                    media["legacy"] = True
+                if not history.set_transcript_pending(row.history_id, True, media_info=media):
+                    raise RuntimeError("Download history row was not found")
+                app.enqueue_transcription_from_download(path, row.detected_language, source_download=row)
+            except Exception as exc:
+                row.status = row.transcript_error = "error"
+                row.end_time = time.time()
+                app.log(f"Could not start transcription: {exc}")
+            app.refresh_download_queue()
+            self._select_download(row)
+            return True
+        return False
+
+    def enqueue_from_form(self, *, interactive: bool = True) -> None:
         """Read the download tab form, validate, build a task, and enqueue."""
         if self._refused_store_policy():
             return
@@ -1714,7 +1921,7 @@ class DownloadService:
         auto_var = getattr(app, "auto_transcribe_var", None)
         auto_requested = bool(auto_var.get() if auto_var is not None
                               else app.app_config.get("auto_transcribe_after_download"))
-        choice = "" if make_subbed else self._caption_choice()
+        choice = "" if make_subbed or not interactive else self._caption_choice()
         if choice == "cancel":
             return
         if choice == "captions":
@@ -1998,6 +2205,9 @@ class DownloadService:
                 output=output,
             )
 
+        elif interactive and self.offer_saved(primary):
+            return
+
         for t in tasks_to_enqueue:
             app.download_queue.append(t)
         app.refresh_download_queue()
@@ -2203,7 +2413,13 @@ class DownloadService:
                     with task._history_lock:
                         if not _stop_requested(task, generation):
                             if saved:
-                                self._finish_history(task, "finished", output_paths or [saved])
+                                pending = getattr(task, "auto_transcribe", None)
+                                if pending is None:
+                                    pending = _app_attr(self.app, "app_config", {}).get("auto_transcribe_after_download")
+                                self._finish_history(
+                                    task, "finished", output_paths or [saved],
+                                    transcript_pending=bool(pending and not task.caption_only and not task.make_subbed_video),
+                                )
                             else:
                                 self._finish_history(
                                     task, "error", [],
@@ -4346,7 +4562,7 @@ class DownloadService:
         else:
             logger.warning("Unrecognized download event kind: %r", kind)
         if kind in ("done", "done_full", "error") and getattr(app, "__dict__", {}).get("_star_longest"):
-            app._star_queue_end(successful=task.status == "finished")
+            app._star_queue_end(successful=task.status == "finished" and not getattr(task, "transcript_error", ""))
 
     def _start_history(self, task: "VideoDownloadTask") -> None:
         """Open the task's history row. A paused or retried task that already
@@ -4379,7 +4595,7 @@ class DownloadService:
 
     def _finish_history(
         self, task: "VideoDownloadTask", status: str, output_paths: list[str],
-        *, error: str = "",
+        *, error: str = "", transcript_pending: bool = False,
     ) -> bool:
         """Finalise the task's history row; one retry on a failure (a short
         database lock), then an error in the log rather than a silent
@@ -4388,13 +4604,17 @@ class DownloadService:
         row = int(getattr(task, "history_id", 0) or 0)
         if history is None or (not row and not getattr(task, "_history_start_attempted", False)):
             return True
+        media_info = None
+        if (status == "finished" and len(output_paths) == 1 and not getattr(task, "caption_only", False)
+                and not getattr(task, "make_subbed_video", False)):
+            media_info = _media_info(task, output_paths[0])
         last: Exception | None = None
         for _attempt in range(2):
             try:
                 written = history.finish_download(
                     row, status=status, output_paths=output_paths,
                     detected_language=getattr(task, "detected_language", "") or "",
-                    error=error,
+                    error=error, media_info=media_info, transcript_pending=transcript_pending,
                 )
                 if written is not False:
                     return True
@@ -4636,6 +4856,7 @@ class DownloadService:
         chain_error = ""
         chain_report = ""
         chain_settled = False
+        speech_requested = False
         size_str = "?"
         # Stale-pause guard: a paused task that the user already resumed has
         # been re-dispatched (status running/waiting) and may even be the
@@ -4765,6 +4986,12 @@ class DownloadService:
                 and not chain_error
                 and not (chain_error := self._subbed_without_video(task, saved_path))
             ):
+                # A saved transfer is a fact even when the following speech
+                # stage fails. Record the pending request in the same write,
+                # before a synchronous callback can settle or lose it.
+                speech_requested = not getattr(task, "make_subbed_video", False)
+                if speech_requested:
+                    self._finish_history(task, "finished", [saved_path], transcript_pending=True)
                 try:
                     # Mark the hand-off before invoking a ready worker's callback:
                     # it can settle the row synchronously if the job is a duplicate.
@@ -4773,18 +5000,22 @@ class DownloadService:
                     app.enqueue_transcription_from_download(
                         saved_path, task.detected_language, source_download=task
                     )
-                    chain_settled = task.status == "error"
+                    chain_settled = not speech_requested and task.status == "error"
                 except Exception as e:  # noqa: BLE001
                     # The file is kept, but the row must not read as plain success while the
                     # transcription the person asked for never started.
                     chain_error = f"The download finished, but its transcription could not be started: {e}"
                     chain_report = chain_error
                     task.status = "error"
+                    if speech_requested:
+                        task.transcript_error = "error"
+                        self._finish_history(task, "finished", [saved_path], error=chain_error,
+                                             transcript_pending=True)
                     task.end_time = time.time() if getattr(task, "end_time", None) is None else task.end_time
         # A synchronous chain error already persisted its outcome and notified the user.
         # The history attempt comes first; a failed history write is logged by
         # _finish_history, but the file IS saved, so the success cues still follow.
-        if not chain_settled:
+        if not chain_settled and not speech_requested:
             paths = [saved_path] if saved_path else []
             if saved_path and getattr(task, "caption_only", False) and getattr(task, "transcript_paths", None):
                 paths = task.transcript_paths
@@ -4797,7 +5028,7 @@ class DownloadService:
                 f"✓ Downloaded: {os.path.basename(saved_path)} "
                 f"({size_str}) → {os.path.dirname(saved_path) or '.'}"
             )
-            if getattr(app, "chime_on_complete_var", None) is not None:
+            if not speech_requested and getattr(app, "chime_on_complete_var", None) is not None:
                 try:
                     if app.chime_on_complete_var.get():
                         app.bell()
@@ -4805,7 +5036,7 @@ class DownloadService:
                     pass
             if task.status == "transcribing":
                 app.log(f"-> Now transcribing: {os.path.basename(saved_path)}")
-            else:
+            elif not speech_requested:
                 desktop_alert.download_done(app, saved_path)
         if chain_report:
             app.log(chain_report)

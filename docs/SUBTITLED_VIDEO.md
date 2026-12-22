@@ -38,7 +38,7 @@ starts, and that placeholder is removed again if no video is made.
 
 ## Details
 
-- The transcription always runs, even with **Transcribe after download** off, and it skips the
+- The transcription always runs, even when you press **Download**, and it skips the
   "use the site's captions instead" offer: the burn needs Whisper's timings. For a link of the
   site-specific download the article text is not used (it has no timings); Whisper transcribes the video.
 - The SRT is always written for this job, even when SRT is not among the chosen output formats.

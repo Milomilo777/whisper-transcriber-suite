@@ -465,8 +465,8 @@ class HistoryDB:
         self._migrate_schema()
         # Do not give callers a partially initialized database after an I/O
         # error. Compile queries against the tables and migrated columns.
-        self._conn.execute("SELECT status FROM downloads LIMIT 0")
         self._conn.execute("SELECT word_count, task, speed_x, device, run_options FROM transcriptions LIMIT 0")
+        self._conn.execute("SELECT status, media_info, transcript_pending FROM downloads LIMIT 0")
         self._conn.execute("SELECT preferred_path FROM transcript_comparisons LIMIT 0")
 
     def _setup_pragmas(self) -> None:
@@ -560,6 +560,25 @@ class HistoryDB:
                         "ALTER TABLE transcriptions "
                         "ADD COLUMN run_options TEXT DEFAULT ''"
                     )
+            # The transfer owns its reuse evidence and outstanding request.
+            # Deleting the row clears both. Only pre-migration rows have NULL
+            # evidence, which permits a less certain, user-confirmed match.
+            cols = {row[1] for row in self._conn.execute("PRAGMA table_info(downloads)")}
+            with self._conn:
+                if "media_info" not in cols:
+                    self._conn.execute("ALTER TABLE downloads ADD COLUMN media_info TEXT")
+                if "transcript_pending" not in cols:
+                    self._conn.execute(
+                        "ALTER TABLE downloads ADD COLUMN transcript_pending INTEGER NOT NULL DEFAULT 0"
+                    )
+                self._conn.execute(
+                    "CREATE INDEX IF NOT EXISTS idx_downloads_finished_url "
+                    "ON downloads(url) WHERE status='finished'"
+                )
+                self._conn.execute(
+                    "CREATE INDEX IF NOT EXISTS idx_downloads_pending "
+                    "ON downloads(id) WHERE transcript_pending=1"
+                )
         except sqlite3.Error as e:
             logger.exception("history.db column migration failed: %s", e)
 
@@ -823,7 +842,8 @@ class HistoryDB:
         with self._txn() as conn:
             self._register_writer(conn)
             cur = conn.execute(
-                "UPDATE downloads SET status='running', finished_at=NULL, error=''"
+                "UPDATE downloads SET status='running', finished_at=NULL, error='',"
+                " media_info='{}', transcript_pending=0"
                 " WHERE id=?",
                 (row_id,),
             )
@@ -832,7 +852,9 @@ class HistoryDB:
     def finish_download(self, row_id: int, status: str,
                         output_paths: Iterable[str] = (),
                         detected_language: str = "",
-                        error: str = "") -> bool:
+                        error: str = "", *,
+                        media_info: dict[str, Any] | None = None,
+                        transcript_pending: bool = False) -> bool:
         """Returns True iff a row was actually updated.
 
         ``row_id=0`` (the caller's ``insert_download`` failed/was
@@ -845,8 +867,9 @@ class HistoryDB:
         with self._txn() as conn:
             cur = conn.execute(
                 "UPDATE downloads SET status=?, finished_at=?, output_paths=?,"
-                " detected_language=?, error=? WHERE id=?",
-                (status, int(time.time()), paths_json, detected_language, error, row_id),
+                " detected_language=?, error=?, media_info=?, transcript_pending=? WHERE id=?",
+                (status, int(time.time()), paths_json, detected_language, error,
+                 json.dumps(media_info or {}), status == "finished" and transcript_pending, row_id),
             )
             if cur.rowcount != 1:
                 logger.error(
@@ -855,6 +878,33 @@ class HistoryDB:
                     row_id, cur.rowcount,
                 )
             return cur.rowcount == 1
+
+    def set_transcript_pending(self, row_id: int, pending: bool, *,
+                               media_info: dict[str, Any] | None = None) -> bool:
+        """Record a local retry or receipt without rewriting the transfer."""
+        with self._txn() as conn:
+            return conn.execute(
+                "UPDATE downloads SET transcript_pending=?, media_info=COALESCE(?,media_info)"
+                " WHERE id=? AND status='finished'",
+                (pending, json.dumps(media_info) if media_info is not None else None, row_id),
+            ).rowcount == 1
+
+    def pending_downloads(self) -> list[dict[str, Any]]:
+        """Saved media awaiting a manual retry on the next launch."""
+        with self._write_lock:
+            rows = self._conn.execute(
+                "SELECT * FROM downloads WHERE transcript_pending=1 AND status='finished' ORDER BY id DESC"
+            ).fetchall()
+        return [_download_row(row) for row in rows]
+
+    def matching_downloads(self, url: str) -> list[dict[str, Any]]:
+        """Candidates only. The caller checks format, clip bounds and file identity."""
+        with self._write_lock:
+            rows = self._conn.execute(
+                "SELECT * FROM downloads WHERE url=? AND status='finished' ORDER BY id DESC",
+                (url,),
+            ).fetchall()
+        return [_download_row(row) for row in rows]
 
     def list_downloads(self, limit: int = 200) -> list[dict[str, Any]]:
         # Serialise the read through _write_lock (same rationale as
@@ -867,7 +917,7 @@ class HistoryDB:
             cur = self._conn.execute(
                 "SELECT * FROM downloads ORDER BY id DESC LIMIT ?", (limit,)
             )
-            return [_row_to_dict(r, ("output_paths",)) for r in cur.fetchall()]
+            return [_download_row(r) for r in cur.fetchall()]
 
     # ----- transcriptions ---------------------------------------------
 
@@ -1610,6 +1660,14 @@ class HistoryDB:
             ).fetchall()
             rows["top_languages"] = [(r[0], int(r[1])) for r in top_langs]
             return rows
+
+
+def _download_row(row: sqlite3.Row) -> dict[str, Any]:
+    data = _row_to_dict(row, ("output_paths", "media_info"))
+    # A damaged stamp (including JSON null) must never downgrade to legacy.
+    if "media_info" in data and row["media_info"] is not None and not isinstance(data["media_info"], dict):
+        data["media_info"] = {}
+    return data
 
 
 def _row_to_dict(row: sqlite3.Row, json_fields: tuple[str, ...]) -> dict[str, Any]:

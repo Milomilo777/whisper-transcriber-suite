@@ -7,11 +7,15 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 ### Added
 
 - Text to Voice now offers tiny-ava for offline Persian (Mana and Parisa) and English (Maya) after a one-time download of about 46 MB.
+- Download history keeps interrupted transcript requests with their saved media so you can resume them after restarting.
+
 - A standalone x86_64 Linux AppImage can be built with the manual GitHub Actions workflow.
 - On Windows, Live can record your microphone and computer sound together. It keeps both recordings and labels the transcript and subtitle exports by source.
 - The website now lets you play a recording alongside its transcript and download the unedited exports.
 
 ### Changed
+
+- Choose **Download** or **Download and transcribe** beside the output folder. Enter repeats the last choice.
 
 - The GitHub star invitation can appear after a transcription of at least 20 minutes from the second successful job onward.
 
@@ -24,6 +28,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 ### Fixed
 
 - The website now refreshes its download count daily from the same release totals as the README badge.
+- A missing model no longer loses a requested transcription. After setup the app retries once, shows any missing transcript on the saved row and offers matching files before downloading again.
 
 - The local server now accepts chunked audio uploads from Open WebUI and other clients.
 - Long transcriptions keep their processed audio when another window cleans up old files.

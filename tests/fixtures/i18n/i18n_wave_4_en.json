@@ -3502,7 +3502,7 @@
   ],
   [
    ".!frame5.!frame.!wraprow2.!frame.!checkbutton",
-   "Transcribe after download"
+   "Make subtitled video"
   ],
   [
    ".!frame5.!frame.!wraprow2.!frame.!label",
@@ -3510,438 +3510,430 @@
   ],
   [
    ".!frame5.!frame.!wraprow2.!frame2.!checkbutton",
-   "Make subtitled video"
-  ],
-  [
-   ".!frame5.!frame.!wraprow2.!frame2.!label",
-   " ⓘ "
-  ],
-  [
-   ".!frame5.!frame.!wraprow2.!frame3.!checkbutton",
    "Subtitles"
   ],
   [
-   ".!frame5.!frame.!wraprow2.!frame3.!combobox:values",
+   ".!frame5.!frame.!wraprow2.!frame2.!combobox:values",
    "Automatic"
   ],
   [
-   ".!frame5.!frame.!wraprow2.!frame3.!combobox:values",
+   ".!frame5.!frame.!wraprow2.!frame2.!combobox:values",
    "English"
   ],
   [
-   ".!frame5.!frame.!wraprow2.!frame3.!combobox:values",
+   ".!frame5.!frame.!wraprow2.!frame2.!combobox:values",
    "Afrikaans"
   ],
   [
-   ".!frame5.!frame.!wraprow2.!frame3.!combobox:values",
+   ".!frame5.!frame.!wraprow2.!frame2.!combobox:values",
    "Albanian"
   ],
   [
-   ".!frame5.!frame.!wraprow2.!frame3.!combobox:values",
+   ".!frame5.!frame.!wraprow2.!frame2.!combobox:values",
    "Amharic"
   ],
   [
-   ".!frame5.!frame.!wraprow2.!frame3.!combobox:values",
+   ".!frame5.!frame.!wraprow2.!frame2.!combobox:values",
    "Arabic"
   ],
   [
-   ".!frame5.!frame.!wraprow2.!frame3.!combobox:values",
+   ".!frame5.!frame.!wraprow2.!frame2.!combobox:values",
    "Armenian"
   ],
   [
-   ".!frame5.!frame.!wraprow2.!frame3.!combobox:values",
+   ".!frame5.!frame.!wraprow2.!frame2.!combobox:values",
    "Azerbaijani"
   ],
   [
-   ".!frame5.!frame.!wraprow2.!frame3.!combobox:values",
+   ".!frame5.!frame.!wraprow2.!frame2.!combobox:values",
    "Basque"
   ],
   [
-   ".!frame5.!frame.!wraprow2.!frame3.!combobox:values",
+   ".!frame5.!frame.!wraprow2.!frame2.!combobox:values",
    "Belarusian"
   ],
   [
-   ".!frame5.!frame.!wraprow2.!frame3.!combobox:values",
+   ".!frame5.!frame.!wraprow2.!frame2.!combobox:values",
    "Bengali"
   ],
   [
-   ".!frame5.!frame.!wraprow2.!frame3.!combobox:values",
+   ".!frame5.!frame.!wraprow2.!frame2.!combobox:values",
    "Bosnian"
   ],
   [
-   ".!frame5.!frame.!wraprow2.!frame3.!combobox:values",
+   ".!frame5.!frame.!wraprow2.!frame2.!combobox:values",
    "Bulgarian"
   ],
   [
-   ".!frame5.!frame.!wraprow2.!frame3.!combobox:values",
+   ".!frame5.!frame.!wraprow2.!frame2.!combobox:values",
    "Catalan"
   ],
   [
-   ".!frame5.!frame.!wraprow2.!frame3.!combobox:values",
+   ".!frame5.!frame.!wraprow2.!frame2.!combobox:values",
    "Cebuano"
   ],
   [
-   ".!frame5.!frame.!wraprow2.!frame3.!combobox:values",
+   ".!frame5.!frame.!wraprow2.!frame2.!combobox:values",
    "Chinese (Simplified)"
   ],
   [
-   ".!frame5.!frame.!wraprow2.!frame3.!combobox:values",
+   ".!frame5.!frame.!wraprow2.!frame2.!combobox:values",
    "Chinese (Traditional)"
   ],
   [
-   ".!frame5.!frame.!wraprow2.!frame3.!combobox:values",
+   ".!frame5.!frame.!wraprow2.!frame2.!combobox:values",
    "Corsican"
   ],
   [
-   ".!frame5.!frame.!wraprow2.!frame3.!combobox:values",
+   ".!frame5.!frame.!wraprow2.!frame2.!combobox:values",
    "Croatian"
   ],
   [
-   ".!frame5.!frame.!wraprow2.!frame3.!combobox:values",
+   ".!frame5.!frame.!wraprow2.!frame2.!combobox:values",
    "Czech"
   ],
   [
-   ".!frame5.!frame.!wraprow2.!frame3.!combobox:values",
+   ".!frame5.!frame.!wraprow2.!frame2.!combobox:values",
    "Danish"
   ],
   [
-   ".!frame5.!frame.!wraprow2.!frame3.!combobox:values",
+   ".!frame5.!frame.!wraprow2.!frame2.!combobox:values",
    "Dutch"
   ],
   [
-   ".!frame5.!frame.!wraprow2.!frame3.!combobox:values",
+   ".!frame5.!frame.!wraprow2.!frame2.!combobox:values",
    "Esperanto"
   ],
   [
-   ".!frame5.!frame.!wraprow2.!frame3.!combobox:values",
+   ".!frame5.!frame.!wraprow2.!frame2.!combobox:values",
    "Estonian"
   ],
   [
-   ".!frame5.!frame.!wraprow2.!frame3.!combobox:values",
+   ".!frame5.!frame.!wraprow2.!frame2.!combobox:values",
    "Finnish"
   ],
   [
-   ".!frame5.!frame.!wraprow2.!frame3.!combobox:values",
+   ".!frame5.!frame.!wraprow2.!frame2.!combobox:values",
    "French"
   ],
   [
-   ".!frame5.!frame.!wraprow2.!frame3.!combobox:values",
+   ".!frame5.!frame.!wraprow2.!frame2.!combobox:values",
    "Frisian"
   ],
   [
-   ".!frame5.!frame.!wraprow2.!frame3.!combobox:values",
+   ".!frame5.!frame.!wraprow2.!frame2.!combobox:values",
    "Galician"
   ],
   [
-   ".!frame5.!frame.!wraprow2.!frame3.!combobox:values",
+   ".!frame5.!frame.!wraprow2.!frame2.!combobox:values",
    "Georgian"
   ],
   [
-   ".!frame5.!frame.!wraprow2.!frame3.!combobox:values",
+   ".!frame5.!frame.!wraprow2.!frame2.!combobox:values",
    "German"
   ],
   [
-   ".!frame5.!frame.!wraprow2.!frame3.!combobox:values",
+   ".!frame5.!frame.!wraprow2.!frame2.!combobox:values",
    "Greek"
   ],
   [
-   ".!frame5.!frame.!wraprow2.!frame3.!combobox:values",
+   ".!frame5.!frame.!wraprow2.!frame2.!combobox:values",
    "Gujarati"
   ],
   [
-   ".!frame5.!frame.!wraprow2.!frame3.!combobox:values",
+   ".!frame5.!frame.!wraprow2.!frame2.!combobox:values",
    "Haitian Creole"
   ],
   [
-   ".!frame5.!frame.!wraprow2.!frame3.!combobox:values",
+   ".!frame5.!frame.!wraprow2.!frame2.!combobox:values",
    "Hausa"
   ],
   [
-   ".!frame5.!frame.!wraprow2.!frame3.!combobox:values",
+   ".!frame5.!frame.!wraprow2.!frame2.!combobox:values",
    "Hawaiian"
   ],
   [
-   ".!frame5.!frame.!wraprow2.!frame3.!combobox:values",
+   ".!frame5.!frame.!wraprow2.!frame2.!combobox:values",
    "Hebrew"
   ],
   [
-   ".!frame5.!frame.!wraprow2.!frame3.!combobox:values",
+   ".!frame5.!frame.!wraprow2.!frame2.!combobox:values",
    "Hindi"
   ],
   [
-   ".!frame5.!frame.!wraprow2.!frame3.!combobox:values",
+   ".!frame5.!frame.!wraprow2.!frame2.!combobox:values",
    "Hmong"
   ],
   [
-   ".!frame5.!frame.!wraprow2.!frame3.!combobox:values",
+   ".!frame5.!frame.!wraprow2.!frame2.!combobox:values",
    "Hungarian"
   ],
   [
-   ".!frame5.!frame.!wraprow2.!frame3.!combobox:values",
+   ".!frame5.!frame.!wraprow2.!frame2.!combobox:values",
    "Icelandic"
   ],
   [
-   ".!frame5.!frame.!wraprow2.!frame3.!combobox:values",
+   ".!frame5.!frame.!wraprow2.!frame2.!combobox:values",
    "Igbo"
   ],
   [
-   ".!frame5.!frame.!wraprow2.!frame3.!combobox:values",
+   ".!frame5.!frame.!wraprow2.!frame2.!combobox:values",
    "Indonesian"
   ],
   [
-   ".!frame5.!frame.!wraprow2.!frame3.!combobox:values",
+   ".!frame5.!frame.!wraprow2.!frame2.!combobox:values",
    "Irish"
   ],
   [
-   ".!frame5.!frame.!wraprow2.!frame3.!combobox:values",
+   ".!frame5.!frame.!wraprow2.!frame2.!combobox:values",
    "Italian"
   ],
   [
-   ".!frame5.!frame.!wraprow2.!frame3.!combobox:values",
+   ".!frame5.!frame.!wraprow2.!frame2.!combobox:values",
    "Japanese"
   ],
   [
-   ".!frame5.!frame.!wraprow2.!frame3.!combobox:values",
+   ".!frame5.!frame.!wraprow2.!frame2.!combobox:values",
    "Javanese"
   ],
   [
-   ".!frame5.!frame.!wraprow2.!frame3.!combobox:values",
+   ".!frame5.!frame.!wraprow2.!frame2.!combobox:values",
    "Kannada"
   ],
   [
-   ".!frame5.!frame.!wraprow2.!frame3.!combobox:values",
+   ".!frame5.!frame.!wraprow2.!frame2.!combobox:values",
    "Kazakh"
   ],
   [
-   ".!frame5.!frame.!wraprow2.!frame3.!combobox:values",
+   ".!frame5.!frame.!wraprow2.!frame2.!combobox:values",
    "Khmer"
   ],
   [
-   ".!frame5.!frame.!wraprow2.!frame3.!combobox:values",
+   ".!frame5.!frame.!wraprow2.!frame2.!combobox:values",
    "Korean"
   ],
   [
-   ".!frame5.!frame.!wraprow2.!frame3.!combobox:values",
+   ".!frame5.!frame.!wraprow2.!frame2.!combobox:values",
    "Kurdish"
   ],
   [
-   ".!frame5.!frame.!wraprow2.!frame3.!combobox:values",
+   ".!frame5.!frame.!wraprow2.!frame2.!combobox:values",
    "Kyrgyz"
   ],
   [
-   ".!frame5.!frame.!wraprow2.!frame3.!combobox:values",
+   ".!frame5.!frame.!wraprow2.!frame2.!combobox:values",
    "Lao"
   ],
   [
-   ".!frame5.!frame.!wraprow2.!frame3.!combobox:values",
+   ".!frame5.!frame.!wraprow2.!frame2.!combobox:values",
    "Latin"
   ],
   [
-   ".!frame5.!frame.!wraprow2.!frame3.!combobox:values",
+   ".!frame5.!frame.!wraprow2.!frame2.!combobox:values",
    "Latvian"
   ],
   [
-   ".!frame5.!frame.!wraprow2.!frame3.!combobox:values",
+   ".!frame5.!frame.!wraprow2.!frame2.!combobox:values",
    "Lithuanian"
   ],
   [
-   ".!frame5.!frame.!wraprow2.!frame3.!combobox:values",
+   ".!frame5.!frame.!wraprow2.!frame2.!combobox:values",
    "Luxembourgish"
   ],
   [
-   ".!frame5.!frame.!wraprow2.!frame3.!combobox:values",
+   ".!frame5.!frame.!wraprow2.!frame2.!combobox:values",
    "Macedonian"
   ],
   [
-   ".!frame5.!frame.!wraprow2.!frame3.!combobox:values",
+   ".!frame5.!frame.!wraprow2.!frame2.!combobox:values",
    "Malagasy"
   ],
   [
-   ".!frame5.!frame.!wraprow2.!frame3.!combobox:values",
+   ".!frame5.!frame.!wraprow2.!frame2.!combobox:values",
    "Malay"
   ],
   [
-   ".!frame5.!frame.!wraprow2.!frame3.!combobox:values",
+   ".!frame5.!frame.!wraprow2.!frame2.!combobox:values",
    "Malayalam"
   ],
   [
-   ".!frame5.!frame.!wraprow2.!frame3.!combobox:values",
+   ".!frame5.!frame.!wraprow2.!frame2.!combobox:values",
    "Maltese"
   ],
   [
-   ".!frame5.!frame.!wraprow2.!frame3.!combobox:values",
+   ".!frame5.!frame.!wraprow2.!frame2.!combobox:values",
    "Maori"
   ],
   [
-   ".!frame5.!frame.!wraprow2.!frame3.!combobox:values",
+   ".!frame5.!frame.!wraprow2.!frame2.!combobox:values",
    "Marathi"
   ],
   [
-   ".!frame5.!frame.!wraprow2.!frame3.!combobox:values",
+   ".!frame5.!frame.!wraprow2.!frame2.!combobox:values",
    "Mongolian"
   ],
   [
-   ".!frame5.!frame.!wraprow2.!frame3.!combobox:values",
+   ".!frame5.!frame.!wraprow2.!frame2.!combobox:values",
    "Myanmar (Burmese)"
   ],
   [
-   ".!frame5.!frame.!wraprow2.!frame3.!combobox:values",
+   ".!frame5.!frame.!wraprow2.!frame2.!combobox:values",
    "Nepali"
   ],
   [
-   ".!frame5.!frame.!wraprow2.!frame3.!combobox:values",
+   ".!frame5.!frame.!wraprow2.!frame2.!combobox:values",
    "Norwegian"
   ],
   [
-   ".!frame5.!frame.!wraprow2.!frame3.!combobox:values",
+   ".!frame5.!frame.!wraprow2.!frame2.!combobox:values",
    "Nyanja (Chichewa)"
   ],
   [
-   ".!frame5.!frame.!wraprow2.!frame3.!combobox:values",
+   ".!frame5.!frame.!wraprow2.!frame2.!combobox:values",
    "Pashto"
   ],
   [
-   ".!frame5.!frame.!wraprow2.!frame3.!combobox:values",
+   ".!frame5.!frame.!wraprow2.!frame2.!combobox:values",
    "Persian"
   ],
   [
-   ".!frame5.!frame.!wraprow2.!frame3.!combobox:values",
+   ".!frame5.!frame.!wraprow2.!frame2.!combobox:values",
    "Polish"
   ],
   [
-   ".!frame5.!frame.!wraprow2.!frame3.!combobox:values",
+   ".!frame5.!frame.!wraprow2.!frame2.!combobox:values",
    "Portuguese (Portugal, Brazil)"
   ],
   [
-   ".!frame5.!frame.!wraprow2.!frame3.!combobox:values",
+   ".!frame5.!frame.!wraprow2.!frame2.!combobox:values",
    "Punjabi"
   ],
   [
-   ".!frame5.!frame.!wraprow2.!frame3.!combobox:values",
+   ".!frame5.!frame.!wraprow2.!frame2.!combobox:values",
    "Romanian"
   ],
   [
-   ".!frame5.!frame.!wraprow2.!frame3.!combobox:values",
+   ".!frame5.!frame.!wraprow2.!frame2.!combobox:values",
    "Russian"
   ],
   [
-   ".!frame5.!frame.!wraprow2.!frame3.!combobox:values",
+   ".!frame5.!frame.!wraprow2.!frame2.!combobox:values",
    "Samoan"
   ],
   [
-   ".!frame5.!frame.!wraprow2.!frame3.!combobox:values",
+   ".!frame5.!frame.!wraprow2.!frame2.!combobox:values",
    "Scots Gaelic"
   ],
   [
-   ".!frame5.!frame.!wraprow2.!frame3.!combobox:values",
+   ".!frame5.!frame.!wraprow2.!frame2.!combobox:values",
    "Serbian"
   ],
   [
-   ".!frame5.!frame.!wraprow2.!frame3.!combobox:values",
+   ".!frame5.!frame.!wraprow2.!frame2.!combobox:values",
    "Sesotho"
   ],
   [
-   ".!frame5.!frame.!wraprow2.!frame3.!combobox:values",
+   ".!frame5.!frame.!wraprow2.!frame2.!combobox:values",
    "Shona"
   ],
   [
-   ".!frame5.!frame.!wraprow2.!frame3.!combobox:values",
+   ".!frame5.!frame.!wraprow2.!frame2.!combobox:values",
    "Sindhi"
   ],
   [
-   ".!frame5.!frame.!wraprow2.!frame3.!combobox:values",
+   ".!frame5.!frame.!wraprow2.!frame2.!combobox:values",
    "Sinhala (Sinhalese)"
   ],
   [
-   ".!frame5.!frame.!wraprow2.!frame3.!combobox:values",
+   ".!frame5.!frame.!wraprow2.!frame2.!combobox:values",
    "Slovak"
   ],
   [
-   ".!frame5.!frame.!wraprow2.!frame3.!combobox:values",
+   ".!frame5.!frame.!wraprow2.!frame2.!combobox:values",
    "Slovenian"
   ],
   [
-   ".!frame5.!frame.!wraprow2.!frame3.!combobox:values",
+   ".!frame5.!frame.!wraprow2.!frame2.!combobox:values",
    "Somali"
   ],
   [
-   ".!frame5.!frame.!wraprow2.!frame3.!combobox:values",
+   ".!frame5.!frame.!wraprow2.!frame2.!combobox:values",
    "Spanish"
   ],
   [
-   ".!frame5.!frame.!wraprow2.!frame3.!combobox:values",
+   ".!frame5.!frame.!wraprow2.!frame2.!combobox:values",
    "Sundanese"
   ],
   [
-   ".!frame5.!frame.!wraprow2.!frame3.!combobox:values",
+   ".!frame5.!frame.!wraprow2.!frame2.!combobox:values",
    "Swahili"
   ],
   [
-   ".!frame5.!frame.!wraprow2.!frame3.!combobox:values",
+   ".!frame5.!frame.!wraprow2.!frame2.!combobox:values",
    "Swedish"
   ],
   [
-   ".!frame5.!frame.!wraprow2.!frame3.!combobox:values",
+   ".!frame5.!frame.!wraprow2.!frame2.!combobox:values",
    "Tagalog (Filipino)"
   ],
   [
-   ".!frame5.!frame.!wraprow2.!frame3.!combobox:values",
+   ".!frame5.!frame.!wraprow2.!frame2.!combobox:values",
    "Tajik"
   ],
   [
-   ".!frame5.!frame.!wraprow2.!frame3.!combobox:values",
+   ".!frame5.!frame.!wraprow2.!frame2.!combobox:values",
    "Tamil"
   ],
   [
-   ".!frame5.!frame.!wraprow2.!frame3.!combobox:values",
+   ".!frame5.!frame.!wraprow2.!frame2.!combobox:values",
    "Telugu"
   ],
   [
-   ".!frame5.!frame.!wraprow2.!frame3.!combobox:values",
+   ".!frame5.!frame.!wraprow2.!frame2.!combobox:values",
    "Thai"
   ],
   [
-   ".!frame5.!frame.!wraprow2.!frame3.!combobox:values",
+   ".!frame5.!frame.!wraprow2.!frame2.!combobox:values",
    "Turkish"
   ],
   [
-   ".!frame5.!frame.!wraprow2.!frame3.!combobox:values",
+   ".!frame5.!frame.!wraprow2.!frame2.!combobox:values",
    "Ukrainian"
   ],
   [
-   ".!frame5.!frame.!wraprow2.!frame3.!combobox:values",
+   ".!frame5.!frame.!wraprow2.!frame2.!combobox:values",
    "Urdu"
   ],
   [
-   ".!frame5.!frame.!wraprow2.!frame3.!combobox:values",
+   ".!frame5.!frame.!wraprow2.!frame2.!combobox:values",
    "Uzbek"
   ],
   [
-   ".!frame5.!frame.!wraprow2.!frame3.!combobox:values",
+   ".!frame5.!frame.!wraprow2.!frame2.!combobox:values",
    "Vietnamese"
   ],
   [
-   ".!frame5.!frame.!wraprow2.!frame3.!combobox:values",
+   ".!frame5.!frame.!wraprow2.!frame2.!combobox:values",
    "Welsh"
   ],
   [
-   ".!frame5.!frame.!wraprow2.!frame3.!combobox:values",
+   ".!frame5.!frame.!wraprow2.!frame2.!combobox:values",
    "Xhosa"
   ],
   [
-   ".!frame5.!frame.!wraprow2.!frame3.!combobox:values",
+   ".!frame5.!frame.!wraprow2.!frame2.!combobox:values",
    "Yiddish"
   ],
   [
-   ".!frame5.!frame.!wraprow2.!frame3.!combobox:values",
+   ".!frame5.!frame.!wraprow2.!frame2.!combobox:values",
    "Yoruba"
   ],
   [
-   ".!frame5.!frame.!wraprow2.!frame3.!combobox:values",
+   ".!frame5.!frame.!wraprow2.!frame2.!combobox:values",
    "Zulu"
   ],
   [
-   ".!frame5.!frame.!wraprow2.!frame3.!label",
+   ".!frame5.!frame.!wraprow2.!frame2.!label",
    " ⓘ "
   ],
   [
@@ -4041,8 +4033,16 @@
    "Use the subtitles"
   ],
   [
-   ".!frame5.!frame.!button",
+   ".!frame5.!frame.actions.formats",
+   "Output"
+  ],
+  [
+   ".!frame5.!frame.actions.download",
    "⬇    Download"
+  ],
+  [
+   ".!frame5.!frame.actions.transcribe",
+   "Download and transcribe"
   ],
   [
    ".!frame5.!frame3.!button",
@@ -4085,7 +4085,7 @@
    "mp4"
   ],
   [
-   ".!frame5.!frame.!wraprow2.!frame3.!combobox:current",
+   ".!frame5.!frame.!wraprow2.!frame2.!combobox:current",
    "Automatic"
   ],
   [
@@ -4115,10 +4115,6 @@
   [
    "help",
    "Container format for the saved file (e.g. mp4). Changing it may re-encode the file instead of just repackaging it, which takes longer."
-  ],
-  [
-   "help",
-   "Automatically queues the downloaded file for transcription as soon as the download finishes, using the settings in the Transcribe tab."
   ],
   [
    "help",

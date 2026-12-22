@@ -641,7 +641,7 @@ elsewhere can be converted too.
 
 - A video link, a folder, and a mode: **Audio and video**, or **Audio** (MP3, m4a or opus).
 - Quality pickers for audio, video and the output container.
-- Ticks for **Transcribe after download**, **Make subtitled video** and **Subtitles** (download the site's
+- Buttons for **Download** and **Download and transcribe**, plus ticks for **Make subtitled video** and **Subtitles** (download the site's
   own subtitles).
 - **More options:** **Log-in cookies** (read from a browser you pick, for private, age-restricted or
   members-only videos) and a **Time range** to download only part of a video.

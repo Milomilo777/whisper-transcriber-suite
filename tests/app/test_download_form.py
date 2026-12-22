@@ -106,10 +106,93 @@ def test_the_form_has_five_rows_before_more_options(root: tk.Tk) -> None:
     assert labels["Video link"] == 0 and labels["Folder"] == 1 and labels["Quality"] == 2
     # the mode sits on the folder row, next to Browse
     assert str(app.download_mode_combo.master.grid_info()["row"]) == "1"
-    # the Download button is still the last row
-    button = next(w for w in top.winfo_children()
-                  if isinstance(w, ttk.Button) and "Download" in str(w.cget("text")))
-    assert _grid_row(button) > 4
+    # Both submit buttons stay side by side on the last row.
+    actions = top.nametowidget("actions")
+    assert _grid_row(actions) > 4
+    assert _grid_row(actions.nametowidget("download")) == _grid_row(actions.nametowidget("transcribe"))
+
+
+@pytest.mark.parametrize("last", [False, True])
+def test_link_buttons_submit_and_remember_their_own_action(root, last):
+    app = _build(root, {"auto_transcribe_after_download": last, "output_formats": ["vtt"]})
+    actions = app.download_more_options.master.nametowidget("actions")
+    download, speech = (actions.nametowidget(name) for name in ("download", "transcribe"))
+    assert str((speech if last else download).cget("style")) == "Accent.TButton"
+    assert str(speech.cget("text")) == "Download and transcribe"
+    saved, started = [], []
+    app._save_auto_transcribe_pref = lambda: saved.append(app.auto_transcribe_var.get())
+    app.add_download = lambda: started.append(app.auto_transcribe_var.get())
+    app.download_folder_var.set(r"C:\زیر‌نویس\片段")
+    assert actions.nametowidget("folder").get() == app.download_folder_var.get()
+    for button, choice in [(speech, True), (download, False)]:
+        button.invoke()
+        assert saved[-1] == started[-1] == choice
+        assert str(button.cget("style")) == "Accent.TButton"
+        assert ("VTT" in str(actions.nametowidget("formats").cget("text"))) == choice
+    app.auto_transcribe_var.set(True)  # Quick start can still change Enter's default.
+    assert str(speech.cget("style")) == "Accent.TButton"
+    assert started == [True, False]
+
+
+def test_model_warning_does_not_hold_the_download_or_survive_a_new_choice(root, tmp_path, monkeypatch):
+    import threading
+    from tests.timing import HANG_TIMEOUT
+
+    app = _build(root, {"storage_folder": str(tmp_path / "離線")})
+    app._engine_uses_whisper_model = lambda: True
+    app.model_ready = False
+    app.download_url_var.set("https://example.org/video")
+    started = []
+    app.add_download = lambda: started.append(True)
+    actions = app.download_more_options.master.nametowidget("actions")
+    warning = actions.nametowidget("warning")
+    threads = []
+
+    def unreachable(*args):
+        threads.append(threading.current_thread())
+        return True
+
+    monkeypatch.setattr(tabs, "_model_folder_unavailable", unreachable)
+    actions.nametowidget("transcribe").invoke()
+    assert started == [True]
+    app.posted.get(timeout=HANG_TIMEOUT)()
+    assert threads[0] is not threading.current_thread()
+    assert warning.winfo_manager() == "grid"
+    actions.nametowidget("transcribe").invoke()
+    actions.nametowidget("download").invoke()
+    app.posted.get(timeout=HANG_TIMEOUT)()
+    assert not warning.winfo_manager()
+
+
+def test_model_warning_distinguishes_missing_storage_from_first_model(tmp_path):
+    root = tmp_path / "زیر‌نویس"
+    assert tabs._model_folder_unavailable(str(root), str(root / "models"), "")
+    root.mkdir()
+    assert not tabs._model_folder_unavailable(str(root), str(root / "models"), "")
+    assert not tabs._model_folder_unavailable("", str(root), str(root / "tiny"))
+    assert not tabs._model_folder_unavailable("", "", "")
+
+
+def test_download_result_previews_transcript_subfolder_only_for_speech(root, tmp_path):
+    import time
+    from tests.timing import HANG_TIMEOUT
+
+    app = _build(root, {"output_filename_template": "transcripts/{base}.{ext}"})
+    app.after = root.after
+    preview = app.download_more_options.master.nametowidget("actions.folder")
+    source = tmp_path / "فیلم‌ها"
+    app.download_folder_var.set(str(source))
+    assert preview.get() == str(source)
+    app.auto_transcribe_var.set(True)
+    deadline = time.monotonic() + HANG_TIMEOUT
+    while app.posted.empty() and time.monotonic() < deadline:
+        root.update()
+        time.sleep(.01)
+    app.posted.get_nowait()()
+    assert preview.get() == str(source / "transcripts")
+    assert not source.exists()
+    app.auto_transcribe_var.set(False)
+    assert preview.get() == str(source)
 
 
 def test_every_moved_widget_keeps_its_variable(root: tk.Tk) -> None:
@@ -168,8 +251,14 @@ def test_a_cell_that_grows_later_wraps_the_after_download_row(root: tk.Tk) -> No
     row: WrapRow = app.download_after_row
     cell = app.subtitle_lang_combo.master
     assert row.line_count == 1
-    app.subtitle_status_var.set(
-        "fetching subtitles (Portuguese (Brazil))... retrying with automatic captions")
+    # With the transcription checkbox gone the old example fits on one line on
+    # some desktops. Size the probe for this font so only the second cell fits.
+    other = next(w for w in row.winfo_children() if w is not cell)
+    target = row.winfo_width() - cell.winfo_reqwidth() - other.winfo_reqwidth() // 2
+    probe = ttk.Label(root, text="m" * 100)
+    extra = round(100 * target / probe.winfo_reqwidth())
+    probe.destroy()
+    app.subtitle_status_var.set("m" * extra)
     root.update_idletasks()
     assert row.line_count > 1
     assert cell.winfo_x() + cell.winfo_reqwidth() <= row.winfo_width()
@@ -237,3 +326,12 @@ def test_the_rows_follow_the_page_width(root: tk.Tk) -> None:
     assert row.line_count == 1
     # the form never asks for more than its widest cell on that row, so the page is never clipped
     assert row.winfo_reqwidth() < one_line
+
+
+def test_transcript_slot_does_not_shrink_on_retry(root):
+    app = _build(root)
+    button = app.download_action_buttons["transcript"]
+    width = button.winfo_reqwidth()
+    button.configure(text="Transcribe")
+    root.update_idletasks()
+    assert button.winfo_reqwidth() == width
