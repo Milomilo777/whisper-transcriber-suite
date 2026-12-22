@@ -167,6 +167,9 @@ class TranscriptionTask:
         # Stream pieces the site did not deliver for the downloaded recording: the
         # transcript has gaps there, and the result says so.
         self.missing_parts: int = 0
+        # History id of the download that asked for this transcript (0: none), so a run
+        # resumed or repeated later still answers that request.
+        self.download_id: int = 0
         # Why this attempt ended the way it did (a salvaged crash, a hung
         # worker), stored in its history row; cleared at every dispatch.
         self.recovery_note: str = ""
@@ -246,6 +249,8 @@ def task_run_options(task: TranscriptionTask, *, dispatched: bool = False) -> di
             dispatch["source_identity"] = list(identity)
         if missing := getattr(task, "missing_parts", 0):
             dispatch["missing_parts"] = missing
+        if download := getattr(task, "download_id", 0):
+            dispatch["download_id"] = download
         if model := getattr(task, "retry_model", None):
             dispatch.update(
                 retry_model=list(model),
@@ -322,6 +327,9 @@ def apply_run_options(task: TranscriptionTask, options: Any) -> None:
         missing = dispatch.get("missing_parts")
         if type(missing) is int and missing > 0:
             task.missing_parts = missing
+        download = dispatch.get("download_id")
+        if type(download) is int and download > 0:
+            task.download_id = download
         identity = dispatch.get("source_identity")
         if isinstance(identity, list) and len(identity) == 3 and all(type(v) is int for v in identity):
             task.source_identity = (identity[0], identity[1], identity[2])

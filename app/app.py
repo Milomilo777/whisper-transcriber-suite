@@ -419,6 +419,25 @@ def _queue_approved(app: App, task: TranscriptionTask) -> None:
     """Remember the loader approved before a waiting task can change hands."""
     task.queue_selection = task_settings.model_selection(_inst_attr(app, "app_config", {}) or {})
     app.queue.append(task)
+    _attach_download_row(app, task)
+
+
+def _attach_download_row(app: App, task: TranscriptionTask) -> None:
+    """Give a resumed or repeated transcription back to the download row that waits for it."""
+    row_id = getattr(task, "download_id", 0)
+    if not row_id or getattr(task, "source_download", None) is not None:
+        return
+    row = next((r for r in _inst_attr(app, "download_queue", None) or ()
+                if getattr(r, "history_id", 0) == row_id), None)
+    if (row is None or row.status != "finished" or not getattr(row, "transcript_error", "")
+            or not _same_file(getattr(row, "saved_path", None) or "", task.file_path)):
+        return
+    row.transcript_error = ""
+    row.status = "transcribing"
+    row.end_time = None
+    row.transcription_task = task
+    task.source_download = row
+    app.refresh_download_queue()
 
 
 def _set_aside_silent_files(app: App, tasks: list[TranscriptionTask]) -> list[TranscriptionTask]:
@@ -6279,6 +6298,8 @@ class App(tk.Tk):
             source_download.model_retried = False
             history = _inst_attr(self, "history")
             row_id = getattr(source_download, "history_id", 0)
+            if type(row_id) is int:
+                task.download_id = row_id
             if row_id and hasattr(history, "set_transcript_pending"):
                 try:
                     history.set_transcript_pending(row_id, True)
@@ -6740,6 +6761,7 @@ class App(tk.Tk):
                 nt.source_identity = identities.get(id(t))
             nt.open_when_done = bool(getattr(t, "open_when_done", False))
             nt.missing_parts = getattr(t, "missing_parts", 0)
+            nt.download_id = getattr(t, "download_id", 0)
             nt.audio_track = getattr(t, "audio_track", None)
             nt.repair_name = getattr(t, "repair_name", None)
             nt.repair_identity = getattr(t, "repair_identity", None)
@@ -6774,6 +6796,7 @@ class App(tk.Tk):
             nt.repair_identity = getattr(t, "repair_identity", None)
             nt.source_identity = getattr(t, "source_identity", None)
             nt.missing_parts = getattr(t, "missing_parts", 0)
+            nt.download_id = getattr(t, "download_id", 0)
             if getattr(t, "language", None):
                 nt.language = t.language
             nt.languages = getattr(t, "languages", None)
@@ -7784,6 +7807,7 @@ class App(tk.Tk):
         apply_run_options(retry, task_run_options(failed))
         retry.language = failed.language
         retry.missing_parts = getattr(failed, "missing_parts", 0)
+        retry.download_id = getattr(failed, "download_id", 0)
         retry.whisper_task = failed.whisper_task
         retry.repair_name = repaired.path.name
         retry.repair_identity = repaired.identity
