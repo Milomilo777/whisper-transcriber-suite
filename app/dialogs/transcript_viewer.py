@@ -1420,7 +1420,7 @@ class TranscriptViewer(tk.Toplevel):
             "end", label=self._copy_transcript_label(),
         ))
         menu.add_command(label=_("Microsoft Word — .docx"), command=lambda: self._export_document("docx"))
-        menu.add_command(label="PDF — .pdf", command=lambda: self._export_document("pdf"))
+        menu.add_command(label=_("PDF — .pdf"), command=lambda: self._export_document("pdf"))
         menu.add_command(label=_("Plain text (.txt)"), command=lambda: self._export_paragraphs("txt"))
         menu.add_command(label=_("Markdown (.md)"), command=lambda: self._export_paragraphs("md"))
         menu.add_separator()

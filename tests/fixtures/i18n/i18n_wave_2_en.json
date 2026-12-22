@@ -649,6 +649,14 @@
    " ⓘ "
   ],
   [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe5.!label5",
+   "Corrections (wrong = right)"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe5.!label6",
+   " ⓘ "
+  ],
+  [
    ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe6.!frame.!label",
    "AI Layer (optional)"
   ],
@@ -1128,70 +1136,74 @@
   ],
   [
    "tooltip#36",
-   "Optional AI extras on top of the transcript: the transcript viewer's AI Tools (summaries, action items, Q&A, translation) and sentence-like auto-chapter titles — run by a small model on this machine (Local) or by your own API (Remote)."
+   "One correction per line: wrong = right. Every new transcript is corrected before it is saved. Only whole words change, and capital letters count."
   ],
   [
    "tooltip#37",
-   "Master switch for the transcript viewer's AI Tools tab (summarize, action items, ask, translate) and for sentence-like auto-chapter titles (without it, chapters get plain generic titles). 'LLM provider' below picks where the model runs."
+   "Optional AI extras on top of the transcript: the transcript viewer's AI Tools (summaries, action items, Q&A, translation) and sentence-like auto-chapter titles — run by a small model on this machine (Local) or by your own API (Remote)."
   ],
   [
    "tooltip#38",
-   "Local (default): a small offline model (Qwen2.5-1.5B) on this machine — nothing leaves it. Install it once with 'Install AI model…'.\n\nRemote: sends the same summarise/action-items/ask/translate requests to an OpenAI-compatible '/chat/completions' endpoint you configure instead — the real OpenAI API with your own key, or a self-hosted server (Ollama, LM Studio, vLLM) or proxy (OpenRouter) if you point the Base URL at one. Your transcript text is sent to whatever endpoint you configure — only use this with a provider you trust."
+   "Master switch for the transcript viewer's AI Tools tab (summarize, action items, ask, translate) and for sentence-like auto-chapter titles (without it, chapters get plain generic titles). 'LLM provider' below picks where the model runs."
   ],
   [
    "tooltip#39",
-   "The exact model id your endpoint expects, e.g. gpt-4o-mini for OpenAI, openai/gpt-oss-120b for Groq, or a locally-loaded model's name for Ollama/LM Studio. Different accounts/servers have different models available."
+   "Local (default): a small offline model (Qwen2.5-1.5B) on this machine — nothing leaves it. Install it once with 'Install AI model…'.\n\nRemote: sends the same summarise/action-items/ask/translate requests to an OpenAI-compatible '/chat/completions' endpoint you configure instead — the real OpenAI API with your own key, or a self-hosted server (Ollama, LM Studio, vLLM) or proxy (OpenRouter) if you point the Base URL at one. Your transcript text is sent to whatever endpoint you configure — only use this with a provider you trust."
   ],
   [
    "tooltip#40",
-   "Splits the transcript into chapters at natural long pauses and writes them to a separate <name>.chapters.json file next to the transcript. Titles are a short generic label by default, or a real sentence-like title when 'Enable AI tools' above is also on. Browse them from the transcript viewer's Chapters tab."
+   "The exact model id your endpoint expects, e.g. gpt-4o-mini for OpenAI, openai/gpt-oss-120b for Groq, or a locally-loaded model's name for Ollama/LM Studio. Different accounts/servers have different models available."
   ],
   [
    "tooltip#41",
-   "Automatically queues any new audio/video file dropped into this folder for transcription, using your current Transcribe settings — no need to open the app and browse for it."
+   "Splits the transcript into chapters at natural long pauses and writes them to a separate <name>.chapters.json file next to the transcript. Titles are a short generic label by default, or a real sentence-like title when 'Enable AI tools' above is also on. Browse them from the transcript viewer's Chapters tab."
   ],
   [
    "tooltip#42",
-   "Options for video downloads (Download Videos tab): which SponsorBlock segments get cut, browser cookies for login-walled sites, and how the video downloader stays up to date."
+   "Automatically queues any new audio/video file dropped into this folder for transcription, using your current Transcribe settings — no need to open the app and browse for it."
   ],
   [
    "tooltip#43",
-   "SponsorBlock is a community-maintained database of skippable segments (ads, intros, self-promo, etc.) for the exact video. Checked categories are cut from the downloaded file automatically when the site has data for it."
+   "Options for video downloads (Download Videos tab): which SponsorBlock segments get cut, browser cookies for login-walled sites, and how the video downloader stays up to date."
   ],
   [
    "tooltip#44",
-   "General app behaviour: whether closing the window minimises to the system tray instead of exiting, whether usage statistics (no audio or transcript content) are sent, whether the app works offline, and whether it tells you about a new version."
+   "SponsorBlock is a community-maintained database of skippable segments (ads, intros, self-promo, etc.) for the exact video. Checked categories are cut from the downloaded file automatically when the site has data for it."
   ],
   [
    "tooltip#45",
-   "When on, closing the main window (the X button) hides it to a small icon near the clock instead of quitting — any running or queued jobs keep going in the background. Click the tray icon to bring the window back, or use its right-click menu to Exit for real."
+   "General app behaviour: whether closing the window minimises to the system tray instead of exiting, whether usage statistics (no audio or transcript content) are sent, whether the app works offline, and whether it tells you about a new version."
   ],
   [
    "tooltip#46",
-   "When on, the app makes no network connection at all: no update check, no usage statistics, no online settings. Local transcription works with the models already on this computer. Anything that needs the internet (a link, a model download, a cloud engine) tells you so and offers to turn this off."
+   "When on, closing the main window (the X button) hides it to a small icon near the clock instead of quitting — any running or queued jobs keep going in the background. Click the tray icon to bring the window back, or use its right-click menu to Exit for real."
   ],
   [
    "tooltip#47",
-   "Off by default: one Text to Voice job takes up to 100,000 characters (about 90 minutes of speech). When on, longer texts are accepted. A long job is still spoken piece by piece, so it can be cancelled and continued, and the time, file size and free disk space are still checked before it starts. A very long text can take many hours."
+   "When on, the app makes no network connection at all: no update check, no usage statistics, no online settings. Local transcription works with the models already on this computer. Anything that needs the internet (a link, a model download, a cloud engine) tells you so and offers to turn this off."
   ],
   [
    "tooltip#48",
-   "Leave empty to use an installed Subtitle Edit (found automatically). Choose SubtitleEdit.exe here only for a portable copy. The \"Open in Subtitle Edit\" button after a job uses it."
+   "Off by default: one Text to Voice job takes up to 100,000 characters (about 90 minutes of speech). When on, longer texts are accepted. A long job is still spoken piece by piece, so it can be cancelled and continued, and the time, file size and free disk space are still checked before it starts. A very long text can take many hours."
   ],
   [
    "tooltip#49",
-   "Leave empty to turn off. Each finished job adds a Markdown note here; existing notes are never replaced."
+   "Leave empty to use an installed Subtitle Edit (found automatically). Choose SubtitleEdit.exe here only for a portable copy. The \"Open in Subtitle Edit\" button after a job uses it."
   ],
   [
    "tooltip#50",
-   "Leave empty to turn off. Sends the job's name, language, length and saved files when it finishes. https only (or http on this computer); Work offline stops it."
+   "Leave empty to turn off. Each finished job adds a Markdown note here; existing notes are never replaced."
   ],
   [
    "tooltip#51",
-   "The language of the app's menus, buttons and messages. Automatic uses the language of your system when a translation for it is available, otherwise English. A change applies the next time you start the app."
+   "Leave empty to turn off. Sends the job's name, language, length and saved files when it finishes. https only (or http on this computer); Work offline stops it."
   ],
   [
    "tooltip#52",
+   "The language of the app's menus, buttons and messages. Automatic uses the language of your system when a translation for it is available, otherwise English. A change applies the next time you start the app."
+  ],
+  [
+   "tooltip#53",
    "Resets the Silence & noise settings (VAD, denoise, Demucs, hallucination flagging), word-timing refinement and auto-chapters back to their defaults — plus GPU batch size, which no longer has a control of its own. Nothing is saved until you click Save, so Cancel undoes this too. Output formats, the hotwords/prompt text, model/engine choice, watched folder, and any cloud credentials are left untouched — those are deliberate choices, not per-job tuning knobs."
   ]
  ],
