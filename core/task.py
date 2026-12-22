@@ -30,6 +30,10 @@ class TranscriptionTask:
             self.run_id = ""
         self._telemetry_recovery: str = "none"
         self._telemetry_stage: str = "other"
+        self._telemetry_source_change: str | None = None
+        self._telemetry_input_origin: str | None = None
+        self._telemetry_empty_reason: str | None = None
+        self._telemetry_stop_reason: str = "other"
         self._telemetry_settings: dict[str, Any] | None = None
         self._telemetry_gpu_vendor: str = "unknown"
         self._failure_compute_type: str | None = None

@@ -224,13 +224,17 @@ def _output_fields(written: Any) -> dict[str, Any]:
 
 def _emit_done(task: "TranscriptionTask", file_path: str, task_id: str) -> None:
     """Send the ``done`` event that ends a task (also a cancelled one)."""
-    from .failure_clue import sanitise_clue
+    from .failure_clue import context_clue, outcome_clue
 
     try:
-        recovery = sanitise_clue({"recovered": getattr(task, "_telemetry_recovery", "none"),
-                                  "run_id": getattr(task, "run_id", ""), "classifier_version": "2"}, status="finished")
+        facts = outcome_clue({
+            **context_clue(task, probe=False), "run_id": getattr(task, "run_id", ""), "classifier_version": "2",
+            "device": getattr(task, "_failure_device", None),
+            "empty_reason": (getattr(task, "_telemetry_empty_reason", None) or "no_text")
+            if getattr(task, "no_speech", False) else None,
+        })
     except Exception:  # noqa: BLE001 - output delivery must not depend on telemetry
-        recovery = {}
+        facts = {}
     _report_gpu_fallback()  # a task too short for a progress tick still tells the caller
     emit(
         "done",
@@ -249,8 +253,7 @@ def _emit_done(task: "TranscriptionTask", file_path: str, task_id: str) -> None:
         speaker_labels_failed=bool(getattr(task, "speaker_labels_failed", False)
                                    and not getattr(task, "has_speaker_labels", False)),
         speaker_labels_missing=bool(getattr(task, "speaker_labels_missing", False)),
-        **recovery,
-        **_speed_fields(task),
+        **{**facts, **_speed_fields(task)},
     )
     record()
 

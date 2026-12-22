@@ -2825,6 +2825,9 @@ class AdvancedDialog(tk.Toplevel):
                 _model_changed = True
             else:
                 self.app.log(f"Unknown model slug {new_slug!r}; keeping current model.")
+        if _backend_changed or cfg.get("whisper_model") != before.get("whisper_model") or (
+                str(cfg.get("nvidia_asr_model_id") or "") != str(before.get("nvidia_asr_model_id") or "")):
+            cfg["model_choice"] = "manual"
         at_open = getattr(self, "_switches_at_open", {})
         for key, var in (
             ("telemetry_opt_in", self._telemetry_opt_in),

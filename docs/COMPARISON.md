@@ -72,7 +72,7 @@ Vibe, Buzz, noScribe and aTrain.
   install script; there is no .deb, .rpm, Flatpak or Snap.
 - **You want no data sent by default.** The direct edition sends a usage-statistics
   row after transcription (model, language, durations, system facts, no file name)
-  unless you turn the switch off. The Microsoft Store edition defaults to off. See
+  and a shorter one after a failed download, unless you turn the switch off. The Microsoft Store edition defaults to off. See
   [Usage statistics](CONFIG.md#usage-statistics-p4-4) and the full list of
   [network connections](CONFIG.md#network-use).
 

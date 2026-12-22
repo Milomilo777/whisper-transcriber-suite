@@ -92,6 +92,7 @@ def _assert_saved(run, events, notice):
     assert "first words" in srt.read_text(encoding="utf-8")
     assert "last words" in srt.read_text(encoding="utf-8")
     assert done["word_count"] == 4
+    assert done["source_change"] == ("content" if "was changed" in notice else "missing")
     assert not cp.has_checkpoint(str(run.audio))
     logs = [e["message"] for e in events if e["event"] == "log"]
     assert sum("during the transcription" in line for line in logs) == 1

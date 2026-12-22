@@ -64,6 +64,7 @@ def test_task_recovers_when_a_file_blocks_the_output_directory(tmp_path):
     written = tr._write_task_outputs(task, str(blocked / "audio"), SEGMENTS, source, ["srt"])
     assert Path(written[0]).is_file()
     assert blocked.read_bytes() == b"keep this file"
+    assert task._telemetry_recovery == "output_relocated"
 
 
 def test_task_retries_the_failed_format_without_moving_successful_outputs(tmp_path, monkeypatch):

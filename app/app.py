@@ -1235,6 +1235,8 @@ def build_about_sections() -> list[AboutSection]:
                 _("Sent after each transcription, including failed and cancelled ones; on by default. "
                 "Switch: Help → Usage statistics, or Advanced → App "
                 "behaviour (config: telemetry_opt_in)"),
+                _("A failed model or video download sends only the kind of failure, "
+                "the app version and the operating system"),
                 _("What is sent: model, language, audio length, processing "
                 "time, job status, word count, app version, OS name/version, "
                 "CPU and memory size, and the two-letter country of the OS "
@@ -3870,7 +3872,7 @@ class App(tk.Tk):
                 evar.set(_eng.VALUE_TO_LABEL.get(old, evar.get()))
                 self._refresh_engine_picker_labels()
                 return
-            changes: dict[str, Any] = {"transcribe_backend": value}
+            changes: dict[str, Any] = {"transcribe_backend": value, "model_choice": "manual"}
             from core.backends import mlx_whisper_be
 
             if mlx_whisper_be.is_apple_silicon():
@@ -4163,7 +4165,7 @@ class App(tk.Tk):
         self._refresh_engine_status()
         self._sync_model_picker_for_engine()
 
-    def _on_model_selected(self) -> None:
+    def _on_model_selected(self, choice: str = "manual") -> None:
         """Persist the Transcribe-tab Whisper-model pick and restart the
         worker so the new model takes effect on the next transcription.
 
@@ -4198,7 +4200,8 @@ class App(tk.Tk):
             mvar.set(slug_to_label.get(old_slug, mvar.get()))
             return
         try:
-            _save_selection(self.app_config, whisper_model=new_slug, model=entry, model_path="")
+            _save_selection(self.app_config, whisper_model=new_slug, model=entry, model_path="",
+                            model_choice=choice)
         except Exception as e:  # noqa: BLE001
             logger.exception("Failed to save model selection")
             self.log(f"Could not save model selection: {e}")
@@ -4673,7 +4676,7 @@ class App(tk.Tk):
             show_error(self, _("Settings not saved"), str(e))
             return
         for key in ("transcribe_backend", "whisper_model", "model", "model_path",
-                    "nvidia_asr_model_id", lm.PREVIOUS_KEY):
+                    "nvidia_asr_model_id", "model_choice", lm.PREVIOUS_KEY):
             if key in candidate:
                 self.app_config[key] = candidate[key]
             else:

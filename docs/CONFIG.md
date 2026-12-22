@@ -124,7 +124,7 @@ Every outbound connection the app can make. Transcription with a local engine wo
 |---|---|---|---|---|---|
 | Online app config | *Automatic in the direct edition* (disabled in the Microsoft Store edition): at startup of the desktop app, the CLI and the server, and on the first transcription in each worker process (once per process) | `config_url`, default `https://whisper-transcriber-suite.com/app_config.json` | A plain GET | Set `"config_url": ""` in `config.json` to disable the online layer; this choice survives saves. | Yes: not fetched in any process; the last copy fetched before (on disk) still applies, subject to the 30-day stats limit. |
 | Update check | *Automatic in the direct edition* (disabled in the Microsoft Store edition): desktop app, a few seconds after launch, at most once a day (and once a day while it stays open); also **Help → Check for updates…** on demand | `https://api.github.com/repos/Milomilo777/whisper-transcriber-suite/releases/latest` | A plain GET | **Advanced → App behaviour → Don't check for updates** (`update_check_enabled: false`), or the environment variable `WTS_DISABLE_UPDATER=1`; the Help item still works. | Yes: no automatic check. **Help → Check for updates…** first offers to turn Work offline off. |
-| Usage statistics | *Automatic when enabled* (default on in the direct edition, off in the Microsoft Store edition): after each transcription that ends (finished, failed or cancelled) in the desktop app | `stats_url`, default `https://stats.whisper-transcriber-suite.com/v1/runs` | A form POST with the fields listed under **Usage statistics (P4-4)** | Untick **Help → Usage statistics** or the same checkbox in **Advanced → App behaviour** (`telemetry_opt_in: false`). | Yes: nothing is posted. |
+| Usage statistics | *Automatic when enabled* (default on in the direct edition, off in the Microsoft Store edition): after each transcription that ends (finished, failed or cancelled) in the desktop app, and after a failed model or video download | `stats_url`, default `https://stats.whisper-transcriber-suite.com/v1/runs` | A form POST with the fields listed under **Usage statistics (P4-4)** | Untick **Help → Usage statistics** or the same checkbox in **Advanced → App behaviour** (`telemetry_opt_in: false`). | Yes: nothing is posted. |
 | Finish webhook | After each transcription started in the desktop app that finishes successfully, and only when a web address is set | `finish_webhook_url` (https, or http to `localhost` / `127.0.0.1` / `::1` only) | A JSON POST: job id, title, status, language, duration, the names of the output files (no folders), finish time. The transcript text only when `finish_webhook_include_text` is on. The secret, if set, goes in the `X-Whisper-Webhook-Secret` header | Leave **Advanced → App behaviour → Notify a web address** empty (`finish_webhook_url: ""`). | Yes: nothing is sent, and the skipped call is counted in the Network log. |
 | Whisper model download | First transcription with a model that is not on disk (also after switching models) | Hugging Face (`huggingface.co` and its download CDN), with `hf-mirror.com` as a fallback for pinned repositories. Each pinned download must match the manifest size and SHA-256 | GETs | Runs while the model is missing (no non-empty `model.bin`), or to resume a download that was cut off (a `.part` file in the model folder for pinned downloads or an unfinished `.incomplete` file under `.cache` for the Hub client). | Yes: a missing model is not downloaded and the transcription fails with "Offline mode is on: downloading the model … needs the internet". A model already on disk is used. |
 | Other models | First use of the feature: whisper.cpp engine, local AI Layer model, Kokoro text-to-voice, OmniVoice voice cloning, NVIDIA Parakeet, stable-ts word alignment, Demucs vocal separation | `huggingface.co` (whisper.cpp `ggml` model, Qwen2.5 GGUF, OmniVoice and Parakeet weights); `github.com` release assets (Kokoro); `openaipublic.azureedge.net` (the OpenAI Whisper checkpoint stable-ts aligns with); Demucs fetches its own weights | GETs | Only runs while that model is missing. | Yes: the app's own downloads (whisper.cpp, AI Layer, Kokoro) stop with the offline message. The libraries that fetch weights themselves (OmniVoice, Parakeet, stable-ts) are stopped by the network guard below, and Demucs gets a closed proxy, so only weights already on disk load. |
@@ -150,6 +150,7 @@ Opening a link (Help menu, About dialog, release page) hands the URL to the syst
 | `model.name` | string | `"faster-whisper-large-v3"` | Model folder name (under `hub_folder`) and display name in logs |
 | `model.hf_repo` | string | `"Systran/faster-whisper-large-v3"` | Hugging Face repo the model downloads from. Pinned models can also download from `hf-mirror.com`; a `model.url` / `model.md5` pair left by an older version (the retired zip mirror) is ignored. |
 | `whisper_model` | string | `"large-v3"` (a new install starts on `"large-v3-turbo"`) | Slug of the selected model in the merged catalog (built-in `MODEL_REGISTRY` + online `model_catalog`). Set by the Transcribe tab's **Accuracy** level (Fast / Balanced / Best, `core/accuracy.py`) or the **Advanced > Whisper model** combo; either rewrites `model` + `model_path` so the new model downloads on the next transcription. A `config.json` without the key keeps `large-v3`, the default it was written with; only a fresh start (no `config.json`) begins on Large v3 Turbo, and the first save writes that pick. See the Models section below. |
+| `model_choice` | string | `""` (`"default"` on a new install) | How the model in use was picked: `default`, `quick_start`, `advisor`, `language_offer` or `manual`; empty = not known (a config from before this key, or a pick made by an AI assistant through MCP). Only sent with the usage statistics; changes nothing in the app. Local-only (`core.config.LOCAL_ONLY_KEYS`). |
 | `hub_folder` | string | `""` (first-run dialog) | Parent folder that holds the `models--Vendor--name` model directories. Quick start uses the selected storage folder's `models` subfolder or the per-user default at `%LOCALAPPDATA%\WhisperTranscriberSuite\Cache\models`. |
 | `storage_folder` | string | `""` | Local folder for large managed files. Empty preserves the original cache and temporary folders. Use **Advanced settings → Move files…** to transfer downloads and update paths together. **Use default** restores the default locations without transferring or deleting files. Separately configured paths outside the folder are preserved. |
 | `quick_start_enabled` | bool | `true` | Shows the quick start window (`app/dialogs/quick_start.py`) on the first launch of a new install: main spoken language, "Fast" or "Best quality", and the folder for downloaded videos and audio (`download_folder`; transcripts are saved next to their source file). The model comes from `core.hardware.model_for_computer`, the same rule as the Accuracy levels and **Check this computer**: the pick of `core/language_defaults.py`, one size down when the memory is too small for it, and Large v3 Turbo instead of Large v3 without an NVIDIA GPU that can hold Large v3 (Persian, Japanese, Hindi and Turkish keep Large v3 on a computer with at least 8 processor cores and 12 GB of memory); the size and time per minute of audio shown are estimates (`core.hardware.estimate_seconds_per_audio_minute`: the benchmark's CPU speed, or faster-whisper's published GPU figure when the model fits in the GPU's memory). The window makes no network call; the model downloads on the first transcription. `false` turns the window off. **No UI control.** |
@@ -586,7 +587,7 @@ See [Connect an AI assistant](AI_ASSISTANTS.md) for setup and file permissions.
 
 ### Usage statistics (P4-4)
 
-**On by default in the direct edition and off in the Microsoft Store edition.** After each transcription that ends in the desktop app, the app POSTs one form-encoded row to `stats_url`. A failed or cancelled job can send a row too, with `status` `error` or `cancelled`, 0 words and 0 s of audio (no error text, no file name); a job that is only requeued sends nothing. The CLI, the Web / LAN server and the Live tab never send stats. Nothing is sent while `telemetry_opt_in` is false or `stats_url` is empty.
+**On by default in the direct edition and off in the Microsoft Store edition.** After each transcription that ends in the desktop app, the app POSTs one form-encoded row to `stats_url`. A failed or cancelled job can send a row too, with `status` `error` or `cancelled`, 0 words and 0 s of audio (no error text, no file name); a job that is only requeued sends nothing. A failed model or video download sends a short row of its own (see below). The CLI, the Web / LAN server and the Live tab never send stats. Nothing is sent while `telemetry_opt_in` is false or `stats_url` is empty.
 
 | Field | Type | Default | Description |
 |---|---|---|---|
@@ -605,7 +606,7 @@ What is sent (built by `core.stats.build_stats_payload`, posted by `core.stats.p
 | `audio_duration` | seconds; the last segment's end time |
 | `transcription_time` | seconds of wall-clock time from task start to finish |
 | `word_count` | words in the transcript |
-| `status` | `finished`, `error` or `cancelled` (legacy callers may use `done` for finished; the last two come with 0 words and 0 s of audio) |
+| `status` | `finished`, `error` or `cancelled` (legacy callers may use `done` for finished; the last two come with 0 words and 0 s of audio); `model_download_error` or `video_download_error` for a failed download |
 | `program_version` | app version; `-mac` or `-linux` is appended on those systems (for example `2.3.0-mac`), Windows is unmarked |
 | `country` | two-letter code from the operating system's region setting (`core.stats.region_country`: Windows "Country or region", macOS `AppleLocale`, else `LC_ALL` / `LANG`); read locally, no network lookup; empty when no region is set |
 | `platform_system`, `platform_release`, `platform_version`, `platform_machine`, `platform_processor` | OS name, release and build, CPU architecture and processor string (Python `platform` module) |
@@ -653,8 +654,23 @@ restarts, uses an atomic replacement and serializes processes; missing or corrup
 unavailable state suppresses the report. There is no retry queue. Rate-state work and the POST run on the
 existing background thread. The existing usage-statistics and Work offline switches gate all sends.
 
-Failure-only fields are absent on cancelled and finished rows, except that finished rows which used automatic
-recovery include recovered, run_id and classifier_version. On an error, an attempted recovery is represented
+Most fields of the failure clue belong to error rows only. The registry's `rows` entry names the other rows a
+field may accompany:
+
+- **Finished and cancelled rows** carry `device`, `compute_type` and `model_choice` (how the model was picked).
+- **Cancelled rows** also carry `cancel_reason`, `progress_pct`, `last_stage` and `input_duration_bucket`. A job
+  stopped by closing the app sends its row then; the app waits at most two seconds for it.
+- **Finished rows** also carry `empty_reason` when they have 0 words, `source_change` when the recording changed
+  during the run, and `recovered`, `run_id` and `classifier_version` when an automatic recovery was used.
+
+A failed model download (the model download window) or a failed video download (Download tab) sends a row of its
+own with `status` `model_download_error` or `video_download_error`. It has five fields: `form_submitted`, `status`,
+`download_error` (the kind of failure), `program_version` and `platform_system`. It has no install id, model,
+language, country, link, site, title, folder or message. The app sends at most three such rows an hour, and the
+same kind of failure once an hour. A download you cancel or pause, a captions-only download and a link the app
+itself declines send nothing.
+
+On an error, an attempted recovery is represented
 as failed_after_recovery. The stage and effective settings are retained before a worker's settings scope
 unwinds; unavailable GPU facts remain unknown. CPU execution alone does not prove that no GPU is installed.
 Input container is derived locally from the extension. Input duration is the probed source duration; input
@@ -690,7 +706,7 @@ requires a module in the [generated registry list](../core/telemetry_registry.js
 | `last_stage` | `download`, `decode`, `vad`, `language`, `transcribe`, `diarize`, `write`, `other` |
 | `progress_pct` | integer `0` to `100`, step `10` |
 | `elapsed_bucket` | `lt10s`, `lt1m`, `lt5m`, `lt30m`, `lt2h`, `more` |
-| `recovered` | `none`, `cuda_batch_reduced`, `cpu_fallback`, `retried_ok`, `failed_after_recovery` |
+| `recovered` | `none`, `cuda_batch_reduced`, `cpu_fallback`, `retried_ok`, `failed_after_recovery`, `output_relocated`, `cuda_compute_reduced` |
 | `gpu_vendor` | `nvidia`, `amd`, `intel`, `apple`, `none`, `unknown` |
 | `vram_bucket` | `none`, `lt4gb`, `4_6gb`, `8_12gb`, `16_24gb`, `32gb_plus`, `unknown` |
 | `compute_type` | `float16`, `int8_float16`, `int8`, `float32`, `other` |
@@ -706,12 +722,18 @@ requires a module in the [generated registry list](../core/telemetry_registry.js
 | `session_error_bucket` | `1`, `2-3`, `4-9`, `10+` |
 | `repeat_bucket` | `0`, `1-2`, `3-9`, `10+` |
 | `build_kind` | `installer`, `portable`, `onefile`, `source`, `other` |
+| `cancel_reason` | `user`, `app_closed`, `model_changed`, `other` |
+| `model_choice` | `default`, `quick_start`, `advisor`, `language_offer`, `manual` |
+| `source_change` | `missing`, `content`, `folder`, `unreadable` |
+| `input_origin` | `original`, `denoised`, `vocals`, `repaired`, `slice` |
+| `empty_reason` | `no_speech_detected`, `no_text`, `silent_audio` |
+| `download_error` | `tls`, `network`, `disk_full`, `not_writable`, `path_too_long`, `login_required`, `cookies_unreadable`, `js_runtime_missing`, `extractor_outdated`, `output_missing`, `unknown` |
 | `form_submitted` | `1` |
 | `model` | pattern `^[A-Za-z0-9_./:-]{0,128}$`, maximum length `128` |
 | `language` | pattern `^(?:[a-z]{0,3}\|auto)$`, maximum length `4` |
 | `audio_duration` | pattern `^[0-9]{1,9}[.][0-9]{3}$`, maximum length `13` |
 | `transcription_time` | pattern `^[0-9]{1,9}[.][0-9]{3}$`, maximum length `13` |
-| `status` | `finished`, `error`, `cancelled`, `done` |
+| `status` | `finished`, `error`, `cancelled`, `done`, `model_download_error`, `video_download_error` |
 | `word_count` | integer `0` to `2147483647`, step `1` |
 | `program_version` | pattern `^[0-9A-Za-z.+-]{1,32}$`, maximum length `32` |
 | `country` | pattern `^[A-Z]{0,2}$`, maximum length `2` |
