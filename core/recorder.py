@@ -29,8 +29,10 @@ from __future__ import annotations
 
 import array
 import logging
+import math
 import os
 import stat
+import sys
 import threading
 import time
 import wave
@@ -918,8 +920,21 @@ def _device_default_rate(sd: Any, device_index: Optional[int]) -> int:
         return 0
 
 
+#: Windows orders surround channels: front left, front right, front centre, then subwoofer and
+#: surrounds. The usual film downmix (ITU-R BS.775) folded to mono, where dialogue in the centre
+#: alone keeps most of its level. The subwoofer keeps a share too: a virtual cable or an audio
+#: interface with many channels has ordinary sound there.
+_FRONT, _CENTRE, _SURROUND = 0.5, 0.7071, 0.3536
+#: Fraction of full scale above which a surround sum is compressed instead of clipped.
+_KNEE = 0.7
+
+
+def _surround_weights(channels: int) -> list[float]:
+    return [_FRONT, _FRONT, _CENTRE, *[_SURROUND] * (channels - 3)]
+
+
 def _downmix_to_mono_int16(data: bytes, channels: int) -> bytes:
-    """Average ``channels`` int16 samples per frame to mono.
+    """Mix ``channels`` int16 samples per frame to mono: stereo is averaged, surround weighted.
 
     Inputs from WASAPI loopback are typically stereo; the rest of the
     transcribe pipeline expects mono. We do the downmix here in pure
@@ -935,6 +950,12 @@ def _downmix_to_mono_int16(data: bytes, channels: int) -> bytes:
             # Trim trailing partial frame so reshape is safe.
             arr = arr[: (arr.size // channels) * channels]
         frames = arr.reshape(-1, channels)
+        if channels > 2:
+            mixed = frames @ np.array(_surround_weights(channels)) / 32768
+            size = np.abs(mixed)
+            over = np.maximum(size - _KNEE, 0) / (1 - _KNEE)
+            size = np.minimum(size, _KNEE) + (1 - _KNEE) * over / (1 + over)
+            return (np.copysign(size, mixed) * 32768).astype(np.int16).tobytes()
         mono = frames.mean(axis=1).astype(np.int16)
         return mono.tobytes()
     except Exception as e:  # noqa: BLE001
@@ -950,7 +971,22 @@ def _downmix_to_mono_int16(data: bytes, channels: int) -> bytes:
         # dropping a partial frame. Speech can be isolated on any channel.
         sample_bytes = SAMPLE_WIDTH_BYTES * channels
         samples = array.array("h", data[:len(data) // sample_bytes * sample_bytes])
+        if channels > 2:
+            weights = _surround_weights(channels)
+            return array.array("h", (
+                int(_limited(sum(s * w for s, w in zip(samples[i:i + channels], weights)) / 32768) * 32768)
+                for i in range(0, len(samples), channels)
+            )).tobytes()
         return array.array("h", (
             int(sum(samples[i:i + channels]) / channels)
             for i in range(0, len(samples), channels)
         )).tobytes()
+
+
+def _limited(value: float) -> float:
+    """``value`` (1.0 = full scale) unchanged up to the knee, then bent to stay below 1."""
+    size = abs(value)
+    if size <= _KNEE:
+        return value
+    over = (size - _KNEE) / (1 - _KNEE)
+    return math.copysign(_KNEE + (1 - _KNEE) * over / (1 + over), value)
