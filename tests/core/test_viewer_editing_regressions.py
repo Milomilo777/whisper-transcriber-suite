@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from contextlib import nullcontext
+from functools import partial
 from types import SimpleNamespace
 from unittest.mock import Mock, call
 
@@ -118,6 +119,7 @@ def test_segment_popup_stays_live_and_reuses_its_menu(monkeypatch):
         _qc_suggestion_for_cue=lambda _idx: None,  # 2.6 line-break item: none for this cue
         _can_join_next=lambda _idx: False,
     )
+    viewer._add_line_commands = partial(tv.TranscriptViewer._add_line_commands, viewer)
     event = SimpleNamespace(y=0, x_root=10, y_root=20)
     tv.TranscriptViewer._on_segment_right_click(viewer, event)
     menu.tk_popup.assert_called_once_with(10, 20)

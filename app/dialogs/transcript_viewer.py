@@ -47,7 +47,7 @@ from bisect import bisect_left, bisect_right
 from collections.abc import Iterator
 from tkinter import font as tkfont
 from tkinter import filedialog, messagebox, simpledialog, ttk
-from typing import TYPE_CHECKING, Any, Callable, Collection, NamedTuple, Optional
+from typing import TYPE_CHECKING, Any, Callable, Collection, Literal, NamedTuple, Optional
 
 from app.dialogs import share_page, viewer_exports
 from app.dialogs.media_audio import play_transcript_audio
@@ -1255,6 +1255,8 @@ class TranscriptViewer(tk.Toplevel):
                                     (_("Redo"), "y", self._redo_edit)):
             self._edit_menu.add_command(label=label, accelerator=shortcuts.accel_text(key),
                                         command=command, state="disabled")
+        self._edit_menu.add_separator()
+        self._add_line_commands(self._edit_menu, -1)
         edit.pack(side="left", padx=(0, 4))
         ttk.Button(toolbar, text=_("Find & Replace  ({shortcut})",
                                    shortcut=shortcuts.accel_text('f')),
@@ -3083,6 +3085,40 @@ class TranscriptViewer(tk.Toplevel):
             play_transcript_audio(self)
             self.play_btn.configure(text=_("⏸ Pause"))
 
+    def _selected_line(self) -> int:
+        """Index of the one selected line; -1 when none or several are selected."""
+        selected = self.tree.selection()
+        if len(selected) != 1 or self._reading_enabled.get():
+            return -1
+        idx = int(selected[0])
+        return idx if idx < len(self.segments) else -1
+
+    def _add_line_commands(self, menu: tk.Menu, idx: int) -> None:
+        """The commands for line *idx*; disabled when it is -1 (no line is selected)."""
+        seg = self.segments[idx] if idx >= 0 else {}
+        state: Literal["normal", "disabled"] = "normal" if idx >= 0 else "disabled"
+        speaker = _seg_text(seg, "speaker").strip()
+        if speaker:
+            menu.add_command(
+                label=_("Rename '{speaker}' (everywhere)...", speaker=speaker),
+                command=lambda s=speaker: self._rename_speaker(s),
+            )
+        menu.add_command(label=_("Edit cue text…"), command=lambda: self._edit_cue_text(idx),
+                         state=state)
+        line_break = self._qc_suggestion_for_cue(idx)
+        if line_break is not None:
+            menu.add_command(
+                label=_("Apply line break…"),
+                command=lambda: self._confirm_apply_line_break(idx, seg, line_break),
+            )
+        menu.add_command(label=_("Edit timestamp..."), state=state,
+                         command=lambda: self._open_edit_timestamp(idx))
+        menu.add_command(label=_("Split cue…"), command=lambda: self._open_split_cue(idx), state=state)
+        menu.add_command(label=_("Join with next"), command=lambda: self._join_next(idx),
+                         state="normal" if idx >= 0 and self._can_join_next(idx) else "disabled")
+        menu.add_command(label=_("Copy text"), state=state,
+                         command=lambda: self._copy_to_clipboard(_seg_text(seg).strip()))
+
     def _on_segment_right_click(self, event: tk.Event) -> None:
         """Post the cue editing menu for the row under the pointer."""
         item = self.tree.identify_row(event.y)
@@ -3094,37 +3130,12 @@ class TranscriptViewer(tk.Toplevel):
             return
         # Select the row so subsequent edit ops act on it.
         self.tree.selection_set(item)
-        seg = self.segments[idx]
-        speaker = _seg_text(seg, "speaker").strip()
         menu = self._row_menu
         if menu is None:
             menu = self._row_menu = tk.Menu(self, tearoff=0)
         else:
             menu.delete(0, "end")
-        if speaker:
-            menu.add_command(
-                label=_("Rename '{speaker}' (everywhere)...", speaker=speaker),
-                command=lambda s=speaker: self._rename_speaker(s),
-            )
-        menu.add_command(label=_("Edit cue text…"), command=lambda: self._edit_cue_text(idx))
-        line_break = self._qc_suggestion_for_cue(idx)
-        if line_break is not None:
-            menu.add_command(
-                label=_("Apply line break…"),
-                command=lambda: self._confirm_apply_line_break(idx, seg, line_break),
-            )
-        menu.add_command(
-            label=_("Edit timestamp..."),
-            command=lambda i=idx: self._open_edit_timestamp(i),
-        )
-        menu.add_command(label=_("Split cue…"), command=lambda: self._open_split_cue(idx))
-        menu.add_command(label=_("Join with next"), command=lambda: self._join_next(idx),
-                         state="normal" if self._can_join_next(idx) else "disabled")
-        menu.add_command(
-            label=_("Copy text"), command=lambda: self._copy_to_clipboard(
-                _seg_text(seg).strip()
-            )
-        )
+        self._add_line_commands(menu, idx)
         # X11 returns while the menu is still posted. Tk keeps the grab
         # until dismissal, and the same widget can serve the next row.
         menu.tk_popup(event.x_root, event.y_root)
@@ -3365,6 +3376,8 @@ class TranscriptViewer(tk.Toplevel):
             1, label=_("Redo {action}", action=redo) if redo else _("Redo"),
             state="normal" if redo else "disabled",
         )
+        self._edit_menu.delete(3, "end")  # what follows the separator is about the selected line
+        self._add_line_commands(self._edit_menu, self._selected_line())
 
     def _history_shortcut(self, action: Callable[[], None]) -> str | None:
         focused = self.focus_get()
