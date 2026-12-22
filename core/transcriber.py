@@ -5410,9 +5410,13 @@ def _cut_time_range(source: str, start: float, folder: Path, end: float | None) 
     """
     cut = _slice_audio_from(source, start, folder, end_seconds=end)
     if _pcm_duration(cut, include_empty=True) == 0 and not _speech_collect.has_own_clock(source):
-        _remove_quietly(cut)
         _speech_collect.remember_own_clock(source)
-        cut = _slice_audio_from(source, start, folder, end_seconds=end)
+        empty, cut = cut, ""
+        try:
+            cut = _slice_audio_from(source, start, folder, end_seconds=end)
+        finally:
+            if cut != empty:
+                _remove_quietly(empty)
     return cut
 
 
