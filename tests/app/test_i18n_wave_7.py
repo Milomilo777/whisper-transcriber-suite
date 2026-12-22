@@ -815,6 +815,7 @@ def capture_tk(mp: pytest.MonkeyPatch, tmp_path: Path) -> dict[str, list[str]]:
             mp.setattr(app_mod, name, lambda *_a, **_k: None)
         mp.setattr(tabs, "fit_or_scroll", lambda page: page)
         mp.setattr(app_mod, "voice_clone_tab_enabled", lambda: True)
+        host._restore_download_requests = lambda: None
         host._build_tabs()
         states["tabs"] = [str(host.nb.tab(t, "text")) for t in host.nb.tabs()
                           if str(host.nb.tab(t, "text")) and _VIDEO_SITE not in str(host.nb.tab(t, "text"))]
