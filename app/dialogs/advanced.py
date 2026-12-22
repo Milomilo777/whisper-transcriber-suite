@@ -913,7 +913,8 @@ class AdvancedDialog(tk.Toplevel):
             muted = bool(getattr(frame, "muted", False))
             link = ttk.Label(
                 nav, text=translate(label),
-                foreground=tokens.themed(tokens.TEXT_MUTED if muted else tokens.LINK), wraplength=px(122), **rtl_layout.text_kw(nav, justify="left"),
+                foreground=tokens.themed(tokens.TEXT_MUTED) if muted else tokens.themed(tokens.LINK),
+                wraplength=px(122), **rtl_layout.text_kw(nav, justify="left"),
             )
             link.pack(**rtl_layout.pack_kw(link, anchor="w", pady=2, fill="x"))
             make_link(link, lambda f=frame: self._show(f))
