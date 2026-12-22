@@ -26,6 +26,8 @@ def test_retired_model_does_not_display_tiny_and_start_large(tmp_path, monkeypat
     monkeypatch.setattr(live_tab, "ttk", Mock())
     monkeypatch.setattr(live_tab, "section_labelframe", Mock())
     monkeypatch.setattr(live_tab, "help_icon", Mock())
+    for name in ("WrapRow", "wrap_to_width", "Disclosure"):
+        monkeypatch.setattr(live_tab, name, Mock())
     monkeypatch.setattr(live_tab, "translated_choice_var", lambda parent, var, labels: var)
     monkeypatch.setattr(live_tab, "_configure_model_styles", Mock())
     monkeypatch.setattr(live_tab, "_rebuild_model_menu", Mock())

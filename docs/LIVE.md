@@ -16,8 +16,10 @@ Implemented in `core/live.py` and `core/live_dual.py` (Tk-free engines),
 3. Pick the **language** if you know it. Auto-detect works, but each
    chunk is only a few seconds long and detection on short audio can
    guess wrong and switch mid-session.
+   The device and the speech model wait under **More options**.
 4. **Start listening**. The first start loads the speech model, which
-   takes a while; the tab says so.
+   takes a while; the tab says so. The button turns into **Stop**. When no
+   sound arrives for some seconds, the line beside it says so.
 5. Text appears a few seconds behind the speech (see *Latency* below).
 6. **Stop**, then **Save transcript…** or **Copy all**. Copying leaves
    the text marked as unsaved. Closing the app asks whether to save it.
