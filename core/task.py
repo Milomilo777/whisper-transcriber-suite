@@ -13,6 +13,8 @@ class TranscriptionTask:
         self.queue_file_id: tuple[int, int] | None = None
         self.source_identity: tuple[int, int, int] | None = None
         self.audio_track: int | None = None
+        # core.media_audio.check_audio()'s answer from the moment the file was added.
+        self.audio_check: tuple[str, list[Any]] | None = None
         self.repair_name: str | None = None
         self.repair_identity: tuple[int, int, int] | None = None
         self.can_repair_audio: bool = False

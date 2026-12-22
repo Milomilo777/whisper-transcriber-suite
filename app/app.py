@@ -58,6 +58,7 @@ from app.services.integrations_service import IntegrationsService
 from app.services.transcription_service import (
     HEADLESS_LOAD_CAP_S,
     TranscriptionService,
+    failure_reason,
     output_formats_for,
 )
 from app.dialogs.statistics import show_statistics as _show_stats
@@ -418,6 +419,33 @@ def _queue_approved(app: App, task: TranscriptionTask) -> None:
     """Remember the loader approved before a waiting task can change hands."""
     task.queue_selection = task_settings.model_selection(_inst_attr(app, "app_config", {}) or {})
     app.queue.append(task)
+
+
+def _set_aside_silent_files(app: App, tasks: list[TranscriptionTask]) -> list[TranscriptionTask]:
+    """Show the files with nothing to transcribe as failed rows; return the other tasks.
+
+    Runs before the model is loaded or downloaded, which used to come before the same news.
+    """
+    failed = [t for t in tasks if t.audio_check is not None and t.audio_check[0] != "ok"]
+    if not failed:
+        return tasks
+    for task in failed:
+        name = os.path.basename(task.file_path)
+        task.status = "error"
+        task.end_time = time.time()
+        task.error_reason = (
+            _("{name} could not be read as audio or video.", name=name)
+            if task.audio_check is not None and task.audio_check[0] == "unreadable" else
+            failure_reason(task.file_path, f"{name} has no audio track, so there is nothing to transcribe."))
+        app.queue.append(task)
+        app.log(task.error_reason)
+    app.nb.select(app.t2)
+    app.refresh()
+    iids = _iids_for_tasks(_inst_attr(app, "row_map") or {}, failed)
+    if iids:
+        app.tree.selection_set(iids[:1])  # the line under the list says why
+        app.tree.see(iids[0])
+    return [t for t in tasks if t.status != "error"]
 
 
 def _confirm_task_model(app: App, task: TranscriptionTask) -> bool:
@@ -5368,6 +5396,8 @@ class App(tk.Tk):
     def _enqueue_checked_file(self, task: TranscriptionTask) -> None:
         from app.dialogs.media_audio import choose_queued_audio
 
+        if not _set_aside_silent_files(self, [task]):
+            return
         selection = _model_selection(self)
         if not self._ensure_transcribe_ready() or not _model_still_ready(self, selection):
             return
@@ -6054,6 +6084,7 @@ class App(tk.Tk):
                       and getattr(t, "queue_file_id", None) is None]
 
         def check() -> tuple[bool, str, str] | None:
+            from core.media_audio import check_added_files
             from core.task import cache_queue_identity
             for source in [*active, *tasks]:
                 cache_queue_identity(source)
@@ -6083,6 +6114,8 @@ class App(tk.Tk):
                 ):
                     folders.setdefault(os.path.normcase(folder), folder)
             result = check_output_folders_writable(list(folders.values()))
+            if result[0]:
+                check_added_files(tasks)
             if result[0] and validate_source is not None and not validate_source():
                 return None
             return result
@@ -6113,6 +6146,9 @@ class App(tk.Tk):
     def _enqueue_checked_batch(self, tasks: list[TranscriptionTask]) -> None:
         from app.dialogs.media_audio import choose_queued_audio
 
+        tasks = _set_aside_silent_files(self, tasks)
+        if not tasks:
+            return
         selection = _model_selection(self)
         if not self._ensure_transcribe_ready() or not _model_still_ready(self, selection):
             return
