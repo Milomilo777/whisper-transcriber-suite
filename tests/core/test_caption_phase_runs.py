@@ -349,7 +349,7 @@ def test_r5_format_lookup_retries_without_cookies(monkeypatch, tmp_path):
                 cmd, returncode=0, stdout='{"title": "test", "formats": []}', stderr=""
             )
 
-    monkeypatch.setattr("app.services.format_service.subprocess.run", mock_run)
+    monkeypatch.setattr("app.services.format_service.yt_dlp_update.run_killing_tree", mock_run)
     try:
         monkeypatch.setattr("app.services.format_service.yt_dlp_update.wait_while_updating", lambda: None)
     except AttributeError:

@@ -29,7 +29,6 @@ from app.domain.cookies import (
     usable_cookie_value,
 )
 from core import distribution, offline, yt_dlp_update
-from core._proc import new_session_kwargs
 from core.integrations import smtv as smtv_mod
 from core.js_runtime import (
     mentions_missing_js_runtime,
@@ -46,6 +45,14 @@ logger = logging.getLogger(__name__)
 # can carry that are not a real caption track (e.g. a live stream's chat
 # replay) -- excluded so they never look like an available caption language.
 _NON_LANGUAGE_CAPTION_KEYS = frozenset({"live_chat"})
+_LOOKUP_TIMEOUT_S = 120.0
+_NO_LANGUAGE = frozenset({"", "und", "mul", "mis", "zxx", "none", "unknown"})
+
+
+def _track_language(fmt: dict[str, Any]) -> dict[str, str]:
+    """The language the site gives for this one format's sound, for the format map."""
+    code = str(fmt.get("language") or "").strip()
+    return {} if code.lower() in _NO_LANGUAGE else {"language": code}
 
 
 def caption_lang_map(payload: dict) -> dict[str, str]:
@@ -268,7 +275,8 @@ class FormatService:
             # the user-writable yt-dlp copy has finished (core.yt_dlp_update).
             yt_dlp_update.wait_while_updating()
             yt_dlp = self.app.yt_dlp_path()
-            cmd = [yt_dlp]
+            # A command-line yt-dlp's own configuration stays out, as in the download.
+            cmd = [yt_dlp, "--ignore-config"]
             # Deno for YouTube's JS challenges (core.js_runtime); [] when
             # absent. Resolved here, on the lookup thread: the first call
             # asks yt-dlp for its version.
@@ -292,7 +300,9 @@ class FormatService:
                 "--",
                 url,
             ]
-            return subprocess.run(
+            # The whole tree ends at the limit: the onefile yt-dlp runs as a child of its loader
+            # and would keep the lookup (and the pipes) open.
+            return yt_dlp_update.run_killing_tree(
                 cmd,
                 cwd=os.path.dirname(os.path.abspath(self.app.entry_file)),
                 stdin=subprocess.DEVNULL,
@@ -302,10 +312,9 @@ class FormatService:
                 errors="replace",
                 # One probe took ~30 s on a macOS 10.15 machine (onefile
                 # yt-dlp unpacking + Deno solving YouTube's challenge).
-                timeout=120,
-                # No console window: from the windowed app every lookup popped a
-                # black yt-dlp window over it (click-through test, 2026-10-21).
-                **new_session_kwargs(),
+                # The runner opens no console window: from the windowed app every lookup popped
+                # a black yt-dlp window over it (click-through test, 2026-10-21).
+                timeout=_LOOKUP_TIMEOUT_S,
             )
 
         def run() -> None:
@@ -609,7 +618,9 @@ class FormatService:
                 label = " | ".join(p for p in (format_id, ext, note, abr, f"a:{acodec}") if p)
                 if label not in app.audio_format_map:
                     audio_values.append(label)
-                    app.audio_format_map[label] = {"kind": "format_id", "format_id": format_id}
+                    app.audio_format_map[label] = {
+                        "kind": "format_id", "format_id": format_id, **_track_language(fmt),
+                    }
 
             if vcodec and vcodec != "none":
                 fps = f"{fmt.get('fps')}fps" if fmt.get("fps") else ""
@@ -621,6 +632,7 @@ class FormatService:
                     app.video_format_map[label] = {
                         "kind": "format_id", "format_id": format_id,
                         "has_audio": acodec != "none" if acodec else None,
+                        **(_track_language(fmt) if acodec != "none" else {}),
                     }
 
         app.audio_format_combo["values"] = audio_values

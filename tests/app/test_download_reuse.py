@@ -209,3 +209,38 @@ def test_missing_requested_subtitles_are_not_reused(saved):
     svc.enqueue_from_form()
     svc._ask_saved.assert_not_called()
     svc.process_queue.assert_called_once()
+
+
+@pytest.mark.parametrize("speech", [False, True])
+@pytest.mark.parametrize("met_by", ["saved", "active", "cancel", "changed"])
+def test_a_met_clip_request_does_not_cut_the_next_link(saved, speech, met_by):
+    svc, clip, path = saved
+    app = svc.app
+    app.download_start_time_var.set("0:00:30")
+    app.download_end_time_var.set("0:01:00")
+    clip.section_start, clip.section_end = 30.0, 60.0
+    clip.status = "running"
+    app.download_current = clip
+    if met_by != "active":
+        clip.completed_media = {}
+        svc._finish(clip, "finished", str(path))
+    svc._ask_saved.reset_mock()
+    if met_by == "cancel":
+        svc._ask_saved.return_value = "cancel"
+    if met_by == "changed":
+        svc._ask_saved.side_effect = lambda *_: path.write_bytes(b"swapped") and "use"
+    app.auto_transcribe_var.set(speech)
+    svc.enqueue_from_form()
+    assert svc._ask_saved.call_count == int(met_by != "active")
+    assert len(app.download_queue) == 1
+    kept = met_by in ("cancel", "changed")       # nothing was done, so nothing is lost
+    assert app.download_start_time_var.get() == ("0:00:30" if kept else "0:00:00")
+    assert app.download_end_time_var.get() == ("0:01:00" if kept else "0:00:00")
+    if kept:
+        return
+    app.download_url_var.set("https://x.test/next")
+    svc.enqueue_from_form()
+    following = app.download_queue[-1]
+    assert (following.section_start, following.section_end) == (None, None)
+    assert not any("--download-sections" in a for a in ds.build_download_command(
+        following, yt_dlp_path="y", bin_path=""))

@@ -48,6 +48,8 @@ class VideoDownloadTask:
         # Distinct from ``cancelled`` so the teardown path can tell which
         # terminal status to land on.
         self.paused: bool = False
+        # The app is exiting: start nothing more. The partial files stay for the next launch.
+        self.app_closing: bool = False
         self._run_generation: int
         self.queued_generation: int | None = None
         self.start_time: float | None = None
@@ -62,6 +64,9 @@ class VideoDownloadTask:
         # Keep the site's metadata for caption downloads. The spoken language
         # and translation choice belong to the linked transcription only.
         self.transcribe_language: str | None = None
+        # The language of a sound track picked by hand, which can differ from the page's
+        # (a dubbed track): "" = picked, but the site does not name its language.
+        self.audio_language: str | None = None
         self.translate_to_english = False
         # Phase 3a — primary key in core.history.HistoryDB.downloads
         self.history_id: int = 0
@@ -111,6 +116,10 @@ class VideoDownloadTask:
         # unmerged streams); a pause keeps them so a resume can continue.
         self.partial_paths: list[str] = []
         self.merge_temps: set[str] = set()
+        # Stream pieces (file, piece) the site no longer delivers, noted while the download
+        # runs and kept across a pause, and how many the finished file lacks.
+        self.missing_pieces: set[tuple[str, str]] = set()
+        self.missing_parts: int = 0
         # Only unchanged files published by this run can be removed on cancel.
         self.subtitle_files: dict[str, os.stat_result] = {}
         # Format ids yt-dlp announced ("Downloading 1 format(s): 137+140"): only "name.f137.ext"
@@ -127,6 +136,9 @@ class VideoDownloadTask:
         # recorded in the claims file so the same download resumes its partial after a restart.
         self.claimed_stems: list[str] = []
         self.completed_media: dict[str, list[int]] = {}
+        # A row that fetches the same media into the same folder, for other speech options:
+        # its finished file is used instead of a second download.
+        self.media_source: "VideoDownloadTask | None" = None
         # Id this task writes into its name claims, so only it resumes its own partial.
         self.claim_token: str = ""
         # The "Title (N)" number the output was given (0 = the plain title), chosen before the

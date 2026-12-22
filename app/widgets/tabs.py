@@ -19,7 +19,7 @@ from app.domain.cookies import cookie_browser_choices, cookie_browser_label
 from app.domain.languages import SUBTITLE_LANGUAGES, caption_language_name, subtitle_language_label
 from app import rtl_layout
 from app.dpi import px
-from app.i18n import N_, _, pgettext, translate
+from app.i18n import N_, _, ngettext, pgettext, translate
 from app.theme import tokens
 from app.widgets import WidgetResult
 from app.widgets.disclosure import Disclosure
@@ -364,6 +364,11 @@ def status_label(status: str) -> str:
     return STATUS_ICON.get(status, "") + _status_text(status)
 
 
+def missing_parts_text(count: int) -> str:
+    """What the site did not deliver of a downloaded stream."""
+    return ngettext("{n} part missing", "{n} parts missing", count)
+
+
 def download_status_label(status: str) -> str:
     """Name the active download stage in the Download tab."""
     if status == "running":
@@ -378,7 +383,8 @@ def task_status_label(task: object) -> str:
     if status == "finished" and getattr(task, "no_speech", False):
         return "⚠ " + pgettext("task status", "no speech found")
     if status == "finished" and (getattr(task, "speaker_labels_failed", False)
-                                 or getattr(task, "speaker_labels_missing", False)):
+                                 or getattr(task, "speaker_labels_missing", False)
+                                 or getattr(task, "missing_parts", 0)):
         return "⚠ " + _status_text(status)
     return status_label(status)
 
@@ -424,10 +430,14 @@ def queue_failure_line(selected: list[Any]) -> str:
     """
     if len(selected) == 1 and getattr(selected[0], "status", "") == "finished":
         task = selected[0]
+        notes = []
+        if missing := getattr(task, "missing_parts", 0):
+            notes.append("⚠ " + missing_parts_text(missing))
         if not getattr(task, "no_speech", False) and (
             getattr(task, "speaker_labels_failed", False) or getattr(task, "speaker_labels_missing", False)
         ):
-            return _("Speaker detection failed — the transcript was saved without speaker labels.")
+            notes.append(_("Speaker detection failed — the transcript was saved without speaker labels."))
+        return "\n".join(notes)
     if len(selected) != 1 or getattr(selected[0], "status", "") != "error":
         return ""
     reason = str(getattr(selected[0], "error_reason", "") or "")

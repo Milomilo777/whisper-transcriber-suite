@@ -510,7 +510,8 @@ assistant can see it while the job is still running:
 ```
 
 `warnings` is a list of plain-English strings and is absent when there is nothing to say
-(a GPU run, or a run that asked for the CPU, has none). The web page shows each entry in red
+(a GPU run, or a run that asked for the CPU, has none). A link whose stream has pieces the site no longer
+delivers is transcribed anyway; an entry then says how many parts are missing. The web page shows each entry in red
 under the job's status, and the [completion webhook](#completion-webhook) carries the same list. The same
 fallback is also reported to a program that drives the transcription worker directly: see the `warning` event
 (`code` `gpu_fallback_cpu`) in `core/worker.py` and [ARCHITECTURE.md](ARCHITECTURE.md#worker-stdio-protocol).
@@ -786,6 +787,8 @@ Behaviour to know:
   An upload that ends before its declared length or final chunk is
   refused with HTTP 400 and creates no job. File names are read as UTF-8, as
   browsers send them.
+- **One link, one recording.** A link that opens several videos (a playlist or channel page) is refused before
+  anything is downloaded.
 - **Link downloads are bounded.** One URL job may download at most 4 GB and
   run for 2 hours; Cancel stops a running download. The job list and the
   webhook show a link's address without its query string and user info.

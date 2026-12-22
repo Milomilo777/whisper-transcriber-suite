@@ -643,3 +643,23 @@ def test_build_subtitle_command_output_carries_the_video_number():
     numbered = build_subtitle_command(task, "en", yt_dlp_path="y", bin_path="", number=2)
     assert re.search(r"%\(title\)\.\d+B\.%\(ext\)s$", plain[plain.index("-o") + 1])
     assert re.search(r"%\(title\)\.\d+B \(2\)\.%\(ext\)s$", numbered[numbered.index("-o") + 1])
+
+
+@pytest.mark.parametrize("mode", ["Audio", "Audio and video"])
+def test_the_persons_own_yt_dlp_configuration_is_left_out(mode):
+    from core.download_guard import plan_command, with_keep_source
+
+    download = with_keep_source(build_download_command(
+        _task(mode=mode), yt_dlp_path="y", bin_path="b", cookies_from_browser="firefox",
+        js_runtime_args=["--js-runtimes", "deno:d"], sponsorblock_categories=["sponsor"],
+    ))
+    captions = build_subtitle_command(
+        _task(), "en", yt_dlp_path="y", bin_path="b", cookies_from_browser="firefox",
+        js_runtime_args=["--js-runtimes", "deno:d"],
+    )
+    for cmd in (download, plan_command(download), captions):
+        assert cmd.index("--ignore-config") < cmd.index("--")
+        # What the person set in this app is still there.
+        assert cmd[cmd.index("--cookies-from-browser") + 1] == "firefox"
+        assert cmd[cmd.index("--js-runtimes") + 1] == "deno:d"
+        assert cmd[cmd.index("--ffmpeg-location") + 1] == "b"

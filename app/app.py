@@ -419,6 +419,25 @@ def _queue_approved(app: App, task: TranscriptionTask) -> None:
     """Remember the loader approved before a waiting task can change hands."""
     task.queue_selection = task_settings.model_selection(_inst_attr(app, "app_config", {}) or {})
     app.queue.append(task)
+    _attach_download_row(app, task)
+
+
+def _attach_download_row(app: App, task: TranscriptionTask) -> None:
+    """Give a resumed or repeated transcription back to the download row that waits for it."""
+    row_id = getattr(task, "download_id", 0)
+    if not row_id or getattr(task, "source_download", None) is not None:
+        return
+    row = next((r for r in _inst_attr(app, "download_queue", None) or ()
+                if getattr(r, "history_id", 0) == row_id), None)
+    if (row is None or row.status != "finished" or not getattr(row, "transcript_error", "")
+            or not _same_file(getattr(row, "saved_path", None) or "", task.file_path)):
+        return
+    row.transcript_error = ""
+    row.status = "transcribing"
+    row.end_time = None
+    row.transcription_task = task
+    task.source_download = row
+    app.refresh_download_queue()
 
 
 def _set_aside_silent_files(app: App, tasks: list[TranscriptionTask]) -> list[TranscriptionTask]:
@@ -3437,6 +3456,10 @@ class App(tk.Tk):
                 except Exception:  # noqa: BLE001
                     pass
             try:
+                # Before the snapshot: a worker between two processes has none to stop,
+                # and one whose optional step dies here would go on to the next.
+                for task in self.download_queue:
+                    task.app_closing = True
                 for task in self.download_queue:
                     # Snapshot once (see cancel_download): a worker thread may null
                     # task.process between the test and the poll(), which would raise
@@ -6331,6 +6354,7 @@ class App(tk.Tk):
         """
         base = os.path.basename(file_path)
         task = TranscriptionTask(file_path)
+        task.missing_parts = getattr(source_download, "missing_parts", 0)
         if source_download is not None:
             from core import download_guard
             from core.media_audio import repair_identity
@@ -6356,6 +6380,8 @@ class App(tk.Tk):
             source_download.model_retried = False
             history = _inst_attr(self, "history")
             row_id = getattr(source_download, "history_id", 0)
+            if type(row_id) is int:
+                task.download_id = row_id
             if row_id and hasattr(history, "set_transcript_pending"):
                 try:
                     history.set_transcript_pending(row_id, True)
@@ -6402,7 +6428,10 @@ class App(tk.Tk):
                         source_download.end_time = time.time()
                     self.refresh_download_queue()
                 return
-            task.language = getattr(source_download, "transcribe_language", None) or language
+            # A track picked by hand can be a dub in another language than the page.
+            spoken = getattr(source_download, "audio_language", None)
+            task.language = (getattr(source_download, "transcribe_language", None)
+                             or (language if spoken is None else spoken))
             if getattr(source_download, "translate_to_english", False):
                 # The worker checks the actual model again if it changed
                 # during the download, before writing or burning subtitles.
@@ -6815,6 +6844,8 @@ class App(tk.Tk):
             if identities is not None:
                 nt.source_identity = identities.get(id(t))
             nt.open_when_done = bool(getattr(t, "open_when_done", False))
+            nt.missing_parts = getattr(t, "missing_parts", 0)
+            nt.download_id = getattr(t, "download_id", 0)
             nt.audio_track = getattr(t, "audio_track", None)
             nt.repair_name = getattr(t, "repair_name", None)
             nt.repair_identity = getattr(t, "repair_identity", None)
@@ -6848,6 +6879,8 @@ class App(tk.Tk):
             nt.repair_name = getattr(t, "repair_name", None)
             nt.repair_identity = getattr(t, "repair_identity", None)
             nt.source_identity = getattr(t, "source_identity", None)
+            nt.missing_parts = getattr(t, "missing_parts", 0)
+            nt.download_id = getattr(t, "download_id", 0)
             if getattr(t, "language", None):
                 nt.language = t.language
             nt.languages = getattr(t, "languages", None)
@@ -7065,6 +7098,7 @@ class App(tk.Tk):
             make_subbed_video=getattr(task, "make_subbed_video", False),
         )
         copy.transcribe_language = getattr(task, "transcribe_language", None)
+        copy.audio_language = getattr(task, "audio_language", None)
         copy.auto_transcribe = getattr(task, "auto_transcribe", None)
         copy.translate_to_english = getattr(task, "translate_to_english", False)
         # The unfinished files of a failed run are that run's own: the re-run continues them
@@ -7074,6 +7108,8 @@ class App(tk.Tk):
         copy.pending_sources = list(getattr(task, "pending_sources", None) or [])
         copy.source_snapshots = dict(getattr(task, "source_snapshots", {}))
         copy.merge_temps = set(getattr(task, "merge_temps", ()))
+        copy.missing_pieces = set(getattr(task, "missing_pieces", ()))
+        copy.media_source = getattr(task, "media_source", None)
         copy.stream_format_ids = set(getattr(task, "stream_format_ids", ()))
         copy._start_listing = getattr(task, "_start_listing", frozenset())
         # The files now belong to the new row: Cancel on the old failed row must not delete the
@@ -7874,6 +7910,8 @@ class App(tk.Tk):
         retry = TranscriptionTask(failed.file_path)
         apply_run_options(retry, task_run_options(failed))
         retry.language = failed.language
+        retry.missing_parts = getattr(failed, "missing_parts", 0)
+        retry.download_id = getattr(failed, "download_id", 0)
         retry.whisper_task = failed.whisper_task
         retry.repair_name = repaired.path.name
         retry.repair_identity = repaired.identity
@@ -8542,7 +8580,7 @@ class App(tk.Tk):
             self._auto_selected_download = picked
 
     def refresh_download_queue(self) -> None:
-        from app.widgets.tabs import download_status_label
+        from app.widgets.tabs import download_status_label, missing_parts_text, task_status_label
 
         # Snapshot the SELECTED tasks (by identity) before tearing the tree
         # down -- same rationale as refresh() above: a plain delete()+
@@ -8572,6 +8610,11 @@ class App(tk.Tk):
                 "duplicate": _("Already queued"),
                 "changed": _("File changed"),
             }.get(reason) or download_status_label(reason)
+            progress = detail if reason else self._row_progress_text(task.status, prog)
+            missing = getattr(task, "missing_parts", 0)
+            if missing and task.status == "finished":
+                status = task_status_label(task)
+                progress = f"{detail} · {missing_parts_text(missing)}" if reason else missing_parts_text(missing)
             item_id = self.download_tree.insert(
                 "",
                 "end",
@@ -8580,7 +8623,7 @@ class App(tk.Tk):
                     task.url,
                     task.format_label,
                     _("Video saved · No transcript") if reason else status,
-                    detail if reason else self._row_progress_text(task.status, prog),
+                    progress,
                     self.fmt_time(task),
                 ),
                 tags=script_fonts.tree_row_tags(
@@ -8651,7 +8694,7 @@ class App(tk.Tk):
         one-click "Open" buttons. Also offers a single "Open folder"
         button as a shortcut.
         """
-        from app.widgets.tabs import _fmt_bytes, capped_rows
+        from app.widgets.tabs import _fmt_bytes, capped_rows, missing_parts_text
 
         if not hasattr(self, "last_result_frame"):
             return
@@ -8716,6 +8759,11 @@ class App(tk.Tk):
                        "another language, choose that language and transcribe it again."),
                 foreground=tokens.themed(tokens.WARNING_TEXT),
             ).pack(anchor="w")
+        if missing := getattr(task, "missing_parts", 0):
+            ttk.Label(
+                self.last_result_body, text="⚠ " + missing_parts_text(missing),
+                foreground=tokens.themed(tokens.WARNING_TEXT),
+            ).pack(anchor="w", pady=(2, 0))
         if not no_speech and (getattr(task, "speaker_labels_failed", False)
                               or getattr(task, "speaker_labels_missing", False)):
             ttk.Label(

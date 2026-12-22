@@ -73,9 +73,11 @@ def _apply_done_metadata(task: Any, event: dict[str, Any]) -> None:
 
 
 def _finished_note(task: Any) -> str:
+    missing = getattr(task, "missing_parts", 0)
+    gaps = f" The downloaded recording lacks {missing} part(s)." if missing else ""
     if getattr(task, "no_speech", False):
-        return NO_SPEECH_NOTE
-    note = str(getattr(task, "recovery_note", "") or "")
+        return NO_SPEECH_NOTE + gaps
+    note = (str(getattr(task, "recovery_note", "") or "") + gaps).strip()
     if getattr(task, "speaker_labels_failed", False) or getattr(task, "speaker_labels_missing", False):
         return (note + " Transcript saved without speaker labels.").strip()
     return note
@@ -283,6 +285,8 @@ def prepare_smaller_model_retry_task(
     new_task = TranscriptionTask(failed_task.file_path)
     apply_run_options(new_task, task_run_options(failed_task))
     new_task.language = failed_task.language
+    new_task.missing_parts = getattr(failed_task, "missing_parts", 0)
+    new_task.download_id = getattr(failed_task, "download_id", 0)
     new_task.whisper_task = failed_task.whisper_task
     new_task.open_when_done = failed_task.open_when_done
     new_task.output_formats = list(failed_task.output_formats) if failed_task.output_formats else None
@@ -294,6 +298,15 @@ def prepare_smaller_model_retry_task(
     new_task.retry_checkpoint_owner = failed_task.run_id
     task_settings.inherit(new_task, failed_task)
     return new_task
+
+
+def _retire_download_request(app: Any, download_id: int) -> None:
+    db = getattr(app, "history", None)
+    if download_id and db is not None and hasattr(db, "set_transcript_pending"):
+        try:
+            db.set_transcript_pending(download_id, False)
+        except Exception:
+            logger.exception("Could not retire the download request")
 
 
 def _user_cancelled(task: Any) -> bool:
@@ -3745,6 +3758,10 @@ class TranscriptionService:
         # terminal now (finished / error / cancelled) — restore that row to
         # "finished" (the download itself succeeded) and unlink.
         dl = getattr(task, "source_download", None)
+        if (dl is None and newly_finished and getattr(task, "download_id", 0)
+                and any(p and os.path.isfile(str(p)) for p in getattr(task, "output_paths", None) or [])):
+            # The row is gone from the list, but the next launch would offer its request again.
+            _retire_download_request(app, task.download_id)
         # Only restore a row still showing "transcribing" — never clobber a
         # download the user cancelled/removed while it was transcribing.
         if dl is not None and getattr(dl, "status", None) == "transcribing":
@@ -3772,12 +3789,7 @@ class TranscriptionService:
             else:
                 if newly_finished and getattr(dl, "transcript_paths", None):
                     dl.transcript_error = ""
-                    db = getattr(app, "history", None)
-                    if getattr(dl, "history_id", 0) and db is not None and hasattr(db, "set_transcript_pending"):
-                        try:
-                            db.set_transcript_pending(dl.history_id, False)
-                        except Exception:
-                            logger.exception("Could not retire the download request")
+                    _retire_download_request(app, getattr(dl, "history_id", 0))
                 else:
                     dl.transcript_error = "cancelled" if terminal_status == "cancelled" else "error"
                 dl.status = "finished"

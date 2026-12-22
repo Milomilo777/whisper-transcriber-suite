@@ -70,6 +70,7 @@ def test_find_clash_free_folder_is_none(tmp_path):
 @pytest.mark.parametrize("leftover", [
     "T.mp3", "T.webm", "T.webm.part", "T.webm.ytdl", "T.webm.part-Frag3", "T.mp3.part",
     "T.f137.mp4", "T.f137.mp4.part", "T.fhls-720.mp4.ytdl",
+    "T.temp.mp3", "T.temp.webm", "T.uncut.mp3", "T.orig.mp3", "T.temp.mp3.concat",
 ])
 def test_find_clash_names_every_file_the_job_would_use_or_resume(tmp_path, leftover):
     (tmp_path / leftover).write_bytes(b"x")
