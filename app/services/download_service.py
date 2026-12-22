@@ -1879,8 +1879,11 @@ class DownloadService:
                 app.download_tree.see(iid)
                 return
 
-    def offer_saved(self, task: "VideoDownloadTask") -> bool:
-        """True consumes an interactive submission, leaving the transfer queue alone."""
+    def offer_saved(self, task: "VideoDownloadTask", on_used: "Callable[[], None] | None" = None) -> bool:
+        """True consumes an interactive submission, leaving the transfer queue alone.
+
+        ``on_used`` runs when the request was met without a transfer (not after Cancel)."""
+        used = on_used or (lambda: None)
         if task.caption_only or task.make_subbed_video or task.partial_paths or task.pending_sources:
             return False
         app = self.app
@@ -1897,6 +1900,7 @@ class DownloadService:
                 active.transcribe_language = task.transcribe_language
                 active.translate_to_english = task.translate_to_english
             self._select_download(active)
+            used()
             return True
         history = _app_attr(app, "history")
         lookup = getattr(history, "matching_downloads", None)
@@ -1923,6 +1927,7 @@ class DownloadService:
             if _changed_download(saved, path):
                 app.log(_("The selected file changed. Choose it again."))
                 return True
+            used()
             if not speech:
                 app._open_file(path)
                 return True
@@ -2280,6 +2285,19 @@ class DownloadService:
             else:
                 primary.translate_to_english = True
 
+        def reset_range() -> None:
+            # The time range belongs to one job, never to the next link. Back to the
+            # tab's own "0:00:00" (= whole video), not "": blank boxes looked like
+            # the range had been lost (screenshot reviews, 2026-10-21). A missing var
+            # (e.g. headless test harness) is never fatal.
+            for var, submitted in ((start_var, raw_start), (end_var, raw_end)):
+                if var is not None:
+                    try:
+                        if var.get() == submitted:
+                            var.set("0:00:00")
+                    except Exception:  # noqa: BLE001
+                        pass
+
         if (
             smtv_episode is not None
             and getattr(app, "smtv_download_all_parts_var", None) is not None
@@ -2301,31 +2319,14 @@ class DownloadService:
                 output=output,
             )
 
-        elif interactive and self.offer_saved(primary):
+        elif interactive and self.offer_saved(primary, reset_range):
             return
 
         for t in tasks_to_enqueue:
             app.download_queue.append(t)
         app.refresh_download_queue()
 
-        # Clear the time-range entries so the next URL the user
-        # pastes doesn't accidentally inherit this job's slice. The
-        # spec calls these per-job, not persistent. Done in a try/
-        # except so a missing var (e.g. headless test harness) is
-        # never fatal.
-        # Back to the tab's own "0:00:00" (= whole video), not "": blank boxes looked like
-        # the range had been lost (screenshot reviews, 2026-10-21).
-        if start_var is not None:
-            try:
-                start_var.set("0:00:00")
-            except Exception:  # noqa: BLE001
-                pass
-        if end_var is not None:
-            try:
-                end_var.set("0:00:00")
-            except Exception:  # noqa: BLE001
-                pass
-
+        reset_range()
         self.process_queue()
 
     def enqueue_caption_only_from_form(self) -> None:
