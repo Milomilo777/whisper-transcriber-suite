@@ -598,7 +598,7 @@ def _expected_viewer_for_platform(expected: States) -> States:
         return expected
     adjusted = dict(expected)
     viewer_edits = {
-        "Open JSON folder": "Reveal in Finder",
+        "Open folder": "Reveal in Finder",
         "Find & Replace  (Ctrl+F)": "Find & Replace  (⌘F)",
         "Save changes  (Ctrl+S)": "Save changes  (⌘S)",
     }
@@ -607,7 +607,7 @@ def _expected_viewer_for_platform(expected: States) -> States:
         rows: Rows = []
         for path, text in expected[state]:
             if text in viewer_edits and (
-                text != "Open JSON folder" or path.endswith(".!frame.!frame.!button")
+                text != "Open folder" or path.endswith(".!frame.!frame.!button")
             ):
                 counts[text] += 1
                 rows.append([path, viewer_edits[text]])

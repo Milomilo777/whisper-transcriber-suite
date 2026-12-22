@@ -1492,7 +1492,7 @@ def test_a_dropped_file_on_windows_keeps_its_behaviour_without_the_media_check(t
     fake.fv.set.assert_called_once_with(str(note))
 
 
-# --------------------------------------- viewer: Open JSON folder
+# --------------------------------------- viewer: Open folder
 
 def test_viewer_json_folder_button_says_reveal_in_finder_and_selects_the_json(
     platform_name: Callable[[str], None], host: _Host, monkeypatch: pytest.MonkeyPatch, tmp_path: Any,
@@ -1506,7 +1506,7 @@ def test_viewer_json_folder_button_says_reveal_in_finder_and_selects_the_json(
     viewer = _open(host, json_path)
     try:
         buttons = _buttons(viewer)
-        assert "Reveal in Finder" in buttons and "Open JSON folder" not in buttons
+        assert "Reveal in Finder" in buttons and "Open folder" not in buttons
         seen: list[Any] = []
         monkeypatch.setattr(tv, "open_folder", lambda *a, **k: seen.append((a, k)))
         buttons["Reveal in Finder"].invoke()
@@ -1613,11 +1613,11 @@ def test_viewer_json_folder_button_is_unchanged_on_windows_and_linux(
     viewer = _open(host, _write_outputs(tmp_path, ["json"]))
     try:
         buttons = _buttons(viewer)
-        assert "Open JSON folder" in buttons
+        assert "Open folder" in buttons
         opened: list[str] = []
         monkeypatch.setattr(tv, "_os_open", lambda path, parent=None: opened.append(path))
         monkeypatch.setattr(tv, "open_folder", lambda *a, **k: pytest.fail("not on this platform"))
-        buttons["Open JSON folder"].invoke()
+        buttons["Open folder"].invoke()
         assert opened == [str(tmp_path)]
     finally:
         viewer._dirty = False

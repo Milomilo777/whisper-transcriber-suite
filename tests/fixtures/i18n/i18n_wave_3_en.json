@@ -80,7 +80,7 @@
   ],
   [
    ".!transcriptviewer.!frame.!frame.!button",
-   "Open JSON folder"
+   "Open folder"
   ],
   [
    ".!transcriptviewer.!frame.!frame.!button2",
@@ -696,7 +696,7 @@
   ],
   [
    ".!transcriptviewer2.!frame.!frame.!button",
-   "Open JSON folder"
+   "Open folder"
   ],
   [
    ".!transcriptviewer2.!frame.!frame.!button2",

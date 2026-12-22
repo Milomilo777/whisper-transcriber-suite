@@ -1147,10 +1147,7 @@ class TranscriptViewer(tk.Toplevel):
 
         self._build_widgets()
         self._load_segments()
-        if distribution.is_store_build() and not any(
-            _seg_text(seg, "speaker").strip() for seg in self.segments
-        ):
-            self.tree.configure(displaycolumns=("time", "text"))
+        self._show_speaker_column()
         if not playback_path and self.segments and self.segments[0].get("audio_repaired") is True:
             self.media_path = _managed_repair_path(media_path)
             self._refresh_media_label()
@@ -1195,7 +1192,7 @@ class TranscriptViewer(tk.Toplevel):
         topbar = ttk.Frame(outer)
         topbar.pack(fill="x", pady=(0, 4))
         ttk.Button(
-            topbar, text=reveal_label(_("Open JSON folder")), command=self._open_json_folder,
+            topbar, text=reveal_label(_("Open folder")), command=self._open_json_folder,
         ).pack(
             side="right"
         )
@@ -1287,9 +1284,11 @@ class TranscriptViewer(tk.Toplevel):
         self.tree.heading("time", text=pgettext("column", "Time"))
         self.tree.heading("speaker", text=pgettext("column", "Speaker"))
         self.tree.heading("text", text=pgettext("column", "Segment"))
-        self.tree.column("time", width=px(80), anchor="w")
-        self.tree.column("speaker", width=px(110), anchor="w")
-        self.tree.column("text", width=px(620))
+        # Only the text takes the room that is left. Wider columns than the pane are cut at the
+        # right, which in a right-to-left window is where the time and the speaker stand.
+        self.tree.column("time", width=px(80), anchor="w", stretch=False)
+        self.tree.column("speaker", width=px(110), anchor="w", stretch=False)
+        self.tree.column("text", width=px(300))
         # Confidence colour tags. The cell text becomes the colour;
         # background stays unchanged so the row's highlight tag
         # (for karaoke) layers cleanly on top.
@@ -2926,6 +2925,22 @@ class TranscriptViewer(tk.Toplevel):
         if start is not None:
             start()
 
+    def _show_speaker_column(self) -> None:
+        """Show the Speaker column only when a line has a speaker."""
+        if "tree" not in self.__dict__:
+            return
+        wanted = any(_seg_text(seg, "speaker").strip() for seg in self.segments)
+        shown = [str(name) for name in self.tree.cget("displaycolumns")]
+        if shown == ["#all"]:
+            shown = [str(name) for name in self.tree.cget("columns")]
+        if wanted == ("speaker" in shown):
+            return
+        if wanted:
+            shown.insert(1, "speaker")  # between the other two, also in a mirrored window
+        else:
+            shown.remove("speaker")
+        self.tree.configure(displaycolumns=shown)
+
     def _populate_listbox(self) -> None:
         self.tree.delete(*self.tree.get_children())
         self.filtered_indices = []
@@ -3323,6 +3338,7 @@ class TranscriptViewer(tk.Toplevel):
         elif "_flag_reason" in self.__dict__:
             focused = self.tree.focus()
         self.segments = segments
+        self._show_speaker_column()
         self._dirty = segments is not self.__dict__.get("_saved_segments")
         self._populate_listbox()
         if focused and self.tree.exists(focused):
