@@ -65,8 +65,8 @@ settings** before adding a batch.
   The app queues them automatically. Go straight to **Queue**.
 
 Watch progress in **Queue**. When a job finishes, its output
-files appear **next to the original file**. The **Last result** card has
-an **Open** button.
+files appear **next to the original file**. The **Last result** card on the
+**Transcribe** tab has an **Open transcript** button.
 
 **Output formats** (srt, vtt, txt, json, docx, pdf, …) are chosen in
 **Advanced settings**. Default is `srt` + `json` + `txt`.
