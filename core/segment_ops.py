@@ -501,7 +501,7 @@ def join_viewer_cues(left: dict, right: dict) -> dict:
     """Join a pair if a single cue can represent their metadata."""
     changing = {"start", "end", "text", "words", "translation", "suspect", "suspect_reason",
                 "unspaced_break", "hangul_continuation", "translation_continuation",
-                "split_boundary", "translation_boundary"}
+                "split_boundary", "translation_boundary", "recognized_text"}
     for field in {"speaker", "language"} | ((left.keys() & right.keys()) - changing):
         if left.get(field) != right.get(field):
             raise SegmentOpError("Cue metadata differs.")
@@ -518,6 +518,11 @@ def join_viewer_cues(left: dict, right: dict) -> dict:
             normalized.pop("words", None)
         pair.append(normalized)
     joined = merge_with_next(pair, 0)[0]
+    if "recognized_text" in joined:
+        # Both halves of a split cue carry the whole recognised line: keep it once.
+        first, second = (str(cue.get("recognized_text") or unwrapped_text(cue)).strip() for cue in pair)
+        joined["recognized_text"] = (
+            first if first == second else first + cue_separator(first, second) + second)
     if "words" in joined and not words_match_text(joined):
         del joined["words"]
     if "translation" in left or "translation" in right:

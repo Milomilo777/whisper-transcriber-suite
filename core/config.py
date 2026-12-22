@@ -206,6 +206,9 @@ DEFAULT_CONFIG = {
     "gpu_temperature_limit_c": 75,
     "initial_prompt": "",
     "hotwords": "",
+    # The user's own "wrong = right" lines, one per line, applied to every new
+    # transcript (core.corrections).
+    "corrections": "",
     # Phase 3a — yt-dlp killer features
     "auto_transcribe_after_download": False,
     "sponsorblock_categories": [],

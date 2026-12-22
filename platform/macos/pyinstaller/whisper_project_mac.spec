@@ -543,6 +543,7 @@ a = Analysis(
         'core.completeness',
         'core.collapse_rescue',
         'core.convert',
+        'core.corrections',
         'core.diarization',
         'core.speaker_cluster',
         'core.download_guard',
