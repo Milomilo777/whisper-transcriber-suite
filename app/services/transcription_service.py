@@ -3534,6 +3534,9 @@ class TranscriptionService:
         # the REAL terminal status, not whatever task.status still held
         # from mid-run (e.g. "running") at the moment this call happens.
         terminal_status = "finished" if newly_finished else task.status
+        if terminal_status == "cancelled" and not getattr(task, "resume_checkpoint_id", ""):
+            # Resume is offered for a cancelled run only when its own checkpoint is on disk.
+            self._adopt_owned_checkpoint(task)
         # Phase 3a — finalise the history row BEFORE reporting success to
         # the UI. This used to run AFTER show_last_result below: the user
         # saw the "done, here are the files" card, and only THEN did the

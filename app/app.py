@@ -6552,7 +6552,7 @@ class App(tk.Tk):
 
     def _task_has_checkpoint(self, task: TranscriptionTask) -> bool:
         """Use the worker's checkpoint report on each Queue refresh."""
-        return getattr(task, "status", "") == "error" and bool(
+        return getattr(task, "status", "") in ("error", "cancelled") and bool(
             getattr(task, "resume_checkpoint_id", "") or getattr(task, "resume_legacy_digest", "")
         )
 
@@ -6733,6 +6733,7 @@ class App(tk.Tk):
             nt.clip_end = getattr(t, "clip_end", None)
             nt.whisper_task = getattr(t, "whisper_task", "transcribe")
             _queue_approved(self, nt)
+            _drop_replaced_row(self, t)
         self.refresh()
 
     def _bulk_resume(self, tasks: list[Any]) -> None:
@@ -6777,6 +6778,7 @@ class App(tk.Tk):
                 nt.resume_offer_token = getattr(t, "resume_legacy_digest", "")
             nt.cancelled = False
             _queue_approved(self, nt)
+            _drop_replaced_row(self, t)
         self.refresh()
 
     def _bulk_task_menu(self, tasks: list[Any], e: tk.Event) -> None:
@@ -6939,7 +6941,7 @@ class App(tk.Tk):
         clearer for the user (a new Queue row appears) and matches
         the existing ``_rerun_task`` pattern.
 
-        A failed job can resume only its own saved checkpoint.
+        A failed or cancelled job can resume only its own saved checkpoint.
         """
         if task.status == "error" and not self._task_has_checkpoint(task):
             return
@@ -7460,6 +7462,10 @@ class App(tk.Tk):
         # sees how long the task actually ran before they stopped it.
         if getattr(t, "end_time", None) is None:
             t.end_time = time.time()
+        if getattr(t, "resume", False) and not getattr(t, "resume_checkpoint_id", ""):
+            # A Resume cancelled before it began has used nothing of what it was to continue.
+            t.resume_checkpoint_id = getattr(t, "resume_from_checkpoint", "")
+            t.resume_legacy_digest = getattr(t, "resume_offer_token", "")
         # Cooperative cancel: tell the worker to stop at the next segment
         # boundary. The transcriber flushes a resumable checkpoint and the
         # worker emits "done", which finish_task() routes to release (and
@@ -7737,6 +7743,7 @@ class App(tk.Tk):
                 or self.app_config.get("whisper_model") != plan.smaller_model):
             return
         _queue_approved(self, prepare_smaller_model_retry_task(failed, plan))
+        _drop_replaced_row(self, failed)
         self.refresh()
 
     def _repair_selected_task(self) -> None:
@@ -7764,6 +7771,7 @@ class App(tk.Tk):
         retry.repair_identity = repaired.identity
         task_settings.inherit(retry, failed)
         _queue_approved(self, retry)
+        _drop_replaced_row(self, failed)
         self.refresh()
 
     def clear_completed(self) -> None:

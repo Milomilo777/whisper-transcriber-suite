@@ -105,6 +105,74 @@ def test_hard_kill_with_an_owned_checkpoint_enables_resume_and_resumes_it(endpoi
     assert [row["text"] for row in endpoint_case.writes[-1]] == ["prior", "recovered"]
 
 
+def _cancel(monkeypatch, task):
+    """The worker's "done" event after a Cancel, through the real event pump."""
+    task.cancelled, task.status = True, "cancelled"
+    app = _app()
+    service = ts.TranscriptionService(app)
+    monkeypatch.setattr(service, "_post_usage_stats", lambda *a, **k: None)
+    app.workers.append({"id": 1, "token": "cancel", "process": None, "ready": True, "task": task,
+                        "temporary": False, "last_event_at": time.monotonic()})
+    app.worker_events.put({"event": "done", "cancelled": True, "task_id": ts.task_correlation_id(task),
+                           "_worker_id": 1, "_token": "cancel"})
+    service.poll()
+    return app
+
+
+def test_a_cancelled_run_resumes_from_its_own_checkpoint_without_losing_text(endpoint_case, monkeypatch):
+    from app.app import App
+
+    worker_task = output_task(endpoint_case)
+    receipt = _save(worker_task)
+    task = _app_task(endpoint_case, worker_task.run_id)
+
+    app = _cancel(monkeypatch, task)
+
+    assert task.status == "cancelled"
+    assert task.resume_checkpoint_id == receipt
+    assert _resume_enabled(app, task)
+
+    app.queue = [task]
+    app._active_dup_in_queue = lambda _: False
+    app._task_has_checkpoint = lambda item: App._task_has_checkpoint(app, item)
+    app.transcription_service = SimpleNamespace(ensure_worker_ready=lambda _: True)
+    App.resume_task(app, task)
+    (resumed,) = app.queue  # in place of the cancelled row, not beside it
+    assert resumed is not task and resumed.resume_from_checkpoint == receipt
+
+    install_model(monkeypatch, [Segment(0.1, 0.6, "recovered", [])], duration=endpoint_case.duration - 1.0)
+    assert tr.resume_transcription(resumed)
+    assert [row["text"] for row in endpoint_case.writes[-1]] == ["prior", "recovered"]
+
+
+@pytest.mark.parametrize("writer", ["nobody", "other-run"])
+def test_a_cancelled_run_without_its_own_checkpoint_offers_no_resume(endpoint_case, monkeypatch, writer):
+    if writer == "other-run":
+        assert _save(output_task(endpoint_case))
+    task = _app_task(endpoint_case, "0123456789abcdef")
+
+    app = _cancel(monkeypatch, task)
+
+    assert task.status == "cancelled" and task.resume_checkpoint_id == ""
+    assert not _resume_enabled(app, task)
+
+
+def test_a_resume_cancelled_while_it_waits_can_be_resumed_again():
+    from unittest.mock import MagicMock
+
+    from app.app import App
+
+    task = TranscriptionTask("talk.mp3")
+    task.status, task.resume, task.resume_from_checkpoint = "waiting", True, "1" * 32
+    app = MagicMock()
+    app.history = None
+    app.transcription_service.send_control.return_value = False
+    App.cancel(app, task)
+    assert task.status == "cancelled"
+    assert App._task_has_checkpoint(app, task)
+    assert task.resume_checkpoint_id == "1" * 32
+
+
 def test_hard_kill_without_a_checkpoint_keeps_resume_disabled(endpoint_case, monkeypatch):
     task = _app_task(endpoint_case, "0123456789abcdef")
 
