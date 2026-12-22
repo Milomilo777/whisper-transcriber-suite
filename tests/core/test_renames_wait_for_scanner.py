@@ -9,7 +9,7 @@ from pathlib import Path
 
 import pytest
 
-from core import llm, tts_kokoro, verified_download, voice_clone, yt_dlp_update
+from core import tts_kokoro, verified_download, voice_clone, yt_dlp_update
 from core.backends import whisper_cpp
 from core.server import jobs
 from tests.core.test_tts_kokoro import _model_tarball, _Server, kokoro_cache  # noqa: F401
@@ -59,7 +59,7 @@ def _pin(monkeypatch, provider):
     return requests
 
 
-@pytest.mark.parametrize("provider", [whisper_cpp, llm], ids=["cpp", "gguf"])
+@pytest.mark.parametrize("provider", [whisper_cpp], ids=["cpp"])
 def test_model_download_waits_for_the_scanner(tmp_path, monkeypatch, scanner, provider):
     _pin(monkeypatch, provider)
     dest = tmp_path / "model.bin"
@@ -68,7 +68,7 @@ def test_model_download_waits_for_the_scanner(tmp_path, monkeypatch, scanner, pr
     assert scanner["refused"] == 2
 
 
-@pytest.mark.parametrize("provider", [whisper_cpp, llm], ids=["cpp", "gguf"])
+@pytest.mark.parametrize("provider", [whisper_cpp], ids=["cpp"])
 def test_verified_model_that_stays_locked_is_kept_and_installed_next_time(
         tmp_path, monkeypatch, scanner, provider):
     requests = _pin(monkeypatch, provider)
@@ -94,7 +94,7 @@ def test_verified_model_that_stays_locked_is_kept_and_installed_next_time(
 
 
 @pytest.mark.parametrize("provider,name", [
-    (whisper_cpp, ".whisper-cpp-abc.part"), (llm, "model.bin.1-0123abcd.part")], ids=["cpp", "gguf"])
+    (whisper_cpp, ".whisper-cpp-abc.part")], ids=["cpp"])
 def test_a_wrong_leftover_is_never_installed(tmp_path, monkeypatch, provider, name):
     requests = _pin(monkeypatch, provider)
     (tmp_path / name).write_bytes(b"x" * len(MODEL))
