@@ -2,7 +2,7 @@
 
 With output formats such as ["srt"] and auto-chapters on, the worker reports
 ``talk.srt`` and ``talk.chapters.json`` in ``task.output_paths``. Taking the
-first ``.json`` entry made "View transcript", "Save shareable page" and the
+first ``.json`` entry made "Open transcript", "Save shareable page" and the
 word-count fallback read the chapters file as if it were the transcript.
 """
 from __future__ import annotations
@@ -208,7 +208,7 @@ def test_last_result_card_gives_the_transcript_json_to_the_buttons(tk_root, tmp_
     task = _json_plus_chapters(tmp_path)
     fake = _result_card(tk_root, task)
     buttons = _buttons(fake.last_result_body)
-    buttons["View transcript"].invoke()
+    buttons["Open transcript"].invoke()
     fake.open_transcript_viewer_for.assert_called_once_with(
         task.file_path, str(tmp_path / "talk.json"), "en", allow_guess=False, output_paths=task.output_paths
     )
@@ -217,14 +217,16 @@ def test_last_result_card_gives_the_transcript_json_to_the_buttons(tk_root, tmp_
 
 
 @pytest.mark.parametrize(("darwin", "folder_button"), [(False, "Open folder"), (True, "Reveal in Finder")])
-def test_last_result_card_has_no_viewer_buttons_for_srt_plus_chapters(
+def test_last_result_card_opens_the_srt_itself_for_srt_plus_chapters(
     tk_root, tmp_path, monkeypatch, darwin, folder_button
 ):
     # The folder button is worded for the platform: macOS selects the file in Finder.
     monkeypatch.setattr(platform_mod, "is_darwin", lambda: darwin)
     fake = _result_card(tk_root, _srt_plus_chapters(tmp_path))
     buttons = _buttons(fake.last_result_body)
-    assert "View transcript" not in buttons
+    buttons["Open transcript"].invoke()  # no .json for the viewer: the text file, never the chapters
+    fake._open_file.assert_called_once_with(str(tmp_path / "talk.srt"))
+    fake.open_transcript_viewer_for.assert_not_called()
     assert "Save shareable page" not in buttons
     assert folder_button in buttons
 

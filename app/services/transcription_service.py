@@ -913,20 +913,18 @@ class TranscriptionService:
             return
 
         device = str(chosen.get("device") or "").lower()
-        compute_type = str(chosen.get("compute_type") or "")
         downgraded = bool(chosen.get("downgraded"))
 
         if device == "cuda":
             kind = "gpu"
-            text = (_("GPU - CUDA {compute_type}", compute_type=compute_type.strip())
-                    if compute_type.strip() else _("GPU - CUDA"))
+            text = _("GPU")
         elif device == "mlx":
             kind = "gpu"
-            text = "GPU - MLX"
+            text = _("GPU")
         elif device != "cpu":
             kind = "unknown"
             text = device.upper()
-        # The CPU texts leave the compute type ("int8_float32") to the hover text: on screen
+        # The texts leave the compute type ("int8_float32") to the hover text: on screen
         # it was jargon to most users (screenshot review, 2026-10-21).
         elif downgraded:
             kind = "cpu_downgraded"

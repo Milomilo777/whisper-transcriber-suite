@@ -54,7 +54,7 @@ def test_offline_walkthrough_explains_how_to_repeat_the_sample():
     steps = guide.split("## Test it yourself", 1)[1].split("\n## ", 1)[0]
     actions = tabs.button_states_for_status("finished")
     assert actions["rerun"] and actions["remove"]
-    assert "Transcription Queue" in steps and "Re-run" in steps
+    assert "**Queue**" in steps and "Re-run" in steps
 
 
 def test_sample_button_returns_only_after_the_sample_finishes():
@@ -73,7 +73,7 @@ def test_sample_button_returns_only_after_the_sample_finishes():
     row.winfo_manager.return_value = ""
     sample.status = "finished"
     tabs.sync_transcribe_empty_state(host)
-    row.pack.assert_called_once_with(pady=(10, 0), after=host.transcribe_browse_row)
+    row.pack.assert_called_once_with(side="left", padx=(8, 0))
     host.transcribe_empty_state.pack.assert_not_called()
 
     # An unrelated recording with the same file name is not a sample.

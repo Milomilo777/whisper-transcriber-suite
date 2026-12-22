@@ -12,6 +12,7 @@ from unittest.mock import patch
 
 import pytest
 
+from app.widgets import tabs
 from app.widgets.tabs import running_job_line
 from core.task import TranscriptionTask
 from tests.timing import HANG_TIMEOUT
@@ -113,13 +114,18 @@ def test_the_tab_swaps_the_ready_line_and_show_in_queue_opens_the_row(app, tmp_p
     media.write_bytes(b"x" * 1024)
     app.fv.set(str(media))
     assert app.transcribe_ready_var.get().startswith("Ready: talk.mp3")
-    assert not app.transcribe_show_in_queue_btn.winfo_manager()
+    assert not app.transcribe_job_panel.winfo_manager()
 
     job = _task(str(media), progress=34, eta=6 * 60)
     app.queue.append(job)
     app.refresh()
-    assert app.transcribe_ready_var.get() == "Transcribing talk.mp3 — 34%, about 6 min left"
-    assert app.transcribe_show_in_queue_btn.winfo_manager()
+    assert app.transcribe_job_var.get() == "Transcribing talk.mp3 — 34%, about 6 min left"
+    assert app.transcribe_job_panel.winfo_manager() and app.transcribe_show_in_queue_btn.winfo_manager()
+    assert float(app.transcribe_job_bar.cget("value")) == 34
+    cancelled: list = []
+    monkeypatch.setattr(app, "cancel", cancelled.append)
+    app.transcribe_cancel_btn.invoke()
+    assert cancelled == [job]
 
     app.transcribe_show_in_queue_btn.invoke()
     assert app.nb.select() == str(app.t2)
@@ -128,7 +134,78 @@ def test_the_tab_swaps_the_ready_line_and_show_in_queue_opens_the_row(app, tmp_p
     job.status, job.progress = "finished", 100
     app.refresh()
     assert app.transcribe_ready_var.get().startswith("Ready: talk.mp3")
-    assert not app.transcribe_show_in_queue_btn.winfo_manager()
+    assert not app.transcribe_job_panel.winfo_manager()
+
+
+def _blue(app) -> list[str]:
+    """The texts of the blue buttons a person sees on the Transcribe tab."""
+    found: list[str] = []
+
+    def walk(widget: tk.Misc) -> None:
+        for child in widget.winfo_children():
+            if child.winfo_class() == "TButton" and str(child.cget("style")) == "Accent.TButton" and shown(child):
+                found.append(str(child.cget("text")))
+            walk(child)
+
+    def shown(widget: "tk.Misc | None") -> bool:
+        while widget is not app.t1 and widget is not None:
+            if widget.winfo_class() not in ("Canvas",) and not widget.winfo_manager():
+                return False
+            widget = widget.master
+        return True
+
+    walk(app.t1)
+    return found
+
+
+def test_one_blue_button_per_state(app, tmp_path, monkeypatch) -> None:
+    from core import watcher
+
+    monkeypatch.setattr(watcher, "cached_media_duration", lambda _p: None)
+    assert [text.strip(" .…") for text in _blue(app)] == ["Browse files"]
+    media = tmp_path / "talk.mp3"
+    media.write_bytes(b"x" * 1024)
+    app.fv.set(str(media))
+    assert ["Transcribe" in text for text in _blue(app)] == [True]
+    job = _task(str(media), progress=5)
+    app.queue.append(job)
+    app.refresh()
+    assert _blue(app) == []  # it works by itself now; Cancel is not the thing to press
+    written = tmp_path / "talk.srt"
+    written.write_text("1\n", encoding="utf-8")
+    job.output_paths, job.status, job.progress = [str(written)], "finished", 100
+    app.show_last_result(job)
+    app.refresh()
+    assert _blue(app) == ["Open transcript"]
+    other = tmp_path / "next.mp3"
+    other.write_bytes(b"x" * 1024)
+    app.fv.set(str(other))
+    assert ["Transcribe" in text for text in _blue(app)] == [True]
+
+
+def test_a_failed_job_says_why_where_it_was_started(app, tmp_path, monkeypatch) -> None:
+    from core import watcher
+
+    monkeypatch.setattr(watcher, "cached_media_duration", lambda _p: None)
+    media = tmp_path / "talk.mp3"
+    media.write_bytes(b"x" * 1024)
+    app.fv.set(str(media))
+    job = _task(str(media), status="error")
+    job.error_reason = "The audio could not be decoded."
+    app.queue.append(job)
+    app.refresh()
+    assert app.transcribe_job_var.get() == "talk.mp3: The audio could not be decoded."
+    assert not app.transcribe_cancel_btn.winfo_manager() and not app.transcribe_job_bar.winfo_manager()
+    assert app.transcribe_ready_var.get() == ""  # no green "Ready" beside it
+    assert _blue(app) == []
+
+
+def test_a_waiting_job_is_named_too(app, tmp_path) -> None:
+    media = tmp_path / "talk.mp3"
+    media.write_bytes(b"x" * 1024)
+    job = _task(str(media), status="waiting")
+    task, line, failed = tabs.transcribe_job(str(media), [job])
+    assert task is job and line == "talk.mp3: waiting" and not failed
 
 
 def test_the_idle_tick_does_not_touch_the_box_file(app, tmp_path, monkeypatch) -> None:

@@ -16,7 +16,7 @@ def picker(monkeypatch):
     app.queue = []
     app.pb = {}
     app.t2 = object()
-    app.nb = SimpleNamespace(select=lambda tab: None)
+    app.nb = SimpleNamespace(select=lambda tab=None: None)
     app.log = lambda message: None
     app.refresh = lambda: None
     app._engine_uses_whisper_model = lambda: True

@@ -19,6 +19,8 @@ from typing import Any
 
 import pytest
 
+from app.theme import tokens
+
 
 class _V:
     """Minimal stand-in for a Tk *Var: .get()/.set() against one slot."""
@@ -457,7 +459,7 @@ def test_cloud_setup_starts_collapsed_even_when_its_engine_is_picked(make_dialog
     outer = dlg._engine_setup_frames[engine]
     assert outer.winfo_manager() == "pack"          # the one-line header is there
     assert outer.is_open() is False                 # ...but the fields are hidden
-    assert str(outer.header.cget("foreground")) == "#a0a0a0"  # faint
+    assert str(outer.header.cget("foreground")) == tokens.themed(tokens.TEXT_MUTED)  # quiet, but not disabled
     outer.toggle()
     assert outer.is_open() is True
 

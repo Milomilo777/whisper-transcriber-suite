@@ -7,13 +7,13 @@ from __future__ import annotations
 
 import sys
 import types
-from pathlib import Path
 
 import pytest
 
 from core.model_manager import MODEL_REGISTRY, catalog_models
 
 CUSTOM = "Custom (current setting)"
+DOWNLOAD = "Needs a one-time download"
 
 
 @pytest.fixture
@@ -37,17 +37,18 @@ class _Var:
         self._value = value
 
 
-class _Combo:
-    def __init__(self, values: list[str]) -> None:
-        self.options: dict = {"values": tuple(values)}
+class _Choice:
+    """app.widgets.accuracy_choice.AccuracyChoice without a window."""
 
-    def configure(self, **kw) -> None:
-        if "values" in kw:
-            kw["values"] = tuple(kw["values"])
-        self.options.update(kw)
+    def __init__(self) -> None:
+        self.options: tuple[tuple[str, str], ...] = ()
 
-    def cget(self, name: str):
-        return self.options.get(name, "")
+    def show(self, options) -> None:
+        self.options = tuple(options)
+
+    @property
+    def labels(self) -> list[str]:
+        return [label for label, _caption in self.options]
 
 
 class _Packed:
@@ -94,7 +95,9 @@ def _bare_app(App, monkeypatch, *, whisper_model: str, language: str = "Auto", r
     a._accuracy_ram_gb = ram_gb
     a._accuracy_choice = None
     a.transcribe_accuracy_var = _Var("")
-    a.transcribe_accuracy_combo = _Combo(list(LABELS))
+    a.transcribe_accuracy_choice = _Choice()
+    a.transcribe_engine_note = _Packed(shown=False)
+    a.transcribe_engine_note_var = _Var("")
     a.transcribe_accuracy_note_var = _Var("")
     a.transcribe_accuracy_pick = _Packed()
     a.transcribe_accuracy_check_link = _Packed()
@@ -115,46 +118,41 @@ def test_shows_the_level_of_the_saved_model(App, monkeypatch, slug, language, ex
     App._refresh_accuracy_row(a)
     assert a.transcribe_accuracy_var.get() == expected
     assert a._accuracy_choice == LABELS[expected]
-    assert list(a.transcribe_accuracy_combo.cget("values")) == list(LABELS)
+    assert a.transcribe_accuracy_choice.labels == list(LABELS)
     assert a.transcribe_accuracy_pick.shown and a.transcribe_accuracy_check_link.shown
 
 
 @pytest.mark.parametrize("slug", ["medium", "small.en", "ivrit-large-v3-turbo-he", "tiny"])
-def test_a_model_of_no_level_shows_as_custom(App, monkeypatch, slug):
+def test_a_model_of_no_level_shows_as_a_fourth_choice_by_its_name(App, monkeypatch, slug):
+    from app.dialogs.quick_start import short_model_name
+
     a = _bare_app(App, monkeypatch, whisper_model=slug)
     App._refresh_accuracy_row(a)
-    assert a.transcribe_accuracy_var.get() == CUSTOM
+    name = short_model_name(a.app_config, slug)
+    assert a.transcribe_accuracy_var.get() == name
     assert a._accuracy_choice is None
-    assert list(a.transcribe_accuracy_combo.cget("values")) == [*LABELS, CUSTOM]
+    assert a.transcribe_accuracy_choice.labels == [*LABELS, name]
+    assert a.transcribe_accuracy_choice.options[-1][1].startswith(CUSTOM)
 
 
-def test_the_box_is_widened_for_custom_and_only_then(App, monkeypatch):
-    """"Custom (current setting)" was cut off: the box was sized for Fast/Balanced/Best only."""
-    a = _bare_app(App, monkeypatch, whisper_model="medium")
+def test_each_level_says_what_it_means_and_what_it_downloads(App, monkeypatch):
+    a = _bare_app(App, monkeypatch, whisper_model="large-v3")
+    monkeypatch.setattr("core.model_manager.model_downloaded", lambda _cfg, slug: slug == "small")
+    monkeypatch.setattr("core.model_manager.selected_model_downloaded", lambda _cfg: False)
     App._refresh_accuracy_row(a)
-    assert a.transcribe_accuracy_combo.cget("width") >= len(CUSTOM)
-    b = _bare_app(App, monkeypatch, whisper_model="large-v3")
-    App._refresh_accuracy_row(b)
-    assert b.transcribe_accuracy_combo.cget("width") == ""  # untouched: the level names fit
+    captions = dict(a.transcribe_accuracy_choice.options)
+    assert captions["Fast"] == "Fastest · Already downloaded."
+    assert captions["Balanced"] == f"{DOWNLOAD} (about 1.6 GB)."
+    assert captions["Best"] == f"Most accurate · {DOWNLOAD} (about 3 GB)."
 
 
-def test_the_custom_entry_fits_in_every_language(App, monkeypatch):
-    # German "Benutzerdefiniert (aktuelle Einstellung)" is 40 characters: a cap of 32 cut it
-    from app import i18n
-    codes = sorted(p.stem for p in (Path(i18n.__file__).parent / "locales").glob("*.json"))
-    assert len(codes) > 40
-    too_narrow = []
-    try:
-        for code in codes:
-            i18n.set_language(code)
-            a = _bare_app(App, monkeypatch, whisper_model="medium")
-            App._refresh_accuracy_row(a)
-            label = i18n._(CUSTOM)
-            if a.transcribe_accuracy_combo.cget("width") < len(label):
-                too_narrow.append(code)
-    finally:
-        i18n.set_language("en")
-    assert too_narrow == []
+def test_a_model_folder_of_your_own_counts_as_downloaded(App, monkeypatch):
+    """The saved model may lie outside the cache: its level asks the check that knows that."""
+    a = _bare_app(App, monkeypatch, whisper_model="large-v3")
+    monkeypatch.setattr("core.model_manager.model_downloaded", lambda _cfg, _slug: False)
+    monkeypatch.setattr("core.model_manager.selected_model_downloaded", lambda _cfg: True)
+    App._refresh_accuracy_row(a)
+    assert dict(a.transcribe_accuracy_choice.options)["Best"] == "Most accurate · Already downloaded."
 
 
 def test_the_note_names_the_model_and_its_download(App, monkeypatch):
@@ -174,7 +172,8 @@ def test_another_engine_names_itself_instead_of_a_level(App, monkeypatch):
     a = _bare_app(App, monkeypatch, whisper_model="large-v3-turbo", backend="whisper_cpp")
     a._accuracy_choice = "balanced"
     App._refresh_accuracy_row(a)
-    note = a.transcribe_accuracy_note_var.get()
+    note = a.transcribe_engine_note_var.get()
+    assert a.transcribe_engine_note.shown
     assert note.startswith("Engine: ") and note.endswith(" (change in Advanced settings)")
     assert "whisper.cpp" in note
     assert not a.transcribe_accuracy_pick.shown and not a.transcribe_accuracy_check_link.shown
@@ -221,7 +220,7 @@ def test_picking_best_for_arabic_takes_turbo(App, monkeypatch):
 
 
 def test_a_small_computer_keeps_the_level_a_person_picked(App, monkeypatch):
-    # 4 GB: every level is Small, so the pick changes no model but the combo keeps the word.
+    # 4 GB: every level is Small, so the pick changes no model but the choice keeps the word.
     a = _bare_app(App, monkeypatch, whisper_model="small", ram_gb=4.0)
     App._refresh_accuracy_row(a)
     assert a.transcribe_accuracy_var.get() == "Fast"
@@ -267,10 +266,10 @@ def test_declined_accuracy_level_is_not_used_for_the_next_language(
 def test_re_picking_custom_changes_nothing(App, monkeypatch):
     a = _bare_app(App, monkeypatch, whisper_model="medium")
     App._refresh_accuracy_row(a)
-    a.transcribe_accuracy_var.set(CUSTOM)
+    shown = a.transcribe_accuracy_var.get()
     App._on_accuracy_selected(a)
     assert a.app_config["whisper_model"] == "medium"
-    assert a.transcribe_accuracy_var.get() == CUSTOM
+    assert a.transcribe_accuracy_var.get() == shown
 
 
 # ------------------------------------------------------- a language change
@@ -347,7 +346,7 @@ def test_a_model_picked_in_advanced_settings_ends_the_picked_level(App, monkeypa
     App._on_accuracy_selected(a)
     a.app_config["whisper_model"] = "medium"  # what Advanced settings would save
     App._refresh_accuracy_row(a)
-    assert a.transcribe_accuracy_var.get() == CUSTOM
+    assert a.transcribe_accuracy_var.get() == "Medium"
     a.transcribe_lang_var.set("Arabic")
     App._refresh_accuracy_row(a, language_changed=True)
     assert a.app_config["whisper_model"] == "medium"
@@ -356,7 +355,7 @@ def test_a_model_picked_in_advanced_settings_ends_the_picked_level(App, monkeypa
 def test_a_language_change_never_touches_a_custom_model(App, monkeypatch):
     a = _bare_app(App, monkeypatch, whisper_model="ivrit-large-v3-turbo-he", language="Hebrew")
     App._refresh_accuracy_row(a)
-    assert a.transcribe_accuracy_var.get() == CUSTOM
+    assert a.transcribe_accuracy_var.get() == "ivrit.ai Large v3 Turbo"
     a.transcribe_lang_var.set("Arabic")
     App._refresh_accuracy_row(a, language_changed=True)
     assert a.app_config["whisper_model"] == "ivrit-large-v3-turbo-he"

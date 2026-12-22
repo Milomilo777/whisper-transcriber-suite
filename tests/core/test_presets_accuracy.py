@@ -28,15 +28,9 @@ class _Var:
             self.on_set()
 
 
-class _Combo:
-    def __init__(self):
-        self.options = {"values": ("Fast", "Balanced", "Best"), "width": 10}
-
-    def cget(self, key):
-        return self.options[key]
-
-    def configure(self, **kwargs):
-        self.options.update(kwargs)
+class _Choice:
+    def show(self, options):
+        self.options = tuple(options)
 
 
 @pytest.fixture
@@ -55,7 +49,7 @@ def host(tmp_path, monkeypatch):
         ("transcribe_accuracy_note_var", ""),
     )}
     app = SimpleNamespace(
-        app_config=cfg, **variables, transcribe_accuracy_combo=_Combo(),
+        app_config=cfg, **variables, transcribe_accuracy_choice=_Choice(),
         transcription_service=SimpleNamespace(active_workers=lambda: [], stop_all=Mock()),
         _accuracy_choice="fast", _accuracy_picked_level="fast", _accuracy_ram_gb=32,
         _transcribe_accuracy_label_to_level={"Fast": "fast", "Balanced": "balanced", "Best": "best"},

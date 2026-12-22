@@ -9,6 +9,7 @@ import pytest
 
 from app.dialogs import presets
 from app import i18n
+from app.widgets.accuracy_choice import AccuracyChoice
 from core import config
 from tests.core.test_presets_accuracy import host
 
@@ -27,11 +28,8 @@ def tk_preset_host(host):
             if name.endswith("_var"):
                 cls = tk.BooleanVar if isinstance(old.get(), bool) else tk.StringVar
                 setattr(host, name, cls(root, value=old.get()))
-        host.transcribe_accuracy_combo = ttk.Combobox(
-            root, textvariable=host.transcribe_accuracy_var,
-            values=("Fast", "Balanced", "Best"), state="readonly",
-        )
-        host.transcribe_accuracy_combo.pack()
+        host.transcribe_accuracy_choice = AccuracyChoice(root, host.transcribe_accuracy_var, lambda: None)
+        host.transcribe_accuracy_choice.pack()
         languages = ttk.Combobox(
             root, textvariable=host.transcribe_lang_var,
             values=("English", "French", "Arabic"), state="readonly",
@@ -53,19 +51,19 @@ def tk_preset_host(host):
 
 
 @pytest.mark.parametrize("language, label", [
-    ("French", "Best"), ("Arabic", "Custom (current setting)"),
+    ("French", "Best"), ("Arabic", "Large v3"),
 ])
 def test_explicit_preset_model_survives_tk_language_callbacks(tk_preset_host, language, label):
     app, languages, root = tk_preset_host
     presets.apply_settings(app, {"whisper_model": "large-v3", "language": "English"})
-    assert app.transcribe_accuracy_combo.get() == "Best"
+    assert app.transcribe_accuracy_var.get() == "Best"
     languages.current(list(languages.cget("values")).index(language))
     languages.event_generate("<<ComboboxSelected>>")
     root.update()
     app._switch_transcribe_model.assert_not_called()
     assert app.app_config["whisper_model"] == "large-v3"
-    # Arabic's recommended Best is Turbo; the explicit Large-v3 stays Custom.
-    assert app.transcribe_accuracy_combo.get() == label
+    # Arabic's recommended Best is Turbo; the explicit Large-v3 stays, under its own name.
+    assert app.transcribe_accuracy_var.get() == label
     assert app.transcribe_lang_var.get() == language
     assert json.loads(Path(config.config_path()).read_text())["whisper_model"] == "large-v3"
 
@@ -75,7 +73,7 @@ def test_settings_only_preset_retains_tk_accuracy_choice(tk_preset_host):
     presets.apply_settings(app, {"vad_enabled": False})
     root.update()
     assert app._accuracy_picked_level == "fast"
-    assert app.transcribe_accuracy_combo.get() == "Fast"
+    assert app.transcribe_accuracy_var.get() == "Fast"
     assert app.vad_enabled_var.get() is False
 
 
@@ -86,7 +84,7 @@ def test_failed_save_does_not_change_tk_controls(tk_preset_host, monkeypatch):
     with pytest.raises(OSError, match="disk full"):
         presets.apply_settings(app, {"whisper_model": "large-v3", "language": "French"})
     root.update()
-    assert app.transcribe_accuracy_combo.get() == "Fast"
+    assert app.transcribe_accuracy_var.get() == "Fast"
     assert app.transcribe_lang_var.get() == "English"
     assert app._accuracy_picked_level == "fast"
     app.transcription_service.stop_all.assert_not_called()

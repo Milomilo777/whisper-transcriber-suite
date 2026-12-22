@@ -69,7 +69,7 @@ def test_whats_new_section_is_first():
         "transformers",
         "offline",
         # Phone access.
-        "web / lan access",
+        "phone access",
         "browser",
         "loopback",
         "firewall",

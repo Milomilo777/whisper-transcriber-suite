@@ -51,6 +51,7 @@ from app.domain.task_outputs import (
     is_sidecar_json,
     missing_input_file,
     output_folders_for_paths,
+    pick_openable_transcript,
     pick_transcript_json,
     task_output_file,
     task_output_folder,
@@ -92,11 +93,12 @@ from app.widgets.tabs import (
     sync_transcribe_empty_state,
 )
 from app.widgets.tray import TrayController
+from app.widgets.accuracy_choice import AccuracyChoice
 from app.widgets.update_bar import FirstFileBar
 from core import __version__ as _APP_VERSION
 from core import distribution, offline, subtitle_edit, task_settings
 from app.theme import (
-    mac_appearance, script_fonts, system_appearance, theme_colours, tokens, win_chrome, win_taskbar,
+    fonts, mac_appearance, script_fonts, system_appearance, theme_colours, tokens, win_chrome, win_taskbar,
 )
 from app.theme.bidi_display import ltr_base
 from core._proc import kill_download_tree
@@ -1531,6 +1533,13 @@ class App(tk.Tk):
     sync_transcribe_languages: Callable[[], None]
     # The line beside the Transcribe button: the chosen file's name and size, a link, or why not.
     transcribe_ready_var: tk.StringVar
+    transcribe_drop_zone: "ttk.Frame"  # all of it opens Browse
+    transcribe_browse_btn: "ttk.Button"
+    # The tab's own job while it waits or runs: how far, how long still, Cancel.
+    transcribe_job_panel: "ttk.Frame"
+    transcribe_job_var: tk.StringVar
+    transcribe_job_bar: "ttk.Progressbar"
+    transcribe_cancel_btn: "ttk.Button"
     # While a job the tab started runs: the button beside that line, and the redraw App.refresh calls.
     transcribe_show_in_queue_btn: "ttk.Button"
     sync_transcribe_ready: "Callable[[], None]"
@@ -1559,7 +1568,9 @@ class App(tk.Tk):
     # above live in transcribe_expert_frame, which is never shown.
     transcribe_expert_frame: "ttk.Frame"
     transcribe_accuracy_var: tk.StringVar
-    transcribe_accuracy_combo: "ttk.Combobox"
+    transcribe_accuracy_choice: "AccuracyChoice"
+    transcribe_engine_note: "ttk.Label"  # in place of the choice while another engine is picked
+    transcribe_engine_note_var: tk.StringVar
     transcribe_accuracy_pick: "ttk.Frame"
     transcribe_accuracy_note_var: tk.StringVar
     transcribe_accuracy_check_link: "ttk.Label"
@@ -1611,12 +1622,9 @@ class App(tk.Tk):
     history: "HistoryDB | None"
     # Last-result card on the Transcribe tab
     last_result_frame: "ttk.LabelFrame"
-    last_result_empty_var: tk.StringVar
-    last_result_empty_label: "ttk.Label"
     last_result_body: "ttk.Frame"
-    last_result_title_var: tk.StringVar
-    last_result_files_frame: "ttk.Frame"
-    # Transcribe-tab empty-state block (shown while the queue is empty)
+    last_result_open_btn: "ttk.Button | None"  # "Open transcript"; None without anything to open
+    # Transcribe-tab hints in the drop area (shown while the queue is empty)
     transcribe_empty_state: "ttk.Frame"
     transcribe_empty_headline_var: tk.StringVar
     transcribe_browse_row: "ttk.Frame"
@@ -3604,6 +3612,7 @@ class App(tk.Tk):
         for tab in (self.t1, self.t2, self.t3, self.t5, self.t6, self.t7, self.t8):
             rtl_layout.mirror_tree(tab)
         rtl_layout.mirror_notebook(self.nb)
+        self.nb.bind("<<NotebookTabChanged>>", lambda event: App._on_tab_changed(self, event), add="+")
 
     def _save_auto_transcribe_pref(self) -> None:
         self.app_config["auto_transcribe_after_download"] = bool(self.auto_transcribe_var.get())
@@ -4256,21 +4265,24 @@ class App(tk.Tk):
     def _refresh_accuracy_row(self, *, language_changed: bool = False) -> None:
         """Redraw the Transcribe tab's Accuracy row (core/accuracy.py).
 
-        The combo shows the level whose model is the saved one, or "Custom (current
-        setting)" when none has it; the note line names the model and its download, or
-        the engine while another engine is picked (its model is not Whisper's). After a
+        The choice shows the level whose model is the saved one, or "Custom (current
+        setting)" when none has it, each with what it costs; the note under More options
+        names the model. While another engine is picked (its model is not Whisper's) its
+        name stands in place of the choice. After a
         language change the level a person picked in this session is resolved again for
         the new language, which may switch the model (the note says what downloads); a
         level that was only shown, a Custom model and a running job are never touched.
         """
-        combo = _inst_attr(self, "transcribe_accuracy_combo")
+        choices = _inst_attr(self, "transcribe_accuracy_choice")
         var = _inst_attr(self, "transcribe_accuracy_var")
         note_var = _inst_attr(self, "transcribe_accuracy_note_var")
-        if combo is None or var is None or note_var is None:
+        if choices is None or var is None or note_var is None:
             return
         from core import accuracy as _acc
         from core.backends import availability as _eng
-        from core.model_manager import DEFAULT_MODEL_SLUG, approx_download_size_text, selected_model_downloaded
+        from core.model_manager import (
+            DEFAULT_MODEL_SLUG, approx_download_size_text, model_downloaded, selected_model_downloaded,
+        )
 
         language = self._selected_transcribe_language()
         ram_gb = float(self.__dict__.get("_accuracy_ram_gb") or 0.0)
@@ -4284,12 +4296,19 @@ class App(tk.Tk):
                 return  # _on_model_selected redrew the row for the new model
         pick = _inst_attr(self, "transcribe_accuracy_pick")
         link = _inst_attr(self, "transcribe_accuracy_check_link")
+        engine_note = _inst_attr(self, "transcribe_engine_note")
         try:
+            if engine_note is not None and uses_model and engine_note.winfo_manager():
+                engine_note.pack_forget()
             if not uses_model:
                 self._accuracy_choice = None
                 value = _eng.normalise_engine(self.app_config.get("transcribe_backend"))
-                note_var.set(_("Engine: {name} (change in Advanced settings)",
-                               name=_eng.VALUE_TO_LABEL.get(value, value)))
+                note_var.set("")
+                if engine_note is not None:
+                    self.transcribe_engine_note_var.set(_(
+                        "Engine: {name} (change in Advanced settings)", name=_eng.VALUE_TO_LABEL.get(value, value)))
+                    if not engine_note.winfo_manager():
+                        engine_note.pack(**rtl_layout.pack_kw(engine_note, side="left"))
                 if pick is not None:
                     pick.pack_forget()
                 if link is not None:
@@ -4303,25 +4322,34 @@ class App(tk.Tk):
                 self._accuracy_picked_level = None  # a model picked in Advanced settings
             labels = dict(self.__dict__.get("_transcribe_accuracy_label_to_level") or {})
             level_to_label = {lvl: lbl for lbl, lvl in labels.items()}
-            values = list(labels)
+            # None of the three: the model's own name, short enough for a radio button.
+            custom = short_model_name(self.app_config, slug)
+            meaning = {"fast": _("Fastest"), "best": _("Most accurate")}
+
+            def caption(first: str, model_slug: str, ready: bool) -> str:
+                if ready:
+                    second = _("Already downloaded.")
+                elif text := localize_size_text(approx_download_size_text(self.app_config, model_slug)):
+                    second = _("Needs a one-time download ({size}).", size=text)
+                else:
+                    second = _("Needs a one-time download.")
+                return display(first + " · " + second) if first else second
+
+            ready = selected_model_downloaded(self.app_config)
+            options = [
+                (label, caption(meaning.get(name, ""), picks[name],
+                                ready if picks[name] == slug else model_downloaded(self.app_config, picks[name])))
+                for label, name in labels.items() if name in picks
+            ]
             if level is None:
-                values.append(_("Custom (current setting)"))
-            if list(combo.cget("values") or ()) != values:
-                combo.configure(values=values)
-                # The box is sized for Fast/Balanced/Best; widen it only while the longer
-                # Custom entry is in it (and size it back after), so other layouts stay as they were.
-                from app.widgets.tabs import combo_width
-                if level is None:
-                    # 44: German "Custom (current setting)" is 40 characters
-                    combo.configure(width=combo_width(values, floor=10, cap=44))
-                elif combo.cget("width") != "":
-                    combo.configure(width=combo_width(values, floor=10, cap=24))
-            shown = level_to_label.get(level or "", values[-1])
+                options.append((custom, caption(_("Custom (current setting)"), slug, ready)))
+            choices.show(options)
+            shown = level_to_label.get(level or "", custom)
             if var.get() != shown:
                 var.set(shown)
             model = short_model_name(self.app_config, slug)
             size = localize_size_text(approx_download_size_text(self.app_config, slug))
-            if selected_model_downloaded(self.app_config):
+            if ready:
                 note = _("{model} model: already downloaded", model=model)
             elif size:
                 note = _("{model} model: {size} download on first use", model=model, size=size)
@@ -5392,12 +5420,12 @@ class App(tk.Tk):
             # A second click (the button showed no change) queued the same job twice
             # (screenshot reviews, 2026-10-21): show the one that is there. Another part of
             # the same file (a different time range) is a new job and still goes in.
-            self.nb.select(self.t2)
+            App._show_queued_job(self)
             self.log(for_person(_("Already in the queue: {name}", name=os.path.basename(task.file_path))))
             return
         _queue_approved(self, task)
         self.pb["value"] = 0
-        self.nb.select(self.t2)
+        App._show_queued_job(self)
         self.log(for_details(f"Queued: {os.path.basename(task.file_path)}"))
         self.refresh()
 
@@ -5549,6 +5577,20 @@ class App(tk.Tk):
         history.record_transcript_comparison(original, result)
         self.after_idle(lambda: show_transcript_comparison(self, original, result, history))
 
+    def add_files_from_queue(self) -> None:
+        """The Queue's "Add files": Browse on the Transcribe tab, where the choices are."""
+        self.nb.select(self.t1)
+        self.browse()
+
+    def _show_queued_job(self) -> None:
+        """After a start: the Transcribe tab shows its own job; from elsewhere open the Queue."""
+        if not App._on_transcribe_tab(self):
+            self.nb.select(self.t2)
+
+    def _on_transcribe_tab(self) -> bool:
+        nb, tab = _inst_attr(self, "nb"), _inst_attr(self, "t1")
+        return nb is not None and tab is not None and str(nb.select()) == str(tab)
+
     def show_task_in_queue(self, task: "TranscriptionTask | None") -> None:
         """The Transcribe tab's "Show in Queue": open the Queue with ``task``'s row selected."""
         self.nb.select(self.t2)
@@ -5606,7 +5648,7 @@ class App(tk.Tk):
         ):
             self.log(for_person(_("Already in the queue: {name}", name=os.path.basename(path)),
                                 detail="The sample clip is already in the queue."))
-            self.nb.select(self.t2)
+            App._show_queued_job(self)
             return
         if not self._ensure_transcribe_ready():
             return
@@ -5622,14 +5664,14 @@ class App(tk.Tk):
         ):
             self.log(for_person(_("Already in the queue: {name}", name=os.path.basename(path)),
                                 detail="The sample clip is already in the queue."))
-            self.nb.select(self.t2)
+            App._show_queued_job(self)
             return
         task = TranscriptionTask(path)
         task.language = sample_clip.SAMPLE_CLIP_LANGUAGE
         task.open_when_done = True
         _queue_approved(self, task)
         self.pb["value"] = 0
-        self.nb.select(self.t2)
+        App._show_queued_job(self)
         self.log("Queued the sample clip; its transcript opens when it is done.")
         self.refresh()
 
@@ -8539,19 +8581,13 @@ class App(tk.Tk):
 
         Called by TranscriptionService.finish_task when a job
         completes successfully. Lists every output file that
-        actually exists on disk next to the input, with sizes and
-        one-click "Open" buttons. Also offers a single "Open folder"
-        button as a shortcut.
+        actually exists on disk: "Open transcript" and "Open folder"
+        first, then the files, folded, with sizes and "Open" buttons.
         """
-        from app.widgets.tabs import _fmt_bytes, capped_rows
+        from app.widgets.tabs import _fmt_bytes, capped_rows, queue_language_cell, scroll_into_view
 
         if not hasattr(self, "last_result_frame"):
             return
-
-        try:
-            self.last_result_empty_label.pack_forget()
-        except Exception:  # noqa: BLE001
-            pass
 
         # Wipe any previous result card body and rebuild from scratch
         # — simpler than diff-updating a handful of widgets.
@@ -8587,9 +8623,17 @@ class App(tk.Tk):
             self.last_result_body,
             # A tick read as success over empty files (round-2 screenshot critics, 2026-10-21).
             text=ltr_base(f"{'⚠' if no_speech else '✓'} {os.path.basename(task.file_path)}"),
-            font=("TkDefaultFont", 10, "bold"),
+            font=fonts.font(self.last_result_body, "strong"),
         ).pack(anchor="w")
+        # With the language: a wrong pick writes nonsense under a green tick, and only its name
+        # tells why. The picked one, else the detected one.
+        picked = getattr(task, "language", None)
+        spoken = "" if no_speech else queue_language_cell(
+            picked or getattr(task, "detected_language", "") or "",
+            None if picked else getattr(task, "language_probability", None))
         speed_line = task_summary_text(task)
+        if spoken:
+            speed_line = display(spoken + " · " + speed_line) if speed_line else spoken
         if speed_line:
             ttk.Label(
                 self.last_result_body,
@@ -8616,47 +8660,35 @@ class App(tk.Tk):
                 text=_("Speaker detection failed — the transcript was saved without speaker labels."),
                 foreground=tokens.themed(tokens.WARNING_TEXT),
             ).pack(anchor="w", pady=(2, 0))
-        if existing:
-            ttk.Label(
-                self.last_result_body,
-                text=ngettext("Saved {n} output file in {folder}",
-                              "Saved {n} output files in {folder}", len(existing), folder=folder),
-                foreground=tokens.themed(tokens.TEXT_MUTED),
-            ).pack(anchor="w", pady=(2, 6))
-
-            files_frame = ttk.Frame(self.last_result_body)
-            files_frame.pack(fill="x")
-
-            def _fill_rows(rows_parent: "ttk.Frame") -> None:
-                from app.widgets.tabs import elide_middle
-
-                for path in existing:
-                    row = ttk.Frame(rows_parent)
-                    row.pack(fill="x", pady=1)
-                    size = _fmt_bytes(os.path.getsize(path))
-                    # Open sits right after its file (it was at the far right edge, ~1700 px
-                    # away), and a long name is cut in the middle so the button and the
-                    # extension stay in sight (screenshot reviews, 2026-10-21).
-                    ttk.Label(
-                        row, text=ltr_base(f"• {elide_middle(os.path.basename(path), 64)}  ({size})")
-                    ).pack(side="left")
-                    ttk.Button(
-                        row, text=pgettext("file", "Open"),
-                        command=lambda p=path: self._open_file(p),
-                    ).pack(side="left", padx=(10, 0))
-
-            # A long list scrolls inside the card: it must never grow until the drop
-            # zone and the log have no room left.
-            capped_rows(files_frame, len(existing), _fill_rows)
-        elif not no_speech:  # older no-speech workers deliberately skipped exports
+        if not existing and not no_speech:  # older no-speech workers deliberately skipped exports
             ttk.Label(
                 self.last_result_body,
                 text=_("(no output files were found on disk — re-run the task?)"),
                 foreground=tokens.themed(tokens.DANGER_TEXT),
             ).pack(anchor="w")
 
+        # The buttons before the files: below the list they fell out of sight.
         button_row = ttk.Frame(self.last_result_body)
         button_row.pack(anchor="w", pady=(8, 0))
+        # Nothing to open, share or time when no speech was found: the files are empty.
+        json_output = None if no_speech else pick_transcript_json(existing, task.file_path)
+        text_output = None if no_speech or json_output is not None else pick_openable_transcript(existing)
+        self.last_result_open_btn = None
+        if json_output is not None or text_output is not None:
+            def _open_result() -> None:
+                if json_output is None:
+                    self._open_file(str(text_output))
+                    return
+                self.open_transcript_viewer_for(
+                    task.file_path, json_output, task_transcript_language(task),
+                    allow_guess=False,
+                    output_paths=getattr(task, "output_paths", None),
+                    **({"playback_path": p} if (p := task_repair_path(task)) else {}),
+                )
+
+            self.last_result_open_btn = ttk.Button(
+                button_row, text=_("Open transcript"), command=_open_result, style="Accent.TButton")
+            self.last_result_open_btn.pack(side="left", padx=(0, 8))
         ttk.Button(
             button_row,
             text=folder_action_label(
@@ -8664,21 +8696,7 @@ class App(tk.Tk):
             command=lambda: self._open_folder(
                 folder, select=existing[0] if existing else None),
         ).pack(side="left")
-        # "View transcript" launches the in-app viewer with the JSON
-        # next to the source media (or the file picker if no JSON
-        # found). Discoverable single click into the new viewer.
-        # Nothing to view, share or time when no speech was found: the files are empty.
-        json_output = None if no_speech else pick_transcript_json(existing, task.file_path)
         if json_output is not None:
-            ttk.Button(
-                button_row, text=_("View transcript"),
-                command=lambda jp=json_output: self.open_transcript_viewer_for(
-                    task.file_path, jp, task_transcript_language(task),
-                    allow_guess=False,
-                    output_paths=getattr(task, "output_paths", None),
-                    **({"playback_path": p} if (p := task_repair_path(task)) else {}),
-                ),
-            ).pack(side="left", padx=(8, 0))
             ttk.Button(
                 button_row, text=translate(share_page.BUTTON_TEXT),
                 command=lambda jp=json_output: self._save_shareable_page_for(
@@ -8696,8 +8714,54 @@ class App(tk.Tk):
                 ),
             ).pack(side="left", padx=(8, 0))
 
+        # The files themselves, folded. A .json is for programs: it counts, and stays in the
+        # folder, but has no row here. The empty files of a silent recording have none either.
+        listed = [] if no_speech else [p for p in existing if not p.lower().endswith(".json")]
+        saved_line = ngettext("Saved {n} output file in {folder}",
+                              "Saved {n} output files in {folder}", len(existing), folder=folder)
+        if existing and not listed:
+            ttk.Label(
+                self.last_result_body, text=saved_line, foreground=tokens.themed(tokens.TEXT_MUTED),
+            ).pack(anchor="w", pady=(8, 0))
+        elif listed:
+            files = Disclosure(
+                self.last_result_body, saved_line,
+                config=self.__dict__.setdefault("_last_result_view", {}), key="files_open",
+            )
+            files.pack(fill="x", pady=(8, 0))
+
+            def _fill_rows(rows_parent: "ttk.Frame") -> None:
+                from app.widgets.tabs import elide_middle
+
+                for path in listed:
+                    row = ttk.Frame(rows_parent)
+                    row.pack(fill="x", pady=1)
+                    size = _fmt_bytes(os.path.getsize(path))
+                    # Open sits right after its file (it was at the far right edge, ~1700 px
+                    # away), and a long name is cut in the middle so the button and the
+                    # extension stay in sight (screenshot reviews, 2026-10-21).
+                    ttk.Label(
+                        row, text=ltr_base(f"• {elide_middle(os.path.basename(path), 64)}  ({size})")
+                    ).pack(side="left")
+                    ttk.Button(
+                        row, text=pgettext("file", "Open"),
+                        command=lambda p=path: self._open_file(p),
+                    ).pack(side="left", padx=(10, 0))
+
+            # A long list scrolls inside the card.
+            capped_rows(files.body, len(listed), _fill_rows)
+
         rtl_layout.mirror_tree(self.last_result_body)  # built fresh above, so exactly once
         self.last_result_body.pack(fill="both", expand=True)
+        self._last_result_source = task.file_path
+        sync_ready = _inst_attr(self, "sync_transcribe_ready")  # absent on test doubles
+        if sync_ready is not None:
+            frame = self.last_result_frame
+            if not frame.winfo_manager():
+                frame.grid()  # hidden until there is a result (tabs.build_transcribe_tab)
+            sync_ready()
+            if App._on_transcribe_tab(self):
+                frame.after_idle(lambda: scroll_into_view(frame))
         # Chime + log so the user notices even if they're on another
         # tab. The bell is one short cross-platform beep; suppressed
         # when the View > Chime on completion toggle is off.
@@ -9258,10 +9322,19 @@ class App(tk.Tk):
             self._first_file_result_task = None
             return
         bar = self._ensure_first_file_bar()
-        if self._first_file_result_task is None:
+        if App._on_transcribe_tab(self):
+            # The Transcribe tab says the same with its own drop area and result card.
+            bar.hide()
+        elif self._first_file_result_task is None:
             bar.show_pick(_("Choose an audio or video file."), before=self.nb)
         else:
             bar.show_result(_("Your first transcript is ready."), before=self.nb)
+
+    def _on_tab_changed(self, _event: object = None) -> None:
+        """The first-file bar is for the other tabs (_show_first_file_guidance)."""
+        if _inst_attr(self, "_first_file_bar") is not None and (
+                getattr(self, "_awaiting_first_result", False) or self._first_file_result_task is not None):
+            self._show_first_file_guidance(False)
 
     def _ensure_first_file_bar(self) -> FirstFileBar:
         bar = _inst_attr(self, "_first_file_bar")

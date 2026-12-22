@@ -17,11 +17,13 @@ from typing import TYPE_CHECKING, Any, Callable
 
 from app.domain.cookies import cookie_browser_choices, cookie_browser_label
 from app.domain.languages import SUBTITLE_LANGUAGES, caption_language_name, subtitle_language_label
+from app.domain.log_line import about_file
 from app import rtl_layout
 from app.dpi import px
-from app.i18n import N_, _, pgettext, translate
-from app.theme import tokens
+from app.i18n import N_, _, display, pgettext, translate
+from app.theme import fonts, tokens
 from app.widgets import WidgetResult
+from app.widgets.accuracy_choice import AccuracyChoice
 from app.widgets.disclosure import Disclosure
 from app.widgets.tooltip import bind_tooltip, help_icon, section_labelframe
 from app.widgets.wrap_row import WrapRow
@@ -113,6 +115,12 @@ def _redraw_embedded_window(canvas: tk.Canvas, window: int) -> None:
         pass  # the page is being destroyed
 
 
+class _ScrollPage(ttk.Frame):
+    """The content of a :func:`fit_or_scroll` page; ``refit`` measures it now."""
+
+    refit: Callable[[], None]
+
+
 def fit_or_scroll(page: tk.Misc) -> ttk.Frame:
     """Give ``page`` a vertical scroller that only appears when needed.
 
@@ -130,7 +138,7 @@ def fit_or_scroll(page: tk.Misc) -> ttk.Frame:
     page.columnconfigure(0, weight=1)  # type: ignore[attr-defined]
     canvas.grid(row=0, column=0, sticky="nsew")
     vsb.grid(row=0, column=1, sticky="ns")
-    inner = ttk.Frame(canvas)
+    inner = _ScrollPage(canvas)
     window = canvas.create_window((0, 0), window=inner, anchor="nw")
     last: dict[str, tuple[int, int, int]] = {}
     # Pending after()/after_idle() calls. Destroying the page deletes the Tcl commands they
@@ -237,7 +245,34 @@ def fit_or_scroll(page: tk.Misc) -> ttk.Frame:
     root = page.winfo_toplevel()
     for seq in ("<MouseWheel>", "<Button-4>", "<Button-5>"):
         root.bind(seq, _on_wheel, add="+")
+    inner.refit = _layout  # for scroll_into_view
     return inner
+
+
+def scroll_into_view(widget: tk.Misc) -> None:
+    """Scroll the :func:`fit_or_scroll` page around ``widget`` until all of it is in sight (its
+    top when it is taller than the page); nothing when it already is."""
+    inner: tk.Misc | None = widget
+    while inner is not None and not isinstance(inner, _ScrollPage):
+        inner = inner.master
+    if inner is None:
+        return
+    canvas = inner.master
+    if not isinstance(canvas, tk.Canvas):
+        return
+    canvas.update_idletasks()
+    inner.refit()  # rows just added: the page's own check runs every 400 ms
+    canvas.update_idletasks()
+    top = widget.winfo_rooty() - inner.winfo_rooty()
+    bottom = top + widget.winfo_height()
+    shown, first = canvas.winfo_height(), canvas.canvasy(0)
+    if bottom > first + shown:
+        first = min(top, bottom - shown)
+    elif top < first:
+        first = top
+    else:
+        return
+    canvas.yview_moveto(first / max(1, inner.winfo_height()))
 
 
 # Rows of the Last result file list shown before the list scrolls: a run with many
@@ -627,7 +662,6 @@ def download_button_states_for_status(
     return states
 
 
-EMPTY_STATE_LINK_HINT = N_("To use a link, paste it into the File or video link box below and click Transcribe.")
 EMPTY_STATE_FORMATS = N_(
     "Works with MP3, WAV, M4A, FLAC, OGG, MP4, MKV, MOV, WebM and most other "
     "audio and video formats."
@@ -877,6 +911,44 @@ def running_job_line(box_text: str, queue: "list[Any]") -> "tuple[Any, str]":
                   time_left=time_left_text(eta))
 
 
+def _same_path(a: str, b: str) -> bool:
+    """Whether two paths name the same file, as far as their text tells. No Tk."""
+    import os
+
+    return os.path.normcase(os.path.abspath(a)) == os.path.normcase(os.path.abspath(b))
+
+
+def transcribe_job(box_text: str, queue: "list[Any]") -> "tuple[Any, str, bool]":
+    """The job the Transcribe tab shows below its button, its line, and whether it failed.
+
+    The running or paused job of :func:`running_job_line`; else one that waits for its turn; else,
+    with a new file in the box, whatever job this tab started that still runs, so it never looks
+    as if nothing were going on. A failed job counts only while the box still holds its file.
+    ``(None, "", False)`` when there is none. No Tk.
+    """
+    import os
+
+    from app.app import _clean_pasted_path
+
+    job, line = running_job_line(box_text, queue)
+    if job is not None:
+        return job, line, False
+    if not isinstance(queue, (list, tuple)):
+        return None, "", False
+    mine = [t for t in queue if getattr(t, "source_download", None) is None]
+    path = _clean_pasted_path(box_text or "")
+    key = os.path.normcase(os.path.abspath(path)) if path else ""
+    same = [t for t in mine if key and os.path.normcase(os.path.abspath(t.file_path)) == key]
+    waiting = next((t for t in (same or ([] if key else mine)) if getattr(t, "status", "") == "waiting"), None)
+    if waiting is not None:
+        name = elide_middle(os.path.basename(waiting.file_path))
+        return waiting, display(name + ": " + _status_text("waiting")), False
+    if same and getattr(same[-1], "status", "") == "error":
+        return same[-1], about_file(same[-1].file_path, queue_failure_line([same[-1]])), True
+    job, line = running_job_line("", queue)
+    return job, line, False
+
+
 def empty_state_headline(dnd_ready: bool, has_sample: bool) -> str:
     """The empty Transcribe tab's headline; it names only what this install can do.
 
@@ -896,13 +968,17 @@ def empty_state_headline(dnd_ready: bool, has_sample: bool) -> str:
 
 
 def sync_transcribe_empty_state(app: "App") -> None:
-    """Show the empty-state block while the queue is empty, hide it once a file is queued."""
+    """The drop area: its hints while the queue is empty, only its headline and Browse later."""
     frame = getattr(app, "transcribe_empty_state", None)
     if frame is None:
         return
-    headline = empty_state_headline(
-        bool(getattr(app, "_dnd_ready", False)), bool(app.transcribe_has_sample)
+    # A finished sample opens its result automatically. Keep the button
+    # available for another run without bringing back the hints.
+    show_sample = bool(app.transcribe_has_sample) and all(
+        getattr(task, "open_when_done", False) and task.status == "finished"
+        for task in app.queue
     )
+    headline = empty_state_headline(bool(getattr(app, "_dnd_ready", False)), show_sample)
     # App.refresh() calls this every 500 ms. Writing the unchanged text still fires the
     # label's variable trace and redraws it, which kept an idle window busy on macOS (about
     # 38% of a core, measured). Write on change only.
@@ -914,15 +990,9 @@ def sync_transcribe_empty_state(app: "App") -> None:
             frame.pack_forget()
     elif not frame.winfo_manager():
         frame.pack(fill="x", before=app.transcribe_browse_row)
-    # A finished sample opens its result automatically. Keep the button
-    # available for another run without bringing back the empty headline.
     if sample_row is not None:
-        show_sample = all(
-            getattr(task, "open_when_done", False) and task.status == "finished"
-            for task in app.queue
-        )
         if show_sample and not sample_row.winfo_manager():
-            sample_row.pack(pady=(10, 0), after=app.transcribe_browse_row)
+            sample_row.pack(**rtl_layout.pack_kw(sample_row, side="left", padx=(8, 0)))
         elif not show_sample and sample_row.winfo_manager():
             sample_row.pack_forget()
 
@@ -1083,49 +1153,48 @@ def build_transcribe_tab(app: "App", parent: ttk.Frame) -> None:
     app.hotwords_var = tk.StringVar(value=str(app.app_config.get("hotwords", "")))
 
     # ── Row 0: hero drop zone ─────────────────────────────────────────
-    drop_zone = ttk.LabelFrame(parent, text="", padding=24)
+    drop_zone = ttk.Frame(parent, style="Card.TFrame", padding=tokens.SPACE_LG, cursor="hand2")
+    app.transcribe_drop_zone = drop_zone
     drop_zone.grid(
         row=0, column=0, columnspan=3, sticky="ew",
-        padx=15, pady=(15, 6),
+        padx=15, pady=(tokens.SPACE_SM, tokens.SPACE_SM),
     )
-    # The empty-state block: tells a new user what to do. It is shown while the
-    # queue is empty and hidden once a file is queued (sync_transcribe_empty_state,
-    # called from App.refresh); Browse below stays for adding more files.
+    # The headline and Browse stay as long as the tab does; the hint under the headline and the
+    # sample are for a new user only (sync_transcribe_empty_state, called from App.refresh).
     from core.sample_clip import bundled_clip_path
 
     app.transcribe_has_sample = bool(bundled_clip_path())
-    empty_state = ttk.Frame(drop_zone)
-    app.transcribe_empty_state = empty_state
     app.transcribe_empty_headline_var = tk.StringVar(
         value=empty_state_headline(False, app.transcribe_has_sample)
     )
-    ttk.Label(
-        empty_state,
+    headline = ttk.Label(
+        drop_zone,
         textvariable=app.transcribe_empty_headline_var,
-        font=("TkDefaultFont", 14, "bold"),
+        font=fonts.font(drop_zone, "title"),
         anchor="center",
         justify="center",
-    ).pack(fill="x")
-    if not store:
-        ttk.Label(
-            empty_state,
-            text=translate(EMPTY_STATE_LINK_HINT),
-            foreground=tokens.themed(tokens.TEXT_MUTED),
-            anchor="center",
-            justify="center",
-        ).pack(fill="x", pady=(2, 0))
-    ttk.Label(
+    )
+    headline.pack(fill="x", pady=(0, tokens.SPACE_SM))
+    empty_state = ttk.Frame(drop_zone)
+    app.transcribe_empty_state = empty_state
+    formats = ttk.Label(
         empty_state,
         text=translate(EMPTY_STATE_FORMATS),
         foreground=tokens.themed(tokens.TEXT_MUTED),
         anchor="center",
         justify="center",
-    ).pack(fill="x", pady=(2, 12))
+    )
+    formats.pack(fill="x", pady=(0, tokens.SPACE_MD))
     empty_state.pack(fill="x")
     browse_row = ttk.Frame(drop_zone)
     app.transcribe_browse_row = browse_row
     browse_row.pack()
-    ttk.Button(browse_row, text=_("Browse files..."), command=app.browse).pack(side="left")
+    browse_btn = ttk.Button(browse_row, text=_("Browse files..."), command=app.browse)
+    browse_btn.pack(side="left")
+    app.transcribe_browse_btn = browse_btn
+    # The whole area is the target, not only its button.
+    for surface in (drop_zone, headline, empty_state, formats, browse_row):
+        surface.bind("<Button-1>", lambda _e: app.browse(), add="+")
     if not store:
         help_icon(
             browse_row,
@@ -1138,9 +1207,9 @@ def build_transcribe_tab(app: "App", parent: ttk.Frame) -> None:
     # Browse: screenshot review, 2026-10-21). Shown and hidden with the empty state.
     sample_row: ttk.Frame | None = None
     if app.transcribe_has_sample:
-        sample_row = ttk.Frame(drop_zone)
+        sample_row = ttk.Frame(browse_row)
         ttk.Button(sample_row, text=_("Try it now (sample clip)"), command=app.try_sample_clip).pack()
-        sample_row.pack(pady=(10, 0))
+        sample_row.pack(side="left", padx=(8, 0))
     app.transcribe_sample_row = sample_row
 
     # ── Row 1: file path display (always visible — shows what's selected) ─
@@ -1355,23 +1424,17 @@ def build_transcribe_tab(app: "App", parent: ttk.Frame) -> None:
 
     app._accuracy_ram_gb = _hw.system_ram_gb()
     app._accuracy_choice = None
-    accuracy_frame = ttk.Frame(opts_line1)
-    accuracy_frame.pack(side="left")
+    accuracy_frame = ttk.Frame(quick_opts)
+    accuracy_frame.pack(fill="x", pady=(tokens.SPACE_SM, 0))
     app.transcribe_accuracy_pick = ttk.Frame(accuracy_frame)
-    ttk.Label(app.transcribe_accuracy_pick, text=_("Accuracy:")).pack(side="left")
+    ttk.Label(app.transcribe_accuracy_pick, text=_("Accuracy:")).pack(side="left", anchor="n", pady=(4, 0))
     app._transcribe_accuracy_label_to_level = {
         _("Fast"): "fast", _("Balanced"): "balanced", _("Best"): "best",
     }
     app.transcribe_accuracy_var = tk.StringVar(master=opts_line1, value="")
-    app.transcribe_accuracy_combo = ttk.Combobox(
-        app.transcribe_accuracy_pick,
-        textvariable=app.transcribe_accuracy_var,
-        values=list(app._transcribe_accuracy_label_to_level),
-        state="readonly",
-        width=combo_width(list(app._transcribe_accuracy_label_to_level), floor=10, cap=24),
-    )
-    app.transcribe_accuracy_combo.pack(side="left", padx=(6, 4))
-    app.transcribe_accuracy_combo.bind("<<ComboboxSelected>>", lambda _e: app._on_accuracy_selected())
+    app.transcribe_accuracy_choice = AccuracyChoice(
+        app.transcribe_accuracy_pick, app.transcribe_accuracy_var, app._on_accuracy_selected)
+    app.transcribe_accuracy_choice.pack(side="left", padx=(8, 0))
     help_icon(
         app.transcribe_accuracy_pick,
         _("How accurate the transcription is, against time and download size. Fast: the "
@@ -1380,11 +1443,32 @@ def build_transcribe_tab(app: "App", parent: ttk.Frame) -> None:
           "most accurate model measured for the picked language (up to about 3 GB), the "
           "slowest. The picks follow the language and this computer's memory; a model "
           "picked in Advanced settings shows as Custom."),
-    ).pack(side="left")
-    # The model behind the level and its download, on a line of its own (the first line
-    # is full); for another engine this line names the engine instead.
-    note_row = ttk.Frame(quick_opts)
-    note_row.pack(fill="x", pady=(4, 0))
+    ).pack(side="left", anchor="n")
+    # In place of the choice while another engine is picked: its model is not Whisper's.
+    app.transcribe_engine_note_var = tk.StringVar(master=accuracy_frame, value="")
+    app.transcribe_engine_note = ttk.Label(
+        accuracy_frame, textvariable=app.transcribe_engine_note_var,
+        foreground=tokens.themed(tokens.TEXT_MUTED),
+    )
+
+    # "More options": closed on a new install, remembered across restarts
+    # (transcribe_more_options_open). Line 1 of the body: the two feature
+    # toggles. Line 2: the speaker count, the time range and the English
+    # translation. Line 3: mixed-language audio. Line 4: the model behind the
+    # accuracy, the presets and the advanced settings.
+    more = Disclosure(
+        quick_opts, _("More options"), config=lambda: app.app_config,
+        key="transcribe_more_options_open", on_toggle=app._save_transcribe_prefs,
+    )
+    app.transcribe_more_options = more
+    opts_toggles = ttk.Frame(more.body)
+    opts_toggles.pack(fill="x")
+    opts_line2 = ttk.Frame(more.body)
+    opts_line2.pack(fill="x", pady=(6, 0))
+    opts_line3 = ttk.Frame(more.body)
+    opts_line3.pack(fill="x", pady=(6, 0))
+    note_row = ttk.Frame(more.body)
+    note_row.pack(fill="x", pady=(6, 0))
     app.transcribe_accuracy_note_var = tk.StringVar(master=note_row, value="")
     ttk.Label(
         note_row, textvariable=app.transcribe_accuracy_note_var,
@@ -1419,26 +1503,13 @@ def build_transcribe_tab(app: "App", parent: ttk.Frame) -> None:
         button.pack(side="left")
         return row, hint, button
 
-    app.language_model_anchor = note_row
+    app.language_model_anchor = accuracy_frame
     app.language_model_row, app.language_model_hint_var, app.language_model_button = model_offer(0)
     languages = [model.language for model in lm.desktop_models()]
     app.language_model_alternative = model_offer(1) if len(languages) > len(set(languages)) else None
     app._refresh_language_model_hint()  # a language model may already be active from an earlier session
 
-    # "More options": closed on a new install, remembered across restarts
-    # (transcribe_more_options_open). Line 1 of the body: the two feature
-    # toggles. Line 2: the speaker count, the time range and the English
-    # translation. Line 3: mixed-language audio.
-    more = Disclosure(
-        quick_opts, _("More options"), config=lambda: app.app_config,
-        key="transcribe_more_options_open", on_toggle=app._save_transcribe_prefs,
-    )
     more.pack(fill="x", pady=(8, 0))
-    app.transcribe_more_options = more
-    opts_toggles = ttk.Frame(more.body)
-    opts_toggles.pack(fill="x")
-    opts_line2 = ttk.Frame(more.body)
-    opts_line2.pack(fill="x", pady=(6, 0))
 
     if not store:
         _build_speaker_controls(app, opts_toggles, opts_line2, auto_label)
@@ -1489,8 +1560,6 @@ def build_transcribe_tab(app: "App", parent: ttk.Frame) -> None:
 
     # Mixed-language audio (experimental): a recording that switches between two
     # languages. The Language picker above is the first, this one the second.
-    opts_line3 = ttk.Frame(more.body)
-    opts_line3.pack(fill="x", pady=(6, 0))
     mixed_check = ttk.Checkbutton(
         opts_line3, text=_("Mixed-language audio (experimental)"),
         variable=app.mixed_lang_var,
@@ -1507,6 +1576,22 @@ def build_transcribe_tab(app: "App", parent: ttk.Frame) -> None:
         state="readonly",
         width=14,
     ).pack(side="left", padx=(6, 0))
+
+    # Said when it is ticked, not only after Transcribe refused the file.
+    mixed_hint = ttk.Label(
+        more.body, text=_("Mixed-language audio needs the first language picked in Language (not Auto)."),
+        foreground=tokens.themed(tokens.WARNING_TEXT), justify="left",
+    )
+
+    def _sync_mixed_hint(*_args: object) -> None:
+        wanted = bool(app.mixed_lang_var.get()) and app.transcribe_lang_var.get() == "Auto"
+        if wanted and not mixed_hint.winfo_manager():
+            mixed_hint.pack(**rtl_layout.pack_kw(mixed_hint, anchor="w", pady=(2, 0), after=opts_line3))
+        elif not wanted and mixed_hint.winfo_manager():
+            mixed_hint.pack_forget()
+
+    app.mixed_lang_var.trace_add("write", _sync_mixed_hint)
+    app.transcribe_lang_var.trace_add("write", _sync_mixed_hint)
 
     def _on_mixed_changed() -> None:
         if app.mixed_lang_var.get():
@@ -1601,13 +1686,34 @@ def build_transcribe_tab(app: "App", parent: ttk.Frame) -> None:
         else:
             pending_probe = thread
 
-    # While a job this tab started runs, the line names it instead (running_job_line) and this
-    # button opens its Queue row; App.refresh() calls _tick every 500 ms to keep the
-    # percentage current.
+    # The job started here, where it was started (transcribe_job): a bar, the words with the time
+    # left, and Cancel. It takes the button's place while the box still names that job's file;
+    # with a new file in the box both show. App.refresh() calls _tick every 500 ms.
+    job_panel = ttk.Frame(parent)
+    app.transcribe_job_panel = job_panel
+    app.transcribe_job_var = tk.StringVar(master=parent, value="")
+    job_row = ttk.Frame(job_panel)
+    job_row.pack(fill="x")
     app.transcribe_show_in_queue_btn = ttk.Button(
-        cta_row, text=_("Show in Queue"),
-        command=lambda: app.show_task_in_queue(running_job_line(app.fv.get(), app.queue)[0]),
+        job_row, text=_("Show in Queue"),
+        command=lambda: app.show_task_in_queue(transcribe_job(app.fv.get(), app.queue)[0]),
     )
+    app.transcribe_show_in_queue_btn.pack(side="right", padx=(8, 0))
+
+    def _cancel_job() -> None:
+        task, _line, failed = transcribe_job(app.fv.get(), app.queue)
+        if task is not None and not failed:
+            app.cancel(task)
+
+    app.transcribe_cancel_btn = ttk.Button(job_row, text=_("Cancel"), command=_cancel_job)
+    app.transcribe_cancel_btn.pack(side="right", padx=(8, 0))
+    job_label = ttk.Label(job_row, textvariable=app.transcribe_job_var, anchor="w", justify="left", width=1)
+    job_label.pack(side="left", fill="x", expand=True)
+    job_label.bind("<Configure>", lambda e: _set_style(job_label, wraplength=e.width), add="+")
+    job_bar = ttk.Progressbar(job_panel, maximum=100)
+    app.transcribe_job_bar = job_bar
+    job_bar.pack(fill="x", pady=(tokens.SPACE_SM, 0))
+    job_state: dict[str, Any] = {}
 
     def _set_style(widget: Any, **options: Any) -> None:
         """Configure only what changed: a write every 500 ms redraws the widget (an idle window
@@ -1616,27 +1722,55 @@ def build_transcribe_tab(app: "App", parent: ttk.Frame) -> None:
         if changed:
             widget.configure(**changed)
 
+    def _show(widget: tk.Widget, wanted: bool) -> None:
+        """Show or hide a row that keeps its place in the grid."""
+        if wanted != bool(widget.winfo_manager()):
+            widget.grid() if wanted else widget.grid_remove()
+
+    def _draw_job(job: Any, line: str, failed: bool) -> None:
+        if app.transcribe_job_var.get() != line:
+            app.transcribe_job_var.set(line)
+        _show(job_panel, job is not None)
+        _set_style(job_label, foreground=tokens.themed(tokens.DANGER_TEXT) if failed else "")
+        percent = int(getattr(job, "progress", 0) or 0) if job is not None else 0
+        moving = job is not None and getattr(job, "status", "") == "running" and percent <= 0
+        if job_state.get("moving") != moving:
+            job_state["moving"] = moving
+            # No percentage yet (the model is loading): the bar only shows that it works.
+            job_bar.configure(mode="indeterminate" if moving else "determinate")
+            job_bar.start(40) if moving else job_bar.stop()
+        if not moving and job_state.get("percent") != percent:
+            job_bar.configure(value=percent)
+        job_state["percent"] = None if moving else percent
+        if job is not None:
+            for widget, place in (
+                    (app.transcribe_cancel_btn, {"side": "right", "padx": (8, 0), "before": job_label}),
+                    (job_bar, {"fill": "x", "pady": (tokens.SPACE_SM, 0)})):
+                if failed and widget.winfo_manager():
+                    widget.pack_forget()
+                elif not failed and not widget.winfo_manager():
+                    widget.pack(**rtl_layout.pack_kw(widget, **place))
+
+    def _job_key() -> tuple[object, ...]:
+        """Everything the button, the job line and the blue button depend on, except the file."""
+        job, line, failed = transcribe_job(app.fv.get(), getattr(app, "queue", []))
+        return id(job), line, failed, getattr(app, "_last_result_source", None)
+
     def _sync_ready(*_args: object) -> None:
         from app.app import _clean_pasted_path
         from core.watcher import UNKNOWN_DURATION, cached_media_duration
 
         box_text = app.fv.get()
-        job, running_line = running_job_line(box_text, getattr(app, "queue", []))
-        shown = bool(app.transcribe_show_in_queue_btn.winfo_manager())
-        if job is not None:
-            if app.transcribe_ready_var.get() != running_line:
-                app.transcribe_ready_var.set(running_line)
-            # Plain: the file is already in the queue, a click only shows it there.
-            _set_style(transcribe_btn, style="TButton")
-            _set_style(ready_label, foreground=tokens.themed(tokens.TEXT_MUTED))
-            if not shown:
-                app.transcribe_show_in_queue_btn.pack(
-                    **rtl_layout.pack_kw(app.transcribe_show_in_queue_btn, side="left", padx=(8, 0), after=ready_label))
-            return
-        if shown:
-            app.transcribe_show_in_queue_btn.pack_forget()
-        kind, line = file_ready_state(box_text, probe=False)
         path = _clean_pasted_path(box_text)
+        job, job_line, failed = transcribe_job(box_text, getattr(app, "queue", []))
+        job_state["key"] = _job_key()
+        _draw_job(job, job_line, failed)
+        source = getattr(app, "_last_result_source", None)  # the file of the result card
+        box_done = bool(path and source and _same_path(path, source))
+        # The box still names the job that runs: a click would only say "already in the queue".
+        busy = job is not None and not failed and (not path or _same_path(path, job.file_path))
+        _show(cta_row, not busy)
+        kind, line = file_ready_state(box_text, probe=False)
         if kind == "checking":
             _probe_ready(path, check_audio=True)
         elif kind == "file":
@@ -1645,9 +1779,21 @@ def build_transcribe_tab(app: "App", parent: ttk.Frame) -> None:
                 _probe_ready(path, check_audio=False)
             elif isinstance(known, float):
                 line = file_ready_state(box_text, duration=known, probe=False)[1]
+        # The file in the box is the one that just failed: the red line under the button is what
+        # counts; no green "Ready", and no blue button for the same attempt.
+        failed_here = failed and job is not None and bool(path) and _same_path(path, job.file_path)
+        if failed_here:
+            line = ""
         if app.transcribe_ready_var.get() != line:
             app.transcribe_ready_var.set(line)
-        _set_style(transcribe_btn, style="Accent.TButton" if kind in ("file", "link") else "TButton")
+        # At most one blue button: what a person does next.
+        start = kind in ("file", "link") and not box_done and not busy and not failed_here
+        _set_style(transcribe_btn, style="Accent.TButton" if start else "TButton")
+        opened = getattr(app, "last_result_open_btn", None)
+        if opened is not None and opened.winfo_exists():
+            _set_style(opened, style="TButton" if start or failed_here else "Accent.TButton")
+        browse_first = not start and not busy and not failed_here and not source and kind != "checking"
+        _set_style(browse_btn, style="Accent.TButton" if browse_first else "TButton")
         if kind in ("missing", "not_media"):
             colour = tokens.themed(tokens.DANGER_TEXT)
         elif kind == "file":
@@ -1657,35 +1803,33 @@ def build_transcribe_tab(app: "App", parent: ttk.Frame) -> None:
         _set_style(ready_label, foreground=colour)
 
     def _tick() -> None:
-        """Redraw running jobs and finished probes without repeatedly statting an idle file."""
+        """Redraw changed jobs and finished probes without repeatedly statting an idle file."""
         nonlocal pending_probe
         if pending_probe is not None and not pending_probe.is_alive():
             pending_probe = None
-            _sync_ready()
-            return
-        if (running_job_line(app.fv.get(), getattr(app, "queue", []))[0] is None
-                and not app.transcribe_show_in_queue_btn.winfo_manager()):
+        elif job_state.get("key") == _job_key():
             return
         _sync_ready()
 
     app.fv.trace_add("write", _sync_ready)
     app.sync_transcribe_ready = _tick
+    job_panel.grid(row=5, column=0, columnspan=3, sticky="ew", padx=15, pady=(4, 4))
     _sync_ready()
 
+    # Expert items: under "More options", with the model behind the accuracy.
     ttk.Button(
-        cta_row, text=_("Advanced settings…"),
+        note_row, text=_("Advanced settings…"),
         command=app.open_advanced_dialog,
     ).pack(side="right")
     ttk.Button(
-        cta_row, text=_("Presets…"), command=app.open_presets_dialog,
+        note_row, text=_("Presets…"), command=app.open_presets_dialog,
     ).pack(side="right", padx=(0, 8))
 
-    # R3: GPU/CPU device badge — primary placement, next to the CTA so users
-    # see it where they start a job. Driven by app.device_badge_var (set in
+    # R3: GPU/CPU device badge. Driven by app.device_badge_var (set in
     # TranscriptionService.update_model_state). Registers with the App so
     # apply_device_badge can recolour it + attach the hover tooltip.
     device_badge = ttk.Label(
-        cta_row, textvariable=app.device_badge_var, anchor="center",
+        note_row, textvariable=app.device_badge_var, anchor="center",
     )
     device_badge.pack(side="right", padx=(0, 16))
     app.register_device_badge_label(
@@ -1696,43 +1840,74 @@ def build_transcribe_tab(app: "App", parent: ttk.Frame) -> None:
     parent.columnconfigure(1, weight=1)
     parent.columnconfigure(2, weight=1)
 
-    # ── Last Result card (hidden until first transcription completes) ─
-    ttk.Separator(parent, orient="horizontal").grid(
-        row=5, column=0, columnspan=3, sticky="ew",
-        padx=15, pady=(8, 6),
-    )
-    app.last_result_frame = section_labelframe(
-        parent, _("Last result"),
-        _("The output files from the most recently finished transcription, "
-          "with quick Open/Reveal actions. Stays empty until a job "
-          "completes; see the Transcription Queue tab for jobs in progress."),
-        padding=10,
-    )
+    # ── Last Result card: gridded by App.show_last_result, so an empty one never shows ─
+    app.last_result_frame = ttk.LabelFrame(parent, text=_("Last result"), padding=10)
     app.last_result_frame.grid(
         row=6, column=0, columnspan=3, sticky="ew",
-        padx=15, pady=(0, 12),
+        padx=15, pady=(8, 12),
     )
     # The card sizes to its content instead of greedily filling the whole
     # lower half of the tab (it previously expanded via rowconfigure
     # weight=1, which dominated the window).
-    app.last_result_empty_var = tk.StringVar(
-        value=_("No transcription finished yet. Drop a file above and click Transcribe.")
-    )
-    app.last_result_empty_label = ttk.Label(
-        app.last_result_frame,
-        textvariable=app.last_result_empty_var,
-        foreground=tokens.themed(tokens.TEXT_MUTED),
-    )
-    app.last_result_empty_label.pack(anchor="w")
+    app.last_result_frame.grid_remove()
     app.last_result_body = ttk.Frame(app.last_result_frame)
-    app.last_result_title_var = tk.StringVar(value="")
-    app.last_result_files_frame = ttk.Frame(app.last_result_body)
     if not store:
         _check_diarization_availability(app, app.diarization_check)
 
 
+def show_in_slot(widget: Any, wanted: bool, **pack: Any) -> None:
+    """Pack ``widget``, alone in its parent, or take it away with the room it took: a frame
+    keeps its height when its last child goes. Writes nothing while it is right already."""
+    if wanted == bool(widget.winfo_manager()):
+        return
+    if wanted:
+        widget.pack(**rtl_layout.pack_kw(widget, **pack))
+        return
+    widget.pack_forget()
+    widget.master.configure(height=1)
+
+
+def show_in_order(buttons: "list[tuple[Any, bool]]") -> None:
+    """Pack exactly the wanted buttons, in the given order from the left; nothing is touched
+    while the same ones are shown (App.refresh calls this every 500 ms)."""
+    shown = [button for button, _wanted in buttons if button.winfo_manager()]
+    wanted = [button for button, show in buttons if show]
+    if shown == wanted:
+        return
+    for button in shown:
+        button.pack_forget()
+    for button in wanted:
+        button.pack(**rtl_layout.pack_kw(button, side="left", padx=(0, 6)))
+
+
+def sync_queue_empty_state(app: "App") -> None:
+    """The Queue without a job is one sentence and an Add files button, not an empty table."""
+    empty = getattr(app, "queue_empty_state", None)
+    if empty is None:
+        return
+    shown = bool(empty.winfo_manager())
+    if app.queue and shown:
+        empty.pack_forget()
+        app.queue_filled.pack(fill="both", expand=True)
+    elif not app.queue and not shown:
+        app.queue_filled.pack_forget()
+        empty.pack(fill="both", expand=True)
+
+
 def build_queue_tab(app: "App", parent: ttk.Frame) -> None:
-    top_row = ttk.Frame(parent)
+    empty = ttk.Frame(parent)
+    app.queue_empty_state = empty
+    middle = ttk.Frame(empty)
+    middle.pack(expand=True)
+    ttk.Label(middle, text=_("Choose an audio or video file."), font=fonts.font(empty, "title"),
+              justify="center").pack(pady=(0, tokens.SPACE_LG))
+    ttk.Button(middle, text=_("Add files"), command=app.add_files_from_queue,
+               style="Accent.TButton").pack(ipadx=16, ipady=4)
+
+    filled = ttk.Frame(parent)
+    app.queue_filled = filled
+    filled.pack(fill="both", expand=True)
+    top_row = ttk.Frame(filled)
     top_row.pack(fill="x", padx=10, pady=6)
     help_icon(
         top_row,

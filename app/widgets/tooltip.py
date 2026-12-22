@@ -327,7 +327,7 @@ def collapsible_section(
     outer = ttk.Frame(parent)
     header = ttk.Label(
         outer,
-        foreground=tokens.themed(tokens.TEXT_MUTED if muted else tokens.LINK),
+        foreground=tokens.themed(tokens.TEXT_MUTED) if muted else tokens.themed(tokens.LINK),
         cursor="hand2",
         takefocus=True,
     )

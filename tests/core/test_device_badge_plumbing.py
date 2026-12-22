@@ -83,7 +83,7 @@ def test_apple_gpu_is_not_a_cpu_fallback(monkeypatch):
     monkeypatch.setattr(svc, "_maybe_warn_cpu", lambda *a: app.warn_calls.append(True))
     svc.update_model_state()
     text, kind = app.badge_calls[-1]
-    assert kind == "gpu" and "MLX" in text and not app.warn_calls
+    assert kind == "gpu" and text == "GPU" and not app.warn_calls
 
 
 def test_gpu_worker_sets_green_badge(monkeypatch):
@@ -93,7 +93,7 @@ def test_gpu_worker_sets_green_badge(monkeypatch):
     assert app.badge_calls
     text, kind = app.badge_calls[-1]
     assert kind == "gpu"
-    assert "GPU" in text and "float16" in text
+    assert text == "GPU"  # the compute type is in the hover text
     assert app.warn_calls == []  # never warn on GPU
 
 
