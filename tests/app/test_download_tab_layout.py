@@ -98,7 +98,7 @@ def test_retyping_link_clears_title_and_closes_caption_gap(tmp_path):
             form = app.caption_bar_label.master.master
             folder = next(w for w in form.grid_slaves(row=1)
                           if "textvariable" in w.keys() and str(w["textvariable"]) == str(app.download_folder_var))
-            quality = app.audio_format_combo
+            quality = app.download_more_options  # the row under the folder
             old_y = quality.winfo_rooty()
 
             # Only flush geometry work. The delayed lookup must not run yet.

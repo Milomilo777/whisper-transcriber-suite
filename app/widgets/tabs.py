@@ -24,7 +24,7 @@ from app.theme import tokens
 from app.widgets import WidgetResult
 from app.widgets.disclosure import Disclosure
 from app.widgets.tooltip import bind_tooltip, help_icon, section_labelframe
-from app.widgets.wrap_row import WrapRow
+from app.widgets.wrap_row import WrapRow, wrap_to_width
 from core import distribution
 from core.config import effective_word_timestamps
 
@@ -1975,6 +1975,15 @@ def _download_actions(app: "App", top: ttk.Frame, url_entry: ttk.Entry) -> None:
     download.grid(row=0, column=2, ipady=5, padx=(0, 6))
     transcribe.grid(row=0, column=3, ipady=5)
 
+    def _show_result_line(directory: str, transcript: bool) -> None:
+        # The Folder box above already names the folder: say more only when a transcript is
+        # written (its types), and its folder only when that is a different one.
+        for widget, wanted in ((formats, transcript), (folder, destination.get() != directory)):
+            if wanted:
+                widget.grid()
+            else:
+                widget.grid_remove()
+
     def _refresh(*_args: object) -> None:
         nonlocal preview
         preview += 1
@@ -2005,6 +2014,7 @@ def _download_actions(app: "App", top: ttk.Frame, url_entry: ttk.Entry) -> None:
                     def _show_preview() -> None:
                         if revision == preview and actions.winfo_exists():
                             destination.set(" · ".join(paths))
+                            _show_result_line(directory, True)
 
                     app.post_to_main(_show_preview)
 
@@ -2014,6 +2024,7 @@ def _download_actions(app: "App", top: ttk.Frame, url_entry: ttk.Entry) -> None:
 
                 app.after(180, _start_preview)
         formats.configure(text=text, wraplength=px(240))
+        _show_result_line(directory, speech or burn)
 
     _refresh()
     app.download_url_var.trace_add("write", _clear_warning)
@@ -2029,13 +2040,10 @@ def build_download_tab(app: "App", parent: ttk.Frame) -> None:
     top = ttk.Frame(parent, padding=10)
     top.pack(fill="x")
 
-    # Five rows and a "More options" disclosure (2026-10-22): the form had twelve grid rows,
-    # with the browser cookies and the time range (both rarely used) between the link and the
-    # Download button. Row 0 the link, row 1 the folder with the mode, row 2 the three quality
-    # choices on one line, row 3 the after-download toggles with the subtitles, row 4 the
-    # disclosure (cookies, time range); then the video-site toggle, the "Use the subtitles"
-    # offer and the Download button, as before. Every widget keeps its App attribute and its
-    # variable; only its parent and position changed.
+    # What every download needs, then "More options": row 0 the link, row 1 the folder with
+    # the mode, row 2 the disclosure (quality, subtitled video, subtitles, cookies, speed
+    # limit, time range), row 5 the video-site toggle, row 6 the "Use the subtitles" offer,
+    # row 7 the two buttons. Every widget keeps its App attribute and its variable.
 
     # Top-aligned with its box: the lines under the box (Found, subtitles) made the cell taller and
     # a centred label sat below the box (round-3 screenshot critique, 2026-10-21).
@@ -2106,12 +2114,24 @@ def build_download_tab(app: "App", parent: ttk.Frame) -> None:
           "need the sound or plan to transcribe it."),
     ).pack(side="left", padx=(6, 0))
 
+    # "More options": closed on a new install, remembered across restarts
+    # (download_more_options_open). Quality, subtitles, cookies, speed limit, time range.
+    more = Disclosure(
+        top, _("More options"), config=lambda: app.app_config,
+        key="download_more_options_open", on_toggle=app._save_download_prefs,
+    )
+    more.grid(row=2, column=0, columnspan=4, sticky="ew", pady=(12, 0))
+    app.download_more_options = more
+
     # Quality: the audio format, the video format and the output container on one line,
     # each a cell of a WrapRow that flows onto a second line when the window, the scaling or
     # the language leaves no room (app.widgets.wrap_row).
-    ttk.Label(top, text=pgettext("download form", "Quality")).grid(row=2, column=0, sticky="nw", pady=(12, 0))
-    quality = WrapRow(top)
-    quality.grid(row=2, column=1, columnspan=3, sticky="ew", padx=(6, 0), pady=(8, 0))
+    quality_line = ttk.Frame(more.body)
+    quality_line.pack(fill="x")
+    ttk.Label(quality_line, text=pgettext("download form", "Quality")).pack(
+        side="left", anchor="n", pady=(px(6), 0))
+    quality = WrapRow(quality_line)
+    quality.pack(side="left", fill="x", expand=True, padx=(12, 0))
     app.download_quality_row = quality
 
     audio_cell = ttk.Frame(quality)
@@ -2162,8 +2182,8 @@ def build_download_tab(app: "App", parent: ttk.Frame) -> None:
 
     # After the download: make a subtitled video, fetch the subtitles. One
     # WrapRow, so a long language flows onto a second line instead of leaving the window.
-    after_row = WrapRow(top)
-    after_row.grid(row=3, column=1, columnspan=3, sticky="ew", padx=(6, 0), pady=(10, 0))
+    after_row = WrapRow(more.body)
+    after_row.pack(fill="x", pady=(10, 0))
     app.download_after_row = after_row
     app.auto_transcribe_var = tk.BooleanVar(
         value=bool(app.app_config.get("auto_transcribe_after_download", False))
@@ -2230,20 +2250,11 @@ def build_download_tab(app: "App", parent: ttk.Frame) -> None:
     )
     after_row.add(sub_frame)
 
-    # "More options": closed on a new install, remembered across restarts
-    # (download_more_options_open). The browser cookies and the time range.
-    more = Disclosure(
-        top, _("More options"), config=lambda: app.app_config,
-        key="download_more_options_open", on_toggle=app._save_download_prefs,
-    )
-    more.grid(row=4, column=0, columnspan=4, sticky="ew", pady=(12, 0))
-    app.download_more_options = more
-
     # Browser cookies: login-walled sites (Instagram, Facebook, TikTok stories, age-gated
     # YouTube) need them, and the option used to exist only in Advanced settings. Same
     # config key, so the two controls stay in sync (App.sync_cookies_browser_from_config).
     cookies_row = ttk.Frame(more.body)
-    cookies_row.pack(fill="x")
+    cookies_row.pack(fill="x", pady=(10, 0))
     ttk.Label(cookies_row, text=_("Log-in cookies")).pack(side="left")
     current_cookies = str(app.app_config.get("cookies_from_browser") or "")
     app.download_cookies_var = tk.StringVar(value=cookie_browser_label(current_cookies))
@@ -2258,11 +2269,6 @@ def build_download_tab(app: "App", parent: ttk.Frame) -> None:
     app.download_cookies_combo.bind(
         "<<ComboboxSelected>>", lambda _e: app._on_download_cookies_selected()
     )
-    ttk.Label(
-        cookies_row,
-        text=_("use my browser's log-in — for Instagram, Facebook, TikTok stories, age-gated videos"),
-        foreground=tokens.themed(tokens.TEXT_MUTED),
-    ).pack(side="left", padx=(10, 0))
     help_icon(
         cookies_row,
         _("Pick the browser you are signed in with, so videos that need an account "
@@ -2273,6 +2279,11 @@ def build_download_tab(app: "App", parent: ttk.Frame) -> None:
           "\"cookies.txt file…\" is for people who already have such a file. Never share it: "
           "it holds your log-ins."),
     ).pack(side="left", padx=(6, 0))
+    wrap_to_width(ttk.Label(
+        cookies_row,
+        text=_("use my browser's log-in — for Instagram, Facebook, TikTok stories, age-gated videos"),
+        foreground=tokens.themed(tokens.TEXT_MUTED),
+    )).pack(side="left", fill="x", expand=True, padx=(10, 0))
 
     rate_row = ttk.Frame(more.body)
     rate_row.pack(fill="x", pady=(8, 0))
@@ -2281,12 +2292,10 @@ def build_download_tab(app: "App", parent: ttk.Frame) -> None:
     app.download_rate_limit_var = tk.StringVar(value=str(saved_rate) if saved_rate else "")
     ttk.Entry(rate_row, textvariable=app.download_rate_limit_var, width=12).pack(side="left", padx=(6, 0))
     ttk.Button(rate_row, text=_("Apply"), command=app._save_download_rate_limit).pack(side="left", padx=(6, 0))
-    ttk.Label(
+    wrap_to_width(ttk.Label(
         more.body, text=_("Blank = unlimited; 1024 KiB/s = 1 MiB/s. Time ranges and some live streams cannot be limited."),
         foreground=tokens.themed(tokens.TEXT_MUTED),
-    ).pack(anchor="w", pady=(2, 0))
-    if saved_rate:
-        more.set_open(True, remember=False)
+    )).pack(fill="x", pady=(2, 0))
 
     # --- Optional time-range slice (v1.0.3) -------------------------------
     # Two short Entry widgets inside a LabelFrame, plus a tiny hint label
@@ -2302,7 +2311,7 @@ def build_download_tab(app: "App", parent: ttk.Frame) -> None:
           "full length."),
         padding=(8, 4),
     )
-    trim_frame.pack(anchor="w", pady=(8, 0))
+    trim_frame.pack(fill="x", pady=(8, 0))
     ttk.Label(trim_frame, text=pgettext("time range", "Start")).grid(row=0, column=0, sticky="w")
     start_entry = ttk.Entry(
         trim_frame, textvariable=app.download_start_time_var, width=12
@@ -2324,18 +2333,22 @@ def build_download_tab(app: "App", parent: ttk.Frame) -> None:
         "write", lambda *_a: app._sync_download_scale_from_text("end")
     )
 
-    # A set range must never sit hidden behind a closed "More options": a bound that is
-    # not zero (typed, dragged, or set by another tab) opens the disclosure for this
-    # session, without writing the preference.
-    def _reveal_set_range(*_args: object) -> None:
-        if download_range_is_set(app.download_start_time_var.get(), app.download_end_time_var.get()):
+    # A choice that changes the download must never sit hidden behind a closed "More options":
+    # subtitles, a subtitled video, a speed limit or a time range (ticked, typed, dragged, or
+    # set by another tab) opens it for this session, without writing the preference.
+    def _reveal_active(*_args: object) -> None:
+        if (app.download_subtitles_var.get() or app.make_subbed_video_var.get()
+                or download_range_is_set(app.download_start_time_var.get(), app.download_end_time_var.get())):
             more.set_open(True, remember=False)
 
-    app.download_start_time_var.trace_add("write", _reveal_set_range)
-    app.download_end_time_var.trace_add("write", _reveal_set_range)
+    for active in (app.download_subtitles_var, app.make_subbed_video_var,
+                   app.download_start_time_var, app.download_end_time_var):
+        active.trace_add("write", _reveal_active)
+    if saved_rate or saved_sub_enabled:
+        more.set_open(True, remember=False)
     # Position sliders (0 .. video length) that fill the Start/End fields by
-    # dragging. Disabled until a video is probed — the format probe calls
-    # app.set_download_duration() with the real length (0 = live/unknown).
+    # dragging. Shown only while the video's length is known — the format probe
+    # calls app.set_download_duration() with it (0 = live/unknown).
     trim_frame.columnconfigure(2, weight=1)
     app.download_start_scale = ttk.Scale(
         trim_frame, from_=0.0, to=1.0, orient="horizontal", length=px(180),
@@ -2349,12 +2362,13 @@ def build_download_tab(app: "App", parent: ttk.Frame) -> None:
     )
     app.download_end_scale.state(["disabled"])
     app.download_end_scale.grid(row=1, column=2, sticky="ew", padx=(8, 0), pady=(2, 0))
-    ttk.Label(
+    app.download_start_scale.grid_remove()
+    app.download_end_scale.grid_remove()
+    wrap_to_width(ttk.Label(
         trim_frame,
-        text=_("Times as H:MM:SS, e.g. 0:00:51 to 0:01:25; 0:00:00 = the whole video. "
-               "The sliders work once the link above is read."),
+        text=_("Times as H:MM:SS, e.g. 0:00:51 to 0:01:25; 0:00:00 = the whole video."),
         foreground=tokens.themed(tokens.TEXT_MUTED),
-    ).grid(row=2, column=0, columnspan=3, sticky="w", pady=(4, 0))
+    )).grid(row=2, column=0, columnspan=3, sticky="ew", pady=(4, 0))
     app.download_duration_var = tk.StringVar(value="")
     ttk.Label(trim_frame, textvariable=app.download_duration_var, foreground=tokens.themed(tokens.TEXT_MUTED)).grid(
         row=3, column=0, columnspan=3, sticky="w"
@@ -2455,14 +2469,14 @@ def build_download_tab(app: "App", parent: ttk.Frame) -> None:
     bottom.rowconfigure(0, weight=1)
     bottom.columnconfigure(0, weight=1)
     app.download_tree = ttk.Treeview(bottom, columns=cols, show="headings", height=5)
-    # Column ids stay English (App reads rows by id); the headings show the same words translated.
+    # Column ids stay English (App reads rows by id); the headings show plain words.
     download_headings = {
-        "name": pgettext("download column", "name"),
-        "url": pgettext("download column", "url"),
-        "format": pgettext("download column", "format"),
-        "status": pgettext("download column", "status"),
-        "progress": pgettext("download column", "progress"),
-        "time": pgettext("download column", "time"),
+        "name": pgettext("column", "Title"),
+        "url": pgettext("column", "Link"),
+        "format": pgettext("column", "Format"),
+        "status": pgettext("column", "Status"),
+        "progress": pgettext("column", "Progress"),
+        "time": pgettext("column", "Time"),
     }
     for c in cols:
         app.download_tree.heading(c, text=download_headings[c])

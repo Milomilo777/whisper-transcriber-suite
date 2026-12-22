@@ -142,6 +142,8 @@ class FormatService:
             app.video_format_combo["values"] = []
             app.audio_format_var.set("")
             app.video_format_var.set("")
+            if hasattr(app, "update_download_mode"):
+                app.update_download_mode()
             app.current_video_title = ""
             app.current_video_id = ""
             app.current_video_language = ""
@@ -208,6 +210,8 @@ class FormatService:
         self.app.video_format_combo["values"] = []
         self.app.audio_format_var.set("")
         self.app.video_format_var.set("")
+        if hasattr(self.app, "update_download_mode"):
+            self.app.update_download_mode()  # the empty quality boxes go grey
         # Always drop the previous SMTV episode and hide the series
         # toggle. _apply_smtv_formats will re-stash and re-show them
         # if (and only if) the new lookup is an SMTV URL with

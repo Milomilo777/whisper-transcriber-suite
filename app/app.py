@@ -4691,10 +4691,18 @@ class App(tk.Tk):
             if self.output_format_var.get() not in outputs:
                 self.output_format_var.set("mp4")
         self.output_format_combo["values"] = outputs
+        # Nothing to choose from before a link is read: no empty box that looks usable.
+        for combo in (self.audio_format_combo, self.video_format_combo):
+            if not combo["values"]:
+                combo.configure(state="disabled")
+            elif combo is self.audio_format_combo:
+                combo.configure(state="readonly")
 
     def update_subtitle_state(self) -> None:
-        # The caption-only shortcut uses the same language as companion subtitles.
-        if self.download_subtitles_var.get() or self.auto_transcribe_var.get():
+        # The caption-only shortcut uses the same language as companion subtitles, but only
+        # a video that has subtitles offers it.
+        if self.download_subtitles_var.get() or (
+                self.auto_transcribe_var.get() and getattr(self, "current_video_caption_langs", None)):
             self.subtitle_lang_combo.configure(state="readonly")
         else:
             self.subtitle_lang_combo.configure(state="disabled")
@@ -4839,6 +4847,8 @@ class App(tk.Tk):
         server), so it never applies while an SMTV episode is loaded.
         """
         self.update_caption_bar()
+        if hasattr(self, "subtitle_lang_combo"):
+            self.update_subtitle_state()  # the language matters once a video has subtitles
         status_var = getattr(self, "caption_shortcut_status_var", None)
         button = getattr(self, "caption_shortcut_button", None)
         if status_var is None or button is None:
@@ -6955,6 +6965,9 @@ class App(tk.Tk):
                 sc.set(min(dur, bound or 0.0))
                 if dur <= 0:
                     sc.state(["disabled"])
+                    sc.grid_remove()  # no length, nothing to drag along
+                else:
+                    sc.grid()
         finally:
             self._suppress_scale_cb = False
         if getattr(self, "download_duration_var", None) is not None:
