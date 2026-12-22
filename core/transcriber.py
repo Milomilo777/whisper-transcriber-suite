@@ -4818,6 +4818,14 @@ def _transcribe_via_alt_backend(
         duration = max(0.0, task._audio_end - clip_start_s)
 
     from .backends.base import PartialResultError
+    from .backends.cloud_stt import fit_to_audio
+
+    def fit_model_clocks(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
+        # Gemini invents its clocks: lines past the end are speech, not padding.
+        end = _positive_duration(getattr(task, "_audio_end", None))
+        if backend_name != "cloud_stt" or end is None:
+            return rows
+        return fit_to_audio(rows, end, start=clip_start_s if is_clipped else 0.0)
 
     # Alternative engines return all segments at once: no live speed or
     # time left, only the final average. The clock stops while the engine
@@ -4869,7 +4877,8 @@ def _transcribe_via_alt_backend(
                 # put them on the source's timeline like a finished run.
                 if is_clipped:
                     _offset_segments(partial.segments, clip_start_s)
-                detail = _save_partial_subtitles(task, partial.segments, log_cb, partial.language)
+                detail = _save_partial_subtitles(
+                    task, fit_model_clocks(partial.segments), log_cb, partial.language)
                 partial.args = (f"{partial} {detail}",)
             else:
                 task.output_paths = _WrittenOutputs()
@@ -4877,6 +4886,7 @@ def _transcribe_via_alt_backend(
         # Shift slice-relative timestamps back onto the original timeline.
         if is_clipped:
             _offset_segments(segments_data, clip_start_s)
+        segments_data = fit_model_clocks(segments_data)
     finally:
         # Count completed requests even on Stop, a partial result or a
         # subsequent export failure. Never bill the unsubmitted remainder.

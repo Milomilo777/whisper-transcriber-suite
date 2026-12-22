@@ -416,6 +416,46 @@ def offset_segments(
     return out
 
 
+#: A line whose clock is unusable gets a slot of this many seconds, or less when room is short.
+_LATE_SLOT_SECONDS = 1.0
+_LATE_SLOT_MIN_SECONDS = 0.2
+
+
+def fit_to_audio(segments: list[dict[str, Any]], end: float, *, start: float = 0.0) -> list[dict[str, Any]]:
+    """Return the lines with every clock inside ``[start, end]``; no text is dropped.
+
+    Gemini writes the clocks itself and can run past the end of the audio, but
+    the words were spoken. Such lines get short slots, in order, right before
+    the next line with a usable clock or before the end. When too little room
+    is left, the lines before them move up as well.
+    """
+    out = [dict(segment) for segment in segments]
+    stop, right = len(out), end
+    while stop:
+        first = stop
+        while first and out[first - 1]["start"] >= end:
+            first -= 1
+        if first == stop:
+            first -= 1
+            out[first]["end"] = min(out[first]["end"], end)
+        else:
+            while True:
+                room = right - (out[first - 1]["start"] if first else start)
+                slot = min(_LATE_SLOT_SECONDS, room / (stop - first + (first > 0)))
+                if slot >= _LATE_SLOT_MIN_SECONDS or not first:
+                    break
+                first -= 1
+            slot = max(slot, 0.0)
+            begin = right - slot * (stop - first)
+            for number, line in enumerate(out[first:stop]):
+                line["start"] = begin + slot * number
+                line["end"] = min(right, begin + slot * (number + 1))
+            if first:
+                out[first - 1]["end"] = min(out[first - 1]["end"], begin)
+        stop, right = first, out[first]["start"]
+    return out
+
+
 def _source_identity(path: str) -> tuple[int, ...] | None:
     """Detect replacements and in-place edits across independent encoder opens."""
     try:
@@ -919,7 +959,7 @@ class CloudSttBackend(Backend):
             # With unknown duration the submitted window is an estimate.
             self.completed_seconds += chunk_end - chunk_start
             seg = parse_transcript_to_segments(text)
-            seg = offset_segments(seg, chunk_start)
+            seg = offset_segments(fit_to_audio(seg, chunk_end - chunk_start), chunk_start)
             all_segments.extend(seg)
 
             if progress_cb:
