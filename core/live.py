@@ -43,6 +43,7 @@ import tempfile
 import threading
 import time
 import wave
+from collections import deque
 from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Any, Callable, Optional
@@ -55,6 +56,54 @@ logger = logging.getLogger(__name__)
 
 SAMPLE_WIDTH_BYTES = 2  # int16
 _INT16_FULL_SCALE = 32768.0
+
+
+# ------------------------------------------------------ quiet microphones
+
+
+class QuietSound:
+    """Notices lasting sound that stands out from the room but stays below the gate.
+
+    It only reports. A gate that followed the room noise like this one lets
+    typing, steps and breathing through to the model.
+    """
+
+    _BLOCK_S = 0.064
+
+    def __init__(self, config: SegmenterConfig) -> None:
+        self.gate = config.silence_rms
+        self._size = 2 * round(config.sample_rate * self._BLOCK_S)
+        self._rest = b""
+        self._levels: deque[float] = deque(maxlen=round(10 / self._BLOCK_S))
+        self._raised: deque[bool] = deque(maxlen=round(1 / self._BLOCK_S))
+        self._quiet_s = self._loud_s = 0.0
+        self.now = False
+        #: Stays set: the quiet part is missing from the text for good.
+        self.found = False
+
+    def feed(self, pcm: bytes) -> None:
+        pcm = self._rest + pcm
+        whole = len(pcm) - len(pcm) % self._size
+        self._rest = pcm[whole:]
+        for i in range(0, whole, self._size):
+            self._block(block_rms(pcm[i:i + self._size]))
+
+    def _block(self, level: float) -> None:
+        self._levels.append(level)
+        floor = sorted(self._levels)[len(self._levels) // 10]
+        # The first second only teaches the noise floor.
+        raised = len(self._levels) >= 16 and level > max(QUIET_PLAYBACK_RMS, 2.5 * floor)
+        self._raised.append(raised)
+        fade = 0.5 ** (self._BLOCK_S / 20)
+        self._quiet_s *= fade
+        self._loud_s *= fade
+        if level > self.gate:
+            self._loud_s += self._BLOCK_S
+        elif raised and sum(self._raised) >= 8:  # half of the last second: no single click
+            self._quiet_s += self._BLOCK_S
+        # Once shown, the hint survives a pause of half a minute.
+        self.now = self._quiet_s >= (1 if self.now else 3) and self._quiet_s > self._loud_s
+        self.found = self.found or self.now
 
 
 # ------------------------------------------------------------- segmentation
@@ -574,12 +623,14 @@ class LiveSession:
     _last_frames_at: float = 0.0
     _last_signal_at: float = 0.0
     _silent_seconds: float = 0.0
+    _quiet: QuietSound = field(init=False, repr=False)
     # Feed and flush both submit chunks while holding the segmenter lock.
     _lock: threading.RLock = field(default_factory=threading.RLock, repr=False)
 
     def __post_init__(self) -> None:
         self._segmenter = Segmenter(
             replace(self.config, quiet_rms=QUIET_PLAYBACK_RMS) if self.mode == "loopback" else self.config)
+        self._quiet = QuietSound(self.config)
         self._chunks = queue.Queue(maxsize=max(1, self.max_pending_chunks))
 
     # ---------- lifecycle -------------------------------------------
@@ -771,13 +822,15 @@ class LiveSession:
 
     def input_signal_state(self, *, grace_s: float = 5.0,
                            now: Optional[float] = None) -> str:
-        """``"ok"``, ``"no_audio"`` (no recent blocks) or ``"silent"``.
+        """``"ok"``, ``"no_audio"`` (no recent blocks), ``"silent"`` or ``"quiet"``.
 
         ``"silent"`` = only exact digital zeros for ``grace_s``: a muted
         device, or an OS that denied microphone access and delivers
         silence instead of an error. A real microphone always has some
         noise. Microphone only: silence on system audio is normal, and
         WASAPI loopback delivers nothing at all while nothing plays.
+
+        ``"quiet"`` = something is heard, but below the speech gate.
         """
         if self.mode != "mic" or not self.is_running():
             return "ok"
@@ -793,7 +846,7 @@ class LiveSession:
             return "no_audio"
         if silent_seconds >= grace_s:
             return "silent"
-        return "ok"
+        return "quiet" if self._quiet.now else "ok"
 
     def finish_recording(self) -> str:
         """Delete this session's audio files unless the recording is kept.
@@ -991,7 +1044,10 @@ class LiveSession:
             conv = self._resampler
             if conv is None or conv.src_rate != rate:
                 conv = self._resampler = RateConverter(rate, self.config.sample_rate)
-            chunks = self._segmenter.feed(conv.convert(pcm))
+            block = conv.convert(pcm)
+            if self.mode == "mic":
+                self._quiet.feed(block)
+            chunks = self._segmenter.feed(block)
             # Silence the segmenter threw away is still session time: the
             # byte clock events are stamped with must advance by it, or a
             # long pause would make every later event read too early.
@@ -1261,6 +1317,8 @@ class LiveSession:
             parts.append(f"{self._failed_chunks} chunk(s) failed")
         if self._discarded_chunks:
             parts.append(f"{self._discarded_chunks} chunk(s) discarded")
+        if self._quiet.found:
+            parts.append("some sound was too quiet to transcribe")
         waiting = self.pending_chunks()
         if waiting:
             parts.append(f"{waiting} chunk(s) not transcribed yet")

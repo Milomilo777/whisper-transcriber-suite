@@ -83,6 +83,12 @@ works. A microphone that delivers no
 sound, or only digital silence (muted, or the OS denied access), gets a
 hint in the status line.
 
+A microphone that is set very low gets a hint too: the tab hears lasting
+sound that stands out from the room, but it is too quiet to transcribe.
+Move closer or raise its level. The recording is then kept even with
+**Keep the audio** off, because that part is missing from the text. Typing or
+steps near the microphone can also cause this hint.
+
 ## Recover an interrupted recording
 
 After a crash or power cut, open **Live** in the same profile.
