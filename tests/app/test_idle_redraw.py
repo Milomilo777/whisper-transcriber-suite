@@ -73,7 +73,7 @@ def bare_app(monkeypatch: pytest.MonkeyPatch) -> Any:
     root = App.__new__(App)
     tk.Tk.__init__(root)
     root.withdraw()
-    tree = ttk.Treeview(root, columns=("file", "status", "progress", "speed", "language", "time"))
+    tree = ttk.Treeview(root, columns=("file", "status", "language", "time"))
     tree.pack()
     drop_zone = ttk.LabelFrame(root)
     drop_zone.pack()
@@ -83,9 +83,9 @@ def bare_app(monkeypatch: pytest.MonkeyPatch) -> Any:
     headline = tk.StringVar(master=root)
     ttk.Label(empty_state, textvariable=headline).pack()
     buttons = {key: ttk.Button(root, text=key) for key in tabs.QUEUE_ACTION_KEYS}
-    empty_label = ttk.Label(root, text="No jobs yet")
-    empty_label.pack(fill="x", pady=(2, 0))
-    root.queue_empty_label = empty_label
+    root.queue_empty_state = ttk.Frame(root)
+    root.queue_filled = ttk.Frame(root)
+    root.queue_filled.pack()
     root.tree = tree
     root.row_map = {}
     root.queue = []
@@ -159,7 +159,7 @@ def test_sync_empty_state_writes_the_headline_once_while_nothing_changes() -> No
         root.destroy()
 
 
-def test_queue_empty_label_is_not_repacked_while_the_queue_stays_empty(
+def test_queue_empty_state_is_not_repacked_while_the_queue_stays_empty(
     bare_app: Any, writes: list[tuple[str, str]]
 ) -> None:
     bare_app.refresh()
@@ -169,26 +169,30 @@ def test_queue_empty_label_is_not_repacked_while_the_queue_stays_empty(
         bare_app.refresh()
 
     assert [w for w in writes if w[0].startswith(("pack", "forget"))] == []
-    assert bare_app.queue_empty_label.winfo_manager() == "pack"
+    assert bare_app.queue_empty_state.winfo_manager() == "pack"
+    assert bare_app.queue_filled.winfo_manager() == ""
 
 
-def test_queue_empty_label_follows_the_queue(bare_app: Any) -> None:
+def test_queue_empty_state_follows_the_queue(bare_app: Any) -> None:
     task = SimpleNamespace(
         file_path="a.mp4", status="finished", progress=100, detected_language="",
         language_probability=0.0, language=None, start_time=1.0, end_time=2.0,
     )
     bare_app.fmt_time = lambda _t: "0:01"
     bare_app.refresh()
-    assert bare_app.queue_empty_label.winfo_manager() == "pack"
+    assert bare_app.queue_empty_state.winfo_manager() == "pack"
+    assert bare_app.queue_filled.winfo_manager() == ""
 
     bare_app.queue.append(task)
     bare_app.refresh()
     bare_app.refresh()
-    assert bare_app.queue_empty_label.winfo_manager() == ""
+    assert bare_app.queue_empty_state.winfo_manager() == ""
+    assert bare_app.queue_filled.winfo_manager() == "pack"
 
     bare_app.queue.clear()
     bare_app.refresh()
-    assert bare_app.queue_empty_label.winfo_manager() == "pack"
+    assert bare_app.queue_empty_state.winfo_manager() == "pack"
+    assert bare_app.queue_filled.winfo_manager() == ""
 
 
 def _finished_task(name: str = "a.mp4") -> Any:

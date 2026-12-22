@@ -479,6 +479,43 @@ def queue_result_task(selected: list[Any]) -> Any | None:
     return None
 
 
+def queue_status_cell(task: object) -> str:
+    """The Queue row's one status cell: "▶ 35% · 2 min left", "⏸ paused · 35%", "✓ finished".
+    Status, progress and speed were three columns to read together. No Tk."""
+    import math
+
+    from app.domain.speed_text import time_left_text
+
+    status = str(getattr(task, "status", "") or "")
+    try:
+        percent = max(0, min(100, int(float(getattr(task, "progress", 0) or 0))))
+    except (TypeError, ValueError, OverflowError):
+        percent = 0
+    if status == "running":
+        if percent <= 0:
+            return status_label("transcribing")
+        eta = getattr(task, "live_eta_s", None)
+        left = time_left_text(eta) if isinstance(eta, (int, float)) and math.isfinite(eta) and eta > 0 else ""
+        return display(f"{STATUS_ICON['running']}{percent}%" + ((" · " + left) if left else ""))
+    label = task_status_label(task)
+    if status in ("paused", "cancelled") and percent:
+        return display(label + f" · {percent}%")
+    return label
+
+
+def queue_detail_line(selected: list[Any]) -> str:
+    """The quiet line under the list: how fast the one selected job runs, or ran. No Tk."""
+    from app.domain.speed_text import speed_cell_text, task_summary_text
+
+    if len(selected) != 1:
+        return ""
+    task = selected[0]
+    status = getattr(task, "status", "")
+    if status == "running":
+        return speed_cell_text(task)
+    return task_summary_text(task) if status == "finished" else ""
+
+
 _PROGRESS_SEGMENTS = 10
 
 
@@ -1921,70 +1958,89 @@ def build_queue_tab(app: "App", parent: ttk.Frame) -> None:
     # The (i) stood alone in the corner (screenshot review, 2026-10-21): say what the list is.
     ttk.Label(top_row, text=_("Your transcription jobs"), foreground=tokens.themed(tokens.TEXT_MUTED)).pack(
         side="left", padx=(6, 0))
+    ttk.Button(top_row, text=_("Add files"), command=app.add_files_from_queue).pack(side="right")
     # "Clear completed" also took failed and cancelled jobs off the list, and did not say
-    # whether files go too (screenshot review, 2026-10-21).
-    clear_btn = ttk.Button(top_row, text=_("Remove ended jobs"), command=app.clear_completed)
-    clear_btn.pack(side="right")
-    bind_tooltip(clear_btn, _("Takes every finished, failed or cancelled job off this list. "
-                              "No file is deleted."))
+    # whether files go too (screenshot review, 2026-10-21). Shown while there is one to remove.
+    clear_slot = ttk.Frame(top_row)
+    clear_slot.pack(side="right", padx=(0, 6))
+    app.queue_clear_btn = ttk.Button(clear_slot, text=_("Remove ended jobs"), command=app.clear_completed)
+    bind_tooltip(app.queue_clear_btn, _("Takes every finished, failed or cancelled job off this list. "
+                                        "No file is deleted."))
 
-    cols = ("file", "status", "progress", "speed", "language", "time")
-    tree_frame = ttk.Frame(parent)
+    cols = ("file", "status", "language", "time")
+    # Everything below the list is packed first, from the bottom: in a short window the list
+    # gives way, not the reason of a failure and its button.
+    below = ttk.Frame(filled)
+    below.pack(side="bottom", fill="x", padx=10, pady=(0, 6))
+    tree_frame = ttk.Frame(filled)
     tree_frame.pack(fill="both", expand=True, padx=10)
     tree_frame.rowconfigure(0, weight=1)
     tree_frame.columnconfigure(0, weight=1)
-    app.tree = ttk.Treeview(tree_frame, columns=cols, show="headings")
+    app.tree = ttk.Treeview(tree_frame, columns=cols, show="headings", height=4)
     headings = {
         "file": pgettext("column", "File"),
         "status": pgettext("column", "Status"),
-        "progress": pgettext("column", "Progress"),
-        "speed": pgettext("column", "Speed and time left"),
         "language": pgettext("column", "Language"),
         "time": pgettext("column", "Elapsed"),
     }
     for c in cols:
         app.tree.heading(c, text=headings[c])
-    app.tree.column("language", width=px(140))
-    app.tree.column("file", width=px(320))  # a bigger share when the table stretches
-    app.tree.column("progress", anchor="w")
-    fit_progress_column(app.tree)
-    app.tree.column("speed", width=px(190), anchor="w")
-    app.tree.column("time", width=px(80), anchor="center")
-    app.tree.column("status", width=px(150))  # "⚠ no speech found" and longer translations
+    # The file takes the room that is left, and gives way first in a narrow window.
+    app.tree.column("file", width=px(320), minwidth=px(120))
+    app.tree.column("status", width=px(260), minwidth=px(200), stretch=False)
+    app.tree.column("language", width=px(130), minwidth=px(90), stretch=False)
+    app.tree.column("time", width=px(90), minwidth=px(80), anchor="center", stretch=False)
     _vsb = _AutoScrollbar(tree_frame, orient="vertical", command=app.tree.yview)
     app.tree.configure(yscrollcommand=_vsb.set)
     app.tree.grid(row=0, column=0, sticky="nsew")
     _vsb.grid(row=0, column=1, sticky="ns")
 
-    # Empty-state hint shown on top of the Treeview when there are no
-    # rows yet. App.refresh hides it as soon as a task is enqueued.
-    app.queue_empty_var = tk.StringVar(
-        value=_("Queue is empty.  Go to the Transcribe tab and pick a file to add one.")
+    # Directly below the list: why the selected job failed and what repairs it
+    # (queue_failure_line; App._sync_queue_failure_line), else how fast it runs or ran.
+    failure_slot = ttk.Frame(below)
+    failure_slot.pack(fill="x")
+    app.queue_failure_var = tk.StringVar(master=parent, value="")
+    app.queue_failure_label = ttk.Label(
+        failure_slot, textvariable=app.queue_failure_var,
+        foreground=tokens.themed(tokens.DANGER_TEXT), wraplength=px(760), justify="left",
     )
-    app.queue_empty_label = ttk.Label(
-        parent, textvariable=app.queue_empty_var, foreground=tokens.themed(tokens.TEXT_MUTED), anchor="center"
+    app.queue_repair_row = ttk.Frame(failure_slot)
+    app.queue_repair_button = ttk.Button(
+        app.queue_repair_row, text=_("Make a repaired audio copy and try again"),
+        command=app._repair_selected_task,
     )
-    app.queue_empty_label.pack(fill="x", pady=(2, 0))
+    app.queue_smaller_model_button = ttk.Button(
+        app.queue_repair_row, text=_("Retry with a smaller model"),
+        command=app._retry_with_smaller_model_selected,
+    )
+    detail_slot = ttk.Frame(below)
+    detail_slot.pack(fill="x")
+    app.queue_detail_var = tk.StringVar(master=parent, value="")
+    app.queue_detail_label = ttk.Label(
+        detail_slot, textvariable=app.queue_detail_var, foreground=tokens.themed(tokens.TEXT_MUTED))
 
     # The overall bar, labelled, only while two or more jobs run (App.update_overall_progress):
     # always shown, it repeated the single job's row bar as an unlabelled sliver (round-2
     # screenshot critics, 2026-10-21). The slot keeps its place between the list and the status.
-    overall_slot = ttk.Frame(parent)
-    overall_slot.pack(fill="x", padx=10)
+    overall_slot = ttk.Frame(below)
+    overall_slot.pack(fill="x")
     app.overall_row = ttk.Frame(overall_slot)
     app.overall_var = tk.StringVar(value="")
     ttk.Label(app.overall_row, textvariable=app.overall_var).pack(side="left", padx=(0, 8))
     app.pb = ttk.Progressbar(app.overall_row, length=px(400))
     app.pb.pack(side="left", fill="x", expand=True)
 
-    status_line = ttk.Frame(parent)
-    status_line.pack()
-    ttk.Label(status_line, textvariable=app.status_var).pack(side="left")
+    # What the running job writes just now, and the processor: only while one runs.
+    status_slot = ttk.Frame(below)
+    status_slot.pack(fill="x")
+    status_line = ttk.Frame(status_slot)
+    app.queue_status_line = status_line
     # R3: mirror the GPU/CPU device badge next to the queue status line.
     queue_device_badge = ttk.Label(
         status_line, textvariable=app.device_badge_var,
     )
-    queue_device_badge.pack(side="left", padx=(12, 0))
+    queue_device_badge.pack(side="right", padx=(12, 0))
+    ttk.Label(status_line, textvariable=app.status_var, width=1).pack(side="left", fill="x", expand=True)
     app.register_device_badge_label(queue_device_badge)
     app.tree.bind("<Button-3>", app.menu_row)
     if sys.platform == "darwin":
@@ -1995,17 +2051,21 @@ def build_queue_tab(app: "App", parent: ttk.Frame) -> None:
     app.tree.bind("<Double-Button-1>", app.queue_row_double_click)
     app.row_map = {}
 
-    # R2 — always-visible per-task action bar. The right-click context
-    # menu is not discoverable for a non-technical operator, so mirror its
-    # actions as plain buttons that operate on the selected row(s). Enabled
-    # state is recomputed from the selected task's status (the same logic
-    # menu_row uses, via button_states_for_status) on every selection change
-    # AND inside App.refresh (which rebuilds the tree each tick).
+    # R2 — the per-task action bar. The right-click context menu is not discoverable for a
+    # non-technical operator, so mirror its actions as plain buttons that operate on the
+    # selected row(s): only those that apply to it are shown (button_states_for_status, the
+    # logic menu_row uses), recomputed on every selection change AND inside App.refresh.
     # Above the list, as on the Download tab: below it the bar fell out of sight in a small
     # window, and the two tabs placed the same bar differently (deep review, 2026-10-21).
-    action_bar = ttk.Frame(parent)
+    action_bar = ttk.Frame(filled)
     action_bar.pack(fill="x", padx=10, pady=(0, 6), before=tree_frame)
     app.queue_action_bar = action_bar
+    # The finished job's result (queue_result_task) first: it is what the list is for.
+    app.queue_result_buttons = {
+        "view": ttk.Button(action_bar, text=_("Open transcript"), command=app._action_bar_view_transcript,
+                           style="Accent.TButton"),
+        "folder": ttk.Button(action_bar, text=_("Open output folder"), command=app._action_bar_open_folder),
+    }
     app.queue_action_buttons = {
         "pause": ttk.Button(
             action_bar, text=pgettext("button", "Pause"),
@@ -2028,42 +2088,18 @@ def build_queue_tab(app: "App", parent: ttk.Frame) -> None:
             command=lambda: app._action_bar_apply(app.remove_task, active_only=False, also_waiting=True),
         ),
     }
-    for key in ("pause", "resume", "cancel", "rerun", "remove"):
-        app.queue_action_buttons[key].pack(side="left", padx=(0, 6))
-        app.queue_action_buttons[key].state(["disabled"])
-    # Greyed buttons with no reason (code review, 2026-10-21): a hint while no row is selected,
-    # shown and hidden by App._update_queue_action_bar.
+    # In place of the buttons while no row is selected (App._update_queue_action_bar). The bar
+    # keeps a button's height, so the list does not move when they come and go.
     app.queue_select_hint = ttk.Label(
         action_bar, text=_("Select a job in the list to use these buttons"),
         foreground=tokens.themed(tokens.TEXT_MUTED),
     )
-    app.queue_select_hint.pack(side="left", padx=(6, 0))
-    # The finished job's result (queue_result_task), on the right of the same bar.
-    app.queue_result_buttons = {
-        "view": ttk.Button(action_bar, text=_("View transcript"), command=app._action_bar_view_transcript),
-        "folder": ttk.Button(action_bar, text=_("Open output folder"), command=app._action_bar_open_folder),
-    }
-    for key in ("folder", "view"):  # side="right": the first one packed sits rightmost
-        app.queue_result_buttons[key].pack(side="right", padx=(6, 0))
-        app.queue_result_buttons[key].state(["disabled"])
+    action_bar.pack_propagate(False)
+    action_bar.configure(height=app.queue_action_buttons["cancel"].winfo_reqheight())
+    app.queue_select_hint.pack(side="left")
     bind_tooltip(app.queue_result_buttons["view"],
                  _("Opens the selected finished job in the transcript viewer. It needs the Whisper JSON "
                    "output format, which is on by default."))
-    # Why the selected failed job failed (queue_failure_line); packed by
-    # App._update_queue_action_bar only while it has text.
-    app.queue_failure_var = tk.StringVar(master=parent, value="")
-    app.queue_failure_label = ttk.Label(
-        parent, textvariable=app.queue_failure_var,
-        foreground=tokens.themed(tokens.DANGER_TEXT), wraplength=px(760), justify="left",
-    )
-    app.queue_repair_button = ttk.Button(
-        parent, text=_("Make a repaired audio copy and try again"),
-        command=app._repair_selected_task,
-    )
-    app.queue_smaller_model_button = ttk.Button(
-        parent, text=_("Retry with a smaller model"),
-        command=app._retry_with_smaller_model_selected,
-    )
     # No click-to-pause on the Status cell: a user picking a row to read it paused the job
     # without noticing (deep review, 2026-10-21). Pause and Resume are on the buttons and menu.
     app.tree.bind("<<TreeviewSelect>>", lambda _e: app._update_queue_action_bar())

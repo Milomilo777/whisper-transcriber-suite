@@ -120,7 +120,7 @@ from core.logging_setup import active_log_file, get_ui_logger, open_log_folder, 
 from core.paths import bin_dir as _resource_bin_dir
 from core.paths import bundled_binary as _bundled_binary
 from core.paths import same_file as _same_file
-from app.domain.speed_text import speed_cell_text, task_summary_text
+from app.domain.speed_text import task_summary_text
 from core.watcher import FolderWatcher, is_media_file
 
 if TYPE_CHECKING:
@@ -1632,9 +1632,14 @@ class App(tk.Tk):
     transcribe_has_sample: bool
     # True once drag-and-drop is wired (tkinterdnd2 present and registered)
     _dnd_ready: bool
-    # Queue-tab empty-state placeholder
-    queue_empty_var: tk.StringVar
-    queue_empty_label: "ttk.Label"
+    # Queue tab: the sentence and button shown without a job, and everything else
+    queue_empty_state: "ttk.Frame"
+    queue_filled: "ttk.Frame"
+    queue_clear_btn: "ttk.Button"  # "Remove ended jobs", while there is one
+    queue_repair_row: "ttk.Frame"  # the repair buttons under a failed job's reason
+    queue_detail_var: tk.StringVar  # how fast the selected job runs or ran
+    queue_detail_label: "ttk.Label"
+    queue_status_line: "ttk.Frame"  # the last words and the processor, while a job runs
     queue_failure_var: tk.StringVar
     queue_failure_label: "ttk.Label"
     queue_repair_button: "ttk.Button"
@@ -6549,30 +6554,34 @@ class App(tk.Tk):
             m.add_command(label=_("Remove"), command=lambda: self.remove_task(task))
         if task.status in ("finished", "cancelled", "error"):
             if task.status == "finished":
-                m.add_command(
-                    label=_("Export → oTranscribe (.otr)"),
-                    command=lambda: self.integrations_service.export_task_to_otr(task),
-                )
-                m.add_command(
-                    label=_("Burn subtitles into video..."),
-                    command=lambda: self._burn_subs_for(task),
-                )
-                m.add_command(
-                    label=_("View transcript"),
-                    command=lambda: self.open_transcript_viewer_for(
-                        task.file_path, self._task_json_output(task),
-                        task_transcript_language(task),
-                        allow_guess=getattr(task, "output_paths", None) is None,
-                        output_paths=getattr(task, "output_paths", None),
-                        **({"playback_path": p} if (p := task_repair_path(task)) else {}),
-                    ),
-                )
+                # Nothing was recognised: there is no text to view, export or draw into a video.
+                has_text = not getattr(task, "no_speech", False)
+                if has_text:
+                    m.add_command(
+                        label=_("Open transcript"),
+                        command=lambda: self.open_transcript_viewer_for(
+                            task.file_path, self._task_json_output(task),
+                            task_transcript_language(task),
+                            allow_guess=getattr(task, "output_paths", None) is None,
+                            output_paths=getattr(task, "output_paths", None),
+                            **({"playback_path": p} if (p := task_repair_path(task)) else {}),
+                        ),
+                    )
                 out_file = task_output_file(task)
                 m.add_command(
                     label=folder_action_label(
                         _("Open output folder"), _("Open Output Folder in Finder"), out_file),
                     command=lambda: self._open_folder(task_output_folder(task), select=out_file),
                 )
+                if has_text:
+                    m.add_command(
+                        label=_("Export → oTranscribe (.otr)"),
+                        command=lambda: self.integrations_service.export_task_to_otr(task),
+                    )
+                    m.add_command(
+                        label=_("Burn subtitles into video..."),
+                        command=lambda: self._burn_subs_for(task),
+                    )
                 m.add_separator()
             if states["resume"]:
                 m.add_command(label=_("Resume"), command=lambda: self.resume_task(task))
@@ -7646,35 +7655,49 @@ class App(tk.Tk):
             for k, v in states.items():
                 if v:
                     merged[k] = True
-        for key, btn in buttons.items():
-            _set_enabled(btn, bool(merged.get(key)))
-        from app.widgets.tabs import queue_result_task
+        from app.widgets.tabs import queue_result_task, show_in_order
 
+        order: list[tuple[Any, bool]] = []
         hint = _inst_attr(self, "queue_select_hint")
         if hint is not None:
-            # After the five buttons, only while nothing is selected.
-            if self._selected_tasks():
-                if hint.winfo_manager():
-                    hint.pack_forget()
-            elif not hint.winfo_manager():
-                hint.pack(**rtl_layout.pack_kw(hint, side="left", padx=(6, 0), after=buttons["remove"]))
+            order.append((hint, not self._selected_tasks()))
         task = queue_result_task(list(self._selected_tasks()))
         result_buttons = getattr(self, "queue_result_buttons", {})
         if "view" in result_buttons:
             # The viewer opens a transcript .json only; a run without that format would get a
             # "choose a .json yourself?" question instead (review, 2026-10-21).
             # No speech: the transcript is empty, so the result card shows no viewer either.
-            _set_enabled(result_buttons["view"],
-                         task is not None and not getattr(task, "no_speech", False)
-                         and task_transcript_json(task, must_exist=True) is not None)
+            order.append((result_buttons["view"],
+                          task is not None and not getattr(task, "no_speech", False)
+                          and task_transcript_json(task, must_exist=True) is not None))
         if "folder" in result_buttons:
-            _set_enabled(result_buttons["folder"], task is not None)
+            order.append((result_buttons["folder"], task is not None))
             # The context menu's name for the same action ("Reveal in Finder" on macOS).
             text = folder_action_label(_("Open output folder"), _("Open Output Folder in Finder"),
                                        task_output_file(task) if task is not None else None)
             if str(result_buttons["folder"].cget("text")) != text:
                 result_buttons["folder"].configure(text=text)
+        order.extend((btn, bool(merged.get(key))) for key, btn in buttons.items())
+        show_in_order(order)
         self._sync_queue_failure_line()
+        self._sync_queue_details()
+
+    def _sync_queue_details(self) -> None:
+        """The quiet lines under the Queue list and "Remove ended jobs": each only while it
+        says something. Every 500 ms, so nothing is written or packed unchanged."""
+        from app.widgets.tabs import queue_detail_line, show_in_slot
+
+        var = _inst_attr(self, "queue_detail_var")
+        if var is None:
+            return  # absent on test doubles
+        line = queue_detail_line(self._selected_tasks())
+        if var.get() != line:
+            var.set(line)
+        running = any(t.status in ("running", "paused") for t in self.queue)
+        ended = any(t.status in ("finished", "cancelled", "error") for t in self.queue)
+        for widget, wanted in ((self.queue_detail_label, bool(line)), (self.queue_status_line, running),
+                               (self.queue_clear_btn, ended)):
+            show_in_slot(widget, wanted, fill="x")
 
     def _action_bar_view_transcript(self) -> None:
         """"Open transcript" under the Queue: the selected finished job's transcript."""
@@ -7713,37 +7736,26 @@ class App(tk.Tk):
             var.set(line)
         shown = bool(label.winfo_manager())
         if line and not shown:
-            bar = _inst_attr(self, "queue_action_bar")  # absent on test doubles
-            if bar is not None:
-                label.pack(fill="x", padx=10, pady=(0, 6), after=bar)
-            else:
-                label.pack(fill="x", padx=10, pady=(0, 6))
+            label.pack(**rtl_layout.pack_kw(label, fill="x", pady=(6, 0)))
         elif not line and shown:
             label.pack_forget()
+        row = _inst_attr(self, "queue_repair_row")
         repair = _inst_attr(self, "queue_repair_button")
-        if repair is not None:
-            tasks = self._selected_tasks()
-            if line and len(tasks) == 1 and getattr(tasks[0], "can_repair_audio", False):
-                if not repair.winfo_manager():
-                    repair.pack(anchor="w", padx=10, pady=(0, 6), after=label)
-            elif repair.winfo_manager():
-                repair.pack_forget()
-        smaller_btn = _inst_attr(self, "queue_smaller_model_button")
-        if smaller_btn is not None:
-            from app.services.transcription_service import plan_smaller_model_retry
+        smaller = _inst_attr(self, "queue_smaller_model_button")
+        if row is None or repair is None or smaller is None:
+            return
+        from app.services.transcription_service import plan_smaller_model_retry
+        from app.widgets.tabs import show_in_order
 
-            tasks = self._selected_tasks()
-            can_retry_smaller = (
-                bool(line)
-                and len(tasks) == 1
-                and plan_smaller_model_retry(tasks[0], self.app_config) is not None
-            )
-            if can_retry_smaller:
-                if not smaller_btn.winfo_manager():
-                    anchor = repair if (repair is not None and repair.winfo_manager()) else label
-                    smaller_btn.pack(anchor="w", padx=10, pady=(0, 6), after=anchor)
-            elif smaller_btn.winfo_manager():
-                smaller_btn.pack_forget()
+        tasks = self._selected_tasks()
+        failed = tasks[0] if line and len(tasks) == 1 else None
+        can_repair = failed is not None and bool(getattr(failed, "can_repair_audio", False))
+        can_shrink = failed is not None and plan_smaller_model_retry(failed, self.app_config) is not None
+        show_in_order([(repair, can_repair), (smaller, can_shrink)])
+        if (can_repair or can_shrink) != bool(row.winfo_manager()):
+            row.pack(fill="x", pady=(6, 0)) if can_repair or can_shrink else row.pack_forget()
+        if shown and not line:
+            row.master.configure(height=1)  # an emptied frame keeps its height
 
     def _retry_with_smaller_model_selected(self) -> None:
         tasks = self._selected_tasks()
@@ -8319,8 +8331,6 @@ class App(tk.Tk):
         if getattr(self, "_anim_running", False):
             return
         needs = any(
-            t.status == "running" and (t.progress or 0) <= 0 for t in self.queue
-        ) or any(
             d.status in ("running", "transcribing", "burning")
             and (self._download_row_progress(d) or 0) <= 0
             for d in self.download_queue
@@ -8335,13 +8345,6 @@ class App(tk.Tk):
         self._anim_frame = getattr(self, "_anim_frame", 0) + 1
         bar = marquee_cell(self._anim_frame)
         active = False
-        for item_id, t in list(getattr(self, "row_map", {}).items()):
-            if t.status == "running" and (t.progress or 0) <= 0:
-                active = True
-                try:
-                    self.tree.set(item_id, "progress", bar)
-                except tk.TclError:
-                    pass
         for item_id, d in list(getattr(self, "download_row_map", {}).items()):
             if d.status in ("running", "transcribing", "burning") and (self._download_row_progress(d) or 0) <= 0:
                 active = True
@@ -8356,7 +8359,7 @@ class App(tk.Tk):
 
     def refresh(self) -> None:
         App._star_queue_end(self)
-        from app.widgets.tabs import fit_tree_cell, queue_language_cell, task_status_label
+        from app.widgets.tabs import fit_tree_cell, queue_language_cell, queue_status_cell, sync_queue_empty_state
 
         # An unrelated save, including one on a worker thread, can discover
         # stricter preferences. Refresh their controls on the Tk thread.
@@ -8392,9 +8395,7 @@ class App(tk.Tk):
             tags = script_fonts.tree_row_tags(self.tree, name, language=t.language or lang)
             values = (
                 ltr_base(fit_tree_cell(self.tree, "file", name, tuple(tags))),
-                task_status_label(t),
-                self._row_progress_text(t.status, t.progress),
-                speed_cell_text(t),
+                queue_status_cell(t),
                 lang_str,
                 self.fmt_time(t),
             )
@@ -8427,16 +8428,8 @@ class App(tk.Tk):
         # hide once there is at least one task. Kept here (rather than
         # in tabs.py) because refresh is the choke point for queue
         # changes, so the placeholder can't drift out of sync.
-        if hasattr(self, "queue_empty_label"):
-            # Change the geometry only when the label's visibility changes: re-packing an
-            # already packed widget every 500 ms made an idle Queue tab repaint all the
-            # time (about 36% of a core on macOS, measured).
-            shown = bool(self.queue_empty_label.winfo_manager())
-            if self.queue:
-                if shown:
-                    self.queue_empty_label.pack_forget()
-            elif not shown:
-                self.queue_empty_label.pack(fill="x", pady=(2, 0))
+        sync_queue_empty_state(self)
+        App._sync_queue_tab_text(self)
         sync_transcribe_empty_state(self)
         sync_ready = _inst_attr(self, "sync_transcribe_ready")  # absent on test doubles
         if sync_ready is not None:
@@ -8454,6 +8447,18 @@ class App(tk.Tk):
         # enabled.
         self._update_queue_action_bar()
 
+    def _sync_queue_tab_text(self) -> None:
+        """"Queue (2)": the tab's name with the number of jobs that have not ended yet."""
+        nb = _inst_attr(self, "nb")
+        tab = _inst_attr(self, "t2")
+        if nb is None or tab is None:
+            return
+        waiting = sum(t.status in ("waiting", "running", "paused") for t in self.queue)
+        if waiting == self.__dict__.get("_queue_tab_count", 0):
+            return
+        self._queue_tab_count = waiting
+        nb.tab(tab, text=_("Queue") if not waiting else display(_("Queue") + f" ({waiting})"))
+
     def _auto_select_running_row(self) -> None:
         """Select a job when it starts, so Pause and Cancel work without finding the row first.
 
@@ -8468,6 +8473,23 @@ class App(tk.Tk):
                                           getattr(self, "_auto_selected_task", None))
         if picked is not None:
             self._auto_selected_task = picked
+            return
+        # A job that failed says why only while its row is selected: once nothing runs, select
+        # the newest failed one, once, unless the user picked another job.
+        if any(t.status in ("waiting", "running", "paused") for t in self.queue):
+            return
+        failed = next((t for t in reversed(self.queue) if t.status == "error"), None)
+        if failed is None or failed is self.__dict__.get("_auto_selected_failure"):
+            return
+        selected = self._selected_tasks()
+        if selected and selected != [self.__dict__.get("_auto_selected_task")]:
+            return
+        self._auto_selected_failure = failed
+        self._auto_selected_task = failed  # the app's own pick: the next job that runs may take over
+        iids = _iids_for_tasks(self.row_map, [failed])
+        if iids:
+            self.tree.selection_set(iids)
+            self.tree.see(iids[0])
 
     def _auto_select_running_download(self) -> None:
         """The Download tab's copy of _auto_select_running_row: Pause, Cancel and Open stayed

@@ -47,7 +47,7 @@ def test_queue_view_cannot_open_an_earlier_runs_json(tmp_path, monkeypatch):
     app.open_transcript_viewer_for = ui.App.open_transcript_viewer_for.__get__(app)
     ui.App._post_task_menu(app, task, 0, 0, False)
     view, = [call.kwargs["command"] for call in menu.add_command.call_args_list
-             if call.kwargs["label"] == ui._("View transcript")]
+             if call.kwargs["label"] == ui._("Open transcript")]
     view()
 
     viewer.assert_not_called()

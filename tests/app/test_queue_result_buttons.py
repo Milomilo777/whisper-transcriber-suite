@@ -1,4 +1,4 @@
-"""The Queue offers a finished job's result as buttons: "View transcript", "Open output folder".
+"""The Queue offers a finished job's result as buttons: "Open transcript", "Open output folder".
 
 Before, a finished row opened its result only by right-click or double-click, and the
 double-click opened the SOURCE folder even when the transcript was written elsewhere
@@ -7,6 +7,7 @@ double-click opened the SOURCE folder even when the transcript was written elsew
 from __future__ import annotations
 
 import types
+from typing import Any, cast
 
 from app.app import App
 from app.widgets.tabs import queue_result_task
@@ -31,8 +32,17 @@ def _task(status: str, tmp_path=None, out_dir=None, json: bool = False) -> types
 
 class _Button:
     def __init__(self) -> None:
-        self.enabled: bool | None = None
+        self.shown = False
         self.text = "Open output folder"
+
+    def winfo_manager(self) -> str:
+        return "pack" if self.shown else ""
+
+    def pack(self, **_kw) -> None:
+        self.shown = True
+
+    def pack_forget(self) -> None:
+        self.shown = False
 
     def cget(self, _key: str) -> str:
         return self.text
@@ -46,7 +56,7 @@ def _fake_app(selected: list) -> types.SimpleNamespace:
     fake = types.SimpleNamespace(
         queue_action_buttons={"remove": _Button()}, queue_result_buttons={"view": _Button(), "folder": _Button()},
         _selected_tasks=lambda: selected, _task_has_checkpoint=lambda _t: False,
-        _sync_queue_failure_line=lambda: None, calls=calls,
+        _sync_queue_failure_line=lambda: None, _sync_queue_details=lambda: None, calls=calls,
         _open_folder=lambda folder, select=None: calls.append(("folder", folder, select)),
         _task_json_output=lambda t: "talk.json",
         open_transcript_viewer_for=lambda *a, allow_guess, output_paths: calls.append(
@@ -67,16 +77,13 @@ def test_only_one_finished_row_has_a_result() -> None:
     assert queue_result_task([done, _task("finished")]) is None
 
 
-def test_the_buttons_follow_the_selection(monkeypatch, tmp_path) -> None:
-    import app.app as app_mod
-
-    monkeypatch.setattr(app_mod, "_set_enabled", lambda btn, on: setattr(btn, "enabled", on))
+def test_the_buttons_follow_the_selection(tmp_path) -> None:
     fake = _fake_app([_task("finished", tmp_path, out_dir=tmp_path / "out", json=True)])
     fake._update_queue_action_bar()
-    assert [b.enabled for b in fake.queue_result_buttons.values()] == [True, True]
+    assert [b.shown for b in fake.queue_result_buttons.values()] == [True, True]
     fake._selected_tasks = lambda: [_task("cancelled")]
     fake._update_queue_action_bar()
-    assert [b.enabled for b in fake.queue_result_buttons.values()] == [False, False]
+    assert [b.shown for b in fake.queue_result_buttons.values()] == [False, False]
 
 
 def test_view_transcript_opens_the_viewer() -> None:
@@ -128,23 +135,16 @@ def test_nothing_happens_without_a_finished_row() -> None:
     assert fake.calls == []
 
 
-def test_view_needs_a_transcript_json(monkeypatch, tmp_path) -> None:
+def test_view_needs_a_transcript_json(tmp_path) -> None:
     """Without one the viewer asks the user to pick a .json by hand (review, 2026-10-21)."""
-    import app.app as app_mod
-
-    monkeypatch.setattr(app_mod, "_set_enabled", lambda btn, on: setattr(btn, "enabled", on))
     fake = _fake_app([_task("finished", tmp_path, out_dir=tmp_path / "out")])  # .srt only
     fake._update_queue_action_bar()
-    assert fake.queue_result_buttons["view"].enabled is False
-    assert fake.queue_result_buttons["folder"].enabled is True
+    assert fake.queue_result_buttons["view"].shown is False
+    assert fake.queue_result_buttons["folder"].shown is True
 
 
-def test_a_hint_explains_the_grey_buttons_until_a_row_is_selected(monkeypatch) -> None:
-    """Disabled buttons with no reason (code review, 2026-10-21)."""
-    import app.app as app_mod
-
-    monkeypatch.setattr(app_mod, "_set_enabled", lambda btn, on: setattr(btn, "enabled", on))
-
+def test_a_hint_stands_in_for_the_buttons_until_a_row_is_selected() -> None:
+    """Buttons with no reason (code review, 2026-10-21)."""
     class _Hint:
         def __init__(self) -> None:
             self.shown = True
@@ -167,18 +167,15 @@ def test_a_hint_explains_the_grey_buttons_until_a_row_is_selected(monkeypatch) -
     assert fake.queue_select_hint.shown is True
 
 
-def test_a_job_with_no_speech_has_no_transcript_to_view(monkeypatch, tmp_path) -> None:
-    """Its files are empty: the card hides View transcript, and the Queue kept it enabled
+def test_a_job_with_no_speech_has_no_transcript_to_view(tmp_path) -> None:
+    """Its files are empty: the card hides Open transcript, and the Queue kept it enabled
     (round-3 screenshot critique, Gemini Argon, 2026-10-21)."""
-    import app.app as app_mod
-
-    monkeypatch.setattr(app_mod, "_set_enabled", lambda btn, on: setattr(btn, "enabled", on))
     task = _task("finished", tmp_path, tmp_path / "out", json=True)
     task.no_speech = True
     fake = _fake_app([task])
     fake._update_queue_action_bar()
-    assert fake.queue_result_buttons["view"].enabled is False
-    assert fake.queue_result_buttons["folder"].enabled is True
+    assert fake.queue_result_buttons["view"].shown is False
+    assert fake.queue_result_buttons["folder"].shown is True
 
 
 class _Menu:
@@ -197,26 +194,27 @@ class _Menu:
         pass
 
 
-def test_a_cancelled_job_offers_re_run_but_not_resume(monkeypatch) -> None:
-    """Resume beside Re-run on a cancelled job asked users to tell two restarts apart (deep
-    review, 2026-10-21); the bulk menu and the Resume button follow."""
+def test_a_cancelled_job_offers_resume_only_with_its_own_checkpoint(monkeypatch) -> None:
+    """Cancel says that it saves a checkpoint; without Resume a person who cancelled by mistake
+    lost the work. A cancelled job without one keeps only Re-run."""
     import app.app as app_mod
 
     monkeypatch.setattr(app_mod.tk, "Menu", _Menu)
-    monkeypatch.setattr(app_mod, "_set_enabled", lambda btn, on: setattr(btn, "enabled", on))
-    cancelled = _task("cancelled")
-    fake = _fake_app([cancelled])
-    cancelled.resume_checkpoint_id = "1" * 32
+    saved, nothing_saved = _task("cancelled"), _task("cancelled")
+    saved.resume_checkpoint_id = "1" * 32
+    fake = _fake_app([saved, nothing_saved])
     fake._task_has_checkpoint = lambda t: App._task_has_checkpoint(fake, t)
     fake._resumable_tasks = lambda ts: App._resumable_tasks(fake, ts)
-    App._bulk_task_menu(fake, [cancelled, _task("cancelled")], types.SimpleNamespace(x_root=0, y_root=0))  # type: ignore[arg-type]
-    assert any(label.startswith("Re-run selected") for label in _Menu.labels)
+    App._bulk_task_menu(fake, [nothing_saved, nothing_saved], cast(Any, types.SimpleNamespace(x_root=0, y_root=0)))
     assert not any(label.startswith("Resume") for label in _Menu.labels)
+    App._bulk_task_menu(fake, [saved, nothing_saved], cast(Any, types.SimpleNamespace(x_root=0, y_root=0)))
+    assert any(label.startswith("Re-run selected") for label in _Menu.labels)
+    assert "Resume" in _Menu.labels
     resumed: list = []
-    fake.resume_task = resumed.append
-    fake.resume = resumed.append
+    fake._bulk_resume = resumed.extend
+    fake._update_queue_action_bar = lambda: None
     App._action_bar_resume(fake)  # type: ignore[arg-type]
-    assert resumed == []
+    assert resumed == [saved]
 
 
 def test_failed_job_resume_reaches_bulk_menu_and_action_bar(monkeypatch) -> None:

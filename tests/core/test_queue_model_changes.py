@@ -80,8 +80,8 @@ def test_missing_rerun_locates_before_loading_and_accepts_a_restored_file(tmp_pa
     path.touch()
     app._rerun_task(failed)
     load.assert_called_once()
-    assert len(app.queue) == 2 and app.queue[-1].clip_start == 60
-    assert app.queue[-1].file_path == str(path)
+    (retry,) = app.queue  # in place of the failed row
+    assert retry is not failed and retry.clip_start == 60 and retry.file_path == str(path)
 
 
 def test_rerun_rechecks_queued_source_without_worker_clue(tmp_path, run_batch_checks_inline):
@@ -107,8 +107,8 @@ def test_rerun_rechecks_queued_source_without_worker_clue(tmp_path, run_batch_ch
     path.write_bytes(b"restored")
     app._rerun_task(failed)
     load.assert_called_once()
-    assert len(app.queue) == 2
-    assert not source_unchanged(app.queue[-1])
+    (retry,) = app.queue  # in place of the failed row
+    assert retry is not failed and not source_unchanged(retry)
 
 
 def test_bulk_rerun_isolates_unreadable_paths(tmp_path, monkeypatch, run_batch_checks_inline):
@@ -132,7 +132,8 @@ def test_bulk_rerun_isolates_unreadable_paths(tmp_path, monkeypatch, run_batch_c
 
     monkeypatch.setattr(media_audio, "repair_identity", inaccessible)
     app._bulk_rerun(list(app.queue))
-    assert len(app.queue) == 3 and app.queue[-1].file_path == ready.file_path
+    assert app.queue[0] is failed and ready not in app.queue  # only the row that got a new run goes
+    assert len(app.queue) == 2 and app.queue[-1].file_path == ready.file_path
     app._locate_task_file.assert_not_called()
     assert "denied.wav" in str(app.log.call_args_list)
 
