@@ -40,6 +40,7 @@ from app.dpi import scaled
 from app.i18n import N_, _, ngettext, pgettext, plain, translate
 from app.model_text import localize_size_text
 from app.theme import script_fonts, tokens
+from app.widgets.caption_window import CaptionWindow
 from app.widgets.error_dialog import show_error
 from app.widgets.tabs import translated_choice_var
 from app.widgets.tooltip import help_icon, section_labelframe
@@ -834,6 +835,7 @@ def build_live_tab(app: Any, parent: Any) -> None:
     """Construct the Live tab onto ``parent`` and wire it to ``app``."""
     app.live_session = None
     app.live_transcriber = None
+    app._live_captions = None
     app.live_lines = []
     app._live_segments = []
     app._live_offset = 0.0
@@ -1046,6 +1048,8 @@ def build_live_tab(app: Any, parent: Any) -> None:
                command=lambda: _save(app)).pack(side="left")
     ttk.Button(actions, text=_("Copy all"),
                command=lambda: _copy(app)).pack(side="left", padx=(8, 0))
+    ttk.Button(actions, text=_("Caption window"),
+               command=lambda: _open_captions(app)).pack(side="left", padx=(8, 0))
     ttk.Button(actions, text=pgettext("button", "Clear"),
                command=lambda: _clear(app)).pack(side="left", padx=(8, 0))
     app.live_source_hint = ttk.Label(actions, foreground=tokens.themed(tokens.TEXT_MUTED))
@@ -1965,6 +1969,12 @@ def _incomplete_note(session: Any) -> str:
 def stop_live_session(app: Any) -> None:
     """Tear the session down on app exit. Safe when nothing is running."""
     app._live_language_check = None
+    captions = getattr(app, "_live_captions", None)
+    if captions is not None:  # the main window is hidden already; stopping can take seconds
+        try:
+            captions.close()
+        except tk.TclError:
+            logger.debug("Could not close the caption window", exc_info=True)
     session = getattr(app, "live_session", None)
     transcriber = getattr(app, "live_transcriber", None)
     startup = getattr(app, "_live_startup", None)
@@ -2239,6 +2249,48 @@ def _append_line(app: Any, text: str) -> None:
             widget.see("end")
     except Exception:  # noqa: BLE001
         logger.debug("Could not append live text", exc_info=True)
+    _refresh_captions(app)
+
+
+# -------------------------------------------------------- caption window
+
+
+def _open_captions(app: Any) -> None:
+    captions = getattr(app, "_live_captions", None)
+    if captions is not None:
+        captions.bring_forward()
+        return
+    # The status line says more than the hint while a session starts, runs or has failed.
+    trace = app.live_status_var.trace_add("write", lambda *_args: _refresh_captions(app))
+
+    def hint() -> str:
+        idle = getattr(app, "live_session", None) is None and str(app.live_start_btn.cget("state")) == "normal"
+        return _("Start listening") if idle else app.live_status_var.get()
+
+    def closed() -> None:
+        app._live_captions = None
+        app.live_status_var.trace_remove("write", trace)
+        from core.config import save_config
+
+        try:
+            save_config(app.app_config)
+        except Exception:  # noqa: BLE001
+            logger.exception("Could not save the caption window's place")
+
+    app._live_captions = CaptionWindow(
+        app.live_text.winfo_toplevel(), app.app_config, read_lines=lambda: app.live_lines, read_hint=hint,
+        read_language=lambda: _selected_language_code(app), on_close=closed,
+    )
+
+
+def _refresh_captions(app: Any) -> None:
+    captions = getattr(app, "_live_captions", None)
+    if captions is None:
+        return
+    try:
+        captions.refresh()
+    except tk.TclError:
+        logger.debug("Could not refresh the caption window", exc_info=True)
 
 
 # --------------------------------------------------------------- actions
@@ -2615,3 +2667,4 @@ def _clear(app: Any) -> None:
         app.live_text.delete("1.0", "end")
     except Exception:  # noqa: BLE001
         logger.debug("Could not clear the live transcript", exc_info=True)
+    _refresh_captions(app)

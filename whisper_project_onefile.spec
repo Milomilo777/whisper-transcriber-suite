@@ -250,6 +250,7 @@ a = Analysis(
         'app.widgets.platform',
         'app.widgets.subtitle_edit',
         'app.widgets.live_tab',
+        'app.widgets.caption_window',
         'app.widgets.smtv_tab',
         'app.widgets.book_panel',
         'app.widgets.chip_cloud',

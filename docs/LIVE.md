@@ -25,6 +25,14 @@ Implemented in `core/live.py` and `core/live_dual.py` (Tk-free engines),
    text at exit in the download folder or the app's data folder. Check
    the log for the file location.
 
+### Caption window
+
+**Caption window** opens a small dark window that stays above other
+programs and shows the last lines in large text, for example while you
+watch a video. Drag it to move it, drag an edge to resize it, and point at
+it for the text size (**A−**, **A+**) and close buttons; Esc closes it after
+a click. Closing it does not stop listening.
+
 ### Recording both sides
 
 Get permission to record the call. Computer sound includes other apps
