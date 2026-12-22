@@ -90,7 +90,7 @@ def capture_pure(mp: pytest.MonkeyPatch) -> States:
         ("off", {}),
         ("remote_no_model", {"ai_enabled": True, "llm_provider": "remote"}),
         ("remote_model", {"ai_enabled": True, "llm_provider": "remote", "llm_remote_model": "m-1"}),
-        ("local", {"ai_enabled": True}),
+        ("local", {"ai_enabled": True, "ai_model_path": "m-2.gguf"}),
     ):
         fake = _llm_self(config)
         tv.TranscriptViewer._refresh_ai_status(fake)
@@ -175,11 +175,11 @@ def _patch_viewer_world(mp: pytest.MonkeyPatch, log: _Log, pending: list[Callabl
     for name in ("askyesno", "askyesnocancel", "showinfo", "showwarning", "showerror"):
         mp.setattr(tv.messagebox, name, box(name))
 
-    def askstring(title: str, prompt: str, **_k: Any) -> str:
+    def ask_text(_parent: Any, title: str, prompt: str, **_k: Any) -> str:
         log.add("askstring", title, prompt)
         return "Narrator"
 
-    mp.setattr(tv.simpledialog, "askstring", askstring)
+    mp.setattr(tv, "ask_text", ask_text)
 
     def askopen(**kw: Any) -> str:
         log.add("askopenfilename", kw.get("title", ""), *[d for d, _p in kw.get("filetypes", [])])

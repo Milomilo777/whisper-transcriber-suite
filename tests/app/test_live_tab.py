@@ -1582,3 +1582,83 @@ def test_permission_refresh_keeps_saved_dual_preference(built, monkeypatch):
             "Microphone" if denied else "Microphone + computer sound"
         )
         assert built.app_config["live_source"] == "dual"
+
+
+# --- the first level: source, language, one button (More options holds the rest) -------------
+
+def test_device_and_model_wait_under_more_options(built):
+    body = str(built.live_more_options.body)
+    assert not built.live_more_options.is_open
+    for widget in (built.live_device_combo, built.live_refresh_btn, built.live_model_btn):
+        assert str(widget).startswith(body)
+    for widget in (built.live_source_combo, built.live_lang_combo, built.live_start_btn):
+        assert not str(widget).startswith(body)
+
+
+def test_start_turns_into_stop_and_back(built, monkeypatch):
+    start, stop = built.live_start_btn, built.live_stop_btn
+    assert str(start.cget("style")) == "Accent.TButton"
+    assert start.winfo_manager() and not stop.winfo_manager()
+    live_tab._set_running(built, True)
+    assert stop.winfo_manager() and not start.winfo_manager()
+    assert stop.instate(["!disabled"])
+    live_tab._set_running(built, False)
+    assert start.winfo_manager() and not stop.winfo_manager()
+
+
+def test_a_double_click_does_not_press_both_buttons(built, monkeypatch):
+    stopped = []
+    monkeypatch.setattr(live_tab, "_stop", lambda _app: stopped.append(True))
+    live_tab._set_running(built, True)
+    built.live_stop_btn.invoke()  # the second click of a double-click on Start listening
+    assert stopped == []
+    built._live_swapped_at -= live_tab._SWAP_GUARD_S
+    built.live_stop_btn.invoke()
+    assert stopped == [True]
+
+
+def test_choosing_a_model_opens_more_options_for_this_session_only(built, monkeypatch):
+    monkeypatch.setattr(built.live_model_menu, "post", lambda *_a: None)
+    live_tab._open_model_menu(built)
+    assert built.live_more_options.is_open
+    assert "live_more_options_open" not in built.app_config
+
+
+def test_a_failed_start_says_what_to_try_and_shows_the_device(built, monkeypatch):
+    shown = []
+    monkeypatch.setattr(live_tab, "show_error", lambda _app, title, text, **_k: shown.append(text))
+    monkeypatch.setattr(live_tab, "_windows_mic_blocked", lambda: False)
+    live_tab._start_failed(built, OSError("no such device"))
+    assert len(shown) == 1 and "Refresh" in shown[0] and "another device" in shown[0]
+    assert built.live_more_options.is_open
+
+
+def test_silence_on_the_computer_is_said_in_words_and_taken_back(built):
+    session = types.SimpleNamespace(
+        mode="loopback", capture_error=lambda: "", input_signal_state=lambda: "ok")
+    built.live_session = session
+    built._live_listening_at = time.monotonic()
+    built.live_status_var.set("Listening…")
+    live_tab._check_health(built)
+    assert built.live_status_var.get() == "Listening…"  # a short pause is not worth a word
+    built._live_listening_at -= live_tab._QUIET_S
+    live_tab._check_health(built)
+    assert "nothing is playing" in built.live_status_var.get()
+    built.live_visualizer.push_frames(b"\x00\x10" * 64, 16000)
+    live_tab._check_health(built)
+    assert built.live_status_var.get() == "Listening…"
+
+
+def test_digital_silence_does_not_count_as_sound(built):
+    built.live_visualizer.push_frames(b"\x00\x00" * 64, 16000)
+    assert built.live_visualizer.last_sound_at == 0.0
+
+
+@pytest.mark.skipif(sys.platform != "win32", reason="the button opens a Windows page")
+def test_the_microphone_page_is_offered_for_a_microphone_only(built):
+    built.live_source_var.set(live_tab._SOURCE_SYSTEM)
+    live_tab._sync_device_state(built)
+    assert not built.live_settings_btn.winfo_manager()
+    built.live_source_var.set(live_tab._SOURCE_MIC)
+    live_tab._sync_device_state(built)
+    assert built.live_settings_btn.winfo_manager() == "pack"

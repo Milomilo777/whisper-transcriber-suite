@@ -58,6 +58,14 @@ def tooltip_colours(theme: str | None = None) -> tuple[str, str]:
         return TOOLTIP_BG, TOOLTIP_FG
     return TOOLTIP_BG_DARK, TOOLTIP_FG_DARK
 
+# ------------------------------------------------------------ Live caption window
+# Dark in both themes, so none of these is in DARK_VARIANTS. On the background the text reads
+# 16.9:1 and the hint 9.2:1.
+CAPTION_BG = "#141414"
+CAPTION_FG = "#f5f5f5"
+CAPTION_HINT = "#b8b8b8"
+CAPTION_BORDER = "#4a4a4a"
+
 # --------------------------------------------------------------- SMTV tab hero
 HERO_TEXT = "#f8fafc"
 HERO_SUB = "#bae6fd"
@@ -188,9 +196,8 @@ TEXT_LINE_GAP = 1
 
 # ------------------------------------------------------------- font families
 # Windows only (see app.theme.script_fonts): elsewhere the platform fonts stay.
-# "ui": the proportional font of the transcript text boxes and, on Windows 10, of the
-# Treeview rows (sv_ttk asks for the Windows 11 font "Segoe UI Variable Text"; Tk then
-# uses Arial). The other keys (from ``script_fonts.font_key``) name the font for file
+# "ui": the proportional font of the transcript text boxes and of sv_ttk's theme fonts
+# ("Segoe UI Variable Text" reverses right-to-left words; Windows 10 lacks it). The other keys (from ``script_fonts.font_key``) name the font for file
 # names and transcript lines that the UI font draws badly: a Sinhala conjunct split,
 # Myanmar marks cut off by the line height, Chinese glyph shapes for Japanese. Indic
 # scripts, Thai, Lao and Khmer have no entry on purpose: Segoe UI's line fits them.

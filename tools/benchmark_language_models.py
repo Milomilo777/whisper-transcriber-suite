@@ -1,4 +1,4 @@
-"""Compare the pending language models on CPU. See docs/evaluations/language-models."""
+"""Compare pinned language models with Whisper on CPU. See docs/evaluations/language-models."""
 from __future__ import annotations
 
 import argparse
@@ -30,6 +30,8 @@ COUNT = 60
 VAD = {"min_silence_duration_ms": 500, "threshold": 0.5, "speech_pad_ms": 400}
 LARGE, TURBO = "large-v3", "large-v3-turbo"
 INCUMBENT = lm.LANGUAGE_MODELS["th"].model
+#: Offered rows and the ones only kept for this comparison, one per language above.
+ROWS = tuple(row for row in (*lm.pinned_models(), *lm.CANDIDATES) if row.language in FOLDERS)
 Clip = tuple[str, Path, str]
 
 
@@ -37,7 +39,7 @@ def models(row: lm.LanguageModel) -> dict[str, dict]:
     slugs = [LARGE, TURBO]
     if row.language == "th":
         slugs.append(INCUMBENT)
-    return {**{s: mm.MODEL_REGISTRY[s] for s in slugs}, row.model: lm.candidate_entry(row)}
+    return {**{s: mm.MODEL_REGISTRY[s] for s in slugs}, row.model: lm.registry_entry(row)}
 
 
 def verify_files(folder: Path, pin: md.ManifestEntry) -> None:
@@ -189,7 +191,7 @@ def measure(backend, lang: str, clips: list[Clip], anchors: list[tuple[float, fl
     # Repeat the same five-clip block twice more. Accuracy always uses pass one.
     sample = clips[:5]
     length = sum(bm.audio_seconds(wav) for _, wav, _ in sample)
-    times = [sum(elapsed[:5])]
+    times: list[float] = [sum(elapsed[:5])]
     for _ in range(2):
         times.append(sum(decode(wav)[1] for _, wav, _ in sample))
     rtf = statistics.median(times) / length
@@ -244,7 +246,7 @@ def run(cache: Path, languages: list[str]) -> None:
         "versions": {p: version(p) for p in ("faster-whisper", "ctranslate2", "av", "numpy")},
         "fleurs": FLEURS_REVISION, "vad": VAD, "seed": bm.SEED,
     })
-    for row in lm.CANDIDATES:
+    for row in ROWS:
         lang = row.language
         if lang not in languages:
             continue

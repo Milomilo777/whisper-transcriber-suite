@@ -38,6 +38,7 @@ from app import i18n, rtl_shaping
 ALLOWED: dict[str, str] = {
     "Download all parts of this series (SMTV)": "the video-site option on the Download tab "
                                                 "(English-only by design)",
+    "oTranscribe": "the name of another program (File menu)",
 }
 # Texts allowed because they are values from core/, names or the person's data, computed at run
 # time by _dynamic_allowed / _allowed_shape. core/ is not translated; the ones a person reads as
@@ -55,6 +56,7 @@ ALLOWED_KINDS = {
     "video-site export": "the video-site team's export label stays English-only",
     "product name": "the window title and About header carry the product name",
     "urls": "a link shows the URL itself",
+    "folders": "Quick start shows the chosen folder's path, the person's own data",
     "audio devices": "the Live tab lists the system's audio devices by number and name",
 }
 
@@ -102,11 +104,13 @@ def _model_short_names() -> set[str]:
 
 
 def _allowed_shape(text: str, rest: str) -> bool:
-    """Allowed by its shape: the product name, a URL, an audio device, a model's short name
+    """Allowed by its shape: the product name, a URL, a folder, an audio device, a model's short name
     followed by translated details (``rest`` is what is left outside the marker)."""
     import re
 
     if text.startswith(("Whisper Transcriber Suite", "https://")):
+        return True
+    if re.match(r"[A-Za-z]:\\\S|/\S", text):  # "C:\\Users\\...\\Downloads", "/home/..."
         return True
     if re.match(r"\d+: \S", text):  # "3: Microphone Array (Realtek ...)"
         return True
@@ -441,7 +445,7 @@ def _unembedded(text: str) -> list[str]:
     for line in text.split("\n"):
         depth = 0
         for ch in line:
-            if ch == RLE_MARK:
+            if ch in (chr(0x202A), RLE_MARK):  # LRE: around a size ("3.5 GB")
                 depth += 1
             elif ch == PDF_MARK:
                 depth -= 1

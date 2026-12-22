@@ -99,7 +99,7 @@ def test_later_playlist_404_keeps_finished_mp3(tmp_path, monkeypatch):
             command = download_service.build_download_command(
                 task, yt_dlp_path=binary, bin_path=str(ffmpeg.parent),
             )
-            command[1:1] = ["--ignore-config", "--no-cache-dir", "--retries", "0"]
+            command[1:1] = ["--no-cache-dir", "--retries", "0"]
             rc, error, *_ = service._run_media_process(task, command)
         finally:
             server.shutdown()

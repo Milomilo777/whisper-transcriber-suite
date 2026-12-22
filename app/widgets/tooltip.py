@@ -166,6 +166,7 @@ def help_icon(parent: tk.Misc, text: TextOrGetter, *, wraplength: int = _WRAP) -
         icon._help_icon_font_ref = icon_font  # type: ignore[attr-defined]
     except tk.TclError:
         pass
+    icon.help_text = text  # type: ignore[attr-defined]  # read by the search in Advanced settings
     try:
         icon.configure(cursor=_CURSOR)
     except tk.TclError:

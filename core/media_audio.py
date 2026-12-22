@@ -10,11 +10,14 @@ import shutil
 import subprocess
 import tempfile
 import wave
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field
-from typing import Literal
+from typing import TYPE_CHECKING, Literal
 
 from .paths import bundled_binary
+
+if TYPE_CHECKING:
+    from .task import TranscriptionTask
 
 
 @dataclass(frozen=True)
@@ -38,6 +41,9 @@ def _number(value: object) -> float | None:
     return number if math.isfinite(number) and number > 0 else None
 
 
+_INVALID_DATA = "Invalid data found when processing input"
+
+
 def _probe(source: str, timeout: float) -> dict:
     result = subprocess.run(
         [bundled_binary("ffprobe"), "-v", "error", "-protocol_whitelist", "file",
@@ -52,13 +58,31 @@ def _probe(source: str, timeout: float) -> dict:
 
 
 def probe_audio_tracks(source: str, *, timeout: float = 5) -> list[AudioTrack]:
-    if not os.path.isfile(source):
-        return []
+    return check_audio(source, timeout=timeout)[1]
+
+
+def check_audio(
+    source: str, *, timeout: float = 5,
+) -> tuple[Literal["ok", "unreadable", "no_audio"], list[AudioTrack]]:
+    """The audio tracks, and whether the file certainly holds nothing to transcribe.
+
+    Only FFprobe's own verdict counts. A probe that could not run or finish (a slow
+    share, a permission, a file in use) is "ok": the decoder reports the real error.
+    """
     try:
-        streams = _probe(source, timeout).get("streams", [])
+        if not os.path.isfile(source):
+            return "ok", []
+        if os.path.getsize(source) == 0:
+            return "unreadable", []
+        streams = _probe(source, timeout).get("streams")
+    except subprocess.CalledProcessError as exc:
+        invalid = exc.returncode > 0 and (exc.stderr or "").rstrip().endswith(_INVALID_DATA)
+        return ("unreadable" if invalid else "ok"), []
     except (OSError, ValueError, subprocess.SubprocessError):
-        return []  # The normal decoder reports unreadable inputs.
-    return [
+        return "ok", []
+    if not streams:
+        return ("no_audio" if streams is not None else "ok"), []
+    return "ok", [
         AudioTrack(
             ordinal, str(stream.get("tags", {}).get("language") or ""),
             str(stream.get("tags", {}).get("title") or ""),
@@ -66,6 +90,12 @@ def probe_audio_tracks(source: str, *, timeout: float = 5) -> list[AudioTrack]:
         )
         for ordinal, stream in enumerate(streams)
     ]
+
+
+def check_added_files(tasks: Iterable[TranscriptionTask]) -> None:
+    """Remember the answer on each task, so the track picker need not probe again."""
+    for task in tasks:
+        task.audio_check = check_audio(task.file_path)
 
 
 def probe_replacement_audio(

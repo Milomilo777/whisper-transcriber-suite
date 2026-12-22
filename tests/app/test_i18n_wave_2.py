@@ -224,10 +224,6 @@ def capture_states(h: _Harness) -> dict[str, list[list[str]]]:
         frame.toggle()
         states[f"header_open:{value}"] = [["header", str(frame.header.cget("text"))]]
         frame.toggle()
-    dlg._toggle_vad_sliders()
-    states["fine_tune_open"] = [["link", str(dlg._vad_tune_link.cget("text"))]]
-    dlg._toggle_vad_sliders()
-
     info = h.new_toplevel(dlg, dlg._show_model_info)
     states["model_info"] = _rows(visible_texts(info))
     info.destroy()
@@ -601,6 +597,7 @@ def _fake_dialog(app: Any, provider_label: str) -> types.SimpleNamespace:
         _gcloud_batch_mode=_V(False), _gcloud_bucket=_V(""), _gcloud_diarization=_V(False),
         _nvidia_model_id=_V(""), _alignment_enabled=_V(False), _hallucination_detect=_V(True),
         _demucs_enabled=_V(False), _denoise_enabled=_V(True), _denoise_level=_V("strong"),
+        _theme=_V("light"), _theme_at_open="light",
         _ai_enabled=_V(True), _llm_provider_display=_V(provider_label),
         _llm_remote_base_url=_V("https://api.openai.com/v1"), _llm_remote_api_key=_V(""),
         _llm_remote_model=_V(""), _auto_chapters_enabled=_V(True), _model_display=_V("Large-v3"),

@@ -21,6 +21,16 @@ def _isolate_model_manifest(tmp_path_factory, monkeypatch):
 
 
 @pytest.fixture(autouse=True)
+def _no_published_language_models(monkeypatch):
+    """Rows a test takes from an online list stay in that test."""
+    from core import language_models
+
+    monkeypatch.setattr(language_models, "_KNOWN_ONLINE", {})
+    monkeypatch.setattr(language_models, "_ONLINE_OFFERS", frozenset())
+    monkeypatch.setattr(language_models, "_WITHDRAWN", frozenset())
+
+
+@pytest.fixture(autouse=True)
 def _default_offline_backend(monkeypatch):
     """Pin core.transcriber's active backend to faster_whisper for tests.
 

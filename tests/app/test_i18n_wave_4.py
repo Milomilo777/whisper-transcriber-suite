@@ -514,13 +514,11 @@ def capture_all(mp: pytest.MonkeyPatch, root: tk.Tk, tmp_path: Path) -> dict[str
 def _expected_for_platform(expected: dict[str, Rows]) -> dict[str, Rows]:
     """Account for Windows microphone settings and the macOS Safari cookies entry."""
     if sys.platform == "win32":
-        source = ".!frame7.!labelframe."
+        source = ".!frame7.!labelframe.!wraprow."
         for state in ("live_built", "live_menu_after"):
             rows = expected[state]
-            refresh = rows.index([source + "!button", "Refresh"])
-            rows[refresh] = [source + "!button2", "Refresh"]
-            device = rows.index([source + "!label2", "Device:"])
-            rows.insert(device, [source + "!button", "Open System Settings"])
+            language = rows.index([source + "!frame2.!label", "Language:"])
+            rows.insert(language, [source + "!frame.!button", "Open System Settings"])
         return expected
     if sys.platform != "darwin":
         return expected
@@ -530,7 +528,7 @@ def _expected_for_platform(expected: dict[str, Rows]) -> dict[str, Rows]:
     for row in expected["download"]:
         path, text = row
         dl_rows.append(list(row))
-        if (path == ".!frame5.!frame.!disclosure.!frame.!frame.!combobox:values"
+        if (path == ".!frame5.!frame.!disclosure.!frame.!frame2.!combobox:values"
                 and text == "(off)"):
             dl_rows.append([path, "safari"])
             safari_inserted += 1

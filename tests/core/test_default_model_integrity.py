@@ -4,11 +4,10 @@ import io
 
 import pytest
 
-from core import llm
 from core.backends import whisper_cpp
 
 
-@pytest.mark.parametrize("provider", [whisper_cpp, llm], ids=["cpp", "gguf"])
+@pytest.mark.parametrize("provider", [whisper_cpp], ids=["cpp"])
 @pytest.mark.parametrize("body", [b"partial", b"different contents"], ids=["short", "wrong-hash"])
 @pytest.mark.parametrize("length", [None, "0", "actual"], ids=["missing-length", "zero-length", "known-length"])
 def test_default_response_must_match_pinned_size_and_digest(tmp_path, monkeypatch, provider, body, length):
@@ -34,7 +33,7 @@ def test_default_response_must_match_pinned_size_and_digest(tmp_path, monkeypatc
     assert not any(p.suffix == ".part" for p in tmp_path.iterdir())
 
 
-@pytest.mark.parametrize("provider", [whisper_cpp, llm], ids=["cpp", "gguf"])
+@pytest.mark.parametrize("provider", [whisper_cpp], ids=["cpp"])
 def test_oversized_default_stream_stops_without_waiting_for_eof(tmp_path, monkeypatch, provider):
     expected = b"verified contents!"
     monkeypatch.setattr(provider, "DEFAULT_MODEL_SIZE_BYTES", len(expected))
@@ -61,7 +60,7 @@ def test_oversized_default_stream_stops_without_waiting_for_eof(tmp_path, monkey
     assert not any(p.suffix == ".part" for p in tmp_path.iterdir())
 
 
-@pytest.mark.parametrize("provider", [whisper_cpp, llm], ids=["cpp", "gguf"])
+@pytest.mark.parametrize("provider", [whisper_cpp], ids=["cpp"])
 @pytest.mark.parametrize("custom", [False, True], ids=["pinned-default", "custom-url"])
 def test_matching_default_or_explicit_custom_stream_can_publish(tmp_path, monkeypatch, provider, custom):
     expected = b"verified contents!"
@@ -87,7 +86,7 @@ def test_matching_default_or_explicit_custom_stream_can_publish(tmp_path, monkey
     assert not any(p.suffix == ".part" for p in tmp_path.iterdir())
 
 
-@pytest.mark.parametrize("provider", [whisper_cpp, llm], ids=["cpp", "gguf"])
+@pytest.mark.parametrize("provider", [whisper_cpp], ids=["cpp"])
 def test_bad_default_response_preserves_a_concurrent_accepted_destination(tmp_path, monkeypatch, provider):
     expected = b"verified contents!"
     dest = tmp_path / "model.bin"

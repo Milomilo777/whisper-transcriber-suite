@@ -103,9 +103,11 @@ def test_dialog_shows_the_picks_and_applies_one(monkeypatch, tmp_path):
 
         class _App:
             app_config: dict = {"whisper_model": "small", "hub_folder": str(tmp_path)}
+            _selected_transcribe_language = staticmethod(lambda: None)
             transcribe_model_var = tk.StringVar(master=root, value=labels["small"])
 
-            def _on_model_selected(self) -> None:
+            def _on_model_selected(self, choice: str = "manual") -> None:
+                assert choice == "advisor"
                 slug = {v: k for k, v in labels.items()}[self.transcribe_model_var.get()]
                 applied.append(slug)
                 self.app_config["whisper_model"] = slug
@@ -119,7 +121,7 @@ def test_dialog_shows_the_picks_and_applies_one(monkeypatch, tmp_path):
             dlg.update()
             time.sleep(0.02)
         cards = dlg.picks_frame.winfo_children()
-        assert [c.cget("text") for c in cards] == ["Fastest", "Most accurate"]
+        assert [c.cget("text") for c in cards] == ["Balanced", "Best"]
         assert "models run on the GPU" in dlg.summary_var.get()
         dlg._use("large-v3")
         assert applied == ["large-v3"]
@@ -142,6 +144,7 @@ def _open_dialog(monkeypatch, tmp_path, status, config):
 
     class _App:
         app_config = {"hub_folder": str(tmp_path), **config}
+        _selected_transcribe_language = staticmethod(lambda: None)
         transcribe_model_var = tk.StringVar(master=root, value="")
 
     dlg = ModelAdvisorDialog(root, _App())  # type: ignore[arg-type]
@@ -160,7 +163,7 @@ def test_dialog_follows_a_cpu_setting_even_with_a_gpu(monkeypatch, tmp_path):
     try:
         assert "models run on the GPU" not in dlg.summary_var.get()
         assert "CPU" in dlg.summary_var.get()
-        assert [c.cget("text") for c in dlg.picks_frame.winfo_children()] == ["Fastest", "Most accurate"]
+        assert [c.cget("text") for c in dlg.picks_frame.winfo_children()] == ["Fast", "Balanced"]
     finally:
         root.destroy()
 

@@ -29,8 +29,10 @@ from __future__ import annotations
 
 import array
 import logging
+import math
 import os
 import stat
+import sys
 import threading
 import time
 import wave
@@ -53,6 +55,12 @@ SAMPLE_RATE = 16_000
 _ABORT_GRACE_S = 0.5
 # A normal read takes about 64 ms. Allow for scheduling and buffered audio.
 _CAPTURE_STALL_S = 2.0
+#: How often the loopback thread asks Windows for the current default output.
+_OUTPUT_PROBE_S = 0.5
+#: A lost output is looked for again this often, about ten seconds in all. Counted
+#: in tries, not by the clock: the computer may sleep in between.
+_REOPEN_WAIT_S = 0.25
+_REOPEN_TRIES = 40
 CHANNELS = 1
 SAMPLE_WIDTH_BYTES = 2  # int16
 
@@ -245,6 +253,29 @@ def _list_mic_devices() -> list[InputDevice]:
         return []
 
 
+def _default_output() -> str | None:
+    """Check the current endpoint independently of PortAudio's cached device list."""
+    if sys.platform != "win32":
+        return None
+    import ctypes as c
+
+    try:
+        message = c.windll.winmm.waveOutMessage
+        device, flags = c.c_uint(), c.c_uint()
+        # Windows SDK mmddk.h: DRVM_MAPPER_PREFERRED_GET, then
+        # DRV_QUERYFUNCTIONINSTANCEID. An unplug can reuse a device number.
+        if message(c.c_void_p(0xffffffff), 0x2015, c.byref(device), c.byref(flags)):
+            return None
+        if device.value == 0xffffffff:
+            return ""
+        endpoint = c.create_unicode_buffer(1024)
+        if message(c.c_void_p(device.value), 0x811, endpoint, c.c_size_t(c.sizeof(endpoint))):
+            return None
+        return endpoint.value
+    except (AttributeError, OSError):
+        return None
+
+
 # ---------------------------------------------------------------- recorder
 
 
@@ -385,8 +416,6 @@ class Recorder:
     #: :meth:`stop` can abort a read that does not return on its own.
     _stream: Any = field(default=None, repr=False)
     last_error: Optional[str] = None
-    #: Optional endpoint check on the loopback thread, including silent polls.
-    check_output: Callable[[], None] | None = field(default=None, repr=False, kw_only=True)
     #: Elapsed time since the last loopback packet, on the capture thread.
     on_idle: Optional[Callable[[float], None]] = field(default=None, repr=False, kw_only=True)
     # Live owns its own lease until the transcript is safe. A standalone
@@ -783,89 +812,145 @@ class Recorder:
                         self._wrote_wave = True
 
     def _loopback_loop(self) -> None:
+        """Record the default output, and whichever output replaces it, into one WAV.
+
+        The WAV keeps the rate of the first device; the sound of a later one is
+        converted. Nothing is inserted for the moment between two devices: the
+        clock of a single recording counts samples, and Dual Live places the
+        next packet by its arrival time.
+        """
+        from .live import RateConverter
+
         wf: _CaptureWave | None = None
         wrote_any_frames = False
+        rate = 0
+        last_packet_at: float | None = None
+        tries = 0
+        lost: Exception | None = None
+
+        def stopped() -> bool:
+            return self._stop_event.is_set() or self.startup_cancel.is_set()
+
         try:
             import pyaudiowpatch as pya  # type: ignore[import-not-found]
-            with pya.PyAudio() as p:
-                try:
-                    info = p.get_default_wasapi_loopback()
-                except OSError:
-                    self.last_error = "No default WASAPI loopback device available."
-                    return
-                device_idx = int(info["index"])
-                # Native rate, in a LOCAL variable — never self.sample_rate.
-                # That field is the caller's ORIGINAL request; mutating it
-                # from the capture thread would silently change what the
-                # next mic/loopback session on a reused Recorder expects
-                # (the documented mono-16kHz contract) to whatever this
-                # session's device happened to negotiate.
-                actual_rate = int(info["defaultSampleRate"])
-                channels = int(info["maxInputChannels"]) or 1
-                if self.startup_cancel.is_set():
-                    return
-                stream = p.open(
-                    format=pya.paInt16,
-                    channels=channels,
-                    rate=actual_rate,
-                    frames_per_buffer=1024,
-                    input=True,
-                    input_device_index=device_idx,
-                )
-                try:
-                    # wave-open (and everything after) is now INSIDE this
-                    # try so the stream is always stopped/closed below,
-                    # even if _open_wave raises (e.g. an unwritable output
-                    # path) before a single frame is captured — it used to
-                    # run before this try started, leaking the WASAPI
-                    # stream handle on that failure.
-                    wf = self._open_wave(actual_rate)
-                    # Silent outputs may deliver no loopback packets. Poll
-                    # the nonblocking availability API so Stop can close the
-                    # stream on this thread without waiting for new playback.
-                    idle_sink = self.on_idle
-                    last_packet_at: float | None = None
-                    while not self._stop_event.is_set() and not self.startup_cancel.is_set():
-                        # Even silent speakers produce regular polls.
-                        self._capture_tick()
-                        if self.check_output is not None:
-                            self.check_output()
-                        available = stream.get_read_available()
-                        if available <= 0:
-                            if idle_sink is not None and last_packet_at is not None:
-                                try:
-                                    idle_sink(time.monotonic() - last_packet_at)
-                                except Exception:  # noqa: BLE001
-                                    logger.exception("Recorder idle sink raised; continuing capture")
-                            self._stop_event.wait(0.01)
-                            continue
-                        if self.startup_cancel.is_set():
-                            break
-                        data = stream.read(min(1024, available), exception_on_overflow=False)
-                        mono = _downmix_to_mono_int16(data, channels)
-                        if not mono:
-                            self._stop_event.wait(0.01)
-                            continue
-                        wf.writeframes(mono)
-                        wrote_any_frames = True
-                        last_packet_at = time.monotonic()
-                        self._emit_frames(mono, actual_rate)
-                finally:
-                    self._capture_tick(finished=True)
-                    # Each guarded independently: if stop_stream() raises
-                    # (e.g. the device vanished), close() must still run
-                    # rather than being skipped — and a stop_stream()
-                    # failure must not mask whatever error stream.read()
-                    # already raised above.
+            while True:
+                if lost is not None:
+                    if tries >= _REOPEN_TRIES:
+                        raise lost
+                    tries += 1
+                    self._stop_event.wait(_REOPEN_WAIT_S)
+                    if stopped():
+                        return
+                # Asked before PortAudio lists the devices: a change during
+                # the opening is then seen by the first check.
+                output = _default_output()
+                # A new instance each time: the list of devices never changes in an open one.
+                with pya.PyAudio() as p:
                     try:
-                        stream.stop_stream()
-                    except Exception:  # noqa: BLE001
-                        logger.exception("Failed to stop loopback stream")
+                        info = p.get_default_wasapi_loopback()
+                    except (OSError, LookupError):
+                        if wf is None:
+                            self.last_error = "No default WASAPI loopback device available."
+                            return
+                        lost = lost or OSError("Default output changed. Start again to use the new device.")
+                        continue
+                    # Native rate, in a LOCAL variable — never self.sample_rate.
+                    # That field is the caller's ORIGINAL request; mutating it
+                    # from the capture thread would silently change what the
+                    # next mic/loopback session on a reused Recorder expects
+                    # (the documented mono-16kHz contract) to whatever this
+                    # session's device happened to negotiate.
+                    actual_rate = int(info["defaultSampleRate"])
+                    channels = int(info["maxInputChannels"]) or 1
+                    if stopped():
+                        return
                     try:
-                        stream.close()
-                    except Exception:  # noqa: BLE001
-                        _uncertain_stream.set()
-                        logger.exception("Failed to close loopback stream")
+                        stream = p.open(
+                            format=pya.paInt16,
+                            channels=channels,
+                            rate=actual_rate,
+                            frames_per_buffer=1024,
+                            input=True,
+                            input_device_index=int(info["index"]),
+                        )
+                    except OSError as error:
+                        if wf is None:
+                            raise
+                        lost = lost or error
+                        continue
+                    following = False
+                    try:
+                        # wave-open (and everything after) is INSIDE this
+                        # try so the stream is always stopped/closed below,
+                        # even if _open_wave raises (e.g. an unwritable output
+                        # path) before a single frame is captured.
+                        if wf is None:
+                            wf, rate = self._open_wave(actual_rate), actual_rate
+                        else:
+                            logger.info("Loopback recording goes on with %s", info.get("name"))
+                        converter = RateConverter(actual_rate, rate)
+                        probed_at = time.monotonic()
+                        # Silent outputs may deliver no loopback packets. Poll
+                        # the nonblocking availability API so Stop can close the
+                        # stream on this thread without waiting for new playback.
+                        while not stopped():
+                            # Even silent speakers produce regular polls.
+                            self._capture_tick()
+                            now = time.monotonic()
+                            if output is not None and now - probed_at >= _OUTPUT_PROBE_S:
+                                probed_at = now
+                                current = _default_output()
+                                if current is not None and current != output:
+                                    lost, tries, following = None, 0, True
+                                    break
+                            try:
+                                available = stream.get_read_available()
+                                if available < 0:
+                                    # PyAudio returns PortAudio's error code here.
+                                    raise OSError(f"The sound output stopped ({available}).")
+                                if available and not self.startup_cancel.is_set():
+                                    data = stream.read(min(1024, available), exception_on_overflow=False)
+                                else:
+                                    data = b""
+                            except OSError as error:
+                                # Unplugged, asleep, or switched to another format.
+                                logger.warning("Loopback stream lost: %s", error)
+                                lost, following = error, True
+                                break
+                            mono = _downmix_to_mono_int16(data, channels)
+                            if not mono:
+                                if not available and self.on_idle is not None and last_packet_at is not None:
+                                    try:
+                                        self.on_idle(time.monotonic() - last_packet_at)
+                                    except Exception:  # noqa: BLE001
+                                        logger.exception("Recorder idle sink raised; continuing capture")
+                                self._stop_event.wait(0.01)
+                                continue
+                            lost, tries = None, 0
+                            last_packet_at = time.monotonic()
+                            mono = converter.convert(mono)
+                            if mono:
+                                wf.writeframes(mono)
+                                wrote_any_frames = True
+                                self._emit_frames(mono, rate)
+                    finally:
+                        # Between two devices the clock runs on: a long search is a gap.
+                        self._capture_tick(finished=not following)
+                        # Each guarded independently: if stop_stream() raises
+                        # (e.g. the device vanished), close() must still run
+                        # rather than being skipped — and a stop_stream()
+                        # failure must not mask whatever error was already raised.
+                        try:
+                            stream.stop_stream()
+                        except Exception:  # noqa: BLE001
+                            logger.exception("Failed to stop loopback stream")
+                        try:
+                            stream.close()
+                        except Exception:  # noqa: BLE001
+                            _uncertain_stream.set()
+                            logger.exception("Failed to close loopback stream")
+                    if not following:
+                        return
         except Exception as e:  # noqa: BLE001
             self.last_error = str(e)
             logger.exception("Loopback recording failed: %s", e)
@@ -918,8 +1003,21 @@ def _device_default_rate(sd: Any, device_index: Optional[int]) -> int:
         return 0
 
 
+#: Windows orders surround channels: front left, front right, front centre, then subwoofer and
+#: surrounds. The usual film downmix (ITU-R BS.775) folded to mono, where dialogue in the centre
+#: alone keeps most of its level. The subwoofer keeps a share too: a virtual cable or an audio
+#: interface with many channels has ordinary sound there.
+_FRONT, _CENTRE, _SURROUND = 0.5, 0.7071, 0.3536
+#: Fraction of full scale above which a surround sum is compressed instead of clipped.
+_KNEE = 0.7
+
+
+def _surround_weights(channels: int) -> list[float]:
+    return [_FRONT, _FRONT, _CENTRE, *[_SURROUND] * (channels - 3)]
+
+
 def _downmix_to_mono_int16(data: bytes, channels: int) -> bytes:
-    """Average ``channels`` int16 samples per frame to mono.
+    """Mix ``channels`` int16 samples per frame to mono: stereo is averaged, surround weighted.
 
     Inputs from WASAPI loopback are typically stereo; the rest of the
     transcribe pipeline expects mono. We do the downmix here in pure
@@ -935,6 +1033,12 @@ def _downmix_to_mono_int16(data: bytes, channels: int) -> bytes:
             # Trim trailing partial frame so reshape is safe.
             arr = arr[: (arr.size // channels) * channels]
         frames = arr.reshape(-1, channels)
+        if channels > 2:
+            mixed = frames @ np.array(_surround_weights(channels)) / 32768
+            size = np.abs(mixed)
+            over = np.maximum(size - _KNEE, 0) / (1 - _KNEE)
+            size = np.minimum(size, _KNEE) + (1 - _KNEE) * over / (1 + over)
+            return (np.copysign(size, mixed) * 32768).astype(np.int16).tobytes()
         mono = frames.mean(axis=1).astype(np.int16)
         return mono.tobytes()
     except Exception as e:  # noqa: BLE001
@@ -950,7 +1054,22 @@ def _downmix_to_mono_int16(data: bytes, channels: int) -> bytes:
         # dropping a partial frame. Speech can be isolated on any channel.
         sample_bytes = SAMPLE_WIDTH_BYTES * channels
         samples = array.array("h", data[:len(data) // sample_bytes * sample_bytes])
+        if channels > 2:
+            weights = _surround_weights(channels)
+            return array.array("h", (
+                int(_limited(sum(s * w for s, w in zip(samples[i:i + channels], weights)) / 32768) * 32768)
+                for i in range(0, len(samples), channels)
+            )).tobytes()
         return array.array("h", (
             int(sum(samples[i:i + channels]) / channels)
             for i in range(0, len(samples), channels)
         )).tobytes()
+
+
+def _limited(value: float) -> float:
+    """``value`` (1.0 = full scale) unchanged up to the knee, then bent to stay below 1."""
+    size = abs(value)
+    if size <= _KNEE:
+        return value
+    over = (size - _KNEE) / (1 - _KNEE)
+    return math.copysign(_KNEE + (1 - _KNEE) * over / (1 + over), value)

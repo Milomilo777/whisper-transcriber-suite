@@ -775,7 +775,7 @@ class _FakeResp:
         self._chunks = list(chunks)
         self.headers = {} if content_length is None else {"Content-Length": str(content_length)}
 
-    def read(self, _n):  # noqa: ANN001
+    def read1(self, _n):  # noqa: ANN001
         return self._chunks.pop(0) if self._chunks else b""
 
     def __enter__(self):

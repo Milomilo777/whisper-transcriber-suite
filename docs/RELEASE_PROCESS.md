@@ -175,8 +175,8 @@ For the direct Windows installer and Portable ZIP, test separately.
 2. **Install** — run the installer with its default location. For Portable,
    extract the ZIP into a fresh folder and launch from there.
 3. **First launch** — complete Quick start with default storage on one run.
-   On another fresh profile, skip Quick start and choose a custom model folder
-   outside the installation when prompted.
+   On another fresh profile, choose a drive for models under **Change...** in
+   Quick start, outside the installation.
 4. **Transcribe** — drop a short file on the Transcribe tab. Confirm all
    selected formats (SRT, JSON and TXT by default on a new profile) appear in
    the chosen output location. Open the JSON viewer and check the segments.
@@ -305,7 +305,9 @@ line number inside the `.iss`.
 ### "First-launch hub dialog doesn't appear"
 
 Quick start can set the model folder directly. To exercise the separate
-dialog, use a fresh test account and skip Quick start with no saved hub.
+dialog, use a fresh test account, skip Quick start with no saved hub, and make
+the default model folder read-only: the dialog appears only when that folder
+cannot be written or is too small for the model.
 
 ### "Uninstall doesn't prompt to delete the hub"
 

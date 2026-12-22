@@ -276,7 +276,7 @@ def test_viewer_rename_speaker_globally(tmp_path):
         try:
             from app.dialogs import transcript_viewer as tv_mod
             # simpledialog blocks on a modal — stub the input.
-            tv_mod.simpledialog.askstring = lambda *a, **kw: "Alice"  # type: ignore[attr-defined]
+            tv_mod.ask_text = lambda *a, **kw: "Alice"  # type: ignore[attr-defined]
             tv_mod.messagebox.showinfo = lambda *a, **kw: None  # type: ignore[attr-defined]
             viewer._rename_speaker("Speaker 00")
             assert viewer.segments[0]["speaker"] == "Alice"
@@ -542,8 +542,8 @@ def test_speaker_rename_rejects_empty_input(tmp_path):
         viewer.withdraw()
         try:
             from app.dialogs import transcript_viewer as tv_mod
-            # askstring returns " " (whitespace) — viewer must noop.
-            tv_mod.simpledialog.askstring = lambda *a, **kw: "   "  # type: ignore[attr-defined]
+            # ask_text returns " " (whitespace) — viewer must noop.
+            tv_mod.ask_text = lambda *a, **kw: "   "  # type: ignore[attr-defined]
             viewer._rename_speaker("Speaker 00")
             assert viewer.segments[0]["speaker"] == "Speaker 00"
             assert viewer._dirty is False

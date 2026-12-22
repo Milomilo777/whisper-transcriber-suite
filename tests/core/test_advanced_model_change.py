@@ -13,6 +13,8 @@ from __future__ import annotations
 import types
 from typing import Any
 
+import pytest
+
 
 class _V:
     """Minimal stand-in for a Tk *Var: .get() returns a fixed value."""
@@ -74,6 +76,8 @@ def _advanced_fake(app, *, chosen_label, slug_map):
         _watched_folder=_V(""),
         _watched_folder_enabled=_V(False),
         _teardown_mousewheel=lambda: None,
+        _model_downloaded=lambda _slug: False,
+        _theme=_V("light"), _theme_at_open="light",
         destroy=lambda: None,
     )
 
@@ -109,6 +113,23 @@ def test_model_change_stops_worker(monkeypatch: Any) -> None:
 
     assert cfg["whisper_model"] == "medium"
     assert stop_calls["count"] == 1, "changing the model must stop the live worker"
+
+
+@pytest.mark.parametrize("downloaded", [True, False])
+def test_the_log_announces_a_download_only_when_one_is_needed(monkeypatch: Any, downloaded: bool) -> None:
+    from app.dialogs import advanced as adv
+
+    monkeypatch.setattr(adv, "save_config", lambda _cfg: None)
+    monkeypatch.setattr(adv, "catalog_resolve_entry", lambda _cfg, slug: {"name": slug, "hf_repo": "r"})
+    app, _calls = _fake_app({"whisper_model": "large-v3", "transcribe_backend": "faster_whisper"})
+    lines: list[str] = []
+    app.log = lines.append
+    dlg = _advanced_fake(app, chosen_label="Medium", slug_map={"Medium": "medium"})
+    dlg._model_downloaded = lambda _slug: downloaded
+
+    adv.AdvancedDialog._save_and_close(dlg)  # type: ignore[arg-type]
+
+    assert ["will download" in line for line in lines] == [not downloaded]
 
 
 def test_same_model_does_not_stop_worker(monkeypatch: Any) -> None:

@@ -73,9 +73,11 @@ def _apply_done_metadata(task: Any, event: dict[str, Any]) -> None:
 
 
 def _finished_note(task: Any) -> str:
+    missing = getattr(task, "missing_parts", 0)
+    gaps = f" The downloaded recording lacks {missing} part(s)." if missing else ""
     if getattr(task, "no_speech", False):
-        return NO_SPEECH_NOTE
-    note = str(getattr(task, "recovery_note", "") or "")
+        return NO_SPEECH_NOTE + gaps
+    note = (str(getattr(task, "recovery_note", "") or "") + gaps).strip()
     if getattr(task, "speaker_labels_failed", False) or getattr(task, "speaker_labels_missing", False):
         return (note + " Transcript saved without speaker labels.").strip()
     return note
@@ -283,6 +285,8 @@ def prepare_smaller_model_retry_task(
     new_task = TranscriptionTask(failed_task.file_path)
     apply_run_options(new_task, task_run_options(failed_task))
     new_task.language = failed_task.language
+    new_task.missing_parts = getattr(failed_task, "missing_parts", 0)
+    new_task.download_id = getattr(failed_task, "download_id", 0)
     new_task.whisper_task = failed_task.whisper_task
     new_task.open_when_done = failed_task.open_when_done
     new_task.output_formats = list(failed_task.output_formats) if failed_task.output_formats else None
@@ -294,6 +298,15 @@ def prepare_smaller_model_retry_task(
     new_task.retry_checkpoint_owner = failed_task.run_id
     task_settings.inherit(new_task, failed_task)
     return new_task
+
+
+def _retire_download_request(app: Any, download_id: int) -> None:
+    db = getattr(app, "history", None)
+    if download_id and db is not None and hasattr(db, "set_transcript_pending"):
+        try:
+            db.set_transcript_pending(download_id, False)
+        except Exception:
+            logger.exception("Could not retire the download request")
 
 
 def _user_cancelled(task: Any) -> bool:
@@ -1302,6 +1315,7 @@ class TranscriptionService:
         # What this process is about to load, for labels: the config can change
         # while the worker lives on.
         worker.update(self._engine_snapshot())
+        worker["spawn_model_choice"] = str(app.app_config.get("model_choice") or "")
         app.model_loading = True
         worker["ready"] = False
         worker["task"] = None
@@ -1533,6 +1547,16 @@ class TranscriptionService:
             if worker.pop("restart_ticket", None) is not None and worker.get("process") is None:
                 self.retire_worker(worker)
         workers = self.active_workers() + list(self._retiring)
+        wanted = self._engine_snapshot()
+        for worker in workers:
+            task = worker.get("task")
+            if task is None or getattr(task, "status", None) in ("finished", "cancelled", "error"):
+                continue
+            task._telemetry_stop_reason = (
+                "app_closed" if cancel_running
+                else "model_changed" if any(key in worker and worker[key] != value for key, value in wanted.items())
+                else "other"
+            )
         if cancel_running:
             self._stop_workers(workers, cancel_running=True)
         else:
@@ -1696,12 +1720,14 @@ class TranscriptionService:
             elif kind == "worker_exit":
                 waiting.discard(wid)
         settled = 0
-        for wid, (_worker, task) in by_worker.items():
+        reported = False
+        for wid, (worker, task) in by_worker.items():
             event = done.get(wid, {})
             try:
                 if self._settle_one_done(history, task, event):
                     settled += 1
-                elif getattr(task, "status", None) == "cancelled":
+                    continue
+                if getattr(task, "status", None) == "cancelled":
                     outputs = event.get("outputs")
                     if not isinstance(outputs, list):
                         outputs = getattr(task, "output_paths", None) or []
@@ -1712,10 +1738,33 @@ class TranscriptionService:
                     history.record_interrupted_outputs(
                         int(task.history_id), [p for p in event["outputs"] if isinstance(p, str)],
                     )
+                reported |= self._report_exit_cancel(worker, task, event)
             except Exception:  # noqa: BLE001 - the exit must go on
                 logger.exception("Could not record the finished job %r on exit",
                                  getattr(task, "file_path", "?"))
+        if reported:
+            from core import stats as _stats
+
+            _stats.wait_for_posts(self.EXIT_STATS_WAIT_S)
         return settled
+
+    #: How long an app exit waits for the usage-statistics rows of the jobs it stopped.
+    EXIT_STATS_WAIT_S: float = 2.0
+
+    def _report_exit_cancel(self, worker: dict[str, Any], task: Any, event: dict[str, Any]) -> bool:
+        """Send the ``cancelled`` usage row of a job this exit stopped; True when one was started."""
+        status = getattr(task, "status", None)
+        run_key = getattr(task, "start_time", None)
+        if status in ("finished", "error") or getattr(task, "_failure_stats_posted_for", object()) == run_key:
+            return False
+        from core.failure_clue import outcome_clue
+
+        task._failure_stats_posted_for = run_key
+        if event.get("event") == "done":
+            task.failure_clue = outcome_clue(event)
+        if status != "cancelled":  # the exit stopped it, not the person's own Cancel
+            task.recovery_note = APP_STOP_NOTE
+        return self._post_usage_stats(task, 0, 0.0, worker, status="cancelled")
 
     def _salvage_error_with_outputs(
         self, worker: dict[str, Any], failed: Any, event: dict[str, Any], message: Any
@@ -2523,13 +2572,25 @@ class TranscriptionService:
                                 fail(False)
                         if needs_setup and not app.model_setup_running and not getattr(app, "_model_setup_scheduled", False):
                             app._model_setup_scheduled = True
-                            app.log("Existing model failed to load. Starting required download.")
+                            app.log("The speech model could not be loaded; it may need to be downloaded.")
                             # Defer so the loading modal is fully torn down (its
                             # cancel() runs on the next main-thread drain) before the
                             # download modal opens — no stacked modals.
                             def setup() -> None:
-                                app._model_setup_scheduled = False
-                                app.ensure_model_with_modal(mandatory=True)
+                                # The question first, as on the Transcribe tab: this download can
+                                # be 3 GB. The flag stays set while it is open, so another failed
+                                # worker opens no second one and new requests wait for the answer.
+                                try:
+                                    agreed = getattr(app, "model_ready", False) or app._ask_model_download()
+                                finally:
+                                    app._model_setup_scheduled = False
+                                if getattr(app, "_closing", False):
+                                    return
+                                if agreed:
+                                    app.ensure_model_with_modal(mandatory=True)
+                                else:
+                                    app.log("Transcription cancelled: the Whisper model is required.")
+                                    app._settle_model_requests(False)
 
                             app.after(0, setup)
                 elif event_type == "started":
@@ -2611,8 +2672,8 @@ class TranscriptionService:
                             if (partial or event.get("cancelled") is True or old_stop_ack) and not _user_cancelled(worker["task"]):
                                 _mark_stopped_by_app(worker["task"])
                             try:
-                                from core.failure_clue import sanitise_clue
-                                worker["task"].failure_clue = sanitise_clue(event, status="finished")
+                                from core.failure_clue import outcome_clue
+                                worker["task"].failure_clue = outcome_clue(event)
                             except Exception:  # noqa: BLE001
                                 logger.debug("Could not remember recovery", exc_info=True)
                             self.finish_task(worker, keep_status=partial)
@@ -3177,6 +3238,7 @@ class TranscriptionService:
                 t.resume_legacy_digest = ""
                 t.failure_diag = None
                 t._telemetry_recovery = "none"
+                t._telemetry_stop_reason = "other"
             except Exception:  # noqa: BLE001 - unusual task objects must still dispatch
                 logger.debug("Could not reset failure clue", exc_info=True)
             t.start_time = _time.time()
@@ -3654,6 +3716,10 @@ class TranscriptionService:
                 self.app.show_last_result(task)
             except Exception:  # noqa: BLE001 - the files are saved already
                 logger.exception("Could not show the last-result card")
+            try:
+                self.app.note_finished_language(task)
+            except Exception:  # noqa: BLE001 - only an offer; the files are saved already
+                logger.exception("Could not offer a model for the detected language")
             if getattr(task, "open_when_done", False):
                 try:
                     self.app.open_sample_result(task, automatic=True)
@@ -3692,6 +3758,10 @@ class TranscriptionService:
         # terminal now (finished / error / cancelled) — restore that row to
         # "finished" (the download itself succeeded) and unlink.
         dl = getattr(task, "source_download", None)
+        if (dl is None and newly_finished and getattr(task, "download_id", 0)
+                and any(p and os.path.isfile(str(p)) for p in getattr(task, "output_paths", None) or [])):
+            # The row is gone from the list, but the next launch would offer its request again.
+            _retire_download_request(app, task.download_id)
         # Only restore a row still showing "transcribing" — never clobber a
         # download the user cancelled/removed while it was transcribing.
         if dl is not None and getattr(dl, "status", None) == "transcribing":
@@ -3719,12 +3789,7 @@ class TranscriptionService:
             else:
                 if newly_finished and getattr(dl, "transcript_paths", None):
                     dl.transcript_error = ""
-                    db = getattr(app, "history", None)
-                    if getattr(dl, "history_id", 0) and db is not None and hasattr(db, "set_transcript_pending"):
-                        try:
-                            db.set_transcript_pending(dl.history_id, False)
-                        except Exception:
-                            logger.exception("Could not retire the download request")
+                    _retire_download_request(app, getattr(dl, "history_id", 0))
                 else:
                     dl.transcript_error = "cancelled" if terminal_status == "cancelled" else "error"
                 dl.status = "finished"
@@ -3948,8 +4013,8 @@ class TranscriptionService:
         self, task: Any, word_count: int, audio_duration: float,
         worker: dict[str, Any] | None = None,
         status: str | None = None,
-    ) -> None:
-        """Fire the usage-stats POST (best-effort, off-thread).
+    ) -> bool:
+        """Fire the usage-stats POST (best-effort, off-thread); True when one was started.
 
         ``status`` is the terminal status to report ("finished", "error" or
         "cancelled"); it defaults to the task's own status.
@@ -3997,6 +4062,15 @@ class TranscriptionService:
             context.update(observed)
             if getattr(task, "source_download", None) is not None:
                 context["input_kind"] = "download"  # The association exists only in the parent.
+            if worker is not None and "spawn_backend" in worker:
+                context["model_choice"] = str(worker.get("spawn_model_choice") or "")
+            else:
+                context["model_choice"] = str(app.app_config.get("model_choice") or "")
+            if terminal == "cancelled":
+                context["cancel_reason"] = (
+                    getattr(task, "_telemetry_stop_reason", "other")
+                    if getattr(task, "recovery_note", "") == APP_STOP_NOTE else "user"
+                )
             payload = _stats.build_stats_payload(
                 model=model,
                 language=_reported_language(task),
@@ -4007,6 +4081,7 @@ class TranscriptionService:
                 install_id=_stats.install_id_for(app.app_config),
                 failure_clue={"device": (worker or {}).get("device") or "unknown", **context},
             )
-            _stats.post_stats_async(app.app_config, payload)
+            return _stats.post_stats_async(app.app_config, payload)
         except Exception as e:  # noqa: BLE001
             logger.debug("usage stats wiring skipped: %s", e)
+            return False

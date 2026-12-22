@@ -16,18 +16,22 @@ from tkinter import ttk
 from typing import TYPE_CHECKING, Any
 
 from app.dpi import place_over, px
+from app import i18n
 from app.i18n import N_, _, pgettext, translate
-from app.model_text import localize_size_text
+from app.model_text import localize_model_label, localize_size_text
 from app.theme import tokens
 from core import hardware as _hw
 from core import distribution, offline
+from core.accuracy import BALANCED_MODEL
+from core.language_models import normalize
 
 if TYPE_CHECKING:
     from app.app import App
 
 logger = logging.getLogger(__name__)
 
-_TITLES = {"fastest": N_("Fastest"), "accurate": N_("Most accurate")}
+# The names of the Transcribe tab's Accuracy choice: Large v3 Turbo is "Balanced" there.
+_TITLES = {"fastest": N_("Fast"), "accurate": N_("Best")}
 
 
 def advisor_summary(
@@ -74,7 +78,9 @@ def advisor_summary(
     return _("No usable NVIDIA GPU, so models run on {cpu}.", cpu=cpu)
 
 
-def _run_advisor_check(config: dict[str, Any], result: dict[str, Any]) -> None:
+def _run_advisor_check(
+    config: dict[str, Any], result: dict[str, Any], language: str | None = None,
+) -> None:
     """Run the blocking hardware check off the Tk thread, holding no Tk objects."""
     try:
         status = _hw.CudaStatus(False, False) if distribution.is_store_build() else _hw.isolated_cuda_status()
@@ -84,7 +90,7 @@ def _run_advisor_check(config: dict[str, Any], result: dict[str, Any]) -> None:
         result["done"] = (
             status,
             _hw.recommend_models(
-                status, ram_gb=ram_gb, cpu_cores=cores, force_cpu=force_cpu,
+                status, ram_gb=ram_gb, cpu_cores=cores, force_cpu=force_cpu, language=language,
             ),
             ram_gb,
             cores,
@@ -120,7 +126,7 @@ class ModelAdvisorDialog(tk.Toplevel):
 
         self._thread = threading.Thread(
             target=_run_advisor_check,
-            args=(dict(app.app_config), self._result),
+            args=(dict(app.app_config), self._result, normalize(app._selected_transcribe_language())),
             daemon=True,
         )
         self._thread.start()
@@ -141,6 +147,7 @@ class ModelAdvisorDialog(tk.Toplevel):
             self.after(100, self._poll)
             return
         status, picks, ram_gb, cores, force_cpu = self._result["done"]
+        self.app._accuracy_gpu = _hw.runs_on_gpu("large-v3", status)
         self._show(status, picks, ram_gb, cores, force_cpu)
 
     # ---------- result ----------------------------------------------------
@@ -167,6 +174,7 @@ class ModelAdvisorDialog(tk.Toplevel):
         cfg = self.app.app_config
         labels = dict(catalog_models(cfg))
         current = str(cfg.get("whisper_model") or DEFAULT_MODEL_SLUG)
+        english = i18n.current_language() == "en"
         shown = 0
         for pick in picks:
             if pick.slug not in labels:
@@ -174,15 +182,17 @@ class ModelAdvisorDialog(tk.Toplevel):
             if len(picks) == 1:
                 title = _("Recommended")
             else:
-                title = translate(_TITLES[pick.kind]) if pick.kind in _TITLES else pick.kind
+                title = _("Balanced") if pick.slug == BALANCED_MODEL else translate(_TITLES[pick.kind])
             card = ttk.LabelFrame(self.picks_frame, text=title, padding=10)
             card.pack(fill="x", pady=(0, 8))
             ttk.Label(
-                card, text=labels[pick.slug], font=("TkDefaultFont", 10, "bold"),
+                card, text=localize_model_label(cfg, pick.slug, labels[pick.slug]),
+                font=("TkDefaultFont", 10, "bold"),
             ).pack(anchor="w")
-            ttk.Label(card, text=pick.reason, wraplength=px(500), justify="left").pack(
-                anchor="w", pady=(2, 4),
-            )
+            if english:  # core.hardware words its reasons in English only
+                ttk.Label(card, text=pick.reason, wraplength=px(500), justify="left").pack(
+                    anchor="w", pady=(2, 4),
+                )
             shown += 1
             if model_downloaded(cfg, pick.slug):
                 note = _("Already downloaded.")
@@ -222,7 +232,7 @@ class ModelAdvisorDialog(tk.Toplevel):
         if not label or var is None:
             return
         var.set(label)
-        self.app._on_model_selected()
+        self.app._on_model_selected(choice="advisor")
         if str(self.app.app_config.get("whisper_model") or "") == slug:
             self.destroy()  # applied (a declined "stop the running job?" keeps it open)
 

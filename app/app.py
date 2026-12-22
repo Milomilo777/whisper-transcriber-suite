@@ -10,6 +10,7 @@ import sys
 import threading
 import time
 import tkinter as tk
+from dataclasses import replace
 from datetime import date
 from pathlib import Path
 from queue import Empty, Full, Queue
@@ -57,6 +58,7 @@ from app.services.integrations_service import IntegrationsService
 from app.services.transcription_service import (
     HEADLESS_LOAD_CAP_S,
     TranscriptionService,
+    failure_reason,
     output_formats_for,
 )
 from app.dialogs.statistics import show_statistics as _show_stats
@@ -85,6 +87,7 @@ from app.widgets.tray import TrayController
 from app.widgets.update_bar import FirstFileBar
 from core import __version__ as _APP_VERSION
 from core import distribution, offline, subtitle_edit, task_settings
+from core import hardware as _hw
 from app.theme import (
     mac_appearance, script_fonts, system_appearance, theme_colours, tokens, win_chrome, win_taskbar,
 )
@@ -416,6 +419,52 @@ def _queue_approved(app: App, task: TranscriptionTask) -> None:
     """Remember the loader approved before a waiting task can change hands."""
     task.queue_selection = task_settings.model_selection(_inst_attr(app, "app_config", {}) or {})
     app.queue.append(task)
+    _attach_download_row(app, task)
+
+
+def _attach_download_row(app: App, task: TranscriptionTask) -> None:
+    """Give a resumed or repeated transcription back to the download row that waits for it."""
+    row_id = getattr(task, "download_id", 0)
+    if not row_id or getattr(task, "source_download", None) is not None:
+        return
+    row = next((r for r in _inst_attr(app, "download_queue", None) or ()
+                if getattr(r, "history_id", 0) == row_id), None)
+    if (row is None or row.status != "finished" or not getattr(row, "transcript_error", "")
+            or not _same_file(getattr(row, "saved_path", None) or "", task.file_path)):
+        return
+    row.transcript_error = ""
+    row.status = "transcribing"
+    row.end_time = None
+    row.transcription_task = task
+    task.source_download = row
+    app.refresh_download_queue()
+
+
+def _set_aside_silent_files(app: App, tasks: list[TranscriptionTask]) -> list[TranscriptionTask]:
+    """Show the files with nothing to transcribe as failed rows; return the other tasks.
+
+    Runs before the model is loaded or downloaded, which used to come before the same news.
+    """
+    failed = [t for t in tasks if t.audio_check is not None and t.audio_check[0] != "ok"]
+    if not failed:
+        return tasks
+    for task in failed:
+        name = os.path.basename(task.file_path)
+        task.status = "error"
+        task.end_time = time.time()
+        task.error_reason = (
+            _("{name} could not be read as audio or video.", name=name)
+            if task.audio_check is not None and task.audio_check[0] == "unreadable" else
+            failure_reason(task.file_path, f"{name} has no audio track, so there is nothing to transcribe."))
+        app.queue.append(task)
+        app.log(task.error_reason)
+    app.nb.select(app.t2)
+    app.refresh()
+    iids = _iids_for_tasks(_inst_attr(app, "row_map") or {}, failed)
+    if iids:
+        app.tree.selection_set(iids[:1])  # the line under the list says why
+        app.tree.see(iids[0])
+    return [t for t in tasks if t.status != "error"]
 
 
 def _confirm_task_model(app: App, task: TranscriptionTask) -> bool:
@@ -959,8 +1008,9 @@ def build_about_sections() -> list[AboutSection]:
             ]),
         ]
     return [
-        (_("What's new in this version"), [
-            (_("Highlights"), [
+        # No "what's new" list here: it went stale; the releases link shows the real one.
+        (_("Highlights"), [
+            ("", [
                 _("Make a subtitled video: burn the subtitles into a copy of "
                 "the video, with progress and a Stop button"),
                 _("Translate speech straight to English, and share a "
@@ -986,7 +1036,6 @@ def build_about_sections() -> list[AboutSection]:
                 _("Default: {model}", model=_("Whisper Large v3 Turbo (~5× faster, ~1.6 GB)")),
                 _("{model} model: {size} download on first use", model="Whisper Large v3", size="~3 GB"),
                 _("Distil Large v3.5 (fastest English-only, ~1.5 GB)"),
-                _("Picker lives in the Advanced dialog"),
             ]),
             (_("Backends (pluggable)"), [
                 _("Local Whisper via faster-whisper — the default, runs "
@@ -996,7 +1045,6 @@ def build_about_sections() -> list[AboutSection]:
                 "kinder to weak CPUs"),
                 _("NVIDIA Parakeet TDT v3 via transformers — optional, "
                 "local, multilingual"),
-                _("Switch in the Advanced dialog under Backend"),
             ]),
             (_("Cloud transcription (optional, uploads your audio)"), [
                 _("Off by default. These send your audio to Google, so they "
@@ -1012,7 +1060,7 @@ def build_about_sections() -> list[AboutSection]:
                 "files. New accounts get 60 free minutes a month plus a "
                 "$300 / 90-day credit."),
                 _("It needs a service-account JSON file — set it under "
-                "Advanced › Backend, where a \"How do I get this file?\" "
+                "Advanced › Model & engine, where a \"How do I get this file?\" "
                 "button walks you through it step by step."),
                 _("Batch mode (Cloud Speech-to-Text): about 75% cheaper "
                 "(~$0.004/minute vs ~$0.016/minute standard) but slower — "
@@ -1022,7 +1070,6 @@ def build_about_sections() -> list[AboutSection]:
             ]),
             (_("Hardware"), [
                 _("Autodetect at first launch (CUDA / NPU / DirectML / CPU)"),
-                _("Choice persisted in hardware.json"),
                 _("Manual override in the Advanced dialog"),
             ]),
             (_("Quality controls"), [
@@ -1051,11 +1098,6 @@ def build_about_sections() -> list[AboutSection]:
                 _("InqScribe import/export (.inqscr / [hh:mm:ss.ff])"),
                 _("Express Scribe export (.txt / [hh:mm:ss]) — export only"),
             ]),
-            (_("Templating"), [
-                _("output_filename_template config key with tokens "
-                "{base} {ext} {lang} {date} {speaker_count}"),
-                _("Sibling subdirectories created on the fly"),
-            ]),
         ]),
         (_("Post-processing"), [
             (_("Per-file extras"), [
@@ -1065,7 +1107,7 @@ def build_about_sections() -> list[AboutSection]:
                 "in the viewer (red rows)"),
             ]),
             (_("Optional local LLM"), [
-                _("Qwen2.5-1.5B-Instruct, download-on-first-use"),
+                _("Qwen3.5 2B, installed with one button"),
                 _("Summaries, Q&A, AI-generated chapter titles"),
                 _("Off by default; opt in from the Advanced dialog"),
             ]),
@@ -1104,7 +1146,7 @@ def build_about_sections() -> list[AboutSection]:
         ]),
         (_("Transcript viewer"), [
             (_("Open via"), [
-                _("Help → Open transcript viewer…"),
+                _("File → Open transcript viewer…"),
                 _("Last-Result card → View transcript"),
             ]),
             (_("Editing"), [
@@ -1147,8 +1189,6 @@ def build_about_sections() -> list[AboutSection]:
             ]),
             (_("Reliability"), [
                 _("Crash-auto-resume — re-enqueues interrupted files"),
-                _("Worker subprocess with 5 s heartbeat + 30 s watchdog"),
-                _("history.db opens in WAL mode + integrity check"),
                 _("--safe-mode CLI flag backs up config and re-runs first-run"),
             ]),
         ]),
@@ -1205,6 +1245,8 @@ def build_about_sections() -> list[AboutSection]:
                 _("Sent after each transcription, including failed and cancelled ones; on by default. "
                 "Switch: Help → Usage statistics, or Advanced → App "
                 "behaviour (config: telemetry_opt_in)"),
+                _("A failed model or video download sends only the kind of failure, "
+                "the app version and the operating system"),
                 _("What is sent: model, language, audio length, processing "
                 "time, job status, word count, app version, OS name/version, "
                 "CPU and memory size, and the two-letter country of the OS "
@@ -1538,10 +1580,14 @@ class App(tk.Tk):
     transcribe_accuracy_check_link: "ttk.Label"
     transcribe_more_options: "Disclosure"
     download_more_options: "Disclosure"
+    server_more_options: "Disclosure"
     download_quality_row: "WrapRow"
     download_after_row: "WrapRow"
     _transcribe_accuracy_label_to_level: "dict[str, str]"
     _accuracy_ram_gb: float  # this computer's memory; 0 = unknown
+    _accuracy_cores: int  # physical; 0 = unknown
+    _accuracy_gpu: "bool | None"  # Large v3 fits the GPU; None = not looked for yet
+    _accuracy_checking: bool  # a picked level waits for that answer
     _accuracy_choice: "str | None"  # the level picked or shown last; None = Custom
     # The level a person picked in this session (None = none, or a Custom model since):
     # only this one follows a language change.
@@ -1552,6 +1598,8 @@ class App(tk.Tk):
     language_model_hint_var: tk.StringVar
     language_model_button: "ttk.Button"
     language_model_alternative: tuple[ttk.Frame, tk.StringVar, ttk.Button] | None
+    language_model_dismiss_buttons: "list[ttk.Button]"
+    _finished_language: str  # the last finished file's language (set by note_finished_language)
     # R3: GPU/CPU device badge. The text var is set in update_model_state();
     # the two Labels (Transcribe-tab header + Queue-tab status line) are built
     # in tabs.py and registered here so apply_device_badge can recolour them.
@@ -1999,10 +2047,10 @@ class App(tk.Tk):
         # the standby calls here — the trade-off is intentional.
         #
         # A new install first gets the quick start window (language, Fast or
-        # Best quality, output folder). Finish also settles the model folder;
-        # Skip falls through to the hub-setup dialog, as before.
-        # Both first-run windows are created below, in this one call; files
-        # macOS handed over earlier (mac_native) may now wait for them.
+        # Best). Afterwards models go to the default folder; the hub-setup
+        # dialog asks only when that folder cannot be used.
+        # The first-run window is created below, in this one call; files
+        # macOS handed over earlier (mac_native) may now wait for it.
         self._start_ran = True
         if should_show(self.app_config):
             try:
@@ -2016,7 +2064,8 @@ class App(tk.Tk):
                 QuickStartDialog(
                     self, self.app_config, on_done=self._on_quick_start_done,
                     on_try_sample=_try_sample_soon if bundled_clip_path() else None,
-                    on_check_privacy=getattr(self, "open_network_log", None),
+                    # After the dialog is gone, so the file window is not under it.
+                    on_choose_file=lambda: self.after(200, self._first_file_pick),
                 )
                 return
             except Exception as e:  # noqa: BLE001
@@ -2028,7 +2077,7 @@ class App(tk.Tk):
         """Save the quick start outcome, then sync the widgets that show it."""
         if isinstance(choice, QuickStartDismissed):
             self._quick_start_open = False
-            self._ensure_hub_folder()
+            self._settle_model_folder(remember=False)
             return True
         offer_first_file = (
             choice is not None
@@ -2064,7 +2113,7 @@ class App(tk.Tk):
                 self.app_config._config_baseline = candidate._config_baseline
         self._quick_start_open = False
         if choice is None:
-            self._ensure_hub_folder()
+            self._settle_model_folder(remember=True)
             return True
         var = getattr(self, "download_folder_var", None)
         if var is not None:
@@ -2078,13 +2127,15 @@ class App(tk.Tk):
         if (choice.language_model is None
                 and self.app_config.get("whisper_model") == choice.model_slug):
             self._accuracy_choice = self._accuracy_picked_level = choice.mode
+        if choice.gpu is not None:
+            self._accuracy_gpu = choice.gpu
         if lang_var is not None and name:
             lang_var.set(name)
         self._refresh_model_selector()
         # The engine row was probed at start-up, before the model folder existed;
         # re-probe it (and drop the cached verdicts) so it agrees with the model row.
         self._refresh_engine_selector()
-        # "Best quality" for Persian switched to the Persian model: the Transcribe tab's
+        # "Best" for Persian switched to the Persian model: the Transcribe tab's
         # language-model line must stop offering it (and offer the way back for other languages).
         self._refresh_language_model_hint()
         row = choice.language_model
@@ -2109,6 +2160,47 @@ class App(tk.Tk):
                 self._awaiting_first_result = False
                 logger.exception("Could not start the first-file history check")
         return True
+
+    def _settle_model_folder(self, *, remember: bool) -> None:
+        """After Skip or a closed quick start: use the default model folder without a second
+        question. The picker opens only when the folder cannot be written or is too small
+        for the model. ``remember`` saves the folder as Finish does."""
+        from core import hub as _hub
+        from core._threads import safe_thread
+
+        config = self.app_config
+        if distribution.is_store_build() or _hub.is_hub_configured(config):
+            return
+        folder = _hub.default_hub_folder()
+
+        def _check() -> None:
+            from app.dialogs.quick_start import default_folder_problem
+
+            problem = default_folder_problem(dict(config), folder)
+            self.post_to_main(lambda: _settle(problem))
+
+        def _settle(problem: str) -> None:
+            if getattr(self, "_closing", False):
+                return
+            if problem:
+                self.log(problem)
+                self._ensure_hub_folder()
+                return
+            if not remember:
+                return
+            self.app_config["hub_folder"] = _hub.normalise_hub_path(str(folder))
+            try:
+                save_config(self.app_config)
+            except Exception:  # noqa: BLE001
+                # Used for this session all the same; the next start settles it again.
+                logger.exception("Could not save the default model folder")
+            self._refresh_model_selector()
+            self._refresh_engine_selector()
+
+        try:
+            safe_thread(_check, name="model-folder-space")
+        except RuntimeError:
+            logger.exception("Could not check the default model folder")
 
     def _ensure_hub_folder(self) -> None:
         """First-run Hub Folder picker, when no model folder is set yet."""
@@ -2159,8 +2251,21 @@ class App(tk.Tk):
         # "(no recent files)" placeholder.
         self._recent_menu = tk.Menu(f, tearoff=0, postcommand=self._populate_recent_menu)
         f.add_cascade(label=_("Recent files"), menu=self._recent_menu)
+        f.add_command(label=_("Open transcript viewer..."), command=self._open_transcript_viewer_picker)
+        f.add_command(label=_("Search transcripts..."), command=self._open_search_dialog)
         f.add_separator()
         f.add_command(label=_("Convert transcript..."), command=self.convert_transcript)
+        # oTranscribe round-trip: a secondary workflow most users never touch, so
+        # one line here with its own submenu.
+        otr = tk.Menu(f, tearoff=0)
+        otr.add_command(
+            label=_("Import oTranscribe (.otr) → SRT..."),
+            command=self.integrations_service.import_otr_to_srt,
+        )
+        if not distribution.is_store_build():
+            otr.add_command(label=_("Open oTranscribe website..."),
+                            command=self.integrations_service.open_otranscribe)
+        f.add_cascade(label="oTranscribe", menu=otr)
         f.add_separator()
         f.add_command(label=_("Statistics..."), command=self.show_statistics)
         f.add_separator()
@@ -2213,30 +2318,7 @@ class App(tk.Tk):
         v.add_command(label=_("Interface language…"), command=self.open_ui_language_chooser)
 
         h = tk.Menu(m, tearoff=0, **mac_native.help_menu_kwargs(self))
-        h.add_command(label=_("Open transcript viewer..."), command=self._open_transcript_viewer_picker)
-        h.add_command(label=_("Search transcripts..."), command=self._open_search_dialog)
-        h.add_separator()
-        # oTranscribe round-trip — used to be a button on the Transcribe
-        # tab; moved here in the UI simplification pass because it's a
-        # secondary workflow (most users never touch it), and consumer
-        # transcription apps (MacWhisper, Buzz, Aiko) keep
-        # secondary imports under a menu.
-        h.add_command(
-            label=_("Import oTranscribe (.otr) → SRT..."),
-            command=self.integrations_service.import_otr_to_srt,
-        )
         if not distribution.is_store_build():
-            h.add_command(label=_("Open oTranscribe website..."),
-                          command=self.integrations_service.open_otranscribe)
-        h.add_separator()
-        h.add_command(label=folder_label(_("Open log folder"), _("Open Log Folder in Finder")),
-                      command=self.open_log_folder)
-        if not distribution.is_store_build():
-            # For AI assistants: the `claude mcp add` command for this app's MCP
-            # endpoint, with the live port filled in (the password stays a
-            # placeholder — the clipboard never carries the real one).
-            h.add_command(label=_("Copy MCP setup"), command=self.copy_mcp_setup)
-            h.add_separator()
             # Manual update check — always runs (ignores the once-per-day
             # throttle the quiet launch check obeys) and DOES report the
             # "you're up to date" / "couldn't reach the server" cases, unlike
@@ -2247,7 +2329,8 @@ class App(tk.Tk):
                           command=self._check_for_updates_manual)
             self._help_menu = h
             self._check_updates_index = h.index("end")
-        h.add_separator()
+            h.add_separator()
+        h.add_command(label=_("Check privacy…"), command=lambda: self.open_network_log())
         # The usage-statistics switch, reachable without opening Advanced.
         # Same config key as the Advanced → App behaviour checkbox: the dialog
         # reads app_config when it opens, and open_advanced_dialog re-syncs
@@ -2261,17 +2344,18 @@ class App(tk.Tk):
             variable=self.telemetry_opt_in_var,
             command=self._save_telemetry_pref,
         )
-        # Report a problem sits right above About. About is the last Help item
-        # (the usual place), one click from Help. On macOS it lives in the app
-        # menu instead ("About <App>", wired to tkAboutDialog by
-        # mac_native.install), so Help does not repeat it.
-        h.add_separator()
-        h.add_command(label=_("Check privacy…"), command=lambda: self.open_network_log())
         if distribution.is_store_build():
             import webbrowser
             h.add_command(label=_("Privacy policy"), command=lambda: webbrowser.open(_PRIVACY_POLICY))
             # The report form uses the same consent switch as statistics.
             self._report_menu = h
+        h.add_separator()
+        h.add_command(label=folder_label(_("Open log folder"), _("Open Log Folder in Finder")),
+                      command=self.open_log_folder)
+        # Report a problem sits right above About. About is the last Help item
+        # (the usual place), one click from Help. On macOS it lives in the app
+        # menu instead ("About <App>", wired to tkAboutDialog by
+        # mac_native.install), so Help does not repeat it.
         h.add_command(label=_("Report a problem…"),
                       command=lambda: self._open_problem_report(self))
         if distribution.is_store_build():
@@ -2724,7 +2808,8 @@ class App(tk.Tk):
             if bar is None:
                 from app.widgets.offline_status import OfflineStatusBar
                 bar = OfflineStatusBar(
-                    self, post_to_main=self.post_to_main, on_open_log=self.open_network_log,
+                    self, post_to_main=self.post_to_main,
+                    on_open_log=lambda: self.open_network_log(details=True),
                 )
                 rtl_layout.mirror_tree(bar)
                 self._offline_bar = bar
@@ -2745,8 +2830,10 @@ class App(tk.Tk):
         if win is not None:
             win.refresh()
 
-    def open_network_log(self, parent: tk.Toplevel | None = None) -> NetworkLogWindow:
-        """Open (or lift and refresh) the Network log window."""
+    def open_network_log(
+        self, parent: tk.Toplevel | None = None, *, details: bool = False,
+    ) -> NetworkLogWindow:
+        """Open (or lift and refresh) "Check privacy"; ``details`` opens its Network log too."""
         from app.widgets.grab import take_grab_over
         from app.widgets.offline_status import NetworkLogWindow
 
@@ -2764,6 +2851,8 @@ class App(tk.Tk):
                 win.deiconify()
                 win.lift()
                 win.refresh()
+                if details:
+                    win.show_details()
                 return win
             win.destroy()
 
@@ -2794,7 +2883,12 @@ class App(tk.Tk):
         )
         rtl_layout.mirror_tree(win)
         if parent is not None:
+            # Before it is shown: Tk hides a shown window that is made transient.
             win.transient(parent)
+        place_over(win, parent if parent is not None else self)
+        if details:
+            win.show_details()
+        if parent is not None:
             take_grab_over(parent, win)
         self._network_log_window = win
         return win
@@ -2903,7 +2997,8 @@ class App(tk.Tk):
         for section_title, subsections in sections:
             text.insert("end", section_title + "\n", "section")
             for sub_title, bullets in subsections:
-                text.insert("end", sub_title + "\n", "subsection")
+                if sub_title:
+                    text.insert("end", sub_title + "\n", "subsection")
                 for line in bullets:
                     text.insert("end", "• " + line + "\n", "bullet")
 
@@ -3361,6 +3456,10 @@ class App(tk.Tk):
                 except Exception:  # noqa: BLE001
                     pass
             try:
+                # Before the snapshot: a worker between two processes has none to stop,
+                # and one whose optional step dies here would go on to the next.
+                for task in self.download_queue:
+                    task.app_closing = True
                 for task in self.download_queue:
                     # Snapshot once (see cancel_download): a worker thread may null
                     # task.process between the test and the poll(), which would raise
@@ -3833,7 +3932,7 @@ class App(tk.Tk):
                 evar.set(_eng.VALUE_TO_LABEL.get(old, evar.get()))
                 self._refresh_engine_picker_labels()
                 return
-            changes: dict[str, Any] = {"transcribe_backend": value}
+            changes: dict[str, Any] = {"transcribe_backend": value, "model_choice": "manual"}
             from core.backends import mlx_whisper_be
 
             if mlx_whisper_be.is_apple_silicon():
@@ -4126,7 +4225,7 @@ class App(tk.Tk):
         self._refresh_engine_status()
         self._sync_model_picker_for_engine()
 
-    def _on_model_selected(self) -> None:
+    def _on_model_selected(self, choice: str = "manual") -> None:
         """Persist the Transcribe-tab Whisper-model pick and restart the
         worker so the new model takes effect on the next transcription.
 
@@ -4161,7 +4260,8 @@ class App(tk.Tk):
             mvar.set(slug_to_label.get(old_slug, mvar.get()))
             return
         try:
-            _save_selection(self.app_config, whisper_model=new_slug, model=entry, model_path="")
+            _save_selection(self.app_config, whisper_model=new_slug, model=entry, model_path="",
+                            model_choice=choice)
         except Exception as e:  # noqa: BLE001
             logger.exception("Failed to save model selection")
             self.log(f"Could not save model selection: {e}")
@@ -4232,13 +4332,16 @@ class App(tk.Tk):
         from core.model_manager import DEFAULT_MODEL_SLUG, approx_download_size_text, selected_model_downloaded
 
         language = self._selected_transcribe_language()
-        ram_gb = float(self.__dict__.get("_accuracy_ram_gb") or 0.0)
         slug = str(self.app_config.get("whisper_model") or DEFAULT_MODEL_SLUG).strip()
         uses_model = self._engine_uses_whisper_model()
+        if uses_model and self.__dict__.get("_accuracy_checking"):
+            return  # the row keeps the picked level until the GPU answer comes
+        computer = self._this_computer()
+        translate = bool(self.app_config.get("translate_to_english"))
         choice = self.__dict__.get("_accuracy_choice")
         picked = self.__dict__.get("_accuracy_picked_level")
         if uses_model and language_changed and picked is not None and not self._transcribing_now():
-            wanted = _acc.model_for_level(language, picked, ram_gb)
+            wanted = _acc.model_for_level(language, picked, computer, translate=translate)
             if wanted != slug and self._switch_transcribe_model(wanted):
                 return  # _on_model_selected redrew the row for the new model
         pick = _inst_attr(self, "transcribe_accuracy_pick")
@@ -4254,9 +4357,9 @@ class App(tk.Tk):
                 if link is not None:
                     link.pack_forget()
                 return
-            picks = _acc.models_by_level(language, ram_gb)
+            picks = _acc.models_by_level(language, computer, translate=translate)
             level = choice if choice in picks and picks[choice] == slug else _acc.level_for_model(
-                slug, language, ram_gb)
+                slug, language, computer, translate=translate)
             self._accuracy_choice = level
             if level is None and not language_changed:
                 self._accuracy_picked_level = None  # a model picked in Advanced settings
@@ -4294,6 +4397,29 @@ class App(tk.Tk):
         except Exception:  # noqa: BLE001
             logger.debug("Could not redraw the Accuracy row", exc_info=True)
 
+    def _this_computer(self) -> "_hw.Computer":
+        gpu = _hw.large_model_gpu(None, self.app_config)
+        return _hw.Computer(
+            float(self.__dict__.get("_accuracy_ram_gb") or 0.0),
+            int(self.__dict__.get("_accuracy_cores") or 0),
+            self.__dict__.get("_accuracy_gpu") if gpu is None else gpu,
+        )
+
+    def _check_gpu_for_accuracy(self) -> None:
+        """Look at the GPU off the Tk thread, then apply the level picked in the row."""
+        if self.__dict__.get("_accuracy_checking"):
+            return
+        self._accuracy_checking = True
+        self.transcribe_accuracy_note_var.set(_("Checking this computer…"))
+
+        def done(status: _hw.CudaStatus) -> None:
+            self._accuracy_checking = False
+            self._accuracy_gpu = _hw.runs_on_gpu("large-v3", status)
+            if self._engine_uses_whisper_model():
+                self._on_accuracy_selected()
+
+        self._run_input_check(_hw.isolated_cuda_status, done)
+
     def _on_accuracy_selected(self) -> None:
         """Pick the level's model for the current language exactly as the Model picker
         does (config rewrite + worker restart, see _on_model_selected); a declined
@@ -4307,8 +4433,14 @@ class App(tk.Tk):
             from core import accuracy as _acc
             from core.model_manager import DEFAULT_MODEL_SLUG
 
-            ram_gb = float(self.__dict__.get("_accuracy_ram_gb") or 0.0)
-            wanted = _acc.model_for_level(self._selected_transcribe_language(), level, ram_gb)
+            language = self._selected_transcribe_language()
+            computer = self._this_computer()
+            translate = bool(self.app_config.get("translate_to_english"))
+            wanted = _acc.model_for_level(language, level, computer, translate=translate)
+            if computer.gpu is None and wanted != _acc.model_for_level(
+                    language, level, replace(computer, gpu=False), translate=translate):
+                self._check_gpu_for_accuracy()
+                return
             # Remembered before the switch, so the redraw keeps this level when two
             # levels share a model (a small computer where every level is Small).
             previous_choice = self.__dict__.get("_accuracy_choice")
@@ -4473,10 +4605,10 @@ class App(tk.Tk):
         return subtitle_language_label(name)
 
     def _refresh_language_model_hint(self) -> None:
-        """Show or hide the Transcribe tab's "a model trained for <language>" line (ADR 0015).
+        """Show or hide the Transcribe tab's "a better model for <language>" line (ADR 0015, 0026).
 
-        Offers a one-language model when the picked language has one that is not in use,
-        and the way back when such a model is in use for another language or Auto.
+        Offers a one-language model when the picked language (on Auto: the one the last finished
+        file turned out to be in) has one that is not in use, and the way back while one is in use.
         """
         if distribution.is_store_build():
             return
@@ -4491,8 +4623,9 @@ class App(tk.Tk):
         if alternative:
             widgets.append(alternative)
         anchor = _inst_attr(self, "language_model_anchor")
-        actions = lm.suggestions(self.app_config, self._selected_transcribe_language())
+        actions = lm.suggestions(self.app_config, self._language_for_model_offer())
         self._language_model_actions = actions
+        dismiss_buttons = _inst_attr(self, "language_model_dismiss_buttons") or []
         for slot, (row, var, button) in enumerate(widgets):
             if slot >= len(actions):
                 row.pack_forget()
@@ -4500,56 +4633,85 @@ class App(tk.Tk):
             kind, model = actions[slot]
             language = self._language_label(model.language)
             if kind == "offer":
-                var.set(_("A model trained for {language} is available: {name} (about {size} GB).",
+                var.set(_("A better model for {language} is available: {name} (about {size} GB).",
                           language=language, name=model.name, size=f"{model.size_gb:.1f}"))
                 button.configure(text=_("Use it"))
             else:
                 var.set(_("{name} writes {language} only, whatever language is picked.",
                           name=model.name, language=language))
-                button.configure(text=_("Switch back"))
+                button.configure(text=self._switch_back_text())
+            if slot < len(dismiss_buttons):
+                if kind == "offer":
+                    dismiss_buttons[slot].pack(side="left", padx=(6, 0))
+                else:
+                    dismiss_buttons[slot].pack_forget()
             if not row.winfo_manager():
                 row.pack(fill="x", pady=(6, 0), after=anchor)
             anchor = row
 
+    def _switch_back_text(self) -> str:
+        from core import language_models as lm
+        return _("Back to Whisper") if lm.previous_is_whisper(self.app_config) else _("Switch back")
+
+    def _language_for_model_offer(self) -> str | None:
+        """The picked language; on Auto the language of the last file finished in this session."""
+        return self._selected_transcribe_language() or _inst_attr(self, "_finished_language")
+
+    def note_finished_language(self, task: Any) -> None:
+        """A finished file turned out to be in a language: offer its better model, if any (ADR 0026)."""
+        language = str(getattr(task, "detected_language", "") or "")
+        try:
+            sure = float(getattr(task, "language_probability", 0.0) or 0.0) >= 0.5
+        except (TypeError, ValueError):
+            sure = False
+        if not language or not sure or getattr(task, "no_speech", False) or getattr(task, "languages", None):
+            return
+        self._finished_language = language
+        self._refresh_language_model_hint()
+
+    def _dismiss_language_model(self, slot: int = 0) -> None:
+        """"Dismiss" on an offer: this model is not offered again; the model list still has it."""
+        from core import language_models as lm
+        actions = _inst_attr(self, "_language_model_actions") or []
+        if 0 <= slot < len(actions) and actions[slot][0] == "offer":
+            saved = self.app_config.get(lm.DISMISSED_KEY)
+            self.app_config[lm.DISMISSED_KEY] = [
+                *(saved if isinstance(saved, list) else []), actions[slot][1].model]
+            try:
+                save_config(self.app_config)
+            except Exception as e:  # noqa: BLE001 - at worst the offer comes back after a restart
+                logger.exception("Failed to save the dismissed language model offer")
+                self.log(f"Could not save the dismissed offer: {e}")
+        self._refresh_language_model_hint()
+
     def _on_language_model_button(self, slot: int = 0) -> None:
-        """"Use it" / "Switch back" on the language-model line: confirm, rewrite the engine and
+        """"Use it" / "Back to Whisper" on the language-model line: confirm, rewrite the engine and
         model keys, restart the worker, and re-sync the pickers."""
         from core import language_models as lm
         from core.model_manager import MODEL_REGISTRY
         # Recompute: the config may have changed since the line was drawn (Advanced settings).
-        actions = lm.suggestions(self.app_config, self._selected_transcribe_language())
+        actions = lm.suggestions(self.app_config, self._language_for_model_offer())
         if actions != _inst_attr(self, "_language_model_actions") or not 0 <= slot < len(actions):
             self._refresh_language_model_hint()
             return
         kind, model = actions[slot]
         language = self._language_label(model.language)
         if kind == "offer":
-            repo = (MODEL_REGISTRY.get(model.model, {}).get("hf_repo") if model.engine == lm.ENGINE_WHISPER
-                    else model.model)
-            if model in lm.CANDIDATES:
-                text = _(
-                    "Use {name} for {language}?\n\n"
-                    "These results were measured outside this app.\n{claim}\n{source}\n\n"
-                    "The next transcription downloads about {size} GB from huggingface.co/{repo}. "
-                    "The licence is {licence}.",
-                    name=model.name, language=language, claim=model.claim,
-                    size=f"{model.size_gb:.1f}", repo=repo, licence=model.licence, source=model.source,
-                )
-                if model.notices:
-                    text += "\n" + "\n".join(model.notices)
-            else:
-                text = _(
-                    "Use {name} for {language}?\n\n"
-                    "Reported: {claim}. These are published figures on the publisher's own test "
-                    "sets; this app has not measured them.\n\n"
-                    "Download: about {size} GB from huggingface.co/{repo}, on the next "
-                    "transcription. Licence: {licence}.\nFigures from: {source}",
-                    name=model.name, language=language, claim=model.claim,
-                    size=f"{model.size_gb:.1f}", repo=repo, licence=model.licence, source=model.source,
-                )
+            repo = model.model if model.engine != lm.ENGINE_WHISPER else (
+                model.hf_repo or MODEL_REGISTRY.get(model.model, {}).get("hf_repo"))
+            text = _(
+                "Use {name} for {language}?\n\n"
+                "These results were measured outside this app.\n{claim}\n{source}\n\n"
+                "The next transcription downloads about {size} GB from huggingface.co/{repo}. "
+                "The licence is {licence}.",
+                name=model.name, language=language, claim=model.claim,
+                size=f"{model.size_gb:.1f}", repo=repo, licence=model.licence, source=model.source,
+            )
+            if model.notices:
+                text += "\n" + "\n".join(model.notices)
             text += "\n\n" + _(
-                "It writes {language} only, whatever language is picked: pick Switch back for "
-                "other languages.", language=language)
+                "It writes {language} only, whatever language is picked: pick {button} for "
+                "other languages.", language=language, button=self._switch_back_text())
             if model.engine == lm.ENGINE_TRANSFORMERS:
                 text += " " + _(
                     "It runs on the local transformers engine, which installs once the first "
@@ -4574,7 +4736,7 @@ class App(tk.Tk):
             show_error(self, _("Settings not saved"), str(e))
             return
         for key in ("transcribe_backend", "whisper_model", "model", "model_path",
-                    "nvidia_asr_model_id", lm.PREVIOUS_KEY):
+                    "nvidia_asr_model_id", "model_choice", lm.PREVIOUS_KEY):
             if key in candidate:
                 self.app_config[key] = candidate[key]
             else:
@@ -4691,10 +4853,18 @@ class App(tk.Tk):
             if self.output_format_var.get() not in outputs:
                 self.output_format_var.set("mp4")
         self.output_format_combo["values"] = outputs
+        # Nothing to choose from before a link is read: no empty box that looks usable.
+        for combo in (self.audio_format_combo, self.video_format_combo):
+            if not combo["values"]:
+                combo.configure(state="disabled")
+            elif combo is self.audio_format_combo:
+                combo.configure(state="readonly")
 
     def update_subtitle_state(self) -> None:
-        # The caption-only shortcut uses the same language as companion subtitles.
-        if self.download_subtitles_var.get() or self.auto_transcribe_var.get():
+        # The caption-only shortcut uses the same language as companion subtitles, but only
+        # a video that has subtitles offers it.
+        if self.download_subtitles_var.get() or (
+                self.auto_transcribe_var.get() and getattr(self, "current_video_caption_langs", None)):
             self.subtitle_lang_combo.configure(state="readonly")
         else:
             self.subtitle_lang_combo.configure(state="disabled")
@@ -4839,6 +5009,8 @@ class App(tk.Tk):
         server), so it never applies while an SMTV episode is loaded.
         """
         self.update_caption_bar()
+        if hasattr(self, "subtitle_lang_combo"):
+            self.update_subtitle_state()  # the language matters once a video has subtitles
         status_var = getattr(self, "caption_shortcut_status_var", None)
         button = getattr(self, "caption_shortcut_button", None)
         if status_var is None or button is None:
@@ -5329,6 +5501,8 @@ class App(tk.Tk):
     def _enqueue_checked_file(self, task: TranscriptionTask) -> None:
         from app.dialogs.media_audio import choose_queued_audio
 
+        if not _set_aside_silent_files(self, [task]):
+            return
         selection = _model_selection(self)
         if not self._ensure_transcribe_ready() or not _model_still_ready(self, selection):
             return
@@ -6015,6 +6189,7 @@ class App(tk.Tk):
                       and getattr(t, "queue_file_id", None) is None]
 
         def check() -> tuple[bool, str, str] | None:
+            from core.media_audio import check_added_files
             from core.task import cache_queue_identity
             for source in [*active, *tasks]:
                 cache_queue_identity(source)
@@ -6044,6 +6219,8 @@ class App(tk.Tk):
                 ):
                     folders.setdefault(os.path.normcase(folder), folder)
             result = check_output_folders_writable(list(folders.values()))
+            if result[0]:
+                check_added_files(tasks)
             if result[0] and validate_source is not None and not validate_source():
                 return None
             return result
@@ -6074,6 +6251,9 @@ class App(tk.Tk):
     def _enqueue_checked_batch(self, tasks: list[TranscriptionTask]) -> None:
         from app.dialogs.media_audio import choose_queued_audio
 
+        tasks = _set_aside_silent_files(self, tasks)
+        if not tasks:
+            return
         selection = _model_selection(self)
         if not self._ensure_transcribe_ready() or not _model_still_ready(self, selection):
             return
@@ -6174,6 +6354,7 @@ class App(tk.Tk):
         """
         base = os.path.basename(file_path)
         task = TranscriptionTask(file_path)
+        task.missing_parts = getattr(source_download, "missing_parts", 0)
         if source_download is not None:
             from core import download_guard
             from core.media_audio import repair_identity
@@ -6199,6 +6380,8 @@ class App(tk.Tk):
             source_download.model_retried = False
             history = _inst_attr(self, "history")
             row_id = getattr(source_download, "history_id", 0)
+            if type(row_id) is int:
+                task.download_id = row_id
             if row_id and hasattr(history, "set_transcript_pending"):
                 try:
                     history.set_transcript_pending(row_id, True)
@@ -6245,7 +6428,10 @@ class App(tk.Tk):
                         source_download.end_time = time.time()
                     self.refresh_download_queue()
                 return
-            task.language = getattr(source_download, "transcribe_language", None) or language
+            # A track picked by hand can be a dub in another language than the page.
+            spoken = getattr(source_download, "audio_language", None)
+            task.language = (getattr(source_download, "transcribe_language", None)
+                             or (language if spoken is None else spoken))
             if getattr(source_download, "translate_to_english", False):
                 # The worker checks the actual model again if it changed
                 # during the download, before writing or burning subtitles.
@@ -6506,10 +6692,9 @@ class App(tk.Tk):
             return
         from app.services.download_service import _is_smtv_task
         from app.widgets.tabs import download_button_states_for_status
-        saved_dl = getattr(task, "saved_path", None)
-        has_file_dl = bool(saved_dl) and os.path.isfile(saved_dl) if saved_dl else False
+        result = App._download_result_file(task)
         dstates = download_button_states_for_status(
-            task.status, is_smtv=_is_smtv_task(task), has_saved_file=has_file_dl
+            task.status, is_smtv=_is_smtv_task(task), has_saved_file=result is not None
         )
         m = tk.Menu(self, tearoff=0)
         if task.status in ("waiting", "running", "transcribing", "burning"):
@@ -6524,11 +6709,10 @@ class App(tk.Tk):
             m.add_command(label=_("Resume"), command=lambda: self.resume_download(task))
             m.add_command(label=_("Cancel"), command=lambda: self.cancel_download(task))
         elif task.status in ("finished", "cancelled", "error"):
-            saved = getattr(task, "saved_path", None)
-            if task.status == "finished" and saved and os.path.isfile(saved):
+            if result:
                 m.add_command(
                     label=_("Open file"),
-                    command=lambda p=saved: self._open_file(p),
+                    command=lambda p=result: self._open_file(p),
                 )
             transcript_file = App._download_transcript_file(task) if task.status == "finished" else None
             if transcript_file:
@@ -6536,11 +6720,15 @@ class App(tk.Tk):
                     label=_("Open transcript"),
                     command=lambda p=transcript_file: self._open_download_result(task, p),
                 )
-            reveal_target = saved if task.status == "finished" and saved and os.path.isfile(saved) else None
+            if App._can_transcribe_saved(task):
+                m.add_command(
+                    label=pgettext("button", "Transcribe"),
+                    command=lambda: self._transcribe_saved_download(task),
+                )
             m.add_command(
                 label=folder_action_label(
-                    _("Open download folder"), _("Open Download Folder in Finder"), reveal_target),
-                command=lambda: self._open_folder(task.folder, select=reveal_target),
+                    _("Open download folder"), _("Open Download Folder in Finder"), result),
+                command=lambda: self._open_folder(task.folder, select=result),
             )
             m.add_command(label=_("Re-run"), command=lambda: self._rerun_download(task))
             m.add_command(label=_("Remove"), command=lambda: self.remove_download(task))
@@ -6656,6 +6844,8 @@ class App(tk.Tk):
             if identities is not None:
                 nt.source_identity = identities.get(id(t))
             nt.open_when_done = bool(getattr(t, "open_when_done", False))
+            nt.missing_parts = getattr(t, "missing_parts", 0)
+            nt.download_id = getattr(t, "download_id", 0)
             nt.audio_track = getattr(t, "audio_track", None)
             nt.repair_name = getattr(t, "repair_name", None)
             nt.repair_identity = getattr(t, "repair_identity", None)
@@ -6689,6 +6879,8 @@ class App(tk.Tk):
             nt.repair_name = getattr(t, "repair_name", None)
             nt.repair_identity = getattr(t, "repair_identity", None)
             nt.source_identity = getattr(t, "source_identity", None)
+            nt.missing_parts = getattr(t, "missing_parts", 0)
+            nt.download_id = getattr(t, "download_id", 0)
             if getattr(t, "language", None):
                 nt.language = t.language
             nt.languages = getattr(t, "languages", None)
@@ -6906,6 +7098,7 @@ class App(tk.Tk):
             make_subbed_video=getattr(task, "make_subbed_video", False),
         )
         copy.transcribe_language = getattr(task, "transcribe_language", None)
+        copy.audio_language = getattr(task, "audio_language", None)
         copy.auto_transcribe = getattr(task, "auto_transcribe", None)
         copy.translate_to_english = getattr(task, "translate_to_english", False)
         # The unfinished files of a failed run are that run's own: the re-run continues them
@@ -6915,6 +7108,8 @@ class App(tk.Tk):
         copy.pending_sources = list(getattr(task, "pending_sources", None) or [])
         copy.source_snapshots = dict(getattr(task, "source_snapshots", {}))
         copy.merge_temps = set(getattr(task, "merge_temps", ()))
+        copy.missing_pieces = set(getattr(task, "missing_pieces", ()))
+        copy.media_source = getattr(task, "media_source", None)
         copy.stream_format_ids = set(getattr(task, "stream_format_ids", ()))
         copy._start_listing = getattr(task, "_start_listing", frozenset())
         # The files now belong to the new row: Cancel on the old failed row must not delete the
@@ -6953,6 +7148,9 @@ class App(tk.Tk):
                 sc.set(min(dur, bound or 0.0))
                 if dur <= 0:
                     sc.state(["disabled"])
+                    sc.grid_remove()  # no length, nothing to drag along
+                else:
+                    sc.grid()
         finally:
             self._suppress_scale_cb = False
         if getattr(self, "download_duration_var", None) is not None:
@@ -7217,11 +7415,10 @@ class App(tk.Tk):
         from app.services.download_service import _is_smtv_task
         from app.widgets.tabs import download_button_states_for_status
 
-        saved = getattr(task, "saved_path", None)
         return download_button_states_for_status(
             getattr(task, "status", ""),
             is_smtv=_is_smtv_task(task),
-            has_saved_file=bool(saved) and os.path.isfile(saved),
+            has_saved_file=App._download_result_file(task) is not None,
             has_transcript=App._download_transcript_file(task) is not None,  # class call: test stand-ins lack it
         )
 
@@ -7252,25 +7449,32 @@ class App(tk.Tk):
             and not App._download_transcript_file(task)
             and os.path.isfile(path) and not _changed_download(task, path))
 
+    def _transcribe_saved_download(self, t: VideoDownloadTask) -> None:
+        """Transcribe the file a download row already saved (button and right-click menu)."""
+        if not App._can_transcribe_saved(t):  # the file or the row changed since the menu opened
+            self._update_download_action_bar()
+            return
+        t.status = "transcribing"
+        t.cancelled = False
+        t.end_time = None
+        try:
+            self.enqueue_transcription_from_download(str(t.saved_path), t.detected_language, t)
+        except Exception:
+            logger.exception("Could not start saved transcript")
+            t.status = "finished"
+            t.end_time = time.time()
+            t.transcript_error = "error"
+        self.refresh_download_queue()
+
     def _download_action_open_transcript(self) -> None:
         """Transcript button: open the transcript of each selected row; say so when the file is gone."""
         selected = list(self._selected_downloads())
         for t in selected:
             if _inst_attr(self, "_speech_action_row") is t:
-                if len(selected) != 1 or not App._can_transcribe_saved(t):
+                if len(selected) != 1:
                     self._update_download_action_bar()
                     return
-                t.status = "transcribing"
-                t.cancelled = False
-                t.end_time = None
-                try:
-                    self.enqueue_transcription_from_download(str(t.saved_path), t.detected_language, t)
-                except Exception:
-                    logger.exception("Could not start saved transcript")
-                    t.status = "finished"
-                    t.end_time = time.time()
-                    t.transcript_error = "error"
-                self.refresh_download_queue()
+                App._transcribe_saved_download(self, t)  # a class call: test stand-ins lack it
                 return
             target = App._download_transcript_file(t)
             if target:
@@ -7305,13 +7509,24 @@ class App(tk.Tk):
                 pass
         self._update_download_action_bar()
 
+    @staticmethod
+    def _download_result_file(task: Any) -> str | None:
+        """The file a finished download row opens: the subtitled video when one was made, else
+        the saved file; None when neither is on disk any more."""
+        if getattr(task, "status", "") != "finished":
+            return None
+        for path in (getattr(task, "burned_path", None), getattr(task, "saved_path", None)):
+            if path and os.path.isfile(path):
+                return str(path)
+        return None
+
     def _download_action_open(self) -> None:
-        """Open button — opens the saved file of a finished download, else
+        """Open button — opens the result file of a finished download, else
         falls back to its download folder."""
         for t in list(self._selected_downloads()):
-            saved = getattr(t, "saved_path", None)
-            if t.status == "finished" and saved and os.path.isfile(saved):
-                self._open_file(saved)
+            result = App._download_result_file(t)
+            if result:
+                self._open_file(result)
             elif getattr(t, "folder", ""):
                 self._open_folder(t.folder)
 
@@ -7695,6 +7910,8 @@ class App(tk.Tk):
         retry = TranscriptionTask(failed.file_path)
         apply_run_options(retry, task_run_options(failed))
         retry.language = failed.language
+        retry.missing_parts = getattr(failed, "missing_parts", 0)
+        retry.download_id = getattr(failed, "download_id", 0)
         retry.whisper_task = failed.whisper_task
         retry.repair_name = repaired.path.name
         retry.repair_identity = repaired.identity
@@ -8115,6 +8332,7 @@ class App(tk.Tk):
             '--header "Authorization: Bearer <access password>"')
         self.clipboard_clear()
         self.clipboard_append(command)
+        notify(self, _("MCP setup command copied."))
         self.log(_("MCP setup command copied."))
 
     def open_server_in_browser(self) -> None:
@@ -8362,7 +8580,7 @@ class App(tk.Tk):
             self._auto_selected_download = picked
 
     def refresh_download_queue(self) -> None:
-        from app.widgets.tabs import download_status_label
+        from app.widgets.tabs import download_status_label, missing_parts_text, task_status_label
 
         # Snapshot the SELECTED tasks (by identity) before tearing the tree
         # down -- same rationale as refresh() above: a plain delete()+
@@ -8383,11 +8601,20 @@ class App(tk.Tk):
             if task.status == "transcribing" and not getattr(task, "transcription_task", None):
                 status = download_status_label("waiting")
                 prog = 0
+            subtitle_note = getattr(task, "subtitle_note", "")
+            if subtitle_note and task.status == "finished":
+                # Ticked, but none came: "finished" alone hid that (the reason was in the log).
+                status = f"{status} · {pgettext('download form', 'Subtitles')}: {subtitle_note}"
             detail = {
                 "model": _("Model is required"),
                 "duplicate": _("Already queued"),
                 "changed": _("File changed"),
             }.get(reason) or download_status_label(reason)
+            progress = detail if reason else self._row_progress_text(task.status, prog)
+            missing = getattr(task, "missing_parts", 0)
+            if missing and task.status == "finished":
+                status = task_status_label(task)
+                progress = f"{detail} · {missing_parts_text(missing)}" if reason else missing_parts_text(missing)
             item_id = self.download_tree.insert(
                 "",
                 "end",
@@ -8396,7 +8623,7 @@ class App(tk.Tk):
                     task.url,
                     task.format_label,
                     _("Video saved · No transcript") if reason else status,
-                    detail if reason else self._row_progress_text(task.status, prog),
+                    progress,
                     self.fmt_time(task),
                 ),
                 tags=script_fonts.tree_row_tags(
@@ -8467,7 +8694,7 @@ class App(tk.Tk):
         one-click "Open" buttons. Also offers a single "Open folder"
         button as a shortcut.
         """
-        from app.widgets.tabs import _fmt_bytes, capped_rows
+        from app.widgets.tabs import _fmt_bytes, capped_rows, missing_parts_text
 
         if not hasattr(self, "last_result_frame"):
             return
@@ -8532,6 +8759,11 @@ class App(tk.Tk):
                        "another language, choose that language and transcribe it again."),
                 foreground=tokens.themed(tokens.WARNING_TEXT),
             ).pack(anchor="w")
+        if missing := getattr(task, "missing_parts", 0):
+            ttk.Label(
+                self.last_result_body, text="⚠ " + missing_parts_text(missing),
+                foreground=tokens.themed(tokens.WARNING_TEXT),
+            ).pack(anchor="w", pady=(2, 0))
         if not no_speech and (getattr(task, "speaker_labels_failed", False)
                               or getattr(task, "speaker_labels_missing", False)):
             ttk.Label(

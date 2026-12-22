@@ -18,6 +18,9 @@ format``) and mimics the yt-dlp behaviours the tests depend on:
   ``FAKE_YTDLP_FAIL_BEFORE_OUTPUT=<title>`` (fails after announcing the audio destination),
   ``FAKE_YTDLP_DIE_PART=1`` (writes ``<file>.part`` and dies),
   ``FAKE_YTDLP_HANG_CONVERT=<title>`` (writes a truncated target, then waits to be killed),
+  ``FAKE_YTDLP_MERGE=1`` (two streams merged through ``<title>.temp.<ext>``, overwritten as ffmpeg
+  does; ``crash`` dies and ``hang`` waits in the merge),
+  ``FAKE_YTDLP_GAPS=2,5`` (these stream pieces stay unavailable and are left out),
   ``FAKE_YTDLP_SLOW=<seconds>`` (pause after announcing a file, so a test can stop the run first);
 * ``--skip-download`` is the caption phase: ``<title>.<leading letters of --sub-langs>.vtt`` is written for
   each item and announced with ``Writing video subtitles to:``.
@@ -126,11 +129,37 @@ def main(argv: list[str]) -> int:
             print("ERROR: HTTP 404", flush=True)
             return 1
         src = _fill(template, t, src_ext)
+        merging = os.environ.get("FAKE_YTDLP_MERGE")
+        if merging and not os.path.exists(src):
+            root, ext = os.path.splitext(src)
+            print("[info] id: Downloading 1 format(s): 137+140", flush=True)
+            streams = [root + ".f137" + ext, root + ".f140.m4a"]
+            for stream in streams:
+                if os.path.exists(stream):
+                    print(f"[download] {stream} has already been downloaded", flush=True)
+                    continue
+                print(f"[download] Destination: {stream}", flush=True)
+                time.sleep(float(os.environ.get("FAKE_YTDLP_SLOW", "0")))
+                with open(stream, "wb") as fh:
+                    fh.write(b"stream")
+            print(f'[Merger] Merging formats into "{src}"', flush=True)
+            with open(root + ".temp" + ext, "wb") as fh:
+                fh.write(b"video:" + url.encode())
+            if merging == "crash":
+                os._exit(1)
+            if merging == "hang":
+                time.sleep(60)
+            os.replace(root + ".temp" + ext, src)
+            for stream in streams:
+                os.unlink(stream)
+            continue
         if os.path.exists(src):
             print(f"[download] {src} has already been downloaded", flush=True)
             time.sleep(float(os.environ.get("FAKE_YTDLP_SLOW", "0")))
         else:
             print(f"[download] Destination: {src}", flush=True)
+            for piece in filter(None, os.environ.get("FAKE_YTDLP_GAPS", "").split(",")):
+                print(f"[download] fragment not found; Skipping fragment {piece} ...", flush=True)
             if os.environ.get("FAKE_YTDLP_DIE_PART"):
                 with open(src + ".part", "wb") as fh:
                     fh.write(b"first half")

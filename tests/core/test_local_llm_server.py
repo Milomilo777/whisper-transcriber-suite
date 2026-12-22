@@ -585,13 +585,16 @@ def _start_parent(tmp_path: Path, model: Path) -> tuple[subprocess.Popen[str], i
     return parent, int(line.split()[1])
 
 
-@pytest.mark.skipif(sys.platform != "win32", reason="Job Objects are Windows only")
-def test_windows_job_object_ends_the_server_when_the_app_is_killed(model, tmp_path):
+def test_the_server_ends_when_the_app_is_killed(model, tmp_path):
+    """Windows: the Job Object; elsewhere the watchdog's pipe closes. No next start is needed."""
     parent, child = _start_parent(tmp_path, model)
     try:
         assert psutil.pid_exists(child)
-        subprocess.run(["taskkill", "/F", "/PID", str(parent.pid)], check=True,
-                       capture_output=True, creationflags=NO_WINDOW)
+        if sys.platform == "win32":
+            subprocess.run(["taskkill", "/F", "/PID", str(parent.pid)], check=True,
+                           capture_output=True, creationflags=NO_WINDOW)
+        else:
+            parent.kill()
         parent.wait(timeout=HANG_TIMEOUT)
         assert gone(child), "llama-server outlived the killed app"
     finally:
@@ -600,8 +603,18 @@ def test_windows_job_object_ends_the_server_when_the_app_is_killed(model, tmp_pa
             psutil.Process(child).kill()
 
 
+@pytest.mark.skipif(sys.platform == "win32", reason="Windows uses a Job Object")
+def test_a_normal_stop_ends_the_watchdog_too(model, tmp_path):
+    server = make(model, tmp_path)
+    server.start()
+    watchdog = server._watchdog
+    assert watchdog is not None and watchdog.poll() is None
+    server.stop()
+    assert watchdog.poll() is not None and server._watchdog is None
+
+
 def test_a_killed_apps_server_is_gone_after_the_next_start(model, tmp_path, fake_is_server):
-    """Windows: the Job Object ends it at once; elsewhere the next start reaps it."""
+    """The server ends with the app; the next start removes its record."""
     parent, child = _start_parent(tmp_path, model)
     try:
         run = tmp_path / "run"

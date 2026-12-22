@@ -220,6 +220,7 @@ a = Analysis(
         'app.dialogs.hub_setup',
         'app.dialogs.mac_permission',
         'app.dialogs.model_download',
+        'app.dialogs.ai_install',
         'app.dialogs.statistics',
         'app.dialogs.transcript_viewer',
         'app.dialogs.search_dialog',
@@ -250,6 +251,7 @@ a = Analysis(
         'app.widgets.platform',
         'app.widgets.subtitle_edit',
         'app.widgets.live_tab',
+        'app.widgets.caption_window',
         'app.widgets.smtv_tab',
         'app.widgets.book_panel',
         'app.widgets.chip_cloud',
@@ -328,6 +330,7 @@ a = Analysis(
         'core.gpu_temperature',
         'core.language_defaults',
         'core.accuracy',
+        'core.language_model_feed',
         'core.language_model_fetch',
         'core.language_models',
         # Opt-in backends — explicit submodule names so a user

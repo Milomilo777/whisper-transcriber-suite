@@ -16,14 +16,24 @@ Implemented in `core/live.py` and `core/live_dual.py` (Tk-free engines),
 3. Pick the **language** if you know it. Auto-detect works, but each
    chunk is only a few seconds long and detection on short audio can
    guess wrong and switch mid-session.
+   The device and the speech model wait under **More options**.
 4. **Start listening**. The first start loads the speech model, which
-   takes a while; the tab says so.
+   takes a while; the tab says so. The button turns into **Stop**. When no
+   sound arrives for some seconds, the line beside it says so.
 5. Text appears a few seconds behind the speech (see *Latency* below).
 6. **Stop**, then **Save transcript…** or **Copy all**. Copying leaves
    the text marked as unsaved. Closing the app asks whether to save it.
    Unless you choose to discard it, the app tries to save any remaining
    text at exit in the download folder or the app's data folder. Check
    the log for the file location.
+
+### Caption window
+
+**Caption window** opens a small dark window that stays above other
+programs and shows the last lines in large text, for example while you
+watch a video. Drag it to move it, drag an edge to resize it, and point at
+it for the text size (**A−**, **A+**) and close buttons; Esc closes it after
+a click. Closing it does not stop listening.
 
 ### Recording both sides
 
@@ -50,9 +60,10 @@ will skip those intervals. Plan for about 1.4 GB over three hours with
 a 16 kHz microphone and 48 kHz output, or 2.1 GB at 48 kHz on both.
 Leave room for exports. A full drive can prevent further recording.
 
-A warning names a failed source. The other continues. If you change the
-default output or reconnect a device, stop and start a new session to
-select the new endpoint. When the speech model falls behind, Stop ends
+A warning names a failed source. The other continues. Computer sound
+follows the Windows default output: plug in or switch to headphones and
+the same recording goes on after a moment. The microphone stays the one
+you started with. When the speech model falls behind, Stop ends
 capture and waits for pending audio on both sides. **Discard rest** skips
 pending transcription and leaves the recordings intact.
 
@@ -73,6 +84,12 @@ text so far and tries to finish any pending speech if the model still
 works. A microphone that delivers no
 sound, or only digital silence (muted, or the OS denied access), gets a
 hint in the status line.
+
+A microphone that is set very low gets a hint too: the tab hears lasting
+sound that stands out from the room, but it is too quiet to transcribe.
+Move closer or raise its level. The recording is then kept even with
+**Keep the audio** off, because that part is missing from the text. Typing or
+steps near the microphone can also cause this hint.
 
 ## Recover an interrupted recording
 

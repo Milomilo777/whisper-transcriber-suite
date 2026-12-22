@@ -1410,14 +1410,17 @@ class HistoryDB:
                 " > (COALESCE(original.started_at, original.finished_at, 0), original.id)"
                 " AND finished.file_path = original.file_path"
                 " AND COALESCE(finished.task, 'transcribe') = COALESCE(original.task, 'transcribe')"
-                # Each attempt has its own checkpoint owner, even for identical options.
+                # Each attempt has its own checkpoint owner, even for identical options, and only
+                # the run a download started names that download.
                 " AND CASE WHEN json_valid(finished.run_options)"
                 " THEN json_remove(finished.run_options, '$.checkpoint_dispatch.owner',"
+                " '$.checkpoint_dispatch.download_id', '$.checkpoint_dispatch.missing_parts',"
                 " '$.checkpoint_dispatch.selected', '$.checkpoint_dispatch.offer',"
                 " '$.checkpoint_dispatch.retry_checkpoint_id', '$.checkpoint_dispatch.retry_checkpoint_owner')"
                 " ELSE COALESCE(finished.run_options, '') END"
                 " = CASE WHEN json_valid(original.run_options)"
                 " THEN json_remove(original.run_options, '$.checkpoint_dispatch.owner',"
+                " '$.checkpoint_dispatch.download_id', '$.checkpoint_dispatch.missing_parts',"
                 " '$.checkpoint_dispatch.selected', '$.checkpoint_dispatch.offer',"
                 " '$.checkpoint_dispatch.retry_checkpoint_id', '$.checkpoint_dispatch.retry_checkpoint_owner')"
                 " ELSE COALESCE(original.run_options, '') END"

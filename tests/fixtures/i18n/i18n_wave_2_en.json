@@ -10,7 +10,7 @@
   ],
   [
    ".!advanceddialog.!frame.!frame.!frame.!label2",
-   "Model & engine"
+   "App behaviour"
   ],
   [
    ".!advanceddialog.!frame.!frame.!frame.!label3",
@@ -18,234 +18,554 @@
   ],
   [
    ".!advanceddialog.!frame.!frame.!frame.!label4",
-   "Silence & noise"
+   "Model & engine"
   ],
   [
    ".!advanceddialog.!frame.!frame.!frame.!label5",
-   "Prompt & hotwords"
+   "Silence & noise"
   ],
   [
    ".!advanceddialog.!frame.!frame.!frame.!label6",
-   "AI Layer"
-  ],
-  [
-   ".!advanceddialog.!frame.!frame.!frame.!label7",
-   "App preferences"
-  ],
-  [
-   ".!advanceddialog.!frame.!frame.!frame.!label8",
    "Watched folder"
   ],
   [
+   ".!advanceddialog.!frame.!frame.!frame.!label7",
+   "More options"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!frame.!label8",
+   "Names and unusual words"
+  ],
+  [
    ".!advanceddialog.!frame.!frame.!frame.!label9",
-   "Downloads (yt-dlp)"
+   "AI Tools"
   ],
   [
    ".!advanceddialog.!frame.!frame.!frame.!label10",
-   "App behaviour"
+   "Downloads"
   ],
   [
    ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe.!frame.!label",
-   "Model & engine"
+   "App behaviour"
   ],
   [
    ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe.!frame.!label2",
    " ⓘ "
   ],
   [
-   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe.!label",
-   "Whisper model"
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe.!frame2.!label",
+   "Interface language:"
   ],
   [
-   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe.!combobox:values",
-   "Tiny (English) — fastest, lowest accuracy (~0.075 GB)   [needs download]"
-  ],
-  [
-   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe.!combobox:values",
-   "Tiny — fastest, lowest accuracy, multilingual (~0.075 GB)   [needs download]"
-  ],
-  [
-   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe.!combobox:values",
-   "Base (English) — very fast, low accuracy (~0.145 GB)   [needs download]"
-  ],
-  [
-   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe.!combobox:values",
-   "Base — very fast, low accuracy, multilingual (~0.145 GB)   [needs download]"
-  ],
-  [
-   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe.!combobox:values",
-   "Small (English) — fast, moderate accuracy (~0.5 GB)   [needs download]"
-  ],
-  [
-   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe.!combobox:values",
-   "Small — fast, moderate accuracy, multilingual (~0.5 GB)   [needs download]"
-  ],
-  [
-   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe.!combobox:values",
-   "Medium (English) — slower, good accuracy (~1.5 GB)   [needs download]"
-  ],
-  [
-   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe.!combobox:values",
-   "Medium — slower, good accuracy, multilingual (~1.5 GB)   [needs download]"
-  ],
-  [
-   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe.!combobox:values",
-   "Large v1 — older large model, multilingual (~3 GB)   [needs download]"
-  ],
-  [
-   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe.!combobox:values",
-   "Large v2 — high accuracy, multilingual (~3 GB)   [needs download]"
-  ],
-  [
-   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe.!combobox:values",
-   "Large v3 — best accuracy (default, ~3 GB)   [OK - downloaded]"
-  ],
-  [
-   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe.!combobox:values",
-   "Distil Small (English) — fast, English-only (~0.4 GB)   [needs download]"
-  ],
-  [
-   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe.!combobox:values",
-   "Distil Medium (English) — fast, English-only (~0.8 GB)   [needs download]"
-  ],
-  [
-   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe.!combobox:values",
-   "Distil Large v2 — fast, English-only (~1.5 GB)   [needs download]"
-  ],
-  [
-   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe.!combobox:values",
-   "Distil Large v3 — fast, English-only (~1.5 GB)   [needs download]"
-  ],
-  [
-   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe.!combobox:values",
-   "Distil Large v3.5 — fastest English-only (~1.5 GB)   [needs download]"
-  ],
-  [
-   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe.!combobox:values",
-   "Large v3 Turbo — ~5x faster, similar accuracy (~1.6 GB)   [needs download]"
-  ],
-  [
-   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe.!combobox:values",
-   "Large v3 Turbo (deepdml) — ~5x faster, multilingual (~1.6 GB)   [needs download]"
-  ],
-  [
-   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe.!combobox:values",
-   "Belle Large v3 Turbo — Chinese only (~1.6 GB)   [needs download]"
-  ],
-  [
-   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe.!combobox:values",
-   "Kotoba-Whisper v2.0 — Japanese only (~1.5 GB)   [needs download]"
-  ],
-  [
-   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe.!combobox:values",
-   "Large v3 Turbo German (primeline) — German only (~1.6 GB)   [needs download]"
-  ],
-  [
-   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe.!combobox:values",
-   "Thonburian Large v3 — Thai only (~3.1 GB)   [needs download]"
-  ],
-  [
-   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe.!combobox:values",
-   "KB-Whisper Large — Swedish only (~3.1 GB)   [needs download]"
-  ],
-  [
-   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe.!combobox:values",
-   "ivrit.ai Large v3 Turbo — Hebrew only (~1.6 GB)   [needs download]"
-  ],
-  [
-   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe.!button",
-   "?"
-  ],
-  [
-   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe.!button2",
-   "Save + Download now"
-  ],
-  [
-   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe.!label2",
-   "Model folder"
-  ],
-  [
-   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe.!frame2.!button",
-   "Change..."
-  ],
-  [
-   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe.!frame2.!button2",
-   "Open folder"
-  ],
-  [
-   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe.!label3",
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe.!frame2.!label2",
    " ⓘ "
   ],
   [
-   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe.!label4",
-   "Engine"
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe.!frame3.!label",
+   "Theme:"
   ],
   [
-   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe.!combobox2:values",
-   "Faster-Whisper — offline, default"
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe.!frame3.!radiobutton",
+   "Light"
   ],
   [
-   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe.!combobox2:values",
-   "whisper.cpp — offline, low-end CPUs"
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe.!frame3.!radiobutton2",
+   "Dark"
   ],
   [
-   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe.!combobox2:values",
-   "NVIDIA Parakeet TDT v3 — local, multilingual (transformers)"
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe.!frame3.!radiobutton3",
+   "System"
   ],
   [
-   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe.!combobox2:values",
-   "Gemini cloud — simple API key"
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe.!frame4.!checkbutton",
+   "Minimise to system tray instead of exit"
   ],
   [
-   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe.!combobox2:values",
-   "Google Cloud Speech-to-Text — service account (60 min/mo free)"
-  ],
-  [
-   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe.!button3",
-   "Get whisper.cpp model..."
-  ],
-  [
-   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe.!label5",
-   " ⓘ "
-  ],
-  [
-   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe.!label7",
-   "Hardware"
-  ],
-  [
-   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe.!button4",
-   "Re-detect hardware…"
-  ],
-  [
-   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe.!label8",
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe.!frame4.!label",
    " ⓘ "
   ],
   [
    ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe.!checkbutton",
-   "Refine word timings with stable-ts (slower)"
+   "Keep the computer awake"
   ],
   [
-   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe.!label9",
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe.!label",
+   "For new recordings, transcriptions and downloads. The screen can turn off. The system may ignore this request."
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe.!frame5.!checkbutton",
+   "Work offline (also in the File menu)"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe.!frame5.!label",
    " ⓘ "
   ],
   [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe.!label2",
+   "New versions:"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe.!radiobutton",
+   "Tell me when a new version is available (a quiet bar under the menu)"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe.!radiobutton2",
+   "Don't check for updates"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe.!label3",
+   "Help → Check for updates… always works. The app never installs anything by itself."
+  ],
+  [
    ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe.!checkbutton2",
+   "Usage statistics"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe.!disclosure.!label",
+   "▸ More options"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe.!disclosure.!frame.!frame.!checkbutton",
+   "Text to Voice: no text length limit (advanced)"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe.!disclosure.!frame.!frame.!label",
+   " ⓘ "
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe.!disclosure.!frame.!frame2.!label",
+   "Subtitle Edit program:"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe.!disclosure.!frame.!frame2.!button",
+   "Browse…"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe.!disclosure.!frame.!frame2.!label2",
+   " ⓘ "
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe.!disclosure.!frame.!frame3.!label",
+   "Copy the transcript to an Obsidian vault folder:"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe.!disclosure.!frame.!frame3.!button",
+   "Browse…"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe.!disclosure.!frame.!frame3.!label2",
+   " ⓘ "
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe.!disclosure.!frame.!frame4.!label",
+   "Notify a web address when a job finishes:"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe.!disclosure.!frame.!frame4.!label2",
+   " ⓘ "
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe.!disclosure.!frame.!frame5.!label",
+   "Secret (optional):"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe.!disclosure.!frame.!frame5.!checkbutton",
+   "Also send the transcript text"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe2.!frame.!label",
+   "Output formats"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe2.!frame.!label2",
+   " ⓘ "
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe2.!label",
+   "Transcripts are saved next to the file they come from."
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe2.!frame2.!checkbutton",
+   "TXT"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe2.!frame2.!label",
+   " ⓘ "
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe2.!frame3.!checkbutton",
+   "Word (DOCX)"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe2.!frame3.!label",
+   " ⓘ "
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe2.!frame4.!checkbutton",
+   "PDF"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe2.!frame4.!label",
+   " ⓘ "
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe2.!frame5.!checkbutton",
+   "SRT"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe2.!frame5.!label",
+   " ⓘ "
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe2.!frame6.!checkbutton",
+   "VTT"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe2.!frame6.!label",
+   " ⓘ "
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe2.!frame7.!checkbutton",
+   "JSON"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe2.!frame7.!label",
+   " ⓘ "
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe2.!disclosure.!label",
+   "▸ More options"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe2.!disclosure.!frame.!frame.!checkbutton",
+   "ASS (styled subtitles / karaoke)"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe2.!disclosure.!frame.!frame.!label",
+   " ⓘ "
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe2.!disclosure.!frame.!frame2.!checkbutton",
+   "ELAN"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe2.!disclosure.!frame.!frame2.!label",
+   " ⓘ "
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe2.!disclosure.!frame.!frame3.!checkbutton",
+   "Express Scribe"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe2.!disclosure.!frame.!frame3.!label",
+   " ⓘ "
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe2.!disclosure.!frame.!frame4.!checkbutton",
+   "InqScribe"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe2.!disclosure.!frame.!frame4.!label",
+   " ⓘ "
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe2.!disclosure.!frame.!frame5.!checkbutton",
+   "LRC"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe2.!disclosure.!frame.!frame5.!label",
+   " ⓘ "
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe2.!disclosure.!frame.!frame6.!checkbutton",
+   "MD"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe2.!disclosure.!frame.!frame6.!label",
+   " ⓘ "
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe2.!disclosure.!frame.!frame7.!checkbutton",
+   "OTR"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe2.!disclosure.!frame.!frame7.!label",
+   " ⓘ "
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe2.!disclosure.!frame.!frame8.!checkbutton",
+   "SMTV transcription"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe2.!disclosure.!frame.!frame8.!label",
+   " ⓘ "
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe2.!disclosure.!frame.!frame9.!checkbutton",
+   "TSV"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe2.!disclosure.!frame.!frame9.!label",
+   " ⓘ "
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe3.!frame.!label",
+   "Model & engine"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe3.!frame.!label2",
+   " ⓘ "
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe3.!label",
+   "Whisper model"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe3.!combobox:values",
+   "Tiny (English) — fastest, lowest accuracy (~0.075 GB)   [needs download]"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe3.!combobox:values",
+   "Tiny — fastest, lowest accuracy, multilingual (~0.075 GB)   [needs download]"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe3.!combobox:values",
+   "Base (English) — very fast, low accuracy (~0.145 GB)   [needs download]"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe3.!combobox:values",
+   "Base — very fast, low accuracy, multilingual (~0.145 GB)   [needs download]"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe3.!combobox:values",
+   "Small (English) — fast, moderate accuracy (~0.5 GB)   [needs download]"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe3.!combobox:values",
+   "Small — fast, moderate accuracy, multilingual (~0.5 GB)   [needs download]"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe3.!combobox:values",
+   "Medium (English) — slower, good accuracy (~1.5 GB)   [needs download]"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe3.!combobox:values",
+   "Medium — slower, good accuracy, multilingual (~1.5 GB)   [needs download]"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe3.!combobox:values",
+   "Large v1 — older large model, multilingual (~3 GB)   [needs download]"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe3.!combobox:values",
+   "Large v2 — high accuracy, multilingual (~3 GB)   [needs download]"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe3.!combobox:values",
+   "Large v3 — best accuracy (~3 GB)   [OK - downloaded]"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe3.!combobox:values",
+   "Distil Small (English) — fast, English-only (~0.4 GB)   [needs download]"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe3.!combobox:values",
+   "Distil Medium (English) — fast, English-only (~0.8 GB)   [needs download]"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe3.!combobox:values",
+   "Distil Large v2 — fast, English-only (~1.5 GB)   [needs download]"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe3.!combobox:values",
+   "Distil Large v3 — fast, English-only (~1.5 GB)   [needs download]"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe3.!combobox:values",
+   "Distil Large v3.5 — fastest English-only (~1.5 GB)   [needs download]"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe3.!combobox:values",
+   "Large v3 Turbo — ~5x faster, similar accuracy (~1.6 GB)   [needs download]"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe3.!combobox:values",
+   "Large v3 Turbo (deepdml) — ~5x faster, multilingual (~1.6 GB)   [needs download]"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe3.!combobox:values",
+   "Belle Large v3 Turbo — Chinese only (~1.6 GB)   [needs download]"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe3.!combobox:values",
+   "Kotoba-Whisper v2.0 — Japanese only (~1.5 GB)   [needs download]"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe3.!combobox:values",
+   "Large v3 Turbo German (primeline) — German only (~1.6 GB)   [needs download]"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe3.!combobox:values",
+   "Thonburian Large v3 — Thai only (~3.1 GB)   [needs download]"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe3.!combobox:values",
+   "KB-Whisper Large — Swedish only (~3.1 GB)   [needs download]"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe3.!combobox:values",
+   "ivrit.ai Large v3 Turbo — Hebrew only (~1.6 GB)   [needs download]"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe3.!combobox:values",
+   "Podlodka Whisper Turbo Russian · RU (~1.6 GB)   [needs download]"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe3.!combobox:values",
+   "Vaani Whisper Large v3 Hindi · HI (~3.1 GB)   [needs download]"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe3.!combobox:values",
+   "Whisper Large v3 Turkish (turkmedstt) · TR (~1.6 GB)   [needs download]"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe3.!combobox:values",
+   "BuzzASR Korean · KO (~3.1 GB)   [needs download]"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe3.!combobox:values",
+   "Tugstugi Whisper Medium Bengali · BN (~1.5 GB)   [needs download]"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe3.!combobox:values",
+   "Whisper Medium Tamil (vasista22) · TA (~1.5 GB)   [needs download]"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe3.!combobox:values",
+   "Whisper Medium Telugu (vasista22) · TE (~1.5 GB)   [needs download]"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe3.!combobox:values",
+   "IndicWhisper Marathi (AI4Bharat) · MR (~1.5 GB)   [needs download]"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe3.!combobox:values",
+   "Whisper Medium Kannada (vasista22) · KN (~1.5 GB)   [needs download]"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe3.!combobox:values",
+   "Whisper Large v3 Finnish (Finnish-NLP) · FI (~3.1 GB)   [needs download]"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe3.!combobox:values",
+   "NB-Whisper Large (National Library of Norway) · NO (~3.1 GB)   [needs download]"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe3.!combobox:values",
+   "Edda v0.2 · DA (~1.6 GB)   [needs download]"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe3.!combobox:values",
+   "KInIT Whisper Large v3 · SK (~3.1 GB)   [needs download]"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe3.!button",
+   "?"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe3.!button2",
+   "Save and download"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe3.!label2",
+   "Hardware"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe3.!frame2.!button",
+   "Re-detect hardware…"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe3.!frame2.!label",
+   " ⓘ "
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe3.!disclosure.!label",
+   "▸ More options"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe3.!disclosure.!frame.!label",
+   "Model folder"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe3.!disclosure.!frame.!frame.!button",
+   "Change..."
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe3.!disclosure.!frame.!frame.!button2",
+   "Open folder"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe3.!disclosure.!frame.!label2",
+   " ⓘ "
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe3.!disclosure.!frame.!label3",
+   "Engine"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe3.!disclosure.!frame.!combobox:values",
+   "Faster-Whisper — offline, default"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe3.!disclosure.!frame.!combobox:values",
+   "whisper.cpp — offline, low-end CPUs"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe3.!disclosure.!frame.!combobox:values",
+   "NVIDIA Parakeet TDT v3 — local, multilingual (transformers)"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe3.!disclosure.!frame.!combobox:values",
+   "Gemini cloud — simple API key"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe3.!disclosure.!frame.!combobox:values",
+   "Google Cloud Speech-to-Text — service account (60 min/mo free)"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe3.!disclosure.!frame.!button",
+   "Get whisper.cpp model..."
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe3.!disclosure.!frame.!label4",
+   " ⓘ "
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe3.!disclosure.!frame.!checkbutton",
+   "More exact word times (slower)"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe3.!disclosure.!frame.!label6",
+   " ⓘ "
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe3.!disclosure.!frame.!checkbutton2",
    "Limit GPU temperature"
   ],
   [
-   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe.!frame3.!label",
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe3.!disclosure.!frame.!frame2.!label",
    "°C"
   ],
   [
-   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe.!frame4.!label",
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe3.!disclosure.!frame.!frame3.!label",
    "Models, optional components and temporary media"
   ],
   [
-   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe.!frame4.!button",
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe3.!disclosure.!frame.!frame3.!button",
    "Move files…"
   ],
   [
-   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe.!frame4.!button2",
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe3.!disclosure.!frame.!frame3.!button2",
    "Use default"
   ],
   [
@@ -346,7 +666,7 @@
   ],
   [
    ".!advanceddialog.!frame.!frame.!canvas.!frame.!frame2.!frame.!labelframe.!checkbutton2",
-   "Detect speakers (diarization)"
+   "Identify speakers"
   ],
   [
    ".!advanceddialog.!frame.!frame.!canvas.!frame.!frame2.!frame.!labelframe.!label8",
@@ -369,296 +689,136 @@
    "Cloud transcription uploads your audio to Google (it is not offline)."
   ],
   [
-   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe2.!frame.!label",
-   "NVIDIA Parakeet (local, offline)"
-  ],
-  [
-   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe2.!frame.!label2",
-   " ⓘ "
-  ],
-  [
-   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe2.!label",
-   "Runs ENTIRELY on this machine (no audio leaves the device). On first use, transformers + torch and the model download automatically (a few GB, one time). The default is NVIDIA's multilingual Parakeet TDT v3; you can point this at any Hugging Face automatic-speech-recognition model id or a local folder. (NVIDIA's exact Nemotron-3.5 .nemo checkpoint needs the NeMo toolkit and is not loadable here.)"
-  ],
-  [
-   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe2.!label2",
-   "Model (HF id or local path)"
-  ],
-  [
-   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe2.!label3",
-   "Default: nvidia/parakeet-tdt-0.6b-v3"
-  ],
-  [
-   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe2.!button",
-   "Prepare Parakeet model now..."
-  ],
-  [
-   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe2.!label4",
-   "Installs transformers/torch/librosa and downloads the model ahead of time, instead of waiting on the first transcription."
-  ],
-  [
-   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe3.!frame.!label",
-   "Output formats"
-  ],
-  [
-   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe3.!frame.!label2",
-   " ⓘ "
-  ],
-  [
-   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe3.!frame2.!checkbutton",
-   "ASS (styled subtitles / karaoke)"
-  ],
-  [
-   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe3.!frame2.!label",
-   " ⓘ "
-  ],
-  [
-   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe3.!frame3.!checkbutton",
-   "DOCX"
-  ],
-  [
-   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe3.!frame3.!label",
-   " ⓘ "
-  ],
-  [
-   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe3.!frame4.!checkbutton",
-   "ELAN"
-  ],
-  [
-   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe3.!frame4.!label",
-   " ⓘ "
-  ],
-  [
-   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe3.!frame5.!checkbutton",
-   "Express Scribe"
-  ],
-  [
-   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe3.!frame5.!label",
-   " ⓘ "
-  ],
-  [
-   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe3.!frame6.!checkbutton",
-   "InqScribe"
-  ],
-  [
-   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe3.!frame6.!label",
-   " ⓘ "
-  ],
-  [
-   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe3.!frame7.!checkbutton",
-   "JSON"
-  ],
-  [
-   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe3.!frame7.!label",
-   " ⓘ "
-  ],
-  [
-   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe3.!frame8.!checkbutton",
-   "LRC"
-  ],
-  [
-   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe3.!frame8.!label",
-   " ⓘ "
-  ],
-  [
-   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe3.!frame9.!checkbutton",
-   "MD"
-  ],
-  [
-   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe3.!frame9.!label",
-   " ⓘ "
-  ],
-  [
-   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe3.!frame10.!checkbutton",
-   "OTR"
-  ],
-  [
-   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe3.!frame10.!label",
-   " ⓘ "
-  ],
-  [
-   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe3.!frame11.!checkbutton",
-   "PDF"
-  ],
-  [
-   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe3.!frame11.!label",
-   " ⓘ "
-  ],
-  [
-   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe3.!frame12.!checkbutton",
-   "SMTV transcription"
-  ],
-  [
-   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe3.!frame12.!label",
-   " ⓘ "
-  ],
-  [
-   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe3.!frame13.!checkbutton",
-   "SRT"
-  ],
-  [
-   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe3.!frame13.!label",
-   " ⓘ "
-  ],
-  [
-   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe3.!frame14.!checkbutton",
-   "TSV"
-  ],
-  [
-   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe3.!frame14.!label",
-   " ⓘ "
-  ],
-  [
-   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe3.!frame15.!checkbutton",
-   "TXT"
-  ],
-  [
-   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe3.!frame15.!label",
-   " ⓘ "
-  ],
-  [
-   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe3.!frame16.!checkbutton",
-   "VTT"
-  ],
-  [
-   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe3.!frame16.!label",
-   " ⓘ "
-  ],
-  [
    ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe4.!frame.!label",
-   "Silence & noise"
+   "NVIDIA Parakeet (local, offline)"
   ],
   [
    ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe4.!frame.!label2",
    " ⓘ "
   ],
   [
-   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe4.!frame2.!checkbutton",
-   "Enable VAD (skip silent segments)"
-  ],
-  [
-   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe4.!frame2.!label",
-   "▸ Fine-tune"
-  ],
-  [
    ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe4.!label",
-   " ⓘ "
+   "Runs ENTIRELY on this machine (no audio leaves the device). On first use, transformers + torch and the model download automatically (a few GB, one time). The default is NVIDIA's multilingual Parakeet TDT v3; you can point this at any Hugging Face automatic-speech-recognition model id or a local folder. (NVIDIA's exact Nemotron-3.5 .nemo checkpoint needs the NeMo toolkit and is not loadable here.)"
   ],
   [
    ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe4.!label2",
-   "Min silence (ms)"
+   "Model (HF id or local path)"
   ],
   [
    ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe4.!label3",
-   "500"
-  ],
-  [
-   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe4.!label4",
-   "Threshold"
-  ],
-  [
-   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe4.!label5",
-   "0.50"
-  ],
-  [
-   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe4.!label6",
-   "Speech pad (ms)"
-  ],
-  [
-   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe4.!label7",
-   "400"
-  ],
-  [
-   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe4.!checkbutton",
-   "Reduce background noise before transcribing"
-  ],
-  [
-   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe4.!label8",
-   " ⓘ "
-  ],
-  [
-   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe4.!label9",
-   "Strength:"
-  ],
-  [
-   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe4.!combobox:values",
-   "auto"
-  ],
-  [
-   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe4.!combobox:values",
-   "light"
-  ],
-  [
-   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe4.!combobox:values",
-   "medium"
-  ],
-  [
-   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe4.!combobox:values",
-   "strong"
-  ],
-  [
-   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe4.!label10",
-   " ⓘ "
-  ],
-  [
-   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe4.!checkbutton2",
-   "Pre-process noisy audio with Demucs vocals separation"
-  ],
-  [
-   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe4.!label11",
-   " ⓘ "
-  ],
-  [
-   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe4.!checkbutton3",
-   "Flag likely hallucinations (repetition + BoH heuristics)"
-  ],
-  [
-   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe4.!label12",
-   " ⓘ "
+   "Default: nvidia/parakeet-tdt-0.6b-v3"
   ],
   [
    ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe4.!button",
-   "Apply noisy-audio preset"
+   "Prepare Parakeet model now..."
   ],
   [
-   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe4.!label13",
-   " ⓘ "
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe4.!label4",
+   "Installs transformers/torch/librosa and downloads the model ahead of time, instead of waiting on the first transcription."
   ],
   [
    ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe5.!frame.!label",
-   "Prompt & hotwords"
+   "Silence & noise"
   ],
   [
    ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe5.!frame.!label2",
    " ⓘ "
   ],
   [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe5.!checkbutton",
+   "Reduce background noise before transcribing"
+  ],
+  [
    ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe5.!label",
-   "Initial prompt"
+   " ⓘ "
   ],
   [
    ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe5.!label2",
-   " ⓘ "
+   "Strength:"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe5.!combobox:values",
+   "auto"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe5.!combobox:values",
+   "light"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe5.!combobox:values",
+   "medium"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe5.!combobox:values",
+   "strong"
   ],
   [
    ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe5.!label3",
-   "Hotwords (comma-separated)"
-  ],
-  [
-   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe5.!label4",
    " ⓘ "
   ],
   [
-   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe5.!label5",
-   "Corrections (wrong = right)"
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe5.!disclosure.!label",
+   "▸ More options"
   ],
   [
-   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe5.!label6",
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe5.!disclosure.!frame.!checkbutton",
+   "Skip silent parts"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe5.!disclosure.!frame.!label",
+   " ⓘ "
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe5.!disclosure.!frame.!label2",
+   "Min silence (ms)"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe5.!disclosure.!frame.!label3",
+   "500"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe5.!disclosure.!frame.!label4",
+   "Threshold"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe5.!disclosure.!frame.!label5",
+   "0.50"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe5.!disclosure.!frame.!label6",
+   "Speech pad (ms)"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe5.!disclosure.!frame.!label7",
+   "400"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe5.!disclosure.!frame.!checkbutton2",
+   "Separate voices from music first (slow)"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe5.!disclosure.!frame.!label8",
+   " ⓘ "
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe5.!disclosure.!frame.!checkbutton3",
+   "Flag doubtful lines"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe5.!disclosure.!frame.!label9",
+   " ⓘ "
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe5.!disclosure.!frame.!button",
+   "Apply noisy-audio preset"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe5.!disclosure.!frame.!label10",
    " ⓘ "
   ],
   [
    ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe6.!frame.!label",
-   "AI Layer (optional)"
+   "Watched folder"
   ],
   [
    ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe6.!frame.!label2",
@@ -666,319 +826,239 @@
   ],
   [
    ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe6.!checkbutton",
-   "Enable AI tools (summaries, Q&A, translation, chapter titles)"
-  ],
-  [
-   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe6.!label",
-   " ⓘ "
-  ],
-  [
-   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe6.!label2",
-   "LLM provider"
-  ],
-  [
-   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe6.!combobox:values",
-   "Local — offline, downloaded model"
-  ],
-  [
-   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe6.!combobox:values",
-   "Remote — your own OpenAI-compatible API"
-  ],
-  [
-   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe6.!label3",
-   " ⓘ "
-  ],
-  [
-   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe6.!button",
-   "Install AI model…"
-  ],
-  [
-   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe6.!label4",
-   "Downloads the offline model once (~1 GB); Local needs it before it works."
-  ],
-  [
-   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe6.!label5",
-   "Base URL"
-  ],
-  [
-   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe6.!button2",
-   "Use Groq"
-  ],
-  [
-   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe6.!label6",
-   "API key"
-  ],
-  [
-   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe6.!label7",
-   "Get a key at platform.openai.com (OpenAI) or a free one at console.groq.com. Leave blank for a local server that doesn't need one."
-  ],
-  [
-   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe6.!label8",
-   "Model"
-  ],
-  [
-   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe6.!label9",
-   " ⓘ "
-  ],
-  [
-   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe6.!checkbutton2",
-   "Generate auto-chapter markers (writes <name>.chapters.json)"
-  ],
-  [
-   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe6.!label10",
-   " ⓘ "
-  ],
-  [
-   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe7.!frame.!label",
-   "Watched folder"
-  ],
-  [
-   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe7.!frame.!label2",
-   " ⓘ "
-  ],
-  [
-   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe7.!checkbutton",
    "Auto-transcribe new files dropped here"
   ],
   [
-   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe7.!label",
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe6.!label",
    "Folder"
   ],
   [
-   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe7.!button",
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe6.!button",
    "Browse..."
   ],
   [
-   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe8.!frame.!label",
-   "Downloads (yt-dlp)"
-  ],
-  [
-   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe8.!frame.!label2",
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!disclosure.!frame2.!label",
    " ⓘ "
   ],
   [
-   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe8.!label",
-   "SponsorBlock — remove these segments:"
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!disclosure.!label",
+   "▸ Names and unusual words"
   ],
   [
-   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe8.!label2",
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!disclosure.!frame.!labelframe.!label",
+   "What it is about (helps with spelling)"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!disclosure.!frame.!labelframe.!label2",
    " ⓘ "
   ],
   [
-   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe8.!checkbutton",
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!disclosure.!frame.!labelframe.!label3",
+   "Names and unusual words"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!disclosure.!frame.!labelframe.!label4",
+   " ⓘ "
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!disclosure.!frame.!labelframe.!label5",
+   "Corrections (wrong = right)"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!disclosure.!frame.!labelframe.!label6",
+   " ⓘ "
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!disclosure2.!frame2.!label",
+   " ⓘ "
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!disclosure2.!label",
+   "▸ AI Tools"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!disclosure2.!frame.!labelframe.!checkbutton",
+   "Enable AI tools (summaries, Q&A, translation, chapter titles)"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!disclosure2.!frame.!labelframe.!label",
+   " ⓘ "
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!disclosure2.!frame.!labelframe.!label2",
+   "Where the AI runs"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!disclosure2.!frame.!labelframe.!combobox:values",
+   "Local — offline, downloaded model"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!disclosure2.!frame.!labelframe.!combobox:values",
+   "Remote — your own OpenAI-compatible API"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!disclosure2.!frame.!labelframe.!label3",
+   " ⓘ "
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!disclosure2.!frame.!labelframe.!button",
+   "Install AI model…"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!disclosure2.!frame.!labelframe.!label5",
+   "Base URL"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!disclosure2.!frame.!labelframe.!button2",
+   "Use Groq"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!disclosure2.!frame.!labelframe.!label6",
+   "API key"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!disclosure2.!frame.!labelframe.!label7",
+   "Get a key at platform.openai.com (OpenAI) or a free one at console.groq.com. Leave blank for a local server that doesn't need one."
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!disclosure2.!frame.!labelframe.!label8",
+   "Model"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!disclosure2.!frame.!labelframe.!label9",
+   " ⓘ "
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!disclosure2.!frame.!labelframe.!checkbutton2",
+   "Make chapters automatically"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!disclosure2.!frame.!labelframe.!label10",
+   " ⓘ "
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!disclosure3.!frame2.!label",
+   " ⓘ "
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!disclosure3.!label",
+   "▸ Downloads"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!disclosure3.!frame.!labelframe.!label",
+   "Cut out of downloaded videos:"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!disclosure3.!frame.!labelframe.!label2",
+   " ⓘ "
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!disclosure3.!frame.!labelframe.!checkbutton",
    "Sponsor"
   ],
   [
-   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe8.!checkbutton2",
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!disclosure3.!frame.!labelframe.!checkbutton2",
    "Intro"
   ],
   [
-   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe8.!checkbutton3",
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!disclosure3.!frame.!labelframe.!checkbutton3",
    "Outro"
   ],
   [
-   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe8.!checkbutton4",
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!disclosure3.!frame.!labelframe.!checkbutton4",
    "Interaction reminder"
   ],
   [
-   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe8.!checkbutton5",
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!disclosure3.!frame.!labelframe.!checkbutton5",
    "Self-promo"
   ],
   [
-   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe8.!checkbutton6",
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!disclosure3.!frame.!labelframe.!checkbutton6",
    "Preview/recap"
   ],
   [
-   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe8.!checkbutton7",
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!disclosure3.!frame.!labelframe.!checkbutton7",
    "Filler tangent"
   ],
   [
-   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe8.!label3",
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!disclosure3.!frame.!labelframe.!label3",
    "Cookies from browser (for login-walled sites — Facebook / Instagram / TikTok stories, some YouTube Shorts):"
   ],
   [
-   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe8.!combobox:values",
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!disclosure3.!frame.!labelframe.!combobox:values",
    "(off)"
   ],
   [
-   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe8.!combobox:values",
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!disclosure3.!frame.!labelframe.!combobox:values",
    "chrome"
   ],
   [
-   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe8.!combobox:values",
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!disclosure3.!frame.!labelframe.!combobox:values",
    "edge"
   ],
   [
-   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe8.!combobox:values",
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!disclosure3.!frame.!labelframe.!combobox:values",
    "firefox"
   ],
   [
-   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe8.!combobox:values",
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!disclosure3.!frame.!labelframe.!combobox:values",
    "brave"
   ],
   [
-   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe8.!combobox:values",
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!disclosure3.!frame.!labelframe.!combobox:values",
    "chromium"
   ],
   [
-   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe8.!combobox:values",
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!disclosure3.!frame.!labelframe.!combobox:values",
    "opera"
   ],
   [
-   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe8.!combobox:values",
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!disclosure3.!frame.!labelframe.!combobox:values",
    "vivaldi"
   ],
   [
-   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe8.!label4",
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!disclosure3.!frame.!labelframe.!label4",
    "Video downloader updates:"
   ],
   [
-   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe8.!radiobutton",
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!disclosure3.!frame.!labelframe.!radiobutton",
    "Ask me when a failed download suggests it is out of date"
   ],
   [
-   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe8.!radiobutton2",
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!disclosure3.!frame.!labelframe.!radiobutton2",
    "Keep it up to date automatically (checks at most once a day, before a download)"
   ],
   [
-   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe8.!radiobutton3",
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!disclosure3.!frame.!labelframe.!radiobutton3",
    "Never update it"
   ],
   [
-   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe8.!label5",
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!disclosure3.!frame.!labelframe.!label5",
    "Updates come from yt-dlp's own GitHub releases (stable), are checked against their published checksums and go to a copy in your user folder; the app's own copy is never changed."
   ],
   [
-   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe8.!label6",
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!disclosure3.!frame.!labelframe.!label6",
    "When a video already has subtitles and I download it to transcribe:"
   ],
   [
-   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe8.!radiobutton4",
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!disclosure3.!frame.!labelframe.!radiobutton4",
    "Ask me each time"
   ],
   [
-   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe8.!radiobutton5",
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!disclosure3.!frame.!labelframe.!radiobutton5",
    "Use the subtitles (seconds) instead of transcribing"
   ],
   [
-   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe8.!radiobutton6",
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!disclosure3.!frame.!labelframe.!radiobutton6",
    "Always download and transcribe"
   ],
   [
-   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe9.!frame.!label",
-   "App behaviour"
-  ],
-  [
-   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe9.!frame.!label2",
-   " ⓘ "
-  ],
-  [
-   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe9.!frame2.!checkbutton",
-   "Minimise to system tray instead of exit"
-  ],
-  [
-   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe9.!frame2.!label",
-   " ⓘ "
-  ],
-  [
-   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe9.!checkbutton",
-   "Send usage statistics (on by default; also in the Help menu)"
-  ],
-  [
-   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe9.!checkbutton2",
-   "Keep the computer awake"
-  ],
-  [
-   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe9.!label",
-   "For new recordings, transcriptions and downloads. The screen can turn off. The system may ignore this request."
-  ],
-  [
-   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe9.!frame3.!checkbutton",
-   "Work offline (also in the File menu)"
-  ],
-  [
-   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe9.!frame3.!label",
-   " ⓘ "
-  ],
-  [
-   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe9.!frame4.!checkbutton",
-   "Text to Voice: no text length limit (advanced)"
-  ],
-  [
-   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe9.!frame4.!label",
-   " ⓘ "
-  ],
-  [
-   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe9.!frame5.!label",
-   "Subtitle Edit program:"
-  ],
-  [
-   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe9.!frame5.!button",
-   "Browse…"
-  ],
-  [
-   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe9.!frame5.!label2",
-   " ⓘ "
-  ],
-  [
-   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe9.!frame6.!label",
-   "Copy the transcript to an Obsidian vault folder:"
-  ],
-  [
-   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe9.!frame6.!button",
-   "Browse…"
-  ],
-  [
-   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe9.!frame6.!label2",
-   " ⓘ "
-  ],
-  [
-   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe9.!frame7.!label",
-   "Notify a web address when a job finishes:"
-  ],
-  [
-   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe9.!frame7.!label2",
-   " ⓘ "
-  ],
-  [
-   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe9.!frame8.!label",
-   "Secret (optional):"
-  ],
-  [
-   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe9.!frame8.!checkbutton",
-   "Also send the transcript text"
-  ],
-  [
-   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe9.!frame9.!label",
-   "Interface language:"
-  ],
-  [
-   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe9.!frame9.!label2",
-   " ⓘ "
-  ],
-  [
-   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe9.!label2",
-   "New versions:"
-  ],
-  [
-   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe9.!radiobutton",
-   "Tell me when a new version is available (a quiet bar under the menu)"
-  ],
-  [
-   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe9.!radiobutton2",
-   "Don't check for updates"
-  ],
-  [
-   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe9.!label3",
-   "Help → Check for updates… always works. The app never installs anything by itself."
-  ],
-  [
    ".!advanceddialog.!frame.!frame2.!button",
-   "Cancel"
+   "Save"
   ],
   [
    ".!advanceddialog.!frame.!frame2.!button2",
-   "Save"
+   "Cancel"
   ],
   [
    ".!advanceddialog.!frame.!frame2.!button3",
@@ -987,100 +1067,104 @@
   [
    ".!advanceddialog.!frame.!frame2.!label",
    " ⓘ "
+  ],
+  [
+   ".!advanceddialog.!frame.!frame3.!label",
+   "Search:"
   ]
  ],
  "tooltips": [
   [
    "tooltip#0",
-   "Which Whisper model and engine run the transcription, where downloaded models are kept, and an optional word-timing refinement pass. An engine that needs a key or its own download gets a setup section right below this one once picked."
+   "General app behaviour: whether closing the window minimises to the system tray instead of exiting, whether usage statistics (no audio or transcript content) are sent, whether the app works offline, and whether it tells you about a new version."
   ],
   [
    "tooltip#1",
-   "Where downloaded model files are stored (faster-whisper, whisper.cpp, MLX). Change it to send future downloads to a different drive -- for example one with more free space. Changing this does NOT move models you've already downloaded; point it at a folder that already has them to reuse it without re-downloading."
+   "The language of the app's menus, buttons and messages. Automatic uses the language of your system when a translation for it is available, otherwise English. A change applies the next time you start the app."
   ],
   [
    "tooltip#2",
-   "Which engine runs the transcription. Faster-Whisper is the default; whisper.cpp helps on low-end CPUs. The two cloud engines and NVIDIA Parakeet need a one-time setup, which appears right below this section once you pick one. An engine that cannot run until you set it up is marked '⚠ unavailable' here. Same picker as the Engine dropdown on the Transcribe tab."
+   "When on, closing the main window (the X button) hides it to a small icon near the clock instead of quitting — any running or queued jobs keep going in the background. Click the tray icon to bring the window back, or use its right-click menu to Exit for real."
   ],
   [
    "tooltip#3",
-   "Checks for an NVIDIA GPU (CUDA), NPUs and DirectML and picks the fastest option. If an NVIDIA GPU can't be used yet it says why and can install the missing NVIDIA library."
+   "When on, the app makes no network connection at all: no update check, no usage statistics, no online settings. Local transcription works with the models already on this computer. Anything that needs the internet (a link, a model download, a cloud engine) tells you so and offers to turn this off."
   ],
   [
    "tooltip#4",
-   "After transcribing, re-aligns every word's start/end time against the audio (stable-ts, about ±50 ms) for sharper per-word timing, e.g. karaoke highlighting in ASS/VTT subtitles. Adds roughly 10-30% to the run time, and needs a one-time ~700 MB component that is offered the first time you transcribe with this on."
+   "Off by default: one Text to Voice job takes up to 100,000 characters (about 90 minutes of speech). When on, longer texts are accepted. A long job is still spoken piece by piece, so it can be cancelled and continued, and the time, file size and free disk space are still checked before it starts. A very long text can take many hours."
   ],
   [
    "tooltip#5",
-   "Optional — paste a free Gemini API key to transcribe via Google's cloud instead of this machine. Uploads your audio; see the privacy warning below before turning it on."
+   "Leave empty to use an installed Subtitle Edit (found automatically). Choose SubtitleEdit.exe here only for a portable copy. The \"Open in Subtitle Edit\" button after a job uses it."
   ],
   [
    "tooltip#6",
-   "Optional — the full Google Cloud Speech-to-Text service, signed in with a downloaded service-account JSON file (not the simple API key the separate Gemini engine uses). The only engine in this app that natively combines real word-level timestamps, speaker diarization, AND a cheap Batch mode for long files (~$0.004/minute, usually ready within 24 hours). New accounts get 60 free minutes/month plus a $300/90-day credit. Uploads your audio to Google — not offline."
+   "Leave empty to turn off. Each finished job adds a Markdown note here; existing notes are never replaced."
   ],
   [
    "tooltip#7",
-   "Only needed for Batch mode above: the name of a Google Cloud Storage bucket YOU own, that this Google Cloud account has access to. Create one in the Cloud Storage section of the console if you don't have one yet."
+   "Leave empty to turn off. Sends the job's name, language, length and saved files when it finishes. https only (or http on this computer); Work offline stops it."
   ],
   [
    "tooltip#8",
-   "Labels which speaker said each part of the transcript (Speaker 1, Speaker 2, ...). Works in both modes above. In Batch mode, labels stay consistent across the whole file. In Standard (online) mode, audio is sent to Google in ~1-minute pieces and the speaker numbering restarts each time, so the same person can end up under a different label in different parts of the transcript."
-  ],
-  [
-   "tooltip#9",
-   "An alternative offline speech engine (multilingual FastConformer/Parakeet) that runs entirely on this machine — no audio ever leaves the device. Downloads transformers + torch + the model (a few GB) automatically on first use."
-  ],
-  [
-   "tooltip#10",
    "Which transcript file types to write for every transcription (SRT/VTT subtitles, plain TXT, JSON with timestamps, etc.). You can check more than one — all checked formats are written for every job."
   ],
   [
-   "tooltip#11",
-   "Styled subtitles with per-word karaoke highlighting and text effects. Used by subtitle editors like Aegisub."
+   "tooltip#9",
+   "Plain text, one line per segment, no timestamps — for reading or pasting the transcript elsewhere."
   ],
   [
-   "tooltip#12",
+   "tooltip#10",
    "A Microsoft Word document with the transcript text."
   ],
   [
-   "tooltip#13",
-   "For ELAN, a linguistics annotation tool used in language research and documentation."
-  ],
-  [
-   "tooltip#14",
-   "For Express Scribe, transcription software often paired with a foot pedal. Export-only."
-  ],
-  [
-   "tooltip#15",
-   "For InqScribe, a transcription-editing application."
-  ],
-  [
-   "tooltip#16",
-   "This app's own detailed format: every timestamp, word and speaker label. What Convert / re-import and the transcript viewer read."
-  ],
-  [
-   "tooltip#17",
-   "Synced-lyrics format used by music players and some karaoke tools."
-  ],
-  [
-   "tooltip#18",
-   "Markdown with bold timestamps — readable on GitHub, Notion, or any Markdown viewer."
-  ],
-  [
-   "tooltip#19",
-   "Round-trips with the free otranscribe.com web transcript editor."
-  ],
-  [
-   "tooltip#20",
+   "tooltip#11",
    "A PDF of the transcript, ready to print or share."
   ],
   [
+   "tooltip#12",
+   "The most common subtitle format. Works in VLC, YouTube uploads, and nearly every video player/editor."
+  ],
+  [
+   "tooltip#13",
+   "The web-standard subtitle format (HTML5 video, YouTube). Also supports per-word karaoke highlighting."
+  ],
+  [
+   "tooltip#14",
+   "This app's own detailed format: every timestamp, word and speaker label. What Convert / re-import and the transcript viewer read."
+  ],
+  [
+   "tooltip#15",
+   "Styled subtitles with per-word karaoke highlighting and text effects. Used by subtitle editors like Aegisub."
+  ],
+  [
+   "tooltip#16",
+   "For ELAN, a linguistics annotation tool used in language research and documentation."
+  ],
+  [
+   "tooltip#17",
+   "For Express Scribe, transcription software often paired with a foot pedal. Export-only."
+  ],
+  [
+   "tooltip#18",
+   "For InqScribe, a transcription-editing application."
+  ],
+  [
+   "tooltip#19",
+   "Synced-lyrics format used by music players and some karaoke tools."
+  ],
+  [
+   "tooltip#20",
+   "Markdown with bold timestamps — readable on GitHub, Notion, or any Markdown viewer."
+  ],
+  [
    "tooltip#21",
-   "Fills the Supreme Master TV transcription team's exact Word template layout."
+   "Round-trips with the free otranscribe.com web transcript editor."
   ],
   [
    "tooltip#22",
-   "The most common subtitle format. Works in VLC, YouTube uploads, and nearly every video player/editor."
+   "Fills the Supreme Master TV transcription team's exact Word template layout."
   ],
   [
    "tooltip#23",
@@ -1088,123 +1172,123 @@
   ],
   [
    "tooltip#24",
-   "Plain text, one line per segment, no timestamps — for reading or pasting the transcript elsewhere."
+   "Which Whisper model and engine run the transcription, where downloaded models are kept, and an optional word-timing refinement pass. An engine that needs a key or its own download gets a setup section right below this one once picked."
   ],
   [
    "tooltip#25",
-   "The web-standard subtitle format (HTML5 video, YouTube). Also supports per-word karaoke highlighting."
+   "Where downloaded model files are stored (faster-whisper, whisper.cpp, MLX). Change it to send future downloads to a different drive -- for example one with more free space. Changing this does NOT move models you've already downloaded; point it at a folder that already has them to reuse it without re-downloading."
   ],
   [
    "tooltip#26",
-   "How the audio is prepared before the model hears it: skip silent stretches (VAD), reduce background noise, or isolate vocals from music (Demucs) — plus flagging of lines that look hallucinated. 'Apply noisy-audio preset' at the bottom sets these for a typical non-studio recording."
+   "Which engine runs the transcription. Faster-Whisper is the default; whisper.cpp helps on low-end CPUs. The two cloud engines and NVIDIA Parakeet need a one-time setup, which appears right below this section once you pick one. An engine that cannot run until you set it up is marked '⚠ unavailable' here."
   ],
   [
    "tooltip#27",
-   "On (recommended): silent stretches are detected and skipped before the audio reaches the speech model — faster, and it stops Whisper from hallucinating text into pure silence.\n\nOff: the whole file is sent to the model as-is, silence included. The three sliders right below only matter while this is on.\n\nMin silence: how long a gap must be to count as silence. Threshold: how confident the detector must be that audio is speech (lower = more sensitive). Speech pad: extra padding kept around each detected speech chunk."
+   "Checks for an NVIDIA GPU (CUDA), NPUs and DirectML and picks the fastest option. If an NVIDIA GPU can't be used yet it says why and can install the missing NVIDIA library."
   ],
   [
    "tooltip#28",
-   "Cleans hiss, hum and rumble out of the audio before the speech model hears it, which cuts hallucinated lines on noisy recordings.\n\nThe audio is measured first: recordings that are already clean are left completely untouched, because over-cleaning makes transcripts worse, not better. The result is checked afterwards too — if the filter removed speech instead of noise, the original audio is used.\n\nUses the bundled ffmpeg only: no download, no extra install, works offline. Costs roughly 20-40 seconds per hour of audio."
+   "Refine word timings with stable-ts (slower)\n\nAfter transcribing, re-aligns every word's start/end time against the audio (stable-ts, about ±50 ms) for sharper per-word timing, e.g. karaoke highlighting in ASS/VTT subtitles. Adds roughly 10-30% to the run time, and needs a one-time ~700 MB component that is offered the first time you transcribe with this on."
   ],
   [
    "tooltip#29",
-   "Auto (recommended) measures each recording and picks the gentlest setting that helps — including doing nothing at all. Pick a fixed strength only to override that measurement on material you know well; a fixed strength is applied even to clean audio."
+   "Optional — paste a free Gemini API key to transcribe via Google's cloud instead of this machine. Uploads your audio; see the privacy warning below before turning it on."
   ],
   [
    "tooltip#30",
-   "Demucs isolates vocals from background music/noise before transcribing. Can improve accuracy on noisy recordings; adds processing time."
+   "Optional — the full Google Cloud Speech-to-Text service, signed in with a downloaded service-account JSON file (not the simple API key the separate Gemini engine uses). The only engine in this app that natively combines real word-level timestamps, speaker diarization, AND a cheap Batch mode for long files (~$0.004/minute, usually ready within 24 hours). New accounts get 60 free minutes/month plus a $300/90-day credit. Uploads your audio to Google — not offline."
   ],
   [
    "tooltip#31",
-   "Marks segments that look like Whisper's known failure modes on silence/noise: repeated phrases, or text matching common 'beginning of hallucination' (BoH) patterns. Flags them in the output rather than removing them."
+   "Only needed for Batch mode above: the name of a Google Cloud Storage bucket YOU own, that this Google Cloud account has access to. Create one in the Cloud Storage section of the console if you don't have one yet."
   ],
   [
    "tooltip#32",
-   "One click for a non-studio recording (street noise, a crowded room, a phone call): turns on VAD + denoise (fixed 'medium', not 'auto') + hallucination flagging, and raises the VAD threshold so background noise is less likely to be misread as speech. Does NOT turn on Demucs — that's a much heavier download/step, opt into it above separately if this preset alone isn't enough."
+   "Detect speakers (diarization)\n\nLabels which speaker said each part of the transcript (Speaker 1, Speaker 2, ...). Works in both modes above. In Batch mode, labels stay consistent across the whole file. In Standard (online) mode, audio is sent to Google in ~1-minute pieces and the speaker numbering restarts each time, so the same person can end up under a different label in different parts of the transcript."
   ],
   [
    "tooltip#33",
-   "Optional text fed to the model before it starts, and words to bias recognition toward."
+   "An alternative offline speech engine (multilingual FastConformer/Parakeet) that runs entirely on this machine — no audio ever leaves the device. Downloads transformers + torch + the model (a few GB) automatically on first use."
   ],
   [
    "tooltip#34",
-   "Optional text fed to the model as context before it starts — e.g. proper nouns or a punctuation/formatting style to nudge it toward. Leave blank for none."
+   "How the audio is prepared before the model hears it: skip silent stretches (VAD), reduce background noise, or isolate vocals from music (Demucs) — plus flagging of lines that look hallucinated. 'Apply noisy-audio preset' at the bottom sets these for a typical non-studio recording."
   ],
   [
    "tooltip#35",
-   "Words or short phrases (names, jargon, acronyms) the model should be biased toward recognizing correctly when it hears something close to them."
+   "Enable VAD (skip silent segments)\n\nOn (recommended): silent stretches are detected and skipped before the audio reaches the speech model — faster, and it stops Whisper from hallucinating text into pure silence.\n\nOff: the whole file is sent to the model as-is, silence included. The three sliders right below only matter while this is on.\n\nMin silence: how long a gap must be to count as silence. Threshold: how confident the detector must be that audio is speech (lower = more sensitive). Speech pad: extra padding kept around each detected speech chunk."
   ],
   [
    "tooltip#36",
-   "One correction per line: wrong = right. Every new transcript is corrected before it is saved. Only whole words change, and capital letters count."
+   "Cleans hiss, hum and rumble out of the audio before the speech model hears it, which cuts hallucinated lines on noisy recordings.\n\nThe audio is measured first: recordings that are already clean are left completely untouched, because over-cleaning makes transcripts worse, not better. The result is checked afterwards too — if the filter removed speech instead of noise, the original audio is used.\n\nUses the bundled ffmpeg only: no download, no extra install, works offline. Costs roughly 20-40 seconds per hour of audio."
   ],
   [
    "tooltip#37",
-   "Optional AI extras on top of the transcript: the transcript viewer's AI Tools (summaries, action items, Q&A, translation) and sentence-like auto-chapter titles — run by a small model on this machine (Local) or by your own API (Remote)."
+   "Auto (recommended) measures each recording and picks the gentlest setting that helps — including doing nothing at all. Pick a fixed strength only to override that measurement on material you know well; a fixed strength is applied even to clean audio."
   ],
   [
    "tooltip#38",
-   "Master switch for the transcript viewer's AI Tools tab (summarize, action items, ask, translate) and for sentence-like auto-chapter titles (without it, chapters get plain generic titles). 'LLM provider' below picks where the model runs."
+   "Pre-process noisy audio with Demucs vocals separation\n\nDemucs isolates vocals from background music/noise before transcribing. Can improve accuracy on noisy recordings; adds processing time."
   ],
   [
    "tooltip#39",
-   "Local (default): a small offline model (Qwen2.5-1.5B) on this machine — nothing leaves it. Install it once with 'Install AI model…'.\n\nRemote: sends the same summarise/action-items/ask/translate requests to an OpenAI-compatible '/chat/completions' endpoint you configure instead — the real OpenAI API with your own key, or a self-hosted server (Ollama, LM Studio, vLLM) or proxy (OpenRouter) if you point the Base URL at one. Your transcript text is sent to whatever endpoint you configure — only use this with a provider you trust."
+   "Flag likely hallucinations (repetition + BoH heuristics)\n\nMarks segments that look like Whisper's known failure modes on silence/noise: repeated phrases, or text matching common 'beginning of hallucination' (BoH) patterns. Flags them in the output rather than removing them."
   ],
   [
    "tooltip#40",
-   "The exact model id your endpoint expects, e.g. gpt-4o-mini for OpenAI, openai/gpt-oss-120b for Groq, or a locally-loaded model's name for Ollama/LM Studio. Different accounts/servers have different models available."
+   "One click for a non-studio recording (street noise, a crowded room, a phone call): turns on VAD + denoise (fixed 'medium', not 'auto') + hallucination flagging, and raises the VAD threshold so background noise is less likely to be misread as speech. Does NOT turn on Demucs — that's a much heavier download/step, opt into it above separately if this preset alone isn't enough."
   ],
   [
    "tooltip#41",
-   "Splits the transcript into chapters at natural long pauses and writes them to a separate <name>.chapters.json file next to the transcript. Titles are a short generic label by default, or a real sentence-like title when 'Enable AI tools' above is also on. Browse them from the transcript viewer's Chapters tab."
-  ],
-  [
-   "tooltip#42",
    "Automatically queues any new audio/video file dropped into this folder for transcription, using your current Transcribe settings — no need to open the app and browse for it."
   ],
   [
+   "tooltip#42",
+   "Prompt & hotwords\n\nOptional text fed to the model before it starts, and words to bias recognition toward."
+  ],
+  [
    "tooltip#43",
-   "Options for video downloads (Download Videos tab): which SponsorBlock segments get cut, browser cookies for login-walled sites, and how the video downloader stays up to date."
+   "Initial prompt\n\nOptional text fed to the model as context before it starts — e.g. proper nouns or a punctuation/formatting style to nudge it toward. Leave blank for none."
   ],
   [
    "tooltip#44",
-   "SponsorBlock is a community-maintained database of skippable segments (ads, intros, self-promo, etc.) for the exact video. Checked categories are cut from the downloaded file automatically when the site has data for it."
+   "Hotwords (comma-separated)\n\nWords or short phrases (names, jargon, acronyms) the model should be biased toward recognizing correctly when it hears something close to them."
   ],
   [
    "tooltip#45",
-   "General app behaviour: whether closing the window minimises to the system tray instead of exiting, whether usage statistics (no audio or transcript content) are sent, whether the app works offline, and whether it tells you about a new version."
+   "One correction per line: wrong = right. Every new transcript is corrected before it is saved. Only whole words change, and capital letters count."
   ],
   [
    "tooltip#46",
-   "When on, closing the main window (the X button) hides it to a small icon near the clock instead of quitting — any running or queued jobs keep going in the background. Click the tray icon to bring the window back, or use its right-click menu to Exit for real."
+   "AI Layer (optional)\n\nOptional AI extras on top of the transcript: the transcript viewer's AI Tools (summaries, action items, Q&A, translation) and sentence-like auto-chapter titles — run by a small model on this machine (Local) or by your own API (Remote)."
   ],
   [
    "tooltip#47",
-   "When on, the app makes no network connection at all: no update check, no usage statistics, no online settings. Local transcription works with the models already on this computer. Anything that needs the internet (a link, a model download, a cloud engine) tells you so and offers to turn this off."
+   "Master switch for the transcript viewer's AI Tools tab (summarize, action items, ask, translate) and for sentence-like auto-chapter titles (without it, chapters get plain generic titles). 'LLM provider' below picks where the model runs."
   ],
   [
    "tooltip#48",
-   "Off by default: one Text to Voice job takes up to 100,000 characters (about 90 minutes of speech). When on, longer texts are accepted. A long job is still spoken piece by piece, so it can be cancelled and continued, and the time, file size and free disk space are still checked before it starts. A very long text can take many hours."
+   "LLM provider\n\nLocal (default): a small offline model on this machine — nothing leaves it. Install it once with 'Install AI model…'.\n\nRemote: sends the same summarise/action-items/ask/translate requests to an OpenAI-compatible '/chat/completions' endpoint you configure instead — the real OpenAI API with your own key, or a self-hosted server (Ollama, LM Studio, vLLM) or proxy (OpenRouter) if you point the Base URL at one. Your transcript text is sent to whatever endpoint you configure — only use this with a provider you trust."
   ],
   [
    "tooltip#49",
-   "Leave empty to use an installed Subtitle Edit (found automatically). Choose SubtitleEdit.exe here only for a portable copy. The \"Open in Subtitle Edit\" button after a job uses it."
+   "The exact model id your endpoint expects, e.g. gpt-4o-mini for OpenAI, openai/gpt-oss-120b for Groq, or a locally-loaded model's name for Ollama/LM Studio. Different accounts/servers have different models available."
   ],
   [
    "tooltip#50",
-   "Leave empty to turn off. Each finished job adds a Markdown note here; existing notes are never replaced."
+   "Generate auto-chapter markers (writes <name>.chapters.json)\n\nSplits the transcript into chapters at natural long pauses and writes them to a separate <name>.chapters.json file next to the transcript. Titles are a short generic label by default, or a real sentence-like title when 'Enable AI tools' above is also on. Browse them from the transcript viewer's Chapters tab."
   ],
   [
    "tooltip#51",
-   "Leave empty to turn off. Sends the job's name, language, length and saved files when it finishes. https only (or http on this computer); Work offline stops it."
+   "Downloads (yt-dlp)\n\nOptions for video downloads (Download Videos tab): which SponsorBlock segments get cut, browser cookies for login-walled sites, and how the video downloader stays up to date."
   ],
   [
    "tooltip#52",
-   "The language of the app's menus, buttons and messages. Automatic uses the language of your system when a translation for it is available, otherwise English. A change applies the next time you start the app."
+   "SponsorBlock — remove these segments:\n\nSponsorBlock is a community-maintained database of skippable segments (ads, intros, self-promo, etc.) for the exact video. Checked categories are cut from the downloaded file automatically when the site has data for it."
   ],
   [
    "tooltip#53",
-   "Resets the Silence & noise settings (VAD, denoise, Demucs, hallucination flagging), word-timing refinement and auto-chapters back to their defaults — plus GPU batch size, which no longer has a control of its own. Nothing is saved until you click Save, so Cancel undoes this too. Output formats, the hotwords/prompt text, model/engine choice, watched folder, and any cloud credentials are left untouched — those are deliberate choices, not per-job tuning knobs."
+   "Puts back the defaults of how a recording is transcribed: silence skipping, noise reduction, voice separation, doubtful lines, word times, chapters, the GPU temperature limit and the GPU batch size. Your model, formats, folders, words and accounts stay as they are. Nothing is saved until you click Save."
   ]
  ],
  "model_combo_tooltip": [
@@ -1220,7 +1304,7 @@
   ],
   [
    ".!advanceddialog.!frame.!frame.!frame.!label11",
-   "Model & engine"
+   "App behaviour"
   ],
   [
    ".!advanceddialog.!frame.!frame.!frame.!label12",
@@ -1228,31 +1312,31 @@
   ],
   [
    ".!advanceddialog.!frame.!frame.!frame.!label13",
-   "Silence & noise"
+   "Model & engine"
   ],
   [
    ".!advanceddialog.!frame.!frame.!frame.!label14",
-   "Prompt & hotwords"
+   "Silence & noise"
   ],
   [
    ".!advanceddialog.!frame.!frame.!frame.!label15",
-   "AI Layer"
-  ],
-  [
-   ".!advanceddialog.!frame.!frame.!frame.!label16",
-   "App preferences"
-  ],
-  [
-   ".!advanceddialog.!frame.!frame.!frame.!label17",
    "Watched folder"
   ],
   [
+   ".!advanceddialog.!frame.!frame.!frame.!label16",
+   "More options"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!frame.!label17",
+   "Names and unusual words"
+  ],
+  [
    ".!advanceddialog.!frame.!frame.!frame.!label18",
-   "Downloads (yt-dlp)"
+   "AI Tools"
   ],
   [
    ".!advanceddialog.!frame.!frame.!frame.!label19",
-   "App behaviour"
+   "Downloads"
   ]
  ],
  "model_combo_tooltip:whisper_cpp": [
@@ -1268,43 +1352,43 @@
   ],
   [
    ".!advanceddialog.!frame.!frame.!frame.!label20",
-   "Model & engine"
+   "App behaviour"
   ],
   [
    ".!advanceddialog.!frame.!frame.!frame.!label21",
-   "Gemini setup"
-  ],
-  [
-   ".!advanceddialog.!frame.!frame.!frame.!label22",
    "Output formats"
   ],
   [
+   ".!advanceddialog.!frame.!frame.!frame.!label22",
+   "Model & engine"
+  ],
+  [
    ".!advanceddialog.!frame.!frame.!frame.!label23",
-   "Silence & noise"
+   "Gemini setup"
   ],
   [
    ".!advanceddialog.!frame.!frame.!frame.!label24",
-   "Prompt & hotwords"
+   "Silence & noise"
   ],
   [
    ".!advanceddialog.!frame.!frame.!frame.!label25",
-   "AI Layer"
-  ],
-  [
-   ".!advanceddialog.!frame.!frame.!frame.!label26",
-   "App preferences"
-  ],
-  [
-   ".!advanceddialog.!frame.!frame.!frame.!label27",
    "Watched folder"
   ],
   [
+   ".!advanceddialog.!frame.!frame.!frame.!label26",
+   "More options"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!frame.!label27",
+   "Names and unusual words"
+  ],
+  [
    ".!advanceddialog.!frame.!frame.!frame.!label28",
-   "Downloads (yt-dlp)"
+   "AI Tools"
   ],
   [
    ".!advanceddialog.!frame.!frame.!frame.!label29",
-   "App behaviour"
+   "Downloads"
   ]
  ],
  "model_combo_tooltip:cloud_stt": [
@@ -1320,43 +1404,43 @@
   ],
   [
    ".!advanceddialog.!frame.!frame.!frame.!label30",
-   "Model & engine"
+   "App behaviour"
   ],
   [
    ".!advanceddialog.!frame.!frame.!frame.!label31",
-   "Google Cloud setup"
-  ],
-  [
-   ".!advanceddialog.!frame.!frame.!frame.!label32",
    "Output formats"
   ],
   [
+   ".!advanceddialog.!frame.!frame.!frame.!label32",
+   "Model & engine"
+  ],
+  [
    ".!advanceddialog.!frame.!frame.!frame.!label33",
-   "Silence & noise"
+   "Google Cloud setup"
   ],
   [
    ".!advanceddialog.!frame.!frame.!frame.!label34",
-   "Prompt & hotwords"
+   "Silence & noise"
   ],
   [
    ".!advanceddialog.!frame.!frame.!frame.!label35",
-   "AI Layer"
-  ],
-  [
-   ".!advanceddialog.!frame.!frame.!frame.!label36",
-   "App preferences"
-  ],
-  [
-   ".!advanceddialog.!frame.!frame.!frame.!label37",
    "Watched folder"
   ],
   [
+   ".!advanceddialog.!frame.!frame.!frame.!label36",
+   "More options"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!frame.!label37",
+   "Names and unusual words"
+  ],
+  [
    ".!advanceddialog.!frame.!frame.!frame.!label38",
-   "Downloads (yt-dlp)"
+   "AI Tools"
   ],
   [
    ".!advanceddialog.!frame.!frame.!frame.!label39",
-   "App behaviour"
+   "Downloads"
   ]
  ],
  "model_combo_tooltip:google_cloud_stt": [
@@ -1372,43 +1456,43 @@
   ],
   [
    ".!advanceddialog.!frame.!frame.!frame.!label40",
-   "Model & engine"
+   "App behaviour"
   ],
   [
    ".!advanceddialog.!frame.!frame.!frame.!label41",
-   "Parakeet setup"
-  ],
-  [
-   ".!advanceddialog.!frame.!frame.!frame.!label42",
    "Output formats"
   ],
   [
+   ".!advanceddialog.!frame.!frame.!frame.!label42",
+   "Model & engine"
+  ],
+  [
    ".!advanceddialog.!frame.!frame.!frame.!label43",
-   "Silence & noise"
+   "Parakeet setup"
   ],
   [
    ".!advanceddialog.!frame.!frame.!frame.!label44",
-   "Prompt & hotwords"
+   "Silence & noise"
   ],
   [
    ".!advanceddialog.!frame.!frame.!frame.!label45",
-   "AI Layer"
-  ],
-  [
-   ".!advanceddialog.!frame.!frame.!frame.!label46",
-   "App preferences"
-  ],
-  [
-   ".!advanceddialog.!frame.!frame.!frame.!label47",
    "Watched folder"
   ],
   [
+   ".!advanceddialog.!frame.!frame.!frame.!label46",
+   "More options"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!frame.!label47",
+   "Names and unusual words"
+  ],
+  [
    ".!advanceddialog.!frame.!frame.!frame.!label48",
-   "Downloads (yt-dlp)"
+   "AI Tools"
   ],
   [
    ".!advanceddialog.!frame.!frame.!frame.!label49",
-   "App behaviour"
+   "Downloads"
   ]
  ],
  "model_combo_tooltip:nvidia_asr": [
@@ -1427,12 +1511,6 @@
   [
    "header",
    "▾ Google Cloud Speech-to-Text setup (optional — uploads audio)"
-  ]
- ],
- "fine_tune_open": [
-  [
-   "link",
-   "▾ Fine-tune"
   ]
  ],
  "model_info": [
@@ -1656,11 +1734,11 @@
  "dialog_variant_texts": [
   [
    "variant",
-   "This copy of the app cannot update its video downloader by itself; a new app version brings a newer one."
+   "The WTS_DISABLE_UPDATER environment variable turns the daily check off on this computer. Help → Check for updates… always works. The app never installs anything by itself."
   ],
   [
    "variant",
-   "The WTS_DISABLE_UPDATER environment variable turns the daily check off on this computer. Help → Check for updates… always works. The app never installs anything by itself."
+   "This copy of the app cannot update its video downloader by itself; a new app version brings a newer one."
   ]
  ],
  "confirm_model_change": [

@@ -11,19 +11,20 @@ hypothesis = pytest.importorskip("hypothesis")
 from hypothesis import given  # noqa: E402
 from hypothesis import strategies as st  # noqa: E402
 
+LRE = chr(0x202A)  # around a size ("3.5 GB") only
 RLE = chr(0x202B)
 PDF = chr(0x202C)
 ISOLATES = {chr(c) for c in range(0x2066, 0x206A)}
 RLM, LRM = chr(0x200F), chr(0x200E)
 
-PIECES = list("ab Z09.:()،؟«»-\n\r\t ") + ["ذ", "خیره", "ש", "۳", chr(0x200C), RLM, LRM]
+PIECES = list("ab Z09.:()،؟«»-\n\r\t ") + ["ذ", "خیره", "ש", "۳", chr(0x200C), RLM, LRM, "3.5 GB", " Latin words "]
 TEXTS = st.lists(st.sampled_from(PIECES), max_size=30).map("".join)
 
 
 def _depth_ok(line: str) -> bool:
     depth = 0
     for ch in line:
-        if ch == RLE:
+        if ch in (LRE, RLE):
             depth += 1
         elif ch == PDF:
             depth -= 1

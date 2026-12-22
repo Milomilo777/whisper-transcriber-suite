@@ -744,6 +744,33 @@ def test_discard_rest_keeps_the_session_audio(tmp_path):
     assert any("discarded" in line and "kept at" in line for line in app.logged)
 
 
+def test_exit_in_the_middle_of_a_sentence_saves_its_words(tmp_path):
+    s, t = _spoken_session(tmp_path)
+    app = _make_app(s, t, tmp_path)
+    for b in _blocks(_pcm(1.2, 0.5)):  # still speaking, no pause yet
+        s._on_frames(b, RATE)
+    live_tab.stop_live_session(app)
+    saved = list((tmp_path / "dl").glob("live-transcript-*.txt"))
+    assert saved and "sentence-2" in saved[0].read_text(encoding="utf-8")
+
+
+def test_exit_after_quiet_speech_keeps_its_recording(tmp_path):
+    s, t = _spoken_session(tmp_path, sentences=0)
+    app = _make_app(s, t, tmp_path)
+    s._quiet.found = True
+    live_tab.stop_live_session(app)
+    assert t.calls == 0 and os.path.isfile(s.recording_path)
+
+
+def test_stop_after_quiet_speech_says_where_the_recording_is(tmp_path):
+    s, t = _spoken_session(tmp_path, sentences=0)
+    app = _make_app(s, t, tmp_path)
+    s._quiet.found = True
+    _run_stop(app)
+    assert os.path.isfile(s.recording_path)
+    assert any(s.recording_path in line and "too quiet" in line for line in app.logged)
+
+
 def test_exit_with_a_backlog_never_deletes_the_audio(tmp_path):
     gate = threading.Event()
     s, t = _spoken_session(tmp_path, sentences=2, gate=gate)

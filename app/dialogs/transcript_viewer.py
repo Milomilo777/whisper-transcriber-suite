@@ -50,6 +50,7 @@ from tkinter import filedialog, messagebox, simpledialog, ttk
 from typing import TYPE_CHECKING, Any, Callable, Collection, Literal, NamedTuple, Optional
 
 from app.dialogs import share_page, viewer_exports
+from app.dialogs.ask_text import ask_text
 from app.dialogs.media_audio import play_transcript_audio
 from app import mac_native, rtl_layout, shortcuts
 from app.i18n import N_, _, display, embed_rtl, lazy, ngettext, pgettext, plain, translate
@@ -2109,8 +2110,8 @@ class TranscriptViewer(tk.Toplevel):
             parent,
             text=_("No chapters detected for this transcript.") if distribution.is_store_build() else
                  _("No chapters detected for this transcript.\n\n"
-                   "Turn on 'Generate auto-chapter markers' in Advanced "
-                   "Settings' AI Layer section before transcribing to get "
+                   "Turn on 'Make chapters automatically' in Advanced "
+                   "Settings' AI Tools section before transcribing to get "
                    "chapters here."),
             foreground=tokens.themed(tokens.TEXT_MUTED), wraplength=px(360), justify="left",
         )
@@ -2254,19 +2255,19 @@ class TranscriptViewer(tk.Toplevel):
         if not cfg.get("ai_enabled", False):
             return None, _(
                 "AI Layer is off — turn it on in Advanced Settings' AI "
-                "Layer section."
+                "Tools section."
             )
         runner = _llm.build_runner_from_config(cfg)
         if runner is None:
             if str(cfg.get("llm_provider") or "local").strip().lower() == "remote":
                 return None, _(
                     "Remote LLM isn't configured — set Base URL + Model "
-                    "in Advanced Settings' AI Layer section."
+                    "in Advanced Settings' AI Tools section."
                 )
-            return None, _(
-                "Local AI model isn't installed yet — use 'Install AI "
-                "model…' in Advanced Settings' AI Layer section."
-            )
+            from app.dialogs.ai_install import offer_install
+
+            offer_install(self)
+            return None, _("The local AI model isn't installed yet.")
         self._llm_runner = runner
         self._llm_runner_cache_key = cache_key
         return runner, ""
@@ -2402,7 +2403,13 @@ class TranscriptViewer(tk.Toplevel):
             model = (cfg.get("llm_remote_model") or "").strip() or _("(no model set)")
             self._ai_status_var.set(_("Provider: remote — {model}", model=model))
         else:
-            self._ai_status_var.set(_("Provider: local (Qwen2.5-1.5B)"))
+            from core import llm
+
+            own_model = str(cfg.get("ai_model_path") or "").strip()
+            installed = llm.installed_model()
+            name = os.path.basename(own_model) or (installed.label if installed else "")
+            self._ai_status_var.set(_("Provider: local ({model})", model=name) if name
+                                    else _("The local AI model isn't installed yet."))
 
     def _set_ai_buttons_busy(self, busy: bool) -> None:
         self._ai_busy = busy
@@ -2477,7 +2484,7 @@ class TranscriptViewer(tk.Toplevel):
             notify(
                 self,
                 _("AI Layer is off — turn it on in Advanced Settings' AI "
-                  "Layer section."),
+                  "Tools section."),
                 "warning",
             )
             return
@@ -2719,7 +2726,7 @@ class TranscriptViewer(tk.Toplevel):
             notify(
                 self,
                 _("AI Layer is off — turn it on in Advanced Settings' AI "
-                  "Layer section."),
+                  "Tools section."),
                 "warning",
             )
             return
@@ -3684,11 +3691,8 @@ class TranscriptViewer(tk.Toplevel):
         self._find_dialog.show()
 
     def _rename_speaker(self, current: str) -> None:
-        new = simpledialog.askstring(
-            _("Rename speaker"),
-            _("Rename every '{speaker}' to:", speaker=current),
-            parent=self,
-            initialvalue=current,
+        new = ask_text(
+            self, _("Rename speaker"), _("Rename every '{speaker}' to:", speaker=current), initial=current,
         )
         # Guard against the user pressing OK with empty / whitespace-
         # only input — that would erase every matching speaker label.

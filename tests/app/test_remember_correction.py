@@ -86,13 +86,16 @@ def _advanced(text, shown=""):
     dlg = advanced.AdvancedDialog.__new__(advanced.AdvancedDialog)
     dlg._corrections = Mock(get=lambda *_: text)
     dlg._corrections_shown = shown
+    dlg._show = Mock()  # opens the closed group around the field
     return dlg
 
 
 def test_advanced_names_the_lines_it_cannot_use(monkeypatch):
     warn = Mock()
     monkeypatch.setattr("tkinter.messagebox.showwarning", warn)
-    assert _advanced("Jon = John\num =\nplain")._unusable_corrections() is True
+    dlg = _advanced("Jon = John\num =\nplain")
+    assert dlg._unusable_corrections() is True
+    dlg._show.assert_called_once_with(dlg._corrections)
     message = warn.call_args.args[1]
     assert "um =" in message and "plain" in message and "Jon = John" not in message
     assert _advanced("Jon = John\n")._unusable_corrections() is False

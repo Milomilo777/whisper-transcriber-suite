@@ -367,7 +367,7 @@ def test_enqueue_caption_only_missing_url_warns(monkeypatch, tmp_path):
     svc.enqueue_caption_only_from_form()
 
     assert app.download_queue == []
-    assert warnings and warnings[0][0] == "Missing URL"
+    assert warnings and warnings[0] == ("Video link", "Paste a video link above to load its formats")
 
 
 def test_enqueue_caption_only_missing_folder_warns(monkeypatch, tmp_path):

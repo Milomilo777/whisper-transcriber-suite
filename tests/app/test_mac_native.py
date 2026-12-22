@@ -156,7 +156,8 @@ def test_aqua_help_menu_drops_the_about_item_the_app_menu_now_carries(
         labels = _labels(root._help_menu)
         assert "About" not in labels
         assert labels[-1] != "-"  # no dangling separator where About was
-        assert labels[-4:] == ["Usage statistics", "-", "Check privacy…", "Report a problem…"]
+        assert labels[-4:] == ["Usage statistics", "-", platform_mod.folder_label("Open log folder", "Open Log Folder in Finder"),
+                               "Report a problem…"]
     finally:
         root.destroy()
 
@@ -200,8 +201,9 @@ def test_other_windowing_systems_build_the_standard_menu_bar(
         assert _labels(root._menubar) == ["File", "View", "Help"]
         assert str(_cascade(root._menubar, "Help")).rsplit(".", 1)[-1] != "help"
         help_labels = _labels(root._help_menu)
-        assert help_labels[-5:] == [
-            "Usage statistics", "-", "Check privacy…", "Report a problem…", "About",
+        assert help_labels[-6:] == [
+            "Check privacy…", "Usage statistics", "-",
+            platform_mod.folder_label("Open log folder", "Open Log Folder in Finder"), "Report a problem…", "About",
         ]
         assert "Close Window" not in _labels(_cascade(root._menubar, "File"))
         assert root._menubar.entrycget(root._help_cascade_index, "label") == "Help"

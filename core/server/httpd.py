@@ -716,14 +716,14 @@ def normalize_formats(raw: Any) -> list[str]:
 
 
 # Curated language whitelist for the web UI, mirroring the desktop's
-# ~26-language list (app.domain.languages.SUBTITLE_LANGUAGES) but expressed as
+# language list (app.domain.languages.SUBTITLE_LANGUAGES) but expressed as
 # the ISO codes Whisper accepts directly (core.transcriber._normalize_language
 # would otherwise strip BCP-47 region/script suffixes). ``""`` = auto-detect.
 # core stays Tk-free, so this is duplicated here rather than imported from app/.
 WEB_LANGUAGE_CODES: tuple[str, ...] = (
-    "", "en", "ar", "zh", "cs", "da", "nl", "fi", "fr", "de", "el", "he",
-    "hi", "hu", "id", "it", "ja", "ko", "no", "fa", "pl", "pt", "ro", "ru",
-    "es", "sv", "th", "tr", "uk", "vi",
+    "", "en", "ar", "bn", "zh", "cs", "da", "nl", "fi", "fr", "de", "el", "he",
+    "hi", "hu", "id", "it", "ja", "kn", "ko", "mr", "no", "fa", "pl", "pt", "ro",
+    "ru", "sk", "es", "sv", "ta", "te", "th", "tr", "uk", "vi",
 )
 
 
@@ -893,7 +893,7 @@ def language_model_notes() -> dict[str, dict[str, Any]]:
                           == lm.ENGINE_WHISPER)
         notes: dict[str, dict[str, Any]] = {}
         current = lm.active(cfg)
-        for code, primary in lm.LANGUAGE_MODELS.items():
+        for code, primary in lm.primary_models().items():
             if code not in WEB_LANGUAGE_CODES:
                 continue
             row = current if current and current.language == code else primary

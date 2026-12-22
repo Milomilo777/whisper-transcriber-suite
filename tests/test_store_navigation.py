@@ -117,7 +117,7 @@ def test_chapter_hint_matches_edition(monkeypatch, store):
     monkeypatch.setattr(viewer, "px", lambda n: n)
     monkeypatch.setattr(viewer.tokens, "themed", lambda n: n)
     viewer.TranscriptViewer._build_chapters_panel(Mock(), Mock())
-    assert ("AI Layer" in label.call_args.kwargs["text"]) is (not store)
+    assert ("AI Tools" in label.call_args.kwargs["text"]) is (not store)
 
 
 @pytest.mark.parametrize("store", [True, False])

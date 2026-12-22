@@ -268,3 +268,21 @@ def test_empty_config_and_none_check_render_safely():
 def test_privacy_shows_running_cloud_server_with_local_desktop():
     lines = osm.network_use_lines({"transcribe_backend": "faster_whisper"}, server_backend="cloud_stt")
     assert any("Web / LAN access" in line and "Google Gemini API" in line for line in lines)
+
+
+@pytest.mark.parametrize(("config", "server_backend", "stays"), [
+    ({}, "", True),
+    ({"transcribe_backend": "faster_whisper", "telemetry_opt_in": True}, "", True),
+    ({"transcribe_backend": "cloud_stt"}, "", False),
+    ({}, "google_cloud_stt", False),
+    ({"ai_enabled": True, "llm_provider": "remote", "llm_remote_model": "m",
+      "llm_remote_base_url": "https://api.example.test/v1"}, "", False),
+    ({"ai_enabled": True, "llm_provider": "local"}, "", True),
+    ({"finish_webhook_url": "https://example.test/hook"}, "", True),  # job details only
+    ({"finish_webhook_url": "https://example.test/hook", "finish_webhook_include_text": True}, "", False),
+    ({"finish_webhook_url": "", "finish_webhook_include_text": True}, "", True),
+])
+def test_the_privacy_answer_follows_the_settings_that_send_content(config, server_backend, stays):
+    answer = osm.privacy_answer(config, server_backend=server_backend)
+    assert answer == ("Your recordings and transcripts stay on this computer." if stays else
+                      "With your settings, audio or transcript text is sent to an online service.")

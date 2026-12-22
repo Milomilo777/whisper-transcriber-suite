@@ -130,7 +130,7 @@ def write_bytes(segments: list[dict], audio_path: str = "") -> bytes:
         )
         duration = _fmt_doc_time(last_end)
         document.add_paragraph(
-            f"{len(nonempty)} segment(s) · {duration} total",
+            f"{len(nonempty)} segment{'' if len(nonempty) == 1 else 's'} · {duration} total",
             style="Intense Quote",
         )
 

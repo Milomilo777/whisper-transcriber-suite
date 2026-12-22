@@ -1,16 +1,18 @@
-"""Quick start: three choices on the first launch of a new install.
+"""Quick start: two questions on the first launch of a new install.
 
-The user picks the main spoken language, "Fast" or "Best quality", and the folder for
-downloads. The model comes from the per-language table (``core.language_defaults``);
+The user picks the main spoken language and "Fast" or "Best". The folders are behind
+"Change...", which opens by itself when the model does not fit. The model comes from the
+rule shared with the Accuracy levels
+(``core.hardware.model_for_computer``: language, memory, processor and GPU);
 each choice shows its download size and a rough time per minute of audio on this
 computer (``core.hardware.estimate_seconds_per_audio_minute``). The hardware check can
 take a few seconds (it loads the CUDA libraries), so it runs on a daemon thread and a
 main-thread ``after`` poll picks the result up, as in ``model_advisor``.
 
 The window never touches the network: the model still downloads on the first
-transcription, after Finish. Skip keeps today's behaviour (the model-folder picker
-follows); Skip and Finish mean the window never shows again. Closing or Escape
-leaves it available on the next launch.
+transcription, after Finish. Skip and Finish mean the window never shows again. Closing
+or Escape leaves it available on the next launch. After either, the app asks for a model
+folder only when the default one cannot be used (``App._settle_model_folder``).
 ``should_show`` is false for an existing install (see ``core.config.load_config``) and
 when ``quick_start_enabled`` is off.
 """
@@ -31,18 +33,19 @@ from app.dpi import centred_position, fit_size, px, work_area
 from app.i18n import N_, _, ngettext, translate
 from app.model_text import localize_size_text
 from app.theme import tokens
+from app.widgets.platform import pack_dialog_buttons
+from app.widgets.tooltip import help_icon
 from core import hardware as _hw
 from core import hub as _hub
 from core import language_models as _lm
 from core import distribution, storage
-from core.language_defaults import recommended_model
 
 logger = logging.getLogger(__name__)
 
 #: Shown with translate(); the code saved for it is "" (auto-detect), never the label.
 AUTO_LANGUAGE_LABEL = N_("Several languages / not sure")
 #: (stored mode, label shown with translate())
-MODES = (("fast", N_("Fast")), ("best", N_("Best quality")))
+MODES = (("fast", N_("Fast")), ("best", N_("Best")))
 
 # (GPU status, physical cores) or (GPU status, physical cores, RAM in GB; 0 = unknown).
 Probe = Callable[[], "tuple[_hw.CudaStatus, int] | tuple[_hw.CudaStatus, int, float]"]
@@ -131,16 +134,39 @@ class QuickStartChoice:
     output_folder: str
     ram_gb: float = 0.0  # this computer's memory; 0 = unknown (no cap)
     storage_folder: str = ""  # only an explicit choice changes the old cache layout
+    cores: int = 0  # physical; 0 = unknown
+    gpu: bool | None = None  # Large v3 can run on the GPU; None = not checked
+    engine: str = _lm.ENGINE_WHISPER  # what runs the Whisper picks here
 
     @property
     def model_slug(self) -> str:
-        """The language's measured pick, one size down when the memory is too small."""
-        return _hw.fit_model_to_ram(recommended_model(self.language, self.mode), self.ram_gb)
+        """The language's measured pick that suits this computer."""
+        return _hw.model_for_computer(self.language, self.mode, self._computer)
+
+    @property
+    def _computer(self) -> _hw.Computer:
+        return _hw.Computer(self.ram_gb, self.cores, self.gpu)
+
+    @property
+    def outcome(self) -> str:
+        """The model that will really run."""
+        row = self.language_model
+        return row.model if row is not None else self.model_slug
 
     @property
     def language_model(self) -> _lm.LanguageModel | None:
-        """The one-language model "Best quality" switches to (Persian: Nemotron ASR), else None."""
-        return _lm.quick_start_best(self.language, self.ram_gb) if self.mode == "best" else None
+        """The one-language model "Best" switches to (Persian: Nemotron ASR), else None."""
+        return (_best_language_model(self.language, self._computer, self.engine)
+                if self.mode == "best" else None)
+
+
+def _best_language_model(language: str, computer: _hw.Computer, engine: str) -> _lm.LanguageModel | None:
+    usual = _hw.model_for_computer(language, "best", computer)
+    return _lm.quick_start_best(language, computer.ram_gb, instead_of=usual, engine=engine)
+
+
+def _engine(config: dict[str, Any]) -> str:
+    return str(config.get("transcribe_backend") or _lm.ENGINE_WHISPER)
 
 
 @dataclass(frozen=True)
@@ -177,10 +203,12 @@ def apply_choice(config: dict[str, Any], choice: QuickStartResult) -> None:
         config["whisper_model"] = choice.model_slug
         config["model"] = entry
         config["model_path"] = ""
+        config["model_choice"] = "quick_start"
     row = choice.language_model
     if row is not None:
-        # After the Whisper pick above, so the Transcribe tab's "Switch back" returns to it.
+        # After the Whisper pick above, so the Transcribe tab's way back returns to it.
         _lm.apply_language_model(config, row)
+        config["model_choice"] = "quick_start"
     config["download_folder"] = choice.output_folder
     if not _hub.is_hub_configured(config):
         config["hub_folder"] = _hub.normalise_hub_path(str(_hub.default_hub_folder()))
@@ -202,23 +230,28 @@ def _run_hardware_check(
         result["error"] = e
 
 
+def free_space(folder: Path, *, existing: bool) -> int:
+    """Free bytes for ``folder``; raises when it cannot be written. Slow on some volumes."""
+    from app.domain.task_outputs import probe_folder_writable
+
+    path = folder
+    if not existing:
+        # A first-run default cache may not have been created yet.
+        while path != path.parent and not path.exists():
+            path = path.parent
+    probe_folder_writable(str(path))
+    return shutil.disk_usage(path).free
+
+
 def probe_storage(
     owner: tk.Misc, folder: Path, done: Callable[[int | Exception], None], *, existing: bool = True,
 ) -> None:
     """Check slow volumes away from Tk. Only the owner thread delivers the answer."""
-    from app.domain.task_outputs import probe_folder_writable
-
     result: list[int | Exception] = []
 
     def check() -> None:
         try:
-            path = folder
-            if not existing:
-                # A first-run default cache may not have been created yet.
-                while path != path.parent and not path.exists():
-                    path = path.parent
-            probe_folder_writable(str(path))
-            result.append(shutil.disk_usage(path).free)
+            result.append(free_space(folder, existing=existing))
         except Exception as error:
             result.append(error)
 
@@ -272,6 +305,37 @@ def _download_bytes(config: dict[str, Any], choice: QuickStartChoice) -> int:
     return _approx_model_bytes(config, choice.model_slug)
 
 
+def _space_problem(config: dict[str, Any], choice: QuickStartChoice, folder: Path, free: int) -> str:
+    """Why the chosen model does not fit into ``folder``, or ""."""
+    from core.model_manager import _FREE_SPACE_MARGIN, _fmt_bytes
+
+    need = _download_bytes(config, choice)
+    if free >= need + _FREE_SPACE_MARGIN:
+        return ""
+    return _(
+        "Not enough free disk space: this needs about {need} plus {margin} kept free on {drive} "
+        "and only {free} is free. Free some space, then try again.",
+        need=_fmt_bytes(need), margin=_fmt_bytes(_FREE_SPACE_MARGIN), drive=folder, free=_fmt_bytes(free))
+
+
+def default_folder_problem(config: dict[str, Any], folder: Path) -> str:
+    """Why the default model folder cannot hold the model in use, or "". Blocking."""
+    from core.model_manager import (
+        DEFAULT_MODEL_SLUG, _FREE_SPACE_MARGIN, _approx_model_bytes, _fmt_bytes, model_downloaded,
+    )
+
+    slug = str(config.get("whisper_model") or DEFAULT_MODEL_SLUG)
+    try:
+        free = free_space(folder, existing=False)
+    except (OSError, ValueError) as error:
+        return f"The default model folder cannot be used: {folder}: {error}"
+    need = 0 if model_downloaded(config, slug) else _approx_model_bytes(config, slug)
+    if free < need + _FREE_SPACE_MARGIN:
+        return (f"The default model folder is too small: {folder}: about {_fmt_bytes(need)} needed, "
+                f"{_fmt_bytes(free)} free")
+    return ""
+
+
 def storage_error(owner: tk.Misc, folder: Path, error: Exception) -> None:
     messagebox.showwarning(
         _("Folder unavailable"),
@@ -291,11 +355,13 @@ class QuickStartDialog(tk.Toplevel):
         on_done: Callable[[QuickStartResult], bool | None],
         probe: Probe | None = None,
         on_try_sample: Callable[[], None] | None = None,
-        on_check_privacy: Callable[[tk.Toplevel], object] | None = None,
+        on_choose_file: Callable[[], object] | None = None,
     ) -> None:
         super().__init__(master)
         self._on_try_sample = on_try_sample
-        self._on_check_privacy = on_check_privacy
+        self._on_choose_file = on_choose_file
+        self._choose_file_next = False
+        self._placed = False
         try:
             self._open_window(master, config, on_done, probe)
         except Exception:
@@ -327,10 +393,15 @@ class QuickStartDialog(tk.Toplevel):
         # Read at once (it is instant) so Finish before the slow GPU check ends
         # still caps the model; an injected probe (tests) supplies its own.
         self._ram_gb = _hw.system_ram_gb() if probe is None else 0.0
+        self._cores = 0
+        self._gpu = _hw.large_model_gpu(None, config)
+        self._finish_after_check: bool | None = None  # finish()'s try_sample while it waits
         self._force_cpu = False
         self._result: dict[str, Any] = {}
         self._storage_folder = ""
         self._space_request = 0
+        self._free: tuple[Path, int] | None = None  # the folder asked about, its free bytes
+        self._download_size = dict.fromkeys((mode for mode, _title in MODES), "")
         self._space = tk.StringVar(master=self, value=_("Checking…"))
 
         self._languages = language_options()
@@ -367,8 +438,9 @@ class QuickStartDialog(tk.Toplevel):
         self._scroll_body = fit_or_scroll(self)
         body = ttk.Frame(self._scroll_body, padding=16)
         body.pack(fill="both", expand=True)
+        ttk.Frame(body, width=px(524), height=1).pack()  # room for the wrapped lines below
         ttk.Label(
-            body, text=_("Welcome! Three quick choices"), font=("TkDefaultFont", 11, "bold"),
+            body, text=_("Welcome! Two quick questions"), font=("TkDefaultFont", 11, "bold"),
         ).pack(anchor="w")
         ttk.Label(
             body, text=_("You can change each of them later."), foreground=tokens.themed(tokens.TEXT_MUTED),
@@ -382,7 +454,11 @@ class QuickStartDialog(tk.Toplevel):
         self.language_combo.pack(anchor="w", pady=(4, 12))
         self.language_combo.bind("<<ComboboxSelected>>", lambda _e: self._refresh_details())
 
-        ttk.Label(body, text=_("2. Speed or quality")).pack(anchor="w")
+        question = ttk.Frame(body)
+        question.pack(anchor="w")
+        ttk.Label(question, text=_("2. Speed or quality")).pack(side="left")
+        # Where the times come from, for who wants to know.
+        help_icon(question, self.hardware_var.get).pack(side="left", padx=(6, 0))
         for mode, title in MODES:
             ttk.Radiobutton(
                 body, text=translate(title), value=mode, variable=self.mode_var,
@@ -395,20 +471,56 @@ class QuickStartDialog(tk.Toplevel):
             body, textvariable=self.language_model_note_var, foreground=tokens.themed(tokens.TEXT_MUTED),
             wraplength=px(500), justify="left",
         ).pack(anchor="w", padx=(24, 0))
-        ttk.Label(
-            body, textvariable=self.hardware_var, foreground=tokens.themed(tokens.TEXT_MUTED),
+        self._hardware_note = ttk.Label(
+            body, text=self.hardware_var.get(), foreground=tokens.themed(tokens.TEXT_MUTED),
             wraplength=px(500), justify="left",
-        ).pack(anchor="w", pady=(6, 12))
+        )
+        self._hardware_note.pack(anchor="w", pady=(4, 0))
+        self.hardware_var.trace_add("write", lambda *_a: self._show_hardware_note())
+        self._download_note = ttk.Label(body, wraplength=px(500), justify="left")
+        self._download_note.pack(anchor="w", pady=(4, 12))
 
-        ttk.Label(body, text=_("3. Save downloaded videos and audio in")).pack(anchor="w")
-        row = ttk.Frame(body)
-        row.pack(fill="x", pady=(4, 12))
+        ttk.Label(body, text=_("Folder for downloaded videos and audio")).pack(anchor="w")
+        self._folder_line = ttk.Frame(body)
+        self._folder_line.pack(fill="x", pady=(4, 0))
+        ttk.Button(self._folder_line, text=_("Change..."), command=self._show_folders).pack(side="right")
+        ttk.Label(
+            self._folder_line, textvariable=self.folder_var, foreground=tokens.themed(tokens.TEXT_MUTED),
+            wraplength=px(390), justify="left",
+        ).pack(side="left")
+        self._folders = ttk.Frame(body)
+        self._build_folders(self._folders)
+        self._check_space()
+
+        actions = self._actions = ttk.Frame(self, padding=(16, 6, 16, 12))
+        actions.grid(row=1, column=0, columnspan=2, sticky="ew")
+        ttk.Button(actions, text=_("Skip"), command=self.skip).pack(side="left", padx=(0, 24))
+        finish = ttk.Button(actions, text=_("Finish"), command=self.finish_only)
+        self._try_button: ttk.Button | None = None
+        others = [finish]
+        if self._on_try_sample is not None:
+            self._try_button = ttk.Button(
+                actions, text=_("Save & try English sample"), command=self.finish_and_try_sample,
+            )
+            others.insert(0, self._try_button)
+        main = finish
+        if self._on_choose_file is not None:
+            main = ttk.Button(
+                actions, text=_("Transcribe your first file"), command=self.finish_and_choose_file,
+            )
+        main.configure(style="Accent.TButton")
+        pack_dialog_buttons(main, *(button for button in others if button is not main))
+
+    def _build_folders(self, panel: ttk.Frame) -> None:
+        """What "Change…" opens: the download folder, the storage folder and its free space."""
+        row = ttk.Frame(panel)
+        row.pack(fill="x", pady=(0, 12))
+        ttk.Button(row, text=_("Browse…"), command=self._browse).pack(side="right", padx=(6, 0))
         ttk.Entry(row, textvariable=self.folder_var, width=52).pack(
             side="left", fill="x", expand=True,
         )
-        ttk.Button(row, text=_("Browse…"), command=self._browse).pack(side="left", padx=(6, 0))
 
-        storage_row = ttk.Frame(body)
+        storage_row = ttk.Frame(panel)
         storage_row.pack(fill="x")
         ttk.Label(storage_row, text=_("Models, optional components and temporary media"),
                   wraplength=px(290)).pack(side="left", fill="x", expand=True)
@@ -416,39 +528,52 @@ class QuickStartDialog(tk.Toplevel):
         self._use_default = ttk.Button(storage_row, text=_("Use default"), command=self._use_default_storage,
                                        state="disabled")
         self._use_default.pack(side="right", padx=(4, 6))
-        ttk.Label(body, textvariable=self._space, wraplength=px(500)).pack(anchor="w")
+        self._space_label = ttk.Label(panel, textvariable=self._space, wraplength=px(500), justify="left")
+        self._space_label.pack(anchor="w")
         self._model_note = tk.StringVar(master=self)
         ttk.Label(
-            body, textvariable=self._model_note,
+            panel, textvariable=self._model_note,
             foreground=tokens.themed(tokens.TEXT_MUTED), wraplength=px(500), justify="left",
         ).pack(anchor="w", pady=(0, 6))
-        self._check_space()
 
-        check_privacy = self._on_check_privacy
-        if check_privacy is not None:
-            ttk.Button(
-                body, text=_("Check privacy…"), command=lambda: check_privacy(self),
-            ).pack(anchor="w", pady=(0, 12))
+    def _show_hardware_note(self) -> None:
+        """Under the choices only while checking or when it failed; then in the hover help."""
+        if "done" in self._result:
+            self._hardware_note.pack_forget()
+        else:
+            self._hardware_note.configure(text=self.hardware_var.get())
 
-        actions = self._actions = ttk.Frame(self, padding=(16, 6, 16, 12))
-        actions.grid(row=1, column=0, columnspan=2, sticky="ew")
-        ttk.Button(
-            actions, text=_("Finish"), command=self.finish, style="Accent.TButton",
-        ).pack(side="right")
-        self._try_button: ttk.Button | None = None
-        if self._on_try_sample is not None:
-            self._try_button = ttk.Button(
-                actions, text=_("Save & try English sample"), command=self.finish_and_try_sample,
-            )
-            self._try_button.pack(side="right", padx=(0, 8))
-        ttk.Button(actions, text=_("Skip"), command=self.skip).pack(side="right", padx=(0, 8))
+    def _show_folders(self) -> None:
+        """Open the folder rows; also done without a click when the space is short."""
+        if self._folders.winfo_manager():
+            return
+        self._folder_line.pack_forget()
+        self._folders.pack(fill="x", pady=(4, 0))
+        self._grow_to_fit()
+
+    def _wanted_size(self) -> tuple[int, int]:
+        return fit_size(self, max(self._actions.winfo_reqwidth(),
+                                  self._scroll_body.winfo_reqwidth() + px(24)),
+                        self._actions.winfo_reqheight() + self._scroll_body.winfo_reqheight() + px(24))
+
+    def _grow_to_fit(self) -> None:
+        """Make room for text that got longer; never shrink the window under the pointer."""
+        if not self._placed:
+            return  # _center_on measures everything once
+        self.update_idletasks()
+        old = (self.winfo_width(), self.winfo_height())
+        width, height = (max(pair) for pair in zip(old, self._wanted_size()))
+        if (width, height) == old:
+            return
+        area_x, area_y, area_w, area_h = work_area(self)[:4]
+        x = max(area_x, min(self.winfo_x(), area_x + area_w - width))
+        y = max(area_y, min(self.winfo_y(), area_y + area_h - height - px(32)))
+        self.geometry(f"{width}x{height}+{x}+{y}")
 
     def _center_on(self, master: "tk.Misc") -> None:
         try:
             master.update_idletasks()
-            w, h = fit_size(master, max(self._actions.winfo_reqwidth(),
-                                         self._scroll_body.winfo_reqwidth() + px(24)),
-                            self._actions.winfo_reqheight() + self._scroll_body.winfo_reqheight() + px(70))
+            w, h = self._wanted_size()
             box = None
             if master.winfo_viewable():
                 box = (master.winfo_rootx(), master.winfo_rooty(), master.winfo_width(), master.winfo_height())
@@ -456,6 +581,7 @@ class QuickStartDialog(tk.Toplevel):
             self.geometry(f"{w}x{h}+{x}+{y}")
         except tk.TclError:
             pass
+        self._placed = True
 
     # ---------- state ------------------------------------------------------
 
@@ -470,6 +596,9 @@ class QuickStartDialog(tk.Toplevel):
             output_folder=self.folder_var.get().strip(),
             ram_gb=self._ram_gb,
             storage_folder=self._storage_folder,
+            cores=self._cores,
+            gpu=self._gpu,
+            engine=_engine(self._config),
         )
 
     def _refresh_details(self) -> None:
@@ -479,13 +608,16 @@ class QuickStartDialog(tk.Toplevel):
         language = self.language_code()
         mlx = self._config.get("transcribe_backend") == "mlx_whisper"
         self.language_model_note_var.set("")
+        self._download_size = dict.fromkeys(self._download_size, "")
         for mode, _title in MODES:
-            row = _lm.quick_start_best(language, self._ram_gb) if mode == "best" else None
+            computer = _hw.Computer(self._ram_gb, self._cores, self._gpu)
+            row = _best_language_model(language, computer, _engine(self._config)) if mode == "best" else None
             if row is not None:
                 # No time estimate: the benchmark speeds are Whisper's.
                 size = row.size_gb + (_lm.TRANSFORMERS_ENGINE_GB if row.engine == _lm.ENGINE_TRANSFORMERS else 0.0)
+                self._download_size[mode] = localize_size_text(f"about {size:g} GB")
                 self.mode_detail_vars[mode].set(" · ".join(
-                    [row.name, _("{size} download", size=localize_size_text(f"about {size:g} GB"))]))
+                    [row.name, _("{size} download", size=self._download_size[mode])]))
                 note = _("{name} writes {language} only, whatever language is picked.",
                          name=row.name, language=self.language_var.get())
                 if row.engine == _lm.ENGINE_TRANSFORMERS:
@@ -495,14 +627,14 @@ class QuickStartDialog(tk.Toplevel):
                         "Whisper options (hot words, prompt).")
                 self.language_model_note_var.set(note)
                 continue
-            wanted = recommended_model(language, mode)
-            slug = _hw.fit_model_to_ram(wanted, self._ram_gb)
+            slug = _hw.model_for_computer(language, mode, computer)
+            uncapped = _hw.model_for_computer(language, mode, replace(computer, ram_gb=float("inf")))
             parts = [short_model_name(self._config, slug)]
             size_text = approx_download_size_text(self._config, slug)
             if mlx and (nbytes := mlx_whisper_be.approx_bytes_for({"whisper_model": slug})):
                 size_text = (f"about {nbytes // 1_000_000} MB" if nbytes < 1_000_000_000
                              else f"about {nbytes / 1_000_000_000:.2g} GB")
-            size = localize_size_text(size_text)
+            size = self._download_size[mode] = localize_size_text(size_text)
             # Each part is a whole phrase; " · " lists them.
             if size:
                 parts.append(_("{size} download", size=size))
@@ -513,16 +645,24 @@ class QuickStartDialog(tk.Toplevel):
                 )
                 if seconds is not None:
                     parts.append(_("{time} per minute of audio", time=format_per_minute(seconds)))
-            if slug != wanted:
+            if slug != uncapped:
                 parts.append(_("sized for this computer's {ram} GB of memory",
                                ram=f"{self._ram_gb:.0f}"))
             self.mode_detail_vars[mode].set(" · ".join(parts))
         self._refresh_try_button()
+        self._grow_to_fit()
 
     def _refresh_try_button(self) -> None:
-        """Disable the English sample for a model that writes only another language."""
+        """Follow the chosen model: its one-time download, whether it fits on the drive, and
+        the English sample, which is off for a model that writes only another language."""
+        size = self._download_size.get(self.mode_var.get())
+        self._download_note.configure(text=_(
+            "The speech model is downloaded once ({size}). After that it works offline.", size=size,
+        ) if size else "")
         if self._model_folder() != self._preview_folder:
             self._check_space()
+        else:
+            self._show_space()
         button = getattr(self, "_try_button", None)
         if button is None:
             return
@@ -572,7 +712,10 @@ class QuickStartDialog(tk.Toplevel):
         if self._closed:
             return
         if "error" in self._result:
+            self._gpu = bool(self._gpu)  # an unchecked GPU cannot be counted on
             self.hardware_var.set(_("Could not check this computer, so no time estimate is shown."))
+            self._refresh_details()
+            self._resume_finish()
             return
         if "done" not in self._result:
             self._poll_id = self.after(100, self._poll)
@@ -582,12 +725,22 @@ class QuickStartDialog(tk.Toplevel):
         if rest:
             self._ram_gb = float(rest[0])
         self._hardware = (status, cores)
+        self._cores = cores
+        self._gpu = _hw.large_model_gpu(
+            status, {**self._config, **({"device": "cpu"} if self._force_cpu else {})})
         # The timing benchmarks describe Faster-Whisper on CPU or CUDA.
         if self._config.get("transcribe_backend") == "mlx_whisper":
             self.hardware_var.set("MLX · " + _("Apple GPU"))
         else:
             self.hardware_var.set(self._hardware_text(status, cores))
         self._refresh_details()
+        self._resume_finish()
+
+    def _resume_finish(self) -> None:
+        """Carry out a Finish that waited for the answer about the GPU."""
+        try_sample, self._finish_after_check = self._finish_after_check, None
+        if try_sample is not None:
+            self.finish(try_sample)
 
     # ---------- actions ----------------------------------------------------
 
@@ -620,9 +773,17 @@ class QuickStartDialog(tk.Toplevel):
             return mlx_whisper_be.model_folder({"hub_folder": str(hub), "whisper_model": choice.model_slug})
         return hub
 
-    def _check_space(self, finish: QuickStartChoice | None = None, try_sample: bool = False) -> None:
-        from core.model_manager import _fmt_bytes, _FREE_SPACE_MARGIN
+    def _show_space(self) -> None:
+        """Free space in the folder rows; too little for the chosen model opens them."""
+        if self._free is None:
+            return  # still checking, or the folder cannot be used
+        problem = _space_problem(self._config, self.choice(), *self._free)
+        self._space.set(problem or space_text(*self._free))
+        self._space_label.configure(foreground=tokens.themed(tokens.DANGER_TEXT) if problem else "")
+        if problem:
+            self._show_folders()
 
+    def _check_space(self, finish: QuickStartChoice | None = None, try_sample: bool = False) -> None:
         self._space_request += 1
         request = self._space_request
         chosen = self._storage_folder
@@ -634,29 +795,28 @@ class QuickStartDialog(tk.Toplevel):
             "{folder}.", folder=hub,
         ))
         self._space.set(_("Checking…"))
+        self._free = None
 
         def ready(result: int | Exception) -> None:
             if self._closed or request != self._space_request:
                 return
             if isinstance(result, Exception):
                 self._space.set(_("Folder unavailable"))
+                self._show_folders()
                 if chosen or finish is not None:
                     storage_error(self, folder, result)
                 return
-            self._space.set(space_text(folder, result))
+            self._free = (folder, result)
+            self._show_space()
             if finish is None:
                 return
             if self.choice() != finish:
                 # Options (including the hardware estimate) changed while checking.
                 self.finish(try_sample)
                 return
-            need = _download_bytes(self._config, finish)
-            if result < need + _FREE_SPACE_MARGIN:
-                messagebox.showwarning(_("Folder unavailable"), _(
-                    "Not enough free disk space: this needs about {need} plus {margin} kept free on {drive} "
-                    "and only {free} is free. Free some space, then try again.",
-                    need=_fmt_bytes(need), margin=_fmt_bytes(_FREE_SPACE_MARGIN), drive=folder,
-                    free=_fmt_bytes(result)), parent=self)
+            problem = _space_problem(self._config, finish, folder, result)
+            if problem:
+                messagebox.showwarning(_("Folder unavailable"), problem, parent=self)
                 return
             if not chosen:
                 self._finish_choice(finish, try_sample)
@@ -690,6 +850,15 @@ class QuickStartDialog(tk.Toplevel):
         """Finish, then transcribe the bundled sample clip with the chosen model."""
         self.finish(try_sample=True)
 
+    def finish_and_choose_file(self) -> None:
+        """Finish, then ask for the first file to transcribe."""
+        self._choose_file_next = True
+        self.finish()
+
+    def finish_only(self) -> None:
+        self._choose_file_next = False
+        self.finish()
+
     def finish(self, try_sample: bool = False) -> None:
         choice = self.choice()
         if try_sample and self._try_button is not None and self._try_button.instate(["disabled"]):
@@ -714,6 +883,10 @@ class QuickStartDialog(tk.Toplevel):
             )
             return
         self.folder_var.set(folder)
+        if choice.gpu is None and choice.outcome != replace(choice, gpu=False).outcome:
+            # "Checking this computer…" is still shown: the answer decides the model.
+            self._finish_after_check = try_sample
+            return
         self._check_space(choice, try_sample)
 
     def _finish_choice(self, choice: QuickStartChoice, try_sample: bool) -> bool:
@@ -726,6 +899,8 @@ class QuickStartDialog(tk.Toplevel):
             return False
         if try_sample and self._on_try_sample is not None:
             self._on_try_sample()
+        elif self._choose_file_next and self._on_choose_file is not None:
+            self._on_choose_file()
         return True
 
     def skip(self) -> None:

@@ -19,6 +19,8 @@ from typing import Any
 
 import pytest
 
+from app.theme import tokens
+
 
 class _V:
     """Minimal stand-in for a Tk *Var: .get()/.set() against one slot."""
@@ -86,6 +88,8 @@ def _fake_dialog(app: Any, **overrides: Any) -> types.SimpleNamespace:
         _sync_vad_controls_state=lambda: None,
         _sync_denoise_level_state=lambda: None,
         _teardown_mousewheel=lambda: None,
+        _model_downloaded=lambda _slug: False,
+        _theme=_V("light"), _theme_at_open="light",
         destroy=lambda: None,
     )
     fields.update(overrides)
@@ -245,7 +249,7 @@ def test_gpu_temperature_controls_are_visible_and_initialized(make_dialog):
     dlg = make_dialog(gpu_temperature_limit_enabled=False, gpu_temperature_limit_c=75)
     assert dlg._gpu_temperature_enabled.get() is False
     assert dlg._gpu_temperature_c.get() == "75"
-    children = dlg._engine_section.winfo_children()
+    children = dlg._engine_combo.master.winfo_children()  # the section's "More options"
     assert any(isinstance(w, ttk.Checkbutton) and w.cget("text") == "Limit GPU temperature"
                and w.winfo_manager() == "grid" for w in children)
     assert any(isinstance(w, ttk.Spinbox) for frame in children for w in frame.winfo_children())
@@ -264,7 +268,7 @@ def test_default_engine_shows_no_engine_setup(make_dialog) -> None:
     assert _shown_setup(dlg) == set()
     assert dlg._whisper_cpp_btn.winfo_manager() == ""
     nav = _nav_texts(dlg)
-    assert nav[0] == "Model & engine"
+    assert nav[:3] == ["App behaviour", "Output formats", "Model & engine"]
     assert not {"Gemini setup", "Google Cloud setup", "Parakeet setup"} & set(nav)
 
 
@@ -288,7 +292,7 @@ def test_picked_engine_shows_only_its_setup_right_below_model_and_engine(
     assert slaves.index(dlg._engine_setup_frames[engine]) == (
         slaves.index(dlg._engine_section) + 1
     )
-    assert _nav_texts(dlg)[:2] == ["Model & engine", nav_label]
+    assert _nav_texts(dlg)[2:4] == ["Model & engine", nav_label]
 
     # Picking another engine in the dialog's own combobox hides it again.
     dlg._backend_display.set(_BACKEND_VALUE_TO_LABEL["faster_whisper"])
@@ -468,17 +472,18 @@ def test_jumping_to_a_cloud_setup_opens_it(make_dialog) -> None:
         w for w in dlg._nav_links
         if w.winfo_class() == "TLabel" and w.cget("text") == "Google Cloud setup"
     )
-    assert str(link.cget("foreground")) == "#a0a0a0"
+    assert str(link.cget("foreground")) == tokens.themed(tokens.TEXT_MUTED)  # readable, but not blue
     link.event_generate("<Button-1>")
     assert dlg._engine_setup_frames["google_cloud_stt"].is_open() is True
 
 
-def test_vad_sliders_are_behind_fine_tune(make_dialog) -> None:
+def test_vad_sliders_are_behind_more_options(make_dialog) -> None:
+    from app.widgets.disclosure import Disclosure
+
     dlg = make_dialog(transcribe_backend="faster_whisper")
-    widgets = [w for row in dlg._vad_control_rows for w in row]
-    assert all(w.winfo_manager() == "" for w in widgets)
-    dlg._toggle_vad_sliders()
-    assert all(w.winfo_manager() == "grid" for w in widgets)
+    group = dlg._vad_control_rows[0][0].master.master
+    assert isinstance(group, Disclosure)
+    assert not group.is_open
 
 
 def test_cloud_engines_are_listed_last():
