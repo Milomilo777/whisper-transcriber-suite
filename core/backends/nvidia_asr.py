@@ -949,6 +949,14 @@ class NvidiaAsrBackend(Backend):
                 effective_duration = 0.0
 
         duration_unknown = effective_duration <= 0
+        if not duration_unknown:
+            from .. import media_audio
+
+            extra = media_audio.audio_after(audio_path, effective_duration, cancelled=cancelled)
+            if extra >= media_audio.EXTRA_AUDIO_MIN:
+                effective_duration += extra
+                if log_cb:
+                    log_cb(f"NVIDIA Parakeet: the recording is {extra:.0f}s longer than its file says.")
         chunks = (
             unknown_duration_plan(self._chunk_seconds)
             if duration_unknown

@@ -90,6 +90,7 @@ from .base import (
 # instead of letting it fall back to its worst-case chunk plan.
 from .cloud_stt import (
     _CloudInput, _cloud_input, _encode_checked, _source_identity, ffprobe_is_usable, probe_flac_slice,
+    longer_recording_error, paid_length,
 )
 
 logger = logging.getLogger(__name__)
@@ -1450,6 +1451,9 @@ class GoogleCloudSttBackend(Backend):
                 )
 
         duration_unknown = effective_duration <= 0
+        longer = False
+        if not duration_unknown:
+            effective_duration, longer = paid_length(audio_path, effective_duration, cancelled)
         if duration_unknown and not ffprobe_is_usable():
             # Fail closed BEFORE any paid request. The unknown-length plan
             # below is only safe because probe_flac_slice can detect a
@@ -1646,6 +1650,9 @@ class GoogleCloudSttBackend(Backend):
                     f"Google Cloud STT: chunk {idx + 1}/{total} -> "
                     f"{len(seg)} segment(s)."
                 )
+        else:
+            if longer:
+                raise longer_recording_error(effective_duration, all_segments, detected)
         self._last_was_cancelled = was_cancelled
         self._last_detected_language = detected
         return all_segments
@@ -1715,8 +1722,11 @@ class GoogleCloudSttBackend(Backend):
         try:
             with liveness_tick(log_cb, "Google Cloud STT batch preparation"):
                 # Batch accepts the whole file, without chunking.
+                longer = False
+                if duration > 0:
+                    duration, longer = paid_length(source.path, duration, cancelled)
                 flac_path = _encode_checked(
-                    _encode_chunk_flac, source.path, 0.0, 0.0, source.identity
+                    _encode_chunk_flac, source.path, 0.0, duration if longer else 0.0, source.identity
                 )
                 try:
                     if log_cb:
@@ -1797,6 +1807,9 @@ class GoogleCloudSttBackend(Backend):
             progress_cb(100)
         if log_cb:
             log_cb(f"Google Cloud STT (batch): {len(segments)} segment(s).")
+        if longer:
+            raise longer_recording_error(
+                duration, segments, self._last_detected_language if language_code == "auto" else language_code)
         return segments
 
     def _await_batch_with_cancel(

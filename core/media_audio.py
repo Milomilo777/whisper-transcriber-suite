@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import logging
 import math
 import os
 from pathlib import Path
@@ -9,6 +10,7 @@ import re
 import shutil
 import subprocess
 import tempfile
+import threading
 import wave
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field
@@ -18,6 +20,8 @@ from .paths import bundled_binary
 
 if TYPE_CHECKING:
     from .task import TranscriptionTask
+
+logger = logging.getLogger(__name__)
 
 
 @dataclass(frozen=True)
@@ -84,6 +88,47 @@ def audio_delay(source: str, *, timeout: float = 60) -> float | None:
         return None
     delay = first - begin
     return max(0.0, delay) if math.isfinite(delay) else None
+
+
+def audio_after(
+    source: str, seconds: float, *, limit: float | None = None, timeout: float = 1800,
+    cancelled: Callable[[], bool] | None = None,
+) -> float:
+    """Seconds of sound that decode after ``seconds``, counted up to ``limit``.
+
+    A recorder that was stopped hard, or a file without a finished header, can
+    announce less audio than it holds. 0.0 also when it cannot be measured.
+    """
+    command = [bundled_binary("ffmpeg"), "-nostdin", "-v", "error", "-protocol_whitelist", "file",
+               "-ss", f"{seconds:.3f}", "-i", os.path.abspath(source), "-map", "0:a:0",
+               *(["-t", f"{limit:.3f}"] if limit is not None else []),
+               "-ac", "1", "-ar", "16000", "-f", "s16le", "pipe:1"]
+    size = 0
+    try:
+        with subprocess.Popen(
+            command, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+        ) as process:
+            watchdog = threading.Timer(timeout, process.kill)
+            watchdog.daemon = True
+            watchdog.start()
+            try:
+                assert process.stdout is not None
+                while block := process.stdout.read(1024 * 1024):
+                    size += len(block)
+                    if cancelled is not None and cancelled():
+                        break
+            finally:
+                watchdog.cancel()
+                process.kill()
+    except OSError as error:
+        logger.warning("Could not check for audio after the announced end: %s", error)
+        return 0.0
+    return size / 32000
+
+
+#: Less than this after the announced end is codec padding, not speech.
+EXTRA_AUDIO_MIN = 0.5
 
 
 def probe_audio_tracks(source: str, *, timeout: float = 5) -> list[AudioTrack]:

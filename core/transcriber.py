@@ -4483,14 +4483,6 @@ def transcribe(
         _ts_offset = 0.0
         _clip_slice_path = ""
         if clip is not None:
-            # Guard: a start at/after the media duration would slice nothing —
-            # surface a clear error instead of silently writing an empty output.
-            if duration and _clip_start_s >= float(duration):
-                raise RuntimeError(
-                    f"Time range start ({_clip_start_s:.0f}s) is at or beyond "
-                    f"the media length ({float(duration):.0f}s) — nothing to "
-                    "transcribe. Pick an earlier start."
-                )
             _clip_end_arg = (
                 float(_clip_end_v)
                 if (_clip_end_v and float(_clip_end_v) > _clip_start_s)
@@ -4502,6 +4494,9 @@ def transcribe(
             )
             audio_path = _clip_slice_path
             _ts_offset = _clip_start_s
+            if duration and _clip_start_s >= duration:
+                progress_span = _range_after_end(_clip_slice_path, _clip_start_s, duration)
+                duration = _clip_start_s + progress_span
 
         # Adaptive denoise, after any clip slice so a time range only pays
         # for the span it actually transcribes. A clipped run denoises the
@@ -4896,17 +4891,9 @@ def _transcribe_via_alt_backend(
     _clip_end_v = getattr(task, "clip_end", None)
     clip_end_s = float(_clip_end_v) if _clip_end_v else 0.0
     is_clipped = clip_start_s > 0.0 or clip_end_s > 0.0
-    # Same guard as the faster-whisper path: a start at/after the media
-    # duration would slice an empty temp WAV, and the backend would then
-    # "succeed" with zero segments and write empty output files. Fail
-    # loudly instead (duration is still the SOURCE's — it is remapped to
-    # the slice just below).
-    if is_clipped and duration and clip_start_s >= float(duration):
-        raise RuntimeError(
-            f"Time range start ({clip_start_s:.0f}s) is at or beyond "
-            f"the media length ({float(duration):.0f}s) — nothing to "
-            "transcribe. Pick an earlier start."
-        )
+    # What a paid engine may plan for: the slice of an open range can hold more
+    # than the file announced (the backend sends only a small rest unasked).
+    announced = duration - clip_start_s if is_clipped and not clip_end_s else 0.0
     transcribe_path = audio_path
     slice_to_clean: str | None = None
     if is_clipped:
@@ -4923,6 +4910,10 @@ def _transcribe_via_alt_backend(
                 f"{backend_name} backend: {e}"
             ) from e
         transcribe_path = slice_to_clean
+        # Same guard as the faster-whisper path. Checked on the slice: the
+        # announced length can be shorter than the recording.
+        if duration and clip_start_s >= duration:
+            _range_after_end(slice_to_clean, clip_start_s, duration)
         # Seeking past EOF can produce a valid WAV containing no frames
         # even when the source probe gave no warning. A zero duration
         # normally asks a cloud backend to plan an unknown-length job.
@@ -4952,6 +4943,9 @@ def _transcribe_via_alt_backend(
         # The backend chunk plan, speed and local usage all need the same
         # span, even if the requested end was well beyond the last frame.
         duration = max(0.0, task._audio_end - clip_start_s)
+    planned = duration
+    if backend_name in ("cloud_stt", "google_cloud_stt") and 0 < announced < duration:
+        planned = announced
 
     from .backends.base import PartialResultError
 
@@ -4993,7 +4987,7 @@ def _transcribe_via_alt_backend(
                 log_cb=log_cb,
                 cancelled=lambda: bool(task.cancelled),
                 paused=_paused_for_backend,
-                duration=duration,
+                duration=planned,
             )
         except PartialResultError as partial:
             # A paid cloud run died after some chunks. Cloud engines cannot
@@ -5235,6 +5229,18 @@ def _close_iterator_quietly(iterator: Any) -> None:
         close()
     except Exception:  # noqa: BLE001
         pass
+
+
+def _range_after_end(slice_path: str, start: float, length: float) -> float:
+    """Seconds in the slice of a range that starts after the announced media length."""
+    measured = _pcm_duration(slice_path, include_empty=True)
+    if not measured:
+        _remove_quietly(slice_path)
+        raise RuntimeError(
+            f"Time range start ({start:.0f}s) is at or beyond the media length ({length:.0f}s) — nothing to "
+            "transcribe. Pick an earlier start."
+        )
+    return measured
 
 
 _SLICE_SEQUENCE = count()

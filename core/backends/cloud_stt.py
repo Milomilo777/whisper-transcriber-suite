@@ -547,6 +547,33 @@ def plan_chunks(
     return chunks or [(0.0, duration)]
 
 
+#: Audio past the announced length that may still be sent: this share of the
+#: length and never more than this many seconds. The user agreed to pay for
+#: the announced length.
+EXTRA_AUDIO_SHARE = 0.10
+EXTRA_AUDIO_MAX_S = 300.0
+
+
+def paid_length(
+    path: str, announced: float, cancelled: Callable[[], bool] | None = None,
+) -> tuple[float, bool]:
+    """``(seconds to send, whether more audio stays unsent)`` for a known length."""
+    from .. import media_audio
+
+    allowance = min(announced * EXTRA_AUDIO_SHARE, EXTRA_AUDIO_MAX_S)
+    extra = media_audio.audio_after(path, announced, limit=allowance + 1.0, cancelled=cancelled)
+    if extra < media_audio.EXTRA_AUDIO_MIN:
+        return announced, False
+    return (announced + extra, False) if extra <= allowance else (announced, True)
+
+
+def longer_recording_error(sent: float, segments: list[dict[str, Any]], language: str) -> PartialResultError:
+    length = f"{int(sent // 3600)}:{int(sent // 60 % 60):02d}:{int(sent % 60):02d}"
+    return PartialResultError(
+        f"The recording is longer than its file says. Only the announced length ({length}) was sent "
+        "and transcribed. Use Time range for the rest.", segments, language)
+
+
 def _check_stop(cancelled: Callable[[], bool] | None) -> None:
     if cancelled and cancelled():
         raise RuntimeError("Task cancelled")
@@ -781,6 +808,9 @@ class CloudSttBackend(Backend):
                 )
 
         duration_unknown = effective_duration <= 0
+        longer = False
+        if not duration_unknown:
+            effective_duration, longer = paid_length(audio_path, effective_duration, cancelled)
         if duration_unknown and not ffprobe_is_usable():
             # Fail closed BEFORE any paid request. The unknown-length plan
             # below is only safe because probe_flac_slice can detect a
@@ -929,6 +959,9 @@ class CloudSttBackend(Backend):
                     f"Cloud STT: chunk {idx + 1}/{total} -> "
                     f"{len(seg)} segment(s)."
                 )
+        else:
+            if longer:
+                raise longer_recording_error(effective_duration, all_segments, language or "")
 
         if want_words:
             # Gemini's transcript is line-level; we don't get reliable
