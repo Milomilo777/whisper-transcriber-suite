@@ -207,6 +207,8 @@ def failure_reason(file_path: str, message: object) -> str:
         return _("{name} could not be read as audio or video.", name=name)
     if text == "The smaller model changed. Choose Retry with a smaller model again.":
         return _("The smaller model changed. Choose Retry with a smaller model again.")
+    if text == "A part of the app is missing or blocked, perhaps by an antivirus. Install the app again.":
+        return _("A part of the app is missing or blocked, perhaps by an antivirus. Install the app again.")
     if text == "Saved progress belongs to a different or unknown run.":
         return _("Saved progress belongs to a different or unknown run.")
     return _("Transcription failed: {message}", message=shown_error(text)) if text else ""

@@ -739,6 +739,10 @@ def start_background_model_load(status_cb: Callable[[str], None] | None = None) 
     threading.Thread(target=load_model_async, args=(status_cb,), daemon=True).start()
 
 
+#: Shown translated by the app (failure_reason).
+MEDIA_TOOL_MISSING = "A part of the app is missing or blocked, perhaps by an antivirus. Install the app again."
+
+
 def get_duration(path: str) -> float:
     # Preserve the OS exception class when a queued source vanished.
     os.stat(path)
@@ -767,6 +771,9 @@ def get_duration(path: str) -> float:
         )
     except subprocess.TimeoutExpired as e:
         raise RuntimeError(f"ffprobe timed out for {path}") from e
+    except OSError as e:
+        # FFprobe itself did not start; without this the message reads as if the recording were gone.
+        raise RuntimeError(MEDIA_TOOL_MISSING) from e
     if r.returncode != 0 or not r.stdout.strip():
         os.stat(path)  # the source may have disappeared while ffprobe ran
         # On macOS privacy restrictions can allow stat but deny the probe's read.
