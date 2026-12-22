@@ -696,8 +696,8 @@ requires a module in the [generated registry list](../core/telemetry_registry.js
 | disk_full | ENOSPC or Windows error 112. |
 | access_denied | EACCES or Windows error 5. |
 | file_not_found | FileNotFoundError or ENOENT. |
-| publication_changed | The recording or its folder no longer matched the original export identity. |
-| publication_unverified | The recording or its folder could not be verified for export. |
+| publication_changed | Another folder or disk took the place of the recording's folder. A recording that only moved or changed is not refused. |
+| publication_unverified | The recording's folder could not be read or verified for export. |
 | audio_input_changed | The decoder input no longer matched its original file identity. |
 | audio_input_unverified | The decoder could not establish an initial identity for a later read. |
 | decode_value_error | ValueError in the Faster-Whisper audio decoder. |

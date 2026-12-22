@@ -1031,14 +1031,20 @@ def _remember_audio_end(
 ) -> None:
     # faster-whisper's duration is decoded sample count / sample rate BEFORE
     # VAD. duration_after_vad is on a condensed timeline and is never used.
-    pcm_end = _pcm_duration(path)
+    replaced = os.path.abspath(task.file_path) if _source_change(task) else ""
+
+    def measured_end(name: str) -> float | None:
+        # A file that replaced the recording must not shorten the decoded text.
+        return None if os.path.abspath(name) == replaced else _pcm_duration(name)
+
+    pcm_end = measured_end(path)
     duration = _positive_duration(getattr(info, "duration", None)) or pcm_end
     if duration is not None and pcm_end is not None:
         duration = min(duration, pcm_end)  # Resampling can add a fractional frame.
     end = offset + duration if duration is not None else None
     source_path = _audio_input(task)
     source_end = (pcm_end if os.path.abspath(path) == os.path.abspath(source_path)
-                  else _pcm_duration(source_path))
+                  else measured_end(source_path))
     if end is not None and source_end is not None:
         end = min(end, source_end)
     requested_end = _positive_duration(task.clip_end)
@@ -1617,23 +1623,44 @@ def _decode_input_stamp(path: str) -> tuple[int, int, int, int, int] | None:
     return st.st_dev, st.st_ino, st.st_size, st.st_mtime_ns, st.st_ctime_ns
 
 
+_NO_RECORDING = (0, 0, 0, 0)
+
+
 def _publication_stamp(path: str) -> tuple[int, ...] | None:
-    """Bind output next to the input to this recording and its containing folder."""
+    """The recording (zeros when it cannot be read) and its containing folder."""
     media = _decode_input_stamp(path)
-    if media is None:
-        return None
     try:
         folder = os.stat(os.path.dirname(os.path.abspath(path)))
     except OSError:
         return None
-    return (*media[:4], folder.st_dev, folder.st_ino)
+    return (*(media[:4] if media else _NO_RECORDING), folder.st_dev, folder.st_ino)
+
+
+def _folder_identifies_disk(path: str) -> bool:
+    """POSIX reuses device and root inode numbers for the next disk mounted here."""
+    return os.name == "nt" or not os.path.ismount(os.path.dirname(os.path.abspath(path)))
 
 
 def _check_publication(path: str, expected: tuple[int, ...] | None) -> None:
-    if expected is not None:
-        current = _publication_stamp(path)
-        if current != expected:
-            raise _PublicationChanged(unverified=not expected or current is None)
+    """Refuse another folder or disk; the recording itself may have moved or changed."""
+    if expected is None:
+        return
+    current = _publication_stamp(path)
+    if not expected or current is None:
+        raise _PublicationChanged(unverified=True)
+    if current[-2:] != expected[-2:] or (current != expected and not _folder_identifies_disk(path)):
+        raise _PublicationChanged(unverified=False)
+
+
+def _source_change(task: TranscriptionTask) -> str:
+    """What to tell about a recording that is not the one this run decoded."""
+    expected = getattr(task, "publication_stamp", None)
+    current = _publication_stamp(task.file_path) if expected else None
+    if not expected or current is None or current == expected:
+        return ""
+    if current[:4] == _NO_RECORDING:
+        return "The recording was moved, renamed or deleted during the transcription."
+    return "The recording was changed during the transcription; the text is from before that change."
 
 
 def _guard_publication(
@@ -2096,6 +2123,16 @@ def _retry_output_destination(
 
 
 def _write_task_outputs(
+    task: TranscriptionTask, base: str, segments_data: list[dict[str, Any]], audio_path: str,
+    formats: list[str] | None = None, *, log_cb: Callable[[str], None] | None = None, **kwargs: Any,
+) -> list[str]:
+    written = _publish_task_outputs(task, base, segments_data, audio_path, formats, log_cb=log_cb, **kwargs)
+    if change := _source_change(task):
+        log(change, log_cb)
+    return written
+
+
+def _publish_task_outputs(
     task: TranscriptionTask, base: str, segments_data: list[dict[str, Any]], audio_path: str,
     formats: list[str] | None = None, *, log_cb: Callable[[str], None] | None = None, **kwargs: Any,
 ) -> list[str]:
@@ -5538,8 +5575,6 @@ def resume_transcription(
                 # The completed checkpoint stays as it is.
                 log("Task cancelled during resume.", log_cb)
                 return True
-            if input_changed():
-                return False
             _write_resumed_outputs(task, done_segments, done_language, speaker_count, log_cb, progress.finish)
             return True
 
@@ -5912,8 +5947,6 @@ def resume_transcription(
         # Post-pipeline must see the full ORIGINAL audio (diarisation,
         # alignment, chapters all need the whole file). Reuse the
         # existing helper unchanged.
-        if input_changed():
-            return False
         _clue_phase(task, "worker.postprocess")
         speaker_count = _run_post_pipeline(
             task, final_segments, detected_lang, log_cb, progress.diarization
@@ -5921,8 +5954,6 @@ def resume_transcription(
 
         if _handle_resume_cancelled():
             return True
-        if input_changed():
-            return False
 
         _write_resumed_outputs(task, final_segments, detected_lang, speaker_count, log_cb, progress.finish)
         elapsed = time.time() - start

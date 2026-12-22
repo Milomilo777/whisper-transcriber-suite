@@ -1,8 +1,6 @@
 """Rescue must read the same recording that supplied the first pass."""
 
 from contextlib import nullcontext
-import json
-from pathlib import Path
 import sys
 from types import SimpleNamespace
 import wave
@@ -92,14 +90,8 @@ def test_rescue_does_not_splice_a_replacement_into_first_pass(
     monkeypatch.setattr(tr, "_whisper_runner", lambda *a, **kw: Runner())
     monkeypatch.setattr(tr, "MODEL", Runner())
     task = output_task(endpoint_case)
-    if replace_source:
-        with pytest.raises(tr._OutputRecoveryError) as exc:
-            tr.transcribe(task)
-        assert not endpoint_case.writes
-        segments = json.loads(Path(exc.value.recovery_path).read_text(encoding="utf-8"))["segments"]
-    else:
-        tr.transcribe(task)
-        segments = endpoint_case.writes[-1]
+    tr.transcribe(task)  # same folder: the first pass is saved either way
+    segments = endpoint_case.writes[-1]
 
     text = " ".join(s["text"] for s in segments)
     assert "Original opening" in text
