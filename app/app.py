@@ -3396,6 +3396,10 @@ class App(tk.Tk):
                 except Exception:  # noqa: BLE001
                     pass
             try:
+                # Before the snapshot: a worker between two processes has none to stop,
+                # and one whose optional step dies here would go on to the next.
+                for task in self.download_queue:
+                    task.app_closing = True
                 for task in self.download_queue:
                     # Snapshot once (see cancel_download): a worker thread may null
                     # task.process between the test and the poll(), which would raise

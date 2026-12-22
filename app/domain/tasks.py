@@ -48,6 +48,8 @@ class VideoDownloadTask:
         # Distinct from ``cancelled`` so the teardown path can tell which
         # terminal status to land on.
         self.paused: bool = False
+        # The app is exiting: start nothing more. The partial files stay for the next launch.
+        self.app_closing: bool = False
         self._run_generation: int
         self.queued_generation: int | None = None
         self.start_time: float | None = None

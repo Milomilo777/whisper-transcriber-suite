@@ -1489,17 +1489,24 @@ def _stop_requested(task: Any, generation: int | None) -> bool:
     return generation is not None and getattr(task, "_run_generation", generation) != generation
 
 
+def _launch_stopped(task: Any, generation: int | None) -> bool:
+    """A stop, or the app is exiting. Exit has killed the running process, and a worker that takes
+    this for a failed optional step must not start the next one. A transfer that did finish is
+    still recorded, so this is not part of :func:`_stop_requested`."""
+    return _stop_requested(task, generation) or getattr(task, "app_closing", False)
+
+
 def _skip_network_launch(task: Any, generation: int | None) -> bool:
     """Respect a stop even if it arrives while reading the offline switch."""
-    if _stop_requested(task, generation):
+    if _launch_stopped(task, generation):
         return True
     try:
         offline.require_online("downloading this link")
     except offline.OfflineModeError:
-        if _stop_requested(task, generation):
+        if _launch_stopped(task, generation):
             return True
         raise
-    return _stop_requested(task, generation)
+    return _launch_stopped(task, generation)
 
 
 def _register_media_process(task: "VideoDownloadTask", process: subprocess.Popen[str],
@@ -1508,7 +1515,7 @@ def _register_media_process(task: "VideoDownloadTask", process: subprocess.Popen
     # must also leave the newer run's slot alone.
     if generation is None or getattr(task, "_run_generation", generation) == generation:
         task.process = process
-    if _stop_requested(task, generation):
+    if _launch_stopped(task, generation):
         kill_download_tree(process)
 
 
@@ -2628,7 +2635,7 @@ class DownloadService:
         def _prepare_downloader() -> None:
             # A slow sleep request can outlast a pause or cancellation.
             # Leave reporting and partial cleanup to the phase guards below.
-            if not _stop_requested(task, my_gen):
+            if not _launch_stopped(task, my_gen):
                 self.maybe_update_yt_dlp(task)
             if not _stop_requested(task, my_gen):
                 yt_dlp_update.begin_download(run_key)
@@ -3066,6 +3073,8 @@ class DownloadService:
         Raises ``burn_subs.BurnCancelled`` on a cancel or a superseding run, RuntimeError
         when ffmpeg fails.
         """
+        generation = getattr(task, "_run_generation", None)
+
         def run(args: list[str]) -> None:
             # _run_ffmpeg starts the process before its first stop check: never start one for a
             # run that is already cancelled or superseded.
@@ -3078,6 +3087,7 @@ class DownloadService:
                 ],
                 timeout=3600.0,
                 cancel_check=lambda: bool(task.cancelled) or superseded(),
+                on_process=lambda proc: _register_media_process(task, proc, generation),
                 **new_session_kwargs(),
             )
 
@@ -3178,7 +3188,7 @@ class DownloadService:
         info = task.format_info or {}
         episode = info.get("episode")
         yt_url = smtv_mod.youtube_watch_url(episode if isinstance(episode, smtv_mod.SmtvEpisode) else None)
-        if (yt_url is None or task.cancelled or getattr(task, "paused", False)
+        if (yt_url is None or task.cancelled or getattr(task, "paused", False) or getattr(task, "app_closing", False)
                 or offline.is_offline()):
             return False
         audio = info.get("mode") == "Audio"
@@ -3471,7 +3481,7 @@ class DownloadService:
             kill_download_tree(proc)
             return [], False, 0, ""
         task.process = proc
-        if _stop_requested(task, run_generation):
+        if _launch_stopped(task, run_generation):
             # The stop landed between the check above and the slot: it could not see this process.
             kill_download_tree(proc)
         wrote_files: list[str] = []
