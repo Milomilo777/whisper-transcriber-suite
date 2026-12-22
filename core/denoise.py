@@ -742,6 +742,7 @@ def _apply_chain(
     cmd = [
         bundled_binary("ffmpeg"), "-hide_banner", "-loglevel", "error",
         "-i", src,
+        "-map", "0:a:0",
         "-vn",
         "-af", chain,
         "-ac", "1",

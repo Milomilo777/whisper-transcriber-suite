@@ -156,7 +156,11 @@ def check_audio(
         return "ok", []
     if not streams:
         return ("no_audio" if streams is not None else "ok"), []
-    return "ok", [
+    return "ok", _tracks(streams)
+
+
+def _tracks(streams: list[dict]) -> list[AudioTrack]:
+    return [
         AudioTrack(
             ordinal, str(stream.get("tags", {}).get("language") or ""),
             str(stream.get("tags", {}).get("title") or ""),
@@ -164,6 +168,16 @@ def check_audio(
         )
         for ordinal, stream in enumerate(streams)
     ]
+
+
+def track_to_decode(source: str) -> int | None:
+    """The default track of a file with several; None for one track.
+
+    Raises when FFprobe gives no answer: that is not the same as one track.
+    The limit suits a slow network folder, unlike the short one of the picker.
+    """
+    streams = _probe(source, 60).get("streams") or []
+    return default_audio_track(_tracks(streams)) if len(streams) > 1 else None
 
 
 def check_added_files(tasks: Iterable[TranscriptionTask]) -> None:
@@ -318,6 +332,8 @@ def repair_audio(
         try:
             probe = _probe(source, 3)
             streams = probe.get("streams", [])
+            if ordinal is None and streams:
+                ordinal = default_audio_track(_tracks(streams))
             index = ordinal if ordinal is not None else 0
             selected = streams[index] if index < len(streams) else {}
             expected = _number(selected.get("duration")) or _number(probe.get("format", {}).get("duration"))

@@ -117,7 +117,7 @@ def _prepare_audio_16k_mono(audio_path: str, *, clip: _Clip | None = None) -> tu
     # Match the ASR slice, without decoding the prefix or making a second WAV.
     if clip is not None:
         cmd += ["-ss", f"{clip[0]:.3f}"]
-    cmd += ["-i", audio_path]
+    cmd += ["-i", audio_path, "-map", "0:a:0"]
     if clip is not None:
         if clip[1] is not None:
             cmd += ["-t", f"{clip[1] - clip[0]:.3f}"]

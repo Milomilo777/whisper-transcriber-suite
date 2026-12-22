@@ -1798,11 +1798,13 @@ def _checkpoint_track_problem(task: TranscriptionTask, data: dict[str, Any]) -> 
     return ""
 
 
-def _choose_default_track(task: TranscriptionTask) -> None:
+def _choose_default_track(task: TranscriptionTask, log_cb: Callable[[str], None] | None) -> None:
     if getattr(task, "audio_track", None) is None and not getattr(task, "repair_name", None):
-        tracks = media_audio.probe_audio_tracks(task.file_path)
-        if len(tracks) > 1:
-            task.audio_track = media_audio.default_audio_track(tracks)
+        try:
+            task.audio_track = media_audio.track_to_decode(task.file_path)
+        except (OSError, ValueError, subprocess.SubprocessError) as error:
+            logger.warning("Could not read the audio tracks: %s", type(error).__name__)
+            log("WARN: could not read the audio tracks of this file; using the first one.", log_cb)
 
 
 def _audio_input(task: TranscriptionTask) -> str:
@@ -3157,7 +3159,7 @@ def transcribe_with_language_model(
     # later resume could splice general-model segments onto this transcript.
     _LM_RUNNER.slot = _LmSlot(backend="nvidia_asr", model_id=model_id)
     try:
-        _choose_default_track(task)
+        _choose_default_track(task, log_cb)
         _protect_existing_checkpoint(task, log_cb)
         _note_run_identity(task)
         with _runtime_overrides_scope(task), ExitStack() as media:
@@ -4353,7 +4355,7 @@ def transcribe(
     # An earlier run's checkpoint of other media is kept aside first; then
     # remember which media this run starts on, so a later stat blip cannot
     # blank the identity stored in its checkpoints.
-    _choose_default_track(task)
+    _choose_default_track(task, log_cb)
     _protect_existing_checkpoint(task, log_cb)
     _note_run_identity(task)
     task._audio_end = None
@@ -5285,6 +5287,7 @@ def _slice_audio_from(
         "-loglevel", "error",
         "-ss", f"{float(start_seconds):.3f}",
         "-i", source_path,
+        "-map", "0:a:0",
     ]
     if end_seconds is not None and float(end_seconds) > float(start_seconds):
         # -t after -i bounds the OUTPUT duration; combined with the

@@ -1185,7 +1185,7 @@ def _decode_window(audio_path: str, start_seconds: float, end_seconds: float) ->
     cmd = [ffmpeg, "-nostdin", "-loglevel", "error", "-y"]
     if start_seconds > 0:
         cmd += ["-ss", f"{start_seconds:.3f}"]
-    cmd += ["-i", audio_path]
+    cmd += ["-i", audio_path, "-map", "0:a:0"]
     if end_seconds > start_seconds:
         cmd += ["-t", f"{end_seconds - start_seconds:.3f}"]
     cmd += [

@@ -1405,7 +1405,7 @@ def _encode_chunk_flac(
     cmd = [ffmpeg, "-nostdin", "-loglevel", "error", "-y"]
     if start_seconds > 0:
         cmd += ["-ss", f"{start_seconds:.3f}"]
-    cmd += ["-i", audio_path]
+    cmd += ["-i", audio_path, "-map", "0:a:0"]
     if end_seconds > start_seconds:
         cmd += ["-t", f"{end_seconds - start_seconds:.3f}"]
     cmd += ["-ac", "1", "-ar", "16000", "-c:a", "flac", out_path]
