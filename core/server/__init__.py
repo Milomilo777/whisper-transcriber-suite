@@ -196,7 +196,7 @@ _FILTERED_OUT_RE = re.compile(r"does not pass filter", re.IGNORECASE)
 # result; --no-playlist only covers a video link that names its playlist, not a playlist link.
 ONE_ITEM_FILTER = "n_entries<=?1"
 _MANY_ITEMS_RE = re.compile(r"does not pass filter \([^)]*n_entries", re.IGNORECASE)
-MANY_ITEMS_REFUSED = "This link opens several videos. Use a link to one video."
+MANY_ITEMS_REFUSED = "This link opens several videos. Paste a link to one video."
 GUARD_CONFIG_PREFIX = ".wts-ytdlp-guard-"
 GUARD_CONFIG_SUFFIX = ".conf"
 

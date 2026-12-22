@@ -1361,7 +1361,7 @@ def _source_media(task: "VideoDownloadTask") -> str:
     """The finished file of ``task.media_source`` while it is exactly what that row saved, else ""."""
     source = getattr(task, "media_source", None)
     path = getattr(source, "saved_path", None) or ""
-    if (not path or source.status != "finished" or not source.completed_media
+    if (source is None or not path or source.status != "finished" or not source.completed_media
             or _changed_download(source, path) or not _is_nonempty_file(path)):
         return ""
     return path
