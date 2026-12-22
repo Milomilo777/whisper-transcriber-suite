@@ -109,9 +109,9 @@ def test_no_valid_prefix_keeps_the_original_aside_for_a_fresh_run(endpoint_case,
 
 def test_repaired_complete_checkpoint_rechecks_decoder_compatibility(endpoint_case, monkeypatch):
     case = endpoint_case
-    tr.config["device"] = "cuda"
+    monkeypatch.setitem(tr.config, "vad_enabled", True)
     original, path, before = seed(case, monkeypatch, completed=True)
-    tr.config["device"] = "cpu"
+    monkeypatch.setitem(tr.config, "vad_enabled", False)
     assert tr.resume_transcription(output_task(case)) is False
     kept = list(path.parent.glob(path.name + ".unverified-*"))
     assert len(kept) == 1 and kept[0].read_bytes() == before

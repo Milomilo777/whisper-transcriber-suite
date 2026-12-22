@@ -18,13 +18,14 @@ import functools
 import hashlib
 import logging
 import os
+import stat
 import sys
 import unicodedata
 from contextlib import ExitStack
 from contextvars import ContextVar
 from ntpath import normcase as _windows_normcase
 from pathlib import Path
-from typing import Callable, Iterable
+from typing import Any, Callable, Iterable
 
 APP_NAME = "WhisperTranscriberSuite"
 APP_AUTHOR = False  # platformdirs: omit author segment on Windows
@@ -260,6 +261,116 @@ def same_file(a: str, b: str, *, protect_existing: bool = False) -> bool:
     except OSError:
         pass
     return path_key(a) == path_key(b)
+
+
+def keeps_file_identity(path: str) -> bool:
+    """True only where a file surely keeps its ID across a rename.
+
+    FAT32 and exFAT derive the ID from the directory entry, so a rename changes it, and round the
+    write time when the writer closes. Shares and unknown mounts can do the same and may name any
+    file system, so only local NTFS/ReFS and the POSIX system and home volumes are trusted.
+    """
+    folder = os.path.dirname(os.path.abspath(path))
+    if os.name != "nt":
+        try:
+            volume = os.stat(folder).st_dev
+            return any(os.stat(known).st_dev == volume for known in ("/", os.path.expanduser("~")))
+        except OSError:
+            return False
+    import ctypes
+
+    kernel = ctypes.windll.kernel32
+    root, name = ctypes.create_unicode_buffer(32768), ctypes.create_unicode_buffer(64)
+    drive_fixed, drive_removable = 3, 2
+    return bool(
+        kernel.GetVolumePathNameW(ctypes.c_wchar_p(folder), root, len(root))
+        and kernel.GetDriveTypeW(root) in (drive_fixed, drive_removable)
+        and kernel.GetVolumeInformationW(root, None, 0, None, None, None, name, len(name))
+        and name.value.upper() in ("NTFS", "REFS")
+    )
+
+
+# FAT stores write times in steps of two seconds.
+_COARSE_TIME_NS = 2_000_000_000
+
+
+def saved_device(device: Any) -> Any:
+    """The volume number in the form that is saved and compared across program runs.
+
+    Python 3.12 widened ``st_dev`` on Windows; its low half is the number Python 3.11
+    reports. Without this, what one build saved looks like another file to the next.
+    """
+    if os.name == "nt" and isinstance(device, int) and not isinstance(device, bool):
+        return device & 0xFFFFFFFF
+    return device
+
+
+def saved_stamp(stamp: Any) -> Any:
+    """A saved ``[st_dev, ...]`` list with its volume number in today's form; anything else as it is."""
+    return [saved_device(stamp[0]), *stamp[1:]] if isinstance(stamp, list) and stamp else stamp
+
+
+def settled_stat(path: str, before: os.stat_result) -> os.stat_result | None:
+    """Stat *path* after a rename or a close; None if it is not the file seen as *before*.
+
+    The answer, not *before*, describes the file from now on: see :func:`keeps_file_identity`.
+    Without a lasting ID the size and the write time decide; compare content too where it is known.
+    """
+    now = os.lstat(path)
+    if not stat.S_ISREG(now.st_mode) or now.st_size != before.st_size:
+        return None
+    if os.path.samestat(before, now) and now.st_mtime_ns == before.st_mtime_ns:
+        return now
+    if abs(now.st_mtime_ns - before.st_mtime_ns) > _COARSE_TIME_NS or keeps_file_identity(path):
+        return None
+    return now
+
+
+def _name_units(name: str) -> int:
+    """The length Windows (UTF-16 units) or another system (UTF-8 bytes) counts."""
+    return len(name.encode("utf-16-le", "surrogatepass")) // 2 if os.name == "nt" else len(os.fsencode(name))
+
+
+def _long_paths_enabled() -> bool:
+    """Whether this process may use paths over 259 characters. Windows ships with that switched off."""
+    if os.name != "nt":
+        return True
+    try:
+        import ctypes
+
+        enabled = ctypes.WinDLL("ntdll").RtlAreLongPathsEnabled
+        enabled.restype = ctypes.c_ubyte  # a one-byte BOOLEAN, the rest of the register is garbage
+        return bool(enabled())
+    except (OSError, AttributeError):
+        return False
+
+
+def name_excess(path: str) -> int:
+    """How much the file name of *path* must lose to be usable in its folder."""
+    name = os.path.basename(path)
+    units = _name_units(name)
+    excess = max(0, units - 255)
+    if not path.startswith("\\\\?\\") and not _long_paths_enabled():
+        over = _name_units(os.path.abspath(path)) - 259
+        # A folder that is itself too deep is not helped by a crippled name.
+        if excess < over <= units // 2:
+            excess = over
+    return excess
+
+
+def shorten_stem(path: str, excess: int) -> str:
+    """Cut *excess* units (see :func:`name_excess`) from the end of the stem, never inside a character."""
+    if excess <= 0:
+        return path
+    folder, name = os.path.split(path)
+    stem, ext = os.path.splitext(name)
+    fits = _name_units(name) - excess
+    while len(stem) > 1 and _name_units(stem + ext) > fits:
+        stem = stem[:-1]
+    # Windows drops a trailing space or dot; a lone joiner or accent start would look broken.
+    while len(stem) > 1 and (stem[-1] in " .\u200c\u200d" or unicodedata.combining(name[len(stem)])):
+        stem = stem[:-1]
+    return os.path.join(folder, stem + ext)
 
 
 def output_claim_path(path: str) -> str:

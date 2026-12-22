@@ -209,6 +209,41 @@ def _decode_audio(path: str) -> Any:
     return decode_audio(path, sampling_rate=16000)
 
 
+# How long a line may stay on screen when its own end is unusable.
+_REPAIRED_LINE_SECONDS = 1.0
+
+
+def _clocks(seg: Any) -> tuple[float, float]:
+    """Start and end of one native segment in seconds.
+
+    pywhispercpp ships two segment shapes depending on version. The C-style binding exposes
+    ``t0``/``t1`` in centiseconds (10 ms ticks); the Python wrapper exposes ``start``/``end``
+    already in seconds. The attribute name unambiguously tells the unit.
+    """
+    if getattr(seg, "start", None) is not None:
+        return float(seg.start), float(seg.end)
+    return float(getattr(seg, "t0", 0) or 0) / 100.0, float(getattr(seg, "t1", 0) or 0) / 100.0
+
+
+def _ordered(clocks: tuple[float, float], following: float | None, duration: float) -> tuple[float, float]:
+    """*clocks*, with an end that lies before its start replaced; every other fault is left to the caller.
+
+    whisper.cpp can round the end of a line to before its start. One such line used to fail the
+    whole job, although its text is good.
+    """
+    start, end = clocks
+    if not end < start:
+        return clocks
+    if duration > 0 and start >= duration:
+        start = max(0.0, min(end, duration))  # only the other clock is inside the audio
+    limits = [start + _REPAIRED_LINE_SECONDS]
+    if following is not None and following > start:
+        limits.append(following)
+    if duration > start:
+        limits.append(duration)
+    return start, min(limits)
+
+
 class WhisperCppBackend(Backend):
     """Wraps a ``pywhispercpp.Model`` instance."""
 
@@ -342,7 +377,8 @@ class WhisperCppBackend(Backend):
         from ..segment_ops import remember_edge_spaces
 
         segments_data: list[dict[str, Any]] = []
-        n = len(segments) if hasattr(segments, "__len__") else 0
+        segments = list(segments)
+        n = len(segments)
         for idx, seg in enumerate(segments):
             if cancelled and cancelled():
                 if log_cb:
@@ -351,18 +387,8 @@ class WhisperCppBackend(Backend):
             while paused and paused() and not (cancelled and cancelled()):
                 time.sleep(0.2)
 
-            # pywhispercpp ships two segment shapes depending on
-            # version. The C-style binding exposes ``t0``/``t1`` in
-            # centiseconds (10 ms ticks); the Python wrapper exposes
-            # ``start``/``end`` already in seconds. We pick whichever
-            # the segment exposes — the attribute name unambiguously
-            # tells us the unit.
-            if hasattr(seg, "start") and seg.start is not None:
-                start_s = float(seg.start)
-                end_s = float(seg.end)
-            else:
-                start_s = float(getattr(seg, "t0", 0) or 0) / 100.0
-                end_s = float(getattr(seg, "t1", 0) or 0) / 100.0
+            following = _clocks(segments[idx + 1])[0] if idx + 1 < n else None
+            start_s, end_s = _ordered(_clocks(seg), following, duration)
             text = getattr(seg, "text", "") or ""
 
             if log_cb:
