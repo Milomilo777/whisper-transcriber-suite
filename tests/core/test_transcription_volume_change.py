@@ -44,7 +44,16 @@ def test_exchange_after_decode_keeps_words_off_replacement_drive(
     monkeypatch.setattr(tr.media_audio, "probe_audio_tracks", lambda path: [])
     if change == "render":
         def render(*args):
-            exchange()
+            # The reserved output name is held open here, so Windows refuses to rename the folder;
+            # a pulled drive asks nobody. Let the path report another volume instead.
+            media.write_bytes(b"someone else's recording")
+            stamp = tr._publication_stamp
+
+            def other_volume(path):
+                found = stamp(path)
+                return found and (*found[:-2], found[-2] + 1, found[-1])
+
+            monkeypatch.setattr(tr, "_publication_stamp", other_volume)
             return "[]"
         monkeypatch.setattr(tr, "get_writer", lambda fmt: render)
     if change == "unchanged":
