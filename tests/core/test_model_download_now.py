@@ -68,6 +68,7 @@ def test_successful_download_refreshes_the_status_lines(monkeypatch) -> None:
     monkeypatch.setattr(app_module, "ModelDownloadDialog", _Dialog)
     calls: list[str] = []
     fake = types.SimpleNamespace(
+        app_config={"whisper_model": "small"},
         model_setup_running=False,
         wait_window=lambda _d: None,
         log=lambda _m: None,
