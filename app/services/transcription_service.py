@@ -334,6 +334,26 @@ def keep_unused_resume(task: Any) -> None:
         task.resume_legacy_digest = getattr(task, "resume_offer_token", "")
 
 
+def bring_back_replaced(app: Any, task: Any, *, beside: bool = False) -> bool:
+    """Put the row that ``task`` replaced back in its place (``beside=True``: above it) when
+    ``task`` ends before any worker took it: only that row can resume its saved progress."""
+    old, task.replaced_task = getattr(task, "replaced_task", None), None
+    if old is None or task not in app.queue or old in app.queue:
+        return False
+    place = app.queue.index(task)
+    app.queue[place:place if beside else place + 1] = [old]
+    return True
+
+
+def _end_unstarted(app: Any, task: Any) -> None:
+    """What a job that failed while it waited leaves behind: its own Resume, or the row it replaced."""
+    keep_unused_resume(task)
+    if not getattr(task, "resume", False):
+        bring_back_replaced(app, task, beside=True)
+    if getattr(task, "source_download", None) is not None:
+        app._release_waiting_download(task)
+
+
 def _name_kept_text(task: Any) -> None:
     """Say where the finished text of a failed job is, when no checkpoint offers it."""
     path = getattr(task, "kept_text", "")
@@ -2368,9 +2388,7 @@ class TranscriptionService:
                 "The transcription engine or model could not start; "
                 "try the file again."
             )
-            keep_unused_resume(task)
-            if getattr(task, "source_download", None) is not None:
-                app._release_waiting_download(task)
+            _end_unstarted(app, task)
             app.log(_failed_line(task, f"{task.file_path}: {task.error_reason}"))
         if waiting:
             app.refresh()
@@ -3253,9 +3271,7 @@ class TranscriptionService:
                 t.status = "error"
                 t.end_time = _time.time()
                 t.error_reason = "The engine or model changed while waiting. Check the selection and retry."
-                keep_unused_resume(t)
-                if getattr(t, "source_download", None) is not None:
-                    app._release_waiting_download(t)
+                _end_unstarted(app, t)
                 app.log(_failed_line(t, f"{t.file_path}: {t.error_reason}"))
                 app.refresh()
                 continue
@@ -3263,9 +3279,7 @@ class TranscriptionService:
                 t.status = "error"
                 t.end_time = _time.time()
                 t.error_reason = failure_reason(t.file_path, "The selected file changed. Choose it again.")
-                keep_unused_resume(t)
-                if getattr(t, "source_download", None) is not None:
-                    app._release_waiting_download(t)
+                _end_unstarted(app, t)
                 app.log(_failed_line(t, f"{t.file_path}: {t.error_reason}"))
                 app.refresh()
                 continue
@@ -3318,6 +3332,7 @@ class TranscriptionService:
                     # fresh history_id; transcribe_command below re-caches
                     # it, so same-attempt command/control agreement is kept.
                     try:
+                    t.replaced_task = None
                         t.task_id = ""
                     except Exception:  # noqa: BLE001 - frozen/tuple-like tasks
                         pass

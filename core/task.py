@@ -79,6 +79,9 @@ class TranscriptionTask:
         # Keep crash recovery available until dispatch commits a successor.
         self.resume_interrupted_ids: tuple[int, ...] = ()
         self.pending_failed_resume_id: int = 0
+        # The failed or cancelled job whose Queue row this one took, while its saved progress is
+        # still the newest: until dispatch, a Cancel or Remove brings that row back.
+        self.replaced_task: TranscriptionTask | None = None
         self.published_checkpoint_id = ""
         self.publication_stamp: tuple[int, ...] | None = None
         # Correlation id for the JSON worker protocol (add-only field).

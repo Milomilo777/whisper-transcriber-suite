@@ -69,6 +69,7 @@ from app.services.integrations_service import IntegrationsService
 from app.services.transcription_service import (
     HEADLESS_LOAD_CAP_S,
     TranscriptionService,
+    bring_back_replaced,
     drop_download_request,
     failure_reason,
     keep_unused_resume,
@@ -461,6 +462,8 @@ def _drop_replaced_row(app: App, old: TranscriptionTask, new: TranscriptionTask 
     if row_id := getattr(old, "waiting_history_id", 0):
         new.waiting_history_id = new.history_id = row_id
     new.resume_interrupted_ids = getattr(old, "resume_interrupted_ids", ())
+    if App._task_has_checkpoint(app, old):
+        new.replaced_task = old
 
 
 def _attach_download_row(app: App, task: TranscriptionTask) -> None:
@@ -7803,7 +7806,10 @@ class App(tk.Tk):
         # completed task back to "cancelled".
         if getattr(t, "status", "") in ("finished", "cancelled", "error"):
             return
-        App._dismiss_waiting_resume(self, t)
+        # A run that never started has saved nothing: the row it replaced comes back, with its
+        # Resume. A waiting Resume keeps its own.
+        if not (t.status == "waiting" and not getattr(t, "resume", False) and bring_back_replaced(self, t)):
+            App._dismiss_waiting_resume(self, t)
         t.cancelled = True
         t.status = "cancelled"
         # Freeze the Elapsed column at the cancel moment so the user
@@ -7874,7 +7880,8 @@ class App(tk.Tk):
             ))
             return
         if t.status == "waiting":
-            App._dismiss_waiting_resume(self, t)
+            if not bring_back_replaced(self, t):  # the row that can still be resumed takes its place
+                App._dismiss_waiting_resume(self, t)
             # Never started, so no worker reports it: release the Download row that waits on
             # it, as cancel() does, or that row stays "transcribing" for good (review, 2026-10-21).
             t.cancelled = True  # the person took it off: not a failure to report
