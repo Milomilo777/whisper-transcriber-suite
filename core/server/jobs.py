@@ -1825,7 +1825,7 @@ class JobManager:
             raise ValueError(str(exc)) from exc
         for index, (_fmt, path) in enumerate(job.outputs):
             suffix = f".{job.job_id}.{index}{Path(path).suffix}"
-            target = source.parent / _fit_filename(source.stem[:80], suffix)
+            target = source.parent / _fit_filename(_cut_name(source.stem, 80), suffix)
             # Publish only after the copy is complete and synced.
             with open(path, "rb") as src, confined_open(source.parent, Path(job.local_root), target.name, "xb") as dest:
                 shutil.copyfileobj(src, dest)
@@ -2223,8 +2223,23 @@ def redact_paths(text: str) -> str:
     it is what the client sent or asked for. Only the first
     :data:`_MAX_ERROR_SCAN` characters are kept.
     """
-    return _ABS_PATH_RE.sub(lambda m: _last_path_part(m.group(0)),
-                            text[:_MAX_ERROR_SCAN])
+    return _ABS_PATH_RE.sub(_shorten_path, text[:_MAX_ERROR_SCAN])
+
+
+def _shorten_path(match: re.Match[str]) -> str:
+    """The last part of one found path; relative text is left as it was.
+
+    A vowel sign or accent is not ``\\w``, so the pattern alone reads the
+    "/" after such a word as the start of a POSIX path.
+    """
+    found, text, at = match.group(0), match.string, match.start()
+    if found.startswith("/"):
+        while at and (text[at - 1] in "\u200c\u200d"
+                      or unicodedata.category(text[at - 1]).startswith("M")):
+            at -= 1
+        if at < match.start() and at and text[at - 1].isalnum():
+            return found
+    return _last_path_part(found)
 
 
 def _last_error_line(output: Any) -> str:
@@ -2318,7 +2333,19 @@ def _fit_filename(stem: str, suffix: str, limit: int = 255) -> str:
     room = limit - len(suffix.encode("utf-8"))
     if room < 1:
         raise ValueError("filename suffix is too long")
-    return stem.encode("utf-8")[:room].decode("utf-8", "ignore") + suffix
+    fits = len(stem.encode("utf-8")[:room].decode("utf-8", "ignore"))
+    return _cut_name(stem, fits) + suffix
+
+
+def _cut_name(text: str, end: int) -> str:
+    """``text[:end]``, moved back so a letter is not parted from its marks."""
+    if end >= len(text):
+        return text
+    at = end
+    while at > 0 and unicodedata.category(text[at]).startswith("M"):
+        at -= 1
+    # A name that is one letter and endless marks is cut where it was asked.
+    return text[:at].rstrip("\u200c\u200d") or text[:end]
 
 
 def _is_name_mark(c: str) -> bool:
@@ -2372,7 +2399,7 @@ def _safe_filename(name: str) -> str:
         # Not a real extension ("notes.from the meeting"): keep it whole.
         stem, ext = cleaned, ""
     # Leave room for the device-name prefix and generated output suffixes.
-    cleaned = _fit_filename(stem[:_MAX_UPLOAD_STEM], ext, 200).rstrip(" .")
+    cleaned = _fit_filename(_cut_name(stem, _MAX_UPLOAD_STEM), ext, 200).rstrip(" .")
     if not cleaned:
         return f"upload-{uuid.uuid4().hex[:8]}.bin"
     # Reserved-name guard: if the part before the FIRST dot is a reserved

@@ -97,7 +97,8 @@ def test_build_download_command_downloads_one_video_not_the_playlist(mode):
 
 def test_best_audio_can_extract_combined_media_and_keeps_source_until_success():
     cmd = build_download_command(_task(mode="Audio", output="mp3"), yt_dlp_path="y", bin_path="")
-    assert cmd[cmd.index("-f") + 1] == "ba/best[acodec!=none]"
+    # "?": a direct file link names no codec, and yt-dlp drops unknown values without it.
+    assert cmd[cmd.index("-f") + 1] == "ba/best[acodec!=?none]"
     assert "-x" in cmd and "-k" in cmd
 
 

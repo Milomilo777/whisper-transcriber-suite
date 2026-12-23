@@ -30,7 +30,7 @@ With Homebrew instead: `brew install python python-tk`.
 > window. The installer detects this and warns; pass the python.org one
 > explicitly if needed:
 > `PYTHON=/usr/local/bin/python3 bash platform/macos/install.command`.
-> (The headless CLI doesn't use Tk, so any python3 is fine for it.)
+> (The headless CLI doesn't use Tk, but needs Python 3.11 or newer as well.)
 
 Get the repo **via Terminal** (this matters — see Gatekeeper note), then run
 the installer:

@@ -470,8 +470,14 @@ def _attach_download_row(app: App, task: TranscriptionTask) -> None:
         return
     row = next((r for r in _inst_attr(app, "download_queue", None) or ()
                 if getattr(r, "history_id", 0) == row_id), None)
-    if (row is None or row.status != "finished" or not getattr(row, "transcript_error", "")
-            or not _same_file(getattr(row, "saved_path", None) or "", task.file_path)):
+    if row is None or not _same_file(getattr(row, "saved_path", None) or "", task.file_path):
+        return
+    # A cancelled job still holds the row until the worker answers; its successor takes it
+    # over. A subtitle burn stays with the job that was cancelled.
+    ending = row.transcription_task if row.status == "transcribing" else None
+    if ending is not None and ending.cancelled and not getattr(row, "make_subbed_video", False):
+        ending.source_download = None
+    elif row.status != "finished" or not getattr(row, "transcript_error", ""):
         return
     row.transcript_error = ""
     row.status = "transcribing"
@@ -676,6 +682,21 @@ def _clip_bounds(start: Any, end: Any) -> tuple[float, float]:
 
 def _task_bounds(task: Any) -> tuple[float, float]:
     return _clip_bounds(getattr(task, "clip_start", None), getattr(task, "clip_end", None))
+
+
+def _task_kind(task: Any) -> str:
+    """"transcribe" or "translate": an English translation of a file is its own job."""
+    return str(getattr(task, "whisper_task", None) or "transcribe")
+
+
+def _only_other_kind_active(queue: list[Any], task: Any) -> bool:
+    """True when the file is busy only with the other job: transcription or translation."""
+    kinds = {
+        _task_kind(other) for other in queue
+        if getattr(other, "status", "") not in ("finished", "cancelled", "error")
+        and _same_file(os.path.abspath(other.file_path), os.path.abspath(task.file_path))
+    }
+    return bool(kinds) and _task_kind(task) not in kinds
 
 
 def _resume_source_id(path: str) -> tuple[int, int] | None:
@@ -5743,6 +5764,9 @@ class App(tk.Tk):
                 return False
             if getattr(previous, "repair_identity", None) not in (None, task.repair_identity):
                 return False
+        translate = options.get("translate_to_english", self.app_config.get("translate_to_english"))
+        if translate:
+            task.whisper_task = "translate"
         if self._same_job_active(task):
             show_error(self, _("Transcribe again"), _("This file is already in the queue."))
             return False
@@ -5783,12 +5807,11 @@ class App(tk.Tk):
         task.output_formats = [fmt for fmt in (configured or ["srt"]) if fmt in safe_formats]
         if "json" not in task.output_formats:
             task.output_formats.append("json")
-        if options.get("translate_to_english", self.app_config.get("translate_to_english")):
+        if translate:
             reason = self._translate_unsupported_reason()
             if reason:
                 show_error(self, _("Transcribe again"), reason)
                 return False
-            task.whisper_task = "translate"
         baseline = task_settings.stamp(task, self.app_config) or {}
         overrides = task_settings.snapshot({**self.app_config, **options})
         task.task_settings = {**baseline, **{key: val for key, val in overrides.items() if key in options}}
@@ -5836,12 +5859,12 @@ class App(tk.Tk):
 
     def _same_job_active(self, task: TranscriptionTask) -> bool:
         """True when a waiting, running or paused job already does ``task``: the same
-        file, time range and audio track."""
-        key = (_task_bounds(task), getattr(task, "audio_track", None))
+        file, time range, audio track and task (transcribe or translate)."""
+        key = (_task_bounds(task), getattr(task, "audio_track", None), _task_kind(task))
         for existing in self.queue:
             if getattr(existing, "status", "") not in ("waiting", "running", "paused"):
                 continue
-            other = (_task_bounds(existing), getattr(existing, "audio_track", None))
+            other = (_task_bounds(existing), getattr(existing, "audio_track", None), _task_kind(existing))
             fid = getattr(task, "queue_file_id", None)
             if other == key and (
                 (fid and fid == getattr(existing, "queue_file_id", None))
@@ -6568,6 +6591,10 @@ class App(tk.Tk):
             changed = source_download is not None and (
                 task.source_identity is None or not source_unchanged(task)
             )
+            if getattr(source_download, "translate_to_english", False):
+                # The worker checks the actual model again if it changed
+                # during the download, before writing or burning subtitles.
+                task.whisper_task = "translate"
             if changed or App._same_job_active(self, task):
                 reason = "changed or disappeared" if changed else "is already in the queue"
                 self.log(for_person(
@@ -6596,10 +6623,6 @@ class App(tk.Tk):
             spoken = getattr(source_download, "audio_language", None)
             task.language = (getattr(source_download, "transcribe_language", None)
                              or (language if spoken is None else spoken))
-            if getattr(source_download, "translate_to_english", False):
-                # The worker checks the actual model again if it changed
-                # during the download, before writing or burning subtitles.
-                task.whisper_task = "translate"
             # Link the originating download row to this transcription so
             # the Download tab shows "transcribing" + live progress, then
             # flips back to "finished" when the transcription ends.
@@ -6932,7 +6955,8 @@ class App(tk.Tk):
                 # runs on the Tk thread, once per queue row, per candidate).
                 if getattr(existing, "status", "") in ("finished", "cancelled", "error"):
                     continue
-                if rerun is not None and _task_bounds(existing) != _task_bounds(rerun):
+                if rerun is not None and (_task_bounds(existing), _task_kind(existing)) != (
+                        _task_bounds(rerun), _task_kind(rerun)):
                     continue
                 if _same_file(os.path.abspath(existing.file_path), os.path.abspath(file_path)):
                     return True
@@ -7037,7 +7061,7 @@ class App(tk.Tk):
         for t in tasks:
             if t.status == "error" and not self._task_has_checkpoint(t):
                 continue
-            if self._active_dup_in_queue(t.file_path):
+            if self._active_dup_in_queue(t.file_path) and not _only_other_kind_active(self.queue, t):
                 self.log(for_person(
                     _("Already in the queue: {name}", name=os.path.basename(t.file_path)),
                     detail=f"Resume skipped: {os.path.basename(t.file_path)} is already in the queue."))
@@ -8080,12 +8104,13 @@ class App(tk.Tk):
             return
         failed = tasks[0]
         if (failed.status != "error" or not failed.can_repair_audio
-                or self._active_dup_in_queue(failed.file_path)):
+                or self._active_dup_in_queue(failed.file_path)
+                and not _only_other_kind_active(self.queue, failed)):
             return
         repaired = offer_repaired_audio(self, failed, partials_dir())
         if repaired is None or not repaired.unchanged():
             return
-        if self._active_dup_in_queue(failed.file_path):
+        if self._active_dup_in_queue(failed.file_path) and not _only_other_kind_active(self.queue, failed):
             _discard_copy(repaired)
             return
         retry = TranscriptionTask(failed.file_path)
@@ -9175,11 +9200,19 @@ class App(tk.Tk):
             return
         folder = str(self.app_config.get("watched_folder") or "").strip()
         # A relative name saved by an earlier version would be looked up in the start folder.
-        if not os.path.isabs(folder) or not os.path.isdir(folder):
+        def _cannot_open() -> None:
             self.log(for_person(
                 _("Could not open: {folder}", folder=folder) if folder else _("Could not open: (empty)"),
                 detail=f"Watched folder ignored — not a directory: {folder!r}", problem=True))
+
+        if not os.path.isabs(folder):
+            _cannot_open()
             return
+        if not os.path.isdir(folder):
+            _cannot_open()  # a removable or network drive: watched once it is back
+
+        def _on_lost() -> None:
+            self.post_to_main(_cannot_open)
 
         def _on_new_file(path: str) -> None:
             # watchdog calls back from its own thread — DON'T touch Tk
@@ -9196,7 +9229,7 @@ class App(tk.Tk):
                 pass
 
         try:
-            watcher = FolderWatcher(folder, _on_new_file)
+            watcher = FolderWatcher(folder, _on_new_file, on_lost=_on_lost)
             watcher.start()
         except Exception as e:  # noqa: BLE001
             self.log(for_person(_("Could not open: {folder}", folder=folder),
@@ -10196,8 +10229,15 @@ class App(tk.Tk):
         def clipped(row: dict[str, Any]) -> bool:
             return any(bounds(row))
 
-        def recovery_key(row: dict[str, Any]) -> tuple[str, tuple[float, float]]:
-            return os.path.normcase(os.path.abspath(row["file_path"])), bounds(row)
+        def kind(row: dict[str, Any]) -> str:
+            return "translate" if row.get("task") == "translate" else "transcribe"
+
+        def recovery_key(row: dict[str, Any]) -> tuple[str, tuple[float, float], str]:
+            return os.path.normcase(os.path.abspath(row["file_path"])), bounds(row), ""
+
+        def waiting_order(row: dict[str, Any]) -> int:
+            options = row.get("run_options")
+            return row["id"] if isinstance(options, dict) and options.get("queued_only") is True else 0
 
         if _inst_attr(self, "_accepted_crash_resume", False):
             return
@@ -10255,23 +10295,23 @@ class App(tk.Tk):
         candidates = [r for r in failed if os.path.isfile(r["file_path"])] + sorted(interrupted, key=clipped)
         if not candidates:
             return
-        by_source: dict[tuple[str, tuple[float, float]], dict[str, Any]] = {}
+        by_source: dict[tuple[str, tuple[float, float], str], dict[str, Any]] = {}
         interrupted_ids: dict[int, list[int]] = {}
         for r in candidates:
             key = recovery_key(r)
             # Whole-file progress takes priority. Leave distinct settings and
             # unoffered ranges pending, including when the offer is declined.
-            if any(key[1]) and (key[0], (0.0, 0.0)) in by_source:
+            if any(key[1]) and (key[0], (0.0, 0.0), "") in by_source:
                 continue
+            # A translation that waited beside the transcription (or the reverse) is its own job.
+            other = by_source.get(key)
+            if other and kind(other) != kind(r) and (waiting_order(r) or waiting_order(other)):
+                key = key[0], key[1], kind(r)
             choice = by_source.setdefault(key, r)
             if r["status"] == "interrupted" and choice["status"] == "interrupted" and all(
                 r.get(key) == choice.get(key) for key in ("task", "language", "model", "run_options")
             ):
                 interrupted_ids.setdefault(choice["id"], []).append(r["id"])
-        def waiting_order(row: dict[str, Any]) -> int:
-            options = row.get("run_options")
-            return row["id"] if isinstance(options, dict) and options.get("queued_only") is True else 0
-
         unique = sorted(by_source.values(), key=waiting_order)
         n = len(unique)
         # An intervening run may replace the checkpoint while the prompt is
@@ -10362,11 +10402,12 @@ class App(tk.Tk):
 
             # Take the snapshot at readiness, after any manual additions
             # during model loading. Keep names for missing or ID-less files.
-            active_ids: set[tuple[tuple[int, int], tuple[float, float]]] = set()
-            active_names: set[tuple[str, tuple[float, float]]] = set()
-            unknown_names: set[tuple[str, tuple[float, float]]] = set()
+            active_ids: set[tuple[tuple[int, int], tuple[tuple[float, float], str]]] = set()
+            active_names: set[tuple[str, tuple[tuple[float, float], str]]] = set()
+            unknown_names: set[tuple[str, tuple[tuple[float, float], str]]] = set()
 
-            def remember(name: str, identity: tuple[int, int] | None, span: tuple[float, float]) -> None:
+            def remember(name: str, identity: tuple[int, int] | None,
+                         span: tuple[tuple[float, float], str]) -> None:
                 active_names.add((name, span))
                 if identity is None:
                     unknown_names.add((name, span))
@@ -10376,14 +10417,14 @@ class App(tk.Tk):
             for existing in self.queue:
                 if existing.status not in ("finished", "cancelled", "error"):
                     remember(_resume_source_name(existing.file_path), _resume_source_id(existing.file_path),
-                             _task_bounds(existing))
+                             (_task_bounds(existing), _task_kind(existing)))
 
             enqueued = 0
             resumed = 0
             for r in unique:
                 name = _resume_source_name(r["file_path"])
                 identity = _resume_source_id(r["file_path"])
-                span = bounds(r)
+                span = bounds(r), kind(r)
                 if ((name, span) in active_names if identity is None else
                         (identity, span) in active_ids or (name, span) in unknown_names):
                     continue

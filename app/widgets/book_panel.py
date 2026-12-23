@@ -22,7 +22,7 @@ from typing import Any, Callable
 from app.dpi import scale_factor
 from app.theme import system_fonts, tokens
 from app.widgets import WidgetResult
-from app.widgets.wheel import bind_wheel_while_inside
+from app.widgets.wheel import WheelSteps, bind_wheel_while_inside
 from core import offline
 from core.integrations import smtv_books
 from core.integrations.smtv_books import Book
@@ -255,12 +255,12 @@ class BookPanel(ttk.Frame):
         as soon as the pointer touched the content.
         """
         canvas = self._canvas
+        steps = WheelSteps()
 
         def wheel(e: "tk.Event[Any]") -> None:
             if not self._vsb.winfo_manager():
                 return
-            delta = e.delta if e.delta else (120 if getattr(e, "num", 0) == 4 else -120)
-            canvas.yview_scroll(int(-delta / 120) or (-1 if delta > 0 else 1), "units")
+            canvas.yview_scroll(steps(e), "units")
 
         bind_wheel_while_inside(canvas, wheel, self._card)
 

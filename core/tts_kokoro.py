@@ -20,6 +20,7 @@ import logging
 import os
 import re
 import shutil
+import sys
 import tarfile
 import tempfile
 import threading
@@ -304,6 +305,27 @@ _engine_lock = threading.Lock()
 _engines: dict[str, Any] = {}
 
 
+def _espeak_dir(folder: Path) -> Path:
+    """*folder* under a name espeak-ng can open.
+
+    It reads the UTF-8 path with the Windows ANSI code page, and when that fails
+    it ends the whole process. The short (8.3) name has English letters only.
+    """
+    if sys.platform != "win32" or str(folder).isascii():
+        return folder
+    import ctypes
+
+    kernel = ctypes.windll.kernel32
+    if kernel.GetACP() == 65001:  # UTF-8: the path is read as it was written
+        return folder
+    buffer = ctypes.create_unicode_buffer(32768)
+    if kernel.GetShortPathNameW(str(folder), buffer, len(buffer)) and buffer.value.isascii():
+        return Path(buffer.value)
+    raise RuntimeError(
+        f"Kokoro cannot use this folder: {folder}. Its path must have English letters only on this drive."
+    )
+
+
 def _load(lang_code: str) -> Any:
     """Load (or reuse) the sherpa-onnx engine for one espeak language.
 
@@ -328,7 +350,7 @@ def _load(lang_code: str) -> Any:
         eng = _engines.get(key)
         if eng is not None:
             return eng
-        d = model_dir()
+        d = _espeak_dir(model_dir())
         english = "lexicon-gb-en.txt" if lang_code == "en-gb" else "lexicon-us-en.txt"
         lexicons = ",".join(
             str(d / name) for name in (english, "lexicon-zh.txt")

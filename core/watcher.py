@@ -25,6 +25,17 @@ from .paths import path_key, same_existing_file
 
 logger = logging.getLogger(__name__)
 
+# How often a watcher looks whether its folder went away or came back.
+_FOLDER_CHECK_SECONDS = 3.0
+
+
+def _folder_identity(folder: str) -> tuple[int, int] | None:
+    try:
+        st = os.stat(folder)
+    except (OSError, ValueError):
+        return None
+    return (st.st_dev, st.st_ino) if stat.S_ISDIR(st.st_mode) else None
+
 
 # One list with the viewer and the Browse... dialog (core.media_types):
 # a file the dialog offers must not be silently ignored when it is dropped
@@ -276,14 +287,20 @@ class FolderWatcher:
         on_new_file: Callable[[str], None],
         *,
         on_error: Callable[[str, BaseException], None] | None = None,
+        on_lost: Callable[[], None] | None = None,
     ) -> None:
         """``on_error(path, exc)`` is invoked when ``on_new_file``
         raises. Audit A8: without this hook a failing enqueue
         silently dropped the file. Default is None (log only) so
-        existing callers keep working unchanged."""
+        existing callers keep working unchanged.
+
+        ``on_lost()`` is called from the watcher's own thread when the
+        folder goes away; it is watched again once it returns."""
         self.folder = folder
         self.on_new_file = on_new_file
         self.on_error = on_error
+        self.on_lost = on_lost
+        self._stopped = threading.Event()
         self._observer: Any = None
         # RLock — start() calls self.stop() inside its critical section
         # to tear down a prior observer. With a plain Lock that re-acquire
@@ -346,27 +363,85 @@ class FolderWatcher:
                 if _is_inside(folder, dest):
                     self._dispatch(dest)
 
-        with self._lock:
-            self.stop()
+        def _attach() -> Any:
             observer = Observer()
-            observer.schedule(_Handler(), self.folder, recursive=False)
+            observer.schedule(_Handler(), folder, recursive=False)
             observer.daemon = True
             observer.start()
-            self._observer = observer
-            logger.info("FolderWatcher started for %s", self.folder)
+            return observer
+
+        with self._lock:
+            self.stop()
+            stopped = self._stopped = threading.Event()
+            identity = _folder_identity(folder)
+            # A folder that is not there yet is attached by the thread below.
+            if identity is not None:
+                self._observer = _attach()
+                logger.info("FolderWatcher started for %s", folder)
+        threading.Thread(
+            target=self._follow_folder, args=(_attach, identity, stopped),
+            name="folder-watcher-check", daemon=True,
+        ).start()
+
+    def _follow_folder(
+        self, attach: Callable[[], Any], identity: tuple[int, int] | None,
+        stopped: threading.Event,
+    ) -> None:
+        """Re-attach after the folder was away. The observer reports nothing:
+        its reading thread ends (Windows) or keeps watching the removed folder."""
+        while not stopped.wait(_FOLDER_CHECK_SECONDS):
+            now = _folder_identity(self.folder)
+            with self._lock:
+                if stopped.is_set():
+                    return
+                obs = self._observer
+                lost = obs is not None and (
+                    now != identity
+                    or not all(e.is_alive() for e in getattr(obs, "emitters", ()))
+                )
+                if lost:
+                    self._observer = None
+            if lost:
+                self._shut_down(obs)
+                logger.warning("Watched folder went away: %s", self.folder)
+                if self.on_lost is not None and not stopped.is_set():
+                    try:
+                        self.on_lost()
+                    except Exception:  # noqa: BLE001
+                        logger.exception("Watcher on_lost hook raised")
+                continue
+            if obs is not None or now is None:
+                continue
+            try:
+                new = attach()
+            except Exception as e:  # noqa: BLE001
+                logger.debug("Watched folder not ready yet: %s", e)
+                continue
+            with self._lock:
+                if not stopped.is_set():
+                    self._observer, identity, new = new, now, None
+            if new is None:
+                logger.info("FolderWatcher started again for %s", self.folder)
+            else:
+                self._shut_down(new)
 
     def stop(self) -> None:
         with self._lock:
+            self._stopped.set()
             obs = self._observer
             self._observer = None
         if obs is None:
             return
+        self._shut_down(obs)
+        logger.info("FolderWatcher stopped")
+
+    @staticmethod
+    def _shut_down(obs: Any) -> None:
         try:
             obs.stop()
             obs.join(timeout=2.0)
         except Exception:  # noqa: BLE001
             pass
-        logger.info("FolderWatcher stopped")
 
     def is_running(self) -> bool:
         with self._lock:

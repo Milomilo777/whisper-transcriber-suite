@@ -54,6 +54,66 @@ def _cli_report(*args, **kwargs) -> None:
         pass
 
 
+#: The locked file of this process's command-line turn. It is never closed here:
+#: the system frees it when the process ends, after the model has left memory.
+_cli_turn: object = None
+_CLI_TURN_POLL_S = 0.5
+
+
+def _try_lock(path: str) -> object:
+    """The open, exclusively locked file, or None while another process holds it."""
+    from core.config import _lock_is_contended
+
+    handle = open(path, "a+b")
+    try:
+        if sys.platform == "win32":
+            import msvcrt
+
+            handle.seek(0)
+            msvcrt.locking(handle.fileno(), msvcrt.LK_NBLCK, 1)
+        else:
+            import fcntl
+
+            fcntl.flock(handle.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except OSError as e:
+        handle.close()
+        if _lock_is_contended(e):
+            return None
+        raise
+    return handle
+
+
+def _wait_for_cli_turn() -> None:
+    """Let one command-line transcription of this user run at a time.
+
+    "Transcribe" on many selected files in Explorer starts one process per file,
+    and that many models do not fit in memory. The turn is a file lock of the
+    operating system, so a process that dies or is stopped frees it.
+    """
+    global _cli_turn
+    if _cli_turn is not None:
+        return
+    import time
+    from core.config import user_data_dir
+
+    try:
+        folder = user_data_dir()
+        folder.mkdir(parents=True, exist_ok=True)
+        path = str(folder / "cli-transcribe.lock")
+        turn = _try_lock(path)
+        if turn is None:
+            _cli_report("[cli] waiting for another transcription to finish "
+                        "(Ctrl+C stops waiting)...", flush=True)
+            while turn is None:
+                time.sleep(_CLI_TURN_POLL_S)
+                turn = _try_lock(path)
+    except OSError as e:
+        _cli_report(f"[cli] cannot wait for other transcriptions ({e}); starting now",
+                    file=sys.stderr, flush=True)
+        return
+    _cli_turn = turn
+
+
 def _cli_transcribe(args: argparse.Namespace) -> int:
     """Run a one-shot transcription from the command line."""
     import os
@@ -69,6 +129,8 @@ def _cli_transcribe(args: argparse.Namespace) -> int:
         print(f"error: file not found: {src}", file=sys.stderr)
         return 2
 
+    # Before the settings are read: a run that waited must see them as they are now.
+    _wait_for_cli_turn()
     cfg = load_config()
     model_slug = (getattr(args, "model", "") or "").strip()
     if model_slug:
@@ -221,13 +283,14 @@ def _cli_transcribe(args: argparse.Namespace) -> int:
                     resume_settings=task.task_settings,
                 )
             silent = status == "finished" and task.no_speech
+            extra: dict = {"run_options": options} if options else {}
             committed = history_db.finish_transcription(
                 history_id, status,
                 output_paths=written,
                 duration_seconds=duration_s,
                 language="" if silent else (task.detected_language or args.language or ""),
                 error=NO_SPEECH_NOTE if silent else error_msg,
-                **({"run_options": options} if options else {}),
+                **extra,
             )
             if committed is False:
                 _cli_report("[cli] could not finish history row: row unavailable", file=sys.stderr, flush=True)

@@ -9,10 +9,36 @@ hover; this module is the same idea for scrolling panels.
 """
 from __future__ import annotations
 
+import sys
 import tkinter as tk
 from typing import Any, Callable
 
 _SEQUENCES = ("<MouseWheel>", "<Button-4>", "<Button-5>")
+
+
+class WheelSteps:
+    """Scroll units of each wheel event for one scrolled area; positive is down.
+
+    Windows reports 120 per notch, and less than that per event from precision
+    touchpads and high-resolution wheels: the parts add up until they make a
+    unit. macOS reports units already; X11 sends one Button-4/5 per notch.
+    """
+
+    def __init__(self) -> None:
+        self._rest = 0
+
+    def __call__(self, event: "tk.Event[Any]") -> int:
+        num = getattr(event, "num", None)
+        if num in (4, 5, 8, 9):  # Tk 9 reports <Button-4> and <Button-5> as 8 and 9
+            return -1 if num in (4, 8) else 1
+        notch = 1 if sys.platform == "darwin" else 120
+        delta = -int(event.delta)
+        if delta * self._rest < 0:
+            self._rest = 0  # turned round: the old part must not delay the new way
+        self._rest += delta
+        steps = int(self._rest / notch)  # toward zero, in both directions
+        self._rest -= steps * notch
+        return steps
 
 
 def pointer_inside(widget: tk.Misc) -> bool:
@@ -34,8 +60,8 @@ def bind_wheel_while_inside(
 ) -> None:
     """``bind_all`` the wheel sequences while the pointer is inside *canvas*.
 
-    *scroll* receives every wheel event (all three sequences); it decides
-    direction itself from ``event.delta`` / ``event.num``. *anchors* are
+    *scroll* receives every wheel event (all three sequences); it turns them
+    into scroll units with its own :class:`WheelSteps`. *anchors* are
     additional widgets (the scrolled content frame and its like) whose
     ``<Enter>``/``<Leave>`` crossings must not drop the binding; the guard
     always tests the *canvas* subtree, which contains them.
