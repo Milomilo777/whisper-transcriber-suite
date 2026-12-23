@@ -326,6 +326,14 @@ def _mark_stopped_early(task: Any) -> None:
         task.error_reason = _("The transcription stopped before it finished; try the file again.")
 
 
+def keep_unused_resume(task: Any) -> None:
+    """A Resume that ended before any worker took it has used nothing of what it was to
+    continue: its row offers Resume again (the row it replaced is gone from the list)."""
+    if getattr(task, "resume", False) and not getattr(task, "resume_checkpoint_id", ""):
+        task.resume_checkpoint_id = getattr(task, "resume_from_checkpoint", "")
+        task.resume_legacy_digest = getattr(task, "resume_offer_token", "")
+
+
 APP_STOP_NOTE = "The app stopped the transcription worker."
 
 
@@ -3189,6 +3197,7 @@ class TranscriptionService:
                 t.status = "error"
                 t.end_time = _time.time()
                 t.error_reason = "The engine or model changed while waiting. Check the selection and retry."
+                keep_unused_resume(t)
                 if getattr(t, "source_download", None) is not None:
                     app._release_waiting_download(t)
                 app.log(_failed_line(t, f"{t.file_path}: {t.error_reason}"))
@@ -3198,6 +3207,7 @@ class TranscriptionService:
                 t.status = "error"
                 t.end_time = _time.time()
                 t.error_reason = failure_reason(t.file_path, "The selected file changed. Choose it again.")
+                keep_unused_resume(t)
                 if getattr(t, "source_download", None) is not None:
                     app._release_waiting_download(t)
                 app.log(_failed_line(t, f"{t.file_path}: {t.error_reason}"))

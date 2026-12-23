@@ -70,6 +70,7 @@ from app.services.transcription_service import (
     HEADLESS_LOAD_CAP_S,
     TranscriptionService,
     failure_reason,
+    keep_unused_resume,
     output_formats_for,
 )
 from app.dialogs.statistics import show_statistics as _show_stats
@@ -7764,11 +7765,9 @@ class App(tk.Tk):
                       name=os.path.basename(t.file_path), percent=int(getattr(t, "progress", 0) or 0))
         if not self.transcription_service.send_control(t, "cancel"):
             self.log(for_person(cancelled, detail="Cancelled (task was not yet running on a worker)."))
-            if getattr(t, "resume", False) and not getattr(t, "resume_checkpoint_id", ""):
-                # A Resume cancelled before it began has used nothing of what it was to continue.
-                # One on a worker saves anew: finish_task reads that receipt from the disk.
-                t.resume_checkpoint_id = getattr(t, "resume_from_checkpoint", "")
-                t.resume_legacy_digest = getattr(t, "resume_offer_token", "")
+            # Not on a worker: a Resume keeps its receipt. One on a worker saves anew, and
+            # finish_task reads that receipt from the disk.
+            keep_unused_resume(t)
             # No worker will report this task, so finish_task never runs:
             # release the Download row that waits on it here.
             self._release_waiting_download(t)
