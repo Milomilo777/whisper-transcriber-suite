@@ -39,6 +39,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - Problems show as a short line and no longer open the log by themselves. An unreadable file says what to do, and a removed or private video is explained in plain words.
 - The selected row of a list is clearly visible, and **Resume** shows in grey while a cancelled job is still being saved.
 - Phone access starts with the tick for sharing on your network.
+- The transcript player keeps its order from left to right and no longer jumps when a caption needs a second line. The star filter waits for a marked line.
 - Quick start asks two questions and leads to your first file.
 - **Check privacy** says in plain words whether recordings leave your computer.
 - **Best** picks Large v3 Turbo on computers without a suitable GPU.
@@ -52,6 +53,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - Watched folder: a copy that pauses is no longer queued before it is complete (Windows).
 - Closing the app waits for Word, PDF and clip exports.
 - Copied right-to-left text is exactly the transcript's.
+- Persian, Arabic and Hebrew transcripts stay readable while you click, select and correct them, and a click finds the sentence under the pointer.
 - Steady speech in Hindi, Bengali, Tamil, Telugu, Georgian, Armenian, Thai, Greek, Hebrew, Urdu and other languages no longer loses the end of each 30 seconds: Whisper's text limit per window is now respected. Files in these languages take longer.
 - The website now refreshes its download count daily from the same release totals as the README badge.
 - A missing model no longer loses a requested transcription. After setup the app retries once, shows any missing transcript on the saved row and offers matching files before downloading again.
