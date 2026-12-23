@@ -9175,11 +9175,19 @@ class App(tk.Tk):
             return
         folder = str(self.app_config.get("watched_folder") or "").strip()
         # A relative name saved by an earlier version would be looked up in the start folder.
-        if not os.path.isabs(folder) or not os.path.isdir(folder):
+        def _cannot_open() -> None:
             self.log(for_person(
                 _("Could not open: {folder}", folder=folder) if folder else _("Could not open: (empty)"),
                 detail=f"Watched folder ignored — not a directory: {folder!r}", problem=True))
+
+        if not os.path.isabs(folder):
+            _cannot_open()
             return
+        if not os.path.isdir(folder):
+            _cannot_open()  # a removable or network drive: watched once it is back
+
+        def _on_lost() -> None:
+            self.post_to_main(_cannot_open)
 
         def _on_new_file(path: str) -> None:
             # watchdog calls back from its own thread — DON'T touch Tk
@@ -9196,7 +9204,7 @@ class App(tk.Tk):
                 pass
 
         try:
-            watcher = FolderWatcher(folder, _on_new_file)
+            watcher = FolderWatcher(folder, _on_new_file, on_lost=_on_lost)
             watcher.start()
         except Exception as e:  # noqa: BLE001
             self.log(for_person(_("Could not open: {folder}", folder=folder),
