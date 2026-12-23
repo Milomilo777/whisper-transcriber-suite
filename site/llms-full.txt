@@ -826,7 +826,7 @@ a QR code for phones. Details: [From your phone, the local network and the API](
 
 ### Menus
 
-- **File:** Browse…, Recent files (the last 10), Open transcript viewer…, Search transcripts…, Convert transcript…, oTranscribe (import .otr → SRT, open its website), Statistics…, Work offline, Exit.
+- **File:** Browse…, Recent files (the last 10), Open transcript viewer…, Search transcripts…, Convert transcript…, oTranscribe (import .otr → SRT, open its website), Statistics…, Work offline, Advanced settings…, Exit.
 - **View:** Light, Dark or System theme (System follows the operating system live on Windows and macOS), and a chime when a job
   ends.
 - **Help:** Check for updates…, Check privacy…, Privacy policy, Usage statistics, Open log folder, Report a problem…, About.
@@ -938,7 +938,7 @@ the subtitles in with ffmpeg, in one queued job. The result is `<title>-subbed.m
 - Persian and Arabic lines use Tahoma and Chinese uses Microsoft YaHei on Windows, with punctuation on the right
   side of right-to-left lines.
 - Re-encoding takes about twice the video's length on an 8-thread CPU.
-- Any finished job can be burned in later: right-click it in the Queue → **Burn subtitles into video…**.
+- Any finished job can be burned in later: click **Make subtitled video** on the result card, or right-click the job in the Queue → **Burn subtitles into video…**.
 
 Guide: [video to SRT subtitles](https://whisper-transcriber-suite.com/video-to-srt/).
 

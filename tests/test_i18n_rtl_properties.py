@@ -86,4 +86,5 @@ def test_property_parts_of_a_shown_text_are_parts_of_the_text(shaped: bool, text
 
 
 def _bare(text: str) -> str:
-    return "".join(ch for ch in text.replace(NBSP, " ") if ch not in (LRE, RLE, PDF))
+    # The invisible divider after a Latin word is drawn, but is no letter of the text (which has none here).
+    return "".join(ch for ch in text.replace(NBSP, " ") if ch not in (LRE, RLE, PDF, chr(0x200F)))
