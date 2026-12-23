@@ -93,10 +93,10 @@ def test_ytdlp_and_deno_match_the_windows_pins():
 
 
 def test_ytdlp_bundles_the_updated_youtube_player_and_solver():
-    # 2026.12.06 reworks YouTube player handling and bundles EJS 0.9.0.
+    # 2026.12.06 reworked YouTube player handling (EJS 0.9.0); 2026.12.12 repairs two of its clients.
     pin = _windows_pin("yt-dlp")
     version = pin["version"]
-    assert tuple(map(int, version.split("."))) >= (2026, 12, 6)
+    assert tuple(map(int, version.split("."))) >= (2026, 12, 12)
     assert pin["url"] == f"https://github.com/yt-dlp/yt-dlp/releases/download/{version}/yt-dlp.exe"
     assert pin["files"][0]["sha256"] == pin["sha256"]
     notices = (ROOT / "THIRD_PARTY_NOTICES.md").read_text(encoding="utf-8")
