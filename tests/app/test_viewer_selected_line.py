@@ -139,3 +139,33 @@ def test_copying_a_shown_line_gives_the_transcript_text(viewer, monkeypatch):
     viewer._line_text.tag_add("sel", "1.0", "end-1c")
     viewer._line_text.event_generate("<<Copy>>")
     assert copied == [text]
+
+
+def test_copying_some_latin_words_gives_ordinary_spaces(viewer, monkeypatch):
+    real = "امروز با Anna Maria Smith درباره 25\u00a0km راه صحبت کردیم و تمام شد"
+    viewer._apply_edit([{**viewer.segments[0], "text": real}, *viewer.segments[1:]], "edit")
+    shown = _select(viewer, "0")
+    copied = []
+    monkeypatch.setattr(viewer, "_copy_to_clipboard", copied.append)
+    box = viewer._line_text
+    at = shown.index("Anna")
+    box.tag_add("sel", f"1.{at}", f"1.{at + len('Anna Maria Smith')}")
+    box.event_generate("<<Copy>>")
+    box.tag_add("sel", "1.0", "end")
+    box.event_generate("<<Copy>>")
+    box.event_generate("<<Cut>>")
+    assert copied == ["Anna Maria Smith", real, real]  # the transcript's own U+00A0 stays
+
+
+def test_copying_from_the_reading_view_gives_the_transcript_text(viewer, monkeypatch):
+    real = "امروز با Anna Maria Smith درباره 25\u00a0km راه صحبت کردیم 🙂 و تمام شد"
+    viewer._apply_edit([{**viewer.segments[0], "text": real}, viewer.segments[2]], "edit")
+    viewer._reading_enabled.set(True)
+    viewer._toggle_reading()
+    copied = []
+    monkeypatch.setattr(viewer, "_copy_to_clipboard", copied.append)
+    assert tv.embed_rtl("سلام")[0] in viewer._reading_text.get("1.0", "end")  # marked on screen
+    viewer._reading_text.tag_add("sel", "1.0", "end")
+    viewer._reading_text.event_generate("<<Copy>>")
+    assert copied == ["".join(p.display_text() + "\n\n" for p in viewer._reading_paragraphs)]
+    assert "Anna Maria Smith" in copied[0] and "🙂" in copied[0]

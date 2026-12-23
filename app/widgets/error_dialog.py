@@ -14,6 +14,7 @@ from app.dpi import px
 from app.i18n import _, plain
 from app.theme import tokens
 from app.widgets.grab import PREVIOUS_GRAB_ATTR as _PREVIOUS_GRAB_ATTR
+from app.widgets.reading_text import copy_the_text
 
 logger = logging.getLogger(__name__)
 
@@ -168,6 +169,7 @@ def show_error(
         text_box.configure(yscrollcommand=detail_scroll.set)
         text_box.insert("1.0", detail)
         text_box.configure(state="disabled")
+        copy_the_text(text_box)
         text_box.pack(side="left", fill="both", expand=True)
         detail_scroll.pack(side="right", fill="y")
         state = {"shown": False}

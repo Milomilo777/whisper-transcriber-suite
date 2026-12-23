@@ -32,6 +32,7 @@ from app.i18n import N_, _, ngettext, pgettext, plain, translate
 from app.dpi import place_over, px
 from app.theme import tokens
 from app.widgets.disclosure import Disclosure
+from app.widgets.reading_text import copy_the_text
 from core import distribution, offline, updates, yt_dlp_update
 from core.backends.availability import normalise_engine
 from core.config import DEFAULT_CONFIG, effective_stats_url
@@ -341,6 +342,7 @@ class NetworkLogWindow(tk.Toplevel):
         ttk.Button(buttons, text=_("Refresh"), command=self.refresh).pack(side="left", padx=(8, 0))
         ttk.Button(buttons, text=_("Copy all"), command=self.copy_all).pack(side="left", padx=(8, 0))
         self.text = tk.Text(body, wrap="word", width=96, height=18)
+        copy_the_text(self.text)
         scroll = ttk.Scrollbar(body, orient="vertical", command=self.text.yview)
         self.text.configure(yscrollcommand=scroll.set)
         scroll.pack(side="right", fill="y")

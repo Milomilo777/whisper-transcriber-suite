@@ -807,6 +807,45 @@ def plain(text: str) -> str:
     return rtl_shaping.to_logical(_EMBEDDING_MARKS.sub("", text))
 
 
+def logical_part(shown: str, text: str, start: int, end: int) -> str:
+    """The part of *text* that ``shown[start:end]`` draws.
+
+    *shown* is ``embed_rtl(display(text, logical=True))`` or *text* itself. Unlike :func:`plain`
+    this tells a no-break space of *text* from one :func:`embed_rtl` put there. On Linux a line
+    selected in part can only be recovered as far as :func:`app.rtl_shaping.to_logical` does.
+    """
+    if shown == text:
+        return text[start:end]
+    drawn = display(text, logical=True)
+    at = 0
+    first = last = -1
+    for i, ch in enumerate(shown):
+        if i == start:
+            first = at
+        if i == end:
+            last = at
+        if at < len(drawn) and (ch == drawn[at] or ch == NBSP and drawn[at] == " "):
+            at += 1
+    if at < len(drawn):  # drawn in another way than told
+        return plain(shown[start:end])
+    first, last = first if first >= 0 else at, last if last >= 0 else at
+    if not isinstance(drawn, rtl_shaping.Shaped):
+        return drawn[first:last]
+    out = ""
+    for line, logical in zip(drawn.split("\n"), drawn.logical.split("\n")):
+        # first and last count from the start of this line.
+        if first <= 0 and last >= len(line):
+            out += logical
+        elif first < len(line) and last > 0:
+            out += rtl_shaping.to_logical(line[max(0, first):last])
+        if first <= len(line) < last:
+            out += "\n"
+        first, last = first - len(line) - 1, last - len(line) - 1
+        if last <= 0:
+            break
+    return out
+
+
 # The OS language once detected in this process: (it,) or empty. It does not change while the app
 # runs, and on macOS reading it starts a process.
 _OS_LANGUAGE: list[str | None] = []
@@ -997,7 +1036,8 @@ __all__ = [
     "N_", "PDF", "PLURAL_RULES", "PSEUDO_LOCALE", "RLE", "RTL_LAYOUT_READY", "RTL_PLATFORMS",
     "SOURCE_LANGUAGE", "SUPPORTED_LANGUAGES", "SupportedLanguage", "_", "available_languages",
     "catalog_status", "catalog_statuses", "current_direction", "current_language",
-    "detect_os_language", "embed_rtl", "init_language", "lazy", "locales_dir", "text_in", "ngettext",
+    "detect_os_language", "embed_rtl", "init_language", "lazy", "locales_dir", "logical_part", "text_in",
+    "ngettext",
     "parse_apple_languages", "pgettext", "plain", "plural_index", "pseudo_translate",
     "SHAPED_PLATFORMS", "display", "resolve_language", "rtl_language_offered", "rtl_layout_ready", "rtl_marks", "rtl_shaped",
     "set_language", "setting_language",
