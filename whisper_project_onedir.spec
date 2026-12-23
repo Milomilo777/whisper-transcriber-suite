@@ -229,6 +229,7 @@ a = Analysis(
         'app.dialogs.quick_start',
         'app.domain.cookies',
         'app.domain.languages',
+        'app.domain.last_result',
         'app.domain.speed_text',
         'app.domain.status_line',
         'app.domain.log_line',
