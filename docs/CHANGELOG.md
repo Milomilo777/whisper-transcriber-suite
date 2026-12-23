@@ -69,6 +69,8 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - A finished transcript is saved even if its recording was moved, renamed or deleted meanwhile.
 - Long recordings need much less memory.
 - Damaged and joined recordings are transcribed to the end, and late or missing audio no longer shifts the times.
+- Joined recordings and late audio in .ts files keep all speech and the right times with noise removal, vocal separation, time ranges and the other engines.
+- Resuming after Cancel no longer applies your corrections twice. A job that fails after recognition names the file with its text.
 - Time ranges work in files whose announced length is wrong, and a finished range is kept if a later step fails.
 - A cancelled transcription that hangs no longer blocks the queue.
 - Damaged model files are repaired one by one, and model downloads work behind more proxies.

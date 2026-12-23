@@ -258,19 +258,19 @@ def repair_identity(path: Path) -> tuple[int, int, int]:
 
 
 def _decode(
-    source: str, target: Path, ordinal: int | None, limit: int,
-    cancelled: Callable[[], bool], *, repair: bool = False,
-) -> tuple[int, str]:
+    source: str, target: Path, ordinal: int | None, limit: int, cancelled: Callable[[], bool],
+) -> None:
+    """Save what FFmpeg can read of a file that the speech decoder refused."""
     if cancelled():
         raise AudioPreparationCancelled
-    flags = ["-fflags", "+discardcorrupt", "-err_detect", "ignore_err"] if repair else ["-xerror"]
     mapping = f"0:a:{ordinal}" if ordinal is not None else "0:a:0"
-    with tempfile.TemporaryFile() as diagnostics, subprocess.Popen(
+    with subprocess.Popen(
         [bundled_binary("ffmpeg"), "-nostdin", "-v", "error", "-y",
-         "-protocol_whitelist", "file", *flags, "-i", os.path.abspath(source),
+         "-protocol_whitelist", "file", "-fflags", "+discardcorrupt", "-err_detect", "ignore_err",
+         "-i", os.path.abspath(source),
          "-map", mapping, "-af", "aresample=16000:async=1:first_pts=0",
          "-ac", "1", "-c:a", "pcm_s16le", "-fs", str(limit), str(target)],
-        stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=diagnostics,
+        stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
         creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
     ) as process:
         try:
@@ -286,8 +286,6 @@ def _decode(
             if process.poll() is None:
                 process.kill()
                 process.wait()
-        diagnostics.seek(0)
-        return process.returncode, diagnostics.read(2048).decode("utf-8", errors="replace")
 
 
 def _new_copy(folder: Path, *, repair: bool = False) -> tuple[Path, int]:
@@ -305,23 +303,33 @@ def _new_copy(folder: Path, *, repair: bool = False) -> tuple[Path, int]:
 
 
 _decoded_copies: dict[str, str] = {}
+_copies_lock = threading.Lock()
 
 
 def cut_source(path: str) -> str:
-    """The file FFmpeg may seek in for ``path``.
+    """The file FFmpeg may read and seek in for ``path``.
 
-    That is ``path``, or its decoded copy when the decoder found a clock that
-    starts again: FFmpeg would cut such a file at other places.
+    That is ``path``, or its decoded copy when its clock starts again: FFmpeg
+    would cut such a file at other places and leave sound out.
     """
-    if not speech_collect.has_own_clock(path):
-        return path
+    return _decoded_copy(path) if speech_collect.has_own_clock(path) else path
+
+
+def timeline_source(path: str) -> str:
+    """``path`` for a reader that joins the sound around a gap: a decoded copy keeps the silence."""
+    if speech_collect.has_own_clock(path) or speech_collect.has_gaps(path):
+        return _decoded_copy(path)
+    return path
+
+
+def _decoded_copy(path: str) -> str:
+    from ._checkpoint import scratch_dir
+
     key = os.path.abspath(path)
-    if key not in _decoded_copies:
-        from ._checkpoint import scratch_dir
-        copy, _limit = _new_copy(scratch_dir())
-        _decoded_copies[key] = str(copy)
-        speech_collect.write_decoded(path, str(copy))
-    return _decoded_copies[key]
+    with _copies_lock:
+        if key not in _decoded_copies:
+            _decoded_copies[key] = str(prepare_audio_track(path, 0, scratch_dir(), lambda: False))
+        return _decoded_copies[key]
 
 
 def drop_decoded_copies() -> None:
@@ -331,17 +339,26 @@ def drop_decoded_copies() -> None:
 
 
 def prepare_audio_track(
-    source: str, ordinal: int, folder: Path, cancelled: Callable[[], bool], *, tolerant: bool = False,
+    source: str, ordinal: int, folder: Path, cancelled: Callable[[], bool],
 ) -> Path:
-    """Decode one track onto the media's timeline; ``tolerant`` skips damaged packets."""
+    """Decode one track onto the media's timeline, as the speech decoder does, past damaged packets."""
+    from av.error import FFmpegError
+
+    def check() -> None:
+        if cancelled():
+            raise AudioPreparationCancelled
+
     target, limit = _new_copy(folder)
     try:
-        code, detail = _decode(source, target, ordinal, limit, cancelled, repair=tolerant)
-        size = target.stat().st_size
-        if size >= limit - 65536:
-            raise OSError("Not enough free space for the selected audio track.")
-        if code or size <= 128:
-            raise AudioPreparationError(detail.strip() or "The selected audio track could not be decoded.")
+        check()
+        try:
+            speech_collect.write_decoded(source, str(target), ordinal=ordinal, limit=limit - 65536, check=check)
+        except (FFmpegError, IndexError) as error:
+            if isinstance(error, OSError):
+                raise  # a missing or locked file, not a damaged one
+            raise AudioPreparationError(str(error)) from error
+        if target.stat().st_size <= 128:
+            raise AudioPreparationError("The selected audio track could not be decoded.")
         return target
     except BaseException:
         target.unlink(missing_ok=True)
@@ -368,7 +385,7 @@ def repair_audio(
             expected = None
         if expected and expected > (limit - 65536) / 32000:
             raise RepairSpaceError("Not enough free space for the expected audio duration.")
-        _decode(source, target, ordinal, limit, cancelled, repair=True)
+        _decode(source, target, ordinal, limit, cancelled)
         if cancelled():
             raise AudioPreparationCancelled
         if target.stat().st_size >= limit - 65536:

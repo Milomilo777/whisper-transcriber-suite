@@ -47,6 +47,10 @@ class TranscriptionTask:
         self._audio_end: float | None = None
         # The recovery copy of finished text that no checkpoint holds.
         self._finished_copy: str = ""
+        # Told the path of that copy, and "" once it is gone.
+        self.kept_text_cb: Callable[[str], None] | None = None
+        # The app's side: the path the worker told, named when the job fails.
+        self.kept_text: str = ""
         # Frozen wall-clock for a terminal task. Set once by the
         # service / app cancel path when the task transitions to
         # finished / cancelled / error. Without this the Elapsed

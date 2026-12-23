@@ -35,11 +35,12 @@ import uuid
 from pathlib import Path
 from typing import Callable
 
-from . import offline
+from . import offline, speech_collect
 from ._gc_import_guard import gc_disabled_import
 from ._liveness_tick import liveness_tick
 from ._proc import python_command
 from .config import user_cache_dir
+from .media_audio import timeline_source
 from .storage import cache_root, ensure_directory
 from .paths import audio_cache_key, audio_input_guard, bundled_binary, remove_idle_audio, retain_audio, truncated_wave
 
@@ -266,10 +267,14 @@ def _separate_vocals_inner(
 ) -> str:
     """Separate + cache. Raises on runtime failure; the caller falls back."""
     check_input = audio_input_guard(audio_path)
-    key = _cache_key(audio_path, model)
-    cached = _cached_vocals_path(audio_path, model, key=key)
+    # Demucs joins the sound around a gap. The copy keeps the silence, and its stems
+    # are not those that an earlier version made without it.
+    jumps = speech_collect.has_own_clock(audio_path) or speech_collect.has_gaps(audio_path)
+    option = f"{model}-timeline" if jumps else model
+    key = _cache_key(audio_path, option)
+    cached = _cached_vocals_path(audio_path, option, key=key)
     if _cache_hit(cached):
-        if not key or key != _cache_key(audio_path, model):
+        if not key or key != _cache_key(audio_path, option):
             return audio_path
         check_input()
         # Count the hit as use: refresh mtime so LRU eviction and
@@ -303,7 +308,7 @@ def _separate_vocals_inner(
     # tree (~30-50 MB per run) leaked under the cache dir forever.
     try:
         try:
-            _run_demucs_cli(audio_path, out_dir, model=model, log=log)
+            _run_demucs_cli(timeline_source(audio_path), out_dir, model=model, log=log)
         except Exception as e:  # noqa: BLE001
             logger.exception("Demucs run failed: %s — using original audio", e)
             if log:
@@ -333,14 +338,14 @@ def _separate_vocals_inner(
                     "using original audio.")
             return audio_path
 
-        if key and key != _cache_key(audio_path, model):
+        if key and key != _cache_key(audio_path, option):
             logger.warning("Source changed while separating vocals. Discarding the render.")
             return audio_path
         check_input()
         try:
             os.replace(str(found), str(cached))
         except OSError:
-            if key and _cache_hit(cached) and key == _cache_key(audio_path, model):
+            if key and _cache_hit(cached) and key == _cache_key(audio_path, option):
                 check_input()
                 return str(cached)
             # Cross-drive replace can fail; fall back to copy+remove --
@@ -368,7 +373,7 @@ def _separate_vocals_inner(
                     replace_with_retry(Path(staging), cached)
                 staging = None
             except OSError as e:
-                if key and _cache_hit(cached) and key == _cache_key(audio_path, model):
+                if key and _cache_hit(cached) and key == _cache_key(audio_path, option):
                     check_input()
                     return str(cached)
                 if log:

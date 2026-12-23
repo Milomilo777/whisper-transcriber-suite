@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from contextlib import ExitStack
 import os
+import subprocess
 from pathlib import Path
 
 import pytest
@@ -85,6 +86,144 @@ def test_a_joined_recording_is_cut_on_the_clock_of_the_decoder(tmp_path, monkeyp
         assert tones(diarization._prepare_audio_16k_mono(source)[0]) == pytest.approx([2, 22], abs=0.15)
         assert len(list((tmp_path / "scratch").iterdir())) == 1
     assert not list((tmp_path / "scratch").iterdir())
+
+
+_JOINED = [".mkv", ".webm", ".flac", ".ts", ".mp3", ".ogg"]
+
+
+def _join(folder: Path, suffix: str) -> str:
+    """20 s and 30 s in one file; tones at 2, 17, 25 and 45 s."""
+    first = Path(encode(folder / f"a{suffix}", 20, [2, 17])).read_bytes()
+    second = Path(encode(folder / f"b{suffix}", 30, [5, 25])).read_bytes()
+    (folder / f"joined{suffix}").write_bytes(first + second)
+    return str(folder / f"joined{suffix}")
+
+
+@pytest.fixture
+def copies(tmp_path, monkeypatch):
+    monkeypatch.setattr(cp, "scratch_dir", lambda: tmp_path / "scratch")
+    yield tmp_path / "scratch"
+    media_audio.drop_decoded_copies()
+
+
+@needs_ffmpeg
+@pytest.mark.parametrize("suffix", _JOINED)
+def test_noise_removal_keeps_both_parts_of_a_joined_recording(tmp_path, monkeypatch, copies, suffix):
+    monkeypatch.setattr(denoise, "cache_dir", lambda: tmp_path / "cache")
+    monkeypatch.setattr(denoise, "verdict", lambda before, after: (True, "fine"))
+    source = _join(tmp_path, suffix)
+    clean = denoise.denoise_audio(source, level="light", duration_s=20.0)
+    assert clean != source
+    assert tones(_samples(clean)) == pytest.approx([2, 17, 25, 45], abs=0.15)
+
+
+@needs_ffmpeg
+@pytest.mark.parametrize("suffix", _JOINED)
+def test_a_range_of_a_joined_recording_holds_the_right_part(tmp_path, copies, suffix):
+    source = _join(tmp_path, suffix)
+    for start, end, want in ((24.0, 44.0, [1]), (10.0, 30.0, [7, 15]), (0.0, 20.0, [2, 17]), (40.0, 50.0, [5])):
+        speech_collect.forget()  # each range may be the first step of a job
+        cut = tr._cut_time_range(source, start, tmp_path, end)
+        assert tones(_samples(cut)) == pytest.approx(want, abs=0.15), (start, end)
+        assert tr._pcm_duration(cut) == pytest.approx(end - start, abs=0.15)
+
+
+@needs_ffmpeg
+@pytest.mark.parametrize("paid", [False, True])
+def test_other_engines_get_both_parts_of_a_joined_recording(endpoint_case, tmp_path, monkeypatch, copies, paid):
+    from core.backends import cloud_stt, nvidia_asr
+    from core.backends.base import LanguageInfo
+
+    heard, planned = [], []
+
+    class Engine:
+        def transcribe_to_segments(self, audio, *, duration, **kwargs):
+            planned.append(duration)
+            heard.append(tones(nvidia_asr._decode_window(audio, 0.0, 60.0)))
+            piece = cloud_stt._encode_chunk_flac(audio, 20.0, 40.0)
+            heard.append(tones(speech_collect.decode_audio(piece)))
+            os.unlink(piece)
+            return [{"start": 45.0, "end": 46.0, "text": "end"}], LanguageInfo("en", 0.9)
+
+    source = _join(tmp_path, ".mkv")
+    task = output_task(endpoint_case)
+    task.file_path = source
+    monkeypatch.setattr(tr, "get_duration", lambda path: 20.0)  # what the header of the first part says
+    tr._transcribe_via_alt_backend("cloud_stt" if paid else "whisper_cpp", task, None, None, None, backend=Engine())
+    assert heard == [pytest.approx([2, 17, 25, 45], abs=0.15), pytest.approx([5], abs=0.15)]
+    # A paid engine still plans the announced length and asks before it sends much more.
+    assert planned == [20.0 if paid else pytest.approx(50, abs=0.2)]
+    assert endpoint_case.writes[-1][0]["start"] == 45.0
+
+
+@needs_ffmpeg
+@pytest.mark.parametrize("suffix, parts", [(".mkv", 2), (".ts", 3), (".mpg", 3)])  # FFmpeg reads two joined mkv
+def test_each_part_of_a_joined_video_keeps_its_late_sound(tmp_path, suffix, parts):
+    """The picture tells how long a part is and when it begins: 20 s each, the sound from 3 to 15 s."""
+    from core.paths import bundled_binary
+
+    part = tmp_path / f"part{suffix}"
+    subprocess.run(
+        [bundled_binary("ffmpeg"), "-nostdin", "-v", "error", "-y",
+         "-f", "lavfi", "-i", "color=size=64x64:rate=25:duration=20",
+         "-itsoffset", "3", "-f", "lavfi", "-i", "sine=frequency=440:duration=12",
+         "-map", "0:v", "-map", "1:a", "-af", "volume=4", "-c:v", "mpeg2video", "-c:a", "mp2", str(part)],
+        check=True, capture_output=True)
+    joined = tmp_path / f"joined{suffix}"
+    joined.write_bytes(part.read_bytes() * parts)
+    speech_collect.write_decoded(str(joined), str(tmp_path / "copy.wav"))
+    sound = _samples(str(tmp_path / "copy.wav"))
+    loud = np.abs(sound[:len(sound) // 1600 * 1600].reshape(-1, 1600)).max(axis=1) > 0.1
+    begins = [i / 10 for i in np.flatnonzero(loud) if i == 0 or not loud[i - 1]]
+    assert begins == pytest.approx([3, 23, 43][:parts], abs=0.25)
+
+
+def test_a_failed_copy_is_not_used_again(tmp_path, monkeypatch, copies):
+    source = _joined(tmp_path)
+    write = speech_collect.write_decoded
+
+    def full(path, target, **kwargs):
+        Path(target).write_bytes(b"half")
+        raise OSError(28, "No space left on device")
+
+    monkeypatch.setattr(speech_collect, "write_decoded", full)
+    with pytest.raises(OSError):
+        media_audio.cut_source(source)
+    assert not list(copies.iterdir())
+    monkeypatch.setattr(speech_collect, "write_decoded", write)
+    assert tones(_samples(media_audio.cut_source(source))) == pytest.approx([2, 22], abs=0.15)
+
+
+@needs_ffmpeg
+@pytest.mark.parametrize("make, copied", [(_gapped, True), (_joined, True), (None, False)])
+def test_vocal_separation_gets_the_silence_of_a_gap(tmp_path, monkeypatch, copies, make, copied):
+    from core import separator
+
+    source = make(tmp_path) if make else encode(tmp_path / "plain.mkv", 25, [2, 17])
+    heard = []
+
+    def demucs(path, out_dir, *, model, log=None):
+        heard.append(path)
+        wav = tr._slice_audio_from(path, 0.0, out_dir)
+        os.rename(wav, out_dir / "vocals.wav")
+
+    monkeypatch.setattr(separator, "is_available", lambda: True)
+    monkeypatch.setattr(separator, "cache_dir", lambda: tmp_path / "stems")
+    monkeypatch.setattr(separator, "_run_demucs_cli", demucs)
+    stem = separator.separate_vocals(source)
+    assert separator.separate_vocals(source) == stem and len(heard) == 1
+    assert (heard[0] != source) is copied
+    if make is _gapped:
+        assert tones(_samples(heard[0])) == pytest.approx([2, 17], abs=0.1)
+    # A stem that an earlier version made without the silence is not used.
+    assert (Path(stem) == separator._cached_vocals_path(source, "htdemucs")) is not copied
+
+
+def test_a_render_of_an_earlier_version_is_not_used(tmp_path):
+    from core.paths import audio_cache_key
+
+    source = encode(tmp_path / "plain.mkv", 5, [1])
+    assert audio_cache_key(source, "light") not in str(denoise._cached_path(source, "light"))
 
 
 def _saved(endpoint_case, source: str, timeline: str | None):

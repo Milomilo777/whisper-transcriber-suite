@@ -1116,6 +1116,10 @@ def _install_log_filters() -> None:
         target.addFilter(_OnceFilter(_ENGLISH_ONLY_WARNING))
 
 
+def _report_kept_text(task: TranscriptionTask, path: str) -> None:
+    emit("text_kept", path=path, file_path=task.file_path, task_id=task.task_id)
+
+
 def _report_low_memory(task: TranscriptionTask | None = None, audio_seconds: float = 0.0) -> None:
     """Compare the free memory with the worker's actual model before it loads, or with
     the length of ``task``'s audio once the model is in memory."""
@@ -1579,6 +1583,7 @@ def _main() -> int:
             # started (speaker labels, VAD, ...). Applied for this task only
             # by transcriber._runtime_overrides_scope; None = older parent.
             task.task_settings = task_settings.from_command(command.get("settings"))
+            task.kept_text_cb = partial(_report_kept_text, task)
             if _SESSION_TOKEN:
                 task.audio_length_cb = partial(_report_low_memory, task)
             # A clipped run must NOT resume: the checkpoint is keyed to the
