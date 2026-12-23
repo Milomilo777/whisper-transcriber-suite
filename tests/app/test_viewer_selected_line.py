@@ -301,7 +301,7 @@ def test_a_double_click_finds_the_clicked_line_of_its_paragraph(viewer, monkeypa
     _read(viewer)
     assert [p.lines for p in viewer._reading_paragraphs] == [((0, 0), (12, 1), (25, 2))]
     for column, line in ((0, 0), (11, 0), (12, 1), (24, 1), (25, 2), (34, 2)):
-        monkeypatch.setattr(viewer._reading_text, "get", lambda *_a, n=column: "First part, second part, third part."[:n])
+        monkeypatch.setattr(viewer._reading_text, "character_at", lambda *_a, n=column: f"1.{n}")
         assert viewer._line_under(SimpleNamespace(x=0, y=0), 0) == line
 
 
@@ -318,10 +318,22 @@ def test_a_double_click_shows_a_line_the_search_or_the_star_hides(viewer):
 
 
 def test_the_star_leaves_the_reading_view(viewer):
+    viewer._toggle_mark([1])
     _read(viewer)
-    viewer._marked_only.set(True)
-    viewer._on_star()
-    assert not viewer._reading_enabled.get() and viewer.filtered_indices == []
+    viewer._star.invoke()
+    assert not viewer._reading_enabled.get() and viewer.filtered_indices == [1]
+    _read(viewer)  # shows every line, so the filter is off again
+    assert not viewer._marked_only.get() and viewer.filtered_indices == [0, 1, 2]
+
+
+def test_the_star_waits_for_a_marked_line(viewer):
+    assert viewer._star.instate(["disabled"])
+    viewer._toggle_mark([2])
+    viewer._star.invoke()
+    assert viewer._marked_only.get() and viewer.filtered_indices == [2]
+    viewer._toggle_mark([2])  # the last mark goes: an empty list would explain nothing
+    assert viewer._star.instate(["disabled"]) and not viewer._marked_only.get()
+    assert viewer.filtered_indices == [0, 1, 2]
 
 
 def test_only_the_rows_on_the_screen_are_measured(viewer, monkeypatch):

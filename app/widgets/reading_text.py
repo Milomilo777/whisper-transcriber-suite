@@ -1,4 +1,11 @@
-"""Copying out of read-only boxes whose text carries characters that only serve the drawing.
+"""Boxes that show and copy right-to-left text, and one that lets a person edit it.
+
+Tk draws a row in pieces from left to right, cut at every mark (the caret, the place of the pointer,
+the anchor of a selection) and at every border of a tag such as the selection. A right-to-left row
+cut in its middle has its words in the wrong order. Tk also counts positions from the left, so a
+click finds the mirrored word. :class:`ReadingText` keeps such rows whole, draws the selection
+itself and finds the character under the pointer; :class:`EditView` does the same for a box that is
+typed in.
 
 A right-to-left line is drawn with direction marks and, between Latin words, no-break spaces
 (:func:`app.i18n.embed_rtl`); on Linux its letters are shaped. What leaves such a box (copy, cut,
@@ -6,15 +13,140 @@ the X11 selection that a middle click pastes) must be the text itself.
 """
 from __future__ import annotations
 
+import re
+import sys
 import tkinter as tk
+import unicodedata
+from bisect import bisect_left
 from collections.abc import Callable
+from itertools import groupby
 from tkinter import font as tkfont
-from typing import Any
+from typing import Any, NamedTuple
 
-from app.i18n import logical_part, longest_row, plain
+from app.dpi import px
+from app.i18n import (
+    LRE, NBSP, PDF, RLE, RTL_PLATFORMS, display, embed_rtl, logical_part, longest_row, plain, rtl_shaped,
+)
+from app.theme import script_fonts
 
 Part = tuple[str, str]  # (as the box shows it, the text itself)
 RTL_TAG = "right_to_left"
+_RLM = chr(0x200F)  # RIGHT-TO-LEFT MARK, an invisible right-to-left letter
+_ZWJ = chr(0x200D)  # ZERO WIDTH JOINER
+_RTL_LETTER = re.compile("[\u0590-\u08ff\ufb1d-\ufdff\ufe70-\ufefc\U00010800-\U00010fff\U0001e800-\U0001efff]")
+#: A word for a double-click: letters and digits with their vowel marks and joiners.
+_WORD = re.compile("[\\w\u200c\u200d\u0300-\u036f\u0591-\u05c7\u0610-\u061a\u064b-\u065f\u0670]+")
+
+
+def begins_rtl(text: str) -> bool:
+    """True when the first letter of *text* is a right-to-left one."""
+    for ch in text:
+        kind = unicodedata.bidirectional(ch)
+        if kind in {"L", "R", "AL"}:
+            return kind != "L"
+    return False
+
+
+def _levels(row: str) -> list[int]:
+    """The embedding level of each character of one drawn row; -1: a mark that is not drawn.
+
+    The Unicode bidirectional algorithm without isolates, on a left-to-right row as Tk draws it."""
+    levels: list[int] = []
+    stack = [0]
+    for ch in row:
+        if ch == RLE or ch == LRE:
+            stack.append(stack[-1] + (2 if (ch == RLE) == bool(stack[-1] % 2) else 1))
+        elif ch == PDF and len(stack) > 1:
+            stack.pop()
+        levels.append(-1 if ch in (RLE, LRE, PDF) else stack[-1])
+    drawn = [i for i, level in enumerate(levels) if level >= 0]
+    runs = [list(run) for _level, run in groupby(drawn, key=levels.__getitem__)]
+    base = [levels[run[0]] for run in runs]
+    letter = ""  # the last strong character
+    for n, run in enumerate(runs):
+        level = base[n]
+        before = "R" if max(level, base[n - 1] if n else 0) % 2 else "L"
+        after = "R" if max(level, base[n + 1] if n + 1 < len(runs) else 0) % 2 else "L"
+        if before == "R" and letter == "AL" and sys.platform == "win32":
+            before = "AL"  # Windows reads a number after an Arabic letter so across a mark as well
+        kinds = [unicodedata.bidirectional(row[i]) for i in run]
+        letter = next((kind for kind in reversed(kinds) if kind in ("L", "R", "AL")), letter)
+        for i, kind in zip(run, _resolved(kinds, before, after)):
+            levels[i] = level + ({"L": 1, "R": 0, "": 0}.get(kind, 1) if level % 2 else
+                                 {"L": 0, "R": 1, "": 0}.get(kind, 2))
+    for i in reversed(drawn):  # the spaces at the end of the row
+        if unicodedata.bidirectional(row[i]) not in ("WS", "S", "B"):
+            break
+        levels[i] = 0
+    return levels
+
+
+def _resolved(kinds: list[str], before: str, after: str) -> list[str]:
+    """L, R, EN or AN for each character of one level run."""
+    strong = last = before
+    for i, kind in enumerate(kinds):  # W1-W3
+        if kind == "NSM":
+            kind = last
+        if kind in ("L", "R", "AL"):
+            strong = kind
+        elif kind == "EN" and strong == "AL":
+            kind = "AN"
+        last = kinds[i] = kind
+    kinds[:] = ["R" if kind == "AL" else kind for kind in kinds]
+    for i in range(1, len(kinds) - 1):  # W4
+        if kinds[i - 1] == kinds[i + 1] and (kinds[i], kinds[i - 1]) in (("ES", "EN"), ("CS", "EN"), ("CS", "AN")):
+            kinds[i] = kinds[i - 1]
+    at = 0
+    for kind, group in groupby(kinds[:]):  # W5
+        end = at + len(list(group))
+        if kind == "ET" and "EN" in (kinds[at - 1] if at else "", kinds[end] if end < len(kinds) else ""):
+            kinds[at:end] = ["EN"] * (end - at)
+        at = end
+    strong = before
+    for i, kind in enumerate(kinds):  # W6, W7
+        if kind in ("L", "R"):
+            strong = kind
+        elif kind == "EN" and strong == "L":
+            kinds[i] = "L"
+        elif kind not in ("EN", "AN"):
+            kinds[i] = ""
+    at = 0
+    for kind, group in groupby(kinds[:]):  # N1, N2
+        end = at + len(list(group))
+        if not kind:
+            sides = {"L" if side == "L" else "R" for side in (
+                kinds[at - 1] if at else before, kinds[end] if end < len(kinds) else after)}
+            kinds[at:end] = [sides.pop() if len(sides) == 1 else ""] * (end - at)
+        at = end
+    return kinds
+
+
+def visual_runs(row: str) -> list[tuple[int, int, bool]]:
+    """The parts of *row* from left to right on the screen: (first character, end, right to left).
+
+    The marks that are not drawn belong to no part."""
+    levels = _levels(row)
+    order = [i for i, level in enumerate(levels) if level >= 0]
+    for level in range(max(levels, default=0), 0, -1):
+        at = 0
+        for high, group in groupby(order[:], key=lambda i: levels[i] >= level):
+            end = at + len(list(group))
+            if high:
+                order[at:end] = order[at:end][::-1]
+            at = end
+    runs: list[tuple[int, int, bool]] = []
+    for i in order:
+        rtl = levels[i] % 2 == 1
+        if runs and runs[-1][2] == rtl:
+            first, end, _rtl = runs[-1]
+            if rtl and all(level < 0 for level in levels[i + 1:first]):
+                runs[-1] = (i, end, rtl)
+                continue
+            if not rtl and i >= end and all(level < 0 for level in levels[end:i]):
+                runs[-1] = (first, i + 1, rtl)
+                continue
+        runs.append((i, i + 1, rtl))
+    return runs
 
 
 def _interface_parts(widget: tk.Text) -> list[Part]:
@@ -24,11 +156,12 @@ def _interface_parts(widget: tk.Text) -> list[Part]:
 
 
 def _selected(widget: tk.Text, parts: list[Part]) -> str:
-    if not widget.tag_ranges("sel"):
+    selection = widget.selected() if isinstance(widget, ReadingText) else widget.tag_ranges("sel")
+    if not selection:
         return ""
     # Lengths of the text, not Tk's indexes: Tk 8.6 counts an emoji as two characters.
-    start = len(widget.get("1.0", "sel.first"))
-    end = start + len(widget.get("sel.first", "sel.last"))
+    start = len(widget.get("1.0", selection[0]))
+    end = start + len(widget.get(selection[0], selection[-1]))
     out: list[str] = []
     at = 0
     for shown, text in parts:
@@ -73,30 +206,565 @@ def copy_the_text(widget: tk.Text, parts: Callable[[], list[Part]] | None = None
         widget.selection_handle(primary, selection="PRIMARY", type=kind)
 
 
+class _Row(NamedTuple):
+    """One drawn row of a box and where Tk draws it."""
+
+    first: str  # index of its first character
+    text: str
+    wrapped: bool  # its line goes on in the next row
+    x: int
+    y: int
+    height: int
+    baseline: int
+    font: tkfont.Font
+    runs: list[tuple[int, int, bool, int, int]]  # visual_runs(), each with its left and right edge
+
+
+_NOT_DRAWN = dict.fromkeys(map(ord, (RLE, LRE, PDF, _RLM)))
+#: Left and Right follow the screen in a right-to-left line, not the order of the text.
+_TURNED = {f"<<{select}{way}{unit}>>": f"<<{select}{back}{unit}>>" for select in ("", "Select")
+           for unit in ("Char", "Word") for way, back in (("Prev", "Next"), ("Next", "Prev"))}
+#: Keys that move by drawn rows.
+_ROW_KEYS = (*(f"<<{select}{way}>>" for select in ("", "Select")
+               for way in ("PrevLine", "NextLine", "LineStart", "LineEnd")),
+             "<Prior>", "<Next>", "<Shift-Prior>", "<Shift-Next>")
+
+
+def _tk_length(text: str) -> int:
+    """Tk 8.6 counts an emoji as two characters."""
+    return len(text) + (sum(ch > "\uffff" for ch in text) if tk.TkVersion < 9 else 0)
+
+
+def _edge(row: _Row, run: tuple[int, int, bool, int, int], at: int) -> int:
+    """The x of the border before character *at* of *run* (its end: *at* = the end of the run)."""
+    first, _end, rtl, left, right = run
+    part = row.text[first:at].translate(_NOT_DRAWN)
+    if part and at < len(row.text) and unicodedata.bidirectional(row.text[at]) == "AL" and row.text[at].isalpha():
+        part += _ZWJ  # the last letter keeps the narrow form it has before another one
+    width = row.font.measure(part)
+    return right - width if rtl else left + width
+
+
 class ReadingText(tk.Text):
-    """A read-only box that remembers the text behind what it shows."""
+    """A read-only box that remembers the text behind what it shows.
+
+    In a box with right-to-left letters no mark and no selection of Tk stays inside a row: the
+    selection is kept here, and the words of a row selected in part are covered by a small window
+    that draws the same row in the colours of a selection."""
 
     def __init__(self, parent: tk.Misc, copy: Callable[[str], Any] | None = None, **options: Any) -> None:
         super().__init__(parent, **options)
         self._parts: list[Part] = []
-        self.tag_configure(RTL_TAG, justify="right")
+        self._keeps_rows = False  # it holds a right-to-left letter, and Tk puts such text in order
+        self._anchor = self._caret = "1.0"  # the selection is what is between them
+        self._cut: list[tuple[str, str]] = []  # the selected parts of rows not selected as a whole
+        self._covers: list[tk.Canvas] = []
+        self._fonts: dict[str, tkfont.Font] = {}
+        self._pointer = (0, 0)
+        self._timer: str | None = None  # runs while the pointer drags above or below the box
+        self._idle: str | None = None
+        self.on_scroll: Callable[[float, float], object] | None = None
+        self.configure(yscrollcommand=self._scrolled)
+        self.tag_configure(RTL_TAG, justify="right", rmargin=px(8))  # Tk cuts a letter at the edge
         self.bind("<Configure>", self._limit_rows, add="+")
         copy_the_text(self, lambda: self._parts, copy)
+        before, after = f"BeforeKeys{id(self)}", f"AfterKeys{id(self)}"
+        self.tk.call("bind", before, "<Key>", self.register(self._before_key))
+        self.tk.call("bind", after, "<Key>", self.register(self._after_key))
+        order = [name for tag in self.bindtags() for name in ((tag, after) if tag == "Text" else (tag,))]
+        self.bindtags((before, *order))
+        for name, turned in _TURNED.items():
+            self.bind(name, lambda _event, key=turned: self._turned_key(key))
+        for step in ("<Enter>", "<Motion>"):
+            self.bind(step, lambda _event: self._free_rows())
+        self.bind("<Button-1>", lambda event: self._pressed(event))
+        self.bind("<Shift-Button-1>", lambda event: self._pressed(event, extend=True))
+        self.bind("<Double-Button-1>", lambda event: self._pressed(event, "word"))
+        self.bind("<Triple-Button-1>", lambda event: self._pressed(event, "line"))
+        self.bind("<B1-Motion>", lambda event: self._dragged(event.x, event.y))
+        self.bind("<ButtonRelease-1>", lambda _event: self._released())
+
+    def destroy(self) -> None:
+        self._stop_timer()
+        if self._idle is not None:
+            self.after_cancel(self._idle)
+            self._idle = None
+        super().destroy()
+
+    # -- the text ---------------------------------------------------------
 
     def clear_text(self) -> None:
         self.delete("1.0", "end")
         self._parts.clear()
+        self.select("1.0", "1.0")
+        self._keeps_rows = False
 
     def _limit_rows(self, event: "tk.Event[Any]") -> None:
         """Keep a right-to-left row so short that Tk draws it in one piece: the words of a longer
         one change places."""
+        self._free_rows()
         font = tkfont.Font(root=self, font=self.cget("font"))
         limit = longest_row(font.measure)
-        room = int(event.width) - 2 * self.winfo_pixels(self.cget("padx"))
+        room = int(event.width) - 2 * self.winfo_pixels(self.cget("padx")) - px(8)
         margin = max(0, room - limit) if limit else 0
         self.tag_configure(RTL_TAG, lmargin1=margin, lmargin2=margin)
+        if self._cut:
+            self._draw_selection()  # the rows are others now
 
     def add_text(self, shown: str, text: str, tag: str = "", *, rtl: bool = False) -> None:
         """Append *shown*, the way *text* is drawn (:func:`app.i18n.logical_part`); *rtl*: at the right."""
         self.insert("end", shown, (tag, RTL_TAG) if rtl else tag)
         self._parts.append((shown, text))
+        if not self._keeps_rows and sys.platform in RTL_PLATFORMS and _RTL_LETTER.search(text):
+            self._keeps_rows = True
+
+    # -- places -----------------------------------------------------------
+
+    def _font_at(self, index: str) -> tkfont.Font:
+        named = next((font for tag in reversed(self.tag_names(index))
+                      if (font := str(self.tag_cget(tag, "font")))), str(self.cget("font")))
+        if named not in self._fonts:
+            self._fonts[named] = tkfont.Font(root=self, font=named)
+        return self._fonts[named]
+
+    def _row(self, index: str) -> _Row | None:
+        """The drawn row of the character at *index*; None when it is not on the screen."""
+        first = self.index(f"{index} display linestart")
+        info = self.dlineinfo(first)
+        if info is None:
+            return None
+        x, y, width, height, baseline = info
+        text = self.get(first, f"{first} display lineend + 1 indices")
+        font = self._font_at(first)
+        row = text.rstrip("\n")
+        parts = [(*run, font.measure(row[run[0]:run[1]].translate(_NOT_DRAWN))) for run in visual_runs(row)]
+        left = x + width - sum(part[3] for part in parts) if RLE in row else x
+        runs: list[tuple[int, int, bool, int, int]] = []
+        for start, end, rtl, wide in parts:
+            runs.append((start, end, rtl, left, left + wide))
+            left += wide
+        if len(runs) > 1 and RLE in row and runs[-1][1] == len(row) and row[runs[-1][0]:].isspace():
+            del runs[-1]  # Windows draws the space at the end of a row at its beginning
+        return _Row(first, row, row == text, x, y, height, baseline, font, runs)
+
+    def _place(self, x: int, y: int) -> tuple[_Row, int, bool] | None:
+        """The row at height *y*, its character at *x*, and whether *x* is in the later half of it."""
+        row = self._row(f"@0,{min(max(y, 0), self.winfo_height() - 1)}")
+        if row is None or not row.runs:
+            return None if row is None else (row, 0, False)
+        if x < row.runs[0][3] or x >= row.runs[-1][4]:  # beside the row: its end or its beginning
+            drawn = sorted(run[:2] for run in row.runs)
+            ends = (x < row.runs[0][3]) == (RLE in row.text)
+            return (row, drawn[-1][1] - 1, True) if ends else (row, drawn[0][0], False)
+        run = next(run for run in row.runs if x < run[4])
+        start, end, rtl, _left, _right = run
+
+        def passed(at: int) -> bool:
+            edge = _edge(row, run, at)
+            return x < edge if rtl else x >= edge
+
+        at = max(start, bisect_left(range(start + 1, end + 1), True, key=lambda n: not passed(n)) + start)
+        at = min(at, end - 1)
+        middle = (_edge(row, run, at) + _edge(row, run, at + 1)) / 2
+        return row, at, x < middle if rtl else x >= middle
+
+    def _index(self, row: _Row, at: int) -> str:
+        # Not "+ n indices": Tk 8.6 steps over an emoji at once but gives it two columns.
+        line, column = row.first.split(".")
+        return f"{line}.{int(column) + _tk_length(row.text[:at])}"
+
+    def character_at(self, x: int, y: int) -> str:
+        """The index of the character drawn at a point; Tk's own ``@x,y`` counts from the left."""
+        place = self._place(x, y) if self._keeps_rows else None
+        return self.index(f"@{x},{y}") if place is None else self._index(place[0], place[1])
+
+    def _gap_at(self, x: int, y: int) -> str:
+        """The index of the border between two characters nearest to a point."""
+        place = self._place(x, y)
+        if place is None:
+            return self.index(f"@{x},{y}")
+        row, at, later = place
+        at += later and bool(row.text)
+        if row.wrapped and at >= len(row.text):
+            at = len(row.text) - 1  # after it the next row begins
+        return self._index(row, at)
+
+    # -- the selection ----------------------------------------------------
+
+    def selected(self) -> tuple[str, str] | None:
+        """The beginning and the end of the selection."""
+        if self._anchor != self._caret:
+            turned = self.compare(self._anchor, ">", self._caret)
+            return (self._caret, self._anchor) if turned else (self._anchor, self._caret)
+        ranges = self.tag_ranges("sel")
+        return (str(ranges[0]), str(ranges[-1])) if ranges else None
+
+    def select(self, anchor: str, caret: str) -> None:
+        """Select from *anchor* to *caret*, where the next key goes on; both the same: nothing."""
+        self._anchor, self._caret = self.index(anchor), self.index(caret)
+        self._free_rows()
+        self._draw_selection()
+
+    def _free_rows(self) -> None:
+        """Take the marks of Tk out of the rows; the pointer moves one with every step."""
+        if self._keeps_rows:
+            for name in self.mark_names():
+                if self.index(name) != "1.0":
+                    self.mark_set(name, "1.0")
+
+    def _free_later(self) -> None:
+        """Drawing the text, Tk puts the mark of a resting pointer back into its row."""
+        if self._idle is None:
+            self._idle = self.after_idle(self._when_idle)
+
+    def _when_idle(self) -> None:
+        self._idle = None
+        self._free_rows()
+
+    def _draw_selection(self) -> None:
+        self.tag_remove("sel", "1.0", "end")
+        self._cut = []
+        if self._keeps_rows and self._anchor != self._caret:
+            self.configure(inactiveselectbackground=self.cget("selectbackground"))
+            begin, end = self.selected() or ("1.0", "1.0")
+            if begin != self.index(f"{begin} display linestart"):
+                rest = self.index(f"{begin} display lineend + 1 indices")
+                if self.compare(rest, ">", end):
+                    rest = end
+                self._cut.append((begin, rest))
+                begin = rest
+            row = self.index(f"{end} display linestart")
+            if self.compare(begin, "<", end) and end != row:
+                self._cut.append((row, end))
+                end = row
+            if self.compare(begin, "<", end):
+                self.tag_add("sel", begin, end)
+            self._free_later()
+        self._place_covers()
+
+    def _place_covers(self) -> None:
+        used = 0
+        for begin, end in self._cut:
+            row = self._row(begin)
+            if row is None:
+                continue
+            first, last = len(self.get(row.first, begin)), len(self.get(row.first, end))
+            boxes: list[list[int]] = []
+            for run in row.runs:
+                low, high = max(first, run[0]), min(last, run[1])
+                if low < high:
+                    left, right = sorted((_edge(row, run, low), _edge(row, run, high)))
+                    if boxes and boxes[-1][1] >= left:
+                        boxes[-1][1] = right
+                    else:
+                        boxes.append([left, right])
+            for left, right in boxes:
+                if used == len(self._covers):
+                    self._covers.append(self._new_cover())
+                cover = self._covers[used]
+                used += 1
+                cover.configure(background=str(self.cget("selectbackground")), cursor=str(self.cget("cursor")))
+                cover.itemconfigure("row", text=row.text, font=row.font, fill=str(self.cget("selectforeground"))
+                                    or str(self.cget("foreground")))
+                cover.coords("row", row.x - left, row.baseline - row.font.metrics("ascent"))
+                cover.place(x=left, y=row.y, width=right - left, height=row.height, bordermode="outside")
+        for cover in self._covers[used:]:
+            cover.place_forget()
+
+    def _new_cover(self) -> tk.Canvas:
+        cover = tk.Canvas(self, highlightthickness=0, borderwidth=0)
+        cover.create_text(0, 0, anchor="nw", tags="row")
+
+        def pass_on(event: "tk.Event[Any]", name: str) -> None:
+            given: dict[str, Any] = {
+                "x": event.x_root - self.winfo_rootx(), "y": event.y_root - self.winfo_rooty(),
+                "rootx": event.x_root, "rooty": event.y_root, "state": event.state, "time": event.time}
+            if name == "<MouseWheel>":
+                given["delta"] = event.delta
+            self.event_generate(name, **given)
+
+        for name in ("<Button-1>", "<ButtonRelease-1>", "<Motion>", "<MouseWheel>"):
+            cover.bind(name, lambda event, passed=name: pass_on(event, passed))
+        return cover
+
+    def _scrolled(self, first: float, last: float) -> None:
+        if self.on_scroll is not None:
+            self.on_scroll(first, last)
+        if self._keeps_rows:
+            self._free_later()
+        if self._cut:
+            self._place_covers()
+
+    # -- the mouse --------------------------------------------------------
+
+    def _pressed(self, event: "tk.Event[Any]", unit: str = "", extend: bool = False) -> str | None:
+        if not self._keeps_rows:
+            return None  # Tk's own way
+        self.focus_set()
+        if unit:
+            index = self.character_at(event.x, event.y)
+            line = index.split(".")[0]
+            first, last = f"{line}.0", f"{line}.end"
+            if unit == "word":
+                text, at = self.get(first, last), len(self.get(first, index))
+                word = next((found for found in _WORD.finditer(text) if found.start() <= at < found.end()), None)
+                begin, end = word.span() if word else (at, min(at + 1, len(text)))
+                first, last = (f"{line}.{_tk_length(text[:n])}" for n in (begin, end))
+            self.select(first, last)
+        else:
+            gap = self._gap_at(event.x, event.y)
+            self.select(self._anchor if extend else gap, gap)
+        self._picked()
+        return "break"
+
+    def _dragged(self, x: int, y: int) -> str | None:
+        if not self._keeps_rows:
+            return None
+        self._pointer = (x, y)
+        self.select(self._anchor, self._gap_at(x, y))
+        self._picked()
+        if self._timer is None and not 0 <= y < self.winfo_height():
+            self._timer = self.after(50, self._scroll_on)
+        return "break"
+
+    def _scroll_on(self) -> None:
+        self._timer = None
+        x, y = self._pointer
+        if not 0 <= y < self.winfo_height():
+            self.yview_scroll(-1 if y < 0 else 1, "units")
+            self._dragged(x, y)
+
+    def _released(self) -> None:
+        self._stop_timer()
+        self._free_rows()
+
+    def _stop_timer(self) -> None:
+        if self._timer is not None:
+            self.after_cancel(self._timer)
+            self._timer = None
+
+    def _picked(self) -> None:
+        """The mouse chose a place or a selection."""
+
+    # -- the keys ---------------------------------------------------------
+
+    def _before_key(self) -> None:
+        """Give Tk its marks for the time of one key; nothing is drawn in between."""
+        if self._keeps_rows:
+            self.mark_set("insert", self._caret)
+            self.mark_set(str(self.tk.call("tk::TextAnchor", self)), self._anchor)
+            chosen = self.selected()
+            self.tag_remove("sel", "1.0", "end")
+            if chosen:
+                self.tag_add("sel", *chosen)
+
+    def _after_key(self) -> None:
+        if self._keeps_rows:
+            caret, chosen = self.index("insert"), self.tag_ranges("sel")
+            if chosen:
+                first, last = str(chosen[0]), str(chosen[-1])
+                self.select(*((last, first) if caret == first else (first, last)))
+            else:
+                self.select(caret, caret)
+
+    def _turned_key(self, name: str) -> str | None:
+        if not self._keeps_rows or RLE not in self.get("insert linestart", "insert lineend"):
+            return None
+        for _mark in range(8):  # a step over a mark that is not drawn is no step
+            before = self.index("insert")
+            run_key(self, name)
+            now = self.index("insert")
+            low, high = (before, now) if self.compare(before, "<", now) else (now, before)
+            if low == high or self.get(low, high).translate(_NOT_DRAWN):
+                break
+        self._after_key()
+        return "break"
+
+
+def run_key(widget: tk.Text, name: str) -> None:
+    """Do to *widget* what Tk does for the key or virtual event *name*."""
+    widget.tk.eval(widget.bind_class("Text", name).replace("%W", str(widget)))
+
+
+def _line_for_editing(line: str) -> str:
+    """*line* as :func:`app.i18n.embed_rtl` marks it, the spaces at its ends inside the marks: a
+    space just typed stands at the end of the text, not at its beginning."""
+    core = line.strip()
+    if not core:
+        return RLE + line + _RLM + PDF
+    marked = embed_rtl(core)
+    if marked == core or core == line:
+        return line if marked == core else marked
+    at = line.index(core)
+    closing = len(marked) - len(marked.rstrip(PDF))
+    return marked[0] + line[:at] + marked[1:-closing] + line[at + len(core):] + _RLM + marked[-closing:]
+
+
+def _shown_places(line: str, shown: str) -> list[int] | None:
+    """Where each character of *line* stands in *shown*, and the end; None: not found."""
+    places: list[int] = []
+    for i, ch in enumerate(shown):
+        if len(places) < len(line) and (ch == line[len(places)] or ch == NBSP and line[len(places)] == " "):
+            places.append(i)
+    if len(places) < len(line):
+        return None
+    return [*places, places[-1] + 1 if places else 0]
+
+
+class EditView(ReadingText):
+    """Lies over a box a person types in and shows its text in reading order, with the caret and
+    the selection, as long as there is a right-to-left letter in it.
+
+    The box keeps the keyboard, the text, the undo steps and the clipboard. Nothing shown here
+    gets into it: the text to save is the text of the box. On Linux, where the letters are shaped
+    for the screen, the text is only shown once more below the box."""
+
+    _LOOK = ("font", "padx", "pady", "spacing1", "spacing2", "spacing3", "borderwidth", "relief", "background",
+             "foreground", "selectbackground", "selectforeground", "highlightthickness", "wrap", "cursor")
+
+    def __init__(self, box: tk.Text) -> None:
+        look: dict[str, Any] = {name: str(box.cget(name)) for name in self._LOOK}
+        super().__init__(box.master, width=1, height=1, takefocus=False, state="disabled",
+                         highlightbackground=str(box.cget("highlightcolor")), **look)
+        script_fonts.use_text_font(self)  # one with the letters: Tk reverses the words of any other
+        self._box = box
+        self._below = rtl_shaped()
+        if self._below:
+            self.configure(height=3)
+        self._held: str | None = None  # the text shown now
+        self._behind = False  # the box has changed since then
+        self._places: list[list[int]] = [[0]]  # _shown_places() of its lines
+        self._bar = tk.Frame(self, width=max(2, px(1)), background=str(box.cget("insertbackground")))
+        for name, turned in _TURNED.items():
+            box.bind(name, lambda _event, key=turned: self._turned_in_box(key))
+        for name in _ROW_KEYS:
+            box.bind(name, lambda _event, key=name: self._row_key(key))
+        box.bind("<<Modified>>", self._modified, add="+")
+        # The window comes after the box's own bindings: the key has done its work.
+        self.winfo_toplevel().bind("<Key>", lambda _event: self.follow(), add="+")
+        self.follow()
+
+    def _modified(self, _event: "tk.Event[Any]") -> None:
+        if self._box.edit_modified():
+            self._box.edit_modified(False)  # so that the next change is told too
+            self._behind = True
+            self._free_later()
+
+    def _when_idle(self) -> None:
+        super()._when_idle()
+        if self._behind:
+            self.follow()
+
+    def follow(self) -> None:
+        """Show what the box holds now."""
+        self._behind = False
+        text = self._box.get("1.0", "end-1c")
+        if text != self._held:
+            self._held = text
+            self._fill(text)
+        if self._below:
+            if _RTL_LETTER.search(text):
+                self.pack(fill="x", padx=8, pady=(0, 8), after=self._box)
+            else:
+                self.pack_forget()
+            return
+        if not self._keeps_rows:
+            self.place_forget()
+            return
+        if not self.winfo_manager():
+            self.place(in_=self._box, relwidth=1, relheight=1, bordermode="outside")
+        ends = self._box.tag_ranges("sel")
+        caret = self._from_box("insert")
+        anchor = caret
+        if ends:
+            first, last = self._from_box(str(ends[0])), self._from_box(str(ends[-1]))
+            anchor, caret = (last, first) if caret == first else (first, last)
+        self.select(anchor, caret)
+        self.see(caret)
+        self._place_covers()
+
+    def _limit_rows(self, event: "tk.Event[Any]") -> None:
+        super()._limit_rows(event)
+        if self._below:
+            return
+        self.see(self._caret)
+        self.configure(state="disabled")  # draws all again: Tk left rows of the old width behind
+        self._place_covers()
+
+    def _fill(self, text: str) -> None:
+        rtl = begins_rtl(text)
+        self.configure(state="normal")
+        self.clear_text()
+        self._places = []
+        lines = [] if self._below else text.split("\n")
+        if self._below:
+            self.add_text(display(text, logical=True), text, rtl=rtl)
+        for n, line in enumerate(lines):
+            shown = _line_for_editing(line) if rtl else line
+            places = _shown_places(line, shown)
+            if places is None:
+                shown, places = line, list(range(len(line) + 1))
+            self._places.append(places)
+            end = "\n" * (n < len(lines) - 1)
+            self.add_text(shown + end, line + end, rtl=rtl)
+        self.configure(state="disabled")
+
+    def _from_box(self, index: str) -> str:
+        line, _column = self._box.index(index).split(".")
+        n = int(line) - 1
+        if n >= len(self._places):  # the end after the last line
+            return self.index("end-1c")
+        at = min(len(self._box.get(f"{line}.0", index)), len(self._places[n]) - 1)
+        return f"{line}.{_tk_length(self.get(f'{line}.0', f'{line}.end')[:self._places[n][at]])}"
+
+    def _to_box(self, index: str) -> str:
+        line = index.split(".")[0]
+        places = self._places[int(line) - 1]
+        at = min(bisect_left(places, len(self.get(f"{line}.0", index))), len(places) - 1)
+        return f"{line}.{_tk_length(self._box.get(f'{line}.0', f'{line}.end')[:at])}"
+
+    def _picked(self) -> None:
+        anchor, caret = self._to_box(self._anchor), self._to_box(self._caret)
+        self._box.focus_set()
+        self.tk.call("tk::TextSetCursor", self._box, anchor)
+        if anchor != caret:
+            self.tk.call("tk::TextKeySelect", self._box, caret)
+        self.follow()
+
+    def _turned_in_box(self, name: str) -> str | None:
+        if not self._keeps_rows or RLE not in self.get(f"{self._caret} linestart", f"{self._caret} lineend"):
+            return None
+        run_key(self._box, name)
+        self.follow()
+        return "break"
+
+    def _row_key(self, name: str) -> str | None:
+        """Up, Down, Home, End: the rows are those shown here."""
+        if not self._keeps_rows:
+            return None
+        self._before_key()
+        run_key(self, name)
+        self._after_key()
+        self._picked()
+        return "break"
+
+    def _place_covers(self) -> None:
+        super()._place_covers()
+        row = self._row(self._caret) if self._keeps_rows else None
+        if row is None:
+            self._bar.place_forget()
+            return
+        at = len(self.get(row.first, self._caret))
+        self._bar.place(x=min(_caret_x(row, at), self.winfo_width() - 2), y=row.y, height=row.height,
+                        bordermode="outside")
+
+
+def _caret_x(row: _Row, at: int) -> int:
+    """Where the caret before character *at* stands: beside the letter just typed, except after a
+    space, where the next letter goes."""
+    runs = sorted(row.runs)
+    before = next((run for run in reversed(runs) if run[0] < at), None)
+    after = next((run for run in runs if run[1] > at), None)
+    if before and (after is None or not row.text[:at].translate(_NOT_DRAWN).endswith((" ", NBSP))):
+        return _edge(row, before, min(at, before[1]))
+    return row.x if after is None else _edge(row, after, max(at, after[0]))
