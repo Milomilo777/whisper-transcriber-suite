@@ -70,7 +70,7 @@ from app.widgets import tray
 from app.widgets.disclosure import Disclosure, make_link
 from app.widgets.notice import notify
 from app.widgets.platform import folder_label, pack_dialog_buttons
-from app.widgets.wheel import bind_wheel_while_inside
+from app.widgets.wheel import WheelSteps, bind_wheel_while_inside
 from app.widgets.tooltip import (
     bind_tooltip,
     collapsible_section,
@@ -776,16 +776,10 @@ class AdvancedDialog(tk.Toplevel):
         canvas.pack(side="left", fill="both", expand=True)
         scrollbar.pack(side="right", fill="y")
 
-        # macOS Tk reports event.delta as +/-1 per notch; Windows reports
-        # +/-120. Linux doesn't generate <MouseWheel> at all (Button-4/5
-        # below), so this divisor only needs to vary between win/mac.
-        _wheel_divisor = 1 if sys.platform == "darwin" else 120
+        steps = WheelSteps()
 
         def _on_mousewheel(event: "tk.Event[Any]") -> None:
-            if event.num in (4, 5):
-                canvas.yview_scroll(-1 if event.num == 4 else 1, "units")
-            else:
-                canvas.yview_scroll(int(-1 * (event.delta / _wheel_divisor)), "units")
+            canvas.yview_scroll(steps(event), "units")
 
         bind_wheel_while_inside(canvas, _on_mousewheel, body)
 

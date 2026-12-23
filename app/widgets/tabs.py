@@ -26,6 +26,7 @@ from app.widgets import WidgetResult
 from app.widgets.accuracy_choice import AccuracyChoice
 from app.widgets.disclosure import Disclosure
 from app.widgets.tooltip import bind_tooltip, help_icon, section_labelframe
+from app.widgets.wheel import WheelSteps
 from app.widgets.wrap_row import WrapRow, wrap_to_width
 from core import distribution
 from core.config import effective_word_timestamps
@@ -217,6 +218,7 @@ def fit_or_scroll(page: tk.Misc) -> ttk.Frame:
         return not (first <= 0.0 and last_frac >= 1.0)
 
     canvas_path = str(canvas)
+    steps = WheelSteps()
 
     def _on_wheel(event: tk.Event) -> None:
         widget = event.widget
@@ -230,14 +232,7 @@ def fit_or_scroll(page: tk.Misc) -> ttk.Frame:
             return
         if widget is not canvas and widget.winfo_class() in _SELF_SCROLLING:
             return
-        if getattr(event, "num", None) == 4:
-            step = -1
-        elif getattr(event, "num", None) == 5:
-            step = 1
-        else:
-            divisor = 1 if sys.platform == "darwin" else 120
-            step = int(-1 * (event.delta / divisor)) or (-1 if event.delta > 0 else 1)
-        canvas.yview_scroll(step, "units")
+        canvas.yview_scroll(steps(event), "units")
 
     # Bound on the main window (every widget's event reaches it through its
     # bindtags), NOT bind_all: the Settings dialog unbind_all()s the wheel on
@@ -314,15 +309,10 @@ def capped_rows(
         "<Configure>", lambda e: canvas.itemconfigure(window, width=e.width), add="+"
     )
 
+    steps = WheelSteps()
+
     def _wheel(event: tk.Event) -> str:
-        if getattr(event, "num", None) == 4:
-            step = -1
-        elif getattr(event, "num", None) == 5:
-            step = 1
-        else:
-            divisor = 1 if sys.platform == "darwin" else 120
-            step = int(-1 * (event.delta / divisor)) or (-1 if event.delta > 0 else 1)
-        canvas.yview_scroll(step, "units")
+        canvas.yview_scroll(steps(event), "units")
         return "break"  # the page around the card must not scroll as well
 
     def _see(widget: tk.Misc) -> None:
