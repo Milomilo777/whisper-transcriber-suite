@@ -80,7 +80,7 @@ import urllib.parse
 from contextvars import ContextVar
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from typing import Any, Iterator, NamedTuple
+from typing import Any, Callable, Iterator, NamedTuple
 
 from core import __version__
 from core.config import _PROJECT_KEY_RANGES
@@ -1233,6 +1233,10 @@ class _BudgetExceeded(TimeoutError):
     """A read ran past the time budget of its phase."""
 
 
+# How soon a waiting read notices that its connection was evicted (Windows).
+_EVICTION_CHECK_S = 0.5
+
+
 class _DeadlineReader(io.RawIOBase):
     """Raw socket reader whose reads stop at a deadline set by the handler.
 
@@ -1249,6 +1253,8 @@ class _DeadlineReader(io.RawIOBase):
         super().__init__()
         self._sock = sock
         self.deadline: float | None = None
+        # Set by the handler: has the server evicted this connection?
+        self.evicted: Callable[[], bool] | None = None
 
     def readable(self) -> bool:
         return True
@@ -1270,7 +1276,11 @@ class _DeadlineReader(io.RawIOBase):
                 sock.settimeout(want)
                 changed = True
         try:
+            if os.name == "nt":
+                self._wait_unless_evicted()
             return sock.recv_into(buffer)
+        except _BudgetExceeded:
+            raise
         except TimeoutError:
             # The socket's timer can fire a little before time.monotonic()
             # reaches the deadline (coarse clocks, select rounding), so a
@@ -1285,6 +1295,21 @@ class _DeadlineReader(io.RawIOBase):
                     sock.settimeout(current)
                 except OSError:
                     pass  # the socket was closed under us
+
+    def _wait_unless_evicted(self) -> None:
+        """Wait for data in short slices. shutdown() from another thread does
+        not wake a waiting read on Windows, so an evicted connection would keep
+        its slot until its own time limit."""
+        sock = self._sock
+        if self.evicted is None or (isinstance(sock, ssl.SSLSocket) and sock.pending()):
+            return
+        limit = sock.gettimeout()
+        end = None if limit is None else time.monotonic() + limit
+        while not select.select([sock], [], [], _EVICTION_CHECK_S)[0]:
+            if self.evicted():
+                raise _BudgetExceeded("connection evicted")
+            if end is not None and time.monotonic() >= end:
+                raise TimeoutError("timed out")
 
 
 class JobHTTPServer(ThreadingHTTPServer):
@@ -1435,6 +1460,26 @@ class JobHTTPServer(ThreadingHTTPServer):
             self._pending_hosts[host] = self._pending_hosts.get(host, 0) + 1
             self._active += 1
             return victim_sock
+
+    def hold_as_pending(self, client_address: Any, sock: Any) -> bool:
+        """Count a connection whose request is being refused as pending again,
+        so it can be evicted like a stalled one. False (not counted) when its
+        address already has its share."""
+        host = str(client_address[0]) if client_address else "?"
+        key = tuple(client_address) if client_address else ()
+        with self._active_lock:
+            if self._pending_hosts.get(host, 0) >= self._max_pending_per_host:
+                return False
+            overflow = self._pending_normal >= self._max_pending
+            if not overflow:
+                self._pending_normal += 1
+            self._pending[key] = (host, overflow, time.monotonic(), sock)
+            self._pending_hosts[host] = self._pending_hosts.get(host, 0) + 1
+            return True
+
+    def is_evicted(self, client_address: Any) -> bool:
+        with self._active_lock:
+            return tuple(client_address or ()) in self._evicted
 
     def _oldest_pending_locked(self, host: str | None = None
                                ) -> tuple[Any, ...] | None:
@@ -1632,6 +1677,7 @@ class JobRequestHandler(BaseHTTPRequestHandler):
         super().setup()
         # Replace the plain buffered reader by one that honours deadlines.
         self._reader = _DeadlineReader(self.connection)
+        self._reader.evicted = lambda: self._srv.is_evicted(self.client_address)
         self.rfile = io.BufferedReader(self._reader)
 
     def _set_deadline(self, seconds: float | None) -> None:
@@ -1663,6 +1709,9 @@ class JobRequestHandler(BaseHTTPRequestHandler):
             self._set_deadline(None)
             self._srv.release_pending(self.client_address)
 
+    # Refused for who sent it (origin or password), so it is not to be trusted
+    # with a connection slot while its body arrives.
+    _stranger = False
     # Status code of the response being written (0 before the first one).
     _status_code = 0
     # Remaining discard allowance after a chunked read timed out.
@@ -2150,6 +2199,8 @@ class JobRequestHandler(BaseHTTPRequestHandler):
             # not excuse a foreign Origin here.
             problem = "cross-origin request refused"
         if problem:
+            # Without a password anybody may upload anyway.
+            self._stranger = bool(self._srv.token)
             if route.name == "openai_transcriptions":
                 self._reject_openai_post_early(
                     HTTPStatus.FORBIDDEN, problem, code="forbidden")
@@ -2161,6 +2212,7 @@ class JobRequestHandler(BaseHTTPRequestHandler):
             # keep-alive an unread request body desyncs the connection —
             # the next request would read this body's leftover bytes. We
             # send Connection: close as a belt-and-braces guard too.
+            self._stranger = True
             if self._auth_wait:
                 if route.name == "openai_transcriptions":
                     self._reject_openai_post_early(
@@ -2246,6 +2298,11 @@ class JobRequestHandler(BaseHTTPRequestHandler):
         of :data:`_EARLY_REJECT_IDLE_S` ends it at once. The reply then goes
         out with Connection: close either way.
         """
+        # The body of a stranger's request has proven nothing: left uncounted,
+        # one computer sending slowly could hold every connection slot.
+        if self._stranger and not self._srv.hold_as_pending(
+                self.client_address, self.connection):
+            return  # answer without reading it
         try:
             length = self._upload_length()
         except _UploadError:
