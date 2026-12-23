@@ -8041,7 +8041,7 @@ class App(tk.Tk):
             for k, v in states.items():
                 if v:
                     merged[k] = True
-        from app.widgets.tabs import queue_result_task, show_in_order
+        from app.widgets.tabs import queue_result_task, resume_pending, show_in_order
 
         order: list[tuple[Any, bool]] = []
         hint = _inst_attr(self, "queue_select_hint")
@@ -8063,8 +8063,14 @@ class App(tk.Tk):
                                        task_output_file(task) if task is not None else None)
             if str(result_buttons["folder"].cget("text")) != text:
                 result_buttons["folder"].configure(text=text)
-        order.extend((btn, bool(merged.get(key))) for key, btn in buttons.items())
+        # Right after Cancel the worker is still saving: Resume stands there grey until it can be
+        # used, or Re-run would be the only way on and start at 0 again.
+        pending = not merged["resume"] and any(
+            resume_pending(t, _inst_attr(self, "workers") or []) for t in self._selected_tasks())
+        order.extend((btn, bool(merged.get(key)) or (key == "resume" and pending)) for key, btn in buttons.items())
         show_in_order(order)
+        if "resume" in buttons:
+            _set_enabled(buttons["resume"], not pending)
         self._sync_queue_failure_line()
         self._sync_queue_details()
 

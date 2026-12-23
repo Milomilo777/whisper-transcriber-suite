@@ -10,7 +10,7 @@ import types
 from typing import Any, cast
 
 from app.app import App
-from app.widgets.tabs import queue_result_task
+from app.widgets.tabs import can_resume, queue_result_task
 
 
 def _task(status: str, tmp_path=None, out_dir=None, json: bool = False) -> types.SimpleNamespace:
@@ -84,6 +84,33 @@ def test_the_buttons_follow_the_selection(tmp_path) -> None:
     fake._selected_tasks = lambda: [_task("cancelled")]
     fake._update_queue_action_bar()
     assert [b.shown for b in fake.queue_result_buttons.values()] == [False, False]
+
+
+class _StateButton(_Button):
+    disabled = False
+
+    def instate(self, _spec) -> bool:
+        return self.disabled
+
+    def state(self, spec) -> None:
+        self.disabled = spec == ["disabled"]
+
+
+def test_resume_waits_grey_while_the_worker_saves() -> None:
+    task = _task("cancelled")
+    fake = _fake_app([task])
+    fake.queue_action_buttons = {"resume": _StateButton(), "rerun": _StateButton()}
+    fake._task_has_checkpoint = can_resume
+    fake.workers = [{"task": None}, {"task": task}]
+    resume = fake.queue_action_buttons["resume"]
+    fake._update_queue_action_bar()
+    assert resume.shown and resume.disabled
+    task.resume_checkpoint_id = "abc"
+    fake._update_queue_action_bar()
+    assert resume.shown and not resume.disabled
+    task.resume_checkpoint_id, fake.workers[1]["task"] = "", None  # it ended and saved nothing
+    fake._update_queue_action_bar()
+    assert not resume.shown and fake.queue_action_buttons["rerun"].shown
 
 
 def test_view_transcript_opens_the_viewer() -> None:

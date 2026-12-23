@@ -964,13 +964,21 @@ def can_resume(task: Any) -> bool:
         getattr(task, "resume_checkpoint_id", "") or getattr(task, "resume_legacy_digest", ""))
 
 
-def transcribe_job(box_text: str, queue: "list[Any]") -> "tuple[Any, str, bool]":
+def resume_pending(task: Any, workers: "list[dict[str, Any]]") -> bool:
+    """Whether a cancelled job is still on its worker, which is saving what Resume continues from."""
+    return (getattr(task, "status", "") == "cancelled" and not can_resume(task)
+            and any(worker.get("task") is task for worker in workers))
+
+
+def transcribe_job(box_text: str, queue: "list[Any]",
+                   workers: "list[dict[str, Any]] | None" = None) -> "tuple[Any, str, bool]":
     """The job the Transcribe tab shows below its button, its line, and whether it failed.
 
     The running or paused job of :func:`running_job_line`; else one that waits for its turn; else,
     with a new file in the box, whatever job this tab started that still runs, so it never looks
     as if nothing were going on. A failed job counts only while the box still holds its file, and
-    so does a cancelled one that can be resumed: a new start would begin at 0 again.
+    so does a cancelled one that can be resumed, now or once one of ``workers`` has saved it: a new
+    start would begin at 0 again.
     ``(None, "", False)`` when there is none. No Tk.
     """
     import os
@@ -992,7 +1000,8 @@ def transcribe_job(box_text: str, queue: "list[Any]") -> "tuple[Any, str, bool]"
         return waiting, display(name + ": " + _status_text("waiting")), False
     if same and getattr(same[-1], "status", "") == "error":
         return same[-1], about_file(same[-1].file_path, queue_failure_line([same[-1]])), True
-    if same and getattr(same[-1], "status", "") == "cancelled" and can_resume(same[-1]):
+    if same and getattr(same[-1], "status", "") == "cancelled" and (
+            can_resume(same[-1]) or resume_pending(same[-1], workers or [])):
         return same[-1], _("{name}: cancelled at {percent}%",
                            name=elide_middle(os.path.basename(same[-1].file_path)),
                            percent=int(getattr(same[-1], "progress", 0) or 0)), False
@@ -1807,6 +1816,8 @@ def build_transcribe_tab(app: "App", parent: ttk.Frame) -> None:
         job_state["percent"] = None if moving else percent
         if job is not None:
             ended = getattr(job, "status", "") == "cancelled"
+            if app.transcribe_resume_btn.instate(["disabled"]) == can_resume(job):
+                app.transcribe_resume_btn.state(["!disabled" if can_resume(job) else "disabled"])
             beside = {"side": "right", "padx": (8, 0), "before": job_label}
             for widget, wanted, place in (
                     (app.transcribe_cancel_btn, not failed and not ended, beside),
@@ -1838,7 +1849,7 @@ def build_transcribe_tab(app: "App", parent: ttk.Frame) -> None:
         from app.app import _clean_pasted_path, job_choices
 
         box_text, queue = app.fv.get(), getattr(app, "queue", [])
-        job, line, failed = transcribe_job(box_text, queue)
+        job, line, failed = transcribe_job(box_text, queue, getattr(app, "workers", None))
         path = _clean_pasted_path(box_text)
         busy = job is not None and not failed and getattr(job, "status", "") != "cancelled"
         if job is not None and busy and path:
@@ -2905,17 +2916,6 @@ def build_server_tab(app: "App", parent: ttk.Frame) -> None:
         wraplength=px(720), justify="left", foreground=tokens.themed(tokens.TEXT_MUTED),
     ).pack(anchor="w", pady=(4, 12))
 
-    # --- the one obvious control: Start / Stop -------------------------------
-    toggle_row = ttk.Frame(frame)
-    toggle_row.pack(fill="x", pady=(0, 6))
-    app.server_toggle_btn = ttk.Button(
-        toggle_row, text=_("Start web access"), command=app.toggle_server, style="Accent.TButton",
-    )
-    app.server_toggle_btn.pack(side="left")
-    app.server_open_btn = ttk.Button(
-        toggle_row, text=_("Open in browser"),
-        command=app.open_server_in_browser, state="disabled",
-    )
     ttk.Label(
         frame,
         text=(
@@ -2928,6 +2928,17 @@ def build_server_tab(app: "App", parent: ttk.Frame) -> None:
         wraplength=px(760), justify="left", foreground=tokens.themed(tokens.TEXT_MUTED),
     ).pack(anchor="w", pady=(0, 8))
 
+    # --- the one obvious control: Start / Stop -------------------------------
+    toggle_row = ttk.Frame(frame)
+    toggle_row.pack(fill="x", pady=(0, 6))
+    app.server_toggle_btn = ttk.Button(
+        toggle_row, text=_("Start web access"), command=app.toggle_server, style="Accent.TButton",
+    )
+    app.server_toggle_btn.pack(side="left")
+    app.server_open_btn = ttk.Button(
+        toggle_row, text=_("Open in browser"),
+        command=app.open_server_in_browser, state="disabled",
+    )
     app.server_open_btn.pack(side="left", padx=(8, 0))
 
     # Status line ("Off" / "Running...").
