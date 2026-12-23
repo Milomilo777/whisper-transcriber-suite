@@ -56,6 +56,8 @@ TIGHT_GAP_MIN = -0.2
 TIGHT_GAP_MAX = 0.25
 TIGHT_MAX_DURATION = 5.0
 SUSPECT_REASON = "repeated-line"
+# More letters a second than anyone says: only such copies are a decoder burst.
+MAX_SPOKEN_LETTERS_PER_S = 25.0
 _WARNED_VALUES: set[str] = set()
 
 
@@ -161,6 +163,9 @@ def repeat_key(text: str) -> str:
 def collapse_micro_cues(segments: list[dict[str, Any]]) -> list[dict[str, Any]]:
     """Collapse identical <=300 ms cues; keep ordinary spoken repetitions.
 
+    A run collapses only when its copies are too short to have been said, and a
+    cue echoing a longer neighbour goes only when no pause sets it apart.
+
     This final pass also sees rescue decodes and completed resume checkpoints,
     which do not necessarily pass through the streaming restart guard. Only
     duplicate micro-cues and non-word stubs under 80 ms disappear.
@@ -185,6 +190,10 @@ def collapse_micro_cues(segments: list[dict[str, Any]]) -> list[dict[str, Any]]:
                 and left[0].get("language") == right[0].get("language")
                 and 0 <= round(right[1] - left[2], 6) <= gap)
 
+    def unspeakable(cue: tuple) -> bool:
+        letters = sum(not unicodedata.category(ch).startswith("M") for word in cue[3] for ch in word)
+        return 0 <= round(cue[2] - cue[1], 6) <= .3 and letters > (cue[2] - cue[1]) * MAX_SPOKEN_LETTERS_PER_S
+
     def contains(neighbour: tuple, cue: tuple) -> bool:
         words, key = neighbour[3], cue[3]
         return bool(key) and any(words[i:i + len(key)] == key
@@ -198,9 +207,9 @@ def collapse_micro_cues(segments: list[dict[str, Any]]) -> list[dict[str, Any]]:
         while i < len(cues):
             first = last = cues[i]
             j = i + 1
-            if first[3] and 0 <= round(first[2] - first[1], 6) <= .3:
+            if first[3] and unspeakable(first):
                 while (j < len(cues) and cues[j][3] == first[3]
-                       and 0 <= round(cues[j][2] - cues[j][1], 6) <= .3
+                       and unspeakable(cues[j])
                        and adjacent(last, cues[j], .25)):
                     last = cues[j]
                     j += 1
@@ -219,9 +228,9 @@ def collapse_micro_cues(segments: list[dict[str, Any]]) -> list[dict[str, Any]]:
             following = runs[i + 1] if i + 1 < len(runs) else None
             if tiny and (
                 (previous is not None and previous[2] - previous[1] > .3
-                 and adjacent(previous, cue, 2.) and contains(previous, cue))
+                 and adjacent(previous, cue, .25) and contains(previous, cue))
                 or (following is not None and following[2] - following[1] > .3
-                    and adjacent(cue, following, 2.) and contains(following, cue))
+                    and adjacent(cue, following, .25) and contains(following, cue))
             ):
                 continue
             kept.append(cue)
