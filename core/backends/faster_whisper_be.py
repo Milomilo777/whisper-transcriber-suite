@@ -65,13 +65,20 @@ def window_seconds(language: str | None) -> int | None:
     return _WINDOW_SECONDS.get(language or "")
 
 
+def _window_options(window: int | None) -> dict[str, Any]:
+    """The previous text as a prompt makes a short window skip speech, so it stays off there."""
+    if window is None:
+        return {"chunk_length": None}
+    return {"chunk_length": window, "condition_on_previous_text": False}
+
+
 def _transcribe_in_windows(transcribe: Callable[..., Any], audio: Any, options: dict[str, Any]) -> Any:
     """Run ``transcribe`` with the window of the language, given or detected."""
     if (options.get("chunk_length") is not None or options.get("task") == "translate"
             or options.get("multilingual")):
         return transcribe(audio, **options)
     if options.get("language"):
-        return transcribe(audio, **{**options, "chunk_length": window_seconds(options["language"])})
+        return transcribe(audio, **{**options, **_window_options(window_seconds(options["language"]))})
     segments, info = transcribe(audio, **options)
     window = window_seconds(info.language)
     if window is None:
@@ -79,7 +86,7 @@ def _transcribe_in_windows(transcribe: Callable[..., Any], audio: Any, options: 
     # Nothing is decoded yet: the segments are lazy.
     if hasattr(segments, "close"):
         segments.close()
-    segments, forced = transcribe(audio, **{**options, "language": info.language, "chunk_length": window})
+    segments, forced = transcribe(audio, **{**options, "language": info.language, **_window_options(window)})
     return segments, dataclasses.replace(
         forced, language_probability=info.language_probability, all_language_probs=info.all_language_probs)
 

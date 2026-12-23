@@ -41,6 +41,8 @@ def model(monkeypatch):
 def test_the_window_follows_the_given_language(model, language, window):
     model.transcribe("a.wav", language=language)
     assert [call["chunk_length"] for call in model.calls] == [window]
+    # The previous text as a prompt makes a short window skip speech.
+    assert model.calls[0].get("condition_on_previous_text") is (False if window else None)
 
 
 def test_the_window_follows_the_detected_language(model):
@@ -49,6 +51,7 @@ def test_the_window_follows_the_detected_language(model):
     assert (info.language, info.language_probability, info.all_language_probs) == ("te", 0.7, "probs")
     assert [(c["language"], c.get("chunk_length"), c["beam_size"]) for c in model.calls] == [
         (None, None, 3), ("te", 8, 3)]
+    assert [c.get("condition_on_previous_text") for c in model.calls] == [None, False]
     assert len(list(segments)) == 1
 
 
