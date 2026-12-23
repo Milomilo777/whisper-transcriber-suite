@@ -356,7 +356,7 @@ def test_an_emoji_is_deleted_and_passed_as_a_whole(root, monkeypatch, before) ->
     after = f"1.{before + rt._tk_length('🙂')}"
     box.mark_set("insert", f"1.{before}")
     root.update()
-    box.event_generate("<<NextChar>>")
+    box.event_generate("<Left>")  # on, in a right-to-left line
     root.update()
     assert box.index("insert") == after
     box.event_generate("<BackSpace>")
@@ -374,11 +374,12 @@ def test_an_emoji_is_deleted_and_passed_as_a_whole(root, monkeypatch, before) ->
 def test_select_all_of_the_menu_leaves_the_view_where_it_is(root, monkeypatch) -> None:
     dialog = _editor(root, monkeypatch, " ".join(PERSIAN) * 6)
     dialog.text.mark_set("insert", "1.4")
+    dialog.view.follow()
     root.update()
     assert dialog.view.yview()[0] == 0.0 and dialog.view.yview()[1] < 1.0
     dialog.view.event_generate("<<SelectAll>>")
-    dialog.text.mark_set("insert", "1.4")
     root.update()
+    assert dialog.text.index("insert") == "1.4"
     assert dialog.view.yview()[0] == 0.0 and _shows_all(dialog.view)
     dialog.cancel()
 
@@ -426,6 +427,7 @@ def test_on_a_mac_the_menu_opens_with_its_two_clicks(root, monkeypatch, name) ->
     assert opened.pop() is box
     dialog = _editor(root, monkeypatch, MIXED)
     dialog.text.mark_set("insert", "1.4")
+    dialog.view.follow()
     root.update()
     dialog.view.event_generate(name, x=60, y=12)
     root.update()
