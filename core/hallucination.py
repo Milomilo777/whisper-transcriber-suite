@@ -27,6 +27,8 @@ import math
 import re
 from typing import Any, Iterable
 
+from .loop_guard import repeat_words
+
 logger = logging.getLogger(__name__)
 
 
@@ -109,9 +111,6 @@ def detect_boh(text: str) -> bool:
     return _normalize(text) in _BOH_NORMALIZED
 
 
-_TOKEN_RE = re.compile(r"\b\w+\b", re.UNICODE)
-
-
 def detect_repetition(text: str, *, min_repeats: int = 3) -> bool:
     """True when one token or short n-gram repeats ``min_repeats`` times in a row.
 
@@ -121,7 +120,8 @@ def detect_repetition(text: str, *, min_repeats: int = 3) -> bool:
     """
     if not text or min_repeats < 2:
         return False
-    tokens = _TOKEN_RE.findall(text.lower())
+    # Words keep their vowel signs: \w cuts Indic words at every mark, into "repeats".
+    tokens = list(repeat_words(text))
     if len(tokens) < min_repeats:
         return False
 
