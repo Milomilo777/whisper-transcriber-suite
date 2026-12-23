@@ -1011,6 +1011,7 @@ server_webhook_secret  ""       secret sent as a header on every webhook POST (e
 server_webhook_header_name  "X-Whisper-Webhook-Secret"  name of that header
 server_allowed_private_networks  []  local networks link jobs may use (CIDRs)
 server_nat64_prefixes  []  NAT64/DNS64 translator prefixes of this network (IPv6 CIDRs)
+server_more_options_open  false  Phone access tab: More options was left open
 ```
 
 `server_allowed_private_networks` is a list of CIDR strings, for example
