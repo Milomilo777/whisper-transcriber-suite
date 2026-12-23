@@ -34,6 +34,7 @@ class _FakeApp:
 class _Task:
     def __init__(self):
         self.status = "running"
+        self.file_path = "talk.mp3"
 
 
 def test_watchdog_restarts_stale_worker_and_leaves_fresh_one(monkeypatch):

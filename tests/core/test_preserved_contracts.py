@@ -33,7 +33,7 @@ class _Handler(httpd.JobRequestHandler):
         self.service = SimpleNamespace(token=token, auth_throttle=throttle,
             navigation_auth_throttle=navigation,
             session_key=b"k" * 32, ssl_context=None, manager=SimpleNamespace(),
-            max_upload_bytes=1024)
+            max_upload_bytes=1024, hold_as_pending=lambda _address, _connection: True)
 
     @property
     def _srv(self):
