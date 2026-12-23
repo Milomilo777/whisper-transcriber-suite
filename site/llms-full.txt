@@ -690,7 +690,7 @@ audio, median over the eight languages):
 | One hour of audio takes about | 6 min | 11 min | 28 min | 1 h 16 min | 1 h 25 min | 2 h 15 min |
 
 Your own computer will differ. The queue shows the real speed of every faster-whisper job as it runs, for example
-`about 4.8x, 6 min left`, and the result card says how long it took (for example *42 min of audio transcribed
+`about 4.8x, 6 min left`, and **Show details** says how long it took (for example *42 min of audio transcribed
 in 3 min 40 s (11.5x) with small on CPU*). An **NVIDIA GPU** makes transcription about 10 to 20 times faster
 than the CPU ([docs/INSTALL.md](https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/INSTALL.md); how the speed is measured: [docs/SPEED_METER.md](https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/SPEED_METER.md)).
 

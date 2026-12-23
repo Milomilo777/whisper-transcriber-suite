@@ -34,6 +34,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - Transcribe shows the running job and its result in place. The Queue shows one readable status per job and only the buttons that apply. A cancelled job can be resumed, and running a job again replaces its old row.
 - A status line replaces the log; **Show details** opens it. Help signs open by click and keyboard.
 - A transcript opens as running text (**Reading view**) and remembers your choice. The last result is shown again after a restart.
+- Problems show as a short line and no longer open the log by themselves.
 - Quick start asks two questions and leads to your first file.
 - **Check privacy** says in plain words whether recordings leave your computer.
 - **Best** picks Large v3 Turbo on computers without a suitable GPU.
@@ -73,7 +74,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - Joined recordings and late audio in .ts files keep all speech and the right times with noise removal, vocal separation, time ranges and the other engines.
 - Resuming after Cancel no longer applies your corrections twice. A job that fails after recognition names the file with its text.
 - Time ranges work in files whose announced length is wrong, and a finished range is kept if a later step fails.
-- A cancelled transcription that hangs no longer blocks the queue. **Cancel** acts on the job it stands beside, and cancelling a re-run that has not started brings back the row that can be resumed.
+- A cancelled transcription that hangs no longer blocks the queue. **Cancel** acts on the job it stands beside, **Resume** then stands in its place on the Transcribe tab, and cancelling a re-run that has not started brings back the row that can be resumed.
 - Only real problems are shown as problems, no longer the words of a recording that contains "error".
 - Damaged model files are repaired one by one, and model downloads work behind more proxies.
 - Transcripts, burned-in subtitles and resuming work on USB sticks (FAT32 and exFAT). A full disk, a too-long name or a virus scan no longer loses a finished file.
@@ -112,6 +113,10 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - Web access accepts a password in any script, and its page no longer locks you out while you type; a wrong password counts once. A slow or silent computer on the network can no longer keep others out.
 - A settings file saved as UTF-16 is read. Number fields accept Persian and Arabic digits, and a value that cannot be read is no longer replaced silently.
 - tiny-ava reads "$5M", "3x", "10 am" and "21st" as words.
+- Dialogs have a dark title bar at once on Windows 10 in the dark theme.
+- A kept Live recording is saved beside your downloads, and the app says where. Live remembers its language.
+- Phone access settings are grey while it runs, because they are read at the start.
+- Addresses in Persian, Arabic, Hebrew and Urdu sentences keep their order.
 - Precision touchpads and high-resolution mice scroll evenly.
 - On macOS, a failed reinstall of an optional package keeps the working one.
 - Fixed a rare crash when window objects were cleaned up on a background thread.
