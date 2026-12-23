@@ -2740,8 +2740,6 @@ class App(tk.Tk):
 
 
     def _open_recent(self, path: str) -> None:
-        if not os.path.isfile(path):
-            messagebox.showwarning(
         """Open the newest saved transcript of the recording ``path``; without one, put the
         recording back in the box to be transcribed."""
         history = getattr(self, "history", None)
@@ -2757,6 +2755,8 @@ class App(tk.Tk):
                 self.open_transcript_viewer_for(
                     path, json_path, language, allow_guess=False, output_paths=run["output_paths"])
                 return
+        if not os.path.isfile(path):
+            messagebox.showwarning(
                 _("File missing"),
                 _("That file is no longer at:\n{path}", path=path),
                 parent=self,
@@ -4488,12 +4488,12 @@ class App(tk.Tk):
         language = self._selected_transcribe_language()
         slug = str(self.app_config.get("whisper_model") or DEFAULT_MODEL_SLUG).strip()
         uses_model = self._engine_uses_whisper_model()
+        from core import language_models as _lm
         if uses_model and self.__dict__.get("_accuracy_checking"):
             return  # the row keeps the picked level until the GPU answer comes
         computer = self._this_computer()
         translate = bool(self.app_config.get("translate_to_english"))
         choice = self.__dict__.get("_accuracy_choice")
-        from core import language_models as _lm
         picked = self.__dict__.get("_accuracy_picked_level")
         if uses_model and language_changed and picked is not None and not self._transcribing_now():
             wanted = _acc.model_for_level(language, picked, computer, translate=translate)
@@ -4794,12 +4794,12 @@ class App(tk.Tk):
         if row is None or var is None or button is None:
             return
         from core import language_models as lm
+        from core.language_model_fetch import missing_download_gb
         widgets = [(row, var, button)]
         alternative = _inst_attr(self, "language_model_alternative")
         if alternative:
             widgets.append(alternative)
         anchor = _inst_attr(self, "language_model_anchor")
-        from core.language_model_fetch import missing_download_gb
         actions = lm.suggestions(self.app_config, self._language_for_model_offer())
         self._language_model_actions = actions
         dismiss_buttons = _inst_attr(self, "language_model_dismiss_buttons") or []
@@ -9084,17 +9084,17 @@ class App(tk.Tk):
                     task.file_path, jp, task_transcript_language(task)
                 ),
             ).pack(side="left", padx=(8, 0))
-        # Windows only: open the best subtitle file in Subtitle Edit
-        # (waveform editor) for fine timing work.
-        subtitle_output = None if no_speech else subtitle_edit.pick_subtitle_file(existing)
-        if subtitle_output is not None and not distribution.is_store_build() and subtitle_edit.is_supported():
-            ttk.Button(
         from core.media_types import VIDEO_EXTENSIONS
         if (not no_speech and os.path.splitext(task.file_path)[1].lower() in VIDEO_EXTENSIONS
                 and task_srt_output(task) is not None):
             ttk.Button(
                 button_row, text=_("Make subtitled video"), command=lambda: self._burn_subs_for(task),
             ).pack(side="left", padx=(8, 0))
+        # Windows only: open the best subtitle file in Subtitle Edit
+        # (waveform editor) for fine timing work.
+        subtitle_output = None if no_speech else subtitle_edit.pick_subtitle_file(existing)
+        if subtitle_output is not None and not distribution.is_store_build() and subtitle_edit.is_supported():
+            ttk.Button(
                 button_row, text=translate(subtitle_edit_ui.BUTTON_TEXT),
                 command=lambda outputs=list(existing): open_result_subtitle(
                     self, self.app_config, outputs
