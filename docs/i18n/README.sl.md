@@ -149,7 +149,7 @@ Priloženi FFmpeg je različica GPL. Njegova pripadajoča izvorna koda je prilo�
 
 ffmpeg in yt-dlp sta vključena v paket. Ob prvem zagonu okno za hiter začetek izbere
 govorni model za vaš jezik: Fast (Majhen, približno 500 MB) ali Best
-quality (do približno 3 GB); prenese se enkrat, ob prvi uporabi. Predvidite 8 GB
+(do približno 3 GB); prenese se enkrat, ob prvi uporabi. Predvidite 8 GB
 RAM-a; na procesorju (CPU) veliki modeli potrebujejo približno 1,5 do 2,5-krat toliko časa, kot traja
 sam zvočni posnetek, majhni modeli pa približno polovico tega časa, NVIDIA GPU je veliko hitrejši. Različice za Windows niso digitalno podpisane, različice za Mac pa niso
 notarizirane, zato SmartScreen in Gatekeeper ob prvem zagonu opozorita;

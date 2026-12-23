@@ -150,7 +150,7 @@ mga file na `WhisperTranscriberSuite-vX.Y.Z-source-ffmpeg-*`; ang mga eksaktong 
 
 Ang ffmpeg at yt-dlp ay nakapaloob na. Sa unang paglunsad, pipiliin ng quick start window
 ang speech model para sa iyong wika: Fast (Small, nasa 500 MB) o Best
-quality (hanggang humigit-kumulang 3 GB); ida-download ito nang minsan, sa unang paggamit. Maglaan ng 8 GB
+(hanggang humigit-kumulang 3 GB); ida-download ito nang minsan, sa unang paggamit. Maglaan ng 8 GB
 ng RAM; sa CPU, inaabot ang mga Large na modelo ng tinatayang 1.5–2.5 na beses ng kabuuang haba ng
 audio, samantalang ang mga Small na modelo ay umaabot lamang ng kalahati nito, mas mabilis nang malaki ang NVIDIA GPU. Ang mga build para sa Windows ay walang code-sign at ang mga build sa Mac ay hindi
 notarized, kaya magbibigay ng babala ang SmartScreen at Gatekeeper sa unang paglunsad;

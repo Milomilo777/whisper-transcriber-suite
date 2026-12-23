@@ -151,7 +151,7 @@ file `WhisperTranscriberSuite-vX.Y.Z-source-ffmpeg-*`; i link esatti si trovano 
 
 ffmpeg e yt-dlp sono inclusi. Al primo avvio, una finestra di configurazione rapida ti fa scegliere
 il modello vocale per la tua lingua: Fast (Small, circa 500 MB) o Best
-quality (fino a circa 3 GB); si scarica una sola volta, al primo utilizzo. Sono consigliati 8 GB
+(fino a circa 3 GB); si scarica una sola volta, al primo utilizzo. Sono consigliati 8 GB
 di RAM; su una CPU i modelli Large impiegano circa 1.5–2.5 volte la durata
 dell'audio e i modelli Small circa la metà; una GPU NVIDIA è molto più veloce. Le build per Windows non sono firmate digitalmente e le build per Mac non sono
 autenticate, per cui SmartScreen e Gatekeeper mostreranno un avviso al primo avvio;

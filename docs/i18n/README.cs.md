@@ -151,7 +151,7 @@ soubory `WhisperTranscriberSuite-vX.Y.Z-source-ffmpeg-*`; přesné odkazy jsou v
 
 ffmpeg a yt-dlp jsou součástí balení. Při prvním spuštění okno pro rychlý start vybere
 řečový model pro váš jazyk: Rychlý (Small, asi 500 MB) nebo Nejlepší
-kvalita (Best quality, až asi 3 GB); stáhne se pouze jednou, při prvním použití. Počítejte s 8 GB
+kvalita (Best, až asi 3 GB); stáhne se pouze jednou, při prvním použití. Počítejte s 8 GB
 paměti RAM; na procesoru (CPU) trvají modely Large asi 1,5–2,5násobek délky
 zvuku a Small asi polovinu, grafická karta (GPU) NVIDIA je mnohem rychlejší. Sestavení pro Windows nejsou digitálně podepsaná a pro Mac nejsou
 notarizovaná, takže SmartScreen a Gatekeeper při prvním spuštění zobrazí varování;

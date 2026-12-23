@@ -150,7 +150,7 @@ Wbudowany pakiet FFmpeg to kompilacja na licencji GPL. Odpowiedni kod źródłow
 
 ffmpeg i yt-dlp są wbudowane. Przy pierwszym uruchomieniu, okno szybkiego startu (quick start) wybiera
 model mowy dla Twojego języka: Szybki (Small, około 500 MB) lub Najwyższa
-jakość (Best quality, do około 3 GB); model pobiera się raz, przy pierwszym użyciu. Zaplanuj 8 GB
+jakość (Best, do około 3 GB); model pobiera się raz, przy pierwszym użyciu. Zaplanuj 8 GB
 pamięci RAM; na procesorze (CPU) modele Large potrzebują czasu wynoszącego około 1,5–2,5-krotności długości
 nagrania audio, a Small o połowę mniej; układy graficzne (GPU) NVIDIA są znacznie szybsze. Kompilacje dla Windows nie są podpisane cyfrowo (code-signed), a te dla Maca nie są
 notaryzowane (notarized), dlatego SmartScreen i Gatekeeper wyświetlają ostrzeżenie przy pierwszym uruchomieniu;

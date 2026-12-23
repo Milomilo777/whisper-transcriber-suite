@@ -153,7 +153,7 @@ Das mitgelieferte FFmpeg ist ein GPL-Build. Der dazugehörige Quellcode ist an j
 
 ffmpeg und yt-dlp sind enthalten. Beim ersten Start wählen Sie in einem Schnellstart-Fenster
 das Sprachmodell für Ihre Sprache: Fast (Small, ca. 500 MB) oder Best
-quality (bis zu ca. 3 GB); es wird einmalig bei der ersten Nutzung heruntergeladen. Planen Sie 8 GB
+(bis zu ca. 3 GB); es wird einmalig bei der ersten Nutzung heruntergeladen. Planen Sie 8 GB
 RAM ein; auf einer CPU benötigen die Large-Modelle etwa die 1.5- bis 2.5-fache Dauer der
 Audiodatei, Small etwa die Hälfte. Eine NVIDIA-GPU ist deutlich schneller. Die Windows-Builds sind nicht signiert und die Mac-Builds nicht
 notarisiert, weshalb SmartScreen und Gatekeeper beim ersten Start warnen;

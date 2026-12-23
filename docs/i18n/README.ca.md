@@ -151,7 +151,7 @@ fitxers `WhisperTranscriberSuite-vX.Y.Z-source-ffmpeg-*`; els enllaços exactes 
 
 ffmpeg i yt-dlp ja venen inclosos. A la primera execució, una finestra d'inici ràpid et fa triar
 el model de veu per al teu idioma: Fast (Petit, uns 500 MB) o Best
-quality (fins a uns 3 GB); es descarrega un sol cop, al primer ús. Pensa a tenir 8 GB
+(fins a uns 3 GB); es descarrega un sol cop, al primer ús. Pensa a tenir 8 GB
 de RAM; en una CPU els models grans (Large) tarden entre 1,5 i 2,5 vegades la durada
 de l'àudio i els petits (Small) aproximadament la meitat; una GPU NVIDIA és molt més ràpida. Les compilacions per a Windows no estan signades i les de Mac no estan
 notaritzades, per la qual cosa SmartScreen i Gatekeeper mostraran un avís a la primera execució;
