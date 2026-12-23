@@ -1791,6 +1791,8 @@ def _stop(app: Any) -> None:
     startup = getattr(app, "_live_startup", None)
     if startup is not None:
         startup.cancel.set()
+#: How long closing the app waits for a recording that is still being copied.
+_COPY_AT_EXIT_S = 30.0
     if session is None and startup is not None and startup.session is not None:
         # Capture is already running. Claim it now, even if the queued
         # notification is delayed or lost. Both later callbacks become stale.
@@ -1995,7 +1997,7 @@ def _release_one(app: Any, session: Any, *, discard: bool = False) -> bool:
     session.transcript_saved = True
     kept = _finish_recording(session, bool(getattr(session, "keep_recording", False)))
     if kept:
-        app.log(f"Live: the session audio was kept at {kept}{_incomplete_note(session)}")
+        _deliver_recording(app, session, kept)
     return True
 
 
@@ -2010,6 +2012,59 @@ def _release_saved(app: Any) -> None:
         if mark > saved or not _release_one(app, session):
             still.append((session, mark))
     app._live_held = still
+def _output_folder(app: Any) -> str:
+    """Where a recording goes: the folder downloads are saved to. Not a watched folder, which would
+    transcribe (or upload) it by itself."""
+    from app.dialogs.quick_start import default_output_folder
+    from core.config import user_data_dir
+    from core.watcher import _is_inside
+
+    folder = default_output_folder(app.app_config)
+    watched = str(app.app_config.get("watched_folder") or "").strip()
+    if not os.path.isdir(folder) or (watched and _is_inside(watched, os.path.join(folder, "recording.wav"))):
+        return str(user_data_dir() / "live-recordings")
+    return folder
+
+
+def _deliver_recording(app: Any, session: Any, kept: str, *, now: bool = False) -> None:
+    """Copy the recording the person keeps out of the cache and say where it is. ``now``: at exit."""
+    note = _incomplete_note(session)
+    deliver = getattr(session, "deliver_recording", None)
+    if not callable(deliver) or not getattr(session, "keep_recording", False):
+        # Nobody asked for it: the audio stays with the session, because some words are missing.
+        app.log(f"Live: the session audio was kept at {kept}{note}")
+        return
+    folder = _output_folder(app)
+
+    def tell(paths: list[str]) -> None:
+        for path in paths:
+            app.log(for_person(_("Saved {name}", name=path),
+                               detail=f"Live: the session audio was kept at {path}{note}"))
+
+    def work() -> None:
+        try:
+            paths = list(session.deliver_recording(folder, wait=not now))
+        except Exception:  # noqa: BLE001 - whatever fails, the recording still is where it was made
+            logger.exception("Could not copy the live recording to %s", folder)
+            paths = [kept]
+        if now:
+            tell(paths or [kept])
+        elif paths:
+            app.post_to_main(lambda: tell(paths))
+
+    if now:
+        work()
+        return
+    thread = threading.Thread(target=work, name="live-keep", daemon=True)
+    try:
+        thread.start()
+    except RuntimeError:
+        logger.exception("Could not start the thread that copies the live recording")
+        tell([kept])
+        return
+    app._live_deliveries = [t for t in getattr(app, "_live_deliveries", None) or [] if t.is_alive()] + [thread]
+
+
 
 
 def _release_all(app: Any, *, discard: bool = True) -> None:
@@ -2041,7 +2096,7 @@ def _stopped(app: Any, kept: str = "") -> None:
     app.live_status_var.set(_("Stopped: {reason}", reason=reason) if reason else _("Stopped."))
     app.log("Live transcription stopped.")
     if kept:
-        app.log(f"Live: the session audio was kept at {kept}{_incomplete_note(session)}")
+        _deliver_recording(app, session, kept)
     try:
         viz = getattr(app, "live_visualizer", None)
         if viz is not None:
@@ -2137,7 +2192,7 @@ def stop_live_session(app: Any) -> None:
                 if forced:
                     app.log(f"The transcript could not be saved; the session audio was kept at {kept}")
                 else:
-                    app.log(f"Live: the session audio was kept at {kept}{_incomplete_note(session)}")
+                    _deliver_recording(app, session, kept, now=True)
             except Exception:  # noqa: BLE001 - the window may already be going away
                 logger.debug("Could not log the kept recording", exc_info=True)
     app.live_session = None
@@ -2151,6 +2206,8 @@ def stop_live_session(app: Any) -> None:
 
 
 # --------------------------------------------------------------- polling
+    for thread in getattr(app, "_live_deliveries", None) or []:
+        thread.join(timeout=_COPY_AT_EXIT_S)  # the original stays in the cache if that is too short
 
 
 def _schedule_poll(app: Any) -> None:

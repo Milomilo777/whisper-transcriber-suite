@@ -352,6 +352,9 @@ class DualSession(live.LiveSession):
             self._wake.set()
         return self.recording_path
 
+    def _recording_files(self) -> dict[str, str]:
+        return {self.recording_path: "-mic", self.computer_path: "-loopback"}
+
     def _finish_owned(self) -> str:
         self.keep_recording = True
         for track in self._tracks:

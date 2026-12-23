@@ -1,0 +1,151 @@
+"""A Live recording the person keeps goes beside their other files and is told on the status line.
+The session folder is in the cache, which anybody may empty."""
+from __future__ import annotations
+
+import os
+import threading
+import wave
+from pathlib import Path
+from types import SimpleNamespace
+
+import pytest
+
+from app.domain.log_line import to_person
+from app.widgets import live_tab
+from core import live, recording_recovery as recovery
+from core.live_dual import DualSession
+from tests.timing import HANG_TIMEOUT
+
+PCM = b"\x12\x34" * 16000
+
+
+@pytest.fixture
+def session(tmp_path, monkeypatch):
+    monkeypatch.setattr(live._rec, "Recorder", lambda **kw: SimpleNamespace(
+        start=lambda: live.write_wav(kw["output_path"], PCM, 16000),
+        is_running=lambda: False, stop=lambda: None, last_error=None))
+    made = live.LiveSession(lambda _: "", str(tmp_path / "live" / "20261223-101112-abcdef01"), keep_recording=True)
+    made.start()
+    made.stop()
+    return made
+
+
+def _app(folder: Path, **config):
+    posted: list = []
+    app = SimpleNamespace(app_config={"download_folder": str(folder), **config}, lines=[], posted=posted,
+                          post_to_main=posted.append)
+    app.log = app.lines.append
+    return app
+
+
+def _keep(app, session, **kw) -> list[str]:
+    """What the status line is told."""
+    live_tab._deliver_recording(app, session, live_tab._finish_recording(session, True), **kw)
+    for thread in getattr(app, "_live_deliveries", []):
+        thread.join(HANG_TIMEOUT)
+    for callback in app.posted:
+        callback()
+    app.posted.clear()
+    return [told[0] for line in app.lines if (told := to_person(line)) is not None and told[1] == "info"]
+
+
+def test_the_kept_recording_leaves_the_cache_and_is_told(session, tmp_path):
+    out = tmp_path / "Downloads"
+    out.mkdir()
+    app = _app(out)
+    told = _keep(app, session)
+    saved = out / "live-recording-20261223-101112.wav"
+    assert told == [f"Saved {saved}"]
+    with wave.open(str(saved), "rb") as wav:
+        assert wav.readframes(wav.getnframes()) == PCM
+    assert not Path(session.work_dir).exists()
+
+
+@pytest.mark.parametrize("words_first", [True, False])
+def test_the_original_stays_until_the_words_are_saved(session, tmp_path, words_first):
+    out = tmp_path / "out"
+    out.mkdir()
+    app = _app(out)
+    session._text_events = session._delivered_text_events = 1
+    session._journal("words")
+    if words_first:
+        session.transcript_saved = True
+        assert len(_keep(app, session)) == 1
+    else:
+        assert len(_keep(app, session)) == 1
+        assert Path(session.recording_path).exists()  # with its journal: found after a crash
+        session.transcript_saved = True
+        assert live_tab._release_one(app, session)
+        for thread in app._live_deliveries:
+            thread.join(HANG_TIMEOUT)
+    assert not Path(session.work_dir).exists()
+    assert len(list(out.iterdir())) == 1 and len(app.lines) == 1
+
+
+def test_a_copy_that_fails_leaves_the_recording_where_it_is(session, tmp_path, monkeypatch):
+    out = tmp_path / "out"
+    out.mkdir()
+
+    def full(*_a):
+        raise OSError("No space left on device")
+
+    monkeypatch.setattr(recovery, "copy_wav", full)
+    assert _keep(_app(out), session) == [f"Saved {session.recording_path}"]
+    assert Path(session.recording_path).exists() and not list(out.iterdir())
+
+
+def test_an_existing_file_is_never_replaced(session, tmp_path):
+    out = tmp_path / "out"
+    out.mkdir()
+    mine = out / "live-recording-20261223-101112.wav"
+    mine.write_bytes(b"mine")
+    assert _keep(_app(out), session) == [f"Saved {out / 'live-recording-20261223-101112 (1).wav'}"]
+    assert mine.read_bytes() == b"mine"
+
+
+def test_a_running_capture_is_copied_only_after_it_ended(session, tmp_path, monkeypatch):
+    out = tmp_path / "out"
+    alive = [True]
+    monkeypatch.setattr(session, "_threads_alive", lambda: alive[0])
+    monkeypatch.setattr(live.time, "sleep", lambda _s: alive.__setitem__(0, False))
+    assert session.deliver_recording(str(out), wait=False) == []
+    assert not out.exists()
+    assert len(session.deliver_recording(str(out))) == 1
+
+
+def test_at_exit_it_is_copied_before_the_app_ends(session, tmp_path):
+    app = _app(tmp_path)
+    live_tab._deliver_recording(app, session, live_tab._finish_recording(session, True), now=True)
+    assert (tmp_path / "live-recording-20261223-101112.wav").exists()
+    assert threading.current_thread() is threading.main_thread() and not app.posted and len(app.lines) == 1
+
+
+def test_audio_nobody_asked_for_stays_with_its_session(session, tmp_path):
+    session._quiet.found = True  # too quiet to transcribe: kept because the text misses it
+    app = _app(tmp_path / "out")
+    kept = live_tab._finish_recording(session, False)
+    assert kept == session.recording_path
+    live_tab._deliver_recording(app, session, kept)
+    assert Path(kept).exists() and [to_person(line) for line in app.lines] == [None]
+
+
+def test_a_watched_or_missing_folder_is_not_used(tmp_path):
+    from core.config import user_data_dir
+
+    own = str(user_data_dir() / "live-recordings")
+    out = tmp_path / "out"
+    assert live_tab._output_folder(_app(out)) == own  # the drive is gone
+    out.mkdir()
+    assert live_tab._output_folder(_app(out)) == str(out)
+    assert live_tab._output_folder(_app(out, watched_folder=str(out))) == own
+
+
+def test_both_sides_of_a_two_source_session(tmp_path):
+    folder = tmp_path / "live" / "20261223-101112-abcdef01"
+    folder.mkdir(parents=True)
+    session = DualSession(lambda _: "", str(folder))
+    session.recording_path = live.write_wav(str(folder / recovery.LIVE_AUDIO), PCM, 16000)
+    session.computer_path = live.write_wav(str(folder / recovery.COMPUTER_AUDIO), PCM[:8000], 48000)
+    names = [os.path.basename(p) for p in session.deliver_recording(str(tmp_path / "out"))]
+    assert names == ["live-recording-20261223-101112-mic.wav", "live-recording-20261223-101112-loopback.wav"]
+    assert not folder.exists()

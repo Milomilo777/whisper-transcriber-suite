@@ -16,6 +16,7 @@ def test_stop_thread_failure_does_not_leave_capture_running(tmp_path, monkeypatc
     session.recording_path = take
     posted = []
     app = SimpleNamespace(
+        app_config={"download_folder": str(tmp_path)},
         live_session=session, live_transcriber=Mock(), live_stop_btn=Mock(),
         live_status_var=Mock(), live_keep_var=SimpleNamespace(get=lambda: True),
         live_lines=[], post_to_main=posted.append, log=Mock(), after=Mock(),
