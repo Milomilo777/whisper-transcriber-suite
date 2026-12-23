@@ -957,21 +957,38 @@ class LiveSession:
             if not re.fullmatch(r"\d{8}-\d{6}", stamp):
                 stamp = time.strftime("%Y%m%d-%H%M%S")
             new = []
-            for path, name in self._recording_files(f"live-recording-{stamp}").items():
-                audio = path.endswith(".wav")
-                if path in self._delivered or not os.path.isfile(path):
-                    continue
-                if os.path.getsize(path) <= 44 if audio else not self._delivered:
-                    continue  # a bare header without sound, or what belongs to none
-                wanted = Path(folder) / name
-                wanted.parent.mkdir(parents=True, exist_ok=True)
-                target, info = _recovery.copy_out(Path(path), wanted)
-                self._delivered[path] = info, str(target), os.stat(target)
-                if audio:
-                    new.append(str(target))
+            marked = self._mark_while_copying()
+            try:
+                for path, name in self._recording_files(f"live-recording-{stamp}").items():
+                    audio = path.endswith(".wav")
+                    if path in self._delivered or not os.path.isfile(path):
+                        continue
+                    if os.path.getsize(path) <= 44 if audio else not self._delivered:
+                        continue  # a bare header without sound, or what belongs to none
+                    wanted = Path(folder) / name
+                    wanted.parent.mkdir(parents=True, exist_ok=True)
+                    target, info = _recovery.copy_out(Path(path), wanted)
+                    self._delivered[path] = info, str(target), os.stat(target)
+                    if audio:
+                        new.append(str(target))
+            except BaseException:
+                if marked is not None:
+                    marked.release()  # offered again as an interrupted recording
+                raise
+            if marked is not None:
+                marked.finish()
         with self._artifact_lock:
             self._retire_delivered()
         return new
+
+    def _mark_while_copying(self) -> _recovery.CaptureLease | None:
+        if self._lease is not None or not self.recording_path or self.recording_path in self._delivered:
+            return None  # still marked by the capture, or safe
+        try:
+            return _recovery.CaptureLease.again(Path(self.recording_path), dual=self.mode == "dual")
+        except OSError as error:
+            logger.warning("Could not mark the recording that is copied: %s", error)
+            return None
 
     def _copy_intact(self, path: str) -> bool:
         """Whether the copy of ``path`` is still as it was made. The person may have cut or emptied it.

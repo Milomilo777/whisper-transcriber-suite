@@ -108,6 +108,32 @@ class CaptureLease:
             raise
         self._stream = stream
 
+    @classmethod
+    def again(cls, audio: Path, *, dual: bool = False) -> CaptureLease:
+        """Mark a finished take that is being copied out: a copy that fails or is cut off by the end
+        of the program leaves it to be found, like an interrupted capture."""
+        lease = cls.__new__(cls)
+        lease.path = audio.with_name(MARKER)
+        lease.audio_stamp = _info(audio)
+        lease.computer_stamp = None
+        marker = f"{audio.name}\n{lease.audio_stamp.st_ino}"
+        if dual:
+            try:
+                lease.computer_stamp = _info(audio.with_name(COMPUTER_AUDIO))
+            except FileNotFoundError:
+                pass
+            other = lease.computer_stamp.st_ino if lease.computer_stamp else 0
+            marker = f"dual\n{lease.audio_stamp.st_ino}\n{other}"
+        lease._stream = lease.path.open("x+b")
+        try:
+            _lock(lease._stream)
+            lease._stream.write(marker.encode("ascii"))
+            _flush_to_disk(lease._stream)
+        except BaseException:
+            lease._stream.close()
+            raise
+        return lease
+
     def release(self) -> None:
         """Leave an interrupted capture discoverable once all writers exit."""
         self._stream.close()

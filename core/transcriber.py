@@ -5832,7 +5832,7 @@ def resume_transcription(
             # An earlier version left the gaps out of its times.
             _keep_checkpoint_aside(task, "the saved times leave out gaps in the audio", log_cb)
             log("WARN: Resume: the saved times leave out gaps in the audio; the saved text is kept aside "
-                "and a fresh run starts.", log_cb)
+                "and the job cannot go on from there.", log_cb)
             return False
         if task._audio_delay and not saved_delay:
             _move_to_media_timeline(data, task._audio_delay)

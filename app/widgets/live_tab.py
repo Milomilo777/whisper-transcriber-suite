@@ -38,7 +38,7 @@ from app.dialogs import viewer_exports
 from app.dialogs.mac_permission import show_mic_notice
 from app.domain.log_line import for_details, for_person
 from app.dpi import scaled
-from app.i18n import N_, _, ngettext, pgettext, plain, translate
+from app.i18n import N_, _, display, ngettext, pgettext, plain, translate
 from app.model_text import localize_size_text
 from app.theme import script_fonts, tokens
 from app.widgets.caption_window import CaptionWindow
@@ -678,11 +678,11 @@ class _InterruptedRecordings:
                 logger.exception("Could not scan for interrupted recordings")
                 errors.append(OSError(str(error)))
 
-            def display() -> None:
+            def show_found() -> None:
                 self._show(found, str(errors[0]) if errors else "")
                 _report_leftover_sessions(self.app, legacy)
 
-            return display
+            return show_found
 
         self._background(scan)
 
@@ -2043,14 +2043,26 @@ def _deliver_recording(app: Any, session: Any, kept: str, *, now: bool = False) 
             app.log(for_person(_("Saved {name}", name=path),
                                detail=f"Live: the session audio was kept at {path}{note}"))
 
+    def failed() -> None:
+        """The recording still is where it was made, and is offered under Interrupted recordings."""
+        app.log(for_person(display(_("Could not save the file") + f": {kept}"), problem=True,
+                           detail=f"Live: could not copy the session audio to {folder}; "
+                                  f"it was kept at {kept}{note}"))
+
     def work() -> None:
         try:
             paths = list(session.deliver_recording(folder, wait=not now))
-        except Exception:  # noqa: BLE001 - whatever fails, the recording still is where it was made
+        except Exception:  # noqa: BLE001 - whatever fails, the recording is not lost
             logger.exception("Could not copy the live recording to %s", folder)
-            paths = [kept]
-        if now:
-            tell(paths or [kept])
+            if now:
+                failed()
+            else:
+                app.post_to_main(failed)
+            return
+        if now and not paths:
+            failed()  # the capture has not ended
+        elif now:
+            tell(paths)
         elif paths:
             app.post_to_main(lambda: tell(paths))
 
@@ -2062,7 +2074,7 @@ def _deliver_recording(app: Any, session: Any, kept: str, *, now: bool = False) 
         thread.start()
     except RuntimeError:
         logger.exception("Could not start the thread that copies the live recording")
-        tell([kept])
+        failed()
         return
     app._live_deliveries = [t for t in getattr(app, "_live_deliveries", None) or [] if t.is_alive()] + [thread]
 

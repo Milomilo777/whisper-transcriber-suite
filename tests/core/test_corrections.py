@@ -88,6 +88,19 @@ def test_a_setting_that_is_not_text_means_no_rules(value):
     assert corrections.parse(value) == (corrections.Rules(), [])
 
 
+def test_taking_a_rule_back_does_not_swap_two_names():
+    text = corrections.add_rule("Ann = Anne", "Smith", "Smyth")
+    text = corrections.add_rule(text, "Smyth", "Smith")
+    assert text == "Ann = Anne\nSmyth = Smith"
+    assert corrections.correct_text("Smith met Smyth", corrections.parse(text).rules)[0] == "Smith met Smith"
+
+
+def test_a_letter_is_not_the_name_of_a_language():
+    rules = corrections.parse("C = C++\nF = f").rules
+    text, count = corrections.correct_text("I write C#, C++, F# and C code.", rules)
+    assert (text, count) == ("I write C#, C++, F# and C++ code.", 1)
+
+
 def test_add_rule_keeps_the_other_lines_and_replaces_the_same_word():
     text = "Jon = Jack\nstray line\nAnn = Anne"
     assert corrections.add_rule(text, " Jon ", "John") == "stray line\nAnn = Anne\nJon = John"

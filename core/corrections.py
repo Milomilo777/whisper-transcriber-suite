@@ -126,6 +126,8 @@ def _continues(units: tuple[str, ...], edge: int, step: int) -> bool:
     near = edge + step
     if not 0 <= near < len(units):
         return False
+    if step > 0 and units[near] in "#+":
+        return True  # "C#" and "C++" are not the word "C"
     if _joined(units[edge], units[near]):
         return True
     beyond = near + step
@@ -235,14 +237,19 @@ def parse(text: object) -> Parsed:
 def add_rule(text: object, wrong: str, right: str) -> str | None:
     """*text* with one more rule; None when the rule cannot be kept.
 
-    An older line for the same wrong spelling is replaced; every other line, also one
-    that holds no usable rule, stays as it was.
+    An older line for the same wrong spelling is replaced, and so is the exact opposite of
+    the new rule: kept together, the two would swap both spellings. Every other line, also
+    one that holds no usable rule, stays as it was.
     """
     wrong, right = _clean(wrong), _clean(right)
     line = f"{wrong} = {right}"
     if _make_rule(wrong, right) is None or _split_line(line) != (wrong, right):
         return None
-    kept = [old for old in _lines(text) if _clean(_split_line(old)[0]) != wrong]
+    kept = []
+    for old in _lines(text):
+        old_wrong, old_right = map(_clean, _split_line(old))
+        if old_wrong != wrong and (old_wrong, old_right) != (right, wrong):
+            kept.append(old)
     return "\n".join([*kept, line])
 
 

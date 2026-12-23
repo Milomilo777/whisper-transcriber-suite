@@ -90,8 +90,45 @@ def test_a_copy_that_fails_leaves_the_recording_where_it_is(session, tmp_path, m
         raise OSError("No space left on device")
 
     monkeypatch.setattr(recovery, "copy_out", full)
-    assert _keep(_app(out), session) == [f"Saved {session.recording_path}"]
+    app = _app(out)
+    assert _keep(app, session) == []  # not "Saved": it is only in the cache
+    (text, kind), = [told for line in app.lines if (told := to_person(line)) is not None]
+    assert kind == "problem" and session.recording_path in text
     assert Path(session.recording_path).exists() and not list(out.iterdir())
+    found, = recovery.find_recordings(tmp_path)  # offered again under Interrupted recordings
+    monkeypatch.undo()
+    saved = found.save_copy(out)
+    with wave.open(str(saved), "rb") as wav:
+        assert wav.readframes(wav.getnframes()) == PCM
+
+
+def test_a_copy_cut_off_by_the_end_of_the_program_is_offered_again(session, tmp_path, monkeypatch):
+    live_tab._finish_recording(session, True)
+    marked = []
+
+    def cut_off(*_a):
+        marked.append((Path(session.work_dir) / recovery.MARKER).stat().st_size)
+        assert recovery.find_recordings(tmp_path) == []  # not while this program copies it
+        raise KeyboardInterrupt
+
+    monkeypatch.setattr(recovery, "copy_out", cut_off)
+    with pytest.raises(KeyboardInterrupt):
+        session.deliver_recording(str(tmp_path / "out"))
+    assert marked and marked[0] > 0
+    assert len(recovery.find_recordings(tmp_path)) == 1
+
+
+def test_a_meeting_of_two_sources_that_could_not_be_copied_is_found_whole(tmp_path):
+    folder = tmp_path / "live" / "20261224-000000-abcdef01"
+    folder.mkdir(parents=True)
+    for name in (recovery.LIVE_AUDIO, recovery.COMPUTER_AUDIO):
+        live.write_wav(str(folder / name), PCM, 16000)
+    recovery.CaptureLease.again(folder / recovery.LIVE_AUDIO, dual=True).release()
+    assert {item.source for item in recovery.find_recordings(tmp_path)} == {"mic", "loopback"}
+    (folder / recovery.MARKER).unlink()
+    (folder / recovery.COMPUTER_AUDIO).unlink()
+    recovery.CaptureLease.again(folder / recovery.LIVE_AUDIO, dual=True).release()
+    assert [item.source for item in recovery.find_recordings(tmp_path)] == ["mic"]
 
 
 def test_an_existing_file_is_never_replaced(session, tmp_path):
