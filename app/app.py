@@ -692,6 +692,11 @@ def _task_kind(task: Any) -> str:
     return str(getattr(task, "whisper_task", None) or "transcribe")
 
 
+def job_choices(task: Any) -> tuple[tuple[float, float], Any, str]:
+    """What tells two jobs of one file apart: time range, audio track, transcribe or translate."""
+    return _task_bounds(task), getattr(task, "audio_track", None), _task_kind(task)
+
+
 def _only_other_kind_active(queue: list[Any], task: Any) -> bool:
     """True when the file is busy only with the other job: transcription or translation."""
     kinds = {
@@ -5866,13 +5871,13 @@ class App(tk.Tk):
     def _same_job_active(self, task: TranscriptionTask) -> bool:
         """True when a waiting, running or paused job already does ``task``: the same
         file, time range, audio track and task (transcribe or translate)."""
-        key = (_task_bounds(task), getattr(task, "audio_track", None), _task_kind(task))
+        key = job_choices(task)
         for existing in self.queue:
             if getattr(existing, "status", "") not in ("waiting", "running", "paused"):
                 continue
             other = (_task_bounds(existing), getattr(existing, "audio_track", None), _task_kind(existing))
             fid = getattr(task, "queue_file_id", None)
-            if other == key and (
+            if job_choices(existing) == key and (
                 (fid and fid == getattr(existing, "queue_file_id", None))
                 or _same_file(existing.file_path, task.file_path)
             ):
@@ -9110,7 +9115,9 @@ class App(tk.Tk):
             if not frame.winfo_manager():
                 frame.grid()  # hidden until there is a result (tabs.build_transcribe_tab)
             sync_ready()
-            if App._on_transcribe_tab(self):
+            more = _inst_attr(self, "transcribe_more_options")
+            # Not while the person sets options for the next file: the page moved under the mouse.
+            if App._on_transcribe_tab(self) and not (more is not None and more.is_open):
                 frame.after_idle(lambda: scroll_into_view(frame))
         # Chime + log so the user notices even if they're on another
         # tab. The bell is one short cross-platform beep; suppressed

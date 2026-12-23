@@ -313,3 +313,85 @@ def test_ready_line_recovers_from_a_failed_probe_thread_launch(app, tmp_path, mo
     assert not threads[0].is_alive()
     app.sync_transcribe_ready()
     assert app.transcribe_ready_var.get().startswith("Ready: second.amr")
+
+
+def _media(app, tmp_path, monkeypatch, name="talk.mp3") -> str:
+    from core import watcher
+
+    monkeypatch.setattr(watcher, "cached_media_duration", lambda _p: None)
+    media = tmp_path / name
+    media.write_bytes(b"x" * 1024)
+    app.fv.set(str(media))
+    return str(media)
+
+
+def _button_shown(app) -> bool:
+    return any("Transcribe" in text for text in _blue(app))
+
+
+def test_another_time_range_or_a_translation_of_the_running_file_can_be_started(app, tmp_path, monkeypatch):
+    media = _media(app, tmp_path, monkeypatch)
+    app.queue.append(_task(media, progress=5))
+    app.refresh()
+    assert not _button_shown(app)
+    app.transcribe_start_time_var.set("0:00:10")
+    app.refresh()
+    assert _button_shown(app) and app.transcribe_job_panel.winfo_manager()
+    ranged = _task(media, status="waiting")
+    ranged.clip_start = 10.0
+    app.queue.append(ranged)
+    app.refresh()
+    assert not _button_shown(app)  # that one is in the queue now too
+    app.transcribe_start_time_var.set("nonsense")
+    app.refresh()
+    assert _button_shown(app)  # the click says what is wrong
+    app.transcribe_start_time_var.set("0:00:00")
+    app.refresh()
+    assert not _button_shown(app)
+    monkeypatch.setattr(app, "_translate_unsupported_reason", lambda: "")
+    app.app_config["translate_to_english"] = True
+    app.refresh()
+    assert _button_shown(app)
+
+
+def test_cancel_stops_the_job_that_is_drawn_not_the_next_one(app, tmp_path, monkeypatch):
+    first, second = _task(str(tmp_path / "a.mp3"), progress=99), _task(str(tmp_path / "b.mp3"), status="waiting")
+    app.queue.extend([first, second])
+    app.refresh()
+    first.status, second.status = "finished", "running"  # between two draws
+    app.transcribe_cancel_btn.invoke()
+    assert (first.status, second.status) == ("finished", "running")
+
+
+def test_progress_of_a_job_does_not_read_the_box_file(app, tmp_path, monkeypatch):
+    calls: list[str] = []
+    real = tabs.file_ready_state
+    monkeypatch.setattr(tabs, "file_ready_state", lambda text, *a, **k: calls.append(text) or real(text, *a, **k))
+    media = _media(app, tmp_path, monkeypatch)
+    job = _task(media, progress=1)
+    app.queue.append(job)
+    app.refresh()
+    calls.clear()
+    for percent in (2, 3, 4):
+        job.progress = percent
+        app.refresh()
+    assert calls == [] and float(app.transcribe_job_bar.cget("value")) == 4
+    assert app.transcribe_job_var.get() == "Transcribing talk.mp3 — 4%"
+    job.status = "finished"
+    app.refresh()
+    assert len(calls) == 1 and app.transcribe_ready_var.get().startswith("Ready: talk.mp3")
+
+
+@pytest.mark.parametrize("options_open", [False, True])
+def test_a_finished_job_leaves_the_page_alone_while_more_options_is_open(app, tmp_path, monkeypatch, options_open):
+    scrolled: list = []
+    monkeypatch.setattr(tabs, "scroll_into_view", scrolled.append)
+    app.transcribe_more_options.set_open(options_open, remember=False)
+    app.nb.select(app.t1)
+    written = tmp_path / "talk.srt"
+    written.write_text("1\n", encoding="utf-8")
+    job = _task(str(tmp_path / "talk.mp3"), status="finished", progress=100)
+    job.output_paths = [str(written)]
+    app.show_last_result(job)
+    app.update()
+    assert bool(scrolled) is not options_open

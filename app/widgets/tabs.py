@@ -1738,13 +1738,14 @@ def build_transcribe_tab(app: "App", parent: ttk.Frame) -> None:
     job_row.pack(fill="x")
     app.transcribe_show_in_queue_btn = ttk.Button(
         job_row, text=_("Show in Queue"),
-        command=lambda: app.show_task_in_queue(transcribe_job(app.fv.get(), app.queue)[0]),
+        command=lambda: app.show_task_in_queue(job_state.get("job")),
     )
     app.transcribe_show_in_queue_btn.pack(side="right", padx=(8, 0))
 
     def _cancel_job() -> None:
-        task, _line, failed = transcribe_job(app.fv.get(), app.queue)
-        if task is not None and not failed:
+        # The job this row shows: it may have ended since, and the next one is not to be stopped.
+        task = job_state.get("job")
+        if task is not None:
             app.cancel(task)
 
     app.transcribe_cancel_btn = ttk.Button(job_row, text=_("Cancel"), command=_cancel_job)
@@ -1771,6 +1772,7 @@ def build_transcribe_tab(app: "App", parent: ttk.Frame) -> None:
             widget.grid() if wanted else widget.grid_remove()
 
     def _draw_job(job: Any, line: str, failed: bool) -> None:
+        job_state["job"] = job
         if app.transcribe_job_var.get() != line:
             app.transcribe_job_var.set(line)
         _show(job_panel, job is not None)
@@ -1794,10 +1796,42 @@ def build_transcribe_tab(app: "App", parent: ttk.Frame) -> None:
                 elif not failed and not widget.winfo_manager():
                     widget.pack(**rtl_layout.pack_kw(widget, **place))
 
-    def _job_key() -> tuple[object, ...]:
-        """Everything the button, the job line and the blue button depend on, except the file."""
-        job, line, failed = transcribe_job(app.fv.get(), getattr(app, "queue", []))
-        return id(job), line, failed, getattr(app, "_last_result_source", None)
+    def _box_job(path: str) -> Any:
+        """The job a click on Transcribe would start for ``path``, as far as the queue tells jobs
+        apart; None when its time range cannot be read (the click says so). Reads no file."""
+        from app.services.download_service import _parse_time_range
+        from core.task import TranscriptionTask
+
+        task = TranscriptionTask(path)
+        try:
+            task.clip_start, task.clip_end = _parse_time_range(
+                app.transcribe_start_time_var.get(), app.transcribe_end_time_var.get())
+        except ValueError:
+            return None
+        if app.app_config.get("translate_to_english") and not app._translate_unsupported_reason():
+            task.whisper_task = "translate"
+        return task
+
+    def _job_state() -> tuple[Any, str, bool, bool]:
+        """The job drawn, its line, whether it failed, and whether it hides the button."""
+        from app.app import _clean_pasted_path, job_choices
+
+        box_text, queue = app.fv.get(), getattr(app, "queue", [])
+        job, line, failed = transcribe_job(box_text, queue)
+        path = _clean_pasted_path(box_text)
+        busy = job is not None and not failed
+        if job is not None and busy and path:
+            # Only while a click could just say "already in the queue": another time range or a
+            # translation of the same file is a new job.
+            wanted = _box_job(path) if _same_path(path, job.file_path) else None
+            busy = wanted is not None and any(
+                getattr(t, "status", "") in ("waiting", "running", "paused")
+                and _same_path(t.file_path, path) and job_choices(t) == job_choices(wanted) for t in queue)
+        return job, line, failed, busy
+
+    def _job_key(job: Any, failed: bool, busy: bool) -> tuple[object, ...]:
+        """What the button and its line depend on, except the file and the job's progress."""
+        return id(job), failed, busy, getattr(app, "_last_result_source", None)
 
     def _sync_ready(*_args: object) -> None:
         from app.app import _clean_pasted_path
@@ -1805,15 +1839,14 @@ def build_transcribe_tab(app: "App", parent: ttk.Frame) -> None:
 
         box_text = app.fv.get()
         path = _clean_pasted_path(box_text)
-        job, job_line, failed = transcribe_job(box_text, getattr(app, "queue", []))
-        job_state["key"] = _job_key()
+        job, job_line, failed, busy = _job_state()
+        job_state["key"] = _job_key(job, failed, busy)
         _draw_job(job, job_line, failed)
         source = getattr(app, "_last_result_source", None)  # the file of the result card
         box_done = bool(path and source and _same_path(path, source))
-        # The box still names the job that runs: a click would only say "already in the queue".
-        busy = job is not None and not failed and (not path or _same_path(path, job.file_path))
         _show(cta_row, not busy)
-        kind, line = file_ready_state(box_text, probe=False)
+        # Nobody sees the line of a hidden button: leave the file alone while it is being read.
+        kind, line = ("busy", "") if busy else file_ready_state(box_text, probe=False)
         if kind == "checking":
             _probe_ready(path, check_audio=True)
         elif kind == "file":
@@ -1848,9 +1881,11 @@ def build_transcribe_tab(app: "App", parent: ttk.Frame) -> None:
     def _tick() -> None:
         """Redraw changed jobs and finished probes without repeatedly statting an idle file."""
         nonlocal pending_probe
+        job, line, failed, busy = _job_state()
         if pending_probe is not None and not pending_probe.is_alive():
             pending_probe = None
-        elif job_state.get("key") == _job_key():
+        elif job_state.get("key") == _job_key(job, failed, busy):
+            _draw_job(job, line, failed)  # a step of the job says nothing new about the file
             return
         _sync_ready()
 
