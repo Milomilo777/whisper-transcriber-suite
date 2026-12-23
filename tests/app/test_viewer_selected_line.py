@@ -301,7 +301,7 @@ def test_a_double_click_finds_the_clicked_line_of_its_paragraph(viewer, monkeypa
     _read(viewer)
     assert [p.lines for p in viewer._reading_paragraphs] == [((0, 0), (12, 1), (25, 2))]
     for column, line in ((0, 0), (11, 0), (12, 1), (24, 1), (25, 2), (34, 2)):
-        monkeypatch.setattr(viewer._reading_text, "get", lambda *_a, n=column: "First part, second part, third part."[:n])
+        monkeypatch.setattr(viewer._reading_text, "character_at", lambda *_a, n=column: f"1.{n}")
         assert viewer._line_under(SimpleNamespace(x=0, y=0), 0) == line
 
 

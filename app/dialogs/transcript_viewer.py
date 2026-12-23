@@ -60,7 +60,7 @@ from app.theme import fonts, script_fonts, tokens
 from app.widgets.error_dialog import show_error
 from app.widgets import subtitle_edit as subtitle_edit_ui
 from app.widgets.notice import Kind, dock_notices, notify
-from app.widgets.reading_text import ReadingText
+from app.widgets.reading_text import EditView, ReadingText, begins_rtl
 from app.widgets.status_bar import clip_to_width
 from app.widgets.platform import (
     is_darwin, open_async, open_file, open_folder, reveal_label,
@@ -158,9 +158,7 @@ def _cue_row_text(text: str) -> str:
 
 def _in_reading_order(text: str, spoken: str = "") -> str:
     """*text* for the screen: marked right to left when *spoken* (by default *text*) begins so."""
-    first = next((bidi for ch in spoken or text
-                  if (bidi := unicodedata.bidirectional(ch)) in {"L", "R", "AL"}), "L")
-    if first == "L":
+    if not begins_rtl(spoken or text):
         return text
     if spoken and text.endswith(spoken):
         # The speaker before it is one name: "Speaker 1", not "1 Speaker".
@@ -1457,7 +1455,7 @@ class TranscriptViewer(tk.Toplevel):
             padx=10, pady=8,
             cursor="hand2", takefocus=True, height=1,
         )
-        self._reading_text.configure(yscrollcommand=scroll.set)
+        self._reading_text.on_scroll = scroll.set
         self._reading_text.bind("<Return>", self._seek_reading_caret)
         script_fonts.use_text_font(self._reading_text)
         hint = self._reading_hint = ttk.Label(
@@ -1556,7 +1554,7 @@ class TranscriptViewer(tk.Toplevel):
         for index, paragraph in enumerate(self._reading_paragraphs):
             tag = f"paragraph_{index}"
             self._insert_reading_text(widget, paragraph.display_text() + "\n\n", tag, paragraph.text)
-            widget.tag_bind(tag, "<Button-1>", lambda _event, t=paragraph.start: self._seek_to(t))
+            widget.tag_bind(tag, "<Button-1>", lambda event, i=index: self._seek_reading_point(event, i))
             widget.tag_bind(tag, "<Double-Button-1>", lambda event, i=index: self._correct_line_at(self._line_under(event, i)))
         widget.mark_set("insert", "1.0")
         widget.configure(state="disabled")
@@ -1565,9 +1563,14 @@ class TranscriptViewer(tk.Toplevel):
     def _line_under(self, event: "tk.Event[Any]", index: int) -> int:
         """The line of the transcript under the pointer in paragraph *index* of the reading view."""
         widget, paragraph = self._reading_text, self._reading_paragraphs[index]
-        before = plain(widget.get(f"paragraph_{index}.first", f"@{event.x},{event.y}"))
+        before = plain(widget.get(f"paragraph_{index}.first", widget.character_at(event.x, event.y)))
         at = len(before) - (len(paragraph.display_text()) - len(paragraph.text))
         return paragraph.lines[max(0, bisect_right([offset for offset, _line in paragraph.lines], at) - 1)][1]
+
+    def _seek_reading_point(self, event: "tk.Event[Any]", index: int) -> None:
+        """Play from the clicked sentence of paragraph *index*."""
+        start = _cue_seek_seconds(self.segments[self._line_under(event, index)])
+        self._seek_to(self._reading_paragraphs[index].start if start is None else start)
 
     def _show_line_at(self, idx: int) -> str:
         """The list at one line: only there can it be corrected."""
@@ -5069,7 +5072,8 @@ class TranscriptComparison(tk.Toplevel):
         for widget, text in zip(self.texts, (block.original, block.result)):
             widget.configure(state="normal")
             widget.clear_text()
-            widget.add_text(embed_rtl(display(text, logical=True)), text)
+            shown = embed_rtl(display(text, logical=True))
+            widget.add_text(shown, text, rtl=shown != text)
             widget.configure(state="disabled")
 
     def _save_preference(self) -> None:
@@ -5108,6 +5112,7 @@ class EditCueDialog(simpledialog.Dialog):
         for key, operation in (("z", self.text.edit_undo), ("y", self.text.edit_redo)):
             for sequence in shortcuts.bind_sequences(key):
                 self.text.bind(sequence, lambda _event, op=operation: self._draft_history(op))
+        self.view = EditView(self.text)
         self.viewer._cue_drafts.add(self)
         return self.text
 
@@ -5161,6 +5166,7 @@ class SplitCueDialog(simpledialog.Dialog):
             field.bind("<ButtonRelease-1>", lambda _event, widget=field: self._mark_caret(widget))
             field.bind("<KeyRelease>", lambda _event, widget=field: self._mark_caret(widget))
             self.fields.append(field)
+            EditView(field)
         self.error_var = tk.StringVar()
         ttk.Label(master, textvariable=self.error_var, wraplength=px(350)).pack(anchor="w")
         return self.fields[0]
