@@ -638,7 +638,6 @@
     "Khmer": "เขมร",
     "Kokoro-82M (Apache-2.0), runs locally -- downloaded.": "Kokoro-82M (Apache-2.0) ทำงานในเครื่อง -- ดาวน์โหลดแล้ว",
     "Kokoro-82M (Apache-2.0), runs locally -- not downloaded yet (~{size} MB, downloads on first use).": "Kokoro-82M (Apache-2.0) ทำงานในเครื่อง -- ยังไม่ได้ดาวน์โหลด (~{size} MB ดาวน์โหลดเมื่อใช้ครั้งแรก)",
-    "Kokoro: pick a ready-made voice and press Preview to hear it. OmniVoice: clone a voice from 1-3 short recordings (3-10 seconds each), design one from its attributes, or let the model choose.": "Kokoro: เลือกเสียงสำเร็จรูปแล้วกดตัวอย่างเพื่อฟัง OmniVoice: โคลนเสียงจากไฟล์บันทึกสั้น ๆ 1-3 ไฟล์ (ไฟล์ละ 3-10 วินาที) ออกแบบเสียงจากคุณลักษณะ หรือให้โมเดลเลือก",
     "Korean": "เกาหลี",
     "Korean accent": "สำเนียงเกาหลี",
     "Kurdish": "เคิร์ด",
