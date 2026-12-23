@@ -33,6 +33,7 @@ from __future__ import annotations
 import logging
 import math
 import re
+import unicodedata
 from dataclasses import dataclass
 from typing import Any, Callable
 
@@ -181,7 +182,10 @@ def heuristic_title(segments: list[dict[str, Any]], boundary: ChapterBoundary,
     first = " ".join(words)
     if _UNSPACED_SCRIPT_RE.search(first):
         if len(first) > _MAX_UNSPACED_TITLE_CHARS:
-            first = first[:_MAX_UNSPACED_TITLE_CHARS].rstrip() + "…"
+            cut = _MAX_UNSPACED_TITLE_CHARS
+            while cut > 1 and unicodedata.category(first[cut]).startswith("M"):
+                cut -= 1  # a vowel or tone mark stays with its letter
+            first = first[:cut].rstrip() + "…"
     elif count_words(first) > max_words:
         first = " ".join(words[:max_words]) + "…"
     return first or "Chapter"
