@@ -879,7 +879,7 @@ def build_download_command(
     video = fmt.get("video") or {"kind": "best_video"}
 
     if fmt.get("mode") == "Audio":
-        audio_selector = "ba/best[acodec!=none]" if audio["kind"] == "best_audio" else audio["format_id"]
+        audio_selector = "ba/best[acodec!=?none]" if audio["kind"] == "best_audio" else audio["format_id"]
         command.extend(["-f", audio_selector, "-x", "--audio-format", output_format, "-k"])
     else:
         
