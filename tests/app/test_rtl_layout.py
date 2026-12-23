@@ -244,6 +244,37 @@ def test_plain_themes_mirror_the_label_too(root: tk.Tk, frame: ttk.Frame, rtl: N
         style.theme_use(previous)
 
 
+def test_the_mirrored_style_is_defined_once_per_theme(root: tk.Tk, frame: ttk.Frame, rtl: None,
+                                                      monkeypatch: pytest.MonkeyPatch) -> None:
+    """Each definition makes Tk lay out every ttk widget of the program again."""
+    defined: list[str] = []
+    real = ttk.Style.layout
+
+    def layout(self: ttk.Style, style: str, layoutspec: Any = None) -> Any:
+        if layoutspec is not None:
+            defined.append(style)
+        return real(self, style, layoutspec)
+
+    monkeypatch.setattr(ttk.Style, "layout", layout)
+    style = ttk.Style(root)
+    before = style.theme_use()
+    base = "Once.TCheckbutton"
+    try:
+        for theme in ("clam", "alt"):
+            style.theme_use(theme)
+            checks = [ttk.Checkbutton(frame, text=str(n), style=base) for n in range(3)]
+            for check in checks:
+                rtl_layout.mirror_tree(check)
+            assert defined == [f"Rtl.{base}"], theme
+            assert {str(check.cget("style")) for check in checks} == {f"Rtl.{base}"}
+            assert real(style, f"Rtl.{base}") != real(style, base)
+            defined.clear()
+        assert rtl_layout.refresh_styles(root) and f"Rtl.{base}" in defined  # a theme switch rebuilds it
+    finally:
+        style.theme_use(before)
+        rtl_layout._RTL_STYLES.pop(f"Rtl.{base}", None)
+
+
 def test_left_to_right_interface_is_a_no_op(frame: ttk.Frame) -> None:
     label = ttk.Label(frame, text="Name")
     label.pack(side="left", padx=(2, 6))

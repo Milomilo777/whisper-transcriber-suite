@@ -209,11 +209,16 @@ def _wrap_label(spec: Any) -> Any:
     return wrapped
 
 
-def rtl_style(widget: tk.Misc, base: str) -> str:
+def rtl_style(widget: tk.Misc, base: str, *, again: bool = False) -> str:
     """The name of the mirrored twin of ttk style ``base`` (``Rtl.`` + base, so it inherits
     the base's colours and maps), with its layout defined in the current theme."""
     derived = base if base.startswith(STYLE_PREFIX) else STYLE_PREFIX + base
     style = ttk.Style(widget)
+    if not again and style.configure(derived, "borderwidth"):
+        # Defined here already. Every definition makes Tk lay out all ttk widgets of the
+        # program again: once per tick box, a large window took twice as long to open.
+        _RTL_STYLES.setdefault(derived, base)
+        return derived
     style.layout(derived, _wrap_label(_flip_layout(style.layout(base))))
     style.configure(derived, borderwidth=INDICATOR_GAP, relief="flat")
     _RTL_STYLES[derived] = base
@@ -227,7 +232,7 @@ def refresh_styles(root: tk.Misc) -> int:
     if not active():
         return 0
     for derived, base in list(_RTL_STYLES.items()):
-        rtl_style(root, base)
+        rtl_style(root, base, again=True)
         assert _RTL_STYLES[derived] == base
     if _STATE["notebook"]:
         ttk.Style(root).configure("TNotebook", tabposition="ne")
