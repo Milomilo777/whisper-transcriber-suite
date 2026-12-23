@@ -228,20 +228,23 @@ def _wav_blocks(stream: IO[bytes], frames: int) -> Iterator[bytes]:
         yield block
 
 
-def copy_wav(audio: Path, target: Path) -> tuple[Path, os.stat_result]:
-    """Copy a take that is no longer written to ``target``, or to the first free name after it.
+def copy_out(source: Path, target: Path) -> tuple[Path, os.stat_result]:
+    """Copy a session file (a WAV with its lengths put right) that is no longer written to ``target``, or to the first free name after it.
     Returns the new file and the state of the original that was copied. Nothing is replaced, and
     the public name appears only once the copy is complete."""
     from .convert import _publish_staged_output, _stage_output_chunks
 
     if has_marker(target.parent):
         raise OSError("Choose a folder outside a recording session")
-    with audio.open("rb") as stream:
+    with source.open("rb") as stream:
         info = os.fstat(stream.fileno())
 
         def blocks() -> Iterator[bytes]:
-            _, frames = _pcm(stream)
-            yield from _wav_blocks(stream, frames)
+            if source.suffix == ".wav":
+                _, frames = _pcm(stream)
+                yield from _wav_blocks(stream, frames)
+            else:
+                yield from iter(lambda: stream.read(1 << 20), b"")
             if _identity(os.fstat(stream.fileno())) != _identity(info):
                 raise OSError("Recording changed")
 

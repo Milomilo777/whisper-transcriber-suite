@@ -64,7 +64,7 @@ def test_stop_during_microphone_discovery_skips_stream(tmp_path, monkeypatch):
 def starting(tmp_path, monkeypatch):
     app = SimpleNamespace(
         _closing=False, _main_thread_calls=queue.Queue(maxsize=2000),
-        entry_file="gui.py", app_config={}, log=Mock(), after=Mock(),
+        entry_file="gui.py", app_config={"download_folder": str(tmp_path)}, log=Mock(), after=Mock(),
         live_session=None, live_transcriber=None, live_lines=[], live_text=Mock(),
         live_lang_var=SimpleNamespace(get=lambda: "English"),
         live_device_var=SimpleNamespace(get=lambda: "default"),

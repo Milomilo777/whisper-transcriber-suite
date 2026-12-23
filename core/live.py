@@ -935,12 +935,12 @@ class LiveSession:
             self._retire_delivered()
             return copied[1] if copied is not None else kept
 
-    def _recording_files(self) -> dict[str, str]:
-        """The audio of this session -> what the name of its copy ends with."""
-        return {self.recording_path: ""}
+    def _recording_files(self, name: str) -> dict[str, str]:
+        """What :meth:`deliver_recording` copies -> the name of the copy, audio first."""
+        return {self.recording_path: name + ".wav"}
 
     def deliver_recording(self, folder: str, *, wait: bool = True) -> list[str]:
-        """Copy the kept recording into ``folder``; returns the new files.
+        """Copy the kept recording into ``folder``; returns the new audio files.
 
         The session folder is in the cache, which the person or the system may empty. Copying a
         long take lasts seconds: not for the Tk thread, except at exit. ``wait``: until the capture
@@ -957,14 +957,18 @@ class LiveSession:
             if not re.fullmatch(r"\d{8}-\d{6}", stamp):
                 stamp = time.strftime("%Y%m%d-%H%M%S")
             new = []
-            for path, ending in self._recording_files().items():
-                if path in self._delivered or not os.path.isfile(path) or os.path.getsize(path) <= 44:
-                    continue  # done, never recorded, or a bare header without sound
-                os.makedirs(folder, exist_ok=True)
-                target, info = _recovery.copy_wav(
-                    Path(path), Path(folder) / f"live-recording-{stamp}{ending}.wav")
+            for path, name in self._recording_files(f"live-recording-{stamp}").items():
+                audio = path.endswith(".wav")
+                if path in self._delivered or not os.path.isfile(path):
+                    continue
+                if os.path.getsize(path) <= 44 if audio else not self._delivered:
+                    continue  # a bare header without sound, or what belongs to none
+                wanted = Path(folder) / name
+                wanted.parent.mkdir(parents=True, exist_ok=True)
+                target, info = _recovery.copy_out(Path(path), wanted)
                 self._delivered[path] = info, str(target)
-                new.append(str(target))
+                if audio:
+                    new.append(str(target))
         with self._artifact_lock:
             self._retire_delivered()
         return new
