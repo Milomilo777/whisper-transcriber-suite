@@ -347,6 +347,42 @@ def test_the_keys_reach_the_text_and_the_view_follows(root, monkeypatch) -> None
     dialog.cancel()
 
 
+@pytest.mark.parametrize("before", [18, 19, 20, 39])
+def test_an_emoji_is_deleted_and_passed_as_a_whole(root, monkeypatch, before) -> None:
+    head = ("سلام دنیا " * 8)[:before]
+    dialog = _editor(root, monkeypatch, head + "🙂" + " ممنون")
+    box = dialog.text
+    box.focus_force()
+    after = f"1.{before + rt._tk_length('🙂')}"
+    box.mark_set("insert", f"1.{before}")
+    root.update()
+    box.event_generate("<<NextChar>>")
+    root.update()
+    assert box.index("insert") == after
+    box.event_generate("<BackSpace>")
+    root.update()
+    assert box.get("1.0", "end-1c") == head + " ممنون"
+    dialog._draft_history(box.edit_undo)
+    box.mark_set("insert", f"1.{before}")
+    root.update()
+    box.event_generate("<Delete>")
+    root.update()
+    dialog.ok()
+    assert dialog.result == (head + " ممنون").strip()
+
+
+def test_select_all_of_the_menu_leaves_the_view_where_it_is(root, monkeypatch) -> None:
+    dialog = _editor(root, monkeypatch, " ".join(PERSIAN) * 6)
+    dialog.text.mark_set("insert", "1.4")
+    root.update()
+    assert dialog.view.yview()[0] == 0.0 and dialog.view.yview()[1] < 1.0
+    dialog.view.event_generate("<<SelectAll>>")
+    dialog.text.mark_set("insert", "1.4")
+    root.update()
+    assert dialog.view.yview()[0] == 0.0 and _shows_all(dialog.view)
+    dialog.cancel()
+
+
 def _shows_all(view: rt.EditView) -> bool:
     """All of the text is seen as selected."""
     chosen = [view._to_box(end) for end in view.selected() or ()]
@@ -389,8 +425,12 @@ def test_on_a_mac_the_menu_opens_with_its_two_clicks(root, monkeypatch, name) ->
     box.event_generate(name, x=60, y=12)
     assert opened.pop() is box
     dialog = _editor(root, monkeypatch, MIXED)
+    dialog.text.mark_set("insert", "1.4")
+    root.update()
     dialog.view.event_generate(name, x=60, y=12)
-    assert opened.pop() is dialog.text
+    root.update()
+    assert opened.pop() is dialog.text and not opened
+    assert dialog.text.index("insert") == "1.4" == dialog.view._to_box(dialog.view._caret)
     dialog.cancel()
 
 
@@ -693,4 +733,10 @@ def test_a_click_plays_and_a_double_click_corrects_the_sentence_under_it(root, t
     box.event_generate("<Return>")
     viewer.update()
     assert seeks == [viewer._reading_paragraphs[0].start] and _cuts(box) == []
+    del seeks[:]
+    click = SimpleNamespace(x=x, y=y, state=0x4)
+    viewer._seek_reading_point(click, 0)  # type: ignore[arg-type]
+    monkeypatch.setattr(sys, "platform", "darwin")
+    viewer._seek_reading_point(click, 0)  # type: ignore[arg-type]
+    assert len(seeks) == 1  # on a Mac it opens the menu
     viewer._on_close()

@@ -291,7 +291,7 @@ class ReadingText(tk.Text):
         self.bind("<<SelectAll>>", lambda _event: self._selects_all())
         self.bind("<<PasteSelection>>", self._middle_click)
         if sys.platform == "darwin":  # there it asks for the menu
-            self.bind("<Control-Button-1>", lambda _event: None)
+            self.bind("<Control-Button-1>", lambda _event: self._free_later())
         for name, turned in _TURNED.items():
             self.bind(name, lambda _event, key=turned: self._turned_key(key))
         for step in ("<Enter>", "<Motion>"):
@@ -743,8 +743,11 @@ class EditView(ReadingText):
         # Not every selection comes from a key this window hears about: the menu, Ctrl+A on a Persian keyboard.
         box.bind("<<Selection>>", lambda _event: self._follow_later(), add="+")
         if not self._below:
-            for name in ("<Button-3>", *(("<Button-2>", "<Control-Button-1>") if sys.platform == "darwin" else ())):
-                self.bind(name, lambda event, passed=name: self._ask_box(
+            # (Tk itself moves the caret of the box at a Control-click, to a place counted from the left.)
+            for name, passed in (("<Button-3>", "<Button-3>"), *(
+                    (("<Button-2>", "<Button-2>"), ("<Control-Button-1>", "<Button-2>"))
+                    if sys.platform == "darwin" else ())):
+                self.bind(name, lambda event, passed=passed: self._ask_box(
                     passed, x=event.x, y=event.y, rootx=event.x_root, rooty=event.y_root, time=event.time))
         # The window comes after the box's own bindings: the key has done its work.
         self.winfo_toplevel().bind("<Key>", lambda _event: self.follow(), add="+")
@@ -807,10 +810,13 @@ class EditView(ReadingText):
             return
         caret = self._from_box("insert")
         anchor = caret
+        within = False
         if ends:
             first, last = self._from_box(ends[0]), self._from_box(ends[-1])
+            within = caret not in (first, last)  # "Select all" of the menu leaves the caret where it is
             anchor, caret = (last, first) if caret == first else (first, last)
-        self.see(caret)
+        if not within:
+            self.see(caret)
         self.select(anchor, caret)
 
     def _divide_box(self, text: str) -> None:
@@ -820,7 +826,8 @@ class EditView(ReadingText):
         self._box.mark_unset(*(name for name in self._box.mark_names() if name.startswith("piece")))
         for line, body in enumerate(text.split("\n"), 1):
             for at in range(_PIECE, len(body), _PIECE):
-                self._box.mark_set(f"piece{line}.{at}", f"{line}.{at}")
+                # In the middle of an emoji a mark would part it: Tk 8.6 would then delete one half.
+                self._box.mark_set(f"piece{line}.{at}", f"{line}.{_tk_length(body[:at])}")
 
     def _rows_changed(self) -> None:
         if self._keeps_rows and self._width != self.winfo_width():

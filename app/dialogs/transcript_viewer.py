@@ -1573,6 +1573,8 @@ class TranscriptViewer(tk.Toplevel):
 
     def _seek_reading_point(self, event: "tk.Event[Any]", index: int) -> None:
         """Play from the clicked sentence of paragraph *index*."""
+        if sys.platform == "darwin" and int(event.state) & 0x4:
+            return  # a Control-click asks for the menu there
         start = _cue_seek_seconds(self.segments[self._line_under(event, index)])
         self._seek_to(self._reading_paragraphs[index].start if start is None else start)
 
