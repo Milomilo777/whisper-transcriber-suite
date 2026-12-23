@@ -3,7 +3,8 @@
 One quiet line: the last message worth telling (``say``), and a small "Show details" toggle that
 opens the full log (``body`` holds the console). A problem gets rows of its own above that line,
 marked with a sign and the danger colour, and stays until the person closes it: a routine message
-never replaces it, and the details open with it until then. A batch of failures shows the newest
+never replaces it. The older routine message goes when a problem comes: "Saved 4 files" under a
+failure read as its result. The details open only when the person opens them. A batch of failures shows the newest
 ``MAX_PROBLEMS`` (one in a low window: the tab above needs the room) and how many came before. A
 row has at most ``PROBLEM_LINES`` lines; the whole text is in the details and on hover.
 
@@ -95,7 +96,6 @@ class StatusBar(ttk.Frame):
         self._open = bool(details_open)
         self._problems: list[str] = []
         self._text = ""
-        self._opened_for_problem = False
 
         self._font = fonts.font(self, "body")
         self._row_limit = MAX_PROBLEMS
@@ -164,12 +164,8 @@ class StatusBar(ttk.Frame):
         if text in self._problems:
             self._problems.remove(text)  # the same one again: the newest place, not a second row
         self._problems.append(text)
+        self.clear()
         self._render_problems()
-        if not self._open:
-            # What led to it stands in the details. For now only: the choice stays as it was.
-            self._opened_for_problem = True
-            self._open = True
-            self._render_details()
 
     def clear(self) -> None:
         """Empty the routine line; problems stay until they are closed."""
@@ -180,9 +176,6 @@ class StatusBar(ttk.Frame):
     def dismiss(self) -> None:
         """The × of the problem rows: the person has read them."""
         self._problems.clear()
-        if self._opened_for_problem:
-            self._opened_for_problem = self._open = False
-            self._render_details()
         # Unmapping leaves the keyboard focus on the hidden button: hand it on.
         if str(self.tk.call("focus")) == str(self.dismiss_button):
             self.toggle_link.focus_set()
@@ -215,7 +208,10 @@ class StatusBar(ttk.Frame):
             whole = shown[index]
             more = f"  (+{earlier})" if earlier and index == len(shown) - 1 else ""
             width = rtl_layout.wrap_width(label.winfo_width())
-            text = clip_to_lines(plain(whole), more, width, PROBLEM_LINES, measure)
+            # A little narrower than the label: Windows lays a line out some pixels wider than the
+            # sum it reports for its parts, and the last word then went to a third line.
+            text = clip_to_lines(plain(whole), more, width - px(8) if width > px(8) else width,
+                                 PROBLEM_LINES, measure)
             text = display(whole + more) if text == plain(whole) + more else display_part(text, whole)
             options: dict[str, object] = {"text": text}
             if width > 1:
@@ -248,11 +244,8 @@ class StatusBar(ttk.Frame):
     def set_details(self, open_: bool) -> None:
         if bool(open_) == self._open:
             return
-        opened_for_problem, self._opened_for_problem = self._opened_for_problem, False
         self._open = bool(open_)
         self._render_details()
-        if opened_for_problem:
-            return  # closing what a problem opened: the remembered choice was "closed" already
         if self._on_details is not None:
             self._on_details(self._open)
 

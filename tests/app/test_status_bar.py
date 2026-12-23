@@ -105,23 +105,26 @@ def test_clip_to_width():
     assert clip_to_width("abcdef", 4, len) == "abc…"
 
 
-def test_a_problem_opens_the_details_for_as_long_as_it_stands(root):
-    """What led to it is in the details; the remembered choice stays as the person left it."""
+def test_a_problem_never_opens_the_details_itself(root):
+    """The technical log took a third of the window and pushed the Transcribe button out."""
     chosen: list[bool] = []
     bar = StatusBar(root, on_details=chosen.append)
-    bar.say("Saved talk.srt")
-    assert not bar.details_open
     bar.say("Could not save the file", problem=True)
-    assert bar.details_open
-    bar.dismiss()
-    assert not bar.details_open and chosen == []
-    bar.say("Could not save the file", problem=True)
-    bar.set_details(False)  # closed by hand while the problem still stands
-    assert not bar.details_open and bar.problems and chosen == []
+    assert not bar.details_open and bar.problems
     bar.set_details(True)
     bar.say("And another", problem=True)
     bar.dismiss()
     assert bar.details_open and chosen == [True]  # opened by the person: it stays open
+
+
+def test_a_problem_takes_the_older_routine_message_away(root):
+    """"Saved 4 output files" of the job before stood under the new failure."""
+    bar = StatusBar(root)
+    bar.say("Saved 4 output files")
+    bar.say("Could not save the file", problem=True)
+    assert bar.message == "" and str(bar.message_label.cget("text")) == ""
+    bar.say("Saved 1 output file")
+    assert bar.message == "Saved 1 output file" and bar.problems == ("Could not save the file",)
 
 
 def test_a_closed_problem_gives_its_room_back(root):
@@ -139,8 +142,8 @@ def test_a_closed_problem_gives_its_room_back(root):
 
 def test_clear_takes_only_the_routine_message(root):
     bar = StatusBar(root)
-    bar.say("Model is required")
     bar.say("Could not save the file", problem=True)
+    bar.say("Model is required")
     bar.clear()
     assert bar.message == "" and bar.problems == ("Could not save the file",)
 
