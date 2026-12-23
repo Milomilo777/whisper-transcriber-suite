@@ -115,10 +115,11 @@ def _script_of(ch: str) -> str:
     return words[0] if words else ""
 
 
-def unsupported_script(text: str) -> "str | None":
+def unsupported_script(text: str, readable_scripts: "frozenset[str]" = _READABLE_SCRIPTS) -> "str | None":
     """The main script of *text* (e.g. "Arabic", "Cyrillic", "Hangul",
     "Thai") when fewer than half of its letters are in a script any Kokoro
-    voice reads; None when Kokoro can read it (or it has no letters)."""
+    voice reads; None when Kokoro can read it (or it has no letters).
+    *readable_scripts* asks the same for another engine."""
     counts: dict[str, int] = {}
     for ch in text:
         if ch.isalpha():
@@ -126,10 +127,10 @@ def unsupported_script(text: str) -> "str | None":
             if script not in _NO_SCRIPT:
                 counts[script] = counts.get(script, 0) + 1
     total = sum(counts.values())
-    readable = sum(n for s, n in counts.items() if s in _READABLE_SCRIPTS)
+    readable = sum(n for s, n in counts.items() if s in readable_scripts)
     if not total or readable * 2 >= total:
         return None
-    main = max((s for s in counts if s not in _READABLE_SCRIPTS), key=lambda s: counts[s])
+    main = max((s for s in counts if s not in readable_scripts), key=lambda s: counts[s])
     return main.title()
 
 

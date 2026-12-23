@@ -2321,6 +2321,11 @@ def _fit_filename(stem: str, suffix: str, limit: int = 255) -> str:
     return stem.encode("utf-8")[:room].decode("utf-8", "ignore") + suffix
 
 
+def _is_name_mark(c: str) -> bool:
+    """A combining mark that is part of a word (not an emoji variation selector)."""
+    return unicodedata.category(c) in ("Mn", "Mc") and not "\ufe00" <= c <= "\ufe0f"
+
+
 def _safe_filename(name: str) -> str:
     """Reduce an uploaded filename to a safe basename.
 
@@ -2345,11 +2350,20 @@ def _safe_filename(name: str) -> str:
     # separators would just be stripped below and the folders glued to the name.
     base = os.path.basename(name.replace("\\", "/")).strip()
     # Drop anything that isn't a tame filename character; keep dots,
-    # dashes, underscores, spaces, and alphanumerics.
-    cleaned = "".join(
-        c for c in base
-        if c.isalnum() or c in (".", "-", "_", " ")
-    ).strip()
+    # dashes, underscores, spaces, and alphanumerics. Vowel signs (Hindi,
+    # Thai, Arabic) and the joiners Persian and Indic words are spelled with
+    # are not "alphanumeric" but are part of the word.
+    def tame(text: str) -> str:
+        return "".join(
+            c for c in text
+            if c.isalnum() or c in (".", "-", "_", " ", "\u200c", "\u200d") or _is_name_mark(c)
+        ).strip(" \u200c\u200d")
+
+    cleaned = tame(base)
+    # A stem of emoji or symbols only would leave just "mp3": keep the type.
+    raw_stem, raw_ext = os.path.splitext(base)
+    if raw_ext and not tame(raw_stem).strip(". "):
+        cleaned = f"upload-{uuid.uuid4().hex[:8]}{tame(raw_ext)}"
     # Spaces again after the dots, so ". a.wav" does not keep a leading
     # space (and a second pass changes nothing).
     cleaned = cleaned.lstrip(". ") or ""

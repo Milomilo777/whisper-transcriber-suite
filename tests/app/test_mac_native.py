@@ -1119,6 +1119,9 @@ def test_windows_and_linux_ignore_the_file_to_select(
     platform_mod.open_folder(str(tmp_path), select=str(out))
     assert started == [str(tmp_path)] and ran == []
     platform_name("linux")
+    monkeypatch.setattr(
+        platform_mod.subprocess, "Popen",
+        lambda cmd, **k: ran.append(cmd) or types.SimpleNamespace(wait=lambda timeout=None: 0))
     platform_mod.open_folder(str(tmp_path), select=str(out))
     assert ran == [["xdg-open", str(tmp_path)]]
 

@@ -303,7 +303,7 @@ def prepare_smaller_model_retry_task(
     return new_task
 
 
-def _retire_download_request(app: Any, download_id: int) -> None:
+def drop_download_request(app: Any, download_id: int) -> None:
     db = getattr(app, "history", None)
     if download_id and db is not None and hasattr(db, "set_transcript_pending"):
         try:
@@ -324,6 +324,14 @@ def _mark_stopped_early(task: Any) -> None:
     """Give a job ended by a worker teardown a reason when it has none yet."""
     if not getattr(task, "error_reason", ""):
         task.error_reason = _("The transcription stopped before it finished; try the file again.")
+
+
+def keep_unused_resume(task: Any) -> None:
+    """A Resume that ended before any worker took it has used nothing of what it was to
+    continue: its row offers Resume again (the row it replaced is gone from the list)."""
+    if getattr(task, "resume", False) and not getattr(task, "resume_checkpoint_id", ""):
+        task.resume_checkpoint_id = getattr(task, "resume_from_checkpoint", "")
+        task.resume_legacy_digest = getattr(task, "resume_offer_token", "")
 
 
 APP_STOP_NOTE = "The app stopped the transcription worker."
@@ -782,6 +790,7 @@ class TranscriptionService:
         # one is alive: set when a second worker failed to start, so a waiting
         # queue does not respawn a failing worker in a tight loop.
         self._spawn_hold_until: float = 0.0
+        self._failed_starts = 0  # in a row, with no healthy worker beside them
         # Show at most one pre-load advisory per batch, even with multiple workers.
         self._low_memory_warned_batch: bool = False
 
@@ -1311,6 +1320,7 @@ class TranscriptionService:
             worker.pop("exit_synthesized", None)
 
         worker.pop("stale", None)
+        worker.pop("loaded", None)
         worker.pop("stderr_clue", None)
         worker.pop("shutdown_process", None)
         worker.pop("stop_target", None)
@@ -2324,6 +2334,37 @@ class TranscriptionService:
                     logger.exception("Could not stop failed worker %s", failed.get("id", "?"))
         return True
 
+    def _note_failed_start(self) -> bool:
+        """A worker ended before it was ready. The second time in a row with none working,
+        the waiting jobs end: dispatch would otherwise start workers for as long as one
+        waits, with the same box or question each time. True when jobs were ended."""
+        app = self.app
+        import time as _time
+        if any(w.get("ready") for w in self.active_workers()):
+            # The working one takes the jobs; no extra worker for a while, as after startup_error.
+            self._spawn_hold_until = _time.monotonic() + self.SPAWN_HOLD_S
+            return False
+        if getattr(app, "model_setup_running", False) or getattr(app, "_model_setup_scheduled", False):
+            return False  # the setup may still supply the model
+        self._failed_starts += 1
+        if self._failed_starts < 2:
+            return False
+        waiting = [t for t in app.queue if t.status == "waiting"]
+        for task in waiting:
+            task.status = "error"
+            task.end_time = _time.time()
+            task.error_reason = _(
+                "The transcription engine or model could not start; "
+                "try the file again."
+            )
+            keep_unused_resume(task)
+            if getattr(task, "source_download", None) is not None:
+                app._release_waiting_download(task)
+            app.log(_failed_line(task, f"{task.file_path}: {task.error_reason}"))
+        if waiting:
+            app.refresh()
+        return bool(waiting)
+
     def _stop_workers_after_startup_error(self, failed: dict[str, Any]) -> None:
         """Retire the failed worker and cancel siblings still starting up."""
         for other in list(self.app.workers):
@@ -2503,6 +2544,8 @@ class TranscriptionService:
                             or worker.get("transport_failed")):
                         continue
                     worker["ready"] = True
+                    worker["loaded"] = True
+                    self._failed_starts = 0
                     # R3: the worker's ready event additively carries the device
                     # it actually loaded onto. .get() defaults keep an OLD worker
                     # (no device fields) working — it just leaves these blank.
@@ -2542,9 +2585,11 @@ class TranscriptionService:
                         app.app_config.get("transcribe_backend")
                     )
                     kept_healthy = self._retire_failed_worker_if_others_healthy(worker)
+                    gave_up = False
                     if engine != "faster_whisper":
                         if not kept_healthy:
                             self._stop_workers_after_startup_error(worker)
+                            self._note_failed_start()
                         detail = str(
                             event.get("message") or "engine failed to start"
                         )
@@ -2574,11 +2619,13 @@ class TranscriptionService:
                         # row open, queue blocked by the active-but-dead
                         # worker). Only the second download modal is gated.
                         self._stop_workers_after_startup_error(worker)
+                        gave_up = self._note_failed_start()
                         pending = [d for d in getattr(app, "download_queue", ())
                                    if getattr(d, "model_continuation", None)]
                         # A newly arrived request may still need setup, even
                         # when an older request has exhausted its one retry.
-                        needs_setup = not pending or any(not d.model_retried for d in pending)
+                        needs_setup = (any(not d.model_retried for d in pending) if pending
+                                       else not gave_up)
                         for download in pending:
                             if download.model_retried:
                                 fail = download.model_continuation
@@ -2906,6 +2953,9 @@ class TranscriptionService:
                     # A worker that dies before going ready would otherwise hang
                     # an ensure_worker_ready() modal forever — release it.
                     self._release_pending_load(worker, success=False)
+                    if (own_exit and worker["task"] is None and not worker.get("loaded")
+                            and worker.get("shutdown_process") is not process):
+                        self._note_failed_start()  # it died while loading, with no report
                     if own_exit and worker["task"] is None and worker in app.workers:
                         if worker.get("restart_after_exit") is process and not getattr(app, "_closing", False):
                             self._schedule_worker_restart(worker)
@@ -3189,6 +3239,7 @@ class TranscriptionService:
                 t.status = "error"
                 t.end_time = _time.time()
                 t.error_reason = "The engine or model changed while waiting. Check the selection and retry."
+                keep_unused_resume(t)
                 if getattr(t, "source_download", None) is not None:
                     app._release_waiting_download(t)
                 app.log(_failed_line(t, f"{t.file_path}: {t.error_reason}"))
@@ -3198,6 +3249,7 @@ class TranscriptionService:
                 t.status = "error"
                 t.end_time = _time.time()
                 t.error_reason = failure_reason(t.file_path, "The selected file changed. Choose it again.")
+                keep_unused_resume(t)
                 if getattr(t, "source_download", None) is not None:
                     app._release_waiting_download(t)
                 app.log(_failed_line(t, f"{t.file_path}: {t.error_reason}"))
@@ -3840,7 +3892,7 @@ class TranscriptionService:
         if (dl is None and newly_finished and getattr(task, "download_id", 0)
                 and any(p and os.path.isfile(str(p)) for p in getattr(task, "output_paths", None) or [])):
             # The row is gone from the list, but the next launch would offer its request again.
-            _retire_download_request(app, task.download_id)
+            drop_download_request(app, task.download_id)
         # Only restore a row still showing "transcribing" — never clobber a
         # download the user cancelled/removed while it was transcribing.
         if dl is not None and getattr(dl, "status", None) == "transcribing":
@@ -3868,7 +3920,7 @@ class TranscriptionService:
             else:
                 if newly_finished and getattr(dl, "transcript_paths", None):
                     dl.transcript_error = ""
-                    _retire_download_request(app, getattr(dl, "history_id", 0))
+                    drop_download_request(app, getattr(dl, "history_id", 0))
                 else:
                     dl.transcript_error = "cancelled" if terminal_status == "cancelled" else "error"
                 dl.status = "finished"

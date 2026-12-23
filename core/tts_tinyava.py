@@ -6,6 +6,7 @@ See THIRD_PARTY_NOTICES.md for credits and licences.
 """
 from __future__ import annotations
 
+import bisect
 import hashlib
 import json
 import logging
@@ -28,7 +29,7 @@ DEFAULT_VOICE = "mana"
 APPROX_DOWNLOAD_MB = 46
 _REVISION = "3640815e1b1b428421b48f4a4b760e678f27dd39"
 _ASSETS = "188fd27c7df8a3672f06ccc172885916256b87e6"
-VERSION = f"{_REVISION}-{_ASSETS}-frontend1"
+VERSION = f"{_REVISION}-{_ASSETS}-frontend3"
 _HF = f"https://huggingface.co/mehdi-hf/tiny-ava/resolve/{_REVISION}"
 _GH = f"https://raw.githubusercontent.com/mallahyari/tiny-ava/{_ASSETS}"
 FILES = {
@@ -186,6 +187,7 @@ ONES = "صفر یک دو سه چهار پنج شش هفت هشت نه".split()
 TEENS = "ده یازده دوازده سیزده چهارده پانزده شانزده هفده هجده نوزده".split()
 TENS = "_ ده بیست سی چهل پنجاه شصت هفتاد هشتاد نود".split()
 HUNDREDS = "_ صد دویست سیصد چهارصد پانصد ششصد هفتصد هشتصد نهصد".split()
+READABLE_SCRIPTS = frozenset({"LATIN", "ARABIC"})
 DIGITS = str.maketrans("۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩", "01234567890123456789")
 
 
@@ -206,17 +208,44 @@ def number(n: int) -> str:
     raise ValueError("Expected a non-negative integer")
 
 
+def _by_digit(value: str) -> bool:
+    """A leading zero (007, a phone number, a code) or a huge number is not an amount."""
+    return len(value) > 12 or len(value) > 1 and value.startswith("0")
+
+
 def _digits(value: str) -> str:
     if len(value) > 12:
         return " ".join(ONES[int(d)] for d in value)
     return number(int(value))
 
 
+_NUMBER_WORDS = r"(?i:thousand|million|billion|trillion|\u0647\u0632\u0627\u0631|\u0645\u06cc\u0644\u06cc\u0648\u0646|\u0645\u06cc\u0644\u06cc\u0627\u0631\u062f)"
+# (Persian, English one, English many). The voices have no sound for these signs.
+_CURRENCY = {"$": ("دلار", "dollar", "dollars"), "€": ("یورو", "euro", "euros"),
+             "£": ("پوند", "pound", "pounds"), "¥": ("ین", "yen", "yen"),
+             "₹": ("روپیه", "rupee", "rupees"), "﷼": ("ریال", "rial", "rials")}
+_SIGNS = {"-": ("منفی", "minus"), "\u2212": ("منفی", "minus"), "+": ("به علاوه", "plus"), "=": ("مساوی", "equals"),
+          "#": ("شماره", "number"), "№": ("شماره", "number"), "&": ("و", "and"), "@": ("ات", "at"),
+          "%": ("درصد", "percent"), "٪": ("درصد", "percent")}
+_CUR = "[" + re.escape("".join(_CURRENCY)) + "]"
 _NUMERIC = re.compile(
-    r"(?P<date>[0-9]+/[0-9]+/[0-9]+)|(?P<clock>[0-9]{1,2}:[0-9]{2})"
-    r"|(?P<whole>[0-9]{1,3}(?:[,٬][0-9]{3})+|[0-9]+)"
+    # A minus is a sign, not a range ("5-10"), a list dash ("- 4") or a name ("F-16").
+    r"(?P<op>(?<![^\s(\[{\u00ab\"\u201c=:])[-\u2212](?=" + _CUR + r"?[0-9])"
+    r"|(?<!\+)\+(?=[ \t]?" + _CUR + r"?[0-9])|(?:(?<=[0-9])|(?<=[0-9] ))\+(?!\+)"
+    r"|(?<![=<>!])=(?=[ \t]?[-\u2212+]?" + _CUR + r"?[0-9])|(?:(?<=[0-9])|(?<=[0-9] ))=(?!=)"
+    r"|(?<![^\s(\[\u00ab\"\u201c])#(?=[0-9])|№(?:[ \t]?(?=[0-9]))"
+    r"|&|@|(?<![0-9])(?<![0-9] )[%٪](?![0-9]))"
+    r"|(?P<date>[0-9]+/[0-9]+/[0-9]+|(?<![0-9])[0-9]{4}-[0-9]{2}-[0-9]{2}(?![0-9]))"
+    r"|(?P<clock>[0-9]{1,2}:[0-9]{2})"
+    r"|(?:(?P<cur>" + _CUR + r")[ \t]?(?P<negative>[-\u2212])?|(?<![0-9])(?<![0-9] )(?P<prefix>[%٪]))?"
+    r"(?P<whole>[0-9]{1,3}(?:[,٬][0-9]{3})+|[0-9]+)"
     r"(?:[.٫](?P<fraction>[0-9]+))?(?P<percent>[ \t]*[%٪])?"
+    r"(?P<degree>[ \t]?°(?:[ \t]?[CF](?![^\W\d_]))?)?"
+    r"(?P<magnitude>[ \t]" + _NUMBER_WORDS + r"(?!\w))?"
+    r"(?(cur)|(?P<after>[ \t]?" + _CUR + r"(?![ \t]?[-\u2212]?[0-9]))?)"
 )
+_UNIT_LETTER = re.compile(r"°[ \t]?([CF])(?![^\W\d_])")
+_ARABIC_LETTERS = re.compile("[\u0600-\u06ff\u0750-\u077f\ufb50-\ufdff\ufe70-\ufefc]")
 
 
 EN_ONES = ("zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen "
@@ -237,60 +266,94 @@ def english_number(n: int) -> str:
     raise ValueError("Expected a non-negative integer")
 
 
-_ARABIC_SCRIPT = re.compile("[\u0600-\u06FF]")
 _LATIN = re.compile("[A-Za-z]")
 
 
-def numbers(text: str) -> str:
+def numbers(text: str, voice_key: str = DEFAULT_VOICE) -> str:
     """Expand before splitting so even a date across a piece boundary survives.
 
-    Latin text without any Arabic-script character (Persian digits included) goes to the English voice, so its numbers become English words;
-    any other text keeps Persian words.
+    Each number and sign takes the language of the nearest letter before it, else after it; a text
+    with no letters takes the language of the voice.
     """
-    if _LATIN.search(text) and not _ARABIC_SCRIPT.search(text):
-        return _english_numbers(text)
+    text = text.translate(DIGITS)
+    units = {m.start(1) for m in _UNIT_LETTER.finditer(text)}  # the C of "25°C" says nothing
+    where: list[int] = []
+    persian: list[bool] = []
+    for i, ch in enumerate(text):
+        if i not in units and ch.isalpha():
+            if _ARABIC_LETTERS.match(ch):
+                where.append(i)
+                persian.append(True)
+            elif _LATIN.match(ch):
+                where.append(i)
+                persian.append(False)
+    voice_persian = voice_by_key(voice_key).language == "Persian"
 
     def speak(m: re.Match[str]) -> str:
-        if m["date"]:
-            phrase = "، ".join(map(_digits, m[0].split("/")))
-        elif m["clock"]:
-            h, minute = map(int, m[0].split(":"))
-            phrase = number(h) + (f" و {number(minute)} دقیقه" if minute else "")
+        at = bisect.bisect_left(where, m.start())
+        fa = persian[at - 1 if at else 0] if where else voice_persian
+        following = m.string[m.end():m.end() + 1]
+        if m["op"]:
+            phrase = _SIGNS[m["op"][0]][0 if fa else 1]
         else:
-            phrase = _digits(m["whole"].replace(",", "").replace("٬", ""))
-            if frac := m["fraction"]:
-                # Read each fractional digit to retain leading and trailing zeroes.
-                phrase += " ممیز " + " ".join(ONES[int(d)] for d in frac)
-            if m["percent"]:
-                phrase += " درصد"
-        left = " " if m.start() and m.string[m.start()-1].isalpha() else ""
-        right = " " if m.end() < len(m.string) and m.string[m.end()].isalpha() else ""
-        return left + phrase + right
-
-    return _NUMERIC.sub(speak, text.translate(DIGITS))
-
-
-def _english_numbers(text: str) -> str:
-    def say(value: str) -> str:
-        return " ".join(EN_ONES[int(d)] for d in value) if len(value) > 12 else english_number(int(value))
-
-    def speak(m: re.Match[str]) -> str:
-        if m["date"]:
-            phrase = ", ".join(map(say, m[0].split("/")))
-        elif m["clock"]:
-            h, minute = map(int, m[0].split(":"))
-            phrase = say(str(h)) + ((" oh " if minute < 10 else " ") + say(str(minute)) if minute else " o'clock")
-        else:
-            phrase = say(m["whole"].replace(",", ""))
-            if frac := m["fraction"]:
-                phrase += " point " + " ".join(EN_ONES[int(d)] for d in frac)
-            if m["percent"]:
-                phrase += " percent"
-        left = " " if m.start() and m.string[m.start()-1].isalpha() else ""
-        right = " " if m.end() < len(m.string) and m.string[m.end()].isalpha() else ""
+            phrase = (_persian_amount if fa else _english_amount)(m)
+        left = " " if m.start() and m.string[m.start()-1].isalnum() else ""
+        right = " " if following.isalnum() or (m["op"] and following in _CURRENCY) else ""
         return left + phrase + right
 
     return _NUMERIC.sub(speak, text)
+
+
+def _persian_amount(m: re.Match[str]) -> str:
+    if m["date"]:
+        return "، ".join(map(_digits, re.split("[/-]", m[0])))
+    if m["clock"]:
+        h, minute = map(int, m[0].split(":"))
+        return number(h) + (f" و {number(minute)} دقیقه" if minute else "")
+    whole = m["whole"].replace(",", "").replace("٬", "")
+    phrase = " ".join(ONES[int(d)] for d in whole) if _by_digit(whole) else _digits(whole)
+    if frac := m["fraction"]:
+        # Read each fractional digit to retain leading and trailing zeroes.
+        phrase += " ممیز " + " ".join(ONES[int(d)] for d in frac)
+    if m["negative"]:
+        phrase = "منفی " + phrase
+    if m["percent"] or m["prefix"]:
+        phrase += " درصد"
+    if degree := m["degree"]:
+        phrase += " درجه" + {"C": " سانتی‌گراد", "F": " فارنهایت"}.get(degree[-1], "")
+    phrase += m["magnitude"] or ""
+    if sign := m["cur"] or (m["after"] or "").strip():
+        phrase += " " + _CURRENCY[sign][0]
+    return phrase
+
+
+def _english_amount(m: re.Match[str]) -> str:
+    def spell(value: str) -> str:
+        return " ".join(EN_ONES[int(d)] for d in value)
+
+    def say(value: str) -> str:
+        return spell(value) if len(value) > 12 else english_number(int(value))
+
+    if m["date"]:
+        return ", ".join(map(say, re.split("[/-]", m[0])))
+    if m["clock"]:
+        h, minute = map(int, m[0].split(":"))
+        return say(str(h)) + ((" oh " if minute < 10 else " ") + say(str(minute)) if minute else " o'clock")
+    whole = m["whole"].replace(",", "").replace("٬", "")
+    phrase = spell(whole) if _by_digit(whole) else say(whole)
+    if frac := m["fraction"]:
+        phrase += " point " + " ".join(EN_ONES[int(d)] for d in frac)
+    one = whole == "1" and not (m["fraction"] or m["magnitude"])
+    if m["negative"]:
+        phrase = "minus " + phrase
+    if m["percent"] or m["prefix"]:
+        phrase += " percent"
+    if degree := m["degree"]:
+        phrase += (" degree" if one else " degrees") + {"C": " Celsius", "F": " Fahrenheit"}.get(degree[-1], "")
+    phrase += m["magnitude"] or ""
+    if sign := m["cur"] or (m["after"] or "").strip():
+        phrase += " " + _CURRENCY[sign][1 if one else 2]
+    return phrase
 
 
 # Adapted from tiny-ava (https://github.com/mallahyari/tiny-ava) — punctuation and language spans
@@ -381,7 +444,14 @@ def lookup(w, lex):
     return " ".join(RULES.get(c, "") for c in PATTERN.findall(low))
 
 
+# Latin letters that do not decompose into A-Z and a mark.
+_PLAIN = str.maketrans({"ß": "ss", "æ": "ae", "Æ": "Ae", "œ": "oe", "Œ": "Oe", "ø": "o", "Ø": "O",
+                        "ł": "l", "Ł": "L", "đ": "d", "Đ": "D"})
+
+
 def english(span, lex):
+    # "café" is one word: without this the letter outside A-Z is cut out of it.
+    span = "".join(c for c in unicodedata.normalize("NFKD", span.translate(_PLAIN)) if not unicodedata.combining(c))
     words = []
     for word in re.findall("[A-Za-z]+(?:'[A-Za-z]+)?", re.sub("([a-z])([A-Z])", r"\1 \2", span)):
         units = []
@@ -525,7 +595,7 @@ def generate(text: str, voice_key: str, output_path: str, speed: float = 1.0,
     _check_cancel(cancel_event)
     if not .7 <= speed <= 1.4:
         raise ValueError("tiny-ava speed must be between 0.7 and 1.4.")
-    pieces = tts_job.split_for_engine("tinyava", text)
+    pieces = tts_job.split_for_engine("tinyava", text, voice_key)
     if len(pieces) != 1 or not tts_job.has_speech(text):
         raise ValueError("Expected one pronounceable tiny-ava piece.")
     engine = _load(model_dir())

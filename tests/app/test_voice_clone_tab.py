@@ -1124,3 +1124,12 @@ def test_text_kokoro_cannot_read_names_the_voice_that_can(root, fakes, no_dialog
     _engine(app, vct._ENGINE_KOKORO, text)
     app.vc_generate_btn.invoke()
     assert len(shown) == 1 and choice in shown[0] and fakes["kokoro"] == []
+
+
+@pytest.mark.parametrize("text", ["Привет, как дела?", "你好，世界。"])
+def test_tinyava_refuses_a_script_it_cannot_read_before_the_job(root, fakes, no_dialogs, text):
+    app = _build(root, fakes, {"voice_clone": {"engine": "tinyava", "tinyava_voice": "mana"}})
+    app.vc_text.insert("1.0", text)
+    app.vc_generate_btn.invoke()
+    assert [e[1] for e in no_dialogs] == ["Kokoro has no voice for this text"]
+    assert not app.vc_busy and not fakes["kokoro"]

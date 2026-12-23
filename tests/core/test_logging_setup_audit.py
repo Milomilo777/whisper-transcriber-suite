@@ -9,7 +9,7 @@ def test_open_log_folder_os_error(monkeypatch, tmp_path, caplog):
     monkeypatch.setattr(logging_setup, "user_log_dir", lambda: tmp_path)
     def raise_fnf(*args, **kwargs):
         raise OSError("no file manager found")
-    monkeypatch.setattr(subprocess, "run", raise_fnf)
+    monkeypatch.setattr(subprocess, "Popen", raise_fnf)
     monkeypatch.setattr(sys, "platform", "linux")
     monkeypatch.setattr(os, "name", "posix")
     

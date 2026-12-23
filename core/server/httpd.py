@@ -97,6 +97,7 @@ from core.server.jobs import (
     redact_paths,
     read_output,
 )
+from core.language_prior import normalize_whisper_language
 from core.server import auth_session, mcp
 from core.server.auth_throttle import AuthThrottle
 from core.writers import get_writer, supported_formats
@@ -689,18 +690,29 @@ def _decode_part_headers(raw: bytes) -> str:
         return raw.decode("latin-1", "replace")
 
 
+# One ``; key=value`` of a header: a quoted value is consumed whole, so a ";" or
+# "name=" inside a file name is never read as a parameter of its own.
+_HEADER_PARAM_RE = re.compile(r';[ \t]*([^\s;=]+)=("[^"]*"|[^;]*)')
+
+
 def _header_param(raw_headers: str, key: str) -> str:
-    """Find ``key="value"`` inside a Content-Disposition header block."""
-    needle = f'{key}="'
+    """The ``key`` parameter of a part's Content-Disposition, quoted or not.
+
+    .NET clients write ``name=file; filename=a.wav``, and put a non-English
+    name as an encoded word in ``filename`` and readably in ``filename*``.
+    """
     for line in raw_headers.split("\r\n"):
-        idx = line.find(needle)
-        if idx == -1:
+        header, _, rest = line.partition(":")
+        if header.strip().lower() != "content-disposition":
             continue
-        rest = line[idx + len(needle):]
-        end = rest.find('"')
-        if end == -1:
-            continue
-        return rest[:end]
+        params: dict[str, str] = {}
+        for name, value in _HEADER_PARAM_RE.findall(rest):
+            quoted = len(value) > 1 and value[0] == value[-1] == '"'
+            params.setdefault(name.lower(), value[1:-1] if quoted else value.strip())
+        charset, _, encoded = params.get(f"{key}*", "").partition("''")
+        if encoded and charset.lower() == "utf-8":
+            return urllib.parse.unquote(encoded)
+        return params.get(key, "")
     return ""
 
 
@@ -738,20 +750,16 @@ WEB_LANGUAGE_CODES: tuple[str, ...] = (
 
 
 def normalize_language(raw: Any) -> str:
-    """Coerce a language hint to a whitelisted ISO code, or "" (auto-detect).
+    """Coerce a language hint to a code Whisper accepts, or "" (auto-detect).
 
-    Lower-cases, strips a BCP-47 region/script suffix (``en-US`` -> ``en``),
-    and validates against :data:`WEB_LANGUAGE_CODES`. Unknown / blank values
+    Any of the engine's languages counts, not only those the web page lists:
+    an API client that says ``ur`` must not get auto-detect instead. A
+    BCP-47 suffix is dropped (``en-US`` -> ``en``); unknown / blank values
     return "" so the job auto-detects rather than failing. Pure + testable.
     """
     if not isinstance(raw, str):
         return ""
-    code = raw.strip().lower()
-    if not code:
-        return ""
-    # Split a region/script suffix the way the engine's normaliser does.
-    code = code.replace("_", "-").split("-", 1)[0]
-    return code if code in WEB_LANGUAGE_CODES else ""
+    return normalize_whisper_language(raw.strip()) or ""
 
 
 # Stdio admits jobs against the saved settings for the next run. Never

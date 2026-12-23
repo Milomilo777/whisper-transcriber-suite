@@ -348,11 +348,9 @@ class WhisperCppBackend(Backend):
                 log_cb("Task cancelled")
             return [], LanguageInfo(language=language or "", probability=0.0)
 
-        kwargs: dict[str, Any] = {}
-        if language:
-            kwargs["language"] = language
-        if initial_prompt:
-            kwargs["initial_prompt"] = initial_prompt
+        # Always passed: pywhispercpp starts with English ("" = detect) and keeps
+        # every override on the loaded model for the following files.
+        kwargs: dict[str, Any] = {"language": language or "", "initial_prompt": initial_prompt or ""}
         # Decode in-process via PyAV to a 16 kHz mono float32 NumPy array so
         # pywhispercpp never invokes system ``ffmpeg`` from PATH or rejects
         # non-16 kHz WAV files.

@@ -588,6 +588,7 @@ a = Analysis(
         'core.offline',
         'core.subtitle_edit',
         'core.finish_hooks',
+        'core.opener',
         'core.paths',
         'core.process_exit',
         'core.speed_meter',

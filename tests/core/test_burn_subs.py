@@ -67,7 +67,7 @@ def test_burn_uses_graph_safe_temp_srt_name(tmp_path, monkeypatch):
 
     burn_subs.burn(video, srt, out)
 
-    vf = _vf_value(captured["cmd"])
+    vf = _vf_value(captured["cmd"]).removeprefix(burn_subs._EVEN_FRAME + ",")
     assert vf.startswith("subtitles=")
     body = vf[len("subtitles="):]
     # The temp copy is always the bare relative name subs.srt; ffmpeg runs
@@ -294,7 +294,7 @@ def test_burn_temp_dir_with_graph_metacharacters(tmp_path, monkeypatch):
     monkeypatch.setattr(burn_subs.tempfile, "mkdtemp", fake_mkdtemp)
     video, srt, out = _make_files(tmp_path)
     burn_subs.burn(video, srt, out)
-    vf = _vf_value(captured["cmd"])
+    vf = _vf_value(captured["cmd"]).removeprefix(burn_subs._EVEN_FRAME + ",")
     assert vf.split(":")[0] == "subtitles=subs.srt"
     assert captured["kwargs"]["cwd"] == str(weird / "burnsubs_x")
     # The video is passed absolute, since ffmpeg's cwd is the temp dir.
@@ -329,7 +329,7 @@ def test_burn_wraps_persian_lines_and_forces_a_font_on_windows(tmp_path, monkeyp
     assert text == (
         "1\r\n00:00:00,000 --> 00:00:02,000\r\n" + _wrapped("سلام دنیا!") + "\r\n"
     )
-    assert _vf_value(captured["cmd"]) == "subtitles=subs.srt:force_style='FontName=Tahoma'"
+    assert _vf_value(captured["cmd"]) == burn_subs._EVEN_FRAME + ",subtitles=subs.srt:force_style='FontName=Tahoma'"
 
 
 def test_burn_latin_srt_is_copied_unchanged_without_a_font(tmp_path, monkeypatch):
@@ -340,7 +340,7 @@ def test_burn_latin_srt_is_copied_unchanged_without_a_font(tmp_path, monkeypatch
     monkeypatch.setattr(burn_subs.os, "name", "nt")
     burn_subs.burn(video, srt, out)
     assert captured["srt"] == original
-    assert _vf_value(captured["cmd"]) == "subtitles=subs.srt"
+    assert _vf_value(captured["cmd"]) == burn_subs._EVEN_FRAME + ",subtitles=subs.srt"
 
 
 def test_burn_non_utf8_srt_is_copied_byte_for_byte(tmp_path, monkeypatch):
@@ -351,7 +351,7 @@ def test_burn_non_utf8_srt_is_copied_byte_for_byte(tmp_path, monkeypatch):
     srt.write_bytes(raw)
     burn_subs.burn(video, str(srt), out)
     assert captured["srt"] == raw
-    assert _vf_value(captured["cmd"]) == "subtitles=subs.srt"
+    assert _vf_value(captured["cmd"]) == burn_subs._EVEN_FRAME + ",subtitles=subs.srt"
 
 
 @pytest.mark.parametrize(

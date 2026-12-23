@@ -69,7 +69,9 @@ from app.services.integrations_service import IntegrationsService
 from app.services.transcription_service import (
     HEADLESS_LOAD_CAP_S,
     TranscriptionService,
+    drop_download_request,
     failure_reason,
+    keep_unused_resume,
     output_formats_for,
 )
 from app.dialogs.statistics import show_statistics as _show_stats
@@ -439,11 +441,19 @@ def _queue_approved(app: App, task: TranscriptionTask) -> None:
     _attach_download_row(app, task)
 
 
-def _drop_replaced_row(app: App, old: TranscriptionTask) -> None:
+def _drop_replaced_row(app: App, old: TranscriptionTask, new: TranscriptionTask | None = None) -> None:
     """Take a failed or cancelled job off the list once its new run is in it: the same file
     stood there twice. Only the row: its files, its history entry and its checkpoint stay."""
-    if getattr(old, "status", "") in ("error", "cancelled") and old in app.queue:
-        app.queue.remove(old)
+    if getattr(old, "status", "") not in ("error", "cancelled") or old not in app.queue:
+        return
+    app.queue.remove(old)
+    if new is None:
+        return
+    # A job that failed before it started still owns its "waiting" history row: the new run
+    # takes it over, or the next launch offers a file that was transcribed meanwhile.
+    if row_id := getattr(old, "waiting_history_id", 0):
+        new.waiting_history_id = new.history_id = row_id
+    new.resume_interrupted_ids = getattr(old, "resume_interrupted_ids", ())
 
 
 def _attach_download_row(app: App, task: TranscriptionTask) -> None:
@@ -7009,7 +7019,7 @@ class App(tk.Tk):
             nt.clip_end = getattr(t, "clip_end", None)
             nt.whisper_task = getattr(t, "whisper_task", "transcribe")
             _queue_approved(self, nt)
-            _drop_replaced_row(self, t)
+            _drop_replaced_row(self, t, nt)
         self.refresh()
 
     def _bulk_resume(self, tasks: list[Any]) -> None:
@@ -7056,7 +7066,7 @@ class App(tk.Tk):
                 nt.resume_offer_token = getattr(t, "resume_legacy_digest", "")
             nt.cancelled = False
             _queue_approved(self, nt)
-            _drop_replaced_row(self, t)
+            _drop_replaced_row(self, t, nt)
         self.refresh()
 
     def _bulk_task_menu(self, tasks: list[Any], e: tk.Event) -> None:
@@ -7471,6 +7481,8 @@ class App(tk.Tk):
 
     def remove_download(self, task: VideoDownloadTask) -> None:
         task.model_continuation = None
+        # The person's decision: the next launch must not bring this row back.
+        drop_download_request(self, getattr(task, "history_id", 0))
         if task in self.download_queue:
             self.download_queue.remove(task)
         App._star_queue_end(self)
@@ -7763,10 +7775,6 @@ class App(tk.Tk):
         # sees how long the task actually ran before they stopped it.
         if getattr(t, "end_time", None) is None:
             t.end_time = time.time()
-        if getattr(t, "resume", False) and not getattr(t, "resume_checkpoint_id", ""):
-            # A Resume cancelled before it began has used nothing of what it was to continue.
-            t.resume_checkpoint_id = getattr(t, "resume_from_checkpoint", "")
-            t.resume_legacy_digest = getattr(t, "resume_offer_token", "")
         # Cooperative cancel: tell the worker to stop at the next segment
         # boundary. The transcriber flushes a resumable checkpoint and the
         # worker emits "done", which finish_task() routes to release (and
@@ -7777,6 +7785,9 @@ class App(tk.Tk):
                       name=os.path.basename(t.file_path), percent=int(getattr(t, "progress", 0) or 0))
         if not self.transcription_service.send_control(t, "cancel"):
             self.log(for_person(cancelled, detail="Cancelled (task was not yet running on a worker)."))
+            # Not on a worker: a Resume keeps its receipt. One on a worker saves anew, and
+            # finish_task reads that receipt from the disk.
+            keep_unused_resume(t)
             # No worker will report this task, so finish_task never runs:
             # release the Download row that waits on it here.
             self._release_waiting_download(t)
@@ -7831,6 +7842,7 @@ class App(tk.Tk):
             App._dismiss_waiting_resume(self, t)
             # Never started, so no worker reports it: release the Download row that waits on
             # it, as cancel() does, or that row stays "transcribing" for good (review, 2026-10-21).
+            t.cancelled = True  # the person took it off: not a failure to report
             self._release_waiting_download(t)
             desktop_alert.job_ended(self, t)
         if t in self.queue:
@@ -8046,8 +8058,9 @@ class App(tk.Tk):
                 or plan_smaller_model_retry(failed, self.app_config) != plan
                 or self.app_config.get("whisper_model") != plan.smaller_model):
             return
-        _queue_approved(self, prepare_smaller_model_retry_task(failed, plan))
-        _drop_replaced_row(self, failed)
+        retry = prepare_smaller_model_retry_task(failed, plan)
+        _queue_approved(self, retry)
+        _drop_replaced_row(self, failed, retry)
         self.refresh()
 
     def _repair_selected_task(self) -> None:
@@ -8077,7 +8090,7 @@ class App(tk.Tk):
         retry.repair_identity = repaired.identity
         task_settings.inherit(retry, failed)
         _queue_approved(self, retry)
-        _drop_replaced_row(self, failed)
+        _drop_replaced_row(self, failed, retry)
         self.refresh()
 
     def clear_completed(self) -> None:
@@ -8109,9 +8122,12 @@ class App(tk.Tk):
     def clear_completed_downloads(self) -> None:
         """Download-tab counterpart to clear_completed() above -- the
         Queue tab has always had this; the Download tab didn't."""
-        self.download_queue[:] = [
-            t for t in self.download_queue if t.status not in ("finished", "cancelled", "error")
-        ]
+        ended = ("finished", "cancelled", "error")
+        for t in self.download_queue:
+            if t.status in ended:
+                t.model_continuation = None
+                drop_download_request(self, getattr(t, "history_id", 0))
+        self.download_queue[:] = [t for t in self.download_queue if t.status not in ended]
         self.refresh_download_queue()
 
     # Web / LAN access server -------------------------------------------------

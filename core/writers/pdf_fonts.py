@@ -47,8 +47,16 @@ _CANDIDATES: tuple[tuple[tuple[str, ...], tuple[str, ...], str], ...] = (
     (("notonaskharabic-regular.ttf",), ("notonaskharabic-bold.ttf",), ""),
     (("notosansarabic-regular.ttf",), ("notosansarabic-bold.ttf",), ""),
     (("notosanshebrew-regular.ttf",), ("notosanshebrew-bold.ttf",), ""),
-    (("nirmala.ttf", "devanagari sangam mn.ttc", "notosansdevanagari-regular.ttf", "lohit-devanagari.ttf", "gargi.ttf"), ("nirmalab.ttf",), ""),
+    # Windows 11 ships Nirmala as one collection holding the bold face too.
+    (("nirmala.ttf", "nirmala.ttc", "devanagari sangam mn.ttc", "notosansdevanagari-regular.ttf", "lohit-devanagari.ttf", "gargi.ttf"), ("nirmalab.ttf", "nirmala.ttc"), ""),
     (("leelawui.ttf", "thonburi.ttc", "notosansthai-regular.ttf", "garuda.ttf", "kinnari.ttf"), ("leelauib.ttf",), ""),
+    # Linux keeps one Noto file per Indic script; Windows has Nirmala above.
+    *(((f"notosans{script}-regular.ttf",), (f"notosans{script}-bold.ttf",), "")
+      for script in ("bengali", "gurmukhi", "gujarati", "oriya", "tamil", "telugu", "kannada", "malayalam", "sinhala")),
+    # Ethiopic, Myanmar, Tibetan.
+    (("ebrima.ttf", "notosansethiopic-regular.ttf"), ("ebrimabd.ttf",), ""),
+    (("mmrtext.ttf", "notosansmyanmar-regular.ttf"), ("mmrtextb.ttf",), ""),
+    (("himalaya.ttf",), (), ""),
     # CJK. Windows first, then macOS, then common Linux packages.
     (("msyh.ttc",), ("msyhbd.ttc",), ""),
     (("yugothr.ttc", "msgothic.ttc"), ("yugothb.ttc",), "kana"),
@@ -154,7 +162,9 @@ class SystemFont:
             return False
         if self.bold_path:
             try:
-                pdfmetrics.registerFont(TTFont(self.bold_name, self.bold_path, subfontIndex=0))
+                # In a collection that is its own bold file, the second face is bold.
+                index = 1 if self.bold_path == self.path else 0
+                pdfmetrics.registerFont(TTFont(self.bold_name, self.bold_path, subfontIndex=index))
             except Exception as e:  # noqa: BLE001
                 log.info("PDF: no bold for %s: %s", self.path, e)
                 self.bold_name = self.name

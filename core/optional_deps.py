@@ -551,6 +551,14 @@ def _recover_install(
         )
         return False, 0
 
+    # A dead install that displaced no package left only new ones of its own:
+    # there is no backup to keep, so they go and the install can be repeated.
+    try:
+        abandoned = pid != os.getpid() and not any(
+            _entry_exists(dest) and _entry_exists(_merge_path(dest, "bak", pid))
+            for dest in (_rollback_dest(folder, name) for name in entries))
+    except (OSError, ValueError):
+        abandoned = False  # the loop below reports the bad entry
     restored = 0
     complete = True
     for name, had_original in entries.items():
@@ -560,7 +568,8 @@ def _recover_install(
             backed_up = _entry_exists(backup)
             if backed_up and (not had_original or _is_reparse_point(backup)):
                 raise ValueError(f"Unexpected package backup: {backup}")
-            if published is not None and dest in published and (backed_up or not had_original):
+            published_here = published is not None and dest in published
+            if (published_here or abandoned) and (backed_up or not had_original):
                 # A loaded extension can make rmtree stop after deleting some
                 # modules. Move the whole published entry out of the import path first.
                 if _entry_exists(dest):
