@@ -260,3 +260,24 @@ def test_the_listing_does_not_repeat_what_an_event_reported(tmp_path, monkeypatc
             time.sleep(0.05)
         time.sleep(2.5)
         assert sorted(watch.got) == names
+
+
+def test_a_folder_numbered_anew_at_each_look_is_still_watched(tmp_path, fast, monkeypatch):
+    real, looks = w._folder_identity, []
+
+    def identity(folder):
+        looks.append(1)
+        found = real(folder)
+        return found and (found[0], len(looks))
+
+    monkeypatch.setattr(w, "_folder_identity", identity)
+    folder = tmp_path / "cloud"
+    _fill(folder, *(f"old{i}.mp3" for i in range(5)))
+    with _Watch(folder) as watch:
+        observer = watch.watcher._observer
+        for i in range(4):
+            _fill(folder, f"new{i}.mp3")
+            assert _wait(lambda: f"new{i}.mp3" in watch.got)
+        time.sleep(1.2)
+        assert watch.got == [f"new{i}.mp3" for i in range(4)] and watch.lost == []
+        assert watch.watcher._observer is observer is not None

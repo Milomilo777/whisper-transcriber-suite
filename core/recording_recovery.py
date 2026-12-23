@@ -228,11 +228,23 @@ def _wav_blocks(stream: IO[bytes], frames: int) -> Iterator[bytes]:
         yield block
 
 
+def _publish_copy(staged: str, target: str) -> Path:
+    """Give the finished copy its public name. The original still exists: a copy whose name
+    Windows refuses is removed, not left hidden beside the person's files."""
+    from .convert import _publish_staged_output, _remove_staging
+
+    try:
+        return Path(_publish_staged_output(staged, target, require_atomic=True))
+    except BaseException:
+        _remove_staging(staged)
+        raise
+
+
 def copy_out(source: Path, target: Path) -> tuple[Path, os.stat_result]:
     """Copy a session file (a WAV with its lengths put right) that is no longer written to ``target``, or to the first free name after it.
     Returns the new file and the state of the original that was copied. Nothing is replaced, and
     the public name appears only once the copy is complete."""
-    from .convert import _publish_staged_output, _stage_output_chunks
+    from .convert import _stage_output_chunks
 
     if has_marker(target.parent):
         raise OSError("Choose a folder outside a recording session")
@@ -249,7 +261,7 @@ def copy_out(source: Path, target: Path) -> tuple[Path, os.stat_result]:
                 raise OSError("Recording changed")
 
         staged = _stage_output_chunks(str(target), blocks())
-        published = Path(_publish_staged_output(staged, str(target), require_atomic=True))
+        published = _publish_copy(staged, str(target))
     sync_directory(published.parent)
     return published, info
 
@@ -284,7 +296,7 @@ class Recording:
 
     def save_copy(self, destination: Path) -> Path:
         """Save a new playable WAV, never editing or reusing a session file."""
-        from .convert import _publish_staged_output, _stage_output_chunks
+        from .convert import _stage_output_chunks
 
         with self._claimed_audio() as audio:
             if self.seconds is None or _identity(_info(audio)) != self._audio_id:
@@ -304,7 +316,7 @@ class Recording:
                         raise OSError("Recording changed")
 
                 staged = _stage_output_chunks(target, blocks())
-                published = Path(_publish_staged_output(staged, target, require_atomic=True))
+                published = _publish_copy(staged, target)
                 sync_directory(published.parent)
                 return published
 

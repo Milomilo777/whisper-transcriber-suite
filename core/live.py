@@ -619,7 +619,7 @@ class LiveSession:
     _journal_lines: list[str] = field(default_factory=list, init=False, repr=False)
     _discarded_chunks: int = 0
     #: Session audio -> its state when it was copied, and the copy (:meth:`deliver_recording`).
-    _delivered: dict[str, tuple[os.stat_result, str]] = field(default_factory=dict, init=False, repr=False)
+    _delivered: dict[str, tuple[os.stat_result, str, os.stat_result]] = field(default_factory=dict, init=False, repr=False)
     _deliver_lock: Any = field(default_factory=threading.Lock, init=False, repr=False)
     #: The window removed finished sentences before they could be saved.
     cleared_unsaved_text: bool = field(default=False, init=False)
@@ -931,7 +931,7 @@ class LiveSession:
         # consumer exits. Serialize retirement with artifact reservations.
         with self._artifact_lock:
             kept = self._finish_owned()
-            copied = self._delivered.get(kept)
+            copied = self._delivered.get(kept) if self._copy_intact(kept) else None
             self._retire_delivered()
             return copied[1] if copied is not None else kept
 
@@ -966,12 +966,24 @@ class LiveSession:
                 wanted = Path(folder) / name
                 wanted.parent.mkdir(parents=True, exist_ok=True)
                 target, info = _recovery.copy_out(Path(path), wanted)
-                self._delivered[path] = info, str(target)
+                self._delivered[path] = info, str(target), os.stat(target)
                 if audio:
                     new.append(str(target))
         with self._artifact_lock:
             self._retire_delivered()
         return new
+
+    def _copy_intact(self, path: str) -> bool:
+        """Whether the copy of ``path`` is still as it was made. The person may have cut or emptied it.
+        Some shares settle the time of a new file a moment later."""
+        if path not in self._delivered:
+            return False
+        _info, copy, made = self._delivered[path]
+        try:
+            now = os.stat(copy)
+        except OSError:
+            return False
+        return now.st_size == made.st_size and abs(now.st_mtime - made.st_mtime) < 3
 
     def _retire_delivered(self) -> None:
         """Remove the originals of delivered copies once the session is over."""
@@ -979,10 +991,10 @@ class LiveSession:
             return
         from .convert import _retire_unchanged
 
-        for path, (info, copy) in self._delivered.items():
+        for path, (info, _copy, _made) in self._delivered.items():
             try:
                 if (not any(_same_file(saved, path) for saved in self._protected)
-                        and os.path.isfile(copy) and _same_version(info, os.stat(path, follow_symlinks=False))):
+                        and self._copy_intact(path) and _same_version(info, os.stat(path, follow_symlinks=False))):
                     _retire_unchanged(path, info)
             except FileNotFoundError:
                 continue  # removed before

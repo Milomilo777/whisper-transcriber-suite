@@ -157,3 +157,39 @@ def test_both_sides_of_a_two_source_session(tmp_path):
     assert sorted(p.name for p in out.iterdir()) == ["live-computer.wav", "live-mic.clock", "live-session.wav"]
     assert (out / "live-mic.clock").read_bytes() == b"clock"
     assert not folder.exists()
+
+
+@pytest.mark.parametrize("damage", ["emptied", "cut", "deleted"])
+def test_the_original_stays_when_its_copy_was_changed(session, tmp_path, damage):
+    """The words are saved long after the copy was made: by then the person may have edited it."""
+    out = tmp_path / "out"
+    out.mkdir()
+    app = _app(out)
+    session._text_events = session._delivered_text_events = 1
+    session._journal("words")
+    _keep(app, session)
+    copy = next(out.iterdir())
+    if damage == "deleted":
+        copy.unlink()
+    else:
+        copy.write_bytes(b"" if damage == "emptied" else copy.read_bytes()[:1000])
+    session.transcript_saved = True
+    live_tab._release_one(app, session)
+    for thread in app._live_deliveries:
+        thread.join(HANG_TIMEOUT)
+    with wave.open(session.recording_path, "rb") as wav:
+        assert wav.readframes(wav.getnframes()) == PCM
+
+
+def test_a_refused_name_leaves_no_hidden_copy_behind(session, tmp_path, monkeypatch):
+    from core import paths
+
+    def refused(*_a, **_kw):
+        raise PermissionError(13, "held")
+
+    out = tmp_path / "out"
+    out.mkdir()
+    monkeypatch.setattr(paths, "publish_new_file", refused)
+    with pytest.raises(PermissionError):
+        recovery.copy_out(Path(session.recording_path), out / "copy.wav")
+    assert list(out.iterdir()) == [] and Path(session.recording_path).exists()
