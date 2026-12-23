@@ -2030,6 +2030,7 @@
     "Restart web access to use the new engine.": "Reinicie o acesso web para utilizar o novo motor.",
     "The transcript is saved, but not listed in History.": "A transcrição foi guardada, mas não aparece no histórico.",
     "The waiting files are not remembered after a restart.": "Os ficheiros em espera não serão memorizados após reiniciar a aplicação.",
-    "Double-click a sentence to correct it.": "Faça duplo clique numa frase para a corrigir."
+    "Double-click a sentence to correct it.": "Faça duplo clique numa frase para a corrigir.",
+    "It may be damaged or incomplete. Try a new copy.": "Pode estar danificado ou incompleto. Experimente uma nova cópia."
   }
 }

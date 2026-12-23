@@ -2079,6 +2079,7 @@
     "Restart web access to use the new engine.": "Перезапустіть вебдоступ, щоб використовувати новий рушій.",
     "The transcript is saved, but not listed in History.": "Розшифровку збережено, але в історії її немає.",
     "The waiting files are not remembered after a restart.": "Файли, що очікують, не збережуться в черзі після перезапуску.",
-    "Double-click a sentence to correct it.": "Двічі клацніть речення, щоб виправити його."
+    "Double-click a sentence to correct it.": "Двічі клацніть речення, щоб виправити його.",
+    "It may be damaged or incomplete. Try a new copy.": "Можливо, він пошкоджений або неповний. Спробуйте нову копію."
   }
 }

@@ -2079,6 +2079,7 @@
     "Restart web access to use the new engine.": "Перезапустите веб-доступ, чтобы использовать новый движок.",
     "The transcript is saved, but not listed in History.": "Расшифровка сохранена, но не отображается в истории.",
     "The waiting files are not remembered after a restart.": "Ожидающие файлы не сохранятся в очереди после перезапуска.",
-    "Double-click a sentence to correct it.": "Дважды щёлкните предложение, чтобы исправить его."
+    "Double-click a sentence to correct it.": "Дважды щёлкните предложение, чтобы исправить его.",
+    "It may be damaged or incomplete. Try a new copy.": "Возможно, он повреждён или неполон. Попробуйте новую копию."
   }
 }

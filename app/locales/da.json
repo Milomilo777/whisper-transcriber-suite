@@ -2030,6 +2030,7 @@
     "Restart web access to use the new engine.": "Genstart webadgang for at bruge den nye motor.",
     "The transcript is saved, but not listed in History.": "Transskriptionen er gemt, men vises ikke i historikken.",
     "The waiting files are not remembered after a restart.": "De ventende filer huskes ikke efter en genstart.",
-    "Double-click a sentence to correct it.": "Dobbeltklik på en sætning for at rette den."
+    "Double-click a sentence to correct it.": "Dobbeltklik på en sætning for at rette den.",
+    "It may be damaged or incomplete. Try a new copy.": "Den kan være beskadiget eller ufuldstændig. Prøv en ny kopi."
   }
 }

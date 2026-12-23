@@ -2079,6 +2079,7 @@
     "Restart web access to use the new engine.": "Kad galėtumėte naudoti naują variklį, paleiskite žiniatinklio prieigą iš naujo.",
     "The transcript is saved, but not listed in History.": "Transkripcija įrašyta, bet istorijoje nerodoma.",
     "The waiting files are not remembered after a restart.": "Paleidus programą iš naujo, laukiantys failai nebus prisiminti.",
-    "Double-click a sentence to correct it.": "Dukart spustelėkite sakinį, kad jį pataisytumėte."
+    "Double-click a sentence to correct it.": "Dukart spustelėkite sakinį, kad jį pataisytumėte.",
+    "It may be damaged or incomplete. Try a new copy.": "Failas gali būti sugadintas arba neišsamus. Pabandykite naują kopiją."
   }
 }

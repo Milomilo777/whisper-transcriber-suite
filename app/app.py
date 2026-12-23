@@ -499,6 +499,10 @@ def _set_aside_silent_files(app: App, tasks: list[TranscriptionTask]) -> list[Tr
     failed = [t for t in tasks if t.audio_check is not None and t.audio_check[0] != "ok"]
     if not failed:
         return tasks
+    # One file: the red line of the tab the person sees says it; not in the status bar as well.
+    box = _inst_attr(app, "fv")
+    said = len(failed) == 1 and (not App._on_transcribe_tab(app) or (
+        box is not None and _same_file(_clean_pasted_path(box.get()), failed[0].file_path)))
     for task in failed:
         name = os.path.basename(task.file_path)
         task.status = "error"
@@ -507,8 +511,12 @@ def _set_aside_silent_files(app: App, tasks: list[TranscriptionTask]) -> list[Tr
             _("{name} could not be read as audio or video.", name=name)
             if task.audio_check is not None and task.audio_check[0] == "unreadable" else
             failure_reason(task.file_path, f"{name} has no audio track, so there is nothing to transcribe."))
+        if task.audio_check is not None and task.audio_check[0] == "unreadable":
+            task.error_reason = display(
+                task.error_reason + " " + _("It may be damaged or incomplete. Try a new copy."))
         app.queue.append(task)
-        app.log(for_person(translate(task.error_reason), detail=task.error_reason, problem=True,
+        app.log(for_details(task.error_reason) if said else
+                for_person(translate(task.error_reason), detail=task.error_reason, problem=True,
                            path=task.file_path))
     App._show_queued_job(app)
     app.refresh()

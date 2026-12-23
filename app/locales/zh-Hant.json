@@ -1981,6 +1981,7 @@
     "Restart web access to use the new engine.": "請重新啟動網頁存取，以使用新引擎。",
     "The transcript is saved, but not listed in History.": "逐字稿已儲存，但未列入歷史紀錄。",
     "The waiting files are not remembered after a restart.": "重新啟動應用程式後，等待中的檔案不會保留在佇列中。",
-    "Double-click a sentence to correct it.": "按兩下句子即可更正。"
+    "Double-click a sentence to correct it.": "按兩下句子即可更正。",
+    "It may be damaged or incomplete. Try a new copy.": "檔案可能已損壞或不完整。請換一份新的副本再試。"
   }
 }

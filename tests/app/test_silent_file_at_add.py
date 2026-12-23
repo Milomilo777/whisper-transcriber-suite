@@ -7,6 +7,7 @@ from types import SimpleNamespace
 import pytest
 
 from app.app import App
+from app.domain.log_line import to_person
 from core import media_audio
 from core.paths import bundled_binary
 from tests.timing import HANG_TIMEOUT
@@ -90,8 +91,9 @@ def test_a_probe_error_is_not_a_verdict(app, media, monkeypatch, error):
 
 
 @pytest.mark.parametrize("name, reason", [
-    ("silent", NO_AUDIO), ("empty", "empty.mp3 could not be read as audio or video."),
-    ("broken", "broken.mp4 could not be read as audio or video."),
+    ("silent", NO_AUDIO),
+    ("empty", "empty.mp3 could not be read as audio or video. It may be damaged or incomplete. Try a new copy."),
+    ("broken", "broken.mp4 could not be read as audio or video. It may be damaged or incomplete. Try a new copy."),
 ])
 def test_a_single_file_is_marked_without_loading_the_model(app, media, name, reason):
     app.fv = SimpleNamespace(get=lambda: str(getattr(media, name)))
@@ -100,6 +102,21 @@ def test_a_single_file_is_marked_without_loading_the_model(app, media, name, rea
     assert task.status == "error" and task.end_time and reason in task.error_reason
     assert app.loads == [] and app.selected == [["I0"]]
     assert any(reason in line for line in app.logs)
+
+
+@pytest.mark.parametrize("tab, box, files, told", [
+    ("transcribe", "broken", ["broken"], 0),  # the red line under the button says it
+    ("transcribe", "good", ["broken"], 1),
+    ("queue", "good", ["broken"], 0),  # the row is selected and the red line says it
+    ("queue", "good", ["broken", "empty"], 2),
+])
+def test_the_reason_stands_once_on_the_screen(app, media, tab, box, files, told):
+    app.t1 = "transcribe"
+    app.nb = SimpleNamespace(select=lambda chosen=None: None if chosen else tab)
+    app.fv = SimpleNamespace(get=lambda: str(getattr(media, box)))
+    app._bulk_enqueue([str(getattr(media, name)) for name in files])
+    assert sum(to_person(line) is not None for line in app.logs if "could not be read" in line) == told
+    assert sum("could not be read" in line for line in app.logs) == len(files)
 
 
 def test_the_good_files_of_a_batch_still_run(app, media, monkeypatch):
