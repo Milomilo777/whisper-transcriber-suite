@@ -484,7 +484,7 @@ class FolderWatcher:
             if identity is not None:
                 try:
                     self._observer = _attach()
-                except OSError as e:
+                except Exception as e:  # noqa: BLE001 - each system has its own; the listing still works
                     logger.warning("No change notifications for the watched folder: %s", e)
                 logger.info("FolderWatcher started for %s", folder)
         self._thread = threading.Thread(
