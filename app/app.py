@@ -4716,8 +4716,6 @@ class App(tk.Tk):
             "have no effect.", engine=engine_label,
         )
 
-    def _refresh_model_status(self) -> None:
-        """Update the Transcribe-tab model-downloaded status line.
     def _withdraw_model_required(self) -> None:
         """Take "Model is required" off the screen once the picked engine has its model."""
         said = _("Model is required")
@@ -4732,6 +4730,8 @@ class App(tk.Tk):
         if bar is not None:
             bar.withdraw(said)
 
+    def _refresh_model_status(self) -> None:
+        """Update the Transcribe-tab model-downloaded status line.
 
         A plain on-disk existence check (core.model_manager.selected_model_downloaded)
         -- cheap and import-free, unlike _refresh_engine_status's deep probe,
@@ -4743,9 +4743,9 @@ class App(tk.Tk):
         if var is None:
             return
         try:
+            self._withdraw_model_required()
             if not self._engine_uses_whisper_model():
                 var.set(_("Only used by Faster-Whisper"))
-            self._withdraw_model_required()
                 return
 
             from core.model_manager import DEFAULT_MODEL_SLUG, selected_model_downloaded
@@ -9244,7 +9244,9 @@ class App(tk.Tk):
         shown = len(counted) or len(existing)
         saved_line = ngettext("Saved {n} output file in {folder}",
                               "Saved {n} output files in {folder}", shown, folder=folder)
-        if existing and not listed:
+        if no_speech and not any(os.path.getsize(p) for p in counted):
+            pass  # empty files only: "Saved 1 output file" beside "no speech" reads like a result
+        elif existing and not listed:
             ttk.Label(
                 self.last_result_body, text=saved_line, foreground=tokens.themed(tokens.TEXT_MUTED),
             ).pack(anchor="w", pady=(8, 0))
