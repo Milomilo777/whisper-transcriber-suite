@@ -50,6 +50,7 @@ from app.widgets.wrap_row import WrapRow, wrap_to_width
 from core import corrections, distribution, recording_recovery
 from core.writers.base import replace_lone_surrogates
 from core.keep_awake import keep_awake
+from core.verified_download import replace_with_retry
 
 logger = logging.getLogger(__name__)
 
@@ -2549,7 +2550,7 @@ def _save_text_atomically(
             with viewer_exports.transcript_locks(path):
                 if _save_revision(path) != previous:
                     raise FileExistsError(_("The selected file changed. Choose it again."))
-                os.replace(staged, path)
+                replace_with_retry(Path(staged), Path(path), attempts=10, delay=0.1)
                 created = False
         # Releasing the held sessions removes the journal and often the
         # WAV. Persist the final name as well as the staged bytes first.

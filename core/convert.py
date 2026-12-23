@@ -1468,10 +1468,13 @@ def _publish_staged_output(
 
 def _replace_atomically(target: str, payload: bytes) -> None:
     """Replace an explicitly chosen output with complete staged bytes."""
+    from .verified_download import replace_with_retry
+
     staged = _stage_output(target, payload)
     moved = False
     try:
-        os.replace(staged, target)
+        # A virus scanner or a player may hold the old file for a moment.
+        replace_with_retry(Path(staged), Path(target), attempts=10, delay=0.1)
         moved = True
     finally:
         if not moved:

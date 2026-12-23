@@ -114,3 +114,20 @@ def test_default_output_staging_collision_preserves_foreign_file(tmp_path, monke
         convert.convert_file(str(source), "txt")
     assert not source.with_suffix(".txt").exists()
     assert foreign.read_bytes() == b"other writer's recoverable transcript"
+
+
+def test_a_scanner_holding_the_old_file_for_a_moment_does_not_stop_the_save(tmp_path, monkeypatch):
+    target = tmp_path / "talk.srt"
+    target.write_bytes(b"old")
+    real, tries = os.replace, []
+
+    def held_twice(src, dst):
+        tries.append(dst)
+        if len(tries) < 3:
+            raise PermissionError(13, "held by a scanner")
+        real(src, dst)
+
+    monkeypatch.setattr(os, "replace", held_twice)
+    convert._replace_atomically(str(target), b"corrected")
+    assert target.read_bytes() == b"corrected" and len(tries) == 3
+    assert [p.name for p in tmp_path.iterdir()] == ["talk.srt"]
