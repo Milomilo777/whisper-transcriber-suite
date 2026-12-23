@@ -371,7 +371,7 @@ def _translate_prompt(text: str, target_language: str) -> str:
 _WRAPPING_QUOTE_PAIRS = (('"', '"'), ("'", "'"), ("“", "”"), ("‘", "’"))
 
 
-def _strip_wrapped_quotes(text: str) -> str:
+def _strip_wrapped_quotes(text: str, source: str = "") -> str:
     """Strip ONE matching layer of leading+trailing quote marks.
 
     Only strips when the first and last characters form one of
@@ -380,10 +380,12 @@ def _strip_wrapped_quotes(text: str) -> str:
     left untouched rather than mangled.
     """
     t = text.strip()
-    if len(t) < 2:
+    # A source that opens with a quote mark was quoted by the speaker, not by the model.
+    if len(t) < 2 or source.lstrip().startswith(('"', "'", "\u201c", "\u2018", "\u00ab", "\u201e", "\u300c")):
         return t
     for open_q, close_q in _WRAPPING_QUOTE_PAIRS:
-        if t[0] == open_q and t[-1] == close_q:
+        # A second opening mark inside means two quoted phrases; "'" is also an apostrophe.
+        if t[0] == open_q and t[-1] == close_q and (open_q == "'" or open_q not in t[1:-1]):
             return t[1:-1].strip()
     return t
 
@@ -630,7 +632,7 @@ class LLMRunner:
             [{"role": "user", "content": _translate_prompt(text, target_language)}],
             max_tokens=max(256, int(count_words(text) * 1.5)),
             require_complete=True,
-        ))
+        ), text)
 
 
 # ---------------------------------------------------------------- local server runner
@@ -810,7 +812,7 @@ class LocalServerRunner:
             [{"role": "user", "content": _translate_prompt(parts[0] if parts else text, target_language)}],
             max_tokens=self.options.context,  # _fit_messages_to_context leaves what the text does not use
             require_complete=True,
-        ))
+        ), text)
 
 
 class ActionItemsFormatError(ValueError):
@@ -1269,7 +1271,7 @@ class RemoteLLMRunner:
             [{"role": "user", "content": _translate_prompt(text, target_language)}],
             max_tokens=max(512, int(count_words(text) * 4)),
             require_complete=True,
-        ))
+        ), text)
 
 
 # ---------------------------------------------------------------- factory
