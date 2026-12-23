@@ -130,6 +130,7 @@ def test_statistics_only_shows_available_jobs(monkeypatch, store):
     monkeypatch.setattr(statistics.ttk, "Frame", Mock())
     monkeypatch.setattr(statistics.ttk, "Label", labels)
     monkeypatch.setattr(statistics.ttk, "Button", Mock())
+    monkeypatch.setattr(statistics.fonts, "font", Mock())
     monkeypatch.setattr(statistics, "place_over", Mock())
     monkeypatch.setattr(statistics, "px", lambda n: n)
     host = Mock()

@@ -26,6 +26,7 @@ LIMIT = 50
 def _patch(mp: pytest.MonkeyPatch, worker_calls: list[tuple[Callable[..., Any], tuple[Any, ...]]]) -> None:
     mp.setattr(dialog, "tk", fake_tk.fake_tk)
     mp.setattr(dialog, "ttk", fake_tk.fake_ttk)
+    mp.setattr(dialog.fonts, "font", lambda _widget, role: role)
     mp.setattr(dialog, "place_over", lambda *_a, **_k: None)
     mp.setattr(dialog, "_take_grab", lambda *_a, **_k: None)
     mp.setattr(dialog, "safe_thread", lambda target, args=(), **_k: worker_calls.append((target, args)))

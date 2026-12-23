@@ -380,6 +380,9 @@ class _FormatApp:
     def yt_dlp_path(self) -> str:
         return "yt-dlp"
 
+    def log(self, _line: object) -> None:
+        pass
+
 
 def test_a_format_lookup_failure_of_an_old_yt_dlp_offers_the_update():
     app = _FormatApp()
