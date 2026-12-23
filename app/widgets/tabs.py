@@ -2860,20 +2860,10 @@ def build_server_tab(app: "App", parent: ttk.Frame) -> None:
     ttk.Label(
         frame, text=_("Phone access"), font=fonts.font(frame, "title"),
     ).pack(anchor="w")
-    ttk.Label(
-        frame,
-        text=(
-            _("Turn this on to open a simple web page that uses this app to "
-              "transcribe. Open it in a browser on this computer, or share it "
-              "with phones and other PCs on your network. It stays off until "
-              "you start it, and there is nothing to install on the other "
-              "devices.")
-        ),
-        wraplength=px(760), justify="left", foreground=tokens.themed(tokens.TEXT_MUTED),
-    ).pack(anchor="w", pady=(4, 12))
 
     # --- who may use it: this computer only, or phones and other computers too ---
-    # Share on local network.
+    # Share on local network. First on the page: without it the start button gives an address no
+    # phone can open, and the tick is grey once web access runs.
     app.server_share_lan_var = tk.BooleanVar(
         value=bool(cfg.get("server_share_lan", False))
     )
@@ -2882,7 +2872,7 @@ def build_server_tab(app: "App", parent: ttk.Frame) -> None:
         variable=app.server_share_lan_var,
         command=app._save_server_prefs,
     )
-    share_check.pack(anchor="w")
+    share_check.pack(anchor="w", pady=(8, 0))
     ttk.Label(
         frame,
         text=(
@@ -2926,6 +2916,18 @@ def build_server_tab(app: "App", parent: ttk.Frame) -> None:
         toggle_row, text=_("Open in browser"),
         command=app.open_server_in_browser, state="disabled",
     )
+    ttk.Label(
+        frame,
+        text=(
+            _("Turn this on to open a simple web page that uses this app to "
+              "transcribe. Open it in a browser on this computer, or share it "
+              "with phones and other PCs on your network. It stays off until "
+              "you start it, and there is nothing to install on the other "
+              "devices.")
+        ),
+        wraplength=px(760), justify="left", foreground=tokens.themed(tokens.TEXT_MUTED),
+    ).pack(anchor="w", pady=(0, 8))
+
     app.server_open_btn.pack(side="left", padx=(8, 0))
 
     # Status line ("Off" / "Running...").
