@@ -737,9 +737,19 @@ def with_mark(mark: str, text: str) -> str:
     side by side from left to right, whatever embedding marks they carry. Beside a right-to-left
     text the symbol therefore goes last, which is where the line begins on the screen.
     """
+    if _STATE.direction == "rtl" and _has_rtl_letter(plain(text)):
+        mark = mark.replace("▸", "◂")
     if _STATE.rtl_marks and RLE in text:
         return f"{text} {mark}"
     return display(f"{mark} {text}")
+
+
+def closed_mark(text: str) -> str:
+    """``text`` ending in "▸", the arrow turned to its words in a right-to-left interface."""
+    words = plain(text)
+    if _STATE.direction != "rtl" or not _has_rtl_letter(words):
+        return text
+    return display_part(words.replace("▸", "◂"), text)
 
 
 def display_part(part: str, whole: str) -> str:
@@ -798,6 +808,7 @@ def _embed_line(line: str, *, wraps: bool = True) -> str:
         return line
     lead = len(line) - len(line.lstrip())
     end = lead + len(core)
+    core = rtl_shaping.ADDRESS.sub(lambda m: LRE + m[0] + PDF, core)
     core = _SIZE.sub(lambda m: f"{LRE}{m[1]}{NBSP}{m[2]}{PDF}", core)
     if len(core) >= _WRAPS_FROM:
         core = _embed_words(core, wraps=wraps)

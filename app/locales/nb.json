@@ -646,7 +646,6 @@
     "Khmer": "Khmer",
     "Kokoro-82M (Apache-2.0), runs locally -- downloaded.": "Kokoro-82M (Apache-2.0), kjører lokalt -- lastet ned.",
     "Kokoro-82M (Apache-2.0), runs locally -- not downloaded yet (~{size} MB, downloads on first use).": "Kokoro-82M (Apache-2.0), kjører lokalt -- ikke lastet ned ennå (~{size} MB, lastes ned ved første bruk).",
-    "Kokoro: pick a ready-made voice and press Preview to hear it. OmniVoice: clone a voice from 1-3 short recordings (3-10 seconds each), design one from its attributes, or let the model choose.": "Kokoro: velg en ferdig stemme og trykk Forhåndsvis for å høre den. OmniVoice: klon en stemme fra 1–3 korte opptak (3–10 sekunder hver), utform en ut fra egenskapene, eller la modellen velge.",
     "Korean": "Koreansk",
     "Korean accent": "Koreansk aksent",
     "Kurdish": "Kurdisk",
@@ -2025,6 +2024,12 @@
     "Persian and English voices (fast)": "Persiske og engelske stemmer (raskt)",
     "Kind of voice:": "Type stemme:",
     "These voices cannot read this text. Choose “{choice}” for this language.": "Disse stemmene kan ikke lese teksten. Velg «{choice}» for dette språket.",
-    "Which engine runs the transcription. Faster-Whisper is the default; whisper.cpp helps on low-end CPUs. The two cloud engines and NVIDIA Parakeet need a one-time setup, which appears right below this section once you pick one. An engine that cannot run until you set it up is marked '⚠' here.": "Hvilken motor som kjører transkriberingen. Faster-Whisper er standard; whisper.cpp hjelper på svake CPU-er. De to skymotorene og NVIDIA Parakeet trenger et engangsoppsett, som vises rett under denne delen når du velger en. En motor som ikke kan kjøre før du har satt den opp, er merket «⚠» her."
+    "Which engine runs the transcription. Faster-Whisper is the default; whisper.cpp helps on low-end CPUs. The two cloud engines and NVIDIA Parakeet need a one-time setup, which appears right below this section once you pick one. An engine that cannot run until you set it up is marked '⚠' here.": "Hvilken motor som kjører transkriberingen. Faster-Whisper er standard; whisper.cpp hjelper på svake CPU-er. De to skymotorene og NVIDIA Parakeet trenger et engangsoppsett, som vises rett under denne delen når du velger en. En motor som ikke kan kjøre før du har satt den opp, er merket «⚠» her.",
+    "Log-in cookies could not be read.": "Kunne ikke lese informasjonskapslene for innlogging.",
+    "Not started: this engine uploads the audio.": "Ikke startet: Denne motoren laster opp lyden.",
+    "Only the first link was used.": "Bare den første lenken ble brukt.",
+    "Restart web access to use the new engine.": "Start nettilgang på nytt for å bruke den nye motoren.",
+    "The transcript is saved, but not listed in History.": "Transkripsjonen er lagret, men vises ikke i historikken.",
+    "The waiting files are not remembered after a restart.": "De ventende filene huskes ikke etter en omstart."
   }
 }

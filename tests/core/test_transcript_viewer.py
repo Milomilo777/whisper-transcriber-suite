@@ -80,6 +80,44 @@ def test_open_at_result_reveals_the_cue_in_reading_view(sample_json, query):
         root.destroy()
 
 
+def test_a_transcript_opens_as_running_text_and_the_persons_choice_is_kept(sample_json, monkeypatch):
+    """The table cut long lines off; the readable text was behind a small tick at the bottom."""
+    from app.dialogs import transcript_viewer as tv
+
+    saved = []
+    monkeypatch.setattr(tv, "save_config", lambda config: saved.append(dict(config)))
+    root = tk.Tk()
+    root.withdraw()
+    root.app_config = {}  # type: ignore[attr-defined]
+    try:
+        viewer = tv.TranscriptViewer(root, sample_json)
+        assert viewer._reading_enabled.get() and viewer._reading_text.winfo_manager() == "grid"
+        assert "hello" in viewer._reading_text.get("1.0", "end").lower() and not viewer.tree.winfo_manager()
+        viewer.search_var.set("hello")  # a match is a line: the list comes, the choice stays
+        assert not viewer._reading_enabled.get() and viewer.tree.winfo_manager() == "grid"
+        assert viewer.filtered_indices and saved == []
+        viewer._on_close()
+
+        viewer = tv.TranscriptViewer(root, sample_json)
+        assert viewer._reading_enabled.get()
+        tick = next(w for bar in viewer._reading_text.master.winfo_children() for w in bar.winfo_children()
+                    if w.winfo_class() == "TCheckbutton" and w.cget("text") == "Reading view")
+        tick.invoke()
+        assert saved == [{"viewer_reading_view": False}]
+        viewer._on_close()
+
+        viewer = tv.TranscriptViewer(root, sample_json)
+        assert not viewer._reading_enabled.get() and viewer.tree.winfo_manager() == "grid"
+        viewer._on_close()
+
+        root.app_config["viewer_reading_view"] = True  # type: ignore[attr-defined]
+        viewer = tv.TranscriptViewer(root, sample_json, initial_seek_seconds=1.5, initial_segment_index=1)
+        assert not viewer._reading_enabled.get() and viewer.tree.selection() == ("1",)  # a search result
+        viewer._on_close()
+    finally:
+        root.destroy()
+
+
 def test_viewer_search_filters_the_tree(sample_json):
     from app.dialogs.transcript_viewer import TranscriptViewer
 

@@ -646,7 +646,6 @@
     "Khmer": "Khmer",
     "Kokoro-82M (Apache-2.0), runs locally -- downloaded.": "Kokoro-82M (Apache-2.0), draait lokaal -- gedownload.",
     "Kokoro-82M (Apache-2.0), runs locally -- not downloaded yet (~{size} MB, downloads on first use).": "Kokoro-82M (Apache-2.0), draait lokaal -- nog niet gedownload (~{size} MB, wordt gedownload bij het eerste gebruik).",
-    "Kokoro: pick a ready-made voice and press Preview to hear it. OmniVoice: clone a voice from 1-3 short recordings (3-10 seconds each), design one from its attributes, or let the model choose.": "Kokoro: kies een kant-en-klare stem en druk op Voorbeeld om hem te horen. OmniVoice: kloon een stem uit 1-3 korte opnamen (elk 3-10 seconden), ontwerp er een op basis van eigenschappen of laat het model kiezen.",
     "Korean": "Koreaans",
     "Korean accent": "Koreaans accent",
     "Kurdish": "Koerdisch",
@@ -2025,6 +2024,12 @@
     "Persian and English voices (fast)": "Perzische en Engelse stemmen (snel)",
     "Kind of voice:": "Soort stem:",
     "These voices cannot read this text. Choose “{choice}” for this language.": "Deze stemmen kunnen deze tekst niet voorlezen. Kies “{choice}” voor deze taal.",
-    "Which engine runs the transcription. Faster-Whisper is the default; whisper.cpp helps on low-end CPUs. The two cloud engines and NVIDIA Parakeet need a one-time setup, which appears right below this section once you pick one. An engine that cannot run until you set it up is marked '⚠' here.": "Welke engine de transcriptie uitvoert. Faster-Whisper is de standaard; whisper.cpp helpt op zwakke CPU's. De twee cloud-engines en NVIDIA Parakeet vereisen een eenmalige instelling, die direct onder deze sectie verschijnt zodra je er een kiest. Een engine die pas kan draaien als je hem hebt ingesteld, is hier gemarkeerd met “⚠”."
+    "Which engine runs the transcription. Faster-Whisper is the default; whisper.cpp helps on low-end CPUs. The two cloud engines and NVIDIA Parakeet need a one-time setup, which appears right below this section once you pick one. An engine that cannot run until you set it up is marked '⚠' here.": "Welke engine de transcriptie uitvoert. Faster-Whisper is de standaard; whisper.cpp helpt op zwakke CPU's. De twee cloud-engines en NVIDIA Parakeet vereisen een eenmalige instelling, die direct onder deze sectie verschijnt zodra je er een kiest. Een engine die pas kan draaien als je hem hebt ingesteld, is hier gemarkeerd met “⚠”.",
+    "Log-in cookies could not be read.": "De inlogcookies konden niet worden gelezen.",
+    "Not started: this engine uploads the audio.": "Niet gestart: deze engine uploadt de audio.",
+    "Only the first link was used.": "Alleen de eerste link is gebruikt.",
+    "Restart web access to use the new engine.": "Start webtoegang opnieuw om de nieuwe engine te gebruiken.",
+    "The transcript is saved, but not listed in History.": "De transcriptie is opgeslagen, maar staat niet in de geschiedenis.",
+    "The waiting files are not remembered after a restart.": "De wachtende bestanden worden na opnieuw starten niet onthouden."
   }
 }

@@ -352,6 +352,12 @@ class DualSession(live.LiveSession):
             self._wake.set()
         return self.recording_path
 
+    def _recording_files(self, name: str) -> dict[str, str]:
+        # A folder of their own: the clock files map each WAV to the time of the meeting.
+        clocks = [track.index.name for track in self._tracks if track.index is not None]
+        return {path: os.path.join(name, os.path.basename(path))
+                for path in (self.recording_path, self.computer_path, *clocks)}
+
     def _finish_owned(self) -> str:
         self.keep_recording = True
         for track in self._tracks:

@@ -67,6 +67,7 @@ from app.widgets.platform import (
 )
 from app.widgets.tooltip import bind_tooltip, help_icon
 from core import burn_subs, clip_export, corrections, distribution, paths as core_paths, segment_ops, subtitle_edit, subtitle_qc
+from core.config import save_config
 from core.media_types import MEDIA_EXTENSIONS
 from core.paths import path_key
 from core.search import find_folded_span, folded_contains
@@ -1203,6 +1204,10 @@ class TranscriptViewer(tk.Toplevel):
                 self._disable_embedded_playback()
         self._populate_listbox()
         self._load_chapters()
+        if self._app_config().get("viewer_reading_view", True):
+            # A person who opens a transcript wants to read it; the list cuts long lines off.
+            self._reading_enabled.set(True)
+            self._toggle_reading()
         if self.vlc_mod is not None and self.media_path:
             self._init_vlc_player()
         if initial_seek_seconds is not None:
@@ -1272,7 +1277,7 @@ class TranscriptViewer(tk.Toplevel):
         ).pack(side="right")
         ttk.Label(searchbar, text=_("Search:")).pack(side="left", padx=(0, 4))
         self.search_var = tk.StringVar()
-        self.search_var.trace_add("write", lambda *_: self._refilter())
+        self.search_var.trace_add("write", lambda *_: self._on_search())
         self._search_entry = ttk.Entry(searchbar, textvariable=self.search_var, width=24)
         self._search_entry.pack(side="left")
         self._search_clear = ttk.Button(
@@ -1453,7 +1458,7 @@ class TranscriptViewer(tk.Toplevel):
         bar = ttk.Frame(parent)
         bar.grid(row=4, column=0, columnspan=2, sticky="ew", pady=(6, 0))
         ttk.Checkbutton(bar, text=_("Reading view"), variable=self._reading_enabled,
-                        command=self._toggle_reading).pack(side="left")
+                        command=self._choose_reading).pack(side="left")
         export = ttk.Menubutton(bar, text=_("Export"))
         menu = tk.Menu(export, tearoff=False, postcommand=lambda: menu.entryconfigure(
             "end", label=self._copy_transcript_label(),
@@ -1476,10 +1481,25 @@ class TranscriptViewer(tk.Toplevel):
             versions.configure(menu=versions_menu)
             versions.pack(side="left", padx=(8, 0))
 
+    def _choose_reading(self) -> None:
+        """The person's own tick: the next transcript opens the same way."""
+        self._toggle_reading()
+        config = self._app_config()
+        config["viewer_reading_view"] = self._reading_enabled.get()
+        if config is not getattr(self.master, "app_config", None):
+            return  # no app behind this window
+        try:
+            save_config(config)
+        except Exception:  # noqa: BLE001 - it still holds for this session
+            logger.exception("Could not save the reading view choice")
+
+    def _on_search(self) -> None:
+        if self.search_var.get():
+            self._show_cue_list()  # the matches are lines of the list
+        self._refilter()
+
     def _toggle_reading(self) -> None:
         reading = self._reading_enabled.get()
-        for widget in (self._search_entry, self._search_clear):
-            widget.state(["disabled" if reading else "!disabled"])
         self._next_flag_btn.state(["disabled" if reading or not self._flagged_indices else "!disabled"])
         if reading:
             self._flag_reason.grid_remove()
@@ -3380,14 +3400,38 @@ class TranscriptViewer(tk.Toplevel):
         source = self.media_path
         if not source or self._clip_cancel is not None:
             return
-        self._clip_cancel = threading.Event()
+        cancel = self._clip_cancel = threading.Event()
         formats: list[str] = []
-        self._run_file_job(  # ffprobe can wait for a slow drive
-            lambda: formats.extend(clip_export.formats_for(source)), "viewer-clip-probe",
-            lambda: self._choose_clip_file(source, start, end, formats or ["mp3"]))
+        percent = [0.0]
+
+        def probe() -> None:  # reads the whole of most videos
+            try:
+                formats.extend(clip_export.formats_for(
+                    source, cancel_check=lambda: cancel.is_set() or self._closing,
+                    progress_cb=lambda value: percent.__setitem__(0, value)))
+            except clip_export.ClipCancelled:
+                pass
+
+        self._show_clip_progress(cancel, percent)
+        self._run_file_job(probe, "viewer-clip-probe",
+                           lambda: self._choose_clip_file(source, start, end, formats or ["mp3"]))
+
+    def _show_clip_progress(self, cancel: threading.Event, percent: list[float]) -> None:
+        """Keep the row with the bar and the Cancel button up to date while *cancel* is in use."""
+        def show() -> None:
+            if not self._closing and self._clip_cancel is cancel:
+                self._clip_progress.configure(value=percent[0])
+                self.after(200, show)
+
+        self._clip_row.grid()
+        show()
 
     def _choose_clip_file(self, source: str, start: float, end: float, formats: list[str]) -> None:
         if self._closing:
+            return
+        self._clip_row.grid_remove()
+        if self._clip_cancel is not None and self._clip_cancel.is_set():
+            self._clip_cancel = None
             return
         chosen = tk.StringVar(self)
         times = f"{_fmt_hms(start)}-{_fmt_hms(end)}".replace(":", ".")
@@ -3415,13 +3459,7 @@ class TranscriptViewer(tk.Toplevel):
             except Exception as exc:  # noqa: BLE001 - shown to the user below
                 outcome.append(exc)
 
-        def show_progress() -> None:
-            if not self._closing and self._clip_cancel is cancel:
-                self._clip_progress.configure(value=percent[0])
-                self.after(200, show_progress)
-
-        self._clip_row.grid()
-        show_progress()
+        self._show_clip_progress(cancel, percent)
         self._run_file_job(work, "viewer-clip", lambda: self._clip_done(outcome[0]), path)
 
     def _cancel_clip(self) -> None:

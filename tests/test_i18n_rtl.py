@@ -388,6 +388,11 @@ def test_a_symbol_goes_last_beside_a_right_to_left_text(monkeypatch: pytest.Monk
     monkeypatch.setattr(i18n, "_STATE", i18n._Catalog("fa", {}, 2, i18n._one_other, "rtl", rtl_marks=True))
     assert i18n.with_mark("⊘", text) == text + " ⊘"
     assert i18n.with_mark("⊘", "cancelled") == "⊘ cancelled"  # not translated yet
+    assert i18n.with_mark("▸", text) == text + " ◂"  # a closed section points to its words
+    assert i18n.with_mark("▾", text) == text + " ▾"
+    assert i18n.with_mark("▸", "More") == "▸ More"
+    assert i18n.closed_mark(i18n.embed_rtl("جزئیات ▸")) == i18n.embed_rtl("جزئیات ◂")
+    assert i18n.closed_mark("Show details ▸") == "Show details ▸"
     monkeypatch.setattr(i18n, "_STATE", i18n._Catalog("en", {}, 2, i18n._one_other, "ltr"))
     assert i18n.with_mark("⊘", "cancelled") == "⊘ cancelled"
 
@@ -417,3 +422,32 @@ def test_a_wrapped_right_to_left_row_stays_within_what_tk_draws_in_one_piece(mon
         row += word + " "
     monkeypatch.setattr(i18n.sys, "platform", "linux")
     assert i18n.longest_row(len) == 0
+
+
+@pytest.mark.parametrize("line, address", [
+    ("نشانی را با  ?token=YOURPASSWORD  باز کنید", "?token=YOURPASSWORD"),
+    ("العنوان يبدأ بـ https:// دائما", "https://"),
+    ("הכתובת (מתחילה ב-https://)", "https://"),
+    ("یہ پتہ http://192.168.1.5:8765/?token=a کھولیں۔", "http://192.168.1.5:8765/?token=a"),
+    ("ببینید: https://x.org/a_(b)?c=1&d=2.", "https://x.org/a_(b)?c=1&d=2"),
+])
+def test_an_address_in_a_right_to_left_sentence_keeps_its_order(line: str, address: str) -> None:
+    out = i18n.embed_rtl(line)
+    assert chr(0x202A) + address + PDF in out
+    assert i18n.plain(out) == line and i18n.embed_rtl(out) == out
+
+
+@pytest.mark.parametrize("line", ["آیا می‌خواهید؟ a=b", "چرا?", "نسبت 3:4 // تمام", "Anna: سلام"])
+def test_a_sentence_without_an_address_gets_no_mark_for_one(line: str) -> None:
+    assert chr(0x202A) not in i18n.embed_rtl(line)
+
+
+@pytest.mark.parametrize("address", ["?token=YOURPASSWORD", "https://", "http://192.168.1.5:8765/?a=1"])
+def test_an_address_keeps_its_order_on_linux(address: str) -> None:
+    pytest.importorskip("arabic_reshaper")
+    pytest.importorskip("bidi")
+    from app import rtl_shaping
+
+    line = f"نشانی {address} را باز کنید"
+    shown = rtl_shaping.visual(line)
+    assert address in shown and rtl_shaping.logical(shown) == line

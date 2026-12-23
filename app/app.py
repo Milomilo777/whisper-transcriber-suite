@@ -122,13 +122,13 @@ from core.config import (
 )
 from core.history import EXIT_REASON, HistoryDB
 from core.stats import forget_install_id
+from core.speed_meter import task_summary_line
 from core.task import apply_run_options, relocate_task, source_unchanged, task_repair_path, task_run_options
 from core.hub import voice_clone_tab_enabled
 from core.logging_setup import active_log_file, get_ui_logger, open_log_folder, setup_logging
 from core.paths import bin_dir as _resource_bin_dir
 from core.paths import bundled_binary as _bundled_binary
 from core.paths import same_file as _same_file
-from app.domain.speed_text import task_summary_text
 from core.watcher import FolderWatcher, is_media_file
 
 if TYPE_CHECKING:
@@ -507,8 +507,9 @@ def _set_aside_silent_files(app: App, tasks: list[TranscriptionTask]) -> list[Tr
             if task.audio_check is not None and task.audio_check[0] == "unreadable" else
             failure_reason(task.file_path, f"{name} has no audio track, so there is nothing to transcribe."))
         app.queue.append(task)
-        app.log(for_person(translate(task.error_reason), detail=task.error_reason, problem=True))
-    app.nb.select(app.t2)
+        app.log(for_person(translate(task.error_reason), detail=task.error_reason, problem=True,
+                           path=task.file_path))
+    App._show_queued_job(app)
     app.refresh()
     iids = _iids_for_tasks(_inst_attr(app, "row_map") or {}, failed)
     if iids:
@@ -873,6 +874,8 @@ def _file_uri_to_path(uri: str) -> str:
 # apart. One unchanged pair 1.2 s apart let a copy that paused for a moment
 # through half-written. A file that stays empty is dropped after
 # _WATCH_EMPTY_CHECKS checks (about two minutes).
+#: Newest history rows looked through for the result card at start.
+_LAST_RESULT_ROWS = 20
 _WATCH_CHECK_MS = 1200
 _WATCH_STABLE_CHECKS = 2
 _WATCH_EMPTY_CHECKS = 100
@@ -1008,11 +1011,13 @@ class _OpenedPaths(NamedTuple):
     messages: list[str]
 
 
-def _model_did_not_load(name: str, log_text: str) -> LogLine:
-    """The line for a file nobody was watching over (after a download, a watched folder)."""
-    return for_person(
-        about_file(name, _("The transcription engine or model could not start; try the file again.")),
-        detail=log_text, problem=True)
+def _model_did_not_load(app: "App", path: str, log_text: str) -> LogLine:
+    """The line for a file nobody was watching over (after a download, a watched folder), or for
+    several (``path`` empty). Without the model on disk nothing failed to start: its download was
+    refused, cancelled or cut off."""
+    text = (_("The transcription engine or model could not start; try the file again.")
+            if app._model_bytes_present() else _("Model is required"))
+    return for_person(about_file(path, text), detail=log_text, problem=True, path=path)
 
 
 def _report_unreadable(app: Any, paths: list[str]) -> None:
@@ -1606,6 +1611,7 @@ class App(tk.Tk):
     server_url_var: tk.StringVar
     server_toggle_btn: "ttk.Button"
     server_open_btn: "ttk.Button"
+    server_setting_widgets: "tuple[ttk.Widget, ...]"
     # Phone QR code under the address (shown while shared on the network).
     server_qr_frame: "ttk.Frame"
     server_qr_label: "ttk.Label"
@@ -1662,6 +1668,7 @@ class App(tk.Tk):
     transcribe_job_var: tk.StringVar
     transcribe_job_bar: "ttk.Progressbar"
     transcribe_cancel_btn: "ttk.Button"
+    transcribe_resume_btn: "ttk.Button"
     # While a job the tab started runs: the button beside that line, and the redraw App.refresh calls.
     transcribe_show_in_queue_btn: "ttk.Button"
     sync_transcribe_ready: "Callable[[], None]"
@@ -2083,6 +2090,8 @@ class App(tk.Tk):
         # flipped rows from running → interrupted. If any of those
         # files still exist on disk, offer to re-enqueue them.
         self.after(700, self._maybe_offer_crash_resume)
+        # The result of an earlier session, for "where is what I made yesterday?".
+        self.after(200, self._look_for_last_result)
 
         # Bound the partials/ dir: sweep orphaned resume slices + aged-out
         # checkpoints so a killed/declined run doesn't accumulate forever.
@@ -2678,6 +2687,7 @@ class App(tk.Tk):
         transcript's output language) reaches the viewer for its
         per-script fonts; a file picked by hand gets none.
         """
+        App._end_first_file_result(self)
         # The task's own source is the viewer's media: pairing by the JSON's
         # name misses re-runs ("name (1).json") and relocated outputs.
         if json_path and os.path.isfile(json_path):
@@ -5267,7 +5277,13 @@ class App(tk.Tk):
         # The row and the Transcribe tab show the progress; only what the engine marked as a
         # warning is told.
         problem = problem_line(msg)
-        self.log(for_person(problem, detail=msg, problem=True) if problem else for_details(msg))
+        if problem is None:
+            self.log(for_details(msg))
+            return
+        # The engine names its file without the folder: the running job knows the whole path.
+        path = next((t.file_path for t in _inst_attr(self, "queue", ())
+                     if t.status == "running" and f"file={os.path.basename(t.file_path)}]" in msg), "")
+        self.log(for_person(problem, detail=msg, problem=True, path=path))
 
     # R3: device badge --------------------------------------------------------
     def register_device_badge_label(self, label: "ttk.Label", tier_label: str = "") -> None:
@@ -6641,7 +6657,7 @@ class App(tk.Tk):
                 self.log(for_person(
                     about_file(base, _("The selected file changed. Choose it again.")) if changed
                     else _("Already in the queue: {name}", name=base),
-                    detail=f"Auto-transcribe skipped: {base} {reason}.", problem=changed))
+                    detail=f"Auto-transcribe skipped: {base} {reason}.", problem=changed, path=file_path))
                 if source_download is not None:
                     source_download.transcription_task = None
                     if getattr(source_download, "make_subbed_video", False):
@@ -6679,7 +6695,7 @@ class App(tk.Tk):
             self.refresh()
 
         def _on_timeout() -> None:
-            self.log(_model_did_not_load(base, f"Auto-transcribe skipped: the model did not load for {base}"))
+            self.log(_model_did_not_load(self, file_path, f"Auto-transcribe skipped: the model did not load for {base}"))
             if source_download is None:
                 return
             source_download.transcription_task = None
@@ -6906,9 +6922,9 @@ class App(tk.Tk):
 
     def _task_has_checkpoint(self, task: TranscriptionTask) -> bool:
         """Use the worker's checkpoint report on each Queue refresh."""
-        return getattr(task, "status", "") in ("error", "cancelled") and bool(
-            getattr(task, "resume_checkpoint_id", "") or getattr(task, "resume_legacy_digest", "")
-        )
+        from app.widgets.tabs import can_resume
+
+        return can_resume(task)
 
     def download_menu_row(self, e: tk.Event) -> None:
         item = self.download_tree.identify_row(e.y)
@@ -7851,6 +7867,7 @@ class App(tk.Tk):
         # sees how long the task actually ran before they stopped it.
         if getattr(t, "end_time", None) is None:
             t.end_time = time.time()
+        self._just_cancelled = (t, [q for q in _inst_attr(self, "queue") or [] if q.status in ("waiting", "running")])
         # Cooperative cancel: tell the worker to stop at the next segment
         # boundary. The transcriber flushes a resumable checkpoint and the
         # worker emits "done", which finish_task() routes to release (and
@@ -8331,6 +8348,11 @@ class App(tk.Tk):
             return False
         return True
 
+    def _lock_server_settings(self, locked: bool) -> None:
+        """Grey the fields the server read at its start: a change would do nothing until the next one."""
+        for widget in self.__dict__.get("server_setting_widgets", ()):
+            widget.state(["disabled" if locked else "!disabled"])
+
     def _start_server_async(self) -> None:
         import threading as _t
 
@@ -8351,6 +8373,7 @@ class App(tk.Tk):
         self.server_toggle_btn.config(state="disabled")
         self.server_status_var.set(_("Starting..."))
         self.server_url_var.set("")
+        App._lock_server_settings(self, True)
 
         def _work() -> None:
             try:
@@ -8399,6 +8422,7 @@ class App(tk.Tk):
             self.server_open_btn.config(state="disabled")
             self.server_status_var.set(pgettext("web access status", "Off"))
             self.server_url_var.set("")
+            App._lock_server_settings(self, False)
             self.log(for_person(_("Could not start web access"), problem=True,
                                 detail="Could not start web access (no worker thread available)."))
 
@@ -8443,6 +8467,7 @@ class App(tk.Tk):
                 text=_("Stop web access") if running else _("Start web access"),
                 state="normal")
             self.server_open_btn.config(state="normal" if running else "disabled")
+            App._lock_server_settings(self, running)
             self.server_status_var.set(
                 _("Running on this computer.") if running
                 else pgettext("web access status", "Off"))
@@ -8507,6 +8532,7 @@ class App(tk.Tk):
         self.server_status_var.set(pgettext("web access status", "Off"))
         self.server_url_var.set("")
         self._hide_phone_link()
+        App._lock_server_settings(self, False)
         messagebox.showerror(
             _("Could not start web access"),
             _("The web / LAN server could not start.\n\n{error}", error=message),
@@ -8520,6 +8546,7 @@ class App(tk.Tk):
         self.server_status_var.set(pgettext("web access status", "Off"))
         self.server_url_var.set("")
         self._hide_phone_link()
+        App._lock_server_settings(self, False)
         self.log("Phone access stopped.")
 
     def _show_phone_link(self, network_url: str, token: str) -> None:
@@ -8815,8 +8842,15 @@ class App(tk.Tk):
         nothing is selected, or only ended rows (a finished row left selected kept Pause and
         Cancel grey for the next job: screenshot review, 2026-10-21), and exactly one job
         runs, once per job: a waiting/running/paused row the user picked, or a selection the
-        user cleared, is left alone.
+        user cleared, is left alone. So is a row the person has just cancelled, while only
+        jobs that waited at that moment follow it: with the next one selected a second,
+        impatient click on Cancel ended the wrong file, and Resume was out of reach.
         """
+        cancelled, waited = self.__dict__.get("_just_cancelled") or (None, [])
+        if (cancelled is not None and cancelled.status == "cancelled"
+                and any(t is cancelled for t in self._selected_tasks())
+                and all(any(t is w for w in waited) for t in self.queue if t.status == "running")):
+            return
         picked = _select_the_running_task(self.tree, self.row_map, self.queue,
                                           getattr(self, "_auto_selected_task", None))
         if picked is not None:
@@ -8959,17 +8993,76 @@ class App(tk.Tk):
         """Populate the Transcribe-tab Last Result card.
 
         Called by TranscriptionService.finish_task when a job
-        completes successfully. Lists every output file that
-        actually exists on disk: "Open transcript" and "Open folder"
-        first, then the files, folded, with sizes and "Open" buttons.
+        completes successfully: draws the card, then tells the person.
         """
-        from app.widgets.tabs import (
-            _fmt_bytes, capped_rows, missing_parts_text, queue_language_cell, scroll_into_view,
-        )
+        from app.widgets.tabs import scroll_into_view
 
         if not hasattr(self, "last_result_frame"):
             return
+        existing, shown = App._draw_last_result(self, task)
+        # After a restart the card shows an older job (_restore_last_result): not this one's source.
+        self._last_result_source = task.file_path
+        App._show_last_result_card(self)
+        if _inst_attr(self, "sync_transcribe_ready") is not None:
+            frame = self.last_result_frame
+            more = _inst_attr(self, "transcribe_more_options")
+            # Not while the person sets options for the next file: the page moved under the mouse.
+            if App._on_transcribe_tab(self) and not (more is not None and more.is_open):
+                frame.after_idle(lambda: scroll_into_view(frame))
+        App._announce_last_result(self, task, existing, shown)
 
+    def _show_last_result_card(self) -> None:
+        sync_ready = _inst_attr(self, "sync_transcribe_ready")  # absent on test doubles
+        if sync_ready is None:
+            return
+        if not self.last_result_frame.winfo_manager():
+            self.last_result_frame.grid()  # hidden until there is a result (tabs.build_transcribe_tab)
+        sync_ready()
+
+    def _look_for_last_result(self) -> None:
+        from core._threads import safe_thread
+
+        try:
+            safe_thread(self._load_last_result, name="last-result")
+        except RuntimeError:
+            logger.exception("Could not start the look for the last result")
+
+    def _load_last_result(self) -> None:
+        """Startup, off the Tk thread: hand the newest finished job whose transcript is still
+        there to :meth:`_restore_last_result`. Nothing at all when there is none."""
+        from app.domain.last_result import newest_result
+
+        history = _inst_attr(self, "history")
+        if history is None:
+            return
+        try:
+            cleared = self.app_config.get("recent_files_dismissed_through")  # "Clear list" hides them here too
+            found = newest_result(row for row in history.list_transcriptions(limit=_LAST_RESULT_ROWS)
+                                  if type(cleared) is not int or row["id"] > cleared)
+        except Exception:  # noqa: BLE001 - a convenience: the History file reports its own trouble
+            logger.info("Could not look up the last result", exc_info=True)
+            return
+        if found is not None:
+            self.post_to_main(lambda: App._restore_last_result(self, *found))
+
+    def _restore_last_result(self, task: "TranscriptionTask", existing: list[str]) -> None:
+        """Show an earlier session's result in the card: no sound, no message, no job counted."""
+        if (self._closing or not hasattr(self, "last_result_frame")
+                or _inst_attr(self, "_last_result_source") is not None):  # this session has its own
+            return
+        App._draw_last_result(self, task, existing)
+        App._show_last_result_card(self)
+
+    def _draw_last_result(self, task: "TranscriptionTask", existing: "list[str] | None" = None,
+                          ) -> tuple[list[str], int]:
+        """Build the card for ``task``; returns its files on disk and the number it names.
+
+        ``existing``: the files known to be there (a restored result; looked up off the Tk thread).
+        "Open transcript" and "Open folder" first, then the files, folded, with "Open" buttons.
+        """
+        from app.widgets.tabs import _fmt_bytes, capped_rows, missing_parts_text, queue_language_cell
+
+        restored = existing is not None
         # Wipe any previous result card body and rebuild from scratch
         # — simpler than diff-updating a handful of widgets.
         for child in list(self.last_result_body.winfo_children()):
@@ -8982,7 +9075,7 @@ class App(tk.Tk):
         base, _unused = os.path.splitext(task.file_path)
         # The outputs' folder, not the source's: an output template can
         # write somewhere else, and "Open folder" must show the new files.
-        folder = task_output_folder(task)
+        folder = os.path.dirname(os.path.abspath(existing[0])) if existing else task_output_folder(task)
         # Prefer the exact files the worker reported writing — that
         # covers docx/pdf/md and the de-duped "name (1).srt" form the
         # hard-coded candidate list below would miss (a docx-only run
@@ -8991,7 +9084,9 @@ class App(tk.Tk):
         no_speech = bool(getattr(task, "no_speech", False))
         # No speech: the worker wrote nothing and says so with an empty list; the guess below
         # would list files an earlier run left next to the recording.
-        if written or (written is not None and no_speech):
+        if existing is not None:
+            pass
+        elif written or (written is not None and no_speech):
             existing = [p for p in written if os.path.isfile(p)]
         else:
             candidates = [
@@ -9012,13 +9107,10 @@ class App(tk.Tk):
         spoken = "" if no_speech else queue_language_cell(
             picked or getattr(task, "detected_language", "") or "",
             None if picked else getattr(task, "language_probability", None))
-        speed_line = task_summary_text(task)
-        if spoken:
-            speed_line = display(spoken + " · " + speed_line) if speed_line else spoken
-        if speed_line:
+        if spoken:  # the speed and the device stand in the Queue and in the details
             ttk.Label(
                 self.last_result_body,
-                text=speed_line,
+                text=spoken,
                 foreground=tokens.themed(tokens.TEXT_MUTED),
             ).pack(anchor="w", pady=(2, 0))
         if no_speech:
@@ -9063,6 +9155,7 @@ class App(tk.Tk):
         if json_output is not None or text_output is not None:
             def _open_result() -> None:
                 if json_output is None:
+                    App._end_first_file_result(self)
                     self._open_file(str(text_output))
                     return
                 self.open_transcript_viewer_for(
@@ -9073,7 +9166,9 @@ class App(tk.Tk):
                 )
 
             self.last_result_open_btn = ttk.Button(
-                button_row, text=_("Open transcript"), command=_open_result, style="Accent.TButton")
+                button_row, text=_("Open transcript"), command=_open_result,
+                # An older result is there to be found; the next step at start is a new file.
+                style="TButton" if restored else "Accent.TButton")
             self.last_result_open_btn.pack(side="left", padx=(0, 8))
         ttk.Button(
             button_row,
@@ -9106,11 +9201,13 @@ class App(tk.Tk):
                 ),
             ).pack(side="left", padx=(8, 0))
 
-        # The files themselves, folded. A .json is for programs: it counts, and stays in the
-        # folder, but has no row here. The empty files of a silent recording have none either.
-        listed = [] if no_speech else [p for p in existing if not p.lower().endswith(".json")]
+        # The files themselves, folded. A .json is for programs: it stays in the folder, but has
+        # no row here and is not counted. The empty files of a silent recording have none either.
+        counted = [p for p in existing if not p.lower().endswith(".json")]
+        listed = [] if no_speech else counted
+        shown = len(counted) or len(existing)
         saved_line = ngettext("Saved {n} output file in {folder}",
-                              "Saved {n} output files in {folder}", len(existing), folder=folder)
+                              "Saved {n} output files in {folder}", shown, folder=folder)
         if existing and not listed:
             ttk.Label(
                 self.last_result_body, text=saved_line, foreground=tokens.themed(tokens.TEXT_MUTED),
@@ -9145,17 +9242,14 @@ class App(tk.Tk):
 
         rtl_layout.mirror_tree(self.last_result_body)  # built fresh above, so exactly once
         self.last_result_body.pack(fill="both", expand=True)
-        self._last_result_source = task.file_path
-        sync_ready = _inst_attr(self, "sync_transcribe_ready")  # absent on test doubles
-        if sync_ready is not None:
-            frame = self.last_result_frame
-            if not frame.winfo_manager():
-                frame.grid()  # hidden until there is a result (tabs.build_transcribe_tab)
-            sync_ready()
-            more = _inst_attr(self, "transcribe_more_options")
-            # Not while the person sets options for the next file: the page moved under the mouse.
-            if App._on_transcribe_tab(self) and not (more is not None and more.is_open):
-                frame.after_idle(lambda: scroll_into_view(frame))
+        return existing, shown
+
+    def _announce_last_result(self, task: "TranscriptionTask", existing: list[str], shown: int) -> None:
+        """Sound, notification and status line for a job that has just finished; ``shown`` files."""
+        no_speech = bool(getattr(task, "no_speech", False))
+        speakers_missing = not no_speech and bool(
+            getattr(task, "speaker_labels_failed", False) or getattr(task, "speaker_labels_missing", False))
+        folder = task_output_folder(task)
         # Chime + log so the user notices even if they're on another
         # tab. The bell is one short cross-platform beep; suppressed
         # when the View > Chime on completion toggle is off.
@@ -9174,15 +9268,17 @@ class App(tk.Tk):
                 body = _("No speech was found in {name}", name=os.path.basename(task.file_path))
             else:
                 body = ngettext("Wrote {n} output file for {name}", "Wrote {n} output files for {name}",
-                                len(existing), name=os.path.basename(task.file_path))
+                                shown, name=os.path.basename(task.file_path))
             try:
                 self.tray.notify(_("Whisper Transcriber Suite — transcription done"), body)
             except Exception:  # noqa: BLE001
                 pass
         # macOS has no tray: a desktop notification while the window is in the background.
-        desktop_alert.job_done(self, task, len(existing))
+        desktop_alert.job_done(self, task, shown)
         name = os.path.basename(task.file_path)
         done = f"Done: {name} → {len(existing)} file(s) in {folder}"
+        if speed := task_summary_line(task):
+            done += f"; {speed}"
         if no_speech:
             self.log(for_person(_("Finished, but no speech was recognised: {name}", name=name),
                                 detail=done, problem=True))
@@ -9190,11 +9286,14 @@ class App(tk.Tk):
             self.log(for_person(_("Finished, but no output files were found: {name}", name=name),
                                 detail=done, problem=True))
         else:
+            bar = _inst_attr(self, "status_bar")
+            if bar is not None:
+                bar.settle(task.file_path, task.start_time)
             self.log(for_person(ngettext("Saved {n} output file in {folder}", "Saved {n} output files in {folder}",
-                                         len(existing), folder=folder), detail=done))
+                                         shown, folder=folder), detail=done))
             if speakers_missing:
                 self.log(for_person(about_file(name, _(
-                    "Speaker detection failed — the transcript was saved without speaker labels.")), problem=True))
+                    "Speaker detection failed — the transcript was saved without speaker labels.")), problem=True, path=task.file_path))
         # No jump to the Transcribe tab: from the Queue it took the tab away from a user who had
         # just clicked a row (deep review, 2026-10-21). The notification above says it is done.
 
@@ -9726,8 +9825,9 @@ class App(tk.Tk):
             self._first_file_result_task = None
             return
         bar = self._ensure_first_file_bar()
-        if App._on_transcribe_tab(self):
-            # The Transcribe tab says the same with its own drop area and result card.
+        queue_tab = _inst_attr(self, "t2")
+        if App._on_transcribe_tab(self) or (queue_tab is not None and str(self.nb.select()) == str(queue_tab)):
+            # Both say the same themselves: the drop area and the result card, the empty Queue and its rows.
             bar.hide()
         elif self._first_file_result_task is None:
             bar.show_pick(_("Choose an audio or video file."), before=self.nb)
@@ -9768,6 +9868,12 @@ class App(tk.Tk):
         self._first_file_result_task = None
         self._hide_first_file_bar()
 
+    def _end_first_file_result(self) -> None:
+        """Take "Your first transcript is ready" away: the person knows where transcripts are."""
+        if _inst_attr(self, "_first_file_result_task") is not None:
+            self._first_file_result_task = None
+            App._hide_first_file_bar(self)
+
     def _hide_first_file_bar(self) -> None:
         bar = _inst_attr(self, "_first_file_bar")
         if bar is not None:
@@ -9775,6 +9881,7 @@ class App(tk.Tk):
 
     def offer_first_file_result(self, task: TranscriptionTask) -> None:
         """Offer "Open result" once when a new user's first real transcription finishes."""
+        App._end_first_file_result(self)  # a second job is done: "your first transcript" is old news
         if not getattr(self, "_awaiting_first_result", False) or getattr(self, "_closing", False):
             return
         nb = _inst_attr(self, "nb")
@@ -10202,7 +10309,7 @@ class App(tk.Tk):
                 return
             base = os.path.basename(path)
             if verdict == "empty":
-                self.log(for_person(about_file(base, _("Cannot transcribe this file")), problem=True,
+                self.log(for_person(about_file(base, _("Cannot transcribe this file")), problem=True, path=path,
                                     detail=f"Watched: skipped {base} — the file stayed empty."))
                 return
             # An empty .ts file was provisionally accepted at creation.
@@ -10251,7 +10358,7 @@ class App(tk.Tk):
                 if pending is not self._watched_pending:
                     return
                 pending.discard(norm)
-                self.log(_model_did_not_load(base, f"Watched: skipped {base} — the model did not load"))
+                self.log(_model_did_not_load(self, path, f"Watched: skipped {base} — the model did not load"))
 
             try:
                 self._when_worker_ready(
@@ -10546,6 +10653,7 @@ class App(tk.Tk):
                     ):
                         self.log(for_person(
                             about_file(task.file_path, _("Not started: this engine uploads the audio.")), problem=True,
+                            path=task.file_path,
                             detail="An interrupted job needs an explicit restart to use a cloud engine."))
                         continue
                 # Keep even a fresh clip's range until dispatch commits the
@@ -10563,9 +10671,8 @@ class App(tk.Tk):
 
         def _timeout() -> None:
             self._accepted_crash_resume = False
-            self.log(for_person(
-                _("The transcription engine or model could not start; try the file again."), problem=True,
-                detail=f"Crash-resume skipped: the model did not load ({n} task(s) not re-enqueued)"))
+            self.log(_model_did_not_load(
+                self, "", f"Crash-resume skipped: the model did not load ({n} task(s) not re-enqueued)"))
 
         # These rows remain eligible in History while the model loads and
         # while tasks queue. Only prompt once for them in this window.
@@ -11046,7 +11153,7 @@ class App(tk.Tk):
         bar = _inst_attr(self, "status_bar")
         told = to_person(msg)
         if bar is not None and told is not None:
-            bar.say(told[0], problem=told[1] == "problem")
+            bar.say(told[0], problem=told[1] == "problem", path=getattr(msg, "path", ""))
 
     def _save_log_details_pref(self, open_: bool) -> None:
         self.app_config["log_details_open"] = open_

@@ -35,12 +35,12 @@ import uuid
 from pathlib import Path
 from typing import Callable
 
-from . import offline, speech_collect
+from . import offline
 from ._gc_import_guard import gc_disabled_import
 from ._liveness_tick import liveness_tick
 from ._proc import python_command
 from .config import user_cache_dir
-from .media_audio import timeline_source
+from .media_audio import timeline_jumps, timeline_source
 from .storage import cache_root, ensure_directory
 from .paths import audio_cache_key, audio_input_guard, bundled_binary, remove_idle_audio, retain_audio, truncated_wave
 
@@ -269,7 +269,7 @@ def _separate_vocals_inner(
     check_input = audio_input_guard(audio_path)
     # Demucs joins the sound around a gap. The copy keeps the silence, and its stems
     # are not those that an earlier version made without it.
-    jumps = speech_collect.has_own_clock(audio_path) or speech_collect.has_gaps(audio_path)
+    jumps = timeline_jumps(audio_path)
     option = f"{model}-timeline" if jumps else model
     key = _cache_key(audio_path, option)
     cached = _cached_vocals_path(audio_path, option, key=key)

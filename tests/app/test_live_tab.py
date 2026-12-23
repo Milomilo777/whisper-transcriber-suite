@@ -1700,3 +1700,17 @@ def test_the_microphone_page_is_offered_for_a_microphone_only(built):
     built.live_source_var.set(live_tab._SOURCE_MIC)
     live_tab._sync_device_state(built)
     assert built.live_settings_btn.winfo_manager() == "pack"
+
+
+def test_the_language_starts_english_and_is_remembered(built, root, monkeypatch):
+    saved: list = []
+    monkeypatch.setattr("core.config.save_config", lambda cfg: saved.append(dict(cfg)))
+    assert built.live_lang_var.get() == "English"
+    built.live_lang_combo.set("German")
+    built.live_lang_combo.event_generate("<<ComboboxSelected>>")
+    root.update()
+    assert saved[-1]["live_language"] == "German"
+    for stored, shown in (("German", "German"), ("Auto", "Auto"), ("Klingon", "English"), (7, "English")):
+        built.app_config["live_language"] = stored
+        live_tab.build_live_tab(built, ttk.Frame(root))
+        assert built.live_lang_var.get() == shown

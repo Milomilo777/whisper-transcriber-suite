@@ -288,7 +288,8 @@ def test_rows_stay_offered_when_the_model_never_loads(tmp_path: Path, monkeypatc
     try:
         monkeypatch.setattr(app_module.messagebox, "askyesno", lambda *a, **k: True)
         ns = SimpleNamespace(history=db, queue=[], refresh=lambda: None, log=lambda m: None,
-                             _when_worker_ready=lambda on_ready, on_timeout, **k: on_timeout())
+                             _when_worker_ready=lambda on_ready, on_timeout, **k: on_timeout(),
+                             _model_bytes_present=lambda: True)
         App._maybe_offer_crash_resume(ns)  # type: ignore[arg-type]
         assert ns.queue == [] and sorted(_offered(db)) == sorted(ids)
     finally:

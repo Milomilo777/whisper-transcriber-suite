@@ -428,6 +428,9 @@ DEFAULT_CONFIG = {
     "transcribe_more_options_open": False,
     # The full log under the status line ("Show details"): open or closed, as last left.
     "log_details_open": False,
+    # The transcript viewer shows running text ("Reading view") or the list of lines, as last
+    # chosen. Going to one line (search, find, a warning) shows the list without changing this.
+    "viewer_reading_view": True,
     # The Download tab's "More options" disclosure (quality, subtitles, cookies, time range...):
     # open or closed, as last left. One in use shows it for the session without writing this.
     "download_more_options_open": False,
@@ -1186,7 +1189,7 @@ def _apply_runtime_fallbacks(config: dict[str, Any]) -> dict[str, Any]:
         # one-line answer in the log.
         logger.info(
             "model_path_resolved path=%s source=%s exists=%s",
-            fallback, source, fallback.exists(),
+            fallback, source, _hub.model_weights_present(fallback),
         )
         config["model_path"] = str(fallback)
 

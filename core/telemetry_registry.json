@@ -47,6 +47,7 @@
         "app.domain",
         "app.domain.cookies",
         "app.domain.languages",
+        "app.domain.last_result",
         "app.domain.log_line",
         "app.domain.speed_text",
         "app.domain.status_line",

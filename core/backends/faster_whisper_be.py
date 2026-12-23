@@ -55,7 +55,7 @@ _batch_window_ends: ContextVar[deque[float | None] | None] = ContextVar(
 # kn and mr are shorter, as measured with the models suggested for them.
 _WINDOW_SECONDS = {
     "ka": 5, "gu": 5, "my": 5, "lo": 5, "bo": 5, "si": 6, "ml": 7, "pa": 7, "as": 7, "te": 8, "km": 8,
-    "kn": 7, "mr": 7, "bn": 9, "am": 10, "hy": 12, "hi": 14, "ne": 14, "sa": 14, "ta": 14, "th": 16,
+    "kn": 7, "mr": 7, "bn": 9, "am": 10, "ta": 10, "hy": 12, "hi": 14, "ne": 14, "sa": 14, "th": 16,
     "mn": 20, "sd": 20, "ur": 22, "ps": 22, "el": 22, "he": 24, "yi": 22,
 }
 
@@ -65,13 +65,20 @@ def window_seconds(language: str | None) -> int | None:
     return _WINDOW_SECONDS.get(language or "")
 
 
+def _window_options(window: int | None) -> dict[str, Any]:
+    """The previous text as a prompt makes a short window skip speech, so it stays off there."""
+    if window is None:
+        return {"chunk_length": None}
+    return {"chunk_length": window, "condition_on_previous_text": False}
+
+
 def _transcribe_in_windows(transcribe: Callable[..., Any], audio: Any, options: dict[str, Any]) -> Any:
     """Run ``transcribe`` with the window of the language, given or detected."""
     if (options.get("chunk_length") is not None or options.get("task") == "translate"
             or options.get("multilingual")):
         return transcribe(audio, **options)
     if options.get("language"):
-        return transcribe(audio, **{**options, "chunk_length": window_seconds(options["language"])})
+        return transcribe(audio, **{**options, **_window_options(window_seconds(options["language"]))})
     segments, info = transcribe(audio, **options)
     window = window_seconds(info.language)
     if window is None:
@@ -79,7 +86,7 @@ def _transcribe_in_windows(transcribe: Callable[..., Any], audio: Any, options: 
     # Nothing is decoded yet: the segments are lazy.
     if hasattr(segments, "close"):
         segments.close()
-    segments, forced = transcribe(audio, **{**options, "language": info.language, "chunk_length": window})
+    segments, forced = transcribe(audio, **{**options, "language": info.language, **_window_options(window)})
     return segments, dataclasses.replace(
         forced, language_probability=info.language_probability, all_language_probs=info.all_language_probs)
 

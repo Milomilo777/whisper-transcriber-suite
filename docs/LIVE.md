@@ -52,8 +52,9 @@ fields. HTML includes the labels and timing without a media player.
 Saving several sessions together places each after the previous
 one. **Copy all** includes the labels.
 
-Live always keeps the two original mono WAVs in the same session folder.
-The log shows the location. Keep the clock files with the WAVs. They map
+Live always keeps the two original mono WAVs, together in a folder
+`live-recording-<date>-<time>` in your download folder (see
+[Recording one source](#recording-one-source)). The status line shows it. Keep the clock files with the WAVs. They map
 the original samples to meeting time, including silent intervals when
 Windows delivered no playback data. A player that opens just the WAV
 will skip those intervals. Plan for about 1.4 GB over three hours with
@@ -70,8 +71,12 @@ pending transcription and leaves the recordings intact.
 ### Recording one source
 
 The app writes the session to a WAV file in its cache as you speak.
-Tick **Keep the audio** to keep that file after Stop. The log gives its
-location. An hour takes about 115 MB at 16 kHz or 346 MB at 48 kHz.
+Tick **Keep the audio** to keep the recording after Stop. The app then
+copies it to your download folder as `live-recording-<date>-<time>.wav`
+and shows the path on the status line. If that folder is missing or is the
+watched folder, the file goes to `live-recordings` in the app's data
+folder. The original leaves the cache once the text is saved too. If the
+copy fails, the original stays and the status line shows where. An hour takes about 115 MB at 16 kHz or 346 MB at 48 kHz.
 With this option off, the app normally removes the audio after Stop
 once the text is saved or discarded, or immediately if there is no text.
 It can retain the file for recovery, including when transcription failed

@@ -132,6 +132,14 @@ LANGUAGE_MODELS: dict[str, LanguageModel] = {
                "(far microphone: 11.6% against 20.1%), measured by the model's author"),
         source="https://huggingface.co/bond005/whisper-podlodka-turbo",
     ),
+    "hi": LanguageModel(
+        language="hi", name="Vaani Whisper Large v3 Hindi", engine=ENGINE_WHISPER,
+        model="vaani-large-v3-hi", base="large-v3", size_gb=3.09, licence="Apache-2.0",
+        hf_repo="itsskofficial/livewhisper-hi-vaani", revision="29659c4e25d29ac27dd70ce15f05045aba23ba14",
+        claim=("10.3% word errors on FLEURS Hindi against 26.5% for Whisper Large v3, "
+               "measured by the person who converted the files"),
+        source="https://huggingface.co/itsskofficial/livewhisper-hi-vaani",
+    ),
     "tr": LanguageModel(
         language="tr", name="Whisper Large v3 Turkish (turkmedstt)", engine=ENGINE_WHISPER,
         model="turkmedstt-large-v3-tr", base="large-v3", size_gb=1.55, licence="Apache-2.0",
@@ -155,6 +163,14 @@ LANGUAGE_MODELS: dict[str, LanguageModel] = {
         claim=("20.9% word errors on FLEURS Bengali against 73.3% for Whisper Large v3, "
                "measured by the person who converted the files"),
         source="https://huggingface.co/itsskofficial/livewhisper-bn-medium",
+    ),
+    "ta": LanguageModel(
+        language="ta", name="Whisper Medium Tamil (vasista22)", engine=ENGINE_WHISPER,
+        model="vasista22-medium-ta", base="medium", size_gb=1.53, licence="Apache-2.0",
+        hf_repo="itsskofficial/livewhisper-ta-medium", revision="97467835675438d48089c322fdcca131abb5df77",
+        claim=("23.2% word errors on FLEURS Tamil against 56.9% for Whisper Large v3, "
+               "measured by the person who converted the files"),
+        source="https://huggingface.co/itsskofficial/livewhisper-ta-medium",
     ),
     "te": LanguageModel(
         language="te", name="Whisper Medium Telugu (vasista22)", engine=ENGINE_WHISPER,

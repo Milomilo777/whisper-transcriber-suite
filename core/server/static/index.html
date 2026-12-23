@@ -287,7 +287,37 @@
   // Every request with a wrong password counts towards the server's lock-out,
   // and the lists are polled every 2 s. So a password is sent once it has
   // stopped changing, and a refused one is not sent again by itself.
-  var tokenTimer = null, refusedToken = "";
+  // One request tries a new password; the others wait for its answer.
+  var tokenTimer = null, refusedToken = "", acceptedToken = "", trial = null;
+  function refusal(status) {
+    return { ok: false, status: status,
+             json: function () { return Promise.resolve({ error: jobFailure(status) }); } };
+  }
+  function ask(path, options) {
+    var t = tokenVal();
+    if (t && t === refusedToken) { return Promise.resolve(refusal(401)); }
+    // A trial without an answer for 10 s (a lost connection) holds up nobody.
+    if (t && t !== acceptedToken && trial && trial.token === t && Date.now() - trial.at < 10000) {
+      return trial.status.then(function (status) {
+        return t === acceptedToken ? fetch(path, options) : refusal(status);
+      });
+    }
+    var answer = fetch(path, options);
+    if (!t) { return answer; }
+    var status = answer.then(function (r) {
+      if (r.status === 401) {
+        if (acceptedToken === t) { acceptedToken = ""; }
+        if (tokenVal() === t) { refusedToken = t; }
+      } else if (r.status < 500 && r.status !== 403 && r.status !== 429) { acceptedToken = t; }
+      return r.status;
+    }).catch(function () { return 0; });
+    if (t !== acceptedToken) {
+      var mine = trial = { token: t, at: Date.now(), status: status };
+      status.then(function () { if (trial === mine) { trial = null; } });
+    }
+    // After the notes above, so whoever reads the answer finds them made.
+    return status.then(function () { return answer; });
+  }
   function tokenHeld() {
     return tokenTimer !== null || (tokenVal() !== "" && tokenVal() === refusedToken);
   }
@@ -301,6 +331,7 @@
     }
     if (jobsTimer) { refreshJobs(); }
     if (recentTimer) { refreshRecent(); }
+    if (newestFailed) { loadNewest(); }
   }
   function adoptToken() {
     var box = document.getElementById("token");
@@ -333,6 +364,7 @@
   var views = ["submit", "jobs", "result"];
   var jobsTimer = null;
   var recentTimer = null;
+  var newestRetry = null, newestFailed = false;
   function showView(name) {
     if (views.indexOf(name) < 0) { name = "submit"; }
     views.forEach(function (v) {
@@ -343,6 +375,8 @@
     });
     if (jobsTimer) { clearInterval(jobsTimer); jobsTimer = null; }
     if (recentTimer) { clearInterval(recentTimer); recentTimer = null; }
+    clearTimeout(newestRetry);
+    newestFailed = false;
     if (name === "jobs") { refreshJobs(); jobsTimer = setInterval(refreshJobs, 2000); }
     if (name === "result") { loadNewest(); }
     if (name === "submit") { refreshRecent(); recentTimer = setInterval(refreshRecent, 2000); }
@@ -398,7 +432,7 @@
     note.classList.remove("hidden");
   }
   function refreshLanguageModels() {
-    fetch("/api/options", { headers: authHeaders() })
+    ask("/api/options", { headers: authHeaders() })
       .then(function (r) { return r.json(); })
       .then(function (d) {
         languageModels = d.language_models || {};
@@ -417,7 +451,7 @@
   langDl.addEventListener("click", function () {
     var code = langSel.value;
     langDl.disabled = true;
-    fetch("/api/language-models/" + encodeURIComponent(code) + "/download",
+    ask("/api/language-models/" + encodeURIComponent(code) + "/download",
           { method: "POST", headers: authHeaders() })
       .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, d: d }; }); })
       .then(function (res) {
@@ -486,11 +520,10 @@
   function formatName(f) { return FORMAT_NAMES[f] || f; }
   function loadOptions() {
     if (tokenHeld()) { optionsRetry = setTimeout(loadOptions, 3000); return; }
-    var version = ++optionsVersion, sent = tokenVal();
+    var version = ++optionsVersion;
     startBtn.disabled = mixedBox.disabled = true;
-    fetch("/api/options", { headers: authHeaders() })
+    ask("/api/options", { headers: authHeaders() })
       .then(function (r) {
-        if (r.status === 401) { refusedToken = sent; }
         if (!r.ok) { throw new Error("Options unavailable"); }
         return r.json();
       })
@@ -653,7 +686,7 @@
       req.body = JSON.stringify(payload);
     }
 
-    fetch("/api/jobs", req)
+    ask("/api/jobs", req)
       .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, d: d }; }); })
       .then(function (res) {
         if (!res.ok) { throw new Error(res.d.error || "submit failed"); }
@@ -682,7 +715,7 @@
     var timer = setInterval(function () {
       if (pending || timer !== submitPollTimer) { return; }
       pending = true;
-      fetch("/api/jobs/" + jobId, { headers: authHeaders() })
+      ask("/api/jobs/" + jobId, { headers: authHeaders() })
         .then(function (r) {
           if (r.status === 404) {
             return {status: "error", error: "Job not found. It may have been removed or the server restarted."};
@@ -732,7 +765,7 @@
     }
     ev.preventDefault();
     var saveAs = node.getAttribute("data-name") || "transcript";
-    fetch(href, { headers: authHeaders() })
+    ask(href, { headers: authHeaders() })
       .then(function (r) {
         if (!r.ok) { var bad = new Error("HTTP"); bad.status = r.status; throw bad; }
         return r.blob();
@@ -822,8 +855,8 @@
       if (tokenTimer === null) { notice.textContent = "Jobs unavailable. " + jobFailure(401); }
       return;
     }
-    var version = ++listVersion, sent = tokenVal();
-    fetch("/api/jobs", { headers: authHeaders() })
+    var version = ++listVersion;
+    ask("/api/jobs", { headers: authHeaders() })
       .then(function (r) {
         if (!r.ok) { throw r; }
         return r.json();
@@ -839,7 +872,6 @@
       .catch(function (err) {
         if (version < displayedVersion) { return; }
         displayedVersion = version;
-        if (err.status === 401) { refusedToken = sent; }
         render([]);
         notice.textContent = "Jobs unavailable. " + jobFailure(err.status);
       });
@@ -880,7 +912,7 @@
         var id = b.getAttribute("data-id"), act = b.getAttribute("data-act");
         var notice = document.getElementById("jobActionStatus");
         notice.textContent = "";
-        fetch("/api/jobs/" + id + "/" + act, { method: "POST", headers: authHeaders() })
+        ask("/api/jobs/" + id + "/" + act, { method: "POST", headers: authHeaders() })
           .then(function (r) {
             if (!r.ok) { throw r; }
             if (jobsTimer) { refreshJobs(); }
@@ -942,9 +974,11 @@
   // finished one. The list comes newest first; a job picked meanwhile wins.
   function loadNewest() {
     var box = document.getElementById("resultJobId");
+    clearTimeout(newestRetry);
+    newestFailed = false;
     if (box.value.trim()) { return; }
     var version = resultVersion;
-    fetch("/api/jobs", { headers: authHeaders() })
+    ask("/api/jobs", { headers: authHeaders() })
       .then(function (r) {
         if (!r.ok) { throw r; }
         return r.json();
@@ -962,6 +996,10 @@
       .catch(function (err) {
         if (version === resultVersion) {
           resultStatus.innerHTML = '<p class="err">' + jobFailure(err.status) + "</p>";
+          if (location.hash === "#result") {
+            newestFailed = true;
+            if (err.status === 429) { newestRetry = setTimeout(loadNewest, 3000); }
+          }
         }
       });
   }
@@ -972,7 +1010,7 @@
     var jobId = document.getElementById("resultJobId").value.trim();
     if (!jobId) { resultStatus.innerHTML = '<p class="err">Enter a job id.</p>'; return; }
     resultStatus.innerHTML = "<p>Loading...</p>";
-    fetch("/api/jobs/" + jobId, { headers: authHeaders() })
+    ask("/api/jobs/" + jobId, { headers: authHeaders() })
       .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, d: d }; }); })
       .then(function (res) {
         if (version !== resultVersion) { return; }
@@ -1008,7 +1046,7 @@
   }
 
   function fetchTranscript(jobId, version, format) {
-    fetch("/api/jobs/" + jobId + "/result?fmt=" + format, { headers: authHeaders() })
+    ask("/api/jobs/" + jobId + "/result?fmt=" + format, { headers: authHeaders() })
       .then(function (r) {
         if (!r.ok) { throw new Error("Preview unavailable"); }
         return format === "txt" ? r.text() : r.json();

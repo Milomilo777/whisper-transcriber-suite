@@ -13,6 +13,7 @@ import tempfile
 import threading
 import wave
 from collections.abc import Callable, Iterable
+from contextvars import ContextVar
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Literal
 
@@ -304,6 +305,13 @@ def _new_copy(folder: Path, *, repair: bool = False) -> tuple[Path, int]:
 
 _decoded_copies: dict[str, str] = {}
 _copies_lock = threading.Lock()
+#: Whether the job of this thread was cancelled; its steps may read the whole recording.
+job_cancelled: ContextVar[Callable[[], bool]] = ContextVar("job_cancelled", default=lambda: False)
+
+
+def check_job() -> None:
+    if job_cancelled.get()():
+        raise AudioPreparationCancelled("cancelled")
 
 
 def cut_source(path: str) -> str:
@@ -312,14 +320,16 @@ def cut_source(path: str) -> str:
     That is ``path``, or its decoded copy when its clock starts again: FFmpeg
     would cut such a file at other places and leave sound out.
     """
-    return _decoded_copy(path) if speech_collect.has_own_clock(path) else path
+    return _decoded_copy(path) if speech_collect.has_own_clock(path, check_job) else path
+
+
+def timeline_jumps(path: str) -> bool:
+    return speech_collect.has_own_clock(path, check_job) or speech_collect.has_gaps(path, check_job)
 
 
 def timeline_source(path: str) -> str:
     """``path`` for a reader that joins the sound around a gap: a decoded copy keeps the silence."""
-    if speech_collect.has_own_clock(path) or speech_collect.has_gaps(path):
-        return _decoded_copy(path)
-    return path
+    return _decoded_copy(path) if timeline_jumps(path) else path
 
 
 def _decoded_copy(path: str) -> str:
@@ -328,7 +338,7 @@ def _decoded_copy(path: str) -> str:
     key = os.path.abspath(path)
     with _copies_lock:
         if key not in _decoded_copies:
-            _decoded_copies[key] = str(prepare_audio_track(path, 0, scratch_dir(), lambda: False))
+            _decoded_copies[key] = str(prepare_audio_track(path, 0, scratch_dir(), job_cancelled.get()))
         return _decoded_copies[key]
 
 
@@ -346,7 +356,7 @@ def prepare_audio_track(
 
     def check() -> None:
         if cancelled():
-            raise AudioPreparationCancelled
+            raise AudioPreparationCancelled("cancelled")
 
     target, limit = _new_copy(folder)
     try:

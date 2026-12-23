@@ -5,6 +5,7 @@ from contextlib import ExitStack
 import os
 import subprocess
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
@@ -178,6 +179,69 @@ def test_each_part_of_a_joined_video_keeps_its_late_sound(tmp_path, suffix, part
     assert begins == pytest.approx([3, 23, 43][:parts], abs=0.25)
 
 
+def _video(folder: Path, seconds: float, begin: float, length: float, suffix: str) -> bytes:
+    """A video with a tone from ``begin`` for ``length`` seconds; no audio track for a length of 0."""
+    from core.paths import bundled_binary
+
+    path = folder / f"p{suffix}"
+    sound = ["-itsoffset", str(begin), "-f", "lavfi", "-i", f"sine=frequency=440:duration={length}",
+             "-map", "0:v", "-map", "1:a", "-af", "volume=4", "-c:a", "mp2"] if length else []
+    subprocess.run(
+        [bundled_binary("ffmpeg"), "-nostdin", "-v", "error", "-y",
+         "-f", "lavfi", "-i", f"color=size=64x64:rate=25:duration={seconds}", *sound,
+         "-c:v", "mpeg2video", "-bf", "2", str(path)], check=True, capture_output=True)
+    return path.read_bytes()
+
+
+@needs_ffmpeg
+@pytest.mark.parametrize("suffix", [".ts", ".mpg"])
+@pytest.mark.parametrize("parts, want", [
+    ([(8, 1, 6)] * 4, [1, 9, 17, 25]),  # the clock steps back less than 10 s
+    ([(8, 0, 5)] * 3, [0, 8, 16]),
+    ([(8, 1, 6), (30, 2, 20)], [1, 10]),
+    ([(20, 0, 0), (20, 3, 12)], [23]),
+    ([(20, 0, 0), (20, 0, 15)], [20]),
+    ([(20, 3, 12), (20, 0, 0), (20, 3, 12)], [3, 43]),
+    ([(8, 1, 6), (5, 0, 0), (6, 0, 0), (8, 1, 6)], [1, 20]),
+])
+def test_short_and_silent_parts_of_a_joined_video_keep_their_length(tmp_path, suffix, parts, want):
+    joined = tmp_path / f"joined{suffix}"
+    joined.write_bytes(b"".join(_video(tmp_path, *part, suffix) for part in parts))
+    speech_collect.forget()
+    assert speech_collect.has_own_clock(str(joined))  # so that FFmpeg does not cut it
+    sound = speech_collect.decode_audio(str(joined))
+    loud = np.abs(sound[:len(sound) // 1600 * 1600].reshape(-1, 1600)).max(axis=1) > 0.1
+    begins = [i / 10 for i in np.flatnonzero(loud) if i == 0 or not loud[i - 1]]
+    assert begins == pytest.approx(want, abs=0.25)
+
+
+@needs_ffmpeg
+def test_an_ordinary_video_has_one_part(tmp_path, monkeypatch):
+    """Pictures that are stored in another order, or seconds apart, are not a new clock."""
+    from core.paths import bundled_binary
+
+    pictures = []
+
+    class Picture(speech_collect._Picture):
+        def __init__(self):
+            super().__init__()
+            pictures.append(self)
+
+    monkeypatch.setattr(speech_collect, "_Picture", Picture)
+    for suffix, rate in ((".mkv", "25"), (".ts", "25"), (".mp4", "25"), (".avi", "25"), (".mkv", "1/7")):
+        path = tmp_path / f"v{suffix}"
+        subprocess.run(
+            [bundled_binary("ffmpeg"), "-nostdin", "-v", "error", "-y", "-f", "lavfi", "-i",
+             "testsrc=size=64x64:rate=25:duration=60", "-f", "lavfi", "-i", "sine=duration=60",
+             "-r", rate, "-c:v", "libx264", "-bf", "8", "-pix_fmt", "yuv420p", str(path)],
+            check=True, capture_output=True)
+        speech_collect.forget()
+        assert not speech_collect.has_own_clock(str(path))
+        assert len(speech_collect.decode_audio(str(path))) / 16000 == pytest.approx(60, abs=0.2)
+        assert speech_collect.decoding_of(str(path)).own_clock is False
+    assert pictures and all(len(picture.parts) == 1 for picture in pictures)
+
+
 def test_a_failed_copy_is_not_used_again(tmp_path, monkeypatch, copies):
     source = _joined(tmp_path)
     write = speech_collect.write_decoded
@@ -291,3 +355,60 @@ def test_a_range_in_the_second_part_of_a_joined_recording_is_found(tmp_path):
         assert tr._pcm_duration(tr._cut_time_range(source, total + 5, tmp_path, None), include_empty=True) == 0
     finally:
         media_audio.drop_decoded_copies()
+
+
+@needs_ffmpeg
+@pytest.mark.parametrize("step", ["range", "denoise", "demucs"])
+@pytest.mark.parametrize("during", ["clock", "decode"])
+@pytest.mark.parametrize("engine", ["faster_whisper", "whisper_cpp"])
+def test_a_cancelled_job_does_not_wait_for_the_decoded_copy(
+    tmp_path, monkeypatch, copies, endpoint_case, step, during, engine,
+):
+    """A joined recording is read through before a range is cut or noise is removed."""
+    from core import separator
+
+    source = _joined(tmp_path)
+    task = output_task(endpoint_case)
+    task.file_path = source
+    if step == "range":
+        task.clip_start, task.clip_end = 21.0, 25.0
+    tr.config.update({"denoise_enabled": step == "denoise", "denoise_level": "light",
+                      "demucs_enabled": step == "demucs", "transcribe_backend": engine})
+    monkeypatch.setattr(separator, "is_available", lambda: True)
+    monkeypatch.setattr(tr, "_slice_audio_from", _CUT)
+    install_model(monkeypatch, [])
+    ran = []
+
+    def recognise(*args, **_kwargs):
+        ran.append(args)
+        raise AssertionError("a cancelled job must not recognise anything")
+
+    monkeypatch.setattr(tr.MODEL, "transcribe", recognise)
+    monkeypatch.setattr(tr, "_whisper_runner", lambda *a, **k: tr.MODEL)
+    monkeypatch.setattr(tr, "_get_alt_backend", lambda *a, **k: SimpleNamespace(transcribe_to_segments=recognise))
+
+    target = "_read_packet_clock" if during == "clock" else "write_decoded"
+    real, checks = getattr(speech_collect, target), [0]
+
+    def watched(*args, **kwargs):
+        task.cancelled = True
+        args = list(args)
+        check = kwargs.pop("check", None) or args.pop(1)
+
+        def counted():
+            checks[0] += 1
+            check()
+        if during == "clock":
+            return real(args[0], counted, *args[1:])
+        return real(*args, check=counted, **kwargs)
+
+    monkeypatch.setattr(speech_collect, target, watched)
+    try:
+        tr.transcribe(task)
+    except media_audio.AudioPreparationCancelled:
+        pass  # the worker ends it as cancelled
+    assert checks[0] == 1 and not ran
+    assert speech_collect.decoding_of(source) is None and not speech_collect._clocks.get(source, (0, 0))[during == "clock"]
+    assert not media_audio._decoded_copies and not list(tmp_path.glob("scratch/*"))
+    assert media_audio.job_cancelled.get()() is False
+    assert not endpoint_case.writes

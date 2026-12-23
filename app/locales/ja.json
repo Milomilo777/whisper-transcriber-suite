@@ -638,7 +638,6 @@
     "Khmer": "クメール語",
     "Kokoro-82M (Apache-2.0), runs locally -- downloaded.": "Kokoro-82M（Apache-2.0）、ローカルで動作 -- ダウンロード済み。",
     "Kokoro-82M (Apache-2.0), runs locally -- not downloaded yet (~{size} MB, downloads on first use).": "Kokoro-82M（Apache-2.0）、ローカルで動作 -- まだダウンロードされていません（約 {size} MB、初回使用時にダウンロード）。",
-    "Kokoro: pick a ready-made voice and press Preview to hear it. OmniVoice: clone a voice from 1-3 short recordings (3-10 seconds each), design one from its attributes, or let the model choose.": "Kokoro: 既製の声を選び、「試聴」を押して聞いてみてください。OmniVoice: 1～3 個の短い録音（それぞれ 3～10 秒）から声を複製するか、属性から声をデザインするか、モデルに選ばせます。",
     "Korean": "韓国語",
     "Korean accent": "韓国語なまりの英語",
     "Kurdish": "クルド語",
@@ -1976,6 +1975,12 @@
     "Persian and English voices (fast)": "ペルシャ語と英語の声（高速）",
     "Kind of voice:": "声の種類:",
     "These voices cannot read this text. Choose “{choice}” for this language.": "これらの音声ではこのテキストを読み上げられません。この言語には「{choice}」を選んでください。",
-    "Which engine runs the transcription. Faster-Whisper is the default; whisper.cpp helps on low-end CPUs. The two cloud engines and NVIDIA Parakeet need a one-time setup, which appears right below this section once you pick one. An engine that cannot run until you set it up is marked '⚠' here.": "文字起こしを実行するエンジンです。既定は Faster-Whisper で、whisper.cpp は性能の低い CPU で役立ちます。2 つのクラウド エンジンと NVIDIA Parakeet には一度だけ設定が必要で、選ぶとこのセクションのすぐ下に表示されます。設定するまで実行できないエンジンには、ここで「⚠」と表示されます。"
+    "Which engine runs the transcription. Faster-Whisper is the default; whisper.cpp helps on low-end CPUs. The two cloud engines and NVIDIA Parakeet need a one-time setup, which appears right below this section once you pick one. An engine that cannot run until you set it up is marked '⚠' here.": "文字起こしを実行するエンジンです。既定は Faster-Whisper で、whisper.cpp は性能の低い CPU で役立ちます。2 つのクラウド エンジンと NVIDIA Parakeet には一度だけ設定が必要で、選ぶとこのセクションのすぐ下に表示されます。設定するまで実行できないエンジンには、ここで「⚠」と表示されます。",
+    "Log-in cookies could not be read.": "ログイン用 Cookie を読み取れませんでした。",
+    "Not started: this engine uploads the audio.": "開始されませんでした: このエンジンは音声をアップロードします。",
+    "Only the first link was used.": "最初のリンクだけを使用しました。",
+    "Restart web access to use the new engine.": "新しいエンジンを使用するには、Web アクセスを再起動してください。",
+    "The transcript is saved, but not listed in History.": "文字起こしは保存されましたが、履歴には表示されません。",
+    "The waiting files are not remembered after a restart.": "待機中のファイルは、アプリを再起動するとキューに残りません。"
   }
 }

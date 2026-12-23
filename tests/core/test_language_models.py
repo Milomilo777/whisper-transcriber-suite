@@ -233,7 +233,7 @@ def test_candidates_are_pinned_for_the_evaluation_but_offered_nowhere(monkeypatc
 
 def test_the_languages_added_with_published_evidence():
     added = {row.language for row in lm.LANGUAGE_MODELS.values() if row.hf_repo}
-    assert added == set("ru tr ko bn te mr kn fi no da sk".split())
+    assert added == set("ru hi tr ko bn ta te mr kn fi no da sk".split())
 
 
 @pytest.mark.parametrize("row", [r for r in lm.LANGUAGE_MODELS.values() if r.hf_repo], ids=lambda r: r.language)

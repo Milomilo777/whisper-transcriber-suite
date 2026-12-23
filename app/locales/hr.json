@@ -654,7 +654,6 @@
     "Khmer": "Kmerski",
     "Kokoro-82M (Apache-2.0), runs locally -- downloaded.": "Kokoro-82M (Apache-2.0), radi lokalno -- preuzet.",
     "Kokoro-82M (Apache-2.0), runs locally -- not downloaded yet (~{size} MB, downloads on first use).": "Kokoro-82M (Apache-2.0), radi lokalno -- još nije preuzet (~{size} MB, preuzima se pri prvoj upotrebi).",
-    "Kokoro: pick a ready-made voice and press Preview to hear it. OmniVoice: clone a voice from 1-3 short recordings (3-10 seconds each), design one from its attributes, or let the model choose.": "Kokoro: odaberite gotov glas i pritisnite Preslušaj da biste ga čuli. OmniVoice: klonirajte glas iz 1–3 kratke snimke (svaka 3–10 sekundi), osmislite ga prema svojstvima ili prepustite odabir modelu.",
     "Korean": "Korejski",
     "Korean accent": "Korejski naglasak",
     "Kurdish": "Kurdski",
@@ -2074,6 +2073,12 @@
     "Persian and English voices (fast)": "Perzijski i engleski glasovi (brzo)",
     "Kind of voice:": "Vrsta glasa:",
     "These voices cannot read this text. Choose “{choice}” for this language.": "Ovi glasovi ne mogu pročitati ovaj tekst. Za ovaj jezik odaberite „{choice}”.",
-    "Which engine runs the transcription. Faster-Whisper is the default; whisper.cpp helps on low-end CPUs. The two cloud engines and NVIDIA Parakeet need a one-time setup, which appears right below this section once you pick one. An engine that cannot run until you set it up is marked '⚠' here.": "Pogon koji izvodi transkripciju. Zadani je Faster-Whisper; whisper.cpp pomaže na slabijim CPU-ovima. Dva pogona u oblaku i NVIDIA Parakeet trebaju jednokratno postavljanje, koje se pojavljuje odmah ispod ovog odjeljka kada odaberete jedan od njih. Pogon koji ne može raditi dok ga ne postavite ovdje je označen znakom ⚠."
+    "Which engine runs the transcription. Faster-Whisper is the default; whisper.cpp helps on low-end CPUs. The two cloud engines and NVIDIA Parakeet need a one-time setup, which appears right below this section once you pick one. An engine that cannot run until you set it up is marked '⚠' here.": "Pogon koji izvodi transkripciju. Zadani je Faster-Whisper; whisper.cpp pomaže na slabijim CPU-ovima. Dva pogona u oblaku i NVIDIA Parakeet trebaju jednokratno postavljanje, koje se pojavljuje odmah ispod ovog odjeljka kada odaberete jedan od njih. Pogon koji ne može raditi dok ga ne postavite ovdje je označen znakom ⚠.",
+    "Log-in cookies could not be read.": "Nije moguće pročitati kolačiće za prijavu.",
+    "Not started: this engine uploads the audio.": "Nije pokrenuto: ovaj pogon prenosi zvuk na internet.",
+    "Only the first link was used.": "Upotrijebljena je samo prva poveznica.",
+    "Restart web access to use the new engine.": "Ponovno pokrenite web-pristup da biste upotrijebili novi pogon.",
+    "The transcript is saved, but not listed in History.": "Transkript je spremljen, ali nije naveden u povijesti.",
+    "The waiting files are not remembered after a restart.": "Datoteke na čekanju neće se zapamtiti nakon ponovnog pokretanja."
   }
 }

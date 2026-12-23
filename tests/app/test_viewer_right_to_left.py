@@ -73,3 +73,16 @@ def test_a_numbered_speaker_stays_one_name() -> None:
     shown = tv._in_reading_order(text, LONG)
     assert f"Speaker{NBSP}1: " in shown
     assert logical_part(shown, text, 0, len(shown)) == text  # copied as it is
+
+
+def test_the_list_is_in_its_place_after_opening_as_running_text(viewer, tmp_path) -> None:
+    viewer.master.app_config["viewer_reading_view"] = True
+    path = tmp_path / "other.json"
+    path.write_text(json.dumps([{"start": 0, "end": 3, "text": LONG}]), encoding="utf-8")
+    window = tv.TranscriptViewer(viewer.master, str(path))
+    window.update()
+    assert int(window._reading_text.grid_info()["column"]) == 1
+    window._reading_enabled.set(False)
+    window._toggle_reading()
+    assert int(window.tree.grid_info()["column"]) == 1
+    window._on_close()

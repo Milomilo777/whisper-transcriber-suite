@@ -395,3 +395,54 @@ def test_a_finished_job_leaves_the_page_alone_while_more_options_is_open(app, tm
     app.show_last_result(job)
     app.update()
     assert bool(scrolled) is not options_open
+
+
+def test_a_cancelled_file_offers_resume_where_it_was_started(app, tmp_path, monkeypatch) -> None:
+    """Only the blue Transcribe stood there: it started from 0 and set the saved part aside."""
+    media = _media(app, tmp_path, monkeypatch)
+    job = _task(media, progress=23)
+    app.queue.append(job)
+    app.refresh()
+    assert app.transcribe_cancel_btn.winfo_manager() and not app.transcribe_resume_btn.winfo_manager()
+    job.status, job.cancelled = "cancelled", True
+    app.refresh()
+    assert not app.transcribe_job_panel.winfo_manager()  # the worker has not named its saved work yet
+    job.resume_checkpoint_id = "a" * 32
+    app.refresh()
+    assert app.transcribe_job_panel.winfo_manager() and app.transcribe_job_var.get() == "talk.mp3: cancelled at 23%"
+    assert app.transcribe_resume_btn.winfo_manager() and app.transcribe_resume_btn.cget("text") == "Resume"
+    assert not app.transcribe_cancel_btn.winfo_manager() and not app.transcribe_job_bar.winfo_manager()
+    assert _button_shown(app)  # starting anew stays possible
+    resumed: list[object] = []
+    monkeypatch.setattr(app, "resume_task", resumed.append)
+    app.transcribe_resume_btn.invoke()
+    assert resumed == [job]
+    again = _task(media, progress=23)
+    app.queue.append(again)
+    app.refresh()
+    assert app.transcribe_cancel_btn.winfo_manager() and not app.transcribe_resume_btn.winfo_manager()
+    app.queue.remove(again)
+    _media(app, tmp_path, monkeypatch, "other.mp3")
+    app.refresh()
+    assert not app.transcribe_job_panel.winfo_manager()
+
+
+def test_yesterdays_result_is_there_after_a_restart(app, tmp_path, monkeypatch) -> None:
+    """Next day the tab was empty: the transcript could only be found through its folder."""
+    import time
+
+    out = tmp_path / "talk.srt"
+    out.write_text("1\n00:00:00,000 --> 00:00:01,000\nhello\n", encoding="utf-8")
+    row = app.history.insert_transcription(str(tmp_path / "talk.mp3"), "tiny")
+    app.history.finish_transcription(row, "finished", [str(out)], language="en")
+    told: list[str] = []
+    monkeypatch.setattr(app, "bell", lambda: told.append("bell"))
+    monkeypatch.setattr(app, "log", told.append)
+    app._look_for_last_result()
+    until = time.monotonic() + HANG_TIMEOUT
+    while not app.last_result_frame.winfo_manager() and time.monotonic() < until:
+        app.update()
+        time.sleep(0.01)
+    assert app.last_result_frame.winfo_manager() == "grid" and app.last_result_open_btn is not None
+    assert not told and app.queue == []
+    assert [text.strip(" .…") for text in _blue(app)] == ["Browse files"]  # the next step is a new file

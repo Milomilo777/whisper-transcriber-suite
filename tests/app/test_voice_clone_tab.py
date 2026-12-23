@@ -1133,3 +1133,26 @@ def test_tinyava_refuses_a_script_it_cannot_read_before_the_job(root, fakes, no_
     app.vc_generate_btn.invoke()
     assert len(no_dialogs) == 1 and "cannot read this text" in no_dialogs[0][2]
     assert not app.vc_busy and not fakes["kokoro"]
+
+
+def test_the_voice_follows_the_text_until_the_person_picks_one(root, fakes):
+    app = _build(root, fakes)
+    _engine(app, vct._ENGINE_TINYAVA, "")
+
+    def voice_for(text):
+        app.vc_text.delete("1.0", "end")
+        app.vc_text.insert("1.0", text)
+        root.update()
+        return app.vc_voice_var.get().split()[0]
+
+    assert [voice_for(t) for t in ("", "Hello, world.", "Hello سلام", "۱۲ books", "سلام")] == [
+        "Mana", "Maya", "Mana", "Maya", "Mana"]
+    assert "tinyava_voice" not in app.app_config["voice_clone"]  # nobody chose it
+    app.vc_voice_combo.current(1)
+    app.vc_voice_combo.event_generate("<<ComboboxSelected>>")
+    assert voice_for("Hello again.") == "Parisa"
+    assert app.app_config["voice_clone"]["tinyava_voice"] == "parisa"
+    again = _build(root, fakes, app.app_config)
+    again.vc_text.insert("1.0", "Hello.")
+    root.update()
+    assert again.vc_voice_var.get().startswith("Parisa")

@@ -646,7 +646,6 @@
     "Khmer": "Khmer",
     "Kokoro-82M (Apache-2.0), runs locally -- downloaded.": "Kokoro-82M (Apache-2.0), läuft lokal -- heruntergeladen.",
     "Kokoro-82M (Apache-2.0), runs locally -- not downloaded yet (~{size} MB, downloads on first use).": "Kokoro-82M (Apache-2.0), läuft lokal -- noch nicht heruntergeladen (~{size} MB, Download bei der ersten Verwendung).",
-    "Kokoro: pick a ready-made voice and press Preview to hear it. OmniVoice: clone a voice from 1-3 short recordings (3-10 seconds each), design one from its attributes, or let the model choose.": "Kokoro: Wählen Sie eine vorgefertigte Stimme und klicken Sie auf Vorschau, um sie zu hören. OmniVoice: Klonen Sie eine Stimme aus 1–3 kurzen Aufnahmen (je 3–10 Sekunden), entwerfen Sie eine aus ihren Merkmalen oder lassen Sie das Modell wählen.",
     "Korean": "Koreanisch",
     "Korean accent": "Koreanischer Akzent",
     "Kurdish": "Kurdisch",
@@ -2025,6 +2024,12 @@
     "Persian and English voices (fast)": "Persische und englische Stimmen (schnell)",
     "Kind of voice:": "Art der Stimme:",
     "These voices cannot read this text. Choose “{choice}” for this language.": "Diese Stimmen können diesen Text nicht vorlesen. Wählen Sie für diese Sprache „{choice}“.",
-    "Which engine runs the transcription. Faster-Whisper is the default; whisper.cpp helps on low-end CPUs. The two cloud engines and NVIDIA Parakeet need a one-time setup, which appears right below this section once you pick one. An engine that cannot run until you set it up is marked '⚠' here.": "Welche Engine die Transkription ausführt. Faster-Whisper ist der Standard; whisper.cpp hilft auf schwachen CPUs. Die beiden Cloud-Engines und NVIDIA Parakeet benötigen eine einmalige Einrichtung, die nach der Auswahl direkt unter diesem Abschnitt erscheint. Eine Engine, die erst nach der Einrichtung laufen kann, ist hier mit „⚠“ gekennzeichnet."
+    "Which engine runs the transcription. Faster-Whisper is the default; whisper.cpp helps on low-end CPUs. The two cloud engines and NVIDIA Parakeet need a one-time setup, which appears right below this section once you pick one. An engine that cannot run until you set it up is marked '⚠' here.": "Welche Engine die Transkription ausführt. Faster-Whisper ist der Standard; whisper.cpp hilft auf schwachen CPUs. Die beiden Cloud-Engines und NVIDIA Parakeet benötigen eine einmalige Einrichtung, die nach der Auswahl direkt unter diesem Abschnitt erscheint. Eine Engine, die erst nach der Einrichtung laufen kann, ist hier mit „⚠“ gekennzeichnet.",
+    "Log-in cookies could not be read.": "Die Anmelde-Cookies konnten nicht gelesen werden.",
+    "Not started: this engine uploads the audio.": "Nicht gestartet: Diese Engine lädt das Audio ins Internet hoch.",
+    "Only the first link was used.": "Nur der erste Link wurde verwendet.",
+    "Restart web access to use the new engine.": "Starten Sie den Webzugriff neu, um die neue Engine zu verwenden.",
+    "The transcript is saved, but not listed in History.": "Das Transkript ist gespeichert, wird aber nicht im Verlauf angezeigt.",
+    "The waiting files are not remembered after a restart.": "Die wartenden Dateien bleiben nach einem Neustart nicht in der Warteschlange."
   }
 }

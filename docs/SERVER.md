@@ -306,7 +306,7 @@ claude mcp add --transport http whisper http://127.0.0.1:<port>/mcp --header "Au
 ```
 
 - `<port>` is the server's port (the default is 8765). The **Phone access**
-  tab has a **Copy MCP setup** button that copies this command with the live port
+  tab has a **Copy MCP setup** button under **More options** that copies this command with the live port
   filled in; only the password is left for you to replace.
 - `<access password>` is the server's optional **Access password**. With no
   password set, leave the whole `--header` argument out.

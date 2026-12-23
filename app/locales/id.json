@@ -638,7 +638,6 @@
     "Khmer": "Khmer",
     "Kokoro-82M (Apache-2.0), runs locally -- downloaded.": "Kokoro-82M (Apache-2.0), berjalan lokal -- sudah diunduh.",
     "Kokoro-82M (Apache-2.0), runs locally -- not downloaded yet (~{size} MB, downloads on first use).": "Kokoro-82M (Apache-2.0), berjalan lokal -- belum diunduh (~{size} MB, diunduh saat pertama dipakai).",
-    "Kokoro: pick a ready-made voice and press Preview to hear it. OmniVoice: clone a voice from 1-3 short recordings (3-10 seconds each), design one from its attributes, or let the model choose.": "Kokoro: pilih suara siap pakai dan tekan Pratinjau untuk mendengarnya. OmniVoice: kloning suara dari 1-3 rekaman pendek (masing-masing 3-10 detik), rancang suara dari atributnya, atau biarkan model memilih.",
     "Korean": "Korea",
     "Korean accent": "Aksen Korea",
     "Kurdish": "Kurdi",
@@ -1976,6 +1975,12 @@
     "Persian and English voices (fast)": "Suara bahasa Persia dan Inggris (cepat)",
     "Kind of voice:": "Jenis suara:",
     "These voices cannot read this text. Choose “{choice}” for this language.": "Suara-suara ini tidak dapat membaca teks ini. Pilih “{choice}” untuk bahasa ini.",
-    "Which engine runs the transcription. Faster-Whisper is the default; whisper.cpp helps on low-end CPUs. The two cloud engines and NVIDIA Parakeet need a one-time setup, which appears right below this section once you pick one. An engine that cannot run until you set it up is marked '⚠' here.": "Mesin mana yang menjalankan transkripsi. Faster-Whisper adalah bawaan; whisper.cpp membantu pada CPU kelas bawah. Dua mesin cloud dan NVIDIA Parakeet perlu penyiapan sekali, yang muncul tepat di bawah bagian ini setelah Anda memilihnya. Mesin yang belum dapat berjalan sebelum disiapkan ditandai “⚠” di sini."
+    "Which engine runs the transcription. Faster-Whisper is the default; whisper.cpp helps on low-end CPUs. The two cloud engines and NVIDIA Parakeet need a one-time setup, which appears right below this section once you pick one. An engine that cannot run until you set it up is marked '⚠' here.": "Mesin mana yang menjalankan transkripsi. Faster-Whisper adalah bawaan; whisper.cpp membantu pada CPU kelas bawah. Dua mesin cloud dan NVIDIA Parakeet perlu penyiapan sekali, yang muncul tepat di bawah bagian ini setelah Anda memilihnya. Mesin yang belum dapat berjalan sebelum disiapkan ditandai “⚠” di sini.",
+    "Log-in cookies could not be read.": "Cookie login tidak dapat dibaca.",
+    "Not started: this engine uploads the audio.": "Tidak dimulai: mesin ini mengunggah audio.",
+    "Only the first link was used.": "Hanya tautan pertama yang digunakan.",
+    "Restart web access to use the new engine.": "Mulai ulang akses web untuk menggunakan mesin baru.",
+    "The transcript is saved, but not listed in History.": "Transkrip sudah disimpan, tetapi tidak tercantum di Riwayat.",
+    "The waiting files are not remembered after a restart.": "Berkas yang menunggu tidak akan diingat setelah aplikasi dimulai ulang."
   }
 }
