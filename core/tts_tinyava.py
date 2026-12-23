@@ -396,7 +396,14 @@ def lookup(w, lex):
     return " ".join(RULES.get(c, "") for c in PATTERN.findall(low))
 
 
+# Latin letters that do not decompose into A-Z and a mark.
+_PLAIN = str.maketrans({"ß": "ss", "æ": "ae", "Æ": "Ae", "œ": "oe", "Œ": "Oe", "ø": "o", "Ø": "O",
+                        "ł": "l", "Ł": "L", "đ": "d", "Đ": "D"})
+
+
 def english(span, lex):
+    # "café" is one word: without this the letter outside A-Z is cut out of it.
+    span = "".join(c for c in unicodedata.normalize("NFKD", span.translate(_PLAIN)) if not unicodedata.combining(c))
     words = []
     for word in re.findall("[A-Za-z]+(?:'[A-Za-z]+)?", re.sub("([a-z])([A-Z])", r"\1 \2", span)):
         units = []

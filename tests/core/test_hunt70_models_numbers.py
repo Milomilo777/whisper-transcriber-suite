@@ -40,3 +40,14 @@ def test_old_reading_is_not_reused():
 def test_minus_sign_is_spoken(source, spoken):
     """The voice has no sound for "-", so a negative number read as positive."""
     assert ava.numbers(source) == spoken
+
+
+@pytest.mark.parametrize(("accented", "plain"), [
+    ("José café", "Jose cafe"),
+    ("naïve Zoë", "naive Zoe"),
+    ("Straße, Søren, Łódź", "Strasse, Soren, Lodz"),
+    ("cafe\u0301", "cafe"),
+])
+def test_accented_letters_are_not_cut_out_of_english_words(accented, plain):
+    """Only A-Z was read, so "café" was spoken as "caf"."""
+    assert ava.english(accented, {}) == ava.english(plain, {}) != []
