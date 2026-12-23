@@ -10,7 +10,7 @@ tk = pytest.importorskip("tkinter")
 from app.app import App  # noqa: E402
 from app.domain.log_line import for_details, for_person  # noqa: E402
 from app.widgets.console import build_console  # noqa: E402
-from app.widgets.status_bar import MAX_PROBLEMS, StatusBar, clip_to_width  # noqa: E402
+from app.widgets.status_bar import MAX_PROBLEMS, StatusBar, clip_to_lines, clip_to_width, line_count  # noqa: E402
 
 
 @pytest.fixture
@@ -174,8 +174,51 @@ def test_the_words_of_a_recording_and_file_names_are_no_problem(app):
     app.status_var = types.SimpleNamespace(set=lambda _t: None)
     for message in ("[file=error.mp3] [12%] 00:00:01 --> 00:00:03 | an error, it failed",
                     "[file=error.mp3] Processing: C:/x/error.mp3",
+                    "[file=error.mp3] [0.00 --> 3.20] an error, it failed",
                     "CUDA ran out of memory; retrying with int8"):
         App.model_status(app, message)  # type: ignore[arg-type]
-    assert app.status_bar.problems == () and len(app.lines) == 3
-    App.model_status(app, "[file=a.mp3] Speaker detection failed: no model")  # type: ignore[arg-type]
-    assert app.status_bar.problems == ("a.mp3: Speaker detection failed: no model",)
+    assert app.status_bar.problems == () and len(app.lines) == 4
+    App.model_status(app, "[file=a.mp3] WARN: Alignment skipped: no model")  # type: ignore[arg-type]
+    assert app.status_bar.problems == ("a.mp3: Alignment skipped: no model",)
+    assert app.lines[-1] == "[file=a.mp3] WARN: Alignment skipped: no model"
+
+
+def _row_texts(bar) -> list[str]:
+    return [str(label.cget("text")) for row, label in bar._rows if row.winfo_manager()]
+
+
+@pytest.mark.parametrize("text", ["ffmpeg failed to burn subtitles: " + "some words " * 90, "C:/x/" + "y" * 995])
+def test_a_long_problem_takes_two_lines_and_stays_whole_on_hover(root, text):
+    root.geometry("800x700+40+40")
+    bar = StatusBar(root)
+    bar.pack(side="bottom", fill="x")
+    root.update()
+    bar.say("short", problem=True)
+    root.update()
+    one = bar._rows[0][1].winfo_height()
+    bar.say(text, problem=True)
+    root.update()
+    assert _row_texts(bar)[0].endswith("…")
+    assert one < bar._rows[0][1].winfo_height() <= 2 * one
+    assert root.winfo_width() == 800
+    assert bar._hidden_text(0) == text.strip() or bar._hidden_text(0) == text
+    assert bar._hidden_text(1) == ""
+
+
+def test_a_low_window_shows_one_problem_and_the_count(root):
+    root.geometry("800x400+40+40")
+    bar = StatusBar(root)
+    bar.pack(side="bottom", fill="x")
+    root.update()
+    for number in range(3):
+        bar.say(f"file{number}.mp3: bad", problem=True)
+    root.update()
+    assert _row_texts(bar) == ["file2.mp3: bad  (+2)"]
+
+
+def test_clip_to_lines_breaks_where_tk_does():
+    assert line_count("aaa bbb ccc", 7, len) == 2
+    assert line_count("aaaaaaaaaa", 4, len) == 3
+    assert clip_to_lines("aaa bbb", "", 7, 1, len) == "aaa bbb"
+    cut = clip_to_lines("aaa bbb ccc ddd eee", " (+3)", 9, 2, len)
+    assert cut.endswith("… (+3)") and line_count(cut, 9, len) <= 2

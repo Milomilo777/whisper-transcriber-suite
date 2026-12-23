@@ -4,7 +4,8 @@ One quiet line: the last message worth telling (``say``), and a small "Show deta
 opens the full log (``body`` holds the console). A problem gets rows of its own above that line,
 marked with a sign and the danger colour, and stays until the person closes it: a routine message
 never replaces it, and the details open with it until then. A batch of failures shows the newest
-``MAX_PROBLEMS`` and how many came before; every one of them is in the details.
+``MAX_PROBLEMS`` (one in a low window: the tab above needs the room) and how many came before. A
+row has at most ``PROBLEM_LINES`` lines; the whole text is in the details and on hover.
 
 Which log messages come here is decided by ``app.domain.log_line``.
 """
@@ -17,11 +18,15 @@ from typing import Callable
 
 from app import rtl_layout
 from app.i18n import PDF, _, display, display_part, one_row, plain
+from app.dpi import px
 from app.theme import fonts, tokens
 from app.widgets.disclosure import make_link
 from app.widgets.tooltip import bind_tooltip
 
 MAX_PROBLEMS = 3
+PROBLEM_LINES = 2
+#: Client height at 96 dpi under which one problem is shown (1366x768 at 150 % has about 450).
+_LOW_WINDOW = 600
 PROBLEM_MARK = "⚠"
 
 
@@ -39,6 +44,46 @@ def clip_to_width(text: str, width: int, measure: Callable[[str], int]) -> str:
     return text[:low].rstrip() + "…"
 
 
+def line_count(text: str, width: int, measure: Callable[[str], int]) -> int:
+    """How many lines a label with ``wraplength=width`` needs for ``text``: a break at a space, or
+    inside a word (a path) that is longer than a line. No Tk."""
+    lines, start = 1, 0
+    while start < len(text):
+        end = start + len(clip_end(text[start:], width, measure))
+        if end >= len(text):
+            break
+        space = text.rfind(" ", start + 1, end + 1)
+        start = space + 1 if space > start else end
+        lines += start < len(text)
+    return lines
+
+
+def clip_end(text: str, width: int, measure: Callable[[str], int]) -> str:
+    """The longest beginning of ``text``, one character at least, that fits ``width``. No Tk."""
+    low, high = 1, len(text)
+    while low < high:
+        middle = (low + high + 1) // 2
+        if measure(text[:middle]) <= width:
+            low = middle
+        else:
+            high = middle - 1
+    return text[:low]
+
+
+def clip_to_lines(text: str, suffix: str, width: int, lines: int, measure: Callable[[str], int]) -> str:
+    """``text + suffix``, the text cut with an ellipsis so that both fit ``lines`` lines. No Tk."""
+    if width <= 1 or line_count(text + suffix, width, measure) <= lines:
+        return text + suffix
+    low, high = 0, len(text)
+    while low < high:
+        middle = (low + high + 1) // 2
+        if line_count(text[:middle].rstrip() + "…" + suffix, width, measure) <= lines:
+            low = middle
+        else:
+            high = middle - 1
+    return text[:low].rstrip() + "…" + suffix
+
+
 class StatusBar(ttk.Frame):
     """``StatusBar(parent, details_open=..., on_details=save)``: pack it with ``side="bottom"``
     before the notebook, so a short window takes the room from the tab, not from this line."""
@@ -51,6 +96,9 @@ class StatusBar(ttk.Frame):
         self._problems: list[str] = []
         self._text = ""
         self._opened_for_problem = False
+
+        self._font = fonts.font(self, "body")
+        self._row_limit = MAX_PROBLEMS
 
         ttk.Separator(self, orient="horizontal").pack(fill="x")
         # A problem: rows above the line, only while there is one.
@@ -66,9 +114,12 @@ class StatusBar(ttk.Frame):
             row = ttk.Frame(self.problem_row)
             ttk.Label(row, text=PROBLEM_MARK, foreground=tokens.themed(tokens.DANGER_TEXT)).pack(
                 side="left", anchor="n", padx=(0, tokens.SPACE_SM))
-            label = ttk.Label(row, foreground=tokens.themed(tokens.DANGER_TEXT), justify="left", anchor="w")
+            # width=1: the text never widens the window; it wraps in the width there is.
+            label = ttk.Label(row, foreground=tokens.themed(tokens.DANGER_TEXT), justify="left", anchor="w",
+                              font=self._font, width=1)
             label.pack(side="left", fill="x", expand=True)
-            label.bind("<Configure>", self._rewrap, add="+")
+            label.bind("<Configure>", lambda _e: self._render_problems(), add="+")
+            bind_tooltip(label, lambda place=_index: self._hidden_text(place))
             self._rows.append((row, label))
 
         line = ttk.Frame(self)
@@ -77,7 +128,6 @@ class StatusBar(ttk.Frame):
             line, foreground=tokens.themed(tokens.LINK), padding=(tokens.SPACE_SM, 2, 0, 2))
         self.toggle_link.pack(side="right")
         make_link(self.toggle_link, lambda: self.set_details(not self._open))
-        self._font = fonts.font(self, "body")
         # width=1: a long message is cut here; it must never widen the window or push the toggle out.
         self.message_label = ttk.Label(
             line, width=1, anchor="w", font=self._font, foreground=tokens.themed(tokens.TEXT_MUTED))
@@ -138,28 +188,44 @@ class StatusBar(ttk.Frame):
             self.toggle_link.focus_set()
         self._render_problems()
 
+    def _shown_problems(self) -> list[str]:
+        return self._problems[-self._row_limit:][::-1]
+
+    def _hidden_text(self, place: int) -> str:
+        """The whole text of a row that shows only its beginning, for the hover."""
+        shown = self._shown_problems()
+        if place >= len(shown) or "…" not in str(self._rows[place][1].cget("text")):
+            return ""
+        return shown[place]
+
     def _render_problems(self) -> None:
         if not self._problems:
             self.problem_row.pack_forget()
             self._problem_slot.configure(height=1)  # a frame keeps its height when its last child goes
             return
-        shown = self._problems[-MAX_PROBLEMS:][::-1]
+        height = self.winfo_toplevel().winfo_height()
+        self._row_limit = 1 if 1 < height < px(_LOW_WINDOW) else MAX_PROBLEMS
+        shown = self._shown_problems()
         earlier = len(self._problems) - len(shown)
+        measure = tkfont.nametofont(self._font, root=self).measure
         for index, (row, label) in enumerate(self._rows):
             if index >= len(shown):
                 row.pack_forget()
                 continue
+            whole = shown[index]
             more = f"  (+{earlier})" if earlier and index == len(shown) - 1 else ""
-            label.configure(text=display(shown[index] + more))
+            width = rtl_layout.wrap_width(label.winfo_width())
+            text = clip_to_lines(plain(whole), more, width, PROBLEM_LINES, measure)
+            text = display(whole + more) if text == plain(whole) + more else display_part(text, whole)
+            options: dict[str, object] = {"text": text}
+            if width > 1:
+                options["wraplength"] = width
+            if any(str(label.cget(name)) != str(value) for name, value in options.items()):
+                label.configure(**options)  # type: ignore[arg-type]
             if not row.winfo_manager():
                 row.pack(fill="x")
         if not self.problem_row.winfo_manager():
             self.problem_row.pack(fill="x", padx=tokens.SPACE_LG, pady=(tokens.SPACE_XS, 0))
-
-    def _rewrap(self, event: "tk.Event[tk.Misc]") -> None:
-        width = rtl_layout.wrap_width(int(event.width))
-        if width > 1 and str(event.widget.cget("wraplength")) != str(width):
-            event.widget.configure({"wraplength": width})
 
     def _fit(self) -> None:
         width = self.message_label.winfo_width()
@@ -206,4 +272,4 @@ def build_status_bar(parent: tk.Misc, *, details_open: bool,
     return bar
 
 
-__all__ = ["MAX_PROBLEMS", "StatusBar", "build_status_bar", "clip_to_width"]
+__all__ = ["MAX_PROBLEMS", "StatusBar", "build_status_bar", "clip_to_lines", "clip_to_width", "line_count"]
