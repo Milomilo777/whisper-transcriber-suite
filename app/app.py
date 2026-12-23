@@ -4493,6 +4493,7 @@ class App(tk.Tk):
         computer = self._this_computer()
         translate = bool(self.app_config.get("translate_to_english"))
         choice = self.__dict__.get("_accuracy_choice")
+        from core import language_models as _lm
         picked = self.__dict__.get("_accuracy_picked_level")
         if uses_model and language_changed and picked is not None and not self._transcribing_now():
             wanted = _acc.model_for_level(language, picked, computer, translate=translate)
@@ -4502,13 +4503,15 @@ class App(tk.Tk):
         link = _inst_attr(self, "transcribe_accuracy_check_link")
         engine_note = _inst_attr(self, "transcribe_engine_note")
         try:
-            if engine_note is not None and uses_model and engine_note.winfo_manager():
+            # A language model names itself on its own line; the engine's name reads like another model.
+            named = not uses_model and _lm.active(self.app_config) is not None
+            if engine_note is not None and (uses_model or named) and engine_note.winfo_manager():
                 engine_note.pack_forget()
             if not uses_model:
                 self._accuracy_choice = None
                 value = _eng.normalise_engine(self.app_config.get("transcribe_backend"))
                 note_var.set("")
-                if engine_note is not None:
+                if engine_note is not None and not named:
                     self.transcribe_engine_note_var.set(_(
                         "Engine: {name} (change in Advanced settings)", name=_eng.VALUE_TO_LABEL.get(value, value)))
                     if not engine_note.winfo_manager():
@@ -4796,6 +4799,7 @@ class App(tk.Tk):
         if alternative:
             widgets.append(alternative)
         anchor = _inst_attr(self, "language_model_anchor")
+        from core.language_model_fetch import missing_download_gb
         actions = lm.suggestions(self.app_config, self._language_for_model_offer())
         self._language_model_actions = actions
         dismiss_buttons = _inst_attr(self, "language_model_dismiss_buttons") or []
@@ -4810,8 +4814,12 @@ class App(tk.Tk):
                           language=language, name=model.name, size=f"{model.size_gb:.1f}"))
                 button.configure(text=_("Use it"))
             else:
-                var.set(_("{name} writes {language} only, whatever language is picked.",
-                          name=model.name, language=language))
+                text = _("{name} writes {language} only, whatever language is picked.",
+                         name=model.name, language=language)
+                if missing := missing_download_gb(model):
+                    text += " " + _("Needs a one-time download ({size}).",
+                                    size=localize_size_text(f"about {missing:.1f} GB"))
+                var.set(display(text))
                 button.configure(text=self._switch_back_text())
             if slot < len(dismiss_buttons):
                 if kind == "offer":
@@ -4837,9 +4845,9 @@ class App(tk.Tk):
             sure = float(getattr(task, "language_probability", 0.0) or 0.0) >= 0.5
         except (TypeError, ValueError):
             sure = False
-        if not language or not sure or getattr(task, "no_speech", False) or getattr(task, "languages", None):
-            return
-        self._finished_language = language
+        if language and sure and not getattr(task, "no_speech", False) and not getattr(task, "languages", None):
+            self._finished_language = language
+        # Always: the line may still name a download that this job has made.
         self._refresh_language_model_hint()
 
     def _dismiss_language_model(self, slot: int = 0) -> None:
