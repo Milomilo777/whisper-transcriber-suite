@@ -28,6 +28,7 @@ a label long enough to wrap shows its lines in the wrong order.
 """
 from __future__ import annotations
 
+import re
 import sys
 import threading
 import unicodedata
@@ -191,6 +192,11 @@ def _recover(text: str) -> str:
 # never sit in this source.
 _OPENERS = "([{" + "".join(chr(c) for c in (0x27E6, 0x27E8, 0x27EA, 0x2983, 0x2985, 0x2987, 0x2989, 0x298B))
 _CLOSERS = ")]}" + "".join(chr(c) for c in (0x27E7, 0x27E9, 0x27EB, 0x2984, 0x2986, 0x2988, 0x298A, 0x298C))
+#: A web address or a ``?name=value`` in a sentence: from left to right as a whole, its first and last
+#: signs too ("https://", "?token=x"). Punctuation after it, or the bracket around it, is not part of it.
+ADDRESS = re.compile(
+    r"(?:(?<![A-Za-z0-9])[A-Za-z][A-Za-z0-9+.-]{0,20}://|\?[A-Za-z_][A-Za-z0-9_]*=)"
+    r"(?:[!-'*-~]|\([!-'*-~]*\))*(?<![.,;:!?'\"<>])")
 _LRM, _RLM = chr(0x200E), chr(0x200F)
 _ZWNJ = chr(0x200C)
 
@@ -271,6 +277,7 @@ def _order(engine: "Engine", shaped: str, base: str) -> str:
                 (marks[i] + ch if ch in _OPENERS else ch + marks[i]) if i in marks else ch
                 for i, ch in enumerate(shaped)
             )
+        forced = ADDRESS.sub(lambda m: _LRM + m[0] + _LRM, forced)
     out = engine.reorder(forced, base)
     return out.replace(_LRM, "").replace(_RLM, "").replace(_ZWNJ, "")
 

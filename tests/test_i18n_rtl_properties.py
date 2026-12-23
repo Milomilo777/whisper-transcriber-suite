@@ -19,7 +19,8 @@ ISOLATES = {chr(c) for c in range(0x2066, 0x206A)}
 RLM, LRM = chr(0x200F), chr(0x200E)
 NBSP = chr(0xA0)
 
-PIECES = list("ab Z09.:()،؟«»-\n\r\t ") + ["ذ", "خیره", "ש", "۳", chr(0x200C), RLM, LRM, "3.5 GB", " Latin words "]
+PIECES = list("ab Z09.:()،؟«»-\n\r\t ") + ["ذ", "خیره", "ש", "۳", chr(0x200C), RLM, LRM, "3.5 GB", " Latin words ",
+                                "https://", "http://a.b/c(d)?e=1", "?token=X"]
 TEXTS = st.lists(st.sampled_from(PIECES), max_size=30).map("".join)
 
 

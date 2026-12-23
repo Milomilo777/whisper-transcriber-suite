@@ -18,7 +18,7 @@ from tkinter import ttk
 from typing import Callable
 
 from app import rtl_layout
-from app.i18n import PDF, _, display, display_part, one_row, plain
+from app.i18n import PDF, _, closed_mark, display, display_part, one_row, plain
 from app.dpi import px
 from app.theme import fonts, tokens
 from app.widgets.disclosure import make_link
@@ -250,7 +250,7 @@ class StatusBar(ttk.Frame):
             self._on_details(self._open)
 
     def _render_details(self) -> None:
-        self.toggle_link.configure(text=_("Hide details ▾") if self._open else _("Show details ▸"))
+        self.toggle_link.configure(text=_("Hide details ▾") if self._open else closed_mark(_("Show details ▸")))
         if self._open:
             self.body.pack(fill="x")
         else:
