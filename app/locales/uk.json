@@ -2074,6 +2074,12 @@
     "Persian and English voices (fast)": "Перські й англійські голоси (швидко)",
     "Kind of voice:": "Тип голосу:",
     "These voices cannot read this text. Choose “{choice}” for this language.": "Ці голоси не можуть прочитати цей текст. Для цієї мови виберіть «{choice}».",
-    "Which engine runs the transcription. Faster-Whisper is the default; whisper.cpp helps on low-end CPUs. The two cloud engines and NVIDIA Parakeet need a one-time setup, which appears right below this section once you pick one. An engine that cannot run until you set it up is marked '⚠' here.": "Рушій, який виконує транскрипцію. За замовчуванням використовується Faster-Whisper; для слабких CPU підходить whisper.cpp. Два хмарні рушії та NVIDIA Parakeet потрібно один раз налаштувати: параметри з'являться одразу під цим розділом, коли ви виберете такий рушій. Рушії, які не працюють без налаштування, позначено тут значком ⚠."
+    "Which engine runs the transcription. Faster-Whisper is the default; whisper.cpp helps on low-end CPUs. The two cloud engines and NVIDIA Parakeet need a one-time setup, which appears right below this section once you pick one. An engine that cannot run until you set it up is marked '⚠' here.": "Рушій, який виконує транскрипцію. За замовчуванням використовується Faster-Whisper; для слабких CPU підходить whisper.cpp. Два хмарні рушії та NVIDIA Parakeet потрібно один раз налаштувати: параметри з'являться одразу під цим розділом, коли ви виберете такий рушій. Рушії, які не працюють без налаштування, позначено тут значком ⚠.",
+    "Log-in cookies could not be read.": "Не вдалося прочитати файли cookie для входу.",
+    "Not started: this engine uploads the audio.": "Не запущено: цей рушій надсилає аудіо в інтернет.",
+    "Only the first link was used.": "Використано лише перше посилання.",
+    "Restart web access to use the new engine.": "Перезапустіть вебдоступ, щоб використовувати новий рушій.",
+    "The transcript is saved, but not listed in History.": "Розшифровку збережено, але в історії її немає.",
+    "The waiting files are not remembered after a restart.": "Файли, що очікують, не збережуться в черзі після перезапуску."
   }
 }

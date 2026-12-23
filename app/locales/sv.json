@@ -2025,6 +2025,12 @@
     "Persian and English voices (fast)": "Persiska och engelska röster (snabbt)",
     "Kind of voice:": "Typ av röst:",
     "These voices cannot read this text. Choose “{choice}” for this language.": "De här rösterna kan inte läsa texten. Välj ”{choice}” för det här språket.",
-    "Which engine runs the transcription. Faster-Whisper is the default; whisper.cpp helps on low-end CPUs. The two cloud engines and NVIDIA Parakeet need a one-time setup, which appears right below this section once you pick one. An engine that cannot run until you set it up is marked '⚠' here.": "Vilken motor som kör transkriberingen. Faster-Whisper är standard; whisper.cpp hjälper på svaga processorer. De två molnmotorerna och NVIDIA Parakeet kräver en engångskonfiguration som visas direkt under det här avsnittet när du väljer en av dem. En motor som inte kan köras förrän du har konfigurerat den markeras här med ”⚠”."
+    "Which engine runs the transcription. Faster-Whisper is the default; whisper.cpp helps on low-end CPUs. The two cloud engines and NVIDIA Parakeet need a one-time setup, which appears right below this section once you pick one. An engine that cannot run until you set it up is marked '⚠' here.": "Vilken motor som kör transkriberingen. Faster-Whisper är standard; whisper.cpp hjälper på svaga processorer. De två molnmotorerna och NVIDIA Parakeet kräver en engångskonfiguration som visas direkt under det här avsnittet när du väljer en av dem. En motor som inte kan köras förrän du har konfigurerat den markeras här med ”⚠”.",
+    "Log-in cookies could not be read.": "Det gick inte att läsa inloggningscookies.",
+    "Not started: this engine uploads the audio.": "Startade inte: den här motorn laddar upp ljudet.",
+    "Only the first link was used.": "Endast den första länken användes.",
+    "Restart web access to use the new engine.": "Starta om webbåtkomst för att använda den nya motorn.",
+    "The transcript is saved, but not listed in History.": "Transkriptionen är sparad men visas inte i historiken.",
+    "The waiting files are not remembered after a restart.": "De väntande filerna finns inte kvar i kön efter en omstart."
   }
 }

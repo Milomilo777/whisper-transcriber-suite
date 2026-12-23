@@ -2074,6 +2074,12 @@
     "Persian and English voices (fast)": "Персидские и английские голоса (быстро)",
     "Kind of voice:": "Тип голоса:",
     "These voices cannot read this text. Choose “{choice}” for this language.": "Эти голоса не могут прочитать этот текст. Для этого языка выберите «{choice}».",
-    "Which engine runs the transcription. Faster-Whisper is the default; whisper.cpp helps on low-end CPUs. The two cloud engines and NVIDIA Parakeet need a one-time setup, which appears right below this section once you pick one. An engine that cannot run until you set it up is marked '⚠' here.": "Движок, который выполняет транскрипцию. По умолчанию используется Faster-Whisper; для слабых CPU подходит whisper.cpp. Два облачных движка и NVIDIA Parakeet нужно один раз настроить: параметры появятся прямо под этим разделом, когда вы выберете такой движок. Движки, которые не работают без настройки, отмечены здесь значком ⚠."
+    "Which engine runs the transcription. Faster-Whisper is the default; whisper.cpp helps on low-end CPUs. The two cloud engines and NVIDIA Parakeet need a one-time setup, which appears right below this section once you pick one. An engine that cannot run until you set it up is marked '⚠' here.": "Движок, который выполняет транскрипцию. По умолчанию используется Faster-Whisper; для слабых CPU подходит whisper.cpp. Два облачных движка и NVIDIA Parakeet нужно один раз настроить: параметры появятся прямо под этим разделом, когда вы выберете такой движок. Движки, которые не работают без настройки, отмечены здесь значком ⚠.",
+    "Log-in cookies could not be read.": "Не удалось прочитать файлы cookie для входа.",
+    "Not started: this engine uploads the audio.": "Не запущено: этот движок отправляет аудио в интернет.",
+    "Only the first link was used.": "Использована только первая ссылка.",
+    "Restart web access to use the new engine.": "Перезапустите веб-доступ, чтобы использовать новый движок.",
+    "The transcript is saved, but not listed in History.": "Расшифровка сохранена, но не отображается в истории.",
+    "The waiting files are not remembered after a restart.": "Ожидающие файлы не сохранятся в очереди после перезапуска."
   }
 }

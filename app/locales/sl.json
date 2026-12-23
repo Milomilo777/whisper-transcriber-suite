@@ -2123,6 +2123,12 @@
     "Persian and English voices (fast)": "Perzijski in angleški glasovi (hitro)",
     "Kind of voice:": "Vrsta glasu:",
     "These voices cannot read this text. Choose “{choice}” for this language.": "Ti glasovi ne morejo prebrati tega besedila. Za ta jezik izberite »{choice}«.",
-    "Which engine runs the transcription. Faster-Whisper is the default; whisper.cpp helps on low-end CPUs. The two cloud engines and NVIDIA Parakeet need a one-time setup, which appears right below this section once you pick one. An engine that cannot run until you set it up is marked '⚠' here.": "Pogon, ki izvaja prepis. Privzeti je Faster-Whisper; whisper.cpp pomaga na šibkejših CPU. Oba pogona v oblaku in NVIDIA Parakeet potrebujejo enkratno nastavitev, ki se prikaže tik pod tem razdelkom, ko enega izberete. Pogon, ki ne more delovati, dokler ga ne nastavite, je tu označen z znakom ⚠."
+    "Which engine runs the transcription. Faster-Whisper is the default; whisper.cpp helps on low-end CPUs. The two cloud engines and NVIDIA Parakeet need a one-time setup, which appears right below this section once you pick one. An engine that cannot run until you set it up is marked '⚠' here.": "Pogon, ki izvaja prepis. Privzeti je Faster-Whisper; whisper.cpp pomaga na šibkejših CPU. Oba pogona v oblaku in NVIDIA Parakeet potrebujejo enkratno nastavitev, ki se prikaže tik pod tem razdelkom, ko enega izberete. Pogon, ki ne more delovati, dokler ga ne nastavite, je tu označen z znakom ⚠.",
+    "Log-in cookies could not be read.": "Piškotkov za prijavo ni bilo mogoče prebrati.",
+    "Not started: this engine uploads the audio.": "Ni zagnano: ta pogon naloži zvok v splet.",
+    "Only the first link was used.": "Uporabljena je bila samo prva povezava.",
+    "Restart web access to use the new engine.": "Za uporabo novega pogona znova zaženite spletni dostop.",
+    "The transcript is saved, but not listed in History.": "Prepis je shranjen, vendar ni naveden v zgodovini.",
+    "The waiting files are not remembered after a restart.": "Čakajoče datoteke se po ponovnem zagonu ne bodo ohranile v čakalni vrsti."
   }
 }

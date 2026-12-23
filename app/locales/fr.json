@@ -2025,6 +2025,12 @@
     "Persian and English voices (fast)": "Voix persanes et anglaises (rapide)",
     "Kind of voice:": "Type de voix :",
     "These voices cannot read this text. Choose “{choice}” for this language.": "Ces voix ne peuvent pas lire ce texte. Choisissez « {choice} » pour cette langue.",
-    "Which engine runs the transcription. Faster-Whisper is the default; whisper.cpp helps on low-end CPUs. The two cloud engines and NVIDIA Parakeet need a one-time setup, which appears right below this section once you pick one. An engine that cannot run until you set it up is marked '⚠' here.": "Quel moteur exécute la transcription. Faster-Whisper est le moteur par défaut ; whisper.cpp aide sur les CPU modestes. Les deux moteurs cloud et NVIDIA Parakeet nécessitent une configuration unique, qui apparaît juste sous cette section une fois l'un d'eux choisi. Un moteur qui ne peut pas fonctionner avant d'être configuré est marqué « ⚠ » ici."
+    "Which engine runs the transcription. Faster-Whisper is the default; whisper.cpp helps on low-end CPUs. The two cloud engines and NVIDIA Parakeet need a one-time setup, which appears right below this section once you pick one. An engine that cannot run until you set it up is marked '⚠' here.": "Quel moteur exécute la transcription. Faster-Whisper est le moteur par défaut ; whisper.cpp aide sur les CPU modestes. Les deux moteurs cloud et NVIDIA Parakeet nécessitent une configuration unique, qui apparaît juste sous cette section une fois l'un d'eux choisi. Un moteur qui ne peut pas fonctionner avant d'être configuré est marqué « ⚠ » ici.",
+    "Log-in cookies could not be read.": "Impossible de lire les cookies de connexion.",
+    "Not started: this engine uploads the audio.": "Non démarré : ce moteur envoie l'audio en ligne.",
+    "Only the first link was used.": "Seul le premier lien a été utilisé.",
+    "Restart web access to use the new engine.": "Redémarrez l'accès web pour utiliser le nouveau moteur.",
+    "The transcript is saved, but not listed in History.": "La transcription est enregistrée, mais n'apparaît pas dans l'historique.",
+    "The waiting files are not remembered after a restart.": "Les fichiers en attente ne resteront pas dans la file après un redémarrage."
   }
 }

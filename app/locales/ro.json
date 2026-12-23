@@ -2074,6 +2074,12 @@
     "Persian and English voices (fast)": "Voci în persană și engleză (rapid)",
     "Kind of voice:": "Tip de voce:",
     "These voices cannot read this text. Choose “{choice}” for this language.": "Aceste voci nu pot citi acest text. Alegeți „{choice}” pentru această limbă.",
-    "Which engine runs the transcription. Faster-Whisper is the default; whisper.cpp helps on low-end CPUs. The two cloud engines and NVIDIA Parakeet need a one-time setup, which appears right below this section once you pick one. An engine that cannot run until you set it up is marked '⚠' here.": "Ce motor rulează transcrierea. Faster-Whisper este implicit; whisper.cpp ajută pe procesoare slabe. Cele două motoare cloud și NVIDIA Parakeet necesită o configurare unică, care apare chiar sub această secțiune după ce alegeți unul. Un motor care nu poate rula până nu îl configurați este marcat aici „⚠”."
+    "Which engine runs the transcription. Faster-Whisper is the default; whisper.cpp helps on low-end CPUs. The two cloud engines and NVIDIA Parakeet need a one-time setup, which appears right below this section once you pick one. An engine that cannot run until you set it up is marked '⚠' here.": "Ce motor rulează transcrierea. Faster-Whisper este implicit; whisper.cpp ajută pe procesoare slabe. Cele două motoare cloud și NVIDIA Parakeet necesită o configurare unică, care apare chiar sub această secțiune după ce alegeți unul. Un motor care nu poate rula până nu îl configurați este marcat aici „⚠”.",
+    "Log-in cookies could not be read.": "Cookie-urile de autentificare nu au putut fi citite.",
+    "Not started: this engine uploads the audio.": "Nu a pornit: acest motor încarcă înregistrarea audio pe un server.",
+    "Only the first link was used.": "S-a folosit doar primul link.",
+    "Restart web access to use the new engine.": "Reporniți accesul web pentru a folosi noul motor.",
+    "The transcript is saved, but not listed in History.": "Transcrierea este salvată, dar nu apare în istoric.",
+    "The waiting files are not remembered after a restart.": "Fișierele în așteptare nu vor fi reținute după repornire."
   }
 }

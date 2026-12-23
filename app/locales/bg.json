@@ -2025,6 +2025,12 @@
     "Persian and English voices (fast)": "Персийски и английски гласове (бързо)",
     "Kind of voice:": "Вид глас:",
     "These voices cannot read this text. Choose “{choice}” for this language.": "Тези гласове не могат да прочетат този текст. За този език изберете „{choice}“.",
-    "Which engine runs the transcription. Faster-Whisper is the default; whisper.cpp helps on low-end CPUs. The two cloud engines and NVIDIA Parakeet need a one-time setup, which appears right below this section once you pick one. An engine that cannot run until you set it up is marked '⚠' here.": "Двигател за транскрибиране. По подразбиране се използва Faster-Whisper; на по-слаби процесори помага whisper.cpp. Двата облачни двигателя и NVIDIA Parakeet изискват еднократна настройка, която се появява точно под този раздел, след като изберете някой от тях. Двигателите, които не могат да работят без настройка, са отбелязани тук със знака ⚠."
+    "Which engine runs the transcription. Faster-Whisper is the default; whisper.cpp helps on low-end CPUs. The two cloud engines and NVIDIA Parakeet need a one-time setup, which appears right below this section once you pick one. An engine that cannot run until you set it up is marked '⚠' here.": "Двигател за транскрибиране. По подразбиране се използва Faster-Whisper; на по-слаби процесори помага whisper.cpp. Двата облачни двигателя и NVIDIA Parakeet изискват еднократна настройка, която се появява точно под този раздел, след като изберете някой от тях. Двигателите, които не могат да работят без настройка, са отбелязани тук със знака ⚠.",
+    "Log-in cookies could not be read.": "Бисквитките за вход не можаха да бъдат прочетени.",
+    "Not started: this engine uploads the audio.": "Не е стартирано: този двигател качва аудиото в интернет.",
+    "Only the first link was used.": "Използвана е само първата връзка.",
+    "Restart web access to use the new engine.": "Рестартирайте уеб достъпа, за да използвате новия двигател.",
+    "The transcript is saved, but not listed in History.": "Транскрипцията е запазена, но не е включена в историята.",
+    "The waiting files are not remembered after a restart.": "Чакащите файлове няма да се запомнят след рестартиране."
   }
 }

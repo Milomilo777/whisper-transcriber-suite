@@ -2074,6 +2074,12 @@
     "Persian and English voices (fast)": "Perské a anglické hlasy (rychlé)",
     "Kind of voice:": "Druh hlasu:",
     "These voices cannot read this text. Choose “{choice}” for this language.": "Tyto hlasy neumějí tento text přečíst. Pro tento jazyk zvolte „{choice}“.",
-    "Which engine runs the transcription. Faster-Whisper is the default; whisper.cpp helps on low-end CPUs. The two cloud engines and NVIDIA Parakeet need a one-time setup, which appears right below this section once you pick one. An engine that cannot run until you set it up is marked '⚠' here.": "Engine, který provádí přepis. Výchozí je Faster-Whisper; na slabších procesorech pomáhá whisper.cpp. Oba cloudové enginy a NVIDIA Parakeet vyžadují jednorázové nastavení, které se po jejich výběru zobrazí hned pod touto částí. Engine, který bez nastavení nelze spustit, je zde označen symbolem ⚠."
+    "Which engine runs the transcription. Faster-Whisper is the default; whisper.cpp helps on low-end CPUs. The two cloud engines and NVIDIA Parakeet need a one-time setup, which appears right below this section once you pick one. An engine that cannot run until you set it up is marked '⚠' here.": "Engine, který provádí přepis. Výchozí je Faster-Whisper; na slabších procesorech pomáhá whisper.cpp. Oba cloudové enginy a NVIDIA Parakeet vyžadují jednorázové nastavení, které se po jejich výběru zobrazí hned pod touto částí. Engine, který bez nastavení nelze spustit, je zde označen symbolem ⚠.",
+    "Log-in cookies could not be read.": "Přihlašovací cookies se nepodařilo načíst.",
+    "Not started: this engine uploads the audio.": "Nespuštěno: tento engine odesílá zvuk na internet.",
+    "Only the first link was used.": "Použit byl jen první odkaz.",
+    "Restart web access to use the new engine.": "Chcete-li použít nový engine, restartujte webový přístup.",
+    "The transcript is saved, but not listed in History.": "Přepis je uložen, ale v historii není uveden.",
+    "The waiting files are not remembered after a restart.": "Čekající soubory po restartu aplikace nezůstanou ve frontě."
   }
 }

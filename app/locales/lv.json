@@ -2074,6 +2074,12 @@
     "Persian and English voices (fast)": "Persiešu un angļu balsis (ātri)",
     "Kind of voice:": "Balss veids:",
     "These voices cannot read this text. Choose “{choice}” for this language.": "Šīs balsis nevar nolasīt šo tekstu. Šai valodai izvēlieties „{choice}”.",
-    "Which engine runs the transcription. Faster-Whisper is the default; whisper.cpp helps on low-end CPUs. The two cloud engines and NVIDIA Parakeet need a one-time setup, which appears right below this section once you pick one. An engine that cannot run until you set it up is marked '⚠' here.": "Kurš dzinējs veic transkripciju. Faster-Whisper ir noklusējums; whisper.cpp palīdz vājākiem CPU. Abiem mākoņa dzinējiem un NVIDIA Parakeet vajadzīga vienreizēja iestatīšana, kas parādās tieši zem šīs sadaļas, tiklīdz izvēlaties kādu no tiem. Dzinējs, kas nevar darboties, kamēr tas nav iestatīts, šeit ir atzīmēts ar „⚠”."
+    "Which engine runs the transcription. Faster-Whisper is the default; whisper.cpp helps on low-end CPUs. The two cloud engines and NVIDIA Parakeet need a one-time setup, which appears right below this section once you pick one. An engine that cannot run until you set it up is marked '⚠' here.": "Kurš dzinējs veic transkripciju. Faster-Whisper ir noklusējums; whisper.cpp palīdz vājākiem CPU. Abiem mākoņa dzinējiem un NVIDIA Parakeet vajadzīga vienreizēja iestatīšana, kas parādās tieši zem šīs sadaļas, tiklīdz izvēlaties kādu no tiem. Dzinējs, kas nevar darboties, kamēr tas nav iestatīts, šeit ir atzīmēts ar „⚠”.",
+    "Log-in cookies could not be read.": "Neizdevās nolasīt pieteikšanās sīkfailus.",
+    "Not started: this engine uploads the audio.": "Nav sākts: šis dzinējs augšupielādē audio.",
+    "Only the first link was used.": "Tika izmantota tikai pirmā saite.",
+    "Restart web access to use the new engine.": "Lai izmantotu jauno dzinēju, restartējiet tīmekļa piekļuvi.",
+    "The transcript is saved, but not listed in History.": "Transkripts ir saglabāts, bet vēsturē nav redzams.",
+    "The waiting files are not remembered after a restart.": "Pēc restartēšanas gaidošie faili netiks atcerēti."
   }
 }

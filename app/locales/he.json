@@ -2074,6 +2074,12 @@
     "Persian and English voices (fast)": "קולות בפרסית ובאנגלית (מהיר)",
     "Kind of voice:": "סוג הקול:",
     "These voices cannot read this text. Choose “{choice}” for this language.": "הקולות האלה אינם יכולים לקרוא את הטקסט הזה. בחר '{choice}' עבור שפה זו.",
-    "Which engine runs the transcription. Faster-Whisper is the default; whisper.cpp helps on low-end CPUs. The two cloud engines and NVIDIA Parakeet need a one-time setup, which appears right below this section once you pick one. An engine that cannot run until you set it up is marked '⚠' here.": "המנוע שמריץ את התמלול. Faster-Whisper הוא ברירת המחדל; whisper.cpp עוזר במעבדים חלשים. שני מנועי הענן ו-NVIDIA Parakeet דורשים הגדרה חד-פעמית, שמופיעה מיד מתחת לקטע זה כשבוחרים באחד מהם. מנוע שאינו יכול לפעול עד שתגדיר אותו מסומן כאן '⚠'."
+    "Which engine runs the transcription. Faster-Whisper is the default; whisper.cpp helps on low-end CPUs. The two cloud engines and NVIDIA Parakeet need a one-time setup, which appears right below this section once you pick one. An engine that cannot run until you set it up is marked '⚠' here.": "המנוע שמריץ את התמלול. Faster-Whisper הוא ברירת המחדל; whisper.cpp עוזר במעבדים חלשים. שני מנועי הענן ו-NVIDIA Parakeet דורשים הגדרה חד-פעמית, שמופיעה מיד מתחת לקטע זה כשבוחרים באחד מהם. מנוע שאינו יכול לפעול עד שתגדיר אותו מסומן כאן '⚠'.",
+    "Log-in cookies could not be read.": "לא ניתן היה לקרוא את קובצי ה-Cookie של ההתחברות.",
+    "Not started: this engine uploads the audio.": "לא הופעל: המנוע הזה מעלה את השמע לאינטרנט.",
+    "Only the first link was used.": "נעשה שימוש רק בקישור הראשון.",
+    "Restart web access to use the new engine.": "הפעל מחדש את הגישה דרך הדפדפן כדי להשתמש במנוע החדש.",
+    "The transcript is saved, but not listed in History.": "התמליל נשמר, אך אינו מופיע בהיסטוריה.",
+    "The waiting files are not remembered after a restart.": "הקבצים הממתינים לא יישמרו בתור לאחר הפעלה מחדש."
   }
 }

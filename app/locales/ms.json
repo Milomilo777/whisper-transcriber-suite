@@ -1976,6 +1976,12 @@
     "Persian and English voices (fast)": "Suara bahasa Parsi dan Inggeris (pantas)",
     "Kind of voice:": "Jenis suara:",
     "These voices cannot read this text. Choose “{choice}” for this language.": "Suara-suara ini tidak boleh membaca teks ini. Pilih “{choice}” untuk bahasa ini.",
-    "Which engine runs the transcription. Faster-Whisper is the default; whisper.cpp helps on low-end CPUs. The two cloud engines and NVIDIA Parakeet need a one-time setup, which appears right below this section once you pick one. An engine that cannot run until you set it up is marked '⚠' here.": "Pilih enjin untuk transkripsi. Faster-Whisper ialah pilihan lalai. whisper.cpp sesuai untuk CPU berprestasi rendah. Kedua-dua enjin awan dan NVIDIA Parakeet hanya perlu disediakan sekali. Apabila anda memilih salah satu daripadanya, bahagian persediaan akan muncul tepat di bawah bahagian ini. Enjin yang belum boleh digunakan sehingga persediaan selesai ditandakan “⚠” di sini."
+    "Which engine runs the transcription. Faster-Whisper is the default; whisper.cpp helps on low-end CPUs. The two cloud engines and NVIDIA Parakeet need a one-time setup, which appears right below this section once you pick one. An engine that cannot run until you set it up is marked '⚠' here.": "Pilih enjin untuk transkripsi. Faster-Whisper ialah pilihan lalai. whisper.cpp sesuai untuk CPU berprestasi rendah. Kedua-dua enjin awan dan NVIDIA Parakeet hanya perlu disediakan sekali. Apabila anda memilih salah satu daripadanya, bahagian persediaan akan muncul tepat di bawah bahagian ini. Enjin yang belum boleh digunakan sehingga persediaan selesai ditandakan “⚠” di sini.",
+    "Log-in cookies could not be read.": "Kuki log masuk tidak dapat dibaca.",
+    "Not started: this engine uploads the audio.": "Tidak dimulakan: enjin ini memuat naik audio.",
+    "Only the first link was used.": "Hanya pautan pertama digunakan.",
+    "Restart web access to use the new engine.": "Mulakan semula akses web untuk menggunakan enjin baharu.",
+    "The transcript is saved, but not listed in History.": "Transkrip telah disimpan, tetapi tidak disenaraikan dalam Sejarah.",
+    "The waiting files are not remembered after a restart.": "Fail yang menunggu tidak akan diingati selepas aplikasi dimulakan semula."
   }
 }

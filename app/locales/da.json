@@ -2025,6 +2025,12 @@
     "Persian and English voices (fast)": "Persiske og engelske stemmer (hurtigt)",
     "Kind of voice:": "Type stemme:",
     "These voices cannot read this text. Choose “{choice}” for this language.": "Disse stemmer kan ikke læse teksten. Vælg ”{choice}” til dette sprog.",
-    "Which engine runs the transcription. Faster-Whisper is the default; whisper.cpp helps on low-end CPUs. The two cloud engines and NVIDIA Parakeet need a one-time setup, which appears right below this section once you pick one. An engine that cannot run until you set it up is marked '⚠' here.": "Hvilken motor der kører transskriberingen. Faster-Whisper er standard; whisper.cpp hjælper på svage processorer. De to cloudmotorer og NVIDIA Parakeet kræver en engangsopsætning, der vises lige under dette afsnit, når du vælger en af dem. En motor, der ikke kan køre, før du har sat den op, markeres her med ”⚠”."
+    "Which engine runs the transcription. Faster-Whisper is the default; whisper.cpp helps on low-end CPUs. The two cloud engines and NVIDIA Parakeet need a one-time setup, which appears right below this section once you pick one. An engine that cannot run until you set it up is marked '⚠' here.": "Hvilken motor der kører transskriberingen. Faster-Whisper er standard; whisper.cpp hjælper på svage processorer. De to cloudmotorer og NVIDIA Parakeet kræver en engangsopsætning, der vises lige under dette afsnit, når du vælger en af dem. En motor, der ikke kan køre, før du har sat den op, markeres her med ”⚠”.",
+    "Log-in cookies could not be read.": "Login-cookies kunne ikke læses.",
+    "Not started: this engine uploads the audio.": "Ikke startet: Denne motor uploader lyden.",
+    "Only the first link was used.": "Kun det første link blev brugt.",
+    "Restart web access to use the new engine.": "Genstart webadgang for at bruge den nye motor.",
+    "The transcript is saved, but not listed in History.": "Transskriptionen er gemt, men vises ikke i historikken.",
+    "The waiting files are not remembered after a restart.": "De ventende filer huskes ikke efter en genstart."
   }
 }

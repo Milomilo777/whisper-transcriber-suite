@@ -1976,6 +1976,12 @@
     "Persian and English voices (fast)": "페르시아어 및 영어 목소리(빠름)",
     "Kind of voice:": "목소리 종류:",
     "These voices cannot read this text. Choose “{choice}” for this language.": "이 음성들은 이 텍스트를 읽을 수 없습니다. 이 언어에는 ‘{choice}’ 항목을 선택하세요.",
-    "Which engine runs the transcription. Faster-Whisper is the default; whisper.cpp helps on low-end CPUs. The two cloud engines and NVIDIA Parakeet need a one-time setup, which appears right below this section once you pick one. An engine that cannot run until you set it up is marked '⚠' here.": "전사를 실행할 엔진입니다. Faster-Whisper가 기본값이며, whisper.cpp는 저사양 CPU에서 도움이 됩니다. 두 클라우드 엔진과 NVIDIA Parakeet는 한 번 설정이 필요하며, 선택하면 이 섹션 바로 아래에 나타납니다. 설정하기 전까지 실행할 수 없는 엔진은 여기에 '⚠'로 표시됩니다."
+    "Which engine runs the transcription. Faster-Whisper is the default; whisper.cpp helps on low-end CPUs. The two cloud engines and NVIDIA Parakeet need a one-time setup, which appears right below this section once you pick one. An engine that cannot run until you set it up is marked '⚠' here.": "전사를 실행할 엔진입니다. Faster-Whisper가 기본값이며, whisper.cpp는 저사양 CPU에서 도움이 됩니다. 두 클라우드 엔진과 NVIDIA Parakeet는 한 번 설정이 필요하며, 선택하면 이 섹션 바로 아래에 나타납니다. 설정하기 전까지 실행할 수 없는 엔진은 여기에 '⚠'로 표시됩니다.",
+    "Log-in cookies could not be read.": "로그인 쿠키를 읽을 수 없습니다.",
+    "Not started: this engine uploads the audio.": "시작되지 않음: 이 엔진은 오디오를 업로드합니다.",
+    "Only the first link was used.": "첫 번째 링크만 사용했습니다.",
+    "Restart web access to use the new engine.": "새 엔진을 사용하려면 웹 접속을 다시 시작하세요.",
+    "The transcript is saved, but not listed in History.": "전사본은 저장되었지만 기록에는 표시되지 않습니다.",
+    "The waiting files are not remembered after a restart.": "앱을 다시 시작하면 대기 중인 파일이 대기열에 남지 않습니다."
   }
 }

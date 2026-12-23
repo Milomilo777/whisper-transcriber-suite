@@ -1976,6 +1976,12 @@
     "Persian and English voices (fast)": "波斯語和英語聲音（快）",
     "Kind of voice:": "聲音類型：",
     "These voices cannot read this text. Choose “{choice}” for this language.": "這些聲音無法朗讀此文字。請為此語言選擇「{choice}」。",
-    "Which engine runs the transcription. Faster-Whisper is the default; whisper.cpp helps on low-end CPUs. The two cloud engines and NVIDIA Parakeet need a one-time setup, which appears right below this section once you pick one. An engine that cannot run until you set it up is marked '⚠' here.": "由哪個引擎執行轉錄。Faster-Whisper 為預設引擎；whisper.cpp 適合低階 CPU。兩個雲端引擎和 NVIDIA Parakeet 需要一次性設定，選取後設定區域會出現在此區段正下方。設定完成前無法執行的引擎會在此標記為「⚠」。"
+    "Which engine runs the transcription. Faster-Whisper is the default; whisper.cpp helps on low-end CPUs. The two cloud engines and NVIDIA Parakeet need a one-time setup, which appears right below this section once you pick one. An engine that cannot run until you set it up is marked '⚠' here.": "由哪個引擎執行轉錄。Faster-Whisper 為預設引擎；whisper.cpp 適合低階 CPU。兩個雲端引擎和 NVIDIA Parakeet 需要一次性設定，選取後設定區域會出現在此區段正下方。設定完成前無法執行的引擎會在此標記為「⚠」。",
+    "Log-in cookies could not be read.": "無法讀取登入 Cookie。",
+    "Not started: this engine uploads the audio.": "未啟動：此引擎會上傳音訊。",
+    "Only the first link was used.": "僅使用了第一個連結。",
+    "Restart web access to use the new engine.": "請重新啟動網頁存取，以使用新引擎。",
+    "The transcript is saved, but not listed in History.": "逐字稿已儲存，但未列入歷史紀錄。",
+    "The waiting files are not remembered after a restart.": "重新啟動應用程式後，等待中的檔案不會保留在佇列中。"
   }
 }

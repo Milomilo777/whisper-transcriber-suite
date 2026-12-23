@@ -2025,6 +2025,12 @@
     "Persian and English voices (fast)": "ফারসি ও ইংরেজি কণ্ঠস্বর (দ্রুত)",
     "Kind of voice:": "কণ্ঠস্বরের ধরন:",
     "These voices cannot read this text. Choose “{choice}” for this language.": "এই কণ্ঠগুলো এই লেখা পড়তে পারে না। এই ভাষার জন্য ‘{choice}’ বেছে নিন।",
-    "Which engine runs the transcription. Faster-Whisper is the default; whisper.cpp helps on low-end CPUs. The two cloud engines and NVIDIA Parakeet need a one-time setup, which appears right below this section once you pick one. An engine that cannot run until you set it up is marked '⚠' here.": "কোন ইঞ্জিন ট্রান্সক্রিপশন চালায়। Faster-Whisper ডিফল্ট; whisper.cpp দুর্বল CPU-তে সাহায্য করে। দুটি ক্লাউড ইঞ্জিন ও NVIDIA Parakeet-এর একবার সেটআপ দরকার, যা একটি বেছে নিলে এই অংশের ঠিক নিচে আসে। সেটআপ না করা পর্যন্ত যে ইঞ্জিন চলতে পারে না তা এখানে ‘⚠’ চিহ্নিত থাকে।"
+    "Which engine runs the transcription. Faster-Whisper is the default; whisper.cpp helps on low-end CPUs. The two cloud engines and NVIDIA Parakeet need a one-time setup, which appears right below this section once you pick one. An engine that cannot run until you set it up is marked '⚠' here.": "কোন ইঞ্জিন ট্রান্সক্রিপশন চালায়। Faster-Whisper ডিফল্ট; whisper.cpp দুর্বল CPU-তে সাহায্য করে। দুটি ক্লাউড ইঞ্জিন ও NVIDIA Parakeet-এর একবার সেটআপ দরকার, যা একটি বেছে নিলে এই অংশের ঠিক নিচে আসে। সেটআপ না করা পর্যন্ত যে ইঞ্জিন চলতে পারে না তা এখানে ‘⚠’ চিহ্নিত থাকে।",
+    "Log-in cookies could not be read.": "লগইন কুকি পড়া যায়নি।",
+    "Not started: this engine uploads the audio.": "শুরু হয়নি: এই ইঞ্জিন অডিও আপলোড করে।",
+    "Only the first link was used.": "শুধু প্রথম লিংকটি ব্যবহার করা হয়েছে।",
+    "Restart web access to use the new engine.": "নতুন ইঞ্জিন ব্যবহার করতে ওয়েব অ্যাক্সেস আবার চালু করুন।",
+    "The transcript is saved, but not listed in History.": "ট্রান্সক্রিপ্ট সংরক্ষিত হয়েছে, কিন্তু ইতিহাসে দেখা যাবে না।",
+    "The waiting files are not remembered after a restart.": "অ্যাপ আবার চালু করলে অপেক্ষারত ফাইলগুলো আর মনে থাকবে না।"
   }
 }
