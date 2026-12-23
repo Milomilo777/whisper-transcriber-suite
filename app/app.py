@@ -5223,14 +5223,15 @@ class App(tk.Tk):
         # could desync the app-global flag from real worker state (P2-30).
         # The log keeps the message as it is; the status bar gets a short plain line, and
         # engine diagnostics leave it unchanged.
-        from app.domain.status_line import status_line, tells_a_problem
+        from app.domain.status_line import problem_line, status_line
 
         line = status_line(msg)
         if line is not None:
             self.status_var.set(line)
-        # The row and the Transcribe tab show the progress; only an engine message about
-        # something that went wrong is told.
-        self.log(for_person(line, detail=msg, problem=True) if line and tells_a_problem(msg) else for_details(msg))
+        # The row and the Transcribe tab show the progress; only what the engine marked as a
+        # warning is told.
+        problem = problem_line(msg)
+        self.log(for_person(problem, detail=msg, problem=True) if problem else for_details(msg))
 
     # R3: device badge --------------------------------------------------------
     def register_device_badge_label(self, label: "ttk.Label", tier_label: str = "") -> None:
