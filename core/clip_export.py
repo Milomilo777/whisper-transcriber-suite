@@ -14,9 +14,10 @@ import math
 import os
 import subprocess
 import threading
+from pathlib import Path
 from typing import Any, Callable
 
-from . import burn_subs
+from . import _checkpoint, burn_subs, media_audio, speech_collect
 from ._proc import kill_process_tree, new_session_kwargs
 from .paths import bundled_binary
 
@@ -53,6 +54,23 @@ def clip_command(
     else:
         cmd += ["-map", f"0:a:{audio_track or 0}", "-vn", "-c:a", "libmp3lame", "-q:a", "2"]
     return [*cmd, out_path]
+
+
+def _decoded_timeline_copy(source: str) -> Path | None:
+    """A copy of the sound on the transcript's timeline when FFmpeg may seek elsewhere in *source*.
+
+    Joined recordings restart their clock and damaged packets have no length, so
+    FFmpeg's ``-ss`` does not land where the transcriber heard the words.
+    """
+    if not (speech_collect.has_own_clock(source) or speech_collect.has_gaps(source)):
+        return None
+    copy, _limit = media_audio._new_copy(_checkpoint.scratch_dir())
+    try:
+        speech_collect.write_decoded(source, str(copy))
+    except BaseException:
+        copy.unlink(missing_ok=True)
+        raise
+    return copy
 
 
 def export_clip(
@@ -97,13 +115,19 @@ def export_clip(
             kill_process_tree(proc, force=True)
 
     staged = ""
+    decoded: Path | None = None
     try:
         if stopped():
             raise ClipCancelled("cancelled")
         staged = entry.tmp_out = burn_subs._create_burn_temp(os.path.dirname(out_path), ext)
         burn_subs._journal_write(entry)
         length = end - start + 2 * MARGIN_S
-        cmd = clip_command(bundled_binary("ffmpeg"), source, staged, start, end, audio_track)
+        # A picked track was transcribed from FFmpeg's own decode; a video keeps its picture.
+        if audio_track is None and ext == ".mp3":
+            decoded = _decoded_timeline_copy(source)
+            if stopped():
+                raise ClipCancelled("cancelled")
+        cmd = clip_command(bundled_binary("ffmpeg"), str(decoded or source), staged, start, end, audio_track)
         try:
             burn_subs._run_ffmpeg(
                 cmd, timeout=burn_subs.burn_timeout(length), duration_s=length,
@@ -132,3 +156,8 @@ def export_clip(
         if staged:
             burn_subs._remove_leftovers("", staged, "", patience=2.0)
         burn_subs._journal_remove_if_clean(entry)
+        if decoded is not None:
+            try:
+                decoded.unlink(missing_ok=True)
+            except OSError:
+                logger.warning("Could not remove the decoded copy %s", decoded)
