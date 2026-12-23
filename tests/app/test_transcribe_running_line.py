@@ -395,3 +395,33 @@ def test_a_finished_job_leaves_the_page_alone_while_more_options_is_open(app, tm
     app.show_last_result(job)
     app.update()
     assert bool(scrolled) is not options_open
+
+
+def test_a_cancelled_file_offers_resume_where_it_was_started(app, tmp_path, monkeypatch) -> None:
+    """Only the blue Transcribe stood there: it started from 0 and set the saved part aside."""
+    media = _media(app, tmp_path, monkeypatch)
+    job = _task(media, progress=23)
+    app.queue.append(job)
+    app.refresh()
+    assert app.transcribe_cancel_btn.winfo_manager() and not app.transcribe_resume_btn.winfo_manager()
+    job.status, job.cancelled = "cancelled", True
+    app.refresh()
+    assert not app.transcribe_job_panel.winfo_manager()  # the worker has not named its saved work yet
+    job.resume_checkpoint_id = "a" * 32
+    app.refresh()
+    assert app.transcribe_job_panel.winfo_manager() and app.transcribe_job_var.get() == "talk.mp3: cancelled at 23%"
+    assert app.transcribe_resume_btn.winfo_manager() and app.transcribe_resume_btn.cget("text") == "Resume"
+    assert not app.transcribe_cancel_btn.winfo_manager() and not app.transcribe_job_bar.winfo_manager()
+    assert _button_shown(app)  # starting anew stays possible
+    resumed: list[object] = []
+    monkeypatch.setattr(app, "resume_task", resumed.append)
+    app.transcribe_resume_btn.invoke()
+    assert resumed == [job]
+    again = _task(media, progress=23)
+    app.queue.append(again)
+    app.refresh()
+    assert app.transcribe_cancel_btn.winfo_manager() and not app.transcribe_resume_btn.winfo_manager()
+    app.queue.remove(again)
+    _media(app, tmp_path, monkeypatch, "other.mp3")
+    app.refresh()
+    assert not app.transcribe_job_panel.winfo_manager()

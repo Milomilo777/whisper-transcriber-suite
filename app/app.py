@@ -1664,6 +1664,7 @@ class App(tk.Tk):
     transcribe_cancel_btn: "ttk.Button"
     # While a job the tab started runs: the button beside that line, and the redraw App.refresh calls.
     transcribe_show_in_queue_btn: "ttk.Button"
+    transcribe_resume_btn: "ttk.Button"
     sync_transcribe_ready: "Callable[[], None]"
     mixed_lang_var: tk.BooleanVar
     transcribe_lang2_var: tk.StringVar
@@ -6879,9 +6880,9 @@ class App(tk.Tk):
 
     def _task_has_checkpoint(self, task: TranscriptionTask) -> bool:
         """Use the worker's checkpoint report on each Queue refresh."""
-        return getattr(task, "status", "") in ("error", "cancelled") and bool(
-            getattr(task, "resume_checkpoint_id", "") or getattr(task, "resume_legacy_digest", "")
-        )
+        from app.widgets.tabs import can_resume
+
+        return can_resume(task)
 
     def download_menu_row(self, e: tk.Event) -> None:
         item = self.download_tree.identify_row(e.y)
