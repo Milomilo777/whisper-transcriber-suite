@@ -30,6 +30,7 @@ from __future__ import annotations
 
 import logging
 import os
+import re
 import tempfile
 import threading
 import time
@@ -261,6 +262,7 @@ def build_voice_clone_tab(app: Any, parent: Any) -> None:
     app.vc_mode_var = tk.StringVar(value=cfg.get("mode") or _MODE_CLONE)
     app.vc_voice_var = tk.StringVar()
     app.vc_voice_engine = None
+    app.vc_voice_chosen = False
     app.vc_gender_var = tk.StringVar(value=_any_label())
     app.vc_age_var = tk.StringVar(value=_any_label())
     app.vc_pitch_var = tk.StringVar(value=_any_label())
@@ -313,7 +315,8 @@ def build_voice_clone_tab(app: Any, parent: Any) -> None:
     # Only OmniVoice takes a language: _sync_engine shows the picker with it.
     app.vc_lang_cell = ttk.Frame(opts)
     ttk.Label(app.vc_lang_cell, text=_("Language:")).pack(side="left")
-    app.vc_lang_combo = _combo(app.vc_lang_cell, app.vc_lang_var, list(_language_labels().values()), 18)
+    app.vc_lang_combo = _combo(app.vc_lang_cell, app.vc_lang_var, list(_language_labels().values()),
+                               max(18, len(_auto_lang_label()) + 1))
     app.vc_lang_combo.pack(side="left", padx=(6, 18))
     # The language picks the font of Han lines: retag when it changes, not only on the next edit.
     # The trace sits on the stored value: Tcl runs the newest trace first, so one on the shown
@@ -331,13 +334,7 @@ def build_voice_clone_tab(app: Any, parent: Any) -> None:
     ttk.Label(opts, textvariable=app.vc_count_var, foreground=tokens.themed(tokens.TEXT_MUTED)).pack(side="right")
 
     # ── Voice ───────────────────────────────────────────────────────────
-    voice = section_labelframe(
-        parent, _("Voice"),
-        _("Kokoro: pick a ready-made voice and press Preview to hear it. "
-          "OmniVoice: clone a voice from 1-3 short recordings (3-10 seconds "
-          "each), design one from its attributes, or let the model choose."),
-        padding=2,  # keeps its border free of the frames inside
-    )
+    voice = ttk.LabelFrame(parent, text=_("Voice"), padding=2)  # keeps its border free of the frames inside
     voice.grid(row=1, column=0, sticky="ew", padx=15, pady=(0, 6))
     voice.columnconfigure(0, weight=1)
 
@@ -365,7 +362,7 @@ def build_voice_clone_tab(app: Any, parent: Any) -> None:
         row=0, column=0, sticky="e", padx=8, pady=6)
     app.vc_voice_combo = _combo(app.vc_kokoro_frame, app.vc_voice_var, [], 44)
     app.vc_voice_combo.grid(row=0, column=1, sticky="w", padx=(0, 6), pady=6)
-    app.vc_voice_combo.bind("<<ComboboxSelected>>", lambda _e: _save_prefs(app))
+    app.vc_voice_combo.bind("<<ComboboxSelected>>", lambda _e: _voice_chosen(app))
     app.vc_preview_btn = ttk.Button(
         app.vc_kokoro_frame, text=_("▶ Preview"), command=lambda: _preview(app))
     app.vc_preview_btn.grid(row=0, column=2, sticky="w", padx=(0, 8), pady=6)
@@ -545,6 +542,8 @@ def _sync_engine(app: Any) -> None:
             app.vc_voice_combo.configure(values=[v.label for v in model.VOICES])
             app.vc_voice_var.set(voice.label)
             app.vc_voice_engine = engine
+            app.vc_voice_chosen = bool(saved)
+        _match_voice(app)
         app.vc_omni_frame.grid_remove()
         app.vc_kokoro_frame.grid(row=1, column=0, sticky="ew")
         if engine == "tinyava":
@@ -643,11 +642,27 @@ def _samples_changed_status(app: Any, untick: bool) -> str:
     return display(status)  # joined sentences: shaped once as one line (Linux right to left)
 
 
+def _voice_chosen(app: Any) -> None:
+    app.vc_voice_chosen = True
+    _save_prefs(app)
+
+
+def _match_voice(app: Any) -> None:
+    """The Persian and English voices: until the person picks one, the voice that reads the text."""
+    if app.vc_engine_value_var.get() != "tinyava" or app.vc_voice_chosen:
+        return
+    from core import tts_tinyava
+
+    text = app.vc_text.get("1.0", "end-1c")
+    english = bool(text.strip()) and not _ARABIC_LETTER.search(text)
+    app.vc_voice_var.set(tts_tinyava.voice_by_key("maya" if english else tts_tinyava.DEFAULT_VOICE).label)
+
+
 def _save_prefs(app: Any) -> None:
     cfg = app.app_config.setdefault("voice_clone", {})
     engine = app.vc_engine_value_var.get()
     new = {"engine": engine, "mode": app.vc_mode_var.get()}
-    if engine != "omnivoice":
+    if engine == "kokoro" or engine == "tinyava" and app.vc_voice_chosen:
         new[f"{engine}_voice"] = _selected_voice(app).key
     if all(cfg.get(k) == v for k, v in new.items()):
         return
@@ -678,6 +693,7 @@ def _on_text_modified(app: Any) -> None:
         n = len(app.vc_text.get("1.0", "end-1c"))
     except Exception:  # noqa: BLE001
         return
+    _match_voice(app)
     limit = _text_limit(app)
     # Both English forms are the same text as before; other languages get real plural forms.
     app.vc_count_var.set(
@@ -1114,6 +1130,7 @@ def _omni_refused(app: Any) -> bool:
 
 # Letters Persian has and Arabic lacks; and letters of the other languages in this script
 # (Urdu, Kurdish, Arabic), which the Persian voices do not read.
+_ARABIC_LETTER = re.compile("[\u0620-\u064a\u066e-\u06d3\u06fa-\u06ff]")
 _PERSIAN_LETTERS = frozenset("پچژگکی")
 _NOT_PERSIAN_LETTERS = frozenset("ٹڈڑںےہھةێۆڵڕ")
 
@@ -2314,7 +2331,7 @@ def _save(app: Any) -> None:
         parent=app, title=_("Save generated speech"),
         defaultextension=".wav",
         filetypes=[(_("WAV audio"), "*.wav"), (_("All files"), "*.*")],
-        initialfile="cloned-voice.wav",
+        initialfile="speech.wav",
     )
     if not dest:
         return

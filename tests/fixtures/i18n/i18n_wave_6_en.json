@@ -27,10 +27,6 @@
    [
     "Text to speak",
     "Up to 100,000 characters (about 90 minutes of speech; Advanced settings can lift the limit). Before a long text starts, the tab shows how long it takes on this computer, how big the file gets and whether the disk has room. A long text is spoken piece by piece and joined into one audio file at the end: Cancel keeps the finished pieces, and pressing Generate again with the same text and voice continues the job."
-   ],
-   [
-    "Voice",
-    "Kokoro: pick a ready-made voice and press Preview to hear it. OmniVoice: clone a voice from 1-3 short recordings (3-10 seconds each), design one from its attributes, or let the model choose."
    ]
   ],
   "tree": [
@@ -479,431 +475,427 @@
     "0 / 100,000 characters"
    ],
    [
-    ".!frame.!labelframe2.!frame.!label",
+    ".!frame.!labelframe2",
     "Voice"
    ],
    [
-    ".!frame.!labelframe2.!frame.!label2",
-    "ⓘ"
-   ],
-   [
-    ".!frame.!labelframe2.!frame2.!label",
+    ".!frame.!labelframe2.!frame.!label",
     "Kind of voice:"
    ],
    [
-    ".!frame.!labelframe2.!frame2.!combobox:values",
+    ".!frame.!labelframe2.!frame.!combobox:values",
     "Ready-made voices in 9 languages (fast)"
    ],
    [
-    ".!frame.!labelframe2.!frame2.!combobox:values",
+    ".!frame.!labelframe2.!frame.!combobox:values",
     "Copy a voice, or design one (slow)"
    ],
    [
-    ".!frame.!labelframe2.!frame2.!combobox:values",
+    ".!frame.!labelframe2.!frame.!combobox:values",
     "Persian and English voices (fast)"
    ],
    [
-    ".!frame.!labelframe2.!frame2.!label2",
+    ".!frame.!labelframe2.!frame.!label2",
     "Kokoro-82M (Apache-2.0), runs locally -- downloaded."
    ],
    [
-    ".!frame.!labelframe2.!frame2.!button",
+    ".!frame.!labelframe2.!frame.!button",
     "Powered by tiny-ava (Mehdi Allahyari / OncillaAI)"
    ],
    [
-    ".!frame.!labelframe2.!frame3.!label",
+    ".!frame.!labelframe2.!frame2.!label",
     "Voice:"
    ],
    [
-    ".!frame.!labelframe2.!frame3.!combobox:values",
+    ".!frame.!labelframe2.!frame2.!combobox:values",
     "Alloy — US English, female"
    ],
    [
-    ".!frame.!labelframe2.!frame3.!combobox:values",
+    ".!frame.!labelframe2.!frame2.!combobox:values",
     "Aoede — US English, female"
    ],
    [
-    ".!frame.!labelframe2.!frame3.!combobox:values",
+    ".!frame.!labelframe2.!frame2.!combobox:values",
     "Bella — US English, female"
    ],
    [
-    ".!frame.!labelframe2.!frame3.!combobox:values",
+    ".!frame.!labelframe2.!frame2.!combobox:values",
     "Heart — US English, female"
    ],
    [
-    ".!frame.!labelframe2.!frame3.!combobox:values",
+    ".!frame.!labelframe2.!frame2.!combobox:values",
     "Jessica — US English, female"
    ],
    [
-    ".!frame.!labelframe2.!frame3.!combobox:values",
+    ".!frame.!labelframe2.!frame2.!combobox:values",
     "Kore — US English, female"
    ],
    [
-    ".!frame.!labelframe2.!frame3.!combobox:values",
+    ".!frame.!labelframe2.!frame2.!combobox:values",
     "Nicole — US English, female"
    ],
    [
-    ".!frame.!labelframe2.!frame3.!combobox:values",
+    ".!frame.!labelframe2.!frame2.!combobox:values",
     "Nova — US English, female"
    ],
    [
-    ".!frame.!labelframe2.!frame3.!combobox:values",
+    ".!frame.!labelframe2.!frame2.!combobox:values",
     "River — US English, female"
    ],
    [
-    ".!frame.!labelframe2.!frame3.!combobox:values",
+    ".!frame.!labelframe2.!frame2.!combobox:values",
     "Sarah — US English, female"
    ],
    [
-    ".!frame.!labelframe2.!frame3.!combobox:values",
+    ".!frame.!labelframe2.!frame2.!combobox:values",
     "Sky — US English, female"
    ],
    [
-    ".!frame.!labelframe2.!frame3.!combobox:values",
+    ".!frame.!labelframe2.!frame2.!combobox:values",
     "Adam — US English, male"
    ],
    [
-    ".!frame.!labelframe2.!frame3.!combobox:values",
+    ".!frame.!labelframe2.!frame2.!combobox:values",
     "Echo — US English, male"
    ],
    [
-    ".!frame.!labelframe2.!frame3.!combobox:values",
+    ".!frame.!labelframe2.!frame2.!combobox:values",
     "Eric — US English, male"
    ],
    [
-    ".!frame.!labelframe2.!frame3.!combobox:values",
+    ".!frame.!labelframe2.!frame2.!combobox:values",
     "Fenrir — US English, male"
    ],
    [
-    ".!frame.!labelframe2.!frame3.!combobox:values",
+    ".!frame.!labelframe2.!frame2.!combobox:values",
     "Liam — US English, male"
    ],
    [
-    ".!frame.!labelframe2.!frame3.!combobox:values",
+    ".!frame.!labelframe2.!frame2.!combobox:values",
     "Michael — US English, male"
    ],
    [
-    ".!frame.!labelframe2.!frame3.!combobox:values",
+    ".!frame.!labelframe2.!frame2.!combobox:values",
     "Onyx — US English, male"
    ],
    [
-    ".!frame.!labelframe2.!frame3.!combobox:values",
+    ".!frame.!labelframe2.!frame2.!combobox:values",
     "Puck — US English, male"
    ],
    [
-    ".!frame.!labelframe2.!frame3.!combobox:values",
+    ".!frame.!labelframe2.!frame2.!combobox:values",
     "Santa — US English, male"
    ],
    [
-    ".!frame.!labelframe2.!frame3.!combobox:values",
+    ".!frame.!labelframe2.!frame2.!combobox:values",
     "Alice — UK English, female"
    ],
    [
-    ".!frame.!labelframe2.!frame3.!combobox:values",
+    ".!frame.!labelframe2.!frame2.!combobox:values",
     "Emma — UK English, female"
    ],
    [
-    ".!frame.!labelframe2.!frame3.!combobox:values",
+    ".!frame.!labelframe2.!frame2.!combobox:values",
     "Isabella — UK English, female"
    ],
    [
-    ".!frame.!labelframe2.!frame3.!combobox:values",
+    ".!frame.!labelframe2.!frame2.!combobox:values",
     "Lily — UK English, female"
    ],
    [
-    ".!frame.!labelframe2.!frame3.!combobox:values",
+    ".!frame.!labelframe2.!frame2.!combobox:values",
     "Daniel — UK English, male"
    ],
    [
-    ".!frame.!labelframe2.!frame3.!combobox:values",
+    ".!frame.!labelframe2.!frame2.!combobox:values",
     "Fable — UK English, male"
    ],
    [
-    ".!frame.!labelframe2.!frame3.!combobox:values",
+    ".!frame.!labelframe2.!frame2.!combobox:values",
     "George — UK English, male"
    ],
    [
-    ".!frame.!labelframe2.!frame3.!combobox:values",
+    ".!frame.!labelframe2.!frame2.!combobox:values",
     "Lewis — UK English, male"
    ],
    [
-    ".!frame.!labelframe2.!frame3.!combobox:values",
+    ".!frame.!labelframe2.!frame2.!combobox:values",
     "Dora — Spanish, female"
    ],
    [
-    ".!frame.!labelframe2.!frame3.!combobox:values",
+    ".!frame.!labelframe2.!frame2.!combobox:values",
     "Alex — Spanish, male"
    ],
    [
-    ".!frame.!labelframe2.!frame3.!combobox:values",
+    ".!frame.!labelframe2.!frame2.!combobox:values",
     "Siwis — French, female"
    ],
    [
-    ".!frame.!labelframe2.!frame3.!combobox:values",
+    ".!frame.!labelframe2.!frame2.!combobox:values",
     "Alpha — Hindi, female"
    ],
    [
-    ".!frame.!labelframe2.!frame3.!combobox:values",
+    ".!frame.!labelframe2.!frame2.!combobox:values",
     "Beta — Hindi, female"
    ],
    [
-    ".!frame.!labelframe2.!frame3.!combobox:values",
+    ".!frame.!labelframe2.!frame2.!combobox:values",
     "Omega — Hindi, male"
    ],
    [
-    ".!frame.!labelframe2.!frame3.!combobox:values",
+    ".!frame.!labelframe2.!frame2.!combobox:values",
     "Psi — Hindi, male"
    ],
    [
-    ".!frame.!labelframe2.!frame3.!combobox:values",
+    ".!frame.!labelframe2.!frame2.!combobox:values",
     "Sara — Italian, female"
    ],
    [
-    ".!frame.!labelframe2.!frame3.!combobox:values",
+    ".!frame.!labelframe2.!frame2.!combobox:values",
     "Nicola — Italian, male"
    ],
    [
-    ".!frame.!labelframe2.!frame3.!combobox:values",
+    ".!frame.!labelframe2.!frame2.!combobox:values",
     "Alpha — Japanese, female"
    ],
    [
-    ".!frame.!labelframe2.!frame3.!combobox:values",
+    ".!frame.!labelframe2.!frame2.!combobox:values",
     "Gongitsune — Japanese, female"
    ],
    [
-    ".!frame.!labelframe2.!frame3.!combobox:values",
+    ".!frame.!labelframe2.!frame2.!combobox:values",
     "Nezumi — Japanese, female"
    ],
    [
-    ".!frame.!labelframe2.!frame3.!combobox:values",
+    ".!frame.!labelframe2.!frame2.!combobox:values",
     "Tebukuro — Japanese, female"
    ],
    [
-    ".!frame.!labelframe2.!frame3.!combobox:values",
+    ".!frame.!labelframe2.!frame2.!combobox:values",
     "Kumo — Japanese, male"
    ],
    [
-    ".!frame.!labelframe2.!frame3.!combobox:values",
+    ".!frame.!labelframe2.!frame2.!combobox:values",
     "Dora — Portuguese, female"
    ],
    [
-    ".!frame.!labelframe2.!frame3.!combobox:values",
+    ".!frame.!labelframe2.!frame2.!combobox:values",
     "Alex — Portuguese, male"
    ],
    [
-    ".!frame.!labelframe2.!frame3.!combobox:values",
+    ".!frame.!labelframe2.!frame2.!combobox:values",
     "Santa — Portuguese, male"
    ],
    [
-    ".!frame.!labelframe2.!frame3.!combobox:values",
+    ".!frame.!labelframe2.!frame2.!combobox:values",
     "Xiaobei — Chinese, female"
    ],
    [
-    ".!frame.!labelframe2.!frame3.!combobox:values",
+    ".!frame.!labelframe2.!frame2.!combobox:values",
     "Xiaoni — Chinese, female"
    ],
    [
-    ".!frame.!labelframe2.!frame3.!combobox:values",
+    ".!frame.!labelframe2.!frame2.!combobox:values",
     "Xiaoxiao — Chinese, female"
    ],
    [
-    ".!frame.!labelframe2.!frame3.!combobox:values",
+    ".!frame.!labelframe2.!frame2.!combobox:values",
     "Xiaoyi — Chinese, female"
    ],
    [
-    ".!frame.!labelframe2.!frame3.!combobox:values",
+    ".!frame.!labelframe2.!frame2.!combobox:values",
     "Yunjian — Chinese, male"
    ],
    [
-    ".!frame.!labelframe2.!frame3.!combobox:values",
+    ".!frame.!labelframe2.!frame2.!combobox:values",
     "Yunxi — Chinese, male"
    ],
    [
-    ".!frame.!labelframe2.!frame3.!combobox:values",
+    ".!frame.!labelframe2.!frame2.!combobox:values",
     "Yunxia — Chinese, male"
    ],
    [
-    ".!frame.!labelframe2.!frame3.!combobox:values",
+    ".!frame.!labelframe2.!frame2.!combobox:values",
     "Yunyang — Chinese, male"
    ],
    [
-    ".!frame.!labelframe2.!frame3.!combobox:values",
+    ".!frame.!labelframe2.!frame2.!combobox:values",
     "Santa — Spanish, male"
    ],
    [
-    ".!frame.!labelframe2.!frame3.!button",
+    ".!frame.!labelframe2.!frame2.!button",
     "▶ Preview"
    ],
    [
-    ".!frame.!labelframe2.!frame4.!frame.!radiobutton",
+    ".!frame.!labelframe2.!frame3.!frame.!radiobutton",
     "Clone my voice / a recording"
    ],
    [
-    ".!frame.!labelframe2.!frame4.!frame.!radiobutton2",
+    ".!frame.!labelframe2.!frame3.!frame.!radiobutton2",
     "Design a voice"
    ],
    [
-    ".!frame.!labelframe2.!frame4.!frame.!radiobutton3",
+    ".!frame.!labelframe2.!frame3.!frame.!radiobutton3",
     "Let the model choose"
    ],
    [
-    ".!frame.!labelframe2.!frame4.!frame2.!frame.!button",
+    ".!frame.!labelframe2.!frame3.!frame2.!frame.!button",
     "● Record sample (6s)"
    ],
    [
-    ".!frame.!labelframe2.!frame4.!frame2.!frame.!button2",
+    ".!frame.!labelframe2.!frame3.!frame2.!frame.!button2",
     "Load audio file..."
    ],
    [
-    ".!frame.!labelframe2.!frame4.!frame2.!frame.!button3",
+    ".!frame.!labelframe2.!frame3.!frame2.!frame.!button3",
     "Remove selected"
    ],
    [
-    ".!frame.!labelframe2.!frame4.!frame2.!checkbutton",
+    ".!frame.!labelframe2.!frame3.!frame2.!checkbutton",
     "I have the speaker's permission to clone this voice (or it is my own)"
    ],
    [
-    ".!frame.!labelframe2.!frame4.!frame2.!label",
+    ".!frame.!labelframe2.!frame3.!frame2.!label",
     "Some audio may be missing from this recording."
    ],
    [
-    ".!frame.!labelframe2.!frame4.!frame3.!label",
+    ".!frame.!labelframe2.!frame3.!frame3.!label",
     "Gender"
    ],
    [
-    ".!frame.!labelframe2.!frame4.!frame3.!combobox:values",
+    ".!frame.!labelframe2.!frame3.!frame3.!combobox:values",
     "Any"
    ],
    [
-    ".!frame.!labelframe2.!frame4.!frame3.!combobox:values",
+    ".!frame.!labelframe2.!frame3.!frame3.!combobox:values",
     "Male"
    ],
    [
-    ".!frame.!labelframe2.!frame4.!frame3.!combobox:values",
+    ".!frame.!labelframe2.!frame3.!frame3.!combobox:values",
     "Female"
    ],
    [
-    ".!frame.!labelframe2.!frame4.!frame3.!label2",
+    ".!frame.!labelframe2.!frame3.!frame3.!label2",
     "Age"
    ],
    [
-    ".!frame.!labelframe2.!frame4.!frame3.!combobox2:values",
+    ".!frame.!labelframe2.!frame3.!frame3.!combobox2:values",
     "Any"
    ],
    [
-    ".!frame.!labelframe2.!frame4.!frame3.!combobox2:values",
+    ".!frame.!labelframe2.!frame3.!frame3.!combobox2:values",
     "Child"
    ],
    [
-    ".!frame.!labelframe2.!frame4.!frame3.!combobox2:values",
+    ".!frame.!labelframe2.!frame3.!frame3.!combobox2:values",
     "Teenager"
    ],
    [
-    ".!frame.!labelframe2.!frame4.!frame3.!combobox2:values",
+    ".!frame.!labelframe2.!frame3.!frame3.!combobox2:values",
     "Young adult"
    ],
    [
-    ".!frame.!labelframe2.!frame4.!frame3.!combobox2:values",
+    ".!frame.!labelframe2.!frame3.!frame3.!combobox2:values",
     "Middle-aged"
    ],
    [
-    ".!frame.!labelframe2.!frame4.!frame3.!combobox2:values",
+    ".!frame.!labelframe2.!frame3.!frame3.!combobox2:values",
     "Elderly"
    ],
    [
-    ".!frame.!labelframe2.!frame4.!frame3.!label3",
+    ".!frame.!labelframe2.!frame3.!frame3.!label3",
     "Pitch"
    ],
    [
-    ".!frame.!labelframe2.!frame4.!frame3.!combobox3:values",
+    ".!frame.!labelframe2.!frame3.!frame3.!combobox3:values",
     "Any"
    ],
    [
-    ".!frame.!labelframe2.!frame4.!frame3.!combobox3:values",
+    ".!frame.!labelframe2.!frame3.!frame3.!combobox3:values",
     "Very low pitch"
    ],
    [
-    ".!frame.!labelframe2.!frame4.!frame3.!combobox3:values",
+    ".!frame.!labelframe2.!frame3.!frame3.!combobox3:values",
     "Low pitch"
    ],
    [
-    ".!frame.!labelframe2.!frame4.!frame3.!combobox3:values",
+    ".!frame.!labelframe2.!frame3.!frame3.!combobox3:values",
     "Moderate pitch"
    ],
    [
-    ".!frame.!labelframe2.!frame4.!frame3.!combobox3:values",
+    ".!frame.!labelframe2.!frame3.!frame3.!combobox3:values",
     "High pitch"
    ],
    [
-    ".!frame.!labelframe2.!frame4.!frame3.!combobox3:values",
+    ".!frame.!labelframe2.!frame3.!frame3.!combobox3:values",
     "Very high pitch"
    ],
    [
-    ".!frame.!labelframe2.!frame4.!frame3.!label4",
+    ".!frame.!labelframe2.!frame3.!frame3.!label4",
     "Accent (English)"
    ],
    [
-    ".!frame.!labelframe2.!frame4.!frame3.!combobox4:values",
+    ".!frame.!labelframe2.!frame3.!frame3.!combobox4:values",
     "Any"
    ],
    [
-    ".!frame.!labelframe2.!frame4.!frame3.!combobox4:values",
+    ".!frame.!labelframe2.!frame3.!frame3.!combobox4:values",
     "American accent"
    ],
    [
-    ".!frame.!labelframe2.!frame4.!frame3.!combobox4:values",
+    ".!frame.!labelframe2.!frame3.!frame3.!combobox4:values",
     "British accent"
    ],
    [
-    ".!frame.!labelframe2.!frame4.!frame3.!combobox4:values",
+    ".!frame.!labelframe2.!frame3.!frame3.!combobox4:values",
     "Australian accent"
    ],
    [
-    ".!frame.!labelframe2.!frame4.!frame3.!combobox4:values",
+    ".!frame.!labelframe2.!frame3.!frame3.!combobox4:values",
     "Canadian accent"
    ],
    [
-    ".!frame.!labelframe2.!frame4.!frame3.!combobox4:values",
+    ".!frame.!labelframe2.!frame3.!frame3.!combobox4:values",
     "Indian accent"
    ],
    [
-    ".!frame.!labelframe2.!frame4.!frame3.!combobox4:values",
+    ".!frame.!labelframe2.!frame3.!frame3.!combobox4:values",
     "Chinese accent"
    ],
    [
-    ".!frame.!labelframe2.!frame4.!frame3.!combobox4:values",
+    ".!frame.!labelframe2.!frame3.!frame3.!combobox4:values",
     "Korean accent"
    ],
    [
-    ".!frame.!labelframe2.!frame4.!frame3.!combobox4:values",
+    ".!frame.!labelframe2.!frame3.!frame3.!combobox4:values",
     "Japanese accent"
    ],
    [
-    ".!frame.!labelframe2.!frame4.!frame3.!combobox4:values",
+    ".!frame.!labelframe2.!frame3.!frame3.!combobox4:values",
     "Portuguese accent"
    ],
    [
-    ".!frame.!labelframe2.!frame4.!frame3.!combobox4:values",
+    ".!frame.!labelframe2.!frame3.!frame3.!combobox4:values",
     "Russian accent"
    ],
    [
-    ".!frame.!labelframe2.!frame4.!frame3.!checkbutton",
+    ".!frame.!labelframe2.!frame3.!frame3.!checkbutton",
     "Whisper"
    ],
    [
-    ".!frame.!labelframe2.!frame4.!label",
+    ".!frame.!labelframe2.!frame3.!label",
     "OmniVoice picks a natural voice by itself -- no recording needed."
    ],
    [
-    ".!frame.!labelframe2.!frame5.!label",
+    ".!frame.!labelframe2.!frame4.!label",
     "First choice for Persian: Chatterbox Farsi, trained specifically for Persian speech."
    ],
    [
-    ".!frame.!labelframe2.!frame5.!label2",
+    ".!frame.!labelframe2.!frame4.!label2",
     "Non-commercial only; accept the Hugging Face license before downloading. Keep the watermark; public attribution: Powered by OncillaAI Chatterbox Farsi. NVIDIA GPU recommended; CPU support is unverified and Apple MPS quality is lower. External model recommendation; Generate uses the engine selected above."
    ],
    [
-    ".!frame.!labelframe2.!frame5.!button",
+    ".!frame.!labelframe2.!frame4.!button",
     "Model and license"
    ],
    [
@@ -1028,8 +1020,8 @@
    "confirm": [],
    "errors": [
     [
-     "Kokoro has no voice for this text",
-     "Most of this text is in the Arabic script. Kokoro's voices speak US English, UK English, Spanish, French, Hindi, Italian, Japanese, Portuguese and Chinese. Choose “Copy a voice, or design one (slow)” for this language.",
+     "Voice",
+     "These voices cannot read this text. Choose “Copy a voice, or design one (slow)” for this language.",
      null
     ]
    ]
