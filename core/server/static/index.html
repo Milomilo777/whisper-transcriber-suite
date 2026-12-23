@@ -284,6 +284,24 @@
       if (t) { sessionStorage.setItem(TOKEN_KEY, t); } else { sessionStorage.removeItem(TOKEN_KEY); }
     } catch (e) { /* storage disabled: the box still works */ }
   }
+  // Every request with a wrong password counts towards the server's lock-out,
+  // and the lists are polled every 2 s. So a password is sent once it has
+  // stopped changing, and a refused one is not sent again by itself.
+  var tokenTimer = null, refusedToken = "";
+  function tokenHeld() {
+    return tokenTimer !== null || (tokenVal() !== "" && tokenVal() === refusedToken);
+  }
+  function tokenSettled() {
+    clearTimeout(tokenTimer);
+    tokenTimer = null;
+    refusedToken = "";
+    if (!optionsReady) {
+      clearTimeout(optionsRetry);
+      loadOptions();
+    }
+    if (jobsTimer) { refreshJobs(); }
+    if (recentTimer) { refreshRecent(); }
+  }
   function adoptToken() {
     var box = document.getElementById("token");
     var params = null;
@@ -302,11 +320,12 @@
     rememberToken();
     box.addEventListener("input", function () {
       rememberToken();
-      if (!optionsReady) {
-        optionsVersion++;
-        clearTimeout(optionsRetry);
-        optionsRetry = setTimeout(loadOptions, 400);
-      }
+      optionsVersion++;  // an answer to the older password no longer counts
+      clearTimeout(tokenTimer);
+      tokenTimer = setTimeout(tokenSettled, 1500);
+    });
+    box.addEventListener("change", function () {
+      if (tokenTimer !== null) { tokenSettled(); }
     });
   }
 
@@ -466,10 +485,12 @@
   };
   function formatName(f) { return FORMAT_NAMES[f] || f; }
   function loadOptions() {
-    var version = ++optionsVersion;
+    if (tokenHeld()) { optionsRetry = setTimeout(loadOptions, 3000); return; }
+    var version = ++optionsVersion, sent = tokenVal();
     startBtn.disabled = mixedBox.disabled = true;
     fetch("/api/options", { headers: authHeaders() })
       .then(function (r) {
+        if (r.status === 401) { refusedToken = sent; }
         if (!r.ok) { throw new Error("Options unavailable"); }
         return r.json();
       })
@@ -797,7 +818,11 @@
 
   var listVersion = 0, displayedVersion = 0;
   function refreshList(render, notice) {
-    var version = ++listVersion;
+    if (tokenHeld()) {
+      if (tokenTimer === null) { notice.textContent = "Jobs unavailable. " + jobFailure(401); }
+      return;
+    }
+    var version = ++listVersion, sent = tokenVal();
     fetch("/api/jobs", { headers: authHeaders() })
       .then(function (r) {
         if (!r.ok) { throw r; }
@@ -814,6 +839,7 @@
       .catch(function (err) {
         if (version < displayedVersion) { return; }
         displayedVersion = version;
+        if (err.status === 401) { refusedToken = sent; }
         render([]);
         notice.textContent = "Jobs unavailable. " + jobFailure(err.status);
       });

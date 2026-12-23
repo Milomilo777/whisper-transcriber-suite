@@ -913,6 +913,10 @@ Behaviour to know:
   there are never more than 80 living handlers. Connections whose header has
   arrived are never evicted; when no pending connection can be replaced, or
   the allowance is used up, the answer is 503.
+  One exception: a request refused for a wrong or missing password (or, with a
+  password set, a foreign origin) counts as pending again while its body is
+  read, under the same limit of 4 per address; past the limit it is answered
+  without reading the body.
   Once three quarters of the slots are in use, every reply ends its connection
   (`Connection: close`), and an idle keep-alive connection is kept for at most
   15 seconds, so browsers cannot hold the slots between requests.

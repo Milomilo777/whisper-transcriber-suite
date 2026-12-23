@@ -30,6 +30,7 @@ from pathlib import Path
 from typing import Any, Callable
 
 from .keep_awake import keep_awake
+from .native_path import native_path
 
 logger = logging.getLogger(__name__)
 
@@ -305,25 +306,13 @@ _engine_lock = threading.Lock()
 _engines: dict[str, Any] = {}
 
 
-def _espeak_dir(folder: Path) -> Path:
-    """*folder* under a name espeak-ng can open.
-
-    It reads the UTF-8 path with the Windows ANSI code page, and when that fails
-    it ends the whole process. The short (8.3) name has English letters only.
-    """
-    if sys.platform != "win32" or str(folder).isascii():
-        return folder
+def _espeak_opens(path: str) -> bool:
+    """espeak-ng reads the UTF-8 path with the Windows ANSI code page and ends
+    the whole process when that fails. Its own files add up to 60 characters
+    to *path* and must stay under the old 260 limit."""
     import ctypes
 
-    kernel = ctypes.windll.kernel32
-    if kernel.GetACP() == 65001:  # UTF-8: the path is read as it was written
-        return folder
-    buffer = ctypes.create_unicode_buffer(32768)
-    if kernel.GetShortPathNameW(str(folder), buffer, len(buffer)) and buffer.value.isascii():
-        return Path(buffer.value)
-    raise RuntimeError(
-        f"Kokoro cannot use this folder: {folder}. Its path must have English letters only on this drive."
-    )
+    return len(path) < 200 and (path.isascii() or ctypes.windll.kernel32.GetACP() == 65001)
 
 
 def _load(lang_code: str) -> Any:
@@ -350,7 +339,7 @@ def _load(lang_code: str) -> Any:
         eng = _engines.get(key)
         if eng is not None:
             return eng
-        d = _espeak_dir(model_dir())
+        d = native_path(model_dir(), "Kokoro", _espeak_opens)
         english = "lexicon-gb-en.txt" if lang_code == "en-gb" else "lexicon-us-en.txt"
         lexicons = ",".join(
             str(d / name) for name in (english, "lexicon-zh.txt")

@@ -10,13 +10,12 @@ import pytest
 from core import tts_kokoro
 
 
-def _windows(monkeypatch, tmp_path, *, code_page=1252, short="C:\\Users\\D8A7~1\\kokoro"):
-    folder = tmp_path / "کاربر علی" / "kokoro"
-    folder.mkdir(parents=True)
+def _windows(monkeypatch, tmp_path, *, code_page=1252, short="C:\\Users\\D8A7~1\\kokoro", folder=None):
+    folder = folder or tmp_path / "کاربر علی" / "kokoro"
     seen = {}
 
     def short_name(path, buffer, size):
-        assert path == str(folder)
+        assert path.endswith(folder.name)
         buffer.value = short or path
         return len(buffer.value)
 
@@ -51,3 +50,10 @@ def test_a_utf8_code_page_keeps_the_real_path(monkeypatch, tmp_path):
     folder, seen = _windows(monkeypatch, tmp_path, code_page=65001)
     tts_kokoro._load("en-us")
     assert seen["data_dir"] == str(folder / "espeak-ng-data")
+
+
+def test_a_folder_too_long_for_espeak_files_gets_the_short_name(monkeypatch, tmp_path):
+    long = tmp_path / ("a" * 100) / ("b" * 100) / "kokoro"
+    _folder, seen = _windows(monkeypatch, tmp_path, folder=long)
+    tts_kokoro._load("en-us")
+    assert seen["data_dir"].startswith("C:\\Users\\D8A7~1")

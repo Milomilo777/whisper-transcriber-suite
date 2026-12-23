@@ -238,6 +238,23 @@ def watch_skip_reason(path: str) -> str:
     return ""
 
 
+def _listing(folder: str) -> set[tuple[str, int, int]] | None:
+    """``(name, size, mtime_ns)`` of the files in ``folder``; None when it cannot be listed."""
+    found: set[tuple[str, int, int]] = set()
+    try:
+        with os.scandir(folder) as entries:
+            for entry in entries:
+                try:
+                    if entry.is_file():
+                        st = entry.stat()
+                        found.add((entry.name, st.st_size, st.st_mtime_ns))
+                except OSError:
+                    continue
+    except (OSError, ValueError):
+        return None
+    return found
+
+
 def _is_inside(folder: str, path: bytes | str) -> bool:
     """Match moves into the watched directory itself, including via an alias."""
     if isinstance(path, bytes):
@@ -365,11 +382,12 @@ class FolderWatcher:
 
         def _attach() -> Any:
             observer = Observer()
-            observer.schedule(_Handler(), folder, recursive=False)
+            observer.schedule(handler, folder, recursive=False)
             observer.daemon = True
             observer.start()
             return observer
 
+        handler = _Handler()
         with self._lock:
             self.stop()
             stopped = self._stopped = threading.Event()
@@ -379,17 +397,24 @@ class FolderWatcher:
                 self._observer = _attach()
                 logger.info("FolderWatcher started for %s", folder)
         threading.Thread(
-            target=self._follow_folder, args=(_attach, identity, stopped),
+            target=self._follow_folder,
+            args=(_attach, handler._dispatch, identity, stopped),
             name="folder-watcher-check", daemon=True,
         ).start()
 
     def _follow_folder(
-        self, attach: Callable[[], Any], identity: tuple[int, int] | None,
+        self, attach: Callable[[], Any], report: Callable[[str], None], identity: tuple[int, int] | None,
         stopped: threading.Event,
     ) -> None:
         """Re-attach after the folder was away. The observer reports nothing:
-        its reading thread ends (Windows) or keeps watching the removed folder."""
-        while not stopped.wait(_FOLDER_CHECK_SECONDS):
+        its reading thread ends (Windows) or keeps watching the removed folder.
+        Files that are new since the folder was last seen are reported then."""
+        # Every file version ever seen here; None until the folder was listed once.
+        known: set[tuple[str, int, int]] | None = None
+        returned = False
+        wait = 0.0
+        while not stopped.wait(wait):
+            wait = _FOLDER_CHECK_SECONDS
             now = _folder_identity(self.folder)
             with self._lock:
                 if stopped.is_set():
@@ -410,7 +435,19 @@ class FolderWatcher:
                     except Exception:  # noqa: BLE001
                         logger.exception("Watcher on_lost hook raised")
                 continue
-            if obs is not None or now is None:
+            if obs is not None:
+                found = _listing(self.folder)
+                if found is None:
+                    continue
+                if returned and known is not None:
+                    for name, _size, _mtime in sorted(found - known):
+                        if stopped.is_set():
+                            return
+                        report(os.path.join(self.folder, name))
+                returned = False
+                known = found if known is None else known | found
+                continue
+            if now is None:
                 continue
             try:
                 new = attach()
@@ -421,6 +458,8 @@ class FolderWatcher:
                 if not stopped.is_set():
                     self._observer, identity, new = new, now, None
             if new is None:
+                returned = True
+                wait = 0.0  # list it now
                 logger.info("FolderWatcher started again for %s", self.folder)
             else:
                 self._shut_down(new)

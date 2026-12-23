@@ -12,6 +12,7 @@ from __future__ import annotations
 import copy
 import logging
 import os
+import re
 import sys
 import threading
 import tkinter as tk
@@ -36,6 +37,7 @@ from core.config import (
     DEFAULT_CONFIG,
     LoadedConfig,
     gpu_temperature_ceiling,
+    read_number,
     NOISY_AUDIO_PRESET,
     save_config,
     sync_from_disk,
@@ -1471,8 +1473,9 @@ class AdvancedDialog(tk.Toplevel):
             row=6, column=0, sticky="w", padx=8, pady=4)
         temperature_row = ttk.Frame(options)
         temperature_row.grid(row=6, column=1, columnspan=3, sticky="w", padx=8, pady=4)
-        ttk.Spinbox(temperature_row, from_=60, to=90, width=5,
-                    textvariable=self._gpu_temperature_c).pack(side="left")
+        self._gpu_temperature_box = ttk.Spinbox(temperature_row, from_=60, to=90, width=5,
+                                                textvariable=self._gpu_temperature_c)
+        self._gpu_temperature_box.pack(side="left")
         ttk.Label(temperature_row, text=_("°C")).pack(side="left", padx=4)
         storage_row = ttk.Frame(options)
         storage_row.grid(row=7, column=0, columnspan=4, sticky="ew", padx=8, pady=4)
@@ -2998,14 +3001,23 @@ class AdvancedDialog(tk.Toplevel):
             )
         if self._unusable_corrections():
             return
+        typed = self._gpu_temperature_c.get().strip()
+        degrees = read_number(re.sub(r"\s*(\u00b0\s*[Cc]?|\u2103|[Cc])$", "", typed))
+        if degrees is None:
+            from tkinter import messagebox
+            self._gpu_temperature_c.set(str(gpu_temperature_ceiling(self.app.app_config)))
+            self._show(self._gpu_temperature_box)
+            self._gpu_temperature_box.focus_set()
+            messagebox.showwarning(
+                _("Limit GPU temperature"), _("invalid or out of range"), parent=self)
+            return
         cfg = self.app.app_config
         # A failed save puts these values back, so the dialog (left open)
         # and a retry see exactly what they saw before this click.
         before = copy.deepcopy(dict(cfg))
         cfg["vad_enabled"] = bool(self._vad_enabled.get())
         cfg["gpu_temperature_limit_enabled"] = bool(self._gpu_temperature_enabled.get())
-        cfg["gpu_temperature_limit_c"] = gpu_temperature_ceiling(
-            {"gpu_temperature_limit_c": self._gpu_temperature_c.get()})
+        cfg["gpu_temperature_limit_c"] = gpu_temperature_ceiling({"gpu_temperature_limit_c": degrees})
         cfg["vad_min_silence_ms"] = int(self._vad_min_silence.get())
         cfg["vad_threshold"] = round(float(self._vad_threshold.get()), 2)
         cfg["vad_speech_pad_ms"] = int(self._vad_speech_pad.get())

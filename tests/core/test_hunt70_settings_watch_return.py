@@ -59,3 +59,32 @@ def test_folder_that_returns_is_watched_again(tmp_path, monkeypatch, at_start):
     (folder / "after-stop.mp3").write_bytes(b"x")
     time.sleep(0.5)
     assert not got
+
+
+def test_files_recorded_while_the_folder_was_away_are_reported(tmp_path, monkeypatch):
+    monkeypatch.setattr(w, "_FOLDER_CHECK_SECONDS", 0.1)
+    folder, away = tmp_path / "in", tmp_path / "away"
+    folder.mkdir()
+    (folder / "old.mp3").write_bytes(b"old")
+    got: list[str] = []
+    lost: list[int] = []
+    watcher = w.FolderWatcher(str(folder), got.append, on_lost=lambda: lost.append(1))
+    watcher.start()
+    try:
+        time.sleep(0.5)
+        (folder / "seen.mp3").write_bytes(b"seen")
+        (folder / "again.mp3").write_bytes(b"one")
+        assert _wait(lambda: len(got) >= 2)
+        time.sleep(0.5)
+        os.rename(folder, away)  # the stick is pulled
+        assert _wait(lambda: bool(lost))
+        got.clear()
+        (away / "new.mp3").write_bytes(b"new")
+        (away / "again.mp3").write_bytes(b"a second take")
+        (away / "notes.txt").write_bytes(b"no media")
+        os.rename(away, folder)  # and comes back
+        assert _wait(lambda: len(got) >= 2)
+        time.sleep(0.5)
+        assert sorted(os.path.basename(p) for p in got) == ["again.mp3", "new.mp3"]
+    finally:
+        watcher.stop()
