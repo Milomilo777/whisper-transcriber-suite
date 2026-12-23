@@ -69,6 +69,7 @@ from app.services.integrations_service import IntegrationsService
 from app.services.transcription_service import (
     HEADLESS_LOAD_CAP_S,
     TranscriptionService,
+    drop_download_request,
     failure_reason,
     keep_unused_resume,
     output_formats_for,
@@ -7463,6 +7464,8 @@ class App(tk.Tk):
 
     def remove_download(self, task: VideoDownloadTask) -> None:
         task.model_continuation = None
+        # The person's decision: the next launch must not bring this row back.
+        drop_download_request(self, getattr(task, "history_id", 0))
         if task in self.download_queue:
             self.download_queue.remove(task)
         App._star_queue_end(self)
@@ -8102,9 +8105,12 @@ class App(tk.Tk):
     def clear_completed_downloads(self) -> None:
         """Download-tab counterpart to clear_completed() above -- the
         Queue tab has always had this; the Download tab didn't."""
-        self.download_queue[:] = [
-            t for t in self.download_queue if t.status not in ("finished", "cancelled", "error")
-        ]
+        ended = ("finished", "cancelled", "error")
+        for t in self.download_queue:
+            if t.status in ended:
+                t.model_continuation = None
+                drop_download_request(self, getattr(t, "history_id", 0))
+        self.download_queue[:] = [t for t in self.download_queue if t.status not in ended]
         self.refresh_download_queue()
 
     # Web / LAN access server -------------------------------------------------

@@ -303,7 +303,7 @@ def prepare_smaller_model_retry_task(
     return new_task
 
 
-def _retire_download_request(app: Any, download_id: int) -> None:
+def drop_download_request(app: Any, download_id: int) -> None:
     db = getattr(app, "history", None)
     if download_id and db is not None and hasattr(db, "set_transcript_pending"):
         try:
@@ -3892,7 +3892,7 @@ class TranscriptionService:
         if (dl is None and newly_finished and getattr(task, "download_id", 0)
                 and any(p and os.path.isfile(str(p)) for p in getattr(task, "output_paths", None) or [])):
             # The row is gone from the list, but the next launch would offer its request again.
-            _retire_download_request(app, task.download_id)
+            drop_download_request(app, task.download_id)
         # Only restore a row still showing "transcribing" — never clobber a
         # download the user cancelled/removed while it was transcribing.
         if dl is not None and getattr(dl, "status", None) == "transcribing":
@@ -3920,7 +3920,7 @@ class TranscriptionService:
             else:
                 if newly_finished and getattr(dl, "transcript_paths", None):
                     dl.transcript_error = ""
-                    _retire_download_request(app, getattr(dl, "history_id", 0))
+                    drop_download_request(app, getattr(dl, "history_id", 0))
                 else:
                     dl.transcript_error = "cancelled" if terminal_status == "cancelled" else "error"
                 dl.status = "finished"
