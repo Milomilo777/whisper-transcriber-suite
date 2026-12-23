@@ -1943,6 +1943,8 @@ def _prepare_task_input(task: TranscriptionTask, stack: ExitStack) -> bool:
             delay = media_audio.audio_delay(task.file_path)
             if delay is None:
                 logger.warning("The start time of the audio track is unknown; assuming it starts with the media")
+            elif delay > _speech_collect.SILENCE_MAX:
+                logger.warning("The audio starts after %.0f hours; its times count from the first sound", delay / 3600)
             elif delay >= media_audio.AUDIO_DELAY_MIN:
                 task._audio_delay = delay
         if not task._audio_delay:
@@ -1952,18 +1954,17 @@ def _prepare_task_input(task: TranscriptionTask, stack: ExitStack) -> bool:
         ordinal = 0
     _clue_phase(task, "worker.prepare")
     try:
-        try:
-            path = media_audio.prepare_audio_track(
-                task.file_path, ordinal, _checkpoint.scratch_dir(), lambda: task.cancelled,
-            )
-        except media_audio.AudioPreparationError as exc:
-            # The decoder reads past damaged packets of an ordinary file too.
-            logger.warning("Damaged audio; preparing it without the bad packets: %s", exc)
-            path = media_audio.prepare_audio_track(
-                task.file_path, ordinal, _checkpoint.scratch_dir(), lambda: task.cancelled, tolerant=True,
-            )
+        path = media_audio.prepare_audio_track(
+            task.file_path, ordinal, _checkpoint.scratch_dir(), lambda: task.cancelled,
+        )
     except media_audio.AudioPreparationCancelled:
         return False
+    except OSError as error:
+        if getattr(task, "audio_track", None) is not None:
+            raise  # the file itself would give another track
+        # No room for the silence: the decoder puts it in while it reads the file.
+        logger.warning("Could not prepare the late audio track; reading the file itself: %s", error)
+        return ready()
     task._telemetry_input_origin = "slice"  # the chosen audio track, extracted to a temporary file
     task._prepared_audio = str(path)
     stack.callback(setattr, task, "_prepared_audio", None)
@@ -5021,6 +5022,15 @@ def _transcribe_via_alt_backend(
     _note_input_origin(task, _audio_input(task), audio_path, "vocals")
 
     duration = _prepare_transcription_audio(audio_path, log_cb)
+    # What a paid engine may plan for: the decoded copy, or the slice of an open range, can
+    # hold more than the file announced (the backend sends only a small rest unasked).
+    announced = 0.0
+    readable = media_audio.cut_source(audio_path)
+    if readable != audio_path:
+        # The engines read their pieces with FFmpeg, which leaves out parts of this file.
+        _report_damage(audio_path, log_cb)
+        audio_path, announced = readable, duration
+        duration = _pcm_duration(readable) or duration
     if duration > 0:
         task._input_duration = duration
     start = time.time()
@@ -5040,9 +5050,8 @@ def _transcribe_via_alt_backend(
     _clip_end_v = getattr(task, "clip_end", None)
     clip_end_s = float(_clip_end_v) if _clip_end_v else 0.0
     is_clipped = clip_start_s > 0.0 or clip_end_s > 0.0
-    # What a paid engine may plan for: the slice of an open range can hold more
-    # than the file announced (the backend sends only a small rest unasked).
-    announced = duration - clip_start_s if is_clipped and not clip_end_s else 0.0
+    if is_clipped:
+        announced = 0.0 if clip_end_s else (announced or duration) - clip_start_s
     transcribe_path = audio_path
     slice_to_clean: str | None = None
     if is_clipped:
@@ -5456,12 +5465,16 @@ def _slice_audio_from(
     # A retry can run while its previous decoder still owns the old slice.
     slice_path = out_dir / f"{sha}.{os.getpid()}-{next(_SLICE_SEQUENCE)}.slice.wav"
 
+    try:
+        source = media_audio.cut_source(source_path)
+    except OSError as e:
+        raise RuntimeError(f"Could not prepare the audio for slicing: {e}") from e
     ffmpeg = bundled_binary("ffmpeg")
     cmd = [
         ffmpeg,
         "-loglevel", "error",
         "-ss", f"{float(start_seconds):.3f}",
-        "-i", media_audio.cut_source(source_path),
+        "-i", source,
         "-map", "0:a:0",
     ]
     if end_seconds is not None and float(end_seconds) > float(start_seconds):

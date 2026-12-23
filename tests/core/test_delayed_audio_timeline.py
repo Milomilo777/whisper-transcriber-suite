@@ -1,6 +1,7 @@
 """Audio that starts later than the picture keeps the picture's clock."""
 from __future__ import annotations
 
+from contextlib import ExitStack
 import json
 import os
 from pathlib import Path
@@ -30,7 +31,9 @@ def _video(target: Path, delay: float) -> Path:
         [_FFMPEG, "-nostdin", "-v", "error", "-y",
          "-f", "lavfi", "-i", "color=size=64x64:rate=10:duration=8",
          "-itsoffset", str(delay), "-f", "lavfi", "-i", "sine=frequency=440:duration=2",
-         "-map", "0:v", "-map", "1:a", "-c:v", "mpeg4", "-c:a", "aac", str(target)],
+         "-map", "0:v", "-map", "1:a",
+         *(["-r", "25", "-c:v", "mpeg2video", "-c:a", "mp2"] if target.suffix == ".mpg"
+           else ["-c:v", "mpeg4", "-c:a", "aac"]), str(target)],
         check=True, capture_output=True,
     )
     return target
@@ -59,13 +62,61 @@ def test_an_unreadable_file_has_no_known_delay(tmp_path):
 
 
 @needs_ffmpeg
-@pytest.mark.parametrize("suffix", [".mkv", ".mp4"])
-def test_a_time_range_and_its_speakers_start_with_the_silence(tmp_path, suffix):
+@pytest.mark.parametrize("suffix", [".mkv", ".mp4", ".ts", ".mpg"])
+def test_a_time_range_and_its_speakers_start_with_the_silence(tmp_path, monkeypatch, suffix):
+    monkeypatch.setattr(cp, "scratch_dir", lambda: tmp_path)
     source = str(_video(tmp_path / f"late{suffix}", 3))
-    cut = tr._slice_audio_from(source, 1.0, tmp_path, end_seconds=4.5)
-    assert _onset(_samples(cut)) == pytest.approx(2, abs=0.06)
-    voices, _rate = diarization._prepare_audio_16k_mono(source, clip=(1.0, 4.5))
-    assert _onset(voices) == pytest.approx(2, abs=0.06)
+    try:
+        cut = tr._slice_audio_from(source, 1.0, tmp_path, end_seconds=4.5)
+        assert _onset(_samples(cut)) == pytest.approx(2, abs=0.06)
+        voices, _rate = diarization._prepare_audio_16k_mono(source, clip=(1.0, 4.5))
+        assert _onset(voices) == pytest.approx(2, abs=0.06)
+    finally:
+        media_audio.drop_decoded_copies()
+
+
+@needs_ffmpeg
+@pytest.mark.parametrize("suffix", [".mkv", ".mp4", ".ts", ".mpg"])
+def test_the_prepared_copy_starts_with_the_silence(tmp_path, suffix):
+    copy = media_audio.prepare_audio_track(
+        str(_video(tmp_path / f"late{suffix}", 5)), 0, tmp_path, lambda: False)
+    assert _onset(_samples(str(copy))) == pytest.approx(5, abs=0.06)
+
+
+@needs_ffmpeg
+def test_no_room_for_the_silence_does_not_stop_the_job(tmp_path, monkeypatch):
+    """The decoder can still put the silence in front while it reads the file itself."""
+    monkeypatch.setattr(cp, "scratch_dir", lambda: tmp_path / "scratch")
+    new_copy = media_audio._new_copy
+    monkeypatch.setattr(media_audio, "_new_copy", lambda folder: (new_copy(folder)[0], 65536 + 100_000))
+    source = str(_video(tmp_path / "late.mkv", 5))
+    for track, refused in ((None, False), (0, True)):
+        task = tr.TranscriptionTask(source)
+        task.audio_track = track
+        with ExitStack() as media:
+            if refused:  # the file itself would give the default track, not the chosen one
+                with pytest.raises(OSError, match="Not enough free space"):
+                    tr._prepare_task_input(task, media)
+                continue
+            assert tr._prepare_task_input(task, media)
+            assert tr._audio_input(task) == source and task._audio_delay == pytest.approx(5, abs=0.06)
+        assert not list((tmp_path / "scratch").iterdir())
+    from core import speech_collect
+    assert _onset(speech_collect.decode_audio(source)) == pytest.approx(5, abs=0.06)
+
+
+@needs_ffmpeg
+def test_a_broken_clock_does_not_fill_the_disk(tmp_path, monkeypatch):
+    """A track that says it starts after days is read from its first sound."""
+    from core import speech_collect
+
+    monkeypatch.setattr(speech_collect, "SILENCE_MAX", 4.0)
+    source = str(_video(tmp_path / "late.mkv", 5))
+    task = tr.TranscriptionTask(source)
+    with ExitStack() as media:
+        assert tr._prepare_task_input(task, media)
+        assert tr._audio_input(task) == source and not task._audio_delay
+    assert _onset(speech_collect.decode_audio(source)) < 0.1
 
 
 @needs_ffmpeg
@@ -120,13 +171,11 @@ def test_the_decoder_and_speakers_read_the_picture_clock(endpoint_case, monkeypa
     assert not list(tmp_path.rglob("audio-copy-*.wav"))
 
 
-def _prepared(monkeypatch, tmp_path, *, fail_strict=False):
+def _prepared(monkeypatch, tmp_path):
     calls = []
 
-    def prepare(source, ordinal, folder, cancelled, *, tolerant=False):
-        calls.append((ordinal, tolerant))
-        if fail_strict and not tolerant:
-            raise media_audio.AudioPreparationError("damaged packet")
+    def prepare(source, ordinal, folder, cancelled):
+        calls.append(ordinal)
         copy = tmp_path / f"copy{len(calls)}.wav"
         with wave.open(str(copy), "wb") as audio:
             audio.setparams((1, 2, 16000, 0, "NONE", "not compressed"))
@@ -137,24 +186,31 @@ def _prepared(monkeypatch, tmp_path, *, fail_strict=False):
     return calls
 
 
-def test_a_damaged_delayed_file_is_still_transcribed(endpoint_case, monkeypatch, tmp_path):
-    calls = _prepared(monkeypatch, tmp_path, fail_strict=True)
-    monkeypatch.setattr(media_audio, "audio_delay", lambda path: 10.0)
-    install_model(monkeypatch, [Segment(10.0, 11.0)], duration=14.0)
-    task = output_task(endpoint_case)
-    tr.transcribe(task)
-    assert calls == [(0, False), (0, True)] and task.output_paths
+@needs_ffmpeg
+def test_a_damaged_delayed_file_is_still_prepared(tmp_path):
+    source = _video(tmp_path / "late.mkv", 3)
+    data = bytearray(source.read_bytes())
+    where = len(data) * 3 // 5
+    data[where:where + 200] = b"\xff" * 200
+    source.write_bytes(data)
+    copy = media_audio.prepare_audio_track(str(source), 0, tmp_path, lambda: False)
+    assert _onset(_samples(str(copy))) == pytest.approx(3, abs=0.06)
+    assert len(_samples(str(copy))) / 16000 > 4
 
 
-@pytest.mark.parametrize("saved_delay", [None, 10.0])
-def test_a_resume_puts_older_progress_on_the_picture_clock(endpoint_case, monkeypatch, tmp_path, saved_delay):
-    """Progress saved before this rule counted from the first sound."""
+@pytest.mark.parametrize("saved_delay, extra", [(None, 0.0), (None, 2.02), (10.0, 0.0), (10.0, 2.02)])
+def test_a_resume_puts_older_progress_on_the_picture_clock(
+        endpoint_case, monkeypatch, tmp_path, saved_delay, extra):
+    """Progress saved before this rule counted from the first sound.
+
+    Its end plus the delay can be a little after the end of the prepared copy (14 s here).
+    """
     _prepared(monkeypatch, tmp_path)
     monkeypatch.setattr(media_audio, "audio_delay", lambda path: 10.0)
     shift = 0.0 if saved_delay is None else 10.0
     task = output_task(endpoint_case)
     task._audio_delay = saved_delay or 0.0
-    task._audio_end = 2.0 + shift
+    task._audio_end = 2.0 + extra + shift
     tr._write_periodic_checkpoint(
         task, [{"start": shift, "end": 1.0 + shift, "text": "first words",
                 "words": [{"start": shift, "end": 1.0 + shift, "word": "first", "probability": 1.0}]}],
@@ -175,4 +231,4 @@ def test_a_resumed_run_does_not_need_the_probe_again(endpoint_case, monkeypatch,
                                   transcription_completed=True)
     monkeypatch.setattr(media_audio, "audio_delay", lambda path: None)
     assert tr.resume_transcription(output_task(endpoint_case))
-    assert calls == [(0, False)]
+    assert calls == [0]

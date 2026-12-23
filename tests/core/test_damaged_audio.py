@@ -15,7 +15,7 @@ from core import media_audio, speech_collect, transcriber  # noqa: E402
 from core.task import TranscriptionTask  # noqa: E402
 from tests.core.test_delayed_audio_timeline import needs_ffmpeg  # noqa: E402
 
-CODECS = {".mp3": "mp3", ".m4a": "aac", ".aac": "aac", ".mp2": "mp2", ".ac3": "ac3", ".mkv": "aac", ".ts": "aac"}
+CODECS = {".webm": "libopus", ".ogg": "libopus", ".flac": "flac", ".mp3": "mp3", ".m4a": "aac", ".aac": "aac", ".mp2": "mp2", ".ac3": "ac3", ".mkv": "aac", ".ts": "aac"}
 
 
 def encode(path: Path, seconds: float, tones, *, rate=48000, gap=(0.0, 0.0), options=None) -> str:

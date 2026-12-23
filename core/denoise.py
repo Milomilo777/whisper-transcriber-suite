@@ -71,6 +71,7 @@ from typing import Callable
 from ._liveness_tick import liveness_tick
 from ._proc import new_session_kwargs
 from .config import user_cache_dir
+from .media_audio import cut_source
 from .storage import cache_root, ensure_directory
 from .paths import audio_cache_key, audio_input_guard, bundled_binary, remove_idle_audio, retain_audio, truncated_wave
 
@@ -469,13 +470,22 @@ def _cache_budget_mb() -> int:
         return _DEFAULT_CACHE_BUDGET_MB
 
 
+#: Raise it when the same source and level give other samples: older renders are then left
+#: to :func:`prune_cache`. 2: gaps and restarted clocks of the source are kept.
+_RENDER_VERSION = 2
+
+
+def _render_key(audio_path: str, level: str) -> str:
+    return audio_cache_key(audio_path, f"{level}-{_RENDER_VERSION}")
+
+
 def _cache_key(audio_path: str, level: str) -> str:
-    return audio_cache_key(audio_path, level) or uuid.uuid4().hex
+    return _render_key(audio_path, level) or uuid.uuid4().hex
 
 
 def _cached_path(audio_path: str, level: str, *, key: str | None = None) -> Path:
     if key is None:
-        key = audio_cache_key(audio_path, level)
+        key = _render_key(audio_path, level)
     return cache_dir() / f"{key or uuid.uuid4().hex}_denoised.wav"
 
 
@@ -864,7 +874,8 @@ def _denoise_audio_inner(
                 log(f"Denoise cache hit ({requested}) -> {hit}")
             return str(hit)
 
-    before = analyze(audio_path, duration_s=duration_s, log=log)
+    source = cut_source(audio_path)
+    before = analyze(source, duration_s=duration_s, log=log)
     if before is None:
         return audio_path
 
@@ -877,11 +888,11 @@ def _denoise_audio_inner(
             log("Denoise: audio is already clean enough; leaving it untouched.")
         return audio_path
 
-    key = audio_cache_key(audio_path, effective) if cache else ""
+    key = _render_key(audio_path, effective) if cache else ""
     if cache:
         target = _cached_path(audio_path, effective, key=key)
         if _cache_hit(target):
-            if not key or key != audio_cache_key(audio_path, effective):
+            if not key or key != _render_key(audio_path, effective):
                 return audio_path
             check_input()
             if log:
@@ -911,7 +922,7 @@ def _denoise_audio_inner(
         f".{os.getpid()}-{threading.get_ident()}.part"
     )
     try:
-        if (not _apply_chain(audio_path, str(staging), chain, duration_s=duration_s, log=log)
+        if (not _apply_chain(source, str(staging), chain, duration_s=duration_s, log=log)
                 or truncated_wave(staging)):
             if log:
                 log("Denoise: ffmpeg could not process this audio; "
@@ -940,7 +951,7 @@ def _denoise_audio_inner(
                 log(f"Denoise reverted — {reason}. Using the original audio.")
             return audio_path
 
-        if key and key != audio_cache_key(audio_path, effective):
+        if key and key != _render_key(audio_path, effective):
             logger.warning("Source changed while removing noise. Discarding the render.")
             return audio_path
         check_input()
@@ -948,7 +959,7 @@ def _denoise_audio_inner(
             from core import _checkpoint
             with open(str(staging), "r+b") as f:
                 _checkpoint._flush_to_disk(f)
-            if key and key != audio_cache_key(audio_path, effective):
+            if key and key != _render_key(audio_path, effective):
                 logger.warning("Source changed while removing noise. Discarding the render.")
                 return audio_path
             check_input()
@@ -956,7 +967,7 @@ def _denoise_audio_inner(
                 os.replace(str(staging), str(target))
             except PermissionError:
                 # A concurrent reader may already hold the winning render.
-                if key and _cache_hit(target) and key == audio_cache_key(audio_path, effective):
+                if key and _cache_hit(target) and key == _render_key(audio_path, effective):
                     check_input()
                     return str(target)
                 from .verified_download import replace_with_retry
