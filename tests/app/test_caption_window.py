@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import tkinter as tk
+import time
 import types
 from tkinter import ttk
 
@@ -180,10 +181,12 @@ def test_on_a_mac_a_click_gives_the_keyboard_back_to_the_main_window(app, monkey
     assert app.forced == []
     captions._release(None)
     captions._give_back()
+    time.sleep(0.02)  # it waits a millisecond
     pump(app.root)
     assert len(app.forced) == 1 and app.forced[0] is not captions.canvas
     active[0] = None  # another program is in front: it stays there
     captions._give_back()
+    time.sleep(0.02)  # it waits a millisecond
     pump(app.root)
     assert len(app.forced) == 1
 

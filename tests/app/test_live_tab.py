@@ -1650,7 +1650,7 @@ def test_a_double_click_does_not_press_both_buttons(built, monkeypatch):
     live_tab._set_running(built, True)
     built.live_stop_btn.invoke()  # the second click of a double-click on Start listening
     assert stopped == []
-    built._live_swapped_at -= live_tab._SWAP_GUARD_S
+    built._live_swapped_at -= live_tab._SWAP_GUARD_S + 0.1
     built.live_stop_btn.invoke()
     assert stopped == [True]
 
