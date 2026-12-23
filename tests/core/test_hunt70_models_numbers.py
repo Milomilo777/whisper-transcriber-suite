@@ -29,3 +29,14 @@ def test_old_reading_is_not_reused():
     """A recording made with the zeros dropped must not come back as finished."""
     assert not ava.VERSION.endswith("frontend1")
     assert tts_job.split_for_engine("tinyava", "007") == ["صفر صفر هفت"]
+
+
+@pytest.mark.parametrize(("source", "spoken"), [
+    ("It was -5 today, low: \u22127.5", "It was minus five today, low: minus seven point five"),
+    ("At -12% (-3)", "At minus twelve percent (minus three)"),
+    ("5-10 pages, - 4 items, F-16", "five-ten pages, - four items, F-sixteen"),
+    ("دما −۵ درجه", "دما منفی پنج درجه"),
+])
+def test_minus_sign_is_spoken(source, spoken):
+    """The voice has no sound for "-", so a negative number read as positive."""
+    assert ava.numbers(source) == spoken

@@ -225,6 +225,10 @@ _NUMERIC = re.compile(
 )
 
 
+# A sign, not a range ("5-10"), a list dash ("- 4") or a name ("F-16"). The voice has no sound for "-".
+_MINUS = re.compile(r"(?<![^\s(\[{\u00ab\"\u201c=:])[-\u2212](?=[0-9])")
+
+
 EN_ONES = ("zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen "
            "sixteen seventeen eighteen nineteen").split()
 EN_TENS = "_ _ twenty thirty forty fifty sixty seventy eighty ninety".split()
@@ -274,7 +278,7 @@ def numbers(text: str) -> str:
         right = " " if m.end() < len(m.string) and m.string[m.end()].isalpha() else ""
         return left + phrase + right
 
-    return _NUMERIC.sub(speak, text.translate(DIGITS))
+    return _NUMERIC.sub(speak, _MINUS.sub("منفی ", text.translate(DIGITS)))
 
 
 def _english_numbers(text: str) -> str:
@@ -301,7 +305,7 @@ def _english_numbers(text: str) -> str:
         right = " " if m.end() < len(m.string) and m.string[m.end()].isalpha() else ""
         return left + phrase + right
 
-    return _NUMERIC.sub(speak, text)
+    return _NUMERIC.sub(speak, _MINUS.sub("minus ", text))
 
 
 # Adapted from tiny-ava (https://github.com/mallahyari/tiny-ava) — punctuation and language spans
