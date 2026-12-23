@@ -30,7 +30,7 @@ from urllib.parse import urlsplit
 from app import rtl_shaping
 from app.i18n import N_, _, ngettext, pgettext, plain, translate
 from app.dpi import place_over, px
-from app.theme import tokens
+from app.theme import fonts, tokens
 from app.widgets.disclosure import Disclosure
 from app.widgets.reading_text import copy_the_text
 from core import distribution, offline, updates, yt_dlp_update
@@ -323,7 +323,7 @@ class NetworkLogWindow(tk.Toplevel):
         self._copy_text = ""
         page = ttk.Frame(self, padding=16)
         page.pack(fill="both", expand=True)
-        self.answer = ttk.Label(page, font=("TkDefaultFont", 11, "bold"), wraplength=px(560), justify="left")
+        self.answer = ttk.Label(page, font=fonts.font(page, "strong"), wraplength=px(560), justify="left")
         self.answer.pack(anchor="w")
         self.uses = ttk.Label(page, wraplength=px(560), justify="left")
         self.uses.pack(anchor="w", pady=(12, 0))

@@ -16,7 +16,7 @@ from typing import Any
 from app.dpi import place_over
 from app.i18n import N_, _, pgettext, translate
 from app.offline_text import shown_error
-from app.theme import tokens
+from app.theme import fonts, tokens
 from app.widgets.platform import pack_dialog_buttons
 from core import distribution, problem_report as pr
 from core._threads import safe_thread
@@ -45,7 +45,7 @@ def open_problem_report(parent: tk.Misc, config: dict[str, Any], github_url: str
     body.columnconfigure(0, weight=1)
     body.rowconfigure(2, weight=1)
 
-    ttk.Label(body, text=_("What went wrong?"), font=("TkDefaultFont", 11, "bold")).grid(
+    ttk.Label(body, text=_("What went wrong?"), font=fonts.font(body, "strong")).grid(
         row=0, column=0, sticky="w")
     ttk.Label(
         body, wraplength=460, justify="left",

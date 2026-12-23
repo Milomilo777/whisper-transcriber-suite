@@ -19,7 +19,7 @@ from app.dpi import place_over, px
 from app import i18n
 from app.i18n import N_, _, pgettext, translate
 from app.model_text import localize_model_label, localize_size_text
-from app.theme import tokens
+from app.theme import fonts, tokens
 from core import hardware as _hw
 from core import distribution, offline
 from core.accuracy import BALANCED_MODEL
@@ -187,7 +187,7 @@ class ModelAdvisorDialog(tk.Toplevel):
             card.pack(fill="x", pady=(0, 8))
             ttk.Label(
                 card, text=localize_model_label(cfg, pick.slug, labels[pick.slug]),
-                font=("TkDefaultFont", 10, "bold"),
+                font=fonts.font(card, "strong"),
             ).pack(anchor="w")
             if english:  # core.hardware words its reasons in English only
                 ttk.Label(card, text=pick.reason, wraplength=px(500), justify="left").pack(

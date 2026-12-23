@@ -23,6 +23,7 @@ from typing import Callable
 from app.dpi import place_over, px
 from app import rtl_layout
 from app.i18n import N_, _, translate
+from app.theme import fonts
 from app.widgets.wrap_row import WrapRow, flow_rows
 
 _WRAP_MIN = 220
@@ -255,7 +256,7 @@ def show_whats_new(
     if headline:
         ttk.Label(
             frame, text=headline, wraplength=px(_WINDOW_WRAP), justify="left",
-            font=("TkDefaultFont", 10, "bold"),
+            font=fonts.font(frame, "strong"),
         ).pack(anchor="w")
     for line in highlights:
         ttk.Label(

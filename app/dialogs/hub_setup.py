@@ -45,7 +45,7 @@ from tkinter import filedialog, messagebox, ttk
 from typing import Callable, Optional
 
 from app.i18n import _
-from app.theme import tokens
+from app.theme import fonts, tokens
 from app.widgets.platform import pack_dialog_buttons
 from core import hub as _hub
 from core.config import save_config
@@ -164,7 +164,7 @@ class HubSetupDialog(tk.Toplevel):
         ttk.Label(
             body,
             text=_("Choose where Whisper Transcriber Suite should store its model files."),
-            font=("TkDefaultFont", 10, "bold"),
+            font=fonts.font(body, "strong"),
         ).pack(anchor="w", pady=(0, 4))
         ttk.Label(
             body,

@@ -1534,7 +1534,7 @@ def _open_exit_wait_dialog(app: tk.Misc) -> tk.Toplevel | None:
         body = ttk.Frame(dlg, padding=20)
         body.pack(fill="both", expand=True)
         ttk.Label(body, text=_("Finishing exports before closing…"),
-                  font=("TkDefaultFont", 11, "bold")).pack(anchor="w")
+                  font=fonts.font(body, "strong")).pack(anchor="w")
         ttk.Label(
             body, justify="left", wraplength=360,
             text=_("Your transcripts are saved. The other files next to them are being "
@@ -3109,7 +3109,7 @@ class App(tk.Tk):
         ttk.Label(
             header,
             text=f"Whisper Transcriber Suite — v{_app_ver}",
-            font=("TkDefaultFont", 13, "bold"),
+            font=fonts.font(header, "title"),
         ).pack(anchor="w")
         ttk.Label(
             header,
@@ -3145,7 +3145,7 @@ class App(tk.Tk):
         body_frame.pack(fill="both", expand=True)
         text = tk.Text(
             body_frame, wrap="word", borderwidth=0, highlightthickness=0,
-            font=("TkDefaultFont", 9), padx=4, pady=4,
+            font=fonts.font(body_frame, "caption"), padx=4, pady=4,
         )
         copy_the_text(text)
         scroll = ttk.Scrollbar(body_frame, orient="vertical", command=text.yview)
@@ -3154,11 +3154,11 @@ class App(tk.Tk):
         scroll.pack(side="right", fill="y")
 
         text.tag_configure(
-            "section", font=("TkDefaultFont", 10, "bold"),
+            "section", font=fonts.font(text, "strong"),
             spacing1=8, spacing3=2,
         )
         text.tag_configure(
-            "subsection", font=("TkDefaultFont", 9, "bold"),
+            "subsection", font=fonts.font(text, "strong"),
             lmargin1=14, lmargin2=14, spacing1=4,
         )
         text.tag_configure(

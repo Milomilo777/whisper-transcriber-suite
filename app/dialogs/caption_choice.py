@@ -12,7 +12,7 @@ from tkinter import ttk
 
 from app.dpi import place_over, px
 from app.i18n import _
-from app.theme import tokens
+from app.theme import fonts, tokens
 from app.widgets.platform import pack_dialog_buttons
 
 CHOICE_ASK = "ask"
@@ -49,7 +49,7 @@ def ask_caption_choice(master: "tk.Misc", *, kind: str, language: str) -> tuple[
     body.pack(fill="both", expand=True)
     ttk.Label(
         body, text=_("Use the subtitles (ready in seconds) or transcribe the video (takes minutes)?"),
-        font=("TkDefaultFont", 10, "bold"),
+        font=fonts.font(body, "strong"),
     ).pack(anchor="w")
     if kind == "manual":
         note = _("This video has {language} subtitles made by the uploader. Using them gives "
