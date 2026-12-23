@@ -65,9 +65,9 @@
   .recent-row .src { flex: 1 1 auto; min-width: 0; }
   .recent-row .st { flex: 0 0 auto; color: #9ad; min-width: 70px; }
   .recent-row .minibar { flex: 0 0 auto; }
-  .seg { margin: 0 0 8px; }
+  .seg { margin: 0 0 8px; text-align: start; }
   .seg .t { color: #6a9; font-size: .75rem; }
-  .seg .spk { color: #d9a; font-weight: 600; margin-right: 6px; }
+  .seg .spk { color: #d9a; font-weight: 600; }
   .hidden { display: none; }
   .tokbox { margin: 0 0 16px; }
   .help {
@@ -991,7 +991,8 @@
         if (version !== resultVersion || !data) { return; }
         if (format === "txt") {
           lastTranscriptSegs = [{text: data}];
-          transcriptEl.innerHTML = '<div style="white-space:pre-wrap">' + escapeHtml(data) + "</div>";
+          // Each line in its own direction: Persian, Arabic and Hebrew read right to left.
+          transcriptEl.innerHTML = '<div style="white-space:pre-wrap;unicode-bidi:plaintext">' + escapeHtml(data) + "</div>";
           transcriptBox.classList.remove("hidden");
         } else { renderTranscript(data); }
       })
@@ -1012,9 +1013,10 @@
     if (!segs.length) { return; }
     lastTranscriptSegs = segs;
     var parts = segs.map(function (seg) {
-      var t = '<span class="t">[' + fmtTime(seg.start) + "]</span> ";
-      var spk = seg.speaker ? '<span class="spk">' + escapeHtml(String(seg.speaker)) + "</span>" : "";
-      return '<p class="seg">' + t + spk + escapeHtml(String(seg.text || "").trim()) + "</p>";
+      // dir="auto" skips <bdi>, so the words alone decide the line's direction.
+      var t = '<bdi class="t">[' + fmtTime(seg.start) + "]</bdi> ";
+      var spk = seg.speaker ? '<bdi class="spk">' + escapeHtml(String(seg.speaker)) + "</bdi> " : "";
+      return '<p class="seg" dir="auto">' + t + spk + escapeHtml(String(seg.text || "").trim()) + "</p>";
     });
     transcriptEl.innerHTML = parts.join("");
     transcriptBox.classList.remove("hidden");
