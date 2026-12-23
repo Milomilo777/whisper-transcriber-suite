@@ -62,6 +62,22 @@ def test_install_repairs_wrong_bytes_once_and_reuses_verified_default(tmp_path, 
     assert requests == [True]
 
 
+def test_an_engine_that_does_not_start_is_told_before_the_model_every_time(tmp_path, monkeypatch):
+    model = _model(tmp_path, monkeypatch, b"verified default")
+    engine = SimpleNamespace(size=10)
+    monkeypatch.setattr(llama_runtime, "install_runtime", lambda **_kw: tmp_path / "llama-server")
+    monkeypatch.setattr(llama_runtime, "installed_server", lambda: tmp_path / "llama-server")
+
+    def broken(_exe):
+        raise RuntimeError("VC++ runtime")
+
+    monkeypatch.setattr(llama_runtime, "server_version", broken)
+    monkeypatch.setattr(llm.verified_download, "download_verified", lambda *_a, **_kw: pytest.fail("downloaded"))
+    for part in (engine, None):  # the second try finds the engine unpacked
+        with pytest.raises(RuntimeError, match="VC"):
+            llm.install_local_ai(llm.LocalAIPlan(part, model, False))  # type: ignore[arg-type]
+
+
 def test_a_corrupt_model_that_cannot_be_downloaded_stays_reported(tmp_path, monkeypatch):
     model = _model(tmp_path, monkeypatch, b"verified default")
     model.path.write_bytes(b"x" * model.size)

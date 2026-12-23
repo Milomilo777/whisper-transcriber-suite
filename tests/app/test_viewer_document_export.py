@@ -56,6 +56,32 @@ def test_export_then_save_keeps_the_file_in_step(viewer, tmp_path, fmt):
     assert ve.update_exports(viewer.json_path, changed, scan).updated == [str(path)]
 
 
+def test_an_exported_file_stays_in_step_after_the_window_was_closed(viewer, tmp_path, monkeypatch):
+    """The next window reads History: the new file must be there, once, in History's spelling."""
+    from core.history import HistoryDB
+
+    with_slashes = lambda **kw: (Path(kw["initialdir"]) / kw["initialfile"]).as_posix()  # noqa: E731
+    monkeypatch.setattr(tv.filedialog, "asksaveasfilename", with_slashes)
+    db = HistoryDB(tmp_path / "history.db")
+    try:
+        run = db.insert_transcription(str(tmp_path / "talk.mp3"))
+        db.finish_transcription(run, "finished", output_paths=[viewer.json_path])
+        viewer.master.history = db
+        viewer._output_paths = (viewer.json_path,)
+        path = str(tmp_path / "گفتگو.docx")
+        for _ in range(2):  # the person deletes the file and exports it again
+            viewer._export_document("docx")
+            assert db.outputs_for_transcript(viewer.json_path) == [viewer.json_path, path]
+            scan = ve.ScanResult(viewer._synced_siblings, viewer._sibling_plan, output_paths=viewer._output_paths)
+            changed = [{"start": 0.0, "end": 1.0, "text": "a later edit"}]
+            report = ve.update_exports(viewer.json_path, changed, scan)
+            assert report.updated == [path] and not report.stale
+            Path(path).unlink()
+        assert not db.add_transcript_output(str(tmp_path / "other.json"), path)
+    finally:
+        db.close()
+
+
 def test_a_file_is_never_replaced(viewer, tmp_path, monkeypatch):
     old = tmp_path / "گفتگو.docx"
     old.write_bytes(b"mine")

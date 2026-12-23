@@ -1754,10 +1754,10 @@ class TranscriptViewer(tk.Toplevel):
             notify(window, _("Saved {name}", name=os.path.basename(path)), "success")
             if os.path.normcase(path) == os.path.normcase(f"{os.path.splitext(self.json_path)[0]}.{fmt}"):
                 # It carries the transcript's own name: Save keeps it in step from now on.
+                path = os.path.normpath(path)  # as History spells it; the file box returns "C:/..."
                 self._synced_siblings[path] = result
                 self._sibling_plan[path] = (fmt, source)
-                if self._output_paths is not None:
-                    self._output_paths += (path,)
+                self._remember_output(path)
                 saved = self.__dict__.get("_saved_segments")
                 if fmt in ("srt", "vtt") and self._saved_exports is not None and saved == exported:
                     self._saved_exports[path] = result  # as new as the last Save: ready for the video
@@ -1768,6 +1768,24 @@ class TranscriptViewer(tk.Toplevel):
                         saved, audio_path=self.media_path or "", preserve_metadata=True))
                     if self._closing:
                         self._report_after_close(self.master)
+
+    def _remember_output(self, path: str) -> None:
+        """Save keeps *path* in step from now on, also after this window was closed."""
+        if self._output_paths is None:
+            return  # no recorded run: the files beside the transcript are looked up each time
+        if path not in self._output_paths:
+            self._output_paths += (path,)
+        from core.history import HistoryDB
+
+        history = getattr(self.master, "history", None)
+        if not isinstance(history, HistoryDB):
+            return
+        try:
+            recorded = os.path.normpath(self.json_path)
+            if not history.add_transcript_output(recorded, path) and recorded != self.json_path:
+                history.add_transcript_output(self.json_path, path)
+        except (sqlite3.Error, ValueError):
+            logger.warning("Could not record the export %s", path, exc_info=True)
 
     def _use_search_source(self, source: str | None) -> None:
         """Correct guessed playback without replacing the open edit session."""
@@ -3767,8 +3785,7 @@ class TranscriptViewer(tk.Toplevel):
             if self._saved_exports is not None:
                 self._saved_exports[path] = written_stamp
             self._sibling_plan[path] = ("srt", "")
-            if self._output_paths is not None and path not in self._output_paths:
-                self._output_paths += (path,)
+            self._remember_output(path)
             self._sibling_unchecked.discard(path)
         notify(self, _("Wrote {name} for Subtitle Edit.", name=os.path.basename(path)), "info")
         return path

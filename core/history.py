@@ -1246,6 +1246,27 @@ class HistoryDB:
         paths = _row_to_dict(row, ("output_paths",))["output_paths"]
         return [p for p in paths if isinstance(p, str)] if isinstance(paths, list) else []
 
+    def add_transcript_output(self, transcript_path: str, path: str) -> bool:
+        """Record one more export of this exact transcript, in the row that
+        :meth:`outputs_for_transcript` reads. False when no run has this transcript."""
+        with self._txn() as conn:
+            conn.execute("BEGIN IMMEDIATE")
+            row = conn.execute(
+                "SELECT id, output_paths FROM transcriptions WHERE status='finished' AND EXISTS ("
+                "SELECT 1 FROM json_each(CASE WHEN json_valid(output_paths) THEN output_paths END) "
+                "WHERE type='text' AND value=?) "
+                "ORDER BY COALESCE(finished_at, started_at, 0) DESC, "
+                "COALESCE(started_at, 0) DESC, id DESC LIMIT 1",
+                (transcript_path,),
+            ).fetchone()
+            if row is None:
+                return False
+            paths = json.loads(row["output_paths"])
+            if path not in paths:
+                conn.execute("UPDATE transcriptions SET output_paths=? WHERE id=?",
+                             (json.dumps([*paths, path]), row["id"]))
+        return True
+
     def iter_transcription_outputs(self) -> Iterable[dict[str, Any]]:
         """Walk all output rows newest first, releasing the lock before yielding."""
         before: int | None = None
