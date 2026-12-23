@@ -7,8 +7,8 @@ One level is a model pick for the spoken language and this computer
 * ``best``: the language's measured "best" pick (Large v3, or Large v3 Turbo where it measured
   better or where Large v3 would run on a processor that is too slow for it);
 * ``balanced``: Large v3 Turbo. Where Best already is Turbo (Arabic, Chinese, Russian,
-  Spanish, most computers without a GPU) the two levels name the same model: Medium
-  would be both slower and less accurate than Turbo, so it is no level at all.
+  Spanish, most computers without a GPU) the two levels name the same model and the tab
+  shows Best only: Medium would be both slower and less accurate than Turbo.
 
 Pure functions, no Tk and no config writes: the tab maps a level to a slug and picks it the
 way the model picker does, and shows the level whose slug the saved model equals. A saved

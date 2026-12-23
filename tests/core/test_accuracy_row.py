@@ -114,7 +114,6 @@ def _bare_app(App, monkeypatch, *, whisper_model: str, language: str = "Auto", r
     ("large-v3-turbo", "Auto", "Balanced"),
     ("large-v3", "Auto", "Best"),
     ("small", "Auto", "Fast"),
-    ("large-v3-turbo", "Arabic", "Balanced"),  # Best is the same model there
 ])
 def test_shows_the_level_of_the_saved_model(App, monkeypatch, slug, language, expected):
     a = _bare_app(App, monkeypatch, whisper_model=slug, language=language)
@@ -123,6 +122,18 @@ def test_shows_the_level_of_the_saved_model(App, monkeypatch, slug, language, ex
     assert a._accuracy_choice == LABELS[expected]
     assert a.transcribe_accuracy_choice.labels == list(LABELS)
     assert a.transcribe_accuracy_pick.shown and a.transcribe_accuracy_check_link.shown
+
+
+def test_one_model_is_not_offered_under_two_names(App, monkeypatch):
+    a = _bare_app(App, monkeypatch, whisper_model="large-v3-turbo", language="Arabic")
+    App._refresh_accuracy_row(a)  # Best is Turbo there too
+    assert a.transcribe_accuracy_choice.labels == ["Fast", "Best"]
+    assert a.transcribe_accuracy_var.get() == "Best"
+    a.transcribe_lang_var.set("Auto")
+    App._refresh_accuracy_row(a, language_changed=True)
+    assert a.transcribe_accuracy_choice.labels == list(LABELS)
+    assert a.transcribe_accuracy_var.get() == "Balanced"
+    assert a.app_config["whisper_model"] == "large-v3-turbo"
 
 
 @pytest.mark.parametrize("slug", ["medium", "small.en", "ivrit-large-v3-turbo-he", "tiny"])
@@ -337,10 +348,10 @@ def test_a_language_change_resolves_the_level_again(App, monkeypatch):
     a = _bare_app(App, monkeypatch, whisper_model="large-v3-turbo")
     App._refresh_accuracy_row(a)
     assert a.transcribe_accuracy_var.get() == "Balanced"
-    a.transcribe_lang_var.set("Arabic")  # Balanced is Turbo there too: nothing changes
+    a.transcribe_lang_var.set("Arabic")  # Turbo there too, shown as Best
     App._refresh_accuracy_row(a, language_changed=True)
     assert a.app_config["whisper_model"] == "large-v3-turbo"
-    assert a.transcribe_accuracy_var.get() == "Balanced"
+    assert a.transcribe_accuracy_var.get() == "Best"
     assert a.transcription_service.stops == 0
     a.transcribe_accuracy_var.set("Fast")
     App._on_accuracy_selected(a)

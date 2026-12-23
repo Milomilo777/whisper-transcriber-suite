@@ -4517,15 +4517,17 @@ class App(tk.Tk):
                 return display(first + " · " + second) if first else second
 
             ready = selected_model_downloaded(self.app_config)
+            # One model under two names would be a choice between nothing.
+            same = "balanced" if picks["balanced"] == picks["best"] else None
             options = [
                 (label, caption(meaning.get(name, ""), picks[name],
                                 ready if picks[name] == slug else model_downloaded(self.app_config, picks[name])))
-                for label, name in labels.items() if name in picks
+                for label, name in labels.items() if name in picks and name != same
             ]
             if level is None:
                 options.append((custom, caption(_("Custom (current setting)"), slug, ready)))
             choices.show(options)
-            shown = level_to_label.get(level or "", custom)
+            shown = level_to_label.get("best" if same and level == same else level or "", custom)
             if var.get() != shown:
                 var.set(shown)
             model = short_model_name(self.app_config, slug)
