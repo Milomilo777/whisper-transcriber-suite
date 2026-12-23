@@ -3102,7 +3102,7 @@ class AdvancedDialog(tk.Toplevel):
                 # so rewriting cfg alone leaves it serving the previous model.
                 _model_changed = True
             else:
-                self.app.log(for_person(f"Unknown model slug {new_slug!r}; keeping current model.", problem=True))
+                self.app.log(for_details(f"Unknown model slug {new_slug!r}; keeping current model."))
         if _backend_changed or cfg.get("whisper_model") != before.get("whisper_model") or (
                 str(cfg.get("nvidia_asr_model_id") or "") != str(before.get("nvidia_asr_model_id") or "")):
             cfg["model_choice"] = "manual"
@@ -3196,7 +3196,9 @@ class AdvancedDialog(tk.Toplevel):
             sync_offline()
         if download and offline.flag_from(cfg):
             download = False
-            self.app.log(for_person(offline.message("downloading the model"), problem=True))
+            self.app.log(for_person(
+                _("Not downloaded yet, and Work offline is on: turn it off to download this model."),
+                detail=offline.message("downloading the model"), problem=True))
         from app.dialogs.transcript_viewer import refresh_ai_status
         refresh_ai_status(self.app)
         if turned_stats_off:
@@ -3207,7 +3209,7 @@ class AdvancedDialog(tk.Toplevel):
         if _model_changed and not download and new_slug:
             waits = "" if self._model_downloaded(new_slug) else (
                 " The new model will download on the next transcription.")
-            self.app.log(for_person(f"Whisper model changed to {new_slug}.{waits}"))
+            self.app.log(for_details(f"Whisper model changed to {new_slug}.{waits}"))
         # A model or engine change needs a fresh worker: the live worker
         # snapshots transcribe_backend and loads the model once at spawn, so
         # rewriting cfg alone keeps the old engine / model running until the
@@ -3240,7 +3242,7 @@ class AdvancedDialog(tk.Toplevel):
                 except Exception as e:  # noqa: BLE001
                     self.app.log(f"Could not restart the transcription worker: {e}")
                 if _backend_changed:
-                    self.app.log(for_person(
+                    self.app.log(for_details(
                         f"{what}. The new engine will be used on the next "
                         "transcription."
                     ))
@@ -3253,7 +3255,7 @@ class AdvancedDialog(tk.Toplevel):
                         "The change applies after the app is restarted."
                     )
                 else:
-                    self.app.log(for_person(
+                    self.app.log(for_details(
                         f"{what}; the current worker keeps running its active job "
                         "and is replaced once it's free."
                     ))
@@ -3368,7 +3370,8 @@ class AdvancedDialog(tk.Toplevel):
         try:
             from app.widgets.hardware_wizard import HardwareWizard
         except Exception as e:  # noqa: BLE001
-            self.app.log(for_person(f"Hardware wizard unavailable: {e}", problem=True))
+            self.app.log(for_person(_("Unavailable: {reason}", reason=_("Hardware")), problem=True,
+                                    detail=f"Hardware wizard unavailable: {e}"))
             return
         try:
             HardwareWizard(self, app=self.app)
@@ -3406,7 +3409,7 @@ class AdvancedDialog(tk.Toplevel):
         self._hallucination_detect.set(bool(preset["hallucination_detect_enabled"]))
         self._sync_vad_controls_state()
         self._sync_denoise_level_state()
-        self.app.log(for_person(
+        self.app.log(for_details(
             "Applied the noisy-audio preset: VAD threshold raised, denoise "
             "set to 'medium', hallucination flagging on."
         ))
@@ -3473,7 +3476,8 @@ class AdvancedDialog(tk.Toplevel):
         try:
             from core.backends import whisper_cpp as _wc
         except Exception as e:  # noqa: BLE001
-            self.app.log(for_person(f"whisper.cpp backend unavailable: {e}", problem=True))
+            self.app.log(for_person(_("Unavailable: {reason}", reason="whisper.cpp"), problem=True,
+                                    detail=f"whisper.cpp backend unavailable: {e}"))
             return
 
         def _refresh() -> None:
@@ -3491,9 +3495,11 @@ class AdvancedDialog(tk.Toplevel):
 
         def _worker() -> None:
             try:
-                self.app.log_threadsafe(for_person("Downloading whisper.cpp model (~1.1 GB)…"))
+                self.app.log_threadsafe(for_person(
+                    _("Downloading…"), detail="Downloading whisper.cpp model (~1.1 GB)…"))
                 path = _wc.download_default_model(dest=dest, log=self.app.log_threadsafe)
-                self.app.log_threadsafe(for_person(f"whisper.cpp model ready at {path}"))
+                self.app.log_threadsafe(for_person(
+                    _("Downloaded: {name}", name="whisper.cpp"), detail=f"whisper.cpp model ready at {path}"))
             except Exception as e:  # noqa: BLE001
                 logger.exception("whisper.cpp model download failed")
                 self.app.log_threadsafe(f"whisper.cpp model download failed: {e}")
@@ -3525,7 +3531,8 @@ class AdvancedDialog(tk.Toplevel):
 
                 backend = NvidiaAsrBackend(config=options)
                 if backend.load(status_cb=self.app.log_threadsafe):
-                    self.app.log_threadsafe(for_person("NVIDIA Parakeet is ready."))
+                    self.app.log_threadsafe(for_person(
+                        _("Downloaded: {name}", name="NVIDIA Parakeet"), detail="NVIDIA Parakeet is ready."))
                 else:
                     self.app.log_threadsafe(
                         f"NVIDIA Parakeet preparation failed: {backend.get_error()}"

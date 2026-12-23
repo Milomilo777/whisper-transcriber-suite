@@ -36,7 +36,7 @@ from typing import Any, Callable
 from app import mac_permissions, rtl_layout
 from app.dialogs import viewer_exports
 from app.dialogs.mac_permission import show_mic_notice
-from app.domain.log_line import for_person
+from app.domain.log_line import for_details, for_person
 from app.dpi import scaled
 from app.i18n import N_, _, ngettext, pgettext, plain, translate
 from app.model_text import localize_size_text
@@ -1671,8 +1671,8 @@ def _prepare_live_model(app: Any, language: str | None) -> str | None:
     model_cfg = _lm.live_model_config(app.app_config, slug)
     if model_cfg is None:
         _check_main_fallback(app, language, slug)
-        app.post_to_main(lambda: app.log(for_person(
-            f"Live: unknown model '{slug}'; using the Transcribe tab's model.", problem=True
+        app.post_to_main(lambda: app.log(for_details(
+            f"Live: unknown model '{slug}'; using the Transcribe tab's model."
         )))
         return None
     if not _lm.is_downloaded(model_cfg):

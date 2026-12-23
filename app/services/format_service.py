@@ -524,8 +524,9 @@ class FormatService:
         app.format_lookup_error = shown
         if getattr(app, "pending_link_start", "") == url:
             app.pending_link_start = ""
-            app.log(for_person("The link could not be read, so its download did not start; see the "
-                               "message on the Download tab.", problem=True))
+            app.log(for_person(_("Cannot load this link"), problem=True,
+                               detail="The link could not be read, so its download did not start; see the "
+                                      "message on the Download tab."))
         offer = getattr(app, "offer_yt_dlp_update", None)
         if callable(offer) and yt_dlp_update.should_offer_update(message):
             offer(message)

@@ -644,8 +644,9 @@ class HardwareWizard(tk.Toplevel):
             # driver or runtime fix would never reach the automatic CUDA pick.
             if self.app is not None:
                 self.app.log(for_person(
-                    "Hardware: no tier chosen and the NVIDIA GPU is not usable yet; "
-                    "nothing saved, the automatic pick stays in charge."
+                    _("Settings not saved"),
+                    detail="Hardware: no tier chosen and the NVIDIA GPU is not usable yet; "
+                           "nothing saved, the automatic pick stays in charge."
                 ))
             self._on_close()
             return
@@ -668,8 +669,8 @@ class HardwareWizard(tk.Toplevel):
             if str(cfg.get("device") or "auto").strip().lower() == "auto":
                 self._restart_idle_engine()
             else:
-                self.app.log(for_person("Hardware preference saved for automatic mode. "
-                                        "Set device to auto in config.json to use it."))
+                self.app.log(for_details("Hardware preference saved for automatic mode. "
+                                         "Set device to auto in config.json to use it."))
         self._on_close()
 
     def _restart_idle_engine(self) -> None:
@@ -697,7 +698,7 @@ class HardwareWizard(tk.Toplevel):
             return
         try:
             svc.stop_all()
-            self.app.log(for_person("The new hardware setting is used from the next transcription."))
+            self.app.log(for_details("The new hardware setting is used from the next transcription."))
         except Exception as e:  # noqa: BLE001
             self.app.log(f"Could not restart the transcription worker: {e}")
 

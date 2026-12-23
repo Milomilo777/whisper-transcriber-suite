@@ -2873,7 +2873,8 @@ class TranscriptionService:
                                 app.log(_failed_line(failed, message))
                                 self.finish_task(worker, keep_status=True)
                     else:
-                        app.log(for_person(event.get("message", "Worker error"), problem=True))
+                        app.log(for_person(_("Something went wrong."), detail=event.get("message", "Worker error"),
+                                           problem=True))
                     if dispatch_failed and worker in app.workers and worker["task"] is None:
                         self.retire_worker(worker)
                 elif event_type == "control_send_failed":
@@ -2886,7 +2887,7 @@ class TranscriptionService:
                         del states[event["ticket"]]
                         task.paused = states[max(states)]
                         task.status = "paused" if task.paused else "running"
-                        app.log(for_person(event["message"], problem=True))
+                        app.log(for_person(_("Something went wrong."), detail=event["message"], problem=True))
                         app.refresh()
                 elif event_type == "control_sent":
                     # The latest successful write is the new rollback point.
@@ -3204,8 +3205,8 @@ class TranscriptionService:
                 return
             w["task"].status = "error"
             self._adopt_owned_checkpoint(w["task"])
-            self.finish_task(w, keep_status=True)
             app.log(_failed_line(w["task"], f"{w['task'].file_path}: {HUNG_WORKER_NOTE}"))
+            self.finish_task(w, keep_status=True)
         # finish_task() retires (and un-registers) a temporary
         # worker when no waiting task is left. restart_worker()
         # assumes the dict is still tracked by the app: restarting
@@ -3331,6 +3332,7 @@ class TranscriptionService:
                     t.waiting_history_id = 0
                     t.resume_interrupted_ids = ()
                     t.pending_failed_resume_id = 0
+                    t.replaced_task = None
                     # A retry gets a FRESH history_id but task_correlation_id
                     # caches task_id on first use — without this reset the
                     # second attempt would keep "h<old_id>", so a control
@@ -3342,7 +3344,6 @@ class TranscriptionService:
                     # fresh history_id; transcribe_command below re-caches
                     # it, so same-attempt command/control agreement is kept.
                     try:
-                    t.replaced_task = None
                         t.task_id = ""
                     except Exception:  # noqa: BLE001 - frozen/tuple-like tasks
                         pass
@@ -3855,9 +3856,10 @@ class TranscriptionService:
                     # user should know, even though this alone doesn't
                     # withhold the success card below.
                     app.log(for_person(
-                        f"History record for '{task.file_path}' was not "
-                        "saved (no matching row); the transcript files "
-                        "themselves are still on disk.", problem=True))
+                        about_file(task.file_path, _("The transcript is saved, but not listed in History."))
+                        if newly_finished else _("Something went wrong."), problem=True,
+                        detail=f"History record for '{task.file_path}' was not saved (no matching row); "
+                               "the transcript files themselves are still on disk."))
             except Exception as e:  # noqa: BLE001
                 logger.error(
                     "History record update failed for %r: %s (the history row "
@@ -3913,7 +3915,9 @@ class TranscriptionService:
             self._post_usage_stats(task, word_count, audio_duration, worker)
         elif terminal_status in ("error", "cancelled"):
             if getattr(task, "recovery_note", "") == APP_STOP_NOTE:
-                app.log(for_person(f"{APP_STOP_NOTE} {os.path.basename(task.file_path)}", problem=True))
+                app.log(for_person(
+                    about_file(task.file_path, _("The transcription stopped before it finished; try the file again.")),
+                    detail=f"{APP_STOP_NOTE} {os.path.basename(task.file_path)}", problem=True))
             run_key = getattr(task, "start_time", None)
             if getattr(task, "_failure_stats_posted_for", object()) != run_key:
                 try:

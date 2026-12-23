@@ -507,7 +507,7 @@ def _set_aside_silent_files(app: App, tasks: list[TranscriptionTask]) -> list[Tr
             if task.audio_check is not None and task.audio_check[0] == "unreadable" else
             failure_reason(task.file_path, f"{name} has no audio track, so there is nothing to transcribe."))
         app.queue.append(task)
-        app.log(for_person(task.error_reason, problem=True))
+        app.log(for_person(translate(task.error_reason), detail=task.error_reason, problem=True))
     app.nb.select(app.t2)
     app.refresh()
     iids = _iids_for_tasks(_inst_attr(app, "row_map") or {}, failed)
@@ -2956,8 +2956,8 @@ class App(tk.Tk):
             serving = running_backend()
             if serving != normalise_engine(self.app_config.get("transcribe_backend")):
                 self.log(for_person(
-                    f"Web access still uses {serving}. Restart web access to use the new engine.",
-                    problem=True))
+                    _("Restart web access to use the new engine."), problem=True,
+                    detail=f"Web access still uses {serving}. Restart web access to use the new engine."))
         win = _inst_attr(self, "_network_log_window")
         if win is not None:
             win.refresh()
@@ -4387,7 +4387,7 @@ class App(tk.Tk):
             return
         entry = catalog_resolve_entry(self.app_config, new_slug)
         if entry is None:
-            self.log(for_person(f"Unknown model slug {new_slug!r}; keeping current model.", problem=True))
+            self.log(for_details(f"Unknown model slug {new_slug!r}; keeping current model."))
             return
         # stop_all() below is a hard stop: never kill a running transcription
         # without asking (the engine picker already asked; this one did not).
@@ -5435,7 +5435,9 @@ class App(tk.Tk):
             # spawns on the first transcribe via
             # ``ensure_worker_ready``, which puts up its own modal.
             # Just log that the bytes are ready.
-            self.log(for_person("Model downloaded."))
+            slug = str(self.app_config.get("whisper_model") or "")
+            self.log(for_person(_("Downloaded: {name}", name=short_model_name(self.app_config, slug)),
+                                detail="Model downloaded."))
             # The Transcribe tab's "Model not downloaded yet" / "Downloads
             # automatically on first use" lines were computed before the
             # download; recompute them now.
@@ -5464,8 +5466,9 @@ class App(tk.Tk):
         if optional_deps.is_available(feature):
             return True
         if not optional_deps.can_install():
-            self.log(for_person(f"{friendly}: not included in this app -- continuing without it. "
-                                + optional_deps.FROZEN_INSTALL_MESSAGE, problem=True))
+            self.log(for_person(_("Unavailable: {reason}", reason=translate(friendly)), problem=True,
+                                detail=f"{friendly}: not included in this app -- continuing without it. "
+                                       + optional_deps.FROZEN_INSTALL_MESSAGE))
             return False
         # ``friendly`` is an English msgid (N_ at the call); the log lines keep it English.
         name = translate(friendly)
@@ -5875,7 +5878,6 @@ class App(tk.Tk):
         for existing in self.queue:
             if getattr(existing, "status", "") not in ("waiting", "running", "paused"):
                 continue
-            other = (_task_bounds(existing), getattr(existing, "audio_track", None), _task_kind(existing))
             fid = getattr(task, "queue_file_id", None)
             if job_choices(existing) == key and (
                 (fid and fid == getattr(existing, "queue_file_id", None))
@@ -6479,8 +6481,8 @@ class App(tk.Tk):
                     for queued, row_id in zip(batch, ids):
                         queued.waiting_history_id = queued.history_id = row_id
                 except (sqlite3.Error, UnicodeEncodeError) as exc:
-                    self.log(for_person(f"Waiting files cannot be recovered after a restart: {exc}",
-                                        problem=True))
+                    self.log(for_person(_("The waiting files are not remembered after a restart."), problem=True,
+                                        detail=f"Waiting files cannot be recovered after a restart: {exc}"))
             self.pb["value"] = 0
             self.nb.select(self.t2)
             self.log(f"Enqueued {count} files")
@@ -7551,7 +7553,7 @@ class App(tk.Tk):
         if task.status != "running":
             return
         if _is_smtv_task(task):
-            self.log(for_person("Pause is unavailable for SMTV downloads (no resume point)."))
+            self.log(for_details("Pause is unavailable for SMTV downloads (no resume point)."))
             return
         task.paused = True
         task.status = "paused"
@@ -7879,7 +7881,7 @@ class App(tk.Tk):
         # worker holds would drop its row while the run continues, with no
         # way left to cancel it.
         if getattr(t, "status", "") in ("running", "paused"):
-            self.log(for_person(
+            self.log(for_details(
                 f"Remove skipped: {os.path.basename(t.file_path)} already "
                 f"started running; cancel it instead."
             ))
@@ -8228,9 +8230,10 @@ class App(tk.Tk):
             self.app_config["server_webhook_secret"] = typed_secret
         else:
             self.log(for_person(
-                "The webhook secret was not saved: it has a character that "
-                "cannot be used in an HTTP header (a line break, a tab or a "
-                "character outside Latin-1).", problem=True))
+                _("Settings not saved"), problem=True,
+                detail="The webhook secret was not saved: it has a character that "
+                       "cannot be used in an HTTP header (a line break, a tab or a "
+                       "character outside Latin-1)."))
         App._write_server_prefs(self)
 
     def _write_server_prefs(self) -> None:
@@ -10392,7 +10395,8 @@ class App(tk.Tk):
                         r["file_path"], "resume declined by the user", expected_offer=offered_token,
                     )
                     if kept is not None:
-                        self.log(for_person(f"Resume declined: partial transcript kept at {kept}"))
+                        self.log(for_person(_("Recovery copy: {path}", path=str(kept)),
+                                            detail=f"Resume declined: partial transcript kept at {kept}"))
                 except Exception:  # noqa: BLE001
                     # Includes a checkpoint held by another process (a copy was
                     # kept); never delete in that case.
@@ -10506,8 +10510,9 @@ class App(tk.Tk):
                     if _inst_attr(self, "app_config", {}).get("transcribe_backend") in (
                         "google_cloud_stt", "cloud_stt",
                     ):
-                        self.log(for_person("An interrupted job needs an explicit restart to use a cloud engine.",
-                                            problem=True))
+                        self.log(for_person(
+                            about_file(task.file_path, _("Not started: this engine uploads the audio.")), problem=True,
+                            detail="An interrupted job needs an explicit restart to use a cloud engine."))
                         continue
                 # Keep even a fresh clip's range until dispatch commits the
                 # replacement. A waiting row is promoted in place instead.
@@ -10520,7 +10525,7 @@ class App(tk.Tk):
                 enqueued += 1
             self.refresh()
             line = f"Re-enqueued {enqueued} interrupted transcription(s)"
-            self.log(for_person(line, detail=line + (f" ({resumed} will resume from checkpoint)" if resumed else "")))
+            self.log(for_details(line + (f" ({resumed} will resume from checkpoint)" if resumed else "")))
 
         def _timeout() -> None:
             self._accepted_crash_resume = False
@@ -10867,8 +10872,9 @@ class App(tk.Tk):
                 # The Download tab takes one URL at a time; the rest of a
                 # multi-URL drop would otherwise vanish without a trace.
                 self.log(for_person(
-                    f"Only the first of {len(urls)} dropped URLs was used; "
-                    f"drop the others one at a time.", problem=True))
+                    _("Only the first link was used."), problem=True,
+                    detail=f"Only the first of {len(urls)} dropped URLs was used; "
+                           f"drop the others one at a time."))
         if paths:
             if len(paths) == 1:
                 self.nb.select(self.t1)  # first: the box scrolls best once its tab is shown
