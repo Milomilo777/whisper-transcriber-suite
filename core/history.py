@@ -604,7 +604,8 @@ class HistoryDB:
         user their history.
         """
         try:
-            row = self._conn.execute("PRAGMA integrity_check").fetchone()
+            cursor = self._conn.execute("PRAGMA integrity_check")
+            row = cursor.fetchone()
         except sqlite3.Error as e:
             if _is_transient_lock_error(e):
                 logger.warning(
@@ -633,11 +634,34 @@ class HistoryDB:
                   else str(list(row)[0])).lower()
         if result == "ok":
             return
+        if "index " in result:
+            cursor.close()  # its read lock would block the rebuild
+            if self._rebuild_indexes():
+                return
         logger.error(
             "history.db failed integrity_check (%s); moving it aside and "
             "recreating.", result,
         )
         self._recover_corrupt_db(result)
+
+    def _rebuild_indexes(self) -> bool:
+        """An index that disagrees with its table has lost no row: rebuild it.
+
+        False when the file still fails the check afterwards. A locked file is
+        left for a later launch.
+        """
+        try:
+            with closing(sqlite3.connect(str(self.path))) as conn:
+                conn.execute("REINDEX")
+                conn.commit()
+                row = conn.execute("PRAGMA integrity_check").fetchone()
+        except sqlite3.Error as e:
+            logger.warning("history.db indexes could not be rebuilt: %s", e)
+            return _is_transient_lock_error(e)
+        if row is None or str(row[0]).lower() != "ok":
+            return False
+        logger.warning("history.db had a damaged index; rebuilt it")
+        return True
 
     def _recover_corrupt_db(self, reason: str) -> None:
         """Archive the corrupt DB and sidecars before replacing any originals.
