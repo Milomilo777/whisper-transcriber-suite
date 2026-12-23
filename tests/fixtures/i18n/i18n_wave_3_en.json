@@ -171,6 +171,10 @@
    "Save changes  (Ctrl+S)"
   ],
   [
+   ".!transcriptviewer.!frame.!panedwindow.!frame.!label2",
+   "Double-click a sentence to correct it."
+  ],
+  [
    ".!transcriptviewer.!frame.!panedwindow.!frame.!frame.!checkbutton",
    "Reading view"
   ],
@@ -889,6 +893,10 @@
   [
    ".!transcriptviewer2.!frame.!frame3.!button3",
    "Save changes  (Ctrl+S)"
+  ],
+  [
+   ".!transcriptviewer2.!frame.!panedwindow.!frame.!label2",
+   "Double-click a sentence to correct it."
   ],
   [
    ".!transcriptviewer2.!frame.!panedwindow.!frame.!frame.!checkbutton",
