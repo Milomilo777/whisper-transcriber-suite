@@ -81,7 +81,7 @@ from app.dpi import scaled as dpi_scaled
 from app.widgets.console import apply_console_theme, build_console, insert_log_line
 from app.widgets.status_bar import StatusBar, build_status_bar
 from app.widgets.disclosure import Disclosure
-from app.widgets.reading_text import copy_the_text
+from app.widgets.reading_text import copy_the_text, select_all
 from app.widgets.error_dialog import show_error
 from app.widgets.wrap_row import WrapRow
 from app.widgets.notice import discard_notice, notify
@@ -10767,7 +10767,7 @@ class App(tk.Tk):
                 except (tk.TclError, AttributeError):
                     pass
                 try:
-                    w.tag_add("sel", "1.0", "end-1c")  # type: ignore[attr-defined]
+                    select_all(w)  # type: ignore[arg-type]
                     return "break"
                 except (tk.TclError, AttributeError):
                     pass
@@ -10800,7 +10800,7 @@ class App(tk.Tk):
                     w.icursor("end")  # type: ignore[attr-defined]
                 except (tk.TclError, AttributeError):
                     try:
-                        w.tag_add("sel", "1.0", "end-1c")  # type: ignore[attr-defined]
+                        select_all(w)  # type: ignore[arg-type]
                     except (tk.TclError, AttributeError):
                         pass
 
@@ -10822,6 +10822,7 @@ class App(tk.Tk):
             if sys.platform == "darwin":
                 # macOS Tk reports right-click as Button-2, not Button-3.
                 self.bind_class(cls, "<Button-2>", _popup, add="+")
+                self.bind_class(cls, "<Control-Button-1>", _popup, add="+")
 
     def _install_icon(self) -> None:
         """Set the window-title-bar + taskbar icon from ``assets/whisper.ico``.

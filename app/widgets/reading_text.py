@@ -17,8 +17,8 @@ import re
 import sys
 import tkinter as tk
 import unicodedata
-from bisect import bisect_left
-from collections.abc import Callable
+from bisect import bisect_left, bisect_right
+from collections.abc import Callable, Sequence
 from itertools import groupby
 from tkinter import font as tkfont
 from typing import Any, NamedTuple
@@ -155,8 +155,20 @@ def _interface_parts(widget: tk.Text) -> list[Part]:
     return [(line + "\n", plain(line) + "\n") for line in lines]
 
 
+def select_all(widget: tk.Text) -> None:
+    """The one way to select all of a box, whoever keeps its selection."""
+    if isinstance(widget, ReadingText):
+        widget.select_all()
+    else:
+        widget.tag_add("sel", "1.0", "end-1c")
+
+
+def _selection(widget: tk.Text) -> tuple[Any, ...] | None:
+    return widget.selected() if isinstance(widget, ReadingText) else widget.tag_ranges("sel")
+
+
 def _selected(widget: tk.Text, parts: list[Part]) -> str:
-    selection = widget.selected() if isinstance(widget, ReadingText) else widget.tag_ranges("sel")
+    selection = _selection(widget)
     if not selection:
         return ""
     # Lengths of the text, not Tk's indexes: Tk 8.6 counts an emoji as two characters.
@@ -188,8 +200,9 @@ def copy_the_text(widget: tk.Text, parts: Callable[[], list[Part]] | None = None
         text = _selected(widget, read())
         if text:
             (copy or to_clipboard)(text)
-            if cut:  # takes nothing away from a disabled box
-                widget.delete("sel.first", "sel.last")
+            chosen = _selection(widget)
+            if cut and chosen:  # takes nothing away from a disabled box
+                widget.delete(chosen[0], chosen[-1])
         return "break"
 
     def primary(offset: str, length: str) -> str:
@@ -263,6 +276,7 @@ class ReadingText(tk.Text):
         self._pointer = (0, 0)
         self._timer: str | None = None  # runs while the pointer drags above or below the box
         self._idle: str | None = None
+        self._lent = False  # Tk has its marks for one key
         self.on_scroll: Callable[[float, float], object] | None = None
         self.configure(yscrollcommand=self._scrolled)
         self.tag_configure(RTL_TAG, justify="right", rmargin=px(8))  # Tk cuts a letter at the edge
@@ -271,8 +285,13 @@ class ReadingText(tk.Text):
         before, after = f"BeforeKeys{id(self)}", f"AfterKeys{id(self)}"
         self.tk.call("bind", before, "<Key>", self.register(self._before_key))
         self.tk.call("bind", after, "<Key>", self.register(self._after_key))
-        order = [name for tag in self.bindtags() for name in ((tag, after) if tag == "Text" else (tag,))]
-        self.bindtags((before, *order))
+        # Only Tk's own bindings see the marks: a binding of this box may end the key before them.
+        self.bindtags([name for tag in self.bindtags()
+                       for name in ((before, tag, after) if tag == "Text" else (tag,))])
+        self.bind("<<SelectAll>>", lambda _event: self._selects_all())
+        self.bind("<<PasteSelection>>", self._middle_click)
+        if sys.platform == "darwin":  # there it asks for the menu
+            self.bind("<Control-Button-1>", lambda _event: None)
         for name, turned in _TURNED.items():
             self.bind(name, lambda _event, key=turned: self._turned_key(key))
         for step in ("<Enter>", "<Motion>"):
@@ -308,8 +327,11 @@ class ReadingText(tk.Text):
         room = int(event.width) - 2 * self.winfo_pixels(self.cget("padx")) - px(8)
         margin = max(0, room - limit) if limit else 0
         self.tag_configure(RTL_TAG, lmargin1=margin, lmargin2=margin)
+        self._rows_changed()
+
+    def _rows_changed(self) -> None:
         if self._cut:
-            self._draw_selection()  # the rows are others now
+            self._draw_selection()
 
     def add_text(self, shown: str, text: str, tag: str = "", *, rtl: bool = False) -> None:
         """Append *shown*, the way *text* is drawn (:func:`app.i18n.logical_part`); *rtl*: at the right."""
@@ -327,14 +349,25 @@ class ReadingText(tk.Text):
             self._fonts[named] = tkfont.Font(root=self, font=named)
         return self._fonts[named]
 
+    def _row_ends(self, index: str) -> tuple[str, str]:
+        """The first index of the drawn row of *index* and the first one after the row.
+
+        For "display linestart" Tk lays out the whole paragraph up to there, every time; what is
+        on the screen it remembers."""
+        info = self.dlineinfo(index)
+        if info is None:
+            first = self.index(f"{index} display linestart")
+            return first, self.index(f"{first} display lineend + 1 indices")
+        return self.index(f"@0,{info[1]}"), self.index(f"@{info[0] + info[2] + 9999},{info[1]} + 1 indices")
+
     def _row(self, index: str) -> _Row | None:
         """The drawn row of the character at *index*; None when it is not on the screen."""
-        first = self.index(f"{index} display linestart")
-        info = self.dlineinfo(first)
+        info = self.dlineinfo(index)
         if info is None:
             return None
         x, y, width, height, baseline = info
-        text = self.get(first, f"{first} display lineend + 1 indices")
+        first, after = self._row_ends(index)
+        text = self.get(first, after)
         font = self._font_at(first)
         row = text.rstrip("\n")
         parts = [(*run, font.measure(row[run[0]:run[1]].translate(_NOT_DRAWN))) for run in visual_runs(row)]
@@ -399,6 +432,23 @@ class ReadingText(tk.Text):
         ranges = self.tag_ranges("sel")
         return (str(ranges[0]), str(ranges[-1])) if ranges else None
 
+    @property
+    def caret(self) -> str:
+        """Where the next key goes on; the mark of Tk is not there in a box with right-to-left letters."""
+        return self._caret if self._keeps_rows else self.index("insert")
+
+    def select_all(self) -> None:
+        if self._keeps_rows:
+            self.select("1.0", "end-1c")
+        else:
+            self.tag_add("sel", "1.0", "end-1c")
+
+    def _selects_all(self) -> str | None:
+        if not self._keeps_rows:
+            return None
+        self.select_all()
+        return "break"
+
     def select(self, anchor: str, caret: str) -> None:
         """Select from *anchor* to *caret*, where the next key goes on; both the same: nothing."""
         self._anchor, self._caret = self.index(anchor), self.index(caret)
@@ -419,6 +469,7 @@ class ReadingText(tk.Text):
 
     def _when_idle(self) -> None:
         self._idle = None
+        self._after_key()  # nothing left to do, unless a binding ended the key before
         self._free_rows()
 
     def _draw_selection(self) -> None:
@@ -427,13 +478,13 @@ class ReadingText(tk.Text):
         if self._keeps_rows and self._anchor != self._caret:
             self.configure(inactiveselectbackground=self.cget("selectbackground"))
             begin, end = self.selected() or ("1.0", "1.0")
-            if begin != self.index(f"{begin} display linestart"):
-                rest = self.index(f"{begin} display lineend + 1 indices")
+            first, rest = self._row_ends(begin)
+            if begin != first:
                 if self.compare(rest, ">", end):
                     rest = end
                 self._cut.append((begin, rest))
                 begin = rest
-            row = self.index(f"{end} display linestart")
+            row = self._row_ends(end)[0]
             if self.compare(begin, "<", end) and end != row:
                 self._cut.append((row, end))
                 end = row
@@ -483,7 +534,8 @@ class ReadingText(tk.Text):
                 given["delta"] = event.delta
             self.event_generate(name, **given)
 
-        for name in ("<Button-1>", "<ButtonRelease-1>", "<Motion>", "<MouseWheel>"):
+        for name in ("<Button-1>", "<ButtonRelease-1>", "<Button-2>", "<ButtonRelease-2>", "<Button-3>", "<Motion>",
+                     "<MouseWheel>"):
             cover.bind(name, lambda event, passed=name: pass_on(event, passed))
         return cover
 
@@ -492,7 +544,6 @@ class ReadingText(tk.Text):
             self.on_scroll(first, last)
         if self._keeps_rows:
             self._free_later()
-        if self._cut:
             self._place_covers()
 
     # -- the mouse --------------------------------------------------------
@@ -500,22 +551,24 @@ class ReadingText(tk.Text):
     def _pressed(self, event: "tk.Event[Any]", unit: str = "", extend: bool = False) -> str | None:
         if not self._keeps_rows:
             return None  # Tk's own way
-        self.focus_set()
         if unit:
-            index = self.character_at(event.x, event.y)
-            line = index.split(".")[0]
-            first, last = f"{line}.0", f"{line}.end"
-            if unit == "word":
-                text, at = self.get(first, last), len(self.get(first, index))
-                word = next((found for found in _WORD.finditer(text) if found.start() <= at < found.end()), None)
-                begin, end = word.span() if word else (at, min(at + 1, len(text)))
-                first, last = (f"{line}.{_tk_length(text[:n])}" for n in (begin, end))
-            self.select(first, last)
+            self.select(*self._around(self.character_at(event.x, event.y), unit))
         else:
             gap = self._gap_at(event.x, event.y)
             self.select(self._anchor if extend else gap, gap)
         self._picked()
         return "break"
+
+    def _around(self, index: str, unit: str) -> tuple[str, str]:
+        """The word or the line at *index*."""
+        line = index.split(".")[0]
+        text = self.get(f"{line}.0", f"{line}.end")
+        first, last = _unit(text, len(self.get(f"{line}.0", index)), unit)
+        return f"{line}.{_tk_length(text[:first])}", f"{line}.{_tk_length(text[:last])}"
+
+    def _middle_click(self, _event: "tk.Event[Any]") -> str | None:
+        """Tk would put its caret into the row, and cannot paste here."""
+        return "break" if self._keeps_rows else None
 
     def _dragged(self, x: int, y: int) -> str | None:
         if not self._keeps_rows:
@@ -545,12 +598,16 @@ class ReadingText(tk.Text):
 
     def _picked(self) -> None:
         """The mouse chose a place or a selection."""
+        self.focus_set()
 
     # -- the keys ---------------------------------------------------------
 
     def _before_key(self) -> None:
-        """Give Tk its marks for the time of one key; nothing is drawn in between."""
+        """Give Tk its marks for the time of one key. They come back before the box is drawn: Tk draws
+        when idle, as late as _free_later() works, and selecting with a key it does so at once."""
         if self._keeps_rows:
+            self._lent = True
+            self._free_later()
             self.mark_set("insert", self._caret)
             self.mark_set(str(self.tk.call("tk::TextAnchor", self)), self._anchor)
             chosen = self.selected()
@@ -559,7 +616,8 @@ class ReadingText(tk.Text):
                 self.tag_add("sel", *chosen)
 
     def _after_key(self) -> None:
-        if self._keeps_rows:
+        if self._lent:
+            self._lent = False
             caret, chosen = self.index("insert"), self.tag_ranges("sel")
             if chosen:
                 first, last = str(chosen[0]), str(chosen[-1])
@@ -568,17 +626,26 @@ class ReadingText(tk.Text):
                 self.select(caret, caret)
 
     def _turned_key(self, name: str) -> str | None:
-        if not self._keeps_rows or RLE not in self.get("insert linestart", "insert lineend"):
+        if not self._keeps_rows or RLE not in self.get(f"{self._caret} linestart", f"{self._caret} lineend"):
             return None
         for _mark in range(8):  # a step over a mark that is not drawn is no step
-            before = self.index("insert")
+            before = self._caret
+            self._before_key()
             run_key(self, name)
-            now = self.index("insert")
+            self._after_key()
+            now = self._caret
             low, high = (before, now) if self.compare(before, "<", now) else (now, before)
             if low == high or self.get(low, high).translate(_NOT_DRAWN):
                 break
-        self._after_key()
         return "break"
+
+
+def _unit(text: str, at: int, unit: str) -> tuple[int, int]:
+    """The beginning and the end of the word or the line at character *at*."""
+    if unit == "line":
+        return 0, len(text)
+    word = next((found for found in _WORD.finditer(text) if found.start() <= at < found.end()), None)
+    return word.span() if word else (at, min(at + 1, len(text)))
 
 
 def run_key(widget: tk.Text, name: str) -> None:
@@ -611,13 +678,33 @@ def _shown_places(line: str, shown: str) -> list[int] | None:
     return [*places, places[-1] + 1 if places else 0]
 
 
+def _common(one: Sequence[str], other: Sequence[str]) -> int:
+    """How many items both begin with."""
+    return next((n for n, (a, b) in enumerate(zip(one, other)) if a != b), min(len(one), len(other)))
+
+
+class _Paragraph(NamedTuple):
+    """A line of the box in the view."""
+
+    text: str
+    shown: str
+    places: list[int]  # _shown_places()
+    rows: list[int]  # where in *shown* its drawn rows begin
+
+
+_PIECE = 20  # characters, see EditView._divide_box()
+
+
 class EditView(ReadingText):
     """Lies over a box a person types in and shows its text in reading order, with the caret and
     the selection, as long as there is a right-to-left letter in it.
 
     The box keeps the keyboard, the text, the undo steps and the clipboard. Nothing shown here
     gets into it: the text to save is the text of the box. On Linux, where the letters are shaped
-    for the screen, the text is only shown once more below the box."""
+    for the screen, the text is only shown once more below the box.
+
+    Each drawn row is a line of its own here. To find the rows of a paragraph Tk measures all the
+    rest of it for every row, and does so again after each letter: seconds in a long text."""
 
     _LOOK = ("font", "padx", "pady", "spacing1", "spacing2", "spacing3", "borderwidth", "relief", "background",
              "foreground", "selectbackground", "selectforeground", "highlightthickness", "wrap", "cursor")
@@ -632,14 +719,33 @@ class EditView(ReadingText):
         if self._below:
             self.configure(height=3)
         self._held: str | None = None  # the text shown now
+        self._rtl = False  # its lines are at the right
         self._behind = False  # the box has changed since then
-        self._places: list[list[int]] = [[0]]  # _shown_places() of its lines
+        self._state: tuple[Any, ...] = ()  # what follow() has shown: the text, the caret, the selection
+        self._paragraphs: list[_Paragraph] = []
+        self._width = 0  # for which the rows were found
+        self._row_size = 100  # a guess of the characters of a row
+        self._divided = 0  # the length of the text _divide_box() divided
         self._bar = tk.Frame(self, width=max(2, px(1)), background=str(box.cget("insertbackground")))
         for name, turned in _TURNED.items():
             box.bind(name, lambda _event, key=turned: self._turned_in_box(key))
         for name in _ROW_KEYS:
             box.bind(name, lambda _event, key=name: self._row_key(key))
         box.bind("<<Modified>>", self._modified, add="+")
+        # What comes to the view is meant for the box. The view stays open for writing (Tk lays out all
+        # that is seen again when that is changed), so nothing else may reach Tk's own bindings.
+        if not self._below:
+            self.configure(state="normal", exportselection=False)
+            self.bind("<FocusIn>", lambda _event: box.focus_set())
+            for name in ("<<Copy>>", "<<Cut>>", "<<Paste>>", "<<Clear>>", "<<Undo>>", "<<Redo>>", "<<SelectAll>>",
+                         "<<SelectNone>>"):
+                self.bind(name, lambda _event, passed=name: self._ask_box(passed))
+        # Not every selection comes from a key this window hears about: the menu, Ctrl+A on a Persian keyboard.
+        box.bind("<<Selection>>", lambda _event: self._follow_later(), add="+")
+        if not self._below:
+            for name in ("<Button-3>", *(("<Button-2>", "<Control-Button-1>") if sys.platform == "darwin" else ())):
+                self.bind(name, lambda event, passed=name: self._ask_box(
+                    passed, x=event.x, y=event.y, rootx=event.x_root, rooty=event.y_root, time=event.time))
         # The window comes after the box's own bindings: the key has done its work.
         self.winfo_toplevel().bind("<Key>", lambda _event: self.follow(), add="+")
         self.follow()
@@ -647,8 +753,21 @@ class EditView(ReadingText):
     def _modified(self, _event: "tk.Event[Any]") -> None:
         if self._box.edit_modified():
             self._box.edit_modified(False)  # so that the next change is told too
-            self._behind = True
-            self._free_later()
+            self._follow_later()
+
+    def _follow_later(self) -> None:
+        self._behind = True
+        self._free_later()
+
+    def _ask_box(self, name: str, **event: Any) -> str:
+        self._box.event_generate(name, **event)
+        return "break"
+
+    def select_all(self) -> None:
+        if self._below:
+            super().select_all()
+        else:
+            self._box.tag_add("sel", "1.0", "end-1c")
 
     def _when_idle(self) -> None:
         super()._when_idle()
@@ -659,6 +778,11 @@ class EditView(ReadingText):
         """Show what the box holds now."""
         self._behind = False
         text = self._box.get("1.0", "end-1c")
+        ends = [str(end) for end in self._box.tag_ranges("sel")]
+        state = (text, self._box.index("insert"), *ends)
+        if state == self._state:
+            return
+        self._state = state
         if text != self._held:
             self._held = text
             self._fill(text)
@@ -670,58 +794,186 @@ class EditView(ReadingText):
             return
         if not self._keeps_rows:
             self.place_forget()
+            self._divide_box("")
             return
         if not self.winfo_manager():
             self.place(in_=self._box, relwidth=1, relheight=1, bordermode="outside")
-        ends = self._box.tag_ranges("sel")
+        if abs(len(text) - self._divided) > _PIECE:
+            self._divide_box(text)
+        if self.winfo_width() <= 1:  # it has no size yet; <Configure> will come
+            self._held = None
+            self._state = ()
+            self._keeps_rows = False
+            return
         caret = self._from_box("insert")
         anchor = caret
         if ends:
-            first, last = self._from_box(str(ends[0])), self._from_box(str(ends[-1]))
+            first, last = self._from_box(ends[0]), self._from_box(ends[-1])
             anchor, caret = (last, first) if caret == first else (first, last)
-        self.select(anchor, caret)
         self.see(caret)
-        self._place_covers()
+        self.select(anchor, caret)
 
-    def _limit_rows(self, event: "tk.Event[Any]") -> None:
-        super()._limit_rows(event)
-        if self._below:
-            return
-        self.see(self._caret)
-        self.configure(state="disabled")  # draws all again: Tk left rows of the old width behind
-        self._place_covers()
+    def _divide_box(self, text: str) -> None:
+        """A mark in every piece of the text of the box, whose rows are not seen now: they are as slow
+        as those of the view would be, and Tk measures only up to the next mark."""
+        self._divided = len(text)
+        self._box.mark_unset(*(name for name in self._box.mark_names() if name.startswith("piece")))
+        for line, body in enumerate(text.split("\n"), 1):
+            for at in range(_PIECE, len(body), _PIECE):
+                self._box.mark_set(f"piece{line}.{at}", f"{line}.{at}")
+
+    def _rows_changed(self) -> None:
+        if self._keeps_rows and self._width != self.winfo_width():
+            self._write(self._held or "", anew=True)
+            self._state = ()
+        self.follow()
+
+    # -- the rows ---------------------------------------------------------
 
     def _fill(self, text: str) -> None:
         rtl = begins_rtl(text)
-        self.configure(state="normal")
-        self.clear_text()
-        self._places = []
-        lines = [] if self._below else text.split("\n")
         if self._below:
+            self.configure(state="normal")
+            self.clear_text()
             self.add_text(display(text, logical=True), text, rtl=rtl)
-        for n, line in enumerate(lines):
-            shown = _line_for_editing(line) if rtl else line
-            places = _shown_places(line, shown)
-            if places is None:
-                shown, places = line, list(range(len(line) + 1))
-            self._places.append(places)
-            end = "\n" * (n < len(lines) - 1)
-            self.add_text(shown + end, line + end, rtl=rtl)
-        self.configure(state="disabled")
+            self.configure(state="disabled")
+            return
+        self._keeps_rows = sys.platform in RTL_PLATFORMS and bool(_RTL_LETTER.search(text))
+        if self._keeps_rows and self.winfo_width() > 1:
+            anew = rtl != self._rtl or self._width != self.winfo_width()
+            self._rtl = rtl
+            self._write(text, anew)
+
+    def _write(self, text: str, anew: bool) -> None:
+        """Show *text*; only rows that change are written, unless *anew*."""
+        if anew:
+            self.delete("1.0", "end")
+            self._paragraphs = []
+        self._width = self.winfo_width()
+        between = self.winfo_pixels(self.cget("spacing2"))  # half of it on each side, as Tk does with a wrapped line
+        self.tag_configure("continued", spacing1=between - between // 2)
+        self.tag_configure("goes_on", spacing3=between // 2)
+        lines = text.split("\n")
+        held = [paragraph.text for paragraph in self._paragraphs]
+        head = _common(held, lines)
+        tail = _common(held[head:][::-1], lines[head:][::-1])
+        old = self._paragraphs[head:len(held) - tail]
+        now = lines[head:len(lines) - tail]
+        if held:
+            self.insert("end", "\n", self._tags())  # below the last row an empty line while rows are written
+        row = 1 + sum(len(paragraph.rows) for paragraph in self._paragraphs[:head])
+        if len(old) != len(now):
+            self._drop(row, sum(len(paragraph.rows) for paragraph in old))
+            old = []
+        written = []
+        for n, line in enumerate(now):
+            written.append(self._lay(row, line, old[n] if old else None))
+            row += len(written[-1].rows)
+        self._paragraphs[head:len(held) - tail] = written
+        self.delete(f"{sum(len(paragraph.rows) for paragraph in self._paragraphs)}.end", "end-1c")
+
+    def _tags(self) -> tuple[str, ...]:
+        return (RTL_TAG,) if self._rtl else ()
+
+    def _drop(self, row: int, count: int) -> None:
+        self.delete(f"{row}.0", f"{row + count}.0")
+
+    def _lay(self, row: int, text: str, was: _Paragraph | None) -> _Paragraph:
+        """Write the line *text* from row *row* on, over *was*, whose rows stand there."""
+        shown = _line_for_editing(text) if self._rtl else text
+        places = _shown_places(text, shown)
+        if places is None:
+            shown, places = text, list(range(len(text) + 1))
+        elif shown.endswith(PDF):
+            # Not the marks that close the others, one for each word: Tk draws each row by itself.
+            shown = shown[:places[-1] or 1] + _RLM * (_RLM in shown[places[-1]:])
+        rows: list[int] = []
+        left: list[int] = []  # the old rows that still stand below the new ones
+        at = shift = 0
+        same = len(shown)  # from here on *shown* ends as it did
+        if was is not None:
+            begin = _common(was.shown, shown)
+            same -= _common(was.shown[begin:][::-1], shown[begin:][::-1])
+            shift = len(shown) - len(was.shown)
+            kept = max(0, bisect_right(was.rows, begin) - 2)  # a shorter word may go up to the row before
+            rows, left = was.rows[:kept], was.rows[kept:]
+            at = left[0]
+        while True:
+            if at >= same and at - shift in left:
+                stale = left.index(at - shift)
+                self._drop(row + len(rows), stale)
+                rows += [begin + shift for begin in left[stale:]]
+                left = []
+                break
+            rows.append(at)
+            at = self._write_row(row + len(rows) - 1, shown, at)
+            if at >= len(shown):
+                break
+        self._drop(row + len(rows), len(left))
+        last = row + len(rows) - 1
+        for tag, bare, begin, end in (("continued", row, row + 1, last + 1), ("goes_on", last, row, last)):
+            self.tag_remove(tag, f"{bare}.0", f"{bare + 1}.0")
+            self.tag_add(tag, f"{begin}.0", f"{end}.0")
+        return _Paragraph(text, shown, places, rows)
+
+    def _write_row(self, row: int, shown: str, at: int) -> int:
+        """Write the row that begins at *at* as line *row*; where the next one begins."""
+        first = f"{row}.0"
+        while True:
+            part = shown[at:at + self._row_size]
+            self.insert(first, part + "\n", self._tags())
+            after = self.index(f"{first} display lineend + 1 indices")
+            if self.compare(after, "<", f"{row}.end"):
+                self.delete(after, f"{row}.end")
+                length = len(self.get(first, after))
+                self._row_size = 20 + length * 3 // 2
+                return at + length
+            if at + len(part) == len(shown):
+                return len(shown)
+            self.delete(first, f"{row + 1}.0")
+            self._row_size *= 2
+
+    def _paragraph_at(self, row: int) -> tuple[int, int]:
+        """The line of the box shown in *row*, and how many of its rows are above."""
+        for n, paragraph in enumerate(self._paragraphs):
+            if row <= len(paragraph.rows):
+                return n, row - 1
+            row -= len(paragraph.rows)
+        last = len(self._paragraphs) - 1
+        return last, len(self._paragraphs[last].rows) - 1
+
+    def _goes_on(self, row: int) -> bool:
+        n, above = self._paragraph_at(row)
+        return above + 1 < len(self._paragraphs[n].rows)
+
+    def _row(self, index: str) -> _Row | None:
+        row = super()._row(index)
+        return row and row._replace(wrapped=self._goes_on(int(row.first.split(".")[0])))
 
     def _from_box(self, index: str) -> str:
         line, _column = self._box.index(index).split(".")
         n = int(line) - 1
-        if n >= len(self._places):  # the end after the last line
+        if n >= len(self._paragraphs):  # the end after the last line
             return self.index("end-1c")
-        at = min(len(self._box.get(f"{line}.0", index)), len(self._places[n]) - 1)
-        return f"{line}.{_tk_length(self.get(f'{line}.0', f'{line}.end')[:self._places[n][at]])}"
+        _text, shown, places, rows = self._paragraphs[n]
+        at = places[min(len(self._box.get(f"{line}.0", index)), len(places) - 1)]
+        above = bisect_right(rows, at) - 1
+        row = 1 + sum(len(paragraph.rows) for paragraph in self._paragraphs[:n]) + above
+        return f"{row}.{_tk_length(shown[rows[above]:at])}"
 
     def _to_box(self, index: str) -> str:
-        line = index.split(".")[0]
-        places = self._places[int(line) - 1]
-        at = min(bisect_left(places, len(self.get(f"{line}.0", index))), len(places) - 1)
-        return f"{line}.{_tk_length(self._box.get(f'{line}.0', f'{line}.end')[:at])}"
+        row = index.split(".")[0]
+        n, above = self._paragraph_at(int(row))
+        text, _shown, places, rows = self._paragraphs[n]
+        at = bisect_left(places, rows[above] + len(self.get(f"{row}.0", index)))
+        return f"{n + 1}.{_tk_length(text[:min(at, len(places) - 1)])}"
+
+    def _around(self, index: str, unit: str) -> tuple[str, str]:
+        line, column = self._to_box(index).split(".")
+        text = self._box.get(f"{line}.0", f"{line}.end")
+        first, last = _unit(text, len(self._box.get(f"{line}.0", f"{line}.{column}")), unit)
+        begin, end = (self._from_box(f"{line}.{_tk_length(text[:at])}") for at in (first, last))
+        return begin, end
 
     def _picked(self) -> None:
         anchor, caret = self._to_box(self._anchor), self._to_box(self._caret)
@@ -729,10 +981,30 @@ class EditView(ReadingText):
         self.tk.call("tk::TextSetCursor", self._box, anchor)
         if anchor != caret:
             self.tk.call("tk::TextKeySelect", self._box, caret)
+        self._state = ()
         self.follow()
 
+    def _middle_click(self, event: "tk.Event[Any]") -> str | None:
+        """Paste what is selected in this program, where the pointer is."""
+        if not self._keeps_rows:
+            return None
+        if self.tk.eval("expr {[info exists tk::Priv(mouseMoved)] && $tk::Priv(mouseMoved)}") != "1":
+            try:
+                text = str(self.tk.call("tk::GetSelection", self._box, "PRIMARY"))
+            except tk.TclError:
+                text = ""  # nothing is selected
+            gap = self._gap_at(event.x, event.y)
+            self.select(gap, gap)
+            self._picked()
+            self._box.edit_separator()
+            self._box.insert("insert", text)
+            self._box.edit_separator()
+        return "break"
+
     def _turned_in_box(self, name: str) -> str | None:
-        if not self._keeps_rows or RLE not in self.get(f"{self._caret} linestart", f"{self._caret} lineend"):
+        if not self._keeps_rows:
+            return None
+        if RLE not in self._paragraphs[self._paragraph_at(int(self._caret.split(".")[0]))[0]].shown:
             return None
         run_key(self._box, name)
         self.follow()
@@ -740,11 +1012,15 @@ class EditView(ReadingText):
 
     def _row_key(self, name: str) -> str | None:
         """Up, Down, Home, End: the rows are those shown here."""
+        self.follow()
         if not self._keeps_rows:
             return None
         self._before_key()
         run_key(self, name)
         self._after_key()
+        row, column = self._caret.split(".")
+        if column != "0" and self._caret == self.index(f"{row}.end") and self._goes_on(int(row)):
+            self._caret = self.index(f"{self._caret} - 1 chars")  # after the last space the next row begins
         self._picked()
         return "break"
 
