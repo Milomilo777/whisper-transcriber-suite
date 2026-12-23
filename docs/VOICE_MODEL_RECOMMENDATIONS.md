@@ -1,8 +1,9 @@
 # Persian voice model recommendation
 
-Selecting Persian in the voice tab shows Chatterbox Farsi first, with a link to
-its model and license page. The recommendation is external: Generate continues
-to use the selected Kokoro or OmniVoice engine. Opening the tab or changing the
+Selecting Persian in the voice tab with the Kokoro or OmniVoice engine shows
+Chatterbox Farsi first, with a link to its model and license page. The tiny-ava
+engine has its own Persian voices, so no recommendation is shown for it. The
+recommendation is external: Generate continues to use the selected engine. Opening the tab or changing the
 language never opens a website, downloads a model, installs a runtime or accepts
 a license. The model page opens only when the person presses its button.
 

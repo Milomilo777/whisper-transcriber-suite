@@ -1,5 +1,7 @@
 # Automatic Subtitles — Download tab
 
+Historical design note: the code it points at has since been split into other files.
+
 ## Summary
 
 The Download tab now has a checkbox plus language combo that, when

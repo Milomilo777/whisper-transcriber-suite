@@ -169,6 +169,17 @@ The logic lives in `tools/ytdlp_watch.py`, `tools/check_model_links.py` and
 Ideas not built yet: a link check of the README and the site, issue labelling, a real end-to-end
 transcription (tiny model) on the three systems.
 
+## Traps when writing tests
+
+- A stand-in module left in `sys.modules` makes results depend on which files ran together. Import the real
+  module first or restore `sys.modules`; `tests/conftest.py` does this for `faster_whisper`.
+- When a method gains a new collaborator, search for the tests that fake its owner and teach the stand-ins
+  about it.
+- Test speech features with a few minutes of steady speech in a non-Latin script and compare the length of
+  the text. Short or English clips hide text lost at the end of a window.
+- FAT32 and exFAT change a file's identity on rename and keep coarser times. Check code that recognizes files
+  on a real exFAT volume.
+
 ## When a test fails
 
 Scroll up in the `run_tests.bat` output:

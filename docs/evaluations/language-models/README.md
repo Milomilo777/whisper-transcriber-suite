@@ -14,9 +14,13 @@ undoes the choice. A row needs all of these:
 The figures come from different test sets, so rows cannot be compared with each other. Most are for read
 sentences. Long recordings, noise and subtitle times are seldom covered, and a conversion can behave
 differently from the original its publisher measured. We checked the repositories, licences, pinned files
-and published figures. A short run on two to three minutes of FLEURS sentences per language, with the
-decoding windows the app uses, only checked that no text gets lost. Character errors against Whisper
-Large v3: Hindi 5% and 13%, Tamil 18% and 30%, Marathi 26% and 33%.
+and published figures. A short run on one to three minutes of FLEURS sentences per language (Bengali with
+30 s windows, the others with the windows the app uses) only checked that no text gets lost. Character
+errors against Whisper Large v3: Hindi 5% and 13%, Tamil 18% and 30%, Marathi 26% and 33%.
+
+When you check a model, use the app's own decoding options, and before trusting a bad result compare the
+options you ran with those the app uses and try one case known to be good. Previous text left on in a short
+window makes a good model look bad. Keep a short check that no text is lost for every model added.
 
 | Language | Files the app downloads | Size | Licence | Published figure |
 |---|---|---|---|---|

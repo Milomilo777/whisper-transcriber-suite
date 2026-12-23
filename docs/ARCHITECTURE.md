@@ -58,10 +58,14 @@ app/
 │   ├── format_service.py          format lookup for the URL field
 │   ├── integrations_service.py    oTranscribe import/export
 │   ├── live_service.py, voice_clone_service.py, subbed_video.py
-├── domain/                 task models for the queues (VideoDownloadTask, ...), languages, status_line (status bar text)
-├── dialogs/, widgets/      windows and tab pages (widgets/tabs.py builds the main tabs)
+├── domain/                 task models for the queues (VideoDownloadTask, ...), languages, status_line (status bar text),
+│                           log_line (what a log message says to the person), last_result (newest finished transcript)
+├── dialogs/, widgets/      windows and tab pages (widgets/tabs.py builds the main tabs); among them
+│                           dialogs/ai_install (offline AI), dialogs/ask_text, widgets/accuracy_choice,
+│                           widgets/caption_window (Live captions), widgets/reading_text, widgets/status_bar
+├── offline_text.py         the translated sentence for a Work offline refusal
 ├── i18n.py, rtl_layout.py  interface translation; right-to-left mirroring of a built widget tree (docs/TRANSLATING.md)
-└── theme/                  design tokens, colours, per-OS window chrome
+└── theme/                  design tokens, colours, type roles (fonts.py), per-OS window chrome
 core/
 ├── config.py               load_config / save_config, DEFAULT_CONFIG, platform folders
 ├── presets.py              allowlisted local transcription bundles; dialogs/presets.py applies them
@@ -69,6 +73,10 @@ core/
 ├── task_settings.py        per-task options snapshot sent to the worker
 ├── worker.py               worker subprocess entry point, JSON stdio protocol
 ├── transcriber.py          transcription pipeline, model lifecycle, output writing
+├── corrections.py          the user's own corrections, applied to every new transcript
+├── clip_export.py          cut part of a recording to MP3 or MP4 with ffmpeg
+├── native_path.py          paths that native libraries can open on Windows
+├── opener.py               start open / xdg-open and read how it ended
 ├── language_prior.py       auto-language choice over several windows; checks an unlikely winner by forced decodes
 ├── job_progress.py         one monotonic progress counter (transcription 0-85 %, speaker detection 85-99 %)
 ├── speaker_cluster.py      window embeddings, capped spectral clustering and turn votes for unknown speaker counts; diarization.py retains legacy labels on failure
@@ -177,6 +185,15 @@ and results stay in place. See [storage choices](INSTALL.md#where-the-models-liv
 `core.recording_recovery.find_recordings` looks for interrupted sessions.
 `Recording.save_copy` writes a new WAV from complete audio frames. The original
 remains available. See [Live recovery](LIVE.md) for the user steps and limits.
+
+## Platform traps
+
+- Recognize a saved result by its full path and a stamp, never by its name alone; test with two files of the
+  same name in different folders.
+- A saved volume number goes through `core.paths.saved_device`: Python 3.12 widened `st_dev` on Windows, so a
+  raw value saved by one build looks like another file to the next.
+- On Windows the theme fonts are Segoe UI, not "Segoe UI Variable", which draws right-to-left words in the
+  wrong order (`app/theme/script_fonts.py`). Look at a Persian or Arabic window after changing fonts.
 
 ## Temporary files
 

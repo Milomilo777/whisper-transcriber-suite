@@ -14,8 +14,10 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - The website now lets you play a recording alongside its transcript and download the unedited exports.
 - Live has a **Caption window** that shows the newest lines in large text above other programs. Closing it does not stop listening.
 - Better speech models are offered for Russian, Hindi, Turkish, Korean, Tamil, Finnish, Norwegian, Danish, Slovak and other languages, also after a file whose language was detected. **Back to Whisper** returns with one click, and the list can grow without an app update.
-- The offline AI tools (summary, action items, questions, translation) install with one button and no longer need Python. Long transcripts are summarised in parts instead of being cut.
+- The offline AI tools (summary, action items, questions, translation) install with one button and no longer need Python. Long transcripts are summarised in parts instead of being cut. Computers with 6 GB of memory or more now use Qwen3.5 2B (a 1.28 GB download).
 - **Find & Replace** can remember a correction and apply it to every later transcript.
+- The Japanese model (Kotoba) now decodes with the settings its model card asks for: 15-second windows and no previous text.
+- A file without sound, or one that cannot be read, is marked when it is added instead of after the model has loaded.
 - The transcript viewer plays from the selected line at 0.5x to 2x, marks lines with **M**, saves selected lines as an MP3 or MP4 clip, and exports Word and PDF.
 - Advanced settings can be searched.
 
@@ -33,7 +35,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - The Download, Live, Voice and Phone access tabs show only the main controls; the rest is under **More options**. Advanced settings list everyday options first.
 - Transcribe shows the running job and its result in place. The Queue shows one readable status per job and only the buttons that apply. A cancelled job can be resumed, and running a job again replaces its old row.
 - A status line replaces the log; **Show details** opens it. Help signs open by click and keyboard.
-- A transcript opens as running text (**Reading view**) and remembers your choice; a double-click there goes to that line for a correction. **File > Recent files** opens the saved transcript. The last result is shown again after a restart.
+- A transcript opens as running text (**Reading view**) and remembers your choice; a double-click there opens that line for a correction. **File > Recent files** opens the saved transcript. The last result is shown again after a restart.
 - Problems show as a short line and no longer open the log by themselves.
 - Quick start asks two questions and leads to your first file.
 - **Check privacy** says in plain words whether recordings leave your computer.

@@ -26,8 +26,8 @@ Common questions this page answers: Is it free? Yes. The app is free under BSD-3
 
 - [Can it label interview speakers?](https://whisper-transcriber-suite.com/speaker-labels/): In More options, tick Identify speakers. Leave Auto on or set 2–10 speakers. Offline diarization groups voices as Speaker 00, Speaker 01 and so on. Rename them yourself and check short or overlapping replies.
 - [Can I turn a YouTube video into subtitles?](https://whisper-transcriber-suite.com/youtube-to-text/): Paste the link while online. A playlist link with a video downloads just that video. Use existing captions when available or transcribe the downloaded file offline. Export SRT, WebVTT or ASS, or burn captions into an MP4.
-- [Does it transcribe Persian (Farsi)?](https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/README.md#models-trained-for-one-language): Yes. Quick start can select Nemotron ASR Persian for Best quality on Windows or a source install. Below 8 GB RAM it keeps Whisper. Word and PDF support right-to-left Persian, Arabic and Urdu. Whisper accepts 100 speech languages, separate from the 42 interface languages.
-- [What are the limits?](https://whisper-transcriber-suite.com/features/#known-limits): Live has no speaker labels or translation. System audio capture requires Windows. Whisper translates speech into English only, excluding Turbo and English-only models. Review weak or noisy speech for invented or repeated text. The desktop app can handle recordings longer than the browser demo’s 10-minute computer or 5-minute phone limit.
+- [Does it transcribe Persian (Farsi)?](https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/README.md#models-trained-for-one-language): Yes. Quick start can select Nemotron ASR Persian for Best on Windows or a source install. Below 8 GB RAM it keeps Whisper. Word and PDF support right-to-left Persian, Arabic and Urdu. Whisper accepts 100 speech languages, separate from the 42 interface languages.
+- [What are the limits?](https://whisper-transcriber-suite.com/features/#known-limits): Live does not identify individual speakers (with microphone and computer sound together it only marks each line Me or Computer) and does not translate. System audio capture requires Windows. Whisper translates speech into English only, excluding Turbo, English-only models and models trained for one language. Review weak or noisy speech for invented or repeated text. The desktop app can handle recordings longer than the browser demo’s 10-minute computer or 5-minute phone limit.
 - [Download Whisper for Windows in Persian](https://whisper-transcriber-suite.com/fa/windows-offline-transcription/): Windows setup and offline use.
 - [Free audio to text in Russian](https://whisper-transcriber-suite.com/ru/): Local transcription for long files.
 - [Offline video to text in Arabic](https://whisper-transcriber-suite.com/ar/video-to-srt/): Create timed subtitles.
@@ -90,7 +90,7 @@ Choose an audio track to transcribe, recover readable audio from damaged files, 
 - [Convert a video to SRT subtitles](https://whisper-transcriber-suite.com/video-to-srt/). Choose an audio track and check line breaks without changing the timing. Includes VTT and ASS.
 - [Burn subtitles into your own MP4](https://whisper-transcriber-suite.com/burn-subtitles-into-mp4/). Generate the SRT locally and start the burn from the finished queue row. The new video has permanent captions and no added watermark.
 - [Video to SRT on a Mac](https://whisper-transcriber-suite.com/mac-video-to-srt/). Choose the Apple silicon or Intel download, check GPU or CPU use and find the subtitle file in Finder.
-- [Save live captions offline on Windows](https://whisper-transcriber-suite.com/windows-live-captions/). Capture system sound or a microphone, one source at a time. Save text and optionally keep the WAV.
+- [Save live captions offline on Windows](https://whisper-transcriber-suite.com/windows-live-captions/). Capture system sound, a microphone, or both together on Windows. Save text and optionally keep the WAV.
 - [Transcribe with speaker labels](https://whisper-transcriber-suite.com/speaker-labels/): who said what in an interview, renaming speakers, Word and PDF export.
 
 ## Other languages
@@ -271,7 +271,7 @@ link downloads, phone upload over Wi-Fi and live captions. Chapters and subtitle
 | [Transcribe](#transcribe) | Drop in a recording or paste a [video link](#online-videos-and-youtube). |
 | [Export subtitles and text](#output-formats) | Choose from 14 formats, including SRT, VTT, DOCX and PDF. |
 | [Label speakers](#speaker-labels) | See who said what without a Hugging Face account. |
-| [Follow live captions](#live-transcription) | Capture a microphone or, on Windows, system audio. |
+| [Follow live captions](#live-transcription) | Capture a microphone or, on Windows, system audio, or both together. |
 | [Download videos](#download-videos) | Save a video or [burn subtitles into an MP4](#subtitled-video-from-a-link). |
 | [Review and edit](#transcript-viewer-and-shareable-page) | Click a segment to hear it, correct the text and share an offline page. |
 | [Text to Voice](#text-to-voice-and-voice-cloning-optional) | Read text aloud locally with an optional voice engine. |
@@ -494,7 +494,7 @@ Typical uses:
 - **Link to subtitled video:** one tick turns a link into `<title>-subbed.mp4`
   with the subtitles burned in: download, transcribe and burn in one queued job
   ([docs/SUBTITLED_VIDEO.md](https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/SUBTITLED_VIDEO.md)).
-- **Live:** transcribe a microphone, or the system audio on Windows, as it
+- **Live:** transcribe a microphone, the system audio on Windows, or both together, as it
   happens ([docs/LIVE.md](https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/LIVE.md)).
 - **Batch queue and watched folder** for many files.
 - **Hand-offs when a job finishes** (optional, in Advanced): a Markdown note copied into an Obsidian vault
@@ -560,6 +560,9 @@ The Transcribe tab asks for an **Accuracy** level instead of an engine and a mod
 | **Best** | The most accurate model measured for your language (Large v3, or Turbo where Turbo measured better) | up to about 3 GB | When every word matters and time does not. |
 
 - Where Best already is Turbo (Arabic, Chinese, Russian and Spanish), Balanced and Best are the same model.
+- Without a GPU that can run Large v3, Best is Large v3 Turbo, which is several times faster (a translation
+  still gets a model that can translate). Persian, Japanese, Hindi and Turkish keep Large v3 on a computer
+  with 8 or more cores and 12 GB of RAM or more.
 - The pick shrinks to fit your memory: Large v3 needs at least 6.5 GB of RAM, Turbo and Medium at least 5 GB;
   below that the app picks Small.
 - The line under the picker names the model and its download size. **Check this computer** opens an advisor
@@ -686,7 +689,7 @@ than the CPU ([docs/INSTALL.md](https://github.com/Milomilo777/whisper-transcrib
   [models trained for one language](#models-trained-for-one-language).
 - **Translate to English:** under **More options**, **Output: English translation** writes an English
   transcript in the same pass (`name.en-translated.srt`), with Whisper's own translate task. It works with
-  faster-whisper and the multilingual models other than Large v3 Turbo.
+  faster-whisper and the multilingual models other than Large v3 Turbo and models trained for one language.
 - **Mixed-language audio (experimental):** for a recording in two languages, tick it under More options and pick
   the second language. Each stretch is written in whichever of the two it sounds like (faster-whisper only).
 - Translation into languages other than English is offered only by the optional
@@ -700,7 +703,8 @@ Slovenčina, Magyar, Română, Български, Ελληνικά, Svenska, Da
 Slovenščina, Lietuvių, 简体中文, 繁體中文, 日本語, 한국어, Tiếng Việt, ไทย, Bahasa Indonesia, Bahasa Melayu,
 हिन्दी, العربية, فارسی, עברית, Latviešu, Català, বাংলা and Filipino.
 
-- Hindi was reviewed by a native speaker; the other 40 translations are machine-made.
+- Hindi's earlier texts were reviewed by a native speaker; newer Hindi texts and the other 40 translations
+  are machine-made.
   Corrections are welcome: [docs/TRANSLATING.md](https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/TRANSLATING.md).
 - The app follows your system's display language, or you pick one in **Advanced settings → App behaviour**.
 - Persian, Arabic and Hebrew are offered on Windows and macOS, where the whole window mirrors right to left,
@@ -786,7 +790,7 @@ elsewhere can be converted too.
 
 ### Live
 
-Transcribe a microphone, or the system audio on Windows, as it happens. Details:
+Transcribe a microphone, or the system audio on Windows, or both together, as it happens. Details:
 [Live transcription](#live-transcription).
 
 ### Voice (Clone Your Voice / Text to Voice)
@@ -802,8 +806,8 @@ a QR code for phones. Details: [From your phone, the local network and the API](
 ### Menus
 
 - **File:** Browse…, Recent files (the last 10), Open transcript viewer…, Search transcripts…, Convert transcript…, oTranscribe (import .otr → SRT, open its website), Statistics…, Work offline, Advanced settings…, Exit.
-- **View:** Light, Dark or System theme (System follows the operating system live on Windows and macOS), and a chime when a job
-  ends.
+- **View:** Light, Dark or System theme (System follows the operating system live on Windows and macOS), a chime when a job
+  ends, and the interface language (**Interface language…**).
 - **Help:** Check for updates…, Check privacy…, Privacy policy, Usage statistics, Open log folder, Report a problem…, About.
 
 ### Advanced settings
@@ -831,6 +835,8 @@ replace, `Ctrl+S` save. On a Mac, use `Cmd` instead of `Ctrl`.
 
 Open a finished transcript with **Open transcript** (or **File → Open transcript viewer…**):
 
+- Opens as running text (**Reading view**); double-click a sentence to correct it.
+  Untick **Reading view** to work with the lines. The app remembers your choice.
 - A list of segments with time, speaker and text, and a search box that filters it.
 - **Click a segment to play the media from there**, with the spoken word highlighted as it plays (playback uses
   VLC; without it an **Open in system player** button appears).
@@ -841,6 +847,14 @@ Open a finished transcript with **Open transcript** (or **File → Open transcri
   short segments are tinted) and **rename a speaker everywhere** (right-click the speaker).
 - **Save** writes the transcript back and rebuilds the other exports next to it, PDF included, but only
   those you have not edited by hand.
+- **Play faster or slower:** 0.5× to 2×, in the box beside **Play**.
+- Press **M**, or right-click and choose **Mark or unmark**, to put a star before important lines.
+- Right-click selected lines that follow one another and choose **Save as clip…** to cut that part into an MP3,
+  or an MP4 for a video.
+- **Export** saves Word, PDF, SubRip, WebVTT, plain text or Markdown.
+- In **Find and replace**, tick **Also fix this in new transcripts** to apply the same correction from then
+  on.
+- **File → Recent files** opens the saved transcript.
 
 **Save shareable page** writes the transcript as **one `.html` file** that opens in any browser, offline:
 timestamps, speakers, chapters and a search box; click a word or a line to play the recording from there, with
@@ -914,6 +928,9 @@ Guide: [video to SRT subtitles](https://whisper-transcriber-suite.com/video-to-s
 The **Live** tab transcribes a **microphone** (Windows, macOS and Linux) or the **system audio**, meaning
 whatever the computer is playing (Windows) ([docs/LIVE.md](https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/LIVE.md)).
 
+- **Microphone + computer sound** (Windows) takes down both sides at once and marks each line **Me** or
+  **Computer**.
+- **Caption window** shows the newest lines in large text above other programs.
 - The sound is cut into chunks at natural pauses (at most 12 seconds by default), so words are rarely split in
   half. Silent chunks are never sent to the model.
 - Text follows speech by the pause (about half a second), the chunk length (2 to 12 seconds) and the model's
@@ -926,7 +943,8 @@ whatever the computer is playing (Windows) ([docs/LIVE.md](https://github.com/Mi
 - After a crash or power cut, open **Live** to find [interrupted recordings](https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/LIVE.md#recover-an-interrupted-recording),
   read any saved text and make a copy of the available audio, even with **Keep the audio** off.
 - By default, the app asks the computer to stay awake during recording, live sessions, transcription and downloads while letting the screen turn off.
-- Live has no speaker labels and no translation, and it is not a dictation tool: text appears per utterance.
+- Live does not tell individual speakers apart (with **Microphone + computer sound** it only marks each line
+  **Me** or **Computer**) and does not translate, and it is not a dictation tool: text appears per utterance.
 
 ## Text to Voice and voice cloning (optional)
 
@@ -1168,8 +1186,10 @@ output for MAXQDA, ATLAS.ti or NVivo (aTrain), or a full subtitle editor with ma
 - Windows builds are not code-signed and Mac builds are not notarized, so the first launch shows a warning.
 - GPU acceleration works with NVIDIA graphics cards (CUDA) and, on M-series Macs, with the Apple-silicon GPU (MLX).
 - Linux has no package (no .deb, Flatpak or Snap); it installs from source with a script.
-- Capturing the system audio in Live works on Windows only. Live has no speaker labels and no translation.
-- Translation is to English only (and not with Large v3 Turbo or English-only models); other languages only
+- Capturing the system audio in Live works on Windows only. Live does not tell individual speakers apart (with
+  microphone and computer sound together it only marks each line Me or Computer) and does not translate.
+- Translation is to English only (and not with Large v3 Turbo, English-only models or a model trained for one
+  language); other languages only
   through the optional AI tools.
 - One video per link: playlists download only the linked video.
 - The web page and API run one job at a time and are meant for trusted networks.
@@ -1244,12 +1264,13 @@ most). Noisy, overlapping or accented speech is harder. See [Accuracy and speed]
 
 ### Which languages does it transcribe?
 
-Whisper's 100 languages, with automatic detection. Quality is best in widely spoken languages; for seven
+Whisper's 100 languages, with automatic detection. Quality is best in widely spoken languages; for twenty
 languages a model trained for that language is suggested.
 
 ### Which languages is the app itself in?
 
-42 interface languages. Hindi was reviewed by a native speaker; the other translations are machine-made.
+42 interface languages. Hindi's earlier texts were reviewed by a native speaker; newer Hindi texts and all
+other translations are machine-made.
 Persian, Arabic and Hebrew are offered on Windows and macOS, where the window mirrors right to left.
 Persian and Arabic are also offered on Linux when text shaping is available, with the same right-to-left layout.
 
@@ -1276,12 +1297,13 @@ job, or right-click any finished job in the Queue → **Burn subtitles into vide
 
 ### Can it translate?
 
-Into English, yes, in the same pass (**Output: English translation**, not with Large v3 Turbo). Into other
+Into English, yes, in the same pass (**Output: English translation**, not with Large v3 Turbo or a model trained for one language). Into other
 languages only through the optional AI tools, which write a bilingual SRT.
 
 ### Can it transcribe a live microphone or system audio?
 
-Yes, on the **Live** tab: a microphone on every platform, or the system audio on Windows. Use a small model for
+Yes, on the **Live** tab: a microphone on every platform, or the system audio on Windows, or both together
+with each line marked Me or Computer. Use a small model for
 real time.
 
 ### Can it handle long recordings?

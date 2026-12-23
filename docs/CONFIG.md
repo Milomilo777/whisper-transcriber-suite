@@ -816,6 +816,19 @@ The default `stats_url` is the project's own stats server. It stores the fields 
 
 Not a config key — a **File → Convert transcript…** menu action backed by the Tk-free `core.convert`. It parses an existing transcript (`.srt` / `.vtt` / `.tsv` / `.json`, plus `.otr` import) into the faster-whisper JSON segment list (the universal middle format) and re-emits any text format from the writers registry (`srt` / `vtt` / `tsv` / `txt` / `json` / `lrc` / `md`). `.txt` is **output-only** (no timestamps to parse back). Pure seams: `parse_to_segments(path)` (auto-detects by extension then content) and `convert_file(in, out_format, out_path=None)` (writes beside the input; never clobbers the source on an in-place re-emit).
 
+## State the app writes itself
+
+The app keeps these in `config.json` to remember what was on screen. They are not settings to edit by hand.
+
+| Field | Type | What it holds |
+|---|---|---|
+| `live_language` | string | The language last picked on the Live tab. |
+| `live_source` | string | The source last picked on the Live tab: `mic`, `loopback` or `dual`. |
+| `recent_files_dismissed` | list | Paths that **Clear list** removed from Recent files. |
+| `recent_files_dismissed_through` | int | The newest history entry at the last **Clear list**. |
+| `recent_files_dismissed_started` | string | That entry's start time, to notice a rebuilt history. |
+| `word_timestamps_profile_default` | bool | The `word_timestamps` default when the profile was created; used until the setting is saved. |
+
 ## Coming in later phases
 
 | Field | Type | Default | Description |

@@ -76,7 +76,7 @@
     "youtube": "Online download via yt-dlp, one video per link, then local transcription",
     "whisper_speech_languages": 100,
     "persian_best_quality": "Nemotron ASR Persian on supported Windows or source installs. Below 8 GB RAM, Quick start keeps Whisper.",
-    "live_limits": "No speaker labels or translation. System audio capture requires Windows.",
+    "live_limits": "No identification of individual speakers and no translation; with microphone and computer sound together, lines are only marked Me or Computer. System audio capture requires Windows.",
     "privacy": "Local transcription keeps audio on the computer. File → Work offline blocks automatic requests. Cloud speech engines receive audio."
   },
   "browser_demo": {

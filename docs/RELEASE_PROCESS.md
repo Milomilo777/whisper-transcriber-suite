@@ -145,6 +145,10 @@ build, run the freshly built installer or app on real data:
   before tagging (a red run means a site changed; update the pin first).
 - The latest `model-links-weekly.yml` run is green (no dead model link ships).
 
+Before building, have someone who did not write the changes review the merged tree with real-size data: a
+transcript of more than 1,000 lines in a right-to-left language, two files with the same name, and a damaged
+copy of a recording.
+
 ## Step 5 — Build the two shipped Windows deliverables
 
 The published Windows deliverables are the Standard installer and a Portable ZIP

@@ -74,7 +74,7 @@ Write a new ADR every time a choice has a non-obvious justification that future-
 **Status:** Superseded by 0010
 **Date:** 2026-05-06
 
-**Context:** The model is ~3 GB. Users in Iran (the developer's geography) have unreliable, throttled, sometimes-blocked access to huggingface.co. `huggingface_hub.snapshot_download` requires reaching HF and authenticating gracefully with their CDN; in practice this fails for many users.
+**Context:** The model is ~3 GB. Users on unreliable, throttled or filtered networks often cannot reach huggingface.co. `huggingface_hub.snapshot_download` requires reaching HF and authenticating gracefully with their CDN; in practice this fails for many users.
 
 **Decision:** The model lives as a single ZIP on a CDN mirror (`smch.ir`), accompanied by an `.md5` manifest listing the MD5 of every file inside the archive. The app downloads the ZIP with HTTP `Range` resume support, extracts it, then verifies every file against the manifest. Mismatches trigger a full redownload.
 
@@ -96,6 +96,7 @@ Write a new ADR every time a choice has a non-obvious justification that future-
 
 **Status:** Accepted (but flagged in AUDIT B3)
 **Date:** 2026-05-09
+**Note (2026-12-23):** `download_current` is now an attribute of `App`, still touched on the Tk thread only.
 
 **Context:** Only one download can be active at a time today. We need to remember which task is "the current one" so the worker thread can notify completion and the next task can pick up.
 
@@ -140,6 +141,8 @@ Write a new ADR every time a choice has a non-obvious justification that future-
 
 **Status:** Accepted (under review for ROADMAP 2.4 multi-format output)
 **Date:** 2026-05-05
+**Note (2026-12-23):** 2.4 shipped. The default outputs are now SRT, JSON and TXT, and more formats can be
+selected ([CONFIG.md](CONFIG.md)).
 
 **Context:** Where should output files go? Same folder as input? A configured output folder? A user prompt per file?
 
@@ -1315,3 +1318,26 @@ releases do, and a model whose repository goes bad could only be removed with a 
   name and must accept it.
 - Work offline sends no request, and an empty `config_url` turns the list off.
 - A withdrawal stops new offers. It does not delete a model from a computer that already uses it.
+
+---
+
+## 0027 — Shorter decoding windows for scripts that need many tokens
+
+**Status:** Accepted
+**Date:** 2026-12-23
+
+**Context:** Whisper writes at most 224 tokens per window and drops the rest of the speech in it. Scripts with
+few whole words in its vocabulary fill 30 s of steady speech long before its end.
+
+**Decision:** `core/backends/faster_whisper_be.py` (`_WINDOW_SECONDS`) holds a window length per language. The
+previous text is off in these windows, because as a prompt it makes a short window skip speech. A chosen
+language is decoded with its window at once; a detected one is decoded again with it. It does not apply when
+translating, in multilingual mode, or when a window is already set (a model's own decoding option).
+
+**Adding a language:** count the tokens per second of its FLEURS recordings with Whisper's tokenizer, take the
+value that 90 % of them stay under, set the window to 224 divided by it (rounded down), and check on a few
+minutes of steady speech that no text is lost (`tests/core/test_decode_window.py` covers the mechanism).
+
+**Consequences:** Files in these languages take longer. Kannada and Marathi use a shorter window than the count
+suggests, as measured with the models offered for them. The Hindi and Tamil models were measured again with the
+app's own windows.
