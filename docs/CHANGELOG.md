@@ -85,6 +85,8 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - Damaged model files are repaired one by one, and model downloads work behind more proxies.
 - Transcripts, burned-in subtitles and resuming work on USB sticks (FAT32 and exFAT). A full disk, a too-long name or a virus scan no longer loses a finished file.
 - Older NVIDIA cards that refuse float16 use int8 on the GPU. A job can resume on the CPU after a GPU failure.
+- Ctrl+Enter in the file box starts the file once, and an open list no longer scrolls the page behind it.
+- macOS: the caption window stays above other windows, and transcripts are shown in the system's text font.
 - The right-click menu, Select all and undo work in the correction window for right-to-left text, with any keyboard layout.
 - Correcting a long right-to-left text no longer slows down with every letter.
 - **Resume** stays available when the recording cannot be reached for a moment, for example on an unplugged drive.
