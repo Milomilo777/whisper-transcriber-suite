@@ -471,12 +471,8 @@ class CaptionWindow:
         """Tk on a Mac sends every later click to a frameless window that was clicked, until another
         has the focus. In front of another program nothing is done: the click that comes back does it."""
         master = self.window.master
-
-        def give() -> None:
-            if master.focus_displayof() is not None:
-                (master.focus_lastfor() or master).focus_force()
-
-        master.after(1, give)
+        if master.focus_displayof() is not None:  # asked now: close() takes the window that has the focus away
+            master.after(1, lambda: (master.focus_lastfor() or master).focus_force())
 
     def close(self) -> None:
         if sys.platform == "darwin":

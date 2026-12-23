@@ -191,6 +191,18 @@ def test_on_a_mac_a_click_gives_the_keyboard_back_to_the_main_window(app, monkey
     assert len(app.forced) == 1
 
 
+def test_on_a_mac_closing_gives_the_keyboard_back_too(app, monkeypatch) -> None:
+    """The focus is asked for before the window that has it is gone."""
+    _open(app)
+    captions = app._live_captions
+    monkeypatch.setattr(caption_window.sys, "platform", "darwin")
+    monkeypatch.setattr(tk.Misc, "focus_displayof", lambda _self: app.root if captions.window.winfo_exists() else None)
+    captions.close()
+    time.sleep(0.02)
+    pump(app.root)
+    assert len(app.forced) == 1
+
+
 def test_closing_leaves_the_session_and_the_text(app) -> None:
     app.live_session = session = object()
     _open(app)

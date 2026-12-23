@@ -899,6 +899,8 @@ class EditView(ReadingText):
         elif shown.endswith(PDF):
             # Not the marks that close the others, one for each word: Tk draws each row by itself.
             shown = shown[:places[-1] or 1] + _RLM * (_RLM in shown[places[-1]:])
+        if sys.platform == "darwin":  # a tab makes Tk wrap the row again there, and words vanish
+            shown = shown.replace("\t", " ")
         rows: list[int] = []
         left: list[int] = []  # the old rows that still stand below the new ones
         at = shift = 0

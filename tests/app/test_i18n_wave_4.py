@@ -600,6 +600,20 @@ def test_headline_and_status_words_are_whole_translated_texts(pseudo: None) -> N
 # ----------------------------------------------------------------- stored values stay English
 
 
+def test_only_a_press_inside_the_drop_area_asks_for_a_file(root: tk.Tk, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Tk on a Mac hands it presses that were made in the corner of another window."""
+    _patch_main_tabs(monkeypatch, diarization="ready", sample=False)
+    asked: list[bool] = []
+    monkeypatch.setattr(_StubApp, "browse", lambda _self: asked.append(True), raising=False)
+    app, frame = _StubApp(root), ttk.Frame(root)
+    tabs.build_transcribe_tab(app, frame)
+    app.transcribe_browse_row.event_generate("<Button-1>", x=0, y=0)
+    assert asked == [True]
+    for x, y in ((9000, 0), (0, 9000), (-5, 0)):
+        app.transcribe_browse_row.event_generate("<Button-1>", x=x, y=y)
+    assert asked == [True]
+
+
 def _stored_values(mp: pytest.MonkeyPatch, root: tk.Tk) -> dict[str, Any]:
     """Pick choices by position (the same in every language) and return what gets stored."""
     from core import live as _live

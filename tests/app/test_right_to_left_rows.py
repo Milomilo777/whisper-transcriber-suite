@@ -152,7 +152,7 @@ def test_a_key_that_ends_early_leaves_the_selection_whole(root) -> None:
     box.event_generate("<ButtonRelease-1>", x=200, y=row.y + 5)
     chosen = box.selected()
     assert chosen and chosen[0].startswith("3.")
-    for key in ("<Control-c>", "<F8>", "<Return>"):
+    for key in ("<Command-c>" if sys.platform == "darwin" else "<Control-c>", "<F8>", "<Return>"):
         box.event_generate(key)
         root.update()
         assert _cuts(box) == [] and box.selected() == chosen, key
@@ -480,6 +480,7 @@ def test_a_keyboard_without_latin_letters_does_the_same(root, menus, monkeypatch
     dialog.cancel()
 
 
+@pytest.mark.skipif(sys.platform == "darwin", reason="Button-2 is the right button there: it opens the menu")
 def test_a_middle_click_pastes_where_the_pointer_is(root, monkeypatch) -> None:
     dialog = _editor(root, monkeypatch, PERSIAN[0])
     box, view = dialog.text, dialog.view
@@ -621,7 +622,18 @@ def test_each_place_of_the_text_has_its_place_on_the_screen(root, monkeypatch, t
             assert dialog.view._to_box(shown) == index
             first = 1 + sum(len(paragraph.rows) for paragraph in dialog.view._paragraphs[:line - 1])
             assert plain(dialog.view.get(f"{first}.0", shown).replace("\n", "")).rstrip("\u200f").replace("\u00a0", " ") \
-                == plain(body[:at]).rstrip("\u200f").replace("\u00a0", " ")
+                == plain(body[:at]).rstrip("\u200f").replace("\u00a0", " ").replace(
+                    "\t", " " if sys.platform == "darwin" else "\t")
+    dialog.cancel()
+
+
+def test_a_tab_is_drawn_as_a_space_on_a_mac(root, monkeypatch) -> None:
+    """Tk there wraps a row that holds a tab a second time, and words of it are not seen."""
+    dialog = _editor(root, monkeypatch, "سلام دنیا")
+    with monkeypatch.context() as mac:
+        mac.setattr(rt.sys, "platform", "darwin")
+        shown = dialog.view._lay(1, "سلام\tدنیا", None).shown
+    assert "\t" not in shown and " " in shown
     dialog.cancel()
 
 
@@ -684,7 +696,8 @@ def test_the_saved_text_is_the_typed_text(root, monkeypatch, seed) -> None:
             assert "\n".join(paragraph.text for paragraph in view._paragraphs) == wanted
             rows, rtl = _rows(view), rt.begins_rtl(wanted)
             assert "\n".join("".join(part) for part in rows).translate(rt._NOT_DRAWN).replace("\u00a0", " ") \
-                == wanted.translate(rt._NOT_DRAWN).replace("\u00a0", " ")
+                == wanted.translate(rt._NOT_DRAWN).replace("\u00a0", " ").replace(
+                    "\t", " " if sys.platform == "darwin" else "\t")
             assert [str(end) for end in view.tag_ranges(rt.RTL_TAG)] == (["1.0", view.index("end-1c")] if rtl else [])
             view._write(wanted, anew=True)  # all at once
             assert _rows(view) == rows
@@ -756,6 +769,8 @@ def test_a_click_plays_and_a_double_click_corrects_the_sentence_under_it(root, t
     assert seeks == [viewer._reading_paragraphs[0].start] and _cuts(box) == []
     del seeks[:]
     click = SimpleNamespace(x=x, y=y, state=0x4)
+    if sys.platform == "darwin":
+        monkeypatch.setattr(sys, "platform", "win32")
     viewer._seek_reading_point(click, 0)  # type: ignore[arg-type]
     monkeypatch.setattr(sys, "platform", "darwin")
     viewer._seek_reading_point(click, 0)  # type: ignore[arg-type]

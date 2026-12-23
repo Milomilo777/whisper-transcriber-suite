@@ -1262,8 +1262,13 @@ def build_transcribe_tab(app: "App", parent: ttk.Frame) -> None:
     browse_btn.pack(side="left")
     app.transcribe_browse_btn = browse_btn
     # The whole area is the target, not only its button.
+    def pressed(event: "tk.Event[Any]") -> None:
+        # On a Mac, Tk hands a drag that begins in the corner of the caption window to this area, as a press far outside it.
+        if 0 <= event.x < event.widget.winfo_width() and 0 <= event.y < event.widget.winfo_height():
+            app.browse()
+
     for surface in (drop_zone, headline, empty_state, formats, browse_row):
-        surface.bind("<Button-1>", lambda _e: app.browse(), add="+")
+        surface.bind("<Button-1>", pressed, add="+")
     if not store:
         help_icon(
             browse_row,
