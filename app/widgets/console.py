@@ -8,6 +8,7 @@ from tkinter import ttk
 from app.domain.log_line import LogLine, reads_like_error
 from app.i18n import _, pgettext, plain
 from app.theme import tokens
+from app.widgets.reading_text import copy_the_text
 
 # Two colour schemes so the log feed matches the app's own Light/Dark
 # toggle instead of always being a fixed black/lime terminal regardless
@@ -36,6 +37,7 @@ def build_console(parent: tk.Misc, height: int = 8, theme: str = "dark") -> tk.T
     txt.pack(fill="x")
     apply_console_theme(txt, theme)
     _attach_context_menu(txt)
+    copy_the_text(txt)
     return txt
 
 

@@ -8,7 +8,8 @@ before any output file is written. Pure Python, no Tk.
 These rules change people's text without asking again, so a missed match is always
 preferred to a wrong one:
 
-* whole words only ("Ann" never touches "Anna"); scripts written without spaces have no
+* whole words only ("Ann" never touches "Anna", nor "co" the word "co-op": a hyphen between
+  letters is part of the word unless the rule has a hyphen itself); scripts written without spaces have no
   word edge, so a rule there needs two characters or more;
 * literal and case-sensitive. Only spellings of the same letters compare equal: composed
   and decomposed accents, Arabic/Persian kaf and yeh, tatweel, and a half-space that one
@@ -42,6 +43,7 @@ _IGNORED = frozenset("\u0640\u00ad\u200b\u200e\u200f\u061c\ufeff")
 # Arabic kaf/yeh typed for the Persian ones. Alef maksura (U+0649) is NOT folded: in
 # Arabic it makes a different word ("on" / the name Ali).
 _SAME_LETTER = {"\u0643": "\u06a9", "\u064a": "\u06cc"}
+_HYPHENS = frozenset("-\u2010\u2011\u05be")  # the last one is the Hebrew maqaf
 _SEPARATOR = re.compile(r"(?:^|\s)[=\uff1d](?:\s|$)")
 
 
@@ -139,7 +141,17 @@ def _continues(units: tuple[str, ...], edge: int, step: int) -> bool:
             and not (beyond + 1 < len(units) and _is_word(units[beyond + 1])))
 
 
+def _hyphenated(units: tuple[str, ...], edge: int, step: int) -> bool:
+    """True when a hyphen joins the word at *edge* to more letters in direction *step*."""
+    beyond = edge + 2 * step
+    return (0 <= beyond < len(units) and units[edge + step] in _HYPHENS
+            and units[edge][0].isalpha() and units[beyond][0].isalpha())
+
+
 def _whole(units: tuple[str, ...], first: int, last: int) -> bool:
+    if _HYPHENS.isdisjoint(units[first:last + 1]) and (
+            _hyphenated(units, first, -1) or _hyphenated(units, last, 1)):
+        return False
     return not _continues(units, first, -1) and not _continues(units, last, 1)
 
 

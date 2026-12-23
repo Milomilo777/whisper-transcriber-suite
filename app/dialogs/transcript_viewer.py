@@ -59,6 +59,7 @@ from app.theme import script_fonts, tokens
 from app.widgets.error_dialog import show_error
 from app.widgets import subtitle_edit as subtitle_edit_ui
 from app.widgets.notice import Kind, notify
+from app.widgets.reading_text import ReadingText
 from app.widgets.platform import (
     is_darwin, open_async, open_file, open_folder, reveal_label,
 )
@@ -171,6 +172,15 @@ _OPEN_VIEWERS: dict[str, "TranscriptViewer"] = {}
 # Viewers whose export rebuild is (or was) running, kept even after the window is closed:
 # the app's exit waits for them (finish_exports_before_exit).
 _EXPORTING: list["TranscriptViewer"] = []
+
+
+class _FileJob(NamedTuple):
+    path: str
+    finished: threading.Event
+
+
+# New documents and clips being written, also of closed viewers: the exit waits for them too.
+_FILE_JOBS: list[_FileJob] = []
 
 
 class _SubtitleSave(NamedTuple):
@@ -1349,10 +1359,11 @@ class TranscriptViewer(tk.Toplevel):
         left.columnconfigure(0, weight=1)
         # The selected line in full. The height is fixed: a box that grew with its text would
         # move the rows under the pointer between the two clicks of a double-click.
-        self._line_text = tk.Text(left, wrap="word", width=1, height=5, padx=6, pady=2, relief="flat",
-                                  state="disabled", takefocus=False)
+        self._line_text = ReadingText(
+            left, lambda text: self._copy_to_clipboard(text), wrap="word", width=1, height=5, padx=6, pady=2,
+            relief="flat", state="disabled", takefocus=False,
+        )
         script_fonts.use_text_font(self._line_text)
-        self._line_text.bind("<<Copy>>", self._copy_shown_text)
         self._line_text.configure(height=5)
         self._line_text.grid(row=1, column=0, columnspan=2, sticky="ew", pady=(4, 0))
         self._hover_y: int | None = None
@@ -1413,13 +1424,13 @@ class TranscriptViewer(tk.Toplevel):
     def _build_reading_controls(self, parent: ttk.Frame, scroll: ttk.Scrollbar) -> None:
         self._reading_enabled = tk.BooleanVar(master=self)
         self._reading_scroll = scroll
-        self._reading_text = tk.Text(
-            parent, wrap="word", state="disabled", width=1, padx=10, pady=8,
+        self._reading_text = ReadingText(
+            parent, lambda text: self._copy_to_clipboard(text), wrap="word", state="disabled", width=1,
+            padx=10, pady=8,
             cursor="hand2", takefocus=True, height=1,
         )
         self._reading_text.configure(yscrollcommand=scroll.set)
         self._reading_text.bind("<Return>", self._seek_reading_caret)
-        self._reading_text.bind("<<Copy>>", self._copy_shown_text)
         script_fonts.use_text_font(self._reading_text)
         bar = ttk.Frame(parent)
         bar.grid(row=3, column=0, columnspan=2, sticky="ew", pady=(6, 0))
@@ -1478,7 +1489,7 @@ class TranscriptViewer(tk.Toplevel):
         widget = self._reading_text
         fraction = widget.yview()[0]
         widget.configure(state="normal")
-        widget.delete("1.0", "end")
+        widget.clear_text()
         for tag in widget.tag_names():
             if tag.startswith("paragraph_"):
                 widget.tag_delete(tag)
@@ -1492,21 +1503,16 @@ class TranscriptViewer(tk.Toplevel):
         widget.yview_moveto(fraction)
 
     @staticmethod
-    def _insert_reading_text(widget: tk.Text, body: str, tag: str, spoken: str) -> None:
+    def _insert_reading_text(widget: ReadingText, body: str, tag: str, spoken: str) -> None:
         """Append *body*; at the right and in reading order when *spoken* is right-to-left."""
-        end = body[len(body.rstrip("\n")):]
-        shown = _in_reading_order(body.rstrip("\n"), spoken) + end
-        if shown != body:
+        text = body.rstrip("\n")
+        shown = _in_reading_order(text, spoken)
+        if shown != text:
             widget.tag_configure(tag, justify="right")
-        body = shown
-        widget.insert("end", body, tag)
-
-    def _copy_shown_text(self, event: tk.Event) -> str:
-        """Copy the selection without the marks that put right-to-left text in order on screen."""
-        shown: Any = event.widget
-        if shown.tag_ranges("sel"):
-            self._copy_to_clipboard(plain(shown.get("sel.first", "sel.last")))
-        return "break"
+        widget.add_text(shown, text, tag)
+        end = body[len(text):]
+        if end:
+            widget.add_text(end, end, tag)
 
     def _show_line_text(self, item: str) -> None:
         """Show the whole text of the selected row under the list."""
@@ -1514,7 +1520,7 @@ class TranscriptViewer(tk.Toplevel):
         if widget is None:
             return
         widget.configure(state="normal")
-        widget.delete("1.0", "end")
+        widget.clear_text()
         widget.tag_delete("line")
         if item.isdecimal() and int(item) < len(self.segments):
             text = _seg_text(self.segments[int(item)]).strip()
@@ -1587,6 +1593,7 @@ class TranscriptViewer(tk.Toplevel):
         # The file's title. It is also how a later Save recognises and rebuilds the file.
         source = (self._comparison_media_path or self.media_path
                   or os.path.splitext(os.path.basename(self.json_path))[0])
+        saved = self.__dict__.get("_saved_segments")
         outcome: list[viewer_exports.FileStamp | Exception] = []
 
         def work() -> None:
@@ -1600,11 +1607,15 @@ class TranscriptViewer(tk.Toplevel):
                 outcome.append(exc)
 
         self._run_file_job(work, "viewer-export-document", lambda: self._document_exported(
-            path, fmt, source, outcome[0]))
+            path, fmt, source, outcome[0], segments, saved), path)
 
-    def _run_file_job(self, work: Callable[[], None], name: str, done: Callable[[], None]) -> None:
-        """Run *work* in a thread, then *done* here; also when this window closed meanwhile."""
+    def _run_file_job(
+        self, work: Callable[[], None], name: str, done: Callable[[], None], path: str = "",
+    ) -> None:
+        """Run *work* in a thread, then *done* here; also when this window closed meanwhile.
+        The app's exit waits for the file *path* that *work* writes."""
         finished = threading.Event()
+        job = _FileJob(path, finished)
         root = self.master
 
         def run() -> None:
@@ -1616,6 +1627,8 @@ class TranscriptViewer(tk.Toplevel):
         def check() -> None:
             if finished.is_set():
                 self._file_jobs -= 1
+                if path:
+                    _FILE_JOBS.remove(job)
                 if not self._closing:
                     self._set_busy(self._file_jobs > 0 or not self._export_idle.is_set())
                 done()
@@ -1623,13 +1636,17 @@ class TranscriptViewer(tk.Toplevel):
                 root.after(100, check)
 
         self._file_jobs += 1
+        if path:
+            _FILE_JOBS.append(job)
         self._set_busy(True)
         _start_export_thread(run, name)
         root.after(100, check)
 
     def _document_exported(
         self, path: str, fmt: str, source: str, result: viewer_exports.FileStamp | Exception,
+        exported: list[dict[str, Any]], saved_before: list[dict[str, Any]] | None,
     ) -> None:
+        """*saved_before*: the saved segments when the export of *exported* began."""
         window = self.master if self._closing else self
         if isinstance(result, FileExistsError):
             show_error(window, _("Save failed"), _("That file already exists. Choose another name."))
@@ -1643,6 +1660,14 @@ class TranscriptViewer(tk.Toplevel):
                 self._sibling_plan[path] = (fmt, source)
                 if self._output_paths is not None:
                     self._output_paths += (path,)
+                saved = self.__dict__.get("_saved_segments")
+                if saved is not None and saved is not saved_before and saved != exported:
+                    # A Save while the file was being built could not reach it: do that now.
+                    from core.writers import json_writer
+                    self._queue_exports(json_writer.write(
+                        saved, audio_path=self.media_path or "", preserve_metadata=True))
+                    if self._closing:
+                        self._report_after_close(self.master)
 
     def _use_search_source(self, source: str | None) -> None:
         """Correct guessed playback without replacing the open edit session."""
@@ -3345,7 +3370,7 @@ class TranscriptViewer(tk.Toplevel):
 
         self._clip_row.grid()
         show_progress()
-        self._run_file_job(work, "viewer-clip", lambda: self._clip_done(outcome[0]))
+        self._run_file_job(work, "viewer-clip", lambda: self._clip_done(outcome[0]), path)
 
     def _cancel_clip(self) -> None:
         if self._clip_cancel is not None:
@@ -4837,7 +4862,7 @@ class TranscriptComparison(tk.Toplevel):
         detail.grid(row=1, column=0, sticky="nsew")
         detail.columnconfigure((0, 1), weight=1, uniform="version")
         detail.rowconfigure(1, weight=1)
-        self.texts: list[tk.Text] = []
+        self.texts: list[ReadingText] = []
         for index, path in enumerate(paths):
             label = _("Original transcript") if index == 0 else _("New transcript")
             live = _OPEN_VIEWERS.get(_viewer_key(path))
@@ -4848,7 +4873,7 @@ class TranscriptComparison(tk.Toplevel):
             )
             frame = ttk.Frame(detail)
             frame.grid(row=1, column=index, sticky="nsew", padx=4, pady=(4, 0))
-            text = tk.Text(frame, width=1, height=6, wrap="word", state="disabled", padx=8, pady=8)
+            text = ReadingText(frame, width=1, height=6, wrap="word", state="disabled", padx=8, pady=8)
             scroll = ttk.Scrollbar(frame, command=text.yview)
             scroll.pack(side="right", fill="y")
             text.configure(yscrollcommand=scroll.set)
@@ -4881,8 +4906,8 @@ class TranscriptComparison(tk.Toplevel):
         block = self.blocks[int(selected[0])]
         for widget, text in zip(self.texts, (block.original, block.result)):
             widget.configure(state="normal")
-            widget.delete("1.0", "end")
-            widget.insert("1.0", embed_rtl(display(text, logical=True)))
+            widget.clear_text()
+            widget.add_text(embed_rtl(display(text, logical=True)), text)
             widget.configure(state="disabled")
 
     def _save_preference(self) -> None:
@@ -5601,28 +5626,37 @@ def confirm_unsaved_before_exit(
 EXIT_EXPORT_WAIT_S = 30.0
 
 
+def unfinished_files() -> list[str]:
+    """New documents and clips that are still being written."""
+    return [job.path for job in _FILE_JOBS if not job.finished.is_set()]
+
+
 def finish_exports_before_exit(
     timeout: float = EXIT_EXPORT_WAIT_S,
     on_wait: "Callable[[int], None] | None" = None,
     pump: "Callable[[], None] | None" = None,
 ) -> list[str]:
-    """Exit hook: let the export rebuilds of every open viewer finish, within ``timeout``.
+    """Exit hook: let the export rebuilds, new documents and clips of every viewer finish,
+    within ``timeout``.
 
     The process ends with ``os._exit`` right after the app's teardown, which kills the
     worker threads, so a Word file still being rebuilt would keep its old text without a
     word (a viewer closed meanwhile counts too). The transcripts are already saved: this only
-    waits (up to ``timeout`` seconds in all, never for ever), calling ``on_wait(viewers still working)`` and ``pump()`` (the
+    waits (up to ``timeout`` seconds in all, never for ever), calling ``on_wait(jobs still running)`` and ``pump()`` (the
     window's event loop, so it does not look frozen) every 100 ms. Returns the exports
-    that were NOT rebuilt when the time ran out (also logged), empty when all finished.
+    that were NOT rebuilt when the time ran out (also logged), empty when all finished; new
+    files among them are in :func:`unfinished_files`.
     """
     deadline = time.monotonic() + timeout
-    viewers = [v for v in _EXPORTING if not v._export_idle.is_set()]
-    while viewers:
-        viewers = [v for v in viewers if not v._export_idle.is_set()]
-        if not viewers or time.monotonic() >= deadline:
+    while True:
+        # Read again each time: a new document that a Save overtook is rebuilt afterwards. With
+        # an event loop a job counts until its result was told (and that rebuild was started).
+        viewers = [v for v in _EXPORTING if not v._export_idle.is_set()]
+        jobs = [job for job in _FILE_JOBS if pump is not None or not job.finished.is_set()]
+        if not (viewers or jobs) or time.monotonic() >= deadline:
             break
         if on_wait is not None:
-            on_wait(len(viewers))
+            on_wait(len(viewers) + len(jobs))
         if pump is not None:
             try:
                 pump()
@@ -5638,7 +5672,10 @@ def finish_exports_before_exit(
             "Exiting before these exports were rebuilt (they keep the old text): %s",
             ", ".join(left),
         )
-    return left
+    new = unfinished_files()
+    if new:
+        logger.warning("Exiting before these files were saved: %s", ", ".join(new))
+    return left + new
 
 
 def _is_json_file(path: str) -> bool:

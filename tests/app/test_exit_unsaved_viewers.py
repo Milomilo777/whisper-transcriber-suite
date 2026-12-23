@@ -946,3 +946,21 @@ def test_the_exit_shows_the_message_after_the_wait_and_before_the_teardown(
     assert calls[0] == "warn" and calls[-1] == "destroy"  # the message first, then the teardown
     assert "stop_all" in calls
     app._closing = True
+
+
+def test_an_unfinished_new_file_is_named_as_not_saved(
+    app: App, calls: list[str], tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    import threading
+
+    job = tv._FileJob(str(tmp_path / "talk.docx"), threading.Event())
+    monkeypatch.setattr(tv, "_FILE_JOBS", [job])
+    shown = _record_warnings(app, monkeypatch, calls)
+    _short_wait(monkeypatch)
+
+    app_module._finish_viewer_exports(app)
+
+    assert len(shown) == 1
+    assert "talk.docx" in shown[0]["message"] and "Could not save the file" in shown[0]["message"]
+    assert "old text" not in shown[0]["message"]  # there is no old file
+    assert app._exit_prompt_open is False

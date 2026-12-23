@@ -101,6 +101,7 @@
         "app.widgets.notice",
         "app.widgets.offline_status",
         "app.widgets.platform",
+        "app.widgets.reading_text",
         "app.widgets.smtv_tab",
         "app.widgets.status_bar",
         "app.widgets.subtitle_edit",

@@ -78,6 +78,7 @@ from app.dpi import scaled as dpi_scaled
 from app.widgets.console import apply_console_theme, build_console, insert_log_line
 from app.widgets.status_bar import StatusBar, build_status_bar
 from app.widgets.disclosure import Disclosure
+from app.widgets.reading_text import copy_the_text
 from app.widgets.error_dialog import show_error
 from app.widgets.wrap_row import WrapRow
 from app.widgets.notice import discard_notice, notify
@@ -1344,8 +1345,8 @@ def build_about_links() -> list[tuple[str, str]]:
 _MAX_FILES_LISTED = 8
 
 
-def _not_updated_message(left: list[str]) -> str:
-    """The text of the box shown when the exit gave up on some export rebuilds.
+def _file_list(left: list[str]) -> str:
+    """The files the exit gave up on, one per line.
 
     File names, not paths; a name that two folders share also gets its folder, so the person can
     tell the files apart; a long list is cut and counted.
@@ -1364,11 +1365,16 @@ def _not_updated_message(left: list[str]) -> str:
     if len(labels) > len(shown):
         rest = len(labels) - len(shown)
         lines.append("  " + ngettext("...and {n} more", "...and {n} more", rest))
+    return "\n".join(lines)
+
+
+def _not_updated_message(left: list[str]) -> str:
+    """The text of the box shown when the exit gave up on some export rebuilds."""
     return _(
         "Your transcript was saved, but these files were still being rebuilt when the "
         "app had to close, so they still hold the old text:\n\n{files}\n\n"
         "Check these files against the saved JSON transcript before using them.",
-        files="\n".join(lines),
+        files=_file_list(left),
     )
 
 
@@ -1383,17 +1389,23 @@ def _viewable_parent(app: Any) -> Any:
     return None
 
 
-def _warn_exports_not_updated(app: Any, left: list[str]) -> None:
-    """Tell the person which files kept the old text (an ordinary modal; they dismiss it).
+def _warn_exports_not_updated(app: Any, left: list[str], unsaved: "list[str] | None" = None) -> None:
+    """Tell the person which files kept the old text (an ordinary modal; they dismiss it), and
+    which new ones (*unsaved*) were not finished.
 
     Shown after the wait window is gone and before the app tears down; the exit is never
     blocked by a failure here (the transcripts are saved and the log names the files).
     """
     app._exit_prompt_open = True  # a second close press must not stack another exit
     try:
-        messagebox.showwarning(
-            _("Some files were not updated"), _not_updated_message(left),
-            parent=_viewable_parent(app))
+        if left:
+            messagebox.showwarning(
+                _("Some files were not updated"), _not_updated_message(left),
+                parent=_viewable_parent(app))
+        if unsaved:
+            messagebox.showwarning(
+                _("Export failed"), _("Could not save the file") + "\n\n" + _file_list(unsaved),
+                parent=_viewable_parent(app))
     except Exception:  # noqa: BLE001 - never block the exit
         logger.exception("Could not show the 'exports not updated' message")
     finally:
@@ -1401,14 +1413,15 @@ def _warn_exports_not_updated(app: Any, left: list[str]) -> None:
 
 
 def _finish_viewer_exports(app: Any) -> None:
-    """Wait (at most 30 s) for the transcript viewers' export rebuilds before the app ends.
+    """Wait (at most 30 s) for the transcript viewers' export rebuilds, new documents and clips
+    before the app ends.
 
     Only what exists on ``app`` is used (the exit tests pass stand-ins): its title says why
     the window stays, its event loop keeps running, its log names what was not rebuilt. When the
     limit is reached with files still old, a message box names them (the exit goes on after the
     person dismisses it); the transcript itself was saved before the wait began.
     """
-    from app.dialogs.transcript_viewer import finish_exports_before_exit
+    from app.dialogs.transcript_viewer import finish_exports_before_exit, unfinished_files
 
     dialog: tk.Toplevel | None = None
 
@@ -1436,11 +1449,14 @@ def _finish_viewer_exports(app: Any) -> None:
             except tk.TclError:
                 pass
     if left:
-        app.log(for_details(
-            "Closed before these exports were rebuilt; they keep the old text: "
-            + ", ".join(os.path.basename(p) for p in left)
-        ))
-        _warn_exports_not_updated(app, left)
+        new = unfinished_files()
+        unsaved = [path for path in left if path in new]
+        old = [path for path in left if path not in new]
+        for text, paths in (("Closed before these exports were rebuilt; they keep the old text: ", old),
+                            ("Closed before these files were saved: ", unsaved)):
+            if paths:
+                app.log(for_details(text + ", ".join(os.path.basename(p) for p in paths)))
+        _warn_exports_not_updated(app, old, unsaved)
 
 
 def _open_exit_wait_dialog(app: tk.Misc) -> tk.Toplevel | None:
@@ -3045,6 +3061,7 @@ class App(tk.Tk):
             body_frame, wrap="word", borderwidth=0, highlightthickness=0,
             font=("TkDefaultFont", 9), padx=4, pady=4,
         )
+        copy_the_text(text)
         scroll = ttk.Scrollbar(body_frame, orient="vertical", command=text.yview)
         text.configure(yscrollcommand=scroll.set)
         text.pack(side="left", fill="both", expand=True)

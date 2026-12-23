@@ -119,6 +119,7 @@ def display(monkeypatch):
         def insert(self, index, text): self.text = text
         def yview(self, *args): pass
         def set(self, *args): pass
+        def selection_handle(self, command, **kwargs): pass
         def focus_set(self): state.focus = self
 
     monkeypatch.setattr(error_dialog.tk, 'Tk', Window)

@@ -275,6 +275,7 @@ a = Analysis(
         'app.theme.fonts',
         'app.widgets.error_dialog',
         'app.widgets.notice',
+        'app.widgets.reading_text',
         'app.widgets.wheel',
         'app.widgets.grab',
         'app.widgets.tooltip',

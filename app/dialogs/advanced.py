@@ -21,7 +21,7 @@ from collections.abc import Callable, Collection, Iterator
 from pathlib import Path
 from tkinter import font as tkfont
 from tkinter import ttk
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, cast
 
 from core.backends.availability import (
     ENGINE_CHOICES,
@@ -62,7 +62,7 @@ from app import i18n, rtl_layout
 from app.domain.log_line import for_details, for_person
 from app.dpi import centred_position, fit_size, place_over, px, scaled, work_area
 from app.widgets.grab import take_grab_over
-from app.i18n import N_, _, ngettext, pgettext, translate
+from app.i18n import N_, _, ngettext, pgettext, plain, translate
 from app.model_text import localize_model_label
 from app.offline_text import refusal_text, shown_error
 from app.theme import bidi_display, fonts, script_fonts, tokens
@@ -447,6 +447,7 @@ def _with_term(term: str, help_text: str) -> str:
 class AdvancedDialog(tk.Toplevel):
     # Set by _build_prompt_section; None keeps a partly built dialog working (tests).
     _corrections: tk.Text | None = None
+    _pointer_used = False  # the last input was a mouse press, not a key
     _corrections_shown: str = ""
     #: Tk variables that show something instead of holding a setting (see _edits).
     _NOT_SETTINGS = frozenset({
@@ -816,6 +817,8 @@ class AdvancedDialog(tk.Toplevel):
             self._build_full_sections(body, misc, outputs, engine)
         # Tab to a control below the fold scrolls it into view.
         self.bind("<FocusIn>", self._on_focus_in, add="+")
+        self.bind("<ButtonPress>", lambda _e: self._set_pointer_used(True), add="+")
+        self.bind("<KeyPress>", lambda _e: self._set_pointer_used(False), add="+")
 
         buttons = ttk.Frame(main, padding=(px(12), px(8)))
         # Packed at the bottom before the scroll area, so a short window
@@ -942,10 +945,16 @@ class AdvancedDialog(tk.Toplevel):
         top = target.winfo_rooty() - body.winfo_rooty() - margin
         canvas.yview_moveto(max(0, top) / max(body.winfo_height(), 1))
 
+    def _set_pointer_used(self, used: bool) -> None:
+        self._pointer_used = used
+
     def _on_focus_in(self, event: "tk.Event[Any]") -> None:
-        """Keep the control that has the keyboard inside the visible part of the page."""
+        """Keep the control that has the keyboard inside the visible part of the page.
+
+        Not after a mouse press: the page would move away under the pointer and the click with it.
+        """
         widget, canvas = event.widget, self._scroll_canvas
-        if not str(widget).startswith(f"{canvas}."):
+        if self._pointer_used or not str(widget).startswith(f"{canvas}."):
             return
         top = widget.winfo_rooty() - canvas.winfo_rooty()
         if top < 0 or top + widget.winfo_height() > canvas.winfo_height():
@@ -999,23 +1008,24 @@ class AdvancedDialog(tk.Toplevel):
     def _settings_texts(self, parent: tk.Misc) -> "Iterator[tuple[str, int, tk.Misc]]":
         """(text, rank, widget to show) of everything on the page, closed groups included; rank
         0 = its label, 1 = its technical name (the first line of the help), 2 = the help.
-        Rows that are hidden because they do not apply (another engine's setup) are left out."""
+        Rows that are hidden because they do not apply (another engine's setup) are left out.
+        ``plain``: on Linux a widget holds a right-to-left text shaped, not as it is typed."""
         foldable = isinstance(parent, Disclosure) or callable(getattr(parent, "is_open", None))
         for child in parent.winfo_children():
             if isinstance(child, (tk.Toplevel, tk.Menu)) or not (child.winfo_manager() or foldable):
                 continue
             help_text = getattr(child, "help_text", None)
             if help_text is not None:
-                text = str(help_text() if callable(help_text) else help_text)
+                text = plain(cast(str, help_text() if callable(help_text) else help_text))
                 term, _gap, explanation = text.partition("\n\n")
                 shown = self._explained_by(child)
                 if explanation:
                     yield term, 1, shown
                 yield text, 2, shown
             elif isinstance(child, ttk.Combobox):
-                yield " ".join(child.cget("values")), 2, child
+                yield " ".join(plain(str(value)) for value in child.cget("values")), 2, child
             elif isinstance(child, (ttk.Label, ttk.Button, ttk.Checkbutton, ttk.Radiobutton)):
-                yield str(child.cget("text")), 0, child
+                yield plain(str(child.cget("text"))), 0, child
             yield from self._settings_texts(child)
 
     @staticmethod
@@ -1859,9 +1869,9 @@ class AdvancedDialog(tk.Toplevel):
         return _("One correction per line: wrong = right. Every new transcript is corrected before "
                  "it is saved. Only whole words change, and capital letters count.")
 
-    @staticmethod
-    def _leave_text(target: "tk.Misc | None") -> str:
+    def _leave_text(self, target: "tk.Misc | None") -> str:
         """Tab moves on from a multi-line field instead of typing a tab into it."""
+        self._set_pointer_used(False)  # the "break" keeps this key from the window
         if target is not None:
             target.focus_set()
         return "break"
