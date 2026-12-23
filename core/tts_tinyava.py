@@ -29,7 +29,7 @@ DEFAULT_VOICE = "mana"
 APPROX_DOWNLOAD_MB = 46
 _REVISION = "3640815e1b1b428421b48f4a4b760e678f27dd39"
 _ASSETS = "188fd27c7df8a3672f06ccc172885916256b87e6"
-VERSION = f"{_REVISION}-{_ASSETS}-frontend3"
+VERSION = f"{_REVISION}-{_ASSETS}-frontend4"
 _HF = f"https://huggingface.co/mehdi-hf/tiny-ava/resolve/{_REVISION}"
 _GH = f"https://raw.githubusercontent.com/mallahyari/tiny-ava/{_ASSETS}"
 FILES = {
@@ -228,6 +228,14 @@ _SIGNS = {"-": ("منفی", "minus"), "\u2212": ("منفی", "minus"), "+": ("ب
           "#": ("شماره", "number"), "№": ("شماره", "number"), "&": ("و", "and"), "@": ("ات", "at"),
           "%": ("درصد", "percent"), "٪": ("درصد", "percent")}
 _CUR = "[" + re.escape("".join(_CURRENCY)) + "]"
+_HALF = r"(?i:[ap]\.m\.|[ap]m)(?![^\W\d_])"
+_SUFFIXES = ("clock_half", "half", "times", "ordinal", "scale")
+_SCALES = {"k": ("هزار", "thousand"), "m": ("میلیون", "million"),
+           "b": ("میلیارد", "billion"), "bn": ("میلیارد", "billion")}
+_ORDINALS = {"one": "first", "two": "second", "three": "third", "five": "fifth",
+             "eight": "eighth", "nine": "ninth", "twelve": "twelfth"}
+# A line's "1." is a list number, not the end of a sentence.
+_SENTENCE_END = re.compile(r"(?m)(?P<list>^[ \t]*[0-9]+\.)|[.!?؟…]+(?=[\s\"”’»)\]]|$)|\n")
 _NUMERIC = re.compile(
     # A minus is a sign, not a range ("5-10"), a list dash ("- 4") or a name ("F-16").
     r"(?P<op>(?<![^\s(\[{\u00ab\"\u201c=:])[-\u2212](?=" + _CUR + r"?[0-9])"
@@ -236,11 +244,14 @@ _NUMERIC = re.compile(
     r"|(?<![^\s(\[\u00ab\"\u201c])#(?=[0-9])|№(?:[ \t]?(?=[0-9]))"
     r"|&|@|(?<![0-9])(?<![0-9] )[%٪](?![0-9]))"
     r"|(?P<date>[0-9]+/[0-9]+/[0-9]+|(?<![0-9])[0-9]{4}-[0-9]{2}-[0-9]{2}(?![0-9]))"
-    r"|(?P<clock>[0-9]{1,2}:[0-9]{2})"
+    r"|(?P<clock>[0-9]{1,2}:[0-9]{2})(?:[ \t]?(?P<clock_half>" + _HALF + r"))?"
     r"|(?:(?P<cur>" + _CUR + r")[ \t]?(?P<negative>[-\u2212])?|(?<![0-9])(?<![0-9] )(?P<prefix>[%٪]))?"
     r"(?P<whole>[0-9]{1,3}(?:[,٬][0-9]{3})+|[0-9]+)"
     r"(?:[.٫](?P<fraction>[0-9]+))?(?P<percent>[ \t]*[%٪])?"
     r"(?P<degree>[ \t]?°(?:[ \t]?[CF](?![^\W\d_]))?)?"
+    # "m" and "B" count only beside money: "room 5B" and "4K" are names.
+    r"(?:[ \t]?(?P<half>" + _HALF + r")|(?P<times>x(?![^\W\d_]|[0-9]))|(?P<ordinal>(?:st|nd|rd|th)(?![^\W\d_]))"
+    r"|(?P<scale>(?(cur)(?:bn|[kKmMbB])|k)(?![^\W\d_]|[0-9])))?"
     r"(?P<magnitude>[ \t]" + _NUMBER_WORDS + r"(?!\w))?"
     r"(?(cur)|(?P<after>[ \t]?" + _CUR + r"(?![ \t]?[-\u2212]?[0-9]))?)"
 )
@@ -277,19 +288,28 @@ _LATIN = re.compile("[A-Za-z]")
 def numbers(text: str, voice_key: str = DEFAULT_VOICE) -> str:
     """Expand before splitting so even a date across a piece boundary survives.
 
-    Each number and sign takes the language of the nearest letter before it, else after it; a text
-    with no letters takes the language of the voice.
+    Each number and sign takes the language of the nearest letter in its own sentence, before it,
+    else after it. A sentence without letters takes the nearest one outside it, and a text without
+    letters the language of the voice.
     """
     text = text.translate(DIGITS)
-    units = {m.start(1) for m in _UNIT_LETTER.finditer(text)}  # the C of "25°C" says nothing
-    runs = [run for run in _LETTER_RUN.finditer(text) if run.start() not in units]
+    # The C of "25°C" and the letters of "10am" say nothing about the language.
+    skip = {m.start(1) for m in _UNIT_LETTER.finditer(text)}
+    for m in _NUMERIC.finditer(text):
+        for name in _SUFFIXES:
+            skip.update(range(*m.span(name)))
+    runs = [run for run in _LETTER_RUN.finditer(text) if run.start() not in skip]
     where = [run.start() for run in runs]
     persian = [run.lastindex == 1 for run in runs]
+    ends = [m.end() for m in _SENTENCE_END.finditer(text) if not m["list"]]
     voice_persian = voice_by_key(voice_key).language == "Persian"
 
     def speak(m: re.Match[str]) -> str:
         at = bisect.bisect_left(where, m.start())
-        fa = persian[at - 1 if at else 0] if where else voice_persian
+        here = bisect.bisect_right(ends, m.start())
+        near = next((i for i in (at - 1, at)
+                     if 0 <= i < len(where) and bisect.bisect_right(ends, where[i]) == here), at - 1 if at else 0)
+        fa = persian[near] if where else voice_persian
         following = m.string[m.end():m.end() + 1]
         if m["op"]:
             phrase = _SIGNS[m["op"][0]][0 if fa else 1]
@@ -306,8 +326,9 @@ def _persian_amount(m: re.Match[str]) -> str:
     if m["date"]:
         return "، ".join(map(_digits, re.split("[/-]", m[0])))
     if m["clock"]:
-        h, minute = map(int, m[0].split(":"))
-        return number(h) + (f" و {number(minute)} دقیقه" if minute else "")
+        h, minute = map(int, m["clock"].split(":"))
+        half = f' {m["clock_half"]}' if m["clock_half"] else ""
+        return number(h) + (f" و {number(minute)} دقیقه" if minute else "") + half
     whole = m["whole"].replace(",", "").replace("٬", "")
     phrase = " ".join(ONES[int(d)] for d in whole) if _by_digit(whole) else _digits(whole)
     if frac := m["fraction"]:
@@ -319,6 +340,13 @@ def _persian_amount(m: re.Match[str]) -> str:
         phrase += " درصد"
     if degree := m["degree"]:
         phrase += " درجه" + {"C": " سانتی‌گراد", "F": " فارنهایت"}.get(degree[-1], "")
+    if scale := m["scale"]:
+        phrase += " " + _SCALES[scale.lower()][0]
+    if m["times"]:
+        phrase += " برابر"
+    for name in ("half", "ordinal"):
+        if m[name]:
+            phrase += " " + m[name]
     phrase += m["magnitude"] or ""
     if sign := m["cur"] or (m["after"] or "").strip():
         phrase += " " + _CURRENCY[sign][0]
@@ -332,25 +360,45 @@ def _english_amount(m: re.Match[str]) -> str:
     def say(value: str) -> str:
         return spell(value) if len(value) > 12 else english_number(int(value))
 
+    def half_day(value: str) -> str:
+        # Its full stop may also have ended the sentence.
+        stop = value.endswith(".") and re.match(r"\s*$|\s+[A-Z]", m.string[m.end():])
+        return (" ayem" if value[0] in "aA" else " peeem") + ("." if stop else "")
+
     if m["date"]:
         return ", ".join(map(say, re.split("[/-]", m[0])))
     if m["clock"]:
-        h, minute = map(int, m[0].split(":"))
-        return say(str(h)) + ((" oh " if minute < 10 else " ") + say(str(minute)) if minute else " o'clock")
+        h, minute = map(int, m["clock"].split(":"))
+        half = m["clock_half"]
+        if minute:
+            phrase = say(str(h)) + (" oh " if minute < 10 else " ") + say(str(minute))
+        else:
+            phrase = say(str(h)) + ("" if half else " o'clock")
+        return phrase + (half_day(half) if half else "")
     whole = m["whole"].replace(",", "").replace("٬", "")
     phrase = spell(whole) if _by_digit(whole) else say(whole)
     if frac := m["fraction"]:
         phrase += " point " + " ".join(EN_ONES[int(d)] for d in frac)
-    one = whole == "1" and not (m["fraction"] or m["magnitude"])
+    one = whole == "1" and not (m["fraction"] or m["magnitude"] or m["scale"])
     if m["negative"]:
         phrase = "minus " + phrase
     if m["percent"] or m["prefix"]:
         phrase += " percent"
     if degree := m["degree"]:
         phrase += (" degree" if one else " degrees") + {"C": " Celsius", "F": " Fahrenheit"}.get(degree[-1], "")
+    if m["ordinal"]:
+        head, _, last = phrase.rpartition(" ")
+        last = _ORDINALS.get(last) or (last[:-1] + "ieth" if last.endswith("y") else last + "th")
+        phrase = f"{head} {last}".strip()
+    if scale := m["scale"]:
+        phrase += " " + _SCALES[scale.lower()][1]
+    if m["times"]:
+        phrase += " times"
     phrase += m["magnitude"] or ""
     if sign := m["cur"] or (m["after"] or "").strip():
         phrase += " " + _CURRENCY[sign][1 if one else 2]
+    if m["half"]:
+        phrase += half_day(m["half"])
     return phrase
 
 
@@ -428,6 +476,8 @@ RULES.update(zip(ABC, "æ|b|k|d|ɛ|f|ɡ|h|ɪ|dʒ|k|l|m|n|ɑː|p|k|ɹ|s|t|ʌ|v|w|
 
 def lookup(w, lex):
     low = w.lower()
+    if low in ("ayem", "peeem"):  # "a.m." and "p.m." as numbers() writes them
+        return "ˈeɪ ˈɛ m" if low == "ayem" else "p ˈiː ˈɛ m"
     if lex.get(low):
         return lex[low]
     if (2 <= len(w) <= 4 and w == w.upper() and not re.search("[AEIOU]", w)

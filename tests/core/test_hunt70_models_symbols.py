@@ -64,4 +64,42 @@ def test_readable_text_is_not_refused(text):
 
 
 def test_reading_changed_so_the_version_did():
-    assert ava.VERSION.endswith("-frontend3")
+    assert ava.VERSION.endswith("-frontend4")
+
+
+@pytest.mark.parametrize(("source", "spoken"), [
+    ("Hello. 5 سیب", "Hello. پنج سیب"),
+    ("سلام. 5 apples", "سلام. five apples"),
+    ("What? 7 دانه! 8 more", "What? هفت دانه! eight more"),
+    ("سال خوبی بود\n5 books", "سال خوبی بود\nfive books"),
+    ("Intro. 1999. پایان", "Intro. one thousand nine hundred ninety nine. پایان"),
+    ("متن است.\n1. Go home", "متن است.\none. Go home"),
+])
+def test_a_number_follows_its_own_sentence(source, spoken):
+    assert ava.numbers(source) == spoken
+
+
+@pytest.mark.parametrize(("source", "spoken"), [
+    ("Worth $5M, $1m, €2bn or $2.5k.", "Worth five million dollars, one million dollars, two billion euros or two point five thousand dollars."),
+    ("Run 5k now", "Run five thousand now"),
+    ("It is 3x faster", "It is three times faster"),
+    ("At 10am or 10:30 p.m. today", "At ten ayem or ten thirty peeem today"),
+    ("Come at 5 PM.", "Come at five peeem."),
+    ("Leave at 9 a.m. Then rest", "Leave at nine ayem. Then rest"),
+    ("The 1st, 2nd, 3rd, 5th, 12th, 20th, 21st and 100th", "The first, second, third, fifth, twelfth, twentieth, twenty first and one hundredth"),
+    ("A 4K TV in room 5B, 4x4, 5km", "A four K TV in room five B, four x four, five km"),
+])
+def test_english_suffixes(source, spoken):
+    assert ava.numbers(source, "maya") == spoken
+
+
+@pytest.mark.parametrize(("source", "spoken"), [
+    ("۵k نفر آمدند", "پنج هزار نفر آمدند"),
+    ("بودجه $5M است", "بودجه پنج میلیون دلار است"),
+])
+def test_persian_keeps_its_own_words_beside_a_suffix(source, spoken):
+    assert ava.numbers(source) == spoken
+
+
+def test_am_and_pm_are_said_as_letters():
+    assert ava.lookup("ayem", {}) == "ˈeɪ ˈɛ m" and ava.lookup("peeem", {}) == "p ˈiː ˈɛ m"
