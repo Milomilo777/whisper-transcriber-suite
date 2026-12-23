@@ -10,6 +10,8 @@ from __future__ import annotations
 import re
 from typing import Any
 
+from . import language_models
+
 TASK_TRANSCRIBE = "transcribe"
 TASK_TRANSLATE = "translate"
 VALID_TASKS = (TASK_TRANSCRIBE, TASK_TRANSLATE)
@@ -49,10 +51,13 @@ def unsupported_reason(config: dict[str, Any]) -> str:
       language even if `--task translate` is specified"
       (https://github.com/openai/whisper#available-models-and-languages).
     * English-only models (``.en``, distil-*) have nothing to translate into.
+    * A model trained for one language writes that language only.
     """
     backend = str(config.get("transcribe_backend") or "faster_whisper").strip().lower()
     if backend != "faster_whisper":
         return "Only the Faster-Whisper engine can translate to English."
+    if language_models.active(config) is not None:
+        return "A one-language model cannot translate; switch back to Whisper."
     text = _model_text(config)
     if "turbo" in text:
         return (
