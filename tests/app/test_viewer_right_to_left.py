@@ -2,7 +2,10 @@
 from __future__ import annotations
 
 import json
+import sys
 import tkinter as tk
+from tkinter import font as tkfont
+from tkinter import ttk
 
 import pytest
 
@@ -58,6 +61,37 @@ def test_a_long_line_is_cut_at_its_own_end(viewer) -> None:
     viewer._recut_cells()
     assert len(cell()) > len(short)
     assert viewer.segments[0]["text"] == LONG
+
+
+def test_the_player_runs_from_left_to_right(viewer) -> None:
+    places = [button.winfo_x() for button in viewer._skip_btns]
+    assert places == sorted(places) and len(set(places)) == 4  # -10 s, -5 s, +5 s, +10 s, as the position bar
+    assert viewer.play_btn.winfo_x() < viewer._speed_box.winfo_x()
+    assert viewer.seek_scale.winfo_x() == 0
+
+
+def test_the_player_stays_where_it_is_when_the_caption_grows(viewer) -> None:
+    viewer.update()
+    label = viewer._words_lbl
+    label.configure(text="one")
+    row = label.winfo_reqheight()
+    longer = next(text for n in range(1, 200) if label.configure(text=(text := "word " * n)) is None
+                  and label.winfo_reqheight() > row)
+    places = set()
+    for text in ("", "one", longer):
+        label.configure(text=text)
+        viewer.update()
+        places.add((viewer._transport.winfo_rooty(), viewer.play_btn.winfo_rooty()))
+    assert len(places) == 1 and viewer._transport.winfo_ismapped()
+
+
+@pytest.mark.skipif(sys.platform != "win32", reason="only Windows draws a long row in pieces")
+def test_a_row_of_the_caption_is_drawn_in_one_piece(viewer) -> None:
+    viewer.geometry("1900x700")
+    viewer.update()
+    label = viewer._words_lbl
+    font = tkfont.Font(root=label, font=ttk.Style(label).lookup("TLabel", "font") or "TkDefaultFont")
+    assert 200 < int(str(label.cget("wraplength"))) <= i18n.longest_row(font.measure)
 
 
 def test_a_notice_is_turned_round_too(viewer) -> None:

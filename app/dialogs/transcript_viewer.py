@@ -54,7 +54,7 @@ from app.dialogs import share_page, viewer_exports
 from app.dialogs.ask_text import ask_text
 from app.dialogs.media_audio import play_transcript_audio
 from app import mac_native, rtl_layout, shortcuts
-from app.i18n import N_, NBSP, _, display, embed_rtl, lazy, ngettext, one_row, pgettext, plain, translate
+from app.i18n import N_, NBSP, _, display, embed_rtl, lazy, longest_row, ngettext, one_row, pgettext, plain, translate
 from app.dpi import place_over, px, scaled_size
 from app.theme import fonts, script_fonts, tokens
 from app.widgets.error_dialog import show_error
@@ -1293,8 +1293,8 @@ class TranscriptViewer(tk.Toplevel):
         )
         self._next_flag_btn.pack(side="left", padx=(4, 0))
         self._marked_only = tk.BooleanVar(self, False)
-        star = ttk.Checkbutton(searchbar, text=_STAR, variable=self._marked_only,
-                               command=self._on_star, style="Toggle.TButton")
+        star = self._star = ttk.Checkbutton(
+            searchbar, text=_STAR, variable=self._marked_only, command=self._on_star, style="Toggle.TButton")
         star.pack(side="left", padx=(4, 0))
         star.bind("<space>", lambda _event: (star.invoke(), "break")[1])
         bind_tooltip(star, lazy("Show only the marked lines. The M key marks a line."))
@@ -1522,7 +1522,11 @@ class TranscriptViewer(tk.Toplevel):
             self.tree.grid_remove()
             self._reading_text.grid(**rtl_layout.grid_kw(self.tree.master, row=0, column=0, sticky="nsew"))
             self._reading_scroll.configure(command=self._reading_text.yview)
-            self._refresh_reading()
+            if self._marked_only.get():  # the running text shows every line
+                self._marked_only.set(False)
+                self._refilter()  # draws the reading view too
+            else:
+                self._refresh_reading()
         else:
             self._reading_text.grid_remove()
             self._reading_hint.grid_remove()
@@ -2097,6 +2101,7 @@ class TranscriptViewer(tk.Toplevel):
         # (each one before the previous), so a short window shrinks the expanding video
         # frame instead of pushing the play and skip buttons out of view.
         controls = ttk.Frame(parent)
+        rtl_layout.keep_ltr(controls)  # a player runs from left to right in every language
         controls.pack(fill="x", side="bottom", before=self.video_canvas)
         self.play_btn = ttk.Button(controls, text=_("▶ Play"), command=self._toggle_play)
         self.play_btn.pack(side="left")
@@ -2116,6 +2121,7 @@ class TranscriptViewer(tk.Toplevel):
         # (self._seeking) so the thumb doesn't fight the drag. On release
         # we jump the player to the slider's fraction.
         self._transport = ttk.Frame(parent)
+        rtl_layout.keep_ltr(self._transport)
         self._transport.pack(fill="x", pady=(8, 0), side="bottom", before=controls)
 
         seek_row = ttk.Frame(self._transport)
@@ -2162,10 +2168,21 @@ class TranscriptViewer(tk.Toplevel):
         # the current one highlighted. When the segment has no word
         # timestamps, falls back to the segment text.
         self._words_lbl = ttk.Label(
-            parent, text="", justify="left", wraplength=px(380), padding=(2, 4),
+            parent, text="\n", justify="left", width=1, wraplength=px(380), padding=(2, 4),
         )
-        self._words_lbl.pack(anchor="w", fill="x", pady=(8, 0), side="bottom",
-                             before=self._transport)
+        # Two lines at least: the player does not jump when a caption needs the second one.
+        caption = ttk.Frame(parent, name="caption")
+        caption.columnconfigure(0, weight=1)
+        caption.rowconfigure(0, minsize=self._words_lbl.winfo_reqheight())
+        self._words_lbl.configure(text="")
+        self._words_lbl.grid(in_=caption, row=0, column=0, sticky="new")
+        self._words_lbl.lift(caption)
+        # As wide as the pane, but Tk tears a longer right-to-left row into pieces.
+        most = longest_row(tkfont.Font(root=caption, font=ttk.Style(caption).lookup("TLabel", "font")
+                                       or "TkDefaultFont").measure)
+        caption.bind("<Configure>", lambda event: self._words_lbl.configure(
+            wraplength=max(1, min(event.width - 6, most or event.width))))
+        caption.pack(fill="x", pady=(8, 0), side="bottom", before=self._transport)
 
         if self.vlc_mod is None:
             note = ttk.Label(
@@ -2176,7 +2193,7 @@ class TranscriptViewer(tk.Toplevel):
                 wraplength=px(360),
                 justify="left",
             )
-            note.pack(anchor="w", pady=(8, 0), side="bottom", before=self._words_lbl)
+            note.pack(anchor="w", pady=(8, 0), side="bottom", before=caption)
         if self.vlc_mod is None or not self.media_path:
             # No embedded player, or no media file was found next to the
             # JSON → the transport bar can't control anything, so grey it
@@ -3195,6 +3212,11 @@ class TranscriptViewer(tk.Toplevel):
         self._flag_item = ""
         raw_query = self.search_var.get() if hasattr(self, "search_var") else ""
         query = _cue_row_text(raw_query)
+        if "_star" in self.__dict__:  # without a marked line the filter would only empty the list
+            marked = any(seg.get("marked") is True for seg in self.segments)
+            self._star.state(["!disabled" if marked else "disabled"])
+            if not marked:
+                self._marked_only.set(False)
         marked_only = "_marked_only" in self.__dict__ and self._marked_only.get()
         active_idx = self._active_segment_idx
         self._cell_font = None  # the text size may have changed
