@@ -1,0 +1,67 @@
+"""Text to Voice: symbols beside a number are spoken, and each number follows its own sentence."""
+import pytest
+
+from core import tts_job, tts_kokoro, tts_tinyava as ava
+
+
+@pytest.mark.parametrize(("source", "spoken"), [
+    ("It costs $5.", "It costs five dollars."),
+    ("Only $1 or 1€ left", "Only one dollar or one euro left"),
+    ("Pay $5.50 now", "Pay five point five zero dollars now"),
+    ("A £1,250 fee, ¥300, ₹2 and ﷼10", "A one thousand two hundred fifty pounds fee, three hundred yen, two rupees and ten rials"),
+    ("Worth $5 million today", "Worth five million dollars today"),
+    ("Down -$5 or $-7", "Down minus five dollars or minus seven dollars"),
+    ("Up %50 or +5", "Up fifty percent or plus five"),
+    ("It is 25°C, not 77 °F or 3°", "It is twenty five degrees Celsius, not seventy seven degrees Fahrenheit or three degrees"),
+    ("2+2=4 and x = 5", "two plus two equals four and x equals five"),
+    ("Room #5, № 7", "Room number five, number seven"),
+    ("AT&T, me@site, a % sign", "AT and T, me at site, a percent sign"),
+    ("C# and A+ stay, === too", "C# and A+ stay, === too"),
+])
+def test_english_symbols(source, spoken):
+    assert ava.numbers(source) == spoken
+
+
+@pytest.mark.parametrize(("source", "spoken"), [
+    ("قیمت $۵ است", "قیمت پنج دلار است"),
+    ("قیمت ۵$ و ۱€", "قیمت پنج دلار و یک یورو"),
+    ("قیمت $5 میلیارد", "قیمت پنج میلیارد دلار"),
+    ("دمای ۲۵°C بود", "دمای بیست و پنج درجه سانتی‌گراد بود"),
+    ("سود %۵۰ و +۵", "سود پنجاه درصد و به علاوه پنج"),
+    ("شماره #۵ و علی & رضا", "شماره شماره پنج و علی و رضا"),
+])
+def test_persian_symbols(source, spoken):
+    assert ava.numbers(source) == spoken
+
+
+@pytest.mark.parametrize(("source", "spoken"), [
+    ("In 1999 she said سلام", "In one thousand nine hundred ninety nine she said سلام"),
+    ("سال 1999 in", "سال هزار و نهصد و نود و نه in"),
+    ("5 apples و سیب", "five apples و سیب"),
+    ("فایل PDF به 85% رسید", "فایل PDF به هشتاد و پنج درصد رسید"),
+    ("25°C is hot", "twenty five degrees Celsius is hot"),
+])
+def test_each_number_follows_the_nearest_word(source, spoken):
+    assert ava.numbers(source) == spoken
+
+
+def test_digits_only_text_follows_the_voice():
+    assert tts_job.split_for_engine("tinyava", "25°C, $5", "maya") == ["twenty five degrees Celsius, five dollars"]
+    assert tts_job.split_for_engine("tinyava", "5", "mana") == ["پنج"]
+    assert tts_job.split_for_engine("tinyava", "5") == ["پنج"]
+    job = tts_job.open_job("tinyava", "7. " * 60, {"voice": "maya"}, 1.0, root=".unused")
+    assert job.pieces[0].startswith("seven.")
+
+
+@pytest.mark.parametrize("text", ["Привет, как дела?", "你好，世界。", "नमस्ते दुनिया", "안녕하세요"])
+def test_unreadable_scripts_are_named(text):
+    assert tts_kokoro.unsupported_script(text, ava.READABLE_SCRIPTS)
+
+
+@pytest.mark.parametrize("text", ["سلام دنیا", "Hello, world", "می‌گویم 你 to you", "123 + 4"])
+def test_readable_text_is_not_refused(text):
+    assert tts_kokoro.unsupported_script(text, ava.READABLE_SCRIPTS) is None
+
+
+def test_reading_changed_so_the_version_did():
+    assert ava.VERSION.endswith("-frontend3")

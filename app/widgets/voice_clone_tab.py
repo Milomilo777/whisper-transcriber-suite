@@ -1124,12 +1124,15 @@ def _looks_persian(text: str) -> bool:
 
 
 def _kokoro_refused(app: Any, text: str) -> bool:
-    """True (and the reason shown) when the text is mostly in a script no
-    Kokoro voice reads: Kokoro would make no usable speech, after a 350 MB
-    download the first time."""
-    from core import tts_kokoro
+    """True (and the reason shown) when the text is mostly in a script the
+    picked ready-made voices (Kokoro or tiny-ava) cannot read: they would make
+    no usable speech, after a download the first time."""
+    from core import tts_kokoro, tts_tinyava
 
-    script = tts_kokoro.unsupported_script(text)
+    if app.vc_engine_value_var.get() == "tinyava":
+        script = tts_kokoro.unsupported_script(text, tts_tinyava.READABLE_SCRIPTS)
+    else:
+        script = tts_kokoro.unsupported_script(text)
     if script is None:
         return False
     # Persian has its own small, fast voices; every other script needs OmniVoice.
@@ -1194,7 +1197,7 @@ def _generate(app: Any) -> None:
         )
         return
     engine = app.vc_engine_value_var.get()
-    if _is_kokoro(app) and _kokoro_refused(app, text):
+    if engine != "omnivoice" and _kokoro_refused(app, text):
         return
     speed = float(app.vc_speed_var.get() or 1.0)
     if engine == "omnivoice" and _offer_kept_clips(app, text, speed):
@@ -1298,7 +1301,7 @@ def _make_plan(engine: str, text: str, speed: float,
             # The clips' contents, not their paths, identify the voice.
             plan.reference_hashes = tuple(sha256_file(p) for p in identity["references"])
             identity["references"] = list(plan.reference_hashes)
-        if len(tts_job.split_for_engine(engine, text)) > 1:
+        if len(tts_job.split_for_engine(engine, text, str(voice.get("voice") or ""))) > 1:
             plan.job = tts_job.open_job(engine, text, identity, speed)
             plan.resume_done = len(plan.job.done)
     _replan(plan)

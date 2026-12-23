@@ -234,11 +234,11 @@ def split_text(text: str, max_chars: int, *, legacy: bool = False) -> "list[str]
 # ------------------------------------------------------------------ identity
 
 
-def split_for_engine(engine: str, text: str) -> list[str]:
+def split_for_engine(engine: str, text: str, voice_key: str = "") -> list[str]:
     if engine == "tinyava":
         from .tts_tinyava import numbers
 
-        text = numbers(text)
+        text = numbers(text, voice_key)
     return split_text(text, PIECE_CHARS[engine])
 
 
@@ -845,7 +845,7 @@ def open_job(engine: str, text: str, voice: "dict[str, object]", speed: float,
     key = job_key(engine, text, voice, speed)
     refs = voice.get("references")
     return Job(root if root is not None else tts_plan.output_root(), key, engine,
-               split_for_engine(engine, text),
+               split_for_engine(engine, text, str(voice.get("voice") or "")),
                reference_hashes=tuple(refs) if isinstance(refs, (list, tuple)) else ())
 
 
