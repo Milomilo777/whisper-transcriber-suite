@@ -1263,6 +1263,19 @@ class HistoryDB:
             for row in rows:
                 yield _row_to_dict(row, ("output_paths",))
 
+    def finished_runs_for(self, media_path: str) -> list[dict[str, Any]]:
+        """``output_paths`` (a list), ``language`` and ``task`` of each finished run of this media file,
+        newest first."""
+        with self._write_lock:
+            rows = self._conn.execute(
+                "SELECT output_paths, language, task FROM transcriptions "
+                "WHERE file_path=? AND status='finished' AND output_paths IS NOT NULL "
+                "ORDER BY COALESCE(finished_at, started_at, 0) DESC, COALESCE(started_at, 0) DESC, id DESC",
+                (media_path,),
+            ).fetchall()
+        runs = [_row_to_dict(row, ("output_paths",)) for row in rows]
+        return [run for run in runs if isinstance(run["output_paths"], list)]
+
     def media_for_transcript(self, transcript_path: str) -> str | None:
         """Find the source by the exact output path stored in the search index."""
         with self._write_lock:

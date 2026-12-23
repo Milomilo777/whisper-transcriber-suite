@@ -2742,6 +2742,21 @@ class App(tk.Tk):
     def _open_recent(self, path: str) -> None:
         if not os.path.isfile(path):
             messagebox.showwarning(
+        """Open the newest saved transcript of the recording ``path``; without one, put the
+        recording back in the box to be transcribed."""
+        history = getattr(self, "history", None)
+        try:
+            runs = history.finished_runs_for(path) if history is not None else []
+        except Exception:  # noqa: BLE001 - the recording can still be offered below
+            logger.warning("Could not look up the transcripts of a recent file", exc_info=True)
+            runs = []
+        for run in runs:
+            json_path = pick_transcript_json(run["output_paths"], path, must_exist=True)
+            if json_path is not None:
+                language = "en" if run["task"] == "translate" else run["language"] or None
+                self.open_transcript_viewer_for(
+                    path, json_path, language, allow_guess=False, output_paths=run["output_paths"])
+                return
                 _("File missing"),
                 _("That file is no longer at:\n{path}", path=path),
                 parent=self,
