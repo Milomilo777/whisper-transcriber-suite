@@ -1038,8 +1038,10 @@ class EditView(ReadingText):
             self._bar.place_forget()
             return
         at = len(self.get(row.first, self._caret))
-        self._bar.place(x=min(_caret_x(row, at), self.winfo_width() - 2), y=row.y, height=row.height,
-                        bordermode="outside")
+        x = _caret_x(row, at)
+        if not row.text[at:].translate(_NOT_DRAWN) and any(rtl and left == x for _a, _b, rtl, left, _r in row.runs):
+            x -= self._bar.winfo_reqwidth()  # beside the last sign, not on it: a full stop is as narrow
+        self._bar.place(x=min(x, self.winfo_width() - 2), y=row.y, height=row.height, bordermode="outside")
 
 
 def _caret_x(row: _Row, at: int) -> int:

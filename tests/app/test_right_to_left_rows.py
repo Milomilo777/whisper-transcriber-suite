@@ -314,6 +314,18 @@ def test_the_editor_shows_a_right_to_left_text_in_order(root, monkeypatch) -> No
     dialog.cancel()
 
 
+def test_the_caret_does_not_cover_a_full_stop(root, monkeypatch) -> None:
+    dialog = _editor(root, monkeypatch, "در پایان جواب خواهیم داد.")
+    view = dialog.view
+    dialog.text.mark_set("insert", "end-1c")
+    view.follow()
+    root.update()
+    row = view._row(view._caret)
+    assert row is not None
+    assert view._bar.winfo_x() + view._bar.winfo_width() == min(left for _a, _b, _rtl, left, _r in row.runs)
+    dialog.cancel()
+
+
 def test_a_left_to_right_line_is_edited_as_before(root, monkeypatch) -> None:
     dialog = _editor(root, monkeypatch, "Hello world")
     assert dialog.view.winfo_manager() == "" and dialog.text.bbox("1.0") is not None
