@@ -644,7 +644,6 @@
     "Keep {model} anyway": "Panatilihin pa rin ang {model}",
     "Keyboard shortcuts": "Mga keyboard shortcut",
     "Khmer": "Khmer",
-    "Kokoro has no voice for this text": "Walang boses ang Kokoro para sa text na ito",
     "Kokoro-82M (Apache-2.0), runs locally -- downloaded.": "Kokoro-82M (Apache-2.0), tumatakbo nang lokal -- na-download na.",
     "Kokoro-82M (Apache-2.0), runs locally -- not downloaded yet (~{size} MB, downloads on first use).": "Kokoro-82M (Apache-2.0), tumatakbo nang lokal -- hindi pa na-download (~{size} MB, nagda-download sa unang paggamit).",
     "Kokoro: pick a ready-made voice and press Preview to hear it. OmniVoice: clone a voice from 1-3 short recordings (3-10 seconds each), design one from its attributes, or let the model choose.": "Kokoro: pumili ng handang boses at pindutin ang Preview para marinig ito. OmniVoice: mag-clone ng boses mula sa 1-3 maikling recording (3-10 segundo bawat isa), magdisenyo ng isa mula sa mga katangian nito, o hayaang ang model ang pumili.",
@@ -1959,13 +1958,12 @@
     "Corrections (wrong = right)": "Mga pagwawasto (mali = tama)",
     "Options for video downloads (Download tab): which SponsorBlock segments get cut, browser cookies for login-walled sites, and how the video downloader stays up to date.": "Mga opsyon para sa pag-download ng video (tab na I-download): aling mga SponsorBlock segment ang tatanggalin, browser cookies para sa mga site na kailangang mag-log in, at kung paano nananatiling updated ang video downloader.",
     "Puts back the defaults of how a recording is transcribed: silence skipping, noise reduction, voice separation, doubtful lines, word times, chapters, the GPU temperature limit and the GPU batch size. Your model, formats, folders, words and accounts stay as they are. Nothing is saved until you click Save.": "Ibinabalik ang mga default sa kung paano tina-transcribe ang recording: paglaktaw sa katahimikan, pagbawas ng ingay, paghihiwalay ng boses, mga kaduda-dudang linya, oras ng mga salita, mga kabanata, limitasyon sa temperatura ng GPU, at batch size ng GPU. Hindi magbabago ang iyong model, mga format, folder, salita, at account. Walang mase-save hangga't hindi mo kini-click ang I-save.",
-    "Which engine runs the transcription. Faster-Whisper is the default; whisper.cpp helps on low-end CPUs. The two cloud engines and NVIDIA Parakeet need a one-time setup, which appears right below this section once you pick one. An engine that cannot run until you set it up is marked '⚠ unavailable' here.": "Piliin ang engine para sa transcription. Faster-Whisper ang default. Makakatulong ang whisper.cpp sa mga computer na mahina ang CPU. Kailangang i-set up nang isang beses ang dalawang cloud engine at ang NVIDIA Parakeet. Pagkapili mo ng isa, lalabas ang mga setting nito sa ibaba mismo ng seksyong ito. May markang “⚠ hindi available” dito ang engine na kailangan munang i-set up bago magamit.",
     "More exact word times (slower)": "Mas eksaktong oras ng mga salita (mas mabagal)",
     "Transcripts are saved next to the file they come from.": "Sine-save ang mga transcript katabi ng file na pinagmulan nila.",
     "Skip silent parts": "Laktawan ang mga tahimik na bahagi",
     "Flag doubtful lines": "Markahan ang mga kaduda-dudang linya",
     "What it is about (helps with spelling)": "Tungkol saan ito (nakakatulong sa spelling)",
-    "Where the AI runs": "Kung saan tumatakbo ang AI",
+    "Where the AI runs": "Saan tumatakbo ang AI",
     "Local (default): a small offline model on this machine — nothing leaves it. Install it once with 'Install AI model…'.\n\nRemote: sends the same summarise/action-items/ask/translate requests to an OpenAI-compatible '/chat/completions' endpoint you configure instead — the real OpenAI API with your own key, or a self-hosted server (Ollama, LM Studio, vLLM) or proxy (OpenRouter) if you point the Base URL at one. Your transcript text is sent to whatever endpoint you configure — only use this with a provider you trust.": "Local (default): isang maliit na offline model sa machine na ito — walang lumalabas dito. I-install ito nang isang beses gamit ang ‘I-install ang AI model…’.\n\nRemote: ipinapadala ang parehong mga kahilingan sa buod/action item/tanong/pagsasalin sa isang OpenAI-compatible na ‘/chat/completions’ endpoint na iko-configure mo — ang tunay na OpenAI API gamit ang sarili mong key, o isang self-hosted na server (Ollama, LM Studio, vLLM) o proxy (OpenRouter) kung doon mo itututok ang Base URL. Ipinapadala ang text ng iyong transcript sa anumang endpoint na iko-configure mo — gamitin lang ito sa provider na pinagkakatiwalaan mo.",
     "Make chapters automatically": "Awtomatikong gumawa ng mga kabanata",
     "Cut out of downloaded videos:": "Alisin sa mga na-download na video:",
@@ -2025,7 +2023,8 @@
     "Ready-made voices in 9 languages (fast)": "Mga handang boses sa 9 na wika (mabilis)",
     "Copy a voice, or design one (slow)": "Mag-clone o magdisenyo ng boses (mabagal)",
     "Persian and English voices (fast)": "Mga boses sa Persian at Ingles (mabilis)",
-    "Most of this text is in the {script} script. Kokoro's voices speak {languages}. Choose “{choice}” for this language.": "Karamihan ng text na ito ay nasa script na {script}. Nagsasalita ng {languages} ang mga boses ng Kokoro. Piliin ang “{choice}” para sa wikang ito.",
-    "Kind of voice:": "Uri ng boses:"
+    "Kind of voice:": "Uri ng boses:",
+    "These voices cannot read this text. Choose “{choice}” for this language.": "Hindi mabasa ng mga boses na ito ang tekstong ito. Piliin ang “{choice}” para sa wikang ito.",
+    "Which engine runs the transcription. Faster-Whisper is the default; whisper.cpp helps on low-end CPUs. The two cloud engines and NVIDIA Parakeet need a one-time setup, which appears right below this section once you pick one. An engine that cannot run until you set it up is marked '⚠' here.": "Piliin ang engine para sa transcription. Faster-Whisper ang default. Makakatulong ang whisper.cpp sa mga computer na mahina ang CPU. Kailangang i-set up nang isang beses ang dalawang cloud engine at ang NVIDIA Parakeet. Pagkapili mo ng isa, lalabas ang mga setting nito sa ibaba mismo ng seksyong ito. May markang “⚠” dito ang engine na kailangan munang i-set up bago magamit."
   }
 }

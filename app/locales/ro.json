@@ -652,7 +652,6 @@
     "Keep {model} anyway": "Păstrați totuși {model}",
     "Keyboard shortcuts": "Comenzi rapide de la tastatură",
     "Khmer": "Khmeră",
-    "Kokoro has no voice for this text": "Kokoro nu are nicio voce pentru acest text",
     "Kokoro-82M (Apache-2.0), runs locally -- downloaded.": "Kokoro-82M (Apache-2.0), rulează local -- descărcat.",
     "Kokoro-82M (Apache-2.0), runs locally -- not downloaded yet (~{size} MB, downloads on first use).": "Kokoro-82M (Apache-2.0), rulează local -- nedescărcat încă (~{size} MB, se descarcă la prima utilizare).",
     "Kokoro: pick a ready-made voice and press Preview to hear it. OmniVoice: clone a voice from 1-3 short recordings (3-10 seconds each), design one from its attributes, or let the model choose.": "Kokoro: alegeți o voce predefinită și apăsați „Preascultare” pentru a o asculta. OmniVoice: clonați o voce din 1-3 înregistrări scurte (3-10 secunde fiecare), creați o voce pe baza caracteristicilor dorite sau lăsați modelul să aleagă.",
@@ -2006,7 +2005,6 @@
     "Corrections (wrong = right)": "Corecturi (greșit = corect)",
     "Options for video downloads (Download tab): which SponsorBlock segments get cut, browser cookies for login-walled sites, and how the video downloader stays up to date.": "Opțiuni pentru descărcările video (fila Descărcați): ce segmente SponsorBlock sunt tăiate, cookie-uri din browser pentru site-uri care cer autentificare și cum se actualizează programul de descărcare video.",
     "Puts back the defaults of how a recording is transcribed: silence skipping, noise reduction, voice separation, doubtful lines, word times, chapters, the GPU temperature limit and the GPU batch size. Your model, formats, folders, words and accounts stay as they are. Nothing is saved until you click Save.": "Restabilește valorile implicite pentru modul în care este transcrisă o înregistrare: omiterea liniștii, reducerea zgomotului, separarea vocii, rândurile nesigure, timpii cuvintelor, capitolele, limita de temperatură a GPU și dimensiunea lotului GPU. Modelul, formatele, dosarele, cuvintele și conturile rămân neschimbate. Nimic nu se salvează până nu faceți clic pe Salvați.",
-    "Which engine runs the transcription. Faster-Whisper is the default; whisper.cpp helps on low-end CPUs. The two cloud engines and NVIDIA Parakeet need a one-time setup, which appears right below this section once you pick one. An engine that cannot run until you set it up is marked '⚠ unavailable' here.": "Ce motor rulează transcrierea. Faster-Whisper este implicit; whisper.cpp ajută pe procesoare slabe. Cele două motoare cloud și NVIDIA Parakeet necesită o configurare unică, care apare chiar sub această secțiune după ce alegeți unul. Un motor care nu poate rula până nu îl configurați este marcat aici „⚠ indisponibil”.",
     "More exact word times (slower)": "Timpi mai exacți pentru cuvinte (mai lent)",
     "Transcripts are saved next to the file they come from.": "Transcrierile sunt salvate lângă fișierul din care provin.",
     "Skip silent parts": "Omiteți părțile fără sunet",
@@ -2072,9 +2070,10 @@
     "Pick an audio or video file to transcribe locally (mp3, wav, mp4, mkv, and most other common formats). The file is processed on this machine and never leaves it unless you pick a cloud engine in Advanced settings.": "Alegeți un fișier audio sau video pentru a-l transcrie local (mp3, wav, mp4, mkv și majoritatea celorlalte formate uzuale). Fișierul este procesat pe acest computer și nu îl părăsește decât dacă alegeți un motor cloud în Setări avansate.",
     "Times as H:MM:SS, e.g. 0:00:51 to 0:01:25; 0:00:00 = the whole video.": "Timpul în format H:MM:SS, de ex. de la 0:00:51 la 0:01:25; 0:00:00 = întregul videoclip.",
     "Ready-made voices in 9 languages (fast)": "Voci predefinite în 9 limbi (rapid)",
-    "Copy a voice, or design one (slow)": "Copiați o voce sau proiectați una (lent)",
+    "Copy a voice, or design one (slow)": "Clonați o voce sau proiectați una (lent)",
     "Persian and English voices (fast)": "Voci în persană și engleză (rapid)",
-    "Most of this text is in the {script} script. Kokoro's voices speak {languages}. Choose “{choice}” for this language.": "Cea mai mare parte a acestui text este scrisă folosind sistemul de scriere {script}. Vocile Kokoro vorbesc {languages}. Alegeți „{choice}” pentru această limbă.",
-    "Kind of voice:": "Tip de voce:"
+    "Kind of voice:": "Tip de voce:",
+    "These voices cannot read this text. Choose “{choice}” for this language.": "Aceste voci nu pot citi acest text. Alegeți „{choice}” pentru această limbă.",
+    "Which engine runs the transcription. Faster-Whisper is the default; whisper.cpp helps on low-end CPUs. The two cloud engines and NVIDIA Parakeet need a one-time setup, which appears right below this section once you pick one. An engine that cannot run until you set it up is marked '⚠' here.": "Ce motor rulează transcrierea. Faster-Whisper este implicit; whisper.cpp ajută pe procesoare slabe. Cele două motoare cloud și NVIDIA Parakeet necesită o configurare unică, care apare chiar sub această secțiune după ce alegeți unul. Un motor care nu poate rula până nu îl configurați este marcat aici „⚠”."
   }
 }

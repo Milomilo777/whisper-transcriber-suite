@@ -8,10 +8,10 @@
   },
   "messages": {
     "Powered by tiny-ava (Mehdi Allahyari / OncillaAI)": "Powered by tiny-ava (Mehdi Allahyari / OncillaAI)",
-    "This computer cannot capture computer sound.": "این رایانه نمی‌تواند صدای رایانه را ضبط کند.",
-    "Microphone + computer sound": "میکروفون + صدای رایانه",
+    "This computer cannot capture computer sound.": "این کامپیوتر نمی‌تواند صدای کامپیوتر را ضبط کند.",
+    "Microphone + computer sound": "میکروفون + صدای کامپیوتر",
     "Me": "من",
-    "Computer": "رایانه",
+    "Computer": "کامپیوتر",
     "Both recordings are kept. Use headphones to reduce echo.": "هر دو ضبط نگه داشته می‌شوند. برای کم شدن پژواک از هدفون استفاده کنید.",
     "'Audio and video' downloads a normal video file. 'Audio' extracts just the audio track — smaller and faster if you only need the sound or plan to transcribe it.": "«صدا و تصویر» یک فایل ویدیویی معمولی دانلود می‌کند. «صدا» فقط ترک صوتی را جدا می‌کند؛ اگر فقط صدا را لازم دارید یا می‌خواهید آن را رونویسی کنید، کم‌حجم‌تر و سریع‌تر است.",
     "'{needle}' not found.": "«{needle}» پیدا نشد.",
@@ -644,7 +644,6 @@
     "Keep {model} anyway": "با این حال {model} بماند",
     "Keyboard shortcuts": "میان‌برهای صفحه‌کلید",
     "Khmer": "خمری",
-    "Kokoro has no voice for this text": "Kokoro برای این متن صدایی ندارد",
     "Kokoro-82M (Apache-2.0), runs locally -- downloaded.": "Kokoro-82M (Apache-2.0)، به‌صورت محلی اجرا می‌شود -- دانلود شده.",
     "Kokoro-82M (Apache-2.0), runs locally -- not downloaded yet (~{size} MB, downloads on first use).": "Kokoro-82M (Apache-2.0)، به‌صورت محلی اجرا می‌شود -- هنوز دانلود نشده (~{size} MB، در اولین استفاده دانلود می‌شود).",
     "Kokoro: pick a ready-made voice and press Preview to hear it. OmniVoice: clone a voice from 1-3 short recordings (3-10 seconds each), design one from its attributes, or let the model choose.": "Kokoro: یک صدای آماده انتخاب کنید و برای شنیدنش «پیش‌نمایش» را بزنید. OmniVoice: صدایی را از 1 تا 3 ضبط کوتاه (هر کدام 3 تا 10 ثانیه) شبیه‌سازی کنید، از روی ویژگی‌هایش طراحی کنید، یا انتخاب را به مدل بسپارید.",
@@ -1959,7 +1958,6 @@
     "Corrections (wrong = right)": "اصلاح‌ها (نادرست = درست)",
     "Options for video downloads (Download tab): which SponsorBlock segments get cut, browser cookies for login-walled sites, and how the video downloader stays up to date.": "گزینه‌های دانلود ویدیو (زبانه «دانلود»): کدام بخش‌های SponsorBlock بریده شوند، کوکی‌های مرورگر برای سایت‌هایی که ورود لازم دارند، و اینکه دانلودکننده ویدیو چطور به‌روز بماند.",
     "Puts back the defaults of how a recording is transcribed: silence skipping, noise reduction, voice separation, doubtful lines, word times, chapters, the GPU temperature limit and the GPU batch size. Your model, formats, folders, words and accounts stay as they are. Nothing is saved until you click Save.": "تنظیمات پیش‌فرض رونویسی را برمی‌گرداند: رد کردن سکوت، کاهش نویز، جداسازی صدای گوینده، خط‌های نامطمئن، زمان کلمه‌ها، فصل‌ها، حد دمای کارت گرافیک و اندازه دسته GPU. مدل، فرمت‌ها، پوشه‌ها، کلمه‌ها و حساب‌های شما تغییر نمی‌کنند. تا روی «ذخیره» کلیک نکنید، چیزی ذخیره نمی‌شود.",
-    "Which engine runs the transcription. Faster-Whisper is the default; whisper.cpp helps on low-end CPUs. The two cloud engines and NVIDIA Parakeet need a one-time setup, which appears right below this section once you pick one. An engine that cannot run until you set it up is marked '⚠ unavailable' here.": "کدام موتور رونویسی را انجام دهد. Faster-Whisper پیش‌فرض است؛ whisper.cpp روی CPUهای ضعیف کمک می‌کند. دو موتور ابری و NVIDIA Parakeet یک بار به راه‌اندازی نیاز دارند که پس از انتخاب، درست زیر این بخش نمایش داده می‌شود. موتوری که تا راه‌اندازی نشود اجرا نمی‌شود، اینجا با «⚠ در دسترس نیست» علامت می‌خورد.",
     "More exact word times (slower)": "زمان دقیق‌تر کلمه‌ها (کندتر)",
     "Transcripts are saved next to the file they come from.": "متن‌های رونویسی کنار فایل اصلی ذخیره می‌شوند.",
     "Skip silent parts": "رد کردن بخش‌های بی‌صدا",
@@ -2004,7 +2002,7 @@
     "Also fix this in new transcripts": "در متن‌های رونویسی جدید هم اصلاح شود",
     "Cannot rebuild {names} here; it still holds the old text.": "{names} را اینجا نمی‌توان دوباره ساخت؛ هنوز متن قدیمی را دارد.",
     "This needs the internet. Turn off {file} > {switch} first.": "این کار به اینترنت نیاز دارد. اول {file} ← {switch} را خاموش کنید.",
-    "A part of the app is missing or blocked, perhaps by an antivirus. Install the app again.": "بخشی از برنامه نیست یا مسدود شده، شاید به‌خاطر آنتی‌ویروس. برنامه را دوباره نصب کنید.",
+    "A part of the app is missing or blocked, perhaps by an antivirus. Install the app again.": "بخشی از برنامه موجود نیست یا مسدود شده، شاید به‌خاطر آنتی‌ویروس. برنامه را دوباره نصب کنید.",
     "Listening… the microphone is very quiet. Move closer or raise its level in the sound settings.": "در حال گوش دادن… صدای میکروفون خیلی کم است. نزدیک‌تر بروید یا سطح آن را در تنظیمات صدا بالا ببرید.",
     "Listening… nothing is playing on this computer.": "در حال گوش دادن… هیچ صدایی روی این کامپیوتر پخش نمی‌شود.",
     "The live session could not be started. Under More options, press Refresh and pick another device, or choose another source, then try again.": "نشست زنده شروع نشد. در «گزینه‌های بیشتر»، «تازه‌سازی» را بزنید و دستگاه دیگری انتخاب کنید، یا منبع دیگری انتخاب کنید و دوباره امتحان کنید.",
@@ -2025,7 +2023,8 @@
     "Ready-made voices in 9 languages (fast)": "صداهای آماده به 9 زبان (سریع)",
     "Copy a voice, or design one (slow)": "شبیه‌سازی یا طراحی یک صدا (کند)",
     "Persian and English voices (fast)": "صداهای فارسی و انگلیسی (سریع)",
-    "Most of this text is in the {script} script. Kokoro's voices speak {languages}. Choose “{choice}” for this language.": "بیشتر این متن به خط {script} است. صداهای Kokoro به این زبان‌ها حرف می‌زنند: {languages}. برای این زبان، «{choice}» را انتخاب کنید.",
-    "Kind of voice:": "نوع صدا:"
+    "Kind of voice:": "نوع صدا:",
+    "These voices cannot read this text. Choose “{choice}” for this language.": "این صداها نمی‌توانند این متن را بخوانند. برای این زبان، «{choice}» را انتخاب کنید.",
+    "Which engine runs the transcription. Faster-Whisper is the default; whisper.cpp helps on low-end CPUs. The two cloud engines and NVIDIA Parakeet need a one-time setup, which appears right below this section once you pick one. An engine that cannot run until you set it up is marked '⚠' here.": "کدام موتور رونویسی را انجام دهد. Faster-Whisper پیش‌فرض است؛ whisper.cpp روی CPUهای ضعیف کمک می‌کند. دو موتور ابری و NVIDIA Parakeet یک بار به راه‌اندازی نیاز دارند که پس از انتخاب، درست زیر این بخش نمایش داده می‌شود. موتوری که تا راه‌اندازی نشود اجرا نمی‌شود، اینجا با «⚠» علامت می‌خورد."
   }
 }

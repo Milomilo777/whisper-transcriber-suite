@@ -644,7 +644,6 @@
     "Keep {model} anyway": "Запази {model} въпреки това",
     "Keyboard shortcuts": "Клавишни комбинации",
     "Khmer": "Кхмерски",
-    "Kokoro has no voice for this text": "Kokoro няма глас за този текст",
     "Kokoro-82M (Apache-2.0), runs locally -- downloaded.": "Kokoro-82M (Apache-2.0), работи локално -- изтеглен.",
     "Kokoro-82M (Apache-2.0), runs locally -- not downloaded yet (~{size} MB, downloads on first use).": "Kokoro-82M (Apache-2.0), работи локално -- още не е изтеглен (~{size} MB, изтегля се при първа употреба).",
     "Kokoro: pick a ready-made voice and press Preview to hear it. OmniVoice: clone a voice from 1-3 short recordings (3-10 seconds each), design one from its attributes, or let the model choose.": "Kokoro: изберете готов глас и натиснете „Прослушай“, за да го чуете. OmniVoice: клонирайте глас от 1–3 кратки записа (по 3–10 секунди), създайте глас по характеристики или оставете модела да избере.",
@@ -1959,7 +1958,6 @@
     "Corrections (wrong = right)": "Поправки (грешно = вярно)",
     "Options for video downloads (Download tab): which SponsorBlock segments get cut, browser cookies for login-walled sites, and how the video downloader stays up to date.": "Опции за изтегляне на видео (раздел „Изтегли“): кои сегменти на SponsorBlock да се изрязват, бисквитки от браузъра за сайтове с вход и как програмата за изтегляне на видео се поддържа актуална.",
     "Puts back the defaults of how a recording is transcribed: silence skipping, noise reduction, voice separation, doubtful lines, word times, chapters, the GPU temperature limit and the GPU batch size. Your model, formats, folders, words and accounts stay as they are. Nothing is saved until you click Save.": "Връща стандартните настройки за транскрибиране: пропускане на тишината, намаляване на шума, отделяне на гласа, съмнителни редове, времена на думите, глави, ограничение на температурата на видеокартата и размер на пакета за GPU. Моделът, форматите, папките, думите и акаунтите ви остават същите. Нищо не се запазва, докато не щракнете „Запази“.",
-    "Which engine runs the transcription. Faster-Whisper is the default; whisper.cpp helps on low-end CPUs. The two cloud engines and NVIDIA Parakeet need a one-time setup, which appears right below this section once you pick one. An engine that cannot run until you set it up is marked '⚠ unavailable' here.": "Двигател за транскрибиране. По подразбиране се използва Faster-Whisper; на по-слаби процесори помага whisper.cpp. Двата облачни двигателя и NVIDIA Parakeet изискват еднократна настройка, която се появява точно под този раздел, след като изберете някой от тях. Двигателите, които не могат да работят без настройка, са отбелязани тук със знака ⚠.",
     "More exact word times (slower)": "По-точни времена на думите (по-бавно)",
     "Transcripts are saved next to the file they come from.": "Транскрипциите се запазват до файла, от който идват.",
     "Skip silent parts": "Пропускай тишината",
@@ -2025,7 +2023,8 @@
     "Ready-made voices in 9 languages (fast)": "Готови гласове на 9 езика (бързо)",
     "Copy a voice, or design one (slow)": "Копиране на глас или създаване на нов (бавно)",
     "Persian and English voices (fast)": "Персийски и английски гласове (бързо)",
-    "Most of this text is in the {script} script. Kokoro's voices speak {languages}. Choose “{choice}” for this language.": "По-голямата част от този текст е на писмеността {script}. Гласовете на Kokoro говорят {languages}. За този език изберете „{choice}“.",
-    "Kind of voice:": "Вид глас:"
+    "Kind of voice:": "Вид глас:",
+    "These voices cannot read this text. Choose “{choice}” for this language.": "Тези гласове не могат да прочетат този текст. За този език изберете „{choice}“.",
+    "Which engine runs the transcription. Faster-Whisper is the default; whisper.cpp helps on low-end CPUs. The two cloud engines and NVIDIA Parakeet need a one-time setup, which appears right below this section once you pick one. An engine that cannot run until you set it up is marked '⚠' here.": "Двигател за транскрибиране. По подразбиране се използва Faster-Whisper; на по-слаби процесори помага whisper.cpp. Двата облачни двигателя и NVIDIA Parakeet изискват еднократна настройка, която се появява точно под този раздел, след като изберете някой от тях. Двигателите, които не могат да работят без настройка, са отбелязани тук със знака ⚠."
   }
 }

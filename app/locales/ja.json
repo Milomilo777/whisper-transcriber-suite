@@ -636,7 +636,6 @@
     "Keep {model} anyway": "それでも {model} を使い続ける",
     "Keyboard shortcuts": "キーボード ショートカット",
     "Khmer": "クメール語",
-    "Kokoro has no voice for this text": "Kokoro にはこのテキスト用の声がありません",
     "Kokoro-82M (Apache-2.0), runs locally -- downloaded.": "Kokoro-82M（Apache-2.0）、ローカルで動作 -- ダウンロード済み。",
     "Kokoro-82M (Apache-2.0), runs locally -- not downloaded yet (~{size} MB, downloads on first use).": "Kokoro-82M（Apache-2.0）、ローカルで動作 -- まだダウンロードされていません（約 {size} MB、初回使用時にダウンロード）。",
     "Kokoro: pick a ready-made voice and press Preview to hear it. OmniVoice: clone a voice from 1-3 short recordings (3-10 seconds each), design one from its attributes, or let the model choose.": "Kokoro: 既製の声を選び、「試聴」を押して聞いてみてください。OmniVoice: 1～3 個の短い録音（それぞれ 3～10 秒）から声を複製するか、属性から声をデザインするか、モデルに選ばせます。",
@@ -1912,7 +1911,6 @@
     "Corrections (wrong = right)": "修正リスト（誤 = 正）",
     "Options for video downloads (Download tab): which SponsorBlock segments get cut, browser cookies for login-walled sites, and how the video downloader stays up to date.": "動画ダウンロード（「ダウンロード」タブ）のオプション: カットする SponsorBlock セグメント、ログインが必要なサイト用のブラウザー Cookie、動画ダウンローダーを最新に保つ方法。",
     "Puts back the defaults of how a recording is transcribed: silence skipping, noise reduction, voice separation, doubtful lines, word times, chapters, the GPU temperature limit and the GPU batch size. Your model, formats, folders, words and accounts stay as they are. Nothing is saved until you click Save.": "録音の文字起こし方法に関する設定を既定値に戻します: 無音のスキップ、ノイズ低減、声の分離、疑わしい行、単語の時刻、チャプター、GPU の温度制限、GPU のバッチ サイズ。モデル、形式、フォルダー、単語、アカウントはそのままです。「保存」をクリックするまで何も保存されません。",
-    "Which engine runs the transcription. Faster-Whisper is the default; whisper.cpp helps on low-end CPUs. The two cloud engines and NVIDIA Parakeet need a one-time setup, which appears right below this section once you pick one. An engine that cannot run until you set it up is marked '⚠ unavailable' here.": "文字起こしを実行するエンジンです。既定は Faster-Whisper で、whisper.cpp は性能の低い CPU で役立ちます。2 つのクラウド エンジンと NVIDIA Parakeet には一度だけ設定が必要で、選ぶとこのセクションのすぐ下に表示されます。設定するまで実行できないエンジンには、ここで「⚠ 利用不可」と表示されます。",
     "More exact word times (slower)": "単語の時刻をより正確にする（低速）",
     "Transcripts are saved next to the file they come from.": "文字起こしは元のファイルと同じ場所に保存されます。",
     "Skip silent parts": "無音の部分をスキップ",
@@ -1976,7 +1974,8 @@
     "Ready-made voices in 9 languages (fast)": "用意された声（9 言語、高速）",
     "Copy a voice, or design one (slow)": "声を複製またはデザイン（低速）",
     "Persian and English voices (fast)": "ペルシャ語と英語の声（高速）",
-    "Most of this text is in the {script} script. Kokoro's voices speak {languages}. Choose “{choice}” for this language.": "このテキストの大部分は{script}で書かれています。Kokoro の声が話せるのは{languages}です。この言語には「{choice}」を選んでください。",
-    "Kind of voice:": "声の種類:"
+    "Kind of voice:": "声の種類:",
+    "These voices cannot read this text. Choose “{choice}” for this language.": "これらの音声ではこのテキストを読み上げられません。この言語には「{choice}」を選んでください。",
+    "Which engine runs the transcription. Faster-Whisper is the default; whisper.cpp helps on low-end CPUs. The two cloud engines and NVIDIA Parakeet need a one-time setup, which appears right below this section once you pick one. An engine that cannot run until you set it up is marked '⚠' here.": "文字起こしを実行するエンジンです。既定は Faster-Whisper で、whisper.cpp は性能の低い CPU で役立ちます。2 つのクラウド エンジンと NVIDIA Parakeet には一度だけ設定が必要で、選ぶとこのセクションのすぐ下に表示されます。設定するまで実行できないエンジンには、ここで「⚠」と表示されます。"
   }
 }

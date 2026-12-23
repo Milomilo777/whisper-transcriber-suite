@@ -170,7 +170,7 @@ _SPONSORBLOCK_CATEGORIES = [
 _BACKEND_CHOICES: list[tuple[str, str]] = ENGINE_CHOICES
 # Still read externally (tests/core/test_nvidia_asr.py) even though this
 # module's own parse sites all migrated to engine_value_for_label, which
-# additionally strips the "⚠ unavailable" marker those plain labels don't
+# additionally strips the "⚠" marker those plain labels don't
 # carry -- keep both.
 _BACKEND_LABEL_TO_VALUE = {label: value for label, value in _BACKEND_CHOICES}
 _BACKEND_VALUE_TO_LABEL = {value: label for label, value in _BACKEND_CHOICES}
@@ -1063,7 +1063,7 @@ class AdvancedDialog(tk.Toplevel):
         """The engine currently picked in this dialog's Engine combobox
         (not necessarily saved yet).
 
-        The combobox label may carry the ``⚠ unavailable`` marker, so the
+        The combobox label may carry the ``⚠`` marker, so the
         parse goes through the shared label helper instead of the plain
         label→value map (which only knows unmarked labels).
         """
@@ -1423,7 +1423,7 @@ class AdvancedDialog(tk.Toplevel):
             "engines and NVIDIA Parakeet need a one-time setup, which "
             "appears right below this section once you pick one. An engine "
             "that cannot run until you set it up is marked "
-            "'⚠ unavailable' here."),
+            "'⚠' here."),
         ).grid(row=2, column=3, sticky="w", padx=(0, 8), pady=4)
 
         # Availability warning for the picked engine — mirrors the Transcribe

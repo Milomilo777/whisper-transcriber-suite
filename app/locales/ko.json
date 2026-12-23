@@ -636,7 +636,6 @@
     "Keep {model} anyway": "그래도 {model} 유지",
     "Keyboard shortcuts": "바로 가기 키",
     "Khmer": "크메르어",
-    "Kokoro has no voice for this text": "Kokoro에는 이 텍스트에 맞는 목소리가 없습니다",
     "Kokoro-82M (Apache-2.0), runs locally -- downloaded.": "Kokoro-82M(Apache-2.0), 로컬에서 실행 -- 다운로드됨.",
     "Kokoro-82M (Apache-2.0), runs locally -- not downloaded yet (~{size} MB, downloads on first use).": "Kokoro-82M(Apache-2.0), 로컬에서 실행 -- 아직 다운로드 안 됨(~{size} MB, 처음 사용할 때 다운로드).",
     "Kokoro: pick a ready-made voice and press Preview to hear it. OmniVoice: clone a voice from 1-3 short recordings (3-10 seconds each), design one from its attributes, or let the model choose.": "Kokoro: 미리 만들어진 목소리를 고르고 미리 듣기를 눌러 들어 보세요. OmniVoice: 짧은 녹음 1-3개(각 3-10초)로 목소리를 복제하거나, 속성으로 디자인하거나, 모델이 고르게 하세요.",
@@ -1912,7 +1911,6 @@
     "Corrections (wrong = right)": "교정(틀린 말 = 맞는 말)",
     "Options for video downloads (Download tab): which SponsorBlock segments get cut, browser cookies for login-walled sites, and how the video downloader stays up to date.": "동영상 다운로드 옵션(다운로드 탭): 잘라낼 SponsorBlock 구간, 로그인이 필요한 사이트용 브라우저 쿠키, 동영상 다운로더를 최신 상태로 유지하는 방법.",
     "Puts back the defaults of how a recording is transcribed: silence skipping, noise reduction, voice separation, doubtful lines, word times, chapters, the GPU temperature limit and the GPU batch size. Your model, formats, folders, words and accounts stay as they are. Nothing is saved until you click Save.": "녹음을 전사하는 방식에 관한 설정을 기본값으로 되돌립니다: 무음 건너뛰기, 잡음 줄이기, 음성 분리, 의심스러운 줄, 단어 시간, 챕터, GPU 온도 제한, GPU 배치 크기. 모델, 형식, 폴더, 단어, 계정은 그대로 유지됩니다. 저장을 클릭하기 전까지는 아무것도 저장되지 않습니다.",
-    "Which engine runs the transcription. Faster-Whisper is the default; whisper.cpp helps on low-end CPUs. The two cloud engines and NVIDIA Parakeet need a one-time setup, which appears right below this section once you pick one. An engine that cannot run until you set it up is marked '⚠ unavailable' here.": "전사를 실행할 엔진입니다. Faster-Whisper가 기본값이며, whisper.cpp는 저사양 CPU에서 도움이 됩니다. 두 클라우드 엔진과 NVIDIA Parakeet는 한 번 설정이 필요하며, 선택하면 이 섹션 바로 아래에 나타납니다. 설정하기 전까지 실행할 수 없는 엔진은 여기에 '⚠ 사용 불가'로 표시됩니다.",
     "More exact word times (slower)": "더 정확한 단어 시간(느림)",
     "Transcripts are saved next to the file they come from.": "전사본은 원본 파일과 같은 위치에 저장됩니다.",
     "Skip silent parts": "무음 구간 건너뛰기",
@@ -1950,7 +1948,7 @@
     "Save as clip…": "클립으로 저장…",
     "{name} has edits that were not saved.\n\nYes: save them, then close.\nNo: close and discard them.\nCancel: keep the window open.": "{name}에 저장하지 않은 편집 내용이 있습니다.\n\n예: 저장한 뒤 닫기.\n아니요: 버리고 닫기.\n취소: 창을 열어 두기.",
     "Not added for new transcripts: it needs a whole word and a replacement.": "새 전사본용으로 추가되지 않았습니다. 온전한 단어와 바꿀 말이 필요합니다.",
-    "No chapters detected for this transcript.\n\nTurn on 'Make chapters automatically' in Advanced Settings' AI Tools section before transcribing to get chapters here.": "이 전사본에서 감지된 챕터가 없습니다.\n\n여기에 챕터를 표시하려면 전사하기 전에 고급 설정의 AI 도구 섹션에서 '챕터 자동 생성'를 켜세요.",
+    "No chapters detected for this transcript.\n\nTurn on 'Make chapters automatically' in Advanced Settings' AI Tools section before transcribing to get chapters here.": "이 전사본에서 감지된 챕터가 없습니다.\n\n여기에 챕터를 표시하려면 전사하기 전에 고급 설정의 AI 도구 섹션에서 '챕터 자동 생성'을 켜세요.",
     "Remote LLM isn't configured — set Base URL + Model in Advanced Settings' AI Tools section.": "원격 LLM이 설정되지 않았습니다 — 고급 설정의 AI 도구 섹션에서 기본 URL + 모델을 설정하세요.",
     "Provider: local ({model})": "제공자: 로컬({model})",
     "Also fix this in new transcripts": "새 전사본에서도 이 부분 수정",
@@ -1976,7 +1974,8 @@
     "Ready-made voices in 9 languages (fast)": "기본 제공 목소리, 9개 언어(빠름)",
     "Copy a voice, or design one (slow)": "목소리 복제 또는 디자인(느림)",
     "Persian and English voices (fast)": "페르시아어 및 영어 목소리(빠름)",
-    "Most of this text is in the {script} script. Kokoro's voices speak {languages}. Choose “{choice}” for this language.": "이 텍스트는 대부분 {script} 문자로 작성되었습니다. Kokoro에서 지원하는 언어는 다음과 같습니다. {languages}. 이 언어에는 ‘{choice}’ 항목을 선택하세요.",
-    "Kind of voice:": "목소리 종류:"
+    "Kind of voice:": "목소리 종류:",
+    "These voices cannot read this text. Choose “{choice}” for this language.": "이 음성들은 이 텍스트를 읽을 수 없습니다. 이 언어에는 ‘{choice}’ 항목을 선택하세요.",
+    "Which engine runs the transcription. Faster-Whisper is the default; whisper.cpp helps on low-end CPUs. The two cloud engines and NVIDIA Parakeet need a one-time setup, which appears right below this section once you pick one. An engine that cannot run until you set it up is marked '⚠' here.": "전사를 실행할 엔진입니다. Faster-Whisper가 기본값이며, whisper.cpp는 저사양 CPU에서 도움이 됩니다. 두 클라우드 엔진과 NVIDIA Parakeet는 한 번 설정이 필요하며, 선택하면 이 섹션 바로 아래에 나타납니다. 설정하기 전까지 실행할 수 없는 엔진은 여기에 '⚠'로 표시됩니다."
   }
 }

@@ -324,7 +324,7 @@ def test_kokoro_refuses_a_script_none_of_its_voices_read(root, fakes, monkeypatc
     app = _build(root, fakes)
     _engine(app, vct._engine_labels()["kokoro"], text)
     app.vc_generate_btn.invoke()
-    assert [e[1] for e in no_dialogs] == ["Kokoro has no voice for this text"]
+    assert len(no_dialogs) == 1 and "cannot read this text" in no_dialogs[0][2]
     # The advice names the voice type as the list shows it.
     assert any(f"“{vct._engine_labels()[key]}”" in no_dialogs[0][2] for key in ("omnivoice", "tinyava"))
     assert fakes["kokoro"] == [] and downloads == []

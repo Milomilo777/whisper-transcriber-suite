@@ -652,7 +652,6 @@
     "Keep {model} anyway": "Усе одно залишити {model}",
     "Keyboard shortcuts": "Комбінації клавіш",
     "Khmer": "Кхмерська",
-    "Kokoro has no voice for this text": "У Kokoro немає голосу для цього тексту",
     "Kokoro-82M (Apache-2.0), runs locally -- downloaded.": "Kokoro-82M (Apache-2.0), працює локально — завантажено.",
     "Kokoro-82M (Apache-2.0), runs locally -- not downloaded yet (~{size} MB, downloads on first use).": "Kokoro-82M (Apache-2.0), працює локально — ще не завантажено (~{size} МБ, завантажується під час першого використання).",
     "Kokoro: pick a ready-made voice and press Preview to hear it. OmniVoice: clone a voice from 1-3 short recordings (3-10 seconds each), design one from its attributes, or let the model choose.": "Kokoro: виберіть готовий голос і натисніть «Прослухати». OmniVoice: клонуйте голос за 1–3 короткими записами (по 3–10 секунд), створіть його за характеристиками або дозвольте моделі вибрати.",
@@ -2006,7 +2005,6 @@
     "Corrections (wrong = right)": "Виправлення (неправильно = правильно)",
     "Options for video downloads (Download tab): which SponsorBlock segments get cut, browser cookies for login-walled sites, and how the video downloader stays up to date.": "Параметри завантаження відео (вкладка «Завантажити»): які сегменти SponsorBlock вирізати, які файли cookie браузера використовувати для сайтів із входом і як оновлювати завантажувач відео.",
     "Puts back the defaults of how a recording is transcribed: silence skipping, noise reduction, voice separation, doubtful lines, word times, chapters, the GPU temperature limit and the GPU batch size. Your model, formats, folders, words and accounts stay as they are. Nothing is saved until you click Save.": "Повертає типові налаштування транскрипції: пропускання тиші, приглушення шуму, відокремлення голосу, сумнівні рядки, час слів, розділи, межу температури GPU і розмір пакета GPU. Модель, формати, папки, слова й облікові записи не зміняться. Нічого не зберігається, доки ви не натиснете «Зберегти».",
-    "Which engine runs the transcription. Faster-Whisper is the default; whisper.cpp helps on low-end CPUs. The two cloud engines and NVIDIA Parakeet need a one-time setup, which appears right below this section once you pick one. An engine that cannot run until you set it up is marked '⚠ unavailable' here.": "Рушій, який виконує транскрипцію. За замовчуванням використовується Faster-Whisper; для слабких CPU підходить whisper.cpp. Два хмарні рушії та NVIDIA Parakeet потрібно один раз налаштувати: параметри з'являться одразу під цим розділом, коли ви виберете такий рушій. Рушії, які не працюють без налаштування, позначено тут значком ⚠.",
     "More exact word times (slower)": "Точніше визначати час слів (повільніше)",
     "Transcripts are saved next to the file they come from.": "Розшифровки зберігаються поруч із вихідним файлом.",
     "Skip silent parts": "Пропускати тишу",
@@ -2070,11 +2068,12 @@
     "column\u0004Link": "Посилання",
     "column\u0004Format": "Формат",
     "Pick an audio or video file to transcribe locally (mp3, wav, mp4, mkv, and most other common formats). The file is processed on this machine and never leaves it unless you pick a cloud engine in Advanced settings.": "Виберіть аудіо- чи відеофайл для локальної транскрипції (mp3, wav, mp4, mkv і більшість інших поширених форматів). Файл обробляється на цьому комп'ютері й нікуди не надсилається, якщо тільки ви не виберете хмарний рушій у розширених налаштуваннях.",
-    "Times as H:MM:SS, e.g. 0:00:51 to 0:01:25; 0:00:00 = the whole video.": "Час у форматі H:MM:SS, наприклад від 0:00:51 до 0:01:25; 0:00:00 = усе відео.",
+    "Times as H:MM:SS, e.g. 0:00:51 to 0:01:25; 0:00:00 = the whole video.": "Час у форматі Г:ХХ:СС, наприклад від 0:00:51 до 0:01:25; 0:00:00 = усе відео.",
     "Ready-made voices in 9 languages (fast)": "Готові голоси 9 мовами (швидко)",
     "Copy a voice, or design one (slow)": "Скопіювати голос або створити новий (повільно)",
     "Persian and English voices (fast)": "Перські й англійські голоси (швидко)",
-    "Most of this text is in the {script} script. Kokoro's voices speak {languages}. Choose “{choice}” for this language.": "Більша частина цього тексту написана письмом «{script}». Голоси Kokoro говорять такими мовами: {languages}. Для цієї мови виберіть «{choice}».",
-    "Kind of voice:": "Тип голосу:"
+    "Kind of voice:": "Тип голосу:",
+    "These voices cannot read this text. Choose “{choice}” for this language.": "Ці голоси не можуть прочитати цей текст. Для цієї мови виберіть «{choice}».",
+    "Which engine runs the transcription. Faster-Whisper is the default; whisper.cpp helps on low-end CPUs. The two cloud engines and NVIDIA Parakeet need a one-time setup, which appears right below this section once you pick one. An engine that cannot run until you set it up is marked '⚠' here.": "Рушій, який виконує транскрипцію. За замовчуванням використовується Faster-Whisper; для слабких CPU підходить whisper.cpp. Два хмарні рушії та NVIDIA Parakeet потрібно один раз налаштувати: параметри з'являться одразу під цим розділом, коли ви виберете такий рушій. Рушії, які не працюють без налаштування, позначено тут значком ⚠."
   }
 }

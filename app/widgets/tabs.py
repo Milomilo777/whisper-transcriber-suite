@@ -741,7 +741,7 @@ def once_per(seconds: float, action: Callable[[], object],
 def combo_width(values: list[str], floor: int = 44, cap: int = 72) -> int:
     """Width in characters for a read-only Combobox: its longest entry, kept within
     floor..cap. A Combobox's list is as wide as the box, so a fixed 44 cut entries such
-    as "Google Cloud Speech-to-Text ... ⚠ unavailable" (click-through test, 2026-10-21);
+    as "Google Cloud Speech-to-Text ... ⚠" (click-through test, 2026-10-21);
     the cap keeps the row inside the 960-px minimum window. No Tk."""
     longest = max((len(str(v)) for v in values), default=0)
     return max(floor, min(cap, longest + 2))
@@ -1287,7 +1287,7 @@ def build_transcribe_tab(app: "App", parent: ttk.Frame) -> None:
     #     lines keep existing: App's refresh/sync methods, the Advanced
     #     dialog and the tests read them (a later cleanup removes them).
     #     An engine that can't run until the user sets it up (missing key,
-    #     missing package) is marked "⚠ unavailable" in the dropdown itself —
+    #     missing package) is marked "⚠" in the dropdown itself —
     #     ttk.Combobox can't grey one entry, so the marker + the status line
     #     + the hover help carry the reason instead. ─────────────────────
     from core.backends import availability as _eng

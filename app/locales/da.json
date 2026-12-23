@@ -644,7 +644,6 @@
     "Keep {model} anyway": "Behold {model} alligevel",
     "Keyboard shortcuts": "Tastaturgenveje",
     "Khmer": "Khmer",
-    "Kokoro has no voice for this text": "Kokoro har ingen stemme til denne tekst",
     "Kokoro-82M (Apache-2.0), runs locally -- downloaded.": "Kokoro-82M (Apache-2.0), kører lokalt -- hentet.",
     "Kokoro-82M (Apache-2.0), runs locally -- not downloaded yet (~{size} MB, downloads on first use).": "Kokoro-82M (Apache-2.0), kører lokalt -- ikke hentet endnu (~{size} MB, hentes ved første brug).",
     "Kokoro: pick a ready-made voice and press Preview to hear it. OmniVoice: clone a voice from 1-3 short recordings (3-10 seconds each), design one from its attributes, or let the model choose.": "Kokoro: vælg en færdig stemme, og tryk på Eksempel for at høre den. OmniVoice: klon en stemme fra 1-3 korte optagelser (3-10 sekunder hver), design en ud fra dens egenskaber, eller lad modellen vælge.",
@@ -1959,7 +1958,6 @@
     "Corrections (wrong = right)": "Rettelser (forkert = rigtigt)",
     "Options for video downloads (Download tab): which SponsorBlock segments get cut, browser cookies for login-walled sites, and how the video downloader stays up to date.": "Indstillinger for videodownloads (fanen Hent): hvilke SponsorBlock-segmenter der klippes væk, browsercookies til websteder, der kræver login, og hvordan videodownloaderen holdes opdateret.",
     "Puts back the defaults of how a recording is transcribed: silence skipping, noise reduction, voice separation, doubtful lines, word times, chapters, the GPU temperature limit and the GPU batch size. Your model, formats, folders, words and accounts stay as they are. Nothing is saved until you click Save.": "Gendanner standardindstillingerne for, hvordan en optagelse transskriberes: spring stilhed over, støjreduktion, stemmeadskillelse, usikre linjer, ordtider, kapitler, GPU'ens temperaturgrænse og GPU'ens batchstørrelse. Din model og dine formater, mapper, ord og konti ændres ikke. Intet gemmes, før du klikker på Gem.",
-    "Which engine runs the transcription. Faster-Whisper is the default; whisper.cpp helps on low-end CPUs. The two cloud engines and NVIDIA Parakeet need a one-time setup, which appears right below this section once you pick one. An engine that cannot run until you set it up is marked '⚠ unavailable' here.": "Hvilken motor der kører transskriberingen. Faster-Whisper er standard; whisper.cpp hjælper på svage processorer. De to cloudmotorer og NVIDIA Parakeet kræver en engangsopsætning, der vises lige under dette afsnit, når du vælger en af dem. En motor, der ikke kan køre, før du har sat den op, markeres her med ”⚠ ikke tilgængelig”.",
     "More exact word times (slower)": "Mere præcise ordtider (langsommere)",
     "Transcripts are saved next to the file they come from.": "Transskriptionerne gemmes ved siden af den fil, de kommer fra.",
     "Skip silent parts": "Spring tavse dele over",
@@ -2025,7 +2023,8 @@
     "Ready-made voices in 9 languages (fast)": "Færdige stemmer på 9 sprog (hurtigt)",
     "Copy a voice, or design one (slow)": "Kopiér en stemme, eller design en (langsomt)",
     "Persian and English voices (fast)": "Persiske og engelske stemmer (hurtigt)",
-    "Most of this text is in the {script} script. Kokoro's voices speak {languages}. Choose “{choice}” for this language.": "Det meste af denne tekst er skrevet med skriften {script}. Kokoros stemmer taler {languages}. Vælg ”{choice}” til dette sprog.",
-    "Kind of voice:": "Type stemme:"
+    "Kind of voice:": "Type stemme:",
+    "These voices cannot read this text. Choose “{choice}” for this language.": "Disse stemmer kan ikke læse teksten. Vælg ”{choice}” til dette sprog.",
+    "Which engine runs the transcription. Faster-Whisper is the default; whisper.cpp helps on low-end CPUs. The two cloud engines and NVIDIA Parakeet need a one-time setup, which appears right below this section once you pick one. An engine that cannot run until you set it up is marked '⚠' here.": "Hvilken motor der kører transskriberingen. Faster-Whisper er standard; whisper.cpp hjælper på svage processorer. De to cloudmotorer og NVIDIA Parakeet kræver en engangsopsætning, der vises lige under dette afsnit, når du vælger en af dem. En motor, der ikke kan køre, før du har sat den op, markeres her med ”⚠”."
   }
 }

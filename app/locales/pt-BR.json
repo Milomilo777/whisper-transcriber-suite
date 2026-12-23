@@ -644,7 +644,6 @@
     "Keep {model} anyway": "Manter {model} mesmo assim",
     "Keyboard shortcuts": "Atalhos de teclado",
     "Khmer": "Khmer",
-    "Kokoro has no voice for this text": "O Kokoro não tem voz para este texto",
     "Kokoro-82M (Apache-2.0), runs locally -- downloaded.": "Kokoro-82M (Apache-2.0), roda localmente: baixado.",
     "Kokoro-82M (Apache-2.0), runs locally -- not downloaded yet (~{size} MB, downloads on first use).": "Kokoro-82M (Apache-2.0), roda localmente: ainda não baixado (~{size} MB, baixado no primeiro uso).",
     "Kokoro: pick a ready-made voice and press Preview to hear it. OmniVoice: clone a voice from 1-3 short recordings (3-10 seconds each), design one from its attributes, or let the model choose.": "Kokoro: escolha uma voz pronta e pressione Prévia para ouvi-la. OmniVoice: clone uma voz a partir de 1-3 gravações curtas (3-10 segundos cada), crie uma a partir de atributos ou deixe o modelo escolher.",
@@ -1948,7 +1947,7 @@
     "It needs a service-account JSON file — set it under Advanced › Model & engine, where a \"How do I get this file?\" button walks you through it step by step.": "Precisa de um arquivo JSON de conta de serviço: defina-o em Avançado › Modelo e mecanismo, onde o botão “Como obtenho este arquivo?” orienta você passo a passo.",
     "Qwen3.5 2B, installed with one button": "Qwen3.5 2B, instalado com um só botão",
     "One click on the \"Phone access\" tab opens a simple web page served by this app — no app to install on the other devices": "Um clique na aba “Pelo celular” abre uma página web simples fornecida por este app; nada para instalar nos outros dispositivos",
-    "File → Open transcript viewer…": "Arquivo → Abrir visualizador de transcrição…",
+    "File → Open transcript viewer…": "Arquivo → Abrir o visualizador de transcrição…",
     "Last-Result card → Open transcript": "Cartão Último resultado → Abrir transcrição",
     "A failed model or video download sends only the kind of failure, the app version and the operating system": "Se o download de um modelo ou vídeo falhar, só são enviados o tipo de falha, a versão do app e o sistema operacional",
     "Word (DOCX)": "Word (DOCX)",
@@ -1959,7 +1958,6 @@
     "Corrections (wrong = right)": "Correções (errado = certo)",
     "Options for video downloads (Download tab): which SponsorBlock segments get cut, browser cookies for login-walled sites, and how the video downloader stays up to date.": "Opções para downloads de vídeo (aba Baixar): quais segmentos do SponsorBlock são cortados, cookies do navegador para sites que exigem login e como o baixador de vídeos se mantém atualizado.",
     "Puts back the defaults of how a recording is transcribed: silence skipping, noise reduction, voice separation, doubtful lines, word times, chapters, the GPU temperature limit and the GPU batch size. Your model, formats, folders, words and accounts stay as they are. Nothing is saved until you click Save.": "Restaura os padrões de transcrição: pular silêncios, redução de ruído, separação de vozes, linhas duvidosas, tempos das palavras, capítulos, limite de temperatura da GPU e tamanho do lote da GPU. Seu modelo, formatos, pastas, palavras e contas continuam como estão. Nada é salvo até você clicar em Salvar.",
-    "Which engine runs the transcription. Faster-Whisper is the default; whisper.cpp helps on low-end CPUs. The two cloud engines and NVIDIA Parakeet need a one-time setup, which appears right below this section once you pick one. An engine that cannot run until you set it up is marked '⚠ unavailable' here.": "Qual mecanismo faz a transcrição. Faster-Whisper é o padrão; whisper.cpp ajuda em CPUs fracas. Os dois mecanismos na nuvem e o NVIDIA Parakeet precisam de uma configuração única, que aparece logo abaixo desta seção quando você escolhe um. Um mecanismo que não pode rodar até ser configurado aparece aqui como “⚠ indisponível”.",
     "More exact word times (slower)": "Tempos das palavras mais exatos (mais lento)",
     "Transcripts are saved next to the file they come from.": "As transcrições são salvas ao lado do arquivo original.",
     "Skip silent parts": "Pular partes silenciosas",
@@ -2025,7 +2023,8 @@
     "Ready-made voices in 9 languages (fast)": "Vozes prontas em 9 idiomas (rápido)",
     "Copy a voice, or design one (slow)": "Clonar ou criar uma voz (lento)",
     "Persian and English voices (fast)": "Vozes em persa e inglês (rápido)",
-    "Most of this text is in the {script} script. Kokoro's voices speak {languages}. Choose “{choice}” for this language.": "A maior parte deste texto está na escrita {script}. As vozes do Kokoro falam {languages}. Escolha “{choice}” para este idioma.",
-    "Kind of voice:": "Tipo de voz:"
+    "Kind of voice:": "Tipo de voz:",
+    "These voices cannot read this text. Choose “{choice}” for this language.": "Estas vozes não conseguem ler este texto. Escolha “{choice}” para este idioma.",
+    "Which engine runs the transcription. Faster-Whisper is the default; whisper.cpp helps on low-end CPUs. The two cloud engines and NVIDIA Parakeet need a one-time setup, which appears right below this section once you pick one. An engine that cannot run until you set it up is marked '⚠' here.": "Qual mecanismo faz a transcrição. Faster-Whisper é o padrão; whisper.cpp ajuda em CPUs fracas. Os dois mecanismos na nuvem e o NVIDIA Parakeet precisam de uma configuração única, que aparece logo abaixo desta seção quando você escolhe um. Um mecanismo que não pode rodar até ser configurado aparece aqui como “⚠”."
   }
 }

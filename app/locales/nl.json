@@ -644,7 +644,6 @@
     "Keep {model} anyway": "{model} toch behouden",
     "Keyboard shortcuts": "Sneltoetsen",
     "Khmer": "Khmer",
-    "Kokoro has no voice for this text": "Kokoro heeft geen stem voor deze tekst",
     "Kokoro-82M (Apache-2.0), runs locally -- downloaded.": "Kokoro-82M (Apache-2.0), draait lokaal -- gedownload.",
     "Kokoro-82M (Apache-2.0), runs locally -- not downloaded yet (~{size} MB, downloads on first use).": "Kokoro-82M (Apache-2.0), draait lokaal -- nog niet gedownload (~{size} MB, wordt gedownload bij het eerste gebruik).",
     "Kokoro: pick a ready-made voice and press Preview to hear it. OmniVoice: clone a voice from 1-3 short recordings (3-10 seconds each), design one from its attributes, or let the model choose.": "Kokoro: kies een kant-en-klare stem en druk op Voorbeeld om hem te horen. OmniVoice: kloon een stem uit 1-3 korte opnamen (elk 3-10 seconden), ontwerp er een op basis van eigenschappen of laat het model kiezen.",
@@ -1959,7 +1958,6 @@
     "Corrections (wrong = right)": "Correcties (fout = goed)",
     "Options for video downloads (Download tab): which SponsorBlock segments get cut, browser cookies for login-walled sites, and how the video downloader stays up to date.": "Opties voor videodownloads (tabblad Downloaden): welke SponsorBlock-segmenten worden weggeknipt, browsercookies voor sites achter een login, en hoe de videodownloader up-to-date blijft.",
     "Puts back the defaults of how a recording is transcribed: silence skipping, noise reduction, voice separation, doubtful lines, word times, chapters, the GPU temperature limit and the GPU batch size. Your model, formats, folders, words and accounts stay as they are. Nothing is saved until you click Save.": "Herstelt de standaardwaarden voor het transcriberen: stilte overslaan, ruisvermindering, stemscheiding, twijfelachtige regels, woordtijden, hoofdstukken, de temperatuurlimiet van de GPU en de batchgrootte van de GPU. Je model, formaten, mappen, woorden en accounts blijven zoals ze zijn. Er wordt niets opgeslagen totdat je op Opslaan klikt.",
-    "Which engine runs the transcription. Faster-Whisper is the default; whisper.cpp helps on low-end CPUs. The two cloud engines and NVIDIA Parakeet need a one-time setup, which appears right below this section once you pick one. An engine that cannot run until you set it up is marked '⚠ unavailable' here.": "Welke engine de transcriptie uitvoert. Faster-Whisper is de standaard; whisper.cpp helpt op zwakke CPU's. De twee cloud-engines en NVIDIA Parakeet vereisen een eenmalige instelling, die direct onder deze sectie verschijnt zodra je er een kiest. Een engine die pas kan draaien als je hem hebt ingesteld, is hier gemarkeerd met “⚠ niet beschikbaar”.",
     "More exact word times (slower)": "Nauwkeurigere woordtijden (langzamer)",
     "Transcripts are saved next to the file they come from.": "Transcripten worden opgeslagen naast het bestand waar ze bij horen.",
     "Skip silent parts": "Stille stukken overslaan",
@@ -2025,7 +2023,8 @@
     "Ready-made voices in 9 languages (fast)": "Kant-en-klare stemmen in 9 talen (snel)",
     "Copy a voice, or design one (slow)": "Een stem klonen of ontwerpen (langzaam)",
     "Persian and English voices (fast)": "Perzische en Engelse stemmen (snel)",
-    "Most of this text is in the {script} script. Kokoro's voices speak {languages}. Choose “{choice}” for this language.": "Deze tekst is grotendeels in het {script}-schrift. De stemmen van Kokoro spreken {languages}. Kies “{choice}” voor deze taal.",
-    "Kind of voice:": "Soort stem:"
+    "Kind of voice:": "Soort stem:",
+    "These voices cannot read this text. Choose “{choice}” for this language.": "Deze stemmen kunnen deze tekst niet voorlezen. Kies “{choice}” voor deze taal.",
+    "Which engine runs the transcription. Faster-Whisper is the default; whisper.cpp helps on low-end CPUs. The two cloud engines and NVIDIA Parakeet need a one-time setup, which appears right below this section once you pick one. An engine that cannot run until you set it up is marked '⚠' here.": "Welke engine de transcriptie uitvoert. Faster-Whisper is de standaard; whisper.cpp helpt op zwakke CPU's. De twee cloud-engines en NVIDIA Parakeet vereisen een eenmalige instelling, die direct onder deze sectie verschijnt zodra je er een kiest. Een engine die pas kan draaien als je hem hebt ingesteld, is hier gemarkeerd met “⚠”."
   }
 }

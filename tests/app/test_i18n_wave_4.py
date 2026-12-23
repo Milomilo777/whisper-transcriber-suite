@@ -43,7 +43,7 @@ Rows = list[list[str]]
 # Fixed engine rows: the real list depends on what this machine has installed.
 _ENGINES = [
     types.SimpleNamespace(display_label="Faster-Whisper (offline)", value="faster_whisper", ready=True),
-    types.SimpleNamespace(display_label="Cloud engine  ⚠ unavailable", value="cloud", ready=False),
+    types.SimpleNamespace(display_label="Cloud engine  ⚠", value="cloud", ready=False),
 ]
 _ENGINE_SUMMARY = "ENGINE SUMMARY"
 # The video-site feature stays English-only (never translated, never in a catalog).

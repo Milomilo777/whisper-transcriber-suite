@@ -636,7 +636,6 @@
     "Keep {model} anyway": "仍然保留 {model}",
     "Keyboard shortcuts": "键盘快捷键",
     "Khmer": "高棉语",
-    "Kokoro has no voice for this text": "Kokoro 没有适合这段文本的声音",
     "Kokoro-82M (Apache-2.0), runs locally -- downloaded.": "Kokoro-82M（Apache-2.0），本地运行——已下载。",
     "Kokoro-82M (Apache-2.0), runs locally -- not downloaded yet (~{size} MB, downloads on first use).": "Kokoro-82M（Apache-2.0），本地运行——尚未下载（约 {size} MB，首次使用时下载）。",
     "Kokoro: pick a ready-made voice and press Preview to hear it. OmniVoice: clone a voice from 1-3 short recordings (3-10 seconds each), design one from its attributes, or let the model choose.": "Kokoro：选择一个现成声音，按“预览”试听。OmniVoice：用 1-3 段简短录音（每段 3-10 秒）克隆声音、按属性设计声音，或让模型选择。",
@@ -1912,7 +1911,6 @@
     "Corrections (wrong = right)": "更正（错误 = 正确）",
     "Options for video downloads (Download tab): which SponsorBlock segments get cut, browser cookies for login-walled sites, and how the video downloader stays up to date.": "视频下载选项（“下载”标签页）：剪掉哪些 SponsorBlock 片段、用于需要登录网站的浏览器 Cookie，以及视频下载器如何保持最新。",
     "Puts back the defaults of how a recording is transcribed: silence skipping, noise reduction, voice separation, doubtful lines, word times, chapters, the GPU temperature limit and the GPU batch size. Your model, formats, folders, words and accounts stay as they are. Nothing is saved until you click Save.": "恢复与录音转录方式有关的默认设置：跳过静音、降噪、人声分离、存疑行、逐词时间、章节、GPU 温度限制和 GPU 批处理大小。你的模型、格式、文件夹、词语和账号保持不变。点击“保存”之前不会保存任何更改。",
-    "Which engine runs the transcription. Faster-Whisper is the default; whisper.cpp helps on low-end CPUs. The two cloud engines and NVIDIA Parakeet need a one-time setup, which appears right below this section once you pick one. An engine that cannot run until you set it up is marked '⚠ unavailable' here.": "由哪个引擎运行转录。Faster-Whisper 为默认引擎；whisper.cpp 适合低端 CPU。两个云端引擎和 NVIDIA Parakeet 需要一次性设置，选中后设置区域会出现在此部分正下方。设置完成前无法运行的引擎会在此标记为“⚠ 不可用”。",
     "More exact word times (slower)": "更精确的逐词时间（较慢）",
     "Transcripts are saved next to the file they come from.": "转录文本保存在其来源文件旁边。",
     "Skip silent parts": "跳过静音部分",
@@ -1976,7 +1974,8 @@
     "Ready-made voices in 9 languages (fast)": "现成的声音，9 种语言（快）",
     "Copy a voice, or design one (slow)": "克隆或设计声音（慢）",
     "Persian and English voices (fast)": "波斯语和英语声音（快）",
-    "Most of this text is in the {script} script. Kokoro's voices speak {languages}. Choose “{choice}” for this language.": "这段文本大部分使用{script}文字。Kokoro 的声音只会说{languages}。请为此语言选择“{choice}”。",
-    "Kind of voice:": "声音类型："
+    "Kind of voice:": "声音类型：",
+    "These voices cannot read this text. Choose “{choice}” for this language.": "这些声音无法朗读此文本。请为此语言选择“{choice}”。",
+    "Which engine runs the transcription. Faster-Whisper is the default; whisper.cpp helps on low-end CPUs. The two cloud engines and NVIDIA Parakeet need a one-time setup, which appears right below this section once you pick one. An engine that cannot run until you set it up is marked '⚠' here.": "由哪个引擎运行转录。Faster-Whisper 为默认引擎；whisper.cpp 适合低端 CPU。两个云端引擎和 NVIDIA Parakeet 需要一次性设置，选中后设置区域会出现在此部分正下方。设置完成前无法运行的引擎会在此标记为“⚠”。"
   }
 }

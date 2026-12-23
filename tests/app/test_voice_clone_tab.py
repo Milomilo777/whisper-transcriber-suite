@@ -1131,5 +1131,5 @@ def test_tinyava_refuses_a_script_it_cannot_read_before_the_job(root, fakes, no_
     app = _build(root, fakes, {"voice_clone": {"engine": "tinyava", "tinyava_voice": "mana"}})
     app.vc_text.insert("1.0", text)
     app.vc_generate_btn.invoke()
-    assert [e[1] for e in no_dialogs] == ["Kokoro has no voice for this text"]
+    assert len(no_dialogs) == 1 and "cannot read this text" in no_dialogs[0][2]
     assert not app.vc_busy and not fakes["kokoro"]

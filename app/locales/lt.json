@@ -652,7 +652,6 @@
     "Keep {model} anyway": "Vis tiek palikti {model}",
     "Keyboard shortcuts": "Spartieji klavišai",
     "Khmer": "Khmerų",
-    "Kokoro has no voice for this text": "Kokoro neturi balso šiam tekstui",
     "Kokoro-82M (Apache-2.0), runs locally -- downloaded.": "Kokoro-82M (Apache-2.0), veikia vietoje -- atsisiųstas.",
     "Kokoro-82M (Apache-2.0), runs locally -- not downloaded yet (~{size} MB, downloads on first use).": "Kokoro-82M (Apache-2.0), veikia vietoje -- dar neatsisiųstas (~{size} MB, atsisiunčiamas pirmą kartą naudojant).",
     "Kokoro: pick a ready-made voice and press Preview to hear it. OmniVoice: clone a voice from 1-3 short recordings (3-10 seconds each), design one from its attributes, or let the model choose.": "Kokoro: pasirinkite paruoštą balsą ir paspauskite Peržiūra, kad išgirstumėte. OmniVoice: klonuokite balsą iš 1–3 trumpų įrašų (po 3–10 sekundžių), sukurkite jį pagal savybes arba leiskite pasirinkti modeliui.",
@@ -2006,7 +2005,6 @@
     "Corrections (wrong = right)": "Taisymai (klaidingai = teisingai)",
     "Options for video downloads (Download tab): which SponsorBlock segments get cut, browser cookies for login-walled sites, and how the video downloader stays up to date.": "Vaizdo įrašų atsisiuntimo parinktys (skirtukas Atsisiųsti): kurie SponsorBlock segmentai iškerpami, naršyklės slapukai svetainėms su prisijungimu ir kaip vaizdo įrašų atsisiuntiklis lieka atnaujintas.",
     "Puts back the defaults of how a recording is transcribed: silence skipping, noise reduction, voice separation, doubtful lines, word times, chapters, the GPU temperature limit and the GPU batch size. Your model, formats, folders, words and accounts stay as they are. Nothing is saved until you click Save.": "Atkuria numatytuosius įrašo transkribavimo nustatymus: tylos praleidimą, triukšmo mažinimą, balso atskyrimą, abejotinas eilutes, žodžių laikus, skyrius, GPU temperatūros ribą ir GPU paketo dydį. Modelis, formatai, aplankai, žodžiai ir paskyros nesikeičia. Niekas neįrašoma, kol nespustelėsite Įrašyti.",
-    "Which engine runs the transcription. Faster-Whisper is the default; whisper.cpp helps on low-end CPUs. The two cloud engines and NVIDIA Parakeet need a one-time setup, which appears right below this section once you pick one. An engine that cannot run until you set it up is marked '⚠ unavailable' here.": "Kuris variklis vykdo transkribavimą. Faster-Whisper yra numatytasis; whisper.cpp padeda silpnesniuose CPU. Abiem debesies varikliams ir NVIDIA Parakeet reikia vienkartinės sąrankos, kuri atsiranda iškart po šia skiltimi, kai vieną pasirenkate. Variklis, kuris negali veikti, kol jo nesukonfigūruosite, čia pažymėtas „⚠ nepasiekiamas“.",
     "More exact word times (slower)": "Tikslesni žodžių laikai (lėčiau)",
     "Transcripts are saved next to the file they come from.": "Transkripcijos įrašomos šalia failo, iš kurio jos gautos.",
     "Skip silent parts": "Praleisti tylias vietas",
@@ -2063,9 +2061,9 @@
     "Check privacy": "Patikrinti privatumą",
     "Work offline is on, so the app makes no network connection.": "Įjungtas režimas „Dirbti neprisijungus“, todėl programa neužmezga jokio tinklo ryšio.",
     "{n} part missing": [
-      "Trūksta {n} dalies",
-      "Trūksta {n} dalių",
-      "Trūksta {n} dalių"
+      "trūksta {n} dalies",
+      "trūksta {n} dalių",
+      "trūksta {n} dalių"
     ],
     "column\u0004Link": "Nuoroda",
     "column\u0004Format": "Formatas",
@@ -2074,7 +2072,8 @@
     "Ready-made voices in 9 languages (fast)": "Paruošti balsai 9 kalbomis (greita)",
     "Copy a voice, or design one (slow)": "Kopijuoti arba sukurti balsą (lėta)",
     "Persian and English voices (fast)": "Persų ir anglų kalbų balsai (greita)",
-    "Most of this text is in the {script} script. Kokoro's voices speak {languages}. Choose “{choice}” for this language.": "Didžioji šio teksto dalis parašyta rašmenimis {script}. Kokoro balsai kalba {languages}. Šiai kalbai pasirinkite „{choice}“.",
-    "Kind of voice:": "Balso tipas:"
+    "Kind of voice:": "Balso tipas:",
+    "These voices cannot read this text. Choose “{choice}” for this language.": "Šie balsai negali perskaityti šio teksto. Šiai kalbai pasirinkite „{choice}“.",
+    "Which engine runs the transcription. Faster-Whisper is the default; whisper.cpp helps on low-end CPUs. The two cloud engines and NVIDIA Parakeet need a one-time setup, which appears right below this section once you pick one. An engine that cannot run until you set it up is marked '⚠' here.": "Kuris variklis vykdo transkribavimą. Faster-Whisper yra numatytasis; whisper.cpp padeda silpnesniuose CPU. Abiem debesies varikliams ir NVIDIA Parakeet reikia vienkartinės sąrankos, kuri atsiranda iškart po šia skiltimi, kai vieną pasirenkate. Variklis, kuris negali veikti, kol jo nesukonfigūruosite, čia pažymėtas „⚠“."
   }
 }

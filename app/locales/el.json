@@ -644,7 +644,6 @@
     "Keep {model} anyway": "Διατήρηση του {model} παρ' όλα αυτά",
     "Keyboard shortcuts": "Συντομεύσεις πληκτρολογίου",
     "Khmer": "Χμερ",
-    "Kokoro has no voice for this text": "Το Kokoro δεν έχει φωνή για αυτό το κείμενο",
     "Kokoro-82M (Apache-2.0), runs locally -- downloaded.": "Kokoro-82M (Apache-2.0), εκτελείται τοπικά -- έχει ληφθεί.",
     "Kokoro-82M (Apache-2.0), runs locally -- not downloaded yet (~{size} MB, downloads on first use).": "Kokoro-82M (Apache-2.0), εκτελείται τοπικά -- δεν έχει ληφθεί ακόμα (~{size} MB, λήψη με την πρώτη χρήση).",
     "Kokoro: pick a ready-made voice and press Preview to hear it. OmniVoice: clone a voice from 1-3 short recordings (3-10 seconds each), design one from its attributes, or let the model choose.": "Kokoro: επιλέξτε μια έτοιμη φωνή και πατήστε Προεπισκόπηση για να την ακούσετε. OmniVoice: κλωνοποιήστε μια φωνή από 1-3 σύντομες ηχογραφήσεις (3-10 δευτερόλεπτα η καθεμία), σχεδιάστε μία από τα χαρακτηριστικά της ή αφήστε το μοντέλο να επιλέξει.",
@@ -1959,7 +1958,6 @@
     "Corrections (wrong = right)": "Διορθώσεις (λάθος = σωστό)",
     "Options for video downloads (Download tab): which SponsorBlock segments get cut, browser cookies for login-walled sites, and how the video downloader stays up to date.": "Επιλογές για λήψεις βίντεο (καρτέλα Λήψη): ποια τμήματα SponsorBlock αφαιρούνται, cookies προγράμματος περιήγησης για ιστότοπους με σύνδεση και πώς παραμένει ενημερωμένο το πρόγραμμα λήψης βίντεο.",
     "Puts back the defaults of how a recording is transcribed: silence skipping, noise reduction, voice separation, doubtful lines, word times, chapters, the GPU temperature limit and the GPU batch size. Your model, formats, folders, words and accounts stay as they are. Nothing is saved until you click Save.": "Επαναφέρει τις προεπιλογές για τον τρόπο μεταγραφής μιας ηχογράφησης: παράλειψη σιωπής, μείωση θορύβου, διαχωρισμός φωνής, αβέβαιες γραμμές, χρόνοι λέξεων, κεφάλαια, όριο θερμοκρασίας GPU και μέγεθος παρτίδας GPU. Το μοντέλο, οι μορφές, οι φάκελοι, οι λέξεις και οι λογαριασμοί σας μένουν όπως είναι. Τίποτα δεν αποθηκεύεται μέχρι να κάνετε κλικ στην Αποθήκευση.",
-    "Which engine runs the transcription. Faster-Whisper is the default; whisper.cpp helps on low-end CPUs. The two cloud engines and NVIDIA Parakeet need a one-time setup, which appears right below this section once you pick one. An engine that cannot run until you set it up is marked '⚠ unavailable' here.": "Ποια μηχανή εκτελεί τη μεταγραφή. Η Faster-Whisper είναι η προεπιλογή· η whisper.cpp βοηθά σε αδύναμες CPU. Οι δύο μηχανές cloud και το NVIDIA Parakeet χρειάζονται ρύθμιση μίας φοράς, που εμφανίζεται ακριβώς κάτω από αυτή την ενότητα μόλις επιλέξετε μία. Μια μηχανή που δεν μπορεί να εκτελεστεί μέχρι να τη ρυθμίσετε σημειώνεται εδώ ως «⚠ μη διαθέσιμη».",
     "More exact word times (slower)": "Πιο ακριβείς χρόνοι λέξεων (πιο αργό)",
     "Transcripts are saved next to the file they come from.": "Οι μεταγραφές αποθηκεύονται δίπλα στο αρχείο από το οποίο προέρχονται.",
     "Skip silent parts": "Παράλειψη σιωπηλών τμημάτων",
@@ -2003,7 +2001,7 @@
     "Provider: local ({model})": "Πάροχος: τοπικός ({model})",
     "Also fix this in new transcripts": "Διόρθωση και στις νέες μεταγραφές",
     "Cannot rebuild {names} here; it still holds the old text.": "Δεν είναι δυνατή εδώ η εκ νέου δημιουργία: {names}. Εκεί παραμένει το παλιό κείμενο.",
-    "This needs the internet. Turn off {file} > {switch} first.": "Αυτό χρειάζεται διαδίκτυο. Απενεργοποιήστε πρώτα το {file} > {switch}.",
+    "This needs the internet. Turn off {file} > {switch} first.": "Αυτό χρειάζεται διαδίκτυο. Απενεργοποιήστε πρώτα την επιλογή {file} > {switch}.",
     "A part of the app is missing or blocked, perhaps by an antivirus. Install the app again.": "Ένα μέρος της εφαρμογής λείπει ή έχει αποκλειστεί, ίσως από πρόγραμμα προστασίας από ιούς. Εγκαταστήστε ξανά την εφαρμογή.",
     "Listening… the microphone is very quiet. Move closer or raise its level in the sound settings.": "Ακρόαση… το μικρόφωνο ακούγεται πολύ χαμηλά. Πλησιάστε ή αυξήστε τη στάθμη του στις ρυθμίσεις ήχου.",
     "Listening… nothing is playing on this computer.": "Ακρόαση… δεν αναπαράγεται τίποτα σε αυτόν τον υπολογιστή.",
@@ -2023,9 +2021,10 @@
     "Pick an audio or video file to transcribe locally (mp3, wav, mp4, mkv, and most other common formats). The file is processed on this machine and never leaves it unless you pick a cloud engine in Advanced settings.": "Επιλέξτε ένα αρχείο ήχου ή βίντεο για τοπική μεταγραφή (mp3, wav, mp4, mkv και οι περισσότερες άλλες συνήθεις μορφές). Η επεξεργασία του αρχείου γίνεται σε αυτόν τον υπολογιστή. Το αρχείο δεν φεύγει ποτέ από αυτόν, εκτός αν επιλέξετε μια μηχανή cloud στις Ρυθμίσεις για προχωρημένους.",
     "Times as H:MM:SS, e.g. 0:00:51 to 0:01:25; 0:00:00 = the whole video.": "Χρόνοι σε μορφή H:MM:SS, π.χ. από 0:00:51 έως 0:01:25· 0:00:00 = ολόκληρο το βίντεο.",
     "Ready-made voices in 9 languages (fast)": "Έτοιμες φωνές σε 9 γλώσσες (γρήγορο)",
-    "Copy a voice, or design one (slow)": "Αντιγραφή ή σχεδίαση φωνής (αργό)",
+    "Copy a voice, or design one (slow)": "Κλωνοποίηση ή σχεδίαση φωνής (αργό)",
     "Persian and English voices (fast)": "Περσικές και αγγλικές φωνές (γρήγορο)",
-    "Most of this text is in the {script} script. Kokoro's voices speak {languages}. Choose “{choice}” for this language.": "Το μεγαλύτερο μέρος αυτού του κειμένου είναι στη γραφή {script}. Οι φωνές του Kokoro μιλούν {languages}. Επιλέξτε «{choice}» για αυτή τη γλώσσα.",
-    "Kind of voice:": "Είδος φωνής:"
+    "Kind of voice:": "Είδος φωνής:",
+    "These voices cannot read this text. Choose “{choice}” for this language.": "Αυτές οι φωνές δεν μπορούν να διαβάσουν αυτό το κείμενο. Επιλέξτε «{choice}» για αυτή τη γλώσσα.",
+    "Which engine runs the transcription. Faster-Whisper is the default; whisper.cpp helps on low-end CPUs. The two cloud engines and NVIDIA Parakeet need a one-time setup, which appears right below this section once you pick one. An engine that cannot run until you set it up is marked '⚠' here.": "Ποια μηχανή εκτελεί τη μεταγραφή. Η Faster-Whisper είναι η προεπιλογή· η whisper.cpp βοηθά σε αδύναμες CPU. Οι δύο μηχανές cloud και το NVIDIA Parakeet χρειάζονται ρύθμιση μίας φοράς, που εμφανίζεται ακριβώς κάτω από αυτή την ενότητα μόλις επιλέξετε μία. Μια μηχανή που δεν μπορεί να εκτελεστεί μέχρι να τη ρυθμίσετε σημειώνεται εδώ ως «⚠»."
   }
 }

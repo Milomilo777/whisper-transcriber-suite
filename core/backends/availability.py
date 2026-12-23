@@ -478,8 +478,9 @@ def isolated_engine_status(
 # :func:`engine_value_for_label`.
 
 #: Suffix a picker entry gets while that engine is blocked. Chosen over a
-#: leading marker so labels still alphabetise/read naturally.
-UNAVAILABLE_MARK = "  ⚠ unavailable"
+#: leading marker so labels still alphabetise/read naturally. No word beside the
+#: sign: engine names are the same in every language, and the status line says why.
+UNAVAILABLE_MARK = "  ⚠"
 
 
 @dataclass(frozen=True)
@@ -535,8 +536,7 @@ def engine_value_for_label(label: Any) -> str | None:
     explicitly (e.g. to ``FALLBACK_ENGINE``) instead of silently guessing.
     """
     text = str(label or "").strip()
-    if text.endswith(UNAVAILABLE_MARK):
-        text = text[: -len(UNAVAILABLE_MARK)].rstrip()
+    text = text.removesuffix(UNAVAILABLE_MARK).rstrip()
     return LABEL_TO_VALUE.get(text)
 
 

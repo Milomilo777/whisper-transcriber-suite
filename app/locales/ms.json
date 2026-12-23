@@ -636,7 +636,6 @@
     "Keep {model} anyway": "Terus gunakan {model}",
     "Keyboard shortcuts": "Pintasan papan kekunci",
     "Khmer": "Khmer",
-    "Kokoro has no voice for this text": "Kokoro tiada suara untuk teks ini",
     "Kokoro-82M (Apache-2.0), runs locally -- downloaded.": "Kokoro-82M (Apache-2.0), berjalan secara setempat -- sudah dimuat turun.",
     "Kokoro-82M (Apache-2.0), runs locally -- not downloaded yet (~{size} MB, downloads on first use).": "Kokoro-82M (Apache-2.0), berjalan secara setempat -- belum dimuat turun (~{size} MB, dimuat turun semasa penggunaan pertama).",
     "Kokoro: pick a ready-made voice and press Preview to hear it. OmniVoice: clone a voice from 1-3 short recordings (3-10 seconds each), design one from its attributes, or let the model choose.": "Kokoro: pilih suara sedia ada dan tekan Pratonton untuk mendengarnya. OmniVoice: klon suara daripada 1-3 rakaman pendek (3-10 saat setiap satu), reka suara daripada atributnya, atau biarkan model memilih.",
@@ -1912,7 +1911,6 @@
     "Corrections (wrong = right)": "Pembetulan (salah = betul)",
     "Options for video downloads (Download tab): which SponsorBlock segments get cut, browser cookies for login-walled sites, and how the video downloader stays up to date.": "Pilihan untuk muat turun video (tab Muat turun): segmen SponsorBlock yang dipotong, kuki pelayar untuk laman yang memerlukan log masuk, dan cara pemuat turun video kekal terkini.",
     "Puts back the defaults of how a recording is transcribed: silence skipping, noise reduction, voice separation, doubtful lines, word times, chapters, the GPU temperature limit and the GPU batch size. Your model, formats, folders, words and accounts stay as they are. Nothing is saved until you click Save.": "Memulihkan tetapan lalai bagi cara rakaman ditranskripsi: melangkau bahagian senyap, pengurangan hingar, pengasingan vokal, baris yang meragukan, masa perkataan, bab, had suhu GPU dan saiz kelompok GPU. Model, format, folder, perkataan dan akaun anda kekal seperti sedia ada. Tiada apa-apa disimpan sehingga anda mengklik Simpan.",
-    "Which engine runs the transcription. Faster-Whisper is the default; whisper.cpp helps on low-end CPUs. The two cloud engines and NVIDIA Parakeet need a one-time setup, which appears right below this section once you pick one. An engine that cannot run until you set it up is marked '⚠ unavailable' here.": "Pilih enjin untuk transkripsi. Faster-Whisper ialah pilihan lalai. whisper.cpp sesuai untuk CPU berprestasi rendah. Kedua-dua enjin awan dan NVIDIA Parakeet hanya perlu disediakan sekali. Apabila anda memilih salah satu daripadanya, bahagian persediaan akan muncul tepat di bawah bahagian ini. Enjin yang belum boleh digunakan sehingga persediaan selesai ditandakan “⚠ tidak tersedia” di sini.",
     "More exact word times (slower)": "Masa perkataan lebih tepat (lebih perlahan)",
     "Transcripts are saved next to the file they come from.": "Transkrip disimpan di sebelah fail asalnya.",
     "Skip silent parts": "Langkau bahagian senyap",
@@ -1976,7 +1974,8 @@
     "Ready-made voices in 9 languages (fast)": "Suara sedia ada dalam 9 bahasa (pantas)",
     "Copy a voice, or design one (slow)": "Klon atau reka suara (perlahan)",
     "Persian and English voices (fast)": "Suara bahasa Parsi dan Inggeris (pantas)",
-    "Most of this text is in the {script} script. Kokoro's voices speak {languages}. Choose “{choice}” for this language.": "Kebanyakan teks ini dalam tulisan {script}. Suara Kokoro bertutur dalam {languages}. Pilih “{choice}” untuk bahasa ini.",
-    "Kind of voice:": "Jenis suara:"
+    "Kind of voice:": "Jenis suara:",
+    "These voices cannot read this text. Choose “{choice}” for this language.": "Suara-suara ini tidak boleh membaca teks ini. Pilih “{choice}” untuk bahasa ini.",
+    "Which engine runs the transcription. Faster-Whisper is the default; whisper.cpp helps on low-end CPUs. The two cloud engines and NVIDIA Parakeet need a one-time setup, which appears right below this section once you pick one. An engine that cannot run until you set it up is marked '⚠' here.": "Pilih enjin untuk transkripsi. Faster-Whisper ialah pilihan lalai. whisper.cpp sesuai untuk CPU berprestasi rendah. Kedua-dua enjin awan dan NVIDIA Parakeet hanya perlu disediakan sekali. Apabila anda memilih salah satu daripadanya, bahagian persediaan akan muncul tepat di bawah bahagian ini. Enjin yang belum boleh digunakan sehingga persediaan selesai ditandakan “⚠” di sini."
   }
 }

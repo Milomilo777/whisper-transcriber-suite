@@ -652,7 +652,6 @@
     "Keep {model} anyway": "Zachowaj mimo to {model}",
     "Keyboard shortcuts": "Skróty klawiaturowe",
     "Khmer": "Khmerski",
-    "Kokoro has no voice for this text": "Kokoro nie ma głosu dla tego tekstu",
     "Kokoro-82M (Apache-2.0), runs locally -- downloaded.": "Kokoro-82M (Apache-2.0), działa lokalnie -- pobrany.",
     "Kokoro-82M (Apache-2.0), runs locally -- not downloaded yet (~{size} MB, downloads on first use).": "Kokoro-82M (Apache-2.0), działa lokalnie — jeszcze niepobrany (~{size} MB, pobierany przy pierwszym użyciu).",
     "Kokoro: pick a ready-made voice and press Preview to hear it. OmniVoice: clone a voice from 1-3 short recordings (3-10 seconds each), design one from its attributes, or let the model choose.": "Kokoro: wybierz gotowy głos i kliknij „Odsłuchaj”, aby go usłyszeć. OmniVoice: sklonuj głos z 1-3 krótkich nagrań (po 3-10 sekund), zaprojektuj go na podstawie cech lub pozwól wybrać modelowi.",
@@ -2006,7 +2005,6 @@
     "Corrections (wrong = right)": "Poprawki (źle = dobrze)",
     "Options for video downloads (Download tab): which SponsorBlock segments get cut, browser cookies for login-walled sites, and how the video downloader stays up to date.": "Opcje pobierania wideo (karta „Pobierz”): które segmenty SponsorBlock są wycinane, pliki cookie przeglądarki dla stron wymagających logowania i jak program do pobierania wideo jest aktualizowany.",
     "Puts back the defaults of how a recording is transcribed: silence skipping, noise reduction, voice separation, doubtful lines, word times, chapters, the GPU temperature limit and the GPU batch size. Your model, formats, folders, words and accounts stay as they are. Nothing is saved until you click Save.": "Przywraca domyślne ustawienia transkrypcji: pomijanie ciszy, redukcję szumów, oddzielanie głosu, niepewne wiersze, czasy słów, rozdziały, limit temperatury GPU i rozmiar partii GPU. Model, formaty, foldery, słowa i konta pozostają bez zmian. Nic nie jest zapisywane, dopóki nie klikniesz „Zapisz”.",
-    "Which engine runs the transcription. Faster-Whisper is the default; whisper.cpp helps on low-end CPUs. The two cloud engines and NVIDIA Parakeet need a one-time setup, which appears right below this section once you pick one. An engine that cannot run until you set it up is marked '⚠ unavailable' here.": "Silnik, który wykonuje transkrypcję. Domyślny jest Faster-Whisper; na słabszych procesorach pomaga whisper.cpp. Oba silniki w chmurze i NVIDIA Parakeet wymagają jednorazowej konfiguracji, która pojawi się tuż pod tą sekcją po wybraniu jednego z nich. Silnik, który nie zadziała bez konfiguracji, jest tu oznaczony symbolem ⚠.",
     "More exact word times (slower)": "Dokładniejsze czasy słów (wolniej)",
     "Transcripts are saved next to the file they come from.": "Transkrypty są zapisywane obok pliku, z którego pochodzą.",
     "Skip silent parts": "Pomijaj ciszę",
@@ -2074,7 +2072,8 @@
     "Ready-made voices in 9 languages (fast)": "Gotowe głosy w 9 językach (szybko)",
     "Copy a voice, or design one (slow)": "Skopiuj głos lub zaprojektuj nowy (wolno)",
     "Persian and English voices (fast)": "Głosy perskie i angielskie (szybko)",
-    "Most of this text is in the {script} script. Kokoro's voices speak {languages}. Choose “{choice}” for this language.": "Większość tego tekstu jest zapisana pismem: {script}. Głosy Kokoro mówią w językach: {languages}. Dla tego języka wybierz „{choice}”.",
-    "Kind of voice:": "Rodzaj głosu:"
+    "Kind of voice:": "Rodzaj głosu:",
+    "These voices cannot read this text. Choose “{choice}” for this language.": "Te głosy nie potrafią przeczytać tego tekstu. Dla tego języka wybierz „{choice}”.",
+    "Which engine runs the transcription. Faster-Whisper is the default; whisper.cpp helps on low-end CPUs. The two cloud engines and NVIDIA Parakeet need a one-time setup, which appears right below this section once you pick one. An engine that cannot run until you set it up is marked '⚠' here.": "Silnik, który wykonuje transkrypcję. Domyślny jest Faster-Whisper; na słabszych procesorach pomaga whisper.cpp. Oba silniki w chmurze i NVIDIA Parakeet wymagają jednorazowej konfiguracji, która pojawi się tuż pod tą sekcją po wybraniu jednego z nich. Silnik, który nie zadziała bez konfiguracji, jest tu oznaczony symbolem ⚠."
   }
 }

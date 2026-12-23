@@ -95,9 +95,6 @@ _LANG_SCRIPTS = {
     "ja": ("HIRAGANA", "KATAKANA", "KATAKANA-HIRAGANA", "CJK"), "zh": ("CJK",),
 }
 _READABLE_SCRIPTS = frozenset(s for v in VOICES for s in _LANG_SCRIPTS[v.lang_code])
-#: "US English, UK English, Spanish, ... and Chinese" for messages.
-LANGUAGE_NAMES = ", ".join(n for n, _c in list(_LANGS.values())[:-1]) + \
-    f" and {list(_LANGS.values())[-1][0]}"
 
 
 #: Letters whose Unicode name names no script (ordinal indicators, the

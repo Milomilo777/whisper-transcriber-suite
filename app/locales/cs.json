@@ -652,7 +652,6 @@
     "Keep {model} anyway": "Přesto ponechat {model}",
     "Keyboard shortcuts": "Klávesové zkratky",
     "Khmer": "Khmerština",
-    "Kokoro has no voice for this text": "Kokoro nemá pro tento text hlas",
     "Kokoro-82M (Apache-2.0), runs locally -- downloaded.": "Kokoro-82M (Apache-2.0), běží místně -- staženo.",
     "Kokoro-82M (Apache-2.0), runs locally -- not downloaded yet (~{size} MB, downloads on first use).": "Kokoro-82M (Apache-2.0), běží místně -- zatím nestaženo (~{size} MB, stáhne se při prvním použití).",
     "Kokoro: pick a ready-made voice and press Preview to hear it. OmniVoice: clone a voice from 1-3 short recordings (3-10 seconds each), design one from its attributes, or let the model choose.": "Kokoro: vyberte hotový hlas a stiskněte tlačítko „Ukázka“, abyste ho slyšeli. OmniVoice: naklonujte hlas z 1–3 krátkých nahrávek (každá 3–10 sekund), navrhněte ho podle vlastností nebo nechte výběr hlasu na modelu.",
@@ -2006,7 +2005,6 @@
     "Corrections (wrong = right)": "Opravy (špatně = správně)",
     "Options for video downloads (Download tab): which SponsorBlock segments get cut, browser cookies for login-walled sites, and how the video downloader stays up to date.": "Možnosti stahování videí (karta „Stáhnout“): které segmenty SponsorBlock se vystřihnou, cookies prohlížeče pro weby vyžadující přihlášení a jak se stahovač videí udržuje aktuální.",
     "Puts back the defaults of how a recording is transcribed: silence skipping, noise reduction, voice separation, doubtful lines, word times, chapters, the GPU temperature limit and the GPU batch size. Your model, formats, folders, words and accounts stay as they are. Nothing is saved until you click Save.": "Obnoví výchozí nastavení přepisu: přeskakování ticha, potlačení šumu, oddělení hlasu, nejisté řádky, časy slov, kapitoly, limit teploty grafické karty a velikost dávky GPU. Model, formáty, složky, slova a účty zůstanou beze změny. Nic se neuloží, dokud nekliknete na „Uložit“.",
-    "Which engine runs the transcription. Faster-Whisper is the default; whisper.cpp helps on low-end CPUs. The two cloud engines and NVIDIA Parakeet need a one-time setup, which appears right below this section once you pick one. An engine that cannot run until you set it up is marked '⚠ unavailable' here.": "Engine, který provádí přepis. Výchozí je Faster-Whisper; na slabších procesorech pomáhá whisper.cpp. Oba cloudové enginy a NVIDIA Parakeet vyžadují jednorázové nastavení, které se po jejich výběru zobrazí hned pod touto částí. Engine, který bez nastavení nelze spustit, je zde označen symbolem ⚠.",
     "More exact word times (slower)": "Přesnější časy slov (pomalejší)",
     "Transcripts are saved next to the file they come from.": "Přepisy se ukládají vedle souboru, ze kterého pocházejí.",
     "Skip silent parts": "Přeskakovat ticho",
@@ -2074,7 +2072,8 @@
     "Ready-made voices in 9 languages (fast)": "Hotové hlasy v 9 jazycích (rychlé)",
     "Copy a voice, or design one (slow)": "Zkopírovat hlas nebo navrhnout vlastní (pomalé)",
     "Persian and English voices (fast)": "Perské a anglické hlasy (rychlé)",
-    "Most of this text is in the {script} script. Kokoro's voices speak {languages}. Choose “{choice}” for this language.": "Většina tohoto textu je v písmu {script}. Hlasy Kokoro mluví jazyky: {languages}. Pro tento jazyk zvolte „{choice}“.",
-    "Kind of voice:": "Druh hlasu:"
+    "Kind of voice:": "Druh hlasu:",
+    "These voices cannot read this text. Choose “{choice}” for this language.": "Tyto hlasy neumějí tento text přečíst. Pro tento jazyk zvolte „{choice}“.",
+    "Which engine runs the transcription. Faster-Whisper is the default; whisper.cpp helps on low-end CPUs. The two cloud engines and NVIDIA Parakeet need a one-time setup, which appears right below this section once you pick one. An engine that cannot run until you set it up is marked '⚠' here.": "Engine, který provádí přepis. Výchozí je Faster-Whisper; na slabších procesorech pomáhá whisper.cpp. Oba cloudové enginy a NVIDIA Parakeet vyžadují jednorázové nastavení, které se po jejich výběru zobrazí hned pod touto částí. Engine, který bez nastavení nelze spustit, je zde označen symbolem ⚠."
   }
 }

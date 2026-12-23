@@ -636,7 +636,6 @@
     "Keep {model} anyway": "ใช้ {model} ต่อไป",
     "Keyboard shortcuts": "แป้นพิมพ์ลัด",
     "Khmer": "เขมร",
-    "Kokoro has no voice for this text": "Kokoro ไม่มีเสียงสำหรับข้อความนี้",
     "Kokoro-82M (Apache-2.0), runs locally -- downloaded.": "Kokoro-82M (Apache-2.0) ทำงานในเครื่อง -- ดาวน์โหลดแล้ว",
     "Kokoro-82M (Apache-2.0), runs locally -- not downloaded yet (~{size} MB, downloads on first use).": "Kokoro-82M (Apache-2.0) ทำงานในเครื่อง -- ยังไม่ได้ดาวน์โหลด (~{size} MB ดาวน์โหลดเมื่อใช้ครั้งแรก)",
     "Kokoro: pick a ready-made voice and press Preview to hear it. OmniVoice: clone a voice from 1-3 short recordings (3-10 seconds each), design one from its attributes, or let the model choose.": "Kokoro: เลือกเสียงสำเร็จรูปแล้วกดตัวอย่างเพื่อฟัง OmniVoice: โคลนเสียงจากไฟล์บันทึกสั้น ๆ 1-3 ไฟล์ (ไฟล์ละ 3-10 วินาที) ออกแบบเสียงจากคุณลักษณะ หรือให้โมเดลเลือก",
@@ -1895,8 +1894,8 @@
     "A one-language model cannot translate; switch back to Whisper.": "โมเดลเฉพาะภาษาเดียวแปลไม่ได้ โปรดกลับไปใช้ Whisper",
     "Phone access": "ใช้งานผ่านโทรศัพท์",
     "Back to Whisper": "กลับไปใช้ Whisper",
-    "It writes {language} only, whatever language is picked: pick {button} for other languages.": "โมเดลนี้เขียนเป็น{language}เท่านั้น ไม่ว่าจะเลือกภาษาใดไว้ หากต้องการภาษาอื่น ให้เลือก {button}",
-    "A better model for {language} is available: {name} (about {size} GB).": "มีโมเดลที่ดีกว่าสำหรับ{language}: {name} (ประมาณ {size} GB)",
+    "It writes {language} only, whatever language is picked: pick {button} for other languages.": "โมเดลนี้เขียนเป็นภาษา{language}เท่านั้น ไม่ว่าจะเลือกภาษาใดไว้ หากต้องการภาษาอื่น ให้เลือก {button}",
+    "A better model for {language} is available: {name} (about {size} GB).": "มีโมเดลที่ดีกว่าสำหรับภาษา{language}: {name} (ประมาณ {size} GB)",
     "Something went wrong.": "เกิดข้อผิดพลาดบางอย่าง",
     "It needs a service-account JSON file — set it under Advanced › Model & engine, where a \"How do I get this file?\" button walks you through it step by step.": "ต้องใช้ไฟล์ JSON ของบัญชีบริการ — ตั้งค่าได้ที่ ขั้นสูง › โมเดลและเอนจิน ซึ่งปุ่ม \"จะได้ไฟล์นี้อย่างไร\" จะแนะนำทีละขั้นตอน",
     "Qwen3.5 2B, installed with one button": "Qwen3.5 2B ติดตั้งได้ด้วยปุ่มเดียว",
@@ -1912,7 +1911,6 @@
     "Corrections (wrong = right)": "คำแก้ (ผิด = ถูก)",
     "Options for video downloads (Download tab): which SponsorBlock segments get cut, browser cookies for login-walled sites, and how the video downloader stays up to date.": "ตัวเลือกสำหรับการดาวน์โหลดวิดีโอ (แท็บดาวน์โหลด): ช่วง SponsorBlock ใดที่จะตัดออก คุกกี้เบราว์เซอร์สำหรับเว็บที่ต้องเข้าสู่ระบบ และวิธีที่ตัวดาวน์โหลดวิดีโออัปเดตให้เป็นปัจจุบัน",
     "Puts back the defaults of how a recording is transcribed: silence skipping, noise reduction, voice separation, doubtful lines, word times, chapters, the GPU temperature limit and the GPU batch size. Your model, formats, folders, words and accounts stay as they are. Nothing is saved until you click Save.": "คืนค่าเริ่มต้นของวิธีถอดเสียง: การข้ามช่วงเงียบ การลดเสียงรบกวน การแยกเสียงพูด บรรทัดที่ไม่แน่ใจ เวลาของแต่ละคำ บท ขีดจำกัดอุณหภูมิ GPU และขนาดแบตช์ของ GPU ส่วนโมเดล รูปแบบ โฟลเดอร์ คำ และบัญชีของคุณจะคงเดิม จะไม่มีการบันทึกใดๆ จนกว่าคุณจะคลิก บันทึก",
-    "Which engine runs the transcription. Faster-Whisper is the default; whisper.cpp helps on low-end CPUs. The two cloud engines and NVIDIA Parakeet need a one-time setup, which appears right below this section once you pick one. An engine that cannot run until you set it up is marked '⚠ unavailable' here.": "เอนจินที่ใช้ถอดเสียง Faster-Whisper เป็นค่าเริ่มต้น whisper.cpp ช่วยบน CPU ระดับล่าง เอนจินคลาวด์ทั้งสองและ NVIDIA Parakeet ต้องตั้งค่าครั้งเดียว ซึ่งจะปรากฏด้านล่างส่วนนี้เมื่อคุณเลือก เอนจินที่ทำงานไม่ได้จนกว่าจะตั้งค่าจะถูกทำเครื่องหมาย '⚠ ใช้ไม่ได้' ที่นี่",
     "More exact word times (slower)": "เวลาของแต่ละคำแม่นยำขึ้น (ช้าลง)",
     "Transcripts are saved next to the file they come from.": "ข้อความถอดเสียงจะบันทึกไว้ข้างไฟล์ต้นทาง",
     "Skip silent parts": "ข้ามช่วงที่เงียบ",
@@ -1976,7 +1974,8 @@
     "Ready-made voices in 9 languages (fast)": "เสียงพูดสำเร็จรูป 9 ภาษา (เร็ว)",
     "Copy a voice, or design one (slow)": "โคลนหรือออกแบบเสียงพูด (ช้า)",
     "Persian and English voices (fast)": "เสียงพูดภาษาเปอร์เซียและอังกฤษ (เร็ว)",
-    "Most of this text is in the {script} script. Kokoro's voices speak {languages}. Choose “{choice}” for this language.": "ข้อความนี้ส่วนใหญ่เขียนด้วยอักษร{script} ส่วน Kokoro รองรับภาษาเหล่านี้: {languages} ให้เลือก “{choice}” สำหรับภาษานี้",
-    "Kind of voice:": "ประเภทเสียงพูด:"
+    "Kind of voice:": "ประเภทเสียงพูด:",
+    "These voices cannot read this text. Choose “{choice}” for this language.": "เสียงเหล่านี้อ่านข้อความนี้ไม่ได้ ให้เลือก “{choice}” สำหรับภาษานี้",
+    "Which engine runs the transcription. Faster-Whisper is the default; whisper.cpp helps on low-end CPUs. The two cloud engines and NVIDIA Parakeet need a one-time setup, which appears right below this section once you pick one. An engine that cannot run until you set it up is marked '⚠' here.": "เอนจินที่ใช้ถอดเสียง Faster-Whisper เป็นค่าเริ่มต้น whisper.cpp ช่วยบน CPU ระดับล่าง เอนจินคลาวด์ทั้งสองและ NVIDIA Parakeet ต้องตั้งค่าครั้งเดียว ซึ่งจะปรากฏด้านล่างส่วนนี้เมื่อคุณเลือก เอนจินที่ทำงานไม่ได้จนกว่าจะตั้งค่าจะถูกทำเครื่องหมาย '⚠' ที่นี่"
   }
 }

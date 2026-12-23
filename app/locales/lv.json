@@ -652,7 +652,6 @@
     "Keep {model} anyway": "Tomēr paturēt {model}",
     "Keyboard shortcuts": "Īsinājumtaustiņi",
     "Khmer": "Khmeru",
-    "Kokoro has no voice for this text": "Kokoro nav balss šim tekstam",
     "Kokoro-82M (Apache-2.0), runs locally -- downloaded.": "Kokoro-82M (Apache-2.0), darbojas lokāli -- lejupielādēts.",
     "Kokoro-82M (Apache-2.0), runs locally -- not downloaded yet (~{size} MB, downloads on first use).": "Kokoro-82M (Apache-2.0), darbojas lokāli -- vēl nav lejupielādēts (~{size} MB, tiek lejupielādēts pirmajā lietošanas reizē).",
     "Kokoro: pick a ready-made voice and press Preview to hear it. OmniVoice: clone a voice from 1-3 short recordings (3-10 seconds each), design one from its attributes, or let the model choose.": "Kokoro: izvēlieties gatavu balsi un nospiediet Priekšskatīt, lai to noklausītos. OmniVoice: klonējiet balsi no 1–3 īsiem ierakstiem (katrs 3–10 sekundes), izveidojiet to pēc īpašībām vai ļaujiet modelim izvēlēties.",
@@ -2006,7 +2005,6 @@
     "Corrections (wrong = right)": "Labojumi (nepareizi = pareizi)",
     "Options for video downloads (Download tab): which SponsorBlock segments get cut, browser cookies for login-walled sites, and how the video downloader stays up to date.": "Video lejupielāžu opcijas (cilne Lejupielādēt): kuri SponsorBlock segmenti tiek izgriezti, pārlūka sīkfaili vietnēm, kurām jāpiesakās, un kā video lejupielādētājs tiek uzturēts atjaunināts.",
     "Puts back the defaults of how a recording is transcribed: silence skipping, noise reduction, voice separation, doubtful lines, word times, chapters, the GPU temperature limit and the GPU batch size. Your model, formats, folders, words and accounts stay as they are. Nothing is saved until you click Save.": "Atjauno noklusējuma iestatījumus ieraksta transkribēšanai: klusuma izlaišanu, trokšņu mazināšanu, balss atdalīšanu, šaubīgās rindas, vārdu laikus, nodaļas, GPU temperatūras ierobežojumu un GPU paketes lielumu. Modelis, formāti, mapes, vārdi un konti paliek nemainīti. Nekas netiek saglabāts, kamēr nenoklikšķināt uz Saglabāt.",
-    "Which engine runs the transcription. Faster-Whisper is the default; whisper.cpp helps on low-end CPUs. The two cloud engines and NVIDIA Parakeet need a one-time setup, which appears right below this section once you pick one. An engine that cannot run until you set it up is marked '⚠ unavailable' here.": "Kurš dzinējs veic transkripciju. Faster-Whisper ir noklusējums; whisper.cpp palīdz vājākiem CPU. Abiem mākoņa dzinējiem un NVIDIA Parakeet vajadzīga vienreizēja iestatīšana, kas pēc izvēles parādās tieši zem šīs sadaļas. Dzinējs, kas nevar darboties, kamēr tas nav iestatīts, šeit ir atzīmēts ar „⚠ nav pieejams”.",
     "More exact word times (slower)": "Precīzāki vārdu laiki (lēnāk)",
     "Transcripts are saved next to the file they come from.": "Transkripti tiek saglabāti blakus failam, no kura tie iegūti.",
     "Skip silent parts": "Izlaist klusās vietas",
@@ -2041,7 +2039,7 @@
     "This file is not a transcript. Pick the .json file next to your audio or video.": "Šis fails nav transkripts. Izvēlieties .json failu, kas atrodas blakus jūsu audio vai video failam.",
     "Export": "Eksportēt",
     "PDF — .pdf": "PDF — .pdf",
-    "The AI tools are off. Turn them on in Advanced settings, under AI Tools.": "AI rīki ir izslēgti. Ieslēdziet tos Papildu iestatījumos, sadaļā “AI rīki”.",
+    "The AI tools are off. Turn them on in Advanced settings, under AI Tools.": "AI rīki ir izslēgti. Ieslēdziet tos Papildu iestatījumos, sadaļā „AI rīki”.",
     "The local AI model isn't installed yet.": "Vietējais AI modelis vēl nav instalēts.",
     "Save as clip…": "Saglabāt kā klipu…",
     "{name} has edits that were not saved.\n\nYes: save them, then close.\nNo: close and discard them.\nCancel: keep the window open.": "Failā {name} ir nesaglabātas izmaiņas.\n\nJā: saglabāt tās, tad aizvērt.\nNē: aizvērt un atmest tās.\nAtcelt: atstāt logu atvērtu.",
@@ -2063,9 +2061,9 @@
     "Check privacy": "Pārbaudīt privātumu",
     "Work offline is on, so the app makes no network connection.": "Ir ieslēgts režīms „Strādāt bezsaistē”, tāpēc lietotne neveido tīkla savienojumus.",
     "{n} part missing": [
-      "Trūkst {n} daļu",
-      "Trūkst {n} daļas",
-      "Trūkst {n} daļu"
+      "trūkst {n} daļu",
+      "trūkst {n} daļas",
+      "trūkst {n} daļu"
     ],
     "column\u0004Link": "Saite",
     "column\u0004Format": "Formāts",
@@ -2074,7 +2072,8 @@
     "Ready-made voices in 9 languages (fast)": "Gatavas balsis 9 valodās (ātri)",
     "Copy a voice, or design one (slow)": "Kopēt balsi vai izveidot jaunu (lēni)",
     "Persian and English voices (fast)": "Persiešu un angļu balsis (ātri)",
-    "Most of this text is in the {script} script. Kokoro's voices speak {languages}. Choose “{choice}” for this language.": "Lielākā daļa šī teksta ir rakstībā {script}. Kokoro balsis runā {languages}. Šai valodai izvēlieties „{choice}”.",
-    "Kind of voice:": "Balss veids:"
+    "Kind of voice:": "Balss veids:",
+    "These voices cannot read this text. Choose “{choice}” for this language.": "Šīs balsis nevar nolasīt šo tekstu. Šai valodai izvēlieties „{choice}”.",
+    "Which engine runs the transcription. Faster-Whisper is the default; whisper.cpp helps on low-end CPUs. The two cloud engines and NVIDIA Parakeet need a one-time setup, which appears right below this section once you pick one. An engine that cannot run until you set it up is marked '⚠' here.": "Kurš dzinējs veic transkripciju. Faster-Whisper ir noklusējums; whisper.cpp palīdz vājākiem CPU. Abiem mākoņa dzinējiem un NVIDIA Parakeet vajadzīga vienreizēja iestatīšana, kas parādās tieši zem šīs sadaļas, tiklīdz izvēlaties kādu no tiem. Dzinējs, kas nevar darboties, kamēr tas nav iestatīts, šeit ir atzīmēts ar „⚠”."
   }
 }

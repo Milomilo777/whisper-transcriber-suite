@@ -644,7 +644,6 @@
     "Keep {model} anyway": "Conservar {model} de todos modos",
     "Keyboard shortcuts": "Atajos de teclado",
     "Khmer": "Jemer",
-    "Kokoro has no voice for this text": "Kokoro no tiene voz para este texto",
     "Kokoro-82M (Apache-2.0), runs locally -- downloaded.": "Kokoro-82M (Apache-2.0), se ejecuta localmente -- descargado.",
     "Kokoro-82M (Apache-2.0), runs locally -- not downloaded yet (~{size} MB, downloads on first use).": "Kokoro-82M (Apache-2.0), se ejecuta localmente -- aún no descargado (~{size} MB, se descarga la primera vez que se usa).",
     "Kokoro: pick a ready-made voice and press Preview to hear it. OmniVoice: clone a voice from 1-3 short recordings (3-10 seconds each), design one from its attributes, or let the model choose.": "Kokoro: elija una voz predefinida y pulse Vista previa para oírla. OmniVoice: clone una voz a partir de 1-3 grabaciones cortas (de 3-10 segundos cada una), diseñe una a partir de sus atributos o deje que el modelo elija.",
@@ -1959,7 +1958,6 @@
     "Corrections (wrong = right)": "Correcciones (incorrecto = correcto)",
     "Options for video downloads (Download tab): which SponsorBlock segments get cut, browser cookies for login-walled sites, and how the video downloader stays up to date.": "Opciones para descargas de video (pestaña Descargar): qué segmentos de SponsorBlock se recortan, cookies del navegador para sitios que requieren inicio de sesión y cómo se mantiene actualizado el descargador de videos.",
     "Puts back the defaults of how a recording is transcribed: silence skipping, noise reduction, voice separation, doubtful lines, word times, chapters, the GPU temperature limit and the GPU batch size. Your model, formats, folders, words and accounts stay as they are. Nothing is saved until you click Save.": "Restablece los valores predeterminados de la transcripción: omisión de silencios, reducción de ruido, separación de voces, líneas dudosas, tiempos de las palabras, capítulos, límite de temperatura de la GPU y tamaño de lote de la GPU. Su modelo, formatos, carpetas, palabras y cuentas no cambian. No se guarda nada hasta que haga clic en Guardar.",
-    "Which engine runs the transcription. Faster-Whisper is the default; whisper.cpp helps on low-end CPUs. The two cloud engines and NVIDIA Parakeet need a one-time setup, which appears right below this section once you pick one. An engine that cannot run until you set it up is marked '⚠ unavailable' here.": "Qué motor ejecuta la transcripción. Faster-Whisper es el predeterminado; whisper.cpp ayuda en CPU modestas. Los dos motores en la nube y NVIDIA Parakeet necesitan una configuración única, que aparece justo debajo de esta sección al elegir uno. Un motor que no puede ejecutarse hasta configurarlo se marca aquí como «⚠ no disponible».",
     "More exact word times (slower)": "Tiempos de palabras más exactos (más lento)",
     "Transcripts are saved next to the file they come from.": "Las transcripciones se guardan junto al archivo original.",
     "Skip silent parts": "Omitir las partes en silencio",
@@ -2025,7 +2023,8 @@
     "Ready-made voices in 9 languages (fast)": "Voces predefinidas en 9 idiomas (rápido)",
     "Copy a voice, or design one (slow)": "Clonar o diseñar una voz (lento)",
     "Persian and English voices (fast)": "Voces en persa e inglés (rápido)",
-    "Most of this text is in the {script} script. Kokoro's voices speak {languages}. Choose “{choice}” for this language.": "La mayor parte de este texto está en escritura {script}. Las voces de Kokoro hablan {languages}. Elija «{choice}» para este idioma.",
-    "Kind of voice:": "Tipo de voz:"
+    "Kind of voice:": "Tipo de voz:",
+    "These voices cannot read this text. Choose “{choice}” for this language.": "Estas voces no pueden leer este texto. Elija «{choice}» para este idioma.",
+    "Which engine runs the transcription. Faster-Whisper is the default; whisper.cpp helps on low-end CPUs. The two cloud engines and NVIDIA Parakeet need a one-time setup, which appears right below this section once you pick one. An engine that cannot run until you set it up is marked '⚠' here.": "Qué motor ejecuta la transcripción. Faster-Whisper es el predeterminado; whisper.cpp ayuda en CPU modestas. Los dos motores en la nube y NVIDIA Parakeet necesitan una configuración única, que aparece justo debajo de esta sección al elegir uno. Un motor que no puede ejecutarse hasta configurarlo se marca aquí como «⚠»."
   }
 }

@@ -644,7 +644,6 @@
     "Keep {model} anyway": "তবুও {model} রাখুন",
     "Keyboard shortcuts": "কীবোর্ড শর্টকাট",
     "Khmer": "খমের",
-    "Kokoro has no voice for this text": "এই লেখার জন্য Kokoro-র কোনো কণ্ঠস্বর নেই",
     "Kokoro-82M (Apache-2.0), runs locally -- downloaded.": "Kokoro-82M (Apache-2.0), স্থানীয়ভাবে চলে -- ডাউনলোড হয়েছে।",
     "Kokoro-82M (Apache-2.0), runs locally -- not downloaded yet (~{size} MB, downloads on first use).": "Kokoro-82M (Apache-2.0), স্থানীয়ভাবে চলে -- এখনো ডাউনলোড হয়নি (~{size} MB, প্রথম ব্যবহারে ডাউনলোড হয়)।",
     "Kokoro: pick a ready-made voice and press Preview to hear it. OmniVoice: clone a voice from 1-3 short recordings (3-10 seconds each), design one from its attributes, or let the model choose.": "Kokoro: একটি তৈরি কণ্ঠস্বর বেছে নিন এবং শুনতে প্রিভিউ চাপুন। OmniVoice: 1-3টি ছোট রেকর্ডিং (প্রতিটি 3-10 সেকেন্ড) থেকে কণ্ঠস্বর ক্লোন করুন, বৈশিষ্ট্য থেকে একটি ডিজাইন করুন, অথবা মডেলকে বেছে নিতে দিন।",
@@ -1959,7 +1958,6 @@
     "Corrections (wrong = right)": "সংশোধন (ভুল = ঠিক)",
     "Options for video downloads (Download tab): which SponsorBlock segments get cut, browser cookies for login-walled sites, and how the video downloader stays up to date.": "ভিডিও ডাউনলোডের বিকল্প (‘ডাউনলোড করুন’ ট্যাব): কোন SponsorBlock সেগমেন্ট কাটা হবে, লগইন-আবদ্ধ সাইটের জন্য ব্রাউজার কুকি, এবং ভিডিও ডাউনলোডার কীভাবে হালনাগাদ থাকবে।",
     "Puts back the defaults of how a recording is transcribed: silence skipping, noise reduction, voice separation, doubtful lines, word times, chapters, the GPU temperature limit and the GPU batch size. Your model, formats, folders, words and accounts stay as they are. Nothing is saved until you click Save.": "রেকর্ডিং ট্রান্সক্রাইব করার ডিফল্ট সেটিংস ফিরিয়ে আনে: নীরবতা এড়ানো, কোলাহল কমানো, কণ্ঠস্বর আলাদা করা, সন্দেহজনক লাইন, শব্দের সময়, অধ্যায়, GPU-এর তাপমাত্রার সীমা এবং GPU ব্যাচের আকার। আপনার মডেল, ফরম্যাট, ফোল্ডার, শব্দ ও অ্যাকাউন্ট যেমন আছে তেমনই থাকে। ‘সংরক্ষণ করুন’-এ ক্লিক না করা পর্যন্ত কিছুই সংরক্ষিত হয় না।",
-    "Which engine runs the transcription. Faster-Whisper is the default; whisper.cpp helps on low-end CPUs. The two cloud engines and NVIDIA Parakeet need a one-time setup, which appears right below this section once you pick one. An engine that cannot run until you set it up is marked '⚠ unavailable' here.": "কোন ইঞ্জিন ট্রান্সক্রিপশন চালায়। Faster-Whisper ডিফল্ট; whisper.cpp দুর্বল CPU-তে সাহায্য করে। দুটি ক্লাউড ইঞ্জিন ও NVIDIA Parakeet-এর একবার সেটআপ দরকার, যা একটি বেছে নিলে এই অংশের ঠিক নিচে আসে। সেটআপ না করা পর্যন্ত যে ইঞ্জিন চলতে পারে না তা এখানে ‘⚠ অনুপলভ্য’ চিহ্নিত থাকে।",
     "More exact word times (slower)": "শব্দের আরও সঠিক সময় (ধীর)",
     "Transcripts are saved next to the file they come from.": "ট্রান্সক্রিপ্ট যে ফাইল থেকে আসে তার পাশেই সংরক্ষিত হয়।",
     "Skip silent parts": "নীরব অংশ এড়িয়ে যান",
@@ -2025,7 +2023,8 @@
     "Ready-made voices in 9 languages (fast)": "9টি ভাষায় তৈরি কণ্ঠস্বর (দ্রুত)",
     "Copy a voice, or design one (slow)": "কণ্ঠস্বর ক্লোন বা ডিজাইন করুন (ধীর)",
     "Persian and English voices (fast)": "ফারসি ও ইংরেজি কণ্ঠস্বর (দ্রুত)",
-    "Most of this text is in the {script} script. Kokoro's voices speak {languages}. Choose “{choice}” for this language.": "এই লেখার বেশির ভাগই {script} লিপিতে লেখা। Kokoro-তে এই ভাষাগুলোতে কথা বলা যায়: {languages}। এই ভাষার জন্য ‘{choice}’ বেছে নিন।",
-    "Kind of voice:": "কণ্ঠস্বরের ধরন:"
+    "Kind of voice:": "কণ্ঠস্বরের ধরন:",
+    "These voices cannot read this text. Choose “{choice}” for this language.": "এই কণ্ঠগুলো এই লেখা পড়তে পারে না। এই ভাষার জন্য ‘{choice}’ বেছে নিন।",
+    "Which engine runs the transcription. Faster-Whisper is the default; whisper.cpp helps on low-end CPUs. The two cloud engines and NVIDIA Parakeet need a one-time setup, which appears right below this section once you pick one. An engine that cannot run until you set it up is marked '⚠' here.": "কোন ইঞ্জিন ট্রান্সক্রিপশন চালায়। Faster-Whisper ডিফল্ট; whisper.cpp দুর্বল CPU-তে সাহায্য করে। দুটি ক্লাউড ইঞ্জিন ও NVIDIA Parakeet-এর একবার সেটআপ দরকার, যা একটি বেছে নিলে এই অংশের ঠিক নিচে আসে। সেটআপ না করা পর্যন্ত যে ইঞ্জিন চলতে পারে না তা এখানে ‘⚠’ চিহ্নিত থাকে।"
   }
 }

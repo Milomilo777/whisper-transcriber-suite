@@ -4234,7 +4234,7 @@ class App(tk.Tk):
             from app.widgets.tabs import combo_width
 
             labels = [o.display_label for o in options]
-            # The refreshed labels can carry the longer "⚠ unavailable" mark: size the box again.
+            # The refreshed labels can carry the "⚠" mark: size the box again.
             combo.configure(values=labels, width=combo_width(labels))
             combo.configure(
                 state="readonly" if any(not o.blocked for o in options) else "disabled"

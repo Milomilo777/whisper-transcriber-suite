@@ -644,7 +644,6 @@
     "Keep {model} anyway": "Conserva {model} igualment",
     "Keyboard shortcuts": "Dreceres de teclat",
     "Khmer": "Khmer",
-    "Kokoro has no voice for this text": "Kokoro no té cap veu per a aquest text",
     "Kokoro-82M (Apache-2.0), runs locally -- downloaded.": "Kokoro-82M (Apache-2.0), s'executa localment -- baixat.",
     "Kokoro-82M (Apache-2.0), runs locally -- not downloaded yet (~{size} MB, downloads on first use).": "Kokoro-82M (Apache-2.0), s'executa localment -- encara no s'ha baixat (~{size} MB, es baixa el primer cop que s'utilitza).",
     "Kokoro: pick a ready-made voice and press Preview to hear it. OmniVoice: clone a voice from 1-3 short recordings (3-10 seconds each), design one from its attributes, or let the model choose.": "Kokoro: trieu una veu predefinida i premeu Previsualitza per escoltar-la. OmniVoice: cloneu una veu a partir d'1-3 enregistraments curts (de 3-10 segons cadascun), dissenyeu-ne una a partir dels seus atributs o deixeu que triï el model.",
@@ -1959,7 +1958,6 @@
     "Corrections (wrong = right)": "Correccions (incorrecte = correcte)",
     "Options for video downloads (Download tab): which SponsorBlock segments get cut, browser cookies for login-walled sites, and how the video downloader stays up to date.": "Opcions per a les baixades de vídeo (pestanya Baixa): quins segments de SponsorBlock es retallen, les galetes del navegador per als llocs que demanen inici de sessió i com es manté actualitzat el baixador de vídeos.",
     "Puts back the defaults of how a recording is transcribed: silence skipping, noise reduction, voice separation, doubtful lines, word times, chapters, the GPU temperature limit and the GPU batch size. Your model, formats, folders, words and accounts stay as they are. Nothing is saved until you click Save.": "Restaura els valors per defecte de la transcripció: omissió de silencis, reducció de soroll, separació de veus, línies dubtoses, temps de les paraules, capítols, límit de temperatura de la GPU i mida de lot de la GPU. El model, els formats, les carpetes, les paraules i els comptes es queden com estan. No es desa res fins que feu clic a Desa.",
-    "Which engine runs the transcription. Faster-Whisper is the default; whisper.cpp helps on low-end CPUs. The two cloud engines and NVIDIA Parakeet need a one-time setup, which appears right below this section once you pick one. An engine that cannot run until you set it up is marked '⚠ unavailable' here.": "Quin motor fa la transcripció. Faster-Whisper és el valor per defecte; whisper.cpp ajuda en CPU de gamma baixa. Els dos motors al núvol i NVIDIA Parakeet necessiten una configuració única, que apareix just a sota d'aquesta secció quan en trieu un. Un motor que no pot funcionar fins que no el configureu es marca aquí amb «⚠ no disponible».",
     "More exact word times (slower)": "Temps de les paraules més exactes (més lent)",
     "Transcripts are saved next to the file they come from.": "Les transcripcions es desen al costat del fitxer original.",
     "Skip silent parts": "Omet les parts en silenci",
@@ -2025,7 +2023,8 @@
     "Ready-made voices in 9 languages (fast)": "Veus predefinides en 9 llengües (ràpid)",
     "Copy a voice, or design one (slow)": "Clona o dissenya una veu (lent)",
     "Persian and English voices (fast)": "Veus en persa i anglès (ràpid)",
-    "Most of this text is in the {script} script. Kokoro's voices speak {languages}. Choose “{choice}” for this language.": "La major part d'aquest text és en escriptura {script}. Les veus de Kokoro parlen {languages}. Trieu «{choice}» per a aquesta llengua.",
-    "Kind of voice:": "Tipus de veu:"
+    "Kind of voice:": "Tipus de veu:",
+    "These voices cannot read this text. Choose “{choice}” for this language.": "Aquestes veus no poden llegir aquest text. Trieu «{choice}» per a aquesta llengua.",
+    "Which engine runs the transcription. Faster-Whisper is the default; whisper.cpp helps on low-end CPUs. The two cloud engines and NVIDIA Parakeet need a one-time setup, which appears right below this section once you pick one. An engine that cannot run until you set it up is marked '⚠' here.": "Quin motor fa la transcripció. Faster-Whisper és el valor per defecte; whisper.cpp ajuda en CPU de gamma baixa. Els dos motors al núvol i NVIDIA Parakeet necessiten una configuració única, que apareix just a sota d'aquesta secció quan en trieu un. Un motor que no pot funcionar fins que no el configureu es marca aquí amb «⚠»."
   }
 }

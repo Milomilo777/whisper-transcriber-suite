@@ -1138,10 +1138,8 @@ def _kokoro_refused(app: Any, text: str) -> bool:
     # Persian has its own small, fast voices; every other script needs OmniVoice.
     persian = script == "Arabic" and _looks_persian(text)
     show_error(
-        app, _("Kokoro has no voice for this text"),
-        _("Most of this text is in the {script} script. Kokoro's voices speak "
-          "{languages}. Choose “{choice}” for this language.",
-          script=script, languages=tts_kokoro.LANGUAGE_NAMES,
+        app, _("Voice"),
+        _("These voices cannot read this text. Choose “{choice}” for this language.",
           choice=translate(_ENGINE_TINYAVA if persian else _ENGINE_OMNI)),
     )
     return True

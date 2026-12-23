@@ -676,7 +676,6 @@
     "Keep {model} anyway": "الاحتفاظ بـ {model} على أي حال",
     "Keyboard shortcuts": "اختصارات لوحة المفاتيح",
     "Khmer": "الخميرية",
-    "Kokoro has no voice for this text": "لا يملك Kokoro صوتًا لهذا النص",
     "Kokoro-82M (Apache-2.0), runs locally -- downloaded.": "Kokoro-82M (Apache-2.0)، يعمل محليًا -- تم تنزيله.",
     "Kokoro-82M (Apache-2.0), runs locally -- not downloaded yet (~{size} MB, downloads on first use).": "Kokoro-82M (Apache-2.0)، يعمل محليًا -- لم يُنزَّل بعد (~{size} MB، يُنزَّل عند أول استخدام).",
     "Kokoro: pick a ready-made voice and press Preview to hear it. OmniVoice: clone a voice from 1-3 short recordings (3-10 seconds each), design one from its attributes, or let the model choose.": "Kokoro: اختر صوتًا جاهزًا واضغط «معاينة» لسماعه. OmniVoice: استنسخ صوتًا من 1-3 تسجيلات قصيرة (3-10 ثوانٍ لكل منها)، أو صمِّم صوتًا من خصائصه، أو دع النموذج يختار.",
@@ -2147,7 +2146,6 @@
     "Corrections (wrong = right)": "التصحيحات (خطأ = صواب)",
     "Options for video downloads (Download tab): which SponsorBlock segments get cut, browser cookies for login-walled sites, and how the video downloader stays up to date.": "خيارات تنزيل الفيديو (علامة التبويب «تنزيل»): مقاطع SponsorBlock التي تُقتطع، وملفات تعريف الارتباط من المتصفح للمواقع التي تتطلب تسجيل الدخول، وكيفية بقاء منزِّل الفيديو محدَّثًا.",
     "Puts back the defaults of how a recording is transcribed: silence skipping, noise reduction, voice separation, doubtful lines, word times, chapters, the GPU temperature limit and the GPU batch size. Your model, formats, folders, words and accounts stay as they are. Nothing is saved until you click Save.": "يعيد الإعدادات الافتراضية لطريقة تفريغ التسجيل: تخطي الصمت، وتقليل الضوضاء، وفصل الأصوات البشرية، والأسطر المشكوك فيها، وأوقات الكلمات، والفصول، وحد حرارة معالج الرسوميات، وحجم دفعة GPU. يبقى النموذج والتنسيقات والمجلدات والكلمات والحسابات كما هي. لا يُحفظ شيء حتى تنقر على «حفظ».",
-    "Which engine runs the transcription. Faster-Whisper is the default; whisper.cpp helps on low-end CPUs. The two cloud engines and NVIDIA Parakeet need a one-time setup, which appears right below this section once you pick one. An engine that cannot run until you set it up is marked '⚠ unavailable' here.": "المحرك الذي يشغِّل التفريغ. Faster-Whisper هو الافتراضي؛ وwhisper.cpp يفيد مع وحدات CPU الضعيفة. يحتاج المحركان السحابيان وNVIDIA Parakeet إلى إعداد لمرة واحدة، يظهر أسفل هذا القسم مباشرةً بعد اختيار أحدها. المحرك الذي لا يمكن تشغيله قبل إعداده يُعلَّم هنا بـ '⚠ غير متاح'.",
     "More exact word times (slower)": "أوقات أدق للكلمات (أبطأ)",
     "Transcripts are saved next to the file they come from.": "تُحفظ النصوص المُفرَّغة بجوار الملف الذي جاءت منه.",
     "Skip silent parts": "تخطي الأجزاء الصامتة",
@@ -2221,7 +2219,8 @@
     "Ready-made voices in 9 languages (fast)": "أصوات جاهزة بـ 9 لغات (سريع)",
     "Copy a voice, or design one (slow)": "استنساخ صوت أو تصميمه (بطيء)",
     "Persian and English voices (fast)": "أصوات فارسية وإنجليزية (سريع)",
-    "Most of this text is in the {script} script. Kokoro's voices speak {languages}. Choose “{choice}” for this language.": "معظم هذا النص مكتوب بالخط {script}. أصوات Kokoro تتحدث {languages}. اختر «{choice}» لهذه اللغة.",
-    "Kind of voice:": "نوع الصوت:"
+    "Kind of voice:": "نوع الصوت:",
+    "These voices cannot read this text. Choose “{choice}” for this language.": "لا تستطيع هذه الأصوات قراءة هذا النص. اختر «{choice}» لهذه اللغة.",
+    "Which engine runs the transcription. Faster-Whisper is the default; whisper.cpp helps on low-end CPUs. The two cloud engines and NVIDIA Parakeet need a one-time setup, which appears right below this section once you pick one. An engine that cannot run until you set it up is marked '⚠' here.": "المحرك الذي يشغِّل التفريغ. Faster-Whisper هو الافتراضي؛ وwhisper.cpp يفيد مع وحدات CPU الضعيفة. يحتاج المحركان السحابيان وNVIDIA Parakeet إلى إعداد لمرة واحدة، يظهر أسفل هذا القسم مباشرةً بعد اختيار أحدها. المحرك الذي لا يمكن تشغيله قبل إعداده يُعلَّم هنا بـ '⚠'."
   }
 }

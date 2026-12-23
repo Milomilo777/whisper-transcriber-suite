@@ -644,7 +644,6 @@
     "Keep {model} anyway": "Pidä {model} silti",
     "Keyboard shortcuts": "Pikanäppäimet",
     "Khmer": "Khmer",
-    "Kokoro has no voice for this text": "Kokorolla ei ole ääntä tälle tekstille",
     "Kokoro-82M (Apache-2.0), runs locally -- downloaded.": "Kokoro-82M (Apache-2.0), toimii paikallisesti -- ladattu.",
     "Kokoro-82M (Apache-2.0), runs locally -- not downloaded yet (~{size} MB, downloads on first use).": "Kokoro-82M (Apache-2.0), toimii paikallisesti -- ei vielä ladattu (~{size} Mt, ladataan ensimmäisellä käyttökerralla).",
     "Kokoro: pick a ready-made voice and press Preview to hear it. OmniVoice: clone a voice from 1-3 short recordings (3-10 seconds each), design one from its attributes, or let the model choose.": "Kokoro: valitse valmis ääni ja kuuntele se painamalla Esikuuntele. OmniVoice: kloonaa ääni 1–3 lyhyestä tallenteesta (kukin 3–10 sekuntia), suunnittele ääni sen ominaisuuksista tai anna mallin valita.",
@@ -1959,7 +1958,6 @@
     "Corrections (wrong = right)": "Korjaukset (väärin = oikein)",
     "Options for video downloads (Download tab): which SponsorBlock segments get cut, browser cookies for login-walled sites, and how the video downloader stays up to date.": "Videolatausten asetukset (Lataa-välilehti): mitkä SponsorBlock-segmentit leikataan pois, selaimen evästeet kirjautumista vaativille sivustoille ja miten videolataaja pidetään ajan tasalla.",
     "Puts back the defaults of how a recording is transcribed: silence skipping, noise reduction, voice separation, doubtful lines, word times, chapters, the GPU temperature limit and the GPU batch size. Your model, formats, folders, words and accounts stay as they are. Nothing is saved until you click Save.": "Palauttaa tallenteen litteroinnin oletusasetukset: hiljaisuuden ohitus, melunvaimennus, äänten erottelu, epävarmat rivit, sanojen ajat, luvut, näytönohjaimen lämpötilaraja ja näytönohjaimen eräkoko. Malli, muodot, kansiot, sanat ja tilit pysyvät ennallaan. Mitään ei tallenneta, ennen kuin valitset Tallenna.",
-    "Which engine runs the transcription. Faster-Whisper is the default; whisper.cpp helps on low-end CPUs. The two cloud engines and NVIDIA Parakeet need a one-time setup, which appears right below this section once you pick one. An engine that cannot run until you set it up is marked '⚠ unavailable' here.": "Mikä moottori suorittaa litteroinnin. Faster-Whisper on oletus; whisper.cpp auttaa heikoilla suorittimilla. Kaksi pilvimoottoria ja NVIDIA Parakeet vaativat kertaluonteisen määrityksen, joka tulee näkyviin heti tämän osion alle, kun valitset jonkin niistä. Moottori, joka ei voi toimia ennen määritystä, on merkitty tässä ”⚠ ei käytettävissä”.",
     "More exact word times (slower)": "Tarkemmat sanojen ajat (hitaampi)",
     "Transcripts are saved next to the file they come from.": "Litteroinnit tallennetaan lähdetiedostonsa viereen.",
     "Skip silent parts": "Ohita hiljaiset kohdat",
@@ -2025,7 +2023,8 @@
     "Ready-made voices in 9 languages (fast)": "Valmiit äänet 9 kielellä (nopea)",
     "Copy a voice, or design one (slow)": "Kopioi ääni tai suunnittele oma (hidas)",
     "Persian and English voices (fast)": "Persian- ja englanninkieliset äänet (nopea)",
-    "Most of this text is in the {script} script. Kokoro's voices speak {languages}. Choose “{choice}” for this language.": "Suurin osa tästä tekstistä on kirjoitettu {script}-kirjoitusjärjestelmällä. Kokoron äänet puhuvat näitä kieliä: {languages}. Valitse tälle kielelle ”{choice}”.",
-    "Kind of voice:": "Äänen tyyppi:"
+    "Kind of voice:": "Äänen tyyppi:",
+    "These voices cannot read this text. Choose “{choice}” for this language.": "Nämä äänet eivät osaa lukea tätä tekstiä. Valitse tälle kielelle ”{choice}”.",
+    "Which engine runs the transcription. Faster-Whisper is the default; whisper.cpp helps on low-end CPUs. The two cloud engines and NVIDIA Parakeet need a one-time setup, which appears right below this section once you pick one. An engine that cannot run until you set it up is marked '⚠' here.": "Mikä moottori suorittaa litteroinnin. Faster-Whisper on oletus; whisper.cpp auttaa heikoilla suorittimilla. Kaksi pilvimoottoria ja NVIDIA Parakeet vaativat kertaluonteisen määrityksen, joka tulee näkyviin heti tämän osion alle, kun valitset jonkin niistä. Moottori, joka ei voi toimia ennen määritystä, on merkitty tässä ”⚠”."
   }
 }

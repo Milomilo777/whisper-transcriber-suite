@@ -660,7 +660,6 @@
     "Keep {model} anyway": "Vseeno obdrži {model}",
     "Keyboard shortcuts": "Bližnjice na tipkovnici",
     "Khmer": "Kmerščina",
-    "Kokoro has no voice for this text": "Kokoro nima glasu za to besedilo",
     "Kokoro-82M (Apache-2.0), runs locally -- downloaded.": "Kokoro-82M (Apache-2.0), teče lokalno – prenesen.",
     "Kokoro-82M (Apache-2.0), runs locally -- not downloaded yet (~{size} MB, downloads on first use).": "Kokoro-82M (Apache-2.0), teče lokalno – še ni prenesen (~{size} MB, prenese se ob prvi uporabi).",
     "Kokoro: pick a ready-made voice and press Preview to hear it. OmniVoice: clone a voice from 1-3 short recordings (3-10 seconds each), design one from its attributes, or let the model choose.": "Kokoro: izberite pripravljen glas in pritisnite Predogled, da ga slišite. OmniVoice: klonirajte glas iz 1–3 kratkih posnetkov (vsak 3–10 sekund), ga oblikujte po lastnostih ali pustite, da izbere model.",
@@ -2053,7 +2052,6 @@
     "Corrections (wrong = right)": "Popravki (napačno = pravilno)",
     "Options for video downloads (Download tab): which SponsorBlock segments get cut, browser cookies for login-walled sites, and how the video downloader stays up to date.": "Možnosti za prenose videov (zavihek »Prenesi«): kateri segmenti SponsorBlock se izrežejo, piškotki brskalnika za strani z obvezno prijavo in kako prenašalnik videov ostaja posodobljen.",
     "Puts back the defaults of how a recording is transcribed: silence skipping, noise reduction, voice separation, doubtful lines, word times, chapters, the GPU temperature limit and the GPU batch size. Your model, formats, folders, words and accounts stay as they are. Nothing is saved until you click Save.": "Obnovi privzete nastavitve prepisa: preskok tišine, odstranjevanje šuma, ločevanje glasu, dvomljive vrstice, čase besed, poglavja, omejitev temperature GPU in velikost paketa GPU. Vaš model, oblike zapisa, mape, besede in računi ostanejo enaki. Nič se ne shrani, dokler ne kliknete »Shrani«.",
-    "Which engine runs the transcription. Faster-Whisper is the default; whisper.cpp helps on low-end CPUs. The two cloud engines and NVIDIA Parakeet need a one-time setup, which appears right below this section once you pick one. An engine that cannot run until you set it up is marked '⚠ unavailable' here.": "Pogon, ki izvaja prepis. Privzeti je Faster-Whisper; whisper.cpp pomaga na šibkejših CPU. Oba pogona v oblaku in NVIDIA Parakeet potrebujejo enkratno nastavitev, ki se prikaže tik pod tem razdelkom, ko enega izberete. Pogon, ki ne more delovati, dokler ga ne nastavite, je tu označen z znakom ⚠.",
     "More exact word times (slower)": "Natančnejši časi besed (počasneje)",
     "Transcripts are saved next to the file they come from.": "Prepisi se shranijo poleg datoteke, iz katere izvirajo.",
     "Skip silent parts": "Preskoči tišino",
@@ -2123,7 +2121,8 @@
     "Ready-made voices in 9 languages (fast)": "Pripravljeni glasovi v 9 jezikih (hitro)",
     "Copy a voice, or design one (slow)": "Kopiraj glas ali oblikuj novega (počasi)",
     "Persian and English voices (fast)": "Perzijski in angleški glasovi (hitro)",
-    "Most of this text is in the {script} script. Kokoro's voices speak {languages}. Choose “{choice}” for this language.": "Večina tega besedila je v pisavi {script}. Glasovi Kokoro govorijo te jezike: {languages}. Za ta jezik izberite »{choice}«.",
-    "Kind of voice:": "Vrsta glasu:"
+    "Kind of voice:": "Vrsta glasu:",
+    "These voices cannot read this text. Choose “{choice}” for this language.": "Ti glasovi ne morejo prebrati tega besedila. Za ta jezik izberite »{choice}«.",
+    "Which engine runs the transcription. Faster-Whisper is the default; whisper.cpp helps on low-end CPUs. The two cloud engines and NVIDIA Parakeet need a one-time setup, which appears right below this section once you pick one. An engine that cannot run until you set it up is marked '⚠' here.": "Pogon, ki izvaja prepis. Privzeti je Faster-Whisper; whisper.cpp pomaga na šibkejših CPU. Oba pogona v oblaku in NVIDIA Parakeet potrebujejo enkratno nastavitev, ki se prikaže tik pod tem razdelkom, ko enega izberete. Pogon, ki ne more delovati, dokler ga ne nastavite, je tu označen z znakom ⚠."
   }
 }
