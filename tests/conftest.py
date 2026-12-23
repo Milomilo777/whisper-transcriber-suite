@@ -36,6 +36,13 @@ from tests import tk_init_retry as _tk_init_retry
 
 from tests.timing import HANG_TIMEOUT
 
+# Several test files put an empty stand-in into sys.modules when the engine is not imported yet, and it
+# stays for the whole run. With the real one there first, the result does not depend on which files run together.
+try:
+    import faster_whisper  # noqa: F401
+except ImportError:
+    pass
+
 
 @pytest.fixture(autouse=True)
 def _isolate_sleep_requests(monkeypatch):
