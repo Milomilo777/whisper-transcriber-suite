@@ -179,6 +179,69 @@ def test_each_part_of_a_joined_video_keeps_its_late_sound(tmp_path, suffix, part
     assert begins == pytest.approx([3, 23, 43][:parts], abs=0.25)
 
 
+def _video(folder: Path, seconds: float, begin: float, length: float, suffix: str) -> bytes:
+    """A video with a tone from ``begin`` for ``length`` seconds; no audio track for a length of 0."""
+    from core.paths import bundled_binary
+
+    path = folder / f"p{suffix}"
+    sound = ["-itsoffset", str(begin), "-f", "lavfi", "-i", f"sine=frequency=440:duration={length}",
+             "-map", "0:v", "-map", "1:a", "-af", "volume=4", "-c:a", "mp2"] if length else []
+    subprocess.run(
+        [bundled_binary("ffmpeg"), "-nostdin", "-v", "error", "-y",
+         "-f", "lavfi", "-i", f"color=size=64x64:rate=25:duration={seconds}", *sound,
+         "-c:v", "mpeg2video", "-bf", "2", str(path)], check=True, capture_output=True)
+    return path.read_bytes()
+
+
+@needs_ffmpeg
+@pytest.mark.parametrize("suffix", [".ts", ".mpg"])
+@pytest.mark.parametrize("parts, want", [
+    ([(8, 1, 6)] * 4, [1, 9, 17, 25]),  # the clock steps back less than 10 s
+    ([(8, 0, 5)] * 3, [0, 8, 16]),
+    ([(8, 1, 6), (30, 2, 20)], [1, 10]),
+    ([(20, 0, 0), (20, 3, 12)], [23]),
+    ([(20, 0, 0), (20, 0, 15)], [20]),
+    ([(20, 3, 12), (20, 0, 0), (20, 3, 12)], [3, 43]),
+    ([(8, 1, 6), (5, 0, 0), (6, 0, 0), (8, 1, 6)], [1, 20]),
+])
+def test_short_and_silent_parts_of_a_joined_video_keep_their_length(tmp_path, suffix, parts, want):
+    joined = tmp_path / f"joined{suffix}"
+    joined.write_bytes(b"".join(_video(tmp_path, *part, suffix) for part in parts))
+    speech_collect.forget()
+    assert speech_collect.has_own_clock(str(joined))  # so that FFmpeg does not cut it
+    sound = speech_collect.decode_audio(str(joined))
+    loud = np.abs(sound[:len(sound) // 1600 * 1600].reshape(-1, 1600)).max(axis=1) > 0.1
+    begins = [i / 10 for i in np.flatnonzero(loud) if i == 0 or not loud[i - 1]]
+    assert begins == pytest.approx(want, abs=0.25)
+
+
+@needs_ffmpeg
+def test_an_ordinary_video_has_one_part(tmp_path, monkeypatch):
+    """Pictures that are stored in another order, or seconds apart, are not a new clock."""
+    from core.paths import bundled_binary
+
+    pictures = []
+
+    class Picture(speech_collect._Picture):
+        def __init__(self):
+            super().__init__()
+            pictures.append(self)
+
+    monkeypatch.setattr(speech_collect, "_Picture", Picture)
+    for suffix, rate in ((".mkv", "25"), (".ts", "25"), (".mp4", "25"), (".avi", "25"), (".mkv", "1/7")):
+        path = tmp_path / f"v{suffix}"
+        subprocess.run(
+            [bundled_binary("ffmpeg"), "-nostdin", "-v", "error", "-y", "-f", "lavfi", "-i",
+             "testsrc=size=64x64:rate=25:duration=60", "-f", "lavfi", "-i", "sine=duration=60",
+             "-r", rate, "-c:v", "libx264", "-bf", "8", "-pix_fmt", "yuv420p", str(path)],
+            check=True, capture_output=True)
+        speech_collect.forget()
+        assert not speech_collect.has_own_clock(str(path))
+        assert len(speech_collect.decode_audio(str(path))) / 16000 == pytest.approx(60, abs=0.2)
+        assert speech_collect.decoding_of(str(path)).own_clock is False
+    assert pictures and all(len(picture.parts) == 1 for picture in pictures)
+
+
 def test_a_failed_copy_is_not_used_again(tmp_path, monkeypatch, copies):
     source = _joined(tmp_path)
     write = speech_collect.write_decoded
