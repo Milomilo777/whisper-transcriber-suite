@@ -1648,6 +1648,10 @@ def _offset_segments(segments_data: list[dict[str, Any]], offset: float) -> None
                     continue
 
 
+#: Two decodes of one track may end this far apart: codec padding, rounded container times.
+_AUDIO_END_SLACK_S = 1.0
+
+
 def _move_to_media_timeline(data: dict[str, Any], delay: float) -> None:
     """Shift a checkpoint whose times count from the first sound of a late track."""
     segments = data.get("segments")
@@ -5817,6 +5821,10 @@ def resume_transcription(
             return False
         source_end = _pcm_duration(_audio_input(task))
         saved_end = data.get("audio_end")
+        if (isinstance(saved_end, float) and source_end is not None
+                and source_end < saved_end <= source_end + _AUDIO_END_SLACK_S):
+            # Counted from the first sound, or measured on another copy of the same track.
+            saved_end = data["audio_end"] = source_end
         if saved_end is not None and (
             isinstance(saved_end, bool) or not isinstance(saved_end, (int, float))
             or _positive_duration(saved_end) is None
