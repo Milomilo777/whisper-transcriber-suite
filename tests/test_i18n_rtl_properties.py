@@ -9,7 +9,7 @@ import pytest
 from app import i18n
 
 hypothesis = pytest.importorskip("hypothesis")
-from hypothesis import given  # noqa: E402
+from hypothesis import example, given  # noqa: E402
 from hypothesis import strategies as st  # noqa: E402
 
 LRE = chr(0x202A)  # around a size ("3.5 GB") only
@@ -53,6 +53,7 @@ def test_property_round_trip_idempotence_and_coverage(text: str) -> None:
 
 
 @given(TEXTS, TEXTS, TEXTS)
+@example("", "a", " Latin words  Latin words " + RLM)
 def test_property_filled_placeholders_keep_every_letter_inside_a_pair(a: str, b: str, c: str) -> None:
     line = (i18n.embed_rtl(a) + b + i18n.embed_rtl(c)).replace("\n", " ").replace("\r", " ")
     out = i18n.embed_rtl(line)

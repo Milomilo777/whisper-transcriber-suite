@@ -846,7 +846,9 @@ def _embed_words(core: str, *, wraps: bool = True) -> str:
         i = last + 1
     if not wraps:
         return " ".join(groups)
-    return f" {RLE}".join(groups) + PDF * (len(groups) - 1)
+    # A lone mark of the text that has its pair already: one more pair would make it a divider.
+    opened = [not group.startswith(_DIVIDER[1:4]) for group in groups[1:]]
+    return groups[0] + "".join(f" {RLE * more}{group}" for more, group in zip(opened, groups[1:])) + PDF * sum(opened)
 
 
 def embed_rtl(text: str) -> str:
