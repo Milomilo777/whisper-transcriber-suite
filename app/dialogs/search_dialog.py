@@ -48,8 +48,10 @@ def _fmt_hms(seconds: float) -> str:
 def text_from_match(text: str, query: str) -> str:
     """``text`` starting shortly before the first searched word, so that a long line shows
     the match in its column; unchanged when the word is near the start (or not found)."""
-    lowered = text.lower()
-    found = [at for word in query.lower().split() if (at := lowered.find(word.strip('"*'))) >= 0]
+    from core.search import find_folded_span
+
+    # The same folding as the search itself: a hit can be spelled unlike the query.
+    found = [span[0] for word in query.split() if (span := find_folded_span(text, word.strip('"*')))]
     if not found or min(found) <= _MATCH_LEAD:
         return text
     start = text.rfind(" ", 0, min(found) - _MATCH_LEAD // 2) + 1
