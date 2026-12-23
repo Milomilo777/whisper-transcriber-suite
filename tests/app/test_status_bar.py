@@ -297,6 +297,12 @@ def test_a_line_after_the_program_was_closed_goes_to_the_file_only():
     pane.destroy()
     with pytest.raises(tk.TclError):  # the program is open: a real fault is not hidden
         App.log(late, "first")  # type: ignore[arg-type]
-    r.destroy()
-    App.log(late, "second")  # type: ignore[arg-type]
-    assert lines == ["first", "second"]
+    def answer():  # the window goes while its question still waits
+        r.destroy()
+        App.log(late, "second")  # type: ignore[arg-type]
+
+    r.report_callback_exception = lambda *error: lines.append(repr(error))
+    r.after(1, answer)
+    r.mainloop()
+    App.log(late, "third")  # type: ignore[arg-type]
+    assert lines == ["first", "second", "third"]

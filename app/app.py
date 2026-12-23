@@ -11196,10 +11196,12 @@ class App(tk.Tk):
                 bar.say(told[0], problem=told[1] == "problem", path=getattr(msg, "path", ""))
         except tk.TclError:
             try:
-                self.winfo_exists()
+                there = self.winfo_exists()
             except tk.TclError:
-                return  # the program was closed while a question was open; the file has the line
-            raise
+                there = False
+            if there:
+                raise
+            # The program was closed while a question was open; the file has the line.
 
     def _save_log_details_pref(self, open_: bool) -> None:
         self.app_config["log_details_open"] = open_
