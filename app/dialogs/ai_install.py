@@ -73,7 +73,9 @@ class AIInstallDialog(tk.Toplevel):
     runs on the Tk thread once the offline AI can be used."""
 
     def __init__(self, master: tk.Misc, app: Any, on_ready: Callable[[], None] | None = None) -> None:
-        super().__init__(master)
+        # A child of the root, not of ``master``: a closed viewer or settings window would
+        # take this window with it, and a finished download would never switch the AI on.
+        super().__init__(master.nametowidget("."))
         self.title(_("Install AI model…"))
         self.resizable(False, False)
         self.transient(master)  # type: ignore[call-overload]
