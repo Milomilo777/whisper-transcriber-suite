@@ -373,7 +373,7 @@ def _failed_line(task: Any, log_text: str) -> LogLine:
     reason = str(getattr(task, "error_reason", "") or "")
     return for_person(
         about_file(str(getattr(task, "file_path", "") or ""), translate(reason) if reason else _("Failed.")),
-        detail=log_text, problem=True)
+        detail=log_text, problem=True, path=str(getattr(task, "file_path", "") or ""))
 
 
 def _mark_stopped_by_app(task: Any) -> None:
@@ -3917,7 +3917,8 @@ class TranscriptionService:
             if getattr(task, "recovery_note", "") == APP_STOP_NOTE:
                 app.log(for_person(
                     about_file(task.file_path, _("The transcription stopped before it finished; try the file again.")),
-                    detail=f"{APP_STOP_NOTE} {os.path.basename(task.file_path)}", problem=True))
+                    detail=f"{APP_STOP_NOTE} {os.path.basename(task.file_path)}", problem=True,
+                    path=task.file_path))
             run_key = getattr(task, "start_time", None)
             if getattr(task, "_failure_stats_posted_for", object()) != run_key:
                 try:

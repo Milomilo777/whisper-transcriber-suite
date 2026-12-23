@@ -64,6 +64,7 @@ def test_handoff_release(linked, cause):
     dl.transcription_task = None
     task.source_download = None
     app._when_worker_ready = Mock()
+    app._model_bytes_present = lambda: True
     App.enqueue_transcription_from_download(app, str(path), "fa", source_download=dl)
     wait = app._when_worker_ready.call_args
     if cause == "model":

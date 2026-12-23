@@ -507,7 +507,8 @@ def _set_aside_silent_files(app: App, tasks: list[TranscriptionTask]) -> list[Tr
             if task.audio_check is not None and task.audio_check[0] == "unreadable" else
             failure_reason(task.file_path, f"{name} has no audio track, so there is nothing to transcribe."))
         app.queue.append(task)
-        app.log(for_person(translate(task.error_reason), detail=task.error_reason, problem=True))
+        app.log(for_person(translate(task.error_reason), detail=task.error_reason, problem=True,
+                           path=task.file_path))
     App._show_queued_job(app)
     app.refresh()
     iids = _iids_for_tasks(_inst_attr(app, "row_map") or {}, failed)
@@ -1010,11 +1011,13 @@ class _OpenedPaths(NamedTuple):
     messages: list[str]
 
 
-def _model_did_not_load(name: str, log_text: str) -> LogLine:
-    """The line for a file nobody was watching over (after a download, a watched folder)."""
-    return for_person(
-        about_file(name, _("The transcription engine or model could not start; try the file again.")),
-        detail=log_text, problem=True)
+def _model_did_not_load(app: "App", path: str, log_text: str) -> LogLine:
+    """The line for a file nobody was watching over (after a download, a watched folder), or for
+    several (``path`` empty). Without the model on disk nothing failed to start: its download was
+    refused, cancelled or cut off."""
+    text = (_("The transcription engine or model could not start; try the file again.")
+            if app._model_bytes_present() else _("Model is required"))
+    return for_person(about_file(path, text), detail=log_text, problem=True, path=path)
 
 
 def _report_unreadable(app: Any, paths: list[str]) -> None:
@@ -1608,10 +1611,10 @@ class App(tk.Tk):
     server_url_var: tk.StringVar
     server_toggle_btn: "ttk.Button"
     server_open_btn: "ttk.Button"
+    server_setting_widgets: "tuple[ttk.Widget, ...]"
     # Phone QR code under the address (shown while shared on the network).
     server_qr_frame: "ttk.Frame"
     server_qr_label: "ttk.Label"
-    server_setting_widgets: "tuple[ttk.Widget, ...]"
     server_qr_note_var: tk.StringVar
     server_url_label: "ttk.Label"
     # Download-tab position sliders (created by tabs.build_download_tab).
@@ -5246,7 +5249,13 @@ class App(tk.Tk):
         # The row and the Transcribe tab show the progress; only what the engine marked as a
         # warning is told.
         problem = problem_line(msg)
-        self.log(for_person(problem, detail=msg, problem=True) if problem else for_details(msg))
+        if problem is None:
+            self.log(for_details(msg))
+            return
+        # The engine names its file without the folder: the running job knows the whole path.
+        path = next((t.file_path for t in _inst_attr(self, "queue", ())
+                     if t.status == "running" and f"file={os.path.basename(t.file_path)}]" in msg), "")
+        self.log(for_person(problem, detail=msg, problem=True, path=path))
 
     # R3: device badge --------------------------------------------------------
     def register_device_badge_label(self, label: "ttk.Label", tier_label: str = "") -> None:
@@ -6620,7 +6629,7 @@ class App(tk.Tk):
                 self.log(for_person(
                     about_file(base, _("The selected file changed. Choose it again.")) if changed
                     else _("Already in the queue: {name}", name=base),
-                    detail=f"Auto-transcribe skipped: {base} {reason}.", problem=changed))
+                    detail=f"Auto-transcribe skipped: {base} {reason}.", problem=changed, path=file_path))
                 if source_download is not None:
                     source_download.transcription_task = None
                     if getattr(source_download, "make_subbed_video", False):
@@ -6658,7 +6667,7 @@ class App(tk.Tk):
             self.refresh()
 
         def _on_timeout() -> None:
-            self.log(_model_did_not_load(base, f"Auto-transcribe skipped: the model did not load for {base}"))
+            self.log(_model_did_not_load(self, file_path, f"Auto-transcribe skipped: the model did not load for {base}"))
             if source_download is None:
                 return
             source_download.transcription_task = None
@@ -8311,6 +8320,11 @@ class App(tk.Tk):
             return False
         return True
 
+    def _lock_server_settings(self, locked: bool) -> None:
+        """Grey the fields the server read at its start: a change would do nothing until the next one."""
+        for widget in self.__dict__.get("server_setting_widgets", ()):
+            widget.state(["disabled" if locked else "!disabled"])
+
     def _start_server_async(self) -> None:
         import threading as _t
 
@@ -8320,11 +8334,6 @@ class App(tk.Tk):
         # The password the server runs with: the phone link must carry this
         # one, not whatever is typed into the field later.
         self._server_token_in_use = token
-    def _lock_server_settings(self, locked: bool) -> None:
-        """Grey the fields the server read at its start: a change would do nothing until the next one."""
-        for widget in self.__dict__.get("server_setting_widgets", ()):
-            widget.state(["disabled" if locked else "!disabled"])
-
         https = bool(self.server_https_enabled_var.get())
         webhook_url = self.server_webhook_url_var.get().strip()
         webhook_secret = str(self.app_config.get("server_webhook_secret") or "")
@@ -8336,6 +8345,7 @@ class App(tk.Tk):
         self.server_toggle_btn.config(state="disabled")
         self.server_status_var.set(_("Starting..."))
         self.server_url_var.set("")
+        App._lock_server_settings(self, True)
 
         def _work() -> None:
             try:
@@ -8345,7 +8355,6 @@ class App(tk.Tk):
                 # model may have changed in another window since that check.
                 handle = ServerHandle(allow_model_download=False)
                 # Register the handle BEFORE start(). start() can block on a
-        App._lock_server_settings(self, True)
                 # model load ("Starting…"); if the user quits during that
                 # window, _shutdown_server_on_exit must already see the handle
                 # so it can stop it. The handle is start-idempotent and
@@ -8385,6 +8394,7 @@ class App(tk.Tk):
             self.server_open_btn.config(state="disabled")
             self.server_status_var.set(pgettext("web access status", "Off"))
             self.server_url_var.set("")
+            App._lock_server_settings(self, False)
             self.log(for_person(_("Could not start web access"), problem=True,
                                 detail="Could not start web access (no worker thread available)."))
 
@@ -8394,7 +8404,6 @@ class App(tk.Tk):
         handle = self._server_handle
         self._server_busy = True
         self.server_toggle_btn.config(state="disabled")
-            App._lock_server_settings(self, False)
         self.server_status_var.set(_("Stopping..."))
 
         def _still_running() -> None:
@@ -8430,6 +8439,7 @@ class App(tk.Tk):
                 text=_("Stop web access") if running else _("Start web access"),
                 state="normal")
             self.server_open_btn.config(state="normal" if running else "disabled")
+            App._lock_server_settings(self, running)
             self.server_status_var.set(
                 _("Running on this computer.") if running
                 else pgettext("web access status", "Off"))
@@ -8439,7 +8449,6 @@ class App(tk.Tk):
         self, urls: list[str], port: int, share_lan: bool
     ) -> None:
         self._server_busy = False
-            App._lock_server_settings(self, running)
         # Reflect the port the server actually bound (auto-port fallback).
         # save_config can raise OSError/PermissionError (disk full, an
         # antivirus lock on config.json, a read-only profile); that must NOT
@@ -8495,6 +8504,7 @@ class App(tk.Tk):
         self.server_status_var.set(pgettext("web access status", "Off"))
         self.server_url_var.set("")
         self._hide_phone_link()
+        App._lock_server_settings(self, False)
         messagebox.showerror(
             _("Could not start web access"),
             _("The web / LAN server could not start.\n\n{error}", error=message),
@@ -8504,11 +8514,11 @@ class App(tk.Tk):
     def _on_server_stopped(self) -> None:
         self._server_busy = False
         self.server_toggle_btn.config(text=_("Start web access"), state="normal")
-        App._lock_server_settings(self, False)
         self.server_open_btn.config(state="disabled")
         self.server_status_var.set(pgettext("web access status", "Off"))
         self.server_url_var.set("")
         self._hide_phone_link()
+        App._lock_server_settings(self, False)
         self.log("Phone access stopped.")
 
     def _show_phone_link(self, network_url: str, token: str) -> None:
@@ -8518,7 +8528,6 @@ class App(tk.Tk):
         self._phone_link = phone_url(network_url, token)
         # __dict__, not getattr: on a widget-less App (tests) Tk.__getattr__ recurses
         frame = self.__dict__.get("server_qr_frame")
-        App._lock_server_settings(self, False)
         if frame is None:
             return
         data = qr_png_base64(self._phone_link, scale=max(3, px(4)))
@@ -9240,11 +9249,14 @@ class App(tk.Tk):
             self.log(for_person(_("Finished, but no output files were found: {name}", name=name),
                                 detail=done, problem=True))
         else:
+            bar = _inst_attr(self, "status_bar")
+            if bar is not None:
+                bar.settle(task.file_path, task.start_time)
             self.log(for_person(ngettext("Saved {n} output file in {folder}", "Saved {n} output files in {folder}",
                                          shown, folder=folder), detail=done))
             if speakers_missing:
                 self.log(for_person(about_file(name, _(
-                    "Speaker detection failed — the transcript was saved without speaker labels.")), problem=True))
+                    "Speaker detection failed — the transcript was saved without speaker labels.")), problem=True, path=task.file_path))
         # No jump to the Transcribe tab: from the Queue it took the tab away from a user who had
         # just clicked a row (deep review, 2026-10-21). The notification above says it is done.
 
@@ -10260,7 +10272,7 @@ class App(tk.Tk):
                 return
             base = os.path.basename(path)
             if verdict == "empty":
-                self.log(for_person(about_file(base, _("Cannot transcribe this file")), problem=True,
+                self.log(for_person(about_file(base, _("Cannot transcribe this file")), problem=True, path=path,
                                     detail=f"Watched: skipped {base} — the file stayed empty."))
                 return
             # An empty .ts file was provisionally accepted at creation.
@@ -10309,7 +10321,7 @@ class App(tk.Tk):
                 if pending is not self._watched_pending:
                     return
                 pending.discard(norm)
-                self.log(_model_did_not_load(base, f"Watched: skipped {base} — the model did not load"))
+                self.log(_model_did_not_load(self, path, f"Watched: skipped {base} — the model did not load"))
 
             try:
                 self._when_worker_ready(
@@ -10604,6 +10616,7 @@ class App(tk.Tk):
                     ):
                         self.log(for_person(
                             about_file(task.file_path, _("Not started: this engine uploads the audio.")), problem=True,
+                            path=task.file_path,
                             detail="An interrupted job needs an explicit restart to use a cloud engine."))
                         continue
                 # Keep even a fresh clip's range until dispatch commits the
@@ -10621,9 +10634,8 @@ class App(tk.Tk):
 
         def _timeout() -> None:
             self._accepted_crash_resume = False
-            self.log(for_person(
-                _("The transcription engine or model could not start; try the file again."), problem=True,
-                detail=f"Crash-resume skipped: the model did not load ({n} task(s) not re-enqueued)"))
+            self.log(_model_did_not_load(
+                self, "", f"Crash-resume skipped: the model did not load ({n} task(s) not re-enqueued)"))
 
         # These rows remain eligible in History while the model loads and
         # while tasks queue. Only prompt once for them in this window.
@@ -11104,7 +11116,7 @@ class App(tk.Tk):
         bar = _inst_attr(self, "status_bar")
         told = to_person(msg)
         if bar is not None and told is not None:
-            bar.say(told[0], problem=told[1] == "problem")
+            bar.say(told[0], problem=told[1] == "problem", path=getattr(msg, "path", ""))
 
     def _save_log_details_pref(self, open_: bool) -> None:
         self.app_config["log_details_open"] = open_

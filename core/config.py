@@ -1189,7 +1189,7 @@ def _apply_runtime_fallbacks(config: dict[str, Any]) -> dict[str, Any]:
         # one-line answer in the log.
         logger.info(
             "model_path_resolved path=%s source=%s exists=%s",
-            fallback, source, fallback.exists(),
+            fallback, source, _hub.model_weights_present(fallback),
         )
         config["model_path"] = str(fallback)
 

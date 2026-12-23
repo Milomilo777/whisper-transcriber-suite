@@ -225,3 +225,42 @@ def test_clip_to_lines_breaks_where_tk_does():
     assert clip_to_lines("aaa bbb", "", 7, 1, len) == "aaa bbb"
     cut = clip_to_lines("aaa bbb ccc ddd eee", " (+3)", 9, 2, len)
     assert cut.endswith("… (+3)") and line_count(cut, 9, len) <= 2
+
+
+@pytest.mark.parametrize("before, left", [(9e12, ("other.mp3: Failed.",)), (0.0, None), (None, None)])
+def test_a_later_success_takes_away_what_was_told_about_that_file(app, before, left):
+    for path in ("C:/a/talk.mp3", "C:/a/other.mp3"):
+        name = path.rsplit("/")[-1]
+        app.log(for_person(f"{name}: Failed.", problem=True, path=path))
+    told = app.status_bar.problems
+    app.status_bar.settle("C:/a/talk.mp3", before)  # before = when the job that ended well started
+    assert app.status_bar.problems == (left if left is not None else told)
+    assert app.status_bar.problem_row.winfo_manager()
+
+
+def test_two_files_of_one_name_do_not_answer_for_each_other(app):
+    app.log(for_person("talk.mp3: Failed.", problem=True, path="C:/a/talk.mp3"))
+    app.log(for_person("talk.mp3: Failed.", problem=True, path="C:/b/talk.mp3"))
+    app.log(for_person("Settings not saved", problem=True))
+    app.status_bar.settle("C:/b/talk.mp3", 9e12)
+    assert app.status_bar.problems == ("talk.mp3: Failed.", "Settings not saved")
+
+
+@pytest.mark.parametrize("present, words", [(True, "could not start"), (False, "Model is required")])
+def test_a_refused_model_download_is_not_an_engine_failure(present, words):
+    from app.app import _model_did_not_load
+
+    line = _model_did_not_load(types.SimpleNamespace(_model_bytes_present=lambda: present), "C:/a/talk.mp3", "why")
+    assert words in line.person and line.person.startswith("talk.mp3") and line.path == "C:/a/talk.mp3"
+    assert line == "why"
+
+
+def test_a_finished_job_settles_its_file(app):
+    app.log(for_person("talk.mp3: Model is required", problem=True, path="C:/a/talk.mp3"))
+    app.chime_on_complete_var = app.tray = None
+    task = types.SimpleNamespace(file_path="C:/a/talk.mp3", start_time=9e12, output_paths=[], no_speech=True)
+    App._announce_last_result(app, task, ["C:/a/talk.srt"], 1)  # type: ignore[arg-type]
+    assert "talk.mp3: Model is required" in app.status_bar.problems  # nothing was recognised
+    task.no_speech = False
+    App._announce_last_result(app, task, ["C:/a/talk.srt"], 1)  # type: ignore[arg-type]
+    assert not [text for text in app.status_bar.problems if "Model is required" in text]

@@ -2,8 +2,8 @@
 
 One quiet line: the last message worth telling (``say``), and a small "Show details" toggle that
 opens the full log (``body`` holds the console). A problem gets rows of its own above that line,
-marked with a sign and the danger colour, and stays until the person closes it: a routine message
-never replaces it. The older routine message goes when a problem comes: "Saved 4 files" under a
+marked with a sign and the danger colour, and stays until the person closes it or a later job for
+the same file ends well (``settle``): a routine message never replaces it. The older routine message goes when a problem comes: "Saved 4 files" under a
 failure read as its result. The details open only when the person opens them. A batch of failures shows the newest
 ``MAX_PROBLEMS`` (one in a low window: the tab above needs the room) and how many came before. A
 row has at most ``PROBLEM_LINES`` lines; the whole text is in the details and on hover.
@@ -12,6 +12,8 @@ Which log messages come here is decided by ``app.domain.log_line``.
 """
 from __future__ import annotations
 
+import os
+import time
 import tkinter as tk
 from tkinter import font as tkfont
 from tkinter import ttk
@@ -85,6 +87,10 @@ def clip_to_lines(text: str, suffix: str, width: int, lines: int, measure: Calla
     return text[:low].rstrip() + "…" + suffix
 
 
+def _same_path(a: str, b: str) -> bool:
+    return os.path.normcase(os.path.abspath(a)) == os.path.normcase(os.path.abspath(b))
+
+
 class StatusBar(ttk.Frame):
     """``StatusBar(parent, details_open=..., on_details=save)``: pack it with ``side="bottom"``
     before the notebook, so a short window takes the room from the tab, not from this line."""
@@ -95,6 +101,7 @@ class StatusBar(ttk.Frame):
         self._on_details = on_details
         self._open = bool(details_open)
         self._problems: list[str] = []
+        self._about: dict[str, tuple[str, float]] = {}  # a problem -> its file, when it was told
         self._text = ""
 
         self._font = fonts.font(self, "body")
@@ -150,8 +157,8 @@ class StatusBar(ttk.Frame):
         """The problems the person has not closed yet, oldest first."""
         return tuple(self._problems)
 
-    def say(self, text: str, *, problem: bool = False) -> None:
-        """Show ``text`` (one line; line breaks become spaces)."""
+    def say(self, text: str, *, problem: bool = False, path: str = "") -> None:
+        """Show ``text`` (one line; line breaks become spaces). ``path``: the file a problem is about."""
         if "\n" in text:
             text = display_part(" ".join(plain(text).split()), text)
         if not text.strip():
@@ -161,9 +168,12 @@ class StatusBar(ttk.Frame):
                 self._text = text
                 self._fit()
             return
+        if self._about.get(text, (path, 0.0))[0] != path:
+            path = ""  # two files of one name in different folders: neither may take the row away
         if text in self._problems:
             self._problems.remove(text)  # the same one again: the newest place, not a second row
         self._problems.append(text)
+        self._about[text] = path, time.time()
         self.clear()
         self._render_problems()
 
@@ -173,11 +183,26 @@ class StatusBar(ttk.Frame):
             self._text = ""
             self._fit()
 
+    def settle(self, path: str, before: float | None) -> None:
+        """A job for ``path`` that started at ``before`` ended well: what was told about that file
+        earlier is over. What this job itself told stays."""
+        over = [text for text, (about, told) in self._about.items()
+                if about and before is not None and told <= before and _same_path(about, path)]
+        for text in over:
+            self._problems.remove(text)
+            del self._about[text]
+        if over:
+            self._problems_changed()
+
     def dismiss(self) -> None:
         """The × of the problem rows: the person has read them."""
         self._problems.clear()
+        self._about.clear()
+        self._problems_changed()
+
+    def _problems_changed(self) -> None:
         # Unmapping leaves the keyboard focus on the hidden button: hand it on.
-        if str(self.tk.call("focus")) == str(self.dismiss_button):
+        if not self._problems and str(self.tk.call("focus")) == str(self.dismiss_button):
             self.toggle_link.focus_set()
         self._render_problems()
 
