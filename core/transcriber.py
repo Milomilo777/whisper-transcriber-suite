@@ -4775,6 +4775,9 @@ def transcribe(
         # Set once the whole file is transcribed and saved, so a cancel during
         # the post steps keeps the checkpoint marked as complete.
         transcript_complete = False
+        # The recognised lines: the post steps correct the text of segments_data, and
+        # a resume runs them again.
+        recognised: list[dict[str, Any]] | None = None
 
         def _save_before_retry() -> None:
             if segments_data and clip is None:
@@ -4794,7 +4797,7 @@ def transcribe(
             if segments_data and clip is None:
                 _write_periodic_checkpoint(
                     task,
-                    segments_data,
+                    segments_data if recognised is None else recognised,
                     decode_cursor,
                     detected_lang_so_far,
                     lang_prob_so_far,
@@ -4934,6 +4937,7 @@ def transcribe(
         del segments, runner, base_model, base_pipeline, info
         gc.collect()
         _guard_publication(task, segments_data, detected_lang)
+        recognised = list(segments_data)
         speaker_count = _run_post_pipeline(task, segments_data, detected_lang, log_cb, progress.diarization)
 
         if _handle_cancelled():
