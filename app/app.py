@@ -9014,6 +9014,7 @@ class App(tk.Tk):
         """
         from app.widgets.tabs import _fmt_bytes, capped_rows, missing_parts_text, queue_language_cell
 
+        restored = existing is not None
         # Wipe any previous result card body and rebuild from scratch
         # — simpler than diff-updating a handful of widgets.
         for child in list(self.last_result_body.winfo_children()):
@@ -9117,7 +9118,9 @@ class App(tk.Tk):
                 )
 
             self.last_result_open_btn = ttk.Button(
-                button_row, text=_("Open transcript"), command=_open_result, style="Accent.TButton")
+                button_row, text=_("Open transcript"), command=_open_result,
+                # An older result is there to be found; the next step at start is a new file.
+                style="TButton" if restored else "Accent.TButton")
             self.last_result_open_btn.pack(side="left", padx=(0, 8))
         ttk.Button(
             button_row,
