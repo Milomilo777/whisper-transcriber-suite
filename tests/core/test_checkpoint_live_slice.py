@@ -51,8 +51,11 @@ sys.stdin.read(1)
         assert path.read_bytes() == original
         stdout, stderr = process.communicate(input="x", timeout=HANG_TIMEOUT)
         assert process.returncode == 0, (stdout, stderr)
-        assert cp.sweep_partials() == 1
-        assert not path.exists()
+        deadline = time.monotonic() + 10
+        while not (swept := cp.sweep_partials()):  # a virus scanner may still hold the file
+            assert time.monotonic() < deadline
+            time.sleep(0.1)
+        assert swept == 1 and not path.exists()
     finally:
         if process.poll() is None:
             process.terminate()
