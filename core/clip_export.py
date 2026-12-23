@@ -31,7 +31,33 @@ ClipCancelled = burn_subs.BurnCancelled
 
 def formats_for(source: str) -> tuple[str, ...]:
     """The formats a clip of *source* can have: ``("mp4", "mp3")`` for a video, else MP3 only."""
-    return ("mp4", "mp3") if burn_subs.probe_media(source).has_video else ("mp3",)
+    if burn_subs.probe_media(source).has_video and not _clock_restarts(source):
+        return ("mp4", "mp3")
+    return ("mp3",)
+
+
+def _clock_restarts(source: str) -> bool:
+    """Whether the clock of *source* starts again (joined recordings): no picture can be placed then."""
+    from faster_whisper import audio
+
+    av: Any = getattr(audio, "av")
+    try:
+        with av.open(source, mode="r", metadata_errors="ignore") as container:
+            # FFmpeg also takes a long step forward in a transport stream for a new clock.
+            forward = speech_collect.CLOCK_RESTART if "mpegts" in container.format.name else math.inf
+            end = None
+            # An MP4 keeps one clock in its index; reading a long one through would only delay.
+            packets = () if "mp4" in container.format.name else speech_collect._packets(av, container)
+            for packet in packets:
+                if packet.pts is None:
+                    continue
+                at = float(packet.pts * packet.time_base)
+                if end is not None and not -1.0 <= at - end <= forward:
+                    return True
+                end = at
+    except (av.error.FFmpegError, IndexError) as error:
+        logger.warning("Could not check the clock of the recording: %s", type(error).__name__)
+    return speech_collect.has_own_clock(source)
 
 
 def clip_command(

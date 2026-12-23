@@ -39,3 +39,18 @@ def test_clip_from_the_second_part_of_joined_recordings(tmp_path, monkeypatch):
     crossings = sum((left < 0) != (right < 0) for left, right in zip(samples, samples[1:]))
     assert 990 <= crossings / 2 <= 1010
     assert not list((tmp_path / "scratch").iterdir())
+
+
+@pytest.mark.skipif(shutil.which(bundled_binary("ffmpeg")) is None
+                    or shutil.which(bundled_binary("ffprobe")) is None, reason="needs ffmpeg")
+@pytest.mark.parametrize("kind", ["ts", "mkv"])
+def test_joined_videos_are_not_offered_as_video_clips(tmp_path, kind):
+    part = tmp_path / f"a.{kind}"
+    _ffmpeg("-f", "lavfi", "-i", "color=size=64x64:rate=10:duration=20", "-f", "lavfi", "-i",
+            "sine=duration=20", "-pix_fmt", "yuv420p", "-c:a", "aac", str(part))
+    joined = tmp_path / f"joined.{kind}"
+    joined.write_bytes(part.read_bytes() * 2)
+
+    assert clip_export.formats_for(str(part)) == ("mp4", "mp3")
+    # FFmpeg seeks such a file by the restarted clock: the picture would be from another place.
+    assert clip_export.formats_for(str(joined)) == ("mp3",)
