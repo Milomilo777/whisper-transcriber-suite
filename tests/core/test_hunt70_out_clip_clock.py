@@ -54,3 +54,54 @@ def test_joined_videos_are_not_offered_as_video_clips(tmp_path, kind):
     assert clip_export.formats_for(str(part)) == ("mp4", "mp3")
     # FFmpeg seeks such a file by the restarted clock: the picture would be from another place.
     assert clip_export.formats_for(str(joined)) == ("mp3",)
+
+
+def _stops_after(calls):
+    """A cancel that comes at the given question; returns it and the number of questions."""
+    asked = [0]
+
+    def cancelled():
+        asked[0] += 1
+        return asked[0] >= calls
+    return cancelled, asked
+
+
+@pytest.mark.skipif(shutil.which(bundled_binary("ffmpeg")) is None
+                    or shutil.which(bundled_binary("ffprobe")) is None, reason="needs ffmpeg")
+def test_a_cancel_stops_the_reading_of_the_whole_recording(tmp_path, monkeypatch):
+    from core import _checkpoint, speech_collect
+
+    monkeypatch.setattr(_checkpoint, "scratch_dir", lambda: tmp_path / "scratch")
+    speech_collect.forget()
+    part = tmp_path / "a.mkv"
+    # A minute of picture without any sound: a cancel must not wait for the next sound.
+    _ffmpeg("-f", "lavfi", "-i", "color=size=64x64:rate=10:duration=60", "-f", "lavfi", "-i",
+            "sine=duration=1", "-pix_fmt", "yuv420p", "-c:a", "aac", str(part))
+    cancelled, asked = _stops_after(100)
+    seen: list[float] = []
+    with pytest.raises(clip_export.ClipCancelled):
+        clip_export.formats_for(str(part), cancel_check=cancelled, progress_cb=seen.append)
+    assert asked[0] == 100
+    assert clip_export.formats_for(str(part), progress_cb=seen.append) == ("mp4", "mp3")  # nothing half read is kept
+    assert seen == sorted(seen[:1]) + seen[1:] and 0 < seen[-1] <= 100
+
+    speech_collect.forget()
+    _ffmpeg("-f", "lavfi", "-i", "sine=duration=60", "-c:a", "aac", "-f", "mpegts", str(tmp_path / "s.ts"))
+    joined = tmp_path / "joined.ts"
+    joined.write_bytes((tmp_path / "s.ts").read_bytes() * 2)
+    packets = 0
+
+    def never():
+        nonlocal packets
+        packets += 1
+        return False
+
+    assert speech_collect.has_own_clock(str(joined), lambda: never() and None)
+    for calls in (packets // 2, packets + 50):  # while its clock is read, while its sound is decoded
+        speech_collect.forget()
+        cancelled, asked = _stops_after(calls)
+        with pytest.raises(clip_export.ClipCancelled):
+            clip_export.export_clip(str(joined), str(tmp_path / "c.mp3"), 65.0, 68.0, cancel_check=cancelled)
+        assert asked[0] <= calls + 5 and speech_collect.decoding_of(str(joined)) is None
+        assert not (tmp_path / "scratch").exists() or not list((tmp_path / "scratch").iterdir())
+        assert not list(tmp_path.glob("c*.mp3"))

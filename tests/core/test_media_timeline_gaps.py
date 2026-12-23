@@ -5,6 +5,7 @@ from contextlib import ExitStack
 import os
 import subprocess
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
@@ -291,3 +292,60 @@ def test_a_range_in_the_second_part_of_a_joined_recording_is_found(tmp_path):
         assert tr._pcm_duration(tr._cut_time_range(source, total + 5, tmp_path, None), include_empty=True) == 0
     finally:
         media_audio.drop_decoded_copies()
+
+
+@needs_ffmpeg
+@pytest.mark.parametrize("step", ["range", "denoise", "demucs"])
+@pytest.mark.parametrize("during", ["clock", "decode"])
+@pytest.mark.parametrize("engine", ["faster_whisper", "whisper_cpp"])
+def test_a_cancelled_job_does_not_wait_for_the_decoded_copy(
+    tmp_path, monkeypatch, copies, endpoint_case, step, during, engine,
+):
+    """A joined recording is read through before a range is cut or noise is removed."""
+    from core import separator
+
+    source = _joined(tmp_path)
+    task = output_task(endpoint_case)
+    task.file_path = source
+    if step == "range":
+        task.clip_start, task.clip_end = 21.0, 25.0
+    tr.config.update({"denoise_enabled": step == "denoise", "denoise_level": "light",
+                      "demucs_enabled": step == "demucs", "transcribe_backend": engine})
+    monkeypatch.setattr(separator, "is_available", lambda: True)
+    monkeypatch.setattr(tr, "_slice_audio_from", _CUT)
+    install_model(monkeypatch, [])
+    ran = []
+
+    def recognise(*args, **_kwargs):
+        ran.append(args)
+        raise AssertionError("a cancelled job must not recognise anything")
+
+    monkeypatch.setattr(tr.MODEL, "transcribe", recognise)
+    monkeypatch.setattr(tr, "_whisper_runner", lambda *a, **k: tr.MODEL)
+    monkeypatch.setattr(tr, "_get_alt_backend", lambda *a, **k: SimpleNamespace(transcribe_to_segments=recognise))
+
+    target = "_read_packet_clock" if during == "clock" else "write_decoded"
+    real, checks = getattr(speech_collect, target), [0]
+
+    def watched(*args, **kwargs):
+        task.cancelled = True
+        args = list(args)
+        check = kwargs.pop("check", None) or args.pop(1)
+
+        def counted():
+            checks[0] += 1
+            check()
+        if during == "clock":
+            return real(args[0], counted, *args[1:])
+        return real(*args, check=counted, **kwargs)
+
+    monkeypatch.setattr(speech_collect, target, watched)
+    try:
+        tr.transcribe(task)
+    except media_audio.AudioPreparationCancelled:
+        pass  # the worker ends it as cancelled
+    assert checks[0] == 1 and not ran
+    assert speech_collect.decoding_of(source) is None and not speech_collect._clocks.get(source, (0, 0))[during == "clock"]
+    assert not media_audio._decoded_copies and not list(tmp_path.glob("scratch/*"))
+    assert media_audio.job_cancelled.get()() is False
+    assert not endpoint_case.writes

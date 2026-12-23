@@ -39,7 +39,6 @@ from bisect import bisect_left
 from contextlib import contextmanager
 from contextvars import ContextVar
 from dataclasses import dataclass
-from functools import lru_cache
 from itertools import accumulate
 from typing import Any, Callable, Iterator
 
@@ -148,6 +147,11 @@ _COUNTED_CLOCK = frozenset({"mp3", "aac", "ac3", "eac3"})
 _FRAME_BYTES_MAX = {"mp3": 1729, "ac3": 4096, "eac3": 4096}
 _READ_ERRORS_MAX = 100
 _decodings: dict[str, Decoding] = {}
+_clocks: dict[str, tuple[bool, bool]] = {}
+
+
+def _go_on() -> None:
+    """The check of a caller that cannot be cancelled."""
 
 
 def decoding_of(path: str) -> Decoding | None:
@@ -158,12 +162,16 @@ def decoding_of(path: str) -> Decoding | None:
 def forget() -> None:
     """The next job may find other files at the same paths."""
     _decodings.clear()
-    _packet_clock.cache_clear()
+    _clocks.clear()
 
 
-def has_own_clock(path: str) -> bool:
+def has_own_clock(
+    path: str, check: Callable[[], None] = _go_on, progress: Callable[[float], None] | None = None,
+) -> bool:
+    """See :class:`Decoding`. Reads the packets of a file that was not decoded yet: ``check``
+    runs at each one and may raise, ``progress`` hears how much is read (0 to 100)."""
     found = decoding_of(path)
-    return found.own_clock if found is not None else _packet_clock(path)[1]
+    return found.own_clock if found is not None else _packet_clock(path, check, progress)[1]
 
 
 def remember_own_clock(path: str) -> None:
@@ -171,14 +179,23 @@ def remember_own_clock(path: str) -> None:
     _decodings.setdefault(os.path.abspath(path), Decoding()).own_clock = True
 
 
-def has_gaps(path: str) -> bool:
+def has_gaps(path: str, check: Callable[[], None] = _go_on) -> bool:
     """Whether the timestamps of the audio jump. Reads the packets, decodes nothing."""
-    return _packet_clock(path)[0]
+    return _packet_clock(path, check)[0]
 
 
-@lru_cache(maxsize=8)
-def _packet_clock(path: str) -> tuple[bool, bool]:
+def _packet_clock(
+    path: str, check: Callable[[], None] = _go_on, progress: Callable[[float], None] | None = None,
+) -> tuple[bool, bool]:
     """``(has_gaps(), has_own_clock())`` of a file that was not decoded yet."""
+    if path not in _clocks:
+        _clocks[path] = _read_packet_clock(path, check, progress)  # nothing when the check raises
+    return _clocks[path]
+
+
+def _read_packet_clock(
+    path: str, check: Callable[[], None], progress: Callable[[float], None] | None,
+) -> tuple[bool, bool]:
     from faster_whisper import audio
 
     av: Any = getattr(audio, "av")
@@ -193,7 +210,10 @@ def _packet_clock(path: str) -> tuple[bool, bool]:
             # MP4 stores the distance to the next packet as the length of a packet.
             by_frame = frame > 0 and "mp4" in container.format.name
             end = None
-            for packet in _packets(av, container):
+            # The picture is read too, so that a long part without sound can be cancelled.
+            for packet in _packets(av, container, 0, _Picture(), check):
+                if progress is not None and packet.pos is not None and container.size > 0:
+                    progress(100 * packet.pos / container.size)
                 own = own or (longest is not None and packet.size > longest)
                 if packet.pts is None:
                     continue
@@ -214,11 +234,11 @@ def _packet_clock(path: str) -> tuple[bool, bool]:
 
 def write_decoded(
     path: str, target: str, *, ordinal: int = 0, limit: float = math.inf,
-    check: Callable[[], None] = lambda: None,
+    check: Callable[[], None] = _go_on,
 ) -> None:
     """A 16 kHz mono WAV of one track, on the timeline of :func:`decode_audio`.
 
-    ``check`` runs between the blocks and may raise; more than ``limit`` bytes raise OSError.
+    ``check`` runs at each packet and may raise; more than ``limit`` bytes raise OSError.
     """
     import wave
 
@@ -230,8 +250,7 @@ def write_decoded(
         out.setparams((1, 2, 16000, 0, "NONE", ""))
         result = Decoding()
         written = 0
-        for sound in _sound(av, container, 16000, result, ordinal):
-            check()
+        for sound in _sound(av, container, 16000, result, ordinal, check):
             written += 2 * (sound if isinstance(sound, int) else sound.samples)
             if written > limit:
                 raise OSError("Not enough free space for the selected audio track.")
@@ -275,13 +294,17 @@ class _Picture:
         return max(0.0, self.end_before - sound_end) + max(0.0, at - self.begin)
 
 
-def _packets(av: Any, container: Any, ordinal: int = 0, picture: _Picture | None = None) -> Iterator[Any]:
+def _packets(
+    av: Any, container: Any, ordinal: int = 0, picture: _Picture | None = None,
+    check: Callable[[], None] = _go_on,
+) -> Iterator[Any]:
     """Audio packets, read on after a damaged place in the container."""
     errors = 0
     streams = [container.streams.audio[ordinal], *(container.streams.video if picture is not None else ())]
     while True:
         try:
             for packet in container.demux(*streams):
+                check()
                 errors = 0
                 if picture is not None and packet.stream.type == "video":
                     picture.see(packet)
@@ -294,7 +317,10 @@ def _packets(av: Any, container: Any, ordinal: int = 0, picture: _Picture | None
                 return
 
 
-def _sound(av: Any, container: Any, rate: int, result: Decoding, ordinal: int = 0) -> Iterator[Any]:
+def _sound(
+    av: Any, container: Any, rate: int, result: Decoding, ordinal: int = 0,
+    check: Callable[[], None] = _go_on,
+) -> Iterator[Any]:
     """16-bit mono blocks on the media's timeline; an int is that many samples of silence."""
     resampler: Any = None
     fifo: Any = None
@@ -317,7 +343,7 @@ def _sound(av: Any, container: Any, rate: int, result: Decoding, ordinal: int = 
         if resampler is not None:
             yield from resampler.resample(None)
 
-    for packet in _packets(av, container, ordinal, picture):
+    for packet in _packets(av, container, ordinal, picture, check):
         try:
             frames = packet.decode()
         except av.error.MemoryError:

@@ -3331,14 +3331,38 @@ class TranscriptViewer(tk.Toplevel):
         source = self.media_path
         if not source or self._clip_cancel is not None:
             return
-        self._clip_cancel = threading.Event()
+        cancel = self._clip_cancel = threading.Event()
         formats: list[str] = []
-        self._run_file_job(  # ffprobe can wait for a slow drive
-            lambda: formats.extend(clip_export.formats_for(source)), "viewer-clip-probe",
-            lambda: self._choose_clip_file(source, start, end, formats or ["mp3"]))
+        percent = [0.0]
+
+        def probe() -> None:  # reads the whole of most videos
+            try:
+                formats.extend(clip_export.formats_for(
+                    source, cancel_check=lambda: cancel.is_set() or self._closing,
+                    progress_cb=lambda value: percent.__setitem__(0, value)))
+            except clip_export.ClipCancelled:
+                pass
+
+        self._show_clip_progress(cancel, percent)
+        self._run_file_job(probe, "viewer-clip-probe",
+                           lambda: self._choose_clip_file(source, start, end, formats or ["mp3"]))
+
+    def _show_clip_progress(self, cancel: threading.Event, percent: list[float]) -> None:
+        """Keep the row with the bar and the Cancel button up to date while *cancel* is in use."""
+        def show() -> None:
+            if not self._closing and self._clip_cancel is cancel:
+                self._clip_progress.configure(value=percent[0])
+                self.after(200, show)
+
+        self._clip_row.grid()
+        show()
 
     def _choose_clip_file(self, source: str, start: float, end: float, formats: list[str]) -> None:
         if self._closing:
+            return
+        self._clip_row.grid_remove()
+        if self._clip_cancel is not None and self._clip_cancel.is_set():
+            self._clip_cancel = None
             return
         chosen = tk.StringVar(self)
         times = f"{_fmt_hms(start)}-{_fmt_hms(end)}".replace(":", ".")
@@ -3366,13 +3390,7 @@ class TranscriptViewer(tk.Toplevel):
             except Exception as exc:  # noqa: BLE001 - shown to the user below
                 outcome.append(exc)
 
-        def show_progress() -> None:
-            if not self._closing and self._clip_cancel is cancel:
-                self._clip_progress.configure(value=percent[0])
-                self.after(200, show_progress)
-
-        self._clip_row.grid()
-        show_progress()
+        self._show_clip_progress(cancel, percent)
         self._run_file_job(work, "viewer-clip", lambda: self._clip_done(outcome[0]), path)
 
     def _cancel_clip(self) -> None:

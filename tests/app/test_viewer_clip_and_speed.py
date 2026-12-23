@@ -37,7 +37,7 @@ def viewer(tmp_path, monkeypatch):
     monkeypatch.setattr(tv, "notify", Mock())
     monkeypatch.setattr(tv, "show_error", Mock())
     monkeypatch.setattr(tv.tk, "StringVar", lambda *_a: SimpleNamespace(get=lambda: v.picked))
-    monkeypatch.setattr(clip_export, "formats_for", lambda _source: ("mp4", "mp3"))
+    monkeypatch.setattr(clip_export, "formats_for", lambda _source, **_kw: ("mp4", "mp3"))
     v.picked = "MP3"
     v.ask = Mock(side_effect=lambda **kw: str(tmp_path / kw["initialfile"]))
     monkeypatch.setattr(tv.filedialog, "asksaveasfilename", v.ask)
@@ -79,6 +79,23 @@ def test_cancel_reaches_the_running_job_and_says_nothing(viewer):
     viewer.export.side_effect = export
     viewer._save_clip(1.0, 2.0)
     assert not tv.notify.called and not tv.show_error.called and viewer._clip_cancel is None
+
+
+def test_cancel_works_while_the_recording_is_read_before_the_save_dialog(viewer, monkeypatch):
+    def formats(_source, *, cancel_check, progress_cb):
+        assert viewer._clip_row.grid.called
+        progress_cb(40)
+        viewer._show_clip_progress(viewer._clip_cancel, [40.0])
+        viewer._clip_progress.configure.assert_called_with(value=40.0)
+        assert not cancel_check()
+        viewer._cancel_clip()
+        assert cancel_check()
+        raise clip_export.ClipCancelled("cancelled")
+
+    monkeypatch.setattr(clip_export, "formats_for", formats)
+    viewer._save_clip(1.0, 2.0)
+    assert not viewer.ask.called and not viewer.export.called and not tv.show_error.called
+    assert viewer._clip_cancel is None and viewer._clip_row.grid_remove.called
 
 
 def test_a_failure_is_shown_and_the_next_clip_can_start(viewer):
