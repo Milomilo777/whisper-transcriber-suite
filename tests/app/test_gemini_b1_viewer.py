@@ -74,7 +74,7 @@ def test_latin_language_names_keep_their_old_file_names(tmp_path, dialogs):
     assert os.path.isfile(tmp_path / "talk.bilingual.brazilian-portuguese.srt")
 
 
-@pytest.mark.parametrize("lang", ["", "  ", "///", "..", "?*<>|"])
+@pytest.mark.parametrize("lang", ["", "  ", "///", "..", "?*<>|", "\u2764\ufe0f"])
 def test_a_name_without_any_letter_falls_back_to_translated(lang):
     assert tv._bilingual_lang_slug(lang) == "translated"
 
@@ -91,6 +91,7 @@ def test_the_slug_never_holds_a_path_or_reserved_character(lang):
     ("pt_BR", "pt-br"),
     ("Brazilian Portuguese", "brazilian-portuguese"),
     (_PERSIAN, _PERSIAN),
+    ("हिन्दी (India)", "हिन्दी-india"),
 ])
 def test_slug_keeps_the_old_names_for_latin_input(lang, slug):
     assert tv._bilingual_lang_slug(lang) == slug

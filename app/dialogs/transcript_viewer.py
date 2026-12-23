@@ -240,12 +240,15 @@ def open_result_subtitle(parent: tk.Misc, config: dict[str, Any], outputs: list[
 def _bilingual_lang_slug(lang: str) -> str:
     """File-name part for the target language typed in the AI panel.
 
-    Letters and digits of any script are kept (a Persian or Arabic name must not
-    collapse to the same slug as another language); every other run of
+    Letters (with their vowel signs) and digits of any script are kept (a Persian or Arabic
+    name must not collapse to the same slug as another language); every other run of
     characters, path separators and reserved characters included, becomes one
     hyphen. "translated" when nothing is left.
     """
-    return re.sub(r"[\W_]+", "-", lang).strip("-").lower() or "translated"
+    if not any(ch.isalnum() for ch in lang):
+        return "translated"
+    kept = "".join(ch if ch.isalnum() or unicodedata.category(ch).startswith("M") else "-" for ch in lang)
+    return re.sub("-+", "-", kept).strip("-").lower()
 
 
 def _viewer_path(json_path: str) -> str:
