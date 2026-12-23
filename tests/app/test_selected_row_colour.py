@@ -1,0 +1,56 @@
+"""The selected row of a list stands out on both themes (app/theme/theme_colours.py), and no heading
+asks for the family "TkDefaultFont", which Tk draws in Arial (app/theme/fonts.py)."""
+from __future__ import annotations
+
+import re
+import tkinter as tk
+from pathlib import Path
+from tkinter import ttk
+
+import pytest
+
+from app.theme import theme_colours, tokens
+
+APP = Path(__file__).resolve().parents[2] / "app"
+
+
+def _luminance(colour: str) -> float:
+    parts = [int(colour[i:i + 2], 16) / 255 for i in (1, 3, 5)]
+    r, g, b = [p / 12.92 if p <= 0.03928 else ((p + 0.055) / 1.055) ** 2.4 for p in parts]
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b
+
+
+def _contrast(a: str, b: str) -> float:
+    high, low = sorted((_luminance(a), _luminance(b)), reverse=True)
+    return (high + 0.05) / (low + 0.05)
+
+
+@pytest.mark.parametrize("theme", ["dark", "light"])
+def test_the_selected_row_differs_from_the_others(theme):
+    sv_ttk = pytest.importorskip("sv_ttk")
+    try:
+        root = tk.Tk()
+    except tk.TclError:
+        pytest.skip("no display")
+    try:
+        root.withdraw()
+        sv_ttk.set_theme(theme, root)
+        before = _contrast(str(ttk.Style(root).lookup("Treeview", "background", ["selected"])),
+                           str(ttk.Style(root).lookup("Treeview", "background")))
+        theme_colours.fix_selected_row(root, theme)
+        style = ttk.Style(root)
+        row, selected = (str(style.lookup("Treeview", "background", state)) for state in ([], ["selected"]))
+        assert selected == tokens.themed(tokens.ROW_SELECTED, theme)
+        assert _contrast(selected, row) > before
+        assert _contrast(str(style.lookup("Treeview", "foreground", ["selected"])), selected) >= 4.5
+        # A list with a row height of its own takes the colour over.
+        assert str(style.lookup("Rows48.Treeview", "background", ["selected"])) == selected
+    finally:
+        root.destroy()
+
+
+def test_no_widget_asks_for_the_default_font_as_a_family():
+    found = [f"{path.relative_to(APP)}:{number}" for path in APP.rglob("*.py") if path.name != "fonts.py"
+             for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1)
+             if re.search(r'font=\("TkDefaultFont"', line)]
+    assert found == []
