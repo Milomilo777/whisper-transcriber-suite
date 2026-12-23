@@ -846,7 +846,8 @@ looks complete to it, and it is not wired into any path.
 
 **Decision:** Option 4 in `core/collapse_rescue.py` (pure detection, piece grouping, acceptance and
 splice; unit and property tests) wired into `core.transcriber` after the segment loop of a whole-file
-faster-whisper run, before the transcript is saved. Bounded per file: at most 20 stretches and
+faster-whisper run, before the transcript is saved. Bounded per file: at most 20 stretches (60 since
+2.7.0, the longest gaps first) and
 30 % of the audio (at least 2 minutes). A stretch read again is logged ("Read 0:00-0:30 again in
 shorter pieces: 2 -> 47 words"); one whose second reading is refused keeps the old text and logs a
 WARN line naming the time to check by ear. Any failure keeps the transcript as it was. Words are

@@ -75,6 +75,14 @@ def test_unexamined_gaps_are_not_silently_treated_as_speechless():
     assert all("limit" in why for _a, _b, why in report.kept)
 
 
+def test_short_pauses_do_not_use_up_the_checks_before_a_long_gap():
+    original = [segment(20 + i * 21, 21 + i * 21, "normal words") for i in range(cr.MAX_SPANS + 2)]
+    end = original[-1]["end"]
+    result, report = cr.rescue(original, end + 29, lambda a, b: [(a, b)] if a == end else [], reading)
+    assert [(a, b) for a, b, *_ in report.rescued] == [(end, end + 29)]
+    assert [item["start"] for item in result] == sorted(item["start"] for item in result)
+
+
 def test_prioritized_selection_still_splices_in_original_time_order():
     before, collapsed, after = segment(0, 1, "original start"), segment(20, 50, "hm"), segment(50, 51, "original end")
 

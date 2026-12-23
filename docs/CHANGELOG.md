@@ -52,6 +52,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - Live lines now get your corrections list, like other transcripts.
 - Watched folder: a copy that pauses is no longer queued before it is complete (Windows).
 - Closing the app waits for Word, PDF and clip exports.
+- In long recordings with many pauses, more of the speech that Whisper skipped is read again.
 - A file exported from the transcript window is also updated by corrections made after the window was closed.
 - Installing over an older version removes the old version records of bundled packages, so they are not read by mistake.
 - Copied right-to-left text is exactly the transcript's.
