@@ -166,6 +166,28 @@ installs only if you opt into that specific feature.
     (https://huggingface.co/unsloth/Qwen3.5-2B-GGUF, Apache-2.0).
   - **Qwen2.5 1.5B Instruct**, Apache-2.0, © Alibaba Cloud
     (https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct-GGUF).
+- The **speech models for one language** that the app offers beside Whisper, downloaded from Hugging Face only when
+  the user picks one, never bundled (`core/language_models.py` pins them):
+  - **Nemotron ASR Persian** (fa), OpenMDW-1.1 (https://huggingface.co/mehdi-hf/nemotron-asr-streaming-farsi).
+  - **Belle Whisper Large v3 Turbo Chinese** (zh), Apache-2.0 (https://huggingface.co/BELLE-2/Belle-whisper-large-v3-turbo-zh).
+  - **Kotoba-Whisper v2.0** (ja), MIT (https://huggingface.co/kotoba-tech/kotoba-whisper-v2.0).
+  - **Whisper Large v3 Turbo German (primeline)** (de), Apache-2.0 (https://huggingface.co/primeline/whisper-large-v3-turbo-german).
+  - **Thonburian Whisper Large v3 Thai** (th), MIT (https://huggingface.co/nectec/Pathumma-whisper-th-large-v3).
+  - **KB-Whisper Large (National Library of Sweden)** (sv), Apache-2.0 (https://huggingface.co/KBLab/kb-whisper-large).
+  - **ivrit.ai Whisper Large v3 Turbo Hebrew** (he), Apache-2.0 (https://huggingface.co/ivrit-ai/whisper-large-v3-turbo-ct2).
+  - **Podlodka Whisper Turbo Russian** (ru), Apache-2.0 (https://huggingface.co/bond005/whisper-podlodka-turbo-ct2; original https://huggingface.co/bond005/whisper-podlodka-turbo).
+  - **Vaani Whisper Large v3 Hindi** (hi), Apache-2.0 (https://huggingface.co/itsskofficial/livewhisper-hi-vaani).
+  - **Whisper Large v3 Turkish (turkmedstt)** (tr), Apache-2.0 (https://huggingface.co/altintasutku/whisper-large-v3-turkish-ct2-int8; original https://huggingface.co/turkmedstt/whisper-large-v3-turkish-general).
+  - **BuzzASR Korean** (ko), MIT (https://huggingface.co/SiliconDioxide/faster-whisper-buzzasr-korean; original https://huggingface.co/BuzzASR/korean).
+  - **Tugstugi Whisper Medium Bengali** (bn), Apache-2.0 (https://huggingface.co/itsskofficial/livewhisper-bn-medium).
+  - **Whisper Medium Tamil (vasista22)** (ta), Apache-2.0 (https://huggingface.co/itsskofficial/livewhisper-ta-medium).
+  - **Whisper Medium Telugu (vasista22)** (te), Apache-2.0 (https://huggingface.co/itsskofficial/livewhisper-te-medium).
+  - **IndicWhisper Marathi (AI4Bharat)** (mr), MIT (https://huggingface.co/itsskofficial/livewhisper-mr-indicwhisper).
+  - **Whisper Medium Kannada (vasista22)** (kn), Apache-2.0 (https://huggingface.co/itsskofficial/livewhisper-kn-medium).
+  - **Whisper Large v3 Finnish (Finnish-NLP)** (fi), Apache-2.0 (https://huggingface.co/Finnish-NLP/whisper-large-finnish-v3-ct2; original https://huggingface.co/Finnish-NLP/whisper-large-finnish-v3).
+  - **NB-Whisper Large (National Library of Norway)** (no), Apache-2.0 (https://huggingface.co/Necklace/faster-nb-whisper-large).
+  - **Edda v0.2** (da), Apache-2.0 (https://huggingface.co/ChristianESP16/edda-v0.2-ct2).
+  - **KInIT Whisper Large v3** (sk), Apache-2.0 (https://huggingface.co/marianslugcut/whisper-large-v3-sk-ct2; original https://huggingface.co/kinit/whisper-large-v3-sk).
 - **NVIDIA Parakeet TDT 0.6B v3** (`nvidia/parakeet-tdt-0.6b-v3`, the default model of the optional
   NVIDIA ASR engine) — CC-BY-4.0, © NVIDIA Corporation
   (https://huggingface.co/nvidia/parakeet-tdt-0.6b-v3). Downloaded from Hugging Face only when that

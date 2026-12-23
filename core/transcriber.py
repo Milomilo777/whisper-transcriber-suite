@@ -30,7 +30,8 @@ from itertools import count
 from pathlib import Path
 from typing import Any, Callable, Iterator
 
-from .backends.faster_whisper_be import BatchedInferencePipeline, WhisperModel, segment_decode_end
+from .backends.faster_whisper_be import (
+    BatchedInferencePipeline, WhisperModel, segment_decode_end, window_seconds)
 
 from . import _checkpoint, distribution
 from ._errors import PublicationChanged as _PublicationChanged
@@ -4101,7 +4102,7 @@ def _build_transcribe_kwargs(task: "TranscriptionTask") -> dict[str, Any]:
         # the previous text as prompt across a language change, which turns a
         # stretch into the other language, so it stays off here.
         kwargs["multilingual"] = True
-        kwargs["chunk_length"] = 15
+        kwargs["chunk_length"] = min([15] + [window_seconds(code) or 15 for code in mixed_language_pair(task) or ()])
         kwargs["condition_on_previous_text"] = False
     elif forced_lang:
         kwargs["language"] = forced_lang
