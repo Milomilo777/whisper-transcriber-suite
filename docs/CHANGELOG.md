@@ -41,6 +41,9 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 ### Fixed
 
+- English translation is no longer offered while a model for one language is in use.
+- Live lines now get your corrections list, like other transcripts.
+- Watched folder: a copy that pauses is no longer queued before it is complete (Windows).
 - Steady speech in Hindi, Bengali, Tamil, Telugu, Georgian, Armenian, Thai, Greek, Hebrew, Urdu and other languages no longer loses the end of each 30 seconds: Whisper's text limit per window is now respected. Files in these languages take longer.
 - The website now refreshes its download count daily from the same release totals as the README badge.
 - A missing model no longer loses a requested transcription. After setup the app retries once, shows any missing transcript on the saved row and offers matching files before downloading again.
