@@ -2078,6 +2078,7 @@
     "Only the first link was used.": "Tika izmantota tikai pirmā saite.",
     "Restart web access to use the new engine.": "Lai izmantotu jauno dzinēju, restartējiet tīmekļa piekļuvi.",
     "The transcript is saved, but not listed in History.": "Transkripts ir saglabāts, bet vēsturē nav redzams.",
-    "The waiting files are not remembered after a restart.": "Pēc restartēšanas gaidošie faili netiks atcerēti."
+    "The waiting files are not remembered after a restart.": "Pēc restartēšanas gaidošie faili netiks atcerēti.",
+    "Double-click a sentence to correct it.": "Veiciet dubultklikšķi uz teikuma, lai to labotu."
   }
 }

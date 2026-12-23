@@ -2078,6 +2078,7 @@
     "Only the first link was used.": "Použil sa iba prvý odkaz.",
     "Restart web access to use the new engine.": "Ak chcete použiť nový engine, reštartujte webový prístup.",
     "The transcript is saved, but not listed in History.": "Prepis je uložený, ale v histórii nie je uvedený.",
-    "The waiting files are not remembered after a restart.": "Čakajúce súbory po reštartovaní aplikácie nezostanú v rade úloh."
+    "The waiting files are not remembered after a restart.": "Čakajúce súbory po reštartovaní aplikácie nezostanú v rade úloh.",
+    "Double-click a sentence to correct it.": "Vetu opravíte dvojitým kliknutím."
   }
 }

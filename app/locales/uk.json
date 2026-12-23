@@ -2078,6 +2078,7 @@
     "Only the first link was used.": "Використано лише перше посилання.",
     "Restart web access to use the new engine.": "Перезапустіть вебдоступ, щоб використовувати новий рушій.",
     "The transcript is saved, but not listed in History.": "Розшифровку збережено, але в історії її немає.",
-    "The waiting files are not remembered after a restart.": "Файли, що очікують, не збережуться в черзі після перезапуску."
+    "The waiting files are not remembered after a restart.": "Файли, що очікують, не збережуться в черзі після перезапуску.",
+    "Double-click a sentence to correct it.": "Двічі клацніть речення, щоб виправити його."
   }
 }

@@ -2029,6 +2029,7 @@
     "Only the first link was used.": "Yalnızca ilk bağlantı kullanıldı.",
     "Restart web access to use the new engine.": "Yeni motoru kullanmak için web erişimini yeniden başlatın.",
     "The transcript is saved, but not listed in History.": "Transkript kaydedildi ancak Geçmiş'te görünmüyor.",
-    "The waiting files are not remembered after a restart.": "Bekleyen dosyalar, uygulama yeniden başlatıldığında hatırlanmaz."
+    "The waiting files are not remembered after a restart.": "Bekleyen dosyalar, uygulama yeniden başlatıldığında hatırlanmaz.",
+    "Double-click a sentence to correct it.": "Düzeltmek için cümleye çift tıklayın."
   }
 }

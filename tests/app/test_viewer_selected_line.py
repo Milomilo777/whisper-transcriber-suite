@@ -4,6 +4,7 @@ from __future__ import annotations
 import json
 import time
 import tkinter as tk
+from types import SimpleNamespace
 
 import pytest
 
@@ -91,11 +92,12 @@ def test_a_double_click_in_the_reading_view_shows_the_line_in_the_list(viewer):
     viewer._toggle_reading()
     tag = f"paragraph_{len(viewer._reading_paragraphs) - 1}"
     assert viewer.tk.call(viewer._reading_text, "tag", "bind", tag, "<Double-Button-1>")
-    start = viewer._reading_paragraphs[-1].start
-    viewer._show_line_at(start)
+    assert viewer._reading_hint.winfo_manager() == "grid"
+    last = len(viewer.segments) - 1
+    viewer._show_line_at(last)
     assert viewer.tree.winfo_manager() == "grid" and not viewer._reading_enabled.get()
-    selected = viewer.tree.selection()
-    assert len(selected) == 1 and viewer.segments[int(selected[0])]["start"] == start
+    assert viewer._reading_hint.winfo_manager() == ""
+    assert viewer.tree.selection() == (str(last),)
     assert viewer.master.app_config.get("viewer_reading_view", True)  # the choice stays
 
 
@@ -275,3 +277,52 @@ def test_subtitles_exported_after_a_save_count_as_saved(viewer, monkeypatch):
         viewer.update()
         time.sleep(0.01)
     assert viewer._saved_exports[target] == viewer._synced_siblings[target]
+
+
+def _read(viewer):
+    viewer._reading_enabled.set(True)
+    viewer._toggle_reading()
+
+
+def test_a_double_click_finds_the_clicked_line_of_its_paragraph(viewer, monkeypatch):
+    cues = [{"start": i, "end": i + 1, "text": text} for i, text in enumerate(
+        ["First part,", "second part,", "third part."])]
+    viewer._apply_edit(cues, "edit")
+    _read(viewer)
+    assert [p.lines for p in viewer._reading_paragraphs] == [((0, 0), (12, 1), (25, 2))]
+    for column, line in ((0, 0), (11, 0), (12, 1), (24, 1), (25, 2), (34, 2)):
+        monkeypatch.setattr(viewer._reading_text, "get", lambda *_a, n=column: "First part, second part, third part."[:n])
+        assert viewer._line_under(SimpleNamespace(x=0, y=0), 0) == line
+
+
+def test_a_double_click_shows_a_line_the_search_or_the_star_hides(viewer):
+    viewer.search_var.set("nothing like this")
+    _read(viewer)
+    viewer._show_line_at(1)
+    assert viewer.search_var.get() == "" and viewer.tree.selection() == ("1",)
+    viewer._marked_only.set(True)
+    viewer._refilter()
+    _read(viewer)
+    viewer._show_line_at(1)
+    assert not viewer._marked_only.get() and viewer.tree.selection() == ("1",)
+
+
+def test_the_star_leaves_the_reading_view(viewer):
+    _read(viewer)
+    viewer._marked_only.set(True)
+    viewer._on_star()
+    assert not viewer._reading_enabled.get() and viewer.filtered_indices == []
+
+
+def test_only_the_rows_on_the_screen_are_measured(viewer, monkeypatch):
+    """Measuring every row of a long Persian recording took 6 s for each edit."""
+    monkeypatch.setattr(viewer._reading_enabled, "get", lambda: False)
+    cut = []
+    monkeypatch.setattr(viewer, "_row_for_cell", lambda text: cut.append(text) or text)
+    viewer._apply_edit([{"start": i, "end": i + 1, "text": f"سطر {i}"} for i in range(2000)], "edit")
+    viewer.update()
+    assert 0 < len(cut) <= 2 * tv._MOST_ROWS_SHOWN
+    del cut[:]
+    viewer.tree.see("1500")
+    viewer.update()
+    assert "سطر 1500" in cut and len(cut) <= 2 * tv._MOST_ROWS_SHOWN

@@ -2078,6 +2078,7 @@
     "Only the first link was used.": "Использована только первая ссылка.",
     "Restart web access to use the new engine.": "Перезапустите веб-доступ, чтобы использовать новый движок.",
     "The transcript is saved, but not listed in History.": "Расшифровка сохранена, но не отображается в истории.",
-    "The waiting files are not remembered after a restart.": "Ожидающие файлы не сохранятся в очереди после перезапуска."
+    "The waiting files are not remembered after a restart.": "Ожидающие файлы не сохранятся в очереди после перезапуска.",
+    "Double-click a sentence to correct it.": "Дважды щёлкните предложение, чтобы исправить его."
   }
 }

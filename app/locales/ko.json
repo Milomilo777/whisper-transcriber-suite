@@ -1980,6 +1980,7 @@
     "Only the first link was used.": "첫 번째 링크만 사용했습니다.",
     "Restart web access to use the new engine.": "새 엔진을 사용하려면 웹 접속을 다시 시작하세요.",
     "The transcript is saved, but not listed in History.": "전사본은 저장되었지만 기록에는 표시되지 않습니다.",
-    "The waiting files are not remembered after a restart.": "앱을 다시 시작하면 대기 중인 파일이 대기열에 남지 않습니다."
+    "The waiting files are not remembered after a restart.": "앱을 다시 시작하면 대기 중인 파일이 대기열에 남지 않습니다.",
+    "Double-click a sentence to correct it.": "문장을 두 번 클릭하면 수정할 수 있습니다."
   }
 }

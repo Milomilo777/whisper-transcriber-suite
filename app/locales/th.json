@@ -1980,6 +1980,7 @@
     "Only the first link was used.": "ใช้เฉพาะลิงก์แรกเท่านั้น",
     "Restart web access to use the new engine.": "โปรดเริ่มการเข้าถึงทางเว็บใหม่เพื่อใช้เอนจินใหม่",
     "The transcript is saved, but not listed in History.": "บันทึกข้อความถอดเสียงแล้ว แต่ไม่แสดงในประวัติ",
-    "The waiting files are not remembered after a restart.": "ไฟล์ที่รออยู่จะไม่ถูกจดจำหลังจากเริ่มแอปใหม่"
+    "The waiting files are not remembered after a restart.": "ไฟล์ที่รออยู่จะไม่ถูกจดจำหลังจากเริ่มแอปใหม่",
+    "Double-click a sentence to correct it.": "ดับเบิลคลิกที่ประโยคเพื่อแก้ไข"
   }
 }

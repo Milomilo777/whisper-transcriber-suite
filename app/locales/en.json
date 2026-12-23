@@ -397,6 +397,7 @@
    "Done: {name} ({n} output file)",
    "Done: {name} ({n} output files)"
   ],
+  "Double-click a sentence to correct it.": "Double-click a sentence to correct it.",
   "Download": "Download",
   "Download (and optionally transcribe) only this portion of the video instead of the whole thing. Leave both at 0:00:00 for the full length.": "Download (and optionally transcribe) only this portion of the video instead of the whole thing. Leave both at 0:00:00 for the full length.",
   "Download again": "Download again",

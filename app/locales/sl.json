@@ -2127,6 +2127,7 @@
     "Only the first link was used.": "Uporabljena je bila samo prva povezava.",
     "Restart web access to use the new engine.": "Za uporabo novega pogona znova zaženite spletni dostop.",
     "The transcript is saved, but not listed in History.": "Prepis je shranjen, vendar ni naveden v zgodovini.",
-    "The waiting files are not remembered after a restart.": "Čakajoče datoteke se po ponovnem zagonu ne bodo ohranile v čakalni vrsti."
+    "The waiting files are not remembered after a restart.": "Čakajoče datoteke se po ponovnem zagonu ne bodo ohranile v čakalni vrsti.",
+    "Double-click a sentence to correct it.": "Dvokliknite stavek, da ga popravite."
   }
 }

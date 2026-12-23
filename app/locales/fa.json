@@ -2029,6 +2029,7 @@
     "Only the first link was used.": "فقط از پیوند اول استفاده شد.",
     "Restart web access to use the new engine.": "برای استفاده از موتور جدید، دسترسی وب را دوباره راه‌اندازی کنید.",
     "The transcript is saved, but not listed in History.": "متن رونویسی ذخیره شده، اما در تاریخچه نیامده است.",
-    "The waiting files are not remembered after a restart.": "فایل‌های در انتظار پس از اجرای دوبارهٔ برنامه در صف نمی‌مانند."
+    "The waiting files are not remembered after a restart.": "فایل‌های در انتظار پس از اجرای دوبارهٔ برنامه در صف نمی‌مانند.",
+    "Double-click a sentence to correct it.": "برای اصلاح یک جمله، روی آن دوبار کلیک کنید."
   }
 }

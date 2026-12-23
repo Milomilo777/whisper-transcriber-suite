@@ -2029,6 +2029,7 @@
     "Only the first link was used.": "Използвана е само първата връзка.",
     "Restart web access to use the new engine.": "Рестартирайте уеб достъпа, за да използвате новия двигател.",
     "The transcript is saved, but not listed in History.": "Транскрипцията е запазена, но не е включена в историята.",
-    "The waiting files are not remembered after a restart.": "Чакащите файлове няма да се запомнят след рестартиране."
+    "The waiting files are not remembered after a restart.": "Чакащите файлове няма да се запомнят след рестартиране.",
+    "Double-click a sentence to correct it.": "Щракнете двукратно върху изречение, за да го поправите."
   }
 }

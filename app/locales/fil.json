@@ -2029,6 +2029,7 @@
     "Only the first link was used.": "Ang unang link lang ang ginamit.",
     "Restart web access to use the new engine.": "I-restart ang web access para magamit ang bagong engine.",
     "The transcript is saved, but not listed in History.": "Na-save ang transcript, pero wala ito sa History.",
-    "The waiting files are not remembered after a restart.": "Hindi maaalala ang mga naghihintay na file pagka-restart ng app."
+    "The waiting files are not remembered after a restart.": "Hindi maaalala ang mga naghihintay na file pagka-restart ng app.",
+    "Double-click a sentence to correct it.": "I-double-click ang isang pangungusap para itama ito."
   }
 }

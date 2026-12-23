@@ -2029,6 +2029,7 @@
     "Only the first link was used.": "Vain ensimmäistä linkkiä käytettiin.",
     "Restart web access to use the new engine.": "Ota uusi moottori käyttöön käynnistämällä verkkokäyttö uudelleen.",
     "The transcript is saved, but not listed in History.": "Litterointi on tallennettu, mutta se ei näy historiassa.",
-    "The waiting files are not remembered after a restart.": "Odottavia tiedostoja ei muisteta uudelleenkäynnistyksen jälkeen."
+    "The waiting files are not remembered after a restart.": "Odottavia tiedostoja ei muisteta uudelleenkäynnistyksen jälkeen.",
+    "Double-click a sentence to correct it.": "Korjaa lause kaksoisnapsauttamalla sitä."
   }
 }

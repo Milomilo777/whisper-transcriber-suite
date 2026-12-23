@@ -2078,6 +2078,7 @@
     "Only the first link was used.": "נעשה שימוש רק בקישור הראשון.",
     "Restart web access to use the new engine.": "הפעל מחדש את הגישה דרך הדפדפן כדי להשתמש במנוע החדש.",
     "The transcript is saved, but not listed in History.": "התמליל נשמר, אך אינו מופיע בהיסטוריה.",
-    "The waiting files are not remembered after a restart.": "הקבצים הממתינים לא יישמרו בתור לאחר הפעלה מחדש."
+    "The waiting files are not remembered after a restart.": "הקבצים הממתינים לא יישמרו בתור לאחר הפעלה מחדש.",
+    "Double-click a sentence to correct it.": "לחצו לחיצה כפולה על משפט כדי לתקן אותו."
   }
 }

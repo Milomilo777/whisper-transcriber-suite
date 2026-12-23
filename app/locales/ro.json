@@ -2078,6 +2078,7 @@
     "Only the first link was used.": "S-a folosit doar primul link.",
     "Restart web access to use the new engine.": "Reporniți accesul web pentru a folosi noul motor.",
     "The transcript is saved, but not listed in History.": "Transcrierea este salvată, dar nu apare în istoric.",
-    "The waiting files are not remembered after a restart.": "Fișierele în așteptare nu vor fi reținute după repornire."
+    "The waiting files are not remembered after a restart.": "Fișierele în așteptare nu vor fi reținute după repornire.",
+    "Double-click a sentence to correct it.": "Faceți dublu clic pe o propoziție pentru a o corecta."
   }
 }

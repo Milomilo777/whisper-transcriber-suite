@@ -536,6 +536,10 @@ def _cue_timeline(viewer: TranscriptViewer) -> list[tuple[float, int, float]]:
     return viewer._timeline
 
 
+#: More rows than any screen shows at once.
+_MOST_ROWS_SHOWN = 150
+
+
 def _show_all_lines(viewer: Any) -> None:
     """Switch off the filters that hide lines: the star first, then the search redraws the list."""
     marked_only = viewer.__dict__.get("_marked_only")
@@ -1058,6 +1062,7 @@ class TranscriptViewer(tk.Toplevel):
     _cell_width = 0  # of the text column when a right-to-left line was last cut to it
     _cells_timer: str | None = None
     _cell_font: tkfont.Font | None = None
+    _cut_rows: set[int] = set()  # the lines whose cell was cut since the list was filled; replaced, never changed here
 
     @property
     def _dirty(self) -> bool:
@@ -1291,7 +1296,7 @@ class TranscriptViewer(tk.Toplevel):
         self._next_flag_btn.pack(side="left", padx=(4, 0))
         self._marked_only = tk.BooleanVar(self, False)
         star = ttk.Checkbutton(searchbar, text=_STAR, variable=self._marked_only,
-                               command=self._refilter, style="Toggle.TButton")
+                               command=self._on_star, style="Toggle.TButton")
         star.pack(side="left", padx=(4, 0))
         star.bind("<space>", lambda _event: (star.invoke(), "break")[1])
         bind_tooltip(star, lazy("Show only the marked lines. The M key marks a line."))
@@ -1455,6 +1460,12 @@ class TranscriptViewer(tk.Toplevel):
         self._reading_text.configure(yscrollcommand=scroll.set)
         self._reading_text.bind("<Return>", self._seek_reading_caret)
         script_fonts.use_text_font(self._reading_text)
+        hint = self._reading_hint = ttk.Label(
+            parent, width=1, wraplength=px(400), foreground=tokens.themed(tokens.TEXT_MUTED),
+            text=_("Double-click a sentence to correct it."))
+        hint.bind("<Configure>", lambda event: hint.configure(wraplength=max(1, event.width - 6)))
+        hint.grid(row=2, column=0, columnspan=2, sticky="ew", pady=(4, 0))
+        hint.grid_remove()
         bar = ttk.Frame(parent)
         bar.grid(row=4, column=0, columnspan=2, sticky="ew", pady=(6, 0))
         ttk.Checkbutton(bar, text=_("Reading view"), variable=self._reading_enabled,
@@ -1498,11 +1509,17 @@ class TranscriptViewer(tk.Toplevel):
             self._show_cue_list()  # the matches are lines of the list
         self._refilter()
 
+    def _on_star(self) -> None:
+        if self._marked_only.get():
+            self._show_cue_list()
+        self._refilter()
+
     def _toggle_reading(self) -> None:
         reading = self._reading_enabled.get()
         self._next_flag_btn.state(["disabled" if reading or not self._flagged_indices else "!disabled"])
         if reading:
             self._flag_reason.grid_remove()
+            self._reading_hint.grid()
             self._line_text.grid_remove()
             self.tree.grid_remove()
             self._reading_text.grid(**rtl_layout.grid_kw(self.tree.master, row=0, column=0, sticky="nsew"))
@@ -1510,11 +1527,13 @@ class TranscriptViewer(tk.Toplevel):
             self._refresh_reading()
         else:
             self._reading_text.grid_remove()
+            self._reading_hint.grid_remove()
             self._flag_reason.grid()
             self._line_text.grid()
             self.tree.grid()
             self._reading_scroll.configure(command=self.tree.yview)
             self._reading_scroll.set(*self.tree.yview())
+            self._cut_visible_rows()
 
     def _show_cue_list(self) -> None:
         enabled = self.__dict__.get("_reading_enabled")
@@ -1538,21 +1557,28 @@ class TranscriptViewer(tk.Toplevel):
             tag = f"paragraph_{index}"
             self._insert_reading_text(widget, paragraph.display_text() + "\n\n", tag, paragraph.text)
             widget.tag_bind(tag, "<Button-1>", lambda _event, t=paragraph.start: self._seek_to(t))
-            widget.tag_bind(tag, "<Double-Button-1>", lambda _event, t=paragraph.start: self._show_line_at(t))
+            widget.tag_bind(tag, "<Double-Button-1>", lambda event, i=index: self._show_line_at(self._line_under(event, i)))
         widget.mark_set("insert", "1.0")
         widget.configure(state="disabled")
         widget.yview_moveto(fraction)
 
-    def _show_line_at(self, start: float) -> str:
-        """The list at the first line of a paragraph: only there can a line be corrected."""
+    def _line_under(self, event: "tk.Event[Any]", index: int) -> int:
+        """The line of the transcript under the pointer in paragraph *index* of the reading view."""
+        widget, paragraph = self._reading_text, self._reading_paragraphs[index]
+        before = plain(widget.get(f"paragraph_{index}.first", f"@{event.x},{event.y}"))
+        at = len(before) - (len(paragraph.display_text()) - len(paragraph.text))
+        return paragraph.lines[max(0, bisect_right([offset for offset, _line in paragraph.lines], at) - 1)][1]
+
+    def _show_line_at(self, idx: int) -> str:
+        """The list at one line: only there can it be corrected."""
         self._show_cue_list()
-        for idx in self.filtered_indices:
-            if _cue_seek_seconds(self.segments[idx]) == start and self.tree.exists(str(idx)):
-                self.tree.focus(str(idx))
-                self.tree.selection_set(str(idx))
-                self.tree.see(str(idx))
-                self.tree.focus_set()
-                break
+        if idx not in self.filtered_indices:
+            _show_all_lines(self)
+        if self.tree.exists(str(idx)):
+            self.tree.focus(str(idx))
+            self.tree.selection_set(str(idx))
+            self.tree.see(str(idx))
+            self.tree.focus_set()
         return "break"
 
     @staticmethod
@@ -3187,7 +3213,7 @@ class TranscriptViewer(tk.Toplevel):
                 "end",
                 iid=str(idx),
                 values=(f"{_STAR} " * marked + _fmt_hms(_seg_float(seg, "start")), speaker,
-                        self._row_for_cell(row_text)),
+                        row_text),
                 tags=tags,
             )
         if "_flag_reason" in self.__dict__:
@@ -3197,6 +3223,25 @@ class TranscriptViewer(tk.Toplevel):
         self._refresh_caption()
         self._refresh_quality()
         self._refresh_reading()
+        self._cut_rows = set()
+        self._cut_visible_rows()
+
+    def _cut_visible_rows(self) -> None:
+        """Cut the right-to-left rows on the screen to their column. Measuring one takes about
+        6 ms, so the other thousands of a long recording wait until they are scrolled to."""
+        if self._reading_enabled.get() or self._closing:
+            return
+        first, last = self.tree.yview()
+        count = len(self.filtered_indices)
+        begin = max(0, int(first * count) - 1)
+        for idx in self.filtered_indices[begin:min(math.ceil(last * count) + 1, begin + _MOST_ROWS_SHOWN)]:
+            if idx in self._cut_rows or idx >= len(self.segments):
+                continue
+            self._cut_rows.add(idx)
+            text = _cue_row_text(_seg_text(self.segments[idx]))
+            shown = self._row_for_cell(text)
+            if shown != text and self.tree.exists(str(idx)):
+                self.tree.set(str(idx), "text", shown)
 
     def _row_for_cell(self, row_text: str) -> str:
         """*row_text* for its cell. Tk cuts a cell off at its right end, which is where a
@@ -3223,11 +3268,8 @@ class TranscriptViewer(tk.Toplevel):
         if self._closing or int(self.tree.column("text", "width")) == self._cell_width:
             return
         self._cell_font = None
-        for item in self.tree.get_children():
-            text = _cue_row_text(_seg_text(self.segments[int(item)]))
-            shown = self._row_for_cell(text)
-            if shown != text:
-                self.tree.set(item, "text", shown)
+        self._cut_rows = set()
+        self._cut_visible_rows()
 
     def _refilter(self) -> None:
         self._populate_listbox()
@@ -3274,6 +3316,7 @@ class TranscriptViewer(tk.Toplevel):
         if self._reading_enabled.get():
             return  # The hidden tree and the reading text share one scrollbar.
         self._reading_scroll.set(float(first), float(last))
+        self._cut_visible_rows()
         # Wheel or playback scrolling can move a different cue under a stationary pointer.
         if self._hover_y is not None:
             self._show_flag_reason(self.tree.identify_row(self._hover_y))

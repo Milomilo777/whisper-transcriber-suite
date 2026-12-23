@@ -2029,6 +2029,7 @@
     "Only the first link was used.": "Endast den första länken användes.",
     "Restart web access to use the new engine.": "Starta om webbåtkomst för att använda den nya motorn.",
     "The transcript is saved, but not listed in History.": "Transkriptionen är sparad men visas inte i historiken.",
-    "The waiting files are not remembered after a restart.": "De väntande filerna finns inte kvar i kön efter en omstart."
+    "The waiting files are not remembered after a restart.": "De väntande filerna finns inte kvar i kön efter en omstart.",
+    "Double-click a sentence to correct it.": "Dubbelklicka på en mening för att rätta den."
   }
 }

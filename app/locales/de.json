@@ -2029,6 +2029,7 @@
     "Only the first link was used.": "Nur der erste Link wurde verwendet.",
     "Restart web access to use the new engine.": "Starten Sie den Webzugriff neu, um die neue Engine zu verwenden.",
     "The transcript is saved, but not listed in History.": "Das Transkript ist gespeichert, wird aber nicht im Verlauf angezeigt.",
-    "The waiting files are not remembered after a restart.": "Die wartenden Dateien bleiben nach einem Neustart nicht in der Warteschlange."
+    "The waiting files are not remembered after a restart.": "Die wartenden Dateien bleiben nach einem Neustart nicht in der Warteschlange.",
+    "Double-click a sentence to correct it.": "Doppelklicken Sie auf einen Satz, um ihn zu korrigieren."
   }
 }

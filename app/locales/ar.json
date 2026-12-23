@@ -2225,6 +2225,7 @@
     "Only the first link was used.": "استُخدم الرابط الأول فقط.",
     "Restart web access to use the new engine.": "أعد تشغيل الوصول عبر الويب لاستخدام المحرك الجديد.",
     "The transcript is saved, but not listed in History.": "حُفظ النص المُفرَّغ، لكنه لا يظهر في السجل.",
-    "The waiting files are not remembered after a restart.": "لن تبقى الملفات المنتظرة في قائمة الانتظار بعد إعادة تشغيل التطبيق."
+    "The waiting files are not remembered after a restart.": "لن تبقى الملفات المنتظرة في قائمة الانتظار بعد إعادة تشغيل التطبيق.",
+    "Double-click a sentence to correct it.": "انقر نقرًا مزدوجًا على جملة لتصحيحها."
   }
 }

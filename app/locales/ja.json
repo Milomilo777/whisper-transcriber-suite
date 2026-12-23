@@ -1980,6 +1980,7 @@
     "Only the first link was used.": "最初のリンクだけを使用しました。",
     "Restart web access to use the new engine.": "新しいエンジンを使用するには、Web アクセスを再起動してください。",
     "The transcript is saved, but not listed in History.": "文字起こしは保存されましたが、履歴には表示されません。",
-    "The waiting files are not remembered after a restart.": "待機中のファイルは、アプリを再起動するとキューに残りません。"
+    "The waiting files are not remembered after a restart.": "待機中のファイルは、アプリを再起動するとキューに残りません。",
+    "Double-click a sentence to correct it.": "文をダブルクリックすると修正できます。"
   }
 }

@@ -43,6 +43,18 @@ def test_the_newest_transcript_that_still_exists_opens(person) -> None:
     assert person.in_box == []
 
 
+def test_a_file_another_recording_wrote_since_is_not_opened(person, tmp_path) -> None:
+    """One output folder, two recordings called talk: the words and the sound would not belong together."""
+    person.run("talk.json")
+    other = tmp_path / "other" / "talk.mp4"
+    other.parent.mkdir()
+    db = person.app.history
+    db.finish_transcription(db.insert_transcription(str(other)), "finished", output_paths=[str(tmp_path / "talk.json")])
+    person.open()
+    person.app.open_transcript_viewer_for.assert_not_called()
+    assert person.in_box == [str(person.media)]
+
+
 def test_a_transcript_outlives_its_recording(person) -> None:
     saved = person.run("talk.json")
     person.media.unlink()

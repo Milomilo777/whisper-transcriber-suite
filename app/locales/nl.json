@@ -2029,6 +2029,7 @@
     "Only the first link was used.": "Alleen de eerste link is gebruikt.",
     "Restart web access to use the new engine.": "Start webtoegang opnieuw om de nieuwe engine te gebruiken.",
     "The transcript is saved, but not listed in History.": "De transcriptie is opgeslagen, maar staat niet in de geschiedenis.",
-    "The waiting files are not remembered after a restart.": "De wachtende bestanden worden na opnieuw starten niet onthouden."
+    "The waiting files are not remembered after a restart.": "De wachtende bestanden worden na opnieuw starten niet onthouden.",
+    "Double-click a sentence to correct it.": "Dubbelklik op een zin om deze te corrigeren."
   }
 }

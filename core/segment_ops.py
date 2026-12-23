@@ -7,7 +7,7 @@ import math
 import string
 import unicodedata
 from collections.abc import Callable, Iterable
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 from core.subtitle_qc import has_visible_text
 from core.writers.base import coerce_seconds, normalize_text, unwrapped_text, words_match_text
@@ -555,6 +555,8 @@ class ReadingParagraph:
     start: float
     speaker: str
     text: str
+    #: (where it begins in ``text``, its number) of each cue in the paragraph.
+    lines: tuple[tuple[int, int], ...] = field(default=(), compare=False)
 
     def display_text(self) -> str:
         return f"{self.speaker}: {self.text}" if self.speaker else self.text
@@ -627,7 +629,8 @@ def reading_paragraphs(segments: list[dict]) -> list[ReadingParagraph]:
     start = last_end = 0.0
     sentences = 0
     space_after = False
-    for cue in segments:
+    lines: list[tuple[int, int]] = []
+    for number, cue in enumerate(segments):
         cue_start = coerce_seconds(cue.get("start"))
         cue_end = max(cue_start, coerce_seconds(cue.get("end"), cue_start))
         cue_speaker = normalize_text(cue.get("speaker"))
@@ -641,15 +644,17 @@ def reading_paragraphs(segments: list[dict]) -> list[ReadingParagraph]:
             combined = text + sep + chunk
             if text and (cue_speaker != speaker or cue_start - last_end > 2.0
                          or sentences >= 4 or len(combined) > _PARAGRAPH_LIMIT):
-                paragraphs.append(ReadingParagraph(start, speaker, text))
-                text, sentences = "", 0
+                paragraphs.append(ReadingParagraph(start, speaker, text, tuple(lines)))
+                text, sentences, lines = "", 0, []
             if not text:
                 start, speaker, last_end = cue_start, cue_speaker, cue_end
+            if not lines or lines[-1][1] != number:
+                lines.append((len(text + sep) if text else 0, number))
             text = combined if text else chunk
             last_end = max(last_end, cue_end)
             sentences += sum(char in _SENTENCE_ENDS for char in chunk)
     if text:
-        paragraphs.append(ReadingParagraph(start, speaker, text))
+        paragraphs.append(ReadingParagraph(start, speaker, text, tuple(lines)))
     return paragraphs
 
 

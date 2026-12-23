@@ -2029,6 +2029,7 @@
     "Only the first link was used.": "केवल पहले लिंक का उपयोग किया गया।",
     "Restart web access to use the new engine.": "नए इंजन का उपयोग करने के लिए वेब एक्सेस फिर से शुरू करें।",
     "The transcript is saved, but not listed in History.": "ट्रांसक्रिप्ट सहेजा गया है, लेकिन इतिहास में नहीं दिखेगा।",
-    "The waiting files are not remembered after a restart.": "ऐप फिर से शुरू करने पर प्रतीक्षा कर रही फ़ाइलें याद नहीं रहेंगी।"
+    "The waiting files are not remembered after a restart.": "ऐप फिर से शुरू करने पर प्रतीक्षा कर रही फ़ाइलें याद नहीं रहेंगी।",
+    "Double-click a sentence to correct it.": "किसी वाक्य को सुधारने के लिए उस पर डबल-क्लिक करें।"
   }
 }

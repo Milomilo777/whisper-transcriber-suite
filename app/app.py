@@ -128,6 +128,7 @@ from core.hub import voice_clone_tab_enabled
 from core.logging_setup import active_log_file, get_ui_logger, open_log_folder, setup_logging
 from core.paths import bin_dir as _resource_bin_dir
 from core.paths import bundled_binary as _bundled_binary
+from core.paths import path_key as _path_key
 from core.paths import same_file as _same_file
 from core.watcher import FolderWatcher, is_media_file
 
@@ -2763,6 +2764,10 @@ class App(tk.Tk):
         for run in runs:
             json_path = pick_transcript_json(run["output_paths"], path, must_exist=True)
             if json_path is not None:
+                # A shared output folder: another recording of the same name may have written this file since.
+                owner = history.media_for_transcript(json_path) if history is not None else None
+                if owner and _path_key(owner) != _path_key(path):
+                    continue
                 language = "en" if run["task"] == "translate" else run["language"] or None
                 self.open_transcript_viewer_for(
                     path, json_path, language, allow_guess=False, output_paths=run["output_paths"])

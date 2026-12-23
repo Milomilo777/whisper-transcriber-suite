@@ -18,7 +18,7 @@ def _viewer(text):
     viewer.tree.cget.return_value = ("#all",)
     viewer.tree.get_children.return_value = ()
     viewer._tags_for = lambda index: ()
-    viewer._row_for_cell = str  # the stand-in list has no column to measure
+    viewer._cut_visible_rows = Mock()  # the stand-in list has no column to measure
     viewer._refresh_caption = viewer._refresh_quality = viewer._refresh_reading = Mock()
     return viewer
 
