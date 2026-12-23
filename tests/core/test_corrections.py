@@ -27,7 +27,7 @@ def cue(text: str, **extra) -> dict:
 
 @pytest.mark.parametrize("rules, before, after", [
     # Whole words, in every place a word can stand.
-    ("Ann = Anne", "Ann, Anna and Hann. (Ann) Ann's Ann-Marie", "Anne, Anna and Hann. (Anne) Anne's Anne-Marie"),
+    ("Ann = Anne", "Ann, Anna and Hann. (Ann) Ann's Ann-Marie", "Anne, Anna and Hann. (Anne) Anne's Ann-Marie"),
     ("jon = John", "Jon jon JON", "Jon John JON"),
     ("New York = Boston", "New York, New Yorker", "Boston, New Yorker"),
     ("Don = Dawn", "Don said don't. Don't! Don’t. Don'ts", "Dawn said don't. Don't! Don’t. Dawn'ts"),
@@ -210,3 +210,25 @@ def test_remember_keeps_the_rules_of_another_window(monkeypatch, tmp_path):
     saved = json.loads((tmp_path / "config.json").read_text("utf-8"))
     assert saved["corrections"].endswith("jon = John\nx = y") and saved["hotwords"] == "z"
     assert corrections.remember(live, ["Jon"], "") == []
+
+
+@pytest.mark.parametrize("rules, before, after", [
+    # A hyphen between letters is part of the word...
+    ("co = company", "co co-op micro-co (co) co- -co", "company co-op micro-co (company) company- -company"),
+    ("op = opus", "co-op op", "co-op opus"),
+    ("co = company", "co\u2010op co\u2011op", "co\u2010op co\u2011op"),
+    ("کار = شغل", "کار کم-کار", "شغل کم-کار"),
+    # ... between numbers or as a dash it is not, and a rule with a hyphen says it itself.
+    ("5 = five", "5-6", "five-6"),
+    ("covid = Covid", "covid-19", "Covid-19"),
+    ("Ann = Anne", "Ann - Marie, Ann--Marie", "Anne - Marie, Anne--Marie"),
+    ("co-op = coop", "co-op co-op-shop micro-co-op", "coop coop-shop micro-coop"),
+    ("Ann-Marie = Annemarie", "Ann-Marie Ann", "Annemarie Ann"),
+])
+def test_a_hyphenated_word_is_one_word(rules, before, after):
+    assert fix(rules, before) == after
+
+
+def test_part_of_a_hyphenated_word_is_no_whole_spelling():
+    assert corrections.whole_spelling("a co-op", 2, 4) is None
+    assert corrections.whole_spelling("a co-op", 2, 7) == "co-op"
