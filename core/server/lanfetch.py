@@ -38,6 +38,7 @@ from core.server.jobs import (
     DownloadLimits,
     _MAX_UPLOAD_EXT,
     _WIN_RESERVED_NAMES,
+    _cut_name,
     _is_name_mark,
     strip_url_secrets,
 )
@@ -227,8 +228,9 @@ def _file_name(url: str, content_type: str) -> str:
         stem, ext = name, ""
     if not ext:
         ext = _extension_for(content_type)
-    name_bytes = stem[:_MAX_NAME_CHARS - len(ext)].encode("utf-8")
-    short_stem = name_bytes[:_MAX_NAME_BYTES - len(ext.encode("utf-8"))].decode("utf-8", "ignore")
+    room = _MAX_NAME_BYTES - len(ext.encode("utf-8"))
+    fits = len(stem.encode("utf-8")[:room].decode("utf-8", "ignore"))
+    short_stem = _cut_name(stem, min(fits, _MAX_NAME_CHARS - len(ext)))
     if short_stem != stem:
         stem = short_stem.rstrip(" .")
     name = (stem or "download") + ext
