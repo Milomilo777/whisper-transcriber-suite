@@ -23,6 +23,7 @@ from typing import Any, Callable
 
 from .. import offline
 from ..keep_awake import keep_awake
+from ..native_path import native_path
 from .._gc_import_guard import gc_disabled_import
 from .._liveness_tick import liveness_tick
 from ..config import load_config, user_cache_dir
@@ -211,6 +212,21 @@ def _decode_audio(path: str) -> Any:
     return np.asarray(decode_audio(path))
 
 
+def _open_model(model_class: Any, path: Path) -> Any:
+    """Load *path*. whisper.cpp cannot open a folder with an emoji in its name
+    and pywhispercpp does not notice: transcribing then ends the process."""
+    usable = native_path(path, "whisper.cpp", lambda name: all(ch <= "\uffff" for ch in name))
+    if usable == path:
+        return model_class(str(path), print_progress=False)
+
+    class ShortName(model_class):
+        def _init_model(self) -> None:
+            self.model_path = str(usable)  # the constructor resolved it back to the long name
+            super()._init_model()
+
+    return ShortName(str(path), print_progress=False)
+
+
 # How long a line may stay on screen when its own end is unusable.
 _REPAIRED_LINE_SECONDS = 1.0
 
@@ -300,7 +316,7 @@ class WhisperCppBackend(Backend):
         try:
             # pywhispercpp resolves named models via download itself,
             # but we pass an absolute path so we control the cache.
-            self._model = Model(str(model_path), print_progress=False)
+            self._model = _open_model(Model, model_path)
         except Exception as e:  # noqa: BLE001
             self._error = f"whisper.cpp load failed: {e}"
             if status_cb:
