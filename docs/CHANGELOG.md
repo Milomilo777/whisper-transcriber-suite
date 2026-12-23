@@ -99,6 +99,16 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - The web page shows Persian, Arabic and Hebrew transcripts right to left.
 - The Windows source launcher no longer closes without starting the app after it updates itself.
 - On Linux, opening a folder no longer freezes the window while the file manager stays open.
+- Kokoro voices and whisper.cpp models work when the Windows user name or folder has letters of another script or an emoji. Before, the app could close.
+- Files opened from the Explorer menu are transcribed one after the other.
+- A watched folder on a USB stick or network drive is watched again when it comes back, and recordings added meanwhile are queued.
+- A file can be translated while its transcription is waiting, and running it again keeps the two linked.
+- An audio-only download works for direct links to video files.
+- Web access accepts a password in any script, and its page no longer locks you out while you type. A slow or silent computer on the network can no longer keep others out.
+- A settings file saved as UTF-16 is read. Number fields accept Persian and Arabic digits, and a value that cannot be read is no longer replaced silently.
+- tiny-ava reads "$5M", "3x", "10 am" and "21st" as words.
+- Precision touchpads and high-resolution mice scroll evenly.
+- On macOS, a failed reinstall of an optional package keeps the working one.
 - Fixed a rare crash when window objects were cleaned up on a background thread.
 
 ## [2.6.0] - 2026-12-16

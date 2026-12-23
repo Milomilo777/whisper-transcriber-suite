@@ -183,6 +183,7 @@
         "core.model_download",
         "core.model_manager",
         "core.monitors",
+        "core.native_path",
         "core.offline",
         "core.opener",
         "core.optional_deps",
