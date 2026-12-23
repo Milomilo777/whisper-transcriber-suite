@@ -508,7 +508,7 @@ def _set_aside_silent_files(app: App, tasks: list[TranscriptionTask]) -> list[Tr
             failure_reason(task.file_path, f"{name} has no audio track, so there is nothing to transcribe."))
         app.queue.append(task)
         app.log(for_person(translate(task.error_reason), detail=task.error_reason, problem=True))
-    app.nb.select(app.t2)
+    App._show_queued_job(app)
     app.refresh()
     iids = _iids_for_tasks(_inst_attr(app, "row_map") or {}, failed)
     if iids:
@@ -2681,6 +2681,7 @@ class App(tk.Tk):
         if json_path and os.path.isfile(json_path):
             _open_transcript_viewer(
                 self, json_path, language=language, media_path=file_path, playback_path=playback_path,
+        App._end_first_file_result(self)
                 output_paths=output_paths,
             )
             return
@@ -7828,6 +7829,7 @@ class App(tk.Tk):
         # worker emits "done", which finish_task() routes to release (and
         # retire, if temporary) the worker — so a partial run is no longer
         # lost the way a hard kill+restart lost it. The liveness watchdog
+        self._just_cancelled = (t, [q for q in _inst_attr(self, "queue") or [] if q.status in ("waiting", "running")])
         # still reaps a worker that wedges instead of honouring the cancel.
         cancelled = _("{name}: cancelled at {percent}%",
                       name=os.path.basename(t.file_path), percent=int(getattr(t, "progress", 0) or 0))
@@ -8787,12 +8789,19 @@ class App(tk.Tk):
         nothing is selected, or only ended rows (a finished row left selected kept Pause and
         Cancel grey for the next job: screenshot review, 2026-10-21), and exactly one job
         runs, once per job: a waiting/running/paused row the user picked, or a selection the
-        user cleared, is left alone.
+        user cleared, is left alone. So is a row the person has just cancelled, while only
+        jobs that waited at that moment follow it: with the next one selected a second,
+        impatient click on Cancel ended the wrong file, and Resume was out of reach.
         """
         picked = _select_the_running_task(self.tree, self.row_map, self.queue,
                                           getattr(self, "_auto_selected_task", None))
         if picked is not None:
             self._auto_selected_task = picked
+            return
+        cancelled, waited = self.__dict__.get("_just_cancelled") or (None, [])
+        if (cancelled is not None and cancelled.status == "cancelled"
+                and any(t is cancelled for t in self._selected_tasks())
+                and all(any(t is w for w in waited) for t in self.queue if t.status == "running")):
             return
         # A job that failed says why only while its row is selected: once nothing runs, select
         # the newest failed one, once, unless the user picked another job.
@@ -9097,6 +9106,7 @@ class App(tk.Tk):
                     size = _fmt_bytes(os.path.getsize(path))
                     # Open sits right after its file (it was at the far right edge, ~1700 px
                     # away), and a long name is cut in the middle so the button and the
+                    App._end_first_file_result(self)
                     # extension stay in sight (screenshot reviews, 2026-10-21).
                     ttk.Label(
                         row, text=ltr_base(f"• {elide_middle(os.path.basename(path), 64)}  ({size})")
@@ -9692,8 +9702,9 @@ class App(tk.Tk):
             self._first_file_result_task = None
             return
         bar = self._ensure_first_file_bar()
-        if App._on_transcribe_tab(self):
-            # The Transcribe tab says the same with its own drop area and result card.
+        queue_tab = _inst_attr(self, "t2")
+        if App._on_transcribe_tab(self) or (queue_tab is not None and str(self.nb.select()) == str(queue_tab)):
+            # Both say the same themselves: the drop area and the result card, the empty Queue and its rows.
             bar.hide()
         elif self._first_file_result_task is None:
             bar.show_pick(_("Choose an audio or video file."), before=self.nb)
@@ -9797,6 +9808,12 @@ class App(tk.Tk):
         from core._threads import safe_thread
         safe_thread(_work, name="yt-dlp-versions")
 
+    def _end_first_file_result(self) -> None:
+        """Take "Your first transcript is ready" away: the person knows where transcripts are."""
+        if _inst_attr(self, "_first_file_result_task") is not None:
+            self._first_file_result_task = None
+            App._hide_first_file_bar(self)
+
     def _ensure_yt_dlp_bar(self) -> Any:
         bar = self._yt_dlp_bar
         if bar is None:
@@ -9804,6 +9821,7 @@ class App(tk.Tk):
             bar = DownloaderUpdateBar(
                 self, on_update=self._yt_dlp_update_now, on_dismiss=self._yt_dlp_bar_dismiss,
             )
+        App._end_first_file_result(self)  # a second job is done: "your first transcript" is old news
             rtl_layout.mirror_tree(bar)
             self._yt_dlp_bar = bar
         return bar

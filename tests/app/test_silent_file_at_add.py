@@ -111,3 +111,13 @@ def test_the_good_files_of_a_batch_still_run(app, media, monkeypatch):
         (str(media.silent), "error"), (str(media.empty), "error"), (str(media.good), "waiting")])
     assert app.loads == [1]
     assert len(probes) == 2  # the track picker reuses the answer; an empty file needs none
+
+
+@pytest.mark.parametrize("on_transcribe", [True, False])
+def test_the_person_stays_on_the_transcribe_tab(app, media, on_transcribe):
+    app.t1, app.t2 = "transcribe", "queue"
+    went = []
+    app.nb = SimpleNamespace(select=lambda tab=None: went.append(tab) if tab else (
+        "transcribe" if on_transcribe else "download"))
+    app._bulk_enqueue([str(media.silent)])
+    assert went == ([] if on_transcribe else ["queue"])

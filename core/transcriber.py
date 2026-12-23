@@ -1882,7 +1882,7 @@ def _choose_default_track(task: TranscriptionTask, log_cb: Callable[[str], None]
             task.audio_track = media_audio.track_to_decode(task.file_path)
         except (OSError, ValueError, subprocess.SubprocessError) as error:
             logger.warning("Could not read the audio tracks: %s", type(error).__name__)
-            log("WARN: could not read the audio tracks of this file; using the first one.", log_cb)
+            log("Note: could not read the audio tracks of this file; using the first one.", log_cb)
 
 
 def _audio_input(task: TranscriptionTask) -> str:
