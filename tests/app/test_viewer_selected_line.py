@@ -339,7 +339,8 @@ def test_the_star_waits_for_a_marked_line(viewer):
 def test_only_the_rows_on_the_screen_are_measured(viewer, monkeypatch):
     """Measuring every row of a long Persian recording took 6 s for each edit."""
     viewer._show_cue_list()
-    viewer.deiconify()  # Tk 8.6 tells no scrolling of a list that is not on the screen
+    viewer.master.deiconify()  # the viewer is hidden with its owner, and Tk 8.6 tells no
+    viewer.deiconify()  # scrolling of a list that is not on the screen
     viewer.update()
     cut = []
     monkeypatch.setattr(viewer, "_row_for_cell", lambda text: cut.append(text) or text)
