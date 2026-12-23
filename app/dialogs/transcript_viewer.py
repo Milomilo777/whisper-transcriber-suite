@@ -1623,7 +1623,7 @@ class TranscriptViewer(tk.Toplevel):
         widget.configure(state="disabled")
 
     def _seek_reading_caret(self, _event: tk.Event) -> str:
-        for tag in self._reading_text.tag_names("insert"):
+        for tag in self._reading_text.tag_names(self._reading_text.caret):
             if tag.startswith("paragraph_"):
                 self._seek_to(self._reading_paragraphs[int(tag.split("_", 1)[1])].start)
                 break
@@ -5132,8 +5132,7 @@ class EditCueDialog(simpledialog.Dialog):
         self.text.insert("1.0", self.initial_text)
         self.text.edit_reset()
         for key, operation in (("z", self.text.edit_undo), ("y", self.text.edit_redo)):
-            for sequence in shortcuts.bind_sequences(key):
-                self.text.bind(sequence, lambda _event, op=operation: self._draft_history(op))
+            shortcuts.bind_shortcut(self.text, key, lambda op=operation: self._draft_history(op))
         self.view = EditView(self.text)
         self.viewer._cue_drafts.add(self)
         return self.text

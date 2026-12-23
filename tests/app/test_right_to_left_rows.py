@@ -6,11 +6,14 @@ import random
 import sys
 import tkinter as tk
 from tkinter import font as tkfont
+from types import SimpleNamespace
 
 import pytest
 
+from app.app import App
 from app.dialogs import transcript_viewer as tv
 from app.i18n import RTL_PLATFORMS, embed_rtl, plain
+from app.theme import script_fonts
 from app.widgets import reading_text as rt
 
 pytestmark = pytest.mark.skipif(sys.platform not in RTL_PLATFORMS, reason="Tk orders no right-to-left text here")
@@ -35,6 +38,28 @@ def root():
     window._cue_drafts = set()  # type: ignore[attr-defined]
     yield window
     window.destroy()
+
+
+OTHER_LAYOUT = {"F9": 65, "F5": 67, "F6": 88, "F7": 86}  # select all, copy, cut, paste
+
+
+@pytest.fixture
+def menus(root, monkeypatch):
+    """The menu and the Ctrl keys every text field of the program gets. Ctrl+F9, F5, F6 and F7 stand for
+    Ctrl+A, C, X and V typed on a keyboard with no Latin letters."""
+    root._clipboard_action = lambda keysym, _code: App._clipboard_action("", OTHER_LAYOUT.get(keysym, 0))
+    monkeypatch.setattr(sys, "platform", "win32") if sys.platform == "darwin" else None
+    App._install_clipboard_keys(root)
+    App._install_text_context_menu(root)
+    opened: list[tuple[tk.Menu, int, int]] = []
+    monkeypatch.setattr(tk.Menu, "tk_popup", lambda menu, x, y, *_a: opened.append((menu, x, y)))
+    return opened
+
+
+def _choose(menus: list, item: str) -> None:
+    menu = menus[-1][0]
+    menu.invoke(next(n for n in range(menu.index("end") + 1)
+                     if menu.type(n) == "command" and menu.entrycget(n, "label") == item))
 
 
 def _box(root: tk.Tk, *bodies: str, width: int = 460, height: int = 400) -> rt.ReadingText:
@@ -85,14 +110,20 @@ def test_nothing_the_mouse_or_a_key_does_cuts_a_row(root) -> None:
     box = _box(root, " ".join(PERSIAN), MIXED, " ".join(PERSIAN), height=120)
     box.focus_force()
     pick = random.Random(2)
+    carets = []
+    box.bind("<Return>", lambda _event: (carets.append(box.caret), "break")[1])  # as in the viewer
+    root.bind_class("Text", "<F8>", lambda _event: "break")  # a binding of the program ends the key
     actions = ["<Right>", "<Left>", "<Down>", "<Up>", "<End>", "<Home>", "<Next>", "<Prior>", "<Shift-Left>",
-               "<Shift-Down>", "<Control-Shift-Right>", "<Control-End>", "<Control-a>"]
-    for step in range(120):
+               "<Shift-Down>", "<Control-Shift-Right>", "<Control-End>", "<Control-a>", "<Control-c>", "<Return>",
+               "<F8>", "<ButtonRelease-2>"]
+    for step in range(200):
         x, y = pick.randrange(460), pick.randrange(120)
         kind = step % 4
         if kind == 0:
             _press(box, x, y)
         elif kind == 1:
+            if box._caret == "1.0":
+                _press(box, x, y)
             box.event_generate(pick.choice(actions))
         elif kind == 2:
             box.event_generate("<Button-1>", x=x, y=y)
@@ -103,6 +134,55 @@ def test_nothing_the_mouse_or_a_key_does_cuts_a_row(root) -> None:
             box.yview_scroll(-3 if box.yview()[0] else 3, "units")  # rows come into view under the pointer
         root.update()
         assert _cuts(box) == [], step
+    assert len(set(carets)) > 1
+
+
+def test_a_key_that_ends_early_leaves_the_selection_whole(root) -> None:
+    box = _box(root, " ".join(PERSIAN), MIXED)
+    box.focus_force()
+    seeks: list[float] = []
+    viewer = SimpleNamespace(_reading_text=box, _seek_to=seeks.append, _reading_paragraphs=[
+        SimpleNamespace(start=0.0), SimpleNamespace(start=9.0)])
+    box.bind("<Return>", lambda event: tv.TranscriptViewer._seek_reading_caret(viewer, event))  # type: ignore[arg-type]
+    root.bind_class("Text", "<F8>", lambda _event: "break")
+    row = box._row("3.0")
+    assert row is not None
+    box.event_generate("<Button-1>", x=300, y=row.y + 5)
+    box.event_generate("<B1-Motion>", x=200, y=row.y + 5, state=0x100)
+    box.event_generate("<ButtonRelease-1>", x=200, y=row.y + 5)
+    chosen = box.selected()
+    assert chosen and chosen[0].startswith("3.")
+    for key in ("<Control-c>", "<F8>", "<Return>"):
+        box.event_generate(key)
+        root.update()
+        assert _cuts(box) == [] and box.selected() == chosen, key
+    assert root.clipboard_get() == plain(box.get(*chosen)).replace("\u00a0", " ") and seeks == [9.0]
+
+
+@pytest.mark.parametrize("way", ["menu", "key", "event"])
+def test_all_is_selected_whatever_was_selected_before(root, menus, way) -> None:
+    box = _box(root, " ".join(PERSIAN), MIXED)
+    box.focus_force()
+    box.event_generate("<Button-1>", x=300, y=15)
+    box.event_generate("<B1-Motion>", x=200, y=15, state=0x100)
+    box.event_generate("<ButtonRelease-1>", x=200, y=15)
+    root.update()
+    assert box.selected() and any(cover.winfo_manager() for cover in box._covers)
+    if way == "menu":  # over the marked words too
+        cover = next(cover for cover in box._covers if cover.winfo_manager())
+        cover.event_generate("<Button-3>", x=3, y=3, rootx=700, rooty=500)
+        assert menus[-1][1:] == (700, 500)
+        _choose(menus, "Select all")
+        _choose(menus, "Copy")
+    elif way == "key":
+        box.event_generate("<Control-F9>")
+        box.event_generate("<Control-F5>")
+    else:
+        box.event_generate("<<SelectAll>>")
+        box.event_generate("<<Cut>>")
+    root.update()
+    assert root.clipboard_get().strip() == " ".join(PERSIAN) + "\n\n" + MIXED
+    assert _cuts(box) == []
 
 
 def test_a_left_to_right_box_is_left_to_tk(root) -> None:
@@ -195,10 +275,30 @@ def _editor(root: tk.Tk, monkeypatch, text: str) -> tv.EditCueDialog:
     return dialog
 
 
+def _seen(view: rt.EditView) -> str:
+    """The text in the view, its rows put together again."""
+    return "\n".join("".join(rows) for rows in _rows(view))
+
+
+def _rows(view: rt.EditView) -> list[list[str]]:
+    """The rows of each line of the text; each is one row on the screen as well."""
+    lines = view.get("1.0", "end-1c").split("\n")
+    root = view.winfo_toplevel()
+    root.update_idletasks()
+    for row in range(1, len(lines) + 1):
+        # (A tab that does not fit takes a row for itself.)
+        assert view.index(f"{row}.0 display lineend") == view.index(f"{row}.end") or lines[row - 1][-1] == "\t"
+    rows = iter(lines)
+    found = [[next(rows) for _row in paragraph.rows] for paragraph in view._paragraphs]
+    assert not list(rows)
+    return found
+
+
 def test_the_editor_shows_a_right_to_left_text_in_order(root, monkeypatch) -> None:
     dialog = _editor(root, monkeypatch, MIXED)
     view = dialog.view
-    assert view.winfo_manager() == "place" and view.get("1.0", "end-1c") == embed_rtl(MIXED)
+    assert view.winfo_manager() == "place"
+    assert _seen(view) == embed_rtl(MIXED).rstrip("\u202c")
     for at in (0, 9, 20, 50, len(MIXED)):
         dialog.text.mark_set("insert", f"1.{at}")
         view.follow()
@@ -233,12 +333,209 @@ def test_the_keys_reach_the_text_and_the_view_follows(root, monkeypatch) -> None
         box.event_generate(key)
         root.update()
         assert (box.get("1.0", "end-1c"), box.index("insert")) == (text, caret), key
-        assert "".join(part for _shown, part in view._parts) == text and _cuts(view) == []
+        assert not text or "\n".join(line.text for line in view._paragraphs) == text
+        assert _cuts(view) == []
         assert not text or view._to_box(view._caret) == caret
     dialog._draft_history(box.edit_undo)
     root.update()
     assert box.get("1.0", "end-1c") and view.winfo_manager() == "place"
+    box.mark_set("insert", "end-1c")
+    root.tk.call("tk::TextInsert", box, " ".join(PERSIAN))
+    box.event_generate("<Shift-Home>")  # before the view has heard of the text
+    assert len(view._paragraphs[0].rows) > 1
+    assert box.get("sel.first", "sel.last") == plain(view.get("end-1c linestart", "end-1c"))
     dialog.cancel()
+
+
+def _shows_all(view: rt.EditView) -> bool:
+    """All of the text is seen as selected."""
+    chosen = [view._to_box(end) for end in view.selected() or ()]
+    return chosen == ["1.0", view._box.index("end-1c")] and (
+        bool(view.tag_ranges("sel")) or any(cover.winfo_manager() for cover in view._covers))
+
+
+@pytest.mark.parametrize("text", [MIXED, " ".join(PERSIAN * 3)])
+def test_the_menu_over_the_editor_is_that_of_its_text(root, menus, monkeypatch, text) -> None:
+    dialog = _editor(root, monkeypatch, text)
+    box, view = dialog.text, dialog.view
+    box.focus_set()
+    box.mark_set("insert", "1.4")
+    view.follow()
+    view.event_generate("<Button-3>", x=60, y=12, rootx=640, rooty=480)
+    assert menus[-1][1:] == (640, 480)
+    assert dialog.focus_lastfor() is box and box.index("insert") == "1.4"  # as in a box without a view
+    _choose(menus, "Select all")
+    root.update()
+    assert _shows_all(view)
+    cover = next((cover for cover in view._covers if cover.winfo_manager()), view)
+    cover.event_generate("<Button-3>", x=3, y=3, rootx=1, rooty=1)
+    _choose(menus, "Cut")
+    root.update()
+    assert root.clipboard_get() == text and box.get("1.0", "end-1c") == "" and view.winfo_manager() == ""
+    _choose(menus, "Paste")
+    root.update()
+    assert box.get("1.0", "end-1c") == text and view.winfo_manager() == "place"
+    assert dialog.focus_lastfor() is box and view._to_box(view._caret) == box.index("insert")
+    dialog.cancel()
+
+
+@pytest.mark.parametrize("name", ["<Button-2>", "<Control-Button-1>"])
+def test_on_a_mac_the_menu_opens_with_its_two_clicks(root, monkeypatch, name) -> None:
+    monkeypatch.setattr(sys, "platform", "darwin")
+    opened: list[tk.Misc] = []
+    monkeypatch.setattr(tk.Menu, "tk_popup", lambda menu, *_a: opened.append(menu.master))
+    App._install_text_context_menu(root)
+    box = _box(root, MIXED)
+    box.event_generate(name, x=60, y=12)
+    assert opened.pop() is box
+    dialog = _editor(root, monkeypatch, MIXED)
+    dialog.view.event_generate(name, x=60, y=12)
+    assert opened.pop() is dialog.text
+    dialog.cancel()
+
+
+def test_a_keyboard_without_latin_letters_does_the_same(root, menus, monkeypatch) -> None:
+    dialog = _editor(root, monkeypatch, MIXED)
+    box, view = dialog.text, dialog.view
+    box.focus_force()
+    root.update()
+
+    def key(name: str) -> None:
+        box.event_generate(f"<Control-{name}>")
+        root.update()
+
+    key("F9")
+    assert _shows_all(view)
+    key("F5")
+    assert root.clipboard_get() == MIXED and _shows_all(view)
+    key("F6")
+    assert box.get("1.0", "end-1c") == "" and view.winfo_manager() == ""
+    key("F7")
+    assert view._paragraphs[0].text == box.get("1.0", "end-1c") == MIXED
+    for letter, text in (("Z", ""), ("Y", MIXED)):  # Persian "za" and "ghain" are on these keys
+        box._shortcut_actions[ord(letter)](SimpleNamespace(state=4))  # type: ignore[attr-defined]
+        root.update()
+        assert box.get("1.0", "end-1c") == text
+    dialog.cancel()
+
+
+def test_a_middle_click_pastes_where_the_pointer_is(root, monkeypatch) -> None:
+    dialog = _editor(root, monkeypatch, PERSIAN[0])
+    box, view = dialog.text, dialog.view
+    box.tag_add("sel", "1.0", "1.6")
+    root.update()
+    word = PERSIAN[0].index("رضایی")
+    row = view._row(view._from_box(f"1.{word}"))
+    assert row is not None
+    at = len(view.get(row.first, view._from_box(f"1.{word}")))
+    x = rt._edge(row, next(run for run in row.runs if run[0] <= at < run[1]), at)
+    view.event_generate("<Button-2>", x=x, y=row.y + 5)
+    view.event_generate("<ButtonRelease-2>", x=x, y=row.y + 5)
+    root.update()
+    assert box.get("1.0", "end-1c") == PERSIAN[0][:word] + PERSIAN[0][:6] + PERSIAN[0][word:]
+    assert _cuts(view) == []
+    dialog.cancel()
+
+
+def test_end_stays_in_the_row(root, monkeypatch) -> None:
+    dialog = _editor(root, monkeypatch, " ".join(PERSIAN))
+    box, view = dialog.text, dialog.view
+    box.focus_force()
+    box.mark_set("insert", "1.3")
+    root.update()
+    box.event_generate("<End>")
+    row = plain(view.get("1.0", "1.end"))
+    assert row.endswith(" ") and view._caret.startswith("1.")
+    assert box.index("insert") == f"1.{len(row) - 1}"
+    box.event_generate("<Down>")
+    assert view._caret.startswith("2.")
+    dialog.cancel()
+
+
+def test_the_wheel_takes_the_caret_along(root, monkeypatch) -> None:
+    dialog = _editor(root, monkeypatch, " ".join(PERSIAN * 8))
+    view = dialog.view
+    dialog.text.mark_set("insert", "1.0")
+    view.follow()
+    root.update()
+    assert view._bar.winfo_ismapped()
+    view.event_generate("<MouseWheel>", delta=-1200, x=30, y=30)
+    root.update()
+    assert view.yview()[0] > 0 and not view._bar.winfo_ismapped()
+    view.event_generate("<MouseWheel>", delta=1200, x=30, y=30)
+    root.update()
+    assert view._bar.winfo_ismapped()
+    dialog.cancel()
+
+
+def test_one_letter_in_a_long_text_draws_little_anew(root, monkeypatch) -> None:
+    """Tk lays out a paragraph from its beginning for each change and each question about it."""
+    text = " ".join(PERSIAN * 28)[:6900]
+    dialog = _editor(root, monkeypatch, text)
+    box, view = dialog.text, dialog.view
+    call, told = view.tk.call, []
+
+    def told_call(*args):
+        words = args[0] if len(args) == 1 and isinstance(args[0], tuple) else args
+        if words and str(words[0]) == str(view):
+            told.append(" ".join(map(str, words[1:])))
+        return call(*args)
+
+    for at in (5, 3000, 6900):
+        box.mark_set("insert", f"1.{at}")
+        view.follow()
+        root.update()
+        for typed in ("و", " "):
+            del told[:]
+            with monkeypatch.context() as listening:
+                listening.setattr(view, "tk", SimpleNamespace(
+                    call=told_call, eval=box.tk.eval, splitlist=box.tk.splitlist, getint=box.tk.getint,
+                    getboolean=box.tk.getboolean, createcommand=box.tk.createcommand,
+                    deletecommand=box.tk.deletecommand))
+                root.tk.call("tk::TextInsert", box, typed)
+                view.follow()
+                root.update()
+            assert told and sum(map(len, told)) < 3000 and sum("display line" in words for words in told) < 9, at
+        assert view._paragraphs[0].text == box.get("1.0", "end-1c")
+    assert max(map(len, view.get("1.0", "end-1c").split("\n"))) < 300
+    # The box behind the view is as slow; its pieces go when it is seen again.
+    assert len([name for name in box.mark_names() if name.startswith("piece")]) > 300
+    box.delete("1.0", "end")
+    box.insert("1.0", "English")
+    root.update()
+    assert view.winfo_manager() == "" and set(box.mark_names()) <= {"insert", "current", f"tk::anchor{box}"} | {
+        name for name in box.mark_names() if name.startswith("tk::")}
+    dialog.cancel()
+
+
+def test_the_rows_of_one_line_stand_as_close_as_in_a_plain_box(root) -> None:
+    root.geometry("300x400")
+    text = "\n".join([" ".join(PERSIAN), PERSIAN[3], " ".join(PERSIAN[:2])])
+    box = tk.Text(root, width=1, height=1, wrap="word", spacing2=7)
+    script_fonts.use_text_font(box)
+    box.insert("1.0", text)
+    box.pack(fill="both", expand=True)
+    root.update()
+
+    def heights(widget: tk.Text) -> list[int]:
+        """Of the rows on the screen."""
+        found: list[int] = []
+        y = 0
+        while y < 330 and (info := widget.dlineinfo(f"@0,{y}")) and info[1] >= y:
+            found.append(info[3])
+            y = info[1] + info[3]
+        return found
+
+    before = heights(box)
+    view = rt.EditView(box)
+    root.update()
+    assert view.winfo_manager() == "place" and len(set(before)) > 1
+    for _again in range(2):
+        assert heights(view) == before
+        box.insert("1.4", "، آن کتاب بزرگ ")
+        root.update()
+        box.delete("1.4", "1.19")
+        root.update()
 
 
 def test_where_the_letters_are_shaped_the_text_is_shown_below_the_box(root, monkeypatch) -> None:
@@ -261,7 +558,8 @@ def test_each_place_of_the_text_has_its_place_on_the_screen(root, monkeypatch, t
             index = f"{line}.{rt._tk_length(body[:at])}"
             shown = dialog.view._from_box(index)
             assert dialog.view._to_box(shown) == index
-            assert plain(dialog.view.get(f"{line}.0", shown)).rstrip("\u200f").replace("\u00a0", " ") \
+            first = 1 + sum(len(paragraph.rows) for paragraph in dialog.view._paragraphs[:line - 1])
+            assert plain(dialog.view.get(f"{first}.0", shown).replace("\n", "")).rstrip("\u200f").replace("\u00a0", " ") \
                 == plain(body[:at]).rstrip("\u200f").replace("\u00a0", " ")
     dialog.cancel()
 
@@ -321,7 +619,16 @@ def test_the_saved_text_is_the_typed_text(root, monkeypatch, seed) -> None:
             dialog._draft_history(box.edit_undo)
         root.update()
         assert box.get("1.0", "end-1c") == wanted
-        assert "".join(text for _shown, text in view._parts) == wanted
+        if view.winfo_manager():
+            assert "\n".join(paragraph.text for paragraph in view._paragraphs) == wanted
+            rows, rtl = _rows(view), rt.begins_rtl(wanted)
+            assert "\n".join("".join(part) for part in rows).translate(rt._NOT_DRAWN).replace("\u00a0", " ") \
+                == wanted.translate(rt._NOT_DRAWN).replace("\u00a0", " ")
+            assert [str(end) for end in view.tag_ranges(rt.RTL_TAG)] == (["1.0", view.index("end-1c")] if rtl else [])
+            view._write(wanted, anew=True)  # all at once
+            assert _rows(view) == rows
+            view._state = ()
+            view.follow()
         assert not view.winfo_manager() or _cuts(view) == []
         history.append(wanted)
     dialog.ok()
@@ -379,4 +686,11 @@ def test_a_click_plays_and_a_double_click_corrects_the_sentence_under_it(root, t
             for when in (1000, 1100):
                 box.event_generate("<Button-1>", x=x, y=y, time=when + n * 5000 + 2000 * (word == sentence.split()[0]))
             assert seeks[0] == n * 5 and edited == [n]
+    del seeks[:]
+    box.focus_force()
+    viewer.update()
+    box.event_generate("<Left>")
+    box.event_generate("<Return>")
+    viewer.update()
+    assert seeks == [viewer._reading_paragraphs[0].start] and _cuts(box) == []
     viewer._on_close()
