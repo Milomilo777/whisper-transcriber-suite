@@ -272,6 +272,7 @@ def test_check_privacy_answers_first_and_keeps_the_log_behind_details(root, monk
         assert win.title() == "Check privacy"
         assert "is sent to an online service" in win.answer.cget("text")
         assert "Google Gemini API" in win.uses.cget("text")
+        assert "App configuration" not in win.uses.cget("text") and "App configuration" in win.content()
         assert not win.details.is_open
         win.show_details()
         assert win.details.is_open

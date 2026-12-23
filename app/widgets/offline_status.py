@@ -171,6 +171,9 @@ def _has_web_endpoint(value: object) -> bool:
         return False
 
 
+_CONFIG_LINE = N_("- App configuration: fetched automatically.")
+
+
 def network_use_lines(config: dict[str, Any], *, server_webhook_enabled: bool = False,
                       server_backend: str = "") -> list[str]:
     """Describe network use allowed by the current settings when online."""
@@ -189,7 +192,7 @@ def network_use_lines(config: dict[str, Any], *, server_webhook_enabled: bool = 
                   else _("- One-time model download: each local model downloads if it is missing."))
         lines.append(_("Phone access") + " " + detail)
     if not store and _has_web_endpoint(config.get("config_url", DEFAULT_CONFIG["config_url"])):
-        lines.append(_("- App configuration: fetched automatically."))
+        lines.append(translate(_CONFIG_LINE))
     if not store and updates.automatic_check_enabled(config):
         lines.append(_("- Update check: contacts GitHub automatically."))
     if not store and yt_dlp_update.update_mode(config) == "auto":
@@ -401,8 +404,10 @@ class NetworkLogWindow(tk.Toplevel):
             lines = [_("Work offline is on, so the app makes no network connection.")]
         else:
             answer = privacy_answer(config, server_backend=backend)
-            lines = [_("What may use the network"), *network_use_lines(
-                config, server_webhook_enabled=webhook, server_backend=backend)]
+            # The app's own settings file says nothing to most people: behind "Show details" only.
+            settings_file = translate(_CONFIG_LINE)
+            lines = [_("What may use the network"), *(line for line in network_use_lines(
+                config, server_webhook_enabled=webhook, server_backend=backend) if line != settings_file)]
         self.answer.configure(text=answer)
         self.uses.configure(text=rtl_shaping.join("\n", lines))
 
