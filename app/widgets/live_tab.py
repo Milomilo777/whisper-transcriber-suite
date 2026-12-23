@@ -869,7 +869,7 @@ def build_live_tab(app: Any, parent: Any) -> None:
     app.live_source_var = tk.StringVar(value=_SOURCE_MIC)
     app._live_scanning = False
     app.live_device_var = tk.StringVar(value=translate(_DEFAULT_DEVICE))
-    # English by default (owner request): naming the language is faster
+    # English until another one is picked: naming the language is faster
     # and more reliable than auto-detect on short live chunks.
     app.live_lang_var = tk.StringVar(value="English")
     app.live_status_var = tk.StringVar(value=_("Idle."))
@@ -936,6 +936,9 @@ def build_live_tab(app: Any, parent: Any) -> None:
     # only the shown labels are translated.
     lang_labels = {"Auto": pgettext("language choice", "Auto")}
     lang_labels.update((name, subtitle_language_label(name)) for name in WHISPER_LANGUAGES)
+    saved_language = app.app_config.get("live_language")
+    if isinstance(saved_language, str) and saved_language in lang_labels:
+        app.live_lang_var.set(saved_language)
     app.live_lang_combo = ttk.Combobox(
         lang_cell, textvariable=translated_choice_var(src, app.live_lang_var, lang_labels),
         state="readonly", width=24,
@@ -944,7 +947,7 @@ def build_live_tab(app: Any, parent: Any) -> None:
     app.live_lang_combo.pack(side="left", padx=(6, 0))
     app.live_lang_combo.bind(
         "<<ComboboxSelected>>",
-        lambda _e: _check_model_language(app),
+        lambda _e: _language_changed(app),
     )
     help_icon(
         lang_cell,
@@ -1203,6 +1206,14 @@ def _save_config(app: Any) -> None:
         save_config(app.app_config)
     except Exception:  # noqa: BLE001
         logger.exception("Could not save the Live tab preferences")
+
+
+def _language_changed(app: Any) -> None:
+    name = app.live_lang_var.get()
+    if name != app.app_config.get("live_language"):
+        app.app_config["live_language"] = name
+        _save_config(app)
+    _check_model_language(app)
 
 
 def _source_changed(app: Any) -> None:
@@ -1780,6 +1791,8 @@ def _start_failed(app: Any, error: Exception, mode: str = "") -> None:
     )
 
 
+#: How long closing the app waits for a recording that is still being copied.
+_COPY_AT_EXIT_S = 30.0
 #: Presses of Stop this soon after the first one are ignored (double-click).
 _STOP_DEBOUNCE_S = 2.0
 
@@ -1791,8 +1804,6 @@ def _stop(app: Any) -> None:
     startup = getattr(app, "_live_startup", None)
     if startup is not None:
         startup.cancel.set()
-#: How long closing the app waits for a recording that is still being copied.
-_COPY_AT_EXIT_S = 30.0
     if session is None and startup is not None and startup.session is not None:
         # Capture is already running. Claim it now, even if the queued
         # notification is delayed or lost. Both later callbacks become stale.
@@ -2001,17 +2012,6 @@ def _release_one(app: Any, session: Any, *, discard: bool = False) -> bool:
     return True
 
 
-def _release_saved(app: Any) -> None:
-    """Delete the audio + journal of stopped sessions whose text is now saved."""
-    held = getattr(app, "_live_held", None)
-    if not held:
-        return
-    saved = int(getattr(app, "_live_saved_count", 0) or 0)
-    still: list[tuple[Any, int]] = []
-    for session, mark in held:
-        if mark > saved or not _release_one(app, session):
-            still.append((session, mark))
-    app._live_held = still
 def _output_folder(app: Any) -> str:
     """Where a recording goes: the folder downloads are saved to. Not a watched folder, which would
     transcribe (or upload) it by itself."""
@@ -2065,6 +2065,17 @@ def _deliver_recording(app: Any, session: Any, kept: str, *, now: bool = False) 
     app._live_deliveries = [t for t in getattr(app, "_live_deliveries", None) or [] if t.is_alive()] + [thread]
 
 
+def _release_saved(app: Any) -> None:
+    """Delete the audio + journal of stopped sessions whose text is now saved."""
+    held = getattr(app, "_live_held", None)
+    if not held:
+        return
+    saved = int(getattr(app, "_live_saved_count", 0) or 0)
+    still: list[tuple[Any, int]] = []
+    for session, mark in held:
+        if mark > saved or not _release_one(app, session):
+            still.append((session, mark))
+    app._live_held = still
 
 
 def _release_all(app: Any, *, discard: bool = True) -> None:
@@ -2195,6 +2206,8 @@ def stop_live_session(app: Any) -> None:
                     _deliver_recording(app, session, kept, now=True)
             except Exception:  # noqa: BLE001 - the window may already be going away
                 logger.debug("Could not log the kept recording", exc_info=True)
+    for thread in getattr(app, "_live_deliveries", None) or []:
+        thread.join(timeout=_COPY_AT_EXIT_S)  # the original stays in the cache if that is too short
     app.live_session = None
     app.live_transcriber = None
     try:
@@ -2206,8 +2219,6 @@ def stop_live_session(app: Any) -> None:
 
 
 # --------------------------------------------------------------- polling
-    for thread in getattr(app, "_live_deliveries", None) or []:
-        thread.join(timeout=_COPY_AT_EXIT_S)  # the original stays in the cache if that is too short
 
 
 def _schedule_poll(app: Any) -> None:
