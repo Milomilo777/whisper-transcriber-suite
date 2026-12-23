@@ -11187,12 +11187,19 @@ class App(tk.Tk):
             msg = str(msg)  # an exception
         if is_logger_line(msg):
             return  # a library's own log line, for the file only
-        if hasattr(self, "txt") and self.txt is not None:
-            insert_log_line(self.txt, msg)
-        bar = _inst_attr(self, "status_bar")
-        told = to_person(msg)
-        if bar is not None and told is not None:
-            bar.say(told[0], problem=told[1] == "problem", path=getattr(msg, "path", ""))
+        try:
+            if hasattr(self, "txt") and self.txt is not None:
+                insert_log_line(self.txt, msg)
+            bar = _inst_attr(self, "status_bar")
+            told = to_person(msg)
+            if bar is not None and told is not None:
+                bar.say(told[0], problem=told[1] == "problem", path=getattr(msg, "path", ""))
+        except tk.TclError:
+            try:
+                self.winfo_exists()
+            except tk.TclError:
+                return  # the program was closed while a question was open; the file has the line
+            raise
 
     def _save_log_details_pref(self, open_: bool) -> None:
         self.app_config["log_details_open"] = open_

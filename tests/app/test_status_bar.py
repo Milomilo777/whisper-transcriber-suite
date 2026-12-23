@@ -282,3 +282,21 @@ def test_a_finished_job_settles_its_file(app):
     task.no_speech = False
     App._announce_last_result(app, task, ["C:/a/talk.srt"], 1)  # type: ignore[arg-type]
     assert not [text for text in app.status_bar.problems if "Model is required" in text]
+
+
+def test_a_line_after_the_program_was_closed_goes_to_the_file_only():
+    """A question can still be open when the program is closed; its answer is logged afterwards."""
+    try:
+        r = tk.Tk()
+    except tk.TclError:
+        pytest.skip("no display")
+    lines: list[str] = []
+    pane = tk.Text(r)
+    late = types.SimpleNamespace(status_bar=StatusBar(r), txt=pane, winfo_exists=r.winfo_exists,
+                                 _ui_logger=types.SimpleNamespace(info=lines.append))
+    pane.destroy()
+    with pytest.raises(tk.TclError):  # the program is open: a real fault is not hidden
+        App.log(late, "first")  # type: ignore[arg-type]
+    r.destroy()
+    App.log(late, "second")  # type: ignore[arg-type]
+    assert lines == ["first", "second"]
