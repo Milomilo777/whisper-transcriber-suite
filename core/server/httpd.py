@@ -366,6 +366,15 @@ def token_ok(expected: str, header_token: str | None,
     exp_b = expected.encode("utf-8")
     if header_token is not None:
         candidate = header_token.encode("utf-8", "ignore")
+        # http.client reads header bytes as latin-1, so this gives back what
+        # was sent: a client that wrote the password as UTF-8 (curl does). The
+        # two readings differ in length, so at most one can be the password.
+        try:
+            wire = header_token.encode("latin-1")
+        except UnicodeEncodeError:
+            wire = candidate
+        if len(wire) == len(exp_b):
+            candidate = wire
         # Every decoded escape shrinks three bytes to one. Only one form can
         # match the password's byte length, even for a literal percent escape.
         if len(candidate) != len(exp_b) and b"%" in candidate:
@@ -1792,7 +1801,9 @@ class JobRequestHandler(BaseHTTPRequestHandler):
         """
         auth = self.headers.get("Authorization", "")
         if auth.lower().startswith("bearer "):
-            return auth[len("bearer "):].strip()
+            # Only HTTP blanks: str.strip() would also drop the bytes 85 and
+            # A0, which end many UTF-8 letters.
+            return auth[len("bearer "):].strip(" \t")
         return None
 
     def _authed(self, route: Route) -> bool:
