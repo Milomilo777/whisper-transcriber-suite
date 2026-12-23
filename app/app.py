@@ -1611,6 +1611,7 @@ class App(tk.Tk):
     # Phone QR code under the address (shown while shared on the network).
     server_qr_frame: "ttk.Frame"
     server_qr_label: "ttk.Label"
+    server_setting_widgets: "tuple[ttk.Widget, ...]"
     server_qr_note_var: tk.StringVar
     server_url_label: "ttk.Label"
     # Download-tab position sliders (created by tabs.build_download_tab).
@@ -8319,6 +8320,11 @@ class App(tk.Tk):
         # The password the server runs with: the phone link must carry this
         # one, not whatever is typed into the field later.
         self._server_token_in_use = token
+    def _lock_server_settings(self, locked: bool) -> None:
+        """Grey the fields the server read at its start: a change would do nothing until the next one."""
+        for widget in self.__dict__.get("server_setting_widgets", ()):
+            widget.state(["disabled" if locked else "!disabled"])
+
         https = bool(self.server_https_enabled_var.get())
         webhook_url = self.server_webhook_url_var.get().strip()
         webhook_secret = str(self.app_config.get("server_webhook_secret") or "")
@@ -8339,6 +8345,7 @@ class App(tk.Tk):
                 # model may have changed in another window since that check.
                 handle = ServerHandle(allow_model_download=False)
                 # Register the handle BEFORE start(). start() can block on a
+        App._lock_server_settings(self, True)
                 # model load ("Starting…"); if the user quits during that
                 # window, _shutdown_server_on_exit must already see the handle
                 # so it can stop it. The handle is start-idempotent and
@@ -8387,6 +8394,7 @@ class App(tk.Tk):
         handle = self._server_handle
         self._server_busy = True
         self.server_toggle_btn.config(state="disabled")
+            App._lock_server_settings(self, False)
         self.server_status_var.set(_("Stopping..."))
 
         def _still_running() -> None:
@@ -8431,6 +8439,7 @@ class App(tk.Tk):
         self, urls: list[str], port: int, share_lan: bool
     ) -> None:
         self._server_busy = False
+            App._lock_server_settings(self, running)
         # Reflect the port the server actually bound (auto-port fallback).
         # save_config can raise OSError/PermissionError (disk full, an
         # antivirus lock on config.json, a read-only profile); that must NOT
@@ -8495,6 +8504,7 @@ class App(tk.Tk):
     def _on_server_stopped(self) -> None:
         self._server_busy = False
         self.server_toggle_btn.config(text=_("Start web access"), state="normal")
+        App._lock_server_settings(self, False)
         self.server_open_btn.config(state="disabled")
         self.server_status_var.set(pgettext("web access status", "Off"))
         self.server_url_var.set("")
@@ -8508,6 +8518,7 @@ class App(tk.Tk):
         self._phone_link = phone_url(network_url, token)
         # __dict__, not getattr: on a widget-less App (tests) Tk.__getattr__ recurses
         frame = self.__dict__.get("server_qr_frame")
+        App._lock_server_settings(self, False)
         if frame is None:
             return
         data = qr_png_base64(self._phone_link, scale=max(3, px(4)))

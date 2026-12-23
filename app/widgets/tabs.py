@@ -2872,11 +2872,12 @@ def build_server_tab(app: "App", parent: ttk.Frame) -> None:
     app.server_share_lan_var = tk.BooleanVar(
         value=bool(cfg.get("server_share_lan", False))
     )
-    ttk.Checkbutton(
+    share_check = ttk.Checkbutton(
         frame, text=_("Share on local network (other devices can use it)"),
         variable=app.server_share_lan_var,
         command=app._save_server_prefs,
-    ).pack(anchor="w")
+    )
+    share_check.pack(anchor="w")
     ttk.Label(
         frame,
         text=(
@@ -2921,11 +2922,6 @@ def build_server_tab(app: "App", parent: ttk.Frame) -> None:
         command=app.open_server_in_browser, state="disabled",
     )
     app.server_open_btn.pack(side="left", padx=(8, 0))
-    if not distribution.is_store_build():
-        # For AI assistants: the `claude mcp add` command for this app's MCP
-        # endpoint, with the live port filled in (the password stays a
-        # placeholder — the clipboard never carries the real one).
-        ttk.Button(toggle_row, text=_("Copy MCP setup"), command=app.copy_mcp_setup).pack(side="right")
 
     # Status line ("Off" / "Running...").
     app.server_status_var = tk.StringVar(value=pgettext("web access status", "Off"))
@@ -3001,11 +2997,12 @@ def build_server_tab(app: "App", parent: ttk.Frame) -> None:
     app.server_https_enabled_var = tk.BooleanVar(
         value=bool(cfg.get("server_https_enabled", False))
     )
-    ttk.Checkbutton(
+    https_check = ttk.Checkbutton(
         opts, text=_("Use HTTPS (self-signed certificate)"),
         variable=app.server_https_enabled_var,
         command=app._save_server_prefs,
-    ).pack(anchor="w", pady=(8, 0))
+    )
+    https_check.pack(anchor="w", pady=(8, 0))
     ttk.Label(
         opts,
         text=(
@@ -3056,6 +3053,15 @@ def build_server_tab(app: "App", parent: ttk.Frame) -> None:
         text=_("Sent in plain text when the URL starts with http://"),
         wraplength=px(720), justify="left", foreground=tokens.themed(tokens.TEXT_MUTED),
     ).pack(anchor="w", padx=(0, 0), pady=(4, 0))
+    # The server reads these once, when it starts: App._lock_server_settings greys them meanwhile.
+    app.server_setting_widgets = (
+        share_check, pw_entry, port_spinbox, https_check, hook_entry, hook_secret_entry)
+
+    if not distribution.is_store_build():
+        # For AI assistants: the `claude mcp add` command for this app's MCP
+        # endpoint, with the live port filled in (the password stays a
+        # placeholder — the clipboard never carries the real one).
+        ttk.Button(opts, text=_("Copy MCP setup"), command=app.copy_mcp_setup).pack(anchor="w", pady=(8, 0))
 
     # A setting in use must not sit hidden: it opens the disclosure for this session.
     if (saved_port != 8765 or app.server_https_enabled_var.get()
