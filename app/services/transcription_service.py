@@ -334,6 +334,11 @@ def keep_unused_resume(task: Any) -> None:
         task.resume_legacy_digest = getattr(task, "resume_offer_token", "")
 
 
+def _resume_source_missing(task: Any) -> bool:
+    """True for a Resume whose recording cannot be reached now (a moved file, an unplugged drive)."""
+    return bool(getattr(task, "resume", False)) and not os.path.isfile(task.file_path)
+
+
 def bring_back_replaced(app: Any, task: Any, *, beside: bool = False) -> bool:
     """Put the row that ``task`` replaced back in its place (``beside=True``: above it) when
     ``task`` ends before any worker took it: only that row can resume its saved progress."""
@@ -1894,6 +1899,8 @@ class TranscriptionService:
                 else:
                     data = load_selected_checkpoint(task.file_path, predecessor)
             if data is None:
+                if _resume_source_missing(task):
+                    keep_unused_resume(task)  # the saved part is good again once the recording is back
                 return
             task.resume_checkpoint_id = resume_checkpoint_id(data.get("resume_id"))
             # The worker may have picked the default track itself; the resume must ask for the same one.
@@ -2802,7 +2809,8 @@ class TranscriptionService:
                             failed = worker["task"]
                             message = event.get("message", "Worker error")
                             if not event.get("recovery_only"):
-                                if (event.get("failure_site") in ("worker.prepare", "worker.decode")
+                                if (_resume_source_missing(failed) or
+                                        event.get("failure_site") in ("worker.prepare", "worker.decode")
                                         and event.get("observed_code") == "file_not_found"):
                                     message = _("File not found: check the path, or click Browse files...")
                                 elif event.get("observed_code") == "audio_input_changed":

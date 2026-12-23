@@ -85,6 +85,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - Damaged model files are repaired one by one, and model downloads work behind more proxies.
 - Transcripts, burned-in subtitles and resuming work on USB sticks (FAT32 and exFAT). A full disk, a too-long name or a virus scan no longer loses a finished file.
 - Older NVIDIA cards that refuse float16 use int8 on the GPU. A job can resume on the CPU after a GPU failure.
+- **Resume** stays available when the recording cannot be reached for a moment, for example on an unplugged drive.
 - A resumed video download that merged quickly is no longer refused as somebody else's file.
 - Saving a corrected or Live transcript waits a moment when a virus scanner holds the old file.
 - When a video cannot be loaded, the site's own reason is shown again, for example that it is blocked in your country.

@@ -289,3 +289,39 @@ def test_owned_checkpoint_lookup_rejects_bad_ids_and_unreadable_files(endpoint_c
     assert cp.load_owned_checkpoint(source, worker_task.run_id) is None
     path.unlink()
     assert cp.load_owned_checkpoint(source, worker_task.run_id) is None
+
+
+def _refused_resume(monkeypatch, task):
+    """The worker's answer when it cannot continue: an error event without a receipt."""
+    app = _app()
+    service = ts.TranscriptionService(app)
+    monkeypatch.setattr(service, "_post_usage_stats", lambda *a, **k: None)
+    monkeypatch.setattr(service, "_run_finish_hooks", lambda *a, **k: None)
+    app.workers.append({"id": 1, "token": "t", "process": SimpleNamespace(pid=4242, poll=lambda: None),
+                        "ready": True, "task": task, "temporary": False, "last_event_at": time.monotonic()})
+    app.worker_events.put({"event": "error", "message": "The saved checkpoint could not be resumed.",
+                           "file_path": task.file_path, "resume_checkpoint_id": "", "_pid": 4242,
+                           "_worker_id": 1, "_token": "t"})
+    service.poll()
+    return app
+
+
+@pytest.mark.parametrize("away", [True, False])
+def test_a_resume_while_the_recording_is_away_can_be_tried_again(endpoint_case, monkeypatch, away):
+    worker_task = output_task(endpoint_case)
+    receipt = _save(worker_task)
+    task = _app_task(endpoint_case, "feedfacefeedface", resume=True, resume_from_checkpoint=receipt)
+    if away:
+        endpoint_case.audio.rename(endpoint_case.audio.with_suffix(".unplugged"))
+    else:
+        endpoint_case.audio.write_bytes(b"another recording")
+
+    app = _refused_resume(monkeypatch, task)
+
+    assert task.status == "error"
+    assert task.resume_checkpoint_id == (receipt if away else "")
+    assert _resume_enabled(app, task) is away
+    assert ("File not found" in task.error_reason) is away
+    if away:
+        endpoint_case.audio.with_suffix(".unplugged").rename(endpoint_case.audio)
+        assert cp.load_selected_checkpoint(str(endpoint_case.audio), receipt)["segments"] == PRIOR
