@@ -28,7 +28,7 @@ DEFAULT_VOICE = "mana"
 APPROX_DOWNLOAD_MB = 46
 _REVISION = "3640815e1b1b428421b48f4a4b760e678f27dd39"
 _ASSETS = "188fd27c7df8a3672f06ccc172885916256b87e6"
-VERSION = f"{_REVISION}-{_ASSETS}-frontend1"
+VERSION = f"{_REVISION}-{_ASSETS}-frontend2"
 _HF = f"https://huggingface.co/mehdi-hf/tiny-ava/resolve/{_REVISION}"
 _GH = f"https://raw.githubusercontent.com/mallahyari/tiny-ava/{_ASSETS}"
 FILES = {
@@ -206,6 +206,11 @@ def number(n: int) -> str:
     raise ValueError("Expected a non-negative integer")
 
 
+def _by_digit(value: str) -> bool:
+    """A leading zero (007, a phone number, a code) or a huge number is not an amount."""
+    return len(value) > 12 or len(value) > 1 and value.startswith("0")
+
+
 def _digits(value: str) -> str:
     if len(value) > 12:
         return " ".join(ONES[int(d)] for d in value)
@@ -213,7 +218,8 @@ def _digits(value: str) -> str:
 
 
 _NUMERIC = re.compile(
-    r"(?P<date>[0-9]+/[0-9]+/[0-9]+)|(?P<clock>[0-9]{1,2}:[0-9]{2})"
+    r"(?P<date>[0-9]+/[0-9]+/[0-9]+|(?<![0-9])[0-9]{4}-[0-9]{2}-[0-9]{2}(?![0-9]))"
+    r"|(?P<clock>[0-9]{1,2}:[0-9]{2})"
     r"|(?P<whole>[0-9]{1,3}(?:[,٬][0-9]{3})+|[0-9]+)"
     r"(?:[.٫](?P<fraction>[0-9]+))?(?P<percent>[ \t]*[%٪])?"
 )
@@ -252,12 +258,13 @@ def numbers(text: str) -> str:
 
     def speak(m: re.Match[str]) -> str:
         if m["date"]:
-            phrase = "، ".join(map(_digits, m[0].split("/")))
+            phrase = "، ".join(map(_digits, re.split("[/-]", m[0])))
         elif m["clock"]:
             h, minute = map(int, m[0].split(":"))
             phrase = number(h) + (f" و {number(minute)} دقیقه" if minute else "")
         else:
-            phrase = _digits(m["whole"].replace(",", "").replace("٬", ""))
+            whole = m["whole"].replace(",", "").replace("٬", "")
+            phrase = " ".join(ONES[int(d)] for d in whole) if _by_digit(whole) else _digits(whole)
             if frac := m["fraction"]:
                 # Read each fractional digit to retain leading and trailing zeroes.
                 phrase += " ممیز " + " ".join(ONES[int(d)] for d in frac)
@@ -271,17 +278,21 @@ def numbers(text: str) -> str:
 
 
 def _english_numbers(text: str) -> str:
+    def spell(value: str) -> str:
+        return " ".join(EN_ONES[int(d)] for d in value)
+
     def say(value: str) -> str:
-        return " ".join(EN_ONES[int(d)] for d in value) if len(value) > 12 else english_number(int(value))
+        return spell(value) if len(value) > 12 else english_number(int(value))
 
     def speak(m: re.Match[str]) -> str:
         if m["date"]:
-            phrase = ", ".join(map(say, m[0].split("/")))
+            phrase = ", ".join(map(say, re.split("[/-]", m[0])))
         elif m["clock"]:
             h, minute = map(int, m[0].split(":"))
             phrase = say(str(h)) + ((" oh " if minute < 10 else " ") + say(str(minute)) if minute else " o'clock")
         else:
-            phrase = say(m["whole"].replace(",", ""))
+            whole = m["whole"].replace(",", "")
+            phrase = spell(whole) if _by_digit(whole) else say(whole)
             if frac := m["fraction"]:
                 phrase += " point " + " ".join(EN_ONES[int(d)] for d in frac)
             if m["percent"]:
