@@ -836,6 +836,23 @@ def _watch_stability_step(
     return "wait", same_checks
 
 
+def _held_by_writer(path: str) -> bool:
+    """True while another program keeps ``path`` closed to readers (Windows).
+
+    A running copy does: it has set the final size already, so a paused one
+    looks finished to the size and time checks.
+    """
+    if sys.platform != "win32":
+        return False
+    try:
+        with open(path, "rb"):
+            return False
+    except PermissionError:
+        return True
+    except OSError:
+        return False
+
+
 _GEOMETRY_RE = re.compile(r"^(\d+)x(\d+)([+-]-?\d+)([+-]-?\d+)$")
 
 
@@ -9864,7 +9881,9 @@ class App(tk.Tk):
             if now is None:
                 return
             verdict, same_checks = _watch_stability_step(prev, now, same_checks)
-            if verdict == "wait":
+            # A file locked for two unchanged minutes is queued: the job says why it failed.
+            if verdict == "wait" or (
+                    verdict == "ready" and same_checks < _WATCH_EMPTY_CHECKS and _held_by_writer(path)):
                 _schedule(now, same_checks)
                 return
             base = os.path.basename(path)
