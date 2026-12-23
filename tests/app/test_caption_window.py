@@ -207,6 +207,9 @@ def test_right_to_left_lines_start_at_the_right_edge(app) -> None:
 def test_place_and_text_size_are_remembered(app) -> None:
     _open(app)
     captions = app._live_captions
+    # The first place follows the main window, which may be near a screen edge; reopening moves a
+    # window that sticks out back onto the screen (test_a_window_from_a_missing_monitor_comes_back).
+    captions._place((200, 500, *captions.rect()[2:]))
     x, y, width, height = captions.rect()
     event = types.SimpleNamespace
     captions._press(event(x=width // 2, y=height // 2, x_root=500, y_root=500))

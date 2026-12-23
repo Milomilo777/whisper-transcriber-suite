@@ -21,6 +21,11 @@ class _Calls:
         self.shown: list = []
         self.logs: list[str] = []
         self.modals: list = []
+        self.questions = 0
+
+    def ask(self) -> bool:
+        self.questions += 1
+        return True
 
 
 def _app(tmp_path, calls: _Calls):
@@ -34,6 +39,7 @@ def _app(tmp_path, calls: _Calls):
         show_last_result=calls.shown.append, note_job_success=lambda: None,
         model_setup_running=False,
         ensure_model_with_modal=lambda **k: calls.modals.append(k),
+        _ask_model_download=calls.ask,
         history=hist, post_to_main=lambda fn: fn(), status_var=None,
     )
     return app, hist
@@ -80,7 +86,7 @@ def test_startup_error_of_second_worker_keeps_healthy_running_job(tmp_path):
 
 def test_startup_error_of_only_worker_still_fails_task_and_opens_download(tmp_path):
     """No healthy peer: the old teardown stays (task ends as error, workers
-    cleared, the required-download modal is scheduled)."""
+    cleared); the person is asked, and a yes opens the required-download modal."""
     calls = _Calls()
     app, hist = _app(tmp_path, calls)
     after: list = []
@@ -98,6 +104,7 @@ def test_startup_error_of_only_worker_still_fails_task_and_opens_download(tmp_pa
     for fn in after:
         if callable(fn):
             fn()
+    assert calls.questions == 1
     assert calls.modals == [{"mandatory": True}]
 
 

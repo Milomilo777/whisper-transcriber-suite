@@ -866,7 +866,7 @@
   ],
   [
    ".!advanceddialog.!frame.!frame.!canvas.!frame.!disclosure.!frame.!labelframe.!label6",
-   " ⓘ "
+   "ⓘ"
   ],
   [
    ".!advanceddialog.!frame.!frame.!canvas.!frame.!disclosure2.!frame2.!label",
@@ -1280,7 +1280,7 @@
   ],
   [
    "tooltip#51",
-   "Downloads (yt-dlp)\n\nOptions for video downloads (Download Videos tab): which SponsorBlock segments get cut, browser cookies for login-walled sites, and how the video downloader stays up to date."
+   "Downloads (yt-dlp)\n\nOptions for video downloads (Download tab): which SponsorBlock segments get cut, browser cookies for login-walled sites, and how the video downloader stays up to date."
   ],
   [
    "tooltip#52",
