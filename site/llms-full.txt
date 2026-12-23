@@ -525,7 +525,7 @@ More, in one list:
 
 - **Accuracy levels** (Fast, Balanced, Best) pick a model measured for your language (eight were measured; others get defaults) and sized to your memory.
 - **Models trained for one language** are suggested for
-  Persian, Chinese, Japanese, German, Thai, Swedish, Hebrew, Russian, Turkish, Korean, Bengali, Telugu, Marathi, Kannada, Finnish, Norwegian, Danish and Slovak, with a **Use it** button and a **Back to Whisper** button later.
+  Persian, Chinese, Japanese, German, Thai, Swedish, Hebrew, Russian, Hindi, Turkish, Korean, Bengali, Tamil, Telugu, Marathi, Kannada, Finnish, Norwegian, Danish and Slovak, with a **Use it** button and a **Back to Whisper** button later.
 - **Translate speech to English** in the same pass (Whisper's own translate task).
 - **Mixed-language audio** (experimental): each stretch is written in whichever of two languages it sounds
   like.
@@ -621,9 +621,11 @@ Between releases the app can also learn of newer models from its online list (ne
 | Swedish | KB-Whisper Large (National Library of Sweden) | 3.09 GB | Apache-2.0 | 4.1% word error rate on Common Voice, against 9.5% |
 | Hebrew | ivrit.ai Large v3 Turbo | 1.62 GB | Apache-2.0 | 18.1% word error rate on FLEURS, against 26.2% |
 | Russian | Podlodka Whisper Turbo Russian | 1.62 GB | Apache-2.0 | 5.2% word errors on Common Voice Russian against 6.6% for Whisper Large v3 Turbo (far microphone: 11.6% against 20.1%), measured by the model's author |
+| Hindi | Vaani Whisper Large v3 Hindi | 3.09 GB | Apache-2.0 | 10.3% word errors on FLEURS Hindi against 26.5% for Whisper Large v3, measured by the person who converted the files |
 | Turkish | Whisper Large v3 Turkish (turkmedstt) | 1.55 GB | Apache-2.0 | 7.9% word errors against 12.1% for Whisper Large v3, measured by the model's authors on their own Turkish test set |
 | Korean | BuzzASR Korean | 3.09 GB | MIT | 4.2% character errors on Common Voice Korean against 6.0% for Whisper Large v3 (FLEURS: 5.2% against 5.3%), measured by the model's authors |
 | Bengali | Tugstugi Whisper Medium Bengali | 1.53 GB | Apache-2.0 | 20.9% word errors on FLEURS Bengali against 73.3% for Whisper Large v3, measured by the person who converted the files |
+| Tamil | Whisper Medium Tamil (vasista22) | 1.53 GB | Apache-2.0 | 23.2% word errors on FLEURS Tamil against 56.9% for Whisper Large v3, measured by the person who converted the files |
 | Telugu | Whisper Medium Telugu (vasista22) | 1.53 GB | Apache-2.0 | 37.1% word errors on FLEURS Telugu against 74.4% for Whisper Large v3, measured by the person who converted the files. About one word in three is still wrong |
 | Marathi | IndicWhisper Marathi (AI4Bharat) | 1.53 GB | MIT | 26.5% word errors on FLEURS Marathi against 83.1% for Whisper Large v3, measured by the person who converted the files |
 | Kannada | Whisper Medium Kannada (vasista22) | 1.53 GB | Apache-2.0 | 32.3% word errors on FLEURS Kannada against 67.4% for Whisper Large v3, measured by the person who converted the files. About one word in three is still wrong |
@@ -1278,7 +1280,7 @@ Answer
 
 Use the **Accuracy** level: **Fast** (Small, about 0.5 GB) for older computers or quick drafts, **Balanced**
 (Large v3 Turbo, about 1.6 GB) for most people, **Best** (the most accurate model for your language, up to about
-3 GB) when every word matters. For Persian, Chinese, Japanese, German, Thai, Swedish, Hebrew, Russian, Turkish, Korean, Bengali, Telugu, Marathi, Kannada, Finnish, Norwegian, Danish and Slovak, try the
+3 GB) when every word matters. For Persian, Chinese, Japanese, German, Thai, Swedish, Hebrew, Russian, Hindi, Turkish, Korean, Bengali, Tamil, Telugu, Marathi, Kannada, Finnish, Norwegian, Danish and Slovak, try the
 suggested model trained for that language.
 
 ### What computer do I need?

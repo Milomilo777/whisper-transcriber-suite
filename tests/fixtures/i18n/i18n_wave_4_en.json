@@ -146,6 +146,10 @@
   ],
   [
    ".!frame.!frame3.!frame2.!combobox:values",
+   "Vaani Whisper Large v3 Hindi · HI (~3.1 GB)"
+  ],
+  [
+   ".!frame.!frame3.!frame2.!combobox:values",
    "Whisper Large v3 Turkish (turkmedstt) · TR (~1.6 GB)"
   ],
   [
@@ -155,6 +159,10 @@
   [
    ".!frame.!frame3.!frame2.!combobox:values",
    "Tugstugi Whisper Medium Bengali · BN (~1.5 GB)"
+  ],
+  [
+   ".!frame.!frame3.!frame2.!combobox:values",
+   "Whisper Medium Tamil (vasista22) · TA (~1.5 GB)"
   ],
   [
    ".!frame.!frame3.!frame2.!combobox:values",
@@ -1296,6 +1304,10 @@
   ],
   [
    ".!frame2.!frame3.!frame2.!combobox:values",
+   "Vaani Whisper Large v3 Hindi · HI (~3.1 GB)"
+  ],
+  [
+   ".!frame2.!frame3.!frame2.!combobox:values",
    "Whisper Large v3 Turkish (turkmedstt) · TR (~1.6 GB)"
   ],
   [
@@ -1305,6 +1317,10 @@
   [
    ".!frame2.!frame3.!frame2.!combobox:values",
    "Tugstugi Whisper Medium Bengali · BN (~1.5 GB)"
+  ],
+  [
+   ".!frame2.!frame3.!frame2.!combobox:values",
+   "Whisper Medium Tamil (vasista22) · TA (~1.5 GB)"
   ],
   [
    ".!frame2.!frame3.!frame2.!combobox:values",
@@ -2442,6 +2458,10 @@
   ],
   [
    ".!frame3.!frame3.!frame2.!combobox:values",
+   "Vaani Whisper Large v3 Hindi · HI (~3.1 GB)"
+  ],
+  [
+   ".!frame3.!frame3.!frame2.!combobox:values",
    "Whisper Large v3 Turkish (turkmedstt) · TR (~1.6 GB)"
   ],
   [
@@ -2451,6 +2471,10 @@
   [
    ".!frame3.!frame3.!frame2.!combobox:values",
    "Tugstugi Whisper Medium Bengali · BN (~1.5 GB)"
+  ],
+  [
+   ".!frame3.!frame3.!frame2.!combobox:values",
+   "Whisper Medium Tamil (vasista22) · TA (~1.5 GB)"
   ],
   [
    ".!frame3.!frame3.!frame2.!combobox:values",
@@ -4967,6 +4991,10 @@
    "Podlodka Whisper Turbo Russian · RU (~1.6 GB)   (not downloaded)"
   ],
   [
+   ".!frame7.!labelframe.!disclosure.!frame.!frame.!frame.!menubutton.!menu#28",
+   "Vaani Whisper Large v3 Hindi · HI (~3.1 GB)   (not downloaded)"
+  ],
+  [
    ".!frame7.!labelframe.!disclosure.!frame.!frame.!frame.!menubutton.!menu#29",
    "Whisper Large v3 Turkish (turkmedstt) · TR (~1.6 GB)   (not downloaded)"
   ],
@@ -4977,6 +5005,10 @@
   [
    ".!frame7.!labelframe.!disclosure.!frame.!frame.!frame.!menubutton.!menu#31",
    "Tugstugi Whisper Medium Bengali · BN (~1.5 GB)   (not downloaded)"
+  ],
+  [
+   ".!frame7.!labelframe.!disclosure.!frame.!frame.!frame.!menubutton.!menu#32",
+   "Whisper Medium Tamil (vasista22) · TA (~1.5 GB)   (not downloaded)"
   ],
   [
    ".!frame7.!labelframe.!disclosure.!frame.!frame.!frame.!menubutton.!menu#33",
@@ -5927,6 +5959,10 @@
    "Podlodka Whisper Turbo Russian · RU (~1.6 GB)   (not downloaded)"
   ],
   [
+   ".!frame7.!labelframe.!disclosure.!frame.!frame.!frame.!menubutton.!menu#28",
+   "Vaani Whisper Large v3 Hindi · HI (~3.1 GB)   (not downloaded)"
+  ],
+  [
    ".!frame7.!labelframe.!disclosure.!frame.!frame.!frame.!menubutton.!menu#29",
    "Whisper Large v3 Turkish (turkmedstt) · TR (~1.6 GB)   (not downloaded)"
   ],
@@ -5937,6 +5973,10 @@
   [
    ".!frame7.!labelframe.!disclosure.!frame.!frame.!frame.!menubutton.!menu#31",
    "Tugstugi Whisper Medium Bengali · BN (~1.5 GB)   (not downloaded)"
+  ],
+  [
+   ".!frame7.!labelframe.!disclosure.!frame.!frame.!frame.!menubutton.!menu#32",
+   "Whisper Medium Tamil (vasista22) · TA (~1.5 GB)   (not downloaded)"
   ],
   [
    ".!frame7.!labelframe.!disclosure.!frame.!frame.!frame.!menubutton.!menu#33",

@@ -55,7 +55,7 @@ _batch_window_ends: ContextVar[deque[float | None] | None] = ContextVar(
 # kn and mr are shorter, as measured with the models suggested for them.
 _WINDOW_SECONDS = {
     "ka": 5, "gu": 5, "my": 5, "lo": 5, "bo": 5, "si": 6, "ml": 7, "pa": 7, "as": 7, "te": 8, "km": 8,
-    "kn": 7, "mr": 7, "bn": 9, "am": 10, "hy": 12, "hi": 14, "ne": 14, "sa": 14, "ta": 14, "th": 16,
+    "kn": 7, "mr": 7, "bn": 9, "am": 10, "ta": 10, "hy": 12, "hi": 14, "ne": 14, "sa": 14, "th": 16,
     "mn": 20, "sd": 20, "ur": 22, "ps": 22, "el": 22, "he": 24, "yi": 22,
 }
 

@@ -13,7 +13,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - On Windows, Live can record your microphone and computer sound together. It keeps both recordings and labels the transcript and subtitle exports by source.
 - The website now lets you play a recording alongside its transcript and download the unedited exports.
 - Live has a **Caption window** that shows the newest lines in large text above other programs. Closing it does not stop listening.
-- Better speech models are offered for Russian, Turkish, Korean, Finnish, Norwegian, Danish, Slovak and other languages, also after a file whose language was detected. **Back to Whisper** returns with one click, and the list can grow without an app update.
+- Better speech models are offered for Russian, Hindi, Turkish, Korean, Tamil, Finnish, Norwegian, Danish, Slovak and other languages, also after a file whose language was detected. **Back to Whisper** returns with one click, and the list can grow without an app update.
 - The offline AI tools (summary, action items, questions, translation) install with one button and no longer need Python. Long transcripts are summarised in parts instead of being cut.
 - **Find & Replace** can remember a correction and apply it to every later transcript.
 - The transcript viewer plays from the selected line at 0.5x to 2x, marks lines with **M**, saves selected lines as an MP3 or MP4 clip, and exports Word and PDF.
@@ -33,6 +33,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - The Download, Live, Voice and Phone access tabs show only the main controls; the rest is under **More options**. Advanced settings list everyday options first.
 - Transcribe shows the running job and its result in place. The Queue shows one readable status per job and only the buttons that apply. A cancelled job can be resumed, and running a job again replaces its old row.
 - A status line replaces the log; **Show details** opens it. Help signs open by click and keyboard.
+- A transcript opens as running text (**Reading view**) and remembers your choice. The last result is shown again after a restart.
 - Quick start asks two questions and leads to your first file.
 - **Check privacy** says in plain words whether recordings leave your computer.
 - **Best** picks Large v3 Turbo on computers without a suitable GPU.
@@ -68,11 +69,12 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - Fix Windows keyboard shortcuts such as Ctrl+F with non-Latin keyboard layouts.
 - A finished transcript is saved even if its recording was moved, renamed or deleted meanwhile.
 - Long recordings need much less memory.
-- Damaged and joined recordings are transcribed to the end, and late or missing audio no longer shifts the times.
+- Damaged and joined recordings are transcribed to the end, and late or missing audio or a short or silent part no longer shifts the times.
 - Joined recordings and late audio in .ts files keep all speech and the right times with noise removal, vocal separation, time ranges and the other engines.
 - Resuming after Cancel no longer applies your corrections twice. A job that fails after recognition names the file with its text.
 - Time ranges work in files whose announced length is wrong, and a finished range is kept if a later step fails.
-- A cancelled transcription that hangs no longer blocks the queue.
+- A cancelled transcription that hangs no longer blocks the queue. **Cancel** acts on the job it stands beside, and cancelling a re-run that has not started brings back the row that can be resumed.
+- Only real problems are shown as problems, no longer the words of a recording that contains "error".
 - Damaged model files are repaired one by one, and model downloads work behind more proxies.
 - Transcripts, burned-in subtitles and resuming work on USB sticks (FAT32 and exFAT). A full disk, a too-long name or a virus scan no longer loses a finished file.
 - Older NVIDIA cards that refuse float16 use int8 on the GPU. A job can resume on the CPU after a GPU failure.
@@ -92,6 +94,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - Short repeated words and answers are no longer removed as duplicates, and lines in Indian scripts are no longer marked as suspected repeats.
 - PDF export shows Bengali, Tamil, Telugu and other Indian scripts, Burmese and Ethiopic on Windows 11.
 - Burning subtitles works for videos with an odd width or height.
+- **Cancel** works while a long recording is read for a clip, a time range or noise removal.
 - MP3 clips of joined or damaged recordings start in the right place. Joined videos offer an MP3 clip only.
 - Translations keep the quotation marks of the original line.
 - whisper.cpp detects the language on **Auto** instead of assuming English.
@@ -103,10 +106,10 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - On Linux, opening a folder no longer freezes the window while the file manager stays open.
 - Kokoro voices and whisper.cpp models work when the Windows user name or folder has letters of another script or an emoji. Before, the app could close.
 - Files opened from the Explorer menu are transcribed one after the other.
-- A watched folder on a USB stick or network drive is watched again when it comes back, and recordings added meanwhile are queued.
+- A watched folder on a USB stick or network drive is watched again when it comes back, and recordings added meanwhile are queued. Another stick at the same path or a clock change no longer queues old files, and folders that give no change notifications are watched too.
 - A file can be translated while its transcription is waiting, and running it again keeps the two linked.
 - An audio-only download works for direct links to video files.
-- Web access accepts a password in any script, and its page no longer locks you out while you type. A slow or silent computer on the network can no longer keep others out.
+- Web access accepts a password in any script, and its page no longer locks you out while you type; a wrong password counts once. A slow or silent computer on the network can no longer keep others out.
 - A settings file saved as UTF-16 is read. Number fields accept Persian and Arabic digits, and a value that cannot be read is no longer replaced silently.
 - tiny-ava reads "$5M", "3x", "10 am" and "21st" as words.
 - Precision touchpads and high-resolution mice scroll evenly.
