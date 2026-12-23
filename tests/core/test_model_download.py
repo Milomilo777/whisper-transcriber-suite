@@ -1373,6 +1373,40 @@ def test_r3b_redirect_address_policy(monkeypatch, address, allowed):
             redirects.redirect_request(request, None, 302, "Found", {}, "https://target.test/blob")
 
 
+def _behind_proxy(monkeypatch, proxies, bypass=False):
+    """A computer that resolves no outside name itself, as behind many company proxies."""
+    monkeypatch.setattr(md.urllib.request, "getproxies", lambda: proxies)
+    monkeypatch.setattr(md.urllib.request, "proxy_bypass", lambda host: bypass)
+
+    def unknown(*args, **kwargs):
+        raise socket.gaierror(socket.EAI_NONAME, "Name or service not known")
+
+    monkeypatch.setattr(md.socket, "getaddrinfo", unknown)
+    request = md.urllib.request.Request("https://hub.test/x")
+    return lambda url: md._ModelRedirects().redirect_request(request, None, 302, "Found", {}, url)
+
+
+def test_a_redirect_through_a_proxy_needs_no_local_name_lookup(monkeypatch):
+    redirect = _behind_proxy(monkeypatch, {"https": "http://proxy.corp.test:3128"})
+    assert redirect("https://files.test/blob").full_url == "https://files.test/blob"
+    for address in ("127.0.0.1", "[::1]", "169.254.1.1", "0.0.0.0", "localhost", "LOCALHOST.", "a.localhost", "2130706433", "127.1", "0x7f.0x1"):
+        with pytest.raises(md._HostUnavailable):
+            redirect(f"https://{address}/blob")
+    with pytest.raises((md._HostUnavailable, md.urllib.error.HTTPError)):
+        redirect("http://files.test/blob")
+
+
+@pytest.mark.parametrize("proxies, bypass", [
+    ({}, False), ({"http": "http://proxy.corp.test:3128"}, False), ({"https": "http://proxy.corp.test:3128"}, True)])
+def test_a_direct_redirect_is_still_looked_up(monkeypatch, proxies, bypass):
+    redirect = _behind_proxy(monkeypatch, proxies, bypass)
+    with pytest.raises(md.urllib.error.URLError):
+        redirect("https://files.test/blob")
+    monkeypatch.setattr(md.socket, "getaddrinfo", lambda *a, **k: [(2, 1, 6, "", ("127.0.0.1", 443))])
+    with pytest.raises(md._HostUnavailable):
+        redirect("https://files.test/blob")
+
+
 def test_r3b_redirect_dns_failure_uses_transfer_retry(tmp_path, monkeypatch):
     resolve = socket.getaddrinfo
     failures = []

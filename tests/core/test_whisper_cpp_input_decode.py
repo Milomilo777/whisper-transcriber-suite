@@ -2,14 +2,12 @@
 
 pywhispercpp 1.5.1 shells out to ``ffmpeg`` found via ``shutil.which`` for any
 file that is not a 16 kHz 16-bit lowercase ``.wav`` and fails when ffmpeg is
-not on PATH. The backend must decode via PyAV (``faster_whisper.audio``) into a
+not on PATH. The backend must decode via PyAV (``core.speech_collect``) into a
 16 kHz mono float32 NumPy array and hand that array to ``Model.transcribe``.
 """
 from __future__ import annotations
 
 import shutil
-import sys
-import types
 from typing import Any
 
 import numpy as np
@@ -19,21 +17,8 @@ from core.backends import whisper_cpp as wc
 
 
 def _install_fake_decoder(monkeypatch: pytest.MonkeyPatch, fake_decode: Any) -> None:
-    """Patch ``faster_whisper.audio.decode_audio`` without leaking stubs."""
-    try:
-        import faster_whisper.audio as fw_audio
-    except ImportError:
-        fake_audio = types.ModuleType("faster_whisper.audio")
-        setattr(fake_audio, "decode_audio", fake_decode)
-        if "faster_whisper" in sys.modules:
-            monkeypatch.setattr(sys.modules["faster_whisper"], "audio", fake_audio, raising=False)
-        else:
-            fake_pkg = types.ModuleType("faster_whisper")
-            setattr(fake_pkg, "audio", fake_audio)
-            monkeypatch.setitem(sys.modules, "faster_whisper", fake_pkg)
-        monkeypatch.setitem(sys.modules, "faster_whisper.audio", fake_audio)
-    else:
-        monkeypatch.setattr(fw_audio, "decode_audio", fake_decode)
+    """Patch the shared PyAV decoder."""
+    monkeypatch.setattr("core.speech_collect.decode_audio", fake_decode)
 
 
 class _FakeSegment:

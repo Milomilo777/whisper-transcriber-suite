@@ -24,6 +24,7 @@ from app.dpi import place_over, px
 from app.i18n import _
 from app.theme import tokens
 from app.widgets.grab import take_grab_over
+from app.offline_text import refusal_text
 from core import llm, offline
 from core.config import LoadedConfig, update_config
 from core.logging_setup import redact_urls
@@ -58,6 +59,8 @@ def _plan_or_reason() -> tuple[llm.LocalAIPlan | None, str]:
 
 
 def _error_text(error: BaseException) -> str:
+    if offline.is_refusal(error):
+        return refusal_text()
     kind = classify_model_download_error(error)
     detail = redact_urls(str(error) or repr(error))
     if kind in (ERROR_KIND_NETWORK, ERROR_KIND_TLS):

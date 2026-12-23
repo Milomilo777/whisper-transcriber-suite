@@ -12,6 +12,7 @@ like tests/core/test_fixpack_Ia.py does.
 """
 from __future__ import annotations
 
+import os
 import tkinter.messagebox  # noqa: F401 - imported so the monkeypatch target resolves
 import types
 
@@ -37,7 +38,7 @@ def _enqueue_app(start: str, end: str):
     warnings: list[str] = []
     app = types.SimpleNamespace(
         download_url_var=_Var("https://youtube.example/v"),
-        download_folder_var=_Var(r"C:\dl"),
+        download_folder_var=_Var(os.path.abspath("/dl")),
         download_mode_var=_Var("Audio and video"),
         audio_format_var=_Var("Best audio"),
         video_format_var=_Var("Best video"),

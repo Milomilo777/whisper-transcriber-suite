@@ -230,8 +230,15 @@ def _install_model(
             # it would let a matching size response repeat this forever.
             archive.unlink(missing_ok=True)
             raise RuntimeError("The downloaded voice model is incomplete.")
+        from .verified_download import replace_with_retry
+
+        def check_cancel() -> None:
+            if cancel_event is not None and cancel_event.is_set():
+                raise RuntimeError("Download cancelled.")
+
+        check_cancel()
         shutil.rmtree(target, ignore_errors=True)
-        os.replace(src, target)
+        replace_with_retry(src, target, check_cancel=check_cancel)
     finally:
         shutil.rmtree(staging, ignore_errors=True)
     if not is_downloaded():
@@ -288,7 +295,9 @@ def _fetch_archive(
                         "The voice model download was cut off; try again to resume it."
                     )
                 if target != archive:
-                    os.replace(target, archive)
+                    from .verified_download import replace_with_retry
+
+                    replace_with_retry(target, archive)
             return
     raise RuntimeError("The voice model server did not send the archive.")
 

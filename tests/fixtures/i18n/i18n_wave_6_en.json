@@ -1308,7 +1308,7 @@
     ],
     [
      "Generation failed",
-     "Offline mode is on: downloading the speech model software needs the internet. Turn off File > Work offline to allow it.",
+     "This needs the internet. Turn off File > Work offline first.",
      "If this looks like a network or download problem, check your internet connection, then click Generate again to retry."
     ]
    ]

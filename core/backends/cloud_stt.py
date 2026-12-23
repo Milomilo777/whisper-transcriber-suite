@@ -416,6 +416,46 @@ def offset_segments(
     return out
 
 
+#: A line whose clock is unusable gets a slot of this many seconds, or less when room is short.
+_LATE_SLOT_SECONDS = 1.0
+_LATE_SLOT_MIN_SECONDS = 0.2
+
+
+def fit_to_audio(segments: list[dict[str, Any]], end: float, *, start: float = 0.0) -> list[dict[str, Any]]:
+    """Return the lines with every clock inside ``[start, end]``; no text is dropped.
+
+    Gemini writes the clocks itself and can run past the end of the audio, but
+    the words were spoken. Such lines get short slots, in order, right before
+    the next line with a usable clock or before the end. When too little room
+    is left, the lines before them move up as well.
+    """
+    out = [dict(segment) for segment in segments]
+    stop, right = len(out), end
+    while stop:
+        first = stop
+        while first and out[first - 1]["start"] >= end:
+            first -= 1
+        if first == stop:
+            first -= 1
+            out[first]["end"] = min(out[first]["end"], end)
+        else:
+            while True:
+                room = right - (out[first - 1]["start"] if first else start)
+                slot = min(_LATE_SLOT_SECONDS, room / (stop - first + (first > 0)))
+                if slot >= _LATE_SLOT_MIN_SECONDS or not first:
+                    break
+                first -= 1
+            slot = max(slot, 0.0)
+            begin = right - slot * (stop - first)
+            for number, line in enumerate(out[first:stop]):
+                line["start"] = begin + slot * number
+                line["end"] = min(right, begin + slot * (number + 1))
+            if first:
+                out[first - 1]["end"] = min(out[first - 1]["end"], begin)
+        stop, right = first, out[first]["start"]
+    return out
+
+
 def _source_identity(path: str) -> tuple[int, ...] | None:
     """Detect replacements and in-place edits across independent encoder opens."""
     try:
@@ -545,6 +585,33 @@ def plan_chunks(
         chunks.append((start, end))
         start = end
     return chunks or [(0.0, duration)]
+
+
+#: Audio past the announced length that may still be sent: this share of the
+#: length and never more than this many seconds. The user agreed to pay for
+#: the announced length.
+EXTRA_AUDIO_SHARE = 0.10
+EXTRA_AUDIO_MAX_S = 300.0
+
+
+def paid_length(
+    path: str, announced: float, cancelled: Callable[[], bool] | None = None,
+) -> tuple[float, bool]:
+    """``(seconds to send, whether more audio stays unsent)`` for a known length."""
+    from .. import media_audio
+
+    allowance = min(announced * EXTRA_AUDIO_SHARE, EXTRA_AUDIO_MAX_S)
+    extra = media_audio.audio_after(path, announced, limit=allowance + 1.0, cancelled=cancelled)
+    if extra < media_audio.EXTRA_AUDIO_MIN:
+        return announced, False
+    return (announced + extra, False) if extra <= allowance else (announced, True)
+
+
+def longer_recording_error(sent: float, segments: list[dict[str, Any]], language: str) -> PartialResultError:
+    length = f"{int(sent // 3600)}:{int(sent // 60 % 60):02d}:{int(sent % 60):02d}"
+    return PartialResultError(
+        f"The recording is longer than its file says. Only the announced length ({length}) was sent "
+        "and transcribed. Use Time range for the rest.", segments, language)
 
 
 def _check_stop(cancelled: Callable[[], bool] | None) -> None:
@@ -781,6 +848,9 @@ class CloudSttBackend(Backend):
                 )
 
         duration_unknown = effective_duration <= 0
+        longer = False
+        if not duration_unknown:
+            effective_duration, longer = paid_length(audio_path, effective_duration, cancelled)
         if duration_unknown and not ffprobe_is_usable():
             # Fail closed BEFORE any paid request. The unknown-length plan
             # below is only safe because probe_flac_slice can detect a
@@ -919,7 +989,7 @@ class CloudSttBackend(Backend):
             # With unknown duration the submitted window is an estimate.
             self.completed_seconds += chunk_end - chunk_start
             seg = parse_transcript_to_segments(text)
-            seg = offset_segments(seg, chunk_start)
+            seg = offset_segments(fit_to_audio(seg, chunk_end - chunk_start), chunk_start)
             all_segments.extend(seg)
 
             if progress_cb:
@@ -929,6 +999,9 @@ class CloudSttBackend(Backend):
                     f"Cloud STT: chunk {idx + 1}/{total} -> "
                     f"{len(seg)} segment(s)."
                 )
+        else:
+            if longer:
+                raise longer_recording_error(effective_duration, all_segments, language or "")
 
         if want_words:
             # Gemini's transcript is line-level; we don't get reliable
@@ -1100,8 +1173,8 @@ class CloudSttBackend(Backend):
     def _wait_for_active(self, file_name: str, cancelled: Callable[[], bool] | None = None) -> None:
         """Poll GET /files/{name} until state==ACTIVE (or FAILED/timeout)."""
         url = f"{API_HOST}/{API_VERSION}/{file_name}"
-        deadline = time.time() + FILE_ACTIVE_TIMEOUT_S
-        while time.time() < deadline:
+        deadline = time.monotonic() + FILE_ACTIVE_TIMEOUT_S
+        while time.monotonic() < deadline:
             req = urllib.request.Request(
                 url, method="GET", headers={API_KEY_HEADER: self._api_key, "User-Agent": APP_USER_AGENT}
             )
@@ -1372,9 +1445,11 @@ def _encode_chunk_flac(
     cmd = [ffmpeg, "-nostdin", "-loglevel", "error", "-y"]
     if start_seconds > 0:
         cmd += ["-ss", f"{start_seconds:.3f}"]
-    cmd += ["-i", audio_path]
+    cmd += ["-i", audio_path, "-map", "0:a:0"]
     if end_seconds > start_seconds:
         cmd += ["-t", f"{end_seconds - start_seconds:.3f}"]
+    # Silence for a gap in the audio: the times count from the start of the media.
+    cmd += ["-af", "aresample=16000:async=1:first_pts=0"]
     cmd += ["-ac", "1", "-ar", "16000", "-c:a", "flac", out_path]
 
     kwargs: dict[str, Any] = {

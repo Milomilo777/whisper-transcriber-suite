@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import logging
 import os
+import subprocess
 import time
 from typing import Any
 
@@ -149,9 +150,11 @@ def start_burn(app: Any, dl: Any, srt_path: str, *, audio_track: int | None = No
             selected = audio_track
             if selected is None:
                 from core import media_audio
-                tracks = media_audio.probe_audio_tracks(media)
-                if len(tracks) > 1:
-                    selected = media_audio.default_audio_track(tracks)
+                try:
+                    selected = media_audio.track_to_decode(media)
+                except (OSError, ValueError, subprocess.SubprocessError):
+                    logger.warning("Could not read the audio tracks; using the first one", exc_info=True)
+                    selected = 0
             out_path = burn_subs.burn(
                 media, srt_path, out_path,
                 audio_track=selected,

@@ -21,6 +21,7 @@ def _viewer(monkeypatch):
     viewer._closing = viewer._dirty = False
     viewer.search_var = SimpleNamespace(get=lambda: "keep")
     viewer.tree = Mock()
+    viewer.tree.cget.return_value = ("#all",)
     viewer.tree.get_children.return_value = ()
     viewer.tree.selection.return_value = ()
     viewer.tree.focus.return_value = ""

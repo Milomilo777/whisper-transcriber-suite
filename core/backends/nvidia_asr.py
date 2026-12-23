@@ -949,6 +949,14 @@ class NvidiaAsrBackend(Backend):
                 effective_duration = 0.0
 
         duration_unknown = effective_duration <= 0
+        if not duration_unknown:
+            from .. import media_audio
+
+            extra = media_audio.audio_after(audio_path, effective_duration, cancelled=cancelled)
+            if extra >= media_audio.EXTRA_AUDIO_MIN:
+                effective_duration += extra
+                if log_cb:
+                    log_cb(f"NVIDIA Parakeet: the recording is {extra:.0f}s longer than its file says.")
         chunks = (
             unknown_duration_plan(self._chunk_seconds)
             if duration_unknown
@@ -1177,9 +1185,11 @@ def _decode_window(audio_path: str, start_seconds: float, end_seconds: float) ->
     cmd = [ffmpeg, "-nostdin", "-loglevel", "error", "-y"]
     if start_seconds > 0:
         cmd += ["-ss", f"{start_seconds:.3f}"]
-    cmd += ["-i", audio_path]
+    cmd += ["-i", audio_path, "-map", "0:a:0"]
     if end_seconds > start_seconds:
         cmd += ["-t", f"{end_seconds - start_seconds:.3f}"]
+    # Silence for a gap in the audio: the times count from the start of the media.
+    cmd += ["-af", "aresample=16000:async=1:first_pts=0"]
     cmd += [
         "-ac", "1", "-ar", str(TARGET_SR),
         "-f", "s16le", "-acodec", "pcm_s16le", "pipe:1",

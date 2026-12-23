@@ -1,6 +1,6 @@
 """Keep the exports next to a transcript JSON in step with it (no Tk in here).
 
-The transcript viewer's Save rewrites the JSON first, then rebuilds every text and Word
+The transcript viewer's Save rewrites the JSON first, then rebuilds every text, Word and PDF
 export that still holds the transcript it was made from, with the writers the transcription
 used. Building a Word file of a long transcript takes tens of seconds, so the viewer runs
 :func:`scan_exports` (at open) and :func:`update_exports` (after each Save) in worker threads;
@@ -47,21 +47,21 @@ SIBLING_FILES: tuple[tuple[str, str], ...] = (
     ("txt", ".txt"), ("express_scribe", ".txt"), ("express_scribe", ".express_scribe.txt"),
     ("md", ".md"), ("tsv", ".tsv"), ("lrc", ".lrc"), ("otr", ".otr"),
     ("elan", ".eaf"), ("inqscribe", ".inqscr"), ("docx", ".docx"),
+    ("pdf", ".pdf"),
 )
 # Writers whose output names the media file; the rest ignore audio_path.
-WRITERS_USING_AUDIO_PATH = frozenset({"md", "lrc", "otr", "elan", "docx"})
-# Exports that exist but cannot be checked against the transcript or rebuilt
-# faithfully here (a PDF embeds fonts, dates and ids; the SMTV team document needs
-# the language and work title): Save names them.
-UNREBUILDABLE_SUFFIXES = (".pdf",)
+WRITERS_USING_AUDIO_PATH = frozenset({"md", "lrc", "otr", "elan", "docx", "pdf"})
 # Everything reading a damaged or odd file can raise: a bad zip, a bad deflate stream, an
 # unsupported or encrypted member, text that is not UTF-8, a file that vanished.
 _UNREADABLE = (zipfile.BadZipFile, zlib.error, KeyError, ValueError, OSError,
                NotImplementedError, RuntimeError, EOFError)
 # The one Word part that holds a save time: everything else must match to count as "ours".
 _DOCX_VOLATILE_PART = "docProps/core.xml"
-# The slow writer: rebuilt after the quick ones, so the subtitle files are ready first.
-_SLOW_FORMATS = frozenset({"docx"})
+# What differs between two PDF builds of the same transcript: the dates and the trailer id.
+_PDF_VOLATILE = re.compile(rb"/(?:CreationDate|ModDate) \(D:[^)]*\)|\[<[0-9a-f]{32}><[0-9a-f]{32}>\]")
+_PDF_TITLE = re.compile(rb"/Title \(((?:\\.|[^\\)])*)\) /Trapped", re.DOTALL)
+# The slow writers: rebuilt after the quick ones, so the subtitle files are ready first.
+_SLOW_FORMATS = frozenset({"docx", "pdf"})
 
 
 _SWITCH_LOCK = threading.Lock()
@@ -163,9 +163,12 @@ def signature(fmt: str, raw: bytes) -> object | None:
     """What makes two copies of an export "the same transcript"; None when unreadable.
 
     Text: the content with a BOM dropped and CRLF read as LF. Word: every part of the zip
-    except for automatic timestamps. Editorial metadata is part of the document.
+    except for automatic timestamps. Editorial metadata is part of the document. PDF: every
+    byte except its dates and id.
     """
     try:
+        if fmt == "pdf":
+            return _PDF_VOLATILE.sub(b"", raw) if raw.startswith(b"%PDF-") else None
         if fmt == "docx":
             with zipfile.ZipFile(io.BytesIO(raw)) as z:
                 parts = {n: z.read(n) for n in z.namelist()}
@@ -183,7 +186,7 @@ def signature(fmt: str, raw: bytes) -> object | None:
 def title_in_export(fmt: str, raw: bytes) -> str | None:
     """The media name an export was headed with, when the media file is gone.
 
-    Markdown and Word start with the media's file name, LRC carries its stem in
+    Markdown and Word start with the media's file name, a PDF has it as its title, LRC carries its stem in
     ``[ti:...]``, OTR its name and ELAN its path; Save must keep that rather than
     reword it to "Transcript" or drop it.
     """
@@ -196,6 +199,20 @@ def title_in_export(fmt: str, raw: bytes) -> str | None:
                 xml = z.read("word/document.xml").decode("utf-8")
             found = re.search(r"<w:t(?:\s[^>]*)?>([^<]+)</w:t>", xml)
             return xml_unescape(found.group(1)) if found else None
+        if fmt == "pdf":
+            title = _PDF_TITLE.search(raw)
+            if title is None:
+                return None
+            # A PDF string: \ooo is a byte, \( \) \\ the character; UTF-16 when it has a BOM.
+            plain = re.sub(rb"\\([0-7]{3}|.)", lambda m: (
+                bytes([int(m[1], 8)]) if len(m[1]) == 3
+                else {b"n": b"\n", b"r": b"\r", b"t": b"\t", b"b": b"\b", b"f": b"\f"}.get(m[1], m[1])
+            ), title[1], flags=re.DOTALL)
+            if plain.startswith(b"\xfe\xff"):
+                return plain[2:].decode("utf-16-be")
+            import reportlab.pdfbase.pdfdoc  # type: ignore[import-not-found]  # noqa: F401 - adds the codec
+
+            return plain.decode("pdfdoc")
         if fmt == "lrc":
             first = raw.decode("utf-8-sig").split("\n", 1)[0].rstrip("\r")
             found = re.fullmatch(r"\[ti:(.+)\]", first)
@@ -218,7 +235,7 @@ def title_in_export(fmt: str, raw: bytes) -> str | None:
                 unc = os.fsdecode(unquote_to_bytes(f"//{uri.netloc}{uri.path}"))
                 return unc.replace("/", "\\")
             return url2pathname(uri.path)
-    except _UNREADABLE + (AttributeError,):
+    except _UNREADABLE + (AttributeError, ImportError):
         return None
     return None
 
@@ -262,13 +279,11 @@ def export_files(
 
 
 def unrebuildable_files(json_path: str) -> list[str]:
-    """Exports next to the JSON that Save cannot rebuild: PDF and the SMTV team document."""
+    """Exports next to the JSON that Save cannot rebuild: the SMTV team document."""
     base = os.path.splitext(json_path)[0]
-    found = [f"{base}{s}" for s in UNREBUILDABLE_SUFFIXES if os.path.isfile(f"{base}{s}")]
     # "<name> -Transcription in <language> – Translation in English.docx": it needs the
     # language and the work title, which the transcript JSON does not hold.
-    found.extend(sorted(glob.glob(glob.escape(base) + " -Transcription in*.docx")))
-    return found
+    return sorted(glob.glob(glob.escape(base) + " -Transcription in*.docx"))
 
 
 def other_files(json_path: str) -> list[str]:
@@ -451,7 +466,7 @@ def scan_exports(
 ) -> ScanResult:
     """Which exports next to the JSON equal a rebuild of ``segments`` (the saved transcript).
 
-    ``slow`` picks the files: False the quick ones, True the Word file(s), None all. Results
+    ``slow`` picks the files: False the quick ones, True Word and PDF, None all. Results
     are added to ``result`` when given, so a quick pass can be shown before the slow one.
     """
     result = ScanResult() if result is None else result
@@ -490,7 +505,7 @@ class ExportReport:
     linked: list[str] = field(default_factory=list)  # a symlink / hard link: not replaced
     raced: list[str] = field(default_factory=list)  # changed while being rebuilt
     failed: list[str] = field(default_factory=list)  # the writer or the disk failed
-    unrebuildable: list[str] = field(default_factory=list)  # PDF, SMTV document
+    unrebuildable: list[str] = field(default_factory=list)  # the SMTV document
     other: list[str] = field(default_factory=list)  # bilingual subtitles, chapters
     source_changed: list[str] = field(default_factory=list)
 
@@ -510,8 +525,8 @@ def update_exports(
 ) -> ExportReport:
     """Rebuild the matching exports from ``segments`` (the transcript just saved).
 
-    The quick formats go first; ``fast_done`` is called when only the slow Word file is left,
-    and ``wait_slow_scan`` (if given) is called before that file is judged, because its check
+    The quick formats go first; ``fast_done`` is called when only the slow Word and PDF files are left,
+    and ``wait_slow_scan`` (if given) is called before those are judged, because its check
     against the opened transcript may still be running. ``scan.synced`` gets the new stamp of
     each file written, so the next Save matches it. ``progress(path)`` is called after each
     file has been dealt with, whatever the outcome.
@@ -537,8 +552,8 @@ def update_exports(
                     progress(path)
     if fast_done is not None:
         fast_done()
-    report.unrebuildable = (unrebuildable_files(json_path) if scan.output_paths is None else
-                            [p for p in scan.output_paths if p.lower().endswith(UNREBUILDABLE_SUFFIXES)])
+    if scan.output_paths is None:
+        report.unrebuildable = unrebuildable_files(json_path)
     report.other = other_files(json_path)
     # In the log too: the window that would show the notices may be closed by now.
     for label, paths in (("not matching", report.stale), ("unreadable", report.unchecked),
@@ -650,8 +665,7 @@ def report_notices(report: ExportReport, json_path: str) -> list[tuple[str, str]
                       "so it was left as it is and still holds the old text.",
                       names=_names(report.stale)))
     if report.unrebuildable:
-        warn.append(_("Cannot rebuild {names} here (PDF and the team "
-                      "document); it still holds the old text. Export it again if you need it.",
+        warn.append(_("Cannot rebuild {names} here; it still holds the old text.",
                       names=_names(report.unrebuildable)))
     if warn:
         out.append((" ".join(warn), "warning"))

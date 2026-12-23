@@ -34,6 +34,7 @@ from app.dialogs import language_suggestion, share_page, ui_language
 from app import desktop_alert, mac_native, rtl_layout, shortcuts
 from app.i18n import N_, _, display, ngettext, pgettext, plain, translate, with_mark
 from app.model_text import localize_size_text
+from app.offline_text import RefusalText, english_error, refusal_text, shown_error
 from app.dialogs.transcript_viewer import confirm_unsaved_before_exit as confirm_unsaved_viewers_before_exit
 from app.dialogs.transcript_viewer import dirty_viewers as _dirty_viewers_now
 from app.dialogs.transcript_viewer import open_viewer as _open_transcript_viewer
@@ -2816,11 +2817,11 @@ class App(tk.Tk):
 
     def _retry_refused_link_lookup(self) -> None:
         """Look the pasted link up again when only Work offline had stopped it."""
-        error = str(getattr(self, "format_lookup_error", "") or "")
+        error = getattr(self, "format_lookup_error", "")
         url_var = getattr(self, "download_url_var", None)
         service = getattr(self, "format_service", None)
         if (
-            error.startswith("Offline mode is on")
+            isinstance(error, RefusalText)
             and url_var is not None and url_var.get().strip()
             and service is not None
         ):
@@ -5004,7 +5005,7 @@ class App(tk.Tk):
                 result, error = path, ""
             except Exception as e:  # noqa: BLE001
                 logger.exception("Deno install failed")
-                result, error = "", str(e)
+                result, error = "", shown_error(e)
             self.post_to_main(lambda: self._js_runtime_install_done(result, error))
 
         from core._threads import safe_thread
@@ -5035,7 +5036,7 @@ class App(tk.Tk):
                 pass
         if error:
             self.format_status_var.set(_("Could not install the YouTube helper: {error}", error=error))
-            self.log(for_details(f"YouTube helper (Deno) install failed: {error}"))
+            self.log(for_details(f"YouTube helper (Deno) install failed: {english_error(error)}"))
             return
         self.log(f"YouTube helper installed: {path}")
         self.update_js_runtime_prompt()
@@ -6391,7 +6392,7 @@ class App(tk.Tk):
                     )
                     for queued, row_id in zip(batch, ids):
                         queued.waiting_history_id = queued.history_id = row_id
-                except sqlite3.Error as exc:
+                except (sqlite3.Error, UnicodeEncodeError) as exc:
                     self.log(for_person(f"Waiting files cannot be recovered after a restart: {exc}",
                                         problem=True))
             self.pb["value"] = 0
@@ -9115,7 +9116,8 @@ class App(tk.Tk):
         if not bool(self.app_config.get("watched_folder_enabled", False)):
             return
         folder = str(self.app_config.get("watched_folder") or "").strip()
-        if not folder or not os.path.isdir(folder):
+        # A relative name saved by an earlier version would be looked up in the start folder.
+        if not os.path.isabs(folder) or not os.path.isdir(folder):
             self.log(for_person(
                 _("Could not open: {folder}", folder=folder) if folder else _("Could not open: (empty)"),
                 detail=f"Watched folder ignored — not a directory: {folder!r}", problem=True))
@@ -9793,7 +9795,7 @@ class App(tk.Tk):
         if self._closing or self._yt_dlp_bar is None:
             return
         self._yt_dlp_bar.show_result(
-            text, before=self.nb, can_retry=result.status in ("failed", "busy"),
+            refusal_text(text) if result.status == "offline" else text, before=self.nb, can_retry=result.status in ("failed", "busy"),
         )
 
     def _update_whats_new(self) -> None:

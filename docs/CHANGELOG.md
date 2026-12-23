@@ -12,6 +12,12 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - A standalone x86_64 Linux AppImage can be built with the manual GitHub Actions workflow.
 - On Windows, Live can record your microphone and computer sound together. It keeps both recordings and labels the transcript and subtitle exports by source.
 - The website now lets you play a recording alongside its transcript and download the unedited exports.
+- Live has a **Caption window** that shows the newest lines in large text above other programs. Closing it does not stop listening.
+- Better speech models are offered for Russian, Hindi, Turkish, Korean, Finnish, Norwegian, Danish, Slovak and other languages, also after a file whose language was detected. **Back to Whisper** returns with one click, and the list can grow without an app update.
+- The offline AI tools (summary, action items, questions, translation) install with one button and no longer need Python. Long transcripts are summarised in parts instead of being cut.
+- **Find & Replace** can remember a correction and apply it to every later transcript.
+- The transcript viewer plays from the selected line at 0.5x to 2x, marks lines with **M**, saves selected lines as an MP3 or MP4 clip, and exports Word and PDF.
+- Advanced settings can be searched.
 
 ### Changed
 
@@ -24,9 +30,18 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - The update bar shows both versions in your language and gives installation tips for your download. If the browser fails to open, you can try again from the bar.
 - Anonymous error reports now distinguish more audio decoding and engine failures using fixed codes.
 - Prepare a Microsoft Store edition for local CPU transcription with optional diagnostics off by default.
+- The Download, Live, Voice and Phone access tabs show only the main controls; the rest is under **More options**. Advanced settings list everyday options first.
+- Transcribe shows the running job and its result in place. The Queue shows one readable status per job and only the buttons that apply. A cancelled job can be resumed, and running a job again replaces its old row.
+- A status line replaces the log; **Show details** opens it. Help signs open by click and keyboard.
+- Quick start asks two questions and leads to your first file.
+- **Check privacy** says in plain words whether recordings leave your computer.
+- **Best** picks Large v3 Turbo on computers without a suitable GPU.
+- Your own yt-dlp configuration file no longer changes the app's downloads. A proxy set only there must now be set as a system proxy or environment variable.
+- Usage statistics also say why a run was cancelled or came out empty and how the model was picked. A failed model or video download sends only the kind of failure, the app version and the operating system.
 
 ### Fixed
 
+- Steady speech in Hindi, Bengali, Tamil, Telugu, Georgian, Armenian, Thai, Greek, Hebrew, Urdu and other languages no longer loses the end of each 30 seconds: Whisper's text limit per window is now respected. Files in these languages take longer.
 - The website now refreshes its download count daily from the same release totals as the README badge.
 - A missing model no longer loses a requested transcription. After setup the app retries once, shows any missing transcript on the saved row and offers matching files before downloading again.
 
@@ -46,6 +61,25 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - Live shows how to allow microphone access when Windows blocks it.
 - Live can now find a newly connected microphone with Refresh or when starting without an input device.
 - Fix Windows keyboard shortcuts such as Ctrl+F with non-Latin keyboard layouts.
+- A finished transcript is saved even if its recording was moved, renamed or deleted meanwhile.
+- Long recordings need much less memory.
+- Damaged and joined recordings are transcribed to the end, and late or missing audio no longer shifts the times.
+- Time ranges work in files whose announced length is wrong, and a finished range is kept if a later step fails.
+- A cancelled transcription that hangs no longer blocks the queue.
+- Damaged model files are repaired one by one, and model downloads work behind more proxies.
+- Transcripts, burned-in subtitles and resuming work on USB sticks (FAT32 and exFAT). A full disk, a too-long name or a virus scan no longer loses a finished file.
+- Older NVIDIA cards that refuse float16 use int8 on the GPU. A job can resume on the CPU after a GPU failure.
+- Downloads with missing parts are kept and marked. Cancel, exit, clip ranges and lookups that hang now end cleanly.
+- A sound track you pick by hand is transcribed in its own language.
+- Live keeps recording computer sound when headphones are switched or unplugged, hears quiet players and the centre channel of surround sound, and says when the microphone is too quiet.
+- A short answer spoken over the loudspeakers in Live is no longer removed as echo.
+- A local AI server is never contacted through a proxy, so transcripts stay on the computer.
+- Settings left behind by other Python programs no longer stop the app or its downloads.
+- The local server refuses links with several videos, reports a full disk as 507, and a paused waiting job no longer blocks the others.
+- Persian, Arabic, Hebrew and Urdu texts with Latin words or several rows read in the right order on Windows.
+- Work offline, preset and problem-report messages appear in your language.
+- The viewer offers to save edits on closing, and a file that is not a transcript no longer leaves an empty window.
+- Fixed a rare crash when window objects were cleaned up on a background thread.
 
 ## [2.6.0] - 2026-12-16
 

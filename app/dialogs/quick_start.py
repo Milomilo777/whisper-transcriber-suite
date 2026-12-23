@@ -39,6 +39,7 @@ from core import hardware as _hw
 from core import hub as _hub
 from core import language_models as _lm
 from core import distribution, storage
+from core.paths import typed_folder
 
 logger = logging.getLogger(__name__)
 
@@ -869,9 +870,8 @@ class QuickStartDialog(tk.Toplevel):
             )
             return
         try:
-            # "~\Videos" or a relative name typed by hand must not land in the
-            # app's working folder.
-            folder = os.path.abspath(os.path.expanduser(choice.output_folder))
+            # A relative name typed by hand must not land in the app's working folder.
+            folder = os.path.normpath(typed_folder(choice.output_folder))
             os.makedirs(folder, exist_ok=True)
             choice = replace(choice, output_folder=folder)
         except (OSError, ValueError) as e:  # ValueError: e.g. a NUL character

@@ -742,8 +742,9 @@ def _apply_chain(
     cmd = [
         bundled_binary("ffmpeg"), "-hide_banner", "-loglevel", "error",
         "-i", src,
+        "-map", "0:a:0",
         "-vn",
-        "-af", chain,
+        "-af", "aresample=async=1:first_pts=0," + chain,  # silence for a gap in the audio
         "-ac", "1",
         "-ar", "16000",
         "-c:a", "pcm_s16le",
@@ -958,7 +959,9 @@ def _denoise_audio_inner(
                 if key and _cache_hit(target) and key == audio_cache_key(audio_path, effective):
                     check_input()
                     return str(target)
-                raise
+                from .verified_download import replace_with_retry
+
+                replace_with_retry(staging, target)
         except OSError as e:
             logger.info("Could not move denoised render into place: %s", e)
             return audio_path

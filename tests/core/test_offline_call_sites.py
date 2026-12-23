@@ -17,6 +17,7 @@ from typing import Any
 
 import pytest
 
+from app.offline_text import refusal_text
 from core import offline
 
 
@@ -204,7 +205,7 @@ def test_demucs_gets_closed_proxies_while_offline(tmp_path, monkeypatch):
     separator._run_demucs_cli("in.wav", tmp_path, model="htdemucs")
     offline.set_offline(True)
     separator._run_demucs_cli("in.wav", tmp_path, model="htdemucs")
-    assert "env" not in seen[0]
+    assert seen[0]["env"].get("HTTPS_PROXY") != "http://127.0.0.1:9"
     assert seen[1]["env"]["HTTPS_PROXY"] == "http://127.0.0.1:9"
 
 
@@ -343,8 +344,9 @@ def test_a_pasted_link_is_not_looked_up(offline_on, monkeypatch):
         audio_format_var=_Var(), video_format_var=_Var(),
     )
     FormatService(app).lookup_formats()  # type: ignore[arg-type]
-    assert app.format_status_var.get() == offline.message("looking up this link")
+    assert app.format_status_var.get() == refusal_text()
     assert app.format_lookup_error == app.format_status_var.get()
+    assert app.format_lookup_error.english == offline.message("looking up this link")
 
 
 def test_a_queued_download_is_refused_before_yt_dlp(offline_on, monkeypatch):
@@ -588,13 +590,13 @@ def test_retry_looks_the_link_up_again_only_after_an_offline_refusal():
     calls: list[int] = []
     service = SimpleNamespace(lookup_formats=lambda: calls.append(1))
     stub = SimpleNamespace(
-        format_lookup_error=offline.message("looking up this link"),
+        format_lookup_error=refusal_text(offline.message("looking up this link")),
         download_url_var=_Var("https://x"), format_service=service,
     )
     App._retry_refused_link_lookup(stub)  # type: ignore[arg-type]
     stub.format_lookup_error = "HTTP Error 403: Forbidden"
     App._retry_refused_link_lookup(stub)  # type: ignore[arg-type]
-    stub.format_lookup_error = offline.message("looking up this link")
+    stub.format_lookup_error = refusal_text(offline.message("looking up this link"))
     stub.download_url_var = _Var("  ")
     App._retry_refused_link_lookup(stub)  # type: ignore[arg-type]
     assert calls == [1]
@@ -764,11 +766,21 @@ def test_download_after_yes_waits_for_the_new_lookup(monkeypatch):
     assert logs and "click Download again" in logs[-1]
 
 
-def test_smtv_tab_shows_the_offline_reason():
+def test_smtv_tab_shows_the_offline_reason(offline_on):
     from app.widgets import smtv_tab
+    from core.integrations import smtv_browse
 
-    src = inspect.getsource(smtv_tab)
-    assert 'if msg.startswith("Offline mode is on"):' in src
+    shown: list[str] = []
+    logs: list[str] = []
+    tab = SimpleNamespace(_generation=1, loading=True, _more_btn=None, _set_status=shown.append,
+                          app=SimpleNamespace(log=logs.append))
+    with pytest.raises(smtv_browse.SmtvBrowseError) as info:
+        smtv_browse.search("en", "", "", "", 1)
+    smtv_tab._TabState._on_error(tab, 1, smtv_tab.shown_error(info.value))  # type: ignore[arg-type]
+    assert shown == [refusal_text()]
+    assert offline.message("Supreme Master TV") in logs[0]
+    smtv_tab._TabState._on_error(tab, 1, "timed out")  # type: ignore[arg-type]
+    assert shown[1].startswith("Could not reach")
 
 
 def test_install_failures_name_the_switch(offline_on, monkeypatch):
@@ -780,9 +792,9 @@ def test_install_failures_name_the_switch(offline_on, monkeypatch):
     assert backend.load(statuses.append) is False
     assert backend.get_error() == offline.message("installing the NVIDIA Parakeet engine")
     for module, needle in (
-        ("app.widgets.voice_clone_tab", 'offline.message("downloading the speech model software")'),
-        ("app.widgets.hardware_wizard", 'offline.message("installing GPU support")'),
-        ("app.dialogs.advanced", 'offline.message("installing the Google Cloud libraries")'),
+        ("app.widgets.voice_clone_tab", 'refusal_text()'),
+        ("app.widgets.hardware_wizard", 'refusal_text(offline.refused("installing GPU support"))'),
+        ("app.dialogs.advanced", 'refusal_text()'),
     ):
         import importlib
 

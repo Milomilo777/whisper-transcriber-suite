@@ -16,7 +16,8 @@
 
 app/observability.py::send_launch_ping_async  asks _telemetry_opted_in(), which returns False while offline
 app/observability.py::send_launch_ping_async._worker  nested in send_launch_ping_async, which asks first
-app/services/download_service.py::DownloadService._stream_smtv_file  only reached from _run_smtv_task, after _refused_offline() and the SMTV page fetch (smtv._http_get asks)
+app/services/download_service.py::DownloadService._smtv_response  only reached from _run_smtv_task, after _refused_offline() and the SMTV page fetch (smtv._http_get asks)
+app/services/download_service.py::DownloadService._smtv_response.transfer  only reached from _run_smtv_task, after _refused_offline() and the SMTV page fetch (smtv._http_get asks)
 core/backends/cloud_stt.py::CloudSttBackend._upload_file  only reached from transcribe(), which calls require_online("the Gemini cloud engine") first
 core/backends/cloud_stt.py::CloudSttBackend._wait_for_active  only reached from _upload_file (see above)
 core/backends/cloud_stt.py::CloudSttBackend._delete_file  only reached from transcribe() / _upload_file (see above)
@@ -36,5 +37,6 @@ core/server/netguard.py::connect_checked  only reached from post_webhook (skippe
 core/server/dlproxy.py::_connect_through  only used by the download proxy of server link jobs (queued jobs call offline.require_online first)
 core/tts_kokoro.py::_fetch_archive  only reached after require_online("downloading the Kokoro voice model")
 core/local_llm_server.py::LocalLLMServer._health  connects only to 127.0.0.1 (LOOPBACK), the app's own llama-server child
+core/local_llm_server.py::LocalLLMServer.count_tokens  connects only to 127.0.0.1 (LOOPBACK), the app's own llama-server child
 core/local_llm_server.py::LocalLLMServer.open_chat  connects only to 127.0.0.1 (LOOPBACK), the app's own llama-server child
 core/finish_hooks.py::_default_opener  only reached from send_webhook, which refuses while offline (offline.is_offline()) before it builds the request

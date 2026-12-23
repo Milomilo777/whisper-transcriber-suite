@@ -81,10 +81,16 @@ def write(segments: list[dict], audio_path: str = "", *, preserve_metadata: bool
         reason = seg.get("suspect_reason")
         if reason not in (None, ""):
             item["suspect_reason"] = str(reason)
+        # The line as the engine wrote it, before the user's corrections changed it.
+        recognized = seg.get("recognized_text")
+        if isinstance(recognized, str) and recognized:
+            item["recognized_text"] = recognized
+        if seg.get("marked") is True:
+            item["marked"] = True
         if preserve_metadata:
             standard = {"start", "end", "text", "speaker", "language", "suspect",
                         "suspect_reason", "words", "audio_track", "audio_repaired", "unspaced_break",
-                        "hangul_continuation"}
+                        "hangul_continuation", "recognized_text", "marked"}
             item.update((key, value) for key, value in seg.items() if key not in standard)
         words = seg.get("words")
         if isinstance(words, list):

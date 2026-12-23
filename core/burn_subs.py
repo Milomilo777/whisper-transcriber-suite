@@ -32,7 +32,7 @@ from typing import Any, Callable, NamedTuple
 
 from ._proc import kill_process_tree, new_session_kwargs
 from .media_audio import audio_ordinal
-from .paths import bundled_binary, path_key, same_file
+from .paths import bundled_binary, path_key, same_file, saved_stamp, settled_stat
 
 logger = logging.getLogger(__name__)
 
@@ -345,12 +345,15 @@ def reserve_output_path(path: str, *, start_at: int = 1) -> str:
         # We won the create: the placeholder is ours and our token stays
         # listed until release_reserved_path or burn() clears the key.
         try:
-            stamp = _file_id(os.fstat(fd))
+            try:
+                created = os.fstat(fd)
+            finally:
+                os.close(fd)
+            # exFAT and FAT32 round the write time when the file is closed.
+            stamp = _file_id(settled_stat(candidate, created) or created)
         except OSError:
             _drop_reservation_token(key, token)
             raise
-        finally:
-            os.close(fd)
         with _reserved_lock:
             _reserved[key][token] = stamp
         result = _ReservedPath(candidate)
@@ -433,7 +436,7 @@ def _publish_manual(staged: str, path: str, target: ManualTarget) -> None:
     try:
         os.rename(path, held)
         try:
-            if not matches(os.stat(held, follow_symlinks=False)):
+            if settled_stat(held, current) is None:
                 raise FileExistsError(path)
             _install_new_output(staged, path)
         except BaseException:
@@ -612,7 +615,8 @@ def _journal_write(entry: _ActiveBurn) -> bool:
         record = {
             "pid": os.getpid(), "pid_started": entry.pid_started,
             "tmp_dir": entry.tmp_dir, "tmp_out": entry.tmp_out,
-            "placeholder": entry.placeholder, "placeholder_id": entry.placeholder_id,
+            "placeholder": entry.placeholder,
+            "placeholder_id": saved_stamp(list(entry.placeholder_id)) if entry.placeholder_id else None,
             "publishing": entry.publication is not None,
         }
         part = entry.journal + ".tmp"
@@ -898,7 +902,8 @@ def sweep_stale_burns() -> list[str]:
         placeholder = _text("placeholder")
         if placeholder and "placeholder_id" in record:
             try:
-                if list(_file_id(os.stat(placeholder, follow_symlinks=False))) != record["placeholder_id"]:
+                now = list(_file_id(os.stat(placeholder, follow_symlinks=False)))
+                if saved_stamp(now) != saved_stamp(record["placeholder_id"]):
                     placeholder = ""
             except OSError:
                 placeholder = ""

@@ -90,14 +90,37 @@ def test_windows_without_certifi_keeps_the_system_store(clean_env, monkeypatch, 
 
 @pytest.mark.parametrize("platform", ["darwin", "win32"])
 @pytest.mark.parametrize("var", ["SSL_CERT_FILE", "SSL_CERT_DIR"])
-def test_a_variable_the_user_set_is_never_overridden(clean_env, bundle, monkeypatch, var, platform):
+def test_a_variable_the_user_set_is_never_overridden(clean_env, bundle, monkeypatch, tmp_path, var, platform):
     _platform(monkeypatch, platform, frozen=True, default_has_certs=False)
-    monkeypatch.setenv(var, "/users/own/ca.pem")
+    own = tmp_path / "own-ca"
+    own.mkdir() if var == "SSL_CERT_DIR" else own.write_text("own", encoding="ascii")
+    monkeypatch.setenv(var, str(own))
     assert tls_trust.configure() == "env"
-    assert os.environ[var] == "/users/own/ca.pem"
+    assert os.environ[var] == str(own)
     if var == "SSL_CERT_DIR":
         assert "SSL_CERT_FILE" not in os.environ
     assert "REQUESTS_CA_BUNDLE" not in os.environ
+
+
+def test_settings_of_a_removed_program_do_not_break_downloads(clean_env, monkeypatch, tmp_path, caplog):
+    gone = str(tmp_path / "removed-program" / "ca.pem")
+    for name in ("SSL_CERT_FILE", "SSL_CERT_DIR", "REQUESTS_CA_BUNDLE", "CURL_CA_BUNDLE"):
+        monkeypatch.setenv(name, gone)
+    with pytest.raises(FileNotFoundError):
+        httpx.Client()
+    assert tls_trust.configure() != "env"
+    assert gone not in os.environ.values()
+    assert gone not in caplog.text  # the log names the variable, not a private path
+    httpx.Client().close()
+    with pytest.raises(requests.ConnectionError):  # refused by the closed port, not by the CA setting
+        requests.get("https://127.0.0.1:9", timeout=5)
+
+
+def test_a_certificate_folder_list_is_kept_while_one_folder_exists(clean_env, monkeypatch, tmp_path):
+    folders = os.pathsep.join([str(tmp_path / "gone"), str(tmp_path)])
+    monkeypatch.setenv("SSL_CERT_DIR", folders)
+    assert tls_trust.configure() == "env"
+    assert os.environ["SSL_CERT_DIR"] == folders
 
 
 def test_no_certifi_and_no_store_reports_none_and_sets_nothing(clean_env, monkeypatch):

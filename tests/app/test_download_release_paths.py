@@ -79,7 +79,7 @@ def test_handoff_release(linked, cause):
     _assert_missing(app, task, dl)
 
 
-@pytest.mark.parametrize("cause", ["selection", "changed", "history", "cancel", "remove"])
+@pytest.mark.parametrize("cause", ["selection", "changed", "cancel", "remove"])
 def test_waiting_release(linked, cause, monkeypatch):
     app, service, worker, task, dl, path = linked
     if cause == "cancel":
@@ -91,20 +91,22 @@ def test_waiting_release(linked, cause, monkeypatch):
     else:
         if cause == "selection":
             task.queue_selection = "previous engine"
-        elif cause == "changed":
-            path.unlink()
         else:
-            insert = Mock(side_effect=OSError("disk full"))
-            monkeypatch.setattr(app.history, "insert_transcription", insert)
-            service._history_insert_failures[id(task)] = ts._MAX_HISTORY_INSERT_ATTEMPTS - 2
-            service.dispatch_waiting()
-            assert dl.status == "transcribing" and not dl.transcript_error
+            path.unlink()
         service.dispatch_waiting()
         assert task.status == "error"
-        if cause == "history":
-            assert insert.call_count == 2
     assert worker["task"] is None
     _assert_missing(app, task, dl)
+
+
+def test_a_full_history_disk_does_not_release_the_download(linked, monkeypatch):
+    app, service, worker, task, dl, path = linked
+    monkeypatch.setattr(app.history, "insert_transcription", Mock(side_effect=OSError("disk full")))
+    monkeypatch.setattr(service, "_dispatch_command_async", Mock())
+    service._history_insert_failures[id(task)] = ts._MAX_HISTORY_INSERT_ATTEMPTS - 1
+    service.dispatch_waiting()
+    assert task.status == "running" and worker["task"] is task
+    assert dl.status == "transcribing" and not dl.transcript_error
 
 
 @pytest.mark.parametrize("cause", [

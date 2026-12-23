@@ -928,6 +928,11 @@ def cuda_load_failure_reason(exc_text: str) -> str:
     return _RUNTIME_LIBS_REASON
 
 
+def cuda_refused_compute_type(exc_text: str, compute_type: str) -> bool:
+    """True when the GPU works but not with ``compute_type`` (float16 on a GTX 10 or older): int8 does."""
+    return compute_type != "int8" and "compute type" in exc_text.lower()
+
+
 def warm_up_cuda_model(model: Any) -> None:
     """Run one small real encoder pass on a freshly built CUDA model.
 
@@ -1039,6 +1044,25 @@ def _probe_cuda(status: CudaStatus | None = None) -> list[Tier]:
             detail=gpu,
         ))
     return tiers
+
+
+def smaller_cuda_type(current: str) -> str:
+    """The int8 type to try after a CUDA out-of-memory error; "" when there is none.
+
+    CTranslate2 reports the type it really runs, such as ``int8_float32`` on
+    cards without fast float16 (GTX 10), and refuses one the card cannot do.
+    """
+    if current.startswith("int8"):
+        return ""
+    try:
+        import ctranslate2
+        supported = set(ctranslate2.get_supported_compute_types("cuda"))
+    except Exception as error:  # noqa: BLE001 - the load itself reports an unsupported type
+        logger.info("Could not read the CUDA compute types: %s", type(error).__name__)
+        supported = set()
+    # Every working CUDA card lists int8. A list without it comes from a broken
+    # driver; then the load itself decides, and the CPU is the next step.
+    return "int8" if "int8" in supported and "int8_float16" not in supported else "int8_float16"
 
 
 def _probe_qnn_npu() -> list[Tier]:

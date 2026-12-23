@@ -228,6 +228,7 @@ def test_cancel_during_burn(tmp_path, media, monkeypatch, sync_threads):
         raise burn_subs.BurnCancelled("cancelled")
 
     monkeypatch.setattr(burn_subs, "burn", fake_burn)
+    monkeypatch.setattr("core.media_audio._probe", lambda source, timeout: {"streams": [{"channels": 1}]})
     app, dl = _App(), _dl(media)
 
     subbed_video.after_transcription(app, dl, _tr(str(srt)), True)
@@ -578,7 +579,8 @@ def test_probe_media_passes_its_timeout_to_ffprobe(monkeypatch, media):
     assert info.has_video is None
 
 
-def test_chain_recomputes_worker_default_when_track_is_missing(tmp_path, monkeypatch):
+@pytest.mark.parametrize("answers, expected", [(True, 1), (False, 0)])
+def test_chain_recomputes_worker_default_when_track_is_missing(tmp_path, monkeypatch, answers, expected):
     from pathlib import Path
     from core import media_audio
 
@@ -586,9 +588,14 @@ def test_chain_recomputes_worker_default_when_track_is_missing(tmp_path, monkeyp
     Path(media).write_bytes(b"media")
     srt = tmp_path / "Two.srt"
     srt.write_bytes(b"captions")
-    tracks = [media_audio.AudioTrack(0, "eng", "", 1, False),
-              media_audio.AudioTrack(1, "fra", "", 2, True)]
-    monkeypatch.setattr(media_audio, "probe_audio_tracks", lambda _: tracks)
+
+    def probe(source, timeout):
+        assert timeout >= 60
+        if not answers:  # the transcription reads the first track then, and so does the burn
+            raise subprocess.TimeoutExpired("ffprobe", timeout)
+        return {"streams": [{"channels": 1}, {"channels": 2, "disposition": {"default": 1}}]}
+
+    monkeypatch.setattr(media_audio, "_probe", probe)
     monkeypatch.setattr("core._threads.safe_thread", lambda target, **kw: target())
     seen = []
 
@@ -598,4 +605,4 @@ def test_chain_recomputes_worker_default_when_track_is_missing(tmp_path, monkeyp
 
     monkeypatch.setattr(burn_subs, "burn", burn)
     subbed_video.after_transcription(_App(), _dl(media), _tr(str(srt)), True)
-    assert seen == [1]
+    assert seen == [expected]

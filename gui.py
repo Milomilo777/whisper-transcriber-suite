@@ -602,6 +602,14 @@ def main() -> int:
     import multiprocessing
     multiprocessing.freeze_support()
 
+    # The installed app ignores another program's PYTHON* variables (python -E);
+    # its bundled Tk must not load that program's Tcl library either. A frozen app
+    # sets both names itself.
+    if sys.flags.ignore_environment and not getattr(sys, "frozen", False):
+        import os
+        for name in ("TCL_LIBRARY", "TK_LIBRARY"):
+            os.environ.pop(name, None)
+
     # A restart starts this process with "--wait-for-pid <old pid>": wait for the old process to
     # end before anything takes a lock, reads the config or writes to it.
     from core import process_exit

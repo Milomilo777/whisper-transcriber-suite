@@ -47,7 +47,7 @@ from bisect import bisect_left, bisect_right
 from collections.abc import Iterator
 from tkinter import font as tkfont
 from tkinter import filedialog, messagebox, simpledialog, ttk
-from typing import TYPE_CHECKING, Any, Callable, Collection, NamedTuple, Optional
+from typing import TYPE_CHECKING, Any, Callable, Collection, Literal, NamedTuple, Optional
 
 from app.dialogs import share_page, viewer_exports
 from app.dialogs.ask_text import ask_text
@@ -62,8 +62,8 @@ from app.widgets.notice import Kind, notify
 from app.widgets.platform import (
     is_darwin, open_async, open_file, open_folder, reveal_label,
 )
-from app.widgets.tooltip import help_icon
-from core import distribution, paths as core_paths, segment_ops, subtitle_edit, subtitle_qc
+from app.widgets.tooltip import bind_tooltip, help_icon
+from core import burn_subs, clip_export, corrections, distribution, paths as core_paths, segment_ops, subtitle_edit, subtitle_qc
 from core.media_types import MEDIA_EXTENSIONS
 from core.paths import path_key
 from core.search import find_folded_span, folded_contains
@@ -150,6 +150,13 @@ def _seg_text(seg: dict[str, Any], key: str = "text", *, subtitle: bool = False)
 def _cue_row_text(text: str) -> str:
     """One displayed space per line break, including in pasted search text."""
     return text.strip().replace("\r\n", " ").replace("\r", " ").replace("\n", " ")
+
+
+def _in_reading_order(text: str, spoken: str = "") -> str:
+    """*text* for the screen: marked right to left when *spoken* (by default *text*) begins so."""
+    first = next((bidi for ch in spoken or text
+                  if (bidi := unicodedata.bidirectional(ch)) in {"L", "R", "AL"}), "L")
+    return text if first == "L" else embed_rtl(display(text, logical=True))
 
 
 def _seg_words(seg: dict[str, Any]) -> list[Any]:
@@ -370,6 +377,9 @@ def _fmt_hms(seconds: float) -> str:
     return f"{h:02d}:{m:02d}:{sec:02d}"
 
 
+_STAR = "\u2605"  # before a line the user marked as important
+_SPEEDS = ("0.5×", "0.75×", "1×", "1.25×", "1.5×", "2×")
+
 # Resolution of the transport-bar seek slider. The slider runs 0..N and
 # we map that to libvlc's 0.0..1.0 fractional position. A higher number
 # = finer scrubbing granularity.
@@ -502,6 +512,14 @@ def _cue_timeline(viewer: TranscriptViewer) -> list[tuple[float, int, float]]:
         viewer._timeline = timeline
         viewer._timeline_revision = viewer.segments
     return viewer._timeline
+
+
+def _show_all_lines(viewer: Any) -> None:
+    """Switch off the filters that hide lines: the star first, then the search redraws the list."""
+    marked_only = viewer.__dict__.get("_marked_only")
+    if marked_only is not None:
+        marked_only.set(False)
+    viewer.search_var.set("")
 
 
 def _cue_seek_seconds(seg: dict[str, Any]) -> float | None:
@@ -1005,6 +1023,15 @@ class TranscriptViewer(tk.Toplevel):
     _scan_generation: int = 0
     _timeline_revision: list[dict[str, Any]] | None = None
     _timeline: list[tuple[float, int, float]]
+    _reselected: str | None = None  # row selected again by _show_edit_revision
+    _file_jobs: int = 0  # exports running in a thread (_run_file_job)
+    _clip_cancel: threading.Event | None = None  # set while a clip is being saved
+    _playback_audio_track: int | None = None
+    _speed = 1.0
+    _clock: tuple[int, float] | None = None  # (time libvlc reported last, when it was new)
+    _vlc_media: Any = None
+    # Where Play starts when the player is stopped; None = where the player is.
+    _pending_seek_ms: int | None = None
     _ai_poll_id: str | None = None
 
     @property
@@ -1033,7 +1060,8 @@ class TranscriptViewer(tk.Toplevel):
         confirm_legacy_exports: bool = False,
     ) -> None:
         super().__init__(master)
-        self.title(_("Transcript — {name}", name=os.path.basename(json_path)))
+        self._title = _("Transcript — {name}", name=os.path.basename(json_path))
+        self.title(self._title)
         width, height = scaled_size(self, 1180, 720)
         # macOS: end above the Dock; the window may then be dragged shorter (see minsize below).
         height = mac_native.fit_height(self, height)
@@ -1143,10 +1171,7 @@ class TranscriptViewer(tk.Toplevel):
 
         self._build_widgets()
         self._load_segments()
-        if distribution.is_store_build() and not any(
-            _seg_text(seg, "speaker").strip() for seg in self.segments
-        ):
-            self.tree.configure(displaycolumns=("time", "text"))
+        self._show_speaker_column()
         if not playback_path and self.segments and self.segments[0].get("audio_repaired") is True:
             self.media_path = _managed_repair_path(media_path)
             self._refresh_media_label()
@@ -1191,7 +1216,7 @@ class TranscriptViewer(tk.Toplevel):
         topbar = ttk.Frame(outer)
         topbar.pack(fill="x", pady=(0, 4))
         ttk.Button(
-            topbar, text=reveal_label(_("Open JSON folder")), command=self._open_json_folder,
+            topbar, text=reveal_label(_("Open folder")), command=self._open_json_folder,
         ).pack(
             side="right"
         )
@@ -1234,6 +1259,12 @@ class TranscriptViewer(tk.Toplevel):
             searchbar, text=_("Next flagged line"), command=self._next_flag, takefocus=True,
         )
         self._next_flag_btn.pack(side="left", padx=(4, 0))
+        self._marked_only = tk.BooleanVar(self, False)
+        star = ttk.Checkbutton(searchbar, text=_STAR, variable=self._marked_only,
+                               command=self._refilter, style="Toggle.TButton")
+        star.pack(side="left", padx=(4, 0))
+        star.bind("<space>", lambda _event: (star.invoke(), "break")[1])
+        bind_tooltip(star, lazy("Show only the marked lines. The M key marks a line."))
         # A button press must not also trigger the window's Space-to-play binding.
         self._next_flag_btn.bind("<space>", self._next_flag)
         self._next_flag_btn.bind("<Return>", self._next_flag)
@@ -1253,6 +1284,8 @@ class TranscriptViewer(tk.Toplevel):
                                     (_("Redo"), "y", self._redo_edit)):
             self._edit_menu.add_command(label=label, accelerator=shortcuts.accel_text(key),
                                         command=command, state="disabled")
+        self._edit_menu.add_separator()
+        self._add_line_commands(self._edit_menu, [])
         edit.pack(side="left", padx=(0, 4))
         ttk.Button(toolbar, text=_("Find & Replace  ({shortcut})",
                                    shortcut=shortcuts.accel_text('f')),
@@ -1279,13 +1312,19 @@ class TranscriptViewer(tk.Toplevel):
         body.add(left, weight=3)
 
         cols = ("time", "speaker", "text")
-        self.tree = ttk.Treeview(left, columns=cols, show="headings")
+        # sv_ttk's selected row is nearly the list's own colour on the dark theme, and its text
+        # colour would replace the confidence colour: an empty map leaves the row's own.
+        ttk.Style(self).map("Transcript.Treeview", foreground=[],
+                            background=[("selected", tokens.themed(tokens.ROW_SELECTED))])
+        self.tree = ttk.Treeview(left, columns=cols, show="headings", style="Transcript.Treeview")
         self.tree.heading("time", text=pgettext("column", "Time"))
         self.tree.heading("speaker", text=pgettext("column", "Speaker"))
         self.tree.heading("text", text=pgettext("column", "Segment"))
-        self.tree.column("time", width=px(80), anchor="w")
-        self.tree.column("speaker", width=px(110), anchor="w")
-        self.tree.column("text", width=px(620))
+        # Only the text takes the room that is left. Wider columns than the pane are cut at the
+        # right, which in a right-to-left window is where the time and the speaker stand.
+        self.tree.column("time", width=px(92), anchor="w", stretch=False)
+        self.tree.column("speaker", width=px(110), anchor="w", stretch=False)
+        self.tree.column("text", width=px(300))
         # Confidence colour tags. The cell text becomes the colour;
         # background stays unchanged so the row's highlight tag
         # (for karaoke) layers cleanly on top.
@@ -1308,19 +1347,36 @@ class TranscriptViewer(tk.Toplevel):
         vsb.grid(row=0, column=1, sticky="ns")
         left.rowconfigure(0, weight=1)
         left.columnconfigure(0, weight=1)
+        # The selected line in full. The height is fixed: a box that grew with its text would
+        # move the rows under the pointer between the two clicks of a double-click.
+        self._line_text = tk.Text(left, wrap="word", width=1, height=5, padx=6, pady=2, relief="flat",
+                                  state="disabled", takefocus=False)
+        script_fonts.use_text_font(self._line_text)
+        self._line_text.bind("<<Copy>>", self._copy_shown_text)
+        self._line_text.configure(height=5)
+        self._line_text.grid(row=1, column=0, columnspan=2, sticky="ew", pady=(4, 0))
         self._hover_y: int | None = None
         self._flag_item = ""
         self._flag_reason = ttk.Label(left, width=1, wraplength=px(400))
-        self._flag_reason.grid(row=1, column=0, columnspan=2, sticky="ew")
+        self._flag_reason.grid(row=2, column=0, columnspan=2, sticky="ew")
         self._flag_reason.bind("<Configure>", lambda event: self._flag_reason.configure(
             wraplength=max(1, event.width - 6),
         ))
         self._build_reading_controls(left, vsb)
+        # Shown while a clip is written.
+        self._clip_row = ttk.Frame(left)
+        self._clip_row.grid(row=4, column=0, columnspan=2, sticky="ew", pady=(6, 0))
+        ttk.Button(self._clip_row, text=_("Cancel"), command=self._cancel_clip).pack(side="right")
+        self._clip_progress = ttk.Progressbar(self._clip_row, maximum=100)
+        self._clip_progress.pack(side="left", fill="x", expand=True, padx=(0, 8))
+        self._clip_row.grid_remove()
         self.tree.configure(yscrollcommand=self._on_tree_scroll)
         self.tree.bind("<Motion>", self._on_flag_hover)
         self.tree.bind("<Leave>", self._on_flag_leave)
         self.tree.bind("<<TreeviewSelect>>", self._on_segment_select)
+        self.tree.bind("<Button-1>", lambda _event: setattr(self, "_reselected", None))
         self.tree.bind("<Double-Button-1>", self._on_segment_double_click)
+        self.tree.bind("<KeyPress>", self._on_mark_key)
         # Right-click menu — currently only the speaker rename entry,
         # extensible later. Track which item was clicked so the menu
         # acts on the right row even when no row is selected.
@@ -1363,15 +1419,18 @@ class TranscriptViewer(tk.Toplevel):
         )
         self._reading_text.configure(yscrollcommand=scroll.set)
         self._reading_text.bind("<Return>", self._seek_reading_caret)
+        self._reading_text.bind("<<Copy>>", self._copy_shown_text)
         script_fonts.use_text_font(self._reading_text)
         bar = ttk.Frame(parent)
-        bar.grid(row=2, column=0, columnspan=2, sticky="ew", pady=(6, 0))
+        bar.grid(row=3, column=0, columnspan=2, sticky="ew", pady=(6, 0))
         ttk.Checkbutton(bar, text=_("Reading view"), variable=self._reading_enabled,
                         command=self._toggle_reading).pack(side="left")
-        export = ttk.Menubutton(bar, text=_("Export paragraphs"))
+        export = ttk.Menubutton(bar, text=_("Export"))
         menu = tk.Menu(export, tearoff=False, postcommand=lambda: menu.entryconfigure(
             "end", label=self._copy_transcript_label(),
         ))
+        menu.add_command(label=_("Microsoft Word — .docx"), command=lambda: self._export_document("docx"))
+        menu.add_command(label=_("PDF — .pdf"), command=lambda: self._export_document("pdf"))
         menu.add_command(label=_("Plain text (.txt)"), command=lambda: self._export_paragraphs("txt"))
         menu.add_command(label=_("Markdown (.md)"), command=lambda: self._export_paragraphs("md"))
         menu.add_separator()
@@ -1393,6 +1452,7 @@ class TranscriptViewer(tk.Toplevel):
         self._next_flag_btn.state(["disabled" if reading or not self._flagged_indices else "!disabled"])
         if reading:
             self._flag_reason.grid_remove()
+            self._line_text.grid_remove()
             self.tree.grid_remove()
             self._reading_text.grid(row=0, column=0, sticky="nsew")
             self._reading_scroll.configure(command=self._reading_text.yview)
@@ -1400,6 +1460,7 @@ class TranscriptViewer(tk.Toplevel):
         else:
             self._reading_text.grid_remove()
             self._flag_reason.grid()
+            self._line_text.grid()
             self.tree.grid()
             self._reading_scroll.configure(command=self.tree.yview)
             self._reading_scroll.set(*self.tree.yview())
@@ -1424,17 +1485,42 @@ class TranscriptViewer(tk.Toplevel):
         self._reading_paragraphs = segment_ops.reading_paragraphs(self.segments)
         for index, paragraph in enumerate(self._reading_paragraphs):
             tag = f"paragraph_{index}"
-            body = paragraph.display_text()
-            direction = next((bidi for ch in paragraph.text
-                              if (bidi := unicodedata.bidirectional(ch)) in {"L", "R", "AL"}), "L")
-            if direction != "L":
-                body = embed_rtl(display(body, logical=True))
-                widget.tag_configure(tag, justify="right")
-            widget.insert("end", body + "\n\n", tag)
+            self._insert_reading_text(widget, paragraph.display_text() + "\n\n", tag, paragraph.text)
             widget.tag_bind(tag, "<Button-1>", lambda _event, t=paragraph.start: self._seek_to(t))
         widget.mark_set("insert", "1.0")
         widget.configure(state="disabled")
         widget.yview_moveto(fraction)
+
+    @staticmethod
+    def _insert_reading_text(widget: tk.Text, body: str, tag: str, spoken: str) -> None:
+        """Append *body*; at the right and in reading order when *spoken* is right-to-left."""
+        end = body[len(body.rstrip("\n")):]
+        shown = _in_reading_order(body.rstrip("\n"), spoken) + end
+        if shown != body:
+            widget.tag_configure(tag, justify="right")
+        body = shown
+        widget.insert("end", body, tag)
+
+    def _copy_shown_text(self, event: tk.Event) -> str:
+        """Copy the selection without the marks that put right-to-left text in order on screen."""
+        shown: Any = event.widget
+        if shown.tag_ranges("sel"):
+            self._copy_to_clipboard(plain(shown.get("sel.first", "sel.last")))
+        return "break"
+
+    def _show_line_text(self, item: str) -> None:
+        """Show the whole text of the selected row under the list."""
+        widget = self.__dict__.get("_line_text")
+        if widget is None:
+            return
+        widget.configure(state="normal")
+        widget.delete("1.0", "end")
+        widget.tag_delete("line")
+        if item.isdecimal() and int(item) < len(self.segments):
+            text = _seg_text(self.segments[int(item)]).strip()
+            self._insert_reading_text(widget, text, "line", text)
+            script_fonts.tag_script_lines(widget, language=self.language)
+        widget.configure(state="disabled")
 
     def _seek_reading_caret(self, _event: tk.Event) -> str:
         for tag in self._reading_text.tag_names("insert"):
@@ -1484,6 +1570,80 @@ class TranscriptViewer(tk.Toplevel):
         else:
             notify(self, _("Paragraphs exported."), "success")
 
+    def _export_document(self, fmt: str) -> None:
+        """Save what the list shows now as a new Word or PDF file."""
+        if not any(_seg_text(seg).strip() for seg in self.segments):
+            notify(self, _("The transcript is empty."), "info")
+            return
+        path = filedialog.asksaveasfilename(
+            parent=self, title=_("Export"), initialdir=os.path.dirname(self.json_path),
+            initialfile=os.path.basename(
+                burn_subs.free_output_path(f"{os.path.splitext(self.json_path)[0]}.{fmt}")),
+            defaultextension=f".{fmt}", confirmoverwrite=False,
+        )
+        if not path:
+            return
+        segments = self.segments
+        # The file's title. It is also how a later Save recognises and rebuilds the file.
+        source = (self._comparison_media_path or self.media_path
+                  or os.path.splitext(os.path.basename(self.json_path))[0])
+        outcome: list[viewer_exports.FileStamp | Exception] = []
+
+        def work() -> None:
+            # A Word file of a long recording takes tens of seconds.
+            try:
+                with viewer_exports.responsive_threads():
+                    body = viewer_exports.render_bytes(fmt, segments, source)
+                    outcome.append(viewer_exports.write_atomically(path, body, create_only=True))
+            except Exception as exc:  # noqa: BLE001 - shown to the user below
+                logger.warning("Exporting to %s failed", fmt, exc_info=True)
+                outcome.append(exc)
+
+        self._run_file_job(work, "viewer-export-document", lambda: self._document_exported(
+            path, fmt, source, outcome[0]))
+
+    def _run_file_job(self, work: Callable[[], None], name: str, done: Callable[[], None]) -> None:
+        """Run *work* in a thread, then *done* here; also when this window closed meanwhile."""
+        finished = threading.Event()
+        root = self.master
+
+        def run() -> None:
+            try:
+                work()
+            finally:
+                finished.set()
+
+        def check() -> None:
+            if finished.is_set():
+                self._file_jobs -= 1
+                if not self._closing:
+                    self._set_busy(self._file_jobs > 0 or not self._export_idle.is_set())
+                done()
+            else:
+                root.after(100, check)
+
+        self._file_jobs += 1
+        self._set_busy(True)
+        _start_export_thread(run, name)
+        root.after(100, check)
+
+    def _document_exported(
+        self, path: str, fmt: str, source: str, result: viewer_exports.FileStamp | Exception,
+    ) -> None:
+        window = self.master if self._closing else self
+        if isinstance(result, FileExistsError):
+            show_error(window, _("Save failed"), _("That file already exists. Choose another name."))
+        elif isinstance(result, Exception):
+            show_error(window, _("Export failed"), _("Could not save the file"), detail=str(result))
+        else:
+            notify(window, _("Saved {name}", name=os.path.basename(path)), "success")
+            if os.path.normcase(path) == os.path.normcase(f"{os.path.splitext(self.json_path)[0]}.{fmt}"):
+                # It carries the transcript's own name: Save keeps it in step from now on.
+                self._synced_siblings[path] = result
+                self._sibling_plan[path] = (fmt, source)
+                if self._output_paths is not None:
+                    self._output_paths += (path,)
+
     def _use_search_source(self, source: str | None) -> None:
         """Correct guessed playback without replacing the open edit session."""
         if self._comparison_repair_path and self._comparison_media_path == source:
@@ -1505,10 +1665,8 @@ class TranscriptViewer(tk.Toplevel):
         else:
             try:
                 self.vlc_player.stop()
-                media = self.vlc_instance.media_new(target)
-                if getattr(self, "_playback_audio_track", None) is not None:
-                    media.add_option(":start-paused")
-                self.vlc_player.set_media(media)
+                self._pending_seek_ms = None
+                self._load_media()
                 self.play_btn.configure(text=_("▶ Play"))
             except Exception:
                 self._disable_embedded_playback()
@@ -1584,17 +1742,19 @@ class TranscriptViewer(tk.Toplevel):
         ttk.Label(parent, text=_("Review findings; edit cues with the transcript tools. "
                                "Checks never change or save your transcript."),
                   wraplength=px(340)).pack(fill="x", pady=(0, 8))
-        ttk.Label(parent, text=_("Reading profile")).pack(anchor="w")
+        self._qc_limits_var = tk.StringVar()
+        heading = ttk.Frame(parent)
+        heading.pack(fill="x")
+        ttk.Label(heading, text=_("Reading profile")).pack(side="left")
+        help_icon(heading, lambda: self._qc_limits_var.get()).pack(side="left")
         self._qc_language_var = tk.StringVar(value=_("Transcript language"))
         profile = ttk.Combobox(parent, textvariable=self._qc_language_var,
                                values=list(self._qc_profiles), state="readonly")
         profile.pack(fill="x")
         profile.bind("<<ComboboxSelected>>", lambda _event: self._refresh_quality())
-        self._qc_limits_var = tk.StringVar()
-        ttk.Label(parent, textvariable=self._qc_limits_var, wraplength=px(340)).pack(
-            fill="x", pady=6)
         self._qc_summary_var = tk.StringVar()
-        ttk.Label(parent, textvariable=self._qc_summary_var, wraplength=px(340)).pack(fill="x")
+        ttk.Label(parent, textvariable=self._qc_summary_var, wraplength=px(340)).pack(
+            fill="x", pady=(6, 0))
         frame = ttk.Frame(parent)
         frame.pack(fill="both", expand=True, pady=6)
         frame.columnconfigure(0, weight=1)
@@ -1717,7 +1877,7 @@ class TranscriptViewer(tk.Toplevel):
         self._qc_apply_break_btn.state(["!disabled"] if suggestion else ["disabled"])
         item = str(idx)
         if not self.tree.exists(item):
-            self.search_var.set("")
+            _show_all_lines(self)
         self.tree.selection_set(item)
         self.tree.focus(item)
         self.tree.see(item)
@@ -1823,6 +1983,10 @@ class TranscriptViewer(tk.Toplevel):
         controls.pack(fill="x", side="bottom", before=self.video_canvas)
         self.play_btn = ttk.Button(controls, text=_("▶ Play"), command=self._toggle_play)
         self.play_btn.pack(side="left")
+        self._speed_box = ttk.Combobox(controls, values=_SPEEDS, state="readonly", width=5)
+        self._speed_box.set("1×")
+        self._speed_box.pack(side="left", padx=(6, 0))
+        self._speed_box.bind("<<ComboboxSelected>>", self._on_speed)
         ttk.Button(controls, text=_("⏮ Restart"), command=self._restart).pack(
             side="left", padx=(6, 0)
         )
@@ -1905,6 +2069,16 @@ class TranscriptViewer(tk.Toplevel):
             self.play_btn.state(["disabled"])
             self._set_transport_enabled(False)
 
+    def _on_speed(self, _event: tk.Event | None = None) -> None:
+        self._apply_speed()
+        self.tree.focus_set()  # Space and the arrow keys control the player again
+
+    def _apply_speed(self) -> None:
+        box = self.__dict__.get("_speed_box")
+        if box is not None and self.vlc_player is not None:
+            self._speed = float(box.get().rstrip("×"))
+            self.vlc_player.set_rate(self._speed)
+
     def _set_transport_enabled(self, enabled: bool) -> None:
         """Enable/disable every transport-bar control as a group.
 
@@ -1914,7 +2088,7 @@ class TranscriptViewer(tk.Toplevel):
         exist or after they're destroyed.
         """
         state = ["!disabled"] if enabled else ["disabled"]
-        for attr in ("seek_scale",):
+        for attr in ("seek_scale", "_speed_box"):
             widget = getattr(self, attr, None)
             if widget is not None:
                 try:
@@ -2026,7 +2200,7 @@ class TranscriptViewer(tk.Toplevel):
             if segment_index is not None:
                 TranscriptViewer._show_cue_list(self)
                 if not self.tree.exists(item):
-                    self.search_var.set("")
+                    _show_all_lines(self)
             if self.tree.exists(item):
                 self.tree.selection_set(item)
                 self.tree.focus(item)
@@ -2095,8 +2269,8 @@ class TranscriptViewer(tk.Toplevel):
         from core import llm as _llm
         if not cfg.get("ai_enabled", False):
             return None, _(
-                "AI Layer is off — turn it on in Advanced Settings' AI "
-                "Tools section."
+                "The AI tools are off. Turn them on in Advanced settings, "
+                "under AI Tools."
             )
         runner = _llm.build_runner_from_config(cfg)
         if runner is None:
@@ -2118,11 +2292,14 @@ class TranscriptViewer(tk.Toplevel):
             anchor="w"
         )
         self._ai_status_var = tk.StringVar(value="")
-        ttk.Label(
+        self._ai_status_label = ttk.Label(
             parent, textvariable=self._ai_status_var,
             foreground=tokens.themed(tokens.TEXT_MUTED), wraplength=px(380), justify="left",
-        ).pack(anchor="w", pady=(2, 8))
-        self._refresh_ai_status()
+        )
+        self._ai_status_label.pack(anchor="w", pady=(2, 8))
+        # Shown while the AI layer is off (_sync_ai_panel).
+        self._ai_settings_btn = ttk.Button(
+            parent, text=_("Advanced settings…"), command=self._open_ai_settings)
 
         row1 = ttk.Frame(parent)
         row1.pack(fill="x", pady=(0, 4))
@@ -2201,6 +2378,30 @@ class TranscriptViewer(tk.Toplevel):
         self._ai_result_text.configure(yscrollcommand=ai_vsb.set)
         self._ai_result_text.pack(side="left", fill="both", expand=True)
         ai_vsb.pack(side="left", fill="y")
+        self._sync_ai_panel()
+        # The settings may have changed in another window: look again on the way back.
+        self.bind("<FocusIn>", self._sync_ai_panel, add="+")
+
+    def _open_ai_settings(self) -> None:
+        self.master.open_advanced_dialog()  # type: ignore[attr-defined]  # returns when it closes
+        if not self._closing:
+            self._sync_ai_panel()
+
+    def _sync_ai_panel(self, _event: tk.Event | None = None) -> None:
+        """While the AI layer is off, offer its settings instead of buttons that cannot work."""
+        if self._closing or self._ai_busy:
+            return
+        self._refresh_ai_status()
+        on = bool(self._app_config().get("ai_enabled", False))
+        for button in (
+            self._ai_summarise_btn, self._ai_actionitems_btn, self._ai_ask_btn,
+            self._ai_translate_btn, self._ai_bilingual_btn,
+        ):
+            button.state(["!disabled" if on else "disabled"])
+        if on or not callable(getattr(self.master, "open_advanced_dialog", None)):
+            self._ai_settings_btn.pack_forget()
+        elif not self._ai_settings_btn.winfo_manager():
+            self._ai_settings_btn.pack(anchor="w", pady=(0, 8), after=self._ai_status_label)
 
     def _refresh_ai_status(self) -> None:
         cfg = getattr(self, "_ai_request_config", None)
@@ -2208,8 +2409,8 @@ class TranscriptViewer(tk.Toplevel):
             cfg = self._app_config()
         if not cfg.get("ai_enabled", False):
             self._ai_status_var.set(_(
-                "AI Layer is off. Turn it on in Advanced Settings to use "
-                "these tools."
+                "The AI tools are off. Turn them on in Advanced settings, "
+                "under AI Tools."
             ))
             return
         provider = str(cfg.get("llm_provider") or "local").strip().lower()
@@ -2245,6 +2446,8 @@ class TranscriptViewer(tk.Toplevel):
                 b.state(state)
             except Exception:  # noqa: BLE001
                 pass
+        if not busy and "_ai_settings_btn" in self.__dict__:
+            self._sync_ai_panel()  # the layer may have been switched off meanwhile
 
     def _set_ai_result(self, text: str, language: str | None = None) -> None:
         """Show ``text`` in the result box; ``language`` is the result's, when known."""
@@ -2295,8 +2498,8 @@ class TranscriptViewer(tk.Toplevel):
         if retry is None and not cfg.get("ai_enabled", False):
             notify(
                 self,
-                _("AI Layer is off — turn it on in Advanced Settings' AI "
-                  "Tools section."),
+                _("The AI tools are off. Turn them on in Advanced settings, "
+                  "under AI Tools."),
                 "warning",
             )
             return
@@ -2537,8 +2740,8 @@ class TranscriptViewer(tk.Toplevel):
         if not cfg.get("ai_enabled", False):
             notify(
                 self,
-                _("AI Layer is off — turn it on in Advanced Settings' AI "
-                  "Tools section."),
+                _("The AI tools are off. Turn them on in Advanced settings, "
+                  "under AI Tools."),
                 "warning",
             )
             return
@@ -2754,10 +2957,7 @@ class TranscriptViewer(tk.Toplevel):
                 # root almost always means the user picked the wrong file
                 # (e.g. a credentials/config JSON), so say so plainly.
                 raise ValueError(_(
-                    "This looks like a credentials/config file, not a "
-                    "transcript JSON — pick the .json next to your "
-                    "audio/video."
-                ))
+                    "This file is not a transcript. Pick the .json file next to your audio or video."))
             # The root is a list, but it may be a list of NON-dict elements
             # (e.g. ``[1, 2, 3]`` or ``["a", "b"]`` from an unrelated JSON
             # array). Downstream code calls ``.get(...)`` on each segment, so
@@ -2854,6 +3054,22 @@ class TranscriptViewer(tk.Toplevel):
         if start is not None:
             start()
 
+    def _show_speaker_column(self) -> None:
+        """Show the Speaker column only when a line has a speaker."""
+        if "tree" not in self.__dict__:
+            return
+        wanted = any(_seg_text(seg, "speaker").strip() for seg in self.segments)
+        shown = [str(name) for name in self.tree.cget("displaycolumns")]
+        if shown == ["#all"]:
+            shown = [str(name) for name in self.tree.cget("columns")]
+        if wanted == ("speaker" in shown):
+            return
+        if wanted:
+            shown.insert(1, "speaker")  # between the other two, also in a mirrored window
+        else:
+            shown.remove("speaker")
+        self.tree.configure(displaycolumns=shown)
+
     def _populate_listbox(self) -> None:
         self.tree.delete(*self.tree.get_children())
         self.filtered_indices = []
@@ -2862,6 +3078,7 @@ class TranscriptViewer(tk.Toplevel):
         self._flag_item = ""
         raw_query = self.search_var.get() if hasattr(self, "search_var") else ""
         query = _cue_row_text(raw_query)
+        marked_only = "_marked_only" in self.__dict__ and self._marked_only.get()
         active_idx = self._active_segment_idx
         for idx, seg in enumerate(self.segments):
             row_text = _cue_row_text(_seg_text(seg))
@@ -2871,6 +3088,9 @@ class TranscriptViewer(tk.Toplevel):
             if query and not (folded_contains(row_text, query) or folded_contains(speaker, query)
                               or (("\r" in raw_query or "\n" in raw_query)
                                   and folded_contains(_cue_row_text(_seg_text(seg, subtitle=True)), query))):
+                continue
+            marked = seg.get("marked") is True
+            if marked_only and not marked:
                 continue
             self.filtered_indices.append(idx)
             # Confidence colour, suspect / timing backgrounds and the script
@@ -2887,7 +3107,8 @@ class TranscriptViewer(tk.Toplevel):
                 "",
                 "end",
                 iid=str(idx),
-                values=(_fmt_hms(_seg_float(seg, "start")), speaker, row_text),
+                values=(f"{_STAR} " * marked + _fmt_hms(_seg_float(seg, "start")), speaker,
+                        _in_reading_order(row_text)),
                 tags=tags,
             )
         if "_flag_reason" in self.__dict__:
@@ -2917,7 +3138,8 @@ class TranscriptViewer(tk.Toplevel):
         # The edited words list may differ: let the next playhead tick rebuild the highlight.
         self._active_word_idx = None
         try:
-            label.configure(text="" if idx is None else _seg_text(self.segments[idx], subtitle=True).strip())
+            label.configure(text="" if idx is None else _in_reading_order(
+                _seg_text(self.segments[idx], subtitle=True).strip()))
         except tk.TclError:
             pass  # the window is closing
 
@@ -2972,6 +3194,7 @@ class TranscriptViewer(tk.Toplevel):
             self.tree.focus(item)
         self._hover_y = None
         self._show_flag_reason(item)
+        self._show_line_text(item)
         if not item:
             return
         try:
@@ -2980,6 +3203,9 @@ class TranscriptViewer(tk.Toplevel):
             return
         if not 0 <= idx < len(self.segments):
             return
+        if item == self._reselected:
+            return  # the list was only drawn again after an edit: playback stays where it is
+        self._reselected = None
         seg = self.segments[idx]
         start = _cue_seek_seconds(seg)
         if start is not None:
@@ -2995,6 +3221,149 @@ class TranscriptViewer(tk.Toplevel):
             play_transcript_audio(self)
             self.play_btn.configure(text=_("⏸ Pause"))
 
+    def _selected_lines(self) -> list[int]:
+        if self._reading_enabled.get():
+            return []
+        return [idx for item in self.tree.selection() if (idx := int(item)) < len(self.segments)]
+
+    def _add_line_commands(self, menu: tk.Menu, lines: list[int]) -> None:
+        """The commands for the selected *lines*; most of them need exactly one."""
+        cues = [self.segments[line] for line in lines]
+        idx = lines[0] if len(lines) == 1 else -1
+        seg = self.segments[idx] if idx >= 0 else {}
+        state: Literal["normal", "disabled"] = "normal" if idx >= 0 else "disabled"
+        speaker = _seg_text(seg, "speaker").strip()
+        if speaker:
+            menu.add_command(
+                label=_("Rename '{speaker}' (everywhere)...", speaker=speaker),
+                command=lambda s=speaker: self._rename_speaker(s),
+            )
+        menu.add_command(label=_("Edit cue text…"), command=lambda: self._edit_cue_text(idx),
+                         state=state)
+        line_break = self._qc_suggestion_for_cue(idx)
+        if line_break is not None:
+            menu.add_command(
+                label=_("Apply line break…"),
+                command=lambda: self._confirm_apply_line_break(idx, seg, line_break),
+            )
+        menu.add_command(label=_("Edit timestamp..."), state=state,
+                         command=lambda: self._open_edit_timestamp(idx))
+        menu.add_command(label=_("Split cue…"), command=lambda: self._open_split_cue(idx), state=state)
+        menu.add_command(label=_("Join with next"), command=lambda: self._join_next(idx),
+                         state="normal" if idx >= 0 and self._can_join_next(idx) else "disabled")
+        menu.add_command(
+            label=_("Copy text"), state="normal" if lines else "disabled",
+            command=lambda: self._copy_to_clipboard(
+                "\n".join(_seg_text(cue).strip() for cue in cues)),
+        )
+        menu.add_command(label=_("Mark or unmark"), accelerator="M", command=lambda: self._toggle_mark(lines, cues),
+                         state="normal" if lines else "disabled")
+        part = self._clip_part(lines)
+        menu.add_command(
+            label=_("Save as clip…"),
+            state="normal" if part is not None and self._clip_cancel is None else "disabled",
+            command=lambda: part and self._save_clip(*part),
+        )
+
+    def _on_mark_key(self, event: tk.Event) -> str | None:
+        # On Windows the key code finds the M key in every keyboard language.
+        if event.keysym.lower() != "m" and not (sys.platform == "win32" and event.keycode == 77):
+            return None
+        # Ctrl, and Alt or Command. The bit of Mod1 is Num Lock on Windows.
+        held = {"win32": 0x20004, "darwin": 0x1C}.get(sys.platform, 0x0C)
+        if int(event.state) & held:
+            return None
+        playing = self.vlc_player is not None and self.vlc_player.is_playing()
+        idx = self._active_segment_idx
+        self._toggle_mark([idx] if playing and idx is not None else self._selected_lines())
+        return "break"
+
+    def _toggle_mark(self, lines: list[int], cues: list[dict[str, Any]] | None = None) -> None:
+        """Mark the lines; when all of them are marked, take the marks away.
+
+        A menu passes the *cues* it was opened for: other lines at these places stay as they are.
+        """
+        if not lines or (cues is not None and [self.segments[i] for i in lines if i < len(self.segments)] != cues):
+            return
+        selected = self.tree.selection()
+        marked = not all(self.segments[idx].get("marked") is True for idx in lines)
+        self._apply_edit(segment_ops.mark(self.segments, lines, marked), _("Mark or unmark"))
+        self.tree.selection_set([item for item in selected if self.tree.exists(item)])
+
+    def _clip_part(self, lines: list[int]) -> tuple[float, float] | None:
+        """From the start of the first of *lines* to the end of the last, or None."""
+        cues = [self.segments[line] for line in lines]
+        starts = [start for cue in cues if (start := _cue_seek_seconds(cue)) is not None]
+        ends = [end for cue in cues if math.isfinite(end := _seg_float(cue, "end", math.nan))]
+        if not self.media_path or not starts or not ends or max(ends) <= min(starts):
+            return None
+        return min(starts), max(ends)
+
+    def _save_clip(self, start: float, end: float) -> None:
+        source = self.media_path
+        if not source or self._clip_cancel is not None:
+            return
+        self._clip_cancel = threading.Event()
+        formats: list[str] = []
+        self._run_file_job(  # ffprobe can wait for a slow drive
+            lambda: formats.extend(clip_export.formats_for(source)), "viewer-clip-probe",
+            lambda: self._choose_clip_file(source, start, end, formats or ["mp3"]))
+
+    def _choose_clip_file(self, source: str, start: float, end: float, formats: list[str]) -> None:
+        if self._closing:
+            return
+        chosen = tk.StringVar(self)
+        times = f"{_fmt_hms(start)}-{_fmt_hms(end)}".replace(":", ".")
+        path = filedialog.asksaveasfilename(
+            parent=self, title=_("Save as clip…"), initialdir=os.path.dirname(self.json_path),
+            initialfile=f"{os.path.splitext(os.path.basename(self.json_path))[0]} {times}",
+            filetypes=[(fmt.upper(), f"*.{fmt}") for fmt in formats], typevariable=chosen,
+            confirmoverwrite=False,
+        )
+        if not path:
+            self._clip_cancel = None
+            return
+        if os.path.splitext(path)[1].lower().lstrip(".") not in formats:
+            kind = chosen.get().lower()
+            path += f".{kind if kind in formats else formats[0]}"
+        cancel = self._clip_cancel = threading.Event()
+        percent = [0.0]
+        outcome: list[str | Exception] = []
+
+        def work() -> None:
+            try:
+                outcome.append(clip_export.export_clip(
+                    source, path, start, end, audio_track=self._chosen_audio_track(),
+                    progress_cb=lambda value: percent.__setitem__(0, value), cancel_check=cancel.is_set))
+            except Exception as exc:  # noqa: BLE001 - shown to the user below
+                outcome.append(exc)
+
+        def show_progress() -> None:
+            if not self._closing and self._clip_cancel is cancel:
+                self._clip_progress.configure(value=percent[0])
+                self.after(200, show_progress)
+
+        self._clip_row.grid()
+        show_progress()
+        self._run_file_job(work, "viewer-clip", lambda: self._clip_done(outcome[0]))
+
+    def _cancel_clip(self) -> None:
+        if self._clip_cancel is not None:
+            self._clip_cancel.set()
+
+    def _clip_done(self, result: str | Exception) -> None:
+        self._clip_cancel = None
+        window = self.master if self._closing else self
+        if not self._closing:
+            self._clip_row.grid_remove()
+        if isinstance(result, clip_export.ClipCancelled):
+            return
+        if isinstance(result, Exception):
+            logger.warning("Saving a clip failed: %s", type(result).__name__)
+            show_error(window, _("Export failed"), _("Could not save the file"), detail=str(result))
+        else:
+            notify(window, _("Saved {name}", name=os.path.basename(result)), "success")
+
     def _on_segment_right_click(self, event: tk.Event) -> None:
         """Post the cue editing menu for the row under the pointer."""
         item = self.tree.identify_row(event.y)
@@ -3004,39 +3373,16 @@ class TranscriptViewer(tk.Toplevel):
             idx = int(item)
         except ValueError:
             return
-        # Select the row so subsequent edit ops act on it.
-        self.tree.selection_set(item)
-        seg = self.segments[idx]
-        speaker = _seg_text(seg, "speaker").strip()
+        # Several selected lines stay selected; another row becomes the selection.
+        if item not in self.tree.selection():
+            self.tree.selection_set(item)
+        lines = [line for row in self.tree.selection() if (line := int(row)) < len(self.segments)]
         menu = self._row_menu
         if menu is None:
             menu = self._row_menu = tk.Menu(self, tearoff=0)
         else:
             menu.delete(0, "end")
-        if speaker:
-            menu.add_command(
-                label=_("Rename '{speaker}' (everywhere)...", speaker=speaker),
-                command=lambda s=speaker: self._rename_speaker(s),
-            )
-        menu.add_command(label=_("Edit cue text…"), command=lambda: self._edit_cue_text(idx))
-        line_break = self._qc_suggestion_for_cue(idx)
-        if line_break is not None:
-            menu.add_command(
-                label=_("Apply line break…"),
-                command=lambda: self._confirm_apply_line_break(idx, seg, line_break),
-            )
-        menu.add_command(
-            label=_("Edit timestamp..."),
-            command=lambda i=idx: self._open_edit_timestamp(i),
-        )
-        menu.add_command(label=_("Split cue…"), command=lambda: self._open_split_cue(idx))
-        menu.add_command(label=_("Join with next"), command=lambda: self._join_next(idx),
-                         state="normal" if self._can_join_next(idx) else "disabled")
-        menu.add_command(
-            label=_("Copy text"), command=lambda: self._copy_to_clipboard(
-                _seg_text(seg).strip()
-            )
-        )
+        self._add_line_commands(menu, lines or [idx])
         # X11 returns while the menu is still posted. Tk keeps the grab
         # until dismissal, and the same widget can serve the next row.
         menu.tk_popup(event.x_root, event.y_root)
@@ -3251,12 +3597,20 @@ class TranscriptViewer(tk.Toplevel):
         elif "_flag_reason" in self.__dict__:
             focused = self.tree.focus()
         self.segments = segments
+        self._show_speaker_column()
         self._dirty = segments is not self.__dict__.get("_saved_segments")
+        self._mark_unsaved()
         self._populate_listbox()
         if focused and self.tree.exists(focused):
             self.tree.focus(focused)
             self.tree.selection_set(focused)
+            self._reselected = focused
             self._show_flag_reason(focused)
+
+    def _mark_unsaved(self) -> None:
+        """A star before the window title while there are edits to save."""
+        if "_title" in self.__dict__:
+            self.title(f"* {self._title}" if self._dirty else self._title)
 
     def _refresh_history_menu(self) -> None:
         history = self.__dict__.get("_edit_history")
@@ -3270,6 +3624,8 @@ class TranscriptViewer(tk.Toplevel):
             1, label=_("Redo {action}", action=redo) if redo else _("Redo"),
             state="normal" if redo else "disabled",
         )
+        self._edit_menu.delete(3, "end")  # what follows the separator is about the selected line
+        self._add_line_commands(self._edit_menu, self._selected_lines())
 
     def _history_shortcut(self, action: Callable[[], None]) -> str | None:
         focused = self.focus_get()
@@ -3486,6 +3842,7 @@ class TranscriptViewer(tk.Toplevel):
             )
             return
         self._dirty = False
+        self._mark_unsaved()
         self._saved_segments = self.segments
         self._disk_stamp = written_stamp
         notify(
@@ -3631,7 +3988,7 @@ class TranscriptViewer(tk.Toplevel):
         idle = self._export_idle.is_set()
         self._deliver_export_reports()
         if idle:
-            self._set_busy(False)
+            self._set_busy(self._file_jobs > 0)
         else:
             self._schedule_export_poll()
 
@@ -3692,13 +4049,8 @@ class TranscriptViewer(tk.Toplevel):
                 options.append("--no-sub-autodetect-file")
             self.vlc_instance = self.vlc_mod.Instance(*options)
             self.vlc_player = self.vlc_instance.media_player_new()
-            media = self.vlc_instance.media_new(self.media_path)
-            cue = self.segments[0] if self.segments else {}
-            ordinal = cue.get("audio_track")
-            if type(ordinal) is int and ordinal >= 0 and cue.get("audio_repaired") is not True:
-                self._playback_audio_track = ordinal
-                media.add_option(":start-paused")
-            self.vlc_player.set_media(media)
+            self._playback_audio_track = self._chosen_audio_track()
+            self._load_media()
             # CRITICAL: do NOT bind the native window handle here. This runs
             # during __init__, before the Toplevel has been realized/mapped,
             # so video_canvas.winfo_id() is either 0 or a not-yet-valid HWND.
@@ -3724,6 +4076,77 @@ class TranscriptViewer(tk.Toplevel):
             # the play/transport controls greyed out so they don't sit
             # enabled while silently doing nothing.
             self._disable_embedded_playback()
+
+    def _chosen_audio_track(self) -> int | None:
+        """The audio track this transcript was made from, when one was picked."""
+        cue = self.segments[0] if self.segments else {}
+        ordinal = cue.get("audio_track")
+        if type(ordinal) is int and ordinal >= 0 and cue.get("audio_repaired") is not True:
+            return ordinal
+        return None
+
+    def _load_media(self) -> None:
+        """Give the stopped player its recording; playback starts at the place chosen last."""
+        if self.vlc_mod is None:
+            return
+        media = self.vlc_instance.media_new(self.media_path)
+        if self._playback_audio_track is not None:
+            media.add_option(":start-paused")
+        if self._pending_seek_ms:
+            media.add_option(f":start-time={self._pending_seek_ms / 1000:.3f}")
+        try:
+            # The length is known before the first Play, so the slider works then too.
+            media.parse_with_options(self.vlc_mod.MediaParseFlag.local, 0)
+        except Exception:  # noqa: BLE001 - an old libvlc: the length comes with playback
+            logger.debug("Could not read the recording's length early", exc_info=True)
+        self._vlc_media = media
+        self.vlc_player.set_media(media)
+        self._apply_speed()
+
+    def _player_state(self) -> str:
+        """libvlc's state by name ("Playing", "Ended", ...); "" for a player without states."""
+        states = getattr(self.vlc_mod, "State", None)
+        if states is None or self.vlc_player is None:
+            return ""
+        state = self.vlc_player.get_state()
+        return next((name for name in ("Opening", "Buffering", "Playing", "Paused", "Ended", "Error")
+                     if state == getattr(states, name)), "Stopped")
+
+    def _load_at_start_time(self) -> None:
+        """Called right before Play. libvlc ignores a seek while it is stopped, and after the
+        end it ignores Play as well: a fresh media object starts at the chosen place."""
+        if self._player_state() in ("Stopped", "Ended", "Error"):
+            self._load_media()
+
+    def _length_ms(self) -> int:
+        length = self.vlc_player.get_length() or 0
+        if length <= 0 and self._vlc_media is not None:
+            length = self._vlc_media.get_duration()
+        return max(0, length)
+
+    def _playhead_ms(self) -> int:
+        """Where playback is, or where it will start."""
+        if self._pending_seek_ms is not None:
+            return self._pending_seek_ms
+        reported = max(0, self.vlc_player.get_time() or 0)
+        now = time.monotonic()
+        if self._clock is None or self._clock[0] != reported or not self.vlc_player.is_playing():
+            self._clock = (reported, now)
+            return reported
+        # libvlc reports a new time about twice a second. In between the clock runs on at the
+        # chosen speed, or at 2x the highlighted word would be a second late.
+        return reported + round(min(1.0, now - self._clock[1]) * 1000 * self._speed)
+
+    def _apply_pending_seek(self) -> None:
+        """Forget the wanted place once playback got there; seek if it started elsewhere."""
+        if self._pending_seek_ms is None or self._player_state() not in ("Playing", "Paused"):
+            return
+        now = self.vlc_player.get_time()
+        if now <= 0 and self._pending_seek_ms > 0:
+            return  # started, but the clock does not run yet
+        if abs(now - self._pending_seek_ms) > 1500:
+            self.vlc_player.set_time(self._pending_seek_ms)
+        self._pending_seek_ms = None
 
     def _bind_vlc_window(self) -> None:
         """Bind libvlc to the video canvas — only once it is realized.
@@ -3843,7 +4266,7 @@ class TranscriptViewer(tk.Toplevel):
     def _restart(self) -> None:
         if self.vlc_player is None or self._vlc_bind_pending:
             return
-        self.vlc_player.set_time(0)
+        self._seek_to(0)
         if not self.vlc_player.is_playing():
             play_transcript_audio(self)
             self.play_btn.configure(text=_("⏸ Pause"))
@@ -3851,8 +4274,13 @@ class TranscriptViewer(tk.Toplevel):
     def _seek_to(self, seconds: float) -> None:
         if self.vlc_player is None:
             return
+        target = max(0, int(seconds * 1000))
         try:
-            self.vlc_player.set_time(int(seconds * 1000))
+            if self._player_state() in ("", "Playing", "Paused"):
+                self._pending_seek_ms = None
+                self.vlc_player.set_time(target)
+            else:
+                self._pending_seek_ms = target  # see _load_at_start_time
         except Exception:  # noqa: BLE001
             pass
 
@@ -3868,10 +4296,8 @@ class TranscriptViewer(tk.Toplevel):
         if self.vlc_player is None:
             return
         try:
-            cur_ms = self.vlc_player.get_time() or 0
-            total_ms = self.vlc_player.get_length() or 0
-            target = _clamp_time_ms(cur_ms, delta_ms, total_ms)
-            self.vlc_player.set_time(target)
+            target = _clamp_time_ms(self._playhead_ms(), delta_ms, self._length_ms())
+            self._seek_to(target / 1000)
         except Exception:  # noqa: BLE001
             pass
 
@@ -3941,7 +4367,7 @@ class TranscriptViewer(tk.Toplevel):
         if not self._seeking or self.vlc_player is None:
             return
         try:
-            total_ms = self.vlc_player.get_length() or 0
+            total_ms = self._length_ms()
             if total_ms and total_ms > 0:
                 frac = _slider_to_fraction(self.seek_var.get())
                 preview_ms = frac * total_ms
@@ -3961,9 +4387,9 @@ class TranscriptViewer(tk.Toplevel):
             return
         try:
             frac = _slider_to_fraction(self.seek_var.get())
-            total_ms = self.vlc_player.get_length() or 0
+            total_ms = self._length_ms()
             if total_ms and total_ms > 0:
-                self.vlc_player.set_time(int(frac * total_ms))
+                self._seek_to(frac * total_ms / 1000)
             else:
                 self.vlc_player.set_position(frac)
         except Exception:  # noqa: BLE001
@@ -3981,8 +4407,11 @@ class TranscriptViewer(tk.Toplevel):
         if self._closing or self.vlc_player is None:
             return
         try:
-            cur_ms = self.vlc_player.get_time() or 0
-            total_ms = self.vlc_player.get_length() or 0
+            self._apply_pending_seek()
+            if self._player_state() == "Ended":
+                self.play_btn.configure(text=_("▶ Play"))
+            cur_ms = self._playhead_ms()
+            total_ms = self._length_ms()
             self.position_var.set(
                 f"{_fmt_hms(cur_ms / 1000.0)} / {_fmt_hms(total_ms / 1000.0)}"
             )
@@ -3997,6 +4426,8 @@ class TranscriptViewer(tk.Toplevel):
                     f"{_fmt_mmss(cur_ms)} / {_fmt_mmss(total_ms)}"
                 )
                 pos = self.vlc_player.get_position()
+                if self._pending_seek_ms is not None and total_ms:
+                    pos = cur_ms / total_ms
                 if pos is not None and pos >= 0.0:
                     self.seek_var.set(_fraction_to_slider(float(pos)))
             self._update_karaoke(cur_ms / 1000.0)
@@ -4008,7 +4439,8 @@ class TranscriptViewer(tk.Toplevel):
         if self._closing:
             return
         try:
-            self.vlc_seek_after = self.after(250, self._update_position)
+            playing = self.vlc_player is not None and self.vlc_player.is_playing()
+            self.vlc_seek_after = self.after(100 if playing else 250, self._update_position)
         except tk.TclError:
             self.vlc_seek_after = None
 
@@ -4054,7 +4486,7 @@ class TranscriptViewer(tk.Toplevel):
         try:
             seg = self.segments[idx] if 0 <= idx < len(self.segments) else None
             if seg is not None:
-                self._words_lbl.configure(text=_seg_text(seg, subtitle=True).strip())
+                self._words_lbl.configure(text=_in_reading_order(_seg_text(seg, subtitle=True).strip()))
         except Exception:  # noqa: BLE001
             pass
 
@@ -4098,7 +4530,7 @@ class TranscriptViewer(tk.Toplevel):
         words = _seg_words(seg)
         aligned = karaoke_tokens_with_breaks(seg)
         if aligned is None:
-            self._words_lbl.configure(text=text.strip())
+            self._words_lbl.configure(text=_in_reading_order(text.strip()))
             return
         # Find the active word inside the segment. Non-dict entries are
         # skipped for the same reason as in _segment_min_probability: a
@@ -4120,10 +4552,10 @@ class TranscriptViewer(tk.Toplevel):
             return
         self._active_word_idx = active_w_idx
         active_word = words[active_w_idx] if active_w_idx is not None else None
-        self._words_lbl.configure(text="".join(
+        self._words_lbl.configure(text=_in_reading_order("".join(
             f"{sep}[{token}]" if word is active_word else sep + token
             for word, token, sep in aligned
-        ))
+        )))
 
     # -- cleanup ---------------------------------------------------------
 
@@ -4143,13 +4575,20 @@ class TranscriptViewer(tk.Toplevel):
         if not _confirm_completed_results(lambda: [self], decisions):
             return
         if self._dirty:
-            if not messagebox.askyesno(
-                _("Discard changes?"),
-                _("There are unsaved transcript edits. Close anyway?"),
+            answer = messagebox.askyesnocancel(
+                _("Unsaved transcript edits"),
+                _("{name} has edits that were not saved.\n\n"
+                  "Yes: save them, then close.\n"
+                  "No: close and discard them.\n"
+                  "Cancel: keep the window open.", name=os.path.basename(self.json_path)),
                 parent=self,
-                default="no",
-            ):
+            )
+            if answer is None:
                 return
+            if answer:
+                self._save_changes()
+                if self._dirty:
+                    return  # not written: the reason is on screen and the edits are still here
         # The edit prompt can run callbacks that finish another AI result.
         if not _confirm_completed_results(lambda: [self], decisions):
             return
@@ -4474,7 +4913,8 @@ class EditCueDialog(simpledialog.Dialog):
         super().__init__(viewer, title=_("Edit cue text"))
 
     def body(self, master: tk.Misc) -> tk.Text:
-        self.text = tk.Text(master, wrap="word", width=52, height=7, undo=True, maxundo=32)
+        self.text = tk.Text(master, wrap="word", width=64, height=10, undo=True, maxundo=32)
+        script_fonts.use_text_font(self.text)
         self.text.pack(fill="both", expand=True, padx=8, pady=8)
         self.text.insert("1.0", self.initial_text)
         self.text.edit_reset()
@@ -4696,12 +5136,15 @@ class FindReplaceDialog(tk.Toplevel):
     in one shot. Save is a separate explicit step in the viewer.
     """
 
+    # Set in __init__; None keeps a partly built dialog working (tests).
+    remember_var: tk.BooleanVar | None = None
+
     def __init__(self, viewer: "TranscriptViewer") -> None:
         super().__init__(viewer)
         self.viewer = viewer
         self.title(_("Find and replace"))
         self.transient(viewer)
-        width, height = scaled_size(self, 420, 180)
+        width, height = scaled_size(self, 420, 205)
         self.geometry(f"{width}x{height}")
         place_over(self, viewer, width, height)
         self.resizable(False, False)
@@ -4710,6 +5153,8 @@ class FindReplaceDialog(tk.Toplevel):
         self.find_var = tk.StringVar()
         self.replace_var = tk.StringVar()
         self.case_var = tk.BooleanVar(value=False)
+        # The user's own list, applied to later transcripts (core.corrections).
+        self.remember_var = tk.BooleanVar(value=False)
         self.last_match_idx: int = -1
         # Start of the selected match inside that segment's text.
         self.last_match_pos: int = -1
@@ -4734,9 +5179,12 @@ class FindReplaceDialog(tk.Toplevel):
         ttk.Checkbutton(body, text=_("Match case"), variable=self.case_var).grid(
             row=2, column=1, sticky="w", padx=(6, 0)
         )
+        ttk.Checkbutton(body, text=_("Also fix this in new transcripts"), variable=self.remember_var).grid(
+            row=3, column=1, sticky="w", padx=(6, 0)
+        )
 
         btns = ttk.Frame(body)
-        btns.grid(row=3, column=0, columnspan=2, sticky="e", pady=(10, 0))
+        btns.grid(row=4, column=0, columnspan=2, sticky="e", pady=(10, 0))
         ttk.Button(btns, text=_("Find next"), command=self.find_next).pack(
             side="left", padx=4
         )
@@ -4817,7 +5265,7 @@ class FindReplaceDialog(tk.Toplevel):
             if not self.viewer.tree.exists(item):
                 # The search box hides this row: clear the filter so the
                 # match can be shown.
-                self.viewer.search_var.set("")
+                _show_all_lines(self.viewer)
             self.viewer.tree.see(item)
             self.viewer.tree.selection_set(item)
             self.viewer.tree.focus(item)
@@ -4866,9 +5314,27 @@ class FindReplaceDialog(tk.Toplevel):
         self.viewer._apply_cue_text(
             self.last_match_idx, text[:m[0]] + replacement + text[m[1]:], _("Replace"),
         )
+        if self._for_later():
+            spelling = corrections.whole_spelling(text, *m)
+            kept, note = self._remember([spelling] if spelling else [], replacement)
+            notify(self.viewer, note, "success" if kept else "warning")
         # Continue after the inserted text, so it is not matched again.
         self.last_match_pos = m[0] + len(replacement) - 1
         self.find_next()
+
+    def _for_later(self) -> bool:
+        """True when the replacement is also kept for new transcripts."""
+        return self.remember_var is not None and bool(self.remember_var.get())
+
+    def _remember(self, spellings: Collection[str], replacement: str) -> tuple[bool, str]:
+        """Keep the replacement for new transcripts, and what to tell the user about it."""
+        try:
+            added = corrections.remember(self.viewer._app_config(), spellings, replacement)
+        except OSError as exc:
+            return False, _("Save failed") + f": {exc}"
+        if not added:
+            return False, _("Not added for new transcripts: it needs a whole word and a replacement.")
+        return True, "\n".join([_("Also fix this in new transcripts") + ":", *added])
 
     def replace_all(self) -> None:
         needle = self._needle()
@@ -4877,6 +5343,9 @@ class FindReplaceDialog(tk.Toplevel):
         replacement = self.replace_var.get() or ""
         case_sensitive = self.case_var.get()
         count = 0
+        found = False
+        for_later = self._for_later()
+        spellings: dict[str, None] = {}  # every whole word that was replaced, as written
         segments = self.viewer.segments.copy()
         for index, seg in enumerate(self.viewer.segments):
             text = _seg_text(seg, subtitle=True)
@@ -4885,6 +5354,9 @@ class FindReplaceDialog(tk.Toplevel):
             for begin, end in _segment_matches(seg, needle, 0, case_sensitive, for_edit=True):
                 parts.extend((text[last:begin], replacement))
                 last = end
+                found = True
+                if for_later and (spelling := corrections.whole_spelling(text, begin, end)):
+                    spellings[spelling] = None
             parts.append(text[last:])
             new_text = "".join(parts)
             if new_text != text:
@@ -4894,11 +5366,11 @@ class FindReplaceDialog(tk.Toplevel):
         if count:
             self._forget_match()
             self.viewer._apply_edit(segments, _("Replace all"))
-        messagebox.showinfo(
-            _("Replace all"),
-            ngettext("Replaced in {n} segment(s).", "Replaced in {n} segment(s).", count),
-            parent=self,
-        )
+        message = ngettext("Replaced in {n} segment(s).", "Replaced in {n} segment(s).", count)
+        if for_later:
+            # Not in this transcript: keep what was typed.
+            message += "\n\n" + self._remember(spellings if found else [needle], replacement)[1]
+        messagebox.showinfo(_("Replace all"), message, parent=self)
 
     def destroy(self) -> None:  # type: ignore[override]
         # Clear the parent's reference so re-opening Ctrl+F builds a
@@ -5169,6 +5641,22 @@ def finish_exports_before_exit(
     return left
 
 
+def _is_json_file(path: str) -> bool:
+    """Whether the file holds JSON. An unreadable one counts: the viewer says why."""
+    try:
+        with open(path, "rb") as f:
+            # A look at the start keeps an hour of audio out of the memory.
+            if not f.read(4096).removeprefix(b"\xef\xbb\xbf").lstrip().startswith((b"[", b"{")):
+                return False
+            f.seek(0)
+            json.loads(f.read().decode("utf-8-sig"))
+    except ValueError:  # not text, or text that is not JSON
+        return False
+    except (OSError, RecursionError):
+        pass
+    return True
+
+
 def open_viewer(
     master: "tk.Tk | tk.Toplevel",
     json_path: Optional[str] = None,
@@ -5208,6 +5696,14 @@ def open_viewer(
         messagebox.showerror(
             _("Transcript missing"),
             _("That JSON file does not exist:\n{path}", path=json_path),
+            parent=master,
+        )
+        return None
+    # A damaged .json goes on: the viewer says that it could not be read.
+    if not json_path.lower().endswith(".json") and not _is_json_file(json_path):
+        messagebox.showerror(
+            _("Failed to load transcript"),
+            _("This file is not a transcript. Pick the .json file next to your audio or video."),
             parent=master,
         )
         return None

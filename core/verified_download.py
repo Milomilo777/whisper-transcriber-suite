@@ -44,7 +44,7 @@ import time
 import urllib.error
 import urllib.request
 from pathlib import Path
-from typing import Any, BinaryIO, Callable, Generator
+from typing import Any, BinaryIO, Callable, Generator, Iterable
 
 from . import offline
 from .keep_awake import keep_awake
@@ -688,6 +688,32 @@ def replace_with_retry(src: Path, dst: Path, attempts: int = 10, delay: float = 
     moment. Other errors, and the last refusal, are raised.
     """
     _move_with_retry(os.replace, src, dst, attempts, delay, check_cancel=check_cancel)
+
+
+def rename_with_retry(src: Path, dst: Path) -> None:
+    """:func:`replace_with_retry` for a new name: Windows refuses an existing one."""
+    _move_with_retry(os.rename, src, dst)
+
+
+def adopt_verified_part(parts: Iterable[Path], dest: Path, *, size: int, sha256: str,
+                        check_cancel: Callable[[], None] | None = None) -> bool:
+    """Install a finished download that an earlier try could not rename.
+
+    True when one of ``parts`` matches the pin and is now ``dest``. A rename
+    that is refused again raises, and the finished file stays for next time.
+    """
+    for part in parts:
+        if not is_verified(part, size, sha256, check_cancel=check_cancel):
+            continue
+        with exclusive_lock(dest.with_name(dest.name + ".lock"),
+                            "The model is being published by another download. Try again shortly.",
+                            strict=True):
+            try:
+                replace_with_retry(part, dest, check_cancel=check_cancel)
+            except FileNotFoundError:
+                continue  # its own download has just installed or removed it
+        return True
+    return False
 
 
 def _move_with_retry(move: Callable[[Path, Path], None], src: Path, dst: Path,

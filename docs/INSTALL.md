@@ -127,7 +127,7 @@ choose your own recording and open the result.
   F8 follows the current search results. Select a subtitle finding to preview
   the suggested break. Choose **Apply line break** or **Apply all line breaks**,
   then undo or **Save changes**. SRT, WebVTT and ASS preserve the breaks.
-- **Export paragraphs → Copy full transcript** includes speaker names, unsaved
+- **Export → Copy full transcript** includes speaker names, unsaved
   edits and paragraphs outside the current search results.
 
 #### Model download (one time)
@@ -176,7 +176,7 @@ To start over, open a Command Prompt in the app's folder
 with `--safe-mode`:
 
 ```cmd
-python\pythonw.exe gui.py --safe-mode
+python\pythonw.exe -E gui.py --safe-mode
 ```
 
 That renames your `config.json` to a timestamped backup and shows the
@@ -217,6 +217,17 @@ Keyboard: `Ctrl+O` browse · `Ctrl+Enter` transcribe · `Esc` cancel ·
 `Ctrl+Q` exit.
 In the transcript viewer, use `Ctrl+F` to find and replace, `Ctrl+S` to save, `Ctrl+Z` to undo a cue edit,
 and `Ctrl+Y` to redo it. On a Mac, use `Cmd` in place of `Ctrl`.
+Tick **Also fix this in new transcripts** in Find and replace to have the same words corrected in every later
+transcript, whatever engine makes it. The list is in **Advanced settings… → Names and unusual words**, one
+`wrong = right` per line; only whole words change.
+Under the list you read the selected line in full. The **Edit** menu and a right-click change, split, join or
+copy it, and **Export** makes a new Word, PDF, text or Markdown file. A star before the window title means there
+are edits to save; **Save changes** also updates the other files of this transcript, PDF included.
+To share a part of the recording, select one or more lines (`Shift`+click), right-click and choose **Save as
+clip…**: you get the sound from the first to the last of these lines as MP3, or as MP4 with the picture when the
+recording is a video. The small box beside **Play** changes the speed.
+Press `M` to mark an important line: the line being played, or the selected lines while playback is stopped. A
+star shows the mark, the **★** button shows only marked lines, and JSON and Markdown files keep the star.
 
 #### How do I get plain text without timestamps?
 
@@ -350,7 +361,8 @@ This needs **Python**, installable from https://python.org (tick "Add to PATH" d
   huggingface.co resumes a partial file when the server accepts the requested byte range.
   If the file fails verification, the app may download it again from the beginning.
 - A model folder without `model.bin` is an unfinished download, not a model; the app offers to
-  download it again.
+  download it again. The same offer comes for a small model file that is empty or cut off (for
+  example `tokenizer.json`); for models in the bundled manifest only that file is downloaded.
 - The error box says why it failed. "Not enough free disk space" names the space needed: free it
   or choose another folder in **Advanced settings → Model & engine → More options → Model folder**. "Could not reach huggingface.co"
   means the computer is offline or the site is blocked on that network (check the proxy or VPN).

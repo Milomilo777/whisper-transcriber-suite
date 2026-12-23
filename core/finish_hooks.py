@@ -310,8 +310,7 @@ class _NoRedirect(urllib.request.HTTPRedirectHandler):
 
 def _default_opener(request: urllib.request.Request, timeout: float) -> None:
     handlers: list[Any] = [_NoRedirect()]
-    host = (urlsplit(request.full_url).hostname or "").lower()
-    if host in _LOCAL_HOSTS:
+    if offline.url_stays_local(request.full_url):
         handlers.insert(0, urllib.request.ProxyHandler({}))
     with urllib.request.build_opener(*handlers).open(request, timeout=timeout) as resp:
         resp.read(_MAX_RESPONSE_BYTES)
@@ -442,7 +441,7 @@ def load_segments(output_paths: list[str]) -> list[dict]:
 
 _READ_ORDER = (".json", ".srt", ".vtt", ".tsv", ".ass", ".ssa", ".eaf", ".inqscr",
                ".otr", ".md", ".lrc", ".txt", ".docx")
-_MD_LINE = re.compile(r"^\*\*(\d+):(\d\d):(\d\d)\*\*\s+(?:_(.+?):_\s+)?(.*\S)\s*$")
+_MD_LINE = re.compile(r"^(?:\u2605 )?\*\*(\d+):(\d\d):(\d\d)\*\*\s+(?:_(.+?):_\s+)?(.*\S)\s*$")
 _LRC_LINE = re.compile(r"^\[(\d+):(\d+(?:\.\d+)?)\]\s*(.*\S)\s*$")
 
 

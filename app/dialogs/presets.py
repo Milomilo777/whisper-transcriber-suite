@@ -7,7 +7,7 @@ from typing import TYPE_CHECKING, Any
 
 from app.dpi import place_over, px
 from app.domain.languages import SUBTITLE_LANGUAGES, subtitle_language_label, transcribe_language_names
-from app.i18n import _
+from app.i18n import N_, _, translate
 from app.widgets.tooltip import help_icon
 from core import distribution
 from core.config import LoadedConfig, _persistable_model_path, save_config
@@ -17,6 +17,16 @@ from core.task_settings import with_disk_tuning
 
 if TYPE_CHECKING:
     from app.app import App
+
+# What core.presets raises, for the extractor; core has no translation.
+_CORE_ERRORS = (
+    N_("Use a preset name of 1 to 80 characters without control characters."),
+    N_("The preset file is too large."),
+    N_("The preset file is invalid; it has been left unchanged."),
+    N_("The preset file is full; delete an unused preset first."),
+    N_("A preset with this name already exists."),
+    N_("This preset no longer exists."),
+)
 
 
 def current_settings(app: App) -> dict[str, Any]:
@@ -137,7 +147,8 @@ class PresetsDialog(tk.Toplevel):
         place_over(self, app)
 
     def _error(self, error: Exception) -> None:
-        message = str(error)
+        # apply_settings and this dialog raise translated texts: those pass through unchanged.
+        message = translate(str(error))
         if isinstance(error, PresetChangedError):
             message = self.store.path.name + "\n" + _("The selected file changed. Choose it again.")
         messagebox.showerror(_("Preset not changed"), message, parent=self)

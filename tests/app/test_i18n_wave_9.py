@@ -168,6 +168,8 @@ def _download(mp: pytest.MonkeyPatch, tmp: Path) -> States:
 
     mp.setattr(offline, "is_offline", lambda *_a, **_k: False)
     mp.setattr(mod, "save_config", lambda _c: None)
+    # The texts hold a POSIX folder on every system; the rule itself is tested in test_typed_folders.py.
+    mp.setattr(mod, "typed_folder", lambda folder: folder)
     states: States = {}
     out: list[Record] = []
     mp.setattr("tkinter.messagebox", _Box(out))

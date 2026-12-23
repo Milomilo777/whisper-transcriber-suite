@@ -27,7 +27,7 @@ from app.domain.log_line import LogLine, about_file, for_details, for_person
 from app.domain.task_outputs import is_sidecar_json, pick_transcript_json, task_transcript_json
 from core import distribution, task_settings
 from core._errors import OUT_OF_MEMORY_NOTE
-from core._proc import WORKER_STOP_EXIT_CODE, new_session_kwargs
+from core._proc import WORKER_STOP_EXIT_CODE, new_session_kwargs, python_command
 from core._proc import stop_transcription_tree as kill_process_tree
 from core.speed_meter import apply_final_speed, apply_live_speed, reset_speed
 from core.task import (
@@ -38,6 +38,7 @@ from core.paths import same_existing_file
 from core.translate_task import TRANSLATED_SUFFIX
 
 from app.i18n import _, ngettext, translate
+from app.offline_text import shown_error
 
 if TYPE_CHECKING:
     import tkinter as tk
@@ -120,11 +121,10 @@ def _remember_failure_clue(
 _LATE_EVENTS = frozenset({"heartbeat", "worker_exit"})
 
 #: How many consecutive 500-ms dispatch ticks a task's history insert may
-#: fail before the task is errored out (see dispatch_waiting). Transient
-#: SQLite locks (antivirus scanning history.db) clear in seconds, so ~30 s
-#: of sustained failure means a genuinely broken DB/disk; retrying forever
-#: wedged the task at 'waiting' with two log lines per tick and nothing
-#: in the UI.
+#: fail before the task runs without a history row (see dispatch_waiting).
+#: Transient SQLite locks (antivirus scanning history.db) clear in seconds,
+#: so ~30 s of sustained failure means a genuinely broken DB/disk. The
+#: transcript does not need the row, so the job must not wait for it.
 _MAX_HISTORY_INSERT_ATTEMPTS = 60
 
 
@@ -208,9 +208,11 @@ def failure_reason(file_path: str, message: object) -> str:
         return _("{name} could not be read as audio or video.", name=name)
     if text == "The smaller model changed. Choose Retry with a smaller model again.":
         return _("The smaller model changed. Choose Retry with a smaller model again.")
+    if text == "A part of the app is missing or blocked, perhaps by an antivirus. Install the app again.":
+        return _("A part of the app is missing or blocked, perhaps by an antivirus. Install the app again.")
     if text == "Saved progress belongs to a different or unknown run.":
         return _("Saved progress belongs to a different or unknown run.")
-    return _("Transcription failed: {message}", message=text) if text else ""
+    return _("Transcription failed: {message}", message=shown_error(text)) if text else ""
 
 
 # Engines that send the audio to a web service (core.backends): they report no device.
@@ -762,6 +764,7 @@ class TranscriptionService:
         # see _MAX_HISTORY_INSERT_ATTEMPTS. Pruned to the current waiting set
         # each tick, so it cannot outlive the tasks it counts.
         self._history_insert_failures: dict[int, int] = {}
+        self._history_unwritable = False  # Past the cap: later jobs need not wait again.
         # The CPU warning's "is there an unusable NVIDIA GPU?" check runs
         # once per session, on a daemon thread (see _maybe_warn_cpu).
         self._gpu_check_thread: threading.Thread | None = None
@@ -1331,7 +1334,7 @@ class TranscriptionService:
         if getattr(sys, "frozen", False):
             cmd = [sys.executable, "--worker"]
         else:
-            cmd = [sys.executable, "-u", "-m", "core.worker"]
+            cmd = [*python_command(), "-u", "-m", "core.worker"]
         from core.hardware import transcription_worker_env
 
         env = transcription_worker_env()
@@ -2410,6 +2413,9 @@ class TranscriptionService:
             if last and last <= last_poll:
                 w["last_event_at"] = last + gap
                 excused += 1
+            for clock in (w.get("pace"), w.get("cancel_wait")):
+                if clock is not None:
+                    clock["at"] += gap
         if excused and gap > 30.0:
             logger.info(
                 "No poll for %.0f s (system sleep or a stalled GUI); not counted as "
@@ -2618,6 +2624,7 @@ class TranscriptionService:
                         else:
                             p = event.get("percent", 0)
                             worker["task"].progress = p
+                            self._note_pace(worker, now)
                             apply_live_speed(worker["task"], event)
                             app.update_overall_progress()
                             # Mirror progress onto the Download row when this task
@@ -2922,6 +2929,7 @@ class TranscriptionService:
         # check every active worker. If one has been silent past the
         # threshold (heartbeat missed several times), restart it.
         self._expire_blocked_cancels(now)
+        self._expire_unfinished_cancels(now)
         self._expire_dead_workers(now)
         for w in list(self.active_workers()):
             if w.get("shutdown_process") is w.get("process"):
@@ -2981,6 +2989,69 @@ class TranscriptionService:
             task.recovery_note = (
                 "Cancellation could not reach the worker; stopped the blocked "
                 "transport. Any existing checkpoint was retained."
+            )
+            worker["ready"] = False
+            self.app.log(task.recovery_note)
+            self.retire_worker(worker)
+
+    # How long a worker may take to end a file after Cancel. The flag is read
+    # between two decoded pieces, so the wait is one step of the decoder: four
+    # times the longest step this file has needed, and at least five minutes for
+    # writing the checkpoint to a slow disk. Fifteen minutes while no step was
+    # measured (a 30 s window at 1/20 of real time takes ten) and for the cloud
+    # engines, whose request in flight may last ten and is already paid.
+    # Ending a worker that was only slow costs the lines since the last
+    # checkpoint; one that hangs blocks every waiting file.
+    CANCEL_FINISH_S: float = 300.0
+    CANCEL_FINISH_UNMEASURED_S: float = 900.0
+    CANCEL_FINISH_MAX_S: float = 3600.0
+    CANCEL_STEP_FACTOR: float = 4.0
+
+    @staticmethod
+    def _note_pace(worker: dict[str, Any], now: float) -> None:
+        """Remember the longest time between two progress reports of this file."""
+        pace = worker.get("pace")
+        if pace is None or pace["task"] is not worker["task"]:
+            worker["pace"] = {"task": worker["task"], "at": now, "longest": 0.0}
+            return
+        pace["longest"] = max(pace["longest"], now - pace["at"])
+        pace["at"] = now
+
+    def _cancel_limit(self, worker: dict[str, Any]) -> float:
+        pace = worker.get("pace")
+        step = pace["longest"] if pace is not None and pace["task"] is worker["task"] else 0.0
+        paid = worker.get("spawn_backend") in ("cloud_stt", "google_cloud_stt")
+        floor = self.CANCEL_FINISH_S if step and not paid else self.CANCEL_FINISH_UNMEASURED_S
+        return min(max(floor, step * self.CANCEL_STEP_FACTOR), self.CANCEL_FINISH_MAX_S)
+
+    def _expire_unfinished_cancels(self, now: float) -> None:
+        """Retire a worker that took a Cancel but never came back from the decoder.
+
+        Its heartbeat runs in another thread, so the liveness check cannot see
+        a native call that no longer returns.
+        """
+        for worker in list(self.app.workers):
+            task = worker.get("task")
+            process = worker.get("process")
+            pace = worker.get("pace")
+            if pace is not None and getattr(task, "status", None) == "paused":
+                pace["at"] = now
+            if (task is None or process is None or not _user_cancelled(task)
+                    or worker.get("shutdown_process") is process):
+                worker.pop("cancel_wait", None)
+                continue
+            wait = worker.get("cancel_wait")
+            if wait is None or wait["task"] is not task or wait["process"] is not process:
+                worker["cancel_wait"] = {"task": task, "process": process, "at": now}
+                continue
+            if now - wait["at"] < self._cancel_limit(worker):
+                continue
+            worker.pop("cancel_wait", None)
+            logger.warning("Worker %s did not end its cancelled file in %.0f s; stopping it",
+                           worker.get("id", "?"), now - wait["at"])
+            task.recovery_note = (
+                "The cancelled transcription did not stop, so its worker was ended. "
+                "Any existing checkpoint was retained."
             )
             worker["ready"] = False
             self.app.log(task.recovery_note)
@@ -3140,12 +3211,11 @@ class TranscriptionService:
             except Exception:
                 logger.debug("Could not renew the run ID", exc_info=True)
             # Audit A3: insert the history row BEFORE marking the task
-            # running and BEFORE telling the worker to start. If the
-            # insert raises (locked DB, disk full), we abort the
-            # dispatch — the task stays in `waiting` and the user can
-            # retry; the alternative is a "running" task with no DB
-            # record, which mark_interrupted() can't recover on
-            # next launch.
+            # running and BEFORE telling the worker to start: a "running"
+            # task with no DB record can't be recovered by
+            # mark_interrupted() on next launch. If the insert raises
+            # (locked DB), the task stays in `waiting` for the next ticks.
+            # Only a lasting failure (disk full) starts it without a row.
             history = getattr(app, "history", None)
             if history is not None:
                 try:
@@ -3187,46 +3257,40 @@ class TranscriptionService:
                         pass
                     # A success after earlier failures clears the retry count.
                     self._history_insert_failures.pop(id(t), None)
+                    self._history_unwritable = False
                 except Exception as e:
                     # A transient DB lock (antivirus) is common on Windows:
                     # leave the task 'waiting' for the next tick. A SUSTAINED
-                    # failure (corrupt DB, full disk) once retried forever —
-                    # two log lines per 500-ms tick, task wedged at 'waiting'
-                    # with no error anywhere the user could see. Count per
-                    # task and give up visibly at the cap.
+                    # failure (corrupt DB, full disk) must not cost the
+                    # transcript: at the cap the job runs without a row. A
+                    # name that SQLite can never store does not wait at all.
                     failures = self._history_insert_failures.get(id(t), 0) + 1
                     self._history_insert_failures[id(t)] = failures
-                    if failures >= _MAX_HISTORY_INSERT_ATTEMPTS:
-                        logger.error(
-                            "history insert failed %d times for %s; "
-                            "marking the task as errored",
-                            failures, t.file_path,
-                        )
-                        t.status = "error"
-                        t.error_reason = (
-                            f"Could not record this task in the history "
-                            f"database after {failures} attempts: {e}"
-                        )
-                        t.end_time = _time.time()
-                        if getattr(t, "source_download", None) is not None:
-                            app._release_waiting_download(t)
-                        app.log(_failed_line(t, f" Giving up on {t.file_path}: {t.error_reason}"))
-                        app.update_overall_progress()
+                    never = isinstance(e, UnicodeEncodeError)
+                    if not (never or self._history_unwritable or failures >= _MAX_HISTORY_INSERT_ATTEMPTS):
+                        if failures == 1:
+                            logger.exception(
+                                "history insert failed for %s; deferring dispatch",
+                                t.file_path,
+                            )
+                            app.log(f"Could not record task in history: {e}")
+                        else:
+                            logger.debug(
+                                "history insert still failing for %s (attempt %d)",
+                                t.file_path, failures,
+                            )
+                        # Leave status='waiting' so the next dispatch
+                        # tick picks it up again.
                         continue
-                    if failures == 1:
-                        logger.exception(
-                            "history insert failed for %s; deferring dispatch",
-                            t.file_path,
-                        )
-                        app.log(f"Could not record task in history: {e}")
-                    else:
-                        logger.debug(
-                            "history insert still failing for %s (attempt %d)",
-                            t.file_path, failures,
-                        )
-                    # Leave status='waiting' so the next dispatch
-                    # tick picks it up again.
-                    continue
+                    logger.error("history insert failed %d time(s); running the task without a row: %s",
+                                 failures, type(e).__name__)
+                    app.log(f"{os.path.basename(t.file_path)} runs without a History entry: {e}")
+                    self._history_insert_failures.pop(id(t), None)
+                    self._history_unwritable = self._history_unwritable or not never
+                    # An earlier attempt's row, and the ids made from it, are not this run's.
+                    # A waiting or interrupted row stays: it still offers the file after a crash.
+                    t.history_id = 0
+                    t.task_id = ""
 
             worker["task"] = t
             worker.pop("run_context", None)
@@ -3711,6 +3775,9 @@ class TranscriptionService:
                     f"History record update failed: {e}; the transcript "
                     "files themselves are still on disk."
                 )
+        if newly_finished and (getattr(task, "waiting_history_id", 0) or getattr(task, "resume_interrupted_ids", ())):
+            # It ran without a row of its own, so its old offer must not come back.
+            app._dismiss_waiting_resume(task)
         if newly_finished:
             task.status = "finished"
             task.progress = 100

@@ -145,7 +145,8 @@ def test_context_menu_callback_cannot_wrap_a_replacement_cue(monkeypatch):
     text = "The quick brown fox jumps over the lazy dog and runs away"
     viewer = _make_viewer([{"start": 0.0, "end": 5.0, "text": text}])
     viewer.tree = SimpleNamespace(
-        identify_row=lambda _y: "0", selection_set=lambda _row: None, exists=lambda _row: False,
+        identify_row=lambda _y: "0", selection=lambda: ("0",),
+        selection_set=lambda _row: None, exists=lambda _row: False,
     )
     commands = {}
     menu = SimpleNamespace(

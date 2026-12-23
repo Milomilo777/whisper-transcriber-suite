@@ -65,12 +65,39 @@ class OfflineModeError(ConnectionError):
     """
 
 
+_REFUSAL_START = "Offline mode is on: "
+
+
 def message(what: str) -> str:
-    """The sentence shown when ``what`` (e.g. "downloading this link") is refused."""
+    """The sentence for ``what`` (e.g. "downloading this link") being refused.
+
+    English, for the log, the command line and the server; the desktop app shows
+    ``app.offline_text`` instead.
+    """
     return (
-        f"Offline mode is on: {what} needs the internet. "
+        f"{_REFUSAL_START}{what} needs the internet. "
         f"Turn off {SWITCH_NAME} to allow it."
     )
+
+
+def names_refusal(text: str) -> bool:
+    """True when ``text`` holds a :func:`message`.
+
+    Only for a text that lost its exception (a worker process's error event, a
+    backend's ``get_error()``); :func:`is_refusal` answers for an exception.
+    """
+    return _REFUSAL_START in text
+
+
+def is_refusal(error: BaseException | None) -> bool:
+    """True when ``error`` is, or was raised because of, an :class:`OfflineModeError`."""
+    seen: set[int] = set()
+    while error is not None and id(error) not in seen:
+        if isinstance(error, OfflineModeError):
+            return True
+        seen.add(id(error))
+        error = error.__cause__ or (None if error.__suppress_context__ else error.__context__)
+    return False
 
 
 _TRUE_WORDS = frozenset({"true", "yes", "on", "1"})
@@ -395,6 +422,22 @@ def url_stays_local(url: str) -> bool:
         return ipaddress.ip_address(text.split("%", 1)[0]).is_loopback
     except ValueError:
         return False
+
+
+def open_url(req: Any, timeout: float) -> Any:
+    """``urllib.request.urlopen`` that reaches this computer directly.
+
+    ``HTTP_PROXY`` without a ``NO_PROXY`` also covers 127.0.0.1: a request
+    for a local server, with the transcript in it, would go to the proxy.
+    A replaced ``urllib.request.urlopen`` (a test double) is honoured.
+    """
+    import urllib.request
+
+    stdlib = getattr(urllib.request.urlopen, "__module__", "") == "urllib.request"
+    if stdlib and url_stays_local(req.full_url):
+        opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+        return opener.open(req, timeout=timeout)
+    return urllib.request.urlopen(req, timeout=timeout)
 
 
 def send_allowed(family: int, address: object) -> bool:

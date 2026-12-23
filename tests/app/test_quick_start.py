@@ -645,14 +645,17 @@ def test_finish_without_a_folder_keeps_the_window_open(tk_root, monkeypatch):
     dialog.skip()
 
 
-def test_a_relative_folder_is_made_absolute(tk_root, tmp_path, monkeypatch):
+def test_a_relative_folder_is_refused(tk_root, tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
+    warnings: list = []
+    monkeypatch.setattr(qs.messagebox, "showwarning", lambda *a, **k: warnings.append(a))
     dialog, results = _open(tk_root, {})
     dialog.folder_var.set("rel_out")
     dialog.finish()
-    _pump(tk_root, lambda: bool(results))
-    assert results[0].output_folder == str(tmp_path / "rel_out")
-    assert (tmp_path / "rel_out").is_dir()
+    assert results == [] and dialog.winfo_exists()
+    assert [w[0] for w in warnings] == ["Folder unavailable"]
+    assert not (tmp_path / "rel_out").exists()
+    dialog.skip()
 
 
 def test_an_impossible_folder_name_keeps_the_window_open(tk_root, monkeypatch):

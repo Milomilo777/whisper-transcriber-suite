@@ -12,7 +12,7 @@ Models are never fetched silently: :func:`ensure_mlx_model` is called from
 ``core.model_manager.ensure_model`` after the app's "Whisper model required"
 question, and :meth:`MlxWhisperBackend.load` only loads what is on disk.
 
-Audio is decoded with PyAV (``faster_whisper.audio.decode_audio``, already
+Audio is decoded with PyAV (``core.speech_collect.decode_audio``, already
 bundled) and handed to MLX as a 16 kHz float array, so no ffmpeg on PATH is
 needed. The segments have the shape every writer expects: ``start``, ``end``,
 ``text`` and, with word timestamps, ``words`` of ``{start, end, word,
@@ -308,9 +308,11 @@ def map_result(
 
 def _decode_audio(path: str) -> Any:
     """16 kHz mono float32 samples, decoded by PyAV (bundled with faster-whisper)."""
-    from faster_whisper.audio import decode_audio  # type: ignore[import-not-found]
+    import numpy as np
 
-    return decode_audio(path, sampling_rate=16000)
+    from ..speech_collect import decode_audio
+
+    return np.asarray(decode_audio(path))
 
 
 class MlxWhisperBackend(Backend):

@@ -43,6 +43,7 @@ from app import rtl_layout
 from app.domain.log_line import for_person
 from app.dpi import px
 from app.i18n import N_, _, display, ngettext, pgettext, translate
+from app.offline_text import refusal_text, shown_error
 from app.theme import script_fonts
 from app.widgets.error_dialog import show_error
 from app.widgets.platform import open_async
@@ -1236,7 +1237,7 @@ def _generate(app: Any) -> None:
             plan.settings = settings
         except Exception as e:  # noqa: BLE001
             logger.exception("Could not plan the text-to-voice job")
-            message = str(e)
+            message = shown_error(e)
 
             def failed() -> None:
                 app.vc_planning = False
@@ -1708,7 +1709,7 @@ def _measure_speed(app: Any) -> None:
                 _post_result(app, lambda: _confirm_cancelled(app))
                 return
             logger.exception("Measuring the Kokoro speed failed")
-            message = str(e)
+            message = shown_error(e)
             _post_result(app, lambda: _measure_failed(app, plan, message, cancel_event))
             return
         _post_result(app, lambda: _on_measured(app, plan, cal, cancel_event))
@@ -1917,7 +1918,7 @@ def _generate_preset(app: Any, text: str, play_when_done: bool = False) -> None:
                 _post_result(app, lambda: _generate_cancelled(app, kept))
             else:
                 logger.exception("%s generation failed", engine)
-                message = str(e)  # `e` is unbound once this block exits
+                message = shown_error(e)  # `e` is unbound once this block exits
                 busy = _is_job_busy(e)
                 _post_result(app, lambda: _generate_failed(app, message, kept, busy))
 
@@ -1967,7 +1968,7 @@ def _generate_omnivoice(app: Any, text: str) -> None:
                         _post_result(app, lambda: _generate_cancelled(app))
                     else:
                         reason = (
-                            offline.message("downloading the speech model software")
+                            refusal_text()
                             if offline.is_offline()
                             else _("Could not download the speech model software.")
                         )
@@ -2056,7 +2057,7 @@ def _generate_omnivoice(app: Any, text: str) -> None:
                 # the `except ... as e` name when this block exits (PEP
                 # 3110), before post_to_main's queued lambda runs.
                 message = (_("The selected file changed. Choose it again.")
-                           if isinstance(e, tts_job.ReferenceChanged) else str(e))
+                           if isinstance(e, tts_job.ReferenceChanged) else shown_error(e))
                 busy = _is_job_busy(e)
                 changed_reference = isinstance(e, tts_job.ReferenceChanged)
 

@@ -130,23 +130,23 @@ def test_real_viewer_close_rechecks_result_after_edit_question(app, calls, tmp_p
     state._dirty = True
     asked = []
 
-    def answer(message_title, message, **kwargs):
-        asked.append((message, kwargs))
-        if len(asked) == 1:
-            # Closing one viewer uses Yes/No for edits; whole-app exit uses
-            # its separate Save/Discard/Cancel question.
-            app.after_idle(lambda: memory_result(state))
-            app.update_idletasks()
-            return True
+    def discard_edits(title, _message, **kwargs):
+        asked.append((title, kwargs))
+        app.after_idle(lambda: memory_result(state))
+        app.update_idletasks()
         return False
 
-    monkeypatch.setattr(tv.messagebox, "askyesno", answer)
+    def keep_result(_title, message, **kwargs):
+        asked.append((message, kwargs))
+        return False
+
+    monkeypatch.setattr(tv.messagebox, "askyesnocancel", discard_edits)
+    monkeypatch.setattr(tv.messagebox, "askyesno", keep_result)
     state._on_close()
-    assert [message for message, _ in asked] == [
-        tv._("There are unsaved transcript edits. Close anyway?"),
-        tv._("A completed AI result has not been saved. Close anyway?"),
+    assert asked == [
+        (tv._("Unsaved transcript edits"), {"parent": state}),
+        (tv._("A completed AI result has not been saved. Close anyway?"), {"parent": state, "default": "no"}),
     ]
-    assert all(kwargs == {"parent": state, "default": "no"} for _, kwargs in asked)
     assert state.winfo_exists() and not state._closing and state._dirty
     assert state._ai_pending_result.text == "completed synthetic answer"
 

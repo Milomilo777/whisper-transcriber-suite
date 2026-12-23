@@ -23,14 +23,23 @@ the 16-bit samples while it decodes. So the plain path also decodes into ONE buf
 (:func:`decode_audio`), moves the speech regions together inside that buffer, and pads it
 for the VAD without a copy. Peak private memory above the loaded model for 2 hours of
 speech: 1410 MB before, 800 MB with this module (``tiny``, CPU int8).
+
+:func:`decode_audio` also reads what upstream loses. PyAV's decoding iterator is finished
+after its first error, so one damaged packet ended the audio there; here each packet is
+decoded on its own and a damaged one is left out. And a packet that starts later than the
+sound before it ended (lost packets, a gap in a recording, a track that starts late) gets
+silence in front, so the times of the words are the times of the media.
 """
 from __future__ import annotations
 
 import logging
 import math
+import os
 from bisect import bisect_left
 from contextlib import contextmanager
 from contextvars import ContextVar
+from dataclasses import dataclass
+from functools import lru_cache
 from itertools import accumulate
 from typing import Any, Callable, Iterator
 
@@ -109,10 +118,204 @@ def _vad_copies(samples: int) -> bool:
     return 0 < window_seconds_in_use() * SAMPLE_RATE < samples
 
 
+@dataclass
+class Decoding:
+    """What one decode met on its way through a file."""
+
+    seconds: float = 0.0  # with the silence that was put in
+    damaged: int = 0  # packets left out
+    own_clock: bool = False  # FFmpeg seeks and cuts this file on another timeline
+
+
+#: Seconds. The same step for which FFmpeg's ``aresample=async=1`` puts silence in.
+GAP_MIN = 0.1
+#: A longer gap is believed only when the file is announced to be that long: a broken
+#: clock can jump by hours.
+GAP_MAX = 600.0
+#: A step back of this much is a restarted clock (parts joined into one file). FFmpeg
+#: also takes such a step forward in an MPEG transport stream for one.
+CLOCK_RESTART = 10.0
+#: Formats without timestamps: FFmpeg counts packets and does not know how long a damaged place is.
+#: (Its AAC reader also drops bytes without a word, so there a part of the lost time stays unknown.)
+_COUNTED_CLOCK = frozenset({"mp3", "aac", "ac3", "eac3"})
+#: Bytes in the longest valid frame (MPEG audio, AC-3); a longer packet is a damaged place.
+_FRAME_BYTES_MAX = {"mp3": 1729, "ac3": 4096, "eac3": 4096}
+_READ_ERRORS_MAX = 100
+_decodings: dict[str, Decoding] = {}
+
+
+def decoding_of(path: str) -> Decoding | None:
+    """What the last decode of this file in this process met."""
+    return _decodings.get(os.path.abspath(path))
+
+
+def forget() -> None:
+    """The next job may find other files at the same paths."""
+    _decodings.clear()
+    _has_damaged_place.cache_clear()
+
+
+def has_own_clock(path: str) -> bool:
+    found = decoding_of(path)
+    return found.own_clock if found is not None else _has_damaged_place(path)
+
+
+@lru_cache(maxsize=8)
+def _has_damaged_place(path: str) -> bool:
+    """For a file not decoded yet: reads the packets of a format without timestamps."""
+    from faster_whisper import audio
+
+    av: Any = getattr(audio, "av")
+    try:
+        with av.open(path, mode="r", metadata_errors="ignore") as container:
+            longest = _FRAME_BYTES_MAX.get(container.format.name)
+            return longest is not None and any(packet.size > longest for packet in _packets(av, container))
+    except (av.error.FFmpegError, IndexError) as error:
+        logger.warning("Could not look for damaged audio: %s", type(error).__name__)
+        return False
+
+
+def remember_own_clock(path: str) -> None:
+    """An earlier run found this; see :class:`Decoding`."""
+    _decodings.setdefault(os.path.abspath(path), Decoding()).own_clock = True
+
+
+def has_gaps(path: str) -> bool:
+    """Whether the timestamps of the audio jump. Reads the packets, decodes nothing."""
+    from faster_whisper import audio
+
+    av: Any = getattr(audio, "av")
+    try:
+        with av.open(path, mode="r", metadata_errors="ignore") as container:
+            codec = container.streams.audio[0].codec_context
+            frame = (codec.frame_size or 0) / (codec.sample_rate or 1)
+            # MP4 stores the distance to the next packet as the length of a packet.
+            by_frame = frame > 0 and "mp4" in container.format.name
+            end = None
+            for packet in _packets(av, container):
+                if packet.pts is None:
+                    continue
+                at = float(packet.pts * packet.time_base)
+                if end is not None and not -1.0 < at - end <= GAP_MIN:
+                    return True
+                length = 0.0 if by_frame else float((packet.duration or 0) * packet.time_base)
+                end = at + max(length, frame)
+    except (av.error.FFmpegError, IndexError) as error:
+        logger.warning("Could not look for gaps in the audio: %s", type(error).__name__)
+    return False
+
+
+def write_decoded(path: str, target: str) -> None:
+    """A 16 kHz mono WAV of the whole file, on the timeline of :func:`decode_audio`."""
+    import wave
+
+    from faster_whisper import audio
+
+    av: Any = getattr(audio, "av")
+    with (av.open(path, mode="r", metadata_errors="ignore") as container,
+          wave.open(target, "wb") as out):
+        out.setparams((1, 2, 16000, 0, "NONE", ""))
+        for sound in _sound(av, container, 16000, Decoding()):
+            out.writeframesraw(bytes(2 * sound) if isinstance(sound, int) else sound.to_ndarray().tobytes())
+
+
+def _packets(av: Any, container: Any) -> Iterator[Any]:
+    """Audio packets, read on after a damaged place in the container."""
+    errors = 0
+    while True:
+        try:
+            for packet in container.demux(container.streams.audio[0]):
+                errors = 0
+                yield packet
+            return
+        except av.error.InvalidDataError:
+            errors += 1
+            if errors >= _READ_ERRORS_MAX:
+                return
+
+
+def _sound(av: Any, container: Any, rate: int, result: Decoding) -> Iterator[Any]:
+    """16-bit mono blocks on the media's timeline; an int is that many samples of silence."""
+    resampler: Any = None
+    fifo: Any = None
+    shape: Any = None
+    origin = None if container.start_time is None else container.start_time / av.time_base
+    announced = (container.duration or 0) / av.time_base
+    failure = None
+    counted = container.format.name in _COUNTED_CLOCK
+    good_bytes = good_seconds = 0.0
+    good_end = None  # position in the file
+    broken = tagged = False  # since the last good packet
+
+    def rest() -> Iterator[Any]:
+        if fifo is not None and fifo.samples > 0:
+            yield from resampler.resample(fifo.read())
+        if resampler is not None:
+            yield from resampler.resample(None)
+
+    for packet in _packets(av, container):
+        try:
+            frames = packet.decode()
+        except av.error.MemoryError:
+            raise
+        except av.error.FFmpegError as error:
+            result.damaged += 1
+            failure = error
+            broken = True
+            tagged = tagged or b"ID3" in bytes(packet)  # of a joined file; a picture in it is not sound
+            continue
+        if counted and packet.size:
+            if broken and good_end is not None and packet.pos is not None:
+                origin = None
+                lost = min((packet.pos - good_end) * good_seconds / good_bytes, GAP_MAX)
+                if lost > 0 and not tagged:
+                    yield from rest()
+                    shape = None
+                    yield round(lost * rate)
+                    result.seconds += lost
+                    result.own_clock = True
+            broken = tagged = False
+            good_bytes += packet.size
+            good_seconds += sum(frame.samples / frame.sample_rate for frame in frames)
+            good_end = None if packet.pos is None else packet.pos + packet.size
+        for frame in frames:
+            if frame.pts is not None and frame.time_base:
+                at = float(frame.pts * frame.time_base)
+                if origin is None:
+                    origin = at - result.seconds
+                gap = at - origin - result.seconds
+                if gap < -1.0 or (gap > CLOCK_RESTART and "mpegts" in container.format.name):
+                    result.own_clock = True
+                if gap < -CLOCK_RESTART or (gap > GAP_MAX and at - origin > announced + 1):
+                    origin += gap
+                    result.own_clock = True
+                elif gap > GAP_MIN:
+                    yield from rest()
+                    shape = None
+                    yield round(gap * rate)
+                    result.seconds += gap
+            now = frame.format.name, frame.layout.name, frame.sample_rate
+            if now != shape:  # first frame, or another kind of audio in a joined file
+                if shape is not None:
+                    yield from rest()
+                shape = now
+                resampler = av.audio.resampler.AudioResampler(format="s16", layout="mono", rate=rate)
+                fifo = av.audio.fifo.AudioFifo()
+            frame.pts = None  # as upstream: the resampler must not judge the timestamps
+            result.seconds += frame.samples / frame.sample_rate
+            fifo.write(frame)
+            if fifo.samples >= _SAMPLES_PER_BLOCK:
+                yield from resampler.resample(fifo.read())
+    if failure is not None and not result.seconds:
+        raise failure
+    if shape is not None:
+        yield from rest()
+
+
 # Adapted from faster-whisper (https://github.com/SYSTRAN/faster-whisper) — decode_audio(),
 # with the samples converted block by block into one buffer.
 def decode_audio(input_file: Any, sampling_rate: int = 16000) -> Any:
-    """``faster_whisper.audio.decode_audio`` (mono) that never holds two float copies."""
+    """``faster_whisper.audio.decode_audio`` (mono) in one float copy, to the real end."""
     import gc
 
     import numpy as np
@@ -120,23 +323,26 @@ def decode_audio(input_file: Any, sampling_rate: int = 16000) -> Any:
 
     fw_audio: Any = audio
     av = fw_audio.av
-    resampler = av.audio.resampler.AudioResampler(format="s16", layout="mono", rate=sampling_rate)
+    result = Decoding()
     blocks: list[Any] = []
     with av.open(input_file, mode="r", metadata_errors="ignore") as container:
-        frames = fw_audio._ignore_invalid_frames(container.decode(audio=0))
-        frames = fw_audio._group_frames(frames, _SAMPLES_PER_BLOCK)
-        for frame in fw_audio._resample_frames(frames, resampler):
-            blocks.append(frame.to_ndarray().reshape(-1))
-    del resampler
+        for sound in _sound(av, container, sampling_rate, result):
+            blocks.append(sound if isinstance(sound, int) else sound.to_ndarray().reshape(-1))
     gc.collect()  # the resampler is freed late otherwise (faster-whisper issue 390)
+    if isinstance(input_file, str):
+        _decodings[os.path.abspath(input_file)] = result
 
-    length = sum(len(block) for block in blocks)
+    length = sum(block if isinstance(block, int) else len(block) for block in blocks)
     whole = np.empty(length + _PAD_SAMPLES, dtype=np.float32)
     whole[length:] = 0.0
     at = 0
     blocks.reverse()
     while blocks:
         block = blocks.pop()
+        if isinstance(block, int):
+            whole[at:at + block] = 0.0
+            at += block
+            continue
         np.divide(block, 32768.0, out=whole[at:at + len(block)], dtype=np.float32)
         at += len(block)
     decoded: Any = whole[:length].view(_buffer_type())

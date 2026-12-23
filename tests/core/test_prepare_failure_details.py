@@ -80,7 +80,7 @@ def test_transcription_continues_after_duration_probe_times_out(monkeypatch, end
     monkeypatch.setattr(tr, "get_duration", _REAL_GET_DURATION)
     monkeypatch.setattr(tr, "subprocess", SimpleNamespace(
         DEVNULL=subprocess.DEVNULL, CREATE_NO_WINDOW=getattr(subprocess, "CREATE_NO_WINDOW", 0),
-        run=timeout, TimeoutExpired=subprocess.TimeoutExpired,
+        run=timeout, TimeoutExpired=subprocess.TimeoutExpired, SubprocessError=subprocess.SubprocessError,
     ))
     monkeypatch.setattr(tr, "require_audio_stream", lambda path: pytest.fail("repeated slow probe"))
     install_model(monkeypatch, [Segment(0.2, 1.0, "kept text")])

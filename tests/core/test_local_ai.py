@@ -1,6 +1,7 @@
 """The local AI provider over the app's own llama-server: install plan, runner, long transcripts."""
 from __future__ import annotations
 
+import contextlib
 import sys
 import threading
 from pathlib import Path
@@ -171,6 +172,12 @@ class _Server:
     def stop(self) -> None:
         self.stopped += 1
 
+    def used_by(self, _runner):
+        return contextlib.nullcontext()
+
+    def stop_unless_used(self, _runner) -> None:
+        self.stop()
+
 
 def _runner(server: _Server, tmp_path) -> llm.LocalServerRunner:
     options = lls.ServerOptions(model=tmp_path / "m.gguf", peak_ram_mb=1, context=llm.LOCAL_CONTEXT)
@@ -305,6 +312,29 @@ def test_real_child_counts_tokens_and_is_shared(tmp_path, monkeypatch):
     assert server.running() and server.count_tokens("one two three") == 3
     other = lls.shared_server(_options(tmp_path, "other.gguf"))
     assert other is not server and not server.running()
+
+
+def test_the_end_of_a_batch_leaves_the_server_to_the_other_window(tmp_path, monkeypatch):
+    monkeypatch.setattr(lls.LocalLLMServer, "_resolve_command", lambda self: [sys.executable, str(FAKE)])
+    options = _options(tmp_path)
+    summary, subtitle = llm.LocalServerRunner(options), llm.LocalServerRunner(options)
+    server = lls.shared_server(options)
+    assert summary.summarise("one two three") == "p0 p1 p2"  # may be the first of many parts
+    llm.translate_segments(subtitle, [{"text": "One"}])
+    assert server.running()
+    llm.translate_segments(summary, [{"text": "One"}])
+    assert not server.running()
+
+
+def test_a_waiting_request_keeps_the_server(tmp_path, monkeypatch):
+    server = lls.LocalLLMServer(lls.ServerOptions(model=tmp_path / "m.gguf", peak_ram_mb=1, idle_sleep_s=0))
+    stops: list[int] = []
+    monkeypatch.setattr(server, "stop", lambda: stops.append(1))
+    with server.used_by("a"):
+        server.stop_unless_used("b")
+        assert not stops
+    server.stop_unless_used("b")
+    assert stops
 
 
 def test_no_server_starts_once_the_app_is_exiting(tmp_path, monkeypatch):

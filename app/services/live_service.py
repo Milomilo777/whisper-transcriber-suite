@@ -27,7 +27,7 @@ import time
 import uuid
 from typing import Any, Callable, Optional
 
-from core._proc import kill_process_tree, new_session_kwargs
+from core._proc import kill_process_tree, new_session_kwargs, python_command
 
 logger = logging.getLogger(__name__)
 
@@ -89,7 +89,7 @@ class LiveTranscriber:
         if getattr(sys, "frozen", False):
             cmd = [sys.executable, "--worker"]
         else:
-            cmd = [sys.executable, "-u", "-m", "core.worker"]
+            cmd = [*python_command(), "-u", "-m", "core.worker"]
         from core.hardware import transcription_worker_env
 
         env = transcription_worker_env()

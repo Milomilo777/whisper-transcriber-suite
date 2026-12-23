@@ -61,7 +61,7 @@ def test_search_changes_guessed_playback_without_losing_viewer_edits(tmp_path, m
         media_path=str(tmp_path / "talk (1).wav"), _comparison_repair_path=None,
         _comparison_media_path=None, _dirty=True, segments=[{"text": "unsaved"}],
         _refresh_media_label=noop, vlc_player=player, play_btn=SimpleNamespace(configure=noop),
-        vlc_instance=SimpleNamespace(media_new=lambda path: path),
+        _load_media=lambda: player.set_media(window.media_path),
         _export_running=False, _disk_stamp=transcript_viewer._file_stamp(str(result)),
         _scan_siblings=noop,
     )

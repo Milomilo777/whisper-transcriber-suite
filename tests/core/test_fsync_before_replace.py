@@ -172,6 +172,8 @@ def test_transcription_retains_formats_whose_sync_succeeded(tmp_path, monkeypatc
             raise OSError(errno.EIO, "synthetic first output sync failure")
         fsync(fd)
 
+    # The hidden reservations of the names are synced before the first output.
+    monkeypatch.setattr("core.convert.OutputClaim.record_owner", lambda _claim: None)
     monkeypatch.setattr(os, "fsync", fail_only_first_output)
     paths = transcriber._write_outputs(str(tmp_path / "clip"),
                                       [{"start": 0.0, "end": 1.0, "text": "new completed words"}],

@@ -861,6 +861,14 @@
    "ⓘ"
   ],
   [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!disclosure.!frame.!labelframe.!label5",
+   "Corrections (wrong = right)"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!disclosure.!frame.!labelframe.!label6",
+   " ⓘ "
+  ],
+  [
    ".!advanceddialog.!frame.!frame.!canvas.!frame.!disclosure2.!frame2.!label",
    "ⓘ"
   ],
@@ -1248,34 +1256,38 @@
   ],
   [
    "tooltip#45",
-   "AI Layer (optional)\n\nOptional AI extras on top of the transcript: the transcript viewer's AI Tools (summaries, action items, Q&A, translation) and sentence-like auto-chapter titles — run by a small model on this machine (Local) or by your own API (Remote)."
+   "One correction per line: wrong = right. Every new transcript is corrected before it is saved. Only whole words change, and capital letters count."
   ],
   [
    "tooltip#46",
-   "Master switch for the transcript viewer's AI Tools tab (summarize, action items, ask, translate) and for sentence-like auto-chapter titles (without it, chapters get plain generic titles). 'LLM provider' below picks where the model runs."
+   "AI Layer (optional)\n\nOptional AI extras on top of the transcript: the transcript viewer's AI Tools (summaries, action items, Q&A, translation) and sentence-like auto-chapter titles — run by a small model on this machine (Local) or by your own API (Remote)."
   ],
   [
    "tooltip#47",
-   "LLM provider\n\nLocal (default): a small offline model on this machine — nothing leaves it. Install it once with 'Install AI model…'.\n\nRemote: sends the same summarise/action-items/ask/translate requests to an OpenAI-compatible '/chat/completions' endpoint you configure instead — the real OpenAI API with your own key, or a self-hosted server (Ollama, LM Studio, vLLM) or proxy (OpenRouter) if you point the Base URL at one. Your transcript text is sent to whatever endpoint you configure — only use this with a provider you trust."
+   "Master switch for the transcript viewer's AI Tools tab (summarize, action items, ask, translate) and for sentence-like auto-chapter titles (without it, chapters get plain generic titles). 'LLM provider' below picks where the model runs."
   ],
   [
    "tooltip#48",
-   "The exact model id your endpoint expects, e.g. gpt-4o-mini for OpenAI, openai/gpt-oss-120b for Groq, or a locally-loaded model's name for Ollama/LM Studio. Different accounts/servers have different models available."
+   "LLM provider\n\nLocal (default): a small offline model on this machine — nothing leaves it. Install it once with 'Install AI model…'.\n\nRemote: sends the same summarise/action-items/ask/translate requests to an OpenAI-compatible '/chat/completions' endpoint you configure instead — the real OpenAI API with your own key, or a self-hosted server (Ollama, LM Studio, vLLM) or proxy (OpenRouter) if you point the Base URL at one. Your transcript text is sent to whatever endpoint you configure — only use this with a provider you trust."
   ],
   [
    "tooltip#49",
-   "Generate auto-chapter markers (writes <name>.chapters.json)\n\nSplits the transcript into chapters at natural long pauses and writes them to a separate <name>.chapters.json file next to the transcript. Titles are a short generic label by default, or a real sentence-like title when 'Enable AI tools' above is also on. Browse them from the transcript viewer's Chapters tab."
+   "The exact model id your endpoint expects, e.g. gpt-4o-mini for OpenAI, openai/gpt-oss-120b for Groq, or a locally-loaded model's name for Ollama/LM Studio. Different accounts/servers have different models available."
   ],
   [
    "tooltip#50",
-   "Downloads (yt-dlp)\n\nOptions for video downloads (Download tab): which SponsorBlock segments get cut, browser cookies for login-walled sites, and how the video downloader stays up to date."
+   "Generate auto-chapter markers (writes <name>.chapters.json)\n\nSplits the transcript into chapters at natural long pauses and writes them to a separate <name>.chapters.json file next to the transcript. Titles are a short generic label by default, or a real sentence-like title when 'Enable AI tools' above is also on. Browse them from the transcript viewer's Chapters tab."
   ],
   [
    "tooltip#51",
-   "SponsorBlock — remove these segments:\n\nSponsorBlock is a community-maintained database of skippable segments (ads, intros, self-promo, etc.) for the exact video. Checked categories are cut from the downloaded file automatically when the site has data for it."
+   "Downloads (yt-dlp)\n\nOptions for video downloads (Download Videos tab): which SponsorBlock segments get cut, browser cookies for login-walled sites, and how the video downloader stays up to date."
   ],
   [
    "tooltip#52",
+   "SponsorBlock — remove these segments:\n\nSponsorBlock is a community-maintained database of skippable segments (ads, intros, self-promo, etc.) for the exact video. Checked categories are cut from the downloaded file automatically when the site has data for it."
+  ],
+  [
+   "tooltip#53",
    "Puts back the defaults of how a recording is transcribed: silence skipping, noise reduction, voice separation, doubtful lines, word times, chapters, the GPU temperature limit and the GPU batch size. Your model, formats, folders, words and accounts stay as they are. Nothing is saved until you click Save."
   ]
  ],
