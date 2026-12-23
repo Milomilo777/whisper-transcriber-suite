@@ -161,6 +161,13 @@ _WORK_OFFLINE_LABEL = N_("Work offline")
 #: How long macOS's Quit command (app menu, Cmd+Q, Dock) waits before the exit question opens;
 #: see App._install_quit_handler.
 _MAC_QUIT_DELAY_MS = 200
+# The texts of core.translate_task.unsupported_reason, for the catalogs.
+_TRANSLATE_REASONS = (
+    N_("Only the Faster-Whisper engine can translate to English."),
+    N_("The turbo model was not trained for translation; pick another model (for example Small, Medium or Large-v3)."),
+    N_("English-only models cannot translate; pick a multilingual model."),
+    N_("A one-language model cannot translate; switch back to Whisper."),
+)
 _STAR_ABOUT_LINE = N_("Like the app? A star on its GitHub page helps other people find it.")
 _STAR_BAR_TEXT = N_("Enjoying it? A star on GitHub helps other people find it.")
 # An app left open keeps checking about once a day (the date throttle in
@@ -4702,7 +4709,8 @@ class App(tk.Tk):
         value = _eng.engine_value_for_label(label)
         if value is None:
             value = _eng.normalise_engine(self.app_config.get("transcribe_backend"))
-        return unsupported_reason(dict(self.app_config, transcribe_backend=value))
+        reason = unsupported_reason(dict(self.app_config, transcribe_backend=value))
+        return translate(reason) if reason else ""
 
     def _sync_translate_option(self) -> None:
         """Grey out the "English translation" checkbox where Whisper cannot

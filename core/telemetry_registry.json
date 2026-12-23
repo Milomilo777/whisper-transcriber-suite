@@ -184,6 +184,7 @@
         "core.model_manager",
         "core.monitors",
         "core.offline",
+        "core.opener",
         "core.optional_deps",
         "core.paths",
         "core.phone_link",

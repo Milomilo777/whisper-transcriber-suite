@@ -12,3 +12,15 @@ def test_translate_is_refused_while_a_one_language_whisper_model_is_in_use() -> 
     assert "one-language" in unsupported_reason(config)
     config["whisper_model"] = "large-v3"
     assert unsupported_reason(config) == ""
+
+
+def test_every_reason_is_marked_for_translation():
+    from app.app import _TRANSLATE_REASONS
+
+    configs = [
+        {"transcribe_backend": "whisper_cpp"},
+        {"transcribe_backend": "faster_whisper", "whisper_model": "large-v3-turbo"},
+        {"transcribe_backend": "faster_whisper", "whisper_model": "tiny.en"},
+    ]
+    assert [unsupported_reason(config) for config in configs] == list(_TRANSLATE_REASONS[:3])
+    assert _TRANSLATE_REASONS[3].startswith("A one-language model")
