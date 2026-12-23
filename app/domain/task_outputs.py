@@ -101,9 +101,10 @@ def task_output_file(task: Any) -> str | None:
     return None
 
 
-# What a person wants to read first when they open "the transcript" of a row: plain text, then subtitles, then
-# documents. JSON is the viewer's file, not something to hand to a text editor, and sidecars never count.
-_TRANSCRIPT_OPEN_ORDER = (".txt", ".srt", ".vtt", ".md", ".docx", ".pdf", ".lrc", ".tsv", ".ass")
+# What a person wants to read first when they open "the transcript" of a row: plain text, then documents, then
+# subtitles, which Windows hands to a player or an audio editor on many computers. JSON is
+# the viewer's file, not something to hand to a text editor, and sidecars never count.
+_TRANSCRIPT_OPEN_ORDER = (".txt", ".docx", ".pdf", ".md", ".srt", ".vtt", ".lrc", ".tsv", ".ass")
 
 
 def pick_openable_transcript(paths: Any) -> str | None:
