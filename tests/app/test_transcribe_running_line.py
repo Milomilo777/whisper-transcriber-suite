@@ -425,3 +425,24 @@ def test_a_cancelled_file_offers_resume_where_it_was_started(app, tmp_path, monk
     _media(app, tmp_path, monkeypatch, "other.mp3")
     app.refresh()
     assert not app.transcribe_job_panel.winfo_manager()
+
+
+def test_yesterdays_result_is_there_after_a_restart(app, tmp_path, monkeypatch) -> None:
+    """Next day the tab was empty: the transcript could only be found through its folder."""
+    import time
+
+    out = tmp_path / "talk.srt"
+    out.write_text("1\n00:00:00,000 --> 00:00:01,000\nhello\n", encoding="utf-8")
+    row = app.history.insert_transcription(str(tmp_path / "talk.mp3"), "tiny")
+    app.history.finish_transcription(row, "finished", [str(out)], language="en")
+    told: list[str] = []
+    monkeypatch.setattr(app, "bell", lambda: told.append("bell"))
+    monkeypatch.setattr(app, "log", told.append)
+    app._look_for_last_result()
+    until = time.monotonic() + HANG_TIMEOUT
+    while not app.last_result_frame.winfo_manager() and time.monotonic() < until:
+        app.update()
+        time.sleep(0.01)
+    assert app.last_result_frame.winfo_manager() == "grid" and app.last_result_open_btn is not None
+    assert not told and app.queue == []
+    assert [text.strip(" .…") for text in _blue(app)] == ["Browse files"]  # the next step is a new file

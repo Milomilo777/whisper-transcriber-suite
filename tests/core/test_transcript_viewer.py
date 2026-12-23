@@ -100,8 +100,8 @@ def test_a_transcript_opens_as_running_text_and_the_persons_choice_is_kept(sampl
 
         viewer = tv.TranscriptViewer(root, sample_json)
         assert viewer._reading_enabled.get()
-        tick = next(w for w in viewer._reading_text.master.winfo_children()[-1].winfo_children()
-                    if w.winfo_class() == "TCheckbutton")
+        tick = next(w for bar in viewer._reading_text.master.winfo_children() for w in bar.winfo_children()
+                    if w.winfo_class() == "TCheckbutton" and w.cget("text") == "Reading view")
         tick.invoke()
         assert saved == [{"viewer_reading_view": False}]
         viewer._on_close()
