@@ -132,6 +132,18 @@ def test_decode_equals_upstream(tmp_path, rate, channels, count):
     np.testing.assert_array_equal(np.pad(got, (0, 512)), np.pad(want, (0, 512)))
 
 
+def test_two_channels_that_cancel_each_other_out_are_heard(tmp_path):
+    left = (_noise(48000) // 2).astype(np.int16)
+    path = _wav(tmp_path, np.column_stack([left, -left]).reshape(-1), 16000, 2)
+    heard = np.asarray(speech_collect.decode_audio(path))
+    assert np.allclose(heard, left / 32768.0, atol=2 / 32768)
+    # A quiet recording is mixed as before, also when one channel is empty.
+    faint = (left // 200).astype(np.int16)
+    for right in (faint, np.zeros_like(faint)):
+        path = _wav(tmp_path, np.column_stack([faint, right]).reshape(-1), 16000, 2)
+        assert np.array_equal(np.asarray(speech_collect.decode_audio(path)), _upstream_decode()(path))
+
+
 def test_the_whole_path_holds_one_float_copy_of_the_audio(tmp_path):
     import tracemalloc
 

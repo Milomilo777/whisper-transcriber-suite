@@ -347,9 +347,10 @@ def _packets(
 
 def _sound(
     av: Any, container: Any, rate: int, result: Decoding, ordinal: int = 0,
-    check: Callable[[], None] = _go_on,
+    check: Callable[[], None] = _go_on, *, keep_pair: bool = False,
 ) -> Iterator[Any]:
-    """16-bit mono blocks on the media's timeline; an int is that many samples of silence."""
+    """16-bit mono blocks on the media's timeline; an int is that many samples of silence.
+    ``keep_pair``: a sound of two channels is not mixed."""
     resampler: Any = None
     fifo: Any = None
     shape: Any = None
@@ -433,7 +434,8 @@ def _sound(
                 if shape is not None:
                     yield from rest()
                 shape = now
-                resampler = av.audio.resampler.AudioResampler(format="s16", layout="mono", rate=rate)
+                layout = "stereo" if keep_pair and len(frame.layout.channels) == 2 else "mono"
+                resampler = av.audio.resampler.AudioResampler(format="s16", layout=layout, rate=rate)
                 fifo = av.audio.fifo.AudioFifo()
             frame.pts = None  # as upstream: the resampler must not judge the timestamps
             result.seconds += frame.samples / frame.sample_rate
@@ -479,9 +481,40 @@ def decode_audio(input_file: Any, sampling_rate: int = 16000) -> Any:
             continue
         np.divide(block, 32768.0, out=whole[at:at + len(block)], dtype=np.float32)
         at += len(block)
+    if isinstance(input_file, str) and length and max(whole.max(), -whole.min()) < _FAINT:
+        _use_one_channel(av, input_file, sampling_rate, whole[:length])
     decoded: Any = whole[:length].view(_buffer_type())
     decoded.spare = whole
     return decoded
+
+
+#: Peak under which a mix of two channels may have cancelled itself out.
+_FAINT = 0.01
+
+
+def _use_one_channel(av: Any, path: str, sampling_rate: int, mixed: Any) -> None:
+    """Fill ``mixed`` with the first channel when the two cancel each other out (one microphone wired
+    the wrong way round): each is clear alone, and together there is nothing to hear."""
+    import numpy as np
+
+    with av.open(path, mode="r", metadata_errors="ignore") as container:
+        if container.streams.audio[0].codec_context.channels != 2:
+            return
+        one = np.zeros_like(mixed)
+        at = 0
+        for sound in _sound(av, container, sampling_rate, Decoding(), keep_pair=True):
+            if isinstance(sound, int):
+                at += sound
+                continue
+            block = sound.to_ndarray().reshape(-1)
+            if len(sound.layout.channels) == 2:
+                block = block[::2]
+            block = block[:max(0, len(one) - at)]
+            one[at:at + len(block)] = block / 32768.0
+            at += len(block)
+    if float(np.square(one).mean()) > 100 * float(np.square(mixed).mean()):
+        logger.info("The two channels cancel each other out: using the first one")
+        mixed[:] = one
 
 
 def _join_in_place(audio: Any, chunks: list[dict]) -> Any:

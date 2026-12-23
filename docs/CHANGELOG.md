@@ -75,6 +75,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - Live can now find a newly connected microphone with Refresh or when starting without an input device.
 - Fix Windows keyboard shortcuts such as Ctrl+F with non-Latin keyboard layouts.
 - A finished transcript is saved even if its recording was moved, renamed or deleted meanwhile.
+- A stereo recording whose two channels cancel each other out is transcribed from one channel instead of ending without text.
 - Long recordings need much less memory.
 - Damaged and joined recordings are transcribed to the end, and late or missing audio or a short or silent part no longer shifts the times.
 - Joined recordings and late audio in .ts files keep all speech and the right times with noise removal, vocal separation, time ranges and the other engines.
@@ -132,7 +133,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - Persian, Arabic, Hebrew and Urdu windows open already turned round, and long lines are cut at their end.
 - Messages in Advanced settings and the viewer no longer cover buttons.
 - Dialogs have a dark title bar at once on Windows 10 in the dark theme.
-- A kept Live recording is saved beside your downloads, and the app says where. Live remembers its language.
+- A kept Live recording is saved beside your downloads, and the app says where. If it cannot be copied, the app says so and offers it again. Live remembers its language.
 - Phone access settings are grey while it runs, because they are read at the start.
 - Addresses in Persian, Arabic, Hebrew and Urdu sentences keep their order.
 - Precision touchpads and high-resolution mice scroll evenly.
