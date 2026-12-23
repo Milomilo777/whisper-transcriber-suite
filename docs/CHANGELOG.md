@@ -38,7 +38,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - A transcript opens as running text (**Reading view**) and remembers your choice; a double-click there opens that line for a correction. **File > Recent files** opens the saved transcript. The last result is shown again after a restart.
 - Problems show as a short line and no longer open the log by themselves. An unreadable file says what to do, and a removed or private video is explained in plain words.
 - The selected row of a list is clearly visible, and **Resume** shows in grey while a cancelled job is still being saved.
-- Phone access starts with the tick for sharing on your network.
+- In Phone access the tick for sharing on your network now comes first; it stays off until you tick it.
 - The transcript player keeps its order from left to right and no longer jumps when a caption needs a second line. The star filter waits for a marked line.
 - Quick start asks two questions and leads to your first file.
 - **Check privacy** says in plain words whether recordings leave your computer.
