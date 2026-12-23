@@ -36,6 +36,7 @@ Tk-free; safe to import from the worker, the server and the UI.
 from __future__ import annotations
 
 import atexit
+import contextlib
 import http.client
 import json
 import logging
@@ -588,6 +589,9 @@ class LocalLLMServer:
         self._port: int | None = None
         self._key = ""
         self._restarts = 0
+        self._use_lock = threading.Lock()
+        #: Runner id -> (requests now, time of the last one).
+        self._uses: dict[int, tuple[int, float]] = {}
 
     # ------------------------------------------------------------ state
 
@@ -701,7 +705,10 @@ class LocalLLMServer:
         try:
             # Its own session, so that a signal to the app's group does not end it first.
             self._watchdog = subprocess.Popen(
-                ["/bin/sh", "-c", 'read -r _; kill -KILL "$1"', "watchdog", str(pid)],
+                # The start time tells whether the pid still is the server: it may have crashed and
+                # its pid may belong to another program by now.
+                ["/bin/sh", "-c", 's=$(ps -o lstart= -p "$1"); read -r _; '
+                 '[ "$(ps -o lstart= -p "$1")" = "$s" ] && kill -KILL "$1"', "watchdog", str(pid)],
                 stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
                 **new_session_kwargs())
         except OSError as e:
@@ -817,6 +824,30 @@ class LocalLLMServer:
         with self._lock:
             self._cleanup_locked()
             self._restarts = 0
+
+    @contextlib.contextmanager
+    def used_by(self, runner: object) -> Iterator[None]:
+        """Mark a request of one of the windows that share this server."""
+        with self._use_lock:
+            running, _last = self._uses.get(id(runner), (0, 0.0))
+            self._uses[id(runner)] = running + 1, time.monotonic()
+        try:
+            yield
+        finally:
+            with self._use_lock:
+                running, _last = self._uses.get(id(runner), (1, 0.0))
+                self._uses[id(runner)] = running - 1, time.monotonic()
+
+    def stop_unless_used(self, runner: object) -> None:
+        """Stop for ``runner``, unless another window waits for an answer or just got one
+        (a long summary is many requests). The server then frees the model when it is idle."""
+        with self._use_lock:
+            self._uses.pop(id(runner), None)
+            recent = time.monotonic() - self.options.idle_sleep_s
+            self._uses = {key: use for key, use in self._uses.items() if use[0] > 0 or use[1] > recent}
+            if self._uses:
+                return
+        self.stop()
 
     def _cleanup_locked(self) -> None:
         proc, self._proc = self._proc, None

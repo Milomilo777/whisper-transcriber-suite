@@ -1105,7 +1105,7 @@ def test_get_llm_runner_reports_ai_disabled(sample_json):
         try:
             runner, err = viewer._get_llm_runner()
             assert runner is None
-            assert "AI Layer is off" in err
+            assert "AI tools are off" in err
         finally:
             viewer._on_close()
     finally:

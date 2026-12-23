@@ -716,7 +716,7 @@ class LocalServerRunner:
     def end_batch(self) -> None:
         """The end of a long loop (chapter titles, a bilingual subtitle): give the memory back."""
         self._in_batch, self._start_error = False, None
-        self.unload()
+        self._get_server().stop_unless_used(self)
 
     def is_loaded(self) -> bool:
         return self._get_server().running()
@@ -754,7 +754,8 @@ class LocalServerRunner:
         fitted, max_tokens = _fit_messages_to_context(
             messages, max_tokens, self.options.context, self._count)
         self.last_trimmed = self.last_trimmed or fitted != messages
-        with self._get_server().open_chat(
+        server = self._get_server()
+        with server.used_by(self), server.open_chat(
                 fitted, max_tokens=max_tokens, temperature=temperature, options=options) as stream:
             content = "".join(stream).strip()
         if require_complete and stream.finish_reason == "length":

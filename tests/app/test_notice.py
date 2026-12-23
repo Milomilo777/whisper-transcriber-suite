@@ -356,9 +356,9 @@ def test_viewer_hints_are_notices(viewer):
 def test_viewer_ai_off_hint_is_a_notice(viewer, monkeypatch):
     monkeypatch.setattr(type(viewer), "_app_config", lambda self: {"ai_enabled": False})
     viewer._run_ai_task("Ask", lambda runner: "x")
-    assert "AI Layer is off" in _last_notice(viewer)[0]
+    assert "AI tools are off" in _last_notice(viewer)[0]
     viewer._run_bilingual_translate()
-    assert "AI Layer is off" in _last_notice(viewer)[0]
+    assert "AI tools are off" in _last_notice(viewer)[0]
 
 
 # ------------------------------------------------ review findings (regression tests)

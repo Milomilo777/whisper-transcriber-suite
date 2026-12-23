@@ -2269,8 +2269,8 @@ class TranscriptViewer(tk.Toplevel):
         from core import llm as _llm
         if not cfg.get("ai_enabled", False):
             return None, _(
-                "AI Layer is off — turn it on in Advanced Settings' AI "
-                "Tools section."
+                "The AI tools are off. Turn them on in Advanced settings, "
+                "under AI Tools."
             )
         runner = _llm.build_runner_from_config(cfg)
         if runner is None:
@@ -2409,8 +2409,8 @@ class TranscriptViewer(tk.Toplevel):
             cfg = self._app_config()
         if not cfg.get("ai_enabled", False):
             self._ai_status_var.set(_(
-                "AI Layer is off. Turn it on in Advanced Settings to use "
-                "these tools."
+                "The AI tools are off. Turn them on in Advanced settings, "
+                "under AI Tools."
             ))
             return
         provider = str(cfg.get("llm_provider") or "local").strip().lower()
@@ -2498,8 +2498,8 @@ class TranscriptViewer(tk.Toplevel):
         if retry is None and not cfg.get("ai_enabled", False):
             notify(
                 self,
-                _("AI Layer is off — turn it on in Advanced Settings' AI "
-                  "Tools section."),
+                _("The AI tools are off. Turn them on in Advanced settings, "
+                  "under AI Tools."),
                 "warning",
             )
             return
@@ -2740,8 +2740,8 @@ class TranscriptViewer(tk.Toplevel):
         if not cfg.get("ai_enabled", False):
             notify(
                 self,
-                _("AI Layer is off — turn it on in Advanced Settings' AI "
-                  "Tools section."),
+                _("The AI tools are off. Turn them on in Advanced settings, "
+                  "under AI Tools."),
                 "warning",
             )
             return

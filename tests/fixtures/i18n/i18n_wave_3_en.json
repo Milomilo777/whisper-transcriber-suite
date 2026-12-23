@@ -28,7 +28,7 @@
  "ai_config": [
   [
    "status:off",
-   "AI Layer is off. Turn it on in Advanced Settings to use these tools."
+   "The AI tools are off. Turn them on in Advanced settings, under AI Tools."
   ],
   [
    "status:remote_no_model",
@@ -44,7 +44,7 @@
   ],
   [
    "runner:off",
-   "AI Layer is off — turn it on in Advanced Settings' AI Tools section."
+   "The AI tools are off. Turn them on in Advanced settings, under AI Tools."
   ],
   [
    "runner:remote",
@@ -300,7 +300,7 @@
   ],
   [
    ".!transcriptviewer.!frame.!panedwindow.!frame2.!notebook.!frame3.!label2",
-   "AI Layer is off. Turn it on in Advanced Settings to use these tools."
+   "The AI tools are off. Turn them on in Advanced settings, under AI Tools."
   ],
   [
    ".!transcriptviewer.!frame.!panedwindow.!frame2.!notebook.!frame3.!button",
@@ -1012,7 +1012,7 @@
   ],
   [
    ".!transcriptviewer2.!frame.!panedwindow.!frame2.!notebook.!frame3.!label2",
-   "AI Layer is off. Turn it on in Advanced Settings to use these tools."
+   "The AI tools are off. Turn them on in Advanced settings, under AI Tools."
   ],
   [
    ".!transcriptviewer2.!frame.!panedwindow.!frame2.!notebook.!frame3.!button",
@@ -1218,11 +1218,11 @@
   ],
   [
    "notify:warning#0",
-   "AI Layer is off — turn it on in Advanced Settings' AI Tools section."
+   "The AI tools are off. Turn them on in Advanced settings, under AI Tools."
   ],
   [
    "notify:warning#0",
-   "AI Layer is off — turn it on in Advanced Settings' AI Tools section."
+   "The AI tools are off. Turn them on in Advanced settings, under AI Tools."
   ],
   [
    "notify:warning#0",
