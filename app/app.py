@@ -7822,6 +7822,7 @@ class App(tk.Tk):
             App._dismiss_waiting_resume(self, t)
             # Never started, so no worker reports it: release the Download row that waits on
             # it, as cancel() does, or that row stays "transcribing" for good (review, 2026-10-21).
+            t.cancelled = True  # the person took it off: not a failure to report
             self._release_waiting_download(t)
             desktop_alert.job_ended(self, t)
         if t in self.queue:
