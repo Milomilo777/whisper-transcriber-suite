@@ -1809,7 +1809,7 @@ def build_transcribe_tab(app: "App", parent: ttk.Frame) -> None:
                     (job_bar, not failed and not ended, {"fill": "x", "pady": (tokens.SPACE_SM, 0)})):
                 if not wanted and widget.winfo_manager():
                     widget.pack_forget()
-                elif not failed and not widget.winfo_manager():
+                elif wanted and not widget.winfo_manager():
                     widget.pack(**rtl_layout.pack_kw(widget, **place))
 
     def _box_job(path: str) -> Any:
@@ -1883,7 +1883,8 @@ def build_transcribe_tab(app: "App", parent: ttk.Frame) -> None:
         _set_style(transcribe_btn, style="Accent.TButton" if start else "TButton")
         opened = getattr(app, "last_result_open_btn", None)
         if isinstance(opened, ttk.Button) and opened.winfo_exists():
-            _set_style(opened, style="TButton" if start or failed_here else "Accent.TButton")
+            # A result of an earlier session (no source) is there to be found, not the next step.
+            _set_style(opened, style="TButton" if start or failed_here or not source else "Accent.TButton")
         browse_first = not start and not busy and not failed_here and not source and kind != "checking"
         _set_style(browse_btn, style="Accent.TButton" if browse_first else "TButton")
         if kind in ("missing", "not_media"):

@@ -2,14 +2,14 @@
 
 While a file is transcribed, its row in the Queue says how far it is and roughly how long is left,
 for example `35% · 6 min left`; the line under the list adds the speed of the selected job
-(`about 4.8x, 6 min left`). When the file is done, that line and the Transcribe tab's result card
-say, for example:
+(`about 4.8x, 6 min left`). When the file is done, that line and the details under the window say, for
+example:
 
 > 42 min of audio transcribed in 3 min 40 s (11.5x) with small on CPU
 
 `11.5x` means the engine got through 11.5 seconds of audio for every second it worked. It depends
 on the model, the computer and the audio, so it is a measurement of this run, not a promise.
-Below 1x the engine is slower than the recording plays, and the card says so. The time on the
+Below 1x the engine is slower than the recording plays, and the line says so. The time on the
 card is transcribing time only, so it can be shorter than the queue's Elapsed column, which also
 counts loading, speaker labels and writing the files. A run with under a second of work gets no
 speed line.
@@ -42,7 +42,7 @@ The numbers come from `core/speed_meter.py` (pure, tested with a fake clock in
 - **Final speed** is the length of the whole file or time range, as probed before the run, divided
   by the time worked. A file whose speech ends early still counts its silent end, because the
   engine got through it.
-- **Resumed jobs** count only the part transcribed after the resume; the result card says so. The
+- **Resumed jobs** count only the part transcribed after the resume; the line says so. The
   checkpoint stores no timing from the first run.
 - **Other engines** (whisper.cpp, cloud engines and the like) hand back all segments at once, so
   they show no live speed or time left (the line says `shown when done`), only the final speed.
