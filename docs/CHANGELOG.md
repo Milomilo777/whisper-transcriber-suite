@@ -84,6 +84,21 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - Persian, Arabic, Hebrew and Urdu texts with Latin words or several rows read in the right order on Windows.
 - Work offline, preset and problem-report messages appear in your language.
 - The viewer offers to save edits on closing, and a file that is not a transcript no longer leaves an empty window.
+- Damaged History or search index files are rebuilt from what is still readable. Search also shows matches written with other letter forms.
+- **Resume** keeps working after a resumed job is cancelled or refused, and running a job again leaves no stale recovery offer.
+- When the engine or model cannot start, waiting jobs end with an error instead of retrying forever. A download row you remove no longer returns at the next start.
+- Short repeated words and answers are no longer removed as duplicates, and lines in Indian scripts are no longer marked as suspected repeats.
+- PDF export shows Bengali, Tamil, Telugu and other Indian scripts, Burmese and Ethiopic on Windows 11.
+- Burning subtitles works for videos with an odd width or height.
+- MP3 clips of joined or damaged recordings start in the right place. Joined videos offer an MP3 clip only.
+- Translations keep the quotation marks of the original line.
+- whisper.cpp detects the language on **Auto** instead of assuming English.
+- tiny-ava reads leading zeros, minus and currency signs and accented English letters, and each number in the language of its sentence. Text in a script it cannot read is refused before the download.
+- Installing the offline AI continues when the window that opened it closes. A first install of an optional package that a crash cut short can be repeated.
+- The local server accepts uploads from .NET programs and every Whisper language code. File names keep vowel signs, accents and joiners.
+- The web page shows Persian, Arabic and Hebrew transcripts right to left.
+- The Windows source launcher no longer closes without starting the app after it updates itself.
+- On Linux, opening a folder no longer freezes the window while the file manager stays open.
 - Fixed a rare crash when window objects were cleaned up on a background thread.
 
 ## [2.6.0] - 2026-12-16
