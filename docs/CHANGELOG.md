@@ -52,6 +52,8 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - Live lines now get your corrections list, like other transcripts.
 - Watched folder: a copy that pauses is no longer queued before it is complete (Windows).
 - Closing the app waits for Word, PDF and clip exports.
+- A file exported from the transcript window is also updated by corrections made after the window was closed.
+- Installing over an older version removes the old version records of bundled packages, so they are not read by mistake.
 - Copied right-to-left text is exactly the transcript's.
 - Persian, Arabic and Hebrew transcripts stay readable while you click, select and correct them, and a click finds the sentence under the pointer.
 - Steady speech in Hindi, Bengali, Tamil, Telugu, Georgian, Armenian, Thai, Greek, Hebrew, Urdu and other languages no longer loses the end of each 30 seconds: Whisper's text limit per window is now respected. Files in these languages take longer.

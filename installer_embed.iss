@@ -101,6 +101,17 @@ Type: dirifempty; Name: "{app}"
 [InstallDelete]
 ; Marker written by installers from before the Video Tiling feature was removed.
 Type: files; Name: "{app}\no_tiling.flag"
+; The version folder (*.dist-info) of a bundled package carries its version in its name, so an upgrade
+; leaves the old one beside the new one and Python may read the old version. Remove those of the packages
+; in this build before the files are copied; packages the user added have other names and stay.
+#define DistInfoHandle
+#define DistInfoFound
+#define DistInfoName
+#sub DistInfoEntry
+  #define DistInfoName FindGetFileName(DistInfoHandle)
+Type: filesandordirs; Name: "{app}\Lib\site-packages\{#Copy(DistInfoName, 1, Pos('-', DistInfoName))}*.dist-info"
+#endsub
+#for {DistInfoHandle = DistInfoFound = FindFirst(AddBackslash(SourcePath) + "embed_build\Lib\site-packages\*.dist-info", faDirectory); DistInfoFound; DistInfoFound = FindNext(DistInfoHandle)} DistInfoEntry
 
 [Code]
 // Read-only detection of an existing installation. Never invoke its
