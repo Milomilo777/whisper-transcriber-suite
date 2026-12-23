@@ -245,7 +245,12 @@ _NUMERIC = re.compile(
     r"(?(cur)|(?P<after>[ \t]?" + _CUR + r"(?![ \t]?[-\u2212]?[0-9]))?)"
 )
 _UNIT_LETTER = re.compile(r"°[ \t]?([CF])(?![^\W\d_])")
-_ARABIC_LETTERS = re.compile("[\u0600-\u06ff\u0750-\u077f\ufb50-\ufdff\ufe70-\ufefc]")
+# One run of letters of either language; group 1 is Persian.
+_LETTER_RUN = re.compile("([" + "".join(
+    ch for block in (range(0x600, 0x700), range(0x750, 0x780), range(0xFB50, 0xFE00), range(0xFE70, 0xFF00))
+    for ch in map(chr, block) if ch.isalpha()) + "]+)|[A-Za-z]+")
+
+
 
 
 EN_ONES = ("zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen "
@@ -277,16 +282,9 @@ def numbers(text: str, voice_key: str = DEFAULT_VOICE) -> str:
     """
     text = text.translate(DIGITS)
     units = {m.start(1) for m in _UNIT_LETTER.finditer(text)}  # the C of "25°C" says nothing
-    where: list[int] = []
-    persian: list[bool] = []
-    for i, ch in enumerate(text):
-        if i not in units and ch.isalpha():
-            if _ARABIC_LETTERS.match(ch):
-                where.append(i)
-                persian.append(True)
-            elif _LATIN.match(ch):
-                where.append(i)
-                persian.append(False)
+    runs = [run for run in _LETTER_RUN.finditer(text) if run.start() not in units]
+    where = [run.start() for run in runs]
+    persian = [run.lastindex == 1 for run in runs]
     voice_persian = voice_by_key(voice_key).language == "Persian"
 
     def speak(m: re.Match[str]) -> str:
