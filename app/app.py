@@ -4897,7 +4897,6 @@ class App(tk.Tk):
         """"Use it" / "Back to Whisper" on the language-model line: confirm, rewrite the engine and
         model keys, restart the worker, and re-sync the pickers."""
         from core import language_models as lm
-        from core.model_manager import MODEL_REGISTRY
         # Recompute: the config may have changed since the line was drawn (Advanced settings).
         actions = lm.suggestions(self.app_config, self._language_for_model_offer())
         if actions != _inst_attr(self, "_language_model_actions") or not 0 <= slot < len(actions):
@@ -4906,18 +4905,19 @@ class App(tk.Tk):
         kind, model = actions[slot]
         language = self._language_label(model.language)
         if kind == "offer":
-            repo = model.model if model.engine != lm.ENGINE_WHISPER else (
-                model.hf_repo or MODEL_REGISTRY.get(model.model, {}).get("hf_repo"))
+            # Only the first paragraph, the question: the figures, their address and the licence are
+            # English expert text and stand in README.md (the table of language models).
             text = _(
                 "Use {name} for {language}?\n\n"
                 "These results were measured outside this app.\n{claim}\n{source}\n\n"
                 "The next transcription downloads about {size} GB from huggingface.co/{repo}. "
                 "The licence is {licence}.",
-                name=model.name, language=language, claim=model.claim,
-                size=f"{model.size_gb:.1f}", repo=repo, licence=model.licence, source=model.source,
-            )
-            if model.notices:
-                text += "\n" + "\n".join(model.notices)
+                name=model.name, language=language, claim="", size="", repo="", licence="", source="",
+            ).split("\n\n", 1)[0]
+            text += "\n\n" + _("Downloads once on first use ({size}).",
+                               size=localize_size_text(f"about {model.size_gb:.1f} GB"))
+            if model.notices:  # terms of its own: the licence and where they are
+                text += "\n" + "\n".join((model.licence, *model.notices))
             text += "\n\n" + _(
                 "It writes {language} only, whatever language is picked: pick {button} for "
                 "other languages.", language=language, button=self._switch_back_text())

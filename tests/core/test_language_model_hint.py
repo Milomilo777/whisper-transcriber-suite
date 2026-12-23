@@ -109,8 +109,7 @@ def test_use_it_switches_after_a_yes(App, monkeypatch):
     a = _bare_app(App, "Persian")
     a._refresh_language_model_hint()
     a._on_language_model_button()
-    assert "measured outside this app" in asked[0] and "no word-level timestamps" in asked[0]
-    assert "huggingface.co/mehdi-hf/nemotron-asr-streaming-farsi" in asked[0]
+    assert "no word-level timestamps" in asked[0] and "about 2.5 GB" in asked[0]
     assert a.app_config["transcribe_backend"] == "nvidia_asr"
     assert a.app_config["nvidia_asr_model_id"] == "mehdi-hf/nemotron-asr-streaming-farsi"
     assert saved and a.transcription_service.stops == 1
@@ -160,7 +159,6 @@ def test_every_language_model_dialog_says_it_writes_one_language(App, monkeypatc
     a._refresh_language_model_hint()
     a._on_language_model_button()
     assert "writes Japanese only" in asked[0]
-    assert "huggingface.co/kotoba-tech/kotoba-whisper-v2.0-faster" in asked[0]  # the repo it downloads
     assert "no word-level timestamps" not in asked[0]  # a Whisper model keeps them
 
 
@@ -195,7 +193,7 @@ def test_click_uses_the_config_as_it_is_now(App, monkeypatch):
 
 
 @pytest.mark.parametrize("language,code", [("Russian", "ru"), ("Danish", "da"), ("Telugu", "te"), ("Norwegian", "no")])
-def test_offer_needs_yes_names_its_evidence_and_gives_one_click_back(App, monkeypatch, language, code):
+def test_offer_needs_yes_leaves_the_evidence_out_and_gives_one_click_back(App, monkeypatch, language, code):
     import app.app as app_mod
     from core import model_manager as mm
 
@@ -218,8 +216,11 @@ def test_offer_needs_yes_names_its_evidence_and_gives_one_click_back(App, monkey
         f"A better model for {language} is available: {row.name} (about {row.size_gb:.1f} GB).")
     a._on_language_model_button()
     assert not saved and not a.transcription_service.stops and a.app_config["whisper_model"] == "medium"
-    for expected in (row.name, row.hf_repo, row.licence, row.source, row.claim, "outside this app", "Back to Whisper"):
+    for expected in (f"Use {row.name} for {language}?", f"about {row.size_gb:.1f} GB", "on first use",
+                     f"writes {language} only", "Back to Whisper"):
         assert expected in questions[0]
+    for expert in ("http", "huggingface", row.claim, row.licence, "outside this app"):
+        assert expert not in questions[0]
     a._on_language_model_button()
     assert saved[-1]["whisper_model"] == row.model
     assert a.language_model_row.shown and a.language_model_button.text == "Back to Whisper"
@@ -229,6 +230,42 @@ def test_offer_needs_yes_names_its_evidence_and_gives_one_click_back(App, monkey
     a.transcribe_lang_var.set("Auto")
     a._refresh_language_model_hint()
     assert not a.language_model_row.shown
+
+
+def test_the_question_names_terms_of_its_own(App, monkeypatch):
+    import dataclasses
+
+    import app.app as app_mod
+
+    row = dataclasses.replace(lm.LANGUAGE_MODELS["ru"], notices=("https://example.org/terms",))
+    monkeypatch.setitem(lm.LANGUAGE_MODELS, "ru", row)
+    questions = []
+    monkeypatch.setattr(app_mod.messagebox, "askyesno", lambda title, text, **k: questions.append(text) and False)
+    a = _bare_app(App, "Russian")
+    a._refresh_language_model_hint()
+    a._on_language_model_button()
+    assert f"{row.licence}\nhttps://example.org/terms" in questions[0]
+
+
+def test_the_question_is_a_question_in_every_language(App, monkeypatch):
+    """Only the first paragraph of the translated message is used: each must be the whole question."""
+    import app.app as app_mod
+    from app import i18n
+
+    questions = []
+    monkeypatch.setattr(app_mod.messagebox, "askyesno", lambda title, text, **k: questions.append(text) and False)
+    try:
+        for code in i18n.LANGUAGES_BY_CODE:
+            i18n.set_language(code)
+            a = _bare_app(App, "Russian")
+            a._selected_transcribe_language = lambda: "ru"
+            a._refresh_language_model_hint()
+            a._on_language_model_button()
+            first, size = i18n.plain(questions.pop()).split("\n\n")[:2]
+            assert "Podlodka Whisper Turbo Russian" in first and any(m in first for m in "?\u061f\uff1f;"), code
+            assert "\n" not in first and "huggingface" not in size and "{" not in size, code
+    finally:
+        i18n.set_language("en")
 
 
 def test_the_way_back_names_the_engine_it_returns_to(App, monkeypatch):

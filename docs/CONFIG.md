@@ -218,8 +218,8 @@ Two keys above are deliberately config-only: `batch_size` and `output_filename_t
 
 **Models trained for one language.** Choosing one of twenty languages on **Transcribe**, or finishing a
 file whose language was detected, offers a model trained for that language with **Use it** and **Dismiss**.
-The question before the switch shows the published comparison, licence, download source and size. The first
-transcription needs the files. **Back to Whisper** restores your earlier model and folder. How the models
+The question before the switch gives the download size and what the model cannot do; the published
+comparisons, their sources and the licences are in the README. The first transcription needs the files. **Back to Whisper** restores your earlier model and folder. How the models
 are chosen is described in [this policy](evaluations/language-models/README.md).
 
 The selectable model list shown in **Advanced > Whisper model** comes from the **merged catalog**: the built-in `core.model_manager.MODEL_REGISTRY` overlaid with the `model_catalog` key from the merged config (so the online config can add or re-point models without an app update). Read it via `core.model_manager.catalog_models(config)`, `catalog_resolve_entry(config, slug)`, and `catalog_entry_info(config, slug)` (label/description/size for the "?" info button).
