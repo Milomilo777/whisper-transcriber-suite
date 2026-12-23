@@ -842,6 +842,7 @@ Not a config key — a **File → Convert transcript…** menu action backed by 
 | `transcribe_language` | string | `"Auto"` | Spoken-language picker on the Transcribe tab (display name). Kept for older files; the picker itself is not saved. |
 | `transcribe_more_options_open` | bool | `false` | Whether the Transcribe tab's **More options** disclosure (speakers, per-word times, English translation, time range, mixed languages) was left open. |
 | `log_details_open` | bool | `false` | Whether the full log under the status line (**Show details**) was left open. |
+| `viewer_reading_view` | bool | `true` | Whether the transcript viewer opens in **Reading view** (running text) or as the list of lines. Follows the last tick of that box. |
 | `download_more_options_open` | bool | `false` | Whether the Download tab's **More options** disclosure (quality, subtitles, subtitled video, log-in cookies, speed limit, time range) was left open. One that is in use opens it for the session without changing this. |
 | `live_more_options_open` | bool | `false` | Whether the Live tab's **More options** disclosure (device, model) was left open. |
 | `server_more_options_open` | bool | `false` | Whether the Phone access tab's **More options** disclosure (port, HTTPS, webhook) was left open. One that is in use opens it for the session without changing this. |
