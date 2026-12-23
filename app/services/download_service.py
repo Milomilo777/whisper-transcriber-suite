@@ -147,6 +147,7 @@ def _reap_process(proc: "subprocess.Popen | None") -> None:
     except Exception:  # noqa: BLE001
         pass
 from collections.abc import Callable, Generator, Iterable
+from pathlib import Path
 from queue import Empty, Full, Queue
 from typing import TYPE_CHECKING, Any
 
@@ -173,6 +174,7 @@ from core import burn_subs, yt_dlp_update
 from core.config import save_config, parse_download_rate_limit, validate_download_rate_limit
 from core.integrations import smtv as smtv_mod
 from core.paths import keeps_file_identity, saved_device, saved_stamp, typed_folder
+from core.verified_download import replace_with_retry
 from core.watcher import is_download_intermediate
 
 if TYPE_CHECKING:
@@ -1217,11 +1219,17 @@ def _load_claims() -> dict[str, dict[str, Any]]:
     """name -> ``{"key", "task", "session", "created", "files"}``: the download (link, format,
     range), the task and the app run that claimed it, when, and the files it left behind when it
     stopped. Entries of any other shape are ignored."""
-    try:
-        with open(_claims_path(), encoding="utf-8") as fh:
-            data = json.load(fh)
-    except (OSError, ValueError):
-        return {}
+    for wait in (0.05, 0.1, 0.2, 0.0):  # a virus scanner may hold the file for a moment
+        try:
+            with open(_claims_path(), encoding="utf-8") as fh:
+                data = json.load(fh)
+            break
+        except PermissionError:
+            if not wait:
+                return {}
+            time.sleep(wait)
+        except (OSError, ValueError):
+            return {}
     if not isinstance(data, dict):
         return {}
     out: dict[str, dict[str, Any]] = {}
@@ -1265,7 +1273,8 @@ def _save_claims(claims: dict[str, dict[str, Any]]) -> None:
         try:
             with open(tmp, "w", encoding="utf-8") as fh:
                 json.dump(dict(live[-200:]), fh)
-            os.replace(tmp, path)
+            # Without this record the job's own files look like somebody else's on Resume.
+            replace_with_retry(Path(tmp), Path(path), attempts=10, delay=0.1)
         except OSError:
             try:
                 os.unlink(tmp)                      # no temp file is left behind by a failed write
@@ -4472,8 +4481,9 @@ class DownloadService:
                         # A second writer can finish after the snapshot. An
                         # existing movie is usable only as a verified resume.
                         key = download_guard.norm(path)
+                        # Gone already: a quick merge used the piece up before its line was read.
                         if kind[0] == "already" and (
-                            key not in resumed_paths or resume_stamps[key] != _media_stamp(path)
+                            key not in resumed_paths or _media_stamp(path) not in (None, resume_stamps[key])
                         ):
                             taken = path
                         elif foreign(path):
