@@ -89,7 +89,7 @@ def test_a_copy_that_fails_leaves_the_recording_where_it_is(session, tmp_path, m
     def full(*_a):
         raise OSError("No space left on device")
 
-    monkeypatch.setattr(recovery, "copy_wav", full)
+    monkeypatch.setattr(recovery, "copy_out", full)
     assert _keep(_app(out), session) == [f"Saved {session.recording_path}"]
     assert Path(session.recording_path).exists() and not list(out.iterdir())
 
@@ -146,6 +146,14 @@ def test_both_sides_of_a_two_source_session(tmp_path):
     session = DualSession(lambda _: "", str(folder))
     session.recording_path = live.write_wav(str(folder / recovery.LIVE_AUDIO), PCM, 16000)
     session.computer_path = live.write_wav(str(folder / recovery.COMPUTER_AUDIO), PCM[:8000], 48000)
-    names = [os.path.basename(p) for p in session.deliver_recording(str(tmp_path / "out"))]
-    assert names == ["live-recording-20261223-101112-mic.wav", "live-recording-20261223-101112-loopback.wav"]
+    clock = folder / "live-mic.clock"
+    clock.write_bytes(b"clock")
+    session._tracks = [SimpleNamespace(index=SimpleNamespace(name=str(clock), close=lambda: None), device=None)]  # type: ignore[list-item]
+    session.keep_recording = True
+    app = _app(tmp_path)
+    live_tab._deliver_recording(app, session, session.recording_path, now=True)
+    out = tmp_path / "live-recording-20261223-101112"
+    assert to_person(app.lines[0]) == (f"Saved {out}", "info") and len(app.lines) == 1
+    assert sorted(p.name for p in out.iterdir()) == ["live-computer.wav", "live-mic.clock", "live-session.wav"]
+    assert (out / "live-mic.clock").read_bytes() == b"clock"
     assert not folder.exists()

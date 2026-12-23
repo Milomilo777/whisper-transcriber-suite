@@ -2037,7 +2037,8 @@ def _deliver_recording(app: Any, session: Any, kept: str, *, now: bool = False) 
     folder = _output_folder(app)
 
     def tell(paths: list[str]) -> None:
-        for path in paths:
+        if paths:  # two sources: their folder
+            path = paths[0] if len(paths) == 1 else os.path.dirname(paths[0])
             app.log(for_person(_("Saved {name}", name=path),
                                detail=f"Live: the session audio was kept at {path}{note}"))
 
