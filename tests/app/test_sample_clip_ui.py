@@ -55,19 +55,30 @@ def _button_texts(widget):
 
 # ------------------------------------------------------------ quick start window
 
-def test_sample_label_describes_the_action_and_finish_stays_primary(monkeypatch):
+@pytest.mark.parametrize("choose_file", [False, True])
+def test_sample_label_describes_the_action_and_is_never_primary(monkeypatch, choose_file):
     from app.widgets import tabs
     monkeypatch.setattr(tabs, "fit_or_scroll", MagicMock())
     widgets = MagicMock()
+    made: dict[str, MagicMock] = {}
+
+    def button(_parent, **options):
+        made[options["text"]] = MagicMock(options=options)
+        return made[options["text"]]
+
+    widgets.Button.side_effect = button
     monkeypatch.setattr(qs, "ttk", widgets)
+    monkeypatch.setattr(qs, "help_icon", MagicMock())  # measures a font: needs a real window
     dialog = MagicMock()
+    if not choose_file:
+        dialog._on_choose_file = None
     qs.QuickStartDialog._build(dialog)
-    buttons = {call.kwargs["text"]: call.kwargs for call in widgets.Button.call_args_list}
-    assert buttons["Finish"]["command"] == dialog.finish
-    assert buttons["Finish"]["style"] == "Accent.TButton"
-    sample = buttons["Save & try English sample"]
-    assert sample["command"] == dialog.finish_and_try_sample
-    assert sample.get("style") != "Accent.TButton"
+    assert made["Finish"].options["command"] == dialog.finish_only
+    assert made["Save & try English sample"].options["command"] == dialog.finish_and_try_sample
+    primary = {text for text, widget in made.items()
+               if "Accent.TButton" in (widget.options.get("style"),
+                                       *(call.kwargs.get("style") for call in widget.configure.call_args_list))}
+    assert primary == {"Transcribe your first file" if choose_file else "Finish"}
 
 
 def test_the_button_is_offered_only_when_the_app_can_run_the_clip(tk_root, tmp_path):
