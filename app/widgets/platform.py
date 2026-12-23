@@ -1,7 +1,6 @@
 """Cross-platform UI helpers."""
 from __future__ import annotations
 
-import errno
 import os
 import queue
 import subprocess
@@ -13,60 +12,23 @@ from tkinter import messagebox, ttk
 
 from app.i18n import _
 from app.widgets.error_dialog import show_error
-
-
-class NoDefaultAppError(OSError):
-    """The system has no app set to open this kind of file."""
+from core.opener import NoDefaultAppError
+from core.opener import run_opener as _run_opener
 
 
 # Windows ERROR_NO_ASSOCIATION, raised by os.startfile for such a file.
 _WINERROR_NO_ASSOCIATION = 1155
-# macOS `open` and xdg-open return as soon as the app has been asked to start.
-# One that is still running after this long is a handler that waits for the app
-# to quit, so the file was handed over.
-_OPENER_WAIT_S = 5.0
 # Plain-text formats the Mac text editor can show when no app is set for them.
 _TEXT_EXTENSIONS = frozenset(
     {".srt", ".vtt", ".ass", ".ssa", ".lrc", ".txt", ".json", ".csv", ".tsv", ".md"}
 )
 
 
-def _run_opener(cmd: list[str], path: str) -> None:
-    """Run ``open`` / ``xdg-open`` and check how it ended. Blocks for up to
-    ``_OPENER_WAIT_S``: never call it on the Tk thread (see :func:`open_async`).
-
-    Raises ``FileNotFoundError`` / ``PermissionError`` for those causes,
-    :class:`NoDefaultAppError` when macOS ``open`` fails for a file that exists,
-    and a plain ``OSError`` naming the exit code for any other ``xdg-open`` failure
-    (its codes 3 and 4 do not mean "no app").
-    """
-    proc = subprocess.Popen(
-        cmd, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL
-    )
-    try:
-        code = proc.wait(timeout=_OPENER_WAIT_S)
-    except subprocess.TimeoutExpired:
-        return
-    if code == 0:
-        return
-    if not os.path.exists(path):
-        raise FileNotFoundError(errno.ENOENT, "No such file", path)
-    if cmd[0] == "xdg-open":
-        if code == 5:  # xdg-open: no permission
-            raise PermissionError(errno.EACCES, "Permission denied", path)
-        if code == 3:  # xdg-open: a required tool is missing
-            raise OSError(f"xdg-open needs a tool that is not installed (exit code {code}).")
-        raise OSError(f"xdg-open could not open the file (exit code {code}).")
-    raise NoDefaultAppError(
-        f"No app is set to open this kind of file ({cmd[0]} exited with code {code})."
-    )
-
-
 def open_with_default_app(path: str) -> None:
     """Open the file *path* with the system's default app (Windows, macOS,
     Linux). Raises :class:`NoDefaultAppError` when no app is set for the file
     type, and another ``OSError`` when it cannot be opened. On macOS and Linux
-    this waits for the opener (up to ``_OPENER_WAIT_S``): from the Tk thread use
+    this waits for the opener (a few seconds): from the Tk thread use
     :func:`open_async` or :func:`open_file`."""
     if sys.platform == "win32":
         try:

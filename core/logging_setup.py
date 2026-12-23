@@ -10,7 +10,9 @@ import logging
 import logging.handlers
 import os
 import re
+import subprocess
 import sys
+import threading
 import time
 from pathlib import Path
 
@@ -288,10 +290,20 @@ def get_ui_logger() -> logging.Logger:
     return logging.getLogger(UI_LOGGER_NAME)
 
 
+def _check_opener(proc: "subprocess.Popen[bytes]", cmd: list[str], folder: str) -> None:
+    from core.opener import finish_opener
+
+    try:
+        finish_opener(proc, cmd, folder)
+    except OSError:
+        logging.getLogger(__name__).warning("Failed to open log folder %s", folder, exc_info=True)
+
+
 def open_log_folder() -> Path | None:
     """Open the platformdirs log directory in the OS file manager."""
     import os
-    import subprocess
+
+    from core.opener import start_opener
 
     folder = None
     try:
@@ -302,7 +314,13 @@ def open_log_folder() -> Path | None:
         elif sys.platform == "darwin":
             subprocess.run(["open", str(folder)], stdin=subprocess.DEVNULL, check=False)
         else:
-            subprocess.run(["xdg-open", str(folder)], stdin=subprocess.DEVNULL, check=False)
+            # xdg-open runs the file manager in the foreground on some desktops:
+            # this is the window's thread, so wait for the result on another.
+            cmd = ["xdg-open", str(folder)]
+            threading.Thread(
+                target=_check_opener, args=(start_opener(cmd), cmd, str(folder)),
+                name="open-log-folder", daemon=True,
+            ).start()
     except OSError:
         logging.getLogger(__name__).warning("Failed to open log folder %s", folder, exc_info=True)
         return None
