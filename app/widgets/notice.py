@@ -8,7 +8,8 @@ data-loss warnings stay dialogs.
 ``notify(widget, text)`` is the one entry point. Each top-level window gets its own
 ``NoticeHost`` the first time it is asked, so a transcript viewer shows its notices in its own
 window. The notice is laid out with ``place`` over the bottom edge, so it works with any layout
-manager the window already uses. A new "info" or "success" notice takes the place of the one on
+manager the window already uses; a window with controls there gives it a row of its own with
+``dock_notices``. A new "info" or "success" notice takes the place of the one on
 screen, because the newest result is the one the person is waiting for. A warning neither replaces
 a notice nor is replaced: it waits its turn, and what comes while it shows waits too. At most
 ``MAX_QUEUE`` notices are held, and of several waiting results only the newest is kept.
@@ -24,7 +25,7 @@ import sys
 import tkinter as tk
 from collections import deque
 from tkinter import ttk
-from typing import Deque, Literal
+from typing import Any, Deque, Literal
 
 from app import rtl_layout
 from app.i18n import plain
@@ -48,12 +49,19 @@ _ACCENT = {
     "warning": tokens.WARNING_TEXT,
 }
 _HOST_ATTR = "_wts_notice_host"
+_DOCK_ATTR = "_wts_notice_dock"
 _WRAP_MIN = 220
 
 
 def duration_ms(text: str) -> int:
     """How long a notice stays: a few seconds, a little longer for longer text."""
     return min(MAX_MS, BASE_MS + PER_CHAR_MS * len(text))
+
+
+def dock_notices(window: tk.Misc, manager: Literal["pack", "grid"], **options: Any) -> None:
+    """Show the notices of ``window`` in its layout (``pack`` / ``grid`` with these options, ``in_``
+    included) instead of over its bottom edge, so that they cover nothing."""
+    setattr(window, _DOCK_ATTR, (manager, options))
 
 
 class NoticeHost:
@@ -68,7 +76,8 @@ class NoticeHost:
         self._hovered = False
         self._expired_while_hovered = False
 
-        self.frame = ttk.Frame(window, padding=(0, 0, 8, 0))
+        turned = rtl_layout.mirrored(window)  # already, so the strip has to be turned round here
+        self.frame = ttk.Frame(window, padding=(8, 0, 0, 0) if turned else (0, 0, 8, 0))
         self._accent = tk.Frame(self.frame, width=4, bg=tokens.themed(_ACCENT["info"]))
         self._accent.pack(side="left", fill="y")
         ttk.Separator(self.frame, orient="horizontal").place(x=0, y=0, relwidth=1)
@@ -86,6 +95,8 @@ class NoticeHost:
         for sequence in ("<Escape>", "<Return>", "<KP_Enter>"):
             self.close_button.bind(sequence, self._on_escape, add="+")
         window.bind(DISMISS_SEQUENCE, self._on_dismiss_key, add="+")
+        if turned:
+            rtl_layout.mirror_tree(self.frame)
         # Tk deletes a destroyed window's commands but keeps its after()
         # events: a pending timer would fire into a deleted command.
         self.frame.bind("<Destroy>", self._on_destroy, add="+")
@@ -150,7 +161,7 @@ class NoticeHost:
                     self.window.focus_set()
             except tk.TclError:
                 pass  # the window may already be closing
-            self.frame.place_forget()
+            self._take_away()
 
     # ---------------------------------------------------------------- display
     def _show(self, item: tuple[str, Kind]) -> None:
@@ -159,8 +170,7 @@ class NoticeHost:
         self._text.set(text)
         self._accent.configure(bg=tokens.themed(_ACCENT[kind]))
         self._expired_while_hovered = False
-        self.frame.place(relx=0.0, rely=1.0, anchor="sw", relwidth=1.0)
-        self.frame.lift()  # above its siblings; lifting never moves the keyboard focus
+        self._put()
         self._arm_timer(duration_ms(text))
         if sys.platform == "darwin":
             # Tk/aqua often leaves a freshly placed frame as a blank strip until
@@ -168,13 +178,22 @@ class NoticeHost:
             self._cancel_repaint()
             self._repaint_id = self.window.after(REPAINT_MS, self._repaint)
 
+    def _put(self) -> None:
+        manager, options = getattr(self.window, _DOCK_ATTR, None) or (
+            "place", {"relx": 0.0, "rely": 1.0, "anchor": "sw", "relwidth": 1.0})
+        getattr(self.frame, manager)(**options)
+        self.frame.lift()  # above its siblings; lifting never moves the keyboard focus
+
+    def _take_away(self) -> None:
+        manager, _options = getattr(self.window, _DOCK_ATTR, None) or ("place", {})
+        getattr(self.frame, f"{manager}_forget")()
+
     def _repaint(self) -> None:
         self._repaint_id = None
         if self.current is None:
             return
-        self.frame.place_forget()
-        self.frame.place(relx=0.0, rely=1.0, anchor="sw", relwidth=1.0)
-        self.frame.lift()
+        self._take_away()
+        self._put()
         self.frame.update_idletasks()
 
     def _cancel_repaint(self) -> None:

@@ -2397,6 +2397,8 @@ class App(tk.Tk):
         f.add_separator()
         f.add_command(label=_("Statistics..."), command=self.show_statistics)
         f.add_separator()
+        if not aqua:  # the app menu has Settings there
+            f.add_command(label=_("Advanced settings…"), command=lambda: self.open_advanced_dialog())
         # Work offline (core.offline): no network connection at all while
         # ticked. Same config key as the Advanced → App behaviour checkbox;
         # open_advanced_dialog re-syncs this item after the dialog closes.
@@ -4004,8 +4006,11 @@ class App(tk.Tk):
         self._save_transcribe_prefs()
         self._refresh_accuracy_row(language_changed=True)
 
-    def open_advanced_dialog(self) -> None:
+    def open_advanced_dialog(self, section: str = "") -> None:
+        """``section``: the English name of the "Jump to" entry to open it at."""
         dlg = AdvancedDialog(self)
+        if section:
+            dlg.show_section(section)
         # Block (nested event loop) until the modal dialog closes, then re-sync
         # the Transcribe-tab engine + model pickers in case the backend,
         # model, or model folder was changed in Advanced settings.
