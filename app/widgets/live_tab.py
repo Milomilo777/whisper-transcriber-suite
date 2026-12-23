@@ -46,7 +46,7 @@ from app.widgets.error_dialog import show_error
 from app.widgets.tabs import translated_choice_var
 from app.widgets.tooltip import help_icon, section_labelframe
 from app.widgets.wrap_row import WrapRow, wrap_to_width
-from core import distribution, recording_recovery
+from core import corrections, distribution, recording_recovery
 from core.writers.base import replace_lone_surrogates
 from core.keep_awake import keep_awake
 
@@ -1430,6 +1430,11 @@ def _start_session(app: Any, mode: str) -> None:
 
         factory = partial(DualSession, labels=(plain(_("Me")), plain(_("Computer"))))
         app._live_dual_dirs.add(work_dir)
+    rules = corrections.parse(model_snapshot.get("corrections")).rules
+    if rules:
+        from functools import partial
+
+        factory = partial(factory, correct_line=lambda text: corrections.correct_text(text, rules)[0])
     app._live_offset = max((seg["end"] for seg in getattr(app, "_live_segments", [])), default=0.0)
     viz = getattr(app, "live_visualizer", None)
     startup = app._live_startup = _LiveStartup()

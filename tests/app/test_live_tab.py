@@ -946,6 +946,44 @@ def test_live_worker_gets_a_thread_safe_log(built, root, monkeypatch):
     built.live_session = None
 
 
+def test_live_session_is_given_the_users_corrections(built, root, monkeypatch):
+    import app.services.live_service as live_service
+    from core import live as _live
+
+    got: dict = {}
+
+    class FakeTranscriber:
+        def __init__(self, entry_file, **_kw):
+            pass
+
+        def start(self, *, wait_ready=True):
+            pass
+
+        def wait_ready(self):
+            pass
+
+        def stop(self):
+            pass
+
+    class FakeSession:
+        def __init__(self, **kw):
+            got["correct"] = kw.get("correct_line")
+
+        def start(self):
+            pass
+
+    monkeypatch.setattr(live_service, "LiveTranscriber", FakeTranscriber)
+    monkeypatch.setattr(_live, "LiveSession", FakeSession)
+    monkeypatch.setattr(_live, "is_available", lambda mode="mic": True)
+    monkeypatch.setattr(live_tab, "_prepare_live_model", lambda app, lang: None)
+    built.app_config["corrections"] = "Jon = John"
+    built.post_to_main = built.posted.append
+    live_tab._start(built)
+    _drain_posted(built, root, lambda: "correct" in got and built.live_session is not None)
+    assert got["correct"]("Jon is here") == "John is here"
+    built.live_session = None
+
+
 # ----------------------------------------------- the recording (S07-6)
 
 

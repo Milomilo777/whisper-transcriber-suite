@@ -557,6 +557,8 @@ class LiveSession:
         default=None, repr=False, kw_only=True,
     )
     startup_cancel: threading.Event = field(default_factory=threading.Event, kw_only=True, repr=False)
+    #: The user's own corrections, applied to a line before it is saved or shown.
+    correct_line: Callable[[str], str] | None = field(default=None, repr=False, kw_only=True)
 
     events: "queue.Queue[LiveEvent]" = field(
         default_factory=lambda: queue.Queue(maxsize=1000), repr=False
@@ -1195,6 +1197,11 @@ class LiveSession:
             return
         self._consecutive_errors = 0
         text, language = _result_text(result)
+        if text and self.correct_line is not None:
+            try:
+                text = self.correct_line(text)
+            except Exception as e:  # noqa: BLE001 - a correction must never cost the line
+                logger.warning("The corrections list was not applied (%s)", type(e).__name__)
         if not text:
             return
         self._publish_text(result, text, language, start_s, len(pcm))
