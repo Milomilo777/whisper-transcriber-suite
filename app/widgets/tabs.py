@@ -1522,10 +1522,15 @@ def build_transcribe_tab(app: "App", parent: ttk.Frame) -> None:
     note_row = ttk.Frame(more.body)
     note_row.pack(fill="x", pady=(6, 0))
     app.transcribe_accuracy_note_var = tk.StringVar(master=note_row, value="")
-    ttk.Label(
+    accuracy_note = ttk.Label(
         note_row, textvariable=app.transcribe_accuracy_note_var,
-        foreground=tokens.themed(tokens.TEXT_MUTED),
-    ).pack(side="left")
+        foreground=tokens.themed(tokens.TEXT_MUTED), width=1, anchor="w", justify="left",
+    )
+    # width=1 and fill: it wraps in the room the link and the buttons leave, so a long model name
+    # does not push them out of the row.
+    accuracy_note.pack(side="left", fill="x", expand=True)
+    accuracy_note.bind("<Configure>", lambda e: accuracy_note.configure(
+        wraplength=rtl_layout.wrap_width(e.width)), add="+")
     # The model advisor ("Best for this PC…" before) as a small link: same action.
     app.transcribe_accuracy_check_link = ttk.Label(
         note_row, text=_("Check this computer"), foreground=tokens.themed(tokens.LINK),

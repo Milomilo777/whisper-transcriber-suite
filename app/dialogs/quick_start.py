@@ -20,6 +20,7 @@ from __future__ import annotations
 
 import logging
 import os
+import re
 import shutil
 import threading
 import tkinter as tk
@@ -107,11 +108,12 @@ def default_output_folder(config: dict[str, Any]) -> str:
 
 
 def short_model_name(config: dict[str, Any], slug: str) -> str:
-    """"Small" from the catalog label "Small — fast, moderate accuracy, ..."."""
+    """"Small" from the catalog label "Small — fast, moderate accuracy, ...", and a language model's
+    name from "Podlodka Whisper Turbo Russian · RU (~1.6 GB)"."""
     from core.model_manager import catalog_entry_info
 
     label = str((catalog_entry_info(config, slug) or {}).get("label") or slug)
-    return label.split(" — ")[0].strip() or slug
+    return re.split(" — | · ", label, maxsplit=1)[0].strip() or slug
 
 
 def format_per_minute(seconds: float) -> str:
