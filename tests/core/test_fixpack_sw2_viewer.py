@@ -65,12 +65,15 @@ class _StubTree:
     def insert(self, _parent, _index, iid, values, tags) -> None:
         self.rows.append({"iid": iid, "values": values, "tags": tags})
 
+    def yview(self) -> tuple[float, float]:
+        return 0.0, 1.0
+
 
 class _StubVar:
-    def __init__(self, value: str = "") -> None:
+    def __init__(self, value: "str | bool" = "") -> None:
         self._value = value
 
-    def get(self) -> str:
+    def get(self) -> "str | bool":
         return self._value
 
 
@@ -86,6 +89,8 @@ def _make_viewer(segments):
     v._active_segment_idx = None  # type: ignore[attr-defined]
     v.search_var = _StubVar("")  # type: ignore[attr-defined]
     v.tree = _StubTree()  # type: ignore[attr-defined]
+    v._reading_enabled = _StubVar(False)  # type: ignore[attr-defined]
+    v._closing = False  # type: ignore[attr-defined]
     return v
 
 

@@ -25,6 +25,7 @@ def _viewer(monkeypatch):
     viewer.tree.get_children.return_value = ()
     viewer.tree.selection.return_value = ()
     viewer.tree.focus.return_value = ""
+    viewer.tree.yview.return_value = (0.0, 1.0)
     viewer._flag_reason = Mock()
     viewer._next_flag_btn = Mock()
     viewer._reading_scroll = Mock()
