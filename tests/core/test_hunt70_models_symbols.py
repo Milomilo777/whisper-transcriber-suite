@@ -101,5 +101,18 @@ def test_persian_keeps_its_own_words_beside_a_suffix(source, spoken):
     assert ava.numbers(source) == spoken
 
 
+@pytest.mark.parametrize(("source", "spoken"), [
+    ("9:05 PM", "nine oh five peeem"),
+    ("7am-9am", "seven ayem-nine ayem"),
+    ("1st 2nd 3rd", "first second third"),
+    ("10k", "ten thousand"),
+    ("12\n1st", "twelve\nfirst"),
+    ("25°C", "بیست و پنج درجه سانتی‌گراد"),
+    ("12", "دوازده"),
+])
+def test_a_suffix_is_english_when_the_text_has_no_other_letters(source, spoken):
+    assert ava.numbers(source, "mana") == spoken
+
+
 def test_am_and_pm_are_said_as_letters():
     assert ava.lookup("ayem", {}) == "ˈeɪ ˈɛ m" and ava.lookup("peeem", {}) == "p ˈiː ˈɛ m"

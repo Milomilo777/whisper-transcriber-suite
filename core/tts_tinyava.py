@@ -289,27 +289,26 @@ def numbers(text: str, voice_key: str = DEFAULT_VOICE) -> str:
     """Expand before splitting so even a date across a piece boundary survives.
 
     Each number and sign takes the language of the nearest letter in its own sentence, before it,
-    else after it. A sentence without letters takes the nearest one outside it, and a text without
-    letters the language of the voice.
+    else after it. A sentence without letters takes the nearest one outside it. A text without
+    letters is English when a number has a suffix ("7am", "1st"), else in the language of the voice.
     """
     text = text.translate(DIGITS)
     # The C of "25°C" and the letters of "10am" say nothing about the language.
     skip = {m.start(1) for m in _UNIT_LETTER.finditer(text)}
-    for m in _NUMERIC.finditer(text):
-        for name in _SUFFIXES:
-            skip.update(range(*m.span(name)))
+    suffixes = {i for m in _NUMERIC.finditer(text) for name in _SUFFIXES for i in range(*m.span(name))}
+    skip |= suffixes
     runs = [run for run in _LETTER_RUN.finditer(text) if run.start() not in skip]
     where = [run.start() for run in runs]
     persian = [run.lastindex == 1 for run in runs]
     ends = [m.end() for m in _SENTENCE_END.finditer(text) if not m["list"]]
-    voice_persian = voice_by_key(voice_key).language == "Persian"
+    otherwise_persian = not suffixes and voice_by_key(voice_key).language == "Persian"
 
     def speak(m: re.Match[str]) -> str:
         at = bisect.bisect_left(where, m.start())
         here = bisect.bisect_right(ends, m.start())
         near = next((i for i in (at - 1, at)
                      if 0 <= i < len(where) and bisect.bisect_right(ends, where[i]) == here), at - 1 if at else 0)
-        fa = persian[near] if where else voice_persian
+        fa = persian[near] if where else otherwise_persian
         following = m.string[m.end():m.end() + 1]
         if m["op"]:
             phrase = _SIGNS[m["op"][0]][0 if fa else 1]

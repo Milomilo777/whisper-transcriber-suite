@@ -15,7 +15,9 @@ import os
 import re
 import stat
 import subprocess
+import sys
 import threading
+import time
 import unicodedata
 from typing import Any, Callable
 
@@ -35,6 +37,30 @@ def _folder_identity(folder: str) -> tuple[int, int] | None:
     except (OSError, ValueError):
         return None
     return (st.st_dev, st.st_ino) if stat.S_ISDIR(st.st_mode) else None
+
+
+def _volume_key(identity: tuple[int, int]) -> tuple[object, int] | None:
+    """What tells this folder on this volume from the same path on another one; None if nothing does."""
+    device, inode = identity
+    if sys.platform == "win32":
+        return identity if device else None  # the serial number of the volume
+    if sys.platform.startswith("linux"):
+        # Two sticks can get the same device number one after the other.
+        try:
+            with os.scandir("/dev/disk/by-uuid") as volumes:
+                for volume in volumes:
+                    try:
+                        if volume.stat().st_rdev == device:
+                            return volume.name, inode
+                    except OSError:
+                        continue
+        except OSError:
+            pass
+    return None
+
+
+def _retry_delay(failures: int) -> float:
+    return min(300.0, _FOLDER_CHECK_SECONDS * 2 ** min(failures, 10))
 
 
 # One list with the viewer and the Browse... dialog (core.media_types):
@@ -255,6 +281,56 @@ def _listing(folder: str) -> set[tuple[str, int, int]] | None:
     return found
 
 
+_QUARTER_HOUR_NS = 900 * 10**9
+
+
+def _same_time(one: int, other: int) -> bool:
+    """FAT keeps local time: after a clock change every file reads whole quarter hours off."""
+    return (one - other) % _QUARTER_HOUR_NS == 0 and abs(one - other) < 96 * _QUARTER_HOUR_NS
+
+
+class _Contents:
+    """Every file version ever seen in one folder of one volume."""
+
+    def __init__(self) -> None:
+        self.key: tuple[object, int] | None = None
+        self._times: dict[tuple[str, int], set[int]] = {}
+
+    def add(self, found: set[tuple[str, int, int]]) -> None:
+        for name, size, mtime in found:
+            self._times.setdefault((name, size), set()).add(mtime)
+
+    def unknown(self, found: set[tuple[str, int, int]]) -> set[str]:
+        return {name for name, size, mtime in found
+                if not any(_same_time(mtime, t) for t in self._times.get((name, size), ()))}
+
+    def mostly_holds(self, found: set[tuple[str, int, int]]) -> bool:
+        """At least half of the media in ``found`` was here: a network share or a stick
+        that came back under another number."""
+        media = {f for f in found if os.path.splitext(f[0])[1].lower() in _MEDIA_EXTENSIONS}
+        return bool(media) and 2 * len(self.unknown(media)) <= len(media)
+
+
+class _Once:
+    """The observer and the listing both notice a new file; the slower one is not passed on."""
+
+    def __init__(self) -> None:
+        self._lock = threading.Lock()
+        self._rounds: list[dict[str, str]] = [{}, {}, {}]
+
+    def next_round(self) -> None:
+        with self._lock:
+            self._rounds = [{}, *self._rounds[:2]]
+
+    def first(self, name: str, source: str) -> bool:
+        name = unicodedata.normalize("NFC", os.path.normcase(name))
+        with self._lock:
+            if any(told.get(name, source) != source for told in self._rounds):
+                return False
+            self._rounds[0][name] = source
+            return True
+
+
 def _is_inside(folder: str, path: bytes | str) -> bool:
     """Match moves into the watched directory itself, including via an alias."""
     if isinstance(path, bytes):
@@ -312,13 +388,16 @@ class FolderWatcher:
         existing callers keep working unchanged.
 
         ``on_lost()`` is called from the watcher's own thread when the
-        folder goes away; it is watched again once it returns."""
+        folder goes away; it is watched again once it returns. A folder
+        that gives no change notifications is only looked at every few
+        seconds."""
         self.folder = folder
         self.on_new_file = on_new_file
         self.on_error = on_error
         self.on_lost = on_lost
         self._stopped = threading.Event()
         self._observer: Any = None
+        self._thread: threading.Thread | None = None
         # RLock — start() calls self.stop() inside its critical section
         # to tear down a prior observer. With a plain Lock that re-acquire
         # deadlocks; RLock lets the same thread re-enter.
@@ -333,6 +412,7 @@ class FolderWatcher:
         cb = self.on_new_file
         err_cb = self.on_error
         folder = self.folder
+        once = _Once()
 
         class _Handler(FileSystemEventHandler):
             def _dispatch(self, path: bytes | str) -> None:
@@ -362,10 +442,14 @@ class FolderWatcher:
                                 "(path=%s)", path,
                             )
 
+            def _event(self, path: bytes | str) -> None:
+                if once.first(os.path.basename(os.fsdecode(path)), "event"):
+                    self._dispatch(path)
+
             def on_created(self, event):  # noqa: N805
                 if event.is_directory:
                     return
-                self._dispatch(event.src_path)
+                self._event(event.src_path)
 
             def on_moved(self, event):  # noqa: N805
                 # A file dragged into the folder — or a downloader's
@@ -378,13 +462,17 @@ class FolderWatcher:
                     return
                 dest = getattr(event, "dest_path", "")
                 if _is_inside(folder, dest):
-                    self._dispatch(dest)
+                    self._event(dest)
 
         def _attach() -> Any:
             observer = Observer()
-            observer.schedule(handler, folder, recursive=False)
-            observer.daemon = True
-            observer.start()
+            try:
+                observer.schedule(handler, folder, recursive=False)
+                observer.daemon = True
+                observer.start()
+            except Exception:
+                self._shut_down(observer)
+                raise
             return observer
 
         handler = _Handler()
@@ -394,75 +482,111 @@ class FolderWatcher:
             identity = _folder_identity(folder)
             # A folder that is not there yet is attached by the thread below.
             if identity is not None:
-                self._observer = _attach()
+                try:
+                    self._observer = _attach()
+                except OSError as e:
+                    logger.warning("No change notifications for the watched folder: %s", e)
                 logger.info("FolderWatcher started for %s", folder)
-        threading.Thread(
+        self._thread = threading.Thread(
             target=self._follow_folder,
-            args=(_attach, handler._dispatch, identity, stopped),
+            args=(_attach, handler._dispatch, identity, stopped, once),
             name="folder-watcher-check", daemon=True,
-        ).start()
+        )
+        self._thread.start()
 
     def _follow_folder(
         self, attach: Callable[[], Any], report: Callable[[str], None], identity: tuple[int, int] | None,
-        stopped: threading.Event,
+        stopped: threading.Event, once: _Once,
     ) -> None:
-        """Re-attach after the folder was away. The observer reports nothing:
-        its reading thread ends (Windows) or keeps watching the removed folder.
-        Files that are new since the folder was last seen are reported then."""
-        # Every file version ever seen here; None until the folder was listed once.
-        known: set[tuple[str, int, int]] | None = None
-        returned = False
+        """Look at the folder every few seconds, beside the observer.
+
+        The observer says nothing when the folder goes away, and many network and shared
+        folders give no change notification at all. So a new name that no event reported is
+        reported from here, and a folder that comes back is compared with what was in it.
+        """
+        seen: list[_Contents] = []
+        here: _Contents | None = None  # None until this visit's first listing
+        before: set[str] = set()  # names of the last listing
+        waiting: set[str] = set()  # new in it; the event gets one round to come first
+        failures = 0  # of the observer in a row
+        attached = next_try = time.monotonic()
         wait = 0.0
         while not stopped.wait(wait):
             wait = _FOLDER_CHECK_SECONDS
+            once.next_round()
             now = _folder_identity(self.folder)
             with self._lock:
                 if stopped.is_set():
                     return
                 obs = self._observer
-                lost = obs is not None and (
-                    now != identity
-                    or not all(e.is_alive() for e in getattr(obs, "emitters", ()))
-                )
-                if lost:
+                dead = obs is not None and not all(e.is_alive() for e in getattr(obs, "emitters", ()))
+                if dead or now != identity:
                     self._observer = None
-            if lost:
-                self._shut_down(obs)
-                logger.warning("Watched folder went away: %s", self.folder)
-                if self.on_lost is not None and not stopped.is_set():
-                    try:
-                        self.on_lost()
-                    except Exception:  # noqa: BLE001
-                        logger.exception("Watcher on_lost hook raised")
-                continue
+                else:
+                    obs = None
             if obs is not None:
-                found = _listing(self.folder)
-                if found is None:
-                    continue
-                if returned and known is not None:
-                    for name, _size, _mtime in sorted(found - known):
-                        if stopped.is_set():
-                            return
-                        report(os.path.join(self.folder, name))
-                returned = False
-                known = found if known is None else known | found
-                continue
+                self._shut_down(obs)
+            if now != identity:
+                here, waiting, failures, next_try = None, set(), 0, 0.0
+                identity = now
+                if now is None:
+                    logger.warning("Watched folder went away: %s", self.folder)
+                    if self.on_lost is not None and not stopped.is_set():
+                        try:
+                            self.on_lost()
+                        except Exception:  # noqa: BLE001
+                            logger.exception("Watcher on_lost hook raised")
+            elif dead:
+                # Once is a short network fault; a folder without notifications fails each time.
+                failures = 1 if time.monotonic() - attached > 60 else failures + 1
+                next_try = time.monotonic() + (0 if failures == 1 else _retry_delay(failures))
+                logger.log(logging.WARNING if failures == 1 else logging.DEBUG,
+                           "The change notifications of the watched folder stopped: %s", self.folder)
             if now is None:
                 continue
-            try:
-                new = attach()
-            except Exception as e:  # noqa: BLE001
-                logger.debug("Watched folder not ready yet: %s", e)
+            if self._observer is None and time.monotonic() >= next_try:
+                try:
+                    new = attach()
+                except Exception as e:  # noqa: BLE001
+                    failures += 1
+                    next_try = time.monotonic() + _retry_delay(failures)
+                    logger.debug("No change notifications for the watched folder: %s", e)
+                else:
+                    attached = time.monotonic()
+                    with self._lock:
+                        if not stopped.is_set():
+                            self._observer, new = new, None
+                    if new is not None:
+                        self._shut_down(new)
+                        return
+            found = _listing(self.folder)
+            if found is None:
                 continue
-            with self._lock:
-                if not stopped.is_set():
-                    self._observer, identity, new = new, now, None
-            if new is None:
-                returned = True
-                wait = 0.0  # list it now
-                logger.info("FolderWatcher started again for %s", self.folder)
+            names = {name for name, _size, _mtime in found}
+            if here is None:
+                key = _volume_key(now)
+                here = (next((c for c in seen if key is not None and c.key == key), None)
+                        or next((c for c in reversed(seen) if c.mostly_holds(found)), None))
+                if here is None:
+                    # The first look, or another stick or share at this path: nobody asked
+                    # for what is on it already.
+                    here = _Contents()
+                    seen.append(here)
+                    due: set[str] = set()
+                else:
+                    due = here.unknown(found)
+                here.key = key
+                waiting = set()
             else:
-                self._shut_down(new)
+                due = waiting & names
+                waiting = here.unknown(found) - before
+            here.add(found)
+            before = names
+            for name in sorted(due):
+                if stopped.is_set():
+                    return
+                if once.first(name, "listing"):
+                    report(os.path.join(self.folder, name))
 
     def stop(self) -> None:
         with self._lock:
@@ -484,5 +608,5 @@ class FolderWatcher:
 
     def is_running(self) -> bool:
         with self._lock:
-            obs = self._observer
-        return obs is not None and getattr(obs, "is_alive", lambda: False)()
+            thread = self._thread
+            return thread is not None and thread.is_alive() and not self._stopped.is_set()
