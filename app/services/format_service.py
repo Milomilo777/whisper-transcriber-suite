@@ -99,9 +99,12 @@ def looks_like_link(text: str) -> bool:
     return bool(_LINK_RE.match((text or "").strip()))
 
 
+_PAGE_GONE = re.compile(r"\bHTTP Error (?:404|410)\b", re.IGNORECASE)
+
+
 def plain_lookup_error(message: str) -> str:
-    """What to show for a failed lookup: words for the two cases yt-dlp answers with program text
-    (no connection, a page without a video), else ``message`` as it is."""
+    """What to show for a failed lookup: words for the cases yt-dlp answers with program text
+    (no connection, a page without a video or that is gone), else ``message`` as it is."""
     from app.dialogs.model_download import (
         ERROR_KIND_NETWORK, ERROR_KIND_TLS, classify_model_download_error, model_download_next_step,
     )
@@ -109,7 +112,7 @@ def plain_lookup_error(message: str) -> str:
     kind = classify_model_download_error(message)
     if kind in (ERROR_KIND_NETWORK, ERROR_KIND_TLS):
         return model_download_next_step(kind)
-    if "unsupported url" in message.lower():
+    if "unsupported url" in message.lower() or _PAGE_GONE.search(message):
         return _("Could not read formats for this URL")
     return message
 

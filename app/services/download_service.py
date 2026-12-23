@@ -1844,6 +1844,11 @@ class DownloadService:
             title = _("Cannot load this link")
         else:
             title = _("Missing video format") if video else _("Missing audio format")
+            loading = _("Loading formats...")
+            status = getattr(app, "format_status_var", None)
+            if getattr(app, "format_lookup_after", None) is not None or (
+                    status is not None and status.get() == loading):
+                title, message = pgettext("download form", "Video link"), loading
         messagebox.showwarning(title, message, parent=app)
 
     def _caption_choice(self) -> str:

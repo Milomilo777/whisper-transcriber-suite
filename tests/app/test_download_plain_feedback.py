@@ -80,6 +80,9 @@ def test_the_right_click_menu_opens_the_same_file_and_offers_transcribe(tmp_path
     ("ERROR: [generic] video: Unable to download webpage: HTTPSConnection(host='x', port=443): Failed to "
      "resolve 'x' ([Errno 11001] getaddrinfo failed)", "check your connection"),
     ("ERROR: Unsupported URL: https://example.org/", "Could not read formats for this URL"),
+    ("ERROR: [generic] video: Unable to download webpage: HTTP Error 404: Not Found (caused by <HTTPError 404: "
+     "Not Found>)", "Could not read formats for this URL"),
+    ("ERROR: [generic] x: HTTP Error 410: Gone", "Could not read formats for this URL"),
     ("ERROR: [youtube] x: Private video", "ERROR: [youtube] x: Private video"),
 ])
 def test_a_failed_lookup_is_said_in_words(raw: str, shown: str) -> None:
