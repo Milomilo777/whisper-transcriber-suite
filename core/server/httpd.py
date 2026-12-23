@@ -689,18 +689,29 @@ def _decode_part_headers(raw: bytes) -> str:
         return raw.decode("latin-1", "replace")
 
 
+# One ``; key=value`` of a header: a quoted value is consumed whole, so a ";" or
+# "name=" inside a file name is never read as a parameter of its own.
+_HEADER_PARAM_RE = re.compile(r';[ \t]*([^\s;=]+)=("[^"]*"|[^;]*)')
+
+
 def _header_param(raw_headers: str, key: str) -> str:
-    """Find ``key="value"`` inside a Content-Disposition header block."""
-    needle = f'{key}="'
+    """The ``key`` parameter of a part's Content-Disposition, quoted or not.
+
+    .NET clients write ``name=file; filename=a.wav``, and put a non-English
+    name as an encoded word in ``filename`` and readably in ``filename*``.
+    """
     for line in raw_headers.split("\r\n"):
-        idx = line.find(needle)
-        if idx == -1:
+        header, _, rest = line.partition(":")
+        if header.strip().lower() != "content-disposition":
             continue
-        rest = line[idx + len(needle):]
-        end = rest.find('"')
-        if end == -1:
-            continue
-        return rest[:end]
+        params: dict[str, str] = {}
+        for name, value in _HEADER_PARAM_RE.findall(rest):
+            quoted = len(value) > 1 and value[0] == value[-1] == '"'
+            params.setdefault(name.lower(), value[1:-1] if quoted else value.strip())
+        charset, _, encoded = params.get(f"{key}*", "").partition("''")
+        if encoded and charset.lower() == "utf-8":
+            return urllib.parse.unquote(encoded)
+        return params.get(key, "")
     return ""
 
 

@@ -2345,11 +2345,14 @@ def _safe_filename(name: str) -> str:
     # separators would just be stripped below and the folders glued to the name.
     base = os.path.basename(name.replace("\\", "/")).strip()
     # Drop anything that isn't a tame filename character; keep dots,
-    # dashes, underscores, spaces, and alphanumerics.
+    # dashes, underscores, spaces, and alphanumerics. Vowel signs (Hindi,
+    # Thai, Arabic) and the joiners Persian and Indic words are spelled with
+    # are not "alphanumeric" but are part of the word.
     cleaned = "".join(
         c for c in base
-        if c.isalnum() or c in (".", "-", "_", " ")
-    ).strip()
+        if c.isalnum() or c in (".", "-", "_", " ", "\u200c", "\u200d")
+        or (unicodedata.category(c) in ("Mn", "Mc") and not "\ufe00" <= c <= "\ufe0f")
+    ).strip(" \u200c\u200d")
     # Spaces again after the dots, so ". a.wav" does not keep a leading
     # space (and a second pass changes nothing).
     cleaned = cleaned.lstrip(". ") or ""
