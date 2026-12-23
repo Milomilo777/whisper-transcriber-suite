@@ -56,8 +56,6 @@ def unsupported_reason(config: dict[str, Any]) -> str:
     backend = str(config.get("transcribe_backend") or "faster_whisper").strip().lower()
     if backend != "faster_whisper":
         return "Only the Faster-Whisper engine can translate to English."
-    if language_models.active(config) is not None:
-        return "A one-language model cannot translate; switch back to Whisper."
     text = _model_text(config)
     if "turbo" in text:
         return (
@@ -66,6 +64,8 @@ def unsupported_reason(config: dict[str, Any]) -> str:
         )
     if re.search(r"\.en(?![a-z0-9])", text) or "distil" in text:
         return "English-only models cannot translate; pick a multilingual model."
+    if language_models.active(config) is not None:
+        return "A one-language model cannot translate; switch back to Whisper."
     return ""
 
 
