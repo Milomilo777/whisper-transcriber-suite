@@ -47,21 +47,26 @@ class LogLine(str):
 
     person: str
     kind: Kind
+    #: The file a problem is about ("" = none): a later success of the same file takes the row away.
+    path: str
     #: The text for the details pane: the string itself, or ``person`` with its display marks.
     shown: str
 
-    def __new__(cls, text: str, *, person: str = "", kind: Kind = "detail", shown: str = "") -> "LogLine":
+    def __new__(cls, text: str, *, person: str = "", kind: Kind = "detail", shown: str = "",
+                path: str = "") -> "LogLine":
         line = super().__new__(cls, text)
         line.person = person
         line.kind = kind
         line.shown = shown or text
+        line.path = path
         return line
 
 
-def for_person(text: str, *, detail: str = "", problem: bool = False) -> LogLine:
-    """A message for the status bar; the log gets ``detail``, or the same text."""
+def for_person(text: str, *, detail: str = "", problem: bool = False, path: str = "") -> LogLine:
+    """A message for the status bar; the log gets ``detail``, or the same text. ``path``: the whole
+    path of the file a problem is about, when a later success of that file makes it history."""
     return LogLine(detail or plain(text), person=text, kind="problem" if problem else "info",
-                   shown=detail or text)
+                   shown=detail or text, path=path)
 
 
 def for_details(text: str) -> LogLine:

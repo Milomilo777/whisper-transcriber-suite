@@ -23,6 +23,8 @@ import os
 import types
 import tkinter.messagebox  # noqa: F401  -- ensures tkinter.messagebox is a bound attribute to monkeypatch
 
+import pytest
+
 from app.services.download_service import DownloadService
 
 
@@ -143,3 +145,13 @@ def test_missing_video_format_shows_real_lookup_failure_reason(monkeypatch):
     assert title == "Cannot load this link"
     assert reason in message
     assert any(reason in line for line in app._log_lines)
+
+
+@pytest.mark.parametrize("pending", [True, False])
+def test_download_pressed_before_the_link_was_read(monkeypatch, pending):
+    app = _app(format_lookup_error="")
+    app.format_lookup_after = "after#1" if pending else None  # waiting to start, or running
+    app.format_status_var = _Var("" if pending else "Loading formats...")
+    svc, warnings = _svc_with_warnings(app, monkeypatch)
+    DownloadService.enqueue_from_form(svc)
+    assert warnings == [("Video link", "Loading formats...")]

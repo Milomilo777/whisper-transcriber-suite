@@ -20,8 +20,9 @@ def test_keep_change_during_drain_applies_to_the_take(tmp_path, monkeypatch, ini
     session.recording_path = live.write_wav(str(tmp_path / "run/live-session.wav"), pcm, 16000)
     session._on_frames(pcm, 16000)
     posted = []
+    (tmp_path / "out").mkdir()
     app = SimpleNamespace(
-        app_config={"live_keep_recording": initial}, log=Mock(),
+        app_config={"live_keep_recording": initial, "download_folder": str(tmp_path / "out")}, log=Mock(),
         live_session=session, live_transcriber=None, live_lines=[],
         live_stop_btn=Mock(), live_status_var=Mock(), live_keep_var=Mock(),
         _live_saved_count=0, _live_held=[], post_to_main=posted.append, after=Mock(),
@@ -62,4 +63,7 @@ def test_keep_change_during_drain_applies_to_the_take(tmp_path, monkeypatch, ini
             callback()
     assert app.live_session is None and app.live_lines == ["last sentence"]
     assert live_tab._save(app)
-    assert Path(session.recording_path).exists() == app.live_keep_var.get()
+    for thread in getattr(app, "_live_deliveries", []):
+        thread.join(HANG_TIMEOUT)
+    assert not Path(session.recording_path).exists()  # a kept take leaves the cache too
+    assert len(list((tmp_path / "out").iterdir())) == app.live_keep_var.get()

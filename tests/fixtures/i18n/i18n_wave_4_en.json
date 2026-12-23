@@ -4347,10 +4347,6 @@
    "Open in browser"
   ],
   [
-   ".!frame6.!frame.!frame2.!button3",
-   "Copy MCP setup"
-  ],
-  [
    ".!frame6.!frame.!label5",
    "Off"
   ],
@@ -4397,6 +4393,10 @@
   [
    ".!frame6.!frame.!disclosure.!frame.!label3",
    "Sent in plain text when the URL starts with http://"
+  ],
+  [
+   ".!frame6.!frame.!disclosure.!frame.!button",
+   "Copy MCP setup"
   ],
   [
    ".!frame6.!frame.!label7",

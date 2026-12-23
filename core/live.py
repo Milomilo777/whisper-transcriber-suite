@@ -38,6 +38,7 @@ import io
 import logging
 import os
 import queue
+import re
 import shutil
 import tempfile
 import threading
@@ -617,6 +618,9 @@ class LiveSession:
     _pending_lines: list[str] = field(default_factory=list, init=False, repr=False)
     _journal_lines: list[str] = field(default_factory=list, init=False, repr=False)
     _discarded_chunks: int = 0
+    #: Session audio -> its state when it was copied, and the copy (:meth:`deliver_recording`).
+    _delivered: dict[str, tuple[os.stat_result, str]] = field(default_factory=dict, init=False, repr=False)
+    _deliver_lock: Any = field(default_factory=threading.Lock, init=False, repr=False)
     #: The window removed finished sentences before they could be saved.
     cleared_unsaved_text: bool = field(default=False, init=False)
     #: time.monotonic() of start(), of the last block and of the last
@@ -926,7 +930,65 @@ class LiveSession:
         # A deferred Stop and a Save may both get here after the last
         # consumer exits. Serialize retirement with artifact reservations.
         with self._artifact_lock:
-            return self._finish_owned()
+            kept = self._finish_owned()
+            copied = self._delivered.get(kept)
+            self._retire_delivered()
+            return copied[1] if copied is not None else kept
+
+    def _recording_files(self) -> dict[str, str]:
+        """The audio of this session -> what the name of its copy ends with."""
+        return {self.recording_path: ""}
+
+    def deliver_recording(self, folder: str, *, wait: bool = True) -> list[str]:
+        """Copy the kept recording into ``folder``; returns the new files.
+
+        The session folder is in the cache, which the person or the system may empty. Copying a
+        long take lasts seconds: not for the Tk thread, except at exit. ``wait``: until the capture
+        and the transcription have ended. The original goes only when the copy is on disk and the
+        session needs it no more (its text is saved, nothing was cut off). A second call copies
+        nothing twice. Raises OSError when a file could not be copied; the original then stays.
+        """
+        with self._deliver_lock:
+            while self._threads_alive():
+                if not wait:
+                    return []
+                time.sleep(0.25)
+            stamp = os.path.basename(self.work_dir)[:15]
+            if not re.fullmatch(r"\d{8}-\d{6}", stamp):
+                stamp = time.strftime("%Y%m%d-%H%M%S")
+            new = []
+            for path, ending in self._recording_files().items():
+                if path in self._delivered or not os.path.isfile(path) or os.path.getsize(path) <= 44:
+                    continue  # done, never recorded, or a bare header without sound
+                os.makedirs(folder, exist_ok=True)
+                target, info = _recovery.copy_wav(
+                    Path(path), Path(folder) / f"live-recording-{stamp}{ending}.wav")
+                self._delivered[path] = info, str(target)
+                new.append(str(target))
+        with self._artifact_lock:
+            self._retire_delivered()
+        return new
+
+    def _retire_delivered(self) -> None:
+        """Remove the originals of delivered copies once the session is over."""
+        if self._lease is not None or self.unsaved_text or self._threads_alive():
+            return
+        from .convert import _retire_unchanged
+
+        for path, (info, copy) in self._delivered.items():
+            try:
+                if (not any(_same_file(saved, path) for saved in self._protected)
+                        and os.path.isfile(copy) and _same_version(info, os.stat(path, follow_symlinks=False))):
+                    _retire_unchanged(path, info)
+            except FileNotFoundError:
+                continue  # removed before
+            except OSError as error:
+                logger.warning("Could not remove %s: %s", path, error)
+        if self._delivered:
+            try:
+                os.rmdir(self.work_dir)
+            except OSError:
+                pass  # not empty, or already gone
 
     def leave_for_recovery(self) -> None:
         """Clear removed these words from the window, so Save cannot cover them."""

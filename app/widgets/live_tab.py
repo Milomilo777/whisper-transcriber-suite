@@ -869,7 +869,7 @@ def build_live_tab(app: Any, parent: Any) -> None:
     app.live_source_var = tk.StringVar(value=_SOURCE_MIC)
     app._live_scanning = False
     app.live_device_var = tk.StringVar(value=translate(_DEFAULT_DEVICE))
-    # English by default (owner request): naming the language is faster
+    # English until another one is picked: naming the language is faster
     # and more reliable than auto-detect on short live chunks.
     app.live_lang_var = tk.StringVar(value="English")
     app.live_status_var = tk.StringVar(value=_("Idle."))
@@ -936,6 +936,9 @@ def build_live_tab(app: Any, parent: Any) -> None:
     # only the shown labels are translated.
     lang_labels = {"Auto": pgettext("language choice", "Auto")}
     lang_labels.update((name, subtitle_language_label(name)) for name in WHISPER_LANGUAGES)
+    saved_language = app.app_config.get("live_language")
+    if isinstance(saved_language, str) and saved_language in lang_labels:
+        app.live_lang_var.set(saved_language)
     app.live_lang_combo = ttk.Combobox(
         lang_cell, textvariable=translated_choice_var(src, app.live_lang_var, lang_labels),
         state="readonly", width=24,
@@ -944,7 +947,7 @@ def build_live_tab(app: Any, parent: Any) -> None:
     app.live_lang_combo.pack(side="left", padx=(6, 0))
     app.live_lang_combo.bind(
         "<<ComboboxSelected>>",
-        lambda _e: _check_model_language(app),
+        lambda _e: _language_changed(app),
     )
     help_icon(
         lang_cell,
@@ -1203,6 +1206,14 @@ def _save_config(app: Any) -> None:
         save_config(app.app_config)
     except Exception:  # noqa: BLE001
         logger.exception("Could not save the Live tab preferences")
+
+
+def _language_changed(app: Any) -> None:
+    name = app.live_lang_var.get()
+    if name != app.app_config.get("live_language"):
+        app.app_config["live_language"] = name
+        _save_config(app)
+    _check_model_language(app)
 
 
 def _source_changed(app: Any) -> None:
@@ -1780,6 +1791,8 @@ def _start_failed(app: Any, error: Exception, mode: str = "") -> None:
     )
 
 
+#: How long closing the app waits for a recording that is still being copied.
+_COPY_AT_EXIT_S = 30.0
 #: Presses of Stop this soon after the first one are ignored (double-click).
 _STOP_DEBOUNCE_S = 2.0
 
@@ -1995,8 +2008,61 @@ def _release_one(app: Any, session: Any, *, discard: bool = False) -> bool:
     session.transcript_saved = True
     kept = _finish_recording(session, bool(getattr(session, "keep_recording", False)))
     if kept:
-        app.log(f"Live: the session audio was kept at {kept}{_incomplete_note(session)}")
+        _deliver_recording(app, session, kept)
     return True
+
+
+def _output_folder(app: Any) -> str:
+    """Where a recording goes: the folder downloads are saved to. Not a watched folder, which would
+    transcribe (or upload) it by itself."""
+    from app.dialogs.quick_start import default_output_folder
+    from core.config import user_data_dir
+    from core.watcher import _is_inside
+
+    folder = default_output_folder(app.app_config)
+    watched = str(app.app_config.get("watched_folder") or "").strip()
+    if not os.path.isdir(folder) or (watched and _is_inside(watched, os.path.join(folder, "recording.wav"))):
+        return str(user_data_dir() / "live-recordings")
+    return folder
+
+
+def _deliver_recording(app: Any, session: Any, kept: str, *, now: bool = False) -> None:
+    """Copy the recording the person keeps out of the cache and say where it is. ``now``: at exit."""
+    note = _incomplete_note(session)
+    deliver = getattr(session, "deliver_recording", None)
+    if not callable(deliver) or not getattr(session, "keep_recording", False):
+        # Nobody asked for it: the audio stays with the session, because some words are missing.
+        app.log(f"Live: the session audio was kept at {kept}{note}")
+        return
+    folder = _output_folder(app)
+
+    def tell(paths: list[str]) -> None:
+        for path in paths:
+            app.log(for_person(_("Saved {name}", name=path),
+                               detail=f"Live: the session audio was kept at {path}{note}"))
+
+    def work() -> None:
+        try:
+            paths = list(session.deliver_recording(folder, wait=not now))
+        except Exception:  # noqa: BLE001 - whatever fails, the recording still is where it was made
+            logger.exception("Could not copy the live recording to %s", folder)
+            paths = [kept]
+        if now:
+            tell(paths or [kept])
+        elif paths:
+            app.post_to_main(lambda: tell(paths))
+
+    if now:
+        work()
+        return
+    thread = threading.Thread(target=work, name="live-keep", daemon=True)
+    try:
+        thread.start()
+    except RuntimeError:
+        logger.exception("Could not start the thread that copies the live recording")
+        tell([kept])
+        return
+    app._live_deliveries = [t for t in getattr(app, "_live_deliveries", None) or [] if t.is_alive()] + [thread]
 
 
 def _release_saved(app: Any) -> None:
@@ -2041,7 +2107,7 @@ def _stopped(app: Any, kept: str = "") -> None:
     app.live_status_var.set(_("Stopped: {reason}", reason=reason) if reason else _("Stopped."))
     app.log("Live transcription stopped.")
     if kept:
-        app.log(f"Live: the session audio was kept at {kept}{_incomplete_note(session)}")
+        _deliver_recording(app, session, kept)
     try:
         viz = getattr(app, "live_visualizer", None)
         if viz is not None:
@@ -2137,9 +2203,11 @@ def stop_live_session(app: Any) -> None:
                 if forced:
                     app.log(f"The transcript could not be saved; the session audio was kept at {kept}")
                 else:
-                    app.log(f"Live: the session audio was kept at {kept}{_incomplete_note(session)}")
+                    _deliver_recording(app, session, kept, now=True)
             except Exception:  # noqa: BLE001 - the window may already be going away
                 logger.debug("Could not log the kept recording", exc_info=True)
+    for thread in getattr(app, "_live_deliveries", None) or []:
+        thread.join(timeout=_COPY_AT_EXIT_S)  # the original stays in the cache if that is too short
     app.live_session = None
     app.live_transcriber = None
     try:
