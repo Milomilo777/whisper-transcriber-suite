@@ -137,6 +137,28 @@ def test_nothing_the_mouse_or_a_key_does_cuts_a_row(root) -> None:
     assert len(set(carets)) > 1
 
 
+def test_a_key_that_ends_early_leaves_the_selection_whole(root) -> None:
+    box = _box(root, " ".join(PERSIAN), MIXED)
+    box.focus_force()
+    seeks: list[float] = []
+    viewer = SimpleNamespace(_reading_text=box, _seek_to=seeks.append, _reading_paragraphs=[
+        SimpleNamespace(start=0.0), SimpleNamespace(start=9.0)])
+    box.bind("<Return>", lambda event: tv.TranscriptViewer._seek_reading_caret(viewer, event))  # type: ignore[arg-type]
+    root.bind_class("Text", "<F8>", lambda _event: "break")
+    row = box._row("3.0")
+    assert row is not None
+    box.event_generate("<Button-1>", x=300, y=row.y + 5)
+    box.event_generate("<B1-Motion>", x=200, y=row.y + 5, state=0x100)
+    box.event_generate("<ButtonRelease-1>", x=200, y=row.y + 5)
+    chosen = box.selected()
+    assert chosen and chosen[0].startswith("3.")
+    for key in ("<Control-c>", "<F8>", "<Return>"):
+        box.event_generate(key)
+        root.update()
+        assert _cuts(box) == [] and box.selected() == chosen, key
+    assert root.clipboard_get() == plain(box.get(*chosen)).replace("\u00a0", " ") and seeks == [9.0]
+
+
 @pytest.mark.parametrize("way", ["menu", "key", "event"])
 def test_all_is_selected_whatever_was_selected_before(root, menus, way) -> None:
     box = _box(root, " ".join(PERSIAN), MIXED)
@@ -412,6 +434,21 @@ def test_a_middle_click_pastes_where_the_pointer_is(root, monkeypatch) -> None:
     root.update()
     assert box.get("1.0", "end-1c") == PERSIAN[0][:word] + PERSIAN[0][:6] + PERSIAN[0][word:]
     assert _cuts(view) == []
+    dialog.cancel()
+
+
+def test_end_stays_in_the_row(root, monkeypatch) -> None:
+    dialog = _editor(root, monkeypatch, " ".join(PERSIAN))
+    box, view = dialog.text, dialog.view
+    box.focus_force()
+    box.mark_set("insert", "1.3")
+    root.update()
+    box.event_generate("<End>")
+    row = plain(view.get("1.0", "1.end"))
+    assert row.endswith(" ") and view._caret.startswith("1.")
+    assert box.index("insert") == f"1.{len(row) - 1}"
+    box.event_generate("<Down>")
+    assert view._caret.startswith("2.")
     dialog.cancel()
 
 
