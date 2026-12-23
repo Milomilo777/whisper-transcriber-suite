@@ -203,7 +203,7 @@ Yes, via the optional AI Tools tab in the transcript viewer: summarize, action i
 
 ### Can it clone a voice and make it say new text?
 
-Yes, via the optional Voice tab (Clone Your Voice), using OmniVoice (Apache-2.0) entirely on your machine. Off by default; opt in at install time, and you must confirm you have permission to clone the reference voice.
+Yes, via the optional Clone Your Voice tab, using OmniVoice (Apache-2.0) entirely on your machine. Off by default; opt in at install time, and you must confirm you have permission to clone the reference voice.
 
 ### How is this different from calling the Whisper API directly?
 
@@ -215,7 +215,7 @@ Yes — Web/LAN access mode turns this machine into a transcription page the oth
 
 ### Can it turn a video link into a video with subtitles?
 
-Yes. On the Download tab, tick Make subtitled video under More options: the app downloads the video, transcribes it with Whisper and burns the subtitles in with ffmpeg, producing a file named after the video with -subbed.mp4. The download and the transcript are kept, and an existing -subbed.mp4 is never replaced.
+Yes. On the Download Videos tab, tick Make subtitled video: the app downloads the video, transcribes it with Whisper and burns the subtitles in with ffmpeg, producing a file named after the video with -subbed.mp4. The download and the transcript are kept, and an existing -subbed.mp4 is never replaced.
 
 ### What does Work offline block?
 
@@ -284,8 +284,6 @@ link downloads, phone upload over Wi-Fi and live captions. Chapters and subtitle
 
 [Download](#download) · [Install](#install) · [Quick start](#quick-start) · [What leaves your computer](#what-leaves-your-computer) · [FAQ](#frequently-asked-questions) · [Troubleshooting](#troubleshooting)
 
-All reference sections
-
 - [Who it is for](#who-it-is-for) · [Quick start](#quick-start) · [Features](#features)
 - [Try it in your browser (no install)](#try-it-in-your-browser-no-install)
 - [Speech engines and models](#speech-engines-and-models) · [Accuracy and speed](#accuracy-and-speed) · [Languages](#languages)
@@ -300,8 +298,6 @@ All reference sections
 - [Documentation](#documentation) · [Build from source](#build-from-source) · [Contributing and contact](#contributing-and-contact) · [License](#license)
 
 Step-by-step guides: [YouTube video to text](https://whisper-transcriber-suite.com/youtube-to-text/) · [video to SRT subtitles](https://whisper-transcriber-suite.com/video-to-srt/) · [transcripts with speaker labels](https://whisper-transcriber-suite.com/speaker-labels/)
-
-Read this guide in another language
 
 **English** · [Deutsch](https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/i18n/README.de.md) · [Français](https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/i18n/README.fr.md) · [Español](https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/i18n/README.es.md) · [Italiano](https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/i18n/README.it.md) · [Português (Brasil)](https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/i18n/README.pt-BR.md) · [Português (Portugal)](https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/i18n/README.pt.md) · [Nederlands](https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/i18n/README.nl.md) · [Polski](https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/i18n/README.pl.md) · [Русский](https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/i18n/README.ru.md) · [Українська](https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/i18n/README.uk.md) · [Türkçe](https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/i18n/README.tr.md) · [Čeština](https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/i18n/README.cs.md) · [Slovenčina](https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/i18n/README.sk.md) · [Magyar](https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/i18n/README.hu.md) · [Română](https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/i18n/README.ro.md) · [Български](https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/i18n/README.bg.md) · [Ελληνικά](https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/i18n/README.el.md) · [Svenska](https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/i18n/README.sv.md) · [Dansk](https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/i18n/README.da.md) · [Norsk bokmål](https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/i18n/README.nb.md) · [Suomi](https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/i18n/README.fi.md) · [Hrvatski](https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/i18n/README.hr.md) · [Српски](https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/i18n/README.sr.md) · [Slovenščina](https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/i18n/README.sl.md) · [Lietuvių](https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/i18n/README.lt.md) · [简体中文](https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/i18n/README.zh-CN.md) · [繁體中文](https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/i18n/README.zh-TW.md) · [日本語](https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/i18n/README.ja.md) · [한국어](https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/i18n/README.ko.md) · [Tiếng Việt](https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/i18n/README.vi.md) · [ไทย](https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/i18n/README.th.md) · [Bahasa Indonesia](https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/i18n/README.id.md) · [Bahasa Melayu](https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/i18n/README.ms.md) · [हिन्दी](https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/i18n/README.hi.md) · [العربية](https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/i18n/README.ar.md) · [فارسی](https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/i18n/README.fa.md) · [עברית](https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/i18n/README.he.md) · [Latviešu](https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/i18n/README.lv.md) · [Català](https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/i18n/README.ca.md) · [বাংলা](https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/i18n/README.bn.md) · [Filipino](https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/i18n/README.fil.md)
 
@@ -319,8 +315,6 @@ Latest release: **[releases page](https://github.com/Milomilo777/whisper-transcr
 Linux runs from source: [platform/linux/README.md](https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/platform/linux/README.md).
 
 There is also a free edition for Windows in the [Microsoft Store](https://apps.microsoft.com/detail/9P2LJD875RBF). It passed Microsoft's Store certification, which covers that package only, and has fewer features: local files and live captions on the CPU, without video links, GPU acceleration, speaker labels, AI tools, LAN sharing, the API or MCP. For the full app, use the files above.
-
-Package details and downloads by version
 
 Apple-silicon Mac 14+, Intel Mac 12+. Older releases keep their own requirements.
 
@@ -387,8 +381,6 @@ Every step, with screenshots of the warnings and fixes for common problems: [doc
 
 ## Quick start
 
-From your first download to a saved transcript
-
 1. **Download** the Windows installer (or the Mac `.dmg`) from the
    [latest release](https://github.com/Milomilo777/whisper-transcriber-suite/releases/latest) and install it.
    Windows SmartScreen and macOS Gatekeeper warn the first time because the Windows builds are unsigned and the Mac app is not notarized;
@@ -410,8 +402,6 @@ Prefer to see it first? [Watch the step-by-step video tour](https://www.youtube.
 
 ## System requirements
 
-Memory, storage and hardware
-
 | | Minimum | Better |
 |---|---|---|
 | **Windows** | Windows 10 or 11, 64-bit | |
@@ -429,8 +419,6 @@ library, which **Advanced → Re-detect hardware… → Install GPU support** ad
 cards are supported.
 
 ## Try it in your browser (no install)
-
-Browser limits and supported files
 
 No install? **[Try it in your browser](https://whisper-transcriber-suite.com/try/)**: transcribe a short file
 (up to 10 minutes) right in the page and get TXT, SRT or VTT. The audio never leaves your device.
@@ -458,8 +446,6 @@ desktop app.
 
 ## Who it is for
 
-Examples for interviews, lectures and meetings
-
 Subtitlers, translators, researchers and journalists who turn long
 recordings (interviews, lectures, talks, videos) into text or subtitles.
 Drop in an audio or video file and the transcript is written next to it. The speech engine runs on your own computer, so there is
@@ -483,8 +469,6 @@ Typical uses:
 - **Many files:** a queue, a watched folder that transcribes new files by itself, and a local API for scripts.
 
 ## Features
-
-Engines, tools and supported workflows
 
 - **Local engines:** [faster-whisper](https://github.com/SYSTRAN/faster-whisper)
   (default on Windows, Linux and Intel Macs), MLX Whisper, whisper.cpp and NVIDIA Parakeet, for the many languages Whisper
@@ -550,8 +534,6 @@ including when another app is the better pick:
 
 ## Speech engines and models
 
-Compare engines, accuracy settings and models
-
 ### Engines
 
 Pick an engine in **Advanced settings → Model & engine**. Four run on your computer, including MLX Whisper on Apple silicon.
@@ -610,6 +592,7 @@ audio is not English, the app warns and offers a multilingual model instead of w
 Pick one of these languages and the Transcribe tab suggests a model trained for it, with a **Use it** button.
 The figures come from the publisher or a public leaderboard, not from this project, and the app says so.
 Between releases the app can also learn of newer models from its online list (never while Work offline is on).
+The [evaluation plan](https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/evaluations/language-models/README.md) covers further candidates for Lithuanian and Thai, which the app does not offer.
 
 | Language | Model | Download | Licence | Publisher's figure |
 |---|---|---|---|---|
@@ -655,8 +638,6 @@ the computer and the app runs its default Whisper engine.
 
 ## Accuracy and speed
 
-Benchmarks, hardware and timing
-
 The project measured six local Whisper models in eight languages on public read speech (Google FLEURS, five
 utterances per language, CPU only). Lower is better; WER counts words, CER counts characters (for Chinese and
 Japanese). Full method and tables: [docs/evaluations/benchmark-v1/README.md](https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/evaluations/benchmark-v1/README.md).
@@ -696,8 +677,6 @@ than the CPU ([docs/INSTALL.md](https://github.com/Milomilo777/whisper-transcrib
 
 ## Languages
 
-Speech recognition and interface languages
-
 ### Languages it transcribes
 
 - The engine accepts **Whisper's 100 languages** (99 plus Cantonese), with **Auto** detection. Naming the
@@ -732,8 +711,6 @@ Slovenščina, Lietuvių, 简体中文, 繁體中文, 日本語, 한국어, Ti�
 
 ## Output formats
 
-All 14 formats and when to use them
-
 Pick any of the 14 formats in **Advanced settings → Output formats** (new installs write SRT, JSON and TXT).
 By default every file is written next to the input file, with the same name and a new extension (translations add `.en-translated`), and fully saved to disk
 before it replaces an older one.
@@ -763,8 +740,6 @@ DOCX and PDF). It reads JSON, SRT, VTT, ASS/SSA, TSV, oTranscribe, ELAN and InqS
 elsewhere can be converted too.
 
 ## The app, tab by tab
-
-Tabs, menus, settings and keyboard shortcuts
 
 ### Transcribe
 
@@ -854,8 +829,6 @@ replace, `Ctrl+S` save. On a Mac, use `Cmd` instead of `Ctrl`.
 
 ## Transcript viewer and shareable page
 
-Playback, corrections and sharing
-
 Open a finished transcript with **Open transcript** (or **File → Open transcript viewer…**):
 
 - A list of segments with time, speaker and text, and a search box that filters it.
@@ -876,8 +849,6 @@ loads nothing from the internet.
 
 ## Speaker labels
 
-Set up speaker detection
-
 Tick **Identify speakers** under More options, and pick the number of speakers if you know it (2 to 10), or
 leave **Auto**.
 
@@ -894,8 +865,6 @@ leave **Auto**.
 Guide with screenshots: [transcripts with speaker labels](https://whisper-transcriber-suite.com/speaker-labels/).
 
 ## Online videos and YouTube
-
-Supported links and download options
 
 - Paste a link on the Transcribe tab, or use the **Download** tab, for any site
   [yt-dlp](https://github.com/yt-dlp/yt-dlp) supports: YouTube, X (Twitter), Facebook, Instagram, TikTok,
@@ -920,8 +889,6 @@ Guide: [YouTube video to text](https://whisper-transcriber-suite.com/youtube-to-
 
 ## Subtitled video from a link
 
-Make a captioned MP4
-
 Tick **Make subtitled video** under **More options** on the Download tab: the app downloads the video, transcribes it and burns
 the subtitles in with ffmpeg, in one queued job. The result is `<title>-subbed.mp4`
 ([docs/SUBTITLED_VIDEO.md](https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/SUBTITLED_VIDEO.md)).
@@ -944,8 +911,6 @@ Guide: [video to SRT subtitles](https://whisper-transcriber-suite.com/video-to-s
 
 ## Live transcription
 
-Microphone, system audio and recording
-
 The **Live** tab transcribes a **microphone** (Windows, macOS and Linux) or the **system audio**, meaning
 whatever the computer is playing (Windows) ([docs/LIVE.md](https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/LIVE.md)).
 
@@ -965,8 +930,6 @@ whatever the computer is playing (Windows) ([docs/LIVE.md](https://github.com/Mi
 
 ## Text to Voice and voice cloning (optional)
 
-Voice engines and setup
-
 The **Voice** tab (Clone Your Voice / Text to Voice) reads text aloud, entirely on your computer. On Windows it is an
 optional task in the installer (unticked means no tab).
 
@@ -984,8 +947,6 @@ optional task in the installer (unticked means no tab).
 - Every WAV file carries an *AI-generated synthetic speech* tag.
 
 ## AI tools for a finished transcript (optional)
-
-Local and remote AI options
 
 Off by default. Turn them on in **Advanced settings → AI Tools**, then use the **AI Tools** in the transcript
 viewer:
@@ -1017,8 +978,6 @@ request. Recovery copies remain until you remove them yourself; an interrupted w
 ZIP. If both locations fail, the result stays in memory while the viewer remains open.
 
 ## From your phone, the local network and the API
-
-Network setup and API examples
 
 ### A transcription page for your network
 
@@ -1129,8 +1088,6 @@ from the operating system's region setting, read on the computer.
 
 ## Work offline
 
-Enable offline mode
-
 **File → Work offline** keeps the app off the network: no update check, no usage statistics, no model downloads
 and no remote AI provider. Actions that need the network say *Offline mode is on* and offer to turn it off, and
 the window title ends in *— Work offline* ([docs/WORK_OFFLINE.md](https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/WORK_OFFLINE.md)).
@@ -1144,8 +1101,6 @@ the window title ends in *— Work offline* ([docs/WORK_OFFLINE.md](https://gith
 
 ## Update and uninstall
 
-Upgrade or remove the app
-
 - **Update:** the app checks GitHub at most once a day and shows a quiet bar (What's new, Download, Later, Skip
   this version) when a new version exists. It never downloads or installs anything by itself. Run the newer
   installer over the old one; settings, history and models are kept. For the Portable ZIP, replace the folder.
@@ -1158,8 +1113,6 @@ Upgrade or remove the app
   again.
 
 ## Where files are stored
-
-Find models, transcripts and settings
 
 | What | Where (Windows) |
 |---|---|
@@ -1176,8 +1129,6 @@ text, so keep that folder private.
 
 ## Command line
 
-Commands and examples
-
 ```cmd
 python gui.py transcribe interview.mp3 --language en --formats srt txt --diarization
 python gui.py transcribe lecture.mp4 --model large-v3-turbo
@@ -1192,8 +1143,6 @@ python gui.py serve --lan --port 9000 --token SECRET
   [docs/SERVER.md](https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/SERVER.md).
 
 ## How it compares
-
-Compare transcription options
 
 Facts from each project's own README, documentation and releases (checked 2026-10-05; the full table, sources
 and what was not checked are in [docs/COMPARISON.md](https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/COMPARISON.md)):
@@ -1216,8 +1165,6 @@ output for MAXQDA, ATLAS.ti or NVivo (aTrain), or a full subtitle editor with ma
 
 ## Known limits
 
-Limitations and workarounds
-
 - Windows builds are not code-signed and Mac builds are not notarized, so the first launch shows a warning.
 - GPU acceleration works with NVIDIA graphics cards (CUDA) and, on M-series Macs, with the Apple-silicon GPU (MLX).
 - Linux has no package (no .deb, Flatpak or Snap); it installs from source with a script.
@@ -1235,21 +1182,15 @@ Limitations and workarounds
 
 ### Is Whisper Transcriber Suite free?
 
-Answer
-
 Yes. It is BSD-3-Clause open source, with no account, no subscription and no per-minute cost. The speech model
 downloads once (about 0.5 to 3 GB, depending on the model) on first use.
 
 ### Does it work offline?
 
-Answer
-
 Yes. Once the model is downloaded, transcription needs no internet connection. **File → Work offline** keeps the
 app off the network and shows whether any connection is open.
 
 ### Does it upload my audio or video anywhere?
-
-Answer
 
 No, not by default. faster-whisper, MLX Whisper, whisper.cpp and NVIDIA Parakeet all run on your computer. Audio leaves only
 if you pick one of the two optional cloud engines (Gemini API or Google Cloud Speech-to-Text).
@@ -1259,8 +1200,6 @@ from the server's job webhook.
 
 ### What does the app send over the network, then?
 
-Answer
-
 Its online settings at startup, a daily update check on GitHub, model downloads the first time, the downloads
 you start, and usage statistics after each transcription that ends (finished, failed or cancelled) and after a failed model or video download. Those statistics have no audio, no file
 names and no transcript text, and **Help → Usage statistics** turns them off. See
@@ -1268,15 +1207,11 @@ names and no transcript text, and **Help → Usage statistics** turns them off. 
 
 ### How is this different from calling the Whisper API directly?
 
-Answer
-
 The model runs on your own computer, so there is no per-minute API cost, no key, no upload size limit and no
 audio sent anywhere. It also adds speaker labels, 14 output formats, video downloads, a queue and an editor
 around the model.
 
 ### Which model should I pick?
-
-Answer
 
 Use the **Accuracy** level: **Fast** (Small, about 0.5 GB) for older computers or quick drafts, **Balanced**
 (Large v3 Turbo, about 1.6 GB) for most people, **Best** (the most accurate model for your language, up to about
@@ -1285,15 +1220,11 @@ suggested model trained for that language.
 
 ### What computer do I need?
 
-Answer
-
 Windows 10 or 11 (64-bit), macOS 12 (Intel) or 14 (Apple silicon) or newer, or Linux with Python 3.11. Plan for 8 GB of RAM and about
 5 GB of free disk. On a computer with less than 5 GB of RAM the app picks the Small model. See
 [System requirements](#system-requirements).
 
 ### Do I need a GPU?
-
-Answer
 
 No. Every model runs on the CPU. An NVIDIA GPU with CUDA makes it about 10 to 20 times faster;
 **Advanced → Re-detect hardware…** sets it up and installs NVIDIA's cuBLAS library with one click if it is
@@ -1301,15 +1232,11 @@ missing.
 
 ### How fast is it?
 
-Answer
-
 On one 4-core desktop CPU without a GPU, one hour of audio took about 28 minutes with Small, 1 h 25 min with
 Large v3 Turbo and 2 h 15 min with Large v3. Your computer will differ, and the queue shows the real speed and
 time left of every faster-whisper job.
 
 ### How accurate is it?
-
-Answer
 
 It depends on the language, the recording and the model. On clean read speech in eight languages, Large v3 and
 Large v3 Turbo made between 0 and 31 errors per 100 words (or characters) (Spanish and Russian almost none, Persian and Hindi the
@@ -1317,14 +1244,10 @@ most). Noisy, overlapping or accented speech is harder. See [Accuracy and speed]
 
 ### Which languages does it transcribe?
 
-Answer
-
 Whisper's 100 languages, with automatic detection. Quality is best in widely spoken languages; for seven
 languages a model trained for that language is suggested.
 
 ### Which languages is the app itself in?
-
-Answer
 
 42 interface languages. Hindi was reviewed by a native speaker; the other translations are machine-made.
 Persian, Arabic and Hebrew are offered on Windows and macOS, where the window mirrors right to left.
@@ -1332,50 +1255,36 @@ Persian and Arabic are also offered on Linux when text shaping is available, wit
 
 ### Can it transcribe YouTube videos?
 
-Answer
-
 Yes. Paste the link on the Transcribe tab (or use the Download tab) for YouTube or any other site yt-dlp
 supports. The installers include the small helper YouTube needs. If the video already has subtitles in
 your language, the app offers to use them instead.
 
 ### Can it label who is speaking?
 
-Answer
-
 Yes. Tick **Identify speakers**, and pick the number of speakers if you know it. It runs offline with no Hugging
 Face account. Rename speakers to real names in the transcript viewer.
 
 ### Can it make SRT subtitles?
-
-Answer
 
 Yes. SRT is written by default, and VTT and ASS (with word-level karaoke timing) are one tick away. Subtitles
 can be corrected in the built-in viewer or opened in Subtitle Edit with one click.
 
 ### Can it burn subtitles into a video?
 
-Answer
-
 Yes. Tick **Make subtitled video** under **More options** on the Download tab to go from a link to `<title>-subbed.mp4` in one
 job, or right-click any finished job in the Queue → **Burn subtitles into video…**.
 
 ### Can it translate?
-
-Answer
 
 Into English, yes, in the same pass (**Output: English translation**, not with Large v3 Turbo). Into other
 languages only through the optional AI tools, which write a bilingual SRT.
 
 ### Can it transcribe a live microphone or system audio?
 
-Answer
-
 Yes, on the **Live** tab: a microphone on every platform, or the system audio on Windows. Use a small model for
 real time.
 
 ### Can it handle long recordings?
-
-Answer
 
 Yes, recordings of several hours. Interrupted whole-file faster-whisper runs can continue from a valid
 checkpoint. Time ranges restart at the beginning of the selected range.
@@ -1383,15 +1292,11 @@ The 10-minute limit is only for the browser version.
 
 ### Is there a version that runs in the browser?
 
-Answer
-
 Yes: [whisper-transcriber-suite.com/try/](https://whisper-transcriber-suite.com/try/). It transcribes files of up
 to 10 minutes (5 on a phone) inside the browser tab with Whisper Small or Large v3 Turbo, and saves TXT, SRT or VTT. The audio
 never leaves your device. The desktop app is far more accurate and has every other feature.
 
 ### Can I use it from my phone?
-
-Answer
 
 Yes. On the **Phone access** tab, turn on **Share on local network** and scan the QR code with a phone on the
 same Wi-Fi. Send a recording or a video from the phone; the computer transcribes it and the phone shows the
@@ -1399,15 +1304,11 @@ result.
 
 ### Does it have an API?
 
-Answer
-
 Yes: a JSON job API, an OpenAI-compatible `/v1/audio/transcriptions` route (works with the `openai` Python
 library and Open WebUI) and an MCP endpoint for AI assistants, all served from your own computer. See
 [The API](#the-api).
 
 ### Does it work on a Mac?
-
-Answer
 
 Yes. There are `.dmg` files for Apple silicon (macOS 14 or newer) and for Intel Macs (macOS 12 or newer). The
 app is not notarized, so you approve it once on first launch. It runs on the CPU on Intel Macs.
@@ -1415,41 +1316,29 @@ On Apple silicon it can use the GPU through MLX or run on the CPU.
 
 ### Does it work on Linux?
 
-Answer
-
 Yes, from source with an install script that adds the app and a headless command. There is no .deb, Flatpak or
 Snap package.
 
 ### Is there a portable version?
 
-Answer
-
 Yes, the Windows Portable ZIP: unzip it anywhere, even on a USB stick, and run it without admin rights.
 
 ### Why does Windows warn me when I install it?
-
-Answer
 
 The installer is not code-signed, so SmartScreen does not know it yet. Click **More info → Run anyway**. The
 source code of every build is in this repository.
 
 ### Where are my transcripts saved?
 
-Answer
-
 Next to the audio or video file, with the same name and a new extension (for example `interview.srt` next to
 `interview.mp3`). Settings, history and models are in `%LOCALAPPDATA%\WhisperTranscriberSuite\` on Windows.
 
 ### How do I update it?
 
-Answer
-
 Run the newer installer over the old one; settings are kept. The app tells you once a day at most when a new
 version exists, and never downloads it by itself.
 
 ### How do I uninstall it?
-
-Answer
 
 **Settings → Apps → Whisper Transcriber Suite → Uninstall** on Windows; it offers to delete the default local
 model cache, with **No** selected. Custom model hubs outside the installation folder are kept.
@@ -1457,21 +1346,15 @@ For the Portable ZIP, delete its folder.
 
 ### Can it reduce background noise?
 
-Answer
-
 Yes, optionally: **Advanced → Silence & noise → adaptive denoise** measures the noise first, cleans, in Auto strength, only when
 that helps, and goes back to the original if cleaning removed speech.
 
 ### Can it summarise a transcript or answer questions about it?
 
-Answer
-
 Yes, with the optional AI tools in the transcript viewer: summary, action items, questions and a bilingual SRT,
 through an OpenAI-compatible provider you choose or a local model. They are off by default.
 
 ### Can it read text aloud or clone a voice?
-
-Answer
 
 Yes, with the optional **Voice** tab (Clone Your Voice / Text to Voice): 54 ready-made Kokoro voices, or OmniVoice
 cloning from a short recording, all on your computer. Cloning needs your confirmation that you have the
@@ -1479,20 +1362,14 @@ speaker's permission.
 
 ### Can it transcribe a whole folder automatically?
 
-Answer
-
 Yes. Drop a folder on the window to queue the audio and video files in it, or set a **watched folder** in Advanced settings
 and new files are transcribed by themselves.
 
 ### Which audio and video files does it open?
 
-Answer
-
 MP3, WAV, M4A, FLAC, OGG, MP4, MKV, MOV, WebM and most other formats ffmpeg reads. ffmpeg is bundled.
 
 ### Can I use it for commercial work?
-
-Answer
 
 The app's own code is under the BSD 3-Clause License, which allows commercial use. Bundled tools and the models
 keep their own licences (FFmpeg is GPL, Whisper is MIT, and so on); see
@@ -1500,15 +1377,11 @@ keep their own licences (FFmpeg is GPL, Whisper is MIT, and so on); see
 
 ### How do I report a bug or ask a question?
 
-Answer
-
 Bugs and feature requests: [GitHub Issues](https://github.com/Milomilo777/whisper-transcriber-suite/issues), or
 **Help → Report a problem…** in the app (no GitHub account needed). Questions and ideas:
 [GitHub Discussions](https://github.com/Milomilo777/whisper-transcriber-suite/discussions).
 
 ### Can I make an SRT for every video in a folder?
-
-Answer
 
 Yes. Select **SRT** under **Advanced settings… → Output formats** and save. Set the language before dropping the
 folder on **Transcribe**. Multiple files queue automatically. If only one file appears, click **Transcribe**. Add
@@ -1516,15 +1389,11 @@ subfolders separately.
 
 ### Can I choose the commentary instead of the main soundtrack?
 
-Answer
-
 Yes. Open the video on **Transcribe** and click **Transcribe**. When the app detects multiple audio tracks, select
 the commentary in **Choose audio track** and click **Add to queue**. The **Language** setting controls speech
 recognition; it does not pick the track.
 
 ## Troubleshooting
-
-Common problems and fixes
 
 | Problem | What to do |
 |---|---|
@@ -1542,8 +1411,6 @@ More: [docs/INSTALL.md](https://github.com/Milomilo777/whisper-transcriber-suite
 [issue](https://github.com/Milomilo777/whisper-transcriber-suite/issues).
 
 ## Documentation
-
-Guides and technical references
 
 [Install](https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/INSTALL.md) · [Configuration](https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/CONFIG.md) ·
 [Live transcription](https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/LIVE.md) · [Local-network mode and API](https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/SERVER.md) ·
@@ -1578,8 +1445,6 @@ before it is reported, so a crash after that point never loses it. Details:
 
 ## Build from source
 
-Dependencies and build instructions
-
 ```cmd
 git clone https://github.com/Milomilo777/whisper-transcriber-suite.git
 cd whisper-transcriber-suite
@@ -1594,8 +1459,6 @@ Before a commit, `pyright app core` must report 0 errors and 0 warnings and
 `python -m pytest tests/ --ignore=tests/smoke -q` must pass (`run_tests.bat` runs both on Windows). The Mac
 app is built on a Mac with `bash platform/macos/build_mac.sh`
 ([docs/MACOS_BUILD_NOTES.md](https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/MACOS_BUILD_NOTES.md)).
-
-Earlier releases
 
 - [Changes in 2.4.0](#changes-in-240) · [What's new in 2.2](#whats-new-in-22)
 
