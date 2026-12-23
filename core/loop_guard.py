@@ -227,9 +227,9 @@ def collapse_micro_cues(segments: list[dict[str, Any]]) -> list[dict[str, Any]]:
             previous = kept[-1] if kept else None
             following = runs[i + 1] if i + 1 < len(runs) else None
             if tiny and (
-                (previous is not None and previous[2] - previous[1] > .3
+                (previous is not None and round(previous[2] - previous[1], 6) > .3
                  and adjacent(previous, cue, .25) and contains(previous, cue))
-                or (following is not None and following[2] - following[1] > .3
+                or (following is not None and round(following[2] - following[1], 6) > .3
                     and adjacent(cue, following, .25) and contains(following, cue))
             ):
                 continue

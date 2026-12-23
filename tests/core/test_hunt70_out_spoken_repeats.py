@@ -30,3 +30,10 @@ def test_an_answer_with_its_own_pause_is_kept(gap):
 def test_a_sentence_too_fast_to_be_said_still_collapses(length):
     cues = _cues(["Yes, it's one of my dreams."] * 6, length)
     assert [c["text"] for c in loop_guard.collapse_micro_cues(cues)] == ["Yes, it's one of my dreams."]
+
+
+@pytest.mark.parametrize("length", [0.3, 0.2999999])
+def test_a_cue_of_exactly_the_limit_is_not_a_longer_neighbour(length):
+    # 0.6 - 0.3 style float differences come out a hair above the 0.3 s limit.
+    cues = _cues(["No."] * 4, length)
+    assert loop_guard.collapse_micro_cues(cues) == cues
