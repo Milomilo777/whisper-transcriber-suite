@@ -38,6 +38,7 @@ def test_failed_picker_change_then_cancel_keeps_previous_model_location(tmp_path
         app=SimpleNamespace(app_config=cfg),
         _hub_folder_display=Mock(), _refresh_model_picker_labels=Mock(),
         _teardown_mousewheel=Mock(), destroy=Mock(),
+        _edits=lambda: {}, _edits_at_open={},
     )
     on_ok = hub_setup.HubSetupDialog._on_ok
     pickers = []
@@ -61,6 +62,7 @@ def test_failed_picker_change_then_cancel_keeps_previous_model_location(tmp_path
     on_ok(pickers[0])
     assert pickers[0]._save.called
     advanced.AdvancedDialog._on_close(host)
+    host.destroy.assert_called_once_with()
     cfg["hotwords"] = "Example"
     config.save_config(cfg)
     reopened = config.load_config(fetch_online=False)
