@@ -2,11 +2,13 @@
 from __future__ import annotations
 
 import json
+import time
 import tkinter as tk
 
 import pytest
 
 from app.dialogs import transcript_viewer as tv
+from app.widgets.reading_text import RTL_TAG
 
 LONG = "word " * 120 + "end"
 CUES = [
@@ -27,8 +29,8 @@ def viewer(tmp_path, monkeypatch):
     root.app_config = {}  # type: ignore[attr-defined]
     root.opened = []  # type: ignore[attr-defined]
 
-    def open_advanced_dialog():
-        root.opened.append(1)  # type: ignore[attr-defined]
+    def open_advanced_dialog(section=""):
+        root.opened.append(section)  # type: ignore[attr-defined]
         root.app_config["ai_enabled"] = True  # type: ignore[attr-defined]
 
     root.open_advanced_dialog = open_advanced_dialog  # type: ignore[attr-defined]
@@ -59,9 +61,9 @@ def test_the_whole_line_is_shown_and_the_list_does_not_move(viewer):
 
 def test_a_right_to_left_line_stands_at_the_right(viewer):
     assert _select(viewer, "1") == tv.embed_rtl(tv.display(CUES[1]["text"], logical=True))
-    assert viewer._line_text.tag_cget("line", "justify") == "right"
+    assert viewer._line_text.tag_cget(RTL_TAG, "justify") == "right" and RTL_TAG in viewer._line_text.tag_names("1.3")
     _select(viewer, "2")
-    assert viewer._line_text.tag_cget("line", "justify") != "right"
+    assert RTL_TAG not in viewer._line_text.tag_names("1.3")
 
 
 def test_an_edit_and_an_empty_search_reach_the_line(viewer):
@@ -87,7 +89,7 @@ def test_ai_buttons_wait_for_the_setting(viewer):
     buttons = [getattr(viewer, f"_ai_{name}_btn") for name in ("summarise", "actionitems", "ask", "translate", "bilingual")]
     assert all(b.instate(["disabled"]) for b in buttons) and viewer._ai_settings_btn.winfo_manager()
     viewer._ai_settings_btn.invoke()
-    assert viewer.master.opened == [1]
+    assert viewer.master.opened == ["AI Tools"]
     assert not any(b.instate(["disabled"]) for b in buttons)
     assert viewer._ai_settings_btn.winfo_manager() == ""
     viewer._set_ai_buttons_busy(True)
@@ -111,7 +113,7 @@ def test_the_limits_are_behind_the_hover_icon(viewer):
             walk(child)
 
     walk(viewer)
-    assert limits not in shown and "Findings" in viewer._qc_summary_var.get()
+    assert limits not in shown and viewer._qc_summary_var.get().startswith("Error: ")
 
 
 def test_an_edit_does_not_move_playback_but_a_double_click_does(viewer, monkeypatch):
@@ -169,3 +171,93 @@ def test_copying_from_the_reading_view_gives_the_transcript_text(viewer, monkeyp
     viewer._reading_text.event_generate("<<Copy>>")
     assert copied == ["".join(p.display_text() + "\n\n" for p in viewer._reading_paragraphs)]
     assert "Anna Maria Smith" in copied[0] and "🙂" in copied[0]
+
+
+def test_a_notice_stands_between_the_text_and_the_buttons(viewer):
+    from app.widgets.notice import host_for, notify
+
+    viewer.update()
+    notify(viewer, "Saved")
+    viewer.update()
+    strip = host_for(viewer).frame
+    button = next(w for w in viewer._reading_text.master.winfo_children() if w.winfo_class() == "TFrame"
+                  and any("Reading view" in str(c.cget("text")) for c in w.winfo_children() if "text" in c.keys()))
+    assert viewer._flag_reason.winfo_rooty() + viewer._flag_reason.winfo_height() <= strip.winfo_rooty()
+    assert strip.winfo_rooty() + strip.winfo_height() <= button.winfo_rooty()
+
+
+def test_quality_lists_errors_first_and_no_missing_gaps(viewer):
+    viewer._apply_edit([
+        {"start": 0.0, "end": 3.0, "text": "One line without a gap after it"},
+        {"start": 3.0, "end": 3.2, "text": "Too short"},
+        {"start": 3.1, "end": 5.0, "text": "Overlaps"},
+    ], "x")
+    codes = [issue.code for issue in viewer._qc_issues]
+    assert "gap_too_small" not in codes and codes[0] == "overlap" and len(codes) > 1
+    assert viewer._qc_summary_var.get() == f"Error: 1 · Warning: {len(codes) - 1}"
+
+
+@pytest.mark.parametrize("fmt", ["srt", "vtt"])
+def test_export_writes_subtitles_like_the_transcription_does(viewer, tmp_path, monkeypatch, fmt):
+    from core.writers import get_writer
+
+    cues = [{"start": 0.0, "end": 2.0, "speaker": "\u0627\u0644\u0641", "text": "\u0633\u0644\u0627\u0645\n\u062f\u0646\u06cc\u0627 -->"},
+            {"start": 2.0, "end": 4.0, "speaker": "B", "text": "Unsaved edit"}]
+    viewer._apply_edit(cues, "x")
+    target = tmp_path / f"out.{fmt}"
+    monkeypatch.setattr(tv.filedialog, "asksaveasfilename", lambda **_k: str(target))
+    menus = [w for w in viewer._reading_text.master.winfo_children() for w in w.winfo_children()
+             if w.winfo_class() == "TMenubutton"]
+    menu = viewer.nametowidget(menus[0].cget("menu"))
+    menu.invoke(next(i for i in range(menu.index("end")) if menu.type(i) == "command"
+                     and menu.entrycget(i, "label").endswith("." + fmt)))
+    deadline = time.monotonic() + 20
+    while viewer._file_jobs and time.monotonic() < deadline:
+        viewer.update()
+        time.sleep(0.01)
+    assert target.read_bytes().decode("utf-8") == get_writer(fmt)(cues, "")
+
+
+def test_replacing_the_last_match_opens_no_box(viewer, monkeypatch):
+    boxes = []
+    monkeypatch.setattr(tv.messagebox, "showinfo", lambda *a, **k: boxes.append(a))
+    viewer._apply_edit([{"start": 0, "end": 2, "text": "the film"}], "x")
+    viewer._open_find_replace()
+    dialog = viewer._find_dialog
+    dialog.find_var.set("film")
+    dialog.replace_var.set("movie")
+    dialog.replace_current()
+    assert viewer.segments[0]["text"] == "the movie" and boxes == []
+    dialog.replace_current()  # now there is really nothing
+    assert len(boxes) == 1
+
+
+def test_save_is_quiet_about_chapters_and_names_bilingual_subtitles_first(viewer, monkeypatch):
+    base = viewer.json_path[:-len(".json")]
+    open(base + ".chapters.json", "w").close()
+    said = []
+    monkeypatch.setattr(tv, "notify", lambda _w, text, kind="info": said.append((text, kind)))
+    for number in (1, 2):
+        viewer._apply_edit([{"start": 0, "end": 2, "text": f"edit {number}"}], "x")
+        viewer._save_changes()
+        viewer._finish_exports(20)
+        open(base + ".bilingual.fa.srt", "w").close()
+    texts = [text for text, _kind in said]
+    assert not any("chapters" in text for text in texts)
+    assert texts[0].startswith("Saved 1 segment")
+    assert "talk.bilingual.fa.srt" in texts[1] and said[1][1] == "warning"
+    assert texts[2].startswith("Saved 1 segment")
+
+
+def test_subtitles_exported_after_a_save_count_as_saved(viewer, monkeypatch):
+    target = viewer.json_path[:-len(".json")] + ".srt"
+    viewer._apply_edit([{"start": 0, "end": 2, "text": "edited"}], "x")
+    viewer._save_changes()
+    viewer._finish_exports(20)
+    monkeypatch.setattr(tv.filedialog, "asksaveasfilename", lambda **_k: target)
+    viewer._export_document("srt")
+    deadline = time.monotonic() + 20
+    while viewer._file_jobs and time.monotonic() < deadline:
+        viewer.update()
+        time.sleep(0.01)
+    assert viewer._saved_exports[target] == viewer._synced_siblings[target]

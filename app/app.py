@@ -2406,6 +2406,8 @@ class App(tk.Tk):
         f.add_separator()
         f.add_command(label=_("Statistics..."), command=self.show_statistics)
         f.add_separator()
+        if not aqua:  # the app menu has Settings there
+            f.add_command(label=_("Advanced settings…"), command=lambda: self.open_advanced_dialog())
         # Work offline (core.offline): no network connection at all while
         # ticked. Same config key as the Advanced → App behaviour checkbox;
         # open_advanced_dialog re-syncs this item after the dialog closes.
@@ -2750,6 +2752,21 @@ class App(tk.Tk):
 
 
     def _open_recent(self, path: str) -> None:
+        """Open the newest saved transcript of the recording ``path``; without one, put the
+        recording back in the box to be transcribed."""
+        history = getattr(self, "history", None)
+        try:
+            runs = history.finished_runs_for(path) if history is not None else []
+        except Exception:  # noqa: BLE001 - the recording can still be offered below
+            logger.warning("Could not look up the transcripts of a recent file", exc_info=True)
+            runs = []
+        for run in runs:
+            json_path = pick_transcript_json(run["output_paths"], path, must_exist=True)
+            if json_path is not None:
+                language = "en" if run["task"] == "translate" else run["language"] or None
+                self.open_transcript_viewer_for(
+                    path, json_path, language, allow_guess=False, output_paths=run["output_paths"])
+                return
         if not os.path.isfile(path):
             messagebox.showwarning(
                 _("File missing"),
@@ -3999,8 +4016,11 @@ class App(tk.Tk):
         self._save_transcribe_prefs()
         self._refresh_accuracy_row(language_changed=True)
 
-    def open_advanced_dialog(self) -> None:
+    def open_advanced_dialog(self, section: str = "") -> None:
+        """``section``: the English name of the "Jump to" entry to open it at."""
         dlg = AdvancedDialog(self)
+        if section:
+            dlg.show_section(section)
         # Block (nested event loop) until the modal dialog closes, then re-sync
         # the Transcribe-tab engine + model pickers in case the backend,
         # model, or model folder was changed in Advanced settings.
@@ -4483,6 +4503,7 @@ class App(tk.Tk):
         language = self._selected_transcribe_language()
         slug = str(self.app_config.get("whisper_model") or DEFAULT_MODEL_SLUG).strip()
         uses_model = self._engine_uses_whisper_model()
+        from core import language_models as _lm
         if uses_model and self.__dict__.get("_accuracy_checking"):
             return  # the row keeps the picked level until the GPU answer comes
         computer = self._this_computer()
@@ -4497,13 +4518,15 @@ class App(tk.Tk):
         link = _inst_attr(self, "transcribe_accuracy_check_link")
         engine_note = _inst_attr(self, "transcribe_engine_note")
         try:
-            if engine_note is not None and uses_model and engine_note.winfo_manager():
+            # A language model names itself on its own line; the engine's name reads like another model.
+            named = not uses_model and _lm.active(self.app_config) is not None
+            if engine_note is not None and (uses_model or named) and engine_note.winfo_manager():
                 engine_note.pack_forget()
             if not uses_model:
                 self._accuracy_choice = None
                 value = _eng.normalise_engine(self.app_config.get("transcribe_backend"))
                 note_var.set("")
-                if engine_note is not None:
+                if engine_note is not None and not named:
                     self.transcribe_engine_note_var.set(_(
                         "Engine: {name} (change in Advanced settings)", name=_eng.VALUE_TO_LABEL.get(value, value)))
                     if not engine_note.winfo_manager():
@@ -4786,6 +4809,7 @@ class App(tk.Tk):
         if row is None or var is None or button is None:
             return
         from core import language_models as lm
+        from core.language_model_fetch import missing_download_gb
         widgets = [(row, var, button)]
         alternative = _inst_attr(self, "language_model_alternative")
         if alternative:
@@ -4805,8 +4829,12 @@ class App(tk.Tk):
                           language=language, name=model.name, size=f"{model.size_gb:.1f}"))
                 button.configure(text=_("Use it"))
             else:
-                var.set(_("{name} writes {language} only, whatever language is picked.",
-                          name=model.name, language=language))
+                text = _("{name} writes {language} only, whatever language is picked.",
+                         name=model.name, language=language)
+                if missing := missing_download_gb(model):
+                    text += " " + _("Needs a one-time download ({size}).",
+                                    size=localize_size_text(f"about {missing:.1f} GB"))
+                var.set(display(text))
                 button.configure(text=self._switch_back_text())
             if slot < len(dismiss_buttons):
                 if kind == "offer":
@@ -4832,9 +4860,9 @@ class App(tk.Tk):
             sure = float(getattr(task, "language_probability", 0.0) or 0.0) >= 0.5
         except (TypeError, ValueError):
             sure = False
-        if not language or not sure or getattr(task, "no_speech", False) or getattr(task, "languages", None):
-            return
-        self._finished_language = language
+        if language and sure and not getattr(task, "no_speech", False) and not getattr(task, "languages", None):
+            self._finished_language = language
+        # Always: the line may still name a download that this job has made.
         self._refresh_language_model_hint()
 
     def _dismiss_language_model(self, slot: int = 0) -> None:
@@ -9155,6 +9183,12 @@ class App(tk.Tk):
                 command=lambda jp=json_output: self._save_shareable_page_for(
                     task.file_path, jp, task_transcript_language(task)
                 ),
+            ).pack(side="left", padx=(8, 0))
+        from core.media_types import VIDEO_EXTENSIONS
+        if (not no_speech and os.path.splitext(task.file_path)[1].lower() in VIDEO_EXTENSIONS
+                and task_srt_output(task) is not None):
+            ttk.Button(
+                button_row, text=_("Make subtitled video"), command=lambda: self._burn_subs_for(task),
             ).pack(side="left", padx=(8, 0))
         # Windows only: open the best subtitle file in Subtitle Edit
         # (waveform editor) for fine timing work.

@@ -70,7 +70,7 @@ from app.offline_text import refusal_text, shown_error
 from app.theme import bidi_display, fonts, script_fonts, tokens
 from app.widgets import tray
 from app.widgets.disclosure import Disclosure, make_link
-from app.widgets.notice import notify
+from app.widgets.notice import dock_notices, notify
 from app.widgets.platform import folder_label, pack_dialog_buttons
 from app.widgets.wheel import WheelSteps, bind_wheel_while_inside
 from app.widgets.tooltip import (
@@ -350,6 +350,22 @@ def _sort_text(text: str) -> str:
     return unicodedata.normalize("NFC", bare).casefold()
 
 
+# Scripts whose words are found anywhere in a text: written without spaces between words (Han,
+# kana, Thai, Lao, Myanmar, Khmer), or with prefixes and compounds in one word (Hebrew, Arabic, Hangul).
+_JOINED_SCRIPTS = ("\u0590-\u07bf\u08a0-\u08ff\u0e00-\u0eff\u1000-\u109f\u1100-\u11ff\u1780-\u17ff"
+                   "\u3040-\u30ff\u3130-\u318f\u3400-\u9fff\uac00-\ud7af")
+_JOINED_RE = re.compile(f"[{_JOINED_SCRIPTS}]")
+_INSIDE_WORD_RE = re.compile(f"[^\\W_{_JOINED_SCRIPTS}]")
+
+
+def _word_in(word: str, text: str) -> bool:
+    """True when a word of ``text`` starts with ``word``; both from :func:`_sort_text`."""
+    if _JOINED_RE.match(word) or not word[0].isalnum():
+        return word in text
+    return any(not start or not _INSIDE_WORD_RE.match(text[start - 1])
+               for start in (m.start() for m in re.finditer(re.escape(word), text)))
+
+
 def _ui_language_label(lang: i18n.LanguageInfo) -> str:
     """A picker entry: the language's own name, nothing else."""
     # macOS draws a line that starts with a right-to-left name right to left; Windows and Linux
@@ -460,11 +476,13 @@ class AdvancedDialog(tk.Toplevel):
 
     def __init__(self, app: "App") -> None:
         super().__init__(app)
+        # Shown when it is complete: on a slow computer the page was seen being laid out, and a
+        # right-to-left one being turned round, for seconds.
+        self.withdraw()
         self.app = app
         self._store = distribution.is_store_build()
         self.title(_("Advanced settings"))
         self.transient(app)
-        self.grab_set()
         self.resizable(True, True)
         self.protocol("WM_DELETE_WINDOW", self._on_close)
         # Escape = the window's X (nothing saved), as in the app's other dialogs.
@@ -663,6 +681,7 @@ class AdvancedDialog(tk.Toplevel):
 
         self._build()
         self._edits_at_open = self._edits()
+        rtl_layout.mirror_window(self)
 
         self.update_idletasks()
 
@@ -695,6 +714,9 @@ class AdvancedDialog(tk.Toplevel):
 
         self.geometry(f"{width}x{height}+{x}+{y}")
         self.minsize(min(width, scaled(self, 900)), min(height, scaled(self, 480)))
+        self.update_idletasks()
+        self.deiconify()
+        self.grab_set()
 
         if self._store:
             return
@@ -823,6 +845,7 @@ class AdvancedDialog(tk.Toplevel):
         search = ttk.Frame(main, padding=(px(12), px(8)))
         search.pack(side="top", fill="x", before=content_container)
         self._build_search(search)
+        dock_notices(self, "pack", in_=main, side="bottom", fill="x", before=content_container)
         pack_dialog_buttons(
             ttk.Button(buttons, text=_("Save"), command=self._save_and_close, style="Accent.TButton"),
             ttk.Button(buttons, text=_("Cancel"), command=self._on_close),
@@ -934,6 +957,12 @@ class AdvancedDialog(tk.Toplevel):
             widget = widget.master
         self._scroll_to(target, margin)
 
+    def show_section(self, label: str) -> None:
+        """Open the section with this English "Jump to" name; nothing when it is not shown."""
+        for name, frame in self._nav_targets:
+            if name == label and frame.winfo_manager():
+                self._show(frame)
+
     def _scroll_to(self, target: tk.Misc, margin: int) -> None:
         canvas, body = self._scroll_canvas, self._scroll_body
         self.update_idletasks()  # the heights after a group opened
@@ -989,7 +1018,7 @@ class AdvancedDialog(tk.Toplevel):
             # What a setting is called counts before what its help says about it.
             texts.sort(key=lambda entry: entry[1])
             self._search_hits = list(dict.fromkeys(
-                widget for text, _rank, widget in texts if all(word in _sort_text(text) for word in words)))
+                widget for text, _rank, widget in texts if all(_word_in(word, _sort_text(text)) for word in words)))
         elif self._search_hits:
             self._search_hits.append(self._search_hits.pop(0))
         self._search_note.configure(text=_("No match") if words and not self._search_hits else "")

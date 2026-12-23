@@ -351,3 +351,17 @@ def test_unsaved_language_switch_keeps_the_setup_and_worker(App, monkeypatch, le
     a._on_language_model_button()
     assert a.app_config == original and a.transcription_service.stops == 0
     assert errors == ["settings busy"] and not a.refreshed
+
+
+@pytest.mark.parametrize(("model_there", "engine_there", "size"), [
+    (False, True, "about 2.5 GB"), (False, False, "about 3.7 GB"), (True, True, None)])
+def test_the_model_in_use_says_what_it_still_downloads(App, monkeypatch, model_there, engine_there, size):
+    monkeypatch.setattr("core.language_model_fetch.transformer_snapshot",
+                        lambda _repo, _root: "folder" if model_there else None)
+    monkeypatch.setattr("core.backends.nvidia_asr._deps_available", lambda: engine_there)
+    a = _bare_app(App, "Persian")
+    lm.apply_language_model(a.app_config, lm.LANGUAGE_MODELS["fa"])
+    a._refresh_language_model_hint()
+    text = a.language_model_hint_var.get()
+    assert "writes Persian only" in text
+    assert (f"Needs a one-time download ({size})." in text) if size else "download" not in text

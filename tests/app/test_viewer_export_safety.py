@@ -438,7 +438,7 @@ def test_a_symlinked_export_is_skipped_and_its_target_untouched(root, tmp_path, 
 # --- 6: files made from the transcript that Save does not rebuild are named -----------
 
 
-def test_bilingual_and_chapter_files_are_named_not_touched(root, tmp_path, notices) -> None:
+def test_a_bilingual_file_is_named_and_chapters_are_left_alone(root, tmp_path, notices) -> None:
     json_path = _make(tmp_path, ["srt", "json"])
     bilingual = tmp_path / "talk.bilingual.fa.srt"
     chapters = tmp_path / "talk.chapters.json"
@@ -450,9 +450,9 @@ def test_bilingual_and_chapter_files_are_named_not_touched(root, tmp_path, notic
         _edit(viewer)
         viewer._save_changes()
         viewer._finish_exports()
-        info = " ".join(t for t, kind in notices if kind == "info")
-        assert "talk.bilingual.fa.srt" in info and "talk.chapters.json" in info
-        assert "other.chapters.json" not in info
+        said = [text for text, kind in notices if kind == "warning"]
+        assert len(said) == 1 and "talk.bilingual.fa.srt" in said[0]
+        assert not any("chapters.json" in text for text, _kind in notices)
         assert "Hello" in _text(bilingual) and _text(chapters) == "[]\n"
     finally:
         _close(viewer)

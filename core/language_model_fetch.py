@@ -164,6 +164,18 @@ def transformer_snapshot(repo: str, root: Path | None) -> Path | None:
     return None
 
 
+def missing_download_gb(row: lm.LanguageModel) -> float:
+    """What the first use of a transformers row still downloads: the model, and the engine if it is
+    not installed. 0 for a Whisper row (the Accuracy choice says it there)."""
+    if row.engine != lm.ENGINE_TRANSFORMERS:
+        return 0.0
+    from .backends.nvidia_asr import _deps_available
+    from .storage import selected_root
+
+    missing = 0.0 if transformer_snapshot(row.model, selected_root()) else row.size_gb
+    return missing + (0.0 if _deps_available() else _ENGINE_BYTES / 1024 ** 3)
+
+
 def transformer_source(model_id: str) -> str:
     """Resolve built-in repositories only. Keep custom IDs and local directories intact."""
     from .backends.nvidia_asr import DEFAULT_MODEL_ID

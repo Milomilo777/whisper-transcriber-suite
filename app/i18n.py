@@ -774,6 +774,15 @@ def one_row(text: str) -> str:
     return row
 
 
+def longest_row(measure: Callable[[str], int]) -> int:
+    """The width, in the font of ``measure``, up to which a wrapped right-to-left row of
+    :func:`embed_rtl` stays within the bytes Tk on Windows draws in one piece; 0 = no limit."""
+    if sys.platform != "win32":
+        return 0
+    sample = f"\u0645\u06cc\u200c\u062e\u0648\u0627\u0647\u0646\u062f \u0628\u06cc\u0634\u062a\u0631 {RLE}\u062f\u0631 \u0622\u0646 {RLE}\u0628\u062f\u0627\u0646\u0646\u062f "
+    return int(measure(sample) * _ROW_BYTES * 0.85 / len(sample.encode("utf-8")))
+
+
 def _has_rtl_letter(text: str) -> bool:
     return any(unicodedata.bidirectional(ch) in ("R", "AL") for ch in text)
 

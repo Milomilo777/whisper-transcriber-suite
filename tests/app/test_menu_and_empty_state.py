@@ -122,6 +122,13 @@ def test_open_and_search_transcripts_are_in_the_file_menu(menu_host):
     menu_host._open_search_dialog.assert_called_once_with()
 
 
+def test_the_settings_are_in_the_file_menu(menu_host):
+    file_menu = _file_menu(menu_host)
+    menu_host.open_advanced_dialog = MagicMock()
+    file_menu.invoke(_labels(file_menu).index("Advanced settings…") + (1 if file_menu.type(0) == "tearoff" else 0))
+    menu_host.open_advanced_dialog.assert_called_once_with()
+
+
 def test_help_menu_has_no_developer_items_and_the_transcript_import_moved(menu_host):
     assert _labels(menu_host._help_menu) == [
         "Check for updates…" if "…" in app_mod._CHECK_FOR_UPDATES_LABEL else "Check for updates...", "-",

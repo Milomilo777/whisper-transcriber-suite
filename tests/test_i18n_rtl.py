@@ -409,6 +409,21 @@ def test_a_single_row_is_never_longer_than_tk_draws_in_one_piece(monkeypatch: py
     assert i18n.plain(row).startswith("این یک پیام")
 
 
+def test_a_wrapped_right_to_left_row_stays_within_what_tk_draws_in_one_piece(monkeypatch: pytest.MonkeyPatch) -> None:
+    """A longer row came out with its last words at its beginning."""
+    monkeypatch.setattr(i18n.sys, "platform", "win32")
+    limit = i18n.longest_row(lambda text: 7 * len(i18n.plain(text)))
+    shown = i18n.embed_rtl("امروز دربارهٔ یک موضوع مهم صحبت می‌کنیم که خیلی‌ها دربارهٔ آن سؤال دارند " * 3)
+    row = ""
+    for word in shown.split(" "):  # wrapped like Tk does
+        if 7 * len(i18n.plain(row + word)) > limit:
+            assert 100 < len(row.encode("utf-8")) <= i18n._ROW_BYTES
+            row = ""
+        row += word + " "
+    monkeypatch.setattr(i18n.sys, "platform", "linux")
+    assert i18n.longest_row(len) == 0
+
+
 @pytest.mark.parametrize("line, address", [
     ("نشانی را با  ?token=YOURPASSWORD  باز کنید", "?token=YOURPASSWORD"),
     ("العنوان يبدأ بـ https:// دائما", "https://"),

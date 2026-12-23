@@ -275,3 +275,74 @@ def _help_signs(parent: Any) -> Any:
         if getattr(child, "help_text", None) is not None:
             yield child
         yield from _help_signs(child)
+
+
+@pytest.mark.parametrize(("words", "text", "found"), [
+    ("ai", "tell me when a new version is available", False),
+    ("ai", "where the ai runs", True),
+    ("srt", "name.srt / .vtt", True),
+    ("form", "output formats", True),
+    ("mat", "output formats", False),
+    ("obsidian", "an obsidian_vault", True),
+    ("vault", "an obsidian_vault", True),
+    ("\u683c\u5f0f", "\u8f93\u51fa\u683c\u5f0f", True),  # Chinese: "format" in "output format"
+    ("ai", "\u4f7f\u7528ai\u5de5\u5177", True),
+    ("\u8a8d\u8b58", "\u97f3\u58f0\u8a8d\u8b58", True),  # Japanese
+    ("\u0e20\u0e32\u0e29\u0e32", "\u0e40\u0e25\u0e37\u0e2d\u0e01\u0e20\u0e32\u0e29\u0e32", True),  # Thai
+    ("\u0644\u063a\u0629", "\u0627\u0644\u0644\u063a\u0629", True),  # Arabic: after the article
+])
+def test_search_matches_from_the_start_of_a_word(words: str, text: str, found: bool) -> None:
+    from app.dialogs.advanced import _sort_text, _word_in
+
+    assert _word_in(_sort_text(words), _sort_text(text)) is found
+
+
+def _on_screen(make_dialog) -> Any:  # noqa: F811
+    """A dialog with a real size: Tk shows no dialog of a hidden main window."""
+    dialog = make_dialog()
+    dialog.master.deiconify()
+    dialog.master.update()
+    dialog.deiconify()
+    dialog.update()
+    return dialog
+
+
+def test_it_can_open_at_a_section(make_dialog) -> None:  # noqa: F811
+    dialog = _on_screen(make_dialog)
+    dialog.show_section("AI Tools")
+    dialog.update()
+    section = dict(dialog._nav_targets)["AI Tools"]
+    assert dialog._scroll_canvas.yview()[0] > 0
+    assert 0 <= section.winfo_rooty() - dialog._scroll_canvas.winfo_rooty() < dialog._scroll_canvas.winfo_height()
+    if hasattr(section, "is_open"):
+        assert section.is_open if isinstance(section.is_open, bool) else section.is_open()
+
+
+def test_a_notice_takes_room_from_the_page_and_covers_nothing(make_dialog) -> None:  # noqa: F811
+    dialog = _on_screen(make_dialog)
+    height = dialog._scroll_canvas.winfo_height()
+    dialog._on_restore_defaults()
+    dialog.update()
+    strip = dialog._wts_notice_host.frame
+    canvas = dialog._scroll_canvas
+    save = _by_text(dialog, "Save")
+    assert canvas.winfo_height() < height
+    assert canvas.winfo_rooty() + canvas.winfo_height() <= strip.winfo_rooty()
+    assert strip.winfo_rooty() + strip.winfo_height() <= save.winfo_rooty()
+    dialog._wts_notice_host.dismiss()
+    dialog.update()
+    assert canvas.winfo_height() == height
+
+
+def test_it_is_shown_complete(make_dialog, monkeypatch) -> None:  # noqa: F811
+    """On a slow computer the half-built page was seen for seconds (cut and doubled ticks)."""
+    from app.dialogs import advanced
+
+    order: list[str] = []
+    shown, hidden = advanced.AdvancedDialog.deiconify, advanced.AdvancedDialog.withdraw
+    monkeypatch.setattr(advanced.AdvancedDialog, "withdraw", lambda self: (order.append("hidden"), hidden(self))[1])
+    monkeypatch.setattr(advanced.rtl_layout, "mirror_window", lambda _w: order.append("turned"))
+    monkeypatch.setattr(advanced.AdvancedDialog, "deiconify",
+                        lambda self: (order.append("shown"), shown(self))[1])
+    make_dialog()
+    assert order == ["hidden", "turned", "shown"]

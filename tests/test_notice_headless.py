@@ -136,7 +136,7 @@ def test_notice_does_not_steal_focus_from_later_widget(host):
 
 
 def test_queued_notice_retains_focused_visible_close(host):
-    host.post("First")
+    host.post("First", "warning")  # only a warning keeps the next one waiting
     host.post("Second")
     host.window.focused = host.close_button
     timer = host._after_id

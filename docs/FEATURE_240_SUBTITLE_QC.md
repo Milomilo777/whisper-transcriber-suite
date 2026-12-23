@@ -2,7 +2,7 @@
 
 Open a saved transcript in the transcript editor, then choose **Subtitle Quality**.
 The panel checks every cue, including cues hidden by the transcript search. It lists
-cue numbers, severity, and a plain description of each finding. Select a finding to
+cue numbers, severity, and a plain description of each finding, errors first. Select a finding to
 reveal that exact cue in the transcript and seek the embedded player to its start
 when media is available. The detail text includes the start time in milliseconds.
 Keyboard selection in the findings list works as well.
@@ -19,7 +19,8 @@ Cantonese explicitly when needed. The panel displays its current limits:
 
 - General: 20 visible characters/second, 42 characters/line.
 - Chinese, Japanese, Korean, Cantonese: 9 characters/second, 16 characters/line.
-- All profiles: two lines, duration 0.833–7 seconds, minimum gap 0.083 seconds.
+- All profiles: two lines, duration 0.833–7 seconds. Gaps between cues are not checked here:
+  the transcription itself writes cues that follow each other without one.
 
 These are the existing engine's advisory defaults, not certification against any
 broadcaster's guide. Counts use visible Unicode characters, not rendered pixel

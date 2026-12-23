@@ -44,7 +44,7 @@ starts, and that placeholder is removed again if no video is made.
 - The SRT is always written for this job, even when SRT is not among the chosen output formats.
 - The burn uses the SRT the transcription really wrote (for example `name (1).srt` on a re-run),
   never a guessed name.
-- Style: the classic look of the existing **Burn subtitles into video** action. On Windows,
+- Style: the classic look of the **Burn subtitles into video** action of a finished job (**Make subtitled video** on its result card). On Windows,
   Persian and Arabic lines use Tahoma and Chinese uses Microsoft YaHei, and right-to-left lines
   keep their final punctuation on the correct side.
 - Text is drawn exactly as transcribed: braces, backslashes (`\N`) and HTML-like tags (`<i>`) in

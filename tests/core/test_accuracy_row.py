@@ -490,3 +490,12 @@ def test_the_language_picker_saves_then_resolves(App, monkeypatch):
                         lambda self, *, language_changed=False: calls.append(f"row:{language_changed}"))
     App._on_transcribe_language_changed(a)
     assert calls == ["save", "row:True"]
+
+
+def test_a_language_model_is_not_introduced_under_the_engine_name(App, monkeypatch):
+    a = _bare_app(App, monkeypatch, whisper_model="large-v3-turbo", backend="nvidia_asr")
+    App._refresh_accuracy_row(a)
+    assert a.transcribe_engine_note.shown
+    a.app_config["nvidia_asr_model_id"] = "mehdi-hf/nemotron-asr-streaming-farsi"
+    App._refresh_accuracy_row(a)
+    assert not a.transcribe_engine_note.shown

@@ -248,6 +248,7 @@
    "Open transcript",
    "Open folder",
    "Save shareable page",
+   "Make subtitled video",
    "▸ Saved 1 output file in <tmp>",
    "• talk one.srt  (3 B)",
    "Open"
@@ -260,6 +261,7 @@
    "Convert transcript...",
    "oTranscribe",
    "Statistics...",
+   "Advanced settings…",
    "Work offline",
    "Exit                                  Ctrl+Q"
   ],
