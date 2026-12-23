@@ -9089,6 +9089,12 @@ class App(tk.Tk):
         subtitle_output = None if no_speech else subtitle_edit.pick_subtitle_file(existing)
         if subtitle_output is not None and not distribution.is_store_build() and subtitle_edit.is_supported():
             ttk.Button(
+        from core.media_types import VIDEO_EXTENSIONS
+        if (not no_speech and os.path.splitext(task.file_path)[1].lower() in VIDEO_EXTENSIONS
+                and task_srt_output(task) is not None):
+            ttk.Button(
+                button_row, text=_("Make subtitled video"), command=lambda: self._burn_subs_for(task),
+            ).pack(side="left", padx=(8, 0))
                 button_row, text=translate(subtitle_edit_ui.BUTTON_TEXT),
                 command=lambda outputs=list(existing): open_result_subtitle(
                     self, self.app_config, outputs

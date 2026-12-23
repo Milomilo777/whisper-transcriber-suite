@@ -208,3 +208,19 @@ def test_a_run_without_speech_lists_no_files_not_even_older_ones(root, tmp_path)
     assert not any("clip.srt" in t for t in texts)
     assert not any("no output files were found" in t for t in texts)
     assert not [b for b in _buttons(fake.last_result_body) if str(b.cget("text")) == "Open"]
+
+
+@pytest.mark.parametrize(("source", "names", "offered"), [
+    ("clip.MP4", ["clip.srt", "clip.json"], True),
+    ("clip.mp4", ["clip.json"], False),  # nothing to draw into the picture
+    ("clip.mp3", ["clip.srt", "clip.json"], False),  # no picture
+])
+def test_a_video_with_subtitles_offers_a_subtitled_video(root, tmp_path, source, names, offered) -> None:
+    media = str(tmp_path / source)
+    fake, _paths, _opened = _card(root, tmp_path, 0, names=names, file_path=media)
+    fake._burn_subs_for = MagicMock()
+    buttons = [b for b in _buttons(fake.last_result_body) if str(b.cget("text")) == "Make subtitled video"]
+    assert len(buttons) == offered
+    for button in buttons:
+        button.invoke()
+        assert fake._burn_subs_for.call_args.args[0].file_path == media
