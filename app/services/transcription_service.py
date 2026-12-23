@@ -790,6 +790,7 @@ class TranscriptionService:
         # one is alive: set when a second worker failed to start, so a waiting
         # queue does not respawn a failing worker in a tight loop.
         self._spawn_hold_until: float = 0.0
+        self._failed_starts = 0  # in a row, with no healthy worker beside them
         # Show at most one pre-load advisory per batch, even with multiple workers.
         self._low_memory_warned_batch: bool = False
 
@@ -1319,6 +1320,7 @@ class TranscriptionService:
             worker.pop("exit_synthesized", None)
 
         worker.pop("stale", None)
+        worker.pop("loaded", None)
         worker.pop("stderr_clue", None)
         worker.pop("shutdown_process", None)
         worker.pop("stop_target", None)
@@ -2332,6 +2334,34 @@ class TranscriptionService:
                     logger.exception("Could not stop failed worker %s", failed.get("id", "?"))
         return True
 
+    def _note_failed_start(self) -> bool:
+        """A worker ended before it was ready. The second time in a row with none working,
+        the waiting jobs end: dispatch would otherwise start workers for as long as one
+        waits, with the same box or question each time. True when jobs were ended."""
+        app = self.app
+        if (getattr(app, "model_setup_running", False) or getattr(app, "_model_setup_scheduled", False)
+                or any(w.get("ready") for w in self.active_workers())):
+            return False  # the setup may still supply the model; a working worker takes the jobs
+        self._failed_starts += 1
+        if self._failed_starts < 2:
+            return False
+        import time as _time
+        waiting = [t for t in app.queue if t.status == "waiting"]
+        for task in waiting:
+            task.status = "error"
+            task.end_time = _time.time()
+            task.error_reason = _(
+                "The transcription engine or model could not start; "
+                "try the file again."
+            )
+            keep_unused_resume(task)
+            if getattr(task, "source_download", None) is not None:
+                app._release_waiting_download(task)
+            app.log(_failed_line(task, f"{task.file_path}: {task.error_reason}"))
+        if waiting:
+            app.refresh()
+        return bool(waiting)
+
     def _stop_workers_after_startup_error(self, failed: dict[str, Any]) -> None:
         """Retire the failed worker and cancel siblings still starting up."""
         for other in list(self.app.workers):
@@ -2511,6 +2541,8 @@ class TranscriptionService:
                             or worker.get("transport_failed")):
                         continue
                     worker["ready"] = True
+                    worker["loaded"] = True
+                    self._failed_starts = 0
                     # R3: the worker's ready event additively carries the device
                     # it actually loaded onto. .get() defaults keep an OLD worker
                     # (no device fields) working — it just leaves these blank.
@@ -2550,9 +2582,11 @@ class TranscriptionService:
                         app.app_config.get("transcribe_backend")
                     )
                     kept_healthy = self._retire_failed_worker_if_others_healthy(worker)
+                    gave_up = False
                     if engine != "faster_whisper":
                         if not kept_healthy:
                             self._stop_workers_after_startup_error(worker)
+                            self._note_failed_start()
                         detail = str(
                             event.get("message") or "engine failed to start"
                         )
@@ -2582,11 +2616,13 @@ class TranscriptionService:
                         # row open, queue blocked by the active-but-dead
                         # worker). Only the second download modal is gated.
                         self._stop_workers_after_startup_error(worker)
+                        gave_up = self._note_failed_start()
                         pending = [d for d in getattr(app, "download_queue", ())
                                    if getattr(d, "model_continuation", None)]
                         # A newly arrived request may still need setup, even
                         # when an older request has exhausted its one retry.
-                        needs_setup = not pending or any(not d.model_retried for d in pending)
+                        needs_setup = (any(not d.model_retried for d in pending) if pending
+                                       else not gave_up)
                         for download in pending:
                             if download.model_retried:
                                 fail = download.model_continuation
@@ -2914,6 +2950,9 @@ class TranscriptionService:
                     # A worker that dies before going ready would otherwise hang
                     # an ensure_worker_ready() modal forever — release it.
                     self._release_pending_load(worker, success=False)
+                    if (own_exit and worker["task"] is None and not worker.get("loaded")
+                            and worker.get("shutdown_process") is not process):
+                        self._note_failed_start()  # it died while loading, with no report
                     if own_exit and worker["task"] is None and worker in app.workers:
                         if worker.get("restart_after_exit") is process and not getattr(app, "_closing", False):
                             self._schedule_worker_restart(worker)

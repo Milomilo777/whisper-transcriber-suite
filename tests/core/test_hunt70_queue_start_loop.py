@@ -1,0 +1,69 @@
+"""Waiting jobs end with an error when no worker can start for them.
+
+The dispatcher started a new worker on every tick for as long as a job waited. A model or
+engine that stopped loading (memory, a drive, a setting changed mid-queue) meant an endless
+round of loading, error boxes and download questions, and the queue never ended.
+"""
+import pytest
+
+from core.task import TranscriptionTask
+from tests.core.test_worker_lifecycle_c251b import _app, _svc
+
+
+def _queue(agree=True):
+    timers: list = []
+    asked: list = []
+    app = _app(output_formats=None, model_setup_running=False, download_queue=[])
+    app.after = lambda ms, fn: timers.append(fn)
+    app._ask_model_download = lambda: asked.append(1) or agree
+    app.ensure_model_with_modal = lambda mandatory=False: True
+    app._settle_model_requests = lambda ok: None
+    app.model_status = lambda message: None
+    task = TranscriptionTask(__file__)
+    app.queue.append(task)
+    return app, _svc(app), task, timers, asked
+
+
+def _fail_start(app, service, timers, how):
+    service.dispatch_waiting()
+    if not app.workers:
+        return
+    worker = app.workers[-1]
+    event = ({"event": "startup_error", "message": "out of memory"} if how == "startup_error"
+             else {"event": "worker_exit", "return_code": 3221225477, "_pid": 999})
+    worker["process"].pid = 999
+    app.worker_events.put({**event, "_token": worker["token"], "_worker_id": worker["id"]})
+    service.poll()
+    while timers:
+        timers.pop(0)()
+
+
+@pytest.mark.parametrize("how", ["startup_error", "crash while loading"])
+def test_a_second_failed_start_ends_the_waiting_jobs(how):
+    app, service, task, timers, asked = _queue()
+
+    _fail_start(app, service, timers, how)
+    assert task.status == "waiting"  # one retry: the setup may have repaired the model
+    for _ in range(5):
+        _fail_start(app, service, timers, how)
+
+    assert task.status == "error" and task.error_reason
+    assert app.next_worker_id == 3  # two workers in all
+    assert len(asked) <= 1
+
+
+def test_a_worker_that_loaded_again_starts_the_count_anew():
+    app, service, task, timers, _asked = _queue()
+    _fail_start(app, service, timers, "startup_error")
+
+    service.dispatch_waiting()
+    worker = app.workers[-1]
+    service._dispatch_command_async = lambda *a: None
+    app.worker_events.put({"event": "ready", "_token": worker["token"], "_worker_id": worker["id"]})
+    service.poll()
+    app.workers.clear()  # later it is gone, and the next start fails once
+    second = TranscriptionTask(__file__)
+    app.queue[:] = [second]
+    _fail_start(app, service, timers, "startup_error")
+
+    assert second.status == "waiting"
