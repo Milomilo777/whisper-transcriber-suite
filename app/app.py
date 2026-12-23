@@ -438,11 +438,19 @@ def _queue_approved(app: App, task: TranscriptionTask) -> None:
     _attach_download_row(app, task)
 
 
-def _drop_replaced_row(app: App, old: TranscriptionTask) -> None:
+def _drop_replaced_row(app: App, old: TranscriptionTask, new: TranscriptionTask | None = None) -> None:
     """Take a failed or cancelled job off the list once its new run is in it: the same file
     stood there twice. Only the row: its files, its history entry and its checkpoint stay."""
-    if getattr(old, "status", "") in ("error", "cancelled") and old in app.queue:
-        app.queue.remove(old)
+    if getattr(old, "status", "") not in ("error", "cancelled") or old not in app.queue:
+        return
+    app.queue.remove(old)
+    if new is None:
+        return
+    # A job that failed before it started still owns its "waiting" history row: the new run
+    # takes it over, or the next launch offers a file that was transcribed meanwhile.
+    if row_id := getattr(old, "waiting_history_id", 0):
+        new.waiting_history_id = new.history_id = row_id
+    new.resume_interrupted_ids = getattr(old, "resume_interrupted_ids", ())
 
 
 def _attach_download_row(app: App, task: TranscriptionTask) -> None:
@@ -6992,7 +7000,7 @@ class App(tk.Tk):
             nt.clip_end = getattr(t, "clip_end", None)
             nt.whisper_task = getattr(t, "whisper_task", "transcribe")
             _queue_approved(self, nt)
-            _drop_replaced_row(self, t)
+            _drop_replaced_row(self, t, nt)
         self.refresh()
 
     def _bulk_resume(self, tasks: list[Any]) -> None:
@@ -7039,7 +7047,7 @@ class App(tk.Tk):
                 nt.resume_offer_token = getattr(t, "resume_legacy_digest", "")
             nt.cancelled = False
             _queue_approved(self, nt)
-            _drop_replaced_row(self, t)
+            _drop_replaced_row(self, t, nt)
         self.refresh()
 
     def _bulk_task_menu(self, tasks: list[Any], e: tk.Event) -> None:
@@ -8030,8 +8038,9 @@ class App(tk.Tk):
                 or plan_smaller_model_retry(failed, self.app_config) != plan
                 or self.app_config.get("whisper_model") != plan.smaller_model):
             return
-        _queue_approved(self, prepare_smaller_model_retry_task(failed, plan))
-        _drop_replaced_row(self, failed)
+        retry = prepare_smaller_model_retry_task(failed, plan)
+        _queue_approved(self, retry)
+        _drop_replaced_row(self, failed, retry)
         self.refresh()
 
     def _repair_selected_task(self) -> None:
@@ -8061,7 +8070,7 @@ class App(tk.Tk):
         retry.repair_identity = repaired.identity
         task_settings.inherit(retry, failed)
         _queue_approved(self, retry)
-        _drop_replaced_row(self, failed)
+        _drop_replaced_row(self, failed, retry)
         self.refresh()
 
     def clear_completed(self) -> None:
