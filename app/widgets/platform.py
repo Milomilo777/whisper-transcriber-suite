@@ -253,8 +253,8 @@ def open_folder(
 
     ``select``: a file to highlight. Only macOS uses it (``open -R`` reveals the
     file inside its folder, like Finder's own Reveal in Finder; when that fails
-    the folder is opened instead); Windows and Linux open the folder exactly as
-    before.
+    the folder is opened instead); Windows and Linux ignore it. On Linux with a
+    ``parent``, True means the opener was started: a later failure is shown then.
     """
     if (
         is_darwin() and select and os.path.isfile(select)
@@ -276,14 +276,13 @@ def open_folder(
             **kwargs,  # type: ignore[arg-type]
         )
         return False
-    try:
-        if os.name == "nt":
-            os.startfile(folder)  # type: ignore[attr-defined]
-        elif sys.platform == "darwin":
-            subprocess.run(["open", folder], stdin=subprocess.DEVNULL, check=True)
-        else:
-            subprocess.run(["xdg-open", folder], stdin=subprocess.DEVNULL, check=True)
-    except Exception as e:  # noqa: BLE001
+    opened = True
+
+    def failed(error: "BaseException | None") -> None:
+        nonlocal opened
+        if error is None:
+            return
+        opened = False
         # show_error needs a real Tk/Toplevel to attach to and to read
         # geometry from; open_folder's own signature allows a looser
         # tk.Misc (or no parent at all) for callers that don't have one,
@@ -291,15 +290,26 @@ def open_folder(
         if isinstance(parent, (tk.Tk, tk.Toplevel)):
             show_error(
                 parent, _("Open folder failed"),
-                _("Could not open that folder."), detail=str(e),
+                _("Could not open that folder."), detail=str(error),
             )
         else:
             kwargs = {"parent": parent} if parent is not None else {}
             messagebox.showerror(
-                _("Open folder failed"), str(e), **kwargs  # type: ignore[arg-type]
+                _("Open folder failed"), str(error), **kwargs  # type: ignore[arg-type]
             )
-        return False
-    return True
+
+    try:
+        if os.name == "nt":
+            os.startfile(folder)  # type: ignore[attr-defined]
+        elif sys.platform == "darwin":
+            subprocess.run(["open", folder], stdin=subprocess.DEVNULL, check=True)
+        else:
+            # xdg-open runs the file manager in the foreground on some desktops
+            # (i3, sway, Openbox): wait off the Tk thread (inline without a parent).
+            open_async(folder, parent, failed)
+    except Exception as e:  # noqa: BLE001
+        failed(e)
+    return opened
 
 
 def pack_dialog_buttons(action: ttk.Button, *others: ttk.Button) -> None:
