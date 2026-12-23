@@ -4745,8 +4745,7 @@ def transcribe(
             # tools then tag the SRT with the wrong language code.
             if lang_prob < 0.5:
                 log(
-                    f"WARN: detected language={lang_code} with low confidence "
-                    f"({lang_prob:.0%}). The output language tag may be wrong.",
+                    f"Language detected as {lang_code}, not sure ({lang_prob:.0%}).",
                     log_cb,
                 )
                 logger.warning(

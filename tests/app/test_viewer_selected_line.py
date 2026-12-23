@@ -101,6 +101,16 @@ def test_a_double_click_in_the_reading_view_shows_the_line_in_the_list(viewer):
     assert viewer.master.app_config.get("viewer_reading_view", True)  # the choice stays
 
 
+def test_a_double_click_in_the_reading_view_opens_the_editor_for_the_line(viewer, monkeypatch):
+    edited = []
+    monkeypatch.setattr(viewer, "_edit_cue_text", edited.append)
+    viewer._reading_enabled.set(True)
+    viewer._toggle_reading()
+    assert viewer._correct_line_at(1) == "break" and edited == []
+    viewer.update_idletasks()
+    assert edited == [1] and viewer.tree.selection() == ("1",)
+
+
 def test_ai_buttons_wait_for_the_setting(viewer):
     buttons = [getattr(viewer, f"_ai_{name}_btn") for name in ("summarise", "actionitems", "ask", "translate", "bilingual")]
     assert all(b.instate(["disabled"]) for b in buttons) and viewer._ai_settings_btn.winfo_manager()

@@ -1557,7 +1557,7 @@ class TranscriptViewer(tk.Toplevel):
             tag = f"paragraph_{index}"
             self._insert_reading_text(widget, paragraph.display_text() + "\n\n", tag, paragraph.text)
             widget.tag_bind(tag, "<Button-1>", lambda _event, t=paragraph.start: self._seek_to(t))
-            widget.tag_bind(tag, "<Double-Button-1>", lambda event, i=index: self._show_line_at(self._line_under(event, i)))
+            widget.tag_bind(tag, "<Double-Button-1>", lambda event, i=index: self._correct_line_at(self._line_under(event, i)))
         widget.mark_set("insert", "1.0")
         widget.configure(state="disabled")
         widget.yview_moveto(fraction)
@@ -1579,6 +1579,16 @@ class TranscriptViewer(tk.Toplevel):
             self.tree.selection_set(str(idx))
             self.tree.see(str(idx))
             self.tree.focus_set()
+        return "break"
+
+    def _correct_line_at(self, idx: int) -> str:
+        """The list at one line, with the editor open for it."""
+        def edit() -> None:
+            if not self._closing and self.tree.selection() == (str(idx),):
+                self._edit_cue_text(idx)
+
+        self._show_line_at(idx)
+        self.after_idle(edit)  # once the click that asked for it has ended
         return "break"
 
     @staticmethod
@@ -3444,7 +3454,11 @@ class TranscriptViewer(tk.Toplevel):
         self.tree.selection_set([item for item in selected if self.tree.exists(item)])
 
     def _clip_part(self, lines: list[int]) -> tuple[float, float] | None:
-        """From the start of the first of *lines* to the end of the last, or None."""
+        """From the start of the first of *lines* to the end of the last, or None.
+
+        None too when a line between them is not selected: its words would be in the clip."""
+        if lines and max(lines) - min(lines) >= len(set(lines)):
+            return None
         cues = [self.segments[line] for line in lines]
         starts = [start for cue in cues if (start := _cue_seek_seconds(cue)) is not None]
         ends = [end for cue in cues if math.isfinite(end := _seg_float(cue, "end", math.nan))]

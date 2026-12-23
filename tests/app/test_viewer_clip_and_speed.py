@@ -49,6 +49,7 @@ def viewer(tmp_path, monkeypatch):
 def test_the_part_runs_from_the_first_to_the_last_line(viewer):
     assert viewer._clip_part([1, 2]) == (2.5, 4.0) and viewer._clip_part([0, 1]) == (1.0, 4.0)
     assert viewer._clip_part([3]) is None and viewer._clip_part([]) is None
+    assert viewer._clip_part([0, 2]) is None  # the words between would be in the clip
     viewer.media_path = None
     assert viewer._clip_part([0]) is None
 
