@@ -233,6 +233,8 @@ class CaptionWindow:
         self._show_bar()
         self._draw()
         window.deiconify()
+        if sys.platform == "darwin":  # it forgets this while the window is hidden
+            window.attributes("-topmost", True)
         self._hide_bar_after(_BAR_SHOWN_MS)
 
     # -- buttons

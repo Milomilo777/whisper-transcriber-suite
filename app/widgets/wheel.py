@@ -68,7 +68,11 @@ def bind_wheel_while_inside(
     """
     # Tkinter registers a fresh Python command on each bind_all and
     # unbind_all only removes its script. Reuse one script per panel.
-    canvas.bind("<<PanelWheel>>", scroll)
+    def scroll_page(event: "tk.Event[Any]") -> None:
+        if ".popdown" not in str(event.widget):  # an open list of a Combobox scrolls by itself
+            scroll(event)
+
+    canvas.bind("<<PanelWheel>>", scroll_page)
     script = canvas.bind("<<PanelWheel>>")
 
     def enter(_e: Any) -> None:

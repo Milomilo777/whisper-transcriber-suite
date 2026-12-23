@@ -1315,7 +1315,7 @@ class TranscriptViewer(tk.Toplevel):
         edit.configure(menu=self._edit_menu)
         for label, key, command in ((_("Undo"), "z", self._undo_edit),
                                     (_("Redo"), "y", self._redo_edit)):
-            self._edit_menu.add_command(label=label, accelerator=shortcuts.accel_text(key),
+            self._edit_menu.add_command(label=label, accelerator=shortcuts.menu_accelerator(key),
                                         command=command, state="disabled")
         self._edit_menu.add_separator()
         self._add_line_commands(self._edit_menu, [])
@@ -1597,7 +1597,9 @@ class TranscriptViewer(tk.Toplevel):
                 self._edit_cue_text(idx)
 
         self._show_line_at(idx)
-        self.after_idle(edit)  # once the click that asked for it has ended
+        # Once the click that asked for it has ended. Not after_idle: macOS runs that while it draws the
+        # window, and a dialog that waits there stops the program for good.
+        self.after(50, edit)
         return "break"
 
     @staticmethod

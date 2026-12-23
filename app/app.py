@@ -4598,7 +4598,7 @@ class App(tk.Tk):
             if pick is not None and not pick.winfo_manager():
                 pick.pack(**rtl_layout.pack_kw(pick, side="left"))
             if link is not None and not link.winfo_manager():
-                link.pack(**rtl_layout.pack_kw(link, side="left", padx=(12, 0)))
+                link.pack(**rtl_layout.pack_kw(link, side="left", padx=(12, 8)))
         except Exception:  # noqa: BLE001
             logger.debug("Could not redraw the Accuracy row", exc_info=True)
 
@@ -5918,7 +5918,7 @@ class App(tk.Tk):
         if history is None or not original or not result or not task.output_paths or _same_file(original, result):
             return
         history.record_transcript_comparison(original, result)
-        self.after_idle(lambda: show_transcript_comparison(self, original, result, history))
+        self.after(50, lambda: show_transcript_comparison(self, original, result, history))  # not while macOS draws
 
     def add_files_from_queue(self) -> None:
         """The Queue's "Add files": Browse on the Transcribe tab, where the choices are."""

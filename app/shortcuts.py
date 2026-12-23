@@ -86,6 +86,11 @@ def bind_shortcut(widget: tk.Misc, key: str, func: Callable[[], Any]) -> None:
     actions[ord(key.upper())] = invoke
 
 
+def menu_accelerator(key: str) -> str:
+    """The ``accelerator`` of a menu item: Tk on macOS draws the symbol itself, from the word."""
+    return f"Command-{_key_name(key)}" if is_mac() else accel_text(key)
+
+
 def menu_item(text: str, key: str, *, gap: int = 0) -> dict[str, Any]:
     """``add_command`` keyword arguments for a menu item with a shortcut.
 
@@ -94,7 +99,7 @@ def menu_item(text: str, key: str, *, gap: int = 0) -> dict[str, Any]:
     native right-aligned command-key hint.
     """
     if is_mac():
-        return {"label": text, "accelerator": f"Command-{_key_name(key)}"}
+        return {"label": text, "accelerator": menu_accelerator(key)}
     return {"label": f"{text}{' ' * gap}{accel_text(key)}"}
 
 

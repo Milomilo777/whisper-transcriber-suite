@@ -345,6 +345,7 @@ def test_long_lines_are_tagged_in_alternating_pieces(windows: set[str], root: tk
 
 def test_text_box_unchanged_off_windows(monkeypatch: pytest.MonkeyPatch, root: tk.Tk) -> None:
     monkeypatch.setattr(script_fonts, "_on_windows", lambda: False)
+    monkeypatch.setattr(script_fonts.sys, "platform", "linux")
     text = tk.Text(root)
     before = str(text.cget("font"))
     assert not script_fonts.use_text_font(text)
@@ -353,6 +354,15 @@ def test_text_box_unchanged_off_windows(monkeypatch: pytest.MonkeyPatch, root: t
     assert str(text.cget("font")) == before
     assert int(text.cget("spacing1")) == int(text.cget("spacing3")) == 0
     assert _font_of_line(text, 1) is None
+
+
+def test_text_box_on_a_mac_gets_the_font_of_the_system(monkeypatch: pytest.MonkeyPatch, root: tk.Tk) -> None:
+    monkeypatch.setattr(script_fonts, "_on_windows", lambda: False)
+    monkeypatch.setattr(script_fonts.sys, "platform", "darwin")
+    text = tk.Text(root, height=6)
+    before = text.winfo_reqheight()
+    assert script_fonts.use_text_font(text)
+    assert str(text.cget("font")) == "TkTextFont" and text.winfo_reqheight() <= before
 
 
 def test_text_box_keeps_its_font_when_segoe_ui_is_missing(windows: set[str], root: tk.Tk) -> None:

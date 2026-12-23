@@ -413,7 +413,8 @@ def tree_row_tags(tree: ttk.Treeview, *texts: str, language: str | None = None) 
 # ------------------------------------------------------------------------- tk.Text
 
 def use_text_font(widget: tk.Text) -> bool:
-    """A proportional font with room for tall marks instead of Tk's Courier New (Windows only).
+    """A proportional font with room for tall marks instead of Tk's Courier New (Windows), or the
+    system's text font instead of its small typewriter font (macOS). Linux: unchanged.
 
     Segoe UI's line is one pixel shallower below the baseline than Courier New's, so each line
     also gets ``tokens.TEXT_LINE_GAP`` pixels above and below (marks below Lao letters). The
@@ -421,14 +422,15 @@ def use_text_font(widget: tk.Text) -> bool:
     small window, so its ``height`` (in lines) drops until the box asks for no more pixels than
     before.
     """
-    if not _on_windows():
-        return False
-    family = _installed_family("ui", installed_families(widget))
-    if family is None:
-        return False
+    font: tuple[str, int] | str = "TkTextFont"
+    if sys.platform != "darwin":
+        family = _installed_family("ui", installed_families(widget)) if _on_windows() else None
+        if family is None:
+            return False
+        font = (family, tokens.FONT_BODY)
     before = widget.winfo_reqheight()
     lines = _int(widget.cget("height"))
-    widget.configure(font=(family, tokens.FONT_BODY),
+    widget.configure(font=font,
                      spacing1=tokens.TEXT_LINE_GAP, spacing3=tokens.TEXT_LINE_GAP)
     while lines > 1 and widget.winfo_reqheight() > before:
         lines -= 1

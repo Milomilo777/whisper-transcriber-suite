@@ -18,7 +18,7 @@ from typing import TYPE_CHECKING, Any, Callable
 from app.domain.cookies import cookie_browser_choices, cookie_browser_label
 from app.domain.languages import SUBTITLE_LANGUAGES, caption_language_name, subtitle_language_label
 from app.domain.log_line import about_file
-from app import rtl_layout
+from app import rtl_layout, shortcuts
 from app.dpi import px
 from app.i18n import N_, _, display, ngettext, pgettext, translate, with_mark
 from app.theme import fonts, tokens
@@ -728,6 +728,15 @@ def once_per(seconds: float, action: Callable[[], object],
     return handler
 
 
+def _start_with_enter(entry: ttk.Entry, action: Callable[[], object]) -> None:
+    """Enter in *entry* runs *action*. Ctrl+Enter is left to the window's own shortcut, or both would."""
+    start = once_per(1.5, action)
+    for key in ("<Return>", "<KP_Enter>"):
+        entry.bind(key, start)
+    for key in shortcuts.bind_sequences("Return"):
+        entry.bind(key, lambda _e: None)
+
+
 def combo_width(values: list[str], floor: int = 44, cap: int = 72) -> int:
     """Width in characters for a read-only Combobox: its longest entry, kept within
     floor..cap. A Combobox's list is as wide as the box, so a fixed 44 cut entries such
@@ -1285,9 +1294,7 @@ def build_transcribe_tab(app: "App", parent: ttk.Frame) -> None:
     app.file_entry = file_entry  # App._show_file scrolls it to the end of a long path
     # Enter after pasting a path or link starts it, as the Transcribe button does (it did
     # nothing: code review, 2026-10-21).
-    start_file = once_per(1.5, app.add)
-    for key in ("<Return>", "<KP_Enter>"):
-        file_entry.bind(key, start_file)
+    _start_with_enter(file_entry, app.add)
 
     # ── Engine + model pickers: built as before, never shown. The Accuracy
     #     row below (Fast / Balanced / Best) is the plain way to pick a model

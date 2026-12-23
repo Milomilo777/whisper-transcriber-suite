@@ -107,7 +107,12 @@ def test_a_double_click_in_the_reading_view_opens_the_editor_for_the_line(viewer
     viewer._reading_enabled.set(True)
     viewer._toggle_reading()
     assert viewer._correct_line_at(1) == "break" and edited == []
-    viewer.update_idletasks()
+    viewer.update_idletasks()  # macOS runs idle work while it draws: a dialog there would never end
+    assert edited == []
+    deadline = time.monotonic() + 10
+    while not edited and time.monotonic() < deadline:
+        viewer.update()
+        time.sleep(0.01)
     assert edited == [1] and viewer.tree.selection() == ("1",)
 
 
