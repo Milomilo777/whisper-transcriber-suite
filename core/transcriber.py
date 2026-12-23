@@ -3407,7 +3407,7 @@ def _run_post_pipeline(
                 aligned_segments = copy.deepcopy(segments_data)
                 check_input()
                 ok = _align.refine_word_timestamps_in_place(
-                    _audio_input(task),
+                    media_audio.timeline_source(_audio_input(task)),
                     aligned_segments,
                     language=detected_lang or None,
                     log_cb=log_cb,
