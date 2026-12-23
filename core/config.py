@@ -1810,6 +1810,25 @@ def _write_text_atomic(path: Path, text: str, newline: str | None = None) -> Non
         raise
 
 
+def _without_lone_surrogates(value: Any, key: str) -> Any:
+    """``value`` with text UTF-8 cannot hold repaired, so it cannot block every later save."""
+    if isinstance(value, str):
+        try:
+            value.encode("utf-8")
+            return value
+        except UnicodeEncodeError:
+            logger.warning("Setting %r held broken characters; they were replaced",
+                           key.encode("utf-8", "replace").decode("utf-8"))
+            # Joins a split surrogate pair again; a lone half becomes U+FFFD.
+            return value.encode("utf-16-le", "surrogatepass").decode("utf-16-le", "replace")
+    if isinstance(value, dict):
+        return {_without_lone_surrogates(k, key): _without_lone_surrogates(v, key)
+                for k, v in value.items()}
+    if isinstance(value, (list, tuple)):
+        return [_without_lone_surrogates(v, key) for v in value]
+    return value
+
+
 def _write_disk_dict(
     path: str, data: dict[str, Any], *, expected: _StatKey | None = None, create_only: bool = False,
 ) -> None:
@@ -1846,6 +1865,8 @@ def _write_disk_dict(
                     default = DEFAULT_CONFIG.get(key)
                     if type(default) in (int, float):
                         data[key] = default
+            for key, value in list(data.items()):
+                data[key] = _without_lone_surrogates(value, key)
             try:
                 json.dump(data, f, indent=2, ensure_ascii=False, allow_nan=False)
             except ValueError as exc:
@@ -2809,6 +2830,18 @@ def _apply_leaf_change(target: dict[str, Any], path: tuple[str, ...], value: Any
         node[path[-1]] = copy.deepcopy(value)
 
 
+def read_number(text: str) -> float | None:
+    """A number as a person types it: any script's digits, spaces, a decimal comma or ``\u066b``.
+
+    None when the text is not clearly one number (``1,000`` may be a thousand).
+    """
+    text = "".join(str(text).split()).replace("\u066b", ",")
+    match = re.fullmatch(r"(\d{1,10})(?:[.,](\d+))?", text)
+    if match is None or len(match[2] or "") == 3:
+        return None
+    return float(f"{match[1]}.{match[2] or 0}")
+
+
 def validate_download_rate_limit(value: object) -> int:
     """Validate a persisted KiB/s limit; zero means unlimited."""
     if type(value) is not int or not 0 <= value <= 2_147_483_647:
@@ -2821,9 +2854,10 @@ def parse_download_rate_limit(raw: str) -> int:
     text = raw.strip()
     if not text:
         return 0
-    if len(text) > 10 or not text.isascii() or not text.isdecimal():
+    number = read_number(text)
+    if number is None or not number.is_integer():
         raise ValueError("Enter a whole number of KiB/s, or leave blank for unlimited.")
-    value = validate_download_rate_limit(int(text))
+    value = validate_download_rate_limit(int(number))
     if value == 0:
         raise ValueError("Leave the speed limit blank for unlimited, or enter at least 1 KiB/s.")
     return value

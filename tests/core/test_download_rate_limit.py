@@ -9,12 +9,13 @@ from app.services.download_service import DownloadService, build_download_comman
 from core.config import DEFAULT_CONFIG, parse_download_rate_limit, validate_download_rate_limit
 
 
-@pytest.mark.parametrize("raw, expected", [("", 0), ("  ", 0), ("1", 1), (" 1024 ", 1024)])
+@pytest.mark.parametrize("raw, expected", [("", 0), ("  ", 0), ("1", 1), (" 1024 ", 1024), ("١٠٢٤", 1024), ("۵۱۲", 512),
+                                          ("512,0", 512), ("۵۱۲٫۰", 512), ("1 024", 1024)])
 def test_parse_rate(raw, expected):
     assert parse_download_rate_limit(raw) == expected
 
 
-@pytest.mark.parametrize("raw", ["0", "-1", "1.5", "1M", "--exec calc", "1 2", "١", "1e3", "2147483648"])
+@pytest.mark.parametrize("raw", ["0", "-1", "1.5", "1M", "--exec calc", "1,000", "1,5", "1e3", "2147483648"])
 def test_parse_rejects_invalid_rate(raw):
     with pytest.raises(ValueError):
         parse_download_rate_limit(raw)
