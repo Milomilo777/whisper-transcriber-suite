@@ -33,6 +33,7 @@ from typing import Any, Callable, Iterator
 from .backends.faster_whisper_be import BatchedInferencePipeline, WhisperModel, segment_decode_end
 
 from . import _checkpoint, distribution
+from ._errors import OPEN_KEPT_TEXT
 from ._errors import PublicationChanged as _PublicationChanged
 from ._errors import classify_source_change as _classify_source_change
 from . import language_prior as _language_prior
@@ -2200,7 +2201,7 @@ class _WrittenOutputs(list[str]):
 class _OutputRecoveryError(RuntimeError):
     def __init__(self, message: str, recovery_path: str, segments: list[dict[str, Any]]) -> None:
         if any(str(s.get("text") or "").strip() for s in segments if isinstance(s, dict)):
-            message += " Open saved JSON with File > Convert transcript."
+            message += f" {OPEN_KEPT_TEXT}"
         super().__init__(f"{message} Recovery data: {recovery_path}")
         self.recovery_path = recovery_path
 
@@ -2420,7 +2421,19 @@ def _keep_finished_text(
         logger.warning("Could not keep the finished text: %s", e)
         log(f"WARN: could not keep a copy of the finished text: {e}", log_cb)
     else:
+        _tell_kept_text(task)
         log(f"Recognised text kept until the files are written: {task._finished_copy}", log_cb)
+
+
+def _tell_kept_text(task: TranscriptionTask) -> None:
+    """After a crash only the app is left to name the copy."""
+    tell = getattr(task, "kept_text_cb", None)
+    if tell is None:
+        return
+    try:
+        tell(task._finished_copy)
+    except Exception:  # noqa: BLE001 - the copy is on disk and in the log
+        logger.warning("Could not report the copy of the finished text", exc_info=True)
 
 
 def _drop_finished_text(task: TranscriptionTask) -> None:
@@ -2428,6 +2441,7 @@ def _drop_finished_text(task: TranscriptionTask) -> None:
     if task._finished_copy:
         _remove_quietly(task._finished_copy)
         task._finished_copy = ""
+        _tell_kept_text(task)
 
 
 def _keep_cancelled_clip(

@@ -30,6 +30,12 @@ OUT_OF_MEMORY_NOTE = (
     "smaller model, or transcribe a shorter part (Time range)."
 )
 
+OPEN_KEPT_TEXT = "Open saved JSON with File > Convert transcript."
+
+
+def kept_text_note(path: str) -> str:
+    return f"{OPEN_KEPT_TEXT} Recovery data: {path}"
+
 
 class PublicationChanged(RuntimeError):
     """The original recording and folder must still match before export."""

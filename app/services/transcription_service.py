@@ -25,7 +25,7 @@ from typing import TYPE_CHECKING, Any, Literal
 from app import desktop_alert
 from app.domain.task_outputs import is_sidecar_json, pick_transcript_json, task_transcript_json
 from core import distribution, task_settings
-from core._errors import OUT_OF_MEMORY_NOTE
+from core._errors import OUT_OF_MEMORY_NOTE, kept_text_note
 from core._proc import WORKER_STOP_EXIT_CODE, new_session_kwargs, python_command
 from core._proc import stop_transcription_tree as kill_process_tree
 from core.speed_meter import apply_final_speed, apply_live_speed, reset_speed
@@ -323,6 +323,17 @@ def _mark_stopped_early(task: Any) -> None:
     """Give a job ended by a worker teardown a reason when it has none yet."""
     if not getattr(task, "error_reason", ""):
         task.error_reason = _("The transcription stopped before it finished; try the file again.")
+
+
+def _name_kept_text(task: Any) -> None:
+    """Say where the finished text of a failed job is, when no checkpoint offers it."""
+    path = getattr(task, "kept_text", "")
+    if getattr(task, "status", None) != "error" or not path or not os.path.isfile(path):
+        return
+    for field in ("error_reason", "recovery_note"):
+        text = str(getattr(task, field, "") or "")
+        if path not in text:
+            setattr(task, field, f"{text} {kept_text_note(path)}".strip())
 
 
 APP_STOP_NOTE = "The app stopped the transcription worker."
@@ -2489,6 +2500,9 @@ class TranscriptionService:
                         logger.info("Worker %s: %s", worker.get("id"), event.get("message"))
                     else:
                         app.model_status(event.get("message", ""))
+                elif event_type == "text_kept":
+                    if worker["task"] and not self._is_stale_task_event(worker, event):
+                        worker["task"].kept_text = str(event.get("path") or "")
                 elif event_type == "low_memory":
                     self._show_low_memory_warning(worker, event)
                 elif event_type == "ready":
@@ -3292,6 +3306,7 @@ class TranscriptionService:
             # this attempt with the previous attempt's failure.
             t.recovery_note = ""
             t.error_reason = ""
+            t.kept_text = ""
             t.failed_model = ""
             t.failed_backend = ""
             try:
@@ -3614,6 +3629,7 @@ class TranscriptionService:
         # via time.time() - start_time forever.
         if getattr(task, "end_time", None) is None:
             task.end_time = _time.time()
+        _name_kept_text(task)
         # A Cancel that arrived after the worker had already written ALL its
         # files (or had found no speech) still ends in a ``done`` event that
         # carries the result: that run is finished, not cancelled, so its

@@ -146,3 +146,84 @@ def test_a_decoder_error_in_a_time_range_keeps_the_text_before_it(endpoint_case,
         tr.transcribe(_clip_task(endpoint_case))
     kept, = _kept()
     assert "last words" in kept.read_text(encoding="utf-8")
+
+
+_POST_STEPS = tr._run_post_pipeline  # the fixture replaces it
+
+
+@pytest.mark.parametrize("tail", [False, True])
+def test_a_cancel_after_the_corrections_does_not_apply_them_twice(endpoint_case, monkeypatch, tail):
+    """Two rules that swap names would swap them back on a resume."""
+    monkeypatch.setitem(tr.config, "corrections", "Ali = Reza\nReza = Ali")
+
+    def cancelled_after(task, *args, **kwargs):
+        _POST_STEPS(task, *args, **kwargs)
+        task.cancelled = True
+        return 0
+
+    if tail:  # the first run ended after one line; a resume adds the second
+        before = output_task(endpoint_case)
+        tr._write_periodic_checkpoint(
+            before, [{"start": 0.0, "end": 0.5, "text": "Ali met Reza."}], 0.5, "en", 0.9, None)
+    monkeypatch.setattr(tr, "_run_post_pipeline", cancelled_after)
+    install_model(monkeypatch, [Segment(0.0, 1.0, "Ali met Reza.", [])])
+    task = output_task(endpoint_case)
+    if tail:
+        assert tr.resume_transcription(task)
+    else:
+        tr.transcribe(task)
+    assert not endpoint_case.writes
+
+    monkeypatch.setattr(tr, "_run_post_pipeline", _POST_STEPS)
+    assert tr.resume_transcription(output_task(endpoint_case))
+    assert [line["text"] for line in endpoint_case.writes[-1]] == ["Reza met Ali."] * (1 + tail)
+
+
+def test_the_app_is_told_where_the_kept_text_is(endpoint_case, monkeypatch):
+    task = _clip_task(endpoint_case)
+    told = []
+    task.kept_text_cb = lambda path: told.append((path, bool(path) and Path(path).is_file()))
+    _run("whisper", task, monkeypatch)
+    assert told[0][1] and told[1:] == [("", False)]
+
+
+@pytest.mark.parametrize("event", [
+    {"event": "worker_exit", "return_code": 3},
+    {"event": "error", "message": "The decoder failed."},
+])
+def test_a_failed_job_names_its_kept_text(tmp_path, event):
+    from core.history import HistoryDB
+    from core.task import TranscriptionTask
+    from tests.core.test_worker_lifecycle_c251b import _app, _svc
+
+    kept = tmp_path / "output-1.output-recovery.json"
+    task = TranscriptionTask(str(tmp_path / "talk.mp3"))
+    task.status = "running"
+    db = HistoryDB(tmp_path / "history.db")
+    try:
+        task.history_id = db.insert_transcription(task.file_path)
+        app = _app(queue=[task], history=db)
+        service = _svc(app)
+        service.start_worker()
+        worker, = app.workers
+        worker.update(task=task, ready=True)
+        where = {"_worker_id": worker["id"], "_token": worker["token"], "_pid": worker["process"].pid}
+        app.worker_events.put({"event": "text_kept", "path": str(kept), "task_id": task.task_id, **where})
+        kept.write_text("[]", encoding="utf-8")
+        app.worker_events.put({**event, **where})
+        service._poll_once()
+        assert task.status == "error"
+        assert str(kept) in task.error_reason
+        assert str(kept) in db.list_transcriptions()[0]["error"]
+    finally:
+        db.close()
+
+
+def test_the_worker_sends_the_place_of_the_kept_text(monkeypatch, capsys):
+    from tests.core.test_worker_error_outputs import _run as run_worker
+
+    def transcribe(task, *args, **kwargs):
+        task.kept_text_cb("copy.json")
+
+    sent = [e for e in run_worker(monkeypatch, capsys, transcribe) if e["event"] == "text_kept"]
+    assert [(e["path"], e["file_path"]) for e in sent] == [("copy.json", "/tmp/x.wav")]
