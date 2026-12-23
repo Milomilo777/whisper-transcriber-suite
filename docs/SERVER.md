@@ -287,6 +287,9 @@ AUDIO_STT_OPENAI_API_KEY=mysecret
 AUDIO_STT_MODEL=whisper-1
 ```
 
+Once the audio settings have been saved in Open WebUI, they win over these variables at later starts:
+change them on that page. Tested with Open WebUI 0.14.3.
+
 If Open WebUI runs in Docker, the container cannot reach the host's
 `127.0.0.1`. Start the server with `--lan` and use the computer's LAN address
 or `host.docker.internal` as `<host>`; any other host name needs a password
