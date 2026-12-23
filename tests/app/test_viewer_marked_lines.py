@@ -151,6 +151,7 @@ def test_the_filter_shows_only_the_marked_lines(viewer, monkeypatch):
 
 def test_marking_several_lines_moves_neither_playback_nor_the_selection(window, monkeypatch):
     seeks = []
+    window._show_cue_list()
     window.tree.focus("0")
     window.tree.selection_set("0", "2")
     window.update()

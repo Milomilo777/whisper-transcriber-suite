@@ -509,7 +509,6 @@
     "Find and replace": "بحث واستبدال",
     "Find next": "البحث عن التالي",
     "Finding": "ملاحظة",
-    "Findings: {findings}; affected cues: {cues}. Errors: {errors}; warnings: {warnings}.": "الملاحظات: {findings}؛ المقاطع المتأثرة: {cues}. الأخطاء: {errors}؛ التحذيرات: {warnings}.",
     "Finish": "إنهاء",
     "Finish or cancel the open cue edit first.": "أكمل تعديل مقطع الترجمة المفتوح أو ألغِ التعديل أولًا.",
     "Finished, but no output files were found: {name}": "انتهى، لكن لم يُعثر على ملفات إخراج: {name}",

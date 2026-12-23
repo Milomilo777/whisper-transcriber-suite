@@ -497,7 +497,6 @@
     "Find and replace": "Najdi in zamenjaj",
     "Find next": "Najdi naslednje",
     "Finding": "Ugotovitev",
-    "Findings: {findings}; affected cues: {cues}. Errors: {errors}; warnings: {warnings}.": "Ugotovitve: {findings}; prizadeti podnapisi: {cues}. Napake: {errors}; opozorila: {warnings}.",
     "Finish": "Dokončaj",
     "Finish or cancel the open cue edit first.": "Najprej dokončajte ali prekličite urejanje podnapisa.",
     "Finished, but no output files were found: {name}": "Končano, a izhodnih datotek ni bilo mogoče najti: {name}",

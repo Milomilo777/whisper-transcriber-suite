@@ -485,7 +485,6 @@
     "Find and replace": "Rechercher et remplacer",
     "Find next": "Suivant",
     "Finding": "Observation",
-    "Findings: {findings}; affected cues: {cues}. Errors: {errors}; warnings: {warnings}.": "Observations : {findings} ; sous-titres concernés : {cues}. Erreurs : {errors} ; avertissements : {warnings}.",
     "Finish": "Terminer",
     "Finish or cancel the open cue edit first.": "Terminez ou annulez d'abord la modification du sous-titre en cours.",
     "Finished, but no output files were found: {name}": "Terminé, mais aucun fichier de sortie trouvé : {name}",

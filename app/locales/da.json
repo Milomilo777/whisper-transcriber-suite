@@ -485,7 +485,6 @@
     "Find and replace": "Søg og erstat",
     "Find next": "Find næste",
     "Finding": "Fund",
-    "Findings: {findings}; affected cues: {cues}. Errors: {errors}; warnings: {warnings}.": "Fund: {findings}; berørte undertekstblokke: {cues}. Fejl: {errors}; advarsler: {warnings}.",
     "Finish": "Udfør",
     "Finish or cancel the open cue edit first.": "Afslut eller annuller først redigeringen af underteksten.",
     "Finished, but no output files were found: {name}": "Færdig, men ingen outputfiler blev fundet: {name}",

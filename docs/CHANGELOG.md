@@ -33,7 +33,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - The Download, Live, Voice and Phone access tabs show only the main controls; the rest is under **More options**. Advanced settings list everyday options first.
 - Transcribe shows the running job and its result in place. The Queue shows one readable status per job and only the buttons that apply. A cancelled job can be resumed, and running a job again replaces its old row.
 - A status line replaces the log; **Show details** opens it. Help signs open by click and keyboard.
-- A transcript opens as running text (**Reading view**) and remembers your choice. The last result is shown again after a restart.
+- A transcript opens as running text (**Reading view**) and remembers your choice; a double-click there goes to that line for a correction. **File > Recent files** opens the saved transcript. The last result is shown again after a restart.
 - Problems show as a short line and no longer open the log by themselves.
 - Quick start asks two questions and leads to your first file.
 - **Check privacy** says in plain words whether recordings leave your computer.
@@ -113,6 +113,10 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - Web access accepts a password in any script, and its page no longer locks you out while you type; a wrong password counts once. A slow or silent computer on the network can no longer keep others out.
 - A settings file saved as UTF-16 is read. Number fields accept Persian and Arabic digits, and a value that cannot be read is no longer replaced silently.
 - tiny-ava reads "$5M", "3x", "10 am" and "21st" as words.
+- The result card has **Make subtitled video**, and the viewer exports SRT and WebVTT.
+- Subtitle quality lists errors first and no longer warns about lines that follow each other directly.
+- Persian, Arabic, Hebrew and Urdu windows open already turned round, and long lines are cut at their end.
+- Messages in Advanced settings and the viewer no longer cover buttons.
 - Dialogs have a dark title bar at once on Windows 10 in the dark theme.
 - A kept Live recording is saved beside your downloads, and the app says where. Live remembers its language.
 - Phone access settings are grey while it runs, because they are read at the start.

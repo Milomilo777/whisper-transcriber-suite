@@ -491,7 +491,6 @@
     "Find and replace": "Căutare și înlocuire",
     "Find next": "Căutați următorul",
     "Finding": "Constatare",
-    "Findings: {findings}; affected cues: {cues}. Errors: {errors}; warnings: {warnings}.": "Constatări: {findings}; replici afectate: {cues}. Erori: {errors}; avertismente: {warnings}.",
     "Finish": "Terminați",
     "Finish or cancel the open cue edit first.": "Finalizați sau anulați mai întâi editarea replicii curente.",
     "Finished, but no output files were found: {name}": "Terminat, dar nu s-au găsit fișiere de ieșire: {name}",

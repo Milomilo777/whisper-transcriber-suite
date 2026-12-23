@@ -485,7 +485,6 @@
     "Find and replace": "Søk og erstatt",
     "Find next": "Søk etter neste",
     "Finding": "Funn",
-    "Findings: {findings}; affected cues: {cues}. Errors: {errors}; warnings: {warnings}.": "Funn: {findings}; berørte tekstblokker: {cues}. Feil: {errors}; advarsler: {warnings}.",
     "Finish": "Fullfør",
     "Finish or cancel the open cue edit first.": "Fullfør eller avbryt redigeringen av tekstlinjen først.",
     "Finished, but no output files were found: {name}": "Ferdig, men fant ingen utdatafiler: {name}",

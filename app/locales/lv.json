@@ -491,7 +491,6 @@
     "Find and replace": "Atrast un aizstāt",
     "Find next": "Atrast nākamo",
     "Finding": "Konstatējums",
-    "Findings: {findings}; affected cues: {cues}. Errors: {errors}; warnings: {warnings}.": "Konstatējumi: {findings}; skartās subtitru rindas: {cues}. Kļūdas: {errors}; brīdinājumi: {warnings}.",
     "Finish": "Pabeigt",
     "Finish or cancel the open cue edit first.": "Vispirms pabeidziet vai atceliet pašreizējo subtitru rindas rediģēšanu.",
     "Finished, but no output files were found: {name}": "Pabeigts, bet izvades faili netika atrasti: {name}",

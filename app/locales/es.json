@@ -485,7 +485,6 @@
     "Find and replace": "Buscar y reemplazar",
     "Find next": "Buscar siguiente",
     "Finding": "Hallazgo",
-    "Findings: {findings}; affected cues: {cues}. Errors: {errors}; warnings: {warnings}.": "Hallazgos: {findings}; subtítulos afectados: {cues}. Errores: {errors}; advertencias: {warnings}.",
     "Finish": "Finalizar",
     "Finish or cancel the open cue edit first.": "Primero termine o cancele la edición del subtítulo en curso.",
     "Finished, but no output files were found: {name}": "Terminado, pero no se encontraron archivos de salida: {name}",

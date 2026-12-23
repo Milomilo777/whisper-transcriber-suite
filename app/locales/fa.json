@@ -485,7 +485,6 @@
     "Find and replace": "جستجو و جایگزینی",
     "Find next": "یافتن بعدی",
     "Finding": "یافته",
-    "Findings: {findings}; affected cues: {cues}. Errors: {errors}; warnings: {warnings}.": "یافته‌ها: {findings}؛ بندهای متأثر: {cues}. خطاها: {errors}؛ هشدارها: {warnings}.",
     "Finish": "پایان",
     "Finish or cancel the open cue edit first.": "ابتدا ویرایش فعلی بند زیرنویس را تمام یا لغو کنید.",
     "Finished, but no output files were found: {name}": "تمام شد، ولی هیچ فایل خروجی پیدا نشد: {name}",

@@ -485,7 +485,6 @@
     "Find and replace": "Bul ve değiştir",
     "Find next": "Sonrakini bul",
     "Finding": "Bulgu",
-    "Findings: {findings}; affected cues: {cues}. Errors: {errors}; warnings: {warnings}.": "Bulgular: {findings}. Etkilenen altyazı blokları: {cues}. Hatalar: {errors}. Uyarılar: {warnings}.",
     "Finish": "Bitir",
     "Finish or cancel the open cue edit first.": "Önce açık olan altyazı bloğunu düzenlemeyi bitirin veya iptal edin.",
     "Finished, but no output files were found: {name}": "Tamamlandı ancak çıktı dosyası bulunamadı: {name}",

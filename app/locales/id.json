@@ -479,7 +479,6 @@
     "Find and replace": "Cari dan ganti",
     "Find next": "Cari berikutnya",
     "Finding": "Temuan",
-    "Findings: {findings}; affected cues: {cues}. Errors: {errors}; warnings: {warnings}.": "Temuan: {findings}. Blok subtitel yang terdampak: {cues}. Kesalahan: {errors}. Peringatan: {warnings}.",
     "Finish": "Selesai",
     "Finish or cancel the open cue edit first.": "Selesaikan atau batalkan dulu pengeditan blok subtitel yang sedang dibuka.",
     "Finished, but no output files were found: {name}": "Selesai, tetapi tidak ada berkas keluaran yang ditemukan: {name}",

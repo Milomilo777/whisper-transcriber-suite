@@ -485,7 +485,6 @@
     "Find and replace": "Sök och ersätt",
     "Find next": "Sök nästa",
     "Finding": "Anmärkning",
-    "Findings: {findings}; affected cues: {cues}. Errors: {errors}; warnings: {warnings}.": "Anmärkningar: {findings}; berörda textblock: {cues}. Fel: {errors}; varningar: {warnings}.",
     "Finish": "Slutför",
     "Finish or cancel the open cue edit first.": "Slutför eller avbryt redigeringen av undertextraden först.",
     "Finished, but no output files were found: {name}": "Klart, men inga utdatafiler hittades: {name}",

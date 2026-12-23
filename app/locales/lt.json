@@ -491,7 +491,6 @@
     "Find and replace": "Rasti ir pakeisti",
     "Find next": "Rasti kitą",
     "Finding": "Pastaba",
-    "Findings: {findings}; affected cues: {cues}. Errors: {errors}; warnings: {warnings}.": "Pastabų: {findings}; paveiktų eilučių: {cues}. Klaidų: {errors}; įspėjimų: {warnings}.",
     "Finish": "Baigti",
     "Finish or cancel the open cue edit first.": "Pirmiausia užbaikite arba atšaukite subtitrų eilutės redagavimą.",
     "Finished, but no output files were found: {name}": "Baigta, bet išvesties failų nerasta: {name}",

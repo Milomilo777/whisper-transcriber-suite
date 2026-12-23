@@ -479,7 +479,6 @@
     "Find and replace": "ค้นหาและแทนที่",
     "Find next": "ค้นหาถัดไป",
     "Finding": "รายการที่พบ",
-    "Findings: {findings}; affected cues: {cues}. Errors: {errors}; warnings: {warnings}.": "พบ {findings} รายการในคำบรรยาย {cues} ช่วง ข้อผิดพลาด {errors} รายการ คำเตือน {warnings} รายการ",
     "Finish": "เสร็จสิ้น",
     "Finish or cancel the open cue edit first.": "แก้ไขช่วงคำบรรยายที่เปิดอยู่ให้เสร็จหรือยกเลิกก่อน",
     "Finished, but no output files were found: {name}": "เสร็จแล้ว แต่ไม่พบไฟล์ผลลัพธ์: {name}",

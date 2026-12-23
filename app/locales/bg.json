@@ -485,7 +485,6 @@
     "Find and replace": "Търсене и замяна",
     "Find next": "Намери следващо",
     "Finding": "Констатация",
-    "Findings: {findings}; affected cues: {cues}. Errors: {errors}; warnings: {warnings}.": "Констатации: {findings}; засегнати субтитри: {cues}. Грешки: {errors}; предупреждения: {warnings}.",
     "Finish": "Готово",
     "Finish or cancel the open cue edit first.": "Първо завършете или отменете редактирането на субтитъра.",
     "Finished, but no output files were found: {name}": "Завършено, но не са намерени изходни файлове: {name}",

@@ -485,7 +485,6 @@
     "Find and replace": "Etsi ja korvaa",
     "Find next": "Etsi seuraava",
     "Finding": "Havainto",
-    "Findings: {findings}; affected cues: {cues}. Errors: {errors}; warnings: {warnings}.": "Havainnot: {findings}; repliikit, joissa on havaintoja: {cues}. Virheet: {errors}; varoitukset: {warnings}.",
     "Finish": "Valmis",
     "Finish or cancel the open cue edit first.": "Viimeistele tai peruuta ensin avoin tekstitysrivin muokkaus.",
     "Finished, but no output files were found: {name}": "Valmis, mutta tulostiedostoja ei löytynyt: {name}",

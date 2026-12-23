@@ -491,7 +491,6 @@
     "Find and replace": "Знайти й замінити",
     "Find next": "Знайти далі",
     "Finding": "Зауваження",
-    "Findings: {findings}; affected cues: {cues}. Errors: {errors}; warnings: {warnings}.": "Зауважень: {findings}; зачеплено реплік: {cues}. Помилок: {errors}; попереджень: {warnings}.",
     "Finish": "Готово",
     "Finish or cancel the open cue edit first.": "Спершу завершіть або скасуйте редагування репліки.",
     "Finished, but no output files were found: {name}": "Завершено, але вихідних файлів не знайдено: {name}",

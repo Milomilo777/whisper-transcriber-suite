@@ -491,7 +491,6 @@
     "Find and replace": "Znajdź i zamień",
     "Find next": "Znajdź następny",
     "Finding": "Uwaga",
-    "Findings: {findings}; affected cues: {cues}. Errors: {errors}; warnings: {warnings}.": "Uwagi: {findings}. Napisy z uwagami: {cues}. Błędy: {errors}. Ostrzeżenia: {warnings}.",
     "Finish": "Zakończ",
     "Finish or cancel the open cue edit first.": "Najpierw zakończ lub anuluj bieżącą edycję napisu.",
     "Finished, but no output files were found: {name}": "Zakończono, ale nie znaleziono plików wyjściowych: {name}",

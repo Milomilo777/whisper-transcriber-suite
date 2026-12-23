@@ -485,7 +485,6 @@
     "Find and replace": "Hanapin at palitan",
     "Find next": "Hanapin ang susunod",
     "Finding": "Isyu",
-    "Findings: {findings}; affected cues: {cues}. Errors: {errors}; warnings: {warnings}.": "Mga isyu: {findings}; mga apektadong cue: {cues}. Mga error: {errors}; mga babala: {warnings}.",
     "Finish": "Tapusin",
     "Finish or cancel the open cue edit first.": "Tapusin o kanselahin muna ang kasalukuyang pag-edit ng subtitle.",
     "Finished, but no output files were found: {name}": "Natapos, pero walang nakitang output file: {name}",

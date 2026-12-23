@@ -479,7 +479,6 @@
     "Find and replace": "찾기 및 바꾸기",
     "Find next": "다음 찾기",
     "Finding": "발견 항목",
-    "Findings: {findings}; affected cues: {cues}. Errors: {errors}; warnings: {warnings}.": "발견 항목: {findings}개, 해당 자막: {cues}개. 오류: {errors}개, 경고: {warnings}개.",
     "Finish": "마침",
     "Finish or cancel the open cue edit first.": "먼저 현재 자막 편집을 마치거나 취소하세요.",
     "Finished, but no output files were found: {name}": "완료되었지만 출력 파일을 찾을 수 없습니다: {name}",

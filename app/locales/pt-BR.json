@@ -485,7 +485,6 @@
     "Find and replace": "Localizar e substituir",
     "Find next": "Localizar próximo",
     "Finding": "Ocorrência",
-    "Findings: {findings}; affected cues: {cues}. Errors: {errors}; warnings: {warnings}.": "Ocorrências: {findings}; legendas afetadas: {cues}. Erros: {errors}; avisos: {warnings}.",
     "Finish": "Concluir",
     "Finish or cancel the open cue edit first.": "Conclua ou cancele a edição da legenda antes de continuar.",
     "Finished, but no output files were found: {name}": "Concluído, mas nenhum arquivo de saída foi encontrado: {name}",

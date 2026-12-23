@@ -491,7 +491,6 @@
     "Find and replace": "חיפוש והחלפה",
     "Find next": "חפש את הבא",
     "Finding": "ממצא",
-    "Findings: {findings}; affected cues: {cues}. Errors: {errors}; warnings: {warnings}.": "ממצאים: {findings}; כתוביות מושפעות: {cues}. שגיאות: {errors}; אזהרות: {warnings}.",
     "Finish": "סיום",
     "Finish or cancel the open cue edit first.": "סיים או בטל תחילה את עריכת הכתובית הפתוחה.",
     "Finished, but no output files were found: {name}": "הסתיים, אך לא נמצאו קובצי פלט: {name}",

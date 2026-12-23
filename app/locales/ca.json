@@ -485,7 +485,6 @@
     "Find and replace": "Cerca i substitueix",
     "Find next": "Cerca el següent",
     "Finding": "Incidència detectada",
-    "Findings: {findings}; affected cues: {cues}. Errors: {errors}; warnings: {warnings}.": "Incidències detectades: {findings}. Subtítols afectats: {cues}. Errors: {errors}. Advertiments: {warnings}.",
     "Finish": "Finalitza",
     "Finish or cancel the open cue edit first.": "Primer acabeu o cancel·leu l'edició del subtítol en curs.",
     "Finished, but no output files were found: {name}": "Acabat, però no s'ha trobat cap fitxer de sortida: {name}",

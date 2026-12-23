@@ -479,7 +479,6 @@
     "Find and replace": "尋找與取代",
     "Find next": "找下一個",
     "Finding": "發現項目",
-    "Findings: {findings}; affected cues: {cues}. Errors: {errors}; warnings: {warnings}.": "發現項目：{findings}；受影響字幕條目：{cues}。錯誤：{errors}；警告：{warnings}。",
     "Finish": "完成",
     "Finish or cancel the open cue edit first.": "請先完成或取消目前的字幕編輯。",
     "Finished, but no output files were found: {name}": "已完成，但找不到輸出檔案：{name}",

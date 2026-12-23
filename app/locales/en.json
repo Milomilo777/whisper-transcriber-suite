@@ -499,7 +499,6 @@
   "Find and replace": "Find and replace",
   "Find next": "Find next",
   "Finding": "Finding",
-  "Findings: {findings}; affected cues: {cues}. Errors: {errors}; warnings: {warnings}.": "Findings: {findings}; affected cues: {cues}. Errors: {errors}; warnings: {warnings}.",
   "Finish": "Finish",
   "Finish or cancel the open cue edit first.": "Finish or cancel the open cue edit first.",
   "Finished, but no output files were found: {name}": "Finished, but no output files were found: {name}",

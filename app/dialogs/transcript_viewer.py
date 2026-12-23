@@ -1538,9 +1538,22 @@ class TranscriptViewer(tk.Toplevel):
             tag = f"paragraph_{index}"
             self._insert_reading_text(widget, paragraph.display_text() + "\n\n", tag, paragraph.text)
             widget.tag_bind(tag, "<Button-1>", lambda _event, t=paragraph.start: self._seek_to(t))
+            widget.tag_bind(tag, "<Double-Button-1>", lambda _event, t=paragraph.start: self._show_line_at(t))
         widget.mark_set("insert", "1.0")
         widget.configure(state="disabled")
         widget.yview_moveto(fraction)
+
+    def _show_line_at(self, start: float) -> str:
+        """The list at the first line of a paragraph: only there can a line be corrected."""
+        self._show_cue_list()
+        for idx in self.filtered_indices:
+            if _cue_seek_seconds(self.segments[idx]) == start and self.tree.exists(str(idx)):
+                self.tree.focus(str(idx))
+                self.tree.selection_set(str(idx))
+                self.tree.see(str(idx))
+                self.tree.focus_set()
+                break
+        return "break"
 
     @staticmethod
     def _insert_reading_text(widget: ReadingText, body: str, tag: str, spoken: str) -> None:

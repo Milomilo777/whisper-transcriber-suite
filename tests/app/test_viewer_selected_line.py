@@ -85,6 +85,20 @@ def test_the_line_hides_in_the_reading_view(viewer):
     assert viewer._line_text.winfo_manager() == "grid"
 
 
+def test_a_double_click_in_the_reading_view_shows_the_line_in_the_list(viewer):
+    """The text there cannot be edited: the way to a correction must not be a dead end."""
+    viewer._reading_enabled.set(True)
+    viewer._toggle_reading()
+    tag = f"paragraph_{len(viewer._reading_paragraphs) - 1}"
+    assert viewer.tk.call(viewer._reading_text, "tag", "bind", tag, "<Double-Button-1>")
+    start = viewer._reading_paragraphs[-1].start
+    viewer._show_line_at(start)
+    assert viewer.tree.winfo_manager() == "grid" and not viewer._reading_enabled.get()
+    selected = viewer.tree.selection()
+    assert len(selected) == 1 and viewer.segments[int(selected[0])]["start"] == start
+    assert viewer.master.app_config.get("viewer_reading_view", True)  # the choice stays
+
+
 def test_ai_buttons_wait_for_the_setting(viewer):
     buttons = [getattr(viewer, f"_ai_{name}_btn") for name in ("summarise", "actionitems", "ask", "translate", "bilingual")]
     assert all(b.instate(["disabled"]) for b in buttons) and viewer._ai_settings_btn.winfo_manager()

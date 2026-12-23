@@ -485,7 +485,6 @@
     "Find and replace": "Zoeken en vervangen",
     "Find next": "Volgende zoeken",
     "Finding": "Bevinding",
-    "Findings: {findings}; affected cues: {cues}. Errors: {errors}; warnings: {warnings}.": "Bevindingen: {findings}. Betrokken ondertitelregels: {cues}. Fouten: {errors}. Waarschuwingen: {warnings}.",
     "Finish": "Voltooien",
     "Finish or cancel the open cue edit first.": "Rond eerst de bewerking van de ondertitelregel af of annuleer deze.",
     "Finished, but no output files were found: {name}": "Voltooid, maar er zijn geen uitvoerbestanden gevonden: {name}",

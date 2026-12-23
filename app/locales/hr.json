@@ -491,7 +491,6 @@
     "Find and replace": "Pronađi i zamijeni",
     "Find next": "Pronađi sljedeće",
     "Finding": "Nalaz",
-    "Findings: {findings}; affected cues: {cues}. Errors: {errors}; warnings: {warnings}.": "Nalazi: {findings}; zahvaćeni titlovi: {cues}. Pogreške: {errors}; upozorenja: {warnings}.",
     "Finish": "Završi",
     "Finish or cancel the open cue edit first.": "Najprije dovršite uređivanje trenutačnog titla ili odustanite od njega.",
     "Finished, but no output files were found: {name}": "Završeno, ali nisu pronađene izlazne datoteke: {name}",

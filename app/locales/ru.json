@@ -491,7 +491,6 @@
     "Find and replace": "Найти и заменить",
     "Find next": "Найти далее",
     "Finding": "Замечание",
-    "Findings: {findings}; affected cues: {cues}. Errors: {errors}; warnings: {warnings}.": "Замечаний: {findings}; затронуто реплик: {cues}. Ошибок: {errors}; предупреждений: {warnings}.",
     "Finish": "Готово",
     "Finish or cancel the open cue edit first.": "Сначала завершите или отмените редактирование реплики.",
     "Finished, but no output files were found: {name}": "Завершено, но выходные файлы не найдены: {name}",

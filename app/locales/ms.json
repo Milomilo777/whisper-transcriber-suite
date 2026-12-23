@@ -479,7 +479,6 @@
     "Find and replace": "Cari dan ganti",
     "Find next": "Cari seterusnya",
     "Finding": "Penemuan",
-    "Findings: {findings}; affected cues: {cues}. Errors: {errors}; warnings: {warnings}.": "Masalah yang ditemui: {findings}; segmen sari kata terjejas: {cues}. Ralat: {errors}; amaran: {warnings}.",
     "Finish": "Selesai",
     "Finish or cancel the open cue edit first.": "Selesaikan atau batalkan suntingan segmen sari kata dahulu.",
     "Finished, but no output files were found: {name}": "Selesai, tetapi tiada fail output ditemui: {name}",

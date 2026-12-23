@@ -491,7 +491,6 @@
     "Find and replace": "Najít a nahradit",
     "Find next": "Najít další",
     "Finding": "Zjištění",
-    "Findings: {findings}; affected cues: {cues}. Errors: {errors}; warnings: {warnings}.": "Zjištění: {findings}; dotčené titulky: {cues}. Chyby: {errors}; varování: {warnings}.",
     "Finish": "Dokončit",
     "Finish or cancel the open cue edit first.": "Nejprve dokončete nebo zrušte úpravu titulku.",
     "Finished, but no output files were found: {name}": "Dokončeno, ale nebyly nalezeny žádné výstupní soubory: {name}",

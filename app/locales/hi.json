@@ -485,7 +485,6 @@
     "Find and replace": "ढूंढें और बदलें",
     "Find next": "अगला ढूंढें",
     "Finding": "निष्कर्ष",
-    "Findings: {findings}; affected cues: {cues}. Errors: {errors}; warnings: {warnings}.": "निष्कर्ष: {findings}। प्रभावित सबटाइटल: {cues}। त्रुटियाँ: {errors}। चेतावनियाँ: {warnings}।",
     "Finish": "समाप्त करें",
     "Finish or cancel the open cue edit first.": "पहले सबटाइटल का संपादन पूरा करें या रद्द करें।",
     "Finished, but no output files were found: {name}": "पूरा हुआ, पर कोई आउटपुट फ़ाइल नहीं मिली: {name}",

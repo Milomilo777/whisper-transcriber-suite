@@ -479,7 +479,6 @@
     "Find and replace": "検索と置換",
     "Find next": "次を検索",
     "Finding": "検出項目",
-    "Findings: {findings}; affected cues: {cues}. Errors: {errors}; warnings: {warnings}.": "検出項目: {findings} 件、対象字幕: {cues} 件。エラー: {errors} 件、警告: {warnings} 件。",
     "Finish": "完了",
     "Finish or cancel the open cue edit first.": "先に現在の字幕編集を完了するか、キャンセルしてください。",
     "Finished, but no output files were found: {name}": "完了しましたが、出力ファイルが見つかりませんでした: {name}",

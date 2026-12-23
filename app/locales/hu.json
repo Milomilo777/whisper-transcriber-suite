@@ -485,7 +485,6 @@
     "Find and replace": "Keresés és csere",
     "Find next": "Következő keresése",
     "Finding": "Találat",
-    "Findings: {findings}; affected cues: {cues}. Errors: {errors}; warnings: {warnings}.": "Találatok: {findings}; érintett feliratblokkok: {cues}. Hibák: {errors}; figyelmeztetések: {warnings}.",
     "Finish": "Befejezés",
     "Finish or cancel the open cue edit first.": "Előbb fejezze be vagy szakítsa meg az aktuális feliratblokk szerkesztését.",
     "Finished, but no output files were found: {name}": "Befejeződött, de nem található kimeneti fájl: {name}",

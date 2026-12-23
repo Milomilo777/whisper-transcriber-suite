@@ -485,7 +485,6 @@
     "Find and replace": "Εύρεση και αντικατάσταση",
     "Find next": "Εύρεση επόμενου",
     "Finding": "Εύρημα",
-    "Findings: {findings}; affected cues: {cues}. Errors: {errors}; warnings: {warnings}.": "Ευρήματα: {findings}· επηρεαζόμενοι υπότιτλοι: {cues}. Σφάλματα: {errors}· προειδοποιήσεις: {warnings}.",
     "Finish": "Τέλος",
     "Finish or cancel the open cue edit first.": "Πρώτα ολοκληρώστε ή ακυρώστε την επεξεργασία του τρέχοντος υποτίτλου.",
     "Finished, but no output files were found: {name}": "Ολοκληρώθηκε, αλλά δεν βρέθηκαν αρχεία εξόδου: {name}",

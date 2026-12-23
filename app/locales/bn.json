@@ -485,7 +485,6 @@
     "Find and replace": "খুঁজুন ও প্রতিস্থাপন করুন",
     "Find next": "পরেরটি খুঁজুন",
     "Finding": "শনাক্ত করা সমস্যা",
-    "Findings: {findings}; affected cues: {cues}. Errors: {errors}; warnings: {warnings}.": "শনাক্ত করা সমস্যা: {findings}; প্রভাবিত সাবটাইটেল অংশ: {cues}। ত্রুটি: {errors}; সতর্কতা: {warnings}।",
     "Finish": "শেষ করুন",
     "Finish or cancel the open cue edit first.": "আগে চলমান সাবটাইটেল সম্পাদনা শেষ বা বাতিল করুন।",
     "Finished, but no output files were found: {name}": "শেষ হয়েছে, কিন্তু কোনো আউটপুট ফাইল পাওয়া যায়নি: {name}",
