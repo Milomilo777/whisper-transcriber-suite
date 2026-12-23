@@ -169,6 +169,25 @@ def test_never_asks_for_the_keyboard_on_its_own(app) -> None:
     assert app._live_captions.window is window
 
 
+def test_on_a_mac_a_click_gives_the_keyboard_back_to_the_main_window(app, monkeypatch) -> None:
+    """Tk there sends all later clicks to a frameless window that was clicked."""
+    _open(app)
+    captions = app._live_captions
+    monkeypatch.setattr(caption_window.sys, "platform", "darwin")
+    active = [app.root]
+    monkeypatch.setattr(tk.Misc, "focus_displayof", lambda _self: active[0])
+    captions._press(types.SimpleNamespace(x=50, y=30, x_root=50, y_root=30))
+    assert app.forced == []
+    captions._release(None)
+    captions._give_back()
+    pump(app.root)
+    assert len(app.forced) == 1 and app.forced[0] is not captions.canvas
+    active[0] = None  # another program is in front: it stays there
+    captions._give_back()
+    pump(app.root)
+    assert len(app.forced) == 1
+
+
 def test_closing_leaves_the_session_and_the_text(app) -> None:
     app.live_session = session = object()
     _open(app)

@@ -423,7 +423,7 @@ def use_text_font(widget: tk.Text) -> bool:
     before.
     """
     font: tuple[str, int] | str = "TkTextFont"
-    if sys.platform != "darwin":
+    if _on_windows() or sys.platform != "darwin":
         family = _installed_family("ui", installed_families(widget)) if _on_windows() else None
         if family is None:
             return False

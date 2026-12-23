@@ -243,6 +243,11 @@ _ROW_KEYS = (*(f"<<{select}{way}>>" for select in ("", "Select")
              "<Prior>", "<Next>", "<Shift-Prior>", "<Shift-Next>")
 
 
+def _time(event: "tk.Event[Any]") -> int:
+    """The time of *event* for event_generate(): on a Mac it can be more than Tk takes back."""
+    return event.time & 0x7FFFFFFF
+
+
 def _tk_length(text: str) -> int:
     """Tk 8.6 counts an emoji as two characters."""
     return len(text) + (sum(ch > "\uffff" for ch in text) if tk.TkVersion < 9 else 0)
@@ -529,7 +534,7 @@ class ReadingText(tk.Text):
         def pass_on(event: "tk.Event[Any]", name: str) -> None:
             given: dict[str, Any] = {
                 "x": event.x_root - self.winfo_rootx(), "y": event.y_root - self.winfo_rooty(),
-                "rootx": event.x_root, "rooty": event.y_root, "state": event.state, "time": event.time}
+                "rootx": event.x_root, "rooty": event.y_root, "state": event.state, "time": _time(event)}
             if name == "<MouseWheel>":
                 given["delta"] = event.delta
             self.event_generate(name, **given)
@@ -748,7 +753,7 @@ class EditView(ReadingText):
                     (("<Button-2>", "<Button-2>"), ("<Control-Button-1>", "<Button-2>"))
                     if sys.platform == "darwin" else ())):
                 self.bind(name, lambda event, passed=passed: self._ask_box(
-                    passed, x=event.x, y=event.y, rootx=event.x_root, rooty=event.y_root, time=event.time))
+                    passed, x=event.x, y=event.y, rootx=event.x_root, rooty=event.y_root, time=_time(event)))
         # The window comes after the box's own bindings: the key has done its work.
         self.winfo_toplevel().bind("<Key>", lambda _event: self.follow(), add="+")
         self.follow()

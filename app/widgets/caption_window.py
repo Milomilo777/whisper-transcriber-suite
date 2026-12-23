@@ -224,6 +224,8 @@ class CaptionWindow:
         self.canvas.bind("<B1-Motion>", self._move)
         self.canvas.bind("<ButtonRelease-1>", self._release)
         window.bind("<Escape>", lambda _e: self.close())
+        if sys.platform == "darwin":
+            window.bind("<ButtonRelease-1>", lambda _e: self._give_back(), add="+")
         window.bind("<Enter>", lambda _e: self._show_bar())
         window.bind("<Leave>", lambda _e: self._hide_bar_after(_LEAVE_MS))
         window.bind("<FocusIn>", lambda _e: self._show_bar())
@@ -365,7 +367,8 @@ class CaptionWindow:
 
     def _press(self, event: tk.Event[Any]) -> None:
         self._drag = (self._zone(event), event.x_root, event.y_root, self.rect())
-        self.canvas.focus_force()  # the person chose this window: Escape and Tab work now
+        if sys.platform != "darwin":
+            self.canvas.focus_force()  # the person chose this window: Escape and Tab work now
 
     def _move(self, event: tk.Event[Any]) -> None:
         if self._drag is None:
@@ -464,7 +467,20 @@ class CaptionWindow:
         self.canvas.focus_force()
         self._show_bar()
 
+    def _give_back(self) -> None:
+        """Tk on a Mac sends every later click to a frameless window that was clicked, until another
+        has the focus. In front of another program nothing is done: the click that comes back does it."""
+        master = self.window.master
+
+        def give() -> None:
+            if master.focus_displayof() is not None:
+                (master.focus_lastfor() or master).focus_force()
+
+        master.after(1, give)
+
     def close(self) -> None:
+        if sys.platform == "darwin":
+            self._give_back()
         self.window.destroy()
 
     def _destroyed(self, event: tk.Event[Any]) -> None:

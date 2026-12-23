@@ -261,6 +261,13 @@ def test_a_click_on_marked_words_reaches_the_text(root) -> None:
     assert box.selected() is None and not cover.winfo_manager()
 
 
+def test_the_long_time_of_a_mac_event_is_taken_back(root) -> None:
+    assert rt._time(SimpleNamespace(time=5)) == 5  # type: ignore[arg-type]
+    late = rt._time(SimpleNamespace(time=0x1_2345_6789))  # type: ignore[arg-type]
+    box = _box(root, PERSIAN[0])
+    box.event_generate("<Button-1>", x=5, y=5, time=late)
+
+
 def test_a_full_row_keeps_room_at_the_right(root) -> None:
     assert int(str(_box(root, MIXED).tag_cget(rt.RTL_TAG, "rmargin"))) > 0
 
