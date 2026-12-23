@@ -462,8 +462,14 @@ def _attach_download_row(app: App, task: TranscriptionTask) -> None:
         return
     row = next((r for r in _inst_attr(app, "download_queue", None) or ()
                 if getattr(r, "history_id", 0) == row_id), None)
-    if (row is None or row.status != "finished" or not getattr(row, "transcript_error", "")
-            or not _same_file(getattr(row, "saved_path", None) or "", task.file_path)):
+    if row is None or not _same_file(getattr(row, "saved_path", None) or "", task.file_path):
+        return
+    # A cancelled job still holds the row until the worker answers; its successor takes it
+    # over. A subtitle burn stays with the job that was cancelled.
+    ending = row.transcription_task if row.status == "transcribing" else None
+    if ending is not None and ending.cancelled and not getattr(row, "make_subbed_video", False):
+        ending.source_download = None
+    elif row.status != "finished" or not getattr(row, "transcript_error", ""):
         return
     row.transcript_error = ""
     row.status = "transcribing"
