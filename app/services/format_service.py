@@ -112,6 +112,13 @@ _VIDEO_GONE = re.compile(
     r"|\bnot available (?:in|from) your (?:country|location|region)\b",
     re.IGNORECASE,
 )
+# The site says "video unavailable" also while it holds this computer back for an hour.
+_FOR_NOW = re.compile(r"try again later|rate.?limit", re.IGNORECASE)
+_PROGRAM_PREFIX = re.compile(r"^(?:ERROR: )?(?:\[[^\]]+\] )?(?:[\w-]+: )?")
+
+
+def _video_gone(message: str) -> bool:
+    return bool(_VIDEO_GONE.search(message)) and not _FOR_NOW.search(message)
 
 
 # The log-in hint says all of it; the site's own English sentence below it adds nothing.
@@ -123,13 +130,13 @@ def helper_cannot_cure(message: str) -> bool:
     wants a log-in."""
     if mentions_missing_js_runtime(message):
         return False
-    return bool(_PAGE_GONE.search(message) or _VIDEO_GONE.search(message)) or looks_like_login_wall(message)
+    return bool(_PAGE_GONE.search(message)) or _video_gone(message) or looks_like_login_wall(message)
 
 
 def plain_lookup_error(message: str) -> str:
     """What to show for a failed lookup: words for the cases yt-dlp answers with program text
-    (no connection, a page without a video, a video that is gone or blocked), else ``message``
-    as it is."""
+    (no connection, a page without a video, a video that is gone or blocked, with the site's
+    reason), else ``message`` as it is."""
     from app.dialogs.model_download import (
         ERROR_KIND_NETWORK, ERROR_KIND_TLS, classify_model_download_error, model_download_next_step,
     )
@@ -137,8 +144,10 @@ def plain_lookup_error(message: str) -> str:
     kind = classify_model_download_error(message)
     if kind in (ERROR_KIND_NETWORK, ERROR_KIND_TLS):
         return model_download_next_step(kind)
-    if "unsupported url" in message.lower() or _PAGE_GONE.search(message) or _VIDEO_GONE.search(message):
+    if "unsupported url" in message.lower() or _PAGE_GONE.search(message):
         return _("Could not read formats for this URL")
+    if _VIDEO_GONE.search(message):  # with the site's own reason: removed, blocked here, or only for now
+        return _("Could not read formats for this URL") + "\n" + _PROGRAM_PREFIX.sub("", message, count=1)
     return message
 
 

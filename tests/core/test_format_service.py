@@ -223,6 +223,8 @@ def test_a_video_nobody_can_get_is_said_in_words_without_the_helper(raw, shown):
     status = app.format_status_var.get()
     assert status.startswith(shown) and "ERROR" not in status and "youtube" not in status
     assert app.format_lookup_error == status  # type: ignore[attr-defined]
+    if "logged in" not in shown and "404" not in raw:
+        assert raw in status  # the reason: removed, blocked in this country, ...
     assert prompts == [""]  # "" is no YouTube link: the button goes
 
 
@@ -230,11 +232,14 @@ def test_a_video_nobody_can_get_is_said_in_words_without_the_helper(raw, shown):
     "Requested format is not available. Use --list-formats for a list of available formats",
     "n challenge solving failed: Some formats may be missing. This video is not available",
     "No supported JavaScript runtime could be found",
+    "Video unavailable. This content isn\u2019t available, try again later. The current session has been "
+    "rate-limited by YouTube for up to an hour.",
 ])
 def test_the_helper_stays_where_it_may_help(raw):
     app = _FakeApp()
     app.yt_dlp_path = lambda: ""  # type: ignore[attr-defined]
     prompts: list[str] = []
+    app.log = lambda _line: None  # type: ignore[attr-defined]
     app.update_js_runtime_prompt = prompts.append  # type: ignore[attr-defined]
     FormatService(app)._handle_event("error", "http://x", _YT + raw)  # type: ignore[arg-type]
     assert prompts == [] and raw in app.format_status_var.get()
