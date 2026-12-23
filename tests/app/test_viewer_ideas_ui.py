@@ -37,8 +37,11 @@ def test_viewer_edit_split_read_and_compare_on_desktop(tmp_path, monkeypatch):
         try:
             exit_answers = []
 
-            def edit_draft():
+            def edit_draft(tries=100):
                 dialog = next(child for child in viewer.winfo_children() if isinstance(child, tv.EditCueDialog))
+                if dialog.grab_current() is None and tries:  # not on the screen yet: closing it now breaks its start
+                    viewer.after(30, edit_draft, tries - 1)
+                    return
                 dialog.text.insert("end", "!")
                 assert dialog._draft_history(dialog.text.edit_undo) == "break"
                 assert dialog.text.get("1.0", "end-1c") == "Hello world"
@@ -62,8 +65,11 @@ def test_viewer_edit_split_read_and_compare_on_desktop(tmp_path, monkeypatch):
             viewer._undo_edit()
             assert viewer.segments[0]["start"] == 0
 
-            def set_split():
+            def set_split(tries=100):
                 dialog = next(child for child in viewer.winfo_children() if isinstance(child, tv.SplitCueDialog))
+                if dialog.grab_current() is None and tries:  # not on the screen yet: closing it now breaks its start
+                    viewer.after(30, set_split, tries - 1)
+                    return
                 dialog.fields[0].mark_set("insert", "1.5")
                 dialog.ok()
 
