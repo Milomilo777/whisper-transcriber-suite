@@ -9168,7 +9168,8 @@ class App(tk.Tk):
 
         # A stopped observer can still have queued paths, stability timers
         # and model-ready callbacks. Give each session its own queue and set.
-        paths = self._watched_path_queue = Queue(maxsize=2000)
+        # Unbounded: a folder that comes back reports all its new files at once.
+        paths = self._watched_path_queue = Queue()
         self._watched_pending = set()
         self._watched_after_ids = {}
         if not bool(self.app_config.get("watched_folder_enabled", False)):
