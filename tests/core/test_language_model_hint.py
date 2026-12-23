@@ -109,13 +109,14 @@ def test_use_it_switches_after_a_yes(App, monkeypatch):
     a = _bare_app(App, "Persian")
     a._refresh_language_model_hint()
     a._on_language_model_button()
-    assert "this app has not measured them" in asked[0] and "no word-level timestamps" in asked[0]
+    assert "measured outside this app" in asked[0] and "no word-level timestamps" in asked[0]
     assert "huggingface.co/mehdi-hf/nemotron-asr-streaming-farsi" in asked[0]
     assert a.app_config["transcribe_backend"] == "nvidia_asr"
     assert a.app_config["nvidia_asr_model_id"] == "mehdi-hf/nemotron-asr-streaming-farsi"
     assert saved and a.transcription_service.stops == 1
     assert a.refreshed == ["engine", "model"]
-    assert a.language_model_row.shown is False  # the model is now in use: nothing more to offer
+    assert a.language_model_row.shown is True  # the model is in use: the line is the way back
+    assert a.language_model_button.text == "Back to Whisper"
 
 
 def test_no_switch_on_no(App, monkeypatch):
@@ -144,7 +145,7 @@ def test_switch_back_when_the_language_changes(App, monkeypatch):
     a._refresh_language_model_hint()
     assert a.language_model_row.shown is True
     assert "writes Persian only" in a.language_model_hint_var.get()
-    assert a.language_model_button.text == "Switch back"
+    assert a.language_model_button.text == "Back to Whisper"
     a._on_language_model_button()
     assert a.app_config["transcribe_backend"] == "faster_whisper"
     assert lm.active(a.app_config) is None
@@ -184,22 +185,21 @@ def test_click_uses_the_config_as_it_is_now(App, monkeypatch):
     import app.app as app_mod
 
     monkeypatch.setattr(app_mod.messagebox, "askyesno", lambda *a, **k: pytest.fail("nothing left to ask"))
+    monkeypatch.setattr(app_mod, "save_config", lambda cfg: pytest.fail("a stale click changed the setup"))
     a = _bare_app(App, "Persian")
     a._refresh_language_model_hint()
     lm.apply_language_model(a.app_config, lm.LANGUAGE_MODELS["fa"])
     a._on_language_model_button()
-    assert a.language_model_row.shown is False
+    assert lm.active(a.app_config) is lm.LANGUAGE_MODELS["fa"]
+    assert a.language_model_button.text == "Back to Whisper"
 
 
-@pytest.mark.parametrize("language,code", [("Danish", "da"), ("Slovak", "sk"),
-                                            ("Lithuanian", "lt"), ("Thai", "th")])
-def test_candidate_needs_yes_and_offers_immediate_switch_back(App, monkeypatch, language, code):
+@pytest.mark.parametrize("language,code", [("Russian", "ru"), ("Danish", "da"), ("Telugu", "te"), ("Norwegian", "no")])
+def test_offer_needs_yes_names_its_evidence_and_gives_one_click_back(App, monkeypatch, language, code):
     import app.app as app_mod
     from core import model_manager as mm
 
-    row = next(r for r in lm.CANDIDATES if r.language == code)
-    monkeypatch.setattr(lm, "APPROVED_LANGUAGE_MODEL_SLUGS", frozenset({row.model}))
-    monkeypatch.setitem(mm.MODEL_REGISTRY, row.model, lm.candidate_entry(row))
+    row = lm.LANGUAGE_MODELS[code]
     monkeypatch.setattr(mm, "ensure_model", lambda *a, **k: pytest.fail("offer started a download"))
     questions = []
     answers = iter((False, True))
@@ -212,47 +212,118 @@ def test_candidate_needs_yes_and_offers_immediate_switch_back(App, monkeypatch, 
     saved = []
     monkeypatch.setattr(app_mod, "save_config", lambda cfg: saved.append(dict(cfg)))
     a = _bare_app(App, language, whisper_model="medium")
-    a.language_model_alternative = (_Row(), _Var(), _Button())
     a._refresh_language_model_hint()
-    slot = int(code == "th")
-    if slot:
-        assert "Thonburian" in a.language_model_hint_var.get()
-        frame, hint, button = a.language_model_alternative
-    else:
-        frame, hint, button = a.language_model_row, a.language_model_hint_var, a.language_model_button
-        assert not a.language_model_alternative[0].shown
-    assert frame.shown and row.name in hint.get() and button.text == "Use it"
-    a._on_language_model_button(slot)
+    assert a.language_model_row.shown and a.language_model_button.text == "Use it"
+    assert a.language_model_hint_var.get() == (
+        f"A better model for {language} is available: {row.name} (about {row.size_gb:.1f} GB).")
+    a._on_language_model_button()
     assert not saved and not a.transcription_service.stops and a.app_config["whisper_model"] == "medium"
-    for expected in (row.name, row.hf_repo, row.licence, row.source, "outside this app", *row.notices):
+    for expected in (row.name, row.hf_repo, row.licence, row.source, row.claim, "outside this app", "Back to Whisper"):
         assert expected in questions[0]
-    assert "publisher's own" not in questions[0]
-    a._on_language_model_button(slot)
+    a._on_language_model_button()
     assert saved[-1]["whisper_model"] == row.model
-    assert frame.shown and button.text == "Switch back"
-    a._on_language_model_button(slot)
+    assert a.language_model_row.shown and a.language_model_button.text == "Back to Whisper"
+    a._on_language_model_button()
     assert saved[-1]["whisper_model"] == "medium" and len(questions) == 2
     assert a.transcription_service.stops == 2
     a.transcribe_lang_var.set("Auto")
     a._refresh_language_model_hint()
-    assert not frame.shown
+    assert not a.language_model_row.shown
+
+
+def test_the_way_back_names_the_engine_it_returns_to(App, monkeypatch):
+    import app.app as app_mod
+
+    questions = []
+    monkeypatch.setattr(app_mod.messagebox, "askyesno", lambda title, text, **k: questions.append(text) or True)
+    monkeypatch.setattr(app_mod, "save_config", lambda cfg: None)
+    a = _bare_app(App, "Russian", transcribe_backend="nvidia_asr", nvidia_asr_model_id="nvidia/parakeet-tdt-0.6b-v3")
+    a._refresh_language_model_hint()
+    a._on_language_model_button()
+    assert a.language_model_button.text == "Switch back" and "pick Switch back" in questions[0]
+    a._on_language_model_button()
+    assert a.app_config["transcribe_backend"] == "nvidia_asr"
+
+
+def _finished(language="ru", probability=0.97, **extra):
+    return types.SimpleNamespace(detected_language=language, language_probability=probability, **extra)
+
+
+def test_a_finished_file_offers_the_model_of_its_language(App):
+    a = _bare_app(App, "Auto")
+    a._refresh_language_model_hint()
+    assert not a.language_model_row.shown
+    for unsure in (_finished(probability=0.3), _finished(""), _finished(probability=None), _finished(no_speech=True),
+                   _finished(languages=("ru", "en")), _finished("en"), _finished("fr")):
+        a.note_finished_language(unsure)
+        assert not a.language_model_row.shown
+    a.note_finished_language(_finished())
+    assert a.language_model_row.shown and "Russian" in a.language_model_hint_var.get()
+    # A picked language decides over the last file; Auto shows the offer again.
+    a.transcribe_lang_var.set("English")
+    a._refresh_language_model_hint()
+    assert not a.language_model_row.shown
+    a.transcribe_lang_var.set("Auto")
+    a._refresh_language_model_hint()
+    assert a.language_model_row.shown
+    a.note_finished_language(_finished("en"))
+    assert not a.language_model_row.shown
+
+
+def test_the_offer_after_a_finished_file_can_be_used(App, monkeypatch):
+    import app.app as app_mod
+
+    monkeypatch.setattr(app_mod.messagebox, "askyesno", lambda *a, **k: True)
+    monkeypatch.setattr(app_mod, "save_config", lambda cfg: None)
+    a = _bare_app(App, "Auto")
+    a.note_finished_language(_finished())
+    a._on_language_model_button()
+    assert lm.active(a.app_config) is lm.LANGUAGE_MODELS["ru"]
+    a._on_language_model_button()
+    assert lm.active(a.app_config) is None and a.app_config["whisper_model"] == "large-v3"
+
+
+def test_dismiss_is_remembered_and_never_hides_the_way_back(App, monkeypatch):
+    import app.app as app_mod
+
+    saved = []
+    monkeypatch.setattr(app_mod, "save_config", lambda cfg: saved.append(dict(cfg)))
+    a = _bare_app(App, "Russian")
+    a.language_model_dismiss_buttons = [_Row()]
+    a._refresh_language_model_hint()
+    assert a.language_model_dismiss_buttons[0].shown
+    a._dismiss_language_model()
+    assert saved[-1][lm.DISMISSED_KEY] == ["podlodka-large-v3-turbo-ru"] and not a.language_model_row.shown
+    a.note_finished_language(_finished())
+    assert not a.language_model_row.shown
+    a.transcribe_lang_var.set("Finnish")  # another language still has its offer
+    a._refresh_language_model_hint()
+    assert a.language_model_row.shown
+    lm.apply_language_model(a.app_config, lm.LANGUAGE_MODELS["fi"])
+    a._refresh_language_model_hint()
+    assert a.language_model_row.shown and not a.language_model_dismiss_buttons[0].shown
+    a._dismiss_language_model()  # nothing to dismiss
+    assert len(saved) == 1
 
 
 def test_stale_second_button_cannot_switch_or_revert_a_different_choice(App, monkeypatch):
     import app.app as app_mod
+    from core.language_model_feed import parse_row
+    from tests.core.test_language_model_feed import raw_row
 
-    row = next(r for r in lm.CANDIDATES if r.language == "th")
-    monkeypatch.setattr(lm, "APPROVED_LANGUAGE_MODEL_SLUGS", frozenset({row.model}))
+    row = parse_row(raw_row(language="th"))
+    lm.set_online((row,), frozenset())
     monkeypatch.setattr(app_mod.messagebox, "askyesno", lambda *a, **k: pytest.fail("stale question"))
     monkeypatch.setattr(app_mod, "save_config", lambda cfg: pytest.fail("stale switch"))
     a = _bare_app(App, "Thai")
     a.language_model_alternative = (_Row(), _Var(), _Button())
     a._refresh_language_model_hint()
+    assert a.language_model_alternative[2].text == "Use it"
     a.app_config["whisper_model"] = row.model
     a._on_language_model_button(1)
     assert a.app_config["whisper_model"] == row.model
-    assert a.language_model_alternative[2].text == "Switch back"
-    a.transcribe_lang_var.set("Japanese")
+    assert a.language_model_alternative[2].text == "Back to Whisper"
+    a.transcribe_lang_var.set("English")
     a._on_language_model_button(1)
     assert not a.language_model_alternative[0].shown
 
@@ -260,11 +331,8 @@ def test_stale_second_button_cannot_switch_or_revert_a_different_choice(App, mon
 @pytest.mark.parametrize("leaving", [False, True])
 def test_unsaved_language_switch_keeps_the_setup_and_worker(App, monkeypatch, leaving):
     import app.app as app_mod
-    from core import model_manager as mm
 
-    row = next(r for r in lm.CANDIDATES if r.language == "da")
-    monkeypatch.setattr(lm, "APPROVED_LANGUAGE_MODEL_SLUGS", frozenset({row.model}))
-    monkeypatch.setitem(mm.MODEL_REGISTRY, row.model, lm.candidate_entry(row))
+    row = lm.LANGUAGE_MODELS["da"]
     a = _bare_app(App, "Danish", whisper_model="medium")
     if leaving:
         lm.apply_language_model(a.app_config, row)

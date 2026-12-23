@@ -22,8 +22,7 @@ from tests.timing import HANG_TIMEOUT, ObservedLock
 
 def test_ai_install_click_returns_while_isolated_engine_probe_runs(monkeypatch):
     from app.app import App
-    from app.dialogs.advanced import AdvancedDialog
-    from core import _threads, llm
+    from core import _threads, llama_runtime, llm
     from core.backends import availability
 
     probing = threading.Event()
@@ -47,15 +46,11 @@ def test_ai_install_click_returns_while_isolated_engine_probe_runs(monkeypatch):
         verdict.append(returned.wait(HANG_TIMEOUT))
         release_probe.set()
 
-    def runtime():
-        with gc_disabled_import():
-            return False
-
     monkeypatch.setattr(availability, "isolated_engine_status", deep, raising=False)
     monkeypatch.setattr(availability, "engine_status", deep)
     monkeypatch.setattr(_threads, "safe_thread", lambda target, **kwargs: workers.append(target))
-    monkeypatch.setattr(llm, "runtime_available", runtime)
-    monkeypatch.setattr(llm, "runtime_availability_reason", lambda: "runtime missing")
+    monkeypatch.setattr(llama_runtime, "unsupported_reason", lambda *_a: "no build")
+    monkeypatch.setattr(llm, "_total_ram_mb", lambda: 16_000)
     logs = []
     app = SimpleNamespace(app_config={}, post_to_main=lambda callback: callback_posted.set(),
                           log=logs.append, log_threadsafe=logs.append)
@@ -67,7 +62,10 @@ def test_ai_install_click_returns_while_isolated_engine_probe_runs(monkeypatch):
         importer.start()
         parent_guard_available = unrelated_guard_entered.wait(HANG_TIMEOUT)
         watcher.start()
-        AdvancedDialog._install_ai_model(SimpleNamespace(app=app))
+        try:
+            llm.local_ai_plan()  # what the install window asks when it opens
+        except llm.LocalAIUnsupported:
+            pass
         returned.set()
     finally:
         release_probe.set()
@@ -77,9 +75,7 @@ def test_ai_install_click_returns_while_isolated_engine_probe_runs(monkeypatch):
         assert callback_posted.wait(HANG_TIMEOUT)
     assert verdict == [True], "Tk click handler waited for the background probe"
     assert parent_guard_available, "the engine probe held the Tk process's import guard"
-    assert len(workers) == 1 and not logs
-    workers[0]()
-    assert logs == ["runtime missing"]
+    assert not workers and not logs
 
 
 def test_gc_disabled_import_restores_prior_state():

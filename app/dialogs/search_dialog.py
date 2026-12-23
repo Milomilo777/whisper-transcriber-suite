@@ -30,6 +30,9 @@ from app.theme.bidi_display import ltr_base
 
 logger = logging.getLogger(__name__)
 
+# A match further into its line than this is shown from shortly before it.
+_MATCH_LEAD = 40
+
 
 def _fmt_hms(seconds: float) -> str:
     try:
@@ -40,6 +43,17 @@ def _fmt_hms(seconds: float) -> str:
     h, rem = divmod(s, 3600)
     m, sec = divmod(rem, 60)
     return f"{h:02d}:{m:02d}:{sec:02d}"
+
+
+def text_from_match(text: str, query: str) -> str:
+    """``text`` starting shortly before the first searched word, so that a long line shows
+    the match in its column; unchanged when the word is near the start (or not found)."""
+    lowered = text.lower()
+    found = [at for word in query.lower().split() if (at := lowered.find(word.strip('"*'))) >= 0]
+    if not found or min(found) <= _MATCH_LEAD:
+        return text
+    start = text.rfind(" ", 0, min(found) - _MATCH_LEAD // 2) + 1
+    return f"… {text[start:]}" if start else text
 
 
 class SearchDialog(tk.Toplevel):
@@ -69,6 +83,7 @@ class SearchDialog(tk.Toplevel):
         self._search_seq = 0
 
         self._build_widgets()
+        self._entry.focus_set()
         self.bind("<Escape>", lambda _e: self._on_close())
         self.protocol("WM_DELETE_WINDOW", self._on_close)
         self._reindex()
@@ -84,12 +99,12 @@ class SearchDialog(tk.Toplevel):
         topbar.pack(fill="x", pady=(0, 6))
         ttk.Label(topbar, text=_("Search:")).pack(side="left")
         self.query_var = tk.StringVar()
-        entry = ttk.Entry(topbar, textvariable=self.query_var, width=40)
+        entry = self._entry = ttk.Entry(topbar, textvariable=self.query_var, width=40)
         entry.pack(side="left", padx=(4, 4))
         entry.bind("<Return>", lambda _e: self._run_search())
         ttk.Button(topbar, text=pgettext("button", "Search"), command=self._run_search).pack(side="left")
         self._reindex_btn = ttk.Button(
-            topbar, text=_("Reindex now"), command=self._reindex
+            topbar, text=_("Refresh"), command=self._reindex
         )
         self._reindex_btn.pack(side="left", padx=(12, 0))
         self.status_var = tk.StringVar(value=_("Indexing…"))
@@ -114,18 +129,18 @@ class SearchDialog(tk.Toplevel):
         tree_frame.rowconfigure(0, weight=1)
         tree_frame.columnconfigure(0, weight=1)
         self.tree.bind("<Double-Button-1>", lambda _e: self._open_selected())
+        self.tree.bind("<Return>", lambda _e: self._open_selected())
+        self.tree.bind("<<TreeviewSelect>>", lambda _e: self._sync_open_button())
 
         btns = ttk.Frame(outer)
         btns.pack(fill="x")
-        ttk.Button(btns, text=_("Open at result"), command=self._open_selected).pack(
-            side="left"
+        self._open_btn = ttk.Button(
+            btns, text=_("Open at result"), command=self._open_selected, state="disabled",
         )
-        ttk.Label(
-            btns,
-            text=_("Double-click a row, or select it and click Open, to jump "
-                   "straight to that moment in the transcript viewer."),
-            foreground=tokens.themed(tokens.TEXT_MUTED),
-        ).pack(side="left", padx=(10, 0))
+        self._open_btn.pack(side="left")
+
+    def _sync_open_button(self) -> None:
+        self._open_btn.state(["!disabled"] if self.tree.selection() else ["disabled"])
 
     # -- thread-safe UI updates -------------------------------------------
 
@@ -196,10 +211,8 @@ class SearchDialog(tk.Toplevel):
 
         def _worker() -> Callable[[], None]:
             from core import search as _search
-            count = _search.reindex_all_history()
-            message = ngettext("Indexed — {n} segment(s) up to date",
-                               "Indexed — {n} segment(s) up to date", count)
-            return lambda: self._finish_reindex(message)
+            _search.reindex_all_history()
+            return lambda: self._finish_reindex("")
 
         def failed(error: Exception) -> None:
             logger.warning("Transcript reindex failed: %s", error)
@@ -220,7 +233,7 @@ class SearchDialog(tk.Toplevel):
             self._hits = []
             return
         # Re-run whatever query is already typed so a reindex (the
-        # "Reindex now" button, a fresh transcription that just finished,
+        # "Refresh" button, a fresh transcription that just finished,
         # or — since this dialog's own reindex is asynchronous — a query
         # the user typed and submitted WHILE the very first,
         # dialog-opening reindex was still in flight) is reflected
@@ -261,14 +274,15 @@ class SearchDialog(tk.Toplevel):
             self.status_var.set(_("Search failed: {error}", error=error))
             return
         self._hits = hits
+        query = self.query_var.get()
         for i, hit in enumerate(hits):
             name = os.path.basename(hit.json_path)
             self.tree.insert(
                 "", "end", iid=str(i),
-                values=(ltr_base(name), _fmt_hms(hit.start_seconds), hit.text),
+                values=(ltr_base(name), _fmt_hms(hit.start_seconds), text_from_match(hit.text, query)),
                 tags=script_fonts.tree_row_tags(self.tree, name, hit.text),
             )
-        self.status_var.set(ngettext("{n} result(s)", "{n} result(s)", len(hits)))
+        self.status_var.set(ngettext("{n} result", "{n} results", len(hits)))
 
     # -- opening a result ---------------------------------------------------
 

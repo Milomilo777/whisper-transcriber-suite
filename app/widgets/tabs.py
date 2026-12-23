@@ -20,13 +20,13 @@ from app.domain.languages import SUBTITLE_LANGUAGES, caption_language_name, subt
 from app.domain.log_line import about_file
 from app import rtl_layout
 from app.dpi import px
-from app.i18n import N_, _, display, pgettext, translate
+from app.i18n import N_, _, display, ngettext, pgettext, translate, with_mark
 from app.theme import fonts, tokens
 from app.widgets import WidgetResult
 from app.widgets.accuracy_choice import AccuracyChoice
 from app.widgets.disclosure import Disclosure
 from app.widgets.tooltip import bind_tooltip, help_icon, section_labelframe
-from app.widgets.wrap_row import WrapRow
+from app.widgets.wrap_row import WrapRow, wrap_to_width
 from core import distribution
 from core.config import effective_word_timestamps
 
@@ -396,13 +396,19 @@ def _status_text(status: str) -> str:
 
 def status_label(status: str) -> str:
     """Friendly status text for the Treeview's status column."""
-    return STATUS_ICON.get(status, "") + _status_text(status)
+    icon = STATUS_ICON.get(status)
+    return with_mark(icon.strip(), _status_text(status)) if icon else _status_text(status)
+
+
+def missing_parts_text(count: int) -> str:
+    """What the site did not deliver of a downloaded stream."""
+    return ngettext("{n} part missing", "{n} parts missing", count)
 
 
 def download_status_label(status: str) -> str:
     """Name the active download stage in the Download tab."""
     if status == "running":
-        return STATUS_ICON[status] + _("Downloading…")
+        return with_mark(STATUS_ICON[status].strip(), _("Downloading…"))
     return status_label(status)
 
 
@@ -411,10 +417,11 @@ def task_status_label(task: object) -> str:
     speech says so instead of a plain "✓ finished" (round-2 screenshot critics, 2026-10-21)."""
     status = str(getattr(task, "status", "") or "")
     if status == "finished" and getattr(task, "no_speech", False):
-        return "⚠ " + pgettext("task status", "no speech found")
+        return with_mark("⚠", pgettext("task status", "no speech found"))
     if status == "finished" and (getattr(task, "speaker_labels_failed", False)
-                                 or getattr(task, "speaker_labels_missing", False)):
-        return "⚠ " + _status_text(status)
+                                 or getattr(task, "speaker_labels_missing", False)
+                                 or getattr(task, "missing_parts", 0)):
+        return with_mark("⚠", _status_text(status))
     return status_label(status)
 
 
@@ -459,10 +466,14 @@ def queue_failure_line(selected: list[Any]) -> str:
     """
     if len(selected) == 1 and getattr(selected[0], "status", "") == "finished":
         task = selected[0]
+        notes = []
+        if missing := getattr(task, "missing_parts", 0):
+            notes.append(with_mark("⚠", missing_parts_text(missing)))
         if not getattr(task, "no_speech", False) and (
             getattr(task, "speaker_labels_failed", False) or getattr(task, "speaker_labels_missing", False)
         ):
-            return _("Speaker detection failed — the transcript was saved without speaker labels.")
+            notes.append(_("Speaker detection failed — the transcript was saved without speaker labels."))
+        return "\n".join(notes)
     if len(selected) != 1 or getattr(selected[0], "status", "") != "error":
         return ""
     reason = str(getattr(selected[0], "error_reason", "") or "")
@@ -496,11 +507,13 @@ def queue_status_cell(task: object) -> str:
             return status_label("transcribing")
         eta = getattr(task, "live_eta_s", None)
         left = time_left_text(eta) if isinstance(eta, (int, float)) and math.isfinite(eta) and eta > 0 else ""
-        return display(f"{STATUS_ICON['running']}{percent}%" + ((" · " + left) if left else ""))
-    label = task_status_label(task)
+        return with_mark(STATUS_ICON["running"].strip(), display(f"{percent}%" + (" · " + left if left else "")))
+    if status == "finished" and (missing := getattr(task, "missing_parts", 0)) and not getattr(
+            task, "no_speech", False):
+        return with_mark("⚠", missing_parts_text(missing))
     if status in ("paused", "cancelled") and percent:
-        return display(label + f" · {percent}%")
-    return label
+        return with_mark(STATUS_ICON[status].strip(), display(_status_text(status) + f" · {percent}%"))
+    return task_status_label(task)
 
 
 def queue_detail_line(selected: list[Any]) -> str:
@@ -1237,8 +1250,8 @@ def build_transcribe_tab(app: "App", parent: ttk.Frame) -> None:
             browse_row,
             _("Pick an audio or video file to transcribe locally (mp3, wav, mp4, "
               "mkv, and most other common formats). The file is processed on "
-              "this machine and never leaves it unless you pick a cloud Engine "
-              "below."),
+              "this machine and never leaves it unless you pick a cloud engine "
+              "in Advanced settings."),
         ).pack(side="left", padx=(6, 0))
     # The sample comes second: picking your own file is the main action (it sat above
     # Browse: screenshot review, 2026-10-21). Shown and hidden with the empty state.
@@ -1460,6 +1473,7 @@ def build_transcribe_tab(app: "App", parent: ttk.Frame) -> None:
     from core import hardware as _hw
 
     app._accuracy_ram_gb = _hw.system_ram_gb()
+    app._accuracy_cores = _hw.physical_cpu_cores()
     app._accuracy_choice = None
     accuracy_frame = ttk.Frame(quick_opts)
     accuracy_frame.pack(fill="x", pady=(tokens.SPACE_SM, 0))
@@ -1526,8 +1540,8 @@ def build_transcribe_tab(app: "App", parent: ttk.Frame) -> None:
     )
     app._refresh_accuracy_row()
 
-    # Each choice keeps its own button, including when that button becomes Switch back.
-    from core import language_models as lm
+    # Each choice keeps its own button, including when that button becomes Back to Whisper.
+    app.language_model_dismiss_buttons = []
 
     def model_offer(slot: int) -> tuple[ttk.Frame, tk.StringVar, ttk.Button]:
         row = ttk.Frame(quick_opts)
@@ -1538,12 +1552,13 @@ def build_transcribe_tab(app: "App", parent: ttk.Frame) -> None:
         ).pack(side="left", padx=(0, 8))
         button = ttk.Button(row, text=_("Use it"), command=lambda: app._on_language_model_button(slot))
         button.pack(side="left")
+        app.language_model_dismiss_buttons.append(  # shown with an offer only
+            ttk.Button(row, text=_("Dismiss"), command=lambda: app._dismiss_language_model(slot)))
         return row, hint, button
 
     app.language_model_anchor = accuracy_frame
     app.language_model_row, app.language_model_hint_var, app.language_model_button = model_offer(0)
-    languages = [model.language for model in lm.desktop_models()]
-    app.language_model_alternative = model_offer(1) if len(languages) > len(set(languages)) else None
+    app.language_model_alternative = model_offer(1)  # a second choice, or the way back beside an offer
     app._refresh_language_model_hint()  # a language model may already be active from an earlier session
 
     more.pack(fill="x", pady=(8, 0))
@@ -1746,7 +1761,8 @@ def build_transcribe_tab(app: "App", parent: ttk.Frame) -> None:
     app.transcribe_cancel_btn.pack(side="right", padx=(8, 0))
     job_label = ttk.Label(job_row, textvariable=app.transcribe_job_var, anchor="w", justify="left", width=1)
     job_label.pack(side="left", fill="x", expand=True)
-    job_label.bind("<Configure>", lambda e: _set_style(job_label, wraplength=e.width), add="+")
+    job_label.bind("<Configure>", lambda e: _set_style(
+        job_label, wraplength=rtl_layout.wrap_width(e.width)), add="+")
     job_bar = ttk.Progressbar(job_panel, maximum=100)
     app.transcribe_job_bar = job_bar
     job_bar.pack(fill="x", pady=(tokens.SPACE_SM, 0))
@@ -2186,6 +2202,15 @@ def _download_actions(app: "App", top: ttk.Frame, url_entry: ttk.Entry) -> None:
     download.grid(row=0, column=2, ipady=5, padx=(0, 6))
     transcribe.grid(row=0, column=3, ipady=5)
 
+    def _show_result_line(directory: str, transcript: bool) -> None:
+        # The Folder box above already names the folder: say more only when a transcript is
+        # written (its types), and its folder only when that is a different one.
+        for widget, wanted in ((formats, transcript), (folder, destination.get() != directory)):
+            if wanted:
+                widget.grid()
+            else:
+                widget.grid_remove()
+
     def _refresh(*_args: object) -> None:
         nonlocal preview
         preview += 1
@@ -2216,6 +2241,7 @@ def _download_actions(app: "App", top: ttk.Frame, url_entry: ttk.Entry) -> None:
                     def _show_preview() -> None:
                         if revision == preview and actions.winfo_exists():
                             destination.set(" · ".join(paths))
+                            _show_result_line(directory, True)
 
                     app.post_to_main(_show_preview)
 
@@ -2225,6 +2251,7 @@ def _download_actions(app: "App", top: ttk.Frame, url_entry: ttk.Entry) -> None:
 
                 app.after(180, _start_preview)
         formats.configure(text=text, wraplength=px(240))
+        _show_result_line(directory, speech or burn)
 
     _refresh()
     app.download_url_var.trace_add("write", _clear_warning)
@@ -2240,13 +2267,10 @@ def build_download_tab(app: "App", parent: ttk.Frame) -> None:
     top = ttk.Frame(parent, padding=10)
     top.pack(fill="x")
 
-    # Five rows and a "More options" disclosure (2026-10-22): the form had twelve grid rows,
-    # with the browser cookies and the time range (both rarely used) between the link and the
-    # Download button. Row 0 the link, row 1 the folder with the mode, row 2 the three quality
-    # choices on one line, row 3 the after-download toggles with the subtitles, row 4 the
-    # disclosure (cookies, time range); then the video-site toggle, the "Use the subtitles"
-    # offer and the Download button, as before. Every widget keeps its App attribute and its
-    # variable; only its parent and position changed.
+    # What every download needs, then "More options": row 0 the link, row 1 the folder with
+    # the mode, row 2 the disclosure (quality, subtitled video, subtitles, cookies, speed
+    # limit, time range), row 5 the video-site toggle, row 6 the "Use the subtitles" offer,
+    # row 7 the two buttons. Every widget keeps its App attribute and its variable.
 
     # Top-aligned with its box: the lines under the box (Found, subtitles) made the cell taller and
     # a centred label sat below the box (round-3 screenshot critique, 2026-10-21).
@@ -2317,12 +2341,24 @@ def build_download_tab(app: "App", parent: ttk.Frame) -> None:
           "need the sound or plan to transcribe it."),
     ).pack(side="left", padx=(6, 0))
 
+    # "More options": closed on a new install, remembered across restarts
+    # (download_more_options_open). Quality, subtitles, cookies, speed limit, time range.
+    more = Disclosure(
+        top, _("More options"), config=lambda: app.app_config,
+        key="download_more_options_open", on_toggle=app._save_download_prefs,
+    )
+    more.grid(row=2, column=0, columnspan=4, sticky="ew", pady=(12, 0))
+    app.download_more_options = more
+
     # Quality: the audio format, the video format and the output container on one line,
     # each a cell of a WrapRow that flows onto a second line when the window, the scaling or
     # the language leaves no room (app.widgets.wrap_row).
-    ttk.Label(top, text=pgettext("download form", "Quality")).grid(row=2, column=0, sticky="nw", pady=(12, 0))
-    quality = WrapRow(top)
-    quality.grid(row=2, column=1, columnspan=3, sticky="ew", padx=(6, 0), pady=(8, 0))
+    quality_line = ttk.Frame(more.body)
+    quality_line.pack(fill="x")
+    ttk.Label(quality_line, text=pgettext("download form", "Quality")).pack(
+        side="left", anchor="n", pady=(px(6), 0))
+    quality = WrapRow(quality_line)
+    quality.pack(side="left", fill="x", expand=True, padx=(12, 0))
     app.download_quality_row = quality
 
     audio_cell = ttk.Frame(quality)
@@ -2373,8 +2409,8 @@ def build_download_tab(app: "App", parent: ttk.Frame) -> None:
 
     # After the download: make a subtitled video, fetch the subtitles. One
     # WrapRow, so a long language flows onto a second line instead of leaving the window.
-    after_row = WrapRow(top)
-    after_row.grid(row=3, column=1, columnspan=3, sticky="ew", padx=(6, 0), pady=(10, 0))
+    after_row = WrapRow(more.body)
+    after_row.pack(fill="x", pady=(10, 0))
     app.download_after_row = after_row
     app.auto_transcribe_var = tk.BooleanVar(
         value=bool(app.app_config.get("auto_transcribe_after_download", False))
@@ -2441,20 +2477,11 @@ def build_download_tab(app: "App", parent: ttk.Frame) -> None:
     )
     after_row.add(sub_frame)
 
-    # "More options": closed on a new install, remembered across restarts
-    # (download_more_options_open). The browser cookies and the time range.
-    more = Disclosure(
-        top, _("More options"), config=lambda: app.app_config,
-        key="download_more_options_open", on_toggle=app._save_download_prefs,
-    )
-    more.grid(row=4, column=0, columnspan=4, sticky="ew", pady=(12, 0))
-    app.download_more_options = more
-
     # Browser cookies: login-walled sites (Instagram, Facebook, TikTok stories, age-gated
     # YouTube) need them, and the option used to exist only in Advanced settings. Same
     # config key, so the two controls stay in sync (App.sync_cookies_browser_from_config).
     cookies_row = ttk.Frame(more.body)
-    cookies_row.pack(fill="x")
+    cookies_row.pack(fill="x", pady=(10, 0))
     ttk.Label(cookies_row, text=_("Log-in cookies")).pack(side="left")
     current_cookies = str(app.app_config.get("cookies_from_browser") or "")
     app.download_cookies_var = tk.StringVar(value=cookie_browser_label(current_cookies))
@@ -2469,11 +2496,6 @@ def build_download_tab(app: "App", parent: ttk.Frame) -> None:
     app.download_cookies_combo.bind(
         "<<ComboboxSelected>>", lambda _e: app._on_download_cookies_selected()
     )
-    ttk.Label(
-        cookies_row,
-        text=_("use my browser's log-in — for Instagram, Facebook, TikTok stories, age-gated videos"),
-        foreground=tokens.themed(tokens.TEXT_MUTED),
-    ).pack(side="left", padx=(10, 0))
     help_icon(
         cookies_row,
         _("Pick the browser you are signed in with, so videos that need an account "
@@ -2484,6 +2506,11 @@ def build_download_tab(app: "App", parent: ttk.Frame) -> None:
           "\"cookies.txt file…\" is for people who already have such a file. Never share it: "
           "it holds your log-ins."),
     ).pack(side="left", padx=(6, 0))
+    wrap_to_width(ttk.Label(
+        cookies_row,
+        text=_("use my browser's log-in — for Instagram, Facebook, TikTok stories, age-gated videos"),
+        foreground=tokens.themed(tokens.TEXT_MUTED),
+    )).pack(side="left", fill="x", expand=True, padx=(10, 0))
 
     rate_row = ttk.Frame(more.body)
     rate_row.pack(fill="x", pady=(8, 0))
@@ -2492,12 +2519,10 @@ def build_download_tab(app: "App", parent: ttk.Frame) -> None:
     app.download_rate_limit_var = tk.StringVar(value=str(saved_rate) if saved_rate else "")
     ttk.Entry(rate_row, textvariable=app.download_rate_limit_var, width=12).pack(side="left", padx=(6, 0))
     ttk.Button(rate_row, text=_("Apply"), command=app._save_download_rate_limit).pack(side="left", padx=(6, 0))
-    ttk.Label(
+    wrap_to_width(ttk.Label(
         more.body, text=_("Blank = unlimited; 1024 KiB/s = 1 MiB/s. Time ranges and some live streams cannot be limited."),
         foreground=tokens.themed(tokens.TEXT_MUTED),
-    ).pack(anchor="w", pady=(2, 0))
-    if saved_rate:
-        more.set_open(True, remember=False)
+    )).pack(fill="x", pady=(2, 0))
 
     # --- Optional time-range slice (v1.0.3) -------------------------------
     # Two short Entry widgets inside a LabelFrame, plus a tiny hint label
@@ -2513,7 +2538,7 @@ def build_download_tab(app: "App", parent: ttk.Frame) -> None:
           "full length."),
         padding=(8, 4),
     )
-    trim_frame.pack(anchor="w", pady=(8, 0))
+    trim_frame.pack(fill="x", pady=(8, 0))
     ttk.Label(trim_frame, text=pgettext("time range", "Start")).grid(row=0, column=0, sticky="w")
     start_entry = ttk.Entry(
         trim_frame, textvariable=app.download_start_time_var, width=12
@@ -2535,18 +2560,22 @@ def build_download_tab(app: "App", parent: ttk.Frame) -> None:
         "write", lambda *_a: app._sync_download_scale_from_text("end")
     )
 
-    # A set range must never sit hidden behind a closed "More options": a bound that is
-    # not zero (typed, dragged, or set by another tab) opens the disclosure for this
-    # session, without writing the preference.
-    def _reveal_set_range(*_args: object) -> None:
-        if download_range_is_set(app.download_start_time_var.get(), app.download_end_time_var.get()):
+    # A choice that changes the download must never sit hidden behind a closed "More options":
+    # subtitles, a subtitled video, a speed limit or a time range (ticked, typed, dragged, or
+    # set by another tab) opens it for this session, without writing the preference.
+    def _reveal_active(*_args: object) -> None:
+        if (app.download_subtitles_var.get() or app.make_subbed_video_var.get()
+                or download_range_is_set(app.download_start_time_var.get(), app.download_end_time_var.get())):
             more.set_open(True, remember=False)
 
-    app.download_start_time_var.trace_add("write", _reveal_set_range)
-    app.download_end_time_var.trace_add("write", _reveal_set_range)
+    for active in (app.download_subtitles_var, app.make_subbed_video_var,
+                   app.download_start_time_var, app.download_end_time_var):
+        active.trace_add("write", _reveal_active)
+    if saved_rate or saved_sub_enabled:
+        more.set_open(True, remember=False)
     # Position sliders (0 .. video length) that fill the Start/End fields by
-    # dragging. Disabled until a video is probed — the format probe calls
-    # app.set_download_duration() with the real length (0 = live/unknown).
+    # dragging. Shown only while the video's length is known — the format probe
+    # calls app.set_download_duration() with it (0 = live/unknown).
     trim_frame.columnconfigure(2, weight=1)
     app.download_start_scale = ttk.Scale(
         trim_frame, from_=0.0, to=1.0, orient="horizontal", length=px(180),
@@ -2560,12 +2589,13 @@ def build_download_tab(app: "App", parent: ttk.Frame) -> None:
     )
     app.download_end_scale.state(["disabled"])
     app.download_end_scale.grid(row=1, column=2, sticky="ew", padx=(8, 0), pady=(2, 0))
-    ttk.Label(
+    app.download_start_scale.grid_remove()
+    app.download_end_scale.grid_remove()
+    wrap_to_width(ttk.Label(
         trim_frame,
-        text=_("Times as H:MM:SS, e.g. 0:00:51 to 0:01:25; 0:00:00 = the whole video. "
-               "The sliders work once the link above is read."),
+        text=_("Times as H:MM:SS, e.g. 0:00:51 to 0:01:25; 0:00:00 = the whole video."),
         foreground=tokens.themed(tokens.TEXT_MUTED),
-    ).grid(row=2, column=0, columnspan=3, sticky="w", pady=(4, 0))
+    )).grid(row=2, column=0, columnspan=3, sticky="ew", pady=(4, 0))
     app.download_duration_var = tk.StringVar(value="")
     ttk.Label(trim_frame, textvariable=app.download_duration_var, foreground=tokens.themed(tokens.TEXT_MUTED)).grid(
         row=3, column=0, columnspan=3, sticky="w"
@@ -2666,14 +2696,14 @@ def build_download_tab(app: "App", parent: ttk.Frame) -> None:
     bottom.rowconfigure(0, weight=1)
     bottom.columnconfigure(0, weight=1)
     app.download_tree = ttk.Treeview(bottom, columns=cols, show="headings", height=5)
-    # Column ids stay English (App reads rows by id); the headings show the same words translated.
+    # Column ids stay English (App reads rows by id); the headings show plain words.
     download_headings = {
-        "name": pgettext("download column", "name"),
-        "url": pgettext("download column", "url"),
-        "format": pgettext("download column", "format"),
-        "status": pgettext("download column", "status"),
-        "progress": pgettext("download column", "progress"),
-        "time": pgettext("download column", "time"),
+        "name": pgettext("column", "Title"),
+        "url": pgettext("column", "Link"),
+        "format": pgettext("column", "Format"),
+        "status": pgettext("column", "Status"),
+        "progress": pgettext("column", "Progress"),
+        "time": pgettext("column", "Time"),
     }
     for c in cols:
         app.download_tree.heading(c, text=download_headings[c])
@@ -2769,7 +2799,7 @@ def build_download_tab(app: "App", parent: ttk.Frame) -> None:
 
 
 def build_server_tab(app: "App", parent: ttk.Frame) -> None:
-    """Web / LAN access: a one-click toggle to let a browser transcribe.
+    """Phone access: a one-click toggle to let a browser transcribe.
 
     Turning this on starts a small web page (served by this app) so you —
     or other people on your network — can drop a file or paste a link in a
@@ -2781,7 +2811,7 @@ def build_server_tab(app: "App", parent: ttk.Frame) -> None:
     frame.pack(fill="both", expand=True)
 
     ttk.Label(
-        frame, text=_("Web / LAN access"), font=("TkDefaultFont", 13, "bold"),
+        frame, text=_("Phone access"), font=fonts.font(frame, "title"),
     ).pack(anchor="w")
     ttk.Label(
         frame,
@@ -2792,14 +2822,56 @@ def build_server_tab(app: "App", parent: ttk.Frame) -> None:
               "you start it, and there is nothing to install on the other "
               "devices.")
         ),
-        wraplength=px(620), justify="left", foreground=tokens.themed(tokens.TEXT_MUTED),
+        wraplength=px(760), justify="left", foreground=tokens.themed(tokens.TEXT_MUTED),
+    ).pack(anchor="w", pady=(4, 12))
+
+    # --- who may use it: this computer only, or phones and other computers too ---
+    # Share on local network.
+    app.server_share_lan_var = tk.BooleanVar(
+        value=bool(cfg.get("server_share_lan", False))
+    )
+    ttk.Checkbutton(
+        frame, text=_("Share on local network (other devices can use it)"),
+        variable=app.server_share_lan_var,
+        command=app._save_server_prefs,
+    ).pack(anchor="w")
+    ttk.Label(
+        frame,
+        text=(
+            _("Off: only this computer can use it (no firewall prompt).\n"
+              "On: your system may ask to allow it through the firewall — click "
+              "Allow. Anyone on your network will be able to use it.")
+        ),
+        wraplength=px(720), justify="left", foreground=tokens.themed(tokens.TEXT_MUTED),
+    ).pack(anchor="w", padx=(22, 0), pady=(0, 8))
+
+    # Optional access password (the --token mechanism).
+    pw_row = ttk.Frame(frame)
+    pw_row.pack(fill="x")
+    ttk.Label(pw_row, text=_("Access password (optional):")).pack(side="left")
+    app.server_token_var = tk.StringVar(value=str(cfg.get("server_token", "")))
+    pw_entry = ttk.Entry(
+        pw_row, textvariable=app.server_token_var, width=24, show="•",
+    )
+    pw_entry.pack(side="left", padx=(8, 0))
+    pw_entry.bind("<FocusOut>", lambda _e: app._save_server_prefs())
+    ttk.Label(
+        frame,
+        text=(
+            _("Leave blank for no password. If you set one, share it with the "
+              "people you want to let in: they type it into the page's "
+              "password box, or open the address with  ?token=YOURPASSWORD  "
+              "added (letters and digits only; the page then removes it from "
+              "the address bar).")
+        ),
+        wraplength=px(720), justify="left", foreground=tokens.themed(tokens.TEXT_MUTED),
     ).pack(anchor="w", pady=(4, 12))
 
     # --- the one obvious control: Start / Stop -------------------------------
     toggle_row = ttk.Frame(frame)
     toggle_row.pack(fill="x", pady=(0, 6))
     app.server_toggle_btn = ttk.Button(
-        toggle_row, text=_("Start web access"), command=app.toggle_server,
+        toggle_row, text=_("Start web access"), command=app.toggle_server, style="Accent.TButton",
     )
     app.server_toggle_btn.pack(side="left")
     app.server_open_btn = ttk.Button(
@@ -2807,12 +2879,16 @@ def build_server_tab(app: "App", parent: ttk.Frame) -> None:
         command=app.open_server_in_browser, state="disabled",
     )
     app.server_open_btn.pack(side="left", padx=(8, 0))
+    if not distribution.is_store_build():
+        # For AI assistants: the `claude mcp add` command for this app's MCP
+        # endpoint, with the live port filled in (the password stays a
+        # placeholder — the clipboard never carries the real one).
+        ttk.Button(toggle_row, text=_("Copy MCP setup"), command=app.copy_mcp_setup).pack(side="right")
 
     # Status line ("Off" / "Running...").
     app.server_status_var = tk.StringVar(value=pgettext("web access status", "Off"))
     ttk.Label(
-        frame, textvariable=app.server_status_var,
-        font=("TkDefaultFont", 10, "bold"),
+        frame, textvariable=app.server_status_var, font=fonts.font(frame, "strong"),
     ).pack(anchor="w", pady=(2, 0))
 
     # The reachable address(es) — shown so the user can type them on a
@@ -2833,7 +2909,7 @@ def build_server_tab(app: "App", parent: ttk.Frame) -> None:
     qr_side = ttk.Frame(app.server_qr_frame)
     qr_side.pack(side="left", anchor="n", padx=(12, 0))
     ttk.Label(
-        qr_side, text=_("Use it from your phone"), font=("TkDefaultFont", 10, "bold"),
+        qr_side, text=_("Use it from your phone"), font=fonts.font(qr_side, "strong"),
     ).pack(anchor="w")
     app.server_qr_note_var = tk.StringVar(value="")
     ttk.Label(
@@ -2844,15 +2920,14 @@ def build_server_tab(app: "App", parent: ttk.Frame) -> None:
         qr_side, text=_("Copy phone link"), command=app.copy_phone_link,
     ).pack(anchor="w", pady=(8, 0))
 
-    # --- options -------------------------------------------------------------
-    opts = section_labelframe(
-        frame, _("Options"),
-        _("Port, network sharing, and an optional access password for the "
-          "web page this tab starts. Each field also has its own note "
-          "below it."),
-        padding=12,
+    # --- More options: what a phone or another computer does not need -----------
+    more = Disclosure(
+        frame, _("More options"), config=lambda: app.app_config,
+        key="server_more_options_open", on_toggle=app._save_server_prefs,
     )
-    opts.pack(fill="x", pady=(0, 8))
+    more.pack(fill="x")
+    app.server_more_options = more
+    opts = more.body
 
     # Port.
     port_row = ttk.Frame(opts)
@@ -2880,47 +2955,6 @@ def build_server_tab(app: "App", parent: ttk.Frame) -> None:
         foreground=tokens.themed(tokens.TEXT_MUTED),
     ).pack(side="left", padx=(8, 0))
 
-    # Share on local network.
-    app.server_share_lan_var = tk.BooleanVar(
-        value=bool(cfg.get("server_share_lan", False))
-    )
-    ttk.Checkbutton(
-        opts, text=_("Share on local network (other devices can use it)"),
-        variable=app.server_share_lan_var,
-        command=app._save_server_prefs,
-    ).pack(anchor="w")
-    ttk.Label(
-        opts,
-        text=(
-            _("Off: only this computer can use it (no firewall prompt).\n"
-              "On: your system may ask to allow it through the firewall — click "
-              "Allow. Anyone on your network will be able to use it.")
-        ),
-        wraplength=px(560), justify="left", foreground=tokens.themed(tokens.TEXT_MUTED),
-    ).pack(anchor="w", padx=(22, 0), pady=(0, 8))
-
-    # Optional access password (the --token mechanism).
-    pw_row = ttk.Frame(opts)
-    pw_row.pack(fill="x")
-    ttk.Label(pw_row, text=_("Access password (optional):")).pack(side="left")
-    app.server_token_var = tk.StringVar(value=str(cfg.get("server_token", "")))
-    pw_entry = ttk.Entry(
-        pw_row, textvariable=app.server_token_var, width=24, show="•",
-    )
-    pw_entry.pack(side="left", padx=(8, 0))
-    pw_entry.bind("<FocusOut>", lambda _e: app._save_server_prefs())
-    ttk.Label(
-        opts,
-        text=(
-            _("Leave blank for no password. If you set one, share it with the "
-              "people you want to let in: they type it into the page's "
-              "password box, or open the address with  ?token=YOURPASSWORD  "
-              "added (letters and digits only; the page then removes it from "
-              "the address bar).")
-        ),
-        wraplength=px(560), justify="left", foreground=tokens.themed(tokens.TEXT_MUTED),
-    ).pack(anchor="w", padx=(0, 0), pady=(4, 0))
-
     # HTTPS (self-signed certificate).
     app.server_https_enabled_var = tk.BooleanVar(
         value=bool(cfg.get("server_https_enabled", False))
@@ -2937,7 +2971,7 @@ def build_server_tab(app: "App", parent: ttk.Frame) -> None:
               "the browser will warn that the certificate is not trusted the "
               "first time — that is expected; accept it once.")
         ),
-        wraplength=px(560), justify="left", foreground=tokens.themed(tokens.TEXT_MUTED),
+        wraplength=px(720), justify="left", foreground=tokens.themed(tokens.TEXT_MUTED),
     ).pack(anchor="w", padx=(22, 0), pady=(0, 8))
 
     # Completion webhook.
@@ -2959,7 +2993,7 @@ def build_server_tab(app: "App", parent: ttk.Frame) -> None:
               "summary to this URL each time a job finishes (or fails). "
               "Loopback and private cloud-metadata addresses are refused.")
         ),
-        wraplength=px(560), justify="left", foreground=tokens.themed(tokens.TEXT_MUTED),
+        wraplength=px(720), justify="left", foreground=tokens.themed(tokens.TEXT_MUTED),
     ).pack(anchor="w", padx=(0, 0), pady=(4, 0))
 
     # Optional secret sent as a header with every webhook POST.
@@ -2978,8 +3012,13 @@ def build_server_tab(app: "App", parent: ttk.Frame) -> None:
     ttk.Label(
         opts,
         text=_("Sent in plain text when the URL starts with http://"),
-        wraplength=px(560), justify="left", foreground=tokens.themed(tokens.TEXT_MUTED),
+        wraplength=px(720), justify="left", foreground=tokens.themed(tokens.TEXT_MUTED),
     ).pack(anchor="w", padx=(0, 0), pady=(4, 0))
+
+    # A setting in use must not sit hidden: it opens the disclosure for this session.
+    if (saved_port != 8765 or app.server_https_enabled_var.get()
+            or app.server_webhook_url_var.get() or app.server_webhook_secret_var.get()):
+        more.set_open(True, remember=False)
 
     # --- safety note ---------------------------------------------------------
     ttk.Label(
@@ -2992,5 +3031,5 @@ def build_server_tab(app: "App", parent: ttk.Frame) -> None:
               "you turn it on it may need to download the speech model; jobs "
               "will wait for that.")
         ),
-        wraplength=px(620), justify="left", foreground=tokens.themed(tokens.WARNING_TEXT),
+        wraplength=px(760), justify="left", foreground=tokens.themed(tokens.WARNING_TEXT),
     ).pack(anchor="w", pady=(10, 0))

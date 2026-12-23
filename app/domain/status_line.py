@@ -11,12 +11,18 @@ from __future__ import annotations
 import os
 import re
 
-from app import rtl_shaping
 from app.domain.log_line import reads_like_error
-from app.i18n import _, display
+from app.i18n import _, display, display_part, one_row, plain, rtl_marks
 
 #: Longest status line; the bar shares its row with the device label.
 MAX_CHARS = 110
+#: Persian and Arabic letters take two bytes, and a row has room for 200 (``i18n.one_row``).
+_MAX_CHARS_RTL = 95
+
+
+def _room() -> int:
+    return _MAX_CHARS_RTL if rtl_marks() else MAX_CHARS
+
 
 _FILE_PREFIX = re.compile(r"^\[file=(?P<name>[^\]]*)\]\s*")
 _SEGMENT = re.compile(r"^\[\s*(?P<pct>\d{1,3})%\]\s+[\d:.]+\s+-->\s+[\d:.]+\s+\|\s*(?P<text>.*)$")
@@ -36,12 +42,12 @@ _LOG_ONLY = (
 
 
 def _clip(text: str) -> str:
-    # A shaped text (Linux, right to left) is cut as logical text and shaped again: cutting the
-    # visual string would drop the logical beginning and put the ellipsis at the wrong end.
-    text = " ".join(rtl_shaping.logical(text).split())
-    if len(text) > MAX_CHARS:
-        text = text[: MAX_CHARS - 1].rstrip() + "…"
-    return display(text, logical=True)
+    # Cut the plain text and finish it again: cutting a displayed right-to-left line would drop
+    # its beginning (Linux) or its closing marks, and the marks are no characters of the line.
+    cut = " ".join(plain(text).split())
+    if len(cut) > _room():
+        cut = cut[: _room() - 1].rstrip() + "…"
+    return one_row(display_part(cut, text))
 
 
 def tells_a_problem(message: str) -> bool:
@@ -76,7 +82,7 @@ def status_line(message: str) -> str | None:
         if not text:
             return _clip(head)
         # Clip the words, not the line, so the closing quote stays.
-        room = MAX_CHARS - len(_("{progress} — “{words}”", progress=head, words=""))
+        room = _room() - len(plain(_("{progress} — “{words}”", progress=head, words="")))
         if room < 8:  # a long file name leaves no room for words worth reading
             return _clip(head)
         words = " ".join(text.split())

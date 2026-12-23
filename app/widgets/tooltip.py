@@ -15,6 +15,7 @@ from tkinter import font as tkfont
 from tkinter import ttk
 from typing import Any, Callable, Union
 from app import rtl_layout
+from app.i18n import with_mark
 from app.dpi import px
 from app.theme import fonts, tokens
 
@@ -256,6 +257,7 @@ def help_icon(parent: tk.Misc, text: TextOrGetter, *, wraplength: int = _WRAP) -
         icon._help_icon_font_ref = icon_font  # type: ignore[attr-defined]
     except tk.TclError:
         pass
+    icon.help_text = text  # type: ignore[attr-defined]  # read by the search in Advanced settings
     try:
         icon.configure(cursor=_CURSOR)
     except tk.TclError:
@@ -337,7 +339,7 @@ def collapsible_section(
     state = {"open": expanded}
 
     def _render() -> None:
-        header.configure(text=("▾ " if state["open"] else "▸ ") + title)
+        header.configure(text=with_mark("▾" if state["open"] else "▸", title))
         if state["open"]:
             holder.pack(fill="x", pady=(4, 0))
         else:

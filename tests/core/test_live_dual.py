@@ -53,7 +53,6 @@ def meeting(tmp_path, monkeypatch):
         return "hello"
 
     monkeypatch.setattr(recorder, "Recorder", factory)
-    monkeypatch.setattr("core.live_dual._default_output", lambda: None)
     session = DualSession(decode, str(tmp_path / "live" / "meeting"), clock=lambda: now[0])
     yield session, devices, now, calls
     session.stop()
@@ -165,27 +164,6 @@ def test_three_hours_of_clock_drift(tmp_path, mode, ppm):
         assert track.frames == track.indexed
     finally:
         track.index.close()
-
-
-def test_changed_output_never_reassigns_other_side(meeting, monkeypatch):
-    s, devices, now, _ = meeting
-    endpoint = ["headphones"]
-    monkeypatch.setattr("core.live_dual._default_output", lambda: endpoint[0])
-    s.start()
-    now[0] = 2
-    devices["loopback"].check_output()
-    endpoint[0] = "USB"
-    now[0] += 2
-    with pytest.raises(OSError, match="output changed") as error:
-        devices["loopback"].check_output()
-    devices["loopback"].running = False
-    devices["loopback"].last_error = str(error.value)
-    endpoint[0] = "headphones"
-    assert not s.capture_error()
-    assert "Computer" in s.source_warning
-    devices["mic"].feed(b'AB' * 1600)
-    s.stop()
-    assert [e.speaker for e in words(s)] == ["Me"]
 
 
 def test_slow_decoder_spills_in_order_and_drains(meeting, monkeypatch):
@@ -333,6 +311,34 @@ def test_answer_over_playback_is_kept_in_time_order(meeting):
     assert [e.start for e in lines] == sorted(e.start for e in lines)
 
 
+@pytest.mark.parametrize("answer_at", [0.3, 2.2])
+def test_short_answer_beside_a_long_echo_is_kept(meeting, answer_at):
+    """"No." in one microphone chunk with nine echoed words is one word in ten."""
+    import numpy as np
+
+    from tests.core.test_live_echo import example, room
+
+    s, devices, now, _ = meeting
+    rate = 16000
+    mic, ref = example(0.07, noise=60)
+    played = np.concatenate([np.zeros(rate), ref[9600:9600 + len(mic)], np.zeros(rate)])
+    heard = np.concatenate([np.zeros(rate), room(mic), np.zeros(rate)])
+    begin, size = round(answer_at * rate), rate * 35 // 100
+    heard[begin:begin + size] += 1.5 * example(0, seed=8)[0][:size]
+    sentence = "We should send the final report to Alice today."
+    s.config = live.SegmenterConfig(min_chunk_s=4.)
+    answers = iter([sentence, "No. " + sentence])
+    s.transcribe_chunk = lambda _: next(answers, "")
+    s.start()
+    for i in range(len(heard) // 1600):
+        now[0] = (i + 1) / 10
+        for mode, x in (("mic", heard), ("loopback", played)):
+            devices[mode].feed(x[i * 1600:(i + 1) * 1600].clip(-32768, 32767).astype("<i2").tobytes())
+    s.stop()
+    assert any(e.speaker == "Me" and e.raw_text.startswith("No.") for e in words(s))
+    assert "Me: No. We should" in Path(s.journal_path).read_text(encoding="utf-8")
+
+
 def _overlap(s, devices, now):
     """Microphone 0-3 s, playback 1-3.5 s, then silence."""
     for i in range(45):
@@ -407,7 +413,6 @@ def test_failed_start_leaves_nothing_behind(tmp_path, monkeypatch):
             raise OSError("no device")
 
     monkeypatch.setattr(recorder, "Recorder", lambda **kw: Broken(**kw))
-    monkeypatch.setattr("core.live_dual._default_output", lambda: None)
     s = DualSession(lambda _: "", str(tmp_path / "live" / "m"))
     with pytest.raises(recorder.RecorderUnavailable):
         s.start()

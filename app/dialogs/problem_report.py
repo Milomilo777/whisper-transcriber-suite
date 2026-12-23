@@ -15,6 +15,7 @@ from typing import Any
 from app.dpi import place_over
 from app.i18n import _, pgettext
 from app.theme import tokens
+from app.widgets.platform import pack_dialog_buttons
 from core import distribution, problem_report as pr
 from core._threads import safe_thread
 
@@ -67,8 +68,7 @@ def open_problem_report(parent: tk.Misc, config: dict[str, Any], github_url: str
         gh.pack(side="left")
         gh.bind("<Button-1>", lambda _e: webbrowser.open(github_url))
     send_btn = ttk.Button(footer, text=_("Send"), style="Accent.TButton")
-    send_btn.pack(side="right")
-    ttk.Button(footer, text=_("Cancel"), command=dlg.destroy).pack(side="right", padx=(0, 8))
+    pack_dialog_buttons(send_btn, ttk.Button(footer, text=_("Cancel"), command=dlg.destroy))
 
     def _current() -> str:
         return text.get("1.0", "end-1c")

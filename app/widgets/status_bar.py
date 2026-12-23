@@ -15,9 +15,10 @@ from tkinter import font as tkfont
 from tkinter import ttk
 from typing import Callable
 
-from app import rtl_layout, rtl_shaping
-from app.i18n import _, display
+from app import rtl_layout
+from app.i18n import PDF, _, display, display_part, one_row, plain
 from app.theme import fonts, tokens
+from app.widgets.disclosure import make_link
 from app.widgets.tooltip import bind_tooltip
 
 MAX_PROBLEMS = 3
@@ -73,12 +74,9 @@ class StatusBar(ttk.Frame):
         line = ttk.Frame(self)
         line.pack(fill="x", padx=tokens.SPACE_LG, pady=tokens.SPACE_XS)
         self.toggle_link = ttk.Label(
-            line, cursor="hand2", takefocus=True,
-            foreground=tokens.themed(tokens.LINK), padding=(tokens.SPACE_SM, 2, 0, 2))
+            line, foreground=tokens.themed(tokens.LINK), padding=(tokens.SPACE_SM, 2, 0, 2))
         self.toggle_link.pack(side="right")
-        for sequence in ("<Button-1>", "<Return>", "<KP_Enter>", "<space>"):
-            self.toggle_link.bind(sequence, self._on_toggle)
-        fonts.link_font(self.toggle_link, "body")
+        make_link(self.toggle_link, lambda: self.set_details(not self._open))
         self._font = fonts.font(self, "body")
         # width=1: a long message is cut here; it must never widen the window or push the toggle out.
         self.message_label = ttk.Label(
@@ -105,7 +103,7 @@ class StatusBar(ttk.Frame):
     def say(self, text: str, *, problem: bool = False) -> None:
         """Show ``text`` (one line; line breaks become spaces)."""
         if "\n" in text:
-            text = " ".join(text.split())
+            text = display_part(" ".join(plain(text).split()), text)
         if not text.strip():
             return
         if not problem:
@@ -159,20 +157,20 @@ class StatusBar(ttk.Frame):
             self.problem_row.pack(fill="x", padx=tokens.SPACE_LG, pady=(tokens.SPACE_XS, 0))
 
     def _rewrap(self, event: "tk.Event[tk.Misc]") -> None:
-        width = int(event.width)
+        width = rtl_layout.wrap_width(int(event.width))
         if width > 1 and str(event.widget.cget("wraplength")) != str(width):
             event.widget.configure({"wraplength": width})
 
     def _fit(self) -> None:
         width = self.message_label.winfo_width()
-        text = self._text
-        self._clipped = False
+        text = one_row(self._text)
+        self._clipped = text.rstrip(PDF).endswith("…") and not self._text.rstrip(PDF).endswith("…")
         if width > 1:
             measure = tkfont.nametofont(self._font, root=self).measure
             if measure(text) > width:
                 self._clipped = True
-                # Cut the logical text: a shaped right-to-left line keeps its beginning.
-                text = display(clip_to_width(rtl_shaping.logical(text), width - 4, measure), logical=True)
+                # Cut the plain text: a right-to-left line keeps its beginning and its marks.
+                text = one_row(display_part(clip_to_width(plain(text), width - 4, measure), text))
         if str(self.message_label.cget("text")) != text:
             self.message_label.configure(text=text)
 
@@ -180,10 +178,6 @@ class StatusBar(ttk.Frame):
     @property
     def details_open(self) -> bool:
         return self._open
-
-    def _on_toggle(self, _event: object = None) -> str:
-        self.set_details(not self._open)
-        return "break"
 
     def set_details(self, open_: bool) -> None:
         if bool(open_) == self._open:

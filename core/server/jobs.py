@@ -329,11 +329,13 @@ class DownloadLimits:
     Passed as a third argument to download functions that accept one (a
     two-argument ``fn(url, dest_dir)`` still works and gets no limits).
     ``cancelled`` is polled; ``max_bytes`` / ``timeout_s`` of 0 mean no limit.
+    ``warn`` tells the client about a usable but imperfect download.
     """
 
     cancelled: Callable[[], bool]
     max_bytes: int = 0
     timeout_s: float = 0.0
+    warn: Callable[[str], None] | None = None
 
 
 def _accepts_limits(fn: Callable[..., Any]) -> bool:
@@ -1374,15 +1376,20 @@ class JobManager:
         if offline.is_offline():
             # Before is_safe_url, which looks the host name up.
             raise ValueError(offline.refused("a link job"))
+        if not re.match(r"https?://[^/\s]", str(url or "").strip(), re.IGNORECASE):
+            raise ValueError(
+                "That is not a video link. Copy the full address (it starts with https://)."
+            )
         if not is_safe_url(url, allow_private=False, restrict_ports=True):
             # is_safe_url also refuses loopback / link-local / cloud-metadata
             # hosts (SSRF guard); say so, instead of claiming a plain
             # http://127.0.0.1/... link is not http.
             raise ValueError(
-                "only http(s) URLs to a public host on port 80 or 443 are "
-                "accepted (this computer's own, link-local and "
+                "This link cannot be used here. Use the address of a public web page. "
+                "(Only http(s) URLs to a public host on port 80 or 443 are "
+                "accepted; this computer's own, link-local and "
                 "local-network addresses are refused unless the operator "
-                "lists the network in server_allowed_private_networks)"
+                "lists the network in server_allowed_private_networks.)"
             )
         with self._lock:
             job = self._new_job("url", formats, language, url,
@@ -1614,7 +1621,8 @@ class JobManager:
                         DownloadLimits(
                             cancelled=lambda: job.cancelled,
                             max_bytes=self._max_download_bytes,
-                            timeout_s=self._download_timeout_s))
+                            timeout_s=self._download_timeout_s,
+                            warn=job.add_warning))
                 else:
                     job.media_path = self._download(job.source, job.work_dir)
             if job.cancelled:

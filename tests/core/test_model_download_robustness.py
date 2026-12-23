@@ -505,40 +505,6 @@ def test_free_space_check_skips_when_the_disk_cannot_be_read(tmp_path, monkeypat
     mm._require_free_space(tmp_path, 10 ** 15, "the model")  # no raise
 
 
-# --- S11-9: the AI Layer model download refuses a short read ---------------
-
-
-def test_llm_download_refuses_a_truncated_file(tmp_path, monkeypatch):
-    from core import llm
-
-    class _Short:
-        headers = {"content-length": "10000"}
-
-        def __init__(self):
-            self._left = 4000
-
-        def read(self, n):
-            if self._left <= 0:
-                return b""
-            chunk = b"x" * min(n, self._left)
-            self._left -= len(chunk)
-            return chunk
-
-        def __enter__(self):
-            return self
-
-        def __exit__(self, *_):
-            return None
-
-    monkeypatch.setattr(offline, "is_offline", lambda *a, **k: False)
-    monkeypatch.setattr(llm.urllib.request, "urlopen", lambda *a, **k: _Short())
-    dest = tmp_path / "m.gguf"
-    with pytest.raises(RuntimeError, match="(?i)truncated"):
-        llm.download_default_model(dest=dest, chunk_size=1024)
-    assert not dest.exists()
-    assert not (tmp_path / "m.gguf.part").exists()
-
-
 # --- C2.51b M8: a retry after a re-pick restarts the elapsed time -------------
 
 

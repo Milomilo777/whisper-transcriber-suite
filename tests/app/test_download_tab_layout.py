@@ -12,14 +12,19 @@ from app.app import App
 from core.config import DEFAULT_CONFIG
 
 
-def test_the_time_boxes_go_back_to_the_whole_video():
-    import inspect
+def test_the_time_boxes_go_back_to_the_whole_video(tmp_path, monkeypatch):
+    from app.services import download_service as ds
+    from tests.core.test_download_timecode_submission import _enqueue_app
 
-    from app.services.download_service import DownloadService
-
-    src = inspect.getsource(DownloadService.enqueue_from_form)
-    assert 'start_var.set("0:00:00")' in src and 'end_var.set("0:00:00")' in src
-    assert 'start_var.set("")' not in src
+    monkeypatch.setattr(ds, "save_config", lambda _config: None)
+    monkeypatch.setattr(ds.offline, "is_offline", lambda: False)
+    app, _warnings = _enqueue_app("0:00:30", "0:01:00")
+    app.download_folder_var.set(str(tmp_path))
+    service = ds.DownloadService(app)
+    service.process_queue = lambda: None
+    service.enqueue_from_form(interactive=False)
+    assert app.download_queue[0].section_start == 30.0
+    assert (app.download_start_time_var.get(), app.download_end_time_var.get()) == ("0:00:00", "0:00:00")
 
 
 def test_the_download_action_bar_sits_above_the_table(tmp_path):
@@ -98,7 +103,7 @@ def test_retyping_link_clears_title_and_closes_caption_gap(tmp_path):
             form = app.caption_bar_label.master.master
             folder = next(w for w in form.grid_slaves(row=1)
                           if "textvariable" in w.keys() and str(w["textvariable"]) == str(app.download_folder_var))
-            quality = app.audio_format_combo
+            quality = app.download_more_options  # the row under the folder
             old_y = quality.winfo_rooty()
 
             # Only flush geometry work. The delayed lookup must not run yet.

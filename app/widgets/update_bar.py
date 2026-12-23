@@ -47,7 +47,7 @@ class _QuietBar(ttk.Frame):
 
     def _rewrap(self, event: "tk.Event[tk.Misc]") -> None:
         room = int(event.width) - self._button_row.winfo_reqwidth() - 40
-        self.label.configure(wraplength=max(_WRAP_MIN, room))
+        self.label.configure(wraplength=rtl_layout.wrap_width(max(_WRAP_MIN, room)))
 
     @property
     def visible(self) -> bool:
@@ -141,7 +141,7 @@ class UpdateBar(_QuietBar):
         side = "top" if stacked else "left"
         self.label.pack_configure(**rtl_layout.pack_kw(self.label, side=side))
         room = available if stacked else available - buttons
-        self.label.configure(wraplength=room)
+        self.label.configure(wraplength=rtl_layout.wrap_width(room))
         text = self._summary
         if self._headline and not stacked:
             full = f"{text} · {self._headline}"

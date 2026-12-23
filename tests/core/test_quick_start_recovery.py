@@ -31,7 +31,7 @@ def host(tmp_path):
     return NS(app_config={"quick_start_done": False, "whisper_model": "large-v3",
               "transcribe_backend": lm.ENGINE_WHISPER, "hub_folder": str(tmp_path / "models"),
               "download_folder": "old", "nested": {"unchanged": True}},
-              _quick_start_open=True, _ensure_hub_folder=MagicMock(),
+              _quick_start_open=True, _settle_model_folder=MagicMock(),
               _refresh_model_selector=MagicMock(), _refresh_engine_selector=MagicMock(),
               _refresh_language_model_hint=MagicMock(), log=MagicMock())
 
@@ -47,8 +47,10 @@ def dialog(tmp_path, on_done):
                 _poll=MagicMock(), after=MagicMock(return_value="retry-poll"),
                 after_cancel=MagicMock(), grab_release=MagicMock(), grab_set=MagicMock(),
                 destroy=MagicMock(), _on_try_sample=MagicMock(),
+                _free=None, _space_label=MagicMock(), _show_folders=MagicMock(), _choose_file_next=False,
                 choice=lambda: qs.QuickStartChoice("fa", "best", str(tmp_path), ram_gb=16))
     result._close = partial(qs.QuickStartDialog._close, result)
+    result._show_space = partial(qs.QuickStartDialog._show_space, result)
     result._check_space = partial(qs.QuickStartDialog._check_space, result)
     result._finish_choice = partial(qs.QuickStartDialog._finish_choice, result)
     result.skip = partial(qs.QuickStartDialog.skip, result)
@@ -115,14 +117,15 @@ def test_skip_can_continue_when_config_is_unwritable(monkeypatch, tmp_path):
     assert app_mod.App._on_quick_start_done(current, None) is True
     assert current.app_config == before
     assert current._quick_start_open is False
-    current._ensure_hub_folder.assert_called_once()
+    current._settle_model_folder.assert_called_once_with(remember=True)
 
 
 def details(language, ram_gb=16):
-    return NS(language_code=lambda: language, _ram_gb=ram_gb, _config={}, _hardware=None,
+    return NS(language_code=lambda: language, _ram_gb=ram_gb, _cores=8, _gpu=True, _config={}, _hardware=None,
               language_var=Var(value="Persian" if language == "fa" else "Spanish"),
               language_model_note_var=Var(),
-              mode_detail_vars={m: Var() for m, _ in qs.MODES}, _refresh_try_button=MagicMock())
+              mode_detail_vars={m: Var() for m, _ in qs.MODES}, _refresh_try_button=MagicMock(),
+              _download_size={}, _grow_to_fit=MagicMock())
 
 
 def test_best_quality_discloses_language_and_engine_feature_limits(monkeypatch):
@@ -133,6 +136,23 @@ def test_best_quality_discloses_language_and_engine_feature_limits(monkeypatch):
     assert lm.LANGUAGE_MODELS["fa"].name in note and "Persian only" in note
     assert "transformers" in note and "1 GB" in note
     assert "no word-level timestamps" in note and "hot words, prompt" in note
+
+
+@pytest.mark.parametrize("language,ram,engine", [("ru", 16, None), ("ru", 4, None), ("ru", 16, "mlx_whisper")])
+def test_best_quality_names_the_russian_model_only_where_it_is_not_heavier(monkeypatch, language, ram, engine):
+    monkeypatch.setattr(qs, "short_model_name", lambda *args: "Whisper")
+    state = details(language, ram)
+    state._config = {"transcribe_backend": engine} if engine else {}
+    qs.QuickStartDialog._refresh_details(state)
+    used = ram == 16 and engine is None
+    assert (lm.LANGUAGE_MODELS["ru"].name in state.mode_detail_vars["best"].get()) is used
+    assert bool(state.language_model_note_var.get()) is used
+    choice = qs.QuickStartChoice(language, "best", "out", ram_gb=ram, engine=engine or "faster_whisper")
+    config = {"transcribe_backend": engine or "faster_whisper"}
+    qs.apply_choice(config, choice)
+    assert (config["whisper_model"] == "podlodka-large-v3-turbo-ru") is used
+    if used:  # the way back leads to the Whisper model this computer would have got
+        assert lm.restore_previous(config)["whisper_model"] == choice.model_slug == "large-v3-turbo"
 
 
 @pytest.mark.parametrize("language,ram", [("es", 16), ("fa", 4)])
@@ -164,7 +184,7 @@ def test_close_and_escape_leave_first_run_available(monkeypatch, tmp_path, actio
     assert current.app_config == before
     save.assert_not_called()
     assert current._quick_start_open is False
-    current._ensure_hub_folder.assert_called_once()
+    current._settle_model_folder.assert_called_once_with(remember=False)
 
 
 def test_explicit_skip_is_still_persistent(monkeypatch, tmp_path):

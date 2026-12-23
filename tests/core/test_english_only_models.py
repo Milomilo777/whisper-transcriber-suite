@@ -25,6 +25,11 @@ ONE_LANGUAGE = {
     "belle-large-v3-turbo-zh": "zh", "kotoba-whisper-v2.0": "ja",
     "primeline-large-v3-turbo-de": "de", "thonburian-large-v3-th": "th",
     "kb-whisper-large-sv": "sv", "ivrit-large-v3-turbo-he": "he",
+    "podlodka-large-v3-turbo-ru": "ru", "vaani-large-v3-hi": "hi", "turkmedstt-large-v3-tr": "tr",
+    "buzzasr-large-v3-ko": "ko", "tugstugi-medium-bn": "bn", "vasista22-medium-ta": "ta",
+    "vasista22-medium-te": "te", "indicwhisper-medium-mr": "mr", "vasista22-medium-kn": "kn",
+    "finnish-nlp-large-v3-fi": "fi", "nb-whisper-large-no": "no", "edda-v0.2-turbo-da": "da",
+    "kinit-large-v3-sk": "sk",
 }
 
 

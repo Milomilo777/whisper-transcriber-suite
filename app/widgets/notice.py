@@ -24,6 +24,7 @@ from collections import deque
 from tkinter import ttk
 from typing import Deque, Literal
 
+from app import rtl_layout
 from app.i18n import plain
 from app.widgets.wheel import pointer_inside
 from app.theme import tokens
@@ -179,7 +180,7 @@ class NoticeHost:
 
     def _rewrap(self, event: "tk.Event[tk.Misc]") -> None:
         room = int(event.width) - self.close_button.winfo_reqwidth() - 40
-        self.label.configure(wraplength=max(_WRAP_MIN, room))
+        self.label.configure(wraplength=rtl_layout.wrap_width(max(_WRAP_MIN, room)))
 
     # ------------------------------------------------------------------ timer
     def _arm_timer(self, ms: int) -> None:

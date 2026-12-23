@@ -107,6 +107,7 @@ def test_retry_failure_does_not_prompt_forever(mixed):
     row.model_continuation = Mock()
     app = _app(model_setup_running=False, download_queue=[row])
     app.ensure_model_with_modal = Mock()
+    app._ask_model_download = lambda: True
     retry = row.model_continuation
     first = VideoDownloadTask("other", ".", "mp4", {})
     first.model_continuation = Mock()

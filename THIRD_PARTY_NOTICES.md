@@ -133,10 +133,10 @@ installs only if you opt into that specific feature.
   the latest PyPI release at install time). Its ~2GB model weights
   (`k2-fsa/OmniVoice` on Hugging Face) are fetched separately by the
   package itself, also on first use.
-- **llama.cpp** (`llama-server` and its libraries; ggml-org/llama.cpp) — MIT. The offline
-  question-answering engine. Downloaded from the official GitHub release pinned in
-  `core/llama_runtime.py` (tag, size and SHA-256) into the user cache when that feature is turned
-  on; never in the installer. It vendors nlohmann/json (MIT, the tag's `licenses/LICENSE-jsonhpp`).
+- **llama.cpp** (`llama-server` and its libraries; ggml-org/llama.cpp) — MIT. The engine
+  of the offline AI tools (summary, action items, questions, translation). Downloaded from the
+  official GitHub release pinned in `core/llama_runtime.py` (tag, size and SHA-256) into the user
+  cache when the user installs them; never in the installer. It vendors nlohmann/json (MIT, the tag's `licenses/LICENSE-jsonhpp`).
   The Windows build includes **libomp** (LLVM OpenMP runtime) under the Apache License v2.0 with
   LLVM Exceptions (`LICENSE-LLVM-OpenMP` in the downloaded folder). On Windows the app may copy
   its own Microsoft Visual C++ runtime files (see above) beside `llama-server`.
@@ -159,6 +159,13 @@ installs only if you opt into that specific feature.
   Microsoft Store edition includes [Whisper Tiny](https://huggingface.co/Systran/faster-whisper-tiny)
   converted for CTranslate2. The MIT license below applies to these weights.
   The Store edition omits the other engines, speaker models and video download tools.
+- The **language models of the offline AI tools**, one of them downloaded from Hugging Face when the
+  user installs the tools, never bundled (`LOCAL_MODELS` in `core/llm.py` pins them):
+  - **Qwen3.5 2B**, Apache-2.0, © Alibaba Cloud (https://huggingface.co/Qwen/Qwen3.5-2B); the app
+    downloads the unmodified GGUF conversion by Unsloth
+    (https://huggingface.co/unsloth/Qwen3.5-2B-GGUF, Apache-2.0).
+  - **Qwen2.5 1.5B Instruct**, Apache-2.0, © Alibaba Cloud
+    (https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct-GGUF).
 - **NVIDIA Parakeet TDT 0.6B v3** (`nvidia/parakeet-tdt-0.6b-v3`, the default model of the optional
   NVIDIA ASR engine) — CC-BY-4.0, © NVIDIA Corporation
   (https://huggingface.co/nvidia/parakeet-tdt-0.6b-v3). Downloaded from Hugging Face only when that

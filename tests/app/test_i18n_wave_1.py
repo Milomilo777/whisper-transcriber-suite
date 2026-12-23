@@ -258,8 +258,8 @@ def tk_states(root: Any, mp: pytest.MonkeyPatch, tmp_path: Path) -> States:
                     yield c
                     yield from walk(c)
             buttons = [w for w in walk(window) if isinstance(w, ttk.Button)]
-            # creation order: Cancel, "Save and open in browser", "Save..."
-            {"save": buttons[2], "open": buttons[1]}[label].invoke()
+            # creation order: "Save and open in browser", "Save...", Cancel
+            {"save": buttons[1], "open": buttons[0]}[label].invoke()
         return act
 
     json_path = tmp_path / "«t».json"
@@ -316,8 +316,9 @@ def tk_states(root: Any, mp: pytest.MonkeyPatch, tmp_path: Path) -> States:
     dlg.cancel()
 
     # --- model advisor
-    mp.setattr(ma, "_run_advisor_check", lambda config, result: None)
-    app = SimpleNamespace(app_config={"whisper_model": "small"}, transcribe_model_var=None)
+    mp.setattr(ma, "_run_advisor_check", lambda config, result, language: None)
+    app = SimpleNamespace(app_config={"whisper_model": "small"}, transcribe_model_var=None,
+                          _selected_transcribe_language=lambda: None)
     adv = ma.ModelAdvisorDialog(root, app)  # type: ignore[arg-type]
     states["advisor_checking"] = _texts(adv)
     adv._result["error"] = RuntimeError("«no driver»")
@@ -465,7 +466,10 @@ def tk_states(root: Any, mp: pytest.MonkeyPatch, tmp_path: Path) -> States:
     mp.setattr(qs, "probe_storage", lambda *a, **kw: None)
     done: list[Any] = []
     gpu_status = _cuda(usable=True, gpu_present=True, gpu_name="«RTX 9090»", memory_mb=8192)
-    quick = qs.QuickStartDialog(root, {"download_folder": str(tmp_path)}, on_done=done.append,
+    # Not whether the computer that runs the tests has an NVIDIA driver.
+    mp.setattr(qs._hw, "large_model_gpu", lambda status, config: None if status is None else status.usable)
+    # The chosen folder is shown as text: the person's data, not a message.
+    quick = qs.QuickStartDialog(root, {"download_folder": "«my videos»"}, on_done=done.append,
                                 probe=lambda: (gpu_status, 8), on_try_sample=lambda: None)
     quick._thread.join(HANG_TIMEOUT)
     states["quick_open"] = _texts(quick)

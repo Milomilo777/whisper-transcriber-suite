@@ -41,7 +41,8 @@ def test_resume_keeps_comparison_link_and_json(tmp_path, route):
         app._update_queue_action_bar = Mock()
         app._action_bar_resume()
 
-    _, resumed = app.queue
+    resumed, = app.queue  # the resumed job takes the place of the failed row
+    assert resumed is not failed
     assert resumed.resume_from_checkpoint == failed.resume_checkpoint_id
     formats = output_formats_for(resumed, app.app_config["output_formats"])
     assert (resumed.comparison_source, formats) == (str(original), ["txt", "json"])

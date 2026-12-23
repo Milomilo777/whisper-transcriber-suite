@@ -1061,9 +1061,12 @@ def _start(app: LifecycleApp, dl: Any, tr: Any, tb) -> None:
     tb.native.foreground = False
 
 
-def test_a_successful_auto_transcribe_flashes_once(tb, monkeypatch) -> None:
+def test_a_successful_auto_transcribe_flashes_once(tb, monkeypatch, tmp_path) -> None:
     app = LifecycleApp()
     dl, tr = _real_tasks(app)
+    text = tmp_path / "t.srt"
+    text.write_text("1", encoding="utf-8")
+    tr.output_paths = [str(text)]
     _start(app, dl, tr, tb)
     _finish_transcription(app, tr, "finished", monkeypatch)
     assert (tr.status, dl.status) == ("finished", "finished")   # the real code paths did this

@@ -36,5 +36,5 @@ def test_the_queue_row_says_no_speech_and_shows_no_language():
     app = _queue_app([_finished(True), _finished(False)])
     appmod.App.refresh(app)  # type: ignore[arg-type]
     (silent, _t1), (spoken, _t2) = app.tree.rows
-    assert silent[1] == "⚠ no speech found" and silent[4] == ""
-    assert spoken[1] == status_label("finished") and spoken[4] != ""
+    assert silent[1] == "⚠ no speech found" and silent[2] == ""
+    assert spoken[1] == status_label("finished") and spoken[2] != ""

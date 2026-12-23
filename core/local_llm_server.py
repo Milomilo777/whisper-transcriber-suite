@@ -17,10 +17,13 @@ No orphan server, however the app ends:
 
 * Windows: the child is put in a Job Object with KILL_ON_JOB_CLOSE; when the
   app's process ends for any reason, Windows closes the handle and kills it.
+* macOS and Linux: a small shell process reads a pipe from the app; when the
+  app's process ends for any reason the pipe closes and the shell kills the server.
 * Every OS: a record per running server (pid, start time, exe, owner) under
   the runtime folder; the next start kills a server whose owner is gone,
   after checking that the pid still belongs to that exact program (never by
-  image name). ``stop_all`` runs at interpreter exit.
+  image name). ``stop_all`` runs at interpreter exit; the desktop app ends with
+  ``os._exit`` (``core.process_exit``), which skips it.
 * An unexpected exit is restarted once on the next request; a second one is
   an error the UI shows.
 
@@ -386,6 +389,7 @@ def _remove(path: Path) -> None:
 _live: dict[int, "LocalLLMServer"] = {}
 _live_lock = threading.Lock()
 _atexit_registered = False
+_exiting = False
 
 
 def reap_stale_servers(folder: Path | None = None) -> list[int]:
@@ -451,6 +455,13 @@ def reap_stale_servers(folder: Path | None = None) -> list[int]:
             continue
         _remove(path)
     return killed
+
+
+def _stop_at_exit() -> None:
+    """Background threads still run at interpreter exit: no server may start after the last stop."""
+    global _exiting
+    _exiting = True
+    stop_all()
 
 
 def stop_all() -> None:
@@ -572,6 +583,7 @@ class LocalLLMServer:
         self._stop_gen = 0
         self._proc: subprocess.Popen[Any] | None = None
         self._job: _WinJob | None = None
+        self._watchdog: subprocess.Popen[bytes] | None = None  # macOS and Linux
         self._record: Path | None = None
         self._port: int | None = None
         self._key = ""
@@ -619,6 +631,8 @@ class LocalLLMServer:
             self._start_locked(stop_gen)
 
     def _start_locked(self, stop_gen: int) -> None:
+        if _exiting:
+            raise LocalLLMError("The app is closing.")
         if self._proc is not None:
             if self._proc.poll() is None and self._port is not None:
                 return
@@ -654,9 +668,10 @@ class LocalLLMServer:
             _live[proc.pid] = self
             global _atexit_registered
             if not _atexit_registered:
-                atexit.register(stop_all)
+                atexit.register(_stop_at_exit)
                 _atexit_registered = True
         self._attach_job_locked(proc.pid)
+        self._start_watchdog_locked(proc.pid)
         self._write_record_locked(proc.pid)
         try:
             self._wait_ready_locked(stop_gen)
@@ -679,6 +694,29 @@ class LocalLLMServer:
             logger.warning("Could not tie the offline AI server to the app's lifetime: %s", e)
             return
         self._job = job
+
+    def _start_watchdog_locked(self, pid: int) -> None:
+        if sys.platform == "win32":
+            return
+        try:
+            # Its own session, so that a signal to the app's group does not end it first.
+            self._watchdog = subprocess.Popen(
+                ["/bin/sh", "-c", 'read -r _; kill -KILL "$1"', "watchdog", str(pid)],
+                stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                **new_session_kwargs())
+        except OSError as e:
+            # The pid record + reaper still cover it at the next start.
+            logger.warning("Could not tie the offline AI server to the app's lifetime: %s", e)
+
+    def _stop_watchdog_locked(self) -> None:
+        watchdog, self._watchdog = self._watchdog, None
+        if watchdog is None:
+            return
+        # Killed before its pipe closes: the server's pid may already belong to another program.
+        watchdog.kill()
+        watchdog.wait()
+        if watchdog.stdin is not None:
+            watchdog.stdin.close()
 
     def _write_record_locked(self, pid: int) -> None:
         ident = _process_identity(pid)
@@ -783,6 +821,7 @@ class LocalLLMServer:
     def _cleanup_locked(self) -> None:
         proc, self._proc = self._proc, None
         self._port, self._key = None, ""
+        self._stop_watchdog_locked()
         descendants: list[Any] = []
         if proc is not None:
             if proc.poll() is None:
@@ -846,8 +885,12 @@ class LocalLLMServer:
         *,
         max_tokens: int = 512,
         temperature: float = 0.2,
+        options: dict[str, Any] | None = None,
     ) -> "ChatStream":
-        """Send a streaming chat request; iterate the result for text pieces."""
+        """Send a streaming chat request; iterate the result for text pieces.
+
+        ``options`` are further llama-server request fields (``grammar``, penalties).
+        """
         stop_gen = self._stop_gen
         with self._lock:
             self._ensure_running_locked(stop_gen)
@@ -860,6 +903,7 @@ class LocalLLMServer:
             "temperature": temperature,
             "stream": True,
             "cache_prompt": True,
+            **(options or {}),
         }).encode("utf-8")
         conn = http.client.HTTPConnection(LOOPBACK, port, timeout=CONNECT_TIMEOUT_S)
         try:
@@ -879,6 +923,32 @@ class LocalLLMServer:
         # server is still reading the prompt and has not answered yet.
         return ChatStream(conn, sock, self._lost_message, on_complete=self._answered)
 
+    def count_tokens(self, text: str) -> int:
+        """How many tokens ``text`` is for the loaded model (its own tokenizer)."""
+        self.ensure_running()
+        port, key = self._port, self._key
+        if port is None:
+            raise LocalLLMError("The offline AI engine is not running.")
+        conn = http.client.HTTPConnection(LOOPBACK, port, timeout=self.read_timeout_s)
+        try:
+            conn.request("POST", "/tokenize", body=json.dumps({"content": text}).encode("utf-8"), headers={
+                "Content-Type": "application/json",
+                "Authorization": f"Bearer {key}",
+            })
+            resp = conn.getresponse()
+            body = resp.read(_MAX_REPLY_BYTES)
+            if resp.status != 200:
+                raise LocalLLMError(
+                    f"The offline AI engine refused the text (HTTP {resp.status}): "
+                    f"{body[:500].decode('utf-8', errors='replace')}")
+            return len(json.loads(body)["tokens"])
+        except (OSError, http.client.HTTPException) as e:
+            raise LocalLLMError(self._lost_message(e)) from e
+        except (ValueError, KeyError, TypeError) as e:
+            raise LocalLLMError(f"The offline AI engine sent an unreadable reply: {e}") from e
+        finally:
+            conn.close()
+
     def chat(self, messages: list[dict[str, str]], **kwargs: Any) -> str:
         """The whole answer of one request (no streaming to the caller)."""
         with self.open_chat(messages, **kwargs) as stream:
@@ -896,6 +966,26 @@ class LocalLLMServer:
         if code is not None:
             return f"The offline AI engine stopped unexpectedly (exit code {code}). {_log_tail(self.log_path)}".strip()
         return f"Lost the connection to the offline AI engine ({type(error).__name__}: {error})."
+
+
+_shared: LocalLLMServer | None = None
+_shared_lock = threading.Lock()
+
+
+def shared_server(options: ServerOptions) -> LocalLLMServer:
+    """The one server of this process (not started yet on first use).
+
+    Every window and task shares it, so the model is never in memory twice;
+    asking for other options (another model) stops the earlier server.
+    """
+    global _shared
+    with _shared_lock:
+        if _shared is not None and _shared.options != options:
+            _shared.stop()
+            _shared = None
+        if _shared is None:
+            _shared = LocalLLMServer(options)
+        return _shared
 
 
 class ChatStream:

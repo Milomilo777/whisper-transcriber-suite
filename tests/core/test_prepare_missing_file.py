@@ -83,7 +83,7 @@ def test_partial_result_notice_survives_audio_guard(tmp_path, monkeypatch, remov
         check()
     rows = [{"start": 0., "end": 1., "text": "retained"}]
     detail = tr._save_partial_subtitles(task, rows, None)
-    assert "output-recovery.json" in detail
+    assert "talk.partial.srt" in detail  # the folder is still the same one
     partial = PartialResultError("Stopped. " + detail, rows)
     partial.__cause__ = caught.value
     events = []
@@ -101,7 +101,7 @@ def test_partial_result_notice_survives_audio_guard(tmp_path, monkeypatch, remov
     service.poll()
     assert task.status == "error" and detail in task.recovery_note
     assert any(detail in line for line in logs)
-    assert "output-recovery" not in str(task.failure_clue)
+    assert "talk" not in str(task.failure_clue)
 
 
 def test_missing_prepare_file_uses_existing_plain_notice(monkeypatch):

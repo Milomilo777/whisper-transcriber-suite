@@ -108,7 +108,15 @@ def test_no_documented_field_is_missing_from_the_payload(
         install_id="00000000-0000-4000-8000-000000000000",
         failure_clue=complete,
     )
-    extra = sorted(documented - set(payload) - set(error_payload))
+    # Some facts travel on one kind of row only: a cancelled run, a run without words, a failed download.
+    other_rows: set[str] = set()
+    for status in ("cancelled", "finished"):
+        other_rows |= set(stats.build_stats_payload(
+            model="m", language="en", audio_duration=0.0, transcription_time=1.0, status=status,
+            failure_clue=complete))
+    other_rows |= set(failure_clue.sanitise_clue({**complete, "status": "model_download_error"},
+                                                 status="model_download_error"))
+    extra = sorted(documented - set(payload) - set(error_payload) - other_rows)
     assert not extra, f"docs/CONFIG.md lists fields the payload lacks: {extra}"
 
 

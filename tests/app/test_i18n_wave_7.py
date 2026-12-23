@@ -144,6 +144,8 @@ class Widget:
     def state(self, *_a: Any) -> None: ...
     def pack(self, *_a: Any, **_k: Any) -> None: ...
     def pack_forget(self) -> None: ...
+    def grid(self, *_a: Any, **_k: Any) -> None: ...
+    def grid_remove(self) -> None: ...
     def set(self, *_a: Any) -> None: ...
 
     def winfo_exists(self) -> bool:
@@ -815,6 +817,7 @@ def capture_tk(mp: pytest.MonkeyPatch, tmp_path: Path) -> dict[str, list[str]]:
             mp.setattr(app_mod, name, lambda *_a, **_k: None)
         mp.setattr(tabs, "fit_or_scroll", lambda page: page)
         mp.setattr(app_mod, "voice_clone_tab_enabled", lambda: True)
+        host._restore_download_requests = lambda: None
         host._build_tabs()
         states["tabs"] = [str(host.nb.tab(t, "text")) for t in host.nb.tabs()
                           if str(host.nb.tab(t, "text")) and _VIDEO_SITE not in str(host.nb.tab(t, "text"))]
@@ -955,8 +958,8 @@ def test_tk_english_texts_match_the_capture(
 def test_tk_pseudo_locale_leaves_nothing_untranslated(
         pseudo: None, tk_root: None, monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     states = capture_tk(monkeypatch, tmp_path)
-    # The product name and the file names shown.
-    foreign = {"Whisper Transcriber Suite"}
+    # Product names and the file names shown.
+    foreign = {"Whisper Transcriber Suite", "oTranscribe"}
     left = sorted({
         f"{name}: {text}" for name, rows in states.items() for text in rows
         if text.strip() and not is_pseudo_marked(text) and text not in foreign

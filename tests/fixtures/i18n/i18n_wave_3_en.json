@@ -40,19 +40,19 @@
   ],
   [
    "status:local",
-   "Provider: local (Qwen2.5-1.5B)"
+   "Provider: local (m-2.gguf)"
   ],
   [
    "runner:off",
-   "AI Layer is off — turn it on in Advanced Settings' AI Layer section."
+   "AI Layer is off — turn it on in Advanced Settings' AI Tools section."
   ],
   [
    "runner:remote",
-   "Remote LLM isn't configured — set Base URL + Model in Advanced Settings' AI Layer section."
+   "Remote LLM isn't configured — set Base URL + Model in Advanced Settings' AI Tools section."
   ],
   [
    "runner:local",
-   "Local AI model isn't installed yet — use 'Install AI model…' in Advanced Settings' AI Layer section."
+   "The local AI model isn't installed yet."
   ]
  ],
  "export_notices": [
@@ -224,7 +224,7 @@
   ],
   [
    ".!transcriptviewer.!frame.!panedwindow.!frame2.!notebook.!frame2.!label2",
-   "No chapters detected for this transcript.\n\nTurn on 'Generate auto-chapter markers' in Advanced Settings' AI Layer section before transcribing to get chapters here."
+   "No chapters detected for this transcript.\n\nTurn on 'Make chapters automatically' in Advanced Settings' AI Tools section before transcribing to get chapters here."
   ],
   [
    ".!transcriptviewer.!frame.!panedwindow.!frame2.!notebook.!frame3.!label",
@@ -840,7 +840,7 @@
   ],
   [
    ".!transcriptviewer2.!frame.!panedwindow.!frame2.!notebook.!frame2.!label2",
-   "No chapters detected for this transcript.\n\nTurn on 'Generate auto-chapter markers' in Advanced Settings' AI Layer section before transcribing to get chapters here."
+   "No chapters detected for this transcript.\n\nTurn on 'Make chapters automatically' in Advanced Settings' AI Tools section before transcribing to get chapters here."
   ],
   [
    ".!transcriptviewer2.!frame.!panedwindow.!frame2.!notebook.!frame3.!label",
@@ -1046,11 +1046,11 @@
   ],
   [
    "notify:warning#0",
-   "AI Layer is off — turn it on in Advanced Settings' AI Layer section."
+   "AI Layer is off — turn it on in Advanced Settings' AI Tools section."
   ],
   [
    "notify:warning#0",
-   "AI Layer is off — turn it on in Advanced Settings' AI Layer section."
+   "AI Layer is off — turn it on in Advanced Settings' AI Tools section."
   ],
   [
    "notify:warning#0",

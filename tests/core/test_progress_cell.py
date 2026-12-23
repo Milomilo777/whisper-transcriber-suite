@@ -103,15 +103,16 @@ def test_progress_column_keeps_its_old_width_for_narrow_glyphs():
     assert progress_column_width(lambda text: 5 * len(text)) == px(150)
 
 
-def test_both_progress_columns_are_fitted():
+def test_the_progress_column_is_fitted_and_only_downloads_have_one():
     import inspect
 
     from app.widgets import tabs
 
-    for build, tree in ((tabs.build_queue_tab, "app.tree"), (tabs.build_download_tab, "app.download_tree")):
-        src = inspect.getsource(build)
-        assert f"fit_progress_column({tree})" in src
-        assert '"progress", width=' not in src
+    src = inspect.getsource(tabs.build_download_tab)
+    assert "fit_progress_column(app.download_tree)" in src
+    assert '"progress", width=' not in src
+    # The Queue shows the percentage in its status cell.
+    assert '"progress"' not in inspect.getsource(tabs.build_queue_tab)
 
 
 def test_progress_column_fits_shade_glyphs_wider_than_the_block():

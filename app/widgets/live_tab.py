@@ -33,7 +33,7 @@ from pathlib import Path
 from tkinter import filedialog, ttk
 from typing import Any, Callable
 
-from app import mac_permissions
+from app import mac_permissions, rtl_layout
 from app.dialogs import viewer_exports
 from app.dialogs.mac_permission import show_mic_notice
 from app.domain.log_line import for_person
@@ -41,9 +41,12 @@ from app.dpi import scaled
 from app.i18n import N_, _, ngettext, pgettext, plain, translate
 from app.model_text import localize_size_text
 from app.theme import script_fonts, tokens
+from app.widgets.caption_window import CaptionWindow
+from app.widgets.disclosure import Disclosure
 from app.widgets.error_dialog import show_error
 from app.widgets.tabs import translated_choice_var
 from app.widgets.tooltip import help_icon, section_labelframe
+from app.widgets.wrap_row import WrapRow, wrap_to_width
 from core import distribution, recording_recovery
 from core.writers.base import replace_lone_surrogates
 from core.keep_awake import keep_awake
@@ -477,8 +480,17 @@ def _switch_live_model(app: Any, value: str) -> bool:
     return True
 
 
+def _reveal_options(app: Any) -> None:
+    """Open "More options" for this session: a device or model has to be picked there."""
+    more = getattr(app, "live_more_options", None)
+    if more is not None:
+        more.set_open(True, remember=False)
+        more.update_idletasks()
+
+
 def _open_model_menu(app: Any) -> None:
     btn = app.live_model_btn
+    _reveal_options(app)
     try:
         app.live_model_menu.post(btn.winfo_rootx(), btn.winfo_rooty() + btn.winfo_height())
     except tk.TclError:
@@ -835,6 +847,7 @@ def build_live_tab(app: Any, parent: Any) -> None:
     """Construct the Live tab onto ``parent`` and wire it to ``app``."""
     app.live_session = None
     app.live_transcriber = None
+    app._live_captions = None
     app.live_lines = []
     app._live_segments = []
     app._live_offset = 0.0
@@ -885,37 +898,35 @@ def build_live_tab(app: Any, parent: Any) -> None:
           "listening to."),
     )
     src.grid(row=0, column=0, sticky="ew", padx=15, pady=(15, 6))
-    src.columnconfigure(1, weight=1)
+    src.columnconfigure(0, weight=1)
     app.live_recovery = _InterruptedRecordings(app, src)
 
-    ttk.Label(src, text=_("Source:")).grid(row=0, column=0, sticky="e", padx=8, pady=6)
+    # What to listen to and in which language: the two choices most sessions need. The rest
+    # (device, model) waits under "More options".
+    first = WrapRow(src)
+    first.grid(row=0, column=0, columnspan=3, sticky="ew", padx=8, pady=(6, 4))
+    source_cell = ttk.Frame(first)
+    ttk.Label(source_cell, text=_("Source:")).pack(side="left")
     source_labels = {value: translate(value) for value in _SOURCE_MODES}
     app.live_source_combo = ttk.Combobox(
-        src, textvariable=translated_choice_var(src, app.live_source_var, source_labels),
-        state="readonly", width=36,
+        source_cell, textvariable=translated_choice_var(src, app.live_source_var, source_labels),
+        state="readonly", width=28,
     )
     _refresh_sources(app)
-    app.live_source_combo.grid(row=0, column=1, sticky="w", padx=8, pady=6)
+    app.live_source_combo.pack(side="left", padx=(6, 0))
     app.live_source_combo.bind(
         "<<ComboboxSelected>>", lambda _e: _source_changed(app)
     )
 
     if sys.platform == "win32" or distribution.is_store_build():
-        ttk.Button(
-            src, text=_("Open System Settings"), command=lambda: _open_microphone_settings(app),
-        ).grid(row=0, column=2, sticky="w", padx=(0, 8), pady=6)
+        # The microphone's privacy page: shown with a microphone source (_sync_device_state).
+        app.live_settings_btn = ttk.Button(
+            source_cell, text=_("Open System Settings"), command=lambda: _open_microphone_settings(app),
+        )
+    first.add(source_cell)
 
-    ttk.Label(src, text=_("Device:")).grid(row=1, column=0, sticky="e", padx=8, pady=6)
-    app.live_device_combo = ttk.Combobox(
-        src, textvariable=app.live_device_var, state="readonly", width=48,
-    )
-    app.live_device_combo.grid(row=1, column=1, sticky="ew", padx=8, pady=6)
-    app.live_refresh_btn = ttk.Button(
-        src, text=pgettext("button", "Refresh"), command=lambda: _rescan_devices(app),
-    )
-    app.live_refresh_btn.grid(row=1, column=2, sticky="w", padx=(0, 8), pady=6)
-
-    ttk.Label(src, text=_("Language:")).grid(row=2, column=0, sticky="e", padx=8, pady=6)
+    lang_cell = ttk.Frame(first)
+    ttk.Label(lang_cell, text=_("Language:")).pack(side="left")
     # Same name->code table the Transcribe tab uses, so the two agree.
     # Entries with an empty code (yt-dlp's "Automatic") are dropped: they
     # mean auto-detect, which "Auto" above already covers, and listing
@@ -926,26 +937,50 @@ def build_live_tab(app: Any, parent: Any) -> None:
     lang_labels = {"Auto": pgettext("language choice", "Auto")}
     lang_labels.update((name, subtitle_language_label(name)) for name in WHISPER_LANGUAGES)
     app.live_lang_combo = ttk.Combobox(
-        src, textvariable=translated_choice_var(src, app.live_lang_var, lang_labels),
-        state="readonly", width=32,
+        lang_cell, textvariable=translated_choice_var(src, app.live_lang_var, lang_labels),
+        state="readonly", width=24,
         values=list(lang_labels.values()),
     )
-    app.live_lang_combo.grid(row=2, column=1, sticky="w", padx=8, pady=6)
+    app.live_lang_combo.pack(side="left", padx=(6, 0))
     app.live_lang_combo.bind(
         "<<ComboboxSelected>>",
         lambda _e: _check_model_language(app),
     )
     help_icon(
-        src,
+        lang_cell,
         _("Naming the language is more reliable than auto-detect for live "
           "audio: each chunk is short, and detection on a few seconds of "
           "speech can guess wrong and switch mid-session."),
-    ).grid(row=2, column=2, sticky="w", padx=(0, 8), pady=6)
+    ).pack(side="left", padx=(6, 0))
+    first.add(lang_cell)
+    app.live_source_hint = wrap_to_width(
+        ttk.Label(src, foreground=tokens.themed(tokens.TEXT_MUTED)))
+    app.live_source_hint.grid(row=1, column=0, columnspan=3, sticky="ew", padx=8, pady=(0, 4))
 
-    ttk.Label(src, text=_("Model:")).grid(row=3, column=0, sticky="e", padx=8, pady=6)
-    _configure_model_styles(app, src)
-    model_row = ttk.Frame(src)
-    model_row.grid(row=3, column=1, sticky="ew", padx=8, pady=6)
+    app.live_more_options = Disclosure(
+        src, _("More options"), config=lambda: app.app_config,
+        key="live_more_options_open", on_toggle=lambda: _save_config(app),
+    )
+    app.live_more_options.grid(row=2, column=0, columnspan=3, sticky="ew", padx=8, pady=(0, 6))
+    more = ttk.Frame(app.live_more_options.body)
+    more.pack(fill="x")
+    more.columnconfigure(1, weight=1)
+    ttk.Label(more, text=_("Device:")).grid(row=0, column=0, sticky="e", padx=(0, 8), pady=4)
+    app.live_device_combo = ttk.Combobox(
+        more, textvariable=app.live_device_var, state="readonly", width=48,
+    )
+    app.live_device_combo.grid(row=0, column=1, sticky="ew", pady=4)
+    app.live_refresh_btn = ttk.Button(
+        more, text=pgettext("button", "Refresh"), command=lambda: _rescan_devices(app),
+    )
+    app.live_refresh_btn.grid(row=0, column=2, sticky="w", padx=8, pady=4)
+
+    # "n": the line under the picker (download progress) must not pull the label down.
+    ttk.Label(more, text=_("Model:")).grid(
+        row=1, column=0, sticky="ne", padx=(0, 8), pady=(scaled(more, 9), 4))
+    _configure_model_styles(app, more)
+    model_row = ttk.Frame(more)
+    model_row.grid(row=1, column=1, sticky="ew", pady=4)
     model_row.columnconfigure(0, weight=1)
     app.live_model_btn = ttk.Menubutton(model_row, style=_MODEL_READY_STYLE)
     app.live_model_menu = tk.Menu(app.live_model_btn, tearoff=0)
@@ -961,26 +996,30 @@ def build_live_tab(app: Any, parent: Any) -> None:
     _rebuild_model_menu(app)
     _refresh_model_status(app)
     help_icon(
-        src,
+        more,
         _("Live text only keeps up if the model transcribes faster than you "
           "speak. Tiny (the default) keeps up on any computer; bigger models "
           "are more accurate but several times too slow on a computer without "
           "a supported graphics card. Models already on this computer are "
           "shown in bold; greyed ones still need a one-time download -- use "
           "the Download button next to the picker."),
-    ).grid(row=3, column=2, sticky="w", padx=(0, 8), pady=6)
+    ).grid(row=1, column=2, sticky="nw", padx=8, pady=(scaled(more, 9), 4))
 
     # ── Controls ──────────────────────────────────────────────────────
     ctl = ttk.Frame(parent)
     ctl.grid(row=1, column=0, sticky="ew", padx=15, pady=(0, 6))
+    # One place for both: Start listening turns into Stop while a session runs (_set_running).
+    slot = ttk.Frame(ctl)
+    slot.pack(side="left")
     app.live_start_btn = ttk.Button(
-        ctl, text=_("Start listening"), command=lambda: _start(app),
+        slot, text=_("Start listening"), style="Accent.TButton",
+        command=lambda: None if _just_swapped(app) else _start(app),
     )
-    app.live_start_btn.pack(side="left")
+    app.live_start_btn.pack(ipady=4)
     app.live_stop_btn = ttk.Button(
-        ctl, text=pgettext("button", "Stop"), command=lambda: _stop(app), state="disabled",
+        slot, text=pgettext("button", "Stop"), state="disabled",
+        command=lambda: None if _just_swapped(app) else _stop(app),
     )
-    app.live_stop_btn.pack(side="left", padx=(8, 0))
     app.live_keep_var = tk.BooleanVar(
         value=bool(app.app_config.get("live_keep_recording", False))
     )
@@ -994,9 +1033,10 @@ def build_live_tab(app: Any, parent: Any) -> None:
         _("Off normally deletes the audio after you save or discard the text. "
           "The app may keep it for recovery. Turn this on to keep the WAV."),
     ).pack(side="left", padx=(4, 0))
-    ttk.Label(ctl, textvariable=app.live_status_var, foreground=tokens.themed(tokens.TEXT_MUTED)).pack(
-        side="left", padx=(16, 0)
-    )
+    # Beside the button and wrapped: this line says when no sound arrives and what to check.
+    wrap_to_width(ttk.Label(
+        ctl, textvariable=app.live_status_var, foreground=tokens.themed(tokens.TEXT_MUTED),
+    )).pack(side="left", fill="x", expand=True, padx=(16, 0))
 
     # ── Level meter ───────────────────────────────────────────────────
     # iOS 9 Siri waves ported from SiriWave (MIT) plus a peak meter (see
@@ -1004,18 +1044,20 @@ def build_live_tab(app: Any, parent: Any) -> None:
     # thread via LiveSession.on_meter; drawing stays on Tk.
     from app.widgets.audio_visualizer import AudioVisualizer
 
-    lvl = section_labelframe(
-        parent, _("Input level"),
+    lvl = ttk.Frame(parent)
+    lvl.grid(row=2, column=0, sticky="ew", padx=15, pady=(0, 6))
+    lvl.columnconfigure(0, weight=1)
+    # A slim strip: the room belongs to the text.
+    app.live_visualizer = AudioVisualizer(lvl, height=scaled(lvl, 48))
+    app.live_visualizer.frame.grid(row=0, column=0, sticky="ew")
+    help_icon(
+        lvl,
         _("Live audio level while listening. The waves move with the sound "
           "coming in; the bar underneath is a peak meter (green = normal "
           "speech, yellow = loud, red = close to clipping) with the level in "
           "dB at the top right. When nothing moves, nothing is being "
           "captured."),
-    )
-    lvl.grid(row=2, column=0, sticky="ew", padx=15, pady=(0, 6))
-    lvl.columnconfigure(0, weight=1)
-    app.live_visualizer = AudioVisualizer(lvl, height=scaled(lvl, 130))
-    app.live_visualizer.frame.grid(row=0, column=0, sticky="ew", padx=8, pady=8)
+    ).grid(row=0, column=1, padx=(8, 0))
     app.live_gap_label = ttk.Label(
         lvl, text=_("Some audio may be missing from this recording."),
         foreground=tokens.themed(tokens.WARNING_TEXT), wraplength=scaled(lvl, 520),
@@ -1047,10 +1089,10 @@ def build_live_tab(app: Any, parent: Any) -> None:
                command=lambda: _save(app)).pack(side="left")
     ttk.Button(actions, text=_("Copy all"),
                command=lambda: _copy(app)).pack(side="left", padx=(8, 0))
+    ttk.Button(actions, text=_("Caption window"),
+               command=lambda: _open_captions(app)).pack(side="left", padx=(8, 0))
     ttk.Button(actions, text=pgettext("button", "Clear"),
                command=lambda: _clear(app)).pack(side="left", padx=(8, 0))
-    app.live_source_hint = ttk.Label(actions, foreground=tokens.themed(tokens.TEXT_MUTED))
-    app.live_source_hint.pack(side="right")
 
     _refresh_devices(app)
     _sync_device_state(app)
@@ -1154,6 +1196,15 @@ def _refresh_sources(app: Any) -> None:
     ))
 
 
+def _save_config(app: Any) -> None:
+    from core.config import save_config
+
+    try:
+        save_config(app.app_config)
+    except Exception:  # noqa: BLE001
+        logger.exception("Could not save the Live tab preferences")
+
+
 def _source_changed(app: Any) -> None:
     from core.config import save_config
 
@@ -1186,9 +1237,18 @@ def _sync_device_state(app: Any) -> None:
         elif not app._live_dual_available:
             hint = _("This computer cannot capture microphone audio yet.")
         else:
-            hint = _("Uses its own copy of the speech model while listening, "
-                     "separate from the Transcribe queue.")
+            hint = ""
         app.live_source_hint.configure(text=hint)
+        if hint:
+            app.live_source_hint.grid()
+        else:
+            app.live_source_hint.grid_remove()
+        settings = getattr(app, "live_settings_btn", None)
+        if settings is not None:
+            if source == _SOURCE_SYSTEM:
+                settings.pack_forget()
+            elif not settings.winfo_manager():
+                settings.pack(**rtl_layout.pack_kw(settings, side="left", padx=(8, 0)))
     except Exception:  # noqa: BLE001
         logger.debug("Could not sync the device picker", exc_info=True)
 
@@ -1215,7 +1275,34 @@ def _selected_language_code(app: Any) -> str | None:
 # ------------------------------------------------------------ start/stop
 
 
+#: Start listening and Stop share one place: a double-click must not press both.
+_SWAP_GUARD_S = 0.7
+
+
+def _just_swapped(app: Any) -> bool:
+    return time.monotonic() - float(getattr(app, "_live_swapped_at", 0.0) or 0.0) < _SWAP_GUARD_S
+
+
+def _show_main_button(app: Any, running: bool) -> None:
+    """Start listening while idle, Stop while a session runs, in the same place."""
+    shown, hidden = app.live_start_btn, app.live_stop_btn
+    if running:
+        shown, hidden = hidden, shown
+    if shown.winfo_manager():
+        return
+    had_focus = hidden.instate(["focus"])
+    hidden.pack_forget()
+    shown.pack(ipady=4)
+    app._live_swapped_at = time.monotonic()
+    if had_focus:
+        shown.focus_set()
+
+
 def _set_running(app: Any, running: bool) -> None:
+    try:
+        _show_main_button(app, running)
+    except Exception:  # noqa: BLE001
+        logger.debug("Could not swap the live buttons", exc_info=True)
     try:
         app.live_start_btn.configure(state=("disabled" if running else "normal"))
         app.live_stop_btn.configure(state=("normal" if running else "disabled"))
@@ -1293,6 +1380,7 @@ def _start(app: Any) -> None:
         show_error(app, _("Microphone access"), message)
         return
     if mode != "loopback" and hasattr(app, "live_device_keys") and not app.live_device_var.get():
+        _reveal_options(app)
         app.live_device_combo.focus_set()
         app.live_device_combo.event_generate("<Down>")
         return
@@ -1650,6 +1738,7 @@ def _started(app: Any, transcriber: Any, session: Any) -> None:
 
     app.live_transcriber = transcriber
     app.live_session = session
+    app._live_listening_at = time.monotonic()
     app.live_status_var.set(_("Listening…"))
     app.log("Live transcription started.")
     try:
@@ -1678,9 +1767,11 @@ def _start_failed(app: Any, error: Exception, mode: str = "") -> None:
         app.live_status_var.set(message)
         show_error(app, _("Microphone access"), message, detail=str(error))
         return
+    _reveal_options(app)
     show_error(
         app, _("Could not start listening"),
-        _("The live session could not be started."), detail=str(error),
+        _("The live session could not be started. Under More options, press Refresh and pick "
+          "another device, or choose another source, then try again."), detail=str(error),
     )
 
 
@@ -1966,6 +2057,12 @@ def _incomplete_note(session: Any) -> str:
 def stop_live_session(app: Any) -> None:
     """Tear the session down on app exit. Safe when nothing is running."""
     app._live_language_check = None
+    captions = getattr(app, "_live_captions", None)
+    if captions is not None:  # the main window is hidden already; stopping can take seconds
+        try:
+            captions.close()
+        except tk.TclError:
+            logger.debug("Could not close the caption window", exc_info=True)
     session = getattr(app, "live_session", None)
     transcriber = getattr(app, "live_transcriber", None)
     startup = getattr(app, "_live_startup", None)
@@ -2076,6 +2173,22 @@ _NO_AUDIO_HINT = N_("Listening… no sound arrives from this device. "
                     "Check that it is connected and selected.")
 _SILENT_HINT = N_("Listening… the device sends only silence. Check that it is "
                   "not muted and that this app may use the microphone.")
+_QUIET_HINT = N_("Listening… the microphone is very quiet. Move closer or raise its "
+                 "level in the sound settings.")
+_SIGNAL_HINTS = {"no_audio": _NO_AUDIO_HINT, "silent": _SILENT_HINT, "quiet": _QUIET_HINT}
+_NOTHING_PLAYS_HINT = N_("Listening… nothing is playing on this computer.")
+#: Seconds without sound before the status line says so (as LiveSession.input_signal_state).
+_QUIET_S = 5.0
+
+
+def _nothing_plays(app: Any, session: Any) -> bool:
+    """System audio is on, but the computer has been silent for some seconds. No fault (Windows
+    sends no data while nothing plays), yet without a word the empty page looks broken."""
+    if getattr(session, "mode", "") != "loopback":
+        return False
+    since = max(float(getattr(app, "_live_listening_at", 0.0) or 0.0),
+                float(getattr(getattr(app, "live_visualizer", None), "last_sound_at", 0.0) or 0.0))
+    return time.monotonic() - since >= _QUIET_S
 
 
 def _show_capture_gap(app: Any, session: Any) -> None:
@@ -2126,15 +2239,19 @@ def _check_health(app: Any) -> None:
         state = str(session.input_signal_state())
     except Exception:  # noqa: BLE001
         state = "ok"
-    if state in ("no_audio", "silent"):
+    if state in _SIGNAL_HINTS:
         app._live_signal_hint = True
-        app.live_status_var.set(translate(_NO_AUDIO_HINT if state == "no_audio" else _SILENT_HINT))
+        app.live_status_var.set(translate(_SIGNAL_HINTS[state]))
         if (state == "silent" and mac_permissions.is_macos()
                 and not getattr(app, "_live_mac_notice_shown", False)):
             # Once per session, and after the poll returns: a modal dialog inside the poll
             # would hold the transcript updates until it is closed.
             app._live_mac_notice_shown = True
             app.after(0, lambda: show_mic_notice(app, mac_permissions.REASON_BLOCKED))
+    elif _nothing_plays(app, session):
+        if not getattr(app, "_live_signal_hint", False):
+            app._live_signal_hint = True
+            app.live_status_var.set(translate(_NOTHING_PLAYS_HINT))
     elif getattr(app, "_live_signal_hint", False):
         app._live_signal_hint = False
         app.live_status_var.set(_("Listening…"))
@@ -2240,6 +2357,48 @@ def _append_line(app: Any, text: str) -> None:
             widget.see("end")
     except Exception:  # noqa: BLE001
         logger.debug("Could not append live text", exc_info=True)
+    _refresh_captions(app)
+
+
+# -------------------------------------------------------- caption window
+
+
+def _open_captions(app: Any) -> None:
+    captions = getattr(app, "_live_captions", None)
+    if captions is not None:
+        captions.bring_forward()
+        return
+    # The status line says more than the hint while a session starts, runs or has failed.
+    trace = app.live_status_var.trace_add("write", lambda *_args: _refresh_captions(app))
+
+    def hint() -> str:
+        idle = getattr(app, "live_session", None) is None and str(app.live_start_btn.cget("state")) == "normal"
+        return _("Start listening") if idle else app.live_status_var.get()
+
+    def closed() -> None:
+        app._live_captions = None
+        app.live_status_var.trace_remove("write", trace)
+        from core.config import save_config
+
+        try:
+            save_config(app.app_config)
+        except Exception:  # noqa: BLE001
+            logger.exception("Could not save the caption window's place")
+
+    app._live_captions = CaptionWindow(
+        app.live_text.winfo_toplevel(), app.app_config, read_lines=lambda: app.live_lines, read_hint=hint,
+        read_language=lambda: _selected_language_code(app), on_close=closed,
+    )
+
+
+def _refresh_captions(app: Any) -> None:
+    captions = getattr(app, "_live_captions", None)
+    if captions is None:
+        return
+    try:
+        captions.refresh()
+    except tk.TclError:
+        logger.debug("Could not refresh the caption window", exc_info=True)
 
 
 # --------------------------------------------------------------- actions
@@ -2616,3 +2775,4 @@ def _clear(app: Any) -> None:
         app.live_text.delete("1.0", "end")
     except Exception:  # noqa: BLE001
         logger.debug("Could not clear the live transcript", exc_info=True)
+    _refresh_captions(app)

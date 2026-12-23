@@ -43,6 +43,7 @@ from app.dpi import place_over, px
 from app.i18n import _, pgettext
 from app.theme import tokens
 from app.widgets.error_dialog import show_error
+from app.widgets.platform import pack_dialog_buttons
 from core import hardware as _hw
 from core import offline
 
@@ -186,13 +187,11 @@ class HardwareWizard(tk.Toplevel):
 
         actions = ttk.Frame(body)
         actions.pack(fill="x", pady=(12, 0))
-        ttk.Button(actions, text=_("Cancel"), command=self._on_close).pack(
-            side="right", padx=(8, 0)
-        )
         self.save_btn = ttk.Button(
-            actions, text=_("Save and use"), command=self._save_and_close
+            actions, text=_("Save and use"), command=self._save_and_close, style="Accent.TButton",
         )
-        self.save_btn.pack(side="right")
+        pack_dialog_buttons(
+            self.save_btn, ttk.Button(actions, text=_("Cancel"), command=self._on_close))
 
     # ---------- behaviour ----------------------------------------------
 
@@ -711,6 +710,8 @@ class HardwareWizard(tk.Toplevel):
             except tk.TclError:
                 pass
             self._probe_after_id = None
+        if self.app is not None:
+            self.app._accuracy_gpu = None  # a repaired GPU counts for the next Accuracy pick
         try:
             self.grab_release()
         except tk.TclError:

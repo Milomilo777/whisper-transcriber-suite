@@ -7,7 +7,7 @@ import subprocess
 import pytest
 
 
-def run_page(scenario, *, load_options=True):
+def run_page(scenario, *, load_options=True, newest_job=False):
     node = shutil.which("node")
     if not node:
         pytest.skip("Node.js is required to exercise the web form")
@@ -51,12 +51,17 @@ async function reply(path, data, status = 200) {
   await new Promise(resolve => setImmediate(resolve));
 }
 """
+    drop = "" if newest_job else """
+// The page starts on the Result tab, which asks for the newest finished job; a scenario
+// about other requests does not want that one in its way.
+requests.splice(requests.findIndex(r => r.path === "/api/jobs"), 1);
+"""
     if load_options:
         scenario = """
     await reply("/api/options", {formats:["txt","json"], languages:["","en","fr"],
           mixed_language_available:true, backend:"faster_whisper"});
 """ + scenario
-    code = harness + script + "\n(async () => {\n" + scenario + """
+    code = harness + script + drop + "\n(async () => {\n" + scenario + """
 })().catch(error => {console.error(error); process.exitCode = 1;});
 """
     result = subprocess.run([node, "-"], input=code, encoding="utf-8", timeout=10,

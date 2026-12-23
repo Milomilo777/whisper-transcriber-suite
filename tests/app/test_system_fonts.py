@@ -140,11 +140,11 @@ def test_theme_fonts_are_applied_by_apply_theme_fonts_after_every_theme_switch(
     calls: list[str] = []
     monkeypatch.setattr(system_fonts, "apply", lambda _root: calls.append("system") or False)
     monkeypatch.setattr(script_fonts, "scale_theme_fonts", lambda _root: calls.append("scale") or False)
+    monkeypatch.setattr(script_fonts, "use_ui_family", lambda _root: calls.append("family") or False)
     monkeypatch.setattr(script_fonts.fonts, "embolden_substitutes", lambda _root: calls.append("bold"))
-    monkeypatch.setattr(script_fonts, "fix_tree_font", lambda _root: calls.append("tree") or False)
     monkeypatch.setattr(script_fonts, "_on_windows", lambda: False)
     script_fonts.apply_theme_fonts(SimpleNamespace())  # type: ignore[arg-type]
-    assert calls == ["system", "scale", "bold", "tree"]
+    assert calls == ["system", "family", "scale", "bold"]
 
 
 def test_per_script_fonts_stay_windows_only(monkeypatch: pytest.MonkeyPatch, aqua: None) -> None:

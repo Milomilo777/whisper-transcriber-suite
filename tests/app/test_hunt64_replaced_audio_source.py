@@ -60,7 +60,7 @@ def test_rerun_transfers_the_source_identity_and_merge_evidence(tmp_path, monkey
     task = _task(tmp_path)
     task.status = "error"
     app = SimpleNamespace(download_queue=[task], refresh_download_queue=Mock(),
-                          download_service=Mock(), download_events=Queue())
+                          download_service=Mock(offer_saved=Mock(return_value=False)), download_events=Queue())
     monkeypatch.setattr(ds, "_claims_path", lambda: tmp_path / "claims.json")
     source = tmp_path / "Talk.webm"
     source.write_bytes(b"download")

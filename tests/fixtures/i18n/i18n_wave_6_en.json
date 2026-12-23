@@ -25,50 +25,458 @@
  "tab": {
   "sections": [
    [
-    "Model",
-    "Kokoro speaks in one of 54 ready-made voices and is fast on any computer. OmniVoice can clone a voice from a short recording, or design a new one from a description (gender, age, pitch, accent); it is much slower without a supported graphics card. Each model downloads once, the first time it is used."
+    "Text to speak",
+    "Up to 100,000 characters (about 90 minutes of speech; Advanced settings can lift the limit). Before a long text starts, the tab shows how long it takes on this computer, how big the file gets and whether the disk has room. A long text is spoken piece by piece and joined into one audio file at the end: Cancel keeps the finished pieces, and pressing Generate again with the same text and voice continues the job."
    ],
    [
     "Voice",
     "Kokoro: pick a ready-made voice and press Preview to hear it. OmniVoice: clone a voice from 1-3 short recordings (3-10 seconds each), design one from its attributes, or let the model choose."
-   ],
-   [
-    "Text to speak",
-    "Up to 100,000 characters (about 90 minutes of speech; Advanced settings can lift the limit). Before a long text starts, the tab shows how long it takes on this computer, how big the file gets and whether the disk has room. A long text is spoken piece by piece and joined into one audio file at the end: Cancel keeps the finished pieces, and pressing Generate again with the same text and voice continues the job."
    ]
   ],
   "tree": [
    [
     ".!frame.!labelframe.!frame.!label",
-    "Model"
+    "Text to speak"
    ],
    [
     ".!frame.!labelframe.!frame.!label2",
     "ⓘ"
    ],
    [
-    ".!frame.!labelframe.!label",
-    "Model:"
+    ".!frame.!labelframe.!frame2.!frame.!label",
+    "Language:"
    ],
    [
-    ".!frame.!labelframe.!combobox:values",
-    "Kokoro — 54 ready-made voices, 9 languages (fast; ~350 MB download)"
+    ".!frame.!labelframe.!frame2.!frame.!combobox:values",
+    "Auto-detect"
    ],
    [
-    ".!frame.!labelframe.!combobox:values",
-    "OmniVoice — clone any voice, or design one (slow on CPU; ~2 GB download)"
+    ".!frame.!labelframe.!frame2.!frame.!combobox:values",
+    "English"
    ],
    [
-    ".!frame.!labelframe.!combobox:values",
-    "tiny-ava (Persian + English)"
+    ".!frame.!labelframe.!frame2.!frame.!combobox:values",
+    "Afrikaans"
    ],
    [
-    ".!frame.!labelframe.!label2",
-    "Kokoro-82M (Apache-2.0), runs locally -- downloaded."
+    ".!frame.!labelframe.!frame2.!frame.!combobox:values",
+    "Albanian"
    ],
    [
-    ".!frame.!labelframe.!button",
-    "Powered by tiny-ava (Mehdi Allahyari / OncillaAI)"
+    ".!frame.!labelframe.!frame2.!frame.!combobox:values",
+    "Amharic"
+   ],
+   [
+    ".!frame.!labelframe.!frame2.!frame.!combobox:values",
+    "Arabic"
+   ],
+   [
+    ".!frame.!labelframe.!frame2.!frame.!combobox:values",
+    "Armenian"
+   ],
+   [
+    ".!frame.!labelframe.!frame2.!frame.!combobox:values",
+    "Azerbaijani"
+   ],
+   [
+    ".!frame.!labelframe.!frame2.!frame.!combobox:values",
+    "Basque"
+   ],
+   [
+    ".!frame.!labelframe.!frame2.!frame.!combobox:values",
+    "Belarusian"
+   ],
+   [
+    ".!frame.!labelframe.!frame2.!frame.!combobox:values",
+    "Bengali"
+   ],
+   [
+    ".!frame.!labelframe.!frame2.!frame.!combobox:values",
+    "Bosnian"
+   ],
+   [
+    ".!frame.!labelframe.!frame2.!frame.!combobox:values",
+    "Bulgarian"
+   ],
+   [
+    ".!frame.!labelframe.!frame2.!frame.!combobox:values",
+    "Catalan"
+   ],
+   [
+    ".!frame.!labelframe.!frame2.!frame.!combobox:values",
+    "Cebuano"
+   ],
+   [
+    ".!frame.!labelframe.!frame2.!frame.!combobox:values",
+    "Chinese (Simplified)"
+   ],
+   [
+    ".!frame.!labelframe.!frame2.!frame.!combobox:values",
+    "Chinese (Traditional)"
+   ],
+   [
+    ".!frame.!labelframe.!frame2.!frame.!combobox:values",
+    "Corsican"
+   ],
+   [
+    ".!frame.!labelframe.!frame2.!frame.!combobox:values",
+    "Croatian"
+   ],
+   [
+    ".!frame.!labelframe.!frame2.!frame.!combobox:values",
+    "Czech"
+   ],
+   [
+    ".!frame.!labelframe.!frame2.!frame.!combobox:values",
+    "Danish"
+   ],
+   [
+    ".!frame.!labelframe.!frame2.!frame.!combobox:values",
+    "Dutch"
+   ],
+   [
+    ".!frame.!labelframe.!frame2.!frame.!combobox:values",
+    "Esperanto"
+   ],
+   [
+    ".!frame.!labelframe.!frame2.!frame.!combobox:values",
+    "Estonian"
+   ],
+   [
+    ".!frame.!labelframe.!frame2.!frame.!combobox:values",
+    "Finnish"
+   ],
+   [
+    ".!frame.!labelframe.!frame2.!frame.!combobox:values",
+    "French"
+   ],
+   [
+    ".!frame.!labelframe.!frame2.!frame.!combobox:values",
+    "Frisian"
+   ],
+   [
+    ".!frame.!labelframe.!frame2.!frame.!combobox:values",
+    "Galician"
+   ],
+   [
+    ".!frame.!labelframe.!frame2.!frame.!combobox:values",
+    "Georgian"
+   ],
+   [
+    ".!frame.!labelframe.!frame2.!frame.!combobox:values",
+    "German"
+   ],
+   [
+    ".!frame.!labelframe.!frame2.!frame.!combobox:values",
+    "Greek"
+   ],
+   [
+    ".!frame.!labelframe.!frame2.!frame.!combobox:values",
+    "Gujarati"
+   ],
+   [
+    ".!frame.!labelframe.!frame2.!frame.!combobox:values",
+    "Haitian Creole"
+   ],
+   [
+    ".!frame.!labelframe.!frame2.!frame.!combobox:values",
+    "Hausa"
+   ],
+   [
+    ".!frame.!labelframe.!frame2.!frame.!combobox:values",
+    "Hawaiian"
+   ],
+   [
+    ".!frame.!labelframe.!frame2.!frame.!combobox:values",
+    "Hebrew"
+   ],
+   [
+    ".!frame.!labelframe.!frame2.!frame.!combobox:values",
+    "Hindi"
+   ],
+   [
+    ".!frame.!labelframe.!frame2.!frame.!combobox:values",
+    "Hmong"
+   ],
+   [
+    ".!frame.!labelframe.!frame2.!frame.!combobox:values",
+    "Hungarian"
+   ],
+   [
+    ".!frame.!labelframe.!frame2.!frame.!combobox:values",
+    "Icelandic"
+   ],
+   [
+    ".!frame.!labelframe.!frame2.!frame.!combobox:values",
+    "Igbo"
+   ],
+   [
+    ".!frame.!labelframe.!frame2.!frame.!combobox:values",
+    "Indonesian"
+   ],
+   [
+    ".!frame.!labelframe.!frame2.!frame.!combobox:values",
+    "Irish"
+   ],
+   [
+    ".!frame.!labelframe.!frame2.!frame.!combobox:values",
+    "Italian"
+   ],
+   [
+    ".!frame.!labelframe.!frame2.!frame.!combobox:values",
+    "Japanese"
+   ],
+   [
+    ".!frame.!labelframe.!frame2.!frame.!combobox:values",
+    "Javanese"
+   ],
+   [
+    ".!frame.!labelframe.!frame2.!frame.!combobox:values",
+    "Kannada"
+   ],
+   [
+    ".!frame.!labelframe.!frame2.!frame.!combobox:values",
+    "Kazakh"
+   ],
+   [
+    ".!frame.!labelframe.!frame2.!frame.!combobox:values",
+    "Khmer"
+   ],
+   [
+    ".!frame.!labelframe.!frame2.!frame.!combobox:values",
+    "Korean"
+   ],
+   [
+    ".!frame.!labelframe.!frame2.!frame.!combobox:values",
+    "Kurdish"
+   ],
+   [
+    ".!frame.!labelframe.!frame2.!frame.!combobox:values",
+    "Kyrgyz"
+   ],
+   [
+    ".!frame.!labelframe.!frame2.!frame.!combobox:values",
+    "Lao"
+   ],
+   [
+    ".!frame.!labelframe.!frame2.!frame.!combobox:values",
+    "Latin"
+   ],
+   [
+    ".!frame.!labelframe.!frame2.!frame.!combobox:values",
+    "Latvian"
+   ],
+   [
+    ".!frame.!labelframe.!frame2.!frame.!combobox:values",
+    "Lithuanian"
+   ],
+   [
+    ".!frame.!labelframe.!frame2.!frame.!combobox:values",
+    "Luxembourgish"
+   ],
+   [
+    ".!frame.!labelframe.!frame2.!frame.!combobox:values",
+    "Macedonian"
+   ],
+   [
+    ".!frame.!labelframe.!frame2.!frame.!combobox:values",
+    "Malagasy"
+   ],
+   [
+    ".!frame.!labelframe.!frame2.!frame.!combobox:values",
+    "Malay"
+   ],
+   [
+    ".!frame.!labelframe.!frame2.!frame.!combobox:values",
+    "Malayalam"
+   ],
+   [
+    ".!frame.!labelframe.!frame2.!frame.!combobox:values",
+    "Maltese"
+   ],
+   [
+    ".!frame.!labelframe.!frame2.!frame.!combobox:values",
+    "Maori"
+   ],
+   [
+    ".!frame.!labelframe.!frame2.!frame.!combobox:values",
+    "Marathi"
+   ],
+   [
+    ".!frame.!labelframe.!frame2.!frame.!combobox:values",
+    "Mongolian"
+   ],
+   [
+    ".!frame.!labelframe.!frame2.!frame.!combobox:values",
+    "Myanmar (Burmese)"
+   ],
+   [
+    ".!frame.!labelframe.!frame2.!frame.!combobox:values",
+    "Nepali"
+   ],
+   [
+    ".!frame.!labelframe.!frame2.!frame.!combobox:values",
+    "Norwegian"
+   ],
+   [
+    ".!frame.!labelframe.!frame2.!frame.!combobox:values",
+    "Nyanja (Chichewa)"
+   ],
+   [
+    ".!frame.!labelframe.!frame2.!frame.!combobox:values",
+    "Pashto"
+   ],
+   [
+    ".!frame.!labelframe.!frame2.!frame.!combobox:values",
+    "Persian"
+   ],
+   [
+    ".!frame.!labelframe.!frame2.!frame.!combobox:values",
+    "Polish"
+   ],
+   [
+    ".!frame.!labelframe.!frame2.!frame.!combobox:values",
+    "Portuguese (Portugal, Brazil)"
+   ],
+   [
+    ".!frame.!labelframe.!frame2.!frame.!combobox:values",
+    "Punjabi"
+   ],
+   [
+    ".!frame.!labelframe.!frame2.!frame.!combobox:values",
+    "Romanian"
+   ],
+   [
+    ".!frame.!labelframe.!frame2.!frame.!combobox:values",
+    "Russian"
+   ],
+   [
+    ".!frame.!labelframe.!frame2.!frame.!combobox:values",
+    "Samoan"
+   ],
+   [
+    ".!frame.!labelframe.!frame2.!frame.!combobox:values",
+    "Scots Gaelic"
+   ],
+   [
+    ".!frame.!labelframe.!frame2.!frame.!combobox:values",
+    "Serbian"
+   ],
+   [
+    ".!frame.!labelframe.!frame2.!frame.!combobox:values",
+    "Sesotho"
+   ],
+   [
+    ".!frame.!labelframe.!frame2.!frame.!combobox:values",
+    "Shona"
+   ],
+   [
+    ".!frame.!labelframe.!frame2.!frame.!combobox:values",
+    "Sindhi"
+   ],
+   [
+    ".!frame.!labelframe.!frame2.!frame.!combobox:values",
+    "Sinhala (Sinhalese)"
+   ],
+   [
+    ".!frame.!labelframe.!frame2.!frame.!combobox:values",
+    "Slovak"
+   ],
+   [
+    ".!frame.!labelframe.!frame2.!frame.!combobox:values",
+    "Slovenian"
+   ],
+   [
+    ".!frame.!labelframe.!frame2.!frame.!combobox:values",
+    "Somali"
+   ],
+   [
+    ".!frame.!labelframe.!frame2.!frame.!combobox:values",
+    "Spanish"
+   ],
+   [
+    ".!frame.!labelframe.!frame2.!frame.!combobox:values",
+    "Sundanese"
+   ],
+   [
+    ".!frame.!labelframe.!frame2.!frame.!combobox:values",
+    "Swahili"
+   ],
+   [
+    ".!frame.!labelframe.!frame2.!frame.!combobox:values",
+    "Swedish"
+   ],
+   [
+    ".!frame.!labelframe.!frame2.!frame.!combobox:values",
+    "Tagalog (Filipino)"
+   ],
+   [
+    ".!frame.!labelframe.!frame2.!frame.!combobox:values",
+    "Tajik"
+   ],
+   [
+    ".!frame.!labelframe.!frame2.!frame.!combobox:values",
+    "Tamil"
+   ],
+   [
+    ".!frame.!labelframe.!frame2.!frame.!combobox:values",
+    "Telugu"
+   ],
+   [
+    ".!frame.!labelframe.!frame2.!frame.!combobox:values",
+    "Thai"
+   ],
+   [
+    ".!frame.!labelframe.!frame2.!frame.!combobox:values",
+    "Turkish"
+   ],
+   [
+    ".!frame.!labelframe.!frame2.!frame.!combobox:values",
+    "Ukrainian"
+   ],
+   [
+    ".!frame.!labelframe.!frame2.!frame.!combobox:values",
+    "Urdu"
+   ],
+   [
+    ".!frame.!labelframe.!frame2.!frame.!combobox:values",
+    "Uzbek"
+   ],
+   [
+    ".!frame.!labelframe.!frame2.!frame.!combobox:values",
+    "Vietnamese"
+   ],
+   [
+    ".!frame.!labelframe.!frame2.!frame.!combobox:values",
+    "Welsh"
+   ],
+   [
+    ".!frame.!labelframe.!frame2.!frame.!combobox:values",
+    "Xhosa"
+   ],
+   [
+    ".!frame.!labelframe.!frame2.!frame.!combobox:values",
+    "Yiddish"
+   ],
+   [
+    ".!frame.!labelframe.!frame2.!frame.!combobox:values",
+    "Yoruba"
+   ],
+   [
+    ".!frame.!labelframe.!frame2.!frame.!combobox:values",
+    "Zulu"
+   ],
+   [
+    ".!frame.!labelframe.!frame2.!label",
+    "Speed:"
+   ],
+   [
+    ".!frame.!labelframe.!frame2.!label2",
+    "1.00x"
+   ],
+   [
+    ".!frame.!labelframe.!frame2.!label3",
+    "0 / 100,000 characters"
    ],
    [
     ".!frame.!labelframe2.!frame.!label",
@@ -80,862 +488,442 @@
    ],
    [
     ".!frame.!labelframe2.!frame2.!label",
-    "Voice:"
+    "Kind of voice:"
    ],
    [
     ".!frame.!labelframe2.!frame2.!combobox:values",
-    "Alloy — US English, female"
+    "Ready-made voices in 9 languages (fast)"
    ],
    [
     ".!frame.!labelframe2.!frame2.!combobox:values",
-    "Aoede — US English, female"
+    "Copy a voice, or design one (slow)"
    ],
    [
     ".!frame.!labelframe2.!frame2.!combobox:values",
-    "Bella — US English, female"
+    "Persian and English voices (fast)"
    ],
    [
-    ".!frame.!labelframe2.!frame2.!combobox:values",
-    "Heart — US English, female"
-   ],
-   [
-    ".!frame.!labelframe2.!frame2.!combobox:values",
-    "Jessica — US English, female"
-   ],
-   [
-    ".!frame.!labelframe2.!frame2.!combobox:values",
-    "Kore — US English, female"
-   ],
-   [
-    ".!frame.!labelframe2.!frame2.!combobox:values",
-    "Nicole — US English, female"
-   ],
-   [
-    ".!frame.!labelframe2.!frame2.!combobox:values",
-    "Nova — US English, female"
-   ],
-   [
-    ".!frame.!labelframe2.!frame2.!combobox:values",
-    "River — US English, female"
-   ],
-   [
-    ".!frame.!labelframe2.!frame2.!combobox:values",
-    "Sarah — US English, female"
-   ],
-   [
-    ".!frame.!labelframe2.!frame2.!combobox:values",
-    "Sky — US English, female"
-   ],
-   [
-    ".!frame.!labelframe2.!frame2.!combobox:values",
-    "Adam — US English, male"
-   ],
-   [
-    ".!frame.!labelframe2.!frame2.!combobox:values",
-    "Echo — US English, male"
-   ],
-   [
-    ".!frame.!labelframe2.!frame2.!combobox:values",
-    "Eric — US English, male"
-   ],
-   [
-    ".!frame.!labelframe2.!frame2.!combobox:values",
-    "Fenrir — US English, male"
-   ],
-   [
-    ".!frame.!labelframe2.!frame2.!combobox:values",
-    "Liam — US English, male"
-   ],
-   [
-    ".!frame.!labelframe2.!frame2.!combobox:values",
-    "Michael — US English, male"
-   ],
-   [
-    ".!frame.!labelframe2.!frame2.!combobox:values",
-    "Onyx — US English, male"
-   ],
-   [
-    ".!frame.!labelframe2.!frame2.!combobox:values",
-    "Puck — US English, male"
-   ],
-   [
-    ".!frame.!labelframe2.!frame2.!combobox:values",
-    "Santa — US English, male"
-   ],
-   [
-    ".!frame.!labelframe2.!frame2.!combobox:values",
-    "Alice — UK English, female"
-   ],
-   [
-    ".!frame.!labelframe2.!frame2.!combobox:values",
-    "Emma — UK English, female"
-   ],
-   [
-    ".!frame.!labelframe2.!frame2.!combobox:values",
-    "Isabella — UK English, female"
-   ],
-   [
-    ".!frame.!labelframe2.!frame2.!combobox:values",
-    "Lily — UK English, female"
-   ],
-   [
-    ".!frame.!labelframe2.!frame2.!combobox:values",
-    "Daniel — UK English, male"
-   ],
-   [
-    ".!frame.!labelframe2.!frame2.!combobox:values",
-    "Fable — UK English, male"
-   ],
-   [
-    ".!frame.!labelframe2.!frame2.!combobox:values",
-    "George — UK English, male"
-   ],
-   [
-    ".!frame.!labelframe2.!frame2.!combobox:values",
-    "Lewis — UK English, male"
-   ],
-   [
-    ".!frame.!labelframe2.!frame2.!combobox:values",
-    "Dora — Spanish, female"
-   ],
-   [
-    ".!frame.!labelframe2.!frame2.!combobox:values",
-    "Alex — Spanish, male"
-   ],
-   [
-    ".!frame.!labelframe2.!frame2.!combobox:values",
-    "Siwis — French, female"
-   ],
-   [
-    ".!frame.!labelframe2.!frame2.!combobox:values",
-    "Alpha — Hindi, female"
-   ],
-   [
-    ".!frame.!labelframe2.!frame2.!combobox:values",
-    "Beta — Hindi, female"
-   ],
-   [
-    ".!frame.!labelframe2.!frame2.!combobox:values",
-    "Omega — Hindi, male"
-   ],
-   [
-    ".!frame.!labelframe2.!frame2.!combobox:values",
-    "Psi — Hindi, male"
-   ],
-   [
-    ".!frame.!labelframe2.!frame2.!combobox:values",
-    "Sara — Italian, female"
-   ],
-   [
-    ".!frame.!labelframe2.!frame2.!combobox:values",
-    "Nicola — Italian, male"
-   ],
-   [
-    ".!frame.!labelframe2.!frame2.!combobox:values",
-    "Alpha — Japanese, female"
-   ],
-   [
-    ".!frame.!labelframe2.!frame2.!combobox:values",
-    "Gongitsune — Japanese, female"
-   ],
-   [
-    ".!frame.!labelframe2.!frame2.!combobox:values",
-    "Nezumi — Japanese, female"
-   ],
-   [
-    ".!frame.!labelframe2.!frame2.!combobox:values",
-    "Tebukuro — Japanese, female"
-   ],
-   [
-    ".!frame.!labelframe2.!frame2.!combobox:values",
-    "Kumo — Japanese, male"
-   ],
-   [
-    ".!frame.!labelframe2.!frame2.!combobox:values",
-    "Dora — Portuguese, female"
-   ],
-   [
-    ".!frame.!labelframe2.!frame2.!combobox:values",
-    "Alex — Portuguese, male"
-   ],
-   [
-    ".!frame.!labelframe2.!frame2.!combobox:values",
-    "Santa — Portuguese, male"
-   ],
-   [
-    ".!frame.!labelframe2.!frame2.!combobox:values",
-    "Xiaobei — Chinese, female"
-   ],
-   [
-    ".!frame.!labelframe2.!frame2.!combobox:values",
-    "Xiaoni — Chinese, female"
-   ],
-   [
-    ".!frame.!labelframe2.!frame2.!combobox:values",
-    "Xiaoxiao — Chinese, female"
-   ],
-   [
-    ".!frame.!labelframe2.!frame2.!combobox:values",
-    "Xiaoyi — Chinese, female"
-   ],
-   [
-    ".!frame.!labelframe2.!frame2.!combobox:values",
-    "Yunjian — Chinese, male"
-   ],
-   [
-    ".!frame.!labelframe2.!frame2.!combobox:values",
-    "Yunxi — Chinese, male"
-   ],
-   [
-    ".!frame.!labelframe2.!frame2.!combobox:values",
-    "Yunxia — Chinese, male"
-   ],
-   [
-    ".!frame.!labelframe2.!frame2.!combobox:values",
-    "Yunyang — Chinese, male"
-   ],
-   [
-    ".!frame.!labelframe2.!frame2.!combobox:values",
-    "Santa — Spanish, male"
+    ".!frame.!labelframe2.!frame2.!label2",
+    "Kokoro-82M (Apache-2.0), runs locally -- downloaded."
    ],
    [
     ".!frame.!labelframe2.!frame2.!button",
-    "▶ Preview"
-   ],
-   [
-    ".!frame.!labelframe2.!frame3.!frame.!radiobutton",
-    "Clone my voice / a recording"
-   ],
-   [
-    ".!frame.!labelframe2.!frame3.!frame.!radiobutton2",
-    "Design a voice"
-   ],
-   [
-    ".!frame.!labelframe2.!frame3.!frame.!radiobutton3",
-    "Let the model choose"
-   ],
-   [
-    ".!frame.!labelframe2.!frame3.!frame2.!frame.!button",
-    "● Record sample (6s)"
-   ],
-   [
-    ".!frame.!labelframe2.!frame3.!frame2.!frame.!button2",
-    "Load audio file..."
-   ],
-   [
-    ".!frame.!labelframe2.!frame3.!frame2.!frame.!button3",
-    "Remove selected"
-   ],
-   [
-    ".!frame.!labelframe2.!frame3.!frame2.!checkbutton",
-    "I have the speaker's permission to clone this voice (or it is my own)"
-   ],
-   [
-    ".!frame.!labelframe2.!frame3.!frame2.!label",
-    "Some audio may be missing from this recording."
-   ],
-   [
-    ".!frame.!labelframe2.!frame3.!frame3.!label",
-    "Gender"
-   ],
-   [
-    ".!frame.!labelframe2.!frame3.!frame3.!combobox:values",
-    "Any"
-   ],
-   [
-    ".!frame.!labelframe2.!frame3.!frame3.!combobox:values",
-    "Male"
-   ],
-   [
-    ".!frame.!labelframe2.!frame3.!frame3.!combobox:values",
-    "Female"
-   ],
-   [
-    ".!frame.!labelframe2.!frame3.!frame3.!label2",
-    "Age"
-   ],
-   [
-    ".!frame.!labelframe2.!frame3.!frame3.!combobox2:values",
-    "Any"
-   ],
-   [
-    ".!frame.!labelframe2.!frame3.!frame3.!combobox2:values",
-    "Child"
-   ],
-   [
-    ".!frame.!labelframe2.!frame3.!frame3.!combobox2:values",
-    "Teenager"
-   ],
-   [
-    ".!frame.!labelframe2.!frame3.!frame3.!combobox2:values",
-    "Young adult"
-   ],
-   [
-    ".!frame.!labelframe2.!frame3.!frame3.!combobox2:values",
-    "Middle-aged"
-   ],
-   [
-    ".!frame.!labelframe2.!frame3.!frame3.!combobox2:values",
-    "Elderly"
-   ],
-   [
-    ".!frame.!labelframe2.!frame3.!frame3.!label3",
-    "Pitch"
-   ],
-   [
-    ".!frame.!labelframe2.!frame3.!frame3.!combobox3:values",
-    "Any"
-   ],
-   [
-    ".!frame.!labelframe2.!frame3.!frame3.!combobox3:values",
-    "Very low pitch"
-   ],
-   [
-    ".!frame.!labelframe2.!frame3.!frame3.!combobox3:values",
-    "Low pitch"
-   ],
-   [
-    ".!frame.!labelframe2.!frame3.!frame3.!combobox3:values",
-    "Moderate pitch"
-   ],
-   [
-    ".!frame.!labelframe2.!frame3.!frame3.!combobox3:values",
-    "High pitch"
-   ],
-   [
-    ".!frame.!labelframe2.!frame3.!frame3.!combobox3:values",
-    "Very high pitch"
-   ],
-   [
-    ".!frame.!labelframe2.!frame3.!frame3.!label4",
-    "Accent (English)"
-   ],
-   [
-    ".!frame.!labelframe2.!frame3.!frame3.!combobox4:values",
-    "Any"
-   ],
-   [
-    ".!frame.!labelframe2.!frame3.!frame3.!combobox4:values",
-    "American accent"
-   ],
-   [
-    ".!frame.!labelframe2.!frame3.!frame3.!combobox4:values",
-    "British accent"
-   ],
-   [
-    ".!frame.!labelframe2.!frame3.!frame3.!combobox4:values",
-    "Australian accent"
-   ],
-   [
-    ".!frame.!labelframe2.!frame3.!frame3.!combobox4:values",
-    "Canadian accent"
-   ],
-   [
-    ".!frame.!labelframe2.!frame3.!frame3.!combobox4:values",
-    "Indian accent"
-   ],
-   [
-    ".!frame.!labelframe2.!frame3.!frame3.!combobox4:values",
-    "Chinese accent"
-   ],
-   [
-    ".!frame.!labelframe2.!frame3.!frame3.!combobox4:values",
-    "Korean accent"
-   ],
-   [
-    ".!frame.!labelframe2.!frame3.!frame3.!combobox4:values",
-    "Japanese accent"
-   ],
-   [
-    ".!frame.!labelframe2.!frame3.!frame3.!combobox4:values",
-    "Portuguese accent"
-   ],
-   [
-    ".!frame.!labelframe2.!frame3.!frame3.!combobox4:values",
-    "Russian accent"
-   ],
-   [
-    ".!frame.!labelframe2.!frame3.!frame3.!checkbutton",
-    "Whisper"
+    "Powered by tiny-ava (Mehdi Allahyari / OncillaAI)"
    ],
    [
     ".!frame.!labelframe2.!frame3.!label",
+    "Voice:"
+   ],
+   [
+    ".!frame.!labelframe2.!frame3.!combobox:values",
+    "Alloy — US English, female"
+   ],
+   [
+    ".!frame.!labelframe2.!frame3.!combobox:values",
+    "Aoede — US English, female"
+   ],
+   [
+    ".!frame.!labelframe2.!frame3.!combobox:values",
+    "Bella — US English, female"
+   ],
+   [
+    ".!frame.!labelframe2.!frame3.!combobox:values",
+    "Heart — US English, female"
+   ],
+   [
+    ".!frame.!labelframe2.!frame3.!combobox:values",
+    "Jessica — US English, female"
+   ],
+   [
+    ".!frame.!labelframe2.!frame3.!combobox:values",
+    "Kore — US English, female"
+   ],
+   [
+    ".!frame.!labelframe2.!frame3.!combobox:values",
+    "Nicole — US English, female"
+   ],
+   [
+    ".!frame.!labelframe2.!frame3.!combobox:values",
+    "Nova — US English, female"
+   ],
+   [
+    ".!frame.!labelframe2.!frame3.!combobox:values",
+    "River — US English, female"
+   ],
+   [
+    ".!frame.!labelframe2.!frame3.!combobox:values",
+    "Sarah — US English, female"
+   ],
+   [
+    ".!frame.!labelframe2.!frame3.!combobox:values",
+    "Sky — US English, female"
+   ],
+   [
+    ".!frame.!labelframe2.!frame3.!combobox:values",
+    "Adam — US English, male"
+   ],
+   [
+    ".!frame.!labelframe2.!frame3.!combobox:values",
+    "Echo — US English, male"
+   ],
+   [
+    ".!frame.!labelframe2.!frame3.!combobox:values",
+    "Eric — US English, male"
+   ],
+   [
+    ".!frame.!labelframe2.!frame3.!combobox:values",
+    "Fenrir — US English, male"
+   ],
+   [
+    ".!frame.!labelframe2.!frame3.!combobox:values",
+    "Liam — US English, male"
+   ],
+   [
+    ".!frame.!labelframe2.!frame3.!combobox:values",
+    "Michael — US English, male"
+   ],
+   [
+    ".!frame.!labelframe2.!frame3.!combobox:values",
+    "Onyx — US English, male"
+   ],
+   [
+    ".!frame.!labelframe2.!frame3.!combobox:values",
+    "Puck — US English, male"
+   ],
+   [
+    ".!frame.!labelframe2.!frame3.!combobox:values",
+    "Santa — US English, male"
+   ],
+   [
+    ".!frame.!labelframe2.!frame3.!combobox:values",
+    "Alice — UK English, female"
+   ],
+   [
+    ".!frame.!labelframe2.!frame3.!combobox:values",
+    "Emma — UK English, female"
+   ],
+   [
+    ".!frame.!labelframe2.!frame3.!combobox:values",
+    "Isabella — UK English, female"
+   ],
+   [
+    ".!frame.!labelframe2.!frame3.!combobox:values",
+    "Lily — UK English, female"
+   ],
+   [
+    ".!frame.!labelframe2.!frame3.!combobox:values",
+    "Daniel — UK English, male"
+   ],
+   [
+    ".!frame.!labelframe2.!frame3.!combobox:values",
+    "Fable — UK English, male"
+   ],
+   [
+    ".!frame.!labelframe2.!frame3.!combobox:values",
+    "George — UK English, male"
+   ],
+   [
+    ".!frame.!labelframe2.!frame3.!combobox:values",
+    "Lewis — UK English, male"
+   ],
+   [
+    ".!frame.!labelframe2.!frame3.!combobox:values",
+    "Dora — Spanish, female"
+   ],
+   [
+    ".!frame.!labelframe2.!frame3.!combobox:values",
+    "Alex — Spanish, male"
+   ],
+   [
+    ".!frame.!labelframe2.!frame3.!combobox:values",
+    "Siwis — French, female"
+   ],
+   [
+    ".!frame.!labelframe2.!frame3.!combobox:values",
+    "Alpha — Hindi, female"
+   ],
+   [
+    ".!frame.!labelframe2.!frame3.!combobox:values",
+    "Beta — Hindi, female"
+   ],
+   [
+    ".!frame.!labelframe2.!frame3.!combobox:values",
+    "Omega — Hindi, male"
+   ],
+   [
+    ".!frame.!labelframe2.!frame3.!combobox:values",
+    "Psi — Hindi, male"
+   ],
+   [
+    ".!frame.!labelframe2.!frame3.!combobox:values",
+    "Sara — Italian, female"
+   ],
+   [
+    ".!frame.!labelframe2.!frame3.!combobox:values",
+    "Nicola — Italian, male"
+   ],
+   [
+    ".!frame.!labelframe2.!frame3.!combobox:values",
+    "Alpha — Japanese, female"
+   ],
+   [
+    ".!frame.!labelframe2.!frame3.!combobox:values",
+    "Gongitsune — Japanese, female"
+   ],
+   [
+    ".!frame.!labelframe2.!frame3.!combobox:values",
+    "Nezumi — Japanese, female"
+   ],
+   [
+    ".!frame.!labelframe2.!frame3.!combobox:values",
+    "Tebukuro — Japanese, female"
+   ],
+   [
+    ".!frame.!labelframe2.!frame3.!combobox:values",
+    "Kumo — Japanese, male"
+   ],
+   [
+    ".!frame.!labelframe2.!frame3.!combobox:values",
+    "Dora — Portuguese, female"
+   ],
+   [
+    ".!frame.!labelframe2.!frame3.!combobox:values",
+    "Alex — Portuguese, male"
+   ],
+   [
+    ".!frame.!labelframe2.!frame3.!combobox:values",
+    "Santa — Portuguese, male"
+   ],
+   [
+    ".!frame.!labelframe2.!frame3.!combobox:values",
+    "Xiaobei — Chinese, female"
+   ],
+   [
+    ".!frame.!labelframe2.!frame3.!combobox:values",
+    "Xiaoni — Chinese, female"
+   ],
+   [
+    ".!frame.!labelframe2.!frame3.!combobox:values",
+    "Xiaoxiao — Chinese, female"
+   ],
+   [
+    ".!frame.!labelframe2.!frame3.!combobox:values",
+    "Xiaoyi — Chinese, female"
+   ],
+   [
+    ".!frame.!labelframe2.!frame3.!combobox:values",
+    "Yunjian — Chinese, male"
+   ],
+   [
+    ".!frame.!labelframe2.!frame3.!combobox:values",
+    "Yunxi — Chinese, male"
+   ],
+   [
+    ".!frame.!labelframe2.!frame3.!combobox:values",
+    "Yunxia — Chinese, male"
+   ],
+   [
+    ".!frame.!labelframe2.!frame3.!combobox:values",
+    "Yunyang — Chinese, male"
+   ],
+   [
+    ".!frame.!labelframe2.!frame3.!combobox:values",
+    "Santa — Spanish, male"
+   ],
+   [
+    ".!frame.!labelframe2.!frame3.!button",
+    "▶ Preview"
+   ],
+   [
+    ".!frame.!labelframe2.!frame4.!frame.!radiobutton",
+    "Clone my voice / a recording"
+   ],
+   [
+    ".!frame.!labelframe2.!frame4.!frame.!radiobutton2",
+    "Design a voice"
+   ],
+   [
+    ".!frame.!labelframe2.!frame4.!frame.!radiobutton3",
+    "Let the model choose"
+   ],
+   [
+    ".!frame.!labelframe2.!frame4.!frame2.!frame.!button",
+    "● Record sample (6s)"
+   ],
+   [
+    ".!frame.!labelframe2.!frame4.!frame2.!frame.!button2",
+    "Load audio file..."
+   ],
+   [
+    ".!frame.!labelframe2.!frame4.!frame2.!frame.!button3",
+    "Remove selected"
+   ],
+   [
+    ".!frame.!labelframe2.!frame4.!frame2.!checkbutton",
+    "I have the speaker's permission to clone this voice (or it is my own)"
+   ],
+   [
+    ".!frame.!labelframe2.!frame4.!frame2.!label",
+    "Some audio may be missing from this recording."
+   ],
+   [
+    ".!frame.!labelframe2.!frame4.!frame3.!label",
+    "Gender"
+   ],
+   [
+    ".!frame.!labelframe2.!frame4.!frame3.!combobox:values",
+    "Any"
+   ],
+   [
+    ".!frame.!labelframe2.!frame4.!frame3.!combobox:values",
+    "Male"
+   ],
+   [
+    ".!frame.!labelframe2.!frame4.!frame3.!combobox:values",
+    "Female"
+   ],
+   [
+    ".!frame.!labelframe2.!frame4.!frame3.!label2",
+    "Age"
+   ],
+   [
+    ".!frame.!labelframe2.!frame4.!frame3.!combobox2:values",
+    "Any"
+   ],
+   [
+    ".!frame.!labelframe2.!frame4.!frame3.!combobox2:values",
+    "Child"
+   ],
+   [
+    ".!frame.!labelframe2.!frame4.!frame3.!combobox2:values",
+    "Teenager"
+   ],
+   [
+    ".!frame.!labelframe2.!frame4.!frame3.!combobox2:values",
+    "Young adult"
+   ],
+   [
+    ".!frame.!labelframe2.!frame4.!frame3.!combobox2:values",
+    "Middle-aged"
+   ],
+   [
+    ".!frame.!labelframe2.!frame4.!frame3.!combobox2:values",
+    "Elderly"
+   ],
+   [
+    ".!frame.!labelframe2.!frame4.!frame3.!label3",
+    "Pitch"
+   ],
+   [
+    ".!frame.!labelframe2.!frame4.!frame3.!combobox3:values",
+    "Any"
+   ],
+   [
+    ".!frame.!labelframe2.!frame4.!frame3.!combobox3:values",
+    "Very low pitch"
+   ],
+   [
+    ".!frame.!labelframe2.!frame4.!frame3.!combobox3:values",
+    "Low pitch"
+   ],
+   [
+    ".!frame.!labelframe2.!frame4.!frame3.!combobox3:values",
+    "Moderate pitch"
+   ],
+   [
+    ".!frame.!labelframe2.!frame4.!frame3.!combobox3:values",
+    "High pitch"
+   ],
+   [
+    ".!frame.!labelframe2.!frame4.!frame3.!combobox3:values",
+    "Very high pitch"
+   ],
+   [
+    ".!frame.!labelframe2.!frame4.!frame3.!label4",
+    "Accent (English)"
+   ],
+   [
+    ".!frame.!labelframe2.!frame4.!frame3.!combobox4:values",
+    "Any"
+   ],
+   [
+    ".!frame.!labelframe2.!frame4.!frame3.!combobox4:values",
+    "American accent"
+   ],
+   [
+    ".!frame.!labelframe2.!frame4.!frame3.!combobox4:values",
+    "British accent"
+   ],
+   [
+    ".!frame.!labelframe2.!frame4.!frame3.!combobox4:values",
+    "Australian accent"
+   ],
+   [
+    ".!frame.!labelframe2.!frame4.!frame3.!combobox4:values",
+    "Canadian accent"
+   ],
+   [
+    ".!frame.!labelframe2.!frame4.!frame3.!combobox4:values",
+    "Indian accent"
+   ],
+   [
+    ".!frame.!labelframe2.!frame4.!frame3.!combobox4:values",
+    "Chinese accent"
+   ],
+   [
+    ".!frame.!labelframe2.!frame4.!frame3.!combobox4:values",
+    "Korean accent"
+   ],
+   [
+    ".!frame.!labelframe2.!frame4.!frame3.!combobox4:values",
+    "Japanese accent"
+   ],
+   [
+    ".!frame.!labelframe2.!frame4.!frame3.!combobox4:values",
+    "Portuguese accent"
+   ],
+   [
+    ".!frame.!labelframe2.!frame4.!frame3.!combobox4:values",
+    "Russian accent"
+   ],
+   [
+    ".!frame.!labelframe2.!frame4.!frame3.!checkbutton",
+    "Whisper"
+   ],
+   [
+    ".!frame.!labelframe2.!frame4.!label",
     "OmniVoice picks a natural voice by itself -- no recording needed."
    ],
    [
-    ".!frame.!labelframe3.!frame.!label",
-    "Text to speak"
-   ],
-   [
-    ".!frame.!labelframe3.!frame.!label2",
-    "ⓘ"
-   ],
-   [
-    ".!frame.!labelframe3.!frame2.!label",
+    ".!frame.!labelframe2.!frame5.!label",
     "First choice for Persian: Chatterbox Farsi, trained specifically for Persian speech."
    ],
    [
-    ".!frame.!labelframe3.!frame2.!label2",
+    ".!frame.!labelframe2.!frame5.!label2",
     "Non-commercial only; accept the Hugging Face license before downloading. Keep the watermark; public attribution: Powered by OncillaAI Chatterbox Farsi. NVIDIA GPU recommended; CPU support is unverified and Apple MPS quality is lower. External model recommendation; Generate uses the engine selected above."
    ],
    [
-    ".!frame.!labelframe3.!frame2.!button",
+    ".!frame.!labelframe2.!frame5.!button",
     "Model and license"
    ],
    [
-    ".!frame.!labelframe3.!frame3.!label",
-    "Language:"
-   ],
-   [
-    ".!frame.!labelframe3.!frame3.!combobox:values",
-    "Auto-detect"
-   ],
-   [
-    ".!frame.!labelframe3.!frame3.!combobox:values",
-    "English"
-   ],
-   [
-    ".!frame.!labelframe3.!frame3.!combobox:values",
-    "Afrikaans"
-   ],
-   [
-    ".!frame.!labelframe3.!frame3.!combobox:values",
-    "Albanian"
-   ],
-   [
-    ".!frame.!labelframe3.!frame3.!combobox:values",
-    "Amharic"
-   ],
-   [
-    ".!frame.!labelframe3.!frame3.!combobox:values",
-    "Arabic"
-   ],
-   [
-    ".!frame.!labelframe3.!frame3.!combobox:values",
-    "Armenian"
-   ],
-   [
-    ".!frame.!labelframe3.!frame3.!combobox:values",
-    "Azerbaijani"
-   ],
-   [
-    ".!frame.!labelframe3.!frame3.!combobox:values",
-    "Basque"
-   ],
-   [
-    ".!frame.!labelframe3.!frame3.!combobox:values",
-    "Belarusian"
-   ],
-   [
-    ".!frame.!labelframe3.!frame3.!combobox:values",
-    "Bengali"
-   ],
-   [
-    ".!frame.!labelframe3.!frame3.!combobox:values",
-    "Bosnian"
-   ],
-   [
-    ".!frame.!labelframe3.!frame3.!combobox:values",
-    "Bulgarian"
-   ],
-   [
-    ".!frame.!labelframe3.!frame3.!combobox:values",
-    "Catalan"
-   ],
-   [
-    ".!frame.!labelframe3.!frame3.!combobox:values",
-    "Cebuano"
-   ],
-   [
-    ".!frame.!labelframe3.!frame3.!combobox:values",
-    "Chinese (Simplified)"
-   ],
-   [
-    ".!frame.!labelframe3.!frame3.!combobox:values",
-    "Chinese (Traditional)"
-   ],
-   [
-    ".!frame.!labelframe3.!frame3.!combobox:values",
-    "Corsican"
-   ],
-   [
-    ".!frame.!labelframe3.!frame3.!combobox:values",
-    "Croatian"
-   ],
-   [
-    ".!frame.!labelframe3.!frame3.!combobox:values",
-    "Czech"
-   ],
-   [
-    ".!frame.!labelframe3.!frame3.!combobox:values",
-    "Danish"
-   ],
-   [
-    ".!frame.!labelframe3.!frame3.!combobox:values",
-    "Dutch"
-   ],
-   [
-    ".!frame.!labelframe3.!frame3.!combobox:values",
-    "Esperanto"
-   ],
-   [
-    ".!frame.!labelframe3.!frame3.!combobox:values",
-    "Estonian"
-   ],
-   [
-    ".!frame.!labelframe3.!frame3.!combobox:values",
-    "Finnish"
-   ],
-   [
-    ".!frame.!labelframe3.!frame3.!combobox:values",
-    "French"
-   ],
-   [
-    ".!frame.!labelframe3.!frame3.!combobox:values",
-    "Frisian"
-   ],
-   [
-    ".!frame.!labelframe3.!frame3.!combobox:values",
-    "Galician"
-   ],
-   [
-    ".!frame.!labelframe3.!frame3.!combobox:values",
-    "Georgian"
-   ],
-   [
-    ".!frame.!labelframe3.!frame3.!combobox:values",
-    "German"
-   ],
-   [
-    ".!frame.!labelframe3.!frame3.!combobox:values",
-    "Greek"
-   ],
-   [
-    ".!frame.!labelframe3.!frame3.!combobox:values",
-    "Gujarati"
-   ],
-   [
-    ".!frame.!labelframe3.!frame3.!combobox:values",
-    "Haitian Creole"
-   ],
-   [
-    ".!frame.!labelframe3.!frame3.!combobox:values",
-    "Hausa"
-   ],
-   [
-    ".!frame.!labelframe3.!frame3.!combobox:values",
-    "Hawaiian"
-   ],
-   [
-    ".!frame.!labelframe3.!frame3.!combobox:values",
-    "Hebrew"
-   ],
-   [
-    ".!frame.!labelframe3.!frame3.!combobox:values",
-    "Hindi"
-   ],
-   [
-    ".!frame.!labelframe3.!frame3.!combobox:values",
-    "Hmong"
-   ],
-   [
-    ".!frame.!labelframe3.!frame3.!combobox:values",
-    "Hungarian"
-   ],
-   [
-    ".!frame.!labelframe3.!frame3.!combobox:values",
-    "Icelandic"
-   ],
-   [
-    ".!frame.!labelframe3.!frame3.!combobox:values",
-    "Igbo"
-   ],
-   [
-    ".!frame.!labelframe3.!frame3.!combobox:values",
-    "Indonesian"
-   ],
-   [
-    ".!frame.!labelframe3.!frame3.!combobox:values",
-    "Irish"
-   ],
-   [
-    ".!frame.!labelframe3.!frame3.!combobox:values",
-    "Italian"
-   ],
-   [
-    ".!frame.!labelframe3.!frame3.!combobox:values",
-    "Japanese"
-   ],
-   [
-    ".!frame.!labelframe3.!frame3.!combobox:values",
-    "Javanese"
-   ],
-   [
-    ".!frame.!labelframe3.!frame3.!combobox:values",
-    "Kannada"
-   ],
-   [
-    ".!frame.!labelframe3.!frame3.!combobox:values",
-    "Kazakh"
-   ],
-   [
-    ".!frame.!labelframe3.!frame3.!combobox:values",
-    "Khmer"
-   ],
-   [
-    ".!frame.!labelframe3.!frame3.!combobox:values",
-    "Korean"
-   ],
-   [
-    ".!frame.!labelframe3.!frame3.!combobox:values",
-    "Kurdish"
-   ],
-   [
-    ".!frame.!labelframe3.!frame3.!combobox:values",
-    "Kyrgyz"
-   ],
-   [
-    ".!frame.!labelframe3.!frame3.!combobox:values",
-    "Lao"
-   ],
-   [
-    ".!frame.!labelframe3.!frame3.!combobox:values",
-    "Latin"
-   ],
-   [
-    ".!frame.!labelframe3.!frame3.!combobox:values",
-    "Latvian"
-   ],
-   [
-    ".!frame.!labelframe3.!frame3.!combobox:values",
-    "Lithuanian"
-   ],
-   [
-    ".!frame.!labelframe3.!frame3.!combobox:values",
-    "Luxembourgish"
-   ],
-   [
-    ".!frame.!labelframe3.!frame3.!combobox:values",
-    "Macedonian"
-   ],
-   [
-    ".!frame.!labelframe3.!frame3.!combobox:values",
-    "Malagasy"
-   ],
-   [
-    ".!frame.!labelframe3.!frame3.!combobox:values",
-    "Malay"
-   ],
-   [
-    ".!frame.!labelframe3.!frame3.!combobox:values",
-    "Malayalam"
-   ],
-   [
-    ".!frame.!labelframe3.!frame3.!combobox:values",
-    "Maltese"
-   ],
-   [
-    ".!frame.!labelframe3.!frame3.!combobox:values",
-    "Maori"
-   ],
-   [
-    ".!frame.!labelframe3.!frame3.!combobox:values",
-    "Marathi"
-   ],
-   [
-    ".!frame.!labelframe3.!frame3.!combobox:values",
-    "Mongolian"
-   ],
-   [
-    ".!frame.!labelframe3.!frame3.!combobox:values",
-    "Myanmar (Burmese)"
-   ],
-   [
-    ".!frame.!labelframe3.!frame3.!combobox:values",
-    "Nepali"
-   ],
-   [
-    ".!frame.!labelframe3.!frame3.!combobox:values",
-    "Norwegian"
-   ],
-   [
-    ".!frame.!labelframe3.!frame3.!combobox:values",
-    "Nyanja (Chichewa)"
-   ],
-   [
-    ".!frame.!labelframe3.!frame3.!combobox:values",
-    "Pashto"
-   ],
-   [
-    ".!frame.!labelframe3.!frame3.!combobox:values",
-    "Persian"
-   ],
-   [
-    ".!frame.!labelframe3.!frame3.!combobox:values",
-    "Polish"
-   ],
-   [
-    ".!frame.!labelframe3.!frame3.!combobox:values",
-    "Portuguese (Portugal, Brazil)"
-   ],
-   [
-    ".!frame.!labelframe3.!frame3.!combobox:values",
-    "Punjabi"
-   ],
-   [
-    ".!frame.!labelframe3.!frame3.!combobox:values",
-    "Romanian"
-   ],
-   [
-    ".!frame.!labelframe3.!frame3.!combobox:values",
-    "Russian"
-   ],
-   [
-    ".!frame.!labelframe3.!frame3.!combobox:values",
-    "Samoan"
-   ],
-   [
-    ".!frame.!labelframe3.!frame3.!combobox:values",
-    "Scots Gaelic"
-   ],
-   [
-    ".!frame.!labelframe3.!frame3.!combobox:values",
-    "Serbian"
-   ],
-   [
-    ".!frame.!labelframe3.!frame3.!combobox:values",
-    "Sesotho"
-   ],
-   [
-    ".!frame.!labelframe3.!frame3.!combobox:values",
-    "Shona"
-   ],
-   [
-    ".!frame.!labelframe3.!frame3.!combobox:values",
-    "Sindhi"
-   ],
-   [
-    ".!frame.!labelframe3.!frame3.!combobox:values",
-    "Sinhala (Sinhalese)"
-   ],
-   [
-    ".!frame.!labelframe3.!frame3.!combobox:values",
-    "Slovak"
-   ],
-   [
-    ".!frame.!labelframe3.!frame3.!combobox:values",
-    "Slovenian"
-   ],
-   [
-    ".!frame.!labelframe3.!frame3.!combobox:values",
-    "Somali"
-   ],
-   [
-    ".!frame.!labelframe3.!frame3.!combobox:values",
-    "Spanish"
-   ],
-   [
-    ".!frame.!labelframe3.!frame3.!combobox:values",
-    "Sundanese"
-   ],
-   [
-    ".!frame.!labelframe3.!frame3.!combobox:values",
-    "Swahili"
-   ],
-   [
-    ".!frame.!labelframe3.!frame3.!combobox:values",
-    "Swedish"
-   ],
-   [
-    ".!frame.!labelframe3.!frame3.!combobox:values",
-    "Tagalog (Filipino)"
-   ],
-   [
-    ".!frame.!labelframe3.!frame3.!combobox:values",
-    "Tajik"
-   ],
-   [
-    ".!frame.!labelframe3.!frame3.!combobox:values",
-    "Tamil"
-   ],
-   [
-    ".!frame.!labelframe3.!frame3.!combobox:values",
-    "Telugu"
-   ],
-   [
-    ".!frame.!labelframe3.!frame3.!combobox:values",
-    "Thai"
-   ],
-   [
-    ".!frame.!labelframe3.!frame3.!combobox:values",
-    "Turkish"
-   ],
-   [
-    ".!frame.!labelframe3.!frame3.!combobox:values",
-    "Ukrainian"
-   ],
-   [
-    ".!frame.!labelframe3.!frame3.!combobox:values",
-    "Urdu"
-   ],
-   [
-    ".!frame.!labelframe3.!frame3.!combobox:values",
-    "Uzbek"
-   ],
-   [
-    ".!frame.!labelframe3.!frame3.!combobox:values",
-    "Vietnamese"
-   ],
-   [
-    ".!frame.!labelframe3.!frame3.!combobox:values",
-    "Welsh"
-   ],
-   [
-    ".!frame.!labelframe3.!frame3.!combobox:values",
-    "Xhosa"
-   ],
-   [
-    ".!frame.!labelframe3.!frame3.!combobox:values",
-    "Yiddish"
-   ],
-   [
-    ".!frame.!labelframe3.!frame3.!combobox:values",
-    "Yoruba"
-   ],
-   [
-    ".!frame.!labelframe3.!frame3.!combobox:values",
-    "Zulu"
-   ],
-   [
-    ".!frame.!labelframe3.!frame3.!label2",
-    "Speed:"
-   ],
-   [
-    ".!frame.!labelframe3.!frame3.!label3",
-    "1.00x"
-   ],
-   [
-    ".!frame.!labelframe3.!frame3.!label4",
-    "0 / 100,000 characters"
-   ],
-   [
-    ".!frame.!labelframe4",
+    ".!frame.!labelframe3",
     "Long text: check before starting"
    ],
    [
-    ".!frame.!labelframe4.!frame.!button",
+    ".!frame.!labelframe3.!frame.!button",
     "Start"
    ],
    [
-    ".!frame.!labelframe4.!frame.!button2",
+    ".!frame.!labelframe3.!frame.!button2",
     "Measure this computer's speed"
    ],
    [
-    ".!frame.!labelframe4.!frame.!button3",
+    ".!frame.!labelframe3.!frame.!button3",
     "Start over"
    ],
    [
-    ".!frame.!labelframe4.!frame.!button4",
+    ".!frame.!labelframe3.!frame.!button4",
     "Cancel"
    ],
    [
@@ -1000,7 +988,10 @@
    "start_btn": "Start"
   },
   "build": {
-   "status": [],
+   "status": [
+    "Tick the permission box under the reference clips first.",
+    "Idle."
+   ],
    "confirm": [],
    "errors": []
   },
@@ -1038,13 +1029,16 @@
    "errors": [
     [
      "Kokoro has no voice for this text",
-     "Most of this text is in the Arabic script. Kokoro's voices speak US English, UK English, Spanish, French, Hindi, Italian, Japanese, Portuguese and Chinese. Choose OmniVoice under Model for this language.",
+     "Most of this text is in the Arabic script. Kokoro's voices speak US English, UK English, Spanish, French, Hindi, Italian, Japanese, Portuguese and Chinese. Choose “Copy a voice, or design one (slow)” for this language.",
      null
     ]
    ]
   },
   "design_too_long": {
-   "status": [],
+   "status": [
+    "Tick the permission box under the reference clips first.",
+    "Idle."
+   ],
    "confirm": [],
    "errors": [
     [
@@ -1055,7 +1049,9 @@
    ]
   },
   "clone_no_samples": {
-   "status": [],
+   "status": [
+    "Tick the permission box under the reference clips first."
+   ],
    "confirm": [],
    "errors": [
     [
@@ -1134,6 +1130,7 @@
   },
   "kept_clips": {
    "status": [
+    "Tick the permission box under the reference clips first.",
     "The reference clips kept with the finished job for this text are back in the list: tick the permission box, then press Generate again.",
     "The reference clips kept with the unfinished job for this text are back in the list: tick the permission box, then press Generate again."
    ],
@@ -1264,6 +1261,8 @@
   },
   "omni_short": {
    "status": [
+    "Tick the permission box under the reference clips first.",
+    "Idle.",
     "Estimating the time...",
     "Preparing...",
     "Generating... 1–4 minutes (estimated, not measured on this computer yet).",
@@ -1332,6 +1331,8 @@
   },
   "omni_job_warning": {
    "status": [
+    "Tick the permission box under the reference clips first.",
+    "Idle.",
     "Estimating the time...",
     "Long text: check the estimate, then Start or Cancel.",
     "Preparing...",

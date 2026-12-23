@@ -184,7 +184,7 @@ def test_clone_generate_is_disabled_until_the_tick(root, fakes):
 @pytest.mark.parametrize("engine, mode", [
     (vct._ENGINE_OMNI, vct._MODE_DESIGN),
     (vct._ENGINE_OMNI, vct._MODE_AUTO),
-    (vct._engine_label(True), vct._MODE_CLONE),
+    (vct._ENGINE_KOKORO, vct._MODE_CLONE),
 ])
 def test_no_tick_needed_without_reference_audio(root, fakes, engine, mode):
     app = _build(root, fakes)
@@ -285,7 +285,7 @@ def test_rules_are_always_on_the_tab(root, fakes):
     assert "AI-generated" in text
     assert "own voice" in text and "permission" in text
     assert "impersonate" in text and "misleading audio of real people" in text
-    for engine in (vct._engine_label(True), vct._ENGINE_OMNI):
+    for engine in (vct._ENGINE_KOKORO, vct._ENGINE_OMNI):
         app.vc_engine_var.set(engine)
         vct._sync_engine(app)
         assert app.vc_rules_label.winfo_manager() == "grid"
@@ -342,7 +342,7 @@ def _stored(tmp_path: Any) -> dict:
 
 def test_short_text_starts_without_the_confirm_step(root, fakes):
     app = _build(root, fakes)
-    _engine(app, vct._engine_label(True), "Hello there.")
+    _engine(app, vct._ENGINE_KOKORO, "Hello there.")
     app.vc_generate_btn.invoke()
     assert fakes["kokoro"] == ["Hello there."]
     assert not _confirm_shown(app) and fakes["measure"] == 0
@@ -369,7 +369,7 @@ def test_tinyava_picker_preview_and_restore(root, fakes, monkeypatch, no_dialogs
     app = _build(root, fakes, {"voice_clone": {"kokoro_voice": "am_adam"}})
     app.vc_speed_var.set(1.9)
     app.vc_lang_value_var.set("Persian")
-    _engine(app, "tiny-ava (Persian + English)", "Hello!", mode=vct._MODE_CLONE)
+    _engine(app, vct._ENGINE_TINYAVA, "Hello!", mode=vct._MODE_CLONE)
     assert not app.vc_recommendation_frame.winfo_manager()
     assert app.vc_tinyava_credit.winfo_manager() and not opened
     app.vc_tinyava_credit.invoke()
@@ -377,7 +377,7 @@ def test_tinyava_picker_preview_and_restore(root, fakes, monkeypatch, no_dialogs
     assert app.vc_engine_value_var.get() == "tinyava"
     assert app.vc_voice_var.get().startswith("Mana")
     assert len(app.vc_voice_combo.cget("values")) == 3
-    assert str(app.vc_lang_combo.cget("state")) == "disabled"
+    assert not app.vc_lang_cell.winfo_manager()  # its voices set the language
     assert not app.vc_omni_frame.winfo_manager() and _state(app) == "normal"
     assert "46 MB" in app.vc_engine_state.cget("text") and not downloads
     app.vc_preview_btn.invoke()
@@ -424,7 +424,7 @@ def test_tinyava_long_job_uses_the_chosen_voice(root, fakes, monkeypatch, no_dia
 
 def test_cancel_on_the_confirm_step_runs_nothing(root, fakes, tmp_path):
     app = _build(root, fakes)
-    _engine(app, vct._engine_label(True), LONG)
+    _engine(app, vct._ENGINE_KOKORO, LONG)
     app.vc_generate_btn.invoke()
     assert _confirm_shown(app)
     assert _packed(app.vc_confirm_measure_btn) and not _packed(app.vc_confirm_start_btn)
@@ -442,7 +442,7 @@ def test_cancel_on_the_confirm_step_runs_nothing(root, fakes, tmp_path):
 
 def test_measured_speed_is_stored_shown_and_reused(root, fakes, tmp_path):
     app = _build(root, fakes)
-    _engine(app, vct._engine_label(True), LONG)
+    _engine(app, vct._ENGINE_KOKORO, LONG)
     app.vc_generate_btn.invoke()
     app.vc_confirm_measure_btn.invoke()
     assert fakes["measure"] == 1
@@ -473,7 +473,7 @@ def test_measured_speed_is_stored_shown_and_reused(root, fakes, tmp_path):
 def test_not_enough_disk_space_refuses_the_job(root, fakes, tmp_path):
     fakes["free"] = 1000
     app = _build(root, fakes)
-    _engine(app, vct._engine_label(True), LONG)
+    _engine(app, vct._ENGINE_KOKORO, LONG)
     app.vc_generate_btn.invoke()
     assert _confirm_shown(app)
     assert "Not enough free disk space" in app.vc_confirm_var.get()
@@ -551,7 +551,7 @@ def test_failed_measurement_falls_back_to_start(root, fakes, monkeypatch, no_dia
 
     monkeypatch.setattr(tts_kokoro, "measure_speed", broken)
     app = _build(root, fakes)
-    _engine(app, vct._engine_label(True), LONG)
+    _engine(app, vct._ENGINE_KOKORO, LONG)
     app.vc_generate_btn.invoke()
     app.vc_confirm_measure_btn.invoke()
     assert no_dialogs == []
@@ -615,7 +615,7 @@ def test_cancel_as_the_measurement_fails_closes_the_step(root, fakes):
     import threading
 
     app = _build(root, fakes)
-    _engine(app, vct._engine_label(True), LONG)
+    _engine(app, vct._ENGINE_KOKORO, LONG)
     app.vc_generate_btn.invoke()
     event = threading.Event()
     event.set()  # Cancel was pressed before the failure reached the Tk thread
@@ -635,7 +635,7 @@ def test_cancel_while_measuring_starts_nothing(root, fakes, monkeypatch, tmp_pat
         raise RuntimeError("Cancelled.")
 
     monkeypatch.setattr(tts_kokoro, "measure_speed", cancelled_midway)
-    _engine(app, vct._engine_label(True), LONG)
+    _engine(app, vct._ENGINE_KOKORO, LONG)
     app.vc_generate_btn.invoke()
     app.vc_confirm_measure_btn.invoke()
     assert not _confirm_shown(app)
@@ -701,7 +701,7 @@ def test_text_over_the_limit_is_refused_when_the_setting_is_off(root, fakes, mon
 
     monkeypatch.setattr(tts_plan, "MAX_TEXT_CHARS", 3000)
     app = _build(root, fakes)
-    _engine(app, vct._engine_label(True), LONG)
+    _engine(app, vct._ENGINE_KOKORO, LONG)
     vct._on_text_modified(app)
     assert app.vc_count_var.get() == f"{len(LONG):,} / 3,000 characters"
     app.vc_generate_btn.invoke()
@@ -716,7 +716,7 @@ def test_no_limit_setting_lifts_the_limit_but_keeps_the_checks(root, fakes, monk
 
     monkeypatch.setattr(tts_plan, "MAX_TEXT_CHARS", 3000)
     app = _build(root, fakes, config={tts_plan.NO_LIMIT_KEY: True})
-    _engine(app, vct._engine_label(True), LONG)
+    _engine(app, vct._ENGINE_KOKORO, LONG)
     vct._on_text_modified(app)
     assert app.vc_count_var.get() == f"{len(LONG):,} characters"
     app.vc_generate_btn.invoke()
@@ -734,7 +734,7 @@ def test_no_limit_setting_still_refuses_a_job_the_disk_cannot_hold(root, fakes, 
     monkeypatch.setattr(tts_plan, "MAX_TEXT_CHARS", 3000)
     fakes["free"] = 1000
     app = _build(root, fakes, config={tts_plan.NO_LIMIT_KEY: True})
-    _engine(app, vct._engine_label(True), LONG)
+    _engine(app, vct._ENGINE_KOKORO, LONG)
     app.vc_generate_btn.invoke()
     assert "Not enough free disk space" in app.vc_confirm_var.get()
     vct._confirm_start(app)
@@ -746,7 +746,7 @@ def test_piece_job_disk_check_counts_the_joined_copy(root, fakes, monkeypatch):
 
     monkeypatch.setitem(tts_job.PIECE_CHARS, "kokoro", 600)
     app = _build(root, fakes)
-    _engine(app, vct._engine_label(True), LONG)
+    _engine(app, vct._ENGINE_KOKORO, LONG)
     app.vc_generate_btn.invoke()
     plan = app.vc_plan
     assert plan.job is not None
@@ -759,7 +759,7 @@ def test_cancel_keeps_pieces_and_generate_offers_to_continue(root, fakes, monkey
     monkeypatch.setitem(tts_job.PIECE_CHARS, "kokoro", 600)
     _cancel_kokoro_after(monkeypatch, fakes, 2)
     app = _build(root, fakes)
-    _engine(app, vct._engine_label(True), LONG)
+    _engine(app, vct._ENGINE_KOKORO, LONG)
     _kokoro_job(app)
     pieces = [p.strip() for p in tts_job.split_text(LONG, 600)]
     total = len(pieces)
@@ -809,7 +809,7 @@ def test_start_over_speaks_everything_again(root, fakes, monkeypatch):
     monkeypatch.setitem(tts_job.PIECE_CHARS, "kokoro", 600)
     _cancel_kokoro_after(monkeypatch, fakes, 1)
     app = _build(root, fakes)
-    _engine(app, vct._engine_label(True), LONG)
+    _engine(app, vct._ENGINE_KOKORO, LONG)
     _kokoro_job(app)
     app.vc_confirm_start_btn.invoke()
     assert len(fakes["kokoro"]) == 1
@@ -827,7 +827,7 @@ def test_another_voice_is_not_offered_the_unfinished_job(root, fakes, monkeypatc
     monkeypatch.setitem(tts_job.PIECE_CHARS, "kokoro", 600)
     _cancel_kokoro_after(monkeypatch, fakes, 1)
     app = _build(root, fakes)
-    _engine(app, vct._engine_label(True), LONG)
+    _engine(app, vct._ENGINE_KOKORO, LONG)
     _kokoro_job(app)
     app.vc_confirm_start_btn.invoke()
     monkeypatch.setattr(tts_kokoro, "generate", _plain_kokoro(fakes))
@@ -895,7 +895,7 @@ def test_continue_offer_shows_even_for_a_job_too_quick_to_confirm(root, fakes, m
     monkeypatch.setattr(tts_plan, "needs_confirm", lambda _est: False)
     _cancel_kokoro_after(monkeypatch, fakes, 1)
     app = _build(root, fakes)
-    _engine(app, vct._engine_label(True), LONG)
+    _engine(app, vct._ENGINE_KOKORO, LONG)
     app.vc_generate_btn.invoke()  # starts at once: no confirm step
     assert len(fakes["kokoro"]) == 1 and app.vc_status_var.get().startswith("Cancelled.")
     monkeypatch.setattr(tts_kokoro, "generate", _plain_kokoro(fakes))
@@ -922,7 +922,7 @@ def test_voice_changed_on_the_confirm_step_does_not_change_the_job(root, fakes, 
     monkeypatch.setattr(tts_kokoro, "generate", gen)
     monkeypatch.setitem(tts_job.PIECE_CHARS, "kokoro", 600)
     app = _build(root, fakes)
-    _engine(app, vct._engine_label(True), LONG)
+    _engine(app, vct._ENGINE_KOKORO, LONG)
     _kokoro_job(app)
     app.vc_voice_var.set(tts_kokoro.voice_by_key("am_adam").label)  # changed while open
     app.vc_confirm_start_btn.invoke()
@@ -959,7 +959,7 @@ def test_start_over_keeps_the_pieces_when_the_disk_cannot_hold_the_whole_job(
     monkeypatch.setitem(tts_job.PIECE_CHARS, "kokoro", 600)
     _cancel_kokoro_after(monkeypatch, fakes, 3)
     app = _build(root, fakes)
-    _engine(app, vct._engine_label(True), LONG)
+    _engine(app, vct._ENGINE_KOKORO, LONG)
     _kokoro_job(app)
     app.vc_confirm_start_btn.invoke()
     monkeypatch.setattr(tts_kokoro, "generate", _plain_kokoro(fakes))
@@ -991,7 +991,7 @@ def test_continued_job_without_a_speed_figure_offers_continue_not_measure(root, 
     monkeypatch.setitem(tts_job.PIECE_CHARS, "kokoro", 600)
     _cancel_kokoro_after(monkeypatch, fakes, 2)
     app = _build(root, fakes)
-    _engine(app, vct._engine_label(True), LONG)
+    _engine(app, vct._ENGINE_KOKORO, LONG)
     app.vc_generate_btn.invoke()  # no speed figure stored: Measure is offered first
     assert _packed(app.vc_confirm_measure_btn)
     app.vc_confirm_measure_btn.invoke()
@@ -1061,3 +1061,66 @@ def test_persian_recommendation_fits_visible_window_without_stealing_focus(root,
         assert widget.winfo_rooty() >= root.winfo_rooty()
         assert widget.winfo_rooty() + widget.winfo_height() <= root.winfo_rooty() + root.winfo_height()
     assert app.vc_text.winfo_height() >= 50
+
+
+# --- what the tab shows, and when --------------------------------------------------------------
+
+def test_the_text_comes_before_the_voice_and_the_voice_before_generate(root, fakes):
+    app = _build(root, fakes)
+    page = app.vc_text.master.master
+    rows = []
+    for widget in (app.vc_text, app.vc_engine_combo, app.vc_generate_btn):
+        while widget.master is not page:
+            widget = widget.master
+        rows.append(int(widget.grid_info()["row"]))
+    assert rows == sorted(set(rows))
+
+
+def test_play_and_save_appear_with_the_first_result_and_cancel_only_during_a_job(root, fakes, monkeypatch):
+    app = _build(root, fakes)
+    result = (app.vc_play_btn, app.vc_save_btn)
+    assert not any(b.winfo_manager() for b in (*result, app.vc_cancel_btn, app.vc_progress))
+    seen = []
+    from core import tts_kokoro
+
+    original = tts_kokoro.generate
+
+    def watched(*args, **kwargs):
+        seen.append(app.vc_cancel_btn.winfo_manager())
+        return original(*args, **kwargs)
+
+    monkeypatch.setattr(tts_kokoro, "generate", watched)
+    _engine(app, vct._ENGINE_KOKORO, "Hello there.")
+    app.vc_generate_btn.invoke()
+    assert seen == ["grid"]
+    assert all(b.winfo_manager() == "grid" for b in result)
+    assert not app.vc_cancel_btn.winfo_manager()
+
+
+def test_a_grey_generate_says_why_and_a_new_choice_clears_it(root, fakes):
+    app = _build(root, fakes)
+    _clone_mode(app, ["a.wav"])
+    vct._choice_changed(app)
+    assert _state(app) == "disabled" and "permission box" in app.vc_status_var.get()
+    _tick(app)
+    assert _state(app) == "normal" and app.vc_status_var.get() == "Idle."
+    app.vc_status_var.set("Failed.")
+    app.vc_engine_combo.current(0)
+    app.vc_engine_combo.event_generate("<<ComboboxSelected>>")
+    _update(root)
+    assert app.vc_status_var.get() == "Idle."
+
+
+@pytest.mark.parametrize("text, choice", [
+    ("سلام، امروز چطوری؟ کتاب را بیاور.", vct._ENGINE_TINYAVA),
+    ("مرحبا، كيف حالك اليوم يا صديقي؟", vct._ENGINE_OMNI),
+    ("آپ کیسے ہیں؟ یہ کتاب اچھی ہے۔", vct._ENGINE_OMNI),
+    ("Привет, как дела сегодня?", vct._ENGINE_OMNI),
+])
+def test_text_kokoro_cannot_read_names_the_voice_that_can(root, fakes, no_dialogs, monkeypatch, text, choice):
+    shown = []
+    monkeypatch.setattr(vct, "show_error", lambda _app, _title, message, **_k: shown.append(message))
+    app = _build(root, fakes)
+    _engine(app, vct._ENGINE_KOKORO, text)
+    app.vc_generate_btn.invoke()
+    assert len(shown) == 1 and choice in shown[0] and fakes["kokoro"] == []

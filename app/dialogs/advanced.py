@@ -1,10 +1,11 @@
 """Modal Advanced settings dialog.
 
-Model/engine choice plus per-engine setup, output formats, silence & noise
-handling, prompt/hotwords, the optional AI Layer, and app-wide preferences
-(watched folder, downloads, tray/telemetry). A per-engine setup section, and
-the LLM provider's own fields, only appear while that engine/provider is
-picked, so the default view stays short.
+Everyday settings come first and are open: the app itself, output formats, the
+model, noise, the watched folder. Everything else is closed: "More options"
+inside a section, or a whole expert section (prompt and hotwords, AI tools,
+video downloads). The search box finds a setting by its label or its help
+text and opens the place it is in. A per-engine setup section, and the LLM
+provider's own fields, only appear while that engine/provider is picked.
 """
 from __future__ import annotations
 
@@ -16,7 +17,7 @@ import threading
 import tkinter as tk
 import unicodedata
 import weakref
-from collections.abc import Callable, Collection
+from collections.abc import Callable, Collection, Iterator
 from pathlib import Path
 from tkinter import font as tkfont
 from tkinter import ttk
@@ -57,13 +58,16 @@ from app.domain.cookies import (
 )
 from app import i18n, rtl_layout
 from app.domain.log_line import for_details, for_person
-from app.dpi import fit_size, place_over, px, scaled, work_area
+from app.dpi import centred_position, fit_size, place_over, px, scaled, work_area
 from app.widgets.grab import take_grab_over
 from app.i18n import N_, _, ngettext, pgettext, translate
-from app.theme import bidi_display, script_fonts, tokens
+from app.model_text import localize_model_label
+from app.theme import bidi_display, fonts, script_fonts, tokens
 from app.widgets import tray
+from app.widgets.disclosure import Disclosure, make_link
 from app.widgets.notice import notify
-from app.widgets.platform import folder_label
+from app.widgets.platform import folder_label, pack_dialog_buttons
+from app.widgets.wheel import bind_wheel_while_inside
 from app.widgets.tooltip import (
     bind_tooltip,
     collapsible_section,
@@ -96,12 +100,16 @@ _FORMAT_LABELS: dict[str, str] = {
     "smtv_docx": "SMTV transcription",
     # Bare "ASS" is opaque, and the acronym reads badly on its own.
     "ass": N_("ASS (styled subtitles / karaoke)"),
+    "docx": N_("Word (DOCX)"),
     # Without an override these fall back to name.upper(): "EXPRESS_SCRIBE"
     # renders with a literal underscore (looks like a raw identifier, not a
     # label) and "INQSCRIBE" loses the product's own InqScribe capitalisation.
     "express_scribe": "Express Scribe",
     "inqscribe": "InqScribe",
 }
+# The formats most people want, in the order the ticks show them; the others are
+# behind "More options".
+_EVERYDAY_FORMATS = ("txt", "docx", "pdf", "srt", "vtt", "json")
 # Shown as they are in every language: product names, and the video-site
 # team's export (that feature stays English-only).
 _UNTRANSLATED_FORMAT_LABELS = frozenset({"smtv_docx", "express_scribe", "inqscribe"})
@@ -165,8 +173,8 @@ _BACKEND_LABEL_TO_VALUE = {label: value for label, value in _BACKEND_CHOICES}
 _BACKEND_VALUE_TO_LABEL = {value: label for label, value in _BACKEND_CHOICES}
 
 # "Jump to" sidebar: a link label -> the small grey caption placed above it,
-# starting a new group of links.
-_NAV_GROUP_CAPTIONS: dict[str, str] = {"Watched folder": N_("App preferences")}
+# starting a new group of links (the closed expert sections).
+_NAV_GROUP_CAPTIONS: dict[str, str] = {"Names and unusual words": N_("More options")}
 
 # LLM provider picker — which implementation "Enable local LLM" turns on.
 _LLM_PROVIDER_CHOICES: list[tuple[str, str]] = [
@@ -214,6 +222,9 @@ _GCLOUD_OFFICIAL_GUIDE = (
     "https://cloud.google.com/speech-to-text/docs/before-you-begin"
 )
 _GCLOUD_USAGE_CONSOLE = "https://console.cloud.google.com/billing"
+
+# The engines that run the model picked in "Whisper model".
+_WHISPER_CATALOG_ENGINES = ("faster_whisper", "mlx_whisper")
 
 # Denoise strength: the values config.json stores, in picker order.
 _DENOISE_LEVELS: tuple[str, ...] = ("auto", "light", "medium", "strong")
@@ -396,7 +407,48 @@ def _ui_language_family(code: str, text: str, installed: Collection[str]) -> str
     return ui if ui in installed else None
 
 
+def _expert_section(body: tk.Misc, title: str, help_text: str) -> ttk.LabelFrame:
+    """A closed section for experts, packed into ``body``: "▸ title ⓘ".
+
+    Returns the frame for its rows; the frame sits in a ``Disclosure`` that
+    :meth:`AdvancedDialog._show` opens when a link or the search leads there.
+    """
+    group = Disclosure(body, title, config={}, key="open")
+    head = ttk.Frame(group)
+    head.lower(group.header)  # below the title it holds, and before it in the Tab order
+    head.pack(fill="x", before=group.header)
+    group.header.pack(in_=head, side="left")
+    help_icon(head, help_text).pack(side="left", padx=(4, 0))
+    group.pack(fill="x", pady=(0, 10))
+    return ttk.LabelFrame(group.body)
+
+
+def _more_options(section: tk.Misc) -> Disclosure:
+    """The closed "More options" of an open section; the caller lays it out."""
+    return Disclosure(section, _("More options"), config={}, key="open")
+
+
+def _variable_text(var: tk.Variable) -> str:
+    try:
+        return str(var.get())
+    except (tk.TclError, ValueError):  # a half-typed number
+        return ""
+
+
+def _with_term(term: str, help_text: str) -> str:
+    """Hover help that starts with the technical name of the setting: the label
+    says it in plain words, and the documentation (and the search) uses the term."""
+    return f"{term}\n\n{help_text}"
+
+
 class AdvancedDialog(tk.Toplevel):
+    #: Tk variables that show something instead of holding a setting (see _edits).
+    _NOT_SETTINGS = frozenset({
+        "_backend_display", "_model_display", "_denoise_level_display", "_hub_folder_display",
+        "_storage_display", "_cloud_test_result", "_gcloud_test_result", "_gcloud_usage_text",
+        "_engine_warning_var", "_search_text",
+    })
+
     def __init__(self, app: "App") -> None:
         super().__init__(app)
         self.app = app
@@ -570,6 +622,8 @@ class AdvancedDialog(tk.Toplevel):
         shown = _ui_language_index(self._ui_language_choices, ui_language) or 0
         self._ui_language_display = tk.StringVar(value=self._ui_language_choices[shown][0])
         self._ui_language_at_open = self._ui_language_display.get()
+        self._theme = tk.StringVar(value=str(cfg.get("theme") or "light"))
+        self._theme_at_open = self._theme.get()
         self._minimise_to_tray = tk.BooleanVar(
             value=bool(cfg.get("minimise_to_tray", False))
         )
@@ -599,6 +653,7 @@ class AdvancedDialog(tk.Toplevel):
         )
 
         self._build()
+        self._edits_at_open = self._edits()
 
         self.update_idletasks()
 
@@ -610,35 +665,27 @@ class AdvancedDialog(tk.Toplevel):
         if area_w <= 0 or area_h <= 0:
             area_x, area_y, area_w, area_h = 0, 0, screen_w, screen_h
 
-        # Use most of the screen while leaving margins
-        width = int(area_w * 0.75)
-        height = int(area_h * 0.85)
-
-        # Minimum sensible size
-        width = max(width, scaled(self, 1100))
-        height = max(height, scaled(self, 800))
-
-        # Never exceed the usable area (scaled margins for the title bar).
-        # On macOS the screen height still counts the menu bar and the Dock,
-        # and the title bar comes on top of the requested height -- with
-        # only 80 px spare, Save/Cancel ended up under the Dock on a
-        # 1280x800 screen.
-        width, height = fit_size(self, width, height)
+        # The opening size; people can make it larger, and smaller down to the
+        # minimum (the page scrolls, and its rows are checked at that width).
+        # Never beyond the usable area: on macOS the screen height still counts
+        # the menu bar and the Dock, and the title bar comes on top of the
+        # requested height -- with only 80 px spare, Save/Cancel ended up under
+        # the Dock on a 1280x800 screen.
+        width, height = fit_size(self, scaled(self, 1000), scaled(self, 760))
         if sys.platform == "darwin":
             height = min(height, screen_h - 140)
 
-        x = area_x + max(0, (area_w - width) // 2)
-        y = area_y + max(0, (area_h - height - scaled(self, 32)) // 2)
+        over = None
+        if self.app.winfo_viewable():
+            over = (self.app.winfo_rootx(), self.app.winfo_rooty(),
+                    self.app.winfo_width(), self.app.winfo_height())
+        x, y = centred_position(over, (width, height), (area_x, area_y, area_w, area_h),
+                                scaled(self, 32))
         if sys.platform == "darwin":
             y = min(y, 30)  # just below the menu bar, clear of the Dock
 
         self.geometry(f"{width}x{height}+{x}+{y}")
-        # resizable(True, True) above with no floor meant a user could drag
-        # this narrower than every section was just verified to fit at
-        # (1100px content-wise) — use the SAME already-screen-clamped
-        # width/height as the minimum, not a bare 1100, so this can't force
-        # the window wider than a genuinely small screen allows either.
-        self.minsize(width, height)
+        self.minsize(min(width, scaled(self, 900)), min(height, scaled(self, 480)))
 
         if self._store:
             return
@@ -667,21 +714,21 @@ class AdvancedDialog(tk.Toplevel):
         main.pack(fill="both", expand=True)
 
         # Scrollable content area
-        content_container = ttk.Frame(main)
+        content_container = ttk.Frame(main, padding=(px(12), 0, 0, 0))
         content_container.pack(fill="both", expand=True)
 
         # Quick-nav sidebar — each entry jumps the canvas straight to that
         # section. The links are (re)built by _refresh_nav(), because the
         # set of visible sections follows the Engine picker (only the
         # picked engine's own setup section is shown).
-        # Mirrored, the links sit flush against the window's right edge and Tk draws shaped
-        # Persian text a few pixels wider than it measures: keep a margin there.
+        # Mirrored, the container's margin is on the far side and Tk draws shaped Persian
+        # text a few pixels wider than it measures: keep a margin at the window's edge.
         nav = ttk.Frame(content_container, width=px(132),
                         padding=(0, 0, px(6), 0) if rtl_layout.active() else 0)
         nav.pack(side="left", fill="y", padx=(0, 6))
         nav.pack_propagate(False)
         ttk.Label(
-            nav, text=_("Jump to"), font=("TkDefaultFont", 9, "bold"),
+            nav, text=_("Jump to"), font=fonts.font(nav, "strong"),
         ).pack(anchor="w", pady=(0, 6))
         self._nav_frame = nav
         self._nav_links: list[tk.Widget] = []
@@ -698,7 +745,7 @@ class AdvancedDialog(tk.Toplevel):
             command=canvas.yview,
         )
 
-        body = ttk.Frame(canvas, padding=12)
+        body = ttk.Frame(canvas, padding=(12, 4, 12, 12))
         self._scroll_body = body
 
         body.bind(
@@ -728,35 +775,21 @@ class AdvancedDialog(tk.Toplevel):
         # below), so this divisor only needs to vary between win/mac.
         _wheel_divisor = 1 if sys.platform == "darwin" else 120
 
-        def _on_mousewheel(event):
-            if canvas.winfo_exists():
+        def _on_mousewheel(event: "tk.Event[Any]") -> None:
+            if event.num in (4, 5):
+                canvas.yview_scroll(-1 if event.num == 4 else 1, "units")
+            else:
                 canvas.yview_scroll(int(-1 * (event.delta / _wheel_divisor)), "units")
 
-        def _bind_mousewheel(_event):
-            canvas.bind_all("<MouseWheel>", _on_mousewheel)
-            canvas.bind_all(
-                "<Button-4>",
-                lambda e: canvas.yview_scroll(-1, "units")
-            )
-            canvas.bind_all(
-                "<Button-5>",
-                lambda e: canvas.yview_scroll(1, "units")
-            )
+        bind_wheel_while_inside(canvas, _on_mousewheel, body)
 
-        def _unbind_mousewheel(_event):
-            canvas.unbind_all("<MouseWheel>")
-            canvas.unbind_all("<Button-4>")
-            canvas.unbind_all("<Button-5>")
-
-        canvas.bind("<Enter>", _bind_mousewheel)
-        canvas.bind("<Leave>", _unbind_mousewheel)
-
-        # Sections, top to bottom: what runs the transcription (plus that
-        # engine's own setup, when it needs one), what gets written, how
-        # the audio is cleaned up, then app-wide preferences. The three
-        # per-engine setup sections are built up front but only ever packed
-        # by _sync_engine_sections — someone on the default Faster-Whisper
-        # engine never sees the Gemini / Google Cloud / Parakeet setup.
+        # Sections, top to bottom: the everyday ones, open, then the closed
+        # expert ones. The three per-engine setup sections are only ever packed
+        # by _sync_engine_sections, right below "Model & engine" — someone on
+        # the default Faster-Whisper engine never sees the Gemini / Google
+        # Cloud / Parakeet setup.
+        misc = self._build_misc_section(body)
+        outputs = self._build_outputs_section(body)
         engine = self._build_engine_section(body)
         if self._store:
             # Do not construct the optional sections, start probes or leave
@@ -764,43 +797,49 @@ class AdvancedDialog(tk.Toplevel):
             self._engine_section = engine
             self._engine_setup_frames: dict[str, tk.Widget] = {}
             self._nav_targets: list[tuple[str, tk.Widget]] = [
+                (N_("App behaviour"), misc),
+                (N_("Output formats"), outputs),
                 (N_("Model & engine"), engine),
-                (N_("Output formats"), self._build_outputs_section(body)),
                 (N_("Silence & noise"), self._build_noise_section(body)),
-                (N_("Prompt & hotwords"), self._build_prompt_section(body)),
                 (N_("Watched folder"), self._build_watch_section(body)),
-                (N_("App behaviour"), self._build_misc_section(body)),
+                (N_("Names and unusual words"), self._build_prompt_section(body)),
             ]
             self._sync_model_picker_engine_state()
             self._refresh_nav()
         else:
-            self._build_full_sections(body, engine)
+            self._build_full_sections(body, misc, outputs, engine)
+        # Tab to a control below the fold scrolls it into view.
+        self.bind("<FocusIn>", self._on_focus_in, add="+")
 
-        buttons = ttk.Frame(main)
+        buttons = ttk.Frame(main, padding=(px(12), px(8)))
         # Packed at the bottom before the scroll area, so a short window
         # squeezes the scrolling content, never the Save/Cancel row.
-        buttons.pack(side="bottom", fill="x", pady=(8, 0), before=content_container)
-        ttk.Button(buttons, text=_("Cancel"), command=self._on_close).pack(side="right", padx=(8, 0))
-        ttk.Button(buttons, text=_("Save"), command=self._save_and_close).pack(side="right")
+        buttons.pack(side="bottom", fill="x", before=content_container)
+        search = ttk.Frame(main, padding=(px(12), px(8)))
+        search.pack(side="top", fill="x", before=content_container)
+        self._build_search(search)
+        pack_dialog_buttons(
+            ttk.Button(buttons, text=_("Save"), command=self._save_and_close, style="Accent.TButton"),
+            ttk.Button(buttons, text=_("Cancel"), command=self._on_close),
+        )
         ttk.Button(
             buttons, text=_("Restore transcription defaults"),
-            command=self._restore_transcription_defaults,
+            command=self._on_restore_defaults,
         ).pack(side="left")
         if self._store:
             return
         help_icon(
             buttons,
-            _("Resets the Silence & noise settings (VAD, denoise, Demucs, "
-            "hallucination flagging), word-timing refinement and "
-            "auto-chapters back to their defaults — plus GPU batch size, "
-            "which no longer has a control of its own. Nothing is saved "
-            "until you click Save, so Cancel undoes this too. Output "
-            "formats, the hotwords/prompt text, model/engine choice, "
-            "watched folder, and any cloud credentials are left untouched "
-            "— those are deliberate choices, not per-job tuning knobs."),
+            _("Puts back the defaults of how a recording is transcribed: silence "
+              "skipping, noise reduction, voice separation, doubtful lines, word times, "
+              "chapters, the GPU temperature limit and the GPU batch size. Your model, "
+              "formats, folders, words and accounts stay as they are. Nothing is saved "
+              "until you click Save."),
         ).pack(side="left", padx=(4, 0))
 
-    def _build_full_sections(self, body: ttk.Frame, engine: ttk.LabelFrame) -> None:
+    def _build_full_sections(
+        self, body: ttk.Frame, misc: ttk.LabelFrame, outputs: ttk.LabelFrame, engine: ttk.LabelFrame,
+    ) -> None:
         # The two cloud engines are optional extras almost nobody uses (they
         # upload audio): their setup is a single pale, collapsed line that
         # opens on click, even while that engine is picked (owner request).
@@ -813,13 +852,11 @@ class AdvancedDialog(tk.Toplevel):
         )
         self._build_gcloud_frame(gcloud_holder).pack(fill="x")
         nvidia = self._build_nvidia_frame(body)
-        outputs = self._build_outputs_section(body)
         noise = self._build_noise_section(body)
+        watch = self._build_watch_section(body)
         prompt = self._build_prompt_section(body)
         ai = self._build_ai_section(body)
-        watch = self._build_watch_section(body)
         download = self._build_download_section(body)
-        misc = self._build_misc_section(body)
 
         self._engine_section = engine
         self._engine_setup_frames = {
@@ -831,47 +868,29 @@ class AdvancedDialog(tk.Toplevel):
         # The labels are English keys (_NAV_GROUP_CAPTIONS looks them up);
         # _refresh_nav shows them translated.
         self._nav_targets = [
+            (N_("App behaviour"), misc),
+            (N_("Output formats"), outputs),
             (N_("Model & engine"), engine),
             (N_("Gemini setup"), gemini),
             (N_("Google Cloud setup"), gcloud),
             (N_("Parakeet setup"), nvidia),
-            (N_("Output formats"), outputs),
             (N_("Silence & noise"), noise),
-            (N_("Prompt & hotwords"), prompt),
-            (N_("AI Layer"), ai),
             (N_("Watched folder"), watch),
-            (N_("Downloads (yt-dlp)"), download),
-            (N_("App behaviour"), misc),
+            (N_("Names and unusual words"), prompt),
+            (N_("AI Tools"), ai),
+            (N_("Downloads"), download),
         ]
         self._sync_engine_sections()
 
     def _refresh_nav(self) -> None:
         """(Re)build the "Jump to" links for the sections currently shown.
 
-        Each link scrolls the canvas so the target section's top edge
-        lines up with the canvas's own top. ``frame.winfo_y()`` is the
-        target's pixel offset relative to its parent (``body``, the
-        scrollable content) — fixed regardless of the current scroll
-        position, unlike a screen-relative coordinate — divided by
-        ``body``'s total height gives the ``yview_moveto`` fraction
-        directly. Needs ``update_idletasks`` first so both heights have
-        settled from layout instead of reading stale/zero values.
+        Each link opens its section (see :meth:`_show`) and scrolls to it.
         """
         nav = self._nav_frame
-        canvas = self._scroll_canvas
-        body = self._scroll_body
         for widget in self._nav_links:
             widget.destroy()
         self._nav_links = []
-
-        def _jump(frame: "tk.Widget") -> None:
-            # A collapsed section (the cloud setups) opens when jumped to.
-            is_open = getattr(frame, "is_open", None)
-            if callable(is_open) and not is_open():
-                frame.toggle()  # type: ignore[attr-defined]
-            self.update_idletasks()
-            total = max(body.winfo_height(), 1)
-            canvas.yview_moveto(max(0.0, min(1.0, frame.winfo_y() / total)))
 
         for label, frame in self._nav_targets:
             if frame.winfo_manager() != "pack":
@@ -882,18 +901,146 @@ class AdvancedDialog(tk.Toplevel):
                 separator.pack(fill="x", pady=(8, 4))
                 caption_label = ttk.Label(
                     nav, text=translate(caption), foreground=tokens.themed(tokens.TEXT_MUTED),
-                    font=("TkDefaultFont", 8),
+                    font=fonts.font(nav, "caption"),
                 )
                 caption_label.pack(**rtl_layout.pack_kw(caption_label, anchor="w", pady=(0, 2)))
                 self._nav_links += [separator, caption_label]
             muted = bool(getattr(frame, "muted", False))
             link = ttk.Label(
-                nav, text=translate(label), foreground=tokens.TEXT_DISABLED if muted else tokens.themed(tokens.LINK),
-                cursor="hand2", wraplength=px(122), **rtl_layout.text_kw(nav, justify="left"),
+                nav, text=translate(label),
+                foreground=tokens.themed(tokens.TEXT_MUTED if muted else tokens.LINK), wraplength=px(122), **rtl_layout.text_kw(nav, justify="left"),
             )
             link.pack(**rtl_layout.pack_kw(link, anchor="w", pady=2, fill="x"))
-            link.bind("<Button-1>", lambda _e, f=frame: _jump(f))
+            make_link(link, lambda f=frame: self._show(f))
             self._nav_links.append(link)
+
+    # -- finding a setting --------------------------------------------------
+
+    def _show(self, target: tk.Misc, *, margin: int = 0) -> None:
+        """Open every closed group around ``target`` and scroll it into view, ``margin``
+        pixels below the top."""
+        widget: Any = target
+        while widget is not None and widget is not self:
+            if isinstance(widget, Disclosure):
+                widget.set_open(True)
+            elif callable(getattr(widget, "is_open", None)) and not widget.is_open():
+                widget.toggle()  # a cloud setup (tooltip.collapsible_section)
+            widget = widget.master
+        self._scroll_to(target, margin)
+
+    def _scroll_to(self, target: tk.Misc, margin: int) -> None:
+        canvas, body = self._scroll_canvas, self._scroll_body
+        self.update_idletasks()  # the heights after a group opened
+        canvas.configure(scrollregion=canvas.bbox("all"))
+        top = target.winfo_rooty() - body.winfo_rooty() - margin
+        canvas.yview_moveto(max(0, top) / max(body.winfo_height(), 1))
+
+    def _on_focus_in(self, event: "tk.Event[Any]") -> None:
+        """Keep the control that has the keyboard inside the visible part of the page."""
+        widget, canvas = event.widget, self._scroll_canvas
+        if not str(widget).startswith(f"{canvas}."):
+            return
+        top = widget.winfo_rooty() - canvas.winfo_rooty()
+        if top < 0 or top + widget.winfo_height() > canvas.winfo_height():
+            self._scroll_to(widget, canvas.winfo_height() // 3)
+
+    def _build_search(self, bar: ttk.Frame) -> None:
+        """The search box: typing shows the first setting that matches, Enter the next one."""
+        self._search_text = tk.StringVar()
+        self._search_hits: list[tk.Misc] = []
+        ttk.Label(bar, text=_("Search:")).pack(side="left")
+        entry = self._search_entry = ttk.Entry(bar, textvariable=self._search_text, width=30)
+        entry.pack(side="left", padx=(6, 8))
+        self._search_note = ttk.Label(bar, foreground=tokens.themed(tokens.TEXT_MUTED))
+        self._search_note.pack(side="left")
+        # A 3 px bar beside the setting that was found.
+        self._search_mark = tk.Frame(self._scroll_body, width=px(3), background=tokens.themed(tokens.LINK))
+        self._search_text.trace_add("write", lambda *_a: self._find_setting())
+        entry.bind("<Return>", lambda _e: self._find_setting(following=True))
+        entry.bind("<Escape>", self._clear_search)
+        self.bind("<Control-f>", lambda _e: entry.focus_set())
+        if sys.platform == "darwin":
+            self.bind("<Command-f>", lambda _e: entry.focus_set())
+        entry.focus_set()
+
+    def _clear_search(self, _event: object = None) -> str | None:
+        if not self._search_text.get():
+            return None  # Escape closes the window, as everywhere else in it
+        self._search_text.set("")
+        return "break"
+
+    def _find_setting(self, *, following: bool = False) -> None:
+        words = _sort_text(self._search_text.get()).split()
+        self._search_mark.place_forget()
+        if not following:
+            texts = list(self._settings_texts(self._scroll_body)) if words else []
+            # What a setting is called counts before what its help says about it.
+            texts.sort(key=lambda entry: entry[1])
+            self._search_hits = list(dict.fromkeys(
+                widget for text, _rank, widget in texts if all(word in _sort_text(text) for word in words)))
+        elif self._search_hits:
+            self._search_hits.append(self._search_hits.pop(0))
+        self._search_note.configure(text=_("No match") if words and not self._search_hits else "")
+        if not self._search_hits:
+            return
+        hit = self._search_hits[0]
+        self._show(hit, margin=self._scroll_canvas.winfo_height() // 3)
+        side: dict[str, Any] = {"relx": 1.0, "x": px(3)} if rtl_layout.active() else {"x": -px(6)}
+        self._search_mark.place(in_=hit, y=0, relheight=1.0, **side)
+        self._search_mark.lift()
+
+    def _settings_texts(self, parent: tk.Misc) -> "Iterator[tuple[str, int, tk.Misc]]":
+        """(text, rank, widget to show) of everything on the page, closed groups included; rank
+        0 = its label, 1 = its technical name (the first line of the help), 2 = the help.
+        Rows that are hidden because they do not apply (another engine's setup) are left out."""
+        foldable = isinstance(parent, Disclosure) or callable(getattr(parent, "is_open", None))
+        for child in parent.winfo_children():
+            if isinstance(child, (tk.Toplevel, tk.Menu)) or not (child.winfo_manager() or foldable):
+                continue
+            help_text = getattr(child, "help_text", None)
+            if help_text is not None:
+                text = str(help_text() if callable(help_text) else help_text)
+                term, _gap, explanation = text.partition("\n\n")
+                shown = self._explained_by(child)
+                if explanation:
+                    yield term, 1, shown
+                yield text, 2, shown
+            elif isinstance(child, ttk.Combobox):
+                yield " ".join(child.cget("values")), 2, child
+            elif isinstance(child, (ttk.Label, ttk.Button, ttk.Checkbutton, ttk.Radiobutton)):
+                yield str(child.cget("text")), 0, child
+            yield from self._settings_texts(child)
+
+    @staticmethod
+    def _explained_by(sign: tk.Widget) -> tk.Misc:
+        """The setting a help sign stands beside: the first control of its row."""
+        master: Any = sign.master
+        if sign.winfo_manager() == "grid":
+            row = master.grid_slaves(row=sign.grid_info()["row"])[::-1]  # oldest first
+        else:
+            row = master.pack_slaves()
+        return next((widget for widget in row if widget is not sign), sign)
+
+    # -- unsaved changes ----------------------------------------------------
+
+    def _edits(self) -> dict[str, Any]:
+        """Every setting as the dialog holds it now; two calls differ when something was
+        edited. Collected from the Tk variables, so a new setting is covered by itself."""
+        values: dict[str, Any] = {}
+        for name, value in vars(self).items():
+            if isinstance(value, tk.Variable) and name not in self._NOT_SETTINGS:
+                values[name] = _variable_text(value)
+            elif isinstance(value, dict):
+                values.update((f"{name}.{key}", _variable_text(var))
+                              for key, var in value.items() if isinstance(var, tk.Variable))
+            elif isinstance(value, tk.Text):
+                values[name] = value.get("1.0", "end-1c")
+        # The labels of these two pickers change by themselves (a download, a probe).
+        values["engine"] = self._selected_backend()
+        values["model"] = self._model_label_to_slug.get(self._model_display.get())
+        values["reset"] = self._reset_hidden_tuning
+        return values
+
 
     def _selected_backend(self) -> str:
         """The engine currently picked in this dialog's Engine combobox
@@ -1021,7 +1168,9 @@ class AdvancedDialog(tk.Toplevel):
         var = getattr(self, "_engine_warning_var", None)
         if label is None or var is None:
             return
-        text = "" if st.ready else format_engine_status(st, action_hint="")
+        # A model that downloads by itself is no warning: the picker above marks it.
+        waits = st.value in _WHISPER_CATALOG_ENGINES and not st.blocked
+        text = "" if st.ready or waits else format_engine_status(st, action_hint="")
         # The shared status says "... in Advanced settings" (right on the
         # Transcribe tab); inside this dialog point at the setup line.
         text = text.replace(" in Advanced settings", " (open its setup line below)")
@@ -1080,7 +1229,7 @@ class AdvancedDialog(tk.Toplevel):
         if combo is None:
             return
         try:
-            enabled = self._selected_backend() in ("faster_whisper", "mlx_whisper")
+            enabled = self._selected_backend() in _WHISPER_CATALOG_ENGINES
             combo.configure(state="readonly" if enabled else "disabled")
             slug = self._model_label_to_slug.get(self._model_display.get())
             downloadable = enabled and slug and not self._model_downloaded(slug)
@@ -1136,8 +1285,9 @@ class AdvancedDialog(tk.Toplevel):
             logger.debug("Could not sync LLM provider rows", exc_info=True)
 
     def _build_engine_section(self, body: ttk.Frame) -> ttk.LabelFrame:
-        """"Model & engine": which model and engine run the transcription,
-        where downloaded models live, and the optional word-timing pass."""
+        """"Model & engine": the Whisper model and the graphics card; under More
+        options which engine runs it, where downloaded models live, the
+        temperature limit and the optional word-timing pass."""
         engine = ttk.LabelFrame(body, text=_("Model & engine")) if self._store else section_labelframe(
             body, _("Model & engine"),
             _("Which Whisper model and engine run the transcription, where "
@@ -1147,6 +1297,7 @@ class AdvancedDialog(tk.Toplevel):
             "picked."),
         )
         engine.pack(fill="x", pady=(0, 14))
+        engine.columnconfigure(1, weight=1)
 
         # Model picker (v0.8) — slug → catalog entry. The catalog is the
         # MERGED config catalog (built-in MODEL_REGISTRY + any models the
@@ -1161,7 +1312,8 @@ class AdvancedDialog(tk.Toplevel):
         # can see which models are already downloaded vs. which will
         # download (the ~size is already in the label) on first use.
         labeled = [
-            (slug, _model_choice_label(base, self._model_downloaded(slug)))
+            (slug, _model_choice_label(
+                localize_model_label(self.app.app_config, slug, base), self._model_downloaded(slug)))
             for slug, base in catalog_models(self.app.app_config)
         ]
         self._model_slug_to_label = {slug: lbl for slug, lbl in labeled}
@@ -1175,7 +1327,7 @@ class AdvancedDialog(tk.Toplevel):
             textvariable=self._model_display,
             state="readonly",
             values=[lbl for _slug, lbl in labeled],
-            width=56,
+            width=40,
         )
         self._model_combo.grid(row=0, column=1, sticky="ew", padx=8, pady=4)
         # Hover reason while the picker is greyed out under a non-Faster-
@@ -1185,7 +1337,7 @@ class AdvancedDialog(tk.Toplevel):
             engine, text="?", width=3, command=self._show_model_info,
         ).grid(row=0, column=2, sticky="w", padx=(0, 8), pady=4)
         self._download_button = ttk.Button(
-            engine, text=_("Save") + " + " + _("Download now"), command=self._download_selected_model,
+            engine, text=_("Save and download"), command=self._download_selected_model,
         )
         self._download_button.grid(row=0, column=3, sticky="w", padx=(0, 8), pady=4)
         self._model_combo.bind("<<ComboboxSelected>>", lambda _event: self._sync_model_picker_engine_state())
@@ -1194,16 +1346,19 @@ class AdvancedDialog(tk.Toplevel):
         # to / reads from. Reuses HubSetupDialog (first-run's own picker)
         # so "change it later" and "pick it at first launch" share one
         # implementation instead of two folder-writability code paths.
-        ttk.Label(engine, text=_("Model folder")).grid(
+        more = _more_options(engine)
+        more.grid(row=2, column=0, columnspan=4, sticky="ew", padx=8, pady=(4, 6))
+        options = more.body
+        options.columnconfigure(1, weight=1)
+        ttk.Label(options, text=_("Model folder")).grid(
             row=1, column=0, sticky="w", padx=8, pady=4
         )
-        folder_row = ttk.Frame(engine)
+        folder_row = ttk.Frame(options)
         folder_row.grid(row=1, column=1, columnspan=2, sticky="ew", padx=8, pady=4)
         ttk.Entry(
             folder_row, textvariable=self._hub_folder_display, state="readonly",
         ).pack(side="left", fill="x", expand=True)
         if self._store:
-            engine.columnconfigure(1, weight=1)
             return engine
         ttk.Button(
             folder_row, text=_("Change..."), command=self._change_model_folder,
@@ -1213,7 +1368,7 @@ class AdvancedDialog(tk.Toplevel):
             command=self._open_model_folder,
         ).pack(side="left", padx=(6, 0))
         help_icon(
-            engine,
+            options,
             _("Where downloaded model files are stored (faster-whisper, "
             "whisper.cpp, MLX). Change it to send future "
             "downloads to a different drive -- for example one with more "
@@ -1222,16 +1377,16 @@ class AdvancedDialog(tk.Toplevel):
             "them to reuse it without re-downloading."),
         ).grid(row=1, column=3, sticky="w", padx=(0, 8), pady=4)
 
-        ttk.Label(engine, text=_("Engine")).grid(row=2, column=0, sticky="w", padx=8, pady=4)
+        ttk.Label(options, text=_("Engine")).grid(row=2, column=0, sticky="w", padx=8, pady=4)
         backend_combo = ttk.Combobox(
-            engine,
+            options,
             textvariable=self._backend_display,
             state="readonly",
             values=[
                 opt.display_label
                 for opt in engine_options(self.app.app_config, deep=False)
             ],
-            width=56,
+            width=40,
         )
         backend_combo.grid(row=2, column=1, sticky="ew", padx=8, pady=4)
         self._engine_combo = backend_combo
@@ -1240,19 +1395,18 @@ class AdvancedDialog(tk.Toplevel):
         )
         # Only shown while whisper.cpp is picked (see _sync_engine_sections).
         self._whisper_cpp_btn = ttk.Button(
-            engine, text=_("Get whisper.cpp model..."),
+            options, text=_("Get whisper.cpp model..."),
             command=self._download_whisper_cpp_model,
         )
         self._whisper_cpp_btn.grid(row=2, column=2, sticky="w", padx=8, pady=4)
         help_icon(
-            engine,
+            options,
             _("Which engine runs the transcription. Faster-Whisper is the "
             "default; whisper.cpp helps on low-end CPUs. The two cloud "
             "engines and NVIDIA Parakeet need a one-time setup, which "
             "appears right below this section once you pick one. An engine "
             "that cannot run until you set it up is marked "
-            "'⚠ unavailable' here. Same picker as the Engine dropdown on "
-            "the Transcribe tab."),
+            "'⚠ unavailable' here."),
         ).grid(row=2, column=3, sticky="w", padx=(0, 8), pady=4)
 
         # Availability warning for the picked engine — mirrors the Transcribe
@@ -1260,7 +1414,7 @@ class AdvancedDialog(tk.Toplevel):
         # own setup section). Hidden while the pick is fully ready.
         self._engine_warning_var = tk.StringVar(value="")
         self._engine_warning = ttk.Label(
-            engine,
+            options,
             textvariable=self._engine_warning_var,
             foreground=tokens.themed(tokens.WARNING_TEXT),
             wraplength=px(560),
@@ -1271,43 +1425,45 @@ class AdvancedDialog(tk.Toplevel):
         )
         self._engine_warning.grid_remove()
 
-        ttk.Label(engine, text=_("Hardware")).grid(row=4, column=0, sticky="w", padx=8, pady=4)
+        ttk.Label(engine, text=_("Hardware")).grid(row=1, column=0, sticky="w", padx=8, pady=4)
+        hardware_row = ttk.Frame(engine)
+        hardware_row.grid(row=1, column=1, columnspan=3, sticky="w", padx=8, pady=4)
         ttk.Button(
-            engine, text=_("Re-detect hardware…"),
+            hardware_row, text=_("Re-detect hardware…"),
             command=self._open_hardware_wizard,
-        ).grid(row=4, column=1, sticky="w", padx=8, pady=4)
+        ).pack(side="left", padx=(0, 8))
         help_icon(
-            engine,
+            hardware_row,
             _("Checks for an NVIDIA GPU (CUDA), NPUs and DirectML and picks the "
             "fastest option. If an NVIDIA GPU can't be used yet it says why "
             "and can install the missing NVIDIA library."),
-        ).grid(row=4, column=3, sticky="w", padx=(0, 8), pady=4)
+        ).pack(side="left")
 
         # Word-timing refinement — a plain on/off instead of the old
         # "none"/"stable_ts" dropdown; _save_and_close maps it back.
         ttk.Checkbutton(
-            engine,
-            text=_("Refine word timings with stable-ts (slower)"),
+            options,
+            text=_("More exact word times (slower)"),
             variable=self._alignment_enabled,
         ).grid(row=5, column=0, columnspan=3, sticky="w", padx=8, pady=4)
         help_icon(
-            engine,
-            _("After transcribing, re-aligns every word's start/end time "
+            options,
+            _with_term(_("Refine word timings with stable-ts (slower)"), _("After transcribing, re-aligns every word's start/end time "
             "against the audio (stable-ts, about ±50 ms) for sharper "
             "per-word timing, e.g. karaoke highlighting in ASS/VTT "
             "subtitles. Adds roughly 10-30% to the run time, and needs a "
             "one-time ~700 MB component that is offered the first time "
-            "you transcribe with this on."),
+            "you transcribe with this on.")),
         ).grid(row=5, column=3, sticky="w", padx=(0, 8), pady=4)
-        ttk.Checkbutton(engine, text=_("Limit GPU temperature"),
+        ttk.Checkbutton(options, text=_("Limit GPU temperature"),
                         variable=self._gpu_temperature_enabled).grid(
-            row=6, column=0, columnspan=2, sticky="w", padx=8, pady=4)
-        temperature_row = ttk.Frame(engine)
-        temperature_row.grid(row=6, column=2, columnspan=2, sticky="w", padx=8, pady=4)
+            row=6, column=0, sticky="w", padx=8, pady=4)
+        temperature_row = ttk.Frame(options)
+        temperature_row.grid(row=6, column=1, columnspan=3, sticky="w", padx=8, pady=4)
         ttk.Spinbox(temperature_row, from_=60, to=90, width=5,
                     textvariable=self._gpu_temperature_c).pack(side="left")
         ttk.Label(temperature_row, text=_("°C")).pack(side="left", padx=4)
-        storage_row = ttk.Frame(engine)
+        storage_row = ttk.Frame(options)
         storage_row.grid(row=7, column=0, columnspan=4, sticky="ew", padx=8, pady=4)
         ttk.Label(storage_row, text=_("Models, optional components and temporary media"),
                   wraplength=px(260)).pack(side="left")
@@ -1320,7 +1476,9 @@ class AdvancedDialog(tk.Toplevel):
         self._default_storage_button.pack(side="right", padx=4)
         ttk.Entry(storage_row, textvariable=self._storage_display, state="readonly",
                   width=18).pack(side="left", padx=6, fill="x", expand=True)
-        engine.columnconfigure(1, weight=1)
+        if self._selected_backend() not in _WHISPER_CATALOG_ENGINES:
+            more.set_open(True)  # the engine in use, and what it still needs
+        more.lift()  # last in the section, and in the Tab order
         return engine
 
     def _build_gemini_frame(self, body: ttk.Frame) -> ttk.LabelFrame:
@@ -1472,12 +1630,28 @@ class AdvancedDialog(tk.Toplevel):
             "written for every job."),
         )
         outputs.pack(fill="x", pady=(0, 14))
-        for i, name in enumerate(supported_formats()):
+        ttk.Label(
+            outputs, text=_("Transcripts are saved next to the file they come from."),
+            wraplength=px(560), justify="left",
+        ).grid(row=0, column=0, columnspan=3, sticky="w", padx=8, pady=(4, 6))
+        offered = supported_formats()
+        everyday = [name for name in _EVERYDAY_FORMATS if name in offered]
+        others = [name for name in offered if name not in everyday]
+        self._build_format_ticks(outputs, everyday, first_row=1)
+        more = _more_options(outputs)
+        more.grid(row=1 + len(everyday), column=0, columnspan=3, sticky="ew", padx=8, pady=(4, 6))
+        self._build_format_ticks(more.body, others, first_row=0)
+        # A format in use is not hidden.
+        more.set_open(any(self._format_vars[name].get() for name in others))
+        return outputs
+
+    def _build_format_ticks(self, parent: tk.Misc, names: list[str], *, first_row: int) -> None:
+        for i, name in enumerate(names):
             # Each checkbox + its hover-help icon share one cell frame so
             # the 3-per-row grid stays intact (a bare Checkbutton has no
             # spare column of its own to grid a second widget into).
-            cell = ttk.Frame(outputs)
-            cell.grid(row=i // 3, column=i % 3, sticky="w", padx=8, pady=4)
+            cell = ttk.Frame(parent)
+            cell.grid(row=first_row + i // 3, column=i % 3, sticky="w", padx=8, pady=4)
             ttk.Checkbutton(
                 cell,
                 text=_format_label(name),
@@ -1486,7 +1660,6 @@ class AdvancedDialog(tk.Toplevel):
             help_icon(
                 cell, _format_help(name), wraplength=px(280),
             ).pack(side="left")
-        return outputs
 
     def _build_noise_section(self, body: ttk.Frame) -> ttk.LabelFrame:
         """"Silence & noise": how the audio is prepared before the model
@@ -1506,23 +1679,18 @@ class AdvancedDialog(tk.Toplevel):
             "these for a typical non-studio recording."),
         )
         noise.pack(fill="x", pady=(0, 14))
-        vad_row = ttk.Frame(noise)
-        vad_row.grid(row=0, column=0, columnspan=3, sticky="w", padx=8, pady=(4, 2))
+        noise.columnconfigure(4, weight=1)  # the help signs stay beside their settings
+        more = _more_options(noise)
+        more.grid(row=6, column=0, columnspan=5, sticky="ew", padx=8, pady=(4, 6))
+        options = more.body
         ttk.Checkbutton(
-            vad_row, text=_("Enable VAD (skip silent segments)"),
+            options, text=_("Skip silent parts"),
             variable=self._vad_enabled,
             command=self._sync_vad_controls_state,
-        ).pack(side="left")
-        # The three tuning sliders are expert knobs most people never touch;
-        # they stay one click away instead of dominating the section.
-        self._vad_tune_link = ttk.Label(
-            vad_row, text=_("▸ Fine-tune"), foreground=tokens.themed(tokens.LINK), cursor="hand2",
-        )
-        self._vad_tune_link.pack(side="left", padx=(14, 0))
-        self._vad_tune_link.bind("<Button-1>", lambda _e: self._toggle_vad_sliders())
+        ).grid(row=0, column=0, columnspan=3, sticky="w", padx=8, pady=(4, 2))
         help_icon(
-            noise,
-            _("On (recommended): silent stretches are detected and skipped "
+            options,
+            _with_term(_("Enable VAD (skip silent segments)"), _("On (recommended): silent stretches are detected and skipped "
             "before the audio reaches the speech model — faster, and it "
             "stops Whisper from hallucinating text into pure silence.\n\n"
             "Off: the whole file is sent to the model as-is, silence "
@@ -1531,22 +1699,20 @@ class AdvancedDialog(tk.Toplevel):
             "Min silence: how long a gap must be to count as silence. "
             "Threshold: how confident the detector must be that audio is "
             "speech (lower = more sensitive). Speech pad: extra padding "
-            "kept around each detected speech chunk."),
+            "kept around each detected speech chunk.")),
         ).grid(row=0, column=3, sticky="w", padx=(0, 8), pady=(4, 2))
         self._vad_control_rows = [
-            self._slider_row(noise, _("Min silence (ms)"), self._vad_min_silence, 100, 2000, 50, 1),
-            self._slider_row(noise, _("Threshold"), self._vad_threshold, 0.1, 0.9, 0.05, 2, is_float=True),
-            self._slider_row(noise, _("Speech pad (ms)"), self._vad_speech_pad, 0, 1000, 50, 3),
+            self._slider_row(options, _("Min silence (ms)"), self._vad_min_silence, 100, 2000, 50, 1),
+            self._slider_row(options, _("Threshold"), self._vad_threshold, 0.1, 0.9, 0.05, 2, is_float=True),
+            self._slider_row(options, _("Speech pad (ms)"), self._vad_speech_pad, 0, 1000, 50, 3),
         ]
-        self._vad_sliders_shown = True
-        self._toggle_vad_sliders()  # start collapsed
         self._sync_vad_controls_state()
 
         ttk.Checkbutton(
             noise, text=_("Reduce background noise before transcribing"),
             variable=self._denoise_enabled,
             command=self._sync_denoise_level_state,
-        ).grid(row=4, column=0, columnspan=2, sticky="w", padx=8, pady=(10, 2))
+        ).grid(row=4, column=0, columnspan=2, sticky="w", padx=8, pady=(4, 2))
         help_icon(
             noise,
             _("Cleans hiss, hum and rumble out of the audio before the "
@@ -1560,7 +1726,7 @@ class AdvancedDialog(tk.Toplevel):
             "Uses the bundled ffmpeg only: no download, no extra "
             "install, works offline. Costs roughly 20-40 seconds per "
             "hour of audio."),
-        ).grid(row=4, column=3, sticky="w", padx=(0, 8), pady=(10, 2))
+        ).grid(row=4, column=3, sticky="w", padx=(0, 8), pady=(4, 2))
         self._denoise_level_label = ttk.Label(noise, text=_("Strength:"))
         self._denoise_level_label.grid(
             row=5, column=0, sticky="e", padx=(24, 4), pady=(0, 6)
@@ -1587,38 +1753,38 @@ class AdvancedDialog(tk.Toplevel):
 
         if not self._store:
             ttk.Checkbutton(
-                noise, text=_("Pre-process noisy audio with Demucs vocals separation"),
+                options, text=_("Separate voices from music first (slow)"),
                 variable=self._demucs_enabled,
             ).grid(row=6, column=0, columnspan=3, sticky="w", padx=8, pady=4)
             help_icon(
-                noise,
-                _("Demucs isolates vocals from background music/noise before "
+                options,
+                _with_term(_("Pre-process noisy audio with Demucs vocals separation"), _("Demucs isolates vocals from background music/noise before "
                 "transcribing. Can improve accuracy on noisy recordings; "
-                "adds processing time."),
+                "adds processing time.")),
             ).grid(row=6, column=3, sticky="w", padx=(0, 8), pady=4)
 
         # Hallucination detector toggle (v0.8).
         ttk.Checkbutton(
-            noise,
-            text=_("Flag likely hallucinations (repetition + BoH heuristics)"),
+            options,
+            text=_("Flag doubtful lines"),
             variable=self._hallucination_detect,
         ).grid(row=7, column=0, columnspan=3, sticky="w", padx=8, pady=4)
         help_icon(
-            noise,
-            _("Marks segments that look like Whisper's known failure modes "
+            options,
+            _with_term(_("Flag likely hallucinations (repetition + BoH heuristics)"), _("Marks segments that look like Whisper's known failure modes "
             "on silence/noise: repeated phrases, or text matching common "
             "'beginning of hallucination' (BoH) patterns. Flags them in "
-            "the output rather than removing them."),
+            "the output rather than removing them.")),
         ).grid(row=7, column=3, sticky="w", padx=(0, 8), pady=4)
 
         ttk.Button(
-            noise, text=_("Apply noisy-audio preset"),
+            options, text=_("Apply noisy-audio preset"),
             command=self._apply_noisy_audio_preset,
-        ).grid(row=8, column=0, sticky="w", padx=8, pady=(8, 10))
+        ).grid(row=8, column=0, columnspan=3, sticky="w", padx=8, pady=(8, 10))
         if self._store:
             return noise
         help_icon(
-            noise,
+            options,
             _("One click for a non-studio recording (street noise, a "
             "crowded room, a phone call): turns on VAD + denoise "
             "(fixed 'medium', not 'auto') + hallucination flagging, and "
@@ -1627,36 +1793,37 @@ class AdvancedDialog(tk.Toplevel):
             "that's a much heavier download/step, opt into it above "
             "separately if this preset alone isn't enough."),
         ).grid(row=8, column=3, sticky="w", padx=(0, 8), pady=(8, 10))
+        more.lift()  # last in the section, and in the Tab order
         return noise
 
     def _build_prompt_section(self, body: ttk.Frame) -> ttk.LabelFrame:
         """"Prompt & hotwords": user-authored text that steers recognition."""
-        prompt_section = section_labelframe(
-            body, _("Prompt & hotwords"),
-            _("Optional text fed to the model before it starts, and words "
-            "to bias recognition toward."),
+        prompt_section = _expert_section(
+            body, _("Names and unusual words"),
+            _with_term(_("Prompt & hotwords"), _("Optional text fed to the model before it starts, and words "
+            "to bias recognition toward.")),
         )
         prompt_section.pack(fill="x", pady=(0, 14))
 
-        ttk.Label(prompt_section, text=_("Initial prompt")).grid(row=0, column=0, sticky="w", padx=8, pady=4)
+        ttk.Label(prompt_section, text=_("What it is about (helps with spelling)")).grid(row=0, column=0, sticky="w", padx=8, pady=4)
         ttk.Entry(prompt_section, textvariable=self._initial_prompt, width=42).grid(
             row=0, column=1, sticky="ew", padx=8, pady=4
         )
         help_icon(
             prompt_section,
-            _("Optional text fed to the model as context before it starts — "
+            _with_term(_("Initial prompt"), _("Optional text fed to the model as context before it starts — "
             "e.g. proper nouns or a punctuation/formatting style to "
-            "nudge it toward. Leave blank for none."),
+            "nudge it toward. Leave blank for none.")),
         ).grid(row=0, column=2, sticky="w", padx=8, pady=4)
-        ttk.Label(prompt_section, text=_("Hotwords (comma-separated)")).grid(row=1, column=0, sticky="w", padx=8, pady=4)
+        ttk.Label(prompt_section, text=_("Names and unusual words")).grid(row=1, column=0, sticky="w", padx=8, pady=4)
         ttk.Entry(prompt_section, textvariable=self._hotwords, width=42).grid(
             row=1, column=1, sticky="ew", padx=8, pady=4
         )
         help_icon(
             prompt_section,
-            _("Words or short phrases (names, jargon, acronyms) the model "
+            _with_term(_("Hotwords (comma-separated)"), _("Words or short phrases (names, jargon, acronyms) the model "
             "should be biased toward recognizing correctly when it hears "
-            "something close to them."),
+            "something close to them.")),
         ).grid(row=1, column=2, sticky="w", padx=8, pady=4)
         prompt_section.columnconfigure(1, weight=1)
         return prompt_section
@@ -1664,12 +1831,12 @@ class AdvancedDialog(tk.Toplevel):
     def _build_ai_section(self, body: ttk.Frame) -> ttk.LabelFrame:
         """"AI Layer": the optional LLM behind the transcript viewer's AI
         Tools tab and the auto-chapter titles."""
-        ai = section_labelframe(
-            body, _("AI Layer (optional)"),
-            _("Optional AI extras on top of the transcript: the transcript "
+        ai = _expert_section(
+            body, _("AI Tools"),
+            _with_term(_("AI Layer (optional)"), _("Optional AI extras on top of the transcript: the transcript "
             "viewer's AI Tools (summaries, action items, Q&A, translation) "
             "and sentence-like auto-chapter titles — run by a small model "
-            "on this machine (Local) or by your own API (Remote)."),
+            "on this machine (Local) or by your own API (Remote).")),
         )
         ai.pack(fill="x", pady=(0, 14))
         ttk.Checkbutton(
@@ -1685,7 +1852,7 @@ class AdvancedDialog(tk.Toplevel):
             "model runs."),
         ).grid(row=0, column=3, sticky="w", padx=(0, 8), pady=4)
 
-        ttk.Label(ai, text=_("LLM provider")).grid(
+        ttk.Label(ai, text=_("Where the AI runs")).grid(
             row=1, column=0, sticky="w", padx=8, pady=4
         )
         provider_combo = ttk.Combobox(
@@ -1698,7 +1865,7 @@ class AdvancedDialog(tk.Toplevel):
         )
         help_icon(
             ai,
-            _("Local (default): a small offline model (Qwen2.5-1.5B) on "
+            _with_term(_("LLM provider"), _("Local (default): a small offline model on "
             "this machine — nothing leaves it. Install it once with "
             "'Install AI model…'.\n\n"
             "Remote: sends the same summarise/action-items/ask/translate "
@@ -1708,7 +1875,7 @@ class AdvancedDialog(tk.Toplevel):
             "Studio, vLLM) or proxy (OpenRouter) if you point the Base "
             "URL at one. Your transcript text is sent to whatever "
             "endpoint you configure — only use this with a provider you "
-            "trust."),
+            "trust.")),
         ).grid(row=1, column=3, sticky="w", padx=(0, 8), pady=4)
 
         # Local provider only (see _sync_llm_provider_rows).
@@ -1717,10 +1884,11 @@ class AdvancedDialog(tk.Toplevel):
             command=self._install_ai_model,
         )
         install_btn.grid(row=2, column=0, sticky="w", padx=8, pady=4)
+        self._install_ai_note = tk.StringVar(value=self._ai_model_note())
         install_note = ttk.Label(
             ai,
-            text=_("Downloads the offline model once (~1 GB); Local needs it before it works."),
-            foreground=tokens.themed(tokens.TEXT_MUTED),
+            textvariable=self._install_ai_note,
+            foreground=tokens.themed(tokens.TEXT_MUTED), wraplength=px(360), justify="left",
         )
         install_note.grid(row=2, column=1, columnspan=2, sticky="w", padx=8, pady=4)
         self._llm_local_widgets: list[tk.Widget] = [install_btn, install_note]
@@ -1763,17 +1931,17 @@ class AdvancedDialog(tk.Toplevel):
         ]
 
         ttk.Checkbutton(
-            ai, text=_("Generate auto-chapter markers (writes <name>.chapters.json)"),
+            ai, text=_("Make chapters automatically"),
             variable=self._auto_chapters_enabled,
         ).grid(row=7, column=0, columnspan=3, sticky="w", padx=8, pady=(10, 4))
         help_icon(
             ai,
-            _("Splits the transcript into chapters at natural long pauses "
+            _with_term(_("Generate auto-chapter markers (writes <name>.chapters.json)"), _("Splits the transcript into chapters at natural long pauses "
             "and writes them to a separate <name>.chapters.json file next "
             "to the transcript. Titles are a short generic label by "
             "default, or a real sentence-like title when 'Enable AI "
             "tools' above is also on. Browse them from the transcript "
-            "viewer's Chapters tab."),
+            "viewer's Chapters tab.")),
         ).grid(row=7, column=3, sticky="w", padx=(0, 8), pady=(10, 4))
         ai.columnconfigure(1, weight=1)
         self._sync_llm_provider_rows()
@@ -1810,24 +1978,24 @@ class AdvancedDialog(tk.Toplevel):
         the Download tab has its own checkbox for it, right next to
         the download it applies to.
         """
-        download = section_labelframe(
-            body, _("Downloads (yt-dlp)"),
-            _("Options for video downloads (Download tab): which "
+        download = _expert_section(
+            body, _("Downloads"),
+            _with_term(_("Downloads (yt-dlp)"), _("Options for video downloads (Download tab): which "
             "SponsorBlock segments get cut, browser cookies for "
             "login-walled sites, and how the video downloader stays up "
-            "to date."),
+            "to date.")),
         )
         download.pack(fill="x", pady=(0, 14))
-        ttk.Label(download, text=_("SponsorBlock — remove these segments:")).grid(
-            row=0, column=0, columnspan=2, sticky="w", padx=8, pady=(4, 4)
-        )
+        cut_head = ttk.Frame(download)
+        cut_head.grid(row=0, column=0, columnspan=3, sticky="w", padx=8, pady=(4, 4))
+        ttk.Label(cut_head, text=_("Cut out of downloaded videos:")).pack(side="left")
         help_icon(
-            download,
-            _("SponsorBlock is a community-maintained database of "
+            cut_head,
+            _with_term(_("SponsorBlock — remove these segments:"), _("SponsorBlock is a community-maintained database of "
             "skippable segments (ads, intros, self-promo, etc.) for the "
             "exact video. Checked categories are cut from the downloaded "
-            "file automatically when the site has data for it."),
-        ).grid(row=0, column=2, sticky="w", padx=8, pady=(4, 4))
+            "file automatically when the site has data for it.")),
+        ).pack(side="left", padx=(4, 0))
         for i, (cat, label) in enumerate(_SPONSORBLOCK_CATEGORIES):
             ttk.Checkbutton(download, text=translate(label), variable=self._sb_vars[cat]).grid(
                 row=1 + i // 3, column=i % 3, sticky="w", padx=8, pady=2
@@ -1836,6 +2004,7 @@ class AdvancedDialog(tk.Toplevel):
             download,
             text=(_("Cookies from browser (for login-walled sites — Facebook /"
                   " Instagram / TikTok stories, some YouTube Shorts):")),
+            wraplength=px(560), justify="left",
         ).grid(row=4, column=0, columnspan=3, sticky="w", padx=8, pady=(8, 2))
         ttk.Combobox(
             download, textvariable=self._cookies_browser, state="readonly",
@@ -1907,13 +2076,15 @@ class AdvancedDialog(tk.Toplevel):
             "version."),
         )
         misc.pack(fill="x", pady=(0, 14))
+        self._build_ui_language_choice(misc)
+        self._build_theme_choice(misc)
         tray_row = ttk.Frame(misc)
-        tray_row.pack(anchor="w", fill="x")
+        tray_row.pack(anchor="w", padx=8)
         tray_check = ttk.Checkbutton(
             tray_row, text=_("Minimise to system tray instead of exit"),
             variable=self._minimise_to_tray,
         )
-        tray_check.pack(side="left", padx=8, pady=4)
+        tray_check.pack(side="left", padx=(0, 8), pady=4)
         help_icon(
             tray_row,
             _("When on, closing the main window (the X button) hides it to "
@@ -1934,18 +2105,6 @@ class AdvancedDialog(tk.Toplevel):
                 foreground=tokens.themed(tokens.TEXT_MUTED),
             ).pack(side="left", padx=(8, 0))
         ttk.Checkbutton(
-            misc,
-            text=(_("Usage statistics") if self._store else
-                  _("Send usage statistics (on by default; also in the Help menu)")),
-            variable=self._telemetry_opt_in,
-        ).pack(anchor="w", padx=8, pady=4)
-        if self._store:
-            ttk.Label(
-                misc,
-                text=_("- Optional usage statistics: sends run details and an install ID, without file names or audio."),
-                wraplength=px(520), justify="left", foreground=tokens.themed(tokens.TEXT_MUTED),
-            ).pack(anchor="w", padx=28, pady=(0, 4))
-        ttk.Checkbutton(
             misc, text=_("Keep the computer awake"),
             variable=self._prevent_idle_sleep,
         ).pack(anchor="w", padx=8, pady=(4, 0))
@@ -1955,13 +2114,13 @@ class AdvancedDialog(tk.Toplevel):
             wraplength=px(520), justify="left", foreground=tokens.themed(tokens.TEXT_MUTED),
         ).pack(anchor="w", padx=28, pady=(0, 4))
         offline_row = ttk.Frame(misc)
-        offline_row.pack(anchor="w", fill="x")
+        offline_row.pack(anchor="w", padx=8)
         ttk.Checkbutton(
             offline_row, text=_("Work offline (also in the File menu)"),
             variable=self._work_offline,
-        ).pack(side="left", padx=8, pady=4)
+        ).pack(side="left", padx=(0, 8), pady=4)
         if self._store:
-            self._build_ui_language_choice(misc)
+            self._build_statistics_choice(misc)
             return misc
         help_icon(
             offline_row,
@@ -1971,7 +2130,11 @@ class AdvancedDialog(tk.Toplevel):
             "Anything that needs the internet (a link, a model download, a "
             "cloud engine) tells you so and offers to turn this off."),
         ).pack(side="left")
-        tts_row = ttk.Frame(misc)
+        self._build_updates_choice(misc)
+        self._build_statistics_choice(misc)
+        more = _more_options(misc)
+        more.pack(fill="x", padx=8, pady=(4, 6))
+        tts_row = ttk.Frame(more.body)
         tts_row.pack(anchor="w", fill="x")
         ttk.Checkbutton(
             tts_row, text=_("Text to Voice: no text length limit (advanced)"),
@@ -1997,11 +2160,33 @@ class AdvancedDialog(tk.Toplevel):
             ),
         ).pack(side="left")
         if subtitle_edit.is_supported():
-            self._build_subtitle_edit_row(misc)
-        self._build_finish_hooks_rows(misc)
-        self._build_ui_language_choice(misc)
-        self._build_updates_choice(misc)
+            self._build_subtitle_edit_row(more.body)
+        self._build_finish_hooks_rows(more.body)
         return misc
+
+    def _build_statistics_choice(self, misc: ttk.LabelFrame) -> None:
+        ttk.Checkbutton(
+            misc,
+            text=_("Usage statistics"),
+            variable=self._telemetry_opt_in,
+        ).pack(anchor="w", padx=8, pady=4)
+        if self._store:
+            ttk.Label(
+                misc,
+                text=_("- Optional usage statistics: sends run details and an install ID, without file names or audio."),
+                wraplength=px(520), justify="left", foreground=tokens.themed(tokens.TEXT_MUTED),
+            ).pack(anchor="w", padx=28, pady=(0, 4))
+
+    def _build_theme_choice(self, parent: ttk.LabelFrame) -> None:
+        """Light, dark or as the system: the same three as in the View menu."""
+        row = ttk.Frame(parent)
+        row.pack(anchor="w", fill="x", padx=8, pady=4)
+        ttk.Label(row, text=_("Theme:")).pack(side="left")
+        for label, value in ((pgettext("theme", "Light"), "light"),
+                             (pgettext("theme", "Dark"), "dark"),
+                             (pgettext("theme", "System"), "system")):
+            ttk.Radiobutton(row, text=label, value=value, variable=self._theme).pack(
+                side="left", padx=(8, 0))
 
     def _build_ui_language_choice(self, parent: ttk.LabelFrame) -> None:
         """The interface language: "Automatic" or one of the shipped catalogs, by its own name."""
@@ -2063,7 +2248,7 @@ class AdvancedDialog(tk.Toplevel):
                 return value
         return None
 
-    def _build_subtitle_edit_row(self, parent: ttk.LabelFrame) -> None:
+    def _build_subtitle_edit_row(self, parent: ttk.Frame) -> None:
         """Windows only: where SubtitleEdit.exe is, for a portable copy."""
         row = ttk.Frame(parent)
         row.pack(anchor="w", fill="x", padx=8, pady=4)
@@ -2079,7 +2264,7 @@ class AdvancedDialog(tk.Toplevel):
             "\"Open in Subtitle Edit\" button after a job uses it."),
         ).pack(side="left", padx=(4, 0))
 
-    def _build_finish_hooks_rows(self, parent: ttk.LabelFrame) -> None:
+    def _build_finish_hooks_rows(self, parent: ttk.Frame) -> None:
         """After a job: copy the transcript to an Obsidian folder, notify a web address."""
         row = ttk.Frame(parent)
         row.pack(anchor="w", fill="x", padx=8, pady=4)
@@ -2271,18 +2456,18 @@ class AdvancedDialog(tk.Toplevel):
         # -- diarization ---------------------------------------------------
         ttk.Checkbutton(
             gc,
-            text=_("Detect speakers (diarization)"),
+            text=_("Identify speakers"),
             variable=self._gcloud_diarization,
         ).grid(row=7, column=0, columnspan=3, sticky="w", padx=8, pady=4)
         help_icon(
             gc,
-            _("Labels which speaker said each part of the transcript "
+            _with_term(_("Detect speakers (diarization)"), _("Labels which speaker said each part of the transcript "
             "(Speaker 1, Speaker 2, ...). Works in both modes above. In "
             "Batch mode, labels stay consistent across the whole file. In "
             "Standard (online) mode, audio is sent to Google in ~1-minute "
             "pieces and the speaker numbering restarts each time, so the "
             "same person can end up under a different label in different "
-            "parts of the transcript."),
+            "parts of the transcript.")),
         ).grid(row=7, column=3, sticky="w", padx=(0, 8), pady=4)
 
         # -- live usage / cost estimate -----------------------------------
@@ -2425,7 +2610,8 @@ class AdvancedDialog(tk.Toplevel):
             self._model_display.get(), self._model_display.get()
         )
         labeled = [
-            (slug, _model_choice_label(base, self._model_downloaded(slug)))
+            (slug, _model_choice_label(
+                localize_model_label(self.app.app_config, slug, base), self._model_downloaded(slug)))
             for slug, base in catalog_models(self.app.app_config)
         ]
         self._model_slug_to_label = {slug: lbl for slug, lbl in labeled}
@@ -2694,6 +2880,10 @@ class AdvancedDialog(tk.Toplevel):
         # away from a cloud engine. A failed save leaves Advanced open.
         AdvancedDialog._save_and_close(self, download=True)
 
+    def _on_restore_defaults(self) -> None:
+        self._restore_transcription_defaults()
+        notify(self, _("The defaults are back. Click Save to keep them."))
+
     def _restore_transcription_defaults(self) -> None:
         """Reset per-job transcription tuning knobs to `DEFAULT_CONFIG`.
 
@@ -2826,6 +3016,9 @@ class AdvancedDialog(tk.Toplevel):
                 _model_changed = True
             else:
                 self.app.log(for_person(f"Unknown model slug {new_slug!r}; keeping current model.", problem=True))
+        if _backend_changed or cfg.get("whisper_model") != before.get("whisper_model") or (
+                str(cfg.get("nvidia_asr_model_id") or "") != str(before.get("nvidia_asr_model_id") or "")):
+            cfg["model_choice"] = "manual"
         at_open = getattr(self, "_switches_at_open", {})
         for key, var in (
             ("telemetry_opt_in", self._telemetry_opt_in),
@@ -2846,6 +3039,9 @@ class AdvancedDialog(tk.Toplevel):
             if picked is not None:
                 cfg["ui_language"] = picked
                 ui_language_changed = True
+        theme_changed = self._theme.get() != self._theme_at_open
+        if theme_changed:
+            cfg["theme"] = self._theme.get()
         if getattr(self, "_tray_supported", True):
             # A disabled option keeps what config.json holds (it may be a
             # copy from another machine) instead of overwriting it.
@@ -2920,11 +3116,13 @@ class AdvancedDialog(tk.Toplevel):
         refresh_ai_status(self.app)
         if turned_stats_off:
             forget_install_id(cfg, revoked_install_id=revoked_install_id)
-        if _model_changed and not download:
-            self.app.log(for_person(
-                f"Whisper model changed to {new_slug}. The new model "
-                "will download on the next transcription."
-            ))
+        if theme_changed:
+            self.app.theme_var.set(cfg["theme"])
+            self.app.apply_theme()
+        if _model_changed and not download and new_slug:
+            waits = "" if self._model_downloaded(new_slug) else (
+                " The new model will download on the next transcription.")
+            self.app.log(for_person(f"Whisper model changed to {new_slug}.{waits}"))
         # A model or engine change needs a fresh worker: the live worker
         # snapshots transcribe_backend and loads the model once at spawn, so
         # rewriting cfg alone keeps the old engine / model running until the
@@ -3042,7 +3240,7 @@ class AdvancedDialog(tk.Toplevel):
     def _teardown_mousewheel(self) -> None:
         """Drop the global mousewheel binds before the dialog is destroyed.
 
-        _bind_mousewheel uses canvas.bind_all (a GLOBAL bind) on <Enter> and
+        bind_wheel_while_inside uses bind_all (a GLOBAL bind) on <Enter> and
         only releases it on <Leave>. If the dialog is closed while the pointer
         is still over the canvas, <Leave> never fires and the global bind keeps
         pointing at the now-destroyed canvas — a stray callback on every
@@ -3058,6 +3256,12 @@ class AdvancedDialog(tk.Toplevel):
             pass
 
     def _on_close(self) -> None:
+        if self._edits() != self._edits_at_open:
+            from tkinter import messagebox
+            if not messagebox.askyesno(
+                _("Advanced settings"), _("Discard changes?"), parent=self, default="no",
+            ):
+                return
         self._teardown_mousewheel()
         self.destroy()
 
@@ -3085,18 +3289,6 @@ class AdvancedDialog(tk.Toplevel):
             HardwareWizard(self, app=self.app)
         except Exception as e:  # noqa: BLE001
             self.app.log(f"Hardware wizard failed to launch: {e}")
-
-    def _toggle_vad_sliders(self) -> None:
-        """Show/hide the three VAD tuning sliders ("▸ Fine-tune")."""
-        self._vad_sliders_shown = not getattr(self, "_vad_sliders_shown", False)
-        shown = self._vad_sliders_shown
-        for widgets in self._vad_control_rows:
-            for w in widgets:
-                if shown:
-                    w.grid()
-                else:
-                    w.grid_remove()
-        self._vad_tune_link.configure(text=(_("▾ Fine-tune") if shown else _("▸ Fine-tune")))
 
     def _sync_vad_controls_state(self) -> None:
         """Grey out the three VAD sliders while VAD itself is off.
@@ -3164,30 +3356,26 @@ class AdvancedDialog(tk.Toplevel):
             logger.debug("Could not sync denoise level state", exc_info=True)
 
     def _install_ai_model(self) -> None:
-        """Download the local LLM model in a background thread.
+        """Open the install window; when it is done, the tick and the note show it."""
+        from app.dialogs.ai_install import AIInstallDialog
 
-        ~1 GB Qwen2.5-1.5B-Instruct Q4_K_M; the wizard logs progress
-        to ``self.app.log`` so the user can leave the dialog open
-        while it runs.
-        """
-        def _worker() -> None:
-            try:
-                from core import llm as _llm
-            except Exception as e:  # noqa: BLE001
-                self.app.log_threadsafe(f"LLM module unavailable: {e}")
-                return
-            try:
-                if not _llm.runtime_available():
-                    self.app.log_threadsafe(for_person(_llm.runtime_availability_reason(), problem=True))
-                    return
-                self.app.log_threadsafe(for_person("Downloading Qwen2.5-1.5B LLM model (~1 GB)…"))
-                path = _llm.download_default_model(log=self.app.log_threadsafe)
-                self.app.log_threadsafe(for_person(f"LLM model ready at {path}"))
-            except Exception as e:  # noqa: BLE001
-                logger.exception("LLM model download failed")
-                self.app.log_threadsafe(f"LLM model download failed: {e}")
+        def ready() -> None:
+            from app.dialogs.transcript_viewer import refresh_ai_status
 
-        _start_model_job(_worker, "llm-model-download")
+            refresh_ai_status(self.app)
+            if self.winfo_exists():
+                self._ai_enabled.set(True)
+                self._install_ai_note.set(self._ai_model_note())
+
+        AIInstallDialog(self, self.app, on_ready=ready)
+
+    @staticmethod
+    def _ai_model_note() -> str:
+        """Beside "Install AI model": what is on this computer ("" while nothing is)."""
+        from core import llm as _llm
+
+        model = _llm.installed_model()
+        return _("Downloaded: {name}", name=model.label) if model is not None else ""
 
     def _download_whisper_cpp_model(self) -> None:
         """Kick off the whisper.cpp model download in a daemon thread.

@@ -235,7 +235,7 @@ def test_first_update_copies_the_bundled_one_and_updates_the_copy(env):
     assert ytu.version_label(result.after) == _NEW
     # yt-dlp's own updater ran on the copy, stable channel, never on the bundled file.
     (cmd, kwargs), = runner.calls
-    assert cmd == [str(ytu.cached_path()), "--update-to", "stable"]
+    assert cmd == [str(ytu.cached_path()), "--ignore-config", "--update-to", "stable"]
     assert kwargs["timeout"] == ytu.UPDATE_TIMEOUT_S
     assert kwargs["stdin"] is subprocess.DEVNULL
     assert f"Updated yt-dlp to stable@{_NEW}" in lines

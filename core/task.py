@@ -13,6 +13,8 @@ class TranscriptionTask:
         self.queue_file_id: tuple[int, int] | None = None
         self.source_identity: tuple[int, int, int] | None = None
         self.audio_track: int | None = None
+        # core.media_audio.check_audio()'s answer from the moment the file was added.
+        self.audio_check: tuple[str, list[Any]] | None = None
         self.repair_name: str | None = None
         self.repair_identity: tuple[int, int, int] | None = None
         self.can_repair_audio: bool = False
@@ -28,10 +30,16 @@ class TranscriptionTask:
             self.run_id = ""
         self._telemetry_recovery: str = "none"
         self._telemetry_stage: str = "other"
+        self._telemetry_source_change: str | None = None
+        self._telemetry_input_origin: str | None = None
+        self._telemetry_empty_reason: str | None = None
+        self._telemetry_stop_reason: str = "other"
         self._telemetry_settings: dict[str, Any] | None = None
         self._telemetry_gpu_vendor: str = "unknown"
         self._failure_compute_type: str | None = None
         self._input_duration: float | None = None
+        # Called once with the seconds that will be decoded, before the decoder starts.
+        self.audio_length_cb: Callable[[float], None] | None = None
         # Sample-derived end on the source timeline; format duration is only
         # a progress estimate and must not truncate the decoder's audio.
         self._audio_end: float | None = None
@@ -160,6 +168,12 @@ class TranscriptionTask:
         self.has_speaker_labels: bool = False
         self.speaker_labels_failed: bool = False
         self.speaker_labels_missing: bool = False
+        # Stream pieces the site did not deliver for the downloaded recording: the
+        # transcript has gaps there, and the result says so.
+        self.missing_parts: int = 0
+        # History id of the download that asked for this transcript (0: none), so a run
+        # resumed or repeated later still answers that request.
+        self.download_id: int = 0
         # Why this attempt ended the way it did (a salvaged crash, a hung
         # worker), stored in its history row; cleared at every dispatch.
         self.recovery_note: str = ""
@@ -237,6 +251,10 @@ def task_run_options(task: TranscriptionTask, *, dispatched: bool = False) -> di
             dispatch["formats"] = list(formats)
         if identity := getattr(task, "source_identity", None):
             dispatch["source_identity"] = list(identity)
+        if missing := getattr(task, "missing_parts", 0):
+            dispatch["missing_parts"] = missing
+        if download := getattr(task, "download_id", 0):
+            dispatch["download_id"] = download
         if model := getattr(task, "retry_model", None):
             dispatch.update(
                 retry_model=list(model),
@@ -310,6 +328,12 @@ def apply_run_options(task: TranscriptionTask, options: Any) -> None:
         if isinstance(formats, list):
             supported = set(supported_formats())
             task.output_formats = [f for f in formats if isinstance(f, str) and f in supported] or None
+        missing = dispatch.get("missing_parts")
+        if type(missing) is int and missing > 0:
+            task.missing_parts = missing
+        download = dispatch.get("download_id")
+        if type(download) is int and download > 0:
+            task.download_id = download
         identity = dispatch.get("source_identity")
         if isinstance(identity, list) and len(identity) == 3 and all(type(v) is int for v in identity):
             task.source_identity = (identity[0], identity[1], identity[2])

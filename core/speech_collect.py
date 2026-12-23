@@ -1,4 +1,4 @@
-"""Gather the speech-only audio in one copy instead of one copy per speech chunk.
+"""Decode and gather the speech-only audio of a long file without extra copies.
 
 faster-whisper (checked on 1.2.1) builds the speech-only audio for the plain
 (CPU) path in ``vad.collect_chunks`` with an unlimited ``max_duration`` by
@@ -16,6 +16,13 @@ returns the same list and metadata as upstream. Finite ``max_duration`` calls
 (the batched GPU pipeline) take upstream's code unchanged. :func:`install`
 checks the fast path against upstream first and leaves faster-whisper alone if
 they differ.
+
+One float32 copy of the audio is about 230 MB per hour, and upstream holds up to three
+at once (the decoded file, the joined speech, ``np.concatenate`` of that one array), plus
+the 16-bit samples while it decodes. So the plain path also decodes into ONE buffer
+(:func:`decode_audio`), moves the speech regions together inside that buffer, and pads it
+for the VAD without a copy. Peak private memory above the loaded model for 2 hours of
+speech: 1410 MB before, 800 MB with this module (``tiny``, CPU int8).
 """
 from __future__ import annotations
 
@@ -58,18 +65,111 @@ def _add_source_ends(chunks: list[dict], metadata: list[dict], rate: int) -> lis
     return result
 
 
-def gather_speech(audio: Any, chunks: list[dict], sampling_rate: int = 16000) -> tuple[list, list]:
-    """``collect_chunks(audio, chunks, sampling_rate, max_duration=inf)`` in one copy."""
+# The VAD pads the audio to whole 512-sample frames; decode_audio() leaves that room.
+_PAD_SAMPLES = 512
+_SAMPLES_PER_BLOCK = 500_000  # as faster_whisper.audio.decode_audio
+
+
+def _buffer_type() -> Any:
+    """ndarray subclass for audio that only this ``transcribe()`` call reads (cached)."""
     import numpy as np
 
-    pieces = [np.array([], dtype=np.float32)]
-    pieces.extend(audio[chunk["start"]:chunk["end"]] for chunk in chunks)
+    global _BUFFER_TYPE
+    if _BUFFER_TYPE is not None:
+        return _BUFFER_TYPE
+
+    class AudioBuffer(np.ndarray):
+        """The decoded file: numpy calls that would copy all of it get the buffer itself."""
+
+        spare: Any = None  # the whole buffer, _PAD_SAMPLES zeros longer than the audio
+
+        def __array_function__(self, func: Any, types: Any, args: Any, kwargs: Any) -> Any:
+            if func is np.concatenate and set(kwargs) <= {"axis"} and len(args) == 1:
+                arrays = args[0]
+                if len(arrays) == 1 and arrays[0] is self:
+                    return self.view(np.ndarray)
+            elif func is np.pad and not kwargs and len(args) == 2 and args[0] is self:
+                before, after = args[1]
+                # Only the windowed VAD copies before the model writes into its input.
+                if (self.spare is not None and before == 0 and after <= _PAD_SAMPLES
+                        and _vad_copies(len(self))):
+                    return self.spare[:len(self) + after]
+            return super().__array_function__(func, types, args, kwargs)
+
+    _BUFFER_TYPE = AudioBuffer
+    return AudioBuffer
+
+
+_BUFFER_TYPE: Any = None
+
+
+def _vad_copies(samples: int) -> bool:
+    from .vad_window import SAMPLE_RATE, window_seconds_in_use
+
+    return 0 < window_seconds_in_use() * SAMPLE_RATE < samples
+
+
+# Adapted from faster-whisper (https://github.com/SYSTRAN/faster-whisper) — decode_audio(),
+# with the samples converted block by block into one buffer.
+def decode_audio(input_file: Any, sampling_rate: int = 16000) -> Any:
+    """``faster_whisper.audio.decode_audio`` (mono) that never holds two float copies."""
+    import gc
+
+    import numpy as np
+    from faster_whisper import audio
+
+    fw_audio: Any = audio
+    av = fw_audio.av
+    resampler = av.audio.resampler.AudioResampler(format="s16", layout="mono", rate=sampling_rate)
+    blocks: list[Any] = []
+    with av.open(input_file, mode="r", metadata_errors="ignore") as container:
+        frames = fw_audio._ignore_invalid_frames(container.decode(audio=0))
+        frames = fw_audio._group_frames(frames, _SAMPLES_PER_BLOCK)
+        for frame in fw_audio._resample_frames(frames, resampler):
+            blocks.append(frame.to_ndarray().reshape(-1))
+    del resampler
+    gc.collect()  # the resampler is freed late otherwise (faster-whisper issue 390)
+
+    length = sum(len(block) for block in blocks)
+    whole = np.empty(length + _PAD_SAMPLES, dtype=np.float32)
+    whole[length:] = 0.0
+    at = 0
+    blocks.reverse()
+    while blocks:
+        block = blocks.pop()
+        np.divide(block, 32768.0, out=whole[at:at + len(block)], dtype=np.float32)
+        at += len(block)
+    decoded: Any = whole[:length].view(_buffer_type())
+    decoded.spare = whole
+    return decoded
+
+
+def _join_in_place(audio: Any, chunks: list[dict]) -> Any:
+    """Move the (ascending) regions of our own buffer together; the rest is dropped."""
+    at = 0
+    for chunk in chunks:
+        piece = audio[chunk["start"]:chunk["end"]]
+        audio[at:at + len(piece)] = piece  # numpy copes with an overlap
+        at += len(piece)
+    return audio[:at]
+
+
+def gather_speech(audio: Any, chunks: list[dict], sampling_rate: int = 16000) -> tuple[list, list]:
+    """``collect_chunks(audio, chunks, sampling_rate, max_duration=inf)`` in at most one copy."""
+    import numpy as np
+
     duration = sum(chunk["end"] - chunk["start"] for chunk in chunks)
     metadata = {
         "offset": 0 / sampling_rate,
         "duration": duration / sampling_rate,
         "segments": list(chunks),
     }
+    ends = [0, *(chunk["end"] for chunk in chunks)]
+    if (_BUFFER_TYPE is not None and isinstance(audio, _BUFFER_TYPE) and audio.spare is not None
+            and all(end <= chunk["start"] <= chunk["end"] for end, chunk in zip(ends, chunks))):
+        return [_join_in_place(audio, chunks)], [metadata]
+    pieces = [np.array([], dtype=np.float32)]
+    pieces.extend(audio[chunk["start"]:chunk["end"]] for chunk in chunks)
     return [np.concatenate(pieces)], [metadata]
 
 
@@ -105,6 +205,62 @@ def _matches_upstream(original: Callable[..., Any]) -> bool:
     return (want_audio[0].dtype == got_audio[0].dtype
             and np.array_equal(want_audio[0], got_audio[0])
             and want_meta == got_meta)
+
+
+def _one_buffer_matches(original_decode: Callable[..., Any], original_collect: Callable[..., Any]) -> bool:
+    """Compare the one-buffer path with upstream on 40 s of generated 8 kHz audio."""
+    import io
+    import wave
+
+    import numpy as np
+
+    samples = np.random.default_rng(7).integers(-32768, 32768, 320_000, dtype=np.int16)
+    wav = io.BytesIO()
+    with wave.open(wav, "wb") as out:
+        out.setparams((1, 2, 8000, 0, "NONE", ""))
+        out.writeframes(samples.tobytes())
+    want = original_decode(io.BytesIO(wav.getvalue()))
+    got = decode_audio(io.BytesIO(wav.getvalue()))
+    if want.dtype != got.dtype or not np.array_equal(want, got):
+        return False
+    if not np.array_equal(np.pad(want, (0, 512)), np.pad(got, (0, 512))):
+        return False
+    chunks = [{"start": 5, "end": 200_000}, {"start": 200_000, "end": 200_700},
+              {"start": 201_000, "end": 639_000}]
+    want_audio, _meta = original_collect(want, [dict(c) for c in chunks], 16000)
+    got_audio, _meta = gather_speech(got, chunks, 16000)
+    joined = np.concatenate(got_audio, axis=0)
+    return type(joined) is np.ndarray and np.array_equal(np.concatenate(want_audio, axis=0), joined)
+
+
+def _install_decoder(fw_transcribe: Any, original_collect: Callable[..., Any]) -> None:
+    """Let the plain ``transcribe()`` work in one audio buffer (see the module text).
+
+    Only for the releases whose ``transcribe()`` was read: the audio is moved in place, so
+    nothing may read the decoded file after ``collect_chunks``.
+    """
+    from faster_whisper import __version__ as version
+
+    current = getattr(fw_transcribe, "decode_audio", None)
+    if current is None or getattr(current, _MARKER, False) or not version.startswith("1.2."):
+        return
+    try:
+        if not _one_buffer_matches(current, original_collect):
+            logger.warning("one-buffer decode not used: this faster-whisper decodes differently")
+            return
+    except Exception as e:  # noqa: BLE001 - any upstream difference: keep upstream
+        logger.warning("one-buffer decode not used: self-check failed (%s: %s)", type(e).__name__, e)
+        return
+
+    def decode(input_file: Any, sampling_rate: int = 16000, split_stereo: bool = False,
+               *args: Any, **kwargs: Any) -> Any:
+        if split_stereo or args or kwargs:
+            return current(input_file, sampling_rate, split_stereo, *args, **kwargs)
+        return decode_audio(input_file, sampling_rate)
+
+    setattr(decode, _MARKER, True)
+    setattr(decode, "__wrapped__", current)
+    fw_transcribe.decode_audio = decode
 
 
 def install() -> bool:
@@ -143,4 +299,5 @@ def install() -> bool:
         elif imported is not None and not getattr(imported, _MARKER, False):
             logger.warning("speech gather: faster_whisper.transcribe holds another collect_chunks")
             return False
+    _install_decoder(fw_transcribe, getattr(current, "__wrapped__", current))
     return True

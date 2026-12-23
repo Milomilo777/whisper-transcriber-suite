@@ -25,7 +25,7 @@ check, usage statistics, the online config; crash reports and the launch ping on
 configured). A link lookup is refused each time the link field changes, so one pasted link can
 count more than once.
 
-**Help → Check privacy…**, the matching button in **Quick start**, and **Network log** on the
+**Help → Check privacy…** (under **Show details**) and **Network log** on the
 bottom bar open the same log. It shows the refused actions and connections (time, feature, host),
 the automatic requests that were not sent, the connections allowed because they stay on this
 computer (a local AI server on `127.0.0.1`, for example), the open connections, and the limits

@@ -48,7 +48,7 @@ def test_reopened_dialog_sees_background_model_download(monkeypatch):
 
     job = Mock()
     monkeypatch.setattr(_threads, "safe_thread", lambda *a, **kw: job)
-    advanced.AdvancedDialog._install_ai_model(_dialog())
+    advanced._start_model_job(lambda: None, "llm-model-download")
     assert not _dialog()._storage_ready()
     job.is_alive.return_value = False
     assert _dialog()._storage_ready()

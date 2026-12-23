@@ -411,8 +411,8 @@ def test_downmix_without_numpy_drops_a_trailing_partial_frame(monkeypatch):
     # Only the two complete frames may contribute a sample; the stub
     # must be dropped, not turned into a fabricated third sample.
     assert len(mono) == 2 * rec.SAMPLE_WIDTH_BYTES
-    # Each frame has six equally spaced samples. Their mean is the midpoint.
-    assert mono == bytes([5, 6, 17, 18])
+    # Half of each front channel, 0.7071 of the centre, 0.3536 of the other three.
+    assert mono == (3873).to_bytes(2, "little") + (12409).to_bytes(2, "little")
 
 
 def test_downmix_handles_partial_trailing_frame(monkeypatch):
