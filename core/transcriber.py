@@ -1923,6 +1923,8 @@ def _prepare_task_input(task: TranscriptionTask, stack: ExitStack) -> bool:
 
     track_audio_readers(stack)
     stack.callback(media_audio.drop_decoded_copies)
+    token = media_audio.job_cancelled.set(lambda: task.cancelled)
+    stack.callback(media_audio.job_cancelled.reset, token)
 
     def ready() -> bool:
         # Optional post-processing reopens this file, even when the decoder
@@ -4590,6 +4592,8 @@ def transcribe(
             except Exception as e:  # noqa: BLE001
                 log(f"WARN: Demucs separation failed (using original audio): {e}", log_cb)
                 audio_path = _audio_input(task)
+            if _stopped_early(task, log_cb):
+                return
         _note_input_origin(task, _audio_input(task), audio_path, "vocals")
 
         duration = _prepare_transcription_audio(audio_path, log_cb)
@@ -4672,6 +4676,8 @@ def transcribe(
             transient=bool(_clip_slice_path),
             log_cb=log_cb,
         )
+        if _stopped_early(task, log_cb, _clip_slice_path, _denoise_tmp):
+            return
         _note_input_origin(task, _before_denoise, audio_path, "denoised")
 
         # Speed meter on the source timeline (segments are shifted back by
@@ -5042,6 +5048,8 @@ def _transcribe_via_alt_backend(
         except Exception as e:  # noqa: BLE001
             log(f"WARN: Demucs separation failed (using original audio): {e}", log_cb)
             audio_path = _audio_input(task)
+        if _stopped_early(task, log_cb):
+            return
     _note_input_origin(task, _audio_input(task), audio_path, "vocals")
 
     duration = _prepare_transcription_audio(audio_path, log_cb)
@@ -5118,6 +5126,8 @@ def _transcribe_via_alt_backend(
         transient=bool(slice_to_clean),
         log_cb=log_cb,
     )
+    if _stopped_early(task, log_cb, slice_to_clean, denoise_to_clean):
+        return
     _note_input_origin(task, before_denoise, transcribe_path, "denoised")
     _remember_audio_end(task, transcribe_path, offset=clip_start_s if is_clipped else 0.0)
     if is_clipped and task._audio_end is not None:
@@ -5402,6 +5412,17 @@ def _maybe_denoise(
     if out == audio_path:
         return audio_path, ""
     return out, (out if transient else "")
+
+
+def _stopped_early(task: TranscriptionTask, log_cb: Callable[[str], None] | None, *temp_files: str | None) -> bool:
+    """Whether Cancel came while the audio was prepared. An optional step that a cancel stops
+    gives back the original audio, so its result does not tell."""
+    if not task.cancelled:
+        return False
+    for path in filter(None, temp_files):
+        _remove_quietly(path)
+    log("Task cancelled", log_cb)
+    return True
 
 
 def _remove_quietly(path: str) -> None:
@@ -6023,6 +6044,8 @@ def resume_transcription(
             except Exception as e:  # noqa: BLE001
                 log(f"WARN: Demucs separation failed (using original audio): {e}", log_cb)
                 demucs_tail_path = slice_path
+            if _stopped_early(task, log_cb, slice_path):
+                return True
         task._telemetry_input_origin = "slice" if demucs_tail_path == slice_path else "vocals"
 
         # Denoise the tail exactly like the first half was denoised, or
@@ -6045,6 +6068,8 @@ def resume_transcription(
             transient=True,
             log_cb=log_cb,
         )
+        if _stopped_early(task, log_cb, slice_path, denoise_tmp):
+            return True
         _note_input_origin(task, demucs_tail_path, transcribe_slice, "denoised")
 
         start = time.time()

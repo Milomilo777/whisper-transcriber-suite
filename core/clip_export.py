@@ -29,35 +29,42 @@ MARGIN_S = 0.1
 ClipCancelled = burn_subs.BurnCancelled
 
 
-def formats_for(source: str) -> tuple[str, ...]:
-    """The formats a clip of *source* can have: ``("mp4", "mp3")`` for a video, else MP3 only."""
-    if burn_subs.probe_media(source).has_video and not _clock_restarts(source):
+def _stop_check(stopped: Callable[[], bool]) -> Callable[[], None]:
+    def check() -> None:
+        if stopped():
+            raise ClipCancelled("cancelled")
+    return check
+
+
+def formats_for(
+    source: str, *, cancel_check: Callable[[], bool] = lambda: False,
+    progress_cb: Callable[[float], None] | None = None,
+) -> tuple[str, ...]:
+    """The formats a clip of *source* can have: ``("mp4", "mp3")`` for a video, else MP3 only.
+
+    Call it on a background thread: except for an MP4 it reads the whole video, to see whether
+    its clock starts again (joined recordings). No picture can be placed then.
+    Raises ``ClipCancelled`` after a cancel.
+    """
+    if burn_subs.probe_media(source).has_video and not _clock_restarts(source, _stop_check(cancel_check), progress_cb):
         return ("mp4", "mp3")
     return ("mp3",)
 
 
-def _clock_restarts(source: str) -> bool:
-    """Whether the clock of *source* starts again (joined recordings): no picture can be placed then."""
+def _clock_restarts(
+    source: str, check: Callable[[], None], progress_cb: Callable[[float], None] | None,
+) -> bool:
     from faster_whisper import audio
 
     av: Any = getattr(audio, "av")
     try:
         with av.open(source, mode="r", metadata_errors="ignore") as container:
-            # FFmpeg also takes a long step forward in a transport stream for a new clock.
-            forward = speech_collect.CLOCK_RESTART if "mpegts" in container.format.name else math.inf
-            end = None
-            # An MP4 keeps one clock in its index; reading a long one through would only delay.
-            packets = () if "mp4" in container.format.name else speech_collect._packets(av, container)
-            for packet in packets:
-                if packet.pts is None:
-                    continue
-                at = float(packet.pts * packet.time_base)
-                if end is not None and not -1.0 <= at - end <= forward:
-                    return True
-                end = at
-    except (av.error.FFmpegError, IndexError) as error:
+            # An MP4 keeps one clock in its index.
+            if "mp4" in container.format.name:
+                return False
+    except av.error.FFmpegError as error:
         logger.warning("Could not check the clock of the recording: %s", type(error).__name__)
-    return speech_collect.has_own_clock(source)
+    return speech_collect.has_own_clock(source, check, progress_cb)
 
 
 def clip_command(
@@ -82,17 +89,17 @@ def clip_command(
     return [*cmd, out_path]
 
 
-def _decoded_timeline_copy(source: str) -> Path | None:
+def _decoded_timeline_copy(source: str, check: Callable[[], None]) -> Path | None:
     """A copy of the sound on the transcript's timeline when FFmpeg may seek elsewhere in *source*.
 
     Joined recordings restart their clock and damaged packets have no length, so
     FFmpeg's ``-ss`` does not land where the transcriber heard the words.
     """
-    if not (speech_collect.has_own_clock(source) or speech_collect.has_gaps(source)):
+    if not (speech_collect.has_own_clock(source, check) or speech_collect.has_gaps(source, check)):
         return None
     copy, _limit = media_audio._new_copy(_checkpoint.scratch_dir())
     try:
-        speech_collect.write_decoded(source, str(copy))
+        speech_collect.write_decoded(source, str(copy), check=check)
     except BaseException:
         copy.unlink(missing_ok=True)
         raise
@@ -150,7 +157,7 @@ def export_clip(
         length = end - start + 2 * MARGIN_S
         # A picked track was transcribed from FFmpeg's own decode; a video keeps its picture.
         if audio_track is None and ext == ".mp3":
-            decoded = _decoded_timeline_copy(source)
+            decoded = _decoded_timeline_copy(source, _stop_check(stopped))
             if stopped():
                 raise ClipCancelled("cancelled")
         cmd = clip_command(bundled_binary("ffmpeg"), str(decoded or source), staged, start, end, audio_track)

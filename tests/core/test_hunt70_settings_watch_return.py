@@ -214,7 +214,7 @@ def test_a_folder_without_notifications_is_still_watched(tmp_path, fast, monkeyp
 
         def start(self):
             if how == "refused":
-                raise OSError(22, "Incorrect function")
+                raise SystemError("Cannot start fsevents stream")
 
         def stop(self):
             pass
