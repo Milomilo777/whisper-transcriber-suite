@@ -407,7 +407,7 @@ audio is not English, the app warns and offers a multilingual model instead of w
 ### Models trained for one language
 
 Pick one of these languages and the Transcribe tab suggests a model trained for it, with a **Use it** button.
-The figures come from the publisher or a public leaderboard, not from this project, and the app says so.
+The figures come from the publisher or a public leaderboard, not from this project.
 Between releases the app can also learn of newer models from its online list (never while Work offline is on).
 The [evaluation plan](docs/evaluations/language-models/README.md) covers further candidates for Lithuanian and Thai, which the app does not offer.
 
