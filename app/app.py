@@ -4716,6 +4716,20 @@ class App(tk.Tk):
 
     def _refresh_model_status(self) -> None:
         """Update the Transcribe-tab model-downloaded status line.
+    def _withdraw_model_required(self) -> None:
+        """Take "Model is required" off the screen once the picked engine has its model."""
+        said = _("Model is required")
+        status, bar = _inst_attr(self, "status_var"), _inst_attr(self, "status_bar")
+        if (status is None or status.get() != said) and (
+                bar is None or (bar.message != said and said not in bar.problems)):
+            return
+        if not self._model_bytes_present():
+            return
+        if status is not None and status.get() == said:
+            status.set("")
+        if bar is not None:
+            bar.withdraw(said)
+
 
         A plain on-disk existence check (core.model_manager.selected_model_downloaded)
         -- cheap and import-free, unlike _refresh_engine_status's deep probe,
@@ -4729,6 +4743,7 @@ class App(tk.Tk):
         try:
             if not self._engine_uses_whisper_model():
                 var.set(_("Only used by Faster-Whisper"))
+            self._withdraw_model_required()
                 return
 
             from core.model_manager import DEFAULT_MODEL_SLUG, selected_model_downloaded

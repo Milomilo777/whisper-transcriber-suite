@@ -194,6 +194,15 @@ class StatusBar(ttk.Frame):
         if over:
             self._problems_changed()
 
+    def withdraw(self, text: str) -> None:
+        """Take back ``text``: what it said is no longer so."""
+        if self._text == text:
+            self.clear()
+        if text in self._problems:
+            self._problems.remove(text)
+            self._about.pop(text, None)
+            self._problems_changed()
+
     def dismiss(self) -> None:
         """The × of the problem rows: the person has read them."""
         self._problems.clear()

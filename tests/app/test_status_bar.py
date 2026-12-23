@@ -148,6 +148,24 @@ def test_clear_takes_only_the_routine_message(root):
     assert bar.message == "" and bar.problems == ("Could not save the file",)
 
 
+def test_model_is_required_goes_once_the_model_is_there(root):
+    bar = StatusBar(root)
+    status = tk.StringVar(root, "Model is required")
+    there: list[int] = []
+    host = types.SimpleNamespace(status_bar=bar, status_var=status, _model_bytes_present=lambda: bool(there))
+    bar.say("talk.mp3: Model is required", problem=True)
+    bar.say("Model is required", problem=True)
+    bar.say("Model is required")
+    App._withdraw_model_required(host)  # type: ignore[arg-type]
+    assert bar.message == status.get() == "Model is required" and len(bar.problems) == 2
+    there.append(1)
+    App._withdraw_model_required(host)  # type: ignore[arg-type]
+    assert bar.message == status.get() == "" and bar.problems == ("talk.mp3: Model is required",)
+    bar.say("Saved 1 output file")
+    App._withdraw_model_required(host)  # type: ignore[arg-type]
+    assert bar.message == "Saved 1 output file"
+
+
 def test_the_pane_can_be_read_but_not_typed_in(app):
     app.log("one")
     assert str(app.txt.cget("state")) == "disabled"
