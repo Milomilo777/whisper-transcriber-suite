@@ -54,6 +54,14 @@ def test_only_the_technical_fields_wait_under_more_options(root):
     assert not app.server_more_options.is_open
 
 
+def test_sharing_stands_first_and_before_the_start_button(root):
+    app, page = _build(root)
+    share = _entries(page)[str(app.server_share_lan_var)]
+    rows = share.master.pack_slaves()
+    assert rows.index(share) == 1  # under the title
+    assert rows.index(share) < rows.index(app.server_toggle_btn.master)
+
+
 def test_nothing_is_shared_unless_the_person_ticks_it(root):
     app, _page = _build(root)
     assert app.server_share_lan_var.get() is False

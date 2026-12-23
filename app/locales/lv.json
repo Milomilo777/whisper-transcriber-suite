@@ -2079,6 +2079,7 @@
     "Restart web access to use the new engine.": "Lai izmantotu jauno dzinēju, restartējiet tīmekļa piekļuvi.",
     "The transcript is saved, but not listed in History.": "Transkripts ir saglabāts, bet vēsturē nav redzams.",
     "The waiting files are not remembered after a restart.": "Pēc restartēšanas gaidošie faili netiks atcerēti.",
-    "Double-click a sentence to correct it.": "Veiciet dubultklikšķi uz teikuma, lai to labotu."
+    "Double-click a sentence to correct it.": "Veiciet dubultklikšķi uz teikuma, lai to labotu.",
+    "It may be damaged or incomplete. Try a new copy.": "Tas var būt bojāts vai nepilnīgs. Izmēģiniet jaunu kopiju."
   }
 }

@@ -2030,6 +2030,7 @@
     "Restart web access to use the new engine.": "Επανεκκινήστε την πρόσβαση web για να χρησιμοποιήσετε τη νέα μηχανή.",
     "The transcript is saved, but not listed in History.": "Η μεταγραφή αποθηκεύτηκε, αλλά δεν εμφανίζεται στο ιστορικό.",
     "The waiting files are not remembered after a restart.": "Τα αρχεία σε αναμονή δεν θα παραμείνουν στην ουρά μετά την επανεκκίνηση.",
-    "Double-click a sentence to correct it.": "Κάντε διπλό κλικ σε μια πρόταση για να τη διορθώσετε."
+    "Double-click a sentence to correct it.": "Κάντε διπλό κλικ σε μια πρόταση για να τη διορθώσετε.",
+    "It may be damaged or incomplete. Try a new copy.": "Μπορεί να είναι κατεστραμμένο ή ελλιπές. Δοκιμάστε ένα νέο αντίγραφο."
   }
 }

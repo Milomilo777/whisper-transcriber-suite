@@ -2079,6 +2079,7 @@
     "Restart web access to use the new engine.": "Поново покрените веб приступ да бисте користили нови мотор.",
     "The transcript is saved, but not listed in History.": "Транскрипт је сачуван, али није наведен у историји.",
     "The waiting files are not remembered after a restart.": "Датотеке које чекају неће бити запамћене после поновног покретања.",
-    "Double-click a sentence to correct it.": "Двапут кликните на реченицу да бисте је исправили."
+    "Double-click a sentence to correct it.": "Двапут кликните на реченицу да бисте је исправили.",
+    "It may be damaged or incomplete. Try a new copy.": "Можда је оштећена или непотпуна. Пробајте са новом копијом."
   }
 }

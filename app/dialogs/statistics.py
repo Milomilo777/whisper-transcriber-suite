@@ -11,6 +11,7 @@ from typing import TYPE_CHECKING
 
 from app.dpi import place_over, px
 from app.i18n import _, pgettext
+from app.theme import fonts
 from app.widgets.error_dialog import show_error
 from app.widgets.notice import notify
 from core import distribution
@@ -77,7 +78,7 @@ def show_statistics(app: "App") -> None:
         ))
     for i, (label, value) in enumerate(rows):
         ttk.Label(
-            body, text=label, font=("TkDefaultFont", 9, "bold"),
+            body, text=label, font=fonts.font(body, "strong"),
         ).grid(row=i, column=0, sticky="ne", padx=(0, 14), pady=4)
         ttk.Label(
             body, text=value, wraplength=px(280), justify="left",

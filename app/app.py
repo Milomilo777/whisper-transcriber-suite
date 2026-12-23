@@ -499,6 +499,10 @@ def _set_aside_silent_files(app: App, tasks: list[TranscriptionTask]) -> list[Tr
     failed = [t for t in tasks if t.audio_check is not None and t.audio_check[0] != "ok"]
     if not failed:
         return tasks
+    # One file: the red line of the tab the person sees says it; not in the status bar as well.
+    box = _inst_attr(app, "fv")
+    said = len(failed) == 1 and (not App._on_transcribe_tab(app) or (
+        box is not None and _same_file(_clean_pasted_path(box.get()), failed[0].file_path)))
     for task in failed:
         name = os.path.basename(task.file_path)
         task.status = "error"
@@ -507,8 +511,12 @@ def _set_aside_silent_files(app: App, tasks: list[TranscriptionTask]) -> list[Tr
             _("{name} could not be read as audio or video.", name=name)
             if task.audio_check is not None and task.audio_check[0] == "unreadable" else
             failure_reason(task.file_path, f"{name} has no audio track, so there is nothing to transcribe."))
+        if task.audio_check is not None and task.audio_check[0] == "unreadable":
+            task.error_reason = display(
+                task.error_reason + " " + _("It may be damaged or incomplete. Try a new copy."))
         app.queue.append(task)
-        app.log(for_person(translate(task.error_reason), detail=task.error_reason, problem=True,
+        app.log(for_details(task.error_reason) if said else
+                for_person(translate(task.error_reason), detail=task.error_reason, problem=True,
                            path=task.file_path))
     App._show_queued_job(app)
     app.refresh()
@@ -1526,7 +1534,7 @@ def _open_exit_wait_dialog(app: tk.Misc) -> tk.Toplevel | None:
         body = ttk.Frame(dlg, padding=20)
         body.pack(fill="both", expand=True)
         ttk.Label(body, text=_("Finishing exports before closing…"),
-                  font=("TkDefaultFont", 11, "bold")).pack(anchor="w")
+                  font=fonts.font(body, "strong")).pack(anchor="w")
         ttk.Label(
             body, justify="left", wraplength=360,
             text=_("Your transcripts are saved. The other files next to them are being "
@@ -1908,6 +1916,7 @@ class App(tk.Tk):
         start_theme = _resolve_theme(self.theme_var.get())
         sv_ttk.set_theme(start_theme)
         theme_colours.fix_accent_button(self)
+        theme_colours.fix_selected_row(self, start_theme)
         script_fonts.apply_theme_fonts(self)
         theme_colours.apply(self, start_theme)
         win_chrome.set_enabled(self.app_config.get("native_window_theme", True))
@@ -3101,7 +3110,7 @@ class App(tk.Tk):
         ttk.Label(
             header,
             text=f"Whisper Transcriber Suite — v{_app_ver}",
-            font=("TkDefaultFont", 13, "bold"),
+            font=fonts.font(header, "title"),
         ).pack(anchor="w")
         ttk.Label(
             header,
@@ -3137,7 +3146,7 @@ class App(tk.Tk):
         body_frame.pack(fill="both", expand=True)
         text = tk.Text(
             body_frame, wrap="word", borderwidth=0, highlightthickness=0,
-            font=("TkDefaultFont", 9), padx=4, pady=4,
+            font=fonts.font(body_frame, "caption"), padx=4, pady=4,
         )
         copy_the_text(text)
         scroll = ttk.Scrollbar(body_frame, orient="vertical", command=text.yview)
@@ -3146,11 +3155,11 @@ class App(tk.Tk):
         scroll.pack(side="right", fill="y")
 
         text.tag_configure(
-            "section", font=("TkDefaultFont", 10, "bold"),
+            "section", font=fonts.font(text, "strong"),
             spacing1=8, spacing3=2,
         )
         text.tag_configure(
-            "subsection", font=("TkDefaultFont", 9, "bold"),
+            "subsection", font=fonts.font(text, "strong"),
             lmargin1=14, lmargin2=14, spacing1=4,
         )
         text.tag_configure(
@@ -3394,6 +3403,7 @@ class App(tk.Tk):
         resolved = _resolve_theme(name)
         sv_ttk.set_theme(resolved)
         theme_colours.fix_accent_button(self)
+        theme_colours.fix_selected_row(self, resolved)
         script_fonts.apply_theme_fonts(self)
         theme_colours.apply(self, resolved)
         win_chrome.apply_all(self, resolved)
@@ -4706,6 +4716,20 @@ class App(tk.Tk):
             "have no effect.", engine=engine_label,
         )
 
+    def _withdraw_model_required(self) -> None:
+        """Take "Model is required" off the screen once the picked engine has its model."""
+        said = _("Model is required")
+        status, bar = _inst_attr(self, "status_var"), _inst_attr(self, "status_bar")
+        if (status is None or status.get() != said) and (
+                bar is None or (bar.message != said and said not in bar.problems)):
+            return
+        if not self._model_bytes_present():
+            return
+        if status is not None and status.get() == said:
+            status.set("")
+        if bar is not None:
+            bar.withdraw(said)
+
     def _refresh_model_status(self) -> None:
         """Update the Transcribe-tab model-downloaded status line.
 
@@ -4719,6 +4743,7 @@ class App(tk.Tk):
         if var is None:
             return
         try:
+            self._withdraw_model_required()
             if not self._engine_uses_whisper_model():
                 var.set(_("Only used by Faster-Whisper"))
                 return
@@ -4889,7 +4914,6 @@ class App(tk.Tk):
         """"Use it" / "Back to Whisper" on the language-model line: confirm, rewrite the engine and
         model keys, restart the worker, and re-sync the pickers."""
         from core import language_models as lm
-        from core.model_manager import MODEL_REGISTRY
         # Recompute: the config may have changed since the line was drawn (Advanced settings).
         actions = lm.suggestions(self.app_config, self._language_for_model_offer())
         if actions != _inst_attr(self, "_language_model_actions") or not 0 <= slot < len(actions):
@@ -4898,18 +4922,19 @@ class App(tk.Tk):
         kind, model = actions[slot]
         language = self._language_label(model.language)
         if kind == "offer":
-            repo = model.model if model.engine != lm.ENGINE_WHISPER else (
-                model.hf_repo or MODEL_REGISTRY.get(model.model, {}).get("hf_repo"))
+            # Only the first paragraph, the question: the figures, their address and the licence are
+            # English expert text and stand in README.md (the table of language models).
             text = _(
                 "Use {name} for {language}?\n\n"
                 "These results were measured outside this app.\n{claim}\n{source}\n\n"
                 "The next transcription downloads about {size} GB from huggingface.co/{repo}. "
                 "The licence is {licence}.",
-                name=model.name, language=language, claim=model.claim,
-                size=f"{model.size_gb:.1f}", repo=repo, licence=model.licence, source=model.source,
-            )
-            if model.notices:
-                text += "\n" + "\n".join(model.notices)
+                name=model.name, language=language, claim="", size="", repo="", licence="", source="",
+            ).split("\n\n", 1)[0]
+            text += "\n\n" + _("Downloads once on first use ({size}).",
+                               size=localize_size_text(f"about {model.size_gb:.1f} GB"))
+            if model.notices:  # terms of its own: the licence and where they are
+                text += "\n" + "\n".join((model.licence, *model.notices))
             text += "\n\n" + _(
                 "It writes {language} only, whatever language is picked: pick {button} for "
                 "other languages.", language=language, button=self._switch_back_text())
@@ -8016,7 +8041,7 @@ class App(tk.Tk):
             for k, v in states.items():
                 if v:
                     merged[k] = True
-        from app.widgets.tabs import queue_result_task, show_in_order
+        from app.widgets.tabs import queue_result_task, resume_pending, show_in_order
 
         order: list[tuple[Any, bool]] = []
         hint = _inst_attr(self, "queue_select_hint")
@@ -8038,8 +8063,14 @@ class App(tk.Tk):
                                        task_output_file(task) if task is not None else None)
             if str(result_buttons["folder"].cget("text")) != text:
                 result_buttons["folder"].configure(text=text)
-        order.extend((btn, bool(merged.get(key))) for key, btn in buttons.items())
+        # Right after Cancel the worker is still saving: Resume stands there grey until it can be
+        # used, or Re-run would be the only way on and start at 0 again.
+        pending = not merged["resume"] and any(
+            resume_pending(t, _inst_attr(self, "workers") or []) for t in self._selected_tasks())
+        order.extend((btn, bool(merged.get(key)) or (key == "resume" and pending)) for key, btn in buttons.items())
         show_in_order(order)
+        if "resume" in buttons:
+            _set_enabled(buttons["resume"], not pending)
         self._sync_queue_failure_line()
         self._sync_queue_details()
 
@@ -9213,7 +9244,9 @@ class App(tk.Tk):
         shown = len(counted) or len(existing)
         saved_line = ngettext("Saved {n} output file in {folder}",
                               "Saved {n} output files in {folder}", shown, folder=folder)
-        if existing and not listed:
+        if no_speech and not any(os.path.getsize(p) for p in counted):
+            pass  # empty files only: "Saved 1 output file" beside "no speech" reads like a result
+        elif existing and not listed:
             ttk.Label(
                 self.last_result_body, text=saved_line, foreground=tokens.themed(tokens.TEXT_MUTED),
             ).pack(anchor="w", pady=(8, 0))

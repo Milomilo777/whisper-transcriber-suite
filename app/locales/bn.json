@@ -2030,6 +2030,7 @@
     "Restart web access to use the new engine.": "নতুন ইঞ্জিন ব্যবহার করতে ওয়েব অ্যাক্সেস আবার চালু করুন।",
     "The transcript is saved, but not listed in History.": "ট্রান্সক্রিপ্ট সংরক্ষিত হয়েছে, কিন্তু ইতিহাসে দেখা যাবে না।",
     "The waiting files are not remembered after a restart.": "অ্যাপ আবার চালু করলে অপেক্ষারত ফাইলগুলো আর মনে থাকবে না।",
-    "Double-click a sentence to correct it.": "কোনো বাক্য ঠিক করতে সেটিতে ডাবল-ক্লিক করুন।"
+    "Double-click a sentence to correct it.": "কোনো বাক্য ঠিক করতে সেটিতে ডাবল-ক্লিক করুন।",
+    "It may be damaged or incomplete. Try a new copy.": "এটি ক্ষতিগ্রস্ত বা অসম্পূর্ণ হতে পারে। নতুন একটি কপি দিয়ে চেষ্টা করুন।"
   }
 }

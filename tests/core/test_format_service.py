@@ -191,6 +191,55 @@ def test_login_wall_error_tells_the_user_to_pick_a_browser():
     assert _INSTAGRAM_WALL in status
 
 
+_YT = "ERROR: [youtube] aaaaaaaaaaa: "
+
+
+@pytest.mark.parametrize("raw, shown", [
+    ("This video is unavailable", "Could not read formats for this URL"),
+    ("Video unavailable. This video contains content from X, who has blocked it on copyright grounds",
+     "Could not read formats for this URL"),
+    ("Video unavailable. This video has been removed by the uploader", "Could not read formats for this URL"),
+    ("Video unavailable. This video is no longer available because the YouTube account associated with this "
+     "video has been terminated.", "Could not read formats for this URL"),
+    ("The uploader has not made this video available in your country", "Could not read formats for this URL"),
+    ("Private video. Sign in if you've been granted access to this video", "This site wants you to be logged in"),
+    ("Join this channel to get access to members-only content like this video, and other exclusive perks.",
+     "This site wants you to be logged in"),
+    ("This video is available to this channel\u2019s members on level: Fan (or any higher level).",
+     "This site wants you to be logged in"),
+    ("Sign in to confirm your age. This video may be inappropriate for some users.",
+     "This site wants you to be logged in"),
+    ("Unable to download webpage: HTTP Error 404: Not Found", "Could not read formats for this URL"),
+])
+def test_a_video_nobody_can_get_is_said_in_words_without_the_helper(raw, shown):
+    app = _FakeApp()
+    app.app_config = {"cookies_from_browser": ""}  # type: ignore[attr-defined]
+    prompts: list[str] = []
+    details: list[str] = []
+    app.log = details.append  # type: ignore[attr-defined]
+    app.update_js_runtime_prompt = prompts.append  # type: ignore[attr-defined]
+    FormatService(app)._handle_event("error", "http://x", _YT + raw)  # type: ignore[arg-type]
+    assert raw in details[0]  # the site's own words stay in the log
+    status = app.format_status_var.get()
+    assert status.startswith(shown) and "ERROR" not in status and "youtube" not in status
+    assert app.format_lookup_error == status  # type: ignore[attr-defined]
+    assert prompts == [""]  # "" is no YouTube link: the button goes
+
+
+@pytest.mark.parametrize("raw", [
+    "Requested format is not available. Use --list-formats for a list of available formats",
+    "n challenge solving failed: Some formats may be missing. This video is not available",
+    "No supported JavaScript runtime could be found",
+])
+def test_the_helper_stays_where_it_may_help(raw):
+    app = _FakeApp()
+    app.yt_dlp_path = lambda: ""  # type: ignore[attr-defined]
+    prompts: list[str] = []
+    app.update_js_runtime_prompt = prompts.append  # type: ignore[attr-defined]
+    FormatService(app)._handle_event("error", "http://x", _YT + raw)  # type: ignore[arg-type]
+    assert prompts == [] and raw in app.format_status_var.get()
+
+
 def test_login_wall_with_cookies_on_says_to_check_the_browser_login():
     app = _FakeApp()
     app.app_config = {"cookies_from_browser": "edge"}  # type: ignore[attr-defined]

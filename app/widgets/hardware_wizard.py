@@ -41,7 +41,7 @@ from typing import TYPE_CHECKING, Callable, Optional
 from app.domain.log_line import for_details, for_person
 from app.dpi import place_over, px
 from app.i18n import _, pgettext
-from app.theme import tokens
+from app.theme import fonts, tokens
 from app.widgets.error_dialog import show_error
 from app.widgets.platform import pack_dialog_buttons
 from app.offline_text import refusal_text
@@ -140,7 +140,7 @@ class HardwareWizard(tk.Toplevel):
         ttk.Label(
             body,
             text=_("Detected hardware (best first):"),
-            font=("TkDefaultFont", 10, "bold"),
+            font=fonts.font(body, "strong"),
         ).pack(anchor="w", pady=(0, 6))
 
         cols = ("pick", "label", "note")

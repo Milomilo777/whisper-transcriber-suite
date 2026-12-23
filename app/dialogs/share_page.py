@@ -16,7 +16,7 @@ from typing import Any
 
 from app.dpi import place_over, px
 from app.i18n import N_, _, translate
-from app.theme import tokens
+from app.theme import fonts, tokens
 from app.widgets.platform import open_async, pack_dialog_buttons
 from core.paths import same_file
 from core.writers import html_transcript
@@ -99,7 +99,7 @@ def ask_options(master: "tk.Misc", *, media_path: str | None) -> tuple[str, bool
     body.pack(fill="both", expand=True)
     ttk.Label(
         body, text=_("Save the transcript as a web page you can share"),
-        font=("TkDefaultFont", 10, "bold"),
+        font=fonts.font(body, "strong"),
     ).pack(anchor="w")
     ttk.Label(
         body, text=privacy_note(media_path), foreground=tokens.themed(tokens.TEXT_MUTED),

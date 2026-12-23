@@ -208,6 +208,25 @@ def test_a_waiting_job_is_named_too(app, tmp_path) -> None:
     assert task is job and line == "talk.mp3: waiting" and not failed
 
 
+def test_a_cancelled_job_stays_while_its_worker_saves(app, tmp_path) -> None:
+    media = tmp_path / "talk.mp3"
+    media.write_bytes(b"x" * 1024)
+    app.fv.set(str(media))
+    job = _task(str(media), status="cancelled", progress=22)
+    app.queue.append(job)
+    worker = {"task": job}
+    with patch.object(app, "workers", [worker]):
+        app.sync_transcribe_ready()
+        assert app.transcribe_job_var.get() == "talk.mp3: cancelled at 22%"
+        assert app.transcribe_resume_btn.winfo_manager() and app.transcribe_resume_btn.instate(["disabled"])
+        job.resume_checkpoint_id = "abc"
+        app.sync_transcribe_ready()
+        assert app.transcribe_resume_btn.instate(["!disabled"])
+        job.resume_checkpoint_id, worker["task"] = "", None
+        app.sync_transcribe_ready()
+        assert app.transcribe_job_var.get() == ""
+
+
 def test_the_idle_tick_does_not_touch_the_box_file(app, tmp_path, monkeypatch) -> None:
     """App.refresh runs every 500 ms: with no job running it must not stat the box file again
     (a path on a sleeping network share would stall the window each time). The box's own

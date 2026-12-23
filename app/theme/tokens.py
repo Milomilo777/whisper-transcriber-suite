@@ -41,7 +41,7 @@ ACCENT_BUTTON_PRESSED_TEXT = "#000000"
 ROW_ACTIVE = "#fffacd"   # karaoke highlight
 ROW_SUSPECT = "#ffe0e0"
 ROW_WARN = "#ffe6b3"
-ROW_SELECTED = "#cfe3f6"  # selected line of the transcript list (text: the theme's own)
+ROW_SELECTED = "#cfe3f6"  # selected line of a list (text: the theme's own)
 
 # ------------------------------------------------------------------- tooltips
 TOOLTIP_BG = "#ffffe0"

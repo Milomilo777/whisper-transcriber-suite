@@ -4319,15 +4319,11 @@
    "Phone access"
   ],
   [
-   ".!frame6.!frame.!label2",
-   "Turn this on to open a simple web page that uses this app to transcribe. Open it in a browser on this computer, or share it with phones and other PCs on your network. It stays off until you start it, and there is nothing to install on the other devices."
-  ],
-  [
    ".!frame6.!frame.!checkbutton",
    "Share on local network (other devices can use it)"
   ],
   [
-   ".!frame6.!frame.!label3",
+   ".!frame6.!frame.!label2",
    "Off: only this computer can use it (no firewall prompt).\nOn: your system may ask to allow it through the firewall — click Allow. Anyone on your network will be able to use it."
   ],
   [
@@ -4335,8 +4331,12 @@
    "Access password (optional):"
   ],
   [
-   ".!frame6.!frame.!label4",
+   ".!frame6.!frame.!label3",
    "Leave blank for no password. If you set one, share it with the people you want to let in: they type it into the page's password box, or open the address with  ?token=YOURPASSWORD  added (letters and digits only; the page then removes it from the address bar)."
+  ],
+  [
+   ".!frame6.!frame.!label4",
+   "Turn this on to open a simple web page that uses this app to transcribe. Open it in a browser on this computer, or share it with phones and other PCs on your network. It stays off until you start it, and there is nothing to install on the other devices."
   ],
   [
    ".!frame6.!frame.!frame2.!button",

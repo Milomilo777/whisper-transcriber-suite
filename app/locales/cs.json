@@ -2079,6 +2079,7 @@
     "Restart web access to use the new engine.": "Chcete-li použít nový engine, restartujte webový přístup.",
     "The transcript is saved, but not listed in History.": "Přepis je uložen, ale v historii není uveden.",
     "The waiting files are not remembered after a restart.": "Čekající soubory po restartu aplikace nezůstanou ve frontě.",
-    "Double-click a sentence to correct it.": "Větu opravíte dvojitým kliknutím."
+    "Double-click a sentence to correct it.": "Větu opravíte dvojitým kliknutím.",
+    "It may be damaged or incomplete. Try a new copy.": "Může být poškozený nebo neúplný. Zkuste novou kopii."
   }
 }

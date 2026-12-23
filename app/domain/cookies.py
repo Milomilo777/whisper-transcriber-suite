@@ -284,10 +284,11 @@ def is_cookie_extraction_error(text: str) -> bool:
 # extractor, but nearly all of them end with "Use --cookies-from-browser or
 # --cookies ..." (Instagram: "rate-limit reached or login required";
 # Facebook: "only available for registered users"; YouTube: "Sign in to
-# confirm your age / you're not a bot").
+# confirm your age / you're not a bot"). Members-only videos name the channel, not the log-in.
 _LOGIN_WALL_RE = re.compile(
     r"login required|sign in to confirm|registered users|--cookies"
-    r"|private (?:video|account|post)",
+    r"|private (?:video|account|post)"
+    r"|members-only|this channel.s members",
     re.IGNORECASE,
 )
 

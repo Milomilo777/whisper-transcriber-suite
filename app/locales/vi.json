@@ -1981,6 +1981,7 @@
     "Restart web access to use the new engine.": "Khởi động lại truy cập web để dùng bộ máy mới.",
     "The transcript is saved, but not listed in History.": "Bản chép lời đã được lưu nhưng không có trong Lịch sử.",
     "The waiting files are not remembered after a restart.": "Các tệp đang chờ sẽ không được ghi nhớ sau khi khởi động lại ứng dụng.",
-    "Double-click a sentence to correct it.": "Nhấp đúp vào câu để sửa."
+    "Double-click a sentence to correct it.": "Nhấp đúp vào câu để sửa.",
+    "It may be damaged or incomplete. Try a new copy.": "Tệp có thể bị hỏng hoặc chưa đầy đủ. Hãy thử một bản sao mới."
   }
 }

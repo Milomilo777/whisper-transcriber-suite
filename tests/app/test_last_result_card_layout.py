@@ -168,6 +168,22 @@ def test_a_run_that_wrote_only_a_json_still_names_a_file(root, tmp_path) -> None
     assert any("Saved 1 output file in" in text for text in _texts(fake))
 
 
+def test_an_empty_file_of_a_silent_recording_is_no_result(root, tmp_path) -> None:
+    fake, paths, _opened = _card(root, tmp_path, 0, names=["clip.srt", "clip.json"], no_speech=True)
+    assert any("Saved 1 output file in" in text for text in _texts(fake))  # it holds something
+    with open(paths[0], "wb"):
+        pass
+    fake.last_result_body = ttk.Frame(fake.last_result_frame)
+    appmod.App.show_last_result(fake, _silent(tmp_path, paths))  # type: ignore[arg-type]
+    assert not any("output file" in text for text in _texts(fake)) and "Open folder" in _texts(fake)
+
+
+def _silent(tmp_path, paths) -> TranscriptionTask:
+    task = TranscriptionTask(str(tmp_path / "clip.mp3"))
+    task.output_paths, task.no_speech = paths, True
+    return task
+
+
 def test_the_speed_and_the_device_are_in_the_details_only(root, tmp_path) -> None:
     fake, _paths, _opened = _card(
         root, tmp_path, 0, names=["clip.srt"], detected_language="en", speed_x=11.5, speed_audio_s=2520.0,

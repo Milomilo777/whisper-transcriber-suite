@@ -2030,6 +2030,7 @@
     "Restart web access to use the new engine.": "Az új motor használatához indítsa újra a webes hozzáférést.",
     "The transcript is saved, but not listed in History.": "Az átirat mentve van, de nem szerepel az előzményekben.",
     "The waiting files are not remembered after a restart.": "A várakozó fájlok újraindítás után nem maradnak meg a várólistán.",
-    "Double-click a sentence to correct it.": "Kattintson duplán egy mondatra a javításához."
+    "Double-click a sentence to correct it.": "Kattintson duplán egy mondatra a javításához.",
+    "It may be damaged or incomplete. Try a new copy.": "Lehet, hogy sérült vagy hiányos. Próbálja meg egy új másolattal."
   }
 }

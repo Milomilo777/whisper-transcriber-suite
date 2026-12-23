@@ -637,6 +637,7 @@
   "Irish": "Irish",
   "It is the Transcribe tab's model: it understands other languages, and your graphics card runs it fast enough for live text.": "It is the Transcribe tab's model: it understands other languages, and your graphics card runs it fast enough for live text.",
   "It is the Transcribe tab's model: it understands {language}, and your graphics card runs it fast enough for live text.": "It is the Transcribe tab's model: it understands {language}, and your graphics card runs it fast enough for live text.",
+  "It may be damaged or incomplete. Try a new copy.": "It may be damaged or incomplete. Try a new copy.",
   "It needs a service-account JSON file — set it under Advanced › Model & engine, where a \"How do I get this file?\" button walks you through it step by step.": "It needs a service-account JSON file — set it under Advanced › Model & engine, where a \"How do I get this file?\" button walks you through it step by step.",
   "It runs on the local transformers engine, which installs once the first time (about 1 GB more), gives no word-level timestamps and ignores the Whisper options (hot words, prompt).": "It runs on the local transformers engine, which installs once the first time (about 1 GB more), gives no word-level timestamps and ignores the Whisper options (hot words, prompt).",
   "It understands other languages and still keeps up with live speech on this computer.": "It understands other languages and still keeps up with live speech on this computer.",

@@ -26,6 +26,7 @@ from app.domain.cookies import (
     cookies_unreadable_for_good,
     is_cookie_extraction_error,
     login_required_hint,
+    looks_like_login_wall,
     private_cookies_copy,
     remember_cookie_failure,
     usable_cookie_value,
@@ -102,9 +103,33 @@ def looks_like_link(text: str) -> bool:
 _PAGE_GONE = re.compile(r"\bHTTP Error (?:404|410)\b", re.IGNORECASE)
 
 
+# The site has the page but gives nobody, or nobody in this country, the video. Not "Requested
+# format is not available": the YouTube helper can cure that one.
+_VIDEO_GONE = re.compile(
+    r"\bvideo (?:is )?(?:currently )?(?:unavailable|not available|no longer available)\b"
+    r"|\bvideo has been removed\b"
+    r"|\bnot made this video available\b"
+    r"|\bnot available (?:in|from) your (?:country|location|region)\b",
+    re.IGNORECASE,
+)
+
+
+# The log-in hint says all of it; the site's own English sentence below it adds nothing.
+_VIDEO_LOCKED = re.compile(r"\bprivate video\b|members-only|this channel.s members|confirm your age", re.IGNORECASE)
+
+
+def helper_cannot_cure(message: str) -> bool:
+    """True when "Install YouTube helper" is no remedy: the video is gone or blocked, or the site
+    wants a log-in."""
+    if mentions_missing_js_runtime(message):
+        return False
+    return bool(_PAGE_GONE.search(message) or _VIDEO_GONE.search(message)) or looks_like_login_wall(message)
+
+
 def plain_lookup_error(message: str) -> str:
     """What to show for a failed lookup: words for the cases yt-dlp answers with program text
-    (no connection, a page without a video or that is gone), else ``message`` as it is."""
+    (no connection, a page without a video, a video that is gone or blocked), else ``message``
+    as it is."""
     from app.dialogs.model_download import (
         ERROR_KIND_NETWORK, ERROR_KIND_TLS, classify_model_download_error, model_download_next_step,
     )
@@ -112,7 +137,7 @@ def plain_lookup_error(message: str) -> str:
     kind = classify_model_download_error(message)
     if kind in (ERROR_KIND_NETWORK, ERROR_KIND_TLS):
         return model_download_next_step(kind)
-    if "unsupported url" in message.lower() or _PAGE_GONE.search(message):
+    if "unsupported url" in message.lower() or _PAGE_GONE.search(message) or _VIDEO_GONE.search(message):
         return _("Could not read formats for this URL")
     return message
 
@@ -520,11 +545,17 @@ class FormatService:
             hint = missing_js_runtime_hint(app.yt_dlp_path())
         refused = isinstance(message, RefusalText)
         # The refusal keeps its type: App._retry_refused_link_lookup asks for it.
-        shown = message if hint or refused else plain_lookup_error(message)
+        if hint and _VIDEO_LOCKED.search(message):
+            shown, hint = hint, ""
+        else:
+            shown = message if hint or refused else plain_lookup_error(message)
         if refused or shown != message:
             app.log(for_details(f"The link could not be read: {english_error(message)}"))
         app.format_status_var.set(f"{hint}\n{message}" if hint else shown)
         app.format_lookup_error = shown
+        prompt = getattr(app, "update_js_runtime_prompt", None)
+        if callable(prompt) and helper_cannot_cure(message):
+            prompt("")  # no button beside an error it does not help with; the next lookup asks again
         if getattr(app, "pending_link_start", "") == url:
             app.pending_link_start = ""
             app.log(for_person(_("Cannot load this link"), problem=True,

@@ -499,3 +499,10 @@ def test_a_language_model_is_not_introduced_under_the_engine_name(App, monkeypat
     a.app_config["nvidia_asr_model_id"] = "mehdi-hf/nemotron-asr-streaming-farsi"
     App._refresh_accuracy_row(a)
     assert not a.transcribe_engine_note.shown
+
+
+def test_the_short_name_of_a_language_model_leaves_the_size_out():
+    from app.dialogs.quick_start import short_model_name
+
+    assert short_model_name({}, "podlodka-large-v3-turbo-ru") == "Podlodka Whisper Turbo Russian"
+    assert short_model_name({}, "small") == "Small"
