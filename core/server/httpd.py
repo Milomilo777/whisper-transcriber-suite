@@ -97,6 +97,7 @@ from core.server.jobs import (
     redact_paths,
     read_output,
 )
+from core.language_prior import normalize_whisper_language
 from core.server import auth_session, mcp
 from core.server.auth_throttle import AuthThrottle
 from core.writers import get_writer, supported_formats
@@ -749,20 +750,16 @@ WEB_LANGUAGE_CODES: tuple[str, ...] = (
 
 
 def normalize_language(raw: Any) -> str:
-    """Coerce a language hint to a whitelisted ISO code, or "" (auto-detect).
+    """Coerce a language hint to a code Whisper accepts, or "" (auto-detect).
 
-    Lower-cases, strips a BCP-47 region/script suffix (``en-US`` -> ``en``),
-    and validates against :data:`WEB_LANGUAGE_CODES`. Unknown / blank values
+    Any of the engine's languages counts, not only those the web page lists:
+    an API client that says ``ur`` must not get auto-detect instead. A
+    BCP-47 suffix is dropped (``en-US`` -> ``en``); unknown / blank values
     return "" so the job auto-detects rather than failing. Pure + testable.
     """
     if not isinstance(raw, str):
         return ""
-    code = raw.strip().lower()
-    if not code:
-        return ""
-    # Split a region/script suffix the way the engine's normaliser does.
-    code = code.replace("_", "-").split("-", 1)[0]
-    return code if code in WEB_LANGUAGE_CODES else ""
+    return normalize_whisper_language(raw.strip()) or ""
 
 
 # Stdio admits jobs against the saved settings for the next run. Never
