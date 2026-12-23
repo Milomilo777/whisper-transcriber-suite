@@ -65,10 +65,6 @@
    "Could not update a.docx; it still holds the OLD text (the details are in app.log). Not updated: a.lrc changed while Save was rebuilding it, so it was left as it is and still holds the old text; save again to retry. Not updated: a.tsv is a link to another file, which Save never replaces; it still holds the old text. Not updated: a.md could not be read or checked when the transcript was opened, so it still holds the old text. Not updated: a.txt does not match this transcript's last saved version (it was changed elsewhere or comes from another run), so it was left as it is and still holds the old text. Cannot rebuild a.pdf here; it still holds the old text."
   ],
   [
-   "info",
-   "Not rebuilt by Save: a.chapters.json (made from the transcript on request; make it again to match the new text)."
-  ],
-  [
    "success",
    "Updated a.srt next to a.json."
   ]
@@ -192,14 +188,22 @@
   ],
   [
    ".!transcriptviewer.!frame.!panedwindow.!frame.!frame.!menubutton.!menu#2",
-   "Plain text (.txt)"
+   "SubRip — .srt"
   ],
   [
    ".!transcriptviewer.!frame.!panedwindow.!frame.!frame.!menubutton.!menu#3",
-   "Markdown (.md)"
+   "WebVTT — .vtt"
+  ],
+  [
+   ".!transcriptviewer.!frame.!panedwindow.!frame.!frame.!menubutton.!menu#4",
+   "Plain text (.txt)"
   ],
   [
    ".!transcriptviewer.!frame.!panedwindow.!frame.!frame.!menubutton.!menu#5",
+   "Markdown (.md)"
+  ],
+  [
+   ".!transcriptviewer.!frame.!panedwindow.!frame.!frame.!menubutton.!menu#7",
    "Copy full transcript"
   ],
   [
@@ -388,7 +392,7 @@
   ],
   [
    ".!transcriptviewer.!frame.!panedwindow.!frame2.!notebook.!frame4.!label2",
-   "Findings: 2; affected cues: 2. Errors: 0; warnings: 2."
+   "No findings with this profile."
   ],
   [
    ".!transcriptviewer.!frame.!panedwindow.!frame2.!notebook.!frame4.!label3",
@@ -904,14 +908,22 @@
   ],
   [
    ".!transcriptviewer2.!frame.!panedwindow.!frame.!frame.!menubutton.!menu#2",
-   "Plain text (.txt)"
+   "SubRip — .srt"
   ],
   [
    ".!transcriptviewer2.!frame.!panedwindow.!frame.!frame.!menubutton.!menu#3",
-   "Markdown (.md)"
+   "WebVTT — .vtt"
+  ],
+  [
+   ".!transcriptviewer2.!frame.!panedwindow.!frame.!frame.!menubutton.!menu#4",
+   "Plain text (.txt)"
   ],
   [
    ".!transcriptviewer2.!frame.!panedwindow.!frame.!frame.!menubutton.!menu#5",
+   "Markdown (.md)"
+  ],
+  [
+   ".!transcriptviewer2.!frame.!panedwindow.!frame.!frame.!menubutton.!menu#7",
    "Copy full transcript"
   ],
   [
@@ -1100,7 +1112,7 @@
   ],
   [
    ".!transcriptviewer2.!frame.!panedwindow.!frame2.!notebook.!frame4.!label2",
-   "Findings: 2; affected cues: 2. Errors: 0; warnings: 2."
+   "No findings with this profile."
   ],
   [
    ".!transcriptviewer2.!frame.!panedwindow.!frame2.!notebook.!frame4.!label3",

@@ -138,6 +138,7 @@ def test_the_filter_shows_only_the_marked_lines(viewer, monkeypatch):
     for name in ("_refresh_caption", "_refresh_quality", "_refresh_reading"):
         setattr(viewer, name, Mock())
     viewer.tree.get_children.return_value = ()
+    viewer._row_for_cell = str  # the stand-in list has no column to measure
     viewer.segments = segment_ops.mark(viewer.segments, [2])
     viewer._marked_only = SimpleNamespace(get=lambda: True)
     viewer._populate_listbox()

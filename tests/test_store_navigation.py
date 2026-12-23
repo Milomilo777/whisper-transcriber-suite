@@ -116,6 +116,7 @@ def test_chapter_hint_matches_edition(monkeypatch, store):
     monkeypatch.setattr(viewer.ttk, "Treeview", Mock())
     monkeypatch.setattr(viewer, "px", lambda n: n)
     monkeypatch.setattr(viewer.tokens, "themed", lambda n: n)
+    monkeypatch.setattr(viewer.fonts, "font", Mock())
     viewer.TranscriptViewer._build_chapters_panel(Mock(), Mock())
     assert ("AI Tools" in label.call_args.kwargs["text"]) is (not store)
 

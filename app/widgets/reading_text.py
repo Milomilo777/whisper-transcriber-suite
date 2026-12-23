@@ -8,11 +8,13 @@ from __future__ import annotations
 
 import tkinter as tk
 from collections.abc import Callable
+from tkinter import font as tkfont
 from typing import Any
 
-from app.i18n import logical_part, plain
+from app.i18n import logical_part, longest_row, plain
 
 Part = tuple[str, str]  # (as the box shows it, the text itself)
+RTL_TAG = "right_to_left"
 
 
 def _interface_parts(widget: tk.Text) -> list[Part]:
@@ -77,13 +79,24 @@ class ReadingText(tk.Text):
     def __init__(self, parent: tk.Misc, copy: Callable[[str], Any] | None = None, **options: Any) -> None:
         super().__init__(parent, **options)
         self._parts: list[Part] = []
+        self.tag_configure(RTL_TAG, justify="right")
+        self.bind("<Configure>", self._limit_rows, add="+")
         copy_the_text(self, lambda: self._parts, copy)
 
     def clear_text(self) -> None:
         self.delete("1.0", "end")
         self._parts.clear()
 
-    def add_text(self, shown: str, text: str, tag: str = "") -> None:
-        """Append *shown*, the way *text* is drawn (:func:`app.i18n.logical_part`)."""
-        self.insert("end", shown, tag)
+    def _limit_rows(self, event: "tk.Event[Any]") -> None:
+        """Keep a right-to-left row so short that Tk draws it in one piece: the words of a longer
+        one change places."""
+        font = tkfont.Font(root=self, font=self.cget("font"))
+        limit = longest_row(font.measure)
+        room = int(event.width) - 2 * self.winfo_pixels(self.cget("padx"))
+        margin = max(0, room - limit) if limit else 0
+        self.tag_configure(RTL_TAG, lmargin1=margin, lmargin2=margin)
+
+    def add_text(self, shown: str, text: str, tag: str = "", *, rtl: bool = False) -> None:
+        """Append *shown*, the way *text* is drawn (:func:`app.i18n.logical_part`); *rtl*: at the right."""
+        self.insert("end", shown, (tag, RTL_TAG) if rtl else tag)
         self._parts.append((shown, text))

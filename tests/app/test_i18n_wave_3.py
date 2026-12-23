@@ -109,7 +109,7 @@ def capture_pure(mp: pytest.MonkeyPatch) -> States:
     report = viewer_exports.ExportReport(
         updated=["/t/a.srt", "/t/a.vtt"], stale=["/t/a.txt"], unchecked=["/t/a.md"],
         linked=["/t/a.tsv"], raced=["/t/a.lrc"], failed=["/t/a.docx"],
-        unrebuildable=["/t/a.pdf"], other=["/t/a.chapters.json"],
+        unrebuildable=["/t/a.pdf"],
     )
     states["export_notices"] = [[kind, text] for text, kind in
                                 viewer_exports.report_notices(report, "/t/a.json")]
@@ -675,7 +675,6 @@ def test_placeholder_values_survive_in_the_pseudo_locale(
         monkeypatch: pytest.MonkeyPatch, pseudo: Any) -> None:
     got = capture_pure(monkeypatch)
     notices = " ".join(t for _w, t in got["export_notices"])
-    for name in ("a.srt, a.vtt", "a.json", "a.docx", "a.lrc", "a.tsv", "a.md", "a.txt", "a.pdf",
-                 "a.chapters.json"):
+    for name in ("a.srt, a.vtt", "a.json", "a.docx", "a.lrc", "a.tsv", "a.md", "a.txt", "a.pdf"):
         assert name in notices
     assert "m-1" in dict(got["ai_config"])["status:remote_model"]

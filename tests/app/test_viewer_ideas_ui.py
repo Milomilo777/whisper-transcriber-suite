@@ -8,6 +8,7 @@ from tkinter import ttk
 import pytest
 
 from app.dialogs import transcript_viewer as tv
+from app.widgets.reading_text import RTL_TAG
 from core.history import HistoryDB
 from core.sample_clip import bundled_clip_path
 
@@ -78,7 +79,8 @@ def test_viewer_edit_split_read_and_compare_on_desktop(tmp_path, monkeypatch):
             viewer._toggle_reading()
             rendered = viewer._reading_text.get("1.0", "end")
             assert "سلام" in rendered and "你好。" in rendered
-            assert viewer._reading_text.tag_cget("paragraph_1", "justify") == "right"
+            assert viewer._reading_text.tag_cget(RTL_TAG, "justify") == "right"
+            assert RTL_TAG in viewer._reading_text.tag_names(viewer._reading_text.tag_ranges("paragraph_1")[0])
             viewer._reading_text.mark_set("insert", viewer._reading_text.tag_ranges("paragraph_1")[0])
             viewer._seek_reading_caret(None)
             assert seeks[-1] == 5

@@ -287,21 +287,18 @@ def unrebuildable_files(json_path: str) -> list[str]:
 
 
 def other_files(json_path: str) -> list[str]:
-    """Files made FROM this transcript on request, which Save does not rebuild.
+    """Files a person made FROM this transcript, which Save does not rebuild.
 
-    The bilingual subtitles (the viewer's AI panel) and the auto-chapters sidecar hold
-    translations and chapter titles, not the segments, so they stay as they are.
+    The bilingual subtitles (the viewer's AI panel) hold translations, not the segments, so
+    they stay as they are. The auto-chapters sidecar does too, but nobody asked for that file:
+    it is not named here.
     """
     base = os.path.splitext(json_path)[0]
-    found = sorted(glob.glob(glob.escape(base) + ".bilingual.*.srt"))
-    chapters = f"{base}.chapters.json"
-    if os.path.isfile(chapters):
-        found.append(chapters)
-    return found
+    return sorted(glob.glob(glob.escape(base) + ".bilingual.*.srt"))
 
 
 def exports_exist(json_path: str) -> bool:
-    return bool(sibling_files(json_path) or unrebuildable_files(json_path) or other_files(json_path))
+    return bool(sibling_files(json_path) or unrebuildable_files(json_path))
 
 
 class ChangedWhileBuilding(Exception):
@@ -506,7 +503,6 @@ class ExportReport:
     raced: list[str] = field(default_factory=list)  # changed while being rebuilt
     failed: list[str] = field(default_factory=list)  # the writer or the disk failed
     unrebuildable: list[str] = field(default_factory=list)  # the SMTV document
-    other: list[str] = field(default_factory=list)  # bilingual subtitles, chapters
     source_changed: list[str] = field(default_factory=list)
 
     def old_text_files(self) -> list[str]:
@@ -554,7 +550,6 @@ def update_exports(
         fast_done()
     if scan.output_paths is None:
         report.unrebuildable = unrebuildable_files(json_path)
-    report.other = other_files(json_path)
     # In the log too: the window that would show the notices may be closed by now.
     for label, paths in (("not matching", report.stale), ("unreadable", report.unchecked),
                          ("links", report.linked), ("changed while rebuilding", report.raced),
@@ -633,6 +628,13 @@ def _names(paths: list[str]) -> str:
     return ", ".join(os.path.basename(p) for p in paths)
 
 
+def not_rebuilt_notice(json_path: str) -> str:
+    """The files made on request that hold the old text after a Save; "" when there are none."""
+    names = _names(other_files(json_path))
+    return _("Not rebuilt by Save: {names} (made from the transcript "
+             "on request; make it again to match the new text).", names=names) if names else ""
+
+
 def report_notices(report: ExportReport, json_path: str) -> list[tuple[str, str]]:
     """The notices Save shows after the exports were handled: (text, kind)."""
     out: list[tuple[str, str]] = []
@@ -669,8 +671,4 @@ def report_notices(report: ExportReport, json_path: str) -> list[tuple[str, str]
                       names=_names(report.unrebuildable)))
     if warn:
         out.append((" ".join(warn), "warning"))
-    if report.other:
-        out.append((_("Not rebuilt by Save: {names} (made from the transcript "
-                      "on request; make it again to match the new text).",
-                      names=_names(report.other)), "info"))
     return out
