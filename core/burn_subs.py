@@ -1097,6 +1097,10 @@ def _same_path(a: str, b: str) -> bool:
     return os.path.normcase(os.path.realpath(a)) == os.path.normcase(os.path.realpath(b))
 
 
+# H.264 in yuv420p takes even frame sizes only (a cropped screen recording or a
+# web video can be 321x241): drop the odd last column or row, as the clips do.
+_EVEN_FRAME = "crop=trunc(iw/2)*2:trunc(ih/2)*2"
+
 _WJ = chr(0x2060)  # WORD JOINER: invisible, breaks a libass "\N"-style code
 _BACKSLASH = chr(92)
 # A cue timing line: "[hh:]mm:ss[,mmm] --> [hh:]mm:ss[,mmm]" at the start of the line.
@@ -1258,7 +1262,7 @@ def burn(
         font = _prepare_srt(srt_path, safe_srt_file)
         if entry.abandoned.is_set() or _closing.is_set():
             raise BurnCancelled("Subtitle burn cancelled")
-        subtitle_filter = "subtitles=subs.srt"
+        subtitle_filter = f"{_EVEN_FRAME},subtitles=subs.srt"
         if font:
             subtitle_filter += f":force_style='FontName={font}'"
         tmp_out = _create_burn_temp(out_dir, os.path.splitext(out_path)[1])
