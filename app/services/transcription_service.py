@@ -2339,13 +2339,16 @@ class TranscriptionService:
         the waiting jobs end: dispatch would otherwise start workers for as long as one
         waits, with the same box or question each time. True when jobs were ended."""
         app = self.app
-        if (getattr(app, "model_setup_running", False) or getattr(app, "_model_setup_scheduled", False)
-                or any(w.get("ready") for w in self.active_workers())):
-            return False  # the setup may still supply the model; a working worker takes the jobs
+        import time as _time
+        if any(w.get("ready") for w in self.active_workers()):
+            # The working one takes the jobs; no extra worker for a while, as after startup_error.
+            self._spawn_hold_until = _time.monotonic() + self.SPAWN_HOLD_S
+            return False
+        if getattr(app, "model_setup_running", False) or getattr(app, "_model_setup_scheduled", False):
+            return False  # the setup may still supply the model
         self._failed_starts += 1
         if self._failed_starts < 2:
             return False
-        import time as _time
         waiting = [t for t in app.queue if t.status == "waiting"]
         for task in waiting:
             task.status = "error"

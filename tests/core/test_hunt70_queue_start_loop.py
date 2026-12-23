@@ -26,7 +26,7 @@ def _queue(agree=True):
 
 def _fail_start(app, service, timers, how):
     service.dispatch_waiting()
-    if not app.workers:
+    if not app.workers or app.workers[-1].get("ready"):
         return
     worker = app.workers[-1]
     event = ({"event": "startup_error", "message": "out of memory"} if how == "startup_error"
@@ -34,8 +34,9 @@ def _fail_start(app, service, timers, how):
     worker["process"].pid = 999
     app.worker_events.put({**event, "_token": worker["token"], "_worker_id": worker["id"]})
     service.poll()
-    while timers:
-        timers.pop(0)()
+    due, timers[:] = list(timers), []
+    for timer in due:
+        timer()
 
 
 @pytest.mark.parametrize("how", ["startup_error", "crash while loading"])
@@ -67,3 +68,17 @@ def test_a_worker_that_loaded_again_starts_the_count_anew():
     _fail_start(app, service, timers, "startup_error")
 
     assert second.status == "waiting"
+
+
+def test_a_second_worker_that_crashes_while_loading_is_not_respawned_at_once():
+    app, service, task, timers, _asked = _queue()
+    app.parallel_workers = 2
+    service.worker_limit = lambda: 2
+    service.start_worker()
+    first = app.workers[0]
+    first.update(ready=True, loaded=True, task=TranscriptionTask(__file__ + ".other"))
+    for _ in range(3):
+        _fail_start(app, service, timers, "crash while loading")
+
+    assert task.status == "waiting"  # the working one takes it next
+    assert app.next_worker_id == 3
