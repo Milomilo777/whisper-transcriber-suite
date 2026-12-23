@@ -1616,11 +1616,13 @@ def _parse_config_bytes(raw: bytes) -> dict[str, Any] | None:
     non-Latin text (Persian, for example) would turn into mojibake that the
     next save makes permanent.
     """
-    for encoding in ("utf-8-sig", "cp1252"):
+    # A UTF-16 byte order mark: Windows PowerShell writes files that way.
+    utf16 = raw.startswith((b"\xff\xfe", b"\xfe\xff"))
+    for encoding in ("utf-16",) if utf16 else ("utf-8-sig", "cp1252"):
         try:
             text = raw.decode(encoding)
         except UnicodeDecodeError:
-            if any(ord(ch) > 127 and ch != "�" for ch in raw.decode("utf-8", "replace")):
+            if utf16 or any(ord(ch) > 127 and ch != "�" for ch in raw.decode("utf-8", "replace")):
                 return None  # real UTF-8 text with damage, not an ANSI file
             continue
         try:
