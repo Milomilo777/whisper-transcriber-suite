@@ -2767,8 +2767,10 @@ class TranscriptionService:
                                     and (partial or event.get("cancelled") is True or old_stop_ack)
                                     and not _user_cancelled(worker["task"])
                                     and (partial or not self._written_outputs_cover_formats(worker["task"]))):
-                                worker["task"].status = "error"
-                                self._adopt_owned_checkpoint(worker["task"])
+                                hung = worker["task"]
+                                hung.status = "error"
+                                self._adopt_owned_checkpoint(hung)
+                                app.log(_failed_line(hung, f"{hung.file_path}: {HUNG_WORKER_NOTE}"))
                                 self.finish_task(worker, keep_status=True)
                                 continue
                             if (partial or event.get("cancelled") is True or old_stop_ack) and not _user_cancelled(worker["task"]):
@@ -3203,6 +3205,7 @@ class TranscriptionService:
             w["task"].status = "error"
             self._adopt_owned_checkpoint(w["task"])
             self.finish_task(w, keep_status=True)
+            app.log(_failed_line(w["task"], f"{w['task'].file_path}: {HUNG_WORKER_NOTE}"))
         # finish_task() retires (and un-registers) a temporary
         # worker when no waiting task is left. restart_worker()
         # assumes the dict is still tracked by the app: restarting
