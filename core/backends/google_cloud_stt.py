@@ -1990,7 +1990,7 @@ class GoogleCloudSttBackend(Backend):
             # succeeded. Warn so the user can prune the bucket manually.
             if log_cb:
                 log_cb(
-                    f"Note: could not delete uploaded audio "
+                    f"WARN: could not delete uploaded audio "
                     f"gs://{self._bucket}/{blob_name}: {e}"
                 )
 

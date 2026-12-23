@@ -234,7 +234,7 @@ def separate_vocals(
     if not enabled:
         return audio_path
     if not is_available():
-        _notify(log, f"Demucs skipped: {availability_reason()}")
+        _notify(log, f"WARN: Demucs skipped: {availability_reason()}")
         return audio_path
     try:
         result = _separate_vocals_inner(audio_path, model=model, log=log)
@@ -248,7 +248,7 @@ def separate_vocals(
         # first, inside _cached_vocals_path) -- must not take the
         # caller's transcription down with it.
         logger.exception("Demucs pre-process failed: %s", e)
-        _notify(log, f"Demucs failed ({e}); falling back to original audio.")
+        _notify(log, f"WARN: Demucs failed ({e}); falling back to original audio.")
         return audio_path
 
 
@@ -298,7 +298,7 @@ def _separate_vocals_inner(
         # and take the transcription down with it.
         logger.exception("Demucs cache setup failed: %s — using original audio", e)
         if log:
-            log(f"Demucs failed ({e}); falling back to original audio.")
+            log(f"WARN: Demucs failed ({e}); falling back to original audio.")
         return audio_path
 
     # Wrap the whole post-mkdtemp section in try/finally so the
@@ -312,7 +312,7 @@ def _separate_vocals_inner(
         except Exception as e:  # noqa: BLE001
             logger.exception("Demucs run failed: %s — using original audio", e)
             if log:
-                log(f"Demucs failed ({e}); falling back to original audio.")
+                log(f"WARN: Demucs failed ({e}); falling back to original audio.")
             return audio_path
 
         # Demucs writes to ``{out_dir}/{model}/{stem_name}/vocals.wav`` —
@@ -321,7 +321,7 @@ def _separate_vocals_inner(
         found = _find_vocals_in(out_dir)
         if found is None:
             if log:
-                log("Demucs produced no vocals.wav; using original audio.")
+                log("WARN: Demucs produced no vocals.wav; using original audio.")
             return audio_path
 
         # demucs can exit 0 having written a truncated/empty stem (disk
@@ -334,7 +334,7 @@ def _separate_vocals_inner(
             stem_size = 0
         if stem_size <= _MIN_STEM_BYTES or truncated_wave(found):
             if log:
-                log("Demucs produced a degenerate vocals stem; "
+                log("WARN: Demucs produced a degenerate vocals stem; "
                     "using original audio.")
             return audio_path
 
@@ -392,7 +392,7 @@ def _separate_vocals_inner(
                     shutil.copyfile(str(found), str(survivor))
                 except OSError:
                     if log:
-                        log("Could not keep vocals stem; using original audio.")
+                        log("WARN: Could not keep vocals stem; using original audio.")
                     return audio_path
                 return str(survivor)
             finally:

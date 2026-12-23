@@ -149,6 +149,45 @@ def test_a_model_of_no_level_shows_as_a_fourth_choice_by_its_name(App, monkeypat
     assert a.transcribe_accuracy_choice.options[-1][1].startswith(CUSTOM)
 
 
+def test_the_custom_entry_fits_in_every_language(App, monkeypatch):
+    """Four choices side by side, the last a model picked in Advanced settings, in the smallest
+    window: a wider row pushed the last choice out of it."""
+    import tkinter as tk
+    from pathlib import Path
+    from tkinter import ttk
+
+    from app import i18n
+    from app.dpi import px, remember_scale
+    from app.widgets.accuracy_choice import SLOTS, AccuracyChoice
+
+    codes = sorted(p.stem for p in (Path(i18n.__file__).parent / "locales").glob("*.json"))
+    assert len(codes) > 40
+    try:
+        root = tk.Tk()
+    except tk.TclError:
+        pytest.skip("no display")
+    too_wide = {}
+    try:
+        root.withdraw()
+        remember_scale(root)
+        for code in ("en", *codes):
+            i18n.set_language(code)
+            a = _bare_app(App, monkeypatch, whisper_model="ivrit-large-v3-turbo-he")
+            a._transcribe_accuracy_label_to_level = {i18n._(label): level for label, level in LABELS.items()}
+            choice = a.transcribe_accuracy_choice = AccuracyChoice(root, tk.StringVar(root), lambda: None)
+            App._refresh_accuracy_row(a)
+            assert len(choice.options) == SLOTS
+            choice.update_idletasks()
+            # 960 px is the smallest window: less the page's edges and scroll bar, and the help sign.
+            needed = ttk.Label(root, text=i18n._("Accuracy:")).winfo_reqwidth() + choice.winfo_reqwidth()
+            if needed > px(960 - 30 - 16 - 8 - 24):
+                too_wide[code] = needed
+    finally:
+        i18n.set_language("en")
+        root.destroy()
+    assert too_wide == {}
+
+
 def test_each_level_says_what_it_means_and_what_it_downloads(App, monkeypatch):
     a = _bare_app(App, monkeypatch, whisper_model="large-v3")
     monkeypatch.setattr("core.model_manager.model_downloaded", lambda _cfg, slug: slug == "small")

@@ -1729,7 +1729,8 @@ class DownloadService:
             line = f"--- Log-in cookies from {value} cannot be read (browser encryption) — retrying {what} without cookies ---"
         else:
             line = f"--- Could not read cookies from your browser (close it fully if it's open) — retrying {what} without cookies ---"
-        self.app.download_events.put(("log", task, for_person(line.strip("- "), detail=line, problem=True)))
+        self.app.download_events.put(("log", task, for_person(
+            _("Log-in cookies could not be read."), detail=line, problem=True)))
         return for_good
 
     # Helpers exposed to the App
@@ -2145,8 +2146,10 @@ class DownloadService:
             # The link was not looked up while offline; turning the switch
             # off has just started that lookup, so there is no format yet.
             app.log(for_person(
-                "Work offline is off. The link is being looked up; click "
-                "Download again when its formats are listed."
+                _("Wait for formats to load, then select an audio format.") if mode == "Audio" else
+                _("Wait for formats to load, then select a video format."),
+                detail="Work offline is off. The link is being looked up; click "
+                       "Download again when its formats are listed."
             ))
             return
 
@@ -2278,8 +2281,8 @@ class DownloadService:
                 and app.audio_format_map[audio_label].get("kind") == "best_audio"
                 and len(app.audio_format_map) == 1
                 and any(v.get("has_audio") for v in app.video_format_map.values())):
-            app.log(for_person("No separate audio track is listed. Extracting audio from the video "
-                               "uses extra bandwidth and temporary disk space."))
+            app.log(for_details("No separate audio track is listed. Extracting audio from the video "
+                                "uses extra bandwidth and temporary disk space."))
 
         if smtv_episode is not None:
             format_info["episode"] = smtv_episode
@@ -2358,9 +2361,9 @@ class DownloadService:
         if any_range and rate and not is_smtv:
             app.download_events.put((
                 "log", None, for_person(
-                    "This time range uses ffmpeg, which cannot apply the download speed limit; "
-                    "the transfer may exceed the selected limit. Clear Start and End to limit the full download.",
-                    problem=True),
+                    _("Speed limit unavailable"), problem=True,
+                    detail="This time range uses ffmpeg, which cannot apply the download speed limit; the transfer "
+                           "may exceed the selected limit. Clear Start and End to limit the full download."),
             ))
             format_label += " (time range: speed limit unavailable)"
 
@@ -2381,8 +2384,9 @@ class DownloadService:
             smtv_mod.warn_time_range_unsupported(url)
             app.download_events.put(
                 ("log", None, for_person(
-                    "Time-range download is not supported for Supreme Master "
-                    "TV URLs in this release; downloading the full clip.", problem=True))
+                    _("Unavailable: {reason}", reason=_("Time range (optional)")), problem=True,
+                    detail="Time-range download is not supported for Supreme Master "
+                           "TV URLs in this release; downloading the full clip."))
             )
 
         caption_langs = (
@@ -4052,8 +4056,9 @@ class DownloadService:
         if skipped:
             app.download_events.put((
                 "log", task, for_person(
-                    "Skipped for the caption-only shortcut (need a full "
-                    "transcription run to produce these): " + ", ".join(skipped), problem=True),
+                    _("Unavailable: {reason}", reason=", ".join(skipped)), problem=True,
+                    detail="Skipped for the caption-only shortcut (need a full "
+                           "transcription run to produce these): " + ", ".join(skipped)),
             ))
 
         if failures:
@@ -4560,7 +4565,9 @@ class DownloadService:
                 if os.path.lexists(convert_open):
                     app.download_events.put((
                         "log", task, for_person(
-                            f"Audio conversion stopped. Check this unverified file: {convert_open}", problem=True),
+                            _("Cancelled. A partial copy may remain in {folder}.",
+                              folder=os.path.dirname(convert_open)), problem=True,
+                            detail=f"Audio conversion stopped. Check this unverified file: {convert_open}"),
                     ))
                 _drop_path(created, convert_open)
                 resumed_paths.discard(download_guard.norm(convert_open))
@@ -4626,7 +4633,7 @@ class DownloadService:
         cookies_configured = configured and not skipped_cookies
         if skipped_cookies:
             app.download_events.put((
-                "log", task, for_person(
+                "log", task, for_details(
                     f"Log-in cookies from {cookie_setting.strip()} are skipped: they could not be "
                     "read earlier in this session."),
             ))

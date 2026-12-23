@@ -49,5 +49,6 @@ def test_a_failed_job_is_told_with_its_file_and_reason():
 def test_a_line_of_pythons_logging_is_known_from_a_message():
     line = "2026-12-22 23:16:42,063 ERROR core.transcriber decode failed"
     assert is_logger_line(line) and is_logger_line("[file=a.mp3] " + line)
+    assert is_logger_line("[task=3 file=talk [id].mp4] " + line)
     assert not is_logger_line("Could not save 2026-12-22 23:16:42,063 ERROR notes.srt")
     assert not is_logger_line("[file=a.mp3] Done in 3.2s")

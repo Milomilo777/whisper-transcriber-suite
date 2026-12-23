@@ -864,7 +864,10 @@ def test_first_file_bar_opens_the_saved_result_once(tk_root, monkeypatch, tmp_pa
     fake.nb.add(fake.t1, text="Transcribe")
     fake.t2 = ttk.Frame(fake.nb)
     fake.nb.add(fake.t2, text="Queue")
-    fake.nb.select(fake.t2)  # the bar is for the other tabs: Transcribe has its own drop area and result
+    fake.t3 = ttk.Frame(fake.nb)
+    fake.nb.add(fake.t3, text="Download")
+    # The bar is for the other tabs: Transcribe has its own drop area and result, the Queue its rows.
+    fake.nb.select(fake.t3)
     fake.nb.pack()
     fake._closing = False
     fake.queue = []
@@ -904,9 +907,14 @@ def test_first_file_bar_opens_the_saved_result_once(tk_root, monkeypatch, tmp_pa
     assert str(fake.nb.select()) == str(fake.t1)
     app_type._on_tab_changed(fake)
     assert not bar.visible
-    fake.nb.select(fake.t2)
+    fake.nb.select(fake.t3)
     app_type._on_tab_changed(fake)
     assert bar.visible
+    fake.nb.select(fake.t2)
+    app_type._on_tab_changed(fake)
+    assert not bar.visible
+    fake.nb.select(fake.t3)
+    app_type._on_tab_changed(fake)
 
     transcript = tmp_path / "گفتار (1).srt"
     transcript.write_text("1\n00:00:00,000 --> 00:00:01,000\nسلام\n", encoding="utf-8")
@@ -925,6 +933,15 @@ def test_first_file_bar_opens_the_saved_result_once(tk_root, monkeypatch, tmp_pa
     bar.action_button.invoke()
     fake._open_file.assert_called_once_with(str(transcript))
     assert not bar.visible
+    # It is about the first transcript only: a second finished job, or any transcript opened, ends it.
+    monkeypatch.setattr(app_mod, "_open_transcript_viewer", MagicMock())
+    for end in (lambda: app_type.offer_first_file_result(fake, task),
+                lambda: app_type.open_transcript_viewer_for(fake, task.file_path, str(transcript))):
+        fake._awaiting_first_result = True
+        app_type.offer_first_file_result(fake, task)
+        assert bar.visible
+        end()
+        assert not bar.visible and fake._first_file_result_task is None
     assert app_type._on_quick_start_done(fake, choice)
     assert not checks
     assert not bar.visible

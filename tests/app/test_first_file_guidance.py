@@ -322,9 +322,13 @@ def test_only_the_first_saved_transcript_gets_a_result_action(monkeypatch, outpu
     bar.show_result.assert_not_called()
     saved = SimpleNamespace(file_path="C:/音声 files/گفتار.chapters.wav", output_paths=[output])
     App.offer_first_file_result(app, saved)
-    App.offer_first_file_result(app, SimpleNamespace(output_paths=["other.srt"]))
     assert app._first_file_result_task is saved
     bar.show_result.assert_called_once()
+    # The next finished job ends the offer: it stood there after several more transcripts.
+    App.offer_first_file_result(app, SimpleNamespace(output_paths=["other.srt"]))
+    assert app._first_file_result_task is None
+    bar.show_result.assert_called_once()
+    bar.hide.assert_called_once()
 
 
 def test_history_failure_does_not_show_onboarding_to_a_returning_user() -> None:

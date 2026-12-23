@@ -18,6 +18,7 @@ from tkinter import ttk  # noqa: E402
 
 from app import app as appmod  # noqa: E402
 from app.widgets import tabs  # noqa: E402
+from app.domain.log_line import to_person  # noqa: E402
 from core.task import TranscriptionTask  # noqa: E402
 
 
@@ -141,7 +142,7 @@ def test_open_transcript_is_the_first_button_and_stands_before_the_files(root, t
     assert [str(b.cget("text")) for b in buttons[:2]] == ["Open transcript", "Open folder"]
     assert str(buttons[0].cget("style")) == "Accent.TButton"
     texts = _texts(fake)
-    saved = next(i for i, text in enumerate(texts) if "Saved 2 output files" in text)
+    saved = next(i for i, text in enumerate(texts) if "Saved 1 output file" in text)
     assert texts.index("Open transcript") < saved
     buttons[0].invoke()
     assert fake.open_transcript_viewer_for.call_args.args[:2] == (str(tmp_path / "n0" / "clip.mp3"), paths[1])
@@ -156,10 +157,73 @@ def test_a_run_without_a_json_opens_its_text_file(root, tmp_path) -> None:
 
 def test_the_files_are_folded_and_a_json_has_no_row(root, tmp_path) -> None:
     fake, _paths, _opened = _card(root, tmp_path, 0, names=["clip.srt", "clip.json", "clip.chapters.json"])
-    assert any("Saved 3 output files" in text for text in _texts(fake))
+    assert any("Saved 1 output file in" in text for text in _texts(fake))  # as many as it lists
     _open_files(fake)
     rows = [text for text in _texts(fake) if "•" in text]
     assert len(rows) == 1 and "clip.srt" in rows[0]
+
+
+def test_a_run_that_wrote_only_a_json_still_names_a_file(root, tmp_path) -> None:
+    fake, _paths, _opened = _card(root, tmp_path, 0, names=["clip.json"])
+    assert any("Saved 1 output file in" in text for text in _texts(fake))
+
+
+def test_the_speed_and_the_device_are_in_the_details_only(root, tmp_path) -> None:
+    fake, _paths, _opened = _card(
+        root, tmp_path, 0, names=["clip.srt"], detected_language="en", speed_x=11.5, speed_audio_s=2520.0,
+        speed_seconds=219.0, speed_model="small", speed_device="cpu")
+    assert "English" in _texts(fake)
+    assert not any("CPU" in text or "11.5x" in text for text in _texts(fake))
+    said, = fake.log.call_args.args
+    assert "11.5x" in said and "CPU" in said and "11.5x" not in to_person(said)[0]
+
+
+def _host(root, history):
+    frame = ttk.Frame(root)
+    host = SimpleNamespace(
+        last_result_frame=frame, last_result_body=ttk.Frame(frame), tray=MagicMock(), log=MagicMock(),
+        nb=MagicMock(), t1=object(), app_config={}, chime_on_complete_var=MagicMock(), bell=MagicMock(),
+        sync_transcribe_ready=MagicMock(), history=history, _closing=False, post_to_main=lambda call: call(),
+        note_job_success=MagicMock(), offer_first_file_result=MagicMock(), open_transcript_viewer_for=MagicMock(),
+    )
+    host.frame = frame
+    return host
+
+
+def _saved_row(folder, name: str, row_id: int):
+    out = folder / f"{name}.json"
+    out.write_text('[{"start": 0, "end": 1, "text": "hello"}]', encoding="utf-8")
+    return {"id": row_id, "file_path": str(folder / f"{name}.mp3"), "status": "finished", "task": "transcribe",
+            "language": "fr", "output_paths": [str(out)], "run_options": {}}
+
+
+def test_after_a_restart_the_card_shows_the_newest_saved_result_without_a_sound(root, tmp_path) -> None:
+    host = _host(root, SimpleNamespace(list_transcriptions=lambda limit: [_saved_row(tmp_path, "talk", 3)]))
+    appmod.App._load_last_result(host)  # type: ignore[arg-type]
+    texts = _texts(host)
+    assert host.frame.winfo_manager() == "grid"
+    assert any("talk.mp3" in text for text in texts) and "French" in texts
+    host.last_result_open_btn.invoke()
+    assert host.open_transcript_viewer_for.call_args.args[1] == str(tmp_path / "talk.json")
+    for told in (host.log, host.bell, host.tray.notify, host.note_job_success, host.offer_first_file_result):
+        told.assert_not_called()
+    assert "_last_result_source" not in vars(host)  # the next step stays "Browse files"
+
+
+def test_a_result_of_this_session_is_not_replaced_and_no_history_shows_nothing(root, tmp_path) -> None:
+    rows = [_saved_row(tmp_path, "talk", 3)]
+    host = _host(root, SimpleNamespace(list_transcriptions=lambda limit: rows))
+    host._last_result_source = "new.mp3"
+    appmod.App._load_last_result(host)  # type: ignore[arg-type]
+    assert not host.frame.winfo_manager()
+    cleared = _host(root, SimpleNamespace(list_transcriptions=lambda limit: rows))
+    cleared.app_config = {"recent_files_dismissed_through": 3}
+    broken = _host(root, SimpleNamespace(list_transcriptions=MagicMock(side_effect=OSError)))
+    for quiet in (cleared, broken, _host(root, None),
+                  _host(root, SimpleNamespace(list_transcriptions=lambda limit: []))):
+        appmod.App._load_last_result(quiet)  # type: ignore[arg-type]
+        assert not quiet.frame.winfo_manager()
+        quiet.log.assert_not_called()
 
 
 def test_the_result_names_the_language(root, tmp_path) -> None:

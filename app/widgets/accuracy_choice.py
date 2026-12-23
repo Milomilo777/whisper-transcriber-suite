@@ -15,7 +15,8 @@ from app.theme import fonts, tokens
 
 #: Fast, Balanced, Best, and the model picked in Advanced settings that is none of them.
 SLOTS = 4
-_CAPTION_WIDTH = 190  # px at 100 %: four of them fit the smallest window
+_CAPTION_WIDTH = 190  # px at 100 %: three of them fit the smallest window
+_NARROW_CAPTION_WIDTH = 145  # with the fourth
 
 
 class AccuracyChoice(ttk.Frame):
@@ -30,7 +31,7 @@ class AccuracyChoice(ttk.Frame):
             radio = ttk.Radiobutton(column, variable=variable, command=command)
             radio.pack(anchor="w")
             caption = ttk.Label(column, font=fonts.font(self, "caption"), justify="left",
-                                foreground=tokens.themed(tokens.TEXT_MUTED), wraplength=px(_CAPTION_WIDTH))
+                                foreground=tokens.themed(tokens.TEXT_MUTED))
             caption.pack(anchor="w", padx=(px(28), 0))  # under the text, not under the circle
             caption.bind("<Button-1>", lambda _e, button=radio: button.invoke())
             self._slots.append((column, radio, caption))
@@ -41,13 +42,14 @@ class AccuracyChoice(ttk.Frame):
         if wanted == self.options:
             return
         self.options = wanted
+        wrap = px(_CAPTION_WIDTH if len(wanted) < SLOTS else _NARROW_CAPTION_WIDTH)
         for index, (column, radio, caption) in enumerate(self._slots):
             if index >= len(wanted):
                 column.pack_forget()
                 continue
             label, text = wanted[index]
             radio.configure(text=label, value=label)
-            caption.configure(text=text)
+            caption.configure(text=text, wraplength=wrap)
             if not column.winfo_manager():
                 column.pack(**rtl_layout.pack_kw(column, side="left", anchor="n", padx=(0, tokens.SPACE_LG)))
 

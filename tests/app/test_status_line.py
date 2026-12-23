@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import pytest
 
-from app.domain.status_line import MAX_CHARS, status_line
+from app.domain.status_line import MAX_CHARS, problem_line, status_line
 
 
 @pytest.mark.parametrize("message", [
@@ -79,3 +79,45 @@ def test_a_long_file_name_never_leaves_an_unclosed_quote(name_len):
 def test_the_end_of_a_job_is_said_in_the_interface_language(monkeypatch):
     monkeypatch.setattr("app.domain.status_line._", lambda text, **kw: "<" + text.format(**kw) + ">")
     assert status_line("[file=audio.flac] Done in 3.23s") == "audio.flac: <Done in 3.23s.>"
+
+
+@pytest.mark.parametrize("message", [
+    "[file=a.mp3] [0.00 --> 3.20] the engine failed with an error",  # whisper.cpp, MLX
+    "[file=a.mp3] [00:01] we could not find it",
+    "[file=a.mp3] [12%] 00:01:37 --> 00:01:38 | WARN: could not",
+    "[file=a.mp3] Wrote 2 output file(s): Error handling.srt, Error handling.json",
+    "[file=a.mp3] Resume: wrote 1 output file(s): It failed.srt",
+    "[file=a.mp3] Recognised text kept until the files are written: C:/x/could not.txt",
+    "[file=WARN: failed.mp3] Done in 3.2s",
+    "[file=a.mp3] Note: could not write partial checkpoint: disk is busy",
+    "WARN:",
+    "",
+])
+def test_the_words_of_a_recording_and_file_names_are_never_a_problem(message):
+    assert problem_line(message) is None
+
+
+@pytest.mark.parametrize("message,shown", [
+    ("[file=a.mp3] WARN: The corrections list was not applied (ValueError).",
+     "a.mp3: The corrections list was not applied (ValueError)."),
+    ("[task=7 file=talk [dQw4w9WgXcQ].mp4] WARN: the file says it is 1:00:00 long, but its sound ends at 0:20:00.",
+     "talk [dQw4w9WgXcQ].mp4: The file says it is 1:00:00 long, but its sound ends at 0:20:00."),
+    ("[file=a.mp3] WARN: Resume: no checkpoint on disk; falling back to full re-run.",
+     "a.mp3: Resume: no checkpoint on disk; falling back to full re-run."),
+    ("WARN: partial checkpoints disabled", "Partial checkpoints disabled"),
+])
+def test_what_the_engine_marked_is_told_with_its_file(message, shown):
+    assert problem_line(message) == shown
+    assert status_line(message) == shown
+
+
+def test_a_warning_is_told_in_full_and_cut_only_for_the_status_bar():
+    message = "WARN: " + "word " * 60
+    whole, short = problem_line(message), status_line(message)
+    assert whole is not None and short is not None
+    assert len(whole) > MAX_CHARS >= len(short)
+
+
+def test_a_bracket_in_the_file_name_does_not_hide_the_progress():
+    assert status_line("[file=talk [id].mp4] [12%] 00:01:37 --> 00:01:38 | hello") == \
+        "talk [id].mp4: 12% done — “hello”"

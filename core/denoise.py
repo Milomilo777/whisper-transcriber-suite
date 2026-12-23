@@ -709,7 +709,7 @@ def analyze(
     usable = [m for m in measured if m[0] == m[0]]  # drop NaN measurements
     if not usable:
         if log:
-            log("Denoise: could not measure the audio; leaving it untouched.")
+            log("WARN: Denoise: could not measure the audio; leaving it untouched.")
         return None
 
     # Median window, not mean: one window landing on a music bed, a
@@ -829,7 +829,7 @@ def denoise_audio(
         logger.exception("Denoise pre-process failed: %s", e)
         if log:
             try:
-                log(f"Denoise failed ({e}); using the original audio.")
+                log(f"WARN: Denoise failed ({e}); using the original audio.")
             except Exception:  # noqa: BLE001
                 # This handler IS the "never raises" safety net; a dead
                 # UI callback must not throw its own exception back out
@@ -849,7 +849,7 @@ def _denoise_audio_inner(
 ) -> str:
     if not is_available():
         if log:
-            log(f"Denoise skipped: {availability_reason()}")
+            log(f"WARN: Denoise skipped: {availability_reason()}")
         return audio_path
 
     requested = (level or "auto").strip().lower()
@@ -925,7 +925,7 @@ def _denoise_audio_inner(
         if (not _apply_chain(source, str(staging), chain, duration_s=duration_s, log=log)
                 or truncated_wave(staging)):
             if log:
-                log("Denoise: ffmpeg could not process this audio; "
+                log("WARN: Denoise: ffmpeg could not process this audio; "
                     "using the original.")
             return audio_path
 
@@ -942,7 +942,7 @@ def _denoise_audio_inner(
         )
         if after is None:
             if log:
-                log("Denoise: result could not be verified; using the original.")
+                log("WARN: Denoise: result could not be verified; using the original.")
             return audio_path
 
         keep, reason = verdict(before, after)

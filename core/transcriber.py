@@ -1065,7 +1065,7 @@ def _report_damage(path: str, log_cb: Callable[[str], None] | None, announced: f
         return
     if found.damaged:
         log(f"WARN: {found.damaged} damaged audio packet(s) skipped; the rest of the file was read.", log_cb)
-    # Only a line in the log: some headers hold an estimate, and the picture may outlast the sound.
+    # The transcript ends early too, so the person is told; a header may also be only an estimate.
     if announced - found.seconds > max(5.0, announced * 0.02):
         says, ends = (f"{int(s // 3600)}:{int(s // 60 % 60):02d}:{int(s % 60):02d}" for s in (announced, found.seconds))
         log(f"WARN: the file says it is {says} long, but its sound ends at {ends}.", log_cb)
@@ -1192,7 +1192,7 @@ def _warn_dropped_timing(
     log_cb: Callable[[str], None] | None = None,
 ) -> None:
     kept = _keep_timing_recovery(source, raw, "Dropped timing at or after the audio end.")
-    message = f"WARN: dropped {cues} cue(s) and {words} word(s) at the audio end; raw record: {kept}."
+    message = f"Note: dropped {cues} cue(s) and {words} word(s) at the audio end; raw record: {kept}."
     if log_cb:
         log(message, log_cb)
     else:
@@ -1882,7 +1882,7 @@ def _choose_default_track(task: TranscriptionTask, log_cb: Callable[[str], None]
             task.audio_track = media_audio.track_to_decode(task.file_path)
         except (OSError, ValueError, subprocess.SubprocessError) as error:
             logger.warning("Could not read the audio tracks: %s", type(error).__name__)
-            log("WARN: could not read the audio tracks of this file; using the first one.", log_cb)
+            log("Note: could not read the audio tracks of this file; using the first one.", log_cb)
 
 
 def _audio_input(task: TranscriptionTask) -> str:
@@ -2064,7 +2064,7 @@ def _write_periodic_checkpoint(
     except Exception as e:  # noqa: BLE001
         task.checkpoint_failures += 1
         logger.warning("Periodic checkpoint write failed: %s", e)
-        log(f"WARN: could not write partial checkpoint: {e}", log_cb)
+        log(f"Note: could not write partial checkpoint: {e}", log_cb)
         if task.checkpoint_failures == _CHECKPOINT_MAX_CONSECUTIVE_FAILURES:
             log(
                 "WARN: partial checkpoints disabled for this run after "
@@ -2246,7 +2246,7 @@ def _retry_output_destination(
     written.errors.clear()
     if getattr(task, "_telemetry_recovery", "none") == "none":
         task._telemetry_recovery = "output_relocated"
-    log(f"Could not save some formats at the original destination. Recovered exports saved in {folder}", log_cb)
+    log(f"WARN: Could not save some formats at the original destination. Recovered exports saved in {folder}", log_cb)
     return True
 
 
@@ -2257,7 +2257,7 @@ def _write_task_outputs(
     written = _publish_task_outputs(task, base, segments_data, audio_path, formats, log_cb=log_cb, **kwargs)
     if change := _source_change(task):
         task._telemetry_source_change = _source_change_kind(task.file_path, task.publication_stamp)
-        log(change, log_cb)
+        log(f"WARN: {change}", log_cb)
     return written
 
 
@@ -2420,7 +2420,7 @@ def _keep_finished_text(
             task.file_path, segments, language, None, "The output files were not written yet.", run)
     except Exception as e:  # noqa: BLE001 - the outputs can still be written
         logger.warning("Could not keep the finished text: %s", e)
-        log(f"WARN: could not keep a copy of the finished text: {e}", log_cb)
+        log(f"Note: could not keep a copy of the finished text: {e}", log_cb)
     else:
         _tell_kept_text(task)
         log(f"Recognised text kept until the files are written: {task._finished_copy}", log_cb)
@@ -3529,7 +3529,7 @@ def _run_post_pipeline(
                     log_cb,
                 )
         except Exception as e:  # noqa: BLE001
-            log(f"Auto-chapter detection failed (continuing): {e}", log_cb)
+            log(f"WARN: Auto-chapter detection failed (continuing): {e}", log_cb)
 
     task.has_speaker_labels = any(s.get("speaker") for s in segments_data)
     return speaker_count
@@ -4052,7 +4052,7 @@ def _language_audited_runner(
                         language = str(token)[2:-2]
                         if forced and language != forced and probability >= 0.9 and seek not in warned:
                             warned.add(seek)
-                            message = (f"WARN: forced language={forced}, but {segment.start + time_offset:.2f}-"
+                            message = (f"Note: forced language={forced}, but {segment.start + time_offset:.2f}-"
                                        f"{segment.end + time_offset:.2f}s strongly detects {language} ({probability:.0%}).")
                             log(message, log_cb)
                             logger.warning(message)
@@ -4588,7 +4588,7 @@ def transcribe(
                     log=log_cb,
                 )
             except Exception as e:  # noqa: BLE001
-                log(f"Demucs separation failed (using original audio): {e}", log_cb)
+                log(f"WARN: Demucs separation failed (using original audio): {e}", log_cb)
                 audio_path = _audio_input(task)
         _note_input_origin(task, _audio_input(task), audio_path, "vocals")
 
@@ -5040,7 +5040,7 @@ def _transcribe_via_alt_backend(
                 log=log_cb,
             )
         except Exception as e:  # noqa: BLE001
-            log(f"Demucs separation failed (using original audio): {e}", log_cb)
+            log(f"WARN: Demucs separation failed (using original audio): {e}", log_cb)
             audio_path = _audio_input(task)
     _note_input_origin(task, _audio_input(task), audio_path, "vocals")
 
@@ -5397,7 +5397,7 @@ def _maybe_denoise(
             log=log_cb,
         )
     except Exception as e:  # noqa: BLE001
-        log(f"Denoise pre-process failed (using original audio): {e}", log_cb)
+        log(f"WARN: Denoise pre-process failed (using original audio): {e}", log_cb)
         return audio_path, ""
     if out == audio_path:
         return audio_path, ""
@@ -5704,7 +5704,7 @@ def resume_transcription(
         # to a different, still-relevant whole-file job.
         if _clip_timestamps_arg(task) is not None:
             log(
-                "Resume: clipped time-range request cannot resume a "
+                "WARN: Resume: clipped time-range request cannot resume a "
                 "whole-file checkpoint; falling back to full clipped run.",
                 log_cb,
             )
@@ -5725,9 +5725,9 @@ def resume_transcription(
             # before a fresh route can reread valid bytes and supersede them.
             kept = _keep_checkpoint_aside(task, "the saved checkpoint file is unreadable", log_cb)
             if kept is not None:
-                log(f"Resume: unreadable checkpoint kept aside ({kept}); falling back to full re-run.", log_cb)
+                log(f"WARN: Resume: unreadable checkpoint kept aside ({kept}); falling back to full re-run.", log_cb)
             else:
-                log("Resume: no checkpoint on disk; falling back to full re-run.", log_cb)
+                log("WARN: Resume: no checkpoint on disk; falling back to full re-run.", log_cb)
             return False
 
         task.checkpoint_guard = _checkpoint.checkpoint_guard(data)
@@ -5772,7 +5772,7 @@ def resume_transcription(
             # text either (it may be the only copy of hours of work).
             kept = _keep_checkpoint_aside(task, reason, log_cb)
             log(
-                f"Resume: {reason}; the checkpoint is kept aside ({kept}) "
+                f"WARN: Resume: {reason}; the checkpoint is kept aside ({kept}) "
                 "and a fresh run starts.",
                 log_cb,
             )
@@ -5791,13 +5791,13 @@ def resume_transcription(
         # otherwise bill the whole file a second time).
         if backend and backend != "faster_whisper" and data.get("transcription_completed") is not True:
             log(
-                f"Resume: backend={backend!r} does not support resume; "
+                f"WARN: Resume: backend={backend!r} does not support resume; "
                 "falling back to full re-run.",
                 log_cb,
             )
             return False
         if reason:
-            log(f"Resume: checkpoint invalid ({reason}); deleting partial.", log_cb)
+            log(f"WARN: Resume: checkpoint invalid ({reason}); deleting partial.", log_cb)
             _clear_finished_checkpoint(task, resumed=True)
             return False
         saved_delay = _positive_duration(data.get("audio_delay")) or 0.0
@@ -5811,7 +5811,7 @@ def resume_transcription(
                 and _speech_collect.has_gaps(task.file_path)):
             # An earlier version left the gaps out of its times.
             _keep_checkpoint_aside(task, "the saved times leave out gaps in the audio", log_cb)
-            log("Resume: the saved times leave out gaps in the audio; the saved text is kept aside "
+            log("WARN: Resume: the saved times leave out gaps in the audio; the saved text is kept aside "
                 "and a fresh run starts.", log_cb)
             return False
         if task._audio_delay and not saved_delay:
@@ -5932,7 +5932,7 @@ def resume_transcription(
                 task, "last_end_time is malformed and cannot be recovered", log_cb
             )
             log(
-                "Resume: checkpoint last_end_time is malformed and cannot be "
+                "WARN: Resume: checkpoint last_end_time is malformed and cannot be "
                 "recovered from the saved segments; the checkpoint is kept "
                 f"aside ({kept}) and a fresh run starts.",
                 log_cb,
@@ -5991,7 +5991,7 @@ def resume_transcription(
             )
         except RuntimeError as e:
             log(
-                f"Resume: could not slice source audio ({e}); "
+                f"WARN: Resume: could not slice source audio ({e}); "
                 "falling back to full re-run.",
                 log_cb,
             )
@@ -6021,7 +6021,7 @@ def resume_transcription(
                     log=log_cb,
                 )
             except Exception as e:  # noqa: BLE001
-                log(f"Demucs separation failed (using original audio): {e}", log_cb)
+                log(f"WARN: Demucs separation failed (using original audio): {e}", log_cb)
                 demucs_tail_path = slice_path
         task._telemetry_input_origin = "slice" if demucs_tail_path == slice_path else "vocals"
 

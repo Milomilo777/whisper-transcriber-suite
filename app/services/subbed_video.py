@@ -19,7 +19,7 @@ import time
 from typing import Any
 
 from app import desktop_alert
-from app.domain.log_line import for_details, for_person
+from app.domain.log_line import about_file, for_details, for_person
 from app.domain.task_outputs import task_output_with_ext
 from app.i18n import _
 from core import burn_subs
@@ -85,7 +85,8 @@ def refuse_without_video(app: Any, dl: Any, media: str) -> str:
     if not has_no_video(media):
         return ""
     dl.status = "error"
-    app.log(for_person(f"Subtitled video not made: {NO_VIDEO_ERROR} The downloaded file is kept.", problem=True))
+    app.log(for_person(_("Subtitled video not made: {name}", name=os.path.basename(media)), problem=True,
+                       detail=f"Subtitled video not made: {NO_VIDEO_ERROR} The downloaded file is kept."))
     return NO_VIDEO_ERROR
 
 
@@ -250,10 +251,13 @@ def end_chain(
                            detail=f"✓ Subtitled video: {burned}"))
         desktop_alert.burn_done(app, burned)
     elif status == "cancelled":
-        app.log(for_person(f"Subtitled video cancelled: {os.path.basename(media or '')} and its transcript are kept."))
+        name = os.path.basename(media or "")
+        app.log(for_person(about_file(name, _("Cancelled.")),
+                           detail=f"Subtitled video cancelled: {name} and its transcript are kept."))
     else:
-        app.log(for_person(f"Subtitled video not made: {error} The downloaded file and any transcript are kept.",
-                           problem=True))
+        name = os.path.basename(media or "") or str(getattr(dl, "title", "") or "")
+        app.log(for_person(_("Subtitled video not made: {name}", name=name), problem=True,
+                           detail=f"Subtitled video not made: {error} The downloaded file and any transcript are kept."))
         desktop_alert.chain_failed(app, dl, error)
     if getattr(app, "__dict__", {}).get("_star_longest"):
         app._star_queue_end(successful=dl.status == "finished")

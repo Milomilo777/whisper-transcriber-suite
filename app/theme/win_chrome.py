@@ -9,8 +9,8 @@ them for the app theme with ``DwmSetWindowAttribute``, through ``ctypes`` only:
 * Windows 11 (build 22000+) only: ``DWMWA_CAPTION_COLOR`` (35), ``DWMWA_BORDER_COLOR`` (34) and
   ``DWMWA_TEXT_COLOR`` (36) take the theme's panel and text colours. On Windows 10 these three
   calls are not made;
-* Windows 10 only: ``SetWindowPos(SWP_FRAMECHANGED)`` so the title bar repaints at once instead of
-  at the next click.
+* Windows 10 only: ``SetWindowPos(SWP_FRAMECHANGED)`` and a ``WM_NCACTIVATE`` pair, so the title bar
+  repaints at once instead of at the next click (a dialog kept its white bar until it lost focus).
 
 Every native call is wrapped: a failure (an older Windows, a window that is gone) is logged once
 and ignored. Off Windows nothing here does anything. Native message boxes and file dialogs are
@@ -55,6 +55,7 @@ DWMWA_USE_IMMERSIVE_DARK_MODE = 20
 WINDOWS_11_BUILD = 22000
 
 # SetWindowPos flags for a frame-only redraw: no move, no size, no z-order, no activation.
+_WM_NCACTIVATE = 0x0086
 _SWP_REDRAW_FLAGS = 0x0001 | 0x0002 | 0x0004 | 0x0010 | 0x0020  # NOSIZE NOMOVE NOZORDER NOACTIVATE FRAMECHANGED
 
 # Frame colours = sv_ttk's panel and text colours of each theme: (caption/border, text).
@@ -187,6 +188,12 @@ class _Native:
         self._pos.argtypes = [wintypes.HWND, wintypes.HWND, ctypes.c_int, ctypes.c_int,
                               ctypes.c_int, ctypes.c_int, wintypes.UINT]
         self._pos.restype = wintypes.BOOL
+        self._send = user32.SendMessageW
+        self._send.argtypes = [wintypes.HWND, wintypes.UINT, wintypes.WPARAM, wintypes.LPARAM]
+        self._send.restype = ctypes.c_ssize_t
+        self._foreground = user32.GetForegroundWindow
+        self._foreground.argtypes = []
+        self._foreground.restype = wintypes.HWND
 
     def parent(self, hwnd: int) -> int:
         return int(self._parent(hwnd) or 0)
@@ -203,7 +210,14 @@ class _Native:
         return hresult, data.value
 
     def redraw_frame(self, hwnd: int) -> bool:
-        return bool(self._pos(hwnd, None, 0, 0, 0, 0, _SWP_REDRAW_FLAGS))
+        done = bool(self._pos(hwnd, None, 0, 0, 0, 0, _SWP_REDRAW_FLAGS))
+        # The frame change alone leaves the caption of a window that is already shown in its old
+        # colour (seen on 19045). Drawing it once as the other state and then as the real one
+        # repaints it; only the look changes, the focus does not move.
+        active = int(self._foreground() or 0) == hwnd
+        self._send(hwnd, _WM_NCACTIVATE, int(not active), 0)
+        self._send(hwnd, _WM_NCACTIVATE, int(active), 0)
+        return done
 
 
 def _native() -> Any:

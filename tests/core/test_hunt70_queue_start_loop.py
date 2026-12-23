@@ -82,3 +82,31 @@ def test_a_second_worker_that_crashes_while_loading_is_not_respawned_at_once():
 
     assert task.status == "waiting"  # the working one takes it next
     assert app.next_worker_id == 3
+
+
+@pytest.mark.parametrize("how", ["startup_error", "crash while loading"])
+def test_two_parallel_workers_that_die_together_leave_the_second_try(how):
+    app, service, task, timers, _asked = _queue()
+    other = TranscriptionTask(__file__ + ".other")
+    app.queue.append(other)
+    app.parallel_workers = 2
+    service.worker_limit = lambda: 2
+
+    def round_() -> None:
+        service.dispatch_waiting()
+        started = list(app.workers)
+        for number, worker in enumerate(started):
+            worker["process"].pid = 900 + number
+            event = ({"event": "startup_error", "message": "out of memory"} if how == "startup_error"
+                     else {"event": "worker_exit", "return_code": 1, "_pid": 900 + number})
+            app.worker_events.put({**event, "_token": worker["token"], "_worker_id": worker["id"]})
+        assert len(started) == 2
+        service.poll()
+        due, timers[:] = list(timers), []
+        for timer in due:
+            timer()
+
+    round_()
+    assert (task.status, other.status) == ("waiting", "waiting")
+    round_()
+    assert (task.status, other.status) == ("error", "error")

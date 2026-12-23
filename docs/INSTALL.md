@@ -266,7 +266,7 @@ where the speakers switch languages. Watched folders use one language.
 #### How do I check for repeated lines or words during silence?
 
 Keep **JSON** selected, then open **Last result → Open transcript**. Turn off
-**Reading view** if active, clear the search box and press `F8` to visit
+**Reading view** at the bottom left, clear the search box and press `F8` to visit
 flagged lines throughout the recording.
 Listen before removing a repetition, since the speaker may have said it twice.
 

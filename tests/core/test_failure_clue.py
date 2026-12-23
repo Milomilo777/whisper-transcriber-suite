@@ -368,7 +368,7 @@ def test_parent_watchdog_and_exit_paths_record_clues(monkeypatch):
     monkeypatch.setattr(clue, "peak_memory_mb", lambda pid=None: 512)
     app = _app()
     svc = _svc(app)
-    task = SimpleNamespace(status="running", recovery_note="", error_reason="")
+    task = SimpleNamespace(file_path="talk.wav", status="running", recovery_note="", error_reason="")
     w = {"id": 1, "token": "tok1", "ready": True, "task": task,
          "process": _Alive(), "device": "cuda", "last_event_at": 0}
     app.workers = [w]

@@ -80,6 +80,37 @@ def test_several_running_jobs_pick_none() -> None:
     assert fake.tree.selected == ()
 
 
+def _cancel_first(*statuses: str):
+    fake = _fake(*statuses)
+    fake._selected_tasks = lambda: [fake.row_map[i] for i in fake.tree.selected]
+    fake.tree.selected = ("I0",)
+    fake._just_cancelled = (fake.queue[0], [t for t in fake.queue if t.status in ("waiting", "running")])
+    fake.queue[0].status = "cancelled"
+    return fake
+
+
+def test_a_row_just_cancelled_stays_selected_when_the_waiting_job_starts() -> None:
+    """The next job took the selection: a second click on Cancel would have ended the wrong file."""
+    fake = _cancel_first("running", "waiting")
+    fake.queue[1].status = "running"
+    fake._auto_select_running_row()
+    assert fake.tree.selected == ("I0",)
+
+
+def test_a_job_started_after_the_cancel_is_selected_as_before() -> None:
+    fake = _cancel_first("running")
+    fake.queue.append(types.SimpleNamespace(status="running"))
+    fake.row_map["I1"] = fake.queue[1]
+    fake._auto_select_running_row()
+    assert fake.tree.selected == ("I1",)
+
+
+def test_cancel_remembers_the_row_and_the_jobs_that_waited() -> None:
+    import inspect
+
+    assert "self._just_cancelled = (t, " in inspect.getsource(App.cancel)
+
+
 def test_refresh_calls_it() -> None:
     import inspect
 

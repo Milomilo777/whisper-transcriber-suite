@@ -1237,7 +1237,7 @@ class CloudSttBackend(Backend):
             )
             if log_cb:
                 log_cb(
-                    f"Note: could not delete the audio uploaded to Google "
+                    f"WARN: could not delete the audio uploaded to Google "
                     f"({file_name}): {e}. It will be removed automatically "
                     "within ~48 hours."
                 )

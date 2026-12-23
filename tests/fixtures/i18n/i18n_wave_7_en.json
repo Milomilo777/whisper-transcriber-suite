@@ -241,14 +241,14 @@
    "No speech was found in talk one.mp4",
    "Check that the recording has sound. If the speech is quiet or in another language, choose that language and transcribe it again.",
    "Open folder",
-   "Saved 2 output files in <tmp>"
+   "Saved 1 output file in <tmp>"
   ],
   "last_result_two_files": [
    "✓ talk one.mp4",
    "Open transcript",
    "Open folder",
    "Save shareable page",
-   "▸ Saved 2 output files in <tmp>",
+   "▸ Saved 1 output file in <tmp>",
    "• talk one.srt  (3 B)",
    "Open"
   ],
@@ -340,7 +340,7 @@
   ],
   "tray_notice": [
    "Whisper Transcriber Suite — transcription done",
-   "Wrote 2 output files for talk one.mp4",
+   "Wrote 1 output file for talk one.mp4",
    "Whisper Transcriber Suite — transcription done",
    "No speech was found in talk one.mp4",
    "Whisper Transcriber Suite — transcription done",

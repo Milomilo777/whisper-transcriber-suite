@@ -488,3 +488,17 @@ def test_the_real_dwm_accepts_and_keeps_the_dark_flag(root, monkeypatch) -> None
     assert (hresult, value) == (0, 1)
     wc.apply(root, "light")
     assert native.get_attribute(hwnd, 20) == (0, 0)
+
+
+@pytest.mark.skipif(sys.platform != "win32", reason="Win32 calls")
+@pytest.mark.parametrize("active", [True, False])
+def test_the_redraw_draws_the_other_state_and_then_the_real_one(active) -> None:
+    # A dialog kept a white title bar in the dark theme until it lost focus: the frame change alone
+    # does not repaint the caption of a window that is already shown.
+    native = wc._Native()
+    sent: list[tuple[int, int, int]] = []
+    native._pos = lambda *args: 1
+    native._foreground = lambda: 42 if active else 7
+    native._send = lambda hwnd, message, wparam, lparam: sent.append((hwnd, message, wparam))
+    assert native.redraw_frame(42)
+    assert sent == [(42, 0x86, int(not active)), (42, 0x86, int(active))]

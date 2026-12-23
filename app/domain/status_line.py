@@ -11,7 +11,7 @@ from __future__ import annotations
 import os
 import re
 
-from app.domain.log_line import reads_like_error
+from app.domain.log_line import ENGINE_PREFIX
 from app.i18n import _, display, display_part, one_row, plain, rtl_marks
 
 #: Longest status line; the bar shares its row with the device label.
@@ -24,7 +24,11 @@ def _room() -> int:
     return _MAX_CHARS_RTL if rtl_marks() else MAX_CHARS
 
 
-_FILE_PREFIX = re.compile(r"^\[file=(?P<name>[^\]]*)\]\s*")
+_FILE_PREFIX = re.compile(ENGINE_PREFIX)
+#: How the engine marks a line a person needs (``core``: ``log("WARN: ...")``); "Note:" is for the
+#: log only. The engine says which it is: its other lines hold the words of the recording and the
+#: names of the user's files, and those must not be searched for "error" or "failed".
+_WARNING = re.compile(r"^WARN:\s*")
 _SEGMENT = re.compile(r"^\[\s*(?P<pct>\d{1,3})%\]\s+[\d:.]+\s+-->\s+[\d:.]+\s+\|\s*(?P<text>.*)$")
 _PROCESSING = re.compile(r"^Processing(?: \([^)]*\))?:\s*(?P<path>.+)$")
 _DONE = re.compile(r"^Done in (?P<elapsed>[\d.]+)s$")
@@ -50,13 +54,16 @@ def _clip(text: str) -> str:
     return one_row(display_part(cut, text))
 
 
-def tells_a_problem(message: str) -> bool:
-    """Whether an engine message says that something failed. The words of the transcript and the
-    names of the user's files are not the engine's, and a diagnostic is no news."""
-    text = _FILE_PREFIX.sub("", (message or "").strip())
-    if _SEGMENT.match(text) or _PROCESSING.match(text) or any(p.search(text) for p in _LOG_ONLY):
-        return False
-    return reads_like_error(text)
+def problem_line(message: str) -> str | None:
+    """What an engine message marked as a warning says to the person, in full; None for any other."""
+    message = " ".join((message or "").split())
+    prefix = _FILE_PREFIX.match(message)
+    text = message[prefix.end():] if prefix else message
+    marked = _WARNING.match(text)
+    if marked is None or marked.end() == len(text):
+        return None
+    text = text[marked.end()].upper() + text[marked.end() + 1:]
+    return display(prefix.group("name") + ": " + text) if prefix else text
 
 
 def status_line(message: str) -> str | None:
@@ -64,6 +71,9 @@ def status_line(message: str) -> str | None:
     message = (message or "").strip()
     if not message:
         return None
+    problem = problem_line(message)
+    if problem is not None:
+        return _clip(problem)
     name = ""
     match = _FILE_PREFIX.match(message)
     if match:

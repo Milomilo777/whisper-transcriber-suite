@@ -334,6 +334,26 @@ def keep_unused_resume(task: Any) -> None:
         task.resume_legacy_digest = getattr(task, "resume_offer_token", "")
 
 
+def bring_back_replaced(app: Any, task: Any, *, beside: bool = False) -> bool:
+    """Put the row that ``task`` replaced back in its place (``beside=True``: above it) when
+    ``task`` ends before any worker took it: only that row can resume its saved progress."""
+    old, task.replaced_task = getattr(task, "replaced_task", None), None
+    if old is None or task not in app.queue or old in app.queue:
+        return False
+    place = app.queue.index(task)
+    app.queue[place:place if beside else place + 1] = [old]
+    return True
+
+
+def _end_unstarted(app: Any, task: Any) -> None:
+    """What a job that failed while it waited leaves behind: its own Resume, or the row it replaced."""
+    keep_unused_resume(task)
+    if not getattr(task, "resume", False):
+        bring_back_replaced(app, task, beside=True)
+    if getattr(task, "source_download", None) is not None:
+        app._release_waiting_download(task)
+
+
 def _name_kept_text(task: Any) -> None:
     """Say where the finished text of a failed job is, when no checkpoint offers it."""
     path = getattr(task, "kept_text", "")
@@ -801,7 +821,8 @@ class TranscriptionService:
         # one is alive: set when a second worker failed to start, so a waiting
         # queue does not respawn a failing worker in a tight loop.
         self._spawn_hold_until: float = 0.0
-        self._failed_starts = 0  # in a row, with no healthy worker beside them
+        self._failed_starts = 0  # rounds in a row, with no healthy worker beside them
+        self._round_tokens: set[object] = set()  # workers still loading at the last counted failure
         # Show at most one pre-load advisory per batch, even with multiple workers.
         self._low_memory_warned_batch: bool = False
 
@@ -2345,10 +2366,13 @@ class TranscriptionService:
                     logger.exception("Could not stop failed worker %s", failed.get("id", "?"))
         return True
 
-    def _note_failed_start(self) -> bool:
+    def _note_failed_start(self, failed: dict[str, Any]) -> bool:
         """A worker ended before it was ready. The second time in a row with none working,
         the waiting jobs end: dispatch would otherwise start workers for as long as one
-        waits, with the same box or question each time. True when jobs were ended."""
+        waits, with the same box or question each time. True when jobs were ended.
+
+        Parallel workers that die together are one time: those that were loading beside the last
+        counted failure do not count, or two of them would end every job without a second try."""
         app = self.app
         import time as _time
         if any(w.get("ready") for w in self.active_workers()):
@@ -2357,6 +2381,9 @@ class TranscriptionService:
             return False
         if getattr(app, "model_setup_running", False) or getattr(app, "_model_setup_scheduled", False):
             return False  # the setup may still supply the model
+        if failed.get("token") in self._round_tokens:
+            return False
+        self._round_tokens = {w.get("token") for w in app.workers if w is not failed}
         self._failed_starts += 1
         if self._failed_starts < 2:
             return False
@@ -2368,9 +2395,7 @@ class TranscriptionService:
                 "The transcription engine or model could not start; "
                 "try the file again."
             )
-            keep_unused_resume(task)
-            if getattr(task, "source_download", None) is not None:
-                app._release_waiting_download(task)
+            _end_unstarted(app, task)
             app.log(_failed_line(task, f"{task.file_path}: {task.error_reason}"))
         if waiting:
             app.refresh()
@@ -2603,7 +2628,7 @@ class TranscriptionService:
                     if engine != "faster_whisper":
                         if not kept_healthy:
                             self._stop_workers_after_startup_error(worker)
-                            self._note_failed_start()
+                            self._note_failed_start(worker)
                         detail = str(
                             event.get("message") or "engine failed to start"
                         )
@@ -2633,7 +2658,7 @@ class TranscriptionService:
                         # row open, queue blocked by the active-but-dead
                         # worker). Only the second download modal is gated.
                         self._stop_workers_after_startup_error(worker)
-                        gave_up = self._note_failed_start()
+                        gave_up = self._note_failed_start(worker)
                         pending = [d for d in getattr(app, "download_queue", ())
                                    if getattr(d, "model_continuation", None)]
                         # A newly arrived request may still need setup, even
@@ -2742,8 +2767,10 @@ class TranscriptionService:
                                     and (partial or event.get("cancelled") is True or old_stop_ack)
                                     and not _user_cancelled(worker["task"])
                                     and (partial or not self._written_outputs_cover_formats(worker["task"]))):
-                                worker["task"].status = "error"
-                                self._adopt_owned_checkpoint(worker["task"])
+                                hung = worker["task"]
+                                hung.status = "error"
+                                self._adopt_owned_checkpoint(hung)
+                                app.log(_failed_line(hung, f"{hung.file_path}: {HUNG_WORKER_NOTE}"))
                                 self.finish_task(worker, keep_status=True)
                                 continue
                             if (partial or event.get("cancelled") is True or old_stop_ack) and not _user_cancelled(worker["task"]):
@@ -2846,7 +2873,8 @@ class TranscriptionService:
                                 app.log(_failed_line(failed, message))
                                 self.finish_task(worker, keep_status=True)
                     else:
-                        app.log(for_person(event.get("message", "Worker error"), problem=True))
+                        app.log(for_person(_("Something went wrong."), detail=event.get("message", "Worker error"),
+                                           problem=True))
                     if dispatch_failed and worker in app.workers and worker["task"] is None:
                         self.retire_worker(worker)
                 elif event_type == "control_send_failed":
@@ -2859,7 +2887,7 @@ class TranscriptionService:
                         del states[event["ticket"]]
                         task.paused = states[max(states)]
                         task.status = "paused" if task.paused else "running"
-                        app.log(for_person(event["message"], problem=True))
+                        app.log(for_person(_("Something went wrong."), detail=event["message"], problem=True))
                         app.refresh()
                 elif event_type == "control_sent":
                     # The latest successful write is the new rollback point.
@@ -2969,7 +2997,7 @@ class TranscriptionService:
                     self._release_pending_load(worker, success=False)
                     if (own_exit and worker["task"] is None and not worker.get("loaded")
                             and worker.get("shutdown_process") is not process):
-                        self._note_failed_start()  # it died while loading, with no report
+                        self._note_failed_start(worker)  # it died while loading, with no report
                     if own_exit and worker["task"] is None and worker in app.workers:
                         if worker.get("restart_after_exit") is process and not getattr(app, "_closing", False):
                             self._schedule_worker_restart(worker)
@@ -3177,6 +3205,7 @@ class TranscriptionService:
                 return
             w["task"].status = "error"
             self._adopt_owned_checkpoint(w["task"])
+            app.log(_failed_line(w["task"], f"{w['task'].file_path}: {HUNG_WORKER_NOTE}"))
             self.finish_task(w, keep_status=True)
         # finish_task() retires (and un-registers) a temporary
         # worker when no waiting task is left. restart_worker()
@@ -3253,9 +3282,7 @@ class TranscriptionService:
                 t.status = "error"
                 t.end_time = _time.time()
                 t.error_reason = "The engine or model changed while waiting. Check the selection and retry."
-                keep_unused_resume(t)
-                if getattr(t, "source_download", None) is not None:
-                    app._release_waiting_download(t)
+                _end_unstarted(app, t)
                 app.log(_failed_line(t, f"{t.file_path}: {t.error_reason}"))
                 app.refresh()
                 continue
@@ -3263,9 +3290,7 @@ class TranscriptionService:
                 t.status = "error"
                 t.end_time = _time.time()
                 t.error_reason = failure_reason(t.file_path, "The selected file changed. Choose it again.")
-                keep_unused_resume(t)
-                if getattr(t, "source_download", None) is not None:
-                    app._release_waiting_download(t)
+                _end_unstarted(app, t)
                 app.log(_failed_line(t, f"{t.file_path}: {t.error_reason}"))
                 app.refresh()
                 continue
@@ -3307,6 +3332,7 @@ class TranscriptionService:
                     t.waiting_history_id = 0
                     t.resume_interrupted_ids = ()
                     t.pending_failed_resume_id = 0
+                    t.replaced_task = None
                     # A retry gets a FRESH history_id but task_correlation_id
                     # caches task_id on first use — without this reset the
                     # second attempt would keep "h<old_id>", so a control
@@ -3830,9 +3856,10 @@ class TranscriptionService:
                     # user should know, even though this alone doesn't
                     # withhold the success card below.
                     app.log(for_person(
-                        f"History record for '{task.file_path}' was not "
-                        "saved (no matching row); the transcript files "
-                        "themselves are still on disk.", problem=True))
+                        about_file(task.file_path, _("The transcript is saved, but not listed in History."))
+                        if newly_finished else _("Something went wrong."), problem=True,
+                        detail=f"History record for '{task.file_path}' was not saved (no matching row); "
+                               "the transcript files themselves are still on disk."))
             except Exception as e:  # noqa: BLE001
                 logger.error(
                     "History record update failed for %r: %s (the history row "
@@ -3888,7 +3915,9 @@ class TranscriptionService:
             self._post_usage_stats(task, word_count, audio_duration, worker)
         elif terminal_status in ("error", "cancelled"):
             if getattr(task, "recovery_note", "") == APP_STOP_NOTE:
-                app.log(for_person(f"{APP_STOP_NOTE} {os.path.basename(task.file_path)}", problem=True))
+                app.log(for_person(
+                    about_file(task.file_path, _("The transcription stopped before it finished; try the file again.")),
+                    detail=f"{APP_STOP_NOTE} {os.path.basename(task.file_path)}", problem=True))
             run_key = getattr(task, "start_time", None)
             if getattr(task, "_failure_stats_posted_for", object()) != run_key:
                 try:

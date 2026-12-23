@@ -1065,6 +1065,10 @@
    "Cancel"
   ],
   [
+   ".!frame.!frame6.!frame.!button3",
+   "Resume"
+  ],
+  [
    ".!frame.!labelframe",
    "Last result"
   ],
@@ -2211,6 +2215,10 @@
    "Cancel"
   ],
   [
+   ".!frame2.!frame6.!frame.!button3",
+   "Resume"
+  ],
+  [
    ".!frame2.!labelframe",
    "Last result"
   ],
@@ -3351,6 +3359,10 @@
   [
    ".!frame3.!frame6.!frame.!button2",
    "Cancel"
+  ],
+  [
+   ".!frame3.!frame6.!frame.!button3",
+   "Resume"
   ],
   [
    ".!frame3.!labelframe",

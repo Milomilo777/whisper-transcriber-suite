@@ -10,6 +10,8 @@ the call site says which it is:
   until the person closes it.
 * ``app.log(for_details(text))``: for the details only, although it reads like an error, because a
   dialog or a line beside the button already said it.
+* an engine message (``App.model_status``): told when the engine marked it with "WARN:"
+  (``app.domain.status_line.problem_line``).
 * a plain ``str``: for the details only, unless it reads like an error. Then it is shown as a
   problem as it is, so a call site nobody classified cannot hide a failure.
 
@@ -32,9 +34,12 @@ Kind = Literal["info", "problem", "detail"]
 _ERROR_PATTERN = re.compile(r"could not|\bfailed\b|\berror\b", re.IGNORECASE)
 
 
+#: What the engine writes before each line of a job (``core.transcriber._with_task_prefix``). The
+#: name may hold brackets of its own: "talk [dQw4w9WgXcQ].mp4".
+ENGINE_PREFIX = r"^\[(?:task=\d+ )?file=(?P<name>(?:[^\[\]]|\[[^\[\]]*\])*|[^\]]*)\]\s*"
 # "2026-12-22 23:16:42,063 WARNING core.transcriber ...": a line of Python's logging, relayed
 # from the worker process.
-_LOGGER_LINE = re.compile(r"^(?:\[file=[^\]]*\]\s*)?\d{4}-\d\d-\d\d \d\d:\d\d:\d\d,\d{3} [A-Z]+ ")
+_LOGGER_LINE = re.compile("(?:" + ENGINE_PREFIX + r")?\d{4}-\d\d-\d\d \d\d:\d\d:\d\d,\d{3} [A-Z]+ ")
 
 
 class LogLine(str):
@@ -93,5 +98,5 @@ def to_person(message: str) -> tuple[str, Kind] | None:
     return (message, "problem") if reads_like_error(message) else None
 
 
-__all__ = ["Kind", "LogLine", "about_file", "for_details", "for_person", "is_logger_line", "reads_like_error",
+__all__ = ["ENGINE_PREFIX", "Kind", "LogLine", "about_file", "for_details", "for_person", "is_logger_line", "reads_like_error",
            "settings_not_saved", "to_person"]
