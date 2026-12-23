@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import logging
 import re
+import sys
 import time
 import tkinter as tk
 from tkinter import font as tkfont
@@ -543,9 +544,13 @@ def _theme_font(root: tk.Tk, name: str) -> tuple[str, str]:
     return str(font.cget("family")), str(font.cget("weight"))
 
 
-def test_every_theme_font_is_segoe_ui_after_every_theme_switch(windows: set[str], root: tk.Tk) -> None:
+def test_every_theme_font_is_segoe_ui_after_every_theme_switch(
+    windows: set[str], root: tk.Tk, monkeypatch: pytest.MonkeyPatch,
+) -> None:
     sv_ttk = pytest.importorskip("sv_ttk")
     windows.add("Segoe UI Semibold")
+    if sys.platform == "darwin":  # the face is only pretended there, so its substitute is rightly made bold
+        monkeypatch.setattr(script_fonts.fonts, "embolden_substitutes", lambda _root: False)
     for theme in ("light", "dark", "light"):
         sv_ttk.set_theme(theme, root)
         script_fonts.apply_theme_fonts(root)

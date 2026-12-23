@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import sys
 import time
 import tkinter as tk
 from types import SimpleNamespace
@@ -25,7 +26,8 @@ def viewer(tmp_path, monkeypatch):
         root = tk.Tk()
     except tk.TclError as e:  # pragma: no cover - no display
         pytest.skip(f"no Tk display: {e}")
-    root.withdraw()
+    if sys.platform != "darwin":  # Tk there never ends an update() of a window that is hidden with its owner
+        root.withdraw()
     monkeypatch.setattr(tv, "_try_load_vlc", lambda: (None, "no player in this test"))
     root.app_config = {}  # type: ignore[attr-defined]
     root.opened = []  # type: ignore[attr-defined]

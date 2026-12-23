@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import json
 import socket
+import sys
 import threading
 import time
 from pathlib import Path
@@ -1082,7 +1083,8 @@ def test_persian_best_below_8_gb_keeps_whisper_and_the_sample(tk_root, tmp_path)
     (_CPU, 4, 7.2, "", "Large v3 Turbo"),
     (_CPU, 8, 16.0, "", "Large v3 Turbo"),
     (_CPU, 8, 16.0, "Turkish", "Large v3"),
-    (_GPU, 4, 7.2, "", "Large v3"),
+    pytest.param(_GPU, 4, 7.2, "", "Large v3", marks=pytest.mark.skipif(
+        sys.platform == "darwin", reason="no NVIDIA GPU is used on macOS")),
 ])
 def test_best_quality_suits_this_computer(tk_root, tmp_path, monkeypatch, status, cores, ram, language, name):
     monkeypatch.setattr(hw, "_saved_device_choice", lambda: None)
