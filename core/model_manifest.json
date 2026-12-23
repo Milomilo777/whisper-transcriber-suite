@@ -687,32 +687,6 @@
     },
     "hosts": []
   },
-  "itsskofficial/livewhisper-hi-vaani": {
-    "commit": "29659c4e25d29ac27dd70ce15f05045aba23ba14",
-    "files": {
-      "config.json": {
-        "sha256": "f277d9390e65adc1630b349151eca38aaf7420c41c814271928854edcfd6ffbe",
-        "size": 2634
-      },
-      "model.bin": {
-        "sha256": "34c0d6c1c80fabd91af9d8c91c5089c2f3f314bda9ee3169b3e844c7ad2d011b",
-        "size": 3087284237
-      },
-      "preprocessor_config.json": {
-        "sha256": "7115dbee2f5e34ad0507854a7a77f9116e6e2620c0efd226914bb63cc2055b50",
-        "size": 372
-      },
-      "tokenizer.json": {
-        "sha256": "5c1bf30c9e716e1477bedef846b01be0013daecb89e9e3ef7ab89b23c178df1b",
-        "size": 3930645
-      },
-      "vocabulary.json": {
-        "sha256": "697ee5a65726e46b4d294d1a243d98e1878f5d81caba17891b1c5ebab7a912a9",
-        "size": 1119981
-      }
-    },
-    "hosts": []
-  },
   "itsskofficial/livewhisper-kn-medium": {
     "commit": "029beb6ca293362506b491afc2c85cd860b6fed3",
     "files": {
@@ -760,32 +734,6 @@
       },
       "vocabulary.json": {
         "sha256": "aa4e6188766a36f6a7f3e44db3f74823c6fee0bf33a9559247e18fedb3bc8d55",
-        "size": 1119969
-      }
-    },
-    "hosts": []
-  },
-  "itsskofficial/livewhisper-ta-medium": {
-    "commit": "97467835675438d48089c322fdcca131abb5df77",
-    "files": {
-      "config.json": {
-        "sha256": "7b2c8d25016ff196d8f9969078eaf4bf3fe2be63d14f5d26c6d269442110d231",
-        "size": 8113
-      },
-      "model.bin": {
-        "sha256": "99e2ae28d57d3b3347bf7e3ffcf81e2fb00d24fc7e5001e3742505a224255f87",
-        "size": 1527906453
-      },
-      "preprocessor_config.json": {
-        "sha256": "e4449dfed25a2b4c054b6103753daebad3cfab42c1ac0421b3e5c621a4de22e1",
-        "size": 371
-      },
-      "tokenizer.json": {
-        "sha256": "ff789e15fa4d77dc0664d18f28c4f7a1d65a56a7d31142ad48230279385c0112",
-        "size": 3653235
-      },
-      "vocabulary.json": {
-        "sha256": "ec4bc27240fb6d7bb8b3d084a1257d98c0b04c16f76142ca0263459ce04436a2",
         "size": 1119969
       }
     },

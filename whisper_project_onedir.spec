@@ -395,6 +395,7 @@ a = Analysis(
         'core.tls_trust',
         'core.task',
         'core.media_audio',
+        'core.native_path',
         'core.transcriber',
         'core.updates',
         'core.yt_dlp_update',

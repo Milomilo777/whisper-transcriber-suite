@@ -13,7 +13,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - On Windows, Live can record your microphone and computer sound together. It keeps both recordings and labels the transcript and subtitle exports by source.
 - The website now lets you play a recording alongside its transcript and download the unedited exports.
 - Live has a **Caption window** that shows the newest lines in large text above other programs. Closing it does not stop listening.
-- Better speech models are offered for Russian, Hindi, Turkish, Korean, Finnish, Norwegian, Danish, Slovak and other languages, also after a file whose language was detected. **Back to Whisper** returns with one click, and the list can grow without an app update.
+- Better speech models are offered for Russian, Turkish, Korean, Finnish, Norwegian, Danish, Slovak and other languages, also after a file whose language was detected. **Back to Whisper** returns with one click, and the list can grow without an app update.
 - The offline AI tools (summary, action items, questions, translation) install with one button and no longer need Python. Long transcripts are summarised in parts instead of being cut.
 - **Find & Replace** can remember a correction and apply it to every later transcript.
 - The transcript viewer plays from the selected line at 0.5x to 2x, marks lines with **M**, saves selected lines as an MP3 or MP4 clip, and exports Word and PDF.

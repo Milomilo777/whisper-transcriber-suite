@@ -14,16 +14,17 @@ undoes the choice. A row needs all of these:
 The figures come from different test sets, so rows cannot be compared with each other. Most are for read
 sentences. Long recordings, noise and subtitle times are seldom covered, and a conversion can behave
 differently from the original its publisher measured. We checked the repositories, licences, pinned files
-and published figures. We did not run these models on speech.
+and published figures. A short run on about 70 seconds of FLEURS sentences per language was only a check
+against losing text. It led us to leave out two models that were no better than Whisper Large v3 there:
+[Hindi](https://huggingface.co/itsskofficial/livewhisper-hi-vaani) and
+[Tamil](https://huggingface.co/itsskofficial/livewhisper-ta-medium).
 
 | Language | Files the app downloads | Size | Licence | Published figure |
 |---|---|---|---|---|
 | Russian | [Podlodka Whisper Turbo Russian](https://huggingface.co/bond005/whisper-podlodka-turbo-ct2) | 1.62 GB | Apache-2.0 | 5.2% word errors on Common Voice Russian against 6.6% for Whisper Large v3 Turbo (far microphone: 11.6% against 20.1%), measured by the model's author ([source](https://huggingface.co/bond005/whisper-podlodka-turbo)) |
-| Hindi | [Vaani Whisper Large v3 Hindi](https://huggingface.co/itsskofficial/livewhisper-hi-vaani) | 3.09 GB | Apache-2.0 | 10.3% word errors on FLEURS Hindi against 26.5% for Whisper Large v3, measured by the person who converted the files ([source](https://huggingface.co/itsskofficial/livewhisper-hi-vaani)) |
 | Turkish | [Whisper Large v3 Turkish (turkmedstt)](https://huggingface.co/altintasutku/whisper-large-v3-turkish-ct2-int8) | 1.55 GB | Apache-2.0 | 7.9% word errors against 12.1% for Whisper Large v3, measured by the model's authors on their own Turkish test set ([source](https://huggingface.co/turkmedstt/whisper-large-v3-turkish-general)) |
 | Korean | [BuzzASR Korean](https://huggingface.co/SiliconDioxide/faster-whisper-buzzasr-korean) | 3.09 GB | MIT | 4.2% character errors on Common Voice Korean against 6.0% for Whisper Large v3 (FLEURS: 5.2% against 5.3%), measured by the model's authors ([source](https://huggingface.co/BuzzASR/korean)) |
 | Bengali | [Tugstugi Whisper Medium Bengali](https://huggingface.co/itsskofficial/livewhisper-bn-medium) | 1.53 GB | Apache-2.0 | 20.9% word errors on FLEURS Bengali against 73.3% for Whisper Large v3, measured by the person who converted the files ([source](https://huggingface.co/itsskofficial/livewhisper-bn-medium)) |
-| Tamil | [Whisper Medium Tamil (vasista22)](https://huggingface.co/itsskofficial/livewhisper-ta-medium) | 1.53 GB | Apache-2.0 | 23.2% word errors on FLEURS Tamil against 56.9% for Whisper Large v3, measured by the person who converted the files ([source](https://huggingface.co/itsskofficial/livewhisper-ta-medium)) |
 | Telugu | [Whisper Medium Telugu (vasista22)](https://huggingface.co/itsskofficial/livewhisper-te-medium) | 1.53 GB | Apache-2.0 | 37.1% word errors on FLEURS Telugu against 74.4% for Whisper Large v3, measured by the person who converted the files. About one word in three is still wrong ([source](https://huggingface.co/itsskofficial/livewhisper-te-medium)) |
 | Marathi | [IndicWhisper Marathi (AI4Bharat)](https://huggingface.co/itsskofficial/livewhisper-mr-indicwhisper) | 1.53 GB | MIT | 26.5% word errors on FLEURS Marathi against 83.1% for Whisper Large v3, measured by the person who converted the files ([source](https://huggingface.co/itsskofficial/livewhisper-mr-indicwhisper)) |
 | Kannada | [Whisper Medium Kannada (vasista22)](https://huggingface.co/itsskofficial/livewhisper-kn-medium) | 1.53 GB | Apache-2.0 | 32.3% word errors on FLEURS Kannada against 67.4% for Whisper Large v3, measured by the person who converted the files. About one word in three is still wrong ([source](https://huggingface.co/itsskofficial/livewhisper-kn-medium)) |

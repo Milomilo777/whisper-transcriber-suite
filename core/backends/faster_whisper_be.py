@@ -51,10 +51,11 @@ _batch_window_ends: ContextVar[deque[float | None] | None] = ContextVar(
 
 # Whisper writes at most 224 tokens per window and loses the rest of the speech in it. Scripts with
 # few whole words in its vocabulary fill 30 s of steady speech long before its end. Seconds per
-# window = 224 / the tokens per second that 90 % of the FLEURS recordings of the language stay under.
+# window = 224 / the tokens per second that 90 % of the FLEURS recordings of the language stay under;
+# kn and mr are shorter, as measured with the models suggested for them.
 _WINDOW_SECONDS = {
     "ka": 5, "gu": 5, "my": 5, "lo": 5, "bo": 5, "si": 6, "ml": 7, "pa": 7, "as": 7, "te": 8, "km": 8,
-    "bn": 9, "am": 10, "kn": 10, "hy": 12, "hi": 14, "mr": 14, "ne": 14, "sa": 14, "ta": 14, "th": 16,
+    "kn": 7, "mr": 7, "bn": 9, "am": 10, "hy": 12, "hi": 14, "ne": 14, "sa": 14, "ta": 14, "th": 16,
     "mn": 20, "sd": 20, "ur": 22, "ps": 22, "el": 22, "he": 24, "yi": 22,
 }
 
