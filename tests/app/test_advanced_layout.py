@@ -219,3 +219,59 @@ def test_model_labels_follow_the_interface_language(monkeypatch) -> None:
     assert shown.startswith("Belle Large v3 Turbo · ")
     assert "Chinese" in shown and "GB" in shown and "only" not in shown
     assert model_text.localize_model_label({}, "my-own-model", "my-own-model") == "my-own-model"
+
+
+def test_only_the_keyboard_scrolls_the_page_to_the_focus(make_dialog, monkeypatch) -> None:  # noqa: F811
+    from types import SimpleNamespace
+
+    dialog = make_dialog()
+    scrolled: list[Any] = []
+    monkeypatch.setattr(dialog, "_scroll_to", lambda widget, _margin: scrolled.append(widget))
+    combo = dialog._engine_combo
+    # Partly below the visible part of the page, wherever this window stands.
+    monkeypatch.setattr(combo, "winfo_rooty", lambda: dialog._scroll_canvas.winfo_rooty() - 5)
+    focus = SimpleNamespace(widget=combo)
+    dialog._on_focus_in(focus)
+    assert scrolled == [combo]  # as before any click
+    # <Button-2>: a press that opens no list in this test.
+    combo.event_generate("<ButtonPress-2>", x=2, y=2)
+    dialog._on_focus_in(focus)
+    combo.event_generate("<ButtonRelease-2>", x=2, y=2)
+    dialog._on_focus_in(focus)  # the focus event may come after a quick release
+    assert scrolled == [combo]
+    dialog._leave_text(None)  # Tab out of the corrections box, which keeps its key to itself
+    dialog._on_focus_in(focus)
+    assert scrolled == [combo, combo]
+    combo.event_generate("<ButtonPress-2>", x=2, y=2)
+    assert dialog._pointer_used
+    # Any key in the window. Its command is run directly: a key event needs the desktop's focus.
+    command = dialog.bind("<KeyPress>").split("[", 1)[1].split()[0]
+    dialog.tk.call(command, *["0"] * 19)
+    dialog._on_focus_in(focus)
+    assert scrolled == [combo, combo, combo]
+
+
+def test_search_finds_labels_that_are_shaped_for_linux(make_dialog, monkeypatch) -> None:  # noqa: F811
+    pytest.importorskip("arabic_reshaper")
+    pytest.importorskip("bidi")
+    from app import rtl_shaping
+
+    dialog = make_dialog()
+    label = _by_text(dialog._scroll_body, "Skip silent parts")
+    name = "رد کردن بخش\u200cهای ساکت"
+    shown = rtl_shaping.visual(name, logical_input=True)
+    assert str(shown) != name
+    label.configure(text=str(shown))
+    dialog._search_text.set("بخش\u200cهای ساکت")
+    assert dialog._search_hits[:1] == [label]
+    hint = next(w for w in _help_signs(dialog._scroll_body))
+    hint.help_text = shown
+    dialog._search_text.set("رد کردن")
+    assert len(dialog._search_hits) == 2
+
+
+def _help_signs(parent: Any) -> Any:
+    for child in parent.winfo_children():
+        if getattr(child, "help_text", None) is not None:
+            yield child
+        yield from _help_signs(child)
