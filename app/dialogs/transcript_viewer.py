@@ -2492,7 +2492,7 @@ class TranscriptViewer(tk.Toplevel):
         would push the transcript out of the window. Its size is the user's choice afterwards."""
         body.unbind("<Map>")
         width, first = body.winfo_width(), str(body.panes()[0]) == str(transcript)
-        if (body.sashpos(0) if first else width - body.sashpos(0)) < width // 3:
+        if (body.sashpos(0) if first else width - body.sashpos(0)) < width // 4:
             body.sashpos(0, width * (3 if first else 2) // 5)
 
     def _build_ai_panel(self, parent: ttk.Frame) -> None:
