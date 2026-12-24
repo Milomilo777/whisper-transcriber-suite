@@ -138,7 +138,7 @@
       "inLanguage": "en",
       "image": "https://whisper-transcriber-suite.com/assets/social-card-2026-09b.png",
       "datePublished": "2026-10-16",
-      "dateModified": "2026-12-19",
+      "dateModified": "2026-12-24",
       "about": {
         "@id": "https://whisper-transcriber-suite.com/#app"
       },
@@ -281,13 +281,13 @@
 
       <h2>How to add speaker labels to a transcript</h2>
       <ol class="guide-steps">
-        <li><b>Add one recording.</b> Drop it on <b>Transcribe</b> or use <b>Browse files...</b>. For a link, save the file first with <b>Download Videos</b>.</li>
+        <li><b>Add one recording.</b> Drop it on <b>Transcribe</b> or use <b>Browse files...</b>. For a link, save the file first with <b>Download</b>.</li>
         <li><b>Choose the Language</b>, or leave it on <b>Auto</b>.</li>
         <li><b>Open More options and tick Identify speakers.</b> If the box reads <b>Identify speakers (unavailable)</b>, hover over it to see why. The <b>Speakers</b> picker below it switches on: leave it on <b>Auto</b>, or choose a number from 2 to 10 to force exactly that many people.</li>
         <li><b>Optional:</b> in <b>More options</b>, tick <b>Per-word timestamps</b> to store a start and end time for every word instead of only every sentence. The output gets larger.</li>
         <li><b>Pick the export formats.</b> Click <b>Advanced settings…</b> and tick <b>DOCX</b> and <b>PDF</b> under <b>Output formats</b>. SRT, TXT, Markdown and JSON carry the labels too. Keep JSON ticked: it is a JSON file the app uses to open the transcript viewer, which you need for the last step.</li>
-        <li><b>Click Transcribe.</b> Speaker detection runs after the transcription and adds processing time. Then open <b>View transcript</b> from the <b>Last result</b> card.</li>
-        <li><b>Replace the generic labels with names.</b> In the viewer, right-click a cell in the <b>Speaker</b> column, choose <b>Rename 'Speaker 00' (everywhere)...</b>, type the name and click <b>Save changes (Ctrl+S)</b>. The Word and text files next to it are rebuilt when they still match the original transcript; a PDF is not, so export it again after renaming.</li>
+        <li><b>Click Transcribe.</b> Speaker detection runs after the transcription and adds processing time. Then click <b>Open transcript</b> on the <b>Last result</b> card.</li>
+        <li><b>Replace the generic labels with names.</b> In the viewer, untick <b>Reading view</b>, right-click a cell in the <b>Speaker</b> column, choose <b>Rename 'Speaker 00' (everywhere)...</b>, type the name and click <b>Save changes (Ctrl+S)</b>. The Word, PDF and text files next to it are rebuilt when they still match the original transcript.</li>
       </ol>
       <figure class="guide-fig">
         <img src="../assets/shots/transcribe.webp" alt="Transcribe tab: drop target, Language and Accuracy pickers, More options" width="1180" height="668" loading="lazy" decoding="async">
@@ -296,7 +296,7 @@
 
       <div class="guide-body"><p>Press F8 to jump to the next flagged line and see why it needs review.</p></div>
       <div class="guide-body">
-        <p><b>Export paragraphs → Copy full transcript</b></p>
+        <p><b>Export → Copy full transcript</b></p>
         <p>The copy includes speaker names, unsaved edits and lines hidden by search.</p>
       </div>
       <h2>What the labels look like</h2>

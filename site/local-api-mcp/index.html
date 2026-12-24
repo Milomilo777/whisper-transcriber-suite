@@ -41,7 +41,7 @@
       "url": "https://whisper-transcriber-suite.com/local-api-mcp/",
       "description": "Connect Claude or Cursor to local files via MCP or use an OpenAI transcription client on Windows. Includes a PowerShell test and compatibility limits.",
       "mainEntityOfPage": "https://whisper-transcriber-suite.com/local-api-mcp/",
-      "dateModified": "2026-12-19",
+      "dateModified": "2026-12-24",
       "about": {"@id": "https://whisper-transcriber-suite.com/#app"},
       "inLanguage": "en"
     }
@@ -76,7 +76,7 @@
     </ul>
 
     <h2>How to enable the server</h2>
-    <p><strong>In the desktop app:</strong> open the <strong>Web / LAN access</strong> tab and click <strong>Start web access</strong>. The tab shows the live address (default port <code>8765</code>; if busy, the app picks a free port). Optional controls let you enable <strong>Share on local network</strong>, set an <strong>Access password</strong>, enable <strong>Use HTTPS (self-signed certificate)</strong>, or set a <strong>Webhook URL</strong>. The server stops when you close the app.</p>
+    <p><strong>In the desktop app:</strong> open the <strong>Phone access</strong> tab and click <strong>Start web access</strong>. The tab shows the live address (default port <code>8765</code>; if busy, the app picks a free port). Optional controls let you enable <strong>Share on local network</strong>, set an <strong>Access password</strong>, enable <strong>Use HTTPS (self-signed certificate)</strong>, or set a <strong>Webhook URL</strong>. The server stops when you close the app.</p>
     <p>From a source checkout with the app's dependencies installed, start the server with this command.</p>
     <pre class="dl-code full-comparison"><code>python gui.py serve</code></pre>
     <p>Use <code>--lan</code> to allow connections from your local network.</p>
@@ -86,7 +86,7 @@
     <p>Useful flags include <code>--port</code> / <code>-p</code>, <code>--host</code>, <code>--max-upload-mb</code>, <code>--https</code>, <code>--webhook</code>, <code>--webhook-secret</code> and <code>--webhook-header</code>. Unlike the app toggle, the CLI exits with code 1 if the requested port is already in use. When a token is set, send it as <code>X-Auth-Token: &lt;token&gt;</code> or <code>Authorization: Bearer &lt;token&gt;</code>.</p>
 
     <h2 id="openai">Can I use my OpenAI transcription request on Windows?</h2>
-    <p>Yes, for basic transcription if you can change your client’s base URL. Select a local engine, download its model and click <strong>Web / LAN access → Start web access</strong>. For the default local HTTP address with no password, open PowerShell in a folder containing <code>meeting.wav</code> and run this one line. Use the port shown in the app if it changed.</p>
+    <p>Yes, for basic transcription if you can change your client’s base URL. Select a local engine, download its model and click <strong>Phone access → Start web access</strong>. For the default local HTTP address with no password, open PowerShell in a folder containing <code>meeting.wav</code> and run this one line. Use the port shown in the app if it changed.</p>
     <!--email_off--><pre class="dl-code"><code>curl.exe -4 http://localhost:8765/v1/audio/transcriptions -F "file=@meeting.wav" -F "model=whisper-1"</code></pre><!--/email_off-->
     <p>Wait for JSON with a <code>text</code> field. To get subtitles instead, append <code>-F "response_format=srt"</code>. If you set an access password, include the authorization header shown below.</p>
     <p><strong>Where compatibility ends.</strong> The server ignores <code>prompt</code>, <code>temperature</code> and <code>timestamp_granularities[]</code>. If your workflow depends on these controls or requires streaming responses, use a service that implements those features.</p>
@@ -146,7 +146,7 @@ curl -H "X-Auth-Token: mysecret" -o meeting.srt \
     <p>First choose a local engine and download its model in the app. A connected assistant may send the transcript to its model provider. For sensitive text, use the desktop app alone.</p>
     <ol>
       <li>Put a short recording in a dedicated folder. Close the app and edit <a href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/CONFIG.md">its local config.json</a> yourself. Set <code>mcp_allowed_folders</code> to a list containing that folder’s absolute path. On Windows, double each backslash in the JSON string. Grant only a folder the assistant may read and write. Keep the rest of the settings intact and don’t paste your configuration into a chat.</li>
-      <li>For <strong>Claude Code</strong>, reopen the app, click <strong>Web / LAN access → Start web access</strong> and use <strong>Help → Copy MCP setup</strong>. The command includes the current port. If you use no password, remove <code>--header</code> and its quoted value. Otherwise replace the password placeholder privately. Run the edited command in a terminal.</li>
+      <li>For <strong>Claude Code</strong>, reopen the app, click <strong>Phone access → Start web access</strong> and use <strong>Phone access → More options → Copy MCP setup</strong>. The command includes the current port. If you use no password, remove <code>--header</code> and its quoted value. Otherwise replace the password placeholder privately. Run the edited command in a terminal.</li>
       <li>If you use <strong>Cursor</strong> instead, skip the Claude command and follow the <a href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/AI_ASSISTANTS.md#cursor">Cursor stdio setup</a> on the computer holding the recording. A remote LAN client cannot submit local paths.</li>
       <li>Give your assistant the full path to the recording and ask it to run the following steps. Replace the bracketed text with the actual path.</li>
     </ol>
@@ -155,7 +155,7 @@ curl -H "X-Auth-Token: mysecret" -o meeting.srt \
 
     <h2>MCP connection details and tools</h2>
     <p>The server implements the Model Context Protocol (revision <code>2025-06-18</code>, also accepting <code>2025-03-26</code>) over Streamable HTTP at <code>POST /mcp</code> (single JSON response per POST, no SSE stream, <code>Content-Type: application/json</code> required, 1 MB body cap). Use the same <code>X-Auth-Token</code> or <code>Authorization: Bearer</code> header when a password is set.</p>
-    <p>Register the running HTTP server with <strong>Claude Code</strong> (or use <strong>Help → Copy MCP setup</strong> in the app to copy this command with your live port filled in; omit <code>--header</code> if no password is set):</p>
+    <p>Register the running HTTP server with <strong>Claude Code</strong> (or use <strong>Phone access → More options → Copy MCP setup</strong> in the app to copy this command with your live port filled in; omit <code>--header</code> if no password is set):</p>
     <pre class="dl-code full-comparison"><code>claude mcp add --transport http whisper http://localhost:8765/mcp --header "Authorization: Bearer mysecret"</code></pre>
     <p>For desktop assistants that launch local stdio MCP servers—such as Claude Desktop, Codex CLI, Gemini CLI and Cursor—run <code>python /absolute/path/to/gui.py mcp</code> with no HTTP server needed. See <a href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/AI_ASSISTANTS.md">docs/AI_ASSISTANTS.md</a> for per-client stdio configuration.</p>
     <div class="table-wrap" role="region" aria-label="MCP tools provided by Whisper Transcriber Suite" tabindex="0">

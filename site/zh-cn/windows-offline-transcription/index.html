@@ -94,7 +94,7 @@
       "datePublished": "2026-12-19",
       "headline": "在 Windows 上免费离线使用 Whisper 转录",
       "url": "https://whisper-transcriber-suite.com/zh-cn/windows-offline-transcription/",
-      "dateModified": "2026-12-23",
+      "dateModified": "2026-12-24",
       "publisher": {
         "@id": "https://whisper-transcriber-suite.com/#org"
       },
@@ -236,14 +236,14 @@ html:lang(en) .plain-guide :is(p, ul, ol) { max-width: 41em; }
     <h2>1. 选择安装版或便携版 ZIP</h2>
 
     <ul>
-      <li><strong>安装版（<code>WhisperTranscriberSuite-Installer-Windows-vX.Y.Z.exe</code>）。</strong> 将应用安装到 <code>C:\Program Files\WhisperTranscriberSuite\</code>（需要管理员权限），在开始菜单中添加快捷方式，并支持在保留设置和历史记录的情况下直接升级。安装时可选择创建桌面图标、添加资源管理器命令（<strong>使用 Whisper Transcriber Suite 转录</strong>），以及启用 <strong>克隆你的声音 / 文字转语音</strong> 选项卡（默认不勾选）。</li>
+      <li><strong>安装版（<code>WhisperTranscriberSuite-Installer-Windows-vX.Y.Z.exe</code>）。</strong> 将应用安装到 <code>C:\Program Files\WhisperTranscriberSuite\</code>（需要管理员权限），在开始菜单中添加快捷方式，并支持在保留设置和历史记录的情况下直接升级。安装时可选择创建桌面图标、添加资源管理器命令（<strong>Transcribe with Whisper Transcriber Suite</strong>），以及启用 <strong>声音</strong> 选项卡（在安装程序中显示为 <strong>Clone Your Voice / Text to Voice</strong>，默认不勾选）。</li>
       <li><strong>便携版 ZIP（<code>WhisperTranscriberSuite-Portable-Windows-vX.Y.Z.zip</code>）。</strong> 无需安装，也不需要管理员权限。解压到任意位置（例如 <code>C:\Apps\</code>、桌面或 U 盘），然后双击 <strong>Run Whisper Transcriber Suite.bat</strong>。替换文件夹即可升级，删除文件夹即可移除应用。</li>
     </ul>
     <p>两个版本都会将设置（<code>config.json</code>）、历史记录（<code>history.db</code>）与默认模型（<code>Cache\models\</code>）存储在 <code>%LOCALAPPDATA%\WhisperTranscriberSuite\</code> 下。</p>
 
     <h2>2. 首次启动与模型下载</h2>
 
-    <p>在 <strong>快速入门</strong> 中，选择语言、<strong>快速</strong> 或 <strong>最佳质量</strong> 模式、存放模型和临时文件的驱动器，以及视频下载文件夹。点击 <strong>完成</strong>，或点击 <strong>跳过</strong> 使用默认设置，或点击 <strong>保存并试用英语示例片段</strong> 转录内置音频。</p>
+    <p>在 <strong>快速入门</strong> 中，选择语言，以及 <strong>快速</strong> 或 <strong>最佳</strong>。点击 <strong>更改...</strong> 可以选择视频下载文件夹，以及存放模型和临时文件的驱动器。点击 <strong>转录你的第一个文件</strong> 或 <strong>完成</strong>，也可以点击 <strong>跳过</strong> 使用默认设置，或点击 <strong>保存并试用英语示例片段</strong> 转录内置片段。</p>
     <p>首次使用时请保持联网。在 <strong>转录</strong> 选项卡中，通过 <strong>准确度：</strong> 选择一个级别。拖入一个文件，然后点击 <strong>转录</strong>。队列为空时，也可以点击 <strong>立即试用（示例片段）</strong>。模型准备就绪后，即可立即开始转录这段 18.5 秒的示例音频。</p>
     <ul>
       <li><strong>快速</strong>（Small，约 500 MB）：适合快速制作初稿和较旧的电脑。</li>
@@ -264,21 +264,21 @@ html:lang(en) .plain-guide :is(p, ul, ol) { max-width: 41em; }
     <h2>4. 批量队列与监视文件夹</h2>
     <h3>如何使用 NVIDIA GPU 为每个视频生成 SRT 字幕？</h3>
     <p>批量转录前，在 <strong>高级设置 → 输出格式</strong> 中选中 <strong>SRT</strong>，然后点击 <strong>保存</strong>。选择语言，并将 <strong>时间范围：</strong> 的两个字段都设为零，以转录完整视频。</p>
-    <p>先在批量文件夹之外选一个短视频进行测试。点击 <strong>转录</strong>，查看是否显示 <strong>GPU - CUDA</strong>。如果看到 <strong>CPU</strong> 或 <strong>GPU 不可用，改用 CPU（较慢）</strong>，请先按照第 3 步检查 NVIDIA 设置，再添加其余文件。</p>
+    <p>先在批量文件夹之外选一个短视频进行测试。点击 <strong>转录</strong>，查看是否显示 <strong>GPU</strong>。如果看到 <strong>CPU</strong> 或 <strong>GPU 不可用，改用 CPU（较慢）</strong>，请先按照第 3 步检查 NVIDIA 设置，再添加其余文件。</p>
     <p>在 <strong>转录</strong> 选项卡中拖入文件或文件夹。也可以通过 <strong>浏览文件…</strong>（<code>Ctrl+O</code>）同时选择多个视频并确认。多个文件会自动加入队列。拖入文件夹时会跳过子文件夹。如果只找到一个媒体文件，请点击 <strong>转录</strong>。</p>
     <p>应用支持打开 MP3、WAV、M4A、FLAC、OGG、MP4、MKV、MOV、WebM，以及 FFmpeg 支持的大多数格式。开始批量转录前，应用会检查输出文件夹是否可写入。</p>
 
     <h3>如果转录文件夹中的文件时电脑突然重启，会怎样？</h3>
     <p>请先重新打开应用，不要立即再次添加文件夹。如果看到 <strong>继续被中断的转录？</strong>，请选择 <strong>是</strong> 恢复提示中列出的任务。使用 faster-whisper 转录完整文件时，可以从有效的已保存进度继续；按时间范围转录的任务则会从所选时间范围的起点重新开始。</p>
-    <p>如果需要暂时停止工作，可以在 <strong>转录队列</strong> 中使用 <strong>暂停</strong> 和 <strong>继续</strong>。你也可以在其中使用 <strong>取消</strong>、<strong>重新运行</strong> 或 <strong>移除</strong> 管理任务，并在 Windows 任务栏上查看进度。双击已完成的任务行可打开转录文本查看器；右键点击可打开文件夹、导出到 oTranscribe，或将字幕永久嵌入视频画面。</p>
+    <p>如果需要暂时停止工作，可以在 <strong>队列</strong> 中使用 <strong>暂停</strong> 和 <strong>继续</strong>。你也可以在其中使用 <strong>取消</strong>、<strong>重新运行</strong> 或 <strong>移除</strong> 管理任务，并在 Windows 任务栏上查看进度。双击已完成的任务行可打开转录文本查看器；右键点击可打开文件夹、导出到 oTranscribe，或将字幕永久嵌入视频画面。</p>
 
     <h3>可以在收到新录音文件时自动进行转录吗？</h3>
-    <p>在 <strong>高级设置 → 应用偏好设置 → 监视文件夹</strong> 中选择一个文件夹，勾选 <strong>自动转录放入此处的新文件</strong>，然后点击 <strong>保存</strong>。请保持应用开启。应用仅监视一个文件夹，不包括子文件夹。新文件会以一种语言完整转录。已有的文件请另行批量转录。</p>
+    <p>在 <strong>高级设置… → 监视文件夹</strong> 中选择一个文件夹，勾选 <strong>自动转录放入此处的新文件</strong>，然后点击 <strong>保存</strong>。请保持应用开启。应用仅监视一个文件夹，不包括子文件夹。新文件会以一种语言完整转录。已有的文件请另行批量转录。</p>
     <p>默认情况下，应用会请求 Windows 在录音、转录和下载期间保持唤醒，防止电脑进入睡眠模式。如果应用崩溃，请打开 <strong>实时 → 中断的录音</strong>，查看已保存的音频或文本。</p>
 
     <h2>5. 导出 SRT、DOCX 及其他格式</h2>
     <p>全新安装的应用默认将 <code>.srt</code>、<code>.json</code> 和 <code>.txt</code> 保存在源文件旁（<code>lecture.mp4</code> → <code>lecture.srt</code>）。在 <strong>高级设置 → 输出格式</strong> 中可选择 14 种格式，包括 <strong>DOCX</strong>（带时间戳和加粗的说话人姓名的 Word 文档，并支持阿拉伯字母文字及希伯来语从右向左排版）、<strong>PDF</strong>、<strong>VTT</strong>、<strong>ASS</strong>、<strong>Markdown</strong>、<strong>TSV</strong>、<strong>LRC</strong>、oTranscribe、ELAN、InqScribe 和 Express Scribe。</p>
-    <p>请保持 <strong>JSON</strong> 格式启用，以便在 <strong>查看转录文本</strong> 中使用 VLC 播放媒体（暂停时双击文本行即可播放）、查找与替换（<code>Ctrl+F</code>）、删除口头填充词、编辑时间戳及重命名说话人。保存（<code>Ctrl+S</code>）时，会重新生成同一目录下的文本导出文件（PDF 和手动编辑过的文件除外）。使用 <strong>文件 → 转换转录文本</strong> 可以转换现有的转录文本，或保存一个可独立离线使用的 <code>.html</code> 页面。</p>
+    <p>请保持 <strong>JSON</strong> 格式启用，以便通过 <strong>打开转录文本</strong> 使用 VLC 播放媒体（暂停时按 <strong>播放</strong>）、查找和替换（<code>Ctrl+F</code>）、删除口头填充词、编辑时间戳及重命名说话人。保存（<code>Ctrl+S</code>）时，会重新生成同一目录下的文本导出文件（手动编辑过的文件除外）。使用 <strong>文件 → 转换转录文本...</strong> 可以转换现有的转录文本，或保存一个可独立离线使用的 <code>.html</code> 页面。</p>
 
     <h2>6. 离线工作</h2>
     <p>下载模型后，选择 <strong>文件 → 离线工作</strong> 即可阻止在线下载并停止自动检查。状态栏会对当前打开的 TCP 连接进行采样检查。可从状态栏打开 <strong>网络日志</strong>，并选择 <strong>立即验证离线状态</strong>。有关使用统计数据的信息，请参阅 <a href="/privacy/">隐私政策</a>。</p>

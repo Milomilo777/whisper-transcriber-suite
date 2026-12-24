@@ -167,7 +167,7 @@
   "@context": "https://schema.org",
   "@type": "WebPage",
   "datePublished": "2026-12-19",
-  "dateModified": "2026-12-19",
+  "dateModified": "2026-12-24",
   "name": "免費 Whisper 離線轉錄軟體的所有功能",
   "url": "https://whisper-transcriber-suite.com/zh-tw/features/",
   "inLanguage": "zh-TW"
@@ -270,7 +270,7 @@
         <div><a href="#voice">選用的語音工具</a></div>
         <div><a href="#comfort">常用工具</a></div>
       </div>
-      <div class="versions"><a href="#whats-new">版本沿革</a><a translate="no" href="#v2-6">2.6</a><a translate="no" href="#v2-5">2.5</a><a translate="no" href="#v2-4">2.4</a><a translate="no" href="#v2-3">2.3</a><a translate="no" href="#v2-2">2.2</a><a translate="no" href="#v2-1">2.1</a><a translate="no" href="#v2-0">2.0</a><a translate="no" href="#v1"><bdi dir="ltr">1.x</bdi></a></div>
+      <div class="versions"><a href="#whats-new">版本沿革</a><a translate="no" href="#v2-7">2.7</a><a translate="no" href="#v2-6">2.6</a><a translate="no" href="#v2-5">2.5</a><a translate="no" href="#v2-4">2.4</a><a translate="no" href="#v2-3">2.3</a><a translate="no" href="#v2-2">2.2</a><a translate="no" href="#v2-1">2.1</a><a translate="no" href="#v2-0">2.0</a><a translate="no" href="#v1"><bdi dir="ltr">1.x</bdi></a></div>
     </nav>
     <p class="key">「僅完整版」表示 <a href="/store/#editions">Microsoft Store 版</a>不提供此功能。</p>
     <p class="film-note">英文影片附字幕。按下播放後才會載入 YouTube。</p>
@@ -367,7 +367,7 @@
     <li>選擇品質、格式與時段。</li>
     <li><a href="#limit-download-speed">限制下載速度</a></li>
     <li>使用現有字幕。</li>
-    <li>下載後轉錄。</li>
+    <li>一個步驟完成下載並轉錄。</li>
     <li><a href="#make-subtitled-video">製作字幕影片</a></li>
   </ul>
   <a class="watch upright" href="https://www.youtube.com/watch?v=1Jih3YbyWJQ" data-tour-load="1Jih3YbyWJQ">
@@ -436,7 +436,7 @@
     <li>摘要逐字稿並列出待辦事項。</li>
     <li>針對錄音內容提問。</li>
     <li>製作雙語 SRT 字幕。</li>
-    <li>搭配額外軟體在本機執行，或將文字傳給您選用的服務供應商。</li>
+    <li>一鍵安裝後在您的電腦上執行 AI 工具，或將文字傳給您選用的服務供應商。</li>
   </ul>
 </section>
 <section class="ability" id="voice">
@@ -464,21 +464,61 @@
   <section class="section whatsnew" id="whats-new" aria-labelledby="growth">
     <div class="wrap">
       <h2 id="growth">版本沿革</h2>
-      <div data-release="2.6.0">
+      <div data-release="2.7.0">
+        <header class="section-head" id="v2-7">
+          <h2 id="new-title">2.7 版本有哪些新功能？<span class="h2-soft">分頁更簡潔，對您的語言支援更完善。</span></h2>
+        <time class="release-date" dir="ltr" translate="no" datetime="2026-12-24">2026-12-24</time>
+        </header>
+        <div class="new-grid">
+          <article class="new-card" data-release-feature="caption-window" id="live-captions-above-other-programs">
+            <h3>即時字幕顯示在其他程式上方</h3>
+            <p>在<b>即時</b>中按一下<b>字幕視窗</b>，就能一邊使用其他程式，一邊用大字查看最新的幾行內容。關閉這個視窗並不會停止聆聽。</p>
+          </article>
+          <article class="new-card" data-release-feature="language-models" id="models-for-13-more-languages">
+            <h3>新增 13 種語言的專用模型</h3>
+            <p>選擇俄語、印地語、土耳其語、韓語或其他支援的語言，應用程式就會建議專為該語言訓練的模型。目前共有 20 種語言有專屬模型。準確率數據來自模型發布者或公開排行榜。按一下<b>切換回 Whisper</b>，就能取消這項選擇。</p>
+          </article>
+          <article class="new-card" data-release-feature="reading-view" id="correct-while-you-read">
+            <h3>邊讀邊改</h3>
+            <p>逐字稿會以連貫成段的文字開啟。按兩下句子即可更正。在<b>尋找與取代</b>中勾選<b>在新的逐字稿中也這樣更正</b>，之後就會自動套用同樣的更正。</p>
+          </article>
+          <article class="new-card" id="record-both-sides-of-a-call">
+            <h3>錄下通話雙方的聲音</h3>
+            <p>在 Windows 上，於<b>即時</b>中選擇<b>麥克風 + 電腦聲音</b>。應用程式會保留兩份錄音，並將每一行標示為「我」或「電腦」。錄音前請先徵得對方同意。</p>
+          </article>
+          <article class="new-card" id="find-your-way-faster">
+            <h3>更快找到需要的功能</h3>
+            <p>「下載」、「即時」、「聲音」和「手機連線」會先顯示主要功能，其餘都在<b>更多選項</b>裡。您也可以在<b>進階設定</b>中搜尋。</p>
+          </article>
+          <article class="new-card" id="save-a-part-of-a-recording">
+            <h3>儲存錄音的一部分</h3>
+            <p>取消勾選<b>閱讀檢視</b>，選取相連的幾行。按滑鼠右鍵並選擇<b>儲存為片段…</b>，即可存成 MP3；如果是影片，則存成 MP4。按 <b>M</b> 可標記重要的行。</p>
+          </article>
+          <article class="new-card" id="set-up-the-offline-ai-tools-with-one-button">
+            <h3>一鍵設定離線 AI 工具</h3>
+            <p>在自己的電腦上取得錄音的摘要、待辦事項，或針對錄音內容提問並得到解答。需要 6 GB 記憶體，並下載約 1.3 GB 的檔案；在 Mac 上還需要 macOS 13.3 或更新版本。這些工具處理英文的效果最好，因此請核對結果。</p>
+          </article>
+          <article class="new-card" id="listen-in-persian-and-english">
+            <h3>聆聽波斯語和英語的文字朗讀</h3>
+            <p>選用的<b>聲音</b>分頁可以用 tiny-ava 朗讀波斯文和英文文字。在 Windows 上，請在安裝程式中勾選它；在 Portable 版中，它是隱藏的。下載約 46 MB 的檔案後即可離線使用。</p>
+          </article>
+        </div>
+      </div>
+      <div class="release-gap">
         <header class="section-head" id="v2-6">
-          <h2 id="new-title">2.6 版本有哪些新功能？<span class="h2-soft">從錄音到最終字幕。</span></h2>
+          <h2 id="previous-release-title">2.6 版本有哪些新功能？<span class="h2-soft">從錄音到最終字幕。</span></h2>
         <time class="release-date" dir="ltr" translate="no" datetime="2026-12-16">2026-12-16</time>
         </header>
         <div class="new-grid">
-          <article class="new-card" data-release-feature="recording-recovery" id="interrupted-recordings">
+          <article class="new-card" id="interrupted-recordings">
             <h3>中斷的錄音</h3>
             <p>程式當機後，開啟<b>即時</b>，依日期和錄音長度尋找錄音。開啟資料夾查看已儲存的文字，或另存一份音訊以便轉錄。</p>
           </article>
-          <article class="new-card" data-release-feature="storage-drive" id="choose-a-drive-for-models-and-temporary-files">
+          <article class="new-card" id="choose-a-drive-for-models-and-temporary-files">
             <h3>選擇儲存模型和暫存檔的磁碟機。</h3>
             <p>在<b>快速入門</b>中選擇磁碟機。若要移動現有檔案，請選擇<b>進階設定 → 移動檔案…</b>，並在出現提示時重新啟動應用程式。</p>
           </article>
-          <article class="new-card" data-release-feature="flagged-lines" id="see-why-a-line-is-flagged">
+          <article class="new-card" id="see-why-a-line-is-flagged">
             <h3>查看某一行被標記的原因。</h3>
             <p>將滑鼠游標移到被標記的那一行上，或用鍵盤選取該行。F8 會依目前的搜尋結果跳轉。</p>
           </article>
@@ -488,7 +528,7 @@
           </article>
           <article class="new-card">
             <h3>複製完整逐字稿</h3>
-            <p>選擇<b>匯出段落 → 複製完整逐字稿</b>。複製的內容包括說話者姓名、尚未儲存的編輯內容，以及因搜尋而隱藏的行。</p>
+            <p>選擇<b>匯出 → 複製完整逐字稿</b>。複製的內容包括說話者姓名、尚未儲存的編輯內容，以及因搜尋而隱藏的行。</p>
           </article>
           <article class="new-card" id="adjust-subtitle-line-breaks">
             <h3>調整字幕斷行</h3>
@@ -506,7 +546,7 @@
       </div>
       <div class="release-gap">
         <header class="section-head" id="v2-5">
-          <h2 id="previous-release-title">2.5 版本有哪些新功能？<span class="h2-soft">更多處理逐字稿的方式。</span></h2>
+          <h2>2.5 版本有哪些新功能？<span class="h2-soft">更多處理逐字稿的方式。</span></h2>
         <time class="release-date" dir="ltr" translate="no" datetime="2026-11-26">2026-11-26</time>
           <p class="section-lede">選擇音軌、從損壞的錄音中救回聲音，以及編輯或比較逐字稿。這個版本也新增了本機 AI 助理連線功能及 GPU 溫度上限設定，並修正了超過 60 個程式錯誤。</p>
         </header>
@@ -600,7 +640,7 @@
         </article>
         <article class="new-card sr">
           <h3>一鍵使用 Groq</h3>
-          <p>在<em>進階 → AI</em>中點選<em>使用 Groq</em>，加入你的免費 Groq 金鑰，即可使用快速的線上模型產生摘要和翻譯。波斯語的<em>最佳品質</em>選項現在使用專門針對波斯語訓練的模型。</p>
+          <p>在<em>進階設定 → AI 工具</em>中點選<em>使用 Groq</em>，加入您的免費 Groq 金鑰，即可使用快速的線上模型產生摘要和翻譯。波斯語的<em>最佳</em>選項現在使用專門針對波斯語訓練的模型。</p>
         </article>
       </div>
       <header class="section-head sr release-gap" id="v2-2">
@@ -618,7 +658,7 @@
         </article>
         <article class="new-card sr">
           <h3>用手機使用</h3>
-          <p>在 網頁 / 區域網路存取分頁開啟<em>在區域網路分享</em>，掃描 QR 碼，就能用同一 Wi-Fi 下的手機傳送錄音。頁面按鈕大小適合手指點按，轉錄由電腦完成。</p>
+          <p>在「手機連線」分頁開啟<em>在區域網路上分享</em>，掃描 QR 碼，就能用同一 Wi-Fi 下的手機傳送錄音。頁面按鈕大小適合手指點按，轉錄由電腦完成。</p>
         </article>
         <article class="new-card sr">
           <h3>由右至左的視窗</h3>
@@ -670,13 +710,13 @@
       <div class="new-grid">
         <article class="new-card sr">
           <h3>速度與剩餘時間</h3>
-          <p>「轉錄佇列」分頁會顯示每項轉錄的執行速度與預估剩餘時間，例如 <em>約 4.8x，剩餘 6 分鐘</em>。工作完成時，結果卡片會顯示速度、使用的模型與裝置。</p>
-          <figure class="new-shot"><img src="/assets/shots/queue-640.webp" alt="「轉錄佇列」分頁具有「速度與剩餘時間」欄位，顯示正在執行的工作約 6.8x，剩餘 2 分鐘" width="640" height="362" loading="lazy" decoding="async"></figure>
+          <p>「佇列」分頁會顯示每項轉錄的執行速度與預估剩餘時間，例如 <em>約 4.8x，剩餘 6 分鐘</em>。工作完成後，按一下 <em>顯示詳細資訊</em> 可查看速度、使用的模型與裝置。</p>
+          <figure class="new-shot"><img src="/assets/shots/queue-640.webp" alt="「佇列」分頁具有「速度與剩餘時間」欄位，顯示正在執行的工作約 6.8x，剩餘 2 分鐘" width="640" height="362" loading="lazy" decoding="async"></figure>
         </article>
         <article class="new-card sr" id="make-subtitled-video">
           <h3>製作字幕影片</h3>
-          <p>在「下載影片」分頁勾選此選項，即可將影片連結轉為內嵌好字幕的 <code>&lt;title&gt;-subbed.mp4</code>：下載、轉錄與內嵌字幕整合為單一佇列工作，具備進度顯示且可正常取消。下載的原始檔案與逐字稿皆會保留。</p>
-          <figure class="new-shot"><img src="/assets/shots/download-640.webp" alt="「下載影片」分頁：影片連結、資料夾、畫質選擇器、「下載後轉錄」、「製作附字幕的影片」和「更多選項」" width="640" height="362" loading="lazy" decoding="async"></figure>
+          <p>在「下載」分頁的 <em>更多選項</em> 中勾選此選項，即可將影片連結轉為內嵌好字幕的 <code>&lt;title&gt;-subbed.mp4</code>：下載、轉錄與內嵌字幕整合為單一佇列工作，具備進度顯示且可正常取消。下載的原始檔案與逐字稿皆會保留。</p>
+          <figure class="new-shot"><img src="/assets/shots/download-640.webp" alt="「下載」分頁：影片連結、資料夾、畫質選擇器、「下載後轉錄」、「製作附字幕的影片」和「更多選項」" width="640" height="362" loading="lazy" decoding="async"></figure>
         </article>
         <article class="new-card sr" id="share-a-transcript-as-one-web-page">
           <h3>將逐字稿分享為單一網頁</h3>
@@ -700,7 +740,7 @@
         </article>
         <article class="new-card sr">
           <h3>快速上手與範例片段</h3>
-          <p>全新安裝時會先詢問您的語言、「快速」或「最佳品質」偏好，以及儲存資料夾，並在開始下載前顯示模型大小。一段 18 秒的公有領域範例片段，讓您在挑選自己的檔案之前，就能先查看實際的逐字稿效果。</p>
+          <p>全新安裝時會先詢問您的語言、「快速」或「最佳」偏好，以及儲存資料夾，並在開始下載前顯示模型大小。一段 18 秒的公有領域範例片段，讓您在挑選自己的檔案之前，就能先查看實際的逐字稿效果。</p>
         </article>
       </div>
       <p class="feature-more sr">2.0 版的其他新功能：「文字轉語音」可分段朗讀高達 100,000 個字元的文字、透過 <em>立即更新</em> 按鈕無需系統管理員權限即可更新影片下載器，並以簡潔安靜的更新列取代更新對話方塊。「影片拼貼」分頁已移除。所有詳細內容皆在 <a href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/CHANGELOG.md" rel="noopener">更新記錄</a> 中。</p>

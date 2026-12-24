@@ -138,7 +138,7 @@
       "inLanguage": "en",
       "image": "https://whisper-transcriber-suite.com/assets/social-card-2026-09b.png",
       "datePublished": "2026-10-16",
-      "dateModified": "2026-12-19",
+      "dateModified": "2026-12-24",
       "about": {
         "@id": "https://whisper-transcriber-suite.com/#app"
       },
@@ -289,7 +289,7 @@
     <article>
       <h1>Transcribe a YouTube video to text, free and offline</h1>
       <p class="guide-sub">A free desktop app you install once (Windows, macOS, Linux). Downloading the video needs the internet; the transcription itself runs on your computer.</p>
-      <p class="guide-lede">To turn a YouTube video into text, paste its link into the Download Videos tab, choose a text format, tick Transcribe after download and press Download. The app fetches the video with the open-source downloader yt-dlp, transcribes it with Whisper (a speech-recognition model) on your own computer and saves a TXT, DOCX, PDF or SRT transcript.</p>
+      <p class="guide-lede">To turn a YouTube video into text, paste its link into the Download tab, choose a text format and press Download and transcribe. The app fetches the video with the open-source downloader yt-dlp, transcribes it with Whisper (a speech-recognition model) on your own computer and saves a TXT, DOCX, PDF or SRT transcript.</p>
       <aside class="try-box"><p>Already have the file? <a href="../try/">Transcribe a short clip in your browser</a>. Use the desktop app for links. Up to 10 minutes on a computer or 5 on a phone.</p></aside>
       <div class="guide-cta">
         <a class="btn btn-primary btn-lg" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/latest" rel="noopener"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg>Download the free app</a>
@@ -300,22 +300,22 @@
 
       <h2>How to transcribe a YouTube video</h2>
       <ol class="guide-steps">
-        <li><b>First launch only.</b> The Quick start window asks for your language and <b>Fast</b> or <b>Best quality</b>; the speech model downloads once, on first use.</li>
-        <li><b>Open the Download Videos tab</b> and paste the YouTube link into <b>Video link</b>. The app looks up the formats and any subtitles by itself.</li>
+        <li><b>First launch only.</b> The Quick start window asks for your language and <b>Fast</b> or <b>Best</b>; the speech model downloads once, on first use.</li>
+        <li><b>Open the Download tab</b> and paste the YouTube link into <b>Video link</b>. The app looks up the formats and any subtitles by itself.</li>
         <li><b>Pick a mode.</b> <b>Audio</b> saves only the sound, which is smaller and faster when all you want is a transcript. <b>Audio and video</b> keeps the picture too.</li>
         <li><b>Optional:</b> open <b>More options</b> under the form and use <b>Time range (optional)</b> to download and transcribe only a part. The format is H:MM:SS, and 0:00:00 in both boxes means the whole video. <b>More options</b> opens by itself when a range is set.</li>
         <li><b>Choose formats</b> under <b>Transcribe</b> → <b>Advanced settings…</b> → <b>Output formats</b>. New installs save SRT, JSON and <b>TXT</b>. After an upgrade, check TXT. Add <b>DOCX</b> or <b>PDF</b> as needed. Keep JSON for the viewer.</li>
-        <li>On Download Videos, tick <b>Transcribe after download</b> for automatic transcription. To set the language or translate to English, turn off both that option and Make subtitled video. Click <b>Download</b>, then transcribe the saved file if you chose the manual route.</li>
-        <li><b>Watch the progress.</b> The row in the table fills in, and the <b>Transcription Queue</b> tab shows the speed and the time left. When it finishes, the transcript sits next to the file it came from, and the <b>Last result</b> card on the Transcribe tab offers <b>Open</b>, <b>View transcript</b> and <b>Save shareable page</b>.</li>
+        <li>On Download, click <b>Download and transcribe</b> for automatic transcription. To set the language or translate to English, turn off Make subtitled video, click <b>Download</b> and then transcribe the saved file.</li>
+        <li><b>Watch the progress.</b> The row in the table fills in, and the <b>Queue</b> tab shows the speed and the time left. When it finishes, the transcript sits next to the file it came from, and the <b>Last result</b> card on the Transcribe tab offers <b>Open transcript</b> and <b>Save shareable page</b>.</li>
       </ol>
       <div class="guide-body"><p>The app asks your computer to stay awake during recording, transcription and downloads.</p></div>
       <div class="guide-body">
-        <p><b>Export paragraphs → Copy full transcript</b></p>
+        <p><b>Export → Copy full transcript</b></p>
         <p>The copy includes speaker names, unsaved edits and lines hidden by search.</p>
       </div>
       <figure class="guide-fig">
-        <img src="../assets/shots/download.webp" srcset="../assets/shots/download-640.webp 640w, ../assets/shots/download.webp 1180w" sizes="(max-width: 800px) 92vw, 760px" alt="Download Videos tab: video link, folder, quality pickers, Transcribe after download, Make subtitled video and More options" width="1180" height="668" loading="lazy" decoding="async">
-        <figcaption>The Download Videos tab: link, folder, quality, the Transcribe after download tick box and the Download button; log-in cookies and the time range sit under More options.</figcaption>
+        <img src="../assets/shots/download.webp" srcset="../assets/shots/download-640.webp 640w, ../assets/shots/download.webp 1180w" sizes="(max-width: 800px) 92vw, 760px" alt="Download tab: video link, folder, quality pickers, Transcribe after download, Make subtitled video and More options" width="1180" height="668" loading="lazy" decoding="async">
+        <figcaption>The Download tab, shown here in version 2.6. In 2.7 the quality choices have moved to More options, and a second button, Download and transcribe, replaces the tick box.</figcaption>
       </figure>
 
       <!-- i18n:en-only -->
@@ -326,7 +326,7 @@
 <!-- i18n:localized
 --><h2>A faster route when the video already has captions</h2>
       <div class="guide-body">
-        <p>When a looked-up video already has captions, a green line under the link says <b>Subtitles available</b>, and a <b>Use captions instead</b> button appears. It skips the media download and the transcription, fetches the captions and converts them to the formats you chose. That takes seconds instead of minutes, but you get the captions as they are, not a fresh Whisper transcript. With <b>Transcribe after download</b> ticked, the app asks which one you want and can remember the answer.</p>
+        <p>When a looked-up video already has captions, a green line under the link says <b>Subtitles available</b>, and a <b>Use the subtitles</b> button appears. It skips the media download and the transcription, fetches the captions and converts them to the formats you chose. That takes seconds instead of minutes, but you get the captions as they are, not a fresh Whisper transcript. With <b>Download and transcribe</b>, the app asks which one you want and can remember the answer.</p>
       </div>
       <h2>Other sites and videos that need a log-in</h2>
       <div class="guide-body">
@@ -344,7 +344,7 @@
         <article class="qa"><h3>Is it really free?</h3><div class="faq-a"><p>Yes: free and open source, no account, no subscription, no per-minute cost.</p></div></article>
         <article class="qa"><h3>Does my video or transcript get uploaded anywhere?</h3><div class="faq-a"><p>By default, transcription stays on your computer. Cloud engines receive audio. Remote AI can receive text, as can a finish webhook if you enable transcript sharing. The app checks online settings and updates and sends usage statistics by default. After downloading the video and model, use File → Work offline to block online features.</p></div></article>
         <article class="qa"><h3>Can it transcribe a video that has no captions, or one in another language?</h3><div class="faq-a"><p>Yes. No captions needed. Download without automatic transcription. On the Transcribe tab, open the file and choose <b>Language</b> or <b>Auto</b>. For English subtitles, select SRT and <b>Output: English translation</b> with a compatible model. To burn English subtitles, right-click the finished video job and choose Burn subtitles into video...</p></div></article>
-        <article class="qa"><h3>Can I transcribe only part of a long video?</h3><div class="faq-a"><p>Yes. Open <b>More options</b> on the Download Videos tab and fill in <b>Time range (optional)</b> with a start and end in H:MM:SS. Only that portion is downloaded, and transcribed if you ticked Transcribe after download.</p></div></article>
+        <article class="qa"><h3>Can I transcribe only part of a long video?</h3><div class="faq-a"><p>Yes. Open <b>More options</b> on the Download tab and fill in <b>Time range (optional)</b> with a start and end in H:MM:SS. Only that portion is downloaded, and transcribed if you clicked Download and transcribe.</p></div></article>
         <article class="qa"><h3>Can I paste a whole playlist?</h3><div class="faq-a"><p>No. Each task is one video. A link copied from inside a playlist downloads only that video, not the whole list.</p></div></article>
       </div>
 

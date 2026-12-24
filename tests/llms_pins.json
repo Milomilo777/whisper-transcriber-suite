@@ -1,8 +1,9 @@
 {
-  "version": "v2.6.0",
+  "version": "v2.7.0",
   "sections": [
     "Choosing a free offline Whisper app",
     "Transcribe audio to text for free",
+    "Version 2.7.0",
     "Version 2.6.0",
     "Version 2.5.0",
     "Version 2.4.0",
@@ -94,6 +95,7 @@
     "https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/releases/2.4.0.md",
     "https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/releases/2.5.0.md",
     "https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/releases/2.6.0.md",
+    "https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/releases/2.7.0.md",
     "https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/platform/linux/README.md",
     "https://github.com/Milomilo777/whisper-transcriber-suite/discussions",
     "https://github.com/Milomilo777/whisper-transcriber-suite/issues",

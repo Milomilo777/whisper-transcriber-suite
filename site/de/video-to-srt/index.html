@@ -138,7 +138,7 @@
       "inLanguage": "de",
       "image": "https://whisper-transcriber-suite.com/assets/social-card-2026-09b.png",
       "datePublished": "2026-10-19",
-      "dateModified": "2026-12-19",
+      "dateModified": "2026-12-24",
       "about": {
         "@id": "https://whisper-transcriber-suite.com/#app"
       },
@@ -273,7 +273,7 @@
         <li><b>Optional:</b> Öffnen Sie <b>Weitere Optionen</b> und tragen Sie bei <b>Zeitbereich</b> (H:MM:SS) einen Bereich ein, um nur einen Teil der Datei zu transkribieren.</li>
         <li><b>Prüfen Sie die Ausgabeformate</b> unter „<b>Erweiterte Einstellungen …</b>“. Bei einer Neuinstallation speichert die App <b>SRT</b>, JSON und TXT. Prüfen Sie nach einem Upgrade, ob TXT aktiviert ist. Wählen Sie zusätzlich <b>VTT</b> für Webvideos oder <b>ASS</b> für Karaoke. Lassen Sie JSON für den Transkript-Viewer aktiviert.</li>
         <li><b>Optional:</b> Haken Sie unter <b>Weitere Optionen</b> <b>Zeitstempel pro Wort</b> an, um für jedes Wort Anfang und Ende zu speichern; die Dateien werden größer. Ihre SRT-Einblendungen folgen weiterhin ganzen Abschnitten, eine Einblendung pro Sprechabschnitt. VTT und ASS nutzen die Wortzeiten für Hervorhebungen im Karaoke-Stil.</li>
-        <li><b>Klicken Sie bei einer einzelnen Datei auf „Transkribieren“.</b> Ziehen Sie mehrere Dateien hierher oder wählen Sie sie aus und bestätigen Sie die Auswahl. Sie gelangen automatisch in die Warteschlange. Verfolgen Sie den Fortschritt unter „<b>Transkriptions-Warteschlange</b>“. Klicken Sie unter „<b>Letztes Ergebnis</b>“ auf „<b>Öffnen</b>“, um die SRT-Datei zu öffnen.</li>
+        <li><b>Klicken Sie bei einer einzelnen Datei auf „Transkribieren“.</b> Ziehen Sie mehrere Dateien ins Fenster oder wählen Sie sie aus und bestätigen Sie die Auswahl. Sie gelangen automatisch in die Warteschlange. Verfolgen Sie den Fortschritt unter „<b>Warteschlange</b>“. Klicken Sie unter „<b>Letztes Ergebnis</b>“ auf die Zeile mit den gespeicherten Dateien und dann auf „<b>Öffnen</b>“, um die SRT-Datei zu öffnen.</li>
       </ol>
       <figure class="guide-fig">
         <img src="/assets/shots/transcribe.webp" alt="Registerkarte „Transkribieren“: Ablagebereich, Auswahl für „Sprache“ und „Genauigkeit“, „Weitere Optionen“" width="1180" height="668" loading="lazy" decoding="async">
@@ -282,24 +282,24 @@
 
       <h2>Untertitel in einer anderen Sprache</h2>
       <div class="guide-body">
-        <p>Deaktivieren Sie für die manuelle Transkription „Nach dem Download transkribieren“ und „Untertiteltes Video erstellen“. Um den Inhalt eines Links zu übersetzen, laden Sie ihn zuerst herunter und transkribieren Sie dann die gespeicherte Datei. Für englische Untertitel zu nicht-englischer Sprache öffnen Sie <b>Weitere Optionen</b> und haken <b>Ausgabe: englische Übersetzung</b> an; die Dateien erhalten den Namen .en-translated. Die Option ist standardmäßig aus und funktioniert nicht mit jeder Engine oder jedem Modell. Für andere Sprachen kann ein optionaler Reiter „KI-Werkzeuge“ im Transkript-Viewer eine zweisprachige SRT schreiben, sobald Sie seine KI-Schicht eingerichtet haben (ein lokales Modell, das Sie installieren, oder ein Online-Anbieter Ihrer Wahl); er ist standardmäßig aus.</p>
+        <p>Bei Links deaktivieren Sie „Untertiteltes Video erstellen“, klicken auf „Herunterladen“ und transkribieren dann die gespeicherte Datei. Für englische Untertitel zu nicht-englischer Sprache öffnen Sie <b>Weitere Optionen</b> und haken <b>Ausgabe: englische Übersetzung</b> an; die Dateien erhalten den Namenszusatz .en-translated. Die Option ist standardmäßig aus und funktioniert nicht mit jeder Engine oder jedem Modell. Für andere Sprachen kann ein optionaler Reiter „KI-Werkzeuge“ im Transkript-Viewer eine zweisprachige SRT schreiben, sobald Sie ihn einschalten, mit einem lokalen Modell, das Sie mit einem Klick installieren, oder einem Online-Anbieter Ihrer Wahl; er ist standardmäßig aus.</p>
       </div>
       <h2>2. Korrigieren (optional)</h2>
       <div class="guide-body">
-        <p>Öffnen Sie <b>Transkript anzeigen</b> über die Karte <b>Letztes Ergebnis</b> (erfordert die standardmäßig ausgewählte JSON-Ausgabe). <b>Suchen &amp; Ersetzen</b> und <b>Füllwörter entfernen</b> ändern den Text; für zeilenweise Bearbeitungen nutzen Sie einen beliebigen Untertiteleditor. Klicken Sie mit der rechten Maustaste auf ein Segment und wählen Sie <b>Zeitstempel bearbeiten...</b>, um Start und Ende dieses einzelnen Segments anzupassen; die anderen Segmente verschieben sich nicht.</p>
+        <p>Klicken Sie auf der Karte <b>Letztes Ergebnis</b> auf <b>Transkript öffnen</b> (erfordert die standardmäßig ausgewählte JSON-Ausgabe). <b>Suchen &amp; Ersetzen</b> und <b>Füllwörter entfernen</b> ändern den Text; für zeilenweise Bearbeitungen nutzen Sie einen beliebigen Untertiteleditor. Entfernen Sie das Häkchen bei <b>Leseansicht</b>, klicken Sie mit der rechten Maustaste auf ein Segment und wählen Sie <b>Zeitstempel bearbeiten...</b>, um Start und Ende dieses einzelnen Segments anzupassen; die anderen Segmente verschieben sich nicht.</p>
         <p>Mit F8 springen Sie zur nächsten markierten Zeile und sehen, warum Sie sie prüfen sollten.</p>
         <p>Sehen Sie sich Zeilenumbrüche für SRT, WebVTT und ASS in der Vorschau an und übernehmen Sie sie, ohne die Zeitangaben zu ändern.</p>
-        <p>Klicken Sie auf <b>Änderungen speichern (Ctrl+S)</b>: Die App speichert das Transkript und erstellt die .srt- sowie die anderen Textdateien daneben aus dem bearbeiteten Transkript neu und ersetzt sie. Eine anderweitig geänderte Datei wird nicht angetastet, und die App weist darauf hin, dass sie noch den alten Text enthält. Ein PDF wird nie neu erstellt. Unter Windows öffnet <b>In Subtitle Edit öffnen</b> die Untertiteldatei in diesem kostenlosen Editor, der eine Wellenformansicht zur Feinabstimmung des Timings bietet.</p>
+        <p>Klicken Sie auf <b>Änderungen speichern (Ctrl+S)</b>: Die App speichert das Transkript und erstellt die .srt- sowie die anderen Textdateien daneben aus dem bearbeiteten Transkript neu und ersetzt sie. Eine anderweitig geänderte Datei wird nicht angetastet, und die App weist darauf hin, dass sie noch den alten Text enthält. Auch das PDF wird neu erstellt. Unter Windows öffnet <b>In Subtitle Edit öffnen</b> die Untertiteldatei in diesem kostenlosen Editor, der eine Wellenformansicht zur Feinabstimmung des Timings bietet.</p>
       </div>
       <h2>3. Einbrennen (optional)</h2>
       <div class="guide-body">
-        <p><b>Über einen Link:</b> Belassen Sie den Modus auf <b>Audio und Video</b>, setzen Sie ein Häkchen bei <b>Untertiteltes Video erstellen</b> und klicken Sie auf <b>Herunterladen</b>. Die App lädt herunter, transkribiert und zeichnet die Untertitel in eine neue Datei ein, die nach dem Video benannt ist und auf -subbed.mp4 endet. Der Download und das Transkript bleiben erhalten, und ein bestehendes -subbed.mp4 wird niemals überschrieben.</p>
-        <p><b>Aus einer bereits transkribierten Datei:</b> Öffnen Sie den Reiter <b>Transkriptions-Warteschlange</b>, klicken Sie mit der rechten Maustaste auf die fertige Zeile und wählen Sie <b>Untertitel ins Video einbrennen...</b>. Dies erfordert ein SRT, lassen Sie SRT daher unter „Ausgabeformate“ ausgewählt. Das Ergebnis ist eine MP4-Datei, die Smartphones, Fernseher und Browser abspielen können. Das Neukodieren dauert eine Weile; wie lange, hängt von Ihrem Computer ab.</p>
+        <p><b>Über einen Link:</b> Belassen Sie den Modus auf <b>Audio und Video</b>, öffnen Sie <b>Weitere Optionen</b>, setzen Sie ein Häkchen bei <b>Untertiteltes Video erstellen</b> und klicken Sie auf <b>Herunterladen</b>. Die App lädt das Video herunter, transkribiert es und brennt die Untertitel in eine neue Datei ein, die nach dem Video benannt ist und auf -subbed.mp4 endet. Der Download und das Transkript bleiben erhalten, und eine bestehende Datei mit -subbed.mp4 wird niemals überschrieben.</p>
+        <p><b>Aus einer bereits transkribierten Datei:</b> Öffnen Sie den Reiter <b>Warteschlange</b>, klicken Sie mit der rechten Maustaste auf die fertige Zeile und wählen Sie <b>Untertitel ins Video einbrennen...</b>. Dies erfordert eine SRT-Datei, lassen Sie SRT daher unter „Ausgabeformate“ ausgewählt. Das Ergebnis ist eine MP4-Datei, die Smartphones, Fernseher und Browser abspielen können. Das Neukodieren dauert eine Weile; wie lange, hängt von Ihrem Computer ab.</p>
       </div>
 
       <h2>Gut zu wissen</h2>
       <ul class="know">
-        <li><b>Timing.</b> SRT-Zeiten folgen Whispers Segmenten. <b>Wort-Timings mit stable-ts verfeinern (langsamer)</b> unter „Erweiterte Einstellungen“ ist ein optionaler Zusatzschritt, der das Wort-Timing präzisiert; beim ersten Mal wird hierfür eine Komponente heruntergeladen.</li>
+        <li><b>Timing.</b> SRT-Zeiten folgen Whispers Segmenten. <b>Genauere Wortzeiten (langsamer)</b> unter „Erweiterte Einstellungen“ ist ein optionaler Zusatzschritt, der das Wort-Timing präzisiert; beim ersten Mal wird hierfür eine Komponente heruntergeladen.</li>
         <li><b>Vor der Veröffentlichung prüfen.</b> Die App markiert wiederholte oder erfundene Zeilen, aber Namen und Zahlen sollten dennoch gegengelesen werden.</li>
       </ul>
 

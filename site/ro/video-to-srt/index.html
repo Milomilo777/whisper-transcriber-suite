@@ -138,7 +138,7 @@
       "inLanguage": "ro",
       "image": "https://whisper-transcriber-suite.com/assets/social-card-2026-09b.png",
       "datePublished": "2026-10-19",
-      "dateModified": "2026-12-19",
+      "dateModified": "2026-12-24",
       "about": {
         "@id": "https://whisper-transcriber-suite.com/#app"
       },
@@ -273,7 +273,7 @@
         <li><b>Opțional:</b> deschideți <b>Mai multe opțiuni</b> și completați <b>Interval de timp</b> (H:MM:SS) pentru a transcrie doar o parte din fișier.</li>
         <li>În <b>Setări avansate…</b>, <b>verificați secțiunea Formate de ieșire</b>. La o instalare nouă, aplicația salvează fișiere <b>SRT</b>, JSON și TXT. După o actualizare, verificați dacă TXT este bifat. Adăugați <b>VTT</b> pentru videoclipuri web sau <b>ASS</b> pentru karaoke. Lăsați JSON bifat pentru vizualizator.</li>
         <li><b>Opțional:</b> la <b>Mai multe opțiuni</b>, bifați <b>Marcaje temporale pe cuvânt</b> pentru a salva un moment de început și de sfârșit pentru fiecare cuvânt; fișierele devin mai mari. Intervalele SRT urmează în continuare segmente întregi, un interval pe segment de vorbire. Sincronizarea pe cuvânt este folosită de VTT și ASS pentru evidențiere în stil karaoke.</li>
-        <li><b>Pentru un singur fișier, faceți clic pe Transcrieți.</b> Pentru mai multe fișiere, trageți-le aici sau selectați-le și confirmați. Acestea intră automat în coadă. Urmăriți progresul în <b>Coadă de transcriere</b>. În <b>Ultimul rezultat</b>, faceți clic pe <b>Deschideți</b> pentru a deschide fișierul SRT.</li>
+        <li><b>Pentru un singur fișier, faceți clic pe „Transcrieți”.</b> Pentru mai multe fișiere, trageți-le în fereastră sau selectați-le și confirmați. Acestea intră automat în coadă. Urmăriți progresul în <b>Coadă</b>. În <b>Ultimul rezultat</b>, faceți clic pe rândul cu fișierele salvate, apoi pe <b>Deschideți</b> pentru a deschide fișierul SRT.</li>
       </ol>
       <figure class="guide-fig">
         <img src="/assets/shots/transcribe.webp" alt="Fila «Transcriere»: zonă de plasare, selectoare pentru «Limbă» și «Acuratețe», «Mai multe opțiuni»" width="1180" height="668" loading="lazy" decoding="async">
@@ -282,24 +282,24 @@
 
       <h2>Subtitrări într-o altă limbă</h2>
       <div class="guide-body">
-        <p>Pentru transcriere manuală, debifează „Transcrie după descărcare” și „Creează videoclip subtitrat”. Pentru a traduce conținutul unui link, descarcă-l mai întâi, apoi transcrie fișierul salvat. Pentru subtitrări în engleză din vorbire în altă limbă, deschideți <b>Mai multe opțiuni</b> și bifați <b>Ieșire: traducere în engleză</b>; fișierele primesc un nume cu .en-translated. Este dezactivat implicit și nu funcționează cu orice motor sau model. Pentru alte limbi, o filă opțională Instrumente AI din vizualizatorul de transcrieri poate scrie un SRT bilingv după ce configurați stratul AI (un model local pe care îl instalați sau un furnizor online ales de dumneavoastră); este dezactivată implicit.</p>
+        <p>Pentru linkuri, debifați „Creează videoclip subtitrat”, faceți clic pe „Descărcați”, apoi transcrieți fișierul salvat. Pentru subtitrări în engleză din vorbire în altă limbă, deschideți <b>Mai multe opțiuni</b> și bifați <b>Ieșire: traducere în engleză</b>; fișierele primesc un nume cu .en-translated. Opțiunea este dezactivată implicit și nu funcționează cu orice motor sau model. Pentru alte limbi, o filă opțională „Instrumente AI” din vizualizatorul de transcrieri poate scrie un SRT bilingv după ce o activați, cu un model local pe care îl instalați cu un singur buton sau cu un furnizor online ales de dumneavoastră; este dezactivată implicit.</p>
       </div>
       <h2>2. Corectați-l (opțional)</h2>
       <div class="guide-body">
-        <p>Deschideți <b>Vizualizați transcrierea</b> din caseta <b>Ultimul rezultat</b> (necesită ieșirea JSON, bifată implicit). <b>Găsire și înlocuire</b> și <b>Eliminați cuvintele de umplutură</b> modifică textul; pentru modificări rând cu rând, folosiți orice editor de subtitrări. Faceți clic dreapta pe un segment și alegeți <b>Editați marcajul temporal...</b> pentru a modifica începutul și sfârșitul acelui segment; celelalte segmente rămân neschimbate.</p>
+        <p>Faceți clic pe <b>Deschideți transcrierea</b> în caseta <b>Ultimul rezultat</b> (necesită ieșirea JSON, bifată implicit). <b>Căutare și înlocuire</b> și <b>Eliminați cuvintele de umplutură</b> modifică textul; pentru modificări rând cu rând, folosiți orice editor de subtitrări. Debifați <b>Mod de citire</b>, faceți clic dreapta pe un segment și alegeți <b>Editați marcajul temporal...</b> pentru a modifica începutul și sfârșitul doar pentru acel segment; celelalte segmente rămân neschimbate.</p>
         <p>Apăsați F8 pentru a trece la următorul rând marcat și a vedea de ce trebuie verificat.</p>
         <p>Previzualizați și aplicați întreruperi de rând în subtitrările SRT, WebVTT și ASS fără a modifica sincronizarea.</p>
-        <p>Faceți clic pe <b>Salvați modificările (Ctrl+S)</b>: aplicația salvează transcrierea, apoi regenerează fișierul .srt și celelalte fișiere text de lângă el pe baza transcrierii editate, înlocuindu-le. Un fișier modificat în altă parte este lăsat neatins, iar aplicația indică faptul că acesta conține încă textul vechi. Un fișier PDF nu este niciodată regenerat. Pe Windows, <b>Deschideți în Subtitle Edit</b> deschide fișierul de subtitrare în acel editor gratuit, care oferă o vizualizare a formei de undă pentru ajustarea fină a sincronizării.</p>
+        <p>Faceți clic pe <b>Salvați modificările (Ctrl+S)</b>: aplicația salvează transcrierea, apoi regenerează fișierul .srt și celelalte fișiere text de lângă el pe baza transcrierii editate, înlocuindu-le. Un fișier modificat în altă parte este lăsat neatins, iar aplicația indică faptul că acesta conține încă textul vechi. Și fișierul PDF este regenerat. Pe Windows, <b>Deschideți în Subtitle Edit</b> deschide fișierul de subtitrare în acel editor gratuit, care oferă o vizualizare a formei de undă pentru ajustarea fină a sincronizării.</p>
       </div>
       <h2>3. Încorporați subtitrările (opțional)</h2>
       <div class="guide-body">
-        <p><b>Dintr-un link:</b> păstrați modul pe <b>Audio și video</b>, bifați <b>Creează videoclip subtitrat</b> și faceți clic pe <b>Descărcați</b>. Aplicația descarcă, transcrie și integrează subtitrările într-un fișier nou denumit după videoclip, cu terminația -subbed.mp4. Descărcarea și transcrierea sunt păstrate, iar un fișier -subbed.mp4 existent nu este înlocuit niciodată.</p>
-        <p><b>Dintr-un fișier deja transcris:</b> deschideți fila <b>Coadă de transcriere</b>, faceți clic dreapta pe rândul finalizat și alegeți <b>Încorporați subtitrările în video...</b>. Este necesar un fișier SRT, deci păstrați SRT bifat la Formate de ieșire. Rezultatul este un fișier MP4 pe care telefoanele, televizoarele și browserele îl pot reda. Re-codarea durează ceva timp, în funcție de performanța computerului.</p>
+        <p><b>Dintr-un link:</b> păstrați modul pe <b>Audio și video</b>, deschideți <b>Mai multe opțiuni</b>, bifați <b>Creează videoclip subtitrat</b> și faceți clic pe <b>Descărcați</b>. Aplicația descarcă, transcrie și integrează subtitrările într-un fișier nou denumit după videoclip, cu terminația -subbed.mp4. Fișierul descărcat și transcrierea sunt păstrate, iar un fișier -subbed.mp4 existent nu este înlocuit niciodată.</p>
+        <p><b>Dintr-un fișier deja transcris:</b> deschideți fila <b>Coadă</b>, faceți clic dreapta pe rândul finalizat și alegeți <b>Încorporați subtitrările în video...</b>. Este necesar un fișier SRT, deci păstrați SRT bifat la „Formate de ieșire”. Rezultatul este un fișier MP4 pe care telefoanele, televizoarele și browserele îl pot reda. Recodarea durează ceva timp, în funcție de performanța computerului.</p>
       </div>
 
       <h2>Bine de știut</h2>
       <ul class="know">
-        <li><b>Sincronizare.</b> Marcajele temporale SRT urmăresc segmentele Whisper. Opțiunea <b>Rafinează sincronizarea cuvintelor cu stable-ts (mai lent)</b> din Setări avansate este un pas suplimentar opțional care sporește precizia sincronizării cuvintelor; la prima utilizare, aceasta descarcă o componentă.</li>
+        <li><b>Sincronizare.</b> Marcajele temporale SRT urmăresc segmentele Whisper. Opțiunea <b>Timpi mai exacți pentru cuvinte (mai lent)</b> din „Setări avansate” este un pas suplimentar opțional care sporește precizia sincronizării cuvintelor; la prima utilizare, aceasta descarcă o componentă.</li>
         <li><b>Verificați înainte de publicare.</b> Aplicația marchează rândurile repetate sau inventate, dar numele și numerele merită totuși o verificare.</li>
       </ul>
 

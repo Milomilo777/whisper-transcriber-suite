@@ -131,9 +131,9 @@
         "https://whisper-transcriber-suite.com/assets/shots/web.webp"
       ],
       "description": "Desktopová aplikace, která spouští model Whisper od OpenAI lokálně přes faster-whisper, whisper.cpp nebo NVIDIA Parakeet. Přepisuje zvuk i video do SRT, VTT, ASS, TSV, TXT, JSON, LRC, Markdown, DOCX a PDF. Váš zvuk zůstává na vašem počítači a není potřeba žádný účet.",
-      "softwareVersion": "2.6.0",
+      "softwareVersion": "2.7.0",
       "datePublished": "2026-05-11",
-      "dateModified": "2026-12-16",
+      "dateModified": "2026-12-24",
       "operatingSystem": "Windows, macOS, Linux",
       "applicationCategory": "MultimediaApplication",
       "applicationSubCategory": "Speech-to-text transcription",
@@ -151,7 +151,7 @@
         "Adaptivní potlačení šumu",
         "Volitelná shrnutí pomocí AI, úkoly a dvojjazyčné SRT",
         "Volitelné offline klonování hlasu",
-        "Režim Webový / LAN přístup",
+        "Přístup z telefonu v místní síti",
         "Fronta zobrazuje rychlost každého přepisu a zbývající čas",
         "Vytvořit video s titulky: stáhnout, přepsat a vpálit titulky do MP4",
         "Uložit přepis jako jednu offline webovou stránku",
@@ -216,7 +216,7 @@
     {
       "@type": "WebPage",
       "datePublished": "2026-10-19",
-      "dateModified": "2026-12-19",
+      "dateModified": "2026-12-24",
       "@id": "https://whisper-transcriber-suite.com/cs/#webpage",
       "url": "https://whisper-transcriber-suite.com/cs/",
       "name": "Whisper Transcriber Suite — bezplatný offline přepis",
@@ -304,7 +304,7 @@
       "name": "Dokáže přepisovat živý vstup z mikrofonu nebo systémový zvuk?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Ano, na kartě Živě — mikrofon nebo systémový zvuk, přepisovaný v reálném čase."
+        "text": "Ano, na kartě Živě — mikrofon, systémový zvuk nebo ve Windows obojí najednou, přepisované v reálném čase."
       }
     },
     {
@@ -328,7 +328,7 @@
       "name": "Dokáže naklonovat hlas a nechat ho říct nový text?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Ano, prostřednictvím volitelné karty Klonovat vlastní hlas, s využitím OmniVoice (Apache-2.0) zcela na vašem počítači. Ve výchozím nastavení je vypnutá; zapnout ji můžete při instalaci a musíte potvrdit, že máte oprávnění klonovat referenční hlas."
+        "text": "Ano, prostřednictvím volitelné karty Hlas, s využitím OmniVoice (Apache-2.0) zcela na vašem počítači. Ve výchozím nastavení je vypnutá; zapnout ji můžete při instalaci a musíte potvrdit, že máte oprávnění klonovat referenční hlas."
       }
     },
     {
@@ -344,7 +344,7 @@
       "name": "Může aplikaci používat více lidí ve stejné síti, aniž by ji museli instalovat na každý počítač?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Ano — režim Webový / LAN přístup promění tento počítač na stránku pro přepis, kterou mohou používat ostatní zařízení v síti."
+        "text": "Ano — Přístup z telefonu promění tento počítač na stránku pro přepis, kterou mohou používat ostatní zařízení v síti."
       }
     },
     {
@@ -352,7 +352,7 @@
       "name": "Dokáže proměnit odkaz na video ve video s titulky?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Ano. Na kartě Stáhnout videa zaškrtněte Vytvořit video s titulky: aplikace video stáhne, přepíše pomocí Whisper a vypálí titulky do videa pomocí ffmpeg, čímž vznikne soubor pojmenovaný podle videa s -subbed.mp4. Stažený soubor i přepis zůstanou zachovány a existující -subbed.mp4 se nikdy nepřepíše."
+        "text": "Ano. Na kartě Stáhnout otevřete Další možnosti a zaškrtněte Vytvořit video s titulky: aplikace video stáhne, přepíše pomocí Whisper a vypálí titulky do videa pomocí ffmpeg, čímž vznikne soubor pojmenovaný podle videa s -subbed.mp4. Stažený soubor i přepis zůstanou zachovány a existující -subbed.mp4 se nikdy nepřepíše."
       }
     },
     {
@@ -578,15 +578,15 @@
 
     <div class="wrap hero-grid">
       <div class="hero-copy">
-        <p class="kicker"><span class="kicker-dot" aria-hidden="true"></span>Zdarma &amp; open-source · BSD-3-Clause · <span data-auto="version">v2.6.0</span></p>
+        <p class="kicker"><span class="kicker-dot" aria-hidden="true"></span>Zdarma &amp; open-source · BSD-3-Clause · <span data-auto="version">v2.7.0</span></p>
         <h1 class="hero-title" id="hero-title">
           <span class="line"><span class="headline">Přepis s modelem Whisper</span></span> <span class="line"><span class="headline">zdarma a offline</span></span> <span class="line"><span class="headline grad-text">na vašem počítači</span></span>
         </h1>
         <p class="hero-lede">Převeďte zvuk a video na text a titulky SRT ve Windows, macOS nebo Linuxu. Přepis na vašem počítači nevyžaduje účet a neodesílá zvuk.</p>
         <div class="hero-actions">
-          <a class="btn btn-primary btn-lg" data-os-cta data-auto-href="installer" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.6.0/WhisperTranscriberSuite-Installer-Windows-v2.6.0.exe" rel="noopener"> <svg class="i" aria-hidden="true"><use href="#i-download"/></svg><span data-os-label>Stáhnout pro Windows</span> </a> <a class="btn btn-ghost btn-lg" href="/example/">Prohlédnout ukázku</a> <a class="try-link" href="/cs/try/">Vyzkoušet v prohlížeči</a>
+          <a class="btn btn-primary btn-lg" data-os-cta data-auto-href="installer" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.7.0/WhisperTranscriberSuite-Installer-Windows-v2.7.0.exe" rel="noopener"> <svg class="i" aria-hidden="true"><use href="#i-download"/></svg><span data-os-label>Stáhnout pro Windows</span> </a> <a class="btn btn-ghost btn-lg" href="/example/">Prohlédnout ukázku</a> <a class="try-link" href="/cs/try/">Vyzkoušet v prohlížeči</a>
         </div>
-        <p class="installer-note" data-installer-note>Instalátor <span data-auto="size-installer">~241&nbsp;MB</span> · model řeči se stáhne jednou při prvním použití</p>
+        <p class="installer-note" data-installer-note>Instalátor <span data-auto="size-installer" dir="ltr">~241&nbsp;MB</span> · model řeči se stáhne jednou při prvním použití</p>
         <ul class="proof" aria-label="Stručný přehled">
           <li class="store-proof"><a href="https://apps.microsoft.com/detail/9P2LJD875RBF" rel="noopener"><img src="/assets/microsoft-store.svg" alt="Microsoft Store" translate="no" width="132" height="36"></a><span>Verzi z Microsoft Store certifikoval Microsoft. Má méně funkcí než plná verze.</span></li>
           <li>Počet stažení: <strong data-auto="downloads">27,700+</strong></li>
@@ -601,7 +601,7 @@
             <figure class="win win-sm win-a"><div class="win-bar"><i></i><i></i><i></i><span>Živě</span></div><img src="/assets/shots/live-640.webp" fetchpriority="low" decoding="async" alt="" width="640" height="362"></figure>
           </div>
           <div class="float-layer l-mid">
-            <figure class="win win-sm win-b"><div class="win-bar"><i></i><i></i><i></i><span>Stáhnout videa</span></div><img src="/assets/shots/download-640.webp" fetchpriority="low" decoding="async" alt="" width="640" height="362"></figure>
+            <figure class="win win-sm win-b"><div class="win-bar"><i></i><i></i><i></i><span>Stáhnout</span></div><img src="/assets/shots/download-640.webp" fetchpriority="low" decoding="async" alt="" width="640" height="362"></figure>
           </div>
           <div class="float-layer l-front">
             <figure class="win win-main"><div class="win-bar"><i></i><i></i><i></i><span>Whisper Transcriber Suite</span></div><img src="/assets/shots/transcribe.webp" srcset="/assets/shots/transcribe-640.webp 640w, /assets/shots/transcribe.webp 1180w" sizes="(max-width: 1080px) 72vw, 480px" alt="" width="1180" height="668" fetchpriority="high"></figure>
@@ -672,10 +672,10 @@
           <div class="reel-ring" data-reel-ring>
             <figure class="reel-card" data-title="Přepsat" data-caption="Místo pro přetažení souboru, výběr jazyka a úroveň „Přesnost“; ostatní čeká pod „Další možnosti“."><div class="win-bar"><i></i><i></i><i></i><span>Přepsat</span></div><img src="/assets/shots/transcribe-640.webp" alt="Karta „Přepis“: místo pro přetažení, výběr „Jazyk“ a „Přesnost“, „Další možnosti“" width="640" height="362" loading="lazy" decoding="async"></figure>
             <figure class="reel-card" data-title="Živě" data-caption="Přepisujte zvuk z mikrofonu — nebo cokoli, co tento počítač právě přehrává — v reálném čase a s ukazatelem vstupní úrovně."><div class="win-bar"><i></i><i></i><i></i><span>Živě</span></div><img src="/assets/shots/live-640.webp" alt="Záložka Živě: zdroj z mikrofonu nebo systémového zvuku, výběr jazyka a modelu, ukazatel vstupní úrovně a panel živého přepisu" width="640" height="362" loading="lazy" decoding="async"></figure>
-            <figure class="reel-card" data-title="Stáhnout videa" data-caption="Vyberte formát, vymezte časový rozsah, podívejte se, které titulky už video má, a volitelně jej přepište nebo titulky vepalte do nového MP4."><div class="win-bar"><i></i><i></i><i></i><span>Stáhnout videa</span></div><img src="/assets/shots/download-640.webp" alt="Karta „Stáhnout videa“: odkaz na video, složka, výběr kvality, „Po stažení přepsat“, „Vytvořit video s titulky“ a „Další možnosti“" width="640" height="362" loading="lazy" decoding="async"></figure>
-            <figure class="reel-card" data-title="Fronta přepisů" data-caption="Dávkové úlohy s průběhem v reálném čase, rychlostí a zbývajícím časem — libovolný řádek můžete pozastavit, obnovit, zrušit, spustit znovu nebo odebrat."><div class="win-bar"><i></i><i></i><i></i><span>Fronta přepisů</span></div><img src="/assets/shots/queue-640.webp" alt="Záložka Fronta přepisů: sloupce soubor, stav, průběh, rychlost a zbývající čas, jazyk a uplynulý čas s možnostmi pozastavit, obnovit, zrušit, spustit znovu a odebrat" width="640" height="362" loading="lazy" decoding="async"></figure>
-            <figure class="reel-card" data-title="Klonovat vlastní hlas" data-caption="Volitelné, zcela offline: naklonujte hlas z krátké ukázky nebo si navrhněte vlastní a nechte jej předčítat nový text."><div class="win-bar"><i></i><i></i><i></i><span>Klonovat vlastní hlas</span></div><img src="/assets/shots/voice-640.webp" alt="Záložka Klonovat vlastní hlas / Text na hlas: model OmniVoice, ukázka hlasu, text k předčítání, jazyk a rychlost" width="640" height="362" loading="lazy" decoding="async"></figure>
-            <figure class="reel-card" data-title="Webový / LAN přístup" data-caption="Jediné tlačítko promění tento počítač v přepisovací stránku pro ostatní zařízení ve vaší síti."><div class="win-bar"><i></i><i></i><i></i><span>Webový / LAN přístup</span></div><img src="/assets/shots/web-640.webp" alt="Karta „Webový / LAN přístup“: běžící webový přístup, síťová adresa a QR kód pro telefony" width="640" height="362" loading="lazy" decoding="async"></figure>
+            <figure class="reel-card" data-title="Stažení" data-caption="Vyberte formát, vymezte časový rozsah, podívejte se, které titulky už video má, a volitelně jej přepište nebo titulky vepalte do nového MP4."><div class="win-bar"><i></i><i></i><i></i><span>Stáhnout</span></div><img src="/assets/shots/download-640.webp" alt="Karta „Stáhnout“: odkaz na video, složka, výběr kvality, „Po stažení přepsat“, „Vytvořit video s titulky“ a „Další možnosti“" width="640" height="362" loading="lazy" decoding="async"></figure>
+            <figure class="reel-card" data-title="Fronta" data-caption="Dávkové úlohy s průběhem v reálném čase, rychlostí a zbývajícím časem — libovolný řádek můžete pozastavit, obnovit, zrušit, spustit znovu nebo odebrat."><div class="win-bar"><i></i><i></i><i></i><span>Fronta</span></div><img src="/assets/shots/queue-640.webp" alt="Karta Fronta: sloupce soubor, stav, průběh, rychlost a zbývající čas, jazyk a uplynulý čas s možnostmi pozastavit, obnovit, zrušit, spustit znovu a odebrat" width="640" height="362" loading="lazy" decoding="async"></figure>
+            <figure class="reel-card" data-title="Hlas" data-caption="Volitelné, zcela offline: naklonujte hlas z krátké ukázky nebo si navrhněte vlastní a nechte jej předčítat nový text."><div class="win-bar"><i></i><i></i><i></i><span>Hlas</span></div><img src="/assets/shots/voice-640.webp" alt="Karta Hlas: model OmniVoice, ukázka hlasu, text k předčítání, jazyk a rychlost" width="640" height="362" loading="lazy" decoding="async"></figure>
+            <figure class="reel-card" data-title="Přístup z telefonu" data-caption="Jediné tlačítko promění tento počítač v přepisovací stránku pro ostatní zařízení ve vaší síti."><div class="win-bar"><i></i><i></i><i></i><span>Přístup z telefonu</span></div><img src="/assets/shots/web-640.webp" alt="Karta „Přístup z telefonu“: běžící webový přístup, síťová adresa a QR kód pro telefony" width="640" height="362" loading="lazy" decoding="async"></figure>
           </div>
         </div>
         <div class="reel-controls">
@@ -824,6 +824,7 @@
       <div><a class="history-target" id="new-title" href="/cs/features/#new-title">Všechny funkce</a></div>
       <div><a class="history-target" id="previous-release-title" href="/cs/features/#previous-release-title">Všechny funkce</a></div>
       <div><a class="history-target" id="release-history-title" href="/cs/features/#release-history-title">Všechny funkce</a></div>
+      <div><a class="history-target" id="v2-7" href="/cs/features/#v2-7">Všechny funkce</a></div>
       <div><a class="history-target" id="v2-6" href="/cs/features/#v2-6">Všechny funkce</a></div>
       <div><a class="history-target" id="v2-5" href="/cs/features/#v2-5">Všechny funkce</a></div>
       <div><a class="history-target" id="v2-4" href="/cs/features/#v2-4">Všechny funkce</a></div>
@@ -850,7 +851,7 @@
         <li class="step sr">
           <span class="step-num">01</span>
           <h3>Přetáhněte soubor nebo vložte odkaz</h3>
-          <p>U jednoho souboru klikněte na „Přepsat“. U více souborů nastavte možnosti před přetažením souborů do okna. Pro odkazy použijte <b>Stáhnout videa</b>.</p>
+          <p>U jednoho souboru klikněte na „Přepsat“. U více souborů nastavte možnosti před přetažením souborů do okna. Pro odkazy použijte kartu <b>Stáhnout</b>.</p>
         </li>
         <li class="step sr">
           <span class="step-num">02</span>
@@ -876,7 +877,7 @@
   <section class="section download" id="download" aria-labelledby="download-title">
     <div class="wrap">
       <header class="section-head sr">
-        <h2 id="download-title">Stáhnout <span data-auto="version">v2.6.0</span></h2>
+        <h2 id="download-title">Stáhnout <span data-auto="version">v2.7.0</span></h2>
         <p class="section-lede">Vše potřebné je součástí balíčku. Při prvním použití se stáhne jen model řeči.</p>
       </header>
 
@@ -884,16 +885,16 @@
         <article class="dl-card sr" data-os="windows" data-tilt-card>
           <p class="dl-os"><svg class="i" aria-hidden="true"><use href="#i-windows"/></svg>Windows <span class="dl-badge" data-rec-badge>Doporučeno pro vás</span></p>
           <h3>Instalátor <code>.exe</code></h3>
-          <p class="dl-size" data-auto="size-installer">~241&nbsp;MB</p>
+          <p class="dl-size"><span data-auto="size-installer" dir="ltr">~241&nbsp;MB</span></p>
           <p class="dl-desc">Přidá zástupce do nabídky Start a aktualizuje stávající instalaci na stejném místě. Instalátor nemá digitální podpis, takže Windows SmartScreen může zobrazit varování. Pokud chcete pokračovat, klikněte na „Další informace“ a pak na „Přesto spustit“.</p>
-          <a class="btn btn-primary" data-auto-href="installer" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.6.0/WhisperTranscriberSuite-Installer-Windows-v2.6.0.exe" rel="noopener"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg>Stáhnout instalátor</a>
+          <a class="btn btn-primary" data-auto-href="installer" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.7.0/WhisperTranscriberSuite-Installer-Windows-v2.7.0.exe" rel="noopener"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg>Stáhnout instalátor</a>
         </article>
         <article class="dl-card sr" data-os="windows-portable" data-tilt-card>
           <p class="dl-os"><svg class="i" aria-hidden="true"><use href="#i-windows"/></svg>Přenosná verze pro Windows</p>
           <h3>Přenosná verze <code>.zip</code></h3>
-          <p class="dl-size" data-auto="size-portable">~360&nbsp;MB</p>
+          <p class="dl-size"><span data-auto="size-portable" dir="ltr">~360&nbsp;MB</span></p>
           <p class="dl-desc">Rozbalte a spusťte. Bez instalace i práv správce, funguje i z USB flash disku. Ani tato verze nemá digitální podpis.</p>
-          <a class="btn btn-ghost" data-auto-href="portable" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.6.0/WhisperTranscriberSuite-Portable-Windows-v2.6.0.zip" rel="noopener">Stáhnout ZIP</a>
+          <a class="btn btn-ghost" data-auto-href="portable" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.7.0/WhisperTranscriberSuite-Portable-Windows-v2.7.0.zip" rel="noopener">Stáhnout ZIP</a>
         </article>
         <p class="usage-note">Plná verze ve výchozím nastavení odesílá statistiky používání. Ty nikdy neobsahují zvuk ani přepisy. Vypnete je v nabídce Nápověda → Statistiky používání.</p>
         <div class="store-edition">
@@ -913,7 +914,7 @@
           <p class="dl-size"><span data-auto="size-mac-arm64" dir="ltr">~280&nbsp;MB</span> · <span data-auto="size-mac-x64" dir="ltr">~306&nbsp;MB</span></p>
           <p class="dl-desc">Apple tuto verzi aplikace neověřil, takže macOS po instalaci z obrazu disku zablokuje první spuštění.</p>
           <p class="dl-desc"><a href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/INSTALL.md#on-a-mac" rel="noopener">Jak aplikaci otevřít na Macu</a></p>
-          <div class="dl-pair"><a class="btn btn-ghost" data-auto-href="mac-arm64" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.6.0/WhisperTranscriberSuite-v2.6.0-macOS-arm64.dmg" rel="noopener">Apple Silicon</a><a class="btn btn-ghost" data-auto-href="mac-x64" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.6.0/WhisperTranscriberSuite-v2.6.0-macOS-x64.dmg" rel="noopener">Intel</a></div>
+          <div class="dl-pair"><a class="btn btn-ghost" data-auto-href="mac-arm64" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.7.0/WhisperTranscriberSuite-v2.7.0-macOS-arm64.dmg" rel="noopener">Apple Silicon</a><a class="btn btn-ghost" data-auto-href="mac-x64" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.7.0/WhisperTranscriberSuite-v2.7.0-macOS-x64.dmg" rel="noopener">Intel</a></div>
         </article>
         <article class="dl-card dl-card-source sr" data-os="linux" data-tilt-card>
           <p class="dl-os"><svg class="i" aria-hidden="true"><use href="#i-terminal"/></svg>Linux &amp; zdrojový kód <span class="dl-badge" data-rec-badge hidden>Doporučeno pro vás</span></p>
@@ -967,7 +968,7 @@ python gui.py</code></pre>
             <tr><th scope="row">Označení mluvčích</th><td>Ano</td><td>Podle enginu</td><td>Ano</td><td>Ano</td></tr>
             <tr><th scope="row">Zdroj z YouTube</th><td>Stáhnout a přepsat</td><td>Přehrát z URL</td><td>Přepsat z URL</td><td>Přepsat z URL</td></tr>
             <tr><th scope="row">Formáty exportu</th><td><bdi dir="ltr" translate="no">SRT, VTT, DOCX, PDF + 10</bdi></td><td><bdi dir="ltr" translate="no">SRT, VTT, ASS</bdi></td><td><bdi dir="ltr" translate="no">SRT, VTT, DOCX, PDF</bdi></td><td><bdi dir="ltr" translate="no">SRT, VTT, TXT, DOCX</bdi></td></tr>
-            <tr><th scope="row">Digitálně podepsaný instalátor z webu</th><td>Ne (menší verze z Microsoft Store: ano)</td><td>Neuvedeno</td><td>Ano, podle dokumentace</td><td>Ne</td></tr>
+            <tr><th scope="row">Digitálně podepsaný instalátor z webu</th><td>Ne (menší verze z Microsoft Store: ano)</td><td>Ne</td><td>Ano</td><td>Ne</td></tr>
             <tr><th scope="row">Verze z Microsoft Store</th><td>Ano, menší verze</td><td>—</td><td>—</td><td>—</td></tr>
             <tr><th scope="row">Jazyky rozhraní</th><td>42</td><td>36</td><td>22</td><td>15</td></tr>
             <tr><th scope="row">Rozvržení zprava doleva</th><td>Ano</td><td>—</td><td>—</td><td>—</td></tr>
@@ -975,7 +976,7 @@ python gui.py</code></pre>
           </tbody>
         </table>
       </div>
-      <p class="compare-note" id="compare-note">Podpis pro Windows a verze z Microsoft Store ověřeny <time dir="ltr" datetime="2026-12-19">2026-12-19</time>. Ostatní řádky ověřeny <time dir="ltr" datetime="2026-12-12">2026-12-12</time>. Pomlčka označuje funkci, kterou se nepodařilo ověřit. Viz <a href="/compare/" hreflang="en">oficiální zdroje</a>.</p>
+      <p class="compare-note" id="compare-note">Podpis pro Windows a verze z Microsoft Store ověřeny <time dir="ltr" datetime="2026-12-24">2026-12-24</time>. Ostatní řádky ověřeny <time dir="ltr" datetime="2026-12-24">2026-12-24</time>. Pomlčka označuje funkci, kterou se nepodařilo ověřit. Viz <a href="/compare/" hreflang="en">oficiální zdroje</a>.</p>
     </div>
   </section>
 
@@ -995,13 +996,13 @@ python gui.py</code></pre>
         <details><summary>Na jakých platformách aplikace běží?</summary><div class="faq-a"><p>Windows, macOS a Linux. Ke stažení je k dispozici instalátor pro Windows, přenosný ZIP pro Windows a DMG pro macOS; Linux běží ze zdrojového kódu.</p></div></details>
         <details><summary>Jaké formáty přepisu dokáže vytvořit?</summary><div class="faq-a"><p>SRT, VTT, ASS, TSV, TXT, JSON, LRC, Markdown, DOCX a PDF, a navíc oTranscribe, ELAN, InqScribe a Express Scribe.</p></div></details>
         <details><summary>Dokáže označit, kdo mluví?</summary><div class="faq-a"><p>Ano. Pro označení mluvčích (diarizaci) zaškrtněte „Identifikovat mluvčí“. K dispozici jsou také časové značky jednotlivých slov a vystřižení vybraného časového úseku.</p></div></details>
-        <details><summary>Dokáže přepisovat živý vstup z mikrofonu nebo systémový zvuk?</summary><div class="faq-a"><p>Ano, na kartě Živě — mikrofon nebo systémový zvuk, přepisovaný v reálném čase.</p></div></details>
+        <details><summary>Dokáže přepisovat živý vstup z mikrofonu nebo systémový zvuk?</summary><div class="faq-a"><p>Ano, na kartě Živě — mikrofon, systémový zvuk nebo ve Windows obojí najednou, přepisované v reálném čase.</p></div></details>
         <details><summary>Dokáže stáhnout a přepsat online videa, např. z YouTube?</summary><div class="faq-a"><p>Ano, z jakéhokoli webu, který yt-dlp podporuje, s volitelným krokem přepisu po dokončení.</p></div></details>
         <details><summary>Dokáže shrnout přepis, vytáhnout úkoly nebo k němu zodpovědět otázky?</summary><div class="faq-a"><p>Ano, prostřednictvím volitelné karty Nástroje AI v prohlížeči přepisů: shrnutí, úkoly, položení otázky a překlad po jednotlivých segmentech, který vytvoří dvojjazyčné SRT. Ve výchozím nastavení je funkce vypnutá.</p></div></details>
-        <details><summary>Dokáže naklonovat hlas a nechat ho říct nový text?</summary><div class="faq-a"><p>Ano, prostřednictvím volitelné karty Klonovat vlastní hlas, s využitím OmniVoice (Apache-2.0) zcela na vašem počítači. Ve výchozím nastavení je vypnutá; zapnout ji můžete při instalaci a musíte potvrdit, že máte oprávnění klonovat referenční hlas.</p></div></details>
+        <details><summary>Dokáže naklonovat hlas a nechat ho říct nový text?</summary><div class="faq-a"><p>Ano, prostřednictvím volitelné karty Hlas, s využitím OmniVoice (Apache-2.0) zcela na vašem počítači. Ve výchozím nastavení je vypnutá; zapnout ji můžete při instalaci a musíte potvrdit, že máte oprávnění klonovat referenční hlas.</p></div></details>
         <details><summary>V čem se to liší od přímého volání Whisper API?</summary><div class="faq-a"><p>Ve výchozím nastavení spouští model lokálně pomocí faster-whisper, takže neplatíte žádné minutové poplatky za API a žádný zvuk neopouští váš počítač — pokud se výslovně nerozhodnete pro jeden ze dvou cloudových backendů.</p></div></details>
-        <details><summary>Může aplikaci používat více lidí ve stejné síti, aniž by ji museli instalovat na každý počítač?</summary><div class="faq-a"><p>Ano — režim Webový / LAN přístup promění tento počítač na stránku pro přepis, kterou mohou používat ostatní zařízení v síti.</p></div></details>
-        <details><summary>Dokáže proměnit odkaz na video ve video s titulky?</summary><div class="faq-a"><p>Ano. Na kartě Stáhnout videa zaškrtněte <b>Vytvořit video s titulky</b>: aplikace video stáhne, přepíše pomocí Whisper a vypálí titulky do videa pomocí ffmpeg, čímž vznikne soubor pojmenovaný podle videa s <code>-subbed.mp4</code>. Stažený soubor i přepis zůstanou zachovány a existující <code>-subbed.mp4</code> se nikdy nepřepíše.</p></div></details>
+        <details><summary>Může aplikaci používat více lidí ve stejné síti, aniž by ji museli instalovat na každý počítač?</summary><div class="faq-a"><p>Ano — Přístup z telefonu promění tento počítač na stránku pro přepis, kterou mohou používat ostatní zařízení v síti.</p></div></details>
+        <details><summary>Dokáže proměnit odkaz na video ve video s titulky?</summary><div class="faq-a"><p>Ano. Na kartě Stáhnout otevřete <b>Další možnosti</b> a zaškrtněte <b>Vytvořit video s titulky</b>: aplikace video stáhne, přepíše pomocí Whisper a vypálí titulky do videa pomocí ffmpeg, čímž vznikne soubor pojmenovaný podle videa s <code>-subbed.mp4</code>. Stažený soubor i přepis zůstanou zachovány a existující <code>-subbed.mp4</code> se nikdy nepřepíše.</p></div></details>
         <details><summary>Co blokuje volba „Pracovat offline“?</summary><div class="faq-a"><p>Volba <b>Soubor → Pracovat offline</b> zablokuje online funkce a automatické kontroly. Stav ověříte volbou <em>Ověřit offline nyní</em>. Sdílení v místní síti může zůstat zapnuté. Při připojení k internetu aplikace se všemi funkcemi ve výchozím nastavení také kontroluje nastavení a aktualizace a odesílá statistiky používání (Nápověda → Statistiky používání). Edice z Microsoft Store sama nekontroluje nastavení ani aktualizace a statistiky používání odesílá pouze v případě, že jejich odesílání povolíte.</p></div></details>
         <details><summary>Jak mohu projekt kontaktovat?</summary><div class="faq-a"><p>Chyby a žádosti o nové funkce posílejte do <a href="https://github.com/Milomilo777/whisper-transcriber-suite/issues" rel="noopener">GitHub Issues</a>, dotazy do <a href="https://github.com/Milomilo777/whisper-transcriber-suite/discussions" rel="noopener">Discussions</a> a vše ostatní e-mailem (adresa se zobrazí na vyžádání v <a href="#contact">sekci Kontakt</a>). Bezpečnostní hlášení probíhají prostřednictvím soukromého hlášení zranitelností na GitHubu.</p></div></details>
         <details><summary>Jak najdu nahrávku po pádu aplikace?</summary><div class="faq-a"><p>Na kartě „Živě“ můžete najít uložený text nebo vytvořit kopii nahrávky pro přepis.</p></div></details>

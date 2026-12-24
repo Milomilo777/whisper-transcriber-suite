@@ -169,7 +169,7 @@
   "@context": "https://schema.org",
   "@type": "WebPage",
   "datePublished": "2026-12-19",
-  "dateModified": "2026-12-19",
+  "dateModified": "2026-12-24",
   "name": "Transcrição offline gratuita com Whisper — todas as funcionalidades",
   "url": "https://whisper-transcriber-suite.com/pt/features/",
   "inLanguage": "pt"
@@ -272,7 +272,7 @@
         <div><a href="#voice">Ferramentas de voz opcionais</a></div>
         <div><a href="#comfort">Ferramentas do dia a dia</a></div>
       </div>
-      <div class="versions"><a href="#whats-new">Evolução</a><a translate="no" href="#v2-6">2.6</a><a translate="no" href="#v2-5">2.5</a><a translate="no" href="#v2-4">2.4</a><a translate="no" href="#v2-3">2.3</a><a translate="no" href="#v2-2">2.2</a><a translate="no" href="#v2-1">2.1</a><a translate="no" href="#v2-0">2.0</a><a translate="no" href="#v1"><bdi dir="ltr">1.x</bdi></a></div>
+      <div class="versions"><a href="#whats-new">Evolução</a><a translate="no" href="#v2-7">2.7</a><a translate="no" href="#v2-6">2.6</a><a translate="no" href="#v2-5">2.5</a><a translate="no" href="#v2-4">2.4</a><a translate="no" href="#v2-3">2.3</a><a translate="no" href="#v2-2">2.2</a><a translate="no" href="#v2-1">2.1</a><a translate="no" href="#v2-0">2.0</a><a translate="no" href="#v1"><bdi dir="ltr">1.x</bdi></a></div>
     </nav>
     <p class="key">«Só na aplicação completa» indica que a funcionalidade não está disponível na <a href="/store/#editions">edição da Microsoft Store</a>.</p>
     <p class="film-note">Vídeos em inglês com legendas. O YouTube carrega quando inicia a reprodução.</p>
@@ -369,7 +369,7 @@
     <li>Escolha a qualidade, o formato e o intervalo de tempo.</li>
     <li><a href="#limit-download-speed">Limitar a velocidade de transferência</a></li>
     <li>Use as legendas existentes.</li>
-    <li>Transcreva após a transferência.</li>
+    <li>Transferir e transcrever num só passo.</li>
     <li><a href="#make-subtitled-video">Criar vídeo legendado</a></li>
   </ul>
   <a class="watch upright" href="https://www.youtube.com/watch?v=1Jih3YbyWJQ" data-tour-load="1Jih3YbyWJQ">
@@ -438,7 +438,7 @@
     <li>Resuma transcrições e liste as tarefas a realizar.</li>
     <li>Faça perguntas sobre uma gravação.</li>
     <li>Crie legendas bilingues em SRT.</li>
-    <li>Execute as ferramentas localmente com software adicional ou envie o texto ao seu fornecedor.</li>
+    <li>Execute as ferramentas de IA no seu computador depois de as instalar com um só botão ou envie o texto ao seu fornecedor.</li>
   </ul>
 </section>
 <section class="ability" id="voice">
@@ -466,21 +466,61 @@
   <section class="section whatsnew" id="whats-new" aria-labelledby="growth">
     <div class="wrap">
       <h2 id="growth">Evolução</h2>
-      <div data-release="2.6.0">
+      <div data-release="2.7.0">
+        <header class="section-head" id="v2-7">
+          <h2 id="new-title">O que há de novo na versão 2.7? <span class="h2-soft">Separadores mais simples e mais ajuda com o seu idioma.</span></h2>
+        <time class="release-date" dir="ltr" translate="no" datetime="2026-12-24">2026-12-24</time>
+        </header>
+        <div class="new-grid">
+          <article class="new-card" data-release-feature="caption-window" id="live-captions-above-other-programs">
+            <h3>Legendas em direto por cima de outros programas</h3>
+            <p>No separador <b>Em direto</b>, clique em <b>Janela de legendas</b> para ver as linhas mais recentes em letras grandes enquanto utiliza outro programa. Se fechar essa janela, a aplicação continua a ouvir.</p>
+          </article>
+          <article class="new-card" data-release-feature="language-models" id="models-for-13-more-languages">
+            <h3>Modelos para mais 13 idiomas</h3>
+            <p>Escolha russo, hindi, turco, coreano ou um dos outros idiomas e a aplicação sugere um modelo treinado para esse idioma. No total, 20 idiomas já têm um modelo próprio. Os valores de precisão são indicados por quem publicou os modelos ou provêm de uma classificação pública. <b>Voltar ao Whisper</b> anula a escolha com um clique.</p>
+          </article>
+          <article class="new-card" data-release-feature="reading-view" id="correct-while-you-read">
+            <h3>Corrija enquanto lê</h3>
+            <p>A transcrição abre como texto corrido. Faça duplo clique numa frase para a corrigir. Em <b>Localizar e substituir</b>, assinale <b>Corrigir também em novas transcrições</b> para aplicar a mesma correção daí em diante.</p>
+          </article>
+          <article class="new-card" id="record-both-sides-of-a-call">
+            <h3>Grave os dois lados de uma chamada</h3>
+            <p>No Windows, escolha <b>Microfone + som do computador</b> no separador <b>Em direto</b>. A aplicação guarda as duas gravações e marca cada linha com «Eu» ou «Computador». Peça autorização antes de gravar.</p>
+          </article>
+          <article class="new-card" id="find-your-way-faster">
+            <h3>Encontre mais depressa o que procura</h3>
+            <p>Os separadores Transferir, Em direto, Voz e Pelo telemóvel mostram primeiro os controlos principais. O resto está em <b>Mais opções</b>. Também pode pesquisar nas <b>Definições avançadas</b>.</p>
+          </article>
+          <article class="new-card" id="save-a-part-of-a-recording">
+            <h3>Guarde uma parte de uma gravação</h3>
+            <p>Desmarque <b>Vista de leitura</b> e selecione linhas seguidas. Clique com o botão direito do rato e escolha <b>Guardar como clip…</b> para obter um MP3, ou um MP4 se for um vídeo. Prima <b>M</b> para marcar as linhas importantes.</p>
+          </article>
+          <article class="new-card" id="set-up-the-offline-ai-tools-with-one-button">
+            <h3>Configure as ferramentas de IA offline com um só botão</h3>
+            <p>Obtenha um resumo, uma lista de tarefas ou respostas sobre uma gravação no seu próprio computador. São necessários 6 GB de memória e uma transferência de cerca de 1,3 GB, e num Mac também o macOS 13.3 ou mais recente. As ferramentas funcionam melhor em inglês, por isso verifique as respostas.</p>
+          </article>
+          <article class="new-card" id="listen-in-persian-and-english">
+            <h3>Ouça textos lidos em voz alta em persa e em inglês</h3>
+            <p>O separador opcional <b>Voz</b> pode ler em voz alta textos em persa e em inglês com o tiny-ava. No Windows, assinale-o no instalador; na versão Portable, está oculto. Funciona offline depois de uma transferência de cerca de 46 MB.</p>
+          </article>
+        </div>
+      </div>
+      <div class="release-gap">
         <header class="section-head" id="v2-6">
-          <h2 id="new-title">O que há de novo na versão 2.6? <span class="h2-soft">Da gravação às legendas finais.</span></h2>
+          <h2 id="previous-release-title">O que há de novo na versão 2.6? <span class="h2-soft">Da gravação às legendas finais.</span></h2>
         <time class="release-date" dir="ltr" translate="no" datetime="2026-12-16">2026-12-16</time>
         </header>
         <div class="new-grid">
-          <article class="new-card" data-release-feature="recording-recovery" id="interrupted-recordings">
+          <article class="new-card" id="interrupted-recordings">
             <h3>Gravações interrompidas</h3>
             <p>Após uma falha, abra <b>Em direto</b> e procure pela data e pela duração da gravação. Abra a pasta para encontrar o texto guardado ou guarde uma cópia do áudio para o transcrever.</p>
           </article>
-          <article class="new-card" data-release-feature="storage-drive" id="choose-a-drive-for-models-and-temporary-files">
+          <article class="new-card" id="choose-a-drive-for-models-and-temporary-files">
             <h3>Escolha uma unidade para os modelos e ficheiros temporários.</h3>
             <p>Escolha uma unidade em <b>Início rápido</b>. Para mover os ficheiros existentes, selecione <b>Definições avançadas → Mover ficheiros…</b> e reinicie se lhe for pedido.</p>
           </article>
-          <article class="new-card" data-release-feature="flagged-lines" id="see-why-a-line-is-flagged">
+          <article class="new-card" id="see-why-a-line-is-flagged">
             <h3>Veja por que motivo uma linha foi assinalada.</h3>
             <p>Passe o rato sobre uma linha assinalada ou selecione-a com o teclado. F8 percorre os resultados da pesquisa atual.</p>
           </article>
@@ -490,7 +530,7 @@
           </article>
           <article class="new-card">
             <h3>Copiar a transcrição completa</h3>
-            <p>Selecione <b>Exportar parágrafos → Copiar a transcrição completa</b>. A cópia inclui os nomes dos oradores, as alterações não guardadas e as linhas ocultas pela pesquisa.</p>
+            <p>Selecione <b>Exportar → Copiar a transcrição completa</b>. A cópia inclui os nomes dos oradores, as alterações não guardadas e as linhas ocultas pela pesquisa.</p>
           </article>
           <article class="new-card" id="adjust-subtitle-line-breaks">
             <h3>Ajustar quebras de linha das legendas</h3>
@@ -508,7 +548,7 @@
       </div>
       <div class="release-gap">
         <header class="section-head" id="v2-5">
-          <h2 id="previous-release-title">O que há de novo na versão 2.5? <span class="h2-soft">Mais formas de trabalhar com a sua transcrição.</span></h2>
+          <h2>O que há de novo na versão 2.5? <span class="h2-soft">Mais formas de trabalhar com a sua transcrição.</span></h2>
         <time class="release-date" dir="ltr" translate="no" datetime="2026-11-26">2026-11-26</time>
           <p class="section-lede">Escolha uma faixa de áudio, recupere o som de uma gravação danificada e edite ou compare as suas transcrições. Esta versão também permite o acesso local por assistentes de IA, inclui um limite de temperatura da GPU e corrige mais de 60 erros.</p>
         </header>
@@ -602,7 +642,7 @@
         </article>
         <article class="new-card sr">
           <h3>Groq com um clique</h3>
-          <p>Clique em <em>Usar Groq</em> em <em>Definições avançadas → AI</em> e adicione a sua chave Groq gratuita para obter resumos e traduções através de um modelo online rápido. A opção <em>Melhor qualidade</em> para persa utiliza agora um modelo treinado para esse idioma.</p>
+          <p>Clique em <em>Usar Groq</em> em <em>Definições avançadas → Ferramentas de IA</em> e adicione a sua chave Groq gratuita para obter resumos e traduções através de um modelo online rápido. A opção <em>Melhor</em> para persa utiliza agora um modelo treinado para esse idioma.</p>
         </article>
       </div>
       <header class="section-head sr release-gap" id="v2-2">
@@ -620,7 +660,7 @@
         </article>
         <article class="new-card sr">
           <h3>Use a partir do telemóvel</h3>
-          <p>Ative <em>Partilhar na rede local</em> no separador Acesso Web / LAN, leia o código QR e envie uma gravação a partir de um telemóvel na mesma rede Wi-Fi. A página tem botões grandes, fáceis de tocar, e é o PC que faz a transcrição.</p>
+          <p>Ative <em>Partilhar na rede local</em> no separador Pelo telemóvel, leia o código QR e envie uma gravação a partir de um telemóvel na mesma rede Wi-Fi. A página tem botões grandes, fáceis de tocar, e é o PC que faz a transcrição.</p>
         </article>
         <article class="new-card sr">
           <h3>Janela da direita para a esquerda</h3>
@@ -672,13 +712,13 @@
       <div class="new-grid">
         <article class="new-card sr">
           <h3>Velocidade e tempo restante</h3>
-          <p>O separador Fila de transcrição mostra a velocidade a que cada transcrição é executada e aproximadamente quanto tempo falta, por exemplo, <em>cerca de 4.8x, faltam 6 min</em>. O cartão de resultados indica a velocidade, o modelo e o dispositivo assim que a tarefa é concluída.</p>
-          <figure class="new-shot"><img src="/assets/shots/queue-640.webp" alt="Separador Fila de transcrição com a coluna Velocidade e tempo restante a mostrar cerca de 6.8x, faltam 2 min para a tarefa em execução" width="640" height="362" loading="lazy" decoding="async"></figure>
+          <p>O separador Fila mostra a velocidade a que cada transcrição é executada e aproximadamente quanto tempo falta, por exemplo, <em>cerca de 4.8x, faltam 6 min</em>. <em>Mostrar detalhes</em> indica a velocidade, o modelo e o dispositivo assim que a tarefa é concluída.</p>
+          <figure class="new-shot"><img src="/assets/shots/queue-640.webp" alt="Separador Fila com a coluna Velocidade e tempo restante a mostrar cerca de 6.8x, faltam 2 min para a tarefa em execução" width="640" height="362" loading="lazy" decoding="async"></figure>
         </article>
         <article class="new-card sr" id="make-subtitled-video">
           <h3>Criar vídeo legendado</h3>
-          <p>Selecione esta opção no separador Descarregar vídeos e um link transforma-se num ficheiro <code>&lt;title&gt;-subbed.mp4</code> com as legendas incorporadas: descarregue, transcreva e incorpore como uma única tarefa na fila, com progresso e um botão Cancelar funcional. A transferência e a transcrição são mantidas.</p>
-          <figure class="new-shot"><img src="/assets/shots/download-640.webp" alt="Separador «Transferir vídeos»: ligação do vídeo, pasta, seletores de qualidade, «Transcrever após a transferência», «Criar vídeo legendado» e «Mais opções»" width="640" height="362" loading="lazy" decoding="async"></figure>
+          <p>Assinale esta opção em <em>Mais opções</em>, no separador Transferir, e uma ligação transforma-se em <code>&lt;title&gt;-subbed.mp4</code> com as legendas incorporadas: transferência, transcrição e incorporação numa única tarefa na fila, com progresso e um botão Cancelar funcional. A transferência e a transcrição são mantidas.</p>
+          <figure class="new-shot"><img src="/assets/shots/download-640.webp" alt="Separador «Transferir»: ligação do vídeo, pasta, seletores de qualidade, «Transcrever após a transferência», «Criar vídeo legendado» e «Mais opções»" width="640" height="362" loading="lazy" decoding="async"></figure>
         </article>
         <article class="new-card sr" id="share-a-transcript-as-one-web-page">
           <h3>Partilhar uma transcrição como uma única página Web</h3>
@@ -702,7 +742,7 @@
         </article>
         <article class="new-card sr">
           <h3>Um início rápido e um clipe de amostra</h3>
-          <p>Uma nova instalação solicita o seu idioma, qualidade Rápida ou Melhor e uma pasta, mostrando o tamanho do modelo antes de descarregar o que quer que seja. Um clipe de 18 segundos do domínio público permite ver uma transcrição real antes de escolher um ficheiro seu.</p>
+          <p>Uma nova instalação pede o seu idioma, Rápido ou Melhor, e uma pasta, e mostra o tamanho do modelo antes de transferir o que quer que seja. Um clip de 18 segundos do domínio público permite ver uma transcrição real antes de escolher um ficheiro seu.</p>
         </article>
       </div>
       <p class="feature-more sr">Também novidade na 2.0: o Texto para Voz lê textos até 100 000 carateres por partes, um botão <em>Atualizar</em> renova o descarregador de vídeo sem permissões de administrador e uma barra discreta substitui a janela de atualização. O separador Video Tiling foi removido. Encontra tudo no <a href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/CHANGELOG.md" rel="noopener">registo de alterações</a>.</p>

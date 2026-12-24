@@ -138,7 +138,7 @@
       "inLanguage": "id",
       "image": "https://whisper-transcriber-suite.com/assets/social-card-2026-09b.png",
       "datePublished": "2026-10-19",
-      "dateModified": "2026-12-19",
+      "dateModified": "2026-12-24",
       "about": {
         "@id": "https://whisper-transcriber-suite.com/#app"
       },
@@ -273,7 +273,7 @@
         <li><b>Opsional:</b> buka <b>Opsi lainnya</b> dan isi <b>Rentang waktu</b> (H:MM:SS) untuk mentranskripsikan sebagian file saja.</li>
         <li><b>Periksa Format keluaran</b> di <b>Pengaturan lanjutan…</b>. Pada instalasi baru, aplikasi menyimpan file <b>SRT</b>, JSON, dan TXT. Setelah peningkatan versi, pastikan TXT dicentang. Tambahkan <b>VTT</b> untuk video web atau <b>ASS</b> untuk karaoke. Biarkan JSON dicentang agar transkrip bisa dibuka di penampil.</li>
         <li><b>Opsional:</b> di bawah <b>Opsi lainnya</b>, centang <b>Stempel waktu per kata</b> untuk menyimpan waktu mulai dan selesai setiap kata; ukuran file jadi lebih besar. Cue SRT Anda tetap mengikuti segmen utuh, satu cue per segmen ucapan. Waktu kata dipakai VTT dan ASS untuk sorotan bergaya karaoke.</li>
-        <li><b>Untuk satu file, klik Transkripsikan.</b> Untuk beberapa file, letakkan di sini atau pilih file lalu konfirmasi. File akan otomatis masuk antrean. Pantau progres di <b>Antrean Transkripsi</b>. Klik <b>Buka</b> di <b>Hasil terakhir</b> untuk membuka file SRT.</li>
+        <li><b>Untuk satu berkas, klik “Transkripsikan”.</b> Untuk beberapa berkas, letakkan di jendela atau pilih lalu konfirmasi. Berkas akan otomatis masuk antrean. Pantau progres di <b>Antrean</b>. Di <b>Hasil terakhir</b>, klik baris yang berisi berkas tersimpan dan gunakan <b>Buka</b> untuk membuka berkas SRT.</li>
       </ol>
       <figure class="guide-fig">
         <img src="/assets/shots/transcribe.webp" alt="Tab “Transkripsi”: area jatuhkan file, pilihan “Bahasa” dan “Akurasi”, “Opsi lainnya”" width="1180" height="668" loading="lazy" decoding="async">
@@ -282,24 +282,24 @@
 
       <h2>Subtitel dalam bahasa lain</h2>
       <div class="guide-body">
-        <p>Untuk transkripsi manual, nonaktifkan “Transkripsikan setelah diunduh” dan “Buat video bersubtitel”. Untuk menerjemahkan isi tautan, unduh dahulu kontennya, lalu transkripsikan file yang tersimpan. Untuk subtitel bahasa Inggris dari ucapan non-Inggris, buka <b>Opsi lainnya</b> dan centang <b>Keluaran: terjemahan bahasa Inggris</b>; file diberi nama berakhiran .en-translated. Opsi ini mati secara bawaan dan tidak berfungsi dengan setiap mesin atau model. Untuk bahasa lain, tab Alat AI opsional di penampil transkrip dapat menulis SRT dwibahasa setelah Anda menyiapkan lapisan AI-nya (model lokal yang Anda instal, atau penyedia online pilihan Anda); opsi ini mati secara bawaan.</p>
+        <p>Untuk tautan, nonaktifkan “Buat video bersubtitel”, klik “Unduh”, lalu transkripsikan berkas yang tersimpan. Untuk subtitel bahasa Inggris dari ucapan non-Inggris, buka <b>Opsi lainnya</b> dan centang <b>Keluaran: terjemahan bahasa Inggris</b>; nama berkas diberi tambahan .en-translated. Opsi ini mati secara bawaan dan tidak berfungsi dengan setiap mesin atau model. Untuk bahasa lain, tab opsional “Alat AI” di penampil transkrip dapat menulis SRT dwibahasa setelah Anda mengaktifkannya, dengan model lokal yang Anda instal dengan satu tombol atau penyedia online pilihan Anda; tab ini mati secara bawaan.</p>
       </div>
       <h2>2. Koreksi (opsional)</h2>
       <div class="guide-body">
-        <p>Buka <b>Lihat transkrip</b> dari kartu <b>Hasil terakhir</b> (membutuhkan keluaran JSON, dicentang secara bawaan). <b>Temukan &amp; Ganti</b> dan <b>Hapus kata pengisi</b> mengubah teks; untuk pengeditan baris demi baris, gunakan editor subtitel apa pun. Klik kanan pada segmen dan pilih <b>Edit stempel waktu...</b> untuk mengubah awal dan akhir segmen tersebut; segmen lain tidak ikut bergeser.</p>
+        <p>Klik <b>Buka transkrip</b> di kartu <b>Hasil terakhir</b> (membutuhkan keluaran JSON, yang dicentang secara bawaan). <b>Cari &amp; Ganti</b> dan <b>Hapus kata pengisi</b> mengubah teks; untuk pengeditan baris demi baris, gunakan editor subtitel apa pun. Hapus centang <b>Tampilan baca</b>, klik kanan sebuah segmen, dan pilih <b>Edit stempel waktu...</b> untuk mengubah awal dan akhir segmen itu saja; segmen lain tidak ikut bergeser.</p>
         <p>Tekan F8 untuk beralih ke baris yang ditandai berikutnya dan melihat alasan baris itu perlu ditinjau.</p>
         <p>Lihat pratinjau dan terapkan pemisah baris pada subtitel SRT, WebVTT, dan ASS tanpa mengubah waktu tampilnya.</p>
-        <p>Klik <b>Simpan perubahan (Ctrl+S)</b>: aplikasi menyimpan transkrip, lalu membuat ulang .srt dan berkas teks lainnya di sebelahnya dari transkrip yang diedit, menggantikannya. Berkas yang Anda ubah di tempat lain tidak tersentuh, dan aplikasi akan mengatakan bahwa berkas itu masih menyimpan teks lama. PDF tidak pernah dibuat ulang. Di Windows, <b>Buka di Subtitle Edit</b> membuka berkas subtitel di editor gratis tersebut, yang memiliki tampilan gelombang untuk menyetel waktu dengan presisi.</p>
+        <p>Klik <b>Simpan perubahan (Ctrl+S)</b>: aplikasi menyimpan transkrip, lalu membuat ulang .srt dan berkas teks lainnya di sebelahnya dari transkrip yang diedit, menggantikan yang lama. Berkas yang Anda ubah di tempat lain tidak disentuh, dan aplikasi memberi tahu bahwa berkas itu masih berisi teks lama. PDF juga dibuat ulang. Di Windows, <b>Buka di Subtitle Edit</b> membuka berkas subtitel di editor gratis tersebut, yang memiliki tampilan gelombang untuk menyetel waktu dengan presisi.</p>
       </div>
       <h2>3. Tanam ke video (opsional)</h2>
       <div class="guide-body">
-        <p><b>Dari tautan:</b> pertahankan mode pada <b>Audio dan video</b>, centang <b>Buat video bersubtitel</b> dan klik <b>Unduh</b>. Aplikasi mengunduh, mentranskripsikan, dan menggambar subtitel ke dalam berkas baru yang dinamai menurut video dengan akhiran -subbed.mp4. Unduhan dan transkrip dipertahankan, dan -subbed.mp4 yang ada tidak pernah ditimpa.</p>
-        <p><b>Dari berkas yang sudah Anda transkripsikan:</b> buka tab <b>Antrean Transkripsi</b>, klik kanan baris yang sudah selesai dan pilih <b>Tanamkan subtitel ke video...</b>. Ini membutuhkan SRT, jadi biarkan SRT tercentang di bawah Format keluaran. Hasilnya adalah MP4 yang dapat diputar oleh ponsel, TV, dan peramban. Pengodean ulang membutuhkan waktu; lama waktu tergantung pada komputer Anda.</p>
+        <p><b>Dari tautan:</b> pertahankan mode pada <b>Audio dan video</b>, buka <b>Opsi lainnya</b>, centang <b>Buat video bersubtitel</b>, dan klik <b>Unduh</b>. Aplikasi mengunduh, mentranskripsikan, dan menanamkan subtitel ke dalam berkas baru yang dinamai menurut video dengan akhiran -subbed.mp4. Unduhan dan transkrip disimpan, dan -subbed.mp4 yang sudah ada tidak pernah diganti.</p>
+        <p><b>Dari berkas yang sudah Anda transkripsikan:</b> buka tab <b>Antrean</b>, klik kanan baris yang sudah selesai, dan pilih <b>Tanamkan subtitel ke video...</b>. Ini membutuhkan SRT, jadi biarkan SRT tercentang di bawah “Format keluaran”. Hasilnya adalah MP4 yang dapat diputar oleh ponsel, TV, dan peramban. Pengodean ulang membutuhkan waktu; lamanya tergantung pada komputer Anda.</p>
       </div>
 
       <h2>Perlu diketahui</h2>
       <ul class="know">
-        <li><b>Pengaturan waktu.</b> Waktu SRT mengikuti segmen Whisper. <b>Perbaiki waktu per kata dengan stable-ts (lebih lambat)</b> di Pengaturan lanjutan adalah langkah tambahan opsional yang menajamkan waktu per kata; ini mengunduh komponen saat pertama kali digunakan.</li>
+        <li><b>Pengaturan waktu.</b> Waktu SRT mengikuti segmen Whisper. <b>Waktu kata lebih tepat (lebih lambat)</b> di “Pengaturan lanjutan” adalah langkah tambahan opsional yang menajamkan waktu per kata; opsi ini mengunduh komponen saat pertama kali digunakan.</li>
         <li><b>Periksa sebelum Anda menerbitkan.</b> Aplikasi menandai baris yang berulang atau dibuat-buat, tetapi nama dan angka tetap perlu dibaca.</li>
       </ul>
 

@@ -43,7 +43,7 @@
     {
       "@type": "WebPage",
       "datePublished": "2026-12-12",
-      "dateModified": "2026-12-19",
+      "dateModified": "2026-12-24",
       "name": "MacWhisper alternative for Windows (and Mac)",
       "url": "https://whisper-transcriber-suite.com/compare/macwhisper/",
       "inLanguage": "en"
@@ -133,7 +133,7 @@
           <tr><th scope="row">PDF export</th><td>Yes</td><td>Pro</td></tr>
           <tr><th scope="row">YouTube input</th><td>Download and transcribe (yt-dlp bundled)</td><td>Transcribe from URL (Pro)</td></tr>
           <tr><th scope="row">Local HTTP API and MCP</th><td>JSON API, OpenAI-compatible route, LAN web UI and MCP with clip selection for local files</td><td>CLI talks to app over a local socket</td></tr>
-          <tr><th scope="row">Live audio</th><td>Microphone (all platforms), system audio (Windows) and recovery of interrupted recordings</td><td>Microphone recording in Free and Pro; app audio capture in Pro</td></tr>
+          <tr><th scope="row">Live audio</th><td>Microphone (all platforms), system audio (Windows), both together (Windows), caption window and recovery of interrupted recordings</td><td>Microphone recording in Free and Pro; app audio capture in Pro</td></tr>
         </tbody>
       </table>
     </div>
@@ -156,7 +156,7 @@
       <li><strong>Batch queue, speaker labels, YouTube, and DOCX for free.</strong> Multi-file batch queues with pause, resume, and checkpoint recovery, offline speaker labels via <code>sherpa-onnx</code> (no Hugging Face account), bundled <code>yt-dlp</code> YouTube downloading with optional subtitle burn-in, and DOCX export are all included with no paid tier.</li>
       <li><strong>14 export formats including DOCX, PDF, and research formats.</strong> Export SRT, VTT, ASS (with karaoke timing), TXT, TSV, JSON, LRC, Markdown, DOCX, PDF, oTranscribe, ELAN, InqScribe, and Express Scribe. You can also save an offline HTML transcript and keep the media beside it for playback in the browser.</li>
       <li><strong>Transcript editor and subtitle quality checker.</strong> Edit text, rename speakers everywhere, remove fillers, edit segment timestamps, and inspect reading speed, line length, and overlaps in the advisory subtitle quality panel.</li>
-      <li><strong>Local HTTP API, phone upload, and MCP.</strong> Turn on <strong>Web / LAN access</strong> to send recordings from a phone over Wi-Fi via QR code, call an OpenAI-compatible <code>/v1/audio/transcriptions</code> endpoint from scripts or Open WebUI, or connect AI assistants over MCP.</li>
+      <li><strong>Local HTTP API, phone upload, and MCP.</strong> Turn on <strong>Phone access</strong> to send recordings from a phone over Wi-Fi via QR code, call an OpenAI-compatible <code>/v1/audio/transcriptions</code> endpoint from scripts or Open WebUI, or connect AI assistants over MCP.</li>
       <li><strong>42 interface languages and Windows live system audio.</strong> Menus come in 42 languages, and the <strong>Live</strong> tab transcribes a microphone on any OS or system audio on Windows.</li>
     </ul>
 
@@ -168,7 +168,7 @@
       <li><strong>Download the build for your computer.</strong> Get the Windows installer or Portable ZIP from the <a href="/#download">download section</a>. On a Mac, use the <a href="/#mac-install">Terminal command</a> first, or the Apple Silicon or Intel DMG. Windows builds from GitHub are unsigned and macOS builds are not notarized, so the system may show a warning on first launch. Check that the file came from the official release page before you continue.</li>
       <li><strong>Pick your language and Accuracy level.</strong> Choose <strong>Fast</strong> (Small), <strong>Balanced</strong> (Large v3 Turbo), or <strong>Best</strong> (Large v3 or Turbo). The speech model downloads once.</li>
       <li><strong>Add recordings or a YouTube link.</strong> Drop files or a folder onto <strong>Transcribe</strong>, or paste a link. Tick <strong>Identify speakers</strong> under <strong>More options</strong> for multi-speaker audio.</li>
-      <li><strong>Choose SRT, DOCX, or PDF and run.</strong> Open <strong>Advanced settings → Output formats</strong> to tick your formats (keep JSON for the viewer), click <strong>Transcribe</strong>, and follow progress in <strong>Transcription Queue</strong>.</li>
+      <li><strong>Choose SRT, DOCX, or PDF and run.</strong> Open <strong>Advanced settings → Output formats</strong> to tick your formats (keep JSON for the viewer), click <strong>Transcribe</strong>, and follow progress in <strong>Queue</strong>.</li>
     </ol>
     <p><a class="btn btn-primary" href="/#download">Download Whisper Transcriber Suite</a></p>
     <p><a href="/try/">Try a short file without installing</a></p>

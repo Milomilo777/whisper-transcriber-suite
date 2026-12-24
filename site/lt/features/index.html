@@ -169,7 +169,7 @@
   "@context": "https://schema.org",
   "@type": "WebPage",
   "datePublished": "2026-12-19",
-  "dateModified": "2026-12-19",
+  "dateModified": "2026-12-24",
   "name": "Nemokama „Whisper“ transkripcija be interneto – visos funkcijos",
   "url": "https://whisper-transcriber-suite.com/lt/features/",
   "inLanguage": "lt"
@@ -272,7 +272,7 @@
         <div><a href="#voice">Pasirenkami balso įrankiai</a></div>
         <div><a href="#comfort">Kasdieniai įrankiai</a></div>
       </div>
-      <div class="versions"><a href="#whats-new">Versijų istorija</a><a translate="no" href="#v2-6">2.6</a><a translate="no" href="#v2-5">2.5</a><a translate="no" href="#v2-4">2.4</a><a translate="no" href="#v2-3">2.3</a><a translate="no" href="#v2-2">2.2</a><a translate="no" href="#v2-1">2.1</a><a translate="no" href="#v2-0">2.0</a><a translate="no" href="#v1"><bdi dir="ltr">1.x</bdi></a></div>
+      <div class="versions"><a href="#whats-new">Versijų istorija</a><a translate="no" href="#v2-7">2.7</a><a translate="no" href="#v2-6">2.6</a><a translate="no" href="#v2-5">2.5</a><a translate="no" href="#v2-4">2.4</a><a translate="no" href="#v2-3">2.3</a><a translate="no" href="#v2-2">2.2</a><a translate="no" href="#v2-1">2.1</a><a translate="no" href="#v2-0">2.0</a><a translate="no" href="#v1"><bdi dir="ltr">1.x</bdi></a></div>
     </nav>
     <p class="key">Žyma „Tik pilnojoje versijoje“ reiškia, kad funkcijos nėra <a href="/store/#editions">„Microsoft Store“ versijoje</a>.</p>
     <p class="film-note">Vaizdo įrašai anglų kalba su subtitrais. „YouTube“ įkeliama paspaudus paleidimo mygtuką.</p>
@@ -369,7 +369,7 @@
     <li>Pasirinkite kokybę, formatą ir laiko intervalą.</li>
     <li><a href="#limit-download-speed">Ribokite atsisiuntimo greitį</a></li>
     <li>Naudokite esamus subtitrus.</li>
-    <li>Transkribuokite po atsisiuntimo.</li>
+    <li>Atsisiųsti ir transkribuoti vienu veiksmu.</li>
     <li><a href="#make-subtitled-video">Sukurti vaizdo įrašą su subtitrais</a></li>
   </ul>
   <a class="watch upright" href="https://www.youtube.com/watch?v=1Jih3YbyWJQ" data-tour-load="1Jih3YbyWJQ">
@@ -438,7 +438,7 @@
     <li>Apibendrinkite transkripcijas ir išvardykite užduotis.</li>
     <li>Klauskite apie įrašą.</li>
     <li>Kurkite dvikalbius SRT subtitrus.</li>
-    <li>Naudokite savo kompiuteryje su papildoma programine įranga arba siųskite tekstą savo paslaugos teikėjui.</li>
+    <li>Naudokite DI įrankius savo kompiuteryje, įdiegę juos vienu mygtuku, arba siųskite tekstą savo paslaugos teikėjui.</li>
   </ul>
 </section>
 <section class="ability" id="voice">
@@ -466,21 +466,61 @@
   <section class="section whatsnew" id="whats-new" aria-labelledby="growth">
     <div class="wrap">
       <h2 id="growth">Versijų istorija</h2>
-      <div data-release="2.6.0">
+      <div data-release="2.7.0">
+        <header class="section-head" id="v2-7">
+          <h2 id="new-title">Kas naujo 2.7 versijoje. <span class="h2-soft">Paprastesni skirtukai ir daugiau pagalbos jūsų kalbai.</span></h2>
+        <time class="release-date" dir="ltr" translate="no" datetime="2026-12-24">2026-12-24</time>
+        </header>
+        <div class="new-grid">
+          <article class="new-card" data-release-feature="caption-window" id="live-captions-above-other-programs">
+            <h3>Tiesioginiai subtitrai virš kitų programų</h3>
+            <p>Skirtuke <b>Tiesiogiai</b> spustelėkite <b>Subtitrų langas</b> ir matysite naujausias eilutes dideliu šriftu, kol naudojatės kita programa. Uždarius šį langą, klausymasis nenutrūksta.</p>
+          </article>
+          <article class="new-card" data-release-feature="language-models" id="models-for-13-more-languages">
+            <h3>Modeliai dar 13 kalbų</h3>
+            <p>Pasirinkite rusų, hindi, turkų, korėjiečių ar kurią nors kitą kalbą iš sąrašo, ir programa pasiūlys specialiai tai kalbai išmokytą modelį. Iš viso tokį modelį dabar turi 20 kalbų. Tikslumo duomenys gauti iš tų, kurie paskelbė modelius, arba iš viešo reitingo. Mygtukas <b>Grįžti prie Whisper</b> atšaukia pasirinkimą vienu spustelėjimu.</p>
+          </article>
+          <article class="new-card" data-release-feature="reading-view" id="correct-while-you-read">
+            <h3>Taisykite skaitydami</h3>
+            <p>Transkripcija atidaroma kaip ištisinis tekstas. Norėdami pataisyti sakinį, dukart jį spustelėkite. Lange <b>Rasti ir pakeisti</b> pažymėkite <b>Taisyti tai ir naujose transkripcijose</b>, kad tas pats pataisymas būtų taikomas ir toliau.</p>
+          </article>
+          <article class="new-card" id="record-both-sides-of-a-call">
+            <h3>Įrašykite abi pokalbio puses</h3>
+            <p>Windows sistemoje skirtuke <b>Tiesiogiai</b> pasirinkite <b>Mikrofonas + kompiuterio garsas</b>. Programa išsaugo abu įrašus ir kiekvieną eilutę pažymi „Aš“ arba „Kompiuteris“. Prieš įrašydami paprašykite leidimo.</p>
+          </article>
+          <article class="new-card" id="find-your-way-faster">
+            <h3>Greičiau raskite, ko reikia</h3>
+            <p>Skirtukuose „Atsisiųsti“, „Tiesiogiai“, „Balsas“ ir „Prieiga iš telefono“ pirmiausia rodomi pagrindiniai valdikliai. Visa kita yra skiltyje <b>Daugiau parinkčių</b>. Be to, galite ieškoti lange <b>Išplėstiniai nustatymai</b>.</p>
+          </article>
+          <article class="new-card" id="save-a-part-of-a-recording">
+            <h3>Išsaugokite įrašo dalį</h3>
+            <p>Nuimkite žymėjimą nuo <b>Skaitymo rodinys</b> ir pasirinkite iš eilės einančias eilutes. Spustelėkite dešiniuoju pelės mygtuku ir pasirinkite <b>Įrašyti kaip iškarpą…</b>: gausite MP3, o jei tai vaizdo įrašas – MP4. Svarbias eilutes pažymėkite paspausdami <b>M</b>.</p>
+          </article>
+          <article class="new-card" id="set-up-the-offline-ai-tools-with-one-button">
+            <h3>Paruoškite neprisijungus veikiančius DI įrankius vienu mygtuku</h3>
+            <p>Savo kompiuteryje gaukite įrašo santrauką, darbų sąrašą arba atsakymus apie jį. Tam reikia 6 GB atminties ir maždaug 1,3 GB atsisiuntimo, o Mac kompiuteryje – dar ir macOS 13.3 ar naujesnės versijos. Įrankiai geriausiai veikia anglų kalba, todėl atsakymus patikrinkite.</p>
+          </article>
+          <article class="new-card" id="listen-in-persian-and-english">
+            <h3>Klausykitės balsu skaitomo teksto persų ir anglų kalbomis</h3>
+            <p>Pasirinktinis skirtukas <b>Balsas</b> gali garsiai perskaityti tekstą persų ir anglų kalbomis, naudodamas tiny-ava. Sistemoje Windows pažymėkite jį diegimo programoje; Portable versijoje jis paslėptas. Atsisiuntus maždaug 46 MB, jis veikia be interneto.</p>
+          </article>
+        </div>
+      </div>
+      <div class="release-gap">
         <header class="section-head" id="v2-6">
-          <h2 id="new-title">Kas naujo 2.6 versijoje. <span class="h2-soft">Nuo įrašymo iki galutinių subtitrų.</span></h2>
+          <h2 id="previous-release-title">Kas naujo 2.6 versijoje. <span class="h2-soft">Nuo įrašymo iki galutinių subtitrų.</span></h2>
         <time class="release-date" dir="ltr" translate="no" datetime="2026-12-16">2026-12-16</time>
         </header>
         <div class="new-grid">
-          <article class="new-card" data-release-feature="recording-recovery" id="interrupted-recordings">
+          <article class="new-card" id="interrupted-recordings">
             <h3>Nutrūkę garso įrašai</h3>
             <p>Programai netikėtai užsidarius, atverkite kortelę <b>Tiesiogiai</b> ir ieškokite įrašo pagal datą bei trukmę. Atverkite aplanką su išsaugotu tekstu arba išsaugokite garso įrašo kopiją, kurią galėsite transkribuoti.</p>
           </article>
-          <article class="new-card" data-release-feature="storage-drive" id="choose-a-drive-for-models-and-temporary-files">
+          <article class="new-card" id="choose-a-drive-for-models-and-temporary-files">
             <h3>Pasirinkite diską modeliams ir laikiniesiems failams.</h3>
             <p>Skiltyje <b>Greita pradžia</b> pasirinkite diską. Norėdami perkelti esamus failus, pasirinkite <b>Išplėstiniai nustatymai → Perkelti failus…</b> ir, jei būsite paraginti, paleiskite programą iš naujo.</p>
           </article>
-          <article class="new-card" data-release-feature="flagged-lines" id="see-why-a-line-is-flagged">
+          <article class="new-card" id="see-why-a-line-is-flagged">
             <h3>Sužinokite, kodėl eilutė pažymėta.</h3>
             <p>Užveskite pelės žymeklį ant pažymėtos eilutės arba pasirinkite ją klaviatūra. F8 klavišu pereisite per dabartinius paieškos rezultatus.</p>
           </article>
@@ -490,7 +530,7 @@
           </article>
           <article class="new-card">
             <h3>Kopijuoti visą transkripciją</h3>
-            <p>Pasirinkite <b>Eksportuoti pastraipas → Kopijuoti visą transkripciją</b>. Kopijoje bus kalbėtojų vardai, neišsaugoti pakeitimai ir paieškos paslėptos eilutės.</p>
+            <p>Pasirinkite <b>Eksportuoti → Kopijuoti visą transkripciją</b>. Kopijoje bus kalbėtojų vardai, neišsaugoti pakeitimai ir paieškos paslėptos eilutės.</p>
           </article>
           <article class="new-card" id="adjust-subtitle-line-breaks">
             <h3>Keiskite subtitrų eilučių skaidymą</h3>
@@ -508,7 +548,7 @@
       </div>
       <div class="release-gap">
         <header class="section-head" id="v2-5">
-          <h2 id="previous-release-title">Kas naujo 2.5 versijoje. <span class="h2-soft">Daugiau būdų dirbti su transkripcija.</span></h2>
+          <h2>Kas naujo 2.5 versijoje. <span class="h2-soft">Daugiau būdų dirbti su transkripcija.</span></h2>
         <time class="release-date" dir="ltr" translate="no" datetime="2026-11-26">2026-11-26</time>
           <p class="section-lede">Pasirinkite garso takelį, atkurkite garsą iš sugadinto įrašo ir redaguokite arba palyginkite transkripcijas. Šioje versijoje taip pat įdiegta vietinė prieiga DI asistentams bei GPU temperatūros ribojimas ir ištaisyta daugiau nei 60 klaidų.</p>
         </header>
@@ -602,7 +642,7 @@
         </article>
         <article class="new-card sr">
           <h3>Groq vienu spustelėjimu</h3>
-          <p>Skiltyje <em>Išplėstiniai → AI</em> spustelėkite <em>Naudoti Groq</em> ir įveskite nemokamą Groq raktą, kad greitas internetinis modelis galėtų kurti santraukas ir vertimus. Persų kalbos parinktis <em>Geriausia kokybė</em> dabar naudoja specialiai persų kalbai išmokytą modelį.</p>
+          <p>Skiltyje <em>Išplėstiniai nustatymai → DI įrankiai</em> spustelėkite <em>Naudoti Groq</em> ir įveskite nemokamą Groq raktą, kad greitas internetinis modelis galėtų kurti santraukas ir vertimus. Persų kalbos parinktis <em>Geriausias</em> dabar naudoja specialiai persų kalbai išmokytą modelį.</p>
         </article>
       </div>
       <header class="section-head sr release-gap" id="v2-2">
@@ -620,7 +660,7 @@
         </article>
         <article class="new-card sr">
           <h3>Naudokite iš telefono</h3>
-          <p>Įjunkite <em>Bendrinti vietiniame tinkle</em> skirtuke Žiniatinklio / LAN prieiga, nuskaitykite QR kodą ir išsiųskite įrašą iš telefono tame pačiame Wi-Fi tinkle. Puslapyje yra nykščio dydžio mygtukai, o transkribuoja kompiuteris.</p>
+          <p>Įjunkite <em>Bendrinti vietiniame tinkle</em> skirtuke „Prieiga iš telefono“, nuskaitykite QR kodą ir išsiųskite įrašą iš telefono tame pačiame Wi-Fi tinkle. Puslapyje yra nykščio dydžio mygtukai, o transkribuoja kompiuteris.</p>
         </article>
         <article class="new-card sr">
           <h3>Langas iš dešinės į kairę</h3>
@@ -672,13 +712,13 @@
       <div class="new-grid">
         <article class="new-card sr">
           <h3>Greitis ir likęs laikas</h3>
-          <p>Skirtuke „Transkribavimo eilė“ rodoma, kaip greitai vyksta kiekvienas transkribavimas ir maždaug kiek laiko liko, pavyzdžiui, <em>apie 4.8x, liko 6 min.</em>. Užbaigus užduotį, rezultatų kortelėje nurodomas greitis, modelis ir įrenginys.</p>
-          <figure class="new-shot"><img src="/assets/shots/queue-640.webp" alt="Skirtukas „Transkribavimo eilė“ su stulpeliu „Greitis ir likęs laikas“, kuriame rodoma „apie 6.8x, liko 2 min.“ vykdomai užduočiai" width="640" height="362" loading="lazy" decoding="async"></figure>
+          <p>Skirtuke „Eilė“ rodoma, kaip greitai vyksta kiekvienas transkribavimas ir maždaug kiek laiko liko, pavyzdžiui, <em>apie 4.8x, liko 6 min.</em> Užbaigus užduotį, <em>Rodyti išsamią informaciją</em> parodo greitį, modelį ir įrenginį.</p>
+          <figure class="new-shot"><img src="/assets/shots/queue-640.webp" alt="Skirtukas „Eilė“ su stulpeliu „Greitis ir likęs laikas“, kuriame rodoma „apie 6.8x, liko 2 min.“ vykdomai užduočiai" width="640" height="362" loading="lazy" decoding="async"></figure>
         </article>
         <article class="new-card sr" id="make-subtitled-video">
           <h3>Sukurti vaizdo įrašą su subtitrais</h3>
-          <p>Pažymėkite šią parinktį skirtuke „Atsisiųsti vaizdo įrašus“ ir nuoroda taps <code>&lt;title&gt;-subbed.mp4</code> su įdegtais subtitrais: atsisiuntimas, transkribavimas ir subtitrų įdeginimas vykdomi kaip viena eilės užduotis su eigos rodymu ir veikiančiu mygtuku „Atšaukti“. Atsisiųstas failas ir transkripcija yra išsaugomi.</p>
-          <figure class="new-shot"><img src="/assets/shots/download-640.webp" alt="Skirtukas „Atsisiųsti vaizdo įrašus“: vaizdo įrašo nuoroda, aplankas, kokybės pasirinkimai, „Transkribuoti po atsisiuntimo“, „Sukurti vaizdo įrašą su subtitrais“ ir „Daugiau parinkčių“" width="640" height="362" loading="lazy" decoding="async"></figure>
+          <p>Pažymėkite šią parinktį skirtuko „Atsisiųsti“ skiltyje <em>Daugiau parinkčių</em>, ir nuoroda taps <code>&lt;title&gt;-subbed.mp4</code> su įdegintais subtitrais: atsisiuntimas, transkribavimas ir subtitrų įdeginimas vykdomi kaip viena eilės užduotis su eigos rodymu ir veikiančiu mygtuku „Atšaukti“. Atsisiųstas failas ir transkripcija yra išsaugomi.</p>
+          <figure class="new-shot"><img src="/assets/shots/download-640.webp" alt="Skirtukas „Atsisiųsti“: vaizdo įrašo nuoroda, aplankas, kokybės pasirinkimai, „Transkribuoti po atsisiuntimo“, „Sukurti vaizdo įrašą su subtitrais“ ir „Daugiau parinkčių“" width="640" height="362" loading="lazy" decoding="async"></figure>
         </article>
         <article class="new-card sr" id="share-a-transcript-as-one-web-page">
           <h3>Bendrinkite transkripciją kaip vieną žiniatinklio puslapį</h3>
@@ -702,7 +742,7 @@
         </article>
         <article class="new-card sr">
           <h3>Greita pradžia ir pavyzdinis įrašas</h3>
-          <p>Ką tik įdiegta programa paprašo pasirinkti kalbą, kokybę („Greitas“ arba „Geriausia kokybė“) bei aplanką ir parodo modelio dydį dar prieš prasidedant atsisiuntimui. 18 sekundžių viešojo domeno įrašas leidžia pamatyti tikrą transkripciją prieš pasirenkant savo failą.</p>
+          <p>Ką tik įdiegta programa paprašo pasirinkti kalbą, kokybę („Greitas“ arba „Geriausias“) bei aplanką ir parodo modelio dydį dar prieš prasidedant atsisiuntimui. 18 sekundžių laisvai naudojamas įrašas leidžia pamatyti tikrą transkripciją prieš pasirenkant savo failą.</p>
         </article>
       </div>
       <p class="feature-more sr">Taip pat nauja 2.0 versijoje: funkcija „Tekstas į balsą“ skaito tekstus iki 100 000 simbolių dalimis, mygtukas <em>Atnaujinti</em> atnaujina vaizdo atsisiuntimo įrankį be administratoriaus teisių, o neįkyri atnaujinimo juosta pakeičia atnaujinimo langą. Skirtuko „Video Tiling“ nebeliko. Viskas pateikta <a href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/CHANGELOG.md" rel="noopener">pakeitimų sąraše</a>.</p>

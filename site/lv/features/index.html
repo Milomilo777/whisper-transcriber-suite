@@ -169,7 +169,7 @@
   "@context": "https://schema.org",
   "@type": "WebPage",
   "datePublished": "2026-12-19",
-  "dateModified": "2026-12-19",
+  "dateModified": "2026-12-24",
   "name": "Visas funkcijas — bezmaksas Whisper transkripcijas lietotne darbam bezsaistē",
   "url": "https://whisper-transcriber-suite.com/lv/features/",
   "inLanguage": "lv"
@@ -272,7 +272,7 @@
         <div><a href="#voice">Izvēles balss rīki</a></div>
         <div><a href="#comfort">Ikdienas rīki</a></div>
       </div>
-      <div class="versions"><a href="#whats-new">Lietotnes attīstība</a><a translate="no" href="#v2-6">2.6</a><a translate="no" href="#v2-5">2.5</a><a translate="no" href="#v2-4">2.4</a><a translate="no" href="#v2-3">2.3</a><a translate="no" href="#v2-2">2.2</a><a translate="no" href="#v2-1">2.1</a><a translate="no" href="#v2-0">2.0</a><a translate="no" href="#v1"><bdi dir="ltr">1.x</bdi></a></div>
+      <div class="versions"><a href="#whats-new">Lietotnes attīstība</a><a translate="no" href="#v2-7">2.7</a><a translate="no" href="#v2-6">2.6</a><a translate="no" href="#v2-5">2.5</a><a translate="no" href="#v2-4">2.4</a><a translate="no" href="#v2-3">2.3</a><a translate="no" href="#v2-2">2.2</a><a translate="no" href="#v2-1">2.1</a><a translate="no" href="#v2-0">2.0</a><a translate="no" href="#v1"><bdi dir="ltr">1.x</bdi></a></div>
     </nav>
     <p class="key">Atzīme «Tikai pilnajā lietotnē» norāda, ka funkcija nav pieejama <a href="/store/#editions">Microsoft Store versijā</a>.</p>
     <p class="film-note">Video angļu valodā ar subtitriem. YouTube ielādējas, kad sākat atskaņošanu.</p>
@@ -369,7 +369,7 @@
     <li>Izvēlieties kvalitāti, formātu un laika diapazonu.</li>
     <li><a href="#limit-download-speed">Ierobežojiet lejupielādes ātrumu</a></li>
     <li>Izmantojiet esošos subtitrus.</li>
-    <li>Transkribējiet pēc lejupielādes.</li>
+    <li>Lejupielādēt un transkribēt vienā solī.</li>
     <li><a href="#make-subtitled-video">Izveidot video ar subtitriem</a></li>
   </ul>
   <a class="watch upright" href="https://www.youtube.com/watch?v=1Jih3YbyWJQ" data-tour-load="1Jih3YbyWJQ">
@@ -438,7 +438,7 @@
     <li>Veidojiet transkriptu kopsavilkumus un uzskaitiet veicamos darbus.</li>
     <li>Uzdodiet jautājumus par ierakstu.</li>
     <li>Veidojiet divvalodu SRT subtitrus.</li>
-    <li>Darbiniet rīkus savā datorā ar papildu programmatūru vai nosūtiet tekstu savam pakalpojumu sniedzējam.</li>
+    <li>Darbiniet AI rīkus savā datorā pēc instalēšanas ar vienu pogu vai nosūtiet tekstu savam pakalpojumu sniedzējam.</li>
   </ul>
 </section>
 <section class="ability" id="voice">
@@ -466,21 +466,61 @@
   <section class="section whatsnew" id="whats-new" aria-labelledby="growth">
     <div class="wrap">
       <h2 id="growth">Lietotnes attīstība</h2>
-      <div data-release="2.6.0">
+      <div data-release="2.7.0">
+        <header class="section-head" id="v2-7">
+          <h2 id="new-title">Kas jauns versijā 2.7. <span class="h2-soft">Vienkāršākas cilnes un vairāk palīdzības jūsu valodai.</span></h2>
+        <time class="release-date" dir="ltr" translate="no" datetime="2026-12-24">2026-12-24</time>
+        </header>
+        <div class="new-grid">
+          <article class="new-card" data-release-feature="caption-window" id="live-captions-above-other-programs">
+            <h3>Tiešraides subtitri virs citām programmām</h3>
+            <p>Cilnē <b>Tiešraide</b> noklikšķiniet uz <b>Subtitru logs</b>, lai redzētu jaunākās rindas lieliem burtiem, kamēr lietojat citu programmu. Aizverot šo logu, klausīšanās neapstājas.</p>
+          </article>
+          <article class="new-card" data-release-feature="language-models" id="models-for-13-more-languages">
+            <h3>Modeļi vēl 13 valodām</h3>
+            <p>Izvēlieties krievu, hindi, turku, korejiešu vai kādu no pārējām valodām, un lietotne ieteiks tieši šai valodai apmācītu modeli. Kopā šāds modelis tagad ir 20 valodām. Precizitātes rādītāji iegūti no modeļu publicētājiem vai no publiska reitinga. <b>Atgriezties pie Whisper</b> atceļ izvēli ar vienu klikšķi.</p>
+          </article>
+          <article class="new-card" data-release-feature="reading-view" id="correct-while-you-read">
+            <h3>Labojiet lasot</h3>
+            <p>Transkripts atveras kā vienlaidu teksts. Lai izlabotu teikumu, veiciet uz tā dubultklikšķi. Logā <b>Atrast un aizstāt</b> atzīmējiet <b>Labot to arī jaunos transkriptos</b>, lai turpmāk tiktu veikts tas pats labojums.</p>
+          </article>
+          <article class="new-card" id="record-both-sides-of-a-call">
+            <h3>Ierakstiet abas sarunas puses</h3>
+            <p>Operētājsistēmā Windows cilnē <b>Tiešraide</b> izvēlieties <b>Mikrofons + datora skaņa</b>. Lietotne saglabā abus ierakstus un katru rindu apzīmē ar „Es” vai „Dators”. Pirms ierakstīšanas palūdziet atļauju.</p>
+          </article>
+          <article class="new-card" id="find-your-way-faster">
+            <h3>Ātrāk atrodiet vajadzīgo</h3>
+            <p>Cilnēs „Lejupielādēt”, „Tiešraide”, „Balss” un „Piekļuve no tālruņa” vispirms redzamas galvenās vadīklas. Pārējais ir sadaļā <b>Vairāk opciju</b>. Varat arī meklēt sadaļā <b>Papildu iestatījumi</b>.</p>
+          </article>
+          <article class="new-card" id="save-a-part-of-a-recording">
+            <h3>Saglabājiet ieraksta daļu</h3>
+            <p>Noņemiet atzīmi pie <b>Lasīšanas skats</b> un atlasiet rindas, kas seko cita citai. Noklikšķiniet ar peles labo pogu un izvēlieties <b>Saglabāt kā klipu…</b>, lai iegūtu MP3 vai, ja tas ir video, MP4. Nospiediet <b>M</b>, lai atzīmētu svarīgas rindas.</p>
+          </article>
+          <article class="new-card" id="set-up-the-offline-ai-tools-with-one-button">
+            <h3>Iestatiet bezsaistes AI rīkus ar vienu pogu</h3>
+            <p>Savā datorā iegūstiet ieraksta kopsavilkumu, veicamo darbu sarakstu vai atbildes par to. Nepieciešami 6 GB atmiņas, un jālejupielādē aptuveni 1,3 GB, bet Mac datorā vajadzīga arī macOS 13.3 vai jaunāka versija. Rīki vislabāk darbojas angļu valodā, tāpēc pārbaudiet atbildes.</p>
+          </article>
+          <article class="new-card" id="listen-in-persian-and-english">
+            <h3>Klausieties balsī nolasītu tekstu persiešu un angļu valodā</h3>
+            <p>Neobligātā cilne <b>Balss</b> ar tiny-ava var nolasīt balsī tekstu persiešu un angļu valodā. Sistēmā Windows atzīmējiet to instalētājā; Portable versijā tā ir paslēpta. Pēc aptuveni 46 MB lejupielādes tā darbojas bezsaistē.</p>
+          </article>
+        </div>
+      </div>
+      <div class="release-gap">
         <header class="section-head" id="v2-6">
-          <h2 id="new-title">Kas jauns versijā 2.6. <span class="h2-soft">No ierakstīšanas līdz gataviem subtitriem.</span></h2>
+          <h2 id="previous-release-title">Kas jauns versijā 2.6. <span class="h2-soft">No ierakstīšanas līdz gataviem subtitriem.</span></h2>
         <time class="release-date" dir="ltr" translate="no" datetime="2026-12-16">2026-12-16</time>
         </header>
         <div class="new-grid">
-          <article class="new-card" data-release-feature="recording-recovery" id="interrupted-recordings">
+          <article class="new-card" id="interrupted-recordings">
             <h3>Pārtrauktie ieraksti</h3>
             <p>Pēc lietotnes avārijas atveriet cilni <b>Tiešraide</b> un meklējiet ierakstu pēc datuma un ilguma. Atveriet mapi ar saglabāto tekstu vai saglabājiet audio kopiju, ko transkribēt.</p>
           </article>
-          <article class="new-card" data-release-feature="storage-drive" id="choose-a-drive-for-models-and-temporary-files">
+          <article class="new-card" id="choose-a-drive-for-models-and-temporary-files">
             <h3>Izvēlieties disku modeļiem un pagaidu failiem.</h3>
             <p>Sadaļā <b>Ātrais sākums</b> izvēlieties disku. Lai pārvietotu esošos failus, izvēlieties <b>Papildu iestatījumi → Pārvietot failus…</b> un pēc uzaicinājuma restartējiet lietotni.</p>
           </article>
-          <article class="new-card" data-release-feature="flagged-lines" id="see-why-a-line-is-flagged">
+          <article class="new-card" id="see-why-a-line-is-flagged">
             <h3>Uzziniet, kāpēc rinda ir atzīmēta.</h3>
             <p>Novietojiet peles rādītāju virs atzīmētās rindas vai atlasiet to ar tastatūru. Ar F8 var pāriet no viena pašreizējā meklēšanas rezultāta uz citu.</p>
           </article>
@@ -490,7 +530,7 @@
           </article>
           <article class="new-card">
             <h3>Kopēt visu transkriptu</h3>
-            <p>Izvēlieties <b>Eksportēt rindkopas → Kopēt visu transkriptu</b>. Kopijā ir iekļauti runātāju vārdi, nesaglabātie labojumi un rindas, ko paslēpusi meklēšana.</p>
+            <p>Izvēlieties <b>Eksportēt → Kopēt visu transkriptu</b>. Kopijā ir iekļauti runātāju vārdi, nesaglabātie labojumi un rindas, ko paslēpusi meklēšana.</p>
           </article>
           <article class="new-card" id="adjust-subtitle-line-breaks">
             <h3>Pielāgojiet subtitru rindu dalījumu</h3>
@@ -508,7 +548,7 @@
       </div>
       <div class="release-gap">
         <header class="section-head" id="v2-5">
-          <h2 id="previous-release-title">Kas jauns versijā 2.5. <span class="h2-soft">Vairāk iespēju strādāt ar transkriptu.</span></h2>
+          <h2>Kas jauns versijā 2.5. <span class="h2-soft">Vairāk iespēju strādāt ar transkriptu.</span></h2>
         <time class="release-date" dir="ltr" translate="no" datetime="2026-11-26">2026-11-26</time>
           <p class="section-lede">Izvēlieties audio celiņu, atgūstiet skaņu no bojāta ieraksta un rediģējiet vai salīdziniet transkriptus. Šajā versijā pievienota arī lokāla piekļuve MI asistentiem un GPU temperatūras ierobežojums, kā arī novērstas vairāk nekā 60 kļūdas.</p>
         </header>
@@ -602,7 +642,7 @@
         </article>
         <article class="new-card sr">
           <h3>Groq ar vienu klikšķi</h3>
-          <p>Sadaļā <em>Papildu → AI</em> nospiediet <em>Izmantot Groq</em> un pievienojiet savu bezmaksas Groq atslēgu, lai ar ātru tiešsaistes modeli veidotu kopsavilkumus un tulkojumus. Persiešu valodas režīms <em>Labākā kvalitāte</em> tagad izmanto persiešu valodai apmācītu modeli.</p>
+          <p>Sadaļā <em>Papildu iestatījumi → AI rīki</em> nospiediet <em>Izmantot Groq</em> un pievienojiet savu bezmaksas Groq atslēgu, lai ar ātru tiešsaistes modeli veidotu kopsavilkumus un tulkojumus. Persiešu valodas režīms <em>Vislabākais</em> tagad izmanto persiešu valodai apmācītu modeli.</p>
         </article>
       </div>
       <header class="section-head sr release-gap" id="v2-2">
@@ -620,7 +660,7 @@
         </article>
         <article class="new-card sr">
           <h3>Izmantojiet no tālruņa</h3>
-          <p>Ieslēdziet <em>Koplietot vietējā tīklā</em> cilnē Tīmekļa / LAN piekļuve, noskenējiet QR kodu un nosūtiet ierakstu no tālruņa tajā pašā Wi-Fi. Lapā ir īkšķa izmēra pogas, un transkribē dators.</p>
+          <p>Ieslēdziet <em>Kopīgot lokālajā tīklā</em> cilnē „Piekļuve no tālruņa”, noskenējiet QR kodu un nosūtiet ierakstu no tālruņa tajā pašā Wi-Fi tīklā. Lapā ir īkšķa izmēra pogas, un transkribē dators.</p>
         </article>
         <article class="new-card sr">
           <h3>Logs no labās uz kreiso</h3>
@@ -672,13 +712,13 @@
       <div class="new-grid">
         <article class="new-card sr">
           <h3>Ātrums un atlikušais laiks</h3>
-          <p>Cilne Transkripcijas rinda parāda, cik ātri norit katra transkripcija un aptuveni cik laika atlicis, piemēram, <em>aptuveni 4.8x, atlikušas 6 min</em>. Rezultāta kartīte pēc darba pabeigšanas norāda ātrumu, modeli un ierīci.</p>
-          <figure class="new-shot"><img src="/assets/shots/queue-640.webp" alt="Cilne Transkripcijas rinda ar kolonnu Ātrums un atlikušais laiks, kas rāda aptuveni 6.8x, atlikušas 2 min pašreizējam darbam" width="640" height="362" loading="lazy" decoding="async"></figure>
+          <p>Cilne „Rinda” parāda, cik ātri norit katra transkripcija un aptuveni cik laika atlicis, piemēram, <em>aptuveni 4.8x, atlikušas 6 min</em>. Kad darbs ir pabeigts, <em>Rādīt detalizētu informāciju</em> parāda ātrumu, modeli un ierīci.</p>
+          <figure class="new-shot"><img src="/assets/shots/queue-640.webp" alt="Cilne „Rinda” ar kolonnu „Ātrums un atlikušais laiks”, kas rāda aptuveni 6.8x, atlikušas 2 min pašreizējam darbam" width="640" height="362" loading="lazy" decoding="async"></figure>
         </article>
         <article class="new-card sr" id="make-subtitled-video">
           <h3>Izveidot video ar subtitriem</h3>
-          <p>Atzīmējiet to cilnē Lejupielādēt video, un saite kļūst par <code>&lt;title&gt;-subbed.mp4</code> ar iekļautiem subtitriem: lejupielādējiet, transkribējiet un iekļaujiet tos kā vienu rindas uzdevumu ar progresu un funkcionējošu pogu Atcelt. Lejupielāde un transkripts tiek saglabāti.</p>
-          <figure class="new-shot"><img src="/assets/shots/download-640.webp" alt="Cilne „Lejupielādēt video“: video saite, mape, kvalitātes izvēle, „Transkribēt pēc lejupielādes“, „Izveidot video ar subtitriem“ un „Vairāk opciju“" width="640" height="362" loading="lazy" decoding="async"></figure>
+          <p>Atzīmējiet to cilnes „Lejupielādēt” sadaļā <em>Vairāk opciju</em>, un saite kļūst par <code>&lt;title&gt;-subbed.mp4</code> ar iededzinātiem subtitriem: lejupielāde, transkribēšana un iededzināšana notiek kā viens rindas uzdevums ar progresu un funkcionējošu pogu „Atcelt”. Lejupielāde un transkripts tiek saglabāti.</p>
+          <figure class="new-shot"><img src="/assets/shots/download-640.webp" alt="Cilne „Lejupielādēt”: video saite, mape, kvalitātes izvēle, „Transkribēt pēc lejupielādes”, „Izveidot video ar subtitriem” un „Vairāk opciju”" width="640" height="362" loading="lazy" decoding="async"></figure>
         </article>
         <article class="new-card sr" id="share-a-transcript-as-one-web-page">
           <h3>Koplietot transkriptu kā vienu tīmekļa lapu</h3>
@@ -702,7 +742,7 @@
         </article>
         <article class="new-card sr">
           <h3>Ātrs sākums un parauga klips</h3>
-          <p>Jauna instalācija prasa izvēlēties valodu, Ātrs vai Labākā kvalitāte un mapi, kā arī parāda modeļa izmēru, pirms kaut kas tiek lejupielādēts. 18 sekundes ilgs publiskās domēna klips ļauj iepazīties ar īstu transkripciju, pirms izvēlaties savu failu.</p>
+          <p>Pēc jaunas instalēšanas lietotne lūdz izvēlēties valodu, „Ātrs” vai „Vislabākais” un mapi, kā arī parāda modeļa izmēru, pirms kaut kas tiek lejupielādēts. 18 sekundes ilgs brīvi lietojams klips ļauj apskatīt īstu transkriptu, pirms izvēlaties savu failu.</p>
         </article>
       </div>
       <p class="feature-more sr">Arī jaunums versijā 2.0: Teksts uz balsi (Text to Voice) lasa tekstus līdz 100 000 rakstzīmēm pa daļām, poga <em>Atjaunināt</em> atsvaidzina video lejupielādētāju bez administratora tiesībām, un neuzkrītoša atjauninājumu josla aizstāj atjauninājumu dialogu. Video Tiling cilne ir noņemta. Viss ir atrodams <a href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/CHANGELOG.md" rel="noopener">izmaiņu žurnālā</a>.</p>

@@ -2,7 +2,7 @@
 
 > A free Whisper transcriber for long recordings on Windows, Mac and Linux. Choose the full desktop app for offline speaker labels, batch transcription and editable subtitles. The Microsoft Store edition and browser demo have fewer features.
 
-- Latest version v2.6.0, released 2026-12-16. [Release notes and official files](https://github.com/Milomilo777/whisper-transcriber-suite/releases/latest).
+- Latest version v2.7.0, released 2026-12-24. [Release notes and official files](https://github.com/Milomilo777/whisper-transcriber-suite/releases/latest).
 - Windows 10/11 (64-bit): [installer and portable ZIP](https://whisper-transcriber-suite.com/#download).
 - macOS: [Intel x64 DMG for macOS 12+ and Apple Silicon arm64 DMG for macOS 14+](https://whisper-transcriber-suite.com/#mac-install).
 - Linux: [run from source with Python 3.11+](https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/platform/linux/README.md).
@@ -31,6 +31,19 @@ Common questions this page answers: Is it free? Yes. The app is free under BSD-3
 - [Download Whisper for Windows in Persian](https://whisper-transcriber-suite.com/fa/windows-offline-transcription/): Windows setup and offline use.
 - [Free audio to text in Russian](https://whisper-transcriber-suite.com/ru/): Local transcription for long files.
 - [Offline video to text in Arabic](https://whisper-transcriber-suite.com/ar/video-to-srt/): Create timed subtitles.
+
+## Version 2.7.0
+
+The desktop app suggests a speech model trained for one language in 20 languages, 13 more than before: Russian, Hindi, Turkish, Korean, Bengali, Tamil, Telugu, Marathi, Kannada, Finnish, Norwegian, Danish and Slovak join Persian, Chinese, Japanese, German, Thai, Swedish and Hebrew. The accuracy figures come from the publishers or a public leaderboard, not from this project. Back to Whisper returns with one click.
+
+Live has a Caption window that shows the newest lines in large text above other programs. On Windows it can record the microphone and computer sound together and mark each line Me or Computer.
+
+Transcripts open as running text. Double-click a sentence to correct it, and let Find and replace fix the same words in new transcripts. With VLC, playback runs from 0.5x to 2x. Mark lines with M, save selected lines as an MP3 or MP4 clip, and export Word or PDF from the viewer.
+
+The offline AI tools (summary, action items, questions, translation) install with one button and need no Python. They need at least 6 GB of memory and a model download of 1.28 GB, on a Mac also macOS 13.3 or newer, and they work best in English. The optional Voice tab reads Persian and English offline with tiny-ava after a download of about 46 MB; on Windows it is an installer choice, and the Portable version hides it.
+
+Steady speech in Hindi, Bengali, Tamil, Telugu, Georgian, Armenian, Thai, Greek, Hebrew, Urdu and other languages no longer loses the end of each 30 seconds. Files in these languages take longer.
+- [Models for more languages and live captions](https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/releases/2.7.0.md): release notes and installation steps.
 
 ## Version 2.6.0
 
@@ -75,7 +88,7 @@ Choose an audio track to transcribe, recover readable audio from damaged files, 
 - [Try it in your browser](https://whisper-transcriber-suite.com/try/): free online audio transcription with no upload and no sign-up. Whisper Small (about 250 MB, WebAssembly) or Large v3 Turbo (730 MB, WebGPU) runs inside the browser tab, for MP3, WAV, M4A or MP4 files of up to 10 minutes (5 on a phone); download TXT, SRT or VTT. The page transcribes audio in the browser and downloads the model from Hugging Face and the runtime from jsDelivr. In English and 41 more languages (for example /de/try/); the desktop app handles longer files.
 
 ## Download
-- [Latest release](https://github.com/Milomilo777/whisper-transcriber-suite/releases/latest): v2.6.0 — free Windows installer, Windows portable ZIP and macOS DMG, no account or sign-up required; Linux builds from source.
+- [Latest release](https://github.com/Milomilo777/whisper-transcriber-suite/releases/latest): v2.7.0 — free Windows installer, Windows portable ZIP and macOS DMG, no account or sign-up required; Linux builds from source.
 - [Microsoft Store edition](https://apps.microsoft.com/detail/9P2LJD875RBF) (Windows x64, free): passed Microsoft's Store certification, which covers that package only. It transcribes local files and live speech on the CPU, with no video links, GPU acceleration, speaker labels, AI tools, API or MCP. The full app is the download from the website or GitHub Releases.
 - [All releases](https://github.com/Milomilo777/whisper-transcriber-suite/releases): full version history, every past release kept published with its own changelog.
 - [Support the project — Buy Me a Coffee](https://buymeacoffee.com/mehraz1358): funds continued cross-platform development and testing.
@@ -139,7 +152,7 @@ The website, including the three guides and the in-browser page, is also publish
 - Also: speaker diarisation, live microphone/system-audio transcription, a batch queue, yt-dlp downloads, and a local-network server mode.
 - New in 2.0: the queue shows each transcription's speed and time left; Make subtitled video turns a link into an MP4 with burned-in subtitles; a finished transcript can be saved as one offline web page; Work offline shows whether anything is connected; speech can be translated straight to English; native Mac menus, Dark mode and notifications; Windows taskbar progress and dark title bars; a quick start window with a sample clip. The Video Tiling tab was removed.
 - New in 2.1: the app comes in 42 interface languages (machine-translated; Persian, Arabic and Hebrew on Windows); speaker labels reach the end of long recordings and the number of speakers can be set; files are fully written to disk before they replace the old ones; online features work on every Mac.
-- New in 2.2: an Accuracy level (Fast, Balanced or Best) replaces the Engine and Model pickers on the Transcribe tab and picks a model fitted to the language and the computer, with the rarer options under More options; new installs start on Large v3 Turbo; models trained for one language (Persian, Chinese, Japanese, German, Thai, Swedish, Hebrew); two-language audio (experimental); phone upload by QR code on the Web / LAN access tab (same Wi-Fi); a right-to-left window on Windows for Persian, Arabic and Hebrew; a compact Download form with log-in cookies and time range under More options; all 42 interface languages complete; 35 bugs fixed. The website also has a free in-browser transcription page at /try/.
+- New in 2.2: an Accuracy level (Fast, Balanced or Best) replaces the Engine and Model pickers on the Transcribe tab and picks a model fitted to the language and the computer, with the rarer options under More options; new installs start on Large v3 Turbo; models trained for one language (Persian, Chinese, Japanese, German, Thai, Swedish, Hebrew); two-language audio (experimental); phone upload by QR code on the Web / LAN access tab (named Phone access since 2.7) (same Wi-Fi); a right-to-left window on Windows for Persian, Arabic and Hebrew; a compact Download form with log-in cookies and time range under More options; all 42 interface languages complete; 35 bugs fixed. The website also has a free in-browser transcription page at /try/.
 - New in 2.3: a globe button above the tabs switches the interface language, and Persian, Arabic and Hebrew work on macOS too (Persian and Arabic on Linux); on M-series Macs Whisper runs on the GPU through Apple's MLX; finished transcripts can be saved as Obsidian notes or sent to a webhook such as n8n; the built-in server downloads links through a guarded path and slows down wrong passwords; a download never overwrites a file with the same name; Live captions survive a crash; a one-click Groq preset for the AI features; more than 107 bugs fixed.
 - The repository was created 2026-05-11 and is actively maintained.
 - Author: translation-robot.
@@ -191,7 +204,7 @@ Yes. Tick "Identify speakers" for speaker labels (speaker diarization), with per
 
 ### Can it transcribe a live microphone or system audio?
 
-Yes, from the Live tab — a microphone or the system audio, transcribed as it happens.
+Yes, from the Live tab — a microphone, the system audio, or both together on Windows, transcribed as it happens.
 
 ### Can it download and transcribe online videos, e.g. from YouTube?
 
@@ -203,7 +216,7 @@ Yes, via the optional AI Tools tab in the transcript viewer: summarize, action i
 
 ### Can it clone a voice and make it say new text?
 
-Yes, via the optional Clone Your Voice tab, using OmniVoice (Apache-2.0) entirely on your machine. Off by default; opt in at install time, and you must confirm you have permission to clone the reference voice.
+Yes, via the optional Voice tab, using OmniVoice (Apache-2.0) entirely on your machine. Off by default; opt in at install time, and you must confirm you have permission to clone the reference voice.
 
 ### How is this different from calling the Whisper API directly?
 
@@ -211,11 +224,11 @@ It runs the model locally via faster-whisper by default, so there's no per-minut
 
 ### Can several people on the same network use it without installing it on every machine?
 
-Yes — Web/LAN access mode turns this machine into a transcription page the other devices on the network can use.
+Yes — Phone access turns this machine into a transcription page the other devices on the network can use.
 
 ### Can it turn a video link into a video with subtitles?
 
-Yes. On the Download Videos tab, tick Make subtitled video: the app downloads the video, transcribes it with Whisper and burns the subtitles in with ffmpeg, producing a file named after the video with -subbed.mp4. The download and the transcript are kept, and an existing -subbed.mp4 is never replaced.
+Yes. On the Download tab, open More options and tick Make subtitled video: the app downloads the video, transcribes it with Whisper and burns the subtitles in with ffmpeg, producing a file named after the video with -subbed.mp4. The download and the transcript are kept, and an existing -subbed.mp4 is never replaced.
 
 ### What does Work offline block?
 
@@ -245,7 +258,7 @@ If offered, retry with a smaller model. Your saved text is kept.
 
 The free Microsoft Store edition for Windows is certified by Microsoft. It has [fewer features](#download) than the full app above.
 
-[Transcribe a file](#quick-start) · [Label speakers](#speaker-labels) · [Make subtitles](#subtitled-video-from-a-link) · [See all features](#features-at-a-glance) · [New in 2.6.0](#whats-new-in-26)
+[Transcribe a file](#quick-start) · [Label speakers](#speaker-labels) · [Make subtitles](#subtitled-video-from-a-link) · [See all features](#features-at-a-glance) · [New in 2.7.0](#whats-new-in-27)
 
 **[▶ Audio and Video to Text on Your Own PC, Free | Whisper Transcriber Suite 2.6 (1:00)](https://www.youtube.com/watch?v=g5FNUlISvVA)**
 
@@ -253,16 +266,18 @@ The free Microsoft Store edition for Windows is certified by Microsoft. It has [
 faster-whisper, whisper.cpp and NVIDIA Parakeet, editing with click-to-play, speaker labels, SRT/VTT subtitles,
 link downloads, phone upload over Wi-Fi and live captions. Chapters and subtitles in 13 languages.
 
-## What's new in 2.6
+## What's new in 2.7
 
-- **Recover Live recordings.** After a crash, reopen Live to find saved text or copy available audio.
-- **Keep long jobs running.** The app asks your computer to stay awake during downloads, recording and transcription.
-- **Choose a drive** for models, add-ons and temporary media.
-- **Check flagged lines.** Hover to see why a line was marked or press F8 for the next match.
-- **Preview subtitle breaks** and undo changes before exporting to SRT, WebVTT or ASS.
-- **Retry a failed job** with a smaller model if you ran out of memory.
+- **Find your way faster.** Each tab shows its main controls first. The rest is under **More options**, and you can search in Advanced settings.
+- **Get suggestions for more languages.** 20 languages now have a suggested model trained for them, 13 more than before. The accuracy figures come from their publishers or a public leaderboard.
+- **Keep live captions in sight.** The **Caption window** shows the newest lines in large text above other programs.
+- **Record both sides of a call.** On Windows, Live can take your microphone and computer sound together and mark each line Me or Computer.
+- **Correct while you read.** Double-click a sentence to fix it. The app can apply the same correction to new transcripts.
+- **Save a part of a recording** as an MP3 or MP4 clip, and export Word and PDF from the viewer.
+- **Install the offline AI tools with one button** on computers with 6 GB of memory or more (Mac: macOS 13.3 or newer).
+- **Listen in Persian and English.** The optional Voice tab reads both offline after a download of about 46 MB. On Windows, tick it in the installer; the Portable version hides it.
 
-[Full changelog for 2.6.0 · 16 December 2026](https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/CHANGELOG.md#260---2026-12-16)
+[Full changelog for 2.7.0 · 24 December 2026](https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/CHANGELOG.md#270---2026-12-24)
 
 ## Features at a glance
 
@@ -324,14 +339,14 @@ The bundled FFmpeg is a GPL build. Its corresponding source is attached to each 
 
 ffmpeg and yt-dlp are bundled. On first launch a quick start window picks
 the speech model for your language: Fast (Small, about 500 MB) or Best
-quality (up to about 3 GB); it downloads once, on first use. Plan for 8 GB
+(up to about 3 GB); it downloads once, on first use. Plan for 8 GB
 of RAM; on a CPU the Large models take about 1.5–2.5 times the length of
 the audio and Small about half, an NVIDIA GPU is much faster. The Windows builds are not code-signed and the Mac builds are not
 notarized, so SmartScreen and Gatekeeper warn on first launch;
 [docs/INSTALL.md](https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/INSTALL.md) shows what to click. To update, run the
 newer installer over the old one; settings are kept.
 
-For version 2.6.0 the Windows installer is about 240 MB, the Portable ZIP about 360 MB and the Mac files about
+For version 2.7.0 the Windows installer is about 240 MB, the Portable ZIP about 360 MB and the Mac files about
 280 MB (Apple silicon) and 305 MB (Intel). The Apple-silicon `.dmg` is built and tested on GitHub's
 Apple-silicon machines, not yet by hand on a real Apple-silicon Mac; if it does not start, the Intel `.dmg`
 runs through Rosetta.
@@ -1195,7 +1210,7 @@ output for MAXQDA, ATLAS.ti or NVivo (aTrain), or a full subtitle editor with ma
 - The web page and API run one job at a time and are meant for trusted networks.
 - Whisper can still invent or repeat text on very weak, noisy or overlapping speech; the quality aids reduce
   this but cannot remove it.
-- The interface translations other than Hindi are machine-made.
+- The interface translations are machine-made. A native speaker reviewed the earlier Hindi texts.
 - What is being considered next: [docs/ROADMAP.md](https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/ROADMAP.md).
 
 ## Frequently asked questions
@@ -1482,7 +1497,18 @@ Before a commit, `pyright app core` must report 0 errors and 0 warnings and
 app is built on a Mac with `bash platform/macos/build_mac.sh`
 ([docs/MACOS_BUILD_NOTES.md](https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/MACOS_BUILD_NOTES.md)).
 
-- [Changes in 2.4.0](#changes-in-240) · [What's new in 2.2](#whats-new-in-22)
+- [What's new in 2.6](#whats-new-in-26) · [Changes in 2.4.0](#changes-in-240) · [What's new in 2.2](#whats-new-in-22)
+
+## What's new in 2.6
+
+- **Recover Live recordings.** After a crash, reopen Live to find saved text or copy available audio.
+- **Keep long jobs running.** The app asks your computer to stay awake during downloads, recording and transcription.
+- **Choose a drive** for models, add-ons and temporary media.
+- **Check flagged lines.** Hover to see why a line was marked or press F8 for the next match.
+- **Preview subtitle breaks** and undo changes before exporting to SRT, WebVTT or ASS.
+- **Retry a failed job** with a smaller model if you ran out of memory.
+
+[Full changelog for 2.6.0 · 16 December 2026](https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/CHANGELOG.md#260---2026-12-16)
 
 ## Changes in 2.4.0
 

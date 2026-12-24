@@ -169,7 +169,7 @@
   "@context": "https://schema.org",
   "@type": "WebPage",
   "datePublished": "2026-12-19",
-  "dateModified": "2026-12-19",
+  "dateModified": "2026-12-24",
   "name": "Tutte le funzionalità dell’app gratuita per la trascrizione offline con Whisper",
   "url": "https://whisper-transcriber-suite.com/it/features/",
   "inLanguage": "it"
@@ -272,7 +272,7 @@
         <div><a href="#voice">Strumenti vocali facoltativi</a></div>
         <div><a href="#comfort">Strumenti di tutti i giorni</a></div>
       </div>
-      <div class="versions"><a href="#whats-new">Come si è evoluta l’app</a><a translate="no" href="#v2-6">2.6</a><a translate="no" href="#v2-5">2.5</a><a translate="no" href="#v2-4">2.4</a><a translate="no" href="#v2-3">2.3</a><a translate="no" href="#v2-2">2.2</a><a translate="no" href="#v2-1">2.1</a><a translate="no" href="#v2-0">2.0</a><a translate="no" href="#v1"><bdi dir="ltr">1.x</bdi></a></div>
+      <div class="versions"><a href="#whats-new">Come si è evoluta l’app</a><a translate="no" href="#v2-7">2.7</a><a translate="no" href="#v2-6">2.6</a><a translate="no" href="#v2-5">2.5</a><a translate="no" href="#v2-4">2.4</a><a translate="no" href="#v2-3">2.3</a><a translate="no" href="#v2-2">2.2</a><a translate="no" href="#v2-1">2.1</a><a translate="no" href="#v2-0">2.0</a><a translate="no" href="#v1"><bdi dir="ltr">1.x</bdi></a></div>
     </nav>
     <p class="key">«Solo nell’app completa» indica che la funzionalità non è disponibile nell’<a href="/store/#editions">edizione del Microsoft Store</a>.</p>
     <p class="film-note">Video in inglese con sottotitoli. YouTube si carica quando avvii la riproduzione.</p>
@@ -369,7 +369,7 @@
     <li>Scegli qualità, formato e intervallo di tempo.</li>
     <li><a href="#limit-download-speed">Limita la velocità di download</a></li>
     <li>Usa i sottotitoli esistenti.</li>
-    <li>Trascrivi dopo il download.</li>
+    <li>Scarica e trascrivi in un solo passaggio.</li>
     <li><a href="#make-subtitled-video">Crea video sottotitolato</a></li>
   </ul>
   <a class="watch upright" href="https://www.youtube.com/watch?v=1Jih3YbyWJQ" data-tour-load="1Jih3YbyWJQ">
@@ -438,7 +438,7 @@
     <li>Riassumi le trascrizioni ed elenca le cose da fare.</li>
     <li>Fai domande su una registrazione.</li>
     <li>Crea sottotitoli SRT bilingui.</li>
-    <li>Usa gli strumenti in locale con software aggiuntivo o invia il testo al tuo fornitore.</li>
+    <li>Usa gli strumenti di IA sul tuo computer dopo averli installati con un solo pulsante o invia il testo al tuo fornitore.</li>
   </ul>
 </section>
 <section class="ability" id="voice">
@@ -466,21 +466,61 @@
   <section class="section whatsnew" id="whats-new" aria-labelledby="growth">
     <div class="wrap">
       <h2 id="growth">Come si è evoluta l’app</h2>
-      <div data-release="2.6.0">
+      <div data-release="2.7.0">
+        <header class="section-head" id="v2-7">
+          <h2 id="new-title">Cosa c'è di nuovo nella versione 2.7? <span class="h2-soft">Schede più semplici e più aiuto con la tua lingua.</span></h2>
+        <time class="release-date" dir="ltr" translate="no" datetime="2026-12-24">2026-12-24</time>
+        </header>
+        <div class="new-grid">
+          <article class="new-card" data-release-feature="caption-window" id="live-captions-above-other-programs">
+            <h3>Sottotitoli in diretta sopra gli altri programmi</h3>
+            <p>Nella scheda <b>In diretta</b>, fai clic su <b>Finestra sottotitoli</b> per vedere le ultime righe a caratteri grandi mentre usi un altro programma. Se chiudi la finestra, l'ascolto non si interrompe.</p>
+          </article>
+          <article class="new-card" data-release-feature="language-models" id="models-for-13-more-languages">
+            <h3>Modelli per altre 13 lingue</h3>
+            <p>Scegli russo, hindi, turco, coreano o una delle altre lingue e l'app ti suggerisce un modello addestrato per quella lingua. In tutto, ora 20 lingue ne hanno uno. I dati sulla precisione provengono da chi ha pubblicato i modelli o da una classifica pubblica. <b>Torna a Whisper</b> annulla la scelta con un clic.</p>
+          </article>
+          <article class="new-card" data-release-feature="reading-view" id="correct-while-you-read">
+            <h3>Correggi mentre leggi</h3>
+            <p>La trascrizione si apre come testo continuo. Fai doppio clic su una frase per correggerla. In <b>Trova e sostituisci</b>, seleziona <b>Correggi anche nelle nuove trascrizioni</b> per applicare la stessa correzione da quel momento in poi.</p>
+          </article>
+          <article class="new-card" id="record-both-sides-of-a-call">
+            <h3>Registra entrambi i lati di una chiamata</h3>
+            <p>Su Windows, scegli <b>Microfono + audio del computer</b> nella scheda <b>In diretta</b>. L'app conserva entrambe le registrazioni e contrassegna ogni riga con «Io» o «Computer». Chiedi il permesso prima di registrare.</p>
+          </article>
+          <article class="new-card" id="find-your-way-faster">
+            <h3>Trova più in fretta quello che cerchi</h3>
+            <p>Le schede Scarica, In diretta, Voce e Dal telefono mostrano prima i comandi principali. Il resto si trova sotto <b>Altre opzioni</b>. Puoi anche fare una ricerca in <b>Impostazioni avanzate</b>.</p>
+          </article>
+          <article class="new-card" id="save-a-part-of-a-recording">
+            <h3>Salva una parte di una registrazione</h3>
+            <p>Togli la spunta da <b>Vista di lettura</b> e seleziona righe consecutive. Fai clic con il tasto destro e scegli <b>Salva come clip…</b> per ottenere un MP3, o un MP4 se si tratta di un video. Premi <b>M</b> per contrassegnare le righe importanti.</p>
+          </article>
+          <article class="new-card" id="set-up-the-offline-ai-tools-with-one-button">
+            <h3>Configura gli strumenti IA offline con un solo pulsante</h3>
+            <p>Ottieni un riepilogo, un elenco di cose da fare o risposte su una registrazione, sul tuo computer. Servono 6 GB di memoria e un download di circa 1,3 GB, e su un Mac anche macOS 13.3 o successivo. Gli strumenti funzionano meglio in inglese, quindi controlla le risposte.</p>
+          </article>
+          <article class="new-card" id="listen-in-persian-and-english">
+            <h3>Fatti leggere i testi ad alta voce in persiano e in inglese</h3>
+            <p>La scheda opzionale <b>Voce</b> può leggere ad alta voce testi in persiano e in inglese con tiny-ava. Su Windows, spuntala nel programma di installazione; nella versione Portable è nascosta. Funziona offline dopo un download di circa 46 MB.</p>
+          </article>
+        </div>
+      </div>
+      <div class="release-gap">
         <header class="section-head" id="v2-6">
-          <h2 id="new-title">Cosa c'è di nuovo nella versione 2.6? <span class="h2-soft">Dalla registrazione ai sottotitoli finali.</span></h2>
+          <h2 id="previous-release-title">Cosa c'è di nuovo nella versione 2.6? <span class="h2-soft">Dalla registrazione ai sottotitoli finali.</span></h2>
         <time class="release-date" dir="ltr" translate="no" datetime="2026-12-16">2026-12-16</time>
         </header>
         <div class="new-grid">
-          <article class="new-card" data-release-feature="recording-recovery" id="interrupted-recordings">
+          <article class="new-card" id="interrupted-recordings">
             <h3>Registrazioni interrotte</h3>
             <p>Dopo un arresto anomalo, apri <b>In diretta</b> e cerca la data e la durata della registrazione. Apri la cartella con il testo salvato o salva una copia dell'audio da trascrivere.</p>
           </article>
-          <article class="new-card" data-release-feature="storage-drive" id="choose-a-drive-for-models-and-temporary-files">
+          <article class="new-card" id="choose-a-drive-for-models-and-temporary-files">
             <h3>Scegli un’unità per i modelli e i file temporanei.</h3>
             <p>Scegli un'unità in <b>Avvio rapido</b>. Per spostare i file esistenti, scegli <b>Impostazioni avanzate → Sposta file…</b> e riavvia l'app se richiesto.</p>
           </article>
-          <article class="new-card" data-release-feature="flagged-lines" id="see-why-a-line-is-flagged">
+          <article class="new-card" id="see-why-a-line-is-flagged">
             <h3>Scopri perché una riga è stata segnalata.</h3>
             <p>Passa il puntatore su una riga segnalata o selezionala con la tastiera. Con F8 scorri i risultati della ricerca corrente.</p>
           </article>
@@ -490,7 +530,7 @@
           </article>
           <article class="new-card">
             <h3>Copia l'intera trascrizione</h3>
-            <p>Scegli <b>Esporta paragrafi → Copia l'intera trascrizione</b>. La copia include i nomi dei parlanti, le modifiche non salvate e le righe nascoste dalla ricerca.</p>
+            <p>Scegli <b>Esporta → Copia l'intera trascrizione</b>. La copia include i nomi dei parlanti, le modifiche non salvate e le righe nascoste dalla ricerca.</p>
           </article>
           <article class="new-card" id="adjust-subtitle-line-breaks">
             <h3>Regola gli a capo dei sottotitoli</h3>
@@ -508,7 +548,7 @@
       </div>
       <div class="release-gap">
         <header class="section-head" id="v2-5">
-          <h2 id="previous-release-title">Cosa c'è di nuovo nella versione 2.5? <span class="h2-soft">Più modi per lavorare con la tua trascrizione.</span></h2>
+          <h2>Cosa c'è di nuovo nella versione 2.5? <span class="h2-soft">Più modi per lavorare con la tua trascrizione.</span></h2>
         <time class="release-date" dir="ltr" translate="no" datetime="2026-11-26">2026-11-26</time>
           <p class="section-lede">Scegli una traccia audio, recupera l'audio da una registrazione danneggiata e modifica o confronta le tue trascrizioni. Questa versione aggiunge anche l'accesso locale per gli assistenti IA e un limite di temperatura della GPU, oltre a correggere più di 60 bug.</p>
         </header>
@@ -602,7 +642,7 @@
         </article>
         <article class="new-card sr">
           <h3>Groq con un clic</h3>
-          <p>Premi <em>Usa Groq</em> in <em>Impostazioni avanzate → AI</em> e aggiungi la tua chiave Groq gratuita per ottenere riepiloghi e traduzioni da un veloce modello online. L'opzione persiana <em>Qualità migliore</em> ora usa un modello addestrato per il persiano.</p>
+          <p>Premi <em>Usa Groq</em> in <em>Impostazioni avanzate → Strumenti IA</em> e aggiungi la tua chiave Groq gratuita per ottenere riepiloghi e traduzioni da un veloce modello online. Per il persiano, <em>Migliore</em> ora usa un modello addestrato per questa lingua.</p>
         </article>
       </div>
       <header class="section-head sr release-gap" id="v2-2">
@@ -620,7 +660,7 @@
         </article>
         <article class="new-card sr">
           <h3>Usalo dal telefono</h3>
-          <p>Attiva <em>Condividi sulla rete locale</em> nella scheda Accesso web / LAN, inquadra il codice QR e invia una registrazione da un telefono sulla stessa rete Wi-Fi. La pagina ha pulsanti grandi, facili da toccare, e a trascrivere ci pensa il PC.</p>
+          <p>Attiva <em>Condividi sulla rete locale</em> nella scheda Dal telefono, inquadra il codice QR e invia una registrazione da un telefono sulla stessa rete Wi-Fi. La pagina ha pulsanti grandi, facili da toccare, e a trascrivere ci pensa il PC.</p>
         </article>
         <article class="new-card sr">
           <h3>Finestra da destra a sinistra</h3>
@@ -672,13 +712,13 @@
       <div class="new-grid">
         <article class="new-card sr">
           <h3>Velocità e tempo rimanente</h3>
-          <p>La scheda Coda di trascrizione mostra la velocità di ciascuna trascrizione e una stima del tempo rimanente, ad esempio <em>circa 4.8x, 6 min rimanenti</em>. Al termine del lavoro, la scheda dei risultati riporta velocità, modello e dispositivo utilizzato.</p>
-          <figure class="new-shot"><img src="/assets/shots/queue-640.webp" alt="Scheda Coda di trascrizione con la colonna Velocità e tempo rimanente che indica circa 6.8x, 2 min rimanenti per il processo in esecuzione" width="640" height="362" loading="lazy" decoding="async"></figure>
+          <p>La scheda Coda mostra la velocità di ciascuna trascrizione e una stima del tempo rimanente, ad esempio <em>circa 4.8x, 6 min rimanenti</em>. Al termine del lavoro, <em>Mostra dettagli</em> riporta velocità, modello e dispositivo utilizzato.</p>
+          <figure class="new-shot"><img src="/assets/shots/queue-640.webp" alt="Scheda Coda con la colonna Velocità e tempo rimanente che indica circa 6.8x, 2 min rimanenti per il processo in esecuzione" width="640" height="362" loading="lazy" decoding="async"></figure>
         </article>
         <article class="new-card sr" id="make-subtitled-video">
           <h3>Crea video sottotitolato</h3>
-          <p>Spuntalo nella scheda Scarica video e un link diventa <code>&lt;title&gt;-subbed.mp4</code> con i sottotitoli impressi: download, trascrizione e impressione dei sottotitoli in un unico processo in coda con avanzamento e un pulsante Annulla funzionante. Il download e la trascrizione vengono conservati.</p>
-          <figure class="new-shot"><img src="/assets/shots/download-640.webp" alt="Scheda «Scarica video»: link del video, cartella, selettori di qualità, «Trascrivi dopo il download», «Crea video sottotitolato» e «Altre opzioni»" width="640" height="362" loading="lazy" decoding="async"></figure>
+          <p>Spuntalo sotto <em>Altre opzioni</em> nella scheda Scarica e un link diventa <code>&lt;title&gt;-subbed.mp4</code> con i sottotitoli impressi: download, trascrizione e impressione dei sottotitoli in un unico processo in coda con avanzamento e un pulsante Annulla funzionante. Il download e la trascrizione vengono conservati.</p>
+          <figure class="new-shot"><img src="/assets/shots/download-640.webp" alt="Scheda «Scarica»: link del video, cartella, selettori di qualità, «Trascrivi dopo il download», «Crea video sottotitolato» e «Altre opzioni»" width="640" height="362" loading="lazy" decoding="async"></figure>
         </article>
         <article class="new-card sr" id="share-a-transcript-as-one-web-page">
           <h3>Condividi una trascrizione come singola pagina web</h3>
@@ -702,7 +742,7 @@
         </article>
         <article class="new-card sr">
           <h3>Avvio rapido e una clip di esempio</h3>
-          <p>Una nuova installazione ti chiede la lingua, Veloce o Qualità migliore, e una cartella di destinazione, mostrando le dimensioni del modello prima di scaricare qualsiasi file. Una clip di pubblico dominio di 18 secondi ti consente di vedere una trascrizione reale prima di scegliere un tuo file.</p>
+          <p>Una nuova installazione ti chiede la lingua, Veloce o Migliore, e una cartella, mostrando le dimensioni del modello prima di scaricare qualsiasi file. Una clip di pubblico dominio di 18 secondi ti consente di vedere una trascrizione reale prima di scegliere un tuo file.</p>
         </article>
       </div>
       <p class="feature-more sr">Altre novità della versione 2.0: Da testo a voce legge testi fino a 100.000 caratteri un blocco alla volta, il pulsante <em>Aggiorna</em> aggiorna il downloader dei video senza diritti di amministratore e una discreta barra di aggiornamento sostituisce la finestra di dialogo. La scheda Video Tiling è stata rimossa. Trovi tutti i dettagli nel <a href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/CHANGELOG.md" rel="noopener">changelog</a>.</p>

@@ -169,7 +169,7 @@
   "@context": "https://schema.org",
   "@type": "WebPage",
   "datePublished": "2026-12-19",
-  "dateModified": "2026-12-19",
+  "dateModified": "2026-12-24",
   "name": "Ingyenes offline átírás Whisperrel – minden funkció",
   "url": "https://whisper-transcriber-suite.com/hu/features/",
   "inLanguage": "hu"
@@ -272,7 +272,7 @@
         <div><a href="#voice">Opcionális hangeszközök</a></div>
         <div><a href="#comfort">Mindennapi eszközök</a></div>
       </div>
-      <div class="versions"><a href="#whats-new">Kiadások és újdonságok</a><a translate="no" href="#v2-6">2.6</a><a translate="no" href="#v2-5">2.5</a><a translate="no" href="#v2-4">2.4</a><a translate="no" href="#v2-3">2.3</a><a translate="no" href="#v2-2">2.2</a><a translate="no" href="#v2-1">2.1</a><a translate="no" href="#v2-0">2.0</a><a translate="no" href="#v1"><bdi dir="ltr">1.x</bdi></a></div>
+      <div class="versions"><a href="#whats-new">Kiadások és újdonságok</a><a translate="no" href="#v2-7">2.7</a><a translate="no" href="#v2-6">2.6</a><a translate="no" href="#v2-5">2.5</a><a translate="no" href="#v2-4">2.4</a><a translate="no" href="#v2-3">2.3</a><a translate="no" href="#v2-2">2.2</a><a translate="no" href="#v2-1">2.1</a><a translate="no" href="#v2-0">2.0</a><a translate="no" href="#v1"><bdi dir="ltr">1.x</bdi></a></div>
     </nav>
     <p class="key">A „Csak a teljes alkalmazásban” jelölés azt jelenti, hogy a funkció nem érhető el a <a href="/store/#editions">Microsoft Store kiadásban</a>.</p>
     <p class="film-note">Angol nyelvű videók felirattal. A YouTube a lejátszás indításakor töltődik be.</p>
@@ -369,7 +369,7 @@
     <li>Válassz minőséget, formátumot és időtartományt.</li>
     <li><a href="#limit-download-speed">Letöltési sebesség korlátozása</a></li>
     <li>Használd a meglévő feliratokat.</li>
-    <li>Átírás letöltés után.</li>
+    <li>Letöltés és átírás egy lépésben.</li>
     <li><a href="#make-subtitled-video">Feliratos videó készítése</a></li>
   </ul>
   <a class="watch upright" href="https://www.youtube.com/watch?v=1Jih3YbyWJQ" data-tour-load="1Jih3YbyWJQ">
@@ -438,7 +438,7 @@
     <li>Foglald össze az átiratokat, és listázd a teendőket.</li>
     <li>Tegyél fel kérdéseket a felvételről.</li>
     <li>Készíts kétnyelvű SRT-feliratokat.</li>
-    <li>Futtasd helyben kiegészítő szoftverrel, vagy küldd a szöveget a szolgáltatódnak.</li>
+    <li>Futtasd az AI-eszközöket a saját gépeden, egyetlen gombbal telepítve, vagy küldd el a szöveget a szolgáltatódnak.</li>
   </ul>
 </section>
 <section class="ability" id="voice">
@@ -466,21 +466,61 @@
   <section class="section whatsnew" id="whats-new" aria-labelledby="growth">
     <div class="wrap">
       <h2 id="growth">Kiadások és újdonságok</h2>
-      <div data-release="2.6.0">
+      <div data-release="2.7.0">
+        <header class="section-head" id="v2-7">
+          <h2 id="new-title">A 2.7-es verzió újdonságai. <span class="h2-soft">Egyszerűbb lapok és több segítség a nyelvedhez.</span></h2>
+        <time class="release-date" dir="ltr" translate="no" datetime="2026-12-24">2026-12-24</time>
+        </header>
+        <div class="new-grid">
+          <article class="new-card" data-release-feature="caption-window" id="live-captions-above-other-programs">
+            <h3>Élő feliratok a többi program felett</h3>
+            <p>Az <b>Élő</b> lapon kattints a <b>Feliratablak</b> gombra, és nagy betűkkel látod a legújabb sorokat, miközben más programot használsz. Ha bezárod az ablakot, az alkalmazás tovább figyeli a hangot.</p>
+          </article>
+          <article class="new-card" data-release-feature="language-models" id="models-for-13-more-languages">
+            <h3>Modellek további 13 nyelvhez</h3>
+            <p>Válaszd az oroszt, a hindit, a törököt, a koreait vagy a többi nyelv egyikét, és az alkalmazás egy kifejezetten arra a nyelvre tanított modellt ajánl. Összesen már 20 nyelvnek van ilyen modellje. A pontossági adatok a modellek közzétevőitől vagy egy nyilvános ranglistáról származnak. A <b>Vissza a Whisperhez</b> gomb egy kattintással visszavonja a választást.</p>
+          </article>
+          <article class="new-card" data-release-feature="reading-view" id="correct-while-you-read">
+            <h3>Javíts olvasás közben</h3>
+            <p>Az átirat folyó szövegként nyílik meg. Ha javítanál egy mondatot, kattints rá duplán. A <b>Keresés és csere</b> ablakban jelöld be a <b>Javítás az új átiratokban is</b> lehetőséget, hogy a program ezután mindig elvégezze ugyanezt a javítást.</p>
+          </article>
+          <article class="new-card" id="record-both-sides-of-a-call">
+            <h3>Vedd fel a hívás mindkét oldalát</h3>
+            <p>Windows rendszeren válaszd a <b>Mikrofon + számítógép hangja</b> lehetőséget az <b>Élő</b> lapon. Az alkalmazás mindkét felvételt megőrzi, és minden sort megjelöl: „Én” vagy „Számítógép”. Felvétel előtt kérj engedélyt.</p>
+          </article>
+          <article class="new-card" id="find-your-way-faster">
+            <h3>Igazodj el gyorsabban</h3>
+            <p>A Letöltés, az Élő, a Hang és a Telefonos elérés lap először a legfontosabb vezérlőket mutatja. A többi a <b>További lehetőségek</b> alatt van. A <b>Speciális beállítások</b> között keresni is tudsz.</p>
+          </article>
+          <article class="new-card" id="save-a-part-of-a-recording">
+            <h3>Mentsd el a felvétel egy részét</h3>
+            <p>Kapcsold ki az <b>Olvasási nézet</b> jelölőnégyzetét, és jelölj ki egymást követő sorokat. Kattints a jobb gombbal, és válaszd a <b>Mentés klipként…</b> parancsot: MP3 készül, videó esetén pedig MP4. Az <b>M</b> billentyűvel megjelölheted a fontos sorokat.</p>
+          </article>
+          <article class="new-card" id="set-up-the-offline-ai-tools-with-one-button">
+            <h3>Állítsd be az offline AI-eszközöket egyetlen gombbal</h3>
+            <p>Kérj összefoglalót, teendőlistát vagy válaszokat egy felvételről a saját számítógépeden. Ehhez 6 GB memória és egy körülbelül 1,3 GB-os letöltés szükséges, Macen pedig macOS 13.3 vagy újabb is. Az eszközök angolul működnek a legjobban, ezért ellenőrizd a válaszokat.</p>
+          </article>
+          <article class="new-card" id="listen-in-persian-and-english">
+            <h3>Olvastass fel szöveget perzsául és angolul</h3>
+            <p>Az opcionális <b>Hang</b> lap a tiny-ava segítségével perzsa és angol szöveget tud felolvasni. Windowson jelöld be a telepítőben; a Portable változatban rejtve van. Egy körülbelül 46 MB-os letöltés után internet nélkül is működik.</p>
+          </article>
+        </div>
+      </div>
+      <div class="release-gap">
         <header class="section-head" id="v2-6">
-          <h2 id="new-title">A 2.6-os verzió újdonságai. <span class="h2-soft">A felvételtől a kész feliratokig.</span></h2>
+          <h2 id="previous-release-title">A 2.6-os verzió újdonságai. <span class="h2-soft">A felvételtől a kész feliratokig.</span></h2>
         <time class="release-date" dir="ltr" translate="no" datetime="2026-12-16">2026-12-16</time>
         </header>
         <div class="new-grid">
-          <article class="new-card" data-release-feature="recording-recovery" id="interrupted-recordings">
+          <article class="new-card" id="interrupted-recordings">
             <h3>Félbeszakadt felvételek</h3>
             <p>Összeomlás után nyissa meg az <b>Élő</b> lapot, és keresse meg a felvételt a dátuma és a hossza alapján. Nyissa meg a mentett szöveget tartalmazó mappát, vagy mentse el a hanganyag másolatát az átíráshoz.</p>
           </article>
-          <article class="new-card" data-release-feature="storage-drive" id="choose-a-drive-for-models-and-temporary-files">
+          <article class="new-card" id="choose-a-drive-for-models-and-temporary-files">
             <h3>Válassz meghajtót a modelleknek és az ideiglenes fájloknak.</h3>
             <p>Válasszon meghajtót a <b>Gyors kezdés</b> résznél. A meglévő fájlok áthelyezéséhez válassza a <b>Speciális beállítások → Fájlok áthelyezése…</b> menüpontot, majd indítsa újra az alkalmazást, ha erre kéri a program.</p>
           </article>
-          <article class="new-card" data-release-feature="flagged-lines" id="see-why-a-line-is-flagged">
+          <article class="new-card" id="see-why-a-line-is-flagged">
             <h3>Nézd meg, miért van megjelölve egy sor.</h3>
             <p>Vigye az egérmutatót a megjelölt sor fölé, vagy válassza ki a sort a billentyűzettel. Az F8 az aktuális keresési találatok szerint léptet.</p>
           </article>
@@ -490,7 +530,7 @@
           </article>
           <article class="new-card">
             <h3>A teljes átirat másolása</h3>
-            <p>Válassza a <b>Bekezdések exportálása → A teljes átirat másolása</b> menüpontot. A másolat tartalmazza a beszélők nevét, a még nem mentett módosításokat és a keresés miatt elrejtett sorokat is.</p>
+            <p>Válaszd az <b>Exportálás → A teljes átirat másolása</b> menüpontot. A másolat tartalmazza a beszélők nevét, a még nem mentett módosításokat és a keresés miatt elrejtett sorokat is.</p>
           </article>
           <article class="new-card" id="adjust-subtitle-line-breaks">
             <h3>A feliratok sortöréseinek igazítása</h3>
@@ -508,7 +548,7 @@
       </div>
       <div class="release-gap">
         <header class="section-head" id="v2-5">
-          <h2 id="previous-release-title">A 2.5-ös verzió újdonságai. <span class="h2-soft">Még több lehetőség az átiratok kezelésére.</span></h2>
+          <h2>A 2.5-ös verzió újdonságai. <span class="h2-soft">Még több lehetőség az átiratok kezelésére.</span></h2>
         <time class="release-date" dir="ltr" translate="no" datetime="2026-11-26">2026-11-26</time>
           <p class="section-lede">Válasszon hangsávot, nyerje vissza a hangot sérült felvételekből, és szerkessze vagy hasonlítsa össze átiratait. Ez a kiadás helyi AI-asszisztensek csatlakoztatását és a GPU hőmérsékletének korlátozását is lehetővé teszi, és több mint 60 hibát javít.</p>
         </header>
@@ -602,7 +642,7 @@
         </article>
         <article class="new-card sr">
           <h3>Groq egyetlen kattintással</h3>
-          <p>Kattintson a <em>Groq használata</em> gombra a <em>Speciális → AI</em> menüben, és adja meg az ingyenes Groq-kulcsát, hogy gyors online modellel készíthessen összefoglalókat és fordításokat. A perzsa nyelv <em>Legjobb minőség</em> beállítása mostantól perzsára tanított modellt használ.</p>
+          <p>Kattints a <em>Groq használata</em> gombra a <em>Speciális beállítások → AI-eszközök</em> részben, és add meg az ingyenes Groq-kulcsodat, hogy gyors online modellel készíthess összefoglalókat és fordításokat. A perzsa nyelv <em>Legjobb</em> beállítása mostantól perzsára tanított modellt használ.</p>
         </article>
       </div>
       <header class="section-head sr release-gap" id="v2-2">
@@ -620,7 +660,7 @@
         </article>
         <article class="new-card sr">
           <h3>Használd telefonról</h3>
-          <p>Kapcsold be a <em>Megosztás a helyi hálózaton</em> opciót a Webes / LAN-hozzáférés lapon, olvasd be a QR-kódot, és küldj felvételt telefonról, ugyanazon a Wi-Fi-n. Az oldalon hüvelykujjnyi gombok vannak, az átírást pedig a számítógép végzi.</p>
+          <p>Kapcsold be a <em>Megosztás a helyi hálózaton</em> opciót a Telefonos elérés lapon, olvasd be a QR-kódot, és küldj felvételt egy ugyanazon a Wi-Fi-hálózaton lévő telefonról. Az oldalon hüvelykujjnyi gombok vannak, az átírást pedig a számítógép végzi.</p>
         </article>
         <article class="new-card sr">
           <h3>Jobbról balra író ablak</h3>
@@ -672,13 +712,13 @@
       <div class="new-grid">
         <article class="new-card sr">
           <h3>Sebesség és hátralévő idő</h3>
-          <p>Az Átírási várólista fül megjeleníti, hogy az egyes átírások milyen sebességgel futnak, és nagyjából mennyi idő van hátra, például: <em>kb. 4,8x, 6 perc van hátra</em>. A feladat befejeztével az eredménykártya összefoglalja a sebességet, a modellt és az eszközt.</p>
-          <figure class="new-shot"><img src="/assets/shots/queue-640.webp" alt="Átírási várólista fül a Sebesség és hátralévő idő oszloppal, amely a futó feladatnál a kb. 6,8x, 2 perc van hátra értéket mutatja" width="640" height="362" loading="lazy" decoding="async"></figure>
+          <p>A Várólista lap megjeleníti, hogy az egyes átírások milyen sebességgel futnak, és nagyjából mennyi idő van hátra, például: <em>kb. 4,8x, 6 perc van hátra</em>. A feladat befejeztével a <em>Részletek megjelenítése</em> alatt látod a sebességet, a modellt és az eszközt.</p>
+          <figure class="new-shot"><img src="/assets/shots/queue-640.webp" alt="„Várólista” lap a Sebesség és hátralévő idő oszloppal, amely a futó feladatnál a kb. 6,8x, 2 perc van hátra értéket mutatja" width="640" height="362" loading="lazy" decoding="async"></figure>
         </article>
         <article class="new-card sr" id="make-subtitled-video">
           <h3>Feliratos videó készítése</h3>
-          <p>Jelöld be a Videók letöltése fülön, és a linkből beégetett feliratos <code>&lt;title&gt;-subbed.mp4</code> lesz: letöltés, átírás és beégetés egyetlen várólistás feladatként, folyamatjelzővel és működő Mégse gombbal. A letöltés és az átirat is megmarad.</p>
-          <figure class="new-shot"><img src="/assets/shots/download-640.webp" alt="„Videók letöltése” lap: videóhivatkozás, mappa, minőségválasztók, „Átírás letöltés után”, „Feliratos videó készítése” és „További lehetőségek”" width="640" height="362" loading="lazy" decoding="async"></figure>
+          <p>Jelöld be a <em>További lehetőségek</em> alatt a Letöltés lapon, és a linkből beégetett feliratos <code>&lt;title&gt;-subbed.mp4</code> lesz: letöltés, átírás és beégetés egyetlen várólistás feladatként, folyamatjelzővel és működő Mégse gombbal. A letöltés és az átirat is megmarad.</p>
+          <figure class="new-shot"><img src="/assets/shots/download-640.webp" alt="„Letöltés” lap: videóhivatkozás, mappa, minőségválasztók, „Átírás letöltés után”, „Feliratos videó készítése” és „További lehetőségek”" width="640" height="362" loading="lazy" decoding="async"></figure>
         </article>
         <article class="new-card sr" id="share-a-transcript-as-one-web-page">
           <h3>Átirat megosztása egyetlen weboldalként</h3>
@@ -702,7 +742,7 @@
         </article>
         <article class="new-card sr">
           <h3>Gyors kezdés és mintaklip</h3>
-          <p>Az új telepítés rákérdez a nyelvedre, a Gyors vagy Legjobb minőség beállításra és egy mappára, valamint még a letöltés előtt kijelzi a modell méretét. Egy 18 másodperces közkincs mintaklip segítségével már a saját fájlod kiválasztása előtt láthatsz egy valódi átiratot.</p>
+          <p>Az új telepítés rákérdez a nyelvedre, a Gyors vagy Legjobb beállításra és egy mappára, valamint még a letöltés előtt kijelzi a modell méretét. Egy 18 másodperces közkincs mintaklip segítségével már a saját fájlod kiválasztása előtt láthatsz egy valódi átiratot.</p>
         </article>
       </div>
       <p class="feature-more sr">Szintén újdonság a 2.0-ban: a Text to Voice akár 100 000 karakteres szövegeket is felolvas részletenként, egy <em>Frissítés</em> gomb rendszergazdai jogosultság nélkül frissíti a videóletöltőt, a frissítési ablak helyét pedig egy diszkrét frissítési sáv veszi át. A Video Tiling lap megszűnt. Minden részlet a <a href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/CHANGELOG.md" rel="noopener">változásnaplóban</a> található.</p>

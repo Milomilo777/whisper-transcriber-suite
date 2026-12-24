@@ -129,9 +129,9 @@
         "https://whisper-transcriber-suite.com/assets/shots/web.webp"
       ],
       "description": "Десктопний застосунок, що запускає модель Whisper від OpenAI локально через faster-whisper, whisper.cpp або NVIDIA Parakeet. Транскрибує аудіо та відео в SRT, VTT, ASS, TSV, TXT, JSON, LRC, Markdown, DOCX і PDF. Ваше аудіо залишається на вашому комп'ютері, а обліковий запис не потрібен.",
-      "softwareVersion": "2.6.0",
+      "softwareVersion": "2.7.0",
       "datePublished": "2026-05-11",
-      "dateModified": "2026-12-16",
+      "dateModified": "2026-12-24",
       "operatingSystem": "Windows, macOS, Linux",
       "applicationCategory": "MultimediaApplication",
       "applicationSubCategory": "Speech-to-text transcription",
@@ -149,7 +149,7 @@
         "Адаптивне шумозаглушення",
         "Додаткові підсумки від ШІ, списки завдань і двомовні SRT",
         "Додаткове офлайн-клонування голосу",
-        "Режим «Веб / LAN-доступ»",
+        "Доступ із телефона в локальній мережі",
         "Черга показує швидкість і залишок часу кожної транскрипції",
         "Створити відео із субтитрами: завантаження, транскрибування та вшивання субтитрів у MP4",
         "Зберегти транскрипт як одну офлайн-вебсторінку",
@@ -214,7 +214,7 @@
     {
       "@type": "WebPage",
       "datePublished": "2026-10-19",
-      "dateModified": "2026-12-19",
+      "dateModified": "2026-12-24",
       "@id": "https://whisper-transcriber-suite.com/uk/#webpage",
       "url": "https://whisper-transcriber-suite.com/uk/",
       "name": "Whisper Transcriber Suite — безкоштовна офлайн-транскрипція",
@@ -302,7 +302,7 @@
       "name": "Чи може програма транскрибувати звук із мікрофона або системне аудіо наживо?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Так, на вкладці «Наживо» — мікрофон або системне аудіо, що транскрибуються в реальному часі."
+        "text": "Так, на вкладці «Наживо» — мікрофон, системне аудіо або, у Windows, обидва джерела разом транскрибуються в реальному часі."
       }
     },
     {
@@ -326,7 +326,7 @@
       "name": "Чи може програма клонувати голос і озвучувати новий текст?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Так, через опціональну вкладку «Клонувати свій голос» за допомогою OmniVoice (Apache-2.0) повністю на вашому комп’ютері. За замовчуванням вимкнено; підключіть під час встановлення, причому ви маєте підтвердити наявність дозволу на клонування еталонного голосу."
+        "text": "Так, через необов'язкову вкладку «Голос» за допомогою OmniVoice (Apache-2.0) повністю на вашому комп'ютері. За замовчуванням вимкнено; підключіть під час встановлення, причому ви маєте підтвердити наявність дозволу на клонування еталонного голосу."
       }
     },
     {
@@ -342,7 +342,7 @@
       "name": "Чи можуть кілька людей в одній мережі використовувати програму без її встановлення на кожен комп'ютер?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Так — режим «Веб / LAN-доступ» перетворює цей комп’ютер на сторінку транскрибування, якою можуть користуватися інші пристрої в мережі."
+        "text": "Так — «Доступ із телефона» перетворює цей комп'ютер на сторінку транскрибування, якою можуть користуватися інші пристрої в мережі."
       }
     },
     {
@@ -350,7 +350,7 @@
       "name": "Чи може програма перетворити посилання на відео на відео із субтитрами?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Так. На вкладці «Завантажити відео» позначте Створити відео із субтитрами: застосунок завантажує відео, транскрибує його за допомогою Whisper і «вшиває» субтитри через ffmpeg, створюючи файл із назвою відео та -subbed.mp4. Завантажений файл і розшифровка зберігаються, а наявний -subbed.mp4 ніколи не замінюється."
+        "text": "Так. На вкладці «Завантажити» відкрийте Більше параметрів і позначте Створити відео із субтитрами: застосунок завантажує відео, транскрибує його за допомогою Whisper і «вшиває» субтитри через ffmpeg, створюючи файл із назвою відео та -subbed.mp4. Завантажений файл і розшифровка зберігаються, а наявний -subbed.mp4 ніколи не замінюється."
       }
     },
     {
@@ -576,15 +576,15 @@
 
     <div class="wrap hero-grid">
       <div class="hero-copy">
-        <p class="kicker"><span class="kicker-dot" aria-hidden="true"></span>Безкоштовно та з відкритим кодом · BSD-3-Clause · <span data-auto="version">v2.6.0</span></p>
+        <p class="kicker"><span class="kicker-dot" aria-hidden="true"></span>Безкоштовно та з відкритим кодом · BSD-3-Clause · <span data-auto="version">v2.7.0</span></p>
         <h1 class="hero-title" id="hero-title">
           <span class="line"><span class="headline">Транскрибування з Whisper</span></span> <span class="line"><span class="headline">безкоштовно й офлайн</span></span> <span class="line"><span class="headline grad-text">на вашому комп’ютері</span></span>
         </h1>
         <p class="hero-lede">Перетворюйте аудіо й відео на текст і субтитри SRT у Windows, macOS або Linux. Для локальної транскрипції не потрібен обліковий запис, а аудіо нікуди не надсилається.</p>
         <div class="hero-actions">
-          <a class="btn btn-primary btn-lg" data-os-cta data-auto-href="installer" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.6.0/WhisperTranscriberSuite-Installer-Windows-v2.6.0.exe" rel="noopener"> <svg class="i" aria-hidden="true"><use href="#i-download"/></svg><span data-os-label>Завантажити для Windows</span> </a> <a class="btn btn-ghost btn-lg" href="/example/">Переглянути готовий приклад</a> <a class="try-link" href="/uk/try/">Спробувати у браузері</a>
+          <a class="btn btn-primary btn-lg" data-os-cta data-auto-href="installer" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.7.0/WhisperTranscriberSuite-Installer-Windows-v2.7.0.exe" rel="noopener"> <svg class="i" aria-hidden="true"><use href="#i-download"/></svg><span data-os-label>Завантажити для Windows</span> </a> <a class="btn btn-ghost btn-lg" href="/example/">Переглянути готовий приклад</a> <a class="try-link" href="/uk/try/">Спробувати у браузері</a>
         </div>
-        <p class="installer-note" data-installer-note>Інсталятор <span data-auto="size-installer">~241&nbsp;MB</span> · модель мовлення завантажується один раз під час першого використання</p>
+        <p class="installer-note" data-installer-note>Інсталятор <span data-auto="size-installer" dir="ltr">~241&nbsp;MB</span> · модель мовлення завантажується один раз під час першого використання</p>
         <ul class="proof" aria-label="Коротко про головне">
           <li class="store-proof"><a href="https://apps.microsoft.com/detail/9P2LJD875RBF" rel="noopener"><img src="/assets/microsoft-store.svg" alt="Microsoft Store" translate="no" width="132" height="36"></a><span>Версію з Microsoft Store сертифікувала Microsoft. У ній менше можливостей, ніж у повній версії.</span></li>
           <li>Завантажень — <strong data-auto="downloads">27,700+</strong></li>
@@ -599,7 +599,7 @@
             <figure class="win win-sm win-a"><div class="win-bar"><i></i><i></i><i></i><span>Наживо</span></div><img src="/assets/shots/live-640.webp" fetchpriority="low" decoding="async" alt="" width="640" height="362"></figure>
           </div>
           <div class="float-layer l-mid">
-            <figure class="win win-sm win-b"><div class="win-bar"><i></i><i></i><i></i><span>Завантажити відео</span></div><img src="/assets/shots/download-640.webp" fetchpriority="low" decoding="async" alt="" width="640" height="362"></figure>
+            <figure class="win win-sm win-b"><div class="win-bar"><i></i><i></i><i></i><span>Завантажити</span></div><img src="/assets/shots/download-640.webp" fetchpriority="low" decoding="async" alt="" width="640" height="362"></figure>
           </div>
           <div class="float-layer l-front">
             <figure class="win win-main"><div class="win-bar"><i></i><i></i><i></i><span>Whisper Transcriber Suite</span></div><img src="/assets/shots/transcribe.webp" srcset="/assets/shots/transcribe-640.webp 640w, /assets/shots/transcribe.webp 1180w" sizes="(max-width: 1080px) 72vw, 480px" alt="" width="1180" height="668" fetchpriority="high"></figure>
@@ -670,10 +670,10 @@
           <div class="reel-ring" data-reel-ring>
             <figure class="reel-card" data-title="Транскрибувати" data-caption="Область для перетягування файлів, вибір мови та рівень параметра «Точність»; решта — у «Більше параметрів»."><div class="win-bar"><i></i><i></i><i></i><span>Транскрибувати</span></div><img src="/assets/shots/transcribe-640.webp" alt="Вкладка «Транскрипція»: область для перетягування, вибір «Мова» та «Точність», «Більше параметрів»" width="640" height="362" loading="lazy" decoding="async"></figure>
             <figure class="reel-card" data-title="Наживо" data-caption="Транскрибуйте звук із мікрофона — або будь-що, що відтворюється на цьому комп&#39;ютері — у реальному часі, з індикатором рівня вхідного сигналу."><div class="win-bar"><i></i><i></i><i></i><span>Наживо</span></div><img src="/assets/shots/live-640.webp" alt="Вкладка «Наживо»: мікрофон або системне аудіо як джерело, вибір мови та моделі, індикатор рівня вхідного сигналу та панель транскрипту в реальному часі" width="640" height="362" loading="lazy" decoding="async"></figure>
-            <figure class="reel-card" data-title="Завантажити відео" data-caption="Виберіть формат, виділіть часовий діапазон, подивіться, які субтитри вже є у відео, і за потреби транскрибуйте його або вшийте субтитри в новий MP4."><div class="win-bar"><i></i><i></i><i></i><span>Завантажити відео</span></div><img src="/assets/shots/download-640.webp" alt="Вкладка «Завантажити відео»: посилання на відео, тека, вибір якості, «Транскрибувати після завантаження», «Створити відео із субтитрами» і «Більше параметрів»" width="640" height="362" loading="lazy" decoding="async"></figure>
-            <figure class="reel-card" data-title="Черга транскрипції" data-caption="Пакетні завдання з прогресом у реальному часі, швидкістю та залишковим часом — призупиняйте, відновлюйте, скасовуйте, перезапускайте або видаляйте будь-який рядок."><div class="win-bar"><i></i><i></i><i></i><span>Черга транскрипції</span></div><img src="/assets/shots/queue-640.webp" alt="Вкладка «Черга транскрипції»: стовпці файлу, стану, прогресу, швидкості та залишкового часу, мови й часу, що минув, а також призупинення, відновлення, скасування, перезапуск і видалення" width="640" height="362" loading="lazy" decoding="async"></figure>
-            <figure class="reel-card" data-title="Клонувати свій голос" data-caption="Опціонально, повністю офлайн: клонуйте голос із короткого зразка або створіть новий та озвучуйте ним новий текст."><div class="win-bar"><i></i><i></i><i></i><span>Клонувати свій голос</span></div><img src="/assets/shots/voice-640.webp" alt="Вкладка «Клонувати свій голос / Текст у голос»: модель OmniVoice, зразок голосу, текст для озвучення, мова та швидкість" width="640" height="362" loading="lazy" decoding="async"></figure>
-            <figure class="reel-card" data-title="Веб / LAN-доступ" data-caption="Одна кнопка перетворює цей комп&#39;ютер на сторінку транскрипції для інших пристроїв у вашій мережі."><div class="win-bar"><i></i><i></i><i></i><span>Веб / LAN-доступ</span></div><img src="/assets/shots/web-640.webp" alt="Вкладка «Веб / LAN-доступ»: працюючий вебдоступ, мережева адреса та QR-код для телефонів" width="640" height="362" loading="lazy" decoding="async"></figure>
+            <figure class="reel-card" data-title="Завантаження" data-caption="Виберіть формат, виділіть часовий діапазон, подивіться, які субтитри вже є у відео, і за потреби транскрибуйте його або вшийте субтитри в новий MP4."><div class="win-bar"><i></i><i></i><i></i><span>Завантажити</span></div><img src="/assets/shots/download-640.webp" alt="Вкладка «Завантажити»: посилання на відео, тека, вибір якості, «Транскрибувати після завантаження», «Створити відео із субтитрами» і «Більше параметрів»" width="640" height="362" loading="lazy" decoding="async"></figure>
+            <figure class="reel-card" data-title="Черга" data-caption="Пакетні завдання з прогресом у реальному часі, швидкістю та залишковим часом — призупиняйте, відновлюйте, скасовуйте, перезапускайте або видаляйте будь-який рядок."><div class="win-bar"><i></i><i></i><i></i><span>Черга</span></div><img src="/assets/shots/queue-640.webp" alt="Вкладка «Черга»: стовпці файлу, стану, прогресу, швидкості та залишкового часу, мови й часу, що минув, а також призупинення, відновлення, скасування, перезапуск і видалення" width="640" height="362" loading="lazy" decoding="async"></figure>
+            <figure class="reel-card" data-title="Голос" data-caption="Опціонально, повністю офлайн: клонуйте голос із короткого зразка або створіть новий та озвучуйте ним новий текст."><div class="win-bar"><i></i><i></i><i></i><span>Голос</span></div><img src="/assets/shots/voice-640.webp" alt="Вкладка «Голос»: модель OmniVoice, зразок голосу, текст для озвучення, мова та швидкість" width="640" height="362" loading="lazy" decoding="async"></figure>
+            <figure class="reel-card" data-title="Доступ із телефона" data-caption="Одна кнопка перетворює цей комп&#39;ютер на сторінку транскрипції для інших пристроїв у вашій мережі."><div class="win-bar"><i></i><i></i><i></i><span>Доступ із телефона</span></div><img src="/assets/shots/web-640.webp" alt="Вкладка «Доступ із телефона»: увімкнений вебдоступ, мережева адреса та QR-код для телефонів" width="640" height="362" loading="lazy" decoding="async"></figure>
           </div>
         </div>
         <div class="reel-controls">
@@ -822,6 +822,7 @@
       <div><a class="history-target" id="new-title" href="/uk/features/#new-title">Усі можливості</a></div>
       <div><a class="history-target" id="previous-release-title" href="/uk/features/#previous-release-title">Усі можливості</a></div>
       <div><a class="history-target" id="release-history-title" href="/uk/features/#release-history-title">Усі можливості</a></div>
+      <div><a class="history-target" id="v2-7" href="/uk/features/#v2-7">Усі можливості</a></div>
       <div><a class="history-target" id="v2-6" href="/uk/features/#v2-6">Усі можливості</a></div>
       <div><a class="history-target" id="v2-5" href="/uk/features/#v2-5">Усі можливості</a></div>
       <div><a class="history-target" id="v2-4" href="/uk/features/#v2-4">Усі можливості</a></div>
@@ -848,7 +849,7 @@
         <li class="step sr">
           <span class="step-num">01</span>
           <h3>Перетягніть файл або вставте посилання</h3>
-          <p>Для одного файлу натисніть «Транскрибувати». Якщо файлів кілька, налаштуйте параметри, перш ніж перетягнути файли у вікно. Для посилань скористайтеся <b>Завантажити відео</b>.</p>
+          <p>Для одного файлу натисніть «Транскрибувати». Якщо файлів кілька, налаштуйте параметри, перш ніж перетягнути файли у вікно. Для посилань скористайтеся вкладкою <b>Завантажити</b>.</p>
         </li>
         <li class="step sr">
           <span class="step-num">02</span>
@@ -874,7 +875,7 @@
   <section class="section download" id="download" aria-labelledby="download-title">
     <div class="wrap">
       <header class="section-head sr">
-        <h2 id="download-title">Завантажити <span data-auto="version">v2.6.0</span></h2>
+        <h2 id="download-title">Завантажити <span data-auto="version">v2.7.0</span></h2>
         <p class="section-lede">Усе необхідне вже в комплекті. Під час першого використання завантажується лише модель мовлення.</p>
       </header>
 
@@ -882,16 +883,16 @@
         <article class="dl-card sr" data-os="windows" data-tilt-card>
           <p class="dl-os"><svg class="i" aria-hidden="true"><use href="#i-windows"/></svg>Windows <span class="dl-badge" data-rec-badge>Рекомендовано для вас</span></p>
           <h3>Інсталятор <code>.exe</code></h3>
-          <p class="dl-size" data-auto="size-installer">~241&nbsp;MB</p>
+          <p class="dl-size"><span data-auto="size-installer" dir="ltr">~241&nbsp;MB</span></p>
           <p class="dl-desc">Додає ярлик до меню «Пуск» і оновлює наявну версію в тій самій теці. Інсталятор не має цифрового підпису, тому SmartScreen у Windows може показати попередження. Щоб продовжити, натисніть «Докладніше», потім «Усе одно запустити».</p>
-          <a class="btn btn-primary" data-auto-href="installer" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.6.0/WhisperTranscriberSuite-Installer-Windows-v2.6.0.exe" rel="noopener"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg>Завантажити інсталятор</a>
+          <a class="btn btn-primary" data-auto-href="installer" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.7.0/WhisperTranscriberSuite-Installer-Windows-v2.7.0.exe" rel="noopener"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg>Завантажити інсталятор</a>
         </article>
         <article class="dl-card sr" data-os="windows-portable" data-tilt-card>
           <p class="dl-os"><svg class="i" aria-hidden="true"><use href="#i-windows"/></svg>Портативна версія Windows</p>
           <h3>Портативна версія <code>.zip</code></h3>
-          <p class="dl-size" data-auto="size-portable">~360&nbsp;MB</p>
+          <p class="dl-size"><span data-auto="size-portable" dir="ltr">~360&nbsp;MB</span></p>
           <p class="dl-desc">Розпакуйте й запустіть. Встановлення й права адміністратора не потрібні. Працює з USB-накопичувача. Ця версія також не має цифрового підпису.</p>
-          <a class="btn btn-ghost" data-auto-href="portable" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.6.0/WhisperTranscriberSuite-Portable-Windows-v2.6.0.zip" rel="noopener">Завантажити ZIP</a>
+          <a class="btn btn-ghost" data-auto-href="portable" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.7.0/WhisperTranscriberSuite-Portable-Windows-v2.7.0.zip" rel="noopener">Завантажити ZIP</a>
         </article>
         <p class="usage-note">Повна версія за замовчуванням надсилає статистику використання. Вона ніколи не містить аудіо чи транскриптів. Вимкнути її можна в меню «Довідка → Статистика використання».</p>
         <div class="store-edition">
@@ -911,7 +912,7 @@
           <p class="dl-size"><span data-auto="size-mac-arm64" dir="ltr">~280&nbsp;MB</span> · <span data-auto="size-mac-x64" dir="ltr">~306&nbsp;MB</span></p>
           <p class="dl-desc">Apple не перевірила й не схвалила цю збірку, тому після встановлення з образу диска macOS блокує перший запуск.</p>
           <p class="dl-desc"><a href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/INSTALL.md#on-a-mac" rel="noopener">Як відкрити на Mac</a></p>
-          <div class="dl-pair"><a class="btn btn-ghost" data-auto-href="mac-arm64" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.6.0/WhisperTranscriberSuite-v2.6.0-macOS-arm64.dmg" rel="noopener">Apple Silicon</a><a class="btn btn-ghost" data-auto-href="mac-x64" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.6.0/WhisperTranscriberSuite-v2.6.0-macOS-x64.dmg" rel="noopener">Intel</a></div>
+          <div class="dl-pair"><a class="btn btn-ghost" data-auto-href="mac-arm64" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.7.0/WhisperTranscriberSuite-v2.7.0-macOS-arm64.dmg" rel="noopener">Apple Silicon</a><a class="btn btn-ghost" data-auto-href="mac-x64" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.7.0/WhisperTranscriberSuite-v2.7.0-macOS-x64.dmg" rel="noopener">Intel</a></div>
         </article>
         <article class="dl-card dl-card-source sr" data-os="linux" data-tilt-card>
           <p class="dl-os"><svg class="i" aria-hidden="true"><use href="#i-terminal"/></svg>Linux та вихідний код <span class="dl-badge" data-rec-badge hidden>Рекомендовано для вас</span></p>
@@ -965,7 +966,7 @@ python gui.py</code></pre>
             <tr><th scope="row">Мітки мовців</th><td>Так</td><td>Залежить від рушія</td><td>Так</td><td>Так</td></tr>
             <tr><th scope="row">Джерело — YouTube</th><td>Завантажити й транскрибувати</td><td>Відтворити за посиланням</td><td>Транскрибувати за посиланням</td><td>Транскрибувати за посиланням</td></tr>
             <tr><th scope="row">Формати експорту</th><td><bdi dir="ltr" translate="no">SRT, VTT, DOCX, PDF + 10</bdi></td><td><bdi dir="ltr" translate="no">SRT, VTT, ASS</bdi></td><td><bdi dir="ltr" translate="no">SRT, VTT, DOCX, PDF</bdi></td><td><bdi dir="ltr" translate="no">SRT, VTT, TXT, DOCX</bdi></td></tr>
-            <tr><th scope="row">Цифровий підпис інсталятора із сайту</th><td>Ні (менша версія з Microsoft Store — так)</td><td>Не вказано</td><td>Так, згідно з документацією</td><td>Ні</td></tr>
+            <tr><th scope="row">Цифровий підпис інсталятора із сайту</th><td>Ні (менша версія з Microsoft Store — так)</td><td>Ні</td><td>Так</td><td>Ні</td></tr>
             <tr><th scope="row">Версія з Microsoft Store</th><td>Так, менша версія</td><td>—</td><td>—</td><td>—</td></tr>
             <tr><th scope="row">Мови інтерфейсу</th><td>42</td><td>36</td><td>22</td><td>15</td></tr>
             <tr><th scope="row">Компонування справа наліво</th><td>Так</td><td>—</td><td>—</td><td>—</td></tr>
@@ -973,7 +974,7 @@ python gui.py</code></pre>
           </tbody>
         </table>
       </div>
-      <p class="compare-note" id="compare-note">Цифрові підписи для Windows і версії з Microsoft Store перевірено <time dir="ltr" datetime="2026-12-19">2026-12-19</time>. Решту рядків перевірено <time dir="ltr" datetime="2026-12-12">2026-12-12</time>. Тире позначає можливість, яку не вдалося перевірити. Див. <a href="/compare/" hreflang="en">офіційні джерела</a>.</p>
+      <p class="compare-note" id="compare-note">Цифрові підписи для Windows і версії з Microsoft Store перевірено <time dir="ltr" datetime="2026-12-24">2026-12-24</time>. Решту рядків перевірено <time dir="ltr" datetime="2026-12-24">2026-12-24</time>. Тире позначає можливість, яку не вдалося перевірити. Див. <a href="/compare/" hreflang="en">офіційні джерела</a>.</p>
     </div>
   </section>
 
@@ -993,13 +994,13 @@ python gui.py</code></pre>
         <details><summary>На яких платформах працює програма?</summary><div class="faq-a"><p>Windows, macOS та Linux. Серед файлів для завантаження — інсталятор для Windows, портативний ZIP для Windows і DMG для macOS; на Linux запуск здійснюється з вихідного коду.</p></div></details>
         <details><summary>Які формати транскрипту може створювати програма?</summary><div class="faq-a"><p>SRT, VTT, ASS, TSV, TXT, JSON, LRC, Markdown, DOCX і PDF, а також oTranscribe, ELAN, InqScribe та Express Scribe.</p></div></details>
         <details><summary>Чи може програма визначати, хто говорить?</summary><div class="faq-a"><p>Так. Установіть прапорець «Розпізнати мовців», щоб позначити мовців (діаризація). Також доступні часові мітки для кожного слова й обрізання за часовим діапазоном.</p></div></details>
-        <details><summary>Чи може програма транскрибувати звук із мікрофона або системне аудіо наживо?</summary><div class="faq-a"><p>Так, на вкладці «Наживо» — мікрофон або системне аудіо, що транскрибуються в реальному часі.</p></div></details>
+        <details><summary>Чи може програма транскрибувати звук із мікрофона або системне аудіо наживо?</summary><div class="faq-a"><p>Так, на вкладці «Наживо» — мікрофон, системне аудіо або, у Windows, обидва джерела разом транскрибуються в реальному часі.</p></div></details>
         <details><summary>Чи може програма завантажувати й транскрибувати онлайн-відео, наприклад із YouTube?</summary><div class="faq-a"><p>Так, з будь-якого сайту, який підтримує yt-dlp, з опціональним транскрибуванням після завершення завантаження.</p></div></details>
         <details><summary>Чи може програма створювати підсумок транскрипту, виділяти завдання або відповідати на запитання щодо нього?</summary><div class="faq-a"><p>Так, через додаткову вкладку Інструменти ШІ у вікні перегляду транскрипту: створення підсумку, списки завдань, запитання та посегментний переклад зі створенням двомовного SRT. За замовчуванням цю функцію вимкнено.</p></div></details>
-        <details><summary>Чи може програма клонувати голос і озвучувати новий текст?</summary><div class="faq-a"><p>Так, через опціональну вкладку «Клонувати свій голос» за допомогою OmniVoice (Apache-2.0) повністю на вашому комп’ютері. За замовчуванням вимкнено; підключіть під час встановлення, причому ви маєте підтвердити наявність дозволу на клонування еталонного голосу.</p></div></details>
+        <details><summary>Чи може програма клонувати голос і озвучувати новий текст?</summary><div class="faq-a"><p>Так, через необов'язкову вкладку «Голос» за допомогою OmniVoice (Apache-2.0) повністю на вашому комп'ютері. За замовчуванням вимкнено; підключіть під час встановлення, причому ви маєте підтвердити наявність дозволу на клонування еталонного голосу.</p></div></details>
         <details><summary>Чим це відрізняється від прямого виклику Whisper API?</summary><div class="faq-a"><p>За замовчуванням модель запускається локально через faster-whisper, тому тут немає щохвилинної плати за API, а аудіо не залишає ваш комп’ютер — якщо тільки ви явно не підключите один із двох хмарних бекендів.</p></div></details>
-        <details><summary>Чи можуть кілька людей в одній мережі використовувати програму без її встановлення на кожен комп'ютер?</summary><div class="faq-a"><p>Так — режим «Веб / LAN-доступ» перетворює цей комп’ютер на сторінку транскрибування, якою можуть користуватися інші пристрої в мережі.</p></div></details>
-        <details><summary>Чи може програма перетворити посилання на відео на відео із субтитрами?</summary><div class="faq-a"><p>Так. На вкладці «Завантажити відео» позначте <b>Створити відео із субтитрами</b>: застосунок завантажує відео, транскрибує його за допомогою Whisper і «вшиває» субтитри через ffmpeg, створюючи файл із назвою відео та <code>-subbed.mp4</code>. Завантажений файл і розшифровка зберігаються, а наявний <code>-subbed.mp4</code> ніколи не замінюється.</p></div></details>
+        <details><summary>Чи можуть кілька людей в одній мережі використовувати програму без її встановлення на кожен комп'ютер?</summary><div class="faq-a"><p>Так — «Доступ із телефона» перетворює цей комп'ютер на сторінку транскрибування, якою можуть користуватися інші пристрої в мережі.</p></div></details>
+        <details><summary>Чи може програма перетворити посилання на відео на відео із субтитрами?</summary><div class="faq-a"><p>Так. На вкладці «Завантажити» відкрийте <b>Більше параметрів</b> і позначте <b>Створити відео із субтитрами</b>: застосунок завантажує відео, транскрибує його за допомогою Whisper і «вшиває» субтитри через ffmpeg, створюючи файл із назвою відео та <code>-subbed.mp4</code>. Завантажений файл і розшифровка зберігаються, а наявний <code>-subbed.mp4</code> ніколи не замінюється.</p></div></details>
         <details><summary>Що блокує режим «Працювати офлайн»?</summary><div class="faq-a"><p>Команда <b>Файл → Працювати офлайн</b> блокує онлайн-функції та автоматичні перевірки. Щоб упевнитися в цьому, виберіть <em>Перевірити офлайн зараз</em>. Спільний доступ у локальній мережі можна залишити ввімкненим. За наявності підключення до інтернету повнофункціональний застосунок за замовчуванням також перевіряє налаштування й наявність оновлень і надсилає статистику використання (Довідка → Статистика використання). Редакція з Microsoft Store не виконує власних перевірок налаштувань чи оновлень і надсилає статистику використання лише тоді, коли ви вмикаєте її надсилання.</p></div></details>
         <details><summary>Як зв'язатися з проєктом?</summary><div class="faq-a"><p>Повідомлення про помилки та пропозиції щодо функцій приймаються в <a href="https://github.com/Milomilo777/whisper-transcriber-suite/issues" rel="noopener">GitHub Issues</a>, запитання — в <a href="https://github.com/Milomilo777/whisper-transcriber-suite/discussions" rel="noopener">Discussions</a>, а з усіх інших питань пишіть на електронну пошту (адреса відображається за запитом у <a href="#contact">розділі контактів</a>). Звіти про вразливості надсилаються через механізм приватних звітів про безпеку на GitHub.</p></div></details>
         <details><summary>Як знайти запис після збою?</summary><div class="faq-a"><p>Відкрийте вкладку «Наживо», щоб знайти збережений текст або створити копію аудіозапису для транскрибування.</p></div></details>

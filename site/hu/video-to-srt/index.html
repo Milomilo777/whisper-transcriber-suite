@@ -138,7 +138,7 @@
       "inLanguage": "hu",
       "image": "https://whisper-transcriber-suite.com/assets/social-card-2026-09b.png",
       "datePublished": "2026-10-19",
-      "dateModified": "2026-12-19",
+      "dateModified": "2026-12-24",
       "about": {
         "@id": "https://whisper-transcriber-suite.com/#app"
       },
@@ -273,7 +273,7 @@
         <li><b>Opcionális:</b> nyisd meg a <b>További lehetőségek</b> részt, és az <b>Időtartomány</b> mezővel (H:MM:SS) csak a fájl egy részét írd át.</li>
         <li>A <b>Speciális beállítások…</b> alatt <b>ellenőrizd a Kimeneti formátumok beállításait</b>. Új telepítéskor az alkalmazás <b>SRT</b>-, JSON- és TXT-fájlokat ment. Frissítés után ellenőrizd, hogy a TXT be van-e jelölve. Webes videóhoz válaszd ki a <b>VTT</b>, karaokéhoz az <b>ASS</b> formátumot is. A megjelenítőhöz hagyd bejelölve a JSON formátumot.</li>
         <li><b>Opcionális:</b> a <b>További lehetőségek</b> alatt jelöld be a <b>Szónkénti időbélyegek</b> opciót, hogy minden szóhoz tárolódjon kezdő és záró időpont; a fájlok nagyobbak lesznek. Az SRT-feliratsoraid továbbra is egész szegmenseket követnek, beszédszegmensenként egy sort. A szóidőzítést a VTT és az ASS használja karaoke-szerű kiemeléshez.</li>
-        <li><b>Egy fájl esetén kattints az Átírás gombra.</b> Több fájlt húzz ide, vagy jelöld ki őket, és erősítsd meg a választást. A fájlok automatikusan várólistára kerülnek. Az <b>Átírási várólista</b> lapon követheted a folyamatot. Az SRT-fájl megnyitásához kattints az <b>Utolsó eredmény</b> résznél a <b>Megnyitás</b> gombra.</li>
+        <li><b>Egy fájl esetén kattints az Átírás gombra.</b> Ha több fájlod van, húzd ide őket, vagy jelöld ki és hagyd jóvá őket. A fájlok automatikusan várólistára kerülnek. A <b>Várólista</b> lapon követheted a folyamatot. Az <b>Utolsó eredmény</b> résznél kattints a mentett fájlokat mutató sorra, majd a <b>Megnyitás</b> gombbal nyisd meg az SRT-fájlt.</li>
       </ol>
       <figure class="guide-fig">
         <img src="/assets/shots/transcribe.webp" alt="„Átírás” lap: ejtési terület, „Nyelv”- és „Pontosság”-választó, „További lehetőségek”" width="1180" height="668" loading="lazy" decoding="async">
@@ -282,24 +282,24 @@
 
       <h2>Feliratok más nyelven</h2>
       <div class="guide-body">
-        <p>A kézi átíráshoz kapcsolja ki mindkét beállítást („Átírás letöltés után” és „Feliratos videó készítése”). Ha egy hivatkozás tartalmát szeretné lefordítani, először töltse le, majd írassa át a mentett fájlt. Ha angol feliratot szeretnél nem angol beszédből, nyisd meg a <b>További lehetőségek</b> részt, és jelöld be a <b>Kimenet: angol fordítás</b> opciót; a fájlok nevébe bekerül az .en-translated. Alapértelmezés szerint ki van kapcsolva, és nem működik minden motorral vagy modellel. Más nyelvekhez az átirat megjelenítőjének opcionális AI-eszközök lapja kétnyelvű SRT-t tud írni, miután beállítottad az AI-rétegét (egy helyi modellt, amelyet te telepítesz, vagy egy online szolgáltatót, amelyet te választasz); alapértelmezés szerint ki van kapcsolva.</p>
+        <p>Hivatkozás esetén kapcsold ki a Feliratos videó készítése lehetőséget, kattints a Letöltés gombra, majd írasd át a mentett fájlt. Ha angol feliratot szeretnél nem angol beszédből, nyisd meg a <b>További lehetőségek</b> részt, és jelöld be a <b>Kimenet: angol fordítás</b> opciót; a fájlok nevébe bekerül az .en-translated. Alapértelmezés szerint ki van kapcsolva, és nem működik minden motorral vagy modellel. Más nyelvekhez az átirat megjelenítőjének opcionális AI-eszközök lapja kétnyelvű SRT-t tud írni, miután bekapcsoltad, egy helyi modellel, amelyet egyetlen gombbal telepítesz, vagy egy általad választott online szolgáltatóval; alapértelmezés szerint ki van kapcsolva.</p>
       </div>
       <h2>2. Javítás (nem kötelező)</h2>
       <div class="guide-body">
-        <p>Nyisd meg az <b>Átirat megtekintése</b> lehetőséget az <b>Utolsó eredmény</b> kártyáról (ehhez a JSON kimenetre van szükség, amely alapértelmezés szerint be van jelölve). A <b>Keresés és csere</b> és a <b>Töltelékszavak eltávolítása</b> módosítja a szöveget; a soronkénti szerkesztéshez bármilyen feliratszerkesztőt használhatsz. Kattints a jobb gombbal egy szegmensre, és válaszd az <b>Időbélyeg szerkesztése...</b> parancsot az adott szegmens kezdetének és végének módosításához; a többi szegmens nem mozdul el.</p>
+        <p>Kattints az <b>Átirat megnyitása</b> gombra az <b>Utolsó eredmény</b> kártyán (ehhez a JSON kimenetre van szükség, amely alapértelmezés szerint be van jelölve). A <b>Keresés és csere</b> és a <b>Töltelékszavak eltávolítása</b> módosítja a szöveget; a soronkénti szerkesztéshez bármilyen feliratszerkesztőt használhatsz. Egy szegmens kezdetének és végének módosításához kapcsold ki az <b>Olvasási nézet</b> jelölőnégyzetét, kattints a jobb gombbal a szegmensre, és válaszd az <b>Időbélyeg szerkesztése...</b> parancsot; a többi szegmens nem mozdul el.</p>
         <p>Az F8 billentyűvel a következő megjelölt sorra ugorhatsz, és megnézheted, miért érdemes ellenőrizni.</p>
         <p>Nézd meg és alkalmazd a sortöréseket az SRT-, WebVTT- és ASS-feliratokban az időzítés módosítása nélkül.</p>
-        <p>Kattints a <b>Módosítások mentése (Ctrl+S)</b> lehetőségre: az alkalmazás elmenti az átiratot, majd a szerkesztett átirat alapján újra létrehozza és felülírja a mellette lévő .srt és egyéb szöveges fájlokat. A máshol módosított fájlokat érintetlenül hagyja, és az alkalmazás jelzi, hogy azok még a régi szöveget tartalmazzák. PDF-fájlt soha nem generál újra. Windows rendszeren a <b>Megnyitás a Subtitle Editben</b> ebben az ingyenes szerkesztőben nyitja meg a feliratfájlt, amely hullámforma-nézettel segíti az időzítés finomhangolását.</p>
+        <p>Kattints a <b>Módosítások mentése (Ctrl+S)</b> lehetőségre: az alkalmazás elmenti az átiratot, majd a szerkesztett átirat alapján újra létrehozza és felülírja a mellette lévő .srt és egyéb szöveges fájlokat. A máshol módosított fájlokat érintetlenül hagyja, és jelzi, hogy azok még a régi szöveget tartalmazzák. A PDF is újra elkészül. Windows rendszeren a <b>Megnyitás a Subtitle Editben</b> ebben az ingyenes szerkesztőben nyitja meg a feliratfájlt, amely hullámforma-nézettel segíti az időzítés finomhangolását.</p>
       </div>
       <h2>3. Beégetés (nem kötelező)</h2>
       <div class="guide-body">
-        <p><b>Link esetén:</b> hagyd a módot a <b>Hang és videó</b> beállításon, jelöld be a <b>Feliratos videó készítése</b> opciót, majd kattints a <b>Letöltés</b> gombra. Az alkalmazás letölti és átírja a videót, majd a feliratokat egy új, a videó nevével ellátott és -subbed.mp4 végződésű fájlba égeti be. A letöltött fájlt és az átiratot is megőrzi, és egy már létező -subbed.mp4 fájlt soha nem ír felül.</p>
-        <p><b>Már átírt fájl esetén:</b> nyisd meg az <b>Átírási várólista</b> lapot, kattints a jobb gombbal az elkészült sorra, és válaszd a <b>Feliratok beégetése a videóba...</b> lehetőséget. Ehhez SRT-re van szükség, ezért tartsd bejelölve az SRT-t a Kimeneti formátumok alatt. Az eredmény egy olyan MP4 lesz, amelyet a telefonok, tévék és böngészők is lejátszanak. Az újrakódolás igénybe vesz némi időt; hogy pontosan mennyit, az a számítógépedtől függ.</p>
+        <p><b>Hivatkozás esetén:</b> hagyd a módot a <b>Hang és videó</b> beállításon, nyisd meg a <b>További lehetőségek</b> részt, jelöld be a <b>Feliratos videó készítése</b> opciót, majd kattints a <b>Letöltés</b> gombra. Az alkalmazás letölti és átírja a videót, majd a feliratokat egy új, a videó nevével ellátott és -subbed.mp4 végződésű fájlba égeti be. A letöltött fájlt és az átiratot is megőrzi, és egy már létező -subbed.mp4 fájlt soha nem ír felül.</p>
+        <p><b>Már átírt fájl esetén:</b> nyisd meg a <b>Várólista</b> lapot, kattints a jobb gombbal az elkészült sorra, és válaszd a <b>Feliratok beégetése a videóba...</b> lehetőséget. Ehhez SRT-re van szükség, ezért tartsd bejelölve az SRT-t a Kimeneti formátumok alatt. Az eredmény egy olyan MP4 lesz, amelyet a telefonok, tévék és böngészők is lejátszanak. Az újrakódolás igénybe vesz némi időt; hogy pontosan mennyit, az a számítógépedtől függ.</p>
       </div>
 
       <h2>Hasznos tudnivalók</h2>
       <ul class="know">
-        <li><b>Időzítés.</b> Az SRT időzítései a Whisper szegmenseit követik. A Speciális beállítások között található <b>Szóidőzítések finomítása a stable-ts segítségével (lassabb)</b> egy választható kiegészítő lépés, amely pontosabbá teszi a szavak időzítését; az első alkalommal egy külön komponenst tölt le hozzá.</li>
+        <li><b>Időzítés.</b> Az SRT időzítései a Whisper szegmenseit követik. A Speciális beállítások között található <b>Pontosabb időpontok a szavakhoz (lassabb)</b> egy választható kiegészítő lépés, amely pontosabbá teszi a szavak időzítését; az első alkalommal egy külön komponenst tölt le hozzá.</li>
         <li><b>Ellenőrizd közzététel előtt.</b> Az alkalmazás megjelöli az ismétlődő vagy kitalált sorokat, de a neveket és a számokat érdemes egyszer átolvasni.</li>
       </ul>
 

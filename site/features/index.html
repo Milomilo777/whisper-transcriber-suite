@@ -155,7 +155,7 @@
   "@context": "https://schema.org",
   "@type": "WebPage",
   "datePublished": "2026-12-19",
-  "dateModified": "2026-12-21",
+  "dateModified": "2026-12-24",
   "name": "All Features: Free Offline Whisper Transcription App",
   "url": "https://whisper-transcriber-suite.com/features/",
   "inLanguage": "en"
@@ -271,7 +271,7 @@
 <!-- i18n:en-only -->        <div><a href="#known-limits">Known limits</a></div>
 <!-- i18n:localized
 -->      </div>
-      <div class="versions"><a href="#whats-new">How it grew</a><a translate="no" href="#v2-6">2.6</a><a translate="no" href="#v2-5">2.5</a><a translate="no" href="#v2-4">2.4</a><a translate="no" href="#v2-3">2.3</a><a translate="no" href="#v2-2">2.2</a><a translate="no" href="#v2-1">2.1</a><a translate="no" href="#v2-0">2.0</a><a translate="no" href="#v1"><bdi dir="ltr">1.x</bdi></a></div>
+      <div class="versions"><a href="#whats-new">How it grew</a><a translate="no" href="#v2-7">2.7</a><a translate="no" href="#v2-6">2.6</a><a translate="no" href="#v2-5">2.5</a><a translate="no" href="#v2-4">2.4</a><a translate="no" href="#v2-3">2.3</a><a translate="no" href="#v2-2">2.2</a><a translate="no" href="#v2-1">2.1</a><a translate="no" href="#v2-0">2.0</a><a translate="no" href="#v1"><bdi dir="ltr">1.x</bdi></a></div>
     </nav>
     <p class="key">“Full app only” means unavailable in the <a href="/store/#editions">Microsoft Store edition</a>.</p>
     <p class="film-note">Videos in English with captions. YouTube loads when you press play.</p>
@@ -368,7 +368,7 @@
     <li>Choose quality, format and time range.</li>
     <li><a href="#limit-download-speed">Limit download speed</a></li>
     <li>Use existing captions.</li>
-    <li>Transcribe after download.</li>
+    <li>Download and transcribe in one step.</li>
     <li><a href="#make-subtitled-video">Make subtitled video</a></li>
   </ul>
   <a class="watch upright" href="https://www.youtube.com/watch?v=1Jih3YbyWJQ" data-tour-load="1Jih3YbyWJQ">
@@ -437,7 +437,7 @@
     <li>Summarise transcripts and list action items.</li>
     <li>Ask questions about a recording.</li>
     <li>Create bilingual SRT subtitles.</li>
-    <li>Run locally with extra software or send text to your provider.</li>
+    <li>Run the AI tools on your computer after a one-button install, or send the text to your provider.</li>
   </ul>
 </section>
 <section class="ability" id="voice">
@@ -467,12 +467,12 @@
         <li>Windows builds are unsigned and Mac builds are not notarized. Expect a warning on first launch.</li>
         <li>GPU acceleration works with NVIDIA cards through CUDA and on M-series Macs through MLX.</li>
         <li>Linux installs from source with a script. There is no .deb, Flatpak or Snap package.</li>
-        <li>Live captures system audio only on Windows. It has no speaker labels or translation.</li>
-        <li>Whisper translates only into English. Large v3 Turbo and English-only models cannot translate. For other target languages, use the optional AI tools.</li>
+        <li>Live captures system audio only on Windows. It does not tell individual speakers apart and does not translate.</li>
+        <li>Whisper translates only into English. Large v3 Turbo, English-only models and models trained for one language cannot translate. For other target languages, use the optional AI tools.</li>
         <li>Each link downloads one video, even if it belongs to a playlist.</li>
         <li>The web page and API handle one job at a time. Use them on trusted networks.</li>
         <li>Whisper can invent or repeat text when speech is very weak, noisy or overlapping. Quality aids reduce these errors but cannot eliminate them.</li>
-        <li>All interface translations except Hindi are machine-made.</li>
+        <li>The interface translations are machine-made. A native speaker reviewed the earlier Hindi texts.</li>
       </ul>
       <a href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/ROADMAP.md">Project roadmap</a>
     </section>
@@ -481,21 +481,61 @@
   <section class="section whatsnew" id="whats-new" aria-labelledby="growth">
     <div class="wrap">
       <h2 id="growth">How it grew</h2>
-      <div data-release="2.6.0">
+      <div data-release="2.7.0">
+        <header class="section-head" id="v2-7">
+          <h2 id="new-title">What's new in 2.7. <span class="h2-soft">Simpler tabs and more help with your language.</span></h2>
+        <time class="release-date" dir="ltr" translate="no" datetime="2026-12-24">2026-12-24</time>
+        </header>
+        <div class="new-grid">
+          <article class="new-card" data-release-feature="caption-window" id="live-captions-above-other-programs">
+            <h3>Live captions above other programs</h3>
+            <p>In <b>Live</b>, click <b>Caption window</b> to see the newest lines in large text while you use another program. Closing it does not stop listening.</p>
+          </article>
+          <article class="new-card" data-release-feature="language-models" id="models-for-13-more-languages">
+            <h3>Models for 13 more languages</h3>
+            <p>Pick Russian, Hindi, Turkish, Korean or one of the others and the app suggests a model trained for it. In all, 20 languages now have one. The accuracy figures come from the publishers or a public leaderboard. <b>Back to Whisper</b> undoes the choice with one click.</p>
+          </article>
+          <article class="new-card" data-release-feature="reading-view" id="correct-while-you-read">
+            <h3>Correct while you read</h3>
+            <p>A transcript opens as running text. Double-click a sentence to correct it. In <b>Find &amp; Replace</b>, tick <b>Also fix this in new transcripts</b> to use the same correction from then on.</p>
+          </article>
+          <article class="new-card" id="record-both-sides-of-a-call">
+            <h3>Record both sides of a call</h3>
+            <p>On Windows, choose <b>Microphone + computer sound</b> in <b>Live</b>. The app keeps both recordings and marks each line Me or Computer. Ask for permission before you record.</p>
+          </article>
+          <article class="new-card" id="find-your-way-faster">
+            <h3>Find your way faster</h3>
+            <p>Download, Live, Voice and Phone access show their main controls first. The rest is under <b>More options</b>. You can also search in <b>Advanced settings</b>.</p>
+          </article>
+          <article class="new-card" id="save-a-part-of-a-recording">
+            <h3>Save a part of a recording</h3>
+            <p>Untick <b>Reading view</b> and select lines that follow one another. Right-click and choose <b>Save as clip…</b> for an MP3, or an MP4 if it is a video. Press <b>M</b> to mark important lines.</p>
+          </article>
+          <article class="new-card" id="set-up-the-offline-ai-tools-with-one-button">
+            <h3>Set up the offline AI tools with one button</h3>
+            <p>Get a summary, action items or answers about a recording on your own computer. It needs 6 GB of memory and a download of about 1.3 GB, on a Mac also macOS 13.3 or newer. The tools work best in English, so check the answers.</p>
+          </article>
+          <article class="new-card" id="listen-in-persian-and-english">
+            <h3>Have text read aloud in Persian and English</h3>
+            <p>The optional <b>Voice</b> tab can read Persian and English text aloud with tiny-ava. On Windows, tick it in the installer; the Portable version hides it. It works offline after a download of about 46 MB.</p>
+          </article>
+        </div>
+      </div>
+      <div class="release-gap">
         <header class="section-head" id="v2-6">
-          <h2 id="new-title">What's new in 2.6. <span class="h2-soft">From recording to final subtitles.</span></h2>
+          <h2 id="previous-release-title">What's new in 2.6. <span class="h2-soft">From recording to final subtitles.</span></h2>
         <time class="release-date" dir="ltr" translate="no" datetime="2026-12-16">2026-12-16</time>
         </header>
         <div class="new-grid">
-          <article class="new-card" data-release-feature="recording-recovery" id="interrupted-recordings">
+          <article class="new-card" id="interrupted-recordings">
             <h3>Interrupted recordings</h3>
             <p>After a crash, open <b>Live</b> and look for the date and recording length. Open the folder for saved text or save a copy of the audio to transcribe.</p>
           </article>
-          <article class="new-card" data-release-feature="storage-drive" id="choose-a-drive-for-models-and-temporary-files">
+          <article class="new-card" id="choose-a-drive-for-models-and-temporary-files">
             <h3>Choose a drive for models and temporary files.</h3>
             <p>Pick a drive in <b>Quick start</b>. To move existing files, choose <b>Advanced settings → Move files…</b> and restart if prompted.</p>
           </article>
-          <article class="new-card" data-release-feature="flagged-lines" id="see-why-a-line-is-flagged">
+          <article class="new-card" id="see-why-a-line-is-flagged">
             <h3>See why a line is flagged.</h3>
             <p>Hover over a flagged line or select it with the keyboard. F8 follows the current search results.</p>
           </article>
@@ -505,7 +545,7 @@
           </article>
           <article class="new-card">
             <h3>Copy the full transcript</h3>
-            <p>Choose <b>Export paragraphs → Copy full transcript</b>. The copy includes speaker names, unsaved edits and lines hidden by search.</p>
+            <p>Choose <b>Export → Copy full transcript</b>. The copy includes speaker names, unsaved edits and lines hidden by search.</p>
           </article>
           <article class="new-card" id="adjust-subtitle-line-breaks">
             <h3>Adjust subtitle line breaks</h3>
@@ -523,7 +563,7 @@
       </div>
       <div class="release-gap">
         <header class="section-head" id="v2-5">
-          <h2 id="previous-release-title">What's new in 2.5. <span class="h2-soft">More ways to work with your transcript.</span></h2>
+          <h2>What's new in 2.5. <span class="h2-soft">More ways to work with your transcript.</span></h2>
         <time class="release-date" dir="ltr" translate="no" datetime="2026-11-26">2026-11-26</time>
           <p class="section-lede">Pick an audio track, recover sound from a damaged recording and edit or compare your transcripts. This release also adds local AI assistant access and a GPU temperature limit, with more than 60 bugs fixed.</p>
         </header>
@@ -617,7 +657,7 @@
         </article>
         <article class="new-card sr">
           <h3>Groq in one click</h3>
-          <p>Press <em>Use Groq</em> in <em>Advanced → AI</em> and add your free Groq key for summaries and translations from a fast online model. Persian <em>Best quality</em> now uses a model trained for Persian.</p>
+          <p>Press <em>Use Groq</em> in <em>Advanced settings → AI Tools</em> and add your free Groq key for summaries and translations from a fast online model. Persian <em>Best</em> now uses a model trained for Persian.</p>
         </article>
       </div>
       <header class="section-head sr release-gap" id="v2-2">
@@ -635,7 +675,7 @@
         </article>
         <article class="new-card sr">
           <h3>Use it from your phone</h3>
-          <p>Turn on <em>Share on local network</em> on the Web / LAN access tab, scan the QR code and send a recording from a phone on the same Wi-Fi. The page has thumb-sized buttons, and the PC does the transcribing.</p>
+          <p>Turn on <em>Share on local network</em> on the Phone access tab, scan the QR code and send a recording from a phone on the same Wi-Fi. The page has thumb-sized buttons, and the PC does the transcribing.</p>
         </article>
         <article class="new-card sr">
           <h3>Right-to-left window</h3>
@@ -687,13 +727,13 @@
       <div class="new-grid">
         <article class="new-card sr">
           <h3>Speed and time left</h3>
-          <p>The Transcription Queue tab shows how fast each transcription runs and roughly how long is left, for example <em>about 4.8x, 6 min left</em>. The result card reports the speed, the model and the device when the job is done.</p>
-          <figure class="new-shot"><img src="../assets/shots/queue-640.webp" alt="Transcription Queue tab with a Speed and time left column showing about 6.8x, 2 min left for the running job" width="640" height="362" loading="lazy" decoding="async"></figure>
+          <p>The Queue tab shows how fast each transcription runs and roughly how long is left, for example <em>about 4.8x, 6 min left</em>. <em>Show details</em> reports the speed, the model and the device when the job is done.</p>
+          <figure class="new-shot"><img src="../assets/shots/queue-640.webp" alt="Queue tab with a Speed and time left column showing about 6.8x, 2 min left for the running job" width="640" height="362" loading="lazy" decoding="async"></figure>
         </article>
         <article class="new-card sr" id="make-subtitled-video">
           <h3>Make subtitled video</h3>
-          <p>Tick it on the Download Videos tab and a link becomes <code>&lt;title&gt;-subbed.mp4</code> with the subtitles burned in: download, transcribe and burn in as one queued job with progress and a working Cancel. The download and the transcript are kept.</p>
-          <figure class="new-shot"><img src="../assets/shots/download-640.webp" alt="Download Videos tab: video link, folder, quality pickers, Transcribe after download, Make subtitled video and More options" width="640" height="362" loading="lazy" decoding="async"></figure>
+          <p>Tick it under <em>More options</em> on the Download tab and a link becomes <code>&lt;title&gt;-subbed.mp4</code> with the subtitles burned in: download, transcribe and burn in as one queued job with progress and a working Cancel. The download and the transcript are kept.</p>
+          <figure class="new-shot"><img src="../assets/shots/download-640.webp" alt="Download tab: video link, folder, quality pickers, Transcribe after download, Make subtitled video and More options" width="640" height="362" loading="lazy" decoding="async"></figure>
         </article>
         <article class="new-card sr" id="share-a-transcript-as-one-web-page">
           <h3>Share a transcript as one web page</h3>
@@ -717,7 +757,7 @@
         </article>
         <article class="new-card sr">
           <h3>A quick start and a sample clip</h3>
-          <p>A new install asks for your language, Fast or Best quality, and a folder, and shows the model size before anything downloads. An 18-second public-domain clip lets you see a real transcript before you pick a file of your own.</p>
+          <p>A new install asks for your language, Fast or Best, and a folder, and shows the model size before anything downloads. An 18-second public-domain clip lets you see a real transcript before you pick a file of your own.</p>
         </article>
       </div>
       <p class="feature-more sr">Also new in 2.0: Text to Voice reads texts up to 100,000 characters piece by piece, an <em>Update it</em> button refreshes the video downloader without administrator rights, and a quiet update bar replaces the update dialog. The Video Tiling tab is gone. Everything is in the <a href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/CHANGELOG.md" rel="noopener">changelog</a>.</p>

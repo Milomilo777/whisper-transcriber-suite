@@ -94,7 +94,7 @@
       "datePublished": "2026-12-19",
       "headline": "WindowsでWhisperを使った無料のオフライン文字起こし",
       "url": "https://whisper-transcriber-suite.com/ja/windows-offline-transcription/",
-      "dateModified": "2026-12-23",
+      "dateModified": "2026-12-24",
       "publisher": {
         "@id": "https://whisper-transcriber-suite.com/#org"
       },
@@ -236,14 +236,14 @@ html:lang(en) .plain-guide :is(p, ul, ol) { max-width: 41em; }
     <h2>1. インストーラー版またはポータブル版ZIPを選ぶ</h2>
 
     <ul>
-      <li><strong>インストーラー版（<code>WhisperTranscriberSuite-Installer-Windows-vX.Y.Z.exe</code>）。</strong> <code>C:\Program Files\WhisperTranscriberSuite\</code>にインストールされます（管理者権限が必要）。スタートメニューにショートカットが追加され、設定や履歴を保持したまま上書き更新できます。デスクトップアイコン、エクスプローラーのコマンド（<strong>Whisper Transcriber Suiteで文字起こし</strong>）、<strong>声の複製 / テキスト読み上げ</strong>タブ（初期状態ではチェックなし）を追加するオプションがあります。</li>
+      <li><strong>インストーラー版（<code>WhisperTranscriberSuite-Installer-Windows-vX.Y.Z.exe</code>）。</strong> <code>C:\Program Files\WhisperTranscriberSuite\</code>にインストールされます（管理者権限が必要）。スタートメニューにショートカットが追加され、設定や履歴を保持したまま上書き更新できます。デスクトップアイコン、エクスプローラーのコマンド（<strong>Transcribe with Whisper Transcriber Suite</strong>）、<strong>声</strong>タブ（インストーラーでの表示は<strong>Clone Your Voice / Text to Voice</strong>、初期状態ではチェックなし）を追加するオプションがあります。</li>
       <li><strong>ポータブル版ZIP（<code>WhisperTranscriberSuite-Portable-Windows-vX.Y.Z.zip</code>）。</strong> インストールや管理者権限は不要です。任意の場所（<code>C:\Apps\</code>、デスクトップ、USBメモリなど）に展開し、<strong>Run Whisper Transcriber Suite.bat</strong>をダブルクリックします。更新するにはフォルダーを置き換え、削除するにはフォルダーごと消去します。</li>
     </ul>
     <p>どちらの版も、設定（<code>config.json</code>）、履歴（<code>history.db</code>）、既定のモデル（<code>Cache\models\</code>）は<code>%LOCALAPPDATA%\WhisperTranscriberSuite\</code>内に保存されます。</p>
 
     <h2>2. 初回起動とモデルのダウンロード</h2>
 
-    <p><strong>クイック スタート</strong>で言語、<strong>高速</strong>または<strong>最高品質</strong>、モデルや一時ファイルを保存するドライブ、動画のダウンロード先フォルダーを選びます。<strong>完了</strong>をクリックするか、既定の設定を使うには<strong>スキップ</strong>、内蔵サンプルを文字起こしするには<strong>保存して英語のサンプルで試す</strong>をクリックします。</p>
+    <p><strong>クイック スタート</strong>で言語と、<strong>高速</strong>または<strong>最高</strong>を選びます。<strong>変更...</strong>では、動画のダウンロード先フォルダーと、モデルや一時ファイルを保存するドライブを選べます。<strong>最初のファイルを文字起こし</strong>か<strong>完了</strong>をクリックするか、既定の設定を使うには<strong>スキップ</strong>、内蔵サンプルを文字起こしするには<strong>保存して英語のサンプルで試す</strong>をクリックします。</p>
     <p>最初はインターネットに接続した状態で始めてください。<strong>文字起こし</strong>タブで<strong>精度:</strong>の項目を設定します。ファイルを1つドロップし、<strong>文字起こし</strong>をクリックします。キューが空なら、代わりに<strong>今すぐ試す（サンプル クリップ）</strong>をクリックすることもできます。モデルの準備ができると、18.5秒のサンプルの文字起こしがすぐに始まります。</p>
     <ul>
       <li><strong>高速</strong>（Small、約500 MB）：下書きを手早く作りたいときや古いPC向けです。</li>
@@ -264,21 +264,21 @@ html:lang(en) .plain-guide :is(p, ul, ol) { max-width: 41em; }
     <h2>4. 一括処理キューと監視フォルダー</h2>
     <h3>NVIDIA GPUを使い、動画ごとにSRTを作成するにはどうすればよいですか？</h3>
     <p>一括処理する場合は、<strong>詳細設定… → 出力形式</strong>で<strong>SRT</strong>を選択し、<strong>保存</strong>をクリックします。言語を選択し、動画全体を文字起こしするには2つの<strong>時間範囲:</strong>欄をどちらもゼロにしておきます。</p>
-    <p>まず一括処理対象のフォルダーとは別の場所にある短い動画で試してください。<strong>文字起こし</strong>をクリックして、<strong>GPU - CUDA</strong>の表示を確認します。<strong>CPU</strong>または<strong>GPUが利用できないため、CPUを使用します (低速)</strong>と表示された場合は、残りのファイルを追加する前に手順3のNVIDIAの設定を確認してください。</p>
+    <p>まず一括処理対象のフォルダーとは別の場所にある短い動画で試してください。<strong>文字起こし</strong>をクリックして、<strong>GPU</strong>の表示を確認します。<strong>CPU</strong>または<strong>GPUが利用できないため、CPUを使用します (低速)</strong>と表示された場合は、残りのファイルを追加する前に手順3のNVIDIAの設定を確認してください。</p>
     <p><strong>文字起こし</strong>タブにファイルまたはフォルダーをドロップします。<strong>ファイルを参照…</strong>（<code>Ctrl+O</code>）で複数の動画を選択して確定することもできます。複数のファイルは自動的にキューに追加されます。フォルダーをドロップした場合、サブフォルダーは対象外です。メディアファイルが1つだけ見つかった場合は、<strong>文字起こし</strong>をクリックしてください。</p>
     <p>MP3、WAV、M4A、FLAC、OGG、MP4、MKV、MOV、WebM、およびFFmpegが対応するほとんどの形式を開けます。一括処理の開始前に、アプリは出力先フォルダーへの書き込みが可能か確認します。</p>
 
     <h3>フォルダーの一括処理の途中でPCが再起動したらどうなりますか？</h3>
     <p>フォルダーを追加し直す前に、アプリを起動し直してください。<strong>中断された文字起こしを再開しますか？</strong>と表示された場合は、<strong>はい</strong>を選ぶと対象の処理を復元できます。faster-whisperでファイル全体を処理していた場合、有効な進捗データが保存されていれば続きから再開できます。時間範囲を指定していた場合は、指定範囲の先頭からやり直します。</p>
-    <p>途中で休止したい場合は、<strong>文字起こしキュー</strong>で<strong>一時停止</strong>と<strong>再開</strong>を使います。処理の<strong>キャンセル</strong>、<strong>再実行</strong>、<strong>削除</strong>もでき、Windowsのタスクバーで進捗を確認できます。完了した行をダブルクリックすると文字起こしビューアーが開きます。右クリックすると、フォルダーを開く、oTranscribeへエクスポートする、動画に字幕を焼き付けるなどの操作ができます。</p>
+    <p>途中で休止したい場合は、<strong>キュー</strong>で<strong>一時停止</strong>と<strong>再開</strong>を使います。処理の<strong>キャンセル</strong>、<strong>再実行</strong>、<strong>削除</strong>もでき、Windowsのタスクバーで進捗を確認できます。完了した行をダブルクリックすると文字起こしビューアーが開きます。右クリックすると、フォルダーを開く、oTranscribeへエクスポートする、動画に字幕を焼き付けるなどの操作ができます。</p>
 
     <h3>新しい録音ファイルが届くたびに自動で文字起こしできますか？</h3>
-    <p><strong>詳細設定… → アプリの環境設定 → 監視フォルダー</strong>でフォルダーを選び、<strong>ここに置かれた新しいファイルを自動で文字起こし</strong>にチェックを入れて、<strong>保存</strong>をクリックします。アプリは開いたままにしてください。監視するのは1つのフォルダーのみで、サブフォルダーは対象外です。新しいファイルは、1つの言語設定でファイル全体が処理されます。既存のファイルは別途一括処理してください。</p>
+    <p><strong>詳細設定… → 監視フォルダー</strong>でフォルダーを選び、<strong>ここに置かれた新しいファイルを自動で文字起こし</strong>にチェックを入れて、<strong>保存</strong>をクリックします。アプリは開いたままにしてください。監視するのは1つのフォルダーのみで、サブフォルダーは対象外です。新しいファイルは、1つの言語設定でファイル全体が処理されます。既存のファイルは別途一括処理してください。</p>
     <p>既定では、録音、文字起こし、ダウンロードの実行中は、PCがスリープしないようにアプリがWindowsに要求します。アプリが異常終了した後は、<strong>ライブ → 中断された録音</strong>で保存された音声やテキストを確認してください。</p>
 
     <h2>5. SRT、DOCXなどの形式で出力する</h2>
     <p>新規インストール時の設定では、元ファイルと同じ場所に<code>.srt</code>、<code>.json</code>、<code>.txt</code>が保存されます（<code>lecture.mp4</code> → <code>lecture.srt</code>）。<strong>詳細設定 → 出力形式</strong>で14種類の形式から選択できます。<strong>DOCX</strong>（タイムスタンプ、太字の話者名、アラビア文字やヘブライ語の右から左への表記に対応したWord文書）、<strong>PDF</strong>、<strong>VTT</strong>、<strong>ASS</strong>、<strong>Markdown</strong>、<strong>TSV</strong>、<strong>LRC</strong>、oTranscribe、ELAN、InqScribe、Express Scribeなどがあります。</p>
-    <p><strong>JSON</strong>を有効にしておくと、<strong>文字起こしを表示</strong>でVLCによる再生（一時停止中は行をダブルクリック）、検索と置換（<code>Ctrl+F</code>）、フィラーの削除、タイムスタンプの編集、話者名の変更ができます。保存（<code>Ctrl+S</code>）すると、ファイルと同じ場所に出力されたテキストファイルが再生成されます（PDFと手動で編集したファイルを除く）。既存の文字起こし結果を別の形式に変換したり、単独でオフライン閲覧できる<code>.html</code>ページを保存したりするには、<strong>ファイル → 文字起こしの変換</strong>を使います。</p>
+    <p><strong>JSON</strong>を有効にしておくと、<strong>文字起こしを開く</strong>でVLCによる再生（一時停止中は<strong>再生</strong>を押す）、検索と置換（<code>Ctrl+F</code>）、フィラーの削除、タイムスタンプの編集、話者名の変更ができます。保存（<code>Ctrl+S</code>）すると、ファイルと同じ場所に出力されたテキストファイルが再生成されます（手動で編集したファイルを除く）。既存の文字起こし結果を別の形式に変換したり、単独でオフライン閲覧できる<code>.html</code>ページを保存したりするには、<strong>ファイル → 文字起こしの変換...</strong>を使います。</p>
 
     <h2>6. オフラインで作業する</h2>
     <p>モデルをダウンロードしたら、<strong>ファイル → オフラインで作業</strong>を選択して、オンラインダウンロードと自動確認を停止します。ステータスバーでは開いているTCP接続を定期的に確認しています。そこから<strong>ネットワーク ログ</strong>を開き、<strong>今すぐオフラインを確認</strong>を選択してください。利用統計については<a href="/privacy/">プライバシー</a>をご確認ください。</p>

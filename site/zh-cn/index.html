@@ -129,9 +129,9 @@
         "https://whisper-transcriber-suite.com/assets/shots/web.webp"
       ],
       "description": "通过 faster-whisper、whisper.cpp 或 NVIDIA Parakeet 在本地运行 OpenAI 的 Whisper 模型的桌面应用。将音频和视频转录为 SRT、VTT、ASS、TSV、TXT、JSON、LRC、Markdown、DOCX 和 PDF。您的音频保留在您的电脑上，无需账号。",
-      "softwareVersion": "2.6.0",
+      "softwareVersion": "2.7.0",
       "datePublished": "2026-05-11",
-      "dateModified": "2026-12-16",
+      "dateModified": "2026-12-24",
       "operatingSystem": "Windows, macOS, Linux",
       "applicationCategory": "MultimediaApplication",
       "applicationSubCategory": "Speech-to-text transcription",
@@ -149,7 +149,7 @@
         "自适应降噪",
         "可选的 AI 摘要、待办事项和双语 SRT",
         "可选的离线语音克隆",
-        "Web / 局域网访问模式",
+        "手机访问（通过局域网）",
         "队列显示每次转录的速度和剩余时间",
         "制作带字幕的视频：下载、转录并将字幕烧录到 MP4 中",
         "将转录文本保存为一个离线网页",
@@ -214,7 +214,7 @@
     {
       "@type": "WebPage",
       "datePublished": "2026-10-19",
-      "dateModified": "2026-12-19",
+      "dateModified": "2026-12-24",
       "@id": "https://whisper-transcriber-suite.com/zh-cn/#webpage",
       "url": "https://whisper-transcriber-suite.com/zh-cn/",
       "name": "Whisper Transcriber Suite — 免费离线转录",
@@ -302,7 +302,7 @@
       "name": "它可以转录实时麦克风或系统音频吗？",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "是，在“实时”选项卡中 —— 支持麦克风或系统音频，实时进行转录。"
+        "text": "是，在“实时”选项卡中 —— 支持麦克风或系统音频，在 Windows 上还可以两者同时使用，实时进行转录。"
       }
     },
     {
@@ -326,7 +326,7 @@
       "name": "它可以克隆声音并让它说出新文本吗？",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "是，通过可选的“克隆你的声音”选项卡，完全在你的机器上使用 OmniVoice (Apache-2.0)。默认关闭；在安装时选择启用，并且你必须确认已获得克隆参考声音的许可。"
+        "text": "是，通过可选的“声音”选项卡，完全在你的机器上使用 OmniVoice (Apache-2.0)。默认关闭；在安装时选择启用，并且你必须确认已获得克隆参考声音的许可。"
       }
     },
     {
@@ -342,7 +342,7 @@
       "name": "同一网络上的几个人能否在不将其安装到每台机器上的情况下使用它？",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "是 —— Web/局域网访问模式可将此设备变为一个转录页面，供网络上的其他设备使用。"
+        "text": "是 —— “手机访问”可将此设备变为一个转录页面，供网络上的其他设备使用。"
       }
     },
     {
@@ -350,7 +350,7 @@
       "name": "它可以把视频链接变成带字幕的视频吗？",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "是。在“下载视频”选项卡上，勾选 生成字幕视频：应用下载视频，使用 Whisper 进行转录，并用 ffmpeg 将字幕烧录进去，生成一个以视频命名的文件，扩展名为 -subbed.mp4。下载的文件和转录文本会被保留，且永远不会替换已有的 -subbed.mp4。"
+        "text": "是。在“下载”选项卡上，打开 更多选项 并勾选 制作带字幕的视频：应用下载视频，使用 Whisper 进行转录，并用 ffmpeg 将字幕烧录进去，生成一个以视频命名、末尾带有 -subbed.mp4 的文件。下载的文件和转录文本会被保留，且永远不会替换已有的 -subbed.mp4。"
       }
     },
     {
@@ -576,15 +576,15 @@
 
     <div class="wrap hero-grid">
       <div class="hero-copy">
-        <p class="kicker"><span class="kicker-dot" aria-hidden="true"></span>免费且开源 · BSD-3-Clause · <span data-auto="version">v2.6.0</span></p>
+        <p class="kicker"><span class="kicker-dot" aria-hidden="true"></span>免费且开源 · BSD-3-Clause · <span data-auto="version">v2.7.0</span></p>
         <h1 class="hero-title" id="hero-title">
           <span class="line"><span class="headline">在自己的电脑上</span></span> <span class="line"><span class="headline">用 Whisper 免费</span></span> <span class="line"><span class="headline grad-text">离线转录音频</span></span>
         </h1>
         <p class="hero-lede">在 Windows、macOS 或 Linux 上将音频和视频转成文本和 SRT 字幕。本地转录无需账户，也不会上传音频。</p>
         <div class="hero-actions">
-          <a class="btn btn-primary btn-lg" data-os-cta data-auto-href="installer" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.6.0/WhisperTranscriberSuite-Installer-Windows-v2.6.0.exe" rel="noopener"> <svg class="i" aria-hidden="true"><use href="#i-download"/></svg><span data-os-label>下载 Windows 版</span> </a> <a class="btn btn-ghost btn-lg" href="/example/">查看成品示例</a> <a class="try-link" href="/zh-cn/try/">在浏览器中试用</a>
+          <a class="btn btn-primary btn-lg" data-os-cta data-auto-href="installer" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.7.0/WhisperTranscriberSuite-Installer-Windows-v2.7.0.exe" rel="noopener"> <svg class="i" aria-hidden="true"><use href="#i-download"/></svg><span data-os-label>下载 Windows 版</span> </a> <a class="btn btn-ghost btn-lg" href="/example/">查看成品示例</a> <a class="try-link" href="/zh-cn/try/">在浏览器中试用</a>
         </div>
-        <p class="installer-note" data-installer-note>安装程序 <span data-auto="size-installer">~241&nbsp;MB</span> · 首次使用时下载语音模型，仅需一次</p>
+        <p class="installer-note" data-installer-note>安装程序 <span data-auto="size-installer" dir="ltr">~241&nbsp;MB</span> · 首次使用时下载语音模型，仅需一次</p>
         <ul class="proof" aria-label="概览">
           <li class="store-proof"><a href="https://apps.microsoft.com/detail/9P2LJD875RBF" rel="noopener"><img src="/assets/microsoft-store.svg" alt="Microsoft Store" translate="no" width="132" height="36"></a><span>Microsoft Store 版经 Microsoft 认证，功能比完整版少。</span></li>
           <li>已下载 <strong data-auto="downloads">27,700+</strong> 次</li>
@@ -599,7 +599,7 @@
             <figure class="win win-sm win-a"><div class="win-bar"><i></i><i></i><i></i><span>实时</span></div><img src="/assets/shots/live-640.webp" fetchpriority="low" decoding="async" alt="" width="640" height="362"></figure>
           </div>
           <div class="float-layer l-mid">
-            <figure class="win win-sm win-b"><div class="win-bar"><i></i><i></i><i></i><span>下载视频</span></div><img src="/assets/shots/download-640.webp" fetchpriority="low" decoding="async" alt="" width="640" height="362"></figure>
+            <figure class="win win-sm win-b"><div class="win-bar"><i></i><i></i><i></i><span>下载</span></div><img src="/assets/shots/download-640.webp" fetchpriority="low" decoding="async" alt="" width="640" height="362"></figure>
           </div>
           <div class="float-layer l-front">
             <figure class="win win-main"><div class="win-bar"><i></i><i></i><i></i><span>Whisper Transcriber Suite</span></div><img src="/assets/shots/transcribe.webp" srcset="/assets/shots/transcribe-640.webp 640w, /assets/shots/transcribe.webp 1180w" sizes="(max-width: 1080px) 72vw, 480px" alt="" width="1180" height="668" fetchpriority="high"></figure>
@@ -670,10 +670,10 @@
           <div class="reel-ring" data-reel-ring>
             <figure class="reel-card" data-title="转录" data-caption="一个拖放区、一个语言选择器和一个“准确度”级别；其余选项都在“更多选项”里。"><div class="win-bar"><i></i><i></i><i></i><span>转录</span></div><img src="/assets/shots/transcribe-640.webp" alt="“转录”标签页：拖放区、“语言”和“准确度”选择器、“更多选项”" width="640" height="362" loading="lazy" decoding="async"></figure>
             <figure class="reel-card" data-title="实时" data-caption="实时转录麦克风 —— 或这台机器正在播放的任何声音 —— 并带有输入电平表。"><div class="win-bar"><i></i><i></i><i></i><span>实时</span></div><img src="/assets/shots/live-640.webp" alt="实时标签页：麦克风或系统音频源、语言和模型选择器、输入电平表和实时转录窗格" width="640" height="362" loading="lazy" decoding="async"></figure>
-            <figure class="reel-card" data-title="下载视频" data-caption="选择格式，截取时间范围，查看视频已有的字幕，并选择性地对其进行转录或将字幕烧录到新的 MP4 中。"><div class="win-bar"><i></i><i></i><i></i><span>下载视频</span></div><img src="/assets/shots/download-640.webp" alt="“下载视频”标签页：视频链接、文件夹、画质选择器、“下载后转录”、“制作带字幕的视频”和“更多选项”" width="640" height="362" loading="lazy" decoding="async"></figure>
-            <figure class="reel-card" data-title="转录队列" data-caption="带有实时进度、速度和剩余时间的批处理任务 —— 可暂停、恢复、取消、重新运行或移除任意行。"><div class="win-bar"><i></i><i></i><i></i><span>转录队列</span></div><img src="/assets/shots/queue-640.webp" alt="转录队列标签页：文件、状态、进度、速度和剩余时间、语言和已用时间列，以及暂停、恢复、取消、重新运行和移除" width="640" height="362" loading="lazy" decoding="async"></figure>
-            <figure class="reel-card" data-title="克隆您的声音" data-caption="可选，完全离线：从短样本中克隆声音，或设计一个声音，并让它朗读新文本。"><div class="win-bar"><i></i><i></i><i></i><span>克隆您的声音</span></div><img src="/assets/shots/voice-640.webp" alt="克隆您的声音 / 文本转语音标签页：OmniVoice 模型、声音样本、要朗读的文本、语言和语速" width="640" height="362" loading="lazy" decoding="async"></figure>
-            <figure class="reel-card" data-title="Web / LAN 访问" data-caption="只需一个按钮，即可将这台机器变成网络中其他设备的转录页面。"><div class="win-bar"><i></i><i></i><i></i><span>Web / LAN 访问</span></div><img src="/assets/shots/web-640.webp" alt="“网页 / 局域网访问”标签页：已运行的网页访问、网络地址，以及供手机扫描的 QR 码" width="640" height="362" loading="lazy" decoding="async"></figure>
+            <figure class="reel-card" data-title="下载" data-caption="选择格式，截取时间范围，查看视频已有的字幕，并选择性地对其进行转录或将字幕烧录到新的 MP4 中。"><div class="win-bar"><i></i><i></i><i></i><span>下载</span></div><img src="/assets/shots/download-640.webp" alt="“下载”标签页：视频链接、文件夹、画质选择器、“下载后转录”、“制作带字幕的视频”和“更多选项”" width="640" height="362" loading="lazy" decoding="async"></figure>
+            <figure class="reel-card" data-title="队列" data-caption="带有实时进度、速度和剩余时间的批处理任务 —— 可暂停、恢复、取消、重新运行或移除任意行。"><div class="win-bar"><i></i><i></i><i></i><span>队列</span></div><img src="/assets/shots/queue-640.webp" alt="“队列”标签页：文件、状态、进度、速度和剩余时间、语言和已用时间列，以及暂停、继续、取消、重新运行和移除" width="640" height="362" loading="lazy" decoding="async"></figure>
+            <figure class="reel-card" data-title="声音" data-caption="可选，完全离线：从短样本中克隆声音，或设计一个声音，并让它朗读新文本。"><div class="win-bar"><i></i><i></i><i></i><span>声音</span></div><img src="/assets/shots/voice-640.webp" alt="“声音”标签页：OmniVoice 模型、声音样本、要朗读的文本、语言和语速" width="640" height="362" loading="lazy" decoding="async"></figure>
+            <figure class="reel-card" data-title="手机访问" data-caption="只需一个按钮，即可将这台机器变成网络中其他设备的转录页面。"><div class="win-bar"><i></i><i></i><i></i><span>手机访问</span></div><img src="/assets/shots/web-640.webp" alt="“手机访问”标签页：已运行的网页访问、网络地址，以及供手机扫描的 二维码" width="640" height="362" loading="lazy" decoding="async"></figure>
           </div>
         </div>
         <div class="reel-controls">
@@ -822,6 +822,7 @@
       <div><a class="history-target" id="new-title" href="/zh-cn/features/#new-title">全部功能</a></div>
       <div><a class="history-target" id="previous-release-title" href="/zh-cn/features/#previous-release-title">全部功能</a></div>
       <div><a class="history-target" id="release-history-title" href="/zh-cn/features/#release-history-title">全部功能</a></div>
+      <div><a class="history-target" id="v2-7" href="/zh-cn/features/#v2-7">全部功能</a></div>
       <div><a class="history-target" id="v2-6" href="/zh-cn/features/#v2-6">全部功能</a></div>
       <div><a class="history-target" id="v2-5" href="/zh-cn/features/#v2-5">全部功能</a></div>
       <div><a class="history-target" id="v2-4" href="/zh-cn/features/#v2-4">全部功能</a></div>
@@ -848,7 +849,7 @@
         <li class="step sr">
           <span class="step-num">01</span>
           <h3>拖入文件，或粘贴链接</h3>
-          <p>只有一个文件时，点击“转录”。有多个文件时，请先设置选项，再将文件拖入窗口。处理链接时，请使用<b>下载视频</b>。</p>
+          <p>只有一个文件时，点击“转录”。有多个文件时，请先设置选项，再将文件拖入窗口。处理链接时，请使用<b>下载</b>。</p>
         </li>
         <li class="step sr">
           <span class="step-num">02</span>
@@ -874,7 +875,7 @@
   <section class="section download" id="download" aria-labelledby="download-title">
     <div class="wrap">
       <header class="section-head sr">
-        <h2 id="download-title">下载 <span data-auto="version">v2.6.0</span></h2>
+        <h2 id="download-title">下载 <span data-auto="version">v2.7.0</span></h2>
         <p class="section-lede">应用所需组件均已包含，首次使用时只需下载语音模型。</p>
       </header>
 
@@ -882,16 +883,16 @@
         <article class="dl-card sr" data-os="windows" data-tilt-card>
           <p class="dl-os"><svg class="i" aria-hidden="true"><use href="#i-windows"/></svg>Windows <span class="dl-badge" data-rec-badge>为您推荐</span></p>
           <h3>安装程序 <code>.exe</code></h3>
-          <p class="dl-size" data-auto="size-installer">~241&nbsp;MB</p>
+          <p class="dl-size"><span data-auto="size-installer" dir="ltr">~241&nbsp;MB</span></p>
           <p class="dl-desc">在“开始”菜单添加快捷方式，并在原安装位置升级。此安装程序没有数字签名，Windows SmartScreen 可能会显示警告。如需继续，请先点击“更多信息”，再点击“仍要运行”。</p>
-          <a class="btn btn-primary" data-auto-href="installer" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.6.0/WhisperTranscriberSuite-Installer-Windows-v2.6.0.exe" rel="noopener"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg>获取安装程序</a>
+          <a class="btn btn-primary" data-auto-href="installer" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.7.0/WhisperTranscriberSuite-Installer-Windows-v2.7.0.exe" rel="noopener"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg>获取安装程序</a>
         </article>
         <article class="dl-card sr" data-os="windows-portable" data-tilt-card>
           <p class="dl-os"><svg class="i" aria-hidden="true"><use href="#i-windows"/></svg>Windows 便携版</p>
           <h3>便携版 <code>.zip</code></h3>
-          <p class="dl-size" data-auto="size-portable">~360&nbsp;MB</p>
+          <p class="dl-size"><span data-auto="size-portable" dir="ltr">~360&nbsp;MB</span></p>
           <p class="dl-desc">解压即用，无需安装或管理员权限，也能从 USB 闪存盘运行。此版本也没有数字签名。</p>
-          <a class="btn btn-ghost" data-auto-href="portable" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.6.0/WhisperTranscriberSuite-Portable-Windows-v2.6.0.zip" rel="noopener">获取 ZIP</a>
+          <a class="btn btn-ghost" data-auto-href="portable" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.7.0/WhisperTranscriberSuite-Portable-Windows-v2.7.0.zip" rel="noopener">获取 ZIP</a>
         </article>
         <p class="usage-note">完整版默认发送使用统计，其中绝不包含音频或转录文本。可在“帮助 → 使用统计”中关闭。</p>
         <div class="store-edition">
@@ -911,7 +912,7 @@
           <p class="dl-size"><span data-auto="size-mac-arm64" dir="ltr">~280&nbsp;MB</span> · <span data-auto="size-mac-x64" dir="ltr">~306&nbsp;MB</span></p>
           <p class="dl-desc">应用未经 Apple 公证，从磁盘映像安装后，macOS 会阻止首次启动。</p>
           <p class="dl-desc"><a href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/INSTALL.md#on-a-mac" rel="noopener">如何在 Mac 上打开</a></p>
-          <div class="dl-pair"><a class="btn btn-ghost" data-auto-href="mac-arm64" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.6.0/WhisperTranscriberSuite-v2.6.0-macOS-arm64.dmg" rel="noopener">Apple Silicon</a><a class="btn btn-ghost" data-auto-href="mac-x64" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.6.0/WhisperTranscriberSuite-v2.6.0-macOS-x64.dmg" rel="noopener">Intel</a></div>
+          <div class="dl-pair"><a class="btn btn-ghost" data-auto-href="mac-arm64" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.7.0/WhisperTranscriberSuite-v2.7.0-macOS-arm64.dmg" rel="noopener">Apple Silicon</a><a class="btn btn-ghost" data-auto-href="mac-x64" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.7.0/WhisperTranscriberSuite-v2.7.0-macOS-x64.dmg" rel="noopener">Intel</a></div>
         </article>
         <article class="dl-card dl-card-source sr" data-os="linux" data-tilt-card>
           <p class="dl-os"><svg class="i" aria-hidden="true"><use href="#i-terminal"/></svg>Linux 和源码 <span class="dl-badge" data-rec-badge hidden>为你推荐</span></p>
@@ -965,7 +966,7 @@ python gui.py</code></pre>
             <tr><th scope="row">说话人标签</th><td>支持</td><td>视引擎而定</td><td>支持</td><td>支持</td></tr>
             <tr><th scope="row">YouTube 输入</th><td>下载并转录</td><td>通过网址在线播放</td><td>通过网址转录</td><td>通过网址转录</td></tr>
             <tr><th scope="row">导出格式</th><td><bdi dir="ltr" translate="no">SRT, VTT, DOCX, PDF + 10</bdi></td><td><bdi dir="ltr" translate="no">SRT, VTT, ASS</bdi></td><td><bdi dir="ltr" translate="no">SRT, VTT, DOCX, PDF</bdi></td><td><bdi dir="ltr" translate="no">SRT, VTT, TXT, DOCX</bdi></td></tr>
-            <tr><th scope="row">直接下载的安装程序有数字签名</th><td>无（Microsoft Store 精简版：有）</td><td>未说明</td><td>是，根据其文档</td><td>否</td></tr>
+            <tr><th scope="row">直接下载的安装程序有数字签名</th><td>无（Microsoft Store 精简版：有）</td><td>否</td><td>支持</td><td>否</td></tr>
             <tr><th scope="row">Microsoft Store 版</th><td>有，精简版</td><td>—</td><td>—</td><td>—</td></tr>
             <tr><th scope="row">界面语言</th><td>42</td><td>36</td><td>22</td><td>15</td></tr>
             <tr><th scope="row">从右到左的布局</th><td>支持</td><td>—</td><td>—</td><td>—</td></tr>
@@ -973,7 +974,7 @@ python gui.py</code></pre>
           </tbody>
         </table>
       </div>
-      <p class="compare-note" id="compare-note">Windows 签名和 Microsoft Store 版本核实于 <time dir="ltr" datetime="2026-12-19">2026-12-19</time>。其他项目核实于 <time dir="ltr" datetime="2026-12-12">2026-12-12</time>。短横线表示无法核实该功能。参见<a href="/compare/" hreflang="en">官方资料</a>。</p>
+      <p class="compare-note" id="compare-note">Windows 签名和 Microsoft Store 版本核实于 <time dir="ltr" datetime="2026-12-24">2026-12-24</time>。其他项目核实于 <time dir="ltr" datetime="2026-12-24">2026-12-24</time>。短横线表示无法核实该功能。参见<a href="/compare/" hreflang="en">官方资料</a>。</p>
     </div>
   </section>
 
@@ -993,13 +994,13 @@ python gui.py</code></pre>
         <details><summary>它可以在哪些平台上运行？</summary><div class="faq-a"><p>Windows、macOS 和 Linux。已发布的下载包括 Windows 安装程序、Windows 便携版 ZIP 和 macOS DMG；Linux 从源码运行。</p></div></details>
         <details><summary>它可以生成哪些转录格式？</summary><div class="faq-a"><p>SRT、VTT、ASS、TSV、TXT、JSON、LRC、Markdown、DOCX 和 PDF，以及 oTranscribe、ELAN、InqScribe 和 Express Scribe。</p></div></details>
         <details><summary>它可以标记谁在说话吗？</summary><div class="faq-a"><p>可以。勾选“识别说话人”即可标注说话人（说话人日志）。应用还支持逐词时间戳和按时间段裁剪。</p></div></details>
-        <details><summary>它可以转录实时麦克风或系统音频吗？</summary><div class="faq-a"><p>是，在“实时”选项卡中 —— 支持麦克风或系统音频，实时进行转录。</p></div></details>
+        <details><summary>它可以转录实时麦克风或系统音频吗？</summary><div class="faq-a"><p>是，在“实时”选项卡中 —— 支持麦克风或系统音频，在 Windows 上还可以两者同时使用，实时进行转录。</p></div></details>
         <details><summary>它可以下载并转录在线视频（例如来自 YouTube 的视频）吗？</summary><div class="faq-a"><p>可以，支持 yt-dlp 支持的任何网站，并带有可选的完成后转录步骤。</p></div></details>
         <details><summary>它可以总结转录文本、提取待办事项或回答关于它的问题吗？</summary><div class="faq-a"><p>可以，通过转录查看器中可选的 AI Tools 标签页：摘要、待办事项、问答，以及写入双语 SRT 的逐段翻译过程。默认关闭。</p></div></details>
-        <details><summary>它可以克隆声音并让它说出新文本吗？</summary><div class="faq-a"><p>是，通过可选的“克隆你的声音”选项卡，完全在你的机器上使用 OmniVoice (Apache-2.0)。默认关闭；在安装时选择启用，并且你必须确认已获得克隆参考声音的许可。</p></div></details>
+        <details><summary>它可以克隆声音并让它说出新文本吗？</summary><div class="faq-a"><p>是，通过可选的“声音”选项卡，完全在你的机器上使用 OmniVoice (Apache-2.0)。默认关闭；在安装时选择启用，并且你必须确认已获得克隆参考声音的许可。</p></div></details>
         <details><summary>这与直接调用 Whisper API 有什么不同？</summary><div class="faq-a"><p>它默认通过 faster-whisper 在本地运行模型，因此没有按分钟计费的 API 成本，音频也不会离开你的设备 —— 除非你明确选择启用两个云端后端之一。</p></div></details>
-        <details><summary>同一网络上的几个人能否在不将其安装到每台机器上的情况下使用它？</summary><div class="faq-a"><p>是 —— Web/局域网访问模式可将此设备变为一个转录页面，供网络上的其他设备使用。</p></div></details>
-        <details><summary>它可以把视频链接变成带字幕的视频吗？</summary><div class="faq-a"><p>是。在“下载视频”选项卡上，勾选 <b>生成字幕视频</b>：应用下载视频，使用 Whisper 进行转录，并用 ffmpeg 将字幕烧录进去，生成一个以视频命名的文件，扩展名为 <code>-subbed.mp4</code>。下载的文件和转录文本会被保留，且永远不会替换已有的 <code>-subbed.mp4</code>。</p></div></details>
+        <details><summary>同一网络上的几个人能否在不将其安装到每台机器上的情况下使用它？</summary><div class="faq-a"><p>是 —— “手机访问”可将此设备变为一个转录页面，供网络上的其他设备使用。</p></div></details>
+        <details><summary>它可以把视频链接变成带字幕的视频吗？</summary><div class="faq-a"><p>是。在“下载”选项卡上，打开 <b>更多选项</b> 并勾选 <b>制作带字幕的视频</b>：应用下载视频，使用 Whisper 进行转录，并用 ffmpeg 将字幕烧录进去，生成一个以视频命名、末尾带有 <code>-subbed.mp4</code> 的文件。下载的文件和转录文本会被保留，且永远不会替换已有的 <code>-subbed.mp4</code>。</p></div></details>
         <details><summary>“离线工作”会阻止哪些操作？</summary><div class="faq-a"><p>选择<b>文件 → 离线工作</b>会阻止在线功能和自动检查。选择<em>立即验证离线状态</em>即可确认。局域网共享可以保持开启。联网时，完整版应用默认还会检查设置和更新，并发送使用统计数据(帮助 → 使用统计)。Microsoft Store 版不会自行检查设置或更新，仅在您开启使用统计功能后才发送使用统计数据。</p></div></details>
         <details><summary>我该如何联系该项目？</summary><div class="faq-a"><p>Bug 和功能请求请提交至 <a href="https://github.com/Milomilo777/whisper-transcriber-suite/issues" rel="noopener">GitHub Issues</a>，问题请发至 <a href="https://github.com/Milomilo777/whisper-transcriber-suite/discussions" rel="noopener">Discussions</a>，其他事宜请通过电子邮件联系（地址可在 <a href="#contact">联系部分</a> 中按需查看）。安全报告请通过 GitHub 的私有漏洞报告渠道提交。</p></div></details>
         <details><summary>发生崩溃后，如何找回录音？</summary><div class="faq-a"><p>打开“实时”选项卡，查找已保存的文本，或复制一份音频用于转录。</p></div></details>

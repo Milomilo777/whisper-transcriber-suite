@@ -138,7 +138,7 @@
       "inLanguage": "it",
       "image": "https://whisper-transcriber-suite.com/assets/social-card-2026-09b.png",
       "datePublished": "2026-10-19",
-      "dateModified": "2026-12-19",
+      "dateModified": "2026-12-24",
       "about": {
         "@id": "https://whisper-transcriber-suite.com/#app"
       },
@@ -273,7 +273,7 @@
         <li><b>Facoltativo:</b> apri <b>Altre opzioni</b> e compila <b>Intervallo di tempo</b> (H:MM:SS) per trascrivere solo una parte del file.</li>
         <li><b>Controlla i Formati di output</b> in <b>Impostazioni avanzate…</b>. Con una nuova installazione, l’app salva i file <b>SRT</b>, JSON e TXT. Dopo un aggiornamento, verifica che TXT sia selezionato. Aggiungi <b>VTT</b> per i video sul web o <b>ASS</b> per il karaoke. Lascia selezionato JSON per il visualizzatore.</li>
         <li><b>Facoltativo:</b> in <b>Altre opzioni</b>, spunta <b>Marche temporali per parola</b> per salvare un inizio e una fine per ogni parola; i file diventano più grandi. I sottotitoli SRT seguono comunque segmenti interi, uno per ogni tratto di parlato. I tempi delle parole servono a VTT e ASS per l'evidenziazione in stile karaoke.</li>
-        <li><b>Per un solo file, fai clic su Trascrivi.</b> Se hai più file, trascinali qui oppure selezionali e conferma. Entrano automaticamente in coda. Segui l’avanzamento in <b>Coda di trascrizione</b>. In <b>Ultimo risultato</b>, fai clic su <b>Apri</b> per aprire il file SRT.</li>
+        <li><b>Per un solo file, fai clic su Trascrivi.</b> Se hai più file, trascinali nella finestra oppure selezionali e conferma. Entrano automaticamente in coda. Segui l'avanzamento in <b>Coda</b>. In <b>Ultimo risultato</b>, fai clic sulla riga con i file salvati e usa <b>Apri</b> per aprire il file SRT.</li>
       </ol>
       <figure class="guide-fig">
         <img src="/assets/shots/transcribe.webp" alt="Scheda «Trascrivi»: area di rilascio, selettori di «Lingua» e «Precisione», «Altre opzioni»" width="1180" height="668" loading="lazy" decoding="async">
@@ -282,24 +282,24 @@
 
       <h2>Sottotitoli in un'altra lingua</h2>
       <div class="guide-body">
-        <p>Per la trascrizione manuale, disattiva «Trascrivi dopo il download» e «Crea video sottotitolato». Per tradurre il contenuto di un link, prima scaricalo e poi trascrivi il file salvato. Per avere sottotitoli in inglese da un parlato in un'altra lingua, apri <b>Altre opzioni</b> e spunta <b>Output: traduzione in inglese</b>; i file prendono un nome con .en-translated. È disattivata di default e non funziona con tutti i motori o modelli. Per altre lingue, una scheda facoltativa Strumenti IA nel visualizzatore delle trascrizioni può scrivere un SRT bilingue dopo che hai configurato il suo livello IA (un modello locale che installi tu, oppure un provider online a tua scelta); è disattivata di default.</p>
+        <p>Per i link, disattiva «Crea video sottotitolato», fai clic su «Scarica» e poi trascrivi il file salvato. Per avere sottotitoli in inglese da un parlato in un'altra lingua, apri <b>Altre opzioni</b> e spunta <b>Output: traduzione in inglese</b>; i file prendono un nome con .en-translated. È disattivata per impostazione predefinita e non funziona con tutti i motori o modelli. Per altre lingue, una scheda facoltativa Strumenti IA nel visualizzatore delle trascrizioni può scrivere un SRT bilingue dopo che l'hai attivata, con un modello locale che installi con un solo pulsante oppure un provider online a tua scelta; è disattivata per impostazione predefinita.</p>
       </div>
       <h2>2. Correggilo (facoltativo)</h2>
       <div class="guide-body">
-        <p>Apri <b>Visualizza trascrizione</b> dal riquadro <b>Ultimo risultato</b> (richiede l'output JSON, selezionato per impostazione predefinita). <b>Trova e sostituisci</b> e <b>Rimuovi riempitivi</b> modificano il testo; per correzioni riga per riga puoi usare un qualsiasi editor di sottotitoli. Fai clic con il tasto destro su un segmento e scegli <b>Modifica marca temporale...</b> per cambiare l'inizio e la fine di quel singolo segmento, senza spostare gli altri.</p>
+        <p>Fai clic su <b>Apri trascrizione</b> nel riquadro <b>Ultimo risultato</b> (richiede l'output JSON, selezionato per impostazione predefinita). <b>Trova e sostituisci</b> e <b>Rimuovi riempitivi</b> modificano il testo; per correzioni riga per riga puoi usare un qualsiasi editor di sottotitoli. Deseleziona <b>Vista di lettura</b>, fai clic con il tasto destro su un segmento e scegli <b>Modifica marca temporale...</b> per cambiare l'inizio e la fine di quel singolo segmento, senza spostare gli altri.</p>
         <p>Premi F8 per passare alla riga segnalata successiva e scoprire perché va controllata.</p>
         <p>Visualizza in anteprima e applica le interruzioni di riga nei sottotitoli SRT, WebVTT e ASS senza cambiare i tempi.</p>
-        <p>Fai clic su <b>Salva modifiche (Ctrl+S)</b>: l'app salva la trascrizione e rigenera i file .srt e gli altri file di testo adiacenti a partire dalla trascrizione modificata, sostituendoli. Se un file è stato modificato altrove non viene toccato, e l'app segnala che contiene ancora il vecchio testo. I file PDF non vengono mai rigenerati. Su Windows, <b>Apri in Subtitle Edit</b> apre il file dei sottotitoli in quell'editor gratuito, dotato di visualizzazione della forma d'onda per regolare con precisione i tempi.</p>
+        <p>Fai clic su <b>Salva modifiche (Ctrl+S)</b>: l'app salva la trascrizione e rigenera il file .srt e gli altri file di testo adiacenti a partire dalla trascrizione modificata, sostituendoli. Se un file è stato modificato altrove non viene toccato, e l'app segnala che contiene ancora il vecchio testo. Viene rigenerato anche il PDF. Su Windows, <b>Apri in Subtitle Edit</b> apre il file dei sottotitoli in quell'editor gratuito, dotato di visualizzazione della forma d'onda per regolare con precisione i tempi.</p>
       </div>
       <h2>3. Incidili nel video (facoltativo)</h2>
       <div class="guide-body">
-        <p><b>Da un link:</b> mantieni la modalità su <b>Audio e video</b>, seleziona <b>Crea video sottotitolato</b> e fai clic su <b>Scarica</b>. L'app scarica, trascrive e imprime i sottotitoli in un nuovo file con lo stesso nome del video e il suffisso -subbed.mp4. Il download e la trascrizione vengono conservati, e un eventuale file -subbed.mp4 già esistente non viene mai sovrascritto.</p>
-        <p><b>Da un file già trascritto:</b> apri la scheda <b>Coda di trascrizione</b>, fai clic con il tasto destro sulla riga completata e scegli <b>Incidi i sottotitoli nel video...</b>. Questa operazione richiede un file SRT, quindi assicurati che SRT sia selezionato in Formati di output. Il risultato è un file MP4 compatibile con smartphone, TV e browser. La ricodifica richiede del tempo, la cui durata dipende dalla potenza del tuo computer.</p>
+        <p><b>Da un link:</b> mantieni la modalità su <b>Audio e video</b>, apri <b>Altre opzioni</b>, seleziona <b>Crea video sottotitolato</b> e fai clic su <b>Scarica</b>. L'app scarica, trascrive e imprime i sottotitoli in un nuovo file con lo stesso nome del video e il suffisso -subbed.mp4. Il download e la trascrizione vengono conservati, e un eventuale file -subbed.mp4 già esistente non viene mai sovrascritto.</p>
+        <p><b>Da un file già trascritto:</b> apri la scheda <b>Coda</b>, fai clic con il tasto destro sulla riga completata e scegli <b>Incidi i sottotitoli nel video...</b>. Questa operazione richiede un file SRT, quindi assicurati che SRT sia selezionato in Formati di output. Il risultato è un file MP4 compatibile con smartphone, TV e browser. La ricodifica richiede un po' di tempo; quanto, dipende dal tuo computer.</p>
       </div>
 
       <h2>Informazioni utili</h2>
       <ul class="know">
-        <li><b>Sincronizzazione.</b> I tempi dei file SRT seguono i segmenti di Whisper. L'opzione <b>Perfeziona la temporizzazione delle parole con stable-ts (più lento)</b> in Impostazioni avanzate è un passaggio facoltativo aggiuntivo che rende più precisa la scansione temporale delle parole; al primo utilizzo scaricherà un componente necessario.</li>
+        <li><b>Sincronizzazione.</b> I tempi dei file SRT seguono i segmenti di Whisper. L'opzione <b>Tempi delle parole più precisi (più lento)</b> in Impostazioni avanzate è un passaggio facoltativo aggiuntivo che rende più precisa la scansione temporale delle parole; al primo utilizzo scaricherà un componente necessario.</li>
         <li><b>Controlla prima di pubblicare.</b> L'app segnala le righe ripetute o inventate, ma nomi e numeri meritano sempre una rilettura.</li>
       </ul>
 

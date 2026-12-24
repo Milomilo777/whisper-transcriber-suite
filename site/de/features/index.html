@@ -169,7 +169,7 @@
   "@context": "https://schema.org",
   "@type": "WebPage",
   "datePublished": "2026-12-19",
-  "dateModified": "2026-12-19",
+  "dateModified": "2026-12-24",
   "name": "Alle Funktionen der kostenlosen App für Offline-Transkription mit Whisper",
   "url": "https://whisper-transcriber-suite.com/de/features/",
   "inLanguage": "de"
@@ -272,7 +272,7 @@
         <div><a href="#voice">Optionale Stimmfunktionen</a></div>
         <div><a href="#comfort">Alltagsfunktionen</a></div>
       </div>
-      <div class="versions"><a href="#whats-new">Versionsgeschichte</a><a translate="no" href="#v2-6">2.6</a><a translate="no" href="#v2-5">2.5</a><a translate="no" href="#v2-4">2.4</a><a translate="no" href="#v2-3">2.3</a><a translate="no" href="#v2-2">2.2</a><a translate="no" href="#v2-1">2.1</a><a translate="no" href="#v2-0">2.0</a><a translate="no" href="#v1"><bdi dir="ltr">1.x</bdi></a></div>
+      <div class="versions"><a href="#whats-new">Versionsgeschichte</a><a translate="no" href="#v2-7">2.7</a><a translate="no" href="#v2-6">2.6</a><a translate="no" href="#v2-5">2.5</a><a translate="no" href="#v2-4">2.4</a><a translate="no" href="#v2-3">2.3</a><a translate="no" href="#v2-2">2.2</a><a translate="no" href="#v2-1">2.1</a><a translate="no" href="#v2-0">2.0</a><a translate="no" href="#v1"><bdi dir="ltr">1.x</bdi></a></div>
     </nav>
     <p class="key">„Nur Vollversion“ heißt: fehlt in der <a href="/store/#editions">Ausgabe im Microsoft Store</a>.</p>
     <p class="film-note">Englischsprachige Videos mit Untertiteln. YouTube lädt erst beim Abspielen.</p>
@@ -369,7 +369,7 @@
     <li>Qualität, Format und Zeitbereich wählen.</li>
     <li><a href="#limit-download-speed">Download-Geschwindigkeit begrenzen</a></li>
     <li>Vorhandene Untertitel nutzen.</li>
-    <li>Nach dem Download transkribieren.</li>
+    <li>Herunterladen und transkribieren in einem Schritt.</li>
     <li><a href="#make-subtitled-video">Untertiteltes Video erstellen</a></li>
   </ul>
   <a class="watch upright" href="https://www.youtube.com/watch?v=1Jih3YbyWJQ" data-tour-load="1Jih3YbyWJQ">
@@ -438,7 +438,7 @@
     <li>Transkripte zusammenfassen und Aufgaben auflisten.</li>
     <li>Fragen zu einer Aufnahme stellen.</li>
     <li>Zweisprachige SRT-Untertitel erstellen.</li>
-    <li>Mit Zusatzsoftware lokal ausführen oder Text an Ihren Anbieter senden.</li>
+    <li>Die KI-Werkzeuge nach der Installation mit einem Klick auf Ihrem Computer ausführen oder den Text an Ihren Anbieter senden.</li>
   </ul>
 </section>
 <section class="ability" id="voice">
@@ -466,21 +466,61 @@
   <section class="section whatsnew" id="whats-new" aria-labelledby="growth">
     <div class="wrap">
       <h2 id="growth">Versionsgeschichte</h2>
-      <div data-release="2.6.0">
+      <div data-release="2.7.0">
+        <header class="section-head" id="v2-7">
+          <h2 id="new-title">Was ist neu in 2.7? <span class="h2-soft">Einfachere Reiter und mehr Hilfe für Ihre Sprache.</span></h2>
+        <time class="release-date" dir="ltr" translate="no" datetime="2026-12-24">2026-12-24</time>
+        </header>
+        <div class="new-grid">
+          <article class="new-card" data-release-feature="caption-window" id="live-captions-above-other-programs">
+            <h3>Live-Untertitel über anderen Programmen</h3>
+            <p>Klicken Sie unter <b>Live</b> auf <b>Untertitelfenster</b>, um die neuesten Zeilen in großer Schrift zu sehen, während Sie ein anderes Programm nutzen. Auch wenn Sie das Fenster schließen, hört die App weiter zu.</p>
+          </article>
+          <article class="new-card" data-release-feature="language-models" id="models-for-13-more-languages">
+            <h3>Modelle für 13 weitere Sprachen</h3>
+            <p>Wählen Sie Russisch, Hindi, Türkisch, Koreanisch oder eine der anderen Sprachen, und die App schlägt ein eigens dafür trainiertes Modell vor. Insgesamt gibt es jetzt für 20 Sprachen ein solches Modell. Die Angaben zur Genauigkeit stammen von den Herausgebern der Modelle oder aus einer öffentlichen Rangliste. <b>Zurück zu Whisper</b> macht die Auswahl mit einem Klick rückgängig.</p>
+          </article>
+          <article class="new-card" data-release-feature="reading-view" id="correct-while-you-read">
+            <h3>Beim Lesen korrigieren</h3>
+            <p>Ein Transkript öffnet sich als Fließtext. Doppelklicken Sie auf einen Satz, um ihn zu korrigieren. Setzen Sie unter <b>Suchen &amp; Ersetzen</b> ein Häkchen bei <b>Auch in neuen Transkripten korrigieren</b>, damit dieselbe Korrektur von da an immer gilt.</p>
+          </article>
+          <article class="new-card" id="record-both-sides-of-a-call">
+            <h3>Beide Seiten eines Gesprächs aufnehmen</h3>
+            <p>Wählen Sie unter Windows auf dem Reiter <b>Live</b> die Option <b>Mikrofon + Computerton</b>. Die App behält beide Aufnahmen und kennzeichnet jede Zeile mit „Ich“ oder „Computer“. Bitten Sie um Erlaubnis, bevor Sie aufnehmen.</p>
+          </article>
+          <article class="new-card" id="find-your-way-faster">
+            <h3>Schneller zurechtfinden</h3>
+            <p>„Herunterladen“, „Live“, „Stimme“ und „Telefonzugriff“ zeigen zuerst die wichtigsten Bedienelemente. Der Rest steht unter <b>Weitere Optionen</b>. Außerdem können Sie unter <b>Erweiterte Einstellungen</b> suchen.</p>
+          </article>
+          <article class="new-card" id="save-a-part-of-a-recording">
+            <h3>Einen Teil einer Aufnahme speichern</h3>
+            <p>Entfernen Sie das Häkchen bei <b>Leseansicht</b> und markieren Sie aufeinanderfolgende Zeilen. Klicken Sie mit der rechten Maustaste und wählen Sie <b>Als Clip speichern…</b>, um eine MP3-Datei zu erhalten, bei einem Video eine MP4-Datei. Mit der Taste <b>M</b> kennzeichnen Sie wichtige Zeilen.</p>
+          </article>
+          <article class="new-card" id="set-up-the-offline-ai-tools-with-one-button">
+            <h3>Offline-KI-Werkzeuge mit einem Klick einrichten</h3>
+            <p>Erhalten Sie eine Zusammenfassung, Aufgaben oder Antworten zu einer Aufnahme direkt auf Ihrem eigenen Computer. Dafür sind 6 GB Arbeitsspeicher und ein Download von etwa 1,3 GB nötig, auf einem Mac außerdem macOS 13.3 oder neuer. Die Werkzeuge funktionieren auf Englisch am besten, prüfen Sie die Antworten also.</p>
+          </article>
+          <article class="new-card" id="listen-in-persian-and-english">
+            <h3>Texte auf Persisch und Englisch vorlesen lassen</h3>
+            <p>Der optionale Reiter <b>Stimme</b> kann persische und englische Texte mit tiny-ava vorlesen. Unter Windows haken Sie ihn im Installationsprogramm an; in der Portable-Version ist er ausgeblendet. Nach einem Download von etwa 46 MB funktioniert das offline.</p>
+          </article>
+        </div>
+      </div>
+      <div class="release-gap">
         <header class="section-head" id="v2-6">
-          <h2 id="new-title">Was ist neu in 2.6? <span class="h2-soft">Von der Aufnahme bis zu den fertigen Untertiteln.</span></h2>
+          <h2 id="previous-release-title">Was ist neu in 2.6? <span class="h2-soft">Von der Aufnahme bis zu den fertigen Untertiteln.</span></h2>
         <time class="release-date" dir="ltr" translate="no" datetime="2026-12-16">2026-12-16</time>
         </header>
         <div class="new-grid">
-          <article class="new-card" data-release-feature="recording-recovery" id="interrupted-recordings">
+          <article class="new-card" id="interrupted-recordings">
             <h3>Unterbrochene Aufnahmen</h3>
             <p>Öffnen Sie nach einem Absturz <b>Live</b> und suchen Sie nach Datum und Aufnahmedauer. Öffnen Sie den Ordner mit dem gespeicherten Text oder speichern Sie eine Kopie der Audiodatei zum Transkribieren.</p>
           </article>
-          <article class="new-card" data-release-feature="storage-drive" id="choose-a-drive-for-models-and-temporary-files">
+          <article class="new-card" id="choose-a-drive-for-models-and-temporary-files">
             <h3>Wählen Sie ein Laufwerk für Modelle und temporäre Dateien.</h3>
             <p>Wählen Sie unter <b>Schnellstart</b> ein Laufwerk aus. Um vorhandene Dateien zu verschieben, wählen Sie <b>Erweiterte Einstellungen → Dateien verschieben…</b> und starten Sie die App neu, wenn Sie dazu aufgefordert werden.</p>
           </article>
-          <article class="new-card" data-release-feature="flagged-lines" id="see-why-a-line-is-flagged">
+          <article class="new-card" id="see-why-a-line-is-flagged">
             <h3>Sehen Sie, warum eine Zeile markiert ist.</h3>
             <p>Bewegen Sie den Mauszeiger über eine markierte Zeile oder wählen Sie sie mit der Tastatur aus. Mit F8 navigieren Sie durch die aktuellen Suchergebnisse.</p>
           </article>
@@ -490,7 +530,7 @@
           </article>
           <article class="new-card">
             <h3>Gesamtes Transkript kopieren</h3>
-            <p>Wählen Sie <b>Absätze exportieren → Gesamtes Transkript kopieren</b>. Die Kopie enthält die Namen der Sprecher, nicht gespeicherte Änderungen und durch die Suche ausgeblendete Zeilen.</p>
+            <p>Wählen Sie <b>Exportieren → Gesamtes Transkript kopieren</b>. Die Kopie enthält die Namen der Sprecher, nicht gespeicherte Änderungen und durch die Suche ausgeblendete Zeilen.</p>
           </article>
           <article class="new-card" id="adjust-subtitle-line-breaks">
             <h3>Zeilenumbrüche in Untertiteln anpassen</h3>
@@ -508,7 +548,7 @@
       </div>
       <div class="release-gap">
         <header class="section-head" id="v2-5">
-          <h2 id="previous-release-title">Was ist neu in 2.5? <span class="h2-soft">Mehr Möglichkeiten, mit Ihrem Transkript zu arbeiten.</span></h2>
+          <h2>Was ist neu in 2.5? <span class="h2-soft">Mehr Möglichkeiten, mit Ihrem Transkript zu arbeiten.</span></h2>
         <time class="release-date" dir="ltr" translate="no" datetime="2026-11-26">2026-11-26</time>
           <p class="section-lede">Wählen Sie eine Audiospur aus, retten Sie Ton aus einer beschädigten Aufnahme und bearbeiten oder vergleichen Sie Ihre Transkripte. Mit dieser Version kommen außerdem der lokale Zugriff für KI-Assistenten und eine GPU-Temperaturgrenze hinzu. Mehr als 60 Fehler wurden behoben.</p>
         </header>
@@ -602,7 +642,7 @@
         </article>
         <article class="new-card sr">
           <h3>Groq mit einem Klick</h3>
-          <p>Klicken Sie unter <em>Erweiterte Einstellungen → AI</em> auf <em>Groq verwenden</em> und geben Sie Ihren kostenlosen Groq-Schlüssel ein. Damit erhalten Sie Zusammenfassungen und Übersetzungen von einem schnellen Online-Modell. Die persische Einstellung <em>Beste Qualität</em> verwendet jetzt ein speziell für Persisch trainiertes Modell.</p>
+          <p>Klicken Sie unter <em>Erweiterte Einstellungen → KI-Werkzeuge</em> auf <em>Groq verwenden</em> und geben Sie Ihren kostenlosen Groq-Schlüssel ein. Damit erhalten Sie Zusammenfassungen und Übersetzungen von einem schnellen Online-Modell. Für Persisch verwendet <em>Beste</em> jetzt ein speziell für Persisch trainiertes Modell.</p>
         </article>
       </div>
       <header class="section-head sr release-gap" id="v2-2">
@@ -620,7 +660,7 @@
         </article>
         <article class="new-card sr">
           <h3>Per Handy nutzen</h3>
-          <p>Schalten Sie auf dem Reiter „Web-/LAN-Zugriff“ <em>Im lokalen Netzwerk teilen</em> ein, scannen Sie den QR-Code und senden Sie eine Aufnahme von einem Handy im selben WLAN. Die Seite hat daumengroße Schaltflächen, und der PC übernimmt das Transkribieren.</p>
+          <p>Schalten Sie auf dem Reiter „Telefonzugriff“ <em>Im lokalen Netzwerk freigeben</em> ein, scannen Sie den QR-Code und senden Sie eine Aufnahme von einem Handy im selben WLAN. Die Seite hat daumengroße Schaltflächen, und der PC übernimmt das Transkribieren.</p>
         </article>
         <article class="new-card sr">
           <h3>Fenster von rechts nach links</h3>
@@ -672,13 +712,13 @@
       <div class="new-grid">
         <article class="new-card sr">
           <h3>Geschwindigkeit und Restzeit</h3>
-          <p>Der Reiter „Transkriptions-Warteschlange“ zeigt an, wie schnell jede Transkription läuft und ungefähr wie viel Zeit verbleibt, zum Beispiel <em>etwa 4,8x, 6 Min. verbleibend</em>. Die Ergebnis-Karte meldet Geschwindigkeit, Modell und Gerät, wenn der Auftrag abgeschlossen ist.</p>
-          <figure class="new-shot"><img src="/assets/shots/queue-640.webp" alt="Reiter „Transkriptions-Warteschlange“ mit einer Spalte für Geschwindigkeit und Restzeit, die etwa 6,8x, 2 Min. verbleibend für den laufenden Auftrag anzeigt" width="640" height="362" loading="lazy" decoding="async"></figure>
+          <p>Der Reiter „Warteschlange“ zeigt an, wie schnell jede Transkription läuft und ungefähr wie viel Zeit verbleibt, zum Beispiel <em>etwa 4,8x, 6 Min. verbleibend</em>. <em>Details anzeigen</em> nennt Geschwindigkeit, Modell und Gerät, wenn der Auftrag abgeschlossen ist.</p>
+          <figure class="new-shot"><img src="/assets/shots/queue-640.webp" alt="Reiter „Warteschlange“ mit einer Spalte für Geschwindigkeit und Restzeit, die etwa 6,8x, 2 Min. verbleibend für den laufenden Auftrag anzeigt" width="640" height="362" loading="lazy" decoding="async"></figure>
         </article>
         <article class="new-card sr" id="make-subtitled-video">
           <h3>Untertiteltes Video erstellen</h3>
-          <p>Aktivieren Sie die Option auf dem Reiter „Videos herunterladen“, und aus einem Link wird <code>&lt;title&gt;-subbed.mp4</code> mit eingebrannten Untertiteln: Herunterladen, Transkribieren und Einbrennen als ein einziger Auftrag in der Warteschlange mit Fortschrittsanzeige und funktionierendem Abbrechen. Der Download und das Transkript bleiben erhalten.</p>
-          <figure class="new-shot"><img src="/assets/shots/download-640.webp" alt="Registerkarte „Videos herunterladen“: Videolink, Ordner, Qualitätsauswahl, „Nach dem Download transkribieren“, „Untertiteltes Video erstellen“ und „Weitere Optionen“" width="640" height="362" loading="lazy" decoding="async"></figure>
+          <p>Aktivieren Sie die Option auf dem Reiter „Herunterladen“ unter <em>Weitere Optionen</em>, und aus einem Link wird <code>&lt;title&gt;-subbed.mp4</code> mit eingebrannten Untertiteln: Herunterladen, Transkribieren und Einbrennen als ein einziger Auftrag in der Warteschlange mit Fortschrittsanzeige und funktionierendem Abbrechen. Der Download und das Transkript bleiben erhalten.</p>
+          <figure class="new-shot"><img src="/assets/shots/download-640.webp" alt="Reiter „Herunterladen“: Videolink, Ordner, Qualitätsauswahl, „Nach dem Download transkribieren“, „Untertiteltes Video erstellen“ und „Weitere Optionen“" width="640" height="362" loading="lazy" decoding="async"></figure>
         </article>
         <article class="new-card sr" id="share-a-transcript-as-one-web-page">
           <h3>Transkript als einzelne Webseite teilen</h3>
@@ -702,7 +742,7 @@
         </article>
         <article class="new-card sr">
           <h3>Ein Schnellstart und ein Beispiel-Clip</h3>
-          <p>Eine Neuinstallation fragt nach Ihrer Sprache, Schnell oder Beste Qualität und einem Ordner, und zeigt die Modellgröße an, bevor etwas heruntergeladen wird. Ein 18-sekündiger gemeinfreier Clip zeigt Ihnen ein echtes Transkript, bevor Sie eine eigene Datei auswählen.</p>
+          <p>Eine Neuinstallation fragt nach Ihrer Sprache, nach „Schnell“ oder „Beste“ und nach einem Ordner und zeigt die Modellgröße an, bevor etwas heruntergeladen wird. Ein 18-sekündiger gemeinfreier Clip zeigt Ihnen ein echtes Transkript, bevor Sie eine eigene Datei auswählen.</p>
         </article>
       </div>
       <p class="feature-more sr">Ebenfalls neu in 2.0: Text to Voice liest Texte mit bis zu 100.000 Zeichen stückweise vor, eine Schaltfläche <em>Aktualisieren</em> aktualisiert den Video-Downloader ohne Administratorrechte, und eine dezente Update-Leiste ersetzt den Update-Dialog. Der Reiter „Video Tiling“ wurde entfernt. Alles Weitere steht im <a href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/CHANGELOG.md" rel="noopener">Changelog</a>.</p>

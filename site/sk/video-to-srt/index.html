@@ -138,7 +138,7 @@
       "inLanguage": "sk",
       "image": "https://whisper-transcriber-suite.com/assets/social-card-2026-09b.png",
       "datePublished": "2026-10-19",
-      "dateModified": "2026-12-19",
+      "dateModified": "2026-12-24",
       "about": {
         "@id": "https://whisper-transcriber-suite.com/#app"
       },
@@ -273,7 +273,7 @@
         <li><b>Voliteľné:</b> otvorte <b>Ďalšie možnosti</b> a vyplňte <b>Časový rozsah</b> (H:MM:SS), ak chcete prepísať len časť súboru.</li>
         <li>V časti <b>Rozšírené nastavenia…</b> <b>skontrolujte položku Výstupné formáty</b>. Po novej inštalácii aplikácia ukladá súbory <b>SRT</b>, JSON a TXT. Po aktualizácii skontrolujte, či je TXT začiarknutý. Pre webové videá pridajte <b>VTT</b>, pre karaoke <b>ASS</b>. Pre zobrazovač prepisov nechajte začiarknutý JSON.</li>
         <li><b>Voliteľné:</b> v časti <b>Ďalšie možnosti</b> začiarknite <b>Časové značky jednotlivých slov</b>, aby sa uložil začiatok a koniec každého slova; súbory budú väčšie. Titulky SRT sa stále delia podľa celých úsekov reči, jeden titulok na jeden úsek. Časy slov využívajú VTT a ASS na zvýrazňovanie v štýle karaoke.</li>
-        <li><b>Pri jednom súbore kliknite na Prepísať.</b> Viacero súborov presuňte sem alebo ich vyberte a výber potvrďte. Automaticky sa zaradia do frontu. Priebeh sledujte na karte <b>Front prepisov</b>. Súbor SRT otvoríte kliknutím na <b>Otvoriť</b> v časti <b>Posledný výsledok</b>.</li>
+        <li><b>Pri jednom súbore kliknite na Prepísať.</b> Viacero súborov presuňte do okna alebo ich vyberte a výber potvrďte. Automaticky sa zaradia do radu. Priebeh sledujte na karte <b>Rad úloh</b>. Súbor SRT otvoríte tak, že v časti <b>Posledný výsledok</b> kliknete na riadok s uloženými súbormi a použijete <b>Otvoriť</b>.</li>
       </ol>
       <figure class="guide-fig">
         <img src="/assets/shots/transcribe.webp" alt="Karta „Prepis“: miesto na pustenie, výber „Jazyk“ a „Presnosť“, „Ďalšie možnosti“" width="1180" height="668" loading="lazy" decoding="async">
@@ -282,24 +282,24 @@
 
       <h2>Titulky v inom jazyku</h2>
       <div class="guide-body">
-        <p>Pre ručný prepis vypnite možnosti „Po stiahnutí prepísať“ a „Vytvoriť video s titulkami“. Ak chcete preložiť obsah odkazu, najprv si ho stiahnite a potom prepíšte uložený súbor. Ak chcete získať anglické titulky k reči v inom jazyku, otvorte <b>Ďalšie možnosti</b> a začiarknite <b>Výstup: anglický preklad</b>; súbory dostanú v názve .en-translated. V predvolenom stave je to vypnuté a nefunguje to s každým enginom alebo modelom. Pre iné jazyky vie voliteľná karta Nástroje AI v prehliadači prepisu vytvoriť dvojjazyčné SRT, keď nastavíte jej vrstvu AI (lokálny model, ktorý si nainštalujete, alebo online služba podľa vášho výberu); v predvolenom stave je vypnutá.</p>
+        <p>Pri odkazoch vypnite možnosť „Vytvoriť video s titulkami“, kliknite na „Stiahnuť“ a potom prepíšte uložený súbor. Ak chcete získať anglické titulky k reči v inom jazyku, otvorte <b>Ďalšie možnosti</b> a začiarknite <b>Výstup: anglický preklad</b>; súbory dostanú v názve .en-translated. V predvolenom stave je to vypnuté a nefunguje to s každým enginom alebo modelom. Pre iné jazyky vie voliteľná karta Nástroje AI v prehliadači prepisu vytvoriť dvojjazyčné SRT, keď ju zapnete, a to s lokálnym modelom, ktorý nainštalujete jedným tlačidlom, alebo s online službou podľa vášho výberu; v predvolenom stave je vypnutá.</p>
       </div>
       <h2>2. Upravte titulky (voliteľné)</h2>
       <div class="guide-body">
-        <p>Otvorte položku <b>Zobraziť prepis</b> z karty <b>Posledný výsledok</b> (vyžaduje výstup JSON, predvolene začiarknutý). Funkcie <b>Nájsť a nahradiť</b> a <b>Odstrániť výplňové slová</b> upravujú text; na úpravy po jednotlivých riadkoch použite ľubovoľný editor titulkov. Kliknutím pravým tlačidlom myši na segment a výberom možnosti <b>Upraviť časovú značku...</b> zmeníte začiatok a koniec daného segmentu; ostatné segmenty sa neposunú.</p>
+        <p>Na karte <b>Posledný výsledok</b> kliknite na <b>Otvoriť prepis</b> (vyžaduje výstup JSON, predvolene začiarknutý). Funkcie <b>Nájsť a nahradiť</b> a <b>Odstrániť výplňové slová</b> upravujú text; na úpravy po jednotlivých riadkoch použite ľubovoľný editor titulkov. Zrušte začiarknutie políčka <b>Zobrazenie na čítanie</b>, kliknite pravým tlačidlom myši na segment a zvoľte <b>Upraviť časovú značku...</b>. Tak zmeníte začiatok a koniec iba tohto segmentu; ostatné segmenty sa neposunú.</p>
         <p>Stlačením F8 prejdete na ďalší označený riadok a zistíte, prečo ho treba skontrolovať.</p>
         <p>Pozrite si ukážku zalomenia riadkov v titulkoch SRT, WebVTT a ASS a použite ho bez zmeny časovania.</p>
-        <p>Kliknite na <b>Uložiť zmeny (Ctrl+S)</b>: aplikácia prepis uloží a následne z upraveného prepisu znova vygeneruje súbor .srt aj ďalšie textové súbory vedľa neho a nahradí ich. Súbor, ktorý ste upravili inde, zostane nedotknutý a aplikácia vás upozorní, že stále obsahuje pôvodný text. Súbor PDF sa nikdy automaticky nepregenerováva. V systéme Windows možnosť <b>Otvoriť v Subtitle Edit</b> otvorí súbor s titulkami v tomto bezplatnom editore, ktorý ponúka zobrazenie zvukovej vlny na presné doladenie časovania.</p>
+        <p>Kliknite na <b>Uložiť zmeny (Ctrl+S)</b>: aplikácia prepis uloží a následne z upraveného prepisu znova vygeneruje súbor .srt aj ďalšie textové súbory vedľa neho a nahradí ich. Súbor, ktorý ste upravili inde, zostane nedotknutý a aplikácia vás upozorní, že stále obsahuje pôvodný text. Znova sa vytvorí aj súbor PDF. V systéme Windows možnosť <b>Otvoriť v Subtitle Edit</b> otvorí súbor s titulkami v tomto bezplatnom editore, ktorý ponúka zobrazenie zvukovej vlny na presné doladenie časovania.</p>
       </div>
       <h2>3. Vypáľte ich do videa (voliteľné)</h2>
       <div class="guide-body">
-        <p><b>Z odkazu:</b> ponechajte režim <b>Zvuk a video</b>, začiarknite možnosť <b>Vytvoriť video s titulkami</b> a kliknite na <b>Stiahnuť</b>. Aplikácia video stiahne, prepíše a vykreslí titulky do nového súboru pomenovaného podľa videa s príponou -subbed.mp4 na konci. Stiahnuté video aj prepis sa zachovajú a existujúci súbor -subbed.mp4 sa nikdy neprepíše.</p>
-        <p><b>Zo súboru, ktorý ste už prepísali:</b> otvorte kartu <b>Front prepisov</b>, kliknite pravým tlačidlom myši na dokončený riadok a zvoľte <b>Vypáliť titulky do videa...</b>. Táto funkcia vyžaduje SRT, preto nechajte formát SRT v sekcii Výstupné formáty začiarknutý. Výsledkom je súbor MP4, ktorý prehrajú telefóny, televízory aj webové prehliadače. Prekódovanie chvíľu trvá; dĺžka závisí od výkonu vášho počítača.</p>
+        <p><b>Z odkazu:</b> ponechajte režim <b>Zvuk a video</b>, otvorte <b>Ďalšie možnosti</b>, začiarknite možnosť <b>Vytvoriť video s titulkami</b> a kliknite na <b>Stiahnuť</b>. Aplikácia video stiahne, prepíše a vykreslí titulky do nového súboru pomenovaného podľa videa s príponou -subbed.mp4 na konci. Stiahnuté video aj prepis sa zachovajú a existujúci súbor -subbed.mp4 sa nikdy neprepíše.</p>
+        <p><b>Zo súboru, ktorý ste už prepísali:</b> otvorte kartu <b>Rad úloh</b>, kliknite pravým tlačidlom myši na dokončený riadok a zvoľte <b>Vypáliť titulky do videa...</b>. Táto funkcia vyžaduje SRT, preto nechajte formát SRT v sekcii Výstupné formáty začiarknutý. Výsledkom je súbor MP4, ktorý prehrajú telefóny, televízory aj webové prehliadače. Prekódovanie chvíľu trvá; dĺžka závisí od výkonu vášho počítača.</p>
       </div>
 
       <h2>Dobré vedieť</h2>
       <ul class="know">
-        <li><b>Časovanie.</b> Časy v SRT sa riadia segmentmi modelu Whisper. Možnosť <b>Spresniť časovanie slov pomocou stable-ts (pomalšie)</b> v Rozšírených nastaveniach je voliteľný krok navyše, ktorý spresňuje časovanie slov; pri prvom použití stiahne potrebnú súčasť.</li>
+        <li><b>Časovanie.</b> Časy v SRT sa riadia segmentmi modelu Whisper. Možnosť <b>Presnejšie časy slov (pomalšie)</b> v časti Rozšírené nastavenia je voliteľný krok navyše, ktorý spresňuje časovanie slov; pri prvom použití stiahne potrebnú súčasť.</li>
         <li><b>Pred zverejnením skontrolujte.</b> Aplikácia síce označí opakované alebo vymyslené riadky, no mená a čísla sa predsa len oplatí skontrolovať prečítaním.</li>
       </ul>
 

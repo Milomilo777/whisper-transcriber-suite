@@ -138,7 +138,7 @@
       "inLanguage": "nl",
       "image": "https://whisper-transcriber-suite.com/assets/social-card-2026-09b.png",
       "datePublished": "2026-10-19",
-      "dateModified": "2026-12-19",
+      "dateModified": "2026-12-24",
       "about": {
         "@id": "https://whisper-transcriber-suite.com/#app"
       },
@@ -273,7 +273,7 @@
         <li><b>Optioneel:</b> open <b>Meer opties</b> en vul <b>Tijdsbereik</b> (H:MM:SS) in om maar een deel van het bestand te transcriberen.</li>
         <li><b>Controleer de Uitvoerformaten</b> onder <b>Geavanceerde instellingen…</b>. Na een nieuwe installatie slaat de app <b>SRT</b>-, JSON- en TXT-bestanden op. Controleer na een upgrade of TXT is aangevinkt. Voeg <b>VTT</b> toe voor webvideo’s of <b>ASS</b> voor karaoke. Laat JSON aangevinkt voor de viewer.</li>
         <li><b>Optioneel:</b> vink onder <b>Meer opties</b> <b>Tijdstempels per woord</b> aan om voor elk woord een begin- en eindtijd op te slaan; de bestanden worden groter. Je SRT-ondertitels volgen nog steeds hele segmenten, één ondertitel per stuk spraak. VTT en ASS gebruiken de woordtijden voor markering in karaokestijl.</li>
-        <li><b>Klik voor één bestand op Transcriberen.</b> Sleep meerdere bestanden hierheen of selecteer ze en bevestig je keuze. Ze komen automatisch in de wachtrij. Volg de voortgang onder <b>Transcriptiewachtrij</b>. Klik bij <b>Laatste resultaat</b> op <b>Openen</b> om het SRT-bestand te openen.</li>
+        <li><b>Klik voor één bestand op ‘Transcriberen’.</b> Sleep meerdere bestanden naar het venster of selecteer ze en bevestig je keuze. Ze komen automatisch in de wachtrij. Volg de voortgang onder <b>Wachtrij</b>. Klik bij <b>Laatste resultaat</b> op de regel met de opgeslagen bestanden en kies <b>Openen</b> om het SRT-bestand te openen.</li>
       </ol>
       <figure class="guide-fig">
         <img src="/assets/shots/transcribe.webp" alt="Tabblad “Transcriberen”: neerzetgebied, keuzes voor “Taal” en “Nauwkeurigheid”, “Meer opties”" width="1180" height="668" loading="lazy" decoding="async">
@@ -282,24 +282,24 @@
 
       <h2>Ondertitels in een andere taal</h2>
       <div class="guide-body">
-        <p>Schakel voor handmatige transcriptie ‘Transcriberen na download’ en ‘Ondertitelde video maken’ uit. Wil je de inhoud van een link vertalen, download die dan eerst en transcribeer vervolgens het opgeslagen bestand. Voor Engelse ondertitels bij niet-Engelse spraak open je <b>Meer opties</b> en vink je <b>Uitvoer: Engelse vertaling</b> aan; de bestanden krijgen een naam met .en-translated. Dit staat standaard uit en werkt niet met elke engine of elk model. Voor andere talen kan een optioneel tabblad AI-hulpmiddelen in de transcriptviewer een tweetalige SRT schrijven zodra je de AI-laag hebt ingesteld (een lokaal model dat je installeert, of een online aanbieder naar keuze); het staat standaard uit.</p>
+        <p>Schakel voor links ‘Ondertitelde video maken’ uit, klik op ‘Downloaden’ en transcribeer daarna het opgeslagen bestand. Voor Engelse ondertitels bij niet-Engelse spraak open je <b>Meer opties</b> en vink je <b>Uitvoer: Engelse vertaling</b> aan; de bestanden krijgen een naam met .en-translated. Dit staat standaard uit en werkt niet met elke engine of elk model. Voor andere talen kan een optioneel tabblad ‘AI-hulpmiddelen’ in de transcriptviewer een tweetalige SRT schrijven zodra je het hebt ingeschakeld, met een lokaal model dat je met één knop installeert of een online aanbieder naar keuze; het staat standaard uit.</p>
       </div>
       <h2>2. Corrigeren (optioneel)</h2>
       <div class="guide-body">
-        <p>Open <b>Transcript bekijken</b> via de kaart <b>Laatste resultaat</b> (hiervoor is de JSON-uitvoer nodig, standaard aangevinkt). Met <b>Zoeken &amp; vervangen</b> en <b>Stopwoorden verwijderen</b> pas je de tekst aan; gebruik voor bewerkingen per regel een willekeurige ondertiteleditor. Klik met de rechtermuisknop op een segment en kies <b>Tijdstempel bewerken...</b> om het begin en einde van dat ene segment te wijzigen; de andere segmenten verschuiven niet.</p>
+        <p>Klik op <b>Transcript openen</b> op de kaart <b>Laatste resultaat</b> (hiervoor is de JSON-uitvoer nodig, standaard aangevinkt). Met <b>Zoeken en vervangen</b> en <b>Stopwoorden verwijderen</b> pas je de tekst aan; gebruik voor bewerkingen per regel een willekeurige ondertiteleditor. Vink <b>Leesweergave</b> uit, klik met de rechtermuisknop op een segment en kies <b>Tijdstempel bewerken...</b> om het begin en einde van dat ene segment te wijzigen; de andere segmenten verschuiven niet.</p>
         <p>Druk op F8 om naar de volgende gemarkeerde regel te gaan en te zien waarom je die moet nakijken.</p>
         <p>Bekijk een voorbeeld van de regeleinden in SRT, WebVTT en ASS en pas ze toe zonder de timing te wijzigen.</p>
-        <p>Klik op <b>Wijzigingen opslaan (Ctrl+S)</b>: de app slaat het transcript op en bouwt vervolgens het .srt-bestand en de andere tekstbestanden ernaast opnieuw op vanuit het bewerkte transcript, waarbij ze worden vervangen. Een bestand dat je elders hebt gewijzigd, wordt met rust gelaten en de app geeft aan dat het nog de oude tekst bevat. Een PDF wordt nooit opnieuw opgebouwd. Op Windows opent <b>Openen in Subtitle Edit</b> het ondertitelbestand in die gratis editor, die over een golfvormweergave beschikt om de timing nauwkeurig af te stemmen.</p>
+        <p>Klik op <b>Wijzigingen opslaan (Ctrl+S)</b>: de app slaat het transcript op en bouwt vervolgens het .srt-bestand en de andere tekstbestanden ernaast opnieuw op vanuit het bewerkte transcript, waarbij ze worden vervangen. Een bestand dat je elders hebt gewijzigd, wordt met rust gelaten en de app geeft aan dat het nog de oude tekst bevat. Ook de PDF wordt opnieuw opgebouwd. Op Windows opent <b>Openen in Subtitle Edit</b> het ondertitelbestand in die gratis editor, die over een golfvormweergave beschikt om de timing nauwkeurig af te stemmen.</p>
       </div>
       <h2>3. Inbranden (optioneel)</h2>
       <div class="guide-body">
-        <p><b>Vanaf een link:</b> laat de modus op <b>Audio en video</b> staan, vink <b>Ondertitelde video maken</b> aan en klik op <b>Downloaden</b>. De app downloadt, transcribeert en brandt de ondertitels in een nieuw bestand dat is vernoemd naar de video met -subbed.mp4 aan het einde. De download en het transcript blijven bewaard, en een bestaand -subbed.mp4-bestand wordt nooit vervangen.</p>
-        <p><b>Vanaf een bestand dat je al hebt getranscribeerd:</b> open het tabblad <b>Transcriptiewachtrij</b>, klik met de rechtermuisknop op de voltooide rij en kies <b>Ondertitels in video inbranden...</b>. Dit vereist een SRT, dus houd SRT aangevinkt onder Uitvoerformaten. Het resultaat is een MP4 die telefoons, tv's en browsers kunnen afspelen. Het opnieuw coderen duurt even; hoelang hangt af van je computer.</p>
+        <p><b>Vanaf een link:</b> laat de modus op <b>Audio en video</b> staan, open <b>Meer opties</b>, vink <b>Ondertitelde video maken</b> aan en klik op <b>Downloaden</b>. De app downloadt, transcribeert en brandt de ondertitels in een nieuw bestand dat is vernoemd naar de video met -subbed.mp4 aan het einde. De download en het transcript blijven bewaard, en een bestaand -subbed.mp4-bestand wordt nooit vervangen.</p>
+        <p><b>Vanaf een bestand dat je al hebt getranscribeerd:</b> open het tabblad <b>Wachtrij</b>, klik met de rechtermuisknop op de voltooide rij en kies <b>Ondertitels in video inbranden...</b>. Dit vereist een SRT, dus houd SRT aangevinkt onder ‘Uitvoerformaten’. Het resultaat is een MP4 die telefoons, tv's en browsers kunnen afspelen. Het opnieuw coderen duurt even; hoelang hangt af van je computer.</p>
       </div>
 
       <h2>Goed om te weten</h2>
       <ul class="know">
-        <li><b>Timing.</b> SRT-tijden volgen de segmenten van Whisper. <b>Woordtimings verfijnen met stable-ts (langzamer)</b> in Geavanceerde instellingen is een optionele extra stap die de woordtiming nauwkeuriger maakt; de eerste keer wordt hiervoor een onderdeel gedownload.</li>
+        <li><b>Timing.</b> SRT-tijden volgen de segmenten van Whisper. <b>Nauwkeurigere woordtijden (langzamer)</b> in ‘Geavanceerde instellingen’ is een optionele extra stap die de woordtiming nauwkeuriger maakt; de eerste keer wordt hiervoor een onderdeel gedownload.</li>
         <li><b>Controleer voordat je publiceert.</b> De app markeert herhaalde of verzonnen regels, maar het blijft verstandig om namen en getallen nog even na te lezen.</li>
       </ul>
 

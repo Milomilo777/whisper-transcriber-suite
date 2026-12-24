@@ -36,7 +36,7 @@
     {
       "@type": "WebPage",
       "datePublished": "2026-12-12",
-      "dateModified": "2026-12-19",
+      "dateModified": "2026-12-24",
       "name": "Privacy: what stays on your computer",
       "url": "https://whisper-transcriber-suite.com/privacy/",
       "inLanguage": "en"
@@ -78,12 +78,12 @@
     <p>Untick <strong>Help → Usage statistics</strong> or the same checkbox under <strong>Advanced → App behaviour</strong>. The choice survives restarts. The app discards pending automatic records and clears the locally stored install ID. A request already being sent may finish. Re-enabling statistics creates a new random ID. Turning statistics off also stops local diagnostic collection and schedules cleanup of the local diagnostic and error-rate files.</p>
 
     <h2>When the app connects</h2>
-    <p>Choose <strong>Help → Check privacy…</strong> to open the Network log and see which settings may use the network. You can also open it from Quick start.</p>
+    <p>Choose <strong>Help → Check privacy…</strong> to see whether your recordings leave your computer and which settings may use the network. <strong>Show details</strong> opens the Network log.</p>
     <ul>
       <li><strong>Models and components.</strong> The first use of a missing model or optional component may download it. Later runs can use the files already on your computer.</li>
       <li><strong>Online settings and updates.</strong> The full app checks for app-level settings at startup and checks GitHub for a newer release. Online settings cannot change your privacy choices. The release check only notifies you. Turn off automatic update checks under <strong>Advanced → App behaviour → Don't check for updates</strong>.</li>
-      <li><strong>Video and caption links.</strong> Opening a supported link in <strong>Download Videos</strong> can look up its title and formats. Downloads connect to the source and its media servers.</li>
-      <li><strong>Optional cloud features.</strong> Choosing Gemini API or Google Cloud Speech-to-Text under <strong>Advanced → Backend</strong> sends audio to Google using credentials you provide. The AI Layer is off by default. If you enable it and configure a remote provider, the AI tools send the text they need to that provider.</li>
+      <li><strong>Video and caption links.</strong> Opening a supported link in <strong>Download</strong> can look up its title and formats. Downloads connect to the source and its media servers.</li>
+      <li><strong>Optional cloud features.</strong> Choosing Gemini API or Google Cloud Speech-to-Text under <strong>Advanced → Model &amp; engine</strong> sends audio to Google using credentials you provide. The AI tools are off by default. If you enable them and configure a remote provider, the AI tools send the text they need to that provider.</li>
       <li><strong>Optional sharing.</strong> A phone upload sends the recording to the computer running the app. A desktop completion webhook, if configured, sends a job summary and can include transcript text if you enable that option.</li>
     </ul>
 

@@ -138,7 +138,7 @@
       "inLanguage": "fr",
       "image": "https://whisper-transcriber-suite.com/assets/social-card-2026-09b.png",
       "datePublished": "2026-10-19",
-      "dateModified": "2026-12-19",
+      "dateModified": "2026-12-24",
       "about": {
         "@id": "https://whisper-transcriber-suite.com/#app"
       },
@@ -273,7 +273,7 @@
         <li><b>Facultatif :</b> ouvrez <b>Plus d'options</b> et renseignez <b>Plage horaire</b> (H:MM:SS) pour ne transcrire qu'une partie du fichier.</li>
         <li><b>Vérifiez les Formats de sortie</b> dans <b>Paramètres avancés…</b>. Après une nouvelle installation, l’application enregistre les fichiers <b>SRT</b>, JSON et TXT. Après une mise à niveau, vérifiez que TXT est coché. Ajoutez <b>VTT</b> pour les vidéos en ligne ou <b>ASS</b> pour le karaoké. Laissez JSON coché pour la visionneuse.</li>
         <li><b>Facultatif :</b> sous <b>Plus d'options</b>, cochez <b>Horodatage par mot</b> pour enregistrer un début et une fin pour chaque mot ; les fichiers sont plus volumineux. Vos sous-titres SRT suivent toujours des segments entiers, un sous-titre par segment de parole. L'horodatage des mots sert à VTT et ASS pour la mise en évidence façon karaoké.</li>
-        <li><b>Pour un seul fichier, cliquez sur Transcrire.</b> Pour un lot, déposez les fichiers ou sélectionnez-les et confirmez. Ils sont automatiquement mis en file d’attente. Suivez la progression dans <b>File d'attente de transcription</b>. Dans <b>Dernier résultat</b>, cliquez sur <b>Ouvrir</b> pour ouvrir le fichier SRT.</li>
+        <li><b>Pour un seul fichier, cliquez sur Transcrire.</b> Pour un lot, déposez les fichiers ou sélectionnez-les et confirmez. Ils sont automatiquement mis en file d'attente. Suivez la progression dans <b>File d'attente</b>. Dans <b>Dernier résultat</b>, cliquez sur la ligne qui indique les fichiers enregistrés, puis sur <b>Ouvrir</b> pour ouvrir le fichier SRT.</li>
       </ol>
       <figure class="guide-fig">
         <img src="/assets/shots/transcribe.webp" alt="Onglet « Transcrire » : zone de dépôt, sélecteurs « Langue » et « Précision », « Plus d&#39;options »" width="1180" height="668" loading="lazy" decoding="async">
@@ -282,24 +282,24 @@
 
       <h2>Sous-titres dans une autre langue</h2>
       <div class="guide-body">
-        <p>Pour une transcription manuelle, décochez « Transcrire après le téléchargement » et « Créer une vidéo sous-titrée ». Pour traduire le contenu d’un lien, téléchargez-le d’abord, puis transcrivez le fichier enregistré. Pour obtenir des sous-titres anglais à partir d'une parole non anglaise, ouvrez <b>Plus d'options</b> et cochez <b>Sortie : traduction anglaise</b> ; les fichiers reçoivent un nom en .en-translated. Cette option est désactivée par défaut et ne fonctionne pas avec tous les moteurs ou modèles. Pour d'autres langues, un onglet facultatif Outils IA du lecteur de transcription peut écrire un SRT bilingue une fois sa couche IA configurée (un modèle local que vous installez, ou un service en ligne de votre choix) ; il est désactivé par défaut.</p>
+        <p>Pour les liens, décochez « Créer une vidéo sous-titrée », cliquez sur « Télécharger », puis transcrivez le fichier enregistré. Pour obtenir des sous-titres anglais à partir d'une parole non anglaise, ouvrez <b>Plus d'options</b> et cochez <b>Sortie : traduction anglaise</b> ; les fichiers reçoivent un nom en .en-translated. Cette option est désactivée par défaut et ne fonctionne pas avec tous les moteurs ou modèles. Pour d'autres langues, un onglet facultatif Outils IA du lecteur de transcription peut écrire un SRT bilingue une fois que vous l'avez activé, avec un modèle local que vous installez d'un seul bouton ou un service en ligne de votre choix ; il est désactivé par défaut.</p>
       </div>
       <h2>2. Corriger (facultatif)</h2>
       <div class="guide-body">
-        <p>Ouvrez <b>Voir la transcription</b> depuis la carte <b>Dernier résultat</b> (nécessite la sortie JSON, cochée par défaut). <b>Rechercher et remplacer</b> et <b>Supprimer les mots de remplissage</b> permettent de modifier le texte ; pour des modifications ligne par ligne, utilisez n'importe quel éditeur de sous-titres. Faites un clic droit sur un segment et choisissez <b>Modifier l'horodatage...</b> pour ajuster le début et la fin de ce seul segment ; les autres segments ne sont pas modifiés.</p>
+        <p>Cliquez sur <b>Ouvrir la transcription</b> dans la carte <b>Dernier résultat</b> (nécessite la sortie JSON, cochée par défaut). <b>Rechercher et remplacer</b> et <b>Supprimer les mots de remplissage</b> permettent de modifier le texte ; pour des modifications ligne par ligne, utilisez n'importe quel éditeur de sous-titres. Décochez <b>Mode lecture</b>, faites un clic droit sur un segment et choisissez <b>Modifier l'horodatage...</b> pour ajuster le début et la fin de ce seul segment ; les autres segments ne bougent pas.</p>
         <p>Appuyez sur F8 pour passer à la ligne signalée suivante et voir pourquoi elle mérite une vérification.</p>
         <p>Prévisualisez et appliquez les sauts de ligne dans les sous-titres SRT, WebVTT et ASS sans modifier le minutage.</p>
-        <p>Cliquez sur <b>Enregistrer les modifications (Ctrl+S)</b> : l'application enregistre la transcription, puis recrée et remplace le fichier .srt ainsi que les autres fichiers texte voisins à partir de la transcription modifiée. Tout fichier modifié par ailleurs reste inchangé, et l'application indique qu'il contient toujours l'ancien texte. Un PDF n'est jamais recréé. Sous Windows, <b>Ouvrir dans Subtitle Edit</b> ouvre le fichier de sous-titres dans cet éditeur gratuit, qui dispose d'une vue en forme d'onde pour affiner le minutage.</p>
+        <p>Cliquez sur <b>Enregistrer les modifications (Ctrl+S)</b> : l'application enregistre la transcription, puis recrée et remplace le fichier .srt ainsi que les autres fichiers texte voisins à partir de la transcription modifiée. Tout fichier modifié par ailleurs reste inchangé, et l'application indique qu'il contient toujours l'ancien texte. Le PDF est recréé lui aussi. Sous Windows, <b>Ouvrir dans Subtitle Edit</b> ouvre le fichier de sous-titres dans cet éditeur gratuit, qui dispose d'une vue en forme d'onde pour affiner le minutage.</p>
       </div>
       <h2>3. Incruster les sous-titres (facultatif)</h2>
       <div class="guide-body">
-        <p><b>À partir d'un lien :</b> laissez le mode sur <b>Audio et vidéo</b>, cochez <b>Créer une vidéo sous-titrée</b> et cliquez sur <b>Télécharger</b>. L'application télécharge le média, le transcrit et incruste les sous-titres dans un nouveau fichier portant le nom de la vidéo suivi de -subbed.mp4. Le téléchargement et la transcription sont conservés, et un fichier -subbed.mp4 existant n'est jamais écrasé.</p>
-        <p><b>À partir d'un fichier déjà transcrit :</b> ouvrez l'onglet <b>File d'attente de transcription</b>, faites un clic droit sur la ligne terminée et choisissez <b>Incruster les sous-titres dans la vidéo...</b>. Cette opération nécessite un SRT, veillez donc à laisser SRT coché sous Formats de sortie. Le résultat est un fichier MP4 lisible sur téléphones, téléviseurs et navigateurs. Le réencodage prend du temps, dont la durée dépend des performances de votre ordinateur.</p>
+        <p><b>À partir d'un lien :</b> laissez le mode sur <b>Audio et vidéo</b>, ouvrez <b>Plus d'options</b>, cochez <b>Créer une vidéo sous-titrée</b> et cliquez sur <b>Télécharger</b>. L'application télécharge le média, le transcrit et incruste les sous-titres dans un nouveau fichier portant le nom de la vidéo suivi de -subbed.mp4. Le téléchargement et la transcription sont conservés, et un fichier -subbed.mp4 existant n'est jamais écrasé.</p>
+        <p><b>À partir d'un fichier déjà transcrit :</b> ouvrez l'onglet <b>File d'attente</b>, faites un clic droit sur la ligne terminée et choisissez <b>Incruster les sous-titres dans la vidéo...</b>. Cette opération nécessite un SRT, veillez donc à laisser SRT coché sous Formats de sortie. Le résultat est un fichier MP4 lisible sur téléphones, téléviseurs et navigateurs. Le réencodage prend un certain temps, qui dépend de votre ordinateur.</p>
       </div>
 
       <h2>Bon à savoir</h2>
       <ul class="know">
-        <li><b>Minutage.</b> Les temps du SRT suivent les segments de Whisper. L'option <b>Affiner le minutage des mots avec stable-ts (plus lent)</b> dans les Paramètres avancés est une étape supplémentaire facultative qui précise l'horodatage des mots ; elle télécharge un composant lors de sa première utilisation.</li>
+        <li><b>Minutage.</b> Les temps du SRT suivent les segments de Whisper. L'option <b>Minutage des mots plus précis (plus lent)</b> dans les Paramètres avancés est une étape supplémentaire facultative qui précise l'horodatage des mots ; elle télécharge un composant lors de sa première utilisation.</li>
         <li><b>Vérifiez avant de publier.</b> L'application signale les phrases répétées ou inventées, mais les noms propres et les chiffres méritent toujours une relecture.</li>
       </ul>
 

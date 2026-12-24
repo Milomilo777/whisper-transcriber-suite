@@ -169,7 +169,7 @@
   "@context": "https://schema.org",
   "@type": "WebPage",
   "datePublished": "2026-12-19",
-  "dateModified": "2026-12-19",
+  "dateModified": "2026-12-24",
   "name": "Sve značajke besplatne aplikacije za izvanmrežnu transkripciju uz Whisper",
   "url": "https://whisper-transcriber-suite.com/hr/features/",
   "inLanguage": "hr"
@@ -272,7 +272,7 @@
         <div><a href="#voice">Dodatni glasovni alati</a></div>
         <div><a href="#comfort">Alati za svaki dan</a></div>
       </div>
-      <div class="versions"><a href="#whats-new">Razvoj aplikacije</a><a translate="no" href="#v2-6">2.6</a><a translate="no" href="#v2-5">2.5</a><a translate="no" href="#v2-4">2.4</a><a translate="no" href="#v2-3">2.3</a><a translate="no" href="#v2-2">2.2</a><a translate="no" href="#v2-1">2.1</a><a translate="no" href="#v2-0">2.0</a><a translate="no" href="#v1"><bdi dir="ltr">1.x</bdi></a></div>
+      <div class="versions"><a href="#whats-new">Razvoj aplikacije</a><a translate="no" href="#v2-7">2.7</a><a translate="no" href="#v2-6">2.6</a><a translate="no" href="#v2-5">2.5</a><a translate="no" href="#v2-4">2.4</a><a translate="no" href="#v2-3">2.3</a><a translate="no" href="#v2-2">2.2</a><a translate="no" href="#v2-1">2.1</a><a translate="no" href="#v2-0">2.0</a><a translate="no" href="#v1"><bdi dir="ltr">1.x</bdi></a></div>
     </nav>
     <p class="key">„Samo u punoj verziji” znači da značajka nije dostupna u <a href="/store/#editions">izdanju iz trgovine Microsoft Store</a>.</p>
     <p class="film-note">Videozapisi su na engleskom, s podnaslovima. YouTube se učitava kad pokrenete reprodukciju.</p>
@@ -369,7 +369,7 @@
     <li>Odaberite kvalitetu, format i vremenski raspon.</li>
     <li><a href="#limit-download-speed">Ograničite brzinu preuzimanja</a></li>
     <li>Koristite postojeće podnaslove.</li>
-    <li>Transkribirajte nakon preuzimanja.</li>
+    <li>Preuzmi i transkribiraj u jednom koraku.</li>
     <li><a href="#make-subtitled-video">Izradi video s podnaslovima</a></li>
   </ul>
   <a class="watch upright" href="https://www.youtube.com/watch?v=1Jih3YbyWJQ" data-tour-load="1Jih3YbyWJQ">
@@ -438,7 +438,7 @@
     <li>Sažmite transkripte i izdvojite zadatke.</li>
     <li>Postavite pitanja o snimci.</li>
     <li>Izradite dvojezične SRT podnaslove.</li>
-    <li>Pokrenite alate lokalno uz dodatni softver ili pošaljite tekst pružatelju usluge.</li>
+    <li>Pokrenite AI alate na svojem računalu nakon instalacije jednim gumbom ili pošaljite tekst pružatelju usluge.</li>
   </ul>
 </section>
 <section class="ability" id="voice">
@@ -466,21 +466,61 @@
   <section class="section whatsnew" id="whats-new" aria-labelledby="growth">
     <div class="wrap">
       <h2 id="growth">Razvoj aplikacije</h2>
-      <div data-release="2.6.0">
+      <div data-release="2.7.0">
+        <header class="section-head" id="v2-7">
+          <h2 id="new-title">Što je novo u verziji 2.7? <span class="h2-soft">Jednostavnije kartice i više pomoći za vaš jezik.</span></h2>
+        <time class="release-date" dir="ltr" translate="no" datetime="2026-12-24">2026-12-24</time>
+        </header>
+        <div class="new-grid">
+          <article class="new-card" data-release-feature="caption-window" id="live-captions-above-other-programs">
+            <h3>Titlovi uživo iznad drugih programa</h3>
+            <p>Na kartici <b>Uživo</b> kliknite <b>Prozor s titlovima</b> da biste najnovije retke vidjeli krupnim slovima dok koristite drugi program. Slušanje se ne prekida kada zatvorite taj prozor.</p>
+          </article>
+          <article class="new-card" data-release-feature="language-models" id="models-for-13-more-languages">
+            <h3>Modeli za još 13 jezika</h3>
+            <p>Odaberite ruski, hindski, turski, korejski ili neki od ostalih jezika i aplikacija će predložiti model treniran za njega. Ukupno 20 jezika sada ima takav model. Podaci o točnosti potječu od onih koji su objavili modele ili s javne rang-liste. <b>Natrag na Whisper</b> poništava odabir jednim klikom.</p>
+          </article>
+          <article class="new-card" data-release-feature="reading-view" id="correct-while-you-read">
+            <h3>Ispravljajte dok čitate</h3>
+            <p>Transkript se otvara kao običan tekst u odlomcima. Dvokliknite rečenicu da biste je ispravili. U prozoru <b>Pronađi i zamijeni</b> označite <b>Ispravljaj ovo i u novim transkriptima</b> kako bi se isti ispravak ubuduće primjenjivao.</p>
+          </article>
+          <article class="new-card" id="record-both-sides-of-a-call">
+            <h3>Snimite obje strane razgovora</h3>
+            <p>U sustavu Windows odaberite <b>Mikrofon + zvuk računala</b> na kartici <b>Uživo</b>. Aplikacija čuva obje snimke i svaki redak označava s „Ja” ili „Računalo”. Prije snimanja zatražite dopuštenje.</p>
+          </article>
+          <article class="new-card" id="find-your-way-faster">
+            <h3>Snađite se brže</h3>
+            <p>Kartice „Preuzmi”, „Uživo”, „Glas” i „Pristup s telefona” najprije prikazuju glavne kontrole. Ostalo je pod <b>Više opcija</b>. Možete i pretraživati <b>Napredne postavke</b>.</p>
+          </article>
+          <article class="new-card" id="save-a-part-of-a-recording">
+            <h3>Spremite dio snimke</h3>
+            <p>Isključite <b>Prikaz za čitanje</b> i odaberite uzastopne retke. Kliknite desnom tipkom miša i odaberite <b>Spremi kao isječak…</b> da biste dobili MP3, odnosno MP4 ako je riječ o videozapisu. Pritisnite <b>M</b> da biste označili važne retke.</p>
+          </article>
+          <article class="new-card" id="set-up-the-offline-ai-tools-with-one-button">
+            <h3>Postavite izvanmrežne AI alate jednim gumbom</h3>
+            <p>Dobijte sažetak, popis zadataka ili odgovore o snimci na vlastitom računalu. Potrebno je 6 GB memorije i preuzimanje od oko 1,3 GB, a na Macu i macOS 13.3 ili noviji. Alati najbolje rade na engleskom, zato provjerite odgovore.</p>
+          </article>
+          <article class="new-card" id="listen-in-persian-and-english">
+            <h3>Poslušajte tekst pročitan naglas na perzijskom i engleskom</h3>
+            <p>Neobavezna kartica <b>Glas</b> može naglas čitati perzijski i engleski tekst pomoću modela tiny-ava. U sustavu Windows označite je u instalacijskom programu; u verziji Portable je skrivena. Radi izvanmrežno nakon preuzimanja od oko 46 MB.</p>
+          </article>
+        </div>
+      </div>
+      <div class="release-gap">
         <header class="section-head" id="v2-6">
-          <h2 id="new-title">Što je novo u 2.6? <span class="h2-soft">Od snimanja do gotovih titlova.</span></h2>
+          <h2 id="previous-release-title">Što je novo u 2.6? <span class="h2-soft">Od snimanja do gotovih titlova.</span></h2>
         <time class="release-date" dir="ltr" translate="no" datetime="2026-12-16">2026-12-16</time>
         </header>
         <div class="new-grid">
-          <article class="new-card" data-release-feature="recording-recovery" id="interrupted-recordings">
+          <article class="new-card" id="interrupted-recordings">
             <h3>Prekinute snimke</h3>
             <p>Nakon rušenja aplikacije otvorite <b>Uživo</b> i potražite snimku prema datumu i trajanju. Otvorite mapu sa spremljenim tekstom ili spremite kopiju zvučnog zapisa za transkripciju.</p>
           </article>
-          <article class="new-card" data-release-feature="storage-drive" id="choose-a-drive-for-models-and-temporary-files">
+          <article class="new-card" id="choose-a-drive-for-models-and-temporary-files">
             <h3>Odaberite pogon za modele i privremene datoteke.</h3>
             <p>Odaberite disk u odjeljku <b>Brzi početak</b>. Za premještanje postojećih datoteka odaberite <b>Napredne postavke → Premjesti datoteke…</b> i ponovno pokrenite aplikaciju ako se to od vas zatraži.</p>
           </article>
-          <article class="new-card" data-release-feature="flagged-lines" id="see-why-a-line-is-flagged">
+          <article class="new-card" id="see-why-a-line-is-flagged">
             <h3>Pogledajte zašto je redak označen.</h3>
             <p>Zadržite pokazivač iznad označenog retka ili ga odaberite tipkovnicom. Tipka F8 prati trenutačne rezultate pretraživanja.</p>
           </article>
@@ -490,7 +530,7 @@
           </article>
           <article class="new-card">
             <h3>Kopiraj cijeli transkript</h3>
-            <p>Odaberite <b>Izvezi odlomke → Kopiraj cijeli transkript</b>. Kopija uključuje imena govornika, nespremljene izmjene i retke skrivene pretraživanjem.</p>
+            <p>Odaberite <b>Izvoz → Kopiraj cijeli transkript</b>. Kopija uključuje imena govornika, nespremljene izmjene i retke skrivene pretraživanjem.</p>
           </article>
           <article class="new-card" id="adjust-subtitle-line-breaks">
             <h3>Prilagodite prijelome redaka titlova</h3>
@@ -508,7 +548,7 @@
       </div>
       <div class="release-gap">
         <header class="section-head" id="v2-5">
-          <h2 id="previous-release-title">Što je novo u 2.5? <span class="h2-soft">Više načina rada s vašim transkriptom.</span></h2>
+          <h2>Što je novo u 2.5? <span class="h2-soft">Više načina rada s vašim transkriptom.</span></h2>
         <time class="release-date" dir="ltr" translate="no" datetime="2026-11-26">2026-11-26</time>
           <p class="section-lede">Odaberite audiotraku, oporavite zvuk iz oštećene snimke te uređujte ili uspoređujte transkripte. Ova verzija donosi i pristup lokalnom AI asistentu te ograničenje temperature GPU-a, uz više od 60 ispravljenih pogrešaka.</p>
         </header>
@@ -602,7 +642,7 @@
         </article>
         <article class="new-card sr">
           <h3>Groq jednim klikom</h3>
-          <p>Pritisnite <em>Koristi Groq</em> u <em>Napredno → AI</em> i dodajte svoj besplatni Groq ključ za sažetke i prijevode pomoću brzog mrežnog modela. Perzijski uz <em>Najbolja kvaliteta</em> sada koristi model treniran za perzijski.</p>
+          <p>Pritisnite <em>Koristi Groq</em> u <em>Napredne postavke → AI alati</em> i dodajte svoj besplatni Groq ključ za sažetke i prijevode pomoću brzog mrežnog modela. Perzijski uz <em>Najbolje</em> sada koristi model treniran za perzijski.</p>
         </article>
       </div>
       <header class="section-head sr release-gap" id="v2-2">
@@ -620,7 +660,7 @@
         </article>
         <article class="new-card sr">
           <h3>Koristite s mobitela</h3>
-          <p>Uključite <em>Dijeljenje na lokalnoj mreži</em> na kartici Web / LAN pristup, skenirajte QR kod i pošaljite snimku s mobitela u istoj Wi-Fi mreži. Stranica ima velike gumbe, a transkripciju radi računalo.</p>
+          <p>Uključite <em>Dijeli na lokalnoj mreži</em> na kartici „Pristup s telefona”, skenirajte QR kôd i pošaljite snimku s mobitela u istoj Wi-Fi mreži. Stranica ima velike gumbe, a transkripciju radi računalo.</p>
         </article>
         <article class="new-card sr">
           <h3>Prozor zdesna nalijevo</h3>
@@ -672,13 +712,13 @@
       <div class="new-grid">
         <article class="new-card sr">
           <h3>Brzina i preostalo vrijeme</h3>
-          <p>Kartica Red čekanja transkripcije prikazuje koliko brzo teče svaka transkripcija i okvirno koliko je vremena preostalo, na primjer <em>oko 4.8x, preostalo 6 min</em>. Kartica rezultata izvještava o brzini, modelu i uređaju kada je posao završen.</p>
-          <figure class="new-shot"><img src="/assets/shots/queue-640.webp" alt="Kartica Red čekanja transkripcije sa stupcem Brzina i preostalo vrijeme koji prikazuje oko 6.8x, preostalo 2 min za posao u tijeku" width="640" height="362" loading="lazy" decoding="async"></figure>
+          <p>Kartica „Red čekanja” prikazuje koliko brzo teče svaka transkripcija i okvirno koliko je vremena preostalo, na primjer <em>oko 4.8x, preostalo 6 min</em>. <em>Prikaži pojedinosti</em> navodi brzinu, model i uređaj kada je posao završen.</p>
+          <figure class="new-shot"><img src="/assets/shots/queue-640.webp" alt="Kartica „Red čekanja” sa stupcem „Brzina i preostalo vrijeme” koji prikazuje oko 6.8x, preostalo 2 min za posao u tijeku" width="640" height="362" loading="lazy" decoding="async"></figure>
         </article>
         <article class="new-card sr" id="make-subtitled-video">
           <h3>Izradi video s podnaslovima</h3>
-          <p>Označite to na kartici Preuzimanje videozapisa i veza postaje <code>&lt;title&gt;-subbed.mp4</code> s ugrađenim podnaslovima: Preuzmi, transkribiraj i ugradi kao jedan posao u redu čekanja s napretkom i funkcionalnim gumbom Odustani. Preuzimanje i transkripcija se čuvaju.</p>
-          <figure class="new-shot"><img src="/assets/shots/download-640.webp" alt="Kartica „Preuzimanje videozapisa“: poveznica videa, mapa, odabir kvalitete, „Transkribiraj nakon preuzimanja“, „Izradi video s podnaslovima“ i „Više opcija“" width="640" height="362" loading="lazy" decoding="async"></figure>
+          <p>Označite to pod <em>Više opcija</em> na kartici „Preuzmi” i poveznica postaje <code>&lt;title&gt;-subbed.mp4</code> s ugrađenim podnaslovima: preuzimanje, transkripcija i ugradnja kao jedan posao u redu čekanja, s prikazom napretka i funkcionalnim gumbom „Odustani”. Preuzeta datoteka i transkripcija se čuvaju.</p>
+          <figure class="new-shot"><img src="/assets/shots/download-640.webp" alt="Kartica „Preuzmi”: poveznica videa, mapa, odabir kvalitete, „Transkribiraj nakon preuzimanja”, „Izradi video s podnaslovima” i „Više opcija”" width="640" height="362" loading="lazy" decoding="async"></figure>
         </article>
         <article class="new-card sr" id="share-a-transcript-as-one-web-page">
           <h3>Dijeli transkripciju kao jednu web stranicu</h3>
@@ -702,7 +742,7 @@
         </article>
         <article class="new-card sr">
           <h3>Brzi početak i ogledni isječak</h3>
-          <p>Nova instalacija pita za vaš jezik, Brzo ili Najbolja kvaliteta i mapu, te prikazuje veličinu modela prije nego što se išta preuzme. Isječak u javnoj domeni od 18 sekundi omogućuje vam da vidite stvarni transkript prije nego odaberete vlastitu datoteku.</p>
+          <p>Nova instalacija traži da odaberete jezik, „Brzo” ili „Najbolje” i mapu, te prikazuje veličinu modela prije nego što se išta preuzme. Isječak u javnoj domeni od 18 sekundi omogućuje vam da vidite stvarni transkript prije nego što odaberete vlastitu datoteku.</p>
         </article>
       </div>
       <p class="feature-more sr">Također novo u 2.0: Tekst u Glas čita tekstove do 100.000 znakova dio po dio, gumb <em>Ažuriraj ga</em> osvježava preuzimatelj videa bez administratorskih prava, a tiha traka za ažuriranje zamjenjuje dijalog o ažuriranju. Kartica Video Tiling je uklonjena. Sve je u <a href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/CHANGELOG.md" rel="noopener">zapisniku promjena</a>.</p>

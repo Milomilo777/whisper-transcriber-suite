@@ -131,9 +131,9 @@
         "https://whisper-transcriber-suite.com/assets/shots/web.webp"
       ],
       "description": "Desktop app na nagpapatakbo ng modelong Whisper ng OpenAI nang lokal sa pamamagitan ng faster-whisper, whisper.cpp o NVIDIA Parakeet. Ni-transcribe ang audio at video patungong SRT, VTT, ASS, TSV, TXT, JSON, LRC, Markdown, DOCX at PDF. Mananatili ang iyong audio sa iyong computer at walang account na kailangan.",
-      "softwareVersion": "2.6.0",
+      "softwareVersion": "2.7.0",
       "datePublished": "2026-05-11",
-      "dateModified": "2026-12-16",
+      "dateModified": "2026-12-24",
       "operatingSystem": "Windows, macOS, Linux",
       "applicationCategory": "MultimediaApplication",
       "applicationSubCategory": "Speech-to-text transcription",
@@ -151,7 +151,7 @@
         "Adaptive na denoise",
         "Opsyonal na mga buod ng AI, action items at bilingual na SRT",
         "Opsyonal na offline na voice cloning",
-        "Mode ng pag-access sa Web / LAN",
+        "Access mula sa telepono sa lokal na network",
         "Ipinapakita ng Pila ang bilis at natitirang oras ng bawat transcription",
         "Gumawa ng video na may subtitle: mag-download, mag-transcribe at magsunog ng subtitles sa isang MP4",
         "I-save ang isang transcript bilang isang offline na web page",
@@ -216,7 +216,7 @@
     {
       "@type": "WebPage",
       "datePublished": "2026-10-19",
-      "dateModified": "2026-12-19",
+      "dateModified": "2026-12-24",
       "@id": "https://whisper-transcriber-suite.com/fil/#webpage",
       "url": "https://whisper-transcriber-suite.com/fil/",
       "name": "Whisper Transcriber Suite — Libreng Offline na Transcription",
@@ -304,7 +304,7 @@
       "name": "Maaari ba itong mag-transcribe ng live na mikropono o system audio?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Oo, mula sa Live tab — isang mikropono o ang system audio, na na-transcribe habang nangyayari ito."
+        "text": "Oo, mula sa tab na “Live” — mikropono, system audio, o pareho nang sabay sa Windows, na tina-transcribe habang nangyayari."
       }
     },
     {
@@ -328,7 +328,7 @@
       "name": "Maaari ba itong mag-clone ng boses at paghimulin itong magsabi ng bagong text?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Oo, sa pamamagitan ng opsyonal na I-clone ang Iyong Boses tab, gamit ang OmniVoice (Apache-2.0) na ganap sa iyong makina. Nakapatay bilang default; mag-opt in sa oras ng pag-install, at kailangan mong kumpirmahin na mayroon kang pahintulot na i-clone ang reference na boses."
+        "text": "Oo, sa pamamagitan ng opsyonal na tab na “Boses”, gamit ang OmniVoice (Apache-2.0) na ganap na tumatakbo sa iyong makina. Naka-off ito bilang default; piliin ito sa pag-install, at kailangan mong kumpirmahin na may pahintulot kang i-clone ang reference na boses."
       }
     },
     {
@@ -344,7 +344,7 @@
       "name": "Maaari bang gamitin ng ilang tao sa parehong network ito nang walang pag-install nito sa bawat makina?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Oo — ang Web/LAN access mode ay ginagawang pahina ng transcription ang makinang ito na magagamit ng iba pang mga device sa network."
+        "text": "Oo — ginagawa ng “Access mula sa telepono” ang makinang ito na isang pahina ng transcription na magagamit ng iba pang device sa network."
       }
     },
     {
@@ -352,7 +352,7 @@
       "name": "Maaari ba nitong gawing video na may subtitle ang isang link ng video?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Oo. Sa tab na Mag-download ng Video, lagyan ng tsek ang Gumawa ng video na may subtitle: ida-download ng app ang video, i-transcribe ito gamit ang Whisper at i-burn ang subtitle gamit ang ffmpeg, na lumilikha ng file na ipinangalan sa video na may -subbed.mp4. Pinapanatili ang download at transcript, at ang umiiral na -subbed.mp4 ay hindi kailanman pinapalitan."
+        "text": "Oo. Sa tab na “I-download”, buksan ang “Higit pang mga opsyon” at lagyan ng tsek ang “Gumawa ng video na may subtitle”: ida-download ng app ang video, ita-transcribe ito gamit ang Whisper at permanenteng ilalagay ang mga subtitle sa video gamit ang ffmpeg. Ang resulta ay isang file na ipinangalan sa video at may -subbed.mp4 sa dulo. Pinapanatili ang download at ang transcript, at hindi kailanman pinapalitan ang umiiral na -subbed.mp4."
       }
     },
     {
@@ -578,15 +578,15 @@
 
     <div class="wrap hero-grid">
       <div class="hero-copy">
-        <p class="kicker"><span class="kicker-dot" aria-hidden="true"></span>Libre &amp; open source · BSD-3-Clause · <span data-auto="version">v2.6.0</span></p>
+        <p class="kicker"><span class="kicker-dot" aria-hidden="true"></span>Libre &amp; open source · BSD-3-Clause · <span data-auto="version">v2.7.0</span></p>
         <h1 class="hero-title" id="hero-title">
           <span class="line"><span class="headline">Mag-transcribe sa computer mo</span></span> <span class="line"><span class="headline">gamit ang Whisper</span></span> <span class="line"><span class="headline grad-text">nang libre at offline</span></span>
         </h1>
         <p class="hero-lede">Gawing teksto at SRT subtitles ang audio at video sa Windows, macOS o Linux. Sa sarili mong computer ginagawa ang transcription, walang kailangang account at walang audio na ina-upload.</p>
         <div class="hero-actions">
-          <a class="btn btn-primary btn-lg" data-os-cta data-auto-href="installer" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.6.0/WhisperTranscriberSuite-Installer-Windows-v2.6.0.exe" rel="noopener"> <svg class="i" aria-hidden="true"><use href="#i-download"/></svg><span data-os-label>I-download para sa Windows</span> </a> <a class="btn btn-ghost btn-lg" href="/example/">Tingnan ang natapos na halimbawa</a> <a class="try-link" href="/fil/try/">Subukan sa browser mo</a>
+          <a class="btn btn-primary btn-lg" data-os-cta data-auto-href="installer" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.7.0/WhisperTranscriberSuite-Installer-Windows-v2.7.0.exe" rel="noopener"> <svg class="i" aria-hidden="true"><use href="#i-download"/></svg><span data-os-label>I-download para sa Windows</span> </a> <a class="btn btn-ghost btn-lg" href="/example/">Tingnan ang natapos na halimbawa</a> <a class="try-link" href="/fil/try/">Subukan sa browser mo</a>
         </div>
-        <p class="installer-note" data-installer-note>Installer <span data-auto="size-installer">~241&nbsp;MB</span> · isang beses lang magda-download ng speech model, sa unang paggamit</p>
+        <p class="installer-note" data-installer-note>Installer <span data-auto="size-installer" dir="ltr">~241&nbsp;MB</span> · isang beses lang magda-download ng speech model, sa unang paggamit</p>
         <ul class="proof" aria-label="Sa isang sulyap">
           <li class="store-proof"><a href="https://apps.microsoft.com/detail/9P2LJD875RBF" rel="noopener"><img src="/assets/microsoft-store.svg" alt="Microsoft Store" translate="no" width="132" height="36"></a><span>Sertipikado ng Microsoft ang edisyon sa Microsoft Store. Mas kaunti ang feature nito kaysa sa buong app.</span></li>
           <li><strong data-auto="downloads">27,700+</strong> download</li>
@@ -601,7 +601,7 @@
             <figure class="win win-sm win-a"><div class="win-bar"><i></i><i></i><i></i><span>Live</span></div><img src="/assets/shots/live-640.webp" fetchpriority="low" decoding="async" alt="" width="640" height="362"></figure>
           </div>
           <div class="float-layer l-mid">
-            <figure class="win win-sm win-b"><div class="win-bar"><i></i><i></i><i></i><span>Mag-download ng Video</span></div><img src="/assets/shots/download-640.webp" fetchpriority="low" decoding="async" alt="" width="640" height="362"></figure>
+            <figure class="win win-sm win-b"><div class="win-bar"><i></i><i></i><i></i><span>I-download</span></div><img src="/assets/shots/download-640.webp" fetchpriority="low" decoding="async" alt="" width="640" height="362"></figure>
           </div>
           <div class="float-layer l-front">
             <figure class="win win-main"><div class="win-bar"><i></i><i></i><i></i><span>Whisper Transcriber Suite</span></div><img src="/assets/shots/transcribe.webp" srcset="/assets/shots/transcribe-640.webp 640w, /assets/shots/transcribe.webp 1180w" sizes="(max-width: 1080px) 72vw, 480px" alt="" width="1180" height="668" fetchpriority="high"></figure>
@@ -672,10 +672,10 @@
           <div class="reel-ring" data-reel-ring>
             <figure class="reel-card" data-title="I-transcribe" data-caption="Isang lugar na pagbabagsakan ng file, isang tagapili ng wika at isang antas ng “Katumpakan”; nasa ilalim ng “Higit pang mga opsyon” ang iba pa."><div class="win-bar"><i></i><i></i><i></i><span>I-transcribe</span></div><img src="/assets/shots/transcribe-640.webp" alt="Tab na “Transcribe”: lugar na pagbabagsakan, mga pagpipilian sa “Wika” at “Katumpakan”, “Higit pang mga opsyon”" width="640" height="362" loading="lazy" decoding="async"></figure>
             <figure class="reel-card" data-title="Live" data-caption="I-transcribe ang isang mikropono — o kung ano man ang pinapatugtog ng makina — habang nangyayari ito, kasama ang isang input-level meter."><div class="win-bar"><i></i><i></i><i></i><span>Live</span></div><img src="/assets/shots/live-640.webp" alt="Live na tab: mikropono o system-audio na source, mga tagapili ng wika at model, input level meter, at isang live na transcript pane" width="640" height="362" loading="lazy" decoding="async"></figure>
-            <figure class="reel-card" data-title="Mag-download ng Video" data-caption="Pumili ng format, i-clip ang time range, tingnan kung anong subtitle ang mayroon na ang video, at opsyonal na i-transcribe ito o i-burn ang subtitle sa isang bagong MP4."><div class="win-bar"><i></i><i></i><i></i><span>Mag-download ng Video</span></div><img src="/assets/shots/download-640.webp" alt="Tab na “Mag-download ng Video”: link ng video, folder, mga pagpipilian sa kalidad, “I-transcribe pagkatapos ng download”, “Gumawa ng video na may subtitle” at “Higit pang mga opsyon”" width="640" height="362" loading="lazy" decoding="async"></figure>
-            <figure class="reel-card" data-title="Pila ng Transcription" data-caption="Mga batch job na may live na progress, bilis, at natitirang oras — i-pause, i-resume, kanselahin, ulitin, o alisin ang anumang hilera."><div class="win-bar"><i></i><i></i><i></i><span>Pila ng Transcription</span></div><img src="/assets/shots/queue-640.webp" alt="Tab ng Pila ng Transcription: file, status, progress, bilis at natitirang oras, wika, at mga column ng lumipas na oras na may pause, resume, kanselahin, ulitin, at alisin" width="640" height="362" loading="lazy" decoding="async"></figure>
-            <figure class="reel-card" data-title="I-clone ang Iyong Boses" data-caption="Opsyonal, ganap na offline: mag-clone ng boses mula sa maikling sample, o bumuo ng isa, at patapusin ito ng bagong text."><div class="win-bar"><i></i><i></i><i></i><span>I-clone ang Iyong Boses</span></div><img src="/assets/shots/voice-640.webp" alt="Tab ng I-clone ang Iyong Boses / Text to Voice: model na OmniVoice, sample ng boses, text na sasabihin, wika, at bilis" width="640" height="362" loading="lazy" decoding="async"></figure>
-            <figure class="reel-card" data-title="Web / LAN na access" data-caption="Isang pindot ang gagawing pahina ng transcription ang makina na ito para sa iba pang mga device sa iyong network."><div class="win-bar"><i></i><i></i><i></i><span>Web / LAN na access</span></div><img src="/assets/shots/web-640.webp" alt="Tab na “Web / LAN access”: tumatakbong web access, ang network address at isang QR code para sa mga telepono" width="640" height="362" loading="lazy" decoding="async"></figure>
+            <figure class="reel-card" data-title="I-download" data-caption="Pumili ng format, i-clip ang time range, tingnan kung anong subtitle ang mayroon na ang video, at opsyonal na i-transcribe ito o i-burn ang subtitle sa isang bagong MP4."><div class="win-bar"><i></i><i></i><i></i><span>I-download</span></div><img src="/assets/shots/download-640.webp" alt="Tab na “I-download”: link ng video, folder, mga pagpipilian sa kalidad, “I-transcribe pagkatapos ng download”, “Gumawa ng video na may subtitle” at “Higit pang mga opsyon”" width="640" height="362" loading="lazy" decoding="async"></figure>
+            <figure class="reel-card" data-title="Pila" data-caption="Mga batch job na may live na progress, bilis, at natitirang oras — i-pause, i-resume, kanselahin, ulitin, o alisin ang anumang hilera."><div class="win-bar"><i></i><i></i><i></i><span>Pila</span></div><img src="/assets/shots/queue-640.webp" alt="Tab na “Pila”: mga column ng file, status, progreso, bilis at natitirang oras, wika at lumipas na oras, na may mga button para i-pause, ituloy, kanselahin, patakbuhin muli at alisin" width="640" height="362" loading="lazy" decoding="async"></figure>
+            <figure class="reel-card" data-title="Boses" data-caption="Opsyonal, ganap na offline: mag-clone ng boses mula sa maikling sample, o bumuo ng isa, at patapusin ito ng bagong text."><div class="win-bar"><i></i><i></i><i></i><span>Boses</span></div><img src="/assets/shots/voice-640.webp" alt="Tab na “Boses”: model na OmniVoice, sample ng boses, tekstong sasabihin, wika at bilis" width="640" height="362" loading="lazy" decoding="async"></figure>
+            <figure class="reel-card" data-title="Access mula sa telepono" data-caption="Isang pindot ang gagawing pahina ng transcription ang makina na ito para sa iba pang mga device sa iyong network."><div class="win-bar"><i></i><i></i><i></i><span>Access mula sa telepono</span></div><img src="/assets/shots/web-640.webp" alt="Tab na “Access mula sa telepono”: tumatakbong web access, ang network address at isang QR code para sa mga telepono" width="640" height="362" loading="lazy" decoding="async"></figure>
           </div>
         </div>
         <div class="reel-controls">
@@ -824,6 +824,7 @@
       <div><a class="history-target" id="new-title" href="/fil/features/#new-title">Lahat ng feature</a></div>
       <div><a class="history-target" id="previous-release-title" href="/fil/features/#previous-release-title">Lahat ng feature</a></div>
       <div><a class="history-target" id="release-history-title" href="/fil/features/#release-history-title">Lahat ng feature</a></div>
+      <div><a class="history-target" id="v2-7" href="/fil/features/#v2-7">Lahat ng feature</a></div>
       <div><a class="history-target" id="v2-6" href="/fil/features/#v2-6">Lahat ng feature</a></div>
       <div><a class="history-target" id="v2-5" href="/fil/features/#v2-5">Lahat ng feature</a></div>
       <div><a class="history-target" id="v2-4" href="/fil/features/#v2-4">Lahat ng feature</a></div>
@@ -850,7 +851,7 @@
         <li class="step sr">
           <span class="step-num">01</span>
           <h3>I-drop ang file, o mag-paste ng link</h3>
-          <p>Kung iisa ang file, i-click ang “I-transcribe”. Kung marami, itakda ang mga opsyon bago i-drop ang mga file. Para sa mga link, gamitin ang <b>Mag-download ng Video</b>.</p>
+          <p>Kung iisa ang file, i-click ang “I-transcribe”. Kung marami, itakda ang mga opsyon bago i-drop ang mga file. Para sa mga link, gamitin ang tab na <b>I-download</b>.</p>
         </li>
         <li class="step sr">
           <span class="step-num">02</span>
@@ -876,7 +877,7 @@
   <section class="section download" id="download" aria-labelledby="download-title">
     <div class="wrap">
       <header class="section-head sr">
-        <h2 id="download-title">I-download ang <span data-auto="version">v2.6.0</span></h2>
+        <h2 id="download-title">I-download ang <span data-auto="version">v2.7.0</span></h2>
         <p class="section-lede">Kasama na ang lahat ng kailangan ng app. Speech model lang ang ida-download sa unang paggamit.</p>
       </header>
 
@@ -884,16 +885,16 @@
         <article class="dl-card sr" data-os="windows" data-tilt-card>
           <p class="dl-os"><svg class="i" aria-hidden="true"><use href="#i-windows"/></svg>Windows <span class="dl-badge" data-rec-badge>Inirerekomenda para sa iyo</span></p>
           <h3>Installer <code>.exe</code></h3>
-          <p class="dl-size" data-auto="size-installer">~241&nbsp;MB</p>
+          <p class="dl-size"><span data-auto="size-installer" dir="ltr">~241&nbsp;MB</span></p>
           <p class="dl-desc">Nagdaragdag ito ng shortcut sa Start menu at ina-update ang app sa kasalukuyang lokasyon nito. Walang digital na lagda ang installer na ito, kaya maaaring magbabala ang Windows SmartScreen. Para magpatuloy, i-click ang Higit pang impormasyon, saka ang Patakbuhin pa rin.</p>
-          <a class="btn btn-primary" data-auto-href="installer" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.6.0/WhisperTranscriberSuite-Installer-Windows-v2.6.0.exe" rel="noopener"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg>Kunin ang installer</a>
+          <a class="btn btn-primary" data-auto-href="installer" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.7.0/WhisperTranscriberSuite-Installer-Windows-v2.7.0.exe" rel="noopener"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg>Kunin ang installer</a>
         </article>
         <article class="dl-card sr" data-os="windows-portable" data-tilt-card>
           <p class="dl-os"><svg class="i" aria-hidden="true"><use href="#i-windows"/></svg>Windows portable</p>
           <h3>Portable <code>.zip</code></h3>
-          <p class="dl-size" data-auto="size-portable">~360&nbsp;MB</p>
+          <p class="dl-size"><span data-auto="size-portable" dir="ltr">~360&nbsp;MB</span></p>
           <p class="dl-desc">I-unzip at patakbuhin. Hindi kailangan ng pag-install o pahintulot ng administrator at puwede itong patakbuhin mula sa USB stick. Wala rin itong digital na lagda.</p>
-          <a class="btn btn-ghost" data-auto-href="portable" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.6.0/WhisperTranscriberSuite-Portable-Windows-v2.6.0.zip" rel="noopener">Kunin ang ZIP</a>
+          <a class="btn btn-ghost" data-auto-href="portable" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.7.0/WhisperTranscriberSuite-Portable-Windows-v2.7.0.zip" rel="noopener">Kunin ang ZIP</a>
         </article>
         <p class="usage-note">Bilang default, nagpapadala ang buong app ng mga istatistika ng paggamit. Walang kasamang audio o transcript ang mga ito. I-off ito sa Tulong → Usage statistics.</p>
         <div class="store-edition">
@@ -913,7 +914,7 @@
           <p class="dl-size"><span data-auto="size-mac-arm64" dir="ltr">~280&nbsp;MB</span> · <span data-auto="size-mac-x64" dir="ltr">~306&nbsp;MB</span></p>
           <p class="dl-desc">Hindi pa nasuri at naaprubahan ng Apple ang app na ito, kaya haharangin ng macOS ang unang pagbukas nito kapag nag-install ka mula sa disk image.</p>
           <p class="dl-desc"><a href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/INSTALL.md#on-a-mac" rel="noopener">Paano buksan ang app sa Mac</a></p>
-          <div class="dl-pair"><a class="btn btn-ghost" data-auto-href="mac-arm64" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.6.0/WhisperTranscriberSuite-v2.6.0-macOS-arm64.dmg" rel="noopener">Apple Silicon</a><a class="btn btn-ghost" data-auto-href="mac-x64" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.6.0/WhisperTranscriberSuite-v2.6.0-macOS-x64.dmg" rel="noopener">Intel</a></div>
+          <div class="dl-pair"><a class="btn btn-ghost" data-auto-href="mac-arm64" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.7.0/WhisperTranscriberSuite-v2.7.0-macOS-arm64.dmg" rel="noopener">Apple Silicon</a><a class="btn btn-ghost" data-auto-href="mac-x64" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.7.0/WhisperTranscriberSuite-v2.7.0-macOS-x64.dmg" rel="noopener">Intel</a></div>
         </article>
         <article class="dl-card dl-card-source sr" data-os="linux" data-tilt-card>
           <p class="dl-os"><svg class="i" aria-hidden="true"><use href="#i-terminal"/></svg>Linux &amp; source <span class="dl-badge" data-rec-badge hidden>Inirerekomenda para sa iyo</span></p>
@@ -967,7 +968,7 @@ python gui.py</code></pre>
             <tr><th scope="row">Mga label ng speaker</th><td>Oo</td><td>Depende sa engine</td><td>Oo</td><td>Oo</td></tr>
             <tr><th scope="row">YouTube bilang source</th><td>I-download at i-transcribe</td><td>I-stream mula sa URL</td><td>I-transcribe mula sa URL</td><td>I-transcribe mula sa URL</td></tr>
             <tr><th scope="row">Mga format sa pag-export</th><td><bdi dir="ltr" translate="no">SRT, VTT, DOCX, PDF + 10</bdi></td><td><bdi dir="ltr" translate="no">SRT, VTT, ASS</bdi></td><td><bdi dir="ltr" translate="no">SRT, VTT, DOCX, PDF</bdi></td><td><bdi dir="ltr" translate="no">SRT, VTT, TXT, DOCX</bdi></td></tr>
-            <tr><th scope="row">May digital na lagda ang direktang installer</th><td>Hindi (oo sa mas limitadong edisyon sa Microsoft Store)</td><td>Hindi nakasaad</td><td>Oo, base sa docs nito</td><td>Hindi</td></tr>
+            <tr><th scope="row">May digital na lagda ang direktang installer</th><td>Hindi (oo sa mas limitadong edisyon sa Microsoft Store)</td><td>Hindi</td><td>Oo</td><td>Hindi</td></tr>
             <tr><th scope="row">Edisyon sa Microsoft Store</th><td>Oo, mas limitadong edisyon</td><td>—</td><td>—</td><td>—</td></tr>
             <tr><th scope="row">Mga wika ng interface</th><td>42</td><td>36</td><td>22</td><td>15</td></tr>
             <tr><th scope="row">Ayos mula kanan pakaliwa</th><td>Oo</td><td>—</td><td>—</td><td>—</td></tr>
@@ -975,7 +976,7 @@ python gui.py</code></pre>
           </tbody>
         </table>
       </div>
-      <p class="compare-note" id="compare-note">Sinuri ang mga digital na lagda ng installer para sa Windows at ang mga edisyon sa Microsoft Store noong <time dir="ltr" datetime="2026-12-19">2026-12-19</time>. Sinuri ang ibang hilera noong <time dir="ltr" datetime="2026-12-12">2026-12-12</time>. May gitling kung hindi namin makumpirma ang feature. Tingnan ang <a href="/compare/" hreflang="en">mga opisyal na sanggunian</a>.</p>
+      <p class="compare-note" id="compare-note">Sinuri ang mga digital na lagda ng installer para sa Windows at ang mga edisyon sa Microsoft Store noong <time dir="ltr" datetime="2026-12-24">2026-12-24</time>. Sinuri ang ibang hilera noong <time dir="ltr" datetime="2026-12-24">2026-12-24</time>. May gitling kung hindi namin makumpirma ang feature. Tingnan ang <a href="/compare/" hreflang="en">mga opisyal na sanggunian</a>.</p>
     </div>
   </section>
 
@@ -995,13 +996,13 @@ python gui.py</code></pre>
         <details><summary>Anong mga platform ito?</summary><div class="faq-a"><p>Windows, macOS at Linux. Ang mga nai-publish na download ay isang installer ng Windows, isang portable na ZIP ng Windows, at isang DMG ng macOS; ang Linux ay tumatakbo mula sa source.</p></div></details>
         <details><summary>Anong mga format ng transcript ang maaaring nito'y gawin?</summary><div class="faq-a"><p>SRT, VTT, ASS, TSV, TXT, JSON, LRC, Markdown, DOCX at PDF, kasama ang oTranscribe, ELAN, InqScribe at Express Scribe.</p></div></details>
         <details><summary>Maaari ba nitong i-label kung sino ang nagsasalita?</summary><div class="faq-a"><p>Oo. Lagyan ng tsek ang “Tukuyin ang mga speaker” para lagyan ng label ang mga nagsasalita (speaker diarization). Puwede ka ring gumamit ng timestamp kada salita at mag-cut ayon sa saklaw ng oras.</p></div></details>
-        <details><summary>Maaari ba itong mag-transcribe ng live na mikropono o system audio?</summary><div class="faq-a"><p>Oo, mula sa Live tab — isang mikropono o ang system audio, na na-transcribe habang nangyayari ito.</p></div></details>
+        <details><summary>Maaari ba itong mag-transcribe ng live na mikropono o system audio?</summary><div class="faq-a"><p>Oo, mula sa tab na “Live” — mikropono, system audio, o pareho nang sabay sa Windows, na tina-transcribe habang nangyayari.</p></div></details>
         <details><summary>Maaari ba itong mag-download at mag-transcribe ng mga online na video, hal. mula sa YouTube?</summary><div class="faq-a"><p>Oo, anumang site na sinusuportahan ng yt-dlp, na may opsyonal na hakbang na transcribe-on-finish.</p></div></details>
         <details><summary>Maaari ba itong magbuod ng isang transcript, kunin ang mga action item, o sumagot ng mga tanong tungkol dito?</summary><div class="faq-a"><p>Oo, sa pamamagitan ng opsyonal na tab ng Mga AI Tool sa viewer ng transcript: magbuod, mga action item, magtanong, at isang per-segment na translate pass na sumusulat ng bilingual na SRT. Ito ay naka-off bilang default.</p></div></details>
-        <details><summary>Maaari ba itong mag-clone ng boses at paghimulin itong magsabi ng bagong text?</summary><div class="faq-a"><p>Oo, sa pamamagitan ng opsyonal na I-clone ang Iyong Boses tab, gamit ang OmniVoice (Apache-2.0) na ganap sa iyong makina. Nakapatay bilang default; mag-opt in sa oras ng pag-install, at kailangan mong kumpirmahin na mayroon kang pahintulot na i-clone ang reference na boses.</p></div></details>
+        <details><summary>Maaari ba itong mag-clone ng boses at paghimulin itong magsabi ng bagong text?</summary><div class="faq-a"><p>Oo, sa pamamagitan ng opsyonal na tab na “Boses”, gamit ang OmniVoice (Apache-2.0) na ganap na tumatakbo sa iyong makina. Naka-off ito bilang default; piliin ito sa pag-install, at kailangan mong kumpirmahin na may pahintulot kang i-clone ang reference na boses.</p></div></details>
         <details><summary>Paano ito nagkaiba sa direktang pagtawag sa Whisper API?</summary><div class="faq-a"><p>Tumatakbo ang modelo nang lokal sa pamamagitan ng faster-whisper bilang default, kaya walang per-minute na gastos sa API at walang audio na lumalabas sa iyong makina — maliban kung tahasan kang mag-opt in sa isa sa dalawang cloud backends.</p></div></details>
-        <details><summary>Maaari bang gamitin ng ilang tao sa parehong network ito nang walang pag-install nito sa bawat makina?</summary><div class="faq-a"><p>Oo — ang Web/LAN access mode ay ginagawang pahina ng transcription ang makinang ito na magagamit ng iba pang mga device sa network.</p></div></details>
-        <details><summary>Maaari ba nitong gawing video na may subtitle ang isang link ng video?</summary><div class="faq-a"><p>Oo. Sa tab na Mag-download ng Video, lagyan ng tsek ang <b>Gumawa ng video na may subtitle</b>: ida-download ng app ang video, i-transcribe ito gamit ang Whisper at i-burn ang subtitle gamit ang ffmpeg, na lumilikha ng file na ipinangalan sa video na may <code>-subbed.mp4</code>. Pinapanatili ang download at transcript, at ang umiiral na <code>-subbed.mp4</code> ay hindi kailanman pinapalitan.</p></div></details>
+        <details><summary>Maaari bang gamitin ng ilang tao sa parehong network ito nang walang pag-install nito sa bawat makina?</summary><div class="faq-a"><p>Oo — ginagawa ng “Access mula sa telepono” ang makinang ito na isang pahina ng transcription na magagamit ng iba pang device sa network.</p></div></details>
+        <details><summary>Maaari ba nitong gawing video na may subtitle ang isang link ng video?</summary><div class="faq-a"><p>Oo. Sa tab na “I-download”, buksan ang “<b>Higit pang mga opsyon</b>” at lagyan ng tsek ang “<b>Gumawa ng video na may subtitle</b>”: ida-download ng app ang video, ita-transcribe ito gamit ang Whisper at permanenteng ilalagay ang mga subtitle sa video gamit ang ffmpeg. Ang resulta ay isang file na ipinangalan sa video at may <code>-subbed.mp4</code> sa dulo. Pinapanatili ang download at ang transcript, at hindi kailanman pinapalitan ang umiiral na <code>-subbed.mp4</code>.</p></div></details>
         <details><summary>Ano ang hinaharangan ng Gumana nang offline?</summary><div class="faq-a"><p>Hinaharangan ng <b>File → Gumana nang offline</b> ang mga online na feature at awtomatikong pagsusuri. Piliin ang <em>Suriin ang offline ngayon</em> para makasiguro. Puwedeng manatiling aktibo ang pagbabahagi sa lokal na network. Kapag online, bilang default ay sinusuri rin ng kumpletong app ang mga setting at update at nagpapadala ito ng mga istatistika ng paggamit (Tulong → Usage statistics). Ang edisyon sa Microsoft Store ay hindi nagsasagawa ng sarili nitong pagsusuri ng mga setting o update at nagpapadala lamang ng mga istatistika ng paggamit kung io-on mo ang pagpapadala ng mga ito.</p></div></details>
         <details><summary>Paano ako makikipag-ugnayan sa proyekto?</summary><div class="faq-a"><p>Ang mga bug at kahilingan ng feature ay pupunta sa <a href="https://github.com/Milomilo777/whisper-transcriber-suite/issues" rel="noopener">GitHub Issues</a>, ang mga tanong sa <a href="https://github.com/Milomilo777/whisper-transcriber-suite/discussions" rel="noopener">Discussions</a>, at anumang iba pa sa pamamagitan ng email (ang address ay ipinapakita kapag hiniiling sa <a href="#contact">Contact section</a>). Ang mga ulat ng seguridad ay dadaan sa pribadong pag-uulat ng vulnerability ng GitHub.</p></div></details>
         <details><summary>Paano ko mahahanap ang isang recording pagkatapos ng crash?</summary><div class="faq-a"><p>Buksan ang Live para mahanap ang na-save na teksto o gumawa ng kopya ng audio para sa transcription.</p></div></details>

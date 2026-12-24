@@ -138,7 +138,7 @@
       "inLanguage": "tr",
       "image": "https://whisper-transcriber-suite.com/assets/social-card-2026-09b.png",
       "datePublished": "2026-10-19",
-      "dateModified": "2026-12-19",
+      "dateModified": "2026-12-24",
       "about": {
         "@id": "https://whisper-transcriber-suite.com/#app"
       },
@@ -273,7 +273,7 @@
         <li><b>İsteğe bağlı:</b> <b>Daha fazla seçenek</b>'i açın ve dosyanın yalnızca bir bölümünü yazıya dökmek için <b>Zaman aralığı</b> alanını (H:MM:SS) doldurun.</li>
         <li><b>Gelişmiş ayarlar…</b> bölümünde <b>Çıktı biçimleri seçeneğini kontrol edin</b>. Yeni kurulumlarda uygulama <b>SRT</b>, JSON ve TXT dosyalarını kaydeder. Yükseltmeden sonra TXT seçeneğinin işaretli olduğunu doğrulayın. Web videoları için <b>VTT</b>, karaoke için <b>ASS</b> ekleyin. Görüntüleyici için JSON seçili kalsın.</li>
         <li><b>İsteğe bağlı:</b> <b>Daha fazla seçenek</b> altında, her kelimenin başlangıç ve bitiş zamanını saklamak için <b>Kelime başına zaman damgaları</b> kutusunu işaretleyin; dosyalar büyür. SRT altyazılarınız yine bütün bölümleri izler: her konuşma bölümü için bir altyazı. Kelime zamanlaması, VTT ve ASS'de karaoke tarzı vurgulama için kullanılır.</li>
-        <li><b>Tek dosya için Yazıya dök düğmesine tıklayın.</b> Birden fazla dosyayı buraya bırakın veya dosyaları seçip onaylayın. Dosyalar otomatik olarak kuyruğa eklenir. İlerlemeyi <b>Yazıya dökme kuyruğu</b> sekmesinden takip edin. SRT dosyasını açmak için <b>Son sonuç</b> bölümünde <b>Aç</b> düğmesine tıklayın.</li>
+        <li><b>Tek dosya için “Yazıya dök” düğmesine tıklayın.</b> Birden fazla dosyayı pencereye bırakın veya dosyaları seçip onaylayın. Dosyalar otomatik olarak kuyruğa eklenir. İlerlemeyi <b>Kuyruk</b> sekmesinden takip edin. SRT dosyasını açmak için <b>Son sonuç</b> kartında kaydedilen dosyaların bulunduğu satıra tıklayın ve <b>Aç</b> seçeneğini kullanın.</li>
       </ol>
       <figure class="guide-fig">
         <img src="/assets/shots/transcribe.webp" alt="“Yazıya dök” sekmesi: bırakma alanı, “Dil” ve “Doğruluk” seçicileri, “Daha fazla seçenek”" width="1180" height="668" loading="lazy" decoding="async">
@@ -282,24 +282,24 @@
 
       <h2>Başka bir dilde altyazılar</h2>
       <div class="guide-body">
-        <p>Metne dönüştürmeyi elle başlatmak için “İndirdikten sonra yazıya dök” ve “Altyazılı video oluştur” seçeneklerini kapatın. Bir bağlantıdaki içeriği çevirmek için önce içeriği indirin, ardından kaydedilen dosyayı metne dönüştürün. İngilizce olmayan konuşmadan İngilizce altyazı için <b>Daha fazla seçenek</b>'i açın ve <b>Çıktı: İngilizce çeviri</b> kutusunu işaretleyin; dosyaların adı .en-translated ile biter. Varsayılan olarak kapalıdır ve her motorda ya da modelde çalışmaz. Diğer diller için, transkript görüntüleyicideki isteğe bağlı Yapay Zekâ Araçları sekmesi, yapay zekâ katmanını (kurduğunuz yerel bir model ya da seçtiğiniz çevrimiçi bir sağlayıcı) ayarladığınızda iki dilli bir SRT yazabilir; bu da varsayılan olarak kapalıdır.</p>
+        <p>Bağlantılar için “Altyazılı video oluştur” seçeneğini kapatın, “İndir” düğmesine tıklayın ve ardından kaydedilen dosyayı yazıya dökün. İngilizce olmayan konuşmadan İngilizce altyazı için <b>Daha fazla seçenek</b> bölümünü açın ve <b>Çıktı: İngilizce çeviri</b> kutusunu işaretleyin; dosyaların adına .en-translated eklenir. Varsayılan olarak kapalıdır ve her motorda ya da modelde çalışmaz. Diğer diller için, transkript görüntüleyicideki isteğe bağlı “AI Araçları” sekmesi, siz açtıktan sonra, tek düğmeyle kurduğunuz yerel bir model ya da seçtiğiniz çevrimiçi bir sağlayıcı ile iki dilli bir SRT yazabilir; bu da varsayılan olarak kapalıdır.</p>
       </div>
       <h2>2. Düzeltin (isteğe bağlı)</h2>
       <div class="guide-body">
-        <p><b>Son sonuç</b> kartından <b>Transkripti görüntüle</b> seçeneğini açın (varsayılan olarak işaretli olan JSON çıktısı gerekir). <b>Bul ve Değiştir</b> ve <b>Dolgu sözcüklerini kaldır</b> metni değiştirir; satır satır düzenlemeler için herhangi bir altyazı düzenleyicisini kullanın. Yalnızca o segmentin başlangıç ve bitişini değiştirmek için bir segmente sağ tıklayıp <b>Zaman damgasını düzenle...</b> seçeneğini belirleyin; diğer segmentler kaymaz.</p>
+        <p><b>Son sonuç</b> kartında <b>Transkripti aç</b> düğmesine tıklayın (varsayılan olarak işaretli olan JSON çıktısı gerekir). <b>Bul ve değiştir</b> ve <b>Dolgu sözcüklerini kaldır</b> metni değiştirir; satır satır düzenlemeler için herhangi bir altyazı düzenleyicisini kullanın. Yalnızca tek bir segmentin başlangıç ve bitişini değiştirmek için <b>Okuma görünümü</b> kutusunun işaretini kaldırın, o segmente sağ tıklayıp <b>Zaman damgasını düzenle...</b> seçeneğini belirleyin; diğer segmentler kaymaz.</p>
         <p>Bir sonraki işaretli satıra geçmek ve neden incelenmesi gerektiğini görmek için F8’e basın.</p>
         <p>SRT, WebVTT ve ASS altyazılarındaki satır sonlarını önizleyin ve zamanlamayı değiştirmeden uygulayın.</p>
-        <p><b>Değişiklikleri kaydet (Ctrl+S)</b> düğmesine tıklayın: Uygulama transkripti kaydeder, ardından yanındaki .srt ve diğer metin dosyalarını düzenlenen transkriptten yeniden oluşturarak onların yerine yazar. Başka bir yerde değiştirdiğiniz bir dosyaya dokunulmaz ve uygulama hâlâ eski metni içerdiğini belirtir. Bir PDF hiçbir zaman yeniden oluşturulmaz. Windows'ta <b>Subtitle Edit'te aç</b>, altyazı dosyasını zamanlamaya ince ayar yapmak için dalga biçimi görünümüne sahip bu ücretsiz düzenleyicide açar.</p>
+        <p><b>Değişiklikleri kaydet (Ctrl+S)</b> düğmesine tıklayın: Uygulama transkripti kaydeder, ardından yanındaki .srt ve diğer metin dosyalarını düzenlenen transkriptten yeniden oluşturarak onların yerine yazar. Başka bir yerde değiştirdiğiniz bir dosyaya dokunulmaz ve uygulama hâlâ eski metni içerdiğini belirtir. PDF de yeniden oluşturulur. Windows'ta <b>Subtitle Edit'te aç</b>, altyazı dosyasını zamanlamaya ince ayar yapmak için dalga biçimi görünümüne sahip bu ücretsiz düzenleyicide açar.</p>
       </div>
       <h2>3. Videoya gömün (isteğe bağlı)</h2>
       <div class="guide-body">
-        <p><b>Bir bağlantıdan:</b> Modu <b>Ses ve video</b> olarak tutun, <b>Altyazılı video oluştur</b> seçeneğini işaretleyin ve <b>İndir</b>'e tıklayın. Uygulama videoyu indirir, yazıya döker ve altyazıları videonun adını taşıyan ve sonuna -subbed.mp4 eklenen yeni bir dosyaya işler. İndirilen dosya ve transkript saklanır, mevcut bir -subbed.mp4 dosyasının üzerine asla yazılmaz.</p>
-        <p><b>Zaten yazıya döktüğünüz bir dosyadan:</b> <b>Yazıya dökme kuyruğu</b> sekmesini açın, tamamlanan satıra sağ tıklayın ve <b>Altyazıları videoya göm...</b> seçeneğini belirleyin. Bir SRT gerektirir, bu nedenle Çıktı biçimleri altında SRT'yi işaretli tutun. Sonuç; telefonların, televizyonların ve tarayıcıların oynatabileceği bir MP4'tür. Yeniden kodlama biraz zaman alır; ne kadar süreceği bilgisayarınıza bağlıdır.</p>
+        <p><b>Bir bağlantıdan:</b> Modu <b>Ses ve video</b> olarak tutun, <b>Daha fazla seçenek</b> bölümünü açın, <b>Altyazılı video oluştur</b> seçeneğini işaretleyin ve <b>İndir</b> düğmesine tıklayın. Uygulama videoyu indirir, yazıya döker ve altyazıları videonun adını taşıyan ve sonuna -subbed.mp4 eklenen yeni bir dosyaya işler. İndirilen dosya ve transkript saklanır, mevcut bir -subbed.mp4 dosyasının üzerine asla yazılmaz.</p>
+        <p><b>Zaten yazıya döktüğünüz bir dosyadan:</b> <b>Kuyruk</b> sekmesini açın, tamamlanan satıra sağ tıklayın ve <b>Altyazıları videoya göm...</b> seçeneğini belirleyin. Bir SRT gerektirir, bu nedenle “Çıktı biçimleri” altında SRT'yi işaretli tutun. Sonuç; telefonların, televizyonların ve tarayıcıların oynatabileceği bir MP4'tür. Yeniden kodlama biraz zaman alır; ne kadar süreceği bilgisayarınıza bağlıdır.</p>
       </div>
 
       <h2>Bilmenizde fayda var</h2>
       <ul class="know">
-        <li><b>Zamanlama.</b> SRT zamanları Whisper'ın segmentlerini takip eder. Gelişmiş ayarlar'daki <b>Kelime zamanlamalarını stable-ts ile hassaslaştır (daha yavaş)</b>, kelime zamanlamasını netleştiren isteğe bağlı ek bir adımdır; ilk seferde bir bileşen indirir.</li>
+        <li><b>Zamanlama.</b> SRT zamanları Whisper'ın segmentlerini takip eder. “Gelişmiş ayarlar” içindeki <b>Daha kesin sözcük zamanları (daha yavaş)</b>, sözcük zamanlamasını netleştiren isteğe bağlı ek bir adımdır; ilk seferde bir bileşen indirir.</li>
         <li><b>Yayınlamadan önce kontrol edin.</b> Uygulama yinelenen veya uydurulan satırları işaretler, ancak isimler ve sayılar yine de bir kez gözden geçirilmeye değer.</li>
       </ul>
 
