@@ -184,7 +184,8 @@ bash platform/linux/install.sh
 
 The script creates a virtual environment, installs the requirements and adds two commands, the app
 `whisper-transcriber-suite` and the headless `whisper-transcribe`, plus a desktop entry
-([platform/linux/README.md](platform/linux/README.md)).
+([platform/linux/README.md](platform/linux/README.md)); a fresh Ubuntu or Debian first needs
+`sudo apt install git python3-venv python3-tk libportaudio2`.
 
 Every step, with screenshots of the warnings and fixes for common problems: [docs/INSTALL.md](docs/INSTALL.md).
 

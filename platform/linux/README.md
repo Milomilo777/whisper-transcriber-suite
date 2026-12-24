@@ -13,6 +13,9 @@ chmod +x "${image[0]}"
 "${image[0]}" transcribe "/path/to/recording.mp4" --model tiny --formats txt srt
 ```
 
+Without a terminal: in the file manager open **Properties** of the image, switch on
+**Executable as Program** (the name differs between desktops), then double-click it.
+
 The image does not need libfuse2. To mount itself it uses `fusermount3` from the
 `fuse3` package, which Ubuntu desktops include. Where mounting is not possible (a container, or
 `fuse3` missing), insert `--appimage-extract-and-run` immediately after
@@ -120,7 +123,8 @@ sudo apt install git python3-venv python3-tk libportaudio2
 whisper-transcriber-suite
 ```
 
-The first transcription downloads the Whisper model (~3 GB, one time) into
+The first transcription downloads the model of the chosen accuracy once (**Fast** about
+500 MB, **Balanced** about 1.6 GB, **Best** up to about 3 GB) into
 `~/.cache/WhisperTranscriberSuite`. The optional word-alignment / openai-whisper
 backends download PyTorch on first use, exactly like on Windows.
 
