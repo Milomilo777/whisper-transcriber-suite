@@ -458,6 +458,13 @@ def test_an_address_keeps_its_order_on_linux(address: str) -> None:
     ("/home/me ساخته شد", "/home/me"),
     ("پوشه: ~/Music/new.srt", "~/Music/new.srt"),
     ("پوشه («/tmp») باز نشد", "/tmp"),
+    ("در /home/me/Downloads/ تمام", "/home/me/Downloads/"),
+    ("در /home/me/Downloads/", "/home/me/Downloads/"),
+    ("در /home/me/Downloads، تمام", "/home/me/Downloads"),
+    ("در /home/me/؛ تمام", "/home/me/"),
+    ("در /home/me؟", "/home/me"),
+    ("«/home/me/a.srt»، باز شد", "/home/me/a.srt"),
+    ("فایل /home/me/a(1).srt.", "/home/me/a(1).srt"),
 ])
 def test_a_path_keeps_its_first_slash_on_linux(line: str, path: str) -> None:
     pytest.importorskip("arabic_reshaper")
@@ -465,7 +472,7 @@ def test_a_path_keeps_its_first_slash_on_linux(line: str, path: str) -> None:
     from app import rtl_shaping
 
     shown = rtl_shaping.visual(line, logical_input=True)
-    assert path in shown and path[1:] + "/" not in shown.replace(path, "")
+    assert path in shown and "/" not in shown.replace(path, "")
     assert rtl_shaping.logical(shown) == line
     assert path in "".join(row.shown for row in rtl_shaping.rows(line))
 
