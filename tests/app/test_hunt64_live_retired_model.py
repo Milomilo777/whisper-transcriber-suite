@@ -3,11 +3,24 @@ from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import Mock
 
+import pytest
+
 from app.widgets import audio_visualizer, live_tab
 from core import hardware, live, live_model
 
 
-def test_retired_model_does_not_display_tiny_and_start_large(tmp_path, monkeypatch):
+class MockText:
+    """The transcript box on Linux. A class, not a Mock: the tab asks whether its box is one."""
+
+    def __init__(self, *_args, **_options):
+        self.children = Mock()
+
+    def __getattr__(self, name):
+        return getattr(self.children, name)
+
+
+@pytest.mark.parametrize("shaped", [False, True])
+def test_retired_model_does_not_display_tiny_and_start_large(tmp_path, monkeypatch, shaped):
     cfg = dict(hub_folder=str(tmp_path), live_model="retired-slug", whisper_model="large-v3")
     for slug in ("tiny", "large-v3"):
         settings = live_model.live_model_config(cfg, slug)
@@ -24,6 +37,8 @@ def test_retired_model_does_not_display_tiny_and_start_large(tmp_path, monkeypat
 
     monkeypatch.setattr(live_tab, "tk", Mock(StringVar=variable, BooleanVar=variable))
     monkeypatch.setattr(live_tab, "ttk", Mock())
+    monkeypatch.setattr(live_tab, "ReadingText", MockText)
+    monkeypatch.setattr(live_tab.rtl_shaping, "applies", lambda: shaped)
     monkeypatch.setattr(live_tab, "section_labelframe", Mock())
     monkeypatch.setattr(live_tab, "help_icon", Mock())
     for name in ("WrapRow", "wrap_to_width", "Disclosure"):
