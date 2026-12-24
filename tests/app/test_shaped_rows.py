@@ -6,6 +6,7 @@ from __future__ import annotations
 import json
 import random
 import sys
+import time
 import tkinter as tk
 from types import SimpleNamespace
 from tkinter import font as tkfont
@@ -205,6 +206,19 @@ def test_the_keys_move_in_the_text(root) -> None:
     assert rows.caret == 0
 
 
+def _wait_for_rows(root: tk.Tk, rows: ShapedRows) -> None:
+    """Until the rows are made for the size and the font of now. Tk tells the box of another font
+    when it has measured its lines again, on a slow machine later than any fixed wait."""
+    root.update()
+    root.tk.call("after", 150)
+    root.update()
+    deadline = time.monotonic() + 10
+    while rows._look != rows._now() and time.monotonic() < deadline:
+        root.tk.call("after", 20)
+        root.update()
+    assert rows._look == rows._now()
+
+
 def test_another_width_or_font_lays_the_same_text_out_again(root) -> None:
     text = "\n".join(PERSIAN * 8)
     box, rows = _box(root, text)
@@ -215,10 +229,7 @@ def test_another_width_or_font_lays_the_same_text_out_again(root) -> None:
     box.yview("7.0")
     for size in ("180x300", "300x300", "900x300"):
         root.geometry(size)
-        root.update()
-        root.after(150, lambda: None)
-        root.tk.call("after", 150)
-        root.update()
+        _wait_for_rows(root, rows)
         font = tkfont.Font(root=root, font=box.cget("font"))
         assert all(font.measure(row) <= box.winfo_width() - 28 for row in box.get("1.0", "end-1c").split("\n"))
         assert rows.text == text and rows.selected_text() == text[5:40]
@@ -226,14 +237,10 @@ def test_another_width_or_font_lays_the_same_text_out_again(root) -> None:
     assert len(rows._lines) < before
     named = tkfont.Font(root=root, family="TkDefaultFont", size=9)
     box.configure(font=named)
-    root.update()
-    root.tk.call("after", 150)
-    root.update()
+    _wait_for_rows(root, rows)
     few = len(rows._lines)
     named.configure(size=24)  # the text size of the program
-    root.update()
-    root.tk.call("after", 150)
-    root.update()
+    _wait_for_rows(root, rows)
     assert len(rows._lines) > few and rows.text == text
     assert top >= 0
 
