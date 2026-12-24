@@ -56,24 +56,42 @@ def test_no_widget_asks_for_the_default_font_as_a_family():
     assert found == []
 
 
-def test_menu_ticks_are_visible_on_both_themes():
-    """Help > Usage statistics is where the statistics are switched off: its tick must be seen."""
+@pytest.mark.parametrize("window_exists", [False, True])
+@pytest.mark.parametrize("start", ["light", "dark"])
+def test_menu_ticks_are_visible_on_both_themes(start, window_exists):
+    """Help > Usage statistics is where the statistics are switched off: its tick must be seen.
+
+    Same order as the app: theme, menu bar, and only then the events of the theme change."""
     sv_ttk = pytest.importorskip("sv_ttk")
     try:
         root = tk.Tk()
     except tk.TclError:
         pytest.skip("no display")
+
+    def check(theme):
+        for menu in (bar, entries, tk.Menu(root, tearoff=False)):
+            colours = [root.winfo_rgb(str(menu.cget(o))) for o in ("selectcolor", "background")]
+            tick, back = ("#%02x%02x%02x" % tuple(v >> 8 for v in c) for c in colours)
+            assert _contrast(tick, back) >= 4.5, (theme, str(menu), tick, back)
+
     try:
         root.withdraw()
-        old = tk.Menu(root, tearoff=False)
+        if window_exists:  # else Tk drops the first theme event
+            root.update()
+        sv_ttk.set_theme(start, root)
+        theme_colours.fix_menu_ticks(root)
+        bar = tk.Menu(root)
+        entries = tk.Menu(bar, tearoff=False)
+        entries.add_checkbutton(label="Usage statistics")
+        bar.add_cascade(label="Help", menu=entries)
+        root.configure(menu=bar)
+        root.update()
+        check(start)
         for theme in ("light", "dark", "light"):
             sv_ttk.set_theme(theme, root)
-            theme_colours.fix_menu_ticks(root, theme)
+            theme_colours.fix_menu_ticks(root)
             root.update()
-            for menu in (old, tk.Menu(root, tearoff=False)):
-                colours = [root.winfo_rgb(str(menu.cget(o))) for o in ("selectcolor", "background")]
-                tick, back = ("#%02x%02x%02x" % tuple(v >> 8 for v in c) for c in colours)
-                assert _contrast(tick, back) >= 4.5, (theme, tick, back)
+            check(theme)
         assert str(root.tk.call("bind", "Menu", "<<ThemeChanged>>")).count("-selectcolor") == 1
     finally:
         root.destroy()
