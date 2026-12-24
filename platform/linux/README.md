@@ -27,12 +27,25 @@ The target is glibc 2.35 or newer on an x86_64 desktop, including Ubuntu
 is the oldest standard Ubuntu LTS runner targeted here. Older glibc and
 musl systems are outside this build's target. Use X11 or XWayland, install
 fonts for the scripts you use and enable a system tray for tray controls.
-Live uses the desktop's audio devices through PortAudio. VLC playback
+Live uses the desktop's audio devices through PortAudio and ALSA. With PipeWire or
+PulseAudio it records the input chosen in the system's sound settings. That goes through the
+package `pipewire-alsa` (for PulseAudio `libasound2-plugins` on Debian and Ubuntu), which
+desktops usually install by default. VLC playback
 needs a distribution installation of VLC with its plugins. If embedded
 playback is unavailable, use **Open in system player**. Optional voice cloning is disabled in this build.
 The default is CPU even on NVIDIA systems. If your source profile forces
 CUDA, switch to Auto or CPU first. No CUDA libraries are included. For GPU use, prefer the source install with a
 compatible NVIDIA driver, cuBLAS and cuDNN.
+
+A few basic libraries come from the system, so that they fit its sound, font and VLC
+plug-ins ([the list](host_libraries.txt)). Every desktop has them. On a minimal
+system install them first:
+
+```bash
+sudo apt install libasound2t64 libx11-6 libfontconfig1 libfreetype6 libexpat1 libuuid1 zlib1g   # Ubuntu 24.04, Mint 22, Debian 13 and newer
+sudo apt install libasound2 libx11-6 libfontconfig1 libfreetype6 libexpat1 libuuid1 zlib1g      # Ubuntu 22.04, Mint 21, Debian 12
+sudo dnf install alsa-lib libX11 fontconfig freetype expat libuuid zlib libstdc++               # Fedora
+```
 
 The first transcription needs internet access for the chosen model.
 The image shares settings, history and models with the source install.
@@ -46,7 +59,8 @@ the replacement executable yourself. Removing the image keeps your data.
 
 Run **Build Linux AppImage** in Actions on the reviewed revision. It runs
 `bash platform/linux/build_appimage.sh` on Ubuntu 22.04 with Python 3.11
-and Tk, then scans the extracted ELF files, opens the app in clean
+and Tk, then scans the extracted ELF files (their glibc, and that no library of
+[`host_libraries.txt`](host_libraries.txt) is among them), opens the app in clean
 Ubuntu 22.04, 24.04 and 26.04 containers and transcribes the sample from the CLI and GUI under Xvfb.
 It records the external folder opener’s library settings in `external-env.json`
 and checks subtitle pixels after encoding. On the runner, it installs VLC

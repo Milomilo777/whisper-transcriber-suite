@@ -89,6 +89,18 @@ def test_container_uses_the_renamed_packages_from_noble_on():
     assert jammy.startswith("    audio=libasound2\n    gtk=libgtk-3-0\nfi\n")
 
 
+def test_the_containers_check_the_libraries_left_to_the_desktop():
+    script = (BUILD.parent / "check_container.sh").read_text("utf8")
+    packages = script.split("apt-get install")[1].split("\n# ")[0]
+    for name in ('"$audio"', "libx11-6", "libfontconfig1", "libfreetype6", "libexpat1", "libuuid1", "zlib1g", "libstdc++6"):
+        assert name in packages.split()
+    assert "/host_libraries.txt)" in script or "/host_libraries.txt |" in script
+    flow = FLOW.read_text("utf8")
+    assert flow.count("platform/linux/host_libraries.txt:/host_libraries.txt:ro") == flow.count("docker run") == 3
+    readme = (BUILD.parent / "README.md").read_text("utf8")
+    assert "libfontconfig1" in readme and "libasound2t64" in readme
+
+
 def test_payload_has_models_and_notices():
     script = BUILD.read_text("utf8")
     assert 'tools/fetch_windows_build_deps.py --root "$payload"' in script

@@ -45,9 +45,10 @@ a = Analysis(
     # image (GHSA-rr9w-vmjp-9cg9, no fixed Pillow release yet): never pack it.
     excludes=["PIL.ImageMath", "PIL._imagingmath"],
 )
-# Native VLC plugins share our loader namespace. Jammy's C++ runtime can
-# shadow newer GLIBCXX symbols required by the desktop's own plugin stack.
-a.binaries = [item for item in a.binaries if item[0] not in {"libstdc++.so.6", "libgcc_s.so.1"}]
+# Plug-ins of the desktop share our loader namespace: these must be its own.
+host = {line for line in (here / "host_libraries.txt").read_text(encoding="utf-8").splitlines()
+        if line and not line.startswith("#")}
+a.binaries = [item for item in a.binaries if item[0] not in host]
 pyz = PYZ(a.pure)
 exe = EXE(pyz, a.scripts, [], name="WhisperTranscriberSuite",
           exclude_binaries=True, console=True, contents_directory=".")

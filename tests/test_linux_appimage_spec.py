@@ -102,8 +102,22 @@ def test_apprun_defaults_to_cpu_but_accepts_explicit_devices():
     assert run.endswith('exec "$(dirname "$0")/usr/bin/WhisperTranscriberSuite" "$@"')
 
 
-def test_desktop_cpp_runtime(monkeypatch):
-    names = ["libstdc++.so.6", "libgcc_s.so.1", "libgcc_s-private.so.1", "libX11.so.6"]
-    entries = [(name, "/lib/" + name, "BINARY") for name in names]
+def test_libraries_of_the_desktop_stay_out_of_the_image(monkeypatch):
+    # An older libasound does not load the plug-in of PipeWire (raw microphone), an older fontconfig
+    # keeps VLC from loading its decoders (no picture).
+    left_out = ["libstdc++.so.6", "libgcc_s.so.1", "libasound.so.2", "libX11.so.6", "libXau.so.6", "libXdmcp.so.6",
+                "libfontconfig.so.1", "libfreetype.so.6", "libpng16.so.16", "libexpat.so.1", "libuuid.so.1", "libz.so.1"]
+    kept = ["libgcc_s-private.so.1", "libportaudio.so.2", "libXft.so.2", "libXss.so.1", "libtk8.6.so", "libbz2.so.1.0",
+            "libasound-fb5348bf.so.2.0.0", "pillow.libs/libfreetype-57f805ba.so.6.20.6"]
+    entries = [(name, "/lib/" + name, "BINARY") for name in left_out + kept]
     result = _record_spec(monkeypatch, entries)["a"].binaries
-    assert [item for item in result if item in entries] == entries[2:]
+    assert [item[0] for item in result if item in entries] == kept
+
+
+def test_the_build_fails_when_a_library_of_the_desktop_is_in_the_image(tmp_path):
+    audit = runpy.run_path(str(LINUX / "glibc_floor.py"))
+    assert {"libasound.so.2", "libfontconfig.so.1", "libX11.so.6"} <= audit["HOST_LIBRARIES"]
+    (tmp_path / "usr/bin").mkdir(parents=True)
+    (tmp_path / "usr/bin/libasound.so.2").write_bytes(b"")
+    with pytest.raises(SystemExit, match="libasound"):
+        audit["audit"](tmp_path)

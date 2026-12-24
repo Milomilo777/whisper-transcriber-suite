@@ -1,4 +1,5 @@
-"""Report required glibc versions for every ELF in an extracted AppImage."""
+"""Check the ELF files of an extracted AppImage: which glibc each one needs, and that no library is
+in it that must come from the desktop (host_libraries.txt)."""
 from pathlib import Path
 import os
 import re
@@ -6,7 +7,15 @@ import subprocess
 import sys
 
 
+HOST_LIBRARIES = frozenset(
+    line for line in Path(__file__).with_name("host_libraries.txt").read_text(encoding="utf-8").splitlines()
+    if line and not line.startswith("#"))
+
+
 def audit(root):
+    bundled = sorted(str(path.relative_to(root)) for path in root.rglob("*") if path.name in HOST_LIBRARIES)
+    if bundled:
+        raise SystemExit(f"These libraries must come from the desktop, not from the image: {bundled}")
     highest = (0,)
     count = 0
     print("glibc\tpath")
