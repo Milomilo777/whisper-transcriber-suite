@@ -983,14 +983,14 @@ python gui.py serve --lan --port 9000 --token SECRET
 
 ## How it compares
 
-Facts from each project's own README, documentation and releases (checked 2026-10-05; the full table, sources
+Facts from each project's own README, documentation and releases (checked 2026-12-24; the full table, sources
 and what was not checked are in [docs/COMPARISON.md](docs/COMPARISON.md)):
 
 | | Whisper Transcriber Suite | Subtitle Edit | Vibe | Buzz | noScribe | aTrain |
 |---|---|---|---|---|---|---|
 | Licence | BSD-3-Clause | MIT | MIT | MIT | GPL-3.0 | AGPL-3.0 |
 | Windows | installer and portable ZIP | installer and ZIP | installer | yes | installers | Microsoft Store |
-| macOS | Apple silicon and Intel, not notarized | notarized | Apple silicon and Intel | Apple silicon | Apple silicon | |
+| macOS | Apple silicon and Intel, not notarized | notarized | Apple silicon and Intel, notarized | Apple silicon | Apple silicon | Apple silicon |
 | Linux | from source with a script | Flatpak, tar.gz | .deb, .rpm | Flatpak, Snap, AppImage | tar.gz or source | Flathub |
 | GPU | NVIDIA CUDA, Apple silicon (MLX) | CUDA, Vulkan | NVIDIA, AMD, Intel, CoreML | CUDA, Apple silicon, Vulkan | CUDA | CUDA |
 
@@ -998,7 +998,7 @@ and what was not checked are in [docs/COMPARISON.md](docs/COMPARISON.md)):
 Windows), video downloads, a watched folder, 14 output formats and a local-network mode with an
 OpenAI-compatible API; or for a Windows portable ZIP, or an Intel Mac on macOS 12.
 
-**Pick another app** if you need a code-signed Windows installer (Vibe), a notarized Mac app (Subtitle Edit), AMD
+**Pick another app** if you need a code-signed Windows installer (Vibe), a notarized Mac app (Subtitle Edit, Vibe), AMD
 or Intel GPU acceleration (Vibe, Subtitle Edit, Buzz), a Linux package (Buzz, Vibe, Subtitle Edit, aTrain),
 output for MAXQDA, ATLAS.ti or NVivo (aTrain), or a full subtitle editor with many engines (Subtitle Edit).
 
