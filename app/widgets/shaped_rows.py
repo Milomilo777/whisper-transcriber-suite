@@ -41,7 +41,8 @@ def unit_at(text: str, at: int, unit: str) -> tuple[int, int]:
 def for_label(label: ttk.Label, text: str, rtl: bool) -> str:
     """A person's own text for a label that wraps (:func:`app.i18n.reading_order`): where Tk cannot
     order it, its rows for the width and the font the label has now."""
-    room = int(str(label.cget("wraplength")) or 0) if rtl_shaping.applies() else 0
+    wraps = rtl_shaping.applies() and rtl_shaping.has_rtl_letter(text)
+    room = int(str(label.cget("wraplength")) or 0) if wraps else 0
     if room <= 0:
         return reading_order(text, rtl)
     font = str(label.cget("font") or ttk.Style(label).lookup(str(label.cget("style")) or "TLabel", "font")

@@ -8,6 +8,7 @@ from tkinter import ttk
 import pytest
 
 from app.dialogs import transcript_viewer as tv
+from app.i18n import plain
 from app.widgets.reading_text import RTL_TAG
 from core.history import HistoryDB
 from core.sample_clip import bundled_clip_path
@@ -84,13 +85,17 @@ def test_viewer_edit_split_read_and_compare_on_desktop(tmp_path, monkeypatch):
             viewer._reading_enabled.set(True)
             viewer._toggle_reading()
             rendered = viewer._reading_text.get("1.0", "end")
-            assert "سلام" in rendered and "你好。" in rendered
+            assert "سلام" in plain(rendered) and "你好。" in rendered
             assert viewer._reading_text.tag_cget(RTL_TAG, "justify") == "right"
             assert RTL_TAG in viewer._reading_text.tag_names(viewer._reading_text.tag_ranges("paragraph_1")[0])
             # A box with right-to-left letters keeps its caret itself: Tk's mark would cut the row.
             # Elsewhere Tk orders such text itself and the caret is its mark.
             place = str(viewer._reading_text.tag_ranges("paragraph_1")[0])
             viewer._reading_text.select(place, place)
+            rows = viewer._reading_text.shaped
+            if rows is not None:  # Linux: the caret is a place in the text
+                begin = rows.text.index("سلام")
+                rows.select(begin, begin)
             if not viewer._reading_text._keeps_rows:
                 viewer._reading_text.mark_set("insert", place)
             viewer._seek_reading_caret(None)

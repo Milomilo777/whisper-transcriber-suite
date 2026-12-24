@@ -119,6 +119,16 @@ def test_what_is_copied_is_the_text(root, text) -> None:
         assert _marked(box, rows) == {place for place in drawn if low <= place < high}  # as it is seen
 
 
+def test_a_middle_click_elsewhere_pastes_the_text(root) -> None:
+    text = "\n".join([" ".join(PERSIAN)] * 40)  # longer than one piece of a Tk selection transfer
+    box, rows = _box(root, text)
+    box.select_all()
+    root.update()
+    if root.tk.call("tk", "windowingsystem") != "x11":
+        box.selection_own(selection="PRIMARY")
+    assert box.selection_get(selection="PRIMARY") == text
+
+
 @pytest.mark.parametrize("text", TEXTS[:4])
 def test_a_click_is_at_the_letter_under_the_pointer(root, text) -> None:
     if root.tk.call("tk", "windowingsystem") != "x11" and not text.isascii():

@@ -1683,10 +1683,13 @@ def test_quality_select_invalid_timing_reveals_cue_without_seek(tmp_path, start)
         root.destroy()
 
 
-def test_right_to_left_lines_are_in_reading_order_in_the_list_and_the_caption() -> None:
+def test_right_to_left_lines_are_in_reading_order_in_the_list_and_the_caption(monkeypatch) -> None:
+    from app import i18n
     from app.dialogs import transcript_viewer as tv
     from app.i18n import RLE, plain
 
+    for module in (i18n, tv):  # a system whose Tk orders the text itself (Linux: test_shaped_rows.py)
+        monkeypatch.setattr(module, "SHAPED_PLATFORMS", frozenset())
     line = "این متن را Whisper Large نوشت."
     assert tv._in_reading_order(line).startswith(RLE) and plain(tv._in_reading_order(line)) == line
     english = "He said سلام to us."
