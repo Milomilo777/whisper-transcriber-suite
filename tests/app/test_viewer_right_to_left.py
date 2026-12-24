@@ -100,7 +100,9 @@ def test_a_notice_is_turned_round_too(viewer) -> None:
     assert host.close_button.pack_info()["side"] == "left" and str(host.label.cget("anchor")) == "e"
 
 
-def test_a_numbered_speaker_stays_one_name() -> None:
+def test_a_numbered_speaker_stays_one_name(monkeypatch) -> None:
+    monkeypatch.setattr(tv, "SHAPED_PLATFORMS", frozenset())  # a system whose Tk orders the text itself
+    monkeypatch.setattr("app.i18n.SHAPED_PLATFORMS", frozenset())
     from app.i18n import NBSP, logical_part
 
     text = f"Speaker 1: {LONG}"

@@ -730,6 +730,15 @@ def display(text: str, logical: bool = False) -> str:
     return rtl_shaping.visual(text, logical_input=logical)
 
 
+def reading_order(text: str, rtl: bool) -> str:
+    """A person's own text (a transcript, a chapter) in reading order for the screen, whatever the
+    language of the interface: with the marks of :func:`embed_rtl` when it is read from right to left
+    (*rtl*), or shaped where Tk cannot order it. Marks are never put there: Tk on X11 draws them."""
+    if sys.platform in SHAPED_PLATFORMS:
+        return rtl_shaping.screen(text, rtl)
+    return embed_rtl(display(text, logical=True)) if rtl else text
+
+
 def with_mark(mark: str, text: str) -> str:
     """``mark`` (a status icon, a disclosure's arrow) and ``text``, for the start of a line.
 
