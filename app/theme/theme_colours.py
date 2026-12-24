@@ -155,10 +155,19 @@ def fix_menu_ticks(root: tk.Misc) -> None:
                      f"catch {{{handler}}}\n%W configure -selectcolor [%W cget -foreground]")
 
 
+def fix_file_dialog(root: tk.Misc) -> None:
+    """Keep the names readable in Tk's own file and folder dialogs (Linux): the list of Tk 8.6.12
+    is always white, but its text takes the palette's colour, white on the dark theme."""
+    if root.tk.call("tk", "windowingsystem") == "x11":
+        for dialog in ("__tk_filedialog", "__tk_choosedir"):
+            root.option_add(f"*{dialog}*icons*Canvas.foreground", "black")
+
+
 def apply(root: tk.Misc, theme: str) -> int:
     """Call after every ``sv_ttk.set_theme``: record the theme, then recolour existing widgets
     and define the right-to-left twin styles again (ttk layouts live per theme)."""
     tokens.set_theme(theme)
+    fix_file_dialog(root)
     changed = recolour(root, theme)
     rtl_layout.refresh_styles(root)
     logger.debug("Theme %s: %d widget colours swapped", theme, changed)

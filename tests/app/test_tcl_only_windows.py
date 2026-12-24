@@ -127,3 +127,46 @@ def test_closing_the_captions_gives_the_keyboard_back(keyboard_in_raw, monkeypat
     keyboard_in_raw.after(20, keyboard_in_raw.quit)
     keyboard_in_raw.mainloop()
     assert len(forced) == 1
+
+
+@pytest.mark.parametrize("command", ["tk_getOpenFile", "tk_chooseDirectory"])
+def test_the_names_in_a_file_dialog_are_readable_on_the_dark_theme(tmp_path, command) -> None:
+    """The list of Tk 8.6.12 is always white and took the text colour of the palette: white as well."""
+    sv_ttk = pytest.importorskip("sv_ttk")
+    from app.theme import theme_colours, tokens
+
+    try:
+        window = tk.Tk()
+    except tk.TclError as e:  # pragma: no cover - no display
+        pytest.skip(f"no Tk display: {e}")
+    if window.tk.call("tk", "windowingsystem") != "x11":
+        window.destroy()
+        pytest.skip("the system's own dialog")
+    (tmp_path / "a folder").mkdir()
+    (tmp_path / "a film.mp4").touch()
+    theme, seen = tokens.current_theme(), []
+
+    def look() -> None:
+        call, todo = window.tk.call, ["."]
+        while todo:
+            path = todo.pop()
+            todo.extend(window.tk.splitlist(call("winfo", "children", path)))
+            if call("winfo", "class", path) == "Canvas" and ".icons." in str(path):
+                back = window.winfo_rgb(call(path, "cget", "-background"))
+                seen.extend((window.winfo_rgb(call(path, "itemcget", item, "-fill")), back)
+                            for item in window.tk.splitlist(call(path, "find", "all"))
+                            if call(path, "type", item) == "text")
+        window.destroy()
+
+    try:
+        window.update()  # Tk drops the theme's event for a window that does not exist yet
+        sv_ttk.set_theme("dark", window)
+        theme_colours.apply(window, "dark")
+        window.update()
+        assert sum(window.winfo_rgb(window.option_get("foreground", "Foreground"))) > 3 * 0xC000
+        window.after(800, look)
+        with pytest.raises(tk.TclError):  # the dialog ends with its window
+            window.tk.call(command, "-initialdir", str(tmp_path))
+    finally:
+        tokens.set_theme(theme)
+    assert seen and all(abs(sum(text) - sum(back)) > 3 * 0x8000 for text, back in seen)
