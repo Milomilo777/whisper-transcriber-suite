@@ -1086,7 +1086,7 @@ class TranscriptViewer(tk.Toplevel):
     # Where Play starts when the player is stopped; None = where the player is.
     _pending_seek_ms: int | None = None
     _ai_poll_id: str | None = None
-    _cell_width = 0  # of the text column when a right-to-left line was last cut to it
+    _cell_width = 0  # of the text column, for which the right-to-left lines in _cut_rows were cut
     _cells_timer: str | None = None
     _cell_font: tkfont.Font | None = None
     _cut_rows: set[int] = set()  # the lines whose cell was cut since the list was filled; replaced, never changed here
@@ -1437,6 +1437,7 @@ class TranscriptViewer(tk.Toplevel):
         self._clip_row.grid_remove()
         self.tree.configure(yscrollcommand=self._on_tree_scroll)
         self.tree.bind("<Configure>", self._on_tree_resize)
+        self.tree.bind(rtl_layout.COLUMNS_FITTED, self._on_columns_fitted)
         self.tree.bind("<Motion>", self._on_flag_hover)
         self.tree.bind("<Leave>", self._on_flag_leave)
         self.tree.bind("<<TreeviewSelect>>", self._on_segment_select)
@@ -3329,6 +3330,9 @@ class TranscriptViewer(tk.Toplevel):
         6 ms, so the other thousands of a long recording wait until they are scrolled to."""
         if self._reading_enabled.get() or self._closing:
             return
+        if self._cell_width and (width := int(self.tree.column("text", "width"))) != self._cell_width:
+            self._cell_width = width  # every line cut before was cut for another width
+            self._cut_rows = set()
         first, last = self.tree.yview()
         count = len(self.filtered_indices)
         begin = max(0, int(first * count) - 1)
@@ -3348,8 +3352,12 @@ class TranscriptViewer(tk.Toplevel):
             return _in_reading_order(row_text)
         font = self._cell_font  # one for the whole list: a long recording has thousands of rows
         if font is None:
-            font = self._cell_font = tkfont.Font(
-                root=self.tree, font=ttk.Style(self.tree).lookup("Treeview", "font") or "TkDefaultFont")
+            name = str(ttk.Style(self.tree).lookup("Treeview", "font") or "TkDefaultFont")
+            # The font itself: a copy of one in pixels, as the theme's, is rounded to whole points: a
+            # pixel smaller here and there, and then lines are cut for more room than there is.
+            font = self._cell_font = (
+                tkfont.Font(root=self.tree, name=name, exists=True) if name in tkfont.names(self.tree)
+                else tkfont.Font(root=self.tree, font=name))
         self._cell_width = int(self.tree.column("text", "width"))
         # The room the theme leaves around the text, and a script font that is a little wider.
         room = int(self._cell_width * 0.96) - px(12)
@@ -3365,12 +3373,15 @@ class TranscriptViewer(tk.Toplevel):
         if self._cell_width and self._cells_timer is None:
             self._cells_timer = self.after(150, self._recut_cells)
 
+    def _on_columns_fitted(self, _event: "tk.Event[tk.Misc]") -> None:
+        if self._cells_timer is None:
+            self._cells_timer = self.after_idle(self._recut_cells)
+
     def _recut_cells(self) -> None:
         self._cells_timer = None
         if self._closing or int(self.tree.column("text", "width")) == self._cell_width:
             return
         self._cell_font = None
-        self._cut_rows = set()
         self._cut_visible_rows()
 
     def _refilter(self) -> None:

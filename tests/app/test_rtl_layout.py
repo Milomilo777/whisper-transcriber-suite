@@ -433,5 +433,19 @@ def test_the_first_column_of_a_mirrored_table_is_in_sight_on_linux(frame: ttk.Fr
     assert wide == 92 and x + wide <= 450
 
 
+def test_the_room_of_a_column_that_went_away_is_used_again_on_linux(frame: ttk.Frame, monkeypatch) -> None:
+    monkeypatch.setattr(i18n, "_STATE", dataclasses.replace(i18n._STATE, direction="rtl", shaped=True))
+    tree = _table(frame, 380)
+    told: list[int] = []
+    tree.bind(rtl_layout.COLUMNS_FITTED, lambda _event: told.append(int(tree.column("text", "width"))))
+    for shown in (("text", "time"), ("text", "speaker", "time"), ("text", "time")):
+        tree.configure(displaycolumns=shown)
+        for _ in range(3):
+            frame.update()
+        room = 380 - 2 * tree.bbox(tree.get_children()[0], "text")[0]
+        assert room - 2 <= sum(int(tree.column(name, "width")) for name in shown) <= room
+        assert told[-1] == tree.column("text", "width")
+
+
 def test_other_systems_keep_the_widths_of_a_mirrored_table(frame: ttk.Frame, rtl: None) -> None:
     assert _table(frame, 490).column("text", "width") == 300
