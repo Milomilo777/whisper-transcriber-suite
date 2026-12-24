@@ -83,7 +83,11 @@ def filter_output_formats(formats: list[str]) -> list[str]:
 
 
 def telemetry_default() -> bool:
-    """Only the direct edition opts in by default."""
+    """Whether a profile without a saved choice may send usage statistics.
+
+    A Store build asks first: its first-start notice shows the switch already on, and
+    statistics start with the saved answer (``core.config.STATISTICS_NOTICE_DUE``).
+    """
     return not is_store_build()
 
 

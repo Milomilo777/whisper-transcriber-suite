@@ -417,6 +417,7 @@ a = Analysis(
         'app.dialogs.ai_install',
         'app.dialogs.ask_text',
         'app.dialogs.statistics',
+        'app.dialogs.statistics_notice',
         'app.dialogs.transcript_viewer',
         'app.dialogs.search_dialog',
         'app.dialogs.share_page',

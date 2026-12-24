@@ -3180,7 +3180,9 @@ class AdvancedDialog(tk.Toplevel):
         for key, value in distribution.runtime_overrides().items():
             if cfg.get(key) != before.get(key):
                 cfg[key] = value
-        turned_stats_off = bool(before.get("telemetry_opt_in", True)) and not cfg.get("telemetry_opt_in", True)
+        default_consent = distribution.telemetry_default()
+        turned_stats_off = (bool(before.get("telemetry_opt_in", default_consent))
+                            and not cfg.get("telemetry_opt_in", default_consent))
         revoked_install_id = cfg.get("install_id")
         if turned_stats_off and "install_id" in cfg:
             cfg["install_id"] = ""

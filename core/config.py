@@ -508,7 +508,8 @@ DEFAULT_CONFIG = {
     #     tray instead of exiting (app.py close handler + widgets.tray).
     #   telemetry_opt_in  — gates the usage stats (core.stats POSTs a
     #     per-transcription row to stats_url) plus the optional launch ping /
-    #     Sentry crash reports. Opt-in in Store builds, otherwise on by default. A user can
+    #     Sentry crash reports. On by default in the direct edition; a Store build
+    #     stays off until its first-start notice (STATISTICS_NOTICE_DUE) is answered. A user can
     #     turn it off in the Advanced dialog, and that OFF choice is saved in
     #     config.json (see save_config) and survives restarts and upgrades.
     #     The online config can never set it (LOCAL_ONLY_KEYS). The launch
@@ -642,6 +643,12 @@ ONLINE_MODEL_OWNERS: frozenset[str] = frozenset({
 })
 
 
+#: In memory only, set by load_config in a Store build: True while the profile holds no
+#: statistics choice, so the first-start notice is still to be answered. Whoever stores an
+#: answer sets it to False together with ``telemetry_opt_in``; until then save_config leaves
+#: the choice out of the file and nothing is sent. The direct edition never has the key.
+STATISTICS_NOTICE_DUE = "statistics_notice_due"
+
 # Keys only the user decides. The online layer can never set them, even if a
 # later edit adds one to ONLINE_ALLOWED_KEYS by mistake: merge_config_sources
 # drops them from the online payload unconditionally. telemetry_opt_in is the
@@ -662,6 +669,7 @@ LOCAL_ONLY_KEYS: frozenset[str] = frozenset({
     "first_file_guidance_done",
     "telemetry_opt_in",
     "telemetry_notice_version",  # Retired local key; ignored, never accepted remotely.
+    STATISTICS_NOTICE_DUE,
     "install_id",
     "work_offline",
     "prevent_idle_sleep",
@@ -2389,6 +2397,12 @@ def load_config(*, fetch_online: bool = True, cached_only: bool = False) -> dict
             # Legacy spellings are not an edit by this window. Normalize
             # the winning value under the write lock instead.
             baseline[key] = merged[key]
+    merged.pop(STATISTICS_NOTICE_DUE, None)
+    baseline.pop(STATISTICS_NOTICE_DUE, None)
+    if distribution.is_store_build():
+        # A choice lost with a damaged or unreadable file stays off without a question.
+        merged[STATISTICS_NOTICE_DUE] = baseline[STATISTICS_NOTICE_DUE] = (
+            "telemetry_opt_in" not in local and not evidence_lost and not read_closed)
     if not merged.get("telemetry_opt_in"):
         # Older recovered profiles could retain the pre-recovery identity.
         merged["install_id"] = baseline["install_id"] = ""
@@ -2744,6 +2758,7 @@ _NON_PERSISTED_KEYS: frozenset[str] = frozenset({
     "tiling_auto_restart",
     "tiling_divisions",
     "auto_update_yt_dlp",
+    STATISTICS_NOTICE_DUE,
 })
 
 
@@ -2963,6 +2978,13 @@ def save_config(config: dict[str, Any]) -> None:
                 del to_persist["config_url"]
             for key in _NON_PERSISTED_KEYS:
                 to_persist.pop(key, None)
+            if snapshot.get(STATISTICS_NOTICE_DUE) is True:
+                # Nobody answered yet: "off until asked" is not a choice to keep.
+                if not snapshot.get("telemetry_opt_in") and "telemetry_opt_in" not in (on_disk or {}):
+                    to_persist.pop("telemetry_opt_in", None)
+            elif baseline is not None and baseline.get(STATISTICS_NOTICE_DUE) is True:
+                # An answered "off" equals the value before it, yet it must be kept.
+                to_persist["telemetry_opt_in"] = snapshot.get("telemetry_opt_in", False)
             damaged = os.path.exists(path + ".corrupt")
             if damaged:
                 # A full snapshot can predate the damage. Compare effective
