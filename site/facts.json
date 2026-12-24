@@ -9,7 +9,7 @@
   "artifact_verification": "verified shipping bytes",
   "microsoft_store_edition": {
     "url": "https://apps.microsoft.com/detail/9P2LJD875RBF",
-    "version": "2.6.0",
+    "version": "2.7.0",
     "platform": "Windows x64",
     "signed_by": "Microsoft",
     "recommended": false,
