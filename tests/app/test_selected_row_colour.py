@@ -112,7 +112,8 @@ def test_menu_ticks_survive_the_error_in_the_menu_handler_of_the_theme():
         sv_ttk.set_theme("light", root)
         root.tk.createcommand("bgerror", errors.append)
         root.tk.eval("""proc config_menus {w} {
-            $w configure -background #e7e7e7 -selectcolor #ffffff
+            lappend ::coloured $w
+            $w configure -selectcolor #ffffff
             [winfo toplevel $w] cget -menu
         }""")
         theme_colours.fix_menu_ticks(root)
@@ -123,7 +124,7 @@ def test_menu_ticks_survive_the_error_in_the_menu_handler_of_the_theme():
         root.update()
         entries.event_generate("<<ThemeChanged>>")
         root.update()
-        assert root.winfo_rgb(str(entries.cget("background"))) == root.winfo_rgb("#e7e7e7")  # the handler ran
+        assert str(entries) in root.tk.splitlist(root.tk.getvar("coloured"))  # the handler ran
         assert str(entries.cget("selectcolor")) == str(entries.cget("foreground"))
         assert errors == []
     finally:
