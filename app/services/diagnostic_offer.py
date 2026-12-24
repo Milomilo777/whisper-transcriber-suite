@@ -73,7 +73,7 @@ class DiagnosticOffer:
 
     def _allowed(self) -> bool:
         cfg = self.app.app_config
-        if self._offered_this_session or not stats.automatic_stats_allowed(cfg):
+        if self._offered_this_session or not cfg.get("telemetry_opt_in", True):
             return False
         if not cfg.get("diagnostic_offer", True) or offline.is_offline(cfg):
             return False

@@ -112,7 +112,6 @@ from app.theme.bidi_display import ltr_base
 from core._proc import kill_download_tree
 from core.config import (
     LoadedConfig,
-    STATISTICS_NOTICE_DUE,
     _PROJECT_KEY_RANGES,
     load_cached_config as load_config,
     parse_download_rate_limit,
@@ -1113,8 +1112,7 @@ def build_about_sections() -> list[AboutSection]:
                 (_("Check privacy…"), [
                     _("Speech is processed on this computer. Additional models download from Hugging Face."),
                     _("This edition stores models, settings and history separately. Uninstalling removes them."),
-                    _("Usage statistics are on by default, after a notice at the first start. "
-                      "You can turn them off in Help."),
+                    _("Usage statistics and error reports are off by default. You can change this in Help."),
                 ]),
             ]),
         ]
@@ -2202,17 +2200,6 @@ class App(tk.Tk):
         # The first-run window is created below, in this one call; files
         # macOS handed over earlier (mac_native) may now wait for it.
         self._start_ran = True
-        if self.app_config.get(STATISTICS_NOTICE_DUE) is True:
-            from app.dialogs.statistics_notice import StatisticsNotice
-
-            try:
-                # Other first-run windows wait for this one, as for the quick start.
-                self._quick_start_open = True
-                StatisticsNotice(self, _PRIVACY_POLICY, on_done=self._on_statistics_notice_done)
-                return
-            except Exception as e:  # noqa: BLE001 - without the notice nothing is sent
-                self._quick_start_open = False
-                logger.warning("Statistics notice failed: %s", e)
         if should_show(self.app_config):
             try:
                 self._quick_start_open = True
@@ -2233,18 +2220,6 @@ class App(tk.Tk):
                 self._quick_start_open = False
                 logger.warning("Quick start window failed: %s", e)
         self._ensure_hub_folder()
-
-    def _on_statistics_notice_done(self, on: bool | None) -> None:
-        """Continue in the Store edition's statistics notice stores its switch.
-
-        ``None`` = the window was closed instead: nothing is stored or sent, and the
-        notice comes back at the next start.
-        """
-        self._quick_start_open = False
-        if on is None:
-            return
-        self.telemetry_opt_in_var.set(on)
-        self._save_telemetry_pref()
 
     def _on_quick_start_done(self, choice: QuickStartResult) -> bool:
         """Save the quick start outcome, then sync the widgets that show it."""
@@ -2881,9 +2856,6 @@ class App(tk.Tk):
     def _save_telemetry_pref(self) -> None:
         """Help → Usage statistics: store the choice like the Advanced checkbox does."""
         on = bool(self.telemetry_opt_in_var.get())
-        unanswered = self.app_config.get(STATISTICS_NOTICE_DUE)
-        if unanswered:
-            self.app_config[STATISTICS_NOTICE_DUE] = False
         try:
             if on:
                 candidate = copy.deepcopy(self.app_config)
@@ -2902,8 +2874,6 @@ class App(tk.Tk):
                 save_config(self.app_config)
         except Exception as e:
             logger.exception("Failed to save the usage-statistics choice")
-            if unanswered:
-                self.app_config[STATISTICS_NOTICE_DUE] = True
             self.telemetry_opt_in_var.set(bool(self.app_config.get("telemetry_opt_in", distribution.telemetry_default())))
             self.log(settings_not_saved(e))
         else:

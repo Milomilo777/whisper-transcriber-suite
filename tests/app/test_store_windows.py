@@ -1,5 +1,4 @@
-"""Windows of the Store edition: the first-start statistics notice, and the Download and video-site
-tabs of a build that has no link downloader. Needs Tk."""
+"""The Download and video-site tabs of a Store build that has no link downloader. Needs Tk."""
 from __future__ import annotations
 
 import tkinter as tk
@@ -8,7 +7,6 @@ from tkinter import ttk
 
 import pytest
 
-from app.dialogs import statistics_notice as sn
 from app.widgets import smtv_tab, tabs
 from core import distribution
 from core.integrations import smtv_books, smtv_browse
@@ -30,51 +28,6 @@ def root():
 def store(monkeypatch):
     marker = {"schema": 1, "variant": "microsoft-store", "runtime_guards": True, "download_policy": "omit"}
     monkeypatch.setattr(distribution, "_store_metadata", lambda: marker)
-
-
-def _notice(root, monkeypatch):
-    monkeypatch.setattr(sn.StatisticsNotice, "grab_set", lambda *_: None)
-    answers: list[bool | None] = []
-    return sn.StatisticsNotice(root, "https://example.invalid/privacy", on_done=answers.append), answers
-
-
-def _texts(widget: tk.Misc) -> str:
-    out = []
-    for child in widget.winfo_children():
-        if isinstance(child, (ttk.Label, ttk.Checkbutton, ttk.Button)):
-            out.append(str(child.cget("text")))
-        out.append(_texts(child))
-    return "\n".join(out)
-
-
-def test_the_notice_shows_an_on_switch_what_is_sent_and_the_policy(root, monkeypatch):
-    window, answers = _notice(root, monkeypatch)
-    opened: list[str] = []
-    monkeypatch.setattr(sn.webbrowser, "open", opened.append)
-    assert window.switch_var.get() is True and window.switch.instate(["selected"])
-    text = _texts(window)
-    for part in ("usage statistics", "install id", "word count", "Privacy policy", "not sent"):
-        assert part in text
-    window.policy_link.event_generate("<Button-1>")
-    window._open_policy(None)
-    assert set(opened) == {"https://example.invalid/privacy"}
-    assert answers == []  # reading the policy is no answer
-    window.destroy()
-
-
-@pytest.mark.parametrize("keep", [True, False])
-def test_continue_returns_the_switch(root, monkeypatch, keep):
-    window, answers = _notice(root, monkeypatch)
-    if not keep:
-        window.switch.invoke()
-    window.continue_button.invoke()
-    assert answers == [keep] and not window.winfo_exists()
-
-
-def test_closing_the_notice_is_no_answer(root, monkeypatch):
-    window, answers = _notice(root, monkeypatch)
-    root.tk.call(*root.tk.splitlist(window.protocol("WM_DELETE_WINDOW")))
-    assert answers == [None] and not window.winfo_exists()
 
 
 def _download_tab(root) -> _StubApp:

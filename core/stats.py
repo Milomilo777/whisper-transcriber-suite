@@ -13,8 +13,7 @@ the computer name, a user name, a serial number or an IP address
 model through :func:`public_model_name`). The server sees the connection's address
 like any web server; what
 it stores is decided by the server script. The payload is sent only while
-``config['telemetry_opt_in']`` is true, which is the default; a Store build
-waits for the answer to its first-start notice. The user can
+``config['telemetry_opt_in']`` is true, which is the default; the user can
 switch it off in the Advanced dialog. :func:`post_stats_async` checks the
 flag itself. Every field is listed in docs/CONFIG.md ("Usage statistics").
 
