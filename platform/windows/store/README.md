@@ -156,8 +156,9 @@ calling MakeAppx, without removing source files. See Microsoft's
 [payload-file naming contract](https://learn.microsoft.com/en-us/windows/win32/api/appxpackaging/nf-appxpackaging-iappxpackagewriter-addpayloadfile)
 and the [python-docx default document path](https://github.com/python-openxml/python-docx/blob/v1.2.0/src/docx/api.py).
 
-Only `retain` payload builds are currently enabled. `omit` fails clearly until
-the application's download guards are wired and tested. The sample marker files
+`build_store.py`, the one-command build, uses `omit`: the package has no yt-dlp or
+Deno, and `core.distribution.require_link_download` refuses every link that would
+need them. The sample marker files
 under `fixtures/` describe both policy values for contract tests; they do not
 approve either release scope or prove runtime behavior.
 

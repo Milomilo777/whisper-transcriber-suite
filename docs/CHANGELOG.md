@@ -4,6 +4,10 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 ## [Unreleased]
 
+### Changed
+
+- The Microsoft Store edition shows a notice about usage statistics at its first start, with the switch on, a link to the privacy policy and nothing sent before **Continue**. A choice that is already saved stays as it is, and the direct edition is unchanged.
+
 ## [2.7.0] - 2026-12-24
 
 ### Added
