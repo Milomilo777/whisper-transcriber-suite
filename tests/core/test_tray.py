@@ -628,6 +628,51 @@ def test_show_asks_the_window_manager_on_linux_only(monkeypatch):
     assert asked == [5]
 
 
+def test_the_x11_icon_is_prepared_for_clicks_when_it_is_made(monkeypatch):
+    from app.widgets import tray_linux
+
+    prepared: list = []
+    monkeypatch.setattr(tray_linux, "x11_accept_clicks", prepared.append)
+    controller, _app, _created, _calls = _linux_controller(monkeypatch, watcher=False)
+    assert prepared == [controller._icon]
+
+
+@pytest.mark.parametrize("known", [True, False])
+def test_the_window_manager_is_asked_for_the_window_it_knows(monkeypatch, known):
+    """Tk's own window sits in a wrapper, and the request must name the wrapper."""
+    from app.widgets import tray_linux
+
+    sent: list = []
+
+    class _Window:
+        def __init__(self, number, parent=None, managed=False):
+            self.id, self.parent, self.managed = number, parent, managed
+
+        def get_full_property(self, _atom, _kind):
+            return object() if self.managed else None
+
+        def query_tree(self):
+            return types.SimpleNamespace(parent=self.parent)
+
+        def send_event(self, event, event_mask):
+            sent.append((self.id, event.window.id, event.data))
+
+    screen = _Window(1)
+    inner = _Window(5, _Window(4, screen, managed=known))
+    _fake_xlib(monkeypatch, owner=0)
+    x, display = sys.modules["Xlib.X"], sys.modules["Xlib.display"].Display
+    for name in ("AnyPropertyType", "CurrentTime", "SubstructureRedirectMask", "SubstructureNotifyMask"):
+        monkeypatch.setattr(x, name, 0, raising=False)
+    monkeypatch.setattr(display, "screen", lambda self: types.SimpleNamespace(root=screen), raising=False)
+    monkeypatch.setattr(display, "create_resource_object", lambda self, kind, number: inner, raising=False)
+    monkeypatch.setattr(display, "sync", lambda self: None, raising=False)
+    protocol = types.ModuleType("Xlib.protocol")
+    protocol.event = types.SimpleNamespace(ClientMessage=types.SimpleNamespace)  # type: ignore[attr-defined]
+    monkeypatch.setitem(sys.modules, "Xlib.protocol", protocol)
+    tray_linux.activate_window(5)
+    assert sent == ([(1, 4, (32, [2, 0, 0, 0, 0]))] if known else [])
+
+
 def test_the_option_says_why_it_is_off_on_a_desktop_without_a_tray(monkeypatch):
     from app.widgets import tray, tray_linux
 

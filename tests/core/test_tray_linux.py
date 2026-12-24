@@ -196,3 +196,24 @@ def test_the_loop_wakes_for_a_new_picture_and_ends_on_stop(monkeypatch):
         thread.join(HANG_TIMEOUT)
     assert not thread.is_alive() and not icon.visible
     icon.stop()  # after the end: nothing happens
+
+
+@pytest.mark.parametrize("answer, there", [((True,), True), ((False,), False), (OSError("no bus"), False)])
+def test_the_desktop_is_asked_for_its_icon_service(monkeypatch, answer, there):
+    import contextlib
+
+    import jeepney.io.blocking as blocking
+
+    asked: list = []
+
+    class _Connection:
+        def send_and_get_reply(self, message, *, timeout=None, unwrap=None):
+            asked.append(message.body)
+            if isinstance(answer, Exception):
+                raise answer
+            header = types.SimpleNamespace(message_type=jeepney.MessageType.method_return)
+            return types.SimpleNamespace(header=header, body=answer)
+
+    monkeypatch.setattr(blocking, "open_dbus_connection", lambda bus: contextlib.nullcontext(_Connection()))
+    assert tray_linux.has_watcher() is there
+    assert asked == [(tray_linux.WATCHER,)]

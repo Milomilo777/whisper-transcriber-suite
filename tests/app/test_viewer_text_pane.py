@@ -38,7 +38,8 @@ def test_a_wide_panel_leaves_the_transcript_its_room(tmp_path, monkeypatch, want
         body = viewer.nametowidget(viewer.nametowidget(viewer.tree.winfo_parent()).winfo_parent())
         assert isinstance(body, ttk.PanedWindow)
         share = viewer.tree.winfo_width() / body.winfo_width()
-        assert 1 / 3 < share < 3 / 4
+        # The usual split is only corrected below a quarter; a corrected one is far above a third.
+        assert (1 / 3 if wanted else 1 / 4) < share < 3 / 4
         assert viewer.tree.winfo_ismapped() and viewer._right_notebook.winfo_width() > body.winfo_width() / 4
         # The divider is still the user's: a narrow transcript stays as it was left.
         body.sashpos(0, body.winfo_width() - 100 if right_to_left else 100)
