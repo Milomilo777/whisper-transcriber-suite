@@ -1304,7 +1304,7 @@ Before a commit, `pyright app core` must report 0 errors and 0 warnings and
 app is built on a Mac with `bash platform/macos/build_mac.sh`
 ([docs/MACOS_BUILD_NOTES.md](docs/MACOS_BUILD_NOTES.md)).
 
-- [What's new in 2.6](#whats-new-in-26) · [Changes in 2.4.0](#changes-in-240) · [What's new in 2.2](#whats-new-in-22)
+- [What's new in 2.7](#whats-new-in-27) · [What's new in 2.6](#whats-new-in-26) · [Changes in 2.4.0](#changes-in-240) · [What's new in 2.2](#whats-new-in-22)
 
 ## What's new in 2.6
 
@@ -1335,7 +1335,7 @@ reliability fixes in the [changelog](docs/CHANGELOG.md):
   the limit; ffmpeg-based transfers can exceed it.
   [Bandwidth guide](docs/FEATURE_240_DOWNLOAD_RATE.md).
 
-Version 2.4.0 was released on 2026-11-15. The download links below point to the
+Version 2.4.0 was released on 2026-11-15. The [download links](#download) point to the
 latest public release. For current work, see the [work board](docs/BOARD.md).
 
 ## What's new in 2.2
