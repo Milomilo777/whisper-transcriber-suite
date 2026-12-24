@@ -355,3 +355,37 @@ def x11_icon_shown(icon: Any) -> bool:
     except Exception as e:  # noqa: BLE001 - an icon nobody can vouch for must not hide the window
         logger.info("Could not look at the tray icon: %s: %s", type(e).__name__, e)
         return False
+
+
+def activate_window(widget_id: int) -> None:
+    """Ask the window manager to show the window of ``widget_id`` and bring it to the front.
+
+    GNOME keeps a minimised window mapped, so Tk's ``deiconify`` changes nothing there. This is the
+    request a task bar sends (``_NET_ACTIVE_WINDOW``, source 2).
+    """
+    try:
+        import Xlib.X  # type: ignore[import-not-found]
+        import Xlib.display  # type: ignore[import-not-found]
+        from Xlib.protocol import event  # type: ignore[import-not-found]
+
+        display = Xlib.display.Display()
+        try:
+            root = display.screen().root
+            state = display.intern_atom("WM_STATE")
+            window = display.create_resource_object("window", widget_id)
+            # Tk wraps its window in another one, and only that one is known to the window manager.
+            while window.id != root.id and window.get_full_property(state, Xlib.X.AnyPropertyType) is None:
+                window = window.query_tree().parent
+                if window == Xlib.X.NONE:
+                    return
+            if window.id == root.id:
+                return
+            root.send_event(event.ClientMessage(
+                window=window, client_type=display.intern_atom("_NET_ACTIVE_WINDOW"),
+                data=(32, [2, Xlib.X.CurrentTime, 0, 0, 0])),
+                event_mask=Xlib.X.SubstructureRedirectMask | Xlib.X.SubstructureNotifyMask)
+            display.sync()
+        finally:
+            display.close()
+    except Exception as e:  # noqa: BLE001 - Tk's own request has been made already
+        logger.info("Could not ask for the window: %s: %s", type(e).__name__, e)

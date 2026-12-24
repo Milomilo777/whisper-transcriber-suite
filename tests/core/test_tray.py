@@ -612,3 +612,17 @@ def test_a_hidden_window_comes_back_when_its_icon_is_gone(monkeypatch):
     clock.now += 0.2
     controller.set_active(False)
     assert calls == ["hide", "show"]
+
+
+def test_show_asks_the_window_manager_on_linux_only(monkeypatch):
+    """GNOME keeps a minimised window mapped, so Tk's deiconify alone changed nothing."""
+    from app.widgets import tray_linux
+
+    asked: list[int] = []
+    monkeypatch.setattr(tray_linux, "activate_window", asked.append)
+    controller, _app, _created, calls = _linux_controller(monkeypatch, watcher=False)
+    controller._show_window()
+    assert calls == ["show"] and asked == [5]
+    monkeypatch.setattr(sys, "platform", "win32")
+    controller._show_window()
+    assert asked == [5]

@@ -394,6 +394,9 @@ class TrayController:
             self.app.deiconify()
             self.app.lift()
             self.app.focus_force()
+            if sys.platform.startswith("linux"):
+                self.app.update_idletasks()
+                tray_linux.activate_window(self.app.winfo_id())
         except Exception:  # noqa: BLE001
             pass
 
