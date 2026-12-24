@@ -145,7 +145,7 @@ The website, including the three guides and the in-browser page, is also publish
 ## Key facts
 - Free and open source: no subscription, no per-minute cost.
 - License: BSD-3-Clause for the project's own source; bundled ffmpeg, ffprobe, yt-dlp and the Whisper model keep their own upstream licenses (see THIRD_PARTY_NOTICES.md in the repository).
-- Transcription is local by default with faster-whisper, MLX Whisper, whisper.cpp or NVIDIA Parakeet. Cloud engines receive audio. Remote AI or a configured finish webhook can receive transcript text if enabled. The full app checks online settings and updates and sends usage statistics by default. The Microsoft Store edition makes neither check and sends usage statistics only if you turn them on. File → Work offline blocks online features and automatic requests.
+- Transcription is local by default with faster-whisper, MLX Whisper, whisper.cpp or NVIDIA Parakeet. Cloud engines receive audio. Remote AI or a configured finish webhook can receive transcript text if enabled. The full app checks online settings and updates and sends usage statistics by default. The Microsoft Store edition makes neither check. Up to version 2.6.0 it sends usage statistics only if you turn them on. From version 2.7.0 they are on from the start, and a saved “off” stays off. File → Work offline blocks online features and automatic requests.
 - Cross-platform: Windows and macOS installers published; Linux builds from source.
 - Local engines: faster-whisper, MLX Whisper (Apple silicon), whisper.cpp, NVIDIA Parakeet. Transcription works without an internet connection after a one-time Whisper model download (about 1-3 GB); no account or API key for local use.
 - Output formats: srt, vtt, ass, tsv, txt, json, lrc, md, docx, pdf, plus oTranscribe, ELAN, InqScribe and Express Scribe.
@@ -232,7 +232,7 @@ Yes. On the Download tab, open More options and tick Make subtitled video: the a
 
 ### What does Work offline block?
 
-File → Work offline blocks online features and automatic checks. Use Verify offline now to check. Local network sharing can stay active. When online, the full app also checks settings and updates and sends usage statistics by default (Help → Usage statistics). The Microsoft Store edition makes no settings or update checks of its own and sends usage statistics only if you turn them on.
+File → Work offline blocks online features and automatic checks. Use Verify offline now to check. Local network sharing can stay active. When online, the full app also checks settings and updates and sends usage statistics by default (Help → Usage statistics). The Microsoft Store edition makes no settings or update checks of its own. Up to version 2.6.0 it sends usage statistics only if you turn them on. From version 2.7.0 they are on from the start, and a saved “off” stays off.
 
 ### How do I contact the project?
 
@@ -1091,7 +1091,7 @@ The app does use the network for:
 - downloading a model or an optional component the first time it is needed;
 - its online settings at startup and a daily update check on GitHub, which
   only tells you about a new version;
-- usage statistics, on by default in the direct edition and off in the Microsoft Store edition, after each transcription that ends (finished, failed or cancelled) and after a failed model or video download: model,
+- usage statistics, on from the start in every edition (in the Microsoft Store edition from 2.7.0; a saved "off" stays off), after each transcription that ends (finished, failed or cancelled) and after a failed model or video download: model,
   language, durations, word count, app version, operating system, CPU and
   memory size, region and a random install id (made by the app, not derived from your name, computer or
   files, deleted when you turn the statistics off), never the file's name. Turn them off under
@@ -1107,7 +1107,7 @@ also sends transcript text if you select **Also send the transcript text**, even
 |---|---|---|
 | Online settings of the app | at startup | Work offline |
 | Update check (GitHub) | at most once a day, and on Help → Check for updates… | Advanced → App behaviour, or Work offline |
-| Usage statistics (default on in the direct edition, off in the Microsoft Store edition) | after each transcription that ends in the app (finished, failed or cancelled) and after a failed model or video download | Help → Usage statistics |
+| Usage statistics (on from the start; in the Microsoft Store edition from 2.7.0, off before) | after each transcription that ends in the app (finished, failed or cancelled) and after a failed model or video download | Help → Usage statistics |
 | Model and component downloads | the first time each one is needed | Work offline refuses them |
 | Video downloads, subtitles, yt-dlp updates | when you start them | Work offline |
 | Cloud engines (audio to Google) | only if you pick one | do not pick them |

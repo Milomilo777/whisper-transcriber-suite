@@ -358,7 +358,7 @@
       "name": "“离线工作”会阻止哪些操作？",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "选择文件 → 离线工作会阻止在线功能和自动检查。选择立即验证离线状态即可确认。局域网共享可以保持开启。联网时，完整版应用默认还会检查设置和更新，并发送使用统计数据(帮助 → 使用统计)。Microsoft Store 版不会自行检查设置或更新，仅在您开启使用统计功能后才发送使用统计数据。"
+        "text": "选择文件 → 离线工作会阻止在线功能和自动检查。选择立即验证离线状态即可确认。局域网共享可以保持开启。联网时，完整版应用默认还会检查设置和更新，并发送使用统计数据(帮助 → 使用统计)。Microsoft Store 版不会自行检查设置或更新。在 2.6.0 及更早版本中，仅在您开启使用统计功能后才发送使用统计数据。从 2.7.0 版起，使用统计从一开始就处于开启状态；如果您之前已将其关闭，则会保持关闭。"
       }
     },
     {
@@ -1001,7 +1001,7 @@ python gui.py</code></pre>
         <details><summary>这与直接调用 Whisper API 有什么不同？</summary><div class="faq-a"><p>它默认通过 faster-whisper 在本地运行模型，因此没有按分钟计费的 API 成本，音频也不会离开你的设备 —— 除非你明确选择启用两个云端后端之一。</p></div></details>
         <details><summary>同一网络上的几个人能否在不将其安装到每台机器上的情况下使用它？</summary><div class="faq-a"><p>是 —— “手机访问”可将此设备变为一个转录页面，供网络上的其他设备使用。</p></div></details>
         <details><summary>它可以把视频链接变成带字幕的视频吗？</summary><div class="faq-a"><p>是。在“下载”选项卡上，打开 <b>更多选项</b> 并勾选 <b>制作带字幕的视频</b>：应用下载视频，使用 Whisper 进行转录，并用 ffmpeg 将字幕烧录进去，生成一个以视频命名、末尾带有 <code>-subbed.mp4</code> 的文件。下载的文件和转录文本会被保留，且永远不会替换已有的 <code>-subbed.mp4</code>。</p></div></details>
-        <details><summary>“离线工作”会阻止哪些操作？</summary><div class="faq-a"><p>选择<b>文件 → 离线工作</b>会阻止在线功能和自动检查。选择<em>立即验证离线状态</em>即可确认。局域网共享可以保持开启。联网时，完整版应用默认还会检查设置和更新，并发送使用统计数据(帮助 → 使用统计)。Microsoft Store 版不会自行检查设置或更新，仅在您开启使用统计功能后才发送使用统计数据。</p></div></details>
+        <details><summary>“离线工作”会阻止哪些操作？</summary><div class="faq-a"><p>选择<b>文件 → 离线工作</b>会阻止在线功能和自动检查。选择<em>立即验证离线状态</em>即可确认。局域网共享可以保持开启。联网时，完整版应用默认还会检查设置和更新，并发送使用统计数据(帮助 → 使用统计)。Microsoft Store 版不会自行检查设置或更新。在 2.6.0 及更早版本中，仅在您开启使用统计功能后才发送使用统计数据。从 2.7.0 版起，使用统计从一开始就处于开启状态；如果您之前已将其关闭，则会保持关闭。</p></div></details>
         <details><summary>我该如何联系该项目？</summary><div class="faq-a"><p>Bug 和功能请求请提交至 <a href="https://github.com/Milomilo777/whisper-transcriber-suite/issues" rel="noopener">GitHub Issues</a>，问题请发至 <a href="https://github.com/Milomilo777/whisper-transcriber-suite/discussions" rel="noopener">Discussions</a>，其他事宜请通过电子邮件联系（地址可在 <a href="#contact">联系部分</a> 中按需查看）。安全报告请通过 GitHub 的私有漏洞报告渠道提交。</p></div></details>
         <details><summary>发生崩溃后，如何找回录音？</summary><div class="faq-a"><p>打开“实时”选项卡，查找已保存的文本，或复制一份音频用于转录。</p></div></details>
         <details><summary>电脑内存不足怎么办？</summary><div class="faq-a"><p>如果出现相关选项，请换用更小的模型重试。已保存的文本会保留。</p></div></details>

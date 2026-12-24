@@ -72,11 +72,13 @@
 
     <h2>Network connections</h2>
     <p>If you request another model, the app requests files over HTTPS from Hugging Face and may also try HF Mirror (hf-mirror.com). Each service you connect to sees your IP address and the files requested. Neither receives your recording.</p>
-    <p>Usage statistics start off. To help us understand usage and diagnose failures, select <strong>Help → Usage statistics</strong>. The app then sends job details to the built-in Whisper Transcriber Suite statistics service over HTTPS. This encrypts data in transit. The service can see your IP address.</p>
+    <p>From version 2.7, this edition also has a tab with online videos, which connects to the sites of this content when you open it.</p>
+    <p>Usage statistics help us understand usage and diagnose failures. Before version 2.7 they are off until you select <strong>Help → Usage statistics</strong>. From version 2.7 they are on from the start, and a saved “off” stays off after an update. While they are on, the app sends job details to the built-in Whisper Transcriber Suite statistics service over HTTPS. This encrypts data in transit. The service can see your IP address.</p>
     <ul>
       <li>Job details include model, language, audio length, processing time, word count and outcome. They exclude file names, audio and transcript text.</li>
       <li>System details include app and Windows versions, CPU type and count, memory range and the country code from your Windows region setting.</li>
       <li>A random installation ID links jobs. Failure and recovery details may include a run ID, error codes, exception types, code locations, technical categories and fingerprints.</li>
+      <li>From version 2.7, a failed model or video download sends only the kind of failure, the app version and the operating system.</li>
     </ul>
     <p>With statistics on, you can also choose <strong>Help → Report a problem…</strong>. When you click Send, the app sends your message, app version, Windows version and processor architecture to the same service over HTTPS. Leave out personal details.</p>
     <p>Clear <strong>Help → Usage statistics</strong> to stop future reports and erase the local installation ID. A request in progress may finish.</p>
@@ -85,7 +87,7 @@
     <p><a href="/#contact">Email the project</a> for help, to report incorrect captions or to request deletion of statistics or a problem report. Mention the Microsoft Store edition. Keep private information out of public posts.</p>
 
     <h2 id="editions">Store edition and full app</h2>
-    <p>The Store edition covers local files and live captions. The full app, from our website and GitHub, has more features. Both are free and open source.</p>
+    <p>The Store edition covers local files, live captions and, from version 2.7, a tab with online videos. The full app, from our website and GitHub, has more features. Both are free and open source.</p>
     <table class="mac-builds" aria-labelledby="editions" style="table-layout: fixed; overflow-wrap: anywhere; hyphens: auto">
       <thead>
         <tr><th scope="col">Feature</th><th scope="col">Store edition</th><th scope="col">Full app</th></tr>
@@ -102,7 +104,7 @@
         <tr><th scope="row">AI tools and voice tools</th><td>No</td><td>Yes</td></tr>
         <tr><th scope="row">Phone and local network access</th><td>No</td><td>Yes</td></tr>
         <tr><th scope="row">HTTP API and MCP server</th><td>No</td><td>Yes</td></tr>
-        <tr><th scope="row">Usage statistics</th><td>Off until you turn them on</td><td>On by default, can be turned off</td></tr>
+        <tr><th scope="row">Usage statistics</th><td>Before 2.7: off until you turn them on. From 2.7: on from the start, can be turned off</td><td>On by default, can be turned off</td></tr>
         <tr><th scope="row">Systems</th><td>Windows x64</td><td>Windows, macOS, Linux (source)</td></tr>
         <tr><th scope="row">Updates</th><td>Through Microsoft Store</td><td>New version notice in the app</td></tr>
         <tr><th scope="row">Certification and signing</th><td>Certified for the Microsoft Store</td><td>Windows installer not code-signed</td></tr>
