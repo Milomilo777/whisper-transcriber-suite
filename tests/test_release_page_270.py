@@ -75,7 +75,7 @@ def test_the_linux_row_says_beta_and_what_was_tested():
 @pytest.mark.parametrize("damage", [
     lambda row: row + "\n" + row,  # a second extra row
     lambda row: row.replace("-linux-x86_64.AppImage", "-linux-x86_64.zip"),
-    lambda row: row.replace("397 MB", ""),
+    lambda row: re.sub(r"\d+ MB", "", row),
 ])
 def test_only_one_sized_appimage_row_may_follow_the_four(damage):
     row = next(line for line in NOTES.splitlines() if line.startswith("| [v2.7.0-linux"))
