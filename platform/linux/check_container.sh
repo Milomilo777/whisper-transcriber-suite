@@ -4,11 +4,12 @@ set -euo pipefail
 export DEBIAN_FRONTEND=noninteractive
 source /etc/os-release
 export VERSION_CODENAME
-audio=libasound2
-gtk=libgtk-3-0
-if [[ $VERSION_CODENAME == noble ]]; then
-    audio=libasound2t64
-    gtk=libgtk-3-0t64
+# Ubuntu renamed these packages in 24.04 (64-bit time_t).
+audio=libasound2t64
+gtk=libgtk-3-0t64
+if [[ $VERSION_CODENAME == jammy ]]; then
+    audio=libasound2
+    gtk=libgtk-3-0
 fi
 apt-get update -qq
 apt-get install -y --no-install-recommends xvfb xauth xdotool imagemagick fonts-dejavu-core \
