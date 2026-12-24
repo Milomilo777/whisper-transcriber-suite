@@ -2031,6 +2031,7 @@
     "The transcript is saved, but not listed in History.": "Η μεταγραφή αποθηκεύτηκε, αλλά δεν εμφανίζεται στο ιστορικό.",
     "The waiting files are not remembered after a restart.": "Τα αρχεία σε αναμονή δεν θα παραμείνουν στην ουρά μετά την επανεκκίνηση.",
     "Double-click a sentence to correct it.": "Κάντε διπλό κλικ σε μια πρόταση για να τη διορθώσετε.",
-    "It may be damaged or incomplete. Try a new copy.": "Μπορεί να είναι κατεστραμμένο ή ελλιπές. Δοκιμάστε ένα νέο αντίγραφο."
+    "It may be damaged or incomplete. Try a new copy.": "Μπορεί να είναι κατεστραμμένο ή ελλιπές. Δοκιμάστε ένα νέο αντίγραφο.",
+    "To use the microphone, install this package and try again:": "Για να χρησιμοποιήσετε το μικρόφωνο, εγκαταστήστε αυτό το πακέτο και δοκιμάστε ξανά:"
   }
 }

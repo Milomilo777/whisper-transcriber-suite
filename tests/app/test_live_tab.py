@@ -10,6 +10,7 @@ import sys
 import threading
 import time
 import types
+from unittest.mock import Mock
 
 import pytest
 from tests.timing import HANG_TIMEOUT
@@ -360,6 +361,27 @@ def test_a_missing_library_is_named_in_the_message(built, monkeypatch, command):
     for message, detail in shown:
         assert message.split("\n\n")[1:] == ([command] if command else [])
         assert detail.splitlines() == ["PortAudio library not found"] + ([command] if command else [])
+
+
+def test_a_missing_sound_bridge_is_named_instead_of_a_device_error(built, monkeypatch):
+    from app.widgets import voice_clone_tab
+    from core import recorder
+
+    shown: list = []
+    failure = recorder.RecorderUnavailable("Error querying device -1")
+    failure.install_command = "sudo apt install pipewire-alsa"
+    monkeypatch.setattr(recorder, "mic_available", lambda: True)
+    monkeypatch.setattr(recorder.Recorder, "start", Mock(side_effect=failure))
+    built.vc_samples = []
+    for tab, start in ((live_tab, lambda app: live_tab._start_failed(app, failure, "mic")),
+                       (voice_clone_tab, voice_clone_tab._record_sample)):
+        monkeypatch.setattr(tab, "show_error", lambda *args, detail="": shown.append((*args[1:], detail)))
+        start(built)
+    assert [title for title, _message, _detail in shown] == ["Cannot listen yet", "Cannot record"]
+    for _title, message, detail in shown:
+        assert message == ("To use the microphone, install this package and try again:"
+                           "\n\nsudo apt install pipewire-alsa")
+        assert detail == "Error querying device -1\nsudo apt install pipewire-alsa"
 
 
 # ------------------------------------------------ stop-during-load race

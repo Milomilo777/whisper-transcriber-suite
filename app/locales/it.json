@@ -2031,6 +2031,7 @@
     "The transcript is saved, but not listed in History.": "La trascrizione è salvata, ma non compare nella cronologia.",
     "The waiting files are not remembered after a restart.": "I file in attesa non verranno ricordati dopo il riavvio.",
     "Double-click a sentence to correct it.": "Fare doppio clic su una frase per correggerla.",
-    "It may be damaged or incomplete. Try a new copy.": "Potrebbe essere danneggiato o incompleto. Prova con una nuova copia."
+    "It may be damaged or incomplete. Try a new copy.": "Potrebbe essere danneggiato o incompleto. Prova con una nuova copia.",
+    "To use the microphone, install this package and try again:": "Per usare il microfono, installa questo pacchetto e riprova:"
   }
 }

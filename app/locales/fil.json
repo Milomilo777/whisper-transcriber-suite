@@ -2031,6 +2031,7 @@
     "The transcript is saved, but not listed in History.": "Na-save ang transcript, pero wala ito sa History.",
     "The waiting files are not remembered after a restart.": "Hindi maaalala ang mga naghihintay na file pagka-restart ng app.",
     "Double-click a sentence to correct it.": "I-double-click ang isang pangungusap para itama ito.",
-    "It may be damaged or incomplete. Try a new copy.": "Maaaring sira o hindi kumpleto ito. Sumubok ng bagong kopya."
+    "It may be damaged or incomplete. Try a new copy.": "Maaaring sira o hindi kumpleto ito. Sumubok ng bagong kopya.",
+    "To use the microphone, install this package and try again:": "Para magamit ang mikropono, i-install ang package na ito at subukang muli:"
   }
 }

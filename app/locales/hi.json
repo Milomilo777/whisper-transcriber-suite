@@ -2031,6 +2031,7 @@
     "The transcript is saved, but not listed in History.": "ट्रांसक्रिप्ट सहेजा गया है, लेकिन इतिहास में नहीं दिखेगा।",
     "The waiting files are not remembered after a restart.": "ऐप फिर से शुरू करने पर प्रतीक्षा कर रही फ़ाइलें याद नहीं रहेंगी।",
     "Double-click a sentence to correct it.": "किसी वाक्य को सुधारने के लिए उस पर डबल-क्लिक करें।",
-    "It may be damaged or incomplete. Try a new copy.": "यह ख़राब या अधूरी हो सकती है। नई कॉपी आज़माएँ।"
+    "It may be damaged or incomplete. Try a new copy.": "यह ख़राब या अधूरी हो सकती है। नई कॉपी आज़माएँ।",
+    "To use the microphone, install this package and try again:": "माइक्रोफ़ोन का उपयोग करने के लिए यह पैकेज इंस्टॉल करें और फिर से कोशिश करें:"
   }
 }

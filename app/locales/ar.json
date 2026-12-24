@@ -2227,6 +2227,7 @@
     "The transcript is saved, but not listed in History.": "حُفظ النص المُفرَّغ، لكنه لا يظهر في السجل.",
     "The waiting files are not remembered after a restart.": "لن تبقى الملفات المنتظرة في قائمة الانتظار بعد إعادة تشغيل التطبيق.",
     "Double-click a sentence to correct it.": "انقر نقرًا مزدوجًا على جملة لتصحيحها.",
-    "It may be damaged or incomplete. Try a new copy.": "قد يكون تالفًا أو غير مكتمل. جرّب نسخة جديدة."
+    "It may be damaged or incomplete. Try a new copy.": "قد يكون تالفًا أو غير مكتمل. جرّب نسخة جديدة.",
+    "To use the microphone, install this package and try again:": "لاستخدام الميكروفون، ثبّت هذه الحزمة ثم حاول مرة أخرى:"
   }
 }

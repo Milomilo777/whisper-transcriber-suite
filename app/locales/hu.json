@@ -2031,6 +2031,7 @@
     "The transcript is saved, but not listed in History.": "Az átirat mentve van, de nem szerepel az előzményekben.",
     "The waiting files are not remembered after a restart.": "A várakozó fájlok újraindítás után nem maradnak meg a várólistán.",
     "Double-click a sentence to correct it.": "Kattintson duplán egy mondatra a javításához.",
-    "It may be damaged or incomplete. Try a new copy.": "Lehet, hogy sérült vagy hiányos. Próbálja meg egy új másolattal."
+    "It may be damaged or incomplete. Try a new copy.": "Lehet, hogy sérült vagy hiányos. Próbálja meg egy új másolattal.",
+    "To use the microphone, install this package and try again:": "A mikrofon használatához telepítse ezt a csomagot, majd próbálja újra:"
   }
 }

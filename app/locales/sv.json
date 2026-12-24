@@ -2031,6 +2031,7 @@
     "The transcript is saved, but not listed in History.": "Transkriptionen är sparad men visas inte i historiken.",
     "The waiting files are not remembered after a restart.": "De väntande filerna finns inte kvar i kön efter en omstart.",
     "Double-click a sentence to correct it.": "Dubbelklicka på en mening för att rätta den.",
-    "It may be damaged or incomplete. Try a new copy.": "Den kan vara skadad eller ofullständig. Prova med en ny kopia."
+    "It may be damaged or incomplete. Try a new copy.": "Den kan vara skadad eller ofullständig. Prova med en ny kopia.",
+    "To use the microphone, install this package and try again:": "Installera det här paketet för att använda mikrofonen och försök igen:"
   }
 }

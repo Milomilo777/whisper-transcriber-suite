@@ -1982,6 +1982,7 @@
     "The transcript is saved, but not listed in History.": "逐字稿已儲存，但未列入歷史紀錄。",
     "The waiting files are not remembered after a restart.": "重新啟動應用程式後，等待中的檔案不會保留在佇列中。",
     "Double-click a sentence to correct it.": "按兩下句子即可更正。",
-    "It may be damaged or incomplete. Try a new copy.": "檔案可能已損壞或不完整。請換一份新的副本再試。"
+    "It may be damaged or incomplete. Try a new copy.": "檔案可能已損壞或不完整。請換一份新的副本再試。",
+    "To use the microphone, install this package and try again:": "若要使用麥克風，請安裝此套件，然後再試一次："
   }
 }

@@ -2080,6 +2080,7 @@
     "The transcript is saved, but not listed in History.": "Prepis je uložený, ale v histórii nie je uvedený.",
     "The waiting files are not remembered after a restart.": "Čakajúce súbory po reštartovaní aplikácie nezostanú v rade úloh.",
     "Double-click a sentence to correct it.": "Vetu opravíte dvojitým kliknutím.",
-    "It may be damaged or incomplete. Try a new copy.": "Môže byť poškodený alebo neúplný. Skúste novú kópiu."
+    "It may be damaged or incomplete. Try a new copy.": "Môže byť poškodený alebo neúplný. Skúste novú kópiu.",
+    "To use the microphone, install this package and try again:": "Ak chcete použiť mikrofón, nainštalujte tento balík a skúste to znova:"
   }
 }

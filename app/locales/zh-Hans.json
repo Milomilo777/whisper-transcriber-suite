@@ -1982,6 +1982,7 @@
     "The transcript is saved, but not listed in History.": "转录文本已保存，但未列入历史记录。",
     "The waiting files are not remembered after a restart.": "重启应用后，等待中的文件不会保留在队列中。",
     "Double-click a sentence to correct it.": "双击句子即可更正。",
-    "It may be damaged or incomplete. Try a new copy.": "文件可能已损坏或不完整。请换一份新的副本重试。"
+    "It may be damaged or incomplete. Try a new copy.": "文件可能已损坏或不完整。请换一份新的副本重试。",
+    "To use the microphone, install this package and try again:": "要使用麦克风，请安装此软件包，然后重试："
   }
 }

@@ -2080,6 +2080,7 @@
     "The transcript is saved, but not listed in History.": "Transcrierea este salvată, dar nu apare în istoric.",
     "The waiting files are not remembered after a restart.": "Fișierele în așteptare nu vor fi reținute după repornire.",
     "Double-click a sentence to correct it.": "Faceți dublu clic pe o propoziție pentru a o corecta.",
-    "It may be damaged or incomplete. Try a new copy.": "Poate fi deteriorat sau incomplet. Încercați o copie nouă."
+    "It may be damaged or incomplete. Try a new copy.": "Poate fi deteriorat sau incomplet. Încercați o copie nouă.",
+    "To use the microphone, install this package and try again:": "Pentru a folosi microfonul, instalați acest pachet și încercați din nou:"
   }
 }

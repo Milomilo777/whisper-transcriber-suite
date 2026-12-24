@@ -2031,6 +2031,7 @@
     "The transcript is saved, but not listed in History.": "متن رونویسی ذخیره شده، اما در تاریخچه نیامده است.",
     "The waiting files are not remembered after a restart.": "فایل‌های در انتظار پس از اجرای دوبارهٔ برنامه در صف نمی‌مانند.",
     "Double-click a sentence to correct it.": "برای اصلاح یک جمله، روی آن دوبار کلیک کنید.",
-    "It may be damaged or incomplete. Try a new copy.": "شاید خراب یا ناقص باشد. یک نسخهٔ تازه را امتحان کنید."
+    "It may be damaged or incomplete. Try a new copy.": "شاید خراب یا ناقص باشد. یک نسخهٔ تازه را امتحان کنید.",
+    "To use the microphone, install this package and try again:": "برای استفاده از میکروفون، این بسته را نصب کنید و دوباره امتحان کنید:"
   }
 }

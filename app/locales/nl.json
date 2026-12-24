@@ -2031,6 +2031,7 @@
     "The transcript is saved, but not listed in History.": "De transcriptie is opgeslagen, maar staat niet in de geschiedenis.",
     "The waiting files are not remembered after a restart.": "De wachtende bestanden worden na opnieuw starten niet onthouden.",
     "Double-click a sentence to correct it.": "Dubbelklik op een zin om deze te corrigeren.",
-    "It may be damaged or incomplete. Try a new copy.": "Het is misschien beschadigd of onvolledig. Probeer een nieuwe kopie."
+    "It may be damaged or incomplete. Try a new copy.": "Het is misschien beschadigd of onvolledig. Probeer een nieuwe kopie.",
+    "To use the microphone, install this package and try again:": "Installeer dit pakket om de microfoon te gebruiken en probeer het opnieuw:"
   }
 }

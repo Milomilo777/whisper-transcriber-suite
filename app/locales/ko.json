@@ -1982,6 +1982,7 @@
     "The transcript is saved, but not listed in History.": "전사본은 저장되었지만 기록에는 표시되지 않습니다.",
     "The waiting files are not remembered after a restart.": "앱을 다시 시작하면 대기 중인 파일이 대기열에 남지 않습니다.",
     "Double-click a sentence to correct it.": "문장을 두 번 클릭하면 수정할 수 있습니다.",
-    "It may be damaged or incomplete. Try a new copy.": "손상되었거나 불완전할 수 있습니다. 새 사본으로 시도해 보세요."
+    "It may be damaged or incomplete. Try a new copy.": "손상되었거나 불완전할 수 있습니다. 새 사본으로 시도해 보세요.",
+    "To use the microphone, install this package and try again:": "마이크를 사용하려면 이 패키지를 설치한 후 다시 시도하세요:"
   }
 }

@@ -2080,6 +2080,7 @@
     "The transcript is saved, but not listed in History.": "Transkript je spremljen, ali nije naveden u povijesti.",
     "The waiting files are not remembered after a restart.": "Datoteke na čekanju neće se zapamtiti nakon ponovnog pokretanja.",
     "Double-click a sentence to correct it.": "Dvaput kliknite rečenicu da biste je ispravili.",
-    "It may be damaged or incomplete. Try a new copy.": "Možda je oštećena ili nepotpuna. Pokušajte s novom kopijom."
+    "It may be damaged or incomplete. Try a new copy.": "Možda je oštećena ili nepotpuna. Pokušajte s novom kopijom.",
+    "To use the microphone, install this package and try again:": "Za korištenje mikrofona instalirajte ovaj paket i pokušajte ponovno:"
   }
 }

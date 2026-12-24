@@ -2129,6 +2129,7 @@
     "The transcript is saved, but not listed in History.": "Prepis je shranjen, vendar ni naveden v zgodovini.",
     "The waiting files are not remembered after a restart.": "Čakajoče datoteke se po ponovnem zagonu ne bodo ohranile v čakalni vrsti.",
     "Double-click a sentence to correct it.": "Dvokliknite stavek, da ga popravite.",
-    "It may be damaged or incomplete. Try a new copy.": "Morda je poškodovana ali nepopolna. Poskusite z novo kopijo."
+    "It may be damaged or incomplete. Try a new copy.": "Morda je poškodovana ali nepopolna. Poskusite z novo kopijo.",
+    "To use the microphone, install this package and try again:": "Za uporabo mikrofona namestite ta paket in poskusite znova:"
   }
 }

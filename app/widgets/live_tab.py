@@ -1809,6 +1809,11 @@ def _start_failed(app: Any, error: Exception, mode: str = "") -> None:
         app.live_status_var.set(message)
         show_error(app, _("Microphone access"), message, detail=str(error))
         return
+    if command := getattr(error, "install_command", ""):
+        show_error(app, _("Cannot listen yet"),
+                   _("To use the microphone, install this package and try again:") + f"\n\n{command}",
+                   detail=f"{error}\n{command}")
+        return
     _reveal_options(app)
     show_error(
         app, _("Could not start listening"),

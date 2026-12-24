@@ -2031,6 +2031,7 @@
     "The transcript is saved, but not listed in History.": "Транскрипцията е запазена, но не е включена в историята.",
     "The waiting files are not remembered after a restart.": "Чакащите файлове няма да се запомнят след рестартиране.",
     "Double-click a sentence to correct it.": "Щракнете двукратно върху изречение, за да го поправите.",
-    "It may be damaged or incomplete. Try a new copy.": "Може да е повреден или непълен. Опитайте с ново копие."
+    "It may be damaged or incomplete. Try a new copy.": "Може да е повреден или непълен. Опитайте с ново копие.",
+    "To use the microphone, install this package and try again:": "За да използвате микрофона, инсталирайте този пакет и опитайте отново:"
   }
 }

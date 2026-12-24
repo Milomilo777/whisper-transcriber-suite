@@ -1506,6 +1506,7 @@
   "Times are rough estimates for {gpu} ({memory} GB), from faster-whisper's published GPU benchmark; a model too large for its memory runs on the {where} and shows that slower time.": "Times are rough estimates for {gpu} ({memory} GB), from faster-whisper's published GPU benchmark; a model too large for its memory runs on the {where} and shows that slower time.",
   "Times are rough estimates for {gpu}, from faster-whisper's published GPU benchmark; a model too large for its memory runs on the {where} and shows that slower time.": "Times are rough estimates for {gpu}, from faster-whisper's published GPU benchmark; a model too large for its memory runs on the {where} and shows that slower time.",
   "Times as H:MM:SS, e.g. 0:00:51 to 0:01:25; 0:00:00 = the whole video.": "Times as H:MM:SS, e.g. 0:00:51 to 0:01:25; 0:00:00 = the whole video.",
+  "To use the microphone, install this package and try again:": "To use the microphone, install this package and try again:",
   "Top languages": "Top languages",
   "Total transcription time": "Total transcription time",
   "Total: unknown": "Total: unknown",

@@ -1982,6 +1982,7 @@
     "The transcript is saved, but not listed in History.": "บันทึกข้อความถอดเสียงแล้ว แต่ไม่แสดงในประวัติ",
     "The waiting files are not remembered after a restart.": "ไฟล์ที่รออยู่จะไม่ถูกจดจำหลังจากเริ่มแอปใหม่",
     "Double-click a sentence to correct it.": "ดับเบิลคลิกที่ประโยคเพื่อแก้ไข",
-    "It may be damaged or incomplete. Try a new copy.": "ไฟล์อาจเสียหายหรือไม่สมบูรณ์ ลองใช้สำเนาใหม่"
+    "It may be damaged or incomplete. Try a new copy.": "ไฟล์อาจเสียหายหรือไม่สมบูรณ์ ลองใช้สำเนาใหม่",
+    "To use the microphone, install this package and try again:": "หากต้องการใช้ไมโครโฟน ให้ติดตั้งแพ็กเกจนี้แล้วลองอีกครั้ง:"
   }
 }
