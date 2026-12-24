@@ -1845,23 +1845,7 @@ class App(tk.Tk):
         # to a sensible default. _save_window_geometry persists it on
         # the WM_DELETE_WINDOW exit path.
         startup_config = load_config()
-        saved_geom = startup_config.get("window_geometry") or ""
-        # "960x640..." was the old fixed default, not a size the user chose;
-        # the tabs have outgrown it (labels were truncated, lists cut off),
-        # so treat it like "no saved size" and fit the screen instead.
-        if (
-            isinstance(saved_geom, str) and saved_geom.count("x") == 1
-            and not saved_geom.startswith("960x640")
-            # Saved on a monitor that is gone (a laptop undocked): the window
-            # would open where nobody can see or reach it.
-            and _saved_geometry_visible(saved_geom, _point_on_a_monitor)
-        ):
-            try:
-                self.geometry(saved_geom)
-            except Exception:  # noqa: BLE001
-                self._apply_default_geometry()
-        else:
-            self._apply_default_geometry(maximised=saved_geom == _MAXIMISED)
+        self._apply_saved_geometry(startup_config.get("window_geometry") or "")
         # Nothing previously stopped the user (or a stale saved
         # window_geometry from an older, less-crowded layout) from
         # shrinking the window below the size every tab's layout is
@@ -11132,6 +11116,28 @@ class App(tk.Tk):
                     self.cancel_download(d)
                 return
 
+    def _apply_saved_geometry(self, saved_geom: Any) -> None:
+        """Open as the window was closed, or with the default size when that is not usable."""
+        if saved_geom == _MAXIMISED:  # first: the word has an "x" too, like a size
+            self._apply_default_geometry(maximised=True)
+            return
+        # "960x640..." was the old fixed default, not a size the user chose;
+        # the tabs have outgrown it (labels were truncated, lists cut off),
+        # so treat it like "no saved size" and fit the screen instead.
+        if (
+            isinstance(saved_geom, str) and saved_geom.count("x") == 1
+            and not saved_geom.startswith("960x640")
+            # Saved on a monitor that is gone (a laptop undocked): the window
+            # would open where nobody can see or reach it.
+            and _saved_geometry_visible(saved_geom, _point_on_a_monitor)
+        ):
+            try:
+                self.geometry(saved_geom)
+            except Exception:  # noqa: BLE001
+                self._apply_default_geometry()
+        else:
+            self._apply_default_geometry()
+
     def _apply_default_geometry(self, *, maximised: bool = False) -> None:
         """First-run window size: as large as the layout wants (1320x900),
         shrunk to fit the usable screen area (the work area of the monitor
@@ -11159,13 +11165,27 @@ class App(tk.Tk):
         except Exception:  # noqa: BLE001
             self.geometry("960x640")
 
+    def withdraw(self) -> None:
+        """Hide the window. On Linux a hidden window no longer says that it was maximised, and
+        Exit in the tray menu saves the size after hiding: remember it here."""
+        if sys.platform.startswith("linux"):
+            try:
+                if self.state() != "withdrawn":
+                    self._hidden_maximised = bool(self.attributes("-zoomed"))
+            except tk.TclError:
+                pass
+        super().withdraw()
+
     def _save_window_geometry(self) -> None:
         """Persist the window geometry and any valid port still in the spinbox."""
         try:
             geom = self.geometry()
             # The size of a maximised window is no size to open with: the desktop maximises that one
             # at once, Tk hears of no change and leaves its menu bar one pixel high (Ubuntu 22.04).
-            if sys.platform.startswith("linux") and self.attributes("-zoomed"):
+            if sys.platform.startswith("linux") and (
+                self.attributes("-zoomed")
+                or (_inst_attr(self, "_hidden_maximised") and self.state() == "withdrawn")
+            ):
                 geom = _MAXIMISED
         except Exception:  # noqa: BLE001
             return
