@@ -248,8 +248,9 @@ def test_changed_system_default_cannot_switch_capture_or_native_rate_retry(tmp_p
     recorder.stop()
     assert recorder.last_error is None
     assert [call["device"] for call in backend.opened] == [5, 5]
-    assert backend.queried[0] == (None, "input")
-    assert any(device == 5 for device, kind in backend.queried[1:])
+    asked = [question for question in backend.queried if question != (None, None)]  # Linux reads the list first
+    assert asked[0] == (None, "input")
+    assert any(device == 5 for device, kind in asked[1:])
     assert recorder.device_index is None  # user preference remains the default
 
 

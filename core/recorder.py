@@ -61,6 +61,12 @@ _OUTPUT_PROBE_S = 0.5
 #: in tries, not by the clock: the computer may sleep in between.
 _REOPEN_WAIT_S = 0.25
 _REOPEN_TRIES = 40
+#: How often Linux looks for the next block, and how many looks without one end the recording: ten
+#: seconds at least. Counted, not timed, for the same reason; a silent microphone does send blocks.
+_LOOK_WAIT_S = 0.01
+_LOOKS = 1000
+_READ_FRAMES = 1024
+_INPUT_OVERFLOWED = -9981  # PortAudio's paInputOverflowed
 CHANNELS = 1
 SAMPLE_WIDTH_BYTES = 2  # int16
 
@@ -705,6 +711,26 @@ class Recorder:
         return min(self._mic_deadline - time.monotonic(),
                    self._started_at + self.max_mic_seconds - time.time())
 
+    def _block_is_there(self, stream: Any) -> bool:
+        """Wait until *stream* can be read without waiting; False: the recording has ended.
+
+        When the sound server dies, PortAudio's ALSA code waits inside ``read()`` for good, and not
+        even ``abort()`` from another thread ends that. Asking it how much there is never waits, and
+        tells of a dead server at once.
+        """
+        for _look in range(_LOOKS):
+            try:
+                # A stream that cannot tell is read as on the other systems.
+                if getattr(stream, "read_available", _READ_FRAMES) >= _READ_FRAMES:
+                    return True
+            except Exception as error:
+                if _INPUT_OVERFLOWED not in error.args[1:2]:
+                    raise
+                # The next read() reports the lost sound.
+            if self._stop_event.wait(_LOOK_WAIT_S) or self.startup_cancel.is_set() or self.sample_seconds_left <= 0:
+                return False
+        raise RuntimeError("The audio device stopped sending sound.")
+
     def _mic_loop(self) -> None:
         wf: _CaptureWave | None = None
         wrote_any_frames = False
@@ -719,7 +745,7 @@ class Recorder:
                 "samplerate": self.sample_rate,
                 "channels": CHANNELS,
                 "dtype": "int16",
-                "blocksize": 1024,
+                "blocksize": _READ_FRAMES,
             }
             selected = self._mic_device_index if self._mic_device_index is not None else self.device_index
             if selected is not None:
@@ -771,7 +797,9 @@ class Recorder:
                     if remaining == 0 or self.sample_seconds_left <= 0:
                         break
                     reading = True
-                    data, overflow = stream.read(1024)
+                    if sys.platform.startswith("linux") and not self._block_is_there(stream):
+                        break
+                    data, overflow = stream.read(_READ_FRAMES)
                     reading = False
                     self._capture_tick()
                     if overflow:

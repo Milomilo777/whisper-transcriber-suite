@@ -14,6 +14,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - On Linux, Persian, Arabic and Hebrew transcripts are readable in the transcript viewer whatever the interface language is: letters join, sentences run from right to left, and a long one begins on its first row. Copying gives the original text.
 - On Linux, empty boxes no longer appear between Persian or Arabic words, and long messages of a right-to-left interface begin on their first row.
 - The Linux AppImage records through PipeWire or PulseAudio, so Live uses the microphone chosen in the system settings and shares it with other programs.
+- On Linux, Live and voice recording end with a message and keep the recording when the sound server stops, instead of hanging.
 - The Linux AppImage shows the picture of a video on systems newer than Ubuntu 22.04.
 - On Linux, **Ctrl+A** selects everything in a field, and pasting replaces the selection.
 
