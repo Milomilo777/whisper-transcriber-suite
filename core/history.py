@@ -604,8 +604,9 @@ class HistoryDB:
         user their history.
         """
         try:
-            cursor = self._conn.execute("PRAGMA integrity_check")
-            row = cursor.fetchone()
+            # A cursor left open holds the file, and Windows then refuses to move it aside.
+            with closing(self._conn.execute("PRAGMA integrity_check")) as cursor:
+                row = cursor.fetchone()
         except sqlite3.Error as e:
             if _is_transient_lock_error(e):
                 logger.warning(
@@ -635,7 +636,6 @@ class HistoryDB:
         if result == "ok":
             return
         if "index " in result:
-            cursor.close()  # its read lock would block the rebuild
             if self._rebuild_indexes():
                 return
         logger.error(

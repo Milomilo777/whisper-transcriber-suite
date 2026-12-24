@@ -1,7 +1,9 @@
 """History DB robustness: corrupt-file recovery keeps every archived copy,
 and databases written by older schemas open and migrate."""
+import contextlib
 import logging
 import sqlite3
+from contextlib import closing
 
 import core.history as history_mod
 from core.history import HistoryDB
@@ -146,3 +148,29 @@ def test_schema_migrations_from_old_schema(tmp_path):
     finally:
         db.close()
     assert _archives(tmp_path) == []
+
+
+def test_a_damaged_page_is_recovered_and_the_next_open_is_clean(tmp_path):
+    """The check returns a report here instead of raising; its open cursor must not hold the file."""
+    db_path = tmp_path / "history.db"
+    with HistoryDB(db_path) as db:
+        for i in range(400):
+            db.finish_transcription(db.insert_transcription(f"C:/media/{i}.mp3"), "finished",
+                                    output_paths=[f"C:/media/{i}.srt"])
+    with closing(sqlite3.connect(db_path)) as conn:
+        conn.execute("PRAGMA wal_checkpoint(TRUNCATE)")
+        page = conn.execute("PRAGMA page_size").fetchone()[0]
+    sound = db_path.read_bytes()
+    reported = 0
+    for number in range(1, len(sound) // page):
+        damaged = bytearray(sound)
+        damaged[number * page:(number + 1) * page] = bytes(page)
+        for old in tmp_path.glob("history.db*"):
+            old.unlink()
+        db_path.write_bytes(damaged)
+        with closing(sqlite3.connect(db_path)) as conn, contextlib.suppress(sqlite3.Error):
+            reported += conn.execute("PRAGMA integrity_check").fetchone()[0] != "ok"
+        with HistoryDB(db_path) as db:
+            row = db.insert_transcription("C:/media/new.mp3")
+            assert row
+    assert reported, "no damage was reported as a row; the test does not reach the case"

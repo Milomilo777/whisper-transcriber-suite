@@ -57,6 +57,8 @@ _UNREADABLE = (zipfile.BadZipFile, zlib.error, KeyError, ValueError, OSError,
                NotImplementedError, RuntimeError, EOFError)
 # The one Word part that holds a save time: everything else must match to count as "ours".
 _DOCX_VOLATILE_PART = "docProps/core.xml"
+# Up to 2.6.0 the Word count line read "3 segment(s)"; such a file is still ours.
+_DOCX_OLD_COUNT = re.compile(rb"(>\d+ segment)(?:\(s\)|s)?(?= \xc2\xb7 )")
 # What differs between two PDF builds of the same transcript: the dates and the trailer id.
 _PDF_VOLATILE = re.compile(rb"/(?:CreationDate|ModDate) \(D:[^)]*\)|\[<[0-9a-f]{32}><[0-9a-f]{32}>\]")
 _PDF_TITLE = re.compile(rb"/Title \(((?:\\.|[^\\)])*)\) /Trapped", re.DOTALL)
@@ -177,6 +179,8 @@ def signature(fmt: str, raw: bytes) -> object | None:
                     for field in props.findall("{http://purl.org/dc/terms/}" + tag):
                         field.text = None
                 parts[_DOCX_VOLATILE_PART] = ElementTree.tostring(props)
+                body = parts["word/document.xml"]
+                parts["word/document.xml"] = _DOCX_OLD_COUNT.sub(rb"\1", body, count=1)
                 return parts
         return raw.decode("utf-8-sig").replace("\r\n", "\n").rstrip("\n")
     except _UNREADABLE + (ElementTree.ParseError,):
@@ -395,8 +399,21 @@ def write_atomically(
                     raise ChangedWhileBuilding(path)
                 stamp = actual
         else:
-            publish = os.rename if create_only else os.replace
-            publish(part, path)  # Windows rename fails if the target already exists
+            if create_only:
+                os.rename(part, path)  # Windows rename fails if the target already exists
+            else:
+                from core.verified_download import replace_with_retry
+
+                def still_ours() -> None:
+                    """Whoever held the file during the wait may have written to it."""
+                    now = file_stamp(path)
+                    if expect_stamp is not None and now != expect_stamp and (
+                        now is not None or not os.path.lexists(path)
+                    ):
+                        raise ChangedWhileBuilding(path)
+
+                # A virus scanner or a player may hold the old file for a moment.
+                replace_with_retry(Path(part), Path(path), attempts=10, delay=0.1, check_cancel=still_ours)
             created = False
         return stamp
     finally:

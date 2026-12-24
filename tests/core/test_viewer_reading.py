@@ -174,3 +174,62 @@ def test_new_paragraph_export_on_a_volume_without_hard_links(tmp_path, monkeypat
         assert stamp == viewer_exports.file_stamp(str(destination))
         assert destination.read_bytes() == content
     assert list(tmp_path.iterdir()) == [destination]
+
+
+def _held_twice(monkeypatch, meanwhile=lambda: None):
+    real, tries = os.replace, []
+
+    def replace(src, dst):
+        tries.append(dst)
+        if len(tries) < 3:
+            meanwhile()
+            raise PermissionError(13, "held by a scanner")
+        real(src, dst)
+
+    monkeypatch.setattr(os, "replace", replace)
+    return tries
+
+
+def test_save_waits_for_a_file_that_is_held_for_a_moment(tmp_path, monkeypatch):
+    target = tmp_path / "talk.json"
+    target.write_bytes(b"old")
+    tries = _held_twice(monkeypatch)
+    viewer_exports.write_atomically(str(target), b"new", viewer_exports.file_stamp(str(target)))
+    assert target.read_bytes() == b"new" and len(tries) == 3
+    assert [p.name for p in tmp_path.iterdir()] == ["talk.json"]
+
+
+def test_save_keeps_what_the_other_program_wrote_while_it_waited(tmp_path, monkeypatch):
+    target = tmp_path / "talk.json"
+    target.write_bytes(b"old")
+    _held_twice(monkeypatch, lambda: target.write_bytes(b"written by the other program"))
+    with pytest.raises(viewer_exports.ChangedWhileBuilding):
+        viewer_exports.write_atomically(str(target), b"new", viewer_exports.file_stamp(str(target)))
+    assert target.read_bytes() == b"written by the other program"
+    assert [p.name for p in tmp_path.iterdir()] == ["talk.json"]
+
+
+@pytest.mark.parametrize("count", [1, 3])
+def test_a_word_file_of_an_older_version_still_matches(tmp_path, count):
+    pytest.importorskip("docx")
+    import io
+    import zipfile
+
+    segments = [{"start": i, "end": i + 1, "text": f"Line {i}"} for i in range(count)]
+    now = viewer_exports.render_bytes("docx", segments, "talk.mp3")
+    new = f"{count} segment{'' if count == 1 else 's'} \u00b7 ".encode()
+
+    def rewritten(old, fresh):
+        out = io.BytesIO()
+        with zipfile.ZipFile(io.BytesIO(now)) as source, zipfile.ZipFile(out, "w") as target:
+            assert old in source.read("word/document.xml")
+            for name in source.namelist():
+                data = source.read(name)
+                target.writestr(name, data.replace(old, fresh) if name == "word/document.xml" else data)
+        return viewer_exports.signature("docx", out.getvalue())
+
+    mine = viewer_exports.signature("docx", now)
+    assert mine is not None
+    assert rewritten(new, f"{count} segment(s) \u00b7 ".encode()) == mine
+    assert rewritten(new, f"{count + 1} segments \u00b7 ".encode()) != mine
+    assert rewritten(b"Line 0", b"Line 9") != mine
