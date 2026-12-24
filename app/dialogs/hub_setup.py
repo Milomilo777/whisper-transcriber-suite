@@ -146,7 +146,7 @@ class HubSetupDialog(tk.Toplevel):
         # back. Remember who had it so _close can restore it.
         try:
             self._master_had_grab = master.grab_current() is master
-        except tk.TclError:
+        except (tk.TclError, KeyError):  # KeyError: an open list or dialog of Tk itself
             self._master_had_grab = False
         try:
             self.grab_set()
@@ -346,7 +346,7 @@ class HubSetupDialog(tk.Toplevel):
             try:
                 if self.master.winfo_exists() and self.master.grab_current() is None:
                     self.master.grab_set()
-            except tk.TclError:
+            except (tk.TclError, KeyError):  # KeyError: an open list or dialog of Tk itself
                 pass
         if self._on_done is not None:
             try:

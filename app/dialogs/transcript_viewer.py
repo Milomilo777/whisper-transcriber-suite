@@ -1017,13 +1017,21 @@ def _focus_on_open(window: tk.Toplevel, target: tk.Misc) -> None:
     """Let Tk map the window first. Never force focus back from another app."""
     from app import desktop_alert
 
+    def focused() -> tk.Misc | str | None:
+        try:
+            return window.focus_displayof()
+        except KeyError as unwrapped:  # Tk's own file dialog, message box or list: no Python widget
+            return str(unwrapped)
+
     aqua = mac_native.is_aqua(window)
-    origin = window.focus_displayof()
+    origin = focused()
 
     def foreground() -> bool:
         if aqua:
             return desktop_alert.window_has_focus(window.master)
-        current = window.focus_displayof()
+        current = focused()
+        if isinstance(origin, str):  # that dialog closes and hands the focus to another window of the app
+            return current is not None
         return current is not None and (current is origin or current is window)
 
     def activate() -> None:
@@ -3896,7 +3904,10 @@ class TranscriptViewer(tk.Toplevel):
         self._add_line_commands(self._edit_menu, self._selected_lines())
 
     def _history_shortcut(self, action: Callable[[], None]) -> str | None:
-        focused = self.focus_get()
+        try:
+            focused = self.focus_get()
+        except KeyError:  # a dialog of Tk itself has the keyboard
+            return None
         if isinstance(focused, (tk.Entry, ttk.Entry, tk.Spinbox)):
             return None
         if isinstance(focused, tk.Text) and focused.cget("state") != "disabled":
