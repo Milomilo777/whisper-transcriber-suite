@@ -95,3 +95,36 @@ def test_menu_ticks_are_visible_on_both_themes(start, window_exists):
         assert str(root.tk.call("bind", "Menu", "<<ThemeChanged>>")).count("-selectcolor") == 1
     finally:
         root.destroy()
+
+
+def test_menu_ticks_survive_the_error_in_the_menu_handler_of_the_theme():
+    """On Linux sv_ttk colours each menu and then asks the menu's toplevel for its menu bar. A dropdown is
+    its own toplevel and has no such option, so the handler ends there with an error."""
+    sv_ttk = pytest.importorskip("sv_ttk")
+    try:
+        root = tk.Tk()
+    except tk.TclError:
+        pytest.skip("no display")
+    errors: list[str] = []
+    try:
+        root.withdraw()
+        root.update()
+        sv_ttk.set_theme("light", root)
+        root.tk.createcommand("bgerror", errors.append)
+        root.tk.eval("""proc config_menus {w} {
+            $w configure -background #e7e7e7 -selectcolor #ffffff
+            [winfo toplevel $w] cget -menu
+        }""")
+        theme_colours.fix_menu_ticks(root)
+        bar = tk.Menu(root)
+        entries = tk.Menu(bar, tearoff=False)
+        bar.add_cascade(label="Help", menu=entries)
+        root.configure(menu=bar)
+        root.update()
+        entries.event_generate("<<ThemeChanged>>")
+        root.update()
+        assert root.winfo_rgb(str(entries.cget("background"))) == root.winfo_rgb("#e7e7e7")  # the handler ran
+        assert str(entries.cget("selectcolor")) == str(entries.cget("foreground"))
+        assert errors == []
+    finally:
+        root.destroy()
