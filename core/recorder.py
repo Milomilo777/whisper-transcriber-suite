@@ -736,6 +736,9 @@ class Recorder:
         tries to recover for ever, which takes all memory; not even ``abort()`` from another thread ends
         that. So on Linux only what is there is read. Asking for it never waits, and fails at once when
         the server is gone. Pieces are taken as they come: the buffer may hold only two blocks.
+        read() asks the same once more and does not wait for what is there. What is left is a server
+        that dies in the microseconds between the two questions: then read() could still begin to
+        recover.
         """
         if not sys.platform.startswith("linux") or not hasattr(type(stream), "read_available"):
             return stream.read(_READ_FRAMES)
