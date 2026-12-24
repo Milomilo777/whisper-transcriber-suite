@@ -20,6 +20,7 @@ every Python package ships inside the distribution under
 | **Microsoft Visual C++ runtime** (`msvcp140.dll`, `msvcp140_1.dll`, `msvcp140_atomic_wait.dll`, `vcruntime140.dll`, `vcruntime140_1.dll`, `vcruntime140_threads.dll` in `python\`) | Microsoft Software License Terms (Visual Studio "Distributable Code"); not covered by this project's BSD licence | Unmodified Microsoft files, deployed app-local so the app starts on a PC without the Visual C++ Redistributable. See "Microsoft Visual C++ runtime" below. |
 | **yt-dlp** (bundled Windows, macOS and Linux AppImage distributions) | GPL-3.0-or-later (combined PyInstaller distribution) | Video downloads. yt-dlp itself remains under the Unlicense; bundled third-party components have their own terms. See [upstream licensing](https://github.com/yt-dlp/yt-dlp/tree/2026.12.12#licensing) and the [compiled third-party licenses](https://github.com/yt-dlp/yt-dlp/blob/2026.12.12/THIRD_PARTY_LICENSES.txt). |
 | **Deno** (`deno.exe`) | MIT | JavaScript runtime that yt-dlp uses for YouTube. |
+| **Ubuntu 22.04 libraries** (Linux AppImage only) | Tcl/Tk (Tcl licence), PortAudio and X11 libraries (MIT), OpenSSL (Apache-2.0), SQLite (public domain), JACK client library (LGPL-2.1-or-later), Berkeley DB 5.3 (Sleepycat) and others | Unmodified files of the Ubuntu packages. Each licence text is in `usr/bin/notices/ubuntu/` of the image; the sources are at https://packages.ubuntu.com/source/jammy/ (for example `jackd2` and `db5.3`). |
 
 ### Microsoft Visual C++ runtime
 
@@ -92,6 +93,12 @@ MPL-2.0 are shipped unmodified, as their own packages, with their source linked 
   (also on PyPI). To use another build, replace the `pystray` folder in the app's `site-packages`
   (`python\Lib\site-packages\pystray` in the Windows installer and Portable ZIP). The macOS app is
   built from this repository (`platform/macos/build_mac.sh`), so a modified copy can be built in.
+- **python-xlib** (Linux AppImage only) — LGPL-2.1-or-later, shipped unmodified, used by pystray. Source:
+  https://github.com/python-xlib/python-xlib (also on PyPI). The AppImage is built from this repository
+  (`platform/linux/build_appimage.sh`), so a modified copy of this or any other package can be built in. Its
+  licence texts are in `usr/bin/notices/python/`.
+- **ALSA library** (`libasound`, Linux AppImage only) — LGPL-2.1-or-later, two unmodified private copies inside
+  the PyAV and sherpa-onnx wheels. Source: https://github.com/alsa-project/alsa-lib.
 - **python-vlc** — LGPL-2.1-or-later, shipped unmodified as the single module `vlc.py` and imported
   at runtime (the media preview in the transcript viewer, `app/dialogs/transcript_viewer.py`). It is
   only a binding: VLC itself is not bundled, the app uses a VLC the user has installed. Source:
@@ -196,7 +203,7 @@ installs only if you opt into that specific feature.
   (https://huggingface.co/nvidia/parakeet-tdt-0.6b-v3). Downloaded from Hugging Face only when that
   engine is used, never bundled.
 - The two **speaker-diarization models** in `bin/diarization/` are bundled in the Windows
-  installer, the Portable ZIP and the macOS app (`platform/windows/build-deps.json` pins them):
+  installer, the Portable ZIP, the macOS app and the Linux AppImage (`platform/windows/build-deps.json` pins them):
   - `segmentation.onnx`: **pyannote segmentation 3.0**, MIT. The license is declared in the model
     card of the original, https://huggingface.co/pyannote/segmentation-3.0 (that page is gated: access
     asks for contact details); the app ships the ONNX conversion made by the
