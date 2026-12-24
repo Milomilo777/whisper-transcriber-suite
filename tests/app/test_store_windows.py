@@ -9,7 +9,6 @@ import pytest
 
 from app.widgets import smtv_tab, tabs
 from core import distribution
-from core.integrations import smtv_books, smtv_browse
 from tests.app.test_i18n_wave_4 import _StubApp
 
 
@@ -70,24 +69,33 @@ def test_direct_download_tab_keeps_every_option(root, monkeypatch):
     assert app.download_start_scale.master.winfo_manager()
 
 
-@pytest.mark.parametrize("edition", ["store", "direct"])
-def test_only_the_store_tab_names_the_source_of_its_content(root, monkeypatch, request, edition):
-    if edition == "store":
-        request.getfixturevalue("store")
-    else:
-        monkeypatch.setattr(distribution, "_store_metadata", lambda: None)
-    app = types.SimpleNamespace(post_to_main=lambda fn: None, log=lambda text: None)
-    frame = ttk.Frame(root)
-    smtv_tab.build_smtv_tab(app, frame)  # type: ignore[arg-type]
-    note = app.smtv_state.source_note
-    if edition == "direct":
-        assert note is None
-        return
-    text = str(note.cget("text"))
-    assert "Third-party content" in text and "not affiliated" in text
-    for host in (smtv_browse.SITE.removeprefix("https://"), *smtv_books.ALLOWED_HOSTS):
-        assert host in text  # every site the tab reads
-    assert note.winfo_manager() == "grid"
-    frame.pack(fill="both", expand=True)
-    root.update()
-    assert 0 < int(str(note.cget("wraplength"))) <= note.winfo_width()  # broken at its own width, never cut
+def _layout(widget: tk.Misc) -> list[tuple]:
+    """Kind, text and grid place of every widget below ``widget``, in order of creation."""
+    found = []
+    for child in widget.winfo_children():
+        text = str(child.cget("text")) if "text" in child.keys() else ""
+        if isinstance(child, tk.Canvas):
+            text = "|".join(child.itemcget(i, "text") for i in child.find_all() if child.type(i) == "text")
+        place = {k: str(v) for k, v in child.grid_info().items() if k != "in"}
+        found.append((child.winfo_class(), text, place))
+        found.extend(_layout(child))
+    return found
+
+
+def test_the_video_tab_is_the_same_in_both_editions(root, monkeypatch, request):
+    """No line about the sites' owners or any other extra: the Store tab is the direct edition's."""
+    layouts = {}
+    for edition in ("direct", "store"):
+        if edition == "store":
+            request.getfixturevalue("store")
+        else:
+            monkeypatch.setattr(distribution, "_store_metadata", lambda: None)
+        assert distribution.is_store_build() is (edition == "store")
+        app = types.SimpleNamespace(post_to_main=lambda fn: None, log=lambda text: None)
+        frame = ttk.Frame(root)
+        smtv_tab.build_smtv_tab(app, frame)  # type: ignore[arg-type]
+        layouts[edition] = _layout(frame)
+    texts = " ".join(text for _kind, text, _place in layouts["store"])
+    assert "Browse programs" in texts  # the walk reads the labels
+    assert "affiliat" not in texts.lower() and "third-party" not in texts.lower()
+    assert layouts["store"] == layouts["direct"]
