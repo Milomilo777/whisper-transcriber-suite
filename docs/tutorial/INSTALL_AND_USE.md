@@ -43,7 +43,7 @@ skip Quick start on a fresh install, the default is **Large v3 Turbo** (about
 you can transcribe local files without internet access.
 
 The direct edition sends usage statistics by default and can check for updates.
-In the Microsoft Store edition, a notice at the first start lets you keep usage statistics on or turn them off (from 2.7.0; earlier versions keep them off), and the Store handles updates.
+In the Microsoft Store edition, usage statistics are on from the start (from 2.7.0; off in earlier versions) and the Store handles updates. Untick **Help → Usage statistics** to turn them off.
 You can turn off statistics under **Help → Usage statistics**.
 To work offline with a private recording, download the model first using a
 sample file. Then turn on **File → Work offline** before opening your recording.

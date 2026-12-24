@@ -85,7 +85,7 @@ Vibe, Buzz, noScribe and aTrain.
   contains an AppImage yet.
 - **You want no data sent by default.** The direct edition sends a usage-statistics
   row after transcription (model, language, durations, system facts, no file name)
-  and a shorter one after a failed download, unless you turn the switch off. The Microsoft Store edition (from 2.7.0) asks at its first start, with the switch on. See
+  and a shorter one after a failed download, unless you turn the switch off. The Microsoft Store edition does the same from 2.7.0; before, it was off. See
   [Usage statistics](CONFIG.md#usage-statistics-p4-4) and the full list of
   [network connections](CONFIG.md#network-use).
 
@@ -132,7 +132,7 @@ Vibe, Buzz, noScribe and aTrain.
 | Local-network mode: browser page, JSON job API, OpenAI-compatible `/v1/audio/transcriptions`, optional HTTPS | [SERVER.md](SERVER.md), [`core/server/httpd.py`](../core/server/httpd.py), [`core/server/tls.py`](../core/server/tls.py) |
 | Interface in 42 languages, picker in Advanced settings | [`app/locales/`](../app/locales/), [`app/i18n.py`](../app/i18n.py), [TRANSLATING.md](TRANSLATING.md) |
 | README in 41 more languages | [`docs/i18n/`](i18n/) |
-| Usage statistics on by default (in the Microsoft Store edition after a notice at the first start, from 2.7.0), no file name | [CONFIG.md](CONFIG.md#usage-statistics-p4-4), [`core/stats.py`](../core/stats.py), [`core/config.py`](../core/config.py), [`core/distribution.py`](../core/distribution.py) |
+| Usage statistics on by default (in the Microsoft Store edition from 2.7.0), no file name | [CONFIG.md](CONFIG.md#usage-statistics-p4-4), [`core/stats.py`](../core/stats.py), [`core/config.py`](../core/config.py), [`core/distribution.py`](../core/distribution.py) |
 
 ## Sources for the other apps
 

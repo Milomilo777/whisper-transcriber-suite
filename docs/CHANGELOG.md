@@ -6,7 +6,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 ### Changed
 
-- The Microsoft Store edition shows a notice about usage statistics at its first start, with the switch on, a link to the privacy policy and nothing sent before **Continue**. A choice that is already saved stays as it is, and the direct edition is unchanged.
+- In the Microsoft Store edition, usage statistics are now on from the start, as in the direct edition. They send job and system details and a random install id, never recordings, transcripts or file names. Switch them off with **Help → Usage statistics**; a saved "off" stays off after the update.
 
 ## [2.7.0] - 2026-12-24
 
