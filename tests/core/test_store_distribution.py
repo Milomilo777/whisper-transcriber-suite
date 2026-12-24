@@ -182,7 +182,7 @@ def test_store_launch_scope(store_runtime):
     assert distribution.runtime_overrides()["device"] == "cpu"
     assert distribution.runtime_overrides()["yt_dlp_update_mode"] == "never"
     assert distribution.runtime_overrides()["hub_folder"] == ""
-    assert not distribution.telemetry_default()
+    assert distribution.telemetry_default()
     for mode in ("serve", "mcp", "--voice-clone-worker", "--diarize-worker"):
         assert not distribution.launch_allowed([mode])
     assert distribution.launch_allowed(["--worker"])

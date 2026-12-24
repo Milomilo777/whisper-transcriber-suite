@@ -1527,7 +1527,7 @@
     "Updating the video downloader…": "Se actualizează programul de descărcare video…",
     "Urdu": "Urdu",
     "Usage statistics": "Statistici de utilizare",
-    "Usage statistics and error reports are off by default. You can change this in Help.": "Statisticile de utilizare și rapoartele de erori sunt dezactivate implicit. Puteți schimba această setare în Ajutor.",
+    "Usage statistics are on from the start. They send job and system details and a random install id, never your recordings, their text or file names. You can turn them off in Help.": "Statisticile de utilizare sunt activate de la început. Ele trimit detalii despre sarcină și sistem și un ID de instalare aleatoriu, niciodată înregistrările dvs., textul lor sau numele fișierelor. Le puteți dezactiva în Ajutor.",
     "Usage unavailable: {error}": "Datele despre utilizare nu sunt disponibile: {error}",
     "Use Groq": "Folosiți Groq",
     "Use HTTPS (self-signed certificate)": "Folosește HTTPS (certificat autosemnat)",

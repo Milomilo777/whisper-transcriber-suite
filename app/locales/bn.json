@@ -1502,7 +1502,7 @@
     "Updating the video downloader…": "ভিডিও ডাউনলোডার আপডেট হচ্ছে…",
     "Urdu": "উর্দু",
     "Usage statistics": "ব্যবহারের পরিসংখ্যান",
-    "Usage statistics and error reports are off by default. You can change this in Help.": "ব্যবহারের পরিসংখ্যান ও ত্রুটির প্রতিবেদন ডিফল্টভাবে বন্ধ থাকে। ‘সাহায্য’ থেকে এটি পরিবর্তন করতে পারেন।",
+    "Usage statistics are on from the start. They send job and system details and a random install id, never your recordings, their text or file names. You can turn them off in Help.": "ব্যবহারের পরিসংখ্যান শুরু থেকেই চালু থাকে। এতে কাজ ও সিস্টেমের বিবরণ এবং একটি এলোমেলো ইনস্টল আইডি পাঠানো হয়, কিন্তু আপনার রেকর্ডিং, সেগুলির টেক্সট বা ফাইলের নাম কখনও পাঠানো হয় না। ‘সাহায্য’ থেকে এটি বন্ধ করতে পারেন।",
     "Usage unavailable: {error}": "ব্যবহারের তথ্য অনুপলভ্য: {error}",
     "Use Groq": "Groq ব্যবহার করুন",
     "Use HTTPS (self-signed certificate)": "HTTPS ব্যবহার করুন (স্ব-স্বাক্ষরিত সার্টিফিকেট)",

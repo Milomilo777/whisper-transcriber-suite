@@ -527,9 +527,7 @@ def consent_generation() -> int:
 
 def automatic_stats_allowed(config: dict[str, Any]) -> bool:
     """Use the configured statistics switch without a UI-readiness dependency."""
-    if not distribution.telemetry_default():
-        return config.get("telemetry_opt_in") is True
-    return bool(config.get("telemetry_opt_in", True))
+    return bool(config.get("telemetry_opt_in", distribution.telemetry_default()))
 
 
 def diagnostics_enabled(config: dict[str, Any]) -> bool:

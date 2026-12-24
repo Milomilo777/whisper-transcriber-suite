@@ -1502,7 +1502,7 @@
     "Updating the video downloader…": "Päivitetään videolataajaa…",
     "Urdu": "Urdu",
     "Usage statistics": "Käyttötilastot",
-    "Usage statistics and error reports are off by default. You can change this in Help.": "Käyttötilastot ja virheraportit ovat oletuksena poissa käytöstä. Voit muuttaa asetusta Ohje-valikossa.",
+    "Usage statistics are on from the start. They send job and system details and a random install id, never your recordings, their text or file names. You can turn them off in Help.": "Käyttötilastot ovat käytössä alusta alkaen. Ne lähettävät työn ja järjestelmän tietoja sekä satunnaisen asennustunnuksen, eivät koskaan tallenteitasi, niiden tekstiä tai tiedostonimiä. Voit poistaa ne käytöstä Ohje-valikossa.",
     "Usage unavailable: {error}": "Käyttötiedot eivät ole saatavilla: {error}",
     "Use Groq": "Käytä Groqia",
     "Use HTTPS (self-signed certificate)": "Käytä HTTPS:ää (itse allekirjoitettu varmenne)",

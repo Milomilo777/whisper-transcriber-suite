@@ -1477,7 +1477,7 @@
     "Updating the video downloader…": "Đang cập nhật trình tải video…",
     "Urdu": "Tiếng Urdu",
     "Usage statistics": "Thống kê sử dụng",
-    "Usage statistics and error reports are off by default. You can change this in Help.": "Theo mặc định, tính năng thống kê sử dụng và báo cáo lỗi đều bị tắt. Bạn có thể thay đổi cài đặt này trong mục Trợ giúp.",
+    "Usage statistics are on from the start. They send job and system details and a random install id, never your recordings, their text or file names. You can turn them off in Help.": "Thống kê sử dụng được bật ngay từ đầu. Tính năng này gửi thông tin về tác vụ và hệ thống cùng một mã cài đặt ngẫu nhiên, không bao giờ gửi bản ghi, nội dung chữ hay tên tệp của bạn. Bạn có thể tắt trong mục Trợ giúp.",
     "Usage unavailable: {error}": "Không có dữ liệu sử dụng: {error}",
     "Use Groq": "Dùng Groq",
     "Use HTTPS (self-signed certificate)": "Dùng HTTPS (chứng chỉ tự ký)",

@@ -1527,7 +1527,7 @@
     "Updating the video downloader…": "מעדכן את מוריד הווידאו…",
     "Urdu": "אורדו",
     "Usage statistics": "סטטיסטיקת שימוש",
-    "Usage statistics and error reports are off by default. You can change this in Help.": "סטטיסטיקת שימוש ודוחות שגיאות מושבתים כברירת מחדל. אפשר לשנות זאת בתפריט ״עזרה״.",
+    "Usage statistics are on from the start. They send job and system details and a random install id, never your recordings, their text or file names. You can turn them off in Help.": "סטטיסטיקת השימוש מופעלת מההתחלה. היא שולחת פרטים על המשימה ועל המערכת ומזהה התקנה אקראי, ולעולם לא את ההקלטות שלך, את הטקסט שלהן או שמות קבצים. אפשר לכבות אותה בתפריט ״עזרה״.",
     "Usage unavailable: {error}": "נתוני השימוש אינם זמינים: {error}",
     "Use Groq": "השתמש ב-Groq",
     "Use HTTPS (self-signed certificate)": "השתמש ב-HTTPS (אישור בחתימה עצמית)",

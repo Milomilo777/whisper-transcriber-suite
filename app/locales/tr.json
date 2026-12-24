@@ -1502,7 +1502,7 @@
     "Updating the video downloader…": "Video indirici güncelleniyor…",
     "Urdu": "Urduca",
     "Usage statistics": "Kullanım istatistikleri",
-    "Usage statistics and error reports are off by default. You can change this in Help.": "Kullanım istatistikleri ve hata raporları varsayılan olarak kapalıdır. Bunu Yardım menüsünden değiştirebilirsiniz.",
+    "Usage statistics are on from the start. They send job and system details and a random install id, never your recordings, their text or file names. You can turn them off in Help.": "Kullanım istatistikleri baştan itibaren açıktır. Görev ve sistem ayrıntılarını ve rastgele bir kurulum kimliğini gönderir; kayıtlarınızı, bunların metnini veya dosya adlarını asla göndermez. Yardım menüsünden kapatabilirsiniz.",
     "Usage unavailable: {error}": "Kullanım bilgisi alınamıyor: {error}",
     "Use Groq": "Groq kullan",
     "Use HTTPS (self-signed certificate)": "HTTPS kullan (kendinden imzalı sertifika)",

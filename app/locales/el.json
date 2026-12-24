@@ -1502,7 +1502,7 @@
     "Updating the video downloader…": "Ενημέρωση του προγράμματος λήψης βίντεο…",
     "Urdu": "Ούρντου",
     "Usage statistics": "Στατιστικά χρήσης",
-    "Usage statistics and error reports are off by default. You can change this in Help.": "Τα στατιστικά χρήσης και οι αναφορές σφαλμάτων είναι απενεργοποιημένα από προεπιλογή. Μπορείτε να το αλλάξετε από τη «Βοήθεια».",
+    "Usage statistics are on from the start. They send job and system details and a random install id, never your recordings, their text or file names. You can turn them off in Help.": "Τα στατιστικά χρήσης είναι ενεργοποιημένα από την αρχή. Στέλνουν στοιχεία της εργασίας και του συστήματος και ένα τυχαίο αναγνωριστικό εγκατάστασης, ποτέ τις ηχογραφήσεις σας, το κείμενό τους ή ονόματα αρχείων. Μπορείτε να τα απενεργοποιήσετε από τη «Βοήθεια».",
     "Usage unavailable: {error}": "Τα στοιχεία χρήσης δεν είναι διαθέσιμα: {error}",
     "Use Groq": "Χρήση Groq",
     "Use HTTPS (self-signed certificate)": "Χρήση HTTPS (αυτοϋπογεγραμμένο πιστοποιητικό)",

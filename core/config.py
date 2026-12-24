@@ -508,7 +508,7 @@ DEFAULT_CONFIG = {
     #     tray instead of exiting (app.py close handler + widgets.tray).
     #   telemetry_opt_in  — gates the usage stats (core.stats POSTs a
     #     per-transcription row to stats_url) plus the optional launch ping /
-    #     Sentry crash reports. Opt-in in Store builds, otherwise on by default. A user can
+    #     Sentry crash reports. On by default in every edition. A user can
     #     turn it off in the Advanced dialog, and that OFF choice is saved in
     #     config.json (see save_config) and survives restarts and upgrades.
     #     The online config can never set it (LOCAL_ONLY_KEYS). The launch
@@ -2985,7 +2985,7 @@ def save_config(config: dict[str, Any]) -> None:
                 not damaged and "telemetry_opt_in" in to_persist
                 and default_consent and to_persist["telemetry_opt_in"]
             ):
-                # Direct builds store the usage-stats choice only if it differs from the
+                # Store the usage-stats choice only if it differs from the
                 # default: a user's OFF survives every save and reload, while
                 # an untouched default is not pinned into config.json, so a
                 # later change of the default still reaches users who never

@@ -1477,7 +1477,7 @@
     "Updating the video downloader…": "กำลังอัปเดตตัวดาวน์โหลดวิดีโอ…",
     "Urdu": "อูรดู",
     "Usage statistics": "สถิติการใช้งาน",
-    "Usage statistics and error reports are off by default. You can change this in Help.": "สถิติการใช้งานและรายงานข้อผิดพลาดจะปิดไว้โดยค่าเริ่มต้น คุณเปลี่ยนการตั้งค่านี้ได้ในเมนูวิธีใช้",
+    "Usage statistics are on from the start. They send job and system details and a random install id, never your recordings, their text or file names. You can turn them off in Help.": "สถิติการใช้งานจะเปิดอยู่ตั้งแต่เริ่มต้น โดยจะส่งรายละเอียดของงานและระบบ และรหัสการติดตั้งแบบสุ่ม แต่จะไม่ส่งไฟล์บันทึกเสียง ข้อความในเสียง หรือชื่อไฟล์ของคุณเลย คุณปิดได้ในเมนูวิธีใช้",
     "Usage unavailable: {error}": "ไม่มีข้อมูลการใช้งาน: {error}",
     "Use Groq": "ใช้ Groq",
     "Use HTTPS (self-signed certificate)": "ใช้ HTTPS (ใบรับรองที่ลงนามเอง)",

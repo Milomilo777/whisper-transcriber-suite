@@ -1477,7 +1477,7 @@
     "Updating the video downloader…": "Memperbarui pengunduh video…",
     "Urdu": "Urdu",
     "Usage statistics": "Statistik pemakaian",
-    "Usage statistics and error reports are off by default. You can change this in Help.": "Statistik pemakaian dan laporan kesalahan dinonaktifkan secara default. Anda dapat mengubahnya di menu Bantuan.",
+    "Usage statistics are on from the start. They send job and system details and a random install id, never your recordings, their text or file names. You can turn them off in Help.": "Statistik pemakaian aktif sejak awal. Statistik ini mengirim detail tugas dan sistem serta ID instalasi acak, tetapi tidak pernah mengirim rekaman, teksnya, atau nama file Anda. Anda dapat menonaktifkannya di menu Bantuan.",
     "Usage unavailable: {error}": "Data penggunaan tidak tersedia: {error}",
     "Use Groq": "Gunakan Groq",
     "Use HTTPS (self-signed certificate)": "Gunakan HTTPS (sertifikat yang ditandatangani sendiri)",

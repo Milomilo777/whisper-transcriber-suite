@@ -1527,7 +1527,7 @@
     "Updating the video downloader…": "Aktualizuje se stahovač videí…",
     "Urdu": "Urdština",
     "Usage statistics": "Statistiky používání",
-    "Usage statistics and error reports are off by default. You can change this in Help.": "Statistiky používání a hlášení chyb jsou ve výchozím nastavení vypnuté. Změnit to můžete v nabídce Nápověda.",
+    "Usage statistics are on from the start. They send job and system details and a random install id, never your recordings, their text or file names. You can turn them off in Help.": "Statistiky používání jsou zapnuté od začátku. Odesílají údaje o úloze a systému a náhodné ID instalace, nikdy vaše nahrávky, jejich text ani názvy souborů. Vypnout je můžete v nabídce Nápověda.",
     "Usage unavailable: {error}": "Údaje o využití služby nejsou dostupné: {error}",
     "Use Groq": "Použít Groq",
     "Use HTTPS (self-signed certificate)": "Použít HTTPS (certifikát podepsaný sám sebou)",

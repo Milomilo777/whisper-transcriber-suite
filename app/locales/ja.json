@@ -1477,7 +1477,7 @@
     "Updating the video downloader…": "動画ダウンローダーを更新しています…",
     "Urdu": "ウルドゥー語",
     "Usage statistics": "使用統計",
-    "Usage statistics and error reports are off by default. You can change this in Help.": "使用統計とエラー報告は初期設定ではオフになっています。「ヘルプ」で変更できます。",
+    "Usage statistics are on from the start. They send job and system details and a random install id, never your recordings, their text or file names. You can turn them off in Help.": "使用統計は最初からオンになっています。ジョブとシステムの情報、およびランダムなインストール ID を送信しますが、録音、その文字起こし、ファイル名は決して送信しません。「ヘルプ」でオフにできます。",
     "Usage unavailable: {error}": "使用量を取得できません: {error}",
     "Use Groq": "Groq を使用",
     "Use HTTPS (self-signed certificate)": "HTTPS を使用（自己署名証明書）",

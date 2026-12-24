@@ -1112,7 +1112,9 @@ def build_about_sections() -> list[AboutSection]:
                 (_("Check privacy…"), [
                     _("Speech is processed on this computer. Additional models download from Hugging Face."),
                     _("This edition stores models, settings and history separately. Uninstalling removes them."),
-                    _("Usage statistics and error reports are off by default. You can change this in Help."),
+                    _("Usage statistics are on from the start. They send job and system details and a "
+                      "random install id, never your recordings, their text or file names. You can "
+                      "turn them off in Help."),
                 ]),
             ]),
         ]

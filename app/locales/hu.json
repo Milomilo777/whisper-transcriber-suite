@@ -1502,7 +1502,7 @@
     "Updating the video downloader…": "A videóletöltő frissítése…",
     "Urdu": "Urdu",
     "Usage statistics": "Használati statisztika",
-    "Usage statistics and error reports are off by default. You can change this in Help.": "A használati statisztika és a hibajelentések alapértelmezés szerint ki vannak kapcsolva. Ezt a Súgó menüben módosíthatja.",
+    "Usage statistics are on from the start. They send job and system details and a random install id, never your recordings, their text or file names. You can turn them off in Help.": "A használati statisztika kezdettől fogva be van kapcsolva. A feladat és a rendszer adatait, valamint egy véletlenszerű telepítési azonosítót küld, a felvételeit, azok szövegét és a fájlneveket soha. A Súgó menüben kikapcsolhatja.",
     "Usage unavailable: {error}": "A használati adatok nem érhetők el: {error}",
     "Use Groq": "Groq használata",
     "Use HTTPS (self-signed certificate)": "HTTPS használata (önaláírt tanúsítvány)",

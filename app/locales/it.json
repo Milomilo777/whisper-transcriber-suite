@@ -1502,7 +1502,7 @@
     "Updating the video downloader…": "Aggiornamento del downloader video…",
     "Urdu": "Urdu",
     "Usage statistics": "Statistiche d'uso",
-    "Usage statistics and error reports are off by default. You can change this in Help.": "Le statistiche d'uso e le segnalazioni di errore sono disattivate per impostazione predefinita. Puoi modificare questa scelta in Aiuto.",
+    "Usage statistics are on from the start. They send job and system details and a random install id, never your recordings, their text or file names. You can turn them off in Help.": "Le statistiche d'uso sono attive fin dall'inizio. Inviano dettagli sull'attività e sul sistema e un ID di installazione casuale, mai le tue registrazioni, il loro testo o i nomi dei file. Puoi disattivarle in Aiuto.",
     "Usage unavailable: {error}": "Utilizzo non disponibile: {error}",
     "Use Groq": "Usa Groq",
     "Use HTTPS (self-signed certificate)": "Usa HTTPS (certificato autofirmato)",

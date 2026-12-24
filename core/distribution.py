@@ -83,8 +83,8 @@ def filter_output_formats(formats: list[str]) -> list[str]:
 
 
 def telemetry_default() -> bool:
-    """Only the direct edition opts in by default."""
-    return not is_store_build()
+    """Whether a profile without a saved choice sends usage statistics (every edition: yes)."""
+    return True
 
 
 def runtime_overrides() -> dict[str, object]:

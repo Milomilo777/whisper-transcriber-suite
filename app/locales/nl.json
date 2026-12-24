@@ -1502,7 +1502,7 @@
     "Updating the video downloader…": "De videodownloader bijwerken…",
     "Urdu": "Urdu",
     "Usage statistics": "Gebruiksstatistieken",
-    "Usage statistics and error reports are off by default. You can change this in Help.": "Gebruiksstatistieken en foutrapporten staan standaard uit. Je kunt dit wijzigen via Help.",
+    "Usage statistics are on from the start. They send job and system details and a random install id, never your recordings, their text or file names. You can turn them off in Help.": "Gebruiksstatistieken staan vanaf het begin aan. Ze versturen gegevens over de taak en het systeem en een willekeurige installatie-ID, nooit je opnamen, de tekst ervan of bestandsnamen. Je kunt ze uitzetten via Help.",
     "Usage unavailable: {error}": "Gebruik niet beschikbaar: {error}",
     "Use Groq": "Groq gebruiken",
     "Use HTTPS (self-signed certificate)": "HTTPS gebruiken (zelfondertekend certificaat)",

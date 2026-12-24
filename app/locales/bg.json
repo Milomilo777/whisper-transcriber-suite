@@ -1502,7 +1502,7 @@
     "Updating the video downloader…": "Обновяване на програмата за изтегляне на видео…",
     "Urdu": "Урду",
     "Usage statistics": "Статистика за употреба",
-    "Usage statistics and error reports are off by default. You can change this in Help.": "Статистиката за употреба и отчетите за грешки са изключени по подразбиране. Можете да промените това в „Помощ“.",
+    "Usage statistics are on from the start. They send job and system details and a random install id, never your recordings, their text or file names. You can turn them off in Help.": "Статистиката за употреба е включена от самото начало. Тя изпраща данни за задачата и системата и случаен идентификатор на инсталацията, но никога записите ви, текста им или имената на файловете. Можете да я изключите в „Помощ“.",
     "Usage unavailable: {error}": "Данните за потреблението не са налични: {error}",
     "Use Groq": "Използвай Groq",
     "Use HTTPS (self-signed certificate)": "Използвай HTTPS (самоподписан сертификат)",

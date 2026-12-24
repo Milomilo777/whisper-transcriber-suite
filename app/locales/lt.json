@@ -1527,7 +1527,7 @@
     "Updating the video downloader…": "Atnaujinamas vaizdo įrašų atsisiuntiklis…",
     "Urdu": "Urdu",
     "Usage statistics": "Naudojimo statistika",
-    "Usage statistics and error reports are off by default. You can change this in Help.": "Pagal numatytąsias nuostatas naudojimo statistika ir klaidų ataskaitos išjungtos. Tai galite pakeisti skiltyje „Žinynas“.",
+    "Usage statistics are on from the start. They send job and system details and a random install id, never your recordings, their text or file names. You can turn them off in Help.": "Naudojimo statistika įjungta nuo pat pradžių. Ji siunčia užduoties ir sistemos duomenis bei atsitiktinį diegimo ID, bet niekada nesiunčia jūsų įrašų, jų teksto ar failų pavadinimų. Ją galite išjungti skiltyje „Žinynas“.",
     "Usage unavailable: {error}": "Naudojimo duomenų gauti nepavyko: {error}",
     "Use Groq": "Naudoti Groq",
     "Use HTTPS (self-signed certificate)": "Naudoti HTTPS (savarankiškai pasirašytas sertifikatas)",

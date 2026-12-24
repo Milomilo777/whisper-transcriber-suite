@@ -1502,7 +1502,7 @@
     "Updating the video downloader…": "Opdaterer videodownloaderen…",
     "Urdu": "Urdu",
     "Usage statistics": "Brugsstatistik",
-    "Usage statistics and error reports are off by default. You can change this in Help.": "Brugsstatistik og fejlrapporter er som standard slået fra. Du kan ændre det under Hjælp.",
+    "Usage statistics are on from the start. They send job and system details and a random install id, never your recordings, their text or file names. You can turn them off in Help.": "Brugsstatistik er slået til fra starten. Den sender oplysninger om jobbet og systemet og et tilfældigt installations-id, aldrig dine optagelser, deres tekst eller filnavne. Du kan slå den fra under Hjælp.",
     "Usage unavailable: {error}": "Forbrug ikke tilgængeligt: {error}",
     "Use Groq": "Brug Groq",
     "Use HTTPS (self-signed certificate)": "Brug HTTPS (selvsigneret certifikat)",

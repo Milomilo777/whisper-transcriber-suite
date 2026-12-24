@@ -1502,7 +1502,7 @@
     "Updating the video downloader…": "Ina-update ang video downloader…",
     "Urdu": "Urdu",
     "Usage statistics": "Usage statistics",
-    "Usage statistics and error reports are off by default. You can change this in Help.": "Naka-off bilang default ang mga istatistika ng paggamit at ulat ng error. Puwede mo itong baguhin sa Tulong.",
+    "Usage statistics are on from the start. They send job and system details and a random install id, never your recordings, their text or file names. You can turn them off in Help.": "Naka-on sa simula pa lang ang mga istatistika ng paggamit. Nagpapadala ang mga ito ng mga detalye ng gawain at system at ng random na install ID, pero hindi kailanman ng iyong mga recording, teksto ng mga ito, o mga pangalan ng file. Puwede mong i-off ang mga ito sa Tulong.",
     "Usage unavailable: {error}": "Hindi available ang data ng paggamit: {error}",
     "Use Groq": "Gamitin ang Groq",
     "Use HTTPS (self-signed certificate)": "Gumamit ng HTTPS (self-signed na certificate)",

@@ -1502,7 +1502,7 @@
     "Updating the video downloader…": "वीडियो डाउनलोडर अपडेट हो रहा है…",
     "Urdu": "उर्दू",
     "Usage statistics": "इस्तेमाल के आँकड़े",
-    "Usage statistics and error reports are off by default. You can change this in Help.": "इस्तेमाल के आँकड़े और गड़बड़ी की रिपोर्ट डिफ़ॉल्ट रूप से बंद हैं। आप इसे ‘सहायता’ में बदल सकते हैं।",
+    "Usage statistics are on from the start. They send job and system details and a random install id, never your recordings, their text or file names. You can turn them off in Help.": "इस्तेमाल के आँकड़े शुरू से ही चालू रहते हैं। इनमें काम और सिस्टम की जानकारी और एक रैंडम इंस्टॉल आईडी भेजी जाती है, लेकिन आपकी रिकॉर्डिंग, उनका टेक्स्ट या फ़ाइलों के नाम कभी नहीं भेजे जाते। आप इन्हें ‘सहायता’ में बंद कर सकते हैं।",
     "Usage unavailable: {error}": "इस्तेमाल की जानकारी उपलब्ध नहीं: {error}",
     "Use Groq": "Groq इस्तेमाल करें",
     "Use HTTPS (self-signed certificate)": "HTTPS इस्तेमाल करें (स्व-हस्ताक्षरित सर्टिफ़िकेट)",

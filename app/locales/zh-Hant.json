@@ -1477,7 +1477,7 @@
     "Updating the video downloader…": "正在更新影片下載器…",
     "Urdu": "烏爾都語",
     "Usage statistics": "使用統計",
-    "Usage statistics and error reports are off by default. You can change this in Help.": "使用統計和錯誤報告預設為關閉。你可以在「說明」中變更這項設定。",
+    "Usage statistics are on from the start. They send job and system details and a random install id, never your recordings, their text or file names. You can turn them off in Help.": "使用統計從一開始就是開啟的。它會傳送任務和系統資訊以及一個隨機安裝 ID，絕不會傳送你的錄音、錄音文字或檔案名稱。你可以在「說明」中關閉。",
     "Usage unavailable: {error}": "無法取得用量資訊：{error}",
     "Use Groq": "使用 Groq",
     "Use HTTPS (self-signed certificate)": "使用 HTTPS（自我簽署憑證）",
