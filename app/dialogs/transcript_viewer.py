@@ -1470,7 +1470,7 @@ class TranscriptViewer(tk.Toplevel):
                         command=self._choose_reading).pack(side="left")
         # On Linux a menu that does not fit below its button is drawn over the pointer, and the
         # end of the click then picks an entry. This bar is at the bottom of the window.
-        side = "above" if self.tk.call("tk", "windowingsystem") == "x11" else "below"
+        side = "above" if parent.tk.call("tk", "windowingsystem") == "x11" else "below"
         export = ttk.Menubutton(bar, text=_("Export"), direction=side)
         menu = tk.Menu(export, tearoff=False, postcommand=lambda: menu.entryconfigure(
             "end", label=self._copy_transcript_label(),

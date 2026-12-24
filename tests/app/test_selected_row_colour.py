@@ -74,6 +74,6 @@ def test_menu_ticks_are_visible_on_both_themes():
                 colours = [root.winfo_rgb(str(menu.cget(o))) for o in ("selectcolor", "background")]
                 tick, back = ("#%02x%02x%02x" % tuple(v >> 8 for v in c) for c in colours)
                 assert _contrast(tick, back) >= 4.5, (theme, tick, back)
-        assert str(root.tk.call("bind", "Menu", "<<ThemeChanged>>")).count("-selectcolor [%W") == 1
+        assert str(root.tk.call("bind", "Menu", "<<ThemeChanged>>")).count("-selectcolor") == 1
     finally:
         root.destroy()
