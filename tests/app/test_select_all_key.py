@@ -40,9 +40,13 @@ def _content(field) -> str:
     return field.get("1.0", "end-1c") if isinstance(field, tk.Text) else field.get()
 
 
+def _clipboard(root: tk.Tk, answer: str) -> None:
+    """What Tk finds on the clipboard: the real one belongs to every program that runs."""
+    root.tk.call("proc", "::tk::GetSelection", "w {selection PRIMARY}", answer)
+
+
 def _paste_over(root: tk.Tk, field) -> str:
-    root.clipboard_clear()
-    root.clipboard_append("https://example.org/two")
+    _clipboard(root, "return https://example.org/two")
     field.focus_force()
     root.update()
     field.event_generate("<Control-a>")
@@ -69,13 +73,11 @@ def test_without_the_change_the_old_link_stays(x11) -> None:
 
 def test_an_empty_clipboard_takes_nothing_away(x11) -> None:
     shortcuts.select_all_with_ctrl_a(x11)
-    x11.clipboard_clear()
     text = tk.Text(x11)
     text.pack()
     text.insert("1.0", "kept")
     text.tag_add("sel", "1.0", "end-1c")
-    x11.tk.call("rename", "::tk::GetSelection", "")
-    x11.tk.eval("proc ::tk::GetSelection {w selection} {error {nothing there}}")
+    _clipboard(x11, "error {nothing there}")
     x11.report_callback_exception = lambda *_a: None  # type: ignore[method-assign]
     try:
         text.event_generate("<<Paste>>")
