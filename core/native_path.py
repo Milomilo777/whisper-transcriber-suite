@@ -21,7 +21,7 @@ def _short_name(path: str) -> str:
     if not path.startswith("\\\\"):
         path = "\\\\?\\" + os.path.abspath(path)
     buffer = ctypes.create_unicode_buffer(32768)
-    if not ctypes.windll.kernel32.GetShortPathNameW(path, buffer, len(buffer)):
+    if not getattr(ctypes, "windll").kernel32.GetShortPathNameW(path, buffer, len(buffer)):
         return ""
     return buffer.value.removeprefix("\\\\?\\")
 

@@ -312,7 +312,7 @@ def _espeak_opens(path: str) -> bool:
     to *path* and must stay under the old 260 limit."""
     import ctypes
 
-    return len(path) < 200 and (path.isascii() or ctypes.windll.kernel32.GetACP() == 65001)
+    return len(path) < 200 and (path.isascii() or getattr(ctypes, "windll").kernel32.GetACP() == 65001)
 
 
 def _load(lang_code: str) -> Any:

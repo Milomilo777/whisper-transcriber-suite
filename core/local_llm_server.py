@@ -584,7 +584,7 @@ class LocalLLMServer:
         self._stop_gen = 0
         self._proc: subprocess.Popen[Any] | None = None
         self._job: _WinJob | None = None
-        self._watchdog: subprocess.Popen[bytes] | None = None  # macOS and Linux
+        self._watchdog: subprocess.Popen[Any] | None = None  # macOS and Linux
         self._record: Path | None = None
         self._port: int | None = None
         self._key = ""
