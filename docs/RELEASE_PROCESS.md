@@ -50,12 +50,12 @@ positive count from the changelog's Fixed bullets. Use `More than N` when a
 bullet bundles several fixes. Thank reporters and invite further reports.
 
 After the final changes land, recount the release's **Fixed** bullets and
-confirm the notes heading and changelog date. In `docs/releases/X.Y.Z.md`,
-place `Released YYYY-MM-DD.` above `## Download`. Give each build a file link,
-platform and **Size** from the final artifact. Check these values before upload.
+confirm the notes heading and changelog date. In `docs/releases/X.Y.Z.md`, give each
+build a file link, platform and **Size** from the final artifact. Leave out a
+`Released` line: GitHub shows the date beside the title. Check these values before upload.
 
-Add a test for the new release using `tests/test_release_page_260.py` as an
-example. That test checks only the historical 2.6.0 page. Keep it intact.
+Add a test for the new release using `tests/test_release_page_270.py` as an
+example. That test checks only the 2.7.0 page. Keep it intact.
 Update the version, expected links, update excerpt and Mac upgrade command
 in the new test. If the heading uses `More than N`, check that exact heading
 with the counted number in the new test. For a four-build release, call
@@ -218,6 +218,9 @@ git tag -a vX.Y.Z -m "Release vX.Y.Z"
 git push origin vX.Y.Z
 ```
 
+Alternatively skip the tag here and create the draft in Step 8 with
+`--target <tested commit>`: GitHub creates the tag when the draft is published.
+
 Never force-push or move a published tag (`v1.0.3` and later; see
 AGENTS.md "Guardrails"). Needing to re-tag means something went
 wrong; investigate first.
@@ -257,7 +260,7 @@ confirm the content with `git archive` of the same commit, and re-pin size and S
 ## Step 8 — Distribute
 
 With explicit approval, create a draft on
-`Milomilo777/whisper-transcriber-suite` using the verified tag from Step 7,
+`Milomilo777/whisper-transcriber-suite` using the tag or target commit from Step 7,
 the final release notes from Step 3 and the exact checked assets together.
 
 * One `WhisperTranscriberSuite-Installer-Windows-vX.Y.Z.exe`
@@ -267,7 +270,8 @@ the final release notes from Step 3 and the exact checked assets together.
 
 Verify the draft's filenames, sizes, links, migration notes and badges.
 Publish only after approval and check that `releases/latest` points to this
-version and all downloads work.
+version and all downloads work. Open the published page in a browser and check that
+the screenshot shows this version (`docs/img/screenshot-macos.png` is one file for all pages).
 
 ## Step 8b — Point the previous release at the new one
 

@@ -1,7 +1,6 @@
 # Documentation index
 
-A short reading order for new contributors. Every doc in this folder
-fits into one of five buckets.
+A short reading order for new contributors, then every document in this folder by purpose.
 
 ## Start here
 
@@ -12,14 +11,12 @@ fits into one of five buckets.
 
 ## Reference
 
-- [BOARD.md](BOARD.md) — current work, release checks and session RESUME
-- [RELEASE_2.4.0_PLAN.md](RELEASE_2.4.0_PLAN.md) — history: the 2.4.0 plan and its competitor watch
-- [RELEASE_READINESS_2.4.0.md](RELEASE_READINESS_2.4.0.md) — history: the 2.4.0 release checks
+- [BOARD.md](BOARD.md) — the latest release and the work open after it
 - [MACOS_BUILD_NOTES.md](MACOS_BUILD_NOTES.md) — building and checking the macOS app
 - [CHANGELOG.md](CHANGELOG.md) — version history
 - [COMPARISON.md](COMPARISON.md) — compared with Subtitle Edit, Vibe, Buzz, noScribe and aTrain, with a source for every fact
 - [DECISIONS.md](DECISIONS.md) — why non-obvious design choices were made
-- [MANUAL_STEPS.md](MANUAL_STEPS.md) — release-time human checklist
+- [MANUAL_STEPS.md](MANUAL_STEPS.md) — manual checks for installing, upgrading and uninstalling, and a few settings
 - [RELEASE_PROCESS.md](RELEASE_PROCESS.md) — how to ship a new version
 - [TRANSLATING.md](TRANSLATING.md) — translating the interface: rules for code, catalogs, the extractor and the pseudo-locale
 - [TESTING.md](TESTING.md) — how to run the tests (hermetic suite vs. smoke) and the app
@@ -43,7 +40,6 @@ fits into one of five buckets.
 - [AI_ASSISTANTS.md](AI_ASSISTANTS.md) — using the app from an AI assistant
 - [telemetry-client-privacy.md](telemetry-client-privacy.md) — what the client sends in usage statistics
 - [SAMPLE_CLIP.md](SAMPLE_CLIP.md) — the bundled "Try it now" sample clip: source, licence, speaker credit
-- [COMPARISON.md](COMPARISON.md) — sourced comparison with similar apps
 - [integrations/](integrations/) — third-party service integrations
 - [evaluations/](evaluations/) — model / backend evaluation writeups
 - [tutorial/](tutorial/) — end-user install-and-use walkthrough
@@ -53,8 +49,11 @@ fits into one of five buckets.
 Release notes for every version are on the
 [GitHub Releases page](https://github.com/Milomilo777/whisper-transcriber-suite/releases);
 the one-line-per-change history is [CHANGELOG.md](CHANGELOG.md).
+The reviewed page texts since 2.4.0 are in [releases/](releases/).
 
 ## Development state
 
 - [ROADMAP.md](ROADMAP.md) — high-level direction
 - [../experiments/](../experiments/) — early phone-app prototypes, not part of the desktop app
+- History: [RELEASE_2.4.0_PLAN.md](RELEASE_2.4.0_PLAN.md) (the 2.4.0 plan and its competitor watch) and
+  [RELEASE_READINESS_2.4.0.md](RELEASE_READINESS_2.4.0.md) (the 2.4.0 release checks)
