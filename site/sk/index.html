@@ -191,7 +191,7 @@
       "sameAs": [
         "https://github.com/Milomilo777/whisper-transcriber-suite"
       ],
-      "softwareRequirements": "Windows 10 or 11 (64-bit); macOS 12 or later (Intel build) or macOS 14 or later (Apple Silicon build); Linux from source with Python 3.11+",
+      "softwareRequirements": "Windows 10 or 11 (64-bit); macOS 12 or later (Intel build) or macOS 14 or later (Apple Silicon build); Linux x86_64 with glibc 2.35 or later (AppImage, beta) or Linux from source with Python 3.11+",
       "memoryRequirements": "8 GB RAM recommended. An NVIDIA GPU with CUDA is optional."
     },
     {
@@ -280,7 +280,7 @@
       "name": "Na akých platformách funguje?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Windows, macOS a Linux. Zverejnené súbory na stiahnutie zahŕňajú inštalátor pre Windows, prenosný ZIP pre Windows a DMG pre macOS; v Linuxe sa spúšťa zo zdrojového kódu."
+        "text": "Windows, macOS a Linux. Zverejnené súbory na stiahnutie zahŕňajú inštalátor pre Windows, prenosný ZIP pre Windows, DMG pre macOS a AppImage pre Linux (beta). V Linuxe sa aplikácia dá spustiť aj zo zdrojového kódu."
       }
     },
     {
@@ -635,7 +635,7 @@
       <ol class="pipeline">
         <li class="step">
           <span class="step-num" aria-hidden="true">1</span>
-          <p><strong><a href="#download">Stiahnite si aplikáciu</a>.</strong> Pre Windows je tu inštalátor aj prenosná verzia v archíve ZIP, pre Mac aplikácia a pre Linux návod na inštaláciu.</p>
+          <p><strong><a href="#download">Stiahnite si aplikáciu</a>.</strong> Pre Windows je tu inštalátor aj prenosná verzia v archíve ZIP, pre Mac aplikácia a pre Linux AppImage (beta).</p>
         </li>
         <li class="step">
           <span class="step-num" aria-hidden="true">2</span>
@@ -918,6 +918,11 @@
         </article>
         <article class="dl-card dl-card-source sr" data-os="linux" data-tilt-card>
           <p class="dl-os"><svg class="i" aria-hidden="true"><use href="#i-terminal"/></svg>Linux &amp; zdrojový kód <span class="dl-badge" data-rec-badge hidden>Odporúčané pre vás</span></p>
+          <h3>AppImage (beta)</h3>
+          <p class="dl-size"><span data-auto="size-linux-x86_64" dir="ltr">~397&nbsp;MB</span></p>
+          <p class="dl-desc">Pre počítače x86_64 s glibc 2.35 alebo novšou, napríklad Ubuntu 22.04. Beží na procesore. Kliknite na súbor pravým tlačidlom, otvorte Vlastnosti, povoľte jeho spúšťanie ako programu a potom ho otvorte.</p>
+          <p class="dl-desc"><a href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/platform/linux/README.md" rel="noopener">Príručka pre Linux a čo bolo otestované</a></p>
+          <a class="btn btn-ghost" data-auto-href="linux-x86_64" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.7.0/WhisperTranscriberSuite-v2.7.0-linux-x86_64.AppImage" rel="noopener">Stiahnuť AppImage</a>
           <h3>Zostaviť zo zdrojového kódu</h3>
           <p class="dl-size">Python 3.11+</p>
           <pre class="dl-code" tabindex="0" dir="ltr"><code>git clone https://github.com/Milomilo777/whisper-transcriber-suite.git
@@ -963,7 +968,7 @@ python gui.py</code></pre>
           </thead>
           <tbody>
             <tr><th scope="row">Cena, licencia</th><td>Zadarmo, BSD-3-Clause</td><td>Zadarmo, MIT</td><td>Zadarmo, MIT</td><td>Zadarmo, MIT</td></tr>
-            <tr><th scope="row">Sťahovanie</th><td>Inštalátor a prenosný ZIP pre Windows, macOS (Apple silicon, Intel); Linux zo zdrojového kódu</td><td>Windows: inštalátor a ZIP · macOS · Linux</td><td>Windows: inštalátor · macOS · Linux</td><td>Windows: inštalátor · macOS · Linux</td></tr>
+            <tr><th scope="row">Sťahovanie</th><td>Inštalátor a prenosný ZIP pre Windows, macOS (Apple silicon, Intel); Linux ako AppImage (beta) alebo zo zdrojového kódu</td><td>Windows: inštalátor a ZIP · macOS · Linux</td><td>Windows: inštalátor · macOS · Linux</td><td>Windows: inštalátor · macOS · Linux</td></tr>
             <tr><th scope="row">Akcelerácia GPU</th><td><bdi dir="ltr" translate="no">NVIDIA (CUDA); Apple Silicon (MLX)</bdi></td><td><bdi dir="ltr" translate="no">NVIDIA (CUDA), Vulkan, Metal</bdi></td><td>NVIDIA, AMD, Intel (Vulkan / CoreML)</td><td>NVIDIA (CUDA), Apple silicon, Vulkan</td></tr>
             <tr><th scope="row">Označenia hovoriacich</th><td>Áno</td><td>Podľa nástroja</td><td>Áno</td><td>Áno</td></tr>
             <tr><th scope="row">Zdroj z YouTube</th><td>Stiahnuť a prepísať</td><td>Prehrať z URL</td><td>Prepísať z URL</td><td>Prepísať z URL</td></tr>
@@ -993,7 +998,7 @@ python gui.py</code></pre>
         <details><summary>Odosiela môj zvuk alebo video niekam?</summary><div class="faq-a"><p>Pri lokálnom prepise sa zvuk neodosiela. Voliteľné cloudové nástroje na prepis dostávajú zvuk. Plná verzia predvolene odosiela štatistiky používania. Štatistiky nikdy neobsahujú zvuk ani prepisy. Vypnete ich cez Pomocník → Štatistiky používania.</p></div></details>
         <details><summary>Je inštalácia bezpečná?</summary><div class="faq-a"><p>Zdrojový kód, hlásenia problémov a prehľad zmien sú verejné. Automatizované testy bežia vo Windows a Linuxe. Inštalátor pre Windows stiahnutý priamo nemá digitálny podpis, takže SmartScreen môže zobraziť upozornenie. Verziu s menším rozsahom funkcií v Microsoft Store podpisuje Microsoft.</p></div></details>
         <details><summary>Je aplikácia dostupná v obchode Microsoft Store?</summary><div class="faq-a"><p>Áno. Bezplatná edícia pre Windows prešla certifikáciou pre Microsoft Store, ktorá sa vzťahuje iba na túto edíciu. Prepisuje lokálne súbory a živú reč pomocou CPU. Nepodporuje odkazy na online videá, akceleráciu pomocou GPU, označenia hovoriacich, nástroje AI ani API. Ak chcete získať aplikáciu so všetkými funkciami, použite tlačidlá na stiahnutie na tejto webovej stránke.</p></div></details>
-        <details><summary>Na akých platformách funguje?</summary><div class="faq-a"><p>Windows, macOS a Linux. Zverejnené súbory na stiahnutie zahŕňajú inštalátor pre Windows, prenosný ZIP pre Windows a DMG pre macOS; v Linuxe sa spúšťa zo zdrojového kódu.</p></div></details>
+        <details><summary>Na akých platformách funguje?</summary><div class="faq-a"><p>Windows, macOS a Linux. Zverejnené súbory na stiahnutie zahŕňajú inštalátor pre Windows, prenosný ZIP pre Windows, DMG pre macOS a AppImage pre Linux (beta). V Linuxe sa aplikácia dá spustiť aj zo zdrojového kódu.</p></div></details>
         <details><summary>Aké formáty prepisu dokáže vytvoriť?</summary><div class="faq-a"><p>SRT, VTT, ASS, TSV, TXT, JSON, LRC, Markdown, DOCX a PDF, a navyše oTranscribe, ELAN, InqScribe a Express Scribe.</p></div></details>
         <details><summary>Dokáže označiť, kto hovorí?</summary><div class="faq-a"><p>Áno. Začiarknite „Identifikovať hovoriacich“ a v prepise sa označí, kto hovorí (diarizácia). K dispozícii sú aj časové značky jednotlivých slov a vystrihnutie úseku podľa času.</p></div></details>
         <details><summary>Dokáže prepisovať živý mikrofón alebo systémový zvuk?</summary><div class="faq-a"><p>Áno, na karte Naživo — mikrofón, systémový zvuk alebo vo Windows oboje naraz, prepisované v reálnom čase.</p></div></details>

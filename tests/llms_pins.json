@@ -25,6 +25,7 @@
     "Windows",
     "macOS",
     "Linux",
+    "AppImage",
     "BSD-3-Clause",
     "faster-whisper",
     "MLX Whisper",

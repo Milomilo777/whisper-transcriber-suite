@@ -189,7 +189,7 @@
       "sameAs": [
         "https://github.com/Milomilo777/whisper-transcriber-suite"
       ],
-      "softwareRequirements": "Windows 10 or 11 (64-bit); macOS 12 or later (Intel build) or macOS 14 or later (Apple Silicon build); Linux from source with Python 3.11+",
+      "softwareRequirements": "Windows 10 or 11 (64-bit); macOS 12 or later (Intel build) or macOS 14 or later (Apple Silicon build); Linux x86_64 with glibc 2.35 or later (AppImage, beta) or Linux from source with Python 3.11+",
       "memoryRequirements": "8 GB RAM recommended. An NVIDIA GPU with CUDA is optional."
     },
     {
@@ -278,7 +278,7 @@
       "name": "באילו פלטפורמות הוא פועל?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Windows, macOS ו־Linux. ההורדות הזמינות הן תוכנית התקנה ל־Windows, קובץ ZIP נייד ל־Windows, ו־DMG ל־macOS; Linux פועל מקוד המקור."
+        "text": "Windows, macOS ו־Linux. ההורדות הזמינות הן תוכנית התקנה ל־Windows, קובץ ZIP נייד ל־Windows, קובץ DMG ל־macOS וקובץ AppImage ל־Linux (בטא). ב־Linux אפשר להפעיל את היישום גם מקוד המקור."
       }
     },
     {
@@ -633,7 +633,7 @@
       <ol class="pipeline">
         <li class="step">
           <span class="step-num" aria-hidden="true">1</span>
-          <p><strong><a href="#download">הורידו את היישום</a>.</strong> בחרו במתקין או בגרסה הניידת בקובץ ZIP ל־Windows, בהורדה ל־Mac או במדריך ההתקנה ל־Linux.</p>
+          <p><strong><a href="#download">הורידו את היישום</a>.</strong> בחרו במתקין או בגרסה הניידת בקובץ ZIP ל־Windows, בהורדה ל־Mac או בקובץ AppImage ל־Linux (בטא).</p>
         </li>
         <li class="step">
           <span class="step-num" aria-hidden="true">2</span>
@@ -916,6 +916,11 @@
         </article>
         <article class="dl-card dl-card-source sr" data-os="linux" data-tilt-card>
           <p class="dl-os"><svg class="i" aria-hidden="true"><use href="#i-terminal"/></svg>Linux וקוד מקור <span class="dl-badge" data-rec-badge hidden>מומלץ עבורך</span></p>
+          <h3>AppImage (בטא)</h3>
+          <p class="dl-size"><span data-auto="size-linux-x86_64" dir="ltr">~397&nbsp;MB</span></p>
+          <p class="dl-desc">למחשבי x86_64 עם glibc 2.35 ומעלה, כגון Ubuntu 22.04. פועל על המעבד (CPU). לחצו על הקובץ בלחצן הימני, פתחו את המאפיינים, אפשרו להריץ אותו כתוכנית ואז פתחו אותו.</p>
+          <p class="dl-desc"><a href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/platform/linux/README.md" rel="noopener">מדריך ל־Linux ומה נבדק</a></p>
+          <a class="btn btn-ghost" data-auto-href="linux-x86_64" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.7.0/WhisperTranscriberSuite-v2.7.0-linux-x86_64.AppImage" rel="noopener">הורדת AppImage</a>
           <h3>בנייה מקוד מקור</h3>
           <p class="dl-size">Python 3.11+</p>
           <pre class="dl-code" tabindex="0" dir="ltr"><code>git clone https://github.com/Milomilo777/whisper-transcriber-suite.git
@@ -961,7 +966,7 @@ python gui.py</code></pre>
           </thead>
           <tbody>
             <tr><th scope="row">מחיר, רישיון</th><td>חינמי, BSD-3-Clause</td><td>חינמי, MIT</td><td>חינמי, MIT</td><td>חינמי, MIT</td></tr>
-            <tr><th scope="row">הורדות</th><td>תוכנית התקנה ל-Windows ו-ZIP נייד, macOS (Apple silicon, Intel); Linux מקוד מקור</td><td>Windows: מתקין ו-ZIP · macOS · Linux</td><td>Windows: מתקין · macOS · Linux</td><td>Windows: מתקין · macOS · Linux</td></tr>
+            <tr><th scope="row">הורדות</th><td>תוכנית התקנה ל-Windows ו-ZIP נייד, macOS (Apple silicon, Intel); Linux עם AppImage (בטא) או מקוד מקור</td><td>Windows: מתקין ו-ZIP · macOS · Linux</td><td>Windows: מתקין · macOS · Linux</td><td>Windows: מתקין · macOS · Linux</td></tr>
             <tr><th scope="row">האצת GPU</th><td><bdi dir="ltr" translate="no">NVIDIA (CUDA); Apple Silicon (MLX)</bdi></td><td><bdi dir="ltr" translate="no">NVIDIA (CUDA), Vulkan, Metal</bdi></td><td>NVIDIA, AMD, Intel (Vulkan / CoreML)</td><td>NVIDIA (CUDA), Apple silicon, Vulkan</td></tr>
             <tr><th scope="row">תוויות דוברים</th><td>כן</td><td>תלוי במנוע</td><td>כן</td><td>כן</td></tr>
             <tr><th scope="row">YouTube כמקור</th><td>הורדה ותמלול</td><td>הזרמה מקישור</td><td>תמלול מקישור</td><td>תמלול מקישור</td></tr>
@@ -991,7 +996,7 @@ python gui.py</code></pre>
         <details><summary>האם הוא מעלה את השמע או הווידאו שלי לאיזשהו מקום?</summary><div class="faq-a"><p>בתמלול מקומי לא מועלה שמע. מנועי התמלול האופציונליים בענן מקבלים את השמע. הגרסה המלאה שולחת סטטיסטיקת שימוש כברירת מחדל. הנתונים האלה לעולם לא כוללים שמע או תמלילים. אפשר לכבות את השליחה תחת עזרה ← סטטיסטיקת שימוש.</p></div></details>
         <details><summary>האם בטוח להתקין?</summary><div class="faq-a"><p>קוד המקור, הדיווחים ויומן השינויים פתוחים לציבור. בדיקות אוטומטיות רצות ב־Windows וב־Linux. למתקין שמורידים ישירות ל־Windows אין חתימה דיגיטלית, ולכן SmartScreen עשוי להציג אזהרה. Microsoft חותמת על הגרסה המצומצמת שב־Microsoft Store.</p></div></details>
         <details><summary>האם האפליקציה זמינה ב-Microsoft Store?</summary><div class="faq-a"><p>כן. מהדורה חינמית ל-Windows עברה בהצלחה את תהליך האישור של Microsoft Store, שחל רק על מהדורה זו. היא מתמללת קבצים מקומיים ודיבור חי באמצעות ה-CPU. אין בה תמיכה בקישורים לסרטונים באינטרנט, בהאצת GPU, בתוויות דוברים, בכלי בינה מלאכותית או ב-API. להורדת האפליקציה המלאה, השתמשו באפשרויות ההורדה באתר זה.</p></div></details>
-        <details><summary>באילו פלטפורמות הוא פועל?</summary><div class="faq-a"><p>Windows, macOS ו־Linux. ההורדות הזמינות הן תוכנית התקנה ל־Windows, קובץ ZIP נייד ל־Windows, ו־DMG ל־macOS; Linux פועל מקוד המקור.</p></div></details>
+        <details><summary>באילו פלטפורמות הוא פועל?</summary><div class="faq-a"><p>Windows, macOS ו־Linux. ההורדות הזמינות הן תוכנית התקנה ל־Windows, קובץ ZIP נייד ל־Windows, קובץ DMG ל־macOS וקובץ AppImage ל־Linux (בטא). ב־Linux אפשר להפעיל את היישום גם מקוד המקור.</p></div></details>
         <details><summary>אילו פורמטי תמלול הוא יכול לייצר?</summary><div class="faq-a"><p>SRT, VTT, ASS, TSV, TXT, JSON, LRC, Markdown, DOCX ו־PDF, בתוספת oTranscribe, ELAN, InqScribe ו־Express Scribe.</p></div></details>
         <details><summary>האם הוא יכול לתייג מי מדבר?</summary><div class="faq-a"><p>כן. סמנו „זהה דוברים” לסימון דוברים (דיאריזציה), עם חותמות זמן לכל מילה ואפשרות לחיתוך לפי טווח זמן.</p></div></details>
         <details><summary>האם הוא יכול לתמלל מיקרופון חי או שמע מערכת?</summary><div class="faq-a"><p>כן, מלשונית ״תמלול בזמן אמת״ — מיקרופון, אודיו מערכת או שניהם יחד ב-Windows, והכול מתומלל בזמן אמת.</p></div></details>

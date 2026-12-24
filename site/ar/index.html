@@ -189,7 +189,7 @@
       "sameAs": [
         "https://github.com/Milomilo777/whisper-transcriber-suite"
       ],
-      "softwareRequirements": "Windows 10 or 11 (64-bit); macOS 12 or later (Intel build) or macOS 14 or later (Apple Silicon build); Linux from source with Python 3.11+",
+      "softwareRequirements": "Windows 10 or 11 (64-bit); macOS 12 or later (Intel build) or macOS 14 or later (Apple Silicon build); Linux x86_64 with glibc 2.35 or later (AppImage, beta) or Linux from source with Python 3.11+",
       "memoryRequirements": "8 GB RAM recommended. An NVIDIA GPU with CUDA is optional."
     },
     {
@@ -278,7 +278,7 @@
       "name": "ما هي الأنظمة الأساسية التي يعمل عليها؟",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Windows وmacOS وLinux. التنزيلات المنشورة هي مثبت لـ Windows، وملف ZIP محمول لـ Windows، وملف DMG لـ macOS؛ أما Linux فيعمل من المصدر."
+        "text": "Windows وmacOS وLinux. التنزيلات المنشورة هي مثبت لـ Windows، وملف ZIP محمول لـ Windows، وملف DMG لـ macOS، وملف AppImage لـ Linux (إصدار تجريبي). ويمكن أيضًا تشغيل التطبيق على Linux من المصدر."
       }
     },
     {
@@ -633,7 +633,7 @@
       <ol class="pipeline">
         <li class="step">
           <span class="step-num" aria-hidden="true">1</span>
-          <p><strong><a href="#download">نزّل التطبيق</a>.</strong> اختر المثبّت أو ملف ZIP المحمول لنظام Windows، أو نزّل نسخة Mac، أو راجع دليل التثبيت على Linux.</p>
+          <p><strong><a href="#download">نزّل التطبيق</a>.</strong> اختر المثبّت أو ملف ZIP المحمول لنظام Windows، أو نزّل نسخة Mac، أو ملف AppImage لنظام Linux (إصدار تجريبي).</p>
         </li>
         <li class="step">
           <span class="step-num" aria-hidden="true">2</span>
@@ -916,6 +916,11 @@
         </article>
         <article class="dl-card dl-card-source sr" data-os="linux" data-tilt-card>
           <p class="dl-os"><svg class="i" aria-hidden="true"><use href="#i-terminal"/></svg>Linux والكود المصدري <span class="dl-badge" data-rec-badge hidden>موصى به لك</span></p>
+          <h3>AppImage (إصدار تجريبي)</h3>
+          <p class="dl-size"><span data-auto="size-linux-x86_64" dir="ltr">~397&nbsp;MB</span></p>
+          <p class="dl-desc">لأجهزة x86_64 التي تعمل بإصدار glibc 2.35 أو أحدث، مثل Ubuntu 22.04. يعمل على المعالج (CPU). انقر بزر الفأرة الأيمن على الملف، وافتح «الخصائص»، واسمح بتشغيله كبرنامج، ثم افتحه.</p>
+          <p class="dl-desc"><a href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/platform/linux/README.md" rel="noopener">دليل Linux وما تم اختباره</a></p>
+          <a class="btn btn-ghost" data-auto-href="linux-x86_64" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.7.0/WhisperTranscriberSuite-v2.7.0-linux-x86_64.AppImage" rel="noopener">تنزيل AppImage</a>
           <h3>بناء من المصدر</h3>
           <p class="dl-size">Python 3.11+</p>
           <pre class="dl-code" tabindex="0" dir="ltr"><code>git clone https://github.com/Milomilo777/whisper-transcriber-suite.git
@@ -961,7 +966,7 @@ python gui.py</code></pre>
           </thead>
           <tbody>
             <tr><th scope="row">السعر، الترخيص</th><td>مجاني، BSD-3-Clause</td><td>مجاني، MIT</td><td>مجاني، MIT</td><td>مجاني، MIT</td></tr>
-            <tr><th scope="row">التنزيلات</th><td>مثبت Windows وملف ZIP محمول، macOS (Apple silicon، Intel)؛ Linux من المصدر</td><td>Windows: مثبّت وملف ZIP · macOS · Linux</td><td>Windows: مثبّت · macOS · Linux</td><td>Windows: مثبّت · macOS · Linux</td></tr>
+            <tr><th scope="row">التنزيلات</th><td>مثبت Windows وملف ZIP محمول، macOS (Apple silicon، Intel)؛ Linux عبر AppImage (تجريبي) أو من المصدر</td><td>Windows: مثبّت وملف ZIP · macOS · Linux</td><td>Windows: مثبّت · macOS · Linux</td><td>Windows: مثبّت · macOS · Linux</td></tr>
             <tr><th scope="row">تسريع GPU</th><td><bdi dir="ltr" translate="no">NVIDIA (CUDA); Apple Silicon (MLX)</bdi></td><td><bdi dir="ltr" translate="no">NVIDIA (CUDA), Vulkan, Metal</bdi></td><td>NVIDIA، AMD، Intel (Vulkan / CoreML)</td><td>NVIDIA (CUDA)، Apple silicon، Vulkan</td></tr>
             <tr><th scope="row">وسوم المتحدثين</th><td>نعم</td><td>حسب المحرّك</td><td>نعم</td><td>نعم</td></tr>
             <tr><th scope="row">YouTube كمصدر</th><td>تنزيل وتفريغ</td><td>بث من الرابط</td><td>تفريغ من الرابط</td><td>تفريغ من الرابط</td></tr>
@@ -991,7 +996,7 @@ python gui.py</code></pre>
         <details><summary>هل يقوم برفع صوتي أو فيديو إلى أي مكان؟</summary><div class="faq-a"><p>لا يُرفع الصوت عند التفريغ المحلي. تتلقى محركات التفريغ السحابية الاختيارية الصوت. يرسل التطبيق الكامل إحصاءات الاستخدام افتراضيًا. ولا تتضمن هذه الإحصاءات أي صوت أو نص مفرّغ. أوقف إرسالها من «تعليمات ← إحصاءات الاستخدام».</p></div></details>
         <details><summary>هل تثبيته آمن؟</summary><div class="faq-a"><p>الكود المصدري والبلاغات وسجل التغييرات متاحة للجميع. تُجرى اختبارات آلية على Windows وLinux. مثبّت Windows المتاح للتنزيل المباشر غير موقّع رقميًا، لذا قد يعرض SmartScreen تحذيرًا. أما النسخة الأصغر المتاحة في Microsoft Store فموقّعة من Microsoft.</p></div></details>
         <details><summary>هل التطبيق متوفر في Microsoft Store؟</summary><div class="faq-a"><p>نعم. اجتازت نسخة مجانية لنظام Windows عملية الاعتماد التي تجريها Microsoft لتطبيقات المتجر، ولا يشمل هذا الاعتماد إلا تلك النسخة. وهي تحوّل الملفات المحلية والكلام المباشر إلى نص باستخدام CPU. ولا تدعم روابط الفيديو عبر الإنترنت أو تسريع المعالجة باستخدام GPU أو وسوم المتحدثين أو أدوات الذكاء الاصطناعي أو API. للحصول على التطبيق الكامل، استخدم أزرار التنزيل على هذا الموقع.</p></div></details>
-        <details><summary>ما هي الأنظمة الأساسية التي يعمل عليها؟</summary><div class="faq-a"><p>Windows وmacOS وLinux. التنزيلات المنشورة هي مثبت لـ Windows، وملف ZIP محمول لـ Windows، وملف DMG لـ macOS؛ أما Linux فيعمل من المصدر.</p></div></details>
+        <details><summary>ما هي الأنظمة الأساسية التي يعمل عليها؟</summary><div class="faq-a"><p>Windows وmacOS وLinux. التنزيلات المنشورة هي مثبت لـ Windows، وملف ZIP محمول لـ Windows، وملف DMG لـ macOS، وملف AppImage لـ Linux (إصدار تجريبي). ويمكن أيضًا تشغيل التطبيق على Linux من المصدر.</p></div></details>
         <details><summary>ما هي صيغ ملفات التفريغ التي يمكنه إنتاجها؟</summary><div class="faq-a"><p>SRT وVTT وASS وTSV وTXT وJSON وLRC وMarkdown وDOCX وPDF، بالإضافة إلى oTranscribe وELAN وInqScribe وExpress Scribe.</p></div></details>
         <details><summary>هل يمكنه تحديد من يتحدث؟</summary><div class="faq-a"><p>نعم. فعّل «تحديد المتحدثين» لتمييزهم (فصل المتحدثين)، مع طوابع زمنية لكل كلمة وإمكانية الاقتصار على نطاق زمني محدد.</p></div></details>
         <details><summary>هل يمكنه تفريغ صوت الميكروفون المباشر أو صوت النظام؟</summary><div class="faq-a"><p>نعم، من تبويب «مباشر» — الميكروفون أو صوت النظام أو كلاهما معًا على Windows، ويتم التفريغ الصوتي أولًا بأول.</p></div></details>

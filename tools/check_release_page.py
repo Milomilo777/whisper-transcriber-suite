@@ -27,6 +27,7 @@ SITE_SIZES = {
     "size-portable": "361 MB",
     "size-mac-arm64": "282 MB",
     "size-mac-x64": "308 MB",
+    "size-linux-x86_64": "397 MB",
 }
 RELEASE = "https://github.com/Milomilo777/whisper-transcriber-suite/releases/"
 BADGES = "https://raw.githubusercontent.com/Milomilo777/whisper-transcriber-suite/master/docs/badges/"
@@ -37,6 +38,7 @@ SITE_FILES = {
     "portable": f"Portable-Windows-v{SITE_VERSION}.zip",
     "mac-arm64": f"v{SITE_VERSION}-macOS-arm64.dmg",
     "mac-x64": f"v{SITE_VERSION}-macOS-x64.dmg",
+    "linux-x86_64": f"v{SITE_VERSION}-linux-x86_64.AppImage",
 }
 
 
@@ -44,8 +46,10 @@ def check_release_artifacts(notes: str, *, allow_draft: bool = False) -> None:
     """Validate the public download table without publishing build identities."""
     check_release_notes(notes, allow_draft=allow_draft)
     rows = [line for line in notes.splitlines() if line.startswith("| [")]
-    assert len(rows) == 4, "expected four release artifact rows"
-    for row, kind in zip(rows, ("INSTALLER", "PORTABLE", "ARM64", "X64")):
+    assert len(rows) in (4, 5), "expected four release artifact rows and at most a Linux one"
+    assert ["-linux-x86_64.AppImage)" in row for row in rows] == [False] * 4 + [True] * (len(rows) - 4), \
+        "the only optional artifact row is the Linux AppImage, after the others"
+    for row, kind in zip(rows, ("INSTALLER", "PORTABLE", "ARM64", "X64", "LINUX")):
         cells = [part.strip() for part in row.strip("|").split("|")]
         assert len(cells) == 3, "artifact row must contain file, platform and size only"
         is_size = re.fullmatch(r"[1-9][0-9]* (?:B|KB|MB|GB)", cells[2])

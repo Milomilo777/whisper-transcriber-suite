@@ -191,7 +191,7 @@
       "sameAs": [
         "https://github.com/Milomilo777/whisper-transcriber-suite"
       ],
-      "softwareRequirements": "Windows 10 or 11 (64-bit); macOS 12 or later (Intel build) or macOS 14 or later (Apple Silicon build); Linux from source with Python 3.11+",
+      "softwareRequirements": "Windows 10 or 11 (64-bit); macOS 12 or later (Intel build) or macOS 14 or later (Apple Silicon build); Linux x86_64 with glibc 2.35 or later (AppImage, beta) or Linux from source with Python 3.11+",
       "memoryRequirements": "8 GB RAM recommended. An NVIDIA GPU with CUDA is optional."
     },
     {
@@ -280,7 +280,7 @@
       "name": "Millä alustoilla se toimii?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Windows, macOS ja Linux. Julkaistut lataukset ovat Windows-asennusohjelma, siirrettävä Windows ZIP -paketti ja macOS DMG; Linux toimii lähdekoodista."
+        "text": "Windows, macOS ja Linux. Julkaistut lataukset ovat Windows-asennusohjelma, siirrettävä Windows ZIP -paketti, macOS DMG ja Linuxin AppImage (beta). Linuxissa sovelluksen voi ajaa myös lähdekoodista."
       }
     },
     {
@@ -635,7 +635,7 @@
       <ol class="pipeline">
         <li class="step">
           <span class="step-num" aria-hidden="true">1</span>
-          <p><strong><a href="#download">Lataa sovellus</a>.</strong> Valitse Windowsin asennusohjelma tai siirrettävä ZIP-paketti, Mac-versio tai Linuxin asennusohje.</p>
+          <p><strong><a href="#download">Lataa sovellus</a>.</strong> Valitse Windowsin asennusohjelma tai siirrettävä ZIP-paketti, Mac-versio tai Linuxin AppImage (beta).</p>
         </li>
         <li class="step">
           <span class="step-num" aria-hidden="true">2</span>
@@ -918,6 +918,11 @@
         </article>
         <article class="dl-card dl-card-source sr" data-os="linux" data-tilt-card>
           <p class="dl-os"><svg class="i" aria-hidden="true"><use href="#i-terminal"/></svg>Linux &amp; lähdekoodi <span class="dl-badge" data-rec-badge hidden>Suositeltu sinulle</span></p>
+          <h3>AppImage (beta)</h3>
+          <p class="dl-size"><span data-auto="size-linux-x86_64" dir="ltr">~397&nbsp;MB</span></p>
+          <p class="dl-desc">x86_64-tietokoneille, joissa on glibc 2.35 tai uudempi, esimerkiksi Ubuntu 22.04. Toimii suorittimella. Napsauta tiedostoa hiiren oikealla painikkeella, avaa Ominaisuudet, salli tiedoston suorittaminen ohjelmana ja avaa se.</p>
+          <p class="dl-desc"><a href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/platform/linux/README.md" rel="noopener">Linux-ohje ja mitä on testattu</a></p>
+          <a class="btn btn-ghost" data-auto-href="linux-x86_64" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.7.0/WhisperTranscriberSuite-v2.7.0-linux-x86_64.AppImage" rel="noopener">Lataa AppImage</a>
           <h3>Käännä lähdekoodista</h3>
           <p class="dl-size">Python 3.11+</p>
           <pre class="dl-code" tabindex="0" dir="ltr"><code>git clone https://github.com/Milomilo777/whisper-transcriber-suite.git
@@ -963,7 +968,7 @@ python gui.py</code></pre>
           </thead>
           <tbody>
             <tr><th scope="row">Hinta, lisenssi</th><td>Ilmainen, BSD-3-Clause</td><td>Ilmainen, MIT</td><td>Ilmainen, MIT</td><td>Ilmainen, MIT</td></tr>
-            <tr><th scope="row">Lataukset</th><td>Windows-asennusohjelma ja siirrettävä ZIP, macOS (Apple silicon, Intel); Linux lähdekoodista</td><td>Windows: asennusohjelma ja ZIP · macOS · Linux</td><td>Windows: asennusohjelma · macOS · Linux</td><td>Windows: asennusohjelma · macOS · Linux</td></tr>
+            <tr><th scope="row">Lataukset</th><td>Windows-asennusohjelma ja siirrettävä ZIP, macOS (Apple silicon, Intel); Linux AppImagena (beta) tai lähdekoodista</td><td>Windows: asennusohjelma ja ZIP · macOS · Linux</td><td>Windows: asennusohjelma · macOS · Linux</td><td>Windows: asennusohjelma · macOS · Linux</td></tr>
             <tr><th scope="row">GPU-kiihdytys</th><td><bdi dir="ltr" translate="no">NVIDIA (CUDA); Apple Silicon (MLX)</bdi></td><td><bdi dir="ltr" translate="no">NVIDIA (CUDA), Vulkan, Metal</bdi></td><td>NVIDIA, AMD, Intel (Vulkan / CoreML)</td><td>NVIDIA (CUDA), Apple silicon, Vulkan</td></tr>
             <tr><th scope="row">Puhujatunnisteet</th><td>Kyllä</td><td>Moottorin mukaan</td><td>Kyllä</td><td>Kyllä</td></tr>
             <tr><th scope="row">YouTube-lähde</th><td>Lataa ja litteroi</td><td>Toista URL-osoitteesta</td><td>Litteroi URL-osoitteesta</td><td>Litteroi URL-osoitteesta</td></tr>
@@ -993,7 +998,7 @@ python gui.py</code></pre>
         <details><summary>Lähettääkö se ääntäni tai videotani minnekään?</summary><div class="faq-a"><p>Paikallisessa litteroinnissa ääntä ei lähetetä verkkoon. Valinnaiset pilvimoottorit vastaanottavat ääntä. Täysversio lähettää oletuksena käyttötilastoja. Ne eivät koskaan sisällä ääntä tai litterointeja. Poista tilastojen lähetys käytöstä kohdassa Ohje → Käyttötilastot.</p></div></details>
         <details><summary>Onko sovellus turvallista asentaa?</summary><div class="faq-a"><p>Lähdekoodi, vikailmoitukset ja muutosloki ovat julkisia. Automaattiset testit ajetaan Windowsissa ja Linuxissa. Suoraan ladattua Windows-asennusohjelmaa ei ole allekirjoitettu digitaalisesti, joten SmartScreen saattaa näyttää varoituksen. Microsoft allekirjoittaa suppeamman Microsoft Store -version.</p></div></details>
         <details><summary>Onko sovellus saatavilla Microsoft Storesta?</summary><div class="faq-a"><p>Kyllä. Ilmainen Windows-versio on läpäissyt Microsoft Storen sertifioinnin, joka koskee vain kyseistä versiota. Se litteroi paikallisia tiedostoja ja puhetta reaaliajassa CPU:lla. Se ei tue linkkejä verkkovideoihin, GPU-kiihdytystä, puhujatunnisteita, tekoälytyökaluja eikä API-rajapintaa. Lataa sovelluksen täysversio tämän sivuston latausvalinnoista.</p></div></details>
-        <details><summary>Millä alustoilla se toimii?</summary><div class="faq-a"><p>Windows, macOS ja Linux. Julkaistut lataukset ovat Windows-asennusohjelma, siirrettävä Windows ZIP -paketti ja macOS DMG; Linux toimii lähdekoodista.</p></div></details>
+        <details><summary>Millä alustoilla se toimii?</summary><div class="faq-a"><p>Windows, macOS ja Linux. Julkaistut lataukset ovat Windows-asennusohjelma, siirrettävä Windows ZIP -paketti, macOS DMG ja Linuxin AppImage (beta). Linuxissa sovelluksen voi ajaa myös lähdekoodista.</p></div></details>
         <details><summary>Mitä litterointimuotoja se voi tuottaa?</summary><div class="faq-a"><p>SRT, VTT, ASS, TSV, TXT, JSON, LRC, Markdown, DOCX ja PDF sekä oTranscribe, ELAN, InqScribe ja Express Scribe.</p></div></details>
         <details><summary>Voiko se merkitä, kuka puhuu?</summary><div class="faq-a"><p>Kyllä. Valitse ”Tunnista puhujat”, niin saat puhujatunnisteet (diarisaatio). Käytössäsi ovat myös sanakohtaiset aikaleimat ja leikkaus aikavälin mukaan.</p></div></details>
         <details><summary>Voiko se litteroida suoraa mikrofoni- tai järjestelmä-ääntä?</summary><div class="faq-a"><p>Kyllä, Reaaliaikainen-välilehdeltä — mikrofoni, järjestelmän ääni tai Windowsissa molemmat yhdessä, litteroituna reaaliajassa.</p></div></details>

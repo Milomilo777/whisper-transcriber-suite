@@ -189,7 +189,7 @@
       "sameAs": [
         "https://github.com/Milomilo777/whisper-transcriber-suite"
       ],
-      "softwareRequirements": "Windows 10 or 11 (64-bit); macOS 12 or later (Intel build) or macOS 14 or later (Apple Silicon build); Linux from source with Python 3.11+",
+      "softwareRequirements": "Windows 10 or 11 (64-bit); macOS 12 or later (Intel build) or macOS 14 or later (Apple Silicon build); Linux x86_64 with glibc 2.35 or later (AppImage, beta) or Linux from source with Python 3.11+",
       "memoryRequirements": "8 GB RAM recommended. An NVIDIA GPU with CUDA is optional."
     },
     {
@@ -278,7 +278,7 @@
       "name": "এটি কোন প্ল্যাটফর্মে চলে?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Windows, macOS এবং Linux। প্রকাশিত ডাউনলোডগুলি হল একটি Windows ইনস্টলার, একটি Windows পোর্টেবল ZIP, এবং একটি macOS DMG; Linux সোর্স থেকে চলে।"
+        "text": "Windows, macOS এবং Linux। প্রকাশিত ডাউনলোডগুলি হল একটি Windows ইনস্টলার, একটি Windows পোর্টেবল ZIP, একটি macOS DMG এবং একটি Linux AppImage (বিটা)। Linux-এ সোর্স থেকেও চালানো যায়।"
       }
     },
     {
@@ -633,7 +633,7 @@
       <ol class="pipeline">
         <li class="step">
           <span class="step-num" aria-hidden="true">1</span>
-          <p><strong><a href="#download">অ্যাপটি নিন</a>।</strong> Windows-এর জন্য ইনস্টলার বা পোর্টেবল ZIP ব্যবহার করুন, Mac সংস্করণ ডাউনলোড করুন অথবা Linux-এর সেটআপ নির্দেশিকা দেখুন।</p>
+          <p><strong><a href="#download">অ্যাপটি নিন</a>।</strong> Windows-এর জন্য ইনস্টলার বা পোর্টেবল ZIP ব্যবহার করুন, Mac সংস্করণ ডাউনলোড করুন অথবা Linux-এর জন্য AppImage (বিটা) নিন।</p>
         </li>
         <li class="step">
           <span class="step-num" aria-hidden="true">2</span>
@@ -916,6 +916,11 @@
         </article>
         <article class="dl-card dl-card-source sr" data-os="linux" data-tilt-card>
           <p class="dl-os"><svg class="i" aria-hidden="true"><use href="#i-terminal"/></svg>Linux ও সোর্স <span class="dl-badge" data-rec-badge hidden>আপনার জন্য প্রস্তাবিত</span></p>
+          <h3>AppImage (বিটা)</h3>
+          <p class="dl-size"><span data-auto="size-linux-x86_64" dir="ltr">~397&nbsp;MB</span></p>
+          <p class="dl-desc">glibc 2.35 বা তার নতুন সংস্করণসহ x86_64 কম্পিউটারের জন্য, যেমন Ubuntu 22.04। এটি CPU-তে চলে। ফাইলটিতে রাইট-ক্লিক করে Properties খুলুন, প্রোগ্রাম হিসেবে চালানোর অনুমতি দিন, তারপর ফাইলটি খুলুন।</p>
+          <p class="dl-desc"><a href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/platform/linux/README.md" rel="noopener">Linux নির্দেশিকা এবং কী কী পরীক্ষা করা হয়েছে</a></p>
+          <a class="btn btn-ghost" data-auto-href="linux-x86_64" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.7.0/WhisperTranscriberSuite-v2.7.0-linux-x86_64.AppImage" rel="noopener">AppImage ডাউনলোড করুন</a>
           <h3>সোর্স থেকে বিল্ড করুন</h3>
           <p class="dl-size">Python 3.11+</p>
           <pre class="dl-code" tabindex="0" dir="ltr"><code>git clone https://github.com/Milomilo777/whisper-transcriber-suite.git
@@ -961,7 +966,7 @@ python gui.py</code></pre>
           </thead>
           <tbody>
             <tr><th scope="row">মূল্য, লাইসেন্স</th><td>ফ্রি, BSD-3-Clause</td><td>ফ্রি, MIT</td><td>ফ্রি, MIT</td><td>ফ্রি, MIT</td></tr>
-            <tr><th scope="row">ডাউনলোড</th><td>Windows ইনস্টলার এবং পোর্টেবল ZIP, macOS (Apple silicon, Intel); Linux-এ সোর্স থেকে</td><td>Windows: ইনস্টলার ও ZIP · macOS · Linux</td><td>Windows: ইনস্টলার · macOS · Linux</td><td>Windows: ইনস্টলার · macOS · Linux</td></tr>
+            <tr><th scope="row">ডাউনলোড</th><td>Windows ইনস্টলার এবং পোর্টেবল ZIP, macOS (Apple silicon, Intel); Linux-এ AppImage (বিটা) বা সোর্স থেকে</td><td>Windows: ইনস্টলার ও ZIP · macOS · Linux</td><td>Windows: ইনস্টলার · macOS · Linux</td><td>Windows: ইনস্টলার · macOS · Linux</td></tr>
             <tr><th scope="row">GPU অ্যাক্সিলারেশন</th><td><bdi dir="ltr" translate="no">NVIDIA (CUDA); Apple Silicon (MLX)</bdi></td><td><bdi dir="ltr" translate="no">NVIDIA (CUDA), Vulkan, Metal</bdi></td><td>NVIDIA, AMD, Intel (Vulkan / CoreML)</td><td>NVIDIA (CUDA), Apple silicon, Vulkan</td></tr>
             <tr><th scope="row">বক্তার লেবেল</th><td>হ্যাঁ</td><td>ইঞ্জিনের ওপর নির্ভর করে</td><td>হ্যাঁ</td><td>হ্যাঁ</td></tr>
             <tr><th scope="row">YouTube থেকে ইনপুট</th><td>ডাউনলোড করে প্রতিলিপি তৈরি</td><td>URL থেকে স্ট্রিম</td><td>URL থেকে প্রতিলিপি</td><td>URL থেকে প্রতিলিপি</td></tr>
@@ -991,7 +996,7 @@ python gui.py</code></pre>
         <details><summary>এটি কি আমার অডিও বা ভিডিও কোথাও আপলোড করে?</summary><div class="faq-a"><p>নিজের কম্পিউটারে ট্রান্সক্রাইব করলে অডিও আপলোড হয় না। ঐচ্ছিক ক্লাউড ইঞ্জিনে অডিও পাঠানো হয়। পূর্ণ সংস্করণ ডিফল্টভাবে ব্যবহারের পরিসংখ্যান পাঠায়। এতে কখনো অডিও বা ট্রান্সক্রিপ্ট থাকে না। সাহায্য → ব্যবহারের পরিসংখ্যান থেকে এটি বন্ধ করুন।</p></div></details>
         <details><summary>ইনস্টল করা কি নিরাপদ?</summary><div class="faq-a"><p>সোর্স কোড, ইস্যু ও পরিবর্তনের তালিকা সবার জন্য উন্মুক্ত। Windows ও Linux-এ স্বয়ংক্রিয় পরীক্ষা চলে। সরাসরি ডাউনলোডের Windows ইনস্টলারটি ডিজিটালি স্বাক্ষরিত নয়, তাই SmartScreen সতর্কবার্তা দেখাতে পারে। কম সুবিধার Microsoft Store সংস্করণটিতে Microsoft ডিজিটাল স্বাক্ষর দেয়।</p></div></details>
         <details><summary>অ্যাপটি কি Microsoft Store-এ পাওয়া যায়?</summary><div class="faq-a"><p>হ্যাঁ। Windows-এর জন্য একটি বিনামূল্যের সংস্করণ Microsoft-এর স্টোর সার্টিফিকেশন পেয়েছে, যা শুধু ওই সংস্করণের জন্যই প্রযোজ্য। এটি CPU ব্যবহার করে স্থানীয় ফাইল ও সরাসরি বলা কথা টেক্সটে রূপান্তর করে। এতে অনলাইন ভিডিওর লিঙ্ক, GPU অ্যাক্সেলারেশন, বক্তার লেবেল, AI টুল বা API ব্যবহারের সুবিধা নেই। সম্পূর্ণ অ্যাপটি পেতে এই ওয়েবসাইটের ডাউনলোড বোতামগুলি ব্যবহার করুন।</p></div></details>
-        <details><summary>এটি কোন প্ল্যাটফর্মে চলে?</summary><div class="faq-a"><p>Windows, macOS এবং Linux। প্রকাশিত ডাউনলোডগুলি হল একটি Windows ইনস্টলার, একটি Windows পোর্টেবল ZIP, এবং একটি macOS DMG; Linux সোর্স থেকে চলে।</p></div></details>
+        <details><summary>এটি কোন প্ল্যাটফর্মে চলে?</summary><div class="faq-a"><p>Windows, macOS এবং Linux। প্রকাশিত ডাউনলোডগুলি হল একটি Windows ইনস্টলার, একটি Windows পোর্টেবল ZIP, একটি macOS DMG এবং একটি Linux AppImage (বিটা)। Linux-এ সোর্স থেকেও চালানো যায়।</p></div></details>
         <details><summary>এটি কী কী ট্রান্সক্রিপ্ট ফরম্যাট তৈরি করতে পারে?</summary><div class="faq-a"><p>SRT, VTT, ASS, TSV, TXT, JSON, LRC, Markdown, DOCX এবং PDF, ছাড়াও oTranscribe, ELAN, InqScribe এবং Express Scribe।</p></div></details>
         <details><summary>এটি কি চিহ্নিত করতে পারে যে কে কথা বলছে?</summary><div class="faq-a"><p>হ্যাঁ। বক্তাদের আলাদা করে চিহ্নিত করতে (speaker diarization) ‘বক্তা শনাক্ত করুন’ বক্সে টিক দিন। প্রতি শব্দের টাইমস্ট্যাম্প ও নির্দিষ্ট সময়ের অংশ কেটে নেওয়ার সুবিধাও আছে।</p></div></details>
         <details><summary>এটি কি লাইভ মাইক্রোফোন বা সিস্টেম অডিও ট্রান্সক্রাইব করতে পারে?</summary><div class="faq-a"><p>হ্যাঁ, “লাইভ” ট্যাব থেকে — মাইক্রোফোন, সিস্টেম অডিও, অথবা Windows-এ দুটো একসঙ্গে; কথা বলার সঙ্গে সঙ্গেই ট্রান্সক্রাইব হয়।</p></div></details>

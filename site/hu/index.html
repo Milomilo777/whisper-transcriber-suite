@@ -191,7 +191,7 @@
       "sameAs": [
         "https://github.com/Milomilo777/whisper-transcriber-suite"
       ],
-      "softwareRequirements": "Windows 10 or 11 (64-bit); macOS 12 or later (Intel build) or macOS 14 or later (Apple Silicon build); Linux from source with Python 3.11+",
+      "softwareRequirements": "Windows 10 or 11 (64-bit); macOS 12 or later (Intel build) or macOS 14 or later (Apple Silicon build); Linux x86_64 with glibc 2.35 or later (AppImage, beta) or Linux from source with Python 3.11+",
       "memoryRequirements": "8 GB RAM recommended. An NVIDIA GPU with CUDA is optional."
     },
     {
@@ -280,7 +280,7 @@
       "name": "Milyen platformokon fut?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Windows, macOS és Linux. A közzétett letöltések: egy Windows-telepítő, egy hordozható Windows ZIP és egy macOS DMG; a Linux forráskódból fut."
+        "text": "Windows, macOS és Linux. A közzétett letöltések: egy Windows-telepítő, egy hordozható Windows ZIP, egy macOS DMG és egy linuxos AppImage (béta). Linuxon az alkalmazás forráskódból is futtatható."
       }
     },
     {
@@ -635,7 +635,7 @@
       <ol class="pipeline">
         <li class="step">
           <span class="step-num" aria-hidden="true">1</span>
-          <p><strong><a href="#download">Töltsd le az alkalmazást</a>.</strong> Válaszd a Windows-telepítőt vagy a hordozható ZIP-et, a Mac-verziót vagy a linuxos telepítési útmutatót.</p>
+          <p><strong><a href="#download">Töltsd le az alkalmazást</a>.</strong> Válaszd a Windows-telepítőt vagy a hordozható ZIP-et, a Mac-verziót vagy a linuxos AppImage-et (béta).</p>
         </li>
         <li class="step">
           <span class="step-num" aria-hidden="true">2</span>
@@ -918,6 +918,11 @@
         </article>
         <article class="dl-card dl-card-source sr" data-os="linux" data-tilt-card>
           <p class="dl-os"><svg class="i" aria-hidden="true"><use href="#i-terminal"/></svg>Linux és forráskód <span class="dl-badge" data-rec-badge hidden>Neked ajánlott</span></p>
+          <h3>AppImage (béta)</h3>
+          <p class="dl-size"><span data-auto="size-linux-x86_64" dir="ltr">~397&nbsp;MB</span></p>
+          <p class="dl-desc">x86_64-es számítógépekre, glibc 2.35 vagy újabb verzióval, például Ubuntu 22.04-re. A processzoron fut. Kattints a fájlra a jobb gombbal, nyisd meg a Tulajdonságokat, engedélyezd a programként való futtatást, majd nyisd meg a fájlt.</p>
+          <p class="dl-desc"><a href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/platform/linux/README.md" rel="noopener">Linuxos útmutató és amit teszteltünk</a></p>
+          <a class="btn btn-ghost" data-auto-href="linux-x86_64" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.7.0/WhisperTranscriberSuite-v2.7.0-linux-x86_64.AppImage" rel="noopener">AppImage letöltése</a>
           <h3>Fordítás forráskódból</h3>
           <p class="dl-size">Python 3.11+</p>
           <pre class="dl-code" tabindex="0" dir="ltr"><code>git clone https://github.com/Milomilo777/whisper-transcriber-suite.git
@@ -963,7 +968,7 @@ python gui.py</code></pre>
           </thead>
           <tbody>
             <tr><th scope="row">Ár, licenc</th><td>Ingyenes, BSD-3-Clause</td><td>Ingyenes, MIT</td><td>Ingyenes, MIT</td><td>Ingyenes, MIT</td></tr>
-            <tr><th scope="row">Letöltések</th><td>Windows-telepítő és hordozható ZIP, macOS (Apple silicon, Intel); Linux forráskódból</td><td>Windows: telepítő és ZIP · macOS · Linux</td><td>Windows: telepítő · macOS · Linux</td><td>Windows: telepítő · macOS · Linux</td></tr>
+            <tr><th scope="row">Letöltések</th><td>Windows-telepítő és hordozható ZIP, macOS (Apple silicon, Intel); Linux AppImage-ként (béta) vagy forráskódból</td><td>Windows: telepítő és ZIP · macOS · Linux</td><td>Windows: telepítő · macOS · Linux</td><td>Windows: telepítő · macOS · Linux</td></tr>
             <tr><th scope="row">GPU-gyorsítás</th><td><bdi dir="ltr" translate="no">NVIDIA (CUDA); Apple Silicon (MLX)</bdi></td><td><bdi dir="ltr" translate="no">NVIDIA (CUDA), Vulkan, Metal</bdi></td><td>NVIDIA, AMD, Intel (Vulkan / CoreML)</td><td>NVIDIA (CUDA), Apple silicon, Vulkan</td></tr>
             <tr><th scope="row">Beszélőcímkék</th><td>Igen</td><td>Motortól függ</td><td>Igen</td><td>Igen</td></tr>
             <tr><th scope="row">YouTube-forrás</th><td>Letöltés és átírás</td><td>Lejátszás URL-ről</td><td>Átírás URL-ről</td><td>Átírás URL-ről</td></tr>
@@ -993,7 +998,7 @@ python gui.py</code></pre>
         <details><summary>Feltölti valahová a hang- vagy videóanyagomat?</summary><div class="faq-a"><p>Helyi átíráskor az alkalmazás nem tölti fel a hanganyagot. Az opcionális felhőalapú motorok megkapják a hanganyagot. A teljes alkalmazás alapértelmezés szerint használati statisztikát küld. Ebben soha nincs hanganyag vagy átirat. A küldést a Súgó → Használati statisztika menüpontban kapcsolhatod ki.</p></div></details>
         <details><summary>Biztonságos a telepítés?</summary><div class="faq-a"><p>A forráskód, a hibajegyek és a változásnapló nyilvános. Az automatikus tesztek Windows és Linux rendszeren futnak. A közvetlenül letölthető Windows-telepítő nincs digitálisan aláírva, ezért a SmartScreen figyelmeztethet. A kevesebb funkciót kínáló Microsoft Store kiadást a Microsoft írja alá.</p></div></details>
         <details><summary>Elérhető az alkalmazás a Microsoft Store áruházban?</summary><div class="faq-a"><p>Igen. Egy ingyenes Windows-kiadás átment a Microsoft áruházi tanúsításán, amely kizárólag erre a kiadásra vonatkozik. A helyi fájlokat és az élő beszédet a CPU használatával írja át szöveggé. Nem támogatja az online videók hivatkozásainak megadását, a GPU-gyorsítást, a beszélőcímkéket, az AI-eszközöket és az API-t. Az összes funkciót tartalmazó alkalmazást ezen a webhelyen töltheti le.</p></div></details>
-        <details><summary>Milyen platformokon fut?</summary><div class="faq-a"><p>Windows, macOS és Linux. A közzétett letöltések: egy Windows-telepítő, egy hordozható Windows ZIP és egy macOS DMG; a Linux forráskódból fut.</p></div></details>
+        <details><summary>Milyen platformokon fut?</summary><div class="faq-a"><p>Windows, macOS és Linux. A közzétett letöltések: egy Windows-telepítő, egy hordozható Windows ZIP, egy macOS DMG és egy linuxos AppImage (béta). Linuxon az alkalmazás forráskódból is futtatható.</p></div></details>
         <details><summary>Milyen átiratformátumokat tud előállítani?</summary><div class="faq-a"><p>SRT, VTT, ASS, TSV, TXT, JSON, LRC, Markdown, DOCX és PDF, valamint oTranscribe, ELAN, InqScribe és Express Scribe.</p></div></details>
         <details><summary>Meg tudja jelölni, hogy ki beszél?</summary><div class="faq-a"><p>Igen. A beszélők elkülönítéséhez (diarizáció) jelöld be a „Beszélők azonosítása” opciót. Szónkénti időbélyegek és időtartomány szerinti kivágás is elérhető.</p></div></details>
         <details><summary>Át tudja írni az élő mikrofont vagy a rendszerhangot?</summary><div class="faq-a"><p>Igen, az Élő lapon — a mikrofon, a rendszer hangja vagy Windows rendszeren akár a kettő együtt, valós időben átírva.</p></div></details>

@@ -121,7 +121,7 @@
           <tr><th scope="row">Windows portable ZIP</th><td>x64</td><td>x64 and ARM64</td></tr>
           <tr><th scope="row">Mac, Apple Silicon</th><td>macOS 14+</td><td>DMG; macOS 13+ (14+ recommended in current docs)</td></tr>
           <tr><th scope="row">Mac, Intel</th><td>macOS 12+</td><td>DMG; macOS 12+ (14+ recommended)</td></tr>
-          <tr><th scope="row">Linux</th><td>From source (install script)</td><td>Flatpak or tarball</td></tr>
+          <tr><th scope="row">Linux</th><td>AppImage (x86_64, beta) or from source (install script)</td><td>Flatpak or tarball</td></tr>
           <tr><th scope="row">Offline file transcription</th><td>After model setup</td><td>With a local engine and model</td></tr>
           <tr><th scope="row">Batch transcription</th><td>Multi-file queue with pause, resume and checkpoint recovery</td><td>Video batch to SRT</td></tr>
           <tr><th scope="row">NVIDIA acceleration</th><td>CUDA where supported</td><td>CUDA, depending on engine</td></tr>
@@ -159,14 +159,14 @@
       <li><strong>Local HTTP API, phone upload, MCP, and live audio.</strong> Share a local browser page over Wi-Fi via QR code, call the OpenAI-compatible <code>/v1/audio/transcriptions</code> route or MCP endpoint, and transcribe a live microphone or Windows system audio on the <strong>Live</strong> tab.</li>
       <li><strong>42 interface languages and Windows Portable ZIP.</strong> Menus come in 42 languages, with both a Windows installer and a Portable ZIP.</li>
     </ul>
-    <p>Trade-offs to note: Whisper Transcriber Suite's Windows builds from GitHub are unsigned and its Mac builds are not notarized (first launch prompts a warning), Linux installs from source via a script, and GPU acceleration is NVIDIA CUDA or Apple Silicon MLX (AMD and Intel GPUs run on CPU).</p>
+    <p>Trade-offs to note: Whisper Transcriber Suite's Windows builds from GitHub are unsigned and its Mac builds are not notarized (first launch prompts a warning), the Linux AppImage is a beta for x86_64 that runs on the CPU only (Linux also installs from source via a script), and GPU acceleration is NVIDIA CUDA or Apple Silicon MLX (AMD and Intel GPUs run on CPU).</p>
 
     <h2>Privacy and offline use</h2>
     <p>With local engines, your audio and transcripts stay on your computer. The full app sends usage statistics by default, including a random install ID and run metrics. You can turn them off under <strong>Help → Usage statistics</strong>. See <a href="/privacy/">what the app sends and how Work offline works</a>.</p>
 
     <h2>Switching from Subtitle Edit (or pairing both)</h2>
     <ol>
-      <li><strong>Download the app.</strong> Get the Windows x64 installer or Portable ZIP (or macOS DMG / Linux source script) from the <a href="/#download">download section</a>.</li>
+      <li><strong>Download the app.</strong> Get the Windows x64 installer or Portable ZIP (or macOS DMG / Linux AppImage (beta) / Linux source script) from the <a href="/#download">download section</a>.</li>
       <li><strong>Pick a language and Accuracy level.</strong> Choose <strong>Fast</strong> (Small), <strong>Balanced</strong> (Large v3 Turbo), or <strong>Best</strong> (Large v3 or Turbo). The model downloads once.</li>
       <li><strong>Queue videos or links.</strong> Drop files onto <strong>Transcribe</strong> or paste a video link, and tick <strong>Identify speakers</strong> or <strong>Per-word timestamps</strong> under <strong>More options</strong> if needed.</li>
       <li><strong>Choose formats and review.</strong> Tick SRT, VTT, ASS, DOCX, or PDF in <strong>Advanced settings → Output formats</strong> (keep JSON for the viewer), then inspect cues in the subtitle quality panel or click <strong>Open in Subtitle Edit</strong> on Windows.</li>

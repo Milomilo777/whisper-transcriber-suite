@@ -37,13 +37,16 @@
     },
     "mac-x64": {
       "bytes": 322476874
+    },
+    "linux-x86_64": {
+      "bytes": 416397816
     }
   },
   "license": "BSD-3-Clause",
   "platforms": {
     "windows": "Installer and portable ZIP",
     "macos": "DMG",
-    "linux": "Build from source"
+    "linux": "x86_64 AppImage (beta) or build from source"
   },
   "output_formats": [
     "srt", "vtt", "ass", "tsv", "txt", "json", "lrc", "md", "docx", "pdf",
@@ -64,7 +67,14 @@
     "scope": "Full desktop app",
     "windows": "Windows 10 or 11 x64, unsigned direct downloads",
     "macos": "Intel macOS 12+ or Apple silicon macOS 14+, not notarized",
-    "linux": "Python 3.11+ from source",
+    "linux": "x86_64 AppImage (beta) with glibc 2.35+, or Python 3.11+ from source",
+    "linux_appimage": {
+      "status": "beta",
+      "acceleration": "CPU only",
+      "excludes": ["Voice cloning"],
+      "tested": "Automated tests on Ubuntu 22.04, 24.04 and 26.04. By hand on one Ubuntu 26.04 GNOME laptop.",
+      "player": "Needs VLC from the distribution"
+    },
     "recommended_ram_gb": 8,
     "gpu_required": false,
     "acceleration": ["NVIDIA CUDA", "Apple silicon MLX"],

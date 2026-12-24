@@ -80,7 +80,7 @@
           "name": "Which app works better on an Intel Mac or a Linux desktop?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Buzz offers Linux packages through Flatpak, Snap and AppImage. Whisper Transcriber Suite uses a Linux setup script. Both have Intel DMGs today. Buzz’s installation docs identify its current stable release as the last with Intel support."
+            "text": "Buzz offers Linux packages through Flatpak, Snap and AppImage. Whisper Transcriber Suite has an AppImage in beta (x86_64, CPU only) and a Linux setup script. Both have Intel DMGs today. Buzz’s installation docs identify its current stable release as the last with Intel support."
           }
         }
       ]
@@ -121,7 +121,7 @@
           <tr><th scope="row">Windows portable ZIP</th><td>x64</td><td>—</td></tr>
           <tr><th scope="row">Mac, Apple Silicon</th><td>macOS 14+</td><td>ARM64 DMG</td></tr>
           <tr><th scope="row">Mac, Intel</th><td>macOS 12+</td><td>DMG in current stable (last Intel release per installation docs)</td></tr>
-          <tr><th scope="row">Linux</th><td>From source (install script)</td><td>Flatpak, Snap or AppImage</td></tr>
+          <tr><th scope="row">Linux</th><td>AppImage (x86_64, beta) or from source (install script)</td><td>Flatpak, Snap or AppImage</td></tr>
           <tr><th scope="row">Offline file transcription</th><td>After model setup</td><td>With local models</td></tr>
           <tr><th scope="row">Batch transcription</th><td>Multi-file queue with pause, resume and checkpoint recovery; watched folder</td><td>Multiple files and watch folder</td></tr>
           <tr><th scope="row">NVIDIA acceleration</th><td>CUDA where supported</td><td>CUDA or Vulkan</td></tr>
@@ -142,7 +142,7 @@
     <h2>When Buzz is the better choice</h2>
     <p>Buzz is an MIT-licensed transcription app with packaged Linux builds and several local speech engines.</p>
     <ul>
-      <li><strong>Packaged Linux desktop builds.</strong> Buzz publishes Flatpak, Snap, and AppImage packages. Whisper Transcriber Suite runs on Linux from source via an install script rather than a store package, so Buzz is simpler if you prefer a self-contained Linux package.</li>
+      <li><strong>Packaged Linux desktop builds.</strong> Buzz publishes Flatpak, Snap, and AppImage packages. Whisper Transcriber Suite has one Linux package, an x86_64 AppImage that is still a beta and runs on the CPU only, and an install script for source. Buzz is simpler if you prefer Flatpak or Snap.</li>
       <li><strong>Vulkan GPU acceleration.</strong> Buzz supports both CUDA and Vulkan, which matters if you want GPU acceleration on hardware where Vulkan supports your GPU. Whisper Transcriber Suite accelerates NVIDIA GPUs via CUDA and Apple Silicon Macs via MLX, while AMD and Intel GPUs run on the CPU.</li>
       <li><strong>Watch-folder and CLI-first workflows.</strong> Buzz pairs a watch folder with a command-line interface designed for scripting. Its bundled DOCX plugin can export Word documents when enabled.</li>
       <li><strong>MIT licence preference.</strong> Both licences are permissive open source, though teams already standardized on MIT may prefer Buzz's MIT licensing.</li>
@@ -164,7 +164,7 @@
 
     <h2>Switching from Buzz</h2>
     <ol>
-      <li><strong>Download the app.</strong> Get the Windows installer, Windows Portable ZIP, or macOS DMG from the <a href="/#download">download section</a> (or run the Linux source script).</li>
+      <li><strong>Download the app.</strong> Get the Windows installer, Windows Portable ZIP, macOS DMG, or Linux AppImage (beta) from the <a href="/#download">download section</a> (or run the Linux source script).</li>
       <li><strong>Pick a language and Accuracy level.</strong> Choose <strong>Fast</strong> (Small), <strong>Balanced</strong> (Large v3 Turbo), or <strong>Best</strong> (Large v3 or Turbo). The model downloads once.</li>
       <li><strong>Add files or configure a watched folder.</strong> Drop media onto <strong>Transcribe</strong>, paste a video link, or set a watched folder in <strong>Advanced settings</strong>.</li>
       <li><strong>Select output formats and run.</strong> Tick SRT, VTT, DOCX, PDF, or other formats in <strong>Advanced settings → Output formats</strong> (keep JSON for the viewer), then click <strong>Transcribe</strong>.</li>
@@ -188,7 +188,7 @@
       </article>
       <article class="qa">
         <h3>Which app works better on an Intel Mac or a Linux desktop?</h3>
-        <div class="faq-a"><p>Buzz offers Linux packages through Flatpak, Snap and AppImage. Whisper Transcriber Suite uses a Linux setup script. Both have Intel DMGs today. Buzz’s installation docs identify its current stable release as the last with Intel support.</p></div>
+        <div class="faq-a"><p>Buzz offers Linux packages through Flatpak, Snap and AppImage. Whisper Transcriber Suite has an AppImage in beta (x86_64, CPU only) and a Linux setup script. Both have Intel DMGs today. Buzz’s installation docs identify its current stable release as the last with Intel support.</p></div>
       </article>
     </div>
 

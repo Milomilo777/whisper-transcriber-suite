@@ -191,7 +191,7 @@
       "sameAs": [
         "https://github.com/Milomilo777/whisper-transcriber-suite"
       ],
-      "softwareRequirements": "Windows 10 or 11 (64-bit); macOS 12 or later (Intel build) or macOS 14 or later (Apple Silicon build); Linux from source with Python 3.11+",
+      "softwareRequirements": "Windows 10 or 11 (64-bit); macOS 12 or later (Intel build) or macOS 14 or later (Apple Silicon build); Linux x86_64 with glibc 2.35 or later (AppImage, beta) or Linux from source with Python 3.11+",
       "memoryRequirements": "8 GB RAM recommended. An NVIDIA GPU with CUDA is optional."
     },
     {
@@ -280,7 +280,7 @@
       "name": "Na kojim platformama radi?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Windows, macOS i Linux. Objavljena preuzimanja su Windows instalacijski program, Windows prijenosni ZIP i macOS DMG; Linux se pokreće iz izvornog koda."
+        "text": "Windows, macOS i Linux. Objavljena preuzimanja su Windows instalacijski program, Windows prijenosni ZIP, macOS DMG i AppImage za Linux (beta). Na Linuxu se aplikacija može pokrenuti i iz izvornog koda."
       }
     },
     {
@@ -635,7 +635,7 @@
       <ol class="pipeline">
         <li class="step">
           <span class="step-num" aria-hidden="true">1</span>
-          <p><strong><a href="#download">Preuzmite aplikaciju</a>.</strong> Za Windows tu su instalacijski program i prijenosna verzija u ZIP-u, za Mac aplikacija, a za Linux upute za instalaciju.</p>
+          <p><strong><a href="#download">Preuzmite aplikaciju</a>.</strong> Za Windows tu su instalacijski program i prijenosna verzija u ZIP-u, za Mac aplikacija, a za Linux AppImage (beta).</p>
         </li>
         <li class="step">
           <span class="step-num" aria-hidden="true">2</span>
@@ -918,6 +918,11 @@
         </article>
         <article class="dl-card dl-card-source sr" data-os="linux" data-tilt-card>
           <p class="dl-os"><svg class="i" aria-hidden="true"><use href="#i-terminal"/></svg>Linux i izvorni kod <span class="dl-badge" data-rec-badge hidden>Preporučeno za vas</span></p>
+          <h3>AppImage (beta)</h3>
+          <p class="dl-size"><span data-auto="size-linux-x86_64" dir="ltr">~397&nbsp;MB</span></p>
+          <p class="dl-desc">Za računala x86_64 s glibc 2.35 ili novijim, na primjer Ubuntu 22.04. Radi na procesoru. Kliknite datoteku desnom tipkom, otvorite Svojstva, dopustite njezino pokretanje kao programa i zatim je otvorite.</p>
+          <p class="dl-desc"><a href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/platform/linux/README.md" rel="noopener">Vodič za Linux i što je testirano</a></p>
+          <a class="btn btn-ghost" data-auto-href="linux-x86_64" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.7.0/WhisperTranscriberSuite-v2.7.0-linux-x86_64.AppImage" rel="noopener">Preuzmi AppImage</a>
           <h3>Izgradi iz izvornog koda</h3>
           <p class="dl-size">Python 3.11+</p>
           <pre class="dl-code" tabindex="0" dir="ltr"><code>git clone https://github.com/Milomilo777/whisper-transcriber-suite.git
@@ -963,7 +968,7 @@ python gui.py</code></pre>
           </thead>
           <tbody>
             <tr><th scope="row">Cijena, licenca</th><td>Besplatno, BSD-3-Clause</td><td>Besplatno, MIT</td><td>Besplatno, MIT</td><td>Besplatno, MIT</td></tr>
-            <tr><th scope="row">Preuzimanja (Preuzmi)</th><td>Windows instalacijski program i prijenosni ZIP, macOS (Apple silicon, Intel); Linux iz izvornog koda</td><td>Windows: instalacijski program i ZIP · macOS · Linux</td><td>Windows: instalacijski program · macOS · Linux</td><td>Windows: instalacijski program · macOS · Linux</td></tr>
+            <tr><th scope="row">Preuzimanja (Preuzmi)</th><td>Windows instalacijski program i prijenosni ZIP, macOS (Apple silicon, Intel); Linux kao AppImage (beta) ili iz izvornog koda</td><td>Windows: instalacijski program i ZIP · macOS · Linux</td><td>Windows: instalacijski program · macOS · Linux</td><td>Windows: instalacijski program · macOS · Linux</td></tr>
             <tr><th scope="row">GPU ubrzanje</th><td><bdi dir="ltr" translate="no">NVIDIA (CUDA); Apple Silicon (MLX)</bdi></td><td><bdi dir="ltr" translate="no">NVIDIA (CUDA), Vulkan, Metal</bdi></td><td>NVIDIA, AMD, Intel (Vulkan / CoreML)</td><td>NVIDIA (CUDA), Apple silicon, Vulkan</td></tr>
             <tr><th scope="row">Oznake govornika</th><td>Da</td><td>Ovisi o mehanizmu</td><td>Da</td><td>Da</td></tr>
             <tr><th scope="row">YouTube kao izvor</th><td>Preuzmi i prepiši</td><td>Reproduciraj s URL-a</td><td>Prepiši s URL-a</td><td>Prepiši s URL-a</td></tr>
@@ -993,7 +998,7 @@ python gui.py</code></pre>
         <details><summary>Učitava li moj zvuk ili video negdje?</summary><div class="faq-a"><p>Pri lokalnoj transkripciji zvuk se ne šalje na poslužitelj. Ako odaberete transkripciju u oblaku, zvuk se šalje odabranoj usluzi. Puna verzija prema zadanim postavkama šalje statistiku korištenja. Statistika nikad ne sadrži zvuk ni transkripte. Isključite je pod Pomoć → Statistika korištenja.</p></div></details>
         <details><summary>Je li instalacija sigurna?</summary><div class="faq-a"><p>Izvorni kod, prijave problema i popis promjena javno su dostupni. Automatizirani testovi izvode se na sustavima Windows i Linux. Instalacijski program za Windows koji preuzmete izravno nije digitalno potpisan pa SmartScreen može prikazati upozorenje. Microsoft potpisuje izdanje s manje značajki dostupno u trgovini Microsoft Store.</p></div></details>
         <details><summary>Je li aplikacija dostupna u trgovini Microsoft Store?</summary><div class="faq-a"><p>Da. Besplatno izdanje za Windows prošlo je Microsoftovu certifikaciju za Store, koja obuhvaća samo to izdanje. Za transkripciju lokalnih datoteka i govora uživo koristi CPU. Ne podržava poveznice na internetske videozapise, GPU ubrzanje, oznake govornika, AI alate ni API. Za aplikaciju sa svim značajkama upotrijebite opcije preuzimanja na ovoj web-stranici.</p></div></details>
-        <details><summary>Na kojim platformama radi?</summary><div class="faq-a"><p>Windows, macOS i Linux. Objavljena preuzimanja su Windows instalacijski program, Windows prijenosni ZIP i macOS DMG; Linux se pokreće iz izvornog koda.</p></div></details>
+        <details><summary>Na kojim platformama radi?</summary><div class="faq-a"><p>Windows, macOS i Linux. Objavljena preuzimanja su Windows instalacijski program, Windows prijenosni ZIP, macOS DMG i AppImage za Linux (beta). Na Linuxu se aplikacija može pokrenuti i iz izvornog koda.</p></div></details>
         <details><summary>Koje formate transkripata može stvoriti?</summary><div class="faq-a"><p>SRT, VTT, ASS, TSV, TXT, JSON, LRC, Markdown, DOCX i PDF, plus oTranscribe, ELAN, InqScribe i Express Scribe.</p></div></details>
         <details><summary>Može li označiti tko govori?</summary><div class="faq-a"><p>Da. Uključite „Prepoznaj govornike” za označavanje govornika (dijarizaciju). Dostupne su i vremenske oznake po riječi te izrezivanje odabranog dijela snimke.</p></div></details>
         <details><summary>Može li transkribirati mikrofon uživo ili zvuk sustava?</summary><div class="faq-a"><p>Da, s kartice „Uživo” — mikrofon, zvuk sustava ili, u sustavu Windows, oboje zajedno, transkribirano u stvarnom vremenu.</p></div></details>

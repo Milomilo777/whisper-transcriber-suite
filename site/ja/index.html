@@ -189,7 +189,7 @@
       "sameAs": [
         "https://github.com/Milomilo777/whisper-transcriber-suite"
       ],
-      "softwareRequirements": "Windows 10 or 11 (64-bit); macOS 12 or later (Intel build) or macOS 14 or later (Apple Silicon build); Linux from source with Python 3.11+",
+      "softwareRequirements": "Windows 10 or 11 (64-bit); macOS 12 or later (Intel build) or macOS 14 or later (Apple Silicon build); Linux x86_64 with glibc 2.35 or later (AppImage, beta) or Linux from source with Python 3.11+",
       "memoryRequirements": "8 GB RAM recommended. An NVIDIA GPU with CUDA is optional."
     },
     {
@@ -278,7 +278,7 @@
       "name": "どのプラットフォームで動作しますか？",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Windows、macOS、Linux です。公開されているダウンロードファイルには、Windows インストーラー、Windows ポータブル ZIP、macOS DMG があります。Linux ではソースから実行します。"
+        "text": "Windows、macOS、Linux です。公開されているダウンロードファイルには、Windows インストーラー、Windows ポータブル ZIP、macOS DMG、Linux 用 AppImage（ベータ版）があります。Linux ではソースから実行することもできます。"
       }
     },
     {
@@ -633,7 +633,7 @@
       <ol class="pipeline">
         <li class="step">
           <span class="step-num" aria-hidden="true">1</span>
-          <p><strong><a href="#download">アプリを入手</a>。</strong> Windows版のインストーラーかポータブル版のZIP、またはMac版をダウンロードしてください。Linuxではセットアップガイドをご覧ください。</p>
+          <p><strong><a href="#download">アプリを入手</a>。</strong> Windows版のインストーラーかポータブル版のZIP、Mac版、またはLinux版のAppImage（ベータ版）をダウンロードしてください。</p>
         </li>
         <li class="step">
           <span class="step-num" aria-hidden="true">2</span>
@@ -916,6 +916,11 @@
         </article>
         <article class="dl-card dl-card-source sr" data-os="linux" data-tilt-card>
           <p class="dl-os"><svg class="i" aria-hidden="true"><use href="#i-terminal"/></svg>Linux &amp; ソース <span class="dl-badge" data-rec-badge hidden>あなたにおすすめ</span></p>
+          <h3>AppImage（ベータ版）</h3>
+          <p class="dl-size"><span data-auto="size-linux-x86_64" dir="ltr">~397&nbsp;MB</span></p>
+          <p class="dl-desc">glibc 2.35 以降を備えた x86_64 のパソコン向けです（Ubuntu 22.04 など）。CPU で動作します。ファイルを右クリックして「プロパティ」を開き、プログラムとしての実行を許可してから開いてください。</p>
+          <p class="dl-desc"><a href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/platform/linux/README.md" rel="noopener">Linux ガイドとテスト済みの内容</a></p>
+          <a class="btn btn-ghost" data-auto-href="linux-x86_64" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.7.0/WhisperTranscriberSuite-v2.7.0-linux-x86_64.AppImage" rel="noopener">AppImage を入手</a>
           <h3>ソースからビルド</h3>
           <p class="dl-size">Python 3.11+</p>
           <pre class="dl-code" tabindex="0" dir="ltr"><code>git clone https://github.com/Milomilo777/whisper-transcriber-suite.git
@@ -961,7 +966,7 @@ python gui.py</code></pre>
           </thead>
           <tbody>
             <tr><th scope="row">価格、ライセンス</th><td>無料、BSD-3-Clause</td><td>無料、MIT</td><td>無料、MIT</td><td>無料、MIT</td></tr>
-            <tr><th scope="row">ダウンロード</th><td>Windows インストーラーおよびポータブル ZIP、macOS（Apple silicon、Intel）、Linux（ソースから）</td><td>Windows：インストーラーと ZIP · macOS · Linux</td><td>Windows：インストーラー · macOS · Linux</td><td>Windows：インストーラー · macOS · Linux</td></tr>
+            <tr><th scope="row">ダウンロード</th><td>Windows インストーラーおよびポータブル ZIP、macOS（Apple silicon、Intel）、Linux（AppImage ベータ版またはソースから）</td><td>Windows：インストーラーと ZIP · macOS · Linux</td><td>Windows：インストーラー · macOS · Linux</td><td>Windows：インストーラー · macOS · Linux</td></tr>
             <tr><th scope="row">GPU アクセラレーション</th><td><bdi dir="ltr" translate="no">NVIDIA (CUDA); Apple Silicon (MLX)</bdi></td><td><bdi dir="ltr" translate="no">NVIDIA (CUDA), Vulkan, Metal</bdi></td><td>NVIDIA、AMD、Intel (Vulkan / CoreML)</td><td>NVIDIA (CUDA)、Apple silicon、Vulkan</td></tr>
             <tr><th scope="row">話者ラベル</th><td>対応</td><td>エンジンによる</td><td>対応</td><td>対応</td></tr>
             <tr><th scope="row">YouTube からの入力</th><td>ダウンロードして文字起こし</td><td>URL から再生</td><td>URL から文字起こし</td><td>URL から文字起こし</td></tr>
@@ -991,7 +996,7 @@ python gui.py</code></pre>
         <details><summary>音声や動画がどこかにアップロードされることはありますか？</summary><div class="faq-a"><p>お使いのパソコンで文字起こしする場合、音声はアップロードされません。オプションのクラウドエンジンを使う場合は音声が送信されます。フル版では初期設定で使用統計を送信します。音声や文字起こしの内容は一切含まれません。「ヘルプ → 使用統計」で送信をオフにできます。</p></div></details>
         <details><summary>安全にインストールできますか？</summary><div class="faq-a"><p>ソースコード、課題一覧、変更履歴を公開しています。WindowsとLinuxで自動テストを実行しています。直接配布のWindowsインストーラーにはデジタル署名がないため、SmartScreenの警告が出る場合があります。機能を絞ったMicrosoft Store版にはMicrosoftの署名があります。</p></div></details>
         <details><summary>アプリはMicrosoft Storeで入手できますか？</summary><div class="faq-a"><p>はい。Windows向けの無料エディションがMicrosoftのストア認定審査に合格しています。この認定はそのエディションのみに適用されます。ローカルファイルとリアルタイムの音声をCPUで文字起こしできます。オンライン動画のリンクからの文字起こし、GPUアクセラレーション、話者ラベル、AIツール、APIには対応していません。すべての機能を備えた完全版アプリは、このウェブサイトからダウンロードしてください。</p></div></details>
-        <details><summary>どのプラットフォームで動作しますか？</summary><div class="faq-a"><p>Windows、macOS、Linux です。公開されているダウンロードファイルには、Windows インストーラー、Windows ポータブル ZIP、macOS DMG があります。Linux ではソースから実行します。</p></div></details>
+        <details><summary>どのプラットフォームで動作しますか？</summary><div class="faq-a"><p>Windows、macOS、Linux です。公開されているダウンロードファイルには、Windows インストーラー、Windows ポータブル ZIP、macOS DMG、Linux 用 AppImage（ベータ版）があります。Linux ではソースから実行することもできます。</p></div></details>
         <details><summary>どのような文字起こし形式を出力できますか？</summary><div class="faq-a"><p>SRT、VTT、ASS、TSV、TXT、JSON、LRC、Markdown、DOCX、PDF に加え、oTranscribe、ELAN、InqScribe、Express Scribe に対応しています。</p></div></details>
         <details><summary>誰が話しているかを識別（ラベル付け）できますか？</summary><div class="faq-a"><p>はい。「話者を識別」にチェックを入れると、話者を区別できます（話者ダイアライゼーション）。単語ごとのタイムスタンプや、時間範囲を指定した切り出しにも対応しています。</p></div></details>
         <details><summary>マイクからのライブ音声やシステム音声を文字起こしできますか？</summary><div class="faq-a"><p>はい、「ライブ」タブから可能です — マイク、システム音声、または Windows ではその両方を同時に、そのままリアルタイムで文字起こしできます。</p></div></details>

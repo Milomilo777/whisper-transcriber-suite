@@ -3,6 +3,8 @@ from datetime import date
 import os
 import re
 
+import pytest
+
 from core.updates import release_headline, release_highlights
 from tools.check_public_release import check_release_notes
 from tools.check_release_page import ROOT, RELEASE, check_release_artifacts
@@ -13,7 +15,10 @@ RAW = "https://raw.githubusercontent.com/Milomilo777/whisper-transcriber-suite/m
 
 
 def test_notes_fit_the_update_bar():
-    assert len(NOTES) <= 5300
+    # The Linux AppImage joined the page after the release: its three lines have a limit of their own.
+    linux = [line for line in NOTES.splitlines() if "AppImage" in line]
+    assert len(linux) == 3 and sum(map(len, linux)) <= 1000
+    assert len(NOTES) - sum(map(len, linux)) <= 5300
     assert release_headline(NOTES) == NOTES.splitlines()[0].replace("**", "")
     section = NOTES.split("## What's new in 2.7.0\n")[1].split("\n## ")[0]
     bullets = [line[2:].replace("**", "") for line in section.splitlines() if line.startswith("- ")]
@@ -22,11 +27,12 @@ def test_notes_fit_the_update_bar():
     assert release_highlights(NOTES, count=5, max_chars=1000) == tuple(bullets[:5])
 
 
-def test_notes_link_the_four_release_builds():
+def test_notes_link_every_release_build():
     check_release_notes(NOTES)
     rows = [line for line in NOTES.splitlines() if line.startswith("| [")]
     files = ("Installer-Windows-v2.7.0.exe", "Portable-Windows-v2.7.0.zip",
-             "v2.7.0-macOS-arm64.dmg", "v2.7.0-macOS-x64.dmg")
+             "v2.7.0-macOS-arm64.dmg", "v2.7.0-macOS-x64.dmg",
+             "v2.7.0-linux-x86_64.AppImage")
     assert len(rows) == len(files)
     for row, name in zip(rows, files):
         assert f"]({RELEASE}download/v2.7.0/WhisperTranscriberSuite-{name})" in row
@@ -51,11 +57,28 @@ def test_notes_link_the_four_release_builds():
 def test_download_cells_stay_compact():
     rows = [line for line in NOTES.splitlines() if line.startswith("| [")]
     cells = [[part.strip() for part in row.strip("|").split("|")][1] for row in rows]
-    assert cells[2:] == ["Apple-silicon Mac 14+ ¹", "Intel Mac 12+"]
+    assert cells[2:] == ["Apple-silicon Mac 14+ ¹", "Intel Mac 12+", "Linux desktop, beta ²"]
     assert all(len(cell.replace("*", "").split()) <= 5 for cell in cells)
     assert "need macOS" not in NOTES
     terminal = NOTES.split("<details><summary>Or update from Terminal</summary>", 1)[1]
     assert terminal.index("```bash") < terminal.index("</details>")
+
+
+def test_the_linux_row_says_beta_and_what_was_tested():
+    note = next(line for line in NOTES.splitlines() if line.startswith("<sub>²"))
+    for fact in ("Added after 2.7.0", "x86_64", "glibc 2.35+", "CPU only", "no voice cloning", "one Ubuntu 26.04 laptop"):
+        assert fact in note, fact
+
+
+@pytest.mark.parametrize("damage", [
+    lambda row: row + "\n" + row,  # a second extra row
+    lambda row: row.replace("-linux-x86_64.AppImage", "-linux-x86_64.zip"),
+    lambda row: row.replace("397 MB", ""),
+])
+def test_only_one_sized_appimage_row_may_follow_the_four(damage):
+    row = next(line for line in NOTES.splitlines() if line.startswith("| [v2.7.0-linux"))
+    with pytest.raises(AssertionError):
+        check_release_artifacts(NOTES.replace(row, damage(row)))
 
 
 def test_one_screenshot_at_the_end_and_no_promo_svg():

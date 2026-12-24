@@ -189,7 +189,7 @@
       "sameAs": [
         "https://github.com/Milomilo777/whisper-transcriber-suite"
       ],
-      "softwareRequirements": "Windows 10 or 11 (64-bit); macOS 12 or later (Intel build) or macOS 14 or later (Apple Silicon build); Linux from source with Python 3.11+",
+      "softwareRequirements": "Windows 10 or 11 (64-bit); macOS 12 or later (Intel build) or macOS 14 or later (Apple Silicon build); Linux x86_64 with glibc 2.35 or later (AppImage, beta) or Linux from source with Python 3.11+",
       "memoryRequirements": "8 GB RAM recommended. An NVIDIA GPU with CUDA is optional."
     },
     {
@@ -278,7 +278,7 @@
       "name": "它可以在哪些平台上執行？",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Windows、macOS 與 Linux。官方發布的下載項目包含 Windows 安裝程式、Windows 可攜式 ZIP 檔以及 macOS DMG；Linux 則透過原始碼執行。"
+        "text": "Windows、macOS 與 Linux。官方發布的下載項目包含 Windows 安裝程式、Windows 可攜式 ZIP 檔、macOS DMG 以及 Linux AppImage（測試版）。Linux 也可以透過原始碼執行。"
       }
     },
     {
@@ -633,7 +633,7 @@
       <ol class="pipeline">
         <li class="step">
           <span class="step-num" aria-hidden="true">1</span>
-          <p><strong><a href="#download">取得應用程式</a>。</strong> 下載 Windows 安裝程式、免安裝版 ZIP 壓縮檔或 Mac 版，或參閱 Linux 安裝指南。</p>
+          <p><strong><a href="#download">取得應用程式</a>。</strong> 下載 Windows 安裝程式、免安裝版 ZIP 壓縮檔、Mac 版或 Linux AppImage（測試版）。</p>
         </li>
         <li class="step">
           <span class="step-num" aria-hidden="true">2</span>
@@ -916,6 +916,11 @@
         </article>
         <article class="dl-card dl-card-source sr" data-os="linux" data-tilt-card>
           <p class="dl-os"><svg class="i" aria-hidden="true"><use href="#i-terminal"/></svg>Linux 與原始碼 <span class="dl-badge" data-rec-badge hidden>為您推薦</span></p>
+          <h3>AppImage（測試版）</h3>
+          <p class="dl-size"><span data-auto="size-linux-x86_64" dir="ltr">~397&nbsp;MB</span></p>
+          <p class="dl-desc">適用於具備 glibc 2.35 或更新版本的 x86_64 電腦，例如 Ubuntu 22.04。在 CPU 上執行。在檔案上按右鍵，開啟「屬性」，允許將其當作程式執行，然後開啟。</p>
+          <p class="dl-desc"><a href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/platform/linux/README.md" rel="noopener">Linux 指南與已測試內容</a></p>
+          <a class="btn btn-ghost" data-auto-href="linux-x86_64" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.7.0/WhisperTranscriberSuite-v2.7.0-linux-x86_64.AppImage" rel="noopener">下載 AppImage</a>
           <h3>從原始碼編譯</h3>
           <p class="dl-size">Python 3.11+</p>
           <pre class="dl-code" tabindex="0" dir="ltr"><code>git clone https://github.com/Milomilo777/whisper-transcriber-suite.git
@@ -961,7 +966,7 @@ python gui.py</code></pre>
           </thead>
           <tbody>
             <tr><th scope="row">價格、授權條款</th><td>免費，BSD-3-Clause</td><td>免費，MIT</td><td>免費，MIT</td><td>免費，MIT</td></tr>
-            <tr><th scope="row">下載</th><td>Windows 安裝程式與可攜式 ZIP、macOS（Apple silicon、Intel）；Linux 從原始碼編譯</td><td>Windows：安裝程式和 ZIP · macOS · Linux</td><td>Windows：安裝程式 · macOS · Linux</td><td>Windows：安裝程式 · macOS · Linux</td></tr>
+            <tr><th scope="row">下載</th><td>Windows 安裝程式與可攜式 ZIP、macOS（Apple silicon、Intel）；Linux 使用 AppImage（測試版）或從原始碼編譯</td><td>Windows：安裝程式和 ZIP · macOS · Linux</td><td>Windows：安裝程式 · macOS · Linux</td><td>Windows：安裝程式 · macOS · Linux</td></tr>
             <tr><th scope="row">GPU 加速</th><td><bdi dir="ltr" translate="no">NVIDIA (CUDA); Apple Silicon (MLX)</bdi></td><td><bdi dir="ltr" translate="no">NVIDIA (CUDA), Vulkan, Metal</bdi></td><td>NVIDIA、AMD、Intel (Vulkan / CoreML)</td><td>NVIDIA (CUDA)、Apple silicon、Vulkan</td></tr>
             <tr><th scope="row">說話者標籤</th><td>支援</td><td>視引擎而定</td><td>支援</td><td>支援</td></tr>
             <tr><th scope="row">YouTube 來源</th><td>下載並轉錄</td><td>從網址串流播放</td><td>從網址轉錄</td><td>從網址轉錄</td></tr>
@@ -991,7 +996,7 @@ python gui.py</code></pre>
         <details><summary>它會將我的音訊或影片上傳到任何地方嗎？</summary><div class="faq-a"><p>本機轉錄不會上傳音訊。若選用雲端引擎，則會將音訊傳給該引擎。完整版預設會傳送使用統計，其中絕不包含音訊或逐字稿。可在「說明 → 使用統計」關閉。</p></div></details>
         <details><summary>安裝安全嗎？</summary><div class="faq-a"><p>原始碼、問題回報和更新紀錄均公開。自動化測試會在 Windows 和 Linux 上執行。直接下載的 Windows 安裝程式未經數位簽署，因此 SmartScreen 可能會顯示警告。功能較少的 Microsoft Store 版由 Microsoft 簽署。</p></div></details>
         <details><summary>這款應用程式有在 Microsoft Store 上架嗎？</summary><div class="faq-a"><p>有。一個適用於 Windows 的免費版本已通過 Microsoft 的應用程式商店認證，這項認證僅適用於該版本。該版本使用 CPU 將本機檔案和即時語音轉錄為文字，不支援線上影片連結、GPU 加速、說話者標籤、AI 工具或 API。若要使用完整版應用程式，請使用本網站的下載按鈕。</p></div></details>
-        <details><summary>它可以在哪些平台上執行？</summary><div class="faq-a"><p>Windows、macOS 與 Linux。官方發布的下載項目包含 Windows 安裝程式、Windows 可攜式 ZIP 檔以及 macOS DMG；Linux 則透過原始碼執行。</p></div></details>
+        <details><summary>它可以在哪些平台上執行？</summary><div class="faq-a"><p>Windows、macOS 與 Linux。官方發布的下載項目包含 Windows 安裝程式、Windows 可攜式 ZIP 檔、macOS DMG 以及 Linux AppImage（測試版）。Linux 也可以透過原始碼執行。</p></div></details>
         <details><summary>它可以產生哪些逐字稿格式？</summary><div class="faq-a"><p>SRT、VTT、ASS、TSV、TXT、JSON、LRC、Markdown、DOCX 與 PDF，此外還支援 oTranscribe、ELAN、InqScribe 及 Express Scribe。</p></div></details>
         <details><summary>它可以標記說話者是誰嗎？</summary><div class="faq-a"><p>可以。勾選「辨識說話者」即可標記說話者（說話者分離）。另支援逐詞時間戳記與指定時段剪輯。</p></div></details>
         <details><summary>它可以轉錄麥克風即時收音或系統音訊嗎？</summary><div class="faq-a"><p>支援，可透過「即時」分頁——在發生的當下即時轉錄麥克風或系統音訊，在 Windows 上還可以兩者同時轉錄。</p></div></details>
