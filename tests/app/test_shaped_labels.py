@@ -126,6 +126,20 @@ def test_rows_the_program_made_stay_as_they_are(root, sentence) -> None:
     assert _drawn(label) == str(rows).split("\n")
 
 
+@pytest.mark.parametrize("kind", [ttk.Label, tk.Label])
+def test_a_label_changes_from_a_variable_to_a_text(root, kind) -> None:
+    said = tk.StringVar(root, rtl_shaping.visual(LONG, logical_input=True))
+    label = kind(root, textvariable=said, wraplength=220)
+    label.configure(textvariable="", text=rtl_shaping.visual(OTHER, logical_input=True))
+    assert _drawn(label) == _rows_of(label, OTHER, 220)
+    said.set("no longer followed")
+    assert _drawn(label) == _rows_of(label, OTHER, 220)
+    label.configure(textvariable=said)
+    assert _drawn(label) == ["no longer followed"]
+    given = tk.Label(root, {"text": rtl_shaping.visual(LONG, logical_input=True), "wraplength": 220})
+    assert _drawn(given) == _rows_of(given, LONG, 220)
+
+
 def _rows_of(label, text: str, room: int) -> list[str]:
     font = str(label.cget("font")) or str(ttk.Style(label).lookup("TLabel", "font")) or "TkDefaultFont"
     return [row.shown for row in rtl_shaping.rows(
