@@ -7,7 +7,7 @@ cd "$(dirname "$0")/../.."
 python3 -c 'import sys, tkinter; assert sys.version_info[:2] == (3,11)'
 sudo apt-get update -qq
 sudo apt-get install -y --no-install-recommends libportaudio2 binutils unzip desktop-file-utils \
-    gcc make pkg-config libxft-dev
+    gcc make pkg-config libxft-dev libxcursor1
 
 work=$(mktemp -d)
 trap 'rm -rf -- "$work"' EXIT
@@ -60,6 +60,7 @@ cp THIRD_PARTY_NOTICES.md "$payload/"
 touch "$payload/no_voice_clone.flag"
 test -s "$payload/libportaudio.so.2"
 test -s "$payload/libXft.so.2"
+test -s "$payload/libXcursor.so.1"  # drag and drop needs it
 install -m755 -s "$work/xft/out/lib/libXft.so.2" "$payload/libXft.so.2"
 cp "$work/xft/COPYING" "$payload/notices/libXft.txt"
 install -m755 "$work/ff/bin/ffmpeg" "$work/ff/bin/ffprobe" "$work/yt-dlp" "$work/deno" "$tools/"
