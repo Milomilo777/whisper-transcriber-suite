@@ -37,6 +37,9 @@ def test_ticks_are_visible_from_the_start(tmp_path, start):
                     app.theme_var.set(theme)
                     app.apply_theme()
                 app.update()
+                # Any later change of a ttk style sends this too; sv_ttk then sets its palette.
+                app.event_generate("<<ThemeChanged>>")
+                app.update()
                 bar = app.nametowidget(str(app.cget("menu")))
                 menus = _menus(bar)
                 assert len(menus) >= 3
