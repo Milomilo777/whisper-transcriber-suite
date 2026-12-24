@@ -797,11 +797,11 @@ def _tkinter_ready() -> bool:
             # The AppImage brings tkinter: a library of the system is missing (platform/linux/README.md).
             text += ("Install the system libraries it needs, then start the app again:\n"
                      "Ubuntu 24.04, Mint 22, Debian 13 and newer: "
-                     "sudo apt install libasound2t64 libx11-6 libfontconfig1 libfreetype6 libexpat1 libuuid1 zlib1g\n"
+                     "sudo apt install libasound2t64 libx11-6 libxft2 libfontconfig1 libfreetype6 libexpat1 libuuid1 zlib1g\n"
                      "Ubuntu 22.04, Mint 21, Debian 12: "
-                     "sudo apt install libasound2 libx11-6 libfontconfig1 libfreetype6 libexpat1 libuuid1 zlib1g\n"
+                     "sudo apt install libasound2 libx11-6 libxft2 libfontconfig1 libfreetype6 libexpat1 libuuid1 zlib1g\n"
                      "Fedora: "
-                     "sudo dnf install alsa-lib libX11 fontconfig freetype expat libuuid zlib libstdc++")
+                     "sudo dnf install alsa-lib libX11 libXft fontconfig freetype expat libuuid zlib libstdc++")
         else:
             text += ("Install tkinter, then start the app again:\n"
                      "Debian/Ubuntu: sudo apt install python3-tk\n"
