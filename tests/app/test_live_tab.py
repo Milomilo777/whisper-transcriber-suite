@@ -1789,3 +1789,36 @@ def test_the_language_starts_english_and_is_remembered(built, root, monkeypatch)
         built.app_config["live_language"] = stored
         live_tab.build_live_tab(built, ttk.Frame(root))
         assert built.live_lang_var.get() == shown
+
+
+@pytest.mark.parametrize("line", ["plain English", PERSIAN], ids=["english", "persian"])
+def test_the_text_is_followed_when_the_gap_note_takes_its_room(on_linux, built, root, line):
+    root.geometry("620x520")
+    root.deiconify()
+    _update(root)
+    box = built.live_text
+    for n in range(40):
+        live_tab._append_line(built, f"{n} {line}")
+    _update(root)
+    height = box.winfo_height()
+    live_tab._show_capture_gap(built, types.SimpleNamespace(gap_detected=True))
+    _update(root)
+    assert box.winfo_height() < height
+    assert box.yview()[1] >= 0.999, "the note must not hide the newest line"
+    live_tab._append_line(built, line)
+    _update(root)
+    assert box.yview()[1] >= 0.999, "the box must follow the text"
+    root.geometry("440x480")  # narrower: the lines break anew
+    _update(root)
+    time.sleep(0.3)  # shaped rows are made again a moment later
+    _update(root)
+    assert box.yview()[1] >= 0.999
+
+    box.yview_moveto(0.2)  # a person who reads further up is left alone
+    _update(root)
+    first = box.index("@0,0")
+    built.live_gap_label.grid_remove()
+    _update(root)
+    live_tab._append_line(built, line)
+    _update(root)
+    assert box.index("@0,0") == first
