@@ -287,6 +287,25 @@ def test_start_refuses_when_the_backend_is_missing(built, monkeypatch):
     assert str(built.live_start_btn.cget("state")) == "normal", "controls stayed locked"
 
 
+@pytest.mark.parametrize("command", ["", "sudo apt install libportaudio2"])
+def test_a_missing_library_is_named_in_the_message(built, monkeypatch, command):
+    from app.widgets import voice_clone_tab
+    from core import live, recorder
+
+    shown: list = []
+    monkeypatch.setattr(live, "is_available", lambda mode="mic": False)
+    monkeypatch.setattr(recorder, "mic_available", lambda: False)
+    monkeypatch.setattr(recorder, "mic_availability_reason", lambda: "PortAudio library not found")
+    monkeypatch.setattr(recorder, "portaudio_install_command", lambda: command)
+    for tab, start in ((live_tab, live_tab._start), (voice_clone_tab, voice_clone_tab._record_sample)):
+        monkeypatch.setattr(tab, "show_error", lambda _app, _title, message, detail: shown.append((message, detail)))
+        start(built)
+    assert len(shown) == 2
+    for message, detail in shown:
+        assert message.split("\n\n")[1:] == ([command] if command else [])
+        assert detail.splitlines() == ["PortAudio library not found"] + ([command] if command else [])
+
+
 # ------------------------------------------------ stop-during-load race
 #
 # Found by an adversarial review (2026-09-22): Stop, pressed while the

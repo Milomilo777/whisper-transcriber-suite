@@ -1397,10 +1397,12 @@ def _start(app: Any) -> None:
         app.live_device_combo.event_generate("<Down>")
         return
     if not _live.is_available(mode):
+        from core.recorder import portaudio_install_command
+        command = portaudio_install_command()
         show_error(
             app, _("Cannot listen yet"),
-            _("This computer cannot capture that audio source yet."),
-            detail=_live.availability_reason(mode),
+            _("This computer cannot capture that audio source yet.") + (f"\n\n{command}" if command else ""),
+            detail="\n".join(filter(None, (_live.availability_reason(mode), command))),
         )
         return
     if not _mac_mic_gate(app, mode):

@@ -31,6 +31,7 @@ import array
 import logging
 import math
 import os
+import shutil
 import stat
 import sys
 import threading
@@ -112,6 +113,22 @@ def mic_availability_reason() -> str:
         "sounddevice not installed — `pip install sounddevice` to "
         "enable microphone recording."
     )
+
+
+def portaudio_install_command() -> str:
+    """On Linux without the PortAudio library: the command that installs it, else "".
+
+    The sounddevice wheels for Windows and macOS bring that library, the Linux one does not. After the
+    installation the next try works, without a restart: a failed import is not remembered.
+    """
+    failure = str(_import_failure("sounddevice") or "")
+    if not sys.platform.startswith("linux") or "PortAudio library not found" not in failure:
+        return ""
+    for tool, command in (("apt", "apt install libportaudio2"), ("dnf", "dnf install portaudio"),
+                          ("pacman", "pacman -S portaudio")):
+        if shutil.which(tool):
+            return f"sudo {command}"
+    return "libportaudio2 / portaudio"
 
 
 def loopback_available() -> bool:
