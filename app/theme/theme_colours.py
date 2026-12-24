@@ -126,22 +126,30 @@ def fix_selected_row(root: tk.Misc, theme: str) -> None:
     ttk.Style(root).map("Treeview", background=[("selected", tokens.themed(tokens.ROW_SELECTED, theme))])
 
 
-def fix_menu_ticks(root: tk.Misc, theme: str) -> None:
+def _paint_menu_ticks(root: tk.Misc) -> None:
+    for widget in _widgets(root):
+        if isinstance(widget, tk.Menu):
+            widget.configure(selectcolor=str(widget.cget("foreground")))
+    sample = tk.Menu(root)
+    root.option_add("*Menu.selectColor", str(sample.cget("foreground")))  # menus made later
+    sample.destroy()
+
+
+def fix_menu_ticks(root: tk.Misc) -> None:
     """Draw the ticks of menu entries in the menu's text colour: sv_ttk gives them its
     selected-text colour, white on the light theme's white menu and black on the dark one's.
 
-    New menus take the colour from the option database and existing ones get it here. On Linux
-    sv_ttk sets its colour again when a menu receives <<ThemeChanged>>; the class binding,
-    which runs after sv_ttk's, puts it right.
+    sv_ttk recolours the menus when <<ThemeChanged>> arrives, after this call: the root window's
+    handler sets a new palette (every system) and on Linux each menu has a handler too. The
+    bindings added here run right after those two.
     """
-    colour = root.tk.call("set", f"ttk::theme::sv_{'light' if theme == 'light' else 'dark'}::colors(-fg)")
-    root.option_add("*Menu.selectColor", colour)
-    script = "%W configure -selectcolor [option get %W selectColor Menu]"
-    if script not in str(root.tk.call("bind", "Menu", "<<ThemeChanged>>")):
-        root.tk.call("bind", "Menu", "<<ThemeChanged>>", "+" + script)
-    for widget in _widgets(root):
-        if isinstance(widget, tk.Menu):
-            widget.configure(selectcolor=colour)
+    _paint_menu_ticks(root)
+    window = root.nametowidget(".")
+    if not getattr(window, "_menu_ticks_bound", False):
+        setattr(window, "_menu_ticks_bound", True)
+        root.bind_class(window.winfo_class(), "<<ThemeChanged>>", lambda _event: _paint_menu_ticks(root), add="+")
+        root.tk.call("bind", "Menu", "<<ThemeChanged>>",
+                     "+%W configure -selectcolor [%W cget -foreground]")
 
 
 def apply(root: tk.Misc, theme: str) -> int:
