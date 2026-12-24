@@ -62,7 +62,7 @@ def test_busy_main_queue_cannot_lose_search_completions(monkeypatch):
     dialog._reindex_btn.state.assert_called_with(["!disabled"])
     assert not dialog._reindexing
     callbacks.pop(0)()
-    dialog.status_var.set.assert_called_with("0 result(s)")
+    dialog.status_var.set.assert_called_with("0 results")
     assert not callbacks
 
 
@@ -173,7 +173,7 @@ def test_finish_search_populates_tree_rows():
             assert len(rows) == 2
             assert dialog.tree.item(rows[0], "values") == ("demo.json", "00:00:12", "hello world")
             assert dialog.tree.item(rows[1], "values") == ("other.json", "00:01:15", "second hit")
-            assert dialog.status_var.get() == "2 result(s)"
+            assert dialog.status_var.get() == "2 results"
         finally:
             dialog._on_close()
     finally:

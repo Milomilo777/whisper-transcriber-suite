@@ -51,10 +51,14 @@ local HTTP API. User docs: `README.md` and `docs/README.md`; code map: `docs/ARC
 - Published for Windows: the installer (`build_embed_installer.bat` → `installer_embed.iss`) and the
   Portable ZIP (an archive of the same `embed_build\` tree). macOS ships `.dmg` files built as
   `docs/MACOS_BUILD_NOTES.md` describes.
+- A Microsoft Store edition (MSIX) is built from `platform/windows/store/`; the GitHub downloads stay the
+  main edition.
 - The PyInstaller onefile (`whisper_project_onefile.spec`) and Compact/onedir
   (`whisper_project_onedir.spec` + `installer.iss`) pipelines are kept working but not published.
   Adding a module means updating the hidden-import lists of both specs and of
-  `platform/macos/pyinstaller/whisper_project_mac.spec`, so no pipeline rots.
+  `platform/macos/pyinstaller/whisper_project_mac.spec`, so no pipeline rots. Regenerate
+  `core/telemetry_registry.json` too: it lists every `core` and `app` module and a telemetry test fails
+  otherwise.
 - Build only from a committed tree: every modified file is either committed or deliberate scratch.
 
 ## Code rules
@@ -65,7 +69,8 @@ local HTTP API. User docs: `README.md` and `docs/README.md`; code map: `docs/ARC
 - Persist completed work before reporting success. Transcription results are irreplaceable: output
   files, the history entry and any resume checkpoint are written BEFORE the UI or worker reports
   done. A delivery failure (worker crash, dropped queue event, UI-thread error) must never discard
-  finished work. New transcription paths keep this order: save first, report second.
+  finished work. New transcription paths keep this order: save first, report second. Before removing an
+  original because a copy exists, open and read the copy; test with a damaged one.
 - Credit external code. When code is copied from, ported from or substantially inspired by another
   project, a Stack Overflow answer, a blog post or a paper, add at the implementation site:
   `# Adapted from <ProjectName> (<URL>) — <brief description of what was borrowed>`.

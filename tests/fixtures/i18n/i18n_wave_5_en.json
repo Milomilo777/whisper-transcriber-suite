@@ -192,7 +192,7 @@
    "OK"
   ],
   "help_icon": [
-   " ⓘ "
+   "ⓘ"
   ],
   "hw.calls": [
    [
@@ -240,8 +240,8 @@
    "Re-probe",
    "Copy diagnostics",
    "Install GPU support…",
-   "Cancel",
-   "Save and use"
+   "Save and use",
+   "Cancel"
   ],
   "hw.initial": [
    "Hardware autodetect",
@@ -250,8 +250,8 @@
    "Re-probe",
    "Copy diagnostics",
    "Install GPU support…",
-   "Cancel",
    "Save and use",
+   "Cancel",
    "Tier",
    "Status"
   ],
@@ -263,8 +263,8 @@
    "Re-probe",
    "Copy diagnostics",
    "Install GPU support…",
-   "Cancel",
-   "Save and use"
+   "Save and use",
+   "Cancel"
   ],
   "hw.no_tiers": [
    "Hardware autodetect",
@@ -273,8 +273,8 @@
    "Re-probe",
    "Copy diagnostics",
    "Install GPU support…",
-   "Cancel",
    "Save and use",
+   "Cancel",
    "Tier",
    "Status"
   ],
@@ -286,8 +286,8 @@
    "Re-probe",
    "Copy diagnostics",
    "Install GPU support…",
-   "Cancel",
    "Save and use",
+   "Cancel",
    "Tier",
    "Status",
    "NVIDIA CUDA — NVIDIA GPU",
@@ -308,8 +308,8 @@
    "Re-probe",
    "Copy diagnostics",
    "Install GPU support…",
-   "Cancel",
-   "Save and use"
+   "Save and use",
+   "Cancel"
   ],
   "hw.select_unsupported": [
    "Hardware autodetect",
@@ -319,8 +319,8 @@
    "Re-probe",
    "Copy diagnostics",
    "Install GPU support…",
-   "Cancel",
-   "Save and use"
+   "Save and use",
+   "Cancel"
   ],
   "notice": [
    "Caller notice",
@@ -331,7 +331,10 @@
    "Network log"
   ],
   "offline.window": [
-   "Network log (Work offline)",
+   "Check privacy",
+   "Your recordings and transcripts stay on this computer.",
+   "Work offline is on, so the app makes no network connection.",
+   "▸ Show details",
    "Verify offline now",
    "Refresh",
    "Copy all",

@@ -6,7 +6,7 @@ from __future__ import annotations
 # available). The About dialog and the telemetry ping read this so the
 # displayed version never goes stale. Bump it alongside pyproject.toml
 # and the two .iss files on every release.
-__version__ = "2.6.0"
+__version__ = "2.7.0"
 
 # Bound tempfile's name retries for every process that imports ``core`` (GUI,
 # worker, server, CLI). On Windows, mkstemp/mkdtemp treat a PermissionError as

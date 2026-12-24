@@ -23,12 +23,12 @@ import http.client
 import logging
 import mimetypes
 import os
-import re
 import select
 import socket
 import threading
 import time
 import urllib.parse
+from pathlib import Path
 from typing import Any
 
 from core import download_guard, offline
@@ -38,8 +38,11 @@ from core.server.jobs import (
     DownloadLimits,
     _MAX_UPLOAD_EXT,
     _WIN_RESERVED_NAMES,
+    _cut_name,
+    _is_name_mark,
     strip_url_secrets,
 )
+from core.verified_download import replace_with_retry
 
 logger = logging.getLogger(__name__)
 
@@ -50,7 +53,6 @@ _CHUNK = 64 * 1024
 _MAX_NAME_CHARS = 80
 # Leave room for the reserved-name prefix and the temporary .part suffix.
 _MAX_NAME_BYTES = 240
-_UNSAFE_NAME_RE = re.compile(r"[^\w.\- ()]+")
 # Media types whose extension Python's mimetypes knows only on some systems
 # (Linux and macOS have no "audio/wav"; Windows adds it from the registry).
 # A name without its extension is not recognised as media afterwards.
@@ -198,17 +200,37 @@ def _raise_if_stopped(dog: _Watchdog, limits: DownloadLimits | None) -> None:
             f"the download took longer than {minutes} minutes and was stopped")
 
 
+def _clean_name(text: str) -> str:
+    """``text`` with each run of unsafe characters as one "_".
+
+    Vowel signs, accents and word joiners stay: ``\\w`` alone would break
+    Hindi or Thai words apart.
+    """
+    kept: list[str] = []
+    replaced = False
+    for c in text:
+        if (c.isalnum() or c in "_.- ()" or _is_name_mark(c)
+                or (c in "\u200c\u200d" and not replaced)):
+            kept.append(c)
+            replaced = False
+        elif not replaced:
+            kept.append("_")
+            replaced = True
+    return "".join(kept)
+
+
 def _file_name(url: str, content_type: str) -> str:
     path = urllib.parse.unquote(urllib.parse.urlsplit(url).path)
-    name = _UNSAFE_NAME_RE.sub("_", path.rsplit("/", 1)[-1]).strip(" .")
+    name = _clean_name(path.rsplit("/", 1)[-1]).strip(" .")
     stem, ext = os.path.splitext(name)
     overlong = len(name) > _MAX_NAME_CHARS or len(name.encode("utf-8")) > _MAX_NAME_BYTES
     if overlong and (len(ext) > _MAX_UPLOAD_EXT or " " in ext):
         stem, ext = name, ""
     if not ext:
         ext = _extension_for(content_type)
-    name_bytes = stem[:_MAX_NAME_CHARS - len(ext)].encode("utf-8")
-    short_stem = name_bytes[:_MAX_NAME_BYTES - len(ext.encode("utf-8"))].decode("utf-8", "ignore")
+    room = _MAX_NAME_BYTES - len(ext.encode("utf-8"))
+    fits = len(stem.encode("utf-8")[:room].decode("utf-8", "ignore"))
+    short_stem = _cut_name(stem, min(fits, _MAX_NAME_CHARS - len(ext)))
     if short_stem != stem:
         stem = short_stem.rstrip(" .")
     name = (stem or "download") + ext
@@ -330,7 +352,7 @@ def fetch(url: str, dest_dir: str, limits: DownloadLimits | None = None) -> str:
             raise RuntimeError("the download ended early")
         if total == 0:
             raise RuntimeError("download produced no file")
-        os.replace(part, path)
+        replace_with_retry(Path(part), Path(path))
         part = ""
         return path
     finally:

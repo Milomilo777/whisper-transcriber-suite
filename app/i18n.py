@@ -79,11 +79,23 @@ def rtl_language_offered(code: str) -> bool:
 #: :func:`rtl_layout_ready`). True or False forces the answer (tests).
 RTL_LAYOUT_READY: bool | None = None
 
+LRE = chr(0x202A)  # LEFT-TO-RIGHT EMBEDDING
 RLE = chr(0x202B)  # RIGHT-TO-LEFT EMBEDDING
 PDF = chr(0x202C)  # POP DIRECTIONAL FORMATTING
 # LRE, RLE, PDF, LRO, RLO: what plain() removes. The isolates U+2066..U+2069 are never emitted:
 # Tk on Windows draws them as boxes.
 _EMBEDDING_MARKS = re.compile("[" + chr(0x202A) + "-" + chr(0x202E) + "]")
+NBSP = chr(0xA0)
+#: An invisible right-to-left letter (RIGHT-TO-LEFT MARK), in two pairs so that plain() can
+#: tell it from a mark in the person's own text.
+_DIVIDER = RLE * 2 + chr(0x200F) + PDF * 2
+#: "3.5 GB" inside a right-to-left line: without its own direction it reads "GB 3.5".
+_SIZE = re.compile(r"(?<![\w.,])(\d[\d.,]*) ([KMGT]B|kbps|k?Hz|fps)\b")
+#: Characters from which a line may be wrapped by Tk, and the longest Latin phrase kept on one row.
+_WRAPS_FROM = 24
+_LONGEST_UNBROKEN = 32
+#: Tk on Windows draws a row of up to this many bytes in one piece.
+_ROW_BYTES = 200
 # LRE, RLE, LRO, RLO: each opens a level that PDF closes.
 _OPENERS = frozenset(chr(c) for c in (0x202A, 0x202B, 0x202D, 0x202E))
 
@@ -704,13 +716,71 @@ def display(text: str, logical: bool = False) -> str:
     finished for the screen.
 
     Each part is shaped on its own (Linux), so the joined line would read in the wrong order;
-    this shapes the whole line once, from the logical text of its parts. The identity wherever
-    texts are not shaped (Windows, macOS, English), and for text that is already one shaped line.
+    this shapes the whole line once, from the logical text of its parts. On Windows and macOS each
+    part brings its own embedding marks, and side by side they are laid out from left to right:
+    such a line is marked once as a whole. The identity in English, for a line that is already
+    finished as one, and for a line without translated right-to-left parts.
     """
     if not _STATE.shaped:
-        return text
+        if not _STATE.rtl_marks or RLE not in text:
+            return text
+        return "\n".join(line if RLE not in line or _wrapped(line.strip()) else embed_rtl(plain(line))
+                         for line in text.split("\n"))
     # logical=True: the caller cut or built *text* from logical parts, nothing in it is a result.
     return rtl_shaping.visual(text, logical_input=logical)
+
+
+def with_mark(mark: str, text: str) -> str:
+    """``mark`` (a status icon, a disclosure's arrow) and ``text``, for the start of a line.
+
+    The interface font has no such symbols: Tk draws one as a text of its own and puts the pieces
+    side by side from left to right, whatever embedding marks they carry. Beside a right-to-left
+    text the symbol therefore goes last, which is where the line begins on the screen.
+    """
+    if _STATE.direction == "rtl" and _has_rtl_letter(plain(text)):
+        mark = mark.replace("▸", "◂")
+    if _STATE.rtl_marks and RLE in text:
+        return f"{text} {mark}"
+    return display(f"{mark} {text}")
+
+
+def closed_mark(text: str) -> str:
+    """``text`` ending in "▸", the arrow turned to its words in a right-to-left interface."""
+    words = plain(text)
+    if _STATE.direction != "rtl" or not _has_rtl_letter(words):
+        return text
+    return display_part(words.replace("▸", "◂"), text)
+
+
+def display_part(part: str, whole: str) -> str:
+    """``part``, cut from ``plain(whole)``, finished for the screen the way ``whole`` was: a cut
+    through the displayed text would leave marks open and split a shaped line in visual order."""
+    if _STATE.shaped:
+        return display(part, logical=True)
+    return embed_rtl(part) if RLE in whole else part
+
+
+def one_row(text: str) -> str:
+    """``text`` for a label that shows a single row. A right-to-left one gets one pair of marks
+    instead of a mark at every word, and on Windows at most ``_ROW_BYTES``: Tk draws a longer row
+    in pieces from left to right, so its words would change places."""
+    if not _STATE.rtl_marks or RLE not in text:
+        return text
+    words = " ".join(plain(text).split())
+    row = _embed_line(words, wraps=False)
+    while sys.platform == "win32" and len(row.encode("utf-8")) > _ROW_BYTES:
+        words = words[:-4].rstrip(" …") + "…"
+        row = _embed_line(words, wraps=False)
+    return row
+
+
+def longest_row(measure: Callable[[str], int]) -> int:
+    """The width, in the font of ``measure``, up to which a wrapped right-to-left row of
+    :func:`embed_rtl` stays within the bytes Tk on Windows draws in one piece; 0 = no limit."""
+    if sys.platform != "win32":
+        return 0
+    sample = f"\u0645\u06cc\u200c\u062e\u0648\u0627\u0647\u0646\u062f \u0628\u06cc\u0634\u062a\u0631 {RLE}\u062f\u0631 \u0622\u0646 {RLE}\u0628\u062f\u0627\u0646\u0646\u062f "
+    return int(measure(sample) * _ROW_BYTES * 0.85 / len(sample.encode("utf-8")))
 
 
 def _has_rtl_letter(text: str) -> bool:
@@ -732,13 +802,53 @@ def _wrapped(core: str) -> bool:
     return False
 
 
-def _embed_line(line: str) -> str:
+def _embed_line(line: str, *, wraps: bool = True) -> str:
     core = line.strip()
     if not core or _wrapped(core) or not _has_rtl_letter(core):
         return line
     lead = len(line) - len(line.lstrip())
     end = lead + len(core)
+    core = rtl_shaping.ADDRESS.sub(lambda m: LRE + m[0] + PDF, core)
+    core = _SIZE.sub(lambda m: f"{LRE}{m[1]}{NBSP}{m[2]}{PDF}", core)
+    if len(core) >= _WRAPS_FROM:
+        core = _embed_words(core, wraps=wraps)
     return line[:lead] + RLE + core + PDF + line[end:]
+
+
+def _word_direction(word: str) -> str:
+    kinds = {unicodedata.bidirectional(ch) for ch in word}
+    return "R" if kinds & {"R", "AL"} else "L" if "L" in kinds else ""
+
+
+def _embed_words(core: str, *, wraps: bool = True) -> str:
+    """``core`` with an RLE before every later word as well. Tk wraps a long label by itself and
+    draws each row as a text of its own, so the mark at the start only serves the first row.
+    Latin words in a row keep one mark, so they stay in their order, and stay on one row.
+    ``wraps=False``: only the dividers, for a line that is one row (:func:`one_row`)."""
+    words = core.split(" ")
+    kinds = [_word_direction(word) for word in words]
+    groups: list[str] = []
+    i = 0
+    while i < len(words):
+        last = i
+        if kinds[i] == "L":
+            for k in range(i + 1, len(words)):
+                if kinds[k] == "R":
+                    break
+                if kinds[k] == "L":
+                    last = k
+        run = " ".join(words[i:last + 1])
+        run = run.replace(" ", NBSP) if wraps and len(run) <= _LONGEST_UNBROKEN else run
+        # A number or a dash after a Latin word: Windows would join the two and send the word to
+        # the other end of the line. The divider keeps them apart.
+        follows = kinds[last + 1] if last + 1 < len(words) else "R"
+        groups.append(run + _DIVIDER if kinds[i] == "L" and follows != "R" else run)
+        i = last + 1
+    if not wraps:
+        return " ".join(groups)
+    # A lone mark of the text that has its pair already: one more pair would make it a divider.
+    opened = [not group.startswith(_DIVIDER[1:4]) for group in groups[1:]]
+    return groups[0] + "".join(f" {RLE * more}{group}" for more, group in zip(opened, groups[1:])) + PDF * sum(opened)
 
 
 def embed_rtl(text: str) -> str:
@@ -747,7 +857,7 @@ def embed_rtl(text: str) -> str:
     Tk draws every string with a left-to-right base direction, so a Persian sentence with a
     Latin word or a number in it, or ending in ":" or ")", comes out in the wrong order. The
     embedding makes each line right to left. It does not reach past a line break, so each line
-    gets its own pair. Whitespace at the edges of a line stays outside the pair (``strip()``
+    gets its own pair, and a line long enough to be wrapped a mark at every word. Whitespace at the edges of a line stays outside the pair (``strip()``
     works as before); empty lines, lines without a right-to-left letter (a Latin file name, a
     number) and lines already wrapped are left as they are. Never the isolates U+2066..U+2069:
     Tk on Windows draws them as boxes.
@@ -765,7 +875,48 @@ def plain(text: str) -> str:
     """
     if isinstance(text, rtl_shaping.Shaped):  # Linux: a shaped text knows its logical text
         return text.logical
+    if RLE in text:
+        text = text.replace(NBSP, " ").replace(_DIVIDER, "")
     return rtl_shaping.to_logical(_EMBEDDING_MARKS.sub("", text))
+
+
+def logical_part(shown: str, text: str, start: int, end: int) -> str:
+    """The part of *text* that ``shown[start:end]`` draws.
+
+    *shown* is ``embed_rtl(display(text, logical=True))`` or *text* itself. Unlike :func:`plain`
+    this tells a no-break space of *text* from one :func:`embed_rtl` put there. On Linux a line
+    selected in part can only be recovered as far as :func:`app.rtl_shaping.to_logical` does.
+    """
+    if shown == text:
+        return text[start:end]
+    drawn = display(text, logical=True)
+    at = 0
+    first = last = -1
+    for i, ch in enumerate(shown):
+        if i == start:
+            first = at
+        if i == end:
+            last = at
+        if at < len(drawn) and (ch == drawn[at] or ch == NBSP and drawn[at] == " "):
+            at += 1
+    if at < len(drawn):  # drawn in another way than told
+        return plain(shown[start:end])
+    first, last = first if first >= 0 else at, last if last >= 0 else at
+    if not isinstance(drawn, rtl_shaping.Shaped):
+        return drawn[first:last]
+    out = ""
+    for line, logical in zip(drawn.split("\n"), drawn.logical.split("\n")):
+        # first and last count from the start of this line.
+        if first <= 0 and last >= len(line):
+            out += logical
+        elif first < len(line) and last > 0:
+            out += rtl_shaping.to_logical(line[max(0, first):last])
+        if first <= len(line) < last:
+            out += "\n"
+        first, last = first - len(line) - 1, last - len(line) - 1
+        if last <= 0:
+            break
+    return out
 
 
 # The OS language once detected in this process: (it,) or empty. It does not change while the app
@@ -958,7 +1109,8 @@ __all__ = [
     "N_", "PDF", "PLURAL_RULES", "PSEUDO_LOCALE", "RLE", "RTL_LAYOUT_READY", "RTL_PLATFORMS",
     "SOURCE_LANGUAGE", "SUPPORTED_LANGUAGES", "SupportedLanguage", "_", "available_languages",
     "catalog_status", "catalog_statuses", "current_direction", "current_language",
-    "detect_os_language", "embed_rtl", "init_language", "lazy", "locales_dir", "text_in", "ngettext",
+    "detect_os_language", "embed_rtl", "init_language", "lazy", "locales_dir", "logical_part", "text_in",
+    "ngettext",
     "parse_apple_languages", "pgettext", "plain", "plural_index", "pseudo_translate",
     "SHAPED_PLATFORMS", "display", "resolve_language", "rtl_language_offered", "rtl_layout_ready", "rtl_marks", "rtl_shaped",
     "set_language", "setting_language",

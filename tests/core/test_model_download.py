@@ -340,8 +340,10 @@ def test_no_manifest_uses_legacy_function(tmp_path, monkeypatch):
 
 
 def test_builder_pins_every_registry_repo_and_hashes_small_files():
-    from core.language_models import CANDIDATES
+    from core.language_models import CANDIDATES, pinned_models
     from tools.build_model_manifest import build_manifest
+
+    revisions = {row.hf_repo: row.revision for row in (*pinned_models(), *CANDIDATES)}
 
     calls = []
     data = b"{}"
@@ -349,13 +351,15 @@ def test_builder_pins_every_registry_repo_and_hashes_small_files():
     def fetch(url):
         calls.append(url)
         if "/api/models/" in url:
-            return json.dumps({"sha": COMMIT, "siblings": [
+            repo, _, asked = url.split("/api/models/")[1].partition("?")[0].partition("/revision/")
+            assert asked == revisions.get(repo, "")
+            return json.dumps({"sha": asked or COMMIT, "siblings": [
                 {"rfilename": "model.bin", "size": len(PAYLOAD), "lfs": {
                     "size": len(PAYLOAD), "sha256": hashlib.sha256(PAYLOAD).hexdigest()}},
                 {"rfilename": "config.json", "size": len(data)},
                 {"rfilename": "README.md", "size": 999},
             ]}).encode()
-        assert f"/resolve/{COMMIT}/config.json" in url
+        assert any(f"/resolve/{commit}/config.json" in url for commit in (COMMIT, *revisions.values()))
         return data
 
     built = build_manifest(fetch)
@@ -372,10 +376,26 @@ def test_builder_never_fetches_weights_for_a_missing_lfs_hash():
 
     def fetch(url):
         assert "/api/models/" in url
-        return json.dumps({"sha": COMMIT, "siblings": [{"rfilename": "model.bin"}]}).encode()
+        asked = url.partition("/revision/")[2].partition("?")[0]
+        return json.dumps({"sha": asked or COMMIT, "siblings": [{"rfilename": "model.bin"}]}).encode()
 
     with pytest.raises(ValueError, match="LFS"):
         build_manifest(fetch)
+
+
+def test_builder_keeps_known_pins_and_refuses_a_moved_or_gated_repository():
+    from tools.build_model_manifest import build_entry, build_manifest
+
+    complete = build_manifest(known=_shipped_manifest())  # nothing is missing: no request at all
+    assert complete == _shipped_manifest()
+    for answer, problem in (({"sha": "f" * 40, "siblings": []}, "answered with commit"),
+                            ({"sha": COMMIT, "gated": "manual", "siblings": []}, "login")):
+        with pytest.raises(ValueError, match=problem):
+            build_entry("owner/name", COMMIT, lambda _url, answer=answer: json.dumps(answer).encode())
+
+
+def _shipped_manifest():
+    return json.loads(Path(md.__file__).with_name("model_manifest.json").read_text(encoding="utf-8"))
 
 
 def test_fixture_and_empty_safe_manifest_loader(tmp_path, caplog):
@@ -1351,6 +1371,40 @@ def test_r3b_redirect_address_policy(monkeypatch, address, allowed):
     else:
         with pytest.raises(md._HostUnavailable, match="invalid model host"):
             redirects.redirect_request(request, None, 302, "Found", {}, "https://target.test/blob")
+
+
+def _behind_proxy(monkeypatch, proxies, bypass=False):
+    """A computer that resolves no outside name itself, as behind many company proxies."""
+    monkeypatch.setattr(md.urllib.request, "getproxies", lambda: proxies)
+    monkeypatch.setattr(md.urllib.request, "proxy_bypass", lambda host: bypass)
+
+    def unknown(*args, **kwargs):
+        raise socket.gaierror(socket.EAI_NONAME, "Name or service not known")
+
+    monkeypatch.setattr(md.socket, "getaddrinfo", unknown)
+    request = md.urllib.request.Request("https://hub.test/x")
+    return lambda url: md._ModelRedirects().redirect_request(request, None, 302, "Found", {}, url)
+
+
+def test_a_redirect_through_a_proxy_needs_no_local_name_lookup(monkeypatch):
+    redirect = _behind_proxy(monkeypatch, {"https": "http://proxy.corp.test:3128"})
+    assert redirect("https://files.test/blob").full_url == "https://files.test/blob"
+    for address in ("127.0.0.1", "[::1]", "169.254.1.1", "0.0.0.0", "localhost", "LOCALHOST.", "a.localhost", "2130706433", "127.1", "0x7f.0x1"):
+        with pytest.raises(md._HostUnavailable):
+            redirect(f"https://{address}/blob")
+    with pytest.raises((md._HostUnavailable, md.urllib.error.HTTPError)):
+        redirect("http://files.test/blob")
+
+
+@pytest.mark.parametrize("proxies, bypass", [
+    ({}, False), ({"http": "http://proxy.corp.test:3128"}, False), ({"https": "http://proxy.corp.test:3128"}, True)])
+def test_a_direct_redirect_is_still_looked_up(monkeypatch, proxies, bypass):
+    redirect = _behind_proxy(monkeypatch, proxies, bypass)
+    with pytest.raises(md.urllib.error.URLError):
+        redirect("https://files.test/blob")
+    monkeypatch.setattr(md.socket, "getaddrinfo", lambda *a, **k: [(2, 1, 6, "", ("127.0.0.1", 443))])
+    with pytest.raises(md._HostUnavailable):
+        redirect("https://files.test/blob")
 
 
 def test_r3b_redirect_dns_failure_uses_transfer_retry(tmp_path, monkeypatch):

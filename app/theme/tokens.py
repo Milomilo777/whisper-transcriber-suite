@@ -10,7 +10,7 @@ in ``LIGHT`` / ``DARK`` (read with ``palette(theme)``).
 from __future__ import annotations
 
 # --------------------------------------------------------------- text and links
-LINK = "#1a66d9"           # clickable text (5.1:1 on the light panel)
+LINK = "#005fb8"           # clickable text: sv_ttk's own accent, as on the blue button (6.0:1)
 TEXT_DISABLED = "#a0a0a0"  # faint / unavailable text
 TEXT_MUTED = "#505e73"     # secondary captions
 TEXT_SUBTLE = "#8191a3"    # separators and tertiary hints
@@ -41,6 +41,7 @@ ACCENT_BUTTON_PRESSED_TEXT = "#000000"
 ROW_ACTIVE = "#fffacd"   # karaoke highlight
 ROW_SUSPECT = "#ffe0e0"
 ROW_WARN = "#ffe6b3"
+ROW_SELECTED = "#cfe3f6"  # selected line of a list (text: the theme's own)
 
 # ------------------------------------------------------------------- tooltips
 TOOLTIP_BG = "#ffffe0"
@@ -56,6 +57,14 @@ def tooltip_colours(theme: str | None = None) -> tuple[str, str]:
     if (theme or current_theme()) == "light":
         return TOOLTIP_BG, TOOLTIP_FG
     return TOOLTIP_BG_DARK, TOOLTIP_FG_DARK
+
+# ------------------------------------------------------------ Live caption window
+# Dark in both themes, so none of these is in DARK_VARIANTS. On the background the text reads
+# 16.9:1 and the hint 9.2:1.
+CAPTION_BG = "#141414"
+CAPTION_FG = "#f5f5f5"
+CAPTION_HINT = "#b8b8b8"
+CAPTION_BORDER = "#4a4a4a"
 
 # --------------------------------------------------------------- SMTV tab hero
 HERO_TEXT = "#f8fafc"
@@ -124,7 +133,7 @@ def palette(theme: str) -> dict[str, str]:
 DARK_PANELS = ("#1c1c1c", "#2b2b2b")
 LIGHT_PANEL = "#fafafa"
 DARK_VARIANTS = {
-    LINK: "#6cb4ff",
+    LINK: "#57c8ff",
     TEXT_MUTED: "#bac3cd",
     SUCCESS_TEXT: "#66bb6a",
     WARNING_TEXT: "#ffb74d",
@@ -139,8 +148,9 @@ DARK_VARIANTS = {
     ROW_ACTIVE: "#4a4520",
     ROW_SUSPECT: "#5a2a2a",
     ROW_WARN: "#523d16",
+    ROW_SELECTED: "#2b4a68",
 }
-ROW_TINTS = (ROW_ACTIVE, ROW_SUSPECT, ROW_WARN)
+ROW_TINTS = (ROW_ACTIVE, ROW_SUSPECT, ROW_WARN, ROW_SELECTED)
 LIGHT_VARIANTS = {dark: light for light, dark in DARK_VARIANTS.items()}
 
 _theme = "light"
@@ -186,9 +196,8 @@ TEXT_LINE_GAP = 1
 
 # ------------------------------------------------------------- font families
 # Windows only (see app.theme.script_fonts): elsewhere the platform fonts stay.
-# "ui": the proportional font of the transcript text boxes and, on Windows 10, of the
-# Treeview rows (sv_ttk asks for the Windows 11 font "Segoe UI Variable Text"; Tk then
-# uses Arial). The other keys (from ``script_fonts.font_key``) name the font for file
+# "ui": the proportional font of the transcript text boxes and of sv_ttk's theme fonts
+# ("Segoe UI Variable Text" reverses right-to-left words; Windows 10 lacks it). The other keys (from ``script_fonts.font_key``) name the font for file
 # names and transcript lines that the UI font draws badly: a Sinhala conjunct split,
 # Myanmar marks cut off by the line height, Chinese glyph shapes for Japanese. Indic
 # scripts, Thai, Lao and Khmer have no entry on purpose: Segoe UI's line fits them.

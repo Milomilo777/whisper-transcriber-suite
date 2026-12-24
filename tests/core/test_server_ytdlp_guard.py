@@ -166,3 +166,35 @@ def test_an_existing_file_or_alias_is_never_reused(tmp_path, monkeypatch):
     first = server._write_guard_config(str(tmp_path), "http://wts:x@127.0.0.1:1")
     second = server._write_guard_config(str(tmp_path), "http://wts:x@127.0.0.1:1")
     assert first != second
+
+
+def test_a_link_with_several_videos_is_refused_before_anything_is_downloaded(tmp_path, spy):
+    _SpyPopen.stdout_text = (
+        "[rss] Playlist Feed: Downloading 2 items of 2\n"
+        "[download] First does not pass filter (n_entries<=?1), skipping ..\n")
+    with pytest.raises(RuntimeError, match="opens several videos"):
+        server._download_url("https://example.com/list", str(tmp_path))
+    cmd = _SpyPopen.seen[0]
+    assert cmd[cmd.index("--break-match-filters") + 1] == "n_entries<=?1"
+    assert cmd.index("--break-match-filters") < cmd.index("--")
+
+
+@pytest.mark.parametrize("newest", ["First.mp4", "Second.mp4"])
+def test_two_media_files_are_never_guessed_between(tmp_path, spy, newest):
+    for name in ("First.mp4", "Second.mp4"):
+        (tmp_path / name).write_bytes(b"media")
+        stamp = 2_000 if name == newest else 1_000
+        os.utime(tmp_path / name, (stamp, stamp))
+    with pytest.raises(RuntimeError, match="several media files"):
+        server._download_url("https://example.com/v", str(tmp_path))
+    (tmp_path / "First.mp4").unlink()
+    assert server._download_url("https://example.com/v", str(tmp_path)) == str(tmp_path / "Second.mp4")
+
+
+def test_the_one_item_filter_keeps_single_videos_and_one_item_lists():
+    utils = pytest.importorskip("yt_dlp.utils")
+    keep = utils.match_filter_func(None, server.ONE_ITEM_FILTER)
+    assert keep({"id": "1", "title": "t"}) is None
+    assert keep({"id": "1", "title": "t", "n_entries": 1}) is None
+    with pytest.raises(utils.DownloadCancelled):
+        keep({"id": "1", "title": "t", "n_entries": 2})

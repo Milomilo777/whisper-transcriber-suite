@@ -12,7 +12,8 @@ from tkinter import ttk
 
 from app.dpi import place_over, px
 from app.i18n import _
-from app.theme import tokens
+from app.theme import fonts, tokens
+from app.widgets.platform import pack_dialog_buttons
 
 CHOICE_ASK = "ask"
 CHOICE_CAPTIONS = "captions"
@@ -48,7 +49,7 @@ def ask_caption_choice(master: "tk.Misc", *, kind: str, language: str) -> tuple[
     body.pack(fill="both", expand=True)
     ttk.Label(
         body, text=_("Use the subtitles (ready in seconds) or transcribe the video (takes minutes)?"),
-        font=("TkDefaultFont", 10, "bold"),
+        font=fonts.font(body, "strong"),
     ).pack(anchor="w")
     if kind == "manual":
         note = _("This video has {language} subtitles made by the uploader. Using them gives "
@@ -71,12 +72,12 @@ def ask_caption_choice(master: "tk.Misc", *, kind: str, language: str) -> tuple[
         actions, text=_("Download and transcribe"), style="Accent.TButton",
         command=lambda: pick(CHOICE_TRANSCRIBE),
     )
-    transcribe.pack(side="right")
-    ttk.Button(
-        actions, text=_("Subtitles only (no video)"), command=lambda: pick(CHOICE_CAPTIONS),
-    ).pack(side="right", padx=(0, 8))
-    # A visible way out: before, only the window's X cancelled (code review, 2026-10-21).
-    ttk.Button(actions, text=_("Cancel"), command=lambda: pick(CHOICE_CANCEL)).pack(side="left")
+    pack_dialog_buttons(
+        transcribe,
+        ttk.Button(actions, text=_("Subtitles only (no video)"), command=lambda: pick(CHOICE_CAPTIONS)),
+        # A visible way out: before, only the window's X cancelled (code review, 2026-10-21).
+        ttk.Button(actions, text=_("Cancel"), command=lambda: pick(CHOICE_CANCEL)),
+    )
     dialog.protocol("WM_DELETE_WINDOW", lambda: pick(CHOICE_CANCEL))
     dialog.bind("<Escape>", lambda _e: pick(CHOICE_CANCEL))  # as the close button
     def on_return(event: "tk.Event[tk.Misc]") -> None:

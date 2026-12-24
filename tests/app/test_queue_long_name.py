@@ -64,7 +64,7 @@ def test_the_queue_row_shows_the_cut_name_and_the_task_keeps_its_path(tree):
     task = TranscriptionTask(path)
     app = types.SimpleNamespace(
         tree=tree, row_map={}, queue=[task],
-        _row_progress_text=lambda *_a: "", fmt_time=lambda _t: "",
+        fmt_time=lambda _t: "",
         _refresh_window_title=lambda: None, _ensure_animation=lambda: None,
         _selected_tasks=lambda: [], _update_queue_action_bar=lambda: None,
         _auto_select_running_row=lambda: None,

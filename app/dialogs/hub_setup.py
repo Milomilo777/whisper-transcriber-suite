@@ -45,9 +45,11 @@ from tkinter import filedialog, messagebox, ttk
 from typing import Callable, Optional
 
 from app.i18n import _
-from app.theme import tokens
+from app.theme import fonts, tokens
+from app.widgets.platform import pack_dialog_buttons
 from core import hub as _hub
 from core.config import save_config
+from core.paths import typed_folder
 
 logger = logging.getLogger(__name__)
 
@@ -162,7 +164,7 @@ class HubSetupDialog(tk.Toplevel):
         ttk.Label(
             body,
             text=_("Choose where Whisper Transcriber Suite should store its model files."),
-            font=("TkDefaultFont", 10, "bold"),
+            font=fonts.font(body, "strong"),
         ).pack(anchor="w", pady=(0, 4))
         ttk.Label(
             body,
@@ -198,15 +200,11 @@ class HubSetupDialog(tk.Toplevel):
         # behavior is "don't decide now" -- it still lets the app proceed
         # with the default for this session (see _on_cancel's docstring)
         # and asks again next launch, so a clearer label matches that.
-        ttk.Button(actions, text=_("Skip for now"), command=self._on_cancel).pack(
-            side="right", padx=(8, 0)
+        pack_dialog_buttons(
+            ttk.Button(actions, text=_("OK"), command=self._on_ok, style="Accent.TButton"),
+            ttk.Button(actions, text=_("Use default"), command=self._on_use_default),
+            ttk.Button(actions, text=_("Skip for now"), command=self._on_cancel),
         )
-        ttk.Button(
-            actions, text=_("OK"), command=self._on_ok, style="Accent.TButton",
-        ).pack(side="right")
-        ttk.Button(
-            actions, text=_("Use default"), command=self._on_use_default,
-        ).pack(side="right", padx=(0, 8))
 
     def _center_on(self, master: "tk.Misc") -> None:
         try:
@@ -294,7 +292,8 @@ class HubSetupDialog(tk.Toplevel):
         try:
             if "\x00" in raw:
                 raise ValueError("embedded null character")
-            path = _hub.normalise_hub_path(raw)
+            # Empty means the default folder; a relative name is refused (OSError).
+            path = _hub.normalise_hub_path(typed_folder(raw) if raw.strip() else raw)
         except (OSError, ValueError, RuntimeError) as e:
             logger.warning("Could not resolve hub folder %r: %s", raw, e)
             self._warn_unwritable(raw)

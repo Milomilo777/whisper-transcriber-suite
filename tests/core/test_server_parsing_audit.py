@@ -157,8 +157,7 @@ def test_audit_json_body_cap_content_length_negative(running_server):
     conn.putrequest("POST", "/api/jobs")
     conn.putheader("Content-Type", "application/json")
     conn.putheader("Content-Length", "-10")
-    conn.endheaders()
-    conn.send(b'{"url": "x"}')
+    conn.endheaders()  # no body: the refusal comes at once, and unread bytes can reset the reply
     resp = conn.getresponse()
     assert resp.status == HTTPStatus.BAD_REQUEST
     conn.close()

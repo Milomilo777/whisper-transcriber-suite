@@ -30,6 +30,7 @@ from __future__ import annotations
 
 import logging
 import os
+import re
 import tempfile
 import threading
 import time
@@ -40,8 +41,10 @@ from tkinter import filedialog, ttk
 from typing import Any, Callable
 
 from app import rtl_layout
+from app.domain.log_line import for_person
 from app.dpi import px
 from app.i18n import N_, _, display, ngettext, pgettext, translate
+from app.offline_text import refusal_text, shown_error
 from app.theme import script_fonts
 from app.widgets.error_dialog import show_error
 from app.widgets.platform import open_async
@@ -89,9 +92,9 @@ _KOKORO_DOWNLOAD_LINE = N_("The Kokoro voice model downloads first (about 350 MB
 _OMNI_DOWNLOAD_LINE = N_("OmniVoice downloads first (about 2 GB, one time).")
 
 # The model picker shows translated labels and the config stores stable keys.
-_ENGINE_KOKORO = N_("Kokoro — {n} ready-made voices, 9 languages (fast; ~350 MB download)")
-_ENGINE_OMNI = N_("OmniVoice — clone any voice, or design one (slow on CPU; ~2 GB download)")
-_ENGINE_TINYAVA = N_("tiny-ava (Persian + English)")
+_ENGINE_KOKORO = N_("Ready-made voices in 9 languages (fast)")
+_ENGINE_OMNI = N_("Copy a voice, or design one (slow)")
+_ENGINE_TINYAVA = N_("Persian and English voices (fast)")
 
 _MODE_CLONE = "clone"
 _MODE_DESIGN = "design"
@@ -141,16 +144,9 @@ def _design_label(value: str) -> str:
     return translate(label) if label is not None else value[:1].upper() + value[1:]
 
 
-def _engine_label(kokoro: bool) -> str:
-    if not kokoro:
-        return translate(_ENGINE_OMNI)
-    from core import tts_kokoro
-    return translate(_ENGINE_KOKORO, n=len(tts_kokoro.VOICES))
-
-
 def _engine_labels() -> dict[str, str]:
     """Stored keys mapped to the displayed labels, in picker order."""
-    return {"kokoro": _engine_label(True), "omnivoice": _engine_label(False),
+    return {"kokoro": translate(_ENGINE_KOKORO), "omnivoice": translate(_ENGINE_OMNI),
             "tinyava": translate(_ENGINE_TINYAVA)}
 
 
@@ -235,7 +231,8 @@ def _combo(parent: Any, var: Any, values: "list[str]", width: int = 22) -> ttk.C
 
 
 def build_voice_clone_tab(app: Any, parent: Any) -> None:
-    """Construct the Clone Your Voice / Text to Voice tab onto ``parent``.
+    """Construct the Clone Your Voice / Text to Voice tab onto ``parent``: the text, the voice
+    with its Preview, then Generate; Play and Save come with the first result.
 
     Layout follows the reference UIs of the
     Kokoro-82M demo (voice picker + speed + one Generate button) and
@@ -243,7 +240,7 @@ def build_voice_clone_tab(app: Any, parent: Any) -> None:
     attributes as dropdowns, language + speed) -- so the controls look
     like what users of those models already know.
     """
-    from core import tts_kokoro, tts_plan
+    from core import tts_plan
     from core import voice_clone as _vc
 
     app.vc_samples = []
@@ -265,6 +262,7 @@ def build_voice_clone_tab(app: Any, parent: Any) -> None:
     app.vc_mode_var = tk.StringVar(value=cfg.get("mode") or _MODE_CLONE)
     app.vc_voice_var = tk.StringVar()
     app.vc_voice_engine = None
+    app.vc_voice_chosen = False
     app.vc_gender_var = tk.StringVar(value=_any_label())
     app.vc_age_var = tk.StringVar(value=_any_label())
     app.vc_pitch_var = tk.StringVar(value=_any_label())
@@ -288,49 +286,83 @@ def build_voice_clone_tab(app: Any, parent: Any) -> None:
     app.after(2000, _start_sweep)
 
     parent.columnconfigure(0, weight=1)
-    parent.rowconfigure(2, weight=1)
+    parent.rowconfigure(0, weight=1)
 
-    # ── Model ───────────────────────────────────────────────────────────
-    eng = section_labelframe(
-        parent, pgettext("speech model", "Model"),
-        _("Kokoro speaks in one of {n} ready-made voices and is fast on any "
-          "computer. OmniVoice can clone a voice from a short recording, or "
-          "design a new one from a description (gender, age, pitch, accent); "
-          "it is much slower without a supported graphics card. Each model "
-          "downloads once, the first time it is used.", n=len(tts_kokoro.VOICES)),
+    # ── Text ───────────────────────────────────────────────────────────
+    txt = section_labelframe(
+        parent, _("Text to speak"),
+        _("Up to {count} characters (about 90 minutes of "
+          "speech; Advanced settings can lift the limit). Before a long text "
+          "starts, the tab shows how long it takes on this computer, how big "
+          "the file gets and whether the disk has room. A long text is spoken "
+          "piece by piece and joined into one audio file at the end: Cancel "
+          "keeps the finished pieces, and pressing Generate again with the same "
+          "text and voice continues the job.", count=f"{tts_plan.MAX_TEXT_CHARS:,}"),
     )
-    eng.grid(row=0, column=0, sticky="ew", padx=15, pady=(15, 6))
-    eng.columnconfigure(1, weight=1)
-    ttk.Label(eng, text=pgettext("speech model", "Model:")).grid(
-        row=0, column=0, sticky="e", padx=8, pady=6)
-    app.vc_engine_combo = _combo(eng, app.vc_engine_var, list(engines.values()), 70)
-    app.vc_engine_combo.grid(row=0, column=1, sticky="w", padx=8, pady=6)
-    app.vc_engine_combo.bind("<<ComboboxSelected>>", lambda _e: _sync_engine(app))
-    app.vc_engine_state = ttk.Label(eng, foreground=tokens.themed(tokens.TEXT_MUTED))
-    app.vc_engine_state.grid(row=1, column=1, sticky="w", padx=8, pady=(0, 6))
-    import webbrowser
-    app.vc_tinyava_credit = ttk.Button(
-        eng, text=_("Powered by tiny-ava (Mehdi Allahyari / OncillaAI)"),
-        command=lambda: webbrowser.open("https://huggingface.co/mehdi-hf/tiny-ava"))
+    txt.grid(row=0, column=0, sticky="nsew", padx=15, pady=(15, 6))
+    txt.columnconfigure(0, weight=1)
+    txt.rowconfigure(0, weight=1)
+    app.vc_text = tk.Text(txt, wrap="word", height=6, undo=True)
+    script_fonts.use_text_font(app.vc_text)
+    app.vc_text.grid(row=0, column=0, sticky="nsew", padx=(8, 0), pady=(8, 4))
+    bar = ttk.Scrollbar(txt, orient="vertical", command=app.vc_text.yview)
+    bar.grid(row=0, column=1, sticky="ns", padx=(0, 8), pady=(8, 4))
+    app.vc_text.configure(yscrollcommand=bar.set)
+    app.vc_text.bind("<<Modified>>", lambda _e: _on_text_modified(app))
+
+    opts = ttk.Frame(txt)
+    opts.grid(row=1, column=0, columnspan=2, sticky="ew", padx=8, pady=(0, 8))
+    # Only OmniVoice takes a language: _sync_engine shows the picker with it.
+    app.vc_lang_cell = ttk.Frame(opts)
+    ttk.Label(app.vc_lang_cell, text=_("Language:")).pack(side="left")
+    app.vc_lang_combo = _combo(app.vc_lang_cell, app.vc_lang_var, list(_language_labels().values()),
+                               max(18, len(_auto_lang_label()) + 1))
+    app.vc_lang_combo.pack(side="left", padx=(6, 18))
+    # The language picks the font of Han lines: retag when it changes, not only on the next edit.
+    # The trace sits on the stored value: Tcl runs the newest trace first, so one on the shown
+    # label would read the value before translated_choice_var has copied it.
+    app.vc_lang_value_var.trace_add("write", lambda *_a: _retag_text(app))
+    app.vc_speed_title = ttk.Label(opts, text=_("Speed:"))
+    app.vc_speed_title.pack(side="left")
+    app.vc_speed_scale = ttk.Scale(
+        opts, from_=0.5, to=2.0, variable=app.vc_speed_var, length=px(140),
+        command=lambda _v: app.vc_speed_label.configure(
+            text=_speed_text(app.vc_speed_var.get())))
+    app.vc_speed_scale.pack(side="left", padx=6)
+    app.vc_speed_label = ttk.Label(opts, text=_speed_text(1.0), width=6)
+    app.vc_speed_label.pack(side="left")
+    ttk.Label(opts, textvariable=app.vc_count_var, foreground=tokens.themed(tokens.TEXT_MUTED)).pack(side="right")
 
     # ── Voice ───────────────────────────────────────────────────────────
-    voice = section_labelframe(
-        parent, _("Voice"),
-        _("Kokoro: pick a ready-made voice and press Preview to hear it. "
-          "OmniVoice: clone a voice from 1-3 short recordings (3-10 seconds "
-          "each), design one from its attributes, or let the model choose."),
-    )
+    voice = ttk.LabelFrame(parent, text=_("Voice"), padding=2)  # keeps its border free of the frames inside
     voice.grid(row=1, column=0, sticky="ew", padx=15, pady=(0, 6))
     voice.columnconfigure(0, weight=1)
 
+    # The choice is worded by what it does; the line below names the model, its size and licence.
+    kind = ttk.Frame(voice)
+    kind.grid(row=0, column=0, sticky="ew")
+    kind.columnconfigure(1, weight=1)
+    kind_label = ttk.Label(kind, text=_("Kind of voice:"))
+    kind_label.grid(row=0, column=0, sticky="e", padx=8, pady=(6, 2))
+    app.vc_engine_combo = _combo(kind, app.vc_engine_var, list(engines.values()), 44)
+    app.vc_engine_combo.grid(row=0, column=1, sticky="w", padx=(0, 6), pady=(6, 2))
+    app.vc_engine_combo.bind("<<ComboboxSelected>>", lambda _e: _choice_changed(app))
+    app.vc_engine_state = ttk.Label(kind, foreground=tokens.themed(tokens.TEXT_MUTED), wraplength=px(700))
+    app.vc_engine_state.grid(row=1, column=1, columnspan=2, sticky="w", pady=(0, 4))
+    import webbrowser
+    app.vc_tinyava_credit = ttk.Button(
+        kind, text=_("Powered by tiny-ava (Mehdi Allahyari / OncillaAI)"),
+        command=lambda: webbrowser.open("https://huggingface.co/mehdi-hf/tiny-ava"))
+
     # Kokoro and tiny-ava: ready-made voices.
     app.vc_kokoro_frame = ttk.Frame(voice)
-    app.vc_kokoro_frame.columnconfigure(1, weight=1)
+    app.vc_kokoro_frame.columnconfigure(0, minsize=kind_label.winfo_reqwidth() + 16)  # one left edge
+    app.vc_kokoro_frame.columnconfigure(3, weight=1)
     ttk.Label(app.vc_kokoro_frame, text=_("Voice:")).grid(
         row=0, column=0, sticky="e", padx=8, pady=6)
     app.vc_voice_combo = _combo(app.vc_kokoro_frame, app.vc_voice_var, [], 44)
-    app.vc_voice_combo.grid(row=0, column=1, sticky="w", padx=8, pady=6)
-    app.vc_voice_combo.bind("<<ComboboxSelected>>", lambda _e: _save_prefs(app))
+    app.vc_voice_combo.grid(row=0, column=1, sticky="w", padx=(0, 6), pady=6)
+    app.vc_voice_combo.bind("<<ComboboxSelected>>", lambda _e: _voice_chosen(app))
     app.vc_preview_btn = ttk.Button(
         app.vc_kokoro_frame, text=_("▶ Preview"), command=lambda: _preview(app))
     app.vc_preview_btn.grid(row=0, column=2, sticky="w", padx=(0, 8), pady=6)
@@ -345,7 +377,7 @@ def build_voice_clone_tab(app: Any, parent: Any) -> None:
                         (_("Design a voice"), _MODE_DESIGN),
                         (_("Let the model choose"), _MODE_AUTO)):
         radio = ttk.Radiobutton(modes, text=text, value=value, variable=app.vc_mode_var,
-                                command=lambda: _sync_engine(app))
+                                command=lambda: _choice_changed(app))
         radio.pack(side="left", padx=(0, 16))
         app.vc_mode_radios.append(radio)
 
@@ -397,23 +429,9 @@ def build_voice_clone_tab(app: Any, parent: Any) -> None:
         app.vc_omni_frame, foreground=tokens.themed(tokens.TEXT_MUTED),
         text=_("OmniVoice picks a natural voice by itself -- no recording needed."))
 
-    # ── Text ───────────────────────────────────────────────────────────
-    txt = section_labelframe(
-        parent, _("Text to speak"),
-        _("Up to {count} characters (about 90 minutes of "
-          "speech; Advanced settings can lift the limit). Before a long text "
-          "starts, the tab shows how long it takes on this computer, how big "
-          "the file gets and whether the disk has room. A long text is spoken "
-          "piece by piece and joined into one audio file at the end: Cancel "
-          "keeps the finished pieces, and pressing Generate again with the same "
-          "text and voice continues the job.", count=f"{tts_plan.MAX_TEXT_CHARS:,}"),
-    )
-    txt.grid(row=2, column=0, sticky="nsew", padx=15, pady=(0, 6))
-    txt.columnconfigure(0, weight=1)
-    txt.rowconfigure(1, weight=1)
-    app.vc_recommendation_frame = ttk.Frame(txt)
+    app.vc_recommendation_frame = ttk.Frame(voice)
     app.vc_recommendation_frame.columnconfigure(0, weight=1)
-    app.vc_recommendation_frame.grid(row=0, column=0, columnspan=2, sticky="ew", padx=8, pady=(6, 0))
+    app.vc_recommendation_frame.grid(row=2, column=0, sticky="ew", padx=8, pady=(4, 6))
     app.vc_recommendation_title = ttk.Label(
         app.vc_recommendation_frame, wraplength=px(760),
         text=_("First choice for Persian: Chatterbox Farsi, trained specifically for Persian speech."))
@@ -431,33 +449,6 @@ def build_voice_clone_tab(app: Any, parent: Any) -> None:
     app.vc_recommendation_link.grid(row=2, column=0, sticky="w")
     _sync_voice_recommendation(app)
     app.vc_lang_value_var.trace_add("write", lambda *_a: _sync_voice_recommendation(app))
-    app.vc_text = tk.Text(txt, wrap="word", height=6, undo=True)
-    script_fonts.use_text_font(app.vc_text)
-    app.vc_text.grid(row=1, column=0, sticky="nsew", padx=(8, 0), pady=(8, 4))
-    bar = ttk.Scrollbar(txt, orient="vertical", command=app.vc_text.yview)
-    bar.grid(row=1, column=1, sticky="ns", padx=(0, 8), pady=(8, 4))
-    app.vc_text.configure(yscrollcommand=bar.set)
-    app.vc_text.bind("<<Modified>>", lambda _e: _on_text_modified(app))
-
-    opts = ttk.Frame(txt)
-    opts.grid(row=2, column=0, columnspan=2, sticky="ew", padx=8, pady=(0, 8))
-    app.vc_lang_label = ttk.Label(opts, text=_("Language:"))
-    app.vc_lang_label.pack(side="left")
-    app.vc_lang_combo = _combo(opts, app.vc_lang_var, list(_language_labels().values()), 18)
-    app.vc_lang_combo.pack(side="left", padx=(6, 18))
-    # The language picks the font of Han lines: retag when it changes, not only on the next edit.
-    # The trace sits on the stored value: Tcl runs the newest trace first, so one on the shown
-    # label would read the value before translated_choice_var has copied it.
-    app.vc_lang_value_var.trace_add("write", lambda *_a: _retag_text(app))
-    ttk.Label(opts, text=_("Speed:")).pack(side="left")
-    app.vc_speed_scale = ttk.Scale(
-        opts, from_=0.5, to=2.0, variable=app.vc_speed_var, length=px(140),
-        command=lambda _v: app.vc_speed_label.configure(
-            text=_speed_text(app.vc_speed_var.get())))
-    app.vc_speed_scale.pack(side="left", padx=6)
-    app.vc_speed_label = ttk.Label(opts, text=_speed_text(1.0), width=6)
-    app.vc_speed_label.pack(side="left")
-    ttk.Label(opts, textvariable=app.vc_count_var, foreground=tokens.themed(tokens.TEXT_MUTED)).pack(side="right")
 
     # ── Confirm step (long texts only; hidden until a plan needs it) ────
     app.vc_confirm_frame = ttk.Labelframe(parent, text=_("Long text: check before starting"))
@@ -500,6 +491,8 @@ def build_voice_clone_tab(app: Any, parent: Any) -> None:
     app.vc_save_btn.grid(row=0, column=3, sticky="w", padx=(8, 0))
     app.vc_progress = ttk.Progressbar(out, mode="determinate", maximum=100, length=px(180))
     app.vc_progress.grid(row=0, column=4, sticky="w", padx=(16, 0))
+    for widget in (app.vc_cancel_btn, app.vc_play_btn, app.vc_save_btn, app.vc_progress):
+        widget.grid_remove()  # keeps its place for _set_busy / _show_result_buttons
     ttk.Label(parent, textvariable=app.vc_status_var, foreground=tokens.themed(tokens.TEXT_MUTED)).grid(
         row=5, column=0, sticky="w", padx=15, pady=(0, 2))
     app.vc_rules_label = ttk.Label(parent, text=translate(_RULES_TEXT), foreground=tokens.themed(tokens.TEXT_MUTED), wraplength=px(760))
@@ -518,9 +511,22 @@ def _is_kokoro(app: Any) -> bool:
     return app.vc_engine_value_var.get() == "kokoro"
 
 
+def _choice_changed(app: Any) -> None:
+    """The person picked another kind of voice: "Failed." or "Done" of the last job is not
+    about it any more."""
+    if not (app.vc_busy or app.vc_confirm_open or app.vc_recorder is not None):
+        app.vc_status_var.set(_("Idle."))
+    _sync_engine(app)
+
+
 def _sync_engine(app: Any) -> None:
     """Show only the controls the selected model/mode uses."""
     engine = app.vc_engine_value_var.get()
+    if engine == "omnivoice":
+        app.vc_lang_cell.pack(**rtl_layout.pack_kw(
+            app.vc_lang_cell, side="left", before=app.vc_speed_title))
+    else:
+        app.vc_lang_cell.pack_forget()
     low, high = (0.7, 1.4) if engine == "tinyava" else (0.5, 2.0)
     app.vc_speed_scale.configure(from_=low, to=high)
     speed = min(high, max(low, app.vc_speed_var.get()))
@@ -536,12 +542,14 @@ def _sync_engine(app: Any) -> None:
             app.vc_voice_combo.configure(values=[v.label for v in model.VOICES])
             app.vc_voice_var.set(voice.label)
             app.vc_voice_engine = engine
+            app.vc_voice_chosen = bool(saved)
+        _match_voice(app)
         app.vc_omni_frame.grid_remove()
-        app.vc_kokoro_frame.grid(row=0, column=0, sticky="ew")
+        app.vc_kokoro_frame.grid(row=1, column=0, sticky="ew")
         if engine == "tinyava":
             from core import tts_tinyava
 
-            app.vc_tinyava_credit.grid(row=2, column=1, sticky="w", padx=8, pady=(0, 6))
+            app.vc_tinyava_credit.grid(row=2, column=1, sticky="w", pady=(0, 6))
             app.vc_engine_state.configure(
                 text=_("{model} model: already downloaded", model="tiny-ava")
                 if tts_tinyava.files_present() else _tinyava_notice())
@@ -556,7 +564,7 @@ def _sync_engine(app: Any) -> None:
         from core import voice_clone as _vc
 
         app.vc_kokoro_frame.grid_remove()
-        app.vc_omni_frame.grid(row=0, column=0, sticky="ew")
+        app.vc_omni_frame.grid(row=1, column=0, sticky="ew")
         mode = app.vc_mode_var.get()
         for frame, m in ((app.vc_clone_frame, _MODE_CLONE),
                          (app.vc_design_frame, _MODE_DESIGN),
@@ -607,6 +615,13 @@ def _sync_generate_state(app: Any) -> None:
     Voice design, the model's own voice and ready-made voices need no tick."""
     blocked = app.vc_busy or (_consent_required(app) and not app.vc_consent_var.get())
     app.vc_generate_btn.configure(state="disabled" if blocked else "normal")
+    # Say why the button is grey; never over the status of a job or a recording.
+    reason = _("Tick the permission box under the reference clips first.")
+    status = app.vc_status_var.get()
+    if blocked and not app.vc_busy and status == _("Idle."):
+        app.vc_status_var.set(reason)
+    elif not blocked and status == reason:
+        app.vc_status_var.set(_("Idle."))
 
 
 def _reset_consent(app: Any) -> bool:
@@ -627,11 +642,27 @@ def _samples_changed_status(app: Any, untick: bool) -> str:
     return display(status)  # joined sentences: shaped once as one line (Linux right to left)
 
 
+def _voice_chosen(app: Any) -> None:
+    app.vc_voice_chosen = True
+    _save_prefs(app)
+
+
+def _match_voice(app: Any) -> None:
+    """The Persian and English voices: until the person picks one, the voice that reads the text."""
+    if app.vc_engine_value_var.get() != "tinyava" or app.vc_voice_chosen:
+        return
+    from core import tts_tinyava
+
+    text = app.vc_text.get("1.0", "end-1c")
+    english = bool(text.strip()) and not _ARABIC_LETTER.search(text)
+    app.vc_voice_var.set(tts_tinyava.voice_by_key("maya" if english else tts_tinyava.DEFAULT_VOICE).label)
+
+
 def _save_prefs(app: Any) -> None:
     cfg = app.app_config.setdefault("voice_clone", {})
     engine = app.vc_engine_value_var.get()
     new = {"engine": engine, "mode": app.vc_mode_var.get()}
-    if engine != "omnivoice":
+    if engine == "kokoro" or engine == "tinyava" and app.vc_voice_chosen:
         new[f"{engine}_voice"] = _selected_voice(app).key
     if all(cfg.get(k) == v for k, v in new.items()):
         return
@@ -662,6 +693,7 @@ def _on_text_modified(app: Any) -> None:
         n = len(app.vc_text.get("1.0", "end-1c"))
     except Exception:  # noqa: BLE001
         return
+    _match_voice(app)
     limit = _text_limit(app)
     # Both English forms are the same text as before; other languages get real plural forms.
     app.vc_count_var.set(
@@ -1049,10 +1081,22 @@ def _set_busy(app: Any, busy: bool) -> None:
     _sync_generate_state(app)
     app.vc_preview_btn.configure(state="disabled" if busy else "normal")
     app.vc_cancel_btn.configure(state="normal" if busy else "disabled")
+    for widget in (app.vc_cancel_btn, app.vc_progress):  # nothing to cancel or to wait for: hidden
+        if busy:
+            widget.grid()
+        else:
+            widget.grid_remove()
     app.vc_engine_combo.configure(state="disabled" if busy else "readonly")
     _sync_lock(app)
     if busy:
         app.vc_progress.configure(value=0)
+
+
+def _show_result_buttons(app: Any) -> None:
+    """Play and Save As appear with the first result and stay for the rest of the session."""
+    for button in (app.vc_play_btn, app.vc_save_btn):
+        button.configure(state="normal")
+        button.grid()
 
 
 def _set_progress(app: Any, fraction: float) -> None:
@@ -1084,20 +1128,36 @@ def _omni_refused(app: Any) -> bool:
     return False
 
 
-def _kokoro_refused(app: Any, text: str) -> bool:
-    """True (and the reason shown) when the text is mostly in a script no
-    Kokoro voice reads: Kokoro would make no usable speech, after a 350 MB
-    download the first time."""
-    from core import tts_kokoro
+# Letters Persian has and Arabic lacks; and letters of the other languages in this script
+# (Urdu, Kurdish, Arabic), which the Persian voices do not read.
+_ARABIC_LETTER = re.compile("[\u0620-\u064a\u066e-\u06d3\u06fa-\u06ff]")
+_PERSIAN_LETTERS = frozenset("پچژگکی")
+_NOT_PERSIAN_LETTERS = frozenset("ٹڈڑںےہھةێۆڵڕ")
 
-    script = tts_kokoro.unsupported_script(text)
+
+def _looks_persian(text: str) -> bool:
+    letters = set(text)
+    return bool(letters & _PERSIAN_LETTERS) and not letters & _NOT_PERSIAN_LETTERS
+
+
+def _kokoro_refused(app: Any, text: str) -> bool:
+    """True (and the reason shown) when the text is mostly in a script the
+    picked ready-made voices (Kokoro or tiny-ava) cannot read: they would make
+    no usable speech, after a download the first time."""
+    from core import tts_kokoro, tts_tinyava
+
+    if app.vc_engine_value_var.get() == "tinyava":
+        script = tts_kokoro.unsupported_script(text, tts_tinyava.READABLE_SCRIPTS)
+    else:
+        script = tts_kokoro.unsupported_script(text)
     if script is None:
         return False
+    # Persian has its own small, fast voices; every other script needs OmniVoice.
+    persian = script == "Arabic" and _looks_persian(text)
     show_error(
-        app, _("Kokoro has no voice for this text"),
-        _("Most of this text is in the {script} script. Kokoro's voices speak "
-          "{languages}. Choose OmniVoice under Model for this language.",
-          script=script, languages=tts_kokoro.LANGUAGE_NAMES),
+        app, _("Voice"),
+        _("These voices cannot read this text. Choose “{choice}” for this language.",
+          choice=translate(_ENGINE_TINYAVA if persian else _ENGINE_OMNI)),
     )
     return True
 
@@ -1152,7 +1212,7 @@ def _generate(app: Any) -> None:
         )
         return
     engine = app.vc_engine_value_var.get()
-    if _is_kokoro(app) and _kokoro_refused(app, text):
+    if engine != "omnivoice" and _kokoro_refused(app, text):
         return
     speed = float(app.vc_speed_var.get() or 1.0)
     if engine == "omnivoice" and _offer_kept_clips(app, text, speed):
@@ -1195,7 +1255,7 @@ def _generate(app: Any) -> None:
             plan.settings = settings
         except Exception as e:  # noqa: BLE001
             logger.exception("Could not plan the text-to-voice job")
-            message = str(e)
+            message = shown_error(e)
 
             def failed() -> None:
                 app.vc_planning = False
@@ -1256,7 +1316,7 @@ def _make_plan(engine: str, text: str, speed: float,
             # The clips' contents, not their paths, identify the voice.
             plan.reference_hashes = tuple(sha256_file(p) for p in identity["references"])
             identity["references"] = list(plan.reference_hashes)
-        if len(tts_job.split_for_engine(engine, text)) > 1:
+        if len(tts_job.split_for_engine(engine, text, str(voice.get("voice") or ""))) > 1:
             plan.job = tts_job.open_job(engine, text, identity, speed)
             plan.resume_done = len(plan.job.done)
     _replan(plan)
@@ -1487,6 +1547,7 @@ def _show_confirm(app: Any) -> None:
             state="normal" if _can_start(plan) else "disabled")
     app.vc_confirm_cancel_btn.configure(state="normal")
     app.vc_confirm_frame.grid()
+    app.vc_generate_btn.configure(style="TButton")  # one blue button: the panel's own
     # The plan is for this exact text and speed.
     _lock_draft(app, True)
     app.vc_confirm_open = True
@@ -1509,6 +1570,7 @@ def _show_confirm(app: Any) -> None:
 
 def _close_confirm(app: Any) -> None:
     app.vc_confirm_frame.grid_remove()
+    app.vc_generate_btn.configure(style="Accent.TButton")
     _lock_draft(app, False)
     app.vc_confirm_open = False
     app.vc_measuring = False
@@ -1577,8 +1639,7 @@ def _use_finished(app: Any, plan: _JobPlan) -> None:
     app.vc_progress.configure(value=100)
     app.vc_last_output = str(plan.job.output_path)
     app.vc_last_output_sha256 = plan.job.finished_sha256
-    app.vc_play_btn.configure(state="normal")
-    app.vc_save_btn.configure(state="normal")
+    _show_result_buttons(app)
     app.vc_status_var.set(
         _("Done: {audio}s of speech, finished earlier for "
           "this text and voice (nothing was spoken again).",
@@ -1666,7 +1727,7 @@ def _measure_speed(app: Any) -> None:
                 _post_result(app, lambda: _confirm_cancelled(app))
                 return
             logger.exception("Measuring the Kokoro speed failed")
-            message = str(e)
+            message = shown_error(e)
             _post_result(app, lambda: _measure_failed(app, plan, message, cancel_event))
             return
         _post_result(app, lambda: _on_measured(app, plan, cal, cancel_event))
@@ -1875,7 +1936,7 @@ def _generate_preset(app: Any, text: str, play_when_done: bool = False) -> None:
                 _post_result(app, lambda: _generate_cancelled(app, kept))
             else:
                 logger.exception("%s generation failed", engine)
-                message = str(e)  # `e` is unbound once this block exits
+                message = shown_error(e)  # `e` is unbound once this block exits
                 busy = _is_job_busy(e)
                 _post_result(app, lambda: _generate_failed(app, message, kept, busy))
 
@@ -1925,7 +1986,7 @@ def _generate_omnivoice(app: Any, text: str) -> None:
                         _post_result(app, lambda: _generate_cancelled(app))
                     else:
                         reason = (
-                            offline.message("downloading the speech model software")
+                            refusal_text()
                             if offline.is_offline()
                             else _("Could not download the speech model software.")
                         )
@@ -2014,7 +2075,7 @@ def _generate_omnivoice(app: Any, text: str) -> None:
                 # the `except ... as e` name when this block exits (PEP
                 # 3110), before post_to_main's queued lambda runs.
                 message = (_("The selected file changed. Choose it again.")
-                           if isinstance(e, tts_job.ReferenceChanged) else str(e))
+                           if isinstance(e, tts_job.ReferenceChanged) else shown_error(e))
                 busy = _is_job_busy(e)
                 changed_reference = isinstance(e, tts_job.ReferenceChanged)
 
@@ -2115,8 +2176,7 @@ def _generate_done(app: Any, result: dict[str, Any], play: bool = False) -> None
     app.vc_last_output = result.get("output_path") or None
     app.vc_last_output_sha256 = result.get("output_sha256")
     if app.vc_last_output:
-        app.vc_play_btn.configure(state="normal")
-        app.vc_save_btn.configure(state="normal")
+        _show_result_buttons(app)
     elapsed = result.get("elapsed_seconds") or 0.0
     audio = result.get("audio_seconds") or 0.0
     audio_s, elapsed_s = f"{audio:.0f}", f"{elapsed:.0f}"
@@ -2271,7 +2331,7 @@ def _save(app: Any) -> None:
         parent=app, title=_("Save generated speech"),
         defaultextension=".wav",
         filetypes=[(_("WAV audio"), "*.wav"), (_("All files"), "*.*")],
-        initialfile="cloned-voice.wav",
+        initialfile="speech.wav",
     )
     if not dest:
         return
@@ -2314,7 +2374,7 @@ def _save(app: Any) -> None:
                 pass
             except OSError:
                 logger.exception("Could not remove staged voice export")
-    app.log(f"Voice-clone result saved to {dest}")
+    app.log(for_person(_("Saved {name}", name=str(dest)), detail=f"Voice-clone result saved to {dest}"))
 
 
 def stop_voice_clone_worker(app: Any) -> None:

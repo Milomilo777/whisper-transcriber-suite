@@ -727,7 +727,7 @@ def build_stats_payload(
     try:
         from core.failure_clue import BASE_FIELDS, _fingerprint, log_memory_bucket, sanitise_clue
 
-        if status in {"error", "finished", "done"}:
+        if status in {"error", "finished", "done", "cancelled"}:
             # A worker event can never overwrite any of the existing usage facts.
             closed = sanitise_clue(failure_clue, status=status)
             if status == "error":
@@ -739,6 +739,48 @@ def build_stats_payload(
     except Exception:  # noqa: BLE001 - fail closed without affecting transcription
         logger.debug("Failure clue unavailable", exc_info=True)
         return {k: v for k, v in payload.items() if k == "status"}
+
+
+#: At most this many failed-download rows per hour, each kind and class once.
+_DOWNLOAD_ROWS_PER_HOUR = 3
+_DOWNLOAD_ROWS: list[tuple[float, str, str]] = []
+
+
+def post_download_failure(config: dict[str, Any], status: str, error_class: str) -> bool:
+    """Send one ``model_download_error`` / ``video_download_error`` row; True when a POST was started.
+
+    The row holds the kind, a registered error class, the app version and the
+    operating system name: no install id, link, site, title, folder or message.
+    Same gate as every other row (:func:`post_stats_async`).
+    """
+    try:
+        from core.failure_clue import sanitise_clue
+
+        now = time.monotonic()
+        payload = sanitise_clue({
+            _FORM_FLAG: "1", "status": status, "program_version": program_version_label(),
+            "platform_system": platform.system(), "download_error": error_class,
+        }, status=status)
+        with _ERROR_LOCK:
+            _DOWNLOAD_ROWS[:] = [row for row in _DOWNLOAD_ROWS if now - row[0] < 3600]
+            if len(_DOWNLOAD_ROWS) >= _DOWNLOAD_ROWS_PER_HOUR or any(
+                    row[1:] == (status, error_class) for row in _DOWNLOAD_ROWS):
+                return False
+            if not post_stats_async(config, payload):
+                return False
+            _DOWNLOAD_ROWS.append((now, status, error_class))
+        return True
+    except Exception:  # noqa: BLE001 - statistics never break a download
+        logger.debug("Download failure row unavailable", exc_info=True)
+        return False
+
+
+def wait_for_posts(timeout: float) -> None:
+    """Give the POST threads already started at most ``timeout`` seconds in all (an app exit ends them)."""
+    deadline = time.monotonic() + timeout
+    for thread in threading.enumerate():
+        if thread.name == "stats-post" and thread is not threading.current_thread():
+            thread.join(max(0.0, deadline - time.monotonic()))
 
 
 def _post(url: str, payload: dict[str, str], timeout: float) -> None:

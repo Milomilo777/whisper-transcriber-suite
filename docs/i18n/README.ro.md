@@ -150,7 +150,7 @@ fișiere `WhisperTranscriberSuite-vX.Y.Z-source-ffmpeg-*`; linkurile exacte sunt
 
 ffmpeg și yt-dlp sunt incluse în pachet. La prima lansare, o fereastră de pornire rapidă îți alege
 modelul de vorbire pentru limba ta: Fast (Mic, aproximativ 500 MB) sau Best
-quality (până la aproximativ 3 GB); se descarcă o singură dată, la prima utilizare. Ai nevoie de aproximativ 8 GB
+(până la aproximativ 3 GB); se descarcă o singură dată, la prima utilizare. Ai nevoie de aproximativ 8 GB
 de memorie RAM; pe un procesor (CPU), modelele Mari (Large) durează de aproximativ 1,5–2,5 ori lungimea
 fișierului audio, iar cele Mici (Small) aproximativ jumătate, însă pe o placă video NVIDIA procesul este mult mai rapid. Build-urile de Windows nu sunt semnate digital, iar cele de Mac nu sunt
 notarizate, așa că SmartScreen și Gatekeeper vor afișa un avertisment la prima lansare;

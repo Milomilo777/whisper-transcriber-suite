@@ -83,7 +83,7 @@ def test_a_second_transcribe_click_does_not_queue_it_again(tmp_path, run_batch_c
     running = _task(str(media), "running")
     fake = types.SimpleNamespace(
         fv=_Var(str(media)), queue=[running], log=logs.append, pb={},
-        nb=types.SimpleNamespace(select=lambda tab: selected.append(tab)), t1="t1", t2="t2",
+        nb=types.SimpleNamespace(select=lambda tab=None: selected.append(tab) if tab else "t1"), t1="t1", t2="t2",
         _ensure_transcribe_ready=lambda: True, _confirm_english_only_model=lambda: True,
         _apply_task_options=lambda t: None, refresh=lambda: None,
     )
@@ -91,7 +91,7 @@ def test_a_second_transcribe_click_does_not_queue_it_again(tmp_path, run_batch_c
     run_batch_checks_inline(fake)
     App.add(fake)  # type: ignore[arg-type]
     assert fake.queue == [running]
-    assert selected == ["t2"] and logs[-1].startswith("Already in the queue")
+    assert selected == [] and logs[-1].startswith("Already in the queue")
 
 
 def test_cancel_says_so_on_the_status_line(monkeypatch):

@@ -92,28 +92,28 @@ def test_install_doc_names_the_default_output_formats(docs_by_file: dict[str, st
         )
 
 
-def test_install_doc_places_transcribe_after_download_checkbox(docs_by_file: dict[str, str]) -> None:
-    """INSTALL.md must point at the Download Videos tab checkbox, not Advanced."""
+def test_install_doc_places_download_and_transcribe_button(docs_by_file: dict[str, str]) -> None:
+    """INSTALL.md must point at the Download tab button, not Advanced."""
     install_md = docs_by_file.get("INSTALL.md", "")
     flat = re.sub(r"\s+", " ", install_md)
     # Advanced has no control for auto_transcribe_after_download
-    # (app/dialogs/advanced.py); the checkbox lives on the Download Videos tab.
-    assert "**Transcribe after download** on this tab is ticked" in flat, (
-        "INSTALL.md must name the Download Videos tab checkbox"
+    # (app/dialogs/advanced.py); the button lives on the Download tab.
+    assert "**Download and transcribe** on this tab is pressed" in flat, (
+        "INSTALL.md must name the Download tab button"
     )
     assert "enabled in Advanced, the downloaded file is transcribed" not in flat, (
         "INSTALL.md must not claim the auto-transcribe switch is in Advanced"
     )
 
 
-def test_install_doc_otr_import_is_in_the_help_menu(docs_by_file: dict[str, str]) -> None:
-    """INSTALL.md's oTranscribe round-trip must end in the Help menu item."""
+def test_install_doc_otr_import_is_in_the_file_menu(docs_by_file: dict[str, str]) -> None:
+    """INSTALL.md's oTranscribe round-trip must end in the File menu item."""
     install_md = docs_by_file.get("INSTALL.md", "")
     flat = re.sub(r"\s+", " ", install_md)
-    # The import moved from the Transcribe tab to the Help menu
+    # The import moved from the Transcribe tab to the menu bar
     # (app/app.py, "Import oTranscribe (.otr) → SRT...").
-    assert "**Help** menu → **Import oTranscribe (.otr) → SRT...**" in flat, (
-        "INSTALL.md must send the .otr import to the Help menu item"
+    assert "**File** menu → **oTranscribe** → **Import oTranscribe (.otr) → SRT...**" in flat, (
+        "INSTALL.md must send the .otr import to the File menu item"
     )
     assert "Transcribe** tab → **Import .otr" not in flat, (
         "INSTALL.md must not place the .otr import on the Transcribe tab"

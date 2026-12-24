@@ -258,8 +258,8 @@ def tk_states(root: Any, mp: pytest.MonkeyPatch, tmp_path: Path) -> States:
                     yield c
                     yield from walk(c)
             buttons = [w for w in walk(window) if isinstance(w, ttk.Button)]
-            # creation order: Cancel, "Save and open in browser", "Save..."
-            {"save": buttons[2], "open": buttons[1]}[label].invoke()
+            # creation order: "Save and open in browser", "Save...", Cancel
+            {"save": buttons[1], "open": buttons[0]}[label].invoke()
         return act
 
     json_path = tmp_path / "«t».json"
@@ -316,8 +316,9 @@ def tk_states(root: Any, mp: pytest.MonkeyPatch, tmp_path: Path) -> States:
     dlg.cancel()
 
     # --- model advisor
-    mp.setattr(ma, "_run_advisor_check", lambda config, result: None)
-    app = SimpleNamespace(app_config={"whisper_model": "small"}, transcribe_model_var=None)
+    mp.setattr(ma, "_run_advisor_check", lambda config, result, language: None)
+    app = SimpleNamespace(app_config={"whisper_model": "small"}, transcribe_model_var=None,
+                          _selected_transcribe_language=lambda: None)
     adv = ma.ModelAdvisorDialog(root, app)  # type: ignore[arg-type]
     states["advisor_checking"] = _texts(adv)
     adv._result["error"] = RuntimeError("«no driver»")
@@ -465,7 +466,10 @@ def tk_states(root: Any, mp: pytest.MonkeyPatch, tmp_path: Path) -> States:
     mp.setattr(qs, "probe_storage", lambda *a, **kw: None)
     done: list[Any] = []
     gpu_status = _cuda(usable=True, gpu_present=True, gpu_name="«RTX 9090»", memory_mb=8192)
-    quick = qs.QuickStartDialog(root, {"download_folder": str(tmp_path)}, on_done=done.append,
+    # Not whether the computer that runs the tests has an NVIDIA driver.
+    mp.setattr(qs._hw, "large_model_gpu", lambda status, config: None if status is None else status.usable)
+    # The chosen folder is shown as text: the person's data, not a message.
+    quick = qs.QuickStartDialog(root, {"download_folder": "«my videos»"}, on_done=done.append,
                                 probe=lambda: (gpu_status, 8), on_try_sample=lambda: None)
     quick._thread.join(HANG_TIMEOUT)
     states["quick_open"] = _texts(quick)
@@ -522,7 +526,10 @@ def test_tk_english_texts_match_the_capture(tk_root: Any, monkeypatch: pytest.Mo
         doc = {"pure": pure_states(tmp_path), "tk": tk_part}
         FIXTURE.write_text(json.dumps(doc, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
         pytest.skip(f"captured {FIXTURE.name}")
-    assert tk_part == _fixture()["tk"]
+    expected = _fixture()["tk"]
+    if sys.platform == "darwin":  # Mac dialogs have their buttons in another order: the same texts, each as often
+        tk_part, expected = ({key: sorted(rows) for key, rows in part.items()} for part in (tk_part, expected))
+    assert tk_part == expected
 
 
 def test_pure_english_texts_match_the_capture(tmp_path: Path, english: None) -> None:
@@ -647,14 +654,15 @@ def test_caption_choice_returns_stable_values_in_the_pseudo_locale(
 
     from app.dialogs import caption_choice as cc
 
-    def press_first_button(window: Any) -> None:
+    def press_transcribe(window: Any) -> None:
         def walk(w: Any) -> Iterator[Any]:
             for c in w.winfo_children():
                 yield c
                 yield from walk(c)
-        next(w for w in walk(window) if isinstance(w, ttk.Button)).invoke()
+        buttons = [w for w in walk(window) if isinstance(w, ttk.Button)]
+        buttons[-1 if sys.platform == "darwin" else 0].invoke()  # the default button is the last one on a Mac
 
     states: States = {}
-    _modal(tk_root, monkeypatch, states, "x", press_first_button)
+    _modal(tk_root, monkeypatch, states, "x", press_transcribe)
     assert cc.ask_caption_choice(tk_root, kind="manual", language="«French»") == (
         cc.CHOICE_TRANSCRIBE, False)

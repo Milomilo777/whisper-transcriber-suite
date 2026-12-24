@@ -74,7 +74,7 @@ Write a new ADR every time a choice has a non-obvious justification that future-
 **Status:** Superseded by 0010
 **Date:** 2026-05-06
 
-**Context:** The model is ~3 GB. Users in Iran (the developer's geography) have unreliable, throttled, sometimes-blocked access to huggingface.co. `huggingface_hub.snapshot_download` requires reaching HF and authenticating gracefully with their CDN; in practice this fails for many users.
+**Context:** The model is ~3 GB. Users on unreliable, throttled or filtered networks often cannot reach huggingface.co. `huggingface_hub.snapshot_download` requires reaching HF and authenticating gracefully with their CDN; in practice this fails for many users.
 
 **Decision:** The model lives as a single ZIP on a CDN mirror (`smch.ir`), accompanied by an `.md5` manifest listing the MD5 of every file inside the archive. The app downloads the ZIP with HTTP `Range` resume support, extracts it, then verifies every file against the manifest. Mismatches trigger a full redownload.
 
@@ -96,6 +96,7 @@ Write a new ADR every time a choice has a non-obvious justification that future-
 
 **Status:** Accepted (but flagged in AUDIT B3)
 **Date:** 2026-05-09
+**Note (2026-12-23):** `download_current` is now an attribute of `App`, still touched on the Tk thread only.
 
 **Context:** Only one download can be active at a time today. We need to remember which task is "the current one" so the worker thread can notify completion and the next task can pick up.
 
@@ -140,6 +141,8 @@ Write a new ADR every time a choice has a non-obvious justification that future-
 
 **Status:** Accepted (under review for ROADMAP 2.4 multi-format output)
 **Date:** 2026-05-05
+**Note (2026-12-23):** 2.4 shipped. The default outputs are now SRT, JSON and TXT, and more formats can be
+selected ([CONFIG.md](CONFIG.md)).
 
 **Context:** Where should output files go? Same folder as input? A configured output folder? A user prompt per file?
 
@@ -633,6 +636,30 @@ older Macs are told so (an own build for them is separate work).
 - Starting and stopping the server (a managed child bound to 127.0.0.1 with a per-session key, no
   orphan processes) is a separate step that builds on this module.
 
+**Amendment (2026-12-23): the engine behind all local AI tools.** Summaries, action items, questions
+and translation use it through `LocalServerRunner` in `core/llm.py`, with the interface of the
+other runners. One window (`app/dialogs/ai_install.py`), opened from Advanced and from the viewer,
+shows names, sizes and licences and installs engine and model. `llama-cpp-python` stays as the
+fallback of a source install that has it and has not installed the engine. One server per process;
+it stops after a long loop (chapter titles, a bilingual subtitle) and frees the model after five idle
+minutes. It ends with the app, also when the app is killed: through a Job Object on Windows, on macOS
+and Linux through a small shell process that waits on a pipe from the app.
+
+Model, pinned in `LOCAL_MODELS`: Qwen3.5 2B (Q4_K_M, 1.28 GB, Apache-2.0) for computers with 6 GB of
+memory or more. The candidates were small instruct models with an
+open licence and a file of at most about 2.5 GB. Read by hand on five transcripts (English,
+Spanish, Russian, Chinese, Persian; 400-650 tokens) on a 4-core laptop: Qwen3.5 2B answered in the
+right language every time, a summary took about half a minute, and some points were wrong. Qwen2.5
+1.5B mostly answered in English and got more facts wrong, also in English. Measured peak memory of
+the server: 2.2 GB and 2.0 GB. The small model saves too little to be offered; it stays usable for
+those who already have it and for `llama-cpp-python`.
+
+A small model can retell the text, answer in English or repeat one line until its tokens run out.
+So the local summary request puts the instructions after the text, asks only for stated facts, and
+a grammar limits the number of lines. A long transcript is summarised in equal parts of at most
+3,000 tokens (an hour of speech: about 11,000 tokens, four to nine minutes); a question gets the passages
+that match it, and the viewer says when only a part was used.
+
 ## 0014 — Mixed-language audio: per-stretch detection limited to two languages, on a per-job model copy
 
 **Status:** Accepted (experimental option)
@@ -735,6 +762,8 @@ first, so the Transcribe tab's "Switch back" returns to Large v3. A computer wit
 Whisper. The sample button is disabled for the Persian model because the bundled sample is English and the model
 writes Persian only. Other languages keep Whisper in the quick start until their model is measured the same way.
 
+**Amendment (2026-12-22).** ADR 0026 replaces the approval list described in the next paragraph.
+
 **Amendment (2026-12-12).** A named external evaluator can supply a comparison. The new
 confirmation identifies the source and distinguishes those figures from local measurements.
 The [evaluation plan](evaluations/language-models/README.md) applies to each pinned conversion.
@@ -817,7 +846,8 @@ looks complete to it, and it is not wired into any path.
 
 **Decision:** Option 4 in `core/collapse_rescue.py` (pure detection, piece grouping, acceptance and
 splice; unit and property tests) wired into `core.transcriber` after the segment loop of a whole-file
-faster-whisper run, before the transcript is saved. Bounded per file: at most 20 stretches and
+faster-whisper run, before the transcript is saved. Bounded per file: at most 20 stretches (60 since
+2.7.0, the longest gaps first) and
 30 % of the audio (at least 2 minutes). A stretch read again is logged ("Read 0:00-0:30 again in
 shorter pieces: 2 -> 47 words"); one whose second reading is refused keeps the old text and logs a
 WARN line naming the time to check by ear. Any failure keeps the transcript as it was. Words are
@@ -909,7 +939,8 @@ losing a finished file).
 5. The same plan, but write to the first free numbered name, browser style (`Title (1).mp4`). Chosen.
 
 **Decision:** Option 5. Before the real run, a plan pass lists the planned source and final path per item.
-When a planned final path, source, or any `.part`, `.ytdl`, fragment or per-format stream of it exists and
+When a planned final path, source, or any `.part`, `.ytdl`, fragment, per-format stream or post-processor
+working copy (`Title.temp.mp4`, which ffmpeg overwrites without asking) of it exists and
 the job did not create it (or another running job holds the name), the download goes to the first free
 `Title (N)`: free means no file or sidecar of that name exists (final, partial, stream, subtitle, any
 `Title (N).*`) and no other running job holds it. The existing file is never touched, and a one-line log
@@ -1234,3 +1265,80 @@ but cannot reconstruct missing samples or replay interrupted inference.
 The index is an aid to timing and scheduling. Recovery reads the WAVs
 directly even if the indexes did not survive. Speech over loud playback
 stays, but recognition of it is poor. Headphones remain advisable.
+
+---
+
+## 0026 — Offer language models on published evidence, also between releases
+
+**Status:** Accepted. Replaces the approval list in the 2026-12-12 amendment of ADR 0015
+
+**Date:** 2026-12-22
+
+**Context:** ADR 0015 offered seven languages. Further models waited behind a list of slugs approved after
+our own measurements, which never took place. Meanwhile people used stock Whisper for languages where
+published error rates are half as high or better with another model. New models also appear more often than
+releases do, and a model whose repository goes bad could only be removed with a release.
+
+**Options considered:**
+1. Keep the approval list. Safe, and the languages stay without an offer.
+2. Offer models on published figures, name who measured them, and make the way back one click. Chosen.
+3. Switch automatically when a language is detected. Refused as in ADR 0015: a download of 1.5 to 3 GB
+   and a change of engine need a click.
+4. For models between releases: reuse the online `model_catalog`. Refused. Its entries carry no hashes
+   and rely on a list of trusted repository owners.
+5. For models between releases: a separate online list whose rows carry a commit and the size and SHA-256
+   of every file. Chosen.
+
+**Decision:**
+- Thirteen languages join `core/language_models.py`. The
+  [policy and table](evaluations/language-models/README.md) list what a row needs.
+  `APPROVED_LANGUAGE_MODEL_SLUGS` is gone. Rows with a repository in the table download only the files
+  pinned in `core/model_manifest.json`, and an online `model_catalog` cannot redirect them.
+- A row may name decoding options its publisher asks for. They apply only while that model runs and never
+  replace a value the user set. Kotoba (Japanese) needs 15-second windows and no previous text.
+- While a one-language model runs and the language is **Auto**, its own language is used. Fine-tuning on
+  one language makes the model's language detection unreliable.
+- The offer also appears after a finished file whose language was detected with confidence. **Dismiss**
+  silences that model's offer for good. The line with the way back cannot be dismissed.
+- "Best quality" in the quick start uses a row only if the published evidence covers subtitle times, the
+  engine is faster-whisper, and the model needs no more memory than the Whisper pick it replaces: Russian,
+  Finnish and Norwegian today. Persian keeps its own rule (amendment of 2026-10-26).
+- The web page may ask for any built-in or published row, unless the computer has too little memory for it.
+- The online config may carry `language_models` with extra rows and withdrawn slugs
+  (`core/language_model_feed.py`). Only the faster-whisper engine, Hugging Face repositories, the five
+  known file names, listed licences and short plain text are accepted. A row with anything unexpected is
+  dropped whole. The list is never written to `config.json`. The row in use is kept in
+  `language_model_previous`, so the model and the way back work after a withdrawal and without a network.
+
+**Consequences:**
+- We do not know how these models do on a user's own recordings. The confirmation says that the figures
+  were measured elsewhere.
+- The pins in the online list prove that a download equals what was published there. The list itself is
+  protected by HTTPS and by control of the website, not by a signature. Whoever can change that file can
+  offer a repository of their choice, in a format that holds model weights and no code. The user sees its
+  name and must accept it.
+- Work offline sends no request, and an empty `config_url` turns the list off.
+- A withdrawal stops new offers. It does not delete a model from a computer that already uses it.
+
+---
+
+## 0027 — Shorter decoding windows for scripts that need many tokens
+
+**Status:** Accepted
+**Date:** 2026-12-23
+
+**Context:** Whisper writes at most 224 tokens per window and drops the rest of the speech in it. Scripts with
+few whole words in its vocabulary fill 30 s of steady speech long before its end.
+
+**Decision:** `core/backends/faster_whisper_be.py` (`_WINDOW_SECONDS`) holds a window length per language. The
+previous text is off in these windows, because as a prompt it makes a short window skip speech. A chosen
+language is decoded with its window at once; a detected one is decoded again with it. It does not apply when
+translating, in multilingual mode, or when a window is already set (a model's own decoding option).
+
+**Adding a language:** count the tokens per second of its FLEURS recordings with Whisper's tokenizer, take the
+value that 90 % of them stay under, set the window to 224 divided by it (rounded down), and check on a few
+minutes of steady speech that no text is lost (`tests/core/test_decode_window.py` covers the mechanism).
+
+**Consequences:** Files in these languages take longer. Kannada and Marathi use a shorter window than the count
+suggests, as measured with the models offered for them. The Hindi and Tamil models were measured again with the
+app's own windows.

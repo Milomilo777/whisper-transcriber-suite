@@ -38,12 +38,14 @@ import io
 import logging
 import os
 import queue
+import re
 import shutil
 import tempfile
 import threading
 import time
 import wave
-from dataclasses import dataclass, field
+from collections import deque
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Any, Callable, Optional
 
@@ -55,6 +57,54 @@ logger = logging.getLogger(__name__)
 
 SAMPLE_WIDTH_BYTES = 2  # int16
 _INT16_FULL_SCALE = 32768.0
+
+
+# ------------------------------------------------------ quiet microphones
+
+
+class QuietSound:
+    """Notices lasting sound that stands out from the room but stays below the gate.
+
+    It only reports. A gate that followed the room noise like this one lets
+    typing, steps and breathing through to the model.
+    """
+
+    _BLOCK_S = 0.064
+
+    def __init__(self, config: SegmenterConfig) -> None:
+        self.gate = config.silence_rms
+        self._size = 2 * round(config.sample_rate * self._BLOCK_S)
+        self._rest = b""
+        self._levels: deque[float] = deque(maxlen=round(10 / self._BLOCK_S))
+        self._raised: deque[bool] = deque(maxlen=round(1 / self._BLOCK_S))
+        self._quiet_s = self._loud_s = 0.0
+        self.now = False
+        #: Stays set: the quiet part is missing from the text for good.
+        self.found = False
+
+    def feed(self, pcm: bytes) -> None:
+        pcm = self._rest + pcm
+        whole = len(pcm) - len(pcm) % self._size
+        self._rest = pcm[whole:]
+        for i in range(0, whole, self._size):
+            self._block(block_rms(pcm[i:i + self._size]))
+
+    def _block(self, level: float) -> None:
+        self._levels.append(level)
+        floor = sorted(self._levels)[len(self._levels) // 10]
+        # The first second only teaches the noise floor.
+        raised = len(self._levels) >= 16 and level > max(QUIET_PLAYBACK_RMS, 2.5 * floor)
+        self._raised.append(raised)
+        fade = 0.5 ** (self._BLOCK_S / 20)
+        self._quiet_s *= fade
+        self._loud_s *= fade
+        if level > self.gate:
+            self._loud_s += self._BLOCK_S
+        elif raised and sum(self._raised) >= 8:  # half of the last second: no single click
+            self._quiet_s += self._BLOCK_S
+        # Once shown, the hint survives a pause of half a minute.
+        self.now = self._quiet_s >= (1 if self.now else 3) and self._quiet_s > self._loud_s
+        self.found = self.found or self.now
 
 
 # ------------------------------------------------------------- segmentation
@@ -73,6 +123,9 @@ class SegmenterConfig:
     silence_hold_s: float = 0.45
     #: Normalised RMS (0..1) at or below which a block counts as silence.
     silence_rms: float = 0.012
+    #: Computer sound only (0 = off): the gate follows quieter playback down to this
+    #: level. A player at 10 % volume sends speech far below ``silence_rms``.
+    quiet_rms: float = 0.0
     #: On a forced cut, look this far back for a quieter place to split.
     backtrack_s: float = 1.0
 
@@ -81,6 +134,8 @@ class SegmenterConfig:
 
 
 _MIN_TAIL_S = 0.4
+#: Nothing quieter (-54 dBFS) in the computer's own sound is taken for speech.
+QUIET_PLAYBACK_RMS = 0.002
 
 
 def block_rms(pcm: bytes) -> float:
@@ -139,6 +194,27 @@ class Segmenter:
     #: them: they are real seconds of the session even though no chunk
     #: carries them.
     _dropped_bytes: int = 0
+    #: Loudest recent block, fading by half every ten seconds of sound.
+    _loudest: float = 0.0
+
+    # ---------- the silence gate -------------------------------------
+
+    def is_silent(self, pcm: bytes) -> bool:
+        """Whether the block lies below the gate, which this block may move."""
+        cfg = self.config
+        level = block_rms(pcm)
+        if cfg.quiet_rms and level > cfg.quiet_rms:
+            # Pauses count as no sound: an hour of silence must not lower the gate.
+            faded = self._loudest * 0.5 ** (self._seconds(len(pcm)) / 10)
+            self._loudest = max(level, faded)
+        return level <= self.gate
+
+    @property
+    def gate(self) -> float:
+        cfg = self.config
+        if not cfg.quiet_rms:
+            return cfg.silence_rms
+        return min(cfg.silence_rms, max(cfg.quiet_rms, self._loudest * 0.12))
 
     # ---------- properties ------------------------------------------
 
@@ -155,10 +231,9 @@ class Segmenter:
         """Add captured audio; return any chunks that just completed."""
         if not pcm:
             return []
-        cfg = self.config
-        level = block_rms(pcm)
+        silent = self.is_silent(pcm)
         self._buf.extend(pcm)
-        if level <= cfg.silence_rms:
+        if silent:
             self._silence_bytes += len(pcm)
             self._last_quiet_offset = len(self._buf)
         else:
@@ -208,7 +283,7 @@ class Segmenter:
         del self._buf[:split_at]
         was_voiced = self._voiced
         # Whatever is left is the start of the next utterance.
-        self._voiced = block_rms(bytes(self._buf)) > cfg.silence_rms
+        self._voiced = block_rms(bytes(self._buf)) > self.gate
         self._silence_bytes = min(self._silence_bytes, len(self._buf))
         # An offset into the buffer: the bytes before the cut are gone, so it moves with them.
         self._last_quiet_offset = max(0, self._last_quiet_offset - split_at)
@@ -483,6 +558,8 @@ class LiveSession:
         default=None, repr=False, kw_only=True,
     )
     startup_cancel: threading.Event = field(default_factory=threading.Event, kw_only=True, repr=False)
+    #: The user's own corrections, applied to a line before it is saved or shown.
+    correct_line: Callable[[str], str] | None = field(default=None, repr=False, kw_only=True)
 
     events: "queue.Queue[LiveEvent]" = field(
         default_factory=lambda: queue.Queue(maxsize=1000), repr=False
@@ -541,6 +618,9 @@ class LiveSession:
     _pending_lines: list[str] = field(default_factory=list, init=False, repr=False)
     _journal_lines: list[str] = field(default_factory=list, init=False, repr=False)
     _discarded_chunks: int = 0
+    #: Session audio -> its state when it was copied, and the copy (:meth:`deliver_recording`).
+    _delivered: dict[str, tuple[os.stat_result, str, os.stat_result]] = field(default_factory=dict, init=False, repr=False)
+    _deliver_lock: Any = field(default_factory=threading.Lock, init=False, repr=False)
     #: The window removed finished sentences before they could be saved.
     cleared_unsaved_text: bool = field(default=False, init=False)
     #: time.monotonic() of start(), of the last block and of the last
@@ -549,11 +629,14 @@ class LiveSession:
     _last_frames_at: float = 0.0
     _last_signal_at: float = 0.0
     _silent_seconds: float = 0.0
+    _quiet: QuietSound = field(init=False, repr=False)
     # Feed and flush both submit chunks while holding the segmenter lock.
     _lock: threading.RLock = field(default_factory=threading.RLock, repr=False)
 
     def __post_init__(self) -> None:
-        self._segmenter = Segmenter(config=self.config)
+        self._segmenter = Segmenter(
+            replace(self.config, quiet_rms=QUIET_PLAYBACK_RMS) if self.mode == "loopback" else self.config)
+        self._quiet = QuietSound(self.config)
         self._chunks = queue.Queue(maxsize=max(1, self.max_pending_chunks))
 
     # ---------- lifecycle -------------------------------------------
@@ -745,13 +828,15 @@ class LiveSession:
 
     def input_signal_state(self, *, grace_s: float = 5.0,
                            now: Optional[float] = None) -> str:
-        """``"ok"``, ``"no_audio"`` (no recent blocks) or ``"silent"``.
+        """``"ok"``, ``"no_audio"`` (no recent blocks), ``"silent"`` or ``"quiet"``.
 
         ``"silent"`` = only exact digital zeros for ``grace_s``: a muted
         device, or an OS that denied microphone access and delivers
         silence instead of an error. A real microphone always has some
         noise. Microphone only: silence on system audio is normal, and
         WASAPI loopback delivers nothing at all while nothing plays.
+
+        ``"quiet"`` = something is heard, but below the speech gate.
         """
         if self.mode != "mic" or not self.is_running():
             return "ok"
@@ -767,7 +852,7 @@ class LiveSession:
             return "no_audio"
         if silent_seconds >= grace_s:
             return "silent"
-        return "ok"
+        return "quiet" if self._quiet.now else "ok"
 
     def finish_recording(self) -> str:
         """Delete this session's audio files unless the recording is kept.
@@ -845,7 +930,98 @@ class LiveSession:
         # A deferred Stop and a Save may both get here after the last
         # consumer exits. Serialize retirement with artifact reservations.
         with self._artifact_lock:
-            return self._finish_owned()
+            kept = self._finish_owned()
+            copied = self._delivered.get(kept) if self._copy_intact(kept) else None
+            self._retire_delivered()
+            return copied[1] if copied is not None else kept
+
+    def _recording_files(self, name: str) -> dict[str, str]:
+        """What :meth:`deliver_recording` copies -> the name of the copy, audio first."""
+        return {self.recording_path: name + ".wav"}
+
+    def deliver_recording(self, folder: str, *, wait: bool = True) -> list[str]:
+        """Copy the kept recording into ``folder``; returns the new audio files.
+
+        The session folder is in the cache, which the person or the system may empty. Copying a
+        long take lasts seconds: not for the Tk thread, except at exit. ``wait``: until the capture
+        and the transcription have ended. The original goes only when the copy is on disk and the
+        session needs it no more (its text is saved, nothing was cut off). A second call copies
+        nothing twice. Raises OSError when a file could not be copied; the original then stays.
+        """
+        with self._deliver_lock:
+            while self._threads_alive():
+                if not wait:
+                    return []
+                time.sleep(0.25)
+            stamp = os.path.basename(self.work_dir)[:15]
+            if not re.fullmatch(r"\d{8}-\d{6}", stamp):
+                stamp = time.strftime("%Y%m%d-%H%M%S")
+            new = []
+            marked = self._mark_while_copying()
+            try:
+                for path, name in self._recording_files(f"live-recording-{stamp}").items():
+                    audio = path.endswith(".wav")
+                    if path in self._delivered or not os.path.isfile(path):
+                        continue
+                    if os.path.getsize(path) <= 44 if audio else not self._delivered:
+                        continue  # a bare header without sound, or what belongs to none
+                    wanted = Path(folder) / name
+                    wanted.parent.mkdir(parents=True, exist_ok=True)
+                    target, info = _recovery.copy_out(Path(path), wanted)
+                    self._delivered[path] = info, str(target), os.stat(target)
+                    if audio:
+                        new.append(str(target))
+            except BaseException:
+                if marked is not None:
+                    marked.release()  # offered again as an interrupted recording
+                raise
+            if marked is not None:
+                marked.finish()
+        with self._artifact_lock:
+            self._retire_delivered()
+        return new
+
+    def _mark_while_copying(self) -> _recovery.CaptureLease | None:
+        if self._lease is not None or not self.recording_path or self.recording_path in self._delivered:
+            return None  # still marked by the capture, or safe
+        try:
+            return _recovery.CaptureLease.again(Path(self.recording_path), dual=self.mode == "dual")
+        except OSError as error:
+            logger.warning("Could not mark the recording that is copied: %s", error)
+            return None
+
+    def _copy_intact(self, path: str) -> bool:
+        """Whether the copy of ``path`` is still as it was made. The person may have cut or emptied it.
+        Some shares settle the time of a new file a moment later."""
+        if path not in self._delivered:
+            return False
+        _info, copy, made = self._delivered[path]
+        try:
+            now = os.stat(copy)
+        except OSError:
+            return False
+        return now.st_size == made.st_size and abs(now.st_mtime - made.st_mtime) < 3
+
+    def _retire_delivered(self) -> None:
+        """Remove the originals of delivered copies once the session is over."""
+        if self._lease is not None or self.unsaved_text or self._threads_alive():
+            return
+        from .convert import _retire_unchanged
+
+        for path, (info, _copy, _made) in self._delivered.items():
+            try:
+                if (not any(_same_file(saved, path) for saved in self._protected)
+                        and self._copy_intact(path) and _same_version(info, os.stat(path, follow_symlinks=False))):
+                    _retire_unchanged(path, info)
+            except FileNotFoundError:
+                continue  # removed before
+            except OSError as error:
+                logger.warning("Could not remove %s: %s", path, error)
+        if self._delivered:
+            try:
+                os.rmdir(self.work_dir)
+            except OSError:
+                pass  # not empty, or already gone
 
     def leave_for_recovery(self) -> None:
         """Clear removed these words from the window, so Save cannot cover them."""
@@ -965,7 +1141,10 @@ class LiveSession:
             conv = self._resampler
             if conv is None or conv.src_rate != rate:
                 conv = self._resampler = RateConverter(rate, self.config.sample_rate)
-            chunks = self._segmenter.feed(conv.convert(pcm))
+            block = conv.convert(pcm)
+            if self.mode == "mic":
+                self._quiet.feed(block)
+            chunks = self._segmenter.feed(block)
             # Silence the segmenter threw away is still session time: the
             # byte clock events are stamped with must advance by it, or a
             # long pause would make every later event read too early.
@@ -1113,6 +1292,11 @@ class LiveSession:
             return
         self._consecutive_errors = 0
         text, language = _result_text(result)
+        if text and self.correct_line is not None:
+            try:
+                text = self.correct_line(text)
+            except Exception as e:  # noqa: BLE001 - a correction must never cost the line
+                logger.warning("The corrections list was not applied (%s)", type(e).__name__)
         if not text:
             return
         self._publish_text(result, text, language, start_s, len(pcm))
@@ -1235,6 +1419,8 @@ class LiveSession:
             parts.append(f"{self._failed_chunks} chunk(s) failed")
         if self._discarded_chunks:
             parts.append(f"{self._discarded_chunks} chunk(s) discarded")
+        if self._quiet.found:
+            parts.append("some sound was too quiet to transcribe")
         waiting = self.pending_chunks()
         if waiting:
             parts.append(f"{waiting} chunk(s) not transcribed yet")

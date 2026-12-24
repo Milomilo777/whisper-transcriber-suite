@@ -64,11 +64,13 @@ def test_the_job_carries_the_facts(calls) -> None:
     assert job.job_id == "h7"
 
 
-def test_a_downloaded_source_reports_its_link(calls) -> None:
+def test_a_downloaded_source_reports_its_link(calls, tmp_path) -> None:
+    text = tmp_path / "clip.srt"
+    text.write_text("1", encoding="utf-8")
     dl = SimpleNamespace(url="https://example.com/v", status="done",
                          make_subbed_video=False, transcription_task=None)
     app_cfg = {"finish_webhook_url": "https://example.com/hook"}
-    _finish(_task(source_download=dl), app_cfg, [])
+    _finish(_task(source_download=dl, output_paths=[str(text)]), app_cfg, [])
     assert calls[0][1].source == "https://example.com/v"
 
 

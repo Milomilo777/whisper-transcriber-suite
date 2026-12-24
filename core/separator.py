@@ -38,9 +38,11 @@ from typing import Callable
 from . import offline
 from ._gc_import_guard import gc_disabled_import
 from ._liveness_tick import liveness_tick
+from ._proc import python_command
 from .config import user_cache_dir
+from .media_audio import timeline_jumps, timeline_source
 from .storage import cache_root, ensure_directory
-from .paths import audio_cache_key, audio_input_guard, remove_idle_audio, retain_audio, truncated_wave
+from .paths import audio_cache_key, audio_input_guard, bundled_binary, remove_idle_audio, retain_audio, truncated_wave
 
 logger = logging.getLogger(__name__)
 
@@ -232,7 +234,7 @@ def separate_vocals(
     if not enabled:
         return audio_path
     if not is_available():
-        _notify(log, f"Demucs skipped: {availability_reason()}")
+        _notify(log, f"WARN: Demucs skipped: {availability_reason()}")
         return audio_path
     try:
         result = _separate_vocals_inner(audio_path, model=model, log=log)
@@ -246,7 +248,7 @@ def separate_vocals(
         # first, inside _cached_vocals_path) -- must not take the
         # caller's transcription down with it.
         logger.exception("Demucs pre-process failed: %s", e)
-        _notify(log, f"Demucs failed ({e}); falling back to original audio.")
+        _notify(log, f"WARN: Demucs failed ({e}); falling back to original audio.")
         return audio_path
 
 
@@ -265,10 +267,14 @@ def _separate_vocals_inner(
 ) -> str:
     """Separate + cache. Raises on runtime failure; the caller falls back."""
     check_input = audio_input_guard(audio_path)
-    key = _cache_key(audio_path, model)
-    cached = _cached_vocals_path(audio_path, model, key=key)
+    # Demucs joins the sound around a gap. The copy keeps the silence, and its stems
+    # are not those that an earlier version made without it.
+    jumps = timeline_jumps(audio_path)
+    option = f"{model}-timeline" if jumps else model
+    key = _cache_key(audio_path, option)
+    cached = _cached_vocals_path(audio_path, option, key=key)
     if _cache_hit(cached):
-        if not key or key != _cache_key(audio_path, model):
+        if not key or key != _cache_key(audio_path, option):
             return audio_path
         check_input()
         # Count the hit as use: refresh mtime so LRU eviction and
@@ -292,7 +298,7 @@ def _separate_vocals_inner(
         # and take the transcription down with it.
         logger.exception("Demucs cache setup failed: %s — using original audio", e)
         if log:
-            log(f"Demucs failed ({e}); falling back to original audio.")
+            log(f"WARN: Demucs failed ({e}); falling back to original audio.")
         return audio_path
 
     # Wrap the whole post-mkdtemp section in try/finally so the
@@ -302,11 +308,11 @@ def _separate_vocals_inner(
     # tree (~30-50 MB per run) leaked under the cache dir forever.
     try:
         try:
-            _run_demucs_cli(audio_path, out_dir, model=model, log=log)
+            _run_demucs_cli(timeline_source(audio_path), out_dir, model=model, log=log)
         except Exception as e:  # noqa: BLE001
             logger.exception("Demucs run failed: %s — using original audio", e)
             if log:
-                log(f"Demucs failed ({e}); falling back to original audio.")
+                log(f"WARN: Demucs failed ({e}); falling back to original audio.")
             return audio_path
 
         # Demucs writes to ``{out_dir}/{model}/{stem_name}/vocals.wav`` —
@@ -315,7 +321,7 @@ def _separate_vocals_inner(
         found = _find_vocals_in(out_dir)
         if found is None:
             if log:
-                log("Demucs produced no vocals.wav; using original audio.")
+                log("WARN: Demucs produced no vocals.wav; using original audio.")
             return audio_path
 
         # demucs can exit 0 having written a truncated/empty stem (disk
@@ -328,18 +334,18 @@ def _separate_vocals_inner(
             stem_size = 0
         if stem_size <= _MIN_STEM_BYTES or truncated_wave(found):
             if log:
-                log("Demucs produced a degenerate vocals stem; "
+                log("WARN: Demucs produced a degenerate vocals stem; "
                     "using original audio.")
             return audio_path
 
-        if key and key != _cache_key(audio_path, model):
+        if key and key != _cache_key(audio_path, option):
             logger.warning("Source changed while separating vocals. Discarding the render.")
             return audio_path
         check_input()
         try:
             os.replace(str(found), str(cached))
         except OSError:
-            if key and _cache_hit(cached) and key == _cache_key(audio_path, model):
+            if key and _cache_hit(cached) and key == _cache_key(audio_path, option):
                 check_input()
                 return str(cached)
             # Cross-drive replace can fail; fall back to copy+remove --
@@ -357,10 +363,17 @@ def _separate_vocals_inner(
                 )
                 os.close(fd)
                 shutil.copyfile(str(found), staging)
-                os.replace(staging, str(cached))
+                try:
+                    os.replace(staging, str(cached))
+                except PermissionError:
+                    if key and _cache_hit(cached):
+                        raise  # a reader holds the winning render: used below
+                    from .verified_download import replace_with_retry
+
+                    replace_with_retry(Path(staging), cached)
                 staging = None
             except OSError as e:
-                if key and _cache_hit(cached) and key == _cache_key(audio_path, model):
+                if key and _cache_hit(cached) and key == _cache_key(audio_path, option):
                     check_input()
                     return str(cached)
                 if log:
@@ -379,7 +392,7 @@ def _separate_vocals_inner(
                     shutil.copyfile(str(found), str(survivor))
                 except OSError:
                     if log:
-                        log("Could not keep vocals stem; using original audio.")
+                        log("WARN: Could not keep vocals stem; using original audio.")
                     return audio_path
                 return str(survivor)
             finally:
@@ -430,7 +443,7 @@ def _run_demucs_cli(
         # sys.executable, not bare "python": the frozen/embed build has no
         # "python" on PATH, so the bare name raised FileNotFoundError and
         # silently killed vocal separation.
-        sys.executable, "-m", "demucs",
+        *python_command(), "-m", "demucs",
         "--two-stems", "vocals",
         "-n", model,
         "-o", str(out_dir),
@@ -452,13 +465,17 @@ def _run_demucs_cli(
     from .storage import selected_root
 
     root = selected_root()
-    offline_now = offline.is_offline()
-    if root is not None or offline_now:
-        env = offline.child_env(os.environ)
-        if root is not None:
-            env.setdefault("TORCH_HOME", str(root / "torch"))
-        kwargs["env"] = env
-        if offline_now and log:
+    env = offline.child_env(os.environ)
+    if root is not None:
+        env.setdefault("TORCH_HOME", str(root / "torch"))
+    # Demucs reads every file through a bare "ffmpeg" and "ffprobe": give it the
+    # app's own, which are not on PATH, before any other copy there.
+    ffmpeg = bundled_binary("ffmpeg")
+    if os.path.isabs(ffmpeg):
+        env["PATH"] = os.pathsep.join(p for p in (os.path.dirname(ffmpeg), env.get("PATH")) if p)
+    kwargs["env"] = env
+    if offline.is_offline():
+        if log:
             log("Offline mode is on: Demucs uses only weights already on this computer.")
     # The demucs CLI emits its own progress bar to stderr but we
     # capture stderr (PIPE) so the worker stdout sees nothing until

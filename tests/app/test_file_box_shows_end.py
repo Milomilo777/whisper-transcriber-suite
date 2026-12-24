@@ -12,7 +12,9 @@ from tkinter import ttk
 
 import pytest
 
+from app import shortcuts
 from app.app import _show_file_in_box
+from app.widgets import tabs
 
 LONG = ("C:/Users/Owner/media/Interview with the head of the regional teachers association "
         "about the new school year and the changes (part 1 of 3).mp4")
@@ -40,6 +42,18 @@ def test_a_long_path_shows_its_end(box):
     assert box.fv.get() == LONG
     assert last == 1.0 and first > 0.0
     assert box.file_entry.index("insert") == len(LONG)
+
+
+def test_enter_with_ctrl_starts_the_file_once(box):
+    started: list[str] = []
+    tabs._start_with_enter(box.file_entry, lambda: started.append("field"))
+    shortcuts.bind_shortcut(box.root, "Return", lambda: started.append("window"))
+    box.file_entry.focus_force()
+    box.root.update()
+    box.file_entry.event_generate(shortcuts.bind_sequences("Return")[0])
+    assert started == ["window"]
+    box.file_entry.event_generate("<Return>")
+    assert started == ["window", "field"]
 
 
 def test_a_double_without_the_box_still_gets_the_path():

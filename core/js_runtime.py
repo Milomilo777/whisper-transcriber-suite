@@ -92,7 +92,7 @@ def yt_dlp_version(path: str | None = None) -> tuple[int, ...]:
     self-update is noticed); a failed answer is not cached. The first call runs ``yt-dlp --version`` --
     about a second for the Windows exe -- so call it off the Tk thread.
     """
-    import subprocess
+    from .yt_dlp_update import run_killing_tree  # that module imports this one
 
     exe = path or bundled_binary("yt-dlp")
     resolved = exe if os.path.isabs(exe) else (shutil.which(exe) or "")
@@ -110,12 +110,7 @@ def yt_dlp_version(path: str | None = None) -> tuple[int, ...]:
         # takes ~25 s while dyld validates its files once (the old onefile
         # build paid that on every run; the onedir one then starts in ~0.5 s).
         # A timeout here drops --js-runtimes and YouTube loses its Deno.
-        kwargs: dict[str, object] = {
-            "stdin": subprocess.DEVNULL, "capture_output": True, "text": True, "timeout": 120,
-        }
-        if sys.platform == "win32":
-            kwargs["creationflags"] = getattr(subprocess, "CREATE_NO_WINDOW", 0)
-        res = subprocess.run([resolved, "--version"], **kwargs)  # type: ignore[call-overload]
+        res = run_killing_tree([resolved, "--version"], timeout=120, capture_output=True, text=True)
         m = re.match(r"\s*(\d{4})\.(\d{1,2})\.(\d{1,2})", res.stdout or "")
         if res.returncode == 0 and m:
             version = tuple(int(g) for g in m.groups())
@@ -274,7 +269,8 @@ def install_deno(
         if target.is_file():
             return str(target)
         if offline.is_offline():
-            raise RuntimeError(offline.refused("installing the YouTube helper"))
+            raise RuntimeError(
+                offline.refused("installing the YouTube helper")) from offline.OfflineModeError()
         ensure_directory(target.parent)
         with tempfile.TemporaryDirectory(dir=str(target.parent)) as tmp:
             tmp_dir = Path(tmp)
@@ -306,7 +302,9 @@ def install_deno(
                 extracted = Path(zf.extract(member, tmp_dir / "x"))
             if os.name != "nt":
                 extracted.chmod(extracted.stat().st_mode | stat.S_IXUSR | stat.S_IXGRP | stat.S_IXOTH)
-            os.replace(extracted, target)  # same volume: atomic
+            from .verified_download import replace_with_retry
+
+            replace_with_retry(extracted, target)  # same volume: atomic
         logger.info("Deno installed at %s", target)
         return str(target)
 

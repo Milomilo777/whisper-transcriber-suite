@@ -35,7 +35,7 @@ def test_starts_closed_when_the_key_is_missing(root: tk.Tk) -> None:
     disc = _make(root, config)
     assert not disc.is_open
     assert not disc.body.winfo_manager()
-    assert disc.header.cget("text") == CLOSED_MARK + "More options"
+    assert disc.header.cget("text") == CLOSED_MARK + " More options"
     assert config == {}  # nothing written until a person toggles it
 
 
@@ -43,7 +43,7 @@ def test_starts_open_from_the_config(root: tk.Tk) -> None:
     disc = _make(root, {"more_open": True})
     assert disc.is_open
     assert disc.body.winfo_manager() == "pack"
-    assert disc.header.cget("text") == OPEN_MARK + "More options"
+    assert disc.header.cget("text") == OPEN_MARK + " More options"
 
 
 def test_toggle_shows_the_body_writes_the_key_and_calls_back(root: tk.Tk) -> None:

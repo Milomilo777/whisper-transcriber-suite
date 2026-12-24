@@ -19,6 +19,7 @@ section of the fixture.
 from __future__ import annotations
 
 import json
+import sys
 import time
 from pathlib import Path
 from types import SimpleNamespace
@@ -254,6 +255,8 @@ def _folder_calls(mp: pytest.MonkeyPatch, plat: Any, open_folder: Callable[..., 
 
     mp.setattr(plat.os, "startfile", _boom, raising=False)
     mp.setattr(plat.subprocess, "run", lambda *_a, **_k: _boom(""))
+    # Asked instead where os.name is not "nt"; above it fails with another text.
+    mp.setattr(plat, "open_async", lambda _p, _parent, done, **_k: done(OSError("explorer crashed")))
     open_folder(str(tmp_path), None)
     open_folder(str(tmp_path), top_cls())
     return calls.rows
@@ -601,6 +604,8 @@ def test_tk_english_texts_match_the_capture_made_before_translation(
         english: None, monkeypatch: pytest.MonkeyPatch) -> None:
     expected = _load_fixture()["tk"]
     got = json.loads(json.dumps(capture_tk(monkeypatch)))
+    if sys.platform == "darwin":  # Mac dialogs have their buttons in another order: the same texts, each as often
+        got, expected = ({key: sorted(rows, key=json.dumps) for key, rows in part.items()} for part in (got, expected))
     assert got == expected
 
 

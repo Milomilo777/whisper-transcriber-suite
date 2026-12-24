@@ -11,17 +11,32 @@ from __future__ import annotations
 import os
 import re
 
-from app import rtl_shaping
-from app.i18n import _, display
+from app.domain.log_line import ENGINE_PREFIX
+from app.i18n import _, display, display_part, one_row, plain, rtl_marks
 
 #: Longest status line; the bar shares its row with the device label.
 MAX_CHARS = 110
+#: Persian and Arabic letters take two bytes, and a row has room for 200 (``i18n.one_row``).
+_MAX_CHARS_RTL = 95
 
-_FILE_PREFIX = re.compile(r"^\[file=(?P<name>[^\]]*)\]\s*")
+
+def _room() -> int:
+    return _MAX_CHARS_RTL if rtl_marks() else MAX_CHARS
+
+
+_FILE_PREFIX = re.compile(ENGINE_PREFIX)
+#: How the engine marks a line a person needs (``core``: ``log("WARN: ...")``); "Note:" is for the
+#: log only. The engine says which it is: its other lines hold the words of the recording and the
+#: names of the user's files, and those must not be searched for "error" or "failed".
+_WARNING = re.compile(r"^WARN:\s*")
 _SEGMENT = re.compile(r"^\[\s*(?P<pct>\d{1,3})%\]\s+[\d:.]+\s+-->\s+[\d:.]+\s+\|\s*(?P<text>.*)$")
 _PROCESSING = re.compile(r"^Processing(?: \([^)]*\))?:\s*(?P<path>.+)$")
+_DONE = re.compile(r"^Done in (?P<elapsed>[\d.]+)s$")
 #: Engine diagnostics for the log only: they keep the previous status line.
 _LOG_ONLY = (
+    re.compile(r"^\d{4}-\d\d-\d\d \d\d:\d\d:\d\d,\d{3} [A-Z]+ "),  # a line of Python's logging
+    re.compile(r"^Task cancelled$"),  # App.cancel already said it, with the file and how far it got
+    re.compile(r"^CUDA (?:ran out of memory|decode failed); retrying\b"),
     re.compile(r"^Loop guard\b"),
     re.compile(r"\b(avg_logprob|compression_ratio|no_speech_prob)="),
     re.compile(r"^Resume: transcribing tail slice\b"),
@@ -31,12 +46,24 @@ _LOG_ONLY = (
 
 
 def _clip(text: str) -> str:
-    # A shaped text (Linux, right to left) is cut as logical text and shaped again: cutting the
-    # visual string would drop the logical beginning and put the ellipsis at the wrong end.
-    text = " ".join(rtl_shaping.logical(text).split())
-    if len(text) > MAX_CHARS:
-        text = text[: MAX_CHARS - 1].rstrip() + "…"
-    return display(text, logical=True)
+    # Cut the plain text and finish it again: cutting a displayed right-to-left line would drop
+    # its beginning (Linux) or its closing marks, and the marks are no characters of the line.
+    cut = " ".join(plain(text).split())
+    if len(cut) > _room():
+        cut = cut[: _room() - 1].rstrip() + "…"
+    return one_row(display_part(cut, text))
+
+
+def problem_line(message: str) -> str | None:
+    """What an engine message marked as a warning says to the person, in full; None for any other."""
+    message = " ".join((message or "").split())
+    prefix = _FILE_PREFIX.match(message)
+    text = message[prefix.end():] if prefix else message
+    marked = _WARNING.match(text)
+    if marked is None or marked.end() == len(text):
+        return None
+    text = text[marked.end()].upper() + text[marked.end() + 1:]
+    return display(prefix.group("name") + ": " + text) if prefix else text
 
 
 def status_line(message: str) -> str | None:
@@ -44,6 +71,9 @@ def status_line(message: str) -> str | None:
     message = (message or "").strip()
     if not message:
         return None
+    problem = problem_line(message)
+    if problem is not None:
+        return _clip(problem)
     name = ""
     match = _FILE_PREFIX.match(message)
     if match:
@@ -62,7 +92,7 @@ def status_line(message: str) -> str | None:
         if not text:
             return _clip(head)
         # Clip the words, not the line, so the closing quote stays.
-        room = MAX_CHARS - len(_("{progress} — “{words}”", progress=head, words=""))
+        room = _room() - len(plain(_("{progress} — “{words}”", progress=head, words="")))
         if room < 8:  # a long file name leaves no room for words worth reading
             return _clip(head)
         words = " ".join(text.split())
@@ -72,4 +102,7 @@ def status_line(message: str) -> str | None:
     processing = _PROCESSING.match(message)
     if processing:
         return _clip(_("Transcribing {name}…", name=os.path.basename(processing.group("path").strip())))
-    return _clip(f"{name}: {message}" if name else message)
+    done = _DONE.match(message)
+    if done:
+        message = _("Done in {elapsed}s.", elapsed=done.group("elapsed"))
+    return _clip(display(name + ": " + message) if name else message)

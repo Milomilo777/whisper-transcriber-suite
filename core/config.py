@@ -206,6 +206,9 @@ DEFAULT_CONFIG = {
     "gpu_temperature_limit_c": 75,
     "initial_prompt": "",
     "hotwords": "",
+    # The user's own "wrong = right" lines, one per line, applied to every new
+    # transcript (core.corrections).
+    "corrections": "",
     # Phase 3a — yt-dlp killer features
     "auto_transcribe_after_download": False,
     "sponsorblock_categories": [],
@@ -325,6 +328,9 @@ DEFAULT_CONFIG = {
     # When the user changes this, the Advanced dialog also rewrites
     # ``model`` + ``model_path`` so ensure_model downloads the new one.
     "whisper_model": "large-v3",
+    # How that model was picked, for the usage statistics only: default, quick_start, advisor,
+    # language_offer or manual; "" = unknown (a config from before 2.7.0). A LOCAL_ONLY_KEYS entry.
+    "model_choice": "",
     # Live tab model: a catalog slug (default "tiny"), "auto" (small model
     # on CPU, main model on GPU) or "main" (same as whisper_model). See
     # core/live_model.py.
@@ -332,6 +338,10 @@ DEFAULT_CONFIG = {
     # Keep the Live tab's full-session recording (live-session.wav) after
     # Stop. Off: it is deleted (100-350 MB per hour of listening).
     "live_keep_recording": False,
+    # Live tab caption window: "WxH+X+Y" (size at 96 dpi, place in screen
+    # pixels; empty = bottom of the screen) and text height in pixels at 96 dpi.
+    "caption_window_geometry": "",
+    "caption_window_font_size": 28,
     # v0.8 Phase 2 — Demucs vocal-separation pre-process (off by default;
     # heavy dep, large model). When True + demucs installed, transcribe
     # pipeline runs the input through Demucs first and feeds Whisper the
@@ -358,7 +368,7 @@ DEFAULT_CONFIG = {
     "ai_enabled": False,
     "ai_model_path": "",
     # Which LLM implementation ``ai_enabled`` turns on. "local" (default)
-    # is the bundled-on-first-use Qwen2.5-1.5B above; "remote" sends the
+    # is the offline model of core.llm.LOCAL_MODELS; "remote" sends the
     # same 4 prompts (summarise/action items/ask/translate) to a
     # user-configured OpenAI-compatible ``/chat/completions`` endpoint —
     # the real OpenAI API, or a self-hosted server (Ollama/LM
@@ -405,7 +415,7 @@ DEFAULT_CONFIG = {
     # A chosen storage folder also gets a dedicated model hub in models/.
     "storage_folder": "",
     # Quick start window (app.dialogs.quick_start): main language, Fast or
-    # Best quality, output folder, shown once on a new install.
+    # Best, output folder, shown once on a new install.
     #   quick_start_enabled — False switches the window off for good.
     #   quick_start_done    — set by Skip or Finish. load_config() treats an
     #     existing config.json without this key as done, so people upgrading
@@ -416,16 +426,26 @@ DEFAULT_CONFIG = {
     # The Transcribe tab's "More options" disclosure (speakers, per-word times, English
     # translation, time range, mixed languages): open or closed, as last left.
     "transcribe_more_options_open": False,
-    # The Download tab's "More options" disclosure (browser cookies, time range): open or
-    # closed, as last left. A set time range shows it for the session without writing this.
+    # The full log under the status line ("Show details"): open or closed, as last left.
+    "log_details_open": False,
+    # The transcript viewer shows running text ("Reading view") or the list of lines, as last
+    # chosen. Going to one line (search, find, a warning) shows the list without changing this.
+    "viewer_reading_view": True,
+    # The Download tab's "More options" disclosure (quality, subtitles, cookies, time range...):
+    # open or closed, as last left. One in use shows it for the session without writing this.
     "download_more_options_open": False,
+    # The Live tab's "More options" disclosure (device, model): open or closed, as last left.
+    "live_more_options_open": False,
+    # The Phone access tab's "More options" (port, HTTPS, webhook): open or closed, as last left.
+    # A setting in use shows it for the session without writing this.
+    "server_more_options_open": False,
     # Clone Your Voice / Text to Voice tab — independent of every setting
     # above. The tab saves its engine / mode / Kokoro voice here. Consent
     # is a per-voice tick on the tab, never stored: a ``consent_accepted``
     # key left by older versions still loads and is ignored.
     "voice_clone": {},
     # Optional local-network / web HTTP job server (``gui.py serve`` and the
-    # one-click toggle on the Web / LAN access tab).
+    # one-click toggle on the Phone access tab).
     # Defaulted here so reads never KeyError and pyright sees the type.
     # ``server_port`` is the default listen port; ``server_max_upload_mb``
     # caps a single upload (the worker's 1 MB command guard does NOT cover
@@ -635,6 +655,7 @@ ONLINE_MODEL_OWNERS: frozenset[str] = frozenset({
 # Subtitle Edit path names a program the app starts, so only the user sets it. The interface
 # language is the user's own choice too.
 LOCAL_ONLY_KEYS: frozenset[str] = frozenset({
+    "model_choice",
     "storage_folder",
     "ui_language",
     "ui_language_hint_done",
@@ -1168,7 +1189,7 @@ def _apply_runtime_fallbacks(config: dict[str, Any]) -> dict[str, Any]:
         # one-line answer in the log.
         logger.info(
             "model_path_resolved path=%s source=%s exists=%s",
-            fallback, source, fallback.exists(),
+            fallback, source, _hub.model_weights_present(fallback),
         )
         config["model_path"] = str(fallback)
 
@@ -1598,11 +1619,13 @@ def _parse_config_bytes(raw: bytes) -> dict[str, Any] | None:
     non-Latin text (Persian, for example) would turn into mojibake that the
     next save makes permanent.
     """
-    for encoding in ("utf-8-sig", "cp1252"):
+    # A UTF-16 byte order mark: Windows PowerShell writes files that way.
+    utf16 = raw.startswith((b"\xff\xfe", b"\xfe\xff"))
+    for encoding in ("utf-16",) if utf16 else ("utf-8-sig", "cp1252"):
         try:
             text = raw.decode(encoding)
         except UnicodeDecodeError:
-            if any(ord(ch) > 127 and ch != "�" for ch in raw.decode("utf-8", "replace")):
+            if utf16 or any(ord(ch) > 127 and ch != "�" for ch in raw.decode("utf-8", "replace")):
                 return None  # real UTF-8 text with damage, not an ANSI file
             continue
         try:
@@ -1790,6 +1813,25 @@ def _write_text_atomic(path: Path, text: str, newline: str | None = None) -> Non
         raise
 
 
+def _without_lone_surrogates(value: Any, key: str) -> Any:
+    """``value`` with text UTF-8 cannot hold repaired, so it cannot block every later save."""
+    if isinstance(value, str):
+        try:
+            value.encode("utf-8")
+            return value
+        except UnicodeEncodeError:
+            logger.warning("Setting %r held broken characters; they were replaced",
+                           key.encode("utf-8", "replace").decode("utf-8"))
+            # Joins a split surrogate pair again; a lone half becomes U+FFFD.
+            return value.encode("utf-16-le", "surrogatepass").decode("utf-16-le", "replace")
+    if isinstance(value, dict):
+        return {_without_lone_surrogates(k, key): _without_lone_surrogates(v, key)
+                for k, v in value.items()}
+    if isinstance(value, (list, tuple)):
+        return [_without_lone_surrogates(v, key) for v in value]
+    return value
+
+
 def _write_disk_dict(
     path: str, data: dict[str, Any], *, expected: _StatKey | None = None, create_only: bool = False,
 ) -> None:
@@ -1826,6 +1868,8 @@ def _write_disk_dict(
                     default = DEFAULT_CONFIG.get(key)
                     if type(default) in (int, float):
                         data[key] = default
+            for key, value in list(data.items()):
+                data[key] = _without_lone_surrogates(value, key)
             try:
                 json.dump(data, f, indent=2, ensure_ascii=False, allow_nan=False)
             except ValueError as exc:
@@ -2310,6 +2354,9 @@ def load_config(*, fetch_online: bool = True, cached_only: bool = False) -> dict
 
     online = _unexpired_online(online)
     merged = merge_config_sources(DEFAULT_CONFIG, online, local)
+    # Not a setting: published language-model rows are checked and kept in memory only.
+    from . import language_model_feed
+    language_model_feed.install(online if config_url else None, local.get("language_model_previous"))
     if "telemetry_opt_in" not in local:
         merged["telemetry_opt_in"] = distribution.telemetry_default()
     merged["gpu_temperature_limit_c"] = gpu_temperature_ceiling(merged)
@@ -2397,6 +2444,7 @@ def load_config(*, fetch_online: bool = True, cached_only: bool = False) -> dict
         else:
             merged["whisper_model"] = FRESH_INSTALL_MODEL_SLUG
             merged["model"] = dict(FRESH_INSTALL_MODEL)
+        merged["model_choice"] = baseline["model_choice"] = "default"
         baseline["whisper_model"] = merged["whisper_model"]
         baseline["model"] = copy.deepcopy(merged["model"])
     # Plain text joined the default formats for new installs only: a config.json
@@ -2785,6 +2833,18 @@ def _apply_leaf_change(target: dict[str, Any], path: tuple[str, ...], value: Any
         node[path[-1]] = copy.deepcopy(value)
 
 
+def read_number(text: str) -> float | None:
+    """A number as a person types it: any script's digits, spaces, a decimal comma or ``\u066b``.
+
+    None when the text is not clearly one number (``1,000`` may be a thousand).
+    """
+    text = "".join(str(text).split()).replace("\u066b", ",")
+    match = re.fullmatch(r"(\d{1,10})(?:[.,](\d+))?", text)
+    if match is None or len(match[2] or "") == 3:
+        return None
+    return float(f"{match[1]}.{match[2] or 0}")
+
+
 def validate_download_rate_limit(value: object) -> int:
     """Validate a persisted KiB/s limit; zero means unlimited."""
     if type(value) is not int or not 0 <= value <= 2_147_483_647:
@@ -2797,9 +2857,10 @@ def parse_download_rate_limit(raw: str) -> int:
     text = raw.strip()
     if not text:
         return 0
-    if len(text) > 10 or not text.isascii() or not text.isdecimal():
+    number = read_number(text)
+    if number is None or not number.is_integer():
         raise ValueError("Enter a whole number of KiB/s, or leave blank for unlimited.")
-    value = validate_download_rate_limit(int(text))
+    value = validate_download_rate_limit(int(number))
     if value == 0:
         raise ValueError("Leave the speed limit blank for unlimited, or enter at least 1 KiB/s.")
     return value
@@ -2862,7 +2923,7 @@ def save_config(config: dict[str, Any]) -> None:
                 if "output_formats" in snapshot and "output_formats" not in on_disk:
                     to_persist["output_formats"] = snapshot["output_formats"]
                 if not (set(on_disk) - _COUNTER_ONLY_KEYS):
-                    for key in ("whisper_model", "model"):
+                    for key in ("whisper_model", "model", "model_choice"):
                         if key in snapshot:
                             to_persist[key] = snapshot[key]
             else:

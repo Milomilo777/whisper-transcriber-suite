@@ -60,8 +60,8 @@ short file with names or background noise. Note the mistakes and the time it
 took, then try **Balanced** (Large v3 Turbo) on the same file. Each model
 needs its own download on first use.
 
-On Apple silicon, look for **GPU - MLX** during transcription. To check the
-engine, open **Advanced settings… → Model & engine** and look for **Apple
+On Apple silicon, look for **GPU** during transcription. To check the
+engine, open **Advanced settings… → Model & engine → More options** and look for **Apple
 silicon (MLX)**. It needs a supported model. Intel Macs use the CPU.
 
 ### If you picked Portable
@@ -105,13 +105,15 @@ This is **normal** because the binary is not code-signed. To continue:
 2. The **Run anyway** button appears — click it
 
 #### Quick start (one time)
-On first launch, choose your main language, **Fast** or **Best quality**
-and a folder for downloaded videos and audio. You can also choose a drive
-for models and temporary media. Quick start shows the proposed model, its download
-size and a rough time per minute of audio on your computer. For Persian,
-**Best quality** picks a model trained for Persian (Nemotron ASR Persian).
-Click **Finish**, or **Skip** to keep the defaults (Large v3 Turbo,
-about 1.6 GB). Both buttons complete setup. To decide later, press Escape
+On first launch, choose your main language and **Fast** or **Best**. Quick start
+shows the proposed model, its download size and a rough time per minute of audio
+on your computer. For Persian, **Best** picks a model trained for Persian
+(Nemotron ASR Persian). For Russian, Finnish and Norwegian it does the same on a
+computer with enough memory. **Change...** sets the folder for downloaded videos and
+audio and the drive for models and temporary media; it opens by itself when the
+model does not fit on the drive. Click **Transcribe your first file** or
+**Finish**, or **Skip** to keep the defaults (Large v3 Turbo, about 1.6 GB).
+All three complete setup. To decide later, press Escape
 or close the window. If the bundled clip is available, **Save & try English sample**
 saves your choices and transcribes that clip. The first-file guide helps you
 choose your own recording and open the result.
@@ -125,7 +127,7 @@ choose your own recording and open the result.
   F8 follows the current search results. Select a subtitle finding to preview
   the suggested break. Choose **Apply line break** or **Apply all line breaks**,
   then undo or **Save changes**. SRT, WebVTT and ASS preserve the breaks.
-- **Export paragraphs → Copy full transcript** includes speaker names, unsaved
+- **Export → Copy full transcript** includes speaker names, unsaved
   edits and paragraphs outside the current search results.
 
 #### Model download (one time)
@@ -141,15 +143,16 @@ If the download fails, you can install the model manually (see Troubleshooting b
 Once the download finishes, the app is ready to use.
 
 #### Where the models live
-In Quick start, use **Browse…** beside **Models, optional components and temporary media**
+In Quick start, click **Change...** and use **Browse…** beside **Models, optional components and temporary media**
 to pick a drive before the first download. Check the free space against the model size.
 **Finish** creates a private subfolder there. The other **Browse…** sets where downloaded
 videos and audio go. Without a storage choice the existing locations stay in use, including
 the default Windows model folder at `%LOCALAPPDATA%\WhisperTranscriberSuite\Cache\models`.
-After **Skip**, you can still choose a model folder.
+After **Skip** the app uses the default model folder, and asks for another one only when
+that folder cannot be written or is too small.
 
 To move existing files, finish your jobs, stop the local server and close other app windows.
-In **Advanced settings**, choose **Move files…**, pick a folder on a drive you trust and
+In **Advanced settings → Model & engine → More options**, choose **Move files…**, pick a folder on a drive you trust and
 confirm the destination. Leave both drives connected. The app copies the managed files,
 checks them and saves the new location before clearing verified originals. Restart the app
 when prompted. A move takes effect independently of the other settings in this window.
@@ -173,7 +176,7 @@ To start over, open a Command Prompt in the app's folder
 with `--safe-mode`:
 
 ```cmd
-python\pythonw.exe gui.py --safe-mode
+python\pythonw.exe -E gui.py --safe-mode
 ```
 
 That renames your `config.json` to a timestamped backup and shows the
@@ -204,7 +207,7 @@ Turn the check off under **Advanced → App behaviour**.
 1. Open the **Transcribe** tab
 2. **Browse files…** → pick an audio or video file (mp3, mp4, wav, m4a, mkv, …)
 3. Click **Transcribe**
-4. Watch the **Transcription Queue** tab for progress
+4. Watch the **Queue** tab for progress
 5. On a fresh install, three files are written next to your input:
    - `<filename>.srt` — subtitle file
    - `<filename>.json` — segments with precise timestamps
@@ -214,6 +217,17 @@ Keyboard: `Ctrl+O` browse · `Ctrl+Enter` transcribe · `Esc` cancel ·
 `Ctrl+Q` exit.
 In the transcript viewer, use `Ctrl+F` to find and replace, `Ctrl+S` to save, `Ctrl+Z` to undo a cue edit,
 and `Ctrl+Y` to redo it. On a Mac, use `Cmd` in place of `Ctrl`.
+Tick **Also fix this in new transcripts** in Find and replace to have the same words corrected in every later
+transcript, whatever engine makes it. The list is in **Advanced settings… → Names and unusual words**, one
+`wrong = right` per line; only whole words change.
+Under the list you read the selected line in full. The **Edit** menu and a right-click change, split, join or
+copy it, and **Export** makes a new Word, PDF, text or Markdown file. A star before the window title means there
+are edits to save; **Save changes** also updates the other files of this transcript, PDF included.
+To share a part of the recording, select one or more lines (`Shift`+click), right-click and choose **Save as
+clip…**: you get the sound from the first to the last of these lines as MP3, or as MP4 with the picture when the
+recording is a video. The small box beside **Play** changes the speed.
+Press `M` to mark an important line: the line being played, or the selected lines while playback is stopped. A
+star shows the mark, the **★** button shows only marked lines, and JSON and Markdown files keep the star.
 
 #### How do I get plain text without timestamps?
 
@@ -240,7 +254,7 @@ An English-only model such as `small.en` is unsuitable for Dutch.
 Use **Mixed-language audio (experimental)** for a local file. It requires
 Faster-Whisper. For a French and English interview, follow these steps.
 
-1. In **Advanced settings… → Model & engine**, select **Faster-Whisper** and save.
+1. In **Advanced settings… → Model & engine → More options**, select **Faster-Whisper** and save.
 2. On **Transcribe**, set **Language** to French. Choose **Accuracy → Fast** (Small)
    so you can clear **Output: English translation** under **More options**.
 3. Tick **Mixed-language audio (experimental)**, set **Second language** to
@@ -251,8 +265,8 @@ where the speakers switch languages. Watched folders use one language.
 
 #### How do I check for repeated lines or words during silence?
 
-Keep **JSON** selected, then open **Last result → View transcript**. Turn off
-**Reading view** if active, clear the search box and press `F8` to visit
+Keep **JSON** selected, then open **Last result → Open transcript**. Turn off
+**Reading view** at the bottom left, clear the search box and press `F8` to visit
 flagged lines throughout the recording.
 Listen before removing a repetition, since the speaker may have said it twice.
 
@@ -267,15 +281,15 @@ The confidence warning uses the lowest available word score (below 60% or below 
 Missing scores add no warning. With a search active, **Next flagged line**
 and `F8` cycle only through matching lines.
 
-### Download Videos (from YouTube and other sites)
+### Download videos (from YouTube and other sites)
 
-1. **Download Videos** tab
+1. **Download** tab
 2. Paste the video URL
 3. **Browse** next to "Folder" → choose the destination
 4. For audio only, change format to mp3/m4a
 5. Click **Download**
 
-If **Transcribe after download** on this tab is ticked, the downloaded file is transcribed automatically.
+If **Download and transcribe** on this tab is pressed, the downloaded file is transcribed automatically.
 
 - **YouTube** needs a small JavaScript helper (Deno) for yt-dlp. When a
   YouTube link is pasted and it is missing, an **Install YouTube helper**
@@ -287,10 +301,10 @@ If **Transcribe after download** on this tab is ticked, the downloaded file is t
 
 ### oTranscribe round-trip (text editing)
 
-1. After a successful transcription, go to **Transcription Queue**
+1. After a successful transcription, go to **Queue**
 2. **Right-click** the row → **Export → oTranscribe (.otr)**
 3. Open the `.otr` file at https://otranscribe.com, edit, export
-4. Back in the app: **Help** menu → **Import oTranscribe (.otr) → SRT...**
+4. Back in the app: **File** menu → **oTranscribe** → **Import oTranscribe (.otr) → SRT...**
 
 ---
 
@@ -347,9 +361,10 @@ This needs **Python**, installable from https://python.org (tick "Add to PATH" d
   huggingface.co resumes a partial file when the server accepts the requested byte range.
   If the file fails verification, the app may download it again from the beginning.
 - A model folder without `model.bin` is an unfinished download, not a model; the app offers to
-  download it again.
+  download it again. The same offer comes for a small model file that is empty or cut off (for
+  example `tokenizer.json`); for models in the bundled manifest only that file is downloaded.
 - The error box says why it failed. "Not enough free disk space" names the space needed: free it
-  or choose another folder in **Advanced settings → Model folder**. "Could not reach huggingface.co"
+  or choose another folder in **Advanced settings → Model & engine → More options → Model folder**. "Could not reach huggingface.co"
   means the computer is offline or the site is blocked on that network (check the proxy or VPN).
 
 ### Use an existing Whisper model from elsewhere
@@ -383,12 +398,12 @@ corrupted (non-UTF8 bytes, malformed JSON), the app moves it aside as
 
 ### YouTube downloads fail ("No supported JavaScript runtime", 403 Forbidden)
 
-1. Click **Install YouTube helper** in the Download Videos tab if it is shown.
+1. Click **Install YouTube helper** in the Download tab if it is shown.
 2. If the error then says yt-dlp is too old, or downloads stop with
    `HTTP Error 403: Forbidden`, click **Update it** on the bar above the tabs
    ("The video downloader may be out of date"). It updates a copy of yt-dlp in
    your user folder, so no administrator rights are needed, and never runs
-   while a download runs. **Advanced → Downloads (yt-dlp)** can keep it up to
+   while a download runs. **Advanced → Downloads** can keep it up to
    date automatically instead, or turn the offer off. On a Mac (macOS 10.15
    or newer) the update installs yt-dlp's own folder build (about 54 MB)
    after checking it against the published checksum; an older Mac needs the

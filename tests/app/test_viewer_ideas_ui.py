@@ -8,6 +8,7 @@ from tkinter import ttk
 import pytest
 
 from app.dialogs import transcript_viewer as tv
+from app.widgets.reading_text import RTL_TAG
 from core.history import HistoryDB
 from core.sample_clip import bundled_clip_path
 
@@ -36,8 +37,11 @@ def test_viewer_edit_split_read_and_compare_on_desktop(tmp_path, monkeypatch):
         try:
             exit_answers = []
 
-            def edit_draft():
+            def edit_draft(tries=100):
                 dialog = next(child for child in viewer.winfo_children() if isinstance(child, tv.EditCueDialog))
+                if dialog.grab_current() is None and tries:  # not on the screen yet: closing it now breaks its start
+                    viewer.after(30, edit_draft, tries - 1)
+                    return
                 dialog.text.insert("end", "!")
                 assert dialog._draft_history(dialog.text.edit_undo) == "break"
                 assert dialog.text.get("1.0", "end-1c") == "Hello world"
@@ -61,8 +65,11 @@ def test_viewer_edit_split_read_and_compare_on_desktop(tmp_path, monkeypatch):
             viewer._undo_edit()
             assert viewer.segments[0]["start"] == 0
 
-            def set_split():
+            def set_split(tries=100):
                 dialog = next(child for child in viewer.winfo_children() if isinstance(child, tv.SplitCueDialog))
+                if dialog.grab_current() is None and tries:  # not on the screen yet: closing it now breaks its start
+                    viewer.after(30, set_split, tries - 1)
+                    return
                 dialog.fields[0].mark_set("insert", "1.5")
                 dialog.ok()
 
@@ -78,8 +85,10 @@ def test_viewer_edit_split_read_and_compare_on_desktop(tmp_path, monkeypatch):
             viewer._toggle_reading()
             rendered = viewer._reading_text.get("1.0", "end")
             assert "سلام" in rendered and "你好。" in rendered
-            assert viewer._reading_text.tag_cget("paragraph_1", "justify") == "right"
-            viewer._reading_text.mark_set("insert", viewer._reading_text.tag_ranges("paragraph_1")[0])
+            assert viewer._reading_text.tag_cget(RTL_TAG, "justify") == "right"
+            assert RTL_TAG in viewer._reading_text.tag_names(viewer._reading_text.tag_ranges("paragraph_1")[0])
+            # A box with right-to-left letters keeps its caret itself: Tk's mark would cut the row.
+            viewer._reading_text.select(*[str(viewer._reading_text.tag_ranges("paragraph_1")[0])] * 2)
             viewer._seek_reading_caret(None)
             assert seeks[-1] == 5
             with monkeypatch.context() as patch:

@@ -57,6 +57,13 @@ def nvidia_temperature_probe(index: int) -> Callable[[], float | None]:
     return read
 
 
+# The clock also runs while the computer sleeps. No decoding step keeps a GPU busy
+# for longer than this; what lies above it was sleep, not work.
+WORK_MAX_S = 60.0
+# A break longer than this ends as soon as the board reads ten degrees below the ceiling.
+BREAK_CHECK_S = 10.0
+
+
 class TemperatureController:
     """Predictive, bounded duty control around a two-degree thermal margin."""
 
@@ -117,6 +124,7 @@ class TemperatureController:
     def _wait(self, gap: float) -> bool:
         # Pause/cancel are checked every 100 ms; worker heartbeats have their
         # own thread. The finite cooling budget never waits for a temperature.
+        rested = 0.0
         while gap > 1e-8 or self.paused():
             if self._cancelled():
                 return False
@@ -126,6 +134,9 @@ class TemperatureController:
             self.before_step()
             if not paused:
                 gap -= step
+                rested += step
+                if rested >= BREAK_CHECK_S and self._last is not None and self._last[1] <= self.ceiling - 10:
+                    gap = 0.0
         return not self._cancelled()
 
     def pace(self, segments: Iterator[Any]) -> Iterator[Any]:
@@ -140,7 +151,7 @@ class TemperatureController:
                     segment = next(iterator)
                 except StopIteration:
                     return
-                work = max(0.0, self.clock() - started)
+                work = min(max(0.0, self.clock() - started), WORK_MAX_S)
                 yield segment  # deliver finished work before cooling
                 if not self._wait(work * (1 / self.share - 1)):
                     return

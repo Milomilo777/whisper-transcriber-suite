@@ -150,7 +150,7 @@ fail `WhisperTranscriberSuite-vX.Y.Z-source-ffmpeg-*`; pautan tepat ada di
 
 ffmpeg dan yt-dlp sudah disertakan. Semasa pelancaran pertama, tetingkap quick start memilih
 model pertuturan untuk bahasa anda: Fast (Small, sekitar 500 MB) atau Best
-quality (hingga sekitar 3 GB); ia dimuat turun sekali, pada penggunaan pertama. Rancang untuk 8 GB
+(hingga sekitar 3 GB); ia dimuat turun sekali, pada penggunaan pertama. Rancang untuk 8 GB
 RAM; pada CPU model Large memerlukan masa memproses sekitar 1.5–2.5 kali ganda durasi
 audio, manakala model Small mengambil masa separuh daripadanya, GPU NVIDIA jauh lebih pantas. Binaan (build) Windows tidak dilengkapi code-sign dan binaan Mac tidak
 dinotarisasi, jadi SmartScreen dan Gatekeeper memberi amaran pada pelancaran pertama;

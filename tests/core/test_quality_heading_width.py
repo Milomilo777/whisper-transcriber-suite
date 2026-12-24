@@ -35,6 +35,7 @@ def test_quality_heading_fits_measured_font_without_collapsing_other_columns(mon
     for name in ['Frame', 'Label', 'Combobox', 'Treeview', 'Scrollbar', 'Button']:
         monkeypatch.setattr(tv.ttk, name, Widget)
     monkeypatch.setattr(tv.tk, 'StringVar', lambda **kwargs: object())
+    monkeypatch.setattr(tv, 'help_icon', lambda *args, **kwargs: Widget())
     monkeypatch.setattr(tv, 'px', lambda n: n * factor)
     monkeypatch.setattr(tv, '_', lambda message: cue if message == 'Cue' else message)
     monkeypatch.setattr(tv.ttk, 'Style', lambda *args: SimpleNamespace(lookup=lambda *args: 'HeadingFont'))
@@ -57,6 +58,7 @@ def test_quality_severity_fits_translated_cells_and_row_font(monkeypatch, factor
     for name in ['Frame', 'Label', 'Combobox', 'Treeview', 'Scrollbar', 'Button']:
         monkeypatch.setattr(tv.ttk, name, Widget)
     monkeypatch.setattr(tv.tk, 'StringVar', lambda **kwargs: object())
+    monkeypatch.setattr(tv, 'help_icon', lambda *args, **kwargs: Widget())
     monkeypatch.setattr(tv, 'px', lambda n: n * factor)
     monkeypatch.setattr(tv, '_', lambda text, **kwargs: messages.get(text, text))
     monkeypatch.setattr(tv.ttk, 'Style', lambda *args: SimpleNamespace(

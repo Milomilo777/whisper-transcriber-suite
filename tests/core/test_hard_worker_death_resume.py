@@ -105,6 +105,74 @@ def test_hard_kill_with_an_owned_checkpoint_enables_resume_and_resumes_it(endpoi
     assert [row["text"] for row in endpoint_case.writes[-1]] == ["prior", "recovered"]
 
 
+def _cancel(monkeypatch, task):
+    """The worker's "done" event after a Cancel, through the real event pump."""
+    task.cancelled, task.status = True, "cancelled"
+    app = _app()
+    service = ts.TranscriptionService(app)
+    monkeypatch.setattr(service, "_post_usage_stats", lambda *a, **k: None)
+    app.workers.append({"id": 1, "token": "cancel", "process": None, "ready": True, "task": task,
+                        "temporary": False, "last_event_at": time.monotonic()})
+    app.worker_events.put({"event": "done", "cancelled": True, "task_id": ts.task_correlation_id(task),
+                           "_worker_id": 1, "_token": "cancel"})
+    service.poll()
+    return app
+
+
+def test_a_cancelled_run_resumes_from_its_own_checkpoint_without_losing_text(endpoint_case, monkeypatch):
+    from app.app import App
+
+    worker_task = output_task(endpoint_case)
+    receipt = _save(worker_task)
+    task = _app_task(endpoint_case, worker_task.run_id)
+
+    app = _cancel(monkeypatch, task)
+
+    assert task.status == "cancelled"
+    assert task.resume_checkpoint_id == receipt
+    assert _resume_enabled(app, task)
+
+    app.queue = [task]
+    app._active_dup_in_queue = lambda _: False
+    app._task_has_checkpoint = lambda item: App._task_has_checkpoint(app, item)
+    app.transcription_service = SimpleNamespace(ensure_worker_ready=lambda _: True)
+    App.resume_task(app, task)
+    (resumed,) = app.queue  # in place of the cancelled row, not beside it
+    assert resumed is not task and resumed.resume_from_checkpoint == receipt
+
+    install_model(monkeypatch, [Segment(0.1, 0.6, "recovered", [])], duration=endpoint_case.duration - 1.0)
+    assert tr.resume_transcription(resumed)
+    assert [row["text"] for row in endpoint_case.writes[-1]] == ["prior", "recovered"]
+
+
+@pytest.mark.parametrize("writer", ["nobody", "other-run"])
+def test_a_cancelled_run_without_its_own_checkpoint_offers_no_resume(endpoint_case, monkeypatch, writer):
+    if writer == "other-run":
+        assert _save(output_task(endpoint_case))
+    task = _app_task(endpoint_case, "0123456789abcdef")
+
+    app = _cancel(monkeypatch, task)
+
+    assert task.status == "cancelled" and task.resume_checkpoint_id == ""
+    assert not _resume_enabled(app, task)
+
+
+def test_a_resume_cancelled_while_it_waits_can_be_resumed_again():
+    from unittest.mock import MagicMock
+
+    from app.app import App
+
+    task = TranscriptionTask("talk.mp3")
+    task.status, task.resume, task.resume_from_checkpoint = "waiting", True, "1" * 32
+    app = MagicMock()
+    app.history = None
+    app.transcription_service.send_control.return_value = False
+    App.cancel(app, task)
+    assert task.status == "cancelled"
+    assert App._task_has_checkpoint(app, task)
+    assert task.resume_checkpoint_id == "1" * 32
+
+
 def test_hard_kill_without_a_checkpoint_keeps_resume_disabled(endpoint_case, monkeypatch):
     task = _app_task(endpoint_case, "0123456789abcdef")
 
@@ -221,3 +289,39 @@ def test_owned_checkpoint_lookup_rejects_bad_ids_and_unreadable_files(endpoint_c
     assert cp.load_owned_checkpoint(source, worker_task.run_id) is None
     path.unlink()
     assert cp.load_owned_checkpoint(source, worker_task.run_id) is None
+
+
+def _refused_resume(monkeypatch, task):
+    """The worker's answer when it cannot continue: an error event without a receipt."""
+    app = _app()
+    service = ts.TranscriptionService(app)
+    monkeypatch.setattr(service, "_post_usage_stats", lambda *a, **k: None)
+    monkeypatch.setattr(service, "_run_finish_hooks", lambda *a, **k: None)
+    app.workers.append({"id": 1, "token": "t", "process": SimpleNamespace(pid=4242, poll=lambda: None),
+                        "ready": True, "task": task, "temporary": False, "last_event_at": time.monotonic()})
+    app.worker_events.put({"event": "error", "message": "The saved checkpoint could not be resumed.",
+                           "file_path": task.file_path, "resume_checkpoint_id": "", "_pid": 4242,
+                           "_worker_id": 1, "_token": "t"})
+    service.poll()
+    return app
+
+
+@pytest.mark.parametrize("away", [True, False])
+def test_a_resume_while_the_recording_is_away_can_be_tried_again(endpoint_case, monkeypatch, away):
+    worker_task = output_task(endpoint_case)
+    receipt = _save(worker_task)
+    task = _app_task(endpoint_case, "feedfacefeedface", resume=True, resume_from_checkpoint=receipt)
+    if away:
+        endpoint_case.audio.rename(endpoint_case.audio.with_suffix(".unplugged"))
+    else:
+        endpoint_case.audio.write_bytes(b"another recording")
+
+    app = _refused_resume(monkeypatch, task)
+
+    assert task.status == "error"
+    assert task.resume_checkpoint_id == (receipt if away else "")
+    assert _resume_enabled(app, task) is away
+    assert ("File not found" in task.error_reason) is away
+    if away:
+        endpoint_case.audio.with_suffix(".unplugged").rename(endpoint_case.audio)
+        assert cp.load_selected_checkpoint(str(endpoint_case.audio), receipt)["segments"] == PRIOR

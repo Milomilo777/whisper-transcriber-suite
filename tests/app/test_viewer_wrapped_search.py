@@ -63,7 +63,10 @@ def _open_viewer(path, query=""):
     viewer._closing = False
     viewer._find_dialog = None
     viewer.tree = Mock()
+    viewer.tree.cget.return_value = ("#all",)
     viewer.tree.get_children.return_value = ()
+    viewer.tree.yview.return_value = (0.0, 1.0)
+    viewer._reading_enabled = SimpleNamespace(get=lambda: False)
     viewer.search_var = SimpleNamespace(get=lambda: query)
     viewer._tags_for = lambda index: ()
     viewer._load_segments()

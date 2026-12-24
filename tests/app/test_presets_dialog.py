@@ -138,6 +138,8 @@ def test_real_tk_app_model_accuracy_and_translate_controls_refresh(monkeypatch):
     from tkinter import ttk
     from types import MethodType
     from app.app import App
+    from app.widgets.accuracy_choice import AccuracyChoice
+    from core.hardware import Computer
 
     app = host()
     root = tk.Tk()
@@ -145,10 +147,11 @@ def test_real_tk_app_model_accuracy_and_translate_controls_refresh(monkeypatch):
         app.transcribe_model_var = tk.StringVar(root)
         app.transcribe_accuracy_var = tk.StringVar(root)
         app.transcribe_accuracy_note_var = tk.StringVar(root)
-        app.transcribe_accuracy_combo = ttk.Combobox(root, textvariable=app.transcribe_accuracy_var)
+        app.transcribe_accuracy_choice = AccuracyChoice(root, app.transcribe_accuracy_var, lambda: None)
         app.translate_check = ttk.Checkbutton(root)
         app._transcribe_accuracy_label_to_level = {"Fast": "fast", "Balanced": "balanced", "Best": "best"}
         app._selected_transcribe_language = lambda: "en"
+        app._this_computer = lambda: Computer(ram_gb=16, cores=8, gpu=True)
         app._sync_model_picker_for_engine = Mock()
         app._refresh_model_selector = MethodType(App._refresh_model_selector, app)
         app._refresh_accuracy_row = MethodType(App._refresh_accuracy_row, app)

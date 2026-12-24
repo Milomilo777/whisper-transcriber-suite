@@ -76,7 +76,7 @@ def test_localized_bar_and_handoff_in_every_catalog(host, tag, key, new):
         if lang.direction == "rtl":
             assert text.index(new) < text.index("2.6.0")
             if i18n.rtl_marks():
-                assert args[0] == i18n.RLE + text + i18n.PDF, code
+                assert args[0].startswith(i18n.RLE) and args[0] == i18n.embed_rtl(text), code
         assert kwargs["headline"] == ("Short." if code == "en" else "")
 
 
@@ -176,7 +176,8 @@ def test_retry_clears_only_its_own_warning(host, monkeypatch, action, ahead):
     assert (ERROR, "warning") in [queue.current, *queue.pending]
     click()
     if action == "package":
-        expected.append((INSTALLER, "info"))
+        # The newest result shows at once; only a warning waits its turn.
+        expected = [(INSTALLER, "info"), *expected[1:]]
     if action == "notes":
         assert main.current == (ERROR, "warning")
     for item in expected:

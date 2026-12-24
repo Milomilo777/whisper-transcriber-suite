@@ -1,7 +1,7 @@
 # "Try it now" sample clip
 
 `assets/sample_clip.mp3` contains about 18 seconds of spoken English. In Quick start, **Finish**
-saves your settings. **Save & try English sample** saves the same settings and then starts a
+saves your settings and **Transcribe your first file** also asks for a file. **Save & try English sample** saves the same settings and then starts a
 transcription of the clip. If the chosen model is missing, the app asks before downloading it.
 Declining leaves your settings saved and the clip out of the queue. The sample button is disabled
 when the model can write only another language.

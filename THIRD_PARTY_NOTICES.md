@@ -18,7 +18,7 @@ every Python package ships inside the distribution under
 | **CPython** (embeddable runtime) | PSF License Agreement | The `python\` folder in the distribution. |
 | **FFmpeg** (`ffmpeg.exe`, `ffprobe.exe`) | GPL-3.0-or-later (the bundled builds are configured with `--enable-gpl --enable-version3` and include libx264/libx265) | Used for audio/video decode, slicing, subtitle burn-in. Windows: the gyan.dev "essentials" build pinned in `platform/windows/build-deps.json`; macOS: the evermeet.cx (Intel) and martin-riedl.de (Apple Silicon) static builds pinned in `platform/macos/pyinstaller/fetch_mac_binaries.sh`. GPL obligations (license text + source availability) apply; see "FFmpeg corresponding source" below. |
 | **Microsoft Visual C++ runtime** (`msvcp140.dll`, `msvcp140_1.dll`, `msvcp140_atomic_wait.dll`, `vcruntime140.dll`, `vcruntime140_1.dll`, `vcruntime140_threads.dll` in `python\`) | Microsoft Software License Terms (Visual Studio "Distributable Code"); not covered by this project's BSD licence | Unmodified Microsoft files, deployed app-local so the app starts on a PC without the Visual C++ Redistributable. See "Microsoft Visual C++ runtime" below. |
-| **yt-dlp** (bundled Windows/macOS distributions) | GPL-3.0-or-later (combined PyInstaller distribution) | Video downloads. yt-dlp itself remains under the Unlicense; bundled third-party components have their own terms. See [upstream licensing](https://github.com/yt-dlp/yt-dlp/tree/2026.12.06#licensing) and the [compiled third-party licenses](https://github.com/yt-dlp/yt-dlp/blob/2026.12.06/THIRD_PARTY_LICENSES.txt). |
+| **yt-dlp** (bundled Windows/macOS distributions) | GPL-3.0-or-later (combined PyInstaller distribution) | Video downloads. yt-dlp itself remains under the Unlicense; bundled third-party components have their own terms. See [upstream licensing](https://github.com/yt-dlp/yt-dlp/tree/2026.12.12#licensing) and the [compiled third-party licenses](https://github.com/yt-dlp/yt-dlp/blob/2026.12.12/THIRD_PARTY_LICENSES.txt). |
 | **Deno** (`deno.exe`) | MIT | JavaScript runtime that yt-dlp uses for YouTube. |
 
 ### Microsoft Visual C++ runtime
@@ -133,10 +133,10 @@ installs only if you opt into that specific feature.
   the latest PyPI release at install time). Its ~2GB model weights
   (`k2-fsa/OmniVoice` on Hugging Face) are fetched separately by the
   package itself, also on first use.
-- **llama.cpp** (`llama-server` and its libraries; ggml-org/llama.cpp) — MIT. The offline
-  question-answering engine. Downloaded from the official GitHub release pinned in
-  `core/llama_runtime.py` (tag, size and SHA-256) into the user cache when that feature is turned
-  on; never in the installer. It vendors nlohmann/json (MIT, the tag's `licenses/LICENSE-jsonhpp`).
+- **llama.cpp** (`llama-server` and its libraries; ggml-org/llama.cpp) — MIT. The engine
+  of the offline AI tools (summary, action items, questions, translation). Downloaded from the
+  official GitHub release pinned in `core/llama_runtime.py` (tag, size and SHA-256) into the user
+  cache when the user installs them; never in the installer. It vendors nlohmann/json (MIT, the tag's `licenses/LICENSE-jsonhpp`).
   The Windows build includes **libomp** (LLVM OpenMP runtime) under the Apache License v2.0 with
   LLVM Exceptions (`LICENSE-LLVM-OpenMP` in the downloaded folder). On Windows the app may copy
   its own Microsoft Visual C++ runtime files (see above) beside `llama-server`.
@@ -159,6 +159,35 @@ installs only if you opt into that specific feature.
   Microsoft Store edition includes [Whisper Tiny](https://huggingface.co/Systran/faster-whisper-tiny)
   converted for CTranslate2. The MIT license below applies to these weights.
   The Store edition omits the other engines, speaker models and video download tools.
+- The **language models of the offline AI tools**, one of them downloaded from Hugging Face when the
+  user installs the tools, never bundled (`LOCAL_MODELS` in `core/llm.py` pins them):
+  - **Qwen3.5 2B**, Apache-2.0, © Alibaba Cloud (https://huggingface.co/Qwen/Qwen3.5-2B); the app
+    downloads the unmodified GGUF conversion by Unsloth
+    (https://huggingface.co/unsloth/Qwen3.5-2B-GGUF, Apache-2.0).
+  - **Qwen2.5 1.5B Instruct**, Apache-2.0, © Alibaba Cloud
+    (https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct-GGUF).
+- The **speech models for one language** that the app offers beside Whisper, downloaded from Hugging Face only when
+  the user picks one, never bundled (`core/language_models.py` pins them):
+  - **Nemotron ASR Persian** (fa), OpenMDW-1.1 (https://huggingface.co/mehdi-hf/nemotron-asr-streaming-farsi).
+  - **Belle Whisper Large v3 Turbo Chinese** (zh), Apache-2.0 (https://huggingface.co/BELLE-2/Belle-whisper-large-v3-turbo-zh).
+  - **Kotoba-Whisper v2.0** (ja), MIT (https://huggingface.co/kotoba-tech/kotoba-whisper-v2.0).
+  - **Whisper Large v3 Turbo German (primeline)** (de), Apache-2.0 (https://huggingface.co/primeline/whisper-large-v3-turbo-german).
+  - **Thonburian Whisper Large v3 Thai** (th), MIT (https://huggingface.co/nectec/Pathumma-whisper-th-large-v3).
+  - **KB-Whisper Large (National Library of Sweden)** (sv), Apache-2.0 (https://huggingface.co/KBLab/kb-whisper-large).
+  - **ivrit.ai Whisper Large v3 Turbo Hebrew** (he), Apache-2.0 (https://huggingface.co/ivrit-ai/whisper-large-v3-turbo-ct2).
+  - **Podlodka Whisper Turbo Russian** (ru), Apache-2.0 (https://huggingface.co/bond005/whisper-podlodka-turbo-ct2; original https://huggingface.co/bond005/whisper-podlodka-turbo).
+  - **Vaani Whisper Large v3 Hindi** (hi), Apache-2.0 (https://huggingface.co/itsskofficial/livewhisper-hi-vaani).
+  - **Whisper Large v3 Turkish (turkmedstt)** (tr), Apache-2.0 (https://huggingface.co/altintasutku/whisper-large-v3-turkish-ct2-int8; original https://huggingface.co/turkmedstt/whisper-large-v3-turkish-general).
+  - **BuzzASR Korean** (ko), MIT (https://huggingface.co/SiliconDioxide/faster-whisper-buzzasr-korean; original https://huggingface.co/BuzzASR/korean).
+  - **Tugstugi Whisper Medium Bengali** (bn), Apache-2.0 (https://huggingface.co/itsskofficial/livewhisper-bn-medium).
+  - **Whisper Medium Tamil (vasista22)** (ta), Apache-2.0 (https://huggingface.co/itsskofficial/livewhisper-ta-medium).
+  - **Whisper Medium Telugu (vasista22)** (te), Apache-2.0 (https://huggingface.co/itsskofficial/livewhisper-te-medium).
+  - **IndicWhisper Marathi (AI4Bharat)** (mr), MIT (https://huggingface.co/itsskofficial/livewhisper-mr-indicwhisper).
+  - **Whisper Medium Kannada (vasista22)** (kn), Apache-2.0 (https://huggingface.co/itsskofficial/livewhisper-kn-medium).
+  - **Whisper Large v3 Finnish (Finnish-NLP)** (fi), Apache-2.0 (https://huggingface.co/Finnish-NLP/whisper-large-finnish-v3-ct2; original https://huggingface.co/Finnish-NLP/whisper-large-finnish-v3).
+  - **NB-Whisper Large (National Library of Norway)** (no), Apache-2.0 (https://huggingface.co/Necklace/faster-nb-whisper-large).
+  - **Edda v0.2** (da), Apache-2.0 (https://huggingface.co/ChristianESP16/edda-v0.2-ct2).
+  - **KInIT Whisper Large v3** (sk), Apache-2.0 (https://huggingface.co/marianslugcut/whisper-large-v3-sk-ct2; original https://huggingface.co/kinit/whisper-large-v3-sk).
 - **NVIDIA Parakeet TDT 0.6B v3** (`nvidia/parakeet-tdt-0.6b-v3`, the default model of the optional
   NVIDIA ASR engine) — CC-BY-4.0, © NVIDIA Corporation
   (https://huggingface.co/nvidia/parakeet-tdt-0.6b-v3). Downloaded from Hugging Face only when that

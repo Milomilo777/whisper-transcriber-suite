@@ -52,7 +52,7 @@ link downloads, phone upload over Wi-Fi and live captions. Chapters and subtitle
 | [Transcribe](#transcribe) | Drop in a recording or paste a [video link](#online-videos-and-youtube). |
 | [Export subtitles and text](#output-formats) | Choose from 14 formats, including SRT, VTT, DOCX and PDF. |
 | [Label speakers](#speaker-labels) | See who said what without a Hugging Face account. |
-| [Follow live captions](#live-transcription) | Capture a microphone or, on Windows, system audio. |
+| [Follow live captions](#live-transcription) | Capture a microphone or, on Windows, system audio, or both together. |
 | [Download videos](#download-videos) | Save a video or [burn subtitles into an MP4](#subtitled-video-from-a-link). |
 | [Review and edit](#transcript-viewer-and-shareable-page) | Click a segment to hear it, correct the text and share an offline page. |
 | [Text to Voice](#text-to-voice-and-voice-cloning-optional) | Read text aloud locally with an optional voice engine. |
@@ -130,6 +130,7 @@ release — older versions stay published and their counts are never
 reset):
 
 [![all versions](https://raw.githubusercontent.com/Milomilo777/whisper-transcriber-suite/master/docs/badges/total-all-versions.svg)](https://github.com/Milomilo777/whisper-transcriber-suite/releases)
+[![v2.7.0](https://raw.githubusercontent.com/Milomilo777/whisper-transcriber-suite/master/docs/badges/v2.7.0.svg)](https://github.com/Milomilo777/whisper-transcriber-suite/releases/tag/v2.7.0)
 [![v2.6.0](https://raw.githubusercontent.com/Milomilo777/whisper-transcriber-suite/master/docs/badges/v2.6.0.svg)](https://github.com/Milomilo777/whisper-transcriber-suite/releases/tag/v2.6.0)
 [![v2.5.1](https://raw.githubusercontent.com/Milomilo777/whisper-transcriber-suite/master/docs/badges/v2.5.1.svg)](https://github.com/Milomilo777/whisper-transcriber-suite/releases/tag/v2.5.1)
 [![v2.5.0](https://raw.githubusercontent.com/Milomilo777/whisper-transcriber-suite/master/docs/badges/v2.5.0.svg)](https://github.com/Milomilo777/whisper-transcriber-suite/releases/tag/v2.5.0)
@@ -152,7 +153,7 @@ reset):
 
 - **Installer:** run it, accept the admin prompt and pick the optional tasks: a desktop icon, a
   **Transcribe with Whisper Transcriber Suite** entry in the Explorer right-click menu, and the **Clone Your
-  Voice / Text to Voice** tab (unticked by default). It installs to `C:\Program Files\WhisperTranscriberSuite\` with a Start
+  Voice / Text to Voice** (Voice) tab (unticked by default). It installs to `C:\Program Files\WhisperTranscriberSuite\` with a Start
   menu shortcut.
 - **Portable ZIP:** unzip anywhere, even a USB stick (no admin rights), and double-click
   **Run Whisper Transcriber Suite.bat**.
@@ -191,9 +192,9 @@ Every step, with screenshots of the warnings and fixes for common problems: [doc
    [latest release](https://github.com/Milomilo777/whisper-transcriber-suite/releases/latest) and install it.
    Windows SmartScreen and macOS Gatekeeper warn the first time because the Windows builds are unsigned and the Mac app is not notarized;
    [docs/INSTALL.md](docs/INSTALL.md) shows what to click.
-2. **Quick start window:** on the first launch, pick your main language, Fast or Best quality and a download
+2. **Quick start window:** on the first launch, pick your main language and Fast or Best. You can also change the download
    folder. Each choice shows the model, its download size and a rough time per minute of audio on your
-   computer. **Skip** keeps the defaults. For Persian, Best quality picks a model trained for Persian
+   computer. **Skip** keeps the defaults. For Persian, Best picks a model trained for Persian
    (Nemotron ASR Persian).
    You can also check free space and choose a drive for models, optional components and new temporary media. Later, **Advanced settings → Move files…** transfers managed downloads. **Use default** switches back without moving or deleting files.
 3. **Drop a file** (or paste a video link) on the Transcribe tab and press **Transcribe**. The first time, the
@@ -308,7 +309,7 @@ Typical uses:
 - **Link to subtitled video:** one tick turns a link into `<title>-subbed.mp4`
   with the subtitles burned in: download, transcribe and burn in one queued job
   ([docs/SUBTITLED_VIDEO.md](docs/SUBTITLED_VIDEO.md)).
-- **Live:** transcribe a microphone, or the system audio on Windows, as it
+- **Live:** transcribe a microphone, the system audio on Windows, or both together, as it
   happens ([docs/LIVE.md](docs/LIVE.md)).
 - **Batch queue and watched folder** for many files.
 - **Hand-offs when a job finishes** (optional, in Advanced): a Markdown note copied into an Obsidian vault
@@ -322,8 +323,8 @@ Typical uses:
 More, in one list:
 
 - **Accuracy levels** (Fast, Balanced, Best) pick a model measured for your language (eight were measured; others get defaults) and sized to your memory.
-- **Models trained for one language** are suggested for Persian, Chinese, Japanese, German, Thai, Swedish
-  and Hebrew, with a **Use it** button and a **Switch back** later.
+- **Models trained for one language** are suggested for
+  Persian, Chinese, Japanese, German, Thai, Swedish, Hebrew, Russian, Hindi, Turkish, Korean, Bengali, Tamil, Telugu, Marathi, Kannada, Finnish, Norwegian, Danish and Slovak, with a **Use it** button and a **Back to Whisper** button later.
 - **Translate speech to English** in the same pass (Whisper's own translate task).
 - **Mixed-language audio** (experimental): each stretch is written in whichever of two languages it sounds
   like.
@@ -374,6 +375,9 @@ The Transcribe tab asks for an **Accuracy** level instead of an engine and a mod
 | **Best** | The most accurate model measured for your language (Large v3, or Turbo where Turbo measured better) | up to about 3 GB | When every word matters and time does not. |
 
 - Where Best already is Turbo (Arabic, Chinese, Russian and Spanish), Balanced and Best are the same model.
+- Without a GPU that can run Large v3, Best is Large v3 Turbo, which is several times faster (a translation
+  still gets a model that can translate). Persian, Japanese, Hindi and Turkish keep Large v3 on a computer
+  with 8 or more cores and 12 GB of RAM or more.
 - The pick shrinks to fit your memory: Large v3 needs at least 6.5 GB of RAM, Turbo and Medium at least 5 GB;
   below that the app picks Small.
 - The line under the picker names the model and its download size. **Check this computer** opens an advisor
@@ -404,8 +408,9 @@ audio is not English, the app warns and offers a multilingual model instead of w
 ### Models trained for one language
 
 Pick one of these languages and the Transcribe tab suggests a model trained for it, with a **Use it** button.
-The figures are each publisher's own, not measured by this project, and the app says so.
-The [evaluation plan](docs/evaluations/language-models/README.md) covers four more candidates for Danish, Slovak, Lithuanian and Thai that remain unavailable pending measurement.
+The figures come from the publisher or a public leaderboard, not from this project.
+Between releases the app can also learn of newer models from its online list (never while Work offline is on).
+The [evaluation plan](docs/evaluations/language-models/README.md) covers further candidates for Lithuanian and Thai, which the app does not offer.
 
 | Language | Model | Download | Licence | Publisher's figure |
 |---|---|---|---|---|
@@ -416,6 +421,19 @@ The [evaluation plan](docs/evaluations/language-models/README.md) covers four mo
 | Thai | Thonburian Whisper Large v3 | 3.09 GB | MIT | 13.9% word error rate on FLEURS, against 24.1% |
 | Swedish | KB-Whisper Large (National Library of Sweden) | 3.09 GB | Apache-2.0 | 4.1% word error rate on Common Voice, against 9.5% |
 | Hebrew | ivrit.ai Large v3 Turbo | 1.62 GB | Apache-2.0 | 18.1% word error rate on FLEURS, against 26.2% |
+| Russian | Podlodka Whisper Turbo Russian | 1.62 GB | Apache-2.0 | 5.2% word errors on Common Voice Russian against 6.6% for Whisper Large v3 Turbo (far microphone: 11.6% against 20.1%), measured by the model's author |
+| Hindi | Vaani Whisper Large v3 Hindi | 3.09 GB | Apache-2.0 | 10.3% word errors on FLEURS Hindi against 26.5% for Whisper Large v3, measured by the person who converted the files |
+| Turkish | Whisper Large v3 Turkish (turkmedstt) | 1.55 GB | Apache-2.0 | 7.9% word errors against 12.1% for Whisper Large v3, measured by the model's authors on their own Turkish test set |
+| Korean | BuzzASR Korean | 3.09 GB | MIT | 4.2% character errors on Common Voice Korean against 6.0% for Whisper Large v3 (FLEURS: 5.2% against 5.3%), measured by the model's authors |
+| Bengali | Tugstugi Whisper Medium Bengali | 1.53 GB | Apache-2.0 | 20.9% word errors on FLEURS Bengali against 73.3% for Whisper Large v3, measured by the person who converted the files |
+| Tamil | Whisper Medium Tamil (vasista22) | 1.53 GB | Apache-2.0 | 23.2% word errors on FLEURS Tamil against 56.9% for Whisper Large v3, measured by the person who converted the files |
+| Telugu | Whisper Medium Telugu (vasista22) | 1.53 GB | Apache-2.0 | 37.1% word errors on FLEURS Telugu against 74.4% for Whisper Large v3, measured by the person who converted the files. About one word in three is still wrong |
+| Marathi | IndicWhisper Marathi (AI4Bharat) | 1.53 GB | MIT | 26.5% word errors on FLEURS Marathi against 83.1% for Whisper Large v3, measured by the person who converted the files |
+| Kannada | Whisper Medium Kannada (vasista22) | 1.53 GB | Apache-2.0 | 32.3% word errors on FLEURS Kannada against 67.4% for Whisper Large v3, measured by the person who converted the files. About one word in three is still wrong |
+| Finnish | Whisper Large v3 Finnish (Finnish-NLP) | 3.09 GB | Apache-2.0 | 8.2% word errors on Common Voice Finnish against 10.8% for Whisper Large v3 (FLEURS: 8.2% against 9.6%), measured by the model's authors |
+| Norwegian | NB-Whisper Large (National Library of Norway) | 3.09 GB | Apache-2.0 | 6.6% word errors on FLEURS Norwegian (Bokmål) against 10.4% for Whisper Large v3, measured by the model's authors |
+| Danish | Edda v0.2 | 1.62 GB | Apache-2.0 | 7.0% word errors on FLEURS Danish against 12.4% for Whisper Large v3, measured by RyeAI's Danish leaderboard |
+| Slovak | KInIT Whisper Large v3 | 3.09 GB | Apache-2.0 | 7.7% word errors on Common Voice Slovak against 19.7% for Whisper Large v3, measured by the model's authors |
 
 Jobs sent from the web page or a phone in these languages use the language model automatically once it is on
 the computer and the app runs its default Whisper engine.
@@ -426,7 +444,7 @@ the computer and the app runs its default Whisper engine.
   longer missed.
 - **Repetition-loop guard** and **hallucination flagging** (both on by default) catch the repeated or invented
   lines Whisper sometimes writes on weak audio.
-- **Initial prompt and hotwords** (Advanced → Prompt & hotwords) bias the spelling of names and terms.
+- **Initial prompt and hotwords** (Advanced → Names and unusual words) bias the spelling of names and terms.
 - **Automatic chapters** (on by default) write a `<name>.chapters.json` file used by the viewer and the web page.
 - **Adaptive denoise** (optional, off by default; Advanced → Silence & noise) measures each recording first and
   in Auto strength only cleans it when the measurement says that helps. It re-measures its own output and goes back to the
@@ -471,7 +489,7 @@ audio, median over the eight languages):
 | One hour of audio takes about | 6 min | 11 min | 28 min | 1 h 16 min | 1 h 25 min | 2 h 15 min |
 
 Your own computer will differ. The queue shows the real speed of every faster-whisper job as it runs, for example
-`about 4.8x, 6 min left`, and the result card says how long it took (for example *42 min of audio transcribed
+`about 4.8x, 6 min left`, and **Show details** says how long it took (for example *42 min of audio transcribed
 in 3 min 40 s (11.5x) with small on CPU*). An **NVIDIA GPU** makes transcription about 10 to 20 times faster
 than the CPU ([docs/INSTALL.md](docs/INSTALL.md); how the speed is measured: [docs/SPEED_METER.md](docs/SPEED_METER.md)).
 
@@ -486,7 +504,7 @@ than the CPU ([docs/INSTALL.md](docs/INSTALL.md); how the speed is measured: [do
   [models trained for one language](#models-trained-for-one-language).
 - **Translate to English:** under **More options**, **Output: English translation** writes an English
   transcript in the same pass (`name.en-translated.srt`), with Whisper's own translate task. It works with
-  faster-whisper and the multilingual models other than Large v3 Turbo.
+  faster-whisper and the multilingual models other than Large v3 Turbo and models trained for one language.
 - **Mixed-language audio (experimental):** for a recording in two languages, tick it under More options and pick
   the second language. Each stretch is written in whichever of the two it sounds like (faster-whisper only).
 - Translation into languages other than English is offered only by the optional
@@ -500,7 +518,8 @@ Slovenčina, Magyar, Română, Български, Ελληνικά, Svenska, Da
 Slovenščina, Lietuvių, 简体中文, 繁體中文, 日本語, 한국어, Tiếng Việt, ไทย, Bahasa Indonesia, Bahasa Melayu,
 हिन्दी, العربية, فارسی, עברית, Latviešu, Català, বাংলা and Filipino.
 
-- Hindi was reviewed by a native speaker; the other 40 translations are machine-made.
+- Hindi's earlier texts were reviewed by a native speaker; newer Hindi texts and the other 40 translations
+  are machine-made.
   Corrections are welcome: [docs/TRANSLATING.md](docs/TRANSLATING.md).
 - The app follows your system's display language, or you pick one in **Advanced settings → App behaviour**.
 - Persian, Arabic and Hebrew are offered on Windows and macOS, where the whole window mirrors right to left,
@@ -545,7 +564,7 @@ elsewhere can be converted too.
 
 - A drop target with **Browse files…** and **Try it now (sample clip)**, and a **File or video link** box: a
   link downloads first, then transcribes. The sample button appears with an empty queue or just
-  finished sample runs. You can also select a finished sample in **Transcription Queue** and click **Re-run**.
+  finished sample runs. You can also select a finished sample in the **Queue** tab and click **Re-run**.
 - The **Transcribe** button turns blue once a real file or link is in the box, with a line such as
   *Ready: class.flac (1:46:12, 52.3 MB)*. A file that is not audio or video gets a message instead.
 - **Language** and **Accuracy** pickers, the model line, **Check this computer**, and the language-model
@@ -557,9 +576,9 @@ elsewhere can be converted too.
 - The **Last result** card opens the files or their folder, opens the transcript viewer, saves a shareable
   page, opens the subtitles in Subtitle Edit (Windows) and shows the speed of the run.
 
-### Transcription Queue
+### Queue (Transcription Queue)
 
-- Every job with its status, progress, language, **speed and time left** (faster-whisper) and elapsed time.
+- Every job with one status (progress and time left while it runs), its language and elapsed time; the running job's **speed and time left** (faster-whisper) are below the list.
 - **Pause**, **Resume**, **Cancel**, **Re-run** and **Remove**, plus **Remove waiting** and
   **Re-run selected** for many rows at once. **Remove ended jobs** never deletes files.
 - Double-click a finished job to open its transcript. Right-click it to export to oTranscribe, burn the
@@ -577,46 +596,44 @@ elsewhere can be converted too.
 ### Download Videos
 
 - A video link, a folder, and a mode: **Audio and video**, or **Audio** (MP3, m4a or opus).
-- Quality pickers for audio, video and the output container.
-- Ticks for **Transcribe after download**, **Make subtitled video** and **Subtitles** (download the site's
-  own subtitles).
-- **More options:** **Log-in cookies** (read from a browser you pick, for private, age-restricted or
+- Buttons for **Download** and **Download and transcribe**.
+- **More options:** quality pickers for audio, video and the output container, **Make subtitled video**, **Subtitles** (download the site's
+  own subtitles), **Log-in cookies** (read from a browser you pick, for private, age-restricted or
   members-only videos) and a **Time range** to download only part of a video.
 - Pasting a link looks up its title and length right away (*Found: Me at the zoo (0:19)*) and shows which
   subtitles the video already has in your language. Details: [Online videos and YouTube](#online-videos-and-youtube).
 
 ### Live
 
-Transcribe a microphone, or the system audio on Windows, as it happens. Details:
+Transcribe a microphone, or the system audio on Windows, or both together, as it happens. Details:
 [Live transcription](#live-transcription).
 
-### Clone Your Voice / Text to Voice
+### Voice (Clone Your Voice / Text to Voice)
 
 An optional tab that reads text aloud or clones a voice, fully offline. Details:
 [Text to Voice and voice cloning](#text-to-voice-and-voice-cloning-optional).
 
-### Web / LAN access
+### Phone access (Web / LAN access)
 
 One button turns this computer into a transcription page for the phones and computers on your network, with
 a QR code for phones. Details: [From your phone, the local network and the API](#from-your-phone-the-local-network-and-the-api).
 
 ### Menus
 
-- **File:** Browse…, Recent files (the last 10), Convert transcript…, Statistics…, Work offline, Exit.
-- **View:** Light, Dark or System theme (System follows the operating system live on Windows and macOS), and a chime when a job
-  ends.
-- **Help:** Open transcript viewer…, Search transcripts…, Import oTranscribe (.otr) → SRT…, Open oTranscribe
-  website…, Open log folder, Check for updates…, Usage statistics, Report a problem…, About.
+- **File:** Browse…, Recent files (the last 10), Open transcript viewer…, Search transcripts…, Convert transcript…, oTranscribe (import .otr → SRT, open its website), Statistics…, Work offline, Advanced settings…, Exit.
+- **View:** Light, Dark or System theme (System follows the operating system live on Windows and macOS), a chime when a job
+  ends, and the interface language (**Interface language…**).
+- **Help:** Check for updates…, Check privacy…, Privacy policy, Usage statistics, Open log folder, Report a problem…, About.
 
 ### Advanced settings
 
-Sections: Model & engine · Gemini setup · Parakeet setup · Google Cloud setup ·
-Output formats · Silence & noise · Prompt & hotwords · AI Layer · Watched folder · Downloads (yt-dlp) ·
-App behaviour. The sections of an engine appear only when that engine is picked. Every setting is described
+Everyday sections: App behaviour · Output formats · Model & engine · Silence & noise · Watched folder. Under
+More options: Names and unusual words · AI Tools · Downloads. A search box finds any setting. Gemini, Parakeet and
+Google Cloud setup are part of Model & engine. The sections of an engine appear only when that engine is picked. Every setting is described
 in [docs/CONFIG.md](docs/CONFIG.md).
 
 - **Watched folder:** new audio and video files that land in a folder are transcribed by themselves.
-- **Downloads (yt-dlp):** how yt-dlp updates itself, SponsorBlock categories to cut out, and whether to ask
+- **Downloads:** how yt-dlp updates itself, SponsorBlock categories to cut out, and whether to ask
   about a video's existing subtitles.
 - **App behaviour:** the interface language, minimise to the system tray (Windows and Linux), the update
   check, usage statistics, Work offline and the Subtitle Edit program.
@@ -631,8 +648,10 @@ replace, `Ctrl+S` save. On a Mac, use `Cmd` instead of `Ctrl`.
 
 ## Transcript viewer and shareable page
 
-Open a finished transcript with **View transcript** (or **Help → Open transcript viewer…**):
+Open a finished transcript with **Open transcript** (or **File → Open transcript viewer…**):
 
+- Opens as running text (**Reading view**); double-click a sentence to correct it.
+  Untick **Reading view** to work with the lines. The app remembers your choice.
 - A list of segments with time, speaker and text, and a search box that filters it.
 - **Click a segment to play the media from there**, with the spoken word highlighted as it plays (playback uses
   VLC; without it an **Open in system player** button appears).
@@ -641,8 +660,16 @@ Open a finished transcript with **View transcript** (or **Help → Open transcri
 - **Edit** the text, **find and replace** (`Ctrl+F`; Persian spelling variants such as the half-space,
   kaf/yeh and digit styles are matched), **remove fillers** (uh, um…), **edit a timestamp** (overlaps and very
   short segments are tinted) and **rename a speaker everywhere** (right-click the speaker).
-- **Save** writes the transcript back and rebuilds the other exports next to it (every format but PDF), but only
+- **Save** writes the transcript back and rebuilds the other exports next to it, PDF included, but only
   those you have not edited by hand.
+- **Play faster or slower:** 0.5× to 2×, in the box beside **Play**.
+- Press **M**, or right-click and choose **Mark or unmark**, to put a star before important lines.
+- Right-click selected lines that follow one another and choose **Save as clip…** to cut that part into an MP3,
+  or an MP4 for a video.
+- **Export** saves Word, PDF, SubRip, WebVTT, plain text or Markdown.
+- In **Find and replace**, tick **Also fix this in new transcripts** to apply the same correction from then
+  on.
+- **File → Recent files** opens the saved transcript.
 
 **Save shareable page** writes the transcript as **one `.html` file** that opens in any browser, offline:
 timestamps, speakers, chapters and a search box; click a word or a line to play the recording from there, with
@@ -668,7 +695,7 @@ Guide with screenshots: [transcripts with speaker labels](https://whisper-transc
 
 ## Online videos and YouTube
 
-- Paste a link on the Transcribe tab, or use the **Download Videos** tab, for any site
+- Paste a link on the Transcribe tab, or use the **Download** tab, for any site
   [yt-dlp](https://github.com/yt-dlp/yt-dlp) supports: YouTube, X (Twitter), Facebook, Instagram, TikTok,
   Vimeo and many more.
 - **One video at a time.** A YouTube link that also names a playlist downloads only that video.
@@ -691,14 +718,14 @@ Guide: [YouTube video to text](https://whisper-transcriber-suite.com/youtube-to-
 
 ## Subtitled video from a link
 
-Tick **Make subtitled video** on the Download Videos tab: the app downloads the video, transcribes it and burns
+Tick **Make subtitled video** under **More options** on the Download tab: the app downloads the video, transcribes it and burns
 the subtitles in with ffmpeg, in one queued job. The result is `<title>-subbed.mp4`
 ([docs/SUBTITLED_VIDEO.md](docs/SUBTITLED_VIDEO.md)).
 
 - The download list shows one percentage for the three stages (download, transcription, burn-in).
 - It uses the Transcribe tab's settings (language, accuracy, English translation), and always writes an SRT
   as well. Set the spoken language and English translation before clicking **Download**.
-  **Auto** uses the site's language when available. For English translation, choose a supported
+  **Auto** uses the site's language when available, or the language of a sound track you pick by hand. For English translation, choose a supported
   multilingual Faster-Whisper model such as Large v3 (without Turbo).
 - The video is H.264 with the index at the front, so it starts playing at once on the web; the audio is copied
   when it can be, otherwise re-encoded to AAC.
@@ -707,7 +734,7 @@ the subtitles in with ffmpeg, in one queued job. The result is `<title>-subbed.m
 - Persian and Arabic lines use Tahoma and Chinese uses Microsoft YaHei on Windows, with punctuation on the right
   side of right-to-left lines.
 - Re-encoding takes about twice the video's length on an 8-thread CPU.
-- Any finished job can be burned in later: right-click it in the Queue → **Burn subtitles into video…**.
+- Any finished job can be burned in later: click **Make subtitled video** on the result card, or right-click the job in the Queue → **Burn subtitles into video…**.
 
 Guide: [video to SRT subtitles](https://whisper-transcriber-suite.com/video-to-srt/).
 
@@ -716,6 +743,9 @@ Guide: [video to SRT subtitles](https://whisper-transcriber-suite.com/video-to-s
 The **Live** tab transcribes a **microphone** (Windows, macOS and Linux) or the **system audio**, meaning
 whatever the computer is playing (Windows) ([docs/LIVE.md](docs/LIVE.md)).
 
+- **Microphone + computer sound** (Windows) takes down both sides at once and marks each line **Me** or
+  **Computer**.
+- **Caption window** shows the newest lines in large text above other programs.
 - The sound is cut into chunks at natural pauses (at most 12 seconds by default), so words are rarely split in
   half. Silent chunks are never sent to the model.
 - Text follows speech by the pause (about half a second), the chunk length (2 to 12 seconds) and the model's
@@ -728,11 +758,12 @@ whatever the computer is playing (Windows) ([docs/LIVE.md](docs/LIVE.md)).
 - After a crash or power cut, open **Live** to find [interrupted recordings](docs/LIVE.md#recover-an-interrupted-recording),
   read any saved text and make a copy of the available audio, even with **Keep the audio** off.
 - By default, the app asks the computer to stay awake during recording, live sessions, transcription and downloads while letting the screen turn off.
-- Live has no speaker labels and no translation, and it is not a dictation tool: text appears per utterance.
+- Live does not tell individual speakers apart (with **Microphone + computer sound** it only marks each line
+  **Me** or **Computer**) and does not translate, and it is not a dictation tool: text appears per utterance.
 
 ## Text to Voice and voice cloning (optional)
 
-The **Clone Your Voice / Text to Voice** tab reads text aloud, entirely on your computer. On Windows it is an
+The **Voice** tab (Clone Your Voice / Text to Voice) reads text aloud, entirely on your computer. On Windows it is an
 optional task in the installer (unticked means no tab).
 
 - **Kokoro** (Apache-2.0): 54 ready-made voices in US and UK English, Spanish, French, Hindi, Italian,
@@ -750,18 +781,17 @@ optional task in the installer (unticked means no tab).
 
 ## AI tools for a finished transcript (optional)
 
-Off by default. Turn them on in **Advanced settings → AI Layer**, then use the **AI Tools** in the transcript
+Off by default. Turn them on in **Advanced settings → AI Tools**, then use the **AI Tools** in the transcript
 viewer:
 
 - **Summarise**, **Action items**, **Ask** (a question about the transcript) and **Translate**, which writes a
-  **bilingual SRT** (the original line and the translation in every cue). The AI Layer can also give chapters
+  **bilingual SRT** (the original line and the translation in every cue). They can also give chapters
   sentence-like titles.
 - **Remote provider:** any OpenAI-compatible endpoint you choose (OpenAI, Ollama, LM Studio, vLLM,
   OpenRouter…), with your own address, model and key. The transcript text is sent to that endpoint, and only
   then.
-- **Local provider:** Qwen2.5-1.5B-Instruct (about 1 GB), running on your computer. It needs the
-  `llama-cpp-python` package, which the installers do not include (`pip install llama-cpp-python` in a source
-  install).
+- **Local provider:** Qwen3.5 2B (about 1.3 GB), running on your computer with llama.cpp. **Install AI model…** sets it up
+  with one click; no Python or extra package is needed. It needs at least 6 GB of memory and works best in English.
 
 If the AI returns an invalid action-item list, the viewer shows a warning and preserves the original
 reply for review. Only a valid empty list is reported as no action items.
@@ -784,7 +814,7 @@ ZIP. If both locations fail, the result stays in memory while the viewer remains
 
 ### A transcription page for your network
 
-On the **Web / LAN access** tab, **Start web access** serves a transcription page at `http://127.0.0.1:8765`.
+On the **Phone access** tab, **Start web access** serves a transcription page at `http://127.0.0.1:8765`.
 Tick **Share on local network** and every phone and computer on the same network can open it, send a file or a
 video link, follow the job and download the result. The computer running the app does the work, with the model
 and engine chosen in its settings ([docs/SERVER.md](docs/SERVER.md)).
@@ -861,7 +891,7 @@ The app does use the network for:
 - downloading a model or an optional component the first time it is needed;
 - its online settings at startup and a daily update check on GitHub, which
   only tells you about a new version;
-- usage statistics, on by default in the direct edition and off in the Microsoft Store edition, after each transcription that ends (finished, failed or cancelled): model,
+- usage statistics, on by default in the direct edition and off in the Microsoft Store edition, after each transcription that ends (finished, failed or cancelled) and after a failed model or video download: model,
   language, durations, word count, app version, operating system, CPU and
   memory size, region and a random install id (made by the app, not derived from your name, computer or
   files, deleted when you turn the statistics off), never the file's name. Turn them off under
@@ -877,11 +907,11 @@ also sends transcript text if you select **Also send the transcript text**, even
 |---|---|---|
 | Online settings of the app | at startup | Work offline |
 | Update check (GitHub) | at most once a day, and on Help → Check for updates… | Advanced → App behaviour, or Work offline |
-| Usage statistics (default on in the direct edition, off in the Microsoft Store edition) | after each transcription that ends in the app (finished, failed or cancelled) | Help → Usage statistics |
+| Usage statistics (default on in the direct edition, off in the Microsoft Store edition) | after each transcription that ends in the app (finished, failed or cancelled) and after a failed model or video download | Help → Usage statistics |
 | Model and component downloads | the first time each one is needed | Work offline refuses them |
 | Video downloads, subtitles, yt-dlp updates | when you start them | Work offline |
 | Cloud engines (audio to Google) | only if you pick one | do not pick them |
-| Remote AI provider (transcript text) | only if you set one up | keep the AI Layer off or local |
+| Remote AI provider (transcript text) | only if you set one up | keep the AI tools off or local |
 | Desktop finish webhook (job details and output file names, plus transcript text if selected) | after a successful desktop transcription if you set a web address | clear **Advanced → App behaviour → Notify a web address** or use Work offline |
 | Report a problem (the text you write, app version and system) | when you send it | Work offline |
 
@@ -975,8 +1005,10 @@ output for MAXQDA, ATLAS.ti or NVivo (aTrain), or a full subtitle editor with ma
 - Windows builds are not code-signed and Mac builds are not notarized, so the first launch shows a warning.
 - GPU acceleration works with NVIDIA graphics cards (CUDA) and, on M-series Macs, with the Apple-silicon GPU (MLX).
 - Linux has no package (no .deb, Flatpak or Snap); it installs from source with a script.
-- Capturing the system audio in Live works on Windows only. Live has no speaker labels and no translation.
-- Translation is to English only (and not with Large v3 Turbo or English-only models); other languages only
+- Capturing the system audio in Live works on Windows only. Live does not tell individual speakers apart (with
+  microphone and computer sound together it only marks each line Me or Computer) and does not translate.
+- Translation is to English only (and not with Large v3 Turbo, English-only models or a model trained for one
+  language); other languages only
   through the optional AI tools.
 - One video per link: playlists download only the linked video.
 - The web page and API run one job at a time and are meant for trusted networks.
@@ -1008,7 +1040,7 @@ from the server's job webhook.
 ### What does the app send over the network, then?
 
 Its online settings at startup, a daily update check on GitHub, model downloads the first time, the downloads
-you start, and usage statistics after each transcription that ends (finished, failed or cancelled). Those statistics have no audio, no file
+you start, and usage statistics after each transcription that ends (finished, failed or cancelled) and after a failed model or video download. Those statistics have no audio, no file
 names and no transcript text, and **Help → Usage statistics** turns them off. See
 [What leaves your computer](#what-leaves-your-computer).
 
@@ -1022,7 +1054,7 @@ around the model.
 
 Use the **Accuracy** level: **Fast** (Small, about 0.5 GB) for older computers or quick drafts, **Balanced**
 (Large v3 Turbo, about 1.6 GB) for most people, **Best** (the most accurate model for your language, up to about
-3 GB) when every word matters. For Persian, Chinese, Japanese, German, Thai, Swedish and Hebrew, try the
+3 GB) when every word matters. For Persian, Chinese, Japanese, German, Thai, Swedish, Hebrew, Russian, Hindi, Turkish, Korean, Bengali, Tamil, Telugu, Marathi, Kannada, Finnish, Norwegian, Danish and Slovak, try the
 suggested model trained for that language.
 
 ### What computer do I need?
@@ -1051,18 +1083,19 @@ most). Noisy, overlapping or accented speech is harder. See [Accuracy and speed]
 
 ### Which languages does it transcribe?
 
-Whisper's 100 languages, with automatic detection. Quality is best in widely spoken languages; for seven
+Whisper's 100 languages, with automatic detection. Quality is best in widely spoken languages; for twenty
 languages a model trained for that language is suggested.
 
 ### Which languages is the app itself in?
 
-42 interface languages. Hindi was reviewed by a native speaker; the other translations are machine-made.
+42 interface languages. Hindi's earlier texts were reviewed by a native speaker; newer Hindi texts and all
+other translations are machine-made.
 Persian, Arabic and Hebrew are offered on Windows and macOS, where the window mirrors right to left.
 Persian and Arabic are also offered on Linux when text shaping is available, with the same right-to-left layout.
 
 ### Can it transcribe YouTube videos?
 
-Yes. Paste the link on the Transcribe tab (or use the Download Videos tab) for YouTube or any other site yt-dlp
+Yes. Paste the link on the Transcribe tab (or use the Download tab) for YouTube or any other site yt-dlp
 supports. The installers include the small helper YouTube needs. If the video already has subtitles in
 your language, the app offers to use them instead.
 
@@ -1078,17 +1111,18 @@ can be corrected in the built-in viewer or opened in Subtitle Edit with one clic
 
 ### Can it burn subtitles into a video?
 
-Yes. Tick **Make subtitled video** on the Download Videos tab to go from a link to `<title>-subbed.mp4` in one
+Yes. Tick **Make subtitled video** under **More options** on the Download tab to go from a link to `<title>-subbed.mp4` in one
 job, or right-click any finished job in the Queue → **Burn subtitles into video…**.
 
 ### Can it translate?
 
-Into English, yes, in the same pass (**Output: English translation**, not with Large v3 Turbo). Into other
+Into English, yes, in the same pass (**Output: English translation**, not with Large v3 Turbo or a model trained for one language). Into other
 languages only through the optional AI tools, which write a bilingual SRT.
 
 ### Can it transcribe a live microphone or system audio?
 
-Yes, on the **Live** tab: a microphone on every platform, or the system audio on Windows. Use a small model for
+Yes, on the **Live** tab: a microphone on every platform, or the system audio on Windows, or both together
+with each line marked Me or Computer. Use a small model for
 real time.
 
 ### Can it handle long recordings?
@@ -1105,7 +1139,7 @@ never leaves your device. The desktop app is far more accurate and has every oth
 
 ### Can I use it from my phone?
 
-Yes. On the **Web / LAN access** tab, turn on **Share on local network** and scan the QR code with a phone on the
+Yes. On the **Phone access** tab, turn on **Share on local network** and scan the QR code with a phone on the
 same Wi-Fi. Send a recording or a video from the phone; the computer transcribes it and the phone shows the
 result.
 
@@ -1163,7 +1197,7 @@ through an OpenAI-compatible provider you choose or a local model. They are off 
 
 ### Can it read text aloud or clone a voice?
 
-Yes, with the optional **Clone Your Voice / Text to Voice** tab: 54 ready-made Kokoro voices, or OmniVoice
+Yes, with the optional **Voice** tab (Clone Your Voice / Text to Voice): 54 ready-made Kokoro voices, or OmniVoice
 cloning from a short recording, all on your computer. Cloning needs your confirmation that you have the
 speaker's permission.
 
@@ -1282,7 +1316,7 @@ reliability fixes in the [changelog](docs/CHANGELOG.md):
   overlap findings in the transcript editor; select a finding to reveal its cue.
   General and CJK reading profiles are advisory and never change the transcript.
   [Quality guide](docs/FEATURE_240_SUBTITLE_QC.md).
-- **Download speed limit:** choose whole KiB/s in **Download Videos → More
+- **Download speed limit:** choose whole KiB/s in **Download → More
   options**, with unlimited transfers by default. Supported yt-dlp transfers use
   the limit; ffmpeg-based transfers can exceed it.
   [Bandwidth guide](docs/FEATURE_240_DOWNLOAD_RATE.md).

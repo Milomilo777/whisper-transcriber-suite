@@ -25,6 +25,32 @@
     },
     "hosts": []
   },
+  "Finnish-NLP/whisper-large-finnish-v3-ct2": {
+    "commit": "a9270aadbe57a6f6d0e216b4da7cac31bff37f36",
+    "files": {
+      "config.json": {
+        "sha256": "f92b4c738c622061f591ee139452328c31425e93740199f9375eacce90f8e9bb",
+        "size": 11315
+      },
+      "model.bin": {
+        "sha256": "4f9f100bf038bcd096a29d74a2a742390da532ac5fb7bfc961bc7cec7ec6cd29",
+        "size": 3087284237
+      },
+      "preprocessor_config.json": {
+        "sha256": "7ccc62c6f2765af1f3b46c00c9b5894426835a05021c8b9c01eecb6dfb542711",
+        "size": 340
+      },
+      "tokenizer.json": {
+        "sha256": "442d30fa8dbd870ebbc1adef990588964aec475345ea65c5f6bded86c657ac39",
+        "size": 2481353
+      },
+      "vocabulary.json": {
+        "sha256": "c69260f2ab26d659b7c398f9a2b2b48ed0df16c3b47d7326782fd9cba71690c1",
+        "size": 1068114
+      }
+    },
+    "hosts": []
+  },
   "KBLab/kb-whisper-large": {
     "commit": "d5d5984b4d8f7c4847a8ea203f1976285fb28300",
     "files": {
@@ -60,6 +86,58 @@
       },
       "model.bin": {
         "sha256": "26254f0b86d036366487b2e163e8caca1cfd6d929e26c2e07bf6552479de8319",
+        "size": 3087284237
+      },
+      "preprocessor_config.json": {
+        "sha256": "654cf18d3e163b948ceaf9766da56ce0b52de265d58673cf61c9376f126bd499",
+        "size": 357
+      },
+      "tokenizer.json": {
+        "sha256": "5c1bf30c9e716e1477bedef846b01be0013daecb89e9e3ef7ab89b23c178df1b",
+        "size": 3930645
+      },
+      "vocabulary.json": {
+        "sha256": "697ee5a65726e46b4d294d1a243d98e1878f5d81caba17891b1c5ebab7a912a9",
+        "size": 1119981
+      }
+    },
+    "hosts": []
+  },
+  "Necklace/faster-nb-whisper-large": {
+    "commit": "2909b028ff9456a95167d38a060ef10eefb4d44c",
+    "files": {
+      "config.json": {
+        "sha256": "a9306624f5ec14270a014b647e5c316b6e03a662c369758d1b90697a7b0655b9",
+        "size": 2394
+      },
+      "model.bin": {
+        "sha256": "7aa81da250dcf36e20a995133db15916e148f8a1dea753a2c46922a73e02058b",
+        "size": 3087284276
+      },
+      "preprocessor_config.json": {
+        "sha256": "7ccc62c6f2765af1f3b46c00c9b5894426835a05021c8b9c01eecb6dfb542711",
+        "size": 340
+      },
+      "tokenizer.json": {
+        "sha256": "5ceb4ad41152dcbf89d26884faaa71c04e2f0a12b2d2c88a12894eee1e55c189",
+        "size": 2481355
+      },
+      "vocabulary.json": {
+        "sha256": "c69260f2ab26d659b7c398f9a2b2b48ed0df16c3b47d7326782fd9cba71690c1",
+        "size": 1068114
+      }
+    },
+    "hosts": []
+  },
+  "SiliconDioxide/faster-whisper-buzzasr-korean": {
+    "commit": "1a2782487237f652b119c4b9e8b0c8825c873a86",
+    "files": {
+      "config.json": {
+        "sha256": "f277d9390e65adc1630b349151eca38aaf7420c41c814271928854edcfd6ffbe",
+        "size": 2634
+      },
+      "model.bin": {
+        "sha256": "f4782495084dc0ee9a9db5817a06d97b6be0e43e70a5b32bcfde3f06fd68156a",
         "size": 3087284237
       },
       "preprocessor_config.json": {
@@ -453,6 +531,58 @@
     },
     "hosts": []
   },
+  "altintasutku/whisper-large-v3-turkish-ct2-int8": {
+    "commit": "ed12e3844616ad7fa77b79ea44f92f8dfdbecf99",
+    "files": {
+      "config.json": {
+        "sha256": "f277d9390e65adc1630b349151eca38aaf7420c41c814271928854edcfd6ffbe",
+        "size": 2634
+      },
+      "model.bin": {
+        "sha256": "b81d047036f37088f869b09a65aacd89099572a9731b73527c7e5ba4aa307740",
+        "size": 1551326177
+      },
+      "preprocessor_config.json": {
+        "sha256": "7ccc62c6f2765af1f3b46c00c9b5894426835a05021c8b9c01eecb6dfb542711",
+        "size": 340
+      },
+      "tokenizer.json": {
+        "sha256": "6d8cbd7cd0d8d5815e478dac67b85a26bbe77c1f5e0c6d76d1ce2abc0e5f21ca",
+        "size": 2480617
+      },
+      "vocabulary.json": {
+        "sha256": "697ee5a65726e46b4d294d1a243d98e1878f5d81caba17891b1c5ebab7a912a9",
+        "size": 1119981
+      }
+    },
+    "hosts": []
+  },
+  "bond005/whisper-podlodka-turbo-ct2": {
+    "commit": "368d2715ca846ff4f2c62285abe455be3dbc32d5",
+    "files": {
+      "config.json": {
+        "sha256": "a9df5d83997d24715fb06cc647a9acebac35a64999413e6a6331e153f05c4039",
+        "size": 2252
+      },
+      "model.bin": {
+        "sha256": "2746d7977eaeabeb5af804b85aa81f50ec5bb9877f588ce832b0f4fa3bfc3d1f",
+        "size": 1617884929
+      },
+      "preprocessor_config.json": {
+        "sha256": "7ccc62c6f2765af1f3b46c00c9b5894426835a05021c8b9c01eecb6dfb542711",
+        "size": 340
+      },
+      "tokenizer.json": {
+        "sha256": "297b13372ac43916285644fb9687add3cc62ee2a1adb60da3dc25cc94c1871fd",
+        "size": 2710337
+      },
+      "vocabulary.json": {
+        "sha256": "c69260f2ab26d659b7c398f9a2b2b48ed0df16c3b47d7326782fd9cba71690c1",
+        "size": 1068114
+      }
+    },
+    "hosts": []
+  },
   "deepdml/faster-whisper-large-v3-turbo-ct2": {
     "commit": "4df90f75321148c3a29a9e2351b7ddf8f5b115a8",
     "files": {
@@ -527,6 +657,162 @@
       "vocabulary.json": {
         "sha256": "c69260f2ab26d659b7c398f9a2b2b48ed0df16c3b47d7326782fd9cba71690c1",
         "size": 1068114
+      }
+    },
+    "hosts": []
+  },
+  "itsskofficial/livewhisper-bn-medium": {
+    "commit": "cbc4ed2f7d90b70b861787936c31c32d107ba66e",
+    "files": {
+      "config.json": {
+        "sha256": "7b2c8d25016ff196d8f9969078eaf4bf3fe2be63d14f5d26c6d269442110d231",
+        "size": 8113
+      },
+      "model.bin": {
+        "sha256": "ee93d91956d7645cbfd32c680881c0e23fe822638170b0ef242af4467dc22dfd",
+        "size": 1527906453
+      },
+      "preprocessor_config.json": {
+        "sha256": "e4449dfed25a2b4c054b6103753daebad3cfab42c1ac0421b3e5c621a4de22e1",
+        "size": 371
+      },
+      "tokenizer.json": {
+        "sha256": "f02df3d916779576f7bab77e5cab63a697da50d19ae61767a681b9aca7b0b6d8",
+        "size": 2104154
+      },
+      "vocabulary.json": {
+        "sha256": "c69af9b09d38409b51f7388a6b7938f4397d2208587497a9032b71690bd570e7",
+        "size": 1651591
+      }
+    },
+    "hosts": []
+  },
+  "itsskofficial/livewhisper-hi-vaani": {
+    "commit": "29659c4e25d29ac27dd70ce15f05045aba23ba14",
+    "files": {
+      "config.json": {
+        "sha256": "f277d9390e65adc1630b349151eca38aaf7420c41c814271928854edcfd6ffbe",
+        "size": 2634
+      },
+      "model.bin": {
+        "sha256": "34c0d6c1c80fabd91af9d8c91c5089c2f3f314bda9ee3169b3e844c7ad2d011b",
+        "size": 3087284237
+      },
+      "preprocessor_config.json": {
+        "sha256": "7115dbee2f5e34ad0507854a7a77f9116e6e2620c0efd226914bb63cc2055b50",
+        "size": 372
+      },
+      "tokenizer.json": {
+        "sha256": "5c1bf30c9e716e1477bedef846b01be0013daecb89e9e3ef7ab89b23c178df1b",
+        "size": 3930645
+      },
+      "vocabulary.json": {
+        "sha256": "697ee5a65726e46b4d294d1a243d98e1878f5d81caba17891b1c5ebab7a912a9",
+        "size": 1119981
+      }
+    },
+    "hosts": []
+  },
+  "itsskofficial/livewhisper-kn-medium": {
+    "commit": "029beb6ca293362506b491afc2c85cd860b6fed3",
+    "files": {
+      "config.json": {
+        "sha256": "7b2c8d25016ff196d8f9969078eaf4bf3fe2be63d14f5d26c6d269442110d231",
+        "size": 8113
+      },
+      "model.bin": {
+        "sha256": "a0b40fd07ce1da8556dba28305640aca04813e35028392b1b72614b45e3e22f4",
+        "size": 1527906453
+      },
+      "preprocessor_config.json": {
+        "sha256": "e4449dfed25a2b4c054b6103753daebad3cfab42c1ac0421b3e5c621a4de22e1",
+        "size": 371
+      },
+      "tokenizer.json": {
+        "sha256": "ff789e15fa4d77dc0664d18f28c4f7a1d65a56a7d31142ad48230279385c0112",
+        "size": 3653235
+      },
+      "vocabulary.json": {
+        "sha256": "ec4bc27240fb6d7bb8b3d084a1257d98c0b04c16f76142ca0263459ce04436a2",
+        "size": 1119969
+      }
+    },
+    "hosts": []
+  },
+  "itsskofficial/livewhisper-mr-indicwhisper": {
+    "commit": "4232c3a83d56e4bc6e285a49499a06bf6dbab33c",
+    "files": {
+      "config.json": {
+        "sha256": "14c863e5eb50ef94df67a608ec6884adaa162f453a3443b0032f45ed6cbe7bdc",
+        "size": 9036
+      },
+      "model.bin": {
+        "sha256": "aa054cce1340e55aa1a9c87e81d1858656d86043acf7757254766a10d1cbd16c",
+        "size": 1527906453
+      },
+      "preprocessor_config.json": {
+        "sha256": "e4449dfed25a2b4c054b6103753daebad3cfab42c1ac0421b3e5c621a4de22e1",
+        "size": 371
+      },
+      "tokenizer.json": {
+        "sha256": "ae37c87cbea325dc553e623a9b19935b874160c3c96750053a2a9103a6753b0d",
+        "size": 3653265
+      },
+      "vocabulary.json": {
+        "sha256": "aa4e6188766a36f6a7f3e44db3f74823c6fee0bf33a9559247e18fedb3bc8d55",
+        "size": 1119969
+      }
+    },
+    "hosts": []
+  },
+  "itsskofficial/livewhisper-ta-medium": {
+    "commit": "97467835675438d48089c322fdcca131abb5df77",
+    "files": {
+      "config.json": {
+        "sha256": "7b2c8d25016ff196d8f9969078eaf4bf3fe2be63d14f5d26c6d269442110d231",
+        "size": 8113
+      },
+      "model.bin": {
+        "sha256": "99e2ae28d57d3b3347bf7e3ffcf81e2fb00d24fc7e5001e3742505a224255f87",
+        "size": 1527906453
+      },
+      "preprocessor_config.json": {
+        "sha256": "e4449dfed25a2b4c054b6103753daebad3cfab42c1ac0421b3e5c621a4de22e1",
+        "size": 371
+      },
+      "tokenizer.json": {
+        "sha256": "ff789e15fa4d77dc0664d18f28c4f7a1d65a56a7d31142ad48230279385c0112",
+        "size": 3653235
+      },
+      "vocabulary.json": {
+        "sha256": "ec4bc27240fb6d7bb8b3d084a1257d98c0b04c16f76142ca0263459ce04436a2",
+        "size": 1119969
+      }
+    },
+    "hosts": []
+  },
+  "itsskofficial/livewhisper-te-medium": {
+    "commit": "80139984ee114e49b00a5cee16565a55bf80acd2",
+    "files": {
+      "config.json": {
+        "sha256": "7b2c8d25016ff196d8f9969078eaf4bf3fe2be63d14f5d26c6d269442110d231",
+        "size": 8113
+      },
+      "model.bin": {
+        "sha256": "61352a7d4b82dd2f9a2cce97f621d0eb0a4455c149c56d9a050a1584fd7cad50",
+        "size": 1527906453
+      },
+      "preprocessor_config.json": {
+        "sha256": "e4449dfed25a2b4c054b6103753daebad3cfab42c1ac0421b3e5c621a4de22e1",
+        "size": 371
+      },
+      "tokenizer.json": {
+        "sha256": "ff789e15fa4d77dc0664d18f28c4f7a1d65a56a7d31142ad48230279385c0112",
+        "size": 3653235
+      },
+      "vocabulary.json": {
+        "sha256": "ec4bc27240fb6d7bb8b3d084a1257d98c0b04c16f76142ca0263459ce04436a2",
+        "size": 1119969
       }
     },
     "hosts": []

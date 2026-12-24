@@ -127,7 +127,7 @@ Linux はソースから実行します：[../platform/linux/README.md](../../pl
 `WhisperTranscriberSuite-vX.Y.Z-source-ffmpeg-*` ファイルとして添付されています。正確なリンクは
 [THIRD_PARTY_NOTICES.md](../../THIRD_PARTY_NOTICES.md) にあります。
 
-ffmpeg と yt-dlp は同梱されています。初回起動時にクイックスタートウィンドウが開き、使用する言語の音声モデルを選択します。Fast（Small、約 500 MB）または Best quality（最大約 3 GB）があり、モデルのダウンロードは初回使用時の1回のみです。8 GB の RAM を想定してください。CPUを使用する場合、Large モデルは音声の長さの約 1.5 ～ 2.5 倍の時間がかかり、Small モデルは約半分の時間で済みます。NVIDIA GPU を使用すると非常に高速になります。Windows 版はコード署名されておらず、Mac 版は公証（Notarization）されていないため、初回起動時に SmartScreen や Gatekeeper の警告が出ます。[../INSTALL.md](../INSTALL.md) でクリックする手順を説明しています。アップデートする場合は、古いバージョンの上に新しいインストーラーを実行してください。設定は保持されます。
+ffmpeg と yt-dlp は同梱されています。初回起動時にクイックスタートウィンドウが開き、使用する言語の音声モデルを選択します。Fast（Small、約 500 MB）または Best（最大約 3 GB）があり、モデルのダウンロードは初回使用時の1回のみです。8 GB の RAM を想定してください。CPUを使用する場合、Large モデルは音声の長さの約 1.5 ～ 2.5 倍の時間がかかり、Small モデルは約半分の時間で済みます。NVIDIA GPU を使用すると非常に高速になります。Windows 版はコード署名されておらず、Mac 版は公証（Notarization）されていないため、初回起動時に SmartScreen や Gatekeeper の警告が出ます。[../INSTALL.md](../INSTALL.md) でクリックする手順を説明しています。アップデートする場合は、古いバージョンの上に新しいインストーラーを実行してください。設定は保持されます。
 
 **バージョンごとのダウンロード数**（各バッジはそのバージョン独自のリリースのみをカウントしています。古いバージョンは公開されたままであり、カウントがリセットされることはありません）：
 

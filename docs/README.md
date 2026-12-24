@@ -13,7 +13,9 @@ fits into one of five buckets.
 ## Reference
 
 - [BOARD.md](BOARD.md) — current work, release checks and session RESUME
-- [RELEASE_2.4.0_PLAN.md](RELEASE_2.4.0_PLAN.md) — candidate scope and dated competitor watch
+- [RELEASE_2.4.0_PLAN.md](RELEASE_2.4.0_PLAN.md) — history: the 2.4.0 plan and its competitor watch
+- [RELEASE_READINESS_2.4.0.md](RELEASE_READINESS_2.4.0.md) — history: the 2.4.0 release checks
+- [MACOS_BUILD_NOTES.md](MACOS_BUILD_NOTES.md) — building and checking the macOS app
 - [CHANGELOG.md](CHANGELOG.md) — version history
 - [COMPARISON.md](COMPARISON.md) — compared with Subtitle Edit, Vibe, Buzz, noScribe and aTrain, with a source for every fact
 - [DECISIONS.md](DECISIONS.md) — why non-obvious design choices were made
@@ -34,9 +36,12 @@ fits into one of five buckets.
 - [SERVER.md](SERVER.md) — optional local-network / web server mode (`gui.py serve`)
 - [LIVE.md](LIVE.md) — the Live tab: microphone / system-audio transcription as it happens
 - [SUBTITLED_VIDEO.md](SUBTITLED_VIDEO.md) — "Make subtitled video": a link to `<title>-subbed.mp4` in one queued job (download, transcribe, burn)
-- [SPEED_METER.md](SPEED_METER.md) — the Queue tab's speed and time left, and the result card's speed line: how they are measured
+- [SPEED_METER.md](SPEED_METER.md) — the Queue tab's speed and time left: how they are measured
 - [DENOISE.md](DENOISE.md) — optional adaptive audio denoise pre-process (ffmpeg-only, measures before it filters)
 - [WORK_OFFLINE.md](WORK_OFFLINE.md) — Work offline: the status line, the Network log, Verify offline now, and how to check the app yourself
+- [VOICE_MODEL_RECOMMENDATIONS.md](VOICE_MODEL_RECOMMENDATIONS.md) — the Persian voice model the Voice tab suggests
+- [AI_ASSISTANTS.md](AI_ASSISTANTS.md) — using the app from an AI assistant
+- [telemetry-client-privacy.md](telemetry-client-privacy.md) — what the client sends in usage statistics
 - [SAMPLE_CLIP.md](SAMPLE_CLIP.md) — the bundled "Try it now" sample clip: source, licence, speaker credit
 - [COMPARISON.md](COMPARISON.md) — sourced comparison with similar apps
 - [integrations/](integrations/) — third-party service integrations

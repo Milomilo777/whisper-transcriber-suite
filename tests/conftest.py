@@ -36,6 +36,13 @@ from tests import tk_init_retry as _tk_init_retry
 
 from tests.timing import HANG_TIMEOUT
 
+# Several test files put an empty stand-in into sys.modules when the engine is not imported yet, and it
+# stays for the whole run. With the real one there first, the result does not depend on which files run together.
+try:
+    import faster_whisper  # noqa: F401
+except ImportError:
+    pass
+
 
 @pytest.fixture(autouse=True)
 def _isolate_sleep_requests(monkeypatch):
@@ -46,6 +53,16 @@ def _isolate_sleep_requests(monkeypatch):
     from core import keep_awake
 
     monkeypatch.setattr(keep_awake, "_request", lambda platform: nullcontext(False))
+
+
+@pytest.fixture(autouse=True)
+def _accept_placeholder_media(request, monkeypatch):
+    """Most queue tests add a few placeholder bytes as "media"; do not look inside them.
+
+    tests/app/test_silent_file_at_add.py puts the real check back, and tests/smoke keeps it.
+    """
+    if "smoke" not in request.node.path.parts:
+        monkeypatch.setattr("core.media_audio.check_added_files", lambda tasks: None)
 
 
 @pytest.fixture

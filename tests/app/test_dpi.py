@@ -97,6 +97,12 @@ def test_run_declares_awareness_before_the_root_exists(monkeypatch):
         def __init__(self):
             order.append("root")
 
+        def after(self, _ms, _callback):
+            return "after#1"
+
+        def after_cancel(self, _timer):
+            pass
+
         def mainloop(self):
             order.append("mainloop")
 

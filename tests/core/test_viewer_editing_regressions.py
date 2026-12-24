@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from contextlib import nullcontext
+from functools import partial
 from types import SimpleNamespace
 from unittest.mock import Mock, call
 
@@ -114,10 +115,13 @@ def test_segment_popup_stays_live_and_reuses_its_menu(monkeypatch):
     create_menu = Mock(return_value=menu)
     monkeypatch.setattr(tv.tk, "Menu", create_menu)
     viewer = SimpleNamespace(
-        _row_menu=None, tree=Mock(identify_row=lambda _y: "0"), segments=[{"text": "First"}],
+        _row_menu=None, segments=[{"text": "First"}],
+        tree=Mock(identify_row=lambda _y: "0", selection=lambda: ("0",)), media_path=None,
+        _clip_cancel=None, _clip_part=lambda _lines: None,
         _qc_suggestion_for_cue=lambda _idx: None,  # 2.6 line-break item: none for this cue
         _can_join_next=lambda _idx: False,
     )
+    viewer._add_line_commands = partial(tv.TranscriptViewer._add_line_commands, viewer)
     event = SimpleNamespace(y=0, x_root=10, y_root=20)
     tv.TranscriptViewer._on_segment_right_click(viewer, event)
     menu.tk_popup.assert_called_once_with(10, 20)

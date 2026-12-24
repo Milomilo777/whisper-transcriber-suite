@@ -18,18 +18,20 @@ from queue import Empty
 from typing import TYPE_CHECKING, Any
 
 from app.i18n import _
+from app.domain.log_line import for_details, for_person
+from app.offline_text import RefusalText, english_error, refusal_text, shown_error
 from app.domain.cookies import (
     cookies_failed_before,
     cookies_from_browser_args,
     cookies_unreadable_for_good,
     is_cookie_extraction_error,
     login_required_hint,
+    looks_like_login_wall,
     private_cookies_copy,
     remember_cookie_failure,
     usable_cookie_value,
 )
 from core import distribution, offline, yt_dlp_update
-from core._proc import new_session_kwargs
 from core.integrations import smtv as smtv_mod
 from core.js_runtime import (
     mentions_missing_js_runtime,
@@ -46,6 +48,14 @@ logger = logging.getLogger(__name__)
 # can carry that are not a real caption track (e.g. a live stream's chat
 # replay) -- excluded so they never look like an available caption language.
 _NON_LANGUAGE_CAPTION_KEYS = frozenset({"live_chat"})
+_LOOKUP_TIMEOUT_S = 120.0
+_NO_LANGUAGE = frozenset({"", "und", "mul", "mis", "zxx", "none", "unknown"})
+
+
+def _track_language(fmt: dict[str, Any]) -> dict[str, str]:
+    """The language the site gives for this one format's sound, for the format map."""
+    code = str(fmt.get("language") or "").strip()
+    return {} if code.lower() in _NO_LANGUAGE else {"language": code}
 
 
 def caption_lang_map(payload: dict) -> dict[str, str]:
@@ -90,6 +100,57 @@ def looks_like_link(text: str) -> bool:
     return bool(_LINK_RE.match((text or "").strip()))
 
 
+_PAGE_GONE = re.compile(r"\bHTTP Error (?:404|410)\b", re.IGNORECASE)
+
+
+# The site has the page but gives nobody, or nobody in this country, the video. Not "Requested
+# format is not available": the YouTube helper can cure that one.
+_VIDEO_GONE = re.compile(
+    r"\bvideo (?:is )?(?:currently )?(?:unavailable|not available|no longer available)\b"
+    r"|\bvideo has been removed\b"
+    r"|\bnot made this video available\b"
+    r"|\bnot available (?:in|from) your (?:country|location|region)\b",
+    re.IGNORECASE,
+)
+# The site says "video unavailable" also while it holds this computer back for an hour.
+_FOR_NOW = re.compile(r"try again later|rate.?limit", re.IGNORECASE)
+_PROGRAM_PREFIX = re.compile(r"^(?:ERROR: )?(?:\[[^\]]+\] )?(?:[\w-]+: )?")
+
+
+def _video_gone(message: str) -> bool:
+    return bool(_VIDEO_GONE.search(message)) and not _FOR_NOW.search(message)
+
+
+# The log-in hint says all of it; the site's own English sentence below it adds nothing.
+_VIDEO_LOCKED = re.compile(r"\bprivate video\b|members-only|this channel.s members|confirm your age", re.IGNORECASE)
+
+
+def helper_cannot_cure(message: str) -> bool:
+    """True when "Install YouTube helper" is no remedy: the video is gone or blocked, or the site
+    wants a log-in."""
+    if mentions_missing_js_runtime(message):
+        return False
+    return bool(_PAGE_GONE.search(message)) or _video_gone(message) or looks_like_login_wall(message)
+
+
+def plain_lookup_error(message: str) -> str:
+    """What to show for a failed lookup: words for the cases yt-dlp answers with program text
+    (no connection, a page without a video, a video that is gone or blocked, with the site's
+    reason), else ``message`` as it is."""
+    from app.dialogs.model_download import (
+        ERROR_KIND_NETWORK, ERROR_KIND_TLS, classify_model_download_error, model_download_next_step,
+    )
+
+    kind = classify_model_download_error(message)
+    if kind in (ERROR_KIND_NETWORK, ERROR_KIND_TLS):
+        return model_download_next_step(kind)
+    if "unsupported url" in message.lower() or _PAGE_GONE.search(message):
+        return _("Could not read formats for this URL")
+    if _VIDEO_GONE.search(message):  # with the site's own reason: removed, blocked here, or only for now
+        return _("Could not read formats for this URL") + "\n" + _PROGRAM_PREFIX.sub("", message, count=1)
+    return message
+
+
 def not_a_link_text() -> str:
     return _("That is not a video link. Copy the full address (it starts with https://) "
              "from your browser and paste it here.")
@@ -127,6 +188,8 @@ class FormatService:
             app.video_format_combo["values"] = []
             app.audio_format_var.set("")
             app.video_format_var.set("")
+            if hasattr(app, "update_download_mode"):
+                app.update_download_mode()
             app.current_video_title = ""
             app.current_video_id = ""
             app.current_video_language = ""
@@ -193,6 +256,8 @@ class FormatService:
         self.app.video_format_combo["values"] = []
         self.app.audio_format_var.set("")
         self.app.video_format_var.set("")
+        if hasattr(self.app, "update_download_mode"):
+            self.app.update_download_mode()  # the empty quality boxes go grey
         # Always drop the previous SMTV episode and hide the series
         # toggle. _apply_smtv_formats will re-stash and re-show them
         # if (and only if) the new lookup is an SMTV URL with
@@ -229,7 +294,7 @@ class FormatService:
             return
         if offline.is_offline():
             # The lookup runs yt-dlp (or SMTV) against the site at once.
-            text = offline.refused("looking up this link")
+            text = refusal_text(offline.refused("looking up this link"))
             self.app.format_status_var.set(text)
             self.app.format_lookup_error = text
             return
@@ -249,7 +314,8 @@ class FormatService:
             # the user-writable yt-dlp copy has finished (core.yt_dlp_update).
             yt_dlp_update.wait_while_updating()
             yt_dlp = self.app.yt_dlp_path()
-            cmd = [yt_dlp]
+            # A command-line yt-dlp's own configuration stays out, as in the download.
+            cmd = [yt_dlp, "--ignore-config"]
             # Deno for YouTube's JS challenges (core.js_runtime); [] when
             # absent. Resolved here, on the lookup thread: the first call
             # asks yt-dlp for its version.
@@ -273,7 +339,9 @@ class FormatService:
                 "--",
                 url,
             ]
-            return subprocess.run(
+            # The whole tree ends at the limit: the onefile yt-dlp runs as a child of its loader
+            # and would keep the lookup (and the pipes) open.
+            return yt_dlp_update.run_killing_tree(
                 cmd,
                 cwd=os.path.dirname(os.path.abspath(self.app.entry_file)),
                 stdin=subprocess.DEVNULL,
@@ -283,10 +351,9 @@ class FormatService:
                 errors="replace",
                 # One probe took ~30 s on a macOS 10.15 machine (onefile
                 # yt-dlp unpacking + Deno solving YouTube's challenge).
-                timeout=120,
-                # No console window: from the windowed app every lookup popped a
-                # black yt-dlp window over it (click-through test, 2026-10-21).
-                **new_session_kwargs(),
+                # The runner opens no console window: from the windowed app every lookup popped
+                # a black yt-dlp window over it (click-through test, 2026-10-21).
+                timeout=_LOOKUP_TIMEOUT_S,
             )
 
         def run() -> None:
@@ -432,7 +499,7 @@ class FormatService:
                 episode = smtv_mod.fetch_episode(url, timeout=30.0)
                 self.app.format_events.put(_LookupEvent(request, "smtv_formats", url, episode))
             except smtv_mod.SmtvError as e:
-                self.app.format_events.put(_LookupEvent(request, "error", url, str(e)))
+                self.app.format_events.put(_LookupEvent(request, "error", url, shown_error(e)))
             except Exception as e:  # noqa: BLE001
                 self.app.format_events.put(_LookupEvent(request, "error", url, f"SMTV lookup failed: {e}"))
 
@@ -485,12 +552,24 @@ class FormatService:
         )
         if not hint and mentions_missing_js_runtime(message):
             hint = missing_js_runtime_hint(app.yt_dlp_path())
-        app.format_status_var.set(f"{hint}\n{message}" if hint else message)
-        app.format_lookup_error = message
+        refused = isinstance(message, RefusalText)
+        # The refusal keeps its type: App._retry_refused_link_lookup asks for it.
+        if hint and _VIDEO_LOCKED.search(message):
+            shown, hint = hint, ""
+        else:
+            shown = message if hint or refused else plain_lookup_error(message)
+        if refused or shown != message:
+            app.log(for_details(f"The link could not be read: {english_error(message)}"))
+        app.format_status_var.set(f"{hint}\n{message}" if hint else shown)
+        app.format_lookup_error = shown
+        prompt = getattr(app, "update_js_runtime_prompt", None)
+        if callable(prompt) and helper_cannot_cure(message):
+            prompt("")  # no button beside an error it does not help with; the next lookup asks again
         if getattr(app, "pending_link_start", "") == url:
             app.pending_link_start = ""
-            app.log("The link could not be read, so its download did not start; see the "
-                    "message on the Download Videos tab.")
+            app.log(for_person(_("Cannot load this link"), problem=True,
+                               detail="The link could not be read, so its download did not start; see the "
+                                      "message on the Download tab."))
         offer = getattr(app, "offer_yt_dlp_update", None)
         if callable(offer) and yt_dlp_update.should_offer_update(message):
             offer(message)
@@ -505,7 +584,7 @@ class FormatService:
             return
 
         if kind == "error":
-            self._handle_error_event(url, str(payload))
+            self._handle_error_event(url, payload if isinstance(payload, RefusalText) else str(payload))
             return
 
         if kind == "smtv_formats":
@@ -587,7 +666,9 @@ class FormatService:
                 label = " | ".join(p for p in (format_id, ext, note, abr, f"a:{acodec}") if p)
                 if label not in app.audio_format_map:
                     audio_values.append(label)
-                    app.audio_format_map[label] = {"kind": "format_id", "format_id": format_id}
+                    app.audio_format_map[label] = {
+                        "kind": "format_id", "format_id": format_id, **_track_language(fmt),
+                    }
 
             if vcodec and vcodec != "none":
                 fps = f"{fmt.get('fps')}fps" if fmt.get("fps") else ""
@@ -599,6 +680,7 @@ class FormatService:
                     app.video_format_map[label] = {
                         "kind": "format_id", "format_id": format_id,
                         "has_audio": acodec != "none" if acodec else None,
+                        **(_track_language(fmt) if acodec != "none" else {}),
                     }
 
         app.audio_format_combo["values"] = audio_values

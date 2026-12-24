@@ -224,10 +224,6 @@ def capture_states(h: _Harness) -> dict[str, list[list[str]]]:
         frame.toggle()
         states[f"header_open:{value}"] = [["header", str(frame.header.cget("text"))]]
         frame.toggle()
-    dlg._toggle_vad_sliders()
-    states["fine_tune_open"] = [["link", str(dlg._vad_tune_link.cget("text"))]]
-    dlg._toggle_vad_sliders()
-
     info = h.new_toplevel(dlg, dlg._show_model_info)
     states["model_info"] = _rows(visible_texts(info))
     info.destroy()
@@ -594,12 +590,14 @@ def _fake_dialog(app: Any, provider_label: str) -> types.SimpleNamespace:
         app=app, _vad_enabled=_V(True), _vad_min_silence=_V(500), _vad_threshold=_V(0.5),
         _gpu_temperature_enabled=_V(True), _gpu_temperature_c=_V("83"),
         _vad_speech_pad=_V(400), _format_vars={"srt": _V(True)}, _reset_hidden_tuning=False,
-        _initial_prompt=_V(""), _hotwords=_V(""), _sb_vars={}, _cookies_browser=_V("(off)"),
+        _initial_prompt=_V(""), _hotwords=_V(""), _unusable_corrections=lambda: False, _edited_corrections=lambda: None,
+        _sb_vars={}, _cookies_browser=_V("(off)"),
         _cookies_browser_initial="(off)", _backend_display=_V("Faster-Whisper — offline, default"),
         _cloud_api_key=_V(""), _cloud_model=_V("gemini-3.5-flash"), _gcloud_credentials=_V(""),
         _gcloud_batch_mode=_V(False), _gcloud_bucket=_V(""), _gcloud_diarization=_V(False),
         _nvidia_model_id=_V(""), _alignment_enabled=_V(False), _hallucination_detect=_V(True),
         _demucs_enabled=_V(False), _denoise_enabled=_V(True), _denoise_level=_V("strong"),
+        _theme=_V("light"), _theme_at_open="light",
         _ai_enabled=_V(True), _llm_provider_display=_V(provider_label),
         _llm_remote_base_url=_V("https://api.openai.com/v1"), _llm_remote_api_key=_V(""),
         _llm_remote_model=_V(""), _auto_chapters_enabled=_V(True), _model_display=_V("Large-v3"),

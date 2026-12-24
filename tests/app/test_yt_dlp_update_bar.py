@@ -380,6 +380,9 @@ class _FormatApp:
     def yt_dlp_path(self) -> str:
         return "yt-dlp"
 
+    def log(self, _line: object) -> None:
+        pass
+
 
 def test_a_format_lookup_failure_of_an_old_yt_dlp_offers_the_update():
     app = _FormatApp()
@@ -396,14 +399,12 @@ def test_a_format_lookup_failure_for_another_reason_offers_nothing():
 
 
 def test_the_format_lookup_waits_for_a_running_update(monkeypatch):
-    import subprocess
-
     import app.services.format_service as fs
 
     waited: list[bool] = []
     monkeypatch.setattr(ytu, "wait_while_updating", lambda timeout=0: waited.append(True) or True)
     monkeypatch.setattr(
-        subprocess, "run",
+        ytu, "run_killing_tree",
         lambda cmd, **_k: types.SimpleNamespace(returncode=0, stdout="{}", stderr=""),
     )
     import core._threads as threads

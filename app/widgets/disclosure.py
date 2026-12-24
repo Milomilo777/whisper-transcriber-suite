@@ -6,20 +6,20 @@ survives a restart; the caller saves the config when ``on_toggle`` runs.
 
 Keyboard: the header takes focus with Tab and toggles on Return, space or a click; while it
 has the focus its text is underlined, since a ``ttk.Label`` draws no focus ring of its own.
-Unlike ``app.widgets.tooltip.collapsible_section`` (a mouse-only muted header for a Settings
-section), this one is a widget with state, made for the main tabs.
+Unlike ``app.widgets.tooltip.collapsible_section`` (a muted header for a Settings section),
+this one is a widget with state, made for the main tabs.
 """
 from __future__ import annotations
 
 import tkinter as tk
-from tkinter import font as tkfont
 from tkinter import ttk
 from typing import Any, Callable
 
-from app.theme import tokens
+from app.i18n import with_mark
+from app.theme import fonts, tokens
 
-CLOSED_MARK = "▸ "
-OPEN_MARK = "▾ "
+CLOSED_MARK = "▸"
+OPEN_MARK = "▾"
 
 
 class Disclosure(ttk.Frame):
@@ -45,23 +45,11 @@ class Disclosure(ttk.Frame):
         self._on_toggle = on_toggle
         self._open = bool(self._current_config().get(key, False))
         self.header = ttk.Label(
-            self, foreground=tokens.themed(tokens.LINK), cursor="hand2", takefocus=True,
+            self, foreground=tokens.themed(tokens.LINK),
         )
         self.header.pack(anchor="w")
         self.body = ttk.Frame(self)
-        try:
-            base = tkfont.nametofont("TkDefaultFont")
-            self._plain_font = tkfont.Font(font=base)
-            self._focus_font = tkfont.Font(font=base)
-            self._focus_font.configure(underline=True)
-            self.header.configure(font=self._plain_font)
-        except tk.TclError:
-            self._plain_font = self._focus_font = None
-        self.header.bind("<Button-1>", self._on_activate)
-        for key_name in ("<Return>", "<KP_Enter>", "<space>"):
-            self.header.bind(key_name, self._on_activate)
-        self.header.bind("<FocusIn>", lambda _e: self._show_focus(True))
-        self.header.bind("<FocusOut>", lambda _e: self._show_focus(False))
+        make_link(self.header, self.toggle)
         self._render()
 
     def _current_config(self) -> dict[str, Any]:
@@ -90,18 +78,24 @@ class Disclosure(ttk.Frame):
     def toggle(self) -> None:
         self.set_open(not self._open)
 
-    def _on_activate(self, _event: object = None) -> str:
-        self.toggle()
-        return "break"
-
     def _render(self) -> None:
-        self.header.configure(text=(OPEN_MARK if self._open else CLOSED_MARK) + self._title)
+        self.header.configure(text=with_mark(OPEN_MARK if self._open else CLOSED_MARK, self._title))
         if self._open:
             self.body.pack(fill="x", pady=(6, 0))
         else:
             self.body.pack_forget()
 
-    def _show_focus(self, focused: bool) -> None:
-        if self._plain_font is None or self._focus_font is None:
-            return
-        self.header.configure(font=self._focus_font if focused else self._plain_font)
+
+def make_link(label: ttk.Label, action: Callable[[], object], role: fonts.Role = "body") -> ttk.Label:
+    """Run ``action`` when ``label`` is clicked, or on Enter / Space while it has the focus
+    (Tab reaches it; underlined then, ``fonts.link_font``)."""
+
+    def activate(_event: object = None) -> str:
+        action()
+        return "break"
+
+    label.configure(cursor="hand2", takefocus=True)
+    for sequence in ("<Button-1>", "<Return>", "<KP_Enter>", "<space>"):
+        label.bind(sequence, activate)
+    fonts.link_font(label, role)
+    return label

@@ -2,6 +2,7 @@
 
 * The history row is written before the task is marked running; if that
   write fails the task stays waiting (a locked database is common on Windows).
+  A write that keeps failing never costs the transcript: the task runs without a row.
 * A retried task gets a fresh correlation id from its fresh history row.
 * A start-up error of the default engine opens the mandatory model download
   only when no model set-up is already running; a stale ``done`` event for an
@@ -108,11 +109,19 @@ def test_a_retried_task_gets_a_fresh_correlation_id(sent):
     assert sent[0]["task_id"] == "h456"
 
 
-def _start_up_error_poll(model_setup_running: bool):
+def _start_up_error_poll(model_setup_running: bool, agree: bool = True, seen: list | None = None):
     app = _app(model_setup_running=model_setup_running)
     app.after = lambda ms, func: func() if ms == 0 else None
     downloads: list[dict] = []
     app.ensure_model_with_modal = lambda **kw: downloads.append(kw)
+
+    def ask() -> bool:
+        if seen is not None:
+            seen.append(("asked", app._model_setup_scheduled))
+        return agree
+
+    app._ask_model_download = ask
+    app._settle_model_requests = lambda ok: seen.append(("settled", ok)) if seen is not None else None
     app.workers.append(
         {"id": 1, "process": SimpleNamespace(pid=111, poll=lambda: None,
                                              wait=lambda **_kw: 0)}
@@ -127,6 +136,13 @@ def _start_up_error_poll(model_setup_running: bool):
 
 def test_a_start_up_error_opens_the_mandatory_download():
     assert _start_up_error_poll(model_setup_running=False) == [{"mandatory": True}]
+
+
+def test_a_start_up_error_asks_before_it_downloads_a_model():
+    """A refused question starts no download, and the waiting requests end."""
+    seen: list = []
+    assert _start_up_error_poll(model_setup_running=False, agree=False, seen=seen) == []
+    assert seen == [("asked", True), ("settled", False)]
 
 
 def test_a_start_up_error_does_not_stack_a_second_download():
@@ -371,10 +387,9 @@ def test_the_engine_snapshot_reads_the_saved_model():
     }
 
 
-def test_sustained_history_failure_errors_the_task_instead_of_spinning(sent):
-    """A locked DB for a moment must retry (test above); a locked-forever DB
-    must not leave the task 'waiting' for eternity with two log lines per
-    500 ms tick. After the cap the task becomes a normal error row."""
+def test_sustained_history_failure_runs_the_task_without_a_row(sent):
+    """A locked DB for a moment must retry (test above); a full disk must
+    neither leave the task 'waiting' for eternity nor refuse the transcript."""
     class _DeadHistory:
         def insert_transcription(self, **_kw):
             raise RuntimeError("disk I/O error")
@@ -384,26 +399,63 @@ def test_sustained_history_failure_errors_the_task_instead_of_spinning(sent):
     )
 
     logs: list[str] = []
-    app = _app(history=_DeadHistory(), log=logs.append)
-    task = SimpleNamespace(status="waiting", file_path="clip.mp4")
+    app = _app(history=_DeadHistory(), log=logs.append, parallel_workers=2)
+    # The failed attempt that this one retries left its row and its ids.
+    task = SimpleNamespace(status="waiting", file_path="clip.mp4", history_id=41, task_id="h41",
+                           waiting_history_id=42)
     app.queue.append(task)
     worker = _idle_worker()
     app.workers.append(worker)
 
     svc = TranscriptionService(app)
-    for _ in range(_MAX_HISTORY_INSERT_ATTEMPTS):
+    for _ in range(_MAX_HISTORY_INSERT_ATTEMPTS - 1):
         svc.dispatch_waiting()
-
-    assert task.status == "error"
-    assert "history" in (task.error_reason or "")
-    assert task.end_time is not None
-    # One visible failure note, then silence — not a line per tick.
-    visible = [m for m in logs if "history" in m]
-    assert len(visible) <= 2, visible
-    # Terminal: further ticks do not touch it.
+    assert task.status == "waiting"
     svc.dispatch_waiting()
-    assert task.status == "error"
-    assert worker["task"] is None
+
+    assert task.status == "running" and worker["task"] is task
+    assert task.history_id == 0 and task.waiting_history_id == 42
+    assert [c["task_id"] for c in sent] == [task.task_id] and task.task_id.startswith("u")
+    # One note about the failure and one about its result, not a line per tick.
+    assert len(logs) == 2 and "without a History entry" in logs[1], logs
+
+    # The next file need not wait half a minute for the same database.
+    app.workers.append(_idle_worker())
+    app.queue.append(SimpleNamespace(status="waiting", file_path="next.mp4"))
+    svc.dispatch_waiting()
+    assert app.queue[-1].status == "running"
+
+
+def test_a_name_that_history_can_never_store_does_not_wait(sent, tmp_path):
+    from core.history import HistoryDB
+
+    logs: list[str] = []
+    odd = "clip \ud83d part.mp4"
+    with HistoryDB(tmp_path / "history.db") as history:
+        app = _app(history=history, log=logs.append, parallel_workers=2)
+        app.queue += [SimpleNamespace(status="waiting", file_path=name) for name in (odd, "plain.mp4")]
+        app.workers += [_idle_worker(), _idle_worker()]
+        TranscriptionService(app).dispatch_waiting()
+        assert [t.status for t in app.queue] == ["running", "running"]
+        assert app.queue[0].history_id == 0 and app.queue[1].history_id > 0
+    assert len(logs) == 1 and "without a History entry" in logs[0]
+
+
+def test_a_finished_run_without_a_row_withdraws_its_old_offer(sent):
+    dismissed: list[object] = []
+    app = _app(history=None, _dismiss_waiting_resume=dismissed.append, show_last_result=lambda _t: None)
+    svc = TranscriptionService(app)
+    svc._run_finish_hooks = svc._post_usage_stats = lambda *a, **k: None  # type: ignore[method-assign]
+    for waiting_id, status in ((42, "finished"), (0, "finished"), (42, "error")):
+        task = SimpleNamespace(status="running" if status == "finished" else status, file_path="clip.mp4",
+                               cancelled=False, waiting_history_id=waiting_id, history_id=0, start_time=None,
+                               output_paths=[])
+        worker = _idle_worker()
+        worker["task"] = task
+        app.workers[:] = [worker]
+        svc.finish_task(worker, keep_status=status == "error")
+        assert dismissed == ([task] if (waiting_id, status) == (42, "finished") else [])
+        dismissed.clear()
 
 
 def test_history_failure_count_resets_after_a_success(sent):

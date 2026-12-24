@@ -190,7 +190,7 @@ def write_bytes(segments: list[dict], audio_path: str = "") -> bytes:
         )
         story.append(
             Paragraph(
-                f"{len(nonempty)} segment(s) &middot; "
+                f"{len(nonempty)} segment{'' if len(nonempty) == 1 else 's'} &middot; "
                 f"{_fmt_pdf_time(last_end)} total",
                 meta_style,
             )

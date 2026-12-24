@@ -30,7 +30,7 @@ import threading
 import time
 import urllib.parse
 import urllib.request
-from typing import Any
+from typing import Any, Callable
 
 from core.server.netguard import (
     BlockedAddressError,
@@ -458,6 +458,7 @@ class _Handler(socketserver.StreamRequestHandler):
 
     def _relay_response(self, upstream: socket.socket) -> None:
         """Send the upstream's answer to the client until it closes."""
+        self.connection.settimeout(_IDLE_TIMEOUT_S)  # the header limit is too short for a busy reader
         upstream.settimeout(_IDLE_TIMEOUT_S)
         try:
             while True:
@@ -470,17 +471,32 @@ class _Handler(socketserver.StreamRequestHandler):
             pass
 
     def _relay(self, upstream: socket.socket) -> None:
+        """Copy both ways until each side has closed, or nothing moved in either
+        direction for the idle limit: during a download the client says nothing."""
         client = self.connection
-        client.settimeout(_IDLE_TIMEOUT_S)
-        upstream.settimeout(_IDLE_TIMEOUT_S)
+        # Short waits, so the shared time is looked at often enough.
+        client.settimeout(_IDLE_TIMEOUT_S / 8)
+        upstream.settimeout(_IDLE_TIMEOUT_S / 8)
+        last_active = time.monotonic()
+
+        def wait_for(action: Callable[[], Any]) -> Any:
+            nonlocal last_active
+            while True:
+                try:
+                    result = action()
+                except TimeoutError:
+                    if time.monotonic() - last_active > _IDLE_TIMEOUT_S:
+                        raise
+                    continue
+                last_active = time.monotonic()
+                return result
 
         def pump(src: socket.socket, dst: socket.socket) -> None:
             try:
-                while True:
-                    data = src.recv(65536)
-                    if not data:
-                        break
-                    dst.sendall(data)
+                while data := wait_for(lambda: src.recv(65536)):
+                    rest = memoryview(data)
+                    while rest:
+                        rest = rest[wait_for(lambda: dst.send(rest)):]
             except OSError:
                 pass
             finally:
@@ -493,7 +509,7 @@ class _Handler(socketserver.StreamRequestHandler):
                                 daemon=True, name="dlproxy-relay")
         back.start()
         pump(client, upstream)
-        back.join(timeout=_IDLE_TIMEOUT_S)
+        back.join()  # ends by itself: at its end of data, or at the idle limit
 
 
 class _ProxyServer(socketserver.ThreadingTCPServer):

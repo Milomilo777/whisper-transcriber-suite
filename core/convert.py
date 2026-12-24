@@ -52,22 +52,26 @@ from __future__ import annotations
 
 import html
 import errno
+import functools
 import hashlib
 import json
 import logging
 import os
 import re
+import shutil
 import stat
+import sys
 import tempfile
+import time
 import uuid
 from pathlib import Path
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
 from typing import Any
 from xml.etree import ElementTree as ET
 
 from . import distribution, writers as _writers
 from .integrations import otranscribe as _otr
-from .paths import windows_io_path
+from .paths import settled_stat, windows_io_path
 from .writers.base import coerce_seconds
 from .writers.base import normalize_text as _normalize_text
 
@@ -236,10 +240,10 @@ def _parse_json(text: str, path: str) -> list[dict]:
                 seg["hangul_continuation"] = marker
         if isinstance(entry.get("unspaced_break"), dict):
             seg["unspaced_break"] = entry["unspaced_break"]
-        for key in ("space_before", "space_after"):
+        for key in ("space_before", "space_after", "marked"):
             if entry.get(key) is True:
                 seg[key] = True
-        for key in ("language", "suspect_reason"):
+        for key in ("language", "suspect_reason", "recognized_text"):
             if isinstance(entry.get(key), str) and entry[key]:
                 seg[key] = entry[key]
         if entry.get("suspect") is True:
@@ -1054,9 +1058,7 @@ def _retire_unchanged(path: str, owned: os.stat_result) -> None:
     held = os.path.join(folder, "file")
     try:
         os.rename(path, held)
-        actual = os.stat(held, follow_symlinks=False)
-        if (os.path.samestat(owned, actual) and owned.st_size == actual.st_size
-                and owned.st_mtime_ns == actual.st_mtime_ns):
+        if settled_stat(held, owned) is not None:
             os.unlink(held)
         else:
             if not _install_new_output(held, path):
@@ -1068,11 +1070,214 @@ def _retire_unchanged(path: str, owned: os.stat_result) -> None:
             logger.warning("Could not clear the holding folder. Check %s for a recovered file.", held)
 
 
+# How long a finished file may stay held by another program before a move gives up.
+_HELD_FILE_SECONDS = 5.0
+
+
+def _held_elsewhere(error: OSError) -> bool:
+    """Windows refused a move because of an open file: access denied, sharing or lock violation."""
+    return _IS_WINDOWS and getattr(error, "winerror", None) in {5, 32, 33}
+
+
+def _wait_out_scanner(action: Callable[[], None]) -> None:
+    """Run a move or delete, again and again while another program holds the file.
+
+    A virus scanner or a sync program opens every new file for a moment, and Windows
+    refuses to rename or delete an open file. The last refusal is raised.
+    """
+    deadline = time.monotonic() + _HELD_FILE_SECONDS
+    while True:
+        try:
+            return action()
+        except PermissionError as error:
+            if not _held_elsewhere(error) or time.monotonic() >= deadline:
+                raise
+        time.sleep(0.1)
+
+
 def _remove_staging(path: str) -> None:
     try:
-        os.unlink(path)
+        _wait_out_scanner(lambda: os.unlink(path))
     except OSError:
         pass
+
+
+# --- Reservations of output names ------------------------------------------
+#
+# An export reserves each name with a hidden ``.wts-<key>.claim`` file until the set is
+# finished. A crash or a power cut leaves the reservation behind, and the name would be
+# skipped forever. So the writer keeps the file open (and locked where locks are advisory)
+# and notes who it is. Another run removes a reservation only when all of this holds: it was
+# made on this computer, its process is gone, and nothing holds the file any more.
+# Everything else, such as a reservation from another computer on a shared folder or from an
+# older version of the app, stays.
+_MAX_CLAIM_BYTES = 1024
+# Private file names promised to the reservations of this process, by marker path.
+_promised_parts: dict[str, str] = {}
+
+
+def _staging_token(target: str) -> str:
+    """The name part for the private file of *target*: what its reservation recorded, once, or a new one."""
+    from core.paths import output_claim_path
+
+    return _promised_parts.pop(output_claim_path(target), None) or uuid.uuid4().hex
+
+
+@functools.lru_cache(maxsize=1)
+def _machine_key() -> str:
+    """A one-way mark of this computer, or "" when it cannot be told from others."""
+    try:
+        if sys.platform == "win32":
+            import winreg
+
+            with winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE, r"SOFTWARE\Microsoft\Cryptography", 0,
+                                winreg.KEY_READ | winreg.KEY_WOW64_64KEY) as key:
+                # A copied system disk keeps the GUID, but not the computer name.
+                identity = f"{winreg.QueryValueEx(key, 'MachineGuid')[0]}|{os.environ.get('COMPUTERNAME', '')}"
+        elif sys.platform == "darwin":
+            import ctypes
+
+            raw = (ctypes.c_ubyte * 16)()
+            no_wait = (ctypes.c_long * 2)(0, 0)
+            if ctypes.CDLL(None).gethostuuid(raw, no_wait) != 0:
+                return ""
+            identity = bytes(raw).hex()
+        else:
+            with open("/etc/machine-id", encoding="ascii") as stream:
+                machine = stream.read().strip()
+            if not re.fullmatch(r"[0-9a-f]{32}", machine):
+                return ""
+            identity = f"{machine}|{os.uname().nodename}"
+    except (OSError, AttributeError, ValueError):
+        return ""
+    return hashlib.blake2b(identity.encode("utf-8", "surrogatepass"), key=b"wts output claim", digest_size=16).hexdigest()
+
+
+def _process_started(pid: int) -> float:
+    """Start time of a process; 0.0 when it is unknown. Raises LookupError when there is no such process."""
+    try:
+        import psutil  # type: ignore[import-not-found]
+    except ImportError:
+        return 0.0
+    try:
+        return float(psutil.Process(pid).create_time())
+    except psutil.NoSuchProcess:
+        raise LookupError(pid) from None
+    except Exception:  # noqa: BLE001 - refused or unreadable: unknown, so it counts as running
+        return 0.0
+
+
+def _hold_claim(fd: int) -> bool:
+    """Hold *fd* for this process. Windows already refuses to delete a file that is open."""
+    if sys.platform == "win32":
+        return True
+    import fcntl
+
+    try:
+        fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        return True
+    except OSError:
+        return False
+
+
+class OutputClaim:
+    """One reservation of this process. ``part`` names the private file of its export."""
+
+    def __init__(self, marker: str, fd: int) -> None:
+        self.marker = marker
+        self.part = uuid.uuid4().hex
+        self._fd = fd
+
+    def record_owner(self) -> None:
+        """Note who holds the reservation, so that a later run can tell when it is abandoned."""
+        try:
+            machine = _machine_key()
+            started = _process_started(os.getpid())
+            if not machine or started <= 0 or not _hold_claim(self._fd):
+                return
+            record = {"machine": machine, "pid": os.getpid(), "started": started, "part": self.part}
+            os.write(self._fd, json.dumps(record).encode("ascii"))
+            _promised_parts[self.marker] = self.part
+            os.fsync(self._fd)  # a power cut must not leave it empty
+        except (OSError, LookupError):
+            logger.debug("Could not describe an output reservation", exc_info=True)
+
+    def close(self) -> None:
+        """Let go of the file and leave it where it is."""
+        _promised_parts.pop(self.marker, None)
+        fd, self._fd = self._fd, -1
+        if fd >= 0:
+            try:
+                os.close(fd)
+            except OSError:
+                pass
+
+    def release(self) -> None:
+        if sys.platform == "win32":
+            self.close()
+        try:
+            os.unlink(self.marker)
+        except OSError:
+            pass
+        finally:
+            self.close()
+
+
+def _abandoned_part(raw: bytes) -> str | None:
+    """The private file name in the record of a dead writer of this computer, else None."""
+    try:
+        record = json.loads(raw)
+        machine, pid, started, part = (record[name] for name in ("machine", "pid", "started", "part"))
+        pid, started = int(pid), float(started)
+        if not machine or machine != _machine_key() or pid <= 0 or started <= 0:
+            return None
+        if not isinstance(part, str) or not re.fullmatch(r"[0-9a-f]{32}", part):
+            return None
+    except (ValueError, TypeError, KeyError, OverflowError):
+        return None
+    try:
+        now = _process_started(pid)
+    except LookupError:
+        return part
+    # The same number with another start time is a different process.
+    return part if now > 0 and abs(now - started) >= 2.0 else None
+
+
+def reclaim_output_name(marker: str) -> bool:
+    """Remove a reservation whose writer is certainly gone, with its unfinished private file."""
+    try:
+        fd = os.open(marker, os.O_RDWR | getattr(os, "O_BINARY", 0)
+                     | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_NONBLOCK", 0))
+    except OSError:
+        return False
+    try:
+        held = os.fstat(fd)
+        if not stat.S_ISREG(held.st_mode) or held.st_size > _MAX_CLAIM_BYTES:
+            return False
+        part = _abandoned_part(os.read(fd, _MAX_CLAIM_BYTES))
+        if part is None or not _hold_claim(fd):
+            return False
+        if sys.platform == "win32":
+            os.close(fd)
+            fd = -1
+        else:
+            # Another run may have removed this one and reserved the name again.
+            current = os.lstat(marker)
+            if (current.st_dev, current.st_ino) != (held.st_dev, held.st_ino):
+                return False
+        os.unlink(marker)
+    except OSError:
+        return False
+    finally:
+        if fd >= 0:
+            os.close(fd)
+    try:
+        leftover = os.path.join(os.path.dirname(marker), f".convert-{part}.part")
+        if stat.S_ISREG(os.lstat(leftover).st_mode):
+            os.unlink(leftover)
+    except OSError:
+        pass
+    return True
 
 
 def _stage_output(target: str, payload: bytes) -> str:
@@ -1081,7 +1286,7 @@ def _stage_output(target: str, payload: bytes) -> str:
 
 def _stage_output_chunks(target: str, payload: Iterable[bytes]) -> str:
     tmp = windows_io_path(os.path.join(
-        os.path.dirname(os.path.abspath(target)), f".convert-{uuid.uuid4().hex}.part",
+        os.path.dirname(os.path.abspath(target)), f".convert-{_staging_token(target)}.part",
     ))
     created = False
     try:
@@ -1160,7 +1365,15 @@ def _copy_new_output(staged: str, target: str) -> os.stat_result:
             owned = os.fstat(output.fileno())
     if not _copied_output_matches(target, owned, digest.digest()):
         raise FileExistsError(target)
-    return owned
+    return _settled(target, owned)
+
+
+def _settled(path: str, owned: os.stat_result) -> os.stat_result:
+    """The stamp that recognizes *path* later. A file already replaced keeps the old one, which no longer matches."""
+    try:
+        return settled_stat(path, owned) or owned
+    except OSError:
+        return owned  # Published already: only a later check may report it.
 
 
 def _install_new_output(
@@ -1168,9 +1381,19 @@ def _install_new_output(
 ) -> bool:
     """Install without replacing anything. Return whether staging was moved."""
     stamp = os.stat(staged, follow_symlinks=False) if ownership is not None else None
+    moved = _IS_WINDOWS
     if _IS_WINDOWS:
-        # Unlike POSIX rename, Windows rename always refuses an existing target.
-        os.rename(staged, target)
+        try:
+            # Unlike POSIX rename, Windows rename always refuses an existing target.
+            _wait_out_scanner(lambda: os.rename(staged, target))
+        except PermissionError as error:
+            # Held for longer. The finished bytes can still be read, so save them as a
+            # new file rather than lose them, unless the disk has no room for both.
+            folder = os.path.dirname(os.path.abspath(target))
+            if not _held_elsewhere(error) or shutil.disk_usage(folder).free <= os.path.getsize(staged):
+                raise
+            stamp = _copy_new_output(staged, target)
+            moved = False
     else:
         try:
             os.link(staged, target)
@@ -1179,14 +1402,19 @@ def _install_new_output(
                 raise
             stamp = _copy_new_output(staged, target)
     if ownership is not None and stamp is not None:
-        ownership[target] = stamp
-    return _IS_WINDOWS
+        ownership[target] = _settled(target, stamp)
+    return moved
 
 
 def _publish_new_output(
     path: str, payload: bytes, *, ownership: dict[str, os.stat_result] | None = None,
 ) -> str:
-    return _publish_staged_output(_stage_output(path, payload), path, ownership=ownership)
+    staged = _stage_output(path, payload)
+    try:
+        return _publish_staged_output(staged, path, ownership=ownership)
+    except PermissionError:
+        _remove_staging(staged)  # Unlike a download, this can be made again at once.
+        raise
 
 
 def _publish_staged_output(
@@ -1196,10 +1424,11 @@ def _publish_staged_output(
     """Publish the complete private file *staged* as *path*, or as the first free ``name (N).ext``.
 
     Nothing that exists is replaced, not even a name created after it was checked. The staging
-    file is always consumed: moved onto the public name or removed.
+    file is consumed: moved onto the public name or removed. Only when Windows refuses the
+    move for good does the finished file stay where it is.
     With require_atomic, never copy bytes into a name visible to a watcher.
     """
-    moved = False
+    moved = kept = False
     root, ext = os.path.splitext(path)
     target, number, collisions = path, 0, 0
     try:
@@ -1213,10 +1442,11 @@ def _publish_staged_output(
                     from .paths import publish_new_file
 
                     stamp = os.lstat(staged) if ownership is not None else None
-                    publish_new_file(Path(staged), Path(windows_io_path(target)))
+                    public = Path(windows_io_path(target))
+                    _wait_out_scanner(lambda: publish_new_file(Path(staged), public))
                     moved = True
                     if ownership is not None and stamp is not None:
-                        ownership[target] = stamp
+                        ownership[target] = _settled(target, stamp)
                 elif ownership is None:
                     moved = _install_new_output(staged, target)
                 else:
@@ -1228,17 +1458,23 @@ def _publish_staged_output(
                     raise ConvertError("Conversion output kept changing; try a different output folder.")
                 number += 1
                 target = f"{root} ({number}){ext}"
+            except PermissionError:
+                kept = _IS_WINDOWS  # The file is finished; only its move was refused.
+                raise
     finally:
-        if not moved:
+        if not moved and not kept:
             _remove_staging(staged)
 
 
 def _replace_atomically(target: str, payload: bytes) -> None:
     """Replace an explicitly chosen output with complete staged bytes."""
+    from .verified_download import replace_with_retry
+
     staged = _stage_output(target, payload)
     moved = False
     try:
-        os.replace(staged, target)
+        # A virus scanner or a player may hold the old file for a moment.
+        replace_with_retry(Path(staged), Path(target), attempts=10, delay=0.1)
         moved = True
     finally:
         if not moved:

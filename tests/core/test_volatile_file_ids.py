@@ -1,0 +1,158 @@
+"""FAT32 and exFAT number a file by its directory entry, so a rename gives it another ID."""
+from __future__ import annotations
+
+import errno
+import os
+import zlib
+from types import SimpleNamespace
+
+import pytest
+
+from core import _checkpoint, burn_subs, convert, paths
+from core import transcriber as tr
+from core.server.mcp_files import opened_path
+
+SEGMENTS = [{"start": 0.0, "end": 1.0, "text": "hello"}, {"start": 1.0, "end": 2.0, "text": "world"}]
+
+
+@pytest.fixture
+def entry_ids(monkeypatch):
+    """Derive st_ino from the name, as those volumes do, and refuse hard links."""
+    real = {name: getattr(os, name) for name in ("stat", "lstat", "fstat")}
+
+    def renumber(info, path):
+        fields = {name: getattr(info, name) for name in dir(info) if name.startswith("st_")}
+        name = os.path.normcase(os.path.abspath(os.fsdecode(path))).replace("\\\\?\\", "")
+        return SimpleNamespace(**{**fields, "st_ino": zlib.crc32(name.encode("utf-8", "surrogatepass")) + 1})
+
+    def fstat(fd):
+        info = real["fstat"](fd)
+        try:
+            return renumber(info, opened_path(fd))
+        except (OSError, ValueError):
+            return info
+
+    def by_path(name):
+        def stat(path, *args, **kwargs):
+            info = real[name](path, *args, **kwargs)
+            return renumber(info, path) if isinstance(path, (str, os.PathLike)) else info
+        return stat
+
+    def no_links(*_args, **_kwargs):
+        raise OSError(errno.EPERM, "no hard links")
+
+    monkeypatch.setattr(os, "stat", by_path("stat"))
+    monkeypatch.setattr(os, "lstat", by_path("lstat"))
+    monkeypatch.setattr(os, "fstat", fstat)
+    monkeypatch.setattr(os, "link", no_links)
+    monkeypatch.setattr(paths, "keeps_file_identity", lambda _path: False)
+    monkeypatch.setattr(_checkpoint, "keeps_file_identity", lambda _path: False)
+
+
+def _export(tmp_path, formats=("srt", "json", "txt"), **kwargs):
+    return tr._write_outputs(str(tmp_path / "talk"), SEGMENTS, str(tmp_path / "talk.wav"), list(formats),
+                             template="{base}.{ext}", **kwargs)
+
+
+def test_exports_stay_beside_the_recording(tmp_path, entry_ids):
+    written = _export(tmp_path, chapters=[{"title": "Start", "start": 0.0, "end": 2.0}])
+    assert sorted(os.path.basename(p) for p in written) == [
+        "talk.chapters.json", "talk.json", "talk.srt", "talk.txt"]
+    assert written.failure is None  # type: ignore[attr-defined]
+
+
+def test_an_export_replaced_by_another_program_is_still_noticed(tmp_path, entry_ids, monkeypatch):
+    install = convert._install_new_output
+
+    def replaced(staged, target, **kwargs):
+        moved = install(staged, target, **kwargs)
+        if target.endswith(".srt"):
+            info, size = os.stat(target), os.path.getsize(target)
+            with open(target, "wb") as other:
+                other.write(b"x" * size)
+            os.utime(target, ns=(info.st_atime_ns, info.st_mtime_ns))
+        return moved
+
+    monkeypatch.setattr(convert, "_install_new_output", replaced)
+    written = _export(tmp_path)
+    assert [name for name, _ in written.errors] == ["srt"]  # type: ignore[attr-defined]
+
+
+def test_the_team_document_is_replaced_in_place(tmp_path, entry_ids):
+    pytest.importorskip("docx")
+    (tmp_path / "talk.wav").write_bytes(b"recording")
+    first, second = (_export(tmp_path, ["smtv_docx"], lang="en") for _ in range(2))
+    assert first == second and second.failure is None  # type: ignore[attr-defined]
+
+
+def test_the_recorded_owner_matches_the_file_afterwards(tmp_path, entry_ids):
+    owned: dict[str, os.stat_result] = {}
+    path = convert._publish_new_output(str(tmp_path / "a much longer name than before.srt"), b"text", ownership=owned)
+    assert os.path.samestat(owned[path], os.stat(path))
+    convert._retire_unchanged(path, owned[path])
+    assert not list(tmp_path.iterdir())
+
+
+def test_retiring_a_file_edited_meanwhile_gives_it_back(tmp_path, entry_ids):
+    path = tmp_path / "talk.srt"
+    path.write_bytes(b"ours")
+    owned = os.stat(path)
+    path.write_bytes(b"edited")
+    convert._retire_unchanged(str(path), owned)
+    assert path.read_bytes() == b"edited"
+
+
+def test_burned_video_replaces_the_approved_file(tmp_path, entry_ids):
+    target, staged = tmp_path / "movie-subbed.mp4", tmp_path / ".burn-1.mp4"
+    target.write_bytes(b"earlier video")
+    approved = burn_subs.manual_target(str(target))
+    staged.write_bytes(b"new video")
+    assert burn_subs._publish_burn(str(staged), str(target), False, approved) == str(target)
+    assert target.read_bytes() == b"new video"
+    assert [p.name for p in tmp_path.iterdir()] == [target.name]
+
+
+def test_a_checkpoint_survives_a_new_file_number_after_reconnecting(tmp_path, monkeypatch):
+    media = tmp_path / "talk.wav"
+    media.write_bytes(b"recording")
+    info = os.stat(media)
+    data = {"schema_version": _checkpoint.SCHEMA_VERSION, "source_path": str(media),
+            "source_size": info.st_size, "source_mtime": info.st_mtime,
+            "source_file_stamp": [info.st_dev, info.st_ino + 1, info.st_mtime_ns]}
+    monkeypatch.setattr(_checkpoint, "keeps_file_identity", lambda _path: True)
+    assert "identity has changed" in _checkpoint.media_identity_problem(data)
+    assert _checkpoint.matching_resume_source(data, str(media)) is None
+    monkeypatch.setattr(_checkpoint, "keeps_file_identity", lambda _path: False)
+    assert _checkpoint.media_identity_problem(data) == ""
+    assert _checkpoint.matching_resume_source(data, str(media)) is not None
+    data["source_file_stamp"][2] += 100
+    assert _checkpoint.media_identity_problem(data)
+
+
+def test_only_a_rounded_time_is_forgiven_and_only_without_lasting_ids(tmp_path, monkeypatch):
+    path = tmp_path / "talk.srt"
+    path.write_bytes(b"text")
+    now = os.stat(path)
+
+    def seen(**changes):
+        fields = {name: getattr(now, name) for name in ("st_dev", "st_ino", "st_size", "st_mtime_ns")}
+        return SimpleNamespace(**{**fields, **changes})
+
+    rounded = seen(st_ino=now.st_ino + 1, st_mtime_ns=now.st_mtime_ns - 1_900_000_000)
+    monkeypatch.setattr(paths, "keeps_file_identity", lambda _path: True)
+    assert paths.settled_stat(str(path), seen()) is not None
+    assert paths.settled_stat(str(path), rounded) is None
+    monkeypatch.setattr(paths, "keeps_file_identity", lambda _path: False)
+    assert paths.settled_stat(str(path), rounded) is not None
+    assert paths.settled_stat(str(path), seen(st_size=5)) is None
+    assert paths.settled_stat(str(path), seen(st_mtime_ns=now.st_mtime_ns - 3_000_000_000)) is None
+
+
+def test_a_trusted_volume_really_keeps_the_id(tmp_path):
+    before = tmp_path / "x.part"
+    before.write_bytes(b"text")
+    number = os.stat(before).st_ino
+    after = tmp_path / ("a much longer name than before " * 3 + ".txt")
+    os.rename(before, after)
+    if paths.keeps_file_identity(str(after)):
+        assert os.stat(after).st_ino == number

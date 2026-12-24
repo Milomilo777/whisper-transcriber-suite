@@ -65,9 +65,9 @@
   .recent-row .src { flex: 1 1 auto; min-width: 0; }
   .recent-row .st { flex: 0 0 auto; color: #9ad; min-width: 70px; }
   .recent-row .minibar { flex: 0 0 auto; }
-  .seg { margin: 0 0 8px; }
+  .seg { margin: 0 0 8px; text-align: start; }
   .seg .t { color: #6a9; font-size: .75rem; }
-  .seg .spk { color: #d9a; font-weight: 600; margin-right: 6px; }
+  .seg .spk { color: #d9a; font-weight: 600; }
   .hidden { display: none; }
   .tokbox { margin: 0 0 16px; }
   .help {
@@ -87,6 +87,13 @@
     border-radius: 4px; border: 1px solid #999; text-align: left; z-index: 20;
   }
   @media (max-width: 480px) {
+    /* The five job columns are wider than a phone: the source gives way and wraps,
+       so the page itself never scrolls sideways. */
+    #view-jobs table { table-layout: fixed; }
+    #view-jobs th, #view-jobs td { padding: 6px 4px; overflow-wrap: anywhere; }
+    #view-jobs th:nth-child(4), #view-jobs td:nth-child(4) { display: none; }
+    #view-jobs .src { max-width: none; white-space: normal; }
+    .minibar { width: 100%; }
     /* On a phone the bubble can't reliably fit beside the icon at all;
        show it as a full-width strip pinned to the bottom of the screen
        instead (tap the icon to show, tap anywhere else to dismiss). */
@@ -128,8 +135,8 @@
   </nav>
 
   <fieldset class="tokbox">
-    <legend>Auth token (if the server requires one)</legend>
-    <input type="text" id="token" aria-label="Auth token" placeholder="leave blank if none">
+    <legend>Access password (leave blank if none)</legend>
+    <input type="text" id="token" aria-label="Access password">
   </fieldset>
 
   <!-- ============ Submit view ============ -->
@@ -277,6 +284,55 @@
       if (t) { sessionStorage.setItem(TOKEN_KEY, t); } else { sessionStorage.removeItem(TOKEN_KEY); }
     } catch (e) { /* storage disabled: the box still works */ }
   }
+  // Every request with a wrong password counts towards the server's lock-out,
+  // and the lists are polled every 2 s. So a password is sent once it has
+  // stopped changing, and a refused one is not sent again by itself.
+  // One request tries a new password; the others wait for its answer.
+  var tokenTimer = null, refusedToken = "", acceptedToken = "", trial = null;
+  function refusal(status) {
+    return { ok: false, status: status,
+             json: function () { return Promise.resolve({ error: jobFailure(status) }); } };
+  }
+  function ask(path, options) {
+    var t = tokenVal();
+    if (t && t === refusedToken) { return Promise.resolve(refusal(401)); }
+    // A trial without an answer for 10 s (a lost connection) holds up nobody.
+    if (t && t !== acceptedToken && trial && trial.token === t && Date.now() - trial.at < 10000) {
+      return trial.status.then(function (status) {
+        return t === acceptedToken ? fetch(path, options) : refusal(status);
+      });
+    }
+    var answer = fetch(path, options);
+    if (!t) { return answer; }
+    var status = answer.then(function (r) {
+      if (r.status === 401) {
+        if (acceptedToken === t) { acceptedToken = ""; }
+        if (tokenVal() === t) { refusedToken = t; }
+      } else if (r.status < 500 && r.status !== 403 && r.status !== 429) { acceptedToken = t; }
+      return r.status;
+    }).catch(function () { return 0; });
+    if (t !== acceptedToken) {
+      var mine = trial = { token: t, at: Date.now(), status: status };
+      status.then(function () { if (trial === mine) { trial = null; } });
+    }
+    // After the notes above, so whoever reads the answer finds them made.
+    return status.then(function () { return answer; });
+  }
+  function tokenHeld() {
+    return tokenTimer !== null || (tokenVal() !== "" && tokenVal() === refusedToken);
+  }
+  function tokenSettled() {
+    clearTimeout(tokenTimer);
+    tokenTimer = null;
+    refusedToken = "";
+    if (!optionsReady) {
+      clearTimeout(optionsRetry);
+      loadOptions();
+    }
+    if (jobsTimer) { refreshJobs(); }
+    if (recentTimer) { refreshRecent(); }
+    if (newestFailed) { loadNewest(); }
+  }
   function adoptToken() {
     var box = document.getElementById("token");
     var params = null;
@@ -295,11 +351,12 @@
     rememberToken();
     box.addEventListener("input", function () {
       rememberToken();
-      if (!optionsReady) {
-        optionsVersion++;
-        clearTimeout(optionsRetry);
-        optionsRetry = setTimeout(loadOptions, 400);
-      }
+      optionsVersion++;  // an answer to the older password no longer counts
+      clearTimeout(tokenTimer);
+      tokenTimer = setTimeout(tokenSettled, 1500);
+    });
+    box.addEventListener("change", function () {
+      if (tokenTimer !== null) { tokenSettled(); }
     });
   }
 
@@ -307,6 +364,7 @@
   var views = ["submit", "jobs", "result"];
   var jobsTimer = null;
   var recentTimer = null;
+  var newestRetry = null, newestFailed = false;
   function showView(name) {
     if (views.indexOf(name) < 0) { name = "submit"; }
     views.forEach(function (v) {
@@ -317,7 +375,10 @@
     });
     if (jobsTimer) { clearInterval(jobsTimer); jobsTimer = null; }
     if (recentTimer) { clearInterval(recentTimer); recentTimer = null; }
+    clearTimeout(newestRetry);
+    newestFailed = false;
     if (name === "jobs") { refreshJobs(); jobsTimer = setInterval(refreshJobs, 2000); }
+    if (name === "result") { loadNewest(); }
     if (name === "submit") { refreshRecent(); recentTimer = setInterval(refreshRecent, 2000); }
   }
   document.querySelectorAll("nav a").forEach(function (a) {
@@ -371,7 +432,7 @@
     note.classList.remove("hidden");
   }
   function refreshLanguageModels() {
-    fetch("/api/options", { headers: authHeaders() })
+    ask("/api/options", { headers: authHeaders() })
       .then(function (r) { return r.json(); })
       .then(function (d) {
         languageModels = d.language_models || {};
@@ -390,7 +451,7 @@
   langDl.addEventListener("click", function () {
     var code = langSel.value;
     langDl.disabled = true;
-    fetch("/api/language-models/" + encodeURIComponent(code) + "/download",
+    ask("/api/language-models/" + encodeURIComponent(code) + "/download",
           { method: "POST", headers: authHeaders() })
       .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, d: d }; }); })
       .then(function (res) {
@@ -451,10 +512,17 @@
   var wordTimestampsLoaded = false;
   var optionsVersion = 0, optionsRetry = null, optionsReady = false;
   var engineNotice = document.getElementById("engineNotice");
+  // Names for the formats whose key says little; the others are known by their key.
+  var FORMAT_NAMES = {
+    elan: "ELAN", express_scribe: "Express Scribe", inqscribe: "InqScribe", otr: "oTranscribe",
+    md: "Markdown (md)", docx: "Word (docx)", txt: "Text (txt)", srt: "Subtitles (srt)"
+  };
+  function formatName(f) { return FORMAT_NAMES[f] || f; }
   function loadOptions() {
+    if (tokenHeld()) { optionsRetry = setTimeout(loadOptions, 3000); return; }
     var version = ++optionsVersion;
     startBtn.disabled = mixedBox.disabled = true;
-    fetch("/api/options", { headers: authHeaders() })
+    ask("/api/options", { headers: authHeaders() })
       .then(function (r) {
         if (!r.ok) { throw new Error("Options unavailable"); }
         return r.json();
@@ -481,7 +549,7 @@
         formats.forEach(function (f) {
           var lab = document.createElement("label");
           lab.innerHTML = '<input type="checkbox" value="' + escapeHtml(f) + '"' +
-            (defaults[f] ? " checked" : "") + "> " + escapeHtml(f);
+            (defaults[f] ? " checked" : "") + "> " + escapeHtml(formatName(f));
           fmtBox.appendChild(lab);
         });
         var langs = d.languages || [""];
@@ -618,7 +686,7 @@
       req.body = JSON.stringify(payload);
     }
 
-    fetch("/api/jobs", req)
+    ask("/api/jobs", req)
       .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, d: d }; }); })
       .then(function (res) {
         if (!res.ok) { throw new Error(res.d.error || "submit failed"); }
@@ -634,9 +702,9 @@
   }
 
   function jobFailure(status) {
-    if (status === 401) { return "Check the Auth token box."; }
+    if (status === 401) { return "Check the Access password box."; }
     if (status === 403) { return "The server refused access from this browser."; }
-    if (status === 429) { return "Too many attempts. Check the Auth token and wait."; }
+    if (status === 429) { return "Too many attempts. Check the Access password and wait."; }
     if (status === 404) { return "No such active job."; }
     return "Could not reach the server or read its reply.";
   }
@@ -647,7 +715,7 @@
     var timer = setInterval(function () {
       if (pending || timer !== submitPollTimer) { return; }
       pending = true;
-      fetch("/api/jobs/" + jobId, { headers: authHeaders() })
+      ask("/api/jobs/" + jobId, { headers: authHeaders() })
         .then(function (r) {
           if (r.status === 404) {
             return {status: "error", error: "Job not found. It may have been removed or the server restarted."};
@@ -697,7 +765,7 @@
     }
     ev.preventDefault();
     var saveAs = node.getAttribute("data-name") || "transcript";
-    fetch(href, { headers: authHeaders() })
+    ask(href, { headers: authHeaders() })
       .then(function (r) {
         if (!r.ok) { var bad = new Error("HTTP"); bad.status = r.status; throw bad; }
         return r.blob();
@@ -718,7 +786,7 @@
   // Say why a download failed, in words a person can act on.
   function downloadFailure(e) {
     var s = e && e.status;
-    if (s === 401) { return "The download was refused: wrong or missing password. Check the Auth token box."; }
+    if (s === 401) { return "The download was refused: wrong or missing password. Check the Access password box."; }
     if (s === 403) { return "The download was refused by the server's browser protections."; }
     if (s === 404) { return "That file is no longer available (the job was removed or the server restarted)."; }
     if (s) { return "The server answered HTTP " + s + " instead of the file."; }
@@ -783,8 +851,12 @@
 
   var listVersion = 0, displayedVersion = 0;
   function refreshList(render, notice) {
+    if (tokenHeld()) {
+      if (tokenTimer === null) { notice.textContent = "Jobs unavailable. " + jobFailure(401); }
+      return;
+    }
     var version = ++listVersion;
-    fetch("/api/jobs", { headers: authHeaders() })
+    ask("/api/jobs", { headers: authHeaders() })
       .then(function (r) {
         if (!r.ok) { throw r; }
         return r.json();
@@ -831,7 +903,7 @@
       return "<tr><td class=\"src\" title=\"" + escapeHtml(j.source) + "\">" + jobRef(j.job_id) + escapeHtml(j.source) +
         "</td><td>" + escapeHtml(statusTxt) + "</td><td><div class=\"minibar\"><span style=\"width:" +
         (Number(j.progress) || 0) + "%\"></span></div></td><td>" +
-        (j.formats || []).map(escapeHtml).join(", ") +
+        (j.formats || []).map(formatName).map(escapeHtml).join(", ") +
         "</td><td>" + ctrls + "</td></tr>";
     });
     jobsBody.innerHTML = rows.join("");
@@ -840,7 +912,7 @@
         var id = b.getAttribute("data-id"), act = b.getAttribute("data-act");
         var notice = document.getElementById("jobActionStatus");
         notice.textContent = "";
-        fetch("/api/jobs/" + id + "/" + act, { method: "POST", headers: authHeaders() })
+        ask("/api/jobs/" + id + "/" + act, { method: "POST", headers: authHeaders() })
           .then(function (r) {
             if (!r.ok) { throw r; }
             if (jobsTimer) { refreshJobs(); }
@@ -898,13 +970,47 @@
   }
   document.getElementById("resultJobId").addEventListener("input", clearResult);
 
+  // The Result tab opened without a job (a visitor does not know a job id): show the newest
+  // finished one. The list comes newest first; a job picked meanwhile wins.
+  function loadNewest() {
+    var box = document.getElementById("resultJobId");
+    clearTimeout(newestRetry);
+    newestFailed = false;
+    if (box.value.trim()) { return; }
+    var version = resultVersion;
+    ask("/api/jobs", { headers: authHeaders() })
+      .then(function (r) {
+        if (!r.ok) { throw r; }
+        return r.json();
+      })
+      .then(function (d) {
+        if (version !== resultVersion || box.value.trim()) { return; }
+        var done = (d.jobs || []).filter(function (j) { return j.status === "finished"; })[0];
+        if (!done) {
+          resultStatus.innerHTML = '<p class="note">No finished jobs yet.</p>';
+          return;
+        }
+        box.value = done.job_id;
+        loadResult();
+      })
+      .catch(function (err) {
+        if (version === resultVersion) {
+          resultStatus.innerHTML = '<p class="err">' + jobFailure(err.status) + "</p>";
+          if (location.hash === "#result") {
+            newestFailed = true;
+            if (err.status === 429) { newestRetry = setTimeout(loadNewest, 3000); }
+          }
+        }
+      });
+  }
+
   function loadResult() {
     clearResult();
     var version = resultVersion;
     var jobId = document.getElementById("resultJobId").value.trim();
     if (!jobId) { resultStatus.innerHTML = '<p class="err">Enter a job id.</p>'; return; }
     resultStatus.innerHTML = "<p>Loading...</p>";
-    fetch("/api/jobs/" + jobId, { headers: authHeaders() })
+    ask("/api/jobs/" + jobId, { headers: authHeaders() })
       .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, d: d }; }); })
       .then(function (res) {
         if (version !== resultVersion) { return; }
@@ -940,7 +1046,7 @@
   }
 
   function fetchTranscript(jobId, version, format) {
-    fetch("/api/jobs/" + jobId + "/result?fmt=" + format, { headers: authHeaders() })
+    ask("/api/jobs/" + jobId + "/result?fmt=" + format, { headers: authHeaders() })
       .then(function (r) {
         if (!r.ok) { throw new Error("Preview unavailable"); }
         return format === "txt" ? r.text() : r.json();
@@ -949,7 +1055,8 @@
         if (version !== resultVersion || !data) { return; }
         if (format === "txt") {
           lastTranscriptSegs = [{text: data}];
-          transcriptEl.innerHTML = '<div style="white-space:pre-wrap">' + escapeHtml(data) + "</div>";
+          // Each line in its own direction: Persian, Arabic and Hebrew read right to left.
+          transcriptEl.innerHTML = '<div style="white-space:pre-wrap;unicode-bidi:plaintext">' + escapeHtml(data) + "</div>";
           transcriptBox.classList.remove("hidden");
         } else { renderTranscript(data); }
       })
@@ -970,9 +1077,10 @@
     if (!segs.length) { return; }
     lastTranscriptSegs = segs;
     var parts = segs.map(function (seg) {
-      var t = '<span class="t">[' + fmtTime(seg.start) + "]</span> ";
-      var spk = seg.speaker ? '<span class="spk">' + escapeHtml(String(seg.speaker)) + "</span>" : "";
-      return '<p class="seg">' + t + spk + escapeHtml(String(seg.text || "").trim()) + "</p>";
+      // dir="auto" skips <bdi>, so the words alone decide the line's direction.
+      var t = '<bdi class="t">[' + fmtTime(seg.start) + "]</bdi> ";
+      var spk = seg.speaker ? '<bdi class="spk">' + escapeHtml(String(seg.speaker)) + "</bdi> " : "";
+      return '<p class="seg" dir="auto">' + t + spk + escapeHtml(String(seg.text || "").trim()) + "</p>";
     });
     transcriptEl.innerHTML = parts.join("");
     transcriptBox.classList.remove("hidden");

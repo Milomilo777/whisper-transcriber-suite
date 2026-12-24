@@ -47,8 +47,9 @@ MIN_GAP_UNITS_PER_SPEECH_S = 0.3
 #: A rescue must add at least this many words and at least double the stretch's words.
 MIN_GAINED_UNITS = 5
 #: Upper bounds per file, so a long noisy recording cannot turn into a second full pass.
-#: MAX_SPANS limits speech checks; collapsed text takes priority over speculative gaps.
-MAX_SPANS = 20
+#: MAX_SPANS limits speech checks; collapsed text takes priority over speculative gaps, and a long
+#: gap over a short one: in time order, the pauses of a slow reading used up the checks.
+MAX_SPANS = 60
 MAX_RESCUED_FRACTION = 0.3
 #: ... but a short file may always have this much read again (one lost window of a phone call).
 MIN_BUDGET_S = 120.0
@@ -233,7 +234,8 @@ def rescue(
     # every opportunity to recover a later collapsed window.
     chosen: list[tuple[Span, list[tuple[float, float]]]] = []
     checked = 0
-    priority = sorted(spans, key=lambda span: (span.kind != "collapsed", span.start, span.first))
+    priority = sorted(spans, key=lambda span: (
+        (False, span.start) if span.kind == "collapsed" else (True, span.start - span.end), span.first))
     for span in priority:
         if cancelled():
             break

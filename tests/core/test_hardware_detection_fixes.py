@@ -286,7 +286,7 @@ def test_the_gpu_download_question_is_not_asked_while_offline(monkeypatch):
     )
     hwz.HardwareWizard._install_gpu_support(fake)  # type: ignore[arg-type]
     assert asked == []
-    assert statuses and "Offline mode" in statuses[0]
+    assert statuses and "Turn off File > Work offline" in statuses[0]
 
 
 # ----------------------------------------------- S02-4 frozen macOS app and engines

@@ -17,7 +17,7 @@ from typing import Any, Callable, Generator, Iterable
 from core import language_models, offline
 from core.keep_awake import keep_awake
 from core.logging_setup import redact_urls
-from core.hub import model_weights_present
+from core.hub import damaged_model_files, model_weights_present
 
 
 class DownloadCancelled(RuntimeError):
@@ -95,7 +95,7 @@ _FREE_SPACE_MARGIN = 64 * 1024 * 1024
 
 def _is_disk_full(exc: BaseException) -> bool:
     return isinstance(exc, OSError) and (
-        exc.errno == errno.ENOSPC
+        exc.errno in (errno.ENOSPC, errno.EDQUOT)
         or getattr(exc, "winerror", None) in _DISK_FULL_WINERRORS
     )
 
@@ -328,7 +328,7 @@ MODEL_REGISTRY: dict[str, dict[str, Any]] = {
         ),
     },
     "large-v3": {
-        "label": "Large v3 — best accuracy (default, ~3 GB)",
+        "label": "Large v3 — best accuracy (~3 GB)",
         "name": "faster-whisper-large-v3",
         "hf_repo": "Systran/faster-whisper-large-v3",
         "approx_size_gb": 3.0,
@@ -485,10 +485,7 @@ MODEL_REGISTRY: dict[str, dict[str, Any]] = {
 }
 
 
-MODEL_REGISTRY.update({
-    row.model: language_models.candidate_entry(row)
-    for row in language_models.CANDIDATES if row.model in language_models.APPROVED_LANGUAGE_MODEL_SLUGS
-})
+MODEL_REGISTRY.update({row.model: language_models.registry_entry(row) for row in language_models.pinned_models()})
 
 DEFAULT_MODEL_SLUG = "large-v3"
 
@@ -541,16 +538,19 @@ def _merged_catalog(config: dict[str, Any] | None) -> dict[str, dict[str, Any]]:
     merged: dict[str, dict[str, Any]] = {
         slug: dict(entry) for slug, entry in MODEL_REGISTRY.items()
     }
+    merged.update({row.model: language_models.registry_entry(row)
+                   for row in language_models.pinned_models() if row.model not in merged})
     extra = (config or {}).get("model_catalog")
     if not isinstance(extra, dict):
         return merged
     from core.hub import is_safe_model_folder_name
 
+    pinned = {row.model for row in language_models.pinned_models()}
     for slug, entry in extra.items():
         if not isinstance(slug, str) or not isinstance(entry, dict):
             continue
         # Never redirect a confirmed choice to a different conversion.
-        if slug in language_models.APPROVED_LANGUAGE_MODEL_SLUGS:
+        if slug in pinned:
             continue
         # ``name`` is always required AND must be a safe single folder
         # component: it becomes the model directory under the hub, so a
@@ -604,10 +604,14 @@ def catalog_models(config: dict[str, Any] | None) -> list[tuple[str, str]]:
     """``[(slug, label), ...]`` from the MERGED catalog (built-ins + online).
 
     This is what the Advanced model picker should call so an online-added
-    model appears without an app update.
+    model appears without an app update. A language model published after
+    this version is listed only while it is in use: the Transcribe tab's
+    offer is what stores its pinned files with the choice.
     """
+    current = str((config or {}).get("whisper_model") or "")
+    hidden = {row.model for row in language_models.pinned_models() if row.files and row.model != current}
     return [(slug, entry.get("label") or slug)
-            for slug, entry in _merged_catalog(config).items()]
+            for slug, entry in _merged_catalog(config).items() if slug not in hidden]
 
 
 def catalog_resolve_entry(
@@ -927,8 +931,7 @@ def _download_via_huggingface(
     manifest = model_download.load_manifest()
     canonical_repo = _resolve_hf_repo(model_name, hf_repo)
     manifest_entry = manifest.get(canonical_repo or "")
-    if any(r.hf_repo == canonical_repo and r.model in language_models.APPROVED_LANGUAGE_MODEL_SLUGS
-           for r in language_models.CANDIDATES):
+    if any(r.hf_repo == canonical_repo for r in language_models.pinned_models()):
         if manifest_entry is None or manifest_entry.files.keys() != language_models.CT2_RUNTIME_FILES:
             raise HuggingFaceDownloadError("Missing or incomplete language model download manifest")
     ref = canonical_repo if manifest_entry is not None else _hf_model_ref(model_name, hf_repo)
@@ -972,6 +975,9 @@ def _download_via_huggingface(
         detail="huggingface.co",
     )
 
+    for name in damaged_model_files(model_path):
+        # The Hub client trusts a file it has already recorded as finished.
+        (model_path / name).unlink(missing_ok=True)
     try:
         download_model(ref, output_dir=str(model_path))
     except Exception as e:  # noqa: BLE001

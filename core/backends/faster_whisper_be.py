@@ -8,6 +8,8 @@ the model exactly once, and the existing smoke tests
 """
 from __future__ import annotations
 
+import copy
+import dataclasses
 import gc
 import logging
 import math
@@ -47,13 +49,55 @@ _batch_window_ends: ContextVar[deque[float | None] | None] = ContextVar(
 )
 
 
+# Whisper writes at most 224 tokens per window and loses the rest of the speech in it. Scripts with
+# few whole words in its vocabulary fill 30 s of steady speech long before its end. Seconds per
+# window = 224 / the tokens per second that 90 % of the FLEURS recordings of the language stay under;
+# kn and mr are shorter, as measured with the models suggested for them.
+_WINDOW_SECONDS = {
+    "ka": 5, "gu": 5, "my": 5, "lo": 5, "bo": 5, "si": 6, "ml": 7, "pa": 7, "as": 7, "te": 8, "km": 8,
+    "kn": 7, "mr": 7, "bn": 9, "am": 10, "ta": 10, "hy": 12, "hi": 14, "ne": 14, "sa": 14, "th": 16,
+    "mn": 20, "sd": 20, "ur": 22, "ps": 22, "el": 22, "he": 24, "yi": 22,
+}
+
+
+def window_seconds(language: str | None) -> int | None:
+    """The window that holds the text of steady speech in ``language``; None = Whisper's own 30 s."""
+    return _WINDOW_SECONDS.get(language or "")
+
+
+def _window_options(window: int | None) -> dict[str, Any]:
+    """The previous text as a prompt makes a short window skip speech, so it stays off there."""
+    if window is None:
+        return {"chunk_length": None}
+    return {"chunk_length": window, "condition_on_previous_text": False}
+
+
+def _transcribe_in_windows(transcribe: Callable[..., Any], audio: Any, options: dict[str, Any]) -> Any:
+    """Run ``transcribe`` with the window of the language, given or detected."""
+    if (options.get("chunk_length") is not None or options.get("task") == "translate"
+            or options.get("multilingual")):
+        return transcribe(audio, **options)
+    if options.get("language"):
+        return transcribe(audio, **{**options, **_window_options(window_seconds(options["language"]))})
+    segments, info = transcribe(audio, **options)
+    window = window_seconds(info.language)
+    if window is None:
+        return segments, info
+    # Nothing is decoded yet: the segments are lazy.
+    if hasattr(segments, "close"):
+        segments.close()
+    segments, forced = transcribe(audio, **{**options, "language": info.language, **_window_options(window)})
+    return segments, dataclasses.replace(
+        forced, language_probability=info.language_probability, all_language_probs=info.all_language_probs)
+
+
 if _BatchedInferencePipeline is not None:
     class BatchedInferencePipeline(_BatchedInferencePipeline):
         """Pass exact chunk bounds to fallback without altering valid alignment."""
 
-        def transcribe(self, audio, *args, **kwargs):
+        def transcribe(self, audio, **kwargs):
             with speech_collect.batch_source_bounds():
-                return super().transcribe(audio, *args, **kwargs)
+                return _transcribe_in_windows(super().transcribe, audio, kwargs)
 
         def forward(self, features, tokenizer, chunks_metadata, options):
             token = _batch_alignment.set((self.model, chunks_metadata))
@@ -149,6 +193,17 @@ class WhisperModel(_WhisperModel):
     The sequential and batched upstream paths both call this seam before
     publishing segments. Tokens remain authoritative; word times are optional.
     """
+
+    def transcribe(self, audio, **kwargs):
+        def decode(audio: Any, **options: Any) -> Any:
+            view = self
+            if options.get("chunk_length") is not None:
+                # Upstream leaves the window in the extractor, which other jobs of this model use.
+                view = copy.copy(self)
+                view.feature_extractor = copy.copy(self.feature_extractor)
+            return _WhisperModel.transcribe(view, audio, **options)
+
+        return _transcribe_in_windows(decode, audio, kwargs)
 
     # Adapted from faster-whisper (https://github.com/SYSTRAN/faster-whisper/blob/v1.2.1/faster_whisper/transcribe.py) — guard the alignment mutation seam.
     def add_word_timestamps(
@@ -572,7 +627,12 @@ class FasterWhisperBackend(Backend):
         # traceback's frames keep the half-working CUDA model alive.
         self._model = None
         gc.collect()
-        from ..hardware import cuda_load_failure_reason
+        from ..hardware import cuda_load_failure_reason, cuda_refused_compute_type
+        if cuda_refused_compute_type(error, req_compute):
+            logger.warning("The GPU refused %s (%s); trying int8 on it.", req_compute, error)
+            self._compute_type = "int8"
+            self._load_self_healing(model_path, status_cb)
+            return
         reason = cuda_load_failure_reason(error)
         logger.warning(
             "CUDA model load failed (%s); downgrading to cpu/int8. %s",
@@ -700,15 +760,17 @@ class FasterWhisperBackend(Backend):
             self._decode_batch_size = options["batch_size"] = max(1, int(options["batch_size"]) // 2)
             message = f"CUDA ran out of memory; retrying the remaining audio with batch size {self._decode_batch_size}."
         else:
-            target = "cuda" if oom and self._compute_type not in ("int8", "int8_float16") else "cpu"
-            compute = "int8_float16" if target == "cuda" else "int8"
+            from ..hardware import smaller_cuda_type
+
+            smaller = smaller_cuda_type(self._compute_type) if oom else ""
+            target, compute = ("cuda", smaller) if smaller else ("cpu", "int8")
             self._device, self._compute_type, self._downgraded = target, compute, True
             self._ready = False
             self._pipeline = self._model = None
             gc.collect()
             try:
                 self._model = WhisperModel(self._model_path, device=target, compute_type=compute)
-            except RuntimeError:
+            except (RuntimeError, ValueError):  # ValueError: the card does not support the type
                 if target != "cuda":
                     raise
                 target, compute = "cpu", "int8"

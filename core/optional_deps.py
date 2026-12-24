@@ -407,10 +407,15 @@ def extras_dir() -> str:
 
 def _pip_environment() -> dict[str, str] | None:
     """Keep the unpacked wheels off the system disk as well as the installed files."""
+    env = dict(os.environ)
+    if sys.flags.ignore_environment and not getattr(sys, "frozen", False):
+        # pip starts Python processes of its own, without this app's -E.
+        for name in ("PYTHONHOME", "PYTHONPATH"):
+            env.pop(name, None)
     scratch = storage.temp_dir()
-    if scratch is None:
-        return None
-    return dict(os.environ, TMPDIR=scratch, TMP=scratch, TEMP=scratch, PIP_NO_CACHE_DIR="1")
+    if scratch is not None:
+        env.update(TMPDIR=scratch, TMP=scratch, TEMP=scratch, PIP_NO_CACHE_DIR="1")
+    return env if env != dict(os.environ) else None
 
 
 # What a cut install leaves behind: ``.<name>.bak-<pid>`` (the live package moved aside),
@@ -546,6 +551,14 @@ def _recover_install(
         )
         return False, 0
 
+    # A dead install that displaced no package left only new ones of its own:
+    # there is no backup to keep, so they go and the install can be repeated.
+    try:
+        abandoned = pid != os.getpid() and not any(
+            _entry_exists(dest) and _entry_exists(_merge_path(dest, "bak", pid))
+            for dest in (_rollback_dest(folder, name) for name in entries))
+    except (OSError, ValueError):
+        abandoned = False  # the loop below reports the bad entry
     restored = 0
     complete = True
     for name, had_original in entries.items():
@@ -555,7 +568,8 @@ def _recover_install(
             backed_up = _entry_exists(backup)
             if backed_up and (not had_original or _is_reparse_point(backup)):
                 raise ValueError(f"Unexpected package backup: {backup}")
-            if published is not None and dest in published and (backed_up or not had_original):
+            published_here = published is not None and dest in published
+            if (published_here or abandoned) and (backed_up or not had_original):
                 # A loaded extension can make rmtree stop after deleting some
                 # modules. Move the whole published entry out of the import path first.
                 if _entry_exists(dest):
@@ -961,7 +975,7 @@ def _install_impl(
         parent = os.path.dirname(final_target) or None
         staging = tempfile.mkdtemp(prefix="pylibs-stage-", dir=parent)
         cmd = [
-            sys.executable, "-m", "pip", "install",
+            *_proc.python_command(), "-m", "pip", "install",
             # No stdin: a private-index login prompt fails cleanly instead of EOFError.
             "--no-input",
             "--target", staging, "--upgrade",
@@ -1009,7 +1023,7 @@ def _install_impl(
         reader = threading.Thread(target=_pump, name=f"pip-{feature}", daemon=True)
         reader.start()
 
-        deadline = (time.time() + timeout) if timeout else None
+        deadline = (time.monotonic() + timeout) if timeout else None
         aborted = False
         while True:
             try:
@@ -1022,7 +1036,7 @@ def _install_impl(
                     log_cb("Install cancelled.")
                 aborted = True
                 break
-            if deadline is not None and time.time() > deadline:
+            if deadline is not None and time.monotonic() > deadline:
                 if log_cb:
                     log_cb(f"Install timed out after {int(timeout)}s.")
                 aborted = True

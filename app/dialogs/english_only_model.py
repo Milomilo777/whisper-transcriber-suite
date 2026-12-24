@@ -18,7 +18,7 @@ from tkinter import ttk
 
 from app.dpi import place_over, px
 from app.i18n import _
-from app.theme import tokens
+from app.theme import fonts, tokens
 
 CHOICE_SWITCH = "switch"
 CHOICE_CHOOSE = "choose"
@@ -96,7 +96,7 @@ def ask_english_only(master: "tk.Misc", prompt: EnglishOnlyPrompt) -> str:
     body = ttk.Frame(dialog, padding=16)
     body.pack(fill="both", expand=True)
     ttk.Label(
-        body, text=prompt.headline(), font=("TkDefaultFont", 10, "bold"),
+        body, text=prompt.headline(), font=fonts.font(body, "strong"),
         wraplength=px(460), justify="left",
     ).pack(anchor="w")
     ttk.Label(

@@ -11,9 +11,10 @@ import tkinter as tk
 from tkinter import font as tkfont
 from tkinter import ttk
 from app.dpi import px
-from app.i18n import _, plain
+from app.i18n import _, closed_mark, plain
 from app.theme import tokens
 from app.widgets.grab import PREVIOUS_GRAB_ATTR as _PREVIOUS_GRAB_ATTR
+from app.widgets.reading_text import copy_the_text
 
 logger = logging.getLogger(__name__)
 
@@ -168,6 +169,7 @@ def show_error(
         text_box.configure(yscrollcommand=detail_scroll.set)
         text_box.insert("1.0", detail)
         text_box.configure(state="disabled")
+        copy_the_text(text_box)
         text_box.pack(side="left", fill="both", expand=True)
         detail_scroll.pack(side="right", fill="y")
         state = {"shown": False}
@@ -182,13 +184,13 @@ def show_error(
         def _toggle() -> None:
             if state["shown"]:
                 detail_box.pack_forget()
-                toggle_btn.configure(text=_("Show details ▸"))
+                toggle_btn.configure(text=closed_mark(_("Show details ▸")))
             else:
                 detail_box.pack(fill="both", expand=True, pady=(6, 0))
                 toggle_btn.configure(text=_("Hide details ▾"))
             state["shown"] = not state["shown"]
 
-        toggle_btn = ttk.Button(toggle_row, text=_("Show details ▸"), command=_toggle)
+        toggle_btn = ttk.Button(toggle_row, text=closed_mark(_("Show details ▸")), command=_toggle)
         toggle_btn.pack(side="left")
         copy_btn = ttk.Button(toggle_row, text=_("Copy details"), command=_copy_detail)
         copy_btn.pack(side="left", padx=(8, 0))

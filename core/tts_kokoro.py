@@ -20,6 +20,7 @@ import logging
 import os
 import re
 import shutil
+import sys
 import tarfile
 import tempfile
 import threading
@@ -29,6 +30,7 @@ from pathlib import Path
 from typing import Any, Callable
 
 from .keep_awake import keep_awake
+from .native_path import native_path
 
 logger = logging.getLogger(__name__)
 
@@ -95,9 +97,6 @@ _LANG_SCRIPTS = {
     "ja": ("HIRAGANA", "KATAKANA", "KATAKANA-HIRAGANA", "CJK"), "zh": ("CJK",),
 }
 _READABLE_SCRIPTS = frozenset(s for v in VOICES for s in _LANG_SCRIPTS[v.lang_code])
-#: "US English, UK English, Spanish, ... and Chinese" for messages.
-LANGUAGE_NAMES = ", ".join(n for n, _c in list(_LANGS.values())[:-1]) + \
-    f" and {list(_LANGS.values())[-1][0]}"
 
 
 #: Letters whose Unicode name names no script (ordinal indicators, the
@@ -115,10 +114,11 @@ def _script_of(ch: str) -> str:
     return words[0] if words else ""
 
 
-def unsupported_script(text: str) -> "str | None":
+def unsupported_script(text: str, readable_scripts: "frozenset[str]" = _READABLE_SCRIPTS) -> "str | None":
     """The main script of *text* (e.g. "Arabic", "Cyrillic", "Hangul",
     "Thai") when fewer than half of its letters are in a script any Kokoro
-    voice reads; None when Kokoro can read it (or it has no letters)."""
+    voice reads; None when Kokoro can read it (or it has no letters).
+    *readable_scripts* asks the same for another engine."""
     counts: dict[str, int] = {}
     for ch in text:
         if ch.isalpha():
@@ -126,10 +126,10 @@ def unsupported_script(text: str) -> "str | None":
             if script not in _NO_SCRIPT:
                 counts[script] = counts.get(script, 0) + 1
     total = sum(counts.values())
-    readable = sum(n for s, n in counts.items() if s in _READABLE_SCRIPTS)
+    readable = sum(n for s, n in counts.items() if s in readable_scripts)
     if not total or readable * 2 >= total:
         return None
-    main = max((s for s in counts if s not in _READABLE_SCRIPTS), key=lambda s: counts[s])
+    main = max((s for s in counts if s not in readable_scripts), key=lambda s: counts[s])
     return main.title()
 
 
@@ -230,8 +230,15 @@ def _install_model(
             # it would let a matching size response repeat this forever.
             archive.unlink(missing_ok=True)
             raise RuntimeError("The downloaded voice model is incomplete.")
+        from .verified_download import replace_with_retry
+
+        def check_cancel() -> None:
+            if cancel_event is not None and cancel_event.is_set():
+                raise RuntimeError("Download cancelled.")
+
+        check_cancel()
         shutil.rmtree(target, ignore_errors=True)
-        os.replace(src, target)
+        replace_with_retry(src, target, check_cancel=check_cancel)
     finally:
         shutil.rmtree(staging, ignore_errors=True)
     if not is_downloaded():
@@ -288,13 +295,24 @@ def _fetch_archive(
                         "The voice model download was cut off; try again to resume it."
                     )
                 if target != archive:
-                    os.replace(target, archive)
+                    from .verified_download import replace_with_retry
+
+                    replace_with_retry(target, archive)
             return
     raise RuntimeError("The voice model server did not send the archive.")
 
 
 _engine_lock = threading.Lock()
 _engines: dict[str, Any] = {}
+
+
+def _espeak_opens(path: str) -> bool:
+    """espeak-ng reads the UTF-8 path with the Windows ANSI code page and ends
+    the whole process when that fails. Its own files add up to 60 characters
+    to *path* and must stay under the old 260 limit."""
+    import ctypes
+
+    return len(path) < 200 and (path.isascii() or ctypes.windll.kernel32.GetACP() == 65001)
 
 
 def _load(lang_code: str) -> Any:
@@ -321,7 +339,7 @@ def _load(lang_code: str) -> Any:
         eng = _engines.get(key)
         if eng is not None:
             return eng
-        d = model_dir()
+        d = native_path(model_dir(), "Kokoro", _espeak_opens)
         english = "lexicon-gb-en.txt" if lang_code == "en-gb" else "lexicon-us-en.txt"
         lexicons = ",".join(
             str(d / name) for name in (english, "lexicon-zh.txt")

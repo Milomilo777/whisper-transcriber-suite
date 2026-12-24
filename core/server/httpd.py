@@ -80,7 +80,7 @@ import urllib.parse
 from contextvars import ContextVar
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from typing import Any, Iterator, NamedTuple
+from typing import Any, Callable, Iterator, NamedTuple
 
 from core import __version__
 from core.config import _PROJECT_KEY_RANGES
@@ -97,6 +97,7 @@ from core.server.jobs import (
     redact_paths,
     read_output,
 )
+from core.language_prior import normalize_whisper_language
 from core.server import auth_session, mcp
 from core.server.auth_throttle import AuthThrottle
 from core.writers import get_writer, supported_formats
@@ -126,6 +127,16 @@ logger = logging.getLogger(__name__)
 # What a client is told when the job folder cannot be created (disk full,
 # read-only drive); the reason goes to the local log only.
 _JOB_STORAGE_FAILED = "the server could not store the job; try again later"
+_DISK_FULL = "the server's disk is full; free some space there and try again"
+
+
+def _storage_error(exc: OSError, status: int, message: str) -> tuple[int, str]:
+    """Status and text for a failed write: a full disk is 507, never the client's fault."""
+    from core.model_manager import _is_disk_full
+
+    if _is_disk_full(exc):
+        return HTTPStatus.INSUFFICIENT_STORAGE, _DISK_FULL
+    return status, message
 
 _STATIC_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "static")
 
@@ -355,6 +366,15 @@ def token_ok(expected: str, header_token: str | None,
     exp_b = expected.encode("utf-8")
     if header_token is not None:
         candidate = header_token.encode("utf-8", "ignore")
+        # http.client reads header bytes as latin-1, so this gives back what
+        # was sent: a client that wrote the password as UTF-8 (curl does). The
+        # two readings differ in length, so at most one can be the password.
+        try:
+            wire = header_token.encode("latin-1")
+        except UnicodeEncodeError:
+            wire = candidate
+        if len(wire) == len(exp_b):
+            candidate = wire
         # Every decoded escape shrinks three bytes to one. Only one form can
         # match the password's byte length, even for a literal percent escape.
         if len(candidate) != len(exp_b) and b"%" in candidate:
@@ -679,18 +699,29 @@ def _decode_part_headers(raw: bytes) -> str:
         return raw.decode("latin-1", "replace")
 
 
+# One ``; key=value`` of a header: a quoted value is consumed whole, so a ";" or
+# "name=" inside a file name is never read as a parameter of its own.
+_HEADER_PARAM_RE = re.compile(r';[ \t]*([^\s;=]+)=("[^"]*"|[^;]*)')
+
+
 def _header_param(raw_headers: str, key: str) -> str:
-    """Find ``key="value"`` inside a Content-Disposition header block."""
-    needle = f'{key}="'
+    """The ``key`` parameter of a part's Content-Disposition, quoted or not.
+
+    .NET clients write ``name=file; filename=a.wav``, and put a non-English
+    name as an encoded word in ``filename`` and readably in ``filename*``.
+    """
     for line in raw_headers.split("\r\n"):
-        idx = line.find(needle)
-        if idx == -1:
+        header, _, rest = line.partition(":")
+        if header.strip().lower() != "content-disposition":
             continue
-        rest = line[idx + len(needle):]
-        end = rest.find('"')
-        if end == -1:
-            continue
-        return rest[:end]
+        params: dict[str, str] = {}
+        for name, value in _HEADER_PARAM_RE.findall(rest):
+            quoted = len(value) > 1 and value[0] == value[-1] == '"'
+            params.setdefault(name.lower(), value[1:-1] if quoted else value.strip())
+        charset, _, encoded = params.get(f"{key}*", "").partition("''")
+        if encoded and charset.lower() == "utf-8":
+            return urllib.parse.unquote(encoded)
+        return params.get(key, "")
     return ""
 
 
@@ -716,32 +747,28 @@ def normalize_formats(raw: Any) -> list[str]:
 
 
 # Curated language whitelist for the web UI, mirroring the desktop's
-# ~26-language list (app.domain.languages.SUBTITLE_LANGUAGES) but expressed as
+# language list (app.domain.languages.SUBTITLE_LANGUAGES) but expressed as
 # the ISO codes Whisper accepts directly (core.transcriber._normalize_language
 # would otherwise strip BCP-47 region/script suffixes). ``""`` = auto-detect.
 # core stays Tk-free, so this is duplicated here rather than imported from app/.
 WEB_LANGUAGE_CODES: tuple[str, ...] = (
-    "", "en", "ar", "zh", "cs", "da", "nl", "fi", "fr", "de", "el", "he",
-    "hi", "hu", "id", "it", "ja", "ko", "no", "fa", "pl", "pt", "ro", "ru",
-    "es", "sv", "th", "tr", "uk", "vi",
+    "", "en", "ar", "bn", "zh", "cs", "da", "nl", "fi", "fr", "de", "el", "he",
+    "hi", "hu", "id", "it", "ja", "kn", "ko", "mr", "no", "fa", "pl", "pt", "ro",
+    "ru", "sk", "es", "sv", "ta", "te", "th", "tr", "uk", "vi",
 )
 
 
 def normalize_language(raw: Any) -> str:
-    """Coerce a language hint to a whitelisted ISO code, or "" (auto-detect).
+    """Coerce a language hint to a code Whisper accepts, or "" (auto-detect).
 
-    Lower-cases, strips a BCP-47 region/script suffix (``en-US`` -> ``en``),
-    and validates against :data:`WEB_LANGUAGE_CODES`. Unknown / blank values
+    Any of the engine's languages counts, not only those the web page lists:
+    an API client that says ``ur`` must not get auto-detect instead. A
+    BCP-47 suffix is dropped (``en-US`` -> ``en``); unknown / blank values
     return "" so the job auto-detects rather than failing. Pure + testable.
     """
     if not isinstance(raw, str):
         return ""
-    code = raw.strip().lower()
-    if not code:
-        return ""
-    # Split a region/script suffix the way the engine's normaliser does.
-    code = code.replace("_", "-").split("-", 1)[0]
-    return code if code in WEB_LANGUAGE_CODES else ""
+    return normalize_whisper_language(raw.strip()) or ""
 
 
 # Stdio admits jobs against the saved settings for the next run. Never
@@ -893,7 +920,7 @@ def language_model_notes() -> dict[str, dict[str, Any]]:
                           == lm.ENGINE_WHISPER)
         notes: dict[str, dict[str, Any]] = {}
         current = lm.active(cfg)
-        for code, primary in lm.LANGUAGE_MODELS.items():
+        for code, primary in lm.primary_models().items():
             if code not in WEB_LANGUAGE_CODES:
                 continue
             row = current if current and current.language == code else primary
@@ -1206,6 +1233,10 @@ class _BudgetExceeded(TimeoutError):
     """A read ran past the time budget of its phase."""
 
 
+# How soon a waiting read notices that its connection was evicted (Windows).
+_EVICTION_CHECK_S = 0.5
+
+
 class _DeadlineReader(io.RawIOBase):
     """Raw socket reader whose reads stop at a deadline set by the handler.
 
@@ -1222,6 +1253,8 @@ class _DeadlineReader(io.RawIOBase):
         super().__init__()
         self._sock = sock
         self.deadline: float | None = None
+        # Set by the handler: has the server evicted this connection?
+        self.evicted: Callable[[], bool] | None = None
 
     def readable(self) -> bool:
         return True
@@ -1243,7 +1276,11 @@ class _DeadlineReader(io.RawIOBase):
                 sock.settimeout(want)
                 changed = True
         try:
+            if os.name == "nt":
+                self._wait_unless_evicted()
             return sock.recv_into(buffer)
+        except _BudgetExceeded:
+            raise
         except TimeoutError:
             # The socket's timer can fire a little before time.monotonic()
             # reaches the deadline (coarse clocks, select rounding), so a
@@ -1258,6 +1295,21 @@ class _DeadlineReader(io.RawIOBase):
                     sock.settimeout(current)
                 except OSError:
                     pass  # the socket was closed under us
+
+    def _wait_unless_evicted(self) -> None:
+        """Wait for data in short slices. shutdown() from another thread does
+        not wake a waiting read on Windows, so an evicted connection would keep
+        its slot until its own time limit."""
+        sock = self._sock
+        if self.evicted is None or (isinstance(sock, ssl.SSLSocket) and sock.pending()):
+            return
+        limit = sock.gettimeout()
+        end = None if limit is None else time.monotonic() + limit
+        while not select.select([sock], [], [], _EVICTION_CHECK_S)[0]:
+            if self.evicted():
+                raise _BudgetExceeded("connection evicted")
+            if end is not None and time.monotonic() >= end:
+                raise TimeoutError("timed out")
 
 
 class JobHTTPServer(ThreadingHTTPServer):
@@ -1408,6 +1460,26 @@ class JobHTTPServer(ThreadingHTTPServer):
             self._pending_hosts[host] = self._pending_hosts.get(host, 0) + 1
             self._active += 1
             return victim_sock
+
+    def hold_as_pending(self, client_address: Any, sock: Any) -> bool:
+        """Count a connection whose request is being refused as pending again,
+        so it can be evicted like a stalled one. False (not counted) when its
+        address already has its share."""
+        host = str(client_address[0]) if client_address else "?"
+        key = tuple(client_address) if client_address else ()
+        with self._active_lock:
+            if self._pending_hosts.get(host, 0) >= self._max_pending_per_host:
+                return False
+            overflow = self._pending_normal >= self._max_pending
+            if not overflow:
+                self._pending_normal += 1
+            self._pending[key] = (host, overflow, time.monotonic(), sock)
+            self._pending_hosts[host] = self._pending_hosts.get(host, 0) + 1
+            return True
+
+    def is_evicted(self, client_address: Any) -> bool:
+        with self._active_lock:
+            return tuple(client_address or ()) in self._evicted
 
     def _oldest_pending_locked(self, host: str | None = None
                                ) -> tuple[Any, ...] | None:
@@ -1605,6 +1677,7 @@ class JobRequestHandler(BaseHTTPRequestHandler):
         super().setup()
         # Replace the plain buffered reader by one that honours deadlines.
         self._reader = _DeadlineReader(self.connection)
+        self._reader.evicted = lambda: self._srv.is_evicted(self.client_address)
         self.rfile = io.BufferedReader(self._reader)
 
     def _set_deadline(self, seconds: float | None) -> None:
@@ -1636,6 +1709,9 @@ class JobRequestHandler(BaseHTTPRequestHandler):
             self._set_deadline(None)
             self._srv.release_pending(self.client_address)
 
+    # Refused for who sent it (origin or password), so it is not to be trusted
+    # with a connection slot while its body arrives.
+    _stranger = False
     # Status code of the response being written (0 before the first one).
     _status_code = 0
     # Remaining discard allowance after a chunked read timed out.
@@ -1774,7 +1850,9 @@ class JobRequestHandler(BaseHTTPRequestHandler):
         """
         auth = self.headers.get("Authorization", "")
         if auth.lower().startswith("bearer "):
-            return auth[len("bearer "):].strip()
+            # Only HTTP blanks: str.strip() would also drop the bytes 85 and
+            # A0, which end many UTF-8 letters.
+            return auth[len("bearer "):].strip(" \t")
         return None
 
     def _authed(self, route: Route) -> bool:
@@ -2121,6 +2199,8 @@ class JobRequestHandler(BaseHTTPRequestHandler):
             # not excuse a foreign Origin here.
             problem = "cross-origin request refused"
         if problem:
+            # Without a password anybody may upload anyway.
+            self._stranger = bool(self._srv.token)
             if route.name == "openai_transcriptions":
                 self._reject_openai_post_early(
                     HTTPStatus.FORBIDDEN, problem, code="forbidden")
@@ -2132,6 +2212,7 @@ class JobRequestHandler(BaseHTTPRequestHandler):
             # keep-alive an unread request body desyncs the connection —
             # the next request would read this body's leftover bytes. We
             # send Connection: close as a belt-and-braces guard too.
+            self._stranger = True
             if self._auth_wait:
                 if route.name == "openai_transcriptions":
                     self._reject_openai_post_early(
@@ -2217,6 +2298,11 @@ class JobRequestHandler(BaseHTTPRequestHandler):
         of :data:`_EARLY_REJECT_IDLE_S` ends it at once. The reply then goes
         out with Connection: close either way.
         """
+        # The body of a stranger's request has proven nothing: left uncounted,
+        # one computer sending slowly could hold every connection slot.
+        if self._stranger and not self._srv.hold_as_pending(
+                self.client_address, self.connection):
+            return  # answer without reading it
         try:
             length = self._upload_length()
         except _UploadError:
@@ -2515,6 +2601,16 @@ class JobRequestHandler(BaseHTTPRequestHandler):
                 progress = (progress + count) % _UPLOAD_BLOCK
                 yield block
 
+    def _drop_rest(self, blocks: Iterator[bytes]) -> None:
+        """After a failed write, read on within bounds: a client that is still
+        sending would see a connection reset instead of the reason."""
+        stop = self._reader.deadline = time.monotonic() + _EARLY_REJECT_DRAIN_S
+        with contextlib.suppress(_BudgetExceeded, _UploadError, OSError):
+            for _buf in blocks:
+                if time.monotonic() >= stop:
+                    break
+        self._chunk_close = _UPLOAD_BLOCK, _CHUNK_CLOSE_S
+
     def _receive_upload(self, boundary: str) -> _StreamedUpload:
         """Stream a multipart body to a temp file and locate its file part.
 
@@ -2545,7 +2641,8 @@ class JobRequestHandler(BaseHTTPRequestHandler):
         except OSError as e:
             logger.warning("server: could not create upload file: %s", e)
             self._drain_for_reject()
-            raise _UploadError(HTTPStatus.INTERNAL_SERVER_ERROR, _JOB_STORAGE_FAILED) from e
+            raise _UploadError(*_storage_error(
+                e, HTTPStatus.INTERNAL_SERVER_ERROR, _JOB_STORAGE_FAILED)) from e
         written = 0
         started = time.monotonic()
 
@@ -2567,11 +2664,16 @@ class JobRequestHandler(BaseHTTPRequestHandler):
                 deadline = next_deadline(started)
                 self._reader.deadline = deadline
                 try:
-                    for buf in self._upload_blocks(length):
+                    blocks = self._upload_blocks(length)
+                    for buf in blocks:
                         now = time.monotonic()
                         if now >= deadline:
                             raise _BudgetExceeded
-                        out.write(buf)
+                        try:
+                            out.write(buf)
+                        except OSError:
+                            self._drop_rest(blocks)
+                            raise
                         written += len(buf)
                         if written % _UPLOAD_BLOCK == 0:
                             deadline = next_deadline(now)
@@ -2603,8 +2705,8 @@ class JobRequestHandler(BaseHTTPRequestHandler):
             # The OSError text names local paths; the client gets a plain
             # message and the detail goes to the log.
             logger.warning("server: could not receive an upload: %s", e)
-            raise _UploadError(
-                HTTPStatus.BAD_REQUEST, "could not read the upload") from e
+            raise _UploadError(*_storage_error(
+                e, HTTPStatus.BAD_REQUEST, "could not read the upload")) from e
         except _UploadError:
             try:
                 os.unlink(tmp_path)
@@ -2658,8 +2760,8 @@ class JobRequestHandler(BaseHTTPRequestHandler):
                 return
             except OSError as e:
                 logger.warning("server: could not create a job: %s", e)
-                self._send_error_json(HTTPStatus.INTERNAL_SERVER_ERROR,
-                                      _JOB_STORAGE_FAILED)
+                self._send_error_json(*_storage_error(
+                    e, HTTPStatus.INTERNAL_SERVER_ERROR, _JOB_STORAGE_FAILED))
                 return
             try:
                 # Copy just the file part's byte range from the temp file to
@@ -2672,8 +2774,9 @@ class JobRequestHandler(BaseHTTPRequestHandler):
                 manager.discard(job_id)
                 logger.warning("server: could not save upload %s: %s",
                                job_id, e)
-                self._send_error_json(HTTPStatus.INTERNAL_SERVER_ERROR,
-                                      "could not save the upload on the server")
+                self._send_error_json(*_storage_error(
+                    e, HTTPStatus.INTERNAL_SERVER_ERROR,
+                    "could not save the upload on the server"))
                 return
             try:
                 manager.enqueue_upload(job_id)
@@ -2850,8 +2953,8 @@ class JobRequestHandler(BaseHTTPRequestHandler):
             return
         except OSError as e:
             logger.warning("server: could not create a job: %s", e)
-            self._send_error_json(HTTPStatus.INTERNAL_SERVER_ERROR,
-                                  _JOB_STORAGE_FAILED)
+            self._send_error_json(*_storage_error(
+                e, HTTPStatus.INTERNAL_SERVER_ERROR, _JOB_STORAGE_FAILED))
             return
         self._send_json(HTTPStatus.ACCEPTED, {"job_id": job_id})
 
@@ -3035,7 +3138,7 @@ class JobRequestHandler(BaseHTTPRequestHandler):
         except OSError as e:
             logger.warning("server: could not create a job: %s", e)
             self._send_openai_error(
-                HTTPStatus.INTERNAL_SERVER_ERROR, _JOB_STORAGE_FAILED,
+                *_storage_error(e, HTTPStatus.INTERNAL_SERVER_ERROR, _JOB_STORAGE_FAILED),
                 err_type="server_error")
             return
         try:
@@ -3045,8 +3148,8 @@ class JobRequestHandler(BaseHTTPRequestHandler):
             manager.discard(job_id)
             logger.warning("server: could not save upload %s: %s", job_id, e)
             self._send_openai_error(
-                HTTPStatus.INTERNAL_SERVER_ERROR,
-                "could not save the upload on the server",
+                *_storage_error(e, HTTPStatus.INTERNAL_SERVER_ERROR,
+                                "could not save the upload on the server"),
                 err_type="server_error")
             return
         try:

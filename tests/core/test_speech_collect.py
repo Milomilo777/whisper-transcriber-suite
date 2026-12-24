@@ -96,6 +96,122 @@ def test_gather_copies_once():
     assert peak < result_bytes * 1.5, (peak, result_bytes)
 
 
+# ------------------------------------------------- one buffer from decode to features
+
+def _wav(tmp_path, samples, rate=16000, channels=1):
+    import wave
+
+    path = tmp_path / "in.wav"
+    with wave.open(str(path), "wb") as out:
+        out.setparams((channels, 2, rate, 0, "NONE", ""))
+        out.writeframes(np.asarray(samples, dtype=np.int16).tobytes())
+    return str(path)
+
+
+def _noise(n):
+    return np.random.default_rng(3).integers(-32768, 32768, n, dtype=np.int16)
+
+
+def _upstream_decode():
+    from faster_whisper.audio import decode_audio
+
+    return decode_audio
+
+
+@pytest.mark.parametrize("rate, channels, count", [
+    (16000, 1, 16000 * 70),    # several decoder blocks
+    (44100, 2, 44100 * 2 * 40),
+    (8000, 1, 8001),
+    (8000, 1, 0),
+])
+def test_decode_equals_upstream(tmp_path, rate, channels, count):
+    path = _wav(tmp_path, _noise(count), rate, channels)
+    want, got = _upstream_decode()(path), speech_collect.decode_audio(path)
+    assert got.dtype == want.dtype
+    np.testing.assert_array_equal(got, want)
+    np.testing.assert_array_equal(np.pad(got, (0, 512)), np.pad(want, (0, 512)))
+
+
+def test_two_channels_that_cancel_each_other_out_are_heard(tmp_path):
+    left = (_noise(48000) // 2).astype(np.int16)
+    path = _wav(tmp_path, np.column_stack([left, -left]).reshape(-1), 16000, 2)
+    heard = np.asarray(speech_collect.decode_audio(path))
+    assert np.allclose(heard, left / 32768.0, atol=2 / 32768)
+    # A quiet recording is mixed as before, also when one channel is empty.
+    faint = (left // 200).astype(np.int16)
+    for right in (faint, np.zeros_like(faint)):
+        path = _wav(tmp_path, np.column_stack([faint, right]).reshape(-1), 16000, 2)
+        assert np.array_equal(np.asarray(speech_collect.decode_audio(path)), _upstream_decode()(path))
+
+
+def test_the_whole_path_holds_one_float_copy_of_the_audio(tmp_path):
+    import tracemalloc
+
+    from core import vad_window
+
+    assert speech_collect.install() is True
+    assert getattr(fw_transcribe.decode_audio, "_wts_speech_collect", False)
+    seconds = 300
+    path = _wav(tmp_path, _noise(16000 * seconds))
+    spans = [(i * 16000, i * 16000 + 15000) for i in range(seconds)]
+    whole = 16000 * seconds * 4
+    with vad_window.windowed_vad(30):
+        tracemalloc.start()
+        try:
+            audio = fw_transcribe.decode_audio(path)
+            padded = np.pad(audio, (0, 512 - len(audio) % 512))
+            pieces, _meta = fw_transcribe.collect_chunks(audio, _chunks(spans))
+            joined = np.concatenate(pieces, axis=0)
+            _, peak = tracemalloc.get_traced_memory()
+        finally:
+            tracemalloc.stop()
+    assert np.shares_memory(padded, joined)
+    assert type(joined) is np.ndarray and len(joined) == 15000 * seconds
+    # The 16-bit samples (half a copy) live next to it only while decoding.
+    assert peak < whole * 1.6, (peak, whole)
+
+
+def test_padding_is_a_copy_when_the_vad_would_write_into_it(tmp_path):
+    # One VAD pass over the whole array hands the model the padded array itself.
+    audio = speech_collect.decode_audio(_wav(tmp_path, _noise(16000)))
+    assert not np.shares_memory(np.pad(audio, (0, 512)), audio)
+
+
+@pytest.mark.parametrize("spans", [
+    [(10, 20)] * 3,                        # repeated: moving in place would lose data
+    [(500, 900), (100, 200)],              # not ascending
+    [(100, 5000), (4000, 9000)],           # overlapping
+    [(0, 100), (100, 100), (150, 16000)],  # ascending: moved in place
+])
+def test_gather_from_the_decoded_buffer_equals_upstream(tmp_path, spans):
+    path = _wav(tmp_path, _noise(16000))
+    want, _m = _upstream()(_upstream_decode()(path), _chunks(spans), 16000)
+    got, _m = speech_collect.gather_speech(speech_collect.decode_audio(path), _chunks(spans))
+    np.testing.assert_array_equal(np.concatenate(got, axis=0), np.concatenate(want, axis=0))
+
+
+@pytest.mark.parametrize("version, factor", [("1.3.0", 1), ("1.2.1", 2)])
+def test_another_faster_whisper_keeps_its_own_decoder(monkeypatch, version, factor):
+    import faster_whisper
+
+    def other(*args, **kwargs):
+        return _upstream_decode()(*args, **kwargs) * factor
+
+    monkeypatch.setattr(faster_whisper, "__version__", version)
+    monkeypatch.setattr(fw_transcribe, "decode_audio", other)
+    assert speech_collect.install() is True
+    assert fw_transcribe.decode_audio is other
+
+
+def test_a_file_without_sound_fails_as_upstream_does(tmp_path):
+    bad = tmp_path / "bad.wav"
+    bad.write_bytes(b"not audio")
+    with pytest.raises(Exception) as want:
+        _upstream_decode()(str(bad))
+    with pytest.raises(type(want.value)):
+        speech_collect.decode_audio(str(bad))
+
+
 hypothesis = pytest.importorskip("hypothesis")
 st = hypothesis.strategies
 

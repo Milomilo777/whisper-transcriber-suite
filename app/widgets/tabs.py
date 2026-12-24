@@ -10,20 +10,24 @@ import logging
 import sys
 import threading
 import tkinter as tk
+from pathlib import Path
 from tkinter import font as tkfont
 from tkinter import messagebox, ttk
 from typing import TYPE_CHECKING, Any, Callable
 
 from app.domain.cookies import cookie_browser_choices, cookie_browser_label
 from app.domain.languages import SUBTITLE_LANGUAGES, caption_language_name, subtitle_language_label
-from app import rtl_layout
+from app.domain.log_line import about_file
+from app import rtl_layout, shortcuts
 from app.dpi import px
-from app.i18n import N_, _, pgettext, translate
-from app.theme import tokens
+from app.i18n import N_, _, display, ngettext, pgettext, translate, with_mark
+from app.theme import fonts, tokens
 from app.widgets import WidgetResult
+from app.widgets.accuracy_choice import AccuracyChoice
 from app.widgets.disclosure import Disclosure
 from app.widgets.tooltip import bind_tooltip, help_icon, section_labelframe
-from app.widgets.wrap_row import WrapRow
+from app.widgets.wheel import WheelSteps
+from app.widgets.wrap_row import WrapRow, wrap_to_width
 from core import distribution
 from core.config import effective_word_timestamps
 
@@ -112,6 +116,12 @@ def _redraw_embedded_window(canvas: tk.Canvas, window: int) -> None:
         pass  # the page is being destroyed
 
 
+class _ScrollPage(ttk.Frame):
+    """The content of a :func:`fit_or_scroll` page; ``refit`` measures it now."""
+
+    refit: Callable[[], None]
+
+
 def fit_or_scroll(page: tk.Misc) -> ttk.Frame:
     """Give ``page`` a vertical scroller that only appears when needed.
 
@@ -129,7 +139,7 @@ def fit_or_scroll(page: tk.Misc) -> ttk.Frame:
     page.columnconfigure(0, weight=1)  # type: ignore[attr-defined]
     canvas.grid(row=0, column=0, sticky="nsew")
     vsb.grid(row=0, column=1, sticky="ns")
-    inner = ttk.Frame(canvas)
+    inner = _ScrollPage(canvas)
     window = canvas.create_window((0, 0), window=inner, anchor="nw")
     last: dict[str, tuple[int, int, int]] = {}
     # Pending after()/after_idle() calls. Destroying the page deletes the Tcl commands they
@@ -208,6 +218,7 @@ def fit_or_scroll(page: tk.Misc) -> ttk.Frame:
         return not (first <= 0.0 and last_frac >= 1.0)
 
     canvas_path = str(canvas)
+    steps = WheelSteps()
 
     def _on_wheel(event: tk.Event) -> None:
         widget = event.widget
@@ -221,14 +232,7 @@ def fit_or_scroll(page: tk.Misc) -> ttk.Frame:
             return
         if widget is not canvas and widget.winfo_class() in _SELF_SCROLLING:
             return
-        if getattr(event, "num", None) == 4:
-            step = -1
-        elif getattr(event, "num", None) == 5:
-            step = 1
-        else:
-            divisor = 1 if sys.platform == "darwin" else 120
-            step = int(-1 * (event.delta / divisor)) or (-1 if event.delta > 0 else 1)
-        canvas.yview_scroll(step, "units")
+        canvas.yview_scroll(steps(event), "units")
 
     # Bound on the main window (every widget's event reaches it through its
     # bindtags), NOT bind_all: the Settings dialog unbind_all()s the wheel on
@@ -236,7 +240,34 @@ def fit_or_scroll(page: tk.Misc) -> ttk.Frame:
     root = page.winfo_toplevel()
     for seq in ("<MouseWheel>", "<Button-4>", "<Button-5>"):
         root.bind(seq, _on_wheel, add="+")
+    inner.refit = _layout  # for scroll_into_view
     return inner
+
+
+def scroll_into_view(widget: tk.Misc) -> None:
+    """Scroll the :func:`fit_or_scroll` page around ``widget`` until all of it is in sight (its
+    top when it is taller than the page); nothing when it already is."""
+    inner: tk.Misc | None = widget
+    while inner is not None and not isinstance(inner, _ScrollPage):
+        inner = inner.master
+    if inner is None:
+        return
+    canvas = inner.master
+    if not isinstance(canvas, tk.Canvas):
+        return
+    canvas.update_idletasks()
+    inner.refit()  # rows just added: the page's own check runs every 400 ms
+    canvas.update_idletasks()
+    top = widget.winfo_rooty() - inner.winfo_rooty()
+    bottom = top + widget.winfo_height()
+    shown, first = canvas.winfo_height(), canvas.canvasy(0)
+    if bottom > first + shown:
+        first = min(top, bottom - shown)
+    elif top < first:
+        first = top
+    else:
+        return
+    canvas.yview_moveto(first / max(1, inner.winfo_height()))
 
 
 # Rows of the Last result file list shown before the list scrolls: a run with many
@@ -278,15 +309,10 @@ def capped_rows(
         "<Configure>", lambda e: canvas.itemconfigure(window, width=e.width), add="+"
     )
 
+    steps = WheelSteps()
+
     def _wheel(event: tk.Event) -> str:
-        if getattr(event, "num", None) == 4:
-            step = -1
-        elif getattr(event, "num", None) == 5:
-            step = 1
-        else:
-            divisor = 1 if sys.platform == "darwin" else 120
-            step = int(-1 * (event.delta / divisor)) or (-1 if event.delta > 0 else 1)
-        canvas.yview_scroll(step, "units")
+        canvas.yview_scroll(steps(event), "units")
         return "break"  # the page around the card must not scroll as well
 
     def _see(widget: tk.Misc) -> None:
@@ -360,13 +386,19 @@ def _status_text(status: str) -> str:
 
 def status_label(status: str) -> str:
     """Friendly status text for the Treeview's status column."""
-    return STATUS_ICON.get(status, "") + _status_text(status)
+    icon = STATUS_ICON.get(status)
+    return with_mark(icon.strip(), _status_text(status)) if icon else _status_text(status)
+
+
+def missing_parts_text(count: int) -> str:
+    """What the site did not deliver of a downloaded stream."""
+    return ngettext("{n} part missing", "{n} parts missing", count)
 
 
 def download_status_label(status: str) -> str:
     """Name the active download stage in the Download tab."""
     if status == "running":
-        return STATUS_ICON[status] + _("Downloading…")
+        return with_mark(STATUS_ICON[status].strip(), _("Downloading…"))
     return status_label(status)
 
 
@@ -375,10 +407,11 @@ def task_status_label(task: object) -> str:
     speech says so instead of a plain "✓ finished" (round-2 screenshot critics, 2026-10-21)."""
     status = str(getattr(task, "status", "") or "")
     if status == "finished" and getattr(task, "no_speech", False):
-        return "⚠ " + pgettext("task status", "no speech found")
+        return with_mark("⚠", pgettext("task status", "no speech found"))
     if status == "finished" and (getattr(task, "speaker_labels_failed", False)
-                                 or getattr(task, "speaker_labels_missing", False)):
-        return "⚠ " + _status_text(status)
+                                 or getattr(task, "speaker_labels_missing", False)
+                                 or getattr(task, "missing_parts", 0)):
+        return with_mark("⚠", _status_text(status))
     return status_label(status)
 
 
@@ -423,10 +456,14 @@ def queue_failure_line(selected: list[Any]) -> str:
     """
     if len(selected) == 1 and getattr(selected[0], "status", "") == "finished":
         task = selected[0]
+        notes = []
+        if missing := getattr(task, "missing_parts", 0):
+            notes.append(with_mark("⚠", missing_parts_text(missing)))
         if not getattr(task, "no_speech", False) and (
             getattr(task, "speaker_labels_failed", False) or getattr(task, "speaker_labels_missing", False)
         ):
-            return _("Speaker detection failed — the transcript was saved without speaker labels.")
+            notes.append(_("Speaker detection failed — the transcript was saved without speaker labels."))
+        return "\n".join(notes)
     if len(selected) != 1 or getattr(selected[0], "status", "") != "error":
         return ""
     reason = str(getattr(selected[0], "error_reason", "") or "")
@@ -434,13 +471,52 @@ def queue_failure_line(selected: list[Any]) -> str:
 
 
 def queue_result_task(selected: list[Any]) -> Any | None:
-    """The task whose result the Queue's "View transcript" / "Open output folder" buttons
+    """The task whose result the Queue's "Open transcript" / "Open output folder" buttons
     open: exactly one selected row that finished, else None. Before these buttons a
     finished row offered its result only by right-click or double-click (screenshot
     review, 2026-10-21). No Tk."""
     if len(selected) == 1 and getattr(selected[0], "status", "") == "finished":
         return selected[0]
     return None
+
+
+def queue_status_cell(task: object) -> str:
+    """The Queue row's one status cell: "▶ 35% · 2 min left", "⏸ paused · 35%", "✓ finished".
+    Status, progress and speed were three columns to read together. No Tk."""
+    import math
+
+    from app.domain.speed_text import time_left_text
+
+    status = str(getattr(task, "status", "") or "")
+    try:
+        percent = max(0, min(100, int(float(getattr(task, "progress", 0) or 0))))
+    except (TypeError, ValueError, OverflowError):
+        percent = 0
+    if status == "running":
+        if percent <= 0:
+            return status_label("transcribing")
+        eta = getattr(task, "live_eta_s", None)
+        left = time_left_text(eta) if isinstance(eta, (int, float)) and math.isfinite(eta) and eta > 0 else ""
+        return with_mark(STATUS_ICON["running"].strip(), display(f"{percent}%" + (" · " + left if left else "")))
+    if status == "finished" and (missing := getattr(task, "missing_parts", 0)) and not getattr(
+            task, "no_speech", False):
+        return with_mark("⚠", missing_parts_text(missing))
+    if status in ("paused", "cancelled") and percent:
+        return with_mark(STATUS_ICON[status].strip(), display(_status_text(status) + f" · {percent}%"))
+    return task_status_label(task)
+
+
+def queue_detail_line(selected: list[Any]) -> str:
+    """The quiet line under the list: how fast the one selected job runs, or ran. No Tk."""
+    from app.domain.speed_text import speed_cell_text, task_summary_text
+
+    if len(selected) != 1:
+        return ""
+    task = selected[0]
+    status = getattr(task, "status", "")
+    if status == "running":
+        return speed_cell_text(task)
+    return task_summary_text(task) if status == "finished" else ""
 
 
 _PROGRESS_SEGMENTS = 10
@@ -544,7 +620,7 @@ def button_states_for_status(
       * running  -> Pause, Cancel
       * paused   -> Resume, Cancel
       * terminal (finished / cancelled / error) -> Re-run, Remove
-      * error with a resumable checkpoint -> Resume as well
+      * error or cancelled with a resumable checkpoint -> Resume as well
     """
     states = {k: False for k in QUEUE_ACTION_KEYS}
     if status == "waiting":
@@ -561,7 +637,7 @@ def button_states_for_status(
     elif status in ("finished", "cancelled", "error"):
         states["rerun"] = True
         states["remove"] = True
-        states["resume"] = status == "error" and has_checkpoint
+        states["resume"] = status in ("error", "cancelled") and has_checkpoint
     return states
 
 
@@ -626,7 +702,6 @@ def download_button_states_for_status(
     return states
 
 
-EMPTY_STATE_LINK_HINT = N_("To use a link, paste it into the File or video link box below and click Transcribe.")
 EMPTY_STATE_FORMATS = N_(
     "Works with MP3, WAV, M4A, FLAC, OGG, MP4, MKV, MOV, WebM and most other "
     "audio and video formats."
@@ -653,10 +728,19 @@ def once_per(seconds: float, action: Callable[[], object],
     return handler
 
 
+def _start_with_enter(entry: ttk.Entry, action: Callable[[], object]) -> None:
+    """Enter in *entry* runs *action*. Ctrl+Enter is left to the window's own shortcut, or both would."""
+    start = once_per(1.5, action)
+    for key in ("<Return>", "<KP_Enter>"):
+        entry.bind(key, start)
+    for key in shortcuts.bind_sequences("Return"):
+        entry.bind(key, lambda _e: None)
+
+
 def combo_width(values: list[str], floor: int = 44, cap: int = 72) -> int:
     """Width in characters for a read-only Combobox: its longest entry, kept within
     floor..cap. A Combobox's list is as wide as the box, so a fixed 44 cut entries such
-    as "Google Cloud Speech-to-Text ... ⚠ unavailable" (click-through test, 2026-10-21);
+    as "Google Cloud Speech-to-Text ... ⚠" (click-through test, 2026-10-21);
     the cap keeps the row inside the 960-px minimum window. No Tk."""
     longest = max((len(str(v)) for v in values), default=0)
     return max(floor, min(cap, longest + 2))
@@ -876,6 +960,64 @@ def running_job_line(box_text: str, queue: "list[Any]") -> "tuple[Any, str]":
                   time_left=time_left_text(eta))
 
 
+def _same_path(a: str, b: str) -> bool:
+    """Whether two paths name the same file, as far as their text tells. No Tk."""
+    import os
+
+    return os.path.normcase(os.path.abspath(a)) == os.path.normcase(os.path.abspath(b))
+
+
+def can_resume(task: Any) -> bool:
+    """Whether an ended job left saved work behind: the worker names it once it has stopped."""
+    return getattr(task, "status", "") in ("error", "cancelled") and bool(
+        getattr(task, "resume_checkpoint_id", "") or getattr(task, "resume_legacy_digest", ""))
+
+
+def resume_pending(task: Any, workers: "list[dict[str, Any]]") -> bool:
+    """Whether a cancelled job is still on its worker, which is saving what Resume continues from."""
+    return (getattr(task, "status", "") == "cancelled" and not can_resume(task)
+            and any(worker.get("task") is task for worker in workers))
+
+
+def transcribe_job(box_text: str, queue: "list[Any]",
+                   workers: "list[dict[str, Any]] | None" = None) -> "tuple[Any, str, bool]":
+    """The job the Transcribe tab shows below its button, its line, and whether it failed.
+
+    The running or paused job of :func:`running_job_line`; else one that waits for its turn; else,
+    with a new file in the box, whatever job this tab started that still runs, so it never looks
+    as if nothing were going on. A failed job counts only while the box still holds its file, and
+    so does a cancelled one that can be resumed, now or once one of ``workers`` has saved it: a new
+    start would begin at 0 again.
+    ``(None, "", False)`` when there is none. No Tk.
+    """
+    import os
+
+    from app.app import _clean_pasted_path
+
+    job, line = running_job_line(box_text, queue)
+    if job is not None:
+        return job, line, False
+    if not isinstance(queue, (list, tuple)):
+        return None, "", False
+    mine = [t for t in queue if getattr(t, "source_download", None) is None]
+    path = _clean_pasted_path(box_text or "")
+    key = os.path.normcase(os.path.abspath(path)) if path else ""
+    same = [t for t in mine if key and os.path.normcase(os.path.abspath(t.file_path)) == key]
+    waiting = next((t for t in (same or ([] if key else mine)) if getattr(t, "status", "") == "waiting"), None)
+    if waiting is not None:
+        name = elide_middle(os.path.basename(waiting.file_path))
+        return waiting, display(name + ": " + _status_text("waiting")), False
+    if same and getattr(same[-1], "status", "") == "error":
+        return same[-1], about_file(same[-1].file_path, queue_failure_line([same[-1]])), True
+    if same and getattr(same[-1], "status", "") == "cancelled" and (
+            can_resume(same[-1]) or resume_pending(same[-1], workers or [])):
+        return same[-1], _("{name}: cancelled at {percent}%",
+                           name=elide_middle(os.path.basename(same[-1].file_path)),
+                           percent=int(getattr(same[-1], "progress", 0) or 0)), False
+    job, line = running_job_line("", queue)
+    return job, line, False
+
+
 def empty_state_headline(dnd_ready: bool, has_sample: bool) -> str:
     """The empty Transcribe tab's headline; it names only what this install can do.
 
@@ -895,13 +1037,17 @@ def empty_state_headline(dnd_ready: bool, has_sample: bool) -> str:
 
 
 def sync_transcribe_empty_state(app: "App") -> None:
-    """Show the empty-state block while the queue is empty, hide it once a file is queued."""
+    """The drop area: its hints while the queue is empty, only its headline and Browse later."""
     frame = getattr(app, "transcribe_empty_state", None)
     if frame is None:
         return
-    headline = empty_state_headline(
-        bool(getattr(app, "_dnd_ready", False)), bool(app.transcribe_has_sample)
+    # A finished sample opens its result automatically. Keep the button
+    # available for another run without bringing back the hints.
+    show_sample = bool(app.transcribe_has_sample) and all(
+        getattr(task, "open_when_done", False) and task.status == "finished"
+        for task in app.queue
     )
+    headline = empty_state_headline(bool(getattr(app, "_dnd_ready", False)), show_sample)
     # App.refresh() calls this every 500 ms. Writing the unchanged text still fires the
     # label's variable trace and redraws it, which kept an idle window busy on macOS (about
     # 38% of a core, measured). Write on change only.
@@ -913,15 +1059,9 @@ def sync_transcribe_empty_state(app: "App") -> None:
             frame.pack_forget()
     elif not frame.winfo_manager():
         frame.pack(fill="x", before=app.transcribe_browse_row)
-    # A finished sample opens its result automatically. Keep the button
-    # available for another run without bringing back the empty headline.
     if sample_row is not None:
-        show_sample = all(
-            getattr(task, "open_when_done", False) and task.status == "finished"
-            for task in app.queue
-        )
         if show_sample and not sample_row.winfo_manager():
-            sample_row.pack(pady=(10, 0), after=app.transcribe_browse_row)
+            sample_row.pack(**rtl_layout.pack_kw(sample_row, side="left", padx=(8, 0)))
         elif not show_sample and sample_row.winfo_manager():
             sample_row.pack_forget()
 
@@ -1082,64 +1222,68 @@ def build_transcribe_tab(app: "App", parent: ttk.Frame) -> None:
     app.hotwords_var = tk.StringVar(value=str(app.app_config.get("hotwords", "")))
 
     # ── Row 0: hero drop zone ─────────────────────────────────────────
-    drop_zone = ttk.LabelFrame(parent, text="", padding=24)
+    drop_zone = ttk.Frame(parent, style="Card.TFrame", padding=tokens.SPACE_LG, cursor="hand2")
+    app.transcribe_drop_zone = drop_zone
     drop_zone.grid(
         row=0, column=0, columnspan=3, sticky="ew",
-        padx=15, pady=(15, 6),
+        padx=15, pady=(tokens.SPACE_SM, tokens.SPACE_SM),
     )
-    # The empty-state block: tells a new user what to do. It is shown while the
-    # queue is empty and hidden once a file is queued (sync_transcribe_empty_state,
-    # called from App.refresh); Browse below stays for adding more files.
+    # The headline and Browse stay as long as the tab does; the hint under the headline and the
+    # sample are for a new user only (sync_transcribe_empty_state, called from App.refresh).
     from core.sample_clip import bundled_clip_path
 
     app.transcribe_has_sample = bool(bundled_clip_path())
-    empty_state = ttk.Frame(drop_zone)
-    app.transcribe_empty_state = empty_state
     app.transcribe_empty_headline_var = tk.StringVar(
         value=empty_state_headline(False, app.transcribe_has_sample)
     )
-    ttk.Label(
-        empty_state,
+    headline = ttk.Label(
+        drop_zone,
         textvariable=app.transcribe_empty_headline_var,
-        font=("TkDefaultFont", 14, "bold"),
+        font=fonts.font(drop_zone, "title"),
         anchor="center",
         justify="center",
-    ).pack(fill="x")
-    if not store:
-        ttk.Label(
-            empty_state,
-            text=translate(EMPTY_STATE_LINK_HINT),
-            foreground=tokens.themed(tokens.TEXT_MUTED),
-            anchor="center",
-            justify="center",
-        ).pack(fill="x", pady=(2, 0))
-    ttk.Label(
+    )
+    headline.pack(fill="x", pady=(0, tokens.SPACE_SM))
+    empty_state = ttk.Frame(drop_zone)
+    app.transcribe_empty_state = empty_state
+    formats = ttk.Label(
         empty_state,
         text=translate(EMPTY_STATE_FORMATS),
         foreground=tokens.themed(tokens.TEXT_MUTED),
         anchor="center",
         justify="center",
-    ).pack(fill="x", pady=(2, 12))
+    )
+    formats.pack(fill="x", pady=(0, tokens.SPACE_MD))
     empty_state.pack(fill="x")
     browse_row = ttk.Frame(drop_zone)
     app.transcribe_browse_row = browse_row
     browse_row.pack()
-    ttk.Button(browse_row, text=_("Browse files..."), command=app.browse).pack(side="left")
+    browse_btn = ttk.Button(browse_row, text=_("Browse files..."), command=app.browse)
+    browse_btn.pack(side="left")
+    app.transcribe_browse_btn = browse_btn
+    # The whole area is the target, not only its button.
+    def pressed(event: "tk.Event[Any]") -> None:
+        # On a Mac, Tk hands a drag that begins in the corner of the caption window to this area, as a press far outside it.
+        if 0 <= event.x < event.widget.winfo_width() and 0 <= event.y < event.widget.winfo_height():
+            app.browse()
+
+    for surface in (drop_zone, headline, empty_state, formats, browse_row):
+        surface.bind("<Button-1>", pressed, add="+")
     if not store:
         help_icon(
             browse_row,
             _("Pick an audio or video file to transcribe locally (mp3, wav, mp4, "
               "mkv, and most other common formats). The file is processed on "
-              "this machine and never leaves it unless you pick a cloud Engine "
-              "below."),
+              "this machine and never leaves it unless you pick a cloud engine "
+              "in Advanced settings."),
         ).pack(side="left", padx=(6, 0))
     # The sample comes second: picking your own file is the main action (it sat above
     # Browse: screenshot review, 2026-10-21). Shown and hidden with the empty state.
     sample_row: ttk.Frame | None = None
     if app.transcribe_has_sample:
-        sample_row = ttk.Frame(drop_zone)
+        sample_row = ttk.Frame(browse_row)
         ttk.Button(sample_row, text=_("Try it now (sample clip)"), command=app.try_sample_clip).pack()
-        sample_row.pack(pady=(10, 0))
+        sample_row.pack(side="left", padx=(8, 0))
     app.transcribe_sample_row = sample_row
 
     # ── Row 1: file path display (always visible — shows what's selected) ─
@@ -1155,9 +1299,7 @@ def build_transcribe_tab(app: "App", parent: ttk.Frame) -> None:
     app.file_entry = file_entry  # App._show_file scrolls it to the end of a long path
     # Enter after pasting a path or link starts it, as the Transcribe button does (it did
     # nothing: code review, 2026-10-21).
-    start_file = once_per(1.5, app.add)
-    for key in ("<Return>", "<KP_Enter>"):
-        file_entry.bind(key, start_file)
+    _start_with_enter(file_entry, app.add)
 
     # ── Engine + model pickers: built as before, never shown. The Accuracy
     #     row below (Fast / Balanced / Best) is the plain way to pick a model
@@ -1167,7 +1309,7 @@ def build_transcribe_tab(app: "App", parent: ttk.Frame) -> None:
     #     lines keep existing: App's refresh/sync methods, the Advanced
     #     dialog and the tests read them (a later cleanup removes them).
     #     An engine that can't run until the user sets it up (missing key,
-    #     missing package) is marked "⚠ unavailable" in the dropdown itself —
+    #     missing package) is marked "⚠" in the dropdown itself —
     #     ttk.Combobox can't grey one entry, so the marker + the status line
     #     + the hover help carry the reason instead. ─────────────────────
     from core.backends import availability as _eng
@@ -1353,24 +1495,19 @@ def build_transcribe_tab(app: "App", parent: ttk.Frame) -> None:
     from core import hardware as _hw
 
     app._accuracy_ram_gb = _hw.system_ram_gb()
+    app._accuracy_cores = _hw.physical_cpu_cores()
     app._accuracy_choice = None
-    accuracy_frame = ttk.Frame(opts_line1)
-    accuracy_frame.pack(side="left")
+    accuracy_frame = ttk.Frame(quick_opts)
+    accuracy_frame.pack(fill="x", pady=(tokens.SPACE_SM, 0))
     app.transcribe_accuracy_pick = ttk.Frame(accuracy_frame)
-    ttk.Label(app.transcribe_accuracy_pick, text=_("Accuracy:")).pack(side="left")
+    ttk.Label(app.transcribe_accuracy_pick, text=_("Accuracy:")).pack(side="left", anchor="n", pady=(4, 0))
     app._transcribe_accuracy_label_to_level = {
         _("Fast"): "fast", _("Balanced"): "balanced", _("Best"): "best",
     }
     app.transcribe_accuracy_var = tk.StringVar(master=opts_line1, value="")
-    app.transcribe_accuracy_combo = ttk.Combobox(
-        app.transcribe_accuracy_pick,
-        textvariable=app.transcribe_accuracy_var,
-        values=list(app._transcribe_accuracy_label_to_level),
-        state="readonly",
-        width=combo_width(list(app._transcribe_accuracy_label_to_level), floor=10, cap=24),
-    )
-    app.transcribe_accuracy_combo.pack(side="left", padx=(6, 4))
-    app.transcribe_accuracy_combo.bind("<<ComboboxSelected>>", lambda _e: app._on_accuracy_selected())
+    app.transcribe_accuracy_choice = AccuracyChoice(
+        app.transcribe_accuracy_pick, app.transcribe_accuracy_var, app._on_accuracy_selected)
+    app.transcribe_accuracy_choice.pack(side="left", padx=(8, 0))
     help_icon(
         app.transcribe_accuracy_pick,
         _("How accurate the transcription is, against time and download size. Fast: the "
@@ -1379,16 +1516,42 @@ def build_transcribe_tab(app: "App", parent: ttk.Frame) -> None:
           "most accurate model measured for the picked language (up to about 3 GB), the "
           "slowest. The picks follow the language and this computer's memory; a model "
           "picked in Advanced settings shows as Custom."),
-    ).pack(side="left")
-    # The model behind the level and its download, on a line of its own (the first line
-    # is full); for another engine this line names the engine instead.
-    note_row = ttk.Frame(quick_opts)
-    note_row.pack(fill="x", pady=(4, 0))
-    app.transcribe_accuracy_note_var = tk.StringVar(master=note_row, value="")
-    ttk.Label(
-        note_row, textvariable=app.transcribe_accuracy_note_var,
+    ).pack(side="left", anchor="n")
+    # In place of the choice while another engine is picked: its model is not Whisper's.
+    app.transcribe_engine_note_var = tk.StringVar(master=accuracy_frame, value="")
+    app.transcribe_engine_note = ttk.Label(
+        accuracy_frame, textvariable=app.transcribe_engine_note_var,
         foreground=tokens.themed(tokens.TEXT_MUTED),
-    ).pack(side="left")
+    )
+
+    # "More options": closed on a new install, remembered across restarts
+    # (transcribe_more_options_open). Line 1 of the body: the two feature
+    # toggles. Line 2: the speaker count, the time range and the English
+    # translation. Line 3: mixed-language audio. Line 4: the model behind the
+    # accuracy, the presets and the advanced settings.
+    more = Disclosure(
+        quick_opts, _("More options"), config=lambda: app.app_config,
+        key="transcribe_more_options_open", on_toggle=app._save_transcribe_prefs,
+    )
+    app.transcribe_more_options = more
+    opts_toggles = ttk.Frame(more.body)
+    opts_toggles.pack(fill="x")
+    opts_line2 = ttk.Frame(more.body)
+    opts_line2.pack(fill="x", pady=(6, 0))
+    opts_line3 = ttk.Frame(more.body)
+    opts_line3.pack(fill="x", pady=(6, 0))
+    note_row = ttk.Frame(more.body)
+    note_row.pack(fill="x", pady=(6, 0))
+    app.transcribe_accuracy_note_var = tk.StringVar(master=note_row, value="")
+    accuracy_note = ttk.Label(
+        note_row, textvariable=app.transcribe_accuracy_note_var,
+        foreground=tokens.themed(tokens.TEXT_MUTED), width=1, anchor="w", justify="left",
+    )
+    # width=1 and fill: it wraps in the room the link and the buttons leave, so a long model name
+    # does not push them out of the row.
+    accuracy_note.pack(side="left", fill="x", expand=True)
+    accuracy_note.bind("<Configure>", lambda e: accuracy_note.configure(
+        wraplength=rtl_layout.wrap_width(e.width)), add="+")
     # The model advisor ("Best for this PC…" before) as a small link: same action.
     app.transcribe_accuracy_check_link = ttk.Label(
         note_row, text=_("Check this computer"), foreground=tokens.themed(tokens.LINK),
@@ -1404,8 +1567,8 @@ def build_transcribe_tab(app: "App", parent: ttk.Frame) -> None:
     )
     app._refresh_accuracy_row()
 
-    # Each choice keeps its own button, including when that button becomes Switch back.
-    from core import language_models as lm
+    # Each choice keeps its own button, including when that button becomes Back to Whisper.
+    app.language_model_dismiss_buttons = []
 
     def model_offer(slot: int) -> tuple[ttk.Frame, tk.StringVar, ttk.Button]:
         row = ttk.Frame(quick_opts)
@@ -1416,28 +1579,16 @@ def build_transcribe_tab(app: "App", parent: ttk.Frame) -> None:
         ).pack(side="left", padx=(0, 8))
         button = ttk.Button(row, text=_("Use it"), command=lambda: app._on_language_model_button(slot))
         button.pack(side="left")
+        app.language_model_dismiss_buttons.append(  # shown with an offer only
+            ttk.Button(row, text=_("Dismiss"), command=lambda: app._dismiss_language_model(slot)))
         return row, hint, button
 
-    app.language_model_anchor = note_row
+    app.language_model_anchor = accuracy_frame
     app.language_model_row, app.language_model_hint_var, app.language_model_button = model_offer(0)
-    languages = [model.language for model in lm.desktop_models()]
-    app.language_model_alternative = model_offer(1) if len(languages) > len(set(languages)) else None
+    app.language_model_alternative = model_offer(1)  # a second choice, or the way back beside an offer
     app._refresh_language_model_hint()  # a language model may already be active from an earlier session
 
-    # "More options": closed on a new install, remembered across restarts
-    # (transcribe_more_options_open). Line 1 of the body: the two feature
-    # toggles. Line 2: the speaker count, the time range and the English
-    # translation. Line 3: mixed-language audio.
-    more = Disclosure(
-        quick_opts, _("More options"), config=lambda: app.app_config,
-        key="transcribe_more_options_open", on_toggle=app._save_transcribe_prefs,
-    )
     more.pack(fill="x", pady=(8, 0))
-    app.transcribe_more_options = more
-    opts_toggles = ttk.Frame(more.body)
-    opts_toggles.pack(fill="x")
-    opts_line2 = ttk.Frame(more.body)
-    opts_line2.pack(fill="x", pady=(6, 0))
 
     if not store:
         _build_speaker_controls(app, opts_toggles, opts_line2, auto_label)
@@ -1488,8 +1639,6 @@ def build_transcribe_tab(app: "App", parent: ttk.Frame) -> None:
 
     # Mixed-language audio (experimental): a recording that switches between two
     # languages. The Language picker above is the first, this one the second.
-    opts_line3 = ttk.Frame(more.body)
-    opts_line3.pack(fill="x", pady=(6, 0))
     mixed_check = ttk.Checkbutton(
         opts_line3, text=_("Mixed-language audio (experimental)"),
         variable=app.mixed_lang_var,
@@ -1506,6 +1655,22 @@ def build_transcribe_tab(app: "App", parent: ttk.Frame) -> None:
         state="readonly",
         width=14,
     ).pack(side="left", padx=(6, 0))
+
+    # Said when it is ticked, not only after Transcribe refused the file.
+    mixed_hint = ttk.Label(
+        more.body, text=_("Mixed-language audio needs the first language picked in Language (not Auto)."),
+        foreground=tokens.themed(tokens.WARNING_TEXT), justify="left",
+    )
+
+    def _sync_mixed_hint(*_args: object) -> None:
+        wanted = bool(app.mixed_lang_var.get()) and app.transcribe_lang_var.get() == "Auto"
+        if wanted and not mixed_hint.winfo_manager():
+            mixed_hint.pack(**rtl_layout.pack_kw(mixed_hint, anchor="w", pady=(2, 0), after=opts_line3))
+        elif not wanted and mixed_hint.winfo_manager():
+            mixed_hint.pack_forget()
+
+    app.mixed_lang_var.trace_add("write", _sync_mixed_hint)
+    app.transcribe_lang_var.trace_add("write", _sync_mixed_hint)
 
     def _on_mixed_changed() -> None:
         if app.mixed_lang_var.get():
@@ -1600,13 +1765,38 @@ def build_transcribe_tab(app: "App", parent: ttk.Frame) -> None:
         else:
             pending_probe = thread
 
-    # While a job this tab started runs, the line names it instead (running_job_line) and this
-    # button opens its Queue row; App.refresh() calls _tick every 500 ms to keep the
-    # percentage current.
+    # The job started here, where it was started (transcribe_job): a bar, the words with the time
+    # left, and Cancel. It takes the button's place while the box still names that job's file;
+    # with a new file in the box both show. App.refresh() calls _tick every 500 ms.
+    job_panel = ttk.Frame(parent)
+    app.transcribe_job_panel = job_panel
+    app.transcribe_job_var = tk.StringVar(master=parent, value="")
+    job_row = ttk.Frame(job_panel)
+    job_row.pack(fill="x")
     app.transcribe_show_in_queue_btn = ttk.Button(
-        cta_row, text=_("Show in Queue"),
-        command=lambda: app.show_task_in_queue(running_job_line(app.fv.get(), app.queue)[0]),
+        job_row, text=_("Show in Queue"),
+        command=lambda: app.show_task_in_queue(job_state.get("job")),
     )
+    app.transcribe_show_in_queue_btn.pack(side="right", padx=(8, 0))
+
+    def _cancel_job() -> None:
+        # The job this row shows: it may have ended since, and the next one is not to be stopped.
+        task = job_state.get("job")
+        if task is not None:
+            app.cancel(task)
+
+    app.transcribe_cancel_btn = ttk.Button(job_row, text=_("Cancel"), command=_cancel_job)
+    app.transcribe_cancel_btn.pack(side="right", padx=(8, 0))
+    app.transcribe_resume_btn = ttk.Button(  # packed in the place of Cancel by _draw_job
+        job_row, text=pgettext("button", "Resume"), command=lambda: app.resume_task(job_state["job"]))
+    job_label = ttk.Label(job_row, textvariable=app.transcribe_job_var, anchor="w", justify="left", width=1)
+    job_label.pack(side="left", fill="x", expand=True)
+    job_label.bind("<Configure>", lambda e: _set_style(
+        job_label, wraplength=rtl_layout.wrap_width(e.width)), add="+")
+    job_bar = ttk.Progressbar(job_panel, maximum=100)
+    app.transcribe_job_bar = job_bar
+    job_bar.pack(fill="x", pady=(tokens.SPACE_SM, 0))
+    job_state: dict[str, Any] = {}
 
     def _set_style(widget: Any, **options: Any) -> None:
         """Configure only what changed: a write every 500 ms redraws the widget (an idle window
@@ -1615,27 +1805,92 @@ def build_transcribe_tab(app: "App", parent: ttk.Frame) -> None:
         if changed:
             widget.configure(**changed)
 
+    def _show(widget: tk.Widget, wanted: bool) -> None:
+        """Show or hide a row that keeps its place in the grid."""
+        if wanted != bool(widget.winfo_manager()):
+            widget.grid() if wanted else widget.grid_remove()
+
+    def _draw_job(job: Any, line: str, failed: bool) -> None:
+        job_state["job"] = job
+        if app.transcribe_job_var.get() != line:
+            app.transcribe_job_var.set(line)
+        _show(job_panel, job is not None)
+        _set_style(job_label, foreground=tokens.themed(tokens.DANGER_TEXT) if failed else "")
+        percent = int(getattr(job, "progress", 0) or 0) if job is not None else 0
+        moving = job is not None and getattr(job, "status", "") == "running" and percent <= 0
+        if job_state.get("moving") != moving:
+            job_state["moving"] = moving
+            # No percentage yet (the model is loading): the bar only shows that it works.
+            job_bar.configure(mode="indeterminate" if moving else "determinate")
+            job_bar.start(40) if moving else job_bar.stop()
+        if not moving and job_state.get("percent") != percent:
+            job_bar.configure(value=percent)
+        job_state["percent"] = None if moving else percent
+        if job is not None:
+            ended = getattr(job, "status", "") == "cancelled"
+            if app.transcribe_resume_btn.instate(["disabled"]) == can_resume(job):
+                app.transcribe_resume_btn.state(["!disabled" if can_resume(job) else "disabled"])
+            beside = {"side": "right", "padx": (8, 0), "before": job_label}
+            for widget, wanted, place in (
+                    (app.transcribe_cancel_btn, not failed and not ended, beside),
+                    (app.transcribe_resume_btn, ended, beside),
+                    (job_bar, not failed and not ended, {"fill": "x", "pady": (tokens.SPACE_SM, 0)})):
+                if not wanted and widget.winfo_manager():
+                    widget.pack_forget()
+                elif wanted and not widget.winfo_manager():
+                    widget.pack(**rtl_layout.pack_kw(widget, **place))
+
+    def _box_job(path: str) -> Any:
+        """The job a click on Transcribe would start for ``path``, as far as the queue tells jobs
+        apart; None when its time range cannot be read (the click says so). Reads no file."""
+        from app.services.download_service import _parse_time_range
+        from core.task import TranscriptionTask
+
+        task = TranscriptionTask(path)
+        try:
+            task.clip_start, task.clip_end = _parse_time_range(
+                app.transcribe_start_time_var.get(), app.transcribe_end_time_var.get())
+        except ValueError:
+            return None
+        if app.app_config.get("translate_to_english") and not app._translate_unsupported_reason():
+            task.whisper_task = "translate"
+        return task
+
+    def _job_state() -> tuple[Any, str, bool, bool]:
+        """The job drawn, its line, whether it failed, and whether it hides the button."""
+        from app.app import _clean_pasted_path, job_choices
+
+        box_text, queue = app.fv.get(), getattr(app, "queue", [])
+        job, line, failed = transcribe_job(box_text, queue, getattr(app, "workers", None))
+        path = _clean_pasted_path(box_text)
+        busy = job is not None and not failed and getattr(job, "status", "") != "cancelled"
+        if job is not None and busy and path:
+            # Only while a click could just say "already in the queue": another time range or a
+            # translation of the same file is a new job.
+            wanted = _box_job(path) if _same_path(path, job.file_path) else None
+            busy = wanted is not None and any(
+                getattr(t, "status", "") in ("waiting", "running", "paused")
+                and _same_path(t.file_path, path) and job_choices(t) == job_choices(wanted) for t in queue)
+        return job, line, failed, busy
+
+    def _job_key(job: Any, failed: bool, busy: bool) -> tuple[object, ...]:
+        """What the button and its line depend on, except the file and the job's progress."""
+        return id(job), failed, busy, getattr(app, "_last_result_source", None)
+
     def _sync_ready(*_args: object) -> None:
         from app.app import _clean_pasted_path
         from core.watcher import UNKNOWN_DURATION, cached_media_duration
 
         box_text = app.fv.get()
-        job, running_line = running_job_line(box_text, getattr(app, "queue", []))
-        shown = bool(app.transcribe_show_in_queue_btn.winfo_manager())
-        if job is not None:
-            if app.transcribe_ready_var.get() != running_line:
-                app.transcribe_ready_var.set(running_line)
-            # Plain: the file is already in the queue, a click only shows it there.
-            _set_style(transcribe_btn, style="TButton")
-            _set_style(ready_label, foreground=tokens.themed(tokens.TEXT_MUTED))
-            if not shown:
-                app.transcribe_show_in_queue_btn.pack(
-                    **rtl_layout.pack_kw(app.transcribe_show_in_queue_btn, side="left", padx=(8, 0), after=ready_label))
-            return
-        if shown:
-            app.transcribe_show_in_queue_btn.pack_forget()
-        kind, line = file_ready_state(box_text, probe=False)
         path = _clean_pasted_path(box_text)
+        job, job_line, failed, busy = _job_state()
+        job_state["key"] = _job_key(job, failed, busy)
+        _draw_job(job, job_line, failed)
+        source = getattr(app, "_last_result_source", None)  # the file of the result card
+        box_done = bool(path and source and _same_path(path, source))
+        _show(cta_row, not busy)
+        # Nobody sees the line of a hidden button: leave the file alone while it is being read.
+        kind, line = ("busy", "") if busy else file_ready_state(box_text, probe=False)
         if kind == "checking":
             _probe_ready(path, check_audio=True)
         elif kind == "file":
@@ -1644,9 +1899,22 @@ def build_transcribe_tab(app: "App", parent: ttk.Frame) -> None:
                 _probe_ready(path, check_audio=False)
             elif isinstance(known, float):
                 line = file_ready_state(box_text, duration=known, probe=False)[1]
+        # The file in the box is the one that just failed: the red line under the button is what
+        # counts; no green "Ready", and no blue button for the same attempt.
+        failed_here = failed and job is not None and bool(path) and _same_path(path, job.file_path)
+        if failed_here:
+            line = ""
         if app.transcribe_ready_var.get() != line:
             app.transcribe_ready_var.set(line)
-        _set_style(transcribe_btn, style="Accent.TButton" if kind in ("file", "link") else "TButton")
+        # At most one blue button: what a person does next.
+        start = kind in ("file", "link") and not box_done and not busy and not failed_here
+        _set_style(transcribe_btn, style="Accent.TButton" if start else "TButton")
+        opened = getattr(app, "last_result_open_btn", None)
+        if isinstance(opened, ttk.Button) and opened.winfo_exists():
+            # A result of an earlier session (no source) is there to be found, not the next step.
+            _set_style(opened, style="TButton" if start or failed_here or not source else "Accent.TButton")
+        browse_first = not start and not busy and not failed_here and not source and kind != "checking"
+        _set_style(browse_btn, style="Accent.TButton" if browse_first else "TButton")
         if kind in ("missing", "not_media"):
             colour = tokens.themed(tokens.DANGER_TEXT)
         elif kind == "file":
@@ -1656,35 +1924,35 @@ def build_transcribe_tab(app: "App", parent: ttk.Frame) -> None:
         _set_style(ready_label, foreground=colour)
 
     def _tick() -> None:
-        """Redraw running jobs and finished probes without repeatedly statting an idle file."""
+        """Redraw changed jobs and finished probes without repeatedly statting an idle file."""
         nonlocal pending_probe
+        job, line, failed, busy = _job_state()
         if pending_probe is not None and not pending_probe.is_alive():
             pending_probe = None
-            _sync_ready()
-            return
-        if (running_job_line(app.fv.get(), getattr(app, "queue", []))[0] is None
-                and not app.transcribe_show_in_queue_btn.winfo_manager()):
+        elif job_state.get("key") == _job_key(job, failed, busy):
+            _draw_job(job, line, failed)  # a step of the job says nothing new about the file
             return
         _sync_ready()
 
     app.fv.trace_add("write", _sync_ready)
     app.sync_transcribe_ready = _tick
+    job_panel.grid(row=5, column=0, columnspan=3, sticky="ew", padx=15, pady=(4, 4))
     _sync_ready()
 
+    # Expert items: under "More options", with the model behind the accuracy.
     ttk.Button(
-        cta_row, text=_("Advanced settings…"),
+        note_row, text=_("Advanced settings…"),
         command=app.open_advanced_dialog,
     ).pack(side="right")
     ttk.Button(
-        cta_row, text=_("Presets…"), command=app.open_presets_dialog,
+        note_row, text=_("Presets…"), command=app.open_presets_dialog,
     ).pack(side="right", padx=(0, 8))
 
-    # R3: GPU/CPU device badge — primary placement, next to the CTA so users
-    # see it where they start a job. Driven by app.device_badge_var (set in
+    # R3: GPU/CPU device badge. Driven by app.device_badge_var (set in
     # TranscriptionService.update_model_state). Registers with the App so
     # apply_device_badge can recolour it + attach the hover tooltip.
     device_badge = ttk.Label(
-        cta_row, textvariable=app.device_badge_var, anchor="center",
+        note_row, textvariable=app.device_badge_var, anchor="center",
     )
     device_badge.pack(side="right", padx=(0, 16))
     app.register_device_badge_label(
@@ -1695,43 +1963,74 @@ def build_transcribe_tab(app: "App", parent: ttk.Frame) -> None:
     parent.columnconfigure(1, weight=1)
     parent.columnconfigure(2, weight=1)
 
-    # ── Last Result card (hidden until first transcription completes) ─
-    ttk.Separator(parent, orient="horizontal").grid(
-        row=5, column=0, columnspan=3, sticky="ew",
-        padx=15, pady=(8, 6),
-    )
-    app.last_result_frame = section_labelframe(
-        parent, _("Last result"),
-        _("The output files from the most recently finished transcription, "
-          "with quick Open/Reveal actions. Stays empty until a job "
-          "completes; see the Transcription Queue tab for jobs in progress."),
-        padding=10,
-    )
+    # ── Last Result card: gridded by App.show_last_result, so an empty one never shows ─
+    app.last_result_frame = ttk.LabelFrame(parent, text=_("Last result"), padding=10)
     app.last_result_frame.grid(
         row=6, column=0, columnspan=3, sticky="ew",
-        padx=15, pady=(0, 12),
+        padx=15, pady=(8, 12),
     )
     # The card sizes to its content instead of greedily filling the whole
     # lower half of the tab (it previously expanded via rowconfigure
     # weight=1, which dominated the window).
-    app.last_result_empty_var = tk.StringVar(
-        value=_("No transcription finished yet. Drop a file above and click Transcribe.")
-    )
-    app.last_result_empty_label = ttk.Label(
-        app.last_result_frame,
-        textvariable=app.last_result_empty_var,
-        foreground=tokens.themed(tokens.TEXT_MUTED),
-    )
-    app.last_result_empty_label.pack(anchor="w")
+    app.last_result_frame.grid_remove()
     app.last_result_body = ttk.Frame(app.last_result_frame)
-    app.last_result_title_var = tk.StringVar(value="")
-    app.last_result_files_frame = ttk.Frame(app.last_result_body)
     if not store:
         _check_diarization_availability(app, app.diarization_check)
 
 
+def show_in_slot(widget: Any, wanted: bool, **pack: Any) -> None:
+    """Pack ``widget``, alone in its parent, or take it away with the room it took: a frame
+    keeps its height when its last child goes. Writes nothing while it is right already."""
+    if wanted == bool(widget.winfo_manager()):
+        return
+    if wanted:
+        widget.pack(**rtl_layout.pack_kw(widget, **pack))
+        return
+    widget.pack_forget()
+    widget.master.configure(height=1)
+
+
+def show_in_order(buttons: "list[tuple[Any, bool]]") -> None:
+    """Pack exactly the wanted buttons, in the given order from the left; nothing is touched
+    while the same ones are shown (App.refresh calls this every 500 ms)."""
+    shown = [button for button, _wanted in buttons if button.winfo_manager()]
+    wanted = [button for button, show in buttons if show]
+    if shown == wanted:
+        return
+    for button in shown:
+        button.pack_forget()
+    for button in wanted:
+        button.pack(**rtl_layout.pack_kw(button, side="left", padx=(0, 6)))
+
+
+def sync_queue_empty_state(app: "App") -> None:
+    """The Queue without a job is one sentence and an Add files button, not an empty table."""
+    empty = getattr(app, "queue_empty_state", None)
+    if empty is None:
+        return
+    shown = bool(empty.winfo_manager())
+    if app.queue and shown:
+        empty.pack_forget()
+        app.queue_filled.pack(fill="both", expand=True)
+    elif not app.queue and not shown:
+        app.queue_filled.pack_forget()
+        empty.pack(fill="both", expand=True)
+
+
 def build_queue_tab(app: "App", parent: ttk.Frame) -> None:
-    top_row = ttk.Frame(parent)
+    empty = ttk.Frame(parent)
+    app.queue_empty_state = empty
+    middle = ttk.Frame(empty)
+    middle.pack(expand=True)
+    ttk.Label(middle, text=_("Choose an audio or video file."), font=fonts.font(empty, "title"),
+              justify="center").pack(pady=(0, tokens.SPACE_LG))
+    ttk.Button(middle, text=_("Add files"), command=app.add_files_from_queue,
+               style="Accent.TButton").pack(ipadx=16, ipady=4)
+
+    filled = ttk.Frame(parent)
+    app.queue_filled = filled
+    filled.pack(fill="both", expand=True)
+    top_row = ttk.Frame(filled)
     top_row.pack(fill="x", padx=10, pady=6)
     help_icon(
         top_row,
@@ -1745,70 +2044,89 @@ def build_queue_tab(app: "App", parent: ttk.Frame) -> None:
     # The (i) stood alone in the corner (screenshot review, 2026-10-21): say what the list is.
     ttk.Label(top_row, text=_("Your transcription jobs"), foreground=tokens.themed(tokens.TEXT_MUTED)).pack(
         side="left", padx=(6, 0))
+    ttk.Button(top_row, text=_("Add files"), command=app.add_files_from_queue).pack(side="right")
     # "Clear completed" also took failed and cancelled jobs off the list, and did not say
-    # whether files go too (screenshot review, 2026-10-21).
-    clear_btn = ttk.Button(top_row, text=_("Remove ended jobs"), command=app.clear_completed)
-    clear_btn.pack(side="right")
-    bind_tooltip(clear_btn, _("Takes every finished, failed or cancelled job off this list. "
-                              "No file is deleted."))
+    # whether files go too (screenshot review, 2026-10-21). Shown while there is one to remove.
+    clear_slot = ttk.Frame(top_row)
+    clear_slot.pack(side="right", padx=(0, 6))
+    app.queue_clear_btn = ttk.Button(clear_slot, text=_("Remove ended jobs"), command=app.clear_completed)
+    bind_tooltip(app.queue_clear_btn, _("Takes every finished, failed or cancelled job off this list. "
+                                        "No file is deleted."))
 
-    cols = ("file", "status", "progress", "speed", "language", "time")
-    tree_frame = ttk.Frame(parent)
+    cols = ("file", "status", "language", "time")
+    # Everything below the list is packed first, from the bottom: in a short window the list
+    # gives way, not the reason of a failure and its button.
+    below = ttk.Frame(filled)
+    below.pack(side="bottom", fill="x", padx=10, pady=(0, 6))
+    tree_frame = ttk.Frame(filled)
     tree_frame.pack(fill="both", expand=True, padx=10)
     tree_frame.rowconfigure(0, weight=1)
     tree_frame.columnconfigure(0, weight=1)
-    app.tree = ttk.Treeview(tree_frame, columns=cols, show="headings")
+    app.tree = ttk.Treeview(tree_frame, columns=cols, show="headings", height=4)
     headings = {
         "file": pgettext("column", "File"),
         "status": pgettext("column", "Status"),
-        "progress": pgettext("column", "Progress"),
-        "speed": pgettext("column", "Speed and time left"),
         "language": pgettext("column", "Language"),
         "time": pgettext("column", "Elapsed"),
     }
     for c in cols:
         app.tree.heading(c, text=headings[c])
-    app.tree.column("language", width=px(140))
-    app.tree.column("file", width=px(320))  # a bigger share when the table stretches
-    app.tree.column("progress", anchor="w")
-    fit_progress_column(app.tree)
-    app.tree.column("speed", width=px(190), anchor="w")
-    app.tree.column("time", width=px(80), anchor="center")
-    app.tree.column("status", width=px(150))  # "⚠ no speech found" and longer translations
+    # The file takes the room that is left, and gives way first in a narrow window.
+    app.tree.column("file", width=px(320), minwidth=px(120))
+    app.tree.column("status", width=px(260), minwidth=px(200), stretch=False)
+    app.tree.column("language", width=px(130), minwidth=px(90), stretch=False)
+    app.tree.column("time", width=px(90), minwidth=px(80), anchor="center", stretch=False)
     _vsb = _AutoScrollbar(tree_frame, orient="vertical", command=app.tree.yview)
     app.tree.configure(yscrollcommand=_vsb.set)
     app.tree.grid(row=0, column=0, sticky="nsew")
     _vsb.grid(row=0, column=1, sticky="ns")
 
-    # Empty-state hint shown on top of the Treeview when there are no
-    # rows yet. App.refresh hides it as soon as a task is enqueued.
-    app.queue_empty_var = tk.StringVar(
-        value=_("Queue is empty.  Go to the Transcribe tab and pick a file to add one.")
+    # Directly below the list: why the selected job failed and what repairs it
+    # (queue_failure_line; App._sync_queue_failure_line), else how fast it runs or ran.
+    failure_slot = ttk.Frame(below)
+    failure_slot.pack(fill="x")
+    app.queue_failure_var = tk.StringVar(master=parent, value="")
+    app.queue_failure_label = ttk.Label(
+        failure_slot, textvariable=app.queue_failure_var,
+        foreground=tokens.themed(tokens.DANGER_TEXT), wraplength=px(760), justify="left",
     )
-    app.queue_empty_label = ttk.Label(
-        parent, textvariable=app.queue_empty_var, foreground=tokens.themed(tokens.TEXT_MUTED), anchor="center"
+    app.queue_repair_row = ttk.Frame(failure_slot)
+    app.queue_repair_button = ttk.Button(
+        app.queue_repair_row, text=_("Make a repaired audio copy and try again"),
+        command=app._repair_selected_task,
     )
-    app.queue_empty_label.pack(fill="x", pady=(2, 0))
+    app.queue_smaller_model_button = ttk.Button(
+        app.queue_repair_row, text=_("Retry with a smaller model"),
+        command=app._retry_with_smaller_model_selected,
+    )
+    detail_slot = ttk.Frame(below)
+    detail_slot.pack(fill="x")
+    app.queue_detail_var = tk.StringVar(master=parent, value="")
+    app.queue_detail_label = ttk.Label(
+        detail_slot, textvariable=app.queue_detail_var, foreground=tokens.themed(tokens.TEXT_MUTED))
 
     # The overall bar, labelled, only while two or more jobs run (App.update_overall_progress):
     # always shown, it repeated the single job's row bar as an unlabelled sliver (round-2
     # screenshot critics, 2026-10-21). The slot keeps its place between the list and the status.
-    overall_slot = ttk.Frame(parent)
-    overall_slot.pack(fill="x", padx=10)
+    overall_slot = ttk.Frame(below)
+    overall_slot.pack(fill="x")
     app.overall_row = ttk.Frame(overall_slot)
     app.overall_var = tk.StringVar(value="")
     ttk.Label(app.overall_row, textvariable=app.overall_var).pack(side="left", padx=(0, 8))
     app.pb = ttk.Progressbar(app.overall_row, length=px(400))
     app.pb.pack(side="left", fill="x", expand=True)
 
-    status_line = ttk.Frame(parent)
-    status_line.pack()
-    ttk.Label(status_line, textvariable=app.status_var).pack(side="left")
+    # What the running job writes just now, and the processor: only while one runs.
+    status_slot = ttk.Frame(below)
+    status_slot.pack(fill="x")
+    status_line = ttk.Frame(status_slot)
+    app.queue_status_line = status_line
     # R3: mirror the GPU/CPU device badge next to the queue status line.
     queue_device_badge = ttk.Label(
         status_line, textvariable=app.device_badge_var,
     )
-    queue_device_badge.pack(side="left", padx=(12, 0))
+    queue_device_badge.pack(side="right", padx=(12, 0))
+    ttk.Label(status_line, textvariable=app.status_var, width=1).pack(side="left", fill="x", expand=True)
     app.register_device_badge_label(queue_device_badge)
     app.tree.bind("<Button-3>", app.menu_row)
     if sys.platform == "darwin":
@@ -1819,17 +2137,21 @@ def build_queue_tab(app: "App", parent: ttk.Frame) -> None:
     app.tree.bind("<Double-Button-1>", app.queue_row_double_click)
     app.row_map = {}
 
-    # R2 — always-visible per-task action bar. The right-click context
-    # menu is not discoverable for a non-technical operator, so mirror its
-    # actions as plain buttons that operate on the selected row(s). Enabled
-    # state is recomputed from the selected task's status (the same logic
-    # menu_row uses, via button_states_for_status) on every selection change
-    # AND inside App.refresh (which rebuilds the tree each tick).
+    # R2 — the per-task action bar. The right-click context menu is not discoverable for a
+    # non-technical operator, so mirror its actions as plain buttons that operate on the
+    # selected row(s): only those that apply to it are shown (button_states_for_status, the
+    # logic menu_row uses), recomputed on every selection change AND inside App.refresh.
     # Above the list, as on the Download tab: below it the bar fell out of sight in a small
     # window, and the two tabs placed the same bar differently (deep review, 2026-10-21).
-    action_bar = ttk.Frame(parent)
+    action_bar = ttk.Frame(filled)
     action_bar.pack(fill="x", padx=10, pady=(0, 6), before=tree_frame)
     app.queue_action_bar = action_bar
+    # The finished job's result (queue_result_task) first: it is what the list is for.
+    app.queue_result_buttons = {
+        "view": ttk.Button(action_bar, text=_("Open transcript"), command=app._action_bar_view_transcript,
+                           style="Accent.TButton"),
+        "folder": ttk.Button(action_bar, text=_("Open output folder"), command=app._action_bar_open_folder),
+    }
     app.queue_action_buttons = {
         "pause": ttk.Button(
             action_bar, text=pgettext("button", "Pause"),
@@ -1852,58 +2174,173 @@ def build_queue_tab(app: "App", parent: ttk.Frame) -> None:
             command=lambda: app._action_bar_apply(app.remove_task, active_only=False, also_waiting=True),
         ),
     }
-    for key in ("pause", "resume", "cancel", "rerun", "remove"):
-        app.queue_action_buttons[key].pack(side="left", padx=(0, 6))
-        app.queue_action_buttons[key].state(["disabled"])
-    # Greyed buttons with no reason (code review, 2026-10-21): a hint while no row is selected,
-    # shown and hidden by App._update_queue_action_bar.
+    # In place of the buttons while no row is selected (App._update_queue_action_bar). The bar
+    # keeps a button's height, so the list does not move when they come and go.
     app.queue_select_hint = ttk.Label(
         action_bar, text=_("Select a job in the list to use these buttons"),
         foreground=tokens.themed(tokens.TEXT_MUTED),
     )
-    app.queue_select_hint.pack(side="left", padx=(6, 0))
-    # The finished job's result (queue_result_task), on the right of the same bar.
-    app.queue_result_buttons = {
-        "view": ttk.Button(action_bar, text=_("View transcript"), command=app._action_bar_view_transcript),
-        "folder": ttk.Button(action_bar, text=_("Open output folder"), command=app._action_bar_open_folder),
-    }
-    for key in ("folder", "view"):  # side="right": the first one packed sits rightmost
-        app.queue_result_buttons[key].pack(side="right", padx=(6, 0))
-        app.queue_result_buttons[key].state(["disabled"])
+    action_bar.pack_propagate(False)
+    action_bar.configure(height=app.queue_action_buttons["cancel"].winfo_reqheight())
+    app.queue_select_hint.pack(side="left")
     bind_tooltip(app.queue_result_buttons["view"],
                  _("Opens the selected finished job in the transcript viewer. It needs the Whisper JSON "
                    "output format, which is on by default."))
-    # Why the selected failed job failed (queue_failure_line); packed by
-    # App._update_queue_action_bar only while it has text.
-    app.queue_failure_var = tk.StringVar(master=parent, value="")
-    app.queue_failure_label = ttk.Label(
-        parent, textvariable=app.queue_failure_var,
-        foreground=tokens.themed(tokens.DANGER_TEXT), wraplength=px(760), justify="left",
-    )
-    app.queue_repair_button = ttk.Button(
-        parent, text=_("Make a repaired audio copy and try again"),
-        command=app._repair_selected_task,
-    )
-    app.queue_smaller_model_button = ttk.Button(
-        parent, text=_("Retry with a smaller model"),
-        command=app._retry_with_smaller_model_selected,
-    )
     # No click-to-pause on the Status cell: a user picking a row to read it paused the job
     # without noticing (deep review, 2026-10-21). Pause and Resume are on the buttons and menu.
     app.tree.bind("<<TreeviewSelect>>", lambda _e: app._update_queue_action_bar())
+
+
+def _model_folder_unavailable(storage: str, hub: str, model: str) -> bool:
+    """Check the selected storage, not whether the first model was downloaded."""
+    try:
+        folder = Path(model).parent if model else Path(hub or storage)
+        if storage and folder.is_relative_to(Path(storage)):
+            return not Path(storage).is_dir()
+        # The installer may still need to create the models directory.
+        if not (model or hub):
+            return False
+        try:
+            folder.stat()
+        except FileNotFoundError:
+            return not folder.parent.is_dir()
+        return not folder.is_dir()
+    except (OSError, ValueError):
+        return True
+
+
+def _download_actions(app: "App", top: ttk.Frame, url_entry: ttk.Entry) -> None:
+    """Both buttons act on the link. Enter follows the saved choice."""
+    from app.services.transcription_service import output_formats_for
+    from core.writers import extension_for
+
+    actions = ttk.Frame(top, name="actions")
+    actions.grid(row=7, column=0, columnspan=4, sticky="ew", pady=(10, 0))
+    actions.columnconfigure(1, weight=1)
+    formats = ttk.Label(actions, name="formats", foreground=tokens.themed(tokens.TEXT_MUTED))
+    formats.grid(row=0, column=0, sticky="w")
+    destination = tk.StringVar(master=actions)
+    folder = ttk.Entry(actions, name="folder", state="readonly", width=8, textvariable=destination)
+    folder.grid(row=0, column=1, sticky="ew", padx=8)
+    warning = ttk.Label(actions, name="warning", foreground=tokens.themed(tokens.WARNING_STRONG))
+    generation = 0
+    preview = 0
+
+    def _locations() -> tuple[str, str, str]:
+        cfg = app.app_config
+        return (str(cfg.get("storage_folder") or ""), str(cfg.get("hub_folder") or ""),
+                str(cfg.get("model_path") or ""))
+
+    def _clear_warning(*_args: object) -> None:
+        nonlocal generation
+        generation += 1
+        warning.grid_remove()
+
+    def _check_model() -> None:
+        request, locations = generation, _locations()
+
+        def _show() -> None:
+            if request != generation or not warning.winfo_exists():
+                return
+            if locations != _locations() or app.model_ready or not app._engine_uses_whisper_model():
+                _clear_warning()
+                return
+            warning.configure(text=_("Model folder not available"))
+            warning.grid(**rtl_layout.grid_kw(actions, row=1, column=0, columnspan=4, sticky="e"))
+            # A model dialog may repair the location while the download runs.
+            app.after(1000, _show)
+
+        def _probe() -> None:
+            if _model_folder_unavailable(*locations):
+                app.post_to_main(_show)
+
+        threading.Thread(target=_probe, daemon=True, name="download-model-folder").start()
+
+    def _submit(speech: bool) -> None:
+        _clear_warning()
+        app.auto_transcribe_var.set(speech)
+        app._save_auto_transcribe_pref()
+        if ((speech or app.make_subbed_video_var.get()) and app.download_url_var.get().strip()
+                and not app.model_ready and app._engine_uses_whisper_model()):
+            _check_model()
+        app.add_download()
+
+    download = ttk.Button(actions, name="download", text="⬇    " + pgettext("button", "Download"),
+                          command=lambda: _submit(False))
+    transcribe = ttk.Button(actions, name="transcribe", text=_("Download and transcribe"),
+                            command=lambda: _submit(True))
+    download.grid(row=0, column=2, ipady=5, padx=(0, 6))
+    transcribe.grid(row=0, column=3, ipady=5)
+
+    def _show_result_line(directory: str, transcript: bool) -> None:
+        # The Folder box above already names the folder: say more only when a transcript is
+        # written (its types), and its folder only when that is a different one.
+        for widget, wanted in ((formats, transcript), (folder, destination.get() != directory)):
+            if wanted:
+                widget.grid()
+            else:
+                widget.grid_remove()
+
+    def _refresh(*_args: object) -> None:
+        nonlocal preview
+        preview += 1
+        revision = preview
+        directory = app.download_folder_var.get().strip()
+        destination.set(directory)
+        speech = app.auto_transcribe_var.get()
+        download.configure(style="TButton" if speech else "Accent.TButton")
+        transcribe.configure(style="Accent.TButton" if speech else "TButton")
+        text = pgettext("download form", "Output")
+        burn = app.make_subbed_video_var.get()
+        if speech or burn:
+            selected = output_formats_for(None, app.app_config.get("output_formats"), project={})
+            if burn:
+                selected.append("srt")
+            extensions = dict.fromkeys(extension_for(fmt).upper() for fmt in selected)
+            text += " · " + ", ".join(extensions)
+            template = str(app.app_config.get("output_filename_template") or "{base}.{ext}")
+            if directory and template != "{base}.{ext}":
+                # The writer's traversal check resolves links, potentially on a slow share.
+                # Debounce folder edits and never apply a result to a later choice.
+                def _resolve() -> None:
+                    from app.domain.task_outputs import output_folders_for_paths
+                    paths = output_folders_for_paths(
+                        [str(Path(directory) / "….mp4")], template, formats=selected,
+                    )
+
+                    def _show_preview() -> None:
+                        if revision == preview and actions.winfo_exists():
+                            destination.set(" · ".join(paths))
+                            _show_result_line(directory, True)
+
+                    app.post_to_main(_show_preview)
+
+                def _start_preview() -> None:
+                    if revision == preview and actions.winfo_exists():
+                        threading.Thread(target=_resolve, daemon=True, name="download-preview").start()
+
+                app.after(180, _start_preview)
+        formats.configure(text=text, wraplength=px(240))
+        _show_result_line(directory, speech or burn)
+
+    _refresh()
+    app.download_url_var.trace_add("write", _clear_warning)
+    for var in (app.auto_transcribe_var, app.make_subbed_video_var, app.download_folder_var):
+        var.trace_add("write", _refresh)
+    actions.bind("<Map>", _refresh)
+    start = once_per(1.5, lambda: _submit(app.auto_transcribe_var.get()))
+    for key in ("<Return>", "<KP_Enter>"):
+        url_entry.bind(key, start)
 
 
 def build_download_tab(app: "App", parent: ttk.Frame) -> None:
     top = ttk.Frame(parent, padding=10)
     top.pack(fill="x")
 
-    # Five rows and a "More options" disclosure (2026-10-22): the form had twelve grid rows,
-    # with the browser cookies and the time range (both rarely used) between the link and the
-    # Download button. Row 0 the link, row 1 the folder with the mode, row 2 the three quality
-    # choices on one line, row 3 the after-download toggles with the subtitles, row 4 the
-    # disclosure (cookies, time range); then the video-site toggle, the "Use the subtitles"
-    # offer and the Download button, as before. Every widget keeps its App attribute and its
-    # variable; only its parent and position changed.
+    # What every download needs, then "More options": row 0 the link, row 1 the folder with
+    # the mode, row 2 the disclosure (quality, subtitled video, subtitles, cookies, speed
+    # limit, time range), row 5 the video-site toggle, row 6 the "Use the subtitles" offer,
+    # row 7 the two buttons. Every widget keeps its App attribute and its variable.
 
     # Top-aligned with its box: the lines under the box (Found, subtitles) made the cell taller and
     # a centred label sat below the box (round-3 screenshot critique, 2026-10-21).
@@ -1915,9 +2352,6 @@ def build_download_tab(app: "App", parent: ttk.Frame) -> None:
     url_cell.grid(row=0, column=1, columnspan=2, sticky="ew", padx=(6, 0))
     url_entry = ttk.Entry(url_cell, textvariable=app.download_url_var, width=80)
     url_entry.pack(fill="x")
-    start_download = once_per(1.5, app.add_download)  # as the Download button
-    for key in ("<Return>", "<KP_Enter>"):
-        url_entry.bind(key, start_download)
     # Which subtitles the looked-up video already has; packed only when there
     # are some (App.update_caption_bar), so it takes no room otherwise.
     app.caption_bar_var = tk.StringVar(value="")
@@ -1977,12 +2411,24 @@ def build_download_tab(app: "App", parent: ttk.Frame) -> None:
           "need the sound or plan to transcribe it."),
     ).pack(side="left", padx=(6, 0))
 
+    # "More options": closed on a new install, remembered across restarts
+    # (download_more_options_open). Quality, subtitles, cookies, speed limit, time range.
+    more = Disclosure(
+        top, _("More options"), config=lambda: app.app_config,
+        key="download_more_options_open", on_toggle=app._save_download_prefs,
+    )
+    more.grid(row=2, column=0, columnspan=4, sticky="ew", pady=(12, 0))
+    app.download_more_options = more
+
     # Quality: the audio format, the video format and the output container on one line,
     # each a cell of a WrapRow that flows onto a second line when the window, the scaling or
     # the language leaves no room (app.widgets.wrap_row).
-    ttk.Label(top, text=pgettext("download form", "Quality")).grid(row=2, column=0, sticky="nw", pady=(12, 0))
-    quality = WrapRow(top)
-    quality.grid(row=2, column=1, columnspan=3, sticky="ew", padx=(6, 0), pady=(8, 0))
+    quality_line = ttk.Frame(more.body)
+    quality_line.pack(fill="x")
+    ttk.Label(quality_line, text=pgettext("download form", "Quality")).pack(
+        side="left", anchor="n", pady=(px(6), 0))
+    quality = WrapRow(quality_line)
+    quality.pack(side="left", fill="x", expand=True, padx=(12, 0))
     app.download_quality_row = quality
 
     audio_cell = ttk.Frame(quality)
@@ -2031,28 +2477,14 @@ def build_download_tab(app: "App", parent: ttk.Frame) -> None:
     ).pack(side="left", padx=(6, 0))
     quality.add(output_cell)
 
-    # After the download: transcribe, make a subtitled video, fetch the subtitles. One
+    # After the download: make a subtitled video, fetch the subtitles. One
     # WrapRow, so a long language flows onto a second line instead of leaving the window.
-    after_row = WrapRow(top)
-    after_row.grid(row=3, column=1, columnspan=3, sticky="ew", padx=(6, 0), pady=(10, 0))
+    after_row = WrapRow(more.body)
+    after_row.pack(fill="x", pady=(10, 0))
     app.download_after_row = after_row
     app.auto_transcribe_var = tk.BooleanVar(
         value=bool(app.app_config.get("auto_transcribe_after_download", False))
     )
-    transcribe_cell = ttk.Frame(after_row)
-    ttk.Checkbutton(
-        transcribe_cell,
-        text=_("Transcribe after download"),
-        variable=app.auto_transcribe_var,
-        command=app._save_auto_transcribe_pref,
-    ).pack(side="left")
-    help_icon(
-        transcribe_cell,
-        _("Automatically queues the downloaded file for transcription as "
-          "soon as the download finishes, using the settings in the "
-          "Transcribe tab."),
-    ).pack(side="left", padx=(6, 0))
-    after_row.add(transcribe_cell)
 
     # "Make subtitled video": per job, not saved (a re-encode can take as
     # long as the video), see app/services/subbed_video.py.
@@ -2115,20 +2547,11 @@ def build_download_tab(app: "App", parent: ttk.Frame) -> None:
     )
     after_row.add(sub_frame)
 
-    # "More options": closed on a new install, remembered across restarts
-    # (download_more_options_open). The browser cookies and the time range.
-    more = Disclosure(
-        top, _("More options"), config=lambda: app.app_config,
-        key="download_more_options_open", on_toggle=app._save_download_prefs,
-    )
-    more.grid(row=4, column=0, columnspan=4, sticky="ew", pady=(12, 0))
-    app.download_more_options = more
-
     # Browser cookies: login-walled sites (Instagram, Facebook, TikTok stories, age-gated
     # YouTube) need them, and the option used to exist only in Advanced settings. Same
     # config key, so the two controls stay in sync (App.sync_cookies_browser_from_config).
     cookies_row = ttk.Frame(more.body)
-    cookies_row.pack(fill="x")
+    cookies_row.pack(fill="x", pady=(10, 0))
     ttk.Label(cookies_row, text=_("Log-in cookies")).pack(side="left")
     current_cookies = str(app.app_config.get("cookies_from_browser") or "")
     app.download_cookies_var = tk.StringVar(value=cookie_browser_label(current_cookies))
@@ -2143,11 +2566,6 @@ def build_download_tab(app: "App", parent: ttk.Frame) -> None:
     app.download_cookies_combo.bind(
         "<<ComboboxSelected>>", lambda _e: app._on_download_cookies_selected()
     )
-    ttk.Label(
-        cookies_row,
-        text=_("use my browser's log-in — for Instagram, Facebook, TikTok stories, age-gated videos"),
-        foreground=tokens.themed(tokens.TEXT_MUTED),
-    ).pack(side="left", padx=(10, 0))
     help_icon(
         cookies_row,
         _("Pick the browser you are signed in with, so videos that need an account "
@@ -2158,6 +2576,11 @@ def build_download_tab(app: "App", parent: ttk.Frame) -> None:
           "\"cookies.txt file…\" is for people who already have such a file. Never share it: "
           "it holds your log-ins."),
     ).pack(side="left", padx=(6, 0))
+    wrap_to_width(ttk.Label(
+        cookies_row,
+        text=_("use my browser's log-in — for Instagram, Facebook, TikTok stories, age-gated videos"),
+        foreground=tokens.themed(tokens.TEXT_MUTED),
+    )).pack(side="left", fill="x", expand=True, padx=(10, 0))
 
     rate_row = ttk.Frame(more.body)
     rate_row.pack(fill="x", pady=(8, 0))
@@ -2166,12 +2589,10 @@ def build_download_tab(app: "App", parent: ttk.Frame) -> None:
     app.download_rate_limit_var = tk.StringVar(value=str(saved_rate) if saved_rate else "")
     ttk.Entry(rate_row, textvariable=app.download_rate_limit_var, width=12).pack(side="left", padx=(6, 0))
     ttk.Button(rate_row, text=_("Apply"), command=app._save_download_rate_limit).pack(side="left", padx=(6, 0))
-    ttk.Label(
+    wrap_to_width(ttk.Label(
         more.body, text=_("Blank = unlimited; 1024 KiB/s = 1 MiB/s. Time ranges and some live streams cannot be limited."),
         foreground=tokens.themed(tokens.TEXT_MUTED),
-    ).pack(anchor="w", pady=(2, 0))
-    if saved_rate:
-        more.set_open(True, remember=False)
+    )).pack(fill="x", pady=(2, 0))
 
     # --- Optional time-range slice (v1.0.3) -------------------------------
     # Two short Entry widgets inside a LabelFrame, plus a tiny hint label
@@ -2187,7 +2608,7 @@ def build_download_tab(app: "App", parent: ttk.Frame) -> None:
           "full length."),
         padding=(8, 4),
     )
-    trim_frame.pack(anchor="w", pady=(8, 0))
+    trim_frame.pack(fill="x", pady=(8, 0))
     ttk.Label(trim_frame, text=pgettext("time range", "Start")).grid(row=0, column=0, sticky="w")
     start_entry = ttk.Entry(
         trim_frame, textvariable=app.download_start_time_var, width=12
@@ -2209,18 +2630,22 @@ def build_download_tab(app: "App", parent: ttk.Frame) -> None:
         "write", lambda *_a: app._sync_download_scale_from_text("end")
     )
 
-    # A set range must never sit hidden behind a closed "More options": a bound that is
-    # not zero (typed, dragged, or set by another tab) opens the disclosure for this
-    # session, without writing the preference.
-    def _reveal_set_range(*_args: object) -> None:
-        if download_range_is_set(app.download_start_time_var.get(), app.download_end_time_var.get()):
+    # A choice that changes the download must never sit hidden behind a closed "More options":
+    # subtitles, a subtitled video, a speed limit or a time range (ticked, typed, dragged, or
+    # set by another tab) opens it for this session, without writing the preference.
+    def _reveal_active(*_args: object) -> None:
+        if (app.download_subtitles_var.get() or app.make_subbed_video_var.get()
+                or download_range_is_set(app.download_start_time_var.get(), app.download_end_time_var.get())):
             more.set_open(True, remember=False)
 
-    app.download_start_time_var.trace_add("write", _reveal_set_range)
-    app.download_end_time_var.trace_add("write", _reveal_set_range)
+    for active in (app.download_subtitles_var, app.make_subbed_video_var,
+                   app.download_start_time_var, app.download_end_time_var):
+        active.trace_add("write", _reveal_active)
+    if saved_rate or saved_sub_enabled:
+        more.set_open(True, remember=False)
     # Position sliders (0 .. video length) that fill the Start/End fields by
-    # dragging. Disabled until a video is probed — the format probe calls
-    # app.set_download_duration() with the real length (0 = live/unknown).
+    # dragging. Shown only while the video's length is known — the format probe
+    # calls app.set_download_duration() with it (0 = live/unknown).
     trim_frame.columnconfigure(2, weight=1)
     app.download_start_scale = ttk.Scale(
         trim_frame, from_=0.0, to=1.0, orient="horizontal", length=px(180),
@@ -2234,12 +2659,13 @@ def build_download_tab(app: "App", parent: ttk.Frame) -> None:
     )
     app.download_end_scale.state(["disabled"])
     app.download_end_scale.grid(row=1, column=2, sticky="ew", padx=(8, 0), pady=(2, 0))
-    ttk.Label(
+    app.download_start_scale.grid_remove()
+    app.download_end_scale.grid_remove()
+    wrap_to_width(ttk.Label(
         trim_frame,
-        text=_("Times as H:MM:SS, e.g. 0:00:51 to 0:01:25; 0:00:00 = the whole video. "
-               "The sliders work once the link above is read."),
+        text=_("Times as H:MM:SS, e.g. 0:00:51 to 0:01:25; 0:00:00 = the whole video."),
         foreground=tokens.themed(tokens.TEXT_MUTED),
-    ).grid(row=2, column=0, columnspan=3, sticky="w", pady=(4, 0))
+    )).grid(row=2, column=0, columnspan=3, sticky="ew", pady=(4, 0))
     app.download_duration_var = tk.StringVar(value="")
     ttk.Label(trim_frame, textvariable=app.download_duration_var, foreground=tokens.themed(tokens.TEXT_MUTED)).grid(
         row=3, column=0, columnspan=3, sticky="w"
@@ -2329,20 +2755,7 @@ def build_download_tab(app: "App", parent: ttk.Frame) -> None:
           "formats are missing and downloads can fail."),
     )
 
-    # Primary CTA for the Download tab — same Accent style + larger
-    # ipadx/ipady as the Transcribe button on the other tab, so the
-    # user has a single visual rule for "this is the main action".
-    # Spans the full row (columnspan=3) and sits at the bottom of the
-    # form so it's the natural last step after filling URL + format.
-    download_btn = ttk.Button(
-        top, text="⬇    " + pgettext("button", "Download"),
-        command=app.add_download,
-        style="Accent.TButton",
-    )
-    download_btn.grid(
-        row=7, column=0, columnspan=3, sticky="e",
-        padx=(0, 0), pady=(12, 0), ipadx=24, ipady=8,
-    )
+    _download_actions(app, top, url_entry)
 
     top.columnconfigure(1, weight=1)
 
@@ -2353,26 +2766,26 @@ def build_download_tab(app: "App", parent: ttk.Frame) -> None:
     bottom.rowconfigure(0, weight=1)
     bottom.columnconfigure(0, weight=1)
     app.download_tree = ttk.Treeview(bottom, columns=cols, show="headings", height=5)
-    # Column ids stay English (App reads rows by id); the headings show the same words translated.
+    # Column ids stay English (App reads rows by id); the headings show plain words.
     download_headings = {
-        "name": pgettext("download column", "name"),
-        "url": pgettext("download column", "url"),
-        "format": pgettext("download column", "format"),
-        "status": pgettext("download column", "status"),
-        "progress": pgettext("download column", "progress"),
-        "time": pgettext("download column", "time"),
+        "name": pgettext("column", "Title"),
+        "url": pgettext("column", "Link"),
+        "format": pgettext("column", "Format"),
+        "status": pgettext("column", "Status"),
+        "progress": pgettext("column", "Progress"),
+        "time": pgettext("column", "Time"),
     }
     for c in cols:
         app.download_tree.heading(c, text=download_headings[c])
-    app.download_tree.column("name", width=px(220))
-    # Status, format and time were cut ("finishe", "Audio and video -> m", "00:00:");
-    # the link column gives up the room.
-    app.download_tree.column("url", width=px(300))
-    app.download_tree.column("format", width=px(220))
-    app.download_tree.column("status", width=px(130))
+    app.download_tree.column("name", width=px(210))
+    # Keep the saved-file and missing-transcript message readable even when
+    # the longer translations share a 1366 px display at 150% scaling.
+    app.download_tree.column("url", width=px(140))
+    app.download_tree.column("format", width=px(190))
+    app.download_tree.column("status", width=px(300), minwidth=px(240))
     app.download_tree.column("progress", anchor="w")
     fit_progress_column(app.download_tree)
-    app.download_tree.column("time", width=px(90))
+    app.download_tree.column("time", width=px(90), minwidth=px(76))
     _dvsb = _AutoScrollbar(bottom, orient="vertical", command=app.download_tree.yview)
     app.download_tree.configure(yscrollcommand=_dvsb.set)
     app.download_tree.grid(row=0, column=0, sticky="nsew")
@@ -2420,6 +2833,9 @@ def build_download_tab(app: "App", parent: ttk.Frame) -> None:
         ),
         "transcript": ttk.Button(
             dl_action_bar, text=_("Open transcript"),
+            # Keep the slot stable as a completed transfer changes its action.
+            # Negative width is a minimum, so translations can grow.
+            width=-max(len(_("Open transcript")), len(pgettext("button", "Transcribe"))),
             command=app._download_action_open_transcript,
         ),
     }
@@ -2453,7 +2869,7 @@ def build_download_tab(app: "App", parent: ttk.Frame) -> None:
 
 
 def build_server_tab(app: "App", parent: ttk.Frame) -> None:
-    """Web / LAN access: a one-click toggle to let a browser transcribe.
+    """Phone access: a one-click toggle to let a browser transcribe.
 
     Turning this on starts a small web page (served by this app) so you —
     or other people on your network — can drop a file or paste a link in a
@@ -2465,8 +2881,53 @@ def build_server_tab(app: "App", parent: ttk.Frame) -> None:
     frame.pack(fill="both", expand=True)
 
     ttk.Label(
-        frame, text=_("Web / LAN access"), font=("TkDefaultFont", 13, "bold"),
+        frame, text=_("Phone access"), font=fonts.font(frame, "title"),
     ).pack(anchor="w")
+
+    # --- who may use it: this computer only, or phones and other computers too ---
+    # Share on local network. First on the page: without it the start button gives an address no
+    # phone can open, and the tick is grey once web access runs.
+    app.server_share_lan_var = tk.BooleanVar(
+        value=bool(cfg.get("server_share_lan", False))
+    )
+    share_check = ttk.Checkbutton(
+        frame, text=_("Share on local network (other devices can use it)"),
+        variable=app.server_share_lan_var,
+        command=app._save_server_prefs,
+    )
+    share_check.pack(anchor="w", pady=(8, 0))
+    ttk.Label(
+        frame,
+        text=(
+            _("Off: only this computer can use it (no firewall prompt).\n"
+              "On: your system may ask to allow it through the firewall — click "
+              "Allow. Anyone on your network will be able to use it.")
+        ),
+        wraplength=px(720), justify="left", foreground=tokens.themed(tokens.TEXT_MUTED),
+    ).pack(anchor="w", padx=(22, 0), pady=(0, 8))
+
+    # Optional access password (the --token mechanism).
+    pw_row = ttk.Frame(frame)
+    pw_row.pack(fill="x")
+    ttk.Label(pw_row, text=_("Access password (optional):")).pack(side="left")
+    app.server_token_var = tk.StringVar(value=str(cfg.get("server_token", "")))
+    pw_entry = ttk.Entry(
+        pw_row, textvariable=app.server_token_var, width=24, show="•",
+    )
+    pw_entry.pack(side="left", padx=(8, 0))
+    pw_entry.bind("<FocusOut>", lambda _e: app._save_server_prefs())
+    ttk.Label(
+        frame,
+        text=(
+            _("Leave blank for no password. If you set one, share it with the "
+              "people you want to let in: they type it into the page's "
+              "password box, or open the address with  ?token=YOURPASSWORD  "
+              "added (letters and digits only; the page then removes it from "
+              "the address bar).")
+        ),
+        wraplength=px(720), justify="left", foreground=tokens.themed(tokens.TEXT_MUTED),
+    ).pack(anchor="w", pady=(4, 12))
+
     ttk.Label(
         frame,
         text=(
@@ -2476,14 +2937,14 @@ def build_server_tab(app: "App", parent: ttk.Frame) -> None:
               "you start it, and there is nothing to install on the other "
               "devices.")
         ),
-        wraplength=px(620), justify="left", foreground=tokens.themed(tokens.TEXT_MUTED),
-    ).pack(anchor="w", pady=(4, 12))
+        wraplength=px(760), justify="left", foreground=tokens.themed(tokens.TEXT_MUTED),
+    ).pack(anchor="w", pady=(0, 8))
 
     # --- the one obvious control: Start / Stop -------------------------------
     toggle_row = ttk.Frame(frame)
     toggle_row.pack(fill="x", pady=(0, 6))
     app.server_toggle_btn = ttk.Button(
-        toggle_row, text=_("Start web access"), command=app.toggle_server,
+        toggle_row, text=_("Start web access"), command=app.toggle_server, style="Accent.TButton",
     )
     app.server_toggle_btn.pack(side="left")
     app.server_open_btn = ttk.Button(
@@ -2495,8 +2956,7 @@ def build_server_tab(app: "App", parent: ttk.Frame) -> None:
     # Status line ("Off" / "Running...").
     app.server_status_var = tk.StringVar(value=pgettext("web access status", "Off"))
     ttk.Label(
-        frame, textvariable=app.server_status_var,
-        font=("TkDefaultFont", 10, "bold"),
+        frame, textvariable=app.server_status_var, font=fonts.font(frame, "strong"),
     ).pack(anchor="w", pady=(2, 0))
 
     # The reachable address(es) — shown so the user can type them on a
@@ -2517,7 +2977,7 @@ def build_server_tab(app: "App", parent: ttk.Frame) -> None:
     qr_side = ttk.Frame(app.server_qr_frame)
     qr_side.pack(side="left", anchor="n", padx=(12, 0))
     ttk.Label(
-        qr_side, text=_("Use it from your phone"), font=("TkDefaultFont", 10, "bold"),
+        qr_side, text=_("Use it from your phone"), font=fonts.font(qr_side, "strong"),
     ).pack(anchor="w")
     app.server_qr_note_var = tk.StringVar(value="")
     ttk.Label(
@@ -2528,15 +2988,14 @@ def build_server_tab(app: "App", parent: ttk.Frame) -> None:
         qr_side, text=_("Copy phone link"), command=app.copy_phone_link,
     ).pack(anchor="w", pady=(8, 0))
 
-    # --- options -------------------------------------------------------------
-    opts = section_labelframe(
-        frame, _("Options"),
-        _("Port, network sharing, and an optional access password for the "
-          "web page this tab starts. Each field also has its own note "
-          "below it."),
-        padding=12,
+    # --- More options: what a phone or another computer does not need -----------
+    more = Disclosure(
+        frame, _("More options"), config=lambda: app.app_config,
+        key="server_more_options_open", on_toggle=app._save_server_prefs,
     )
-    opts.pack(fill="x", pady=(0, 8))
+    more.pack(fill="x")
+    app.server_more_options = more
+    opts = more.body
 
     # Port.
     port_row = ttk.Frame(opts)
@@ -2564,56 +3023,16 @@ def build_server_tab(app: "App", parent: ttk.Frame) -> None:
         foreground=tokens.themed(tokens.TEXT_MUTED),
     ).pack(side="left", padx=(8, 0))
 
-    # Share on local network.
-    app.server_share_lan_var = tk.BooleanVar(
-        value=bool(cfg.get("server_share_lan", False))
-    )
-    ttk.Checkbutton(
-        opts, text=_("Share on local network (other devices can use it)"),
-        variable=app.server_share_lan_var,
-        command=app._save_server_prefs,
-    ).pack(anchor="w")
-    ttk.Label(
-        opts,
-        text=(
-            _("Off: only this computer can use it (no firewall prompt).\n"
-              "On: your system may ask to allow it through the firewall — click "
-              "Allow. Anyone on your network will be able to use it.")
-        ),
-        wraplength=px(560), justify="left", foreground=tokens.themed(tokens.TEXT_MUTED),
-    ).pack(anchor="w", padx=(22, 0), pady=(0, 8))
-
-    # Optional access password (the --token mechanism).
-    pw_row = ttk.Frame(opts)
-    pw_row.pack(fill="x")
-    ttk.Label(pw_row, text=_("Access password (optional):")).pack(side="left")
-    app.server_token_var = tk.StringVar(value=str(cfg.get("server_token", "")))
-    pw_entry = ttk.Entry(
-        pw_row, textvariable=app.server_token_var, width=24, show="•",
-    )
-    pw_entry.pack(side="left", padx=(8, 0))
-    pw_entry.bind("<FocusOut>", lambda _e: app._save_server_prefs())
-    ttk.Label(
-        opts,
-        text=(
-            _("Leave blank for no password. If you set one, share it with the "
-              "people you want to let in: they type it into the page's "
-              "password box, or open the address with  ?token=YOURPASSWORD  "
-              "added (letters and digits only; the page then removes it from "
-              "the address bar).")
-        ),
-        wraplength=px(560), justify="left", foreground=tokens.themed(tokens.TEXT_MUTED),
-    ).pack(anchor="w", padx=(0, 0), pady=(4, 0))
-
     # HTTPS (self-signed certificate).
     app.server_https_enabled_var = tk.BooleanVar(
         value=bool(cfg.get("server_https_enabled", False))
     )
-    ttk.Checkbutton(
+    https_check = ttk.Checkbutton(
         opts, text=_("Use HTTPS (self-signed certificate)"),
         variable=app.server_https_enabled_var,
         command=app._save_server_prefs,
-    ).pack(anchor="w", pady=(8, 0))
+    )
+    https_check.pack(anchor="w", pady=(8, 0))
     ttk.Label(
         opts,
         text=(
@@ -2621,7 +3040,7 @@ def build_server_tab(app: "App", parent: ttk.Frame) -> None:
               "the browser will warn that the certificate is not trusted the "
               "first time — that is expected; accept it once.")
         ),
-        wraplength=px(560), justify="left", foreground=tokens.themed(tokens.TEXT_MUTED),
+        wraplength=px(720), justify="left", foreground=tokens.themed(tokens.TEXT_MUTED),
     ).pack(anchor="w", padx=(22, 0), pady=(0, 8))
 
     # Completion webhook.
@@ -2643,7 +3062,7 @@ def build_server_tab(app: "App", parent: ttk.Frame) -> None:
               "summary to this URL each time a job finishes (or fails). "
               "Loopback and private cloud-metadata addresses are refused.")
         ),
-        wraplength=px(560), justify="left", foreground=tokens.themed(tokens.TEXT_MUTED),
+        wraplength=px(720), justify="left", foreground=tokens.themed(tokens.TEXT_MUTED),
     ).pack(anchor="w", padx=(0, 0), pady=(4, 0))
 
     # Optional secret sent as a header with every webhook POST.
@@ -2662,8 +3081,22 @@ def build_server_tab(app: "App", parent: ttk.Frame) -> None:
     ttk.Label(
         opts,
         text=_("Sent in plain text when the URL starts with http://"),
-        wraplength=px(560), justify="left", foreground=tokens.themed(tokens.TEXT_MUTED),
+        wraplength=px(720), justify="left", foreground=tokens.themed(tokens.TEXT_MUTED),
     ).pack(anchor="w", padx=(0, 0), pady=(4, 0))
+    # The server reads these once, when it starts: App._lock_server_settings greys them meanwhile.
+    app.server_setting_widgets = (
+        share_check, pw_entry, port_spinbox, https_check, hook_entry, hook_secret_entry)
+
+    if not distribution.is_store_build():
+        # For AI assistants: the `claude mcp add` command for this app's MCP
+        # endpoint, with the live port filled in (the password stays a
+        # placeholder — the clipboard never carries the real one).
+        ttk.Button(opts, text=_("Copy MCP setup"), command=app.copy_mcp_setup).pack(anchor="w", pady=(8, 0))
+
+    # A setting in use must not sit hidden: it opens the disclosure for this session.
+    if (saved_port != 8765 or app.server_https_enabled_var.get()
+            or app.server_webhook_url_var.get() or app.server_webhook_secret_var.get()):
+        more.set_open(True, remember=False)
 
     # --- safety note ---------------------------------------------------------
     ttk.Label(
@@ -2676,5 +3109,5 @@ def build_server_tab(app: "App", parent: ttk.Frame) -> None:
               "you turn it on it may need to download the speech model; jobs "
               "will wait for that.")
         ),
-        wraplength=px(620), justify="left", foreground=tokens.themed(tokens.WARNING_TEXT),
+        wraplength=px(760), justify="left", foreground=tokens.themed(tokens.WARNING_TEXT),
     ).pack(anchor="w", pady=(10, 0))

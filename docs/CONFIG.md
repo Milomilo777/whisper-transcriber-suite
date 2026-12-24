@@ -4,7 +4,8 @@
 app config** — the maintainer uploads it to `config_url`
 (`https://whisper-transcriber-suite.com/app_config.json`). It contains only the
 `ONLINE_ALLOWED_KEYS` keys (`model_catalog`, `stats_url`, `latest_version`)
-and is fetched/merged as described below. It is NOT
+and is fetched/merged as described below. The published file, `site/app_config.json`, may also carry
+[`language_models`](#published-language-models), which is checked separately and never merged. It is NOT
 read by the app directly from the repo — it must be uploaded to `config_url`
 for the online layer to pick it up.
 
@@ -71,7 +72,7 @@ without changing credentials, folders, hardware or network/privacy preferences.
 See [the preset guide](FEATURE_240_PRESETS.md) for the exact scope.
 
 `download_rate_limit_kib` is a local-only integer, default `0` (unlimited).
-**Download Videos → More options → Speed limit (KiB/s)** accepts positive whole
+**Download → More options → Speed limit (KiB/s)** accepts positive whole
 numbers or blank for unlimited. The value is captured by each queued task and
 converted to yt-dlp bytes/second. It does not cap model downloads, metadata
 requests or the whole PC, and ffmpeg-based transfers may exceed it. See
@@ -123,18 +124,18 @@ Every outbound connection the app can make. Transcription with a local engine wo
 |---|---|---|---|---|---|
 | Online app config | *Automatic in the direct edition* (disabled in the Microsoft Store edition): at startup of the desktop app, the CLI and the server, and on the first transcription in each worker process (once per process) | `config_url`, default `https://whisper-transcriber-suite.com/app_config.json` | A plain GET | Set `"config_url": ""` in `config.json` to disable the online layer; this choice survives saves. | Yes: not fetched in any process; the last copy fetched before (on disk) still applies, subject to the 30-day stats limit. |
 | Update check | *Automatic in the direct edition* (disabled in the Microsoft Store edition): desktop app, a few seconds after launch, at most once a day (and once a day while it stays open); also **Help → Check for updates…** on demand | `https://api.github.com/repos/Milomilo777/whisper-transcriber-suite/releases/latest` | A plain GET | **Advanced → App behaviour → Don't check for updates** (`update_check_enabled: false`), or the environment variable `WTS_DISABLE_UPDATER=1`; the Help item still works. | Yes: no automatic check. **Help → Check for updates…** first offers to turn Work offline off. |
-| Usage statistics | *Automatic when enabled* (default on in the direct edition, off in the Microsoft Store edition): after each transcription that ends (finished, failed or cancelled) in the desktop app | `stats_url`, default `https://stats.whisper-transcriber-suite.com/v1/runs` | A form POST with the fields listed under **Usage statistics (P4-4)** | Untick **Help → Usage statistics** or the same checkbox in **Advanced → App behaviour** (`telemetry_opt_in: false`). | Yes: nothing is posted. |
-| Finish webhook | After each transcription started in the desktop app that finishes successfully, and only when a web address is set | `finish_webhook_url` (https, or http to `localhost` / `127.0.0.1` / `::1` only) | A JSON POST: job id, title, status, language, duration, the names of the output files (no folders), finish time. The transcript text only when `finish_webhook_include_text` is on. The secret, if set, goes in the `X-Whisper-Webhook-Secret` header | Leave **Advanced → App behaviour → Notify a web address** empty (`finish_webhook_url: ""`). | Yes: nothing is sent, and the skipped call is counted in the Network log. |
+| Usage statistics | *Automatic when enabled* (default on in the direct edition, off in the Microsoft Store edition): after each transcription that ends (finished, failed or cancelled) in the desktop app, and after a failed model or video download | `stats_url`, default `https://stats.whisper-transcriber-suite.com/v1/runs` | A form POST with the fields listed under **Usage statistics (P4-4)** | Untick **Help → Usage statistics** or the same checkbox in **Advanced → App behaviour** (`telemetry_opt_in: false`). | Yes: nothing is posted. |
+| Finish webhook | After each transcription started in the desktop app that finishes successfully, and only when a web address is set | `finish_webhook_url` (https, or http to `localhost` / `127.0.0.1` / `::1` only) | A JSON POST: job id, title, status, language, duration, the names of the output files (no folders), finish time. The transcript text only when `finish_webhook_include_text` is on. The secret, if set, goes in the `X-Whisper-Webhook-Secret` header | Leave **Advanced → App behaviour → More options → Notify a web address** empty (`finish_webhook_url: ""`). | Yes: nothing is sent, and the skipped call is counted in the Network log. |
 | Whisper model download | First transcription with a model that is not on disk (also after switching models) | Hugging Face (`huggingface.co` and its download CDN), with `hf-mirror.com` as a fallback for pinned repositories. Each pinned download must match the manifest size and SHA-256 | GETs | Runs while the model is missing (no non-empty `model.bin`), or to resume a download that was cut off (a `.part` file in the model folder for pinned downloads or an unfinished `.incomplete` file under `.cache` for the Hub client). | Yes: a missing model is not downloaded and the transcription fails with "Offline mode is on: downloading the model … needs the internet". A model already on disk is used. |
-| Other models | First use of the feature: whisper.cpp engine, local AI Layer model, Kokoro text-to-voice, OmniVoice voice cloning, NVIDIA Parakeet, stable-ts word alignment, Demucs vocal separation | `huggingface.co` (whisper.cpp `ggml` model, Qwen2.5 GGUF, OmniVoice and Parakeet weights); `github.com` release assets (Kokoro); `openaipublic.azureedge.net` (the OpenAI Whisper checkpoint stable-ts aligns with); Demucs fetches its own weights | GETs | Only runs while that model is missing. | Yes: the app's own downloads (whisper.cpp, AI Layer, Kokoro) stop with the offline message. The libraries that fetch weights themselves (OmniVoice, Parakeet, stable-ts) are stopped by the network guard below, and Demucs gets a closed proxy, so only weights already on disk load. |
+| Other models | First use of the feature: whisper.cpp engine, local AI Layer model, Kokoro text-to-voice, OmniVoice voice cloning, NVIDIA Parakeet, stable-ts word alignment, Demucs vocal separation | `huggingface.co` (whisper.cpp `ggml` model, Qwen GGUF, OmniVoice and Parakeet weights); `github.com` release assets (Kokoro, the llama.cpp engine of the local AI Layer); `openaipublic.azureedge.net` (the OpenAI Whisper checkpoint stable-ts aligns with); Demucs fetches its own weights | GETs | Only runs while that model is missing. | Yes: the app's own downloads (whisper.cpp, AI Layer, Kokoro) stop with the offline message. The libraries that fetch weights themselves (OmniVoice, Parakeet, stable-ts) are stopped by the network guard below, and Demucs gets a closed proxy, so only weights already on disk load. |
 | Optional components | First use of a feature whose Python packages are not bundled (`core.optional_deps.FEATURES`). stable-ts alignment asks first; the NVIDIA Parakeet and Google Cloud engines install when a job starts with them selected (Google Cloud also from its connection test in the Advanced dialog, see **Cloud engines**); voice cloning installs on its first use; the CUDA runtime from the Hardware wizard's button | PyPI (`pypi.org`, `files.pythonhosted.org`) via `pip install` | Standard pip requests | Do not select those engines or features; nothing installs while they stay unused. | Yes: nothing is installed; the log names the switch. |
-| Video downloads, captions | When the user downloads a URL or fetches its captions | The site of the URL and its media servers (YouTube: `www.youtube.com` plus `*.googlevideo.com`), or any other site yt-dlp supports | yt-dlp's requests to that site; a link pasted in **Download Videos** is looked up at once (formats, title, captions) | User action. | Yes: a pasted link is not looked up, **Download** and **Use captions instead** first offer to turn Work offline off, and a download queued earlier is refused. |
-| yt-dlp update | **Update it** on the "video downloader may be out of date" bar, offered after a download or a format lookup fails with HTTP 403, a signature or an extractor error; or *automatic* before a download, at most once every 24 h, when **Advanced → Downloads (yt-dlp)** is set to "Keep it up to date automatically" (`yt_dlp_update_mode: "auto"`). Never while a download runs. On macOS 10.15 or newer the update is an install of its own (below); on an older Mac nothing is offered. | yt-dlp's own updater: `https://api.github.com/repos/yt-dlp/yt-dlp/releases/latest`, then downloads from `https://github.com/yt-dlp/yt-dlp/releases/` (`_update_spec`, `SHA2-256SUMS` and the yt-dlp binary, about 18 MB; GitHub redirects them to its file host). macOS (the app's yt-dlp is a folder build, which that updater refuses, so it is not used there): `https://github.com/yt-dlp/yt-dlp/releases/latest/download/SHA2-256SUMS`, then the `yt-dlp_macos.zip` of the release that answer names (about 54 MB) unless that release is not newer than what is installed, https only and only redirects to `github.com`, `objects.githubusercontent.com` and `release-assets.githubusercontent.com`; the zip is checked against the checksum before anything is unpacked | GETs | **Advanced → Downloads (yt-dlp) → Never update it** (`yt_dlp_update_mode: "never"`). With "Ask me" (the default) nothing is fetched until **Update it** is clicked. | Yes: no automatic update; **Update it** first offers to turn Work offline off. |
+| Video downloads, captions | When the user downloads a URL or fetches its captions | The site of the URL and its media servers (YouTube: `www.youtube.com` plus `*.googlevideo.com`), or any other site yt-dlp supports | yt-dlp's requests to that site; a link pasted in **Download** is looked up at once (formats, title, captions) | User action. | Yes: a pasted link is not looked up, **Download** and **Use captions instead** first offer to turn Work offline off, and a download queued earlier is refused. |
+| yt-dlp update | **Update it** on the "video downloader may be out of date" bar, offered after a download or a format lookup fails with HTTP 403, a signature or an extractor error; or *automatic* before a download, at most once every 24 h, when **Advanced → Downloads** is set to "Keep it up to date automatically" (`yt_dlp_update_mode: "auto"`). Never while a download runs. On macOS 10.15 or newer the update is an install of its own (below); on an older Mac nothing is offered. | yt-dlp's own updater: `https://api.github.com/repos/yt-dlp/yt-dlp/releases/latest`, then downloads from `https://github.com/yt-dlp/yt-dlp/releases/` (`_update_spec`, `SHA2-256SUMS` and the yt-dlp binary, about 18 MB; GitHub redirects them to its file host). macOS (the app's yt-dlp is a folder build, which that updater refuses, so it is not used there): `https://github.com/yt-dlp/yt-dlp/releases/latest/download/SHA2-256SUMS`, then the `yt-dlp_macos.zip` of the release that answer names (about 54 MB) unless that release is not newer than what is installed, https only and only redirects to `github.com`, `objects.githubusercontent.com` and `release-assets.githubusercontent.com`; the zip is checked against the checksum before anything is unpacked | GETs | **Advanced → Downloads → Never update it** (`yt_dlp_update_mode: "never"`). With "Ask me" (the default) nothing is fetched until **Update it** is clicked. | Yes: no automatic update; **Update it** first offers to turn Work offline off. |
 | YouTube JavaScript helper (Deno) | When the user clicks **Install YouTube helper** (shown for a YouTube link when no Deno is found) | `https://github.com/denoland/deno/releases/latest/download/` (archive + `.sha256sum`) | GETs | User action. | Yes: **Install YouTube helper** first offers to turn Work offline off. |
 | Site integrations | When the user opens a browse view (it loads the listing and thumbnails) or downloads from it | That site and its video CDN | GETs | User action. | Yes: no listing, thumbnail or episode is fetched; the view shows the offline message. |
 | Cloud engines | A job started with a cloud engine selected in **Advanced → Backend**, and the Gemini **Test key** button. The Google Cloud connection test (it also runs by itself when the Advanced dialog opens with that engine selected and a key file set) only reads the key file and builds the client; its one network use is the library install under **Optional components** | Gemini: `generativelanguage.googleapis.com`. Google Cloud Speech-to-Text: `speech.googleapis.com` (or `<region>-speech.googleapis.com`), `oauth2.googleapis.com` for the service-account sign-in, plus Cloud Storage in batch mode | Jobs: **the audio**. Every request: the API key / service-account credentials | Pick a local engine (the default). | Yes: a job with a cloud engine fails with the offline message before any audio is sent; **Test key** says the same. |
 | Remote AI provider | Only when the AI Layer is on (`ai_enabled`) and `llm_provider` is `remote` | `llm_remote_base_url` (default `https://api.openai.com/v1`) | **Transcript text** in the prompt, with `llm_remote_api_key` | Keep `llm_provider: "local"` (the default) or leave the AI Layer off (the default). | Yes, unless `llm_remote_base_url` is on this computer (a local Ollama or LM Studio): each request fails with the offline message, and a bilingual translation stops at the first one. |
-| Web / LAN server | Only while the server runs (`gui.py serve` or the **Web / LAN access** tab) | Inbound: loopback by default, the LAN when sharing is on. Outbound: the URLs clients submit, and the webhook URL when set (`server_webhook_url`, or `serve --webhook`) | Webhook: a small JSON job summary | Stop the server; leave the webhook unset (the default). | Outbound only: link jobs are refused (HTTP 400, also one queued earlier) and no webhook is sent. The server still answers clients on this computer, and on the LAN while sharing is on. |
+| Web / LAN server | Only while the server runs (`gui.py serve` or the **Phone access** tab) | Inbound: loopback by default, the LAN when sharing is on. Outbound: the URLs clients submit, and the webhook URL when set (`server_webhook_url`, or `serve --webhook`) | Webhook: a small JSON job summary | Stop the server; leave the webhook unset (the default). | Outbound only: link jobs are refused (HTTP 400, also one queued earlier) and no webhook is sent. The server still answers clients on this computer, and on the LAN while sharing is on. |
 | Launch ping, Sentry | Only when `$WHISPER_TELEMETRY_URL` / `$SENTRY_DSN` are set (published builds set neither) and `telemetry_opt_in` is on | The URL / DSN in those variables | See **Launch ping and crash reports** | Leave the variables unset. | Yes: neither starts. |
 
 Two features use packages the app never installs: semantic search (`core.search`, needs `sentence-transformers`) and voiceprint speaker matching (`core.voiceprint`, needs `pyannote.audio`). When a user has installed those packages by hand, their models (`all-MiniLM-L6-v2`, `pyannote/embedding`) download from Hugging Face on first use.
@@ -149,9 +150,10 @@ Opening a link (Help menu, About dialog, release page) hands the URL to the syst
 | `model.name` | string | `"faster-whisper-large-v3"` | Model folder name (under `hub_folder`) and display name in logs |
 | `model.hf_repo` | string | `"Systran/faster-whisper-large-v3"` | Hugging Face repo the model downloads from. Pinned models can also download from `hf-mirror.com`; a `model.url` / `model.md5` pair left by an older version (the retired zip mirror) is ignored. |
 | `whisper_model` | string | `"large-v3"` (a new install starts on `"large-v3-turbo"`) | Slug of the selected model in the merged catalog (built-in `MODEL_REGISTRY` + online `model_catalog`). Set by the Transcribe tab's **Accuracy** level (Fast / Balanced / Best, `core/accuracy.py`) or the **Advanced > Whisper model** combo; either rewrites `model` + `model_path` so the new model downloads on the next transcription. A `config.json` without the key keeps `large-v3`, the default it was written with; only a fresh start (no `config.json`) begins on Large v3 Turbo, and the first save writes that pick. See the Models section below. |
+| `model_choice` | string | `""` (`"default"` on a new install) | How the model in use was picked: `default`, `quick_start`, `advisor`, `language_offer` or `manual`; empty = not known (a config from before this key, or a pick made by an AI assistant through MCP). Only sent with the usage statistics; changes nothing in the app. Local-only (`core.config.LOCAL_ONLY_KEYS`). |
 | `hub_folder` | string | `""` (first-run dialog) | Parent folder that holds the `models--Vendor--name` model directories. Quick start uses the selected storage folder's `models` subfolder or the per-user default at `%LOCALAPPDATA%\WhisperTranscriberSuite\Cache\models`. |
-| `storage_folder` | string | `""` | Local folder for large managed files. Empty preserves the original cache and temporary folders. Use **Advanced settings → Move files…** to transfer downloads and update paths together. **Use default** restores the default locations without transferring or deleting files. Separately configured paths outside the folder are preserved. |
-| `quick_start_enabled` | bool | `true` | Shows the quick start window (`app/dialogs/quick_start.py`) on the first launch of a new install: main spoken language, "Fast" or "Best quality", and the folder for downloaded videos and audio (`download_folder`; transcripts are saved next to their source file). The model comes from `core/language_defaults.py`, one size down when the computer's memory is too small for it (`core.hardware.fit_model_to_ram`); the size and time per minute of audio shown are estimates (`core.hardware.estimate_seconds_per_audio_minute`: the benchmark's CPU speed, or faster-whisper's published GPU figure when the model fits in the GPU's memory). The window makes no network call; the model downloads on the first transcription. `false` turns the window off. **No UI control.** |
+| `storage_folder` | string | `""` | Local folder for large managed files. Empty preserves the original cache and temporary folders. Use **Advanced settings → Model & engine → More options → Move files…** to transfer downloads and update paths together. **Use default** restores the default locations without transferring or deleting files. Separately configured paths outside the folder are preserved. |
+| `quick_start_enabled` | bool | `true` | Shows the quick start window (`app/dialogs/quick_start.py`) on the first launch of a new install: main spoken language, "Fast" or "Best", and behind "Change..." the folder for downloaded videos and audio (`download_folder`; transcripts are saved next to their source file). The model comes from `core.hardware.model_for_computer`, the same rule as the Accuracy levels and **Check this computer**: the pick of `core/language_defaults.py`, one size down when the memory is too small for it, and Large v3 Turbo instead of Large v3 without an NVIDIA GPU that can hold Large v3 (Persian, Japanese, Hindi and Turkish keep Large v3 on a computer with at least 8 processor cores and 12 GB of memory); the size and time per minute of audio shown are estimates (`core.hardware.estimate_seconds_per_audio_minute`: the benchmark's CPU speed, or faster-whisper's published GPU figure when the model fits in the GPU's memory). The window makes no network call; the model downloads on the first transcription. `false` turns the window off. **No UI control.** |
 | `quick_start_done` | bool | `false` | Set by **Skip**, **Finish** or **Save & try English sample**. Closing the window or pressing Escape dismisses it for this session without marking setup complete. A `config.json` written by an older version (no such key) counts as done, and so does an unreadable one (renamed to `config.json.corrupt`), so existing installs never see the window; a deleted `config.json` or `--safe-mode` starts fresh. **Skip** changes nothing else and the first-run model-folder picker follows, as before. |
 | `first_file_guidance_done` | bool | `false` | Records the one-time offer to transcribe a first file after saving Quick start choices. Skip bypasses the offer. |
 | `model_path` | string | (derived from `hub_folder`) | Absolute path where the model is extracted. When empty it is derived at startup from `hub_folder + model.name`; with no hub set it falls back to `%LOCALAPPDATA%\WhisperTranscriberSuite\Cache\models\<name>`. A non-empty value is a per-model override. |
@@ -162,20 +164,20 @@ Opening a link (Help menu, About dialog, release page) hands the URL to the syst
 | `cpu_warning_shown` | bool | `false` | Set to `true` after the one-time "running on CPU (slower)" warning has been shown, so it never repeats. The warning only appears when a GPU was detected-but-unusable or a CUDA→CPU downgrade happened — never on a genuine CPU-only machine. |
 | `parallel_workers` | int | `0` | Maximum simultaneous transcription worker subprocesses. Each loads the model and uses ~3 GB RAM (or VRAM on GPU). `0` = automatic: one job at a time on a CPU (two jobs there only share the cores), two once a worker reports a GPU, and two for a cloud engine (it waits on the network). A stored `2`, the old default that earlier versions wrote into every `config.json`, reads as `0`; set `1`, `3` or more by hand to choose. |
 | `download_folder` | string | `""` | Default destination for video downloads. Updated by the Folder Browse button and by **Finish** in the quick start window (which pre-fills the user's Downloads folder). |
-| `download_subtitles_enabled` | bool | `false` | Last state of the subtitle checkbox on the Download Videos tab |
+| `download_subtitles_enabled` | bool | `false` | Last state of the subtitle checkbox on the Download tab |
 | `download_subtitle_lang` | string | `"Automatic"` | Last-selected subtitle language (display name from `SUBTITLE_LANGUAGES`, not the code). |
-| `download_caption_choice` | string | `"ask"` | What a download does when "Transcribe after download" is on and the video already has subtitles in the chosen language: `"ask"` shows the question "Use the existing subtitles or transcribe?", `"captions"` always fetches only the subtitles, `"transcribe"` always downloads and transcribes. The question's "Don't ask again" sets it; Advanced → Downloads changes it back. |
+| `download_caption_choice` | string | `"ask"` | What a download does when "Download and transcribe" is pressed and the video already has subtitles in the chosen language: `"ask"` shows the question "Use the existing subtitles or transcribe?", `"captions"` always fetches only the subtitles, `"transcribe"` always downloads and transcribes. The question's "Don't ask again" sets it; Advanced → Downloads changes it back. |
 | `theme` | string | `"light"` | `"light"` / `"dark"` / `"system"` — applied via `sv_ttk` (Phase 1.1). `"system"` follows the operating system: on Windows it reads the "Choose your default app mode" setting at start-up and follows a change while the app is open (checked every 2 seconds); on macOS it asks Tk for the system appearance and follows a change (Light/Dark) while the app is open, with no timer; on Linux it uses the optional `darkdetect` package once at start-up and falls back to `"dark"` (logged) without it. |
 | `ui_language` | string | `"auto"` | Language of the app's own interface (menus, buttons, dialogs). `"auto"` uses the operating system's display language when a translation for it ships (reviewed or machine-translated), else English; a code such as `"de"` or `"pt-BR"` uses that translation whatever its review status (English when none ships). On macOS the display language is the first of the preferred languages (System Settings > Language & Region). Set it with the globe button above the tabs, View > Interface language..., or Advanced settings > App behaviour > Interface language. Read once at start-up: a change needs a restart. The environment variable `WTS_UI_LANGUAGE` overrides it for one run (`qps-ploc` shows the pseudo-locale). Local only: the online config can never set it. See [TRANSLATING.md](TRANSLATING.md). |
 | `ui_language_hint_done` | bool | `false` | Windows, first run: set to `true` once the question "Use <language>?" was answered or closed, so it is asked only once. It appears only when no `ui_language` is saved, the app runs in English, the regional format (dates, numbers) names a language the app speaks and an installed keyboard layout is a layout of that language. Local only: the online config can never set it. |
 | `log_level` | string | `"INFO"` | Python logging level for the file handler (Phase 1.3) |
 | `native_window_theme` | bool | `true` | Windows and macOS: the title bar of the main window and its dialogs follows the app theme. On Windows, Windows draws a dark title bar when the theme is dark (on Windows 11 also the caption, border and text colours). On macOS each window is pinned to Light or Dark (`app/theme/mac_appearance.py`); System follows the Mac. `false` makes no such call; the environment variable `WTS_NO_NATIVE_CHROME=1` does the same for one run. The system's own message boxes and file dialogs keep their title bar. Ignored on Linux. |
 | `native_taskbar` | bool | `true` | Windows only: the app's taskbar button shows a progress bar (green while a job runs, yellow while paused, red after a failure, for at least 5 seconds and then until the window is in front), a badge with the number of queued and running jobs, and blinks three times when a job finishes well while the window is not in front (once per job, on its last stage; the flash follows `chime_on_complete`). `false` makes no such call; the environment variable `WTS_NO_TASKBAR=1` does the same for one run. If a start crashed while setting this up, the file `taskbar_integration.marker` in the app data folder keeps it off until the app is updated or the file is deleted. Ignored on macOS and Linux. |
-| `yt_dlp_update_mode` | string | `"ask"` | How the video downloader (yt-dlp) stays current (`core.yt_dlp_update`; **Advanced → Downloads (yt-dlp)**). `"ask"`: a download or format lookup that fails with HTTP 403, a signature or an extractor error shows a bar with **Update it**. `"auto"`: also updates before a download, at most once every 24 h. `"never"`: no bar and no update. An update runs yt-dlp's own `--update-to stable` on a copy in `<user cache>/tools/yt-dlp/` (first copied from the bundled binary; yt-dlp checks the download against the release's `SHA2-256SUMS`), never on the bundled binary and never while a download runs; the app then runs whichever of the two copies is newer, recorded in `tools/yt-dlp/state.json`. On macOS 10.15 or newer (the app's yt-dlp is a folder build, which yt-dlp cannot update) an update installs the latest stable release's `yt-dlp_macos.zip` instead of copying: it must match that release's `SHA2-256SUMS` before it is unpacked (paths, links, file count and size are checked first), the unpacked program must answer `--version`, and only then does `state.json` name the new versioned folder in the user cache (`onedir`: folder, tag, checksum); the old folder is retired (`onedir_retired`) and removed an hour later. An exclusive lock file (`update.lock`) keeps two app instances from installing or cleaning up at once. When a verified build did not start on a Mac with nothing installed, that macOS is left alone for 30 days (`bootstrap_refused`). yt-dlp's own `--update-to` is not used there. Not available on a Mac older than 10.15, or on Windows and Linux without a single-file bundled binary; a single-file build whose updater answers that it cannot update (package-manager or unofficial builds) is recorded in `state.json` (`unsupported`, per bundled binary) and not tried again until the bundled binary changes. Without self-update, a failed download that looks like an old yt-dlp says to install the newest app version. A config with the older `auto_update_yt_dlp: true` loads as `"auto"`; that key is no longer written. Local only. |
+| `yt_dlp_update_mode` | string | `"ask"` | How the video downloader (yt-dlp) stays current (`core.yt_dlp_update`; **Advanced → Downloads**). `"ask"`: a download or format lookup that fails with HTTP 403, a signature or an extractor error shows a bar with **Update it**. `"auto"`: also updates before a download, at most once every 24 h. `"never"`: no bar and no update. An update runs yt-dlp's own `--update-to stable` on a copy in `<user cache>/tools/yt-dlp/` (first copied from the bundled binary; yt-dlp checks the download against the release's `SHA2-256SUMS`), never on the bundled binary and never while a download runs; the app then runs whichever of the two copies is newer, recorded in `tools/yt-dlp/state.json`. On macOS 10.15 or newer (the app's yt-dlp is a folder build, which yt-dlp cannot update) an update installs the latest stable release's `yt-dlp_macos.zip` instead of copying: it must match that release's `SHA2-256SUMS` before it is unpacked (paths, links, file count and size are checked first), the unpacked program must answer `--version`, and only then does `state.json` name the new versioned folder in the user cache (`onedir`: folder, tag, checksum); the old folder is retired (`onedir_retired`) and removed an hour later. An exclusive lock file (`update.lock`) keeps two app instances from installing or cleaning up at once. When a verified build did not start on a Mac with nothing installed, that macOS is left alone for 30 days (`bootstrap_refused`). yt-dlp's own `--update-to` is not used there. Not available on a Mac older than 10.15, or on Windows and Linux without a single-file bundled binary; a single-file build whose updater answers that it cannot update (package-manager or unofficial builds) is recorded in `state.json` (`unsupported`, per bundled binary) and not tried again until the bundled binary changes. Without self-update, a failed download that looks like an old yt-dlp says to install the newest app version. A config with the older `auto_update_yt_dlp: true` loads as `"auto"`; that key is no longer written. Local only. |
 | `last_yt_dlp_update_check` | string (ISO date) | `""` | UTC timestamp of the last automatic update check that ran to its end; `"auto"` waits 24 h after it. A timeout or a skipped check (a download was running) is not stamped. Local only. |
-| `subtitle_edit_path` | string | `""` | **Advanced → App behaviour → Subtitle Edit program** (Windows only, `core.subtitle_edit`). Path to `SubtitleEdit.exe` (or its folder) for the **Open in Subtitle Edit** button on the Last Result card and in the transcript viewer. Empty = look for an installed copy: the uninstall registry entries, then `Program Files`; no disk search and no network. The button opens the best subtitle file written (SRT, then VTT, ASS, SSA, LRC). Local only: the online config can never set it (`core.config.LOCAL_ONLY_KEYS`). |
-| `obsidian_vault_dir` | string | `""` | **Advanced → App behaviour → Copy the transcript to an Obsidian vault folder** (`core.finish_hooks`). An existing folder with an absolute path (it is never created; surrounding quotes from "Copy as path" are removed, `~` is expanded, a relative path is refused with a log line, and Advanced warns when the folder is missing). After a job finishes and its files are saved, the transcript is also written there as a Markdown note: YAML front matter (`title`, `source`, `date`, `language`, `model`, `duration`, `tags`), then the Markdown writer's timestamped lines. The text is read back from the files the job wrote (the transcription runs in a separate process and sends no text): JSON, then SRT/VTT/TSV and the other formats the converter reads, then the app's own Markdown and LRC files (timestamps kept), then TXT or DOCX (plain paragraphs, no timestamps); a job that wrote only PDF or HTML gets no note. A link as `source` has its password, fragment and signed parameters (`token`, `signature`, `X-Amz-*` ...) removed. The file name is the title made safe for Windows, macOS and Linux (reserved names such as `CON`, illegal characters and length handled); a name already taken gets a number (`Title (1).md`), so an existing note is never overwritten. Empty = off. A local file write: Work offline does not block it. Local only (`core.config.LOCAL_ONLY_KEYS`). |
-| `finish_webhook_url` | string | `""` | **Advanced → App behaviour → Notify a web address when a job finishes** (`core.finish_hooks`). After a successful job started in the desktop app, a JSON is POSTed here: `event`, `delivery_id`, `job_id`, `title`, `status`, `language`, `duration_seconds`, `outputs` (the written file names only, never folders, so your Windows account name is not sent), `finished_at`. https, or http only to this computer; redirects are not followed. 10 s timeout and one retry; a failure is only logged and never affects the job. Blocked by Work offline. The server's own webhook (`server_webhook_url`) is separate and is for API jobs. Empty = off. Local only. |
+| `subtitle_edit_path` | string | `""` | **Advanced → App behaviour → More options → Subtitle Edit program** (Windows only, `core.subtitle_edit`). Path to `SubtitleEdit.exe` (or its folder) for the **Open in Subtitle Edit** button on the Last Result card and in the transcript viewer. Empty = look for an installed copy: the uninstall registry entries, then `Program Files`; no disk search and no network. The button opens the best subtitle file written (SRT, then VTT, ASS, SSA, LRC). Local only: the online config can never set it (`core.config.LOCAL_ONLY_KEYS`). |
+| `obsidian_vault_dir` | string | `""` | **Advanced → App behaviour → More options → Copy the transcript to an Obsidian vault folder** (`core.finish_hooks`). An existing folder with an absolute path (it is never created; surrounding quotes from "Copy as path" are removed, `~` is expanded, a relative path is refused with a log line, and Advanced warns when the folder is missing). After a job finishes and its files are saved, the transcript is also written there as a Markdown note: YAML front matter (`title`, `source`, `date`, `language`, `model`, `duration`, `tags`), then the Markdown writer's timestamped lines. The text is read back from the files the job wrote (the transcription runs in a separate process and sends no text): JSON, then SRT/VTT/TSV and the other formats the converter reads, then the app's own Markdown and LRC files (timestamps kept), then TXT or DOCX (plain paragraphs, no timestamps); a job that wrote only PDF or HTML gets no note. A link as `source` has its password, fragment and signed parameters (`token`, `signature`, `X-Amz-*` ...) removed. The file name is the title made safe for Windows, macOS and Linux (reserved names such as `CON`, illegal characters and length handled); a name already taken gets a number (`Title (1).md`), so an existing note is never overwritten. Empty = off. A local file write: Work offline does not block it. Local only (`core.config.LOCAL_ONLY_KEYS`). |
+| `finish_webhook_url` | string | `""` | **Advanced → App behaviour → More options → Notify a web address when a job finishes** (`core.finish_hooks`). After a successful job started in the desktop app, a JSON is POSTed here: `event`, `delivery_id`, `job_id`, `title`, `status`, `language`, `duration_seconds`, `outputs` (the written file names only, never folders, so your Windows account name is not sent), `finished_at`. https, or http only to this computer; redirects are not followed. 10 s timeout and one retry; a failure is only logged and never affects the job. Blocked by Work offline. The server's own webhook (`server_webhook_url`) is separate and is for API jobs. Empty = off. Local only. |
 | `finish_webhook_secret` | string | `""` | Optional shared secret sent as the `X-Whisper-Webhook-Secret` header of the finish webhook (same rules as `server_webhook_secret`: printable Latin-1, no spaces at the ends). Empty = no header. Stored in cleartext like `server_token`; never logged. Local only. |
 | `finish_webhook_include_text` | bool | `false` | `true` adds the transcript as plain text (`transcript`) to the finish webhook payload. Off by default, so the transcript never leaves the computer unless this is ticked. Local only. |
 | `prevent_idle_sleep` | bool | `true` | **Advanced → App behaviour → Keep the computer awake** asks the system to prevent idle sleep for new recordings, live sessions, transcriptions and downloads. The screen may turn off. Turning this off leaves [recording gap warnings](LIVE.md#sleep-and-recording-gaps) on. Local only. |
@@ -194,14 +196,14 @@ Opening a link (Help menu, About dialog, release page) hands the URL to the syst
 | `denoise_enabled` | bool | `false` | Adaptive audio denoise pre-process (`core.denoise`, **Advanced > Silence & noise**). Uses the bundled ffmpeg only — no extra dependency, no download, works offline. Off by default because it costs one measurement pass plus one filter pass per file. When on, the audio is measured first and **left completely untouched if it already measures clean**, and the filtered result is re-measured and discarded if it removed speech instead of noise. See [DENOISE.md](DENOISE.md). |
 | `denoise_level` | string | `"auto"` | `"auto"` / `"light"` / `"medium"` / `"strong"`. `auto` picks the level (including `off`) from the measured speech-to-noise ratio. Naming a level forces it regardless of the measurement — it is then applied even to clean audio. Unknown values fall back to `auto` with a logged warning. |
 | `denoise_cache_mb` | int | `1024` | Byte budget (MB) for the denoised-render cache under `user_cache_dir()/denoise`; oldest renders are evicted past it. `0` disables eviction. Renders are 16 kHz mono WAV (~1.9 MB per minute of audio). |
-| `ai_enabled` | bool | `false` | Master on/off for the AI Layer (**Advanced > AI Layer**) — summarise/action-items/ask/translate in the transcript viewer's AI Tools tab, and LLM-generated auto-chapter titles. Gates both providers below; `llm_provider` picks which one actually runs. |
-| `ai_model_path` | string | `""` | Override path for the local provider's model file. Empty uses the default `user_cache_dir()/llm/qwen2.5-1.5b-instruct-q4_k_m.gguf`. |
-| `llm_provider` | string | `"local"` | `"local"` (the bundled, download-on-first-use Qwen2.5-1.5B via `core.llm.LLMRunner`) or `"remote"` (`core.llm.RemoteLLMRunner`, an OpenAI-compatible `/chat/completions` endpoint configured via the three keys below). See [`core/llm.py`](../core/llm.py). |
+| `ai_enabled` | bool | `false` | Master on/off for the AI Layer (**Advanced > AI Tools**) — summarise/action-items/ask/translate in the transcript viewer's AI Tools tab, and LLM-generated auto-chapter titles. Gates both providers below; `llm_provider` picks which one actually runs. |
+| `ai_model_path` | string | `""` | Your own GGUF file for the local provider. Empty uses the model that **Install AI model…** put into `user_cache_dir()/llm/`. |
+| `llm_provider` | string | `"local"` | `"local"` (a small model on this computer: `core.llm.LocalServerRunner` over the llama.cpp engine that **Install AI model…** downloads, or `core.llm.LLMRunner` in a source install with `llama-cpp-python`) or `"remote"` (`core.llm.RemoteLLMRunner`, an OpenAI-compatible `/chat/completions` endpoint configured via the three keys below). See [`core/llm.py`](../core/llm.py). |
 | `llm_remote_base_url` | string | `"https://api.openai.com/v1"` | Base URL for the remote provider. Works with the real OpenAI API, or any self-hosted/proxy server that speaks the same API shape (Ollama, LM Studio, vLLM, OpenRouter, ...). |
 | `llm_remote_api_key` | string | `""` | API key sent as `Authorization: Bearer <key>`. Stored in CLEARTEXT, consistent with `cloud_stt_api_key` / `gcloud_stt_credentials_json` / `server_token` above — `config.json` is per-user and not encrypted. May be left blank for a local server that doesn't require one. |
 | `llm_remote_max_input_tokens` | int | `0` | Input token budget per remote request. Zero uses automatic budgeting. |
 | `llm_remote_model` | string | `""` | Exact model id the remote endpoint expects (e.g. `gpt-4o-mini`). Deliberately has **no** default — the app never picks a specific paid model on the user's behalf; the Advanced dialog's help text shows examples. |
-| `alignment` | string | `"none"` | `"none"` or `"stable_ts"`. `stable_ts` re-aligns every word's start/end against the audio (±50 ms) after transcribing — sharper karaoke-style timing, ~10-30% slower, and it needs the optional ~700 MB `stable-ts` component (offered on the first transcription with it on). Set by **Advanced > Model & engine > "Refine word timings with stable-ts"**. |
+| `alignment` | string | `"none"` | `"none"` or `"stable_ts"`. `stable_ts` re-aligns every word's start/end against the audio (±50 ms) after transcribing — sharper karaoke-style timing, ~10-30% slower, and it needs the optional ~700 MB `stable-ts` component (offered on the first transcription with it on). Set by **Advanced > Model & engine > More options > "More exact word times"**. |
 | `batch_size` | int | `16` | Chunks per GPU batch for faster-whisper's batched pipeline (CUDA only; CPU runs ignore it). **No UI control** — edit `config.json` directly. Lower it if a large model runs out of VRAM. Advanced settings' "Restore transcription defaults" resets it to `16`. |
 | `output_filename_template` | string | `"{base}.{ext}"` | Pattern for every written transcript file. Tokens: `{base}` `{ext}` `{lang}` `{date}` `{speaker_count}`; a template may include sibling subdirectories (`transcripts/{base}.{ext}`), which are created on the fly. Malformed templates fall back to `{base}.{ext}`, and path traversal is rejected. **No UI control** — edit `config.json` directly. |
 | `vad_window_s` | number | `30` | Long-file VAD fix (`core.vad_window`). faster-whisper runs the Silero VAD over the whole file in one pass, carrying the model's state from the first second to the last; after long loud music that state can stay at "not speech" for minutes, so later speech is skipped and shows up as minutes-long one-word segments. With this set, the speech probabilities are computed with a fresh state every N seconds (the speech/silence decision still runs over the whole file, so speech crossing a window edge is not cut). Files shorter than one window are unaffected. `0` = the old single pass. Needs faster-whisper 1.1+ (on 1.0 the VAD is left as it is). **No UI control.** |
@@ -214,13 +216,11 @@ Two keys above are deliberately config-only: `batch_size` and `output_filename_t
 
 ### Models (config-driven catalog, P4-2)
 
-**Models under evaluation.** Edda for Danish, KInIT for Slovak, BuzzASR for Lithuanian and
-Typhoon Turbo for Thai are [pending evaluation](evaluations/language-models/README.md).
-They do not appear in the model list. Thonburian remains available for Thai.
-After a model is approved, choosing its language on **Transcribe** shows **Use it**.
-Review the external comparison, licence, download source and size before confirming.
-The first transcription needs the files. **Switch back** restores your earlier model and
-folder even if you tried both Thai choices. Quick start keeps its current defaults.
+**Models trained for one language.** Choosing one of twenty languages on **Transcribe**, or finishing a
+file whose language was detected, offers a model trained for that language with **Use it** and **Dismiss**.
+The question before the switch gives the download size and what the model cannot do; the published
+comparisons, their sources and the licences are in the README. The first transcription needs the files. **Back to Whisper** restores your earlier model and folder. How the models
+are chosen is described in [this policy](evaluations/language-models/README.md).
 
 The selectable model list shown in **Advanced > Whisper model** comes from the **merged catalog**: the built-in `core.model_manager.MODEL_REGISTRY` overlaid with the `model_catalog` key from the merged config (so the online config can add or re-point models without an app update). Read it via `core.model_manager.catalog_models(config)`, `catalog_resolve_entry(config, slug)`, and `catalog_entry_info(config, slug)` (label/description/size for the "?" info button).
 
@@ -271,6 +271,51 @@ To add a model from the **online** config (no app update), put it under `model_c
 Changing the catalog in `configuration.json` also means adding its digest to `core.config._SHIPPED_MODEL_CATALOG_DIGESTS` (`tests/core/test_config_catalog_cleanup.py` checks it): older versions still in use copy the hosted catalog into `config.json`, and the digest lets the cleanup recognise that copy as unedited.
 
 A malformed catalog entry (missing/empty `name`, or with no `url` AND no `hf_repo`, or not a dict) is skipped so a bad online payload never breaks the picker — the built-ins always survive.
+
+### Published language models
+
+The online config can add models trained for one language, or stop offering one, without an app update:
+
+```json
+{
+  "language_models": {
+    "rows": [{
+      "language": "uk",
+      "name": "Example Ukrainian Turbo",
+      "engine": "faster_whisper",
+      "model": "example-large-v3-turbo-uk",
+      "base": "large-v3-turbo",
+      "licence": "Apache-2.0",
+      "claim": "5.0% word errors on FLEURS Ukrainian against 9.0% for Whisper Large v3, measured by its authors",
+      "source": "https://huggingface.co/example/uk",
+      "hf_repo": "example/uk-ct2",
+      "revision": "<40 hexadecimal digits>",
+      "files": {"model.bin": {"size": 1617884929, "sha256": "<64 hexadecimal digits>"}}
+    }],
+    "withdrawn": ["another-slug"]
+  }
+}
+```
+
+`files` lists all five files of a CTranslate2 model (`model.bin`, `config.json`, `preprocessor_config.json`,
+`tokenizer.json`, `vocabulary.json`). `notices` (up to three links) and `decode` (`chunk_length` from 5 to 30,
+`condition_on_previous_text`) are optional. `core/language_model_feed.py` checks each row. A row with a
+missing, unknown or odd value is ignored, one row per language is used, and a list of more than 60 rows is
+ignored as a whole. The list is kept in memory and never saved in `config.json`. Work offline uses the cached
+copy, and `"config_url": ""` turns the list off.
+
+To publish, write the row without `engine` and `files` to a file and run the tool from the repository root.
+It asks the Hugging Face API for the sizes and hashes of that commit and changes `site/app_config.json`:
+
+```sh
+python tools/build_language_model_feed.py add row.json
+python tools/build_language_model_feed.py withdraw some-slug
+python tools/build_language_model_feed.py check
+```
+
+`restore some-slug` ends a withdrawal. The change reaches users once the site is deployed. A withdrawn model
+is no longer offered, and a computer that already uses it keeps it. When a row moves into a release, keep its
+slug and leave the online row in place for older versions.
 
 ### Keys of removed features
 
@@ -473,7 +518,7 @@ for 30 days after their last finished piece; other scratch folders for 7 days.
 
 | Field | Type | Default | Description |
 |---|---|---|---|
-| `tts_no_text_limit` | bool | `false` | **Advanced → App behaviour → Text to Voice: no text length limit (advanced)**. `true` = a Text to Voice job is not limited to `MAX_TEXT_CHARS`; the estimate, the free-disk check and the piece-by-piece writer still apply, and a speech longer than one WAV file can hold (4 GB, about 24 hours) is refused. Local only: the online config can never set it (`core.config.LOCAL_ONLY_KEYS`). |
+| `tts_no_text_limit` | bool | `false` | **Advanced → App behaviour → More options → Text to Voice: no text length limit (advanced)**. `true` = a Text to Voice job is not limited to `MAX_TEXT_CHARS`; the estimate, the free-disk check and the piece-by-piece writer still apply, and a speech longer than one WAV file can hold (4 GB, about 24 hours) is refused. Local only: the online config can never set it (`core.config.LOCAL_ONLY_KEYS`). |
 
 #### AI-generated tag
 
@@ -516,7 +561,7 @@ goes to the app log.
 
 ### Web / LAN access (optional local HTTP job server)
 
-Backs both the `gui.py serve` CLI and the one-click **Web / LAN access**
+Backs both the `gui.py serve` CLI and the one-click **Phone access**
 tab. The server is a stdlib-only HTTP server (no new dependency) that lets
 a phone or another PC send a file or a URL to transcribe from a browser.
 It binds **loopback (`127.0.0.1`) by default** — no Windows firewall prompt
@@ -542,7 +587,7 @@ See [Connect an AI assistant](AI_ASSISTANTS.md) for setup and file permissions.
 
 ### Usage statistics (P4-4)
 
-**On by default in the direct edition and off in the Microsoft Store edition.** After each transcription that ends in the desktop app, the app POSTs one form-encoded row to `stats_url`. A failed or cancelled job can send a row too, with `status` `error` or `cancelled`, 0 words and 0 s of audio (no error text, no file name); a job that is only requeued sends nothing. The CLI, the Web / LAN server and the Live tab never send stats. Nothing is sent while `telemetry_opt_in` is false or `stats_url` is empty.
+**On by default in the direct edition and off in the Microsoft Store edition.** After each transcription that ends in the desktop app, the app POSTs one form-encoded row to `stats_url`. A failed or cancelled job can send a row too, with `status` `error` or `cancelled`, 0 words and 0 s of audio (no error text, no file name); a job that is only requeued sends nothing. A failed model or video download sends a short row of its own (see below). The CLI, the Web / LAN server and the Live tab never send stats. Nothing is sent while `telemetry_opt_in` is false or `stats_url` is empty.
 
 | Field | Type | Default | Description |
 |---|---|---|---|
@@ -561,7 +606,7 @@ What is sent (built by `core.stats.build_stats_payload`, posted by `core.stats.p
 | `audio_duration` | seconds; the last segment's end time |
 | `transcription_time` | seconds of wall-clock time from task start to finish |
 | `word_count` | words in the transcript |
-| `status` | `finished`, `error` or `cancelled` (legacy callers may use `done` for finished; the last two come with 0 words and 0 s of audio) |
+| `status` | `finished`, `error` or `cancelled` (legacy callers may use `done` for finished; the last two come with 0 words and 0 s of audio); `model_download_error` or `video_download_error` for a failed download |
 | `program_version` | app version; `-mac` or `-linux` is appended on those systems (for example `2.3.0-mac`), Windows is unmarked |
 | `country` | two-letter code from the operating system's region setting (`core.stats.region_country`: Windows "Country or region", macOS `AppleLocale`, else `LC_ALL` / `LANG`); read locally, no network lookup; empty when no region is set |
 | `platform_system`, `platform_release`, `platform_version`, `platform_machine`, `platform_processor` | OS name, release and build, CPU architecture and processor string (Python `platform` module) |
@@ -609,8 +654,23 @@ restarts, uses an atomic replacement and serializes processes; missing or corrup
 unavailable state suppresses the report. There is no retry queue. Rate-state work and the POST run on the
 existing background thread. The existing usage-statistics and Work offline switches gate all sends.
 
-Failure-only fields are absent on cancelled and finished rows, except that finished rows which used automatic
-recovery include recovered, run_id and classifier_version. On an error, an attempted recovery is represented
+Most fields of the failure clue belong to error rows only. The registry's `rows` entry names the other rows a
+field may accompany:
+
+- **Finished and cancelled rows** carry `device`, `compute_type` and `model_choice` (how the model was picked).
+- **Cancelled rows** also carry `cancel_reason`, `progress_pct`, `last_stage` and `input_duration_bucket`. A job
+  stopped by closing the app sends its row then; the app waits at most two seconds for it.
+- **Finished rows** also carry `empty_reason` when they have 0 words, `source_change` when the recording changed
+  during the run, and `recovered`, `run_id` and `classifier_version` when an automatic recovery was used.
+
+A failed model download (the model download window) or a failed video download (Download tab) sends a row of its
+own with `status` `model_download_error` or `video_download_error`. It has five fields: `form_submitted`, `status`,
+`download_error` (the kind of failure), `program_version` and `platform_system`. It has no install id, model,
+language, country, link, site, title, folder or message. The app sends at most three such rows an hour, and the
+same kind of failure once an hour. A download you cancel or pause, a captions-only download and a link the app
+itself declines send nothing.
+
+On an error, an attempted recovery is represented
 as failed_after_recovery. The stage and effective settings are retained before a worker's settings scope
 unwinds; unavailable GPU facts remain unknown. CPU execution alone does not prove that no GPU is installed.
 Input container is derived locally from the extension. Input duration is the probed source duration; input
@@ -646,7 +706,7 @@ requires a module in the [generated registry list](../core/telemetry_registry.js
 | `last_stage` | `download`, `decode`, `vad`, `language`, `transcribe`, `diarize`, `write`, `other` |
 | `progress_pct` | integer `0` to `100`, step `10` |
 | `elapsed_bucket` | `lt10s`, `lt1m`, `lt5m`, `lt30m`, `lt2h`, `more` |
-| `recovered` | `none`, `cuda_batch_reduced`, `cpu_fallback`, `retried_ok`, `failed_after_recovery` |
+| `recovered` | `none`, `cuda_batch_reduced`, `cpu_fallback`, `retried_ok`, `failed_after_recovery`, `output_relocated`, `cuda_compute_reduced` |
 | `gpu_vendor` | `nvidia`, `amd`, `intel`, `apple`, `none`, `unknown` |
 | `vram_bucket` | `none`, `lt4gb`, `4_6gb`, `8_12gb`, `16_24gb`, `32gb_plus`, `unknown` |
 | `compute_type` | `float16`, `int8_float16`, `int8`, `float32`, `other` |
@@ -662,12 +722,18 @@ requires a module in the [generated registry list](../core/telemetry_registry.js
 | `session_error_bucket` | `1`, `2-3`, `4-9`, `10+` |
 | `repeat_bucket` | `0`, `1-2`, `3-9`, `10+` |
 | `build_kind` | `installer`, `portable`, `onefile`, `source`, `other` |
+| `cancel_reason` | `user`, `app_closed`, `model_changed`, `other` |
+| `model_choice` | `default`, `quick_start`, `advisor`, `language_offer`, `manual` |
+| `source_change` | `missing`, `content`, `folder`, `unreadable` |
+| `input_origin` | `original`, `denoised`, `vocals`, `repaired`, `slice` |
+| `empty_reason` | `no_speech_detected`, `no_text`, `silent_audio` |
+| `download_error` | `tls`, `network`, `disk_full`, `not_writable`, `path_too_long`, `login_required`, `cookies_unreadable`, `js_runtime_missing`, `extractor_outdated`, `output_missing`, `unknown` |
 | `form_submitted` | `1` |
 | `model` | pattern `^[A-Za-z0-9_./:-]{0,128}$`, maximum length `128` |
 | `language` | pattern `^(?:[a-z]{0,3}\|auto)$`, maximum length `4` |
 | `audio_duration` | pattern `^[0-9]{1,9}[.][0-9]{3}$`, maximum length `13` |
 | `transcription_time` | pattern `^[0-9]{1,9}[.][0-9]{3}$`, maximum length `13` |
-| `status` | `finished`, `error`, `cancelled`, `done` |
+| `status` | `finished`, `error`, `cancelled`, `done`, `model_download_error`, `video_download_error` |
 | `word_count` | integer `0` to `2147483647`, step `1` |
 | `program_version` | pattern `^[0-9A-Za-z.+-]{1,32}$`, maximum length `32` |
 | `country` | pattern `^[A-Z]{0,2}$`, maximum length `2` |
@@ -696,8 +762,8 @@ requires a module in the [generated registry list](../core/telemetry_registry.js
 | disk_full | ENOSPC or Windows error 112. |
 | access_denied | EACCES or Windows error 5. |
 | file_not_found | FileNotFoundError or ENOENT. |
-| publication_changed | The recording or its folder no longer matched the original export identity. |
-| publication_unverified | The recording or its folder could not be verified for export. |
+| publication_changed | Another folder or disk took the place of the recording's folder. A recording that only moved or changed is not refused. |
+| publication_unverified | The recording's folder could not be read or verified for export. |
 | audio_input_changed | The decoder input no longer matched its original file identity. |
 | audio_input_unverified | The decoder could not establish an initial identity for a later read. |
 | decode_value_error | ValueError in the Faster-Whisper audio decoder. |
@@ -750,6 +816,19 @@ The default `stats_url` is the project's own stats server. It stores the fields 
 
 Not a config key — a **File → Convert transcript…** menu action backed by the Tk-free `core.convert`. It parses an existing transcript (`.srt` / `.vtt` / `.tsv` / `.json`, plus `.otr` import) into the faster-whisper JSON segment list (the universal middle format) and re-emits any text format from the writers registry (`srt` / `vtt` / `tsv` / `txt` / `json` / `lrc` / `md`). `.txt` is **output-only** (no timestamps to parse back). Pure seams: `parse_to_segments(path)` (auto-detects by extension then content) and `convert_file(in, out_format, out_path=None)` (writes beside the input; never clobbers the source on an in-place re-emit).
 
+## State the app writes itself
+
+The app keeps these in `config.json` to remember what was on screen. They are not settings to edit by hand.
+
+| Field | Type | What it holds |
+|---|---|---|
+| `live_language` | string | The language last picked on the Live tab. |
+| `live_source` | string | The source last picked on the Live tab: `mic`, `loopback` or `dual`. |
+| `recent_files_dismissed` | list | Paths that **Clear list** removed from Recent files. |
+| `recent_files_dismissed_through` | int | The newest history entry at the last **Clear list**. |
+| `recent_files_dismissed_started` | string | That entry's start time, to notice a rebuilt history. |
+| `word_timestamps_profile_default` | bool | The `word_timestamps` default when the profile was created; used until the setting is saved. |
+
 ## Coming in later phases
 
 | Field | Type | Default | Description |
@@ -767,13 +846,19 @@ Not a config key — a **File → Convert transcript…** menu action backed by 
 | `word_timestamps` | bool | `false` | Per-word timings in the JSON output. |
 | `initial_prompt` | string | `""` | Text given to the model before the audio (names, spelling). |
 | `hotwords` | string | `""` | Words the model should prefer. |
+| `corrections` | string | `""` | Your own corrections, one `wrong = right` per line, applied to every new transcript of this installation (any engine, also server and phone jobs) before its files are written. Whole words, capital letters count, and a word with a hyphen (co-op) is one word; Chinese, Japanese and Thai need two characters or more. A line without both sides is skipped. A corrected line keeps the recognised text in the JSON field `recognized_text`. Not allowed in a project file. |
 | `output_formats` | array of strings | `["srt", "json", "txt"]` | Subset of `srt / vtt / tsv / json / txt / lrc / md / ass / docx / elan / express_scribe / inqscribe / otr / pdf`. A `config.json` saved by an earlier version without this key keeps `["srt", "json"]`; the value is written on the next save. |
 | `transcribe_backend` | string | `"faster_whisper"` | The transcription engine (Advanced settings). Cloud engines run only when chosen here, with the user's own credentials. On an Apple-silicon Mac a loaded `faster_whisper` reads as `mlx_whisper` while `apple_silicon_engine` is true (ADR 0020); that automatic pick is not saved. |
 | `apple_silicon_engine` | bool | `true` | Apple-silicon Macs only: use the MLX engine instead of faster-whisper when it is usable. Picking Faster-Whisper in the Engine list sets it to `false`; picking the Apple-silicon entry sets it to `true`. No effect on any other system. |
-| `language_model_previous` | object | absent | Written by the Transcribe tab's "Use it" for a model trained for one language (ADR 0015): the engine, Whisper model, model entry, model folder and transformers model id it replaced. "Switch back" restores them and removes the key. |
+| `language_model_previous` | object | absent | Written by the Transcribe tab's "Use it" for a model trained for one language (ADR 0015): the engine, Whisper model, model entry, model folder and transformers model id it replaced. "Back to Whisper" (or "Switch back", when another engine was replaced) restores them and removes the key. For a model from the online list it also holds that model's checked row (`row`). |
+| `language_model_dismissed` | array of strings | absent | Slugs of the one-language models whose offer was closed with **Dismiss**. Remove a slug to see its offer again. |
 | `transcribe_language` | string | `"Auto"` | Spoken-language picker on the Transcribe tab (display name). Kept for older files; the picker itself is not saved. |
 | `transcribe_more_options_open` | bool | `false` | Whether the Transcribe tab's **More options** disclosure (speakers, per-word times, English translation, time range, mixed languages) was left open. |
-| `download_more_options_open` | bool | `false` | Whether the Download tab's **More options** disclosure (log-in cookies, time range) was left open. A time range that is set opens it for the session without changing this. |
+| `log_details_open` | bool | `false` | Whether the full log under the status line (**Show details**) was left open. |
+| `viewer_reading_view` | bool | `true` | Whether the transcript viewer opens in **Reading view** (running text) or as the list of lines. Follows the last tick of that box. |
+| `download_more_options_open` | bool | `false` | Whether the Download tab's **More options** disclosure (quality, subtitles, subtitled video, log-in cookies, speed limit, time range) was left open. One that is in use opens it for the session without changing this. |
+| `live_more_options_open` | bool | `false` | Whether the Live tab's **More options** disclosure (device, model) was left open. |
+| `server_more_options_open` | bool | `false` | Whether the Phone access tab's **More options** disclosure (port, HTTPS, webhook) was left open. One that is in use opens it for the session without changing this. |
 | `hallucination_detect_enabled` | bool | `true` | Flags repeated or invented lines in the output. |
 | `auto_chapters_enabled` | bool | `true` | Adds chapters to the output after a transcription. |
 | `chapter_min_seconds` | float | `60.0` | Shortest chapter, in seconds. |
@@ -786,7 +871,9 @@ Not a config key — a **File → Convert transcript…** menu action backed by 
 | `demucs_cache_mb` | int | `2048` | Disk budget (MB) for separated audio kept for reuse. |
 | `live_model` | string | `"tiny"` | Model of the Live tab. |
 | `live_keep_recording` | bool | `false` | Keeps the Live tab's session recording after Stop; off = it is deleted. |
-| `auto_transcribe_after_download` | bool | `false` | Transcribes each finished download. |
+| `caption_window_geometry` | string | `""` | Last size and position of the Live tab's caption window (`WxH+X+Y`, size at 100 % display scale); empty = bottom of the screen. |
+| `caption_window_font_size` | int | `28` | Text size of the caption window (pixels at 100 % display scale), 16 to 70. |
+| `auto_transcribe_after_download` | bool | `false` | Remembers the last download button used. When true, Enter selects Download and transcribe. |
 | `cookies_from_browser` | string | `""` | Browser whose cookies yt-dlp uses (`"firefox"`, `"chrome"`, `"edge"`, `"brave"`, …); empty = none. |
 | `sponsorblock_categories` | array | `[]` | SponsorBlock segments to cut from downloads, e.g. `["sponsor", "intro", "outro"]`. |
 | `watched_folder` | string | `""` | Folder whose new media files are transcribed automatically. |
@@ -794,11 +881,11 @@ Not a config key — a **File → Convert transcript…** menu action backed by 
 | `chime_on_complete` | bool | `true` | View → Chime on completion (on macOS the item reads "Chime and notify on completion"). Plays a sound when a job finishes; on Windows it also blinks the taskbar button three times when the window is not in front (`native_taskbar`, above); on macOS it also posts a notification while the app is in the background, minimised or hidden (a finished transcription, download or subtitle burn, or a subtitled-video chain that failed). |
 | `minimise_to_tray` | bool | `false` | Minimising hides the window to the tray. |
 | `window_geometry` | string | `""` | Last window size and position. |
-| `server_https_enabled` | bool | `false` | Web / LAN access tab: serve over HTTPS. |
-| `server_webhook_url` | string | `""` | Web / LAN access tab: URL told about finished jobs (skipped while Work offline is on). |
-| `server_webhook_secret` | string | `""` | Web / LAN access tab: optional secret sent in a header on every completion webhook; empty sends no header. Stored in CLEARTEXT like `server_token`; never logged. |
+| `server_https_enabled` | bool | `false` | Phone access tab: serve over HTTPS. |
+| `server_webhook_url` | string | `""` | Phone access tab: URL told about finished jobs (skipped while Work offline is on). |
+| `server_webhook_secret` | string | `""` | Phone access tab: optional secret sent in a header on every completion webhook; empty sends no header. Stored in CLEARTEXT like `server_token`; never logged. |
 | `server_webhook_header_name` | string | `"X-Whisper-Webhook-Secret"` | Name of the header that carries `server_webhook_secret` (config file and `--webhook-header` only). |
-| `voice_clone` | object | `{}` | Clone Your Voice tab: engine, mode and Kokoro voice. |
+| `voice_clone` | object | `{}` | Voice tab: engine, mode and Kokoro voice. |
 
 Not read by the app (planned only): `models`, `active_model`, `task`, `presets_dir`,
 `active_preset`, `parallel_downloads`, `extra_ytdlp_args`, `download_rate_limit`.

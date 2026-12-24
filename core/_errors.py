@@ -30,14 +30,43 @@ OUT_OF_MEMORY_NOTE = (
     "smaller model, or transcribe a shorter part (Time range)."
 )
 
+OPEN_KEPT_TEXT = "Open saved JSON with File > Convert transcript."
+
+
+def kept_text_note(path: str) -> str:
+    return f"{OPEN_KEPT_TEXT} Recovery data: {path}"
+
 
 class PublicationChanged(RuntimeError):
     """The original recording and folder must still match before export."""
 
-    def __init__(self, *, unverified: bool) -> None:
+    def __init__(self, *, unverified: bool, change: str | None = None) -> None:
         self.unverified = unverified
+        self.change = change  # classify_source_change(): a closed value for the usage statistics
         super().__init__("Could not verify the recording or its folder." if unverified
                          else "The recording or its folder changed.")
+
+
+def classify_source_change(
+    expected: tuple[int, ...], media: tuple[int, ...] | OSError, folder: tuple[int, ...] | OSError,
+) -> str | None:
+    """What happened to a recording since its publication stamp: missing, content, folder, unreadable; None = nothing.
+
+    ``expected`` is the stamp (device, inode, size and mtime of the file, then device and inode of its folder);
+    empty means the start of the run could not read it. ``media`` / ``folder`` are the same values now, or the
+    error of reading them. The folder decides first: another disk at the same path also lacks the file.
+    """
+    if isinstance(folder, (FileNotFoundError, NotADirectoryError)):
+        return "folder"
+    if isinstance(folder, OSError) or not expected:
+        return "unreadable"
+    if expected[4:] != folder:
+        return "folder"
+    if isinstance(media, FileNotFoundError):
+        return "missing"
+    if isinstance(media, OSError):
+        return "unreadable"
+    return "content" if expected[:4] != media else None
 
 
 def fmt_err(action: str, exc: BaseException | object) -> str:

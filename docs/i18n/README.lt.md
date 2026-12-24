@@ -148,7 +148,7 @@ Pridėtas FFmpeg yra GPL versija. Atitinkamas jo šaltinio kodas pridedamas prie
 
 ffmpeg ir yt-dlp yra įtraukti. Pirmą kartą paleidus, greitosios pradžios langas parenka
 kalbos modelį jūsų kalbai: Fast (Mažas, apie 500 MB) arba Best
-quality (iki maždaug 3 GB); jis atsisiunčiamas vieną kartą, per pirmąjį naudojimą. Planuokite 8 GB
+(iki maždaug 3 GB); jis atsisiunčiamas vieną kartą, per pirmąjį naudojimą. Planuokite 8 GB
 RAM atminties; procesoriuje (CPU) didelių (Large) modelių apdorojimas trunka apie 1,5–2,5 karto ilgiau nei 
 garso įrašas, o mažų (Small) – apie pusę to laiko, su NVIDIA GPU procesas vyksta žymiai greičiau. Windows versijos nėra pasirašytos kodu, o Mac versijos nėra
 notarizuotos, todėl SmartScreen ir Gatekeeper pirmą kartą paleidus įspės;

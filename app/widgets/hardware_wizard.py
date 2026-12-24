@@ -38,10 +38,13 @@ import tkinter as tk
 from tkinter import messagebox, ttk
 from typing import TYPE_CHECKING, Callable, Optional
 
+from app.domain.log_line import for_details, for_person
 from app.dpi import place_over, px
 from app.i18n import _, pgettext
-from app.theme import tokens
+from app.theme import fonts, tokens
 from app.widgets.error_dialog import show_error
+from app.widgets.platform import pack_dialog_buttons
+from app.offline_text import refusal_text
 from core import hardware as _hw
 from core import offline
 
@@ -137,7 +140,7 @@ class HardwareWizard(tk.Toplevel):
         ttk.Label(
             body,
             text=_("Detected hardware (best first):"),
-            font=("TkDefaultFont", 10, "bold"),
+            font=fonts.font(body, "strong"),
         ).pack(anchor="w", pady=(0, 6))
 
         cols = ("pick", "label", "note")
@@ -185,13 +188,11 @@ class HardwareWizard(tk.Toplevel):
 
         actions = ttk.Frame(body)
         actions.pack(fill="x", pady=(12, 0))
-        ttk.Button(actions, text=_("Cancel"), command=self._on_close).pack(
-            side="right", padx=(8, 0)
-        )
         self.save_btn = ttk.Button(
-            actions, text=_("Save and use"), command=self._save_and_close
+            actions, text=_("Save and use"), command=self._save_and_close, style="Accent.TButton",
         )
-        self.save_btn.pack(side="right")
+        pack_dialog_buttons(
+            self.save_btn, ttk.Button(actions, text=_("Cancel"), command=self._on_close))
 
     # ---------- behaviour ----------------------------------------------
 
@@ -537,7 +538,8 @@ class HardwareWizard(tk.Toplevel):
                 return
             text = str(report) if error is None else f"Diagnostics failed: {error}"
             if self.app is not None:
-                self.app.log(text)
+                # A report names failures too: only one that could not be made is told.
+                self.app.log(for_details(text) if error is None else text)
             try:
                 self.clipboard_clear()
                 self.clipboard_append(text)
@@ -559,7 +561,7 @@ class HardwareWizard(tk.Toplevel):
         from core import optional_deps
 
         if offline.is_offline():
-            self.status_var.set(offline.refused("installing GPU support"))
+            self.status_var.set(refusal_text(offline.refused("installing GPU support")))
             return
         if not messagebox.askyesno(
             _("Install GPU support"),
@@ -581,7 +583,7 @@ class HardwareWizard(tk.Toplevel):
             del tail[:-15]
             if app is not None:
                 log = app.log
-                app.post_to_main(lambda: log(f"[GPU support] {line}"))
+                app.post_to_main(lambda: log(for_details(f"[GPU support] {line}")))
 
         # A present-but-unloadable copy must be reinstalled, not reported as
         # already installed by install()'s short-circuit.
@@ -603,7 +605,7 @@ class HardwareWizard(tk.Toplevel):
                 return
             self._set_buttons_enabled(True)
             if offline.is_offline():
-                self.status_var.set(offline.message("installing GPU support"))
+                self.status_var.set(refusal_text())
                 return
             self.status_var.set(_("GPU support install failed — see the log."))
             show_error(
@@ -641,10 +643,11 @@ class HardwareWizard(tk.Toplevel):
             # unusable right now. Saving "cpu" would pin it for good, so a later
             # driver or runtime fix would never reach the automatic CUDA pick.
             if self.app is not None:
-                self.app.log(
-                    "Hardware: no tier chosen and the NVIDIA GPU is not usable yet; "
-                    "nothing saved, the automatic pick stays in charge."
-                )
+                self.app.log(for_person(
+                    _("Settings not saved"),
+                    detail="Hardware: no tier chosen and the NVIDIA GPU is not usable yet; "
+                           "nothing saved, the automatic pick stays in charge."
+                ))
             self._on_close()
             return
         try:
@@ -666,8 +669,8 @@ class HardwareWizard(tk.Toplevel):
             if str(cfg.get("device") or "auto").strip().lower() == "auto":
                 self._restart_idle_engine()
             else:
-                self.app.log("Hardware preference saved for automatic mode. "
-                             "Set device to auto in config.json to use it.")
+                self.app.log(for_details("Hardware preference saved for automatic mode. "
+                                         "Set device to auto in config.json to use it."))
         self._on_close()
 
     def _restart_idle_engine(self) -> None:
@@ -695,7 +698,7 @@ class HardwareWizard(tk.Toplevel):
             return
         try:
             svc.stop_all()
-            self.app.log("The new hardware setting is used from the next transcription.")
+            self.app.log(for_details("The new hardware setting is used from the next transcription."))
         except Exception as e:  # noqa: BLE001
             self.app.log(f"Could not restart the transcription worker: {e}")
 
@@ -709,6 +712,8 @@ class HardwareWizard(tk.Toplevel):
             except tk.TclError:
                 pass
             self._probe_after_id = None
+        if self.app is not None:
+            self.app._accuracy_gpu = None  # a repaired GPU counts for the next Accuracy pick
         try:
             self.grab_release()
         except tk.TclError:

@@ -104,7 +104,7 @@ def _upload_request(srv, path, fields=()):
 
 
 @pytest.mark.parametrize("kind", ["url", "upload", "openai"])
-def test_a_full_disk_is_a_clean_500_without_the_reason(
+def test_a_full_disk_is_a_clean_507_without_the_path(
         tmp_path, monkeypatch, caplog, kind):
     def send(srv):
         if kind == "url":
@@ -123,10 +123,10 @@ def test_a_full_disk_is_a_clean_500_without_the_reason(
         _break_job_folders(monkeypatch, tmp_path / "server_jobs")
         with caplog.at_level(logging.WARNING, logger=httpd.logger.name):
             status, body = send(srv)
-        assert status == 500, body
+        assert status == 507, body
         text = body.decode("utf-8", "replace")
         assert "No space left" not in text and "secret-folder" not in text
-        assert "could not store the job" in text
+        assert "disk is full" in text
         assert any("No space left on device" in r.getMessage()
                    for r in caplog.records), "reason missing from the log"
 
@@ -158,3 +158,50 @@ def test_an_unexpected_tool_failure_does_not_leak_host_paths():
     assert "secret-folder" not in text and "Users" not in text
     assert "No space left on device" in text
 
+
+
+@pytest.mark.parametrize("path", ["/api/jobs", "/v1/audio/transcriptions"])
+@pytest.mark.parametrize("chunked", [False, True])
+def test_a_disk_that_fills_during_the_upload_is_507_and_readable(tmp_path, monkeypatch, path, chunked):
+    import http.client
+
+    real = httpd.os.fdopen
+    broken: list[int] = []
+
+    def fdopen(fd, *args, **kwargs):
+        out = real(fd, *args, **kwargs)
+        write = out.write
+
+        class Full:
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *_exc):
+                out.close()
+
+            def write(self, data):
+                if out.tell() > 100_000:
+                    broken.append(1)
+                    raise OSError(28, "No space left on device", SECRET_DIR)
+                return write(data)
+        return Full()
+
+    body = _multipart("a.wav", b"RIFF" + b"\0" * 6_000_000)
+    with _RunningServer(tmp_path, download_fn=_no_download, transcribe_fn=_json_transcribe) as srv:
+        monkeypatch.setattr(httpd.os, "fdopen", fdopen)
+        conn = http.client.HTTPConnection("127.0.0.1", srv.port, timeout=30)
+        headers = {"Content-Type": "multipart/form-data; boundary=BOUND"}
+        try:
+            conn.request("POST", path, iter([body]) if chunked else body, headers, encode_chunked=chunked)
+            reply = conn.getresponse()
+            text = reply.read().decode("utf-8")
+        finally:
+            conn.close()
+        monkeypatch.undo()
+        assert broken == [1]
+        assert reply.status == 507, text
+        assert "disk is full" in text and "secret-folder" not in text
+        if path.startswith("/v1"):
+            assert json.loads(text)["error"]["type"] == "server_error"
+        # The server goes on, and the half-received file is gone.
+        assert _upload_request(srv, "/api/jobs")[0] == 202

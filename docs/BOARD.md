@@ -8,6 +8,9 @@ New work on `master` ships with the next release.
 - Update notices now show both versions in the interface language. The app gives installation tips
   after it opens a package link in the browser.
 - Live can record the microphone and computer sound together on Windows.
+- The next release's work: a clearer main window, a caption window, more in the transcript viewer (speed,
+  marks, clips, Word and PDF export), more language models, offline AI with one button, and fixes for long
+  speech in non-Latin scripts and for damaged files.
 - A manual workflow builds an x86_64 Linux AppImage. No release contains it yet.
 - The full list is in the [unreleased changes](CHANGELOG.md#unreleased).
 

@@ -9,7 +9,7 @@
 ; whisper_project_onedir.spec) and emits a single
 ; WhisperTranscriberSuite-Setup.exe under dist_installer\.
 
-#define MyAppVersion "2.6.0"
+#define MyAppVersion "2.7.0"
 
 [Setup]
 ; Stable AppId — keeps a single, upgradable Add/Remove Programs entry
@@ -328,7 +328,8 @@ begin
               Target := Shortcut.TargetPath;
               Arguments := Shortcut.Arguments;
               if (CompareText(ExpandFileName(Target), ExpandConstant('{app}\python\pythonw.exe')) = 0) and
-                 (CompareText(Arguments, '"' + ExpandConstant('{app}\gui.py') + '"') = 0) then begin
+                 ((CompareText(Arguments, '-E "' + ExpandConstant('{app}\gui.py') + '"') = 0) or
+                  (CompareText(Arguments, '"' + ExpandConstant('{app}\gui.py') + '"') = 0)) then begin
                 if not DeleteFile(LinkPath) then Log('Could not remove historical shortcut: ' + LinkPath);
               end;
             except

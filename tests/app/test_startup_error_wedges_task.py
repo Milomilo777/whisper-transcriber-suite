@@ -38,6 +38,7 @@ def _app(tmp_path, calls: _Calls, model_setup_running: bool):
         show_last_result=calls.shown.append, note_job_success=lambda: None,
         model_setup_running=model_setup_running,
         ensure_model_with_modal=lambda **k: calls.modals.append(k),
+        _ask_model_download=lambda: True,
         history=hist, post_to_main=lambda fn: fn(), status_var=None,
     )
     return app, hist

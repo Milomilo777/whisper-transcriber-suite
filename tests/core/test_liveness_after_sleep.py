@@ -21,6 +21,7 @@ class _AliveProc:
 
 class _Task:
     status = "running"
+    file_path = "talk.mp3"
 
 
 class _FakeApp:

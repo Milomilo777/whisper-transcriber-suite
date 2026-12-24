@@ -152,7 +152,7 @@ Den medfølgende FFmpeg er en GPL-version. Den tilhørende kildekode er vedhæft
 
 ffmpeg og yt-dlp medfølger. Ved første opstart vælger et hurtigstartvindue
 talemodellen til dit sprog: Fast (Small, ca. 500 MB) eller Best
-quality (op til ca. 3 GB); den downloades én gang, ved første brug. Regn med 8 GB
+(op til ca. 3 GB); den downloades én gang, ved første brug. Regn med 8 GB
 RAM; på en CPU tager Large-modellerne cirka 1,5–2,5 gange lydens længde,
 og Small cirka halvdelen, en NVIDIA GPU er meget hurtigere. Windows-versionerne er ikke kodesignerede, og Mac-versionerne er ikke
 notariserede, så SmartScreen og Gatekeeper advarer ved første opstart;

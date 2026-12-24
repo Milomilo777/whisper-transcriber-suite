@@ -111,7 +111,7 @@ def test_a_notice_that_expired_while_hovered_hides_when_the_pointer_leaves(root,
 
 def test_the_queue_holds_at_most_three_and_drops_the_oldest_waiting(root, fast):
     for n in range(1, 6):
-        notify(root, f"message {n}")
+        notify(root, f"message {n}", "warning")
     host = host_for(root)
     assert host.queued == MAX_QUEUE == 3
     assert host.current is not None and host.current[0] == "message 1"
@@ -123,6 +123,27 @@ def test_the_queue_holds_at_most_three_and_drops_the_oldest_waiting(root, fast):
             seen.append(host.current[0])
     assert seen == ["message 1", "message 4", "message 5"]
     assert not host.visible
+
+
+def test_a_new_result_replaces_the_one_on_screen(root, fast):
+    for n in range(1, 4):
+        notify(root, f"result {n}", "success")
+    host = host_for(root)
+    assert host.current == ("result 3", "success") and host.queued == 1
+
+
+def test_warnings_are_never_replaced_and_only_the_newest_result_waits(root, fast):
+    notify(root, "result 1")
+    notify(root, "careful", "warning")
+    notify(root, "result 2", "success")
+    host = host_for(root)
+    assert host.current == ("result 2", "success") and list(host.pending) == [("careful", "warning")]
+    host.dismiss()
+    notify(root, "result 3")
+    notify(root, "careful too", "warning")
+    notify(root, "result 4")
+    assert host.current == ("careful", "warning")
+    assert list(host.pending) == [("careful too", "warning"), ("result 4", "info")]
 
 
 def test_the_same_message_twice_is_one_notice(root, fast):
@@ -306,7 +327,7 @@ def test_viewer_saved_is_a_success_notice(viewer):
 def test_viewer_rename_is_a_notice(viewer, monkeypatch):
     from app.dialogs import transcript_viewer as tv
 
-    monkeypatch.setattr(tv.simpledialog, "askstring", lambda *a, **k: "Alice")
+    monkeypatch.setattr(tv, "ask_text", lambda *a, **k: "Alice")
     viewer._rename_speaker("Speaker 00")
     text, kind = _last_notice(viewer)
     assert kind == "success" and text.startswith("Renamed 1 segment(s)")
@@ -335,9 +356,9 @@ def test_viewer_hints_are_notices(viewer):
 def test_viewer_ai_off_hint_is_a_notice(viewer, monkeypatch):
     monkeypatch.setattr(type(viewer), "_app_config", lambda self: {"ai_enabled": False})
     viewer._run_ai_task("Ask", lambda runner: "x")
-    assert "AI Layer is off" in _last_notice(viewer)[0]
+    assert "AI tools are off" in _last_notice(viewer)[0]
     viewer._run_bilingual_translate()
-    assert "AI Layer is off" in _last_notice(viewer)[0]
+    assert "AI tools are off" in _last_notice(viewer)[0]
 
 
 # ------------------------------------------------ review findings (regression tests)

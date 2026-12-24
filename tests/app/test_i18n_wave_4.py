@@ -43,7 +43,7 @@ Rows = list[list[str]]
 # Fixed engine rows: the real list depends on what this machine has installed.
 _ENGINES = [
     types.SimpleNamespace(display_label="Faster-Whisper (offline)", value="faster_whisper", ready=True),
-    types.SimpleNamespace(display_label="Cloud engine  ⚠ unavailable", value="cloud", ready=False),
+    types.SimpleNamespace(display_label="Cloud engine  ⚠", value="cloud", ready=False),
 ]
 _ENGINE_SUMMARY = "ENGINE SUMMARY"
 # The video-site feature stays English-only (never translated, never in a catalog).
@@ -514,13 +514,11 @@ def capture_all(mp: pytest.MonkeyPatch, root: tk.Tk, tmp_path: Path) -> dict[str
 def _expected_for_platform(expected: dict[str, Rows]) -> dict[str, Rows]:
     """Account for Windows microphone settings and the macOS Safari cookies entry."""
     if sys.platform == "win32":
-        source = ".!frame7.!labelframe."
+        source = ".!frame7.!labelframe.!wraprow."
         for state in ("live_built", "live_menu_after"):
             rows = expected[state]
-            refresh = rows.index([source + "!button", "Refresh"])
-            rows[refresh] = [source + "!button2", "Refresh"]
-            device = rows.index([source + "!label2", "Device:"])
-            rows.insert(device, [source + "!button", "Open System Settings"])
+            language = rows.index([source + "!frame2.!label", "Language:"])
+            rows.insert(language, [source + "!frame.!button", "Open System Settings"])
         return expected
     if sys.platform != "darwin":
         return expected
@@ -530,7 +528,7 @@ def _expected_for_platform(expected: dict[str, Rows]) -> dict[str, Rows]:
     for row in expected["download"]:
         path, text = row
         dl_rows.append(list(row))
-        if (path == ".!frame5.!frame.!disclosure.!frame.!frame.!combobox:values"
+        if (path == ".!frame5.!frame.!disclosure.!frame.!frame2.!combobox:values"
                 and text == "(off)"):
             dl_rows.append([path, "safari"])
             safari_inserted += 1
@@ -600,6 +598,20 @@ def test_headline_and_status_words_are_whole_translated_texts(pseudo: None) -> N
 
 
 # ----------------------------------------------------------------- stored values stay English
+
+
+def test_only_a_press_inside_the_drop_area_asks_for_a_file(root: tk.Tk, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Tk on a Mac hands it presses that were made in the corner of another window."""
+    _patch_main_tabs(monkeypatch, diarization="ready", sample=False)
+    asked: list[bool] = []
+    monkeypatch.setattr(_StubApp, "browse", lambda _self: asked.append(True), raising=False)
+    app, frame = _StubApp(root), ttk.Frame(root)
+    tabs.build_transcribe_tab(app, frame)
+    app.transcribe_browse_row.event_generate("<Button-1>", x=0, y=0)
+    assert asked == [True]
+    for x, y in ((9000, 0), (0, 9000), (-5, 0)):
+        app.transcribe_browse_row.event_generate("<Button-1>", x=x, y=y)
+    assert asked == [True]
 
 
 def _stored_values(mp: pytest.MonkeyPatch, root: tk.Tk) -> dict[str, Any]:

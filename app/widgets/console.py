@@ -1,11 +1,14 @@
-"""The Text widget at the bottom of the App (the log feed)."""
+"""The Text widget with the full log, behind "Show details" (app.widgets.status_bar)."""
 from __future__ import annotations
 
-import re
 import sys
 import tkinter as tk
+from tkinter import ttk
+
+from app.domain.log_line import LogLine, reads_like_error
 from app.i18n import _, pgettext, plain
 from app.theme import tokens
+from app.widgets.reading_text import copy_the_text
 
 # Two colour schemes so the log feed matches the app's own Light/Dark
 # toggle instead of always being a fixed black/lime terminal regardless
@@ -16,20 +19,6 @@ _DARK = {"bg": tokens.DARK["console_bg"], "fg": tokens.DARK["console_fg"],
 _LIGHT = {"bg": tokens.LIGHT["console_bg"], "fg": tokens.LIGHT["console_fg"],
           "error_fg": tokens.LIGHT["console_error_fg"]}
 
-# Every existing failure-path self.log(...) call in the app already
-# reads "Could not ...", "... failed", or "... error" (checked against
-# the real call sites, not guessed). Matched as whole words, not a bare
-# substring: self.log(...) calls routinely interpolate a user's own
-# filename into an otherwise-routine success line (e.g. "Saved
-# {otr_path}"), and a bare "fail"/"error" substring would wrongly light
-# up a line just because someone's file was named e.g.
-# "my_failsafe_video.mp4" or "errorlog_notes.srt".
-_ERROR_PATTERN = re.compile(r"could not|\bfailed\b|\berror\b", re.IGNORECASE)
-
-
-def _is_error_line(msg: str) -> bool:
-    return _ERROR_PATTERN.search(msg) is not None
-
 
 def build_console(parent: tk.Misc, height: int = 8, theme: str = "dark") -> tk.Text:
     """Create the console Text widget (the user-facing log feed).
@@ -39,10 +28,16 @@ def build_console(parent: tk.Misc, height: int = 8, theme: str = "dark") -> tk.T
     when the widget is read-only and regardless of keyboard layout. This
     instance binding takes precedence over the app-wide Text menu.
     """
-    txt = tk.Text(parent, height=height)
+    txt = tk.Text(parent, height=height, state="disabled")  # to read, not to type in
+    # A disabled Text takes no focus on a click on macOS, and Copy needs the focus.
+    txt.bind("<Button-1>", lambda _e: txt.focus_set(), add="+")
+    scroll = ttk.Scrollbar(parent, orient="vertical", command=txt.yview)
+    txt.configure(yscrollcommand=scroll.set)
+    scroll.pack(side="right", fill="y")
     txt.pack(fill="x")
     apply_console_theme(txt, theme)
     _attach_context_menu(txt)
+    copy_the_text(txt)
     return txt
 
 
@@ -63,15 +58,17 @@ def apply_console_theme(txt: tk.Text, theme_name: str) -> None:
 
 
 def insert_log_line(txt: tk.Text, msg: str) -> None:
-    """Append msg + a newline, highlighting likely failures in red.
+    """Append msg + a newline, highlighting failures in red.
 
-    Scanning every log line for a handful of keywords is the whole
-    trick: it needs no cooperation from any of the dozens of existing
-    self.log(...) call sites across the app, which just pass plain
-    strings and were never going to be rewritten to carry a level.
+    A message its call site marked as a problem, or one that reads like a
+    failure (``reads_like_error``): most call sites pass plain strings.
     """
-    tag = ("error",) if _is_error_line(msg) else ()
-    txt.insert("end", msg + "\n", tag)
+    problem = isinstance(msg, LogLine) and msg.kind == "problem"
+    shown = msg.shown if isinstance(msg, LogLine) else msg
+    state = str(txt.cget("state"))
+    txt.configure(state="normal")
+    txt.insert("end", shown + "\n", ("error",) if problem or reads_like_error(shown) else ())
+    txt.configure({"state": state})
     txt.see("end")
 
 

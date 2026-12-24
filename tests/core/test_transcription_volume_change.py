@@ -44,7 +44,16 @@ def test_exchange_after_decode_keeps_words_off_replacement_drive(
     monkeypatch.setattr(tr.media_audio, "probe_audio_tracks", lambda path: [])
     if change == "render":
         def render(*args):
-            exchange()
+            # The reserved output name is held open here, so Windows refuses to rename the folder;
+            # a pulled drive asks nobody. Let the path report another volume instead.
+            media.write_bytes(b"someone else's recording")
+            stamp = tr._publication_stamp
+
+            def other_volume(path):
+                found = stamp(path)
+                return found and (*found[:-2], found[-2] + 1, found[-1])
+
+            monkeypatch.setattr(tr, "_publication_stamp", other_volume)
             return "[]"
         monkeypatch.setattr(tr, "get_writer", lambda fmt: render)
     if change == "unchanged":
@@ -64,14 +73,26 @@ def test_exchange_after_decode_keeps_words_off_replacement_drive(
     assert list(folder.iterdir()) == [media]
 
 
-def test_replaced_recording_cannot_receive_partial_subtitles(endpoint_case, tmp_path):
-    task = TranscriptionTask(str(endpoint_case.audio))
+@pytest.mark.parametrize("other_folder", [False, True])
+def test_partial_subtitles_follow_the_folder(endpoint_case, tmp_path, other_folder):
+    folder = tmp_path / "Field"
+    folder.mkdir()
+    media = folder / "recording.wav"
+    media.write_bytes(endpoint_case.audio.read_bytes())
+    task = TranscriptionTask(str(media))
     tr._note_run_identity(task)
-    endpoint_case.audio.write_bytes(b"new recording")
+    if other_folder:
+        folder.rename(tmp_path / "first")
+        folder.mkdir()
+    media.write_bytes(b"new recording")
     detail = tr._save_partial_subtitles(
         task, [{"start": 0.0, "end": 1.0, "text": "paid words"}], None,
     )
-    assert not endpoint_case.audio.with_suffix(".partial.srt").exists()
+    partial = media.with_suffix(".partial.srt")
+    if not other_folder:
+        assert str(partial) in detail and "paid words" in partial.read_text(encoding="utf-8")
+        return
+    assert not partial.exists()
     kept, = (tmp_path / "transcript-recovery").glob("*.json")
     assert str(kept) in detail
     data = json.loads(kept.read_text(encoding="utf-8"))

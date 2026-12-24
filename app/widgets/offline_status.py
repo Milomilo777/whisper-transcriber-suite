@@ -9,7 +9,7 @@ app has any connection to another computer open right now. Its three states:
 * cannot check: there was no fresh look, or it failed (never shown as clean);
 * warning: a connection to another computer is open (shown, never hidden).
 
-**Network log** opens a window with the recent refused actions, automatic
+**Network log** opens the "Check privacy" window (Help menu) at its details, with the recent refused actions, automatic
 requests that were not sent and connections allowed because they stay on this
 computer, the open connections, a **Verify offline now** button and the limits
 of what is checked. The text is copyable and holds host and feature names only.
@@ -29,7 +29,10 @@ from urllib.parse import urlsplit
 
 from app import rtl_shaping
 from app.i18n import N_, _, ngettext, pgettext, plain, translate
-from app.theme import tokens
+from app.dpi import place_over, px
+from app.theme import fonts, tokens
+from app.widgets.disclosure import Disclosure
+from app.widgets.reading_text import copy_the_text
 from core import distribution, offline, updates, yt_dlp_update
 from core.backends.availability import normalise_engine
 from core.config import DEFAULT_CONFIG, effective_stats_url
@@ -135,12 +138,40 @@ _KIND_WORDS = {
 }
 
 
+def _content_leaves(config: dict[str, Any], server_backend: str) -> bool:
+    """True when the settings send a recording or its text to another service."""
+    if distribution.is_store_build():
+        return False
+    engines = (config.get("transcribe_backend"), server_backend)
+    return (any(normalise_engine(engine) in _CLOUD_BACKENDS for engine in engines if engine)
+            or _remote_ai_ready(config)
+            or bool(config.get("finish_webhook_include_text")
+                    and webhook_url_allowed(str(config.get("finish_webhook_url") or ""))))
+
+
+def privacy_answer(config: dict[str, Any], *, server_backend: str = "") -> str:
+    """The answer to "do my recordings leave this computer?" for the current settings."""
+    if _content_leaves(config, server_backend):
+        return _("With your settings, audio or transcript text is sent to an online service.")
+    return _("Your recordings and transcripts stay on this computer.")
+
+
+def _remote_ai_ready(config: dict[str, Any]) -> bool:
+    return bool(config.get("ai_enabled")
+                and str(config.get("llm_provider") or "").strip().lower() == "remote"
+                and _has_web_endpoint(config.get("llm_remote_base_url"))
+                and str(config.get("llm_remote_model") or "").strip())
+
+
 def _has_web_endpoint(value: object) -> bool:
     try:
         url = urlsplit(str(value or "").strip())
         return url.scheme in ("http", "https") and bool(url.hostname)
     except ValueError:
         return False
+
+
+_CONFIG_LINE = N_("- App configuration: fetched automatically.")
 
 
 def network_use_lines(config: dict[str, Any], *, server_webhook_enabled: bool = False,
@@ -159,9 +190,9 @@ def network_use_lines(config: dict[str, Any], *, server_webhook_enabled: bool = 
         detail = (_("- Optional cloud engine ({engine}): sends audio to that service.",
                     engine=translate(server_cloud)) if server_cloud
                   else _("- One-time model download: each local model downloads if it is missing."))
-        lines.append(_("Web / LAN access") + " " + detail)
+        lines.append(_("Phone access") + " " + detail)
     if not store and _has_web_endpoint(config.get("config_url", DEFAULT_CONFIG["config_url"])):
-        lines.append(_("- App configuration: fetched automatically."))
+        lines.append(translate(_CONFIG_LINE))
     if not store and updates.automatic_check_enabled(config):
         lines.append(_("- Update check: contacts GitHub automatically."))
     if not store and yt_dlp_update.update_mode(config) == "auto":
@@ -177,9 +208,7 @@ def network_use_lines(config: dict[str, Any], *, server_webhook_enabled: bool = 
             lines.append(_("- Crash reports: may be sent automatically."))
     if store:
         return lines
-    if (config.get("ai_enabled") and str(config.get("llm_provider") or "").strip().lower() == "remote"
-            and _has_web_endpoint(config.get("llm_remote_base_url"))
-            and str(config.get("llm_remote_model") or "").strip()):
+    if _remote_ai_ready(config):
         lines.append(_("- Remote AI: sends transcript text when used."))
     if webhook_url_allowed(str(config.get("finish_webhook_url") or "")):
         if config.get("finish_webhook_include_text"):
@@ -188,7 +217,7 @@ def network_use_lines(config: dict[str, Any], *, server_webhook_enabled: bool = 
             lines.append(_("- Finish webhook: sends job details on completion."))
     if server_webhook_enabled:
         lines.append(_("- Web access webhook: sends a job summary from the server."))
-    lines.append(_("- Link lookups and downloads go online. See docs/CONFIG.md for other uses."))
+    lines.append(_("- Links and video downloads go online."))
     return lines
 
 
@@ -268,7 +297,8 @@ def log_text(
 
 
 class NetworkLogWindow(tk.Toplevel):
-    """The Network log: read-only text, Verify offline now, Refresh, Copy."""
+    """"Check privacy": the answer and what may use the network in plain words; behind
+    "Show details" the Network log (read-only text, Verify offline now, Refresh, Copy)."""
 
     def __init__(
         self,
@@ -281,7 +311,7 @@ class NetworkLogWindow(tk.Toplevel):
         get_server_backend: Callable[[], str] | None = None,
     ) -> None:
         super().__init__(master)
-        self.title(_("Network log (Work offline)"))
+        self.title(_("Check privacy"))
         self.bind("<Escape>", lambda _e: self.destroy())  # as the close button
         self._get_check = get_check
         self._post = post_to_main
@@ -294,8 +324,18 @@ class NetworkLogWindow(tk.Toplevel):
         self._verifying = False
         self._verify_after: str | None = None
         self._copy_text = ""
-        body = ttk.Frame(self, padding=10)
-        body.pack(fill="both", expand=True)
+        page = ttk.Frame(self, padding=16)
+        page.pack(fill="both", expand=True)
+        self.answer = ttk.Label(page, font=fonts.font(page, "strong"), wraplength=px(560), justify="left")
+        self.answer.pack(anchor="w")
+        self.uses = ttk.Label(page, wraplength=px(560), justify="left")
+        self.uses.pack(anchor="w", pady=(12, 0))
+        self._close_button = ttk.Button(page, text=_("Close"), command=self.destroy)
+        self._close_button.pack(side="bottom", anchor="e", pady=(12, 0))
+        self.details = Disclosure(page, _("Show details"), config={}, key="open", on_toggle=self._fit)
+        self.details.pack(fill="both", expand=True, pady=(12, 0))
+        body = self.details.body
+        self._close_button.lift()  # last in the Tab order
         buttons = ttk.Frame(body)
         buttons.pack(side="bottom", fill="x", pady=(8, 0))
         self.verify_button = ttk.Button(
@@ -304,13 +344,22 @@ class NetworkLogWindow(tk.Toplevel):
         self.verify_button.pack(side="left")
         ttk.Button(buttons, text=_("Refresh"), command=self.refresh).pack(side="left", padx=(8, 0))
         ttk.Button(buttons, text=_("Copy all"), command=self.copy_all).pack(side="left", padx=(8, 0))
-        ttk.Button(buttons, text=_("Close"), command=self.destroy).pack(side="right")
-        self.text = tk.Text(body, wrap="word", width=96, height=26)
+        self.text = tk.Text(body, wrap="word", width=96, height=18)
+        copy_the_text(self.text)
         scroll = ttk.Scrollbar(body, orient="vertical", command=self.text.yview)
         self.text.configure(yscrollcommand=scroll.set)
         scroll.pack(side="right", fill="y")
         self.text.pack(side="left", fill="both", expand=True)
         self.refresh()
+        self._close_button.focus_set()
+
+    def show_details(self) -> None:
+        self.details.set_open(True)
+
+    def _fit(self) -> None:
+        """The size the shown parts ask for, over the middle of the app again."""
+        self.geometry("")
+        place_over(self, self.master)
 
     def content(self) -> str:
         cfg = self._get_config() if self._get_config is not None else None
@@ -336,6 +385,7 @@ class NetworkLogWindow(tk.Toplevel):
                 return
         except tk.TclError:
             return
+        self._show_answer()
         content = self.content()
         self.text.configure(state="normal")
         self.text.delete("1.0", "end")
@@ -344,6 +394,22 @@ class NetworkLogWindow(tk.Toplevel):
         self.text.configure(state="disabled")
         can_verify = offline.is_offline() and not self._verifying
         self.verify_button.configure(state="normal" if can_verify else "disabled")
+
+    def _show_answer(self) -> None:
+        config = self._get_config() if self._get_config is not None else {}
+        backend = self._get_server_backend() if self._get_server_backend is not None else ""
+        webhook = self._get_server_webhook_enabled() if self._get_server_webhook_enabled is not None else False
+        if offline.is_offline():
+            answer = privacy_answer({})
+            lines = [_("Work offline is on, so the app makes no network connection.")]
+        else:
+            answer = privacy_answer(config, server_backend=backend)
+            # The app's own settings file says nothing to most people: behind "Show details" only.
+            settings_file = translate(_CONFIG_LINE)
+            lines = [_("What may use the network"), *(line for line in network_use_lines(
+                config, server_webhook_enabled=webhook, server_backend=backend) if line != settings_file)]
+        self.answer.configure(text=answer)
+        self.uses.configure(text=rtl_shaping.join("\n", lines))
 
     def copy_all(self) -> None:
         self.clipboard_clear()

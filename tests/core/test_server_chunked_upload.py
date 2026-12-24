@@ -77,8 +77,8 @@ def test_chunked_client_at_cap(server, route):
         if route == _JOBS:
             assert resp.status == 202, result
             job = _wait_terminal(server.manager, result["job_id"])
-            # The existing filename sanitizer drops format characters.
-            assert Path(job.media_path).name == _NAME.replace("\u200c", "")
+            # The joiner is part of the Persian word and stays in the name.
+            assert Path(job.media_path).name == _NAME
         else:
             assert resp.status == 200 and result["text"] == "Hello world", result
         assert len(server.manager.list()) == 1

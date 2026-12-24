@@ -19,6 +19,12 @@ def test_prefers_text_then_subtitles(tmp_path):
     assert pick_openable_transcript([p for p in paths if not p.endswith(".txt")]).endswith("a.srt")
 
 
+def test_a_document_goes_before_subtitles(tmp_path):
+    """Windows may open an .srt in a player or an audio editor."""
+    paths = _touch(tmp_path, "a.srt", "a.vtt", "a.docx")
+    assert pick_openable_transcript(paths).endswith("a.docx")
+
+
 def test_json_only_or_sidecar_only_gives_none(tmp_path):
     paths = _touch(tmp_path, "a.json", "a.chapters.json")
     assert pick_openable_transcript(paths) is None

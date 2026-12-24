@@ -120,6 +120,12 @@ def fix_accent_button(root: tk.Misc) -> None:
     style.map("Accent.TButton", foreground=fixed)
 
 
+def fix_selected_row(root: tk.Misc, theme: str) -> None:
+    """Make the selected row of every list stand out: sv_ttk's own colour (#292929 on the dark
+    theme's #1c1c1c) hardly differs from the other rows. Call beside ``fix_accent_button``."""
+    ttk.Style(root).map("Treeview", background=[("selected", tokens.themed(tokens.ROW_SELECTED, theme))])
+
+
 def apply(root: tk.Misc, theme: str) -> int:
     """Call after every ``sv_ttk.set_theme``: record the theme, then recolour existing widgets
     and define the right-to-left twin styles again (ttk layouts live per theme)."""

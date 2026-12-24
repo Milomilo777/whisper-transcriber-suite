@@ -16,3 +16,9 @@ MEDIA_EXTENSIONS: tuple[str, ...] = (
     # Broadcast / camcorder / DVD video, AIFF audio and Flash video.
     ".aiff", ".flv", ".m2ts", ".mts", ".vob",
 )
+
+# The ones above that normally hold a picture.
+VIDEO_EXTENSIONS: frozenset[str] = frozenset({
+    ".mp4", ".mkv", ".webm", ".mov", ".m4v", ".avi", ".ts", ".wmv", ".mpg", ".mpeg", ".3gp",
+    ".flv", ".m2ts", ".mts", ".vob",
+})

@@ -127,6 +127,9 @@ def test_menu_item_macos_uses_native_accelerator(monkeypatch):
     assert shortcuts.menu_item("Browse...", "o", gap=26) == {
         "label": "Browse...", "accelerator": "Command-O"
     }
+    assert shortcuts.menu_accelerator("z") == "Command-Z"  # from the symbol Tk makes a shortcut without its letter
+    _platform(monkeypatch, "win32")
+    assert shortcuts.menu_accelerator("z") == "Ctrl+Z"
 
 
 def test_quit_label(monkeypatch):

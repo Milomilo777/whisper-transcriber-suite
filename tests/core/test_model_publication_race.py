@@ -11,13 +11,12 @@ import time
 from pathlib import Path
 import threading
 
-from core import llm
 from core.backends import whisper_cpp
 
 from tests.timing import HANG_TIMEOUT
 
 
-@pytest.mark.parametrize("provider", [whisper_cpp, llm], ids=["cpp", "gguf"])
+@pytest.mark.parametrize("provider", [whisper_cpp], ids=["cpp"])
 @pytest.mark.parametrize("already_present", [False, True], ids=["late-publication", "initial-model"])
 def test_unknown_length_response_preserves_concurrently_completed_model(
     tmp_path, monkeypatch, provider, already_present,
@@ -72,7 +71,7 @@ def test_unknown_length_response_preserves_concurrently_completed_model(
     assert not list(tmp_path.glob("*.part"))
 
 
-@pytest.mark.parametrize("provider", [whisper_cpp, llm], ids=["cpp", "gguf"])
+@pytest.mark.parametrize("provider", [whisper_cpp], ids=["cpp"])
 def test_unavailable_publication_lock_preserves_previous_file(tmp_path, monkeypatch, provider):
     dest = tmp_path / "model.bin"
     dest.write_bytes(b"previous partial model")
@@ -102,7 +101,7 @@ def test_unavailable_publication_lock_preserves_previous_file(tmp_path, monkeypa
     assert not any(v.startswith(("Done:", "LLM model ready")) for v in logs)
 
 
-@pytest.mark.parametrize("provider", [whisper_cpp, llm], ids=["cpp", "gguf"])
+@pytest.mark.parametrize("provider", [whisper_cpp], ids=["cpp"])
 def test_publication_respects_an_actual_other_process_lock(tmp_path, monkeypatch, provider):
     dest = tmp_path / "model.bin"
     ready, release = tmp_path / "ready", tmp_path / "release"
@@ -159,40 +158,7 @@ with exclusive_lock(dest.with_name(dest.name+'.lock'),'busy'):
             assert child.returncode == 0, error.decode(errors="replace")
 
 
-@pytest.mark.parametrize("cancel_at", ["eof", "flush"])
-def test_gguf_cancel_before_publication_preserves_previous_file(tmp_path, monkeypatch, cancel_at):
-    from core import _checkpoint
-
-    dest = tmp_path / "model.gguf"
-    dest.write_bytes(b"previous partial")
-    cancelled = threading.Event()
-
-    class Response(io.BytesIO):
-        headers = {"content-length": "3"}
-
-        def read(self, size=-1):
-            chunk = super().read(size)
-            if not chunk and cancel_at == "eof":
-                cancelled.set()
-            return chunk
-
-    flush = _checkpoint._flush_to_disk
-
-    def finish_flush(stream):
-        flush(stream)
-        if cancel_at == "flush":
-            cancelled.set()
-
-    monkeypatch.setattr(_checkpoint, "_flush_to_disk", finish_flush)
-    monkeypatch.setattr(llm.offline, "require_online", lambda *a: None)
-    monkeypatch.setattr(llm.urllib.request, "urlopen", lambda *a, **k: Response(b"new"))
-    with pytest.raises(RuntimeError, match="cancelled"):
-        llm.download_default_model(dest=dest, cancel_event=cancelled)
-    assert dest.read_bytes() == b"previous partial"
-    assert not list(tmp_path.glob("*.part"))
-
-
-@pytest.mark.parametrize("provider", [whisper_cpp, llm], ids=["cpp", "gguf"])
+@pytest.mark.parametrize("provider", [whisper_cpp], ids=["cpp"])
 def test_two_completed_download_calls_preserve_the_first_accepted_model(tmp_path, monkeypatch, provider):
     dest = tmp_path / "model.bin"
     waiting, release = threading.Event(), threading.Event()

@@ -136,7 +136,7 @@
   ],
   [
    "device_badge",
-   "GPU - CUDA float16"
+   "GPU"
   ]
  ],
  "badge_gpu_no_type": [
@@ -146,7 +146,7 @@
   ],
   [
    "device_badge",
-   "GPU - CUDA"
+   "GPU"
   ]
  ],
  "caption_line_many": [
@@ -244,11 +244,11 @@
  "captions_no_url": [
   [
    "showwarning",
-   "Missing URL"
+   "Video link"
   ],
   [
    "showwarning",
-   "Enter a URL first."
+   "Paste a video link above to load its formats"
   ]
  ],
  "captions_none_available": [
@@ -434,11 +434,11 @@
  "form_no_url": [
   [
    "showwarning",
-   "Missing URL"
+   "Video link"
   ],
   [
    "showwarning",
-   "Enter a URL first."
+   "Paste a video link above to load its formats"
   ]
  ],
  "form_no_video_format": [

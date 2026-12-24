@@ -13,7 +13,14 @@ installed font. On Windows this goes wrong for several scripts the app transcrib
 
 Segoe UI as the base font fixes the line height for Indic scripts, Thai, Lao and Khmer. Sinhala,
 Myanmar and Han get a font of their own per row or line. Measured with every language of the
-caption-language list on Windows 10; right-to-left order is a separate problem no font fixes.
+caption-language list on Windows 10.
+
+sv_ttk's own Windows 11 fonts ("Segoe UI Variable ...") have no Arabic or Hebrew letters. Tk then
+borrows each word on its own while the space stays in the base font, so the words of a Persian,
+Arabic, Urdu or Hebrew label, button, tab or list row came out in reversed order (single words
+looked right). Segoe UI has the letters: the whole text is one run and Windows orders it. The
+theme fonts therefore use Segoe UI (``use_ui_family``) in every interface language, since a file
+name can be Persian in an English window.
 
 A font of their own has a cost: Tk then draws the whole line as one run, and Tk 8.6 on Windows
 draws a run in pieces of about 200 bytes, the first cut at the first character boundary at or
@@ -51,7 +58,7 @@ from tkinter import font as tkfont
 from tkinter import ttk
 
 from app import dpi
-from app.theme import system_fonts, tokens
+from app.theme import fonts, system_fonts, tokens
 
 logger = logging.getLogger(__name__)
 
@@ -84,7 +91,6 @@ _NEUTRAL_KANA = frozenset({0x309B, 0x309C, 0x30FB, 0x30FC, 0xFF70, 0xFF9E, 0xFF9
 # Tie-break when two scripts have as many characters: the one with the tallest marks first.
 _TIE_ORDER = ("myanmar", "sinhala", "indic", "khmer", "thai", "lao", "kana", "han")
 
-TREE_FONT = "WtsTreeFont"     # named font of the Treeview rows on Windows 10
 _TREE_TAG = "script-font-"   # Treeview tags: "script-font-Myanmar_Text"
 _TEXT_TAG = "script-font-"   # tk.Text tags, same shape
 _ROW_PAD = 3                 # sv_ttk's row height = line height + 3
@@ -198,47 +204,6 @@ def _int(value: object) -> int:
         return 0
 
 
-def fix_tree_font(root: tk.Misc) -> bool:
-    """Windows 10: Treeview rows in Segoe UI where sv_ttk's Windows 11 font is missing.
-
-    sv_ttk asks for "Segoe UI Variable Text", which Windows 10 does not have, so Tk falls back to
-    Arial, and Arial makes Tk borrow CJK glyphs from a different font per character. Style
-    settings belong to the theme, so ``apply_theme_fonts`` runs this after every theme switch.
-    True when the rows use the fixed font.
-    """
-    if not _on_windows():
-        return False
-    style = ttk.Style(root)
-    current = str(style.lookup("Treeview", "font"))
-    if current == TREE_FONT:
-        # This theme kept the fixed font: it follows the body font's (scaled) size, and the
-        # rows must still fit its line.
-        if "SunValleyBodyFont" in root.tk.splitlist(root.tk.call("font", "names")):
-            size = root.tk.call("font", "configure", "SunValleyBodyFont", "-size")
-            root.tk.call("font", "configure", TREE_FONT, "-size", size)
-        line = _int(root.tk.call("font", "metrics", TREE_FONT, "-linespace"))
-        if _int(style.lookup("Treeview", "rowheight")) < line + _ROW_PAD:
-            style.configure("Treeview", rowheight=line + _ROW_PAD)
-        return True
-    try:
-        base = tkfont.nametofont(current, root=root) if current else None
-    except tk.TclError:
-        base = None
-    if base is None or base.actual("family") == base.cget("family"):
-        return False  # no theme font, or the asked-for font is installed (Windows 11)
-    family = _installed_family("ui", installed_families(root))
-    if family is None:
-        return False
-    if TREE_FONT in root.tk.splitlist(root.tk.call("font", "names")):
-        root.tk.call("font", "configure", TREE_FONT, "-family", family, "-size", base.cget("size"))
-    else:
-        root.tk.call("font", "create", TREE_FONT, "-family", family, "-size", base.cget("size"))
-    line = _int(root.tk.call("font", "metrics", TREE_FONT, "-linespace"))
-    rows = max(_int(style.lookup("Treeview", "rowheight")), line + _ROW_PAD)
-    style.configure("Treeview", font=TREE_FONT, rowheight=rows)
-    return True
-
-
 def _tree_font_size(widget: tk.Misc, style_name: str = "Treeview") -> int:
     name = str(ttk.Style(widget).lookup(style_name or "Treeview", "font"))
     try:
@@ -280,7 +245,42 @@ _THEME_FONTS = (
     "SunValleyBodyLargeFont", "SunValleySubtitleFont", "SunValleyTitleFont",
     "SunValleyTitleLargeFont", "SunValleyDisplayFont",
 )
+# The theme fonts sv_ttk draws in a "Semibold" face.
+_STRONG_THEME_FONTS = frozenset({
+    "SunValleyBodyStrongFont", "SunValleySubtitleFont", "SunValleyTitleFont",
+    "SunValleyTitleLargeFont", "SunValleyDisplayFont",
+})
 _BASE_SIZES = "wts_theme_font_base"   # Tcl array: each theme font's size as sv_ttk made it
+
+
+def use_ui_family(root: tk.Misc) -> bool:
+    """Windows: sv_ttk's named fonts in Segoe UI instead of "Segoe UI Variable ...".
+
+    The variable fonts lack Arabic and Hebrew letters, which reverses the word order of
+    right-to-left text (module docstring); Windows 10 does not have them, and Tk would use Arial.
+    Same line height and nearly the same widths, so no layout depends on it. True when a font
+    changed.
+    """
+    if not _on_windows():
+        return False
+    installed = installed_families(root)
+    family = _installed_family("ui", installed)
+    if family is None:
+        return False
+    strong = f"{family} Semibold"
+    names = set(root.tk.splitlist(root.tk.call("font", "names")))
+    changed = False
+    for name in _THEME_FONTS:
+        if name not in names:
+            continue
+        wanted, weight = family, "normal"
+        if name in _STRONG_THEME_FONTS:
+            wanted, weight = (strong, "normal") if strong in installed else (family, "bold")
+        if (str(root.tk.call("font", "configure", name, "-family")) != wanted
+                or str(root.tk.call("font", "configure", name, "-weight")) != weight):
+            root.tk.call("font", "configure", name, "-family", wanted, "-weight", weight)
+            changed = True
+    return changed
 
 
 def scale_theme_fonts(root: tk.Misc, factor: float | None = None) -> bool:
@@ -317,8 +317,8 @@ def scale_theme_fonts(root: tk.Misc, factor: float | None = None) -> bool:
 
 
 def apply_theme_fonts(root: tk.Misc) -> None:
-    """Call after every ``sv_ttk.set_theme``: the theme fonts at the display scale, the Treeview
-    font fix and the taller row styles.
+    """Call after every ``sv_ttk.set_theme``: the theme fonts in Segoe UI at the display scale
+    and the taller row styles.
 
     Setting a ttk style option makes Tk send <<ThemeChanged>> to every widget, and sv_ttk then
     resets each ttk.Entry / Combobox to its own font. So the row styles a script font may need
@@ -327,8 +327,9 @@ def apply_theme_fonts(root: tk.Misc) -> None:
     (``tree_row_tags``), which changes no style.
     """
     system_fonts.apply(root)
+    use_ui_family(root)  # before the scaling, which measures the line for the row height
     scale_theme_fonts(root)
-    fix_tree_font(root)
+    fonts.embolden_substitutes(root)
     if not _on_windows():
         return
     style = ttk.Style(root)
@@ -412,7 +413,8 @@ def tree_row_tags(tree: ttk.Treeview, *texts: str, language: str | None = None) 
 # ------------------------------------------------------------------------- tk.Text
 
 def use_text_font(widget: tk.Text) -> bool:
-    """A proportional font with room for tall marks instead of Tk's Courier New (Windows only).
+    """A proportional font with room for tall marks instead of Tk's Courier New (Windows), or the
+    system's text font instead of its small typewriter font (macOS). Linux: unchanged.
 
     Segoe UI's line is one pixel shallower below the baseline than Courier New's, so each line
     also gets ``tokens.TEXT_LINE_GAP`` pixels above and below (marks below Lao letters). The
@@ -420,14 +422,15 @@ def use_text_font(widget: tk.Text) -> bool:
     small window, so its ``height`` (in lines) drops until the box asks for no more pixels than
     before.
     """
-    if not _on_windows():
-        return False
-    family = _installed_family("ui", installed_families(widget))
-    if family is None:
-        return False
+    font: tuple[str, int] | str = "TkTextFont"
+    if _on_windows() or sys.platform != "darwin":
+        family = _installed_family("ui", installed_families(widget)) if _on_windows() else None
+        if family is None:
+            return False
+        font = (family, tokens.FONT_BODY)
     before = widget.winfo_reqheight()
     lines = _int(widget.cget("height"))
-    widget.configure(font=(family, tokens.FONT_BODY),
+    widget.configure(font=font,
                      spacing1=tokens.TEXT_LINE_GAP, spacing3=tokens.TEXT_LINE_GAP)
     while lines > 1 and widget.winfo_reqheight() > before:
         lines -= 1

@@ -36,7 +36,7 @@ Contents: [In-app toggle](#easiest-the-one-click-toggle-in-the-app) ·
 
 ## Easiest: the one-click toggle in the app
 
-Open the desktop app and go to the **Web / LAN access** tab. There is one
+Open the desktop app and go to the **Phone access** tab. There is one
 obvious button:
 
 - Click **Start web access** to turn it on. The status line shows the
@@ -45,16 +45,19 @@ obvious button:
 - Click **Stop web access** to turn it off. It is off until you start it,
   and it stops automatically when you close the app.
 
-Optional settings on that tab (all remembered for next time):
+Choose these before you start it (all remembered for next time):
 
-- **Port**: the number after the address. Leave the default (8765) unless
-  it is already in use; if it is, the app quietly picks a free port and
-  shows you the one it used.
 - **Share on local network**: OFF (default) = only this computer can use it
   and there is no firewall prompt. ON = other devices on your network can
   use it; your system may ask to allow it through the firewall, click **Allow**.
 - **Access password (optional)**: leave blank for none. If you set one,
   share it; see [Authentication](#authentication) for how clients send it.
+
+Under **More options**:
+
+- **Port**: the number after the address. Leave the default (8765) unless
+  it is already in use; if it is, the app quietly picks a free port and
+  shows you the one it used.
 - **Use HTTPS (self-signed certificate)**: serve over TLS, see
   [HTTPS](#https-self-signed-certificate).
 - **Webhook URL (optional)**: see [Completion webhook](#completion-webhook).
@@ -144,6 +147,8 @@ python gui.py transcribe FILE [--language en] [--formats srt txt] [--diarization
 `--formats`, `--diarization` and `--audio-track` apply to that one run. Audio tracks
 are numbered from zero, so `--audio-track 1` selects the second audio track. If
 omitted, the app uses the file's default audio track.
+One command-line transcription per user runs at a time (the Explorer menu entry starts
+one per selected file): the others say that they are waiting, then run in turn.
 The command writes the outputs next to the input file and exits with code 0 on success,
 2 for a missing file or unknown model, 3 when the model cannot be loaded and 4
 when the transcription failed. Run `python gui.py transcribe --help` for the
@@ -244,6 +249,7 @@ Errors use OpenAI's envelope:
 | 413 | upload larger than the cap |
 | 500 | transcription failed or was cancelled |
 | 503 | job queue full, or the server is shutting down |
+| 507 | the server's disk is full; `POST /api/jobs` answers the same way |
 
 The `401` for a **GET** route (for example `/v1/models` without a token) uses
 the plain `{"error": "auth required"}` shape of the job API instead.
@@ -281,6 +287,9 @@ AUDIO_STT_OPENAI_API_KEY=mysecret
 AUDIO_STT_MODEL=whisper-1
 ```
 
+Once the audio settings have been saved in Open WebUI, they win over these variables at later starts:
+change them on that page. Tested with Open WebUI 0.14.3.
+
 If Open WebUI runs in Docker, the container cannot reach the host's
 `127.0.0.1`. Start the server with `--lan` and use the computer's LAN address
 or `host.docker.internal` as `<host>`; any other host name needs a password
@@ -292,15 +301,15 @@ transcription API. Browser microphone input was not tested.
 
 [Claude Code](https://claude.com/claude-code) can use the server's
 [MCP endpoint](#mcp-for-ai-assistants) as tools. The app's server must be
-**on** — start it with the **Web / LAN access** tab's **Start web access**
+**on** — start it with the **Phone access** tab's **Start web access**
 button, or `python gui.py serve` — then register it once:
 
 ```
 claude mcp add --transport http whisper http://127.0.0.1:<port>/mcp --header "Authorization: Bearer <access password>"
 ```
 
-- `<port>` is the server's port (the default is 8765). The app's Help menu
-  has a **Copy MCP setup** item that copies this command with the live port
+- `<port>` is the server's port (the default is 8765). The **Phone access**
+  tab has a **Copy MCP setup** button under **More options** that copies this command with the live port
   filled in; only the password is left for you to replace.
 - `<access password>` is the server's optional **Access password**. With no
   password set, leave the whole `--header` argument out.
@@ -405,7 +414,10 @@ set, except `GET /` (the page itself).
 
 `status` is one of `queued`, `downloading`, `running`, `finished`, `error`,
 `cancelled`. Cancel, pause and resume answer 404 `no such active job` for a
-job that already ended. A job's `error` names files by their file name only,
+job that already ended. A paused job that is still `queued` keeps its place in
+the queue while the jobs behind it run; once resumed it starts before them.
+Pausing the job that is `running` or `downloading` holds the queue, because the
+server works on one job at a time. A job's `error` names files by their file name only,
 never by their full path on the server.
 
 `/api/health` also reports the queue, so a client can wait before it submits:
@@ -464,7 +476,8 @@ request cannot redirect your audio to a cloud service.
 
 One exception, chosen by the server itself (ADR 0016, 0018): a job that names a
 language with a model trained for it (Persian, Chinese, Japanese, German, Thai,
-Swedish, Hebrew), when that model is already on this PC and the server runs the
+Swedish, Hebrew, Russian, Hindi, Turkish, Korean, Bengali, Tamil, Telugu, Marathi,
+Kannada, Finnish, Norwegian, Danish, Slovak), when that model is already on this PC and the server runs the
 Whisper engine, runs on that local model instead of the general one. Only one
 of the two models is kept in memory, so switching between kinds of jobs costs
 one model load. `GET /api/options` lists these languages under
@@ -479,9 +492,10 @@ load, the job runs on the general model and says so in `warning`.
 `POST /api/language-models/<language>/download` asks the PC to download that
 language's model in the background (ADR 0018): `202` when it starts, `200`
 when it is already there, `409` while another model downloads or when the PC
-refuses (Work offline, not enough disk space, a build that cannot install the
-engine), `404` for a language without one. Only the models of that fixed list
-can be fetched, from their fixed Hugging Face repositories; the request never
+refuses (Work offline, not enough disk space or memory, a build that cannot
+install the engine), `404` for a language without one. Only the models of that
+list and those the project published since (ADR 0026) can be fetched, from their
+fixed Hugging Face repositories; the request never
 names a URL, an engine or a folder, and the desktop's own engine and model
 stay as they are. The page offers it as **Download it to the PC**. It takes
 the same password as every other request when one is set.
@@ -505,7 +519,8 @@ assistant can see it while the job is still running:
 ```
 
 `warnings` is a list of plain-English strings and is absent when there is nothing to say
-(a GPU run, or a run that asked for the CPU, has none). The web page shows each entry in red
+(a GPU run, or a run that asked for the CPU, has none). A link whose stream has pieces the site no longer
+delivers is transcribed anyway; an entry then says how many parts are missing. The web page shows each entry in red
 under the job's status, and the [completion webhook](#completion-webhook) carries the same list. The same
 fallback is also reported to a program that drives the transcription worker directly: see the `warning` event
 (`code` `gpu_fallback_cpu`) in `core/worker.py` and [ARCHITECTURE.md](ARCHITECTURE.md#worker-stdio-protocol).
@@ -601,7 +616,7 @@ still locked out with the rest of the address, and a stolen cookie works for
 up to 15 minutes without the password.
 
 The page at `/` loads without a token; its API calls need one. Type it into
-the page's **Auth token** box, or open a link with it added, for example
+the page's **Access password** box, or open a link with it added, for example
 `http://192.168.1.42:8765/?token=mysecret` (characters other than letters and
 digits must be percent-encoded there; the box takes the password as typed):
 the page moves the token into the box and removes it from the address bar and
@@ -781,6 +796,8 @@ Behaviour to know:
   An upload that ends before its declared length or final chunk is
   refused with HTTP 400 and creates no job. File names are read as UTF-8, as
   browsers send them.
+- **One link, one recording.** A link that opens several videos (a playlist or channel page) is refused before
+  anything is downloaded.
 - **Link downloads are bounded.** One URL job may download at most 4 GB and
   run for 2 hours; Cancel stops a running download. The job list and the
   webhook show a link's address without its query string and user info.
@@ -899,6 +916,10 @@ Behaviour to know:
   there are never more than 80 living handlers. Connections whose header has
   arrived are never evicted; when no pending connection can be replaced, or
   the allowance is used up, the answer is 503.
+  One exception: a request refused for a wrong or missing password (or, with a
+  password set, a foreign origin) counts as pending again while its body is
+  read, under the same limit of 4 per address; past the limit it is answered
+  without reading the body.
   Once three quarters of the slots are in use, every reply ends its connection
   (`Connection: close`), and an idle keep-alive connection is kept for at most
   15 seconds, so browsers cannot hold the slots between requests.
@@ -985,7 +1006,7 @@ Keys in `config.json` (see [CONFIG.md](CONFIG.md)) hold the defaults. The
 `serve` subcommand reads `server_port`, `server_max_upload_mb`,
 `server_https_enabled`, `server_webhook_url`, `server_webhook_secret` and
 `server_webhook_header_name` when its flags are omitted;
-the in-app **Web / LAN access** toggle reads and writes all of them except
+the in-app **Phone access** toggle reads and writes all of them except
 `server_max_upload_mb`, which it only reads (edit that one in `config.json`):
 
 ```
@@ -999,6 +1020,7 @@ server_webhook_secret  ""       secret sent as a header on every webhook POST (e
 server_webhook_header_name  "X-Whisper-Webhook-Secret"  name of that header
 server_allowed_private_networks  []  local networks link jobs may use (CIDRs)
 server_nat64_prefixes  []  NAT64/DNS64 translator prefixes of this network (IPv6 CIDRs)
+server_more_options_open  false  Phone access tab: More options was left open
 ```
 
 `server_allowed_private_networks` is a list of CIDR strings, for example

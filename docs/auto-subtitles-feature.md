@@ -1,8 +1,10 @@
-# Automatic Subtitles — Download Videos tab
+# Automatic Subtitles — Download tab
+
+Historical design note: the code it points at has since been split into other files.
 
 ## Summary
 
-The Download Videos tab now has a checkbox plus language combo that, when
+The Download tab now has a checkbox plus language combo that, when
 enabled, runs a `yt-dlp --skip-download --write-auto-subs --write-subs`
 phase before the media download. The chosen language code (or the
 auto-detected original language when "Automatic" is picked) is passed via
@@ -78,7 +80,7 @@ Test target: `https://www.youtube.com/watch?v=dQw4w9WgXcQ` (Rick Astley — heav
 ### Headless launch verification
 
 `python` driver started `gui.App()` (with `start_standby_worker` neutered to avoid model dependencies), confirmed:
-- 3 tabs: `Transcribe`, `Transcription Queue`, `Download Videos`.
+- 3 tabs: `Transcribe`, `Queue`, `Download`.
 - Subtitle checkbox initial = False (or restored from config).
 - Subtitle combo initial state = `disabled` (no flash).
 - Toggle on/off flips combo state correctly.

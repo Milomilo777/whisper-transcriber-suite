@@ -18,6 +18,7 @@ from tkinter import ttk  # noqa: E402
 
 from app import app as appmod  # noqa: E402
 from app.widgets import tabs  # noqa: E402
+from app.domain.log_line import to_person  # noqa: E402
 from core.task import TranscriptionTask  # noqa: E402
 
 
@@ -41,21 +42,33 @@ def _buttons(widget, out=None):
     return out
 
 
-def _card(root, tmp_path, count: int):
+def _open_files(fake) -> None:
+    """The saved files are folded: open them as a click on their line does."""
+    header = next(w for w in _all(fake.last_result_body) if w.winfo_class() == "TLabel"
+                  and "Saved" in str(w.cget("text")))
+    header.event_generate("<Button-1>")
+    _update(header.winfo_toplevel())
+
+
+def _card(root, tmp_path, count: int, names: "list[str] | None" = None, **task_fields):
     out_dir = tmp_path / f"n{count}"
     out_dir.mkdir()
     paths = []
-    for i in range(count):
-        p = out_dir / f"clip.fmt{i}"
+    for name in names or [f"clip.fmt{i}" for i in range(count)]:
+        p = out_dir / name
         p.write_bytes(b"x" * 300)
         paths.append(str(p))
     task = TranscriptionTask(str(out_dir / "clip.mp3"))
     task.output_paths = paths
+    for name, value in task_fields.items():
+        setattr(task, name, value)
     opened: list[str] = []
+    outer = ttk.Frame(root)
+    outer.pack()
+    frame = ttk.Frame(outer)  # gridded by the first result, as on the tab
     fake = SimpleNamespace(
-        last_result_frame=ttk.Frame(root), last_result_empty_label=MagicMock(),
-        last_result_body=ttk.Frame(root), tray=None, log=MagicMock(), nb=MagicMock(),
-        t1=object(), app_config={}, chime_on_complete_var=None,
+        last_result_frame=frame, last_result_body=ttk.Frame(frame), tray=None, log=MagicMock(), nb=MagicMock(),
+        t1=object(), app_config={}, chime_on_complete_var=None, sync_transcribe_ready=MagicMock(),
         _open_file=opened.append, _open_folder=MagicMock(),
         open_transcript_viewer_for=MagicMock(), _save_shareable_page_for=MagicMock(),
     )
@@ -65,6 +78,7 @@ def _card(root, tmp_path, count: int):
 
 
 def _height(fake) -> int:
+    _open_files(fake)
     return fake.last_result_body.winfo_reqheight()
 
 
@@ -77,6 +91,7 @@ def test_card_height_does_not_grow_past_the_cap(root, tmp_path) -> None:
 
 def test_few_files_are_not_wrapped_in_a_scroller(root, tmp_path) -> None:
     fake, _paths, _opened = _card(root, tmp_path, tabs.LAST_RESULT_MAX_ROWS)
+    _open_files(fake)
     kinds: list[str] = []
 
     def walk(w):
@@ -90,6 +105,7 @@ def test_few_files_are_not_wrapped_in_a_scroller(root, tmp_path) -> None:
 
 def test_long_list_scrolls_and_every_file_stays_reachable(root, tmp_path) -> None:
     fake, paths, opened = _card(root, tmp_path, 12)
+    _open_files(fake)
     canvas = next(c for c in _all(fake.last_result_body) if c.winfo_class() == "Canvas")
     assert any(w.winfo_class() == "TScrollbar" for w in _all(fake.last_result_body))
     open_buttons = [b for b in _buttons(fake.last_result_body) if str(b.cget("text")) == "Open"]
@@ -115,6 +131,132 @@ def _all(widget):
         yield from _all(child)
 
 
+def _texts(fake) -> list[str]:
+    return [str(w.cget("text")) for w in _all(fake.last_result_body) if w.winfo_class() in ("TLabel", "TButton")]
+
+
+def test_open_transcript_is_the_first_button_and_stands_before_the_files(root, tmp_path) -> None:
+    """The buttons came after the file list and fell out of sight in a small window."""
+    fake, paths, _opened = _card(root, tmp_path, 0, names=["clip.srt", "clip.json"])
+    buttons = _buttons(fake.last_result_body)
+    assert [str(b.cget("text")) for b in buttons[:2]] == ["Open transcript", "Open folder"]
+    assert str(buttons[0].cget("style")) == "Accent.TButton"
+    texts = _texts(fake)
+    saved = next(i for i, text in enumerate(texts) if "Saved 1 output file" in text)
+    assert texts.index("Open transcript") < saved
+    buttons[0].invoke()
+    assert fake.open_transcript_viewer_for.call_args.args[:2] == (str(tmp_path / "n0" / "clip.mp3"), paths[1])
+
+
+def test_a_run_without_a_json_opens_its_text_file(root, tmp_path) -> None:
+    fake, paths, opened = _card(root, tmp_path, 0, names=["clip.txt"])
+    assert fake.last_result_open_btn is not None
+    fake.last_result_open_btn.invoke()
+    assert opened == paths
+
+
+def test_the_files_are_folded_and_a_json_has_no_row(root, tmp_path) -> None:
+    fake, _paths, _opened = _card(root, tmp_path, 0, names=["clip.srt", "clip.json", "clip.chapters.json"])
+    assert any("Saved 1 output file in" in text for text in _texts(fake))  # as many as it lists
+    _open_files(fake)
+    rows = [text for text in _texts(fake) if "•" in text]
+    assert len(rows) == 1 and "clip.srt" in rows[0]
+
+
+def test_a_run_that_wrote_only_a_json_still_names_a_file(root, tmp_path) -> None:
+    fake, _paths, _opened = _card(root, tmp_path, 0, names=["clip.json"])
+    assert any("Saved 1 output file in" in text for text in _texts(fake))
+
+
+def test_an_empty_file_of_a_silent_recording_is_no_result(root, tmp_path) -> None:
+    fake, paths, _opened = _card(root, tmp_path, 0, names=["clip.srt", "clip.json"], no_speech=True)
+    assert any("Saved 1 output file in" in text for text in _texts(fake))  # it holds something
+    with open(paths[0], "wb"):
+        pass
+    fake.last_result_body = ttk.Frame(fake.last_result_frame)
+    appmod.App.show_last_result(fake, _silent(tmp_path, paths))  # type: ignore[arg-type]
+    assert not any("output file" in text for text in _texts(fake)) and "Open folder" in _texts(fake)
+
+
+def _silent(tmp_path, paths) -> TranscriptionTask:
+    task = TranscriptionTask(str(tmp_path / "clip.mp3"))
+    task.output_paths, task.no_speech = paths, True
+    return task
+
+
+def test_the_speed_and_the_device_are_in_the_details_only(root, tmp_path) -> None:
+    fake, _paths, _opened = _card(
+        root, tmp_path, 0, names=["clip.srt"], detected_language="en", speed_x=11.5, speed_audio_s=2520.0,
+        speed_seconds=219.0, speed_model="small", speed_device="cpu")
+    assert "English" in _texts(fake)
+    assert not any("CPU" in text or "11.5x" in text for text in _texts(fake))
+    said, = fake.log.call_args.args
+    assert "11.5x" in said and "CPU" in said and "11.5x" not in to_person(said)[0]
+
+
+def _host(root, history):
+    frame = ttk.Frame(root)
+    host = SimpleNamespace(
+        last_result_frame=frame, last_result_body=ttk.Frame(frame), tray=MagicMock(), log=MagicMock(),
+        nb=MagicMock(), t1=object(), app_config={}, chime_on_complete_var=MagicMock(), bell=MagicMock(),
+        sync_transcribe_ready=MagicMock(), history=history, _closing=False, post_to_main=lambda call: call(),
+        note_job_success=MagicMock(), offer_first_file_result=MagicMock(), open_transcript_viewer_for=MagicMock(),
+    )
+    host.frame = frame
+    return host
+
+
+def _saved_row(folder, name: str, row_id: int):
+    out = folder / f"{name}.json"
+    out.write_text('[{"start": 0, "end": 1, "text": "hello"}]', encoding="utf-8")
+    return {"id": row_id, "file_path": str(folder / f"{name}.mp3"), "status": "finished", "task": "transcribe",
+            "language": "fr", "output_paths": [str(out)], "run_options": {}}
+
+
+def test_after_a_restart_the_card_shows_the_newest_saved_result_without_a_sound(root, tmp_path) -> None:
+    host = _host(root, SimpleNamespace(list_transcriptions=lambda limit: [_saved_row(tmp_path, "talk", 3)]))
+    appmod.App._load_last_result(host)  # type: ignore[arg-type]
+    texts = _texts(host)
+    assert host.frame.winfo_manager() == "grid"
+    assert any("talk.mp3" in text for text in texts) and "French" in texts
+    host.last_result_open_btn.invoke()
+    assert host.open_transcript_viewer_for.call_args.args[1] == str(tmp_path / "talk.json")
+    for told in (host.log, host.bell, host.tray.notify, host.note_job_success, host.offer_first_file_result):
+        told.assert_not_called()
+    assert "_last_result_source" not in vars(host)  # the next step stays "Browse files"
+
+
+def test_a_result_of_this_session_is_not_replaced_and_no_history_shows_nothing(root, tmp_path) -> None:
+    rows = [_saved_row(tmp_path, "talk", 3)]
+    host = _host(root, SimpleNamespace(list_transcriptions=lambda limit: rows))
+    host._last_result_source = "new.mp3"
+    appmod.App._load_last_result(host)  # type: ignore[arg-type]
+    assert not host.frame.winfo_manager()
+    cleared = _host(root, SimpleNamespace(list_transcriptions=lambda limit: rows))
+    cleared.app_config = {"recent_files_dismissed_through": 3}
+    broken = _host(root, SimpleNamespace(list_transcriptions=MagicMock(side_effect=OSError)))
+    for quiet in (cleared, broken, _host(root, None),
+                  _host(root, SimpleNamespace(list_transcriptions=lambda limit: []))):
+        appmod.App._load_last_result(quiet)  # type: ignore[arg-type]
+        assert not quiet.frame.winfo_manager()
+        quiet.log.assert_not_called()
+
+
+def test_the_result_names_the_language(root, tmp_path) -> None:
+    """A wrong pick writes nonsense under a green tick; only the language tells why."""
+    picked, _p, _o = _card(root, tmp_path, 0, names=["clip.srt"], language="fr", detected_language="en")
+    assert any(text.startswith("French") for text in _texts(picked))
+    (tmp_path / "n0" / "clip.srt").unlink()
+    (tmp_path / "n0").rmdir()
+    found, _p, _o = _card(root, tmp_path, 0, names=["clip.srt"], detected_language="en", language_probability=0.3)
+    assert any(text.startswith("English (not sure)") for text in _texts(found))
+
+
+def test_the_card_appears_with_its_first_result(root, tmp_path) -> None:
+    fake, _paths, _opened = _card(root, tmp_path, 1)
+    assert fake.last_result_frame.winfo_manager() == "grid"
+
+
 def test_transcribe_tab_scrolls_when_the_window_is_short() -> None:
     # The tab sits in fit_or_scroll like the other tall tabs, so a tall card never
     # pushes the drop zone out of view or the log below the tabs down to one line.
@@ -131,9 +273,11 @@ def test_a_run_without_speech_lists_no_files_not_even_older_ones(root, tmp_path)
     task = TranscriptionTask(str(tmp_path / "clip.mp3"))
     task.output_paths = []
     task.no_speech = True
+    outer = ttk.Frame(root)
+    outer.pack()
+    frame = ttk.Frame(outer)  # gridded by the first result, as on the tab
     fake = SimpleNamespace(
-        last_result_frame=ttk.Frame(root), last_result_empty_label=MagicMock(),
-        last_result_body=ttk.Frame(root), tray=None, log=MagicMock(), nb=MagicMock(),
+        last_result_frame=frame, last_result_body=ttk.Frame(frame), tray=None, log=MagicMock(), nb=MagicMock(),
         t1=object(), app_config={}, chime_on_complete_var=None,
         _open_file=MagicMock(), _open_folder=MagicMock(),
         open_transcript_viewer_for=MagicMock(), _save_shareable_page_for=MagicMock(),
@@ -144,3 +288,19 @@ def test_a_run_without_speech_lists_no_files_not_even_older_ones(root, tmp_path)
     assert not any("clip.srt" in t for t in texts)
     assert not any("no output files were found" in t for t in texts)
     assert not [b for b in _buttons(fake.last_result_body) if str(b.cget("text")) == "Open"]
+
+
+@pytest.mark.parametrize(("source", "names", "offered"), [
+    ("clip.MP4", ["clip.srt", "clip.json"], True),
+    ("clip.mp4", ["clip.json"], False),  # nothing to draw into the picture
+    ("clip.mp3", ["clip.srt", "clip.json"], False),  # no picture
+])
+def test_a_video_with_subtitles_offers_a_subtitled_video(root, tmp_path, source, names, offered) -> None:
+    media = str(tmp_path / source)
+    fake, _paths, _opened = _card(root, tmp_path, 0, names=names, file_path=media)
+    fake._burn_subs_for = MagicMock()
+    buttons = [b for b in _buttons(fake.last_result_body) if str(b.cget("text")) == "Make subtitled video"]
+    assert len(buttons) == offered
+    for button in buttons:
+        button.invoke()
+        assert fake._burn_subs_for.call_args.args[0].file_path == media

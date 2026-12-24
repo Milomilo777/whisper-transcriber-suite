@@ -47,6 +47,11 @@ fi
 PYVER="$("$PY" -c 'import sys;print("%d.%d"%sys.version_info[:2])')"
 PY_EXE="$("$PY" -c 'import sys;print(sys.executable)')"
 say "using Python $PYVER at $PY_EXE"
+"$PY" -c 'import sys; raise SystemExit(0 if sys.version_info[:2] >= (3,11) else 1)' || {
+  echo "error: Python $PYVER is older than 3.11, which the app needs. Nothing was changed." >&2
+  echo "Install it from https://www.python.org/downloads/macos/, or pass one: PYTHON=/path/to/python3 bash $0" >&2
+  exit 1
+}
 TKVER="$("$PY" -c 'import tkinter;print(tkinter.TkVersion)' 2>/dev/null || echo none)"
 if [ "$TKVER" = "none" ]; then
   warn "tkinter missing — the GUI won't start. Use the python.org build (bundles Tk 8.6)"
@@ -62,6 +67,12 @@ fi
 # ---- venv + deps --------------------------------------------------------
 # Rebuild from scratch so a re-run after switching Python (e.g. Apple →
 # python.org) doesn't silently reuse a stale venv built against the old Tk.
+# The old one is kept beside it until the new one is complete; one still there
+# means an earlier run stopped half way.
+if [ -d "$VENV.previous" ]; then
+  rm -rf "$VENV"
+  mv "$VENV.previous" "$VENV"
+fi
 if [ -d "$VENV" ]; then
   # A venv interpreter is often a symlink to a system binary. Its directory,
   # not the final link target, is what removing the environment destroys.
@@ -80,7 +91,18 @@ if [ -d "$VENV" ]; then
   done
 fi
 say "creating virtualenv at $VENV"
-rm -rf "$VENV"
+# A venv cannot be built elsewhere and moved, so the old one steps aside.
+restore_previous() {
+  status=$?
+  rm -rf "$VENV"
+  if [ -d "$VENV.previous" ]; then
+    mv "$VENV.previous" "$VENV"
+    warn "the installation did not finish; your previous environment is back in place."
+  fi
+  exit "$status"
+}
+if [ -d "$VENV" ]; then mv "$VENV" "$VENV.previous"; fi
+trap restore_previous EXIT
 "$PY" -m venv "$VENV"
 # shellcheck disable=SC1091
 . "$VENV/bin/activate"
@@ -117,6 +139,13 @@ grep -iE "$OPTIONAL_RE" "$REPO_ROOT/requirements.txt" | sed 's/[[:space:]]*#.*//
     warn "optional '$req' failed to install — that one feature stays disabled; the app still works."
 done
 python -m pip install --upgrade yt-dlp
+# The new environment is complete.
+trap - EXIT
+if [ -d "$VENV.previous" ]; then
+  rm -rf "$VENV.discard"
+  mv "$VENV.previous" "$VENV.discard"
+  rm -rf "$VENV.discard"
+fi
 
 # ---- ffmpeg -------------------------------------------------------------
 # Always materialise ffmpeg/ffprobe INTO bin/ (symlink), even when

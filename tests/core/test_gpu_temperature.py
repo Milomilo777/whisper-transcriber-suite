@@ -57,6 +57,35 @@ def test_paced_iterator_finishes_and_closes_without_long_sleeps():
     assert clock.gaps and max(clock.gaps) <= .1
 
 
+@pytest.mark.parametrize("after, most", [(35, 12), (90, 180.1)])
+def test_a_computer_that_slept_does_not_cool_for_hours(after, most):
+    """Windows counts sleep in its monotonic clock, so the step seems to have worked all night."""
+    c, clock, _ = controller([90] * 6 + [after] * 5000)
+    for _ in range(5):  # the load is down to a quarter
+        clock.now += 3
+        c.before_step()
+    def decode():
+        clock.now += 28800
+        yield "last words before the lid closed"
+        yield "next"
+    segments = c.pace(decode())
+    next(segments)
+    woke = clock.now
+    assert next(segments) == "next"
+    assert clock.now - 28800 - woke <= most
+
+
+def test_a_long_step_on_a_hot_board_still_gets_its_break():
+    c, clock, _ = controller([90] * 5000)
+    c.share = .5
+    def decode():
+        clock.now += 40
+        yield 1
+        yield 2
+    assert list(c.pace(decode())) == [1, 2]
+    assert sum(clock.gaps) >= 40
+
+
 def test_unreadable_probe_becomes_inactive_once():
     c, clock, logs = controller([None])
     assert list(c.pace(iter(range(10)))) == list(range(10))

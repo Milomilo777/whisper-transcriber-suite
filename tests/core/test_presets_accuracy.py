@@ -11,6 +11,7 @@ import pytest
 from app.app import App
 from app.dialogs import presets
 from core import config
+from core.hardware import Computer
 from core.model_manager import catalog_resolve_entry
 
 
@@ -28,15 +29,9 @@ class _Var:
             self.on_set()
 
 
-class _Combo:
-    def __init__(self):
-        self.options = {"values": ("Fast", "Balanced", "Best"), "width": 10}
-
-    def cget(self, key):
-        return self.options[key]
-
-    def configure(self, **kwargs):
-        self.options.update(kwargs)
+class _Choice:
+    def show(self, options):
+        self.options = tuple(options)
 
 
 @pytest.fixture
@@ -55,7 +50,7 @@ def host(tmp_path, monkeypatch):
         ("transcribe_accuracy_note_var", ""),
     )}
     app = SimpleNamespace(
-        app_config=cfg, **variables, transcribe_accuracy_combo=_Combo(),
+        app_config=cfg, **variables, transcribe_accuracy_choice=_Choice(),
         transcription_service=SimpleNamespace(active_workers=lambda: [], stop_all=Mock()),
         _accuracy_choice="fast", _accuracy_picked_level="fast", _accuracy_ram_gb=32,
         _transcribe_accuracy_label_to_level={"Fast": "fast", "Balanced": "balanced", "Best": "best"},
@@ -67,6 +62,7 @@ def host(tmp_path, monkeypatch):
     app._selected_transcribe_language = lambda: {"English": "en", "French": "fr", "Arabic": "ar"}.get(
         app.transcribe_lang_var.get())
     app._refresh_accuracy_row = MethodType(App._refresh_accuracy_row, app)
+    app._this_computer = lambda: Computer(ram_gb=32, cores=8, gpu=True)
     return app
 
 

@@ -11,7 +11,9 @@ from app.dialogs import transcript_viewer
 def test_player_disables_subtitle_discovery_only_on_windows(monkeypatch, platform):
     # The same instance also creates media when switching recordings.
     monkeypatch.setattr(transcript_viewer, "sys", SimpleNamespace(platform=platform))
-    viewer = Mock(media_path="Interview.wav", segments=[])
+    viewer = Mock(media_path="Interview.wav", segments=[], _pending_seek_ms=None,
+                  _playback_audio_track=None)
+    viewer._load_media = lambda: transcript_viewer.TranscriptViewer._load_media(viewer)
     transcript_viewer.TranscriptViewer._init_vlc_player(viewer)
     instance = viewer.vlc_mod.Instance
     instance.assert_called_once()

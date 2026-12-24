@@ -15,8 +15,10 @@ def _viewer(text):
     viewer._active_segment_idx = viewer._find_dialog = None
     viewer._qc_issues = subtitle_qc.check_segments(viewer.segments)
     viewer.tree = Mock()
+    viewer.tree.cget.return_value = ("#all",)
     viewer.tree.get_children.return_value = ()
     viewer._tags_for = lambda index: ()
+    viewer._cut_visible_rows = Mock()  # the stand-in list has no column to measure
     viewer._refresh_caption = viewer._refresh_quality = viewer._refresh_reading = Mock()
     return viewer
 

@@ -12,6 +12,7 @@ import time
 from queue import Empty
 from unittest.mock import MagicMock
 
+from app.domain.log_line import to_person
 from app.services.transcription_service import HUNG_WORKER_NOTE, TranscriptionService
 
 
@@ -143,10 +144,13 @@ def test_worker_hangs_without_events(tmp_path):
     worker["last_event_at"] = time.monotonic() - 3000
     app.workers.append(worker)
     svc.restart_worker = MagicMock()
+    said: list = []
+    app.log = lambda message: said.append(to_person(message))  # type: ignore[method-assign]
 
     svc._poll_once()
 
     assert task.status == "error"
+    assert ("test2.mp3: " + HUNG_WORKER_NOTE, "problem") in said  # not only a red row in the Queue
     assert app.history.finish_transcription.call_count == 1
     kwargs = app.history.finish_transcription.call_args.kwargs
     assert kwargs["status"] == "error"

@@ -261,3 +261,24 @@ def test_privacy_log_follows_the_running_server_webhook(root, monkeypatch):
         assert "Web access webhook:" not in win.text.get("1.0", "end")
     finally:
         win.destroy()
+
+
+def test_check_privacy_answers_first_and_keeps_the_log_behind_details(root, monkeypatch):
+    offline_on = [False]
+    monkeypatch.setattr(offline, "is_offline", lambda: offline_on[0])
+    config = {"transcribe_backend": "cloud_stt"}
+    win = osm.NetworkLogWindow(root, get_check=lambda: None, post_to_main=_Bridge(), get_config=lambda: config)
+    try:
+        assert win.title() == "Check privacy"
+        assert "is sent to an online service" in win.answer.cget("text")
+        assert "Google Gemini API" in win.uses.cget("text")
+        assert "App configuration" not in win.uses.cget("text") and "App configuration" in win.content()
+        assert not win.details.is_open
+        win.show_details()
+        assert win.details.is_open
+        offline_on[0] = True
+        win.refresh()
+        assert win.answer.cget("text") == "Your recordings and transcripts stay on this computer."
+        assert win.uses.cget("text") == "Work offline is on, so the app makes no network connection."
+    finally:
+        win.destroy()

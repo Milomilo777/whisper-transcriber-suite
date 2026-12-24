@@ -90,7 +90,7 @@ def capture_pure(mp: pytest.MonkeyPatch) -> States:
         ("off", {}),
         ("remote_no_model", {"ai_enabled": True, "llm_provider": "remote"}),
         ("remote_model", {"ai_enabled": True, "llm_provider": "remote", "llm_remote_model": "m-1"}),
-        ("local", {"ai_enabled": True}),
+        ("local", {"ai_enabled": True, "ai_model_path": "m-2.gguf"}),
     ):
         fake = _llm_self(config)
         tv.TranscriptViewer._refresh_ai_status(fake)
@@ -109,7 +109,7 @@ def capture_pure(mp: pytest.MonkeyPatch) -> States:
     report = viewer_exports.ExportReport(
         updated=["/t/a.srt", "/t/a.vtt"], stale=["/t/a.txt"], unchecked=["/t/a.md"],
         linked=["/t/a.tsv"], raced=["/t/a.lrc"], failed=["/t/a.docx"],
-        unrebuildable=["/t/a.pdf"], other=["/t/a.chapters.json"],
+        unrebuildable=["/t/a.pdf"],
     )
     states["export_notices"] = [[kind, text] for text, kind in
                                 viewer_exports.report_notices(report, "/t/a.json")]
@@ -175,11 +175,11 @@ def _patch_viewer_world(mp: pytest.MonkeyPatch, log: _Log, pending: list[Callabl
     for name in ("askyesno", "askyesnocancel", "showinfo", "showwarning", "showerror"):
         mp.setattr(tv.messagebox, name, box(name))
 
-    def askstring(title: str, prompt: str, **_k: Any) -> str:
+    def ask_text(_parent: Any, title: str, prompt: str, **_k: Any) -> str:
         log.add("askstring", title, prompt)
         return "Narrator"
 
-    mp.setattr(tv.simpledialog, "askstring", askstring)
+    mp.setattr(tv, "ask_text", ask_text)
 
     def askopen(**kw: Any) -> str:
         log.add("askopenfilename", kw.get("title", ""), *[d for d, _p in kw.get("filetypes", [])])
@@ -288,9 +288,8 @@ def _capture_main_viewer(mp: pytest.MonkeyPatch, root: Any, tmp: Path, log: _Log
     states["save"] = log.take()
 
     viewer._dirty = True
-    log.answers["askyesno"] = False
-    viewer._on_close()
     log.answers["askyesnocancel"] = None
+    viewer._on_close()
     viewer._open_in_subtitle_edit()
     viewer._confirm_exit(False)
     viewer._confirm_exit(True)
@@ -598,7 +597,7 @@ def _expected_viewer_for_platform(expected: States) -> States:
         return expected
     adjusted = dict(expected)
     viewer_edits = {
-        "Open JSON folder": "Reveal in Finder",
+        "Open folder": "Reveal in Finder",
         "Find & Replace  (Ctrl+F)": "Find & Replace  (⌘F)",
         "Save changes  (Ctrl+S)": "Save changes  (⌘S)",
     }
@@ -607,7 +606,7 @@ def _expected_viewer_for_platform(expected: States) -> States:
         rows: Rows = []
         for path, text in expected[state]:
             if text in viewer_edits and (
-                text != "Open JSON folder" or path.endswith(".!frame.!frame.!button")
+                text != "Open folder" or path.endswith(".!frame.!frame.!button")
             ):
                 counts[text] += 1
                 rows.append([path, viewer_edits[text]])
@@ -676,7 +675,6 @@ def test_placeholder_values_survive_in_the_pseudo_locale(
         monkeypatch: pytest.MonkeyPatch, pseudo: Any) -> None:
     got = capture_pure(monkeypatch)
     notices = " ".join(t for _w, t in got["export_notices"])
-    for name in ("a.srt, a.vtt", "a.json", "a.docx", "a.lrc", "a.tsv", "a.md", "a.txt", "a.pdf",
-                 "a.chapters.json"):
+    for name in ("a.srt, a.vtt", "a.json", "a.docx", "a.lrc", "a.tsv", "a.md", "a.txt", "a.pdf"):
         assert name in notices
     assert "m-1" in dict(got["ai_config"])["status:remote_model"]

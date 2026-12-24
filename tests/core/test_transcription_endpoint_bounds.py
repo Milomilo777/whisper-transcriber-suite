@@ -4,6 +4,7 @@ from __future__ import annotations
 from contextlib import nullcontext
 from copy import deepcopy
 import json
+import threading
 from pathlib import Path
 import re
 from types import SimpleNamespace
@@ -220,8 +221,11 @@ def test_resume_cancels_while_waiting_for_lazy_model(endpoint_case, monkeypatch)
     saved = checkpoint.read_bytes()
     monkeypatch.setattr(tr, "MODEL_READY", False)
     sleeps = []
+    real_sleep, waiting = tr.time.sleep, threading.current_thread()
 
     def cancel_during_wait(seconds):
+        if threading.current_thread() is not waiting:  # left over from another test: "time" is shared
+            return real_sleep(seconds)
         assert not sleeps, "resume kept waiting after cancellation"
         sleeps.append(seconds)
         task.cancelled = True

@@ -4,14 +4,28 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 ## [Unreleased]
 
+## [2.7.0] - 2026-12-24
+
 ### Added
 
 - Text to Voice now offers tiny-ava for offline Persian (Mana and Parisa) and English (Maya) after a one-time download of about 46 MB.
+- Download history keeps interrupted transcript requests with their saved media so you can resume them after restarting.
+
 - A standalone x86_64 Linux AppImage can be built with the manual GitHub Actions workflow.
 - On Windows, Live can record your microphone and computer sound together. It keeps both recordings and labels the transcript and subtitle exports by source.
 - The website now lets you play a recording alongside its transcript and download the unedited exports.
+- Live has a **Caption window** that shows the newest lines in large text above other programs. Closing it does not stop listening.
+- Better speech models are offered for Russian, Hindi, Turkish, Korean, Tamil, Finnish, Norwegian, Danish, Slovak and other languages, also after a file whose language was detected. **Back to Whisper** returns with one click, and the list can grow without an app update.
+- The offline AI tools (summary, action items, questions, translation) install with one button and no longer need Python. Long transcripts are summarised in parts instead of being cut. Computers with 6 GB of memory or more now use Qwen3.5 2B (a 1.28 GB download).
+- **Find & Replace** can remember a correction and apply it to every later transcript.
+- The Japanese model (Kotoba) now decodes with the settings its model card asks for: 15-second windows and no previous text.
+- A file without sound, or one that cannot be read, is marked when it is added instead of after the model has loaded.
+- The transcript viewer plays from the selected line at 0.5x to 2x, marks lines with **M**, saves selected lines as an MP3 or MP4 clip, and exports Word and PDF.
+- Advanced settings can be searched.
 
 ### Changed
+
+- Choose **Download** or **Download and transcribe** beside the output folder. Enter repeats the last choice.
 
 - The GitHub star invitation can appear after a transcription of at least 20 minutes from the second successful job onward.
 
@@ -20,10 +34,35 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - The update bar shows both versions in your language and gives installation tips for your download. If the browser fails to open, you can try again from the bar.
 - Anonymous error reports now distinguish more audio decoding and engine failures using fixed codes.
 - Prepare a Microsoft Store edition for local CPU transcription with optional diagnostics off by default.
+- The Download, Live, Voice and Phone access tabs show only the main controls; the rest is under **More options**. Advanced settings list everyday options first.
+- Transcribe shows the running job and its result in place. The Queue shows one readable status per job and only the buttons that apply. A cancelled job can be resumed, and running a job again replaces its old row.
+- A status line replaces the log; **Show details** opens it. Help signs open by click and keyboard.
+- A transcript opens as running text (**Reading view**) and remembers your choice; a double-click there opens that line for a correction. **File > Recent files** opens the saved transcript. The last result is shown again after a restart.
+- Problems show as a short line and no longer open the log by themselves. An unreadable file says what to do, and a removed or private video is explained in plain words.
+- The selected row of a list is clearly visible, and **Resume** shows in grey while a cancelled job is still being saved.
+- In Phone access the tick for sharing on your network now comes first; it stays off until you tick it.
+- The transcript player keeps its order from left to right and no longer jumps when a caption needs a second line. The star filter waits for a marked line.
+- Quick start asks two questions and leads to your first file.
+- **Check privacy** says in plain words whether recordings leave your computer.
+- **Best** picks Large v3 Turbo on computers without a suitable GPU.
+- Your own yt-dlp configuration file no longer changes the app's downloads. A proxy set only there must now be set as a system proxy or environment variable.
+- Usage statistics also say why a run was cancelled or came out empty and how the model was picked. A failed model or video download sends only the kind of failure, the app version and the operating system.
 
 ### Fixed
 
+- English translation is no longer offered while a model for one language is in use.
+- Live lines now get your corrections list, like other transcripts.
+- Watched folder: a copy that pauses is no longer queued before it is complete (Windows).
+- Closing the app waits for Word, PDF and clip exports.
+- Bundle yt-dlp 2026.12.12, which repairs two ways of reading YouTube videos.
+- In long recordings with many pauses, more of the speech that Whisper skipped is read again.
+- A file exported from the transcript window is also updated by corrections made after the window was closed.
+- Installing over an older version removes the old version records of bundled packages, so they are not read by mistake.
+- Copied right-to-left text is exactly the transcript's.
+- Persian, Arabic and Hebrew transcripts stay readable while you click, select and correct them, and a click finds the sentence under the pointer.
+- Steady speech in Hindi, Bengali, Tamil, Telugu, Georgian, Armenian, Thai, Greek, Hebrew, Urdu and other languages no longer loses the end of each 30 seconds: Whisper's text limit per window is now respected. Files in these languages take longer.
 - The website now refreshes its download count daily from the same release totals as the README badge.
+- A missing model no longer loses a requested transcription. After setup the app retries once, shows any missing transcript on the saved row and offers matching files before downloading again.
 
 - The local server now accepts chunked audio uploads from Open WebUI and other clients.
 - Long transcriptions keep their processed audio when another window cleans up old files.
@@ -41,6 +80,71 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - Live shows how to allow microphone access when Windows blocks it.
 - Live can now find a newly connected microphone with Refresh or when starting without an input device.
 - Fix Windows keyboard shortcuts such as Ctrl+F with non-Latin keyboard layouts.
+- A finished transcript is saved even if its recording was moved, renamed or deleted meanwhile.
+- A stereo recording whose two channels cancel each other out is transcribed from one channel instead of ending without text.
+- Long recordings need much less memory.
+- Damaged and joined recordings are transcribed to the end, and late or missing audio or a short or silent part no longer shifts the times.
+- Joined recordings and late audio in .ts files keep all speech and the right times with noise removal, vocal separation, time ranges and the other engines.
+- Resuming after Cancel no longer applies your corrections twice. A job that fails after recognition names the file with its text.
+- Time ranges work in files whose announced length is wrong, and a finished range is kept if a later step fails.
+- A cancelled transcription that hangs no longer blocks the queue. **Cancel** acts on the job it stands beside, **Resume** then stands in its place on the Transcribe tab, and cancelling a re-run that has not started brings back the row that can be resumed.
+- Only real problems are shown as problems, no longer the words of a recording that contains "error".
+- Damaged model files are repaired one by one, and model downloads work behind more proxies.
+- Transcripts, burned-in subtitles and resuming work on USB sticks (FAT32 and exFAT). A full disk, a too-long name or a virus scan no longer loses a finished file.
+- Older NVIDIA cards that refuse float16 use int8 on the GPU. A job can resume on the CPU after a GPU failure.
+- Ctrl+Enter in the file box starts the file once, and an open list no longer scrolls the page behind it.
+- macOS: the caption window stays above other windows, and transcripts are shown in the system's text font.
+- The right-click menu, Select all and undo work in the correction window for right-to-left text, with any keyboard layout.
+- Correcting a long right-to-left text no longer slows down with every letter.
+- **Resume** stays available when the recording cannot be reached for a moment, for example on an unplugged drive.
+- A resumed video download that merged quickly is no longer refused as somebody else's file.
+- Saving a corrected or Live transcript waits a moment when a virus scanner holds the old file.
+- When a video cannot be loaded, the site's own reason is shown again, for example that it is blocked in your country.
+- Downloads with missing parts are kept and marked. Cancel, exit, clip ranges and lookups that hang now end cleanly.
+- A sound track you pick by hand is transcribed in its own language.
+- Live keeps recording computer sound when headphones are switched or unplugged, hears quiet players and the centre channel of surround sound, and says when the microphone is too quiet.
+- A short answer spoken over the loudspeakers in Live is no longer removed as echo.
+- A local AI server is never contacted through a proxy, so transcripts stay on the computer.
+- Settings left behind by other Python programs no longer stop the app or its downloads.
+- The local server refuses links with several videos, reports a full disk as 507, and a paused waiting job no longer blocks the others.
+- Persian, Arabic, Hebrew and Urdu texts with Latin words or several rows read in the right order on Windows.
+- Work offline, preset and problem-report messages appear in your language.
+- The viewer offers to save edits on closing, and a file that is not a transcript no longer leaves an empty window.
+- Damaged History or search index files are rebuilt from what is still readable. Search also shows matches written with other letter forms.
+- **Resume** keeps working after a resumed job is cancelled or refused, and running a job again leaves no stale recovery offer.
+- When the engine or model cannot start, waiting jobs end with an error instead of retrying forever. A download row you remove no longer returns at the next start.
+- Short repeated words and answers are no longer removed as duplicates, and lines in Indian scripts are no longer marked as suspected repeats.
+- PDF export shows Bengali, Tamil, Telugu and other Indian scripts, Burmese and Ethiopic on Windows 11.
+- Burning subtitles works for videos with an odd width or height.
+- **Cancel** works while a long recording is read for a clip, a time range or noise removal.
+- MP3 clips of joined or damaged recordings start in the right place. Joined videos offer an MP3 clip only.
+- Translations keep the quotation marks of the original line.
+- whisper.cpp detects the language on **Auto** instead of assuming English.
+- tiny-ava reads leading zeros, minus and currency signs and accented English letters, and each number in the language of its sentence. Text in a script it cannot read is refused before the download.
+- Installing the offline AI continues when the window that opened it closes. A first install of an optional package that a crash cut short can be repeated.
+- The local server accepts uploads from .NET programs and every Whisper language code. File names keep vowel signs, accents and joiners.
+- The web page shows Persian, Arabic and Hebrew transcripts right to left.
+- The Windows source launcher no longer closes without starting the app after it updates itself.
+- On Linux, opening a folder no longer freezes the window while the file manager stays open.
+- Kokoro voices and whisper.cpp models work when the Windows user name or folder has letters of another script or an emoji. Before, the app could close.
+- Files opened from the Explorer menu are transcribed one after the other.
+- A watched folder on a USB stick or network drive is watched again when it comes back, and recordings added meanwhile are queued. Another stick at the same path or a clock change no longer queues old files, and folders that give no change notifications are watched too.
+- A file can be translated while its transcription is waiting, and running it again keeps the two linked.
+- An audio-only download works for direct links to video files.
+- Web access accepts a password in any script, and its page no longer locks you out while you type; a wrong password counts once. A slow or silent computer on the network can no longer keep others out.
+- A settings file saved as UTF-16 is read. Number fields accept Persian and Arabic digits, and a value that cannot be read is no longer replaced silently.
+- tiny-ava reads "$5M", "3x", "10 am" and "21st" as words.
+- The result card has **Make subtitled video**, and the viewer exports SRT and WebVTT.
+- Subtitle quality lists errors first and no longer warns about lines that follow each other directly.
+- Persian, Arabic, Hebrew and Urdu windows open already turned round, and long lines are cut at their end.
+- Messages in Advanced settings and the viewer no longer cover buttons.
+- Dialogs have a dark title bar at once on Windows 10 in the dark theme.
+- A kept Live recording is saved beside your downloads, and the app says where. If it cannot be copied, the app says so and offers it again. Live remembers its language.
+- Phone access settings are grey while it runs, because they are read at the start.
+- Addresses in Persian, Arabic, Hebrew and Urdu sentences keep their order.
+- Precision touchpads and high-resolution mice scroll evenly.
+- On macOS, a failed reinstall of an optional package keeps the working one.
+- Fixed a rare crash when window objects were cleaned up on a background thread.
 
 ## [2.6.0] - 2026-12-16
 

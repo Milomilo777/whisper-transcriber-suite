@@ -138,3 +138,96 @@ def test_tooltip_stays_on_a_monitor_left_of_the_primary_one(monkeypatch):
         assert tip.winfo_rootx() < 0, f"tooltip went to x={tip.winfo_rootx()}"
     finally:
         root.destroy()
+
+
+@pytest.fixture
+def help_window():
+    from app.widgets.tooltip import help_icon
+
+    root = tk.Tk()
+    root.geometry("300x200+60+60")
+    root.deiconify()
+    icon = help_icon(root, "help text")
+    icon.pack()
+    other = tk.Entry(root)
+    other.pack()
+    root.update()
+    try:
+        yield root, icon, other
+    finally:
+        root.destroy()
+
+
+def test_help_sign_is_a_full_size_target_and_takes_the_keyboard_focus(help_window):
+    from app.dpi import px
+
+    _root, icon, _other = help_window
+    assert icon.winfo_width() >= px(24) and icon.winfo_height() >= px(24)
+    assert str(icon.cget("takefocus")) in ("1", "True", "true")
+
+
+@pytest.mark.parametrize("sequence", ["<Button-1>", "<Return>", "<space>"])
+def test_help_opens_by_click_and_key_and_stays_until_dismissed(help_window, sequence):
+    root, icon, _other = help_window
+    icon.focus_force()
+    root.update()
+    icon.event_generate(sequence)
+    root.update()
+    assert len(_tips(icon)) == 1
+    icon.event_generate("<Leave>")  # the pointer moving on does not close it
+    root.update()
+    assert len(_tips(icon)) == 1
+    icon.event_generate(sequence)
+    root.update()
+    assert _tips(icon) == []
+
+
+def test_escape_closes_the_help_and_only_the_help(help_window):
+    root, icon, _other = help_window
+    closed: list[int] = []
+    root.bind("<Escape>", lambda _e: closed.append(1))
+    icon.focus_force()
+    root.update()
+    icon.event_generate("<Button-1>")
+    root.update()
+    icon.event_generate("<Escape>")
+    root.update()
+    assert _tips(icon) == [] and closed == []
+    icon.event_generate("<Escape>")  # nothing open: the window handles the key as before
+    root.update()
+    assert closed == [1]
+
+
+def test_a_click_elsewhere_or_a_hidden_sign_closes_the_help(help_window):
+    root, icon, other = help_window
+    icon.event_generate("<Button-1>")
+    root.update()
+    assert _tips(icon)
+    other.event_generate("<Button-1>")
+    root.update()
+    assert _tips(icon) == []
+    icon.event_generate("<Button-1>")
+    root.update()
+    assert _tips(icon)
+    icon.pack_forget()  # another tab, a folded section
+    assert _pump_until(root, lambda: not _tips(icon))
+
+
+def test_folded_settings_section_opens_by_keyboard():
+    from app.widgets.tooltip import collapsible_section
+
+    root = tk.Tk()
+    root.geometry("300x200+60+60")
+    try:
+        outer, body = collapsible_section(root, "Optional")
+        outer.pack()
+        root.update()
+        header = next(child for child in outer.winfo_children() if child is not body)
+        assert not body.winfo_manager()
+        header.focus_force()
+        root.update()
+        header.event_generate("<Return>")
+        root.update()
+        assert body.winfo_manager()
+    finally:
+        root.destroy()

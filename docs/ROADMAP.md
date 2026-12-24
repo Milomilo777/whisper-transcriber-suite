@@ -1,6 +1,6 @@
 # Roadmap
 
-What has shipped through v2.6.0, what is open, and what the project deliberately does not do.
+What has shipped through v2.7.0, what is open, and what the project deliberately does not do.
 See [`ARCHITECTURE.md`](ARCHITECTURE.md) for the current shape of the code and
 [`CHANGELOG.md`](CHANGELOG.md) for what each version added.
 
@@ -35,10 +35,13 @@ Effort labels: **XS** under an hour · **S** half a day · **M** one to three da
 - **Desktop:** a table of one model per language (`core/language_models.py`, ADR 0015): Persian
   (`mehdi-hf/nemotron-asr-streaming-farsi`, OpenMDW-1.1, on the local transformers engine), Chinese (Belle
   Large v3 Turbo), Japanese (Kotoba-Whisper v2.0), German (primeline Large v3 Turbo), Thai (Thonburian
-  Large v3), Swedish (KB-Whisper Large) and Hebrew (ivrit.ai Large v3 Turbo), suggested on the Transcribe tab when that language is picked. The gains are each publisher's
-  own figures; the suggestion says so.
+  Large v3), Swedish (KB-Whisper Large) and Hebrew (ivrit.ai Large v3 Turbo), and since ADR 0026 Russian,
+  Hindi, Turkish, Korean, Bengali, Tamil, Telugu, Marathi, Kannada, Finnish, Norwegian, Danish and Slovak.
+  Suggested on the Transcribe tab when that language is picked or was detected in a finished file. The gains
+  are published figures, not ours; the suggestion says so.
+- **Between releases:** the online config can add or withdraw a model (`core/language_model_feed.py`).
 - **Web and phone:** a job sent from the web page or a phone runs on the installed model of its language
-  (ADR 0016 for Persian, ADR 0018 for all seven rows), and the page can ask the PC to download a missing one.
+  (ADR 0016 for Persian, ADR 0018 for all rows), and the page can ask the PC to download a missing one.
 
 ### Shipped in 2.4.0
 
@@ -58,7 +61,15 @@ Effort labels: **XS** under an hour · **S** half a day · **M** one to three da
 - The transcript viewer can preview, apply and undo line breaks within existing subtitle cues.
   SRT, WebVTT and ASS exports keep those breaks and the original timings.
 
-For work after 2.6.0, see [BOARD.md](BOARD.md).
+### Shipped in 2.7.0
+
+- **7.6 Language-specialised models:** 13 more languages, 20 in total, and a list that can grow between releases.
+- **Live:** a caption window above other programs, and microphone and computer sound together on Windows.
+- **Viewer:** a reading view with corrections in place, remembered corrections, clips from marked lines, playback
+  speed, and Word and PDF export.
+- **Offline AI tools:** installed with one button, without Python.
+
+For work after 2.7.0, see [BOARD.md](BOARD.md).
 
 ## Open items
 

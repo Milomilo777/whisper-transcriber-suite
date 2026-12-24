@@ -120,6 +120,50 @@ Source: "{tmp_path}/tracked.txt"; DestDir: "{{app}}/assets"
     assert all(path.is_file() and path.read_bytes()==b'user-owned fixture bytes' for path in originals), 'uninstall destroyed untracked originals'
 
 
+def test_an_upgrade_leaves_one_version_folder_per_bundled_package(tmp_path, inno_compiler):
+    text = (ROOT / 'installer_embed.iss').read_text(encoding='utf-8')
+    section = re.search(r'(?ms)^\[InstallDelete\]\s*$(.*?)(?=^\[|\Z)', text).group(1)
+    app = tmp_path / 'app'
+    for name in ('tokenizers-0.23.3', 'sherpa_onnx-1.13.8', 'sherpa_onnx_core-1.13.8'):
+        folder = tmp_path / 'embed_build/Lib/site-packages' / f'{name}.dist-info'
+        folder.mkdir(parents=True)
+        (folder / 'METADATA').write_text('new', encoding='utf-8')
+    packages = app / 'Lib/site-packages'
+    old = ('tokenizers-0.21.0', 'Sherpa_ONNX-1.12.0', 'sherpa_onnx_core-1.12.0')
+    added = ('tokenizers_extra-1.0', 'my_package-2.0')  # installed there by the user
+    for name in (*old, *added):
+        (packages / f'{name}.dist-info').mkdir(parents=True)
+        (packages / f'{name}.dist-info/METADATA').write_text('old', encoding='utf-8')
+    (packages / 'tokenizers').mkdir()
+    (packages / 'tokenizers/mine.txt').write_text('user', encoding='utf-8')
+    script = tmp_path / 'fixture.iss'
+    script.write_text(f'''[Setup]
+AppId=WhisperQaFixture{uuid.uuid4().hex}
+AppName=Whisper QA private package fixture
+AppVersion=1
+DefaultDirName={app}
+PrivilegesRequired=lowest
+DisableProgramGroupPage=yes
+OutputDir={tmp_path}
+OutputBaseFilename=fixture
+Compression=none
+Uninstallable=no
+[Files]
+Source: "embed_build\\*"; DestDir: "{{app}}"; Flags: ignoreversion recursesubdirs createallsubdirs
+[InstallDelete]
+{section}
+''', encoding='utf-8')
+    for args in ([str(inno_compiler), '/Q', str(script)],
+                 [str(tmp_path / 'fixture.exe'), '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART']):
+        result = subprocess.run(args, cwd=tmp_path, capture_output=True, timeout=45,
+                                creationflags=subprocess.CREATE_NO_WINDOW)
+        assert result.returncode == 0, (result.stdout + result.stderr).decode(errors='replace')
+    assert sorted(p.name for p in packages.glob('*.dist-info')) == sorted(
+        f'{name}.dist-info' for name in
+        ('tokenizers-0.23.3', 'sherpa_onnx-1.13.8', 'sherpa_onnx_core-1.13.8', *added))
+    assert (packages / 'tokenizers/mine.txt').read_text(encoding='utf-8') == 'user'
+
+
 def test_first_upgrade_and_later_uninstall_preserve_old_user_additions(tmp_path, inno_compiler):
     old_path=require_historical_script(os.name, os.environ)
     old=old_path.read_text(encoding='utf-8')

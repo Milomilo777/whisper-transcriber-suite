@@ -16,14 +16,24 @@ Implemented in `core/live.py` and `core/live_dual.py` (Tk-free engines),
 3. Pick the **language** if you know it. Auto-detect works, but each
    chunk is only a few seconds long and detection on short audio can
    guess wrong and switch mid-session.
+   The device and the speech model wait under **More options**.
 4. **Start listening**. The first start loads the speech model, which
-   takes a while; the tab says so.
+   takes a while; the tab says so. The button turns into **Stop**. When no
+   sound arrives for some seconds, the line beside it says so.
 5. Text appears a few seconds behind the speech (see *Latency* below).
 6. **Stop**, then **Save transcript…** or **Copy all**. Copying leaves
    the text marked as unsaved. Closing the app asks whether to save it.
    Unless you choose to discard it, the app tries to save any remaining
    text at exit in the download folder or the app's data folder. Check
    the log for the file location.
+
+### Caption window
+
+**Caption window** opens a small dark window that stays above other
+programs and shows the last lines in large text, for example while you
+watch a video. Drag it to move it, drag an edge to resize it, and point at
+it for the text size (**A−**, **A+**) and close buttons; Esc closes it after
+a click. Closing it does not stop listening.
 
 ### Recording both sides
 
@@ -42,25 +52,31 @@ fields. HTML includes the labels and timing without a media player.
 Saving several sessions together places each after the previous
 one. **Copy all** includes the labels.
 
-Live always keeps the two original mono WAVs in the same session folder.
-The log shows the location. Keep the clock files with the WAVs. They map
+Live always keeps the two original mono WAVs, together in a folder
+`live-recording-<date>-<time>` in your download folder (see
+[Recording one source](#recording-one-source)). The status line shows it. Keep the clock files with the WAVs. They map
 the original samples to meeting time, including silent intervals when
 Windows delivered no playback data. A player that opens just the WAV
 will skip those intervals. Plan for about 1.4 GB over three hours with
 a 16 kHz microphone and 48 kHz output, or 2.1 GB at 48 kHz on both.
 Leave room for exports. A full drive can prevent further recording.
 
-A warning names a failed source. The other continues. If you change the
-default output or reconnect a device, stop and start a new session to
-select the new endpoint. When the speech model falls behind, Stop ends
+A warning names a failed source. The other continues. Computer sound
+follows the Windows default output: plug in or switch to headphones and
+the same recording goes on after a moment. The microphone stays the one
+you started with. When the speech model falls behind, Stop ends
 capture and waits for pending audio on both sides. **Discard rest** skips
 pending transcription and leaves the recordings intact.
 
 ### Recording one source
 
 The app writes the session to a WAV file in its cache as you speak.
-Tick **Keep the audio** to keep that file after Stop. The log gives its
-location. An hour takes about 115 MB at 16 kHz or 346 MB at 48 kHz.
+Tick **Keep the audio** to keep the recording after Stop. The app then
+copies it to your download folder as `live-recording-<date>-<time>.wav`
+and shows the path on the status line. If that folder is missing or is the
+watched folder, the file goes to `live-recordings` in the app's data
+folder. The original leaves the cache once the text is saved too. If the
+copy fails, the original stays and the status line shows where. An hour takes about 115 MB at 16 kHz or 346 MB at 48 kHz.
 With this option off, the app normally removes the audio after Stop
 once the text is saved or discarded, or immediately if there is no text.
 It can retain the file for recovery, including when transcription failed
@@ -73,6 +89,12 @@ text so far and tries to finish any pending speech if the model still
 works. A microphone that delivers no
 sound, or only digital silence (muted, or the OS denied access), gets a
 hint in the status line.
+
+A microphone that is set very low gets a hint too: the tab hears lasting
+sound that stands out from the room, but it is too quiet to transcribe.
+Move closer or raise its level. The recording is then kept even with
+**Keep the audio** off, because that part is missing from the text. Typing or
+steps near the microphone can also cause this hint.
 
 ## Recover an interrupted recording
 

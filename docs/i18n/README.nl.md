@@ -152,7 +152,7 @@ De meegeleverde FFmpeg is een GPL-build. De bijbehorende broncode is bij elke re
 
 ffmpeg en yt-dlp zijn meegeleverd. Bij de eerste start kiest een snelstartvenster
 het spraakmodel voor jouw taal: Fast (Small, ongeveer 500 MB) of Best
-quality (tot ongeveer 3 GB); het wordt één keer gedownload, bij het eerste gebruik. Houd rekening met 8 GB
+(tot ongeveer 3 GB); het wordt één keer gedownload, bij het eerste gebruik. Houd rekening met 8 GB
 aan RAM; op een CPU nemen de Large modellen ongeveer 1,5–2,5 keer de audiolengte in beslag en Small ongeveer de helft, een NVIDIA GPU is veel sneller. De Windows-builds zijn niet digitaal ondertekend en de Mac-builds zijn niet
 genotariseerd, dus SmartScreen en Gatekeeper waarschuwen bij de eerste start;
 [../INSTALL.md](../INSTALL.md) laat zien waarop je moet klikken. Om te updaten, voer je het

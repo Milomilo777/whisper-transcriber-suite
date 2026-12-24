@@ -37,11 +37,13 @@ manual try.
 from __future__ import annotations
 
 import os
+import sys
 import tkinter as tk
 from tkinter import ttk
 from typing import Any
 
 from app import i18n
+from app.dpi import px
 
 #: "1" forces the mirrored layout on, "0" off; unset or anything else: the same decision.
 ENV_OVERRIDE = "WTS_RTL_LAYOUT"
@@ -207,11 +209,16 @@ def _wrap_label(spec: Any) -> Any:
     return wrapped
 
 
-def rtl_style(widget: tk.Misc, base: str) -> str:
+def rtl_style(widget: tk.Misc, base: str, *, again: bool = False) -> str:
     """The name of the mirrored twin of ttk style ``base`` (``Rtl.`` + base, so it inherits
     the base's colours and maps), with its layout defined in the current theme."""
     derived = base if base.startswith(STYLE_PREFIX) else STYLE_PREFIX + base
     style = ttk.Style(widget)
+    if not again and style.configure(derived, "borderwidth"):
+        # Defined here already. Every definition makes Tk lay out all ttk widgets of the
+        # program again: once per tick box, a large window took twice as long to open.
+        _RTL_STYLES.setdefault(derived, base)
+        return derived
     style.layout(derived, _wrap_label(_flip_layout(style.layout(base))))
     style.configure(derived, borderwidth=INDICATOR_GAP, relief="flat")
     _RTL_STYLES[derived] = base
@@ -225,7 +232,7 @@ def refresh_styles(root: tk.Misc) -> int:
     if not active():
         return 0
     for derived, base in list(_RTL_STYLES.items()):
-        rtl_style(root, base)
+        rtl_style(root, base, again=True)
         assert _RTL_STYLES[derived] == base
     if _STATE["notebook"]:
         ttk.Style(root).configure("TNotebook", tabposition="ne")
@@ -282,11 +289,37 @@ def _mirror_labelanchor(widget: tk.Misc) -> int:
     return 1
 
 
+#: Tk on Windows draws a line of text in pieces of 200 bytes and puts each piece to the right of the
+#: one before: in a right-to-left line that is longer, the words change places. With the mark at
+#: every word (``i18n.embed_rtl``), the rows of all catalog texts stay under 200 bytes at this width
+#: in the interface font (in 96-dpi pixels; at 500 some do not).
+_MAX_LINE_PX = 460
+
+
+def wrap_width(pixels: int) -> int:
+    """``pixels`` as a ``wraplength``, or the widest line Tk draws in the right order if that is less."""
+    if sys.platform != "win32" or not active():
+        return pixels
+    return min(pixels, px(_MAX_LINE_PX))
+
+
+def _limit_wraplength(widget: tk.Misc) -> None:
+    if "wraplength" not in widget.keys():
+        return
+    try:
+        wanted = int(float(str(widget.cget("wraplength")) or 0))
+    except ValueError:  # a screen distance such as "10c"
+        return
+    if wanted > wrap_width(wanted):
+        widget.configure({"wraplength": wrap_width(wanted)})
+
+
 def _mirror_options(widget: tk.Misc) -> int:
     if isinstance(widget, _LABEL_FRAMES):
         return _mirror_labelanchor(widget)
     if not isinstance(widget, _TEXT_WIDGETS):
         return 0
+    _limit_wraplength(widget)
     keys = widget.keys()
     changed = _mirror_indicator_style(widget) if isinstance(widget, _INDICATOR_WIDGETS) else 0
     blank: set[str] = getattr(widget, BLANK_ATTR, set())

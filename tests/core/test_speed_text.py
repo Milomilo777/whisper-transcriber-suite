@@ -80,7 +80,7 @@ def test_the_cell_follows_the_task_states():
 def test_the_interface_uses_the_translated_texts():
     import inspect
 
-    from app.app import App
+    from app.widgets import tabs
 
-    assert "speed_cell_text(t)" in inspect.getsource(App)
-    assert "task_summary_text(task)" in inspect.getsource(App)
+    assert "speed_cell_text(task)" in inspect.getsource(tabs.queue_detail_line)
+    assert "task_summary_text(task)" in inspect.getsource(tabs.queue_detail_line)

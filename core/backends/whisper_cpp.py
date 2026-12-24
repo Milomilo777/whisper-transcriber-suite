@@ -23,6 +23,7 @@ from typing import Any, Callable
 
 from .. import offline
 from ..keep_awake import keep_awake
+from ..native_path import native_path
 from .._gc_import_guard import gc_disabled_import
 from .._liveness_tick import liveness_tick
 from ..config import load_config, user_cache_dir
@@ -119,12 +120,21 @@ def download_default_model(
         if log:
             log(f"whisper.cpp model already present at {dest}")
         return str(dest)
+    from core.verified_download import adopt_verified_part
+
+    if url == DEFAULT_MODEL_URL and adopt_verified_part(
+            sorted(dest.parent.glob(".whisper-cpp-*.part")), dest,
+            size=DEFAULT_MODEL_SIZE_BYTES, sha256=DEFAULT_MODEL_SHA256):
+        if log:
+            log(f"Done: {dest}")
+        return str(dest)
     offline.require_online("downloading the whisper.cpp model")
     if log:
         log(f"Downloading {url} → {dest}")
 
     fd, staged = tempfile.mkstemp(prefix=".whisper-cpp-", suffix=".part", dir=dest.parent)
     digest = hashlib.sha256() if url == DEFAULT_MODEL_URL else None
+    verified = False
     try:
         with os.fdopen(fd, "wb") as fp, keep_awake():
             # Bound each blocking socket operation as before. Closing either
@@ -178,8 +188,11 @@ def download_default_model(
                 downloaded != DEFAULT_MODEL_SIZE_BYTES or digest.hexdigest() != DEFAULT_MODEL_SHA256
             ):
                 raise RuntimeError("whisper.cpp model does not match its pinned size/checksum; it was not installed.")
+            verified = digest is not None
             replace_with_retry(Path(staged), dest)
-    except BaseException:
+    except BaseException as e:
+        if verified and isinstance(e, OSError):
+            raise  # another program holds the file: the next try installs it
         try:
             os.unlink(staged)
         except OSError:
@@ -192,9 +205,61 @@ def download_default_model(
 
 def _decode_audio(path: str) -> Any:
     """Decode media to 16 kHz mono float32 samples with PyAV (bundled with faster-whisper)."""
-    from faster_whisper.audio import decode_audio
+    import numpy as np
 
-    return decode_audio(path, sampling_rate=16000)
+    from ..speech_collect import decode_audio
+
+    return np.asarray(decode_audio(path))
+
+
+def _open_model(model_class: Any, path: Path) -> Any:
+    """Load *path*. whisper.cpp cannot open a folder with an emoji in its name
+    and pywhispercpp does not notice: transcribing then ends the process."""
+    usable = native_path(path, "whisper.cpp", lambda name: all(ch <= "\uffff" for ch in name))
+    if usable == path:
+        return model_class(str(path), print_progress=False)
+
+    class ShortName(model_class):
+        def _init_model(self) -> None:
+            self.model_path = str(usable)  # the constructor resolved it back to the long name
+            super()._init_model()
+
+    return ShortName(str(path), print_progress=False)
+
+
+# How long a line may stay on screen when its own end is unusable.
+_REPAIRED_LINE_SECONDS = 1.0
+
+
+def _clocks(seg: Any) -> tuple[float, float]:
+    """Start and end of one native segment in seconds.
+
+    pywhispercpp ships two segment shapes depending on version. The C-style binding exposes
+    ``t0``/``t1`` in centiseconds (10 ms ticks); the Python wrapper exposes ``start``/``end``
+    already in seconds. The attribute name unambiguously tells the unit.
+    """
+    if getattr(seg, "start", None) is not None:
+        return float(seg.start), float(seg.end)
+    return float(getattr(seg, "t0", 0) or 0) / 100.0, float(getattr(seg, "t1", 0) or 0) / 100.0
+
+
+def _ordered(clocks: tuple[float, float], following: float | None, duration: float) -> tuple[float, float]:
+    """*clocks*, with an end that lies before its start replaced; every other fault is left to the caller.
+
+    whisper.cpp can round the end of a line to before its start. One such line used to fail the
+    whole job, although its text is good.
+    """
+    start, end = clocks
+    if not end < start:
+        return clocks
+    if duration > 0 and start >= duration:
+        start = max(0.0, min(end, duration))  # only the other clock is inside the audio
+    limits = [start + _REPAIRED_LINE_SECONDS]
+    if following is not None and following > start:
+        limits.append(following)
+    if duration > start:
+        limits.append(duration)
+    return start, min(limits)
 
 
 class WhisperCppBackend(Backend):
@@ -251,7 +316,7 @@ class WhisperCppBackend(Backend):
         try:
             # pywhispercpp resolves named models via download itself,
             # but we pass an absolute path so we control the cache.
-            self._model = Model(str(model_path), print_progress=False)
+            self._model = _open_model(Model, model_path)
         except Exception as e:  # noqa: BLE001
             self._error = f"whisper.cpp load failed: {e}"
             if status_cb:
@@ -299,11 +364,9 @@ class WhisperCppBackend(Backend):
                 log_cb("Task cancelled")
             return [], LanguageInfo(language=language or "", probability=0.0)
 
-        kwargs: dict[str, Any] = {}
-        if language:
-            kwargs["language"] = language
-        if initial_prompt:
-            kwargs["initial_prompt"] = initial_prompt
+        # Always passed: pywhispercpp starts with English ("" = detect) and keeps
+        # every override on the loaded model for the following files.
+        kwargs: dict[str, Any] = {"language": language or "", "initial_prompt": initial_prompt or ""}
         # Decode in-process via PyAV to a 16 kHz mono float32 NumPy array so
         # pywhispercpp never invokes system ``ffmpeg`` from PATH or rejects
         # non-16 kHz WAV files.
@@ -330,7 +393,8 @@ class WhisperCppBackend(Backend):
         from ..segment_ops import remember_edge_spaces
 
         segments_data: list[dict[str, Any]] = []
-        n = len(segments) if hasattr(segments, "__len__") else 0
+        segments = list(segments)
+        n = len(segments)
         for idx, seg in enumerate(segments):
             if cancelled and cancelled():
                 if log_cb:
@@ -339,18 +403,8 @@ class WhisperCppBackend(Backend):
             while paused and paused() and not (cancelled and cancelled()):
                 time.sleep(0.2)
 
-            # pywhispercpp ships two segment shapes depending on
-            # version. The C-style binding exposes ``t0``/``t1`` in
-            # centiseconds (10 ms ticks); the Python wrapper exposes
-            # ``start``/``end`` already in seconds. We pick whichever
-            # the segment exposes — the attribute name unambiguously
-            # tells us the unit.
-            if hasattr(seg, "start") and seg.start is not None:
-                start_s = float(seg.start)
-                end_s = float(seg.end)
-            else:
-                start_s = float(getattr(seg, "t0", 0) or 0) / 100.0
-                end_s = float(getattr(seg, "t1", 0) or 0) / 100.0
+            following = _clocks(segments[idx + 1])[0] if idx + 1 < n else None
+            start_s, end_s = _ordered(_clocks(seg), following, duration)
             text = getattr(seg, "text", "") or ""
 
             if log_cb:

@@ -649,6 +649,27 @@ def _open_db(path: Path | None = None) -> sqlite3.Connection:
         return _prepare_db(p)
 
 
+def _drop_damaged_index(path: Path) -> None:
+    """Delete an index with damaged pages. Its header still opens, so only a full
+    check sees it, and every search would fail until the file was removed by hand."""
+    if not path.is_file():
+        return
+    from .history import _is_corruption_error
+
+    try:
+        with closing(sqlite3.connect(str(path))) as conn:
+            if conn.execute("PRAGMA quick_check(1)").fetchone()[0] == "ok":
+                return
+    except sqlite3.DatabaseError as e:
+        if not _is_corruption_error(e):
+            return  # locked or a passing I/O error: the file may well be fine
+    logger.warning("The search index is damaged; rebuilding it")
+    try:
+        path.unlink(missing_ok=True)
+    except OSError:
+        pass  # held open by another window: a later pass tries again
+
+
 def _uses_trigram(conn: sqlite3.Connection) -> bool:
     row = conn.execute(
         "SELECT sql FROM sqlite_master WHERE name='segments_fts'"
@@ -891,6 +912,7 @@ def reindex_all_history(
     from .history import HistoryDB
 
     total = 0
+    _drop_damaged_index(search_db_path())
     db_conn = _open_db()
     try:
         with HistoryDB() as hist:

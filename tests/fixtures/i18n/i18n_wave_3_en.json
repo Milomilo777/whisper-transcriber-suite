@@ -28,7 +28,7 @@
  "ai_config": [
   [
    "status:off",
-   "AI Layer is off. Turn it on in Advanced Settings to use these tools."
+   "The AI tools are off. Turn them on in Advanced settings, under AI Tools."
   ],
   [
    "status:remote_no_model",
@@ -40,19 +40,19 @@
   ],
   [
    "status:local",
-   "Provider: local (Qwen2.5-1.5B)"
+   "Provider: local (m-2.gguf)"
   ],
   [
    "runner:off",
-   "AI Layer is off — turn it on in Advanced Settings' AI Layer section."
+   "The AI tools are off. Turn them on in Advanced settings, under AI Tools."
   ],
   [
    "runner:remote",
-   "Remote LLM isn't configured — set Base URL + Model in Advanced Settings' AI Layer section."
+   "Remote LLM isn't configured — set Base URL + Model in Advanced Settings' AI Tools section."
   ],
   [
    "runner:local",
-   "Local AI model isn't installed yet — use 'Install AI model…' in Advanced Settings' AI Layer section."
+   "The local AI model isn't installed yet."
   ]
  ],
  "export_notices": [
@@ -62,11 +62,7 @@
   ],
   [
    "warning",
-   "Could not update a.docx; it still holds the OLD text (the details are in app.log). Not updated: a.lrc changed while Save was rebuilding it, so it was left as it is and still holds the old text; save again to retry. Not updated: a.tsv is a link to another file, which Save never replaces; it still holds the old text. Not updated: a.md could not be read or checked when the transcript was opened, so it still holds the old text. Not updated: a.txt does not match this transcript's last saved version (it was changed elsewhere or comes from another run), so it was left as it is and still holds the old text. Cannot rebuild a.pdf here (PDF and the team document); it still holds the old text. Export it again if you need it."
-  ],
-  [
-   "info",
-   "Not rebuilt by Save: a.chapters.json (made from the transcript on request; make it again to match the new text)."
+   "Could not update a.docx; it still holds the OLD text (the details are in app.log). Not updated: a.lrc changed while Save was rebuilding it, so it was left as it is and still holds the old text; save again to retry. Not updated: a.tsv is a link to another file, which Save never replaces; it still holds the old text. Not updated: a.md could not be read or checked when the transcript was opened, so it still holds the old text. Not updated: a.txt does not match this transcript's last saved version (it was changed elsewhere or comes from another run), so it was left as it is and still holds the old text. Cannot rebuild a.pdf here; it still holds the old text."
   ],
   [
    "success",
@@ -80,7 +76,7 @@
   ],
   [
    ".!transcriptviewer.!frame.!frame.!button",
-   "Open JSON folder"
+   "Open folder"
   ],
   [
    ".!transcriptviewer.!frame.!frame.!button2",
@@ -92,11 +88,11 @@
   ],
   [
    ".!transcriptviewer.!frame.!frame.!label",
-   " ⓘ "
+   "ⓘ"
   ],
   [
    ".!transcriptviewer.!frame.!frame2.!label",
-   " ⓘ "
+   "ⓘ"
   ],
   [
    ".!transcriptviewer.!frame.!frame2.!label2",
@@ -109,6 +105,10 @@
   [
    ".!transcriptviewer.!frame.!frame2.!button2",
    "Next flagged line"
+  ],
+  [
+   ".!transcriptviewer.!frame.!frame2.!checkbutton",
+   "★"
   ],
   [
    ".!transcriptviewer.!frame.!frame2.!label3",
@@ -127,6 +127,34 @@
    "Redo"
   ],
   [
+   ".!transcriptviewer.!frame.!frame3.!menubutton.!menu#3",
+   "Edit cue text…"
+  ],
+  [
+   ".!transcriptviewer.!frame.!frame3.!menubutton.!menu#4",
+   "Edit timestamp..."
+  ],
+  [
+   ".!transcriptviewer.!frame.!frame3.!menubutton.!menu#5",
+   "Split cue…"
+  ],
+  [
+   ".!transcriptviewer.!frame.!frame3.!menubutton.!menu#6",
+   "Join with next"
+  ],
+  [
+   ".!transcriptviewer.!frame.!frame3.!menubutton.!menu#7",
+   "Copy text"
+  ],
+  [
+   ".!transcriptviewer.!frame.!frame3.!menubutton.!menu#8",
+   "Mark or unmark"
+  ],
+  [
+   ".!transcriptviewer.!frame.!frame3.!menubutton.!menu#9",
+   "Save as clip…"
+  ],
+  [
    ".!transcriptviewer.!frame.!frame3.!button",
    "Find & Replace  (Ctrl+F)"
   ],
@@ -136,11 +164,15 @@
   ],
   [
    ".!transcriptviewer.!frame.!frame3.!label",
-   " ⓘ "
+   "ⓘ"
   ],
   [
    ".!transcriptviewer.!frame.!frame3.!button3",
    "Save changes  (Ctrl+S)"
+  ],
+  [
+   ".!transcriptviewer.!frame.!panedwindow.!frame.!label2",
+   "Double-click a sentence to correct it."
   ],
   [
    ".!transcriptviewer.!frame.!panedwindow.!frame.!frame.!checkbutton",
@@ -148,19 +180,39 @@
   ],
   [
    ".!transcriptviewer.!frame.!panedwindow.!frame.!frame.!menubutton",
-   "Export paragraphs"
+   "Export"
   ],
   [
    ".!transcriptviewer.!frame.!panedwindow.!frame.!frame.!menubutton.!menu#0",
-   "Plain text (.txt)"
+   "Microsoft Word — .docx"
   ],
   [
    ".!transcriptviewer.!frame.!panedwindow.!frame.!frame.!menubutton.!menu#1",
-   "Markdown (.md)"
+   "PDF — .pdf"
+  ],
+  [
+   ".!transcriptviewer.!frame.!panedwindow.!frame.!frame.!menubutton.!menu#2",
+   "SubRip — .srt"
   ],
   [
    ".!transcriptviewer.!frame.!panedwindow.!frame.!frame.!menubutton.!menu#3",
+   "WebVTT — .vtt"
+  ],
+  [
+   ".!transcriptviewer.!frame.!panedwindow.!frame.!frame.!menubutton.!menu#4",
+   "Plain text (.txt)"
+  ],
+  [
+   ".!transcriptviewer.!frame.!panedwindow.!frame.!frame.!menubutton.!menu#5",
+   "Markdown (.md)"
+  ],
+  [
+   ".!transcriptviewer.!frame.!panedwindow.!frame.!frame.!menubutton.!menu#7",
    "Copy full transcript"
+  ],
+  [
+   ".!transcriptviewer.!frame.!panedwindow.!frame.!frame2.!button",
+   "Cancel"
   ],
   [
    ".!transcriptviewer.!frame.!panedwindow.!frame2.!notebook:.!transcriptviewer.!frame.!panedwindow.!frame2.!notebook.!frame",
@@ -185,6 +237,30 @@
   [
    ".!transcriptviewer.!frame.!panedwindow.!frame2.!notebook.!frame.!frame2.!button",
    "▶ Play"
+  ],
+  [
+   ".!transcriptviewer.!frame.!panedwindow.!frame2.!notebook.!frame.!frame2.!combobox:values",
+   "0.5×"
+  ],
+  [
+   ".!transcriptviewer.!frame.!panedwindow.!frame2.!notebook.!frame.!frame2.!combobox:values",
+   "0.75×"
+  ],
+  [
+   ".!transcriptviewer.!frame.!panedwindow.!frame2.!notebook.!frame.!frame2.!combobox:values",
+   "1×"
+  ],
+  [
+   ".!transcriptviewer.!frame.!panedwindow.!frame2.!notebook.!frame.!frame2.!combobox:values",
+   "1.25×"
+  ],
+  [
+   ".!transcriptviewer.!frame.!panedwindow.!frame2.!notebook.!frame.!frame2.!combobox:values",
+   "1.5×"
+  ],
+  [
+   ".!transcriptviewer.!frame.!panedwindow.!frame2.!notebook.!frame.!frame2.!combobox:values",
+   "2×"
   ],
   [
    ".!transcriptviewer.!frame.!panedwindow.!frame2.!notebook.!frame.!frame2.!button2",
@@ -224,7 +300,7 @@
   ],
   [
    ".!transcriptviewer.!frame.!panedwindow.!frame2.!notebook.!frame2.!label2",
-   "No chapters detected for this transcript.\n\nTurn on 'Generate auto-chapter markers' in Advanced Settings' AI Layer section before transcribing to get chapters here."
+   "No chapters detected for this transcript.\n\nTurn on 'Make chapters automatically' in Advanced Settings' AI Tools section before transcribing to get chapters here."
   ],
   [
    ".!transcriptviewer.!frame.!panedwindow.!frame2.!notebook.!frame3.!label",
@@ -232,7 +308,11 @@
   ],
   [
    ".!transcriptviewer.!frame.!panedwindow.!frame2.!notebook.!frame3.!label2",
-   "AI Layer is off. Turn it on in Advanced Settings to use these tools."
+   "The AI tools are off. Turn them on in Advanced settings, under AI Tools."
+  ],
+  [
+   ".!transcriptviewer.!frame.!panedwindow.!frame2.!notebook.!frame3.!button",
+   "Advanced settings…"
   ],
   [
    ".!transcriptviewer.!frame.!panedwindow.!frame2.!notebook.!frame3.!frame.!button",
@@ -264,7 +344,7 @@
   ],
   [
    ".!transcriptviewer.!frame.!panedwindow.!frame2.!notebook.!frame3.!frame4.!label",
-   " ⓘ "
+   "ⓘ"
   ],
   [
    ".!transcriptviewer.!frame.!panedwindow.!frame2.!notebook.!frame3.!frame4.!button2",
@@ -275,7 +355,7 @@
    "Result:"
   ],
   [
-   ".!transcriptviewer.!frame.!panedwindow.!frame2.!notebook.!frame3.!button",
+   ".!transcriptviewer.!frame.!panedwindow.!frame2.!notebook.!frame3.!button2",
    "Copy result"
   ],
   [
@@ -283,8 +363,12 @@
    "Review findings; edit cues with the transcript tools. Checks never change or save your transcript."
   ],
   [
-   ".!transcriptviewer.!frame.!panedwindow.!frame2.!notebook.!frame4.!label2",
+   ".!transcriptviewer.!frame.!panedwindow.!frame2.!notebook.!frame4.!frame.!label",
    "Reading profile"
+  ],
+  [
+   ".!transcriptviewer.!frame.!panedwindow.!frame2.!notebook.!frame4.!frame.!label2",
+   "ⓘ"
   ],
   [
    ".!transcriptviewer.!frame.!panedwindow.!frame2.!notebook.!frame4.!combobox:values",
@@ -311,23 +395,19 @@
    "Cantonese"
   ],
   [
+   ".!transcriptviewer.!frame.!panedwindow.!frame2.!notebook.!frame4.!label2",
+   "No findings with this profile."
+  ],
+  [
    ".!transcriptviewer.!frame.!panedwindow.!frame2.!notebook.!frame4.!label3",
-   "Unknown language (general): 20.0 characters/s, 42 characters/line, 2 lines; duration 0.833–7.0s, gap ≥ 0.083s. Advisory defaults."
-  ],
-  [
-   ".!transcriptviewer.!frame.!panedwindow.!frame2.!notebook.!frame4.!label4",
-   "Findings: 2; affected cues: 2. Errors: 0; warnings: 2."
-  ],
-  [
-   ".!transcriptviewer.!frame.!panedwindow.!frame2.!notebook.!frame4.!label5",
    "Select a finding to show its cue and seek media."
   ],
   [
-   ".!transcriptviewer.!frame.!panedwindow.!frame2.!notebook.!frame4.!frame2.!button",
+   ".!transcriptviewer.!frame.!panedwindow.!frame2.!notebook.!frame4.!frame3.!button",
    "Apply line break"
   ],
   [
-   ".!transcriptviewer.!frame.!panedwindow.!frame2.!notebook.!frame4.!frame2.!button2",
+   ".!transcriptviewer.!frame.!panedwindow.!frame2.!notebook.!frame4.!frame3.!button2",
    "Apply all line breaks"
   ],
   [
@@ -351,15 +431,15 @@
    "Title"
   ],
   [
-   ".!transcriptviewer.!frame.!panedwindow.!frame2.!notebook.!frame4.!frame.!treeview:heading:cue",
+   ".!transcriptviewer.!frame.!panedwindow.!frame2.!notebook.!frame4.!frame2.!treeview:heading:cue",
    "Cue"
   ],
   [
-   ".!transcriptviewer.!frame.!panedwindow.!frame2.!notebook.!frame4.!frame.!treeview:heading:level",
+   ".!transcriptviewer.!frame.!panedwindow.!frame2.!notebook.!frame4.!frame2.!treeview:heading:level",
    "Severity"
   ],
   [
-   ".!transcriptviewer.!frame.!panedwindow.!frame2.!notebook.!frame4.!frame.!treeview:heading:finding",
+   ".!transcriptviewer.!frame.!panedwindow.!frame2.!notebook.!frame4.!frame2.!treeview:heading:finding",
    "Finding"
   ],
   [
@@ -373,6 +453,10 @@
   [
    "help_icon#0",
    "Deletes standalone filler words of the transcript's language (English um, uh, er; German äh, ähm; French euh; …) from every segment's text. Only whole filler words are removed and the punctuation stays. Languages without a list are left alone. Review the segment list before saving."
+  ],
+  [
+   "help_icon#0",
+   ""
   ],
   [
    "help_icon#0",
@@ -405,6 +489,14 @@
    "Copy text"
   ],
   [
+   "menu#6",
+   "Mark or unmark"
+  ],
+  [
+   "menu#7",
+   "Save as clip…"
+  ],
+  [
    "menu#0",
    "Edit cue text…"
   ],
@@ -423,6 +515,14 @@
   [
    "menu#4",
    "Copy text"
+  ],
+  [
+   "menu#5",
+   "Mark or unmark"
+  ],
+  [
+   "menu#6",
+   "Save as clip…"
   ]
  ],
  "edits": [
@@ -491,12 +591,12 @@
  ],
  "close_and_exit": [
   [
-   "messagebox.askyesno#0",
-   "Discard changes?"
+   "messagebox.askyesnocancel#0",
+   "Unsaved transcript edits"
   ],
   [
-   "messagebox.askyesno#1",
-   "There are unsaved transcript edits. Close anyway?"
+   "messagebox.askyesnocancel#1",
+   "demo.json has edits that were not saved.\n\nYes: save them, then close.\nNo: close and discard them.\nCancel: keep the window open."
   ],
   [
    "messagebox.askyesnocancel#0",
@@ -649,6 +749,10 @@
    "Match case"
   ],
   [
+   ".!transcriptviewer.!findreplacedialog.!frame.!checkbutton2",
+   "Also fix this in new transcripts"
+  ],
+  [
    ".!transcriptviewer.!findreplacedialog.!frame.!frame.!button",
    "Find next"
   ],
@@ -696,7 +800,7 @@
   ],
   [
    ".!transcriptviewer2.!frame.!frame.!button",
-   "Open JSON folder"
+   "Open folder"
   ],
   [
    ".!transcriptviewer2.!frame.!frame.!button2",
@@ -708,11 +812,11 @@
   ],
   [
    ".!transcriptviewer2.!frame.!frame.!label",
-   " ⓘ "
+   "ⓘ"
   ],
   [
    ".!transcriptviewer2.!frame.!frame2.!label",
-   " ⓘ "
+   "ⓘ"
   ],
   [
    ".!transcriptviewer2.!frame.!frame2.!label2",
@@ -725,6 +829,10 @@
   [
    ".!transcriptviewer2.!frame.!frame2.!button2",
    "Next flagged line"
+  ],
+  [
+   ".!transcriptviewer2.!frame.!frame2.!checkbutton",
+   "★"
   ],
   [
    ".!transcriptviewer2.!frame.!frame2.!label3",
@@ -743,6 +851,34 @@
    "Redo"
   ],
   [
+   ".!transcriptviewer2.!frame.!frame3.!menubutton.!menu#3",
+   "Edit cue text…"
+  ],
+  [
+   ".!transcriptviewer2.!frame.!frame3.!menubutton.!menu#4",
+   "Edit timestamp..."
+  ],
+  [
+   ".!transcriptviewer2.!frame.!frame3.!menubutton.!menu#5",
+   "Split cue…"
+  ],
+  [
+   ".!transcriptviewer2.!frame.!frame3.!menubutton.!menu#6",
+   "Join with next"
+  ],
+  [
+   ".!transcriptviewer2.!frame.!frame3.!menubutton.!menu#7",
+   "Copy text"
+  ],
+  [
+   ".!transcriptviewer2.!frame.!frame3.!menubutton.!menu#8",
+   "Mark or unmark"
+  ],
+  [
+   ".!transcriptviewer2.!frame.!frame3.!menubutton.!menu#9",
+   "Save as clip…"
+  ],
+  [
    ".!transcriptviewer2.!frame.!frame3.!button",
    "Find & Replace  (Ctrl+F)"
   ],
@@ -752,11 +888,15 @@
   ],
   [
    ".!transcriptviewer2.!frame.!frame3.!label",
-   " ⓘ "
+   "ⓘ"
   ],
   [
    ".!transcriptviewer2.!frame.!frame3.!button3",
    "Save changes  (Ctrl+S)"
+  ],
+  [
+   ".!transcriptviewer2.!frame.!panedwindow.!frame.!label2",
+   "Double-click a sentence to correct it."
   ],
   [
    ".!transcriptviewer2.!frame.!panedwindow.!frame.!frame.!checkbutton",
@@ -764,19 +904,39 @@
   ],
   [
    ".!transcriptviewer2.!frame.!panedwindow.!frame.!frame.!menubutton",
-   "Export paragraphs"
+   "Export"
   ],
   [
    ".!transcriptviewer2.!frame.!panedwindow.!frame.!frame.!menubutton.!menu#0",
-   "Plain text (.txt)"
+   "Microsoft Word — .docx"
   ],
   [
    ".!transcriptviewer2.!frame.!panedwindow.!frame.!frame.!menubutton.!menu#1",
-   "Markdown (.md)"
+   "PDF — .pdf"
+  ],
+  [
+   ".!transcriptviewer2.!frame.!panedwindow.!frame.!frame.!menubutton.!menu#2",
+   "SubRip — .srt"
   ],
   [
    ".!transcriptviewer2.!frame.!panedwindow.!frame.!frame.!menubutton.!menu#3",
+   "WebVTT — .vtt"
+  ],
+  [
+   ".!transcriptviewer2.!frame.!panedwindow.!frame.!frame.!menubutton.!menu#4",
+   "Plain text (.txt)"
+  ],
+  [
+   ".!transcriptviewer2.!frame.!panedwindow.!frame.!frame.!menubutton.!menu#5",
+   "Markdown (.md)"
+  ],
+  [
+   ".!transcriptviewer2.!frame.!panedwindow.!frame.!frame.!menubutton.!menu#7",
    "Copy full transcript"
+  ],
+  [
+   ".!transcriptviewer2.!frame.!panedwindow.!frame.!frame2.!button",
+   "Cancel"
   ],
   [
    ".!transcriptviewer2.!frame.!panedwindow.!frame2.!notebook:.!transcriptviewer2.!frame.!panedwindow.!frame2.!notebook.!frame",
@@ -801,6 +961,30 @@
   [
    ".!transcriptviewer2.!frame.!panedwindow.!frame2.!notebook.!frame.!frame2.!button",
    "▶ Play"
+  ],
+  [
+   ".!transcriptviewer2.!frame.!panedwindow.!frame2.!notebook.!frame.!frame2.!combobox:values",
+   "0.5×"
+  ],
+  [
+   ".!transcriptviewer2.!frame.!panedwindow.!frame2.!notebook.!frame.!frame2.!combobox:values",
+   "0.75×"
+  ],
+  [
+   ".!transcriptviewer2.!frame.!panedwindow.!frame2.!notebook.!frame.!frame2.!combobox:values",
+   "1×"
+  ],
+  [
+   ".!transcriptviewer2.!frame.!panedwindow.!frame2.!notebook.!frame.!frame2.!combobox:values",
+   "1.25×"
+  ],
+  [
+   ".!transcriptviewer2.!frame.!panedwindow.!frame2.!notebook.!frame.!frame2.!combobox:values",
+   "1.5×"
+  ],
+  [
+   ".!transcriptviewer2.!frame.!panedwindow.!frame2.!notebook.!frame.!frame2.!combobox:values",
+   "2×"
   ],
   [
    ".!transcriptviewer2.!frame.!panedwindow.!frame2.!notebook.!frame.!frame2.!button2",
@@ -840,7 +1024,7 @@
   ],
   [
    ".!transcriptviewer2.!frame.!panedwindow.!frame2.!notebook.!frame2.!label2",
-   "No chapters detected for this transcript.\n\nTurn on 'Generate auto-chapter markers' in Advanced Settings' AI Layer section before transcribing to get chapters here."
+   "No chapters detected for this transcript.\n\nTurn on 'Make chapters automatically' in Advanced Settings' AI Tools section before transcribing to get chapters here."
   ],
   [
    ".!transcriptviewer2.!frame.!panedwindow.!frame2.!notebook.!frame3.!label",
@@ -848,7 +1032,11 @@
   ],
   [
    ".!transcriptviewer2.!frame.!panedwindow.!frame2.!notebook.!frame3.!label2",
-   "AI Layer is off. Turn it on in Advanced Settings to use these tools."
+   "The AI tools are off. Turn them on in Advanced settings, under AI Tools."
+  ],
+  [
+   ".!transcriptviewer2.!frame.!panedwindow.!frame2.!notebook.!frame3.!button",
+   "Advanced settings…"
   ],
   [
    ".!transcriptviewer2.!frame.!panedwindow.!frame2.!notebook.!frame3.!frame.!button",
@@ -880,7 +1068,7 @@
   ],
   [
    ".!transcriptviewer2.!frame.!panedwindow.!frame2.!notebook.!frame3.!frame4.!label",
-   " ⓘ "
+   "ⓘ"
   ],
   [
    ".!transcriptviewer2.!frame.!panedwindow.!frame2.!notebook.!frame3.!frame4.!button2",
@@ -891,7 +1079,7 @@
    "Result:"
   ],
   [
-   ".!transcriptviewer2.!frame.!panedwindow.!frame2.!notebook.!frame3.!button",
+   ".!transcriptviewer2.!frame.!panedwindow.!frame2.!notebook.!frame3.!button2",
    "Copy result"
   ],
   [
@@ -899,8 +1087,12 @@
    "Review findings; edit cues with the transcript tools. Checks never change or save your transcript."
   ],
   [
-   ".!transcriptviewer2.!frame.!panedwindow.!frame2.!notebook.!frame4.!label2",
+   ".!transcriptviewer2.!frame.!panedwindow.!frame2.!notebook.!frame4.!frame.!label",
    "Reading profile"
+  ],
+  [
+   ".!transcriptviewer2.!frame.!panedwindow.!frame2.!notebook.!frame4.!frame.!label2",
+   "ⓘ"
   ],
   [
    ".!transcriptviewer2.!frame.!panedwindow.!frame2.!notebook.!frame4.!combobox:values",
@@ -927,23 +1119,19 @@
    "Cantonese"
   ],
   [
+   ".!transcriptviewer2.!frame.!panedwindow.!frame2.!notebook.!frame4.!label2",
+   "No findings with this profile."
+  ],
+  [
    ".!transcriptviewer2.!frame.!panedwindow.!frame2.!notebook.!frame4.!label3",
-   "Unknown language (general): 20.0 characters/s, 42 characters/line, 2 lines; duration 0.833–7.0s, gap ≥ 0.083s. Advisory defaults."
-  ],
-  [
-   ".!transcriptviewer2.!frame.!panedwindow.!frame2.!notebook.!frame4.!label4",
-   "Findings: 2; affected cues: 2. Errors: 0; warnings: 2."
-  ],
-  [
-   ".!transcriptviewer2.!frame.!panedwindow.!frame2.!notebook.!frame4.!label5",
    "Select a finding to show its cue and seek media."
   ],
   [
-   ".!transcriptviewer2.!frame.!panedwindow.!frame2.!notebook.!frame4.!frame2.!button",
+   ".!transcriptviewer2.!frame.!panedwindow.!frame2.!notebook.!frame4.!frame3.!button",
    "Apply line break"
   ],
   [
-   ".!transcriptviewer2.!frame.!panedwindow.!frame2.!notebook.!frame4.!frame2.!button2",
+   ".!transcriptviewer2.!frame.!panedwindow.!frame2.!notebook.!frame4.!frame3.!button2",
    "Apply all line breaks"
   ],
   [
@@ -967,15 +1155,15 @@
    "Title"
   ],
   [
-   ".!transcriptviewer2.!frame.!panedwindow.!frame2.!notebook.!frame4.!frame.!treeview:heading:cue",
+   ".!transcriptviewer2.!frame.!panedwindow.!frame2.!notebook.!frame4.!frame2.!treeview:heading:cue",
    "Cue"
   ],
   [
-   ".!transcriptviewer2.!frame.!panedwindow.!frame2.!notebook.!frame4.!frame.!treeview:heading:level",
+   ".!transcriptviewer2.!frame.!panedwindow.!frame2.!notebook.!frame4.!frame2.!treeview:heading:level",
    "Severity"
   ],
   [
-   ".!transcriptviewer2.!frame.!panedwindow.!frame2.!notebook.!frame4.!frame.!treeview:heading:finding",
+   ".!transcriptviewer2.!frame.!panedwindow.!frame2.!notebook.!frame4.!frame2.!treeview:heading:finding",
    "Finding"
   ],
   [
@@ -989,6 +1177,10 @@
   [
    "help_icon#0",
    "Deletes standalone filler words of the transcript's language (English um, uh, er; German äh, ähm; French euh; …) from every segment's text. Only whole filler words are removed and the punctuation stays. Languages without a list are left alone. Review the segment list before saving."
+  ],
+  [
+   "help_icon#0",
+   ""
   ],
   [
    "help_icon#0",
@@ -1046,11 +1238,11 @@
   ],
   [
    "notify:warning#0",
-   "AI Layer is off — turn it on in Advanced Settings' AI Layer section."
+   "The AI tools are off. Turn them on in Advanced settings, under AI Tools."
   ],
   [
    "notify:warning#0",
-   "AI Layer is off — turn it on in Advanced Settings' AI Layer section."
+   "The AI tools are off. Turn them on in Advanced settings, under AI Tools."
   ],
   [
    "notify:warning#0",
@@ -1162,7 +1354,7 @@
   ],
   [
    "messagebox.showerror#1",
-   "Could not read <tmp>\\dict\\demo.json:\nThis looks like a credentials/config file, not a transcript JSON — pick the .json next to your audio/video."
+   "Could not read <tmp>\\dict\\demo.json:\nThis file is not a transcript. Pick the .json file next to your audio or video."
   ],
   [
    "messagebox.showerror#0",

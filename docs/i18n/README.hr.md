@@ -149,7 +149,7 @@ Uključeni FFmpeg je GPL verzija. Njegov odgovarajući izvorni kod je priložen 
 
 ffmpeg i yt-dlp su uključeni u paket. Pri prvom pokretanju prozor za brzi početak bira
 model govora za vaš jezik: Fast (Mali, oko 500 MB) ili Best
-quality (do oko 3 GB); preuzima se jednom, prilikom prvog korištenja. Planirajte 8 GB
+(do oko 3 GB); preuzima se jednom, prilikom prvog korištenja. Planirajte 8 GB
 RAM-a; na procesoru (CPU) velikim je modelima potrebno oko 1,5–2,5 puta više vremena od
 trajanja same audio snimke, a malim modelima oko polovice tog vremena, NVIDIA GPU je mnogo brži. Windows verzije nisu digitalno potpisane, a Mac verzije nisu
 notarizirane, tako da SmartScreen i Gatekeeper upozoravaju pri prvom pokretanju;

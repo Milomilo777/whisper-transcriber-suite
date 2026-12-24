@@ -15,6 +15,7 @@ from tkinter import ttk
 import pytest
 
 from app.widgets import smtv_tab as st
+from app.widgets import wheel
 
 
 
@@ -89,3 +90,20 @@ def test_leaving_the_panel_releases_the_wheel(root, monkeypatch):
     assert not canvas.bind_all("<MouseWheel>")
     assert not canvas.bind_all("<Button-5>")
     other.destroy()
+
+
+def test_an_open_list_does_not_scroll_the_page_behind_it(root):
+    canvas = tk.Canvas(root, width=200, height=100)
+    canvas.pack()
+    box = ttk.Combobox(canvas, values=[str(n) for n in range(40)])
+    box.pack()
+    turned = []
+    wheel.bind_wheel_while_inside(canvas, turned.append)
+    canvas.event_generate("<Enter>")
+    lines = root.tk.call("ttk::combobox::PopdownWindow", box)
+    root.update()
+    root.tk.call("event", "generate", f"{lines}.f.l", "<MouseWheel>", "-delta", 120)
+    assert turned == []
+    canvas.event_generate("<MouseWheel>", delta=120)
+    assert len(turned) == 1
+    canvas.destroy()

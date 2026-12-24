@@ -200,10 +200,10 @@ def test_queue_offers_recovery_only_for_known_failures(monkeypatch, code, button
 
     task = TranscriptionTask("recording.m4a")
     task.status = "running"
-    repair, smaller = Mock(), Mock()
-    repair.winfo_manager.return_value = smaller.winfo_manager.return_value = ""
+    repair, smaller, row = Mock(), Mock(), Mock()
+    repair.winfo_manager.return_value = smaller.winfo_manager.return_value = row.winfo_manager.return_value = ""
     app = _app(queue_failure_var=Mock(), queue_failure_label=Mock(),
-               queue_repair_button=repair, queue_smaller_model_button=smaller,
+               queue_repair_row=row, queue_repair_button=repair, queue_smaller_model_button=smaller,
                _selected_tasks=lambda: [task])
     service = _svc(app)
     app.workers = [{"id": 1, "token": "tok1", "ready": True, "task": task,
@@ -218,6 +218,7 @@ def test_queue_offers_recovery_only_for_known_failures(monkeypatch, code, button
     App._sync_queue_failure_line(app)
     assert repair.pack.called == (button == "repair")
     assert smaller.pack.called == (button == "smaller")
+    assert row.pack.called == (button in ("repair", "smaller"))
     if button == "repair":
         assert task.error_reason == "The audio could not be decoded."
     elif button == "smaller":
@@ -367,7 +368,7 @@ def test_parent_watchdog_and_exit_paths_record_clues(monkeypatch):
     monkeypatch.setattr(clue, "peak_memory_mb", lambda pid=None: 512)
     app = _app()
     svc = _svc(app)
-    task = SimpleNamespace(status="running", recovery_note="", error_reason="")
+    task = SimpleNamespace(file_path="talk.wav", status="running", recovery_note="", error_reason="")
     w = {"id": 1, "token": "tok1", "ready": True, "task": task,
          "process": _Alive(), "device": "cuda", "last_event_at": 0}
     app.workers = [w]

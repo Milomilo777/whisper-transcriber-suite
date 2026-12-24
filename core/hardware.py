@@ -928,6 +928,11 @@ def cuda_load_failure_reason(exc_text: str) -> str:
     return _RUNTIME_LIBS_REASON
 
 
+def cuda_refused_compute_type(exc_text: str, compute_type: str) -> bool:
+    """True when the GPU works but not with ``compute_type`` (float16 on a GTX 10 or older): int8 does."""
+    return compute_type != "int8" and "compute type" in exc_text.lower()
+
+
 def warm_up_cuda_model(model: Any) -> None:
     """Run one small real encoder pass on a freshly built CUDA model.
 
@@ -1039,6 +1044,25 @@ def _probe_cuda(status: CudaStatus | None = None) -> list[Tier]:
             detail=gpu,
         ))
     return tiers
+
+
+def smaller_cuda_type(current: str) -> str:
+    """The int8 type to try after a CUDA out-of-memory error; "" when there is none.
+
+    CTranslate2 reports the type it really runs, such as ``int8_float32`` on
+    cards without fast float16 (GTX 10), and refuses one the card cannot do.
+    """
+    if current.startswith("int8"):
+        return ""
+    try:
+        import ctranslate2
+        supported = set(ctranslate2.get_supported_compute_types("cuda"))
+    except Exception as error:  # noqa: BLE001 - the load itself reports an unsupported type
+        logger.info("Could not read the CUDA compute types: %s", type(error).__name__)
+        supported = set()
+    # Every working CUDA card lists int8. A list without it comes from a broken
+    # driver; then the load itself decides, and the CPU is the next step.
+    return "int8" if "int8" in supported and "int8_float16" not in supported else "int8_float16"
 
 
 def _probe_qnn_npu() -> list[Tier]:
@@ -1554,6 +1578,9 @@ def transcription_worker_env() -> dict[str, str]:
     # Adapted from faster-whisper (https://github.com/SYSTRAN/faster-whisper/issues/829) — caching allocator workaround for CUDA model-unload crashes.
     if sys.platform == "win32":
         env.setdefault("CT2_CUDA_ALLOCATOR", "cub_caching")
+    # NumPy's OpenBLAS reserves about 32 MB per thread at import (491 MB with 16 threads,
+    # 105 MB with 4), and the log-mel product it is used for is not faster with more.
+    env.setdefault("OPENBLAS_NUM_THREADS", str(min(4, os.cpu_count() or 4)))
     return env
 
 
@@ -1589,6 +1616,74 @@ def fit_model_to_ram(slug: str, ram_gb: float) -> str:
         if ram_gb >= _MODEL_MIN_RAM_GB.get(candidate, 0.0):
             return candidate
     return slug  # unreachable: "small" has no minimum
+
+
+# Large v3 is slow on the processor, so it is picked there only on a strong computer.
+# RAM as the OS reports it (a 12 GB computer shows a little less).
+_LARGE_ON_CPU_MIN_CORES = 8
+_LARGE_ON_CPU_MIN_RAM_GB = 11.0
+
+
+@dataclass(frozen=True)
+class Computer:
+    """What a model pick depends on; 0 / None = not known."""
+
+    ram_gb: float = 0.0
+    cores: int = 0  # physical
+    gpu: bool | None = None  # Large v3 can run on a GPU (large_model_gpu)
+
+
+def large_model_gpu(status: CudaStatus | None, config: dict[str, Any]) -> bool | None:
+    """Whether Large v3 can run on this computer's GPU with these settings.
+
+    Without ``status`` only what is certain without loading a driver is answered; None then
+    means that :func:`isolated_cuda_status` has to look.
+    """
+    if config.get("transcribe_backend") == "mlx_whisper":
+        return True
+    if distribution.is_store_build() or sys.platform == "darwin" or cpu_forced(config):
+        return False
+    if status is not None:
+        return runs_on_gpu("large-v3", status)
+    if sys.platform == "win32":
+        # The NVIDIA driver installs this file; without it no CUDA GPU can be used.
+        windows = os.environ.get("SystemRoot") or r"C:\Windows"
+        if not os.path.exists(os.path.join(windows, "System32", "nvcuda.dll")):
+            return False
+    return None
+
+
+def model_for_computer(
+    language: str | None, mode: str, computer: Computer, *, translate: bool = False,
+) -> str:
+    """The model behind "Fast" and "Best" for ``language`` (a Whisper code) on this computer.
+
+    Quick start, the Accuracy levels and "Check this computer" all ask here. Without a GPU
+    that can hold it, Large v3 is picked only where the benchmark measured it as the best
+    model for the language and the processor and memory are strong enough; Turbo is several
+    times faster and nearly as accurate elsewhere. Turbo cannot translate to English, so
+    ``translate`` never gets it. A GPU that was not looked for yet rules nothing out.
+    """
+    from .language_defaults import MODEL_BY_LANGUAGE, recommended_model
+
+    slug = recommended_model(language, mode)
+    if mode == "best" and translate:
+        slug = "large-v3"
+    elif slug == "large-v3" and computer.gpu is False:
+        measured = (language or "").strip().lower() in MODEL_BY_LANGUAGE
+        strong = (computer.cores >= _LARGE_ON_CPU_MIN_CORES
+                  and computer.ram_gb >= _LARGE_ON_CPU_MIN_RAM_GB)
+        if not (measured and strong):
+            slug = "large-v3-turbo"
+    fitted = fit_model_to_ram(slug, computer.ram_gb)
+    return "medium" if translate and fitted == "large-v3-turbo" else fitted
+
+
+def model_fits_ram(slug: str, ram_gb: float) -> bool:
+    """False when ``slug`` (or the size a one-language model was trained from) needs more memory
+    than ``ram_gb``, by the rule of :func:`fit_model_to_ram`."""
+    size = _canonical_ram_model_key(slug) or slug
+    return fit_model_to_ram(size, ram_gb) == size
 
 
 # Approximate peak host RAM (MB) per Whisper model size for the advisory
@@ -1629,6 +1724,13 @@ MODEL_PEAK_RAM_MB_CUDA: dict[str, int] = {
 
 LOW_MEMORY_MARGIN_MB: int = 256
 
+# Host RAM (MB) per hour of audio on top of the model. One float32 copy at 16 kHz is
+# 230 MB and the 128-bin features of Large v3 and Turbo are 184 MB; the plain path holds one
+# of each (measured with 80 bins on a 2-hour file: 330). The batched CUDA pipeline also
+# copies the speech chunks and stacks their features once more.
+AUDIO_RAM_MB_PER_HOUR_CPU: int = 415
+AUDIO_RAM_MB_PER_HOUR_CUDA: int = 830
+
 _SMALLER_LADDER_MULTI: tuple[str, ...] = (
     "large-v3-turbo",
     "medium",
@@ -1647,7 +1749,7 @@ _LOCAL_WHISPER_BACKENDS = frozenset({"faster_whisper", "mlx_whisper"})
 
 @dataclass(frozen=True)
 class LowMemoryWarning:
-    """Advisory low-memory warning before a worker loads a Whisper model."""
+    """Advisory low-memory warning for a Whisper model and, if known, a recording."""
 
     model: str
     device: str
@@ -1693,6 +1795,8 @@ def _ram_model_name(model: str) -> str:
 
 def _canonical_ram_model_key(model: str) -> str | None:
     """Map a catalog slug, config model name, or repo id to a RAM-table key."""
+    from .language_models import pinned_models
+
     raw = _ram_model_name(model).removesuffix(".en")
     if raw in MODEL_PEAK_RAM_MB_CPU:
         return raw
@@ -1713,7 +1817,8 @@ def _canonical_ram_model_key(model: str) -> str | None:
         "biodatlab-whisper-th-large-v3": "large-v3",
         "kb-whisper-large-sv": "large-v3",
         "kb-whisper-large": "large-v3",
-    }.get(raw)
+    }.get(raw) or next((row.base for row in pinned_models()
+                        if raw in (row.model.lower(), _ram_model_name(row.hf_repo))), None)
 
 
 def estimate_model_ram_mb(model: str, device: str = "cpu") -> int | None:
@@ -1759,9 +1864,14 @@ def low_memory_warning(
     device: str = "cpu",
     backend: str = "faster_whisper",
     translate: bool = False,
+    audio_seconds: float = 0.0,
+    model_loaded: bool = False,
 ) -> LowMemoryWarning | None:
-    """Decide whether to show a low-memory advisory warning before model load.
+    """Decide whether to show a low-memory advisory warning.
 
+    ``audio_seconds`` is the length to transcribe (0 = not known yet).
+    ``model_loaded``: ``available_mb`` was read with ``model`` in memory, so only
+    the audio must still fit, and a smaller model would give the difference back.
     Prefer a smaller model within the RAM budget. If none fits, suggest a
     smaller model as a fallback without implying it will fit.
     """
@@ -1773,9 +1883,11 @@ def low_memory_warning(
     estimated = estimate_model_ram_mb(model, norm_device)
     if estimated is None:
         return None
-    if available_mb >= estimated + LOW_MEMORY_MARGIN_MB:
+    per_hour = AUDIO_RAM_MB_PER_HOUR_CUDA if norm_device == "cuda" else AUDIO_RAM_MB_PER_HOUR_CPU
+    audio_mb = int(max(0.0, audio_seconds) / 3600 * per_hour)
+    if available_mb >= audio_mb + (0 if model_loaded else estimated) + LOW_MEMORY_MARGIN_MB:
         return None
-    budget = max(0, int(available_mb) - LOW_MEMORY_MARGIN_MB)
+    budget = max(0, int(available_mb) + (estimated if model_loaded else 0) - audio_mb - LOW_MEMORY_MARGIN_MB)
     suggested = smaller_model_for(
         model, available_mb=budget, device=norm_device, translate=translate,
     ) or smaller_model_for(model, device=norm_device, translate=translate)
@@ -1784,7 +1896,7 @@ def low_memory_warning(
     return LowMemoryWarning(
         model=model,
         device=norm_device,
-        estimated_mb=estimated,
+        estimated_mb=estimated + audio_mb,
         available_mb=int(available_mb),
         suggested_model=suggested,
     )
@@ -1796,14 +1908,15 @@ def recommend_models(
     ram_gb: float | None = None,
     cpu_cores: int | None = None,
     force_cpu: bool = False,
+    language: str | None = None,
 ) -> list[ModelPick]:
     """Fastest + most accurate Whisper model for this machine.
 
     Uses the GPU's memory when CUDA is usable, else CPU cores and RAM
     (``force_cpu``: the settings pin the CPU, so the GPU is ignored). A core
     count or RAM size that cannot be read counts as a weak computer, not a
-    strong one. When both picks are the same model, one "accurate" pick is
-    returned.
+    strong one. ``language`` is the spoken language (a Whisper code), if one is
+    picked. When both picks are the same model, one "accurate" pick is returned.
     """
     status = cuda_status() if status is None else status
     if status.usable and not force_cpu:
@@ -1858,11 +1971,13 @@ def recommend_models(
                 "Runs on the CPU faster than real time on a typical 4-core "
                 "computer.",
             )
+            best = model_for_computer(language, "best", Computer(ram, cores, gpu=False))
             accurate = ModelPick(
-                "accurate", "large-v3-turbo",
+                "accurate", best,
                 "Near-best accuracy; on the CPU it takes roughly twice the "
                 "audio's length on a typical 4-core computer (faster with "
-                "more cores).",
+                "more cores)." if best == "large-v3-turbo" else
+                "The most accurate model measured for this language.",
             )
     if fastest.slug == accurate.slug:
         return [accurate]

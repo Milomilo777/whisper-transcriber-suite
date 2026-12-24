@@ -59,7 +59,10 @@ function finished(id) {
   return {status: "finished", outputs: [{fmt: "json", name: id + ".json"}]};
 }
 """
-    program = ("(function () {\n" + harness + "\n" + script + "\n(async () => {\n" + scenario
+    program = ("(function () {\n" + harness + "\n" + script
+               # The page starts on the Result tab, which first asks for the newest finished job.
+               + "\nrequests.splice(requests.findIndex(r => r.path === '/api/jobs'), 1);"
+               + "\n(async () => {\n" + scenario
                + "\n})().catch(e => { console.error(e); process.exitCode = 1; });\n})();")
     result = subprocess.run(
         [node, "-"], input=program.encode("utf-8"), capture_output=True, timeout=15,

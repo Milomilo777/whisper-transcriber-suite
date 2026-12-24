@@ -262,8 +262,9 @@ def test_without_a_window_the_opener_runs_inline(platform_name, opener, srt) -> 
 
 
 @pytest.mark.parametrize("system", ["linux", "darwin"])
-def test_failed_folder_command_reports_error(system, platform_name, tmp_path, monkeypatch):
+def test_failed_folder_command_reports_error(system, platform_name, opener, tmp_path, monkeypatch):
     platform_name(system)
+    opener.default = 4  # Linux starts xdg-open with Popen, to leave a file manager running
     errors = []
 
     def failed(cmd, *, check, **kwargs):

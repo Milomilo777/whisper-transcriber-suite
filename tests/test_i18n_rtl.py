@@ -24,6 +24,7 @@ from app import i18n, rtl_shaping
 
 RLE = chr(0x202B)
 PDF = chr(0x202C)
+NBSP = chr(0xA0)
 LRE, LRO, RLO = chr(0x202A), chr(0x202D), chr(0x202E)
 ISOLATES = {chr(c) for c in range(0x2066, 0x206A)}
 RLM, LRM = chr(0x200F), chr(0x200E)
@@ -96,7 +97,7 @@ def test_a_translated_line_is_wrapped(fa_windows: None) -> None:
 def test_placeholders_are_inside_the_marks(fa_windows: None) -> None:
     assert i18n._("Saved {name}", name="report.txt") == RLE + "report.txt ذخیره شد" + PDF
     assert i18n._("Model {model} ({size} GB)", model="large-v3", size=3) == \
-        RLE + "مدل large-v3 (3 GB)" + PDF
+        RLE + "مدل large-v3 (" + LRE + "3" + NBSP + "GB" + PDF + ")" + PDF
 
 
 def test_each_line_gets_its_own_pair_and_empty_or_latin_lines_none(fa_windows: None) -> None:
@@ -342,6 +343,7 @@ def test_network_log_copy_is_plain_text(fa_windows: None) -> None:
     win.text = SimpleNamespace(configure=noop, delete=noop, insert=noop)  # type: ignore[attr-defined]
     win.verify_button = SimpleNamespace(configure=noop)  # type: ignore[attr-defined]
     win._verifying = False  # type: ignore[attr-defined]
+    win._show_answer = noop  # type: ignore[attr-defined]
     win.content = lambda: i18n._("Save") + "\n  12:00  " + i18n._("Interface language:")  # type: ignore[attr-defined]
     NetworkLogWindow.refresh(win)  # type: ignore[arg-type]
     NetworkLogWindow.copy_all(win)  # type: ignore[arg-type]
@@ -349,3 +351,103 @@ def test_network_log_copy_is_plain_text(fa_windows: None) -> None:
     win.content = lambda: i18n._("Saved {name}", name="later.txt")  # type: ignore[attr-defined]
     NetworkLogWindow.copy_all(win)  # type: ignore[arg-type]
     assert win.clip == ["ذخیره\n  12:00  زبان رابط:"]
+
+
+def test_every_row_of_a_wrapped_line_starts_right_to_left() -> None:
+    """Tk wraps a label at any space and draws each row alone: a row without its own mark shows its
+    words around a Latin word in the wrong order and its full stop on the wrong side."""
+    text = ("این مدل با موتور محلی transformers اجرا می‌شود (حدود 3.5 GB) و گزینه‌های "
+            "Google Cloud Speech to Text را نادیده می‌گیرد.")
+    out = i18n.embed_rtl(text)
+    assert all(word.startswith(RLE) for word in out.split(" "))
+    assert "Google" + NBSP + "Cloud" + NBSP + "Speech" + NBSP + "to" + NBSP + "Text" in out
+    assert i18n.plain(out) == text
+    assert i18n.embed_rtl(out) == out
+
+
+def test_a_long_latin_phrase_may_still_wrap() -> None:
+    phrase = "one two three four five six seven eight nine ten"
+    assert phrase in i18n.embed_rtl("متن " + phrase + " پایان")
+
+
+def test_a_number_or_a_dash_after_a_latin_word_stays_beside_it() -> None:
+    """Windows drew "talk60.mp4 ... 54% done" as "54% done ... talk60.mp4": the name went to the
+    far end of the line. The mark after it is invisible, and plain() takes it out again."""
+    divider = RLE * 2 + chr(0x200F) + PDF * 2
+    for text, mark in (("Team meeting.mp3: 54% انجام شد", "mp3:" + divider), ("فایل talk60.mp4 — 12 دقیقه", "mp4" + divider)):
+        out = i18n.embed_rtl(text)
+        assert mark + " " + RLE in out
+        assert i18n.plain(out) == text
+    assert divider not in i18n.embed_rtl("Team meeting.mp3: در 53% لغو شد همین حالا")
+
+
+def test_a_symbol_goes_last_beside_a_right_to_left_text(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Tk draws a symbol of another font as a piece of its own, from left to right: last in the
+    string is where a right-to-left line begins on the screen."""
+    text = i18n.embed_rtl("لغو شد")
+    monkeypatch.setattr(i18n, "_STATE", i18n._Catalog("fa", {}, 2, i18n._one_other, "rtl", rtl_marks=True))
+    assert i18n.with_mark("⊘", text) == text + " ⊘"
+    assert i18n.with_mark("⊘", "cancelled") == "⊘ cancelled"  # not translated yet
+    assert i18n.with_mark("▸", text) == text + " ◂"  # a closed section points to its words
+    assert i18n.with_mark("▾", text) == text + " ▾"
+    assert i18n.with_mark("▸", "More") == "▸ More"
+    assert i18n.closed_mark(i18n.embed_rtl("جزئیات ▸")) == i18n.embed_rtl("جزئیات ◂")
+    assert i18n.closed_mark("Show details ▸") == "Show details ▸"
+    monkeypatch.setattr(i18n, "_STATE", i18n._Catalog("en", {}, 2, i18n._one_other, "ltr"))
+    assert i18n.with_mark("⊘", "cancelled") == "⊘ cancelled"
+
+
+def test_a_single_row_is_never_longer_than_tk_draws_in_one_piece(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(i18n, "_STATE", i18n._Catalog("fa", {}, 2, i18n._one_other, "rtl", rtl_marks=True))
+    monkeypatch.setattr(i18n.sys, "platform", "win32")
+    short = i18n.embed_rtl("فایل talk60.mp4 — 12 دقیقه")
+    assert i18n.plain(i18n.one_row(short)) == i18n.plain(short)
+    assert i18n.one_row("finished") == "finished"
+    row = i18n.one_row(i18n.embed_rtl("این یک پیام بسیار طولانی است و " * 20))
+    assert len(row.encode("utf-8")) <= i18n._ROW_BYTES
+    assert row.startswith(RLE) and row.endswith("…" + PDF)
+    assert i18n.plain(row).startswith("این یک پیام")
+
+
+def test_a_wrapped_right_to_left_row_stays_within_what_tk_draws_in_one_piece(monkeypatch: pytest.MonkeyPatch) -> None:
+    """A longer row came out with its last words at its beginning."""
+    monkeypatch.setattr(i18n.sys, "platform", "win32")
+    limit = i18n.longest_row(lambda text: 7 * len(i18n.plain(text)))
+    shown = i18n.embed_rtl("امروز دربارهٔ یک موضوع مهم صحبت می‌کنیم که خیلی‌ها دربارهٔ آن سؤال دارند " * 3)
+    row = ""
+    for word in shown.split(" "):  # wrapped like Tk does
+        if 7 * len(i18n.plain(row + word)) > limit:
+            assert 100 < len(row.encode("utf-8")) <= i18n._ROW_BYTES
+            row = ""
+        row += word + " "
+    monkeypatch.setattr(i18n.sys, "platform", "linux")
+    assert i18n.longest_row(len) == 0
+
+
+@pytest.mark.parametrize("line, address", [
+    ("نشانی را با  ?token=YOURPASSWORD  باز کنید", "?token=YOURPASSWORD"),
+    ("العنوان يبدأ بـ https:// دائما", "https://"),
+    ("הכתובת (מתחילה ב-https://)", "https://"),
+    ("یہ پتہ http://192.168.1.5:8765/?token=a کھولیں۔", "http://192.168.1.5:8765/?token=a"),
+    ("ببینید: https://x.org/a_(b)?c=1&d=2.", "https://x.org/a_(b)?c=1&d=2"),
+])
+def test_an_address_in_a_right_to_left_sentence_keeps_its_order(line: str, address: str) -> None:
+    out = i18n.embed_rtl(line)
+    assert chr(0x202A) + address + PDF in out
+    assert i18n.plain(out) == line and i18n.embed_rtl(out) == out
+
+
+@pytest.mark.parametrize("line", ["آیا می‌خواهید؟ a=b", "چرا?", "نسبت 3:4 // تمام", "Anna: سلام"])
+def test_a_sentence_without_an_address_gets_no_mark_for_one(line: str) -> None:
+    assert chr(0x202A) not in i18n.embed_rtl(line)
+
+
+@pytest.mark.parametrize("address", ["?token=YOURPASSWORD", "https://", "http://192.168.1.5:8765/?a=1"])
+def test_an_address_keeps_its_order_on_linux(address: str) -> None:
+    pytest.importorskip("arabic_reshaper")
+    pytest.importorskip("bidi")
+    from app import rtl_shaping
+
+    line = f"نشانی {address} را باز کنید"
+    shown = rtl_shaping.visual(line)
+    assert address in shown and rtl_shaping.logical(shown) == line

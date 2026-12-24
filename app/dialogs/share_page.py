@@ -16,8 +16,8 @@ from typing import Any
 
 from app.dpi import place_over, px
 from app.i18n import N_, _, translate
-from app.theme import tokens
-from app.widgets.platform import open_async
+from app.theme import fonts, tokens
+from app.widgets.platform import open_async, pack_dialog_buttons
 from core.paths import same_file
 from core.writers import html_transcript
 
@@ -99,7 +99,7 @@ def ask_options(master: "tk.Misc", *, media_path: str | None) -> tuple[str, bool
     body.pack(fill="both", expand=True)
     ttk.Label(
         body, text=_("Save the transcript as a web page you can share"),
-        font=("TkDefaultFont", 10, "bold"),
+        font=fonts.font(body, "strong"),
     ).pack(anchor="w")
     ttk.Label(
         body, text=privacy_note(media_path), foreground=tokens.themed(tokens.TEXT_MUTED),
@@ -112,13 +112,13 @@ def ask_options(master: "tk.Misc", *, media_path: str | None) -> tuple[str, bool
     ).pack(anchor="w")
     actions = ttk.Frame(body)
     actions.pack(fill="x", pady=(12, 0))
-    ttk.Button(actions, text=_("Cancel"), command=lambda: pick(None)).pack(side="right")
-    ttk.Button(
-        actions, text=_("Save and open in browser"), style="Accent.TButton",
-        command=lambda: pick(ACTION_SAVE_OPEN),
-    ).pack(side="right", padx=(0, 8))
-    ttk.Button(actions, text=_("Save…"), command=lambda: pick(ACTION_SAVE)).pack(
-        side="right", padx=(0, 8)
+    pack_dialog_buttons(
+        ttk.Button(
+            actions, text=_("Save and open in browser"), style="Accent.TButton",
+            command=lambda: pick(ACTION_SAVE_OPEN),
+        ),
+        ttk.Button(actions, text=_("Save…"), command=lambda: pick(ACTION_SAVE)),
+        ttk.Button(actions, text=_("Cancel"), command=lambda: pick(None)),
     )
     dialog.protocol("WM_DELETE_WINDOW", lambda: pick(None))
     dialog.bind("<Escape>", lambda _e: pick(None))

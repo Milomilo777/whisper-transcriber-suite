@@ -39,6 +39,7 @@ def widgets(monkeypatch):
     for name in ("help_icon", "bind_tooltip", "_AutoScrollbar", "fit_progress_column",
                  "section_labelframe"):
         monkeypatch.setattr(tabs, name, Mock())
+    monkeypatch.setattr(tabs.fonts, "font", Mock())
     return ttk
 
 
@@ -62,8 +63,8 @@ def test_queue_rerun_requests_the_model_once(widgets, model_ready, tmp_path, mon
     tabs.build_queue_tab(app, Mock())
     app.queue_action_buttons["rerun"].invoke()
     ready.assert_called_once_with(app)
-    assert [task.file_path for task in app.queue[3:]] == (
-        ["one.wav", "two.wav"] if model_ready else []
+    assert [task.file_path for task in app.queue] == (  # the failed row made room for its new run
+        ["one.wav", "three.wav", "one.wav", "two.wav"] if model_ready else ["one.wav", "two.wav", "three.wav"]
     )
     if model_ready:
         assert app.queue[-1].source_identity is not None
@@ -78,6 +79,7 @@ def server_port(widgets, monkeypatch):
             setattr(app, method, getattr(App, method).__get__(app))
     saved = []
     monkeypatch.setattr("app.app.save_config", lambda cfg: saved.append(dict(cfg)))
+    monkeypatch.setattr(tabs, "Disclosure", Mock())
     tabs.build_server_tab(app, Mock())
     widgets.Spinbox.assert_called_once()
     bindings = dict(call.args for call in widgets.Spinbox.return_value.bind.call_args_list)
@@ -111,6 +113,7 @@ def test_port_editor_preserves_invalid_text_until_it_is_valid(widgets, monkeypat
     monkeypatch.setattr(tabs.tk, "IntVar", partial(tk.IntVar, interp))
     monkeypatch.setattr(tabs.tk, "StringVar", partial(tk.StringVar, interp))
     monkeypatch.setattr("app.app.save_config", Mock())
+    monkeypatch.setattr(tabs, "Disclosure", Mock())
     app = _AppStub()
     app.app_config = {"server_port": 8000}
     tabs.build_server_tab(app, Mock())

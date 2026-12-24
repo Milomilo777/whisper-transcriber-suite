@@ -19,6 +19,7 @@ if TYPE_CHECKING:
     # actually requested. The TYPE_CHECKING block keeps the name
     # visible to static analysers and IDE autocomplete.
     from .app import App as App  # noqa: F401
+    from .tk_gc import TkCollector
 
 __all__ = ["run", "App"]
 
@@ -48,7 +49,18 @@ def run(open_paths: list[str] | None = None) -> None:
     from . import i18n
     i18n.init_language(lambda: load_config(fetch_online=False))
     from .app import App
-    app = App()
+    from .tk_gc import TkCollector
+    collector = TkCollector()
+    collector.start()
+    try:
+        _run_window(App, collector, open_paths)
+    finally:
+        collector.stop()
+
+
+def _run_window(make_app: "type[App]", collector: "TkCollector", open_paths: list[str] | None) -> None:
+    app = make_app()
+    collector.attach(app)
     # Keep the root referenced until the process ends. The App sits in
     # reference cycles; once run() returns, the cyclic GC may free it on
     # whatever thread allocates next (end_process flushes on a daemon

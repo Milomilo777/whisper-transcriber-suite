@@ -9,6 +9,7 @@ from pathlib import Path
 from tkinter import filedialog, messagebox
 from typing import TYPE_CHECKING
 
+from app.domain.log_line import for_person
 from app.domain.task_outputs import task_srt_output
 from app.i18n import _
 from app.widgets.error_dialog import show_error
@@ -98,7 +99,7 @@ class IntegrationsService:
                 _("Could not create the oTranscribe (.otr) file."), detail=str(e),
             )
             return
-        self.app.log(f"Saved {otr_path}")
+        self.app.log(for_person(_("Saved {name}", name=os.path.basename(otr_path)), detail=f"Saved {otr_path}"))
         self.app.status_var.set(_("Saved {name}", name=os.path.basename(otr_path)))
 
     def import_otr_to_srt(self) -> None:
@@ -140,5 +141,5 @@ class IntegrationsService:
                 _("Could not convert that .otr file to SRT."), detail=str(e),
             )
             return
-        self.app.log(f"Wrote {srt_path}")
+        self.app.log(for_person(_("Saved {name}", name=os.path.basename(srt_path)), detail=f"Wrote {srt_path}"))
         self.app.status_var.set(_("Saved {name}", name=os.path.basename(srt_path)))

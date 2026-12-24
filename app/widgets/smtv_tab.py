@@ -32,11 +32,12 @@ from tkinter import ttk
 from typing import Any, Callable
 
 from app.dpi import scale_factor, scaled
+from app.offline_text import RefusalText, english_error, shown_error
 from app.theme import system_fonts, tokens
 from app.widgets.book_panel import BookPanel
 from app.widgets import WidgetResult, chip_cloud
 from app.widgets.chip_cloud import ChipCloud
-from app.widgets.wheel import bind_wheel_while_inside
+from app.widgets.wheel import WheelSteps, bind_wheel_while_inside
 from core._threads import safe_thread
 from core.integrations import smtv_books
 
@@ -267,9 +268,10 @@ def _bind_wheel(canvas: tk.Canvas, inner: Any) -> None:
     between the list's own children (a <Leave> onto a child is detail
     Inferior, not an exit — see app/widgets/wheel.py).
     """
+    steps = WheelSteps()
+
     def _wheel(e: "tk.Event[Any]") -> None:
-        delta = e.delta if e.delta else (120 if getattr(e, "num", 0) == 4 else -120)
-        canvas.yview_scroll(int(-delta / 120) or (-1 if delta > 0 else 1), "units")
+        canvas.yview_scroll(steps(e), "units")
 
     bind_wheel_while_inside(canvas, _wheel, inner)
 
@@ -561,7 +563,7 @@ class _TabState:
                 delivery.post(lambda: self._on_page(gen, result))
             except Exception as e:  # noqa: BLE001
                 logger.warning("SMTV search failed: %s", e)
-                msg = str(e)
+                msg = shown_error(e)
                 delivery.post(lambda: self._on_error(gen, msg))
 
         try:
@@ -599,12 +601,12 @@ class _TabState:
         if gen != self._generation:
             return
         self.loading = False
-        if msg.startswith("Offline mode is on"):
-            self._set_status(msg)  # core.offline's refusal names the switch
+        if isinstance(msg, RefusalText):
+            self._set_status(msg)  # names the switch
         else:
             self._set_status("Could not reach Supreme Master TV — check the internet "
                              "connection and press Search to try again.")
-        self.app.log(f"Supreme Master TV: {msg}")
+        self.app.log(f"Supreme Master TV: {english_error(msg)}")
         if self._more_btn is not None:
             self._more_btn.configure(state="normal", text="Load more")
 

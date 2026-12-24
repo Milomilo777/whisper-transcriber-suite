@@ -460,12 +460,24 @@ def test_display_shapes_a_composed_text_once(fa2_linux: None) -> None:
     assert i18n.display("plain English") == "plain English"
 
 
-def test_display_is_the_identity_off_linux(locales: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_display_marks_a_composed_text_as_one_line_off_linux(
+        locales: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Two marked parts side by side are laid out from left to right: the second one came first."""
     write_catalog(locales, "fa", FA2)
     for platform in ("win32", "darwin"):
         on(monkeypatch, platform)
         i18n.set_language("fa")
-        text = i18n._("Save") + " " + i18n._("Open the page")
+        single, english = i18n._("Save"), "talk.mp4: 3 files"
+        assert i18n.display(single) is single
+        assert i18n.display(english) is english
+        text = i18n._("Save") + " · " + i18n._("Open the page")
+        joined = i18n.display(text)
+        assert joined == i18n.embed_rtl("ذخیره · صفحه را باز کنید") != text
+        assert i18n.display(joined) == joined
+        assert i18n.display("talk.mp4\n" + text) == "talk.mp4\n" + joined
+        assert i18n.display_part("ذخیره…", text) == i18n.embed_rtl("ذخیره…")
+        assert i18n.display_part("talk…", english) == "talk…"
+        i18n.set_language("en")
         assert i18n.display(text) is text
 
 

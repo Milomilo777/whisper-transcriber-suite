@@ -14,6 +14,7 @@ from typing import Any
 from app.dpi import place_over, px
 from app.i18n import _, ngettext
 from app.widgets.notice import notify
+from app.widgets.platform import pack_dialog_buttons
 from core.media_audio import (
     AudioPreparationCancelled, AudioTrack, RepairedAudio, RepairSpaceError,
     default_audio_track, probe_audio_tracks, repair_audio,
@@ -26,6 +27,7 @@ logger = logging.getLogger(__name__)
 def play_transcript_audio(viewer: Any) -> None:
     """Select a requested VLC stream while playback is paused at the start."""
     player = viewer.vlc_player
+    viewer._load_at_start_time()
     ordinal = getattr(viewer, "_playback_audio_track", None)
     if ordinal is None:
         player.play()
@@ -75,7 +77,9 @@ def _discard_copy(copy: RepairedAudio) -> None:
 
 
 def choose_queued_audio(master: tk.Tk, task: TranscriptionTask) -> bool:
-    if isinstance(master, tk.Tk):
+    if task.audio_check is not None:
+        tracks = task.audio_check[1]
+    elif isinstance(master, tk.Tk):
         tracks = _probe_without_blocking_tk(master, task.file_path)
     else:
         tracks = probe_audio_tracks(task.file_path)
@@ -150,8 +154,10 @@ def choose_audio_track(master: tk.Tk, name: str, tracks: list[AudioTrack]) -> in
         selected = tracks[choice.current()].ordinal
         dialog.destroy()
 
-    ttk.Button(body, text=_("Cancel"), command=dialog.destroy).pack(side="left")
-    ttk.Button(body, text=_("Add to queue"), command=accept).pack(side="right")
+    pack_dialog_buttons(
+        ttk.Button(body, text=_("Add to queue"), command=accept, style="Accent.TButton"),
+        ttk.Button(body, text=_("Cancel"), command=dialog.destroy),
+    )
     dialog.bind("<Escape>", lambda _event: dialog.destroy())
     dialog.bind("<Return>", lambda _event: accept())
     place_over(dialog, master)

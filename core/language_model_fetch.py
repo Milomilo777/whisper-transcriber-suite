@@ -1,7 +1,7 @@
 """Download a language model (ADR 0015) to this computer without switching to it (ADR 0018).
 
 The web / LAN page may ask the computer to fetch the model trained for a language, so later web
-jobs in that language run on it (ADR 0016). Only rows of :data:`core.language_models.LANGUAGE_MODELS`
+jobs in that language run on it (ADR 0016). Only offered rows of :mod:`core.language_models`
 can be fetched (fixed Hugging Face repositories, never a URL from the request), one download at a
 time, and the desktop's own engine and model are never changed. A Whisper-engine row lands in its
 folder under the model folder, as the model picker would put it; a transformers-engine row installs
@@ -48,7 +48,7 @@ def start(language: str, cfg: dict[str, Any]) -> tuple[str, str]:
     (another download runs), "unknown" (no model for that language), or "refused" (offline, no
     room on the disk, or this build cannot install the engine). Never raises.
     """
-    row = lm.LANGUAGE_MODELS.get(lm.normalize(language))
+    row = lm.for_language(language)
     if row is None:
         return "unknown", "No model trained for that language is offered."
     if lm.installed_here(row, cfg):
@@ -86,6 +86,10 @@ def _refusal(row: lm.LanguageModel, cfg: dict[str, Any]) -> str:
         return "This computer is set to Work offline."
     needed = int(row.size_gb * 1024 ** 3)
     if row.engine == lm.ENGINE_WHISPER:
+        from . import hardware
+
+        if not hardware.model_fits_ram(row.model, hardware.system_ram_gb()):
+            return f"This computer has too little memory for {row.name}."
         folder = lm.whisper_model_folder(cfg, row)
         if not folder:
             return f"{row.name} is not in this app version's model list."
@@ -158,6 +162,18 @@ def transformer_snapshot(repo: str, root: Path | None) -> Path | None:
         if _has_weights(snapshot) and not any((snapshot.parent.parent / "blobs").glob("*.incomplete")):
             return snapshot
     return None
+
+
+def missing_download_gb(row: lm.LanguageModel) -> float:
+    """What the first use of a transformers row still downloads: the model, and the engine if it is
+    not installed. 0 for a Whisper row (the Accuracy choice says it there)."""
+    if row.engine != lm.ENGINE_TRANSFORMERS:
+        return 0.0
+    from .backends.nvidia_asr import _deps_available
+    from .storage import selected_root
+
+    missing = 0.0 if transformer_snapshot(row.model, selected_root()) else row.size_gb
+    return missing + (0.0 if _deps_available() else _ENGINE_BYTES / 1024 ** 3)
 
 
 def transformer_source(model_id: str) -> str:

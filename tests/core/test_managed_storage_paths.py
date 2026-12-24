@@ -81,7 +81,7 @@ def test_disconnected_volume_is_never_recreated_by_an_installer(monkeypatch, tmp
             if engine == "whisper_cpp":
                 whisper_cpp.download_default_model(dest=hub / "whisper_cpp" / "model.bin")
             else:
-                llm.download_default_model()
+                llm.install_local_ai(llm.LocalAIPlan(None, llm.LOCAL_MODELS[0], False))
     assert not root.parent.exists()
 
 

@@ -146,8 +146,8 @@ dưới dạng các tệp `WhisperTranscriberSuite-vX.Y.Z-source-ffmpeg-*`; liê
 [../../THIRD_PARTY_NOTICES.md](../../THIRD_PARTY_NOTICES.md).
 
 ffmpeg và yt-dlp đã được đóng gói sẵn. Ở lần chạy đầu tiên, cửa sổ bắt đầu nhanh sẽ cho phép bạn chọn
-mô hình nhận dạng giọng nói cho ngôn ngữ của bạn: Nhanh (Fast - tương ứng mô hình Small, khoảng 500 MB) hoặc Chất lượng tốt nhất (Best
-quality - lớn tới khoảng 3 GB); nó chỉ tải xuống một lần, ở lần sử dụng đầu tiên. Khuyến nghị cấu hình có 8 GB
+mô hình nhận dạng giọng nói cho ngôn ngữ của bạn: Nhanh (Fast - tương ứng mô hình Small, khoảng 500 MB) hoặc Chất lượng tốt nhất (Best -
+lớn tới khoảng 3 GB); nó chỉ tải xuống một lần, ở lần sử dụng đầu tiên. Khuyến nghị cấu hình có 8 GB
 RAM; trên CPU, mô hình Large tốn khoảng 1.5–2.5 lần thời lượng
 của âm thanh để xử lý, và mô hình Small mất khoảng một nửa thời lượng, nếu dùng NVIDIA GPU sẽ nhanh hơn nhiều. Các bản dựng trên Windows không có chữ ký mã và bản Mac không
 được chứng thực (notarized), do đó SmartScreen và Gatekeeper sẽ hiện cảnh báo trong lần khởi động đầu;

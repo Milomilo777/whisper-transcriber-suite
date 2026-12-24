@@ -187,7 +187,7 @@ if not exist "%BUILD%\core\server\static\index.html" (
 echo [embed] writing the portable launcher
 > "%BUILD%\Run Whisper Transcriber Suite.bat" echo @echo off
 >> "%BUILD%\Run Whisper Transcriber Suite.bat" echo setlocal DisableDelayedExpansion
->> "%BUILD%\Run Whisper Transcriber Suite.bat" echo start "" /D "%%~dp0." "%%~dp0python\pythonw.exe" "%%~dp0gui.py"
+>> "%BUILD%\Run Whisper Transcriber Suite.bat" echo start "" /D "%%~dp0." "%%~dp0python\pythonw.exe" -E "%%~dp0gui.py"
 
 echo [embed] writing no_voice_clone.flag (Portable ships this feature OFF by default; the Setup-Standard installer removes this marker if the user opts in via the "voiceclone" task)
 type nul > "%BUILD%\no_voice_clone.flag"

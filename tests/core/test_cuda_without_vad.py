@@ -209,7 +209,7 @@ def test_supported_routing_retains_cuda_oom_recovery(routing, vad_filter, monkey
     monkeypatch.setattr(tr, "_wrap_for_batched", lambda model: None)
     task = _decode(routing, vad_filter=vad_filter, batch_size=4)
     assert routing.model.failures_raised + routing.pipeline.failures_raised == 1
-    assert task._telemetry_recovery in {"cuda_batch_reduced", "retried_ok"}
+    assert task._telemetry_recovery in {"cuda_batch_reduced", "cuda_compute_reduced"}
     assert all(options.get("vad_filter") is vad_filter for _, options in routing.model.calls + routing.pipeline.calls)
     for replacement in replacements:
         assert replacement.calls and all("batch_size" not in options for _, options in replacement.calls)

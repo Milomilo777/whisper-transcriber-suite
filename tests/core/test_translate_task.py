@@ -315,7 +315,7 @@ def test_a_checkpoint_that_hashed_an_explicit_default_alignment_still_resumes(t,
     t._write_periodic_checkpoint(task, [{"start": 0.0, "end": 10.0, "text": "old"}], 10.0, "fa", 0.9, None)
     path = _checkpoint.checkpoint_path(task.file_path)
     data = json.loads(path.read_text(encoding="utf-8"))
-    legacy = _checkpoint.config_fingerprint(t.config, "transcribe", _keep_defaults=True)
+    legacy = _checkpoint.config_fingerprint(t.config, "transcribe", _speed_keys=True, _keep_defaults=True)
     assert legacy != data["config_fingerprint"], "control: the two spellings differ"
     data["config_fingerprint"] = legacy
     path.write_text(json.dumps(data), encoding="utf-8")

@@ -10,11 +10,11 @@ nothing in this repository talks to n8n or Obsidian.
 ## 1. Start the server and point the webhook at n8n
 
 - Start the server shared, so other devices can reach it: in the app's
-  **Web / LAN access** tab turn **Share on local network** on and click
+  **Phone access** tab turn **Share on local network** on and click
   **Start web access**, or run `python gui.py serve --lan`. Note the LAN
   address it prints (e.g. `http://192.168.1.42:8765/`) and allow the
   firewall prompt.
-- Set the tab's **Webhook URL** to n8n's production webhook URL from step 2
+- Set the tab's **Webhook URL** (under **More options**) to n8n's production webhook URL from step 2
   (or pass `--webhook URL`). When a job finishes or fails, the server sends
   one `POST` with a JSON body: `event` (`job.finished` / `job.error`),
   `delivery_id` (new for every delivery), `job_id`, `status`, `source`,

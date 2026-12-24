@@ -1,7 +1,6 @@
 """Cross-platform UI helpers."""
 from __future__ import annotations
 
-import errno
 import os
 import queue
 import subprocess
@@ -9,64 +8,27 @@ import sys
 import threading
 import tkinter as tk
 from collections.abc import Callable
-from tkinter import messagebox
+from tkinter import messagebox, ttk
 
 from app.i18n import _
 from app.widgets.error_dialog import show_error
-
-
-class NoDefaultAppError(OSError):
-    """The system has no app set to open this kind of file."""
+from core.opener import NoDefaultAppError
+from core.opener import run_opener as _run_opener
 
 
 # Windows ERROR_NO_ASSOCIATION, raised by os.startfile for such a file.
 _WINERROR_NO_ASSOCIATION = 1155
-# macOS `open` and xdg-open return as soon as the app has been asked to start.
-# One that is still running after this long is a handler that waits for the app
-# to quit, so the file was handed over.
-_OPENER_WAIT_S = 5.0
 # Plain-text formats the Mac text editor can show when no app is set for them.
 _TEXT_EXTENSIONS = frozenset(
     {".srt", ".vtt", ".ass", ".ssa", ".lrc", ".txt", ".json", ".csv", ".tsv", ".md"}
 )
 
 
-def _run_opener(cmd: list[str], path: str) -> None:
-    """Run ``open`` / ``xdg-open`` and check how it ended. Blocks for up to
-    ``_OPENER_WAIT_S``: never call it on the Tk thread (see :func:`open_async`).
-
-    Raises ``FileNotFoundError`` / ``PermissionError`` for those causes,
-    :class:`NoDefaultAppError` when macOS ``open`` fails for a file that exists,
-    and a plain ``OSError`` naming the exit code for any other ``xdg-open`` failure
-    (its codes 3 and 4 do not mean "no app").
-    """
-    proc = subprocess.Popen(
-        cmd, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL
-    )
-    try:
-        code = proc.wait(timeout=_OPENER_WAIT_S)
-    except subprocess.TimeoutExpired:
-        return
-    if code == 0:
-        return
-    if not os.path.exists(path):
-        raise FileNotFoundError(errno.ENOENT, "No such file", path)
-    if cmd[0] == "xdg-open":
-        if code == 5:  # xdg-open: no permission
-            raise PermissionError(errno.EACCES, "Permission denied", path)
-        if code == 3:  # xdg-open: a required tool is missing
-            raise OSError(f"xdg-open needs a tool that is not installed (exit code {code}).")
-        raise OSError(f"xdg-open could not open the file (exit code {code}).")
-    raise NoDefaultAppError(
-        f"No app is set to open this kind of file ({cmd[0]} exited with code {code})."
-    )
-
-
 def open_with_default_app(path: str) -> None:
     """Open the file *path* with the system's default app (Windows, macOS,
     Linux). Raises :class:`NoDefaultAppError` when no app is set for the file
     type, and another ``OSError`` when it cannot be opened. On macOS and Linux
-    this waits for the opener (up to ``_OPENER_WAIT_S``): from the Tk thread use
+    this waits for the opener (a few seconds): from the Tk thread use
     :func:`open_async` or :func:`open_file`."""
     if sys.platform == "win32":
         try:
@@ -253,8 +215,8 @@ def open_folder(
 
     ``select``: a file to highlight. Only macOS uses it (``open -R`` reveals the
     file inside its folder, like Finder's own Reveal in Finder; when that fails
-    the folder is opened instead); Windows and Linux open the folder exactly as
-    before.
+    the folder is opened instead); Windows and Linux ignore it. On Linux with a
+    ``parent``, True means the opener was started: a later failure is shown then.
     """
     if (
         is_darwin() and select and os.path.isfile(select)
@@ -276,14 +238,13 @@ def open_folder(
             **kwargs,  # type: ignore[arg-type]
         )
         return False
-    try:
-        if os.name == "nt":
-            os.startfile(folder)  # type: ignore[attr-defined]
-        elif sys.platform == "darwin":
-            subprocess.run(["open", folder], stdin=subprocess.DEVNULL, check=True)
-        else:
-            subprocess.run(["xdg-open", folder], stdin=subprocess.DEVNULL, check=True)
-    except Exception as e:  # noqa: BLE001
+    opened = True
+
+    def failed(error: "BaseException | None") -> None:
+        nonlocal opened
+        if error is None:
+            return
+        opened = False
         # show_error needs a real Tk/Toplevel to attach to and to read
         # geometry from; open_folder's own signature allows a looser
         # tk.Misc (or no parent at all) for callers that don't have one,
@@ -291,12 +252,37 @@ def open_folder(
         if isinstance(parent, (tk.Tk, tk.Toplevel)):
             show_error(
                 parent, _("Open folder failed"),
-                _("Could not open that folder."), detail=str(e),
+                _("Could not open that folder."), detail=str(error),
             )
         else:
             kwargs = {"parent": parent} if parent is not None else {}
             messagebox.showerror(
-                _("Open folder failed"), str(e), **kwargs  # type: ignore[arg-type]
+                _("Open folder failed"), str(error), **kwargs  # type: ignore[arg-type]
             )
-        return False
-    return True
+
+    try:
+        if os.name == "nt":
+            os.startfile(folder)  # type: ignore[attr-defined]
+        elif sys.platform == "darwin":
+            subprocess.run(["open", folder], stdin=subprocess.DEVNULL, check=True)
+        else:
+            # xdg-open runs the file manager in the foreground on some desktops
+            # (i3, sway, Openbox): wait off the Tk thread (inline without a parent).
+            open_async(folder, parent, failed)
+    except Exception as e:  # noqa: BLE001
+        failed(e)
+    return opened
+
+
+def pack_dialog_buttons(action: ttk.Button, *others: ttk.Button) -> None:
+    """Lay out a dialog's closing buttons at the right end of their row, in the order of the
+    system: the action first and Cancel (the last of ``others``) at the edge on Windows;
+    the action at the edge and Cancel first on macOS and Linux. Tab follows what is seen.
+    """
+    row = [action, *others]
+    if sys.platform != "win32":
+        row.reverse()
+    for index, button in enumerate(reversed(row)):
+        button.pack(side="right", padx=(0, 8) if index else 0)
+    for button in row:
+        button.lift()

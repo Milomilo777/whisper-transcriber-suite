@@ -310,7 +310,7 @@ def test_a_failed_version_answer_is_asked_again(tmp_path, monkeypatch):
             raise a
         return SimpleNamespace(returncode=0, stdout=a)
 
-    monkeypatch.setattr(subprocess, "run", _run)
+    monkeypatch.setattr(ytu, "run_killing_tree", _run)
     js._yt_dlp_version_cache.clear()
     assert js.yt_dlp_version(str(exe)) == ()
     assert js.yt_dlp_version(str(exe)) == (2026, 8, 19)

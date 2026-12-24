@@ -1,7 +1,7 @@
 """Weekly link check for the models and scripts the app and the website's Try page download.
 
 Run by .github/workflows/model-links-weekly.yml (also by hand). It reads the Hugging Face repositories named in
-core/model_manager.py, core/language_models.py and site/try/try-worker.js, plus the script URLs in site/try/, and asks
+core/model_manager.py, core/language_models.py, site/app_config.json and site/try/try-worker.js, plus the script URLs in site/try/, and asks
 the hosts whether each still exists. Exit code 1 when a link is gone (404, 410, 401, 403) or unreachable after retries;
 a rate limit (429) only warns.
 Usage: python tools/check_model_links.py
@@ -30,11 +30,14 @@ def hf_repos(root: Path = ROOT) -> dict[str, str]:
     found: dict[str, str] = {}
     for rel in ("core/model_manager.py", "core/language_models.py"):
         text = (root / rel).read_text(encoding="utf-8")
-        # LanguageModel uses a model keyword for both local catalog slugs
-        # and direct repository IDs. Only the latter contain a slash.
-        pattern = r"""(?:["']hf_repo["']\s*:|\bmodel\s*=)\s*["']([\w.-]+/[\w.-]+)["']"""
+        # LanguageModel names its repository in hf_repo, or in model for a
+        # transformers row. A model that is a local catalog slug has no slash.
+        pattern = r"""(?:["']hf_repo["']\s*:|\b(?:hf_repo|model)\s*=)\s*["']([\w.-]+/[\w.-]+)["']"""
         for repo in re.findall(pattern, text):
             found.setdefault(repo, rel)
+    published = json.loads((root / "site/app_config.json").read_text(encoding="utf-8")).get("language_models") or {}
+    for row in published.get("rows", []):
+        found.setdefault(row["hf_repo"], "site/app_config.json")
     worker = (root / "site/try/try-worker.js").read_text(encoding="utf-8")
     for repo in re.findall(r"'([A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+)'", worker):
         if repo.startswith("onnx-community/"):

@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import logging
 import math
 import os
 from pathlib import Path
@@ -9,12 +10,20 @@ import re
 import shutil
 import subprocess
 import tempfile
+import threading
 import wave
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
+from contextvars import ContextVar
 from dataclasses import dataclass, field
-from typing import Literal
+from typing import TYPE_CHECKING, Literal
 
+from . import speech_collect
 from .paths import bundled_binary
+
+if TYPE_CHECKING:
+    from .task import TranscriptionTask
+
+logger = logging.getLogger(__name__)
 
 
 @dataclass(frozen=True)
@@ -38,6 +47,9 @@ def _number(value: object) -> float | None:
     return number if math.isfinite(number) and number > 0 else None
 
 
+_INVALID_DATA = "Invalid data found when processing input"
+
+
 def _probe(source: str, timeout: float) -> dict:
     result = subprocess.run(
         [bundled_binary("ffprobe"), "-v", "error", "-protocol_whitelist", "file",
@@ -51,13 +63,105 @@ def _probe(source: str, timeout: float) -> dict:
     return json.loads(result.stdout)
 
 
-def probe_audio_tracks(source: str, *, timeout: float = 5) -> list[AudioTrack]:
-    if not os.path.isfile(source):
-        return []
+#: Seconds. Codec priming and container rounding stay below this.
+AUDIO_DELAY_MIN = 0.1
+
+
+def audio_delay(source: str, *, timeout: float = 60) -> float | None:
+    """Seconds from the start of the media to its first audio packet; None when unknown.
+
+    Decoders that read samples only (PyAV) drop this gap. The stream's own start
+    time does not tell: FFprobe reports 0 for a late track in a Matroska file.
+    """
     try:
-        streams = _probe(source, timeout).get("streams", [])
+        result = subprocess.run(
+            [bundled_binary("ffprobe"), "-v", "error", "-protocol_whitelist", "file",
+             "-select_streams", "a:0", "-read_intervals", "%+#1",
+             "-show_entries", "packet=pts_time:format=start_time", "-of", "json",
+             "-i", os.path.abspath(source)],
+            stdin=subprocess.DEVNULL, capture_output=True, check=True, timeout=timeout,
+            encoding="utf-8", errors="replace",
+            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+        )
+        media = json.loads(result.stdout)
+        first = float(media["packets"][0]["pts_time"])
+        begin = float(media.get("format", {}).get("start_time") or 0)
+    except (OSError, ValueError, LookupError, subprocess.SubprocessError):
+        return None
+    delay = first - begin
+    return max(0.0, delay) if math.isfinite(delay) else None
+
+
+def audio_after(
+    source: str, seconds: float, *, limit: float | None = None, timeout: float = 1800,
+    cancelled: Callable[[], bool] | None = None,
+) -> float:
+    """Seconds of sound that decode after ``seconds``, counted up to ``limit``.
+
+    A recorder that was stopped hard, or a file without a finished header, can
+    announce less audio than it holds. 0.0 also when it cannot be measured.
+    """
+    command = [bundled_binary("ffmpeg"), "-nostdin", "-v", "error", "-protocol_whitelist", "file",
+               "-ss", f"{seconds:.3f}", "-i", os.path.abspath(source), "-map", "0:a:0",
+               *(["-t", f"{limit:.3f}"] if limit is not None else []),
+               "-ac", "1", "-ar", "16000", "-f", "s16le", "pipe:1"]
+    size = 0
+    try:
+        with subprocess.Popen(
+            command, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+        ) as process:
+            watchdog = threading.Timer(timeout, process.kill)
+            watchdog.daemon = True
+            watchdog.start()
+            try:
+                assert process.stdout is not None
+                while block := process.stdout.read(1024 * 1024):
+                    size += len(block)
+                    if cancelled is not None and cancelled():
+                        break
+            finally:
+                watchdog.cancel()
+                process.kill()
+    except OSError as error:
+        logger.warning("Could not check for audio after the announced end: %s", error)
+        return 0.0
+    return size / 32000
+
+
+#: Less than this after the announced end is codec padding, not speech.
+EXTRA_AUDIO_MIN = 0.5
+
+
+def probe_audio_tracks(source: str, *, timeout: float = 5) -> list[AudioTrack]:
+    return check_audio(source, timeout=timeout)[1]
+
+
+def check_audio(
+    source: str, *, timeout: float = 5,
+) -> tuple[Literal["ok", "unreadable", "no_audio"], list[AudioTrack]]:
+    """The audio tracks, and whether the file certainly holds nothing to transcribe.
+
+    Only FFprobe's own verdict counts. A probe that could not run or finish (a slow
+    share, a permission, a file in use) is "ok": the decoder reports the real error.
+    """
+    try:
+        if not os.path.isfile(source):
+            return "ok", []
+        if os.path.getsize(source) == 0:
+            return "unreadable", []
+        streams = _probe(source, timeout).get("streams")
+    except subprocess.CalledProcessError as exc:
+        invalid = exc.returncode > 0 and (exc.stderr or "").rstrip().endswith(_INVALID_DATA)
+        return ("unreadable" if invalid else "ok"), []
     except (OSError, ValueError, subprocess.SubprocessError):
-        return []  # The normal decoder reports unreadable inputs.
+        return "ok", []
+    if not streams:
+        return ("no_audio" if streams is not None else "ok"), []
+    return "ok", _tracks(streams)
+
+
+def _tracks(streams: list[dict]) -> list[AudioTrack]:
     return [
         AudioTrack(
             ordinal, str(stream.get("tags", {}).get("language") or ""),
@@ -66,6 +170,22 @@ def probe_audio_tracks(source: str, *, timeout: float = 5) -> list[AudioTrack]:
         )
         for ordinal, stream in enumerate(streams)
     ]
+
+
+def track_to_decode(source: str) -> int | None:
+    """The default track of a file with several; None for one track.
+
+    Raises when FFprobe gives no answer: that is not the same as one track.
+    The limit suits a slow network folder, unlike the short one of the picker.
+    """
+    streams = _probe(source, 60).get("streams") or []
+    return default_audio_track(_tracks(streams)) if len(streams) > 1 else None
+
+
+def check_added_files(tasks: Iterable[TranscriptionTask]) -> None:
+    """Remember the answer on each task, so the track picker need not probe again."""
+    for task in tasks:
+        task.audio_check = check_audio(task.file_path)
 
 
 def probe_replacement_audio(
@@ -139,19 +259,19 @@ def repair_identity(path: Path) -> tuple[int, int, int]:
 
 
 def _decode(
-    source: str, target: Path, ordinal: int | None, limit: int,
-    cancelled: Callable[[], bool], *, repair: bool = False,
-) -> tuple[int, str]:
+    source: str, target: Path, ordinal: int | None, limit: int, cancelled: Callable[[], bool],
+) -> None:
+    """Save what FFmpeg can read of a file that the speech decoder refused."""
     if cancelled():
         raise AudioPreparationCancelled
-    flags = ["-fflags", "+discardcorrupt", "-err_detect", "ignore_err"] if repair else ["-xerror"]
     mapping = f"0:a:{ordinal}" if ordinal is not None else "0:a:0"
-    with tempfile.TemporaryFile() as diagnostics, subprocess.Popen(
+    with subprocess.Popen(
         [bundled_binary("ffmpeg"), "-nostdin", "-v", "error", "-y",
-         "-protocol_whitelist", "file", *flags, "-i", os.path.abspath(source),
+         "-protocol_whitelist", "file", "-fflags", "+discardcorrupt", "-err_detect", "ignore_err",
+         "-i", os.path.abspath(source),
          "-map", mapping, "-af", "aresample=16000:async=1:first_pts=0",
          "-ac", "1", "-c:a", "pcm_s16le", "-fs", str(limit), str(target)],
-        stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=diagnostics,
+        stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
         creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
     ) as process:
         try:
@@ -167,8 +287,6 @@ def _decode(
             if process.poll() is None:
                 process.kill()
                 process.wait()
-        diagnostics.seek(0)
-        return process.returncode, diagnostics.read(2048).decode("utf-8", errors="replace")
 
 
 def _new_copy(folder: Path, *, repair: bool = False) -> tuple[Path, int]:
@@ -185,17 +303,72 @@ def _new_copy(folder: Path, *, repair: bool = False) -> tuple[Path, int]:
     return Path(name), limit
 
 
+_decoded_copies: dict[str, str] = {}
+_copies_lock = threading.Lock()
+#: Whether the job of this thread was cancelled; its steps may read the whole recording.
+job_cancelled: ContextVar[Callable[[], bool]] = ContextVar("job_cancelled", default=lambda: False)
+
+
+def check_job() -> None:
+    if job_cancelled.get()():
+        raise AudioPreparationCancelled("cancelled")
+
+
+def cut_source(path: str) -> str:
+    """The file FFmpeg may read and seek in for ``path``.
+
+    That is ``path``, or its decoded copy when its clock starts again: FFmpeg
+    would cut such a file at other places and leave sound out.
+    """
+    return _decoded_copy(path) if speech_collect.has_own_clock(path, check_job) else path
+
+
+def timeline_jumps(path: str) -> bool:
+    return speech_collect.has_own_clock(path, check_job) or speech_collect.has_gaps(path, check_job)
+
+
+def timeline_source(path: str) -> str:
+    """``path`` for a reader that joins the sound around a gap: a decoded copy keeps the silence."""
+    return _decoded_copy(path) if timeline_jumps(path) else path
+
+
+def _decoded_copy(path: str) -> str:
+    from ._checkpoint import scratch_dir
+
+    key = os.path.abspath(path)
+    with _copies_lock:
+        if key not in _decoded_copies:
+            _decoded_copies[key] = str(prepare_audio_track(path, 0, scratch_dir(), job_cancelled.get()))
+        return _decoded_copies[key]
+
+
+def drop_decoded_copies() -> None:
+    while _decoded_copies:
+        Path(_decoded_copies.popitem()[1]).unlink(missing_ok=True)
+    speech_collect.forget()
+
+
 def prepare_audio_track(
     source: str, ordinal: int, folder: Path, cancelled: Callable[[], bool],
 ) -> Path:
+    """Decode one track onto the media's timeline, as the speech decoder does, past damaged packets."""
+    from av.error import FFmpegError
+
+    def check() -> None:
+        if cancelled():
+            raise AudioPreparationCancelled("cancelled")
+
     target, limit = _new_copy(folder)
     try:
-        code, detail = _decode(source, target, ordinal, limit, cancelled)
-        size = target.stat().st_size
-        if size >= limit - 65536:
-            raise OSError("Not enough free space for the selected audio track.")
-        if code or size <= 128:
-            raise AudioPreparationError(detail.strip() or "The selected audio track could not be decoded.")
+        check()
+        try:
+            speech_collect.write_decoded(source, str(target), ordinal=ordinal, limit=limit - 65536, check=check)
+        except (FFmpegError, IndexError) as error:
+            if isinstance(error, OSError):
+                raise  # a missing or locked file, not a damaged one
+            raise AudioPreparationError(str(error)) from error
+        if target.stat().st_size <= 128:
+            raise AudioPreparationError("The selected audio track could not be decoded.")
         return target
     except BaseException:
         target.unlink(missing_ok=True)
@@ -213,6 +386,8 @@ def repair_audio(
         try:
             probe = _probe(source, 3)
             streams = probe.get("streams", [])
+            if ordinal is None and streams:
+                ordinal = default_audio_track(_tracks(streams))
             index = ordinal if ordinal is not None else 0
             selected = streams[index] if index < len(streams) else {}
             expected = _number(selected.get("duration")) or _number(probe.get("format", {}).get("duration"))
@@ -220,7 +395,7 @@ def repair_audio(
             expected = None
         if expected and expected > (limit - 65536) / 32000:
             raise RepairSpaceError("Not enough free space for the expected audio duration.")
-        _decode(source, target, ordinal, limit, cancelled, repair=True)
+        _decode(source, target, ordinal, limit, cancelled)
         if cancelled():
             raise AudioPreparationCancelled
         if target.stat().st_size >= limit - 65536:

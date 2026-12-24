@@ -73,6 +73,7 @@ def test_clear_restores_a_disabled_state(root):
 
 def test_clear_leaves_an_enabled_widget_enabled(root):
     txt = console_mod.build_console(root, theme="dark")
+    txt.configure(state="normal")
     console_mod.insert_log_line(txt, "hello")
 
     _menus(txt)[0].invoke(3)

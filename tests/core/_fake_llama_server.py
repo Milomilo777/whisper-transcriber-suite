@@ -65,6 +65,9 @@ class Handler(BaseHTTPRequestHandler):
             self._send(401, {"error": {"message": "Invalid API Key"}})
             return
         body = self.rfile.read(int(self.headers.get("Content-Length") or 0))
+        if self.path == "/tokenize":  # one token per word
+            self._send(200, {"tokens": list(range(len(json.loads(body)["content"].split())))})
+            return
         requests = _env_path("FAKE_LLAMA_REQUESTS")
         if requests is not None:
             with open(requests, "a", encoding="utf-8") as fh:

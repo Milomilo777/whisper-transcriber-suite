@@ -41,7 +41,7 @@ def test_options_refresh_discloses_cloud_processing_before_submit():
     run_page("""
     await reply("/api/options", {}, 401);
     el("token").dispatch("input");
-    [...timers.values()].find(t => t.ms === 400).fn();
+    [...timers.values()].find(t => t.ms === 1500).fn();
     await reply("/api/options", {formats:["txt"], languages:[""], backend:"cloud_stt",
         mixed_language_available:false});
     assert.match(el("engineNotice").textContent, /audio.*Google Gemini/);

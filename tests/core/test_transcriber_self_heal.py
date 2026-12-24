@@ -238,3 +238,59 @@ def test_failed_cuda_model_is_freed_before_the_cpu_load(transcriber, monkeypatch
         backend._load_self_healing("/fake/model", None)
         assert backend.device == "cpu"
     assert cuda_refs  # the CUDA attempt really happened
+
+
+class _NoFloat16Model:
+    """A GTX 10 series card: works on the GPU, refuses float16."""
+
+    loads: list[tuple[str, str]] = []
+
+    def __init__(self, model_path, device="cpu", compute_type="int8"):
+        type(self).loads.append((device, compute_type))
+        if device == "cuda" and "float16" in compute_type:
+            raise ValueError(
+                f"Requested {compute_type} compute type, but the target device or backend "
+                "do not support efficient float16 computation."
+            )
+        self.model = _FakeCt2(device, compute_type)
+
+
+@pytest.mark.parametrize("asked", ["float16", "int8_float16"])
+def test_a_refused_compute_type_stays_on_the_gpu_with_int8(transcriber, monkeypatch, asked):
+    monkeypatch.setattr(_NoFloat16Model, "loads", [])
+    monkeypatch.setattr(transcriber, "WhisperModel", _NoFloat16Model)
+    messages: list[str] = []
+    transcriber._load_whisper_model_self_healing("/fake", "cuda", asked, messages.append)
+    assert _NoFloat16Model.loads == [("cuda", asked), ("cuda", "int8")]
+    eff = transcriber.get_effective_device()
+    assert (eff.device, eff.compute_type, eff.downgraded) == ("cuda", "int8", False)
+    assert not any("CPU" in m for m in messages)
+
+
+def test_a_gpu_that_refuses_int8_too_ends_on_the_cpu(transcriber, monkeypatch):
+    loads = []
+
+    class Refuses:
+        def __init__(self, model_path, device="cpu", compute_type="int8"):
+            loads.append((device, compute_type))
+            if device == "cuda":
+                raise ValueError(f"Requested {compute_type} compute type, but the device does not support it")
+            self.model = _FakeCt2(device, compute_type)
+
+    monkeypatch.setattr(transcriber, "WhisperModel", Refuses)
+    transcriber._load_whisper_model_self_healing("/fake", "cuda", "float16", None)
+    assert loads == [("cuda", "float16"), ("cuda", "int8"), ("cpu", "int8")]
+    assert transcriber.get_effective_device().downgraded is True
+
+
+def test_the_backend_loader_also_tries_int8_on_the_gpu(monkeypatch):
+    from core.backends import faster_whisper_be as be
+
+    monkeypatch.setattr(_NoFloat16Model, "loads", [])
+    monkeypatch.setattr(be, "WhisperModel", _NoFloat16Model)
+    backend = be.FasterWhisperBackend()
+    backend._requested_device = backend._device = "cuda"
+    backend._compute_type = "float16"
+    backend._load_self_healing("/fake", None)
+    assert _NoFloat16Model.loads == [("cuda", "float16"), ("cuda", "int8")]
+    assert (backend._device, backend._compute_type, backend._downgraded) == ("cuda", "int8", False)

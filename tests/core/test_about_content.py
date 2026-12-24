@@ -37,17 +37,22 @@ def test_sections_shape_is_well_formed():
         assert isinstance(section_title, str) and section_title
         assert subsections, f"section {section_title!r} has no subsections"
         for sub_title, bullets in subsections:
-            assert isinstance(sub_title, str) and sub_title
+            assert isinstance(sub_title, str) and (sub_title or section_title == "Highlights")
             assert bullets, f"subsection {sub_title!r} has no bullets"
             for line in bullets:
                 assert isinstance(line, str) and line.strip()
 
 
-def test_whats_new_section_is_first():
-    # The "What's new" summary should lead the dialog so a returning user
-    # sees what changed without scrolling.
+def test_the_highlights_come_first_and_do_not_claim_to_be_new():
     sections = build_about_sections()
-    assert "what's new" in sections[0][0].lower()
+    assert sections[0][0] == "Highlights"
+    assert "new in this version" not in _all_bullet_text()
+
+
+def test_no_internal_file_or_config_names_for_ordinary_people():
+    blob = _all_bullet_text()
+    for word in ("hardware.json", "output_filename_template", "wal mode", "heartbeat", "backend,"):
+        assert word not in blob, word
 
 
 @pytest.mark.parametrize(
@@ -68,8 +73,8 @@ def test_whats_new_section_is_first():
         "parakeet",
         "transformers",
         "offline",
-        # Web / LAN access.
-        "web / lan access",
+        # Phone access.
+        "phone access",
         "browser",
         "loopback",
         "firewall",
@@ -121,13 +126,11 @@ def test_releases_label_is_user_friendly():
     assert "/releases/latest" in url
     assert "download" in label.lower() or "version" in label.lower()
 
-def test_whats_new_lists_the_current_release_not_the_1x_highlights():
-    from app.app import build_about_sections
-
-    sections = dict(build_about_sections())
-    highlights = " ".join(dict(sections["What's new in this version"])["Highlights"])
+def test_highlights_are_not_the_1x_ones():
+    highlights = " ".join(dict(dict(build_about_sections())["Highlights"])[""])
     assert "subtitled video" in highlights and "Work offline" in highlights
     assert "Per-task buttons on every queue item" not in highlights  # a 1.x highlight
+
 
 def test_report_a_problem_link_points_at_this_repository_and_carries_no_paths():
     import urllib.parse

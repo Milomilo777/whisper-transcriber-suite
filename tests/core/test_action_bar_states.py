@@ -66,10 +66,10 @@ def test_states_cancelled_without_checkpoint():
     assert _on(button_states_for_status("cancelled")) == {"rerun", "remove"}
 
 
-def test_states_cancelled_never_offers_resume():
-    # Resume next to Re-run on a cancelled job asked users to tell two restarts apart (deep
-    # review, 2026-10-21): only Re-run is offered, with or without a checkpoint.
-    assert _on(button_states_for_status("cancelled", has_checkpoint=True)) == {"rerun", "remove"}
+def test_states_cancelled_can_resume_with_checkpoint():
+    # Cancel says that it saves a checkpoint, and Re-run starts from zero: without Resume a
+    # person who cancelled by mistake lost the work.
+    assert _on(button_states_for_status("cancelled", has_checkpoint=True)) == {"resume", "rerun", "remove"}
 
 
 def test_states_unknown_status_disables_everything():

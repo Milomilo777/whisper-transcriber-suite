@@ -44,7 +44,7 @@ def test_late_probe_does_not_reset_the_selected_resolution(monkeypatch):
         {"format_id": "18", "ext": "mp4", "resolution": "640x360", "vcodec": "avc1"},
     ]}
     reply = SimpleNamespace(returncode=0, stdout=json.dumps(payload), stderr="")
-    monkeypatch.setattr(fs.subprocess, "run", Mock(return_value=reply))
+    monkeypatch.setattr(fs.yt_dlp_update, "run_killing_tree", Mock(return_value=reply))
 
     for _ in range(2):
         app.download_url_var.set(URL)

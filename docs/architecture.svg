@@ -81,9 +81,9 @@
     <rect x="70" y="325" width="200" height="40" rx="6" class="box box-ui-sub"/>
     <text x="170" y="350" text-anchor="middle" class="box-label">Transcribe</text>
     <rect x="280" y="325" width="200" height="40" rx="6" class="box box-ui-sub"/>
-    <text x="380" y="350" text-anchor="middle" class="box-label">Transcription Queue</text>
+    <text x="380" y="350" text-anchor="middle" class="box-label">Queue</text>
     <rect x="490" y="325" width="240" height="40" rx="6" class="box box-ui-sub"/>
-    <text x="610" y="350" text-anchor="middle" class="box-label">Download Videos</text>
+    <text x="610" y="350" text-anchor="middle" class="box-label">Download</text>
 
     <!-- Services -->
     <text x="70" y="390" class="layer-label">Services  (app/services/)</text>

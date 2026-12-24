@@ -58,10 +58,14 @@ app/
 │   ├── format_service.py          format lookup for the URL field
 │   ├── integrations_service.py    oTranscribe import/export
 │   ├── live_service.py, voice_clone_service.py, subbed_video.py
-├── domain/                 task models for the queues (VideoDownloadTask, ...), languages, status_line (status bar text)
-├── dialogs/, widgets/      windows and tab pages (widgets/tabs.py builds the main tabs)
+├── domain/                 task models for the queues (VideoDownloadTask, ...), languages, status_line (status bar text),
+│                           log_line (what a log message says to the person), last_result (newest finished transcript)
+├── dialogs/, widgets/      windows and tab pages (widgets/tabs.py builds the main tabs); among them
+│                           dialogs/ai_install (offline AI), dialogs/ask_text, widgets/accuracy_choice,
+│                           widgets/caption_window (Live captions), widgets/reading_text, widgets/status_bar
+├── offline_text.py         the translated sentence for a Work offline refusal
 ├── i18n.py, rtl_layout.py  interface translation; right-to-left mirroring of a built widget tree (docs/TRANSLATING.md)
-└── theme/                  design tokens, colours, per-OS window chrome
+└── theme/                  design tokens, colours, type roles (fonts.py), per-OS window chrome
 core/
 ├── config.py               load_config / save_config, DEFAULT_CONFIG, platform folders
 ├── presets.py              allowlisted local transcription bundles; dialogs/presets.py applies them
@@ -69,6 +73,10 @@ core/
 ├── task_settings.py        per-task options snapshot sent to the worker
 ├── worker.py               worker subprocess entry point, JSON stdio protocol
 ├── transcriber.py          transcription pipeline, model lifecycle, output writing
+├── corrections.py          the user's own corrections, applied to every new transcript
+├── clip_export.py          cut part of a recording to MP3 or MP4 with ffmpeg
+├── native_path.py          paths that native libraries can open on Windows
+├── opener.py               start open / xdg-open and read how it ended
 ├── language_prior.py       auto-language choice over several windows; checks an unlikely winner by forced decodes
 ├── job_progress.py         one monotonic progress counter (transcription 0-85 %, speaker detection 85-99 %)
 ├── speaker_cluster.py      window embeddings, capped spectral clustering and turn votes for unknown speaker counts; diarization.py retains legacy labels on failure
@@ -80,6 +88,7 @@ core/
 ├── keep_awake.py           platform-specific idle sleep requests during active work
 ├── history.py              SQLite history of downloads and transcriptions
 ├── transcript_qa.py        grounding core for questions about a transcript (retrieval, evidence ids)
+├── llm.py                  AI tools for a transcript: local (llama-server or llama-cpp-python) and remote runners, pinned local models
 ├── llama_runtime.py        pinned llama.cpp server download, safe unpack, install (ADR 0013)
 ├── local_llm_server.py     llama-server as a managed child (loopback, per-start key, Job Object, pid reaper) + streaming chat client
 ├── verified_download.py    resumable download checked against a pinned size + SHA-256
@@ -87,7 +96,8 @@ core/
 ├── download_guard.py       which files a download may use or delete (plan, ownership; ADR 0019)
 ├── yt_dlp_update.py        user-writable, self-updating yt-dlp copy
 ├── optional_deps.py        on-demand optional packages
-├── language_models.py      models trained for one language (ADR 0015, 0016, 0018)
+├── language_models.py      models trained for one language (ADR 0015, 0016, 0018, 0026)
+├── language_model_feed.py  strict reader of the rows published between releases (ADR 0026)
 ├── language_model_fetch.py background download of one of them, asked for by the web page (ADR 0018)
 ├── server/                 optional HTTP job server
 └── integrations/           oTranscribe, a site-specific video download
@@ -103,7 +113,7 @@ tests/                      hermetic suite; tests/smoke/ needs real resources
 
 1. `gui.py` `main()` handles the worker modes and the `transcribe` / `serve` commands first; otherwise it calls `app.run()`, which builds `App`.
 2. `App.__init__` loads `config.json` (`core.config.load_config`), creates the queues and the four services, builds the tabs and arms the loops: `App.loop` (500 ms), `FormatService.poll`, `DownloadService.poll` and `_on_start`.
-3. `_on_start` shows the first-run windows when they apply (the quick start, then the model-folder picker). **No worker starts at launch**: loading the model costs about 1.5 GB of RAM and a CPU spike, which is wasted for a session that only downloads or browses history.
+3. `_on_start` shows the first-run windows when they apply (the quick start; the model-folder picker only when the default folder cannot be used). **No worker starts at launch**: loading the model costs about 1.5 GB of RAM and a CPU spike, which is wasted for a session that only downloads or browses history.
 4. The first transcription goes through `App._ensure_transcribe_ready`. If the model files are missing it asks, then runs `ModelDownloadDialog`, which calls `ensure_model` (`core/model_manager.py`) to fetch the selected model. For repositories in `core/model_manifest.json`, `core/model_download.py` uses the pinned commit and checks each file from either host. For other repositories, `faster_whisper.download_model` uses the Hub directly and may restart an interrupted transfer.
 5. `TranscriptionService.ensure_worker_ready` then spawns a worker (`start_worker`) and shows `ModelLoadingDialog` until the worker emits `ready`. Automation paths (watched folder, crash resume) wait for `ready` without a dialog.
 6. If the worker emits `startup_error` with the default engine, the parent finishes any in-flight tasks as errors, stops all workers and opens the mandatory download dialog. For another engine (whisper.cpp, NVIDIA, cloud) it shows that engine's own error instead, since downloading the Whisper model cannot fix it.
@@ -118,18 +128,20 @@ tests/                      hermetic suite; tests/smoke/ needs real resources
 ### Transcription
 
 1. `App.add()` (or the batch, watched-folder, crash-resume and download-hand-off paths) creates a `TranscriptionTask` and appends it to `App.queue` (a per-instance list) after the gates in `_ensure_transcribe_ready`. For a single file from the Transcribe tab, the file and output-folder checks run first on a background thread (`_run_input_check`), and the rest of the Transcribe continues from `post_to_main`, so the model-loading wait of step 5 under Startup can run inside `_drain_main_calls` (see Threading rules).
-2. `App.loop` runs every 500 ms and calls `TranscriptionService.dispatch_waiting`. It spawns temporary workers while `parallel_workers` allows, inserts the history row, stamps the current output formats and settings onto the task, and writes `transcribe_command(task)` to an idle worker's stdin from a daemon thread.
-3. The worker (`core/worker.py`) calls `core.transcriber.transcribe`, which emits `progress` events and `log` lines, keeps a resume checkpoint, and writes the selected formats through `core/writers/`.
+2. `App.loop` runs every 500 ms and calls `TranscriptionService.dispatch_waiting`. It spawns temporary workers while `parallel_workers` allows, inserts the history row (after 60 failed attempts, or at once for a file name SQLite cannot store, the task runs without a row and the log says so), stamps the current output formats and settings onto the task, and writes `transcribe_command(task)` to an idle worker's stdin from a daemon thread.
+3. The worker (`core/worker.py`) calls `core.transcriber.transcribe`, which emits `progress` events and `log` lines, keeps a resume checkpoint, and writes the selected formats through `core/writers/`. While a set of outputs is written, each name is reserved by a hidden `.wts-<key>.claim` file beside the media. It holds a one-way mark of the computer, the writer's process number and start time, and the name of the unfinished private file, and the writer keeps it open. A later run removes a reservation, with that private file, only when it was made on the same computer, the process is gone and nothing holds the file (`core.convert.reclaim_output_name`). Reservations of other computers or older versions stay, and the run takes the next free name.
 4. The worker emits `done` with the files it wrote. `TranscriptionService.poll` routes the event to `finish_task`, which writes the history row **before** it reports success to the UI, updates the linked download row, and retires the worker if it was a temporary one and no task is waiting (`retire_worker`). The worker started by `ensure_worker_ready` stays alive for the next job.
-5. A worker that stops sending events (heartbeats included) for `LIVENESS_TIMEOUT_S` is declared wedged and restarted (`restart_worker`); a worker process that died without its `worker_exit` is detected by `_expire_dead_workers`.
+5. A worker that stops sending events (heartbeats included) for `LIVENESS_TIMEOUT_S` is declared wedged and restarted (`restart_worker`); a worker process that died without its `worker_exit` is detected by `_expire_dead_workers`. A worker that still sends heartbeats but does not end a cancelled file in time (four times its longest step, 5 to 60 minutes) is stopped by `_expire_unfinished_cancels`.
 
 **Resume checkpoints and kept-aside files.** While a file is transcribed, the saved text so far is written to
 `partials/<hash>.json` in the app's data folder (on Windows `%LOCALAPPDATA%\WhisperTranscriberSuite\partials`),
 and the media's size and date are recorded when the run starts and kept for the whole run. On resume, a
 checkpoint is **kept aside, never deleted**, unless its settings, model or engine differ from the current ones
-(the media is verified unchanged and can be transcribed again) or its segment list is unusable. Anything else
+(the media is verified unchanged and can be transcribed again; device, compute type and batch size do not count,
+so a job can move from the GPU to the CPU and go on) or its segment list is unusable. Anything else
 keeps it: the media is missing, has a different size or date, cannot be verified, or the checkpoint is from an
-unknown format. This is decided before a task on an engine without resume starts over the file. The same check runs before every fresh whole-file run (a new job for a path whose media was replaced), so a fresh run never overwrites or deletes the saved text of other media. A kept-aside
+unknown format. File numbers are compared too, but only on volumes that keep them: on FAT32, exFAT and network
+volumes the size and the exact write time decide (`core.paths.keeps_file_identity`). This is decided before a task on an engine without resume starts over the file. The same check runs before every fresh whole-file run (a new job for a path whose media was replaced), so a fresh run never overwrites or deletes the saved text of other media. A kept-aside
 checkpoint is renamed to `<hash>.json.unverified-<tag>`, together with a plain-text copy of the saved
 transcript, `<hash>.unverified-<tag>.txt`, that any text editor can open (source path, time, reason, then one
 line per segment with its start time). The app never picks
@@ -158,6 +170,7 @@ Typing in the URL field debounces 800 ms (`FormatService.schedule_lookup`), then
 
 - Tkinter is single-threaded. Only code running on the Tk main loop (the service `poll()` methods, `loop`, `_drain_main_calls` and Tk callbacks) touches widgets.
 - Workers and download threads only put events on queues, or hand a callable to `App.post_to_main`. They never call `self.something_var.set(...)` directly.
+- Garbage collection of reference cycles runs on the Tk thread only (`app/tk_gc.py`, started by `app.run`): a cycle can hold a Tk variable, font or image, and freeing one on a worker thread calls Tcl from the wrong thread. `gc.collect()` on another thread is handed to the next tick. The CLI, the server without a window and the worker processes keep Python's automatic collection.
 - A callable drained by `_drain_main_calls` may enter a nested Tk loop (a modal dialog, or a Transcribe continued after the input check that waits in `ensure_worker_ready`). The drain schedules its next tick before it runs the callables, so calls posted during that nested loop, such as the loading dialog's own close, still run. Keep that order.
 - Subprocess `stdout` is read on a dedicated daemon thread per process (`core._threads.safe_thread` logs an uncaught exception). The reader pushes JSON events (worker) or raw lines plus parsed progress (yt-dlp) onto the appropriate queue.
 - `App.download_current` and the task lists are plain instance attributes with no lock. They are safe because every state transition happens on the Tk main thread: `process_queue` is called only from `loop` and from queue events handled by `DownloadService.poll`. Download threads mostly read the task flags (`cancelled`, `paused`) and post events; the few fields they write, such as `task.process`, are guarded by a per-run generation counter so a stale run cannot touch a resumed one.
@@ -172,6 +185,15 @@ and results stay in place. See [storage choices](INSTALL.md#where-the-models-liv
 `core.recording_recovery.find_recordings` looks for interrupted sessions.
 `Recording.save_copy` writes a new WAV from complete audio frames. The original
 remains available. See [Live recovery](LIVE.md) for the user steps and limits.
+
+## Platform traps
+
+- Recognize a saved result by its full path and a stamp, never by its name alone; test with two files of the
+  same name in different folders.
+- A saved volume number goes through `core.paths.saved_device`: Python 3.12 widened `st_dev` on Windows, so a
+  raw value saved by one build looks like another file to the next.
+- On Windows the theme fonts are Segoe UI, not "Segoe UI Variable", which draws right-to-left words in the
+  wrong order (`app/theme/script_fonts.py`). Look at a Persian or Arabic window after changing fonts.
 
 ## Temporary files
 

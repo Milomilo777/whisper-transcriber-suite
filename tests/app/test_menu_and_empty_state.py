@@ -104,6 +104,44 @@ def test_file_menu_has_the_work_offline_check_item_before_exit(menu_host):
     assert menu_host.work_offline_var.get() is True  # the tick the handler reads
 
 
+def _file_menu(menu_host) -> tk.Menu:
+    bar = menu_host._menubar
+    cascade = next(i for i in range(bar.index("end") + 1)
+                   if bar.type(i) == "cascade" and bar.entrycget(i, "label") == "File")
+    return menu_host.nametowidget(bar.entrycget(cascade, "menu"))
+
+
+def test_open_and_search_transcripts_are_in_the_file_menu(menu_host):
+    file_menu = _file_menu(menu_host)
+    labels = _labels(file_menu)
+    assert labels[1:4] == ["Recent files", "Open transcript viewer...", "Search transcripts..."]
+    first = 1 if file_menu.type(0) == "tearoff" else 0
+    file_menu.invoke(first + labels.index("Open transcript viewer..."))
+    menu_host._open_transcript_viewer_picker.assert_called_once_with()
+    file_menu.invoke(first + labels.index("Search transcripts..."))
+    menu_host._open_search_dialog.assert_called_once_with()
+
+
+def test_the_settings_are_in_the_file_menu(menu_host):
+    file_menu = _file_menu(menu_host)
+    menu_host.open_advanced_dialog = MagicMock()
+    file_menu.invoke(_labels(file_menu).index("Advanced settings…") + (1 if file_menu.type(0) == "tearoff" else 0))
+    menu_host.open_advanced_dialog.assert_called_once_with()
+
+
+def test_help_menu_has_no_developer_items_and_the_transcript_import_moved(menu_host):
+    assert _labels(menu_host._help_menu) == [
+        "Check for updates…" if "…" in app_mod._CHECK_FOR_UPDATES_LABEL else "Check for updates...", "-",
+        "Check privacy…", "Usage statistics", "-", "Open log folder", "Report a problem…", "About"]
+    file_menu = _file_menu(menu_host)
+    first = 1 if file_menu.type(0) == "tearoff" else 0
+    submenu = menu_host.nametowidget(
+        file_menu.entrycget(first + _labels(file_menu).index("oTranscribe"), "menu"))
+    assert _labels(submenu) == ["Import oTranscribe (.otr) → SRT...", "Open oTranscribe website..."]
+    submenu.invoke(submenu.index("end"))
+    menu_host.integrations_service.open_otranscribe.assert_called_once_with()
+
+
 def test_update_sign_indexes_still_point_at_their_items(menu_host):
     help_menu = menu_host._help_menu
     assert help_menu.entrycget(menu_host._check_updates_index, "label") == app_mod._CHECK_FOR_UPDATES_LABEL
@@ -186,20 +224,22 @@ def test_sync_is_a_no_op_before_the_tab_is_built():
     tabs.sync_transcribe_empty_state(SimpleNamespace(queue=[]))  # type: ignore[arg-type]
 
 
-def test_the_sample_sits_under_browse_and_hides_with_the_empty_state(tab_host):
+def test_the_sample_sits_beside_browse_and_hides_with_the_hints(tab_host):
     """Picking your own file is the main action; the sample button sat above Browse
     (screenshot review, 2026-10-21)."""
-    drop_zone = tab_host.transcribe_browse_row.master
-    sample_row = ttk.Frame(drop_zone)
-    ttk.Button(sample_row, text="Try it now (sample clip)").pack()
-    sample_row.pack(after=tab_host.transcribe_browse_row)
-    tab_host.transcribe_sample_row = sample_row
+    row = tab_host.transcribe_browse_row
+    browse = ttk.Button(row, text="Browse files...")
+    browse.pack(side="left")
+    sample = ttk.Button(row, text="Try it now (sample clip)")
+    sample.pack(side="left")
+    tab_host.transcribe_sample_row = sample
 
-    tab_host.queue.append(object())
+    tab_host.queue.append(SimpleNamespace(status="waiting"))
     tabs.sync_transcribe_empty_state(tab_host)
-    assert sample_row.winfo_manager() == ""
+    assert sample.winfo_manager() == ""
+    # Still an obvious target: the headline and Browse stay, without a word about the sample.
+    assert tab_host.transcribe_empty_headline_var.get() == "Pick a file or paste a link"
+    assert row.winfo_manager() == "pack"
     tab_host.queue.clear()
     tabs.sync_transcribe_empty_state(tab_host)
-    order = drop_zone.pack_slaves()
-    assert order.index(tab_host.transcribe_empty_state) < order.index(tab_host.transcribe_browse_row) \
-        < order.index(sample_row)
+    assert row.pack_slaves() == [browse, sample]
