@@ -190,3 +190,26 @@ def test_other_systems_read_as_before(monkeypatch, tmp_path, platform) -> None:
 
 def test_ten_seconds_without_a_block_are_waited(monkeypatch) -> None:
     assert rec._LOOKS * rec._LOOK_WAIT_S >= 10
+
+
+def test_after_the_failure_the_next_recording_and_a_new_search_for_devices_work(monkeypatch, tmp_path) -> None:
+    dead = _recorder(monkeypatch, tmp_path, _Stream(3, "dead"))
+    dead.start()
+    _wait(dead)
+    dead.stop()
+    calls: list[str] = []
+    again = _recorder(monkeypatch, tmp_path, _Stream(5))
+    sound = sys.modules["sounddevice"]
+    monkeypatch.setattr(sound, "_terminate", lambda: calls.append("term"), raising=False)
+    monkeypatch.setattr(sound, "_initialize", lambda: calls.append("init"), raising=False)
+    monkeypatch.setattr(rec, "_LOOKS", 10_000)
+    again.output_path = str(tmp_path / "again.wav")
+    heard: list[bytes] = []
+    again.on_frames = lambda block, _rate: heard.append(block)
+    again.start()
+    until = time.monotonic() + 20
+    while len(heard) < 5 and time.monotonic() < until:
+        time.sleep(0.01)
+    assert _frames(again) == 5 * 1024 and again.last_error is None
+    assert calls == []  # the open PortAudio still serves
+    assert rec.rescan_mic_devices() and calls == ["term", "init"]  # the dead stream does not hold it back
