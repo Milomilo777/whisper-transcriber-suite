@@ -324,6 +324,7 @@ def capture_live(mp: pytest.MonkeyPatch, root: tk.Tk, tmp_path: Path) -> dict[st
     from core import live as _live
     from core import live_model as _lm
     from core import model_manager as _mm
+    from core import recorder as _recorder
 
     tips = _Tips()
     _patch_tooltips(mp, tips)
@@ -436,6 +437,8 @@ def capture_live(mp: pytest.MonkeyPatch, root: tk.Tk, tmp_path: Path) -> dict[st
     app.live_session = app.live_transcriber = None
     app._live_draining = False
     mp.setattr(_live, "is_available", lambda mode="mic": False)
+    # test_live_tab covers the command that is added where the PortAudio library is missing.
+    mp.setattr(_recorder, "portaudio_install_command", lambda: "")
     live_tab._start(app)
     live_tab._start_failed(app, RuntimeError("CORE START ERROR"))
 

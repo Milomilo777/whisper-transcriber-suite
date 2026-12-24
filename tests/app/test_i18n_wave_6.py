@@ -276,6 +276,8 @@ def capture_tab(mp: pytest.MonkeyPatch, root: Any, fakes: Any, tmp_path: Path) -
     app.vc_samples[:] = []
     mp.setattr(recorder, "mic_available", lambda: False)
     mp.setattr(recorder, "mic_availability_reason", lambda: "CORE: no input device")
+    # test_live_tab covers the command that is added where the PortAudio library is missing.
+    mp.setattr(recorder, "portaudio_install_command", lambda: "")
     vct._record_sample(app)
     mp.setattr(recorder, "mic_available", lambda: True)
 
