@@ -1087,10 +1087,7 @@ def build_live_tab(app: Any, parent: Any) -> None:
     app.live_text.grid(row=0, column=0, sticky="nsew", padx=(8, 0), pady=8)
     bar = ttk.Scrollbar(out, orient="vertical", command=app.live_text.yview)
     bar.grid(row=0, column=1, sticky="ns", padx=(0, 8), pady=8)
-    if isinstance(app.live_text, ReadingText):
-        _keep_the_end(app.live_text, bar)
-    else:
-        app.live_text.configure(yscrollcommand=bar.set)
+    _keep_the_end(app.live_text, bar)
 
     actions = ttk.Frame(parent)
     actions.grid(row=4, column=0, sticky="ew", padx=15, pady=(0, 15))
@@ -1107,25 +1104,24 @@ def build_live_tab(app: Any, parent: Any) -> None:
     _sync_device_state(app)
 
 
-def _keep_the_end(box: ReadingText, bar: ttk.Scrollbar) -> None:
+def _keep_the_end(box: tk.Text, bar: ttk.Scrollbar) -> None:
     """A box at its end stays there when its size changes. A note above it takes the last rows out
     of sight, and :func:`_append_line` follows new lines only while the end is in sight."""
-    size = (0, 0)
     at_end = False
 
     def scrolled(first: float, last: float) -> None:
         nonlocal at_end
         bar.set(first, last)
-        if size == (box.winfo_width(), box.winfo_height()):  # else the new size moved it, not a person
-            at_end = float(last) >= 0.999
+        at_end = float(last) >= 0.999
 
-    def resized(event: "tk.Event[Any]") -> None:
-        nonlocal size
-        size = (event.width, event.height)
-        if at_end:
+    def resized(_event: "tk.Event[Any]") -> None:
+        if at_end:  # Tk says where the box stands only after this
             box.see("end")
 
-    box.on_scroll = scrolled
+    if isinstance(box, ReadingText):
+        box.on_scroll = scrolled
+    else:
+        box.configure(yscrollcommand=scrolled)
     box.bind("<Configure>", resized, add="+")
 
 

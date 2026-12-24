@@ -1791,8 +1791,19 @@ def test_the_language_starts_english_and_is_remembered(built, root, monkeypatch)
         assert built.live_lang_var.get() == shown
 
 
+@pytest.fixture(params=[True, False], ids=["shaped", "plain-box"])
+def each_box(request, monkeypatch):
+    """The box of Linux, and the one of the systems whose Tk draws right-to-left text itself."""
+    if request.param:
+        request.getfixturevalue("on_linux")
+    else:
+        monkeypatch.setattr(rtl_shaping, "SHAPED_PLATFORMS", frozenset())
+    return request.param
+
+
 @pytest.mark.parametrize("line", ["plain English", PERSIAN], ids=["english", "persian"])
-def test_the_text_is_followed_when_the_gap_note_takes_its_room(on_linux, built, root, line):
+def test_the_text_is_followed_when_the_gap_note_takes_its_room(each_box, built, root, line):
+    assert isinstance(built.live_text, live_tab.ReadingText) is each_box
     root.geometry("620x520")
     root.deiconify()
     _update(root)
