@@ -6,7 +6,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 ### Fixed
 
-- On Linux, the window has its own class, so a dock can match it to its launcher and icon.
+- On Linux, the window has its own class, so a dock can match it to its launcher and icon. `update.sh` now refreshes the launcher too; run it twice the first time, or `install.sh` once.
 - The Linux installer names the missing PortAudio library when the microphone cannot be used, and so do Live and voice recording.
 - Ticks in the menus, such as the one beside **Help → Usage statistics**, are visible on both themes.
 - On Linux without `python3-tk`, starting the app from the menu shows what to install instead of nothing.

@@ -153,7 +153,7 @@ ExecStart=%h/.local/bin/whisper-transcribe %i --formats srt json
 ### Update
 
 ```bash
-bash platform/linux/update.sh     # git pull + refresh the venv
+bash platform/linux/update.sh     # git pull + refresh the venv, the launchers and the desktop entry
 ```
 
 ### Uninstall
