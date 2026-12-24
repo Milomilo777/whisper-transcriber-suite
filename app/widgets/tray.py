@@ -16,16 +16,21 @@ from __future__ import annotations
 import logging
 import sys
 import threading
+import time
 from typing import TYPE_CHECKING, Any
 
 from app import desktop_alert, shortcuts
 from app.i18n import _, pgettext
 from app.rtl_shaping import to_logical as logical
+from app.widgets import tray_linux
 
 if TYPE_CHECKING:
     from app.app import App
 
 logger = logging.getLogger(__name__)
+
+#: Linux: how long a hidden window waits for its lost icon (a panel that restarts takes a moment).
+ICON_GONE_S = 3.0
 
 
 def _try_load_pystray() -> tuple[Any, Any]:
@@ -122,6 +127,7 @@ class TrayController:
         # this flag a failed icon would still let the X button withdraw
         # the window with no tray icon to bring it back.
         self._start_failed = False
+        self._icon_gone_since: float | None = None
 
     def _libs_available(self) -> bool:
         # Platform + dependency support, IGNORING a previous failed start.
@@ -142,9 +148,20 @@ class TrayController:
             # Platform/libs support the tray, but bringing THIS icon up
             # failed; a dead controller must not count as usable.
             return False
-        return self._libs_available()
+        if not self._libs_available():
+            return False
+        # Linux: an icon can be accepted and still never appear, and a panel can go away.
+        if isinstance(self._icon, tray_linux.StatusIcon):
+            return self._icon.visible
+        if self._icon is not None and self._is_xorg():
+            return tray_linux.x11_icon_shown(self._icon)
+        return True
 
     # -- icon lifecycle --------------------------------------------------
+
+    def _is_xorg(self) -> bool:
+        icon_cls = getattr(self._pystray, "Icon", None)
+        return str(getattr(icon_cls, "__module__", "")).endswith("._xorg")
 
     def _no_x11_system_tray(self) -> bool:
         """True when pystray would use its Xorg backend and X has no system tray.
@@ -155,8 +172,7 @@ class TrayController:
         ``destroy()`` on Linux CI. Asked on a short-lived connection of our own.
         Any error while asking keeps the old behaviour (start the icon).
         """
-        icon_cls = getattr(self._pystray, "Icon", None)
-        if not str(getattr(icon_cls, "__module__", "")).endswith("._xorg"):
+        if not self._is_xorg():
             return False
         try:
             import Xlib.X  # type: ignore[import-not-found]
@@ -177,29 +193,36 @@ class TrayController:
             return
         if not self._libs_available():
             return
-        if self._no_x11_system_tray():
+        status_icon = sys.platform.startswith("linux") and tray_linux.has_watcher()
+        if not status_icon and self._no_x11_system_tray():
             # Counted as a failed start: minimise-to-tray stays off, and a
             # later start() asks again (a panel that appears after login).
             logger.info("No system tray on this X11 desktop; the tray icon stays off")
             self._start_failed = True
             return
         try:
-            menu = self._pystray.Menu(
-                # The desktop draws the tray menu itself: logical text, not Tk's shaped text.
-                self._pystray.MenuItem(logical(pgettext("tray menu", "Show")),
-                                       lambda _i, _e: self._post(self._show_window), default=True),
-                self._pystray.MenuItem(logical(pgettext("tray menu", "Hide")),
-                                       lambda _i, _e: self._post(self._hide_window)),
-                self._pystray.Menu.SEPARATOR,
-                self._pystray.MenuItem(logical(shortcuts.quit_label()),
-                                       lambda _i, _e: self._post(self._exit_app)),
-            )
-            self._icon = self._pystray.Icon(
-                "WhisperTranscriberSuite",
-                _build_icon_image(active=False),
-                "Whisper Transcriber Suite",
-                menu,
-            )
+            # The desktop draws the tray menu itself: logical text, not Tk's shaped text.
+            show = logical(pgettext("tray menu", "Show"))
+            hide = logical(pgettext("tray menu", "Hide"))
+            leave = logical(shortcuts.quit_label())
+            name, title = "WhisperTranscriberSuite", "Whisper Transcriber Suite"
+            if status_icon:
+                self._icon = tray_linux.StatusIcon(name, _build_icon_image(active=False), title, [
+                    (show, lambda: self._post(self._show_window)),
+                    (hide, lambda: self._post(self._hide_window)),
+                    None,
+                    (leave, lambda: self._post(self._exit_app)),
+                ])
+            else:
+                menu = self._pystray.Menu(
+                    self._pystray.MenuItem(show, lambda _i, _e: self._post(self._show_window), default=True),
+                    self._pystray.MenuItem(hide, lambda _i, _e: self._post(self._hide_window)),
+                    self._pystray.Menu.SEPARATOR,
+                    self._pystray.MenuItem(leave, lambda _i, _e: self._post(self._exit_app)),
+                )
+                self._icon = self._pystray.Icon(name, _build_icon_image(active=False), title, menu)
+                if self._is_xorg():
+                    tray_linux.x11_accept_clicks(self._icon)
 
             def _runner() -> None:
                 try:
@@ -309,11 +332,31 @@ class TrayController:
             if self._thread is not None and not self._stopping:
                 self._on_runner_exit()
             return
+        self._keep_window_reachable()
         if active == self._active:
             return
         try:
             self._icon.icon = _build_icon_image(active=active)
             self._active = active
+        except Exception:  # noqa: BLE001
+            pass
+
+    def _keep_window_reachable(self) -> None:
+        """Linux: bring a hidden window back once its icon is no longer on screen (the panel ended,
+        the tray extension was switched off). Runs with the app's regular refresh."""
+        if not sys.platform.startswith("linux"):
+            return
+        try:
+            if (self.app.state() != "withdrawn" or self.is_supported()
+                    or getattr(self._icon, "locked", False)):
+                self._icon_gone_since = None
+                return
+            now = time.monotonic()
+            if self._icon_gone_since is None:
+                self._icon_gone_since = now
+            if now - self._icon_gone_since >= ICON_GONE_S:
+                logger.info("The tray icon is gone; showing the window again")
+                self.app.deiconify()
         except Exception:  # noqa: BLE001
             pass
 

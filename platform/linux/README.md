@@ -28,8 +28,10 @@ The bundled FFmpeg is a GPL build.
 The target is glibc 2.35 or newer on an x86_64 desktop, including Ubuntu
 22.04, 24.04 and 26.04, Linux Mint 21 and 22, and Debian 12 and 13. Ubuntu 22.04
 is the oldest standard Ubuntu LTS runner targeted here. Older glibc and
-musl systems are outside this build's target. Use X11 or XWayland, install
-fonts for the scripts you use and enable a system tray for tray controls.
+musl systems are outside this build's target. Use X11 or XWayland and install
+fonts for the scripts you use. The tray icon and its menu work in KDE Plasma and in Ubuntu's GNOME, on X11 and
+Wayland. Plain GNOME (Fedora, Debian) shows tray icons only with the AppIndicator extension; without
+it, closing the window ends the app as usual.
 Live uses the desktop's audio devices through PortAudio and ALSA. With PipeWire or
 PulseAudio it records the input chosen in the system's sound settings. That goes through the
 package `pipewire-alsa` (for PulseAudio `libasound2-plugins` on Debian and Ubuntu), which

@@ -93,6 +93,7 @@ MPL-2.0 are shipped unmodified, as their own packages, with their source linked 
   (also on PyPI). To use another build, replace the `pystray` folder in the app's `site-packages`
   (`python\Lib\site-packages\pystray` in the Windows installer and Portable ZIP). The macOS app is
   built from this repository (`platform/macos/build_mac.sh`), so a modified copy can be built in.
+- **jeepney** (Linux AppImage only) — MIT (the tray icon and its menu over D-Bus)
 - **python-xlib** (Linux AppImage only) — LGPL-2.1-or-later, shipped unmodified, used by pystray. Source:
   https://github.com/python-xlib/python-xlib (also on PyPI). The AppImage is built from this repository
   (`platform/linux/build_appimage.sh`), so a modified copy of this or any other package can be built in. Its

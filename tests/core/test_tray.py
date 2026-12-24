@@ -222,6 +222,8 @@ def _xorg_pystray(created: list[str]):
     class _XorgIcon:
         def __init__(self, *args, **kwargs):
             created.append("icon")
+            self._window = types.SimpleNamespace(change_attributes=lambda event_mask: None)
+            self._display = types.SimpleNamespace(flush=lambda: None)
 
     _XorgIcon.__module__ = "pystray._xorg"
     return types.SimpleNamespace(Menu=_FakeMenu, MenuItem=lambda *a, **k: None, Icon=_XorgIcon)
@@ -278,6 +280,7 @@ def _fake_xlib(monkeypatch, owner):
     display_mod.Display = _Display  # type: ignore[attr-defined]
     x_mod = types.ModuleType("Xlib.X")
     x_mod.NONE = 0  # type: ignore[attr-defined]
+    x_mod.ExposureMask = x_mod.StructureNotifyMask = x_mod.ButtonPressMask = 0  # type: ignore[attr-defined]
     xlib.display = display_mod  # type: ignore[attr-defined]
     xlib.X = x_mod  # type: ignore[attr-defined]
     monkeypatch.setitem(sys.modules, "Xlib", xlib)
@@ -324,6 +327,7 @@ def test_an_x11_system_tray_lets_the_icon_start(monkeypatch):
     c = tray_mod.TrayController(types.SimpleNamespace(post_to_main=lambda fn: None))  # type: ignore[arg-type]
     c.start()
     assert created == ["icon"]
+    monkeypatch.setattr(tray_mod.tray_linux, "x11_icon_shown", lambda icon: icon is c._icon)
     assert c.is_supported() is True
 
 
@@ -340,6 +344,7 @@ def test_the_tray_check_is_retried_on_the_next_start(monkeypatch):
     c.start()
     assert c.is_supported() is False
     _fake_xlib(monkeypatch, owner=types.SimpleNamespace(id=7))
+    monkeypatch.setattr(tray_mod.tray_linux, "x11_icon_shown", lambda icon: icon is c._icon)
     c.start()
     assert created == ["icon"] and c.is_supported() is True
 
@@ -504,3 +509,106 @@ def test_a_system_without_gdbus_starts_nothing(monkeypatch, caplog):
     with caplog.at_level("INFO"):
         da.post_linux("Body", "Title")
     assert "gdbus not found" in caplog.text
+
+
+# --------------------------------------------------------------- Linux desktops
+
+def _linux_controller(monkeypatch, *, watcher, legacy_tray=True):
+    from app.widgets import tray as tray_mod
+
+    created: list[str] = []
+    monkeypatch.setattr(sys, "platform", "linux")
+    monkeypatch.setattr(tray_mod, "_try_load_pystray", lambda: (_xorg_pystray(created), object()))
+    monkeypatch.setattr(tray_mod.tray_linux, "has_watcher", lambda: watcher)
+    _fake_xlib(monkeypatch, owner=types.SimpleNamespace(id=7) if legacy_tray else 0)
+    _no_loop(monkeypatch)
+    calls: list[str] = []
+    app = types.SimpleNamespace(
+        post_to_main=lambda fn: fn(), window="normal", state=lambda: app.window,
+        withdraw=lambda: (setattr(app, "window", "withdrawn"), calls.append("hide")),
+        deiconify=lambda: (setattr(app, "window", "normal"), calls.append("show")),
+        lift=lambda: None, focus_force=lambda: None, update_idletasks=lambda: None,
+        winfo_id=lambda: 5, on_exit=lambda: calls.append("exit"))
+    controller = app.tray = tray_mod.TrayController(app)  # type: ignore[arg-type]
+    controller.start()
+    return controller, app, created, calls
+
+
+def test_a_desktop_with_status_icons_gets_one_instead_of_the_x11_icon(monkeypatch):
+    pytest.importorskip("PIL")
+    from app.widgets import tray_linux
+
+    controller, _app, created, _calls = _linux_controller(monkeypatch, watcher=True)
+    assert created == [] and isinstance(controller._icon, tray_linux.StatusIcon)
+    # Taken by nobody yet: closing the window must not hide it.
+    assert controller.is_supported() is False
+    controller._icon.visible = True
+    assert controller.is_supported() is True
+
+
+def test_an_x11_icon_nobody_displays_does_not_count(monkeypatch):
+    """KDE Plasma took pystray's icon and left it 1x1: the window vanished for good."""
+    from app.widgets import tray_linux
+
+    controller, _app, created, _calls = _linux_controller(monkeypatch, watcher=False)
+    assert created == ["icon"]
+    monkeypatch.setattr(tray_linux, "x11_icon_shown", lambda icon: False)
+    assert controller.is_supported() is False
+    monkeypatch.setattr(tray_linux, "x11_icon_shown", lambda icon: True)
+    assert controller.is_supported() is True
+
+
+@pytest.mark.parametrize("width, height, mapped, owner, shown", [
+    (1, 1, 2, 8, False), (24, 24, 0, 8, False), (24, 24, 2, 0, False), (24, 24, 2, 8, True)])
+def test_the_x11_icon_is_measured(monkeypatch, width, height, mapped, owner, shown):
+    from app.widgets import tray_linux
+
+    _fake_xlib(monkeypatch, owner=owner)
+    window = types.SimpleNamespace(
+        get_geometry=lambda: types.SimpleNamespace(width=width, height=height),
+        get_attributes=lambda: types.SimpleNamespace(map_state=mapped))
+    monkeypatch.setattr(sys.modules["Xlib.X"], "IsViewable", 2, raising=False)
+    monkeypatch.setattr(sys.modules["Xlib.display"].Display, "create_resource_object",
+                        lambda self, kind, number: window, raising=False)
+    icon = types.SimpleNamespace(_window=types.SimpleNamespace(id=9))
+    assert tray_linux.x11_icon_shown(icon) is shown
+
+
+def test_the_x11_icon_asks_for_clicks(monkeypatch):
+    """pystray's window never asked X for button events, so a click in a classic tray did nothing."""
+    from app.widgets import tray_linux
+
+    _fake_xlib(monkeypatch, owner=0)
+    for number, name in enumerate(("ExposureMask", "StructureNotifyMask", "ButtonPressMask")):
+        monkeypatch.setattr(sys.modules["Xlib.X"], name, 1 << number, raising=False)
+    masks: list[int] = []
+    icon = types.SimpleNamespace(
+        _window=types.SimpleNamespace(change_attributes=lambda event_mask: masks.append(event_mask)),
+        _display=types.SimpleNamespace(flush=lambda: masks.append(0)))
+    tray_linux.x11_accept_clicks(icon)
+    assert masks == [7, 0]
+
+
+def test_a_hidden_window_comes_back_when_its_icon_is_gone(monkeypatch):
+    pytest.importorskip("PIL")
+    from app.widgets import tray
+
+    clock = types.SimpleNamespace(now=100.0)
+    monkeypatch.setattr(tray, "time", types.SimpleNamespace(monotonic=lambda: clock.now))
+    controller, app, _created, calls = _linux_controller(monkeypatch, watcher=True)
+    controller._icon.visible = True
+    app.withdraw()
+    controller.set_active(False)
+    controller._icon.visible = False
+    controller._icon.locked = True  # GNOME's lock screen takes the icon away until it ends
+    for _ in range(3):
+        controller.set_active(False)
+        clock.now += 10
+    controller._icon.locked = False
+    controller.set_active(False)
+    clock.now += tray.ICON_GONE_S - 0.1
+    controller.set_active(False)
+    assert calls == ["hide"]  # a panel that restarts gets the time to show it again
+    clock.now += 0.2
+    controller.set_active(False)
+    assert calls == ["hide", "show"]
