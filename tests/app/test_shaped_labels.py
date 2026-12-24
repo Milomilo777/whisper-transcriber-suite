@@ -2,6 +2,7 @@
 sentence is on the first row. On a real Tk window; only the answer "Tk cannot do it here" is set."""
 from __future__ import annotations
 
+import copy
 import sys
 import tkinter as tk
 from tkinter import commondialog, messagebox, ttk
@@ -12,6 +13,7 @@ pytest.importorskip("arabic_reshaper")
 pytest.importorskip("bidi")
 
 from app import i18n, rtl_shaping, shaped_labels
+from app.widgets.shaped_rows import for_label
 
 LONG = "برای نوشتن متن این پرونده نخست یک مدل را انتخاب کنید و سپس دکمهٔ Start را بزنید (حدود 3 دقیقه)."
 OTHER = "پرونده ذخیره شد و می‌توانید آن را در پوشهٔ خروجی پیدا کنید یا همین حالا دوباره باز کنید."
@@ -101,18 +103,32 @@ def test_a_label_knows_its_text_however_many_others_were_shaped_since(root, monk
     for n in range(60):
         rtl_shaping.visual(f"سطر شمارهٔ {n}", logical_input=True)
     assert rtl_shaping.logical(str(shaped)) != LONG  # it is forgotten
+    lost.configure(textvariable=old)
+    assert _drawn(lost) == [str(shaped)]  # never shaped a second time
     for label, text in ((fixed, LONG), (later, LONG), (changed, LONG), (follows, OTHER)):
         for room in (400, 180):
             label.configure(wraplength=room)
-            rows = [rtl_shaping.visual(row, logical_input=True) for row in _rows_of(label, text, room)]
-            assert _drawn(label) == rows
-    lost.configure(textvariable=old)
-    assert _drawn(lost) == [str(shaped)]  # never shaped a second time
+            assert _drawn(label) == _rows_of(label, text, room)
+
+
+@pytest.mark.parametrize("sentence", ["He said that سلام دنیا is what they always say, and then he left the room.",
+                                      "سلام دنیا is what they always say (report.txt), and then he left."])
+def test_rows_the_program_made_stay_as_they_are(root, sentence) -> None:
+    """The caption under the player is broken for its label, in the direction of its sentence."""
+    label = ttk.Label(root, wraplength=200)
+    rows = for_label(label, sentence, rtl=False)
+    assert "\n" in rows
+    for text in (rows, copy.copy(rows)):
+        label.configure(text=text)
+        assert _drawn(label) == str(rows).split("\n")
+    # A name or a sentence shaped from left to right, but not broken: rows in that direction.
+    label.configure(text=rtl_shaping.screen(sentence))
+    assert _drawn(label) == str(rows).split("\n")
 
 
 def _rows_of(label, text: str, room: int) -> list[str]:
     font = str(label.cget("font")) or str(ttk.Style(label).lookup("TLabel", "font")) or "TkDefaultFont"
-    return [text[row.start:row.end].strip() for row in rtl_shaping.rows(
+    return [row.shown for row in rtl_shaping.rows(
         text, "R", lambda part: int(label.tk.call("font", "measure", font, part)), room)]
 
 

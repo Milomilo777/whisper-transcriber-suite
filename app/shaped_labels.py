@@ -39,6 +39,8 @@ class _Given:
 
 def _meant(text: str) -> tuple[str, str]:
     """The logical text of *text* and its direction; "" for a text that is left as it is."""
+    if isinstance(text, rtl_shaping.Shaped) and not text.composed:
+        return text.logical, "" if text.broken else text.base  # the program made the rows itself
     logical = rtl_shaping.logical(text)
     if not rtl_shaping.has_rtl_letter(logical) or rtl_shaping.is_shaped(logical):
         return logical, ""  # is_shaped: nobody knows the text behind it any more

@@ -77,15 +77,20 @@ class Shaped(str):
 
     logical: str
     composed: bool
+    base: str  # the direction it was shaped in: "R" or "L"
+    broken: bool  # wrapped() made its rows
 
-    def __new__(cls, shown: str, logical: str, composed: bool = False) -> "Shaped":
+    def __new__(cls, shown: str, logical: str, composed: bool = False, base: str = "R",
+                broken: bool = False) -> "Shaped":
         obj = super().__new__(cls, shown)
         obj.logical = logical
         obj.composed = composed
+        obj.base = base
+        obj.broken = broken
         return obj
 
-    def __getnewargs__(self) -> tuple[str, str, bool]:  # copy and pickle
-        return (str(self), self.logical, self.composed)
+    def __getnewargs__(self) -> tuple[str, str, bool, str, bool]:  # copy and pickle
+        return (str(self), self.logical, self.composed, self.base, self.broken)
 
     def __add__(self, other: str) -> "Shaped":  # type: ignore[override]
         if not isinstance(other, str):
@@ -369,7 +374,7 @@ def visual(text: str, base: str = "R", logical_input: bool = False) -> str:
     shown = "\n".join(p[0] for p in pairs)
     if shown == text:
         return text
-    return Shaped(shown, "\n".join(p[1] for p in pairs))
+    return Shaped(shown, "\n".join(p[1] for p in pairs), base=base)
 
 
 class Row(NamedTuple):
@@ -488,7 +493,7 @@ def wrapped(text: str, base: str, measure: Callable[[str], int], room: int) -> s
             _remember(row.shown, line[row.start:row.end])
             out.append(row.shown)
     shown = "\n".join(out)
-    return text if shown == text else Shaped(shown, text)
+    return text if shown == text else Shaped(shown, text, base=base, broken=True)
 
 
 def screen(text: str, rtl: bool = False) -> str:
