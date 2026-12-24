@@ -463,6 +463,13 @@ def test_other_systems_never_ask_the_linux_service(monkeypatch, platform):
         assert asked == []
 
 
+def test_a_program_that_closes_asks_nothing(monkeypatch):
+    controller, asked = _controller(monkeypatch, None, "linux")
+    controller.stop()
+    controller.notify("Title", "Body")
+    assert asked == []
+
+
 def test_a_failed_notification_names_its_error(monkeypatch, caplog):
     controller, _asked = _controller(monkeypatch, _BrokenIcon(), "linux")
     with caplog.at_level("INFO"):

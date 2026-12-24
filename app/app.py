@@ -31,7 +31,7 @@ from app.dialogs.quick_start import (
     should_show_first_file_guidance,
 )
 from app.dialogs import language_suggestion, share_page, ui_language
-from app import desktop_alert, mac_native, rtl_layout, shortcuts
+from app import desktop_alert, mac_native, rtl_layout, rtl_shaping, shortcuts
 from app.i18n import N_, _, display, ngettext, pgettext, plain, translate, with_mark
 from app.model_text import localize_size_text
 from app.offline_text import RefusalText, english_error, refusal_text, shown_error
@@ -9312,15 +9312,20 @@ class App(tk.Tk):
         # Native toast via the tray controller — visible even when the
         # window is minimised. Falls through silently if pystray /
         # Pillow aren't installed (tray controller is None) or the
-        # user disabled tray support.
-        if self.tray is not None:
+        # user disabled tray support. Linux needs no icon for it.
+        without_icon = self.tray is None and sys.platform.startswith("linux") and not _inst_attr(self, "_closing")
+        if self.tray is not None or without_icon:
             if no_speech:  # not "Wrote 2 output files" over empty files
                 body = _("No speech was found in {name}", name=os.path.basename(task.file_path))
             else:
                 body = ngettext("Wrote {n} output file for {name}", "Wrote {n} output files for {name}",
                                 shown, name=os.path.basename(task.file_path))
+            title = _("Whisper Transcriber Suite — transcription done")
             try:
-                self.tray.notify(_("Whisper Transcriber Suite — transcription done"), body)
+                if self.tray is not None:
+                    self.tray.notify(title, body)
+                else:
+                    desktop_alert.post_linux(rtl_shaping.to_logical(body), rtl_shaping.to_logical(title))
             except Exception:  # noqa: BLE001
                 pass
         # macOS has no tray: a desktop notification while the window is in the background.
