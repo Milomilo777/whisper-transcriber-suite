@@ -43,8 +43,11 @@ def run_update(tmp_path):
     bash = _bash()
     root = tmp_path / "checkout with spaces"
     script = root / "platform" / "linux" / "update.sh"
-    source = Path(__file__).resolve().parents[1] / "platform/linux/update.sh"
-    _write_script(script, source.read_text(encoding="utf-8"))
+    source = Path(__file__).resolve().parents[1] / "platform/linux"
+    for name in ("update.sh", "launchers.sh"):
+        _write_script(script.with_name(name), (source / name).read_text(encoding="utf-8"))
+    home = tmp_path / "home"
+    home.mkdir()
     (root / "requirements.txt").write_text("", encoding="utf-8")
     trace = tmp_path / "trace.txt"
     fake_bin = tmp_path / "fake-bin"
@@ -76,6 +79,7 @@ python() { "$FAKE_PYTHON" "$@"; }
             python.unlink()
         env = {
             **os.environ,
+            "HOME": _shell_path(home),
             "PATH": f"{_shell_path(fake_bin)}:/usr/bin:/bin",
             "TRACE_FILE": _shell_path(trace),
             "FAKE_VENV_BIN": _shell_path(python.parent),
@@ -117,6 +121,41 @@ def test_successful_update_preserves_dependency_steps(run_update, checkout):
     assert events[2].endswith("/requirements.txt yt-dlp")
     assert events[3:] == ["deactivate"]
     assert "dependencies updated" in result.stdout
+
+
+@pytest.mark.parametrize("own", [True, False])
+def test_update_refreshes_only_the_launchers_of_its_own_checkout(run_update, tmp_path, own):
+    """An installation made before the window had a class keeps a grey dock icon otherwise."""
+    root = tmp_path / ("checkout with spaces" if own else "another checkout")
+    entry = tmp_path / "home/.local/share/applications/whisper-transcriber-suite.desktop"
+    gui, cli = (tmp_path / "home/.local/bin" / name for name in ("whisper-transcriber-suite", "whisper-transcribe"))
+    owner = "REPO_ROOT=" + _shell_path(root).replace(" ", "\\ ")
+    before = {
+        entry: f"[Desktop Entry]\nName=Old\nIcon={_shell_path(root)}/assets/whisper.png\n",
+        gui: f"#!/usr/bin/env bash\n{owner}\nold\n",
+        cli: f'exec "{_shell_path(root)}/.venv/bin/python" "{_shell_path(root)}/gui.py" transcribe "$@"\n',
+    }
+    for path, text in before.items():
+        _write_script(path, text)
+
+    result, _events = run_update()
+    assert result.returncode == 0, result.stderr
+    after = {path: path.read_text(encoding="utf-8") for path in before}
+    if not own:
+        assert after == before
+        return
+    assert "StartupWMClass=Whispertranscribersuite" in after[entry].splitlines()
+    assert f"Icon={_shell_path(root)}/assets/whisper.png" in after[entry].splitlines()
+    assert after[gui].splitlines()[1:] == [
+        owner, owner.replace("REPO_ROOT=", "VENV=") + "/.venv", 'export PATH="$REPO_ROOT/bin:$VENV/bin:$PATH"',
+        'exec "$VENV/bin/python" "$REPO_ROOT/gui.py" "$@"']
+    assert after[cli] == after[gui].replace('gui.py" ', 'gui.py" transcribe ')
+
+
+def test_update_adds_no_launcher_that_is_not_there(run_update, tmp_path):
+    result, _events = run_update()
+    assert result.returncode == 0, result.stderr
+    assert not list((tmp_path / "home").iterdir())
 
 
 def test_missing_virtualenv_retains_failure(run_update):

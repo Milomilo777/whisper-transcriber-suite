@@ -9,6 +9,7 @@ from types import SimpleNamespace
 
 import pytest
 
+from app import i18n, rtl_shaping
 from app.dialogs import transcript_viewer as tv
 from app.widgets.reading_text import RTL_TAG
 
@@ -18,6 +19,13 @@ CUES = [
     {"start": 9.0, "end": 12.0, "text": "سلام دنیا، حال شما چطور است؟"},
     {"start": 12.0, "end": 15.0, "text": "short"},
 ]
+
+
+@pytest.fixture
+def ordered_by_tk(monkeypatch):
+    """A system whose Tk orders right-to-left text itself (Linux: test_shaped_rows.py)."""
+    for module in (i18n, rtl_shaping, tv):
+        monkeypatch.setattr(module, "SHAPED_PLATFORMS", frozenset())
 
 
 @pytest.fixture
@@ -62,7 +70,7 @@ def test_the_whole_line_is_shown_and_the_list_does_not_move(viewer):
     assert str(viewer._line_text.cget("state")) == "disabled"
 
 
-def test_a_right_to_left_line_stands_at_the_right(viewer):
+def test_a_right_to_left_line_stands_at_the_right(ordered_by_tk, viewer):
     assert _select(viewer, "1") == tv.embed_rtl(tv.display(CUES[1]["text"], logical=True))
     assert viewer._line_text.tag_cget(RTL_TAG, "justify") == "right" and RTL_TAG in viewer._line_text.tag_names("1.3")
     _select(viewer, "2")
@@ -163,7 +171,7 @@ def test_an_edit_does_not_move_playback_but_a_double_click_does(viewer, monkeypa
     assert seeks == [12.0, 12.0]
 
 
-def test_copying_a_shown_line_gives_the_transcript_text(viewer, monkeypatch):
+def test_copying_a_shown_line_gives_the_transcript_text(ordered_by_tk, viewer, monkeypatch):
     text = "امروز با Anna Maria Smith درباره پروژه 3.5 GB صحبت کردیم و تمام شد"
     viewer._apply_edit([{**viewer.segments[0], "text": text}, *viewer.segments[1:]], "edit")
     assert _select(viewer, "0") != text
@@ -176,7 +184,7 @@ def test_copying_a_shown_line_gives_the_transcript_text(viewer, monkeypatch):
     assert copied == [text]
 
 
-def test_copying_some_latin_words_gives_ordinary_spaces(viewer, monkeypatch):
+def test_copying_some_latin_words_gives_ordinary_spaces(ordered_by_tk, viewer, monkeypatch):
     real = "امروز با Anna Maria Smith درباره 25\u00a0km راه صحبت کردیم و تمام شد"
     viewer._apply_edit([{**viewer.segments[0], "text": real}, *viewer.segments[1:]], "edit")
     shown = _select(viewer, "0")
@@ -192,7 +200,7 @@ def test_copying_some_latin_words_gives_ordinary_spaces(viewer, monkeypatch):
     assert copied == ["Anna Maria Smith", real, real]  # the transcript's own U+00A0 stays
 
 
-def test_copying_from_the_reading_view_gives_the_transcript_text(viewer, monkeypatch):
+def test_copying_from_the_reading_view_gives_the_transcript_text(ordered_by_tk, viewer, monkeypatch):
     real = "امروز با Anna Maria Smith درباره 25\u00a0km راه صحبت کردیم 🙂 و تمام شد"
     viewer._apply_edit([{**viewer.segments[0], "text": real}, viewer.segments[2]], "edit")
     viewer._reading_enabled.set(True)

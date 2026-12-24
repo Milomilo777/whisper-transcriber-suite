@@ -23,8 +23,11 @@ which are unmistakable (presentation forms), are also remembered by text, so an 
 ``+`` (f-strings, ``str.join``, ``%``) lose a Hebrew part's identity: build them with ``+`` or
 let ``_()`` place the parts.
 
-Wrapped labels are the known limit: Tk breaks a long visual line at its width from the left, so
-a label long enough to wrap shows its lines in the wrong order.
+Tk breaks a long visual line at its width from the left, which would put the end of a sentence on
+its first row. A text that may need more than one row is therefore broken here, in reading order,
+and each row is shaped on its own: :func:`rows`, which also tells which character of the text each
+drawn character stands for, and :func:`wrapped` for a label. :mod:`app.shaped_labels` does this for
+every label of the interface that wraps.
 """
 from __future__ import annotations
 
@@ -33,8 +36,8 @@ import sys
 import threading
 import unicodedata
 from collections import OrderedDict
-from collections.abc import Callable, Iterable
-from typing import TYPE_CHECKING, Any
+from collections.abc import Callable, Iterable, Sequence
+from typing import TYPE_CHECKING, Any, NamedTuple
 
 if TYPE_CHECKING:
     from core.writers.pdf_bidi import Engine
@@ -74,15 +77,20 @@ class Shaped(str):
 
     logical: str
     composed: bool
+    base: str  # the direction it was shaped in: "R" or "L"
+    broken: bool  # wrapped() made its rows
 
-    def __new__(cls, shown: str, logical: str, composed: bool = False) -> "Shaped":
+    def __new__(cls, shown: str, logical: str, composed: bool = False, base: str = "R",
+                broken: bool = False) -> "Shaped":
         obj = super().__new__(cls, shown)
         obj.logical = logical
         obj.composed = composed
+        obj.base = base
+        obj.broken = broken
         return obj
 
-    def __getnewargs__(self) -> tuple[str, str, bool]:  # copy and pickle
-        return (str(self), self.logical, self.composed)
+    def __getnewargs__(self) -> tuple[str, str, bool, str, bool]:  # copy and pickle
+        return (str(self), self.logical, self.composed, self.base, self.broken)
 
     def __add__(self, other: str) -> "Shaped":  # type: ignore[override]
         if not isinstance(other, str):
@@ -111,18 +119,19 @@ def applies() -> bool:
     return sys.platform in SHAPED_PLATFORMS and available()
 
 
-def _has_rtl_letter(text: str) -> bool:
+def has_rtl_letter(text: str) -> bool:
     return any(unicodedata.bidirectional(ch) in ("R", "AL") for ch in text)
 
 
-def _is_shaped(line: str) -> bool:
+def is_shaped(line: str) -> bool:
+    """*line* holds joined letters: a result of :func:`visual`, or no real text at all."""
     return any(ord(ch) in r for ch in line for r in _PRESENTATION_FORMS)
 
 
 def _remember(shaped: str, logical_text: str) -> None:
     """Remember an Arabic result by its text (a key holds presentation forms, so it cannot be
     real text)."""
-    if not shaped or shaped == logical_text or not _is_shaped(shaped):
+    if not shaped or shaped == logical_text or not is_shaped(shaped):
         return
     with _LOCK:
         _VISUAL_TO_LOGICAL[shaped] = logical_text
@@ -199,6 +208,8 @@ ADDRESS = re.compile(
     r"(?:[!-'*-~]|\([!-'*-~]*\))*(?<![.,;:!?'\"<>])")
 _LRM, _RLM = chr(0x200E), chr(0x200F)
 _ZWNJ = chr(0x200C)
+_ZWJ = chr(0x200D)
+_NOT_DRAWN = frozenset((_LRM, _RLM, _ZWNJ))
 
 
 def _bracket_pairs(line: str) -> tuple[list[tuple[int, int]], set[int]]:
@@ -260,8 +271,9 @@ def _pair_directions(shaped: str, pairs: list[tuple[int, int]], loose: set[int])
     return [out.find(_OPENERS[m]) < out.find(_CLOSERS[m]) for m in range(len(pairs))]
 
 
-def _order(engine: "Engine", shaped: str, base: str) -> str:
-    """*shaped* in visual order with mirrored brackets, brackets paired as UAX #9 N0 says."""
+def _forced(shaped: str, base: str) -> str:
+    """*shaped* with the marks that make the engine order its brackets as UAX #9 N0 says, and its
+    addresses from left to right."""
     forced = shaped
     if base == "R":
         pairs, loose = _bracket_pairs(shaped)
@@ -278,8 +290,30 @@ def _order(engine: "Engine", shaped: str, base: str) -> str:
                 for i, ch in enumerate(shaped)
             )
         forced = ADDRESS.sub(lambda m: _LRM + m[0] + _LRM, forced)
-    out = engine.reorder(forced, base)
+    return forced
+
+
+def _order(engine: "Engine", shaped: str, base: str) -> str:
+    """*shaped* in visual order with mirrored brackets, brackets paired as UAX #9 N0 says."""
+    out = engine.reorder(_forced(shaped, base), base)
     return out.replace(_LRM, "").replace(_RLM, "").replace(_ZWNJ, "")
+
+
+_ONE_WAY = frozenset(("R", "AL", "WS", "ON", "CS", "ES", "ET"))
+
+
+def _order_places(engine: "Engine", forced: str, base: str) -> tuple[str, list[int], list[bool]]:
+    """*forced*, joined text with its marks (:func:`_forced`), in visual order, and for each character its
+    index in *forced* and whether it is part of a right-to-left run."""
+    if base == "R" and _RLM not in forced and {unicodedata.bidirectional(ch) for ch in set(forced)} <= _ONE_WAY:
+        # Most rows of a long transcript, at a fraction of the time: no number and nothing that runs
+        # from left to right, so the row is only turned round.
+        from bidi.mirror import MIRRORED  # type: ignore[import-not-found]
+        return ("".join(MIRRORED.get(ch, ch) for ch in reversed(forced)),
+                list(range(len(forced)))[::-1], [True] * len(forced))
+    out: Any = engine.reorder(forced, base)
+    shown = [item for item in zip(out, out.order, out.turned, strict=True) if item[0] not in _NOT_DRAWN]
+    return "".join(ch for ch, _index, _turned in shown), [x[1] for x in shown], [x[2] for x in shown]
 
 
 def _split_cr(line: str) -> tuple[str, str]:
@@ -290,7 +324,7 @@ def _split_cr(line: str) -> tuple[str, str]:
 def _shape_line(line: str, base: str, logical_input: bool) -> tuple[str, str]:
     """(shown, logical) of one line."""
     body, tail = _split_cr(line)
-    if not body or not _has_rtl_letter(body):
+    if not body or not has_rtl_letter(body):
         return line, line
     engine = _engine()
     if engine is None:
@@ -303,15 +337,16 @@ def _shape_line(line: str, base: str, logical_input: bool) -> tuple[str, str]:
     with _LOCK:
         cached = _CACHE.get(key)
     if cached is not None:
+        _remember(*cached)  # perhaps pushed out since: what visual() returns can be recovered now
         return cached[0] + tail, cached[1] + tail
     # Arabic results inside the line (a name from ltr_base, a sentence of _() in an f-string) go
     # back to their logical text, so the whole line is shaped once, in one reading order.
     source = body if logical_input else _recover(body)
-    if _is_shaped(source):  # presentation forms visual() did not make: cannot be put right
+    if not logical_input and is_shaped(source):  # visual() did not make these forms: cannot be put right
         return line, line
     out = _order(engine, engine.reshape(source), base)
     _remember(out, source)
-    if not _is_shaped(out):
+    if not is_shaped(out):
         _remember_hebrew(out, source)
     with _LOCK:
         _CACHE[key] = (out, source)
@@ -333,13 +368,138 @@ def visual(text: str, base: str = "R", logical_input: bool = False) -> str:
         if not text.composed:
             return text
         text, logical_input = text.logical, True
-    if not text or not _has_rtl_letter(text):
+    if not text or not has_rtl_letter(text):
         return text
     pairs = [_shape_line(line, base, logical_input) for line in text.split("\n")]
     shown = "\n".join(p[0] for p in pairs)
     if shown == text:
         return text
-    return Shaped(shown, "\n".join(p[1] for p in pairs))
+    return Shaped(shown, "\n".join(p[1] for p in pairs), base=base)
+
+
+class Row(NamedTuple):
+    """One drawn row of a text."""
+
+    shown: str
+    places: Sequence[int]  # for each character of shown the index in the text of what it draws
+    turned: Sequence[bool]  # it is part of a right-to-left run
+    start: int  # the part of the text in this row, with the spaces it was broken at
+    end: int
+
+
+_MERGED: dict[str, int] = {}  # a ligature -> how many letters arabic-reshaper merges into it
+
+
+def _reshape(engine: "Engine", text: str) -> tuple[str, list[int]]:
+    """*text* with joined letters, and for each character the index in *text* of its (first) letter."""
+    from arabic_reshaper.arabic_reshaper import HARAKAT_RE  # type: ignore[import-not-found]
+    from arabic_reshaper.ligatures import LIGATURES  # type: ignore[import-not-found]
+    if not _MERGED:
+        _MERGED.update((form, len(letters)) for _name, (letters, forms) in LIGATURES for form in forms if form)
+    shaped = engine.reshape(text)
+    places: list[int] = []
+    at = merged = 0  # merged: letters after a ligature that have no character of their own
+    for ch in shaped:
+        while text[at] == _ZWJ or merged and not HARAKAT_RE.match(text[at]):
+            merged -= text[at] != _ZWJ
+            at += 1
+        places.append(at)
+        if ch != text[at]:
+            merged = _MERGED.get(ch, 1) - 1
+        at += 1
+    return shaped, places
+
+
+def _breaks(shaped: str, measure: Callable[[str], int], room: int) -> list[int]:
+    """Where the rows of *shaped* begin: at a word, or inside one that is wider than a row."""
+    begins = [0]
+    used = 0
+    for part in re.finditer(r"[ \t]+|[^ \t]+", shaped):
+        width = measure(part[0].translate(_UNMEASURED))
+        if part[0][0] in " \t":
+            used += width  # the spaces at the end of a row may stand outside it
+            continue
+        if used + width > room and part.start() > begins[-1]:
+            begins.append(part.start())
+            used = 0
+        if width <= room:
+            used += width
+            continue
+        used = 0
+        for at in range(part.start(), part.end()):
+            width = measure(shaped[at].translate(_UNMEASURED))
+            if used + width > room and at > begins[-1] and not unicodedata.combining(shaped[at]):
+                begins.append(at)
+                used = 0
+            used += width
+    return begins
+
+
+_UNMEASURED = dict.fromkeys(map(ord, (_LRM, _RLM, _ZWNJ)))
+
+
+def _across(shaped: str, at: int, base: str) -> tuple[str, str]:
+    """For the rows before and after the break at *at*: a mark for the direction of the text on the other
+    side where it is not *base*. Without it a sign beside the break, as in "a(" + "b)", would leave its phrase."""
+    kinds = {"L": "L", "R": "R", "AL": "R", "EN": "EN", "AN": "R"}
+    before = next((kind for ch in reversed(shaped[:at]) if (kind := kinds.get(unicodedata.bidirectional(ch), "EN")) != "EN"),
+                  base)
+    after = next((kind for ch in shaped[at:] if (kind := kinds.get(unicodedata.bidirectional(ch)))), base)
+    if after == "EN":
+        after = before  # a number goes with the words before it
+    marks = {"L": _LRM, "R": _RLM, base: ""}
+    return marks[after], marks[before]
+
+
+def rows(text: str, base: str = "R", measure: Callable[[str], int] | None = None, room: int = 0) -> list[Row]:
+    """The one line *text*, logical, as the rows a box *room* pixels wide has to show from top to
+    bottom, each joined and in visual order. Without *measure* it is one row, and so is a line
+    without a right-to-left letter: Tk itself can wrap that."""
+    engine = _engine()
+    if engine is None or not has_rtl_letter(text):
+        return [Row(text, range(len(text)), [False] * len(text), 0, len(text))]
+    shaped, places = _reshape(engine, text)
+    begins = _breaks(shaped, measure, max(1, room)) if measure else [0]
+    # The brackets are paired in the whole line, then it is cut.
+    forced = _forced(shaped, base)
+    at: list[int] = []  # for each character of shaped its index in forced
+    for index, ch in enumerate(forced):
+        if len(at) < len(shaped) and ch == shaped[len(at)]:
+            at.append(index)
+    place = dict(zip(at, places))
+    found = []
+    head = ""
+    for begin, end in zip(begins, [*begins[1:], len(shaped)]):
+        last = end
+        while measure and last > begin and shaped[last - 1] in " \t":
+            last -= 1  # to the left of the words, spaces after them would push them out of the row
+        tail, next_head = _across(shaped, end, base) if end < len(shaped) else ("", "")
+        # With the marks beside it on both sides.
+        first = at[begin - 1] + 1 if begin else 0
+        part = forced[first:at[last] if last < len(shaped) else len(forced)] if last > begin else ""
+        shown, order, turned = _order_places(engine, head + part + tail, base)
+        first, head = first - len(head), next_head
+        found.append(Row(shown.replace("\t", " "), [place[first + index] for index in order], turned,
+                         places[begin] if begin else 0, places[end] if end < len(shaped) else len(text)))
+    return found
+
+
+def wrapped(text: str, base: str, measure: Callable[[str], int], room: int) -> str:
+    """*text*, logical, for a label *room* pixels wide: its rows from top to bottom. The logical text
+    of the result has no breaks but those of *text*."""
+    out = []
+    for line in text.split("\n"):
+        for row in rows(line, base, measure, room):
+            _remember(row.shown, line[row.start:row.end])
+            out.append(row.shown)
+    shown = "\n".join(out)
+    return text if shown == text else Shaped(shown, text, base=base, broken=True)
+
+
+def screen(text: str, rtl: bool = False) -> str:
+    """A person's own text (a transcript line, a name) for a label or a list: shaped on a platform
+    that needs it, whatever the language of the interface is, else *text* itself."""
+    return visual(text, "R" if rtl else "L", logical_input=True) if applies() else text
 
 
 def logical(text: str) -> str:
@@ -355,7 +515,7 @@ def logical(text: str) -> str:
         known = _lookup_result(body) if body else None
         if known is not None:
             out.append(known + tail)
-        elif body and _has_rtl_letter(body):
+        elif body and has_rtl_letter(body):
             out.append(_recover(body) + tail)
         else:
             out.append(line)
@@ -374,7 +534,7 @@ def _leaving_line(line: str) -> str:
     if known is not None:
         lead = len(body) - len(body.lstrip())
         return body[:lead] + known + body[lead + len(core):] + tail
-    if _has_rtl_letter(core):
+    if has_rtl_letter(core):
         return _recover(body) + tail
     return line
 

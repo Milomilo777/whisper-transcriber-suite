@@ -7,6 +7,7 @@ from types import SimpleNamespace
 
 import pytest
 
+from app import i18n, rtl_shaping
 from app.dialogs import transcript_viewer as tv
 from app.i18n import NBSP, PDF, RLE, embed_rtl
 from core import segment_ops
@@ -22,7 +23,10 @@ TEXTS = [
 
 
 @pytest.fixture
-def root():
+def root(monkeypatch):
+    # A system whose Tk orders right-to-left text itself (Linux: test_shaped_rows.py).
+    for module in (i18n, rtl_shaping, tv):
+        monkeypatch.setattr(module, "SHAPED_PLATFORMS", frozenset())
     try:
         window = tk.Tk()
     except tk.TclError as e:  # pragma: no cover - no display

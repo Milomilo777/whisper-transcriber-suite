@@ -22,11 +22,13 @@ from queue import Empty, SimpleQueue
 from tkinter import ttk
 from typing import Any
 
+from app import rtl_shaping
 from app.dpi import place_over, px, scaled_size
 from app.i18n import _, ngettext, pgettext
 from app.theme import script_fonts
 from app.theme import tokens
 from app.theme.bidi_display import ltr_base
+from core.writers.base import is_rtl_text
 
 logger = logging.getLogger(__name__)
 
@@ -281,7 +283,8 @@ class SearchDialog(tk.Toplevel):
             name = os.path.basename(hit.json_path)
             self.tree.insert(
                 "", "end", iid=str(i),
-                values=(ltr_base(name), _fmt_hms(hit.start_seconds), text_from_match(hit.text, query)),
+                values=(ltr_base(name), _fmt_hms(hit.start_seconds),
+                        rtl_shaping.screen(text_from_match(hit.text, query), is_rtl_text(hit.text))),
                 tags=script_fonts.tree_row_tags(self.tree, name, hit.text),
             )
         self.status_var.set(ngettext("{n} result", "{n} results", len(hits)))

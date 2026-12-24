@@ -1,0 +1,57 @@
+#!/usr/bin/env bash
+# The two launchers and the desktop entry: written by install.sh, refreshed by update.sh,
+# removed by uninstall.sh. Source this file with REPO_ROOT set.
+GUI_LAUNCHER="$HOME/.local/bin/whisper-transcriber-suite"
+CLI_LAUNCHER="$HOME/.local/bin/whisper-transcribe"
+DESKTOP_ENTRY="$HOME/.local/share/applications/whisper-transcriber-suite.desktop"
+
+# write_launcher FILE [ARGUMENT]: activates the venv, puts the venv + repo bin on PATH so
+# yt-dlp / ffmpeg resolve, then runs the app with ARGUMENT first.
+write_launcher() {
+  mkdir -p "$(dirname "$1")"
+  {
+    # The same byte-wise path quoting at install and uninstall, even after a locale change.
+    LC_ALL=C printf '#!/usr/bin/env bash\nREPO_ROOT=%q\nVENV=%q\n' "$REPO_ROOT" "$REPO_ROOT/.venv"
+    printf '%s\n' 'export PATH="$REPO_ROOT/bin:$VENV/bin:$PATH"' \
+      "exec \"\$VENV/bin/python\" \"\$REPO_ROOT/gui.py\" ${2:+$2 }\"\$@\""
+  } > "$1"
+  chmod +x "$1"
+}
+write_gui_launcher() { write_launcher "$GUI_LAUNCHER"; }
+# Headless CLI launcher for servers: whisper-transcribe FILE [--language ..]
+write_cli_launcher() { write_launcher "$CLI_LAUNCHER" transcribe; }
+
+write_desktop_entry() {
+  mkdir -p "$(dirname "$DESKTOP_ENTRY")"
+  cat > "$DESKTOP_ENTRY" <<EOF
+[Desktop Entry]
+Type=Application
+Name=Whisper Transcriber Suite
+Comment=Offline transcription + subtitle downloader
+Exec="$GUI_LAUNCHER"
+Icon=$REPO_ROOT/assets/whisper.png
+StartupWMClass=Whispertranscribersuite
+Terminal=false
+Categories=AudioVideo;Audio;Utility;
+EOF
+}
+
+# owned FILE: does FILE belong to this checkout? The paths above are shared by all checkouts.
+# Match a complete generated line without sourcing the file.
+owned() {
+  local file="$1" line owner local_owner utf8_owner legacy
+  [ -f "$file" ] && [ ! -L "$file" ] || return 1
+  # New launchers have byte-wise quoting. Also accept the old locale-dependent form and the
+  # older launchers that embedded the paths directly.
+  LC_ALL=C printf -v owner 'REPO_ROOT=%q' "$REPO_ROOT"
+  printf -v local_owner 'REPO_ROOT=%q' "$REPO_ROOT"
+  utf8_owner="$(LC_ALL=C.UTF-8 printf 'REPO_ROOT=%q' "$REPO_ROOT")"
+  legacy="exec \"$REPO_ROOT/.venv/bin/python\" \"$REPO_ROOT/gui.py\""
+  for line in "$owner" "$local_owner" "$utf8_owner" "$legacy \"\$@\"" "$legacy transcribe \"\$@\"" \
+              "Icon=$REPO_ROOT/assets/whisper.png"; do
+    # A newline would turn one ownership check into several grep patterns.
+    [[ "$line" != *$'\n'* ]] || continue
+    if grep -Fxq -- "$line" "$file"; then return 0; fi
+  done
+  return 1
+}

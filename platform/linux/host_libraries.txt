@@ -1,0 +1,34 @@
+# Libraries the AppImage takes from the computer it runs on: one file name in a line.
+# whisper_project_linux.spec leaves them out; glibc_floor.py fails a build that holds one.
+#
+# Our programs load plug-ins of the desktop (VLC, ALSA, GTK) into the same process. Such a plug-in
+# finds a library of the image before its own, and an older one lacks what it needs. A library is
+# left out together with those that only it brings along. The other libX*.so files stay in: they
+# work with any libX11, and a desktop may lack them.
+# Most names follow the AppImage exclude list
+# (https://github.com/AppImageCommunity/pkg2appimage/blob/master/excludelist).
+
+# Ubuntu 22.04's C++ runtime shadows the symbols that newer VLC plug-ins need.
+libstdc++.so.6
+libgcc_s.so.1
+
+# Loads the plug-in of PipeWire or PulseAudio. With an older one Live opened the raw sound card.
+libasound.so.2
+
+# Must fit the libxcb of the desktop, which is never in the image; the last four belong to libxcb.
+libX11.so.6
+libXau.so.6
+libXdmcp.so.6
+libbsd.so.0
+libmd.so.0
+
+# Pango of the desktop needs its own fontconfig: VLC could not load its decoders and showed no picture.
+# The others are what fontconfig and freetype themselves need.
+libfontconfig.so.1
+libfreetype.so.6
+libpng16.so.16
+libbrotlidec.so.1
+libbrotlicommon.so.1
+libexpat.so.1
+libuuid.so.1
+libz.so.1

@@ -56,6 +56,23 @@ def test_mic_available_false_when_portaudio_fails_to_load(monkeypatch):
     assert "PortAudio" in reason
 
 
+@pytest.mark.parametrize("platform, tools, error, command", [
+    ("linux", {"apt"}, "PortAudio library not found", "sudo apt install libportaudio2"),
+    ("linux", {"dnf"}, "PortAudio library not found", "sudo dnf install portaudio"),
+    ("linux", {"pacman"}, "PortAudio library not found", "sudo pacman -S portaudio"),
+    ("linux", set(), "PortAudio library not found", "libportaudio2 / portaudio"),
+    ("linux", {"apt"}, "libasound.so.2: cannot open shared object file", ""),
+    ("linux", {"apt"}, "Error initializing PortAudio: PulseAudio_Initialize: Can't connect to server", ""),
+    ("linux", {"apt"}, None, ""),
+    ("win32", {"apt"}, "PortAudio library not found", ""),
+])
+def test_the_missing_library_of_linux_is_named(monkeypatch, platform, tools, error, command):
+    monkeypatch.setattr(sys, "platform", platform)
+    monkeypatch.setattr(rec, "_import_failure", lambda _name: OSError(error) if error else None)
+    monkeypatch.setattr(rec.shutil, "which", lambda name: f"/usr/bin/{name}" if name in tools else None)
+    assert rec.portaudio_install_command() == command
+
+
 def test_loopback_available_false_when_pyaudio_fails_to_load(monkeypatch):
     """Same native-load guard for pyaudiowpatch (e.g. a DLL-load OSError)."""
     import builtins

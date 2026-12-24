@@ -2098,6 +2098,7 @@ class App(tk.Tk):
         # before _build_tabs -- see the comment there.)
         self._install_tray()
         self._install_clipboard_keys()
+        shortcuts.select_all_with_ctrl_a(self)
         self._install_text_context_menu()
         self._restart_watched_folder()
         self.after(250, self._drain_watched_paths)

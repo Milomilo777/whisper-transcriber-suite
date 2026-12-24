@@ -33,7 +33,7 @@ from pathlib import Path
 from tkinter import filedialog, ttk
 from typing import Any, Callable
 
-from app import mac_permissions, rtl_layout
+from app import mac_permissions, rtl_layout, rtl_shaping
 from app.dialogs import viewer_exports
 from app.dialogs.mac_permission import show_mic_notice
 from app.domain.log_line import for_details, for_person
@@ -44,6 +44,7 @@ from app.theme import script_fonts, tokens
 from app.widgets.caption_window import CaptionWindow
 from app.widgets.disclosure import Disclosure
 from app.widgets.error_dialog import show_error
+from app.widgets.reading_text import ReadingText, begins_rtl
 from app.widgets.tabs import translated_choice_var
 from app.widgets.tooltip import help_icon, section_labelframe
 from app.widgets.wrap_row import WrapRow, wrap_to_width
@@ -1079,13 +1080,17 @@ def build_live_tab(app: Any, parent: Any) -> None:
 
     # A small requested height: the box grows with the window (row 3 has the weight), and a
     # tall request pushed the Save / Copy / Clear row below the fold at the default size.
-    app.live_text = tk.Text(out, wrap="word", height=5)
+    # On Linux Tk neither joins nor orders right-to-left letters; there a ReadingText does it.
+    app.live_text = (ReadingText if rtl_shaping.applies() else tk.Text)(out, wrap="word", height=5)
     script_fonts.use_text_font(app.live_text)
     _make_readonly_but_selectable(app.live_text)
     app.live_text.grid(row=0, column=0, sticky="nsew", padx=(8, 0), pady=8)
     bar = ttk.Scrollbar(out, orient="vertical", command=app.live_text.yview)
     bar.grid(row=0, column=1, sticky="ns", padx=(0, 8), pady=8)
-    app.live_text.configure(yscrollcommand=bar.set)
+    if isinstance(app.live_text, ReadingText):
+        app.live_text.on_scroll = bar.set
+    else:
+        app.live_text.configure(yscrollcommand=bar.set)
 
     actions = ttk.Frame(parent)
     actions.grid(row=4, column=0, sticky="ew", padx=15, pady=(0, 15))
@@ -1397,10 +1402,12 @@ def _start(app: Any) -> None:
         app.live_device_combo.event_generate("<Down>")
         return
     if not _live.is_available(mode):
+        from core.recorder import portaudio_install_command
+        command = portaudio_install_command()
         show_error(
             app, _("Cannot listen yet"),
-            _("This computer cannot capture that audio source yet."),
-            detail=_live.availability_reason(mode),
+            _("This computer cannot capture that audio source yet.") + (f"\n\n{command}" if command else ""),
+            detail="\n".join(filter(None, (_live.availability_reason(mode), command))),
         )
         return
     if not _mac_mic_gate(app, mode):
@@ -2435,7 +2442,10 @@ def _append_line(app: Any, text: str) -> None:
         # Widget stays state="normal" (see _make_readonly_but_selectable);
         # only the <Key> filter keeps the user from typing into it, so
         # this insert needs no enable/disable dance around it.
-        widget.insert("end", text + "\n")
+        if isinstance(widget, ReadingText):
+            widget.add_text(text + "\n", text + "\n", rtl=begins_rtl(text))
+        else:
+            widget.insert("end", text + "\n")
         script_fonts.tag_script_lines(widget, start, "end",
                                       language=_selected_language_code(app))
         # Only follow the tail when the user has not scrolled up to read
@@ -2859,7 +2869,10 @@ def _clear(app: Any) -> None:
     app._live_offset = 0.0
     app._live_saved_count = 0
     try:
-        app.live_text.delete("1.0", "end")
+        if isinstance(app.live_text, ReadingText):
+            app.live_text.clear_text()
+        else:
+            app.live_text.delete("1.0", "end")
     except Exception:  # noqa: BLE001
         logger.debug("Could not clear the live transcript", exc_info=True)
     _refresh_captions(app)

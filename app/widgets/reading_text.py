@@ -8,8 +8,9 @@ itself and finds the character under the pointer; :class:`EditView` does the sam
 typed in.
 
 A right-to-left line is drawn with direction marks and, between Latin words, no-break spaces
-(:func:`app.i18n.embed_rtl`); on Linux its letters are shaped. What leaves such a box (copy, cut,
-the X11 selection that a middle click pastes) must be the text itself.
+(:func:`app.i18n.embed_rtl`). On Linux Tk orders nothing: a :class:`ReadingText` holds shaped rows
+there and :class:`app.widgets.shaped_rows.ShapedRows` knows the text behind them. What leaves such a
+box (copy, cut, the X11 selection that a middle click pastes) must be the text itself.
 """
 from __future__ import annotations
 
@@ -23,19 +24,19 @@ from itertools import groupby
 from tkinter import font as tkfont
 from typing import Any, NamedTuple
 
+from app import rtl_shaping
 from app.dpi import px
 from app.i18n import (
     LRE, NBSP, PDF, RLE, RTL_PLATFORMS, display, embed_rtl, logical_part, longest_row, plain, rtl_shaped,
 )
 from app.theme import script_fonts
+from app.widgets.shaped_rows import ShapedRows, tk_length as _tk_length, unit_at as _unit
 
 Part = tuple[str, str]  # (as the box shows it, the text itself)
 RTL_TAG = "right_to_left"
 _RLM = chr(0x200F)  # RIGHT-TO-LEFT MARK, an invisible right-to-left letter
 _ZWJ = chr(0x200D)  # ZERO WIDTH JOINER
 _RTL_LETTER = re.compile("[\u0590-\u08ff\ufb1d-\ufdff\ufe70-\ufefc\U00010800-\U00010fff\U0001e800-\U0001efff]")
-#: A word for a double-click: letters and digits with their vowel marks and joiners.
-_WORD = re.compile("[\\w\u200c\u200d\u0300-\u036f\u0591-\u05c7\u0610-\u061a\u064b-\u065f\u0670]+")
 
 
 def begins_rtl(text: str) -> bool:
@@ -168,6 +169,8 @@ def _selection(widget: tk.Text) -> tuple[Any, ...] | None:
 
 
 def _selected(widget: tk.Text, parts: list[Part]) -> str:
+    if isinstance(widget, ReadingText) and widget.shaped is not None:
+        return widget.shaped.selected_text()
     selection = _selection(widget)
     if not selection:
         return ""
@@ -248,11 +251,6 @@ def _time(event: "tk.Event[Any]") -> int:
     return event.time & 0x7FFFFFFF
 
 
-def _tk_length(text: str) -> int:
-    """Tk 8.6 counts an emoji as two characters."""
-    return len(text) + (sum(ch > "\uffff" for ch in text) if tk.TkVersion < 9 else 0)
-
-
 def _edge(row: _Row, run: tuple[int, int, bool, int, int], at: int) -> int:
     """The x of the border before character *at* of *run* (its end: *at* = the end of the run)."""
     first, _end, rtl, left, right = run
@@ -273,6 +271,7 @@ class ReadingText(tk.Text):
     def __init__(self, parent: tk.Misc, copy: Callable[[str], Any] | None = None, **options: Any) -> None:
         super().__init__(parent, **options)
         self._parts: list[Part] = []
+        self._shaped = ShapedRows(self) if rtl_shaping.applies() else None  # Linux
         self._keeps_rows = False  # it holds a right-to-left letter, and Tk puts such text in order
         self._anchor = self._caret = "1.0"  # the selection is what is between them
         self._cut: list[tuple[str, str]] = []  # the selected parts of rows not selected as a whole
@@ -299,6 +298,11 @@ class ReadingText(tk.Text):
             self.bind("<Control-Button-1>", lambda _event: self._free_later())
         for name, turned in _TURNED.items():
             self.bind(name, lambda _event, key=turned: self._turned_key(key))
+        if self._shaped is not None:
+            for name in _ROW_KEYS:
+                self.bind(name, lambda _event, key=name: self._shaped_key(key))
+            for name in ("<Control-Home>", "<Control-End>", "<Control-Shift-Home>", "<Control-Shift-End>"):
+                self.bind(name, lambda _event, key=name: self._shaped_key(key))
         for step in ("<Enter>", "<Motion>"):
             self.bind(step, lambda _event: self._free_rows())
         self.bind("<Button-1>", lambda event: self._pressed(event))
@@ -310,6 +314,8 @@ class ReadingText(tk.Text):
 
     def destroy(self) -> None:
         self._stop_timer()
+        if self._shaped is not None:
+            self._shaped.close()
         if self._idle is not None:
             self.after_cancel(self._idle)
             self._idle = None
@@ -317,15 +323,24 @@ class ReadingText(tk.Text):
 
     # -- the text ---------------------------------------------------------
 
+    @property
+    def shaped(self) -> ShapedRows | None:
+        """The rows of a box with right-to-left letters where Tk cannot order them."""
+        return self._shaped if self._shaped is not None and self._shaped.active else None
+
     def clear_text(self) -> None:
         self.delete("1.0", "end")
         self._parts.clear()
+        if self._shaped is not None:
+            self._shaped.clear()
         self.select("1.0", "1.0")
         self._keeps_rows = False
 
     def _limit_rows(self, event: "tk.Event[Any]") -> None:
         """Keep a right-to-left row so short that Tk draws it in one piece: the words of a longer
         one change places."""
+        if self._shaped is not None:
+            self._shaped.look_again()
         self._free_rows()
         font = tkfont.Font(root=self, font=self.cget("font"))
         limit = longest_row(font.measure)
@@ -339,7 +354,12 @@ class ReadingText(tk.Text):
             self._draw_selection()
 
     def add_text(self, shown: str, text: str, tag: str = "", *, rtl: bool = False) -> None:
-        """Append *shown*, the way *text* is drawn (:func:`app.i18n.logical_part`); *rtl*: at the right."""
+        """Append *shown*, the way *text* is drawn (:func:`app.i18n.logical_part`); *rtl*: at the right.
+        Shaped rows are made from *text* alone, for the width of the box."""
+        if self._shaped is not None:
+            self._shaped.add(text, (tag, RTL_TAG) if rtl else (tag,) if tag else (), rtl)
+            self._parts.append((text, text))
+            return
         self.insert("end", shown, (tag, RTL_TAG) if rtl else tag)
         self._parts.append((shown, text))
         if not self._keeps_rows and sys.platform in RTL_PLATFORMS and _RTL_LETTER.search(text):
@@ -416,6 +436,12 @@ class ReadingText(tk.Text):
         place = self._place(x, y) if self._keeps_rows else None
         return self.index(f"@{x},{y}") if place is None else self._index(place[0], place[1])
 
+    def characters_before(self, tag: str, x: int, y: int) -> int:
+        """How many characters of the text with *tag* come before the one drawn at a point."""
+        if self.shaped is not None:
+            return self.shaped.characters_before(tag, x, y)
+        return len(plain(self.get(f"{tag}.first", self.character_at(x, y))))
+
     def _gap_at(self, x: int, y: int) -> str:
         """The index of the border between two characters nearest to a point."""
         place = self._place(x, y)
@@ -431,6 +457,9 @@ class ReadingText(tk.Text):
 
     def selected(self) -> tuple[str, str] | None:
         """The beginning and the end of the selection."""
+        if self.shaped is not None:
+            first, last = self.shaped.selected()
+            return (self.shaped.index(first), self.shaped.index(last)) if first < last else None
         if self._anchor != self._caret:
             turned = self.compare(self._anchor, ">", self._caret)
             return (self._caret, self._anchor) if turned else (self._anchor, self._caret)
@@ -440,16 +469,20 @@ class ReadingText(tk.Text):
     @property
     def caret(self) -> str:
         """Where the next key goes on; the mark of Tk is not there in a box with right-to-left letters."""
+        if self.shaped is not None:
+            return self.shaped.index(self.shaped.caret)
         return self._caret if self._keeps_rows else self.index("insert")
 
     def select_all(self) -> None:
-        if self._keeps_rows:
+        if self.shaped is not None:
+            self.shaped.select(0, len(self.shaped.text))
+        elif self._keeps_rows:
             self.select("1.0", "end-1c")
         else:
             self.tag_add("sel", "1.0", "end-1c")
 
     def _selects_all(self) -> str | None:
-        if not self._keeps_rows:
+        if not self._keeps_rows and self.shaped is None:
             return None
         self.select_all()
         return "break"
@@ -547,6 +580,8 @@ class ReadingText(tk.Text):
     def _scrolled(self, first: float, last: float) -> None:
         if self.on_scroll is not None:
             self.on_scroll(first, last)
+        if self._shaped is not None:
+            self._shaped.look_again()  # another font moves the rows too
         if self._keeps_rows:
             self._free_later()
             self._place_covers()
@@ -554,6 +589,15 @@ class ReadingText(tk.Text):
     # -- the mouse --------------------------------------------------------
 
     def _pressed(self, event: "tk.Event[Any]", unit: str = "", extend: bool = False) -> str | None:
+        if self.shaped is not None:
+            rows = self.shaped
+            if unit:
+                rows.select(*rows.around(rows.character_at(event.x, event.y), unit))
+            else:
+                place = rows.gap_at(event.x, event.y)
+                rows.select(rows.anchor if extend else place, place)
+            self._picked()
+            return "break"
         if not self._keeps_rows:
             return None  # Tk's own way
         if unit:
@@ -576,10 +620,13 @@ class ReadingText(tk.Text):
         return "break" if self._keeps_rows else None
 
     def _dragged(self, x: int, y: int) -> str | None:
-        if not self._keeps_rows:
+        if not self._keeps_rows and self.shaped is None:
             return None
         self._pointer = (x, y)
-        self.select(self._anchor, self._gap_at(x, y))
+        if self.shaped is not None:
+            self.shaped.select(self.shaped.anchor, self.shaped.gap_at(x, y))
+        else:
+            self.select(self._anchor, self._gap_at(x, y))
         self._picked()
         if self._timer is None and not 0 <= y < self.winfo_height():
             self._timer = self.after(50, self._scroll_on)
@@ -630,7 +677,20 @@ class ReadingText(tk.Text):
             else:
                 self.select(caret, caret)
 
+    def _shaped_key(self, name: str) -> str | None:
+        if self.shaped is None:
+            return None
+        if name.startswith("<<"):
+            self.shaped.key(name)
+        elif "Control" in name:
+            self.shaped.go(0 if "Home" in name else len(self.shaped.text), "Shift" in name)
+        else:
+            self.shaped.page("Next" in name, "Shift" in name)
+        return "break"
+
     def _turned_key(self, name: str) -> str | None:
+        if self.shaped is not None:
+            return self._shaped_key(next(key for key, turned in _TURNED.items() if turned == name))
         if not self._keeps_rows or RLE not in self.get(f"{self._caret} linestart", f"{self._caret} lineend"):
             return None
         for _mark in range(8):  # a step over a mark that is not drawn is no step
@@ -643,14 +703,6 @@ class ReadingText(tk.Text):
             if low == high or self.get(low, high).translate(_NOT_DRAWN):
                 break
         return "break"
-
-
-def _unit(text: str, at: int, unit: str) -> tuple[int, int]:
-    """The beginning and the end of the word or the line at character *at*."""
-    if unit == "line":
-        return 0, len(text)
-    word = next((found for found in _WORD.finditer(text) if found.start() <= at < found.end()), None)
-    return word.span() if word else (at, min(at + 1, len(text)))
 
 
 def run_key(widget: tk.Text, name: str) -> None:
@@ -705,8 +757,8 @@ class EditView(ReadingText):
     the selection, as long as there is a right-to-left letter in it.
 
     The box keeps the keyboard, the text, the undo steps and the clipboard. Nothing shown here
-    gets into it: the text to save is the text of the box. On Linux, where the letters are shaped
-    for the screen, the text is only shown once more below the box.
+    gets into it: the text to save is the text of the box. On Linux, where Tk cannot order the text
+    being typed, it is only shown once more, readable, below the box.
 
     Each drawn row is a line of its own here. To find the rows of a paragraph Tk measures all the
     rest of it for every row, and does so again after each letter: seconds in a long text."""
@@ -720,7 +772,7 @@ class EditView(ReadingText):
                          highlightbackground=str(box.cget("highlightcolor")), **look)
         script_fonts.use_text_font(self)  # one with the letters: Tk reverses the words of any other
         self._box = box
-        self._below = rtl_shaped()
+        self._below = rtl_shaped() or self._shaped is not None
         if self._below:
             self.configure(height=3)
         self._held: str | None = None  # the text shown now

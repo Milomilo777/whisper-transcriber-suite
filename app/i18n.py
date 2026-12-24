@@ -686,9 +686,24 @@ def set_language(code: str) -> str:
         _STATE = new
     if new.shaped:
         rtl_shaping.install_title_hook_once()  # the window manager shapes titles itself
+        _wrap_labels(True)
     else:
         rtl_shaping.uninstall_title_hook()
+        _wrap_labels(False)
     return new.code
+
+
+def _wrap_labels(shaped: bool) -> None:
+    if not shaped and "app.shaped_labels" not in sys.modules:
+        return
+    try:
+        from app import shaped_labels
+    except ImportError:  # no tkinter: no labels either
+        return
+    if shaped:
+        shaped_labels.install()
+    else:
+        shaped_labels.uninstall()
 
 
 def current_language() -> str:
@@ -728,6 +743,15 @@ def display(text: str, logical: bool = False) -> str:
                          for line in text.split("\n"))
     # logical=True: the caller cut or built *text* from logical parts, nothing in it is a result.
     return rtl_shaping.visual(text, logical_input=logical)
+
+
+def reading_order(text: str, rtl: bool) -> str:
+    """A person's own text (a transcript, a chapter) in reading order for the screen, whatever the
+    language of the interface: with the marks of :func:`embed_rtl` when it is read from right to left
+    (*rtl*), or shaped where Tk cannot order it. Marks are never put there: Tk on X11 draws them."""
+    if sys.platform in SHAPED_PLATFORMS:
+        return rtl_shaping.screen(text, rtl)
+    return embed_rtl(display(text, logical=True)) if rtl else text
 
 
 def with_mark(mark: str, text: str) -> str:

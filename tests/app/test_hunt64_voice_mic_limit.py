@@ -38,7 +38,7 @@ def test_record_sample_caps_pcm_even_when_tk_is_stalled(tmp_path, monkeypatch, s
 
     device = {"index": 0, "max_input_channels": 1, "hostapi": 0}
     monkeypatch.setitem(sys.modules, "sounddevice", SimpleNamespace(
-        query_devices=lambda index, kind: device,
+        query_devices=lambda index=None, kind=None: device if kind else [device],
         query_hostapis=lambda index: {"name": "MME"},
         RawInputStream=lambda **kwargs: Mic()))
     # Exercise Recorder.start and defer only the thread dispatch. Deliver
