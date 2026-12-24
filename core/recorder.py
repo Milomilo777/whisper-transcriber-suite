@@ -253,6 +253,25 @@ def _list_mic_devices() -> list[InputDevice]:
         return []
 
 
+def _sound_server_input(sd: Any) -> int | None:
+    """On Linux the input that goes through the desktop's sound server, None elsewhere.
+
+    PortAudio's own default is the first device of the list when ALSA names no default: a raw card
+    ("... (hw:0,0)"), which shuts out every other program and knows nothing of a Bluetooth
+    microphone or of the device and level chosen in the system's settings.
+    """
+    if not sys.platform.startswith("linux"):
+        return None
+    inputs: dict[str, int] = {}
+    for index, info in enumerate(sd.query_devices()):
+        try:
+            if int(info["max_input_channels"]) > 0:
+                inputs.setdefault(str(info["name"]), index)
+        except (KeyError, TypeError, ValueError):
+            continue  # a malformed entry hides no other device
+    return next((inputs[name] for name in ("default", "pipewire", "pulse") if name in inputs), None)
+
+
 def _default_output() -> str | None:
     """Check the current endpoint independently of PortAudio's cached device list."""
     if sys.platform != "win32":
@@ -457,7 +476,8 @@ class Recorder:
             try:
                 import sounddevice as sd  # type: ignore[import-not-found]
                 try:
-                    info = cast("dict[str, Any]", sd.query_devices(self.device_index, kind="input"))
+                    wanted = _sound_server_input(sd) if self.device_index is None else self.device_index
+                    info = cast("dict[str, Any]", sd.query_devices(wanted, kind="input"))
                 except Exception:
                     # Only retry a missing default, never use an old explicit
                     # number after refreshing or retry a failed stream open.
