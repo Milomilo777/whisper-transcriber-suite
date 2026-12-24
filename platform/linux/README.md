@@ -2,9 +2,10 @@
 
 ## AppImage (x86_64)
 
-No published release contains an AppImage yet. Until one does, install
-[from source](#from-source). Maintainers can build a single-file image with
-the manual workflow described below. For a downloaded artifact, unzip it first. In the directory containing one image:
+The AppImage is a beta. Download `WhisperTranscriberSuite-v2.7.0-linux-x86_64.AppImage` from the
+[v2.7.0 release](https://github.com/Milomilo777/whisper-transcriber-suite/releases/tag/v2.7.0), or install
+[from source](#from-source). Maintainers can build the image with the manual workflow described below; its
+artifact has to be unzipped first. In the directory containing one image:
 
 ```bash
 image=(./WhisperTranscriberSuite-v*-linux-x86_64.AppImage)

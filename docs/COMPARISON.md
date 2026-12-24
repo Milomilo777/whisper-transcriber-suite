@@ -80,9 +80,8 @@ Vibe, Buzz, noScribe and aTrain.
   with some native-speaker edits, including in Hindi. Subtitle Edit, Vibe,
   Buzz and noScribe have 36, 22, 15 and 9 interface language files or folders
   (English included).
-- **You want a Linux package.** WTS runs on Linux from source, set up by an
-  install script; there is no .deb, .rpm, Flatpak or Snap, and no release
-  contains an AppImage yet.
+- **You want a .deb, .rpm, Flatpak or Snap.** On Linux, WTS has an AppImage
+  (x64, beta) and an install script for running from source.
 - **You want no data sent by default.** The direct edition sends a usage-statistics
   row after transcription (model, language, durations, system facts, no file name)
   and a shorter one after a failed download, unless you turn the switch off. The Microsoft Store edition does the same from 2.7.0; before, it was off. See
@@ -99,7 +98,7 @@ Vibe, Buzz, noScribe and aTrain.
 | Price | Free, no paid tier | Free; donations | Free; support link, no paid tier stated | Free, no paid tier stated | Free; donations | Free, also in the Microsoft Store |
 | Windows | 10 or 11, 64-bit: installer and portable ZIP | 10 22H2 or newer: x64 installer and zip, ARM64 zip | x64 installer | Yes (README sends Windows users to SourceForge) | Standard and CUDA installers | 10 and 11 (64-bit): Microsoft Store, or an MSIX package on Zenodo |
 | macOS | Apple silicon (macOS 14+) and Intel (macOS 12+) | Apple silicon (macOS 13+) and Intel (macOS 12+); macOS 14 or newer recommended | Apple silicon and Intel | Apple silicon; 1.4.5 is the last version for Intel | Apple Silicon (macOS 14+); Intel gets 0.6 | Apple silicon disk image on Zenodo (macOS 14+) |
-| Linux | From source, with an install script | Flatpak (x64), tar.gz (x64, ARM64) | .deb, .rpm (x64, ARM64) | Flatpak, Snap, AppImage, PyPI | tar.gz (CPU or CUDA) or from source | Flathub |
+| Linux | AppImage (x64, beta) or from source, with an install script | Flatpak (x64), tar.gz (x64, ARM64) | .deb, .rpm (x64, ARM64) | Flatpak, Snap, AppImage, PyPI | tar.gz (CPU or CUDA) or from source | Flathub |
 | Speech engines | faster-whisper, MLX Whisper, whisper.cpp, NVIDIA Parakeet TDT v3 (local), with optional models for 20 single languages; Gemini API and Google Cloud Speech-to-Text (opt-in cloud) | Whisper builds (whisper.cpp, Faster-Whisper-XXL, CTranslate2, Const-me, WhisperX, OpenAI), Crisp ASR models (Parakeet, Canary, Cohere, GigaAM, Voxtral and more), Qwen3-ASR, OpenAI-compatible servers, OpenRouter, Google Cloud, Azure Speech; speaker detection with most Crisp ASR models | Whisper, Nemotron 3.5, Parakeet TDT, Zipformer2 (Hebrew, Slovak), custom models; speaker diarization | Several Whisper backends, Hugging Face Whisper-type models; speaker identification | Whisper via faster-whisper; pyannote speaker detection | Whisper via faster-whisper, CrisperWhisper v2 for verbatim text, Swedish and Norwegian models; pyannote.audio speaker detection |
 | GPU acceleration | NVIDIA (CUDA), Apple silicon (MLX) | NVIDIA (CUDA), Vulkan (whisper.cpp on Windows, Crisp ASR on Linux), ROCm (Crisp ASR on Linux) | NVIDIA, AMD, Intel (Vulkan); CoreML; Intel Macs use the CPU | NVIDIA (CUDA), Apple silicon, Vulkan | NVIDIA (CUDA) build, RTX 20xx or newer with 6 GB VRAM | NVIDIA (CUDA) on Windows and Linux; otherwise CPU |
 | Live audio | Live transcription of the microphone; on Windows also system audio, or both together; caption window | Microphone dictation into the text box, off by default | Records the microphone and system audio, then transcribes | Live microphone transcription; presentation window | Not stated | Not stated |
