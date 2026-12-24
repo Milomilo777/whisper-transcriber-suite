@@ -1,6 +1,5 @@
 """History DB robustness: corrupt-file recovery keeps every archived copy,
 and databases written by older schemas open and migrate."""
-import contextlib
 import logging
 import sqlite3
 from contextlib import closing
@@ -151,7 +150,7 @@ def test_schema_migrations_from_old_schema(tmp_path):
 
 
 def test_a_damaged_page_is_recovered_and_the_next_open_is_clean(tmp_path):
-    """The check returns a report here instead of raising; its open cursor must not hold the file."""
+    """Whichever page is damaged, and whether SQLite reports it as a row or raises (by version)."""
     db_path = tmp_path / "history.db"
     with HistoryDB(db_path) as db:
         for i in range(400):
@@ -161,16 +160,27 @@ def test_a_damaged_page_is_recovered_and_the_next_open_is_clean(tmp_path):
         conn.execute("PRAGMA wal_checkpoint(TRUNCATE)")
         page = conn.execute("PRAGMA page_size").fetchone()[0]
     sound = db_path.read_bytes()
-    reported = 0
     for number in range(1, len(sound) // page):
         damaged = bytearray(sound)
         damaged[number * page:(number + 1) * page] = bytes(page)
         for old in tmp_path.glob("history.db*"):
             old.unlink()
         db_path.write_bytes(damaged)
-        with closing(sqlite3.connect(db_path)) as conn, contextlib.suppress(sqlite3.Error):
-            reported += conn.execute("PRAGMA integrity_check").fetchone()[0] != "ok"
         with HistoryDB(db_path) as db:
             row = db.insert_transcription("C:/media/new.mp3")
             assert row
-    assert reported, "no damage was reported as a row; the test does not reach the case"
+
+
+def test_a_fault_reported_as_a_row_is_recovered(tmp_path):
+    """The check answers here instead of raising; with more rows to read, the cursor holds the file."""
+    db_path = tmp_path / "history.db"
+    HistoryDB(db_path).close()
+    with closing(sqlite3.connect(db_path)) as conn:
+        conn.executescript(
+            "CREATE TABLE extra(v INTEGER); INSERT INTO extra VALUES (NULL), (NULL), (NULL); PRAGMA writable_schema=ON;"
+            "UPDATE sqlite_master SET sql='CREATE TABLE extra(v INTEGER NOT NULL)' WHERE name='extra';")
+    with closing(sqlite3.connect(db_path)) as conn:
+        assert "extra.v" in conn.execute("PRAGMA integrity_check").fetchone()[0]
+    with HistoryDB(db_path) as db:
+        assert db.insert_transcription("C:/media/new.mp3")
+    assert len(_archives(tmp_path)) == 1

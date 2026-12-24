@@ -257,6 +257,53 @@ def test_install_registers_nothing_elsewhere(not_aqua: str, host: _Host) -> None
     assert not hasattr(host, "_mac_pending_opens")
 
 
+def test_the_window_below_a_closed_one_gets_the_keyboard(
+    aqua: None, host: _Host, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    given: list[tk.Misc] = []
+    monkeypatch.setattr(mac_native, "_keyboard_to", given.append)
+    mac_native.install(host)
+    tip = tk.Toplevel(host)
+    tip.wm_overrideredirect(True)
+    tip.destroy()
+    _pump(host, lambda: bool(given), 0.2)
+    assert given == []  # a tooltip never had it
+    tk.Toplevel(host).destroy()
+    assert _pump(host, lambda: bool(given))
+    assert given == [host]
+
+
+@pytest.mark.parametrize(("active", "taken_by", "given"), [
+    (True, None, True), (None, None, True), (False, None, False), (True, "focus", False), (True, "grab", False)])
+def test_the_keyboard_is_not_taken_from_another_window_or_program(
+    monkeypatch: pytest.MonkeyPatch, active: bool | None, taken_by: str | None, given: bool,
+) -> None:
+    monkeypatch.setattr("app.desktop_alert._ns_app_active", lambda: active)
+    other = MagicMock(name="other window")
+    other.winfo_toplevel.return_value = other
+    window = MagicMock(name="window below")
+    window.winfo_toplevel.return_value = window
+    window.focus_displayof.return_value = other if taken_by == "focus" else None
+    window.grab_current.return_value = other if taken_by == "grab" else None
+    field = window.focus_lastfor.return_value
+    mac_native._keyboard_to(window)
+    assert field.focus_force.called is given
+
+
+def test_a_request_to_end_does_not_go_through_tk(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Measured on macOS 13: with Tk's own handler SIGTERM crashed or hung the app."""
+    monkeypatch.setattr(mac_native.signal, "SIGHUP", 1, raising=False)
+    calls: list[tuple[int, Any]] = []
+    monkeypatch.setattr(mac_native.signal, "signal", lambda number, handler: calls.append((number, handler)))
+    monkeypatch.setattr(mac_native.sys, "platform", "win32")
+    mac_native._plain_signals()
+    assert calls == []
+    monkeypatch.setattr(mac_native.sys, "platform", "darwin")
+    mac_native._plain_signals()
+    plain = mac_native.signal.SIG_DFL
+    assert calls == [(mac_native.signal.SIGTERM, plain), (1, plain)]
+
+
 def test_about_item_opens_the_apps_own_about_dialog(aqua: None, host: _Host) -> None:
     mac_native.install(host)
     host.tk.call("tkAboutDialog")  # what Tk runs for the app menu's About item

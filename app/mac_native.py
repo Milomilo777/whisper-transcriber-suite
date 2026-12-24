@@ -26,6 +26,7 @@ from __future__ import annotations
 import ctypes
 import ctypes.util
 import logging
+import signal
 import sys
 import tkinter as tk
 import unicodedata
@@ -479,6 +480,42 @@ def set_modified(window: Any, modified: bool) -> None:
 
 # ------------------------------------------------------------------- install
 
+def _keyboard_to(owner: tk.Misc) -> None:
+    """Give the keyboard to ``owner``'s window, unless another window or program has it by now."""
+    from app.desktop_alert import _ns_app_active
+
+    try:
+        window = owner.winfo_toplevel()
+        if not window.winfo_viewable() or _ns_app_active() is False:
+            return
+        for other in (window.focus_displayof(), window.grab_current()):
+            if other is not None and other.winfo_toplevel() is not window:
+                return
+        (window.focus_lastfor() or window).focus_force()
+    except (tk.TclError, KeyError):
+        logger.debug("Could not give the keyboard back", exc_info=True)
+
+
+def _window_closed(event: Any) -> None:
+    """Tk on a Mac gives the keyboard to no window when a button closed the one that had it:
+    clicks still work, but no text field of the window below takes a letter."""
+    closed = event.widget
+    owner = getattr(closed, "master", None)
+    try:
+        if owner is not None and not closed.wm_overrideredirect():
+            owner.after(1, lambda: _keyboard_to(owner))
+    except (tk.TclError, AttributeError):
+        pass  # the window below is closing too
+
+
+def _plain_signals() -> None:
+    """Tk on a Mac answers a request to end with ``Tcl_Exit`` from inside the signal: its windows
+    then call Python in the middle of anything, and the app crashes or hangs instead of ending."""
+    if sys.platform == "darwin":
+        for number in (signal.SIGTERM, signal.SIGHUP):
+            signal.signal(number, signal.SIG_DFL)
+
+
 def install(app: Any) -> bool:
     """Register the native handlers on the main window; False when not on Aqua.
 
@@ -504,4 +541,6 @@ def install(app: Any) -> bool:
             logger.exception("macOS OpenDocument handler failed")
 
     app.createcommand("::tk::mac::OpenDocument", open_document)
+    app.bind_class("Toplevel", "<Destroy>", _window_closed, add="+")
+    _plain_signals()
     return True
