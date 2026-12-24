@@ -13,9 +13,11 @@ chmod +x "${image[0]}"
 "${image[0]}" transcribe "/path/to/recording.mp4" --model tiny --formats txt srt
 ```
 
+`--model` is saved as the app's model: the window uses it from then on too.
+
 Without a terminal: in the file manager open **Properties** of the image, switch on
 **Executable as Program** (the name differs between desktops), then double-click it. On
-Ubuntu 22.04 the switch is on the **Permissions** page: **Allow executing file as program**.
+Ubuntu 22.04 and in KDE the switch is on the **Permissions** page: **Allow executing file as program**.
 
 The image does not need libfuse2. To mount itself it uses `fusermount3` from the
 `fuse3` package, which Ubuntu desktops include. Where mounting is not possible (a container, or
@@ -33,13 +35,14 @@ is the oldest standard Ubuntu LTS runner targeted here. Older glibc and
 musl systems are outside this build's target. Use X11 or XWayland and install
 fonts for the scripts you use. The tray icon and its menu work in KDE Plasma and in Ubuntu's GNOME, on X11 and
 Wayland. Plain GNOME (Fedora, Debian) shows tray icons only with the AppIndicator extension; without
-it, closing the window ends the app as usual.
+it, closing the window ends the app as usual. When the window is hidden in the tray, choose **Show** in
+the icon's menu to bring it back; starting the app again opens a second copy.
 Live uses the desktop's audio devices through PortAudio and ALSA. With PipeWire or
 PulseAudio it records the input chosen in the system's sound settings. That goes through the
 package `pipewire-alsa` (for PulseAudio `libasound2-plugins` on Debian and Ubuntu), which
 most desktops install by default. The KDE desktop of Debian 13 does not: run
 `sudo apt install pipewire-alsa` there. VLC playback
-needs a distribution installation of VLC with its plugins. The VLC of Fedora's own
+needs a distribution installation of VLC with its plugins; restart the app after installing it. The VLC of Fedora's own
 repositories plays H.264 video, the usual MP4, without a picture. If embedded
 playback is unavailable, use **Open in system player**. Optional voice cloning is disabled in this build.
 The default is CPU even on NVIDIA systems. If your source profile forces
@@ -55,6 +58,9 @@ sudo apt install libasound2t64 libx11-6 libfontconfig1 libfreetype6 libexpat1 li
 sudo apt install libasound2 libx11-6 libfontconfig1 libfreetype6 libexpat1 libuuid1 zlib1g      # Ubuntu 22.04, Mint 21, Debian 12
 sudo dnf install alsa-lib libX11 fontconfig freetype expat libuuid zlib libstdc++               # Fedora
 ```
+
+In the path box, the details log and the file dialog, Persian and Arabic file names appear
+with unjoined letters in reverse order. The files open normally.
 
 The first transcription needs internet access for the chosen model.
 The image shares settings, history and models with the source install.
