@@ -88,3 +88,6 @@ def test_only_the_store_tab_names_the_source_of_its_content(root, monkeypatch, r
     for host in (smtv_browse.SITE.removeprefix("https://"), *smtv_books.ALLOWED_HOSTS):
         assert host in text  # every site the tab reads
     assert note.winfo_manager() == "grid"
+    frame.pack(fill="both", expand=True)
+    root.update()
+    assert 0 < int(str(note.cget("wraplength"))) <= note.winfo_width()  # broken at its own width, never cut

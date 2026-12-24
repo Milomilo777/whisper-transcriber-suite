@@ -38,6 +38,7 @@ from app.widgets.book_panel import BookPanel
 from app.widgets import WidgetResult, chip_cloud
 from app.widgets.chip_cloud import ChipCloud
 from app.widgets.wheel import WheelSteps, bind_wheel_while_inside
+from app.widgets.wrap_row import wrap_to_width
 from core import distribution
 from core._threads import safe_thread
 from core.integrations import smtv_books
@@ -53,11 +54,11 @@ _HERO_RIGHT = (8, 110, 130)   # teal
 _HERO_TEXT = tokens.HERO_TEXT
 _HERO_SUB = tokens.HERO_SUB
 _HERO_ACCENT = tokens.HERO_ACCENT      # warm gold
-# Programs shown as buttons in the banner, next to "About the channel".
 # Shown in the Store edition: whose content the tab lists.
 _SOURCE_NOTE = ("Third-party content from suprememastertv.com, crisis2peace.org and smchbooks.com. "
                 "These sites are not affiliated with this app.")
 _SEARCH_CHARS = 42  # width of the search field, in average characters
+# Programs shown as buttons in the banner, next to "About the channel".
 _HERO_PROGRAMS = (
     "Veggie Elite", "Messages From Celebrities", "Cinema Scene", "Golden Age Technology",
     "Ancient Predictions",
@@ -177,8 +178,9 @@ def build_smtv_tab(app: Any, parent: Any) -> None:
             combo.bind("<<ComboboxSelected>>", lambda _e: state.new_search())
 
     if distribution.is_store_build():
-        state.source_note = ttk.Label(bar, text=_SOURCE_NOTE, foreground=tokens.themed(tokens.TEXT_MUTED))
-        state.source_note.grid(row=1, column=0, columnspan=8, sticky="w", pady=(8, 0))
+        state.source_note = wrap_to_width(
+            ttk.Label(bar, text=_SOURCE_NOTE, foreground=tokens.themed(tokens.TEXT_MUTED)))
+        state.source_note.grid(row=1, column=0, columnspan=8, sticky="ew", pady=(8, 0))
 
     # Program shortcuts and books: each row has its own heading on a line of its own, and the
     # chips start at the left margin (the canvas keeps a few pixels around them for the focus
