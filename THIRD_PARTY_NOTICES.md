@@ -21,6 +21,7 @@ every Python package ships inside the distribution under
 | **yt-dlp** (bundled Windows, macOS and Linux AppImage distributions) | GPL-3.0-or-later (combined PyInstaller distribution) | Video downloads. yt-dlp itself remains under the Unlicense; bundled third-party components have their own terms. See [upstream licensing](https://github.com/yt-dlp/yt-dlp/tree/2026.12.12#licensing) and the [compiled third-party licenses](https://github.com/yt-dlp/yt-dlp/blob/2026.12.12/THIRD_PARTY_LICENSES.txt). |
 | **Deno** (`deno.exe`) | MIT | JavaScript runtime that yt-dlp uses for YouTube. |
 | **Ubuntu 22.04 libraries** (Linux AppImage only) | Tcl/Tk (Tcl licence), PortAudio and X11 libraries (MIT), OpenSSL (Apache-2.0), SQLite (public domain), JACK client library (LGPL-2.1-or-later), Berkeley DB 5.3 (Sleepycat) and others | Unmodified files of the Ubuntu packages. Each licence text is in `usr/bin/notices/ubuntu/` of the image; the sources are at https://packages.ubuntu.com/source/jammy/ (for example `jackd2` and `db5.3`). |
+| **libXft 2.3.9** (Linux AppImage only) | MIT-style (HPND) | Built from the unmodified source at https://www.x.org/releases/individual/lib/. The licence text is in `usr/bin/notices/libXft.txt` of the image. |
 
 ### Microsoft Visual C++ runtime
 

@@ -31,7 +31,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - On Linux, a finished transcription shows a desktop notification again, also where the desktop has no tray area.
 - On Linux in a right-to-left interface, the time column of the transcript list is no longer cut, and a path shows its first and last slash in their places. A path with a right-to-left name in it is still shown in parts from the right.
 - When a system library is missing, the Linux AppImage names it and shows the command that installs it, instead of advising `python3-tk`.
-- On Fedora, fixed-width text of the Linux AppImage is no longer spaced three times too wide. The font library now comes from the system.
+- On Fedora, fixed-width text of the Linux AppImage is no longer spaced three times too wide. On Ubuntu 22.04, opening a transcript no longer ends the AppImage in some interface languages, such as Czech and Swedish. It now contains libXft 2.3.9.
 - On Ubuntu 22.04, the File, View and Help menus no longer disappear after the window was closed maximised.
 - Wide panels no longer push the text out of the transcript viewer.
 - On Linux, Live and voice recording name the package to install when the bridge between ALSA and PipeWire or PulseAudio is missing, instead of "Error querying device -1".

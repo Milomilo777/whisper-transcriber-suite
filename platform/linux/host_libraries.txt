@@ -32,8 +32,3 @@ libbrotlicommon.so.1
 libexpat.so.1
 libuuid.so.1
 libz.so.1
-
-# Must know the font files of the desktop: the one of Ubuntu 22.04 measures the variable Noto Sans
-# Mono of Fedora three times too wide. Pango brings both to every desktop.
-libXft.so.2
-libXrender.so.1

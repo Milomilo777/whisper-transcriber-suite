@@ -49,9 +49,9 @@ plug-ins ([the list](host_libraries.txt)). Every desktop has them. On a minimal
 system install them first:
 
 ```bash
-sudo apt install libasound2t64 libx11-6 libxft2 libfontconfig1 libfreetype6 libexpat1 libuuid1 zlib1g   # Ubuntu 24.04, Mint 22, Debian 13 and newer
-sudo apt install libasound2 libx11-6 libxft2 libfontconfig1 libfreetype6 libexpat1 libuuid1 zlib1g      # Ubuntu 22.04, Mint 21, Debian 12
-sudo dnf install alsa-lib libX11 libXft fontconfig freetype expat libuuid zlib libstdc++                # Fedora
+sudo apt install libasound2t64 libx11-6 libfontconfig1 libfreetype6 libexpat1 libuuid1 zlib1g   # Ubuntu 24.04, Mint 22, Debian 13 and newer
+sudo apt install libasound2 libx11-6 libfontconfig1 libfreetype6 libexpat1 libuuid1 zlib1g      # Ubuntu 22.04, Mint 21, Debian 12
+sudo dnf install alsa-lib libX11 fontconfig freetype expat libuuid zlib libstdc++               # Fedora
 ```
 
 The first transcription needs internet access for the chosen model.
