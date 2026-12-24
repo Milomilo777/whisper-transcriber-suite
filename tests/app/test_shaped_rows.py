@@ -7,6 +7,7 @@ import json
 import random
 import sys
 import tkinter as tk
+from types import SimpleNamespace
 from tkinter import font as tkfont
 
 import pytest
@@ -85,6 +86,24 @@ def test_the_viewer_shapes_a_transcript_in_an_english_interface(linux) -> None:
     assert tv._in_reading_order(mixed) == "He said " + rtl_shaping.visual("سلام دنیا") + "."
     assert tv._in_reading_order("Plain English.") == "Plain English."
     assert tv._version_text(mixed)[1] is False
+
+
+def test_cutting_a_row_of_the_list_remembers_only_what_is_shown(linux) -> None:
+    text = "زندگی زیباست و ما خوشحالیم که " * 12
+    viewer = SimpleNamespace(tree=SimpleNamespace(column=lambda _name, _option: 400), _cell_width=0,
+                             _cell_font=SimpleNamespace(measure=lambda part: 9 * len(part)))
+    before = set(rtl_shaping._VISUAL_TO_LOGICAL)
+    shown = tv.TranscriptViewer._row_for_cell(viewer, text)
+    assert i18n.plain(shown).endswith("…") and len(shown) * 9 <= 400
+    assert len(set(rtl_shaping._VISUAL_TO_LOGICAL) - before) == 1
+
+
+def test_what_was_shaped_before_is_remembered_again(linux, monkeypatch) -> None:
+    monkeypatch.setattr(rtl_shaping, "_REMEMBERED", 20)
+    first = str(rtl_shaping.visual(PERSIAN[0], logical_input=True))
+    rtl_shaping.wrapped("\n".join(f"سطر {n}" for n in range(40)), "R", len, 1000)
+    assert rtl_shaping.logical(first) != PERSIAN[0]
+    assert rtl_shaping.logical(str(rtl_shaping.visual(PERSIAN[0], logical_input=True))) == PERSIAN[0]
 
 
 @pytest.mark.parametrize("text", TEXTS)

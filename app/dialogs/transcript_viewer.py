@@ -3332,9 +3332,8 @@ class TranscriptViewer(tk.Toplevel):
     def _row_for_cell(self, row_text: str) -> str:
         """*row_text* for its cell. Tk cuts a cell off at its right end, which is where a
         right-to-left line begins: such a line is cut at its own end instead."""
-        shown = _in_reading_order(row_text)
         if not begins_rtl(row_text) or "tree" not in self.__dict__:
-            return shown
+            return _in_reading_order(row_text)
         font = self._cell_font  # one for the whole list: a long recording has thousands of rows
         if font is None:
             font = self._cell_font = tkfont.Font(
@@ -3345,7 +3344,8 @@ class TranscriptViewer(tk.Toplevel):
         measure = font.measure
         if rtl_shaping.applies():  # joined letters are narrower
             def measure(text: str) -> int:
-                return font.measure(_in_reading_order(text))
+                # Not screen(): that remembers each of the many beginnings tried here.
+                return font.measure(rtl_shaping.rows(text)[0].shown)
         cut = clip_to_width(row_text, max(room, px(40)), measure)
         return one_row(_in_reading_order(cut))
 

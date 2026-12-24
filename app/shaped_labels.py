@@ -17,31 +17,46 @@ from typing import Any
 
 from app import rtl_shaping
 
-_STATE = "_wts_given"  # on a label: what the program set
+_STATE = "_wts_given"  # on a label that wraps: what the program set
+_TEXT = "_wts_text"  # on a label that does not wrap yet: its text, which Tk gives back as a plain string
 _LOOKS = frozenset({"text", "textvariable", "wraplength", "font", "style"})
 _undo: list[Callable[[], None]] = []
 
 
 class _Given:
+    """What the program set, understood at once: what Tk gives back later is a plain string, and
+    :mod:`app.rtl_shaping` does not know the text behind such a string for ever."""
+
     def __init__(self) -> None:
-        self.text = ""
+        self.take("")
         self.variable = ""  # its name; "" for a label with a fixed text
         self.command = ""  # called when the variable changes
 
+    def take(self, text: str) -> None:
+        self.text = text
+        self.logical, self.base = _meant(text)
 
-def _rows(widget: tk.Misc, text: str, font: str, room: int) -> str:
+
+def _meant(text: str) -> tuple[str, str]:
+    """The logical text of *text* and its direction; "" for a text that is left as it is."""
     logical = rtl_shaping.logical(text)
-    if room <= 0 or not rtl_shaping.has_rtl_letter(logical):
-        return text
+    if not rtl_shaping.has_rtl_letter(logical) or rtl_shaping.is_shaped(logical):
+        return logical, ""  # is_shaped: nobody knows the text behind it any more
+    # A name beside an English sentence was shaped from left to right, everything else is Persian or Arabic.
+    line = str(rtl_shaping.visual(logical, "R", logical_input=True))
+    named = text != line and text == str(rtl_shaping.visual(logical, "L", logical_input=True))
+    return logical, "L" if named else "R"
+
+
+def _rows(widget: tk.Misc, given: _Given, font: str, room: int) -> str:
+    if room <= 0 or not given.base:
+        return given.text
 
     @lru_cache(None)
     def measure(part: str) -> int:
         return int(widget.tk.call("font", "measure", font, "-displayof", str(widget), part))
 
-    # A name beside an English sentence was shaped from left to right, everything else is Persian or Arabic.
-    line = str(rtl_shaping.visual(logical, "R", logical_input=True))
-    named = text != line and text == str(rtl_shaping.visual(logical, "L", logical_input=True))
-    return rtl_shaping.wrapped(logical, "L" if named else "R", measure, room)
+    return rtl_shaping.wrapped(given.logical, given.base, measure, room)
 
 
 def _fit(label: Any, plain_configure: Callable[..., Any], plain_cget: Callable[..., Any]) -> None:
@@ -50,8 +65,7 @@ def _fit(label: Any, plain_configure: Callable[..., Any], plain_cget: Callable[.
     if not font:
         font = str(ttk.Style(label).lookup(str(plain_cget(label, "style")) or "TLabel", "font") or "TkDefaultFont")
     room = int(float(str(plain_cget(label, "wraplength")) or 0))
-    text = str(label.tk.globalgetvar(given.variable)) if given.variable else given.text
-    shown = _rows(label, text, font, room)
+    shown = _rows(label, given, font, room)
     if given.variable:
         label.tk.globalsetvar(_own_variable(label), shown)
     elif str(plain_cget(label, "text")) != shown:
@@ -69,15 +83,20 @@ def _wrap_class(kind: Any) -> Callable[[], None]:
         """The program has set *options*."""
         given: _Given | None = getattr(label, _STATE, None)
         if given is None:
+            if "text" in options:
+                setattr(label, _TEXT, options["text"])
             if not float(str(plain_cget(label, "wraplength")) or 0):
                 return  # it does not wrap
             given = _Given()
             setattr(label, _STATE, given)
-            options = {"text": plain_cget(label, "text"), "textvariable": plain_cget(label, "textvariable")}
-        if "text" in options:
-            given.text = options["text"] if isinstance(options["text"], str) else str(options["text"])
+            shown = str(plain_cget(label, "text"))
+            text = getattr(label, _TEXT, "")
+            options = {"text": text if str(text) == shown else shown,
+                       "textvariable": plain_cget(label, "textvariable")}
         if "textvariable" in options:
             watch(label, given, str(options["textvariable"]))
+        if "text" in options and not given.variable:
+            given.take(options["text"] if isinstance(options["text"], str) else str(options["text"]))
         _fit(label, plain_configure, plain_cget)
 
     def watch(label: Any, given: _Given, variable: str) -> None:
@@ -87,7 +106,11 @@ def _wrap_class(kind: Any) -> Callable[[], None]:
         if not variable:
             return
         if not given.command:
-            given.command = label.register(lambda *_a: _fit(label, plain_configure, plain_cget))
+            def changed(*_names: Any) -> None:
+                given.take(str(label.tk.globalgetvar(given.variable)))
+                _fit(label, plain_configure, plain_cget)
+
+            given.command = label.register(changed)
 
             def gone(_event: Any) -> None:
                 watch(label, given, "")
@@ -96,13 +119,15 @@ def _wrap_class(kind: Any) -> Callable[[], None]:
             label.bind("<Destroy>", gone, add="+")
         if not int(label.tk.call("info", "exists", "::" + variable)):
             label.tk.globalsetvar(variable, "")
+        given.take(str(label.tk.globalgetvar(variable)))
         label.tk.globalsetvar(_own_variable(label), "")
         label.tk.call("trace", "add", "variable", variable, "write", given.command)
         plain_configure(label, {"textvariable": _own_variable(label)})
 
     def init(self: Any, *args: Any, **options: Any) -> None:
         plain_init(self, *args, **options)
-        follow(self, {})
+        cnf = args[1] if len(args) > 1 else options.get("cnf")
+        follow(self, {**(cnf if isinstance(cnf, dict) else {}), **options})
 
     def configure(self: Any, cnf: Any = None, **options: Any) -> Any:
         result = plain_configure(self, cnf, **options)
@@ -141,7 +166,9 @@ def _wrap_messages() -> Callable[[], None]:
             for key, font in (("message", "TkCaptionFont"), ("detail", "TkDefaultFont")):
                 text = options.get(key) or self.options.get(key)
                 if isinstance(text, str):
-                    options[key] = _rows(parent, text, font, room)
+                    given = _Given()
+                    given.take(text)
+                    options[key] = _rows(parent, given, font, room)
         return commondialog.Dialog.show(self, **options)
 
     messagebox.Message.show = show  # type: ignore[method-assign]

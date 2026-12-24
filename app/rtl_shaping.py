@@ -118,14 +118,15 @@ def has_rtl_letter(text: str) -> bool:
     return any(unicodedata.bidirectional(ch) in ("R", "AL") for ch in text)
 
 
-def _is_shaped(line: str) -> bool:
+def is_shaped(line: str) -> bool:
+    """*line* holds joined letters: a result of :func:`visual`, or no real text at all."""
     return any(ord(ch) in r for ch in line for r in _PRESENTATION_FORMS)
 
 
 def _remember(shaped: str, logical_text: str) -> None:
     """Remember an Arabic result by its text (a key holds presentation forms, so it cannot be
     real text)."""
-    if not shaped or shaped == logical_text or not _is_shaped(shaped):
+    if not shaped or shaped == logical_text or not is_shaped(shaped):
         return
     with _LOCK:
         _VISUAL_TO_LOGICAL[shaped] = logical_text
@@ -331,15 +332,16 @@ def _shape_line(line: str, base: str, logical_input: bool) -> tuple[str, str]:
     with _LOCK:
         cached = _CACHE.get(key)
     if cached is not None:
+        _remember(*cached)  # perhaps pushed out since: what visual() returns can be recovered now
         return cached[0] + tail, cached[1] + tail
     # Arabic results inside the line (a name from ltr_base, a sentence of _() in an f-string) go
     # back to their logical text, so the whole line is shaped once, in one reading order.
     source = body if logical_input else _recover(body)
-    if not logical_input and _is_shaped(source):  # visual() did not make these forms: cannot be put right
+    if not logical_input and is_shaped(source):  # visual() did not make these forms: cannot be put right
         return line, line
     out = _order(engine, engine.reshape(source), base)
     _remember(out, source)
-    if not _is_shaped(out):
+    if not is_shaped(out):
         _remember_hebrew(out, source)
     with _LOCK:
         _CACHE[key] = (out, source)

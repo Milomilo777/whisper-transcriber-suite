@@ -263,7 +263,7 @@ def test_right_to_left_speech_is_shaped_where_tk_cannot_do_it(on_linux, built, r
     assert box._shaped._look == rows._now(), "the rows are made for the width of now"
     drawn = box.get("1.0", "end")
     assert "0 plain English\n" in drawn
-    assert PERSIAN not in drawn and rtl_shaping._is_shaped(drawn)
+    assert PERSIAN not in drawn and rtl_shaping.is_shaped(drawn)
     assert live_tab._transcript_text(built).splitlines()[-1] == f"{PERSIAN} 29"
 
     box.event_generate("<<SelectAll>>")

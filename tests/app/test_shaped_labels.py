@@ -85,6 +85,37 @@ def test_a_label_with_a_variable_follows_it(root, kind) -> None:
     assert root.tk.call("trace", "info", "variable", str(said)) in ("", ())
 
 
+@pytest.mark.parametrize("kind", [ttk.Label, tk.Label])
+def test_a_label_knows_its_text_however_many_others_were_shaped_since(root, monkeypatch, kind) -> None:
+    """A long transcript shapes thousands of rows, more than app.rtl_shaping remembers by their look."""
+    monkeypatch.setattr(rtl_shaping, "_REMEMBERED", 30)
+    shaped = rtl_shaping.visual(LONG, logical_input=True)
+    said = tk.StringVar(root, rtl_shaping.visual(OTHER, logical_input=True))
+    fixed = kind(root, text=shaped, wraplength=220)
+    later = kind(root, text=shaped)  # it wraps when it is laid out
+    changed = kind(root)
+    changed.configure(text=shaped)
+    follows = kind(root, textvariable=said, wraplength=220)
+    lost = kind(root, wraplength=900)
+    old = tk.StringVar(root, shaped)
+    for n in range(60):
+        rtl_shaping.visual(f"سطر شمارهٔ {n}", logical_input=True)
+    assert rtl_shaping.logical(str(shaped)) != LONG  # it is forgotten
+    for label, text in ((fixed, LONG), (later, LONG), (changed, LONG), (follows, OTHER)):
+        for room in (400, 180):
+            label.configure(wraplength=room)
+            rows = [rtl_shaping.visual(row, logical_input=True) for row in _rows_of(label, text, room)]
+            assert _drawn(label) == rows
+    lost.configure(textvariable=old)
+    assert _drawn(lost) == [str(shaped)]  # never shaped a second time
+
+
+def _rows_of(label, text: str, room: int) -> list[str]:
+    font = str(label.cget("font")) or str(ttk.Style(label).lookup("TLabel", "font")) or "TkDefaultFont"
+    return [text[row.start:row.end].strip() for row in rtl_shaping.rows(
+        text, "R", lambda part: int(label.tk.call("font", "measure", font, part)), room)]
+
+
 def test_a_latin_text_and_a_short_one_are_left_alone(root) -> None:
     for text in ("A long English sentence that Tk can wrap by itself without any help.", "", "Whisper"):
         assert _drawn(ttk.Label(root, text=text, wraplength=100)) == [text]
