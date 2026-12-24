@@ -99,6 +99,20 @@ def test_queue_runs_an_episode_and_refuses_everything_else(policy, tmp_path):
     app.log.assert_called_once()
 
 
+@pytest.mark.parametrize("policy", ["omit"], indirect=True)
+def test_download_without_a_pick_says_where_to_pick(policy, monkeypatch):
+    from tkinter import messagebox
+
+    warn = Mock()
+    monkeypatch.setattr(messagebox, "showwarning", warn)
+    app = SimpleNamespace(log=Mock(), download_url_var=Mock())
+    app.download_url_var.get.return_value = "  "
+    ds.DownloadService(app).enqueue_from_form()
+    text = warn.call_args.args[1]
+    assert "video tab" in text and "not support" not in text and "Paste" not in text
+    app.log.assert_not_called()
+
+
 class _Site(BaseHTTPRequestHandler):
     def do_GET(self):  # noqa: N802
         body = b"video" * 2000

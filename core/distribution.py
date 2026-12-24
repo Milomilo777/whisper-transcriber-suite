@@ -125,6 +125,8 @@ def require_feature(feature: str) -> None:
         feature == "media_download" and metadata["download_policy"] == "retain"
     ):
         raise StoreFeatureUnavailable(
+            "The Microsoft Store edition downloads only videos picked in its own video tab."
+            if feature == "media_download" else
             f"The Microsoft Store build does not support {feature.replace('_', ' ')}."
         )
 

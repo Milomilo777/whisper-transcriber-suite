@@ -53,12 +53,13 @@ def _name_key(stem: str) -> str:
                           if unicodedata.category(ch)[0] in "SP" and ch != "\ufffd")
 
 
-def _warn_no_link(app: "App") -> None:
-    """The link box is empty: name the box as the form does."""
+def _warn_no_link(app: "App", text: str = "") -> None:
+    """The link box is empty: name the box as the form does. ``text`` replaces "paste a link"
+    where the box takes none."""
     from tkinter import messagebox
 
     messagebox.showwarning(pgettext("download form", "Video link"),
-                           _("Paste a video link above to load its formats"), parent=app)
+                           text or _("Paste a video link above to load its formats"), parent=app)
 
 
 def _chosen_folder(app: "App") -> str:
@@ -1715,19 +1716,22 @@ class DownloadService:
         ``task`` None = the link in the Download tab. ``captions``: caption files always come
         from the link downloader, so no address is exempt.
         """
-        url = ""
+        url, nothing_picked = "", False
         if task is None and not captions:
             url_var = getattr(self.app, "download_url_var", None)
-            url = url_var.get() if url_var is not None else ""
+            url = smtv_mod.clean_url(url_var.get()) if url_var is not None else ""
+            nothing_picked = url_var is not None and not url
         elif task is not None and getattr(task, "format_info", None) and _is_smtv_task(task):
-            url = task.url
+            url = smtv_mod.clean_url(task.url)
         try:
-            distribution.require_link_download(smtv_mod.clean_url(url))
+            distribution.require_link_download(url)
         except (distribution.StoreFeatureUnavailable, distribution.StoreBuildError) as error:
-            if task is None:
-                self.app.log(for_person(str(error), problem=True))
-            else:
+            if task is not None:
                 self._post_terminal("error", task, str(error), generation)
+            elif nothing_picked and isinstance(error, distribution.StoreFeatureUnavailable):
+                _warn_no_link(self.app, str(error))  # Download pressed before a video was picked
+            else:
+                self.app.log(for_person(str(error), problem=True))
             return True
         return False
 
