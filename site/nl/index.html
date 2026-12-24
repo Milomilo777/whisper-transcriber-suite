@@ -174,7 +174,7 @@
       "interactionStatistic": {
         "@type": "InteractionCounter",
         "interactionType": "https://schema.org/DownloadAction",
-        "userInteractionCount": 27769
+        "userInteractionCount": 27826
       },
       "license": "https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/LICENSE",
       "downloadUrl": "https://github.com/Milomilo777/whisper-transcriber-suite/releases/latest",
@@ -360,7 +360,7 @@
       "name": "Wat blokkeert ‘Offline werken’?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Bestand → Offline werken blokkeert online functies en automatische controles. Kies Offline nu controleren om dit te controleren. Delen via het lokale netwerk kan ingeschakeld blijven. Als je online bent, controleert de volledige app standaard ook de instellingen en updates en verstuurt de app gebruiksstatistieken (Help → Gebruiksstatistieken). De editie in de Microsoft Store voert zelf geen controles op instellingen of updates uit en verstuurt alleen gebruiksstatistieken als je dat inschakelt."
+        "text": "Bestand → Offline werken blokkeert online functies en automatische controles. Kies Offline nu controleren om dit te controleren. Delen via het lokale netwerk kan ingeschakeld blijven. Als je online bent, controleert de volledige app standaard ook de instellingen en updates en verstuurt de app gebruiksstatistieken (Help → Gebruiksstatistieken). De editie in de Microsoft Store voert zelf geen controles op instellingen of updates uit. Tot en met versie 2.6.0 verstuurt deze alleen gebruiksstatistieken als je ze inschakelt. Vanaf versie 2.7.0 staan ze vanaf het begin aan, en als je ze al had uitgezet, blijven ze uit."
       }
     },
     {
@@ -589,7 +589,7 @@
         <p class="installer-note" data-installer-note>Installatieprogramma <span data-auto="size-installer" dir="ltr">~242&nbsp;MB</span> · eenmalige download van een spraakmodel bij het eerste gebruik</p>
         <ul class="proof" aria-label="In een oogopslag">
           <li class="store-proof"><a href="https://apps.microsoft.com/detail/9P2LJD875RBF" rel="noopener"><img src="/assets/microsoft-store.svg" alt="Microsoft Store" translate="no" width="132" height="36"></a><span>De Microsoft Store-versie is door Microsoft gecertificeerd. Deze versie heeft minder functies dan de volledige app.</span></li>
-          <li>Downloads: <strong data-auto="downloads">27,700+</strong></li>
+          <li>Downloads: <strong data-auto="downloads">27,800+</strong></li>
           <li><a href="https://github.com/Milomilo777/whisper-transcriber-suite" rel="noopener">Broncode op GitHub</a></li>
           <li>42 interfacetalen</li>
         </ul>
@@ -1003,7 +1003,7 @@ python gui.py</code></pre>
         <details><summary>Wat is het verschil met het rechtstreeks aanroepen van de Whisper-API?</summary><div class="faq-a"><p>Het model draait standaard lokaal via faster-whisper, dus er zijn geen API-kosten per minuut en er verlaat geen audio je computer — tenzij je expliciet kiest voor een van de twee cloudbackends.</p></div></details>
         <details><summary>Kunnen meerdere mensen op hetzelfde netwerk het gebruiken zonder het op elke computer te installeren?</summary><div class="faq-a"><p>Ja — ‘Telefoontoegang’ verandert deze computer in een transcriptiepagina die andere apparaten op het netwerk kunnen gebruiken.</p></div></details>
         <details><summary>Kan het een videolink omzetten in een video met ondertitels?</summary><div class="faq-a"><p>Ja. Open ‘<b>Meer opties</b>’ op het tabblad ‘Downloaden’ en vink ‘<b>Ondertitelde video maken</b>’ aan: de app downloadt de video, transcribeert deze met Whisper en brandt de ondertitels in met ffmpeg, wat een bestand oplevert met de naam van de video en <code>-subbed.mp4</code>. De download en het transcript blijven bewaard, en een bestaande <code>-subbed.mp4</code> wordt nooit vervangen.</p></div></details>
-        <details><summary>Wat blokkeert ‘Offline werken’?</summary><div class="faq-a"><p><b>Bestand → Offline werken</b> blokkeert online functies en automatische controles. Kies <em>Offline nu controleren</em> om dit te controleren. Delen via het lokale netwerk kan ingeschakeld blijven. Als je online bent, controleert de volledige app standaard ook de instellingen en updates en verstuurt de app gebruiksstatistieken (Help → Gebruiksstatistieken). De editie in de Microsoft Store voert zelf geen controles op instellingen of updates uit en verstuurt alleen gebruiksstatistieken als je dat inschakelt.</p></div></details>
+        <details><summary>Wat blokkeert ‘Offline werken’?</summary><div class="faq-a"><p><b>Bestand → Offline werken</b> blokkeert online functies en automatische controles. Kies <em>Offline nu controleren</em> om dit te controleren. Delen via het lokale netwerk kan ingeschakeld blijven. Als je online bent, controleert de volledige app standaard ook de instellingen en updates en verstuurt de app gebruiksstatistieken (Help → Gebruiksstatistieken). De editie in de Microsoft Store voert zelf geen controles op instellingen of updates uit. Tot en met versie 2.6.0 verstuurt deze alleen gebruiksstatistieken als je ze inschakelt. Vanaf versie 2.7.0 staan ze vanaf het begin aan, en als je ze al had uitgezet, blijven ze uit.</p></div></details>
         <details><summary>Hoe neem ik contact op met het project?</summary><div class="faq-a"><p>Bugs en functieverzoeken kunnen worden gemeld via <a href="https://github.com/Milomilo777/whisper-transcriber-suite/issues" rel="noopener">GitHub Issues</a>, vragen via <a href="https://github.com/Milomilo777/whisper-transcriber-suite/discussions" rel="noopener">Discussions</a>, en al het overige per e-mail (het adres wordt op verzoek getoond in de <a href="#contact">sectie Contact</a>). Beveiligingsmeldingen verlopen via de besloten kwetsbaarheidsrapportage van GitHub.</p></div></details>
         <details><summary>Hoe vind ik een opname terug na een crash?</summary><div class="faq-a"><p>Open het tabblad ‘Live’ om opgeslagen tekst te vinden of een kopie van de audio te maken voor transcriptie.</p></div></details>
         <details><summary>Wat als mijn computer te weinig geheugen heeft?</summary><div class="faq-a"><p>Probeer het opnieuw met een kleiner model als de app dat voorstelt. Opgeslagen tekst blijft behouden.</p></div></details>

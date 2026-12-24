@@ -174,7 +174,7 @@
       "interactionStatistic": {
         "@type": "InteractionCounter",
         "interactionType": "https://schema.org/DownloadAction",
-        "userInteractionCount": 27769
+        "userInteractionCount": 27826
       },
       "license": "https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/LICENSE",
       "downloadUrl": "https://github.com/Milomilo777/whisper-transcriber-suite/releases/latest",
@@ -360,7 +360,7 @@
       "name": "Que bloque « Travailler hors ligne » ?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Fichier → Travailler hors ligne bloque les fonctions en ligne et les vérifications automatiques. Pour vous en assurer, choisissez Vérifier le mode hors ligne. Le partage sur le réseau local peut rester actif. Lorsque vous êtes en ligne, l’application complète vérifie aussi les paramètres et les mises à jour et envoie des statistiques d’utilisation par défaut (Aide → Statistiques d'utilisation). L’édition du Microsoft Store n’effectue aucune vérification des paramètres ou des mises à jour de son côté et n’envoie des statistiques d’utilisation que si vous activez leur envoi."
+        "text": "Fichier → Travailler hors ligne bloque les fonctions en ligne et les vérifications automatiques. Pour vous en assurer, choisissez Vérifier le mode hors ligne. Le partage sur le réseau local peut rester actif. Lorsque vous êtes en ligne, l’application complète vérifie aussi les paramètres et les mises à jour et envoie des statistiques d’utilisation par défaut (Aide → Statistiques d'utilisation). L’édition du Microsoft Store n’effectue aucune vérification des paramètres ou des mises à jour de son côté. Jusqu’à la version 2.6.0 incluse, elle n’envoie des statistiques d’utilisation que si vous les activez. À partir de la version 2.7.0, elles sont activées dès le départ et, si vous les aviez déjà désactivées, elles le restent."
       }
     },
     {
@@ -589,7 +589,7 @@
         <p class="installer-note" data-installer-note>Programme d’installation <span data-auto="size-installer" dir="ltr">~242&nbsp;MB</span> · modèle vocal téléchargé une seule fois, à la première utilisation</p>
         <ul class="proof" aria-label="En un coup d&#39;œil">
           <li class="store-proof"><a href="https://apps.microsoft.com/detail/9P2LJD875RBF" rel="noopener"><img src="/assets/microsoft-store.svg" alt="Microsoft Store" translate="no" width="132" height="36"></a><span>L’édition Microsoft Store est certifiée par Microsoft. Elle offre moins de fonctionnalités que la version complète.</span></li>
-          <li><strong data-auto="downloads">27,700+</strong> téléchargements</li>
+          <li><strong data-auto="downloads">27,800+</strong> téléchargements</li>
           <li><a href="https://github.com/Milomilo777/whisper-transcriber-suite" rel="noopener">Code source sur GitHub</a></li>
           <li>Interface en 42 langues</li>
         </ul>
@@ -1003,7 +1003,7 @@ python gui.py</code></pre>
         <details><summary>En quoi cela diffère-t-il d'un appel direct à l'API Whisper ?</summary><div class="faq-a"><p>Le modèle s'exécute localement via faster-whisper par défaut : il n'y a donc aucun coût d'API à la minute et aucun fichier audio ne quitte votre machine — sauf si vous optez explicitement pour l'un des deux moteurs cloud.</p></div></details>
         <details><summary>Plusieurs personnes sur le même réseau peuvent-elles l'utiliser sans avoir à l'installer sur chaque poste ?</summary><div class="faq-a"><p>Oui — la fonction « Accès téléphone » transforme cette machine en une page de transcription utilisable par les autres appareils du réseau.</p></div></details>
         <details><summary>Peut-il transformer un lien vidéo en vidéo sous-titrée ?</summary><div class="faq-a"><p>Oui. Dans l'onglet Télécharger, ouvrez <b>Plus d'options</b> et cochez <b>Créer une vidéo sous-titrée</b> : l'application télécharge la vidéo, la transcrit avec Whisper et incruste les sous-titres avec ffmpeg, produisant un fichier nommé d'après la vidéo avec <code>-subbed.mp4</code>. Le téléchargement et la transcription sont conservés, et un fichier <code>-subbed.mp4</code> existant n'est jamais remplacé.</p></div></details>
-        <details><summary>Que bloque « Travailler hors ligne » ?</summary><div class="faq-a"><p><b>Fichier → Travailler hors ligne</b> bloque les fonctions en ligne et les vérifications automatiques. Pour vous en assurer, choisissez <em>Vérifier le mode hors ligne</em>. Le partage sur le réseau local peut rester actif. Lorsque vous êtes en ligne, l’application complète vérifie aussi les paramètres et les mises à jour et envoie des statistiques d’utilisation par défaut (Aide → Statistiques d'utilisation). L’édition du Microsoft Store n’effectue aucune vérification des paramètres ou des mises à jour de son côté et n’envoie des statistiques d’utilisation que si vous activez leur envoi.</p></div></details>
+        <details><summary>Que bloque « Travailler hors ligne » ?</summary><div class="faq-a"><p><b>Fichier → Travailler hors ligne</b> bloque les fonctions en ligne et les vérifications automatiques. Pour vous en assurer, choisissez <em>Vérifier le mode hors ligne</em>. Le partage sur le réseau local peut rester actif. Lorsque vous êtes en ligne, l’application complète vérifie aussi les paramètres et les mises à jour et envoie des statistiques d’utilisation par défaut (Aide → Statistiques d'utilisation). L’édition du Microsoft Store n’effectue aucune vérification des paramètres ou des mises à jour de son côté. Jusqu’à la version 2.6.0 incluse, elle n’envoie des statistiques d’utilisation que si vous les activez. À partir de la version 2.7.0, elles sont activées dès le départ et, si vous les aviez déjà désactivées, elles le restent.</p></div></details>
         <details><summary>Comment contacter l'équipe du projet ?</summary><div class="faq-a"><p>Les bugs et demandes de fonctionnalités sont à signaler sur <a href="https://github.com/Milomilo777/whisper-transcriber-suite/issues" rel="noopener">GitHub Issues</a>, les questions sur <a href="https://github.com/Milomilo777/whisper-transcriber-suite/discussions" rel="noopener">Discussions</a>, et tout le reste par e-mail (l'adresse est affichée sur demande dans la <a href="#contact">section Contact</a>). Les rapports de sécurité passent par le signalement privé de vulnérabilités de GitHub.</p></div></details>
         <details><summary>Comment retrouver un enregistrement après un plantage ?</summary><div class="faq-a"><p>Ouvrez l’onglet « En direct » pour retrouver le texte enregistré ou créer une copie de l’audio à transcrire.</p></div></details>
         <details><summary>Que faire si mon ordinateur manque de mémoire ?</summary><div class="faq-a"><p>Si l’application le propose, réessayez avec un modèle plus petit. Le texte déjà enregistré est conservé.</p></div></details>

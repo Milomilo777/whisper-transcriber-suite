@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Whisper Transcriber Suite — Linux uninstaller. Removes the launchers, the desktop
 # entry, and the virtualenv. Leaves the repo checkout and your user data
-# (config + downloaded models under ~/.config and ~/.cache) untouched.
+# (settings, models, history, logs, Live recordings) untouched.
 set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]:-$0}")" && pwd)"
 REPO_ROOT="$(cd "$SCRIPT_DIR/../.." && pwd)"
@@ -38,5 +38,5 @@ remove_owned "$HOME/.local/share/applications/whisper-transcriber-suite.desktop"
 rm -rf "$REPO_ROOT/.venv"
 
 echo "[whisper] removed this checkout's launchers, desktop entry and virtualenv."
-echo "[whisper] kept: the repo checkout + your config/models under ~/.config and ~/.cache."
-echo "[whisper] to wipe those too: rm -rf ~/.config/WhisperTranscriberSuite ~/.cache/WhisperTranscriberSuite"
+echo "[whisper] kept: the repo checkout + your settings, history, models, logs and Live recordings."
+echo "[whisper] to wipe those too, recordings included: rm -rf ~/.config/WhisperTranscriberSuite ~/.cache/WhisperTranscriberSuite ~/.local/share/WhisperTranscriberSuite ~/.local/state/WhisperTranscriberSuite"

@@ -70,6 +70,25 @@ def test_glibc_ceiling(tmp_path, monkeypatch, version, accepted, capsys):
     table = capsys.readouterr().out
     assert library.name in table and "notes" not in table
 
+def test_every_container_run_reaches_the_log_check():
+    steps = yaml.safe_load(FLOW.read_text("utf8"))["jobs"]["build"]["steps"]
+    logs = {}
+    for step in steps:
+        if found := re.search(r" ubuntu:([\d.]+) bash", step.get("run", "")):
+            logs[found.group(1)] = re.search(r"tee evidence/(\w+)\.log", step["run"]).group(1)
+    assert logs == {"22.04": "jammy", "24.04": "noble", "26.04": "resolute"}
+    check = next(step["run"] for step in steps if "appimage_logs.py" in step.get("run", ""))
+    for name in logs.values():
+        assert f"evidence/{name}.log " in check and f"evidence/{name}-logs/*.log*" in check
+
+
+def test_container_uses_the_renamed_packages_from_noble_on():
+    script = (BUILD.parent / "check_container.sh").read_text("utf8")
+    before, _, jammy = script.partition("if [[ $VERSION_CODENAME == jammy ]]; then\n")
+    assert "audio=libasound2t64\ngtk=libgtk-3-0t64\n" in before
+    assert jammy.startswith("    audio=libasound2\n    gtk=libgtk-3-0\nfi\n")
+
+
 def test_payload_has_models_and_notices():
     script = BUILD.read_text("utf8")
     assert 'tools/fetch_windows_build_deps.py --root "$payload"' in script

@@ -174,7 +174,7 @@
       "interactionStatistic": {
         "@type": "InteractionCounter",
         "interactionType": "https://schema.org/DownloadAction",
-        "userInteractionCount": 27769
+        "userInteractionCount": 27826
       },
       "license": "https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/LICENSE",
       "downloadUrl": "https://github.com/Milomilo777/whisper-transcriber-suite/releases/latest",
@@ -360,7 +360,7 @@
       "name": "Was sperrt „Offline arbeiten“?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Datei → Offline arbeiten blockiert Onlinefunktionen und automatische Prüfungen. Wählen Sie zur Kontrolle Offline jetzt prüfen. Die Freigabe im lokalen Netzwerk kann aktiv bleiben. Im Onlinebetrieb prüft die App mit allen Funktionen standardmäßig auch Einstellungen und Updates und sendet Nutzungsstatistiken (Hilfe → Nutzungsstatistiken). Die Edition aus dem Microsoft Store prüft von sich aus weder Einstellungen noch Updates und sendet Nutzungsstatistiken nur, wenn Sie diese Funktion aktivieren."
+        "text": "Datei → Offline arbeiten blockiert Onlinefunktionen und automatische Prüfungen. Wählen Sie zur Kontrolle Offline jetzt prüfen. Die Freigabe im lokalen Netzwerk kann aktiv bleiben. Im Onlinebetrieb prüft die App mit allen Funktionen standardmäßig auch Einstellungen und Updates und sendet Nutzungsstatistiken (Hilfe → Nutzungsstatistiken). Die Edition aus dem Microsoft Store prüft von sich aus weder Einstellungen noch Updates. Bis einschließlich Version 2.6.0 sendet sie Nutzungsstatistiken nur, wenn Sie diese einschalten. Ab Version 2.7.0 sind die Statistiken von Anfang an eingeschaltet. Haben Sie sie bereits ausgeschaltet, bleiben sie aus."
       }
     },
     {
@@ -589,7 +589,7 @@
         <p class="installer-note" data-installer-note>Installer <span data-auto="size-installer" dir="ltr">~242&nbsp;MB</span> · Ein Sprachmodell wird bei der ersten Nutzung einmalig heruntergeladen</p>
         <ul class="proof" aria-label="Auf einen Blick">
           <li class="store-proof"><a href="https://apps.microsoft.com/detail/9P2LJD875RBF" rel="noopener"><img src="/assets/microsoft-store.svg" alt="Microsoft Store" translate="no" width="132" height="36"></a><span>Die Ausgabe im Microsoft Store ist von Microsoft zertifiziert. Sie bietet weniger Funktionen als die Vollversion.</span></li>
-          <li><strong data-auto="downloads">27,700+</strong> Downloads</li>
+          <li><strong data-auto="downloads">27,800+</strong> Downloads</li>
           <li><a href="https://github.com/Milomilo777/whisper-transcriber-suite" rel="noopener">Quellcode auf GitHub</a></li>
           <li>Oberfläche in 42 Sprachen</li>
         </ul>
@@ -1003,7 +1003,7 @@ python gui.py</code></pre>
         <details><summary>Wie unterscheidet sich das vom direkten Aufruf der Whisper-API?</summary><div class="faq-a"><p>Das Modell wird standardmäßig lokal über faster-whisper ausgeführt, sodass keine minütlichen API-Kosten anfallen und keine Audiodaten Ihren Rechner verlassen — es sei denn, Sie entscheiden sich ausdrücklich für eines der beiden Cloud-Backends.</p></div></details>
         <details><summary>Können mehrere Personen im selben Netzwerk es nutzen, ohne es auf jedem Rechner zu installieren?</summary><div class="faq-a"><p>Ja — der „Telefonzugriff“ verwandelt diesen Rechner in eine Transkriptionsseite, die andere Geräte im Netzwerk nutzen können.</p></div></details>
         <details><summary>Kann es einen Video-Link in ein Video mit Untertiteln verwandeln?</summary><div class="faq-a"><p>Ja. Öffnen Sie auf dem Reiter „Herunterladen“ den Bereich „<b>Weitere Optionen</b>“ und setzen Sie ein Häkchen bei „<b>Untertiteltes Video erstellen</b>“: Die App lädt das Video herunter, transkribiert es mit Whisper und brennt die Untertitel mit ffmpeg ein, wodurch eine nach dem Video benannte Datei mit <code>-subbed.mp4</code> entsteht. Der Download und das Transkript bleiben erhalten, und eine bestehende Datei mit <code>-subbed.mp4</code> wird niemals überschrieben.</p></div></details>
-        <details><summary>Was sperrt „Offline arbeiten“?</summary><div class="faq-a"><p><b>Datei → Offline arbeiten</b> blockiert Onlinefunktionen und automatische Prüfungen. Wählen Sie zur Kontrolle <em>Offline jetzt prüfen</em>. Die Freigabe im lokalen Netzwerk kann aktiv bleiben. Im Onlinebetrieb prüft die App mit allen Funktionen standardmäßig auch Einstellungen und Updates und sendet Nutzungsstatistiken (Hilfe → Nutzungsstatistiken). Die Edition aus dem Microsoft Store prüft von sich aus weder Einstellungen noch Updates und sendet Nutzungsstatistiken nur, wenn Sie diese Funktion aktivieren.</p></div></details>
+        <details><summary>Was sperrt „Offline arbeiten“?</summary><div class="faq-a"><p><b>Datei → Offline arbeiten</b> blockiert Onlinefunktionen und automatische Prüfungen. Wählen Sie zur Kontrolle <em>Offline jetzt prüfen</em>. Die Freigabe im lokalen Netzwerk kann aktiv bleiben. Im Onlinebetrieb prüft die App mit allen Funktionen standardmäßig auch Einstellungen und Updates und sendet Nutzungsstatistiken (Hilfe → Nutzungsstatistiken). Die Edition aus dem Microsoft Store prüft von sich aus weder Einstellungen noch Updates. Bis einschließlich Version 2.6.0 sendet sie Nutzungsstatistiken nur, wenn Sie diese einschalten. Ab Version 2.7.0 sind die Statistiken von Anfang an eingeschaltet. Haben Sie sie bereits ausgeschaltet, bleiben sie aus.</p></div></details>
         <details><summary>Wie kann ich das Projekt kontaktieren?</summary><div class="faq-a"><p>Fehlerberichte und Funktionsanfragen gehören in <a href="https://github.com/Milomilo777/whisper-transcriber-suite/issues" rel="noopener">GitHub Issues</a>, Fragen in <a href="https://github.com/Milomilo777/whisper-transcriber-suite/discussions" rel="noopener">Discussions</a> und alles andere per E-Mail (die Adresse wird auf Anfrage im <a href="#contact">Abschnitt „Kontakt“</a> angezeigt). Sicherheitsberichte erfolgen über GitHubs private Schwachstellenmeldung.</p></div></details>
         <details><summary>Wie finde ich eine Aufnahme nach einem Absturz wieder?</summary><div class="faq-a"><p>Öffnen Sie den Tab „Live“, um gespeicherten Text zu finden oder eine Kopie der Aufnahme für die Transkription zu erstellen.</p></div></details>
         <details><summary>Was mache ich, wenn der Arbeitsspeicher nicht ausreicht?</summary><div class="faq-a"><p>Falls angeboten, versuchen Sie es mit einem kleineren Modell erneut. Gespeicherter Text bleibt erhalten.</p></div></details>

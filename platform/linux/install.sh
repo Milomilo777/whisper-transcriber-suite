@@ -11,10 +11,7 @@
 # Re-run any time to update the venv after a `git pull` (idempotent), or
 # use ./platform/linux/update.sh.
 #
-# One-liner (only works if the repo is reachable — public, or with a token
-# baked into the URL; this repo is private, so the normal path is to clone
-# it first and run this script from the checkout):
-#   curl -fsSL <raw-url>/platform/linux/install.sh | bash
+# Clone the repo first and run this script from the checkout.
 set -euo pipefail
 
 # ---------------------------------------------------------------- paths
@@ -44,13 +41,18 @@ say "using Python $PYVER at $("$PY" -c 'import sys;print(sys.executable)')"
   warn "Python $PYVER is older than 3.11 — the app targets 3.11+. Continuing, but upgrade if you hit issues."
 }
 
-# tkinter is needed ONLY for the GUI; the headless CLI runs without it.
-if ! "$PY" -c 'import tkinter' >/dev/null 2>&1; then
+TK_MISSING=0
+warn_tk() {
   warn "python3-tk (tkinter) is missing — the GUI won't start. Install it for the desktop app:"
   warn "    Debian/Ubuntu: sudo apt install python3-tk"
   warn "    Fedora:        sudo dnf install python3-tkinter"
   warn "    Arch:          sudo pacman -S tk"
   warn "The headless 'whisper-transcribe' command works without it."
+}
+# tkinter is needed ONLY for the GUI; the headless CLI runs without it.
+if ! "$PY" -c 'import tkinter' >/dev/null 2>&1; then
+  TK_MISSING=1
+  warn_tk
 fi
 
 # ---------------------------------------------------------------- venv
@@ -64,6 +66,14 @@ python -m pip install -r "$REPO_ROOT/requirements.txt"
 # yt-dlp ships as a binary on Windows; on Linux pull it from PyPI so the
 # Download tab + the URL handoff work. Lives in the venv's bin/.
 python -m pip install --upgrade yt-dlp
+
+# The sounddevice wheel has no PortAudio library of its own on Linux.
+if ! python -c 'import sounddevice' >/dev/null 2>&1; then
+  warn "the PortAudio library is missing — the Live tab cannot use the microphone. Install it:"
+  warn "    Debian/Ubuntu: sudo apt install libportaudio2"
+  warn "    Fedora:        sudo dnf install portaudio"
+  warn "    Arch:          sudo pacman -S portaudio"
+fi
 
 # ---------------------------------------------------------------- ffmpeg
 mkdir -p "$REPO_ROOT/bin"
@@ -133,6 +143,7 @@ Name=Whisper Transcriber Suite
 Comment=Offline transcription + subtitle downloader
 Exec="$BIN_LOCAL/whisper-transcriber-suite"
 Icon=$ICON_SRC
+StartupWMClass=Whispertranscribersuite
 Terminal=false
 Categories=AudioVideo;Audio;Utility;
 EOF
@@ -146,3 +157,5 @@ echo
 say "Desktop app : whisper-transcriber-suite"
 say "Server / CLI: whisper-transcribe /path/to/media.mp4 --formats srt json"
 say "Update later: ./platform/linux/update.sh   (or re-run this installer)"
+# Again at the end: pip has scrolled the first warning away.
+if [ "$TK_MISSING" = 1 ]; then warn_tk; fi

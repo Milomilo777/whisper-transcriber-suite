@@ -174,7 +174,7 @@
       "interactionStatistic": {
         "@type": "InteractionCounter",
         "interactionType": "https://schema.org/DownloadAction",
-        "userInteractionCount": 27769
+        "userInteractionCount": 27826
       },
       "license": "https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/LICENSE",
       "downloadUrl": "https://github.com/Milomilo777/whisper-transcriber-suite/releases/latest",
@@ -360,7 +360,7 @@
       "name": "Vad blockerar ”Arbeta offline”?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Arkiv → Arbeta offline blockerar onlinefunktioner och automatiska kontroller. Välj Verifiera offline nu för att bekräfta det. Delning i det lokala nätverket kan vara aktiverad även då. När du är online kontrollerar den fullständiga appen som standard även inställningar och uppdateringar och skickar användningsstatistik (Hjälp → Användningsstatistik). Utgåvan från Microsoft Store gör inga egna kontroller av inställningar eller uppdateringar och skickar användningsstatistik endast om du aktiverar den funktionen."
+        "text": "Arkiv → Arbeta offline blockerar onlinefunktioner och automatiska kontroller. Välj Verifiera offline nu för att bekräfta det. Delning i det lokala nätverket kan vara aktiverad även då. När du är online kontrollerar den fullständiga appen som standard även inställningar och uppdateringar och skickar användningsstatistik (Hjälp → Användningsstatistik). Utgåvan från Microsoft Store gör inga egna kontroller av inställningar eller uppdateringar. Till och med version 2.6.0 skickar den användningsstatistik endast om du aktiverar den. Från och med version 2.7.0 är statistiken på från början, och om du redan har stängt av den förblir den avstängd."
       }
     },
     {
@@ -589,7 +589,7 @@
         <p class="installer-note" data-installer-note>Installationsprogram <span data-auto="size-installer" dir="ltr">~242&nbsp;MB</span> · talmodellen laddas ned en gång, vid första användningen</p>
         <ul class="proof" aria-label="Snabböverblick">
           <li class="store-proof"><a href="https://apps.microsoft.com/detail/9P2LJD875RBF" rel="noopener"><img src="/assets/microsoft-store.svg" alt="Microsoft Store" translate="no" width="132" height="36"></a><span>Microsoft Store-versionen är certifierad av Microsoft. Den har färre funktioner än den fullständiga appen.</span></li>
-          <li><strong data-auto="downloads">27,700+</strong> nedladdningar</li>
+          <li><strong data-auto="downloads">27,800+</strong> nedladdningar</li>
           <li><a href="https://github.com/Milomilo777/whisper-transcriber-suite" rel="noopener">Källkod på GitHub</a></li>
           <li>42 språk i gränssnittet</li>
         </ul>
@@ -1003,7 +1003,7 @@ python gui.py</code></pre>
         <details><summary>Hur skiljer sig detta från att anropa Whisper-API:et direkt?</summary><div class="faq-a"><p>Den kör modellen lokalt via faster-whisper som standard, så det tillkommer ingen API-kostnad per minut och inget ljud lämnar din dator — såvida du inte uttryckligen väljer någon av de två molnbaserade backend-lösningarna.</p></div></details>
         <details><summary>Kan flera personer i samma nätverk använda den utan att installera den på varje dator?</summary><div class="faq-a"><p>Ja — ”Telefonåtkomst” gör den här datorn till en transkriberingssida som andra enheter i nätverket kan använda.</p></div></details>
         <details><summary>Kan den göra om en videolänk till en video med undertexter?</summary><div class="faq-a"><p>Ja. På fliken ”Ladda ned” öppnar du ”<b>Fler alternativ</b>” och kryssar i ”<b>Skapa textad video</b>”: appen laddar ned videon, transkriberar den med Whisper och bränner in undertexterna med ffmpeg, vilket skapar en fil döpt efter videon med <code>-subbed.mp4</code>. Nedladdningen och transkriptionen behålls, och en befintlig <code>-subbed.mp4</code> ersätts aldrig.</p></div></details>
-        <details><summary>Vad blockerar ”Arbeta offline”?</summary><div class="faq-a"><p><b>Arkiv → Arbeta offline</b> blockerar onlinefunktioner och automatiska kontroller. Välj <em>Verifiera offline nu</em> för att bekräfta det. Delning i det lokala nätverket kan vara aktiverad även då. När du är online kontrollerar den fullständiga appen som standard även inställningar och uppdateringar och skickar användningsstatistik (Hjälp → Användningsstatistik). Utgåvan från Microsoft Store gör inga egna kontroller av inställningar eller uppdateringar och skickar användningsstatistik endast om du aktiverar den funktionen.</p></div></details>
+        <details><summary>Vad blockerar ”Arbeta offline”?</summary><div class="faq-a"><p><b>Arkiv → Arbeta offline</b> blockerar onlinefunktioner och automatiska kontroller. Välj <em>Verifiera offline nu</em> för att bekräfta det. Delning i det lokala nätverket kan vara aktiverad även då. När du är online kontrollerar den fullständiga appen som standard även inställningar och uppdateringar och skickar användningsstatistik (Hjälp → Användningsstatistik). Utgåvan från Microsoft Store gör inga egna kontroller av inställningar eller uppdateringar. Till och med version 2.6.0 skickar den användningsstatistik endast om du aktiverar den. Från och med version 2.7.0 är statistiken på från början, och om du redan har stängt av den förblir den avstängd.</p></div></details>
         <details><summary>Hur kontaktar jag projektet?</summary><div class="faq-a"><p>Buggar och funktionsförfrågningar skickas till <a href="https://github.com/Milomilo777/whisper-transcriber-suite/issues" rel="noopener">GitHub Issues</a>, frågor till <a href="https://github.com/Milomilo777/whisper-transcriber-suite/discussions" rel="noopener">Discussions</a> och allt annat via e-post (adressen visas på begäran i <a href="#contact">kontaktavsnittet</a>). Säkerhetsrapporter skickas via GitHubs privata sårbarhetsrapportering.</p></div></details>
         <details><summary>Hur hittar jag en inspelning efter en krasch?</summary><div class="faq-a"><p>Öppna fliken ”Live” för att hitta sparad text eller göra en kopia av ljudet för transkribering.</p></div></details>
         <details><summary>Vad gör jag om datorns minne inte räcker till?</summary><div class="faq-a"><p>Försök igen med en mindre modell om appen föreslår det. Den sparade texten finns kvar.</p></div></details>

@@ -174,7 +174,7 @@
       "interactionStatistic": {
         "@type": "InteractionCounter",
         "interactionType": "https://schema.org/DownloadAction",
-        "userInteractionCount": 27769
+        "userInteractionCount": 27826
       },
       "license": "https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/LICENSE",
       "downloadUrl": "https://github.com/Milomilo777/whisper-transcriber-suite/releases/latest",
@@ -360,7 +360,7 @@
       "name": "Što blokira opcija „Rad izvan mreže”?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Opcija Datoteka → Rad izvan mreže blokira značajke koje zahtijevaju internet i automatske provjere. Za potvrdu odaberite Provjeri izvanmrežni rad sada. Dijeljenje u lokalnoj mreži može ostati uključeno. Kad ste povezani s internetom, aplikacija sa svim značajkama prema zadanim postavkama provjerava i postavke i ažuriranja te šalje statistiku upotrebe (Pomoć → Statistika korištenja). Izdanje iz trgovine Microsoft Store ne provodi vlastite provjere postavki ni ažuriranja, a statistiku upotrebe šalje samo ako uključite tu mogućnost."
+        "text": "Opcija Datoteka → Rad izvan mreže blokira značajke koje zahtijevaju internet i automatske provjere. Za potvrdu odaberite Provjeri izvanmrežni rad sada. Dijeljenje u lokalnoj mreži može ostati uključeno. Kad ste povezani s internetom, aplikacija sa svim značajkama prema zadanim postavkama provjerava i postavke i ažuriranja te šalje statistiku upotrebe (Pomoć → Statistika korištenja). Izdanje iz trgovine Microsoft Store ne provodi vlastite provjere postavki ni ažuriranja. Do uključivo verzije 2.6.0 statistiku upotrebe šalje samo ako je uključite. Od verzije 2.7.0 statistika je uključena od početka, a ako ste je već isključili, ostaje isključena."
       }
     },
     {
@@ -589,7 +589,7 @@
         <p class="installer-note" data-installer-note>Instalacijski program <span data-auto="size-installer" dir="ltr">~242&nbsp;MB</span> · model za govor preuzima se samo pri prvoj upotrebi</p>
         <ul class="proof" aria-label="Ukratko">
           <li class="store-proof"><a href="https://apps.microsoft.com/detail/9P2LJD875RBF" rel="noopener"><img src="/assets/microsoft-store.svg" alt="Microsoft Store" translate="no" width="132" height="36"></a><span>Izdanje iz trgovine Microsoft Store certificirao je Microsoft. Ima manje značajki od pune verzije.</span></li>
-          <li>Preuzimanja: <strong data-auto="downloads">27,700+</strong></li>
+          <li>Preuzimanja: <strong data-auto="downloads">27,800+</strong></li>
           <li><a href="https://github.com/Milomilo777/whisper-transcriber-suite" rel="noopener">Izvorni kod na platformi GitHub</a></li>
           <li>42 jezika sučelja</li>
         </ul>
@@ -1003,7 +1003,7 @@ python gui.py</code></pre>
         <details><summary>Čime se to razlikuje od izravnog pozivanja Whisper API-ja?</summary><div class="faq-a"><p>Zadano pokreće model lokalno putem faster-whisper, pa nema troškova API-ja po minuti i nijedan zvuk ne napušta vaše računalo — osim ako izričito ne odaberete jedan od dva pozadinska mehanizma u oblaku.</p></div></details>
         <details><summary>Može li ga nekoliko ljudi na istoj mreži koristiti bez instaliranja na svako računalo?</summary><div class="faq-a"><p>Da — „Pristup s telefona” pretvara ovo računalo u stranicu za transkripciju koju drugi uređaji na mreži mogu koristiti.</p></div></details>
         <details><summary>Može li pretvoriti vezu videozapisa u video s podnaslovima?</summary><div class="faq-a"><p>Da. Na kartici „Preuzmi” otvorite „<b>Više opcija</b>” i označite „<b>Izradi video s podnaslovima</b>”: aplikacija preuzima videozapis, transkribira ga pomoću Whispera i ugrađuje podnaslove pomoću programa ffmpeg, stvarajući datoteku nazvanu po videozapisu s <code>-subbed.mp4</code>. Preuzeti videozapis i transkript se zadržavaju, a postojeći <code>-subbed.mp4</code> se nikada ne zamjenjuje.</p></div></details>
-        <details><summary>Što blokira opcija „Rad izvan mreže”?</summary><div class="faq-a"><p>Opcija <b>Datoteka → Rad izvan mreže</b> blokira značajke koje zahtijevaju internet i automatske provjere. Za potvrdu odaberite <em>Provjeri izvanmrežni rad sada</em>. Dijeljenje u lokalnoj mreži može ostati uključeno. Kad ste povezani s internetom, aplikacija sa svim značajkama prema zadanim postavkama provjerava i postavke i ažuriranja te šalje statistiku upotrebe (Pomoć → Statistika korištenja). Izdanje iz trgovine Microsoft Store ne provodi vlastite provjere postavki ni ažuriranja, a statistiku upotrebe šalje samo ako uključite tu mogućnost.</p></div></details>
+        <details><summary>Što blokira opcija „Rad izvan mreže”?</summary><div class="faq-a"><p>Opcija <b>Datoteka → Rad izvan mreže</b> blokira značajke koje zahtijevaju internet i automatske provjere. Za potvrdu odaberite <em>Provjeri izvanmrežni rad sada</em>. Dijeljenje u lokalnoj mreži može ostati uključeno. Kad ste povezani s internetom, aplikacija sa svim značajkama prema zadanim postavkama provjerava i postavke i ažuriranja te šalje statistiku upotrebe (Pomoć → Statistika korištenja). Izdanje iz trgovine Microsoft Store ne provodi vlastite provjere postavki ni ažuriranja. Do uključivo verzije 2.6.0 statistiku upotrebe šalje samo ako je uključite. Od verzije 2.7.0 statistika je uključena od početka, a ako ste je već isključili, ostaje isključena.</p></div></details>
         <details><summary>Kako mogu kontaktirati projekt?</summary><div class="faq-a"><p>Greške i zahtjevi za značajkama idu na <a href="https://github.com/Milomilo777/whisper-transcriber-suite/issues" rel="noopener">GitHub Issues</a>, pitanja na <a href="https://github.com/Milomilo777/whisper-transcriber-suite/discussions" rel="noopener">Discussions</a>, a sve ostalo e-poštom (adresa se prikazuje na zahtjev u <a href="#contact">odjeljku Kontakt</a>). Izvještaji o sigurnosti idu putem GitHub-ovog privatnog izvješćivanja o ranjivostima.</p></div></details>
         <details><summary>Kako pronaći snimku nakon rušenja aplikacije?</summary><div class="faq-a"><p>Otvorite karticu „Uživo” da biste pronašli spremljeni tekst ili izradili kopiju zvučne snimke za transkripciju.</p></div></details>
         <details><summary>Što ako računalu ponestane memorije?</summary><div class="faq-a"><p>Ako vam aplikacija to ponudi, pokušajte ponovno s manjim modelom. Spremljeni tekst ostaje sačuvan.</p></div></details>

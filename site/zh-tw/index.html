@@ -172,7 +172,7 @@
       "interactionStatistic": {
         "@type": "InteractionCounter",
         "interactionType": "https://schema.org/DownloadAction",
-        "userInteractionCount": 27769
+        "userInteractionCount": 27826
       },
       "license": "https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/LICENSE",
       "downloadUrl": "https://github.com/Milomilo777/whisper-transcriber-suite/releases/latest",
@@ -358,7 +358,7 @@
       "name": "「離線工作」會封鎖哪些功能？",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "選取檔案 → 離線工作會封鎖線上功能和自動檢查。選取立即驗證離線即可確認。區域網路共用功能可以保持開啟。連線時，完整版應用程式預設也會檢查設定和更新，並傳送使用統計資料(說明 → 使用統計)。Microsoft Store 版本不會自行檢查設定或更新，只有在您開啟使用統計功能時才會傳送使用統計資料。"
+        "text": "選取檔案 → 離線工作會封鎖線上功能和自動檢查。選取立即驗證離線即可確認。區域網路共用功能可以保持開啟。連線時，完整版應用程式預設也會檢查設定和更新，並傳送使用統計資料(說明 → 使用統計)。Microsoft Store 版本不會自行檢查設定或更新。在 2.6.0 及更早版本中，只有在您開啟使用統計功能時才會傳送使用統計資料。從 2.7.0 版起，使用統計從一開始就是開啟的；如果您先前已將其關閉，則會維持關閉。"
       }
     },
     {
@@ -587,7 +587,7 @@
         <p class="installer-note" data-installer-note>安裝程式 <span data-auto="size-installer" dir="ltr">~242&nbsp;MB</span> · 語音模型只會在首次使用時下載一次</p>
         <ul class="proof" aria-label="重點一覽">
           <li class="store-proof"><a href="https://apps.microsoft.com/detail/9P2LJD875RBF" rel="noopener"><img src="/assets/microsoft-store.svg" alt="Microsoft Store" translate="no" width="132" height="36"></a><span>Microsoft Store 版通過 Microsoft 認證，功能比完整版少。</span></li>
-          <li>下載次數 <strong data-auto="downloads">27,700+</strong></li>
+          <li>下載次數 <strong data-auto="downloads">27,800+</strong></li>
           <li><a href="https://github.com/Milomilo777/whisper-transcriber-suite" rel="noopener">GitHub 原始碼</a></li>
           <li>42 種介面語言</li>
         </ul>
@@ -1001,7 +1001,7 @@ python gui.py</code></pre>
         <details><summary>這與直接呼叫 Whisper API 有何不同？</summary><div class="faq-a"><p>預設透過 faster-whisper 在本機執行模型，因此沒有按分鐘計費的 API 費用，也沒有任何音訊會離開您的電腦——除非您明確選擇使用兩種雲端後端之一。</p></div></details>
         <details><summary>同一個網路上的多人可以在不必每台電腦都安裝的情況下使用它嗎？</summary><div class="faq-a"><p>可以——「手機連線」可將這台電腦轉變為轉錄網頁，供同網路上的其他裝置使用。</p></div></details>
         <details><summary>它可以將影片連結轉換為帶有字幕的影片嗎？</summary><div class="faq-a"><p>可以。在「下載」分頁中，開啟 <b>更多選項</b> 並勾選 <b>製作附字幕的影片</b>：軟體會下載影片、使用 Whisper 進行轉錄，並以 ffmpeg 將字幕燒錄進影片中，產生一個以該影片命名並帶有 <code>-subbed.mp4</code> 的檔案。下載的原始檔案與逐字稿均會保留，且絕不會覆寫現有的 <code>-subbed.mp4</code>。</p></div></details>
-        <details><summary>「離線工作」會封鎖哪些功能？</summary><div class="faq-a"><p>選取<b>檔案 → 離線工作</b>會封鎖線上功能和自動檢查。選取<em>立即驗證離線</em>即可確認。區域網路共用功能可以保持開啟。連線時，完整版應用程式預設也會檢查設定和更新，並傳送使用統計資料(說明 → 使用統計)。Microsoft Store 版本不會自行檢查設定或更新，只有在您開啟使用統計功能時才會傳送使用統計資料。</p></div></details>
+        <details><summary>「離線工作」會封鎖哪些功能？</summary><div class="faq-a"><p>選取<b>檔案 → 離線工作</b>會封鎖線上功能和自動檢查。選取<em>立即驗證離線</em>即可確認。區域網路共用功能可以保持開啟。連線時，完整版應用程式預設也會檢查設定和更新，並傳送使用統計資料(說明 → 使用統計)。Microsoft Store 版本不會自行檢查設定或更新。在 2.6.0 及更早版本中，只有在您開啟使用統計功能時才會傳送使用統計資料。從 2.7.0 版起，使用統計從一開始就是開啟的；如果您先前已將其關閉，則會維持關閉。</p></div></details>
         <details><summary>我該如何聯絡專案團隊？</summary><div class="faq-a"><p>錯誤回報與功能建議請至 <a href="https://github.com/Milomilo777/whisper-transcriber-suite/issues" rel="noopener">GitHub Issues</a>，提問請至 <a href="https://github.com/Milomilo777/whisper-transcriber-suite/discussions" rel="noopener">Discussions</a>，其他事項請透過電子郵件聯絡（地址可在 <a href="#contact">聯絡資訊區塊</a> 點選顯示）。安全性回報請透過 GitHub 的私人漏洞回報機制。</p></div></details>
         <details><summary>當機後，如何找回錄音？</summary><div class="faq-a"><p>開啟「即時」分頁，尋找已儲存的文字，或製作音訊副本供轉錄使用。</p></div></details>
         <details><summary>電腦記憶體不足怎麼辦？</summary><div class="faq-a"><p>如果應用程式建議改用較小的模型，請用該模型再試一次。已儲存的文字會保留。</p></div></details>

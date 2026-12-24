@@ -182,6 +182,18 @@ def verify_playback(app, interp: str, out: Path) -> None:
         (out / "playback.json").write_text(json.dumps(readings, indent=2), encoding="utf-8")
 
 
+def read_receipt(receipt: Path, seconds: float = 30) -> dict:
+    """The app starts xdg-open without waiting for it, so the file can come later or half written."""
+    deadline = time.monotonic() + seconds
+    while True:
+        try:
+            return json.loads(receipt.read_text(encoding="utf-8"))
+        except (FileNotFoundError, json.JSONDecodeError):
+            if time.monotonic() >= deadline:
+                raise
+            time.sleep(0.2)
+
+
 def locate_sample(app, receipt: Path, expected_ld: str) -> tuple[int, int, str]:
     import tkinter as tk
     root = tk.Tk()
@@ -207,11 +219,11 @@ def locate_sample(app, receipt: Path, expected_ld: str) -> tuple[int, int, str]:
                 x, y = root.tk.splitlist(pos)
                 # Allow window-manager placement and startup layout to settle.
                 if previous == (x, y):
-                    # Invoke the actual Help menu entry. It waits for xdg-open.
+                    # Invoke the actual Help menu entry.
                     receipt.unlink(missing_ok=True)
                     root.tk.call("send", interp,
                                  '[[. cget -menu] entrycget end -menu] invoke "Open log folder"')
-                    check_external_env(json.loads(receipt.read_text(encoding="utf-8")), expected_ld)
+                    check_external_env(read_receipt(receipt), expected_ld)
                     return int(x), int(y), interp
                 previous = x, y
             time.sleep(1)

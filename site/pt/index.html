@@ -174,7 +174,7 @@
       "interactionStatistic": {
         "@type": "InteractionCounter",
         "interactionType": "https://schema.org/DownloadAction",
-        "userInteractionCount": 27769
+        "userInteractionCount": 27826
       },
       "license": "https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/LICENSE",
       "downloadUrl": "https://github.com/Milomilo777/whisper-transcriber-suite/releases/latest",
@@ -360,7 +360,7 @@
       "name": "O que bloqueia «Trabalhar offline»?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Ficheiro → Trabalhar offline bloqueia as funcionalidades online e as verificações automáticas. Para confirmar, selecione Verificar offline agora. A partilha na rede local pode continuar ativa. Quando está online, a aplicação completa também verifica as definições e as atualizações e envia estatísticas de utilização por predefinição (Ajuda → Estatísticas de utilização). A edição da Microsoft Store não verifica por si própria as definições nem as atualizações e só envia estatísticas de utilização se ativar essa opção."
+        "text": "Ficheiro → Trabalhar offline bloqueia as funcionalidades online e as verificações automáticas. Para confirmar, selecione Verificar offline agora. A partilha na rede local pode continuar ativa. Quando está online, a aplicação completa também verifica as definições e as atualizações e envia estatísticas de utilização por predefinição (Ajuda → Estatísticas de utilização). A edição da Microsoft Store não verifica por si própria as definições nem as atualizações. Até à versão 2.6.0, só envia estatísticas de utilização se as ativar. A partir da versão 2.7.0, estão ativadas desde o início e, se já as tinha desativado, continuam desativadas."
       }
     },
     {
@@ -589,7 +589,7 @@
         <p class="installer-note" data-installer-note>Instalador <span data-auto="size-installer" dir="ltr">~242&nbsp;MB</span> · o modelo de voz é descarregado uma única vez, na primeira utilização</p>
         <ul class="proof" aria-label="Num relance">
           <li class="store-proof"><a href="https://apps.microsoft.com/detail/9P2LJD875RBF" rel="noopener"><img src="/assets/microsoft-store.svg" alt="Microsoft Store" translate="no" width="132" height="36"></a><span>A edição da Microsoft Store é certificada pela Microsoft. Tem menos funcionalidades do que a aplicação completa.</span></li>
-          <li>Total de transferências: <strong data-auto="downloads">27,700+</strong></li>
+          <li>Total de transferências: <strong data-auto="downloads">27,800+</strong></li>
           <li><a href="https://github.com/Milomilo777/whisper-transcriber-suite" rel="noopener">Código-fonte no GitHub</a></li>
           <li>42 idiomas de interface</li>
         </ul>
@@ -1003,7 +1003,7 @@ python gui.py</code></pre>
         <details><summary>Qual é a diferença relativamente a chamar diretamente a API do Whisper?</summary><div class="faq-a"><p>Executa o modelo localmente através do faster-whisper por predefinição, pelo que não existem custos de API por minuto e nenhum áudio sai do seu computador — a menos que escolha explicitamente um dos dois motores na nuvem.</p></div></details>
         <details><summary>Várias pessoas na mesma rede podem utilizá-lo sem o instalar em todos os computadores?</summary><div class="faq-a"><p>Sim — a função «Pelo telemóvel» transforma este computador numa página de transcrição que os outros dispositivos na rede podem utilizar.</p></div></details>
         <details><summary>Consegue transformar um link de vídeo num vídeo com legendas?</summary><div class="faq-a"><p>Sim. No separador Transferir, abra <b>Mais opções</b> e assinale <b>Criar vídeo legendado</b>: a aplicação transfere o vídeo, transcreve-o com o Whisper e incorpora as legendas com o ffmpeg, criando um ficheiro com o nome do vídeo e <code>-subbed.mp4</code>. A transferência e a transcrição são mantidas, e um ficheiro <code>-subbed.mp4</code> existente nunca é substituído.</p></div></details>
-        <details><summary>O que bloqueia «Trabalhar offline»?</summary><div class="faq-a"><p><b>Ficheiro → Trabalhar offline</b> bloqueia as funcionalidades online e as verificações automáticas. Para confirmar, selecione <em>Verificar offline agora</em>. A partilha na rede local pode continuar ativa. Quando está online, a aplicação completa também verifica as definições e as atualizações e envia estatísticas de utilização por predefinição (Ajuda → Estatísticas de utilização). A edição da Microsoft Store não verifica por si própria as definições nem as atualizações e só envia estatísticas de utilização se ativar essa opção.</p></div></details>
+        <details><summary>O que bloqueia «Trabalhar offline»?</summary><div class="faq-a"><p><b>Ficheiro → Trabalhar offline</b> bloqueia as funcionalidades online e as verificações automáticas. Para confirmar, selecione <em>Verificar offline agora</em>. A partilha na rede local pode continuar ativa. Quando está online, a aplicação completa também verifica as definições e as atualizações e envia estatísticas de utilização por predefinição (Ajuda → Estatísticas de utilização). A edição da Microsoft Store não verifica por si própria as definições nem as atualizações. Até à versão 2.6.0, só envia estatísticas de utilização se as ativar. A partir da versão 2.7.0, estão ativadas desde o início e, se já as tinha desativado, continuam desativadas.</p></div></details>
         <details><summary>Como posso entrar em contacto com o projeto?</summary><div class="faq-a"><p>Erros e pedidos de funcionalidades devem ser submetidos no <a href="https://github.com/Milomilo777/whisper-transcriber-suite/issues" rel="noopener">GitHub Issues</a>, perguntas no <a href="https://github.com/Milomilo777/whisper-transcriber-suite/discussions" rel="noopener">Discussions</a> e qualquer outro assunto por e-mail (o endereço é facultado mediante pedido na <a href="#contact">secção de contacto</a>). Os relatórios de segurança devem ser comunicados através do sistema de comunicação privada de vulnerabilidades do GitHub.</p></div></details>
         <details><summary>Como encontro uma gravação após uma falha?</summary><div class="faq-a"><p>Abra o separador «Em direto» para encontrar o texto guardado ou criar uma cópia do áudio para transcrição.</p></div></details>
         <details><summary>E se o computador ficar sem memória?</summary><div class="faq-a"><p>Se a aplicação o sugerir, tente novamente com um modelo mais pequeno. O texto guardado é mantido.</p></div></details>

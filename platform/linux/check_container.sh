@@ -4,11 +4,12 @@ set -euo pipefail
 export DEBIAN_FRONTEND=noninteractive
 source /etc/os-release
 export VERSION_CODENAME
-audio=libasound2
-gtk=libgtk-3-0
-if [[ $VERSION_CODENAME == noble ]]; then
-    audio=libasound2t64
-    gtk=libgtk-3-0t64
+# Ubuntu renamed these packages in 24.04 (64-bit time_t).
+audio=libasound2t64
+gtk=libgtk-3-0t64
+if [[ $VERSION_CODENAME == jammy ]]; then
+    audio=libasound2
+    gtk=libgtk-3-0
 fi
 apt-get update -qq
 apt-get install -y --no-install-recommends xvfb xauth xdotool imagemagick fonts-dejavu-core \
@@ -26,6 +27,8 @@ xvfb-run -a bash -eu <<'GUI'
 pid=$!
 trap 'kill "$pid" || true' EXIT
 timeout 150 xdotool search --sync --onlyvisible --name "Whisper Transcriber Suite v"
+# The class that StartupWMClass in the .desktop file names.
+xdotool search --onlyvisible --class '^Whispertranscribersuite$'
 sleep 5
 import -window root "/out/$VERSION_CODENAME.png"
 kill -0 "$pid"

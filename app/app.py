@@ -1803,7 +1803,13 @@ class App(tk.Tk):
     _exit_from_tray: bool
 
     def __init__(self) -> None:
-        super().__init__()
+        if sys.platform == "linux":
+            # The X11 window class. A desktop finds the program's icon and pinned launcher by it
+            # (StartupWMClass in the .desktop files); every other Tk program is plain "Tk".
+            # Tk keeps only the first letter of a class in upper case.
+            super().__init__(className="Whispertranscribersuite")
+        else:
+            super().__init__()
         if sys.platform == "darwin":
             # A blinking insert cursor costs 35-50% CPU in Tk/aqua while a text
             # box has the focus (measured on macOS 13); a steady caret does not.
@@ -1920,6 +1926,7 @@ class App(tk.Tk):
         sv_ttk.set_theme(start_theme)
         theme_colours.fix_accent_button(self)
         theme_colours.fix_selected_row(self, start_theme)
+        theme_colours.fix_menu_ticks(self, start_theme)
         script_fonts.apply_theme_fonts(self)
         theme_colours.apply(self, start_theme)
         win_chrome.set_enabled(self.app_config.get("native_window_theme", True))
@@ -3407,6 +3414,7 @@ class App(tk.Tk):
         sv_ttk.set_theme(resolved)
         theme_colours.fix_accent_button(self)
         theme_colours.fix_selected_row(self, resolved)
+        theme_colours.fix_menu_ticks(self, resolved)
         script_fonts.apply_theme_fonts(self)
         theme_colours.apply(self, resolved)
         win_chrome.apply_all(self, resolved)
