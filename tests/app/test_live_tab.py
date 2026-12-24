@@ -18,6 +18,7 @@ tk = pytest.importorskip("tkinter")
 from tests.app.tk_pump import pump as _update
 from tkinter import ttk  # noqa: E402
 
+from app import rtl_shaping  # noqa: E402
 from app.widgets import live_tab  # noqa: E402
 
 
@@ -231,6 +232,61 @@ def test_clear_empties_both_the_widget_and_the_buffer(built):
     live_tab._clear(built)
     assert live_tab._transcript_text(built) == ""
     assert built.live_text.get("1.0", "end").strip() == ""
+
+
+@pytest.fixture
+def on_linux(monkeypatch):
+    pytest.importorskip("arabic_reshaper")
+    pytest.importorskip("bidi")
+    monkeypatch.setattr(rtl_shaping, "SHAPED_PLATFORMS", frozenset({sys.platform}))
+
+
+PERSIAN = "امروز با خانم رضایی گفتگو می‌کنیم که بیست سال معلم بوده است."
+
+
+def test_right_to_left_speech_is_shaped_where_tk_cannot_do_it(on_linux, built, root):
+    root.geometry("460x700")
+    root.deiconify()
+    _update(root)
+    box = built.live_text
+    for n in range(30):
+        live_tab._append_line(built, f"{n} plain English")
+    _update(root)
+    root.geometry("620x700")  # wider before the first right-to-left line
+    _update(root)
+    for n in range(30):
+        live_tab._append_line(built, f"{PERSIAN} {n}")
+    _update(root)
+    assert box.yview()[1] >= 0.999, "the box must follow the text"
+    rows = box.shaped
+    assert rows is not None
+    assert box._shaped._look == rows._now(), "the rows are made for the width of now"
+    drawn = box.get("1.0", "end")
+    assert "0 plain English\n" in drawn
+    assert PERSIAN not in drawn and rtl_shaping._is_shaped(drawn)
+    assert live_tab._transcript_text(built).splitlines()[-1] == f"{PERSIAN} 29"
+
+    box.event_generate("<<SelectAll>>")
+    box.event_generate("<<Copy>>")
+    assert root.clipboard_get() == live_tab._transcript_text(built) + "\n"
+    # Reading an earlier line, the view stays there.
+    box.yview("1.0")
+    _update(root)
+    live_tab._append_line(built, PERSIAN)
+    _update(root)
+    assert box.yview()[0] == 0
+    before = box.get("1.0", "end")
+    for keys in ("<<Paste>>", "<<Cut>>", "<<PasteSelection>>", "<Key-z>", "<BackSpace>"):
+        box.event_generate(keys)
+    assert box.get("1.0", "end") == before
+    live_tab._clear(built)
+    assert box.get("1.0", "end").strip() == "" and box.shaped is None
+    live_tab._append_line(built, "after")
+    assert box.get("1.0", "end").strip() == "after"
+
+
+def test_the_box_stays_a_plain_text_where_tk_shapes(built):
+    assert isinstance(built.live_text, live_tab.ReadingText) == rtl_shaping.applies()
 
 
 def test_copy_puts_the_transcript_on_the_clipboard(built, root):

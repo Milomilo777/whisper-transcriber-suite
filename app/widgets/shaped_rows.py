@@ -123,10 +123,10 @@ class ShapedRows:
 
     def add(self, text: str, tags: tuple[str, ...], rtl: bool) -> None:
         """Append *text*; *rtl*: it is read from right to left."""
-        if not self._parts:
+        if not self.active:  # until now a change of the width was left to Tk
             self._renew(self._now())
+            self.active = rtl_shaping.has_rtl_letter(text)
         self._parts.append((text, tags, rtl))
-        self.active = self.active or rtl_shaping.has_rtl_letter(text)
         for tag in tags:
             self._begins.setdefault(tag, len(self.text))
         self._write(text, tags, rtl, len(self.text))

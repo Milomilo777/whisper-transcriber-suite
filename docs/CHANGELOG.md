@@ -11,7 +11,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - Ticks in the menus, such as the one beside **Help → Usage statistics**, are visible on both themes.
 - On Linux without `python3-tk`, starting the app from the menu shows what to install instead of nothing.
 - On Linux, a click on **Export** in the transcript viewer opens the menu instead of picking an entry.
-- On Linux, Persian, Arabic and Hebrew transcripts are readable in the transcript viewer whatever the interface language is: letters join, sentences run from right to left, and a long one begins on its first row. Copying gives the original text.
+- On Linux, Persian, Arabic and Hebrew transcripts are readable in the transcript viewer and in the Live tab whatever the interface language is: letters join, sentences run from right to left, and a long one begins on its first row. Copying gives the original text.
 - On Linux, empty boxes no longer appear between Persian or Arabic words, and long messages of a right-to-left interface begin on their first row.
 - The Linux AppImage records through PipeWire or PulseAudio, so Live uses the microphone chosen in the system settings and shares it with other programs.
 - On Linux, Live and voice recording end with a message and keep the recording when the sound server stops, instead of hanging.
