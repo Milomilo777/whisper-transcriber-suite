@@ -14,13 +14,15 @@ chmod +x "${image[0]}"
 ```
 
 Without a terminal: in the file manager open **Properties** of the image, switch on
-**Executable as Program** (the name differs between desktops), then double-click it.
+**Executable as Program** (the name differs between desktops), then double-click it. On
+Ubuntu 22.04 the switch is on the **Permissions** page: **Allow executing file as program**.
 
 The image does not need libfuse2. To mount itself it uses `fusermount3` from the
 `fuse3` package, which Ubuntu desktops include. Where mounting is not possible (a container, or
 `fuse3` missing), insert `--appimage-extract-and-run` immediately after
 the filename on each launch. This needs executable temporary storage and
-space for the unpacked app. For repeated use, run with `--appimage-extract`
+space for the unpacked app: about 1 GB stays in `/tmp/appimage_extracted_*` after the app is
+closed, and you can delete that folder. For repeated use, run with `--appimage-extract`
 once in an empty folder and use `./squashfs-root/AppRun` instead.
 FFmpeg and FFprobe licence notices are in `squashfs-root/usr/bin/notices/`.
 The bundled FFmpeg is a GPL build.
@@ -33,8 +35,10 @@ fonts for the scripts you use and enable a system tray for tray controls.
 Live uses the desktop's audio devices through PortAudio and ALSA. With PipeWire or
 PulseAudio it records the input chosen in the system's sound settings. That goes through the
 package `pipewire-alsa` (for PulseAudio `libasound2-plugins` on Debian and Ubuntu), which
-desktops usually install by default. VLC playback
-needs a distribution installation of VLC with its plugins. If embedded
+most desktops install by default. The KDE desktop of Debian 13 does not: run
+`sudo apt install pipewire-alsa` there. VLC playback
+needs a distribution installation of VLC with its plugins. The VLC of Fedora's own
+repositories plays H.264 video, the usual MP4, without a picture. If embedded
 playback is unavailable, use **Open in system player**. Optional voice cloning is disabled in this build.
 The default is CPU even on NVIDIA systems. If your source profile forces
 CUDA, switch to Auto or CPU first. No CUDA libraries are included. For GPU use, prefer the source install with a
