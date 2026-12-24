@@ -5,7 +5,10 @@ from __future__ import annotations
 
 import json
 import random
+import subprocess
 import sys
+import threading
+import time
 import tkinter as tk
 from types import SimpleNamespace
 from tkinter import font as tkfont
@@ -19,6 +22,7 @@ from app import i18n, rtl_shaping
 from app.dialogs import transcript_viewer as tv
 from app.widgets import reading_text as rt
 from app.widgets.shaped_rows import ShapedRows, for_label
+from tests.timing import HANG_TIMEOUT
 
 MARKS = {chr(c) for c in (0x200C, 0x200E, 0x200F, *range(0x202A, 0x202F), *range(0x2066, 0x206A), 0xA0)}
 PERSIAN = [
@@ -205,6 +209,19 @@ def test_the_keys_move_in_the_text(root) -> None:
     assert rows.caret == 0
 
 
+def _wait_for_rows(root: tk.Tk, rows: ShapedRows) -> None:
+    """Until the rows are made for the size and the font of now. Tk tells the box of another font
+    when it has measured its lines again, on a slow machine later than any fixed wait."""
+    root.update()
+    root.tk.call("after", 150)
+    root.update()
+    deadline = time.monotonic() + 10
+    while rows._look != rows._now() and time.monotonic() < deadline:
+        root.tk.call("after", 20)
+        root.update()
+    assert rows._look == rows._now()
+
+
 def test_another_width_or_font_lays_the_same_text_out_again(root) -> None:
     text = "\n".join(PERSIAN * 8)
     box, rows = _box(root, text)
@@ -215,10 +232,7 @@ def test_another_width_or_font_lays_the_same_text_out_again(root) -> None:
     box.yview("7.0")
     for size in ("180x300", "300x300", "900x300"):
         root.geometry(size)
-        root.update()
-        root.after(150, lambda: None)
-        root.tk.call("after", 150)
-        root.update()
+        _wait_for_rows(root, rows)
         font = tkfont.Font(root=root, font=box.cget("font"))
         assert all(font.measure(row) <= box.winfo_width() - 28 for row in box.get("1.0", "end-1c").split("\n"))
         assert rows.text == text and rows.selected_text() == text[5:40]
@@ -226,16 +240,64 @@ def test_another_width_or_font_lays_the_same_text_out_again(root) -> None:
     assert len(rows._lines) < before
     named = tkfont.Font(root=root, family="TkDefaultFont", size=9)
     box.configure(font=named)
-    root.update()
-    root.tk.call("after", 150)
-    root.update()
+    _wait_for_rows(root, rows)
     few = len(rows._lines)
     named.configure(size=24)  # the text size of the program
-    root.update()
-    root.tk.call("after", 150)
-    root.update()
+    _wait_for_rows(root, rows)
     assert len(rows._lines) > few and rows.text == text
     assert top >= 0
+
+
+def test_a_box_at_its_end_stays_there_when_the_rows_change(root) -> None:
+    text = "\n".join(PERSIAN * 8)
+    box, rows = _box(root, text)
+    for at_end in (True, False):
+        box.yview_moveto(1.0 if at_end else 0.3)
+        _wait_for_rows(root, rows)
+        for size in ("900x300", "240x300", "500x300"):
+            top = rows._starts[int(box.index("@0,0").split(".")[0]) - 1]
+            root.geometry(size)
+            _wait_for_rows(root, rows)
+            if at_end:
+                assert box.yview()[1] == 1.0, size
+                root.geometry("700x300")  # a new Live line comes before the rows were made for the new width
+                box.update()
+                box.add_text("\n" + PERSIAN[0], "\n" + PERSIAN[0], "body", rtl=True)
+                _wait_for_rows(root, rows)
+                assert box.yview()[1] == 1.0, size
+            else:
+                assert box.yview()[1] < 0.99 and rows._line_of(top) + 1 == int(box.index("@0,0").split(".")[0]), size
+
+
+_ASK = """
+import sys, tkinter
+root = tkinter.Tk()
+root.withdraw()
+for kind in ("UTF8_STRING", "STRING"):
+    text = root.selection_get(selection="PRIMARY", type=kind)
+    sys.stdout.buffer.write(text.encode("utf-8") + b"\\0")
+"""
+
+
+@pytest.mark.parametrize("many", [1, 200])
+def test_another_program_pastes_the_letters_themselves(root, many) -> None:
+    if root.tk.call("tk", "windowingsystem") != "x11":
+        pytest.skip("only X11 has a selection that a middle click pastes")
+    text = "\n".join(TEXTS[:4] * many)
+    box, _rows = _box(root, text)
+    box.select_all()
+    root.update()
+    with subprocess.Popen([sys.executable, "-c", _ASK], stdout=subprocess.PIPE) as other:
+        answer: list[bytes] = []
+        assert other.stdout is not None
+        reader = threading.Thread(target=lambda: answer.append(other.stdout.read()), daemon=True)  # type: ignore[union-attr]
+        reader.start()
+        deadline = time.monotonic() + HANG_TIMEOUT
+        while reader.is_alive() and time.monotonic() < deadline:
+            root.update()
+            time.sleep(0.005)
+        other.kill()
+    assert answer and answer[0].split(b"\0")[0].decode("utf-8") == text
 
 
 def test_a_left_to_right_box_is_left_to_tk(root) -> None:

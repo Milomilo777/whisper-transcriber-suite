@@ -23,6 +23,9 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - On Linux, Live and voice recording end with a message and keep the recording when the sound server stops, instead of hanging.
 - The Linux AppImage shows the picture of a video on systems newer than Ubuntu 22.04.
 - On Linux, **Ctrl+A** selects everything in a field, and pasting replaces the selection.
+- On Linux, a middle click in another program pastes Persian, Arabic and Hebrew text from a transcript instead of question marks.
+- On Linux, the Live text keeps following new right-to-left lines after the window is resized.
+- On Linux, Live and voice recording no longer lose parts of a second of sound while the disk is busy. If the sound system itself drops sound, the recording now says that a part may be missing.
 
 ## [2.7.0] - 2026-12-24
 

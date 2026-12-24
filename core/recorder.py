@@ -31,6 +31,7 @@ import array
 import logging
 import math
 import os
+import queue
 import shutil
 import stat
 import sys
@@ -407,6 +408,146 @@ class _CaptureWave:
             self._file.close()
 
 
+class _Listener(threading.Thread):
+    """Takes the sound of *stream* on Linux as it comes, whatever the program is doing.
+
+    The buffer of a sound server may hold only two blocks, 128 ms, and the server throws away what does
+    not fit without a word. Every second the recording is forced to the disk, which alone can take
+    longer than that. So no thread but this one waits for sound, and it waits for nothing else.
+
+    When the sound server dies, PortAudio's ALSA code waits inside ``read()`` for minutes and then
+    tries to recover for ever, which takes all memory; not even ``abort()`` from another thread ends
+    that. So only what is there is read. Asking for it never waits, and fails at once when the server is
+    gone. read() asks the same once more and does not wait for what is there. What is left is a server
+    that dies in the microseconds between the two questions: then read() could still begin to recover.
+    """
+
+    def __init__(self, stream: Any, rate: int, stopped: threading.Event, heard: Callable[[], None]) -> None:
+        super().__init__(name="recorder-listen", daemon=True)
+        self._stream = stream
+        self._stopped = stopped
+        self._heard = heard  # called each time sound came
+        self._clock = _SoundClock(rate)
+        self._pieces: queue.SimpleQueue[tuple[bytes, bool] | Exception | None] = queue.SimpleQueue()
+        self._ending = threading.Event()
+        self._block, self._lost = b"", False
+        self.ended = False  # every piece was handed out
+        self.start()
+
+    def close(self) -> None:
+        """No call into the stream is open after this."""
+        self._ending.set()
+        self.join()
+
+    def run(self) -> None:
+        try:
+            looks = 0
+            while True:
+                ending = self._ending.is_set() or self._stopped.is_set()  # what is there now is still taken
+                if self._take():
+                    looks = 0
+                    if not ending:
+                        continue
+                looks += 1
+                if ending:
+                    break
+                if looks > _LOOKS:
+                    raise RuntimeError(_NO_MORE_SOUND)
+                self._stopped.wait(_LOOK_WAIT_S)
+        except Exception as error:  # noqa: BLE001 - next_block() raises it after the sound before it
+            self._pieces.put(error)
+        self._pieces.put(None)
+
+    def _take(self) -> bool:
+        """Read all that is there; False: nothing was."""
+        size = CHANNELS * SAMPLE_WIDTH_BYTES
+        taken = 0
+        while True:
+            try:
+                available = self._stream.read_available
+            except Exception as error:
+                if _INPUT_OVERFLOWED not in error.args[1:2]:
+                    raise RuntimeError(_NO_MORE_SOUND) from error
+                available = 0  # the next read() reports the lost sound
+            if available < 0:
+                raise RuntimeError(_NO_MORE_SOUND)
+            if not available:
+                break
+            piece, overflow = self._stream.read(min(available, _READ_FRAMES))
+            self._pieces.put((bytes(piece), bool(overflow)))
+            taken += len(piece) // size
+        if not taken:
+            return False
+        self._heard()
+        if missing := self._clock.heard(taken, time.monotonic()):
+            logger.warning("The sound system dropped %.2f s of the microphone's sound", missing)
+            self._pieces.put((b"", True))
+        return True
+
+    def next_block(self) -> tuple[bytes, bool] | None:
+        """A whole block, at the end the rest; None: not yet, or :attr:`ended`."""
+        size = _READ_FRAMES * CHANNELS * SAMPLE_WIDTH_BYTES
+        while len(self._block) < size:
+            try:
+                piece = self._pieces.get(timeout=_LOOK_WAIT_S)
+            except queue.Empty:
+                return None
+            if isinstance(piece, Exception):
+                raise piece
+            if piece is None:
+                self.ended = True
+                return self.rest()
+            self._block += piece[0]
+            self._lost = self._lost or piece[1]
+        return self.rest(size)
+
+    def rest(self, size: int | None = None) -> tuple[bytes, bool] | None:
+        """The first *size* bytes of what was taken for the next block, or all of it."""
+        found, self._block = (self._block, b"") if size is None else (self._block[:size], self._block[size:])
+        lost, self._lost = self._lost, False
+        return (found, lost) if found or lost else None
+
+
+class _SoundClock:
+    """Tells sound that never came from sound that came late, by the time that passed.
+
+    Right after all sound was taken, the recording is behind the clock by a steady time, the best moment
+    of a second by the same as that of any other second. If two seconds in a row stay further behind,
+    sound is missing. The clocks themselves drift apart by less than a millisecond in a second.
+    """
+
+    _SECONDS = 1.0
+    _MOMENTS = 10
+    _MISSING_S = 0.03  # sound servers were seen to drop 43 ms and more at a time
+
+    def __init__(self, rate: int) -> None:
+        self._rate = rate
+        self._frames = 0
+        self._behind: float | None = None  # the best moment of the last second without a loss
+        self._doubt: float | None = None  # the same for one second that was further behind
+        self._best, self._moments, self._since = math.inf, 0, 0.0
+
+    def heard(self, frames: int, now: float) -> float:
+        """*frames* came, and nothing is left; the seconds of sound found missing (mostly 0)."""
+        self._frames += frames
+        if not self._moments:
+            self._since = now
+        self._best = min(self._best, now - self._frames / self._rate)
+        self._moments += 1
+        if self._moments < self._MOMENTS or now - self._since < self._SECONDS:
+            return 0.0
+        best, self._best, self._moments = self._best, math.inf, 0
+        if self._behind is None or best - self._behind < self._MISSING_S:
+            self._behind, self._doubt = best, None
+            return 0.0
+        if self._doubt is None:
+            self._doubt = best
+            return 0.0
+        missing = min(best, self._doubt) - self._behind
+        self._behind, self._doubt = min(best, self._doubt), None
+        return missing
+
+
 @dataclass
 class Recorder:
     """Owns a single recording session.
@@ -730,37 +871,15 @@ class Recorder:
                    self._started_at + self.max_mic_seconds - time.time())
 
     def _next_block(self, stream: Any) -> tuple[Any, bool] | None:
-        """The next block of *stream* and whether sound was lost before it; None: the recording has ended.
-
-        When the sound server dies, PortAudio's ALSA code waits inside ``read()`` for minutes and then
-        tries to recover for ever, which takes all memory; not even ``abort()`` from another thread ends
-        that. So on Linux only what is there is read. Asking for it never waits, and fails at once when
-        the server is gone. Pieces are taken as they come: the buffer may hold only two blocks.
-        read() asks the same once more and does not wait for what is there. What is left is a server
-        that dies in the microseconds between the two questions: then read() could still begin to
-        recover.
-        """
-        if not sys.platform.startswith("linux") or not hasattr(type(stream), "read_available"):
+        """The next block of *stream* and whether sound was lost before it; None: the recording has ended."""
+        if not isinstance(stream, _Listener):
             return stream.read(_READ_FRAMES)
-        block, lost, looks = b"", False, 0
-        size = CHANNELS * SAMPLE_WIDTH_BYTES
-        while len(block) < _READ_FRAMES * size:
-            try:
-                available = stream.read_available
-            except Exception as error:
-                if _INPUT_OVERFLOWED not in error.args[1:2]:
-                    raise RuntimeError(_NO_MORE_SOUND) from error
-                available = 0  # the next read() reports the lost sound
-            if available > 0:
-                piece, overflow = stream.read(min(available, _READ_FRAMES - len(block) // size))
-                block, lost, looks = block + bytes(piece), lost or overflow, 0
-                continue
-            looks += 1
-            if available < 0 or looks > _LOOKS:
-                raise RuntimeError(_NO_MORE_SOUND)
-            if self._stop_event.wait(_LOOK_WAIT_S) or self.startup_cancel.is_set() or self.sample_seconds_left <= 0:
-                return (block, lost) if block else None
-        return block, lost
+        while True:
+            found = stream.next_block()
+            if found is not None or stream.ended:  # after Stop it ends with the last sound before Stop
+                return found
+            if self.startup_cancel.is_set() or self.sample_seconds_left <= 0:
+                return stream.rest()
 
     def _mic_loop(self) -> None:
         wf: _CaptureWave | None = None
@@ -804,6 +923,7 @@ class Recorder:
                     self._capture_tick()
                 # Native teardown may block long after the final read.
                 listening.callback(self._capture_tick, finished=True)
+                source: Any = stream
                 # The requested rate is a hint; a fixed-rate device (or a
                 # future PortAudio that nearest-matches instead of
                 # raising) can silently open at a different rate. Read
@@ -821,19 +941,25 @@ class Recorder:
                 # memory (a multi-hour recording would OOM the app).
                 wf = self._open_wave(actual_rate)
                 self._stream = stream
+                if sys.platform.startswith("linux") and hasattr(type(stream), "read_available"):
+                    source = _Listener(stream, actual_rate, self._stop_event, self._capture_tick)
+                    listening.callback(source.close)
                 remaining = (None if self.max_mic_seconds is None
                              else int(actual_rate * self.max_mic_seconds) * CHANNELS * SAMPLE_WIDTH_BYTES)
                 self._capture_tick()
-                while not self._stop_event.is_set() and not self.startup_cancel.is_set():
+                while not self.startup_cancel.is_set():
+                    if self._stop_event.is_set() and source is stream:
+                        break
                     if remaining == 0 or self.sample_seconds_left <= 0:
                         break
                     reading = True
-                    found = self._next_block(stream)
+                    found = self._next_block(source)
                     if found is None:
                         break
                     data, overflow = found
                     reading = False
-                    self._capture_tick()
+                    if source is stream:
+                        self._capture_tick()
                     if overflow:
                         # PortAudio dropped samples between reads: the
                         # block sequence continues but the missing audio
