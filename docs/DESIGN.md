@@ -41,8 +41,9 @@ How the interface looks, speaks and behaves. The toolkit is Tkinter with the sv-
 
 ## Messages
 
-- **Information does not interrupt.** "Saved", "copied", "nothing found" are notices along the bottom edge: they leave by
+- **Information does not interrupt.** New messages such as "saved" or "copied" are notices along the bottom edge: they leave by
   themselves, stay under the mouse and never take the keyboard focus (`app/widgets/notice.py`).
+  Some older ones, such as "No match" in the transcript viewer, are still message boxes.
   **(test)** `tests/app/test_notice.py`
 - **Dialogs are for decisions**: questions, errors that need action, consent, possible loss of data.
 - **The safe answer is the default.** Return on "Cancel transcription?" must not cancel it. A new yes/no dialog has to be
@@ -71,8 +72,9 @@ How the interface looks, speaks and behaves. The toolkit is Tkinter with the sv-
 
 ## Keyboard and speed
 
-- Everything reachable with the mouse is reachable with Tab, Return and Space, and clickable text shows its focus
-  (`link_font` in `app/theme/fonts.py`). Tested only for section links, disclosures and notices.
+- New controls work with Tab, Return and Space as well as with the mouse. New clickable text uses `make_link`
+  (`app/widgets/disclosure.py`), which also shows the focus. Some older links in About, Report a problem and Advanced still
+  react to the mouse only. Tested only for section links, disclosures and notices.
 - Only the Tk thread touches widgets, and it should not wait for a disk, a network or a model. Work runs elsewhere
   and comes back through a queue (`docs/ARCHITECTURE.md` "Threading rules"). On Linux, sound is read in a
   thread that does nothing else, because the sound server drops what is not read in time (`core/recorder.py`).
@@ -80,8 +82,10 @@ How the interface looks, speaks and behaves. The toolkit is Tkinter with the sv-
 ## Check a visual change
 
 1. Look at the running app, not only the code: light and dark, 100 % and 150 % scaling, English and one right-to-left
-   language (`WTS_UI_LANGUAGE=fa python gui.py`).
-2. Use a separate profile, so your own settings stay as they are: `WTS_PROFILE_DIR=<empty folder>` (`docs/TESTING.md`).
+   language: set the environment variable `WTS_UI_LANGUAGE` to `fa`, then start the app (commands for each shell:
+   [TRANSLATING.md](TRANSLATING.md)).
+2. Use a separate profile, so your own settings stay as they are: set `WTS_PROFILE_DIR` to an empty folder in the same way
+   (`docs/TESTING.md`).
    Usage statistics are on in a new profile: untick **Help > Usage statistics** there, so that test runs are not counted.
 3. Try a language with long labels (German, Finnish) as well as English.
 4. Put a before and an after screenshot in the pull request.

@@ -38,14 +38,17 @@ Untrusted input enters here, most important first:
   `MAX_CONFIG_BYTES`, only the keys in `ONLINE_ALLOWED_KEYS` are honoured: a `model_catalog` entry must name a
   Hugging Face repo of a publisher in `ONLINE_MODEL_OWNERS`, and `stats_url` must stay on the project's domain); the
   published language models in the same file (`language_models`, `core/language_model_feed.py`: any Hugging Face repo, but
-  each row carries a commit and the size and SHA-256 of every file, and it is downloaded only after a click); model
+  each row carries a commit and the size and SHA-256 of every file, and it is downloaded only when somebody asks for it in
+  the app or on the web page); model
   downloads from the Hugging Face Hub (`core/model_manager.py`); the self-updating yt-dlp copy (`core/yt_dlp_update.py`, SHA-256 checked download from the
   yt-dlp GitHub releases); on-demand `pip install --target` of optional packages (`core/optional_deps.py`); the site-specific
   download helpers in `core/integrations/`; the opt-in cloud engines and the LLM panel (`core/llm.py`, user-chosen
   OpenAI-compatible base URL); and the desktop finish webhook (`core/finish_hooks.py`, an address only the user sets).
 - **Assistant access** (`core/server/mcp.py`, `mcp_control.py`, `mcp_files.py`): MCP tools can read media and export results
   only inside the folders of `mcp_allowed_folders` (empty by default), and local files only over stdio or a loopback
-  connection. Leaving such a folder through a path, link or race belongs here.
+  connection. Leaving such a folder through a path, link or race belongs here. `set_settings`
+  permanently changes the settings in `SAFE_KEYS` and has no local-only check: any client that passes the password check, or
+  any device on the network when no password is set, can call it. A value outside that list belongs here.
 - **The local AI server** (`core/local_llm_server.py`): a pinned `llama-server` child on `127.0.0.1` with a new random key
   per start. Its output is text from a model that read an untrusted transcript.
 - **Configuration files**: `config.json` in the per-user folder (`core/config.py`, with `LOCAL_ONLY_KEYS` that no remote

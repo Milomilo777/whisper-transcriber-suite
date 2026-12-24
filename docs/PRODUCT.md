@@ -18,22 +18,28 @@ Everything else is secondary to that path. (The Store edition has no link field 
 
 ### 1. Recordings stay on the user's computer
 - The default engine is local. The two cloud speech engines (Gemini, Google Cloud) and a remote AI provider are
-  used only after the user picks and configures them.
+  used only after the user picks and configures them. The optional finish webhook sends a job summary, and the transcript
+  text only if the user ticks that option.
   Source: `docs/ROADMAP.md` "What the project deliberately does not do"; `README.md` "What leaves your computer".
 - Every connection the app can make belongs in the table in `docs/CONFIG.md` "Network use": when, where to, what is
-  sent, how to stop it. A change that adds a connection adds its row.
+  sent, how to stop it. A change that adds a connection adds its row. The test of that
+  table compares the default addresses only, so a missing row is found in review.
 - **File > Work offline** stops new connections in every process of the app (`core/offline.py`); a download that is
-  already running finishes. An action that needs the network says so and offers to turn the switch off; it never fails
-  silently. Known limits: `docs/WORK_OFFLINE.md` "Limits".
-  Tests: `tests/core/test_offline.py`, `tests/core/test_offline_call_sites.py`,
+  already running finishes. An action the person starts says that the switch is on; downloading a link, fetching its
+  captions and checking for updates also offer to turn it off. Automatic requests are skipped and counted in the
+  Network log. Known limits: `docs/WORK_OFFLINE.md` "Limits".
+  Tests: `tests/core/test_offline_activity.py` (finds a network call that does not ask; exceptions with their reason:
+  `tests/core/offline_network_allowlist.txt`), `tests/core/test_offline.py`, `tests/core/test_offline_call_sites.py`,
   `tests/core/test_config_docs_network.py`.
 
 ### 2. Finished work is never lost
 - Save first, report second: output files, the history row and the resume checkpoint are written before the UI or
   the worker says "done". Source: `AGENTS.md` "Code rules"; `finish_task` in
   `app/services/transcription_service.py`. Tests: `tests/app/test_dataloss_regressions.py`.
-- A crash of the speech engine must not take the window with it. Transcription runs in a separate process
-  (`core/worker.py`, ADR 0001 in `docs/DECISIONS.md`).
+- A crash of the speech engine must not take the window with it. The desktop queue and Live transcribe in a separate
+  process (`core/worker.py`, ADR 0001 in `docs/DECISIONS.md`). Known exception: jobs from Phone access, the API and MCP
+  run inside the server's process, which is the app itself when the server was started from the tab
+  (`core/server/jobs.py`).
 - Saved text that can no longer be matched to its recording is kept aside, not deleted
   (`docs/ARCHITECTURE.md` "Transcription").
 
