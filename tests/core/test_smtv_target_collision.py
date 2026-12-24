@@ -287,3 +287,11 @@ def test_a_refused_publication_cleans_up_and_reports(tmp_path, monkeypatch):
     with pytest.raises(RuntimeError, match="could not finalise download"):
         svc._run_smtv_task(_task(tmp_path))  # type: ignore[arg-type]
     assert os.listdir(tmp_path) == []
+
+
+def test_a_very_long_server_name_keeps_its_ending(tmp_path):
+    svc, events = _service()
+    task = _task(tmp_path)
+    task.format_info["video"]["url"] = f"https://cdn.example/dl?file=2021/0520/{'a' * 227}.mp4"
+    svc._run_smtv_with_fallback(task, 1, object())
+    assert _saved(events).endswith("a.mp4")

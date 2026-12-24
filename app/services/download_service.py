@@ -3118,7 +3118,7 @@ class DownloadService:
             # OSError on write. Run it through the same sanitiser smtv.py
             # already applies in filename_for()/transcript_filename(), and
             # fall back to a safe default if it sanitises down to nothing.
-            basename = smtv_mod._sanitise_filename(raw_basename) or "smtv_episode"
+            basename = smtv_mod._sanitise_filename(raw_basename, keep_extension=True) or "smtv_episode"
         else:
             # filename_for() already sanitises its CDN/title-derived name.
             basename = smtv_mod.filename_for(
