@@ -55,6 +55,26 @@ def bind_sequences(key: str) -> list[str]:
     return [f"<{mod}-{key}>"]
 
 
+def select_all_with_ctrl_a(root: tk.Misc) -> None:
+    """On Linux, Ctrl+A selects everything in a field or a list, and a paste takes the place of what is
+    selected, as on Windows.
+
+    Tk follows Emacs on X11: Ctrl+A goes to the start of the line, and its plain Text and Entry
+    boxes paste beside the selection, so "select all, paste" left the old text there. Home, Ctrl+/
+    and every other key keep their meaning.
+    """
+    if sys.platform in ("win32", "darwin"):
+        return
+    keys = ("<Control-Key-a>", "<Control-Lock-Key-A>")
+    root.event_delete("<<LineStart>>", *keys)
+    root.event_add("<<SelectAll>>", *keys)
+    for name in ("Text", "Entry"):
+        own = root.tk.call("bind", name, "<<Paste>>")
+        root.tk.call("bind", name, "<<Paste>>",
+                     "if {![catch {::tk::GetSelection %W CLIPBOARD}]} {catch {%W delete sel.first sel.last}}\n"
+                     f"{own}")
+
+
 def bind_shortcut(widget: tk.Misc, key: str, func: Callable[[], Any]) -> None:
     """Bind the platform's shortcut for ``key`` on ``widget`` to ``func()``."""
     windows = sys.platform == "win32" and not is_mac()

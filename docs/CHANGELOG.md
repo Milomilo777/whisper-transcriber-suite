@@ -15,6 +15,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - On Linux, empty boxes no longer appear between Persian or Arabic words, and long messages of a right-to-left interface begin on their first row.
 - The Linux AppImage records through PipeWire or PulseAudio, so Live uses the microphone chosen in the system settings and shares it with other programs.
 - The Linux AppImage shows the picture of a video on systems newer than Ubuntu 22.04.
+- On Linux, **Ctrl+A** selects everything in a field, and pasting replaces the selection.
 
 ## [2.7.0] - 2026-12-24
 
