@@ -1,7 +1,7 @@
 # Contributing to Whisper Transcriber Suite
 
-Thanks for considering a contribution. This is a Windows desktop app
-(Python + Tkinter) that transcribes audio/video locally with Whisper
+Thanks for considering a contribution. This is a desktop app for Windows,
+macOS and Linux (Python + Tkinter) that transcribes audio/video locally with Whisper
 and downloads videos via `yt-dlp` — see [README.md](README.md) for
 what it does and [AGENTS.md](AGENTS.md) for the build and test commands.
 
@@ -27,9 +27,9 @@ pip install -r requirements.txt
 python gui.py
 ```
 
-Python 3.11+ on Windows. The app also runs on Linux (headless `gui.py
-serve`) and there's early macOS support (`platform/macos/`) — see
-[docs/CHANGELOG.md](docs/CHANGELOG.md) for what's shipped.
+Python 3.11+. Windows is the main platform. For Linux (desktop or headless) see
+[platform/linux/README.md](platform/linux/README.md), for a Mac
+[platform/macos/README.md](platform/macos/README.md).
 
 ## Quality bar (checked on every push by CI)
 
