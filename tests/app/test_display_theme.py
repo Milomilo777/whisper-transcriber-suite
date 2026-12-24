@@ -294,6 +294,8 @@ def test_viewer_toolbars_fit_the_window(root, tmp_path, monkeypatch, factor) -> 
     from core import subtitle_edit
     from core.transcriber import _write_outputs
 
+    # Before the platform is replaced: writing a file uses what the real system has.
+    written = _write_outputs(str(tmp_path / "talk"), _segments(), str(tmp_path / "talk.mp4"), ["json"])
     monkeypatch.setattr(subtitle_edit, "is_supported", lambda: True)
     monkeypatch.setattr(sys, "platform", "win32")  # scale_factor follows tk scaling
     # python-vlc reads Windows-only environment variables once sys.platform says win32
@@ -303,7 +305,6 @@ def test_viewer_toolbars_fit_the_window(root, tmp_path, monkeypatch, factor) -> 
     _scale(root, factor)
     script_fonts.scale_theme_fonts(root, factor)
     dpi.remember_scale(root)
-    written = _write_outputs(str(tmp_path / "talk"), _segments(), str(tmp_path / "talk.mp4"), ["json"])
     viewer = tv.TranscriptViewer(root, next(p for p in written if p.endswith(".json")))
     viewer.withdraw()
     try:
