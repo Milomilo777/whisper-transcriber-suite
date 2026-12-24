@@ -1,5 +1,5 @@
 {
-  "about": "Corresponding source of the GPL FFmpeg builds the app bundles, pinned by URL, byte size and SHA-256 (same entry shape as platform/windows/build-deps.json, always with an empty 'files' list). Two platforms may pin the very same tarball (same file name, URL and SHA-256); the tool then fetches and attaches it once. tools/fetch_ffmpeg_source.py downloads each tarball, refuses any mismatch and names it for attaching to a GitHub release (docs/RELEASE_PROCESS.md, step 'Attach the FFmpeg source'). 'builds' says which bundled binaries the source belongs to.",
+  "about": "Corresponding source of the GPL FFmpeg builds the app bundles, pinned by URL, byte size and SHA-256 (same entry shape as platform/windows/build-deps.json, always with an empty 'files' list). Two platforms may pin the very same tarball (same file name, URL and SHA-256); the tool then fetches and attaches it once. tools/fetch_ffmpeg_source.py downloads each tarball, refuses any mismatch and names it for attaching to a GitHub release (docs/RELEASE_PROCESS.md, step 'Attach the FFmpeg source'). The Linux entry is fetched only by name (--platform linux), for a release that contains the AppImage. 'builds' says which bundled binaries the source belongs to.",
   "deps": [
     {
       "name": "ffmpeg-source-windows",
@@ -25,6 +25,19 @@
       "builds": "macOS ffmpeg and ffprobe 9.0.2: evermeet.cx (x86_64) and ffmpeg.martin-riedl.de build 1789931890_9.0.2 (arm64) (platform/macos/pyinstaller/fetch_mac_binaries.sh)",
       "builder_source_note": "evermeet.cx lists the library sources on https://evermeet.cx/ffmpeg/; martin-riedl.de publishes its build script at https://git.martin-riedl.de/ffmpeg/build-script and the library versions of each build in its versions.txt",
       "asset_name": "WhisperTranscriberSuite-v{app_version}-source-ffmpeg-9.0.2.tar.xz",
+      "files": []
+    },
+    {
+      "name": "ffmpeg-source-linux",
+      "version": "FFmpeg release/8.1 branch, git commit 945159fc5ba05803b630b64bfe62ace6d50b85ad",
+      "url": "https://codeload.github.com/FFmpeg/FFmpeg/tar.gz/945159fc5ba05803b630b64bfe62ace6d50b85ad",
+      "size": 16980104,
+      "sha256": "5c7e577c1b820fb0f7f22354878e540cd08a025125b893e55bfc8d4dc200647a",
+      "hash_source": "computed from two identical downloads on 2026-12-24 (GitHub publishes no checksum for commit archives); every file has the blob id that the GitHub tree API lists for this commit",
+      "platform": "linux",
+      "builds": "Linux ffmpeg and ffprobe in the AppImage: BtbN linux64-gpl-8.1 build n8.1.3-1018-g945159fc5b of autobuild-2026-11-30-12-45 (ff_url in platform/linux/build_appimage.sh)",
+      "builder_source_note": "the file name is git describe output, so -g945159fc5b is the commit, 1018 commits after tag n8.1.3; the build scripts apply no patch to FFmpeg and pin the source of each linked library in scripts.d: https://github.com/BtbN/FFmpeg-Builds/tree/c749f2e6531ef8ff4b83c5babe7af739d5243aa6/scripts.d",
+      "asset_name": "WhisperTranscriberSuite-v{app_version}-source-ffmpeg-8.1.3-1018-g945159fc5b.tar.gz",
       "files": []
     }
   ]

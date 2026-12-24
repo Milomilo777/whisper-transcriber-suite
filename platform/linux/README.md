@@ -54,7 +54,7 @@ after packaging and checks that the sample's playback clock advances.
 Tracebacks and ERROR records in the desktop and worker logs fail the build. Inspect `linux-diagnostics` for
 logs, screenshots, file size and per-file glibc requirements. The
 `linux-x86_64` artifact requires successful checks. No release is created.
-Before shipping, attach the matching FFmpeg source as described in
+Before shipping, attach the matching FFmpeg source (`--platform linux`) as described in
 [the release process](../../docs/RELEASE_PROCESS.md), and check the microphone, tray, RTL layout, a download and
 tool update across restarts on a real desktop.
 
