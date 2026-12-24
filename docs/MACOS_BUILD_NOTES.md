@@ -14,7 +14,7 @@ components. Building on an older host does not lower that requirement.
 stops the build. This matches the final bundle verifier rather than using a
 successful smoke run as an exception to metadata checks.
 
-The 2.6.0 Intel Mac package requires macOS 12 Monterey or later. The
+The 2.7.0 Intel Mac package requires macOS 12 Monterey or later. The
 Apple-silicon package requires macOS 14 Sonoma or later. Intel Deno and
 protobuf require 12.0 and ONNX Runtime requires 11.0, so the Intel bundle
 declares `LSMinimumSystemVersion` 12.0.
@@ -152,7 +152,7 @@ repo-root spec on Apple silicon, starting from Homebrew's ffmpeg in `bin/`
    These contain the Apple silicon and Intel DMGs respectively. Check the bundled minimum
    versions in the logs against the release notes and verify the actual DMGs as arranged.
 3. **For a local Intel build**, use a build/test host that meets the bundled dependencies'
-   computed minimum (macOS 12.0 for the 2.6.0 Intel payloads). From a fresh clone,
+   computed minimum (macOS 12.0 for the 2.7.0 Intel payloads). From a fresh clone,
    run `bash platform/macos/build_mac.sh` in a logged-in desktop session. It runs
    `verify_mac_bundle.sh`, `smoke_test_app.sh` and `test_dmg.sh`; all must pass.
    A higher `WTS_MACOS_MIN` is allowed; a lower value is rejected. CI artifacts
