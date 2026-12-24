@@ -138,6 +138,7 @@ Name=Whisper Transcriber Suite
 Comment=Offline transcription + subtitle downloader
 Exec="$BIN_LOCAL/whisper-transcriber-suite"
 Icon=$ICON_SRC
+StartupWMClass=Whispertranscribersuite
 Terminal=false
 Categories=AudioVideo;Audio;Utility;
 EOF

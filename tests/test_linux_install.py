@@ -2,9 +2,11 @@
 from __future__ import annotations
 
 from pathlib import Path
+import re
 import shutil
 import subprocess
 import sys
+import tkinter as tk
 
 import pytest
 
@@ -46,3 +48,30 @@ def _install(tmp_path: Path, sound_status: int) -> tuple[str, str]:
 def test_installer_names_the_missing_microphone_library(tmp_path, status):
     warnings, _entry = _install(tmp_path, status)
     assert ("sudo apt install libportaudio2" in warnings) == bool(status)
+
+
+def test_desktop_entries_match_the_window_class(tmp_path, monkeypatch):
+    from app import app as gui
+
+    seen: list[dict[str, str]] = []
+
+    class Stop(Exception):
+        pass
+
+    def init(self, *args, **kwargs):
+        seen.append(kwargs)
+        raise Stop
+
+    monkeypatch.setattr(tk.Tk, "__init__", init)
+    for platform in ("linux", "win32", "darwin"):
+        monkeypatch.setattr(sys, "platform", platform)
+        with pytest.raises(Stop):
+            gui.App()
+    monkeypatch.undo()
+    assert seen == [{"className": "Whispertranscribersuite"}, {}, {}]
+
+    line = f"StartupWMClass={seen[0]['className']}"
+    assert line in _install(tmp_path, 0)[1].splitlines()
+    build = (ROOT / "platform/linux/build_appimage.sh").read_text(encoding="utf-8")
+    image_entry = re.search(r"<<'DESKTOP'\n(.*?)\nDESKTOP\n", build, re.S)
+    assert image_entry and line in image_entry.group(1).splitlines()

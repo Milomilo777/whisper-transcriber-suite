@@ -73,6 +73,7 @@ Type=Application
 Name=Whisper Transcriber Suite
 Exec=WhisperTranscriberSuite %F
 Icon=whisper
+StartupWMClass=Whispertranscribersuite
 Categories=AudioVideo;Audio;
 Terminal=false
 DESKTOP
