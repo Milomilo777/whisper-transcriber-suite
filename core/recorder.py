@@ -508,7 +508,7 @@ class Recorder:
                     if (self.device_index is not None or self.recover_reference
                             or self.startup_cancel.is_set() or not _rescan_if_idle(sd)):
                         raise
-                    info = cast("dict[str, Any]", sd.query_devices(None, kind="input"))
+                    info = cast("dict[str, Any]", sd.query_devices(_sound_server_input(sd), kind="input"))
                 if self.startup_cancel.is_set():
                     raise RecorderUnavailable("Recording cancelled")
                 host = _check_mic_host(sd, info)

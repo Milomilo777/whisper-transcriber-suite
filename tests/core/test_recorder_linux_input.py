@@ -57,6 +57,21 @@ def test_the_sound_server_is_preferred_to_a_raw_card(monkeypatch, tmp_path, othe
     assert opened and set(opened) == {wanted}
 
 
+@pytest.mark.parametrize("platform,wanted", [("linux", 1), ("win32", 0)])
+def test_the_sound_server_is_preferred_after_a_new_scan_too(monkeypatch, tmp_path, platform, wanted) -> None:
+    """No input at first, as after the login: the list is made again and then looked at the same way."""
+    sound = _Sound()
+    found = _Sound((RAW, 2), ("default", 2)).devices
+
+    def scan(sd) -> bool:
+        sd.devices = found
+        return True
+
+    monkeypatch.setattr(rec, "_rescan_if_idle", scan)
+    opened = _opened(monkeypatch, tmp_path, sound, platform)
+    assert opened and set(opened) == {wanted}
+
+
 def test_a_raw_card_is_used_when_there_is_nothing_else(monkeypatch, tmp_path) -> None:
     assert set(_opened(monkeypatch, tmp_path, _Sound((RAW, 2), ("HDMI (hw:0,3)", 0)))) == {0}
 
