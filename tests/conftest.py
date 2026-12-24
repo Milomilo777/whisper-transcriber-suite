@@ -481,6 +481,12 @@ def _no_os_tray_icon(monkeypatch):
     monkeypatch.setattr(pystray, "Icon", _NoOsTrayIcon)
 
 
+@pytest.fixture(autouse=True)
+def _no_linux_notifications(monkeypatch):
+    """No test shows a notification on the desktop of a person who runs the suite on Linux."""
+    monkeypatch.setenv("DBUS_SESSION_BUS_ADDRESS", "disabled:")
+
+
 #: Tests that tried to create a REAL pystray icon (see _forbid_real_tray_icons).
 REAL_TRAY_ICON_ATTEMPTS: list[str] = []
 

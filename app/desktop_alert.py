@@ -2,7 +2,8 @@
 
 Windows has its tray toast (``app.widgets.tray``); the Mac has no tray, so a finished job used to
 make only the chime. ``job_done`` is the one place the completion signal fans out to a desktop
-notification: it does nothing off macOS, so Windows and Linux behave exactly as before.
+notification: it does nothing off macOS. On Linux the tray asks :func:`post_linux` when its icon
+cannot show a notification.
 
 How the notification is posted (proved in the macOS 13 VM, see ``docs/MACOS_BUILD_NOTES.md``):
 ``/usr/bin/osascript`` runs a fixed three-line AppleScript whose ``run`` handler reads the text and
@@ -33,9 +34,12 @@ from __future__ import annotations
 
 import ctypes
 import ctypes.util
+import html
+import json
 import logging
 import os
 import re
+import shutil
 import subprocess
 import sys
 import threading
@@ -44,6 +48,7 @@ from typing import Any
 
 from app import mac_native
 from app.i18n import N_, _, ngettext, translate
+from core.paths import resource_base
 
 logger = logging.getLogger(__name__)
 
@@ -111,22 +116,23 @@ def build_osascript_argv(text: str, title: str, osascript: str | None = None) ->
 
 
 def _run(argv: list[str]) -> None:
-    """Run ``osascript`` (worker thread); every failure is logged, none raised."""
+    """Run ``osascript`` or ``gdbus`` (worker thread); every failure is logged, none raised."""
+    tool = os.path.basename(argv[0])
     try:
         done = subprocess.run(
             argv, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE,
             timeout=OSASCRIPT_TIMEOUT_S, check=False)
     except subprocess.TimeoutExpired:
-        logger.warning("Desktop notification: osascript did not finish in %d s", OSASCRIPT_TIMEOUT_S)
+        logger.warning("Desktop notification: %s did not finish in %d s", tool, OSASCRIPT_TIMEOUT_S)
     except OSError as exc:
-        logger.warning("Desktop notification could not start osascript: %s", exc)
+        logger.warning("Desktop notification could not start %s: %s", tool, exc)
     except Exception:  # noqa: BLE001 - a worker thread has no caller to receive it
         logger.exception("Desktop notification failed unexpectedly")
     else:
         if done.returncode != 0:
             detail = (done.stderr or b"").decode("utf-8", "replace").strip()
-            logger.warning("Desktop notification failed (osascript exit %s): %s",
-                           done.returncode, detail[:200])
+            logger.warning("Desktop notification failed (%s exit %s): %s",
+                           tool, done.returncode, detail[:200])
 
 
 def post_notification(text: str, title: str) -> None:
@@ -137,11 +143,43 @@ def post_notification(text: str, title: str) -> None:
             _missing_logged = True
             logger.info("Desktop notification skipped: %s not found", OSASCRIPT)
         return
-    argv = build_osascript_argv(text, title)
-    thread = threading.Thread(target=_run, args=(argv,), name="mac-notify", daemon=True)
+    _start(build_osascript_argv(text, title), "mac-notify")
+
+
+def _start(argv: list[str], name: str) -> None:
+    thread = threading.Thread(target=_run, args=(argv,), name=name, daemon=True)
     _threads[:] = [t for t in _threads if t.is_alive()]
     _threads.append(thread)
     thread.start()
+
+
+# ---------------------------------------------------------------------------- Linux
+
+def build_gdbus_argv(text: str, title: str, gdbus: str = "gdbus") -> list[str]:
+    """The argument list that asks the desktop's notification service to show ``text``."""
+    def quoted(value: str) -> str:  # GVariant text has the escapes of a JSON string
+        return json.dumps(_clean(value), ensure_ascii=False)
+
+    icon = os.path.join(resource_base(), "assets", "whisper.png")
+    return [gdbus, "call", "--session", "--dest", "org.freedesktop.Notifications",
+            "--object-path", "/org/freedesktop/Notifications",
+            "--method", "org.freedesktop.Notifications.Notify", "--",
+            quoted(APP_TITLE), "0", quoted(icon), quoted(title),
+            quoted(html.escape(text, quote=False)),  # the text may hold markup, the title may not
+            "[]", "{}", "-1"]
+
+
+def post_linux(text: str, title: str) -> None:
+    """Show a notification on a Linux desktop; returns at once. ``gdbus`` comes with GLib, which
+    GNOME itself needs, so neither pystray's GTK route nor another Python package is required."""
+    global _missing_logged
+    gdbus = shutil.which("gdbus")
+    if gdbus is None:
+        if not _missing_logged:
+            _missing_logged = True
+            logger.info("Desktop notification skipped: gdbus not found")
+        return
+    _start(build_gdbus_argv(text, title, gdbus), "linux-notify")
 
 
 # ---------------------------------------------------------------------- when to post
