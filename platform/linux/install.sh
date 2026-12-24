@@ -22,9 +22,8 @@ if [ ! -f "$REPO_ROOT/gui.py" ]; then
   exit 1
 fi
 VENV="$REPO_ROOT/.venv"
-BIN_LOCAL="$HOME/.local/bin"
-DESKTOP_DIR="$HOME/.local/share/applications"
-ICON_SRC="$REPO_ROOT/assets/whisper.png"
+# shellcheck source=launchers.sh
+. "$SCRIPT_DIR/launchers.sh"
 
 say() { printf '\033[1;36m[whisper]\033[0m %s\n' "$*"; }
 warn() { printf '\033[1;33m[whisper] WARN:\033[0m %s\n' "$*" >&2; }
@@ -110,48 +109,16 @@ else
 fi
 deactivate
 
-# ---------------------------------------------------------------- launchers
-mkdir -p "$BIN_LOCAL"
-# Use the same byte-wise path quoting at install and uninstall, even after a locale change.
-# GUI launcher — activates the venv, puts the venv + repo bin on PATH so
-# yt-dlp / ffmpeg resolve, then runs the app.
-{
-  LC_ALL=C printf '#!/usr/bin/env bash\nREPO_ROOT=%q\nVENV=%q\n' "$REPO_ROOT" "$VENV"
-  cat <<'EOF'
-export PATH="$REPO_ROOT/bin:$VENV/bin:$PATH"
-exec "$VENV/bin/python" "$REPO_ROOT/gui.py" "$@"
-EOF
-} > "$BIN_LOCAL/whisper-transcriber-suite"
-chmod +x "$BIN_LOCAL/whisper-transcriber-suite"
-# Headless CLI launcher for servers: whisper-transcribe FILE [--language ..]
-{
-  LC_ALL=C printf '#!/usr/bin/env bash\nREPO_ROOT=%q\nVENV=%q\n' "$REPO_ROOT" "$VENV"
-  cat <<'EOF'
-export PATH="$REPO_ROOT/bin:$VENV/bin:$PATH"
-exec "$VENV/bin/python" "$REPO_ROOT/gui.py" transcribe "$@"
-EOF
-} > "$BIN_LOCAL/whisper-transcribe"
-chmod +x "$BIN_LOCAL/whisper-transcribe"
-say "installed launchers: $BIN_LOCAL/whisper-transcriber-suite and whisper-transcribe"
-
-# ---------------------------------------------------------------- desktop entry
-mkdir -p "$DESKTOP_DIR"
-cat > "$DESKTOP_DIR/whisper-transcriber-suite.desktop" <<EOF
-[Desktop Entry]
-Type=Application
-Name=Whisper Transcriber Suite
-Comment=Offline transcription + subtitle downloader
-Exec="$BIN_LOCAL/whisper-transcriber-suite"
-Icon=$ICON_SRC
-StartupWMClass=Whispertranscribersuite
-Terminal=false
-Categories=AudioVideo;Audio;Utility;
-EOF
+# ---------------------------------------------------------------- launchers + desktop entry
+write_gui_launcher
+write_cli_launcher
+say "installed launchers: $GUI_LAUNCHER and whisper-transcribe"
+write_desktop_entry
 say "installed desktop entry"
 
 # ---------------------------------------------------------------- done
 echo
-say "Done. If $BIN_LOCAL isn't on your PATH, add this to ~/.bashrc:"
+say "Done. If $HOME/.local/bin isn't on your PATH, add this to ~/.bashrc:"
 echo "    export PATH=\"\$HOME/.local/bin:\$PATH\""
 echo
 say "Desktop app : whisper-transcriber-suite"

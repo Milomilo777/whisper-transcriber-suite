@@ -36,21 +36,24 @@ jobs:
         shell: bash
         run: |
           docker run --rm -i -v "$IMAGE:/suite:ro" -v "$PWD/evidence:/out" \
-            -v "$RUNNER_TEMP/squashfs-root:/bundle:ro" ubuntu:22.04 bash \
+            -v "$RUNNER_TEMP/squashfs-root:/bundle:ro" \
+            -v "$PWD/platform/linux/host_libraries.txt:/host_libraries.txt:ro" ubuntu:22.04 bash \
             < platform/linux/check_container.sh 2>&1 | tee evidence/jammy.log
       - name: Start without FUSE in Ubuntu 24.04
         if: ${{ !cancelled() && env.IMAGE != '' }}
         shell: bash
         run: |
           docker run --rm -i -v "$IMAGE:/suite:ro" -v "$PWD/evidence:/out" \
-            -v "$RUNNER_TEMP/squashfs-root:/bundle:ro" ubuntu:24.04 bash \
+            -v "$RUNNER_TEMP/squashfs-root:/bundle:ro" \
+            -v "$PWD/platform/linux/host_libraries.txt:/host_libraries.txt:ro" ubuntu:24.04 bash \
             < platform/linux/check_container.sh 2>&1 | tee evidence/noble.log
       - name: Start without FUSE in Ubuntu 26.04
         if: ${{ !cancelled() && env.IMAGE != '' }}
         shell: bash
         run: |
           docker run --rm -i -v "$IMAGE:/suite:ro" -v "$PWD/evidence:/out" \
-            -v "$RUNNER_TEMP/squashfs-root:/bundle:ro" ubuntu:26.04 bash \
+            -v "$RUNNER_TEMP/squashfs-root:/bundle:ro" \
+            -v "$PWD/platform/linux/host_libraries.txt:/host_libraries.txt:ro" ubuntu:26.04 bash \
             < platform/linux/check_container.sh 2>&1 | tee evidence/resolute.log
       - name: Transcribe and burn from the image
         if: ${{ !cancelled() && env.IMAGE != '' }}

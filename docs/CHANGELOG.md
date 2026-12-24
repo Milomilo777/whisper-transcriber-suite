@@ -14,9 +14,17 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - The cover and PDF links of the first book open again.
 - On Linux, the window has its own class, so a dock can match it to its launcher and icon.
 - The Linux installer names the missing PortAudio library when the microphone cannot be used.
+- On Linux, the window has its own class, so a dock can match it to its launcher and icon. `update.sh` now refreshes the launcher too; run it twice the first time, or `install.sh` once.
+- The Linux installer names the missing PortAudio library when the microphone cannot be used, and so do Live and voice recording.
 - Ticks in the menus, such as the one beside **Help → Usage statistics**, are visible on both themes.
 - On Linux without `python3-tk`, starting the app from the menu shows what to install instead of nothing.
 - On Linux, a click on **Export** in the transcript viewer opens the menu instead of picking an entry.
+- On Linux, Persian, Arabic and Hebrew transcripts are readable in the transcript viewer and in the Live tab whatever the interface language is: letters join, sentences run from right to left, and a long one begins on its first row. Copying gives the original text.
+- On Linux, empty boxes no longer appear between Persian or Arabic words, and long messages of a right-to-left interface begin on their first row.
+- The Linux AppImage records through PipeWire or PulseAudio, so Live uses the microphone chosen in the system settings and shares it with other programs.
+- On Linux, Live and voice recording end with a message and keep the recording when the sound server stops, instead of hanging.
+- The Linux AppImage shows the picture of a video on systems newer than Ubuntu 22.04.
+- On Linux, **Ctrl+A** selects everything in a field, and pasting replaces the selection.
 
 ## [2.7.0] - 2026-12-24
 

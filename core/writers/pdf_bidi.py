@@ -44,13 +44,19 @@ class Engine(NamedTuple):
 
 
 class VisualText(str):
-    """Visual characters with the original base of each combining mark."""
+    """Visual characters with the original base of each combining mark, and for each character its
+    index in the line that was reordered and whether it is part of a right-to-left run."""
 
     mark_bases: dict[int, int]
+    order: list[int]
+    turned: list[bool]
 
-    def __new__(cls, text: str, mark_bases: dict[int, int]):
+    def __new__(cls, text: str, mark_bases: dict[int, int], order: list[int] | None = None,
+                turned: list[bool] | None = None):
         result = super().__new__(cls, text)
         result.mark_bases = mark_bases
+        result.order = order or []
+        result.turned = turned or []
         return result
 
 
@@ -120,6 +126,7 @@ def _load() -> Engine | None:
         # The pure-Python algorithm has no isolates (UAX #9 6.3+) and
         # asserts on them; they are invisible and never drawn anyway.
         text = _scrub_unassigned(line).translate(_NO_ISOLATES)
+        kept = [index for index, ch in enumerate(line) if ord(ch) not in _NO_ISOLATES]
         # Adapted from python-bidi (https://github.com/MeirKriheli/python-bidi/blob/master/bidi/algorithm.py) - call the unchanged get_display phases while retaining original mark/base identities.
         storage = algorithm.get_empty_storage()
         storage["base_level"] = algorithm.PARAGRAPH_LEVELS[base]
@@ -143,7 +150,9 @@ def _load() -> Engine | None:
         anchors = {index: positions[char["wts_base"]]
                    for index, char in enumerate(chars)
                    if char.get("wts_base") in positions}
-        return VisualText("".join(char["ch"] for char in chars), anchors)
+        return VisualText("".join(char["ch"] for char in chars), anchors,
+                          [kept[char["wts_index"]] for char in chars],
+                          [char["level"] % 2 == 1 for char in chars])
 
     return Engine(reshape=reshape, reorder=reorder)
 

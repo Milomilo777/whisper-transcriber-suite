@@ -141,15 +141,18 @@ def fix_menu_ticks(root: tk.Misc) -> None:
 
     sv_ttk recolours the menus when <<ThemeChanged>> arrives, after this call: the root window's
     handler sets a new palette (every system) and on Linux each menu has a handler too. The
-    bindings added here run right after those two.
+    bindings added here run right after those two. The Linux one ends with an error for every
+    dropdown (it asks the menu, its own toplevel, for a -menu option) when the colours are set;
+    uncaught, that error would keep the rest of the binding from running.
     """
     _paint_menu_ticks(root)
     window = root.nametowidget(".")
     if not getattr(window, "_menu_ticks_bound", False):
         setattr(window, "_menu_ticks_bound", True)
         root.bind_class(window.winfo_class(), "<<ThemeChanged>>", lambda _event: _paint_menu_ticks(root), add="+")
+        handler = root.tk.call("bind", "Menu", "<<ThemeChanged>>")
         root.tk.call("bind", "Menu", "<<ThemeChanged>>",
-                     "+%W configure -selectcolor [%W cget -foreground]")
+                     f"catch {{{handler}}}\n%W configure -selectcolor [%W cget -foreground]")
 
 
 def apply(root: tk.Misc, theme: str) -> int:

@@ -31,6 +31,7 @@ import array
 import logging
 import math
 import os
+import shutil
 import stat
 import sys
 import threading
@@ -61,6 +62,13 @@ _OUTPUT_PROBE_S = 0.5
 #: in tries, not by the clock: the computer may sleep in between.
 _REOPEN_WAIT_S = 0.25
 _REOPEN_TRIES = 40
+#: How often Linux looks for sound, and how many looks in vain end the recording: ten seconds at
+#: least. Counted, not timed, for the same reason; a silent microphone does send blocks.
+_LOOK_WAIT_S = 0.02
+_LOOKS = 500
+_READ_FRAMES = 1024
+_NO_MORE_SOUND = "The audio device stopped sending sound."
+_INPUT_OVERFLOWED = -9981  # PortAudio's paInputOverflowed
 CHANNELS = 1
 SAMPLE_WIDTH_BYTES = 2  # int16
 
@@ -105,6 +113,22 @@ def mic_availability_reason() -> str:
         "sounddevice not installed — `pip install sounddevice` to "
         "enable microphone recording."
     )
+
+
+def portaudio_install_command() -> str:
+    """On Linux without the PortAudio library: the command that installs it, else "".
+
+    The sounddevice wheels for Windows and macOS bring that library, the Linux one does not. After the
+    installation the next try works, without a restart: a failed import is not remembered.
+    """
+    failure = str(_import_failure("sounddevice") or "")
+    if not sys.platform.startswith("linux") or "PortAudio library not found" not in failure:
+        return ""
+    for tool, command in (("apt", "apt install libportaudio2"), ("dnf", "dnf install portaudio"),
+                          ("pacman", "pacman -S portaudio")):
+        if shutil.which(tool):
+            return f"sudo {command}"
+    return "libportaudio2 / portaudio"
 
 
 def loopback_available() -> bool:
@@ -251,6 +275,25 @@ def _list_mic_devices() -> list[InputDevice]:
     except Exception as e:  # noqa: BLE001
         logger.exception("list_mic_devices failed: %s", e)
         return []
+
+
+def _sound_server_input(sd: Any) -> int | None:
+    """On Linux the input that goes through the desktop's sound server, None elsewhere.
+
+    PortAudio's own default is the first device of the list when ALSA names no default: a raw card
+    ("... (hw:0,0)"), which shuts out every other program and knows nothing of a Bluetooth
+    microphone or of the device and level chosen in the system's settings.
+    """
+    if not sys.platform.startswith("linux"):
+        return None
+    inputs: dict[str, int] = {}
+    for index, info in enumerate(sd.query_devices()):
+        try:
+            if int(info["max_input_channels"]) > 0:
+                inputs.setdefault(str(info["name"]), index)
+        except (KeyError, TypeError, ValueError):
+            continue  # a malformed entry hides no other device
+    return next((inputs[name] for name in ("default", "pipewire", "pulse") if name in inputs), None)
 
 
 def _default_output() -> str | None:
@@ -457,14 +500,15 @@ class Recorder:
             try:
                 import sounddevice as sd  # type: ignore[import-not-found]
                 try:
-                    info = cast("dict[str, Any]", sd.query_devices(self.device_index, kind="input"))
+                    wanted = _sound_server_input(sd) if self.device_index is None else self.device_index
+                    info = cast("dict[str, Any]", sd.query_devices(wanted, kind="input"))
                 except Exception:
                     # Only retry a missing default, never use an old explicit
                     # number after refreshing or retry a failed stream open.
                     if (self.device_index is not None or self.recover_reference
                             or self.startup_cancel.is_set() or not _rescan_if_idle(sd)):
                         raise
-                    info = cast("dict[str, Any]", sd.query_devices(None, kind="input"))
+                    info = cast("dict[str, Any]", sd.query_devices(_sound_server_input(sd), kind="input"))
                 if self.startup_cancel.is_set():
                     raise RecorderUnavailable("Recording cancelled")
                 host = _check_mic_host(sd, info)
@@ -685,6 +729,39 @@ class Recorder:
         return min(self._mic_deadline - time.monotonic(),
                    self._started_at + self.max_mic_seconds - time.time())
 
+    def _next_block(self, stream: Any) -> tuple[Any, bool] | None:
+        """The next block of *stream* and whether sound was lost before it; None: the recording has ended.
+
+        When the sound server dies, PortAudio's ALSA code waits inside ``read()`` for minutes and then
+        tries to recover for ever, which takes all memory; not even ``abort()`` from another thread ends
+        that. So on Linux only what is there is read. Asking for it never waits, and fails at once when
+        the server is gone. Pieces are taken as they come: the buffer may hold only two blocks.
+        read() asks the same once more and does not wait for what is there. What is left is a server
+        that dies in the microseconds between the two questions: then read() could still begin to
+        recover.
+        """
+        if not sys.platform.startswith("linux") or not hasattr(type(stream), "read_available"):
+            return stream.read(_READ_FRAMES)
+        block, lost, looks = b"", False, 0
+        size = CHANNELS * SAMPLE_WIDTH_BYTES
+        while len(block) < _READ_FRAMES * size:
+            try:
+                available = stream.read_available
+            except Exception as error:
+                if _INPUT_OVERFLOWED not in error.args[1:2]:
+                    raise RuntimeError(_NO_MORE_SOUND) from error
+                available = 0  # the next read() reports the lost sound
+            if available > 0:
+                piece, overflow = stream.read(min(available, _READ_FRAMES - len(block) // size))
+                block, lost, looks = block + bytes(piece), lost or overflow, 0
+                continue
+            looks += 1
+            if available < 0 or looks > _LOOKS:
+                raise RuntimeError(_NO_MORE_SOUND)
+            if self._stop_event.wait(_LOOK_WAIT_S) or self.startup_cancel.is_set() or self.sample_seconds_left <= 0:
+                return (block, lost) if block else None
+        return block, lost
+
     def _mic_loop(self) -> None:
         wf: _CaptureWave | None = None
         wrote_any_frames = False
@@ -699,7 +776,7 @@ class Recorder:
                 "samplerate": self.sample_rate,
                 "channels": CHANNELS,
                 "dtype": "int16",
-                "blocksize": 1024,
+                "blocksize": _READ_FRAMES,
             }
             selected = self._mic_device_index if self._mic_device_index is not None else self.device_index
             if selected is not None:
@@ -751,7 +828,10 @@ class Recorder:
                     if remaining == 0 or self.sample_seconds_left <= 0:
                         break
                     reading = True
-                    data, overflow = stream.read(1024)
+                    found = self._next_block(stream)
+                    if found is None:
+                        break
+                    data, overflow = found
                     reading = False
                     self._capture_tick()
                     if overflow:

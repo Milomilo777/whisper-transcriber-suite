@@ -364,11 +364,11 @@ def test_a_translation_equal_to_an_earlier_long_hebrew_result_is_shaped(
 
 def test_the_rial_sign_and_a_bom_are_not_presentation_forms() -> None:
     for sign in (chr(0xFDFC), chr(0xFD3E), chr(0xFD3F), chr(0xFEFF)):
-        assert not rtl_shaping._is_shaped(sign), hex(ord(sign))
+        assert not rtl_shaping.is_shaped(sign), hex(ord(sign))
     line = "قیمت 100 " + chr(0xFDFC) + " است"
     out = rtl_shaping.visual(line)
     assert out != line and rtl_shaping.logical(out) == line
-    assert rtl_shaping._is_shaped(chr(0xFEAB)) and rtl_shaping._is_shaped(chr(0xFB56))
+    assert rtl_shaping.is_shaped(chr(0xFEAB)) and rtl_shaping.is_shaped(chr(0xFB56))
 
 
 def test_unknown_presentation_forms_are_left_alone() -> None:

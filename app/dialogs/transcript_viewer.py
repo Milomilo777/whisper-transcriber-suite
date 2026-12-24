@@ -53,14 +53,18 @@ from typing import TYPE_CHECKING, Any, Callable, Collection, Literal, NamedTuple
 from app.dialogs import share_page, viewer_exports
 from app.dialogs.ask_text import ask_text
 from app.dialogs.media_audio import play_transcript_audio
-from app import mac_native, rtl_layout, shortcuts
-from app.i18n import N_, NBSP, _, display, embed_rtl, lazy, longest_row, ngettext, one_row, pgettext, plain, translate
+from app import mac_native, rtl_layout, rtl_shaping, shortcuts
+from app.i18n import (
+    N_, NBSP, SHAPED_PLATFORMS, _, display, embed_rtl, lazy, longest_row, ngettext, one_row, pgettext, plain,
+    reading_order, translate,
+)
 from app.dpi import place_over, px, scaled_size
 from app.theme import fonts, script_fonts, tokens
 from app.widgets.error_dialog import show_error
 from app.widgets import subtitle_edit as subtitle_edit_ui
 from app.widgets.notice import Kind, dock_notices, notify
 from app.widgets.reading_text import EditView, ReadingText, begins_rtl
+from app.widgets.shaped_rows import for_label
 from app.widgets.status_bar import clip_to_width
 from app.widgets.platform import (
     is_darwin, open_async, open_file, open_folder, reveal_label,
@@ -159,12 +163,29 @@ def _cue_row_text(text: str) -> str:
 def _in_reading_order(text: str, spoken: str = "") -> str:
     """*text* for the screen: marked right to left when *spoken* (by default *text*) begins so."""
     if not begins_rtl(spoken or text):
-        return text
-    if spoken and text.endswith(spoken):
+        return reading_order(text, rtl=False)
+    if spoken and text.endswith(spoken) and sys.platform not in SHAPED_PLATFORMS:
         # The speaker before it is one name: "Speaker 1", not "1 Speaker".
         head = text[:-len(spoken)].rstrip(" ")
         text = head.replace(" ", NBSP) + text[len(head):]
-    return embed_rtl(display(text, logical=True))
+    return reading_order(text, rtl=True)
+
+
+def _version_text(text: str) -> tuple[str, bool]:
+    """A text of the comparison for the screen, and whether it stands at the right: any line with a
+    right-to-left letter, but where Tk cannot order the text only one that begins with it."""
+    if sys.platform in SHAPED_PLATFORMS:
+        rtl = begins_rtl(text)
+        return reading_order(text, rtl), rtl
+    shown = embed_rtl(display(text, logical=True))
+    return shown, shown != text
+
+
+def _caption_text(label: ttk.Label, text: str) -> str:
+    """*text* for the caption under the player, which wraps."""
+    if rtl_shaping.applies():
+        return for_label(label, text, begins_rtl(text))
+    return _in_reading_order(text)
 
 
 def _seg_words(seg: dict[str, Any]) -> list[Any]:
@@ -1570,8 +1591,8 @@ class TranscriptViewer(tk.Toplevel):
     def _line_under(self, event: "tk.Event[Any]", index: int) -> int:
         """The line of the transcript under the pointer in paragraph *index* of the reading view."""
         widget, paragraph = self._reading_text, self._reading_paragraphs[index]
-        before = plain(widget.get(f"paragraph_{index}.first", widget.character_at(event.x, event.y)))
-        at = len(before) - (len(paragraph.display_text()) - len(paragraph.text))
+        before = widget.characters_before(f"paragraph_{index}", event.x, event.y)
+        at = before - (len(paragraph.display_text()) - len(paragraph.text))
         return paragraph.lines[max(0, bisect_right([offset for offset, _line in paragraph.lines], at) - 1)][1]
 
     def _seek_reading_point(self, event: "tk.Event[Any]", index: int) -> None:
@@ -1609,8 +1630,12 @@ class TranscriptViewer(tk.Toplevel):
     def _insert_reading_text(widget: ReadingText, body: str, tag: str, spoken: str) -> None:
         """Append *body*; at the right and in reading order when *spoken* is right-to-left."""
         text = body.rstrip("\n")
-        shown = _in_reading_order(text, spoken)
-        widget.add_text(shown, text, tag, rtl=shown != text)
+        rtl = begins_rtl(spoken or text)
+        if not rtl_shaping.applies():  # there the box makes its rows from the text itself
+            shown = _in_reading_order(text, spoken)
+            widget.add_text(shown, text, tag, rtl=rtl and shown != text)
+        else:
+            widget.add_text(text, text, tag, rtl=rtl)
         end = body[len(text):]
         if end:
             widget.add_text(end, end, tag)
@@ -2205,8 +2230,13 @@ class TranscriptViewer(tk.Toplevel):
         # As wide as the pane, but Tk tears a longer right-to-left row into pieces.
         most = longest_row(tkfont.Font(root=caption, font=ttk.Style(caption).lookup("TLabel", "font")
                                        or "TkDefaultFont").measure)
-        caption.bind("<Configure>", lambda event: self._words_lbl.configure(
-            wraplength=max(1, min(event.width - 6, most or event.width))))
+
+        def on_width(event: "tk.Event[tk.Misc]") -> None:
+            self._words_lbl.configure(wraplength=max(1, min(event.width - 6, most or event.width)))
+            if rtl_shaping.applies():  # its rows are made for the old width
+                self._refresh_caption()
+
+        caption.bind("<Configure>", on_width)
         caption.pack(fill="x", pady=(8, 0), side="bottom", before=self._transport)
 
         if self.vlc_mod is None:
@@ -3272,7 +3302,7 @@ class TranscriptViewer(tk.Toplevel):
                 "",
                 "end",
                 iid=str(idx),
-                values=(f"{_STAR} " * marked + _fmt_hms(_seg_float(seg, "start")), speaker,
+                values=(f"{_STAR} " * marked + _fmt_hms(_seg_float(seg, "start")), rtl_shaping.screen(speaker),
                         row_text),
                 tags=tags,
             )
@@ -3306,9 +3336,8 @@ class TranscriptViewer(tk.Toplevel):
     def _row_for_cell(self, row_text: str) -> str:
         """*row_text* for its cell. Tk cuts a cell off at its right end, which is where a
         right-to-left line begins: such a line is cut at its own end instead."""
-        shown = _in_reading_order(row_text)
-        if shown == row_text or "tree" not in self.__dict__:
-            return shown
+        if not begins_rtl(row_text) or "tree" not in self.__dict__:
+            return _in_reading_order(row_text)
         font = self._cell_font  # one for the whole list: a long recording has thousands of rows
         if font is None:
             font = self._cell_font = tkfont.Font(
@@ -3316,7 +3345,12 @@ class TranscriptViewer(tk.Toplevel):
         self._cell_width = int(self.tree.column("text", "width"))
         # The room the theme leaves around the text, and a script font that is a little wider.
         room = int(self._cell_width * 0.96) - px(12)
-        cut = clip_to_width(row_text, max(room, px(40)), font.measure)
+        measure = font.measure
+        if rtl_shaping.applies():  # joined letters are narrower
+            def measure(text: str) -> int:
+                # Not screen(): that remembers each of the many beginnings tried here.
+                return font.measure(rtl_shaping.rows(text)[0].shown)
+        cut = clip_to_width(row_text, max(room, px(40)), measure)
         return one_row(_in_reading_order(cut))
 
     def _on_tree_resize(self, _event: "tk.Event[tk.Misc]") -> None:
@@ -3350,8 +3384,8 @@ class TranscriptViewer(tk.Toplevel):
         # The edited words list may differ: let the next playhead tick rebuild the highlight.
         self._active_word_idx = None
         try:
-            label.configure(text="" if idx is None else _in_reading_order(
-                _seg_text(self.segments[idx], subtitle=True).strip()))
+            label.configure(text="" if idx is None else _caption_text(
+                label, _seg_text(self.segments[idx], subtitle=True).strip()))
         except tk.TclError:
             pass  # the window is closing
 
@@ -4722,7 +4756,8 @@ class TranscriptViewer(tk.Toplevel):
         try:
             seg = self.segments[idx] if 0 <= idx < len(self.segments) else None
             if seg is not None:
-                self._words_lbl.configure(text=_in_reading_order(_seg_text(seg, subtitle=True).strip()))
+                self._words_lbl.configure(text=_caption_text(
+                    self._words_lbl, _seg_text(seg, subtitle=True).strip()))
         except Exception:  # noqa: BLE001
             pass
 
@@ -4766,7 +4801,7 @@ class TranscriptViewer(tk.Toplevel):
         words = _seg_words(seg)
         aligned = karaoke_tokens_with_breaks(seg)
         if aligned is None:
-            self._words_lbl.configure(text=_in_reading_order(text.strip()))
+            self._words_lbl.configure(text=_caption_text(self._words_lbl, text.strip()))
             return
         # Find the active word inside the segment. Non-dict entries are
         # skipped for the same reason as in _segment_min_probability: a
@@ -4788,7 +4823,7 @@ class TranscriptViewer(tk.Toplevel):
             return
         self._active_word_idx = active_w_idx
         active_word = words[active_w_idx] if active_w_idx is not None else None
-        self._words_lbl.configure(text=_in_reading_order("".join(
+        self._words_lbl.configure(text=_caption_text(self._words_lbl, "".join(
             f"{sep}[{token}]" if word is active_word else sep + token
             for word, token, sep in aligned
         )))
@@ -5108,7 +5143,7 @@ class TranscriptComparison(tk.Toplevel):
 
     @staticmethod
     def _preview(text: str) -> str:
-        return embed_rtl(display(" ".join(text.split())[:180], logical=True))
+        return _version_text(" ".join(text.split())[:180])[0]
 
     def _show_block(self, _event: tk.Event | None = None) -> None:
         selected = self.rows.selection()
@@ -5118,8 +5153,11 @@ class TranscriptComparison(tk.Toplevel):
         for widget, text in zip(self.texts, (block.original, block.result)):
             widget.configure(state="normal")
             widget.clear_text()
-            shown = embed_rtl(display(text, logical=True))
-            widget.add_text(shown, text, rtl=shown != text)
+            if rtl_shaping.applies():  # the box makes its rows from the text itself
+                widget.add_text(text, text, rtl=begins_rtl(text))
+            else:
+                shown, rtl = _version_text(text)
+                widget.add_text(shown, text, rtl=rtl)
             widget.configure(state="disabled")
 
     def _save_preference(self) -> None:

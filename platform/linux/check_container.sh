@@ -14,7 +14,16 @@ fi
 apt-get update -qq
 apt-get install -y --no-install-recommends xvfb xauth xdotool imagemagick fonts-dejavu-core \
   libgl1 libxft2 libxss1 libxext6 libxrender1 libxinerama1 libxrandr2 libxcomposite1 \
-  libxcursor1 libxfixes3 libxdamage1 libxi6 "$gtk" "$audio" libpulse0 ca-certificates
+  libxcursor1 libxfixes3 libxdamage1 libxi6 "$gtk" "$audio" libpulse0 ca-certificates \
+  libstdc++6 libgcc-s1 libx11-6 libfontconfig1 libfreetype6 libexpat1 libuuid1 zlib1g
+# Whatever a file of the image needs of the libraries it leaves to the desktop has to be there.
+left_out=$(grep -v '^#' /host_libraries.txt | grep .)
+needs=$(find /bundle/usr/bin -name '*.so*' -type f -exec env LD_LIBRARY_PATH=/bundle/usr/bin ldd {} + 2>&1 || true)
+grep -q 'libportaudio.so.2:' <<< "$needs"  # the check has looked at the image
+if grep 'not found' <<< "$needs" | grep -F "$left_out"; then
+    echo "The libraries above are neither in the image nor on this system" >&2
+    exit 1
+fi
 export WTS_PROFILE_DIR=/tmp/wts-profile
 save_logs() {
     mkdir -p "/out/$VERSION_CODENAME-logs"

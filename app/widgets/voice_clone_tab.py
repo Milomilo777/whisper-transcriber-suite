@@ -895,9 +895,12 @@ def _record_sample(app: Any) -> None:
     from core.voice_clone import MAX_REFERENCE_SAMPLES, session_work_dir
 
     if not mic_available():
+        from core.recorder import portaudio_install_command
+        command = portaudio_install_command()
         show_error(
-            app, _("Cannot record"), _("This computer cannot capture microphone audio yet."),
-            detail=mic_availability_reason(),
+            app, _("Cannot record"),
+            _("This computer cannot capture microphone audio yet.") + (f"\n\n{command}" if command else ""),
+            detail="\n".join(filter(None, (mic_availability_reason(), command))),
         )
         return
     if len(app.vc_samples) >= MAX_REFERENCE_SAMPLES:

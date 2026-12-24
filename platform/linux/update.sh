@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Whisper Transcriber Suite — Linux updater. Pulls the latest source (if this is a
-# git checkout) and refreshes the virtualenv. The embeddable-style layout
-# means an update is just new source + upgraded deps — no reinstall.
+# git checkout), refreshes the virtualenv and this checkout's launchers and desktop
+# entry. The embeddable-style layout means an update needs no reinstall.
 set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]:-$0}")" && pwd)"
 REPO_ROOT="$(cd "$SCRIPT_DIR/../.." && pwd)"
@@ -19,6 +19,12 @@ if [ -x "$VENV/bin/python" ]; then
   python -m pip install --upgrade pip wheel >/dev/null
   python -m pip install --upgrade -r "$REPO_ROOT/requirements.txt" yt-dlp
   deactivate
+  # Read after the pull, so that they get the new form.
+  # shellcheck source=launchers.sh
+  . "$SCRIPT_DIR/launchers.sh"
+  if owned "$GUI_LAUNCHER"; then write_gui_launcher; fi
+  if owned "$CLI_LAUNCHER"; then write_cli_launcher; fi
+  if owned "$DESKTOP_ENTRY"; then write_desktop_entry; fi
   echo "[whisper] dependencies updated. Launch with: whisper-transcriber-suite"
 else
   echo "[whisper] no virtualenv found — run platform/linux/install.sh first." >&2
