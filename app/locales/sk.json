@@ -1391,6 +1391,7 @@
     "This computer cannot capture that audio source yet.": "Tento počítač zatiaľ nemôže zachytávať tento zdroj zvuku.",
     "This copy of the app cannot update its video downloader by itself; a new app version brings a newer one.": "Táto verzia aplikácie nedokáže sama aktualizovať sťahovač videí. Novší sťahovač získate s novou verziou aplikácie.",
     "This cue changed. Reopen the timestamp editor.": "Tento titulok sa zmenil. Znova otvorte editor časových značiek.",
+    "This desktop shows no tray icons.": "Toto pracovné prostredie nezobrazuje ikony v oblasti oznámení.",
     "This edition stores models, settings and history separately. Uninstalling removes them.": "Táto edícia ukladá modely, nastavenia a históriu samostatne. Odinštalovaním tejto edície sa tieto údaje odstránia.",
     "This file is already in the queue.": "Tento súbor už je v rade úloh.",
     "This file is not a transcript JSON (its root is not a list).": "Tento súbor nie je JSON prepisu (jeho koreň nie je zoznam).",
@@ -2080,6 +2081,7 @@
     "The transcript is saved, but not listed in History.": "Prepis je uložený, ale v histórii nie je uvedený.",
     "The waiting files are not remembered after a restart.": "Čakajúce súbory po reštartovaní aplikácie nezostanú v rade úloh.",
     "Double-click a sentence to correct it.": "Vetu opravíte dvojitým kliknutím.",
-    "It may be damaged or incomplete. Try a new copy.": "Môže byť poškodený alebo neúplný. Skúste novú kópiu."
+    "It may be damaged or incomplete. Try a new copy.": "Môže byť poškodený alebo neúplný. Skúste novú kópiu.",
+    "To use the microphone, install this package and try again:": "Ak chcete použiť mikrofón, nainštalujte tento balík a skúste to znova:"
   }
 }

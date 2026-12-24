@@ -1,6 +1,9 @@
 """Without python3-tk the app says so, also when it was started from the app menu."""
 from __future__ import annotations
 
+import importlib.abc
+from pathlib import Path
+import re
 import shutil
 import subprocess
 import sys
@@ -49,3 +52,24 @@ def test_present_tkinter_needs_no_message(monkeypatch):
     pytest.importorskip("tkinter")
     monkeypatch.setattr(subprocess, "run", lambda *_a, **_k: pytest.fail("no dialog"))
     assert gui._tkinter_ready()
+
+
+def test_the_appimage_names_its_missing_system_library_and_the_readme_command(monkeypatch, capsys):
+    # tkinter is in the image: python3-tk cannot help there.
+    class Missing(importlib.abc.MetaPathFinder):
+        def find_spec(self, name, _path, _target=None):
+            if name == "tkinter":
+                raise ImportError("libfontconfig.so.1: cannot open shared object file: No such file or directory")
+
+    monkeypatch.delitem(sys.modules, "tkinter", raising=False)
+    monkeypatch.setattr(sys, "meta_path", [Missing(), *sys.meta_path])
+    monkeypatch.setattr(sys, "frozen", True, raising=False)
+    monkeypatch.setattr(shutil, "which", lambda _name: None)
+    assert not gui._tkinter_ready()
+    text = capsys.readouterr().err
+    assert "libfontconfig.so.1" in text
+    assert "python3-tk" not in text and "Install tkinter" not in text
+    readme = (Path(__file__).parents[1] / "platform/linux/README.md").read_text(encoding="utf-8")
+    commands = re.findall(r"^(sudo (?:apt|dnf) install .*(?:alsa-lib|libasound2).*?) +# ", readme, re.M)
+    assert len(commands) == 3
+    assert all(command in text for command in commands)

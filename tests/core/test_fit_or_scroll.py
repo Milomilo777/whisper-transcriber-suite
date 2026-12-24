@@ -80,6 +80,97 @@ def test_first_run_window_fits_the_screen(monkeypatch, screen, expected):
     assert calls == [expected]
 
 
+@pytest.mark.parametrize("platform, zoomed, saved", [
+    ("linux", 1, "maximised"),
+    ("linux", 0, "1296x676+23+19"),
+    ("win32", 1, "1296x676+23+19"),
+    ("darwin", 1, "1296x676+23+19"),
+])
+def test_the_size_of_a_maximised_linux_window_is_not_saved(monkeypatch, platform, zoomed, saved):
+    # Opened with that size, Ubuntu 22.04 maximised it at once and Tk left the menu bar 1 pixel high.
+    import types
+
+    from app.app import App
+
+    monkeypatch.setattr("app.app.sys.platform", platform)
+    written: list = []
+    monkeypatch.setattr("app.app.save_config", written.append)
+    fake = types.SimpleNamespace(app_config={}, geometry=lambda: "1296x676+23+19",
+                                 attributes=lambda name: {"-zoomed": zoomed}[name])
+    App._save_window_geometry(fake)  # type: ignore[arg-type]
+    assert written == [{"window_geometry": saved}]
+
+
+def test_a_linux_window_closed_maximised_opens_maximised(monkeypatch):
+    import types
+
+    from app.app import App
+
+    monkeypatch.setattr("app.app.sys.platform", "linux")
+    calls: list = []
+    fake = types.SimpleNamespace(
+        winfo_screenwidth=lambda: 1366, winfo_screenheight=lambda: 768,
+        geometry=lambda g=None: calls.append(g),
+        attributes=lambda *a: calls.append(a),
+    )
+    App._apply_default_geometry(fake, maximised=True)  # type: ignore[arg-type]
+    assert calls == ["1320x678+23+19", ("-zoomed", True)]
+
+
+@pytest.mark.parametrize("saved, opened", [
+    ("maximised", "default, maximised"),
+    ("1296x676+23+19", "1296x676+23+19"),
+    ("960x640+5+5", "default"),
+    ("", "default"),
+    (7, "default"),
+])
+def test_what_the_saved_window_size_opens(monkeypatch, saved, opened):
+    # "maximised" has one "x", like a size: it was tried as one, refused, and never maximised.
+    import types
+
+    from app.app import App
+
+    monkeypatch.setattr("app.app.sys.platform", "linux")
+    calls: list = []
+    fake = types.SimpleNamespace(
+        geometry=calls.append,
+        _apply_default_geometry=lambda maximised=False: calls.append(
+            "default, maximised" if maximised else "default"))
+    App._apply_saved_geometry(fake, saved)  # type: ignore[arg-type]
+    assert calls == [opened]
+
+
+@pytest.mark.parametrize("platform, saved", [("linux", "maximised"), ("win32", "1296x676+23+19")])
+def test_a_maximised_window_hidden_to_the_tray_is_saved_as_maximised(monkeypatch, platform, saved):
+    # Hidden, the window no longer has the maximised state; Exit in the tray menu saved its size.
+    import tkinter as tk
+
+    from app.app import App
+
+    monkeypatch.setattr("app.app.sys.platform", platform)
+    written: list = []
+    monkeypatch.setattr("app.app.save_config", lambda config: written.append(config["window_geometry"]))
+    app = App.__new__(App)
+    window = {"state": "normal", "zoomed": 1}
+
+    def hide(_self) -> None:
+        window.update(state="withdrawn", zoomed=0)
+
+    monkeypatch.setattr(tk.Tk, "withdraw", hide)
+    for name, value in {
+        "app_config": {}, "geometry": lambda: "1296x676+23+19", "state": lambda: window["state"],
+        "attributes": lambda name: {"-zoomed": window["zoomed"]}[name],
+    }.items():
+        app.__dict__[name] = value
+    app.withdraw()
+    app.withdraw()  # Hide in the menu of a window that is hidden already
+    app._save_window_geometry()
+    assert written == [saved]
+    window.update(state="normal")  # shown again, not maximised
+    app._save_window_geometry()
+    assert written[-1] == "1296x676+23+19"
+
+
 def test_small_windows_screen_is_maximised(monkeypatch):
     import types
 

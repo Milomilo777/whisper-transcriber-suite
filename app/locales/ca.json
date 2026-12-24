@@ -1371,6 +1371,7 @@
     "This computer cannot capture that audio source yet.": "Aquest ordinador encara no pot capturar aquesta font d'àudio.",
     "This copy of the app cannot update its video downloader by itself; a new app version brings a newer one.": "Aquesta còpia de l'aplicació no pot actualitzar sola el baixador de vídeos; una versió nova de l'aplicació en porta un de més nou.",
     "This cue changed. Reopen the timestamp editor.": "Aquest subtítol ha canviat. Torneu a obrir l'editor de marques de temps.",
+    "This desktop shows no tray icons.": "Aquest escriptori no mostra icones a la safata.",
     "This edition stores models, settings and history separately. Uninstalling removes them.": "Aquesta edició desa els models, la configuració i l'historial per separat. Si la desinstal·leu, s'esborraran.",
     "This file is already in the queue.": "Aquest fitxer ja és a la cua.",
     "This file is not a transcript JSON (its root is not a list).": "Aquest fitxer no és un JSON de transcripció (l'arrel no és una llista).",
@@ -2031,6 +2032,7 @@
     "The transcript is saved, but not listed in History.": "La transcripció s'ha desat, però no apareix a l'historial.",
     "The waiting files are not remembered after a restart.": "Els fitxers en espera no es recordaran després de reiniciar l'aplicació.",
     "Double-click a sentence to correct it.": "Feu doble clic en una frase per corregir-la.",
-    "It may be damaged or incomplete. Try a new copy.": "Pot estar malmès o incomplet. Prova-ho amb una còpia nova."
+    "It may be damaged or incomplete. Try a new copy.": "Pot estar malmès o incomplet. Prova-ho amb una còpia nova.",
+    "To use the microphone, install this package and try again:": "Per utilitzar el micròfon, instal·leu aquest paquet i torneu-ho a provar:"
   }
 }

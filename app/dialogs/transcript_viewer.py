@@ -1017,13 +1017,21 @@ def _focus_on_open(window: tk.Toplevel, target: tk.Misc) -> None:
     """Let Tk map the window first. Never force focus back from another app."""
     from app import desktop_alert
 
+    def focused() -> tk.Misc | str | None:
+        try:
+            return window.focus_displayof()
+        except KeyError as unwrapped:  # Tk's own file dialog, message box or list: no Python widget
+            return str(unwrapped)
+
     aqua = mac_native.is_aqua(window)
-    origin = window.focus_displayof()
+    origin = focused()
 
     def foreground() -> bool:
         if aqua:
             return desktop_alert.window_has_focus(window.master)
-        current = window.focus_displayof()
+        current = focused()
+        if isinstance(origin, str):  # that dialog closes and hands the focus to another window of the app
+            return current is not None
         return current is not None and (current is origin or current is window)
 
     def activate() -> None:
@@ -1078,7 +1086,7 @@ class TranscriptViewer(tk.Toplevel):
     # Where Play starts when the player is stopped; None = where the player is.
     _pending_seek_ms: int | None = None
     _ai_poll_id: str | None = None
-    _cell_width = 0  # of the text column when a right-to-left line was last cut to it
+    _cell_width = 0  # of the text column, for which the right-to-left lines in _cut_rows were cut
     _cells_timer: str | None = None
     _cell_font: tkfont.Font | None = None
     _cut_rows: set[int] = set()  # the lines whose cell was cut since the list was filled; replaced, never changed here
@@ -1429,6 +1437,7 @@ class TranscriptViewer(tk.Toplevel):
         self._clip_row.grid_remove()
         self.tree.configure(yscrollcommand=self._on_tree_scroll)
         self.tree.bind("<Configure>", self._on_tree_resize)
+        self.tree.bind(rtl_layout.COLUMNS_FITTED, self._on_columns_fitted)
         self.tree.bind("<Motion>", self._on_flag_hover)
         self.tree.bind("<Leave>", self._on_flag_leave)
         self.tree.bind("<<TreeviewSelect>>", self._on_segment_select)
@@ -1447,6 +1456,7 @@ class TranscriptViewer(tk.Toplevel):
         right = ttk.Frame(body, padding=(8, 0, 0, 0))
         body.add(right, weight=2)
         rtl_layout.mirror_panes(body)  # right-to-left: the transcript pane at the right
+        body.bind("<Map>", lambda _event: self._give_transcript_room(body, left))
 
         self._right_notebook = ttk.Notebook(right)
         self._right_notebook.pack(fill="both", expand=True)
@@ -2476,6 +2486,15 @@ class TranscriptViewer(tk.Toplevel):
         self._llm_runner_cache_key = cache_key
         return runner, ""
 
+    @staticmethod
+    def _give_transcript_room(body: ttk.PanedWindow, transcript: ttk.Frame) -> None:
+        """Once, as the window opens: panels that ask for too much (a font measured far too wide)
+        would push the transcript out of the window. Its size is the user's choice afterwards."""
+        body.unbind("<Map>")
+        width, first = body.winfo_width(), str(body.panes()[0]) == str(transcript)
+        if (body.sashpos(0) if first else width - body.sashpos(0)) < width // 4:
+            body.sashpos(0, width * (3 if first else 2) // 5)
+
     def _build_ai_panel(self, parent: ttk.Frame) -> None:
         ttk.Label(parent, text=_("AI Tools"), font=fonts.font(parent, "strong")).pack(
             anchor="w"
@@ -3321,6 +3340,9 @@ class TranscriptViewer(tk.Toplevel):
         6 ms, so the other thousands of a long recording wait until they are scrolled to."""
         if self._reading_enabled.get() or self._closing:
             return
+        if self._cell_width and (width := int(self.tree.column("text", "width"))) != self._cell_width:
+            self._cell_width = width  # every line cut before was cut for another width
+            self._cut_rows = set()
         first, last = self.tree.yview()
         count = len(self.filtered_indices)
         begin = max(0, int(first * count) - 1)
@@ -3340,8 +3362,12 @@ class TranscriptViewer(tk.Toplevel):
             return _in_reading_order(row_text)
         font = self._cell_font  # one for the whole list: a long recording has thousands of rows
         if font is None:
-            font = self._cell_font = tkfont.Font(
-                root=self.tree, font=ttk.Style(self.tree).lookup("Treeview", "font") or "TkDefaultFont")
+            name = str(ttk.Style(self.tree).lookup("Treeview", "font") or "TkDefaultFont")
+            # The font itself: a copy of one in pixels, as the theme's, is rounded to whole points: a
+            # pixel smaller here and there, and then lines are cut for more room than there is.
+            font = self._cell_font = (
+                tkfont.Font(root=self.tree, name=name, exists=True) if name in tkfont.names(self.tree)
+                else tkfont.Font(root=self.tree, font=name))
         self._cell_width = int(self.tree.column("text", "width"))
         # The room the theme leaves around the text, and a script font that is a little wider.
         room = int(self._cell_width * 0.96) - px(12)
@@ -3357,12 +3383,15 @@ class TranscriptViewer(tk.Toplevel):
         if self._cell_width and self._cells_timer is None:
             self._cells_timer = self.after(150, self._recut_cells)
 
+    def _on_columns_fitted(self, _event: "tk.Event[tk.Misc]") -> None:
+        if self._cells_timer is None:
+            self._cells_timer = self.after_idle(self._recut_cells)
+
     def _recut_cells(self) -> None:
         self._cells_timer = None
         if self._closing or int(self.tree.column("text", "width")) == self._cell_width:
             return
         self._cell_font = None
-        self._cut_rows = set()
         self._cut_visible_rows()
 
     def _refilter(self) -> None:
@@ -3896,7 +3925,10 @@ class TranscriptViewer(tk.Toplevel):
         self._add_line_commands(self._edit_menu, self._selected_lines())
 
     def _history_shortcut(self, action: Callable[[], None]) -> str | None:
-        focused = self.focus_get()
+        try:
+            focused = self.focus_get()
+        except KeyError:  # a dialog of Tk itself has the keyboard
+            return None
         if isinstance(focused, (tk.Entry, ttk.Entry, tk.Spinbox)):
             return None
         if isinstance(focused, tk.Text) and focused.cget("state") != "disabled":

@@ -1371,6 +1371,7 @@
     "This computer cannot capture that audio source yet.": "Denne computer kan ikke optage den lydkilde endnu.",
     "This copy of the app cannot update its video downloader by itself; a new app version brings a newer one.": "Denne udgave af appen kan ikke selv opdatere videodownloaderen. En nyere videodownloader følger med en ny version af appen.",
     "This cue changed. Reopen the timestamp editor.": "Denne undertekst er ændret. Åbn tidsstempelredigeringen igen.",
+    "This desktop shows no tray icons.": "Dette skrivebord viser ingen ikoner i meddelelsesområdet.",
     "This edition stores models, settings and history separately. Uninstalling removes them.": "Denne udgave gemmer sine modeller, indstillinger og sin historik separat. De slettes, når du afinstallerer den.",
     "This file is already in the queue.": "Denne fil er allerede i køen.",
     "This file is not a transcript JSON (its root is not a list).": "Denne fil er ikke en transskriptions-JSON (dens rod er ikke en liste).",
@@ -2031,6 +2032,7 @@
     "The transcript is saved, but not listed in History.": "Transskriptionen er gemt, men vises ikke i historikken.",
     "The waiting files are not remembered after a restart.": "De ventende filer huskes ikke efter en genstart.",
     "Double-click a sentence to correct it.": "Dobbeltklik på en sætning for at rette den.",
-    "It may be damaged or incomplete. Try a new copy.": "Den kan være beskadiget eller ufuldstændig. Prøv en ny kopi."
+    "It may be damaged or incomplete. Try a new copy.": "Den kan være beskadiget eller ufuldstændig. Prøv en ny kopi.",
+    "To use the microphone, install this package and try again:": "Installer denne pakke for at bruge mikrofonen, og prøv igen:"
   }
 }

@@ -43,7 +43,8 @@ a = Analysis(
     hiddenimports=hidden, runtime_hooks=[str(here / "rthook_children.py"), str(here / "rthook_portaudio.py")],
     # Nothing here uses ImageMath, and its native half can crash on a crafted
     # image (GHSA-rr9w-vmjp-9cg9, no fixed Pillow release yet): never pack it.
-    excludes=["PIL.ImageMath", "PIL._imagingmath"],
+    # GNU Readline is GPL and only serves an interactive Python prompt.
+    excludes=["PIL.ImageMath", "PIL._imagingmath", "readline"],
 )
 # Plug-ins of the desktop share our loader namespace: these must be its own.
 host = {line for line in (here / "host_libraries.txt").read_text(encoding="utf-8").splitlines()

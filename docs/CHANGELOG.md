@@ -26,6 +26,19 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - On Linux, a middle click in another program pastes Persian, Arabic and Hebrew text from a transcript instead of question marks.
 - On Linux, the Live text keeps following new right-to-left lines after the window is resized.
 - On Linux, Live and voice recording no longer lose parts of a second of sound while the disk is busy. If the sound system itself drops sound, the recording now says that a part may be missing.
+- On Linux, a transcript chosen in the file dialog opens in the viewer instead of ending in an error, and other windows no longer fail while such a dialog or an open list has the keyboard.
+- The Live text keeps following new lines when a note such as "Some audio may be missing from this recording." takes some of its room.
+- On Linux, a finished transcription shows a desktop notification again, also where the desktop has no tray area.
+- On Linux in a right-to-left interface, the time column of the transcript list is no longer cut, and a path shows its first and last slash in their places. A path with a right-to-left name in it is still shown in parts from the right.
+- When a system library is missing, the Linux AppImage names it and shows the command that installs it, instead of advising `python3-tk`.
+- On Fedora, fixed-width text of the Linux AppImage is no longer spaced three times too wide. On Ubuntu 22.04, opening a transcript no longer ends the AppImage in some interface languages, such as Czech and Swedish. It now contains libXft 2.3.9.
+- On Ubuntu 22.04, the File, View and Help menus no longer disappear after the window was closed maximised, also when it was hidden to the tray first. A window closed maximised opens maximised again on Linux.
+- On Linux, the names in the file and folder dialogs are readable on the dark theme.
+- Wide panels no longer push the text out of the transcript viewer.
+- On Linux, Live and voice recording name the package to install when the bridge between ALSA and PipeWire or PulseAudio is missing, instead of "Error querying device -1".
+- On Linux, closing the window to the tray works in KDE Plasma and Ubuntu, on X11 and Wayland: the icon is there, its menu has Show, Hide and Exit, and if the icon goes away the window comes back.
+- On Linux with GNOME, the tray icon brings a minimised window back.
+- On Linux, "Minimise to system tray" is greyed out with the reason on a desktop that shows no tray icons.
 
 ## [2.7.0] - 2026-12-24
 

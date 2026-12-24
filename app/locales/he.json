@@ -1391,6 +1391,7 @@
     "This computer cannot capture that audio source yet.": "המחשב הזה עדיין אינו יכול לקלוט את מקור השמע הזה.",
     "This copy of the app cannot update its video downloader by itself; a new app version brings a newer one.": "העותק הזה של היישום אינו יכול לעדכן את מוריד הווידאו בעצמו; גרסת יישום חדשה מביאה גרסה חדשה יותר שלו.",
     "This cue changed. Reopen the timestamp editor.": "כתובית זו השתנתה. פתח שוב את עורך חותמות הזמן.",
+    "This desktop shows no tray icons.": "שולחן העבודה הזה אינו מציג סמלים במגש המערכת.",
     "This edition stores models, settings and history separately. Uninstalling removes them.": "מהדורה זו שומרת את המודלים, ההגדרות וההיסטוריה שלה בנפרד. הסרת המהדורה מוחקת גם אותם.",
     "This file is already in the queue.": "הקובץ כבר נמצא בתור.",
     "This file is not a transcript JSON (its root is not a list).": "הקובץ הזה אינו JSON של תמליל (השורש שלו אינו רשימה).",
@@ -2080,6 +2081,7 @@
     "The transcript is saved, but not listed in History.": "התמליל נשמר, אך אינו מופיע בהיסטוריה.",
     "The waiting files are not remembered after a restart.": "הקבצים הממתינים לא יישמרו בתור לאחר הפעלה מחדש.",
     "Double-click a sentence to correct it.": "לחצו לחיצה כפולה על משפט כדי לתקן אותו.",
-    "It may be damaged or incomplete. Try a new copy.": "ייתכן שהוא פגום או לא שלם. נסו עותק חדש."
+    "It may be damaged or incomplete. Try a new copy.": "ייתכן שהוא פגום או לא שלם. נסו עותק חדש.",
+    "To use the microphone, install this package and try again:": "כדי להשתמש במיקרופון, יש להתקין את החבילה הזו ולנסות שוב:"
   }
 }

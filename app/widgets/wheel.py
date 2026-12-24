@@ -46,7 +46,7 @@ def pointer_inside(widget: tk.Misc) -> bool:
     try:
         x, y = widget.winfo_pointerxy()
         under = widget.winfo_containing(x, y)
-    except tk.TclError:
+    except (tk.TclError, KeyError):  # KeyError: over a window of Tk itself, such as an open list
         return False
     path = str(widget)
     found = str(under) if under is not None else ""

@@ -397,3 +397,55 @@ def test_a_mirrored_line_is_no_longer_than_tk_draws_in_one_piece(root, monkeypat
 def test_a_left_to_right_interface_keeps_its_line_width(monkeypatch):
     monkeypatch.setattr(rtl_layout, "active", lambda: False)
     assert rtl_layout.wrap_width(760) == 760
+
+
+def _table(frame: ttk.Frame, width: int) -> ttk.Treeview:
+    """A table whose columns are wider than its place, shown narrow before it is shown wide."""
+    tree = ttk.Treeview(frame, columns=("time", "speaker", "text"), show="headings")
+    tree.column("time", width=92, stretch=False)
+    tree.column("speaker", width=110, stretch=False)
+    tree.column("text", width=300)
+    tree.insert("", "end", values=("00:00:00", "Ana", "Hello"))
+    rtl_layout.mirror_tree(tree)
+    frame.update()
+    tree.place(x=0, y=0, width=width, height=150)
+    frame.winfo_toplevel().deiconify()
+    for _ in range(3):
+        frame.update()
+    return tree
+
+
+@pytest.mark.parametrize("width", [490, 380, 300])
+def test_the_first_column_of_a_mirrored_table_is_in_sight_on_linux(frame: ttk.Frame, monkeypatch, width: int) -> None:
+    monkeypatch.setattr(i18n, "_STATE", dataclasses.replace(i18n._STATE, direction="rtl", shaped=True))
+    tree = _table(frame, width)
+    x, _y, wide, _h = tree.bbox(tree.get_children()[0], "time")
+    assert wide == 92 and x + wide <= width
+    assert tree.column("speaker", "width") == 110
+    tree.configure(displaycolumns=("text", "time"))  # and with another choice of columns
+    tree.place_configure(width=450)
+    for _ in range(3):
+        frame.update()
+    tree.configure(displaycolumns=("text", "speaker", "time"))
+    for _ in range(3):
+        frame.update()
+    x, _y, wide, _h = tree.bbox(tree.get_children()[0], "time")
+    assert wide == 92 and x + wide <= 450
+
+
+def test_the_room_of_a_column_that_went_away_is_used_again_on_linux(frame: ttk.Frame, monkeypatch) -> None:
+    monkeypatch.setattr(i18n, "_STATE", dataclasses.replace(i18n._STATE, direction="rtl", shaped=True))
+    tree = _table(frame, 380)
+    told: list[int] = []
+    tree.bind(rtl_layout.COLUMNS_FITTED, lambda _event: told.append(int(tree.column("text", "width"))))
+    for shown in (("text", "time"), ("text", "speaker", "time"), ("text", "time")):
+        tree.configure(displaycolumns=shown)
+        for _ in range(3):
+            frame.update()
+        room = 380 - 2 * tree.bbox(tree.get_children()[0], "text")[0]
+        assert room - 2 <= sum(int(tree.column(name, "width")) for name in shown) <= room
+        assert told[-1] == tree.column("text", "width")
+
+
+def test_other_systems_keep_the_widths_of_a_mirrored_table(frame: ttk.Frame, rtl: None) -> None:
+    assert _table(frame, 490).column("text", "width") == 300

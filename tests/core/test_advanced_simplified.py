@@ -786,6 +786,16 @@ def test_tray_option_is_disabled_with_a_reason_when_the_tray_cannot_work(
     assert "Not available on macOS." in _label_texts(dlg)
 
 
+def test_tray_option_is_disabled_on_a_desktop_that_shows_no_icons(make_dialog, monkeypatch) -> None:
+    from app.widgets import tray
+
+    monkeypatch.setattr(tray, "unavailable_reason", lambda: "")
+    monkeypatch.setattr(tray, "desktop_reason", lambda _app: "This desktop shows no tray icons.")
+    dlg = make_dialog()
+    assert _tray_check(dlg).instate(["disabled"])
+    assert "This desktop shows no tray icons." in _label_texts(dlg)
+
+
 def test_tray_option_stays_usable_when_the_tray_works(make_dialog, monkeypatch) -> None:
     from app.widgets import tray
 
