@@ -57,7 +57,7 @@ class Book:
     official_url: str
 
 
-_CRISIS_PDF = ("https://crisis2peace.org/download/download_pdf.php"
+_CRISIS_PDF = ("https://crisis2peace.org/download_pdf.php"
                "?file=From-Crisis-to-Peace-English-S-2025-02-12.pdf")
 _LOVE_PRODUCT = "https://smchbooks.com/index.php?route=product/product&product_id=1154"
 _EBOOK_CATEGORY = "https://smchbooks.com/index.php?route=product/category&path=61"
@@ -78,7 +78,7 @@ BOOKS: tuple[Book, ...] = (
             "Read online in 22 languages",
             "PDF in English and 13 other languages",
         ),
-        cover_url="https://crisis2peace.org/img_new2/book.jpg",
+        cover_url="https://crisis2peace.org/images/covers/en.jpg",
         links=(
             BookLink("Read online", "https://crisis2peace.org/book.php", primary=True),
             BookLink("Download PDF", _CRISIS_PDF),

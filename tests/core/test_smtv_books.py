@@ -72,6 +72,13 @@ def test_every_link_and_cover_is_https_on_an_official_host():
         assert sum(link.primary for link in book.links) == 1
 
 
+def test_the_first_book_uses_the_present_addresses_of_its_site():
+    """The site moved both files in December 2026; the old addresses answer 404."""
+    crisis = sb.BOOKS[0]
+    paths = [urllib.parse.urlsplit(url).path for url in (crisis.cover_url, crisis.links[1].url)]
+    assert paths == ["/images/covers/en.jpg", "/download_pdf.php"]
+
+
 def test_free_pdf_links_point_at_the_english_files():
     crisis, love, _more = sb.BOOKS
     assert any(link.url.endswith("From-Crisis-to-Peace-English-S-2025-02-12.pdf")
