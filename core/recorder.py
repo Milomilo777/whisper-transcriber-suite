@@ -61,11 +61,12 @@ _OUTPUT_PROBE_S = 0.5
 #: in tries, not by the clock: the computer may sleep in between.
 _REOPEN_WAIT_S = 0.25
 _REOPEN_TRIES = 40
-#: How often Linux looks for the next block, and how many looks without one end the recording: ten
-#: seconds at least. Counted, not timed, for the same reason; a silent microphone does send blocks.
-_LOOK_WAIT_S = 0.01
-_LOOKS = 1000
+#: How often Linux looks for sound, and how many looks in vain end the recording: ten seconds at
+#: least. Counted, not timed, for the same reason; a silent microphone does send blocks.
+_LOOK_WAIT_S = 0.02
+_LOOKS = 500
 _READ_FRAMES = 1024
+_NO_MORE_SOUND = "The audio device stopped sending sound."
 _INPUT_OVERFLOWED = -9981  # PortAudio's paInputOverflowed
 CHANNELS = 1
 SAMPLE_WIDTH_BYTES = 2  # int16
@@ -711,25 +712,35 @@ class Recorder:
         return min(self._mic_deadline - time.monotonic(),
                    self._started_at + self.max_mic_seconds - time.time())
 
-    def _block_is_there(self, stream: Any) -> bool:
-        """Wait until *stream* can be read without waiting; False: the recording has ended.
+    def _next_block(self, stream: Any) -> tuple[Any, bool] | None:
+        """The next block of *stream* and whether sound was lost before it; None: the recording has ended.
 
-        When the sound server dies, PortAudio's ALSA code waits inside ``read()`` for good, and not
-        even ``abort()`` from another thread ends that. Asking it how much there is never waits, and
-        tells of a dead server at once.
+        When the sound server dies, PortAudio's ALSA code waits inside ``read()`` for minutes and then
+        tries to recover for ever, which takes all memory; not even ``abort()`` from another thread ends
+        that. So on Linux only what is there is read. Asking for it never waits, and fails at once when
+        the server is gone. Pieces are taken as they come: the buffer may hold only two blocks.
         """
-        for _look in range(_LOOKS):
+        if not sys.platform.startswith("linux") or not hasattr(type(stream), "read_available"):
+            return stream.read(_READ_FRAMES)
+        block, lost, looks = b"", False, 0
+        size = CHANNELS * SAMPLE_WIDTH_BYTES
+        while len(block) < _READ_FRAMES * size:
             try:
-                # A stream that cannot tell is read as on the other systems.
-                if getattr(stream, "read_available", _READ_FRAMES) >= _READ_FRAMES:
-                    return True
+                available = stream.read_available
             except Exception as error:
                 if _INPUT_OVERFLOWED not in error.args[1:2]:
-                    raise
-                # The next read() reports the lost sound.
+                    raise RuntimeError(_NO_MORE_SOUND) from error
+                available = 0  # the next read() reports the lost sound
+            if available > 0:
+                piece, overflow = stream.read(min(available, _READ_FRAMES - len(block) // size))
+                block, lost, looks = block + bytes(piece), lost or overflow, 0
+                continue
+            looks += 1
+            if available < 0 or looks > _LOOKS:
+                raise RuntimeError(_NO_MORE_SOUND)
             if self._stop_event.wait(_LOOK_WAIT_S) or self.startup_cancel.is_set() or self.sample_seconds_left <= 0:
-                return False
-        raise RuntimeError("The audio device stopped sending sound.")
+                return (block, lost) if block else None
+        return block, lost
 
     def _mic_loop(self) -> None:
         wf: _CaptureWave | None = None
@@ -797,9 +808,10 @@ class Recorder:
                     if remaining == 0 or self.sample_seconds_left <= 0:
                         break
                     reading = True
-                    if sys.platform.startswith("linux") and not self._block_is_there(stream):
+                    found = self._next_block(stream)
+                    if found is None:
                         break
-                    data, overflow = stream.read(_READ_FRAMES)
+                    data, overflow = found
                     reading = False
                     self._capture_tick()
                     if overflow:

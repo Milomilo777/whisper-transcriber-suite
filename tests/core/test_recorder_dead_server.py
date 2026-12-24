@@ -57,7 +57,8 @@ class _Stream:
             self.then, self.left = "stuck", 1
         return 0
 
-    def read(self, _frames: int):
+    def read(self, frames: int):
+        assert frames == 1024
         self.reads += 1
         if not self.left:
             self.never.wait()
@@ -88,13 +89,13 @@ def _frames(recorder: rec.Recorder) -> int:
         return take.getnframes()
 
 
-@pytest.mark.parametrize("then,said", [("stuck", "stopped sending sound"), ("dead", "Unanticipated host error")])
-def test_a_dead_sound_server_ends_the_recording_and_keeps_it(monkeypatch, tmp_path, then, said) -> None:
+@pytest.mark.parametrize("then", ["stuck", "dead"])
+def test_a_dead_sound_server_ends_the_recording_and_keeps_it(monkeypatch, tmp_path, then) -> None:
     stream = _Stream(3, then)
     recorder = _recorder(monkeypatch, tmp_path, stream)
     recorder.start()
     _wait(recorder)
-    assert said in str(recorder.last_error)
+    assert recorder.last_error == "The audio device stopped sending sound."
     assert _frames(recorder) == 3 * 1024
     assert stream.reads == 3 and stream.closes == 1
 
@@ -123,6 +124,54 @@ def test_stop_does_not_wait_for_a_block(monkeypatch, tmp_path) -> None:
     time.sleep(0.2)
     recorder.stop(timeout=10)
     assert not recorder.is_running() and recorder.last_error is None
+
+
+class _Pieces(_Stream):
+    """Sound that comes in pieces; each may be read once and no more than is there."""
+
+    def __init__(self, sizes: list[int], sound: bytes) -> None:
+        super().__init__(0)
+        self.sizes, self.sound = sizes, sound
+
+    @property
+    def read_available(self) -> int:
+        self.looks += 1
+        return self.sizes[0] if self.sizes and self.looks % 2 else 0
+
+    def read(self, frames: int):
+        assert 0 < frames <= self.sizes[0]
+        self.sizes[0] -= frames
+        if not self.sizes[0]:
+            self.sizes.pop(0)
+        piece, self.sound = self.sound[:frames * 2], self.sound[frames * 2:]
+        return piece, frames == 7
+
+
+def test_pieces_become_whole_blocks_and_none_is_lost(monkeypatch, tmp_path) -> None:
+    sizes = [341, 2048, 7, 1, 700, 1024, 90]
+    sound = bytes(n * 31 % 251 for n in range(sum(sizes) * 2))
+    recorder = _recorder(monkeypatch, tmp_path, _Pieces(list(sizes), sound))
+    monkeypatch.setattr(rec, "_LOOKS", 10_000)
+    heard: list[bytes] = []
+    recorder.on_frames = lambda block, _rate: heard.append(block)
+    recorder.start()
+    until = time.monotonic() + 20
+    while len(heard) < len(sound) // 2048 and time.monotonic() < until:
+        time.sleep(0.01)
+    time.sleep(0.2)
+    with wave.open(recorder.stop(), "rb") as take:
+        assert take.readframes(take.getnframes()) == sound == b"".join(heard)
+    assert [len(block) for block in heard[:-1]] == [2048] * (len(sound) // 2048)
+    assert recorder._overflow_blocks == 1 and recorder.last_error is None
+
+
+def test_a_negative_answer_is_a_failure(monkeypatch, tmp_path) -> None:
+    recorder = _recorder(monkeypatch, tmp_path, _Stream(0))
+    monkeypatch.setattr(_Stream, "read_available", -9999)
+    monkeypatch.setattr(rec, "_LOOKS", 1_000_000)
+    recorder.start()
+    _wait(recorder)
+    assert recorder.last_error == "The audio device stopped sending sound."
 
 
 @pytest.mark.parametrize("platform", ["win32", "darwin"])

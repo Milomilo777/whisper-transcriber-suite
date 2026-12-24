@@ -21,7 +21,6 @@ def test_stop_includes_final_block_already_in_wav(tmp_path, monkeypatch, mode, r
     stream.__enter__.return_value = stream
     if mode == "mic":
         stream.read.return_value = (block, False)
-        stream.read_available = 1024
         driver = SimpleNamespace(
             query_devices=lambda *a, **kw: dict(index=0, hostapi=0, max_input_channels=1),
             query_hostapis=lambda index: dict(name="MME"),
