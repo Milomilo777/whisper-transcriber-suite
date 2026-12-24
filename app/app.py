@@ -938,6 +938,10 @@ def _held_by_writer(path: str) -> bool:
 _GEOMETRY_RE = re.compile(r"^(\d+)x(\d+)([+-]-?\d+)([+-]-?\d+)$")
 
 
+#: Saved as ``window_geometry`` when a Linux window was closed maximised.
+_MAXIMISED = "maximised"
+
+
 def _saved_geometry_visible(geom: str, point_visible: Callable[[int, int], bool]) -> bool:
     """False when a saved ``WxH+X+Y`` puts the title bar off every monitor.
 
@@ -1857,7 +1861,7 @@ class App(tk.Tk):
             except Exception:  # noqa: BLE001
                 self._apply_default_geometry()
         else:
-            self._apply_default_geometry()
+            self._apply_default_geometry(maximised=saved_geom == _MAXIMISED)
         # Nothing previously stopped the user (or a stale saved
         # window_geometry from an older, less-crowded layout) from
         # shrinking the window below the size every tab's layout is
@@ -11128,11 +11132,12 @@ class App(tk.Tk):
                     self.cancel_download(d)
                 return
 
-    def _apply_default_geometry(self) -> None:
+    def _apply_default_geometry(self, *, maximised: bool = False) -> None:
         """First-run window size: as large as the layout wants (1320x900),
         shrunk to fit the usable screen area (the work area of the monitor
         on Windows, so the taskbar never covers the bottom), centred in it.
-        On a small screen (1366x768 laptops) Windows also maximises it."""
+        On a small screen (1366x768 laptops) Windows also maximises it, and Linux
+        does when it was closed ``maximised``."""
         try:
             sw, sh = self.winfo_screenwidth(), self.winfo_screenheight()
         except Exception:  # noqa: BLE001
@@ -11149,6 +11154,8 @@ class App(tk.Tk):
             self.geometry(f"{w}x{h}+{x}+{y}")
             if sys.platform == "win32" and (sw < 1440 or sh < 900):
                 self.state("zoomed")
+            elif maximised and sys.platform.startswith("linux"):
+                self.attributes("-zoomed", True)
         except Exception:  # noqa: BLE001
             self.geometry("960x640")
 
@@ -11156,6 +11163,10 @@ class App(tk.Tk):
         """Persist the window geometry and any valid port still in the spinbox."""
         try:
             geom = self.geometry()
+            # The size of a maximised window is no size to open with: the desktop maximises that one
+            # at once, Tk hears of no change and leaves its menu bar one pixel high (Ubuntu 22.04).
+            if sys.platform.startswith("linux") and self.attributes("-zoomed"):
+                geom = _MAXIMISED
         except Exception:  # noqa: BLE001
             return
         if not geom:

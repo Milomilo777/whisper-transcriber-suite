@@ -80,6 +80,43 @@ def test_first_run_window_fits_the_screen(monkeypatch, screen, expected):
     assert calls == [expected]
 
 
+@pytest.mark.parametrize("platform, zoomed, saved", [
+    ("linux", 1, "maximised"),
+    ("linux", 0, "1296x676+23+19"),
+    ("win32", 1, "1296x676+23+19"),
+    ("darwin", 1, "1296x676+23+19"),
+])
+def test_the_size_of_a_maximised_linux_window_is_not_saved(monkeypatch, platform, zoomed, saved):
+    # Opened with that size, Ubuntu 22.04 maximised it at once and Tk left the menu bar 1 pixel high.
+    import types
+
+    from app.app import App
+
+    monkeypatch.setattr("app.app.sys.platform", platform)
+    written: list = []
+    monkeypatch.setattr("app.app.save_config", written.append)
+    fake = types.SimpleNamespace(app_config={}, geometry=lambda: "1296x676+23+19",
+                                 attributes=lambda name: {"-zoomed": zoomed}[name])
+    App._save_window_geometry(fake)  # type: ignore[arg-type]
+    assert written == [{"window_geometry": saved}]
+
+
+def test_a_linux_window_closed_maximised_opens_maximised(monkeypatch):
+    import types
+
+    from app.app import App
+
+    monkeypatch.setattr("app.app.sys.platform", "linux")
+    calls: list = []
+    fake = types.SimpleNamespace(
+        winfo_screenwidth=lambda: 1366, winfo_screenheight=lambda: 768,
+        geometry=lambda g=None: calls.append(g),
+        attributes=lambda *a: calls.append(a),
+    )
+    App._apply_default_geometry(fake, maximised=True)  # type: ignore[arg-type]
+    assert calls == ["1320x678+23+19", ("-zoomed", True)]
+
+
 def test_small_windows_screen_is_maximised(monkeypatch):
     import types
 
