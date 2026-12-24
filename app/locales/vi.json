@@ -1351,6 +1351,7 @@
     "This computer cannot capture that audio source yet.": "Máy tính này chưa thể thu nguồn âm thanh đó.",
     "This copy of the app cannot update its video downloader by itself; a new app version brings a newer one.": "Bản ứng dụng này không thể tự cập nhật trình tải video; phiên bản ứng dụng mới sẽ mang theo bản mới hơn.",
     "This cue changed. Reopen the timestamp editor.": "Mục phụ đề này đã thay đổi. Hãy mở lại trình chỉnh sửa dấu thời gian.",
+    "This desktop shows no tray icons.": "Môi trường máy tính này không hiển thị biểu tượng khay hệ thống.",
     "This edition stores models, settings and history separately. Uninstalling removes them.": "Phiên bản này lưu riêng các mô hình, cài đặt và lịch sử. Khi bạn gỡ cài đặt phiên bản này, các dữ liệu đó sẽ bị xóa.",
     "This file is already in the queue.": "Tệp này đã có trong hàng đợi.",
     "This file is not a transcript JSON (its root is not a list).": "Tệp này không phải JSON bản chép lời (gốc của nó không phải danh sách).",

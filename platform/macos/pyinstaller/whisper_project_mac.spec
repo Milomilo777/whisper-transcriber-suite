@@ -449,6 +449,7 @@ a = Analysis(
         'app.widgets.caption_window',
         'app.widgets.tabs',
         'app.widgets.tray',
+        'app.widgets.tray_linux',
         'app.widgets.update_bar',
         'app.widgets.offline_status',
         'app.dialogs.model_loading',

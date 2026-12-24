@@ -1411,6 +1411,7 @@
     "This computer cannot capture that audio source yet.": "Ta računalnik še ne more zajemati tega vira zvoka.",
     "This copy of the app cannot update its video downloader by itself; a new app version brings a newer one.": "Ta kopija aplikacije ne more sama posodobiti prenašalnika videov; novejšega prinese nova različica aplikacije.",
     "This cue changed. Reopen the timestamp editor.": "Ta podnapis se je spremenil. Znova odprite urejevalnik časovnih žigov.",
+    "This desktop shows no tray icons.": "To namizje ne prikazuje ikon v sistemski vrstici.",
     "This edition stores models, settings and history separately. Uninstalling removes them.": "Ta izdaja ločeno shranjuje modele, nastavitve in zgodovino. Ko odstranite to izdajo, se ti podatki izbrišejo.",
     "This file is already in the queue.": "Ta datoteka je že v čakalni vrsti.",
     "This file is not a transcript JSON (its root is not a list).": "Ta datoteka ni JSON prepisa (njen koren ni seznam).",

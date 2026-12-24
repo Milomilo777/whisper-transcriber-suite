@@ -1391,6 +1391,7 @@
     "This computer cannot capture that audio source yet.": "Šis dators vēl nevar uztvert šo audio avotu.",
     "This copy of the app cannot update its video downloader by itself; a new app version brings a newer one.": "Šī lietotnes kopija nevar pati atjaunināt video lejupielādētāju. Jaunākā lietotnes versijā ir iekļauts arī jaunāks lejupielādētājs.",
     "This cue changed. Reopen the timestamp editor.": "Šī subtitru rinda ir mainījusies. Vēlreiz atveriet laikspiedolu redaktoru.",
+    "This desktop shows no tray icons.": "Šī darbvirsmas vide nerāda teknes ikonas.",
     "This edition stores models, settings and history separately. Uninstalling removes them.": "Šajā versijā modeļi, iestatījumi un vēsture tiek glabāti atsevišķi. Atinstalējot šo versiju, šie dati tiek dzēsti.",
     "This file is already in the queue.": "Šis fails jau ir rindā.",
     "This file is not a transcript JSON (its root is not a list).": "Šis fails nav transkripta JSON (tā sakne nav saraksts).",

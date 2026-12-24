@@ -1371,6 +1371,7 @@
     "This computer cannot capture that audio source yet.": "Questo computer non può ancora acquisire quella sorgente audio.",
     "This copy of the app cannot update its video downloader by itself; a new app version brings a newer one.": "Questa copia dell'app non può aggiornare da sola il downloader video; una nuova versione dell'app ne porta uno più recente.",
     "This cue changed. Reopen the timestamp editor.": "Il sottotitolo è cambiato. Riapri la finestra Modifica marca temporale.",
+    "This desktop shows no tray icons.": "Questo ambiente desktop non mostra icone nell'area di notifica.",
     "This edition stores models, settings and history separately. Uninstalling removes them.": "Questa edizione salva separatamente i propri modelli, le impostazioni e la cronologia. La disinstallazione li elimina.",
     "This file is already in the queue.": "Il file è già in coda.",
     "This file is not a transcript JSON (its root is not a list).": "Questo file non è un JSON di trascrizione (la sua radice non è un elenco).",

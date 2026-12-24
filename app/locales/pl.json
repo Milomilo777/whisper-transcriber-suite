@@ -1391,6 +1391,7 @@
     "This computer cannot capture that audio source yet.": "Ten komputer nie może jeszcze przechwytywać tego źródła dźwięku.",
     "This copy of the app cannot update its video downloader by itself; a new app version brings a newer one.": "Ta wersja aplikacji nie może samodzielnie zaktualizować programu do pobierania wideo. Nowszą wersję tego programu otrzymasz wraz z aktualizacją aplikacji.",
     "This cue changed. Reopen the timestamp editor.": "Ten napis się zmienił. Otwórz ponownie edytor znaczników czasu.",
+    "This desktop shows no tray icons.": "To środowisko graficzne nie pokazuje ikon w zasobniku.",
     "This edition stores models, settings and history separately. Uninstalling removes them.": "Ta edycja przechowuje modele, ustawienia i historię osobno. Odinstalowanie tej edycji usuwa te dane.",
     "This file is already in the queue.": "Ten plik jest już w kolejce.",
     "This file is not a transcript JSON (its root is not a list).": "Ten plik nie jest JSON-em transkryptu (jego korzeń nie jest listą).",

@@ -1351,6 +1351,7 @@
     "This computer cannot capture that audio source yet.": "คอมพิวเตอร์นี้ยังรับเสียงจากแหล่งเสียงนั้นไม่ได้",
     "This copy of the app cannot update its video downloader by itself; a new app version brings a newer one.": "แอปชุดนี้อัปเดตตัวดาวน์โหลดวิดีโอเองไม่ได้ แอปเวอร์ชันใหม่จะมาพร้อมตัวที่ใหม่กว่า",
     "This cue changed. Reopen the timestamp editor.": "ช่วงคำบรรยายนี้มีการเปลี่ยนแปลง โปรดเปิดหน้าต่างแก้ไขเวลาประทับอีกครั้ง",
+    "This desktop shows no tray icons.": "เดสก์ท็อปนี้ไม่แสดงไอคอนถาด",
     "This edition stores models, settings and history separately. Uninstalling removes them.": "รุ่นนี้เก็บโมเดล การตั้งค่า และประวัติไว้แยกต่างหาก เมื่อถอนการติดตั้งรุ่นนี้ ข้อมูลเหล่านี้จะถูกลบ",
     "This file is already in the queue.": "ไฟล์นี้อยู่ในคิวแล้ว",
     "This file is not a transcript JSON (its root is not a list).": "ไฟล์นี้ไม่ใช่ JSON ของข้อความถอดเสียง (ราก (root) ไม่ใช่รายการ)",
