@@ -1351,6 +1351,7 @@
     "This computer cannot capture that audio source yet.": "這台電腦暫時無法擷取該音訊來源。",
     "This copy of the app cannot update its video downloader by itself; a new app version brings a newer one.": "此版本的應用程式無法自行更新影片下載器；新版應用程式會附帶較新的下載器。",
     "This cue changed. Reopen the timestamp editor.": "這段字幕已變更。請重新開啟時間戳記編輯器。",
+    "This desktop shows no tray icons.": "此桌面環境不會顯示系統匣圖示。",
     "This edition stores models, settings and history separately. Uninstalling removes them.": "此版本會分開儲存模型、設定和歷史紀錄。解除安裝此版本時，這些資料也會一併刪除。",
     "This file is already in the queue.": "此檔案已在佇列中。",
     "This file is not a transcript JSON (its root is not a list).": "此檔案不是逐字稿 JSON（其根元素不是清單）。",
@@ -1982,6 +1983,7 @@
     "The transcript is saved, but not listed in History.": "逐字稿已儲存，但未列入歷史紀錄。",
     "The waiting files are not remembered after a restart.": "重新啟動應用程式後，等待中的檔案不會保留在佇列中。",
     "Double-click a sentence to correct it.": "按兩下句子即可更正。",
-    "It may be damaged or incomplete. Try a new copy.": "檔案可能已損壞或不完整。請換一份新的副本再試。"
+    "It may be damaged or incomplete. Try a new copy.": "檔案可能已損壞或不完整。請換一份新的副本再試。",
+    "To use the microphone, install this package and try again:": "若要使用麥克風，請安裝此套件，然後再試一次："
   }
 }

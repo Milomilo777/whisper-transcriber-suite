@@ -127,6 +127,7 @@ def test_port_editor_preserves_invalid_text_until_it_is_valid(widgets, monkeypat
 def test_exit_saves_typed_port_even_without_a_focus_change(server_port):
     app, _bindings, saved = server_port
     app.geometry = lambda: "900x700+0+0"
+    app.attributes = lambda _name: 0  # asked on Linux
     app.server_port_var.value = "9000"
     App._save_window_geometry(app)
     assert saved[-1]["server_port"] == 9000

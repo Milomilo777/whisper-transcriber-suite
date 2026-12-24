@@ -1371,6 +1371,7 @@
     "This computer cannot capture that audio source yet.": "Den här datorn kan inte spela in ljud från den källan än.",
     "This copy of the app cannot update its video downloader by itself; a new app version brings a newer one.": "Den här installationen av appen kan inte själv uppdatera videonedladdaren. En nyare videonedladdare följer med en ny version av appen.",
     "This cue changed. Reopen the timestamp editor.": "Undertextraden har ändrats. Öppna tidsstämpelredigeraren igen.",
+    "This desktop shows no tray icons.": "Den här skrivbordsmiljön visar inga ikoner i systemfältet.",
     "This edition stores models, settings and history separately. Uninstalling removes them.": "Den här utgåvan lagrar modeller, inställningar och historik separat. Dessa data tas bort när du avinstallerar utgåvan.",
     "This file is already in the queue.": "Filen finns redan i kön.",
     "This file is not a transcript JSON (its root is not a list).": "Den här filen är inte en transkriptions-JSON (dess rot är inte en lista).",
@@ -2031,6 +2032,7 @@
     "The transcript is saved, but not listed in History.": "Transkriptionen är sparad men visas inte i historiken.",
     "The waiting files are not remembered after a restart.": "De väntande filerna finns inte kvar i kön efter en omstart.",
     "Double-click a sentence to correct it.": "Dubbelklicka på en mening för att rätta den.",
-    "It may be damaged or incomplete. Try a new copy.": "Den kan vara skadad eller ofullständig. Prova med en ny kopia."
+    "It may be damaged or incomplete. Try a new copy.": "Den kan vara skadad eller ofullständig. Prova med en ny kopia.",
+    "To use the microphone, install this package and try again:": "Installera det här paketet för att använda mikrofonen och försök igen:"
   }
 }

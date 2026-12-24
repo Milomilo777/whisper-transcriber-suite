@@ -1391,6 +1391,7 @@
     "This computer cannot capture that audio source yet.": "Šis kompiuteris kol kas negali įrašyti šio garso šaltinio.",
     "This copy of the app cannot update its video downloader by itself; a new app version brings a newer one.": "Ši programos kopija negali pati atnaujinti vaizdo įrašų atsisiuntimo įrankio. Naujesnis įrankis pateikiamas su nauja programos versija.",
     "This cue changed. Reopen the timestamp editor.": "Ši subtitrų eilutė pasikeitė. Iš naujo atverkite laiko žymų redaktorių.",
+    "This desktop shows no tray icons.": "Ši darbalaukio aplinka nerodo sistemos dėklo piktogramų.",
     "This edition stores models, settings and history separately. Uninstalling removes them.": "Ši laida modelius, nuostatas ir istoriją saugo atskirai. Pašalinus šią laidą, šie duomenys ištrinami.",
     "This file is already in the queue.": "Šis failas jau yra eilėje.",
     "This file is not a transcript JSON (its root is not a list).": "Šis failas nėra transkripcijos JSON (jo šaknis nėra sąrašas).",
@@ -2080,6 +2081,7 @@
     "The transcript is saved, but not listed in History.": "Transkripcija įrašyta, bet istorijoje nerodoma.",
     "The waiting files are not remembered after a restart.": "Paleidus programą iš naujo, laukiantys failai nebus prisiminti.",
     "Double-click a sentence to correct it.": "Dukart spustelėkite sakinį, kad jį pataisytumėte.",
-    "It may be damaged or incomplete. Try a new copy.": "Failas gali būti sugadintas arba neišsamus. Pabandykite naują kopiją."
+    "It may be damaged or incomplete. Try a new copy.": "Failas gali būti sugadintas arba neišsamus. Pabandykite naują kopiją.",
+    "To use the microphone, install this package and try again:": "Norėdami naudoti mikrofoną, įdiekite šį paketą ir bandykite dar kartą:"
   }
 }

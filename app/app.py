@@ -31,7 +31,7 @@ from app.dialogs.quick_start import (
     should_show_first_file_guidance,
 )
 from app.dialogs import language_suggestion, share_page, ui_language
-from app import desktop_alert, mac_native, rtl_layout, shortcuts
+from app import desktop_alert, mac_native, rtl_layout, rtl_shaping, shortcuts
 from app.i18n import N_, _, display, ngettext, pgettext, plain, translate, with_mark
 from app.model_text import localize_size_text
 from app.offline_text import RefusalText, english_error, refusal_text, shown_error
@@ -938,6 +938,10 @@ def _held_by_writer(path: str) -> bool:
 _GEOMETRY_RE = re.compile(r"^(\d+)x(\d+)([+-]-?\d+)([+-]-?\d+)$")
 
 
+#: Saved as ``window_geometry`` when a Linux window was closed maximised.
+_MAXIMISED = "maximised"
+
+
 def _saved_geometry_visible(geom: str, point_visible: Callable[[int, int], bool]) -> bool:
     """False when a saved ``WxH+X+Y`` puts the title bar off every monitor.
 
@@ -1841,23 +1845,7 @@ class App(tk.Tk):
         # to a sensible default. _save_window_geometry persists it on
         # the WM_DELETE_WINDOW exit path.
         startup_config = load_config()
-        saved_geom = startup_config.get("window_geometry") or ""
-        # "960x640..." was the old fixed default, not a size the user chose;
-        # the tabs have outgrown it (labels were truncated, lists cut off),
-        # so treat it like "no saved size" and fit the screen instead.
-        if (
-            isinstance(saved_geom, str) and saved_geom.count("x") == 1
-            and not saved_geom.startswith("960x640")
-            # Saved on a monitor that is gone (a laptop undocked): the window
-            # would open where nobody can see or reach it.
-            and _saved_geometry_visible(saved_geom, _point_on_a_monitor)
-        ):
-            try:
-                self.geometry(saved_geom)
-            except Exception:  # noqa: BLE001
-                self._apply_default_geometry()
-        else:
-            self._apply_default_geometry()
+        self._apply_saved_geometry(startup_config.get("window_geometry") or "")
         # Nothing previously stopped the user (or a stale saved
         # window_geometry from an older, less-crowded layout) from
         # shrinking the window below the size every tab's layout is
@@ -9312,15 +9300,20 @@ class App(tk.Tk):
         # Native toast via the tray controller — visible even when the
         # window is minimised. Falls through silently if pystray /
         # Pillow aren't installed (tray controller is None) or the
-        # user disabled tray support.
-        if self.tray is not None:
+        # user disabled tray support. Linux needs no icon for it.
+        without_icon = self.tray is None and sys.platform.startswith("linux") and not _inst_attr(self, "_closing")
+        if self.tray is not None or without_icon:
             if no_speech:  # not "Wrote 2 output files" over empty files
                 body = _("No speech was found in {name}", name=os.path.basename(task.file_path))
             else:
                 body = ngettext("Wrote {n} output file for {name}", "Wrote {n} output files for {name}",
                                 shown, name=os.path.basename(task.file_path))
+            title = _("Whisper Transcriber Suite — transcription done")
             try:
-                self.tray.notify(_("Whisper Transcriber Suite — transcription done"), body)
+                if self.tray is not None:
+                    self.tray.notify(title, body)
+                else:
+                    desktop_alert.post_linux(rtl_shaping.to_logical(body), rtl_shaping.to_logical(title))
             except Exception:  # noqa: BLE001
                 pass
         # macOS has no tray: a desktop notification while the window is in the background.
@@ -11123,11 +11116,34 @@ class App(tk.Tk):
                     self.cancel_download(d)
                 return
 
-    def _apply_default_geometry(self) -> None:
+    def _apply_saved_geometry(self, saved_geom: Any) -> None:
+        """Open as the window was closed, or with the default size when that is not usable."""
+        if saved_geom == _MAXIMISED:  # first: the word has an "x" too, like a size
+            self._apply_default_geometry(maximised=True)
+            return
+        # "960x640..." was the old fixed default, not a size the user chose;
+        # the tabs have outgrown it (labels were truncated, lists cut off),
+        # so treat it like "no saved size" and fit the screen instead.
+        if (
+            isinstance(saved_geom, str) and saved_geom.count("x") == 1
+            and not saved_geom.startswith("960x640")
+            # Saved on a monitor that is gone (a laptop undocked): the window
+            # would open where nobody can see or reach it.
+            and _saved_geometry_visible(saved_geom, _point_on_a_monitor)
+        ):
+            try:
+                self.geometry(saved_geom)
+            except Exception:  # noqa: BLE001
+                self._apply_default_geometry()
+        else:
+            self._apply_default_geometry()
+
+    def _apply_default_geometry(self, *, maximised: bool = False) -> None:
         """First-run window size: as large as the layout wants (1320x900),
         shrunk to fit the usable screen area (the work area of the monitor
         on Windows, so the taskbar never covers the bottom), centred in it.
-        On a small screen (1366x768 laptops) Windows also maximises it."""
+        On a small screen (1366x768 laptops) Windows also maximises it, and Linux
+        does when it was closed ``maximised``."""
         try:
             sw, sh = self.winfo_screenwidth(), self.winfo_screenheight()
         except Exception:  # noqa: BLE001
@@ -11144,13 +11160,33 @@ class App(tk.Tk):
             self.geometry(f"{w}x{h}+{x}+{y}")
             if sys.platform == "win32" and (sw < 1440 or sh < 900):
                 self.state("zoomed")
+            elif maximised and sys.platform.startswith("linux"):
+                self.attributes("-zoomed", True)
         except Exception:  # noqa: BLE001
             self.geometry("960x640")
+
+    def withdraw(self) -> None:
+        """Hide the window. On Linux a hidden window no longer says that it was maximised, and
+        Exit in the tray menu saves the size after hiding: remember it here."""
+        if sys.platform.startswith("linux"):
+            try:
+                if self.state() != "withdrawn":
+                    self._hidden_maximised = bool(self.attributes("-zoomed"))
+            except tk.TclError:
+                pass
+        super().withdraw()
 
     def _save_window_geometry(self) -> None:
         """Persist the window geometry and any valid port still in the spinbox."""
         try:
             geom = self.geometry()
+            # The size of a maximised window is no size to open with: the desktop maximises that one
+            # at once, Tk hears of no change and leaves its menu bar one pixel high (Ubuntu 22.04).
+            if sys.platform.startswith("linux") and (
+                self.attributes("-zoomed")
+                or (_inst_attr(self, "_hidden_maximised") and self.state() == "withdrawn")
+            ):
+                geom = _MAXIMISED
         except Exception:  # noqa: BLE001
             return
         if not geom:

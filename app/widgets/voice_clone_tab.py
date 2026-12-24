@@ -928,6 +928,11 @@ def _record_sample(app: Any) -> None:
         recorder.recover_reference = True
         recorder.start()
     except Exception as e:  # noqa: BLE001
+        if command := getattr(e, "install_command", ""):
+            show_error(app, _("Cannot record"),
+                       _("To use the microphone, install this package and try again:") + f"\n\n{command}",
+                       detail=f"{e}\n{command}")
+            return
         show_error(app, _("Could not start recording"), str(e))
         return
     app.vc_recorder = recorder

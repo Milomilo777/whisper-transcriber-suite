@@ -75,6 +75,8 @@ watchdog>=3.0
 # macosx_10_13 (Intel) and macosx_11_0 (Apple silicon), so the floor does not
 # raise the Mac minimum.
 pystray>=0.19
+# The Linux tray icon and its menu over D-Bus (app/widgets/tray_linux.py); pure Python, no dependencies.
+jeepney>=0.9; sys_platform == "linux"
 Pillow>=12.3.0
 
 # QR code of the Web / LAN address for phones (core/phone_link.py); pure Python,

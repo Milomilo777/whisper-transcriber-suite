@@ -107,3 +107,16 @@ def test_payload_has_models_and_notices():
     for model in ("segmentation", "embedding"):
         assert f"--select diarization-{model}" in script
     assert 'cp THIRD_PARTY_NOTICES.md "$payload/"' in script
+
+
+def test_the_image_gets_a_newer_libxft_than_the_build_system_has():
+    # Before 2.3.5 an emoji ended the program (BadLength, then a stale error handler of Tk 8.6.12);
+    # before 2.3.7 a variable fixed-width font was measured three times too wide.
+    script = BUILD.read_text("utf8")
+    version = re.search(r"/lib/libXft-([\d.]+)\.tar\.xz", script).group(1)
+    assert tuple(map(int, version.split("."))) >= (2, 3, 9)
+    freeze = script.index("-m PyInstaller ")
+    replaced = script.index('install -m755 -s "$work/xft/out/lib/libXft.so.2" "$payload/libXft.so.2"\n')
+    assert freeze < script.index('test -s "$payload/libXft.so.2"\n') < replaced < script.index('cp -a "$payload" "$appdir/usr/bin"')
+    assert 'cp "$work/xft/COPYING" "$payload/notices/libXft.txt"\n' in script
+    assert f"**libXft {version}**" in (BUILD.parents[2] / "THIRD_PARTY_NOTICES.md").read_text("utf8")

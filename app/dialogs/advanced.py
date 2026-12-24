@@ -2186,10 +2186,10 @@ class AdvancedDialog(tk.Toplevel):
             "the tray icon to bring the window back, or use its right-"
             "click menu to Exit for real."),
         ).pack(side="left")
-        # Where the tray cannot work (macOS, or pystray / Pillow missing)
+        # Where the tray cannot work (macOS, pystray / Pillow missing, a desktop without one)
         # the checkbox is disabled and says why, instead of offering a
         # switch that would silently do nothing.
-        tray_reason = tray.unavailable_reason()
+        tray_reason = tray.unavailable_reason() or tray.desktop_reason(self.app)
         self._tray_supported = not tray_reason
         if tray_reason:
             tray_check.state(["disabled"])

@@ -31,6 +31,7 @@ import array
 import logging
 import math
 import os
+import platform
 import queue
 import shutil
 import stat
@@ -76,6 +77,9 @@ SAMPLE_WIDTH_BYTES = 2  # int16
 
 class RecorderUnavailable(RuntimeError):
     """Raised when the requested recording backend isn't installed."""
+
+    #: Set when a missing package is the cause: the command that installs it.
+    install_command = ""
 
 
 # ---------------------------------------------------------------- availability
@@ -130,6 +134,43 @@ def portaudio_install_command() -> str:
         if shutil.which(tool):
             return f"sudo {command}"
     return "libportaudio2 / portaudio"
+
+
+#: Where 64-bit ALSA looks for its plug-ins: Fedora, Arch, Debian and Ubuntu.
+_ALSA_PLUGIN_DIRS = ("/usr/lib64/alsa-lib", "/usr/lib/alsa-lib", f"/usr/lib/{platform.machine()}-linux-gnu/alsa-lib")
+
+
+def _running_programs() -> set[str]:
+    names = set()
+    for path in Path("/proc").glob("[0-9]*/comm"):
+        try:
+            names.add(path.read_text(encoding="utf-8", errors="replace").strip())
+        except OSError:
+            continue  # it has just ended
+    return names
+
+
+def _sound_bridge_command() -> str:
+    """The command that installs the missing plug-in between ALSA and the sound server, else "".
+
+    PortAudio knows only ALSA and may find no input at all without that plug-in, as on a new
+    KDE desktop of Debian.
+    """
+    if not sys.platform.startswith("linux") or any(
+            os.path.exists(os.path.join(folder, f"libasound_module_pcm_{name}.so"))
+            for folder in _ALSA_PLUGIN_DIRS for name in ("pipewire", "pulse")):
+        return ""
+    running = _running_programs()
+    if "pulseaudio" in running:
+        packages = ("libasound2-plugins", "alsa-plugins-pulseaudio", "pulseaudio-alsa")
+    elif "pipewire" in running:
+        packages = ("pipewire-alsa",) * 3
+    else:
+        return ""
+    for tool, command, package in zip(("apt", "dnf", "pacman"), ("apt install", "dnf install", "pacman -S"), packages):
+        if shutil.which(tool):
+            return f"sudo {command} {package}"
+    return ""
 
 
 def loopback_available() -> bool:
@@ -664,9 +705,12 @@ class Recorder:
             except RecorderUnavailable:
                 raise
             except Exception as error:
-                raise RecorderUnavailable(
+                unavailable = RecorderUnavailable(
                     f"Could not verify the selected microphone: {_mic_error_message(error)}"
-                ) from error
+                )
+                if self.device_index is None:
+                    unavailable.install_command = _sound_bridge_command()
+                raise unavailable from error
             target = self._mic_loop
         elif self.mode == "loopback":
             if not loopback_available():

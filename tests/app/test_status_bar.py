@@ -284,6 +284,21 @@ def test_a_finished_job_settles_its_file(app):
     assert not [text for text in app.status_bar.problems if "Model is required" in text]
 
 
+@pytest.mark.parametrize("platform, closing, told", [("linux", False, 1), ("linux", True, 0), ("win32", False, 0)])
+def test_a_finished_job_is_announced_on_linux_when_the_tray_icon_is_gone(app, monkeypatch, platform, closing, told):
+    from app import app as app_module
+
+    asked: list[tuple[str, str]] = []
+    monkeypatch.setattr(app_module, "sys", types.SimpleNamespace(platform=platform))
+    monkeypatch.setattr(app_module.desktop_alert, "post_linux", lambda text, title: asked.append((text, title)))
+    monkeypatch.setattr(app_module.desktop_alert, "job_done", lambda *_args: None)
+    app.chime_on_complete_var = app.tray = None
+    app._closing = closing
+    task = types.SimpleNamespace(file_path="C:/a/talk.mp3", start_time=9e12, output_paths=[])
+    App._announce_last_result(app, task, ["C:/a/talk.srt"], 1)  # type: ignore[arg-type]
+    assert asked == [("Wrote 1 output file for talk.mp3", "Whisper Transcriber Suite — transcription done")] * told
+
+
 def test_a_line_after_the_program_was_closed_goes_to_the_file_only():
     """A question can still be open when the program is closed; its answer is logged afterwards."""
     try:

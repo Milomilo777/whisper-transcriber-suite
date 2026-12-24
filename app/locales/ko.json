@@ -1351,6 +1351,7 @@
     "This computer cannot capture that audio source yet.": "이 컴퓨터는 아직 해당 오디오 소스를 캡처할 수 없습니다.",
     "This copy of the app cannot update its video downloader by itself; a new app version brings a newer one.": "이 앱 사본은 동영상 다운로더를 스스로 업데이트할 수 없습니다. 새 앱 버전에 더 새로운 다운로더가 포함됩니다.",
     "This cue changed. Reopen the timestamp editor.": "이 자막이 변경되었습니다. 타임스탬프 편집기를 다시 여세요.",
+    "This desktop shows no tray icons.": "이 데스크톱 환경은 트레이 아이콘을 표시하지 않습니다.",
     "This edition stores models, settings and history separately. Uninstalling removes them.": "이 버전은 모델, 설정, 기록을 별도로 저장합니다. 이 버전을 제거하면 해당 데이터도 삭제됩니다.",
     "This file is already in the queue.": "이 파일은 이미 대기열에 있습니다.",
     "This file is not a transcript JSON (its root is not a list).": "이 파일은 전사본 JSON이 아닙니다(루트가 목록이 아님).",
@@ -1982,6 +1983,7 @@
     "The transcript is saved, but not listed in History.": "전사본은 저장되었지만 기록에는 표시되지 않습니다.",
     "The waiting files are not remembered after a restart.": "앱을 다시 시작하면 대기 중인 파일이 대기열에 남지 않습니다.",
     "Double-click a sentence to correct it.": "문장을 두 번 클릭하면 수정할 수 있습니다.",
-    "It may be damaged or incomplete. Try a new copy.": "손상되었거나 불완전할 수 있습니다. 새 사본으로 시도해 보세요."
+    "It may be damaged or incomplete. Try a new copy.": "손상되었거나 불완전할 수 있습니다. 새 사본으로 시도해 보세요.",
+    "To use the microphone, install this package and try again:": "마이크를 사용하려면 이 패키지를 설치한 후 다시 시도하세요:"
   }
 }

@@ -1391,6 +1391,7 @@
     "This computer cannot capture that audio source yet.": "Ovo računalo još ne može snimati taj izvor zvuka.",
     "This copy of the app cannot update its video downloader by itself; a new app version brings a newer one.": "Ova kopija aplikacije ne može sama ažurirati alat za preuzimanje videozapisa; nova verzija aplikacije donosi noviji.",
     "This cue changed. Reopen the timestamp editor.": "Ovaj je titl promijenjen. Ponovno otvorite uređivač vremenskih oznaka.",
+    "This desktop shows no tray icons.": "Ova radna površina ne prikazuje ikone u traci sustava.",
     "This edition stores models, settings and history separately. Uninstalling removes them.": "Ovo izdanje zasebno sprema svoje modele, postavke i povijest. Deinstalacijom se ti podaci brišu.",
     "This file is already in the queue.": "Ova je datoteka već u redu čekanja.",
     "This file is not a transcript JSON (its root is not a list).": "Ova datoteka nije JSON transkripcije (korijen nije popis).",
@@ -2080,6 +2081,7 @@
     "The transcript is saved, but not listed in History.": "Transkript je spremljen, ali nije naveden u povijesti.",
     "The waiting files are not remembered after a restart.": "Datoteke na čekanju neće se zapamtiti nakon ponovnog pokretanja.",
     "Double-click a sentence to correct it.": "Dvaput kliknite rečenicu da biste je ispravili.",
-    "It may be damaged or incomplete. Try a new copy.": "Možda je oštećena ili nepotpuna. Pokušajte s novom kopijom."
+    "It may be damaged or incomplete. Try a new copy.": "Možda je oštećena ili nepotpuna. Pokušajte s novom kopijom.",
+    "To use the microphone, install this package and try again:": "Za korištenje mikrofona instalirajte ovaj paket i pokušajte ponovno:"
   }
 }

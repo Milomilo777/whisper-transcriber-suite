@@ -1391,6 +1391,7 @@
     "This computer cannot capture that audio source yet.": "Acest computer nu poate capta încă acea sursă audio.",
     "This copy of the app cannot update its video downloader by itself; a new app version brings a newer one.": "Această copie a aplicației nu își poate actualiza singură programul de descărcare video; o versiune nouă a aplicației aduce unul mai nou.",
     "This cue changed. Reopen the timestamp editor.": "Această replică a fost modificată. Redeschideți editorul marcajelor de timp.",
+    "This desktop shows no tray icons.": "Acest mediu desktop nu afișează pictograme în zona de notificare.",
     "This edition stores models, settings and history separately. Uninstalling removes them.": "Această ediție stochează separat modelele, setările și istoricul. Dezinstalarea ediției șterge aceste date.",
     "This file is already in the queue.": "Fișierul este deja în coadă.",
     "This file is not a transcript JSON (its root is not a list).": "Acest fișier nu este un JSON de transcriere (rădăcina sa nu este o listă).",
@@ -2080,6 +2081,7 @@
     "The transcript is saved, but not listed in History.": "Transcrierea este salvată, dar nu apare în istoric.",
     "The waiting files are not remembered after a restart.": "Fișierele în așteptare nu vor fi reținute după repornire.",
     "Double-click a sentence to correct it.": "Faceți dublu clic pe o propoziție pentru a o corecta.",
-    "It may be damaged or incomplete. Try a new copy.": "Poate fi deteriorat sau incomplet. Încercați o copie nouă."
+    "It may be damaged or incomplete. Try a new copy.": "Poate fi deteriorat sau incomplet. Încercați o copie nouă.",
+    "To use the microphone, install this package and try again:": "Pentru a folosi microfonul, instalați acest pachet și încercați din nou:"
   }
 }

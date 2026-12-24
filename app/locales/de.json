@@ -1371,6 +1371,7 @@
     "This computer cannot capture that audio source yet.": "Dieser Computer kann diese Audioquelle noch nicht aufnehmen.",
     "This copy of the app cannot update its video downloader by itself; a new app version brings a newer one.": "Diese Kopie der App kann ihren Video-Downloader nicht selbst aktualisieren; eine neue App-Version bringt einen neueren mit.",
     "This cue changed. Reopen the timestamp editor.": "Dieser Untertitel wurde geändert. Öffnen Sie den Zeitstempel-Editor erneut.",
+    "This desktop shows no tray icons.": "Diese Desktop-Umgebung zeigt keine Infobereich-Symbole an.",
     "This edition stores models, settings and history separately. Uninstalling removes them.": "Diese Ausgabe speichert ihre Modelle, Einstellungen und ihren Verlauf separat. Bei der Deinstallation werden sie gelöscht.",
     "This file is already in the queue.": "Diese Datei ist bereits in der Warteschlange.",
     "This file is not a transcript JSON (its root is not a list).": "Diese Datei ist keine Transkript-JSON (ihre Wurzel ist keine Liste).",
@@ -2031,6 +2032,7 @@
     "The transcript is saved, but not listed in History.": "Das Transkript ist gespeichert, wird aber nicht im Verlauf angezeigt.",
     "The waiting files are not remembered after a restart.": "Die wartenden Dateien bleiben nach einem Neustart nicht in der Warteschlange.",
     "Double-click a sentence to correct it.": "Doppelklicken Sie auf einen Satz, um ihn zu korrigieren.",
-    "It may be damaged or incomplete. Try a new copy.": "Sie ist vielleicht beschädigt oder unvollständig. Versuchen Sie es mit einer neuen Kopie."
+    "It may be damaged or incomplete. Try a new copy.": "Sie ist vielleicht beschädigt oder unvollständig. Versuchen Sie es mit einer neuen Kopie.",
+    "To use the microphone, install this package and try again:": "Um das Mikrofon zu verwenden, installieren Sie dieses Paket und versuchen Sie es erneut:"
   }
 }

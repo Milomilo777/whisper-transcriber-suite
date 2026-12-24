@@ -1371,6 +1371,7 @@
     "This computer cannot capture that audio source yet.": "এই কম্পিউটার এখনো সেই অডিও উৎস ধারণ করতে পারে না।",
     "This copy of the app cannot update its video downloader by itself; a new app version brings a newer one.": "অ্যাপের এই কপি নিজে থেকে এর ভিডিও ডাউনলোডার আপডেট করতে পারে না; নতুন অ্যাপ সংস্করণে নতুনটি আসে।",
     "This cue changed. Reopen the timestamp editor.": "এই সাবটাইটেল অংশটি বদলেছে। টাইমস্ট্যাম্প এডিটর আবার খুলুন।",
+    "This desktop shows no tray icons.": "এই ডেস্কটপ ট্রে আইকন দেখায় না।",
     "This edition stores models, settings and history separately. Uninstalling removes them.": "এই সংস্করণে মডেল, সেটিংস ও ইতিহাস আলাদাভাবে রাখা হয়। এটি আনইনস্টল করলে এগুলো মুছে যায়।",
     "This file is already in the queue.": "ফাইলটি আগে থেকেই সারিতে আছে।",
     "This file is not a transcript JSON (its root is not a list).": "এই ফাইলটি ট্রান্সক্রিপ্ট JSON নয় (এর মূল একটি তালিকা নয়)।",
@@ -2031,6 +2032,7 @@
     "The transcript is saved, but not listed in History.": "ট্রান্সক্রিপ্ট সংরক্ষিত হয়েছে, কিন্তু ইতিহাসে দেখা যাবে না।",
     "The waiting files are not remembered after a restart.": "অ্যাপ আবার চালু করলে অপেক্ষারত ফাইলগুলো আর মনে থাকবে না।",
     "Double-click a sentence to correct it.": "কোনো বাক্য ঠিক করতে সেটিতে ডাবল-ক্লিক করুন।",
-    "It may be damaged or incomplete. Try a new copy.": "এটি ক্ষতিগ্রস্ত বা অসম্পূর্ণ হতে পারে। নতুন একটি কপি দিয়ে চেষ্টা করুন।"
+    "It may be damaged or incomplete. Try a new copy.": "এটি ক্ষতিগ্রস্ত বা অসম্পূর্ণ হতে পারে। নতুন একটি কপি দিয়ে চেষ্টা করুন।",
+    "To use the microphone, install this package and try again:": "মাইক্রোফোন ব্যবহার করতে এই প্যাকেজটি ইনস্টল করে আবার চেষ্টা করুন:"
   }
 }

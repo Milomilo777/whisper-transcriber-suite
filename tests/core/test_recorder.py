@@ -73,6 +73,37 @@ def test_the_missing_library_of_linux_is_named(monkeypatch, platform, tools, err
     assert rec.portaudio_install_command() == command
 
 
+@pytest.mark.parametrize("platform, tools, running, plugin, command", [
+    ("linux", {"apt"}, {"pipewire", "pipewire-pulse"}, None, "sudo apt install pipewire-alsa"),
+    ("linux", {"dnf"}, {"pipewire"}, None, "sudo dnf install pipewire-alsa"),
+    ("linux", {"pacman"}, {"pipewire"}, None, "sudo pacman -S pipewire-alsa"),
+    # Ubuntu 22.04 runs PipeWire too, for the screen only.
+    ("linux", {"apt"}, {"pipewire", "pulseaudio"}, None, "sudo apt install libasound2-plugins"),
+    ("linux", {"dnf"}, {"pulseaudio"}, None, "sudo dnf install alsa-plugins-pulseaudio"),
+    ("linux", {"pacman"}, {"pulseaudio"}, None, "sudo pacman -S pulseaudio-alsa"),
+    # The bridge is there, no sound server runs, or nobody knows how to install it: another cause.
+    ("linux", {"apt"}, {"pipewire"}, "pipewire", ""),
+    ("linux", {"apt"}, {"pipewire", "pulseaudio"}, "pulse", ""),
+    ("linux", {"apt"}, {"bash"}, None, ""),
+    ("linux", set(), {"pipewire"}, None, ""),
+    ("darwin", {"apt"}, {"pipewire"}, None, ""),
+])
+def test_the_missing_bridge_to_the_sound_server_is_named(monkeypatch, tmp_path, platform, tools, running, plugin,
+                                                         command):
+    monkeypatch.setattr(sys, "platform", platform)
+    monkeypatch.setattr(rec, "_ALSA_PLUGIN_DIRS", (str(tmp_path / "none"), str(tmp_path)))
+    monkeypatch.setattr(rec, "_running_programs", lambda: running)
+    monkeypatch.setattr(rec.shutil, "which", lambda name: f"/usr/bin/{name}" if name in tools else None)
+    if plugin:
+        (tmp_path / f"libasound_module_pcm_{plugin}.so").touch()
+    assert rec._sound_bridge_command() == command
+
+
+@pytest.mark.skipif(not sys.platform.startswith("linux"), reason="reads /proc")
+def test_running_programs_are_found_by_name():
+    assert Path("/proc/self/comm").read_text(encoding="utf-8").strip() in rec._running_programs()
+
+
 def test_loopback_available_false_when_pyaudio_fails_to_load(monkeypatch):
     """Same native-load guard for pyaudiowpatch (e.g. a DLL-load OSError)."""
     import builtins

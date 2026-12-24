@@ -1371,6 +1371,7 @@
     "This computer cannot capture that audio source yet.": "Bu bilgisayar henüz bu ses kaynağını kaydedemiyor.",
     "This copy of the app cannot update its video downloader by itself; a new app version brings a newer one.": "Uygulamanın bu kopyası video indiricisini kendi başına güncelleyemez; yeni bir uygulama sürümü daha yenisini getirir.",
     "This cue changed. Reopen the timestamp editor.": "Bu altyazı bloğu değişti. Zaman damgası düzenleyicisini yeniden açın.",
+    "This desktop shows no tray icons.": "Bu masaüstü ortamı tepsi simgelerini göstermiyor.",
     "This edition stores models, settings and history separately. Uninstalling removes them.": "Bu sürüm modelleri, ayarları ve geçmişi ayrı saklar. Bu sürümü kaldırdığınızda bu veriler silinir.",
     "This file is already in the queue.": "Bu dosya zaten kuyrukta.",
     "This file is not a transcript JSON (its root is not a list).": "Bu dosya bir transkript JSON'u değil (kökü bir liste değil).",
@@ -2031,6 +2032,7 @@
     "The transcript is saved, but not listed in History.": "Transkript kaydedildi ancak Geçmiş'te görünmüyor.",
     "The waiting files are not remembered after a restart.": "Bekleyen dosyalar, uygulama yeniden başlatıldığında hatırlanmaz.",
     "Double-click a sentence to correct it.": "Düzeltmek için cümleye çift tıklayın.",
-    "It may be damaged or incomplete. Try a new copy.": "Bozuk veya eksik olabilir. Yeni bir kopya deneyin."
+    "It may be damaged or incomplete. Try a new copy.": "Bozuk veya eksik olabilir. Yeni bir kopya deneyin.",
+    "To use the microphone, install this package and try again:": "Mikrofonu kullanmak için bu paketi yükleyip yeniden deneyin:"
   }
 }

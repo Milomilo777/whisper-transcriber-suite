@@ -49,6 +49,7 @@ dependencies = [
     "python-bidi>=0.6",
     "watchdog>=3.0",
     "pystray>=0.19",
+    "jeepney>=0.9; sys_platform == 'linux'",
     # Pillow 12.3.0 closes the published advisories (see requirements.txt);
     # numpy is imported directly in several modules.
     "Pillow>=12.3.0",

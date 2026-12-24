@@ -1451,6 +1451,7 @@
     "This computer cannot capture that audio source yet.": "لا يستطيع هذا الحاسوب التقاط مصدر الصوت ذاك بعد.",
     "This copy of the app cannot update its video downloader by itself; a new app version brings a newer one.": "لا تستطيع هذه النسخة من التطبيق تحديث منزِّل الفيديو بنفسها؛ يأتي إصدار التطبيق الجديد بنسخة أحدث منه.",
     "This cue changed. Reopen the timestamp editor.": "تغيّر مقطع الترجمة هذا. أعد فتح محرر التوقيت.",
+    "This desktop shows no tray icons.": "لا يعرض سطح المكتب هذا أيقونات في علبة النظام.",
     "This edition stores models, settings and history separately. Uninstalling removes them.": "يحتفظ هذا الإصدار بنماذجه وإعداداته وسجله بشكل منفصل. تُحذف هذه البيانات عند إلغاء تثبيته.",
     "This file is already in the queue.": "هذا الملف موجود في قائمة الانتظار بالفعل.",
     "This file is not a transcript JSON (its root is not a list).": "هذا الملف ليس ملف JSON لنص مُفرَّغ (جذره ليس قائمة).",
@@ -2227,6 +2228,7 @@
     "The transcript is saved, but not listed in History.": "حُفظ النص المُفرَّغ، لكنه لا يظهر في السجل.",
     "The waiting files are not remembered after a restart.": "لن تبقى الملفات المنتظرة في قائمة الانتظار بعد إعادة تشغيل التطبيق.",
     "Double-click a sentence to correct it.": "انقر نقرًا مزدوجًا على جملة لتصحيحها.",
-    "It may be damaged or incomplete. Try a new copy.": "قد يكون تالفًا أو غير مكتمل. جرّب نسخة جديدة."
+    "It may be damaged or incomplete. Try a new copy.": "قد يكون تالفًا أو غير مكتمل. جرّب نسخة جديدة.",
+    "To use the microphone, install this package and try again:": "لاستخدام الميكروفون، ثبّت هذه الحزمة ثم حاول مرة أخرى:"
   }
 }

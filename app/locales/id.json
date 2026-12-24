@@ -1351,6 +1351,7 @@
     "This computer cannot capture that audio source yet.": "Komputer ini belum dapat merekam sumber audio itu.",
     "This copy of the app cannot update its video downloader by itself; a new app version brings a newer one.": "Salinan aplikasi ini tidak dapat memperbarui pengunduh videonya sendiri; versi aplikasi baru membawa versi yang lebih baru.",
     "This cue changed. Reopen the timestamp editor.": "Blok subtitel ini telah berubah. Buka kembali editor stempel waktu.",
+    "This desktop shows no tray icons.": "Desktop ini tidak menampilkan ikon baki sistem.",
     "This edition stores models, settings and history separately. Uninstalling removes them.": "Edisi ini menyimpan model, pengaturan, dan riwayatnya secara terpisah. Semua data tersebut terhapus saat Anda menghapus instalasi edisi ini.",
     "This file is already in the queue.": "Berkas ini sudah ada dalam antrean.",
     "This file is not a transcript JSON (its root is not a list).": "Berkas ini bukan JSON transkrip (akarnya bukan daftar).",
@@ -1982,6 +1983,7 @@
     "The transcript is saved, but not listed in History.": "Transkrip sudah disimpan, tetapi tidak tercantum di Riwayat.",
     "The waiting files are not remembered after a restart.": "Berkas yang menunggu tidak akan diingat setelah aplikasi dimulai ulang.",
     "Double-click a sentence to correct it.": "Klik dua kali sebuah kalimat untuk memperbaikinya.",
-    "It may be damaged or incomplete. Try a new copy.": "File mungkin rusak atau tidak lengkap. Coba salinan baru."
+    "It may be damaged or incomplete. Try a new copy.": "File mungkin rusak atau tidak lengkap. Coba salinan baru.",
+    "To use the microphone, install this package and try again:": "Untuk menggunakan mikrofon, instal paket ini lalu coba lagi:"
   }
 }
