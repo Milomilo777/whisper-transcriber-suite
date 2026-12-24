@@ -139,7 +139,7 @@ Phiên bản mới nhất: **[trang releases](https://github.com/Milomilo777/whi
 | `WhisperTranscriberSuite-vX.Y.Z-macOS-arm64.dmg` | Mac dùng Apple silicon, macOS 14 trở lên. |
 | `WhisperTranscriberSuite-vX.Y.Z-macOS-x64.dmg` | Mac dùng chip Intel, macOS 12 trở lên. |
 
-Linux chạy từ mã nguồn: [../../platform/linux/README.md](../../platform/linux/README.md).
+Linux (x86_64, glibc 2.35+): [AppImage (beta)](https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.7.0/WhisperTranscriberSuite-v2.7.0-linux-x86_64.AppImage). Cũng có thể chạy từ mã nguồn: [../../platform/linux/README.md](../../platform/linux/README.md).
 
 Bản dựng FFmpeg đi kèm là một bản dùng giấy phép GPL. Mã nguồn tương ứng của nó được đính kèm trong mỗi bản phát hành
 dưới dạng các tệp `WhisperTranscriberSuite-vX.Y.Z-source-ffmpeg-*`; liên kết cụ thể có tại

@@ -120,7 +120,7 @@ Subtitle Edit, Vibe, Buzz, noScribe এবং aTrain-এর সাথে এর 
 | `WhisperTranscriberSuite-vX.Y.Z-macOS-arm64.dmg` | Apple সিলিকন যুক্ত Mac, macOS 14 বা নতুন। |
 | `WhisperTranscriberSuite-vX.Y.Z-macOS-x64.dmg` | Intel Mac, macOS 12 বা নতুন। |
 
-Linux সোর্স থেকে চলে: [platform/linux/README.md](../../platform/linux/README.md)।
+Linux (x86_64, glibc 2.35+): [AppImage (বিটা)](https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.7.0/WhisperTranscriberSuite-v2.7.0-linux-x86_64.AppImage)। সোর্স থেকেও চালানো যায়: [platform/linux/README.md](../../platform/linux/README.md)।
 
 বান্ডেল করা FFmpeg একটি GPL বিল্ড। এর সংশ্লিষ্ট সোর্স প্রতিটি রিলিজের সাথে `WhisperTranscriberSuite-vX.Y.Z-source-ffmpeg-*` ফাইল হিসেবে সংযুক্ত থাকে; সঠিক লিঙ্কগুলো [THIRD_PARTY_NOTICES.md](../../THIRD_PARTY_NOTICES.md)-এ রয়েছে।
 

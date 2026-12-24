@@ -119,7 +119,7 @@ macOS и Linux: вижте [Изтегляне](#download).
 | `WhisperTranscriberSuite-vX.Y.Z-macOS-arm64.dmg` | Mac компютри с Apple silicon, macOS 14 или по-нова. |
 | `WhisperTranscriberSuite-vX.Y.Z-macOS-x64.dmg` | Mac компютри с процесори Intel, macOS 12 или по-нова. |
 
-Linux се стартира от изходния код: [../../platform/linux/README.md](../../platform/linux/README.md).
+Linux (x86_64, glibc 2.35+): [AppImage (бета)](https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.7.0/WhisperTranscriberSuite-v2.7.0-linux-x86_64.AppImage). Също и от изходния код: [../../platform/linux/README.md](../../platform/linux/README.md).
 
 Вграденият FFmpeg е компилиран под GPL лиценз. Съответният изходен код е прикачен към всяко издание като файлове `WhisperTranscriberSuite-vX.Y.Z-source-ffmpeg-*`; точните връзки са в [../../THIRD_PARTY_NOTICES.md](../../THIRD_PARTY_NOTICES.md).
 

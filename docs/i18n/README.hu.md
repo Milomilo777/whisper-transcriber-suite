@@ -119,7 +119,7 @@ Legújabb kiadás: **[releases page](https://github.com/Milomilo777/whisper-tran
 | `WhisperTranscriberSuite-vX.Y.Z-macOS-arm64.dmg` | Mac-ek Apple Siliconnal, macOS 14 vagy újabb. |
 | `WhisperTranscriberSuite-vX.Y.Z-macOS-x64.dmg` | Intel alapú Mac-ek, macOS 12 vagy újabb. |
 
-Linux alatt forráskódból futtatható: [platform/linux/README.md](../../platform/linux/README.md).
+Linux (x86_64, glibc 2.35+): [AppImage (béta)](https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.7.0/WhisperTranscriberSuite-v2.7.0-linux-x86_64.AppImage). Forráskódból is futtatható: [platform/linux/README.md](../../platform/linux/README.md).
 
 A mellékelt FFmpeg egy GPL kiépítés. Az ehhez tartozó forráskód minden kiadáshoz csatolva van `WhisperTranscriberSuite-vX.Y.Z-source-ffmpeg-*` fájlokként; a pontos linkek megtalálhatóak a [THIRD_PARTY_NOTICES.md](../../THIRD_PARTY_NOTICES.md) fájlban.
 

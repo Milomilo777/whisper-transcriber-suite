@@ -143,7 +143,7 @@ Darrer llançament: **[pàgina de llançaments (releases)](https://github.com/Mi
 | `WhisperTranscriberSuite-vX.Y.Z-macOS-arm64.dmg` | Macs amb Apple silicon, macOS 14 o més recent. |
 | `WhisperTranscriberSuite-vX.Y.Z-macOS-x64.dmg` | Macs Intel, macOS 12 o més recent. |
 
-A Linux s'executa des del codi font: [../../platform/linux/README.md](../../platform/linux/README.md).
+Linux (x86_64, glibc 2.35+): [AppImage (beta)](https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.7.0/WhisperTranscriberSuite-v2.7.0-linux-x86_64.AppImage). També des del codi font: [../../platform/linux/README.md](../../platform/linux/README.md).
 
 El FFmpeg inclòs és una compilació amb llicència GPL. El seu codi font corresponent s'adjunta a cada llançament com a
 fitxers `WhisperTranscriberSuite-vX.Y.Z-source-ffmpeg-*`; els enllaços exactes són a

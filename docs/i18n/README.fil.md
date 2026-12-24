@@ -142,7 +142,7 @@ Pinakabagong release: **[releases page](https://github.com/Milomilo777/whisper-t
 | `WhisperTranscriberSuite-vX.Y.Z-macOS-arm64.dmg` | Mac na may Apple silicon, macOS 14 o mas bago. |
 | `WhisperTranscriberSuite-vX.Y.Z-macOS-x64.dmg` | Intel na Mac, macOS 12 o mas bago. |
 
-Ang Linux ay tumatakbo mula sa source: [../../platform/linux/README.md](../../platform/linux/README.md).
+Linux (x86_64, glibc 2.35+): [AppImage (beta)](https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.7.0/WhisperTranscriberSuite-v2.7.0-linux-x86_64.AppImage). Puwede rin mula sa source: [../../platform/linux/README.md](../../platform/linux/README.md).
 
 Ang nakapaloob na FFmpeg ay isang GPL build. Ang kaukulang source nito ay naka-attach sa bawat release bilang
 mga file na `WhisperTranscriberSuite-vX.Y.Z-source-ffmpeg-*`; ang mga eksaktong link ay nasa

@@ -4,6 +4,10 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 ## [Unreleased]
 
+### Added
+
+- A Linux AppImage for x86_64 (beta) is now attached to the 2.7.0 release. It already contains the Linux fixes below.
+
 ### Changed
 
 - In the Microsoft Store edition, usage statistics are now on from the start, as in the direct edition. They send job and system details and a random install id, never recordings, transcripts or file names. Switch them off with **Help → Usage statistics**; a saved "off" stays off after the update. Store edition 2.6.0 saved "off" with its other settings, so updated installs usually stay off.

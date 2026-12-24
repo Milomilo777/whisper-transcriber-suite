@@ -140,7 +140,7 @@ Naujausias leidimas: **[releases page](https://github.com/Milomilo777/whisper-tr
 | `WhisperTranscriberSuite-vX.Y.Z-macOS-arm64.dmg` | Mac su Apple Silicon, macOS 14 ar naujesne versija. |
 | `WhisperTranscriberSuite-vX.Y.Z-macOS-x64.dmg` | Intel Mac, macOS 12 ar naujesne versija. |
 
-Linux veikia iš šaltinio kodo: [platform/linux/README.md](../../platform/linux/README.md).
+Linux (x86_64, glibc 2.35+): [AppImage (beta)](https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.7.0/WhisperTranscriberSuite-v2.7.0-linux-x86_64.AppImage). Taip pat iš šaltinio kodo: [platform/linux/README.md](../../platform/linux/README.md).
 
 Pridėtas FFmpeg yra GPL versija. Atitinkamas jo šaltinio kodas pridedamas prie kiekvieno leidimo kaip
 `WhisperTranscriberSuite-vX.Y.Z-source-ffmpeg-*` failai; tikslios nuorodos yra

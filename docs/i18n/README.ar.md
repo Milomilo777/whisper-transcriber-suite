@@ -126,7 +126,7 @@
 | `WhisperTranscriberSuite-vX.Y.Z-macOS-arm64.dmg` | أجهزة Mac بمعالجات Apple، ونظام macOS 14 أو أحدث. |
 | `WhisperTranscriberSuite-vX.Y.Z-macOS-x64.dmg` | أجهزة Mac بمعالجات Intel، ونظام macOS 12 أو أحدث. |
 
-يعمل Linux من المصدر الأساسي: [platform/linux/README.md](../../platform/linux/README.md).
+لنظام Linux (x86_64, glibc 2.35+): [AppImage (إصدار تجريبي)](https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.7.0/WhisperTranscriberSuite-v2.7.0-linux-x86_64.AppImage). ومن المصدر أيضًا: [platform/linux/README.md](../../platform/linux/README.md).
 
 برنامج FFmpeg المدمج هو بناء مرخص بـ GPL. يُرفق مصدره الأصلي بكل إصدار على شكل ملفات `WhisperTranscriberSuite-vX.Y.Z-source-ffmpeg-*`؛ الروابط الدقيقة موجودة في [THIRD_PARTY_NOTICES.md](../../THIRD_PARTY_NOTICES.md).
 

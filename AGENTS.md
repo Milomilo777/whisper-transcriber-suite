@@ -51,6 +51,7 @@ local HTTP API. User docs: `README.md` and `docs/README.md`; code map: `docs/ARC
 - Published for Windows: the installer (`build_embed_installer.bat` → `installer_embed.iss`) and the
   Portable ZIP (an archive of the same `embed_build\` tree). macOS ships `.dmg` files built as
   `docs/MACOS_BUILD_NOTES.md` describes.
+- The Linux AppImage (x86_64, beta) comes from the manual workflow `linux-appimage.yml`; it was first added to v2.7.0.
 - A Microsoft Store edition (MSIX) is built from `platform/windows/store/`; the GitHub downloads stay the
   main edition.
 - The PyInstaller onefile (`whisper_project_onefile.spec`) and Compact/onedir

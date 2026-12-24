@@ -144,7 +144,7 @@ Jaunākais laidiens: **[laidienu lapa](https://github.com/Milomilo777/whisper-tr
 | `WhisperTranscriberSuite-vX.Y.Z-macOS-arm64.dmg` | Mac ar Apple Silicon, macOS 14 vai jaunāka. |
 | `WhisperTranscriberSuite-vX.Y.Z-macOS-x64.dmg` | Intel Mac, macOS 12 vai jaunāka. |
 
-Linux darbojas no pirmkoda: [../platform/linux/README.md](../../platform/linux/README.md).
+Linux (x86_64, glibc 2.35+): [AppImage (beta)](https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.7.0/WhisperTranscriberSuite-v2.7.0-linux-x86_64.AppImage). Arī no pirmkoda: [../platform/linux/README.md](../../platform/linux/README.md).
 
 Komplektā iekļautais FFmpeg ir GPL būvējums. Tā atbilstošais pirmkods ir pievienots katram laidienam kā
 `WhisperTranscriberSuite-vX.Y.Z-source-ffmpeg-*` faili; precīzas saites ir atrodamas šeit:

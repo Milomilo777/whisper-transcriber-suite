@@ -144,7 +144,7 @@ Nieuwste release: **[releases page](https://github.com/Milomilo777/whisper-trans
 | `WhisperTranscriberSuite-vX.Y.Z-macOS-arm64.dmg` | Macs met Apple silicon, macOS 14 of nieuwer. |
 | `WhisperTranscriberSuite-vX.Y.Z-macOS-x64.dmg` | Intel Macs, macOS 12 of nieuwer. |
 
-Voor Linux bouw je vanuit de broncode: [../../platform/linux/README.md](../../platform/linux/README.md).
+Linux (x86_64, glibc 2.35+): [AppImage (bèta)](https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.7.0/WhisperTranscriberSuite-v2.7.0-linux-x86_64.AppImage). Ook vanuit de broncode: [../../platform/linux/README.md](../../platform/linux/README.md).
 
 De meegeleverde FFmpeg is een GPL-build. De bijbehorende broncode is bij elke release gevoegd als
 `WhisperTranscriberSuite-vX.Y.Z-source-ffmpeg-*` bestanden; de exacte links staan in

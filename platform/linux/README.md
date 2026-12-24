@@ -2,9 +2,17 @@
 
 ## AppImage (x86_64)
 
-No published release contains an AppImage yet. Until one does, install
-[from source](#from-source). Maintainers can build a single-file image with
-the manual workflow described below. For a downloaded artifact, unzip it first. In the directory containing one image:
+The AppImage is one file that holds the app and its Python. It is a beta. The first one is attached to release 2.7.0:
+[download WhisperTranscriberSuite-v2.7.0-linux-x86_64.AppImage](https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.7.0/WhisperTranscriberSuite-v2.7.0-linux-x86_64.AppImage) (about 400 MB).
+It is built from code newer than the 2.7.0 tag, so it already contains the Linux fixes listed under
+[Unreleased](../../docs/CHANGELOG.md#unreleased). The second way is to install [from source](#from-source).
+
+What was tested: automated tests open it in Ubuntu 22.04, 24.04 and 26.04 containers. By hand it was used on one
+laptop with Ubuntu 26.04 and GNOME: transcription, Live with a virtual microphone, the player with the system's VLC, and
+downloads. Other distributions, GPUs and screen scaling have not been tested. If something goes wrong on your
+system, please [open an issue](https://github.com/Milomilo777/whisper-transcriber-suite/issues/new/choose).
+
+In the directory containing the image:
 
 ```bash
 image=(./WhisperTranscriberSuite-v*-linux-x86_64.AppImage)
@@ -70,7 +78,7 @@ and checks subtitle pixels after encoding. On the runner, it installs VLC
 after packaging and checks that the sample's playback clock advances.
 Tracebacks and ERROR records in the desktop and worker logs fail the build. Inspect `linux-diagnostics` for
 logs, screenshots, file size and per-file glibc requirements. The
-`linux-x86_64` artifact requires successful checks. No release is created.
+`linux-x86_64` artifact requires successful checks; unzip it to get the image. The workflow creates no release.
 Before shipping, attach the matching FFmpeg source (`--platform linux`) as described in
 [the release process](../../docs/RELEASE_PROCESS.md), and check the microphone, tray, RTL layout, a download and
 tool update across restarts on a real desktop.
@@ -78,7 +86,7 @@ tool update across restarts on a real desktop.
 ## From source
 
 The app is plain Python (Tkinter UI + faster-whisper + yt-dlp + ffmpeg),
-so it runs on Linux from source. These scripts set up a self-contained
+so it also runs on Linux from source. These scripts set up a self-contained
 virtualenv next to the repo and add launchers — updating later is just a
 `git pull` + `update.sh`, no reinstall.
 

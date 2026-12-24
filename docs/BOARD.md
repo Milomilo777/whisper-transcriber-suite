@@ -10,8 +10,9 @@ New work on `master` ships with the next release.
 
 ## Open
 
-- Linux AppImage: a manual workflow builds it for x86_64, but no release contains it yet. Before its first release,
-  check it on a real desktop. The source of its FFmpeg build is pinned (`--platform linux`) and must be attached.
+- Linux AppImage: a beta for x86_64 is attached to 2.7.0, with the source of its FFmpeg build. It is built from newer
+  code than the tag. Checked by hand on one Ubuntu 26.04 GNOME laptop; other distributions, GPUs and screen scaling
+  are untested.
 - Mixed-language recordings can still lose some speech in hard cases.
 - Language-model jobs on the local server do not report a GPU-to-CPU fallback (deliberate for now: they are not
   judged by the Whisper device settings).
