@@ -136,8 +136,9 @@ from core.watcher import FolderWatcher, is_media_file
 if TYPE_CHECKING:
     from app.widgets.offline_status import NetworkLogWindow
 
+from app.widgets.smtv_tab import build_smtv_tab
+
 if TYPE_CHECKING or not distribution.is_store_build():
-    from app.widgets.smtv_tab import build_smtv_tab
     from app.widgets.voice_clone_tab import VoiceCompletion, build_voice_clone_tab, stop_voice_clone_worker
 
 logger = logging.getLogger(__name__)
@@ -3828,8 +3829,7 @@ class App(tk.Tk):
         self.nb.add(self.t1, text=pgettext("tab", "Transcribe"))
         self.nb.add(self.t2, text=_("Queue"))  # with the number of unfinished jobs: _sync_queue_tab_text
         direct = not distribution.is_store_build()
-        if direct:
-            self.nb.add(self.t3, text=_("Download"))
+        self.nb.add(self.t3, text=_("Download"))
         self.nb.add(self.t6, text=pgettext("tab", "Live"))
         # The Voice tab (Clone Your Voice / Text to Voice in the installer) is opt-in at install time
         # (no_voice_clone.flag via voice_clone_tab_enabled); it is simply
@@ -3841,8 +3841,8 @@ class App(tk.Tk):
             self.nb.add(self.t7, text=_("Voice"))
         if direct:
             self.nb.add(self.t5, text=_("Phone access"))
-            # The video-site tab stays English-only (never wrapped, never in a catalog).
-            self.nb.add(self.t8, text="Supreme Master TV")
+        # The video-site tab stays English-only (never wrapped, never in a catalog).
+        self.nb.add(self.t8, text="Supreme Master TV")
         # The taller tabs scroll when the window is shorter than their
         # content (e.g. a 768 px laptop screen) instead of cutting it off;
         # on a big window they fill it exactly as before.
@@ -3853,10 +3853,11 @@ class App(tk.Tk):
         build_transcribe_tab(self, fit_or_scroll(self.t1))
         build_queue_tab(self, self.t2)
         build_live_tab(self, fit_or_scroll(self.t6))
+        # A Store build without the link downloader: this tab only takes the video-site tab's picks.
+        build_download_tab(self, fit_or_scroll(self.t3))
+        self.after_idle(self._restore_download_requests)
+        build_smtv_tab(self, self.t8)
         if direct:
-            build_download_tab(self, fit_or_scroll(self.t3))
-            self.after_idle(self._restore_download_requests)
-            build_smtv_tab(self, self.t8)
             build_server_tab(self, fit_or_scroll(self.t5))
             if self._voice_clone_tab_visible:
                 build_voice_clone_tab(self, fit_or_scroll(self.t7))

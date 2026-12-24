@@ -1708,10 +1708,21 @@ class DownloadService:
 
     def _refused_store_policy(
         self, task: "VideoDownloadTask | None" = None, generation: int | None = None,
+        *, captions: bool = False,
     ) -> bool:
-        """Fail excluded or unreadable policy through the existing error path."""
+        """Fail excluded or unreadable policy through the existing error path.
+
+        ``task`` None = the link in the Download tab. ``captions``: caption files always come
+        from the link downloader, so no address is exempt.
+        """
+        url = ""
+        if task is None and not captions:
+            url_var = getattr(self.app, "download_url_var", None)
+            url = url_var.get() if url_var is not None else ""
+        elif task is not None and getattr(task, "format_info", None) and _is_smtv_task(task):
+            url = task.url
         try:
-            distribution.require_feature("media_download")
+            distribution.require_link_download(smtv_mod.clean_url(url))
         except (distribution.StoreFeatureUnavailable, distribution.StoreBuildError) as error:
             if task is None:
                 self.app.log(for_person(str(error), problem=True))
@@ -2500,7 +2511,7 @@ class DownloadService:
         resolved language, so the "no captions found" branch below should
         be rare -- it's a defensive re-check, not the primary UX path.
         """
-        if self._refused_store_policy() or not caption_shortcut_allowed(self.app):
+        if self._refused_store_policy(captions=True) or not caption_shortcut_allowed(self.app):
             return
         from tkinter import messagebox
 
@@ -3339,10 +3350,14 @@ class DownloadService:
         """Download the episode's YouTube copy into the same folder, in the same mode.
 
         Returns False (and does nothing) when there is no usable copy, the task was cancelled
-        or paused, or Work offline is on; True once it has posted the task's terminal event
-        or a stop that landed during its waits owns the reporting.
+        or paused, or Work offline is on, or this edition has no link downloader; True once it
+        has posted the task's terminal event or a stop that landed during its waits owns the
+        reporting.
         """
         from app.domain.tasks import VideoDownloadTask
+
+        if not distribution.media_download_enabled():
+            return False
 
         app = self.app
         info = task.format_info or {}

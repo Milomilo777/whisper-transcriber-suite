@@ -126,13 +126,17 @@ class StoreBuildTests(unittest.TestCase):
         (self.source / "whisper_project_onedir.spec").write_text(
             "result = Analysis(['gui.py'], datas=[('bin', 'bin'), "
             "('app/locales', 'app/locales'), ('core/server/static', 'core/server/static')], "
-            "hiddenimports=['core.server.mcp', 'core.transcriber', 'torch', 'app.widgets.smtv_tab'])",
+            "hiddenimports=['core.server.mcp', 'core.transcriber', 'torch', 'app.widgets.smtv_tab', "
+            "'app.widgets.voice_clone_tab'])",
             encoding="utf-8")
         def analysis(*args, **kwargs):
             self.assertIn("core.server", kwargs["excludes"])
             self.assertIn("sherpa_onnx", kwargs["excludes"])
             self.assertIn("torch", kwargs["excludes"])
-            self.assertEqual(kwargs["hiddenimports"], ["core.transcriber", "core.distribution"])
+            for name in ("app.widgets.smtv_tab", "app.widgets.book_panel"):
+                self.assertNotIn(name, kwargs["excludes"])
+            self.assertEqual(kwargs["hiddenimports"],
+                             ["core.transcriber", "app.widgets.smtv_tab", "core.distribution"])
             datas = [(Path(name).name, target) for name, target in kwargs["datas"]]
             self.assertIn(("locales", "app/locales"), datas)
             self.assertIn(("COPYING.GPLv3.txt", "."), datas)

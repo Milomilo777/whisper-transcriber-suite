@@ -175,8 +175,9 @@ class FormatService:
         self._request = object()
 
     def _store_lookup_blocked(self) -> bool:
+        url = smtv_mod.clean_url(self.app.download_url_var.get())
         try:
-            distribution.require_feature("media_download")
+            distribution.require_link_download(url)
         except (distribution.StoreBuildError, distribution.StoreFeatureUnavailable) as exc:
             app = self.app
             if app.format_lookup_after:
@@ -195,8 +196,8 @@ class FormatService:
             app.current_video_language = ""
             app.current_video_caption_langs = {}
             app.pending_link_start = ""
-            app.format_lookup_error = str(exc)
-            app.format_status_var.set(str(exc))
+            app.format_lookup_error = str(exc) if url else ""  # an emptied box is no error
+            app.format_status_var.set(app.format_lookup_error)
             if hasattr(app, "update_caption_shortcut_state"):
                 app.update_caption_shortcut_state()
             return True

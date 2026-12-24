@@ -38,6 +38,7 @@ from app.widgets.book_panel import BookPanel
 from app.widgets import WidgetResult, chip_cloud
 from app.widgets.chip_cloud import ChipCloud
 from app.widgets.wheel import WheelSteps, bind_wheel_while_inside
+from core import distribution
 from core._threads import safe_thread
 from core.integrations import smtv_books
 
@@ -53,6 +54,8 @@ _HERO_TEXT = tokens.HERO_TEXT
 _HERO_SUB = tokens.HERO_SUB
 _HERO_ACCENT = tokens.HERO_ACCENT      # warm gold
 # Programs shown as buttons in the banner, next to "About the channel".
+# Shown in the Store edition: whose content the tab lists.
+_SOURCE_NOTE = "Third-party content from suprememastertv.com. The site is not affiliated with this app."
 _SEARCH_CHARS = 42  # width of the search field, in average characters
 _HERO_PROGRAMS = (
     "Veggie Elite", "Messages From Celebrities", "Cinema Scene", "Golden Age Technology",
@@ -171,6 +174,10 @@ def build_smtv_tab(app: Any, parent: Any) -> None:
     for combo in bar.grid_slaves(row=0):
         if isinstance(combo, ttk.Combobox):
             combo.bind("<<ComboboxSelected>>", lambda _e: state.new_search())
+
+    if distribution.is_store_build():
+        state.source_note = ttk.Label(bar, text=_SOURCE_NOTE, foreground=tokens.themed(tokens.TEXT_MUTED))
+        state.source_note.grid(row=1, column=0, columnspan=8, sticky="w", pady=(8, 0))
 
     # Program shortcuts and books: each row has its own heading on a line of its own, and the
     # chips start at the left margin (the canvas keeps a few pixels around them for the focus
@@ -440,6 +447,7 @@ class _TabState:
         self.explore_heading: Any = None
         self.books_heading: Any = None
         self.hero_pills: _HeroPills | None = None
+        self.source_note: ttk.Label | None = None  # Store edition only
         self.panel: BookPanel | None = None
         self.body: Any = None
         self.lang_var: tk.StringVar

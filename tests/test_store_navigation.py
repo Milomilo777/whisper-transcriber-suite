@@ -29,10 +29,11 @@ def test_main_tabs_build_only_available_tools(monkeypatch, store):
     for name in ("transcribe", "live", "queue", "download", "server", "voice_clone", "smtv"):
         monkeypatch.setattr(ui, f"build_{name}_tab", Mock())
     ui.App._build_tabs(host)
-    assert host.nb.add.call_count == (3 if store else 7)
-    for name in ("transcribe", "live", "queue"):
+    assert host.nb.add.call_count == (5 if store else 7)
+    assert host.nb.add.call_args_list[-1].args == (host.t8,)
+    for name in ("transcribe", "live", "queue", "download", "smtv"):
         getattr(ui, f"build_{name}_tab").assert_called_once()
-    for name in ("download", "server", "voice_clone", "smtv"):
+    for name in ("server", "voice_clone"):
         assert getattr(ui, f"build_{name}_tab").called is not store
 
 
@@ -43,6 +44,7 @@ def test_store_privacy_and_prompts(monkeypatch):
     assert all("github.com" not in url for url in links)
     network = " ".join(offline_status.network_use_lines({"telemetry_opt_in": False}))
     assert "model download" in network
+    assert "Links and video downloads go online" in network
     assert "Link lookups" not in network
     assert "GitHub" not in network
     host = SimpleNamespace(_closing=False, app_config={}, _star_save=Mock())

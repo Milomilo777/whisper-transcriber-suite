@@ -207,6 +207,7 @@ def network_use_lines(config: dict[str, Any], *, server_webhook_enabled: bool = 
         if os.environ.get("SENTRY_DSN", "").strip():
             lines.append(_("- Crash reports: may be sent automatically."))
     if store:
+        lines.append(_("- Links and video downloads go online."))
         return lines
     if _remote_ai_ready(config):
         lines.append(_("- Remote AI: sends transcript text when used."))

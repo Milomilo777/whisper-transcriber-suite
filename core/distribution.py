@@ -133,6 +133,21 @@ def require_feature(feature: str) -> None:
         )
 
 
+def require_link_download(url: str) -> None:
+    """:func:`require_feature` for one link: refuse what this edition cannot download.
+
+    A Store build without the link downloader still has its built-in video tab. That site's
+    episodes come straight from its own server, so they need none of the omitted tools.
+    """
+    try:
+        require_feature("media_download")
+    except StoreFeatureUnavailable:
+        from core.integrations.smtv import parse_episode_id
+
+        if parse_episode_id(url) is None:
+            raise
+
+
 def _package_family_name() -> str:
     """Obtain process identity from Windows, never from the environment."""
     if sys.platform != "win32":

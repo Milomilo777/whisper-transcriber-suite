@@ -2342,6 +2342,10 @@ def build_download_tab(app: "App", parent: ttk.Frame) -> None:
     # limit, time range), row 5 the video-site toggle, row 6 the "Use the subtitles" offer,
     # row 7 the two buttons. Every widget keeps its App attribute and its variable.
 
+    # A Store build without the link downloader takes its links from the video-site tab only, and
+    # the options that belong to the downloader (subtitles, log-in, speed, time range) are left out.
+    site_only = not distribution.media_download_enabled()
+
     # Top-aligned with its box: the lines under the box (Found, subtitles) made the cell taller and
     # a centred label sat below the box (round-3 screenshot critique, 2026-10-21).
     ttk.Label(top, text=pgettext("download form", "Video link")).grid(
@@ -2350,7 +2354,8 @@ def build_download_tab(app: "App", parent: ttk.Frame) -> None:
     app.download_url_var.trace_add("write", lambda *_args: app.format_service.schedule_lookup())
     url_cell = ttk.Frame(top)
     url_cell.grid(row=0, column=1, columnspan=2, sticky="ew", padx=(6, 0))
-    url_entry = ttk.Entry(url_cell, textvariable=app.download_url_var, width=80)
+    url_entry = ttk.Entry(url_cell, textvariable=app.download_url_var, width=80,
+                          state="readonly" if site_only else "normal")
     url_entry.pack(fill="x")
     # Which subtitles the looked-up video already has; packed only when there
     # are some (App.update_caption_bar), so it takes no room otherwise.
@@ -2359,12 +2364,13 @@ def build_download_tab(app: "App", parent: ttk.Frame) -> None:
         url_cell, textvariable=app.caption_bar_var,
         foreground=tokens.themed(tokens.SUCCESS_TEXT), wraplength=px(760), justify="left",
     )
-    help_icon(
-        top,
-        _("Paste a link from YouTube or any other yt-dlp-supported site. "
-          "Available formats and subtitles are looked up automatically as "
-          "soon as you paste it."),
-    ).grid(row=0, column=3, sticky="nw", padx=(6, 0), pady=(px(4), 0))
+    if not site_only:
+        help_icon(
+            top,
+            _("Paste a link from YouTube or any other yt-dlp-supported site. "
+              "Available formats and subtitles are looked up automatically as "
+              "soon as you paste it."),
+        ).grid(row=0, column=3, sticky="nw", padx=(6, 0), pady=(px(4), 0))
 
     ttk.Label(top, text=pgettext("download form", "Folder")).grid(row=1, column=0, sticky="w", pady=(8, 0))
     # No saved folder (a fresh install whose Quick start was skipped): the user's Downloads
@@ -2508,7 +2514,7 @@ def build_download_tab(app: "App", parent: ttk.Frame) -> None:
     # (the uploader's, or automatic ones); the long box text did not fit beside the
     # two toggles.
     sub_frame = ttk.Frame(after_row)
-    saved_sub_enabled = bool(app.app_config.get("download_subtitles_enabled", False))
+    saved_sub_enabled = not site_only and bool(app.app_config.get("download_subtitles_enabled", False))
     app.download_subtitles_var = tk.BooleanVar(value=saved_sub_enabled)
     ttk.Checkbutton(
         sub_frame,
@@ -2545,13 +2551,15 @@ def build_download_tab(app: "App", parent: ttk.Frame) -> None:
     app.subtitle_lang_combo.bind(
         "<<ComboboxSelected>>", lambda _e: app.update_caption_shortcut_state()
     )
-    after_row.add(sub_frame)
+    if not site_only:
+        after_row.add(sub_frame)
 
     # Browser cookies: login-walled sites (Instagram, Facebook, TikTok stories, age-gated
     # YouTube) need them, and the option used to exist only in Advanced settings. Same
     # config key, so the two controls stay in sync (App.sync_cookies_browser_from_config).
     cookies_row = ttk.Frame(more.body)
-    cookies_row.pack(fill="x", pady=(10, 0))
+    if not site_only:
+        cookies_row.pack(fill="x", pady=(10, 0))
     ttk.Label(cookies_row, text=_("Log-in cookies")).pack(side="left")
     current_cookies = str(app.app_config.get("cookies_from_browser") or "")
     app.download_cookies_var = tk.StringVar(value=cookie_browser_label(current_cookies))
@@ -2583,16 +2591,18 @@ def build_download_tab(app: "App", parent: ttk.Frame) -> None:
     )).pack(side="left", fill="x", expand=True, padx=(10, 0))
 
     rate_row = ttk.Frame(more.body)
-    rate_row.pack(fill="x", pady=(8, 0))
+    if not site_only:
+        rate_row.pack(fill="x", pady=(8, 0))
     ttk.Label(rate_row, text=_("Speed limit (KiB/s)")).pack(side="left")
-    saved_rate = app.app_config.get("download_rate_limit_kib", 0)
+    saved_rate = 0 if site_only else app.app_config.get("download_rate_limit_kib", 0)
     app.download_rate_limit_var = tk.StringVar(value=str(saved_rate) if saved_rate else "")
     ttk.Entry(rate_row, textvariable=app.download_rate_limit_var, width=12).pack(side="left", padx=(6, 0))
     ttk.Button(rate_row, text=_("Apply"), command=app._save_download_rate_limit).pack(side="left", padx=(6, 0))
-    wrap_to_width(ttk.Label(
-        more.body, text=_("Blank = unlimited; 1024 KiB/s = 1 MiB/s. Time ranges and some live streams cannot be limited."),
-        foreground=tokens.themed(tokens.TEXT_MUTED),
-    )).pack(fill="x", pady=(2, 0))
+    if not site_only:
+        wrap_to_width(ttk.Label(
+            more.body, text=_("Blank = unlimited; 1024 KiB/s = 1 MiB/s. Time ranges and some live streams cannot be limited."),
+            foreground=tokens.themed(tokens.TEXT_MUTED),
+        )).pack(fill="x", pady=(2, 0))
 
     # --- Optional time-range slice (v1.0.3) -------------------------------
     # Two short Entry widgets inside a LabelFrame, plus a tiny hint label
@@ -2608,7 +2618,8 @@ def build_download_tab(app: "App", parent: ttk.Frame) -> None:
           "full length."),
         padding=(8, 4),
     )
-    trim_frame.pack(fill="x", pady=(8, 0))
+    if not site_only:
+        trim_frame.pack(fill="x", pady=(8, 0))
     ttk.Label(trim_frame, text=pgettext("time range", "Start")).grid(row=0, column=0, sticky="w")
     start_entry = ttk.Entry(
         trim_frame, textvariable=app.download_start_time_var, width=12
@@ -2725,7 +2736,10 @@ def build_download_tab(app: "App", parent: ttk.Frame) -> None:
     # demand so it stays invisible for the common case (no captions, or
     # not in the requested language).
 
-    app.format_status_var = tk.StringVar(value=_("Paste a video link above to load its formats"))
+    app.format_status_var = tk.StringVar(
+        # English like the tab it names (the video-site tab is never translated).
+        value=f"Pick a video in the {app.nb.tab(app.t8, 'text')} tab and press Download there."
+        if site_only else _("Paste a video link above to load its formats"))
     app.format_lookup_error = ""
     # Right under the link box ("Found: Me at the zoo (0:19)", or why the link cannot be read): it
     # sat ~350 px lower, under the subtitle options, far from the box it is about (round-2
