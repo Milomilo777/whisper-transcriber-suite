@@ -686,9 +686,24 @@ def set_language(code: str) -> str:
         _STATE = new
     if new.shaped:
         rtl_shaping.install_title_hook_once()  # the window manager shapes titles itself
+        _wrap_labels(True)
     else:
         rtl_shaping.uninstall_title_hook()
+        _wrap_labels(False)
     return new.code
+
+
+def _wrap_labels(shaped: bool) -> None:
+    if not shaped and "app.shaped_labels" not in sys.modules:
+        return
+    try:
+        from app import shaped_labels
+    except ImportError:  # no tkinter: no labels either
+        return
+    if shaped:
+        shaped_labels.install()
+    else:
+        shaped_labels.uninstall()
 
 
 def current_language() -> str:

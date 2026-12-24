@@ -268,6 +268,7 @@ a = Analysis(
         'app.dialogs.model_loading',
         'app.dpi',
         'app.shortcuts',
+        'app.shaped_labels',
         'app.mac_native',
         'app.desktop_alert',
         'app.theme',

@@ -26,7 +26,8 @@ let ``_()`` place the parts.
 Tk breaks a long visual line at its width from the left, which would put the end of a sentence on
 its first row. A text that may need more than one row is therefore broken here, in reading order,
 and each row is shaped on its own: :func:`rows`, which also tells which character of the text each
-drawn character stands for, and :func:`wrapped` for a label.
+drawn character stands for, and :func:`wrapped` for a label. :mod:`app.shaped_labels` does this for
+every label of the interface that wraps.
 """
 from __future__ import annotations
 

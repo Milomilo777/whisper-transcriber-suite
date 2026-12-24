@@ -72,6 +72,7 @@
         "app.services.telemetry_notice",
         "app.services.transcription_service",
         "app.services.voice_clone_service",
+        "app.shaped_labels",
         "app.shortcuts",
         "app.theme",
         "app.theme.bidi_display",

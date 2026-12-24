@@ -1,0 +1,107 @@
+"""Wrapped labels of a Persian interface where Tk cannot order the text (Linux): the beginning of the
+sentence is on the first row. On a real Tk window; only the answer "Tk cannot do it here" is set."""
+from __future__ import annotations
+
+import sys
+import tkinter as tk
+from tkinter import commondialog, messagebox, ttk
+
+import pytest
+
+pytest.importorskip("arabic_reshaper")
+pytest.importorskip("bidi")
+
+from app import i18n, rtl_shaping, shaped_labels
+
+LONG = "برای نوشتن متن این پرونده نخست یک مدل را انتخاب کنید و سپس دکمهٔ Start را بزنید (حدود 3 دقیقه)."
+OTHER = "پرونده ذخیره شد و می‌توانید آن را در پوشهٔ خروجی پیدا کنید یا همین حالا دوباره باز کنید."
+
+
+@pytest.fixture
+def root(monkeypatch):
+    here = frozenset({sys.platform})
+    monkeypatch.setattr(i18n, "RTL_PLATFORMS", frozenset())
+    monkeypatch.setattr(i18n, "SHAPED_PLATFORMS", here)
+    monkeypatch.setattr(rtl_shaping, "SHAPED_PLATFORMS", here)
+    try:
+        window = tk.Tk()
+    except tk.TclError as e:  # pragma: no cover - no display
+        pytest.skip(f"no Tk display: {e}")
+    i18n.set_language("fa")
+    assert i18n.rtl_shaped()
+    yield window
+    i18n.set_language("en")
+    window.destroy()
+
+
+def _drawn(label) -> list[str]:
+    """What Tk has, not what cget answers."""
+    name = str(label.tk.call(str(label), "cget", "-textvariable"))
+    return str(label.tk.globalgetvar(name) if name else label.tk.call(str(label), "cget", "-text")).split("\n")
+
+
+def _check(label, text: str) -> None:
+    rows = _drawn(label)
+    assert len(rows) > 1
+    assert " ".join(i18n.plain(row).strip() for row in rows) == text
+    first = text.split()[0]
+    assert i18n.plain(rows[0]).startswith(first)
+    tall = label.winfo_reqheight()
+    label.tk.call(str(label), "configure", "-wraplength", 0)
+    assert label.winfo_reqheight() == tall  # Tk itself broke none of the rows
+
+
+@pytest.mark.parametrize("kind", [ttk.Label, tk.Label])
+def test_a_wrapped_label_begins_with_the_beginning(root, kind) -> None:
+    shaped = rtl_shaping.visual(LONG, logical_input=True)
+    label = kind(root, text=shaped, wraplength=220)
+    assert label.cget("text") == shaped == label["text"]  # the program sees what it set
+    _check(label, LONG)
+    later = kind(root, text=shaped)
+    assert _drawn(later) == [shaped]  # it does not wrap
+    later.configure(wraplength=180)
+    narrow = len(_drawn(later))
+    later["wraplength"] = 400
+    assert 1 < len(_drawn(later)) < narrow
+    later.config(text=rtl_shaping.visual(OTHER, logical_input=True), wraplength=220)
+    _check(later, OTHER)
+
+
+@pytest.mark.parametrize("kind", [ttk.Label, tk.Label])
+def test_a_label_with_a_variable_follows_it(root, kind) -> None:
+    said = tk.StringVar(root, rtl_shaping.visual(LONG, logical_input=True))
+    label = kind(root, textvariable=said, wraplength=220)
+    assert str(label.cget("textvariable")) == str(said)
+    assert len(_drawn(label)) > 1
+    said.set(rtl_shaping.visual(OTHER, logical_input=True))
+    assert said.get() == rtl_shaping.visual(OTHER, logical_input=True)
+    _check(label, OTHER)
+    said.set("Whisper")
+    assert _drawn(label) == ["Whisper"]
+    own = str(label.tk.call(str(label), "cget", "-textvariable"))
+    label.destroy()
+    assert not int(root.tk.call("info", "exists", "::" + own))
+    said.set("after it is gone")
+    assert root.tk.call("trace", "info", "variable", str(said)) in ("", ())
+
+
+def test_a_latin_text_and_a_short_one_are_left_alone(root) -> None:
+    for text in ("A long English sentence that Tk can wrap by itself without any help.", "", "Whisper"):
+        assert _drawn(ttk.Label(root, text=text, wraplength=100)) == [text]
+    short = rtl_shaping.visual("ذخیره شد")
+    assert _drawn(ttk.Label(root, text=short, wraplength=400)) == [short]
+
+
+def test_the_text_of_a_message_box_has_its_rows(root, monkeypatch) -> None:
+    shown: dict = {}
+    monkeypatch.setattr(commondialog.Dialog, "show", lambda _self, **options: shown.update(options) or "ok")
+    messagebox.showinfo("x", rtl_shaping.visual(LONG * 3, logical_input=True), parent=root)
+    rows = str(shown["message"]).split("\n")
+    assert len(rows) > 1 and i18n.plain(rows[0]).startswith("برای")
+
+
+def test_another_language_takes_the_hook_away(root) -> None:
+    i18n.set_language("en")
+    assert shaped_labels._undo == [] and "cget" not in ttk.Label.__dict__ and "show" not in messagebox.Message.__dict__
+    shaped = rtl_shaping.visual(LONG, logical_input=True)
+    assert _drawn(ttk.Label(root, text=shaped, wraplength=100)) == [shaped]
