@@ -1630,8 +1630,12 @@ class TranscriptViewer(tk.Toplevel):
     def _insert_reading_text(widget: ReadingText, body: str, tag: str, spoken: str) -> None:
         """Append *body*; at the right and in reading order when *spoken* is right-to-left."""
         text = body.rstrip("\n")
-        shown = _in_reading_order(text, spoken)
-        widget.add_text(shown, text, tag, rtl=shown != text and begins_rtl(spoken or text))
+        rtl = begins_rtl(spoken or text)
+        if not rtl_shaping.applies():  # there the box makes its rows from the text itself
+            shown = _in_reading_order(text, spoken)
+            widget.add_text(shown, text, tag, rtl=rtl and shown != text)
+        else:
+            widget.add_text(text, text, tag, rtl=rtl)
         end = body[len(text):]
         if end:
             widget.add_text(end, end, tag)
@@ -5149,8 +5153,11 @@ class TranscriptComparison(tk.Toplevel):
         for widget, text in zip(self.texts, (block.original, block.result)):
             widget.configure(state="normal")
             widget.clear_text()
-            shown, rtl = _version_text(text)
-            widget.add_text(shown, text, rtl=rtl)
+            if rtl_shaping.applies():  # the box makes its rows from the text itself
+                widget.add_text(text, text, rtl=begins_rtl(text))
+            else:
+                shown, rtl = _version_text(text)
+                widget.add_text(shown, text, rtl=rtl)
             widget.configure(state="disabled")
 
     def _save_preference(self) -> None:

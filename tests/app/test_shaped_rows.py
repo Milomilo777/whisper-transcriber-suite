@@ -313,6 +313,27 @@ def test_the_list_the_chosen_line_and_the_caption_are_readable(viewer) -> None:
     assert i18n.plain(caption).replace("\n", "").replace(" ", "") == PERSIAN[1].replace(" ", "")
 
 
+def test_the_reading_view_shapes_nothing_the_box_does_not_use(viewer, monkeypatch) -> None:
+    """The box makes its rows itself; a whole paragraph shaped before costs time for each of thousands."""
+    def unused(*_args):
+        raise AssertionError("shaped for nothing")
+
+    viewer._show_cue_list()
+    viewer.update()
+    monkeypatch.setattr(tv, "_in_reading_order", unused)
+    monkeypatch.setattr(tv, "_version_text", unused)
+    viewer._reading_enabled.set(True)
+    viewer._refresh_reading()
+    assert viewer._reading_text.shaped is not None
+    assert all(text in viewer._reading_text.shaped.text for text in PERSIAN)
+    viewer._insert_reading_text(viewer._line_text, PERSIAN[0], "line", PERSIAN[0])
+    box = viewer._reading_text
+    comparison = SimpleNamespace(rows=SimpleNamespace(selection=lambda: ["0"]), texts=[box],
+                                 blocks=[SimpleNamespace(original=PERSIAN[1], result="")])
+    tv.TranscriptComparison._show_block(comparison)
+    assert box.shaped.text == PERSIAN[1]
+
+
 def test_a_correction_stores_the_text_and_never_its_shape(viewer, monkeypatch) -> None:
     monkeypatch.setattr(tv.EditCueDialog, "wait_window", lambda *_a: None)
     dialog = tv.EditCueDialog(viewer, PERSIAN[1])
