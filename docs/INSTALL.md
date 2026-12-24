@@ -87,7 +87,11 @@ It runs on the CPU only and has no voice cloning. It cannot install extra Python
 Nemotron model, Google Cloud Speech-to-Text and the optional word-timing refinement need the install from source.
 
 The built-in player needs VLC from your distribution's packages, on Ubuntu, Debian and Mint `sudo apt install vlc`. The Snap
-and Flatpak versions of VLC do not work with it. What was tested, the
+and Flatpak versions of VLC do not work with it. Restart the app after installing VLC. If Live finds no microphone on
+Debian 13 with KDE, run `sudo apt install pipewire-alsa`.
+
+If the window is hidden in the tray, use the tray icon to bring it back: starting the app again opens a second copy. The
+other [known limits of the beta](../platform/linux/README.md#known-limits-of-the-beta), what was tested, the
 command line and the installation from source: [platform/linux/README.md](../platform/linux/README.md).
 
 ### If you picked Portable

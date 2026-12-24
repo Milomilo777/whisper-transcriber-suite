@@ -191,12 +191,21 @@ reset):
   ./WhisperTranscriberSuite-*.AppImage
   ```
 
-- It needs glibc 2.35 or newer. Automated tests open it on Ubuntu 22.04, 24.04 and 26.04. It was tested by hand on one laptop
-  with Ubuntu 26.04 and GNOME. Other distributions and screen scaling have not been tested.
+- It needs glibc 2.35 or newer. Automated tests open it on Ubuntu 22.04, 24.04 and 26.04. Test builds were used by hand on one laptop
+  with Ubuntu 26.04 and GNOME, and on virtual machines with Ubuntu 22.04 and 24.04 (GNOME), Debian 13 (KDE Plasma) and
+  Fedora 45 (GNOME). Other distributions, graphics cards, a real microphone and screen scaling have not been tested.
 - It runs on the CPU only and has no voice cloning. It cannot install extra Python packages, so NVIDIA Parakeet, the
   Persian Nemotron model, Google Cloud Speech-to-Text and the optional word-timing refinement need the install from source.
 - The built-in player needs VLC from your distribution's packages, on Ubuntu, Debian and Mint `sudo apt install vlc`.
-  The Snap and Flatpak versions of VLC do not work with it.
+  The Snap and Flatpak versions of VLC do not work with it. Restart the app after installing VLC. Fedora's own VLC plays
+  H.264 video, the usual MP4, without a picture.
+- With PipeWire, Live needs the package `pipewire-alsa`, which most desktops have. On Debian 13 with KDE run
+  `sudo apt install pipewire-alsa`.
+- The tray icon works in KDE Plasma and in Ubuntu's GNOME; plain GNOME needs the AppIndicator extension. If the window is
+  hidden in the tray, use the icon to bring it back: starting the app again opens a second copy.
+- Persian and Arabic file names appear with unjoined letters in reverse order in the path box and the file dialog; the
+  files open normally. More: [known limits of the beta](platform/linux/README.md#known-limits-of-the-beta) and the
+  [packages for a minimal system](platform/linux/README.md#appimage-x86_64).
 
 **From source** (also for NVIDIA GPUs, Parakeet and voice cloning):
 

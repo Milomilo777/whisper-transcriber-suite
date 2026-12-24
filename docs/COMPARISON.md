@@ -81,7 +81,8 @@ Vibe, Buzz, noScribe and aTrain.
   Buzz and noScribe have 36, 22, 15 and 9 interface language files or folders
   (English included).
 - **You want a tested Linux package.** The WTS AppImage (x86_64) is a beta that runs
-  on the CPU only and was tested by hand on one Ubuntu laptop. There is no .deb,
+  on the CPU only. Test builds were used by hand on Ubuntu, Debian 13 KDE and
+  Fedora 45, mostly in virtual machines. There is no .deb,
   .rpm, Flatpak or Snap; the other way is from source, set up by an install script.
 - **You want no data sent by default.** The direct edition sends a usage-statistics
   row after transcription (model, language, durations, system facts, no file name)
