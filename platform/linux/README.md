@@ -91,6 +91,15 @@ The GUI needs **python3-tk** and a display:
 `sudo apt install python3-tk` (Debian/Ubuntu) · `sudo dnf install
 python3-tkinter` (Fedora) · `sudo pacman -S tk` (Arch).
 
+The microphone needs the PortAudio library: `libportaudio2` (Debian/Ubuntu) ·
+`portaudio` (Fedora, Arch).
+
+A fresh Ubuntu or Debian desktop needs all of these before the clone:
+
+```bash
+sudo apt install git python3-venv python3-tk libportaudio2
+```
+
 ## Desktop use
 
 ```bash
