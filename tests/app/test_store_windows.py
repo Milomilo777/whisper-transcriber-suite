@@ -11,6 +11,7 @@ import pytest
 from app.dialogs import statistics_notice as sn
 from app.widgets import smtv_tab, tabs
 from core import distribution
+from core.integrations import smtv_books, smtv_browse
 from tests.app.test_i18n_wave_4 import _StubApp
 
 
@@ -131,4 +132,6 @@ def test_only_the_store_tab_names_the_source_of_its_content(root, monkeypatch, r
         return
     text = str(note.cget("text"))
     assert "Third-party content" in text and "not affiliated" in text
+    for host in (smtv_browse.SITE.removeprefix("https://"), *smtv_books.ALLOWED_HOSTS):
+        assert host in text  # every site the tab reads
     assert note.winfo_manager() == "grid"

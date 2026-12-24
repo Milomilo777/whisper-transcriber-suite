@@ -55,7 +55,8 @@ _HERO_SUB = tokens.HERO_SUB
 _HERO_ACCENT = tokens.HERO_ACCENT      # warm gold
 # Programs shown as buttons in the banner, next to "About the channel".
 # Shown in the Store edition: whose content the tab lists.
-_SOURCE_NOTE = "Third-party content from suprememastertv.com. The site is not affiliated with this app."
+_SOURCE_NOTE = ("Third-party content from suprememastertv.com, crisis2peace.org and smchbooks.com. "
+                "These sites are not affiliated with this app.")
 _SEARCH_CHARS = 42  # width of the search field, in average characters
 _HERO_PROGRAMS = (
     "Veggie Elite", "Messages From Celebrities", "Cinema Scene", "Golden Age Technology",
