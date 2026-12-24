@@ -123,7 +123,7 @@ notarized, so SmartScreen and Gatekeeper warn on first launch;
 newer installer over the old one; settings are kept.
 
 For version 2.7.0 the Windows installer is about 240 MB, the Portable ZIP about 360 MB and the Mac files about
-280 MB (Apple silicon) and 305 MB (Intel). The Apple-silicon `.dmg` is built and tested on GitHub's
+280 MB (Apple silicon) and 310 MB (Intel). The Apple-silicon `.dmg` is built and tested on GitHub's
 Apple-silicon machines, not yet by hand on a real Apple-silicon Mac; if it does not start, the Intel `.dmg`
 runs through Rosetta.
 

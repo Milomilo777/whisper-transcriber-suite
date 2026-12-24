@@ -23,10 +23,10 @@ SITE_VERSION = "2.7.0"
 SITE_RELEASED = "2026-12-24"
 FEATURES = ["caption-window", "language-models", "reading-view"]
 SITE_SIZES = {
-    "size-installer": "241 MB",
-    "size-portable": "360 MB",
-    "size-mac-arm64": "280 MB",
-    "size-mac-x64": "306 MB",
+    "size-installer": "242 MB",
+    "size-portable": "361 MB",
+    "size-mac-arm64": "282 MB",
+    "size-mac-x64": "308 MB",
 }
 RELEASE = "https://github.com/Milomilo777/whisper-transcriber-suite/releases/"
 BADGES = "https://raw.githubusercontent.com/Milomilo777/whisper-transcriber-suite/master/docs/badges/"
