@@ -105,27 +105,18 @@ def test_menu_ticks_survive_the_error_in_the_menu_handler_of_the_theme():
         root = tk.Tk()
     except tk.TclError:
         pytest.skip("no display")
-    errors: list[str] = []
     try:
         root.withdraw()
-        root.update()
         sv_ttk.set_theme("light", root)
-        root.tk.createcommand("bgerror", errors.append)
         root.tk.eval("""proc config_menus {w} {
-            lappend ::coloured $w
-            $w configure -selectcolor #ffffff
-            [winfo toplevel $w] cget -menu
+            $w configure -background #e7e7e7 -selectcolor #ffffff
+            $w cget -menu
         }""")
         theme_colours.fix_menu_ticks(root)
-        bar = tk.Menu(root)
-        entries = tk.Menu(bar, tearoff=False)
-        bar.add_cascade(label="Help", menu=entries)
-        root.configure(menu=bar)
-        root.update()
-        entries.event_generate("<<ThemeChanged>>")
-        root.update()
-        assert str(entries) in root.tk.splitlist(root.tk.getvar("coloured"))  # the handler ran
-        assert str(entries.cget("selectcolor")) == str(entries.cget("foreground"))
-        assert errors == []
+        menu = tk.Menu(root, tearoff=False)
+        # What Tk does for the event; on Windows a menu gets none.
+        root.tk.eval(str(root.tk.call("bind", "Menu", "<<ThemeChanged>>")).replace("%W", str(menu)))
+        assert str(menu.cget("background")) == "#e7e7e7"  # the handler ran
+        assert str(menu.cget("selectcolor")) == str(menu.cget("foreground")) != "#ffffff"
     finally:
         root.destroy()
