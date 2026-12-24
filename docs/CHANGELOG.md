@@ -17,6 +17,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - On Linux, Live and voice recording end with a message and keep the recording when the sound server stops, instead of hanging.
 - The Linux AppImage shows the picture of a video on systems newer than Ubuntu 22.04.
 - On Linux, **Ctrl+A** selects everything in a field, and pasting replaces the selection.
+- On Linux, a middle click in another program pastes Persian, Arabic and Hebrew text from a transcript instead of question marks.
 
 ## [2.7.0] - 2026-12-24
 

@@ -5,7 +5,9 @@ from __future__ import annotations
 
 import json
 import random
+import subprocess
 import sys
+import threading
 import time
 import tkinter as tk
 from types import SimpleNamespace
@@ -20,6 +22,7 @@ from app import i18n, rtl_shaping
 from app.dialogs import transcript_viewer as tv
 from app.widgets import reading_text as rt
 from app.widgets.shaped_rows import ShapedRows, for_label
+from tests.timing import HANG_TIMEOUT
 
 MARKS = {chr(c) for c in (0x200C, 0x200E, 0x200F, *range(0x202A, 0x202F), *range(0x2066, 0x206A), 0xA0)}
 PERSIAN = [
@@ -243,6 +246,37 @@ def test_another_width_or_font_lays_the_same_text_out_again(root) -> None:
     _wait_for_rows(root, rows)
     assert len(rows._lines) > few and rows.text == text
     assert top >= 0
+
+
+_ASK = """
+import sys, tkinter
+root = tkinter.Tk()
+root.withdraw()
+for kind in ("UTF8_STRING", "STRING"):
+    text = root.selection_get(selection="PRIMARY", type=kind)
+    sys.stdout.buffer.write(text.encode("utf-8") + b"\\0")
+"""
+
+
+@pytest.mark.parametrize("many", [1, 200])
+def test_another_program_pastes_the_letters_themselves(root, many) -> None:
+    if root.tk.call("tk", "windowingsystem") != "x11":
+        pytest.skip("only X11 has a selection that a middle click pastes")
+    text = "\n".join(TEXTS[:4] * many)
+    box, _rows = _box(root, text)
+    box.select_all()
+    root.update()
+    with subprocess.Popen([sys.executable, "-c", _ASK], stdout=subprocess.PIPE) as other:
+        answer: list[bytes] = []
+        assert other.stdout is not None
+        reader = threading.Thread(target=lambda: answer.append(other.stdout.read()), daemon=True)  # type: ignore[union-attr]
+        reader.start()
+        deadline = time.monotonic() + HANG_TIMEOUT
+        while reader.is_alive() and time.monotonic() < deadline:
+            root.update()
+            time.sleep(0.005)
+        other.kill()
+    assert answer and answer[0].split(b"\0")[0].decode("utf-8") == text
 
 
 def test_a_left_to_right_box_is_left_to_tk(root) -> None:

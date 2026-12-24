@@ -219,7 +219,8 @@ def copy_the_text(widget: tk.Text, parts: Callable[[], list[Part]] | None = None
     widget.bind("<<Copy>>", on_copy)
     widget.bind("<<Cut>>", lambda event: on_copy(event, cut=True))
     for kind in ("STRING", "UTF8_STRING"):
-        widget.selection_handle(primary, selection="PRIMARY", type=kind)
+        # Without the format X11 programs get the answer in Latin-1: "?" for every other letter.
+        widget.selection_handle(primary, selection="PRIMARY", type=kind, format=kind)
 
 
 class _Row(NamedTuple):
