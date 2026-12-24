@@ -1,4 +1,7 @@
-"""The ticks of the real menu bar are visible right after the start, and after a theme switch."""
+"""The ticks of the real menu bar are visible right after the start, and after a theme switch.
+
+Only Tk 9 (the Microsoft Store build) lets the palette overwrite a colour the program has set;
+on Tk 8.6 this also passes without the repaint in ``fix_menu_ticks``."""
 from __future__ import annotations
 
 import tkinter as tk
