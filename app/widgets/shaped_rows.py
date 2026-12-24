@@ -72,6 +72,7 @@ class ShapedRows:
         self._box = box
         self._timer: str | None = None
         self._look = (0, 0)  # the size and the font the rows were made for
+        self._at_end = False  # the end was in sight when the rows still fitted the box
         self._widths: dict[str, int] = {}
         # Rows made before: a box filled again after an edit has most of its lines unchanged.
         self._known: dict[tuple[str, bool], list[rtl_shaping.Row]] = {}
@@ -162,8 +163,11 @@ class ShapedRows:
         self._starts.append(start)
 
     def look_again(self) -> None:
-        """The size or the font may have changed."""
-        if not self.active or self._now() == self._look:
+        """The box was scrolled, or its size or font may have changed."""
+        if not self.active:
+            return
+        if self._now() == self._look:
+            self._at_end = self._box.yview()[1] >= 0.999
             return
         self.close()
         if self._look[0] <= 1:
@@ -188,7 +192,11 @@ class ShapedRows:
             self._write(text, tags, rtl, at)
             at += len(text)
         box.configure(state=state)  # type: ignore[call-overload]
-        box.yview(f"{self._line_of(top) + 1}.0")
+        if self._at_end:
+            box.tk.call(str(box), "sync")  # else the place of the end is a guess until Tk is idle
+            box.see("end-1c")
+        else:
+            box.yview(f"{self._line_of(top) + 1}.0")
         self.draw()
 
     # -- places -----------------------------------------------------------

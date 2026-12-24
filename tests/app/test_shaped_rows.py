@@ -248,6 +248,27 @@ def test_another_width_or_font_lays_the_same_text_out_again(root) -> None:
     assert top >= 0
 
 
+def test_a_box_at_its_end_stays_there_when_the_rows_change(root) -> None:
+    text = "\n".join(PERSIAN * 8)
+    box, rows = _box(root, text)
+    for at_end in (True, False):
+        box.yview_moveto(1.0 if at_end else 0.3)
+        _wait_for_rows(root, rows)
+        for size in ("900x300", "240x300", "500x300"):
+            top = rows._starts[int(box.index("@0,0").split(".")[0]) - 1]
+            root.geometry(size)
+            _wait_for_rows(root, rows)
+            if at_end:
+                assert box.yview()[1] == 1.0, size
+                root.geometry("700x300")  # a new Live line comes before the rows were made for the new width
+                box.update()
+                box.add_text("\n" + PERSIAN[0], "\n" + PERSIAN[0], "body", rtl=True)
+                _wait_for_rows(root, rows)
+                assert box.yview()[1] == 1.0, size
+            else:
+                assert box.yview()[1] < 0.99 and rows._line_of(top) + 1 == int(box.index("@0,0").split(".")[0]), size
+
+
 _ASK = """
 import sys, tkinter
 root = tkinter.Tk()
