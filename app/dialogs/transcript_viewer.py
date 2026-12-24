@@ -1456,6 +1456,7 @@ class TranscriptViewer(tk.Toplevel):
         right = ttk.Frame(body, padding=(8, 0, 0, 0))
         body.add(right, weight=2)
         rtl_layout.mirror_panes(body)  # right-to-left: the transcript pane at the right
+        body.bind("<Map>", lambda _event: self._give_transcript_room(body, left))
 
         self._right_notebook = ttk.Notebook(right)
         self._right_notebook.pack(fill="both", expand=True)
@@ -2484,6 +2485,15 @@ class TranscriptViewer(tk.Toplevel):
         self._llm_runner = runner
         self._llm_runner_cache_key = cache_key
         return runner, ""
+
+    @staticmethod
+    def _give_transcript_room(body: ttk.PanedWindow, transcript: ttk.Frame) -> None:
+        """Once, as the window opens: panels that ask for too much (a font measured far too wide)
+        would push the transcript out of the window. Its size is the user's choice afterwards."""
+        body.unbind("<Map>")
+        width, first = body.winfo_width(), str(body.panes()[0]) == str(transcript)
+        if (body.sashpos(0) if first else width - body.sashpos(0)) < width // 3:
+            body.sashpos(0, width * (3 if first else 2) // 5)
 
     def _build_ai_panel(self, parent: ttk.Frame) -> None:
         ttk.Label(parent, text=_("AI Tools"), font=fonts.font(parent, "strong")).pack(
