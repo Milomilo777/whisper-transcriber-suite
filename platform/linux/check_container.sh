@@ -27,6 +27,8 @@ xvfb-run -a bash -eu <<'GUI'
 pid=$!
 trap 'kill "$pid" || true' EXIT
 timeout 150 xdotool search --sync --onlyvisible --name "Whisper Transcriber Suite v"
+# The class that StartupWMClass in the .desktop file names.
+xdotool search --onlyvisible --class '^Whispertranscribersuite$'
 sleep 5
 import -window root "/out/$VERSION_CODENAME.png"
 kill -0 "$pid"

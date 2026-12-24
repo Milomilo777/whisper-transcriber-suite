@@ -70,6 +70,8 @@ def test_desktop_entries_match_the_window_class(tmp_path, monkeypatch):
     monkeypatch.undo()
     assert seen == [{"className": "Whispertranscribersuite"}, {}, {}]
 
+    check = (ROOT / "platform/linux/check_container.sh").read_text(encoding="utf-8")
+    assert f"--class '^{seen[0]['className']}$'" in check
     line = f"StartupWMClass={seen[0]['className']}"
     assert line in _install(tmp_path, 0)[1].splitlines()
     build = (ROOT / "platform/linux/build_appimage.sh").read_text(encoding="utf-8")
