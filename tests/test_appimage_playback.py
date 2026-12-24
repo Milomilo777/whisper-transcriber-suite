@@ -36,3 +36,21 @@ def test_native_exit():
     app.wait.side_effect = [subprocess.TimeoutExpired("wrapper", 15), -15]
     wait_for_exit(app)
     app.terminate.assert_called_once()
+
+
+def test_receipt_may_come_late_and_in_pieces(tmp_path, monkeypatch):
+    """The app does not wait for the file manager, so its receipt is not there at once."""
+    import json
+    from tools.linux_gui import appimage_smoke as smoke
+
+    receipt = tmp_path / "external-env.json"
+    steps = iter([lambda: receipt.write_text('{"A"', encoding="utf-8"),
+                  lambda: receipt.write_text('{"A": null}', encoding="utf-8")])
+    monkeypatch.setattr(smoke.time, "sleep", lambda _s: next(steps)())
+    assert smoke.read_receipt(receipt) == {"A": None}
+    receipt.unlink()
+    with pytest.raises(FileNotFoundError):
+        smoke.read_receipt(receipt, seconds=0)
+    receipt.write_text("{", encoding="utf-8")
+    with pytest.raises(json.JSONDecodeError):
+        smoke.read_receipt(receipt, seconds=0)
