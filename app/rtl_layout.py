@@ -36,6 +36,7 @@ manual try.
 """
 from __future__ import annotations
 
+import math
 import os
 import sys
 import tkinter as tk
@@ -428,7 +429,24 @@ def _mirror_treeview(tree: ttk.Treeview) -> int:
         heading: Any = flip_anchor(str(tree.heading(column, "anchor")))
         tree.column(column, anchor=cell)
         tree.heading(column, anchor=heading)
+    if i18n.rtl_shaped() and not str(tree.cget("xscrollcommand")):
+        tree.configure(xscrollcommand=lambda first, last: _fit_columns(tree, float(last) - float(first)))
     return 1
+
+
+def _fit_columns(tree: ttk.Treeview, visible: float) -> None:
+    """Take what does not fit from the columns that stretch. Tk leaves columns as wide as they were
+    in a table first shown narrower, and cuts them at the right: the first column of this table."""
+    if visible >= 1 or tree.winfo_width() <= 1:
+        return
+    shown = tree.tk.splitlist(tree.cget("displaycolumns"))
+    widths = {column: int(tree.column(column, "width")) for column in shown}
+    over = math.ceil((1 - visible) * sum(widths.values()))
+    for column in sorted(shown, key=lambda name: -widths[name]):
+        if over > 0 and tree.tk.getboolean(tree.column(column, "stretch")):
+            taken = min(over, max(0, widths[column] - int(tree.column(column, "minwidth"))))
+            tree.column(column, width=widths[column] - taken)
+            over -= taken
 
 
 def _mirror(widget: tk.Misc) -> int:

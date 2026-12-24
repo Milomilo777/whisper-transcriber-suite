@@ -29,6 +29,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - On Linux, a transcript chosen in the file dialog opens in the viewer instead of ending in an error, and other windows no longer fail while such a dialog or an open list has the keyboard.
 - On Linux, the Live text keeps following new lines when a note such as "Some audio may be missing from this recording." takes some of its room.
 - On Linux, a finished transcription shows a desktop notification again, also where the desktop has no tray area.
+- On Linux in a right-to-left interface, the time column of the transcript list is no longer cut, and a path shows its first slash on its left.
 
 ## [2.7.0] - 2026-12-24
 
