@@ -68,7 +68,7 @@ def test_the_linux_row_says_beta_and_what_was_tested():
     note = next(line for line in NOTES.splitlines() if line.startswith("<sub>²"))
     for fact in ("Added after 2.7.0", "x86_64", "glibc 2.35+", "CPU only", "no Parakeet or voice cloning",
                  "your distribution's VLC, not the Snap", "Test builds tried by hand on an Ubuntu 26.04 laptop",
-                 "Ubuntu 22.04, 24.04, Debian 13 KDE, Fedora 45", "graphics cards and screen scaling not tested"):
+                 "Ubuntu 22.04, 24.04, Debian 13 KDE, Fedora 45", "GPUs and screen scaling not tested"):
         assert fact in note, fact
     assert "[Guide, known limits, source install](" in NOTES
     assert "#unreleased" not in note  # that heading moves with the next release
