@@ -772,6 +772,8 @@ def _run_frontend(stdio_mcp: bool) -> int:
         return _cli_serve(args)
 
     # Default: launch the Tk app.
+    if sys.platform == "linux" and not _tkinter_ready():
+        return 1
     _hold_app_mutex()
     from app import run
     if open_paths:
@@ -781,6 +783,32 @@ def _run_frontend(stdio_mcp: bool) -> int:
     global _gui_ran
     _gui_ran = True
     return 0
+
+
+def _tkinter_ready() -> bool:
+    """Linux packages tkinter apart from Python. Started from the app menu there is no terminal,
+    so without this message a click on the icon does nothing at all."""
+    try:
+        import tkinter  # noqa: F401
+        return True
+    except ImportError as exc:
+        text = (f"Whisper Transcriber Suite cannot open its window: {exc}.\n"
+                "Install tkinter, then start the app again:\n"
+                "Debian/Ubuntu: sudo apt install python3-tk\n"
+                "Fedora: sudo dnf install python3-tkinter\n"
+                "Arch: sudo pacman -S tk")
+    print(text, file=sys.stderr)
+    import shutil
+    import subprocess
+    for command in (["zenity", "--error", "--no-markup", "--text", text], ["kdialog", "--error", text],
+                    ["notify-send", "Whisper Transcriber Suite", text]):
+        if shutil.which(command[0]):
+            try:
+                if subprocess.run(command, stderr=subprocess.DEVNULL).returncode in (0, 1):
+                    break
+            except OSError:
+                continue
+    return False
 
 
 def _script_main() -> None:

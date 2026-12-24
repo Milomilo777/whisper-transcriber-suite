@@ -1468,7 +1468,10 @@ class TranscriptViewer(tk.Toplevel):
         bar.grid(row=4, column=0, columnspan=2, sticky="ew", pady=(6, 0))
         ttk.Checkbutton(bar, text=_("Reading view"), variable=self._reading_enabled,
                         command=self._choose_reading).pack(side="left")
-        export = ttk.Menubutton(bar, text=_("Export"))
+        # On Linux a menu that does not fit below its button is drawn over the pointer, and the
+        # end of the click then picks an entry. This bar is at the bottom of the window.
+        side = "above" if parent.tk.call("tk", "windowingsystem") == "x11" else "below"
+        export = ttk.Menubutton(bar, text=_("Export"), direction=side)
         menu = tk.Menu(export, tearoff=False, postcommand=lambda: menu.entryconfigure(
             "end", label=self._copy_transcript_label(),
         ))
@@ -1483,7 +1486,7 @@ class TranscriptViewer(tk.Toplevel):
         export.configure(menu=menu)
         export.pack(side="left", padx=(8, 0))
         if callable(getattr(self.master, "queue_transcript_comparison", None)):
-            versions = ttk.Menubutton(bar, text=_("Versions"))
+            versions = ttk.Menubutton(bar, text=_("Versions"), direction=side)
             versions_menu = tk.Menu(versions, tearoff=False)
             versions_menu.add_command(label=_("Transcribe again…"), command=self._transcribe_again)
             versions_menu.add_command(label=_("Compare transcripts"), command=self._open_comparison)

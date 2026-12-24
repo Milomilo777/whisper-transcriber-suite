@@ -126,6 +126,24 @@ def fix_selected_row(root: tk.Misc, theme: str) -> None:
     ttk.Style(root).map("Treeview", background=[("selected", tokens.themed(tokens.ROW_SELECTED, theme))])
 
 
+def fix_menu_ticks(root: tk.Misc, theme: str) -> None:
+    """Draw the ticks of menu entries in the menu's text colour: sv_ttk gives them its
+    selected-text colour, white on the light theme's white menu and black on the dark one's.
+
+    New menus take the colour from the option database and existing ones get it here. On Linux
+    sv_ttk sets its colour again when a menu receives <<ThemeChanged>>; the class binding,
+    which runs after sv_ttk's, puts it right.
+    """
+    colour = root.tk.call("set", f"ttk::theme::sv_{'light' if theme == 'light' else 'dark'}::colors(-fg)")
+    root.option_add("*Menu.selectColor", colour)
+    script = "%W configure -selectcolor [option get %W selectColor Menu]"
+    if script not in str(root.tk.call("bind", "Menu", "<<ThemeChanged>>")):
+        root.tk.call("bind", "Menu", "<<ThemeChanged>>", "+" + script)
+    for widget in _widgets(root):
+        if isinstance(widget, tk.Menu):
+            widget.configure(selectcolor=colour)
+
+
 def apply(root: tk.Misc, theme: str) -> int:
     """Call after every ``sv_ttk.set_theme``: record the theme, then recolour existing widgets
     and define the right-to-left twin styles again (ttk layouts live per theme)."""
