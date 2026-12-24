@@ -169,7 +169,7 @@
   "@context": "https://schema.org",
   "@type": "WebPage",
   "datePublished": "2026-12-19",
-  "dateModified": "2026-12-19",
+  "dateModified": "2026-12-24",
   "name": "Tất cả tính năng của ứng dụng chép lời Whisper miễn phí, ngoại tuyến",
   "url": "https://whisper-transcriber-suite.com/vi/features/",
   "inLanguage": "vi"
@@ -272,7 +272,7 @@
         <div><a href="#voice">Công cụ giọng nói tùy chọn</a></div>
         <div><a href="#comfort">Công cụ thường dùng</a></div>
       </div>
-      <div class="versions"><a href="#whats-new">Qua các phiên bản</a><a translate="no" href="#v2-6">2.6</a><a translate="no" href="#v2-5">2.5</a><a translate="no" href="#v2-4">2.4</a><a translate="no" href="#v2-3">2.3</a><a translate="no" href="#v2-2">2.2</a><a translate="no" href="#v2-1">2.1</a><a translate="no" href="#v2-0">2.0</a><a translate="no" href="#v1"><bdi dir="ltr">1.x</bdi></a></div>
+      <div class="versions"><a href="#whats-new">Qua các phiên bản</a><a translate="no" href="#v2-7">2.7</a><a translate="no" href="#v2-6">2.6</a><a translate="no" href="#v2-5">2.5</a><a translate="no" href="#v2-4">2.4</a><a translate="no" href="#v2-3">2.3</a><a translate="no" href="#v2-2">2.2</a><a translate="no" href="#v2-1">2.1</a><a translate="no" href="#v2-0">2.0</a><a translate="no" href="#v1"><bdi dir="ltr">1.x</bdi></a></div>
     </nav>
     <p class="key">“Chỉ có ở bản đầy đủ” nghĩa là tính năng này không có trong <a href="/store/#editions">bản trên Microsoft Store</a>.</p>
     <p class="film-note">Video tiếng Anh có phụ đề. YouTube sẽ tải khi bạn nhấn phát.</p>
@@ -369,7 +369,7 @@
     <li>Chọn chất lượng, định dạng và khoảng thời gian.</li>
     <li><a href="#limit-download-speed">Giới hạn tốc độ tải xuống</a></li>
     <li>Dùng phụ đề có sẵn.</li>
-    <li>Chép lời sau khi tải xuống.</li>
+    <li>Tải xuống và chép lời chỉ trong một bước.</li>
     <li><a href="#make-subtitled-video">Tạo video có phụ đề</a></li>
   </ul>
   <a class="watch upright" href="https://www.youtube.com/watch?v=1Jih3YbyWJQ" data-tour-load="1Jih3YbyWJQ">
@@ -438,7 +438,7 @@
     <li>Tóm tắt bản chép lời và liệt kê việc cần làm.</li>
     <li>Đặt câu hỏi về bản ghi.</li>
     <li>Tạo phụ đề SRT song ngữ.</li>
-    <li>Chạy trên máy với phần mềm bổ sung hoặc gửi văn bản đến nhà cung cấp dịch vụ bạn dùng.</li>
+    <li>Chạy các công cụ AI trên máy của bạn sau khi cài bằng một nút bấm hoặc gửi văn bản đến nhà cung cấp dịch vụ bạn dùng.</li>
   </ul>
 </section>
 <section class="ability" id="voice">
@@ -466,21 +466,61 @@
   <section class="section whatsnew" id="whats-new" aria-labelledby="growth">
     <div class="wrap">
       <h2 id="growth">Qua các phiên bản</h2>
-      <div data-release="2.6.0">
+      <div data-release="2.7.0">
+        <header class="section-head" id="v2-7">
+          <h2 id="new-title">Có gì mới trong 2.7? <span class="h2-soft">Các tab đơn giản hơn, hỗ trợ ngôn ngữ của bạn tốt hơn.</span></h2>
+        <time class="release-date" dir="ltr" translate="no" datetime="2026-12-24">2026-12-24</time>
+        </header>
+        <div class="new-grid">
+          <article class="new-card" data-release-feature="caption-window" id="live-captions-above-other-programs">
+            <h3>Phụ đề trực tiếp nổi trên các chương trình khác</h3>
+            <p>Trong <b>Trực tiếp</b>, nhấp vào <b>Cửa sổ phụ đề</b> để xem những dòng mới nhất bằng chữ lớn trong khi bạn dùng chương trình khác. Đóng cửa sổ này không làm dừng việc nghe.</p>
+          </article>
+          <article class="new-card" data-release-feature="language-models" id="models-for-13-more-languages">
+            <h3>Mô hình cho thêm 13 ngôn ngữ</h3>
+            <p>Chọn tiếng Nga, tiếng Hindi, tiếng Thổ Nhĩ Kỳ, tiếng Hàn hoặc một trong các ngôn ngữ còn lại, ứng dụng sẽ gợi ý một mô hình được huấn luyện riêng cho ngôn ngữ đó. Tổng cộng hiện có 20 ngôn ngữ có mô hình như vậy. Số liệu về độ chính xác là do bên phát hành mô hình công bố hoặc lấy từ một bảng xếp hạng công khai. Chỉ cần nhấp <b>Quay lại Whisper</b> một lần là hủy được lựa chọn này.</p>
+          </article>
+          <article class="new-card" data-release-feature="reading-view" id="correct-while-you-read">
+            <h3>Vừa đọc vừa sửa</h3>
+            <p>Bản chép lời mở ra dưới dạng văn bản liền mạch. Nhấp đúp vào một câu để sửa. Trong <b>Tìm &amp; Thay thế</b>, đánh dấu <b>Sửa cả trong các bản chép lời mới</b> để từ đó về sau luôn áp dụng cách sửa này.</p>
+          </article>
+          <article class="new-card" id="record-both-sides-of-a-call">
+            <h3>Ghi âm cả hai phía của cuộc gọi</h3>
+            <p>Trên Windows, chọn <b>Micrô + âm thanh máy tính</b> trong <b>Trực tiếp</b>. Ứng dụng giữ lại cả hai bản ghi âm và đánh dấu mỗi dòng là “Tôi” hoặc “Máy tính”. Hãy xin phép trước khi ghi âm.</p>
+          </article>
+          <article class="new-card" id="find-your-way-faster">
+            <h3>Tìm thứ bạn cần nhanh hơn</h3>
+            <p>Các tab “Tải xuống”, “Trực tiếp”, “Giọng nói” và “Truy cập từ điện thoại” hiển thị những nút chính trước. Phần còn lại nằm trong <b>Tùy chọn khác</b>. Bạn cũng có thể tìm kiếm trong <b>Cài đặt nâng cao</b>.</p>
+          </article>
+          <article class="new-card" id="save-a-part-of-a-recording">
+            <h3>Lưu một phần của bản ghi âm</h3>
+            <p>Bỏ đánh dấu <b>Chế độ đọc</b> và chọn các dòng liền nhau. Nhấp chuột phải và chọn <b>Lưu thành đoạn…</b> để có tệp MP3, hoặc MP4 nếu đó là video. Nhấn <b>M</b> để đánh dấu những dòng quan trọng.</p>
+          </article>
+          <article class="new-card" id="set-up-the-offline-ai-tools-with-one-button">
+            <h3>Thiết lập công cụ AI ngoại tuyến bằng một nút bấm</h3>
+            <p>Nhận bản tóm tắt, danh sách việc cần làm hoặc câu trả lời về một bản ghi âm ngay trên máy tính của bạn. Tính năng này cần 6 GB bộ nhớ RAM và tải xuống khoảng 1,3 GB, trên máy Mac còn cần macOS 13.3 trở lên. Các công cụ hoạt động tốt nhất với tiếng Anh, vì vậy hãy kiểm tra lại câu trả lời.</p>
+          </article>
+          <article class="new-card" id="listen-in-persian-and-english">
+            <h3>Nghe đọc to văn bản bằng tiếng Ba Tư và tiếng Anh</h3>
+            <p>Tab tùy chọn <b>Giọng nói</b> có thể đọc to văn bản tiếng Ba Tư và tiếng Anh bằng tiny-ava. Trên Windows, hãy đánh dấu tab này trong bộ cài đặt; ở bản Portable, tab này bị ẩn. Tính năng này hoạt động ngoại tuyến sau khi tải xuống khoảng 46 MB.</p>
+          </article>
+        </div>
+      </div>
+      <div class="release-gap">
         <header class="section-head" id="v2-6">
-          <h2 id="new-title">Có gì mới trong 2.6? <span class="h2-soft">Từ bản ghi âm đến phụ đề hoàn chỉnh.</span></h2>
+          <h2 id="previous-release-title">Có gì mới trong 2.6? <span class="h2-soft">Từ bản ghi âm đến phụ đề hoàn chỉnh.</span></h2>
         <time class="release-date" dir="ltr" translate="no" datetime="2026-12-16">2026-12-16</time>
         </header>
         <div class="new-grid">
-          <article class="new-card" data-release-feature="recording-recovery" id="interrupted-recordings">
+          <article class="new-card" id="interrupted-recordings">
             <h3>Bản ghi âm bị gián đoạn</h3>
             <p>Sau khi ứng dụng gặp sự cố, mở <b>Trực tiếp</b> rồi tìm ngày và thời lượng ghi âm. Mở thư mục để xem văn bản đã lưu hoặc lưu một bản sao âm thanh để chép lời.</p>
           </article>
-          <article class="new-card" data-release-feature="storage-drive" id="choose-a-drive-for-models-and-temporary-files">
+          <article class="new-card" id="choose-a-drive-for-models-and-temporary-files">
             <h3>Chọn ổ đĩa để lưu mô hình và tệp tạm.</h3>
             <p>Chọn một ổ đĩa trong <b>Bắt đầu nhanh</b>. Để di chuyển các tệp hiện có, hãy chọn <b>Cài đặt nâng cao → Di chuyển tệp…</b> và khởi động lại nếu được yêu cầu.</p>
           </article>
-          <article class="new-card" data-release-feature="flagged-lines" id="see-why-a-line-is-flagged">
+          <article class="new-card" id="see-why-a-line-is-flagged">
             <h3>Xem lý do một dòng được đánh dấu.</h3>
             <p>Di chuột qua dòng được đánh dấu hoặc chọn dòng đó bằng bàn phím. Dùng F8 để di chuyển qua các kết quả tìm kiếm hiện tại.</p>
           </article>
@@ -490,7 +530,7 @@
           </article>
           <article class="new-card">
             <h3>Sao chép toàn bộ bản chép lời</h3>
-            <p>Chọn <b>Xuất đoạn văn → Sao chép toàn bộ bản chép lời</b>. Nội dung sao chép bao gồm tên người nói, các chỉnh sửa chưa lưu và những dòng bị ẩn khi tìm kiếm.</p>
+            <p>Chọn <b>Xuất → Sao chép toàn bộ bản chép lời</b>. Nội dung sao chép bao gồm tên người nói, các chỉnh sửa chưa lưu và những dòng bị ẩn khi tìm kiếm.</p>
           </article>
           <article class="new-card" id="adjust-subtitle-line-breaks">
             <h3>Điều chỉnh cách ngắt dòng phụ đề</h3>
@@ -508,7 +548,7 @@
       </div>
       <div class="release-gap">
         <header class="section-head" id="v2-5">
-          <h2 id="previous-release-title">Có gì mới trong 2.5? <span class="h2-soft">Thêm nhiều cách làm việc với bản chép lời của bạn.</span></h2>
+          <h2>Có gì mới trong 2.5? <span class="h2-soft">Thêm nhiều cách làm việc với bản chép lời của bạn.</span></h2>
         <time class="release-date" dir="ltr" translate="no" datetime="2026-11-26">2026-11-26</time>
           <p class="section-lede">Chọn rãnh âm thanh, khôi phục âm thanh từ bản ghi bị hỏng và chỉnh sửa hoặc so sánh các bản chép lời của bạn. Phiên bản này còn bổ sung khả năng truy cập cục bộ cho trợ lý AI và giới hạn nhiệt độ GPU, đồng thời khắc phục hơn 60 lỗi.</p>
         </header>
@@ -602,7 +642,7 @@
         </article>
         <article class="new-card sr">
           <h3>Dùng Groq chỉ với một cú nhấp</h3>
-          <p>Nhấn <em>Dùng Groq</em> trong <em>Nâng cao → AI</em> và thêm khóa Groq miễn phí của bạn để tạo bản tóm tắt và bản dịch bằng mô hình trực tuyến nhanh. Tùy chọn <em>Chất lượng tốt nhất</em> cho tiếng Ba Tư giờ sử dụng mô hình được huấn luyện riêng cho tiếng Ba Tư.</p>
+          <p>Nhấn <em>Dùng Groq</em> trong <em>Cài đặt nâng cao → Công cụ AI</em> và thêm khóa Groq miễn phí của bạn để tạo bản tóm tắt và bản dịch bằng mô hình trực tuyến nhanh. Tùy chọn <em>Tốt nhất</em> cho tiếng Ba Tư giờ sử dụng mô hình được huấn luyện riêng cho tiếng Ba Tư.</p>
         </article>
       </div>
       <header class="section-head sr release-gap" id="v2-2">
@@ -620,7 +660,7 @@
         </article>
         <article class="new-card sr">
           <h3>Dùng từ điện thoại của bạn</h3>
-          <p>Bật <em>Chia sẻ trên mạng cục bộ</em> ở tab Truy cập Web / LAN, quét mã QR và gửi bản ghi âm từ điện thoại dùng chung Wi-Fi. Trang có các nút đủ lớn để bấm bằng ngón tay cái, còn máy tính sẽ lo phần chép lời.</p>
+          <p>Bật <em>Chia sẻ trên mạng cục bộ</em> ở tab Truy cập từ điện thoại, quét mã QR và gửi bản ghi âm từ điện thoại dùng chung Wi-Fi. Trang có các nút đủ lớn để bấm bằng ngón tay cái, còn máy tính sẽ lo phần chép lời.</p>
         </article>
         <article class="new-card sr">
           <h3>Cửa sổ phải sang trái</h3>
@@ -672,13 +712,13 @@
       <div class="new-grid">
         <article class="new-card sr">
           <h3>Tốc độ và thời gian còn lại</h3>
-          <p>Tab Hàng đợi chép lời hiển thị tốc độ mỗi tác vụ chép lời và khoảng thời gian còn lại, ví dụ <em>khoảng 4.8x, còn 6 phút</em>. Thẻ kết quả báo cáo tốc độ, mô hình và thiết bị khi hoàn thành.</p>
-          <figure class="new-shot"><img src="/assets/shots/queue-640.webp" alt="Tab Hàng đợi chép lời với cột Tốc độ và thời gian còn lại hiển thị khoảng 6.8x, còn 2 phút cho tác vụ đang chạy" width="640" height="362" loading="lazy" decoding="async"></figure>
+          <p>Tab Hàng đợi hiển thị tốc độ của mỗi tác vụ chép lời và thời gian còn lại ước chừng, ví dụ <em>khoảng 4.8x, còn 6 phút</em>. Khi tác vụ hoàn thành, <em>Hiển thị chi tiết</em> cho biết tốc độ, mô hình và thiết bị.</p>
+          <figure class="new-shot"><img src="/assets/shots/queue-640.webp" alt="Tab Hàng đợi với cột Tốc độ và thời gian còn lại hiển thị khoảng 6.8x, còn 2 phút cho tác vụ đang chạy" width="640" height="362" loading="lazy" decoding="async"></figure>
         </article>
         <article class="new-card sr" id="make-subtitled-video">
           <h3>Tạo video có phụ đề</h3>
-          <p>Đánh dấu trong tab Tải video và một liên kết trở thành <code>&lt;title&gt;-subbed.mp4</code> có phụ đề ghép sẵn: Tải xuống, chép lời và ghép phụ đề trong một tác vụ hàng đợi có tiến độ và nút Hủy hoạt động. Bản Tải xuống và bản chép lời được giữ lại.</p>
-          <figure class="new-shot"><img src="/assets/shots/download-640.webp" alt="Tab “Tải video”: liên kết video, thư mục, bộ chọn chất lượng, “Chép lời sau khi tải xuống”, “Tạo video có phụ đề” và “Tùy chọn khác”" width="640" height="362" loading="lazy" decoding="async"></figure>
+          <p>Đánh dấu tùy chọn này trong <em>Tùy chọn khác</em> trên tab Tải xuống, và một liên kết sẽ trở thành <code>&lt;title&gt;-subbed.mp4</code> có phụ đề ghi cứng: tải xuống, chép lời và ghi phụ đề trong một tác vụ hàng đợi có hiển thị tiến độ và nút Hủy hoạt động thật sự. Bản tải xuống và bản chép lời được giữ lại.</p>
+          <figure class="new-shot"><img src="/assets/shots/download-640.webp" alt="Tab “Tải xuống”: liên kết video, thư mục, bộ chọn chất lượng, “Chép lời sau khi tải xuống”, “Tạo video có phụ đề” và “Tùy chọn khác”" width="640" height="362" loading="lazy" decoding="async"></figure>
         </article>
         <article class="new-card sr" id="share-a-transcript-as-one-web-page">
           <h3>Chia sẻ bản chép lời dưới dạng một trang web</h3>
@@ -702,7 +742,7 @@
         </article>
         <article class="new-card sr">
           <h3>Khởi động nhanh và một đoạn cắt mẫu</h3>
-          <p>Một bản cài đặt mới sẽ hỏi ngôn ngữ của bạn, Nhanh hay Chất lượng tốt nhất, và một thư mục, đồng thời hiển thị kích thước mô hình trước khi tải xuống bất cứ thứ gì. Một đoạn cắt 18 giây thuộc phạm vi công cộng cho phép bạn xem bản chép lời thực tế trước khi bạn tự chọn tệp của mình.</p>
+          <p>Một bản cài đặt mới sẽ hỏi ngôn ngữ của bạn, Nhanh hay Tốt nhất, và một thư mục, đồng thời hiển thị kích thước mô hình trước khi tải xuống bất cứ thứ gì. Một đoạn mẫu 18 giây thuộc phạm vi công cộng cho phép bạn xem bản chép lời thực tế trước khi tự chọn tệp của mình.</p>
         </article>
       </div>
       <p class="feature-more sr">Cũng mới trong 2.0: Văn bản thành Giọng nói đọc các văn bản lên đến 100.000 ký tự từng phần một, nút <em>Cập nhật</em> làm mới trình tải xuống video mà không cần quyền quản trị viên, và một thanh cập nhật im lặng thay thế hộp thoại cập nhật. Tab Video Tiling đã bị loại bỏ. Mọi thứ có trong <a href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/CHANGELOG.md" rel="noopener">nhật ký thay đổi</a>.</p>

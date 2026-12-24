@@ -138,7 +138,7 @@
       "inLanguage": "cs",
       "image": "https://whisper-transcriber-suite.com/assets/social-card-2026-09b.png",
       "datePublished": "2026-10-19",
-      "dateModified": "2026-12-19",
+      "dateModified": "2026-12-24",
       "about": {
         "@id": "https://whisper-transcriber-suite.com/#app"
       },
@@ -273,7 +273,7 @@
         <li><b>Volitelně:</b> otevřete <b>Další možnosti</b> a vyplňte <b>Časový rozsah</b> (H:MM:SS), pokud chcete přepsat jen část souboru.</li>
         <li>V části <b>Pokročilá nastavení…</b> <b>zkontrolujte položku Výstupní formáty</b>. Po nové instalaci aplikace ukládá soubory <b>SRT</b>, JSON a TXT. Po aktualizaci ověřte, že je TXT zaškrtnutý. Pro webová videa přidejte <b>VTT</b>, pro karaoke <b>ASS</b>. Pro prohlížeč přepisů nechte zaškrtnutý JSON.</li>
         <li><b>Volitelně:</b> v části <b>Další možnosti</b> zaškrtněte <b>Časové značky jednotlivých slov</b>, aby se uložil začátek a konec každého slova; soubory budou větší. Titulky SRT se stále dělí podle celých úseků řeči, jeden titulek na jeden úsek. Časy slov využívají VTT a ASS ke zvýrazňování ve stylu karaoke.</li>
-        <li><b>U jednoho souboru klikněte na Přepsat.</b> Více souborů přetáhněte nebo je vyberte a výběr potvrďte. Automaticky se zařadí do fronty. Průběh sledujte na kartě <b>Fronta přepisů</b>. Soubor SRT otevřete kliknutím na <b>Otevřít</b> v části <b>Poslední výsledek</b>.</li>
+        <li><b>U jednoho souboru klikněte na Přepsat.</b> Více souborů přetáhněte nebo je vyberte a výběr potvrďte. Automaticky se zařadí do fronty. Průběh sledujte na kartě <b>Fronta</b>. Soubor SRT otevřete tak, že v části <b>Poslední výsledek</b> kliknete na řádek s uloženými soubory a použijete <b>Otevřít</b>.</li>
       </ol>
       <figure class="guide-fig">
         <img src="/assets/shots/transcribe.webp" alt="Karta „Přepis“: místo pro přetažení, výběr „Jazyk“ a „Přesnost“, „Další možnosti“" width="1180" height="668" loading="lazy" decoding="async">
@@ -282,24 +282,24 @@
 
       <h2>Titulky v jiném jazyce</h2>
       <div class="guide-body">
-        <p>Pro ruční přepis vypněte možnosti „Po stažení přepsat“ a „Vytvořit video s titulky“. Chcete-li přeložit obsah odkazu, nejprve ho stáhněte a pak uložený soubor přepište. Chcete-li dostat anglické titulky k řeči v jiném jazyce, otevřete <b>Další možnosti</b> a zaškrtněte <b>Výstup: anglický překlad</b>; soubory dostanou v názvu .en-translated. Je to ve výchozím stavu vypnuté a nefunguje to s každým enginem nebo modelem. Pro jiné jazyky umí volitelná karta Nástroje AI v prohlížeči přepisu vytvořit dvojjazyčné SRT, jakmile nastavíte její vrstvu AI (místní model, který si nainstalujete, nebo online služba podle vašeho výběru); ve výchozím stavu je vypnutá.</p>
+        <p>U odkazů vypněte možnost „Vytvořit video s titulky“, klikněte na „Stáhnout“ a pak uložený soubor přepište. Chcete-li dostat anglické titulky k řeči v jiném jazyce, otevřete <b>Další možnosti</b> a zaškrtněte <b>Výstup: anglický překlad</b>; soubory dostanou v názvu .en-translated. Je to ve výchozím stavu vypnuté a nefunguje to s každým enginem nebo modelem. Pro jiné jazyky umí volitelná karta Nástroje AI v prohlížeči přepisu vytvořit dvojjazyčné SRT, jakmile ji zapnete, a to s místním modelem, který nainstalujete jedním tlačítkem, nebo s online službou podle vašeho výběru; ve výchozím stavu je vypnutá.</p>
       </div>
       <h2>2. Opravte přepis (volitelné)</h2>
       <div class="guide-body">
-        <p>Z karty <b>Poslední výsledek</b> otevřete <b>Zobrazit přepis</b> (vyžaduje výstup JSON, který je zaškrtnutý ve výchozím stavu). Funkce <b>Najít a nahradit</b> a <b>Odstranit výplňová slova</b> upravují text; pro úpravy řádek po řádku můžete použít libovolný editor titulků. Kliknutím pravým tlačítkem myši na segment a výběrem možnosti <b>Upravit časovou značku...</b> upravíte začátek a konec pouze tohoto jednoho segmentu; ostatní segmenty se neposunou.</p>
+        <p>Na kartě <b>Poslední výsledek</b> klikněte na <b>Otevřít přepis</b> (vyžaduje výstup JSON, který je zaškrtnutý ve výchozím stavu). Funkce <b>Najít a nahradit</b> a <b>Odstranit výplňová slova</b> upravují text; pro úpravy řádek po řádku můžete použít libovolný editor titulků. Zrušte zaškrtnutí políčka <b>Zobrazení pro čtení</b>, klikněte pravým tlačítkem myši na segment a zvolte <b>Upravit časovou značku...</b>. Tak upravíte začátek a konec pouze tohoto jednoho segmentu; ostatní segmenty se neposunou.</p>
         <p>Stisknutím F8 přejdete na další označený řádek a zjistíte, proč je třeba ho zkontrolovat.</p>
         <p>Prohlédněte si náhled zalomení řádků v titulcích SRT, WebVTT a ASS a použijte je beze změny časování.</p>
-        <p>Klikněte na <b>Uložit změny (Ctrl+S)</b>: aplikace uloží přepis a poté z upraveného přepisu znovu vytvoří soubor .srt i další textové soubory vedle něj a nahradí je. Soubor, který jste upravili jinde, zůstane beze změn a aplikace vás upozorní, že stále obsahuje původní text. Soubor PDF se znovu nevytváří nikdy. Ve Windows možnost <b>Otevřít v Subtitle Edit</b> otevře soubor titulků v tomto bezplatném editoru, který nabízí zobrazení zvukové křivky pro jemné doladění časování.</p>
+        <p>Klikněte na <b>Uložit změny (Ctrl+S)</b>: aplikace uloží přepis a poté z upraveného přepisu znovu vytvoří soubor .srt i další textové soubory vedle něj a nahradí je. Soubor, který jste upravili jinde, zůstane beze změn a aplikace vás upozorní, že stále obsahuje původní text. Znovu se vytvoří i soubor PDF. Ve Windows možnost <b>Otevřít v Subtitle Edit</b> otevře soubor titulků v tomto bezplatném editoru, který nabízí zobrazení zvukové křivky pro jemné doladění časování.</p>
       </div>
       <h2>3. Vypalte titulky do videa (volitelné)</h2>
       <div class="guide-body">
-        <p><b>Z odkazu:</b> ponechte režim na <b>Zvuk a video</b>, zaškrtněte <b>Vytvořit video s titulky</b> a klikněte na <b>Stáhnout</b>. Aplikace video stáhne, přepíše a vloží titulky do nového souboru pojmenovaného podle videa s koncovkou -subbed.mp4. Stažené video i přepis zůstanou zachovány a existující soubor -subbed.mp4 se nikdy nepřepíše.</p>
-        <p><b>Ze souboru, který jste již přepsali:</b> otevřete kartu <b>Fronta přepisů</b>, klikněte pravým tlačítkem na dokončený řádek a zvolte <b>Vypálit titulky do videa...</b>. K tomu je potřeba soubor SRT, proto ponechte SRT zaškrtnuté pod Výstupní formáty. Výsledkem je soubor MP4, který přehrají telefony, televizory i prohlížeče. Překódování chvíli trvá – jak dlouho, to závisí na vašem počítači.</p>
+        <p><b>Z odkazu:</b> ponechte režim na <b>Zvuk a video</b>, otevřete <b>Další možnosti</b>, zaškrtněte <b>Vytvořit video s titulky</b> a klikněte na <b>Stáhnout</b>. Aplikace video stáhne, přepíše a vloží titulky do nového souboru pojmenovaného podle videa s koncovkou -subbed.mp4. Stažené video i přepis zůstanou zachovány a existující soubor -subbed.mp4 se nikdy nepřepíše.</p>
+        <p><b>Ze souboru, který jste již přepsali:</b> otevřete kartu <b>Fronta</b>, klikněte pravým tlačítkem na dokončený řádek a zvolte <b>Vypálit titulky do videa...</b>. K tomu je potřeba soubor SRT, proto ponechte SRT zaškrtnuté v části Výstupní formáty. Výsledkem je soubor MP4, který přehrají telefony, televizory i prohlížeče. Překódování chvíli trvá – jak dlouho, to závisí na vašem počítači.</p>
       </div>
 
       <h2>Dobré vědět</h2>
       <ul class="know">
-        <li><b>Časování.</b> Časy v SRT se řídí segmenty Whisperu. Možnost <b>Zpřesnit časování slov pomocí stable-ts (pomalejší)</b> v Pokročilá nastavení je volitelný krok navíc, který zpřesňuje časování slov; při prvním použití stáhne potřebnou součást.</li>
+        <li><b>Časování.</b> Časy v SRT se řídí segmenty Whisperu. Možnost <b>Přesnější časy slov (pomalejší)</b> v části Pokročilá nastavení je volitelný krok navíc, který zpřesňuje časování slov; při prvním použití stáhne potřebnou součást.</li>
         <li><b>Před publikováním zkontrolujte.</b> Aplikace sice označí opakující se nebo vymyšlené řádky, ale jména a čísla si přesto zaslouží pročtení.</li>
       </ul>
 

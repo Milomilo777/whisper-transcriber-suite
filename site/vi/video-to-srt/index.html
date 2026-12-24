@@ -138,7 +138,7 @@
       "inLanguage": "vi",
       "image": "https://whisper-transcriber-suite.com/assets/social-card-2026-09b.png",
       "datePublished": "2026-10-19",
-      "dateModified": "2026-12-19",
+      "dateModified": "2026-12-24",
       "about": {
         "@id": "https://whisper-transcriber-suite.com/#app"
       },
@@ -273,7 +273,7 @@
         <li><b>Tùy chọn:</b> mở <b>Tùy chọn khác</b> và điền <b>Khoảng thời gian</b> (H:MM:SS) để chỉ chép lời một phần của tệp.</li>
         <li><b>Kiểm tra Định dạng đầu ra</b> trong <b>Cài đặt nâng cao…</b>. Khi cài mới, ứng dụng lưu các tệp <b>SRT</b>, JSON và TXT. Sau khi nâng cấp, hãy kiểm tra xem TXT có được chọn không. Thêm <b>VTT</b> cho video trên web hoặc <b>ASS</b> cho karaoke. Giữ nguyên dấu chọn ở JSON để dùng trình xem bản chép lời.</li>
         <li><b>Tùy chọn:</b> trong <b>Tùy chọn khác</b>, đánh dấu <b>Dấu thời gian từng từ</b> để lưu thời điểm bắt đầu và kết thúc của mỗi từ; tệp sẽ lớn hơn. Các đoạn SRT vẫn theo từng phân đoạn, mỗi đoạn lời nói một đoạn phụ đề. Thời gian từng từ được VTT và ASS dùng để tô sáng kiểu karaoke.</li>
-        <li><b>Nếu chỉ có một tệp, hãy nhấp vào Chép lời.</b> Nếu có nhiều tệp, hãy thả các tệp vào đây hoặc chọn tệp rồi xác nhận. Các tệp sẽ tự động vào hàng đợi. Theo dõi tiến độ trong <b>Hàng đợi chép lời</b>. Trong <b>Kết quả gần nhất</b>, nhấp vào <b>Mở</b> để mở tệp SRT.</li>
+        <li><b>Nếu chỉ có một tệp, hãy nhấp vào Chép lời.</b> Nếu có nhiều tệp, hãy thả các tệp vào hoặc chọn tệp rồi xác nhận. Các tệp sẽ tự động vào hàng đợi. Theo dõi tiến độ trong <b>Hàng đợi</b>. Trong <b>Kết quả gần nhất</b>, nhấp vào dòng có các tệp đã lưu rồi dùng <b>Mở</b> để mở tệp SRT.</li>
       </ol>
       <figure class="guide-fig">
         <img src="/assets/shots/transcribe.webp" alt="Tab “Chép lời”: vùng thả tệp, bộ chọn “Ngôn ngữ” và “Độ chính xác”, “Tùy chọn khác”" width="1180" height="668" loading="lazy" decoding="async">
@@ -282,24 +282,24 @@
 
       <h2>Phụ đề bằng ngôn ngữ khác</h2>
       <div class="guide-body">
-        <p>Để chép lời thủ công, hãy tắt cả “Chép lời sau khi tải xuống” và “Tạo video có phụ đề”. Để dịch nội dung từ một đường liên kết, trước tiên hãy tải nội dung xuống rồi chép lời từ tệp đã lưu. Để có phụ đề tiếng Anh từ giọng nói không phải tiếng Anh, mở <b>Tùy chọn khác</b> và đánh dấu <b>Đầu ra: bản dịch tiếng Anh</b>; tên tệp sẽ có đuôi .en-translated. Tùy chọn này tắt theo mặc định và không hoạt động với mọi công cụ hay mô hình. Với các ngôn ngữ khác, tab Công cụ AI tùy chọn trong trình xem bản chép lời có thể tạo SRT song ngữ sau khi bạn thiết lập lớp AI (mô hình cục bộ bạn tự cài, hoặc nhà cung cấp trực tuyến bạn chọn); tính năng này cũng tắt theo mặc định.</p>
+        <p>Với đường liên kết, hãy tắt “Tạo video có phụ đề”, nhấp vào “Tải xuống” rồi chép lời từ tệp đã lưu. Để có phụ đề tiếng Anh từ giọng nói không phải tiếng Anh, mở <b>Tùy chọn khác</b> và đánh dấu <b>Đầu ra: bản dịch tiếng Anh</b>; tên tệp sẽ có thêm .en-translated. Tùy chọn này tắt theo mặc định và không phải công cụ hay mô hình nào cũng hỗ trợ. Với các ngôn ngữ khác, tab “Công cụ AI” tùy chọn trong trình xem bản chép lời có thể tạo SRT song ngữ sau khi bạn bật nó, dùng mô hình cục bộ cài bằng một nút bấm hoặc nhà cung cấp trực tuyến bạn chọn; tính năng này cũng tắt theo mặc định.</p>
       </div>
       <h2>2. Chỉnh sửa (tùy chọn)</h2>
       <div class="guide-body">
-        <p>Mở <b>Xem bản chép lời</b> từ thẻ <b>Kết quả gần nhất</b> (nó cần đầu ra JSON, được tích theo mặc định). <b>Tìm &amp; Thay thế</b> và <b>Xóa từ đệm</b> sẽ thay đổi văn bản; để chỉnh sửa từng dòng, hãy sử dụng bất kỳ trình chỉnh sửa phụ đề nào. Nhấp chuột phải vào một đoạn và chọn <b>Sửa dấu thời gian...</b> để thay đổi thời gian bắt đầu và kết thúc của riêng đoạn đó; các đoạn khác không bị ảnh hưởng.</p>
+        <p>Nhấp vào <b>Mở bản chép lời</b> trên thẻ <b>Kết quả gần nhất</b> (cần có đầu ra JSON, được đánh dấu theo mặc định). <b>Tìm &amp; Thay thế</b> và <b>Xóa từ đệm</b> sẽ thay đổi văn bản; để chỉnh sửa từng dòng, hãy sử dụng bất kỳ trình chỉnh sửa phụ đề nào. Bỏ đánh dấu <b>Chế độ đọc</b>, nhấp chuột phải vào một đoạn và chọn <b>Sửa dấu thời gian...</b> để thay đổi thời gian bắt đầu và kết thúc của riêng đoạn đó; các đoạn khác không bị dịch chuyển.</p>
         <p>Nhấn F8 để chuyển đến dòng được đánh dấu tiếp theo và xem lý do cần kiểm tra dòng đó.</p>
         <p>Xem trước và áp dụng cách ngắt dòng cho phụ đề SRT, WebVTT và ASS mà không thay đổi thời gian hiển thị.</p>
-        <p>Nhấp vào <b>Lưu thay đổi (Ctrl+S)</b>: ứng dụng sẽ lưu bản chép lời, sau đó tạo lại tệp .srt và các tệp văn bản khác nằm cạnh nó từ bản chép lời đã chỉnh sửa, thay thế các tệp cũ. Một tệp mà bạn đã thay đổi ở nơi khác sẽ được giữ nguyên, và ứng dụng sẽ thông báo rằng nó vẫn chứa văn bản cũ. Tệp PDF sẽ không bao giờ được tạo lại. Trên Windows, <b>Mở trong Subtitle Edit</b> sẽ mở tệp phụ đề trong trình chỉnh sửa miễn phí đó, trình này có dạng xem sóng âm để tinh chỉnh thời gian.</p>
+        <p>Nhấp vào <b>Lưu thay đổi (Ctrl+S)</b>: ứng dụng sẽ lưu bản chép lời, sau đó tạo lại tệp .srt và các tệp văn bản khác nằm cạnh nó từ bản chép lời đã chỉnh sửa, thay thế các tệp cũ. Một tệp mà bạn đã thay đổi ở nơi khác sẽ được giữ nguyên, và ứng dụng sẽ thông báo rằng nó vẫn chứa văn bản cũ. Tệp PDF cũng được tạo lại. Trên Windows, <b>Mở trong Subtitle Edit</b> sẽ mở tệp phụ đề trong trình chỉnh sửa miễn phí đó, trình này có dạng xem sóng âm để tinh chỉnh thời gian.</p>
       </div>
       <h2>3. Ghi cứng vào video (tùy chọn)</h2>
       <div class="guide-body">
-        <p><b>Từ liên kết:</b> giữ chế độ ở <b>Âm thanh và video</b>, tích vào <b>Tạo video có phụ đề</b> và nhấp vào <b>Tải xuống</b>. Ứng dụng sẽ tải xuống, chép lời và vẽ phụ đề vào một tệp mới được đặt tên theo video với đuôi -subbed.mp4 ở cuối. Bản tải xuống và bản chép lời được giữ lại, và một tệp -subbed.mp4 hiện có sẽ không bao giờ bị thay thế.</p>
-        <p><b>Từ tệp bạn đã chép lời:</b> mở tab <b>Hàng đợi chép lời</b>, nhấp chuột phải vào hàng đã hoàn thành và chọn <b>Ghi cứng phụ đề vào video...</b>. Thao tác này cần tệp SRT, vì vậy hãy giữ SRT được tích trong Định dạng đầu ra. Kết quả là tệp MP4 có thể phát trên điện thoại, TV và trình duyệt. Việc mã hóa lại mất một lúc; thời gian lâu hay nhanh phụ thuộc vào máy tính của bạn.</p>
+        <p><b>Từ liên kết:</b> giữ chế độ ở <b>Âm thanh và video</b>, mở <b>Tùy chọn khác</b>, đánh dấu <b>Tạo video có phụ đề</b> và nhấp vào <b>Tải xuống</b>. Ứng dụng sẽ tải xuống, chép lời và ghi cứng phụ đề vào một tệp mới được đặt tên theo video với đuôi -subbed.mp4 ở cuối. Bản tải xuống và bản chép lời được giữ lại, và một tệp -subbed.mp4 hiện có sẽ không bao giờ bị thay thế.</p>
+        <p><b>Từ tệp bạn đã chép lời:</b> mở tab <b>Hàng đợi</b>, nhấp chuột phải vào hàng đã hoàn thành và chọn <b>Ghi cứng phụ đề vào video...</b>. Thao tác này cần tệp SRT, vì vậy hãy giữ SRT được đánh dấu trong Định dạng đầu ra. Kết quả là tệp MP4 có thể phát trên điện thoại, TV và trình duyệt. Việc mã hóa lại mất một lúc; thời gian lâu hay nhanh phụ thuộc vào máy tính của bạn.</p>
       </div>
 
       <h2>Lưu ý quan trọng</h2>
       <ul class="know">
-        <li><b>Thời gian.</b> Thời gian SRT đi theo các đoạn của Whisper. <b>Tinh chỉnh thời gian từng từ bằng stable-ts (chậm hơn)</b> trong Cài đặt nâng cao là một bước bổ sung tùy chọn giúp làm sắc nét thời gian của từng từ; nó sẽ tải xuống một thành phần trong lần đầu tiên.</li>
+        <li><b>Thời gian.</b> Thời gian SRT đi theo các đoạn của Whisper. <b>Thời gian từng từ chính xác hơn (chậm hơn)</b> trong Cài đặt nâng cao là một bước bổ sung tùy chọn giúp thời gian của từng từ chuẩn hơn; nó sẽ tải xuống một thành phần trong lần đầu tiên.</li>
         <li><b>Kiểm tra trước khi xuất bản.</b> Ứng dụng sẽ đánh dấu các dòng bị lặp lại hoặc bị tạo ra, nhưng tên và số liệu vẫn đáng để bạn đọc lại.</li>
       </ul>
 

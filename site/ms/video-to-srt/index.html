@@ -138,7 +138,7 @@
       "inLanguage": "ms",
       "image": "https://whisper-transcriber-suite.com/assets/social-card-2026-09b.png",
       "datePublished": "2026-10-19",
-      "dateModified": "2026-12-19",
+      "dateModified": "2026-12-24",
       "about": {
         "@id": "https://whisper-transcriber-suite.com/#app"
       },
@@ -273,7 +273,7 @@
         <li><b>Pilihan:</b> buka <b>Lebih banyak pilihan</b> dan isi <b>Julat masa</b> (H:MM:SS) untuk mentranskripsi sebahagian fail sahaja.</li>
         <li><b>Semak Format output</b> dalam <b>Tetapan lanjutan…</b>. Selepas pemasangan baharu, aplikasi menyimpan fail <b>SRT</b>, JSON dan TXT. Selepas naik taraf, pastikan TXT ditandakan. Tambahkan <b>VTT</b> untuk video web atau <b>ASS</b> untuk karaoke. Biarkan JSON ditandakan untuk pemapar transkrip.</li>
         <li><b>Pilihan:</b> di bawah <b>Lebih banyak pilihan</b>, tandakan <b>Cap masa setiap perkataan</b> untuk menyimpan masa mula dan tamat bagi setiap perkataan; fail menjadi lebih besar. Isyarat SRT anda masih mengikut keseluruhan segmen, satu isyarat bagi setiap segmen pertuturan. Masa perkataan digunakan oleh VTT dan ASS untuk penyerlahan gaya karaoke.</li>
-        <li><b>Untuk satu fail, klik Transkripsi.</b> Untuk beberapa fail, lepaskan fail di sini atau pilih fail dan sahkan pilihan. Fail akan masuk ke baris gilir secara automatik. Pantau kemajuan dalam <b>Baris Gilir Transkripsi</b>. Klik <b>Buka</b> dalam <b>Hasil terakhir</b> untuk membuka fail SRT.</li>
+        <li><b>Untuk satu fail, klik “Transkripsi”.</b> Untuk beberapa fail, lepaskan fail di sini atau pilih fail dan sahkan pilihan. Fail akan masuk ke baris gilir secara automatik. Pantau kemajuan dalam <b>Baris gilir</b>. Dalam <b>Hasil terakhir</b>, klik baris yang menunjukkan fail yang disimpan dan gunakan <b>Buka</b> untuk membuka fail SRT.</li>
       </ol>
       <figure class="guide-fig">
         <img src="/assets/shots/transcribe.webp" alt="Tab “Transkripsi”: kawasan seret dan lepas, pilihan “Bahasa” dan “Ketepatan”, “Lebih banyak pilihan”" width="1180" height="668" loading="lazy" decoding="async">
@@ -282,24 +282,24 @@
 
       <h2>Sari kata dalam bahasa lain</h2>
       <div class="guide-body">
-        <p>Untuk transkripsi manual, nyahaktifkan “Transkripsi selepas muat turun” dan “Buat video bersari kata”. Untuk menterjemah kandungan pautan, muat turun kandungan itu dahulu, kemudian transkripsikan fail yang disimpan. Untuk sari kata bahasa Inggeris daripada pertuturan bukan bahasa Inggeris, buka <b>Lebih banyak pilihan</b> dan tandakan <b>Output: terjemahan bahasa Inggeris</b>; fail mendapat nama .en-translated. Ia dimatikan secara lalai dan tidak berfungsi dengan setiap enjin atau model. Untuk bahasa lain, tab Alat AI pilihan dalam pemapar transkrip boleh menulis SRT dwibahasa setelah anda menyediakan lapisan AI-nya (model tempatan yang anda pasang, atau penyedia dalam talian pilihan anda); ia dimatikan secara lalai.</p>
+        <p>Untuk pautan, nyahaktifkan “Buat video bersari kata”, klik “Muat turun”, kemudian transkripsikan fail yang disimpan. Untuk sari kata bahasa Inggeris daripada pertuturan bukan bahasa Inggeris, buka <b>Lebih banyak pilihan</b> dan tandakan <b>Output: terjemahan bahasa Inggeris</b>; fail mendapat nama .en-translated. Pilihan ini dimatikan secara lalai dan tidak berfungsi dengan semua enjin atau model. Untuk bahasa lain, tab pilihan “Alat AI” dalam pemapar transkrip boleh menulis SRT dwibahasa selepas anda menghidupkannya, dengan model tempatan yang dipasang melalui satu butang atau penyedia dalam talian pilihan anda; tab ini dimatikan secara lalai.</p>
       </div>
       <h2>2. Betulkan ia (pilihan)</h2>
       <div class="guide-body">
-        <p>Buka <b>Lihat transkrip</b> dari kad <b>Hasil terakhir</b> (ia memerlukan output JSON, ditanda secara lalai). <b>Cari &amp; Ganti</b> dan <b>Buang pengisi / Alih keluar</b> menukar teks; untuk suntingan baris demi baris, gunakan mana-mana editor sari kata. Klik kanan segmen dan pilih <b>Edit cap masa...</b> untuk menukar mula dan tamat segmen tersebut; segmen lain tidak bergerak.</p>
+        <p>Klik <b>Buka transkrip</b> pada kad <b>Hasil terakhir</b> (ia memerlukan output JSON, yang ditanda secara lalai). <b>Cari &amp; Ganti</b> dan <b>Buang kata pengisi</b> mengubah teks; untuk suntingan baris demi baris, gunakan mana-mana editor sari kata. Nyahtandakan <b>Paparan bacaan</b>, klik kanan satu segmen dan pilih <b>Sunting cap masa...</b> untuk menukar masa mula dan tamat segmen itu sahaja; segmen lain tidak bergerak.</p>
         <p>Tekan F8 untuk beralih ke baris seterusnya yang ditandakan dan melihat mengapa baris itu perlu disemak.</p>
         <p>Pratonton dan terapkan pemisah baris dalam SRT, WebVTT dan ASS tanpa mengubah pemasaan.</p>
-        <p>Klik <b>Simpan perubahan (Ctrl+S)</b>: aplikasi menyimpan transkrip, kemudian membina semula .srt dan fail teks lain di sebelahnya daripada transkrip yang disunting, menggantikannya. Fail yang anda ubah di tempat lain dibiarkan sahaja, dan aplikasi akan mengatakan ia masih menyimpan teks lama. PDF tidak pernah dibina semula. Pada Windows, <b>Buka dalam Subtitle Edit</b> membuka fail sari kata dalam editor percuma itu, yang mempunyai pandangan bentuk gelombang untuk melaraskan masa.</p>
+        <p>Klik <b>Simpan perubahan (Ctrl+S)</b>: aplikasi menyimpan transkrip, kemudian membina semula .srt dan fail teks lain di sebelahnya daripada transkrip yang disunting untuk menggantikan fail lama. Fail yang telah anda ubah di tempat lain dibiarkan sahaja, dan aplikasi memberitahu bahawa fail itu masih mengandungi teks lama. PDF juga dibina semula. Pada Windows, <b>Buka dalam Subtitle Edit</b> membuka fail sari kata dalam editor percuma itu, yang mempunyai paparan bentuk gelombang untuk memperhalus masa.</p>
       </div>
       <h2>3. Benamkan ia (pilihan)</h2>
       <div class="guide-body">
-        <p><b>Dari pautan:</b> kekalkan mod pada <b>Audio dan video</b>, tanda <b>Buat video bersari kata</b> dan klik <b>Muat turun</b>. Aplikasi memuat turun, menranskripsi dan melukis sari kata ke dalam fail baharu yang dinamakan sempena video dengan -subbed.mp4 pada hujungnya. Muat turun dan transkrip disimpan, dan -subbed.mp4 sedia ada tidak pernah diganti.</p>
-        <p><b>Dari fail yang sudah anda transkripsi:</b> buka tab <b>Baris gilir Transkripsi</b>, klik kanan baris yang siap dan pilih <b>Benamkan sari kata ke dalam video...</b>. Ia memerlukan SRT, jadi biarkan SRT ditanda di bawah Format output. Hasilnya ialah MP4 yang boleh dimainkan oleh telefon, TV dan pelayar. Pengekodan semula mengambil sedikit masa; tempohnya bergantung pada komputer anda.</p>
+        <p><b>Dari pautan:</b> kekalkan mod pada <b>Audio dan video</b>, buka <b>Lebih banyak pilihan</b>, tandakan <b>Buat video bersari kata</b> dan klik <b>Muat turun</b>. Aplikasi memuat turun, mentranskripsikan dan membenamkan sari kata ke dalam fail baharu yang dinamakan sempena video dengan -subbed.mp4 di hujungnya. Fail yang dimuat turun dan transkrip disimpan, dan -subbed.mp4 sedia ada tidak akan sekali-kali diganti.</p>
+        <p><b>Dari fail yang sudah anda transkripsikan:</b> buka tab <b>Baris gilir</b>, klik kanan baris yang siap dan pilih <b>Benamkan sari kata ke dalam video...</b>. Ia memerlukan SRT, jadi biarkan SRT ditanda di bawah “Format output”. Hasilnya ialah MP4 yang boleh dimainkan oleh telefon, TV dan pelayar. Pengekodan semula mengambil sedikit masa; tempohnya bergantung pada komputer anda.</p>
       </div>
 
       <h2>Baik untuk diketahui</h2>
       <ul class="know">
-        <li><b>Masa.</b> Masa SRT mengikut segmen Whisper. <b>Perhalusi masa perkataan dengan stable-ts (lebih perlahan)</b> dalam Tetapan lanjutan ialah langkah tambahan pilihan yang menajamkan masa perkataan; ia memuat turun komponen pada kali pertama.</li>
+        <li><b>Masa.</b> Masa SRT mengikut segmen Whisper. <b>Masa perkataan lebih tepat (lebih perlahan)</b> dalam “Tetapan lanjutan” ialah langkah tambahan pilihan yang menjadikan masa setiap perkataan lebih tepat; ia memuat turun satu komponen pada kali pertama.</li>
         <li><b>Periksa sebelum anda terbitkan.</b> Aplikasi menandakan baris yang berulang atau direka, tetapi nama dan nombor masih berbaloi untuk dibaca.</li>
       </ul>
 

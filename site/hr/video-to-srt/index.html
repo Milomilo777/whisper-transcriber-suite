@@ -138,7 +138,7 @@
       "inLanguage": "hr",
       "image": "https://whisper-transcriber-suite.com/assets/social-card-2026-09b.png",
       "datePublished": "2026-10-19",
-      "dateModified": "2026-12-19",
+      "dateModified": "2026-12-24",
       "about": {
         "@id": "https://whisper-transcriber-suite.com/#app"
       },
@@ -273,7 +273,7 @@
         <li><b>Neobavezno:</b> otvorite <b>Više opcija</b> i ispunite <b>Vremenski raspon</b> (H:MM:SS) ako želite transkribirati samo dio datoteke.</li>
         <li>U odjeljku <b>Napredne postavke…</b> <b>provjerite stavku Izlazni formati</b>. Nakon nove instalacije aplikacija sprema <b>SRT</b>, JSON i TXT datoteke. Nakon nadogradnje provjerite je li TXT označen. Dodajte <b>VTT</b> za videozapise na webu ili <b>ASS</b> za karaoke. Za preglednik prijepisa ostavite JSON označen.</li>
         <li><b>Neobavezno:</b> pod <b>Više opcija</b> označite <b>Vremenske oznake po riječi</b> da se spremi vrijeme početka i završetka svake riječi; datoteke postaju veće. SRT titlovi i dalje prate cijele dijelove govora, jedan titl po dijelu. Vrijeme riječi koriste VTT i ASS za isticanje u stilu karaokea.</li>
-        <li><b>Za jednu datoteku kliknite Transkribiraj.</b> Više datoteka ispustite ovdje ili ih odaberite i potvrdite odabir. Automatski se dodaju u red čekanja. Pratite napredak na kartici <b>Red čekanja transkripcije</b>. U odjeljku <b>Posljednji rezultat</b> kliknite <b>Otvori</b> da biste otvorili SRT datoteku.</li>
+        <li><b>Za jednu datoteku kliknite „Transkribiraj”.</b> Ako ih imate više, ispustite ih u prozor ili ih odaberite i potvrdite odabir. Automatski se dodaju u red čekanja. Pratite napredak na kartici <b>Red čekanja</b>. Na pločici <b>Posljednji rezultat</b> kliknite redak sa spremljenim datotekama, a zatim <b>Otvori</b> da biste otvorili SRT datoteku.</li>
       </ol>
       <figure class="guide-fig">
         <img src="/assets/shots/transcribe.webp" alt="Kartica „Transkribiraj“: područje za ispuštanje, odabir za „Jezik“ i „Točnost“, „Više opcija“" width="1180" height="668" loading="lazy" decoding="async">
@@ -282,24 +282,24 @@
 
       <h2>Podnaslovi na drugom jeziku</h2>
       <div class="guide-body">
-        <p>Za ručnu transkripciju isključite „Transkribiraj nakon preuzimanja” i „Izradi video s podnaslovima”. Za prijevod sadržaja s poveznice najprije ga preuzmite, a zatim transkribirajte spremljenu datoteku. Za engleske titlove uz govor na drugom jeziku otvorite <b>Više opcija</b> i označite <b>Izlaz: prijevod na engleski</b>; datoteke dobivaju naziv s .en-translated. Zadano je isključeno i ne radi sa svakim mehanizmom ili modelom. Za druge jezike neobavezna kartica AI alati u pregledu transkripcije može napraviti dvojezični SRT nakon što postavite njezin AI sloj (lokalni model koji instalirate ili online davatelj po vašem izboru); zadano je isključena.</p>
+        <p>Za poveznice isključite „Izradi video s podnaslovima”, kliknite „Preuzmi”, a zatim transkribirajte spremljenu datoteku. Za engleske titlove uz govor na drugom jeziku otvorite <b>Više opcija</b> i označite <b>Izlaz: prijevod na engleski</b>; datoteke dobivaju naziv s .en-translated. Zadano je isključeno i ne radi sa svakim mehanizmom ili modelom. Za druge jezike neobavezna kartica „AI alati” u pregledniku transkripta može napraviti dvojezični SRT kada je uključite, uz lokalni model koji instalirate jednim gumbom ili online davatelja po vašem izboru; zadano je isključena.</p>
       </div>
       <h2>2. Ispravak (neobavezno)</h2>
       <div class="guide-body">
-        <p>Otvorite <b>Prikaži transkripciju</b> s kartice <b>Posljednji rezultat</b> (potreban je JSON izlaz, koji je prema zadanim postavkama označen). <b>Pronađi i zamijeni</b> i <b>Ukloni poštapalice</b> mijenjaju tekst; za uređivanje redak po redak koristite bilo koji uređivač podnaslova. Desnom tipkom miša kliknite na segment i odaberite <b>Uredi vremensku oznaku...</b> za promjenu početka i završetka tog jednog segmenta; ostali segmenti se ne pomiču.</p>
+        <p>Kliknite <b>Otvori transkript</b> na pločici <b>Posljednji rezultat</b> (potreban je JSON izlaz, koji je prema zadanim postavkama označen). <b>Pronađi i zamijeni</b> i <b>Ukloni poštapalice</b> mijenjaju tekst; za uređivanje redak po redak koristite bilo koji uređivač podnaslova. Isključite <b>Prikaz za čitanje</b>, desnom tipkom miša kliknite na segment i odaberite <b>Uredi vremensku oznaku...</b> za promjenu početka i završetka samo tog jednog segmenta; ostali segmenti se ne pomiču.</p>
         <p>Pritisnite F8 za prelazak na sljedeći označeni redak i pogledajte zašto ga treba provjeriti.</p>
         <p>Pregledajte i primijenite prijelome redaka u titlovima SRT, WebVTT i ASS bez promjene vremena prikaza.</p>
-        <p>Kliknite <b>Spremi promjene (Ctrl+S)</b>: aplikacija sprema transkripciju, a zatim iz uređene transkripcije iznova gradi .srt i ostale tekstualne datoteke pokraj nje, zamjenjujući ih. Datoteka koju ste promijenili negdje drugdje ostaje netaknuta, a aplikacija javlja da još uvijek sadrži stari tekst. PDF se nikada ne izgrađuje iznova. Na sustavu Windows, <b>Otvori u Subtitle Editu</b> otvara datoteku podnaslova u tom besplatnom uređivaču, koji ima prikaz valnog oblika za fino podešavanje vremena.</p>
+        <p>Kliknite <b>Spremi promjene (Ctrl+S)</b>: aplikacija sprema transkripciju, a zatim iz uređene transkripcije iznova gradi .srt i ostale tekstualne datoteke pokraj nje, zamjenjujući ih. Datoteka koju ste promijenili negdje drugdje ostaje netaknuta, a aplikacija javlja da još uvijek sadrži stari tekst. I PDF se izgrađuje iznova. U sustavu Windows <b>Otvori u Subtitle Editu</b> otvara datoteku podnaslova u tom besplatnom uređivaču, koji ima prikaz valnog oblika za fino podešavanje vremena.</p>
       </div>
       <h2>3. Utiskivanje (neobavezno)</h2>
       <div class="guide-body">
-        <p><b>Iz poveznice:</b> ostavite način rada na <b>Zvuk i videozapis</b>, označite <b>Izradi video s podnaslovima</b> i kliknite <b>Preuzmi</b>. Aplikacija preuzima, transkribira i crta podnaslove u novu datoteku nazvanu po videozapisu s nastavkom -subbed.mp4. Preuzimanje i transkripcija se zadržavaju, a postojeći -subbed.mp4 se nikada ne zamjenjuje.</p>
-        <p><b>Iz datoteke koju ste već transkribirali:</b> otvorite karticu <b>Red čekanja transkripcije</b>, desnom tipkom miša kliknite na završeni redak i odaberite <b>Utisni podnaslove u video...</b>. Potreban je SRT, pa ostavite SRT označen pod Izlazni formati. Rezultat je MP4 koji reproduciraju telefoni, televizori i preglednici. Ponovno kodiranje traje neko vrijeme; duljina ovisi o vašem računalu.</p>
+        <p><b>Iz poveznice:</b> ostavite način rada na <b>Zvuk i video</b>, otvorite <b>Više opcija</b>, označite <b>Izradi video s podnaslovima</b> i kliknite <b>Preuzmi</b>. Aplikacija preuzima, transkribira i ugrađuje podnaslove u novu datoteku nazvanu po videozapisu s nastavkom -subbed.mp4. Preuzeta datoteka i transkripcija se zadržavaju, a postojeći -subbed.mp4 se nikada ne zamjenjuje.</p>
+        <p><b>Iz datoteke koju ste već transkribirali:</b> otvorite karticu <b>Red čekanja</b>, desnom tipkom miša kliknite na završeni redak i odaberite <b>Utisni podnaslove u video...</b>. Potreban je SRT, pa ostavite SRT označen pod „Izlazni formati”. Rezultat je MP4 koji reproduciraju telefoni, televizori i preglednici. Ponovno kodiranje traje neko vrijeme; duljina ovisi o vašem računalu.</p>
       </div>
 
       <h2>Dobro je znati</h2>
       <ul class="know">
-        <li><b>Vrijeme.</b> Vremena u SRT-u prate Whisperove segmente. <b>Poboljšaj vremenske oznake riječi pomoću stable-ts (sporije)</b> u Napredne postavke neobavezan je dodatni korak koji izoštrava vrijeme riječi; prvi put preuzima jednu komponentu.</li>
+        <li><b>Vrijeme.</b> Vremena u SRT-u prate Whisperove segmente. <b>Preciznija vremena riječi (sporije)</b> u odjeljku „Napredne postavke” neobavezan je dodatni korak koji izoštrava vrijeme riječi; prvi put preuzima jednu komponentu.</li>
         <li><b>Provjerite prije objave.</b> Aplikacija označava ponavljajuće ili izmišljene redove, ali imena i brojeve i dalje valja provjeriti.</li>
       </ul>
 

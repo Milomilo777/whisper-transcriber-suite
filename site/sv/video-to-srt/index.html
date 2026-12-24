@@ -138,7 +138,7 @@
       "inLanguage": "sv",
       "image": "https://whisper-transcriber-suite.com/assets/social-card-2026-09b.png",
       "datePublished": "2026-10-19",
-      "dateModified": "2026-12-19",
+      "dateModified": "2026-12-24",
       "about": {
         "@id": "https://whisper-transcriber-suite.com/#app"
       },
@@ -273,7 +273,7 @@
         <li><b>Valfritt:</b> öppna <b>Fler alternativ</b> och fyll i <b>Tidsintervall</b> (H:MM:SS) för att bara transkribera en del av filen.</li>
         <li><b>Kontrollera Utdataformat</b> under <b>Avancerade inställningar…</b>. Vid en nyinstallation sparar appen <b>SRT</b>, JSON och TXT. Kontrollera efter en uppgradering att TXT är markerat. Lägg till <b>VTT</b> för webbvideo eller <b>ASS</b> för karaoke. Låt JSON vara markerat för visningsprogrammet.</li>
         <li><b>Valfritt:</b> under <b>Fler alternativ</b> kryssar du i <b>Tidsstämplar per ord</b> för att spara en start- och sluttid för varje ord. Filerna blir större. Dina SRT-block följer fortfarande hela segment, ett block per talsegment. Ordtiderna används av VTT och ASS för karaokeliknande markering.</li>
-        <li><b>Klicka på Transkribera för en enstaka fil.</b> Om du har flera filer släpper du dem här eller markerar dem och bekräftar. De läggs automatiskt i kön. Följ förloppet under <b>Transkriberingskö</b>. Klicka på <b>Öppna</b> under <b>Senaste resultat</b> för att öppna SRT-filen.</li>
+        <li><b>Klicka på ”Transkribera” för en enstaka fil.</b> Om du har flera filer släpper du dem i fönstret eller markerar dem och bekräftar. De läggs automatiskt i kön. Följ förloppet under <b>Kö</b>. Under <b>Senaste resultat</b> klickar du på raden med de sparade filerna och väljer <b>Öppna</b> för att öppna SRT-filen.</li>
       </ol>
       <figure class="guide-fig">
         <img src="/assets/shots/transcribe.webp" alt="Fliken ”Transkribera”: släppyta, väljare för ”Språk” och ”Noggrannhet”, ”Fler alternativ”" width="1180" height="668" loading="lazy" decoding="async">
@@ -282,24 +282,24 @@
 
       <h2>Undertexter på ett annat språk</h2>
       <div class="guide-body">
-        <p>Avmarkera ”Transkribera efter nedladdning” och ”Skapa textad video” för manuell transkribering. Om du vill översätta innehållet i en länk laddar du först ned det och transkriberar sedan den sparade filen. För engelska undertexter från tal på andra språk, öppna <b>Fler alternativ</b> och kryssa i <b>Utdata: engelsk översättning</b>. Filerna får namn med .en-translated. Det är avstängt som standard och fungerar inte med alla motorer eller modeller. För andra språk kan en valfri flik AI-verktyg i transkriptionsvisaren skapa en tvåspråkig SRT när du har ställt in dess AI-lager (en lokal modell som du installerar, eller en onlinetjänst som du väljer). Den är avstängd som standard.</p>
+        <p>För länkar avmarkerar du ”Skapa textad video”, klickar på ”Ladda ned” och transkriberar sedan den sparade filen. För engelska undertexter från tal på andra språk öppnar du <b>Fler alternativ</b> och kryssar i <b>Utdata: engelsk översättning</b>. Filerna får namn med .en-translated. Det är avstängt som standard och fungerar inte med alla motorer eller modeller. För andra språk kan en valfri flik, ”AI-verktyg”, i transkriptionsvisaren skapa en tvåspråkig SRT när du har slagit på den, med en lokal modell som du installerar med en knapptryckning eller en onlinetjänst som du väljer. Den är avstängd som standard.</p>
       </div>
       <h2>2. Korrigera den (valfritt)</h2>
       <div class="guide-body">
-        <p>Öppna <b>Visa transkription</b> från kortet <b>Senaste resultat</b> (kräver JSON-utdata, ikryssat som standard). <b>Sök och ersätt</b> och <b>Ta bort utfyllnadsord</b> ändrar texten; för redigering rad för rad kan du använda vilket undertextprogram som helst. Högerklicka på ett segment och välj <b>Redigera tidsstämpel...</b> för att ändra start- och sluttid för just det segmentet; de övriga segmenten flyttas inte.</p>
+        <p>Klicka på <b>Öppna transkriptionen</b> på kortet <b>Senaste resultat</b> (kräver JSON-utdata, ikryssat som standard). <b>Sök och ersätt</b> och <b>Ta bort utfyllnadsord</b> ändrar texten; för redigering rad för rad kan du använda vilket undertextprogram som helst. Avmarkera <b>Läsvy</b>, högerklicka på ett segment och välj <b>Redigera tidsstämpel...</b> för att ändra start- och sluttid för just det segmentet; de övriga segmenten flyttas inte.</p>
         <p>Tryck på F8 för att gå till nästa markerade rad och se varför den behöver granskas.</p>
         <p>Förhandsgranska och tillämpa radbrytningar i SRT, WebVTT och ASS utan att ändra tidskoderna.</p>
-        <p>Klicka på <b>Spara ändringar (Ctrl+S)</b>: appen sparar transkriptionen och återskapar sedan .srt-filen och de andra textfilerna bredvid den utifrån den redigerade transkriptionen och ersätter dem. En fil som du har ändrat någon annanstans lämnas orörd, och appen meddelar att den fortfarande innehåller den gamla texten. En PDF återskapas aldrig. På Windows öppnar <b>Öppna i Subtitle Edit</b> undertextfilen i den kostnadsfria redigeraren, som har en vågformsvy för finjustering av tajmningen.</p>
+        <p>Klicka på <b>Spara ändringar (Ctrl+S)</b>: appen sparar transkriptionen och återskapar sedan .srt-filen och de andra textfilerna bredvid den utifrån den redigerade transkriptionen och ersätter dem. En fil som du har ändrat någon annanstans lämnas orörd, och appen meddelar att den fortfarande innehåller den gamla texten. Även PDF-filen återskapas. På Windows öppnar <b>Öppna i Subtitle Edit</b> undertextfilen i den kostnadsfria redigeraren, som har en vågformsvy för finjustering av tajmningen.</p>
       </div>
       <h2>3. Bränn in den (valfritt)</h2>
       <div class="guide-body">
-        <p><b>Från en länk:</b> behåll läget på <b>Ljud och video</b>, kryssa i <b>Skapa textad video</b> och klicka på <b>Ladda ned</b>. Appen laddar ned, transkriberar och bränner in undertexterna i en ny fil uppkallad efter videon med -subbed.mp4 i slutet. Nedladdningen och transkriberingen behålls, och en befintlig -subbed.mp4 ersätts aldrig.</p>
-        <p><b>Från en fil du redan har transkriberat:</b> öppna fliken <b>Transkriberingskö</b>, högerklicka på den färdiga raden och välj <b>Bränn in undertexter i videon...</b>. Det kräver en SRT-fil, så se till att SRT är ikryssat under Utdataformat. Resultatet blir en MP4-fil som kan spelas upp på mobiler, tv-apparater och i webbläsare. Omkodningen tar en stund; hur länge beror på din dator.</p>
+        <p><b>Från en länk:</b> behåll läget på <b>Ljud och video</b>, öppna <b>Fler alternativ</b>, kryssa i <b>Skapa textad video</b> och klicka på <b>Ladda ned</b>. Appen laddar ned, transkriberar och bränner in undertexterna i en ny fil uppkallad efter videon med -subbed.mp4 i slutet. Nedladdningen och transkriptionen behålls, och en befintlig -subbed.mp4 ersätts aldrig.</p>
+        <p><b>Från en fil du redan har transkriberat:</b> öppna fliken <b>Kö</b>, högerklicka på den färdiga raden och välj <b>Bränn in undertexter i videon...</b>. Det kräver en SRT-fil, så se till att SRT är ikryssat under ”Utdataformat”. Resultatet blir en MP4-fil som kan spelas upp på mobiler, tv-apparater och i webbläsare. Omkodningen tar en stund; hur länge beror på din dator.</p>
       </div>
 
       <h2>Bra att veta</h2>
       <ul class="know">
-        <li><b>Tidsinställning.</b> SRT-tider följer Whispers segment. <b>Förfina ordtidsstämplar med stable-ts (långsammare)</b> i Avancerade inställningar är ett valfritt extra steg som gör ordtidsstämplarna mer exakta; det laddar ned en komponent första gången.</li>
+        <li><b>Tidsinställning.</b> SRT-tider följer Whispers segment. <b>Mer exakta ordtider (långsammare)</b> i ”Avancerade inställningar” är ett valfritt extra steg som gör ordens tider mer exakta; det laddar ned en komponent första gången.</li>
         <li><b>Kontrollera före publicering.</b> Appen flaggar upprepade eller påhittade rader, men namn och siffror bör ändå läsas igenom.</li>
       </ul>
 

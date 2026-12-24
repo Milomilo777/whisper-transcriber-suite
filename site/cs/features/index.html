@@ -169,7 +169,7 @@
   "@context": "https://schema.org",
   "@type": "WebPage",
   "datePublished": "2026-12-19",
-  "dateModified": "2026-12-19",
+  "dateModified": "2026-12-24",
   "name": "Přepis s Whisper zdarma a offline – všechny funkce",
   "url": "https://whisper-transcriber-suite.com/cs/features/",
   "inLanguage": "cs"
@@ -272,7 +272,7 @@
         <div><a href="#voice">Volitelné hlasové nástroje</a></div>
         <div><a href="#comfort">Běžné nástroje</a></div>
       </div>
-      <div class="versions"><a href="#whats-new">Vývoj aplikace</a><a translate="no" href="#v2-6">2.6</a><a translate="no" href="#v2-5">2.5</a><a translate="no" href="#v2-4">2.4</a><a translate="no" href="#v2-3">2.3</a><a translate="no" href="#v2-2">2.2</a><a translate="no" href="#v2-1">2.1</a><a translate="no" href="#v2-0">2.0</a><a translate="no" href="#v1"><bdi dir="ltr">1.x</bdi></a></div>
+      <div class="versions"><a href="#whats-new">Vývoj aplikace</a><a translate="no" href="#v2-7">2.7</a><a translate="no" href="#v2-6">2.6</a><a translate="no" href="#v2-5">2.5</a><a translate="no" href="#v2-4">2.4</a><a translate="no" href="#v2-3">2.3</a><a translate="no" href="#v2-2">2.2</a><a translate="no" href="#v2-1">2.1</a><a translate="no" href="#v2-0">2.0</a><a translate="no" href="#v1"><bdi dir="ltr">1.x</bdi></a></div>
     </nav>
     <p class="key">Funkce označené „Jen v plné verzi“ chybí ve <a href="/store/#editions">verzi z Microsoft Store</a>.</p>
     <p class="film-note">Videa v angličtině s titulky. YouTube se načte až po spuštění přehrávání.</p>
@@ -369,7 +369,7 @@
     <li>Zvolte kvalitu, formát a časový úsek.</li>
     <li><a href="#limit-download-speed">Omezení rychlosti stahování</a></li>
     <li>Použijte stávající titulky.</li>
-    <li>Po stažení přepsat.</li>
+    <li>Stáhnout a přepsat v jednom kroku.</li>
     <li><a href="#make-subtitled-video">Vytvořit video s titulky</a></li>
   </ul>
   <a class="watch upright" href="https://www.youtube.com/watch?v=1Jih3YbyWJQ" data-tour-load="1Jih3YbyWJQ">
@@ -438,7 +438,7 @@
     <li>Shrňte přepisy a vypište úkoly.</li>
     <li>Ptejte se na obsah nahrávky.</li>
     <li>Vytvářejte dvojjazyčné titulky SRT.</li>
-    <li>Spusťte nástroje na počítači s doplňkovým softwarem nebo pošlete text svému poskytovateli.</li>
+    <li>Spouštějte nástroje AI na svém počítači po instalaci jedním tlačítkem, nebo pošlete text svému poskytovateli.</li>
   </ul>
 </section>
 <section class="ability" id="voice">
@@ -466,21 +466,61 @@
   <section class="section whatsnew" id="whats-new" aria-labelledby="growth">
     <div class="wrap">
       <h2 id="growth">Vývoj aplikace</h2>
-      <div data-release="2.6.0">
+      <div data-release="2.7.0">
+        <header class="section-head" id="v2-7">
+          <h2 id="new-title">Co je nového ve verzi 2.7? <span class="h2-soft">Jednodušší karty a více pomoci s vaším jazykem.</span></h2>
+        <time class="release-date" dir="ltr" translate="no" datetime="2026-12-24">2026-12-24</time>
+        </header>
+        <div class="new-grid">
+          <article class="new-card" data-release-feature="caption-window" id="live-captions-above-other-programs">
+            <h3>Živé titulky nad ostatními programy</h3>
+            <p>Na kartě <b>Živě</b> klikněte na <b>Okno s titulky</b> a uvidíte nejnovější řádky velkým písmem, i když právě používáte jiný program. Zavřením okna se poslech nezastaví.</p>
+          </article>
+          <article class="new-card" data-release-feature="language-models" id="models-for-13-more-languages">
+            <h3>Modely pro dalších 13 jazyků</h3>
+            <p>Vyberte ruštinu, hindštinu, turečtinu, korejštinu nebo některý z dalších jazyků a aplikace navrhne model trénovaný přímo pro něj. Takový model má teď celkem 20 jazyků. Údaje o přesnosti pocházejí od těch, kdo modely zveřejnili, nebo z veřejného žebříčku. Tlačítkem <b>Zpět na Whisper</b> zrušíte výběr jedním kliknutím.</p>
+          </article>
+          <article class="new-card" data-release-feature="reading-view" id="correct-while-you-read">
+            <h3>Opravujte rovnou při čtení</h3>
+            <p>Přepis se otevře jako souvislý text. Větu opravíte, když na ni dvakrát kliknete. V okně <b>Najít a nahradit</b> zaškrtněte <b>Opravovat i v nových přepisech</b> a stejná oprava se bude používat i nadále.</p>
+          </article>
+          <article class="new-card" id="record-both-sides-of-a-call">
+            <h3>Nahrávejte obě strany hovoru</h3>
+            <p>Ve Windows zvolte na kartě <b>Živě</b> možnost <b>Mikrofon + zvuk počítače</b>. Aplikace uchová obě nahrávky a každý řádek označí „Já“ nebo „Počítač“. Než začnete nahrávat, požádejte o svolení.</p>
+          </article>
+          <article class="new-card" id="find-your-way-faster">
+            <h3>Rychleji najdete, co potřebujete</h3>
+            <p>Karty Stáhnout, Živě, Hlas a Přístup z telefonu ukazují nejdřív hlavní ovládací prvky. Zbytek najdete v části <b>Další možnosti</b>. Vyhledávat můžete i v okně <b>Pokročilá nastavení</b>.</p>
+          </article>
+          <article class="new-card" id="save-a-part-of-a-recording">
+            <h3>Uložte část nahrávky</h3>
+            <p>Zrušte zaškrtnutí políčka <b>Zobrazení pro čtení</b> a vyberte řádky, které jdou po sobě. Klikněte pravým tlačítkem a zvolte <b>Uložit jako klip…</b>. Získáte MP3, nebo MP4, pokud jde o video. Důležité řádky označíte klávesou <b>M</b>.</p>
+          </article>
+          <article class="new-card" id="set-up-the-offline-ai-tools-with-one-button">
+            <h3>Nastavte offline nástroje AI jedním tlačítkem</h3>
+            <p>Na vlastním počítači získáte shrnutí nahrávky, seznam úkolů nebo odpovědi na otázky k ní. Potřebujete 6 GB paměti a stáhne se asi 1,3 GB dat, na Macu je potřeba také macOS 13.3 nebo novější. Nástroje fungují nejlépe v angličtině, proto odpovědi kontrolujte.</p>
+          </article>
+          <article class="new-card" id="listen-in-persian-and-english">
+            <h3>Nechte si předčítat text v perštině a angličtině</h3>
+            <p>Volitelná karta <b>Hlas</b> umí předčítat perské a anglické texty pomocí tiny-ava. Ve Windows ji zaškrtněte v instalačním programu; ve verzi Portable je skrytá. Po stažení asi 46 MB funguje offline.</p>
+          </article>
+        </div>
+      </div>
+      <div class="release-gap">
         <header class="section-head" id="v2-6">
-          <h2 id="new-title">Co je nového ve verzi 2.6? <span class="h2-soft">Od nahrávky po hotové titulky.</span></h2>
+          <h2 id="previous-release-title">Co je nového ve verzi 2.6? <span class="h2-soft">Od nahrávky po hotové titulky.</span></h2>
         <time class="release-date" dir="ltr" translate="no" datetime="2026-12-16">2026-12-16</time>
         </header>
         <div class="new-grid">
-          <article class="new-card" data-release-feature="recording-recovery" id="interrupted-recordings">
+          <article class="new-card" id="interrupted-recordings">
             <h3>Přerušené nahrávky</h3>
             <p>Po pádu aplikace otevřete <b>Živě</b> a vyhledejte nahrávku podle data a délky. Otevřete složku s uloženým textem nebo uložte kopii zvuku k přepisu.</p>
           </article>
-          <article class="new-card" data-release-feature="storage-drive" id="choose-a-drive-for-models-and-temporary-files">
+          <article class="new-card" id="choose-a-drive-for-models-and-temporary-files">
             <h3>Vyberte disk pro modely a dočasné soubory.</h3>
             <p>V části <b>Rychlý start</b> vyberte disk. Chcete-li přesunout stávající soubory, zvolte <b>Pokročilá nastavení → Přesunout soubory…</b> a na výzvu aplikaci restartujte.</p>
           </article>
-          <article class="new-card" data-release-feature="flagged-lines" id="see-why-a-line-is-flagged">
+          <article class="new-card" id="see-why-a-line-is-flagged">
             <h3>Zjistěte, proč je řádek označený.</h3>
             <p>Najeďte kurzorem myši na označený řádek nebo jej vyberte pomocí klávesnice. Klávesa F8 prochází aktuální výsledky hledání.</p>
           </article>
@@ -490,7 +530,7 @@
           </article>
           <article class="new-card">
             <h3>Kopírování celého přepisu</h3>
-            <p>Zvolte <b>Exportovat odstavce → Kopírovat celý přepis</b>. Kopie obsahuje jména mluvčích, neuložené úpravy i řádky skryté při hledání.</p>
+            <p>Zvolte <b>Export → Kopírovat celý přepis</b>. Kopie obsahuje jména mluvčích, neuložené úpravy i řádky skryté při hledání.</p>
           </article>
           <article class="new-card" id="adjust-subtitle-line-breaks">
             <h3>Úprava zalomení řádků titulků</h3>
@@ -508,7 +548,7 @@
       </div>
       <div class="release-gap">
         <header class="section-head" id="v2-5">
-          <h2 id="previous-release-title">Co je nového ve verzi 2.5? <span class="h2-soft">Více možností práce s přepisem.</span></h2>
+          <h2>Co je nového ve verzi 2.5? <span class="h2-soft">Více možností práce s přepisem.</span></h2>
         <time class="release-date" dir="ltr" translate="no" datetime="2026-11-26">2026-11-26</time>
           <p class="section-lede">Vyberte zvukovou stopu, obnovte zvuk z poškozené nahrávky a upravujte nebo porovnávejte přepisy. Tato verze také umožňuje místní přístup pro asistenty AI, přidává teplotní limit GPU a opravuje více než 60 chyb.</p>
         </header>
@@ -602,7 +642,7 @@
         </article>
         <article class="new-card sr">
           <h3>Groq jedním kliknutím</h3>
-          <p>Klikněte na <em>Použít Groq</em> v části <em>Pokročilé → AI</em> a přidejte svůj bezplatný klíč Groq pro vytváření shrnutí a překladů pomocí rychlého online modelu. Pro perštinu nyní možnost <em>Nejlepší kvalita</em> používá model trénovaný přímo pro perštinu.</p>
+          <p>Klikněte na <em>Použít Groq</em> v části <em>Pokročilá nastavení → Nástroje AI</em> a přidejte svůj bezplatný klíč Groq pro vytváření shrnutí a překladů pomocí rychlého online modelu. Pro perštinu nyní režim <em>Nejlepší</em> používá model trénovaný přímo pro perštinu.</p>
         </article>
       </div>
       <header class="section-head sr release-gap" id="v2-2">
@@ -620,7 +660,7 @@
         </article>
         <article class="new-card sr">
           <h3>Používejte to z telefonu</h3>
-          <p>Zapněte <em>Sdílení v místní síti</em> na kartě Webový / LAN přístup, naskenujte QR kód a pošlete nahrávku z telefonu ve stejné síti Wi-Fi. Stránka má velká tlačítka a přepis dělá počítač.</p>
+          <p>Zapněte <em>Sdílet v místní síti</em> na kartě Přístup z telefonu, naskenujte QR kód a pošlete nahrávku z telefonu ve stejné síti Wi-Fi. Stránka má velká tlačítka a přepis dělá počítač.</p>
         </article>
         <article class="new-card sr">
           <h3>Okno zprava doleva</h3>
@@ -672,13 +712,13 @@
       <div class="new-grid">
         <article class="new-card sr">
           <h3>Rychlost a zbývající čas</h3>
-          <p>Záložka Fronta přepisů ukazuje, jak rychle každý přepis běží a přibližně kolik času zbývá, například <em>cca 4,8×, zbývá 6 min</em>. Karta výsledku po dokončení úlohy uvádí rychlost, model a zařízení.</p>
-          <figure class="new-shot"><img src="/assets/shots/queue-640.webp" alt="Záložka Fronta přepisů se sloupcem Rychlost a zbývající čas, který u běžící úlohy ukazuje přibližně 6,8×, zbývají 2 min" width="640" height="362" loading="lazy" decoding="async"></figure>
+          <p>Karta Fronta ukazuje, jak rychle každý přepis běží a přibližně kolik času zbývá, například <em>cca 4,8×, zbývá 6 min</em>. Po dokončení úlohy <em>Zobrazit podrobnosti</em> uvádí rychlost, model a zařízení.</p>
+          <figure class="new-shot"><img src="/assets/shots/queue-640.webp" alt="Karta Fronta se sloupcem Rychlost a zbývající čas, který u běžící úlohy ukazuje přibližně 6,8×, zbývají 2 min" width="640" height="362" loading="lazy" decoding="async"></figure>
         </article>
         <article class="new-card sr" id="make-subtitled-video">
           <h3>Vytvořit video s titulky</h3>
-          <p>Zaškrtněte tuto možnost na záložce Stáhnout videa a z odkazu vznikne <code>&lt;title&gt;-subbed.mp4</code> s vepálenými titulky: stažení, přepis i vepálení proběhnou v jedné úloze ve frontě se zobrazením průběhu a funkčním tlačítkem Zrušit. Stažené video i přepis zůstanou zachovány.</p>
-          <figure class="new-shot"><img src="/assets/shots/download-640.webp" alt="Karta „Stáhnout videa“: odkaz na video, složka, výběr kvality, „Po stažení přepsat“, „Vytvořit video s titulky“ a „Další možnosti“" width="640" height="362" loading="lazy" decoding="async"></figure>
+          <p>Zaškrtněte tuto možnost v části <em>Další možnosti</em> na kartě Stáhnout a z odkazu vznikne <code>&lt;title&gt;-subbed.mp4</code> s vypálenými titulky: stažení, přepis i vypálení proběhnou v jedné úloze ve frontě se zobrazením průběhu a funkčním tlačítkem Zrušit. Stažené video i přepis zůstanou zachovány.</p>
+          <figure class="new-shot"><img src="/assets/shots/download-640.webp" alt="Karta „Stáhnout“: odkaz na video, složka, výběr kvality, „Po stažení přepsat“, „Vytvořit video s titulky“ a „Další možnosti“" width="640" height="362" loading="lazy" decoding="async"></figure>
         </article>
         <article class="new-card sr" id="share-a-transcript-as-one-web-page">
           <h3>Sdílejte přepis jako jednu webovou stránku</h3>
@@ -702,7 +742,7 @@
         </article>
         <article class="new-card sr">
           <h3>Rychlý start a ukázkový klip</h3>
-          <p>Nová instalace se zeptá na váš jazyk, volbu Rychlý nebo Nejlepší kvalita a složku a ukáže velikost modelu ještě předtím, než se cokoli stáhne. Díky 18sekundovému volně dostupnému klipu si můžete prohlédnout skutečný přepis dříve, než vyberete vlastní soubor.</p>
+          <p>Nová instalace se zeptá na váš jazyk, režim Rychlý nebo Nejlepší a složku a ukáže velikost modelu ještě předtím, než se cokoli stáhne. Díky 18sekundovému volně dostupnému klipu si můžete prohlédnout skutečný přepis dříve, než vyberete vlastní soubor.</p>
         </article>
       </div>
       <p class="feature-more sr">Také nově ve verzi 2.0: Text na hlas předčítá texty o délce až 100 000 znaků po částech, tlačítko <em>Aktualizovat</em> aktualizuje stahovač videí bez oprávnění správce a nenápadný pruh aktualizace nahrazuje vyskakovací dialog. Karta Video Tiling byla odstraněna. Vše najdete v <a href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/CHANGELOG.md" rel="noopener">seznamu změn</a>.</p>

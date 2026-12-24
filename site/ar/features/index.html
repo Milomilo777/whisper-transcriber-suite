@@ -167,7 +167,7 @@
   "@context": "https://schema.org",
   "@type": "WebPage",
   "datePublished": "2026-12-19",
-  "dateModified": "2026-12-23",
+  "dateModified": "2026-12-24",
   "name": "كل الميزات | تطبيق Whisper مجاني لتفريغ الصوت دون اتصال",
   "url": "https://whisper-transcriber-suite.com/ar/features/",
   "inLanguage": "ar"
@@ -270,7 +270,7 @@
         <div><a href="#voice">أدوات صوتية اختيارية</a></div>
         <div><a href="#comfort">أدوات يومية</a></div>
       </div>
-      <div class="versions"><a href="#whats-new">تطوّر التطبيق</a><a translate="no" href="#v2-6">2.6</a><a translate="no" href="#v2-5">2.5</a><a translate="no" href="#v2-4">2.4</a><a translate="no" href="#v2-3">2.3</a><a translate="no" href="#v2-2">2.2</a><a translate="no" href="#v2-1">2.1</a><a translate="no" href="#v2-0">2.0</a><a translate="no" href="#v1"><bdi dir="ltr">1.x</bdi></a></div>
+      <div class="versions"><a href="#whats-new">تطوّر التطبيق</a><a translate="no" href="#v2-7">2.7</a><a translate="no" href="#v2-6">2.6</a><a translate="no" href="#v2-5">2.5</a><a translate="no" href="#v2-4">2.4</a><a translate="no" href="#v2-3">2.3</a><a translate="no" href="#v2-2">2.2</a><a translate="no" href="#v2-1">2.1</a><a translate="no" href="#v2-0">2.0</a><a translate="no" href="#v1"><bdi dir="ltr">1.x</bdi></a></div>
     </nav>
     <p class="key">تعني «التطبيق الكامل فقط» أن الميزة غير متاحة في <a href="/store/#editions">نسخة Microsoft Store</a>.</p>
     <p class="film-note">مقاطع فيديو بالإنجليزية مع ترجمة مصاحبة. يُحمَّل YouTube عند الضغط على التشغيل.</p>
@@ -367,7 +367,7 @@
     <li>اختر الجودة والصيغة والنطاق الزمني.</li>
     <li><a href="#limit-download-speed">تحديد سرعة التنزيل</a></li>
     <li>استخدم الترجمة المصاحبة المتوفرة.</li>
-    <li>فرّغ الملف بعد التنزيل.</li>
+    <li>تنزيل وتفريغ في خطوة واحدة.</li>
     <li><a href="#make-subtitled-video">إنشاء فيديو بترجمة مصاحبة</a></li>
   </ul>
   <a class="watch upright" href="https://www.youtube.com/watch?v=1Jih3YbyWJQ" data-tour-load="1Jih3YbyWJQ">
@@ -436,7 +436,7 @@
     <li>لخّص النصوص المفرّغة واستخرج المهام المطلوبة.</li>
     <li>اطرح أسئلة حول تسجيل.</li>
     <li>أنشئ ترجمة مصاحبة بلغتين بصيغة SRT.</li>
-    <li>شغّل الأدوات محليًا ببرامج إضافية أو أرسل النص إلى مزوّد الخدمة.</li>
+    <li>شغّل أدوات الذكاء الاصطناعي على حاسوبك بعد تثبيتها بزر واحد أو أرسل النص إلى مزوّد الخدمة.</li>
   </ul>
 </section>
 <section class="ability" id="voice">
@@ -464,21 +464,61 @@
   <section class="section whatsnew" id="whats-new" aria-labelledby="growth">
     <div class="wrap">
       <h2 id="growth">تطوّر التطبيق</h2>
-      <div data-release="2.6.0">
+      <div data-release="2.7.0">
+        <header class="section-head" id="v2-7">
+          <h2 id="new-title">ما الجديد في 2.7؟ <span class="h2-soft">تبويبات أبسط ومساعدة أكبر في لغتك.</span></h2>
+        <time class="release-date" dir="ltr" translate="no" datetime="2026-12-24">2026-12-24</time>
+        </header>
+        <div class="new-grid">
+          <article class="new-card" data-release-feature="caption-window" id="live-captions-above-other-programs">
+            <h3>ترجمة مصاحبة مباشرة فوق البرامج الأخرى</h3>
+            <p>في تبويب <b>مباشر</b>، انقر على <b>نافذة التسميات التوضيحية</b> لترى أحدث الأسطر بخط كبير أثناء استخدامك برنامجًا آخر. إغلاق النافذة لا يوقف الاستماع.</p>
+          </article>
+          <article class="new-card" data-release-feature="language-models" id="models-for-13-more-languages">
+            <h3>نماذج لـ 13 لغة إضافية</h3>
+            <p>اختر الروسية أو الهندية أو التركية أو الكورية أو إحدى اللغات الأخرى، فيقترح التطبيق نموذجًا مدرّبًا خصيصًا لها. وفي المجموع، أصبح لدى 20 لغة الآن نموذج كهذا. أرقام الدقة مصدرها الجهات التي نشرت النماذج أو قائمة عامة لترتيب النماذج. ويلغي زر <b>العودة إلى Whisper</b> هذا الاختيار بنقرة واحدة.</p>
+          </article>
+          <article class="new-card" data-release-feature="reading-view" id="correct-while-you-read">
+            <h3>صحّح أثناء القراءة</h3>
+            <p>يُفتح النص المُفرَّغ كنص متصل. انقر نقرًا مزدوجًا على جملة لتصحيحها. وفي <b>بحث واستبدال</b>، حدد <b>تصحيح هذا في النصوص المُفرَّغة الجديدة أيضًا</b> ليُطبَّق التصحيح نفسه من الآن فصاعدًا.</p>
+          </article>
+          <article class="new-card" id="record-both-sides-of-a-call">
+            <h3>سجّل طرفي المكالمة</h3>
+            <p>على Windows، اختر <b>الميكروفون + صوت الحاسوب</b> في تبويب <b>مباشر</b>. يحتفظ التطبيق بالتسجيلين ويضع على كل سطر علامة «أنا» أو «الحاسوب». اطلب الإذن قبل التسجيل.</p>
+          </article>
+          <article class="new-card" id="find-your-way-faster">
+            <h3>اعثر على ما تريد أسرع</h3>
+            <p>تعرض تبويبات «تنزيل» و«مباشر» و«الصوت» و«الوصول من الهاتف» عناصرها الأساسية أولًا. والباقي ضمن <b>المزيد من الخيارات</b>. ويمكنك أيضًا البحث في <b>الإعدادات المتقدمة</b>.</p>
+          </article>
+          <article class="new-card" id="save-a-part-of-a-recording">
+            <h3>احفظ جزءًا من تسجيل</h3>
+            <p>ألغِ تحديد <b>عرض القراءة</b> وحدد أسطرًا متتالية. انقر بزر الفأرة الأيمن واختر <b>حفظ كمقطع قصير…</b> لتحصل على ملف MP3، أو MP4 إذا كان فيديو. اضغط على <b>M</b> لوضع علامة على الأسطر المهمة.</p>
+          </article>
+          <article class="new-card" id="set-up-the-offline-ai-tools-with-one-button">
+            <h3>جهّز أدوات الذكاء الاصطناعي دون اتصال بزر واحد</h3>
+            <p>احصل على ملخص أو قائمة مهام أو إجابات عن تسجيل، على جهازك الخاص. يتطلب ذلك ذاكرة بسعة 6 غيغابايت وتنزيلًا بحجم 1.3 غيغابايت تقريبًا، وعلى Mac أيضًا macOS 13.3 أو إصدارًا أحدث. تعمل الأدوات على أفضل وجه بالإنجليزية، لذا راجع الإجابات.</p>
+          </article>
+          <article class="new-card" id="listen-in-persian-and-english">
+            <h3>استمع إلى النصوص مقروءة بصوت عالٍ بالفارسية والإنجليزية</h3>
+            <p>يمكن لتبويب <b>الصوت</b> الاختياري قراءة النصوص الفارسية والإنجليزية بصوت مسموع باستخدام tiny-ava. على Windows، حدّده في برنامج التثبيت؛ أما في نسخة Portable فهو مخفي. ويعمل دون اتصال بعد تنزيل نحو 46 ميغابايت.</p>
+          </article>
+        </div>
+      </div>
+      <div class="release-gap">
         <header class="section-head" id="v2-6">
-          <h2 id="new-title">ما الجديد في 2.6؟ <span class="h2-soft">من التسجيل إلى الترجمة النصية النهائية.</span></h2>
+          <h2 id="previous-release-title">ما الجديد في 2.6؟ <span class="h2-soft">من التسجيل إلى الترجمة النصية النهائية.</span></h2>
         <time class="release-date" dir="ltr" translate="no" datetime="2026-12-16">2026-12-16</time>
         </header>
         <div class="new-grid">
-          <article class="new-card" data-release-feature="recording-recovery" id="interrupted-recordings">
+          <article class="new-card" id="interrupted-recordings">
             <h3>التسجيلات المنقطعة</h3>
             <p>بعد تعطل التطبيق، افتح <b>مباشر</b> وابحث عن التاريخ ومدة التسجيل. افتح المجلد للاطّلاع على النص المحفوظ أو احفظ نسخة من الصوت لتفريغه.</p>
           </article>
-          <article class="new-card" data-release-feature="storage-drive" id="choose-a-drive-for-models-and-temporary-files">
+          <article class="new-card" id="choose-a-drive-for-models-and-temporary-files">
             <h3>اختر محرك أقراص للنماذج والملفات المؤقتة.</h3>
             <p>اختر محرك أقراص في <b>بدء سريع</b>. لنقل الملفات الموجودة، اختر <b>الإعدادات المتقدمة ← نقل الملفات…</b> وأعد تشغيل التطبيق إذا طُلب منك ذلك.</p>
           </article>
-          <article class="new-card" data-release-feature="flagged-lines" id="see-why-a-line-is-flagged">
+          <article class="new-card" id="see-why-a-line-is-flagged">
             <h3>اطّلع على سبب تمييز السطر.</h3>
             <p>مرّر المؤشر فوق السطر المميَّز أو حدّده باستخدام لوحة المفاتيح. يتنقّل مفتاح F8 بين نتائج البحث الحالية.</p>
           </article>
@@ -488,7 +528,7 @@
           </article>
           <article class="new-card">
             <h3>نسخ النص المُفرَّغ بالكامل</h3>
-            <p>اختر <b>تصدير الفقرات ← نسخ النص المُفرَّغ بالكامل</b>. تشمل النسخة أسماء المتحدثين والتعديلات غير المحفوظة والأسطر المخفية بسبب البحث.</p>
+            <p>اختر <b>تصدير ← نسخ النص المُفرَّغ بالكامل</b>. تشمل النسخة أسماء المتحدثين والتعديلات غير المحفوظة والأسطر المخفية بسبب البحث.</p>
           </article>
           <article class="new-card" id="adjust-subtitle-line-breaks">
             <h3>ضبط تقسيم أسطر الترجمة النصية</h3>
@@ -506,7 +546,7 @@
       </div>
       <div class="release-gap">
         <header class="section-head" id="v2-5">
-          <h2 id="previous-release-title">ما الجديد في 2.5؟ <span class="h2-soft">طرق أكثر للعمل على النص المُفرَّغ.</span></h2>
+          <h2>ما الجديد في 2.5؟ <span class="h2-soft">طرق أكثر للعمل على النص المُفرَّغ.</span></h2>
         <time class="release-date" dir="ltr" translate="no" datetime="2026-11-26">2026-11-26</time>
           <p class="section-lede">اختر مسارًا صوتيًا واستعد الصوت من تسجيل تالف وعدّل النصوص المُفرَّغة أو قارن بينها. يضيف هذا الإصدار أيضًا إمكانية الربط محليًا بمساعد ذكاء اصطناعي وحدًا لدرجة حرارة GPU، مع إصلاح أكثر من 60 خطأ.</p>
         </header>
@@ -600,7 +640,7 @@
         </article>
         <article class="new-card sr">
           <h3>Groq بنقرة واحدة</h3>
-          <p>اضغط على <em>استخدام Groq</em> في <em>متقدم → AI</em> وأضف مفتاح Groq المجاني للحصول على ملخصات وترجمات باستخدام نموذج سريع عبر الإنترنت. يستخدم خيار <em>أفضل جودة</em> للغة الفارسية الآن نموذجًا مدرّبًا خصيصًا للفارسية.</p>
+          <p>اضغط على <em>استخدام Groq</em> في <em>الإعدادات المتقدمة ← أدوات الذكاء الاصطناعي</em> وأضف مفتاح Groq المجاني للحصول على ملخصات وترجمات باستخدام نموذج سريع عبر الإنترنت. يستخدم خيار <em>الأفضل</em> للغة الفارسية الآن نموذجًا مدرّبًا خصيصًا للفارسية.</p>
         </article>
       </div>
       <header class="section-head sr release-gap" id="v2-2">
@@ -618,7 +658,7 @@
         </article>
         <article class="new-card sr">
           <h3>استخدمه من هاتفك</h3>
-          <p>فعّل <em>المشاركة على الشبكة المحلية</em> في تبويب الوصول عبر الويب / LAN، وامسح رمز QR وأرسل تسجيلًا من هاتف على نفس شبكة Wi-Fi. الصفحة بأزرار كبيرة تناسب الإبهام، والكمبيوتر هو الذي يفرّغ.</p>
+          <p>فعّل <em>المشاركة على الشبكة المحلية</em> في تبويب «الوصول من الهاتف»، وامسح رمز QR وأرسل تسجيلًا من هاتف على شبكة Wi-Fi نفسها. الصفحة بأزرار كبيرة تناسب الإبهام، والكمبيوتر هو الذي يفرّغ.</p>
         </article>
         <article class="new-card sr">
           <h3>نافذة من اليمين إلى اليسار</h3>
@@ -670,13 +710,13 @@
       <div class="new-grid">
         <article class="new-card sr">
           <h3>السرعة والوقت المتبقي</h3>
-          <p>يُظهر تبويب قائمة انتظار التفريغ مدى سرعة كل تفريغ ومدة الوقت المتبقي تقريبًا، على سبيل المثال <em>حوالي 4.8x، 6 دقائق متبقية</em>. تُبلغ بطاقة النتيجة بالسرعة والنموذج والجهاز عند انتهاء المهمة.</p>
-          <figure class="new-shot"><img src="/assets/shots/queue-640.webp" alt="تبويب قائمة انتظار التفريغ مع عمود السرعة والوقت المتبقي يُظهر حوالي 6.8x، دقيقتان متبقيتان للمهمة قيد التشغيل" width="640" height="362" loading="lazy" decoding="async"></figure>
+          <p>يُظهر تبويب «قائمة الانتظار» مدى سرعة كل تفريغ ومدة الوقت المتبقي تقريبًا، على سبيل المثال <em>حوالي 4.8x، 6 دقائق متبقية</em>. وعند انتهاء المهمة، يبيّن لك <em>عرض التفاصيل</em> السرعة والنموذج والجهاز.</p>
+          <figure class="new-shot"><img src="/assets/shots/queue-640.webp" alt="تبويب «قائمة الانتظار» مع عمود السرعة والوقت المتبقي يُظهر حوالي 6.8x، دقيقتان متبقيتان للمهمة قيد التشغيل" width="640" height="362" loading="lazy" decoding="async"></figure>
         </article>
         <article class="new-card sr" id="make-subtitled-video">
           <h3>إنشاء فيديو بترجمة مصاحبة</h3>
-          <p>حدده في تبويب تنزيل مقاطع الفيديو وسيتحول الرابط إلى <code>&lt;title&gt;-subbed.mp4</code> مع دمج الترجمات المصاحبة: التنزيل والتفريغ والدمج كمهمة واحدة في قائمة الانتظار مع التقدم وزر إلغاء يعمل. يتم الاحتفاظ بالتنزيل والنص المُفرَّغ.</p>
-          <figure class="new-shot"><img src="/assets/shots/download-640.webp" alt="تبويب «تنزيل مقاطع الفيديو»: رابط الفيديو، والمجلد، وقوائم الجودة، و«التفريغ بعد التنزيل»، و«إنشاء فيديو بترجمة مصاحبة»، و«المزيد من الخيارات»" width="640" height="362" loading="lazy" decoding="async"></figure>
+          <p>حدده ضمن <em>المزيد من الخيارات</em> في تبويب «تنزيل» وسيتحول الرابط إلى <code>&lt;title&gt;-subbed.mp4</code> مع دمج الترجمة المصاحبة: التنزيل والتفريغ والدمج كمهمة واحدة في قائمة الانتظار مع عرض التقدم وزر إلغاء يعمل. يتم الاحتفاظ بالتنزيل والنص المُفرَّغ.</p>
+          <figure class="new-shot"><img src="/assets/shots/download-640.webp" alt="تبويب «تنزيل»: رابط الفيديو، والمجلد، وقوائم الجودة، و«التفريغ بعد التنزيل»، و«إنشاء فيديو بترجمة مصاحبة»، و«المزيد من الخيارات»" width="640" height="362" loading="lazy" decoding="async"></figure>
         </article>
         <article class="new-card sr" id="share-a-transcript-as-one-web-page">
           <h3>مشاركة نص مُفرَّغ كصفحة ويب واحدة</h3>
@@ -700,7 +740,7 @@
         </article>
         <article class="new-card sr">
           <h3>بداية سريعة ومقطع نموذجي</h3>
-          <p>يطلب التثبيت الجديد لغتك، واختيار سريع أو أفضل جودة، ومجلدًا، ويُظهر حجم النموذج قبل تنزيل أي شيء. يتيح لك مقطع مدته 18 ثانية من الملك العام رؤية تفريغ حقيقي قبل أن تختار ملفك الخاص.</p>
+          <p>يطلب التثبيت الجديد لغتك، واختيار «سريع» أو «الأفضل»، ومجلدًا، ويُظهر حجم النموذج قبل تنزيل أي شيء. يتيح لك مقطع مدته 18 ثانية من الملك العام رؤية تفريغ حقيقي قبل أن تختار ملفك الخاص.</p>
         </article>
       </div>
       <p class="feature-more sr">أيضًا جديد في 2.0: ميزة النص إلى صوت تقرأ نصوصًا تصل إلى 100,000 حرف قطعة بقطعة، وزر <em>تحديثه</em> يقوم بتحديث منزل الفيديو دون صلاحيات المسؤول، وشريط تحديث هادئ يحل محل نافذة التحديث. تمت إزالة علامة Video Tiling. كل شيء موجود في <a href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/CHANGELOG.md" rel="noopener">سجل التغييرات</a>.</p>

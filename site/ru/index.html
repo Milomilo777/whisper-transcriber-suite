@@ -129,9 +129,9 @@
         "https://whisper-transcriber-suite.com/assets/shots/web.webp"
       ],
       "description": "Приложение для ПК, запускающее модель Whisper от OpenAI локально через faster-whisper, whisper.cpp или NVIDIA Parakeet. Транскрибирует аудио и видео в форматы SRT, VTT, ASS, TSV, TXT, JSON, LRC, Markdown, DOCX и PDF. Ваше аудио остается на компьютере, а аккаунт не требуется.",
-      "softwareVersion": "2.6.0",
+      "softwareVersion": "2.7.0",
       "datePublished": "2026-05-11",
-      "dateModified": "2026-12-16",
+      "dateModified": "2026-12-24",
       "operatingSystem": "Windows, macOS, Linux",
       "applicationCategory": "MultimediaApplication",
       "applicationSubCategory": "Speech-to-text transcription",
@@ -149,7 +149,7 @@
         "Адаптивное шумоподавление",
         "Опциональные ИИ-сводки, списки задач и двуязычные SRT",
         "Опциональное офлайн-клонирование голоса",
-        "Режим «Веб / LAN-доступ»",
+        "Доступ с телефона в локальной сети",
         "Очередь отображает скорость и оставшееся время для каждой транскрибации",
         "Создать видео с субтитрами: скачивание, транскрибация и вшивание субтитров в MP4",
         "Сохранение транскрипта в виде одной офлайн-веб-страницы",
@@ -214,7 +214,7 @@
     {
       "@type": "WebPage",
       "datePublished": "2026-10-19",
-      "dateModified": "2026-12-19",
+      "dateModified": "2026-12-24",
       "@id": "https://whisper-transcriber-suite.com/ru/#webpage",
       "url": "https://whisper-transcriber-suite.com/ru/",
       "name": "Whisper Transcriber Suite — бесплатная офлайн-транскрибация",
@@ -302,7 +302,7 @@
       "name": "Может ли приложение транскрибировать звук с микрофона или системное аудио в реальном времени?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Да, на вкладке «В реальном времени» — звук с микрофона или системное аудио транскрибируются сразу по мере звучания."
+        "text": "Да, на вкладке «В реальном времени» — звук с микрофона, системное аудио или, в Windows, и то и другое вместе транскрибируются сразу по мере звучания."
       }
     },
     {
@@ -326,7 +326,7 @@
       "name": "Может ли приложение клонировать голос и озвучивать им новый текст?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Да, через дополнительную вкладку «Клонирование голоса» с помощью OmniVoice (Apache-2.0) — полностью на вашем компьютере. По умолчанию функция отключена; её можно включить во время установки, при этом необходимо подтвердить наличие разрешения на клонирование образца голоса."
+        "text": "Да, через дополнительную вкладку «Голос» с помощью OmniVoice (Apache-2.0) — полностью на вашем компьютере. По умолчанию функция отключена; её можно включить во время установки, при этом необходимо подтвердить наличие разрешения на клонирование образца голоса."
       }
     },
     {
@@ -342,7 +342,7 @@
       "name": "Могут ли несколько человек в одной локальной сети использовать приложение без установки на каждый компьютер?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Да — режим «Веб / LAN-доступ» превращает этот компьютер в страницу транскрибации, которой могут пользоваться другие устройства в сети."
+        "text": "Да — «Доступ с телефона» превращает этот компьютер в страницу транскрибации, которой могут пользоваться другие устройства в сети."
       }
     },
     {
@@ -350,7 +350,7 @@
       "name": "Может ли приложение превратить ссылку на видео в видео с субтитрами?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Да. На вкладке «Скачать видео» отметьте Создать видео с субтитрами: приложение скачает видео, расшифрует его с помощью Whisper и встроит субтитры через ffmpeg, создав файл с именем исходного видео и -subbed.mp4. Исходная загрузка и расшифровка сохраняются, а существующий -subbed.mp4 никогда не перезаписывается."
+        "text": "Да. На вкладке «Скачать» откройте Дополнительные параметры и отметьте Создать видео с субтитрами: приложение скачает видео, расшифрует его с помощью Whisper и встроит субтитры через ffmpeg, создав файл с именем исходного видео и -subbed.mp4. Исходная загрузка и расшифровка сохраняются, а существующий -subbed.mp4 никогда не перезаписывается."
       }
     },
     {
@@ -576,15 +576,15 @@
 
     <div class="wrap hero-grid">
       <div class="hero-copy">
-        <p class="kicker"><span class="kicker-dot" aria-hidden="true"></span>Бесплатно и с открытым исходным кодом · BSD-3-Clause · <span data-auto="version">v2.6.0</span></p>
+        <p class="kicker"><span class="kicker-dot" aria-hidden="true"></span>Бесплатно и с открытым исходным кодом · BSD-3-Clause · <span data-auto="version">v2.7.0</span></p>
         <h1 class="hero-title" id="hero-title">
           <span class="line"><span class="headline">Транскрибация с Whisper</span></span> <span class="line"><span class="headline">бесплатно и офлайн</span></span> <span class="line"><span class="headline grad-text">на вашем компьютере</span></span>
         </h1>
         <p class="hero-lede">Преобразуйте аудио и видео в текст и субтитры SRT на Windows, macOS или Linux. При локальной транскрибации аккаунт не нужен, а аудио никуда не отправляется.</p>
         <div class="hero-actions">
-          <a class="btn btn-primary btn-lg" data-os-cta data-auto-href="installer" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.6.0/WhisperTranscriberSuite-Installer-Windows-v2.6.0.exe" rel="noopener"> <svg class="i" aria-hidden="true"><use href="#i-download"/></svg><span data-os-label>Скачать для Windows</span> </a> <a class="btn btn-ghost btn-lg" href="/example/">Посмотреть готовый пример</a> <a class="try-link" href="/ru/try/">Попробовать в браузере</a>
+          <a class="btn btn-primary btn-lg" data-os-cta data-auto-href="installer" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.7.0/WhisperTranscriberSuite-Installer-Windows-v2.7.0.exe" rel="noopener"> <svg class="i" aria-hidden="true"><use href="#i-download"/></svg><span data-os-label>Скачать для Windows</span> </a> <a class="btn btn-ghost btn-lg" href="/example/">Посмотреть готовый пример</a> <a class="try-link" href="/ru/try/">Попробовать в браузере</a>
         </div>
-        <p class="installer-note" data-installer-note>Установщик <span data-auto="size-installer">~241&nbsp;MB</span> · модель распознавания речи скачивается один раз при первом использовании</p>
+        <p class="installer-note" data-installer-note>Установщик <span data-auto="size-installer" dir="ltr">~241&nbsp;MB</span> · модель распознавания речи скачивается один раз при первом использовании</p>
         <ul class="proof" aria-label="Коротко о главном">
           <li class="store-proof"><a href="https://apps.microsoft.com/detail/9P2LJD875RBF" rel="noopener"><img src="/assets/microsoft-store.svg" alt="Microsoft Store" translate="no" width="132" height="36"></a><span>Версия в Microsoft Store сертифицирована Microsoft. В ней меньше функций, чем в полной версии.</span></li>
           <li>Скачиваний: <strong data-auto="downloads">27,700+</strong></li>
@@ -599,7 +599,7 @@
             <figure class="win win-sm win-a"><div class="win-bar"><i></i><i></i><i></i><span>В реальном времени</span></div><img src="/assets/shots/live-640.webp" fetchpriority="low" decoding="async" alt="" width="640" height="362"></figure>
           </div>
           <div class="float-layer l-mid">
-            <figure class="win win-sm win-b"><div class="win-bar"><i></i><i></i><i></i><span>Скачать видео</span></div><img src="/assets/shots/download-640.webp" fetchpriority="low" decoding="async" alt="" width="640" height="362"></figure>
+            <figure class="win win-sm win-b"><div class="win-bar"><i></i><i></i><i></i><span>Скачать</span></div><img src="/assets/shots/download-640.webp" fetchpriority="low" decoding="async" alt="" width="640" height="362"></figure>
           </div>
           <div class="float-layer l-front">
             <figure class="win win-main"><div class="win-bar"><i></i><i></i><i></i><span>Whisper Transcriber Suite</span></div><img src="/assets/shots/transcribe.webp" srcset="/assets/shots/transcribe-640.webp 640w, /assets/shots/transcribe.webp 1180w" sizes="(max-width: 1080px) 72vw, 480px" alt="" width="1180" height="668" fetchpriority="high"></figure>
@@ -670,10 +670,10 @@
           <div class="reel-ring" data-reel-ring>
             <figure class="reel-card" data-title="Транскрибировать" data-caption="Область для перетаскивания файлов, выбор языка и уровень параметра «Точность»; остальное скрыто в «Дополнительные параметры»."><div class="win-bar"><i></i><i></i><i></i><span>Транскрибировать</span></div><img src="/assets/shots/transcribe-640.webp" alt="Вкладка «Транскрипция»: область для перетаскивания, выбор «Язык» и «Точность», «Дополнительные параметры»" width="640" height="362" loading="lazy" decoding="async"></figure>
             <figure class="reel-card" data-title="В реальном времени" data-caption="Транскрибируйте звук с микрофона — или любое воспроизводимое на компьютере аудио — прямо в реальном времени с индикатором уровня входного сигнала."><div class="win-bar"><i></i><i></i><i></i><span>В реальном времени</span></div><img src="/assets/shots/live-640.webp" alt="Вкладка «В реальном времени»: источник (микрофон или системный звук), выбор языка и модели, индикатор уровня входного сигнала и панель расшифровки в реальном времени" width="640" height="362" loading="lazy" decoding="async"></figure>
-            <figure class="reel-card" data-title="Скачать видео" data-caption="Выберите формат, укажите временной интервал, узнайте, какие субтитры уже есть у видео, и при необходимости транскрибируйте его или встройте субтитры в новый MP4."><div class="win-bar"><i></i><i></i><i></i><span>Скачать видео</span></div><img src="/assets/shots/download-640.webp" alt="Вкладка «Скачать видео»: ссылка на видео, папка, выбор качества, «Транскрибировать после загрузки», «Создать видео с субтитрами» и «Дополнительные параметры»" width="640" height="362" loading="lazy" decoding="async"></figure>
-            <figure class="reel-card" data-title="Очередь транскрипции" data-caption="Пакетная обработка задач с отображением прогресса в реальном времени, скорости и оставшегося времени — приостанавливайте, возобновляйте, отменяйте, перезапускайте или удаляйте любую строку."><div class="win-bar"><i></i><i></i><i></i><span>Очередь транскрипции</span></div><img src="/assets/shots/queue-640.webp" alt="Вкладка «Очередь транскрипции»: столбцы файла, статуса, прогресса, скорости и оставшегося времени, языка и прошедшего времени с возможностью приостановки, возобновления, отмены, перезапуска и удаления" width="640" height="362" loading="lazy" decoding="async"></figure>
-            <figure class="reel-card" data-title="Клонирование голоса" data-caption="Необязательно и полностью офлайн: клонируйте голос по короткому образцу или создайте новый, чтобы озвучить нужный текст."><div class="win-bar"><i></i><i></i><i></i><span>Клонирование голоса</span></div><img src="/assets/shots/voice-640.webp" alt="Вкладка «Клонирование голоса» / «Текст в речь»: модель OmniVoice, образец голоса, текст для озвучивания, язык и скорость" width="640" height="362" loading="lazy" decoding="async"></figure>
-            <figure class="reel-card" data-title="Веб / LAN-доступ" data-caption="Одна кнопка превращает этот компьютер в страницу транскрипции для других устройств в вашей сети."><div class="win-bar"><i></i><i></i><i></i><span>Веб / LAN-доступ</span></div><img src="/assets/shots/web-640.webp" alt="Вкладка «Веб / LAN-доступ»: работающий веб-доступ, сетевой адрес и QR-код для телефонов" width="640" height="362" loading="lazy" decoding="async"></figure>
+            <figure class="reel-card" data-title="Скачать" data-caption="Выберите формат, укажите временной интервал, узнайте, какие субтитры уже есть у видео, и при необходимости транскрибируйте его или встройте субтитры в новый MP4."><div class="win-bar"><i></i><i></i><i></i><span>Скачать</span></div><img src="/assets/shots/download-640.webp" alt="Вкладка «Скачать»: ссылка на видео, папка, выбор качества, «Транскрибировать после загрузки», «Создать видео с субтитрами» и «Дополнительные параметры»" width="640" height="362" loading="lazy" decoding="async"></figure>
+            <figure class="reel-card" data-title="Очередь" data-caption="Пакетная обработка задач с отображением прогресса в реальном времени, скорости и оставшегося времени — приостанавливайте, возобновляйте, отменяйте, перезапускайте или удаляйте любую строку."><div class="win-bar"><i></i><i></i><i></i><span>Очередь</span></div><img src="/assets/shots/queue-640.webp" alt="Вкладка «Очередь»: столбцы файла, статуса, прогресса, скорости и оставшегося времени, языка и прошедшего времени с возможностью приостановки, возобновления, отмены, перезапуска и удаления" width="640" height="362" loading="lazy" decoding="async"></figure>
+            <figure class="reel-card" data-title="Голос" data-caption="Необязательно и полностью офлайн: клонируйте голос по короткому образцу или создайте новый, чтобы озвучить нужный текст."><div class="win-bar"><i></i><i></i><i></i><span>Голос</span></div><img src="/assets/shots/voice-640.webp" alt="Вкладка «Голос»: модель OmniVoice, образец голоса, текст для озвучивания, язык и скорость" width="640" height="362" loading="lazy" decoding="async"></figure>
+            <figure class="reel-card" data-title="Доступ с телефона" data-caption="Одна кнопка превращает этот компьютер в страницу транскрипции для других устройств в вашей сети."><div class="win-bar"><i></i><i></i><i></i><span>Доступ с телефона</span></div><img src="/assets/shots/web-640.webp" alt="Вкладка «Доступ с телефона»: работающий веб-доступ, сетевой адрес и QR-код для телефонов" width="640" height="362" loading="lazy" decoding="async"></figure>
           </div>
         </div>
         <div class="reel-controls">
@@ -822,6 +822,7 @@
       <div><a class="history-target" id="new-title" href="/ru/features/#new-title">Все возможности</a></div>
       <div><a class="history-target" id="previous-release-title" href="/ru/features/#previous-release-title">Все возможности</a></div>
       <div><a class="history-target" id="release-history-title" href="/ru/features/#release-history-title">Все возможности</a></div>
+      <div><a class="history-target" id="v2-7" href="/ru/features/#v2-7">Все возможности</a></div>
       <div><a class="history-target" id="v2-6" href="/ru/features/#v2-6">Все возможности</a></div>
       <div><a class="history-target" id="v2-5" href="/ru/features/#v2-5">Все возможности</a></div>
       <div><a class="history-target" id="v2-4" href="/ru/features/#v2-4">Все возможности</a></div>
@@ -848,7 +849,7 @@
         <li class="step sr">
           <span class="step-num">01</span>
           <h3>Перетащите файл или вставьте ссылку</h3>
-          <p>Для одного файла нажмите «Транскрибировать». Если файлов несколько, задайте параметры, прежде чем перетаскивать файлы в окно. Для ссылок используйте <b>Скачать видео</b>.</p>
+          <p>Для одного файла нажмите «Транскрибировать». Если файлов несколько, задайте параметры, прежде чем перетаскивать файлы в окно. Для ссылок используйте вкладку <b>Скачать</b>.</p>
         </li>
         <li class="step sr">
           <span class="step-num">02</span>
@@ -874,7 +875,7 @@
   <section class="section download" id="download" aria-labelledby="download-title">
     <div class="wrap">
       <header class="section-head sr">
-        <h2 id="download-title">Скачать <span data-auto="version">v2.6.0</span></h2>
+        <h2 id="download-title">Скачать <span data-auto="version">v2.7.0</span></h2>
         <p class="section-lede">Всё необходимое уже включено. При первом использовании скачивается только модель распознавания речи.</p>
       </header>
 
@@ -882,16 +883,16 @@
         <article class="dl-card sr" data-os="windows" data-tilt-card>
           <p class="dl-os"><svg class="i" aria-hidden="true"><use href="#i-windows"/></svg>Windows <span class="dl-badge" data-rec-badge>Рекомендуется для вас</span></p>
           <h3>Установщик <code>.exe</code></h3>
-          <p class="dl-size" data-auto="size-installer">~241&nbsp;MB</p>
+          <p class="dl-size"><span data-auto="size-installer" dir="ltr">~241&nbsp;MB</span></p>
           <p class="dl-desc">Добавляет ярлык в меню «Пуск» и обновляет приложение в той же папке. У установщика нет цифровой подписи, поэтому Windows SmartScreen может показать предупреждение. Чтобы продолжить, нажмите «Подробнее», затем «Выполнить в любом случае».</p>
-          <a class="btn btn-primary" data-auto-href="installer" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.6.0/WhisperTranscriberSuite-Installer-Windows-v2.6.0.exe" rel="noopener"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg>Скачать установщик</a>
+          <a class="btn btn-primary" data-auto-href="installer" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.7.0/WhisperTranscriberSuite-Installer-Windows-v2.7.0.exe" rel="noopener"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg>Скачать установщик</a>
         </article>
         <article class="dl-card sr" data-os="windows-portable" data-tilt-card>
           <p class="dl-os"><svg class="i" aria-hidden="true"><use href="#i-windows"/></svg>Портативная версия для Windows</p>
           <h3>Портативная версия <code>.zip</code></h3>
-          <p class="dl-size" data-auto="size-portable">~360&nbsp;MB</p>
+          <p class="dl-size"><span data-auto="size-portable" dir="ltr">~360&nbsp;MB</span></p>
           <p class="dl-desc">Распакуйте и запустите. Установка и права администратора не нужны. Можно запустить с USB-накопителя. У этой версии тоже нет цифровой подписи.</p>
-          <a class="btn btn-ghost" data-auto-href="portable" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.6.0/WhisperTranscriberSuite-Portable-Windows-v2.6.0.zip" rel="noopener">Скачать ZIP</a>
+          <a class="btn btn-ghost" data-auto-href="portable" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.7.0/WhisperTranscriberSuite-Portable-Windows-v2.7.0.zip" rel="noopener">Скачать ZIP</a>
         </article>
         <p class="usage-note">Полная версия по умолчанию отправляет статистику использования. Аудио и расшифровки в неё никогда не входят. Отключить её можно в меню «Справка → Статистика использования».</p>
         <div class="store-edition">
@@ -911,7 +912,7 @@
           <p class="dl-size"><span data-auto="size-mac-arm64" dir="ltr">~280&nbsp;MB</span> · <span data-auto="size-mac-x64" dir="ltr">~306&nbsp;MB</span></p>
           <p class="dl-desc">Apple не проверила и не одобрила эту сборку, поэтому macOS блокирует первый запуск после установки из образа диска.</p>
           <p class="dl-desc"><a href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/INSTALL.md#on-a-mac" rel="noopener">Как запустить на Mac</a></p>
-          <div class="dl-pair"><a class="btn btn-ghost" data-auto-href="mac-arm64" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.6.0/WhisperTranscriberSuite-v2.6.0-macOS-arm64.dmg" rel="noopener">Apple Silicon</a><a class="btn btn-ghost" data-auto-href="mac-x64" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.6.0/WhisperTranscriberSuite-v2.6.0-macOS-x64.dmg" rel="noopener">Intel</a></div>
+          <div class="dl-pair"><a class="btn btn-ghost" data-auto-href="mac-arm64" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.7.0/WhisperTranscriberSuite-v2.7.0-macOS-arm64.dmg" rel="noopener">Apple Silicon</a><a class="btn btn-ghost" data-auto-href="mac-x64" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.7.0/WhisperTranscriberSuite-v2.7.0-macOS-x64.dmg" rel="noopener">Intel</a></div>
         </article>
         <article class="dl-card dl-card-source sr" data-os="linux" data-tilt-card>
           <p class="dl-os"><svg class="i" aria-hidden="true"><use href="#i-terminal"/></svg>Linux и исходный код <span class="dl-badge" data-rec-badge hidden>Рекомендуется для вас</span></p>
@@ -965,7 +966,7 @@ python gui.py</code></pre>
             <tr><th scope="row">Метки говорящих</th><td>Да</td><td>Зависит от движка</td><td>Да</td><td>Да</td></tr>
             <tr><th scope="row">Источник — YouTube</th><td>Скачать и транскрибировать</td><td>Воспроизводить по ссылке</td><td>Транскрибировать по ссылке</td><td>Транскрибировать по ссылке</td></tr>
             <tr><th scope="row">Форматы экспорта</th><td><bdi dir="ltr" translate="no">SRT, VTT, DOCX, PDF + 10</bdi></td><td><bdi dir="ltr" translate="no">SRT, VTT, ASS</bdi></td><td><bdi dir="ltr" translate="no">SRT, VTT, DOCX, PDF</bdi></td><td><bdi dir="ltr" translate="no">SRT, VTT, TXT, DOCX</bdi></td></tr>
-            <tr><th scope="row">Цифровая подпись установщика с сайта</th><td>Нет (упрощённая версия из Microsoft Store: да)</td><td>Не указано</td><td>Да, согласно документации</td><td>Нет</td></tr>
+            <tr><th scope="row">Цифровая подпись установщика с сайта</th><td>Нет (упрощённая версия из Microsoft Store: да)</td><td>Нет</td><td>Да</td><td>Нет</td></tr>
             <tr><th scope="row">Версия из Microsoft Store</th><td>Да, упрощённая версия</td><td>—</td><td>—</td><td>—</td></tr>
             <tr><th scope="row">Языки интерфейса</th><td>42</td><td>36</td><td>22</td><td>15</td></tr>
             <tr><th scope="row">Разметка справа налево</th><td>Да</td><td>—</td><td>—</td><td>—</td></tr>
@@ -973,7 +974,7 @@ python gui.py</code></pre>
           </tbody>
         </table>
       </div>
-      <p class="compare-note" id="compare-note">Подписи для Windows и версии в Microsoft Store проверены <time dir="ltr" datetime="2026-12-19">2026-12-19</time>. Остальные строки проверены <time dir="ltr" datetime="2026-12-12">2026-12-12</time>. Прочерк означает, что возможность не удалось проверить. См. <a href="/compare/" hreflang="en">официальные источники</a>.</p>
+      <p class="compare-note" id="compare-note">Подписи для Windows и версии в Microsoft Store проверены <time dir="ltr" datetime="2026-12-24">2026-12-24</time>. Остальные строки проверены <time dir="ltr" datetime="2026-12-24">2026-12-24</time>. Прочерк означает, что возможность не удалось проверить. См. <a href="/compare/" hreflang="en">официальные источники</a>.</p>
     </div>
   </section>
 
@@ -993,13 +994,13 @@ python gui.py</code></pre>
         <details><summary>На каких платформах работает приложение?</summary><div class="faq-a"><p>Windows, macOS и Linux. Для загрузки доступны установщик для Windows, портативный архив ZIP для Windows и образ DMG для macOS; в Linux приложение запускается из исходного кода.</p></div></details>
         <details><summary>Какие форматы транскриптов поддерживает приложение?</summary><div class="faq-a"><p>SRT, VTT, ASS, TSV, TXT, JSON, LRC, Markdown, DOCX и PDF, а также oTranscribe, ELAN, InqScribe и Express Scribe.</p></div></details>
         <details><summary>Может ли приложение определять, кто говорит?</summary><div class="faq-a"><p>Да. Отметьте «Определить говорящих», чтобы получить разметку по говорящим (диаризацию). Можно добавить метки времени для каждого слова и обработать только нужный отрезок записи.</p></div></details>
-        <details><summary>Может ли приложение транскрибировать звук с микрофона или системное аудио в реальном времени?</summary><div class="faq-a"><p>Да, на вкладке «В реальном времени» — звук с микрофона или системное аудио транскрибируются сразу по мере звучания.</p></div></details>
+        <details><summary>Может ли приложение транскрибировать звук с микрофона или системное аудио в реальном времени?</summary><div class="faq-a"><p>Да, на вкладке «В реальном времени» — звук с микрофона, системное аудио или, в Windows, и то и другое вместе транскрибируются сразу по мере звучания.</p></div></details>
         <details><summary>Может ли приложение скачивать и транскрибировать онлайн-видео, например с YouTube?</summary><div class="faq-a"><p>Да, с любого сайта, поддерживаемого yt-dlp, с возможностью автоматической транскрибации после скачивания.</p></div></details>
         <details><summary>Может ли приложение составить краткую сводку транскрипта, выделить задачи или ответить на вопросы по тексту?</summary><div class="faq-a"><p>Да, через опциональную вкладку Инструменты ИИ в окне просмотра транскрипта: создание сводки, списка задач, ответы на вопросы и пофразовый перевод с сохранением двуязычного SRT. По умолчанию эта функция отключена.</p></div></details>
-        <details><summary>Может ли приложение клонировать голос и озвучивать им новый текст?</summary><div class="faq-a"><p>Да, через дополнительную вкладку «Клонирование голоса» с помощью OmniVoice (Apache-2.0) — полностью на вашем компьютере. По умолчанию функция отключена; её можно включить во время установки, при этом необходимо подтвердить наличие разрешения на клонирование образца голоса.</p></div></details>
+        <details><summary>Может ли приложение клонировать голос и озвучивать им новый текст?</summary><div class="faq-a"><p>Да, через дополнительную вкладку «Голос» с помощью OmniVoice (Apache-2.0) — полностью на вашем компьютере. По умолчанию функция отключена; её можно включить во время установки, при этом необходимо подтвердить наличие разрешения на клонирование образца голоса.</p></div></details>
         <details><summary>Чем это отличается от прямого обращения к Whisper API?</summary><div class="faq-a"><p>По умолчанию модель запускается локально через faster-whisper, поэтому нет поминутной оплаты за API, а аудио не покидает ваш компьютер — если только вы сами явно не выберете один из двух облачных бэкендов.</p></div></details>
-        <details><summary>Могут ли несколько человек в одной локальной сети использовать приложение без установки на каждый компьютер?</summary><div class="faq-a"><p>Да — режим «Веб / LAN-доступ» превращает этот компьютер в страницу транскрибации, которой могут пользоваться другие устройства в сети.</p></div></details>
-        <details><summary>Может ли приложение превратить ссылку на видео в видео с субтитрами?</summary><div class="faq-a"><p>Да. На вкладке «Скачать видео» отметьте <b>Создать видео с субтитрами</b>: приложение скачает видео, расшифрует его с помощью Whisper и встроит субтитры через ffmpeg, создав файл с именем исходного видео и <code>-subbed.mp4</code>. Исходная загрузка и расшифровка сохраняются, а существующий <code>-subbed.mp4</code> никогда не перезаписывается.</p></div></details>
+        <details><summary>Могут ли несколько человек в одной локальной сети использовать приложение без установки на каждый компьютер?</summary><div class="faq-a"><p>Да — «Доступ с телефона» превращает этот компьютер в страницу транскрибации, которой могут пользоваться другие устройства в сети.</p></div></details>
+        <details><summary>Может ли приложение превратить ссылку на видео в видео с субтитрами?</summary><div class="faq-a"><p>Да. На вкладке «Скачать» откройте <b>Дополнительные параметры</b> и отметьте <b>Создать видео с субтитрами</b>: приложение скачает видео, расшифрует его с помощью Whisper и встроит субтитры через ffmpeg, создав файл с именем исходного видео и <code>-subbed.mp4</code>. Исходная загрузка и расшифровка сохраняются, а существующий <code>-subbed.mp4</code> никогда не перезаписывается.</p></div></details>
         <details><summary>Что блокирует режим «Работать офлайн»?</summary><div class="faq-a"><p>Команда <b>Файл → Работать офлайн</b> блокирует онлайн-функции и автоматические проверки. Чтобы убедиться в этом, выберите <em>Проверить офлайн сейчас</em>. Общий доступ по локальной сети можно оставить включённым. При подключении к интернету приложение со всеми функциями по умолчанию также проверяет настройки и наличие обновлений и отправляет статистику использования (Справка → Статистика использования). Редакция из Microsoft Store не выполняет собственных проверок настроек и наличия обновлений и отправляет статистику использования, только если вы включите эту функцию.</p></div></details>
         <details><summary>Как связаться с авторами проекта?</summary><div class="faq-a"><p>Сообщения об ошибках и запросы новых функций принимаются в <a href="https://github.com/Milomilo777/whisper-transcriber-suite/issues" rel="noopener">GitHub Issues</a>, вопросы — в <a href="https://github.com/Milomilo777/whisper-transcriber-suite/discussions" rel="noopener">Discussions</a>, а всё остальное — по электронной почте (адрес отображается по запросу в <a href="#contact">разделе «Контакты»</a>). Отчёты об уязвимостях отправляются через приватный механизм сообщений об уязвимостях GitHub.</p></div></details>
         <details><summary>Как найти запись после сбоя?</summary><div class="faq-a"><p>Откройте вкладку «В реальном времени», чтобы найти сохранённый текст или сделать копию аудиозаписи для расшифровки.</p></div></details>

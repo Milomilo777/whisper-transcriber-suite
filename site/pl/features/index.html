@@ -169,7 +169,7 @@
   "@context": "https://schema.org",
   "@type": "WebPage",
   "datePublished": "2026-12-19",
-  "dateModified": "2026-12-19",
+  "dateModified": "2026-12-24",
   "name": "Wszystkie funkcje darmowej aplikacji do transkrypcji offline z modelem Whisper",
   "url": "https://whisper-transcriber-suite.com/pl/features/",
   "inLanguage": "pl"
@@ -272,7 +272,7 @@
         <div><a href="#voice">Opcjonalne narzędzia głosowe</a></div>
         <div><a href="#comfort">Narzędzia na co dzień</a></div>
       </div>
-      <div class="versions"><a href="#whats-new">Historia rozwoju</a><a translate="no" href="#v2-6">2.6</a><a translate="no" href="#v2-5">2.5</a><a translate="no" href="#v2-4">2.4</a><a translate="no" href="#v2-3">2.3</a><a translate="no" href="#v2-2">2.2</a><a translate="no" href="#v2-1">2.1</a><a translate="no" href="#v2-0">2.0</a><a translate="no" href="#v1"><bdi dir="ltr">1.x</bdi></a></div>
+      <div class="versions"><a href="#whats-new">Historia rozwoju</a><a translate="no" href="#v2-7">2.7</a><a translate="no" href="#v2-6">2.6</a><a translate="no" href="#v2-5">2.5</a><a translate="no" href="#v2-4">2.4</a><a translate="no" href="#v2-3">2.3</a><a translate="no" href="#v2-2">2.2</a><a translate="no" href="#v2-1">2.1</a><a translate="no" href="#v2-0">2.0</a><a translate="no" href="#v1"><bdi dir="ltr">1.x</bdi></a></div>
     </nav>
     <p class="key">„Tylko pełna wersja” oznacza, że funkcja jest niedostępna w <a href="/store/#editions">wersji z Microsoft Store</a>.</p>
     <p class="film-note">Filmy po angielsku z napisami. YouTube załaduje się, gdy włączysz odtwarzanie.</p>
@@ -369,7 +369,7 @@
     <li>Wybierz jakość, format i zakres czasu.</li>
     <li><a href="#limit-download-speed">Ogranicz prędkość pobierania</a></li>
     <li>Korzystaj z dostępnych napisów.</li>
-    <li>Transkrybuj po pobraniu.</li>
+    <li>Pobierz i transkrybuj w jednym kroku.</li>
     <li><a href="#make-subtitled-video">Utwórz wideo z napisami</a></li>
   </ul>
   <a class="watch upright" href="https://www.youtube.com/watch?v=1Jih3YbyWJQ" data-tour-load="1Jih3YbyWJQ">
@@ -438,7 +438,7 @@
     <li>Streszczaj transkrypcje i wypisuj zadania do wykonania.</li>
     <li>Zadawaj pytania o nagranie.</li>
     <li>Twórz dwujęzyczne napisy SRT.</li>
-    <li>Używaj narzędzi lokalnie z dodatkowym oprogramowaniem lub wysyłaj tekst do swojego dostawcy usług.</li>
+    <li>Używaj narzędzi AI na swoim komputerze po instalacji jednym przyciskiem lub wysyłaj tekst do swojego dostawcy usług.</li>
   </ul>
 </section>
 <section class="ability" id="voice">
@@ -466,21 +466,61 @@
   <section class="section whatsnew" id="whats-new" aria-labelledby="growth">
     <div class="wrap">
       <h2 id="growth">Historia rozwoju</h2>
-      <div data-release="2.6.0">
+      <div data-release="2.7.0">
+        <header class="section-head" id="v2-7">
+          <h2 id="new-title">Co nowego w 2.7? <span class="h2-soft">Prostsze zakładki i więcej pomocy dla Twojego języka.</span></h2>
+        <time class="release-date" dir="ltr" translate="no" datetime="2026-12-24">2026-12-24</time>
+        </header>
+        <div class="new-grid">
+          <article class="new-card" data-release-feature="caption-window" id="live-captions-above-other-programs">
+            <h3>Napisy na żywo nad innymi programami</h3>
+            <p>W zakładce <b>Na żywo</b> kliknij <b>Okno z napisami</b>, aby widzieć najnowsze wiersze dużą czcionką podczas pracy w innym programie. Zamknięcie tego okna nie przerywa nasłuchiwania.</p>
+          </article>
+          <article class="new-card" data-release-feature="language-models" id="models-for-13-more-languages">
+            <h3>Modele dla 13 kolejnych języków</h3>
+            <p>Wybierz rosyjski, hindi, turecki, koreański lub jeden z pozostałych języków, a aplikacja zaproponuje model wytrenowany specjalnie dla niego. Łącznie taki model ma już 20 języków. Dane o dokładności pochodzą od tych, którzy opublikowali modele, lub z publicznego rankingu. Przycisk <b>Wróć do Whisper</b> cofa ten wybór jednym kliknięciem.</p>
+          </article>
+          <article class="new-card" data-release-feature="reading-view" id="correct-while-you-read">
+            <h3>Poprawiaj podczas czytania</h3>
+            <p>Transkrypt otwiera się jako ciągły tekst. Kliknij dwukrotnie zdanie, aby je poprawić. W oknie <b>Znajdź i zamień</b> zaznacz <b>Poprawiaj to też w nowych transkryptach</b>, aby ta sama poprawka działała także w przyszłości.</p>
+          </article>
+          <article class="new-card" id="record-both-sides-of-a-call">
+            <h3>Nagrywaj obie strony rozmowy</h3>
+            <p>W systemie Windows wybierz <b>Mikrofon + dźwięk komputera</b> w zakładce <b>Na żywo</b>. Aplikacja zachowuje oba nagrania i oznacza każdy wiersz jako „Ja” lub „Komputer”. Zanim zaczniesz nagrywać, poproś o zgodę.</p>
+          </article>
+          <article class="new-card" id="find-your-way-faster">
+            <h3>Szybciej znajdziesz to, czego szukasz</h3>
+            <p>Zakładki Pobierz, Na żywo, Głos i Dostęp z telefonu pokazują najpierw główne elementy sterujące. Reszta jest w sekcji <b>Więcej opcji</b>. Możesz też korzystać z wyszukiwania w oknie <b>Ustawienia zaawansowane</b>.</p>
+          </article>
+          <article class="new-card" id="save-a-part-of-a-recording">
+            <h3>Zapisz część nagrania</h3>
+            <p>Odznacz <b>Widok do czytania</b> i zaznacz wiersze następujące po sobie. Kliknij prawym przyciskiem myszy i wybierz <b>Zapisz jako klip…</b>, aby otrzymać plik MP3 lub, jeśli to wideo, MP4. Naciśnij <b>M</b>, aby oznaczyć ważne wiersze.</p>
+          </article>
+          <article class="new-card" id="set-up-the-offline-ai-tools-with-one-button">
+            <h3>Skonfiguruj narzędzia AI offline jednym przyciskiem</h3>
+            <p>Na własnym komputerze uzyskasz podsumowanie nagrania, listę zadań lub odpowiedzi na pytania o nie. Potrzeba 6 GB pamięci i pobrania około 1,3 GB danych, a na Macu także systemu macOS 13.3 lub nowszego. Narzędzia działają najlepiej po angielsku, dlatego sprawdzaj odpowiedzi.</p>
+          </article>
+          <article class="new-card" id="listen-in-persian-and-english">
+            <h3>Słuchaj tekstu czytanego na głos po persku i angielsku</h3>
+            <p>Opcjonalna zakładka <b>Głos</b> może czytać na głos teksty po persku i angielsku za pomocą tiny-ava. W systemie Windows zaznacz ją w instalatorze; w wersji Portable jest ukryta. Po pobraniu około 46 MB działa to offline.</p>
+          </article>
+        </div>
+      </div>
+      <div class="release-gap">
         <header class="section-head" id="v2-6">
-          <h2 id="new-title">Co nowego w 2.6? <span class="h2-soft">Od nagrania do gotowych napisów.</span></h2>
+          <h2 id="previous-release-title">Co nowego w 2.6? <span class="h2-soft">Od nagrania do gotowych napisów.</span></h2>
         <time class="release-date" dir="ltr" translate="no" datetime="2026-12-16">2026-12-16</time>
         </header>
         <div class="new-grid">
-          <article class="new-card" data-release-feature="recording-recovery" id="interrupted-recordings">
+          <article class="new-card" id="interrupted-recordings">
             <h3>Przerwane nagrania</h3>
             <p>Po awarii otwórz <b>Na żywo</b> i odszukaj nagranie według daty i czasu trwania. Otwórz folder z zapisanym tekstem lub zapisz kopię nagrania audio do transkrypcji.</p>
           </article>
-          <article class="new-card" data-release-feature="storage-drive" id="choose-a-drive-for-models-and-temporary-files">
+          <article class="new-card" id="choose-a-drive-for-models-and-temporary-files">
             <h3>Wybierz dysk na modele i pliki tymczasowe.</h3>
             <p>Wybierz dysk w sekcji <b>Szybki start</b>. Aby przenieść istniejące pliki, wybierz <b>Ustawienia zaawansowane → Przenieś pliki…</b> i uruchom ponownie aplikację, jeśli pojawi się taki komunikat.</p>
           </article>
-          <article class="new-card" data-release-feature="flagged-lines" id="see-why-a-line-is-flagged">
+          <article class="new-card" id="see-why-a-line-is-flagged">
             <h3>Sprawdź, dlaczego wiersz został oznaczony.</h3>
             <p>Najedź kursorem na oznaczony wiersz lub wybierz go za pomocą klawiatury. Klawisz F8 pozwala przechodzić między bieżącymi wynikami wyszukiwania.</p>
           </article>
@@ -490,7 +530,7 @@
           </article>
           <article class="new-card">
             <h3>Kopiuj cały transkrypt</h3>
-            <p>Wybierz <b>Eksportuj akapity → Kopiuj cały transkrypt</b>. Skopiowany tekst zawiera również nazwy mówców, niezapisane zmiany i wiersze ukryte przez wyszukiwanie.</p>
+            <p>Wybierz <b>Eksport → Kopiuj cały transkrypt</b>. Skopiowany tekst zawiera również nazwy mówców, niezapisane zmiany i wiersze ukryte przez wyszukiwanie.</p>
           </article>
           <article class="new-card" id="adjust-subtitle-line-breaks">
             <h3>Dostosuj podział napisów na wiersze</h3>
@@ -508,7 +548,7 @@
       </div>
       <div class="release-gap">
         <header class="section-head" id="v2-5">
-          <h2 id="previous-release-title">Co nowego w 2.5? <span class="h2-soft">Więcej możliwości pracy z transkryptem.</span></h2>
+          <h2>Co nowego w 2.5? <span class="h2-soft">Więcej możliwości pracy z transkryptem.</span></h2>
         <time class="release-date" dir="ltr" translate="no" datetime="2026-11-26">2026-11-26</time>
           <p class="section-lede">Wybierz ścieżkę audio, odzyskaj dźwięk z uszkodzonego nagrania oraz edytuj lub porównuj transkrypty. Ta wersja dodaje też lokalny dostęp dla asystentów AI i limit temperatury GPU. Naprawiono ponad 60 błędów.</p>
         </header>
@@ -602,7 +642,7 @@
         </article>
         <article class="new-card sr">
           <h3>Groq jednym kliknięciem</h3>
-          <p>Kliknij <em>Użyj Groq</em> w <em>Zaawansowane → AI</em> i dodaj bezpłatny klucz Groq, aby tworzyć podsumowania i tłumaczenia za pomocą szybkiego modelu online. Opcja <em>Najlepsza jakość</em> dla języka perskiego korzysta teraz z modelu trenowanego dla tego języka.</p>
+          <p>Kliknij <em>Użyj Groq</em> w <em>Ustawienia zaawansowane → Narzędzia AI</em> i dodaj bezpłatny klucz Groq, aby tworzyć podsumowania i tłumaczenia za pomocą szybkiego modelu online. Tryb <em>Najlepszy</em> dla języka perskiego korzysta teraz z modelu trenowanego dla tego języka.</p>
         </article>
       </div>
       <header class="section-head sr release-gap" id="v2-2">
@@ -620,7 +660,7 @@
         </article>
         <article class="new-card sr">
           <h3>Używaj z telefonu</h3>
-          <p>Włącz <em>Udostępnianie w sieci lokalnej</em> na zakładce Dostęp przez sieć / LAN, zeskanuj kod QR i wyślij nagranie z telefonu w tej samej sieci Wi-Fi. Strona ma duże przyciski, a transkrypcję robi komputer.</p>
+          <p>Włącz opcję <em>Udostępnij w sieci lokalnej</em> w zakładce Dostęp z telefonu, zeskanuj kod QR i wyślij nagranie z telefonu w tej samej sieci Wi-Fi. Strona ma duże przyciski, a transkrypcję robi komputer.</p>
         </article>
         <article class="new-card sr">
           <h3>Okno od prawej do lewej</h3>
@@ -672,13 +712,13 @@
       <div class="new-grid">
         <article class="new-card sr">
           <h3>Prędkość i pozostały czas</h3>
-          <p>Karta Kolejka transkrypcji pokazuje, jak szybko przebiega każda transkrypcja i w przybliżeniu ile czasu pozostało, na przykład <em>około 4.8x, pozostało 6 min</em>. Karta wyniku informuje o prędkości, modelu i urządzeniu po ukończeniu zadania.</p>
-          <figure class="new-shot"><img src="/assets/shots/queue-640.webp" alt="Karta Kolejka transkrypcji z kolumną Prędkość i pozostały czas wskazującą około 6.8x, pozostały 2 min dla trwającego zadania" width="640" height="362" loading="lazy" decoding="async"></figure>
+          <p>Karta Kolejka pokazuje, jak szybko przebiega każda transkrypcja i w przybliżeniu ile czasu pozostało, na przykład <em>około 4.8x, pozostało 6 min</em>. Po ukończeniu zadania <em>Pokaż szczegóły</em> informuje o prędkości, modelu i urządzeniu.</p>
+          <figure class="new-shot"><img src="/assets/shots/queue-640.webp" alt="Karta Kolejka z kolumną Szybkość i pozostały czas wskazującą około 6.8x, pozostało 2 min dla trwającego zadania" width="640" height="362" loading="lazy" decoding="async"></figure>
         </article>
         <article class="new-card sr" id="make-subtitled-video">
           <h3>Utwórz wideo z napisami</h3>
-          <p>Zaznacz tę opcję na karcie Pobierz wideo, a link stanie się <code>&lt;title&gt;-subbed.mp4</code> z wtopionymi napisami: pobieranie, transkrypcja i wtapianie napisów jako jedno zadanie w kolejce z paskiem postępu i działającym przyciskiem Anuluj. Pobrany plik oraz transkrypcja zostają zachowane.</p>
-          <figure class="new-shot"><img src="/assets/shots/download-640.webp" alt="Karta „Pobierz wideo”: link do wideo, folder, wybór jakości, „Transkrybuj po pobraniu”, „Utwórz wideo z napisami” i „Więcej opcji”" width="640" height="362" loading="lazy" decoding="async"></figure>
+          <p>Zaznacz tę opcję w sekcji <em>Więcej opcji</em> w zakładce Pobierz, a link stanie się <code>&lt;title&gt;-subbed.mp4</code> z wtopionymi napisami: pobieranie, transkrypcja i wtapianie napisów to jedno zadanie w kolejce z paskiem postępu i działającym przyciskiem Anuluj. Pobrany plik oraz transkrypcja zostają zachowane.</p>
+          <figure class="new-shot"><img src="/assets/shots/download-640.webp" alt="Karta „Pobierz”: link do wideo, folder, wybór jakości, „Transkrybuj po pobraniu”, „Utwórz wideo z napisami” i „Więcej opcji”" width="640" height="362" loading="lazy" decoding="async"></figure>
         </article>
         <article class="new-card sr" id="share-a-transcript-as-one-web-page">
           <h3>Udostępnij transkrypcję jako jedną stronę internetową</h3>
@@ -702,7 +742,7 @@
         </article>
         <article class="new-card sr">
           <h3>Szybki start i przykładowy klip</h3>
-          <p>Nowa instalacja pyta o język, tryb Szybki lub Najlepsza jakość oraz folder i pokazuje rozmiar modelu przed pobraniem czegokolwiek. 18-sekundowy klip z domeny publicznej pozwala zobaczyć rzeczywistą transkrypcję, zanim wybierzesz własny plik.</p>
+          <p>Nowa instalacja pyta o język, tryb Szybki lub Najlepszy oraz folder i pokazuje rozmiar modelu przed pobraniem czegokolwiek. 18-sekundowy klip z domeny publicznej pozwala zobaczyć rzeczywistą transkrypcję, zanim wybierzesz własny plik.</p>
         </article>
       </div>
       <p class="feature-more sr">Również nowe w 2.0: funkcja Tekst na głos czyta teksty do 100 000 znaków fragment po fragmencie, przycisk <em>Aktualizuj</em> odświeża narzędzie do pobierania wideo bez uprawnień administratora, a dyskretny pasek aktualizacji zastępuje okno dialogowe. Karta Video Tiling została usunięta. Wszystko znajdziesz w <a href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/CHANGELOG.md" rel="noopener">dzienniku zmian</a>.</p>

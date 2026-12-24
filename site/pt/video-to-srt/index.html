@@ -138,7 +138,7 @@
       "inLanguage": "pt",
       "image": "https://whisper-transcriber-suite.com/assets/social-card-2026-09b.png",
       "datePublished": "2026-10-19",
-      "dateModified": "2026-12-19",
+      "dateModified": "2026-12-24",
       "about": {
         "@id": "https://whisper-transcriber-suite.com/#app"
       },
@@ -273,7 +273,7 @@
         <li><b>Opcional:</b> abra <b>Mais opções</b> e preencha <b>Intervalo de tempo</b> (H:MM:SS) para transcrever apenas parte do ficheiro.</li>
         <li><b>Verifique os Formatos de saída</b> em <b>Definições avançadas…</b>. Numa instalação nova, a aplicação guarda ficheiros <b>SRT</b>, JSON e TXT. Após uma atualização, verifique se TXT está selecionado. Adicione <b>VTT</b> para vídeos na Web ou <b>ASS</b> para karaoke. Mantenha JSON selecionado para usar o visualizador.</li>
         <li><b>Opcional:</b> em <b>Mais opções</b>, assinale <b>Marcas temporais por palavra</b> para guardar um início e um fim para cada palavra; os ficheiros ficam maiores. As suas legendas SRT continuam a seguir segmentos inteiros, uma legenda por segmento de fala. Os tempos das palavras são usados por VTT e ASS para o destaque ao estilo karaoke.</li>
-        <li><b>Para um único ficheiro, clique em Transcrever.</b> Para um lote, largue os ficheiros ou selecione-os e confirme. São adicionados automaticamente à fila. Acompanhe o progresso em <b>Fila de transcrição</b>. Em <b>Último resultado</b>, clique em <b>Abrir</b> para abrir o ficheiro SRT.</li>
+        <li><b>Para um único ficheiro, clique em Transcrever.</b> Para um lote, largue os ficheiros ou selecione-os e confirme. São adicionados automaticamente à fila. Acompanhe o progresso em <b>Fila</b>. Em <b>Último resultado</b>, clique na linha com os ficheiros guardados e use <b>Abrir</b> para abrir o ficheiro SRT.</li>
       </ol>
       <figure class="guide-fig">
         <img src="/assets/shots/transcribe.webp" alt="Separador «Transcrever»: área para largar, seletores de «Idioma» e «Precisão», «Mais opções»" width="1180" height="668" loading="lazy" decoding="async">
@@ -282,24 +282,24 @@
 
       <h2>Legendas noutro idioma</h2>
       <div class="guide-body">
-        <p>Para a transcrição manual, desative «Transcrever após a transferência» e «Criar vídeo legendado». Para traduzir o conteúdo de uma ligação, transfira-o primeiro e depois transcreva o ficheiro guardado. Para obter legendas em inglês a partir de fala noutro idioma, abra <b>Mais opções</b> e assinale <b>Saída: tradução para inglês</b>; os ficheiros recebem um nome com .en-translated. Vem desativada por predefinição e não funciona com todos os motores ou modelos. Para outros idiomas, um separador opcional Ferramentas de IA no visualizador de transcrições pode escrever uma SRT bilingue depois de configurar a sua camada de IA (um modelo local que instala, ou um fornecedor online à sua escolha); vem desativado por predefinição.</p>
+        <p>Para ligações, desative «Criar vídeo legendado», clique em «Transferir» e transcreva depois o ficheiro guardado. Para obter legendas em inglês a partir de fala noutro idioma, abra <b>Mais opções</b> e assinale <b>Saída: tradução para inglês</b>; os ficheiros recebem um nome com .en-translated. Vem desativada por predefinição e não funciona com todos os motores ou modelos. Para outros idiomas, um separador opcional Ferramentas de IA no visualizador de transcrições pode escrever um SRT bilingue depois de o ativar, com um modelo local que instala com um só botão ou um fornecedor online à sua escolha; vem desativado por predefinição.</p>
       </div>
       <h2>2. Corrigir (opcional)</h2>
       <div class="guide-body">
-        <p>Abra <b>Ver transcrição</b> a partir do cartão <b>Último resultado</b> (requer a saída JSON, assinalada por predefinição). As opções <b>Localizar e substituir</b> e <b>Remover palavras de enchimento</b> alteram o texto; para edições linha a linha, utilize qualquer editor de legendas. Clique com o botão direito do rato num segmento e escolha <b>Editar marca temporal...</b> para alterar o início e o fim desse segmento específico; os restantes segmentos não se movem.</p>
+        <p>Clique em <b>Abrir transcrição</b> no cartão <b>Último resultado</b> (requer a saída JSON, assinalada por predefinição). As opções <b>Localizar e substituir</b> e <b>Remover hesitações</b> alteram o texto; para edições linha a linha, utilize qualquer editor de legendas. Desmarque <b>Vista de leitura</b>, clique com o botão direito do rato num segmento e escolha <b>Editar marca temporal...</b> para alterar o início e o fim desse segmento específico; os restantes segmentos não se movem.</p>
         <p>Prima F8 para ir para a próxima linha assinalada e ver por que motivo deve revê-la.</p>
         <p>Pré-visualize e aplique quebras de linha nas legendas SRT, WebVTT e ASS sem alterar os tempos.</p>
-        <p>Clique em <b>Guardar alterações (Ctrl+S)</b>: a aplicação guarda a transcrição e, em seguida, recria o .srt e os outros ficheiros de texto adjacentes a partir da transcrição editada, substituindo-os. Um ficheiro alterado noutro local não é modificado e a aplicação indica que este ainda contém o texto antigo. Um PDF nunca é recriado. No Windows, a opção <b>Abrir no Subtitle Edit</b> abre o ficheiro de legendas nesse editor gratuito, que disponibiliza uma vista de forma de onda para afinar a sincronização.</p>
+        <p>Clique em <b>Guardar alterações (Ctrl+S)</b>: a aplicação guarda a transcrição e, em seguida, recria o .srt e os outros ficheiros de texto adjacentes a partir da transcrição editada, substituindo-os. Um ficheiro alterado noutro local não é modificado e a aplicação indica que este ainda contém o texto antigo. O PDF também é recriado. No Windows, a opção <b>Abrir no Subtitle Edit</b> abre o ficheiro de legendas nesse editor gratuito, que disponibiliza uma vista de forma de onda para afinar a sincronização.</p>
       </div>
       <h2>3. Incorporar no vídeo (opcional)</h2>
       <div class="guide-body">
-        <p><b>A partir de uma ligação:</b> mantenha o modo em <b>Áudio e vídeo</b>, assinale <b>Criar vídeo legendado</b> e clique em <b>Descarregar</b>. A aplicação descarrega, transcreve e desenha as legendas num novo ficheiro com o nome do vídeo terminado em -subbed.mp4. O ficheiro descarregado e a transcrição são mantidos e um ficheiro -subbed.mp4 já existente nunca é substituído.</p>
-        <p><b>A partir de um ficheiro já transcrito:</b> abra o separador <b>Fila de transcrição</b>, clique com o botão direito do rato na linha concluída e escolha <b>Incorporar legendas no vídeo...</b>. É necessário um ficheiro SRT, pelo que deve manter o formato SRT assinalado em Formatos de saída. O resultado é um ficheiro MP4 compatível com telemóveis, televisores e navegadores web. A recodificação demora algum tempo; a duração depende do seu computador.</p>
+        <p><b>A partir de uma ligação:</b> mantenha o modo em <b>Áudio e vídeo</b>, abra <b>Mais opções</b>, assinale <b>Criar vídeo legendado</b> e clique em <b>Transferir</b>. A aplicação transfere, transcreve e desenha as legendas num novo ficheiro com o nome do vídeo terminado em -subbed.mp4. O ficheiro transferido e a transcrição são mantidos e um ficheiro -subbed.mp4 já existente nunca é substituído.</p>
+        <p><b>A partir de um ficheiro já transcrito:</b> abra o separador <b>Fila</b>, clique com o botão direito do rato na linha concluída e escolha <b>Incorporar legendas no vídeo...</b>. É necessário um ficheiro SRT, pelo que deve manter o formato SRT assinalado em Formatos de saída. O resultado é um ficheiro MP4 compatível com telemóveis, televisores e navegadores web. A recodificação demora algum tempo; a duração depende do seu computador.</p>
       </div>
 
       <h2>Informações úteis</h2>
       <ul class="know">
-        <li><b>Sincronização.</b> Os tempos do SRT seguem os segmentos do Whisper. A opção <b>Refinar temporização das palavras com stable-ts (mais lento)</b> nas Definições avançadas é um passo adicional opcional que apura a temporização por palavras; descarrega um componente na primeira utilização.</li>
+        <li><b>Sincronização.</b> Os tempos do SRT seguem os segmentos do Whisper. A opção <b>Tempos das palavras mais exatos (mais lento)</b> nas Definições avançadas é um passo adicional opcional que apura a temporização por palavras; transfere um componente na primeira utilização.</li>
         <li><b>Verifique antes de publicar.</b> A aplicação assinala linhas repetidas ou inventadas, mas os nomes e números continuam a merecer uma leitura atenta.</li>
       </ul>
 

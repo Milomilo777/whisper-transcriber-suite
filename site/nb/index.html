@@ -131,9 +131,9 @@
         "https://whisper-transcriber-suite.com/assets/shots/web.webp"
       ],
       "description": "Skrivebordsapp som kjører OpenAIs Whisper-modell lokalt via faster-whisper, whisper.cpp eller NVIDIA Parakeet. Transkriberer lyd og video til SRT, VTT, ASS, TSV, TXT, JSON, LRC, Markdown, DOCX og PDF. Lyden din blir værende på datamaskinen, og ingen konto kreves.",
-      "softwareVersion": "2.6.0",
+      "softwareVersion": "2.7.0",
       "datePublished": "2026-05-11",
-      "dateModified": "2026-12-16",
+      "dateModified": "2026-12-24",
       "operatingSystem": "Windows, macOS, Linux",
       "applicationCategory": "MultimediaApplication",
       "applicationSubCategory": "Speech-to-text transcription",
@@ -151,7 +151,7 @@
         "Adaptiv støyreduksjon",
         "Valgfrie KI-sammendrag, oppfølgingspunkter og tospråklig SRT",
         "Valgfri frakoblet stemmekloning",
-        "Modus for nett-/LAN-tilgang",
+        "Telefontilgang fra det lokale nettverket",
         "Køen viser hastigheten og gjenværende tid for hver transkribering",
         "Lag video med undertekster: last ned, transkriber og brenn undertekster inn i en MP4",
         "Lagre en transkripsjon som én enkelt frakoblet nettside",
@@ -216,7 +216,7 @@
     {
       "@type": "WebPage",
       "datePublished": "2026-10-19",
-      "dateModified": "2026-12-19",
+      "dateModified": "2026-12-24",
       "@id": "https://whisper-transcriber-suite.com/nb/#webpage",
       "url": "https://whisper-transcriber-suite.com/nb/",
       "name": "Whisper Transcriber Suite — gratis frakoblet transkribering",
@@ -304,7 +304,7 @@
       "name": "Kan den transkribere direkte fra mikrofon eller systemlyd?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Ja, fra Live-fanen — en mikrofon eller systemlyden, transkribert i sanntid."
+        "text": "Ja, fra fanen «Direkte» — en mikrofon, systemlyden eller, på Windows, begge deler samtidig, transkribert i sanntid."
       }
     },
     {
@@ -328,7 +328,7 @@
       "name": "Kan den klone en stemme og få den til å lese opp ny tekst?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Ja, via den valgfrie fanen Klon stemmen din, som bruker OmniVoice (Apache-2.0) i sin helhet på din egen maskin. Slått av som standard; velges under installasjonen, og du må bekrefte at du har tillatelse til å klone referansestemmen."
+        "text": "Ja, via den valgfrie fanen «Stemme», som bruker OmniVoice (Apache-2.0) i sin helhet på din egen maskin. Slått av som standard; velges under installasjonen, og du må bekrefte at du har tillatelse til å klone referansestemmen."
       }
     },
     {
@@ -344,7 +344,7 @@
       "name": "Kan flere personer på samme nettverk bruke den uten å installere den på hver maskin?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Ja — Nett-/LAN-tilgangsmodus gjør denne maskinen om til en transkripsjonsside som andre enheter på nettverket kan bruke."
+        "text": "Ja — «Telefontilgang» gjør denne maskinen om til en transkripsjonsside som andre enheter på nettverket kan bruke."
       }
     },
     {
@@ -352,7 +352,7 @@
       "name": "Kan den gjøre om en videolenke til en video med undertekster?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Ja. Under fanen Last ned videoer krysser du av for Lag video med undertekster: appen laster ned videoen, transkriberer den med Whisper og brenner inn undertekstene med ffmpeg, noe som gir en fil oppkalt etter videoen med -subbed.mp4. Både nedlastingen og transkripsjonen beholdes, og en eksisterende -subbed.mp4 erstattes aldri."
+        "text": "Ja. På fanen «Last ned» åpner du «Flere alternativer» og krysser av for «Lag video med undertekster»: appen laster ned videoen, transkriberer den med Whisper og brenner inn undertekstene med ffmpeg, noe som gir en fil oppkalt etter videoen med -subbed.mp4. Både nedlastingen og transkripsjonen beholdes, og en eksisterende -subbed.mp4 erstattes aldri."
       }
     },
     {
@@ -578,15 +578,15 @@
 
     <div class="wrap hero-grid">
       <div class="hero-copy">
-        <p class="kicker"><span class="kicker-dot" aria-hidden="true"></span>Gratis og åpen kildekode · BSD-3-Clause · <span data-auto="version">v2.6.0</span></p>
+        <p class="kicker"><span class="kicker-dot" aria-hidden="true"></span>Gratis og åpen kildekode · BSD-3-Clause · <span data-auto="version">v2.7.0</span></p>
         <h1 class="hero-title" id="hero-title">
           <span class="line"><span class="headline">Transkriber med Whisper</span></span> <span class="line"><span class="headline">gratis og uten nett</span></span> <span class="line"><span class="headline grad-text">på din egen maskin</span></span>
         </h1>
         <p class="hero-lede">Gjør om lyd og video til tekst og SRT-undertekster på Windows, macOS eller Linux. Lokal transkribering krever ingen konto og laster ikke opp lyd.</p>
         <div class="hero-actions">
-          <a class="btn btn-primary btn-lg" data-os-cta data-auto-href="installer" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.6.0/WhisperTranscriberSuite-Installer-Windows-v2.6.0.exe" rel="noopener"> <svg class="i" aria-hidden="true"><use href="#i-download"/></svg><span data-os-label>Last ned for Windows</span> </a> <a class="btn btn-ghost btn-lg" href="/example/">Se et ferdig eksempel</a> <a class="try-link" href="/nb/try/">Prøv i nettleseren</a>
+          <a class="btn btn-primary btn-lg" data-os-cta data-auto-href="installer" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.7.0/WhisperTranscriberSuite-Installer-Windows-v2.7.0.exe" rel="noopener"> <svg class="i" aria-hidden="true"><use href="#i-download"/></svg><span data-os-label>Last ned for Windows</span> </a> <a class="btn btn-ghost btn-lg" href="/example/">Se et ferdig eksempel</a> <a class="try-link" href="/nb/try/">Prøv i nettleseren</a>
         </div>
-        <p class="installer-note" data-installer-note>Installasjonsprogram <span data-auto="size-installer">~241&nbsp;MB</span> · talemodellen lastes ned én gang ved første bruk</p>
+        <p class="installer-note" data-installer-note>Installasjonsprogram <span data-auto="size-installer" dir="ltr">~241&nbsp;MB</span> · talemodellen lastes ned én gang ved første bruk</p>
         <ul class="proof" aria-label="Kort fortalt">
           <li class="store-proof"><a href="https://apps.microsoft.com/detail/9P2LJD875RBF" rel="noopener"><img src="/assets/microsoft-store.svg" alt="Microsoft Store" translate="no" width="132" height="36"></a><span>Utgaven i Microsoft Store er sertifisert av Microsoft. Den har færre funksjoner enn den fullstendige appen.</span></li>
           <li>Nedlastinger: <strong data-auto="downloads">27,700+</strong></li>
@@ -601,7 +601,7 @@
             <figure class="win win-sm win-a"><div class="win-bar"><i></i><i></i><i></i><span>Direkte</span></div><img src="/assets/shots/live-640.webp" fetchpriority="low" decoding="async" alt="" width="640" height="362"></figure>
           </div>
           <div class="float-layer l-mid">
-            <figure class="win win-sm win-b"><div class="win-bar"><i></i><i></i><i></i><span>Last ned videoer</span></div><img src="/assets/shots/download-640.webp" fetchpriority="low" decoding="async" alt="" width="640" height="362"></figure>
+            <figure class="win win-sm win-b"><div class="win-bar"><i></i><i></i><i></i><span>Last ned</span></div><img src="/assets/shots/download-640.webp" fetchpriority="low" decoding="async" alt="" width="640" height="362"></figure>
           </div>
           <div class="float-layer l-front">
             <figure class="win win-main"><div class="win-bar"><i></i><i></i><i></i><span>Whisper Transcriber Suite</span></div><img src="/assets/shots/transcribe.webp" srcset="/assets/shots/transcribe-640.webp 640w, /assets/shots/transcribe.webp 1180w" sizes="(max-width: 1080px) 72vw, 480px" alt="" width="1180" height="668" fetchpriority="high"></figure>
@@ -672,10 +672,10 @@
           <div class="reel-ring" data-reel-ring>
             <figure class="reel-card" data-title="Transkriber" data-caption="Et område for å slippe filer, en språkvelger og et nivå for ”Nøyaktighet”; resten ligger under ”Flere alternativer”."><div class="win-bar"><i></i><i></i><i></i><span>Transkriber</span></div><img src="/assets/shots/transcribe-640.webp" alt="Fanen ”Transkriber”: slippområde, valg for ”Språk” og ”Nøyaktighet”, ”Flere alternativer”" width="640" height="362" loading="lazy" decoding="async"></figure>
             <figure class="reel-card" data-title="Direkte" data-caption="Transkriber fra en mikrofon — eller hva enn denne maskinen spiller av — i sanntid, med en inngangsnivåmåler."><div class="win-bar"><i></i><i></i><i></i><span>Direkte</span></div><img src="/assets/shots/live-640.webp" alt="Direkte-fanen: mikrofon- eller systemlydkilde, språk- og modellvelgere, inngangsnivåmåler og et panel for direktetranskripsjon" width="640" height="362" loading="lazy" decoding="async"></figure>
-            <figure class="reel-card" data-title="Last ned videoer" data-caption="Velg et format, klipp ut et tidsområde, se hvilke undertekster videoen allerede har, og transkriber den eventuelt eller brenn undertekstene inn i en ny MP4."><div class="win-bar"><i></i><i></i><i></i><span>Last ned videoer</span></div><img src="/assets/shots/download-640.webp" alt="Fanen ”Last ned videoer”: videolenke, mappe, kvalitetsvalg, ”Transkriber etter nedlasting”, ”Lag video med undertekster” og ”Flere alternativer”" width="640" height="362" loading="lazy" decoding="async"></figure>
-            <figure class="reel-card" data-title="Transkripsjonskø" data-caption="Gruppejobber med fremdrift i sanntid, hastighet og gjenstående tid — sett på pause, gjenoppta, avbryt, kjør på nytt eller fjern hvilken som helst rad."><div class="win-bar"><i></i><i></i><i></i><span>Transkripsjonskø</span></div><img src="/assets/shots/queue-640.webp" alt="Transkripsjonskø-fanen: kolonner for fil, status, fremdrift, hastighet og gjenstående tid, språk og medgått tid, med pause, gjenoppta, avbryt, kjør på nytt og fjern" width="640" height="362" loading="lazy" decoding="async"></figure>
-            <figure class="reel-card" data-title="Klon stemmen din" data-caption="Valgfritt, helt frakoblet: klon en stemme fra en kort lydprøve, eller design en, og få den til å lese opp ny tekst."><div class="win-bar"><i></i><i></i><i></i><span>Klon stemmen din</span></div><img src="/assets/shots/voice-640.webp" alt="Klon stemmen din / Tekst til stemme-fanen: OmniVoice-modell, stemmeprøve, tekst som skal leses opp, språk og hastighet" width="640" height="362" loading="lazy" decoding="async"></figure>
-            <figure class="reel-card" data-title="Nett-/LAN-tilgang" data-caption="Én knapp gjør denne maskinen om til en transkripsjonsside for de andre enhetene på nettverket ditt."><div class="win-bar"><i></i><i></i><i></i><span>Nett-/LAN-tilgang</span></div><img src="/assets/shots/web-640.webp" alt="Fanen ”Nett-/LAN-tilgang”: nett-tilgang som kjører, nettverksadressen og en QR-kode for telefoner" width="640" height="362" loading="lazy" decoding="async"></figure>
+            <figure class="reel-card" data-title="Nedlasting" data-caption="Velg et format, klipp ut et tidsområde, se hvilke undertekster videoen allerede har, og transkriber den eventuelt eller brenn undertekstene inn i en ny MP4."><div class="win-bar"><i></i><i></i><i></i><span>Last ned</span></div><img src="/assets/shots/download-640.webp" alt="Fanen «Last ned»: videolenke, mappe, kvalitetsvalg, «Transkriber etter nedlasting», «Lag video med undertekster» og «Flere alternativer»" width="640" height="362" loading="lazy" decoding="async"></figure>
+            <figure class="reel-card" data-title="Kø" data-caption="Gruppejobber med fremdrift i sanntid, hastighet og gjenstående tid — sett på pause, gjenoppta, avbryt, kjør på nytt eller fjern hvilken som helst rad."><div class="win-bar"><i></i><i></i><i></i><span>Kø</span></div><img src="/assets/shots/queue-640.webp" alt="Fanen «Kø»: kolonner for fil, status, fremdrift, hastighet og gjenstående tid, språk og medgått tid, med pause, fortsett, avbryt, kjør på nytt og fjern" width="640" height="362" loading="lazy" decoding="async"></figure>
+            <figure class="reel-card" data-title="Stemme" data-caption="Valgfritt, helt frakoblet: klon en stemme fra en kort lydprøve, eller design en, og få den til å lese opp ny tekst."><div class="win-bar"><i></i><i></i><i></i><span>Stemme</span></div><img src="/assets/shots/voice-640.webp" alt="Fanen «Stemme»: OmniVoice-modell, stemmeprøve, tekst som skal leses opp, språk og hastighet" width="640" height="362" loading="lazy" decoding="async"></figure>
+            <figure class="reel-card" data-title="Telefontilgang" data-caption="Én knapp gjør denne maskinen om til en transkripsjonsside for de andre enhetene på nettverket ditt."><div class="win-bar"><i></i><i></i><i></i><span>Telefontilgang</span></div><img src="/assets/shots/web-640.webp" alt="Fanen «Telefontilgang»: nettilgang som kjører, nettverksadressen og en QR-kode for telefoner" width="640" height="362" loading="lazy" decoding="async"></figure>
           </div>
         </div>
         <div class="reel-controls">
@@ -824,6 +824,7 @@
       <div><a class="history-target" id="new-title" href="/nb/features/#new-title">Alle funksjoner</a></div>
       <div><a class="history-target" id="previous-release-title" href="/nb/features/#previous-release-title">Alle funksjoner</a></div>
       <div><a class="history-target" id="release-history-title" href="/nb/features/#release-history-title">Alle funksjoner</a></div>
+      <div><a class="history-target" id="v2-7" href="/nb/features/#v2-7">Alle funksjoner</a></div>
       <div><a class="history-target" id="v2-6" href="/nb/features/#v2-6">Alle funksjoner</a></div>
       <div><a class="history-target" id="v2-5" href="/nb/features/#v2-5">Alle funksjoner</a></div>
       <div><a class="history-target" id="v2-4" href="/nb/features/#v2-4">Alle funksjoner</a></div>
@@ -850,7 +851,7 @@
         <li class="step sr">
           <span class="step-num">01</span>
           <h3>Slipp en fil, eller lim inn en lenke</h3>
-          <p>Klikk på «Transkriber» for én fil. Har du flere filer, velger du innstillinger før du slipper filene i vinduet. Bruk <b>Last ned videoer</b> for lenker.</p>
+          <p>Klikk på «Transkriber» for én fil. Har du flere filer, velger du innstillinger før du slipper filene i vinduet. Bruk fanen <b>Last ned</b> for lenker.</p>
         </li>
         <li class="step sr">
           <span class="step-num">02</span>
@@ -876,7 +877,7 @@
   <section class="section download" id="download" aria-labelledby="download-title">
     <div class="wrap">
       <header class="section-head sr">
-        <h2 id="download-title">Last ned <span data-auto="version">v2.6.0</span></h2>
+        <h2 id="download-title">Last ned <span data-auto="version">v2.7.0</span></h2>
         <p class="section-lede">Alt appen trenger, følger med. Bare talemodellen lastes ned ved første bruk.</p>
       </header>
 
@@ -884,16 +885,16 @@
         <article class="dl-card sr" data-os="windows" data-tilt-card>
           <p class="dl-os"><svg class="i" aria-hidden="true"><use href="#i-windows"/></svg>Windows <span class="dl-badge" data-rec-badge>Anbefalt for deg</span></p>
           <h3>Installasjonsprogram <code>.exe</code></h3>
-          <p class="dl-size" data-auto="size-installer">~241&nbsp;MB</p>
+          <p class="dl-size"><span data-auto="size-installer" dir="ltr">~241&nbsp;MB</span></p>
           <p class="dl-desc">Legger til en snarvei på Start-menyen og oppdaterer appen der den allerede er installert. Installasjonsprogrammet er ikke digitalt signert, så Windows SmartScreen kan vise en advarsel. Klikk på «Mer informasjon» og deretter «Kjør likevel» for å fortsette.</p>
-          <a class="btn btn-primary" data-auto-href="installer" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.6.0/WhisperTranscriberSuite-Installer-Windows-v2.6.0.exe" rel="noopener"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg>Last ned installasjonsprogrammet</a>
+          <a class="btn btn-primary" data-auto-href="installer" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.7.0/WhisperTranscriberSuite-Installer-Windows-v2.7.0.exe" rel="noopener"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg>Last ned installasjonsprogrammet</a>
         </article>
         <article class="dl-card sr" data-os="windows-portable" data-tilt-card>
           <p class="dl-os"><svg class="i" aria-hidden="true"><use href="#i-windows"/></svg>Windows portabel</p>
           <h3>Portabel <code>.zip</code></h3>
-          <p class="dl-size" data-auto="size-portable">~360&nbsp;MB</p>
+          <p class="dl-size"><span data-auto="size-portable" dir="ltr">~360&nbsp;MB</span></p>
           <p class="dl-desc">Pakk ut og kjør. Krever verken installasjon eller administratorrettigheter og kan kjøres fra en USB-minnepinne. Denne utgaven er heller ikke digitalt signert.</p>
-          <a class="btn btn-ghost" data-auto-href="portable" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.6.0/WhisperTranscriberSuite-Portable-Windows-v2.6.0.zip" rel="noopener">Last ned ZIP-filen</a>
+          <a class="btn btn-ghost" data-auto-href="portable" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.7.0/WhisperTranscriberSuite-Portable-Windows-v2.7.0.zip" rel="noopener">Last ned ZIP-filen</a>
         </article>
         <p class="usage-note">Den fullstendige appen sender bruksstatistikk som standard. Statistikken inneholder aldri lyd eller transkripsjoner. Slå den av under Hjelp → Bruksstatistikk.</p>
         <div class="store-edition">
@@ -913,7 +914,7 @@
           <p class="dl-size"><span data-auto="size-mac-arm64" dir="ltr">~280&nbsp;MB</span> · <span data-auto="size-mac-x64" dir="ltr">~306&nbsp;MB</span></p>
           <p class="dl-desc">Apple har verken kontrollert eller godkjent denne utgaven, så macOS blokkerer første oppstart etter installasjon fra diskbildet.</p>
           <p class="dl-desc"><a href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/INSTALL.md#on-a-mac" rel="noopener">Slik åpner du appen på Mac</a></p>
-          <div class="dl-pair"><a class="btn btn-ghost" data-auto-href="mac-arm64" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.6.0/WhisperTranscriberSuite-v2.6.0-macOS-arm64.dmg" rel="noopener">Apple Silicon</a><a class="btn btn-ghost" data-auto-href="mac-x64" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.6.0/WhisperTranscriberSuite-v2.6.0-macOS-x64.dmg" rel="noopener">Intel</a></div>
+          <div class="dl-pair"><a class="btn btn-ghost" data-auto-href="mac-arm64" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.7.0/WhisperTranscriberSuite-v2.7.0-macOS-arm64.dmg" rel="noopener">Apple Silicon</a><a class="btn btn-ghost" data-auto-href="mac-x64" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.7.0/WhisperTranscriberSuite-v2.7.0-macOS-x64.dmg" rel="noopener">Intel</a></div>
         </article>
         <article class="dl-card dl-card-source sr" data-os="linux" data-tilt-card>
           <p class="dl-os"><svg class="i" aria-hidden="true"><use href="#i-terminal"/></svg>Linux &amp; kildekode <span class="dl-badge" data-rec-badge hidden>Anbefalt for deg</span></p>
@@ -967,7 +968,7 @@ python gui.py</code></pre>
             <tr><th scope="row">Talermerking</th><td>Ja</td><td>Avhenger av motoren</td><td>Ja</td><td>Ja</td></tr>
             <tr><th scope="row">YouTube som kilde</th><td>Last ned og transkriber</td><td>Spill av fra URL</td><td>Transkriber fra URL</td><td>Transkriber fra URL</td></tr>
             <tr><th scope="row">Eksportformater</th><td><bdi dir="ltr" translate="no">SRT, VTT, DOCX, PDF + 10</bdi></td><td><bdi dir="ltr" translate="no">SRT, VTT, ASS</bdi></td><td><bdi dir="ltr" translate="no">SRT, VTT, DOCX, PDF</bdi></td><td><bdi dir="ltr" translate="no">SRT, VTT, TXT, DOCX</bdi></td></tr>
-            <tr><th scope="row">Digitalt signert installasjonsprogram ved direkte nedlasting</th><td>Nei (mindre utgave i Microsoft Store: ja)</td><td>Ikke oppgitt</td><td>Ja, ifølge dokumentasjonen</td><td>Nei</td></tr>
+            <tr><th scope="row">Digitalt signert installasjonsprogram ved direkte nedlasting</th><td>Nei (mindre utgave i Microsoft Store: ja)</td><td>Nei</td><td>Ja</td><td>Nei</td></tr>
             <tr><th scope="row">Utgave i Microsoft Store</th><td>Ja, mindre utgave</td><td>—</td><td>—</td><td>—</td></tr>
             <tr><th scope="row">Grensesnittspråk</th><td>42</td><td>36</td><td>22</td><td>15</td></tr>
             <tr><th scope="row">Oppsett fra høyre mot venstre</th><td>Ja</td><td>—</td><td>—</td><td>—</td></tr>
@@ -975,7 +976,7 @@ python gui.py</code></pre>
           </tbody>
         </table>
       </div>
-      <p class="compare-note" id="compare-note">Digital signering for Windows og utgaver i Microsoft Store ble sjekket <time dir="ltr" datetime="2026-12-19">2026-12-19</time>. Resten av radene ble sjekket <time dir="ltr" datetime="2026-12-12">2026-12-12</time>. En strek betyr at vi ikke kunne bekrefte funksjonen. Se de <a href="/compare/" hreflang="en">offisielle kildene</a>.</p>
+      <p class="compare-note" id="compare-note">Digital signering for Windows og utgaver i Microsoft Store ble sjekket <time dir="ltr" datetime="2026-12-24">2026-12-24</time>. Resten av radene ble sjekket <time dir="ltr" datetime="2026-12-24">2026-12-24</time>. En strek betyr at vi ikke kunne bekrefte funksjonen. Se de <a href="/compare/" hreflang="en">offisielle kildene</a>.</p>
     </div>
   </section>
 
@@ -995,13 +996,13 @@ python gui.py</code></pre>
         <details><summary>Hvilke plattformer kjører den på?</summary><div class="faq-a"><p>Windows, macOS og Linux. Tilgjengelige nedlastinger er et installasjonsprogram for Windows, en portabel ZIP for Windows og en macOS-DMG; Linux kjøres fra kildekode.</p></div></details>
         <details><summary>Hvilke transkripsjonsformater kan den lage?</summary><div class="faq-a"><p>SRT, VTT, ASS, TSV, TXT, JSON, LRC, Markdown, DOCX og PDF, pluss oTranscribe, ELAN, InqScribe og Express Scribe.</p></div></details>
         <details><summary>Kan den merke hvem som snakker?</summary><div class="faq-a"><p>Ja. Kryss av for «Identifiser talere» for å merke hvem som snakker (talerdiarisering). Du kan også få tidsstempler per ord og klippe ut et tidsintervall.</p></div></details>
-        <details><summary>Kan den transkribere direkte fra mikrofon eller systemlyd?</summary><div class="faq-a"><p>Ja, fra Live-fanen — en mikrofon eller systemlyden, transkribert i sanntid.</p></div></details>
+        <details><summary>Kan den transkribere direkte fra mikrofon eller systemlyd?</summary><div class="faq-a"><p>Ja, fra fanen «Direkte» — en mikrofon, systemlyden eller, på Windows, begge deler samtidig, transkribert i sanntid.</p></div></details>
         <details><summary>Kan den laste ned og transkribere nettvideoer, f.eks. fra YouTube?</summary><div class="faq-a"><p>Ja, alle nettsteder som støttes av yt-dlp, med et valgfritt trinn for transkribering ved fullføring.</p></div></details>
         <details><summary>Kan den oppsummere en transkripsjon, hente ut oppfølgingspunkter eller svare på spørsmål om den?</summary><div class="faq-a"><p>Ja, via den valgfrie fanen KI-verktøy i transkripsjonsvisningen: oppsummering, oppfølgingspunkter, still et spørsmål og en segmentvis oversettelse som lager en tospråklig SRT. Den er avslått som standard.</p></div></details>
-        <details><summary>Kan den klone en stemme og få den til å lese opp ny tekst?</summary><div class="faq-a"><p>Ja, via den valgfrie fanen Klon stemmen din, som bruker OmniVoice (Apache-2.0) i sin helhet på din egen maskin. Slått av som standard; velges under installasjonen, og du må bekrefte at du har tillatelse til å klone referansestemmen.</p></div></details>
+        <details><summary>Kan den klone en stemme og få den til å lese opp ny tekst?</summary><div class="faq-a"><p>Ja, via den valgfrie fanen «Stemme», som bruker OmniVoice (Apache-2.0) i sin helhet på din egen maskin. Slått av som standard; velges under installasjonen, og du må bekrefte at du har tillatelse til å klone referansestemmen.</p></div></details>
         <details><summary>Hvordan skiller dette seg fra å kalle Whisper-API-et direkte?</summary><div class="faq-a"><p>Den kjører modellen lokalt via faster-whisper som standard, så det er ingen API-kostnad per minutt og ingen lyd forlater maskinen din — med mindre du eksplisitt velger en av de to skybaserte backendene.</p></div></details>
-        <details><summary>Kan flere personer på samme nettverk bruke den uten å installere den på hver maskin?</summary><div class="faq-a"><p>Ja — Nett-/LAN-tilgangsmodus gjør denne maskinen om til en transkripsjonsside som andre enheter på nettverket kan bruke.</p></div></details>
-        <details><summary>Kan den gjøre om en videolenke til en video med undertekster?</summary><div class="faq-a"><p>Ja. Under fanen Last ned videoer krysser du av for <b>Lag video med undertekster</b>: appen laster ned videoen, transkriberer den med Whisper og brenner inn undertekstene med ffmpeg, noe som gir en fil oppkalt etter videoen med <code>-subbed.mp4</code>. Både nedlastingen og transkripsjonen beholdes, og en eksisterende <code>-subbed.mp4</code> erstattes aldri.</p></div></details>
+        <details><summary>Kan flere personer på samme nettverk bruke den uten å installere den på hver maskin?</summary><div class="faq-a"><p>Ja — «Telefontilgang» gjør denne maskinen om til en transkripsjonsside som andre enheter på nettverket kan bruke.</p></div></details>
+        <details><summary>Kan den gjøre om en videolenke til en video med undertekster?</summary><div class="faq-a"><p>Ja. På fanen «Last ned» åpner du «<b>Flere alternativer</b>» og krysser av for «<b>Lag video med undertekster</b>»: appen laster ned videoen, transkriberer den med Whisper og brenner inn undertekstene med ffmpeg, noe som gir en fil oppkalt etter videoen med <code>-subbed.mp4</code>. Både nedlastingen og transkripsjonen beholdes, og en eksisterende <code>-subbed.mp4</code> erstattes aldri.</p></div></details>
         <details><summary>Hva blokkerer «Arbeid frakoblet»?</summary><div class="faq-a"><p><b>Fil → Arbeid frakoblet</b> blokkerer nettfunksjoner og automatiske kontroller. Velg <em>Bekreft frakoblet nå</em> for å bekrefte det. Deling på lokalnettet kan fortsatt være aktivert. Når du er på nett, sjekker den fullstendige appen som standard også innstillinger og oppdateringer og sender bruksstatistikk (Hjelp → Bruksstatistikk). Utgaven i Microsoft Store sjekker ikke innstillinger eller oppdateringer på egen hånd og sender bare bruksstatistikk hvis du slår på denne funksjonen.</p></div></details>
         <details><summary>Hvordan kontakter jeg prosjektet?</summary><div class="faq-a"><p>Feil og funksjonsønsker meldes i <a href="https://github.com/Milomilo777/whisper-transcriber-suite/issues" rel="noopener">GitHub Issues</a>, spørsmål i <a href="https://github.com/Milomilo777/whisper-transcriber-suite/discussions" rel="noopener">Discussions</a>, og alt annet på e-post (adressen vises på forespørsel i <a href="#contact">kontaktseksjonen</a>). Sikkerhetsrapporter sendes via GitHubs private sårbarhetsrapportering.</p></div></details>
         <details><summary>Hvordan finner jeg et opptak etter et krasj?</summary><div class="faq-a"><p>Åpne fanen «Direkte» for å finne lagret tekst eller lage en kopi av lyden for transkribering.</p></div></details>

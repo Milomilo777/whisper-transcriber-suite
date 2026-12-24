@@ -169,7 +169,7 @@
   "@context": "https://schema.org",
   "@type": "WebPage",
   "datePublished": "2026-12-19",
-  "dateModified": "2026-12-19",
+  "dateModified": "2026-12-24",
   "name": "Alla funktioner – gratis offline-transkribering med Whisper",
   "url": "https://whisper-transcriber-suite.com/sv/features/",
   "inLanguage": "sv"
@@ -272,7 +272,7 @@
         <div><a href="#voice">Valfria röstverktyg</a></div>
         <div><a href="#comfort">Vardagsverktyg</a></div>
       </div>
-      <div class="versions"><a href="#whats-new">Appens utveckling</a><a translate="no" href="#v2-6">2.6</a><a translate="no" href="#v2-5">2.5</a><a translate="no" href="#v2-4">2.4</a><a translate="no" href="#v2-3">2.3</a><a translate="no" href="#v2-2">2.2</a><a translate="no" href="#v2-1">2.1</a><a translate="no" href="#v2-0">2.0</a><a translate="no" href="#v1"><bdi dir="ltr">1.x</bdi></a></div>
+      <div class="versions"><a href="#whats-new">Appens utveckling</a><a translate="no" href="#v2-7">2.7</a><a translate="no" href="#v2-6">2.6</a><a translate="no" href="#v2-5">2.5</a><a translate="no" href="#v2-4">2.4</a><a translate="no" href="#v2-3">2.3</a><a translate="no" href="#v2-2">2.2</a><a translate="no" href="#v2-1">2.1</a><a translate="no" href="#v2-0">2.0</a><a translate="no" href="#v1"><bdi dir="ltr">1.x</bdi></a></div>
     </nav>
     <p class="key">”Endast i fullversionen” betyder att funktionen saknas i <a href="/store/#editions">Microsoft Store-versionen</a>.</p>
     <p class="film-note">Engelska videor med undertexter. YouTube laddas när du trycker på spela upp.</p>
@@ -369,7 +369,7 @@
     <li>Välj kvalitet, format och tidsintervall.</li>
     <li><a href="#limit-download-speed">Begränsa hastigheten vid nedladdning</a></li>
     <li>Använd befintliga undertexter.</li>
-    <li>Transkribera efter nedladdning.</li>
+    <li>Ladda ned och transkribera i ett steg.</li>
     <li><a href="#make-subtitled-video">Skapa textad video</a></li>
   </ul>
   <a class="watch upright" href="https://www.youtube.com/watch?v=1Jih3YbyWJQ" data-tour-load="1Jih3YbyWJQ">
@@ -438,7 +438,7 @@
     <li>Sammanfatta transkriptioner och lista uppgifter att följa upp.</li>
     <li>Ställ frågor om en inspelning.</li>
     <li>Skapa tvåspråkiga SRT-undertexter.</li>
-    <li>Kör lokalt med extra programvara eller skicka texten till din leverantör.</li>
+    <li>Kör AI-verktygen på din dator efter en installation med en knapptryckning eller skicka texten till din leverantör.</li>
   </ul>
 </section>
 <section class="ability" id="voice">
@@ -466,21 +466,61 @@
   <section class="section whatsnew" id="whats-new" aria-labelledby="growth">
     <div class="wrap">
       <h2 id="growth">Appens utveckling</h2>
-      <div data-release="2.6.0">
+      <div data-release="2.7.0">
+        <header class="section-head" id="v2-7">
+          <h2 id="new-title">Vad är nytt i 2.7? <span class="h2-soft">Enklare flikar och mer hjälp med ditt språk.</span></h2>
+        <time class="release-date" dir="ltr" translate="no" datetime="2026-12-24">2026-12-24</time>
+        </header>
+        <div class="new-grid">
+          <article class="new-card" data-release-feature="caption-window" id="live-captions-above-other-programs">
+            <h3>Direkttextning ovanför andra program</h3>
+            <p>I <b>Live</b> klickar du på <b>Undertextfönster</b> för att se de senaste raderna i stor text medan du använder ett annat program. Appen fortsätter att lyssna även om du stänger fönstret.</p>
+          </article>
+          <article class="new-card" data-release-feature="language-models" id="models-for-13-more-languages">
+            <h3>Modeller för 13 språk till</h3>
+            <p>Välj ryska, hindi, turkiska, koreanska eller något av de andra språken, så föreslår appen en modell som tränats för det. Totalt har nu 20 språk en egen modell. Siffrorna för träffsäkerhet kommer från dem som har publicerat modellerna eller från en offentlig rankningslista. <b>Tillbaka till Whisper</b> ångrar valet med ett klick.</p>
+          </article>
+          <article class="new-card" data-release-feature="reading-view" id="correct-while-you-read">
+            <h3>Rätta medan du läser</h3>
+            <p>En transkription öppnas som löpande text. Dubbelklicka på en mening för att rätta den. I <b>Sök och ersätt</b> kryssar du i <b>Rätta även detta i nya transkriptioner</b> för att använda samma rättelse i fortsättningen.</p>
+          </article>
+          <article class="new-card" id="record-both-sides-of-a-call">
+            <h3>Spela in båda sidor av ett samtal</h3>
+            <p>På Windows väljer du <b>Mikrofon + datorljud</b> i <b>Live</b>. Appen behåller båda inspelningarna och märker varje rad med ”Jag” eller ”Dator”. Be om lov innan du spelar in.</p>
+          </article>
+          <article class="new-card" id="find-your-way-faster">
+            <h3>Hitta rätt snabbare</h3>
+            <p>”Ladda ned”, ”Live”, ”Röst” och ”Telefonåtkomst” visar de viktigaste reglagen först. Resten finns under <b>Fler alternativ</b>. Du kan också söka i <b>Avancerade inställningar</b>.</p>
+          </article>
+          <article class="new-card" id="save-a-part-of-a-recording">
+            <h3>Spara en del av en inspelning</h3>
+            <p>Avmarkera <b>Läsvy</b> och markera rader som följer på varandra. Högerklicka och välj <b>Spara som klipp…</b> för att få en MP3-fil, eller en MP4-fil om det är en video. Tryck på <b>M</b> för att märka ut viktiga rader.</p>
+          </article>
+          <article class="new-card" id="set-up-the-offline-ai-tools-with-one-button">
+            <h3>Installera AI-verktygen för offlinebruk med en knapp</h3>
+            <p>Få en sammanfattning, åtgärdspunkter eller svar på frågor om en inspelning på din egen dator. Det kräver 6 GB minne och en nedladdning på cirka 1,3 GB, på en Mac även macOS 13.3 eller senare. Verktygen fungerar bäst på engelska, så kontrollera svaren.</p>
+          </article>
+          <article class="new-card" id="listen-in-persian-and-english">
+            <h3>Få text uppläst på persiska och engelska</h3>
+            <p>Den valfria fliken <b>Röst</b> kan läsa upp persisk och engelsk text med tiny-ava. I Windows kryssar du i den i installationsprogrammet; i Portable-versionen är den dold. Det fungerar offline efter en nedladdning på cirka 46 MB.</p>
+          </article>
+        </div>
+      </div>
+      <div class="release-gap">
         <header class="section-head" id="v2-6">
-          <h2 id="new-title">Vad är nytt i 2.6? <span class="h2-soft">Från inspelning till färdiga undertexter.</span></h2>
+          <h2 id="previous-release-title">Vad är nytt i 2.6? <span class="h2-soft">Från inspelning till färdiga undertexter.</span></h2>
         <time class="release-date" dir="ltr" translate="no" datetime="2026-12-16">2026-12-16</time>
         </header>
         <div class="new-grid">
-          <article class="new-card" data-release-feature="recording-recovery" id="interrupted-recordings">
+          <article class="new-card" id="interrupted-recordings">
             <h3>Avbrutna inspelningar</h3>
             <p>Om appen kraschar öppnar du <b>Live</b> och letar efter datumet och inspelningens längd. Öppna mappen med sparad text eller spara en kopia av ljudet för transkribering.</p>
           </article>
-          <article class="new-card" data-release-feature="storage-drive" id="choose-a-drive-for-models-and-temporary-files">
+          <article class="new-card" id="choose-a-drive-for-models-and-temporary-files">
             <h3>Välj en enhet för modeller och tillfälliga filer.</h3>
             <p>Välj en enhet i <b>Snabbstart</b>. För att flytta befintliga filer väljer du <b>Avancerade inställningar → Flytta filer…</b> och startar om appen om du uppmanas att göra det.</p>
           </article>
-          <article class="new-card" data-release-feature="flagged-lines" id="see-why-a-line-is-flagged">
+          <article class="new-card" id="see-why-a-line-is-flagged">
             <h3>Se varför en rad är markerad.</h3>
             <p>Håll muspekaren över en markerad rad eller välj den med tangentbordet. Med F8 går du igenom de aktuella sökresultaten.</p>
           </article>
@@ -490,7 +530,7 @@
           </article>
           <article class="new-card">
             <h3>Kopiera hela transkriptionen</h3>
-            <p>Välj <b>Exportera stycken → Kopiera hela transkriptionen</b>. Kopian innehåller talarnas namn, osparade ändringar och rader som har dolts av sökningen.</p>
+            <p>Välj <b>Exportera → Kopiera hela transkriptionen</b>. Kopian innehåller talarnas namn, osparade ändringar och rader som har dolts av sökningen.</p>
           </article>
           <article class="new-card" id="adjust-subtitle-line-breaks">
             <h3>Justera radbrytningar i undertexter</h3>
@@ -508,7 +548,7 @@
       </div>
       <div class="release-gap">
         <header class="section-head" id="v2-5">
-          <h2 id="previous-release-title">Vad är nytt i 2.5? <span class="h2-soft">Fler sätt att arbeta med din transkription.</span></h2>
+          <h2>Vad är nytt i 2.5? <span class="h2-soft">Fler sätt att arbeta med din transkription.</span></h2>
         <time class="release-date" dir="ltr" translate="no" datetime="2026-11-26">2026-11-26</time>
           <p class="section-lede">Välj ljudspår, återställ ljud från en skadad inspelning och redigera eller jämför dina transkriptioner. Den här versionen ger även AI-assistenter lokal åtkomst och låter dig begränsa GPU-temperaturen. Över 60 buggar har åtgärdats.</p>
         </header>
@@ -602,7 +642,7 @@
         </article>
         <article class="new-card sr">
           <h3>Groq med ett klick</h3>
-          <p>Tryck på <em>Använd Groq</em> under <em>Avancerade → AI</em> och lägg till din kostnadsfria Groq-nyckel för sammanfattningar och översättningar med en snabb onlinemodell. <em>Bästa kvalitet</em> för persiska använder nu en modell som tränats för persiska.</p>
+          <p>Tryck på <em>Använd Groq</em> under <em>Avancerade inställningar → AI-verktyg</em> och lägg till din kostnadsfria Groq-nyckel för sammanfattningar och översättningar med en snabb onlinemodell. <em>Bäst</em> för persiska använder nu en modell som tränats för persiska.</p>
         </article>
       </div>
       <header class="section-head sr release-gap" id="v2-2">
@@ -620,7 +660,7 @@
         </article>
         <article class="new-card sr">
           <h3>Använd den från mobilen</h3>
-          <p>Slå på <em>Dela i lokalt nätverk</em> på fliken Webb-/LAN-åtkomst, skanna QR-koden och skicka en inspelning från en mobil på samma Wi-Fi. Sidan har tumstora knappar, och datorn sköter transkriberingen.</p>
+          <p>Slå på <em>Dela i lokalt nätverk</em> på fliken ”Telefonåtkomst”, skanna QR-koden och skicka en inspelning från en mobil på samma Wi-Fi. Sidan har tumstora knappar, och datorn sköter transkriberingen.</p>
         </article>
         <article class="new-card sr">
           <h3>Fönster från höger till vänster</h3>
@@ -672,13 +712,13 @@
       <div class="new-grid">
         <article class="new-card sr">
           <h3>Hastighet och tid kvar</h3>
-          <p>Fliken Transkriberingskö visar hur snabbt varje transkribering körs och ungefär hur lång tid som är kvar, till exempel <em>cirka 4,8x, 6 min kvar</em>. Resultatkortet visar hastighet, modell och enhet när jobbet är klart.</p>
-          <figure class="new-shot"><img src="/assets/shots/queue-640.webp" alt="Fliken Transkriberingskö med kolumnen Hastighet och tid kvar som visar cirka 6,8x, 2 min kvar för det pågående jobbet" width="640" height="362" loading="lazy" decoding="async"></figure>
+          <p>Fliken ”Kö” visar hur snabbt varje transkribering körs och ungefär hur lång tid som är kvar, till exempel <em>cirka 4,8x, 6 min kvar</em>. <em>Visa detaljer</em> visar hastighet, modell och enhet när jobbet är klart.</p>
+          <figure class="new-shot"><img src="/assets/shots/queue-640.webp" alt="Fliken ”Kö” med kolumnen Hastighet och tid kvar som visar cirka 6,8x, 2 min kvar för det pågående jobbet" width="640" height="362" loading="lazy" decoding="async"></figure>
         </article>
         <article class="new-card sr" id="make-subtitled-video">
           <h3>Skapa textad video</h3>
-          <p>Kryssa i den på fliken Ladda ned videor så blir en länk till <code>&lt;title&gt;-subbed.mp4</code> med undertexterna inbrända: ladda ned, transkribera och bränn in som ett köat jobb med förlopp och fungerande Avbryt. Nedladdningen och transkriptionen behålls.</p>
-          <figure class="new-shot"><img src="/assets/shots/download-640.webp" alt="Fliken ”Ladda ned videor”: videolänk, mapp, kvalitetsväljare, ”Transkribera efter nedladdning”, ”Skapa textad video” och ”Fler alternativ”" width="640" height="362" loading="lazy" decoding="async"></figure>
+          <p>Kryssa i den under <em>Fler alternativ</em> på fliken ”Ladda ned” så blir en länk till <code>&lt;title&gt;-subbed.mp4</code> med undertexterna inbrända: ladda ned, transkribera och bränn in som ett köat jobb med förlopp och fungerande ”Avbryt”. Nedladdningen och transkriptionen behålls.</p>
+          <figure class="new-shot"><img src="/assets/shots/download-640.webp" alt="Fliken ”Ladda ned”: videolänk, mapp, kvalitetsväljare, ”Transkribera efter nedladdning”, ”Skapa textad video” och ”Fler alternativ”" width="640" height="362" loading="lazy" decoding="async"></figure>
         </article>
         <article class="new-card sr" id="share-a-transcript-as-one-web-page">
           <h3>Dela en transkription som en webbsida</h3>
@@ -702,7 +742,7 @@
         </article>
         <article class="new-card sr">
           <h3>En snabbstart och ett exempelklipp</h3>
-          <p>En ny installation frågar efter ditt språk, Snabb eller Bästa kvalitet och en mapp, och visar modellens storlek innan något laddas ned. Ett 18 sekunder långt public domain-klipp låter dig se en riktig transkription innan du väljer en egen fil.</p>
+          <p>En ny installation frågar efter ditt språk, ”Snabb” eller ”Bäst” och en mapp, och visar modellens storlek innan något laddas ned. Ett 18 sekunder långt klipp som är fritt från upphovsrätt låter dig se en riktig transkription innan du väljer en egen fil.</p>
         </article>
       </div>
       <p class="feature-more sr">Även nytt i 2.0: Text till röst läser upp texter på upp till 100 000 tecken bit för bit, knappen <em>Uppdatera den</em> uppdaterar videonedladdaren utan administratörsbehörighet och ett diskret uppdateringsfält ersätter uppdateringsdialogen. Fliken Video Tiling har tagits bort. Allt finns i <a href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/CHANGELOG.md" rel="noopener">ändringsloggen</a>.</p>

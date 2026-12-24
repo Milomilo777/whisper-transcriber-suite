@@ -131,9 +131,9 @@
         "https://whisper-transcriber-suite.com/assets/shots/web.webp"
       ],
       "description": "Desktop-App, die das Whisper-Modell von OpenAI lokal über faster-whisper, whisper.cpp oder NVIDIA Parakeet ausführt. Transkribiert Audio und Video in SRT, VTT, ASS, TSV, TXT, JSON, LRC, Markdown, DOCX und PDF. Ihre Audiodaten bleiben auf Ihrem Computer und es ist kein Konto erforderlich.",
-      "softwareVersion": "2.6.0",
+      "softwareVersion": "2.7.0",
       "datePublished": "2026-05-11",
-      "dateModified": "2026-12-16",
+      "dateModified": "2026-12-24",
       "operatingSystem": "Windows, macOS, Linux",
       "applicationCategory": "MultimediaApplication",
       "applicationSubCategory": "Speech-to-text transcription",
@@ -151,7 +151,7 @@
         "Adaptive Rauschunterdrückung",
         "Optionale KI-Zusammenfassungen, Handlungspunkte und zweisprachige SRT",
         "Optionales Offline-Stimmenklonen",
-        "Web-/LAN-Zugriffsmodus",
+        "Telefonzugriff aus dem lokalen Netzwerk",
         "Warteschlange zeigt Geschwindigkeit und verbleibende Zeit jeder Transkription an",
         "Untertiteltes Video erstellen: Herunterladen, transkribieren und Untertitel in eine MP4-Datei einbrennen",
         "Transkript als einzelne Offline-Webseite speichern",
@@ -216,7 +216,7 @@
     {
       "@type": "WebPage",
       "datePublished": "2026-10-19",
-      "dateModified": "2026-12-19",
+      "dateModified": "2026-12-24",
       "@id": "https://whisper-transcriber-suite.com/de/#webpage",
       "url": "https://whisper-transcriber-suite.com/de/",
       "name": "Whisper Transcriber Suite — Kostenlose Offline-Transkription",
@@ -304,7 +304,7 @@
       "name": "Kann es ein Live-Mikrofon oder System-Audio transkribieren?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Ja, über den Reiter „Live“ — ein Mikrofon oder das System-Audio, in Echtzeit transkribiert."
+        "text": "Ja, über den Reiter „Live“ — ein Mikrofon, das System-Audio oder unter Windows beides zusammen, in Echtzeit transkribiert."
       }
     },
     {
@@ -328,7 +328,7 @@
       "name": "Kann es eine Stimme klonen und sie neuen Text sprechen lassen?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Ja, über den optionalen Reiter „Stimme klonen“ mithilfe von OmniVoice (Apache-2.0), vollständig auf Ihrem Rechner. Standardmäßig deaktiviert; bei der Installation auswählbar, und Sie müssen bestätigen, dass Sie die Erlaubnis haben, die Referenzstimme zu klonen."
+        "text": "Ja, über den optionalen Reiter „Stimme“ mithilfe von OmniVoice (Apache-2.0), vollständig auf Ihrem Rechner. Standardmäßig deaktiviert; bei der Installation auswählbar, und Sie müssen bestätigen, dass Sie die Erlaubnis haben, die Referenzstimme zu klonen."
       }
     },
     {
@@ -344,7 +344,7 @@
       "name": "Können mehrere Personen im selben Netzwerk es nutzen, ohne es auf jedem Rechner zu installieren?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Ja — der Web-/LAN-Zugriffsmodus verwandelt diesen Rechner in eine Transkriptionsseite, die andere Geräte im Netzwerk nutzen können."
+        "text": "Ja — der „Telefonzugriff“ verwandelt diesen Rechner in eine Transkriptionsseite, die andere Geräte im Netzwerk nutzen können."
       }
     },
     {
@@ -352,7 +352,7 @@
       "name": "Kann es einen Video-Link in ein Video mit Untertiteln verwandeln?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Ja. Setzen Sie auf dem Reiter „Videos herunterladen“ ein Häkchen bei Untertiteltes Video erstellen: Die App lädt das Video herunter, transkribiert es mit Whisper und brennt die Untertitel mit ffmpeg ein, wodurch eine nach dem Video benannte Datei mit -subbed.mp4 entsteht. Der Download und das Transkript bleiben erhalten, und ein bestehendes -subbed.mp4 wird niemals überschrieben."
+        "text": "Ja. Öffnen Sie auf dem Reiter „Herunterladen“ den Bereich „Weitere Optionen“ und setzen Sie ein Häkchen bei „Untertiteltes Video erstellen“: Die App lädt das Video herunter, transkribiert es mit Whisper und brennt die Untertitel mit ffmpeg ein, wodurch eine nach dem Video benannte Datei mit -subbed.mp4 entsteht. Der Download und das Transkript bleiben erhalten, und eine bestehende Datei mit -subbed.mp4 wird niemals überschrieben."
       }
     },
     {
@@ -578,15 +578,15 @@
 
     <div class="wrap hero-grid">
       <div class="hero-copy">
-        <p class="kicker"><span class="kicker-dot" aria-hidden="true"></span>Kostenlos &amp; Open Source · BSD-3-Clause · <span data-auto="version">v2.6.0</span></p>
+        <p class="kicker"><span class="kicker-dot" aria-hidden="true"></span>Kostenlos &amp; Open Source · BSD-3-Clause · <span data-auto="version">v2.7.0</span></p>
         <h1 class="hero-title" id="hero-title">
           <span class="line"><span class="headline">Auf Ihrem Computer</span></span> <span class="line"><span class="headline">kostenlos und offline</span></span> <span class="line"><span class="headline grad-text">mit Whisper transkribieren</span></span>
         </h1>
         <p class="hero-lede">Wandeln Sie Audio und Video unter Windows, macOS oder Linux in Text und SRT-Untertitel um. Für die lokale Transkription brauchen Sie kein Konto. Audiodaten werden nicht hochgeladen.</p>
         <div class="hero-actions">
-          <a class="btn btn-primary btn-lg" data-os-cta data-auto-href="installer" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.6.0/WhisperTranscriberSuite-Installer-Windows-v2.6.0.exe" rel="noopener"> <svg class="i" aria-hidden="true"><use href="#i-download"/></svg><span data-os-label>Download für Windows</span> </a> <a class="btn btn-ghost btn-lg" href="/example/">Fertiges Beispiel ansehen</a> <a class="try-link" href="/de/try/">Im Browser testen</a>
+          <a class="btn btn-primary btn-lg" data-os-cta data-auto-href="installer" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.7.0/WhisperTranscriberSuite-Installer-Windows-v2.7.0.exe" rel="noopener"> <svg class="i" aria-hidden="true"><use href="#i-download"/></svg><span data-os-label>Download für Windows</span> </a> <a class="btn btn-ghost btn-lg" href="/example/">Fertiges Beispiel ansehen</a> <a class="try-link" href="/de/try/">Im Browser testen</a>
         </div>
-        <p class="installer-note" data-installer-note>Installer <span data-auto="size-installer">~241&nbsp;MB</span> · Ein Sprachmodell wird bei der ersten Nutzung einmalig heruntergeladen</p>
+        <p class="installer-note" data-installer-note>Installer <span data-auto="size-installer" dir="ltr">~241&nbsp;MB</span> · Ein Sprachmodell wird bei der ersten Nutzung einmalig heruntergeladen</p>
         <ul class="proof" aria-label="Auf einen Blick">
           <li class="store-proof"><a href="https://apps.microsoft.com/detail/9P2LJD875RBF" rel="noopener"><img src="/assets/microsoft-store.svg" alt="Microsoft Store" translate="no" width="132" height="36"></a><span>Die Ausgabe im Microsoft Store ist von Microsoft zertifiziert. Sie bietet weniger Funktionen als die Vollversion.</span></li>
           <li><strong data-auto="downloads">27,700+</strong> Downloads</li>
@@ -601,7 +601,7 @@
             <figure class="win win-sm win-a"><div class="win-bar"><i></i><i></i><i></i><span>Live</span></div><img src="/assets/shots/live-640.webp" fetchpriority="low" decoding="async" alt="" width="640" height="362"></figure>
           </div>
           <div class="float-layer l-mid">
-            <figure class="win win-sm win-b"><div class="win-bar"><i></i><i></i><i></i><span>Videos herunterladen</span></div><img src="/assets/shots/download-640.webp" fetchpriority="low" decoding="async" alt="" width="640" height="362"></figure>
+            <figure class="win win-sm win-b"><div class="win-bar"><i></i><i></i><i></i><span>Herunterladen</span></div><img src="/assets/shots/download-640.webp" fetchpriority="low" decoding="async" alt="" width="640" height="362"></figure>
           </div>
           <div class="float-layer l-front">
             <figure class="win win-main"><div class="win-bar"><i></i><i></i><i></i><span>Whisper Transcriber Suite</span></div><img src="/assets/shots/transcribe.webp" srcset="/assets/shots/transcribe-640.webp 640w, /assets/shots/transcribe.webp 1180w" sizes="(max-width: 1080px) 72vw, 480px" alt="" width="1180" height="668" fetchpriority="high"></figure>
@@ -672,10 +672,10 @@
           <div class="reel-ring" data-reel-ring>
             <figure class="reel-card" data-title="Transkribieren" data-caption="Ein Ablagebereich, eine Sprachauswahl und eine Stufe bei „Genauigkeit“; der Rest steckt unter „Weitere Optionen“."><div class="win-bar"><i></i><i></i><i></i><span>Transkribieren</span></div><img src="/assets/shots/transcribe-640.webp" alt="Registerkarte „Transkribieren“: Ablagebereich, Auswahl für „Sprache“ und „Genauigkeit“, „Weitere Optionen“" width="640" height="362" loading="lazy" decoding="async"></figure>
             <figure class="reel-card" data-title="Live" data-caption="Transkribieren Sie ein Mikrofon — oder was immer auf diesem Rechner abgespielt wird — in Echtzeit, mit einer Eingangspegelanzeige."><div class="win-bar"><i></i><i></i><i></i><span>Live</span></div><img src="/assets/shots/live-640.webp" alt="Reiter „Live“: Mikrofon- oder System-Audio-Quelle, Sprach- und Modellauswahl, Eingangspegelanzeige und ein Live-Transkriptbereich" width="640" height="362" loading="lazy" decoding="async"></figure>
-            <figure class="reel-card" data-title="Videos herunterladen" data-caption="Format wählen, Zeitbereich zuschneiden, vorhandene Untertitel des Videos einsehen und optional transkribieren oder Untertitel in eine neue MP4-Datei einbrennen."><div class="win-bar"><i></i><i></i><i></i><span>Videos herunterladen</span></div><img src="/assets/shots/download-640.webp" alt="Registerkarte „Videos herunterladen“: Videolink, Ordner, Qualitätsauswahl, „Nach dem Download transkribieren“, „Untertiteltes Video erstellen“ und „Weitere Optionen“" width="640" height="362" loading="lazy" decoding="async"></figure>
-            <figure class="reel-card" data-title="Transkriptions-Warteschlange" data-caption="Stapelaufträge mit Live-Fortschritt, Geschwindigkeit und verbleibender Zeit — jede Zeile pausieren, fortsetzen, abbrechen, erneut ausführen oder entfernen."><div class="win-bar"><i></i><i></i><i></i><span>Transkriptions-Warteschlange</span></div><img src="/assets/shots/queue-640.webp" alt="Reiter „Transkriptions-Warteschlange“: Spalten für Datei, Status, Fortschritt, Geschwindigkeit und Restzeit, Sprache und verstrichene Zeit mit Pausieren, Fortsetzen, Abbrechen, erneut Ausführen und Entfernen" width="640" height="362" loading="lazy" decoding="async"></figure>
-            <figure class="reel-card" data-title="Stimme klonen" data-caption="Optional, vollständig offline: Klonen Sie eine Stimme aus einem kurzen Beispiel oder entwerfen Sie eine, und lassen Sie sie neuen Text vorlesen."><div class="win-bar"><i></i><i></i><i></i><span>Stimme klonen</span></div><img src="/assets/shots/voice-640.webp" alt="Reiter „Stimme klonen“ / „Text to Voice“: OmniVoice-Modell, Stimmenprobe, zu sprechender Text, Sprache und Geschwindigkeit" width="640" height="362" loading="lazy" decoding="async"></figure>
-            <figure class="reel-card" data-title="Web-/LAN-Zugriff" data-caption="Ein Klick verwandelt diesen Rechner in eine Transkriptionsseite für die anderen Geräte in Ihrem Netzwerk."><div class="win-bar"><i></i><i></i><i></i><span>Web-/LAN-Zugriff</span></div><img src="/assets/shots/web-640.webp" alt="Registerkarte „Web-/LAN-Zugriff“: laufender Webzugriff, die Netzwerkadresse und ein QR-Code für Smartphones" width="640" height="362" loading="lazy" decoding="async"></figure>
+            <figure class="reel-card" data-title="Download" data-caption="Format wählen, Zeitbereich zuschneiden, vorhandene Untertitel des Videos einsehen und optional transkribieren oder Untertitel in eine neue MP4-Datei einbrennen."><div class="win-bar"><i></i><i></i><i></i><span>Herunterladen</span></div><img src="/assets/shots/download-640.webp" alt="Reiter „Herunterladen“: Videolink, Ordner, Qualitätsauswahl, „Nach dem Download transkribieren“, „Untertiteltes Video erstellen“ und „Weitere Optionen“" width="640" height="362" loading="lazy" decoding="async"></figure>
+            <figure class="reel-card" data-title="Warteschlange" data-caption="Stapelaufträge mit Live-Fortschritt, Geschwindigkeit und verbleibender Zeit — jede Zeile pausieren, fortsetzen, abbrechen, erneut ausführen oder entfernen."><div class="win-bar"><i></i><i></i><i></i><span>Warteschlange</span></div><img src="/assets/shots/queue-640.webp" alt="Reiter „Warteschlange“: Spalten für Datei, Status, Fortschritt, Geschwindigkeit und Restzeit, Sprache und verstrichene Zeit, dazu Pausieren, Fortsetzen, Abbrechen, erneutes Ausführen und Entfernen" width="640" height="362" loading="lazy" decoding="async"></figure>
+            <figure class="reel-card" data-title="Stimme" data-caption="Optional, vollständig offline: Klonen Sie eine Stimme aus einem kurzen Beispiel oder entwerfen Sie eine, und lassen Sie sie neuen Text vorlesen."><div class="win-bar"><i></i><i></i><i></i><span>Stimme</span></div><img src="/assets/shots/voice-640.webp" alt="Reiter „Stimme“: OmniVoice-Modell, Stimmprobe, zu sprechender Text, Sprache und Geschwindigkeit" width="640" height="362" loading="lazy" decoding="async"></figure>
+            <figure class="reel-card" data-title="Telefonzugriff" data-caption="Ein Klick verwandelt diesen Rechner in eine Transkriptionsseite für die anderen Geräte in Ihrem Netzwerk."><div class="win-bar"><i></i><i></i><i></i><span>Telefonzugriff</span></div><img src="/assets/shots/web-640.webp" alt="Reiter „Telefonzugriff“: laufender Webzugriff, die Netzwerkadresse und ein QR-Code für Smartphones" width="640" height="362" loading="lazy" decoding="async"></figure>
           </div>
         </div>
         <div class="reel-controls">
@@ -824,6 +824,7 @@
       <div><a class="history-target" id="new-title" href="/de/features/#new-title">Alle Funktionen</a></div>
       <div><a class="history-target" id="previous-release-title" href="/de/features/#previous-release-title">Alle Funktionen</a></div>
       <div><a class="history-target" id="release-history-title" href="/de/features/#release-history-title">Alle Funktionen</a></div>
+      <div><a class="history-target" id="v2-7" href="/de/features/#v2-7">Alle Funktionen</a></div>
       <div><a class="history-target" id="v2-6" href="/de/features/#v2-6">Alle Funktionen</a></div>
       <div><a class="history-target" id="v2-5" href="/de/features/#v2-5">Alle Funktionen</a></div>
       <div><a class="history-target" id="v2-4" href="/de/features/#v2-4">Alle Funktionen</a></div>
@@ -850,7 +851,7 @@
         <li class="step sr">
           <span class="step-num">01</span>
           <h3>Datei ablegen oder Link einfügen</h3>
-          <p>Klicken Sie bei einer einzelnen Datei auf „Transkribieren“. Wählen Sie bei mehreren Dateien die Einstellungen aus, bevor Sie die Dateien ins Fenster ziehen. Verwenden Sie für Links <b>Videos herunterladen</b>.</p>
+          <p>Klicken Sie bei einer einzelnen Datei auf „Transkribieren“. Wählen Sie bei mehreren Dateien die Einstellungen aus, bevor Sie die Dateien ins Fenster ziehen. Verwenden Sie für Links den Reiter <b>Herunterladen</b>.</p>
         </li>
         <li class="step sr">
           <span class="step-num">02</span>
@@ -876,7 +877,7 @@
   <section class="section download" id="download" aria-labelledby="download-title">
     <div class="wrap">
       <header class="section-head sr">
-        <h2 id="download-title">Download <span data-auto="version">v2.6.0</span></h2>
+        <h2 id="download-title">Download <span data-auto="version">v2.7.0</span></h2>
         <p class="section-lede">Alles, was die App braucht, ist enthalten. Nur das Sprachmodell wird bei der ersten Nutzung heruntergeladen.</p>
       </header>
 
@@ -884,16 +885,16 @@
         <article class="dl-card sr" data-os="windows" data-tilt-card>
           <p class="dl-os"><svg class="i" aria-hidden="true"><use href="#i-windows"/></svg>Windows <span class="dl-badge" data-rec-badge>Für Sie empfohlen</span></p>
           <h3>Installer <code>.exe</code></h3>
-          <p class="dl-size" data-auto="size-installer">~241&nbsp;MB</p>
+          <p class="dl-size"><span data-auto="size-installer" dir="ltr">~241&nbsp;MB</span></p>
           <p class="dl-desc">Erstellt eine Verknüpfung im Startmenü und aktualisiert eine vorhandene Installation am selben Ort. Der Installer ist nicht digital signiert. Deshalb kann Windows SmartScreen eine Warnung anzeigen. Klicken Sie zum Fortfahren auf „Weitere Informationen“ und dann auf „Trotzdem ausführen“.</p>
-          <a class="btn btn-primary" data-auto-href="installer" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.6.0/WhisperTranscriberSuite-Installer-Windows-v2.6.0.exe" rel="noopener"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg>Installer herunterladen</a>
+          <a class="btn btn-primary" data-auto-href="installer" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.7.0/WhisperTranscriberSuite-Installer-Windows-v2.7.0.exe" rel="noopener"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg>Installer herunterladen</a>
         </article>
         <article class="dl-card sr" data-os="windows-portable" data-tilt-card>
           <p class="dl-os"><svg class="i" aria-hidden="true"><use href="#i-windows"/></svg>Windows portabel</p>
           <h3>Portabel <code>.zip</code></h3>
-          <p class="dl-size" data-auto="size-portable">~360&nbsp;MB</p>
+          <p class="dl-size"><span data-auto="size-portable" dir="ltr">~360&nbsp;MB</span></p>
           <p class="dl-desc">Entpacken und starten. Keine Installation, keine Administratorrechte. Läuft auch vom USB-Stick. Diese Version ist ebenfalls nicht digital signiert.</p>
-          <a class="btn btn-ghost" data-auto-href="portable" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.6.0/WhisperTranscriberSuite-Portable-Windows-v2.6.0.zip" rel="noopener">ZIP herunterladen</a>
+          <a class="btn btn-ghost" data-auto-href="portable" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.7.0/WhisperTranscriberSuite-Portable-Windows-v2.7.0.zip" rel="noopener">ZIP herunterladen</a>
         </article>
         <p class="usage-note">Die Vollversion sendet standardmäßig Nutzungsstatistiken. Diese enthalten weder Audiodaten noch Transkripte. Unter „Hilfe → Nutzungsstatistiken“ können Sie sie deaktivieren.</p>
         <div class="store-edition">
@@ -913,7 +914,7 @@
           <p class="dl-size"><span data-auto="size-mac-arm64" dir="ltr">~280&nbsp;MB</span> · <span data-auto="size-mac-x64" dir="ltr">~306&nbsp;MB</span></p>
           <p class="dl-desc">Apple hat die App weder geprüft noch freigegeben (nicht notarisiert). Deshalb blockiert macOS den ersten Start nach der Installation per Disk-Image.</p>
           <p class="dl-desc"><a href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/INSTALL.md#on-a-mac" rel="noopener">So öffnen Sie die App auf dem Mac</a></p>
-          <div class="dl-pair"><a class="btn btn-ghost" data-auto-href="mac-arm64" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.6.0/WhisperTranscriberSuite-v2.6.0-macOS-arm64.dmg" rel="noopener">Apple Silicon</a><a class="btn btn-ghost" data-auto-href="mac-x64" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.6.0/WhisperTranscriberSuite-v2.6.0-macOS-x64.dmg" rel="noopener">Intel</a></div>
+          <div class="dl-pair"><a class="btn btn-ghost" data-auto-href="mac-arm64" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.7.0/WhisperTranscriberSuite-v2.7.0-macOS-arm64.dmg" rel="noopener">Apple Silicon</a><a class="btn btn-ghost" data-auto-href="mac-x64" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.7.0/WhisperTranscriberSuite-v2.7.0-macOS-x64.dmg" rel="noopener">Intel</a></div>
         </article>
         <article class="dl-card dl-card-source sr" data-os="linux" data-tilt-card>
           <p class="dl-os"><svg class="i" aria-hidden="true"><use href="#i-terminal"/></svg>Linux &amp; Quellcode <span class="dl-badge" data-rec-badge hidden>Für Sie empfohlen</span></p>
@@ -967,7 +968,7 @@ python gui.py</code></pre>
             <tr><th scope="row">Sprecherbezeichnungen</th><td>Ja</td><td>Je nach Engine</td><td>Ja</td><td>Ja</td></tr>
             <tr><th scope="row">YouTube-Quelle</th><td>Herunterladen und transkribieren</td><td>Über URL streamen</td><td>Über URL transkribieren</td><td>Über URL transkribieren</td></tr>
             <tr><th scope="row">Exportformate</th><td><bdi dir="ltr" translate="no">SRT, VTT, DOCX, PDF + 10</bdi></td><td><bdi dir="ltr" translate="no">SRT, VTT, ASS</bdi></td><td><bdi dir="ltr" translate="no">SRT, VTT, DOCX, PDF</bdi></td><td><bdi dir="ltr" translate="no">SRT, VTT, TXT, DOCX</bdi></td></tr>
-            <tr><th scope="row">Direkt-Installer digital signiert</th><td>Nein (kleinere Ausgabe im Microsoft Store: ja)</td><td>Keine Angabe</td><td>Ja, laut Dokumentation</td><td>Nein</td></tr>
+            <tr><th scope="row">Direkt-Installer digital signiert</th><td>Nein (kleinere Ausgabe im Microsoft Store: ja)</td><td>Nein</td><td>Ja</td><td>Nein</td></tr>
             <tr><th scope="row">Ausgabe im Microsoft Store</th><td>Ja, kleinere Ausgabe</td><td>—</td><td>—</td><td>—</td></tr>
             <tr><th scope="row">Oberflächensprachen</th><td>42</td><td>36</td><td>22</td><td>15</td></tr>
             <tr><th scope="row">Rechts-nach-links-Layout</th><td>Ja</td><td>—</td><td>—</td><td>—</td></tr>
@@ -975,7 +976,7 @@ python gui.py</code></pre>
           </tbody>
         </table>
       </div>
-      <p class="compare-note" id="compare-note">Windows-Signaturen und Ausgaben im Microsoft Store geprüft am <time dir="ltr" datetime="2026-12-19">2026-12-19</time>. Übrige Zeilen geprüft am <time dir="ltr" datetime="2026-12-12">2026-12-12</time>. Ein Strich kennzeichnet eine Funktion, die wir nicht bestätigen konnten. Siehe <a href="/compare/" hreflang="en">offizielle Quellen</a>.</p>
+      <p class="compare-note" id="compare-note">Windows-Signaturen und Ausgaben im Microsoft Store geprüft am <time dir="ltr" datetime="2026-12-24">2026-12-24</time>. Übrige Zeilen geprüft am <time dir="ltr" datetime="2026-12-24">2026-12-24</time>. Ein Strich kennzeichnet eine Funktion, die wir nicht bestätigen konnten. Siehe <a href="/compare/" hreflang="en">offizielle Quellen</a>.</p>
     </div>
   </section>
 
@@ -995,13 +996,13 @@ python gui.py</code></pre>
         <details><summary>Auf welchen Plattformen läuft es?</summary><div class="faq-a"><p>Windows, macOS und Linux. Veröffentlichte Downloads sind ein Windows-Installer, eine portable Windows-ZIP-Datei und ein macOS-DMG; Linux läuft aus dem Quellcode.</p></div></details>
         <details><summary>Welche Transkriptformate kann es erstellen?</summary><div class="faq-a"><p>SRT, VTT, ASS, TSV, TXT, JSON, LRC, Markdown, DOCX und PDF, plus oTranscribe, ELAN, InqScribe und Express Scribe.</p></div></details>
         <details><summary>Kann es kennzeichnen, wer spricht?</summary><div class="faq-a"><p>Ja. Aktivieren Sie „Sprecher erkennen“ für die Sprecherzuordnung (Sprecherdiarisierung) mit Zeitstempeln pro Wort und der Möglichkeit, nur einen Zeitbereich zu verwenden.</p></div></details>
-        <details><summary>Kann es ein Live-Mikrofon oder System-Audio transkribieren?</summary><div class="faq-a"><p>Ja, über den Reiter „Live“ — ein Mikrofon oder das System-Audio, in Echtzeit transkribiert.</p></div></details>
+        <details><summary>Kann es ein Live-Mikrofon oder System-Audio transkribieren?</summary><div class="faq-a"><p>Ja, über den Reiter „Live“ — ein Mikrofon, das System-Audio oder unter Windows beides zusammen, in Echtzeit transkribiert.</p></div></details>
         <details><summary>Kann es Online-Videos herunterladen und transkribieren, z. B. von YouTube?</summary><div class="faq-a"><p>Ja, jede von yt-dlp unterstützte Website, mit einem optionalen Schritt zum automatischen Transkribieren nach Abschluss.</p></div></details>
         <details><summary>Kann es ein Transkript zusammenfassen, Handlungspunkte herausfiltern oder Fragen dazu beantworten?</summary><div class="faq-a"><p>Ja, über den optionalen Reiter „KI-Werkzeuge“ in der Transkriptansicht: Zusammenfassen, Handlungspunkte, Fragen stellen und ein segmentweiser Übersetzungsschritt, der ein zweisprachiges SRT erstellt. Standardmäßig deaktiviert.</p></div></details>
-        <details><summary>Kann es eine Stimme klonen und sie neuen Text sprechen lassen?</summary><div class="faq-a"><p>Ja, über den optionalen Reiter „Stimme klonen“ mithilfe von OmniVoice (Apache-2.0), vollständig auf Ihrem Rechner. Standardmäßig deaktiviert; bei der Installation auswählbar, und Sie müssen bestätigen, dass Sie die Erlaubnis haben, die Referenzstimme zu klonen.</p></div></details>
+        <details><summary>Kann es eine Stimme klonen und sie neuen Text sprechen lassen?</summary><div class="faq-a"><p>Ja, über den optionalen Reiter „Stimme“ mithilfe von OmniVoice (Apache-2.0), vollständig auf Ihrem Rechner. Standardmäßig deaktiviert; bei der Installation auswählbar, und Sie müssen bestätigen, dass Sie die Erlaubnis haben, die Referenzstimme zu klonen.</p></div></details>
         <details><summary>Wie unterscheidet sich das vom direkten Aufruf der Whisper-API?</summary><div class="faq-a"><p>Das Modell wird standardmäßig lokal über faster-whisper ausgeführt, sodass keine minütlichen API-Kosten anfallen und keine Audiodaten Ihren Rechner verlassen — es sei denn, Sie entscheiden sich ausdrücklich für eines der beiden Cloud-Backends.</p></div></details>
-        <details><summary>Können mehrere Personen im selben Netzwerk es nutzen, ohne es auf jedem Rechner zu installieren?</summary><div class="faq-a"><p>Ja — der Web-/LAN-Zugriffsmodus verwandelt diesen Rechner in eine Transkriptionsseite, die andere Geräte im Netzwerk nutzen können.</p></div></details>
-        <details><summary>Kann es einen Video-Link in ein Video mit Untertiteln verwandeln?</summary><div class="faq-a"><p>Ja. Setzen Sie auf dem Reiter „Videos herunterladen“ ein Häkchen bei <b>Untertiteltes Video erstellen</b>: Die App lädt das Video herunter, transkribiert es mit Whisper und brennt die Untertitel mit ffmpeg ein, wodurch eine nach dem Video benannte Datei mit <code>-subbed.mp4</code> entsteht. Der Download und das Transkript bleiben erhalten, und ein bestehendes <code>-subbed.mp4</code> wird niemals überschrieben.</p></div></details>
+        <details><summary>Können mehrere Personen im selben Netzwerk es nutzen, ohne es auf jedem Rechner zu installieren?</summary><div class="faq-a"><p>Ja — der „Telefonzugriff“ verwandelt diesen Rechner in eine Transkriptionsseite, die andere Geräte im Netzwerk nutzen können.</p></div></details>
+        <details><summary>Kann es einen Video-Link in ein Video mit Untertiteln verwandeln?</summary><div class="faq-a"><p>Ja. Öffnen Sie auf dem Reiter „Herunterladen“ den Bereich „<b>Weitere Optionen</b>“ und setzen Sie ein Häkchen bei „<b>Untertiteltes Video erstellen</b>“: Die App lädt das Video herunter, transkribiert es mit Whisper und brennt die Untertitel mit ffmpeg ein, wodurch eine nach dem Video benannte Datei mit <code>-subbed.mp4</code> entsteht. Der Download und das Transkript bleiben erhalten, und eine bestehende Datei mit <code>-subbed.mp4</code> wird niemals überschrieben.</p></div></details>
         <details><summary>Was sperrt „Offline arbeiten“?</summary><div class="faq-a"><p><b>Datei → Offline arbeiten</b> blockiert Onlinefunktionen und automatische Prüfungen. Wählen Sie zur Kontrolle <em>Offline jetzt prüfen</em>. Die Freigabe im lokalen Netzwerk kann aktiv bleiben. Im Onlinebetrieb prüft die App mit allen Funktionen standardmäßig auch Einstellungen und Updates und sendet Nutzungsstatistiken (Hilfe → Nutzungsstatistiken). Die Edition aus dem Microsoft Store prüft von sich aus weder Einstellungen noch Updates und sendet Nutzungsstatistiken nur, wenn Sie diese Funktion aktivieren.</p></div></details>
         <details><summary>Wie kann ich das Projekt kontaktieren?</summary><div class="faq-a"><p>Fehlerberichte und Funktionsanfragen gehören in <a href="https://github.com/Milomilo777/whisper-transcriber-suite/issues" rel="noopener">GitHub Issues</a>, Fragen in <a href="https://github.com/Milomilo777/whisper-transcriber-suite/discussions" rel="noopener">Discussions</a> und alles andere per E-Mail (die Adresse wird auf Anfrage im <a href="#contact">Abschnitt „Kontakt“</a> angezeigt). Sicherheitsberichte erfolgen über GitHubs private Schwachstellenmeldung.</p></div></details>
         <details><summary>Wie finde ich eine Aufnahme nach einem Absturz wieder?</summary><div class="faq-a"><p>Öffnen Sie den Tab „Live“, um gespeicherten Text zu finden oder eine Kopie der Aufnahme für die Transkription zu erstellen.</p></div></details>

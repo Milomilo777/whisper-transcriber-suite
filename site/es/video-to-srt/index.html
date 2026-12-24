@@ -138,7 +138,7 @@
       "inLanguage": "es",
       "image": "https://whisper-transcriber-suite.com/assets/social-card-2026-09b.png",
       "datePublished": "2026-10-19",
-      "dateModified": "2026-12-19",
+      "dateModified": "2026-12-24",
       "about": {
         "@id": "https://whisper-transcriber-suite.com/#app"
       },
@@ -273,7 +273,7 @@
         <li><b>Opcional:</b> abre <b>Más opciones</b> y rellena <b>Intervalo de tiempo</b> (H:MM:SS) para transcribir solo una parte del archivo.</li>
         <li><b>Revisa los Formatos de salida</b> en <b>Configuración avanzada…</b>. En una instalación nueva, la aplicación guarda archivos <b>SRT</b>, JSON y TXT. Tras una actualización, comprueba que TXT esté marcado. Añade <b>VTT</b> para videos en la web o <b>ASS</b> para karaoke. Deja JSON marcado para el visor.</li>
         <li><b>Opcional:</b> en <b>Más opciones</b>, marca <b>Marcas de tiempo por palabra</b> para guardar un inicio y un final de cada palabra; los archivos son más grandes. Tus subtítulos SRT siguen segmentos completos, uno por cada tramo de habla. Las marcas de las palabras las usan VTT y ASS para resaltar al estilo karaoke.</li>
-        <li><b>Para un solo archivo, haz clic en Transcribir.</b> Si tienes varios, suéltalos o selecciónalos y confirma la selección. Se añaden automáticamente a la cola. Sigue el progreso en <b>Cola de transcripción</b>. En <b>Último resultado</b>, haz clic en <b>Abrir</b> para abrir el SRT.</li>
+        <li><b>Para un solo archivo, haz clic en Transcribir.</b> Si tienes varios, suéltalos o selecciónalos y confirma la selección. Se añaden automáticamente a la cola. Sigue el progreso en <b>Cola</b>. En <b>Último resultado</b>, haz clic en la línea de los archivos guardados y usa <b>Abrir</b> para abrir el SRT.</li>
       </ol>
       <figure class="guide-fig">
         <img src="/assets/shots/transcribe.webp" alt="Pestaña «Transcribir»: zona para soltar, selectores de «Idioma» y «Precisión», «Más opciones»" width="1180" height="668" loading="lazy" decoding="async">
@@ -282,24 +282,24 @@
 
       <h2>Subtítulos en otro idioma</h2>
       <div class="guide-body">
-        <p>Para la transcripción manual, desmarca «Transcribir tras la descarga» y «Crear video subtitulado». Para traducir el contenido de un enlace, primero descárgalo y luego transcribe el archivo guardado. Para obtener subtítulos en inglés a partir de habla en otro idioma, abre <b>Más opciones</b> y marca <b>Salida: traducción al inglés</b>; los archivos reciben un nombre con .en-translated. Está desactivado por defecto y no funciona con todos los motores o modelos. Para otros idiomas, una pestaña opcional de Herramientas de IA en el visor de transcripciones puede escribir un SRT bilingüe cuando configures su capa de IA (un modelo local que instalas, o un proveedor en línea que elijas); está desactivada por defecto.</p>
+        <p>Para los enlaces, desmarca «Crear video subtitulado», haz clic en «Descargar» y transcribe después el archivo guardado. Para obtener subtítulos en inglés a partir de habla en otro idioma, abre <b>Más opciones</b> y marca <b>Salida: traducción al inglés</b>; los archivos reciben un nombre con .en-translated. Está desactivado por defecto y no funciona con todos los motores o modelos. Para otros idiomas, una pestaña opcional de Herramientas de IA en el visor de transcripciones puede escribir un SRT bilingüe cuando la actives, con un modelo local que instalas con un solo botón o un proveedor en línea que elijas; está desactivada por defecto.</p>
       </div>
       <h2>2. Corregirlo (opcional)</h2>
       <div class="guide-body">
-        <p>Abre <b>Ver transcripción</b> desde la tarjeta <b>Último resultado</b> (requiere la salida JSON, marcada por defecto). <b>Buscar y reemplazar</b> y <b>Quitar muletillas</b> modifican el texto; para editar línea a línea, usa cualquier editor de subtítulos. Haz clic derecho en un segmento y elige <b>Editar marca de tiempo...</b> para cambiar el inicio y el final de ese único segmento; los demás no se moverán.</p>
+        <p>Haz clic en <b>Abrir transcripción</b> en la tarjeta <b>Último resultado</b> (requiere la salida JSON, marcada por defecto). <b>Buscar y reemplazar</b> y <b>Quitar muletillas</b> modifican el texto; para editar línea a línea, usa cualquier editor de subtítulos. Desmarca <b>Vista de lectura</b>, haz clic derecho en un segmento y elige <b>Editar marca de tiempo...</b> para cambiar el inicio y el final de ese único segmento; los demás no se moverán.</p>
         <p>Pulsa F8 para ir a la siguiente línea marcada y ver por qué conviene revisarla.</p>
         <p>Previsualiza y aplica saltos de línea en subtítulos SRT, WebVTT y ASS sin cambiar los tiempos.</p>
-        <p>Haz clic en <b>Guardar cambios (Ctrl+S)</b>: la aplicación guarda la transcripción y reconstruye el .srt y los demás archivos de texto junto a él a partir de la transcripción editada, sustituyéndolos. Si modificaste un archivo en otro lugar, no se tocará y la aplicación indicará que aún conserva el texto antiguo. Un PDF nunca se reconstruye. En Windows, <b>Abrir en Subtitle Edit</b> abre el archivo de subtítulos en ese editor gratuito, que dispone de vista de forma de onda para afinar la sincronización.</p>
+        <p>Haz clic en <b>Guardar cambios (Ctrl+S)</b>: la aplicación guarda la transcripción y reconstruye el .srt y los demás archivos de texto junto a él a partir de la transcripción editada, sustituyéndolos. Si modificaste un archivo en otro lugar, no se tocará y la aplicación indicará que aún conserva el texto antiguo. El PDF también se reconstruye. En Windows, <b>Abrir en Subtitle Edit</b> abre el archivo de subtítulos en ese editor gratuito, que dispone de vista de forma de onda para afinar la sincronización.</p>
       </div>
       <h2>3. Incrustarlo (opcional)</h2>
       <div class="guide-body">
-        <p><b>A partir de un enlace:</b> mantén el modo en <b>Audio y video</b>, marca <b>Crear video subtitulado</b> y haz clic en <b>Descargar</b>. La aplicación descarga, transcribe e incrusta los subtítulos en un archivo nuevo con el nombre del video y la terminación -subbed.mp4. La descarga y la transcripción se conservan, y un archivo -subbed.mp4 existente nunca se sobrescribe.</p>
-        <p><b>A partir de un archivo ya transcrito:</b> abre la pestaña <b>Cola de transcripción</b>, haz clic derecho en la fila terminada y elige <b>Incrustar subtítulos en el video...</b>. Requiere un SRT, así que mantén marcado SRT en Formatos de salida. El resultado es un MP4 que se reproduce en teléfonos, televisores y navegadores. La recodificación lleva un tiempo; cuánto dependerá de tu ordenador.</p>
+        <p><b>A partir de un enlace:</b> mantén el modo en <b>Audio y video</b>, abre <b>Más opciones</b>, marca <b>Crear video subtitulado</b> y haz clic en <b>Descargar</b>. La aplicación descarga, transcribe e incrusta los subtítulos en un archivo nuevo con el nombre del video y la terminación -subbed.mp4. La descarga y la transcripción se conservan, y un archivo -subbed.mp4 existente nunca se sobrescribe.</p>
+        <p><b>A partir de un archivo ya transcrito:</b> abre la pestaña <b>Cola</b>, haz clic derecho en la fila terminada y elige <b>Incrustar subtítulos en el video...</b>. Requiere un SRT, así que mantén marcado SRT en Formatos de salida. El resultado es un MP4 que se reproduce en teléfonos, televisores y navegadores. La recodificación lleva un tiempo; cuánto dependerá de tu ordenador.</p>
       </div>
 
       <h2>A tener en cuenta</h2>
       <ul class="know">
-        <li><b>Sincronización.</b> Los tiempos de SRT siguen los segmentos de Whisper. <b>Refinar marcas de tiempo por palabra con stable-ts (más lento)</b> en Configuración avanzada es un paso adicional opcional que afina los tiempos por palabra; la primera vez descarga un componente.</li>
+        <li><b>Sincronización.</b> Los tiempos de SRT siguen los segmentos de Whisper. <b>Tiempos de palabras más exactos (más lento)</b> en Configuración avanzada es un paso adicional opcional que afina los tiempos por palabra; la primera vez descarga un componente.</li>
         <li><b>Comprueba antes de publicar.</b> La aplicación avisa de líneas repetidas o inventadas, pero siempre conviene revisar nombres y números.</li>
       </ul>
 

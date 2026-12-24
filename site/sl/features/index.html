@@ -169,7 +169,7 @@
   "@context": "https://schema.org",
   "@type": "WebPage",
   "datePublished": "2026-12-19",
-  "dateModified": "2026-12-19",
+  "dateModified": "2026-12-24",
   "name": "Vse funkcije: brezplačna aplikacija Whisper za prepisovanje brez povezave",
   "url": "https://whisper-transcriber-suite.com/sl/features/",
   "inLanguage": "sl"
@@ -272,7 +272,7 @@
         <div><a href="#voice">Izbirna glasovna orodja</a></div>
         <div><a href="#comfort">Vsakdanja orodja</a></div>
       </div>
-      <div class="versions"><a href="#whats-new">Razvoj aplikacije</a><a translate="no" href="#v2-6">2.6</a><a translate="no" href="#v2-5">2.5</a><a translate="no" href="#v2-4">2.4</a><a translate="no" href="#v2-3">2.3</a><a translate="no" href="#v2-2">2.2</a><a translate="no" href="#v2-1">2.1</a><a translate="no" href="#v2-0">2.0</a><a translate="no" href="#v1"><bdi dir="ltr">1.x</bdi></a></div>
+      <div class="versions"><a href="#whats-new">Razvoj aplikacije</a><a translate="no" href="#v2-7">2.7</a><a translate="no" href="#v2-6">2.6</a><a translate="no" href="#v2-5">2.5</a><a translate="no" href="#v2-4">2.4</a><a translate="no" href="#v2-3">2.3</a><a translate="no" href="#v2-2">2.2</a><a translate="no" href="#v2-1">2.1</a><a translate="no" href="#v2-0">2.0</a><a translate="no" href="#v1"><bdi dir="ltr">1.x</bdi></a></div>
     </nav>
     <p class="key">»Samo v polni različici« pomeni, da funkcija ni na voljo v <a href="/store/#editions">izdaji v Microsoft Store</a>.</p>
     <p class="film-note">Videi v angleščini s podnapisi. YouTube se naloži, ko zaženete predvajanje.</p>
@@ -369,7 +369,7 @@
     <li>Izberite kakovost, format in časovni obseg.</li>
     <li><a href="#limit-download-speed">Omejite hitrost prenosa</a></li>
     <li>Uporabite obstoječe podnapise.</li>
-    <li>Prepišite po prenosu.</li>
+    <li>Prenesi in prepiši v enem koraku.</li>
     <li><a href="#make-subtitled-video">Ustvari video s podnapisi</a></li>
   </ul>
   <a class="watch upright" href="https://www.youtube.com/watch?v=1Jih3YbyWJQ" data-tour-load="1Jih3YbyWJQ">
@@ -438,7 +438,7 @@
     <li>Povzemite prepise in sestavite seznam nalog.</li>
     <li>Postavljajte vprašanja o posnetku.</li>
     <li>Ustvarite dvojezične podnapise SRT.</li>
-    <li>Uporabite dodatno programsko opremo za lokalno obdelavo ali pošljite besedilo svojemu ponudniku.</li>
+    <li>Uporabite orodja UI v svojem računalniku po namestitvi z enim gumbom ali pošljite besedilo svojemu ponudniku.</li>
   </ul>
 </section>
 <section class="ability" id="voice">
@@ -466,21 +466,61 @@
   <section class="section whatsnew" id="whats-new" aria-labelledby="growth">
     <div class="wrap">
       <h2 id="growth">Razvoj aplikacije</h2>
-      <div data-release="2.6.0">
+      <div data-release="2.7.0">
+        <header class="section-head" id="v2-7">
+          <h2 id="new-title">Kaj je novega v različici 2.7? <span class="h2-soft">Preprostejši zavihki in več pomoči za vaš jezik.</span></h2>
+        <time class="release-date" dir="ltr" translate="no" datetime="2026-12-24">2026-12-24</time>
+        </header>
+        <div class="new-grid">
+          <article class="new-card" data-release-feature="caption-window" id="live-captions-above-other-programs">
+            <h3>Podnapisi v živo nad drugimi programi</h3>
+            <p>Na zavihku <b>V živo</b> kliknite <b>Okno s podnapisi</b>, da najnovejše vrstice vidite v velikem besedilu, medtem ko uporabljate drug program. Če okno zaprete, se poslušanje ne ustavi.</p>
+          </article>
+          <article class="new-card" data-release-feature="language-models" id="models-for-13-more-languages">
+            <h3>Modeli za še 13 jezikov</h3>
+            <p>Izberite ruščino, hindijščino, turščino, korejščino ali katerega od drugih jezikov in aplikacija predlaga model, učen zanj. Skupaj ima zdaj tak model 20 jezikov. Podatki o točnosti prihajajo od tistih, ki so modele objavili, ali z javne lestvice. <b>Nazaj na Whisper</b> razveljavi izbiro z enim klikom.</p>
+          </article>
+          <article class="new-card" data-release-feature="reading-view" id="correct-while-you-read">
+            <h3>Popravljajte med branjem</h3>
+            <p>Prepis se odpre kot besedilo v odstavkih. Dvokliknite poved, da jo popravite. V oknu <b>Najdi in zamenjaj</b> označite <b>Popravljaj to tudi v novih prepisih</b>, da se bo isti popravek uporabljal tudi v prihodnje.</p>
+          </article>
+          <article class="new-card" id="record-both-sides-of-a-call">
+            <h3>Posnemite obe strani pogovora</h3>
+            <p>V sistemu Windows izberite <b>Mikrofon + zvok računalnika</b> na zavihku <b>V živo</b>. Aplikacija ohrani oba posnetka in vsako vrstico označi z »Jaz« ali »Računalnik«. Pred snemanjem prosite za dovoljenje.</p>
+          </article>
+          <article class="new-card" id="find-your-way-faster">
+            <h3>Hitreje se znajdite</h3>
+            <p>Zavihki »Prenesi«, »V živo«, »Glas« in »Dostop s telefona« najprej pokažejo glavne kontrolnike. Drugo je pod <b>Več možnosti</b>. Iščete lahko tudi v razdelku <b>Napredne nastavitve</b>.</p>
+          </article>
+          <article class="new-card" id="save-a-part-of-a-recording">
+            <h3>Shranite del posnetka</h3>
+            <p>Izklopite <b>Pogled za branje</b> in izberite zaporedne vrstice. Kliknite z desno tipko miške in izberite <b>Shrani kot izsek …</b> za MP3 ali, če gre za video, MP4. Pritisnite <b>M</b>, da označite pomembne vrstice.</p>
+          </article>
+          <article class="new-card" id="set-up-the-offline-ai-tools-with-one-button">
+            <h3>Nastavite orodja UI brez povezave z enim gumbom</h3>
+            <p>Pridobite povzetek, seznam nalog ali odgovore o posnetku na svojem računalniku. Potrebujete 6 GB pomnilnika in prenos velikosti približno 1,3 GB, na Macu pa tudi macOS 13.3 ali novejši. Orodja najbolje delujejo v angleščini, zato odgovore preverite.</p>
+          </article>
+          <article class="new-card" id="listen-in-persian-and-english">
+            <h3>Poslušajte besedilo, prebrano na glas v perzijščini in angleščini</h3>
+            <p>Izbirni zavihek <b>Glas</b> lahko z modelom tiny-ava na glas prebere besedilo v perzijščini in angleščini. V sistemu Windows ga označite v namestitvenem programu; v različici Portable je skrit. Po prenosu približno 46 MB deluje brez povezave.</p>
+          </article>
+        </div>
+      </div>
+      <div class="release-gap">
         <header class="section-head" id="v2-6">
-          <h2 id="new-title">Kaj je novega v 2.6? <span class="h2-soft">Od snemanja do končnih podnapisov.</span></h2>
+          <h2 id="previous-release-title">Kaj je novega v 2.6? <span class="h2-soft">Od snemanja do končnih podnapisov.</span></h2>
         <time class="release-date" dir="ltr" translate="no" datetime="2026-12-16">2026-12-16</time>
         </header>
         <div class="new-grid">
-          <article class="new-card" data-release-feature="recording-recovery" id="interrupted-recordings">
+          <article class="new-card" id="interrupted-recordings">
             <h3>Prekinjeni posnetki</h3>
             <p>Po zrušitvi aplikacije odprite <b>V živo</b> in poiščite datum in trajanje posnetka. Odprite mapo s shranjenim besedilom ali shranite kopijo zvoka za prepis.</p>
           </article>
-          <article class="new-card" data-release-feature="storage-drive" id="choose-a-drive-for-models-and-temporary-files">
+          <article class="new-card" id="choose-a-drive-for-models-and-temporary-files">
             <h3>Izberite pogon za modele in začasne datoteke.</h3>
             <p>V razdelku <b>Hitri začetek</b> izberite pogon. Če želite premakniti obstoječe datoteke, izberite <b>Napredne nastavitve → Premakni datoteke…</b> in znova zaženite aplikacijo, če vas ta k temu pozove.</p>
           </article>
-          <article class="new-card" data-release-feature="flagged-lines" id="see-why-a-line-is-flagged">
+          <article class="new-card" id="see-why-a-line-is-flagged">
             <h3>Preverite, zakaj je vrstica označena.</h3>
             <p>S kazalcem miške se pomaknite nad označeno vrstico ali jo izberite s tipkovnico. S tipko F8 se premikate med trenutnimi rezultati iskanja.</p>
           </article>
@@ -490,7 +530,7 @@
           </article>
           <article class="new-card">
             <h3>Kopirajte celoten prepis</h3>
-            <p>Izberite <b>Izvozi odstavke → Kopiraj celoten prepis</b>. Kopija vključuje imena govorcev, neshranjene spremembe in vrstice, ki jih iskanje skrije.</p>
+            <p>Izberite <b>Izvozi → Kopiraj celoten prepis</b>. Kopija vključuje imena govorcev, neshranjene spremembe in vrstice, ki jih iskanje skrije.</p>
           </article>
           <article class="new-card" id="adjust-subtitle-line-breaks">
             <h3>Prilagodite prelome vrstic podnapisov</h3>
@@ -508,7 +548,7 @@
       </div>
       <div class="release-gap">
         <header class="section-head" id="v2-5">
-          <h2 id="previous-release-title">Kaj je novega v 2.5? <span class="h2-soft">Več možnosti za delo s prepisom.</span></h2>
+          <h2>Kaj je novega v 2.5? <span class="h2-soft">Več možnosti za delo s prepisom.</span></h2>
         <time class="release-date" dir="ltr" translate="no" datetime="2026-11-26">2026-11-26</time>
           <p class="section-lede">Izberite zvočno stezo, obnovite zvok iz poškodovanega posnetka ter urejajte ali primerjajte prepise. Ta različica prinaša tudi lokalni dostop za pomočnika AI in omejitev temperature GPU, odpravljenih pa je bilo več kot 60 napak.</p>
         </header>
@@ -602,7 +642,7 @@
         </article>
         <article class="new-card sr">
           <h3>Groq z enim klikom</h3>
-          <p>Pritisnite <em>Uporabi Groq</em> v <em>Napredno → AI</em> in dodajte svoj brezplačni ključ Groq za povzetke in prevode s hitrim spletnim modelom. Perzijščina z nastavitvijo <em>Najboljša kakovost</em> zdaj uporablja model, učen za perzijščino.</p>
+          <p>Pritisnite <em>Uporabi Groq</em> v <em>Napredne nastavitve → Orodja UI</em> in dodajte svoj brezplačni ključ Groq za povzetke in prevode s hitrim spletnim modelom. Perzijščina z nastavitvijo <em>Najboljše</em> zdaj uporablja model, učen za perzijščino.</p>
         </article>
       </div>
       <header class="section-head sr release-gap" id="v2-2">
@@ -620,7 +660,7 @@
         </article>
         <article class="new-card sr">
           <h3>Uporabite s telefona</h3>
-          <p>Vklopite <em>Skupna raba v lokalnem omrežju</em> na zavihku Spletni / LAN dostop, skenirajte kodo QR in pošljite posnetek s telefona v istem omrežju Wi-Fi. Stran ima velike gumbe, prepis pa opravi računalnik.</p>
+          <p>Vklopite <em>Deli v lokalnem omrežju</em> na zavihku »Dostop s telefona«, skenirajte kodo QR in pošljite posnetek s telefona v istem omrežju Wi-Fi. Stran ima velike gumbe, prepis pa opravi računalnik.</p>
         </article>
         <article class="new-card sr">
           <h3>Okno od desne proti levi</h3>
@@ -672,13 +712,13 @@
       <div class="new-grid">
         <article class="new-card sr">
           <h3>Hitrost in preostali čas</h3>
-          <p>Zavihek Čakalna vrsta prepisov prikazuje, kako hitro poteka posamezen prepis in približno koliko časa je še ostalo, na primer <em>približno 4.8x, še 6 min</em>. Kartica z rezultatom po zaključku opravila navede hitrost, model in napravo.</p>
-          <figure class="new-shot"><img src="/assets/shots/queue-640.webp" alt="Zavihek Čakalna vrsta prepisov s stolpcem Hitrost in preostali čas, ki za trenutno opravilo prikazuje približno 6.8x, še 2 min" width="640" height="362" loading="lazy" decoding="async"></figure>
+          <p>Zavihek »Čakalna vrsta« prikazuje, kako hitro poteka posamezen prepis in približno koliko časa je še ostalo, na primer <em>približno 4.8x, še 6 min</em>. <em>Prikaži podrobnosti</em> po zaključku opravila navede hitrost, model in napravo.</p>
+          <figure class="new-shot"><img src="/assets/shots/queue-640.webp" alt="Zavihek »Čakalna vrsta« s stolpcem »Hitrost in preostali čas«, ki za trenutno opravilo prikazuje približno 6.8x, še 2 min" width="640" height="362" loading="lazy" decoding="async"></figure>
         </article>
         <article class="new-card sr" id="make-subtitled-video">
           <h3>Ustvari video s podnapisi</h3>
-          <p>Označite to možnost na zavihku Prenos videov in povezava postane <code>&lt;title&gt;-subbed.mp4</code> z vžganimi podnapisi: prenos, prepis in vžig podnapisov kot eno opravilo v čakalni vrsti s prikazom napredka in delujočim gumbom Prekliči. Prenos in prepis se ohranita.</p>
-          <figure class="new-shot"><img src="/assets/shots/download-640.webp" alt="Zavihek „Prenos videov“: povezava do videa, mapa, izbira kakovosti, „Prepiši po prenosu“, „Ustvari video s podnapisi“ in „Več možnosti“" width="640" height="362" loading="lazy" decoding="async"></figure>
+          <p>Označite to možnost pod <em>Več možnosti</em> na zavihku »Prenesi« in povezava postane <code>&lt;title&gt;-subbed.mp4</code> z vžganimi podnapisi: prenos, prepis in vžig podnapisov kot eno opravilo v čakalni vrsti s prikazom napredka in delujočim gumbom »Prekliči«. Prenesena datoteka in prepis se ohranita.</p>
+          <figure class="new-shot"><img src="/assets/shots/download-640.webp" alt="Zavihek »Prenesi«: povezava do videa, mapa, izbira kakovosti, »Prepiši po prenosu«, »Ustvari video s podnapisi« in »Več možnosti«" width="640" height="362" loading="lazy" decoding="async"></figure>
         </article>
         <article class="new-card sr" id="share-a-transcript-as-one-web-page">
           <h3>Delite prepis kot eno spletno stran</h3>
@@ -702,7 +742,7 @@
         </article>
         <article class="new-card sr">
           <h3>Hiter začetek in vzorčni posnetek</h3>
-          <p>Nova namestitev vas povpraša po jeziku, možnosti Hitro ali Najboljša kakovost ter mapi in prikaže velikost modela, preden se karkoli prenese. Z 18-sekundnim posnetkom v javni domeni si lahko ogledate pravi prepis, preden izberete lastno datoteko.</p>
+          <p>Nova namestitev vas povpraša po jeziku, možnosti »Hitro« ali »Najboljše« ter mapi in prikaže velikost modela, preden se karkoli prenese. Z 18-sekundnim posnetkom v javni domeni si lahko ogledate pravi prepis, preden izberete lastno datoteko.</p>
         </article>
       </div>
       <p class="feature-more sr">Prav tako novo v 2.0: funkcija Besedilo v glas bere besedila do 100.000 znakov po delih, gumb <em>Posodobi</em> osveži prenosnik videoposnetkov brez skrbniških pravic, nevsiljiva vrstica za posodobitve pa nadomešča pogovorno okno za posodobitev. Zavihka Video Tiling ni več. Vse je v <a href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/CHANGELOG.md" rel="noopener">dnevniku sprememb</a>.</p>

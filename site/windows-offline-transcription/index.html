@@ -94,7 +94,7 @@
       "datePublished": "2026-11-26",
       "headline": "Free offline Whisper transcription on Windows",
       "url": "https://whisper-transcriber-suite.com/windows-offline-transcription/",
-      "dateModified": "2026-12-23",
+      "dateModified": "2026-12-24",
       "publisher": {"@id": "https://whisper-transcriber-suite.com/#org"},
       "inLanguage": "en"
     },
@@ -269,14 +269,14 @@ html:lang(en) .plain-guide :is(p, ul, ol) { max-width: 41em; }
     <h2>1. Choose the installer or portable ZIP</h2>
 
     <ul>
-      <li><strong>Installer (<code>WhisperTranscriberSuite-Installer-Windows-vX.Y.Z.exe</code>).</strong> Installs to <code>C:\Program Files\WhisperTranscriberSuite\</code> (requires admin rights), adds a Start menu shortcut, and upgrades in place while keeping settings and history. Options include a desktop icon, an Explorer command (<strong>Transcribe with Whisper Transcriber Suite</strong>) and the <strong>Clone Your Voice / Text to Voice</strong> tab (unticked by default).</li>
+      <li><strong>Installer (<code>WhisperTranscriberSuite-Installer-Windows-vX.Y.Z.exe</code>).</strong> Installs to <code>C:\Program Files\WhisperTranscriberSuite\</code> (requires admin rights), adds a Start menu shortcut, and upgrades in place while keeping settings and history. Options include a desktop icon, an Explorer command (<strong>Transcribe with Whisper Transcriber Suite</strong>) and the <strong>Voice</strong> tab (<strong>Clone Your Voice / Text to Voice</strong> in the installer, unticked by default).</li>
       <li><strong>Portable ZIP (<code>WhisperTranscriberSuite-Portable-Windows-vX.Y.Z.zip</code>).</strong> Needs no install and no admin rights. Unzip anywhere (such as <code>C:\Apps\</code>, Desktop or a USB stick) and double-click <strong>Run Whisper Transcriber Suite.bat</strong>. Upgrade by replacing the folder, or remove by deleting it.</li>
     </ul>
     <p>Both store settings (<code>config.json</code>), history (<code>history.db</code>) and default models (<code>Cache\models\</code>) under <code>%LOCALAPPDATA%\WhisperTranscriberSuite\</code>.</p>
 
     <h2>2. First launch and model download</h2>
 
-    <p>In <strong>Quick start</strong>, choose a language, <strong>Fast</strong> or <strong>Best quality</strong>, a drive for models and temporary files, and a video download folder. Click <strong>Finish</strong>, <strong>Skip</strong> for defaults or <strong>Save &amp; try English sample</strong> to transcribe the built-in clip.</p>
+    <p>In <strong>Quick start</strong>, choose a language and <strong>Fast</strong> or <strong>Best</strong>. <strong>Change...</strong> lets you pick a video download folder and a drive for models and temporary files. Click <strong>Transcribe your first file</strong>, <strong>Finish</strong>, <strong>Skip</strong> for defaults or <strong>Save &amp; try English sample</strong> to transcribe the built-in clip.</p>
     <p>Start online. On the <strong>Transcribe</strong> tab, pick an <strong>Accuracy</strong> level. Drop one file and click <strong>Transcribe</strong>. With an empty queue, you can instead click <strong>Try it now (sample clip)</strong>. The 18.5-second sample starts immediately once the model is ready.</p>
     <ul>
       <li><strong>Fast</strong> (Small, about 500 MB): quick drafts and older PCs.</li>
@@ -303,16 +303,16 @@ html:lang(en) .plain-guide :is(p, ul, ol) { max-width: 41em; }
     <h2>4. Batch queue and watched folder</h2>
     <h3>How do I make an SRT for each video using my NVIDIA GPU?</h3>
     <p>For a batch, select <strong>SRT</strong> under <strong>Advanced settings… → Output formats</strong> and click <strong>Save</strong>. Choose the language and leave both <strong>Time range</strong> fields at zero for whole videos.</p>
-    <p>Try one short video first, outside the batch folder. Click <strong>Transcribe</strong> and look for <strong>GPU - CUDA</strong>. If you see <strong>CPU</strong> or <strong>GPU unavailable, using CPU (slower)</strong>, check the NVIDIA setup in step 3 before adding the rest.</p>
+    <p>Try one short video first, outside the batch folder. Click <strong>Transcribe</strong> and look for <strong>GPU</strong>. If you see <strong>CPU</strong> or <strong>GPU unavailable, using CPU (slower)</strong>, check the NVIDIA setup in step 3 before adding the rest.</p>
     <p>On <strong>Transcribe</strong>, drop the files or a folder. You can also select several videos with <strong>Browse files…</strong> (<code>Ctrl+O</code>) and confirm. Multiple files queue automatically. A folder drop skips subfolders. If only one media file is found, click <strong>Transcribe</strong>.</p>
     <p>The app opens MP3, WAV, M4A, FLAC, OGG, MP4, MKV, MOV, WebM and most FFmpeg formats. It checks that it can write to the output folders before starting a batch.</p>
 
     <h3>What happens if the computer restarts halfway through a folder?</h3>
     <p>Reopen the app before adding the folder again. If you see <strong>Resume interrupted transcriptions?</strong>, choose <strong>Yes</strong> to recover the offered jobs. Whole-file faster-whisper jobs can continue from a valid checkpoint. Time ranges restart at the beginning of the selected range.</p>
-    <p>For a planned break, use <strong>Pause</strong> and <strong>Resume</strong> in <strong>Transcription Queue</strong>. You can also <strong>Cancel</strong>, <strong>Re-run</strong> or <strong>Remove</strong> jobs there and follow progress on the Windows taskbar. Double-click a finished row to open the transcript viewer, or right-click to open the folder, export to oTranscribe or burn subtitles into the video.</p>
+    <p>For a planned break, use <strong>Pause</strong> and <strong>Resume</strong> in <strong>Queue</strong>. You can also <strong>Cancel</strong>, <strong>Re-run</strong> or <strong>Remove</strong> jobs there and follow progress on the Windows taskbar. Double-click a finished row to open the transcript viewer, or right-click to open the folder, export to oTranscribe or burn subtitles into the video.</p>
 
     <h3>Can I transcribe new recordings as they arrive?</h3>
-    <p>In <strong>Advanced settings… → App preferences → Watched folder</strong>, choose a folder, tick <strong>Auto-transcribe new files dropped here</strong> and click <strong>Save</strong>. Keep the app open. It watches one folder without subfolders. New files run in full, in one language. Batch existing files separately.</p>
+    <p>In <strong>Advanced settings… → Watched folder</strong>, choose a folder, tick <strong>Auto-transcribe new files dropped here</strong> and click <strong>Save</strong>. Keep the app open. It watches one folder without subfolders. New files run in full, in one language. Batch existing files separately.</p>
     <p>By default, the app asks Windows to stay awake during recording, transcription and downloads. After a crash, check <strong>Live → Interrupted recordings</strong> for saved audio or text.</p>
 
     <!-- i18n:en-only -->
@@ -323,7 +323,7 @@ html:lang(en) .plain-guide :is(p, ul, ol) { max-width: 41em; }
 <!-- i18n:localized
 --><h2>5. Exporting SRT, DOCX and other formats</h2>
     <p>New installs save <code>.srt</code>, <code>.json</code> and <code>.txt</code> beside the source (<code>lecture.mp4</code> → <code>lecture.srt</code>). Choose from 14 formats under <strong>Advanced settings → Output formats</strong>. Options include <strong>DOCX</strong> (Word with timestamps, bold speaker names and right-to-left support for Arabic-script and Hebrew), <strong>PDF</strong>, <strong>VTT</strong>, <strong>ASS</strong>, <strong>Markdown</strong>, <strong>TSV</strong>, <strong>LRC</strong>, oTranscribe, ELAN, InqScribe and Express Scribe.</p>
-    <p>Keep <strong>JSON</strong> enabled to use <strong>View transcript</strong> for playback with VLC (double-click a line if paused), find and replace (<code>Ctrl+F</code>), filler removal, timestamp edits and speaker renaming; saving (<code>Ctrl+S</code>) rebuilds text exports next to the file (except PDF and hand-edited files). Use <strong>File → Convert transcript…</strong> to convert existing transcripts or save a standalone offline <code>.html</code> page.</p>
+    <p>Keep <strong>JSON</strong> enabled to use <strong>Open transcript</strong> for playback with VLC (press <strong>Play</strong> if paused), find and replace (<code>Ctrl+F</code>), filler removal, timestamp edits and speaker renaming; saving (<code>Ctrl+S</code>) rebuilds text exports next to the file (except hand-edited files). Use <strong>File → Convert transcript…</strong> to convert existing transcripts or save a standalone offline <code>.html</code> page.</p>
 
     <h2>6. Working offline</h2>
     <p>After downloading the model, select <strong>File → Work offline</strong> to block online downloads and stop automatic checks. The status bar samples open TCP connections. Open <strong>Network log</strong> there and select <strong>Verify offline now</strong>. See <a href="/privacy/">Privacy</a> for usage statistics.</p>

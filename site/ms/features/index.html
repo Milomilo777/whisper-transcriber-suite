@@ -169,7 +169,7 @@
   "@context": "https://schema.org",
   "@type": "WebPage",
   "datePublished": "2026-12-19",
-  "dateModified": "2026-12-19",
+  "dateModified": "2026-12-24",
   "name": "Semua Ciri Aplikasi Transkripsi Whisper Luar Talian Percuma",
   "url": "https://whisper-transcriber-suite.com/ms/features/",
   "inLanguage": "ms"
@@ -272,7 +272,7 @@
         <div><a href="#voice">Alat suara pilihan</a></div>
         <div><a href="#comfort">Alat harian</a></div>
       </div>
-      <div class="versions"><a href="#whats-new">Sejarah perkembangan</a><a translate="no" href="#v2-6">2.6</a><a translate="no" href="#v2-5">2.5</a><a translate="no" href="#v2-4">2.4</a><a translate="no" href="#v2-3">2.3</a><a translate="no" href="#v2-2">2.2</a><a translate="no" href="#v2-1">2.1</a><a translate="no" href="#v2-0">2.0</a><a translate="no" href="#v1"><bdi dir="ltr">1.x</bdi></a></div>
+      <div class="versions"><a href="#whats-new">Sejarah perkembangan</a><a translate="no" href="#v2-7">2.7</a><a translate="no" href="#v2-6">2.6</a><a translate="no" href="#v2-5">2.5</a><a translate="no" href="#v2-4">2.4</a><a translate="no" href="#v2-3">2.3</a><a translate="no" href="#v2-2">2.2</a><a translate="no" href="#v2-1">2.1</a><a translate="no" href="#v2-0">2.0</a><a translate="no" href="#v1"><bdi dir="ltr">1.x</bdi></a></div>
     </nav>
     <p class="key">“Aplikasi penuh sahaja” bermaksud ciri itu tiada dalam <a href="/store/#editions">edisi Microsoft Store</a>.</p>
     <p class="film-note">Video dalam bahasa Inggeris dengan sari kata. YouTube dimuatkan apabila anda tekan Main.</p>
@@ -369,7 +369,7 @@
     <li>Pilih kualiti, format dan julat masa.</li>
     <li><a href="#limit-download-speed">Hadkan kelajuan muat turun</a></li>
     <li>Gunakan sari kata sedia ada.</li>
-    <li>Transkripsi selepas muat turun.</li>
+    <li>Muat turun dan transkripsi dalam satu langkah.</li>
     <li><a href="#make-subtitled-video">Buat video bersari kata</a></li>
   </ul>
   <a class="watch upright" href="https://www.youtube.com/watch?v=1Jih3YbyWJQ" data-tour-load="1Jih3YbyWJQ">
@@ -438,7 +438,7 @@
     <li>Ringkaskan transkrip dan senaraikan tindakan susulan.</li>
     <li>Tanya soalan tentang rakaman.</li>
     <li>Buat sari kata SRT dwibahasa.</li>
-    <li>Jalankan pada komputer sendiri dengan perisian tambahan atau hantar teks kepada penyedia perkhidmatan anda.</li>
+    <li>Jalankan alat AI pada komputer sendiri selepas pemasangan satu butang atau hantar teks kepada penyedia perkhidmatan anda.</li>
   </ul>
 </section>
 <section class="ability" id="voice">
@@ -466,21 +466,61 @@
   <section class="section whatsnew" id="whats-new" aria-labelledby="growth">
     <div class="wrap">
       <h2 id="growth">Sejarah perkembangan</h2>
-      <div data-release="2.6.0">
+      <div data-release="2.7.0">
+        <header class="section-head" id="v2-7">
+          <h2 id="new-title">Apa yang baharu dalam 2.7. <span class="h2-soft">Tab lebih ringkas dan lebih banyak bantuan untuk bahasa anda.</span></h2>
+        <time class="release-date" dir="ltr" translate="no" datetime="2026-12-24">2026-12-24</time>
+        </header>
+        <div class="new-grid">
+          <article class="new-card" data-release-feature="caption-window" id="live-captions-above-other-programs">
+            <h3>Kapsyen langsung di atas program lain</h3>
+            <p>Dalam tab <b>Langsung</b>, klik <b>Tetingkap kapsyen</b> untuk melihat baris terbaharu dalam tulisan besar sambil anda menggunakan program lain. Aplikasi terus mendengar walaupun tetingkap itu ditutup.</p>
+          </article>
+          <article class="new-card" data-release-feature="language-models" id="models-for-13-more-languages">
+            <h3>Model untuk 13 bahasa lagi</h3>
+            <p>Pilih bahasa Rusia, Hindi, Turki, Korea atau salah satu bahasa yang lain, dan aplikasi akan mencadangkan model yang dilatih khusus untuk bahasa itu. Secara keseluruhan, 20 bahasa kini mempunyai model sebegini. Angka ketepatan datang daripada pihak yang menerbitkan model atau daripada senarai kedudukan awam. <b>Kembali ke Whisper</b> membatalkan pilihan itu dengan satu klik.</p>
+          </article>
+          <article class="new-card" data-release-feature="reading-view" id="correct-while-you-read">
+            <h3>Betulkan sambil membaca</h3>
+            <p>Transkrip dibuka sebagai teks berperenggan. Klik dua kali pada ayat untuk membetulkannya. Dalam <b>Cari &amp; Ganti</b>, tandakan <b>Betulkan ini dalam transkrip baharu juga</b> untuk menggunakan pembetulan yang sama mulai saat itu.</p>
+          </article>
+          <article class="new-card" id="record-both-sides-of-a-call">
+            <h3>Rakam kedua-dua pihak dalam panggilan</h3>
+            <p>Pada Windows, pilih <b>Mikrofon + bunyi komputer</b> dalam tab <b>Langsung</b>. Aplikasi menyimpan kedua-dua rakaman dan menandakan setiap baris “Saya” atau “Komputer”. Minta kebenaran sebelum anda merakam.</p>
+          </article>
+          <article class="new-card" id="find-your-way-faster">
+            <h3>Cari fungsi dengan lebih cepat</h3>
+            <p>Tab “Muat turun”, “Langsung”, “Suara” dan “Akses dari telefon” memaparkan kawalan utama dahulu. Selebihnya ada di bawah <b>Lebih banyak pilihan</b>. Anda juga boleh membuat carian dalam <b>Tetapan lanjutan</b>.</p>
+          </article>
+          <article class="new-card" id="save-a-part-of-a-recording">
+            <h3>Simpan sebahagian daripada rakaman</h3>
+            <p>Nyahtandakan <b>Paparan bacaan</b> dan pilih beberapa baris yang berturutan. Klik kanan dan pilih <b>Simpan sebagai klip…</b> untuk mendapatkan MP3, atau MP4 jika ia video. Tekan <b>M</b> untuk menandakan baris penting.</p>
+          </article>
+          <article class="new-card" id="set-up-the-offline-ai-tools-with-one-button">
+            <h3>Sediakan alat AI luar talian dengan satu butang</h3>
+            <p>Dapatkan ringkasan, senarai tindakan atau jawapan tentang rakaman pada komputer anda sendiri. Ia memerlukan memori 6 GB dan muat turun kira-kira 1.3 GB, dan pada Mac juga macOS 13.3 atau lebih baharu. Alat ini berfungsi paling baik dalam bahasa Inggeris, jadi semak jawapannya.</p>
+          </article>
+          <article class="new-card" id="listen-in-persian-and-english">
+            <h3>Dengar teks dibacakan dalam bahasa Parsi dan Inggeris</h3>
+            <p>Tab pilihan <b>Suara</b> boleh membacakan teks bahasa Parsi dan Inggeris dengan tiny-ava. Pada Windows, tandakan tab ini dalam pemasang; dalam versi Portable, tab ini disembunyikan. Ia berfungsi di luar talian selepas muat turun kira-kira 46 MB.</p>
+          </article>
+        </div>
+      </div>
+      <div class="release-gap">
         <header class="section-head" id="v2-6">
-          <h2 id="new-title">Apa yang baharu dalam 2.6. <span class="h2-soft">Daripada rakaman hingga sari kata akhir.</span></h2>
+          <h2 id="previous-release-title">Apa yang baharu dalam 2.6. <span class="h2-soft">Daripada rakaman hingga sari kata akhir.</span></h2>
         <time class="release-date" dir="ltr" translate="no" datetime="2026-12-16">2026-12-16</time>
         </header>
         <div class="new-grid">
-          <article class="new-card" data-release-feature="recording-recovery" id="interrupted-recordings">
+          <article class="new-card" id="interrupted-recordings">
             <h3>Rakaman yang terganggu</h3>
             <p>Selepas aplikasi ranap, buka <b>Langsung</b> dan cari tarikh serta tempoh rakaman. Buka folder yang mengandungi teks yang disimpan atau simpan salinan audio untuk ditranskripsikan.</p>
           </article>
-          <article class="new-card" data-release-feature="storage-drive" id="choose-a-drive-for-models-and-temporary-files">
+          <article class="new-card" id="choose-a-drive-for-models-and-temporary-files">
             <h3>Pilih pemacu untuk model dan fail sementara.</h3>
             <p>Pilih pemacu dalam <b>Mula pantas</b>. Untuk mengalihkan fail sedia ada, pilih <b>Tetapan lanjutan → Alihkan fail…</b> dan mulakan semula aplikasi jika diminta.</p>
           </article>
-          <article class="new-card" data-release-feature="flagged-lines" id="see-why-a-line-is-flagged">
+          <article class="new-card" id="see-why-a-line-is-flagged">
             <h3>Lihat mengapa sesuatu baris ditandakan.</h3>
             <p>Letakkan penuding di atas baris yang ditandakan atau pilih baris itu dengan papan kekunci. Tekan F8 untuk menelusuri hasil carian semasa.</p>
           </article>
@@ -490,7 +530,7 @@
           </article>
           <article class="new-card">
             <h3>Salin keseluruhan transkrip</h3>
-            <p>Pilih <b>Eksport perenggan → Salin keseluruhan transkrip</b>. Salinan itu merangkumi nama penutur, suntingan yang belum disimpan dan baris yang disembunyikan oleh carian.</p>
+            <p>Pilih <b>Eksport → Salin keseluruhan transkrip</b>. Salinan itu merangkumi nama penutur, suntingan yang belum disimpan dan baris yang disembunyikan oleh carian.</p>
           </article>
           <article class="new-card" id="adjust-subtitle-line-breaks">
             <h3>Laraskan pemisah baris sari kata</h3>
@@ -508,7 +548,7 @@
       </div>
       <div class="release-gap">
         <header class="section-head" id="v2-5">
-          <h2 id="previous-release-title">Apa yang baharu dalam 2.5. <span class="h2-soft">Lebih banyak cara untuk menggunakan transkrip anda.</span></h2>
+          <h2>Apa yang baharu dalam 2.5. <span class="h2-soft">Lebih banyak cara untuk menggunakan transkrip anda.</span></h2>
         <time class="release-date" dir="ltr" translate="no" datetime="2026-11-26">2026-11-26</time>
           <p class="section-lede">Pilih trek audio, pulihkan bunyi daripada rakaman yang rosak dan sunting atau bandingkan transkrip anda. Versi ini turut menambah akses setempat untuk pembantu AI dan had suhu GPU, serta membaiki lebih daripada 60 pepijat.</p>
         </header>
@@ -602,7 +642,7 @@
         </article>
         <article class="new-card sr">
           <h3>Groq dengan satu klik</h3>
-          <p>Tekan <em>Guna Groq</em> di <em>Tetapan lanjutan → AI</em> dan tambah kunci Groq percuma anda untuk menghasilkan ringkasan dan terjemahan menggunakan model dalam talian yang pantas. Pilihan <em>Kualiti terbaik</em> untuk bahasa Parsi kini menggunakan model yang dilatih khusus untuk bahasa Parsi.</p>
+          <p>Tekan <em>Guna Groq</em> di <em>Tetapan lanjutan → Alat AI</em> dan tambah kunci Groq percuma anda untuk menghasilkan ringkasan dan terjemahan menggunakan model dalam talian yang pantas. Pilihan <em>Terbaik</em> untuk bahasa Parsi kini menggunakan model yang dilatih khusus untuk bahasa Parsi.</p>
         </article>
       </div>
       <header class="section-head sr release-gap" id="v2-2">
@@ -620,7 +660,7 @@
         </article>
         <article class="new-card sr">
           <h3>Gunakan dari telefon anda</h3>
-          <p>Hidupkan <em>Kongsi pada rangkaian setempat</em> pada tab Akses Web / LAN, imbas kod QR dan hantar rakaman dari telefon pada Wi-Fi yang sama. Halaman ini mempunyai butang sebesar ibu jari, dan PC yang membuat transkripsi.</p>
+          <p>Hidupkan <em>Kongsi pada rangkaian setempat</em> pada tab “Akses dari telefon”, imbas kod QR dan hantar rakaman dari telefon pada Wi-Fi yang sama. Halaman ini mempunyai butang sebesar ibu jari, dan PC yang membuat transkripsi.</p>
         </article>
         <article class="new-card sr">
           <h3>Tetingkap kanan ke kiri</h3>
@@ -672,13 +712,13 @@
       <div class="new-grid">
         <article class="new-card sr">
           <h3>Kelajuan dan masa berbaki</h3>
-          <p>Tab Baris Gilir Transkripsi menunjukkan betapa pantasnya setiap transkripsi berjalan dan lebih kurang berapa banyak masa berbaki, contohnya <em>lebih kurang 4.8x, 6 minit berbaki</em>. Kad hasil melaporkan kelajuan, model dan peranti apabila kerja selesai.</p>
-          <figure class="new-shot"><img src="/assets/shots/queue-640.webp" alt="Tab Baris Gilir Transkripsi dengan lajur Kelajuan dan masa berbaki menunjukkan lebih kurang 6.8x, 2 minit berbaki untuk kerja yang sedang berjalan" width="640" height="362" loading="lazy" decoding="async"></figure>
+          <p>Tab “Baris gilir” menunjukkan betapa pantasnya setiap transkripsi berjalan dan lebih kurang berapa banyak masa berbaki, contohnya <em>lebih kurang 4.8x, 6 minit berbaki</em>. <em>Tunjukkan butiran</em> melaporkan kelajuan, model dan peranti apabila kerja selesai.</p>
+          <figure class="new-shot"><img src="/assets/shots/queue-640.webp" alt="Tab “Baris gilir” dengan lajur “Kelajuan dan masa berbaki” yang menunjukkan lebih kurang 6.8x, 2 minit berbaki untuk kerja yang sedang berjalan" width="640" height="362" loading="lazy" decoding="async"></figure>
         </article>
         <article class="new-card sr" id="make-subtitled-video">
           <h3>Buat video bersari kata</h3>
-          <p>Tandakan pada tab Muat Turun Video dan pautan menjadi <code>&lt;title&gt;-subbed.mp4</code> dengan sari kata dibakar: muat turun, transkripsi dan bakar sebagai satu kerja berbaris gilir dengan kemajuan dan butang Batal yang berfungsi. Muat turun dan transkrip disimpan.</p>
-          <figure class="new-shot"><img src="/assets/shots/download-640.webp" alt="Tab “Muat Turun Video”: pautan video, folder, pilihan kualiti, “Transkripsi selepas muat turun”, “Buat video bersari kata” dan “Lebih banyak pilihan”" width="640" height="362" loading="lazy" decoding="async"></figure>
+          <p>Tandakan pilihan ini di bawah <em>Lebih banyak pilihan</em> pada tab “Muat turun” dan pautan menjadi <code>&lt;title&gt;-subbed.mp4</code> dengan sari kata terbenam: muat turun, transkripsi dan pembenaman sari kata sebagai satu kerja dalam baris gilir, dengan paparan kemajuan dan butang Batal yang berfungsi. Fail yang dimuat turun dan transkrip disimpan.</p>
+          <figure class="new-shot"><img src="/assets/shots/download-640.webp" alt="Tab “Muat turun”: pautan video, folder, pilihan kualiti, “Transkripsi selepas muat turun”, “Buat video bersari kata” dan “Lebih banyak pilihan”" width="640" height="362" loading="lazy" decoding="async"></figure>
         </article>
         <article class="new-card sr" id="share-a-transcript-as-one-web-page">
           <h3>Kongsi transkrip sebagai satu halaman web</h3>
@@ -702,7 +742,7 @@
         </article>
         <article class="new-card sr">
           <h3>Mula pantas dan klip sampel</h3>
-          <p>Pemasangan baharu akan meminta bahasa anda, Pantas atau Kualiti terbaik, dan satu folder, serta menunjukkan saiz model sebelum apa-apa dimuat turun. Klip domain awam 18-saat membolehkan anda melihat transkripsi sebenar sebelum memilih fail anda sendiri.</p>
+          <p>Pemasangan baharu meminta anda memilih bahasa, “Pantas” atau “Terbaik”, dan satu folder, serta menunjukkan saiz model sebelum apa-apa dimuat turun. Klip domain awam sepanjang 18 saat membolehkan anda melihat transkrip sebenar sebelum memilih fail anda sendiri.</p>
         </article>
       </div>
       <p class="feature-more sr">Juga baharu dalam 2.0: Teks ke Suara membaca teks sehingga 100,000 aksara sebahagian demi sebahagian, butang <em>Kemas kini</em> menyegarkan muat turun video tanpa hak pentadbir, dan palang kemas kini senyap menggantikan dialog kemas kini. Tab Video Tiling telah dialih keluar. Semuanya ada dalam <a href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/CHANGELOG.md" rel="noopener">log perubahan</a>.</p>

@@ -129,9 +129,9 @@
         "https://whisper-transcriber-suite.com/assets/shots/web.webp"
       ],
       "description": "تطبيق سطح المكتب يشغّل نموذج Whisper من OpenAI محليًا عبر faster-whisper أو whisper.cpp أو NVIDIA Parakeet. يفرّغ الصوت والفيديو إلى صيغ SRT وVTT وASS وTSV وTXT وJSON وLRC وMarkdown وDOCX وPDF. تبقى ملفاتك الصوتية على جهازك دون الحاجة إلى حساب.",
-      "softwareVersion": "2.6.0",
+      "softwareVersion": "2.7.0",
       "datePublished": "2026-05-11",
-      "dateModified": "2026-12-16",
+      "dateModified": "2026-12-24",
       "operatingSystem": "Windows, macOS, Linux",
       "applicationCategory": "MultimediaApplication",
       "applicationSubCategory": "Speech-to-text transcription",
@@ -149,7 +149,7 @@
         "إزالة الضوضاء التكيفية",
         "ملخصات بالذكاء الاصطناعي، وعناصر إجرائية، وملفات SRT ثنائية اللغة كخيارات اختيارية",
         "استنساخ الصوت دون اتصال كخيار اختياري",
-        "وضع الوصول عبر الويب / LAN",
+        "الوصول من الهاتف عبر الشبكة المحلية",
         "تُظهر قائمة الانتظار سرعة كل تفريغ والوقت المتبقي له",
         "إنشاء فيديو بترجمة مصاحبة: تنزيل الفيديو، وتفريغه، وحرق الترجمة المصاحبة في ملف MP4",
         "حفظ ملف التفريغ كصفحة ويب واحدة دون اتصال",
@@ -214,7 +214,7 @@
     {
       "@type": "WebPage",
       "datePublished": "2026-10-19",
-      "dateModified": "2026-12-23",
+      "dateModified": "2026-12-24",
       "@id": "https://whisper-transcriber-suite.com/ar/#webpage",
       "url": "https://whisper-transcriber-suite.com/ar/",
       "name": "Whisper Transcriber Suite — تفريغ صوتي مجاني دون اتصال",
@@ -302,7 +302,7 @@
       "name": "هل يمكنه تفريغ صوت الميكروفون المباشر أو صوت النظام؟",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "نعم، من تبويب Live — ميكروفون أو صوت النظام، يتم التفريغ الصوتي أثناء الحدوث."
+        "text": "نعم، من تبويب «مباشر» — الميكروفون أو صوت النظام أو كلاهما معًا على Windows، ويتم التفريغ الصوتي أولًا بأول."
       }
     },
     {
@@ -326,7 +326,7 @@
       "name": "هل يمكنه استنساخ صوت وجعله ينطق نصًا جديدًا؟",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "نعم، عبر تبويب Clone Your Voice الاختياري، باستخدام OmniVoice (Apache-2.0) بالكامل على جهازك. متوقف افتراضياً؛ اختره وقت التثبيت، ويجب أن تؤكد أن لديك إذناً لاستنساخ الصوت المرجعي."
+        "text": "نعم، عبر تبويب «الصوت» الاختياري، باستخدام OmniVoice (Apache-2.0) بالكامل على جهازك. متوقف افتراضيًا؛ اختره وقت التثبيت، ويجب أن تؤكد أن لديك إذنًا لاستنساخ الصوت المرجعي."
       }
     },
     {
@@ -342,7 +342,7 @@
       "name": "هل يمكن لعدة أشخاص على نفس الشبكة استخدامه دون تثبيته على كل جهاز؟",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "نعم — وضع الوصول عبر الويب/الشبكة المحلية (LAN) يحول هذا الجهاز إلى صفحة تفريغ صوتي يمكن للأجهزة الأخرى على الشبكة استخدامها."
+        "text": "نعم — يحوّل «الوصول من الهاتف» هذا الجهاز إلى صفحة تفريغ صوتي يمكن للأجهزة الأخرى على الشبكة استخدامها."
       }
     },
     {
@@ -350,7 +350,7 @@
       "name": "هل يمكنه تحويل رابط فيديو إلى فيديو مع ترجمة مصاحبة؟",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "نعم. في تبويب تنزيل مقاطع الفيديو، حدد إنشاء فيديو بترجمة مصاحبة: يقوم التطبيق بتنزيل الفيديو، وتفريغه صوتياً باستخدام Whisper، وحرق الترجمات المصاحبة باستخدام ffmpeg، مما ينتج عنه ملف يحمل اسم الفيديو بامتداد -subbed.mp4. يتم الاحتفاظ بالتنزيل والنسخة النصية، ولا يتم استبدال ملف -subbed.mp4 الموجود أبداً."
+        "text": "نعم. في تبويب «تنزيل»، افتح «المزيد من الخيارات» وحدد «إنشاء فيديو بترجمة مصاحبة»: يقوم التطبيق بتنزيل الفيديو، وتفريغه صوتيًا باستخدام Whisper، ودمج الترجمة المصاحبة في الصورة باستخدام ffmpeg، فينتج ملف يحمل اسم الفيديو مع إضافة -subbed.mp4. يتم الاحتفاظ بالتنزيل والنص المُفرَّغ، ولا يتم استبدال ملف -subbed.mp4 الموجود أبدًا."
       }
     },
     {
@@ -576,15 +576,15 @@
 
     <div class="wrap hero-grid">
       <div class="hero-copy">
-        <p class="kicker"><span class="kicker-dot" aria-hidden="true"></span>مجاني ومفتوح المصدر · BSD-3-Clause · <span data-auto="version">v2.6.0</span></p>
+        <p class="kicker"><span class="kicker-dot" aria-hidden="true"></span>مجاني ومفتوح المصدر · BSD-3-Clause · <span data-auto="version">v2.7.0</span></p>
         <h1 class="hero-title" id="hero-title">
           <span class="line"><span class="headline">تفريغ الصوت مع Whisper</span></span> <span class="line"><span class="headline">مجانًا ودون اتصال</span></span> <span class="line"><span class="headline grad-text">على حاسوبك</span></span>
         </h1>
         <p class="hero-lede">برنامج يحوّل الصوت والفيديو إلى نص وترجمة مصاحبة بصيغة SRT على Windows أو macOS أو Linux. يعمل التفريغ المحلي بدون إنترنت بعد تنزيل النموذج، ولا يتطلب حسابًا ولا يرفع الصوت.</p>
         <div class="hero-actions">
-          <a class="btn btn-primary btn-lg" data-os-cta data-auto-href="installer" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.6.0/WhisperTranscriberSuite-Installer-Windows-v2.6.0.exe" rel="noopener"> <svg class="i" aria-hidden="true"><use href="#i-download"/></svg><span data-os-label>تنزيل لـ Windows</span> </a> <a class="btn btn-ghost btn-lg" href="/example/">شاهد مثالًا جاهزًا</a> <a class="try-link" href="/ar/try/">جرّبه في متصفحك</a>
+          <a class="btn btn-primary btn-lg" data-os-cta data-auto-href="installer" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.7.0/WhisperTranscriberSuite-Installer-Windows-v2.7.0.exe" rel="noopener"> <svg class="i" aria-hidden="true"><use href="#i-download"/></svg><span data-os-label>تنزيل لـ Windows</span> </a> <a class="btn btn-ghost btn-lg" href="/example/">شاهد مثالًا جاهزًا</a> <a class="try-link" href="/ar/try/">جرّبه في متصفحك</a>
         </div>
-        <p class="installer-note" data-installer-note>المثبّت <span data-auto="size-installer">~241&nbsp;MB</span> · يُنزَّل نموذج الكلام مرة واحدة عند أول استخدام</p>
+        <p class="installer-note" data-installer-note>المثبّت <span data-auto="size-installer" dir="ltr">~241&nbsp;MB</span> · يُنزَّل نموذج الكلام مرة واحدة عند أول استخدام</p>
         <ul class="proof" aria-label="نظرة سريعة">
           <li class="store-proof"><a href="https://apps.microsoft.com/detail/9P2LJD875RBF" rel="noopener"><img src="/assets/microsoft-store.svg" alt="Microsoft Store" translate="no" width="132" height="36"></a><span>نسخة Microsoft Store معتمدة من Microsoft، وفيها ميزات أقل من التطبيق الكامل.</span></li>
           <li><strong data-auto="downloads">27,700+</strong> تنزيل</li>
@@ -599,7 +599,7 @@
             <figure class="win win-sm win-a"><div class="win-bar"><i></i><i></i><i></i><span>مباشر</span></div><img src="/assets/shots/live-640.webp" fetchpriority="low" decoding="async" alt="" width="640" height="362"></figure>
           </div>
           <div class="float-layer l-mid">
-            <figure class="win win-sm win-b"><div class="win-bar"><i></i><i></i><i></i><span>تنزيل مقاطع الفيديو</span></div><img src="/assets/shots/download-640.webp" fetchpriority="low" decoding="async" alt="" width="640" height="362"></figure>
+            <figure class="win win-sm win-b"><div class="win-bar"><i></i><i></i><i></i><span>تنزيل</span></div><img src="/assets/shots/download-640.webp" fetchpriority="low" decoding="async" alt="" width="640" height="362"></figure>
           </div>
           <div class="float-layer l-front">
             <figure class="win win-main"><div class="win-bar"><i></i><i></i><i></i><span>Whisper Transcriber Suite</span></div><img src="/assets/shots/transcribe.webp" srcset="/assets/shots/transcribe-640.webp 640w, /assets/shots/transcribe.webp 1180w" sizes="(max-width: 1080px) 72vw, 480px" alt="" width="1180" height="668" fetchpriority="high"></figure>
@@ -670,10 +670,10 @@
           <div class="reel-ring" data-reel-ring>
             <figure class="reel-card" data-title="تفريغ" data-caption="منطقة لإفلات الملفات، وقائمة اختيار اللغة، ومستوى «الدقة»؛ والخيارات الإضافية تنتظر ضمن «المزيد من الخيارات»."><div class="win-bar"><i></i><i></i><i></i><span>تفريغ</span></div><img src="/assets/shots/transcribe-640.webp" alt="تبويب «تفريغ»: منطقة الإفلات، وقائمتا «اللغة» و«الدقة»، و«المزيد من الخيارات»" width="640" height="362" loading="lazy" decoding="async"></figure>
             <figure class="reel-card" data-title="مباشر" data-caption="تفريغ صوت الميكروفون — أو أي شيء يشغله هذا الجهاز — أثناء حدوثه، مع مقياس مستوى الدخل."><div class="win-bar"><i></i><i></i><i></i><span>مباشر</span></div><img src="/assets/shots/live-640.webp" alt="تبويب مباشر: مصدر ميكروفون أو صوت نظام، أدوات اختيار اللغة والنموذج، مقياس مستوى الدخل، ولوحة نص مُفرَّغ مباشر" width="640" height="362" loading="lazy" decoding="async"></figure>
-            <figure class="reel-card" data-title="تنزيل مقاطع الفيديو" data-caption="اختر صيغة، قص نطاقًا زمنيًا، شاهد الترجمات المصاحبة الموجودة بالفعل في الفيديو، وقم بتفريغه اختياريًا أو دمج الترجمات المصاحبة في ملف MP4 جديد."><div class="win-bar"><i></i><i></i><i></i><span>تنزيل مقاطع الفيديو</span></div><img src="/assets/shots/download-640.webp" alt="تبويب «تنزيل مقاطع الفيديو»: رابط الفيديو، والمجلد، وقوائم الجودة، و«التفريغ بعد التنزيل»، و«إنشاء فيديو بترجمة مصاحبة»، و«المزيد من الخيارات»" width="640" height="362" loading="lazy" decoding="async"></figure>
-            <figure class="reel-card" data-title="قائمة انتظار التفريغ" data-caption="مهام دفعات مع تقدم مباشر وسرعة ووقت متبقٍ — إيقاف مؤقت، استئناف، إلغاء، إعادة تشغيل أو إزالة أي صف."><div class="win-bar"><i></i><i></i><i></i><span>قائمة انتظار التفريغ</span></div><img src="/assets/shots/queue-640.webp" alt="تبويب قائمة انتظار التفريغ: الملف، الحالة، التقدم، السرعة والوقت المتبقي، عمودا اللغة والوقت المنقضي مع إيقاف مؤقت، استئناف، إلغاء، إعادة تشغيل وإزالة" width="640" height="362" loading="lazy" decoding="async"></figure>
-            <figure class="reel-card" data-title="استنساخ صوتك" data-caption="اختياري، يعمل دون اتصال بالكامل: استنسخ صوتًا من عينة قصيرة، أو صمم واحدًا، واجعله يقرأ نصًا جديدًا."><div class="win-bar"><i></i><i></i><i></i><span>استنساخ صوتك</span></div><img src="/assets/shots/voice-640.webp" alt="تبويب استنساخ صوتك / نص إلى صوت: نموذج OmniVoice، عينة صوت، نص للتحدث، اللغة والسرعة" width="640" height="362" loading="lazy" decoding="async"></figure>
-            <figure class="reel-card" data-title="الوصول عبر الويب / LAN" data-caption="زر واحد يحول هذا الجهاز إلى صفحة تفريغ للأجهزة الأخرى على شبكتك."><div class="win-bar"><i></i><i></i><i></i><span>الوصول عبر الويب / LAN</span></div><img src="/assets/shots/web-640.webp" alt="تبويب «الوصول عبر الويب / LAN»: الوصول عبر الويب قيد التشغيل، وعنوان الشبكة، ورمز QR للهواتف" width="640" height="362" loading="lazy" decoding="async"></figure>
+            <figure class="reel-card" data-title="تنزيل" data-caption="اختر صيغة، قص نطاقًا زمنيًا، شاهد الترجمات المصاحبة الموجودة بالفعل في الفيديو، وقم بتفريغه اختياريًا أو دمج الترجمات المصاحبة في ملف MP4 جديد."><div class="win-bar"><i></i><i></i><i></i><span>تنزيل</span></div><img src="/assets/shots/download-640.webp" alt="تبويب «تنزيل»: رابط الفيديو، والمجلد، وقوائم الجودة، و«التفريغ بعد التنزيل»، و«إنشاء فيديو بترجمة مصاحبة»، و«المزيد من الخيارات»" width="640" height="362" loading="lazy" decoding="async"></figure>
+            <figure class="reel-card" data-title="قائمة الانتظار" data-caption="مهام دفعات مع تقدم مباشر وسرعة ووقت متبقٍ — إيقاف مؤقت، استئناف، إلغاء، إعادة تشغيل أو إزالة أي صف."><div class="win-bar"><i></i><i></i><i></i><span>قائمة الانتظار</span></div><img src="/assets/shots/queue-640.webp" alt="تبويب «قائمة الانتظار»: أعمدة الملف والحالة والتقدم والسرعة والوقت المتبقي واللغة والوقت المنقضي، مع الإيقاف المؤقت والاستئناف والإلغاء وإعادة التنفيذ والإزالة" width="640" height="362" loading="lazy" decoding="async"></figure>
+            <figure class="reel-card" data-title="الصوت" data-caption="اختياري، يعمل دون اتصال بالكامل: استنسخ صوتًا من عينة قصيرة، أو صمم واحدًا، واجعله يقرأ نصًا جديدًا."><div class="win-bar"><i></i><i></i><i></i><span>الصوت</span></div><img src="/assets/shots/voice-640.webp" alt="تبويب «الصوت»: نموذج OmniVoice، وعينة الصوت، والنص المراد نطقه، واللغة والسرعة" width="640" height="362" loading="lazy" decoding="async"></figure>
+            <figure class="reel-card" data-title="الوصول من الهاتف" data-caption="زر واحد يحول هذا الجهاز إلى صفحة تفريغ للأجهزة الأخرى على شبكتك."><div class="win-bar"><i></i><i></i><i></i><span>الوصول من الهاتف</span></div><img src="/assets/shots/web-640.webp" alt="تبويب «الوصول من الهاتف»: الوصول عبر الويب قيد التشغيل، وعنوان الشبكة، ورمز QR للهواتف" width="640" height="362" loading="lazy" decoding="async"></figure>
           </div>
         </div>
         <div class="reel-controls">
@@ -822,6 +822,7 @@
       <div><a class="history-target" id="new-title" href="/ar/features/#new-title">كل الميزات</a></div>
       <div><a class="history-target" id="previous-release-title" href="/ar/features/#previous-release-title">كل الميزات</a></div>
       <div><a class="history-target" id="release-history-title" href="/ar/features/#release-history-title">كل الميزات</a></div>
+      <div><a class="history-target" id="v2-7" href="/ar/features/#v2-7">كل الميزات</a></div>
       <div><a class="history-target" id="v2-6" href="/ar/features/#v2-6">كل الميزات</a></div>
       <div><a class="history-target" id="v2-5" href="/ar/features/#v2-5">كل الميزات</a></div>
       <div><a class="history-target" id="v2-4" href="/ar/features/#v2-4">كل الميزات</a></div>
@@ -848,7 +849,7 @@
         <li class="step sr">
           <span class="step-num">01</span>
           <h3>أسقط ملفًا، أو الصق رابطًا</h3>
-          <p>لملف واحد، انقر على «تفريغ». لعدة ملفات، اضبط الخيارات قبل سحب الملفات وإفلاتها. للروابط، استخدم <b>تنزيل مقاطع الفيديو</b>.</p>
+          <p>لملف واحد، انقر على «تفريغ». لعدة ملفات، اضبط الخيارات قبل سحب الملفات وإفلاتها. للروابط، استخدم «<b>تنزيل</b>».</p>
         </li>
         <li class="step sr">
           <span class="step-num">02</span>
@@ -874,7 +875,7 @@
   <section class="section download" id="download" aria-labelledby="download-title">
     <div class="wrap">
       <header class="section-head sr">
-        <h2 id="download-title">تنزيل <span data-auto="version">v2.6.0</span></h2>
+        <h2 id="download-title">تنزيل <span data-auto="version">v2.7.0</span></h2>
         <p class="section-lede">كل ما يحتاجه التطبيق مضمّن. لا يُنزَّل عند أول استخدام سوى نموذج الكلام.</p>
       </header>
 
@@ -882,16 +883,16 @@
         <article class="dl-card sr" data-os="windows" data-tilt-card>
           <p class="dl-os"><svg class="i" aria-hidden="true"><use href="#i-windows"/></svg>Windows <span class="dl-badge" data-rec-badge>موصى به لك</span></p>
           <h3>المثبت <code>.exe</code></h3>
-          <p class="dl-size" data-auto="size-installer">~241&nbsp;MB</p>
+          <p class="dl-size"><span data-auto="size-installer" dir="ltr">~241&nbsp;MB</span></p>
           <p class="dl-desc">يضيف اختصارًا إلى قائمة «ابدأ» ويحدّث النسخة المثبّتة في مكانها. هذا المثبّت غير موقّع رقميًا، لذا قد يعرض Windows SmartScreen تحذيرًا. للمتابعة، انقر على «مزيد من المعلومات»، ثم «تشغيل على أي حال».</p>
-          <a class="btn btn-primary" data-auto-href="installer" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.6.0/WhisperTranscriberSuite-Installer-Windows-v2.6.0.exe" rel="noopener"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg>احصل على المثبت</a>
+          <a class="btn btn-primary" data-auto-href="installer" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.7.0/WhisperTranscriberSuite-Installer-Windows-v2.7.0.exe" rel="noopener"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg>احصل على المثبت</a>
         </article>
         <article class="dl-card sr" data-os="windows-portable" data-tilt-card>
           <p class="dl-os"><svg class="i" aria-hidden="true"><use href="#i-windows"/></svg>Windows محمول</p>
           <h3>محمول <code>.zip</code></h3>
-          <p class="dl-size" data-auto="size-portable">~360&nbsp;MB</p>
+          <p class="dl-size"><span data-auto="size-portable" dir="ltr">~360&nbsp;MB</span></p>
           <p class="dl-desc">فكّ الضغط وشغّل التطبيق. يعمل من ذاكرة USB دون تثبيت أو صلاحيات مسؤول. وهو أيضًا غير موقّع رقميًا.</p>
-          <a class="btn btn-ghost" data-auto-href="portable" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.6.0/WhisperTranscriberSuite-Portable-Windows-v2.6.0.zip" rel="noopener">احصل على ملف ZIP</a>
+          <a class="btn btn-ghost" data-auto-href="portable" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.7.0/WhisperTranscriberSuite-Portable-Windows-v2.7.0.zip" rel="noopener">احصل على ملف ZIP</a>
         </article>
         <p class="usage-note">يرسل التطبيق الكامل إحصاءات الاستخدام افتراضيًا. ولا تتضمن هذه الإحصاءات أي صوت أو نص مفرّغ. أوقف إرسالها من «تعليمات ← إحصاءات الاستخدام».</p>
         <div class="store-edition">
@@ -911,7 +912,7 @@
           <p class="dl-size"><span data-auto="size-mac-arm64" dir="ltr">~280&nbsp;MB</span> · <span data-auto="size-mac-x64" dir="ltr">~306&nbsp;MB</span></p>
           <p class="dl-desc">لم تراجع Apple هذا الإصدار ولم تعتمده، لذا يمنع macOS تشغيل التطبيق لأول مرة بعد تثبيته من صورة القرص.</p>
           <p class="dl-desc"><a href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/INSTALL.md#on-a-mac" rel="noopener">كيفية فتحه على Mac</a></p>
-          <div class="dl-pair"><a class="btn btn-ghost" data-auto-href="mac-arm64" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.6.0/WhisperTranscriberSuite-v2.6.0-macOS-arm64.dmg" rel="noopener">Apple Silicon</a><a class="btn btn-ghost" data-auto-href="mac-x64" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.6.0/WhisperTranscriberSuite-v2.6.0-macOS-x64.dmg" rel="noopener">Intel</a></div>
+          <div class="dl-pair"><a class="btn btn-ghost" data-auto-href="mac-arm64" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.7.0/WhisperTranscriberSuite-v2.7.0-macOS-arm64.dmg" rel="noopener">Apple Silicon</a><a class="btn btn-ghost" data-auto-href="mac-x64" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.7.0/WhisperTranscriberSuite-v2.7.0-macOS-x64.dmg" rel="noopener">Intel</a></div>
         </article>
         <article class="dl-card dl-card-source sr" data-os="linux" data-tilt-card>
           <p class="dl-os"><svg class="i" aria-hidden="true"><use href="#i-terminal"/></svg>Linux والكود المصدري <span class="dl-badge" data-rec-badge hidden>موصى به لك</span></p>
@@ -965,7 +966,7 @@ python gui.py</code></pre>
             <tr><th scope="row">وسوم المتحدثين</th><td>نعم</td><td>حسب المحرّك</td><td>نعم</td><td>نعم</td></tr>
             <tr><th scope="row">YouTube كمصدر</th><td>تنزيل وتفريغ</td><td>بث من الرابط</td><td>تفريغ من الرابط</td><td>تفريغ من الرابط</td></tr>
             <tr><th scope="row">صيغ التصدير</th><td><bdi dir="ltr" translate="no">SRT, VTT, DOCX, PDF + 10</bdi></td><td><bdi dir="ltr" translate="no">SRT, VTT, ASS</bdi></td><td><bdi dir="ltr" translate="no">SRT, VTT, DOCX, PDF</bdi></td><td><bdi dir="ltr" translate="no">SRT, VTT, TXT, DOCX</bdi></td></tr>
-            <tr><th scope="row">مثبّت مباشر موقّع رقميًا</th><td>لا (نعم للنسخة الأصغر من Microsoft Store)</td><td>غير مذكور</td><td>نعم، حسب وثائقه</td><td>لا</td></tr>
+            <tr><th scope="row">مثبّت مباشر موقّع رقميًا</th><td>لا (نعم للنسخة الأصغر من Microsoft Store)</td><td>لا</td><td>نعم</td><td>لا</td></tr>
             <tr><th scope="row">نسخة Microsoft Store</th><td>نعم، النسخة الأصغر</td><td>—</td><td>—</td><td>—</td></tr>
             <tr><th scope="row">لغات الواجهة</th><td>42</td><td>36</td><td>22</td><td>15</td></tr>
             <tr><th scope="row">تخطيط من اليمين إلى اليسار</th><td>نعم</td><td>—</td><td>—</td><td>—</td></tr>
@@ -973,7 +974,7 @@ python gui.py</code></pre>
           </tbody>
         </table>
       </div>
-      <p class="compare-note" id="compare-note">جرى التحقق من التوقيع الرقمي على Windows ونسخ Microsoft Store في <time dir="ltr" datetime="2026-12-19">2026-12-19</time>، ومن بقية الصفوف في <time dir="ltr" datetime="2026-12-12">2026-12-12</time>. تشير الشرطة إلى ميزة لم نتمكن من التحقق منها. راجع <a href="/compare/" hreflang="en">المصادر الرسمية</a>.</p>
+      <p class="compare-note" id="compare-note">جرى التحقق من التوقيع الرقمي على Windows ونسخ Microsoft Store في <time dir="ltr" datetime="2026-12-24">2026-12-24</time>، ومن بقية الصفوف في <time dir="ltr" datetime="2026-12-24">2026-12-24</time>. تشير الشرطة إلى ميزة لم نتمكن من التحقق منها. راجع <a href="/compare/" hreflang="en">المصادر الرسمية</a>.</p>
     </div>
   </section>
 
@@ -993,13 +994,13 @@ python gui.py</code></pre>
         <details><summary>ما هي الأنظمة الأساسية التي يعمل عليها؟</summary><div class="faq-a"><p>Windows وmacOS وLinux. التنزيلات المنشورة هي مثبت لـ Windows، وملف ZIP محمول لـ Windows، وملف DMG لـ macOS؛ أما Linux فيعمل من المصدر.</p></div></details>
         <details><summary>ما هي صيغ ملفات التفريغ التي يمكنه إنتاجها؟</summary><div class="faq-a"><p>SRT وVTT وASS وTSV وTXT وJSON وLRC وMarkdown وDOCX وPDF، بالإضافة إلى oTranscribe وELAN وInqScribe وExpress Scribe.</p></div></details>
         <details><summary>هل يمكنه تحديد من يتحدث؟</summary><div class="faq-a"><p>نعم. فعّل «تحديد المتحدثين» لتمييزهم (فصل المتحدثين)، مع طوابع زمنية لكل كلمة وإمكانية الاقتصار على نطاق زمني محدد.</p></div></details>
-        <details><summary>هل يمكنه تفريغ صوت الميكروفون المباشر أو صوت النظام؟</summary><div class="faq-a"><p>نعم، من تبويب Live — ميكروفون أو صوت النظام، يتم التفريغ الصوتي أثناء الحدوث.</p></div></details>
+        <details><summary>هل يمكنه تفريغ صوت الميكروفون المباشر أو صوت النظام؟</summary><div class="faq-a"><p>نعم، من تبويب «مباشر» — الميكروفون أو صوت النظام أو كلاهما معًا على Windows، ويتم التفريغ الصوتي أولًا بأول.</p></div></details>
         <details><summary>هل يمكنه تنزيل وتفريغ مقاطع الفيديو عبر الإنترنت، مثل YouTube؟</summary><div class="faq-a"><p>نعم، أي موقع يدعمه yt-dlp، مع خطوة اختيارية للتفريغ عند الانتهاء.</p></div></details>
         <details><summary>هل يمكنه تلخيص ملف التفريغ، أو استخراج العناصر الإجرائية، أو الإجابة عن أسئلة حوله؟</summary><div class="faq-a"><p>نعم، عبر علامة تبويب أدوات الذكاء الاصطناعي الاختيارية في عارض التفريغ: التلخيص، والعناصر الإجرائية، وطرح الأسئلة، ومرحلة ترجمة لكل مقطع تُنشئ ملف SRT ثنائي اللغة. وهي متوقفة افتراضيًا.</p></div></details>
-        <details><summary>هل يمكنه استنساخ صوت وجعله ينطق نصًا جديدًا؟</summary><div class="faq-a"><p>نعم، عبر تبويب Clone Your Voice الاختياري، باستخدام OmniVoice (Apache-2.0) بالكامل على جهازك. متوقف افتراضياً؛ اختره وقت التثبيت، ويجب أن تؤكد أن لديك إذناً لاستنساخ الصوت المرجعي.</p></div></details>
+        <details><summary>هل يمكنه استنساخ صوت وجعله ينطق نصًا جديدًا؟</summary><div class="faq-a"><p>نعم، عبر تبويب «الصوت» الاختياري، باستخدام OmniVoice (Apache-2.0) بالكامل على جهازك. متوقف افتراضيًا؛ اختره وقت التثبيت، ويجب أن تؤكد أن لديك إذنًا لاستنساخ الصوت المرجعي.</p></div></details>
         <details><summary>كيف يختلف هذا عن استدعاء Whisper API مباشرة؟</summary><div class="faq-a"><p>يقوم بتشغيل النموذج محلياً عبر faster-whisper افتراضياً، لذلك لا توجد تكلفة API لكل دقيقة ولا يخرج أي صوت من جهازك — إلا إذا اخترت صراحة إحدى الخلفيتين السحابيتين.</p></div></details>
-        <details><summary>هل يمكن لعدة أشخاص على نفس الشبكة استخدامه دون تثبيته على كل جهاز؟</summary><div class="faq-a"><p>نعم — وضع الوصول عبر الويب/الشبكة المحلية (LAN) يحول هذا الجهاز إلى صفحة تفريغ صوتي يمكن للأجهزة الأخرى على الشبكة استخدامها.</p></div></details>
-        <details><summary>هل يمكنه تحويل رابط فيديو إلى فيديو مع ترجمة مصاحبة؟</summary><div class="faq-a"><p>نعم. في تبويب تنزيل مقاطع الفيديو، حدد <b>إنشاء فيديو بترجمة مصاحبة</b>: يقوم التطبيق بتنزيل الفيديو، وتفريغه صوتياً باستخدام Whisper، وحرق الترجمات المصاحبة باستخدام ffmpeg، مما ينتج عنه ملف يحمل اسم الفيديو بامتداد <code>-subbed.mp4</code>. يتم الاحتفاظ بالتنزيل والنسخة النصية، ولا يتم استبدال ملف <code>-subbed.mp4</code> الموجود أبداً.</p></div></details>
+        <details><summary>هل يمكن لعدة أشخاص على نفس الشبكة استخدامه دون تثبيته على كل جهاز؟</summary><div class="faq-a"><p>نعم — يحوّل «الوصول من الهاتف» هذا الجهاز إلى صفحة تفريغ صوتي يمكن للأجهزة الأخرى على الشبكة استخدامها.</p></div></details>
+        <details><summary>هل يمكنه تحويل رابط فيديو إلى فيديو مع ترجمة مصاحبة؟</summary><div class="faq-a"><p>نعم. في تبويب «تنزيل»، افتح «<b>المزيد من الخيارات</b>» وحدد «<b>إنشاء فيديو بترجمة مصاحبة</b>»: يقوم التطبيق بتنزيل الفيديو، وتفريغه صوتيًا باستخدام Whisper، ودمج الترجمة المصاحبة في الصورة باستخدام ffmpeg، فينتج ملف يحمل اسم الفيديو مع إضافة <code>-subbed.mp4</code>. يتم الاحتفاظ بالتنزيل والنص المُفرَّغ، ولا يتم استبدال ملف <code>-subbed.mp4</code> الموجود أبدًا.</p></div></details>
         <details><summary>ما الذي يعطّله «العمل دون اتصال»؟</summary><div class="faq-a"><p>يمنع خيار <b>ملف ← العمل دون اتصال</b> استخدام الميزات المتصلة بالإنترنت وإجراء الفحوصات التلقائية. للتأكد، اختر <em>التحقق من عدم الاتصال الآن</em>. يمكن أن تظل المشاركة عبر الشبكة المحلية مفعّلة. عند الاتصال بالإنترنت، يتحقق التطبيق الكامل أيضًا من الإعدادات والتحديثات ويرسل إحصاءات الاستخدام افتراضيًا (تعليمات ← إحصاءات الاستخدام). أما نسخة Microsoft Store فلا تجري بنفسها أي فحوصات للإعدادات أو التحديثات، ولا ترسل إحصاءات الاستخدام إلا إذا فعّلت هذه الميزة.</p></div></details>
         <details><summary>كيف أتواصل مع المشروع؟</summary><div class="faq-a"><p>تذهب الأخطاء وطلبات الميزات إلى <a href="https://github.com/Milomilo777/whisper-transcriber-suite/issues" rel="noopener">مشكلات GitHub</a>، والأسئلة إلى <a href="https://github.com/Milomilo777/whisper-transcriber-suite/discussions" rel="noopener">المناقشات</a>، وأي شيء آخر عبر البريد الإلكتروني (يظهر العنوان عند الطلب في <a href="#contact">قسم الاتصال</a>). تمر تقارير الأمان عبر الإبلاغ عن الثغرات الخاص بـ GitHub.</p></div></details>
         <details><summary>كيف أعثر على تسجيل بعد حدوث تعطّل؟</summary><div class="faq-a"><p>افتح «مباشر» للعثور على النص المحفوظ أو إنشاء نسخة من الصوت للتفريغ.</p></div></details>

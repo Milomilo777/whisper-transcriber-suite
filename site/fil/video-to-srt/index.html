@@ -138,7 +138,7 @@
       "inLanguage": "fil",
       "image": "https://whisper-transcriber-suite.com/assets/social-card-2026-09b.png",
       "datePublished": "2026-10-19",
-      "dateModified": "2026-12-19",
+      "dateModified": "2026-12-24",
       "about": {
         "@id": "https://whisper-transcriber-suite.com/#app"
       },
@@ -273,7 +273,7 @@
         <li><b>Opsyonal:</b> buksan ang <b>Higit pang mga opsyon</b> at punan ang <b>Saklaw ng oras</b> (H:MM:SS) para i-transcribe ang bahagi lang ng file.</li>
         <li><b>Suriin ang Mga output format</b> sa <b>Advanced settings…</b>. Kapag bagong install ang app, nagse-save ito ng <b>SRT</b>, JSON at TXT. Pagkatapos mag-upgrade, tiyaking naka-check ang TXT. Idagdag ang <b>VTT</b> para sa video sa web o <b>ASS</b> para sa karaoke. Panatilihing naka-check ang JSON para sa viewer.</li>
         <li><b>Opsyonal:</b> sa ilalim ng <b>Higit pang mga opsyon</b>, lagyan ng tick ang <b>Timestamp kada salita</b> para mag-imbak ng simula at dulong oras ng bawat salita; lumalaki ang mga file. Sumusunod pa rin sa buong segment ang mga SRT cue mo, isang cue kada segment ng pagsasalita. Ginagamit ng VTT at ASS ang oras ng salita para sa karaoke-style na highlighting.</li>
-        <li><b>Para sa isang file, i-click ang I-transcribe.</b> Kung marami ang file, i-drop ang mga ito o piliin at kumpirmahin. Awtomatikong idaragdag ang mga ito sa pila. Subaybayan ang progreso sa <b>Pila ng Transcription</b>. I-click ang <b>Buksan</b> sa <b>Huling resulta</b> para buksan ang SRT.</li>
+        <li><b>Para sa isang file, i-click ang “I-transcribe”.</b> Kung marami ang file, i-drop ang mga ito o piliin at kumpirmahin. Awtomatikong idaragdag ang mga ito sa pila. Subaybayan ang progreso sa <b>Pila</b>. Sa <b>Huling resulta</b>, i-click ang linya ng mga na-save na file at gamitin ang <b>Buksan</b> para buksan ang SRT.</li>
       </ol>
       <figure class="guide-fig">
         <img src="/assets/shots/transcribe.webp" alt="Tab na “Transcribe”: lugar na pagbabagsakan, mga pagpipilian sa “Wika” at “Katumpakan”, “Higit pang mga opsyon”" width="1180" height="668" loading="lazy" decoding="async">
@@ -282,24 +282,24 @@
 
       <h2>Mga subtitle sa ibang wika</h2>
       <div class="guide-body">
-        <p>Para sa manu-manong transkripsyon, i-off ang “I-transcribe pagkatapos ng download” at “Gumawa ng video na may subtitle”. Para isalin ang nilalaman ng isang link, i-download muna ito at saka i-transcribe ang na-save na file. Para sa English na subtitle mula sa hindi English na pagsasalita, buksan ang <b>Higit pang mga opsyon</b> at lagyan ng tick ang <b>Output: salin sa Ingles</b>; magkakaroon ng pangalang .en-translated ang mga file. Naka-off ito bilang default at hindi gumagana sa bawat engine o model. Para sa ibang wika, makakagawa ng bilingual na SRT ang opsyonal na tab na AI Tools sa transcript viewer kapag na-set up mo ang AI layer nito (isang local model na ini-install mo, o online provider na pinili mo); naka-off din ito bilang default.</p>
+        <p>Para sa mga link, i-off ang “Gumawa ng video na may subtitle”, i-click ang “I-download”, saka i-transcribe ang na-save na file. Para sa mga subtitle sa Ingles mula sa pananalitang hindi Ingles, buksan ang <b>Higit pang mga opsyon</b> at lagyan ng tsek ang <b>Output: salin sa Ingles</b>; magkakaroon ng .en-translated sa pangalan ang mga file. Naka-off ito bilang default at hindi gumagana sa lahat ng engine o model. Para sa ibang wika, makakagawa ng bilingual na SRT ang opsyonal na tab na “Mga AI Tool” sa transcript viewer kapag in-on mo ito, gamit ang lokal na model na ini-install sa isang button o online provider na pinili mo; naka-off din ito bilang default.</p>
       </div>
       <h2>2. Itama ito (opsyonal)</h2>
       <div class="guide-body">
-        <p>Buksan ang <b>Tingnan ang transcript</b> mula sa card na <b>Huling resulta</b> (kailangan nito ang JSON output, naka-tick bilang default). Ang <b>Find &amp; Replace</b> at <b>Alisin ang mga filler</b> ay nagbabago sa teksto; para sa pag-edit nang linya-por-linya, gamitin ang anumang subtitle editor. I-right-click ang isang segment at piliin ang <b>I-edit ang timestamp...</b> upang baguhin ang simula at pagtatapos ng segment na iyon; hindi gumagalaw ang iba pang segment.</p>
+        <p>I-click ang <b>Buksan ang transcript</b> sa card na <b>Huling resulta</b> (kailangan nito ang JSON output, na may tsek bilang default). Binabago ng <b>Hanapin at Palitan</b> at <b>Alisin ang mga filler</b> ang teksto; para sa pag-edit nang linya-por-linya, gumamit ng anumang subtitle editor. Alisin ang tsek sa <b>View sa pagbabasa</b>, i-right-click ang isang segment at piliin ang <b>I-edit ang timestamp...</b> para baguhin ang simula at dulo ng segment na iyon lang; hindi gumagalaw ang iba pang segment.</p>
         <p>Pindutin ang F8 para lumipat sa susunod na minarkahang linya at tingnan kung bakit kailangan itong suriin.</p>
         <p>I-preview at ilapat ang mga line break sa SRT, WebVTT at ASS nang hindi binabago ang timing.</p>
-        <p>I-click ang <b>I-save ang mga pagbabago (Ctrl+S)</b>: i-save ng app ang transcript, pagkatapos ay i-rebuild ang .srt at iba pang text file sa tabi nito mula sa na-edit na transcript, kapalit ang mga ito. Ang file na binago mo sa ibang lugar ay hindi ginagalaw, at sasabihin ng app na may luma pa ring teksto ito. Hindi kailanman na-rebuild ang isang PDF. Sa Windows, ang <b>Buksan sa Subtitle Edit</b> ay bubukas sa subtitle file sa libreng editor na iyon, na may waveform view para sa fine-tuning ng timing.</p>
+        <p>I-click ang <b>I-save ang mga pagbabago (Ctrl+S)</b>: ise-save ng app ang transcript, pagkatapos ay muling bubuuin mula sa na-edit na transcript ang .srt at iba pang text file sa tabi nito, kapalit ng mga luma. Hindi ginagalaw ang file na binago mo sa ibang lugar, at sasabihin ng app na luma pa rin ang teksto nito. Muling binubuo rin ang PDF. Sa Windows, binubuksan ng <b>Buksan sa Subtitle Edit</b> ang subtitle file sa libreng editor na iyon, na may waveform view para sa pinong pagsasaayos ng timing.</p>
       </div>
       <h2>3. I-burn ito (opsyonal)</h2>
       <div class="guide-body">
-        <p><b>Mula sa link:</b> panatilihin ang mode sa <b>Audio at video</b>, i-tick ang <b>Gumawa ng video na may subtitle</b> at i-click ang <b>I-download</b>. Nagda-download, nag-transcribe at nagdidikit ng subtitles ang app sa isang bagong file na ipinangalan sa video na may -subbed.mp4 sa dulo. Pinapanatili ang download at ang transcript, at ang umiiral na -subbed.mp4 ay hindi kailanman pinapalitan.</p>
-        <p><b>Mula sa file na na-transcribe mo na:</b> buksan ang tab na <b>Pila ng Transcription</b>, i-right-click ang tapos na hilera at piliin ang <b>I-burn ang subtitle sa video...</b>. Kailangan nito ng SRT, kaya panatilihing naka-tick ang SRT sa ilalim ng Mga output format. Ang resulta ay isang MP4 na pinaplay ng mga telepono, TV at browser. Abot-kaya ang oras ng re-encoding; nakadepende sa iyong computer kung gaano katagal.</p>
+        <p><b>Mula sa link:</b> panatilihin ang mode sa <b>Audio at video</b>, buksan ang <b>Higit pang mga opsyon</b>, lagyan ng tsek ang <b>Gumawa ng video na may subtitle</b> at i-click ang <b>I-download</b>. Ida-download at ita-transcribe ng app ang video, at ilalagay ang mga subtitle sa isang bagong file na ipinangalan sa video at may -subbed.mp4 sa dulo. Pinapanatili ang download at ang transcript, at hindi kailanman pinapalitan ang umiiral na -subbed.mp4.</p>
+        <p><b>Mula sa file na na-transcribe mo na:</b> buksan ang tab na <b>Pila</b>, i-right-click ang tapos na row at piliin ang <b>I-burn ang subtitle sa video...</b>. Kailangan nito ng SRT, kaya panatilihing may tsek ang SRT sa ilalim ng “Mga output format”. Ang resulta ay isang MP4 na puwedeng i-play sa mga telepono, TV at browser. Matagal-tagal ang muling pag-encode; nakadepende sa iyong computer kung gaano katagal.</p>
       </div>
 
       <h2>Magandang malaman</h2>
       <ul class="know">
-        <li><b>Timing.</b> Sinusunod ng mga oras ng SRT ang mga segment ng Whisper. Ang <b>Pinuhin ang word timings gamit ang stable-ts (mas mabagal)</b> sa Mga advanced na setting ay isang opsyonal na karagdagang hakbang na nagpapatalas ng timing ng salita; nagda-download ito ng component sa unang pagkakataon.</li>
+        <li><b>Timing.</b> Sinusunod ng mga oras sa SRT ang mga segment ng Whisper. Ang <b>Mas eksaktong oras ng mga salita (mas mabagal)</b> sa “Mga advanced na setting” ay isang opsyonal na dagdag na hakbang na nagpapahusay sa timing ng mga salita; nagda-download ito ng component sa unang pagkakataon.</li>
         <li><b>Suriin bago mag-publish.</b> Minamarkahan ng app ang mga paulit-ulit o imbentong linya, ngunit ang mga pangalan at numero ay karapat-dapat pa ring basahin.</li>
       </ul>
 

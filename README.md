@@ -9,7 +9,7 @@
 [![CI](https://github.com/Milomilo777/whisper-transcriber-suite/actions/workflows/ci.yml/badge.svg)](https://github.com/Milomilo777/whisper-transcriber-suite/actions/workflows/ci.yml)
 [![release](https://img.shields.io/github/v/release/Milomilo777/whisper-transcriber-suite?label=release&color=207a80)](https://github.com/Milomilo777/whisper-transcriber-suite/releases/latest)
 [![downloads](https://raw.githubusercontent.com/Milomilo777/whisper-transcriber-suite/master/docs/badges/total.svg)](https://github.com/Milomilo777/whisper-transcriber-suite/releases)
-[![v2.6.0 highlights](https://img.shields.io/badge/what%27s_new-v2.6.0-207a80)](#whats-new-in-26)
+[![v2.7.0 highlights](https://img.shields.io/badge/what%27s_new-v2.7.0-207a80)](#whats-new-in-27)
 [![License: BSD-3-Clause](https://img.shields.io/badge/license-BSD--3--Clause-green.svg)](LICENSE)
 
 <a href="https://sourceforge.net/projects/whisper-transcriber-suite/"><img src="https://b.sf-syn.com/badge_img/4152501/oss-users-love-us-white?variant_id=sf&r=https://github.com/Milomilo777/whisper-transcriber-suite" alt="SourceForge award: Open Source users love Whisper Transcriber Suite" width="110"></a>
@@ -22,7 +22,7 @@
 
 The free Microsoft Store edition for Windows is certified by Microsoft. It has [fewer features](#download) than the full app above.
 
-[Transcribe a file](#quick-start) · [Label speakers](#speaker-labels) · [Make subtitles](#subtitled-video-from-a-link) · [See all features](#features-at-a-glance) · [New in 2.6.0](#whats-new-in-26)
+[Transcribe a file](#quick-start) · [Label speakers](#speaker-labels) · [Make subtitles](#subtitled-video-from-a-link) · [See all features](#features-at-a-glance) · [New in 2.7.0](#whats-new-in-27)
 
 [![Audio and Video to Text on Your Own PC, Free | Whisper Transcriber Suite 2.6](https://img.youtube.com/vi/g5FNUlISvVA/maxresdefault.jpg)](https://www.youtube.com/watch?v=g5FNUlISvVA "Audio and Video to Text on Your Own PC, Free | Whisper Transcriber Suite 2.6 (1:00)")
 
@@ -34,16 +34,18 @@ link downloads, phone upload over Wi-Fi and live captions. Chapters and subtitle
 
 </div>
 
-## What's new in 2.6
+## What's new in 2.7
 
-- **Recover Live recordings.** After a crash, reopen Live to find saved text or copy available audio.
-- **Keep long jobs running.** The app asks your computer to stay awake during downloads, recording and transcription.
-- **Choose a drive** for models, add-ons and temporary media.
-- **Check flagged lines.** Hover to see why a line was marked or press F8 for the next match.
-- **Preview subtitle breaks** and undo changes before exporting to SRT, WebVTT or ASS.
-- **Retry a failed job** with a smaller model if you ran out of memory.
+- **Find your way faster.** Each tab shows its main controls first. The rest is under **More options**, and you can search in Advanced settings.
+- **Get suggestions for more languages.** 20 languages now have a suggested model trained for them, 13 more than before. The accuracy figures come from their publishers or a public leaderboard.
+- **Keep live captions in sight.** The **Caption window** shows the newest lines in large text above other programs.
+- **Record both sides of a call.** On Windows, Live can take your microphone and computer sound together and mark each line Me or Computer.
+- **Correct while you read.** Double-click a sentence to fix it. The app can apply the same correction to new transcripts.
+- **Save a part of a recording** as an MP3 or MP4 clip, and export Word and PDF from the viewer.
+- **Install the offline AI tools with one button** on computers with 6 GB of memory or more (Mac: macOS 13.3 or newer).
+- **Listen in Persian and English.** The optional Voice tab reads both offline after a download of about 46 MB. On Windows, tick it in the installer; the Portable version hides it.
 
-[Full changelog for 2.6.0 · 16 December 2026](docs/CHANGELOG.md#260---2026-12-16)
+[Full changelog for 2.7.0 · 24 December 2026](docs/CHANGELOG.md#270---2026-12-24)
 
 ## Features at a glance
 
@@ -113,14 +115,14 @@ The bundled FFmpeg is a GPL build. Its corresponding source is attached to each 
 
 ffmpeg and yt-dlp are bundled. On first launch a quick start window picks
 the speech model for your language: Fast (Small, about 500 MB) or Best
-quality (up to about 3 GB); it downloads once, on first use. Plan for 8 GB
+(up to about 3 GB); it downloads once, on first use. Plan for 8 GB
 of RAM; on a CPU the Large models take about 1.5–2.5 times the length of
 the audio and Small about half, an NVIDIA GPU is much faster. The Windows builds are not code-signed and the Mac builds are not
 notarized, so SmartScreen and Gatekeeper warn on first launch;
 [docs/INSTALL.md](docs/INSTALL.md) shows what to click. To update, run the
 newer installer over the old one; settings are kept.
 
-For version 2.6.0 the Windows installer is about 240 MB, the Portable ZIP about 360 MB and the Mac files about
+For version 2.7.0 the Windows installer is about 240 MB, the Portable ZIP about 360 MB and the Mac files about
 280 MB (Apple silicon) and 305 MB (Intel). The Apple-silicon `.dmg` is built and tested on GitHub's
 Apple-silicon machines, not yet by hand on a real Apple-silicon Mac; if it does not start, the Intel `.dmg`
 runs through Rosetta.
@@ -981,14 +983,14 @@ python gui.py serve --lan --port 9000 --token SECRET
 
 ## How it compares
 
-Facts from each project's own README, documentation and releases (checked 2026-10-05; the full table, sources
+Facts from each project's own README, documentation and releases (checked 2026-12-24; the full table, sources
 and what was not checked are in [docs/COMPARISON.md](docs/COMPARISON.md)):
 
 | | Whisper Transcriber Suite | Subtitle Edit | Vibe | Buzz | noScribe | aTrain |
 |---|---|---|---|---|---|---|
 | Licence | BSD-3-Clause | MIT | MIT | MIT | GPL-3.0 | AGPL-3.0 |
 | Windows | installer and portable ZIP | installer and ZIP | installer | yes | installers | Microsoft Store |
-| macOS | Apple silicon and Intel, not notarized | notarized | Apple silicon and Intel | Apple silicon | Apple silicon | |
+| macOS | Apple silicon and Intel, not notarized | notarized | Apple silicon and Intel, notarized | Apple silicon | Apple silicon | Apple silicon |
 | Linux | from source with a script | Flatpak, tar.gz | .deb, .rpm | Flatpak, Snap, AppImage | tar.gz or source | Flathub |
 | GPU | NVIDIA CUDA, Apple silicon (MLX) | CUDA, Vulkan | NVIDIA, AMD, Intel, CoreML | CUDA, Apple silicon, Vulkan | CUDA | CUDA |
 
@@ -996,7 +998,7 @@ and what was not checked are in [docs/COMPARISON.md](docs/COMPARISON.md)):
 Windows), video downloads, a watched folder, 14 output formats and a local-network mode with an
 OpenAI-compatible API; or for a Windows portable ZIP, or an Intel Mac on macOS 12.
 
-**Pick another app** if you need a code-signed Windows installer (Vibe), a notarized Mac app (Subtitle Edit), AMD
+**Pick another app** if you need a code-signed Windows installer (Vibe), a notarized Mac app (Subtitle Edit, Vibe), AMD
 or Intel GPU acceleration (Vibe, Subtitle Edit, Buzz), a Linux package (Buzz, Vibe, Subtitle Edit, aTrain),
 output for MAXQDA, ATLAS.ti or NVivo (aTrain), or a full subtitle editor with many engines (Subtitle Edit).
 
@@ -1014,7 +1016,7 @@ output for MAXQDA, ATLAS.ti or NVivo (aTrain), or a full subtitle editor with ma
 - The web page and API run one job at a time and are meant for trusted networks.
 - Whisper can still invent or repeat text on very weak, noisy or overlapping speech; the quality aids reduce
   this but cannot remove it.
-- The interface translations other than Hindi are machine-made.
+- The interface translations are machine-made. A native speaker reviewed the earlier Hindi texts.
 - What is being considered next: [docs/ROADMAP.md](docs/ROADMAP.md).
 
 ## Frequently asked questions
@@ -1301,7 +1303,18 @@ Before a commit, `pyright app core` must report 0 errors and 0 warnings and
 app is built on a Mac with `bash platform/macos/build_mac.sh`
 ([docs/MACOS_BUILD_NOTES.md](docs/MACOS_BUILD_NOTES.md)).
 
-- [Changes in 2.4.0](#changes-in-240) · [What's new in 2.2](#whats-new-in-22)
+- [What's new in 2.6](#whats-new-in-26) · [Changes in 2.4.0](#changes-in-240) · [What's new in 2.2](#whats-new-in-22)
+
+## What's new in 2.6
+
+- **Recover Live recordings.** After a crash, reopen Live to find saved text or copy available audio.
+- **Keep long jobs running.** The app asks your computer to stay awake during downloads, recording and transcription.
+- **Choose a drive** for models, add-ons and temporary media.
+- **Check flagged lines.** Hover to see why a line was marked or press F8 for the next match.
+- **Preview subtitle breaks** and undo changes before exporting to SRT, WebVTT or ASS.
+- **Retry a failed job** with a smaller model if you ran out of memory.
+
+[Full changelog for 2.6.0 · 16 December 2026](docs/CHANGELOG.md#260---2026-12-16)
 
 ## Changes in 2.4.0
 

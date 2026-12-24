@@ -138,7 +138,7 @@
       "inLanguage": "fi",
       "image": "https://whisper-transcriber-suite.com/assets/social-card-2026-09b.png",
       "datePublished": "2026-10-19",
-      "dateModified": "2026-12-19",
+      "dateModified": "2026-12-24",
       "about": {
         "@id": "https://whisper-transcriber-suite.com/#app"
       },
@@ -273,7 +273,7 @@
         <li><b>Valinnainen:</b> avaa <b>Lisää vaihtoehtoja</b> ja täytä <b>Aikaväli</b> (H:MM:SS), jos haluat litteroida vain osan tiedostosta.</li>
         <li><b>Tarkista Tulostusmuodot</b> kohdasta <b>Lisäasetukset…</b>. Uuden asennuksen jälkeen sovellus tallentaa <b>SRT</b>-, JSON- ja TXT-tiedostot. Tarkista päivityksen jälkeen, että TXT on valittuna. Valitse lisäksi verkkovideoille <b>VTT</b> tai karaokelle <b>ASS</b>. Pidä JSON valittuna katseluohjelmaa varten.</li>
         <li><b>Valinnainen:</b> valitse kohdassa <b>Lisää vaihtoehtoja</b> <b>Sanakohtaiset aikaleimat</b>, jotta jokaiselle sanalle tallennetaan alku- ja loppuaika. Tiedostot kasvavat. SRT-tekstitysrivit seuraavat edelleen kokonaisia jaksoja, yksi rivi puhejaksoa kohden. Sanojen ajoitusta käyttävät VTT ja ASS karaoke-tyyliseen korostukseen.</li>
-        <li><b>Jos tiedostoja on vain yksi, napsauta Litteroi.</b> Jos niitä on useita, pudota ne tähän tai valitse ne ja vahvista valinta. Ne lisätään jonoon automaattisesti. Seuraa edistymistä <b>Litterointijono</b>-välilehdellä. Avaa SRT-tiedosto napsauttamalla <b>Viimeisin tulos</b>-kohdassa <b>Avaa</b>.</li>
+        <li><b>Jos tiedostoja on vain yksi, napsauta Litteroi.</b> Jos niitä on useita, pudota ne tähän tai valitse ne ja vahvista valinta. Ne lisätään jonoon automaattisesti. Seuraa edistymistä <b>Jono</b>-välilehdellä. Napsauta kohdassa <b>Viimeisin tulos</b> riviä, jolla tallennetut tiedostot ovat, ja avaa SRT-tiedosto valitsemalla <b>Avaa</b>.</li>
       </ol>
       <figure class="guide-fig">
         <img src="/assets/shots/transcribe.webp" alt="”Litteroi”-välilehti: pudotusalue, ”Kieli”- ja ”Tarkkuus”-valinnat, ”Lisää vaihtoehtoja”" width="1180" height="668" loading="lazy" decoding="async">
@@ -282,24 +282,24 @@
 
       <h2>Tekstitykset toisella kielellä</h2>
       <div class="guide-body">
-        <p>Manuaalista litterointia varten poista käytöstä ”Litteroi latauksen jälkeen” ja ”Tee tekstitetty video”. Jos haluat kääntää linkin sisällön, lataa se ensin ja litteroi sitten tallennettu tiedosto. Englanninkielisiä tekstityksiä varten muunkielisestä puheesta avaa <b>Lisää vaihtoehtoja</b> ja valitse <b>Tulos: englanninkielinen käännös</b>. Tiedostojen nimeen tulee .en-translated. Asetus on oletuksena pois päältä, eikä se toimi kaikkien moottorien tai mallien kanssa. Muille kielille litterointikatseluohjelman valinnainen Tekoälytyökalut-välilehti voi kirjoittaa kaksikielisen SRT-tiedoston, kun olet ottanut sen tekoälykerroksen käyttöön (itse asentamasi paikallinen malli tai valitsemasi verkkopalvelu). Se on oletuksena pois päältä.</p>
+        <p>Jos sinulla on linkki, poista ”Tee tekstitetty video” käytöstä, napsauta ”Lataa” ja litteroi sitten tallennettu tiedosto. Jos haluat englanninkieliset tekstitykset muunkielisestä puheesta, avaa <b>Lisää vaihtoehtoja</b> ja valitse <b>Tuloste: englanninkielinen käännös</b>. Tiedostojen nimeen tulee .en-translated. Asetus on oletuksena pois päältä, eikä se toimi kaikkien moottorien tai mallien kanssa. Muille kielille litterointikatseluohjelman valinnainen Tekoälytyökalut-välilehti voi kirjoittaa kaksikielisen SRT-tiedoston, kun olet ottanut sen käyttöön. Siihen käytetään yhdellä painikkeella asennettavaa paikallista mallia tai valitsemaasi verkkopalvelua. Välilehti on oletuksena pois päältä.</p>
       </div>
       <h2>2. Korjaa tekstitystä (valinnainen)</h2>
       <div class="guide-body">
-        <p>Avaa <b>Näytä litterointi</b> kohdasta <b>Viimeisin tulos</b> (se vaatii JSON-tulosteen, joka on valittuna oletuksena). <b>Etsi ja korvaa</b> sekä <b>Poista täytesanat</b> muokkaavat tekstiä; rivikohtaisiin muokkauksiin voit käyttää mitä tahansa tekstityseditoria. Napsauta segmenttiä hiiren kakkospainikkeella ja valitse <b>Muokkaa aikaleimaa...</b> muuttaaksesi kyseisen segmentin alku- ja loppuaikaa; muut segmentit eivät siirry.</p>
+        <p>Napsauta <b>Avaa litterointi</b> kortissa <b>Viimeisin tulos</b> (se vaatii JSON-tulosteen, joka on valittuna oletuksena). <b>Etsi ja korvaa</b> sekä <b>Poista täytesanat</b> muokkaavat tekstiä; rivikohtaisiin muokkauksiin voit käyttää mitä tahansa tekstityseditoria. Jos haluat muuttaa yhden segmentin alku- ja loppuaikaa, poista valinta kohdasta <b>Lukunäkymä</b>, napsauta segmenttiä hiiren kakkospainikkeella ja valitse <b>Muokkaa aikaleimaa...</b>; muut segmentit eivät siirry.</p>
         <p>Siirry F8-näppäimellä seuraavalle merkitylle riville ja katso, miksi se kannattaa tarkistaa.</p>
         <p>Esikatsele ja ota käyttöön SRT-, WebVTT- ja ASS-tekstitysten rivinvaihdot ajoitusta muuttamatta.</p>
-        <p>Napsauta <b>Tallenna muutokset (Ctrl+S)</b>: sovellus tallentaa litteroinnin ja luo sen jälkeen sen vieressä olevan .srt-tiedoston sekä muut tekstitiedostot uudelleen muokatusta litteroinnista korvaten ne. Muualla muokattuun tiedostoon ei kosketa, ja sovellus ilmoittaa, että se sisältää yhä vanhan tekstin. PDF-tiedostoa ei luoda koskaan uudelleen. Windowsissa <b>Avaa Subtitle Editissä</b> avaa tekstitystiedoston kyseisessä ilmaisessa editorissa, jossa on aaltomuotonäkymä ajoituksen hienosäätöä varten.</p>
+        <p>Napsauta <b>Tallenna muutokset (Ctrl+S)</b>: sovellus tallentaa litteroinnin ja luo sen jälkeen sen vieressä olevan .srt-tiedoston sekä muut tekstitiedostot uudelleen muokatusta litteroinnista korvaten ne. Muualla muokattuun tiedostoon ei kosketa, ja sovellus ilmoittaa, että se sisältää yhä vanhan tekstin. Myös PDF luodaan uudelleen. Windowsissa <b>Avaa Subtitle Editissä</b> avaa tekstitystiedoston kyseisessä ilmaisessa editorissa, jossa on aaltomuotonäkymä ajoituksen hienosäätöä varten.</p>
       </div>
       <h2>3. Polta tekstitykset videoon (valinnainen)</h2>
       <div class="guide-body">
-        <p><b>Linkistä:</b> pidä tilana <b>Ääni ja video</b>, valitse <b>Tee tekstitetty video</b> ja napsauta <b>Lataa</b>. Sovellus lataa videon, litteroi sen ja piirtää tekstitykset uuteen tiedostoon, joka nimetään videon mukaan ja jonka loppuun tulee -subbed.mp4. Ladattu tiedosto ja litterointi säilytetään, eikä olemassa olevaa -subbed.mp4-tiedostoa korvata koskaan.</p>
-        <p><b>Aiemmin litteroidusta tiedostosta:</b> avaa <b>Litterointijono</b>-välilehti, napsauta valmistunutta riviä hiiren kakkospainikkeella ja valitse <b>Polta tekstitykset videoon...</b>. Toiminto vaatii SRT-tiedoston, joten pidä SRT valittuna kohdassa Tulostemuodot. Tuloksena on MP4-tiedosto, jota puhelimet, televisiot ja selaimet voivat toistaa. Uudelleenkoodaus vie jonkin aikaa; kesto riippuu tietokoneestasi.</p>
+        <p><b>Linkistä:</b> pidä tilana <b>Ääni ja video</b>, avaa <b>Lisää vaihtoehtoja</b>, valitse <b>Tee tekstitetty video</b> ja napsauta <b>Lataa</b>. Sovellus lataa videon, litteroi sen ja piirtää tekstitykset uuteen tiedostoon, joka nimetään videon mukaan ja jonka loppuun tulee -subbed.mp4. Ladattu tiedosto ja litterointi säilytetään, eikä olemassa olevaa -subbed.mp4-tiedostoa korvata koskaan.</p>
+        <p><b>Aiemmin litteroidusta tiedostosta:</b> avaa <b>Jono</b>-välilehti, napsauta valmistunutta riviä hiiren kakkospainikkeella ja valitse <b>Polta tekstitykset videoon...</b>. Toiminto vaatii SRT-tiedoston, joten pidä SRT valittuna kohdassa Tulostemuodot. Tuloksena on MP4-tiedosto, jota puhelimet, televisiot ja selaimet voivat toistaa. Uudelleenkoodaus vie jonkin aikaa; kesto riippuu tietokoneestasi.</p>
       </div>
 
       <h2>Hyvä tietää</h2>
       <ul class="know">
-        <li><b>Ajoitus.</b> SRT-ajat noudattavat Whisperin segmenttejä. Lisäasetuksissa oleva <b>Tarkenna sanojen ajoitusta stable-ts-työkalulla (hitaampi)</b> on valinnainen lisävaihe, joka tarkentaa sanojen ajoitusta; se lataa tarvittavan komponentin ensimmäisellä kerralla.</li>
+        <li><b>Ajoitus.</b> SRT-ajat noudattavat Whisperin segmenttejä. Kohdassa Lisäasetukset oleva <b>Tarkemmat sanojen ajat (hitaampi)</b> on valinnainen lisävaihe, joka tarkentaa sanojen ajoitusta; se lataa tarvittavan komponentin ensimmäisellä kerralla.</li>
         <li><b>Tarkista ennen julkaisemista.</b> Sovellus merkitsee toistuvat tai keksityt rivit, mutta nimet ja numerot kannattaa silti lukea läpi.</li>
       </ul>
 

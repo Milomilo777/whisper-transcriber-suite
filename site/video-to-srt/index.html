@@ -138,7 +138,7 @@
       "inLanguage": "en",
       "image": "https://whisper-transcriber-suite.com/assets/social-card-2026-09b.png",
       "datePublished": "2026-10-16",
-      "dateModified": "2026-12-19",
+      "dateModified": "2026-12-24",
       "about": {
         "@id": "https://whisper-transcriber-suite.com/#app"
       },
@@ -305,7 +305,7 @@
         <li><b>Optional:</b> open <b>More options</b> and fill in <b>Time range</b> (H:MM:SS) to transcribe only part of the file.</li>
         <li><b>Check Output formats</b> in <b>Advanced settings…</b>. New installs save <b>SRT</b>, JSON and TXT. After an upgrade, check TXT. Add <b>VTT</b> for web video or <b>ASS</b> for karaoke. Keep JSON for the viewer.</li>
         <li><b>Optional:</b> under <b>More options</b>, tick <b>Per-word timestamps</b> to store a start and end time for every word; the files get larger. Your SRT cues still follow whole segments, one cue per segment of speech. Word timing is used by VTT and ASS for karaoke-style highlighting.</li>
-        <li><b>For one file, click Transcribe.</b> For a batch, drop the files or select them and confirm. They queue automatically. Follow <b>Transcription Queue</b>. Use <b>Open</b> in <b>Last result</b> to open the SRT.</li>
+        <li><b>For one file, click Transcribe.</b> For a batch, drop the files or select them and confirm. They queue automatically. Follow <b>Queue</b>. In <b>Last result</b>, click the line with the saved files and use <b>Open</b> to open the SRT.</li>
       </ol>
       <figure class="guide-fig">
         <img src="../assets/shots/transcribe.webp" alt="Transcribe tab: drop target, Language and Accuracy pickers, More options" width="1180" height="668" loading="lazy" decoding="async">
@@ -322,17 +322,17 @@
 <!-- i18n:localized
 -->      <h2>Subtitles in another language</h2>
       <div class="guide-body">
-        <p>For manual transcription, turn off Transcribe after download and Make subtitled video. For links, download first and transcribe the saved file. For English subtitles from non-English speech, open <b>More options</b> and tick <b>Output: English translation</b>; the files get an .en-translated name. It is off by default and does not work with every engine or model. For other languages, an optional AI Tools tab in the transcript viewer can write a bilingual SRT once you set up its AI layer (a local model you install, or an online provider you choose); it is off by default.</p>
+        <p>For links, turn off Make subtitled video, click Download and then transcribe the saved file. For English subtitles from non-English speech, open <b>More options</b> and tick <b>Output: English translation</b>; the files get an .en-translated name. It is off by default and does not work with every engine or model. For other languages, an optional AI Tools tab in the transcript viewer can write a bilingual SRT once you turn it on, with a local model you install with one button or an online provider you choose; it is off by default.</p>
       </div>
       <h2>2. Correct it (optional)</h2>
       <div class="guide-body">
-        <p>Open <b>View transcript</b> from the <b>Last result</b> card (it needs the JSON output, ticked by default). <b>Find &amp; Replace</b> and <b>Remove fillers</b> change the text; for line-by-line edits, use any subtitle editor. Right-click a segment and choose <b>Edit timestamp...</b> to change that one segment's start and end; the other segments do not move.</p>
+        <p>Click <b>Open transcript</b> on the <b>Last result</b> card (it needs the JSON output, ticked by default). <b>Find &amp; Replace</b> and <b>Remove fillers</b> change the text; for line-by-line edits, use any subtitle editor. Untick <b>Reading view</b>, right-click a segment and choose <b>Edit timestamp...</b> to change that one segment's start and end; the other segments do not move.</p>
         <p>Press F8 to jump to the next flagged line and see why it needs review.</p>
 <!-- i18n:en-only -->
         <p><b>Can I split a long subtitle over two lines without moving it?</b> Yes. In the viewer, open <b>Subtitle Quality</b> and select a long line in the findings. If <b>Suggested break</b> appears, check the preview and click <b>Apply line break</b>. This keeps the same start and end times. It won’t turn one subtitle into two separately timed subtitles.</p>
 <!-- i18n:localized
         <p>Preview and apply line breaks in SRT, WebVTT and ASS without changing the timing.</p>-->
-        <p>Click <b>Save changes (Ctrl+S)</b>: the app saves the transcript, then rebuilds the .srt and the other text files next to it from the edited transcript, replacing them. A file you changed elsewhere is left alone, and the app says it still holds the old text. A PDF is never rebuilt. On Windows, <b>Open in Subtitle Edit</b> opens the subtitle file in that free editor, which has a waveform view for fine-tuning timing.</p>
+        <p>Click <b>Save changes (Ctrl+S)</b>: the app saves the transcript, then rebuilds the .srt and the other text files next to it from the edited transcript, replacing them. A file you changed elsewhere is left alone, and the app says it still holds the old text. The PDF is rebuilt too. On Windows, <b>Open in Subtitle Edit</b> opens the subtitle file in that free editor, which has a waveform view for fine-tuning timing.</p>
       </div>
       <!-- i18n:en-only -->
 <div class="guide-film"><a class="watch" href="https://www.youtube.com/watch?v=_1hDVodcx8w" data-tour-load="_1hDVodcx8w">
@@ -342,16 +342,16 @@
 <!-- i18n:localized
 --><h2>3. Burn it in (optional)</h2>
       <div class="guide-body">
-        <p><b>From a link:</b> keep the mode on <b>Audio and video</b>, tick <b>Make subtitled video</b> and click <b>Download</b>. The app downloads, transcribes and draws the subtitles into a new file named after the video with -subbed.mp4 on the end. The download and the transcript are kept, and an existing -subbed.mp4 is never replaced.</p>
+        <p><b>From a link:</b> keep the mode on <b>Audio and video</b>, open <b>More options</b>, tick <b>Make subtitled video</b> and click <b>Download</b>. The app downloads, transcribes and draws the subtitles into a new file named after the video with -subbed.mp4 on the end. The download and the transcript are kept, and an existing -subbed.mp4 is never replaced.</p>
 <!-- i18n:en-only -->
         <p>For a file on your computer, <a href="/burn-subtitles-into-mp4/">burn subtitles into a new MP4 without a watermark</a>. Keep the SRT if you want viewers to be able to switch captions off.</p>
 <!-- i18n:localized
-        <p><b>From a file you already transcribed:</b> open the <b>Transcription Queue</b> tab, right-click the finished row and choose <b>Burn subtitles into video...</b>. It needs an SRT, so keep SRT ticked under Output formats. The result is an MP4 that phones, TVs and browsers play. Re-encoding takes a while; how long depends on your computer.</p>-->
+        <p><b>From a file you already transcribed:</b> open the <b>Queue</b> tab, right-click the finished row and choose <b>Burn subtitles into video...</b>. It needs an SRT, so keep SRT ticked under Output formats. The result is an MP4 that phones, TVs and browsers play. Re-encoding takes a while; how long depends on your computer.</p>-->
       </div>
 
       <h2>Good to know</h2>
       <ul class="know">
-        <li><b>Timing.</b> SRT times follow Whisper's segments. <b>Refine word timings with stable-ts (slower)</b> in Advanced settings is an optional extra step that sharpens word timing; it downloads a component the first time.</li>
+        <li><b>Timing.</b> SRT times follow Whisper's segments. <b>More exact word times (slower)</b> in Advanced settings is an optional extra step that sharpens word timing; it downloads a component the first time.</li>
         <li><b>Check before you publish.</b> The app flags repeated or invented lines, but names and numbers still deserve a read.</li>
       </ul>
 

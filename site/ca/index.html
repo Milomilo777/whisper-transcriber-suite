@@ -131,9 +131,9 @@
         "https://whisper-transcriber-suite.com/assets/shots/web.webp"
       ],
       "description": "Aplicació d'escriptori que executa el Model de Whisper d'OpenAI localment a través de faster-whisper, whisper.cpp o NVIDIA Parakeet. Transcriu àudio i vídeo a SRT, VTT, ASS, TSV, TXT, JSON, LRC, Markdown, DOCX i PDF. El vostre àudio es queda al vostre ordinador i no cal cap compte.",
-      "softwareVersion": "2.6.0",
+      "softwareVersion": "2.7.0",
       "datePublished": "2026-05-11",
-      "dateModified": "2026-12-16",
+      "dateModified": "2026-12-24",
       "operatingSystem": "Windows, macOS, Linux",
       "applicationCategory": "MultimediaApplication",
       "applicationSubCategory": "Speech-to-text transcription",
@@ -151,7 +151,7 @@
         "Reducció de soroll adaptativa",
         "Resums amb IA, elements d'acció i SRT bilingüe opcionals",
         "Clonació de veu sense connexió opcional",
-        "Mode d'Accés web / LAN",
+        "Accés des del mòbil a través de la xarxa local",
         "La cua mostra la velocitat i el temps restant de cada transcripció",
         "Crea un vídeo subtitulat: baixa, transcriu i incrusta els subtítols en un MP4",
         "Desa una transcripció com a una sola pàgina web sense connexió",
@@ -216,7 +216,7 @@
     {
       "@type": "WebPage",
       "datePublished": "2026-10-19",
-      "dateModified": "2026-12-19",
+      "dateModified": "2026-12-24",
       "@id": "https://whisper-transcriber-suite.com/ca/#webpage",
       "url": "https://whisper-transcriber-suite.com/ca/",
       "name": "Whisper Transcriber Suite — Transcripció gratuïta sense connexió",
@@ -304,7 +304,7 @@
       "name": "Pot transcriure un micròfon en directe o l'àudio del sistema?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Sí, des de la pestanya En directe: un micròfon o l'àudio del sistema, transcrits en el moment que ocorre."
+        "text": "Sí, des de la pestanya «En directe»: un micròfon, l'àudio del sistema o, a Windows, tots dos alhora, transcrits a mesura que se senten."
       }
     },
     {
@@ -328,7 +328,7 @@
       "name": "Pot clonar una veu i fer que digui un text nou?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Sí, a través de la pestanya opcional de Clona la teva veu, fent servir OmniVoice (Apache-2.0) al complet al teu ordinador. Està desactivat per defecte; demana-ho en el moment d'instal·lar i hauràs de confirmar que disposes de permís per clonar la veu de referència."
+        "text": "Sí, a través de la pestanya opcional «Veu», fent servir OmniVoice (Apache-2.0) completament al teu ordinador. Està desactivada per defecte; l'has de triar en el moment d'instal·lar i hauràs de confirmar que disposes de permís per clonar la veu de referència."
       }
     },
     {
@@ -344,7 +344,7 @@
       "name": "Diverses persones a la mateixa xarxa poden utilitzar-lo sense instal·lar-lo a cada ordinador?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Sí, el mode d'Accés web / LAN converteix aquest ordinador en una pàgina per transcriure l'àudio a la resta de dispositius a la xarxa, els quals ho poden fer servir."
+        "text": "Sí, «Des del mòbil» converteix aquest ordinador en una pàgina de transcripció que poden fer servir els altres dispositius de la xarxa."
       }
     },
     {
@@ -352,7 +352,7 @@
       "name": "Pot convertir un enllaç de vídeo en un vídeo amb subtítols?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Sí. A la pestanya de Baixa vídeos, marca Crea un vídeo subtitulat: l'aplicació descarrega el vídeo, el transcriu usant Whisper i hi incrusta els subtítols amb ffmpeg, obtenint un arxiu amb el nom del vídeo acompanyat d'un -subbed.mp4. Es mantenen la baixada i la transcripció, i mai se sobreescriu un -subbed.mp4 existent."
+        "text": "Sí. A la pestanya «Baixa», obre Més opcions i marca Crea un vídeo subtitulat: l'aplicació baixa el vídeo, el transcriu amb Whisper i hi incrusta els subtítols amb ffmpeg, i en surt un fitxer amb el nom del vídeo acabat en -subbed.mp4. Es conserven la baixada i la transcripció, i mai no se substitueix un -subbed.mp4 existent."
       }
     },
     {
@@ -578,15 +578,15 @@
 
     <div class="wrap hero-grid">
       <div class="hero-copy">
-        <p class="kicker"><span class="kicker-dot" aria-hidden="true"></span>Gratuït i de codi obert · BSD-3-Clause · <span data-auto="version">v2.6.0</span></p>
+        <p class="kicker"><span class="kicker-dot" aria-hidden="true"></span>Gratuït i de codi obert · BSD-3-Clause · <span data-auto="version">v2.7.0</span></p>
         <h1 class="hero-title" id="hero-title">
           <span class="line"><span class="headline">Transcriu amb Whisper</span></span> <span class="line"><span class="headline">al teu ordinador</span></span> <span class="line"><span class="headline grad-text">de franc i sense connexió</span></span>
         </h1>
         <p class="hero-lede">Converteix àudio i vídeo en text i subtítols SRT a Windows, macOS o Linux. La transcripció local no necessita cap compte ni puja l’àudio.</p>
         <div class="hero-actions">
-          <a class="btn btn-primary btn-lg" data-os-cta data-auto-href="installer" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.6.0/WhisperTranscriberSuite-Installer-Windows-v2.6.0.exe" rel="noopener"> <svg class="i" aria-hidden="true"><use href="#i-download"/></svg><span data-os-label>Baixa per a Windows</span> </a> <a class="btn btn-ghost btn-lg" href="/example/">Mira un exemple acabat</a> <a class="try-link" href="/ca/try/">Prova-ho al navegador</a>
+          <a class="btn btn-primary btn-lg" data-os-cta data-auto-href="installer" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.7.0/WhisperTranscriberSuite-Installer-Windows-v2.7.0.exe" rel="noopener"> <svg class="i" aria-hidden="true"><use href="#i-download"/></svg><span data-os-label>Baixa per a Windows</span> </a> <a class="btn btn-ghost btn-lg" href="/example/">Mira un exemple acabat</a> <a class="try-link" href="/ca/try/">Prova-ho al navegador</a>
         </div>
-        <p class="installer-note" data-installer-note>Instal·lador <span data-auto="size-installer">~241&nbsp;MB</span> · el model de veu es baixa un sol cop, en el primer ús</p>
+        <p class="installer-note" data-installer-note>Instal·lador <span data-auto="size-installer" dir="ltr">~241&nbsp;MB</span> · el model de veu es baixa un sol cop, en el primer ús</p>
         <ul class="proof" aria-label="D&#39;un cop d&#39;ull">
           <li class="store-proof"><a href="https://apps.microsoft.com/detail/9P2LJD875RBF" rel="noopener"><img src="/assets/microsoft-store.svg" alt="Microsoft Store" translate="no" width="132" height="36"></a><span>Microsoft certifica l’edició de Microsoft Store. Té menys funcions que la versió completa.</span></li>
           <li><strong data-auto="downloads">27,700+</strong> baixades</li>
@@ -601,7 +601,7 @@
             <figure class="win win-sm win-a"><div class="win-bar"><i></i><i></i><i></i><span>En directe</span></div><img src="/assets/shots/live-640.webp" fetchpriority="low" decoding="async" alt="" width="640" height="362"></figure>
           </div>
           <div class="float-layer l-mid">
-            <figure class="win win-sm win-b"><div class="win-bar"><i></i><i></i><i></i><span>Baixa vídeos</span></div><img src="/assets/shots/download-640.webp" fetchpriority="low" decoding="async" alt="" width="640" height="362"></figure>
+            <figure class="win win-sm win-b"><div class="win-bar"><i></i><i></i><i></i><span>Baixa</span></div><img src="/assets/shots/download-640.webp" fetchpriority="low" decoding="async" alt="" width="640" height="362"></figure>
           </div>
           <div class="float-layer l-front">
             <figure class="win win-main"><div class="win-bar"><i></i><i></i><i></i><span>Whisper Transcriber Suite</span></div><img src="/assets/shots/transcribe.webp" srcset="/assets/shots/transcribe-640.webp 640w, /assets/shots/transcribe.webp 1180w" sizes="(max-width: 1080px) 72vw, 480px" alt="" width="1180" height="668" fetchpriority="high"></figure>
@@ -672,10 +672,10 @@
           <div class="reel-ring" data-reel-ring>
             <figure class="reel-card" data-title="Transcriu" data-caption="Una zona per deixar-hi fitxers, un selector de llengua i un nivell de «Precisió»; la resta és sota «Més opcions»."><div class="win-bar"><i></i><i></i><i></i><span>Transcriu</span></div><img src="/assets/shots/transcribe-640.webp" alt="Pestanya «Transcriu»: zona per deixar-hi fitxers, selectors de «Llengua» i «Precisió», «Més opcions»" width="640" height="362" loading="lazy" decoding="async"></figure>
             <figure class="reel-card" data-title="En directe" data-caption="Transcriu un micròfon (o el que sigui que aquest ordinador estigui reproduint) mentre passa, amb un mesurador de nivell d&#39;entrada."><div class="win-bar"><i></i><i></i><i></i><span>En directe</span></div><img src="/assets/shots/live-640.webp" alt="Pestanya En directe: micròfon o font d&#39;àudio del sistema, selectors d&#39;idioma i de model, mesurador del nivell d&#39;entrada i un panell de transcripció en directe" width="640" height="362" loading="lazy" decoding="async"></figure>
-            <figure class="reel-card" data-title="Baixa vídeos" data-caption="Tria un format, retalla un interval de temps, mira quins subtítols ja té el vídeo, i opcionalment transcriu-lo o incrusta els subtítols en un MP4 nou."><div class="win-bar"><i></i><i></i><i></i><span>Baixa vídeos</span></div><img src="/assets/shots/download-640.webp" alt="Pestanya «Baixa vídeos»: enllaç del vídeo, carpeta, selectors de qualitat, «Transcriu després de baixar», «Crea un vídeo subtitulat» i «Més opcions»" width="640" height="362" loading="lazy" decoding="async"></figure>
-            <figure class="reel-card" data-title="Cua de transcripció" data-caption="Tasques per lots amb progrés en directe, velocitat i temps restant: fes una pausa, reprèn, cancel·la, torna a executar o elimina qualsevol fila."><div class="win-bar"><i></i><i></i><i></i><span>Cua de transcripció</span></div><img src="/assets/shots/queue-640.webp" alt="Pestanya Cua de transcripció: fitxer, estat, progrés, velocitat i temps restant, idioma i columnes de temps transcorregut amb pausa, reprèn, cancel·la, torna a executar i suprimeix" width="640" height="362" loading="lazy" decoding="async"></figure>
-            <figure class="reel-card" data-title="Clona la teva veu" data-caption="Opcional, totalment fora de línia: clona una veu d&#39;una mostra curta, o dissenya&#39;n una, i fes que llegeixi text nou."><div class="win-bar"><i></i><i></i><i></i><span>Clona la teva veu</span></div><img src="/assets/shots/voice-640.webp" alt="Pestanya Clona la teva veu / Text a veu: model OmniVoice, mostra de veu, text per llegir, idioma i velocitat" width="640" height="362" loading="lazy" decoding="async"></figure>
-            <figure class="reel-card" data-title="Accés web / LAN" data-caption="Un sol botó converteix aquesta màquina en una pàgina de transcripció per a la resta de dispositius de la vostra xarxa."><div class="win-bar"><i></i><i></i><i></i><span>Accés web / LAN</span></div><img src="/assets/shots/web-640.webp" alt="Pestanya «Accés web / LAN»: accés web en marxa, l&#39;adreça de xarxa i un codi QR per als mòbils" width="640" height="362" loading="lazy" decoding="async"></figure>
+            <figure class="reel-card" data-title="Baixada" data-caption="Tria un format, retalla un interval de temps, mira quins subtítols ja té el vídeo, i opcionalment transcriu-lo o incrusta els subtítols en un MP4 nou."><div class="win-bar"><i></i><i></i><i></i><span>Baixa</span></div><img src="/assets/shots/download-640.webp" alt="Pestanya «Baixa»: enllaç del vídeo, carpeta, selectors de qualitat, «Transcriu després de baixar», «Crea un vídeo subtitulat» i «Més opcions»" width="640" height="362" loading="lazy" decoding="async"></figure>
+            <figure class="reel-card" data-title="Cua" data-caption="Tasques per lots amb progrés en directe, velocitat i temps restant: fes una pausa, reprèn, cancel·la, torna a executar o elimina qualsevol fila."><div class="win-bar"><i></i><i></i><i></i><span>Cua</span></div><img src="/assets/shots/queue-640.webp" alt="Pestanya «Cua»: columnes de fitxer, estat, progrés, velocitat i temps restant, idioma i temps transcorregut, amb pausa, reprèn, cancel·la, torna a executar i treu" width="640" height="362" loading="lazy" decoding="async"></figure>
+            <figure class="reel-card" data-title="Veu" data-caption="Opcional, totalment fora de línia: clona una veu d&#39;una mostra curta, o dissenya&#39;n una, i fes que llegeixi text nou."><div class="win-bar"><i></i><i></i><i></i><span>Veu</span></div><img src="/assets/shots/voice-640.webp" alt="Pestanya «Veu»: model OmniVoice, mostra de veu, text per llegir, idioma i velocitat" width="640" height="362" loading="lazy" decoding="async"></figure>
+            <figure class="reel-card" data-title="Des del mòbil" data-caption="Un sol botó converteix aquesta màquina en una pàgina de transcripció per a la resta de dispositius de la vostra xarxa."><div class="win-bar"><i></i><i></i><i></i><span>Des del mòbil</span></div><img src="/assets/shots/web-640.webp" alt="Pestanya «Des del mòbil»: accés web en marxa, l&#39;adreça de xarxa i un codi QR per als mòbils" width="640" height="362" loading="lazy" decoding="async"></figure>
           </div>
         </div>
         <div class="reel-controls">
@@ -824,6 +824,7 @@
       <div><a class="history-target" id="new-title" href="/ca/features/#new-title">Totes les funcions</a></div>
       <div><a class="history-target" id="previous-release-title" href="/ca/features/#previous-release-title">Totes les funcions</a></div>
       <div><a class="history-target" id="release-history-title" href="/ca/features/#release-history-title">Totes les funcions</a></div>
+      <div><a class="history-target" id="v2-7" href="/ca/features/#v2-7">Totes les funcions</a></div>
       <div><a class="history-target" id="v2-6" href="/ca/features/#v2-6">Totes les funcions</a></div>
       <div><a class="history-target" id="v2-5" href="/ca/features/#v2-5">Totes les funcions</a></div>
       <div><a class="history-target" id="v2-4" href="/ca/features/#v2-4">Totes les funcions</a></div>
@@ -850,7 +851,7 @@
         <li class="step sr">
           <span class="step-num">01</span>
           <h3>Arrossega un fitxer o enganxa'n un enllaç</h3>
-          <p>Per a un sol fitxer, fes clic a «Transcriu». Si en tens més d'un, configura les opcions abans de deixar-los anar. Per als enllaços, utilitza <b>Baixa vídeos</b>.</p>
+          <p>Per a un sol fitxer, fes clic a «Transcriu». Si en tens més d'un, configura les opcions abans de deixar-los anar. Per als enllaços, utilitza <b>Baixa</b>.</p>
         </li>
         <li class="step sr">
           <span class="step-num">02</span>
@@ -876,7 +877,7 @@
   <section class="section download" id="download" aria-labelledby="download-title">
     <div class="wrap">
       <header class="section-head sr">
-        <h2 id="download-title">Baixa <span data-auto="version">v2.6.0</span></h2>
+        <h2 id="download-title">Baixa <span data-auto="version">v2.7.0</span></h2>
         <p class="section-lede">Inclou tot el que necessita l’aplicació. El primer cop només es baixa el model de veu.</p>
       </header>
 
@@ -884,16 +885,16 @@
         <article class="dl-card sr" data-os="windows" data-tilt-card>
           <p class="dl-os"><svg class="i" aria-hidden="true"><use href="#i-windows"/></svg>Windows <span class="dl-badge" data-rec-badge>Recomanat per a tu</span></p>
           <h3>Instal·lador <code>.exe</code></h3>
-          <p class="dl-size" data-auto="size-installer">~241&nbsp;MB</p>
+          <p class="dl-size"><span data-auto="size-installer" dir="ltr">~241&nbsp;MB</span></p>
           <p class="dl-desc">Afegeix una drecera al menú Inici i actualitza l’aplicació al mateix lloc. L’instal·lador no té signatura digital i SmartScreen de Windows pot mostrar un avís. Per continuar, fes clic a «Més informació» i després a «Executa de totes maneres».</p>
-          <a class="btn btn-primary" data-auto-href="installer" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.6.0/WhisperTranscriberSuite-Installer-Windows-v2.6.0.exe" rel="noopener"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg>Aconsegueix l'instal·lador</a>
+          <a class="btn btn-primary" data-auto-href="installer" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.7.0/WhisperTranscriberSuite-Installer-Windows-v2.7.0.exe" rel="noopener"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg>Aconsegueix l'instal·lador</a>
         </article>
         <article class="dl-card sr" data-os="windows-portable" data-tilt-card>
           <p class="dl-os"><svg class="i" aria-hidden="true"><use href="#i-windows"/></svg>Windows portable</p>
           <h3>Portable <code>.zip</code></h3>
-          <p class="dl-size" data-auto="size-portable">~360&nbsp;MB</p>
+          <p class="dl-size"><span data-auto="size-portable" dir="ltr">~360&nbsp;MB</span></p>
           <p class="dl-desc">Descomprimeix-lo i executa’l. No cal instal·lar-lo ni tenir permisos d’administrador. Funciona des d’una memòria USB. Tampoc té signatura digital.</p>
-          <a class="btn btn-ghost" data-auto-href="portable" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.6.0/WhisperTranscriberSuite-Portable-Windows-v2.6.0.zip" rel="noopener">Obtén el ZIP</a>
+          <a class="btn btn-ghost" data-auto-href="portable" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.7.0/WhisperTranscriberSuite-Portable-Windows-v2.7.0.zip" rel="noopener">Obtén el ZIP</a>
         </article>
         <p class="usage-note">La versió completa envia estadístiques d’ús per defecte. Mai no inclouen àudio ni transcripcions. Desactiva-les a Ajuda → Estadístiques d'ús.</p>
         <div class="store-edition">
@@ -913,7 +914,7 @@
           <p class="dl-size"><span data-auto="size-mac-arm64" dir="ltr">~280&nbsp;MB</span> · <span data-auto="size-mac-x64" dir="ltr">~306&nbsp;MB</span></p>
           <p class="dl-desc">Apple no ha verificat ni aprovat l’aplicació. Per això, macOS impedeix que l’obris per primer cop després d’instal·lar-la des de la imatge de disc.</p>
           <p class="dl-desc"><a href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/INSTALL.md#on-a-mac" rel="noopener">Com obrir-la en un Mac</a></p>
-          <div class="dl-pair"><a class="btn btn-ghost" data-auto-href="mac-arm64" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.6.0/WhisperTranscriberSuite-v2.6.0-macOS-arm64.dmg" rel="noopener">Apple Silicon</a><a class="btn btn-ghost" data-auto-href="mac-x64" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.6.0/WhisperTranscriberSuite-v2.6.0-macOS-x64.dmg" rel="noopener">Intel</a></div>
+          <div class="dl-pair"><a class="btn btn-ghost" data-auto-href="mac-arm64" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.7.0/WhisperTranscriberSuite-v2.7.0-macOS-arm64.dmg" rel="noopener">Apple Silicon</a><a class="btn btn-ghost" data-auto-href="mac-x64" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.7.0/WhisperTranscriberSuite-v2.7.0-macOS-x64.dmg" rel="noopener">Intel</a></div>
         </article>
         <article class="dl-card dl-card-source sr" data-os="linux" data-tilt-card>
           <p class="dl-os"><svg class="i" aria-hidden="true"><use href="#i-terminal"/></svg>Linux i codi font <span class="dl-badge" data-rec-badge hidden>Recomanat per a tu</span></p>
@@ -967,7 +968,7 @@ python gui.py</code></pre>
             <tr><th scope="row">Etiquetes de parlant</th><td>Sí</td><td>Segons el motor</td><td>Sí</td><td>Sí</td></tr>
             <tr><th scope="row">Font de YouTube</th><td>Baixar i transcriure</td><td>Reproduir des de l’URL</td><td>Transcriure des de l’URL</td><td>Transcriure des de l’URL</td></tr>
             <tr><th scope="row">Formats d’exportació</th><td><bdi dir="ltr" translate="no">SRT, VTT, DOCX, PDF + 10</bdi></td><td><bdi dir="ltr" translate="no">SRT, VTT, ASS</bdi></td><td><bdi dir="ltr" translate="no">SRT, VTT, DOCX, PDF</bdi></td><td><bdi dir="ltr" translate="no">SRT, VTT, TXT, DOCX</bdi></td></tr>
-            <tr><th scope="row">Instal·lador directe amb signatura digital</th><td>No (edició reduïda de Microsoft Store: sí)</td><td>No s'indica</td><td>Sí, segons els seus documents</td><td>No</td></tr>
+            <tr><th scope="row">Instal·lador directe amb signatura digital</th><td>No (edició reduïda de Microsoft Store: sí)</td><td>No</td><td>Sí</td><td>No</td></tr>
             <tr><th scope="row">Edició de Microsoft Store</th><td>Sí, edició reduïda</td><td>—</td><td>—</td><td>—</td></tr>
             <tr><th scope="row">Idiomes de la interfície</th><td>42</td><td>36</td><td>22</td><td>15</td></tr>
             <tr><th scope="row">Disposició de dreta a esquerra</th><td>Sí</td><td>—</td><td>—</td><td>—</td></tr>
@@ -975,7 +976,7 @@ python gui.py</code></pre>
           </tbody>
         </table>
       </div>
-      <p class="compare-note" id="compare-note">Signatura a Windows i edicions de Microsoft Store comprovades el <time dir="ltr" datetime="2026-12-19">2026-12-19</time>. Resta de files comprovades el <time dir="ltr" datetime="2026-12-12">2026-12-12</time>. Un guió indica que no hem pogut verificar la funció. Consulta les <a href="/compare/" hreflang="en">fonts oficials</a>.</p>
+      <p class="compare-note" id="compare-note">Signatura a Windows i edicions de Microsoft Store comprovades el <time dir="ltr" datetime="2026-12-24">2026-12-24</time>. Resta de files comprovades el <time dir="ltr" datetime="2026-12-24">2026-12-24</time>. Un guió indica que no hem pogut verificar la funció. Consulta les <a href="/compare/" hreflang="en">fonts oficials</a>.</p>
     </div>
   </section>
 
@@ -995,13 +996,13 @@ python gui.py</code></pre>
         <details><summary>En quines plataformes funciona?</summary><div class="faq-a"><p>Windows, macOS i Linux. Les baixades publicades són un instal·lador de Windows, un ZIP portàtil de Windows i un DMG de macOS; Linux s'executa des del codi font.</p></div></details>
         <details><summary>Quins formats de transcripció pot produir?</summary><div class="faq-a"><p>SRT, VTT, ASS, TSV, TXT, JSON, LRC, Markdown, DOCX i PDF, a més d'oTranscribe, ELAN, InqScribe i Express Scribe.</p></div></details>
         <details><summary>Pot etiquetar qui està parlant?</summary><div class="faq-a"><p>Sí. Marca «Identifica els parlants» per etiquetar qui parla (diarització). També pots afegir marques de temps per paraula i retallar per interval de temps.</p></div></details>
-        <details><summary>Pot transcriure un micròfon en directe o l'àudio del sistema?</summary><div class="faq-a"><p>Sí, des de la pestanya En directe: un micròfon o l'àudio del sistema, transcrits en el moment que ocorre.</p></div></details>
+        <details><summary>Pot transcriure un micròfon en directe o l'àudio del sistema?</summary><div class="faq-a"><p>Sí, des de la pestanya «En directe»: un micròfon, l'àudio del sistema o, a Windows, tots dos alhora, transcrits a mesura que se senten.</p></div></details>
         <details><summary>Pot baixar i transcriure vídeos en línia, per exemple, de YouTube?</summary><div class="faq-a"><p>Sí, qualsevol lloc compatible amb yt-dlp, amb un pas opcional de transcriure en acabar.</p></div></details>
         <details><summary>Pot resumir una transcripció, extreure'n elements d'acció o respondre preguntes sobre ella?</summary><div class="faq-a"><p>Sí, a través de la pestanya opcional Eines d'IA al visualitzador de transcripcions: resumir, elements d'acció, fer una pregunta i un pas de traducció per segment que escriu un SRT bilingüe. Està desactivat per defecte.</p></div></details>
-        <details><summary>Pot clonar una veu i fer que digui un text nou?</summary><div class="faq-a"><p>Sí, a través de la pestanya opcional de Clona la teva veu, fent servir OmniVoice (Apache-2.0) al complet al teu ordinador. Està desactivat per defecte; demana-ho en el moment d'instal·lar i hauràs de confirmar que disposes de permís per clonar la veu de referència.</p></div></details>
+        <details><summary>Pot clonar una veu i fer que digui un text nou?</summary><div class="faq-a"><p>Sí, a través de la pestanya opcional «Veu», fent servir OmniVoice (Apache-2.0) completament al teu ordinador. Està desactivada per defecte; l'has de triar en el moment d'instal·lar i hauràs de confirmar que disposes de permís per clonar la veu de referència.</p></div></details>
         <details><summary>En què es diferencia això de cridar directament l'API de Whisper?</summary><div class="faq-a"><p>L'aplicació executa el model localment via faster-whisper per defecte, així que no cal fer cap desembossament pel preu de cada minut a l'API i no hi ha cap àudio que surti del teu ordinador, excepte si en tries voluntàriament un dels dos rerefons que tenen suport al núvol.</p></div></details>
-        <details><summary>Diverses persones a la mateixa xarxa poden utilitzar-lo sense instal·lar-lo a cada ordinador?</summary><div class="faq-a"><p>Sí, el mode d'Accés web / LAN converteix aquest ordinador en una pàgina per transcriure l'àudio a la resta de dispositius a la xarxa, els quals ho poden fer servir.</p></div></details>
-        <details><summary>Pot convertir un enllaç de vídeo en un vídeo amb subtítols?</summary><div class="faq-a"><p>Sí. A la pestanya de Baixa vídeos, marca <b>Crea un vídeo subtitulat</b>: l'aplicació descarrega el vídeo, el transcriu usant Whisper i hi incrusta els subtítols amb ffmpeg, obtenint un arxiu amb el nom del vídeo acompanyat d'un <code>-subbed.mp4</code>. Es mantenen la baixada i la transcripció, i mai se sobreescriu un <code>-subbed.mp4</code> existent.</p></div></details>
+        <details><summary>Diverses persones a la mateixa xarxa poden utilitzar-lo sense instal·lar-lo a cada ordinador?</summary><div class="faq-a"><p>Sí, «Des del mòbil» converteix aquest ordinador en una pàgina de transcripció que poden fer servir els altres dispositius de la xarxa.</p></div></details>
+        <details><summary>Pot convertir un enllaç de vídeo en un vídeo amb subtítols?</summary><div class="faq-a"><p>Sí. A la pestanya «Baixa», obre <b>Més opcions</b> i marca <b>Crea un vídeo subtitulat</b>: l'aplicació baixa el vídeo, el transcriu amb Whisper i hi incrusta els subtítols amb ffmpeg, i en surt un fitxer amb el nom del vídeo acabat en <code>-subbed.mp4</code>. Es conserven la baixada i la transcripció, i mai no se substitueix un <code>-subbed.mp4</code> existent.</p></div></details>
         <details><summary>Què bloqueja «Treballa sense connexió»?</summary><div class="faq-a"><p><b>Fitxer → Treballa sense connexió</b> bloqueja les funcions en línia i les comprovacions automàtiques. Per comprovar-ho, tria <em>Verifica ara el mode sense connexió</em>. Pots mantenir actiu l'ús compartit a la xarxa local. Quan hi ha connexió, per defecte l’aplicació completa també comprova la configuració i les actualitzacions i envia estadístiques d’ús (Ajuda → Estadístiques d'ús). L'edició de Microsoft Store no fa comprovacions pròpies de la configuració ni de les actualitzacions i només envia estadístiques d'ús si les actives.</p></div></details>
         <details><summary>Com puc contactar amb el projecte?</summary><div class="faq-a"><p>Pels errors i peticions de funcions dirigiu-vos als <a href="https://github.com/Milomilo777/whisper-transcriber-suite/issues" rel="noopener">Problemes a GitHub</a>, per a preguntes als <a href="https://github.com/Milomilo777/whisper-transcriber-suite/discussions" rel="noopener">Debats</a>, i qualsevol altra cosa via correu electrònic (l'adreça es mostra sota petició a la <a href="#contact">Secció de contacte</a>). Els informes de seguretat van a través dels informes de vulnerabilitats privats a GitHub.</p></div></details>
         <details><summary>Com puc trobar un enregistrament després d’un tancament inesperat?</summary><div class="faq-a"><p>Obre la pestanya «En directe» per trobar el text desat o fer una còpia de l’àudio per transcriure’l.</p></div></details>

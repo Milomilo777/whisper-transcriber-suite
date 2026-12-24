@@ -138,7 +138,7 @@
       "inLanguage": "lt",
       "image": "https://whisper-transcriber-suite.com/assets/social-card-2026-09b.png",
       "datePublished": "2026-10-19",
-      "dateModified": "2026-12-19",
+      "dateModified": "2026-12-24",
       "about": {
         "@id": "https://whisper-transcriber-suite.com/#app"
       },
@@ -273,7 +273,7 @@
         <li><b>Neprivaloma:</b> atidarykite <b>Daugiau parinkčių</b> ir užpildykite <b>Laiko intervalas</b> (H:MM:SS), kad transkribuotumėte tik dalį failo.</li>
         <li>Skiltyje „<b>Išplėstiniai nustatymai…</b>“ <b>patikrinkite nuostatą „Išvesties formatai“</b>. Naujai įdiegta programa įrašo <b>SRT</b>, JSON ir TXT failus. Atnaujinę patikrinkite, ar pažymėtas TXT. Internetiniams vaizdo įrašams papildomai pasirinkite <b>VTT</b>, o karaokė – <b>ASS</b>. Kad veiktų peržiūros priemonė, palikite pažymėtą JSON.</li>
         <li><b>Neprivaloma:</b> skiltyje <b>Daugiau parinkčių</b> pažymėkite <b>Žodžių laiko žymos</b>, kad būtų išsaugotas kiekvieno žodžio pradžios ir pabaigos laikas; failai tampa didesni. SRT eilutės tebeseka ištisus segmentus, po vieną eilutę kiekvienam kalbos segmentui. Žodžių laiką naudoja VTT ir ASS karaokės stiliaus paryškinimui.</li>
-        <li><b>Jei failas vienas, spustelėkite „Transkribuoti“.</b> Kelis failus nuvilkite čia arba juos pasirinkite ir patvirtinkite. Jie automatiškai įtraukiami į eilę. Eigą stebėkite skirtuke „<b>Transkribavimo eilė</b>“. Norėdami atidaryti SRT failą, skiltyje „<b>Paskutinis rezultatas</b>“ spustelėkite „<b>Atidaryti</b>“.</li>
+        <li><b>Jei failas vienas, spustelėkite „Transkribuoti“.</b> Kelis failus nuvilkite čia arba juos pasirinkite ir patvirtinkite. Jie automatiškai įtraukiami į eilę. Eigą stebėkite skirtuke „<b>Eilė</b>“. Skiltyje „<b>Paskutinis rezultatas</b>“ spustelėkite eilutę su įrašytais failais ir mygtuku „<b>Atidaryti</b>“ atidarykite SRT failą.</li>
       </ol>
       <figure class="guide-fig">
         <img src="/assets/shots/transcribe.webp" alt="Skirtukas „Transkribavimas“: nuvilkimo sritis, „Kalba“ ir „Tikslumas“ pasirinkimai, „Daugiau parinkčių“" width="1180" height="668" loading="lazy" decoding="async">
@@ -282,24 +282,24 @@
 
       <h2>Subtitrai kita kalba</h2>
       <div class="guide-body">
-        <p>Jei transkripciją norite pradėti rankiniu būdu, išjunkite „Transkribuoti po atsisiuntimo“ ir „Sukurti vaizdo įrašą su subtitrais“. Norėdami išversti nuorodos turinį, pirmiausia jį atsisiųskite, tada transkribuokite išsaugotą failą. Norėdami gauti subtitrus anglų kalba iš kitos kalbos kalbos, atidarykite <b>Daugiau parinkčių</b> ir pažymėkite <b>Išvestis: vertimas į anglų kalbą</b>; failų pavadinimuose atsiranda .en-translated. Pagal numatymą tai išjungta ir veikia ne su visais varikliais ar modeliais. Kitoms kalboms pasirenkamas skirtukas DI įrankiai transkripcijos peržiūros lange gali sukurti dvikalbį SRT, kai nustatysite jo DI sluoksnį (jūsų įdiegtą vietinį modelį arba jūsų pasirinktą internetinį teikėją); pagal numatymą jis išjungtas.</p>
+        <p>Jei turite nuorodą, išjunkite „Sukurti vaizdo įrašą su subtitrais“, spustelėkite „Atsisiųsti“ ir tada transkribuokite įrašytą failą. Jei norite angliškų subtitrų, o įraše kalbama ne angliškai, atidarykite <b>Daugiau parinkčių</b> ir pažymėkite <b>Išvestis: vertimas į anglų kalbą</b>; failų pavadinimuose atsiranda .en-translated. Pagal numatymą tai išjungta ir veikia ne su visais varikliais ar modeliais. Kitoms kalboms pasirenkamas skirtukas „DI įrankiai“ transkripcijos peržiūros lange gali sukurti dvikalbį SRT, kai jį įjungsite, naudodamas vietinį modelį, įdiegiamą vienu mygtuku, arba jūsų pasirinktą internetinį teikėją; pagal numatymą jis išjungtas.</p>
       </div>
       <h2>2. Pataisykite (neprivaloma)</h2>
       <div class="guide-body">
-        <p>Atidarykite <b>Peržiūrėti transkripciją</b> kortelėje <b>Paskutinis rezultatas</b> (tam reikalinga JSON išvestis, pažymėta pagal numatytuosius nustatymus). Parinktys <b>Rasti ir pakeisti</b> bei <b>Pašalinti įterpinius</b> pakeičia tekstą; redagavimui eilutė po eilutės naudokite bet kurį subtitrų redaktorių. Dešiniuoju pelės mygtuku spustelėkite segmentą ir pasirinkite <b>Redaguoti laiko žymą...</b>, kad pakeistumėte tik to segmento pradžią ir pabaigą; kiti segmentai nepasislinks.</p>
+        <p>Spustelėkite <b>Atidaryti transkripciją</b> kortelėje <b>Paskutinis rezultatas</b> (tam reikalinga JSON išvestis, pažymėta pagal numatytuosius nustatymus). Parinktys <b>Rasti ir pakeisti</b> bei <b>Pašalinti įterpinius</b> pakeičia tekstą; redagavimui eilutė po eilutės naudokite bet kurį subtitrų redaktorių. Nuimkite žymėjimą nuo <b>Skaitymo rodinys</b>, dešiniuoju pelės mygtuku spustelėkite segmentą ir pasirinkite <b>Redaguoti laiko žymą...</b>, kad pakeistumėte tik to segmento pradžią ir pabaigą; kiti segmentai nepasislinks.</p>
         <p>Paspauskite F8, kad pereitumėte prie kitos pažymėtos eilutės ir sužinotumėte, kodėl ją verta patikrinti.</p>
         <p>Peržiūrėkite ir pritaikykite eilučių lūžius SRT, WebVTT ir ASS subtitruose nekeisdami laiko žymų.</p>
-        <p>Spustelėkite <b>Įrašyti pakeitimus (Ctrl+S)</b>: programa išsaugo transkripciją, tada iš redaguotos transkripcijos iš naujo sugeneruoja šalia esantį .srt ir kitus tekstinius failus, juos pakeisdama. Failas, kurį pakeitėte kitur, paliekamas nepaliestas, o programa praneša, kad jame vis dar yra senas tekstas. PDF failas niekada neperkuriamas. Windows sistemoje parinktis <b>Atidaryti Subtitle Edit</b> atidaro subtitrų failą tame nemokamame redaktoriuje, kuriame yra garso bangos rodinys tiksliam laiko derinimui.</p>
+        <p>Spustelėkite <b>Įrašyti pakeitimus (Ctrl+S)</b>: programa išsaugo transkripciją, tada iš redaguotos transkripcijos iš naujo sugeneruoja šalia esantį .srt ir kitus tekstinius failus, juos pakeisdama. Failas, kurį pakeitėte kitur, paliekamas nepaliestas, o programa praneša, kad jame vis dar yra senas tekstas. PDF failas taip pat sukuriamas iš naujo. Windows sistemoje parinktis <b>Atidaryti Subtitle Edit</b> atidaro subtitrų failą tame nemokamame redaktoriuje, kuriame yra garso bangos rodinys tiksliam laiko derinimui.</p>
       </div>
       <h2>3. Įdeginkite subtitrus (neprivaloma)</h2>
       <div class="guide-body">
-        <p><b>Iš nuorodos:</b> palikite režimą <b>Garsas ir vaizdas</b>, pažymėkite <b>Sukurti vaizdo įrašą su subtitrais</b> ir spustelėkite <b>Atsisiųsti</b>. Programa atsisiunčia, transkribuoja ir įrašo subtitrus į naują failą, pavadintą vaizdo įrašo vardu su galūne -subbed.mp4. Atsisiuntimas ir transkripcija išsaugomi, o esamas failas -subbed.mp4 niekada nepakeičiamas.</p>
-        <p><b>Iš jau transkribuoto failo:</b> atidarykite skirtuką <b>Transkribavimo eilė</b>, dešiniuoju pelės mygtuku spustelėkite baigtą eilutę ir pasirinkite <b>Įdeginti subtitrus į vaizdo įrašą...</b>. Tam reikalingas SRT, todėl skyriuje „Išvesties formatai“ palikite pažymėtą SRT. Rezultatas yra MP4 failas, kurį rodo telefonai, televizoriai ir naršyklės. Perkodavimas užtrunka; kiek laiko, priklauso nuo jūsų kompiuterio.</p>
+        <p><b>Iš nuorodos:</b> palikite režimą <b>Garsas ir vaizdas</b>, atidarykite <b>Daugiau parinkčių</b>, pažymėkite <b>Sukurti vaizdo įrašą su subtitrais</b> ir spustelėkite <b>Atsisiųsti</b>. Programa atsisiunčia vaizdo įrašą, jį transkribuoja ir įdegina subtitrus į naują failą, pavadintą vaizdo įrašo vardu su galūne -subbed.mp4. Atsisiųstas failas ir transkripcija išsaugomi, o esamas failas -subbed.mp4 niekada nepakeičiamas.</p>
+        <p><b>Iš jau transkribuoto failo:</b> atidarykite skirtuką <b>Eilė</b>, dešiniuoju pelės mygtuku spustelėkite baigtą eilutę ir pasirinkite <b>Įdeginti subtitrus į vaizdo įrašą...</b>. Tam reikalingas SRT, todėl skyriuje „Išvesties formatai“ palikite pažymėtą SRT. Rezultatas yra MP4 failas, kurį rodo telefonai, televizoriai ir naršyklės. Perkodavimas užtrunka; kiek laiko, priklauso nuo jūsų kompiuterio.</p>
       </div>
 
       <h2>Naudinga žinoti</h2>
       <ul class="know">
-        <li><b>Laiko žymos.</b> SRT laikai atitinka „Whisper“ segmentus. Parinktis <b>Patikslinti žodžių laiką su stable-ts (lėčiau)</b> išplėstiniuose nustatymuose yra papildomas neprivalomas veiksmas, patikslinantis žodžių laiko žymas; pirmą kartą ji atsisiunčia reikiamą komponentą.</li>
+        <li><b>Laiko žymos.</b> SRT laikai atitinka Whisper segmentus. Parinktis <b>Tikslesni žodžių laikai (lėčiau)</b> skiltyje „Išplėstiniai nustatymai“ yra papildomas neprivalomas veiksmas, patikslinantis žodžių laiko žymas; pirmą kartą ji atsisiunčia reikiamą komponentą.</li>
         <li><b>Patikrinkite prieš skelbdami.</b> Programa pažymi pasikartojančias ar išgalvotas eilutes, tačiau vardus ir skaičius vis tiek verta peržiūrėti.</li>
       </ul>
 

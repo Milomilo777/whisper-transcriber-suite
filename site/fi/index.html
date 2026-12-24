@@ -131,9 +131,9 @@
         "https://whisper-transcriber-suite.com/assets/shots/web.webp"
       ],
       "description": "Työpöytäsovellus, joka ajaa OpenAI:n Whisper-mallia paikallisesti faster-whisper-, whisper.cpp- tai NVIDIA Parakeet -moottorilla. Litteroi ääntä ja videota muotoihin SRT, VTT, ASS, TSV, TXT, JSON, LRC, Markdown, DOCX ja PDF. Äänesi pysyy omalla tietokoneellasi, eikä tiliä tarvita.",
-      "softwareVersion": "2.6.0",
+      "softwareVersion": "2.7.0",
       "datePublished": "2026-05-11",
-      "dateModified": "2026-12-16",
+      "dateModified": "2026-12-24",
       "operatingSystem": "Windows, macOS, Linux",
       "applicationCategory": "MultimediaApplication",
       "applicationSubCategory": "Speech-to-text transcription",
@@ -151,7 +151,7 @@
         "Mukautuva kohinanvaimennus",
         "Valinnaiset tekoälytiivistelmät, toimenpiteet ja kaksikielinen SRT",
         "Valinnainen offline-äänenkloonaus",
-        "Verkko- / LAN-käyttötila",
+        "Puhelinkäyttö lähiverkosta",
         "Jono näyttää kunkin litteroinnin nopeuden ja jäljellä olevan ajan",
         "Tee tekstitetty video: lataa, litteroi ja polta tekstitykset MP4-videoon",
         "Tallenna litterointi yhtenä offline-verkkosivuna",
@@ -216,7 +216,7 @@
     {
       "@type": "WebPage",
       "datePublished": "2026-10-19",
-      "dateModified": "2026-12-19",
+      "dateModified": "2026-12-24",
       "@id": "https://whisper-transcriber-suite.com/fi/#webpage",
       "url": "https://whisper-transcriber-suite.com/fi/",
       "name": "Whisper Transcriber Suite — Ilmainen offline-litterointi",
@@ -304,7 +304,7 @@
       "name": "Voiko se litteroida suoraa mikrofoni- tai järjestelmä-ääntä?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Kyllä, Live-välilehdeltä — mikrofoni tai järjestelmän ääni litteroituna reaaliajassa."
+        "text": "Kyllä, Reaaliaikainen-välilehdeltä — mikrofoni, järjestelmän ääni tai Windowsissa molemmat yhdessä, litteroituna reaaliajassa."
       }
     },
     {
@@ -328,7 +328,7 @@
       "name": "Voiko se kloonata äänen ja saada sen puhumaan uutta tekstiä?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Kyllä, valinnaiselta Kloonaa ääni -välilehdeltä OmniVoicen (Apache-2.0) avulla täysin omalla koneellasi. Oletuksena pois päältä; valittavissa asennuksen yhteydessä, ja sinun on vahvistettava, että sinulla on lupa referenssiäänen kloonaamiseen."
+        "text": "Kyllä, valinnaiselta Ääni-välilehdeltä OmniVoicen (Apache-2.0) avulla täysin omalla koneellasi. Oletuksena pois päältä; valittavissa asennuksen yhteydessä, ja sinun on vahvistettava, että sinulla on lupa referenssiäänen kloonaamiseen."
       }
     },
     {
@@ -344,7 +344,7 @@
       "name": "Voivatko useat samassa verkossa olevat käyttää sitä asentamatta sitä jokaiseen koneeseen?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Kyllä — Verkko- / LAN-käyttötila muuttaa tämän koneen litterointisivuksi, jota muut verkon laitteet voivat käyttää."
+        "text": "Kyllä — Puhelinkäyttö muuttaa tämän koneen litterointisivuksi, jota muut verkon laitteet voivat käyttää."
       }
     },
     {
@@ -352,7 +352,7 @@
       "name": "Voiko se muuttaa videolinkin tekstitetyksi videoksi?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Kyllä. Valitse Lataa videoita -välilehdellä Tee tekstitetty video: sovellus lataa videon, litteroi sen Whisperillä ja polttaa tekstityksen kuvaan ffmpeg-työkalulla, jolloin syntyy videon mukaan nimetty tiedosto, jossa on -subbed.mp4. Ladattu tiedosto ja litterointi säilytetään, eikä olemassa olevaa tiedostoa -subbed.mp4 koskaan korvata."
+        "text": "Kyllä. Avaa Lataa-välilehdellä ”Lisää vaihtoehtoja” ja valitse ”Tee tekstitetty video”: sovellus lataa videon, litteroi sen Whisperillä ja polttaa tekstityksen kuvaan ffmpeg-työkalulla. Tuloksena on videon mukaan nimetty tiedosto, jonka lopussa on -subbed.mp4. Ladattu tiedosto ja litterointi säilytetään, eikä olemassa olevaa tiedostoa -subbed.mp4 koskaan korvata."
       }
     },
     {
@@ -578,15 +578,15 @@
 
     <div class="wrap hero-grid">
       <div class="hero-copy">
-        <p class="kicker"><span class="kicker-dot" aria-hidden="true"></span>Ilmainen &amp; avoin lähdekoodi · BSD-3-Clause · <span data-auto="version">v2.6.0</span></p>
+        <p class="kicker"><span class="kicker-dot" aria-hidden="true"></span>Ilmainen &amp; avoin lähdekoodi · BSD-3-Clause · <span data-auto="version">v2.7.0</span></p>
         <h1 class="hero-title" id="hero-title">
           <span class="line"><span class="headline">Litteroi Whisperillä</span></span> <span class="line"><span class="headline">ilmaiseksi ilman nettiä</span></span> <span class="line"><span class="headline grad-text">omalla tietokoneellasi</span></span>
         </h1>
         <p class="hero-lede">Muunna ääni ja video tekstiksi ja SRT-tekstityksiksi Windowsissa, macOS:ssä tai Linuxissa. Paikallinen litterointi ei vaadi käyttäjätiliä, eikä ääntä lähetetä verkkoon.</p>
         <div class="hero-actions">
-          <a class="btn btn-primary btn-lg" data-os-cta data-auto-href="installer" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.6.0/WhisperTranscriberSuite-Installer-Windows-v2.6.0.exe" rel="noopener"> <svg class="i" aria-hidden="true"><use href="#i-download"/></svg><span data-os-label>Lataa Windowsille</span> </a> <a class="btn btn-ghost btn-lg" href="/example/">Katso valmis esimerkki</a> <a class="try-link" href="/fi/try/">Kokeile selaimessa</a>
+          <a class="btn btn-primary btn-lg" data-os-cta data-auto-href="installer" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.7.0/WhisperTranscriberSuite-Installer-Windows-v2.7.0.exe" rel="noopener"> <svg class="i" aria-hidden="true"><use href="#i-download"/></svg><span data-os-label>Lataa Windowsille</span> </a> <a class="btn btn-ghost btn-lg" href="/example/">Katso valmis esimerkki</a> <a class="try-link" href="/fi/try/">Kokeile selaimessa</a>
         </div>
-        <p class="installer-note" data-installer-note>Asennusohjelma <span data-auto="size-installer">~241&nbsp;MB</span> · puhemalli ladataan kerran ensimmäisellä käyttökerralla</p>
+        <p class="installer-note" data-installer-note>Asennusohjelma <span data-auto="size-installer" dir="ltr">~241&nbsp;MB</span> · puhemalli ladataan kerran ensimmäisellä käyttökerralla</p>
         <ul class="proof" aria-label="Yhdellä silmäyksellä">
           <li class="store-proof"><a href="https://apps.microsoft.com/detail/9P2LJD875RBF" rel="noopener"><img src="/assets/microsoft-store.svg" alt="Microsoft Store" translate="no" width="132" height="36"></a><span>Microsoft on sertifioinut Microsoft Store -version. Siinä on vähemmän ominaisuuksia kuin täysversiossa.</span></li>
           <li>Latauksia <strong data-auto="downloads">27,700+</strong></li>
@@ -601,7 +601,7 @@
             <figure class="win win-sm win-a"><div class="win-bar"><i></i><i></i><i></i><span>Live</span></div><img src="/assets/shots/live-640.webp" fetchpriority="low" decoding="async" alt="" width="640" height="362"></figure>
           </div>
           <div class="float-layer l-mid">
-            <figure class="win win-sm win-b"><div class="win-bar"><i></i><i></i><i></i><span>Lataa videoita</span></div><img src="/assets/shots/download-640.webp" fetchpriority="low" decoding="async" alt="" width="640" height="362"></figure>
+            <figure class="win win-sm win-b"><div class="win-bar"><i></i><i></i><i></i><span>Lataa</span></div><img src="/assets/shots/download-640.webp" fetchpriority="low" decoding="async" alt="" width="640" height="362"></figure>
           </div>
           <div class="float-layer l-front">
             <figure class="win win-main"><div class="win-bar"><i></i><i></i><i></i><span>Whisper Transcriber Suite</span></div><img src="/assets/shots/transcribe.webp" srcset="/assets/shots/transcribe-640.webp 640w, /assets/shots/transcribe.webp 1180w" sizes="(max-width: 1080px) 72vw, 480px" alt="" width="1180" height="668" fetchpriority="high"></figure>
@@ -672,10 +672,10 @@
           <div class="reel-ring" data-reel-ring>
             <figure class="reel-card" data-title="Litteroi" data-caption="Pudotusalue, kielivalinta ja ”Tarkkuus”-taso; loput odottavat kohdassa ”Lisää vaihtoehtoja”."><div class="win-bar"><i></i><i></i><i></i><span>Litteroi</span></div><img src="/assets/shots/transcribe-640.webp" alt="”Litteroi”-välilehti: pudotusalue, ”Kieli”- ja ”Tarkkuus”-valinnat, ”Lisää vaihtoehtoja”" width="640" height="362" loading="lazy" decoding="async"></figure>
             <figure class="reel-card" data-title="Live" data-caption="Litteroi mikrofonin ääntä — tai mitä tahansa, mitä tämä tietokone toistaa — reaaliajassa tulotasomittarin avulla."><div class="win-bar"><i></i><i></i><i></i><span>Live</span></div><img src="/assets/shots/live-640.webp" alt="Live-välilehti: mikrofoni- tai järjestelmä-äänilähde, kielen ja mallin valitsimet, tulotason mittari ja reaaliaikainen litterointiruutu" width="640" height="362" loading="lazy" decoding="async"></figure>
-            <figure class="reel-card" data-title="Lataa videoita" data-caption="Valitse muoto, rajaa aikaväli, katso, mitä tekstityksiä videolla jo on, ja halutessasi litteroi se tai polta tekstitykset uuteen MP4-tiedostoon."><div class="win-bar"><i></i><i></i><i></i><span>Lataa videoita</span></div><img src="/assets/shots/download-640.webp" alt="”Lataa videoita”-välilehti: videolinkki, kansio, laatuvalinnat, ”Litteroi latauksen jälkeen”, ”Tee tekstitetty video” ja ”Lisää vaihtoehtoja”" width="640" height="362" loading="lazy" decoding="async"></figure>
-            <figure class="reel-card" data-title="Litterointijono" data-caption="Eräajot reaaliaikaisella edistymisellä, nopeudella ja jäljellä olevalla ajalla — tauota, jatka, peruuta, aja uudelleen tai poista mikä tahansa rivi."><div class="win-bar"><i></i><i></i><i></i><span>Litterointijono</span></div><img src="/assets/shots/queue-640.webp" alt="Litterointijono-välilehti: sarakkeet tiedosto, tila, edistyminen, nopeus ja aikaa jäljellä, kieli sekä kulunut aika, ja toiminnot tauota, jatka, peruuta, aja uudelleen ja poista" width="640" height="362" loading="lazy" decoding="async"></figure>
-            <figure class="reel-card" data-title="Kloonaa äänesi" data-caption="Valinnainen, täysin offline: kloonaa ääni lyhyestä näytteestä tai suunnittele uusi, ja anna sen lukea uutta tekstiä."><div class="win-bar"><i></i><i></i><i></i><span>Kloonaa äänesi</span></div><img src="/assets/shots/voice-640.webp" alt="Kloonaa äänesi / Teksti puheeksi -välilehti: OmniVoice-malli, ääninäyte, puhuttava teksti, kieli ja nopeus" width="640" height="362" loading="lazy" decoding="async"></figure>
-            <figure class="reel-card" data-title="Verkko- / LAN-käyttö" data-caption="Yksi painike muuttaa tämän tietokoneen litterointisivuksi verkkosi muille laitteille."><div class="win-bar"><i></i><i></i><i></i><span>Verkko- / LAN-käyttö</span></div><img src="/assets/shots/web-640.webp" alt="”Verkko- / LAN-käyttö”-välilehti: verkkokäyttö käynnissä, verkko-osoite ja QR-koodi puhelimille" width="640" height="362" loading="lazy" decoding="async"></figure>
+            <figure class="reel-card" data-title="Lataus" data-caption="Valitse muoto, rajaa aikaväli, katso, mitä tekstityksiä videolla jo on, ja halutessasi litteroi se tai polta tekstitykset uuteen MP4-tiedostoon."><div class="win-bar"><i></i><i></i><i></i><span>Lataa</span></div><img src="/assets/shots/download-640.webp" alt="”Lataa”-välilehti: videolinkki, kansio, laatuvalinnat, ”Litteroi latauksen jälkeen”, ”Tee tekstitetty video” ja ”Lisää vaihtoehtoja”" width="640" height="362" loading="lazy" decoding="async"></figure>
+            <figure class="reel-card" data-title="Jono" data-caption="Eräajot reaaliaikaisella edistymisellä, nopeudella ja jäljellä olevalla ajalla — tauota, jatka, peruuta, aja uudelleen tai poista mikä tahansa rivi."><div class="win-bar"><i></i><i></i><i></i><span>Jono</span></div><img src="/assets/shots/queue-640.webp" alt="Jono-välilehti: sarakkeet tiedosto, tila, edistyminen, nopeus ja aikaa jäljellä, kieli sekä kulunut aika, ja toiminnot tauota, jatka, peruuta, suorita uudelleen ja poista" width="640" height="362" loading="lazy" decoding="async"></figure>
+            <figure class="reel-card" data-title="Ääni" data-caption="Valinnainen, täysin offline: kloonaa ääni lyhyestä näytteestä tai suunnittele uusi, ja anna sen lukea uutta tekstiä."><div class="win-bar"><i></i><i></i><i></i><span>Ääni</span></div><img src="/assets/shots/voice-640.webp" alt="Ääni-välilehti: OmniVoice-malli, ääninäyte, puhuttava teksti, kieli ja nopeus" width="640" height="362" loading="lazy" decoding="async"></figure>
+            <figure class="reel-card" data-title="Puhelinkäyttö" data-caption="Yksi painike muuttaa tämän tietokoneen litterointisivuksi verkkosi muille laitteille."><div class="win-bar"><i></i><i></i><i></i><span>Puhelinkäyttö</span></div><img src="/assets/shots/web-640.webp" alt="”Puhelinkäyttö”-välilehti: verkkokäyttö käynnissä, verkko-osoite ja QR-koodi puhelimille" width="640" height="362" loading="lazy" decoding="async"></figure>
           </div>
         </div>
         <div class="reel-controls">
@@ -824,6 +824,7 @@
       <div><a class="history-target" id="new-title" href="/fi/features/#new-title">Kaikki ominaisuudet</a></div>
       <div><a class="history-target" id="previous-release-title" href="/fi/features/#previous-release-title">Kaikki ominaisuudet</a></div>
       <div><a class="history-target" id="release-history-title" href="/fi/features/#release-history-title">Kaikki ominaisuudet</a></div>
+      <div><a class="history-target" id="v2-7" href="/fi/features/#v2-7">Kaikki ominaisuudet</a></div>
       <div><a class="history-target" id="v2-6" href="/fi/features/#v2-6">Kaikki ominaisuudet</a></div>
       <div><a class="history-target" id="v2-5" href="/fi/features/#v2-5">Kaikki ominaisuudet</a></div>
       <div><a class="history-target" id="v2-4" href="/fi/features/#v2-4">Kaikki ominaisuudet</a></div>
@@ -850,7 +851,7 @@
         <li class="step sr">
           <span class="step-num">01</span>
           <h3>Pudota tiedosto tai liitä linkki</h3>
-          <p>Jos tiedostoja on yksi, napsauta ”Litteroi”. Jos niitä on useita, valitse asetukset ennen kuin pudotat tiedostot ikkunaan. Käytä linkkeihin toimintoa <b>Lataa videoita</b>.</p>
+          <p>Jos tiedostoja on yksi, napsauta ”Litteroi”. Jos niitä on useita, valitse asetukset ennen kuin pudotat tiedostot ikkunaan. Käytä linkkeihin <b>Lataa</b>-välilehteä.</p>
         </li>
         <li class="step sr">
           <span class="step-num">02</span>
@@ -876,7 +877,7 @@
   <section class="section download" id="download" aria-labelledby="download-title">
     <div class="wrap">
       <header class="section-head sr">
-        <h2 id="download-title">Lataa <span data-auto="version">v2.6.0</span></h2>
+        <h2 id="download-title">Lataa <span data-auto="version">v2.7.0</span></h2>
         <p class="section-lede">Paketissa on kaikki, mitä sovellus tarvitsee. Ensimmäisellä käyttökerralla ladataan vain puhemalli.</p>
       </header>
 
@@ -884,16 +885,16 @@
         <article class="dl-card sr" data-os="windows" data-tilt-card>
           <p class="dl-os"><svg class="i" aria-hidden="true"><use href="#i-windows"/></svg>Windows <span class="dl-badge" data-rec-badge>Suositeltu sinulle</span></p>
           <h3>Asennusohjelma <code>.exe</code></h3>
-          <p class="dl-size" data-auto="size-installer">~241&nbsp;MB</p>
+          <p class="dl-size"><span data-auto="size-installer" dir="ltr">~241&nbsp;MB</span></p>
           <p class="dl-desc">Lisää pikakuvakkeen Käynnistä-valikkoon ja päivittää vanhan asennuksen samaan kansioon. Asennusohjelmaa ei ole allekirjoitettu digitaalisesti, joten Windows SmartScreen saattaa näyttää varoituksen. Jatka valitsemalla ”Lisätietoja” ja sitten ”Suorita joka tapauksessa”.</p>
-          <a class="btn btn-primary" data-auto-href="installer" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.6.0/WhisperTranscriberSuite-Installer-Windows-v2.6.0.exe" rel="noopener"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg>Lataa asennusohjelma</a>
+          <a class="btn btn-primary" data-auto-href="installer" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.7.0/WhisperTranscriberSuite-Installer-Windows-v2.7.0.exe" rel="noopener"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg>Lataa asennusohjelma</a>
         </article>
         <article class="dl-card sr" data-os="windows-portable" data-tilt-card>
           <p class="dl-os"><svg class="i" aria-hidden="true"><use href="#i-windows"/></svg>Windows portable</p>
           <h3>Portable <code>.zip</code></h3>
-          <p class="dl-size" data-auto="size-portable">~360&nbsp;MB</p>
+          <p class="dl-size"><span data-auto="size-portable" dir="ltr">~360&nbsp;MB</span></p>
           <p class="dl-desc">Pura ja käynnistä. Ei asennusta eikä järjestelmänvalvojan oikeuksia. Toimii USB-tikulta. Myöskään tätä versiota ei ole allekirjoitettu digitaalisesti.</p>
-          <a class="btn btn-ghost" data-auto-href="portable" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.6.0/WhisperTranscriberSuite-Portable-Windows-v2.6.0.zip" rel="noopener">Lataa ZIP</a>
+          <a class="btn btn-ghost" data-auto-href="portable" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.7.0/WhisperTranscriberSuite-Portable-Windows-v2.7.0.zip" rel="noopener">Lataa ZIP</a>
         </article>
         <p class="usage-note">Täysversio lähettää oletuksena käyttötilastoja. Ne eivät koskaan sisällä ääntä tai litterointeja. Poista tilastojen lähetys käytöstä kohdassa Ohje → Käyttötilastot.</p>
         <div class="store-edition">
@@ -913,7 +914,7 @@
           <p class="dl-size"><span data-auto="size-mac-arm64" dir="ltr">~280&nbsp;MB</span> · <span data-auto="size-mac-x64" dir="ltr">~306&nbsp;MB</span></p>
           <p class="dl-desc">Apple ei ole tarkistanut eikä hyväksynyt sovellusta, joten macOS estää ensimmäisen käynnistyksen levykuvasta asentamisen jälkeen.</p>
           <p class="dl-desc"><a href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/INSTALL.md#on-a-mac" rel="noopener">Näin avaat sovelluksen Macilla</a></p>
-          <div class="dl-pair"><a class="btn btn-ghost" data-auto-href="mac-arm64" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.6.0/WhisperTranscriberSuite-v2.6.0-macOS-arm64.dmg" rel="noopener">Apple Silicon</a><a class="btn btn-ghost" data-auto-href="mac-x64" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.6.0/WhisperTranscriberSuite-v2.6.0-macOS-x64.dmg" rel="noopener">Intel</a></div>
+          <div class="dl-pair"><a class="btn btn-ghost" data-auto-href="mac-arm64" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.7.0/WhisperTranscriberSuite-v2.7.0-macOS-arm64.dmg" rel="noopener">Apple Silicon</a><a class="btn btn-ghost" data-auto-href="mac-x64" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.7.0/WhisperTranscriberSuite-v2.7.0-macOS-x64.dmg" rel="noopener">Intel</a></div>
         </article>
         <article class="dl-card dl-card-source sr" data-os="linux" data-tilt-card>
           <p class="dl-os"><svg class="i" aria-hidden="true"><use href="#i-terminal"/></svg>Linux &amp; lähdekoodi <span class="dl-badge" data-rec-badge hidden>Suositeltu sinulle</span></p>
@@ -967,7 +968,7 @@ python gui.py</code></pre>
             <tr><th scope="row">Puhujatunnisteet</th><td>Kyllä</td><td>Moottorin mukaan</td><td>Kyllä</td><td>Kyllä</td></tr>
             <tr><th scope="row">YouTube-lähde</th><td>Lataa ja litteroi</td><td>Toista URL-osoitteesta</td><td>Litteroi URL-osoitteesta</td><td>Litteroi URL-osoitteesta</td></tr>
             <tr><th scope="row">Vientimuodot</th><td><bdi dir="ltr" translate="no">SRT, VTT, DOCX, PDF + 10</bdi></td><td><bdi dir="ltr" translate="no">SRT, VTT, ASS</bdi></td><td><bdi dir="ltr" translate="no">SRT, VTT, DOCX, PDF</bdi></td><td><bdi dir="ltr" translate="no">SRT, VTT, TXT, DOCX</bdi></td></tr>
-            <tr><th scope="row">Digitaalisesti allekirjoitettu, suoraan ladattava asennusohjelma</th><td>Ei (suppeampi Microsoft Store -versio: kyllä)</td><td>Ei ilmoitettu</td><td>Kyllä, dokumentaation mukaan</td><td>Ei</td></tr>
+            <tr><th scope="row">Digitaalisesti allekirjoitettu, suoraan ladattava asennusohjelma</th><td>Ei (suppeampi Microsoft Store -versio: kyllä)</td><td>Ei</td><td>Kyllä</td><td>Ei</td></tr>
             <tr><th scope="row">Microsoft Store -versio</th><td>Kyllä, suppeampi versio</td><td>—</td><td>—</td><td>—</td></tr>
             <tr><th scope="row">Käyttöliittymän kielet</th><td>42</td><td>36</td><td>22</td><td>15</td></tr>
             <tr><th scope="row">Asettelu oikealta vasemmalle</th><td>Kyllä</td><td>—</td><td>—</td><td>—</td></tr>
@@ -975,7 +976,7 @@ python gui.py</code></pre>
           </tbody>
         </table>
       </div>
-      <p class="compare-note" id="compare-note">Windows-allekirjoitukset ja Microsoft Store -versiot tarkistettu <time dir="ltr" datetime="2026-12-19">2026-12-19</time>. Muut rivit tarkistettu <time dir="ltr" datetime="2026-12-12">2026-12-12</time>. Viiva merkitsee ominaisuutta, jota emme voineet varmistaa. Katso <a href="/compare/" hreflang="en">viralliset lähteet</a>.</p>
+      <p class="compare-note" id="compare-note">Windows-allekirjoitukset ja Microsoft Store -versiot tarkistettu <time dir="ltr" datetime="2026-12-24">2026-12-24</time>. Muut rivit tarkistettu <time dir="ltr" datetime="2026-12-24">2026-12-24</time>. Viiva merkitsee ominaisuutta, jota emme voineet varmistaa. Katso <a href="/compare/" hreflang="en">viralliset lähteet</a>.</p>
     </div>
   </section>
 
@@ -995,13 +996,13 @@ python gui.py</code></pre>
         <details><summary>Millä alustoilla se toimii?</summary><div class="faq-a"><p>Windows, macOS ja Linux. Julkaistut lataukset ovat Windows-asennusohjelma, siirrettävä Windows ZIP -paketti ja macOS DMG; Linux toimii lähdekoodista.</p></div></details>
         <details><summary>Mitä litterointimuotoja se voi tuottaa?</summary><div class="faq-a"><p>SRT, VTT, ASS, TSV, TXT, JSON, LRC, Markdown, DOCX ja PDF sekä oTranscribe, ELAN, InqScribe ja Express Scribe.</p></div></details>
         <details><summary>Voiko se merkitä, kuka puhuu?</summary><div class="faq-a"><p>Kyllä. Valitse ”Tunnista puhujat”, niin saat puhujatunnisteet (diarisaatio). Käytössäsi ovat myös sanakohtaiset aikaleimat ja leikkaus aikavälin mukaan.</p></div></details>
-        <details><summary>Voiko se litteroida suoraa mikrofoni- tai järjestelmä-ääntä?</summary><div class="faq-a"><p>Kyllä, Live-välilehdeltä — mikrofoni tai järjestelmän ääni litteroituna reaaliajassa.</p></div></details>
+        <details><summary>Voiko se litteroida suoraa mikrofoni- tai järjestelmä-ääntä?</summary><div class="faq-a"><p>Kyllä, Reaaliaikainen-välilehdeltä — mikrofoni, järjestelmän ääni tai Windowsissa molemmat yhdessä, litteroituna reaaliajassa.</p></div></details>
         <details><summary>Voiko se ladata ja litteroida verkkovideoita, esimerkiksi YouTubesta?</summary><div class="faq-a"><p>Kyllä, miltä tahansa yt-dlp:n tukemalta sivustolta, valinnaisella litteroinnilla heti latauksen valmistuttua.</p></div></details>
         <details><summary>Voiko se tiivistää litteroinnin, poimia toimenpiteet tai vastata sitä koskeviin kysymyksiin?</summary><div class="faq-a"><p>Kyllä, litterointinäkymän valinnaiselta Tekoälytyökalut-välilehdeltä: tiivistäminen, toimenpiteet, kysymysten esittäminen sekä segmenttikohtainen käännösajo, joka luo kaksikielisen SRT-tiedoston. Se on oletuksena pois päältä.</p></div></details>
-        <details><summary>Voiko se kloonata äänen ja saada sen puhumaan uutta tekstiä?</summary><div class="faq-a"><p>Kyllä, valinnaiselta Kloonaa ääni -välilehdeltä OmniVoicen (Apache-2.0) avulla täysin omalla koneellasi. Oletuksena pois päältä; valittavissa asennuksen yhteydessä, ja sinun on vahvistettava, että sinulla on lupa referenssiäänen kloonaamiseen.</p></div></details>
+        <details><summary>Voiko se kloonata äänen ja saada sen puhumaan uutta tekstiä?</summary><div class="faq-a"><p>Kyllä, valinnaiselta Ääni-välilehdeltä OmniVoicen (Apache-2.0) avulla täysin omalla koneellasi. Oletuksena pois päältä; valittavissa asennuksen yhteydessä, ja sinun on vahvistettava, että sinulla on lupa referenssiäänen kloonaamiseen.</p></div></details>
         <details><summary>Miten tämä eroaa suorasta Whisper API -kutsusta?</summary><div class="faq-a"><p>Se suorittaa mallia oletuksena paikallisesti faster-whisperin avulla, joten minuuttikohtaisia API-maksuja ei ole eikä ääni poistu koneeltasi — ellet nimenomaisesti ota käyttöön jompaakumpaa kahdesta pilvitaustajärjestelmästä.</p></div></details>
-        <details><summary>Voivatko useat samassa verkossa olevat käyttää sitä asentamatta sitä jokaiseen koneeseen?</summary><div class="faq-a"><p>Kyllä — Verkko- / LAN-käyttötila muuttaa tämän koneen litterointisivuksi, jota muut verkon laitteet voivat käyttää.</p></div></details>
-        <details><summary>Voiko se muuttaa videolinkin tekstitetyksi videoksi?</summary><div class="faq-a"><p>Kyllä. Valitse Lataa videoita -välilehdellä <b>Tee tekstitetty video</b>: sovellus lataa videon, litteroi sen Whisperillä ja polttaa tekstityksen kuvaan ffmpeg-työkalulla, jolloin syntyy videon mukaan nimetty tiedosto, jossa on <code>-subbed.mp4</code>. Ladattu tiedosto ja litterointi säilytetään, eikä olemassa olevaa tiedostoa <code>-subbed.mp4</code> koskaan korvata.</p></div></details>
+        <details><summary>Voivatko useat samassa verkossa olevat käyttää sitä asentamatta sitä jokaiseen koneeseen?</summary><div class="faq-a"><p>Kyllä — Puhelinkäyttö muuttaa tämän koneen litterointisivuksi, jota muut verkon laitteet voivat käyttää.</p></div></details>
+        <details><summary>Voiko se muuttaa videolinkin tekstitetyksi videoksi?</summary><div class="faq-a"><p>Kyllä. Avaa Lataa-välilehdellä ”<b>Lisää vaihtoehtoja</b>” ja valitse ”<b>Tee tekstitetty video</b>”: sovellus lataa videon, litteroi sen Whisperillä ja polttaa tekstityksen kuvaan ffmpeg-työkalulla. Tuloksena on videon mukaan nimetty tiedosto, jonka lopussa on <code>-subbed.mp4</code>. Ladattu tiedosto ja litterointi säilytetään, eikä olemassa olevaa tiedostoa <code>-subbed.mp4</code> koskaan korvata.</p></div></details>
         <details><summary>Mitä ”Työskentele offline” estää?</summary><div class="faq-a"><p><b>Tiedosto → Työskentele offline</b> estää verkkotoiminnot ja automaattiset tarkistukset. Varmista asia valitsemalla <em>Varmista offline-tila nyt</em>. Jakaminen lähiverkossa voi jäädä käyttöön. Kun verkkoyhteys on käytössä, sovelluksen täysversio tarkistaa oletuksena myös asetukset ja päivitykset ja lähettää käyttötilastoja (Ohje → Käyttötilastot). Microsoft Store -versio ei tee omia asetus- tai päivitystarkistuksia ja lähettää käyttötilastoja vain, jos otat niiden lähetyksen käyttöön.</p></div></details>
         <details><summary>Miten voin ottaa yhteyttä projektiin?</summary><div class="faq-a"><p>Virheilmoitukset ja ominaisuuspyynnöt kuuluvat osioon <a href="https://github.com/Milomilo777/whisper-transcriber-suite/issues" rel="noopener">GitHub Issues</a>, kysymykset osioon <a href="https://github.com/Milomilo777/whisper-transcriber-suite/discussions" rel="noopener">Discussions</a> ja kaikki muu sähköpostiin (osoite näytetään pyydettäessä <a href="#contact">Yhteystiedot-osiossa</a>). Tietoturvaraportit toimitetaan GitHubin yksityisen haavoittuvuusraportoinnin kautta.</p></div></details>
         <details><summary>Miten löydän tallenteen kaatumisen jälkeen?</summary><div class="faq-a"><p>Avaa välilehti ”Reaaliaikainen”. Sieltä löydät tallennetun tekstin tai voit tehdä äänestä kopion litterointia varten.</p></div></details>

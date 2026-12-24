@@ -94,7 +94,7 @@
       "datePublished": "2026-12-19",
       "headline": "Chép lời ngoại tuyến miễn phí bằng Whisper trên Windows",
       "url": "https://whisper-transcriber-suite.com/vi/windows-offline-transcription/",
-      "dateModified": "2026-12-23",
+      "dateModified": "2026-12-24",
       "publisher": {
         "@id": "https://whisper-transcriber-suite.com/#org"
       },
@@ -236,14 +236,14 @@ html:lang(en) .plain-guide :is(p, ul, ol) { max-width: 41em; }
     <h2>1. Chọn bộ cài đặt hoặc bản ZIP di động</h2>
 
     <ul>
-      <li><strong>Bộ cài đặt (<code>WhisperTranscriberSuite-Installer-Windows-vX.Y.Z.exe</code>).</strong> Cài vào <code>C:\Program Files\WhisperTranscriberSuite\</code> (cần quyền quản trị viên), thêm lối tắt vào menu Bắt đầu và nâng cấp ngay tại chỗ mà vẫn giữ cài đặt và lịch sử. Các tùy chọn gồm biểu tượng trên màn hình nền, lệnh trong File Explorer (<strong>Chép lời bằng Whisper Transcriber Suite</strong>) và thẻ <strong>Nhân bản giọng nói / Văn bản thành giọng nói</strong> (mặc định không được chọn).</li>
+      <li><strong>Bộ cài đặt (<code>WhisperTranscriberSuite-Installer-Windows-vX.Y.Z.exe</code>).</strong> Cài vào <code>C:\Program Files\WhisperTranscriberSuite\</code> (cần quyền quản trị viên), thêm lối tắt vào menu Bắt đầu và nâng cấp ngay tại chỗ mà vẫn giữ cài đặt và lịch sử. Các tùy chọn gồm biểu tượng trên màn hình nền, lệnh trong File Explorer (<strong>Transcribe with Whisper Transcriber Suite</strong>) và tab <strong>Giọng nói</strong> (trong bộ cài đặt có tên <strong>Clone Your Voice / Text to Voice</strong>, mặc định không được chọn).</li>
       <li><strong>Bản ZIP di động (<code>WhisperTranscriberSuite-Portable-Windows-vX.Y.Z.zip</code>).</strong> Không cần cài đặt hoặc quyền quản trị viên. Giải nén vào bất kỳ đâu (chẳng hạn như <code>C:\Apps\</code>, màn hình nền hoặc USB) rồi bấm đúp vào <strong>Run Whisper Transcriber Suite.bat</strong>. Để nâng cấp, hãy thay thế thư mục; để gỡ bỏ, chỉ cần xóa thư mục đó.</li>
     </ul>
     <p>Cả hai bản đều lưu cài đặt (<code>config.json</code>), lịch sử (<code>history.db</code>) và mô hình mặc định (<code>Cache\models\</code>) trong <code>%LOCALAPPDATA%\WhisperTranscriberSuite\</code>.</p>
 
     <h2>2. Mở ứng dụng lần đầu và tải mô hình</h2>
 
-    <p>Trong <strong>Bắt đầu nhanh</strong>, chọn ngôn ngữ, <strong>Nhanh</strong> hoặc <strong>Chất lượng tốt nhất</strong>, ổ đĩa để lưu mô hình và tệp tạm, cùng thư mục lưu video tải xuống. Bấm <strong>Hoàn tất</strong>, <strong>Bỏ qua</strong> để dùng cài đặt mặc định hoặc <strong>Lưu và thử đoạn mẫu tiếng Anh</strong> để chép lời đoạn âm thanh mẫu có sẵn.</p>
+    <p>Trong <strong>Bắt đầu nhanh</strong>, chọn ngôn ngữ và <strong>Nhanh</strong> hoặc <strong>Tốt nhất</strong>. Nút <strong>Thay đổi...</strong> cho phép bạn chọn thư mục lưu video tải xuống và ổ đĩa để lưu mô hình và tệp tạm. Bấm <strong>Chép lời tệp đầu tiên của bạn</strong>, <strong>Hoàn tất</strong>, <strong>Bỏ qua</strong> để dùng cài đặt mặc định hoặc <strong>Lưu và thử đoạn mẫu tiếng Anh</strong> để chép lời đoạn âm thanh mẫu có sẵn.</p>
     <p>Hãy kết nối Internet khi bắt đầu. Trong thẻ <strong>Chép lời</strong>, chọn mức ở mục <strong>Độ chính xác:</strong>. Thả một tệp vào rồi bấm <strong>Chép lời</strong>. Khi hàng đợi trống, bạn cũng có thể bấm <strong>Thử ngay (đoạn mẫu)</strong>. Quá trình chép lời đoạn mẫu dài 18.5 giây sẽ bắt đầu ngay khi mô hình sẵn sàng.</p>
     <ul>
       <li><strong>Nhanh</strong> (Small, khoảng 500 MB): phù hợp để tạo bản nháp nhanh và dùng trên máy tính cũ.</li>
@@ -264,21 +264,21 @@ html:lang(en) .plain-guide :is(p, ul, ol) { max-width: 41em; }
     <h2>4. Hàng đợi chép lời hàng loạt và thư mục theo dõi</h2>
     <h3>Làm cách nào để tạo tệp SRT cho từng video bằng GPU NVIDIA của tôi?</h3>
     <p>Để chép lời hàng loạt, chọn <strong>SRT</strong> trong <strong>Cài đặt nâng cao → Định dạng đầu ra</strong> và bấm <strong>Lưu</strong>. Chọn ngôn ngữ và giữ cả hai ô <strong>Khoảng thời gian:</strong> bằng không để xử lý toàn bộ video.</p>
-    <p>Trước tiên, hãy thử với một video ngắn nằm ngoài thư mục cần xử lý hàng loạt. Bấm <strong>Chép lời</strong> và tìm dòng <strong>GPU - CUDA</strong>. Nếu thấy <strong>CPU</strong> hoặc <strong>Không có sẵn GPU, đang dùng CPU (chậm hơn)</strong>, hãy kiểm tra thiết lập NVIDIA ở bước 3 trước khi thêm các tệp còn lại.</p>
+    <p>Trước tiên, hãy thử với một video ngắn nằm ngoài thư mục cần xử lý hàng loạt. Bấm <strong>Chép lời</strong> và tìm chữ <strong>GPU</strong>. Nếu thấy <strong>CPU</strong> hoặc <strong>Không có sẵn GPU, đang dùng CPU (chậm hơn)</strong>, hãy kiểm tra thiết lập NVIDIA ở bước 3 trước khi thêm các tệp còn lại.</p>
     <p>Trong thẻ <strong>Chép lời</strong>, thả các tệp hoặc một thư mục vào. Bạn cũng có thể chọn nhiều video bằng nút <strong>Duyệt tệp…</strong> (<code>Ctrl+O</code>) rồi xác nhận. Nếu có nhiều tệp, chúng sẽ tự động được đưa vào hàng đợi. Khi thả thư mục, ứng dụng bỏ qua các thư mục con. Nếu chỉ tìm thấy một tệp đa phương tiện, hãy bấm <strong>Chép lời</strong>.</p>
     <p>Ứng dụng mở được MP3, WAV, M4A, FLAC, OGG, MP4, MKV, MOV, WebM và hầu hết các định dạng được FFmpeg hỗ trợ. Ứng dụng kiểm tra quyền ghi vào các thư mục đầu ra trước khi bắt đầu xử lý hàng loạt.</p>
 
     <h3>Điều gì xảy ra nếu máy tính khởi động lại khi đang chép lời một thư mục?</h3>
     <p>Hãy mở lại ứng dụng trước khi thêm lại thư mục. Nếu thấy lời nhắc <strong>Tiếp tục các lần chép lời bị gián đoạn?</strong>, chọn <strong>Có</strong> để khôi phục các tác vụ được đề xuất. Các tác vụ chép lời toàn bộ tệp bằng faster-whisper có thể tiếp tục từ tiến độ đã lưu hợp lệ. Các tác vụ giới hạn theo khoảng thời gian sẽ bắt đầu lại từ đầu khoảng đã chọn.</p>
-    <p>Nếu muốn tạm nghỉ, hãy dùng <strong>Tạm dừng</strong> và <strong>Tiếp tục</strong> trong <strong>Hàng đợi chép lời</strong>. Tại đây, bạn cũng có thể <strong>Hủy</strong>, <strong>Chạy lại</strong> hoặc <strong>Xóa</strong> tác vụ và theo dõi tiến độ trên thanh tác vụ Windows. Bấm đúp vào một hàng đã hoàn thành để mở trình xem bản chép lời, hoặc bấm chuột phải để mở thư mục, xuất sang oTranscribe hay ghép cứng phụ đề vào video.</p>
+    <p>Nếu muốn tạm nghỉ, hãy dùng <strong>Tạm dừng</strong> và <strong>Tiếp tục</strong> trong <strong>Hàng đợi</strong>. Tại đây, bạn cũng có thể <strong>Hủy</strong>, <strong>Chạy lại</strong> hoặc <strong>Xóa</strong> tác vụ và theo dõi tiến độ trên thanh tác vụ Windows. Bấm đúp vào một hàng đã hoàn thành để mở trình xem bản chép lời, hoặc bấm chuột phải để mở thư mục, xuất sang oTranscribe hay ghi cứng phụ đề vào video.</p>
 
     <h3>Tôi có thể tự động chép lời các bản ghi âm mới ngay khi có không?</h3>
-    <p>Trong <strong>Cài đặt nâng cao → Tùy chọn ứng dụng → Thư mục theo dõi</strong>, chọn một thư mục, đánh dấu <strong>Tự động chép lời các tệp mới được thả vào đây</strong> rồi bấm <strong>Lưu</strong>. Hãy giữ ứng dụng mở. Ứng dụng theo dõi một thư mục và bỏ qua các thư mục con. Tệp mới được chép lời toàn bộ bằng một ngôn ngữ. Hãy xử lý hàng loạt các tệp có sẵn riêng.</p>
+    <p>Trong <strong>Cài đặt nâng cao… → Thư mục theo dõi</strong>, chọn một thư mục, đánh dấu <strong>Tự động chép lời các tệp mới được thả vào đây</strong> rồi bấm <strong>Lưu</strong>. Hãy giữ ứng dụng mở. Ứng dụng chỉ theo dõi một thư mục và bỏ qua các thư mục con. Tệp mới được chép lời toàn bộ bằng một ngôn ngữ. Với các tệp đã có sẵn, hãy xử lý hàng loạt riêng.</p>
     <p>Theo mặc định, ứng dụng yêu cầu Windows không chuyển sang chế độ ngủ khi đang ghi âm, chép lời và tải xuống. Sau khi ứng dụng gặp sự cố, hãy kiểm tra <strong>Trực tiếp → Bản ghi bị gián đoạn</strong> để tìm âm thanh hoặc văn bản đã lưu.</p>
 
     <h2>5. Xuất SRT, DOCX và các định dạng khác</h2>
     <p>Bản cài đặt mới mặc định lưu <code>.srt</code>, <code>.json</code> và <code>.txt</code> bên cạnh tệp nguồn (<code>lecture.mp4</code> → <code>lecture.srt</code>). Có thể chọn trong số 14 định dạng tại <strong>Cài đặt nâng cao → Định dạng đầu ra</strong>. Các tùy chọn gồm <strong>DOCX</strong> (Word có mốc thời gian, tên người nói in đậm và hỗ trợ hướng viết từ phải sang trái cho các ngôn ngữ dùng chữ Ả Rập và tiếng Hebrew), <strong>PDF</strong>, <strong>VTT</strong>, <strong>ASS</strong>, <strong>Markdown</strong>, <strong>TSV</strong>, <strong>LRC</strong>, oTranscribe, ELAN, InqScribe và Express Scribe.</p>
-    <p>Giữ <strong>JSON</strong> được bật để dùng <strong>Xem bản chép lời</strong> với tính năng phát bằng VLC (bấm đúp vào một dòng nếu đang tạm dừng), tìm và thay thế (<code>Ctrl+F</code>), loại bỏ từ đệm, chỉnh sửa mốc thời gian và đổi tên người nói; khi lưu (<code>Ctrl+S</code>), ứng dụng sẽ tạo lại các tệp văn bản đã xuất bên cạnh tệp gốc (trừ PDF và các tệp đã chỉnh sửa thủ công). Dùng <strong>Tệp → Chuyển đổi bản chép lời</strong> để chuyển đổi bản chép lời có sẵn hoặc lưu một trang <code>.html</code> độc lập có thể dùng ngoại tuyến.</p>
+    <p>Giữ <strong>JSON</strong> được bật để dùng <strong>Mở bản chép lời</strong> với tính năng phát bằng VLC (nhấn <strong>Phát</strong> nếu đang tạm dừng), tìm và thay thế (<code>Ctrl+F</code>), loại bỏ từ đệm, chỉnh sửa mốc thời gian và đổi tên người nói; khi lưu (<code>Ctrl+S</code>), ứng dụng sẽ tạo lại các tệp văn bản đã xuất bên cạnh tệp gốc (trừ các tệp đã chỉnh sửa thủ công). Dùng <strong>Tệp → Chuyển đổi bản chép lời...</strong> để chuyển đổi bản chép lời có sẵn hoặc lưu một trang <code>.html</code> độc lập có thể dùng ngoại tuyến.</p>
 
     <h2>6. Làm việc ngoại tuyến</h2>
     <p>Sau khi tải mô hình, chọn <strong>Tệp → Làm việc ngoại tuyến</strong> để chặn tải xuống trực tuyến và ngừng kiểm tra tự động. Thanh trạng thái kiểm tra định kỳ các kết nối TCP đang mở. Mở <strong>Nhật ký mạng</strong> ở đó và chọn <strong>Kiểm tra ngoại tuyến ngay</strong>. Xem <a href="/privacy/">Quyền riêng tư</a> để biết thêm về số liệu sử dụng.</p>

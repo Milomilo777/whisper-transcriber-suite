@@ -129,9 +129,9 @@
         "https://whisper-transcriber-suite.com/assets/shots/web.webp"
       ],
       "description": "faster-whisper、whisper.cpp、または NVIDIA Parakeet を介して、OpenAI の Whisper モデルをローカルで実行するデスクトップアプリ。音声や動画を SRT、VTT、ASS、TSV、TXT、JSON、LRC、Markdown、DOCX、PDF に文字起こしします。音声データはお使いのコンピューター内にとどまり、アカウントも不要です。",
-      "softwareVersion": "2.6.0",
+      "softwareVersion": "2.7.0",
       "datePublished": "2026-05-11",
-      "dateModified": "2026-12-16",
+      "dateModified": "2026-12-24",
       "operatingSystem": "Windows, macOS, Linux",
       "applicationCategory": "MultimediaApplication",
       "applicationSubCategory": "Speech-to-text transcription",
@@ -149,7 +149,7 @@
         "適応型ノイズ除去",
         "AI による要約、アクションアイテム、2言語併記 SRT（オプション）",
         "オフライン音声クローン（オプション）",
-        "Web / LAN アクセスモード",
+        "ローカルネットワーク内のスマホからアクセス",
         "キューで各文字起こしの処理速度と残り時間を表示",
         "字幕付き動画を作成：ダウンロードから文字起こし、MP4 への字幕焼き込みまで実行",
         "文字起こし結果を1つのオフライン Web ページとして保存",
@@ -214,7 +214,7 @@
     {
       "@type": "WebPage",
       "datePublished": "2026-10-19",
-      "dateModified": "2026-12-19",
+      "dateModified": "2026-12-24",
       "@id": "https://whisper-transcriber-suite.com/ja/#webpage",
       "url": "https://whisper-transcriber-suite.com/ja/",
       "name": "Whisper Transcriber Suite — 無料のオフライン文字起こし",
@@ -302,7 +302,7 @@
       "name": "マイクからのライブ音声やシステム音声を文字起こしできますか？",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "はい、「Live」タブから可能です — マイクやシステム音声を、そのままリアルタイムで文字起こしできます。"
+        "text": "はい、「ライブ」タブから可能です — マイク、システム音声、または Windows ではその両方を同時に、そのままリアルタイムで文字起こしできます。"
       }
     },
     {
@@ -326,7 +326,7 @@
       "name": "声をクローンして新しいテキストを話させることはできますか？",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "はい、オプションの「声のクローン」タブから利用でき、完全にお使いのコンピューター上で動作する OmniVoice (Apache-2.0) を使用します。デフォルトではオフになっており、インストール時にオプトインできます。なお、参照音声をクローンする権限があることを確認する必要があります。"
+        "text": "はい、オプションの「声」タブから利用でき、完全にお使いのコンピューター上で動作する OmniVoice (Apache-2.0) を使用します。デフォルトではオフになっており、インストール時に追加を選択できます。なお、参照音声をクローンする許可を得ていることを確認する必要があります。"
       }
     },
     {
@@ -342,7 +342,7 @@
       "name": "すべてのコンピューターにインストールすることなく、同一ネットワーク上の複数人で利用できますか？",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "はい — Web/LAN アクセスモードにより、このコンピューターをネットワーク上の他のデバイスから利用できる文字起こしページにすることができます。"
+        "text": "はい — 「スマホからアクセス」により、このコンピューターをネットワーク上の他のデバイスから利用できる文字起こしページにすることができます。"
       }
     },
     {
@@ -350,7 +350,7 @@
       "name": "動画リンクから字幕付き動画を作成できますか？",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "はい。「動画のダウンロード」タブで 字幕付き動画を作成 にチェックを入れると、アプリが動画をダウンロードし、Whisper で文字起こしを行い、ffmpeg で字幕を焼き付けて、動画名に -subbed.mp4 を付けたファイルを生成します。ダウンロードした動画と文字起こしデータは保持され、既存の -subbed.mp4 が上書きされることはありません。"
+        "text": "はい。「ダウンロード」タブで その他のオプション を開き、字幕付き動画を作成 にチェックを入れると、アプリが動画をダウンロードし、Whisper で文字起こしを行い、ffmpeg で字幕を焼き付けて、動画名に -subbed.mp4 を付けたファイルを生成します。ダウンロードした動画と文字起こしデータは保持され、既存の -subbed.mp4 が上書きされることはありません。"
       }
     },
     {
@@ -576,15 +576,15 @@
 
     <div class="wrap hero-grid">
       <div class="hero-copy">
-        <p class="kicker"><span class="kicker-dot" aria-hidden="true"></span>無料・オープンソース · BSD-3-Clause · <span data-auto="version">v2.6.0</span></p>
+        <p class="kicker"><span class="kicker-dot" aria-hidden="true"></span>無料・オープンソース · BSD-3-Clause · <span data-auto="version">v2.7.0</span></p>
         <h1 class="hero-title" id="hero-title">
           <span class="line"><span class="headline">お使いのパソコンで</span></span> <span class="line"><span class="headline">Whisperによる</span></span> <span class="line"><span class="headline grad-text">無料のオフライン文字起こし</span></span>
         </h1>
         <p class="hero-lede">Windows、macOS、Linuxで音声や動画からテキストやSRT字幕を作成。お使いのパソコンで文字起こしする場合、アカウントは不要で、音声もアップロードされません。</p>
         <div class="hero-actions">
-          <a class="btn btn-primary btn-lg" data-os-cta data-auto-href="installer" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.6.0/WhisperTranscriberSuite-Installer-Windows-v2.6.0.exe" rel="noopener"> <svg class="i" aria-hidden="true"><use href="#i-download"/></svg><span data-os-label>Windows版をダウンロード</span> </a> <a class="btn btn-ghost btn-lg" href="/example/">完成例を見る</a> <a class="try-link" href="/ja/try/">ブラウザで試す</a>
+          <a class="btn btn-primary btn-lg" data-os-cta data-auto-href="installer" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.7.0/WhisperTranscriberSuite-Installer-Windows-v2.7.0.exe" rel="noopener"> <svg class="i" aria-hidden="true"><use href="#i-download"/></svg><span data-os-label>Windows版をダウンロード</span> </a> <a class="btn btn-ghost btn-lg" href="/example/">完成例を見る</a> <a class="try-link" href="/ja/try/">ブラウザで試す</a>
         </div>
-        <p class="installer-note" data-installer-note>インストーラー <span data-auto="size-installer">~241&nbsp;MB</span> · 音声認識モデルのダウンロードは初回のみ</p>
+        <p class="installer-note" data-installer-note>インストーラー <span data-auto="size-installer" dir="ltr">~241&nbsp;MB</span> · 音声認識モデルのダウンロードは初回のみ</p>
         <ul class="proof" aria-label="主な特長">
           <li class="store-proof"><a href="https://apps.microsoft.com/detail/9P2LJD875RBF" rel="noopener"><img src="/assets/microsoft-store.svg" alt="Microsoft Store" translate="no" width="132" height="36"></a><span>Microsoft Store版はMicrosoftの認定を受けています。フル版より機能が少なくなっています。</span></li>
           <li>ダウンロード <strong data-auto="downloads">27,700+</strong>件</li>
@@ -599,7 +599,7 @@
             <figure class="win win-sm win-a"><div class="win-bar"><i></i><i></i><i></i><span>ライブ</span></div><img src="/assets/shots/live-640.webp" fetchpriority="low" decoding="async" alt="" width="640" height="362"></figure>
           </div>
           <div class="float-layer l-mid">
-            <figure class="win win-sm win-b"><div class="win-bar"><i></i><i></i><i></i><span>動画のダウンロード</span></div><img src="/assets/shots/download-640.webp" fetchpriority="low" decoding="async" alt="" width="640" height="362"></figure>
+            <figure class="win win-sm win-b"><div class="win-bar"><i></i><i></i><i></i><span>ダウンロード</span></div><img src="/assets/shots/download-640.webp" fetchpriority="low" decoding="async" alt="" width="640" height="362"></figure>
           </div>
           <div class="float-layer l-front">
             <figure class="win win-main"><div class="win-bar"><i></i><i></i><i></i><span>Whisper Transcriber Suite</span></div><img src="/assets/shots/transcribe.webp" srcset="/assets/shots/transcribe-640.webp 640w, /assets/shots/transcribe.webp 1180w" sizes="(max-width: 1080px) 72vw, 480px" alt="" width="1180" height="668" fetchpriority="high"></figure>
@@ -670,10 +670,10 @@
           <div class="reel-ring" data-reel-ring>
             <figure class="reel-card" data-title="文字起こし" data-caption="ドロップ領域、言語の選択、「精度」のレベル。ほかの項目は「その他のオプション」の中にあります。"><div class="win-bar"><i></i><i></i><i></i><span>文字起こし</span></div><img src="/assets/shots/transcribe-640.webp" alt="「文字起こし」タブ：ドロップ領域、「言語」と「精度」の選択、「その他のオプション」" width="640" height="362" loading="lazy" decoding="async"></figure>
             <figure class="reel-card" data-title="ライブ" data-caption="入力レベルメーターを確認しながら、マイクからの音声やPCで再生中の音声をリアルタイムに文字起こしできます。"><div class="win-bar"><i></i><i></i><i></i><span>ライブ</span></div><img src="/assets/shots/live-640.webp" alt="「ライブ」タブ: マイクまたはシステム音声ソース、言語・モデルの選択メニュー、入力レベルメーター、リアルタイム文字起こし画面" width="640" height="362" loading="lazy" decoding="async"></figure>
-            <figure class="reel-card" data-title="動画のダウンロード" data-caption="フォーマットを選び、時間範囲を切り出して、動画にすでにある字幕を確認。必要に応じて文字起こしを行ったり、字幕を焼き付けた新しいMP4を作成したりできます。"><div class="win-bar"><i></i><i></i><i></i><span>動画のダウンロード</span></div><img src="/assets/shots/download-640.webp" alt="「動画のダウンロード」タブ：動画リンク、フォルダー、画質の選択、「ダウンロード後に文字起こし」、「字幕付き動画を作成」、「その他のオプション」" width="640" height="362" loading="lazy" decoding="async"></figure>
-            <figure class="reel-card" data-title="文字起こしキュー" data-caption="進捗状況、処理速度、残り時間をリアルタイムに表示する一括処理ジョブ — 任意の行で一時停止、再開、キャンセル、再実行、削除が可能です。"><div class="win-bar"><i></i><i></i><i></i><span>文字起こしキュー</span></div><img src="/assets/shots/queue-640.webp" alt="「文字起こしキュー」タブ: ファイル、ステータス、進捗、処理速度と残り時間、言語、経過時間の各列、および一時停止、再開、キャンセル、再実行、削除の各操作" width="640" height="362" loading="lazy" decoding="async"></figure>
-            <figure class="reel-card" data-title="声のクローン" data-caption="オプション機能、完全オフライン対応: 短いサンプルから声をクローン、または独自に設計して、新しいテキストを読み上げさせることができます。"><div class="win-bar"><i></i><i></i><i></i><span>声のクローン</span></div><img src="/assets/shots/voice-640.webp" alt="「声のクローン / テキスト読み上げ」タブ: OmniVoiceモデル、音声サンプル、読み上げるテキスト、言語、速度" width="640" height="362" loading="lazy" decoding="async"></figure>
-            <figure class="reel-card" data-title="Web / LAN アクセス" data-caption="ボタン1つで、このマシンがネットワーク上の他のデバイスから利用できる文字起こしページになります。"><div class="win-bar"><i></i><i></i><i></i><span>Web / LAN アクセス</span></div><img src="/assets/shots/web-640.webp" alt="「Web / LAN アクセス」タブ：Webアクセスの実行中表示、ネットワークアドレス、スマートフォン用のQRコード" width="640" height="362" loading="lazy" decoding="async"></figure>
+            <figure class="reel-card" data-title="ダウンロード" data-caption="フォーマットを選び、時間範囲を切り出して、動画にすでにある字幕を確認。必要に応じて文字起こしを行ったり、字幕を焼き付けた新しいMP4を作成したりできます。"><div class="win-bar"><i></i><i></i><i></i><span>ダウンロード</span></div><img src="/assets/shots/download-640.webp" alt="「ダウンロード」タブ：動画リンク、フォルダー、画質の選択、「ダウンロード後に文字起こし」、「字幕付き動画を作成」、「その他のオプション」" width="640" height="362" loading="lazy" decoding="async"></figure>
+            <figure class="reel-card" data-title="キュー" data-caption="進捗状況、処理速度、残り時間をリアルタイムに表示する一括処理ジョブ — 任意の行で一時停止、再開、キャンセル、再実行、削除が可能です。"><div class="win-bar"><i></i><i></i><i></i><span>キュー</span></div><img src="/assets/shots/queue-640.webp" alt="「キュー」タブ: ファイル、ステータス、進捗、処理速度と残り時間、言語、経過時間の各列、および一時停止、再開、キャンセル、再実行、削除の各操作" width="640" height="362" loading="lazy" decoding="async"></figure>
+            <figure class="reel-card" data-title="声" data-caption="オプション機能、完全オフライン対応: 短いサンプルから声をクローン、または独自に設計して、新しいテキストを読み上げさせることができます。"><div class="win-bar"><i></i><i></i><i></i><span>声</span></div><img src="/assets/shots/voice-640.webp" alt="「声」タブ: OmniVoiceモデル、音声サンプル、読み上げるテキスト、言語、速度" width="640" height="362" loading="lazy" decoding="async"></figure>
+            <figure class="reel-card" data-title="スマホからアクセス" data-caption="ボタン1つで、このマシンがネットワーク上の他のデバイスから利用できる文字起こしページになります。"><div class="win-bar"><i></i><i></i><i></i><span>スマホからアクセス</span></div><img src="/assets/shots/web-640.webp" alt="「スマホからアクセス」タブ：Webアクセスの実行中表示、ネットワークアドレス、スマートフォン用のQRコード" width="640" height="362" loading="lazy" decoding="async"></figure>
           </div>
         </div>
         <div class="reel-controls">
@@ -822,6 +822,7 @@
       <div><a class="history-target" id="new-title" href="/ja/features/#new-title">すべての機能</a></div>
       <div><a class="history-target" id="previous-release-title" href="/ja/features/#previous-release-title">すべての機能</a></div>
       <div><a class="history-target" id="release-history-title" href="/ja/features/#release-history-title">すべての機能</a></div>
+      <div><a class="history-target" id="v2-7" href="/ja/features/#v2-7">すべての機能</a></div>
       <div><a class="history-target" id="v2-6" href="/ja/features/#v2-6">すべての機能</a></div>
       <div><a class="history-target" id="v2-5" href="/ja/features/#v2-5">すべての機能</a></div>
       <div><a class="history-target" id="v2-4" href="/ja/features/#v2-4">すべての機能</a></div>
@@ -848,7 +849,7 @@
         <li class="step sr">
           <span class="step-num">01</span>
           <h3>ファイルをドロップ、またはリンクを貼り付け</h3>
-          <p>ファイルが 1 つなら「文字起こし」をクリックします。複数ある場合は、ドロップする前にオプションを設定します。リンクには<b>動画のダウンロード</b>を使います。</p>
+          <p>ファイルが 1 つなら「文字起こし」をクリックします。複数ある場合は、ドロップする前にオプションを設定します。リンクには<b>ダウンロード</b>を使います。</p>
         </li>
         <li class="step sr">
           <span class="step-num">02</span>
@@ -874,7 +875,7 @@
   <section class="section download" id="download" aria-labelledby="download-title">
     <div class="wrap">
       <header class="section-head sr">
-        <h2 id="download-title"><span data-auto="version">v2.6.0</span>をダウンロード</h2>
+        <h2 id="download-title"><span data-auto="version">v2.7.0</span>をダウンロード</h2>
         <p class="section-lede">動作に必要なものはすべてそろっています。初回にダウンロードするのは音声認識モデルだけです。</p>
       </header>
 
@@ -882,16 +883,16 @@
         <article class="dl-card sr" data-os="windows" data-tilt-card>
           <p class="dl-os"><svg class="i" aria-hidden="true"><use href="#i-windows"/></svg>Windows <span class="dl-badge" data-rec-badge>あなたにおすすめ</span></p>
           <h3>インストーラー <code>.exe</code></h3>
-          <p class="dl-size" data-auto="size-installer">~241&nbsp;MB</p>
+          <p class="dl-size"><span data-auto="size-installer" dir="ltr">~241&nbsp;MB</span></p>
           <p class="dl-desc">スタートメニューにショートカットを追加し、すでにインストール済みの場合は同じ場所で更新します。このインストーラーにはデジタル署名がないため、WindowsのSmartScreenが警告を表示する場合があります。続行するには「詳細情報」をクリックし、次に「実行」をクリックします。</p>
-          <a class="btn btn-primary" data-auto-href="installer" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.6.0/WhisperTranscriberSuite-Installer-Windows-v2.6.0.exe" rel="noopener"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg>インストーラーを入手</a>
+          <a class="btn btn-primary" data-auto-href="installer" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.7.0/WhisperTranscriberSuite-Installer-Windows-v2.7.0.exe" rel="noopener"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg>インストーラーを入手</a>
         </article>
         <article class="dl-card sr" data-os="windows-portable" data-tilt-card>
           <p class="dl-os"><svg class="i" aria-hidden="true"><use href="#i-windows"/></svg>Windows ポータブル版</p>
           <h3>ポータブル版 <code>.zip</code></h3>
-          <p class="dl-size" data-auto="size-portable">~360&nbsp;MB</p>
+          <p class="dl-size"><span data-auto="size-portable" dir="ltr">~360&nbsp;MB</span></p>
           <p class="dl-desc">解凍して実行するだけ。インストールも管理者権限も不要で、USBメモリからも起動できます。こちらもデジタル署名はありません。</p>
-          <a class="btn btn-ghost" data-auto-href="portable" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.6.0/WhisperTranscriberSuite-Portable-Windows-v2.6.0.zip" rel="noopener">ZIPを入手</a>
+          <a class="btn btn-ghost" data-auto-href="portable" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.7.0/WhisperTranscriberSuite-Portable-Windows-v2.7.0.zip" rel="noopener">ZIPを入手</a>
         </article>
         <p class="usage-note">フル版では初期設定で使用統計を送信します。音声や文字起こしの内容は一切含まれません。「ヘルプ → 使用統計」で送信をオフにできます。</p>
         <div class="store-edition">
@@ -911,7 +912,7 @@
           <p class="dl-size"><span data-auto="size-mac-arm64" dir="ltr">~280&nbsp;MB</span> · <span data-auto="size-mac-x64" dir="ltr">~306&nbsp;MB</span></p>
           <p class="dl-desc">このアプリはAppleの公証を受けていないため、ディスクイメージからインストールした直後はmacOSによって初回起動がブロックされます。</p>
           <p class="dl-desc"><a href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/INSTALL.md#on-a-mac" rel="noopener">Macでアプリを開く方法</a></p>
-          <div class="dl-pair"><a class="btn btn-ghost" data-auto-href="mac-arm64" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.6.0/WhisperTranscriberSuite-v2.6.0-macOS-arm64.dmg" rel="noopener">Apple Silicon</a><a class="btn btn-ghost" data-auto-href="mac-x64" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.6.0/WhisperTranscriberSuite-v2.6.0-macOS-x64.dmg" rel="noopener">Intel</a></div>
+          <div class="dl-pair"><a class="btn btn-ghost" data-auto-href="mac-arm64" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.7.0/WhisperTranscriberSuite-v2.7.0-macOS-arm64.dmg" rel="noopener">Apple Silicon</a><a class="btn btn-ghost" data-auto-href="mac-x64" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.7.0/WhisperTranscriberSuite-v2.7.0-macOS-x64.dmg" rel="noopener">Intel</a></div>
         </article>
         <article class="dl-card dl-card-source sr" data-os="linux" data-tilt-card>
           <p class="dl-os"><svg class="i" aria-hidden="true"><use href="#i-terminal"/></svg>Linux &amp; ソース <span class="dl-badge" data-rec-badge hidden>あなたにおすすめ</span></p>
@@ -965,7 +966,7 @@ python gui.py</code></pre>
             <tr><th scope="row">話者ラベル</th><td>対応</td><td>エンジンによる</td><td>対応</td><td>対応</td></tr>
             <tr><th scope="row">YouTube からの入力</th><td>ダウンロードして文字起こし</td><td>URL から再生</td><td>URL から文字起こし</td><td>URL から文字起こし</td></tr>
             <tr><th scope="row">書き出し形式</th><td><bdi dir="ltr" translate="no">SRT, VTT, DOCX, PDF + 10</bdi></td><td><bdi dir="ltr" translate="no">SRT, VTT, ASS</bdi></td><td><bdi dir="ltr" translate="no">SRT, VTT, DOCX, PDF</bdi></td><td><bdi dir="ltr" translate="no">SRT, VTT, TXT, DOCX</bdi></td></tr>
-            <tr><th scope="row">直接配布インストーラーのデジタル署名</th><td>なし（機能を絞ったMicrosoft Store版はあり）</td><td>記載なし</td><td>あり（ドキュメントによる）</td><td>なし</td></tr>
+            <tr><th scope="row">直接配布インストーラーのデジタル署名</th><td>なし（機能を絞ったMicrosoft Store版はあり）</td><td>なし</td><td>対応</td><td>なし</td></tr>
             <tr><th scope="row">Microsoft Store版</th><td>あり（機能を絞った版）</td><td>—</td><td>—</td><td>—</td></tr>
             <tr><th scope="row">インターフェース言語</th><td>42</td><td>36</td><td>22</td><td>15</td></tr>
             <tr><th scope="row">右から左へのレイアウト</th><td>対応</td><td>—</td><td>—</td><td>—</td></tr>
@@ -973,7 +974,7 @@ python gui.py</code></pre>
           </tbody>
         </table>
       </div>
-      <p class="compare-note" id="compare-note">Windows版の署名とMicrosoft Store版の確認日：<time dir="ltr" datetime="2026-12-19">2026-12-19</time>。その他の項目の確認日：<time dir="ltr" datetime="2026-12-12">2026-12-12</time>。ダッシュは確認できなかった機能を示します。<a href="/compare/" hreflang="en">公式情報</a>をご覧ください。</p>
+      <p class="compare-note" id="compare-note">Windows版の署名とMicrosoft Store版の確認日：<time dir="ltr" datetime="2026-12-24">2026-12-24</time>。その他の項目の確認日：<time dir="ltr" datetime="2026-12-24">2026-12-24</time>。ダッシュは確認できなかった機能を示します。<a href="/compare/" hreflang="en">公式情報</a>をご覧ください。</p>
     </div>
   </section>
 
@@ -993,13 +994,13 @@ python gui.py</code></pre>
         <details><summary>どのプラットフォームで動作しますか？</summary><div class="faq-a"><p>Windows、macOS、Linux です。公開されているダウンロードファイルには、Windows インストーラー、Windows ポータブル ZIP、macOS DMG があります。Linux ではソースから実行します。</p></div></details>
         <details><summary>どのような文字起こし形式を出力できますか？</summary><div class="faq-a"><p>SRT、VTT、ASS、TSV、TXT、JSON、LRC、Markdown、DOCX、PDF に加え、oTranscribe、ELAN、InqScribe、Express Scribe に対応しています。</p></div></details>
         <details><summary>誰が話しているかを識別（ラベル付け）できますか？</summary><div class="faq-a"><p>はい。「話者を識別」にチェックを入れると、話者を区別できます（話者ダイアライゼーション）。単語ごとのタイムスタンプや、時間範囲を指定した切り出しにも対応しています。</p></div></details>
-        <details><summary>マイクからのライブ音声やシステム音声を文字起こしできますか？</summary><div class="faq-a"><p>はい、「Live」タブから可能です — マイクやシステム音声を、そのままリアルタイムで文字起こしできます。</p></div></details>
+        <details><summary>マイクからのライブ音声やシステム音声を文字起こしできますか？</summary><div class="faq-a"><p>はい、「ライブ」タブから可能です — マイク、システム音声、または Windows ではその両方を同時に、そのままリアルタイムで文字起こしできます。</p></div></details>
         <details><summary>YouTube などのオンライン動画をダウンロードして文字起こしできますか？</summary><div class="faq-a"><p>はい、yt-dlp が対応するあらゆるサイトに対応しており、ダウンロード完了後に自動で文字起こしするオプションもあります。</p></div></details>
         <details><summary>文字起こしの要約、アクションアイテムの抽出、内容についての質問への回答はできますか？</summary><div class="faq-a"><p>はい、文字起こしビューア内のオプションである「AI ツール」タブから利用できます。要約、アクションアイテム、質問への回答、セグメントごとの翻訳による2言語併記 SRT の作成に対応しています。デフォルトではオフになっています。</p></div></details>
-        <details><summary>声をクローンして新しいテキストを話させることはできますか？</summary><div class="faq-a"><p>はい、オプションの「声のクローン」タブから利用でき、完全にお使いのコンピューター上で動作する OmniVoice (Apache-2.0) を使用します。デフォルトではオフになっており、インストール時にオプトインできます。なお、参照音声をクローンする権限があることを確認する必要があります。</p></div></details>
+        <details><summary>声をクローンして新しいテキストを話させることはできますか？</summary><div class="faq-a"><p>はい、オプションの「声」タブから利用でき、完全にお使いのコンピューター上で動作する OmniVoice (Apache-2.0) を使用します。デフォルトではオフになっており、インストール時に追加を選択できます。なお、参照音声をクローンする許可を得ていることを確認する必要があります。</p></div></details>
         <details><summary>Whisper API を直接呼び出すのとどう違いますか？</summary><div class="faq-a"><p>デフォルトでは faster-whisper を使ってモデルをローカルで実行するため、分単位の API 費用は発生せず、音声が端末の外に出ることもありません — 2つのクラウドバックエンドのいずれかを明示的に有効にした場合を除きます。</p></div></details>
-        <details><summary>すべてのコンピューターにインストールすることなく、同一ネットワーク上の複数人で利用できますか？</summary><div class="faq-a"><p>はい — Web/LAN アクセスモードにより、このコンピューターをネットワーク上の他のデバイスから利用できる文字起こしページにすることができます。</p></div></details>
-        <details><summary>動画リンクから字幕付き動画を作成できますか？</summary><div class="faq-a"><p>はい。「動画のダウンロード」タブで <b>字幕付き動画を作成</b> にチェックを入れると、アプリが動画をダウンロードし、Whisper で文字起こしを行い、ffmpeg で字幕を焼き付けて、動画名に <code>-subbed.mp4</code> を付けたファイルを生成します。ダウンロードした動画と文字起こしデータは保持され、既存の <code>-subbed.mp4</code> が上書きされることはありません。</p></div></details>
+        <details><summary>すべてのコンピューターにインストールすることなく、同一ネットワーク上の複数人で利用できますか？</summary><div class="faq-a"><p>はい — 「スマホからアクセス」により、このコンピューターをネットワーク上の他のデバイスから利用できる文字起こしページにすることができます。</p></div></details>
+        <details><summary>動画リンクから字幕付き動画を作成できますか？</summary><div class="faq-a"><p>はい。「ダウンロード」タブで <b>その他のオプション</b> を開き、<b>字幕付き動画を作成</b> にチェックを入れると、アプリが動画をダウンロードし、Whisper で文字起こしを行い、ffmpeg で字幕を焼き付けて、動画名に <code>-subbed.mp4</code> を付けたファイルを生成します。ダウンロードした動画と文字起こしデータは保持され、既存の <code>-subbed.mp4</code> が上書きされることはありません。</p></div></details>
         <details><summary>「オフラインで作業」は何をブロックしますか？</summary><div class="faq-a"><p><b>ファイル → オフラインで作業</b>を選ぶと、オンライン機能と自動チェックが無効になります。<em>今すぐオフラインを確認</em>で状態を確認できます。ローカルネットワークでの共有は有効なままにできます。オンライン時は、既定で完全版アプリが設定と更新の有無も確認し、利用統計を送信します(ヘルプ → 使用統計)。Microsoft Store版は独自に設定や更新の確認を行わず、利用統計は送信機能を有効にした場合にのみ送信します。</p></div></details>
         <details><summary>プロジェクトへはどのように問い合わせればよいですか？</summary><div class="faq-a"><p>バグ報告や機能リクエストは <a href="https://github.com/Milomilo777/whisper-transcriber-suite/issues" rel="noopener">GitHub Issues</a> へ、質問は <a href="https://github.com/Milomilo777/whisper-transcriber-suite/discussions" rel="noopener">Discussions</a> へ、その他の要件はメールでお送りください（アドレスは <a href="#contact">お問い合わせセクション</a> でリクエストに応じて表示されます）。セキュリティに関する報告は、GitHub の非公開の脆弱性報告機能をご利用ください。</p></div></details>
         <details><summary>アプリが異常終了した後、録音はどこにありますか？</summary><div class="faq-a"><p>「ライブ」タブを開いて保存済みのテキストを探したり、文字起こし用に音声のコピーを作成したりできます。</p></div></details>

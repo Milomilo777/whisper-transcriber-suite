@@ -48,7 +48,7 @@ def test_mac_installer_fetches_the_current_release():
     script = (ROOT / "site/install-mac.sh").read_text(encoding="utf-8")
     check_mac_script(script)
     with pytest.raises(AssertionError, match="wrong Mac installer version"):
-        check_mac_script(script.replace("v2.6.0", "v2.5.1"))
+        check_mac_script(script.replace("v2.7.0", "v2.5.1"))
     with pytest.raises(AssertionError, match="wrong Mac installer download"):
         check_mac_script(script.replace("/Milomilo777/whisper-transcriber-suite/releases/", "/someone/else/releases/"))
 
@@ -69,7 +69,7 @@ def test_release_history_on_the_home_page_is_rejected():
     anchor = '<a class="history-target" id="whats-new"'
     assert html.count(anchor) == 1
     damaged = html.replace(anchor, '<a class="history-target"').replace(
-        "</body>", '<section id="whats-new"><div data-release="2.6.0"></div></section></body>')
+        "</body>", '<section id="whats-new"><div data-release="2.7.0"></div></section></body>')
     with pytest.raises(AssertionError, match="belongs on the features page: en"):
         check_page(damaged, "en", ROOT / "site", Path("index.html"))
 
@@ -77,9 +77,9 @@ def test_release_history_on_the_home_page_is_rejected():
 def test_wrong_release_date_is_rejected():
     relative = Path("features/index.html")
     html = (ROOT / "site" / relative).read_text(encoding="utf-8")
-    assert html.count('datetime="2026-12-16">2026-12-16<') == 1
+    assert html.count('datetime="2026-12-24">2026-12-24<') == 1
     with pytest.raises(AssertionError, match="wrong release date: en"):
-        check_features_page(html.replace('datetime="2026-12-16">2026-12-16<', 'datetime="2026-12-16">2026-12-15<'),
+        check_features_page(html.replace('datetime="2026-12-24">2026-12-24<', 'datetime="2026-12-24">2026-12-23<'),
                             "en", ROOT / "site", relative)
 
 
@@ -90,12 +90,12 @@ def test_english_features_page_has_full_release_history():
     assert "i18n:en-only" not in section and "i18n:localized" not in section
     assert "new-tag" not in section and "eyebrow" not in section
     visible = re.sub(r"<!--.*?-->", "", section, flags=re.S)
-    current, history = re.split(r"</div>\s*</div>", visible.split('<div data-release="2.6.0">', 1)[1], maxsplit=1)
-    assert '<h2 id="new-title">What\'s new in 2.6. <span class="h2-soft">' in current
+    current, history = re.split(r"</div>\s*</div>", visible.split('<div data-release="2.7.0">', 1)[1], maxsplit=1)
+    assert '<h2 id="new-title">What\'s new in 2.7. <span class="h2-soft">' in current
     assert current.count('<article class="new-card"') == 8
-    assert '<h2 id="previous-release-title">What\'s new in 2.5.' in history
+    assert '<h2 id="previous-release-title">What\'s new in 2.6.' in history
     assert '<h2 id="release-history-title">What\'s new in 2.3.' in history
-    assert "more than 60 bugs fixed" in history.split('<div class="new-grid"', 1)[0]
+    assert "more than 60 bugs fixed" in history.split("What's new in 2.5.", 1)[1].split('<div class="new-grid"', 1)[0]
     assert "more than 107 bugs fixed.</p>" in history
     for minor, subtitle in {
         4: "Save your settings and check your subtitles.",
@@ -110,9 +110,9 @@ def test_english_features_page_has_full_release_history():
         r'\s*(?:<p class="section-lede">[^<]+</p>\s*)?</header>\s*'
         r'<div class="new-grid"[^>]*>(.*?)</div>', visible, re.S)
     # The page adds one heading for the whole history and one for the 1.x list.
-    assert visible.count("<h2") - 2 == visible.count('class="new-grid"') == len(blocks) == 7
-    assert visible.count("<article") == 47
-    for (version, _date, grid), minor, count in zip(blocks, range(6, -1, -1), (8, 8, 4, 7, 8, 4, 8)):
+    assert visible.count("<h2") - 2 == visible.count('class="new-grid"') == len(blocks) == 8
+    assert visible.count("<article") == 55
+    for (version, _date, grid), minor, count in zip(blocks, range(7, -1, -1), (8, 8, 8, 4, 7, 8, 4, 8)):
         assert version == f"2.{minor}"
         cards = re.findall(r'<article class="new-card(?: sr)?"[^>]*>(.*?)</article>', grid, re.S)
         assert len(cards) == count
@@ -125,7 +125,7 @@ def test_english_features_page_has_full_release_history():
 def test_english_release_heading_cannot_be_replaced_by_hidden_markup(hidden):
     relative = Path("features/index.html")
     html = (ROOT / "site" / relative).read_text(encoding="utf-8")
-    title = re.search(r'<h2 id="new-title">What\'s new in 2\.6\..*?</h2>', html)[0]
+    title = re.search(r'<h2 id="new-title">What\'s new in 2\.7\..*?</h2>', html)[0]
     damaged = html.replace(title, '<h2 id="new-title">Release details</h2>', 1)
     damaged = damaged.replace("</body>", hidden.format(title) + "</body>")
     with pytest.raises(AssertionError, match="wrong release heading: en"):
@@ -135,11 +135,11 @@ def test_english_release_heading_cannot_be_replaced_by_hidden_markup(hidden):
 def test_missing_one_feature_is_rejected():
     relative = Path("fil/features/index.html")
     html = (ROOT / "site" / relative).read_text(encoding="utf-8")
-    damaged, count = re.subn(r'<article[^>]*data-release-feature="storage-drive"[^>]*>.*?</article>', "", html, count=1, flags=re.S)
+    damaged, count = re.subn(r'<article[^>]*data-release-feature="language-models"[^>]*>.*?</article>', "", html, count=1, flags=re.S)
     assert count == 1
-    assert 'data-release-feature="recording-recovery"' in damaged
-    assert 'data-release-feature="flagged-lines"' in damaged
-    with pytest.raises(AssertionError, match=r"missing 2\.6\.0 feature block: fil"):
+    assert 'data-release-feature="caption-window"' in damaged
+    assert 'data-release-feature="reading-view"' in damaged
+    with pytest.raises(AssertionError, match=r"missing 2\.7\.0 feature block: fil"):
         check_features_page(damaged, "fil", ROOT / "site", relative)
 
 
@@ -154,7 +154,7 @@ def test_second_animation_shortening_is_rejected():
 def test_feature_outside_release_section_is_rejected():
     relative = Path("features/index.html")
     html = (ROOT / "site" / relative).read_text(encoding="utf-8")
-    article = re.search(r'<article[^>]*data-release-feature="storage-drive"[^>]*>.*?</article>', html, re.S)[0]
+    article = re.search(r'<article[^>]*data-release-feature="language-models"[^>]*>.*?</article>', html, re.S)[0]
     damaged = html.replace(article, "", 1).replace("</body>", article + "</body>")
     with pytest.raises(AssertionError, match="feature outside release section"):
         check_features_page(damaged, "en", ROOT / "site", relative)
@@ -163,7 +163,7 @@ def test_feature_outside_release_section_is_rejected():
 def test_release_block_in_wrong_section_is_rejected():
     relative = Path("features/index.html")
     html = (ROOT / "site" / relative).read_text(encoding="utf-8")
-    block = re.search(r'<div data-release="2\.6\.0">.*?</div>\s*</div>', html, re.S)[0]
+    block = re.search(r'<div data-release="2\.7\.0">.*?</div>\s*</div>', html, re.S)[0]
     damaged = html.replace(block, "", 1).replace("</body>", block + "</body>")
     with pytest.raises(AssertionError, match="release block outside whats-new section"):
         check_features_page(damaged, "en", ROOT / "site", relative)
@@ -188,9 +188,9 @@ def test_artifact_row_with_extra_build_metadata_is_rejected(row):
 
 def test_machine_readable_release_facts():
     facts = json.loads((ROOT / "site/facts.json").read_text(encoding="utf-8"))
-    assert facts["version"] == "v2.6.0"
+    assert facts["version"] == "v2.7.0"
     assert facts["release_status"] == "published"
-    assert facts["released"] == "2026-12-16"
+    assert facts["released"] == "2026-12-24"
     assert facts["release_features"] == release_checks.FEATURES
     assert {
         f"size-{name}": f"{round(row['bytes'] / 1048576)} MB"
@@ -200,7 +200,7 @@ def test_machine_readable_release_facts():
     for name in ("llms.txt", "llms-full.txt"):
         text = (ROOT / "site" / name).read_text(encoding="utf-8")
         summary = text.split("# Full text", 1)[0]
-        assert "2.6.0" in summary and "Unpublished draft" not in summary
+        assert "2.7.0" in summary and "Unpublished draft" not in summary
         assert "v2.3.1" not in summary
     ET = __import__("xml.etree.ElementTree", fromlist=["ElementTree"])
     ET.parse(ROOT / "site/sitemap.xml")
@@ -208,7 +208,7 @@ def test_machine_readable_release_facts():
 
 def test_latest_release_summary_has_no_stale_draft():
     full = (ROOT / "site/llms-full.txt").read_text(encoding="utf-8")
-    assert "## Version 2.6.0" in full
+    assert "## Version 2.7.0" in full
     assert "Prepared for 2.4.0 (unpublished)" not in full
     assert "This candidate has not been published" not in full
 
@@ -216,10 +216,10 @@ def test_latest_release_summary_has_no_stale_draft():
 def test_stale_second_version_marker_is_rejected():
     relative = Path("index.html")
     html = (ROOT / "site" / relative).read_text(encoding="utf-8")
-    marker = '<span data-auto="version">v2.6.0</span>'
+    marker = '<span data-auto="version">v2.7.0</span>'
     head, sep, tail = html.rpartition(marker)
     assert sep and marker in head
-    damaged = head + sep.replace("2.6.0", "2.5.1") + tail
+    damaged = head + sep.replace("2.7.0", "2.5.1") + tail
     with pytest.raises(AssertionError, match="unverified version: en"):
         check_page(damaged, "en", ROOT / "site", relative)
 
@@ -255,10 +255,10 @@ def test_release_page_cli_refuses_optimized_python():
 
 
 @pytest.mark.parametrize("heading", [
-    '2.6.0',
-    'What\'s new in 2.6. <span class="h2-soft">From recording to final subtitles.</span>',
-    'Neu in 2.5. <span class="h2-soft">Text</span>',
-    'Neu in 12.6. <span class="h2-soft">Text</span>',
+    '2.7.0',
+    'What\'s new in 2.7. <span class="h2-soft">From recording to final subtitles.</span>',
+    'Neu in 2.6. <span class="h2-soft">Text</span>',
+    'Neu in 12.7. <span class="h2-soft">Text</span>',
 ])
 def test_translated_release_heading_needs_its_own_text_and_version(heading):
     html = (ROOT / "site/de/features/index.html").read_text(encoding="utf-8")

@@ -94,7 +94,7 @@
       "datePublished": "2026-12-19",
       "headline": "Windows에서 Whisper로 무료 오프라인 전사하기",
       "url": "https://whisper-transcriber-suite.com/ko/windows-offline-transcription/",
-      "dateModified": "2026-12-23",
+      "dateModified": "2026-12-24",
       "publisher": {
         "@id": "https://whisper-transcriber-suite.com/#org"
       },
@@ -236,14 +236,14 @@ html:lang(en) .plain-guide :is(p, ul, ol) { max-width: 41em; }
     <h2>1. 설치 프로그램 또는 포터블 ZIP 선택</h2>
 
     <ul>
-      <li><strong>설치 프로그램 (<code>WhisperTranscriberSuite-Installer-Windows-vX.Y.Z.exe</code>).</strong> <code>C:\Program Files\WhisperTranscriberSuite\</code>에 설치되며(관리자 권한 필요) 시작 메뉴에 바로 가기가 추가됩니다. 기존 설정과 기록을 유지한 채 업데이트할 수 있습니다. 바탕 화면 아이콘, 파일 탐색기 명령(<strong>Whisper Transcriber Suite로 전사</strong>), <strong>내 목소리 복제 / 텍스트 음성 변환</strong> 탭(기본적으로 선택 해제됨) 등의 옵션이 있습니다.</li>
+      <li><strong>설치 프로그램 (<code>WhisperTranscriberSuite-Installer-Windows-vX.Y.Z.exe</code>).</strong> <code>C:\Program Files\WhisperTranscriberSuite\</code>에 설치되며(관리자 권한 필요) 시작 메뉴에 바로 가기가 추가됩니다. 기존 설정과 기록을 유지한 채 업데이트할 수 있습니다. 바탕 화면 아이콘, 파일 탐색기 명령(<strong>Transcribe with Whisper Transcriber Suite</strong>), <strong>목소리</strong> 탭(설치 프로그램에서는 <strong>Clone Your Voice / Text to Voice</strong>로 표시되며 기본적으로 선택 해제됨) 등의 옵션이 있습니다.</li>
       <li><strong>포터블 ZIP (<code>WhisperTranscriberSuite-Portable-Windows-vX.Y.Z.zip</code>).</strong> 설치나 관리자 권한이 필요하지 않습니다. 원하는 위치(<code>C:\Apps\</code>, 바탕 화면 또는 USB 메모리 등)에 압축을 풀고 <strong>Run Whisper Transcriber Suite.bat</strong>를 두 번 클릭하세요. 폴더를 교체하여 업데이트하거나 삭제하여 앱을 제거할 수 있습니다.</li>
     </ul>
     <p>두 버전 모두 설정(<code>config.json</code>), 기록(<code>history.db</code>) 및 기본 모델(<code>Cache\models\</code>)을 <code>%LOCALAPPDATA%\WhisperTranscriberSuite\</code> 아래에 저장합니다.</p>
 
     <h2>2. 첫 실행 및 모델 다운로드</h2>
 
-    <p><strong>빠른 시작</strong>에서 언어, <strong>빠름</strong> 또는 <strong>최고 품질</strong>, 모델과 임시 파일을 저장할 드라이브 및 영상 다운로드 폴더를 선택하세요. <strong>마침</strong>을 클릭하세요. 기본값을 사용하려면 <strong>건너뛰기</strong>를, 내장된 클립을 전사하려면 <strong>저장하고 영어 샘플 클립으로 사용해 보기</strong>를 클릭하세요.</p>
+    <p><strong>빠른 시작</strong>에서 언어와 <strong>빠름</strong> 또는 <strong>최고</strong>를 선택하세요. <strong>변경...</strong>에서는 동영상 다운로드 폴더와 모델 및 임시 파일을 저장할 드라이브를 고를 수 있습니다. <strong>첫 파일 전사</strong>나 <strong>마침</strong>을 클릭하세요. 기본값을 사용하려면 <strong>건너뛰기</strong>를, 내장된 클립을 전사하려면 <strong>저장하고 영어 샘플 클립으로 사용해 보기</strong>를 클릭하세요.</p>
     <p>인터넷에 연결된 상태에서 시작하세요. <strong>전사</strong> 탭에서 <strong>정확도:</strong>에서 원하는 수준을 선택하세요. 파일 하나를 끌어다 놓고 <strong>전사</strong>를 클릭하세요. 대기열이 비어 있다면 대신 <strong>지금 사용해 보기(샘플 클립)</strong>를 클릭할 수 있습니다. 모델이 준비되는 즉시 18.5초 분량의 샘플 전사가 시작됩니다.</p>
     <ul>
       <li><strong>빠름</strong>(Small, 약 500 MB): 빠른 초안 작성 및 오래된 PC에 적합합니다.</li>
@@ -264,21 +264,21 @@ html:lang(en) .plain-guide :is(p, ul, ol) { max-width: 41em; }
     <h2>4. 일괄 전사 대기열 및 감시 폴더</h2>
     <h3>NVIDIA GPU로 영상마다 SRT 파일을 만들려면 어떻게 하나요?</h3>
     <p>일괄 전사를 하려면 <strong>고급 설정… → 출력 형식</strong>에서 <strong>SRT</strong>를 선택한 뒤 <strong>저장</strong>을 클릭하세요. 언어를 선택하고 영상 전체를 전사하려면 <strong>시간 범위:</strong>의 두 입력란 모두 값을 0으로 두세요.</p>
-    <p>먼저 일괄 전사할 폴더 밖에 있는 짧은 영상 하나를 테스트하세요. <strong>전사</strong>를 클릭하고 <strong>GPU - CUDA</strong>가 표시되는지 확인하세요. <strong>CPU</strong> 또는 <strong>GPU를 사용할 수 없어 CPU를 사용합니다 (더 느림)</strong>이 표시되면 나머지 파일을 추가하기 전에 3단계의 NVIDIA 설정을 확인하세요.</p>
+    <p>먼저 일괄 전사할 폴더 밖에 있는 짧은 영상 하나를 테스트하세요. <strong>전사</strong>를 클릭하고 <strong>GPU</strong>가 표시되는지 확인하세요. <strong>CPU</strong> 또는 <strong>GPU를 사용할 수 없어 CPU를 사용합니다 (더 느림)</strong>이 표시되면 나머지 파일을 추가하기 전에 3단계의 NVIDIA 설정을 확인하세요.</p>
     <p><strong>전사</strong> 탭에 파일이나 폴더를 끌어다 놓으세요. 또는 <strong>파일 찾아보기…</strong>(<code>Ctrl+O</code>)에서 영상 여러 개를 선택하고 확인할 수도 있습니다. 여러 파일은 자동으로 대기열에 추가됩니다. 폴더를 끌어다 놓으면 하위 폴더는 제외됩니다. 미디어 파일이 하나뿐이라면 <strong>전사</strong>를 클릭하세요.</p>
     <p>앱은 MP3, WAV, M4A, FLAC, OGG, MP4, MKV, MOV, WebM 및 대부분의 FFmpeg 지원 형식을 열 수 있습니다. 일괄 작업을 시작하기 전에 출력 폴더에 파일을 쓸 수 있는지 확인합니다.</p>
 
     <h3>폴더 전사 도중에 컴퓨터가 다시 시작되면 어떻게 되나요?</h3>
     <p>폴더를 다시 추가하기 전에 앱을 다시 여세요. <strong>중단된 전사를 재개하시겠습니까?</strong>라는 메시지가 표시되면 <strong>예</strong>를 선택해 복구할 수 있는 작업을 재개하세요. faster-whisper로 파일 전체를 전사하는 작업은 정상적으로 저장된 진행 지점부터 이어서 처리할 수 있습니다. 시간 범위를 지정한 작업은 선택 범위의 처음부터 다시 시작됩니다.</p>
-    <p>잠시 작업을 중단할 때는 <strong>전사 대기열</strong>에서 <strong>일시 정지</strong>와 <strong>재개</strong>를 사용하세요. 여기서 작업을 <strong>취소</strong>하거나 <strong>다시 실행</strong> 또는 <strong>제거</strong>할 수도 있고, Windows 작업 표시줄에서 진행 상태를 확인할 수 있습니다. 완료된 행을 두 번 클릭하면 전사본 뷰어가 열립니다. 마우스 오른쪽 버튼을 클릭하면 폴더를 열거나 oTranscribe로 내보내거나 영상 화면에 자막을 영구적으로 입힐 수 있습니다.</p>
+    <p>잠시 작업을 중단할 때는 <strong>대기열</strong>에서 <strong>일시 정지</strong>와 <strong>재개</strong>를 사용하세요. 여기서 작업을 <strong>취소</strong>하거나 <strong>다시 실행</strong> 또는 <strong>제거</strong>할 수도 있고, Windows 작업 표시줄에서 진행 상태를 확인할 수 있습니다. 완료된 행을 두 번 클릭하면 전사본 뷰어가 열립니다. 마우스 오른쪽 버튼을 클릭하면 폴더를 열거나 oTranscribe로 내보내거나 영상 화면에 자막을 영구적으로 입힐 수 있습니다.</p>
 
     <h3>새 녹음 파일이 들어올 때마다 자동으로 전사할 수 있나요?</h3>
-    <p><strong>고급 설정… → 앱 환경설정 → 감시 폴더</strong>에서 폴더를 선택하고 <strong>여기에 넣은 새 파일 자동 전사</strong>를 체크한 뒤 <strong>저장</strong>을 클릭하세요. 앱은 열린 상태로 유지하세요. 하위 폴더를 제외한 폴더 하나만 감시하며, 새 파일은 전체를 한 언어로 전사합니다. 기존 파일은 별도로 일괄 처리하세요.</p>
+    <p><strong>고급 설정… → 감시 폴더</strong>에서 폴더를 선택하고 <strong>여기에 넣은 새 파일 자동 전사</strong>를 체크한 뒤 <strong>저장</strong>을 클릭하세요. 앱은 열린 상태로 유지하세요. 하위 폴더를 제외한 폴더 하나만 감시하며, 새 파일은 전체를 한 언어로 전사합니다. 기존 파일은 별도로 일괄 처리하세요.</p>
     <p>기본적으로 앱은 녹음, 전사 및 다운로드 중에 컴퓨터가 절전 모드에 들어가지 않도록 Windows에 요청합니다. 앱이 비정상 종료된 후에는 <strong>실시간 → 중단된 녹음</strong>에서 저장된 오디오나 텍스트가 있는지 확인하세요.</p>
 
     <h2>5. SRT, DOCX 및 기타 형식으로 내보내기</h2>
     <p>새로 설치하면 <code>.srt</code>, <code>.json</code> 및 <code>.txt</code> 파일이 원본과 같은 폴더에 저장됩니다(<code>lecture.mp4</code> → <code>lecture.srt</code>). <strong>고급 설정 → 출력 형식</strong>에서 14가지 형식을 선택할 수 있습니다. <strong>DOCX</strong>(타임스탬프, 굵은 글씨로 표시되는 화자 이름 및 아랍 문자와 히브리어의 오른쪽에서 왼쪽으로 쓰기 기능을 지원하는 Word 문서), <strong>PDF</strong>, <strong>VTT</strong>, <strong>ASS</strong>, <strong>Markdown</strong>, <strong>TSV</strong>, <strong>LRC</strong>, oTranscribe, ELAN, InqScribe, Express Scribe 등의 형식을 지원합니다.</p>
-    <p><strong>JSON</strong>을 활성화한 상태로 두면 <strong>전사본 보기</strong>에서 VLC로 재생(일시 정지 상태라면 줄을 두 번 클릭), 찾기 및 바꾸기(<code>Ctrl+F</code>), 불필요한 말버릇 표현 제거, 타임스탬프 수정 및 화자 이름 변경 등을 할 수 있습니다. 저장(<code>Ctrl+S</code>)하면 파일과 같은 폴더에 내보낸 텍스트 파일이 다시 생성됩니다(PDF 및 직접 편집한 파일 제외). 기존 전사본을 변환하거나 독립적으로 오프라인에서 열 수 있는 <code>.html</code> 페이지를 저장하려면 <strong>파일 → 전사본 변환</strong>을 사용하세요.</p>
+    <p><strong>JSON</strong>을 활성화한 상태로 두면 <strong>전사본 열기</strong>에서 VLC로 재생(일시 정지 상태라면 <strong>재생</strong> 누르기), 찾기 및 바꾸기(<code>Ctrl+F</code>), 불필요한 말버릇 표현 제거, 타임스탬프 수정 및 화자 이름 변경 등을 할 수 있습니다. 저장(<code>Ctrl+S</code>)하면 파일과 같은 폴더에 내보낸 텍스트 파일이 다시 생성됩니다(직접 편집한 파일 제외). 기존 전사본을 변환하거나 독립적으로 오프라인에서 열 수 있는 <code>.html</code> 페이지를 저장하려면 <strong>파일 → 전사본 변환...</strong>을 사용하세요.</p>
 
     <h2>6. 오프라인으로 작업하기</h2>
     <p>모델을 다운로드한 뒤 <strong>파일 → 오프라인 작업</strong>을 선택하면 온라인 다운로드가 차단되고 자동 확인이 중지됩니다. 상태 표시줄은 열려 있는 TCP 연결을 주기적으로 확인합니다. 여기서 <strong>네트워크 로그</strong>를 열고 <strong>지금 오프라인 확인</strong>을 선택하세요. 사용 통계에 대해서는 <a href="/privacy/">개인정보 보호</a>를 참조하세요.</p>

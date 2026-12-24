@@ -138,7 +138,7 @@
       "inLanguage": "ca",
       "image": "https://whisper-transcriber-suite.com/assets/social-card-2026-09b.png",
       "datePublished": "2026-10-19",
-      "dateModified": "2026-12-19",
+      "dateModified": "2026-12-24",
       "about": {
         "@id": "https://whisper-transcriber-suite.com/#app"
       },
@@ -273,7 +273,7 @@
         <li><b>Opcional:</b> obre <b>Més opcions</b> i omple <b>Interval de temps</b> (H:MM:SS) per transcriure només una part del fitxer.</li>
         <li><b>Revisa els Formats de sortida</b> a <b>Configuració avançada…</b>. En una instal·lació nova, l’aplicació desa fitxers <b>SRT</b>, JSON i TXT. Després d’una actualització, comprova que TXT estigui marcat. Afegeix <b>VTT</b> per als vídeos web o <b>ASS</b> per al karaoke. Deixa JSON marcat per al visor.</li>
         <li><b>Opcional:</b> a <b>Més opcions</b>, marca <b>Marques de temps per paraula</b> per desar un inici i un final de cada paraula; els fitxers són més grans. Els subtítols SRT continuen seguint segments sencers, un per cada tram de parla. Els temps de les paraules els fan servir VTT i ASS per ressaltar a l'estil de karaoke.</li>
-        <li><b>Per a un sol fitxer, fes clic a Transcriu.</b> Si en tens uns quants, deixa’ls anar aquí o selecciona’ls i confirma la selecció. S’afegeixen automàticament a la cua. Segueix el progrés a <b>Cua de transcripció</b>. A <b>Darrer resultat</b>, fes clic a <b>Obre</b> per obrir l’SRT.</li>
+        <li><b>Per a un sol fitxer, fes clic a «Transcriu».</b> Si en tens uns quants, deixa'ls anar a la finestra o selecciona'ls i confirma la selecció. S'afegeixen automàticament a la cua. Segueix el progrés a <b>Cua</b>. A <b>Darrer resultat</b>, fes clic a la línia dels fitxers desats i fes servir <b>Obre</b> per obrir l'SRT.</li>
       </ol>
       <figure class="guide-fig">
         <img src="/assets/shots/transcribe.webp" alt="Pestanya «Transcriu»: zona per deixar-hi fitxers, selectors de «Llengua» i «Precisió», «Més opcions»" width="1180" height="668" loading="lazy" decoding="async">
@@ -282,24 +282,24 @@
 
       <h2>Subtítols en un altre idioma</h2>
       <div class="guide-body">
-        <p>Per a la transcripció manual, desmarca «Transcriu després de baixar» i «Crea un vídeo subtitulat». Per traduir el contingut d'un enllaç, primer descarrega'l i després transcriu el fitxer desat. Per obtenir subtítols en anglès a partir de parla en un altre idioma, obre <b>Més opcions</b> i marca <b>Sortida: traducció a l'anglès</b>; els fitxers reben un nom amb .en-translated. Ve desactivada per defecte i no funciona amb tots els motors o models. Per a altres idiomes, una pestanya opcional d'Eines d'IA al visor de transcripcions pot escriure un SRT bilingüe quan hagis configurat la seva capa d'IA (un model local que instal·les, o un proveïdor en línia que triïs); ve desactivada per defecte.</p>
+        <p>Per als enllaços, desmarca «Crea un vídeo subtitulat», fes clic a «Baixa» i després transcriu el fitxer desat. Per obtenir subtítols en anglès a partir de parla en un altre idioma, obre <b>Més opcions</b> i marca <b>Sortida: traducció a l'anglès</b>; els fitxers reben un nom amb .en-translated. Ve desactivada per defecte i no funciona amb tots els motors o models. Per a altres idiomes, una pestanya opcional, «Eines d'IA», al visor de transcripcions pot escriure un SRT bilingüe quan l'activis, amb un model local que instal·les amb un sol botó o un proveïdor en línia que triïs; ve desactivada per defecte.</p>
       </div>
       <h2>2. Corregeix-ho (opcional)</h2>
       <div class="guide-body">
-        <p>Obre <b>Mostra la transcripció</b> a la targeta <b>Darrer resultat</b> (requereix la sortida JSON, marcada per defecte). <b>Cerca i substitueix</b> i <b>Elimina les paraules de farciment</b> canvien el text; per a edicions línia a línia, utilitza qualsevol editor de subtítols. Fes clic amb el botó dret en un segment i tria <b>Edita la marca de temps...</b> per canviar l'inici i final només d'aquest segment; la resta de segments no es mouran.</p>
+        <p>Fes clic a <b>Obre la transcripció</b> a la targeta <b>Darrer resultat</b> (requereix la sortida JSON, marcada per defecte). <b>Cerca i substitueix</b> i <b>Elimina les paraules de farciment</b> canvien el text; per a edicions línia a línia, utilitza qualsevol editor de subtítols. Desmarca <b>Vista de lectura</b>, fes clic amb el botó dret en un segment i tria <b>Edita la marca de temps...</b> per canviar l'inici i el final només d'aquest segment; la resta de segments no es mouran.</p>
         <p>Prem F8 per anar a la línia marcada següent i veure per què cal revisar-la.</p>
         <p>Previsualitza i aplica salts de línia als subtítols SRT, WebVTT i ASS sense canviar-ne els temps.</p>
-        <p>Fes clic a <b>Desa els canvis (Ctrl+S)</b>: l'aplicació desa la transcripció i, a continuació, reconstrueix el .srt i els altres fitxers de text del costat a partir de la transcripció editada, substituint-los. Un fitxer que hagis modificat en un altre lloc es mantindrà intacte i l'aplicació indicarà que encara conté el text antic. Un PDF mai no es reconstrueix. A Windows, <b>Obre a Subtitle Edit</b> obre el fitxer de subtítols en aquell editor gratuït, el qual disposa d'una vista de forma d'ona per ajustar-ne l'alineació temporal amb precisió.</p>
+        <p>Fes clic a <b>Desa els canvis (Ctrl+S)</b>: l'aplicació desa la transcripció i, a continuació, reconstrueix el .srt i els altres fitxers de text del costat a partir de la transcripció editada, substituint-los. Un fitxer que hagis modificat en un altre lloc es mantindrà intacte i l'aplicació indicarà que encara conté el text antic. El PDF també es reconstrueix. A Windows, <b>Obre a Subtitle Edit</b> obre el fitxer de subtítols en aquest editor gratuït, que disposa d'una vista de forma d'ona per ajustar-ne els temps amb precisió.</p>
       </div>
       <h2>3. Incrusta-ho (opcional)</h2>
       <div class="guide-body">
-        <p><b>Des d'un enllaç:</b> manté el mode a <b>Àudio i vídeo</b>, marca <b>Crea un vídeo subtitulat</b> i fes clic a <b>Baixa</b>. L'aplicació baixa, transcriu i dibuixa els subtítols en un fitxer nou nomenat com el vídeo amb -subbed.mp4 al final. La baixada i la transcripció es conserven, i un -subbed.mp4 existent mai no se substitueix.</p>
-        <p><b>Des d'un fitxer que ja has transcrit:</b> obre la pestanya <b>Cua de transcripció</b>, fes clic dret a la fila acabada i tria <b>Incrusta els subtítols al vídeo...</b>. Necessita un SRT, per tant, manté SRT marcat als Formats de sortida. El resultat és un MP4 que telèfons, televisors i navegadors reprodueixen. La recodificació de vídeo triga un temps; quant trigui dependrà del teu ordinador.</p>
+        <p><b>Des d'un enllaç:</b> mantén el mode a <b>Àudio i vídeo</b>, obre <b>Més opcions</b>, marca <b>Crea un vídeo subtitulat</b> i fes clic a <b>Baixa</b>. L'aplicació baixa, transcriu i incrusta els subtítols en un fitxer nou anomenat com el vídeo, amb -subbed.mp4 al final. La baixada i la transcripció es conserven, i un -subbed.mp4 existent mai no se substitueix.</p>
+        <p><b>Des d'un fitxer que ja has transcrit:</b> obre la pestanya <b>Cua</b>, fes clic amb el botó dret a la fila acabada i tria <b>Incrusta els subtítols al vídeo...</b>. Necessita un SRT; per tant, mantén SRT marcat a «Formats de sortida». El resultat és un MP4 que telèfons, televisors i navegadors reprodueixen. La recodificació triga una estona; quant trigui dependrà del teu ordinador.</p>
       </div>
 
       <h2>És bo saber-ho</h2>
       <ul class="know">
-        <li><b>Sincronització.</b> Els temps dels fitxers SRT segueixen els segments de Whisper. <b>Ajusta el temps de les paraules amb stable-ts (més lent)</b> a la Configuració avançada és un pas addicional i opcional que poleix la sincronització de cada paraula; baixa un component la primera vegada.</li>
+        <li><b>Sincronització.</b> Els temps dels fitxers SRT segueixen els segments de Whisper. <b>Temps de les paraules més exactes (més lent)</b>, a «Configuració avançada», és un pas addicional i opcional que afina la sincronització de cada paraula; baixa un component la primera vegada.</li>
         <li><b>Revisa-ho abans de publicar-ho.</b> L'aplicació alerta de línies repetides o inventades, però els noms i els números sempre s'han de revisar.</li>
       </ul>
 

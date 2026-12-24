@@ -94,7 +94,7 @@
       "datePublished": "2026-12-19",
       "headline": "在 Windows 上免費離線使用 Whisper 轉錄",
       "url": "https://whisper-transcriber-suite.com/zh-tw/windows-offline-transcription/",
-      "dateModified": "2026-12-23",
+      "dateModified": "2026-12-24",
       "publisher": {
         "@id": "https://whisper-transcriber-suite.com/#org"
       },
@@ -236,14 +236,14 @@ html:lang(en) .plain-guide :is(p, ul, ol) { max-width: 41em; }
     <h2>1. 選擇安裝程式或免安裝 ZIP 版</h2>
 
     <ul>
-      <li><strong>安裝程式（<code>WhisperTranscriberSuite-Installer-Windows-vX.Y.Z.exe</code>）。</strong> 安裝至 <code>C:\Program Files\WhisperTranscriberSuite\</code>（需系統管理員權限），建立「開始」功能表捷徑，並可直接升級而保留設定與歷程記錄。選用項目包括桌面圖示、檔案總管指令（<strong>使用 Whisper Transcriber Suite 轉錄</strong>）和 <strong>複製你的聲音 / 文字轉語音</strong> 分頁（預設未勾選）。</li>
+      <li><strong>安裝程式（<code>WhisperTranscriberSuite-Installer-Windows-vX.Y.Z.exe</code>）。</strong> 安裝至 <code>C:\Program Files\WhisperTranscriberSuite\</code>（需系統管理員權限），建立「開始」功能表捷徑，並可直接升級而保留設定與歷程記錄。選用項目包括桌面圖示、檔案總管指令（<strong>Transcribe with Whisper Transcriber Suite</strong>）和 <strong>聲音</strong> 分頁（在安裝程式中顯示為 <strong>Clone Your Voice / Text to Voice</strong>，預設未勾選）。</li>
       <li><strong>免安裝 ZIP 版（<code>WhisperTranscriberSuite-Portable-Windows-vX.Y.Z.zip</code>）。</strong> 不需安裝，也不需系統管理員權限。解壓縮至任意位置（例如 <code>C:\Apps\</code>、桌面或 USB 隨身碟），然後按兩下 <strong>Run Whisper Transcriber Suite.bat</strong>。要升級時直接替換資料夾，要移除時則刪除資料夾。</li>
     </ul>
     <p>兩個版本都將設定（<code>config.json</code>）、歷程記錄（<code>history.db</code>）及預設模型（<code>Cache\models\</code>）儲存在 <code>%LOCALAPPDATA%\WhisperTranscriberSuite\</code> 下。</p>
 
     <h2>2. 首次啟動與下載模型</h2>
 
-    <p>在 <strong>快速入門</strong> 中，選擇語言、<strong>快速</strong> 或 <strong>最佳品質</strong>、模型與暫存檔案所用的磁碟機，以及影片下載資料夾。按一下 <strong>完成</strong>；若要使用預設值，請選擇 <strong>略過</strong>；若要轉錄內建片段，請選擇 <strong>儲存並試用英語範例片段</strong>。</p>
+    <p>在 <strong>快速入門</strong> 中，選擇語言，以及 <strong>快速</strong> 或 <strong>最佳</strong>。按一下 <strong>變更...</strong> 可選擇影片下載資料夾，以及模型與暫存檔案所用的磁碟機。按一下 <strong>轉錄你的第一個檔案</strong> 或 <strong>完成</strong>；若要使用預設值，請選擇 <strong>略過</strong>；若要轉錄內建片段，請選擇 <strong>儲存並試用英語範例片段</strong>。</p>
     <p>開始時請保持連線。在 <strong>轉錄</strong> 分頁選擇 <strong>準確度：</strong> 等級。拖放一個檔案，再按一下 <strong>轉錄</strong>。若佇列是空的，也可以按一下 <strong>立即試用（範例片段）</strong>。模型準備就緒後，便會立即開始轉錄這段 18.5 秒的範例。</p>
     <ul>
       <li><strong>快速</strong>（Small，約 500 MB）：適合快速產生初稿或在較舊的電腦上使用。</li>
@@ -264,21 +264,21 @@ html:lang(en) .plain-guide :is(p, ul, ol) { max-width: 41em; }
     <h2>4. 批次處理佇列與監看資料夾</h2>
     <h3>如何使用 NVIDIA GPU 為每部影片建立 SRT 字幕檔？</h3>
     <p>若要批次處理，請在 <strong>進階設定 → 輸出格式</strong> 中選取 <strong>SRT</strong>，然後按一下 <strong>儲存</strong>。選擇語言，並讓 <strong>時間範圍：</strong> 的兩個欄位都維持為零，以處理整部影片。</p>
-    <p>先用批次資料夾外的一部短片測試。按一下 <strong>轉錄</strong>，查看是否顯示 <strong>GPU - CUDA</strong>。如果顯示 <strong>CPU</strong> 或 <strong>GPU 無法使用，改用 CPU（速度較慢）</strong>，請先依照步驟 3 檢查 NVIDIA 設定，再加入其他影片。</p>
+    <p>先用批次資料夾外的一部短片測試。按一下 <strong>轉錄</strong>，查看是否顯示 <strong>GPU</strong>。如果顯示 <strong>CPU</strong> 或 <strong>GPU 無法使用，改用 CPU（速度較慢）</strong>，請先依照步驟 3 檢查 NVIDIA 設定，再加入其他影片。</p>
     <p>在 <strong>轉錄</strong> 分頁拖放檔案或資料夾。也可以使用 <strong>瀏覽檔案…</strong>（<code>Ctrl+O</code>）選取多部影片並確認。多個檔案會自動加入佇列。拖放資料夾時會略過子資料夾。如果只找到一個媒體檔案，請按一下 <strong>轉錄</strong>。</p>
     <p>應用程式可開啟 MP3、WAV、M4A、FLAC、OGG、MP4、MKV、MOV、WebM 及 FFmpeg 支援的大多數格式。開始批次處理前，會先確認能否寫入輸出資料夾。</p>
 
     <h3>如果資料夾處理到一半時電腦重新啟動，會怎麼樣？</h3>
     <p>再次加入資料夾前，請先重新開啟應用程式。若看到 <strong>繼續被中斷的轉錄？</strong>，請選擇 <strong>是</strong>，以復原提示中列出的工作。使用 faster-whisper 轉錄整個檔案的工作，可以從有效的已儲存進度繼續。指定時間範圍的工作則會從所選範圍的起點重新開始。</p>
-    <p>若計畫暫停作業，請使用 <strong>轉錄佇列</strong> 中的 <strong>暫停</strong> 和 <strong>繼續</strong>。也可以在此 <strong>取消</strong>、<strong>重新執行</strong> 或 <strong>移除</strong> 工作，並在 Windows 工作列上查看進度。按兩下已完成的列即可開啟逐字稿檢視器，或按滑鼠右鍵開啟資料夾、匯出至 oTranscribe，或將字幕永久嵌入影片畫面。</p>
+    <p>若計畫暫停作業，請使用 <strong>佇列</strong> 中的 <strong>暫停</strong> 和 <strong>繼續</strong>。也可以在此 <strong>取消</strong>、<strong>重新執行</strong> 或 <strong>移除</strong> 工作，並在 Windows 工作列上查看進度。按兩下已完成的列即可開啟逐字稿檢視器，或按滑鼠右鍵開啟資料夾、匯出至 oTranscribe，或將字幕永久嵌入影片畫面。</p>
 
     <h3>可以在有新錄音時自動轉錄嗎？</h3>
-    <p>在 <strong>進階設定 → 應用程式偏好設定 → 監看資料夾</strong> 中選擇資料夾，勾選 <strong>自動轉錄放入此處的新檔案</strong>，然後按一下 <strong>儲存</strong>。請讓應用程式保持開啟。它會監看單一資料夾，不包含子資料夾。新檔案會以單一語言完整轉錄。原有的檔案請另外批次處理。</p>
+    <p>在 <strong>進階設定… → 監看資料夾</strong> 中選擇資料夾，勾選 <strong>自動轉錄放入此處的新檔案</strong>，然後按一下 <strong>儲存</strong>。請讓應用程式保持開啟。它只會監看一個資料夾，不包含子資料夾。新檔案會以單一語言完整轉錄。原有的檔案請另外批次處理。</p>
     <p>預設情況下，應用程式會要求 Windows 在錄音、轉錄和下載期間不要讓電腦進入睡眠模式。若發生當機，請前往 <strong>即時 → 中斷的錄音</strong>，查看已儲存的音訊或文字。</p>
 
     <h2>5. 匯出 SRT、DOCX 及其他格式</h2>
     <p>新安裝的應用程式預設會將 <code>.srt</code>、<code>.json</code> 和 <code>.txt</code> 儲存在來源檔案旁（<code>lecture.mp4</code> → <code>lecture.srt</code>）。在 <strong>進階設定 → 輸出格式</strong> 中可選擇 14 種格式，包括 <strong>DOCX</strong>（含時間戳記、粗體說話者名稱及支援阿拉伯字母文字和希伯來文由右至左排列的 Word 文件）、<strong>PDF</strong>、<strong>VTT</strong>、<strong>ASS</strong>、<strong>Markdown</strong>、<strong>TSV</strong>、<strong>LRC</strong>、oTranscribe、ELAN、InqScribe 及 Express Scribe。</p>
-    <p>請保持 <strong>JSON</strong> 啟用，以便透過 <strong>檢視逐字稿</strong> 使用 VLC 播放（暫停時可按兩下某一行）、尋找與取代（<code>Ctrl+F</code>）、移除贅詞、編輯時間戳記及重新命名說話者。儲存（<code>Ctrl+S</code>）時會重新產生檔案旁的文字匯出檔（PDF 和手動編輯過的檔案除外）。使用 <strong>檔案 → 轉換逐字稿</strong> 可轉換現有逐字稿，或儲存可獨立離線使用的 <code>.html</code> 網頁。</p>
+    <p>請保持 <strong>JSON</strong> 啟用，以便透過 <strong>開啟逐字稿</strong> 使用 VLC 播放（暫停時請按 <strong>播放</strong>）、尋找與取代（<code>Ctrl+F</code>）、移除贅詞、編輯時間戳記及重新命名說話者。儲存（<code>Ctrl+S</code>）時會重新產生檔案旁的文字匯出檔（手動編輯過的檔案除外）。使用 <strong>檔案 → 轉換逐字稿...</strong> 可轉換現有逐字稿，或儲存可獨立離線使用的 <code>.html</code> 網頁。</p>
 
     <h2>6. 離線工作</h2>
     <p>下載模型後，選擇 <strong>檔案 → 離線工作</strong>，以封鎖線上下載及停止自動檢查。狀態列會定期取樣檢查開啟的 TCP 連線。在狀態列開啟 <strong>網路記錄</strong>，並選擇 <strong>立即驗證離線</strong>。如需瞭解使用統計資料，請參閱 <a href="/privacy/">隱私權</a>。</p>

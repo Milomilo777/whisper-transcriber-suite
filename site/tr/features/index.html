@@ -169,7 +169,7 @@
   "@context": "https://schema.org",
   "@type": "WebPage",
   "datePublished": "2026-12-19",
-  "dateModified": "2026-12-19",
+  "dateModified": "2026-12-24",
   "name": "Tüm Özellikler | Ücretsiz Çevrimdışı Whisper Transkripsiyon Uygulaması",
   "url": "https://whisper-transcriber-suite.com/tr/features/",
   "inLanguage": "tr"
@@ -272,7 +272,7 @@
         <div><a href="#voice">İsteğe bağlı ses araçları</a></div>
         <div><a href="#comfort">Günlük araçlar</a></div>
       </div>
-      <div class="versions"><a href="#whats-new">Nasıl gelişti?</a><a translate="no" href="#v2-6">2.6</a><a translate="no" href="#v2-5">2.5</a><a translate="no" href="#v2-4">2.4</a><a translate="no" href="#v2-3">2.3</a><a translate="no" href="#v2-2">2.2</a><a translate="no" href="#v2-1">2.1</a><a translate="no" href="#v2-0">2.0</a><a translate="no" href="#v1"><bdi dir="ltr">1.x</bdi></a></div>
+      <div class="versions"><a href="#whats-new">Nasıl gelişti?</a><a translate="no" href="#v2-7">2.7</a><a translate="no" href="#v2-6">2.6</a><a translate="no" href="#v2-5">2.5</a><a translate="no" href="#v2-4">2.4</a><a translate="no" href="#v2-3">2.3</a><a translate="no" href="#v2-2">2.2</a><a translate="no" href="#v2-1">2.1</a><a translate="no" href="#v2-0">2.0</a><a translate="no" href="#v1"><bdi dir="ltr">1.x</bdi></a></div>
     </nav>
     <p class="key">“Yalnızca tam uygulamada” ibaresi, özelliğin <a href="/store/#editions">Microsoft Store sürümünde</a> bulunmadığını belirtir.</p>
     <p class="film-note">İngilizce, altyazılı videolar. Oynat’a bastığınızda YouTube yüklenir.</p>
@@ -369,7 +369,7 @@
     <li>Kaliteyi, biçimi ve zaman aralığını seçin.</li>
     <li><a href="#limit-download-speed">İndirme hızını sınırlayın</a></li>
     <li>Mevcut altyazıları kullanın.</li>
-    <li>İndirdikten sonra yazıya dök.</li>
+    <li>“İndir ve yazıya dök”: hepsi tek adımda.</li>
     <li><a href="#make-subtitled-video">Altyazılı video oluştur</a></li>
   </ul>
   <a class="watch upright" href="https://www.youtube.com/watch?v=1Jih3YbyWJQ" data-tour-load="1Jih3YbyWJQ">
@@ -438,7 +438,7 @@
     <li>Metinleri özetleyin, yapılacak işleri listeleyin.</li>
     <li>Kayıt hakkında soru sorun.</li>
     <li>İki dilli SRT altyazıları oluşturun.</li>
-    <li>Ek yazılımla bilgisayarınızda çalıştırın veya metni hizmet sağlayıcınıza gönderin.</li>
+    <li>Yapay zekâ araçlarını tek düğmeyle kurduktan sonra bilgisayarınızda çalıştırın veya metni hizmet sağlayıcınıza gönderin.</li>
   </ul>
 </section>
 <section class="ability" id="voice">
@@ -466,21 +466,61 @@
   <section class="section whatsnew" id="whats-new" aria-labelledby="growth">
     <div class="wrap">
       <h2 id="growth">Nasıl gelişti?</h2>
-      <div data-release="2.6.0">
+      <div data-release="2.7.0">
+        <header class="section-head" id="v2-7">
+          <h2 id="new-title">2.7'de neler yeni? <span class="h2-soft">Daha sade sekmeler ve diliniz için daha fazla destek.</span></h2>
+        <time class="release-date" dir="ltr" translate="no" datetime="2026-12-24">2026-12-24</time>
+        </header>
+        <div class="new-grid">
+          <article class="new-card" data-release-feature="caption-window" id="live-captions-above-other-programs">
+            <h3>Diğer programların üzerinde canlı altyazı</h3>
+            <p>Başka bir program kullanırken en yeni satırları büyük yazıyla görmek için <b>Canlı</b> sekmesinde <b>Altyazı penceresi</b> düğmesine tıklayın. Pencereyi kapatmak dinlemeyi durdurmaz.</p>
+          </article>
+          <article class="new-card" data-release-feature="language-models" id="models-for-13-more-languages">
+            <h3>13 dil daha için modeller</h3>
+            <p>Rusça, Hintçe, Türkçe, Korece veya diğer dillerden birini seçin; uygulama o dil için eğitilmiş bir model önerir. Toplamda 20 dilin artık böyle bir modeli var. Doğruluk oranları modelleri yayımlayanlardan veya herkese açık bir sıralamadan alınmıştır. <b>Whisper'a dön</b> seçimi tek tıkla geri alır.</p>
+          </article>
+          <article class="new-card" data-release-feature="reading-view" id="correct-while-you-read">
+            <h3>Okurken düzeltin</h3>
+            <p>Transkript, paragraflar hâlinde akan bir metin olarak açılır. Bir cümleyi düzeltmek için ona çift tıklayın. Aynı düzeltmenin bundan sonra da uygulanması için <b>Bul ve değiştir</b> bölümünde <b>Bunu yeni transkriptlerde de düzelt</b> kutusunu işaretleyin.</p>
+          </article>
+          <article class="new-card" id="record-both-sides-of-a-call">
+            <h3>Görüşmenin iki tarafını da kaydedin</h3>
+            <p>Windows'ta <b>Canlı</b> sekmesinde <b>Mikrofon + bilgisayar sesi</b> seçeneğini belirleyin. Uygulama iki kaydı da saklar ve her satırı “Ben” veya “Bilgisayar” olarak işaretler. Kayda başlamadan önce izin isteyin.</p>
+          </article>
+          <article class="new-card" id="find-your-way-faster">
+            <h3>Aradığınızı daha hızlı bulun</h3>
+            <p>“İndir”, “Canlı”, “Ses” ve “Telefondan erişim” sekmeleri önce temel denetimlerini gösterir. Gerisi <b>Daha fazla seçenek</b> altındadır. <b>Gelişmiş ayarlar</b> içinde arama da yapabilirsiniz.</p>
+          </article>
+          <article class="new-card" id="save-a-part-of-a-recording">
+            <h3>Bir kaydın bir bölümünü kaydedin</h3>
+            <p><b>Okuma görünümü</b> kutusunun işaretini kaldırın ve art arda gelen satırları seçin. Sağ tıklayıp <b>Klip olarak kaydet…</b> seçeneğini belirleyin; MP3, video ise MP4 elde edersiniz. Önemli satırları işaretlemek için <b>M</b> tuşuna basın.</p>
+          </article>
+          <article class="new-card" id="set-up-the-offline-ai-tools-with-one-button">
+            <h3>Çevrimdışı yapay zekâ araçlarını tek düğmeyle kurun</h3>
+            <p>Bir kaydın özetini, yapılacaklar listesini veya kayıtla ilgili sorularınızın yanıtlarını kendi bilgisayarınızda alın. 6 GB bellek ve yaklaşık 1,3 GB'lık bir indirme, Mac'te ayrıca macOS 13.3 veya daha yenisi gerekir. Araçlar en iyi İngilizcede çalışır, bu yüzden yanıtları kontrol edin.</p>
+          </article>
+          <article class="new-card" id="listen-in-persian-and-english">
+            <h3>Metinleri Farsça ve İngilizce sesli okutun</h3>
+            <p>İsteğe bağlı <b>Ses</b> sekmesi, tiny-ava ile Farsça ve İngilizce metinleri sesli okuyabilir. Windows'ta bu sekmeyi yükleyicide işaretleyin; Portable sürümünde sekme gizlidir. Yaklaşık 46 MB'lık bir indirmeden sonra çevrimdışı çalışır.</p>
+          </article>
+        </div>
+      </div>
+      <div class="release-gap">
         <header class="section-head" id="v2-6">
-          <h2 id="new-title">2.6'da neler yeni? <span class="h2-soft">Kayıttan hazır altyazılara.</span></h2>
+          <h2 id="previous-release-title">2.6'da neler yeni? <span class="h2-soft">Kayıttan hazır altyazılara.</span></h2>
         <time class="release-date" dir="ltr" translate="no" datetime="2026-12-16">2026-12-16</time>
         </header>
         <div class="new-grid">
-          <article class="new-card" data-release-feature="recording-recovery" id="interrupted-recordings">
+          <article class="new-card" id="interrupted-recordings">
             <h3>Yarım kalan kayıtlar</h3>
             <p>Uygulama çöktükten sonra <b>Canlı</b> sekmesini açın, kayıt tarihini ve süresini bulun. Kaydedilmiş metne ulaşmak için klasörü açın veya transkripsiyon için sesin bir kopyasını kaydedin.</p>
           </article>
-          <article class="new-card" data-release-feature="storage-drive" id="choose-a-drive-for-models-and-temporary-files">
+          <article class="new-card" id="choose-a-drive-for-models-and-temporary-files">
             <h3>Modeller ve geçici dosyalar için bir sürücü seçin.</h3>
             <p><b>Hızlı başlangıç</b> bölümünden bir sürücü seçin. Mevcut dosyaları taşımak için <b>Gelişmiş ayarlar → Dosyaları taşı…</b> seçeneğini kullanın ve istenirse uygulamayı yeniden başlatın.</p>
           </article>
-          <article class="new-card" data-release-feature="flagged-lines" id="see-why-a-line-is-flagged">
+          <article class="new-card" id="see-why-a-line-is-flagged">
             <h3>Bir satırın neden işaretlendiğini görün.</h3>
             <p>İşaretlenen bir satırın üzerine gelin veya klavyeyle seçin. F8, geçerli arama sonuçları arasında ilerlemenizi sağlar.</p>
           </article>
@@ -490,7 +530,7 @@
           </article>
           <article class="new-card">
             <h3>Transkriptin tamamını kopyala</h3>
-            <p><b>Paragrafları dışa aktar → Transkriptin tamamını kopyala</b> seçeneğini kullanın. Kopyalanan metin, konuşmacı adlarını, kaydedilmemiş düzenlemeleri ve arama nedeniyle gizlenen satırları da içerir.</p>
+            <p><b>Dışa aktar → Transkriptin tamamını kopyala</b> seçeneğini kullanın. Kopyalanan metin, konuşmacı adlarını, kaydedilmemiş düzenlemeleri ve arama nedeniyle gizlenen satırları da içerir.</p>
           </article>
           <article class="new-card" id="adjust-subtitle-line-breaks">
             <h3>Altyazı satır sonlarını ayarlayın</h3>
@@ -508,7 +548,7 @@
       </div>
       <div class="release-gap">
         <header class="section-head" id="v2-5">
-          <h2 id="previous-release-title">2.5'te neler yeni? <span class="h2-soft">Transkriptinizle çalışmanın daha fazla yolu.</span></h2>
+          <h2>2.5'te neler yeni? <span class="h2-soft">Transkriptinizle çalışmanın daha fazla yolu.</span></h2>
         <time class="release-date" dir="ltr" translate="no" datetime="2026-11-26">2026-11-26</time>
           <p class="section-lede">Bir ses parçası seçin, hasarlı bir kayıttan sesi kurtarın ve transkriptlerinizi düzenleyin veya karşılaştırın. Bu sürüm ayrıca yapay zekâ asistanları için yerel erişim ve GPU sıcaklık sınırı sunuyor; 60'tan fazla hata da giderildi.</p>
         </header>
@@ -602,7 +642,7 @@
         </article>
         <article class="new-card sr">
           <h3>Tek tıklamayla Groq</h3>
-          <p><em>Gelişmiş → AI</em> bölümünde <em>Groq kullan</em> düğmesine basın ve hızlı bir çevrimiçi modelle özetler ve çeviriler oluşturmak için ücretsiz Groq anahtarınızı ekleyin. Farsça için <em>En iyi kalite</em> seçeneği artık Farsça için eğitilmiş bir model kullanıyor.</p>
+          <p><em>Gelişmiş ayarlar → AI Araçları</em> bölümünde <em>Groq kullan</em> düğmesine basın ve hızlı bir çevrimiçi modelle özetler ve çeviriler oluşturmak için ücretsiz Groq anahtarınızı ekleyin. Farsça için <em>En iyi</em> seçeneği artık Farsça için eğitilmiş bir model kullanıyor.</p>
         </article>
       </div>
       <header class="section-head sr release-gap" id="v2-2">
@@ -620,7 +660,7 @@
         </article>
         <article class="new-card sr">
           <h3>Telefonunuzdan kullanın</h3>
-          <p>Web / LAN erişimi sekmesinde <em>Yerel ağda paylaş</em> seçeneğini açın, QR kodu taratın ve aynı Wi-Fi'daki telefondan kayıt gönderin. Sayfada başparmakla basılacak büyüklükte düğmeler var, yazıya dökme işini bilgisayar yapıyor.</p>
+          <p>“Telefondan erişim” sekmesinde <em>Yerel ağda paylaş</em> seçeneğini açın, QR kodu taratın ve aynı Wi-Fi'daki telefondan kayıt gönderin. Sayfada başparmakla basılacak büyüklükte düğmeler var, yazıya dökme işini bilgisayar yapıyor.</p>
         </article>
         <article class="new-card sr">
           <h3>Sağdan sola pencere</h3>
@@ -672,13 +712,13 @@
       <div class="new-grid">
         <article class="new-card sr">
           <h3>Hız ve kalan süre</h3>
-          <p>Yazıya dökme kuyruğu sekmesi, her bir yazıya dökme işleminin ne kadar hızlı ilerlediğini ve yaklaşık ne kadar süre kaldığını gösterir; örneğin <em>yaklaşık 4.8x, 6 dk kaldı</em>. İşlem tamamlandığında ise sonuç kartı hızı, modeli ve kullanılan cihazı bildirir.</p>
-          <figure class="new-shot"><img src="/assets/shots/queue-640.webp" alt="Çalışan iş için yaklaşık 6.8x, 2 dk kaldı gösteren Hız ve kalan süre sütununa sahip Yazıya dökme kuyruğu sekmesi" width="640" height="362" loading="lazy" decoding="async"></figure>
+          <p>“Kuyruk” sekmesi, her bir yazıya dökme işleminin ne kadar hızlı ilerlediğini ve yaklaşık ne kadar süre kaldığını gösterir; örneğin <em>yaklaşık 4.8x, 6 dk kaldı</em>. İşlem tamamlandığında <em>Ayrıntıları göster</em> hızı, modeli ve kullanılan cihazı bildirir.</p>
+          <figure class="new-shot"><img src="/assets/shots/queue-640.webp" alt="Çalışan iş için yaklaşık 6.8x, 2 dk kaldı gösteren Hız ve kalan süre sütununa sahip “Kuyruk” sekmesi" width="640" height="362" loading="lazy" decoding="async"></figure>
         </article>
         <article class="new-card sr" id="make-subtitled-video">
           <h3>Altyazılı video oluştur</h3>
-          <p>Video İndir sekmesinde bu seçeneği işaretleyin; bir bağlantı, altyazıları içine gömülmüş <code>&lt;title&gt;-subbed.mp4</code> hâline gelsin: İlerleme takibi ve çalışan bir İptal seçeneğiyle indirme, yazıya dökme ve gömme tek bir kuyruk işi olarak yürütülür. İndirilen dosya ve transkript saklanır.</p>
-          <figure class="new-shot"><img src="/assets/shots/download-640.webp" alt="“Video İndir” sekmesi: video bağlantısı, klasör, kalite seçicileri, “İndirdikten sonra yazıya dök”, “Altyazılı video oluştur” ve “Daha fazla seçenek”" width="640" height="362" loading="lazy" decoding="async"></figure>
+          <p>“İndir” sekmesinde <em>Daha fazla seçenek</em> altında bu seçeneği işaretleyin; bir bağlantı, altyazıları içine gömülmüş <code>&lt;title&gt;-subbed.mp4</code> hâline gelsin: İlerleme takibi ve çalışan bir İptal seçeneğiyle indirme, yazıya dökme ve gömme tek bir kuyruk işi olarak yürütülür. İndirilen dosya ve transkript saklanır.</p>
+          <figure class="new-shot"><img src="/assets/shots/download-640.webp" alt="“İndir” sekmesi: video bağlantısı, klasör, kalite seçicileri, “İndirdikten sonra yazıya dök”, “Altyazılı video oluştur” ve “Daha fazla seçenek”" width="640" height="362" loading="lazy" decoding="async"></figure>
         </article>
         <article class="new-card sr" id="share-a-transcript-as-one-web-page">
           <h3>Transkripti tek bir web sayfası olarak paylaşın</h3>
@@ -702,7 +742,7 @@
         </article>
         <article class="new-card sr">
           <h3>Hızlı bir başlangıç ve örnek bir klip</h3>
-          <p>Yeni bir kurulum dilinizi, Hızlı veya En iyi kalite tercihini ve bir klasör seçmenizi ister; herhangi bir indirme yapılmadan önce model boyutunu gösterir. 18 saniyelik kamu malı bir klip, kendi dosyanızı seçmeden önce gerçek bir döküm görmenizi sağlar.</p>
+          <p>Yeni bir kurulum dilinizi, “Hızlı” veya “En iyi” tercihini ve bir klasör seçmenizi ister; herhangi bir indirme yapılmadan önce model boyutunu gösterir. 18 saniyelik kamu malı bir klip, kendi dosyanızı seçmeden önce gerçek bir transkript görmenizi sağlar.</p>
         </article>
       </div>
       <p class="feature-more sr">Ayrıca 2.0 ile gelen yenilikler: Metinden Sese, 100.000 karaktere kadar olan metinleri parça parça okur; <em>Güncelle</em> düğmesi video indiriciyi yönetici yetkisi olmadan yeniler ve güncelleme penceresinin yerini sessiz bir güncelleme çubuğu alır. Video Tiling sekmesi kaldırıldı. Her şey <a href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/CHANGELOG.md" rel="noopener">değişiklik günlüğünde</a>.</p>

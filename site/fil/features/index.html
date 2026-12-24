@@ -169,7 +169,7 @@
   "@context": "https://schema.org",
   "@type": "WebPage",
   "datePublished": "2026-12-19",
-  "dateModified": "2026-12-19",
+  "dateModified": "2026-12-24",
   "name": "Lahat ng Feature ng Libreng App para sa Offline na Transcription Gamit ang Whisper",
   "url": "https://whisper-transcriber-suite.com/fil/features/",
   "inLanguage": "fil"
@@ -272,7 +272,7 @@
         <div><a href="#voice">Mga opsyonal na tool sa boses</a></div>
         <div><a href="#comfort">Mga tool sa araw-araw</a></div>
       </div>
-      <div class="versions"><a href="#whats-new">Mga pagbabago sa app</a><a translate="no" href="#v2-6">2.6</a><a translate="no" href="#v2-5">2.5</a><a translate="no" href="#v2-4">2.4</a><a translate="no" href="#v2-3">2.3</a><a translate="no" href="#v2-2">2.2</a><a translate="no" href="#v2-1">2.1</a><a translate="no" href="#v2-0">2.0</a><a translate="no" href="#v1"><bdi dir="ltr">1.x</bdi></a></div>
+      <div class="versions"><a href="#whats-new">Mga pagbabago sa app</a><a translate="no" href="#v2-7">2.7</a><a translate="no" href="#v2-6">2.6</a><a translate="no" href="#v2-5">2.5</a><a translate="no" href="#v2-4">2.4</a><a translate="no" href="#v2-3">2.3</a><a translate="no" href="#v2-2">2.2</a><a translate="no" href="#v2-1">2.1</a><a translate="no" href="#v2-0">2.0</a><a translate="no" href="#v1"><bdi dir="ltr">1.x</bdi></a></div>
     </nav>
     <p class="key">Ang “Sa buong app lang” ay nangangahulugang wala ito sa <a href="/store/#editions">edisyon sa Microsoft Store</a>.</p>
     <p class="film-note">Mga video sa English na may caption. Maglo-load ang YouTube kapag pinindot mo ang play.</p>
@@ -369,7 +369,7 @@
     <li>Pumili ng kalidad, format at saklaw ng oras.</li>
     <li><a href="#limit-download-speed">Limitahan ang bilis ng pag-download</a></li>
     <li>Gamitin ang mga caption na mayroon na.</li>
-    <li>I-transcribe pagkatapos ng download.</li>
+    <li>I-download at i-transcribe sa isang hakbang.</li>
     <li><a href="#make-subtitled-video">Gumawa ng video na may subtitle</a></li>
   </ul>
   <a class="watch upright" href="https://www.youtube.com/watch?v=1Jih3YbyWJQ" data-tour-load="1Jih3YbyWJQ">
@@ -438,7 +438,7 @@
     <li>Ibuod ang mga transcript at ilista ang mga dapat gawin.</li>
     <li>Magtanong tungkol sa isang recording.</li>
     <li>Gumawa ng SRT subtitles sa dalawang wika.</li>
-    <li>Patakbuhin sa computer mo gamit ang karagdagang software o ipadala ang teksto sa provider mo.</li>
+    <li>Patakbuhin ang mga AI tool sa computer mo matapos ang pag-install gamit ang isang button, o ipadala ang teksto sa provider mo.</li>
   </ul>
 </section>
 <section class="ability" id="voice">
@@ -466,21 +466,61 @@
   <section class="section whatsnew" id="whats-new" aria-labelledby="growth">
     <div class="wrap">
       <h2 id="growth">Mga pagbabago sa app</h2>
-      <div data-release="2.6.0">
+      <div data-release="2.7.0">
+        <header class="section-head" id="v2-7">
+          <h2 id="new-title">Ano ang bago sa 2.7. <span class="h2-soft">Mas simpleng mga tab at mas maraming tulong para sa iyong wika.</span></h2>
+        <time class="release-date" dir="ltr" translate="no" datetime="2026-12-24">2026-12-24</time>
+        </header>
+        <div class="new-grid">
+          <article class="new-card" data-release-feature="caption-window" id="live-captions-above-other-programs">
+            <h3>Mga live caption sa ibabaw ng ibang program</h3>
+            <p>Sa <b>Live</b>, i-click ang <b>Window ng caption</b> para makita sa malaking teksto ang mga pinakabagong linya habang gumagamit ka ng ibang program. Hindi humihinto ang pakikinig kapag isinara mo ito.</p>
+          </article>
+          <article class="new-card" data-release-feature="language-models" id="models-for-13-more-languages">
+            <h3>Mga model para sa 13 pang wika</h3>
+            <p>Piliin ang Ruso, Hindi, Turko, Koreano o isa sa iba pang wika at magmumungkahi ang app ng model na sinanay para rito. Sa kabuuan, 20 wika na ang may ganitong model. Galing sa mga naglathala ng mga model o sa isang pampublikong ranking ang mga bilang ng katumpakan. Sa <b>Bumalik sa Whisper</b>, isang click lang at mababawi ang pinili mo.</p>
+          </article>
+          <article class="new-card" data-release-feature="reading-view" id="correct-while-you-read">
+            <h3>Magtama habang nagbabasa</h3>
+            <p>Bumubukas ang transcript bilang tuloy-tuloy na teksto na nasa mga talata. I-double-click ang isang pangungusap para itama ito. Sa <b>Hanapin at Palitan</b>, lagyan ng tsek ang <b>Itama rin ito sa mga bagong transcript</b> para gamitin ang parehong pagtatama mula sa puntong iyon.</p>
+          </article>
+          <article class="new-card" id="record-both-sides-of-a-call">
+            <h3>I-record ang magkabilang panig ng tawag</h3>
+            <p>Sa Windows, piliin ang <b>Mikropono + tunog ng computer</b> sa <b>Live</b>. Pinapanatili ng app ang dalawang recording at minamarkahan ang bawat linya ng “Ako” o “Computer”. Humingi ng pahintulot bago ka mag-record.</p>
+          </article>
+          <article class="new-card" id="find-your-way-faster">
+            <h3>Mas mabilis makita ang kailangan</h3>
+            <p>Unang ipinapakita ng mga tab na “I-download”, “Live”, “Boses” at “Access mula sa telepono” ang mga pangunahing kontrol. Nasa ilalim ng <b>Higit pang mga opsyon</b> ang iba pa. Puwede ka ring maghanap sa <b>Mga advanced na setting</b>.</p>
+          </article>
+          <article class="new-card" id="save-a-part-of-a-recording">
+            <h3>Mag-save ng bahagi ng recording</h3>
+            <p>Alisin ang tsek sa <b>View sa pagbabasa</b> at pumili ng magkakasunod na linya. I-right-click at piliin ang <b>I-save bilang clip…</b> para sa MP3, o MP4 kung video ito. Pindutin ang <b>M</b> para markahan ang mahahalagang linya.</p>
+          </article>
+          <article class="new-card" id="set-up-the-offline-ai-tools-with-one-button">
+            <h3>I-set up ang mga offline na AI tool gamit ang isang button</h3>
+            <p>Kumuha ng buod, listahan ng mga dapat gawin o mga sagot tungkol sa isang recording sa sarili mong computer. Kailangan nito ng 6 GB na memory at download na mga 1.3 GB, at sa Mac, pati ng macOS 13.3 o mas bago. Pinakamahusay gumana sa Ingles ang mga tool, kaya suriin ang mga sagot.</p>
+          </article>
+          <article class="new-card" id="listen-in-persian-and-english">
+            <h3>Ipabasa nang malakas ang teksto sa Persian at Ingles</h3>
+            <p>Kayang basahin nang malakas ng opsyonal na tab na <b>Boses</b> ang mga tekstong Persian at Ingles gamit ang tiny-ava. Sa Windows, lagyan ito ng tsek sa installer; nakatago ito sa bersyong Portable. Gumagana ito offline pagkatapos ng download na mga 46 MB.</p>
+          </article>
+        </div>
+      </div>
+      <div class="release-gap">
         <header class="section-head" id="v2-6">
-          <h2 id="new-title">Ano ang bago sa 2.6. <span class="h2-soft">Mula sa pagre-record hanggang sa mga pinal na subtitle.</span></h2>
+          <h2 id="previous-release-title">Ano ang bago sa 2.6. <span class="h2-soft">Mula sa pagre-record hanggang sa mga pinal na subtitle.</span></h2>
         <time class="release-date" dir="ltr" translate="no" datetime="2026-12-16">2026-12-16</time>
         </header>
         <div class="new-grid">
-          <article class="new-card" data-release-feature="recording-recovery" id="interrupted-recordings">
+          <article class="new-card" id="interrupted-recordings">
             <h3>Mga recording na naantala</h3>
             <p>Pagkatapos mag-crash ang app, buksan ang <b>Live</b> at hanapin ang petsa at tagal ng recording. Buksan ang folder para makita ang na-save na text, o mag-save ng kopya ng audio para i-transcribe.</p>
           </article>
-          <article class="new-card" data-release-feature="storage-drive" id="choose-a-drive-for-models-and-temporary-files">
+          <article class="new-card" id="choose-a-drive-for-models-and-temporary-files">
             <h3>Pumili ng drive para sa mga model at pansamantalang file.</h3>
             <p>Pumili ng drive sa <b>Mabilis na simula</b>. Para ilipat ang mga kasalukuyang file, piliin ang <b>Mga advanced na setting → Ilipat ang mga file…</b> at i-restart ang app kung hihilingin ito.</p>
           </article>
-          <article class="new-card" data-release-feature="flagged-lines" id="see-why-a-line-is-flagged">
+          <article class="new-card" id="see-why-a-line-is-flagged">
             <h3>Tingnan kung bakit minarkahan ang isang linya.</h3>
             <p>Itapat ang pointer sa minarkahang linya o piliin ito gamit ang keyboard. Sinusundan ng F8 ang kasalukuyang mga resulta ng paghahanap.</p>
           </article>
@@ -490,7 +530,7 @@
           </article>
           <article class="new-card">
             <h3>Kopyahin ang buong transkripsyon</h3>
-            <p>Piliin ang <b>I-export ang mga talata → Kopyahin ang buong transkripsyon</b>. Kasama sa kopya ang mga pangalan ng speaker, mga edit na hindi pa nase-save, at mga linyang nakatago dahil sa paghahanap.</p>
+            <p>Piliin ang <b>I-export → Kopyahin ang buong transkripsyon</b>. Kasama sa kopya ang mga pangalan ng speaker, mga edit na hindi pa nase-save, at mga linyang nakatago dahil sa paghahanap.</p>
           </article>
           <article class="new-card" id="adjust-subtitle-line-breaks">
             <h3>Ayusin ang mga line break ng subtitle</h3>
@@ -508,7 +548,7 @@
       </div>
       <div class="release-gap">
         <header class="section-head" id="v2-5">
-          <h2 id="previous-release-title">Ano ang bago sa 2.5. <span class="h2-soft">Mas marami kang magagawa sa transkripsyon mo.</span></h2>
+          <h2>Ano ang bago sa 2.5. <span class="h2-soft">Mas marami kang magagawa sa transkripsyon mo.</span></h2>
         <time class="release-date" dir="ltr" translate="no" datetime="2026-11-26">2026-11-26</time>
           <p class="section-lede">Pumili ng audio track, i-recover ang tunog mula sa sirang recording, at i-edit o ikumpara ang mga transkripsyon mo. Sa bersyong ito, may lokal na access na rin para sa AI assistant at opsyong limitahan ang temperatura ng GPU, at mahigit 60 bug ang naayos.</p>
         </header>
@@ -602,7 +642,7 @@
         </article>
         <article class="new-card sr">
           <h3>Groq sa isang click</h3>
-          <p>Pindutin ang <em>Gamitin ang Groq</em> sa <em>Advanced → AI</em> at idagdag ang iyong libreng Groq key para gumawa ng mga buod at pagsasalin gamit ang mabilis na online model. Gumagamit na ngayon ang Persian <em>Pinakamahusay na kalidad</em> ng model na sinanay para sa Persian.</p>
+          <p>Pindutin ang <em>Gamitin ang Groq</em> sa <em>Mga advanced na setting → Mga AI Tool</em> at idagdag ang iyong libreng Groq key para gumawa ng mga buod at pagsasalin gamit ang mabilis na online model. Para sa Persian, gumagamit na ngayon ang <em>Pinakamahusay</em> ng model na sinanay para sa Persian.</p>
         </article>
       </div>
       <header class="section-head sr release-gap" id="v2-2">
@@ -620,7 +660,7 @@
         </article>
         <article class="new-card sr">
           <h3>Gamitin ito mula sa phone mo</h3>
-          <p>I-on ang <em>Ibahagi sa local network</em> sa tab na Web / LAN access, i-scan ang QR code at magpadala ng recording mula sa phone sa parehong Wi-Fi. May mga button ang page na kasing-laki ng hinlalaki, at ang PC ang gagawa ng transcription.</p>
+          <p>I-on ang <em>Ibahagi sa lokal na network</em> sa tab na “Access mula sa telepono”, i-scan ang QR code at magpadala ng recording mula sa phone sa parehong Wi-Fi. May mga button ang page na kasinlaki ng hinlalaki, at ang PC ang gagawa ng transcription.</p>
         </article>
         <article class="new-card sr">
           <h3>Right-to-left na window</h3>
@@ -672,13 +712,13 @@
       <div class="new-grid">
         <article class="new-card sr">
           <h3>Bilis at natitirang oras</h3>
-          <p>Ipinapakita ng tab ng Pila ng Transcription kung gaano kabilis tumakbo ang bawat transcription at halos kung gaano katagal ang natitira, halimbawa <em>mga 4.8x, 6 min na lang</em>. Nag-uulat ang result card ng bilis, model, at device kapag tapos na ang trabaho.</p>
-          <figure class="new-shot"><img src="/assets/shots/queue-640.webp" alt="Tab ng Pila ng Transcription na may column ng Bilis at natitirang oras na nagpapakita ng mga 6.8x, 2 min na lang para sa tumatakbong trabaho" width="640" height="362" loading="lazy" decoding="async"></figure>
+          <p>Ipinapakita ng tab na “Pila” kung gaano kabilis tumakbo ang bawat transcription at kung mga gaano katagal pa ang natitira, halimbawa <em>mga 4.8x, 6 min na lang</em>. Iniuulat ng <em>Ipakita ang mga detalye</em> ang bilis, model at device kapag tapos na ang trabaho.</p>
+          <figure class="new-shot"><img src="/assets/shots/queue-640.webp" alt="Tab na “Pila” na may column na “Bilis at natitirang oras” na nagpapakita ng mga 6.8x, 2 min na lang para sa tumatakbong trabaho" width="640" height="362" loading="lazy" decoding="async"></figure>
         </article>
         <article class="new-card sr" id="make-subtitled-video">
           <h3>Gumawa ng video na may subtitle</h3>
-          <p>Lagyan ng tsek sa tab ng Mag-download ng Video at ang isang link ay magiging <code>&lt;title&gt;-subbed.mp4</code> kasama ang mga subtitle na nai-burn in: i-download, i-transcribe, at i-burn in bilang isang naka-pilang trabaho na may progress at gumaganang Kanselahin. Ang download at transcript ay pinapanatili.</p>
-          <figure class="new-shot"><img src="/assets/shots/download-640.webp" alt="Tab na “Mag-download ng Video”: link ng video, folder, mga pagpipilian sa kalidad, “I-transcribe pagkatapos ng download”, “Gumawa ng video na may subtitle” at “Higit pang mga opsyon”" width="640" height="362" loading="lazy" decoding="async"></figure>
+          <p>Lagyan ito ng tsek sa ilalim ng <em>Higit pang mga opsyon</em> sa tab na “I-download” at ang isang link ay magiging <code>&lt;title&gt;-subbed.mp4</code> na may mga subtitle na nasa mismong video: pag-download, pag-transcribe at paglalagay ng subtitle bilang iisang trabaho sa pila, na may progreso at gumaganang Kanselahin. Pinapanatili ang download at ang transcript.</p>
+          <figure class="new-shot"><img src="/assets/shots/download-640.webp" alt="Tab na “I-download”: link ng video, folder, mga pagpipilian sa kalidad, “I-transcribe pagkatapos ng download”, “Gumawa ng video na may subtitle” at “Higit pang mga opsyon”" width="640" height="362" loading="lazy" decoding="async"></figure>
         </article>
         <article class="new-card sr" id="share-a-transcript-as-one-web-page">
           <h3>Ibahagi ang isang transcript bilang isang web page</h3>
@@ -702,7 +742,7 @@
         </article>
         <article class="new-card sr">
           <h3>Isang mabilis na pagsisimula at isang sample clip</h3>
-          <p>Hihilingin ng bagong install ang iyong wika, Mabilis o Pinakamahusay na kalidad, at isang folder, at ipapakita ang laki ng model bago mag-download ng kahit ano. Papayagan ka ng isang 18-segundong public-domain clip na makakita ng tunay na transcript bago ka pumili ng sarili mong file.</p>
+          <p>Itatanong ng bagong install ang iyong wika, kung “Mabilis” o “Pinakamahusay”, at isang folder, at ipapakita ang laki ng model bago mag-download ng kahit ano. Sa tulong ng 18-segundong public-domain clip, makakakita ka ng tunay na transcript bago ka pumili ng sarili mong file.</p>
         </article>
       </div>
       <p class="feature-more sr">Bago rin sa 2.0: Binabasa ng Text to Voice ang mga text na hanggang 100,000 karakter nang piraso-piraso, nagre-refresh ang <em>I-update ito</em> button sa video downloader nang walang administrator rights, at pumapalit ang isang tahimik na update bar sa update dialog. Wala na ang Video Tiling tab. Nasa <a href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/CHANGELOG.md" rel="noopener">changelog</a> ang lahat.</p>
