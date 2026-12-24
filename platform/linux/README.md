@@ -37,7 +37,7 @@ compatible NVIDIA driver, cuBLAS and cuDNN.
 The first transcription needs internet access for the chosen model.
 The image shares settings, history and models with the source install.
 Under the usual XDG defaults, look for `WhisperTranscriberSuite` under
-`~/.config`, `~/.local/share` and `~/.cache`. Updated yt-dlp copies go
+`~/.config`, `~/.local/share`, `~/.cache` and (logs) `~/.local/state`. Updated yt-dlp copies go
 to the user's cache. Choose a writable output directory for read-only media.
 Update notices open the download in a browser. Close the app and make
 the replacement executable yourself. Removing the image keeps your data.
