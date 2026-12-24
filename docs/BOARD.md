@@ -5,8 +5,8 @@ New work on `master` ships with the next release.
 
 ## On master since 2.7.0
 
-- Nothing yet beyond the website and README update for 2.7.0. New entries go to the
-  [unreleased changes](CHANGELOG.md#unreleased).
+- Linux fixes: right-to-left transcripts, recording through PipeWire or PulseAudio, menu ticks, launchers and the
+  AppImage. The list is in the [unreleased changes](CHANGELOG.md#unreleased); new entries go there too.
 
 ## Open
 
