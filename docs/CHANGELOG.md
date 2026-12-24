@@ -8,6 +8,9 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 - On Linux, the window has its own class, so a dock can match it to its launcher and icon.
 - The Linux installer names the missing PortAudio library when the microphone cannot be used.
+- Ticks in the menus, such as the one beside **Help → Usage statistics**, are visible on both themes.
+- On Linux without `python3-tk`, starting the app from the menu shows what to install instead of nothing.
+- On Linux, a click on **Export** in the transcript viewer opens the menu instead of picking an entry.
 
 ## [2.7.0] - 2026-12-24
 

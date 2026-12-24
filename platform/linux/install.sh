@@ -41,13 +41,18 @@ say "using Python $PYVER at $("$PY" -c 'import sys;print(sys.executable)')"
   warn "Python $PYVER is older than 3.11 — the app targets 3.11+. Continuing, but upgrade if you hit issues."
 }
 
-# tkinter is needed ONLY for the GUI; the headless CLI runs without it.
-if ! "$PY" -c 'import tkinter' >/dev/null 2>&1; then
+TK_MISSING=0
+warn_tk() {
   warn "python3-tk (tkinter) is missing — the GUI won't start. Install it for the desktop app:"
   warn "    Debian/Ubuntu: sudo apt install python3-tk"
   warn "    Fedora:        sudo dnf install python3-tkinter"
   warn "    Arch:          sudo pacman -S tk"
   warn "The headless 'whisper-transcribe' command works without it."
+}
+# tkinter is needed ONLY for the GUI; the headless CLI runs without it.
+if ! "$PY" -c 'import tkinter' >/dev/null 2>&1; then
+  TK_MISSING=1
+  warn_tk
 fi
 
 # ---------------------------------------------------------------- venv
@@ -152,3 +157,5 @@ echo
 say "Desktop app : whisper-transcriber-suite"
 say "Server / CLI: whisper-transcribe /path/to/media.mp4 --formats srt json"
 say "Update later: ./platform/linux/update.sh   (or re-run this installer)"
+# Again at the end: pip has scrolled the first warning away.
+if [ "$TK_MISSING" = 1 ]; then warn_tk; fi
