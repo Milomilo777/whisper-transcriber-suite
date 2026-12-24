@@ -626,3 +626,17 @@ def test_show_asks_the_window_manager_on_linux_only(monkeypatch):
     monkeypatch.setattr(sys, "platform", "win32")
     controller._show_window()
     assert asked == [5]
+
+
+def test_the_option_says_why_it_is_off_on_a_desktop_without_a_tray(monkeypatch):
+    from app.widgets import tray, tray_linux
+
+    monkeypatch.setattr(tray_linux, "x11_icon_shown", lambda icon: True)
+    _controller_, app, _created, _calls = _linux_controller(monkeypatch, watcher=False)
+    assert tray.desktop_reason(app) == ""
+    _controller_, app, _created, _calls = _linux_controller(monkeypatch, watcher=False, legacy_tray=False)
+    assert tray.desktop_reason(app) == "This desktop shows no tray icons."
+    app.tray = None
+    assert tray.desktop_reason(app) == "This desktop shows no tray icons."
+    monkeypatch.setattr(sys, "platform", "win32")
+    assert tray.desktop_reason(app) == ""

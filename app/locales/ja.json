@@ -1351,6 +1351,7 @@
     "This computer cannot capture that audio source yet.": "このコンピューターではまだその音声ソースを取り込めません。",
     "This copy of the app cannot update its video downloader by itself; a new app version brings a newer one.": "このアプリでは動画ダウンローダーを自動で更新できません。新しいバージョンのアプリに新しいダウンローダーが含まれます。",
     "This cue changed. Reopen the timestamp editor.": "この字幕は変更されました。タイムスタンプ編集画面を開き直してください。",
+    "This desktop shows no tray icons.": "このデスクトップ環境ではトレイ アイコンが表示されません。",
     "This edition stores models, settings and history separately. Uninstalling removes them.": "このエディションでは、モデル、設定、履歴を他のエディションとは別に保存します。アンインストールすると、これらのデータは削除されます。",
     "This file is already in the queue.": "このファイルは既にキューにあります。",
     "This file is not a transcript JSON (its root is not a list).": "このファイルは文字起こしの JSON ではありません（ルートがリストではありません）。",

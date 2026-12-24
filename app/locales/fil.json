@@ -1371,6 +1371,7 @@
     "This computer cannot capture that audio source yet.": "Hindi pa makapag-record ang computer na ito mula sa pinagmumulan ng audio na iyon.",
     "This copy of the app cannot update its video downloader by itself; a new app version brings a newer one.": "Hindi kayang i-update nang kusa ng kopyang ito ng app ang video downloader nito; may kasamang mas bago ang bagong bersyon ng app.",
     "This cue changed. Reopen the timestamp editor.": "Nagbago ang subtitle na ito. Buksan muli ang editor ng timestamp.",
+    "This desktop shows no tray icons.": "Hindi nagpapakita ng mga tray icon ang desktop na ito.",
     "This edition stores models, settings and history separately. Uninstalling removes them.": "Hiwalay na sine-save ng edisyong ito ang mga modelo, setting at history nito. Mabubura ang mga ito kapag in-uninstall mo ang edisyong ito.",
     "This file is already in the queue.": "Nasa pila na ang file na ito.",
     "This file is not a transcript JSON (its root is not a list).": "Hindi transcript JSON ang file na ito (hindi listahan ang root nito).",

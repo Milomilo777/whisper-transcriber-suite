@@ -1391,6 +1391,7 @@
     "This computer cannot capture that audio source yet.": "Цей комп'ютер поки не може записувати звук із цього джерела.",
     "This copy of the app cannot update its video downloader by itself; a new app version brings a newer one.": "Ця копія застосунку не може сама оновити завантажувач відео; новіший завантажувач з'явиться в новій версії застосунку.",
     "This cue changed. Reopen the timestamp editor.": "Цю репліку змінено. Знову відкрийте редактор часових міток.",
+    "This desktop shows no tray icons.": "Це середовище робочого столу не показує значків у треї.",
     "This edition stores models, settings and history separately. Uninstalling removes them.": "Ця версія зберігає моделі, налаштування та історію окремо. У разі видалення цієї версії ці дані буде стерто.",
     "This file is already in the queue.": "Цей файл уже в черзі.",
     "This file is not a transcript JSON (its root is not a list).": "Цей файл не є JSON розшифровки (його корінь — не список).",

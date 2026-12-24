@@ -1445,6 +1445,7 @@
   "This computer cannot capture that audio source yet.": "This computer cannot capture that audio source yet.",
   "This copy of the app cannot update its video downloader by itself; a new app version brings a newer one.": "This copy of the app cannot update its video downloader by itself; a new app version brings a newer one.",
   "This cue changed. Reopen the timestamp editor.": "This cue changed. Reopen the timestamp editor.",
+  "This desktop shows no tray icons.": "This desktop shows no tray icons.",
   "This edition stores models, settings and history separately. Uninstalling removes them.": "This edition stores models, settings and history separately. Uninstalling removes them.",
   "This file is already in the queue.": "This file is already in the queue.",
   "This file is not a transcript JSON (its root is not a list).": "This file is not a transcript JSON (its root is not a list).",

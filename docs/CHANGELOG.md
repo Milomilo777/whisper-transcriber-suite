@@ -32,6 +32,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - On Linux in a right-to-left interface, the time column of the transcript list is no longer cut, and a path shows its first and last slash in their places. A path with a right-to-left name in it is still shown in parts from the right.
 - On Linux, closing the window to the tray works in KDE Plasma and Ubuntu, on X11 and Wayland: the icon is there, its menu has Show, Hide and Exit, and if the icon goes away the window comes back.
 - On Linux with GNOME, the tray icon brings a minimised window back.
+- On Linux, "Minimise to system tray" is greyed out with the reason on a desktop that shows no tray icons.
 
 ## [2.7.0] - 2026-12-24
 

@@ -1371,6 +1371,7 @@
     "This computer cannot capture that audio source yet.": "Αυτός ο υπολογιστής δεν μπορεί ακόμα να καταγράψει αυτή την πηγή ήχου.",
     "This copy of the app cannot update its video downloader by itself; a new app version brings a newer one.": "Αυτό το αντίγραφο της εφαρμογής δεν μπορεί να ενημερώσει αυτόματα το πρόγραμμα λήψης βίντεο. Η νέα έκδοση της εφαρμογής περιλαμβάνει και νεότερη έκδοση του προγράμματος λήψης.",
     "This cue changed. Reopen the timestamp editor.": "Ο υπότιτλος άλλαξε. Ανοίξτε ξανά τον επεξεργαστή χρονικών σημάνσεων.",
+    "This desktop shows no tray icons.": "Αυτό το περιβάλλον εργασίας δεν εμφανίζει εικονίδια στην περιοχή ειδοποιήσεων.",
     "This edition stores models, settings and history separately. Uninstalling removes them.": "Αυτή η έκδοση αποθηκεύει χωριστά τα μοντέλα, τις ρυθμίσεις και το ιστορικό της. Κατά την απεγκατάσταση διαγράφονται όλα αυτά τα στοιχεία.",
     "This file is already in the queue.": "Το αρχείο βρίσκεται ήδη στην ουρά.",
     "This file is not a transcript JSON (its root is not a list).": "Αυτό το αρχείο δεν είναι JSON μεταγραφής (η ρίζα του δεν είναι λίστα).",

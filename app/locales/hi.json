@@ -1371,6 +1371,7 @@
     "This computer cannot capture that audio source yet.": "यह कंप्यूटर अभी वह ऑडियो स्रोत कैप्चर नहीं कर सकता।",
     "This copy of the app cannot update its video downloader by itself; a new app version brings a newer one.": "ऐप की यह कॉपी अपना वीडियो डाउनलोडर खुद अपडेट नहीं कर सकती; ऐप के नए वर्शन के साथ नया डाउनलोडर आता है।",
     "This cue changed. Reopen the timestamp editor.": "यह सबटाइटल बदल गया है। टाइमस्टैम्प संपादक फिर खोलें।",
+    "This desktop shows no tray icons.": "यह डेस्कटॉप ट्रे आइकन नहीं दिखाता।",
     "This edition stores models, settings and history separately. Uninstalling removes them.": "यह संस्करण अपने मॉडल, सेटिंग और इतिहास अलग से सहेजता है। इसे अनइंस्टॉल करने पर ये सभी मिट जाते हैं।",
     "This file is already in the queue.": "यह फ़ाइल पहले से कतार में है।",
     "This file is not a transcript JSON (its root is not a list).": "यह फ़ाइल ट्रांसक्रिप्ट JSON नहीं है (इसका रूट सूची नहीं है)।",

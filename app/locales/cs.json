@@ -1391,6 +1391,7 @@
     "This computer cannot capture that audio source yet.": "Tento počítač zatím nemůže zachytávat tento zdroj zvuku.",
     "This copy of the app cannot update its video downloader by itself; a new app version brings a newer one.": "Tato verze aplikace nedokáže sama aktualizovat stahovač videí. Novější stahovač získáte s novou verzí aplikace.",
     "This cue changed. Reopen the timestamp editor.": "Tento titulek se změnil. Znovu otevřete editor časových značek.",
+    "This desktop shows no tray icons.": "Toto pracovní prostředí nezobrazuje ikony v oznamovací oblasti.",
     "This edition stores models, settings and history separately. Uninstalling removes them.": "Tato edice ukládá modely, nastavení a historii odděleně. Při odinstalaci se tyto údaje smažou.",
     "This file is already in the queue.": "Tento soubor již je ve frontě.",
     "This file is not a transcript JSON (its root is not a list).": "Tento soubor není JSON přepisu (jeho kořen není seznam).",

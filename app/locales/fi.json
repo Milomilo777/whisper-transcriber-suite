@@ -1371,6 +1371,7 @@
     "This computer cannot capture that audio source yet.": "Tämä tietokone ei voi vielä tallentaa ääntä kyseisestä lähteestä.",
     "This copy of the app cannot update its video downloader by itself; a new app version brings a newer one.": "Tämä sovellusversio ei voi itse päivittää videolataajaa. Uuden sovellusversion mukana tulee uudempi videolataaja.",
     "This cue changed. Reopen the timestamp editor.": "Tämä tekstitysrivi on muuttunut. Avaa aikaleimaeditori uudelleen.",
+    "This desktop shows no tray icons.": "Tämä työpöytäympäristö ei näytä ilmoitusalueen kuvakkeita.",
     "This edition stores models, settings and history separately. Uninstalling removes them.": "Tämä versio tallentaa mallinsa, asetuksensa ja historiansa erikseen. Ne poistetaan, kun poistat tämän version asennuksen.",
     "This file is already in the queue.": "Tämä tiedosto on jo jonossa.",
     "This file is not a transcript JSON (its root is not a list).": "Tämä tiedosto ei ole litteroinnin JSON (sen juuri ei ole luettelo).",

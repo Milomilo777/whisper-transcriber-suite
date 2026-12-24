@@ -1351,6 +1351,7 @@
     "This computer cannot capture that audio source yet.": "这台电脑暂时无法采集该音频来源。",
     "This copy of the app cannot update its video downloader by itself; a new app version brings a newer one.": "当前安装的这份应用无法自行更新视频下载器；新版应用会自带更新的下载器。",
     "This cue changed. Reopen the timestamp editor.": "这条字幕已更改。请重新打开时间戳编辑器。",
+    "This desktop shows no tray icons.": "此桌面环境不显示托盘图标。",
     "This edition stores models, settings and history separately. Uninstalling removes them.": "此版本单独存储模型、设置和历史记录。卸载此版本会删除这些数据。",
     "This file is already in the queue.": "此文件已在队列中。",
     "This file is not a transcript JSON (its root is not a list).": "此文件不是转录 JSON（其根元素不是列表）。",

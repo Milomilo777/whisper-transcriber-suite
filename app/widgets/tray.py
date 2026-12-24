@@ -75,6 +75,16 @@ def unavailable_reason() -> str:
     return ""
 
 
+def desktop_reason(app: Any) -> str:
+    """Linux: why the option is of no use on this desktop; "" while the icon of ``app`` is on
+    screen. Some desktops (plain GNOME) have no place for one."""
+    if not sys.platform.startswith("linux") or not hasattr(app, "tray"):
+        return ""
+    if app.tray is not None and app.tray.is_supported():
+        return ""
+    return _("This desktop shows no tray icons.")
+
+
 def _build_icon_image(active: bool, size: int = 64) -> Any:
     """Render a flat-colour circle for the tray icon.
 
