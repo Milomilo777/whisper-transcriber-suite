@@ -102,7 +102,7 @@ def stop(executable: str, started: float, receipt: Path) -> bool:
             phase = "terminate"
             process.terminate()  # psutil also checks PID reuse before signalling.
             phase = "wait"
-            process.wait(timeout=3)
+            process.wait(timeout=20)  # a busy CI Mac took more than 3 seconds
         except psutil.NoSuchProcess:
             continue
         except (psutil.AccessDenied, psutil.TimeoutExpired) as error:

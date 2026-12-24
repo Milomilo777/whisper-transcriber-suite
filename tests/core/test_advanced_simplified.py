@@ -712,7 +712,7 @@ def test_a_failed_save_keeps_the_dialog_open_and_says_so(monkeypatch) -> None:
     assert closed == []
 
 
-def test_a_retry_after_a_failed_save_still_applies_the_changes(monkeypatch) -> None:
+def test_a_retry_after_a_failed_save_still_applies_the_changes(tmp_path, monkeypatch) -> None:
     """A failed save restores the values in memory, so the retry sees the change."""
     import tkinter.messagebox as mb
 
@@ -734,7 +734,7 @@ def test_a_retry_after_a_failed_save_still_applies_the_changes(monkeypatch) -> N
     app._confirm_backend_switch = lambda _d: True
     app._restart_watched_folder = lambda: calls.__setitem__("restart", calls["restart"] + 1)
     dlg = _fake_dialog(app, _backend_display=_V(adv.ENGINE_CHOICES[1][0]),
-                       _watched_folder=_V("C:/w"), _watched_folder_enabled=_V(True))
+                       _watched_folder=_V(str(tmp_path)), _watched_folder_enabled=_V(True))
     adv.AdvancedDialog._save_and_close(dlg)  # type: ignore[arg-type]
     assert cfg["transcribe_backend"] == "faster_whisper"  # unsaved change undone
     assert cfg["watched_folder"] == ""

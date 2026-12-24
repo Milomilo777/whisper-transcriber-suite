@@ -741,7 +741,7 @@ def test_caption_only_task_turned_offline_while_waiting_starts_nothing(monkeypat
     assert events[-1] == ("error", task, offline.message("downloading this link"))
 
 
-def test_download_after_yes_waits_for_the_new_lookup(monkeypatch):
+def test_download_after_yes_waits_for_the_new_lookup(tmp_path, monkeypatch):
     from tkinter import messagebox
 
     from app.services import download_service as ds
@@ -754,7 +754,7 @@ def test_download_after_yes_waits_for_the_new_lookup(monkeypatch):
         return True
 
     app = SimpleNamespace(
-        download_url_var=_Var("https://www.youtube.com/watch?v=x"), download_folder_var=_Var("C:/dl"),
+        download_url_var=_Var("https://www.youtube.com/watch?v=x"), download_folder_var=_Var(str(tmp_path)),
         download_mode_var=_Var("Audio"), audio_format_var=_Var(""), video_format_var=_Var(""),
         output_format_var=_Var("mp3"), ensure_online=ensure_online, log=logs.append,
         audio_format_map={}, video_format_map={},

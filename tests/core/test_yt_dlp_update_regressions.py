@@ -14,6 +14,7 @@ def test_run_killing_tree_subprocess_leak(monkeypatch):
         def __init__(self):
             self.pid = 12345
             self.returncode = None
+            self.stdout = self.stderr = None
 
         def communicate(self, timeout=None):
             raise ValueError("Some other error")

@@ -549,7 +549,7 @@ def test_every_theme_font_is_segoe_ui_after_every_theme_switch(
 ) -> None:
     sv_ttk = pytest.importorskip("sv_ttk")
     windows.add("Segoe UI Semibold")
-    if sys.platform == "darwin":  # the face is only pretended there, so its substitute is rightly made bold
+    if sys.platform != "win32":  # the face is only pretended there, so its substitute is rightly made bold
         monkeypatch.setattr(script_fonts.fonts, "embolden_substitutes", lambda _root: False)
     for theme in ("light", "dark", "light"):
         sv_ttk.set_theme(theme, root)

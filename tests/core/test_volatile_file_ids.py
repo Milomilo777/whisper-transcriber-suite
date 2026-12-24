@@ -109,6 +109,9 @@ def test_burned_video_replaces_the_approved_file(tmp_path, entry_ids):
     staged.write_bytes(b"new video")
     assert burn_subs._publish_burn(str(staged), str(target), False, approved) == str(target)
     assert target.read_bytes() == b"new video"
+    # Only Windows moves the staged file; elsewhere the burn that made it removes it afterwards.
+    if os.name != "nt":
+        staged.unlink()
     assert [p.name for p in tmp_path.iterdir()] == [target.name]
 
 

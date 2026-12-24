@@ -43,9 +43,12 @@ def _hang_after(monkeypatch, pid_file: Path):
     """Every yt-dlp start becomes a loader with a hanging child; the limit runs once both live."""
     class Loader(subprocess.Popen):
         def __init__(self, cmd, **kwargs):
-            super().__init__([sys.executable, "-c", _LOADER, str(pid_file)], **kwargs)
+            self.hangs = cmd[0] != "taskkill"  # ending the tree must really happen
+            super().__init__([sys.executable, "-c", _LOADER, str(pid_file)] if self.hangs else cmd, **kwargs)
 
         def communicate(self, *args, **kwargs):
+            if not self.hangs:
+                return super().communicate(*args, **kwargs)
             deadline = time.monotonic() + HANG_TIMEOUT
             while not pid_file.exists() and time.monotonic() < deadline:
                 time.sleep(0.02)

@@ -45,7 +45,8 @@ def test_two_long_names_that_become_equal_do_not_collide(tmp_path):
 def test_the_team_document_keeps_its_fixed_ending(tmp_path):
     pytest.importorskip("docx")
     name, = _export(tmp_path, "d" * 245, ["smtv_docx"], lang="en")
-    assert len(name) == 255 and name.endswith("d -Transcription in English – Translation in English.docx")
+    taken = len(name) if os.name == "nt" else len(os.fsencode(name))  # NTFS counts letters, the others bytes
+    assert taken == 255 and name.endswith("d -Transcription in English – Translation in English.docx")
     assert tr._smtv_output_path("talk vol. 2", "en").startswith("talk vol. 2 -Transcription")
 
 

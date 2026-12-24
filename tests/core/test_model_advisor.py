@@ -159,6 +159,8 @@ def _open_dialog(monkeypatch, tmp_path, status, config):
 
 def test_dialog_follows_a_cpu_setting_even_with_a_gpu(monkeypatch, tmp_path):
     pytest.importorskip("tkinter")
+    monkeypatch.setattr(hw, "system_ram_gb", lambda: 32.0)
+    monkeypatch.setattr(hw, "physical_cpu_cores", lambda: 8)
     root, dlg = _open_dialog(monkeypatch, tmp_path, _gpu(24576), {"device": "cpu"})
     try:
         assert "models run on the GPU" not in dlg.summary_var.get()

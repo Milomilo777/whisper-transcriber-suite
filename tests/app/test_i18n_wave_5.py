@@ -604,7 +604,7 @@ def test_tk_english_texts_match_the_capture_made_before_translation(
         english: None, monkeypatch: pytest.MonkeyPatch) -> None:
     expected = _load_fixture()["tk"]
     got = json.loads(json.dumps(capture_tk(monkeypatch)))
-    if sys.platform == "darwin":  # Mac dialogs have their buttons in another order: the same texts, each as often
+    if sys.platform != "win32":  # Mac and Linux dialogs have their buttons in another order: the same texts, each as often
         got, expected = ({key: sorted(rows, key=json.dumps) for key, rows in part.items()} for part in (got, expected))
     assert got == expected
 

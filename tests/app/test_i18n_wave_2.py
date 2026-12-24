@@ -401,6 +401,8 @@ def test_capture_or_compare_english_texts(harness: _Harness) -> None:
         FIXTURE.write_text(json.dumps(states, indent=1, ensure_ascii=False) + "\n",
                            encoding="utf-8", newline="\n")
     expected = _expected_for_platform(json.loads(FIXTURE.read_text(encoding="utf-8")))
+    if sys.platform != "win32":  # the same texts at the same places; the dialogs' buttons are made in another order
+        states, expected = ({key: sorted(rows) for key, rows in part.items()} for part in (states, expected))
     assert states == expected
 
 

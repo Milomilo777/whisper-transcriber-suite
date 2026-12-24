@@ -30,6 +30,10 @@ def _find(widget: tk.Misc, kind: type) -> list[Any]:
     return found
 
 
+def _button(dialog: tk.Misc, text: str) -> Any:
+    return next(b for b in _find(dialog, ttk.Button) if str(b.cget("text")) == text)
+
+
 def _drive(root: tk.Tk, act: Any) -> None:
     """Run ``act(dialog)`` once the dialog opened by the next call is up."""
     def later() -> None:
@@ -45,7 +49,7 @@ def test_ask_text_returns_the_typed_name(root):
         assert entry.selection_present()  # typing replaces the old name
         entry.delete(0, "end")
         entry.insert(0, "\u0633\u0627\u0631\u0627")
-        _find(dialog, ttk.Button)[0].invoke()
+        _button(dialog, "OK").invoke()
 
     _drive(root, act)
     answer = ask_text_mod.ask_text(root, "Rename speaker", "New name:", initial="Speaker 1")
@@ -53,7 +57,7 @@ def test_ask_text_returns_the_typed_name(root):
 
 
 def test_ask_text_cancelled_is_none_not_empty(root):
-    _drive(root, lambda dialog: _find(dialog, ttk.Button)[1].invoke())
+    _drive(root, lambda dialog: _button(dialog, "Cancel").invoke())
     assert ask_text_mod.ask_text(root, "Rename speaker", "New name:", initial="x") is None
 
 

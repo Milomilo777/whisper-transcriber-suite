@@ -88,7 +88,11 @@ def test_viewer_edit_split_read_and_compare_on_desktop(tmp_path, monkeypatch):
             assert viewer._reading_text.tag_cget(RTL_TAG, "justify") == "right"
             assert RTL_TAG in viewer._reading_text.tag_names(viewer._reading_text.tag_ranges("paragraph_1")[0])
             # A box with right-to-left letters keeps its caret itself: Tk's mark would cut the row.
-            viewer._reading_text.select(*[str(viewer._reading_text.tag_ranges("paragraph_1")[0])] * 2)
+            # Elsewhere Tk orders such text itself and the caret is its mark.
+            place = str(viewer._reading_text.tag_ranges("paragraph_1")[0])
+            viewer._reading_text.select(place, place)
+            if not viewer._reading_text._keeps_rows:
+                viewer._reading_text.mark_set("insert", place)
             viewer._seek_reading_caret(None)
             assert seeks[-1] == 5
             with monkeypatch.context() as patch:
