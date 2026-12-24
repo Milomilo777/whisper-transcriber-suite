@@ -16,9 +16,9 @@ every Python package ships inside the distribution under
 | Component | Typical license | Notes |
 |---|---|---|
 | **CPython** (embeddable runtime) | PSF License Agreement | The `python\` folder in the distribution. |
-| **FFmpeg** (`ffmpeg.exe`, `ffprobe.exe`) | GPL-3.0-or-later (the bundled builds are configured with `--enable-gpl --enable-version3` and include libx264/libx265) | Used for audio/video decode, slicing, subtitle burn-in. Windows: the gyan.dev "essentials" build pinned in `platform/windows/build-deps.json`; macOS: the evermeet.cx (Intel) and martin-riedl.de (Apple Silicon) static builds pinned in `platform/macos/pyinstaller/fetch_mac_binaries.sh`. GPL obligations (license text + source availability) apply; see "FFmpeg corresponding source" below. |
+| **FFmpeg** (`ffmpeg.exe`, `ffprobe.exe`) | GPL-3.0-or-later (the bundled builds are configured with `--enable-gpl --enable-version3` and include libx264/libx265) | Used for audio/video decode, slicing, subtitle burn-in. Windows: the gyan.dev "essentials" build pinned in `platform/windows/build-deps.json`; macOS: the evermeet.cx (Intel) and martin-riedl.de (Apple Silicon) static builds pinned in `platform/macos/pyinstaller/fetch_mac_binaries.sh`; Linux AppImage: the BtbN `linux64-gpl-8.1` build pinned in `platform/linux/build_appimage.sh`. GPL obligations (license text + source availability) apply; see "FFmpeg corresponding source" below. |
 | **Microsoft Visual C++ runtime** (`msvcp140.dll`, `msvcp140_1.dll`, `msvcp140_atomic_wait.dll`, `vcruntime140.dll`, `vcruntime140_1.dll`, `vcruntime140_threads.dll` in `python\`) | Microsoft Software License Terms (Visual Studio "Distributable Code"); not covered by this project's BSD licence | Unmodified Microsoft files, deployed app-local so the app starts on a PC without the Visual C++ Redistributable. See "Microsoft Visual C++ runtime" below. |
-| **yt-dlp** (bundled Windows/macOS distributions) | GPL-3.0-or-later (combined PyInstaller distribution) | Video downloads. yt-dlp itself remains under the Unlicense; bundled third-party components have their own terms. See [upstream licensing](https://github.com/yt-dlp/yt-dlp/tree/2026.12.12#licensing) and the [compiled third-party licenses](https://github.com/yt-dlp/yt-dlp/blob/2026.12.12/THIRD_PARTY_LICENSES.txt). |
+| **yt-dlp** (bundled Windows, macOS and Linux AppImage distributions) | GPL-3.0-or-later (combined PyInstaller distribution) | Video downloads. yt-dlp itself remains under the Unlicense; bundled third-party components have their own terms. See [upstream licensing](https://github.com/yt-dlp/yt-dlp/tree/2026.12.12#licensing) and the [compiled third-party licenses](https://github.com/yt-dlp/yt-dlp/blob/2026.12.12/THIRD_PARTY_LICENSES.txt). |
 | **Deno** (`deno.exe`) | MIT | JavaScript runtime that yt-dlp uses for YouTube. |
 
 ### Microsoft Visual C++ runtime
@@ -56,12 +56,15 @@ stale. The pins (URL, size, SHA-256) are in `platform/ffmpeg-source.json`.
 | Windows: gyan.dev essentials build `9.0.2` | FFmpeg 9.0.2 release: https://ffmpeg.org/releases/ffmpeg-9.0.2.tar.xz (signature: https://ffmpeg.org/releases/ffmpeg-9.0.2.tar.xz.asc). The build names commit `946fcce07b` (https://github.com/GyanD/codexffmpeg/releases/tag/9.0.2), which is the commit of the release tag `n9.0.2`. | `8c3850283eb25fa026482078a04051e0be17347b09ef81a0849bec15a96e002e` |
 | macOS Intel: evermeet.cx FFmpeg 9.0.2 | FFmpeg 9.0.2 release: https://ffmpeg.org/releases/ffmpeg-9.0.2.tar.xz (signature: https://ffmpeg.org/releases/ffmpeg-9.0.2.tar.xz.asc) | `8c3850283eb25fa026482078a04051e0be17347b09ef81a0849bec15a96e002e` |
 | macOS Apple silicon: ffmpeg.martin-riedl.de build `1789931890_9.0.2` | the same FFmpeg 9.0.2 release tarball; build script: https://git.martin-riedl.de/ffmpeg/build-script | (as above) |
+| Linux AppImage: BtbN `linux64-gpl-8.1` build `n8.1.3-1018-g945159fc5b` | FFmpeg git commit `945159fc5ba05803b630b64bfe62ace6d50b85ad` (release/8.1 branch): https://codeload.github.com/FFmpeg/FFmpeg/tar.gz/945159fc5ba05803b630b64bfe62ace6d50b85ad | `5c7e577c1b820fb0f7f22354878e540cd08a025125b893e55bfc8d4dc200647a` |
 
 The FFmpeg tarball is the source of FFmpeg itself. The static builds also link third-party
 libraries (for example x264 and x265); their projects publish those sources, and the
 builders list the libraries and versions: https://www.gyan.dev/ffmpeg/builds/ (Windows),
 https://evermeet.cx/ffmpeg/ (macOS Intel) and the `versions.txt` next to each build at
-https://ffmpeg.martin-riedl.de/ (macOS Apple silicon).
+https://ffmpeg.martin-riedl.de/ (macOS Apple silicon). For the Linux AppImage, `scripts.d` of the
+build scripts names the repository and commit of each library:
+https://github.com/BtbN/FFmpeg-Builds/tree/c749f2e6531ef8ff4b83c5babe7af739d5243aa6/scripts.d
 
 ## Bundled Python packages (selected)
 

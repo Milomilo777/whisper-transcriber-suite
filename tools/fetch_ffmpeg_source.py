@@ -8,9 +8,11 @@ so only verified tarballs ever land in the output folder.
 
 Usage (standard library only, Python 3.10+):
   python tools/fetch_ffmpeg_source.py --out DIR --app-version X.Y.Z
-                                      [--platform windows|macos|all]   (default: all)
+                                      [--platform windows|macos|linux|all]   (default: all)
   python tools/fetch_ffmpeg_source.py --out DIR --app-version X.Y.Z --check
                                       verify files already in DIR, no network
+"all" means Windows and macOS. The Linux source belongs only to a release that contains the
+AppImage, so it is fetched and checked by name (--platform linux), in a second call.
 Files are named after the release, so they sort after the installer, the Portable ZIP and the
 macOS disk images on the release page.
 """
@@ -28,7 +30,8 @@ import fetch_windows_build_deps as _fetch  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 PINS = ROOT / "platform" / "ffmpeg-source.json"
-PLATFORMS = ("windows", "macos")
+PLATFORMS = ("windows", "macos", "linux")
+EVERY_RELEASE = ("windows", "macos")  # what "all" selects
 _VERSION = re.compile(r"[0-9]+\.[0-9]+\.[0-9]+")
 _NAME = re.compile(r"[A-Za-z0-9._-]+")
 
@@ -81,7 +84,8 @@ def _verified(path: Path, dep: dict[str, Any]) -> bool:
 def select(deps: list[dict[str, Any]], platform: str) -> list[dict[str, Any]]:
     if platform != "all" and platform not in PLATFORMS:
         raise FetchError(f"unknown platform {platform!r}")
-    return [d for d in deps if platform in ("all", d["platform"])]
+    wanted = EVERY_RELEASE if platform == "all" else (platform,)
+    return [d for d in deps if d["platform"] in wanted]
 
 
 def fetch(deps: list[dict[str, Any]], out: Path, app_version: str, *,
@@ -122,7 +126,8 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--app-version", required=True, metavar="X.Y.Z",
                     help="the release the files are attached to (used in the file names)")
     ap.add_argument("--platform", choices=(*PLATFORMS, "all"), default="all",
-                    help="which builds' source to fetch (a Windows-only release needs 'windows')")
+                    help="which builds' source to fetch (a Windows-only release needs 'windows'; "
+                         "'all' is Windows and macOS, the AppImage needs 'linux' as well)")
     ap.add_argument("--check", action="store_true", help="verify files already in --out, no network")
     args = ap.parse_args(argv)
     try:

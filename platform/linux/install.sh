@@ -11,10 +11,7 @@
 # Re-run any time to update the venv after a `git pull` (idempotent), or
 # use ./platform/linux/update.sh.
 #
-# One-liner (only works if the repo is reachable — public, or with a token
-# baked into the URL; this repo is private, so the normal path is to clone
-# it first and run this script from the checkout):
-#   curl -fsSL <raw-url>/platform/linux/install.sh | bash
+# Clone the repo first and run this script from the checkout.
 set -euo pipefail
 
 # ---------------------------------------------------------------- paths
@@ -64,6 +61,14 @@ python -m pip install -r "$REPO_ROOT/requirements.txt"
 # yt-dlp ships as a binary on Windows; on Linux pull it from PyPI so the
 # Download tab + the URL handoff work. Lives in the venv's bin/.
 python -m pip install --upgrade yt-dlp
+
+# The sounddevice wheel has no PortAudio library of its own on Linux.
+if ! python -c 'import sounddevice' >/dev/null 2>&1; then
+  warn "the PortAudio library is missing — the Live tab cannot use the microphone. Install it:"
+  warn "    Debian/Ubuntu: sudo apt install libportaudio2"
+  warn "    Fedora:        sudo dnf install portaudio"
+  warn "    Arch:          sudo pacman -S portaudio"
+fi
 
 # ---------------------------------------------------------------- ffmpeg
 mkdir -p "$REPO_ROOT/bin"
@@ -133,6 +138,7 @@ Name=Whisper Transcriber Suite
 Comment=Offline transcription + subtitle downloader
 Exec="$BIN_LOCAL/whisper-transcriber-suite"
 Icon=$ICON_SRC
+StartupWMClass=Whispertranscribersuite
 Terminal=false
 Categories=AudioVideo;Audio;Utility;
 EOF

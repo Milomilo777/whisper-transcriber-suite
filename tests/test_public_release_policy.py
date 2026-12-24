@@ -73,6 +73,20 @@ def test_upload_guard_keeps_packages_and_gpl_source():
     ])
 
 
+def test_appimage_is_uploaded_only_with_its_own_ffmpeg_source():
+    from tools import fetch_ffmpeg_source as source
+
+    names = {dep["platform"]: source.asset_name(dep, "2.8.0") for dep in source.load_pins()}
+    image = "dist/WhisperTranscriberSuite-v2.8.0-linux-x86_64.AppImage"
+    policy.check_release_assets([image, names["linux"], names["windows"]])
+    with pytest.raises(AssertionError, match="FFmpeg source"):
+        policy.check_release_assets([image, names["windows"]])
+    policy.check_release_assets([names["windows"]])  # Windows and Mac releases need no Linux source
+    # The name carries a commit id with git's "g" prefix; the release notes may still show it.
+    notes = (ROOT / "docs/releases/2.4.0.md").read_text(encoding="utf-8")
+    policy.check_release_notes(notes + "\n" + names["linux"])
+
+
 def test_upload_guard_requires_explicit_assets():
     with pytest.raises(AssertionError, match="explicit"):
         policy.check_release_assets([])

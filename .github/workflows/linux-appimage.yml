@@ -45,6 +45,13 @@ jobs:
           docker run --rm -i -v "$IMAGE:/suite:ro" -v "$PWD/evidence:/out" \
             -v "$RUNNER_TEMP/squashfs-root:/bundle:ro" ubuntu:24.04 bash \
             < platform/linux/check_container.sh 2>&1 | tee evidence/noble.log
+      - name: Start without FUSE in Ubuntu 26.04
+        if: ${{ !cancelled() && env.IMAGE != '' }}
+        shell: bash
+        run: |
+          docker run --rm -i -v "$IMAGE:/suite:ro" -v "$PWD/evidence:/out" \
+            -v "$RUNNER_TEMP/squashfs-root:/bundle:ro" ubuntu:26.04 bash \
+            < platform/linux/check_container.sh 2>&1 | tee evidence/resolute.log
       - name: Transcribe and burn from the image
         if: ${{ !cancelled() && env.IMAGE != '' }}
         shell: bash
@@ -59,8 +66,8 @@ jobs:
         if: ${{ !cancelled() && env.IMAGE != '' }}
         run: |
           python3 tools/linux_gui/appimage_logs.py evidence/smoke \
-            evidence/smoke.log evidence/jammy.log evidence/noble.log \
-            evidence/jammy-logs/*.log* evidence/noble-logs/*.log*
+            evidence/smoke.log evidence/jammy.log evidence/noble.log evidence/resolute.log \
+            evidence/jammy-logs/*.log* evidence/noble-logs/*.log* evidence/resolute-logs/*.log*
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:

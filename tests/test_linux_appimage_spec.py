@@ -6,6 +6,8 @@ import runpy
 import sys
 from types import SimpleNamespace
 
+import pytest
+
 
 ROOT = Path(__file__).resolve().parents[1]
 LINUX = ROOT / "platform/linux"
@@ -30,6 +32,46 @@ def _record_spec(monkeypatch, extra=()):
 def test_linux_spec_includes_pillow_tk_finder(monkeypatch):
     # The native _imagingtk extension imports this by name on first PhotoImage.
     assert "PIL._tkinter_finder" in _record_spec(monkeypatch)["a"].hiddenimports
+
+
+def test_linux_spec_leaves_out_the_vulnerable_image_math(monkeypatch):
+    # GHSA-rr9w-vmjp-9cg9: Pillow up to 13.0.0 and no fixed release to pin.
+    analysis = _record_spec(monkeypatch)["a"]
+    assert {"PIL.ImageMath", "PIL._imagingmath"} <= set(analysis.excludes)
+    assert not set(analysis.excludes) & set(analysis.hiddenimports)
+    users = [path for folder in ("app", "core") for path in (ROOT / folder).rglob("*.py")
+             if "ImageMath" in path.read_text(encoding="utf-8")]
+    assert users == []
+
+
+def test_linux_spec_ships_the_windows_data_files(monkeypatch):
+    spec = ast.parse((ROOT / "whisper_project_onedir.spec").read_text(encoding="utf-8"))
+    datas = next(x.value for x in ast.walk(spec) if isinstance(x, ast.keyword) and x.arg == "datas")
+    windows = {tuple(ast.literal_eval(x)) for x in datas.elts if isinstance(x, ast.Tuple)}
+    windows.remove(("bin", "bin"))  # build_appimage.sh puts the Linux tools there itself
+    assert ("app/locales", "app/locales") in windows
+    linux = {(Path(source).relative_to(ROOT).as_posix(), target)
+             for source, target in _record_spec(monkeypatch)["a"].datas}
+    assert windows <= linux
+
+
+def test_pinned_packages_satisfy_the_runtime_requirements():
+    requirements = pytest.importorskip("packaging.requirements")
+    pins = {}
+    for line in (LINUX / "appimage-requirements.txt").read_text(encoding="utf-8").splitlines():
+        if line and not line.startswith("#"):
+            name, version = line.split()[0].split("==")
+            pins[name.lower()] = version
+    checked = 0
+    for line in (ROOT / "requirements.txt").read_text(encoding="utf-8").splitlines():
+        if not (text := line.split("#")[0].strip()):
+            continue
+        wanted = requirements.Requirement(text)
+        if wanted.marker and not wanted.marker.evaluate({"sys_platform": "linux"}):
+            continue
+        assert pins[wanted.name.lower().replace("_", "-")] in wanted.specifier, text
+        checked += 1
+    assert checked > 15
 
 
 def test_linux_spec_includes_windows_imports(monkeypatch):

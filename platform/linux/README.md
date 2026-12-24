@@ -13,7 +13,9 @@ chmod +x "${image[0]}"
 "${image[0]}" transcribe "/path/to/recording.mp4" --model tiny --formats txt srt
 ```
 
-Without libfuse2, insert `--appimage-extract-and-run` immediately after
+The image does not need libfuse2. To mount itself it uses `fusermount3` from the
+`fuse3` package, which Ubuntu desktops include. Where mounting is not possible (a container, or
+`fuse3` missing), insert `--appimage-extract-and-run` immediately after
 the filename on each launch. This needs executable temporary storage and
 space for the unpacked app. For repeated use, run with `--appimage-extract`
 once in an empty folder and use `./squashfs-root/AppRun` instead.
@@ -21,7 +23,7 @@ FFmpeg and FFprobe licence notices are in `squashfs-root/usr/bin/notices/`.
 The bundled FFmpeg is a GPL build.
 
 The target is glibc 2.35 or newer on an x86_64 desktop, including Ubuntu
-22.04 and 24.04, Linux Mint 21 and 22, and Debian 12 and 13. Ubuntu 22.04
+22.04, 24.04 and 26.04, Linux Mint 21 and 22, and Debian 12 and 13. Ubuntu 22.04
 is the oldest standard Ubuntu LTS runner targeted here. Older glibc and
 musl systems are outside this build's target. Use X11 or XWayland, install
 fonts for the scripts you use and enable a system tray for tray controls.
@@ -35,7 +37,7 @@ compatible NVIDIA driver, cuBLAS and cuDNN.
 The first transcription needs internet access for the chosen model.
 The image shares settings, history and models with the source install.
 Under the usual XDG defaults, look for `WhisperTranscriberSuite` under
-`~/.config`, `~/.local/share` and `~/.cache`. Updated yt-dlp copies go
+`~/.config`, `~/.local/share`, `~/.cache` and (logs) `~/.local/state`. Updated yt-dlp copies go
 to the user's cache. Choose a writable output directory for read-only media.
 Update notices open the download in a browser. Close the app and make
 the replacement executable yourself. Removing the image keeps your data.
@@ -45,14 +47,14 @@ the replacement executable yourself. Removing the image keeps your data.
 Run **Build Linux AppImage** in Actions on the reviewed revision. It runs
 `bash platform/linux/build_appimage.sh` on Ubuntu 22.04 with Python 3.11
 and Tk, then scans the extracted ELF files, opens the app in clean
-Ubuntu 22.04 and 24.04 containers and transcribes the sample from the CLI and GUI under Xvfb.
+Ubuntu 22.04, 24.04 and 26.04 containers and transcribes the sample from the CLI and GUI under Xvfb.
 It records the external folder opener’s library settings in `external-env.json`
 and checks subtitle pixels after encoding. On the runner, it installs VLC
 after packaging and checks that the sample's playback clock advances.
 Tracebacks and ERROR records in the desktop and worker logs fail the build. Inspect `linux-diagnostics` for
 logs, screenshots, file size and per-file glibc requirements. The
 `linux-x86_64` artifact requires successful checks. No release is created.
-Before shipping, attach the matching FFmpeg source as described in
+Before shipping, attach the matching FFmpeg source (`--platform linux`) as described in
 [the release process](../../docs/RELEASE_PROCESS.md), and check the microphone, tray, RTL layout, a download and
 tool update across restarts on a real desktop.
 
@@ -88,6 +90,15 @@ The installer:
 The GUI needs **python3-tk** and a display:
 `sudo apt install python3-tk` (Debian/Ubuntu) · `sudo dnf install
 python3-tkinter` (Fedora) · `sudo pacman -S tk` (Arch).
+
+The microphone needs the PortAudio library: `libportaudio2` (Debian/Ubuntu) ·
+`portaudio` (Fedora, Arch).
+
+A fresh Ubuntu or Debian desktop needs all of these before the clone:
+
+```bash
+sudo apt install git python3-venv python3-tk libportaudio2
+```
 
 ## Desktop use
 

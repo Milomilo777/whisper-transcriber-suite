@@ -1800,7 +1800,13 @@ class App(tk.Tk):
     _exit_from_tray: bool
 
     def __init__(self) -> None:
-        super().__init__()
+        if sys.platform == "linux":
+            # The X11 window class. A desktop finds the program's icon and pinned launcher by it
+            # (StartupWMClass in the .desktop files); every other Tk program is plain "Tk".
+            # Tk keeps only the first letter of a class in upper case.
+            super().__init__(className="Whispertranscribersuite")
+        else:
+            super().__init__()
         if sys.platform == "darwin":
             # A blinking insert cursor costs 35-50% CPU in Tk/aqua while a text
             # box has the focus (measured on macOS 13); a steady caret does not.

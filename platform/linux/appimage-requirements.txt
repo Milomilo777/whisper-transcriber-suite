@@ -1,4 +1,6 @@
 # CPython 3.11 on Ubuntu 22.04 x86_64. Runtime requirements plus PyInstaller.
+# pillow: GHSA-rr9w-vmjp-9cg9 has no fixed release yet; the spec leaves the affected module out.
+# Move to the first release after 13.0.0.
 altgraph==0.17.5 --hash=sha256:f3a22400bce1b0c701683820ac4f3b159cd301acab067c51c653e06961600597
 anyio==4.16.0 --hash=sha256:c66ae634e0b8228396b801741beb3294326d4b6102f7bba4041c0dfb58c29026
 arabic-reshaper==3.1.0 --hash=sha256:ab71c16c18550443e07e7d3e99f30cf076fb84acc081118a3d6001c09d5b5fff

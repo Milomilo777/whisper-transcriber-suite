@@ -56,9 +56,9 @@ def _no_leftovers(folder: Path) -> list[str]:
 
 # ------------------------------------------------------------------ the committed pin list
 
-def test_committed_pins_are_valid_and_cover_both_platforms():
+def test_committed_pins_are_valid_and_cover_every_platform():
     deps = src.load_pins()
-    assert {d["platform"] for d in deps} == {"windows", "macos"}
+    assert [d["platform"] for d in deps] == ["windows", "macos", "linux"]
     assert all(d["url"].startswith("https://") for d in deps)
 
 
@@ -107,10 +107,37 @@ def test_macos_pin_matches_the_version_of_the_pinned_mac_binaries():
     assert "9.0.2" in macos["asset_name"]
 
 
-def test_validator_rejects_a_pin_list_missing_a_platform(tmp_path):
+def test_linux_pin_names_the_commit_of_the_appimage_build():
+    linux = next(d for d in src.load_pins() if d["platform"] == "linux")
+    script = (ROOT / "platform" / "linux" / "build_appimage.sh").read_text(encoding="utf-8")
+    url = re.search(r"^ff_url=(\S+)$", script, re.M)
+    assert url
+    build = re.search(r"/(autobuild-[0-9-]+)/ffmpeg-n([0-9.]+-[0-9]+-g([0-9a-f]{10}))-linux64-gpl-", url.group(1))
+    assert build, url.group(1)
+    tag, described, short = build.groups()
+    commit = re.search(r"\b[0-9a-f]{40}\b", linux["version"])
+    assert commit and commit.group().startswith(short)
+    assert linux["url"].endswith("/" + commit.group())
+    assert linux["asset_name"].endswith(f"-source-ffmpeg-{described}.tar.gz")
+    assert tag in linux["builds"] and f"n{described}" in linux["builds"]
+
+
+def test_windows_and_mac_releases_do_not_need_the_linux_source(tmp_path, capsys):
+    deps = src.load_pins()
+    assert [d["platform"] for d in src.select(deps, "all")] == ["windows", "macos"]
+    assert src.main(["--out", str(tmp_path), "--app-version", "2.7.0", "--check"]) == 1
+    output = capsys.readouterr().out
+    assert "source-ffmpeg-9.0.2.tar.xz" in output and ".tar.gz" not in output
+    assert src.main(["--out", str(tmp_path), "--app-version", "2.8.0", "--check", "--platform", "linux"]) == 1
+    output = capsys.readouterr().out
+    assert "missing: " + src.asset_name(deps[2], "2.8.0") in output and ".tar.xz" not in output
+
+
+@pytest.mark.parametrize("missing", ["windows", "macos", "linux"])
+def test_validator_rejects_a_pin_list_missing_a_platform(tmp_path, missing):
     pins = tmp_path / "pins.json"
-    only_windows = [d for d in src.load_pins() if d["platform"] == "windows"]
-    pins.write_text(json.dumps({"deps": only_windows}), encoding="utf-8")
+    others = [d for d in src.load_pins() if d["platform"] != missing]
+    pins.write_text(json.dumps({"deps": others}), encoding="utf-8")
     with pytest.raises(src.FetchError, match="every platform"):
         src.load_pins(pins)
 
@@ -128,9 +155,10 @@ def test_validator_rejects_a_duplicate_asset_name_for_different_files(tmp_path):
 def test_two_platforms_may_share_one_identical_tarball(tmp_path):
     data = b"one official release tarball"
     windows, macos = _dep(data, "windows", "w"), _dep(data, "macos", "m")
+    linux = {**_dep(b"other", "linux", "l"), "asset_name": "App-v{app_version}-source-ffmpeg-2.tar"}
     pins = tmp_path / "pins.json"
-    pins.write_text(json.dumps({"deps": [windows, macos]}), encoding="utf-8")
-    deps = src.load_pins(pins)
+    pins.write_text(json.dumps({"deps": [windows, macos, linux]}), encoding="utf-8")
+    deps = src.select(src.load_pins(pins), "all")
     out = tmp_path / "out"
     out.mkdir()
     calls: list[str] = []
@@ -225,11 +253,12 @@ def test_app_version_must_be_plain_x_y_z(version):
 
 
 def test_select_filters_by_platform_and_rejects_unknown():
-    deps = [_dep(b"a", "windows", "w"), _dep(b"b", "macos", "m")]
+    deps = [_dep(b"a", "windows", "w"), _dep(b"b", "macos", "m"), _dep(b"c", "linux", "l")]
     assert [d["name"] for d in src.select(deps, "macos")] == ["m"]
+    assert [d["name"] for d in src.select(deps, "linux")] == ["l"]
     assert [d["name"] for d in src.select(deps, "all")] == ["w", "m"]
     with pytest.raises(src.FetchError, match="platform"):
-        src.select(deps, "linux")
+        src.select(deps, "android")
 
 
 def test_main_downloads_nothing_for_a_bad_version(tmp_path, capsys):

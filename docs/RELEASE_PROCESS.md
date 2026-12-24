@@ -241,16 +241,17 @@ installer and the Portable ZIP, never afterwards (assets are never re-uploaded):
 | Ships | File |
 |---|---|
 | Windows and macOS | `WhisperTranscriberSuite-vX.Y.Z-source-ffmpeg-9.0.2.tar.xz` (both builds are FFmpeg 9.0.2: one file, attached once) |
+| Linux AppImage | `WhisperTranscriberSuite-vX.Y.Z-source-ffmpeg-8.1.3-1018-g945159fc5b.tar.gz` |
 
-The Linux AppImage bundles a different GPL build of FFmpeg 8.1, pinned as `ff_url` in
-`platform/linux/build_appimage.sh`. Its source is not in `platform/ffmpeg-source.json` yet. Before a release
-includes an AppImage, pin that source there, add it to the notices table and attach it with the other files.
+The Linux AppImage bundles a different GPL build, from the FFmpeg 8.1 branch, pinned as `ff_url` in
+`platform/linux/build_appimage.sh`. `--platform all` leaves its source out. A release that includes an AppImage
+needs a second fetch and a second check with `--platform linux`.
 
 When sorted alphabetically without regard to case, the source archive follows
 the installer, Portable ZIP and disk images. When a pin in
-`build-deps.json` or `fetch_mac_binaries.sh` moves, move `platform/ffmpeg-source.json` and the
+`build-deps.json`, `fetch_mac_binaries.sh` or `build_appimage.sh` moves, move `platform/ffmpeg-source.json` and the
 notices table in the same commit (a test checks they agree). GitHub does not promise stable
-bytes for a commit archive; if the Windows download ever fails the hash check, re-download it,
+bytes for a commit archive; if the Linux download ever fails the hash check, re-download it,
 confirm the content with `git archive` of the same commit, and re-pin size and SHA-256.
 
 ## Step 8 — Distribute
