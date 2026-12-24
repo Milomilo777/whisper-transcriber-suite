@@ -1,6 +1,6 @@
 # Roadmap
 
-What has shipped through v2.6.0, what is open, and what the project deliberately does not do.
+What has shipped through v2.7.0, what is open, and what the project deliberately does not do.
 See [`ARCHITECTURE.md`](ARCHITECTURE.md) for the current shape of the code and
 [`CHANGELOG.md`](CHANGELOG.md) for what each version added.
 
@@ -61,7 +61,15 @@ Effort labels: **XS** under an hour · **S** half a day · **M** one to three da
 - The transcript viewer can preview, apply and undo line breaks within existing subtitle cues.
   SRT, WebVTT and ASS exports keep those breaks and the original timings.
 
-For work after 2.6.0, see [BOARD.md](BOARD.md).
+### Shipped in 2.7.0
+
+- **7.6 Language-specialised models:** 13 more languages, 20 in total, and a list that can grow between releases.
+- **Live:** a caption window above other programs, and microphone and computer sound together on Windows.
+- **Viewer:** a reading view with corrections in place, remembered corrections, clips from marked lines, playback
+  speed, and Word and PDF export.
+- **Offline AI tools:** installed with one button, without Python.
+
+For work after 2.7.0, see [BOARD.md](BOARD.md).
 
 ## Open items
 

@@ -4,6 +4,8 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 ## [Unreleased]
 
+## [2.7.0] - 2026-12-24
+
 ### Added
 
 - Text to Voice now offers tiny-ava for offline Persian (Mana and Parisa) and English (Maya) after a one-time download of about 46 MB.
