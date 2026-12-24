@@ -55,6 +55,32 @@ install -m755 "$work/ff/bin/ffmpeg" "$work/ff/bin/ffprobe" "$work/yt-dlp" "$work
 cp "$work/ff/LICENSE.txt" "$payload/notices/"
 cp /usr/share/common-licenses/GPL-3 "$payload/COPYING.GPLv3.txt"
 cp /usr/share/doc/libportaudio2/copyright "$payload/notices/PortAudio.txt"
+# PyInstaller drops most licence files: add those of every Python package ...
+"$py" - "$payload/notices/python" <<'PY'
+import re, sys, sysconfig
+from importlib.metadata import distributions
+from pathlib import Path
+out = Path(sys.argv[1])
+for dist in distributions():
+    for file in dist.files or ():
+        if re.match(r"(licen[cs]e|copying|notice|authors)", file.name, re.I) and file.suffix not in (".py", ".pyc"):
+            target = out / dist.metadata["Name"] / "-".join(file.parts[-2:])
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_bytes(Path(dist.locate_file(file)).read_bytes())
+text = Path(sysconfig.get_path("stdlib"), "LICENSE.txt")
+(out / "CPython.txt").write_bytes(text.read_bytes())
+PY
+# ... and of every Ubuntu library beside the program (Tcl/Tk, OpenSSL, JACK, X11 ...).
+mkdir -p "$payload/notices/ubuntu"
+for lib in "$payload"/lib*.so*; do
+    pkg=$(dpkg -S "*/$(basename "$lib")" 2>/dev/null | head -n1 | cut -d: -f1) || true
+    [[ -n $pkg && -f /usr/share/doc/$pkg/copyright ]] || continue
+    cp "/usr/share/doc/$pkg/copyright" "$payload/notices/ubuntu/$pkg.txt"
+done
+test -s "$payload/notices/python/CPython.txt"
+test -s "$payload/notices/ubuntu/libjack-jackd2-0.txt"
+# GNU Readline (GPL) must stay out: the image carries neither its notice nor its source.
+test -z "$(find "$payload" -name "*readline*.so*")"
 {
     echo "FFmpeg and FFprobe from $ff_url"
     echo "Build scripts and source references at https://github.com/BtbN/FFmpeg-Builds"

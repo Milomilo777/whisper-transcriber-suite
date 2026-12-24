@@ -44,6 +44,20 @@ def test_linux_spec_leaves_out_the_vulnerable_image_math(monkeypatch):
     assert users == []
 
 
+def test_the_image_carries_its_licence_texts_and_no_gnu_readline(monkeypatch):
+    assert "readline" in _record_spec(monkeypatch)["a"].excludes
+    script = (LINUX / "build_appimage.sh").read_text(encoding="utf-8")
+    pack = script.index('"$work/appimagetool" --appimage-extract-and-run')
+    for check in ('test -s "$payload/notices/python/CPython.txt"\n',
+                  'test -s "$payload/notices/ubuntu/libjack-jackd2-0.txt"\n',
+                  'test -z "$(find "$payload" -name "*readline*.so*")"\n'):
+        assert 0 < script.index(check) < pack
+    notices = (ROOT / "THIRD_PARTY_NOTICES.md").read_text(encoding="utf-8")
+    for part in ("**python-xlib**", "**ALSA library**", "JACK client library", "Berkeley DB 5.3",
+                 "the macOS app and the Linux AppImage (`platform/windows/build-deps.json`"):
+        assert part in notices, part
+
+
 def test_linux_spec_ships_the_windows_data_files(monkeypatch):
     spec = ast.parse((ROOT / "whisper_project_onedir.spec").read_text(encoding="utf-8"))
     datas = next(x.value for x in ast.walk(spec) if isinstance(x, ast.keyword) and x.arg == "datas")
