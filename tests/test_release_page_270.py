@@ -66,8 +66,10 @@ def test_download_cells_stay_compact():
 
 def test_the_linux_row_says_beta_and_what_was_tested():
     note = next(line for line in NOTES.splitlines() if line.startswith("<sub>²"))
-    for fact in ("Added after 2.7.0", "x86_64", "glibc 2.35+", "CPU only", "no voice cloning", "one Ubuntu 26.04 laptop"):
+    for fact in ("Added after 2.7.0", "x86_64", "glibc 2.35+", "CPU only", "no Parakeet or voice cloning",
+                 "VLC installed with apt", "one Ubuntu 26.04 laptop", "other distributions and screen scaling not tested"):
         assert fact in note, fact
+    assert "#unreleased" not in note  # that heading moves with the next release
 
 
 @pytest.mark.parametrize("damage", [

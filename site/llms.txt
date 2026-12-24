@@ -5,7 +5,7 @@
 - Latest version v2.7.0, released 2026-12-24. [Release notes and official files](https://github.com/Milomilo777/whisper-transcriber-suite/releases/latest).
 - Windows 10/11 (64-bit): [installer and portable ZIP](https://whisper-transcriber-suite.com/#download).
 - macOS: [Intel x64 DMG for macOS 12+ and Apple Silicon arm64 DMG for macOS 14+](https://whisper-transcriber-suite.com/#mac-install).
-- Linux: [x86_64 AppImage (beta) for glibc 2.35 or newer, such as Ubuntu 22.04](https://whisper-transcriber-suite.com/#download), or [run from source with Python 3.11+](https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/platform/linux/README.md). The AppImage runs on the CPU only and has no voice cloning.
+- Linux: [x86_64 AppImage (beta) for glibc 2.35 or newer, such as Ubuntu 22.04](https://whisper-transcriber-suite.com/#download), or [run from source with Python 3.11+](https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/platform/linux/README.md). The AppImage runs on the CPU only and has no voice cloning. It cannot install extra Python packages, so NVIDIA Parakeet, the Persian Nemotron model, Google Cloud Speech-to-Text and the optional word-timing refinement need the source install. Its built-in player needs VLC from the distribution's packages (`sudo apt install vlc`), not the Snap or Flatpak version.
 - Licence: BSD-3-Clause for the app source. The free Whisper desktop app turns audio and video files into transcripts and subtitles on your computer. Local transcription works offline after a one-time model download.
 
 > Free, offline desktop app (BSD-3-Clause) that transcribes audio/video with OpenAI's Whisper — your audio stays on your computer, no account, no per-minute cost. Windows, macOS, Linux.

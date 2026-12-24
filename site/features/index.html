@@ -466,7 +466,7 @@
       <ul>
         <li>Windows builds are unsigned and Mac builds are not notarized. Expect a warning on first launch.</li>
         <li>GPU acceleration works with NVIDIA cards through CUDA and on M-series Macs through MLX.</li>
-        <li>The Linux AppImage is a beta for x86_64. It runs on the CPU only and has no voice cloning. Linux also installs from source with a script. There is no .deb, Flatpak or Snap package.</li>
+        <li>The Linux AppImage is a beta for x86_64. It runs on the CPU only and has no voice cloning. It cannot install extra Python packages, so NVIDIA Parakeet, the Persian Nemotron model, Google Cloud Speech-to-Text and the optional word-timing refinement need the source install. Its built-in player needs VLC from your distribution’s packages, not the Snap or Flatpak version. Linux also installs from source with a script. There is no .deb, Flatpak or Snap package.</li>
         <li>Live captures system audio only on Windows. It does not tell individual speakers apart and does not translate.</li>
         <li>Whisper translates only into English. Large v3 Turbo, English-only models and models trained for one language cannot translate. For other target languages, use the optional AI tools.</li>
         <li>Each link downloads one video, even if it belongs to a playlist.</li>

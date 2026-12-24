@@ -182,13 +182,23 @@ reset):
 **AppImage (beta, x86_64):**
 
 - Download the `.AppImage` file from the [latest release](https://github.com/Milomilo777/whisper-transcriber-suite/releases/latest).
-- Right-click it → **Properties** → allow it to run as a program (**Executable**), then double-click it. In a terminal:
-  `chmod +x WhisperTranscriberSuite-*.AppImage`.
+- Right-click it → **Properties** → allow it to run as a program (**Executable**), then double-click it. In a terminal, if
+  the file is in your Downloads folder:
+
+  ```bash
+  cd ~/Downloads
+  chmod +x WhisperTranscriberSuite-*.AppImage
+  ./WhisperTranscriberSuite-*.AppImage
+  ```
+
 - It needs glibc 2.35 or newer. Automated tests open it on Ubuntu 22.04, 24.04 and 26.04. It was tested by hand on one laptop
   with Ubuntu 26.04 and GNOME. Other distributions and screen scaling have not been tested.
-- It runs on the CPU only and has no voice cloning. The built-in player needs VLC from your distribution.
+- It runs on the CPU only and has no voice cloning. It cannot install extra Python packages, so NVIDIA Parakeet, the
+  Persian Nemotron model, Google Cloud Speech-to-Text and the optional word-timing refinement need the install from source.
+- The built-in player needs VLC from your distribution's packages, on Ubuntu, Debian and Mint `sudo apt install vlc`.
+  The Snap and Flatpak versions of VLC do not work with it.
 
-**From source** (also for NVIDIA GPUs and voice cloning):
+**From source** (also for NVIDIA GPUs, Parakeet and voice cloning):
 
 ```bash
 git clone https://github.com/Milomilo777/whisper-transcriber-suite.git
@@ -375,7 +385,7 @@ Two optional cloud engines exist for people who want them and stay off unless yo
 |---|---|---|
 | **faster-whisper** (default) | your computer | Whisper models in [CTranslate2](https://github.com/OpenNMT/CTranslate2) form. CPU (int8) by default, NVIDIA CUDA when usable. The only engine with live speed and time left, and full resume from a checkpoint. |
 | **whisper.cpp** | your computer | For low-end CPUs. One model, `ggml-large-v3-q5_0.bin` (about 1.1 GB), fetched with a button in Advanced settings. |
-| **NVIDIA Parakeet TDT v3** | your computer | `nvidia/parakeet-tdt-0.6b-v3` by default; any Hugging Face transformers speech model id or local folder also works. Its packages (a few GB) install on first use. |
+| **NVIDIA Parakeet TDT v3** | your computer | `nvidia/parakeet-tdt-0.6b-v3` by default; any Hugging Face transformers speech model id or local folder also works. Its packages (a few GB) install on first use, which the Mac app and the Linux AppImage cannot do. |
 | **Gemini API** (opt-in) | Google's servers | Uploads the audio with your own free Gemini API key. No word timestamps. [docs/CLOUD_STT.md](docs/CLOUD_STT.md) |
 | **Google Cloud Speech-to-Text** (opt-in) | Google's servers | Uploads the audio with your own service account. Word timestamps, speaker labels and a cheaper batch mode. [docs/CLOUD_STT_GOOGLE.md](docs/CLOUD_STT_GOOGLE.md) |
 
@@ -716,7 +726,7 @@ Guide with screenshots: [transcripts with speaker labels](https://whisper-transc
   [yt-dlp](https://github.com/yt-dlp/yt-dlp) supports: YouTube, X (Twitter), Facebook, Instagram, TikTok,
   Vimeo and many more.
 - **One video at a time.** A YouTube link that also names a playlist downloads only that video.
-- YouTube needs a small JavaScript helper (Deno). It is bundled with the Windows and Mac builds; in a source
+- YouTube needs a small JavaScript helper (Deno). It is bundled with the Windows and Mac builds and the Linux AppImage; in a source
   install, a YouTube link shows an **Install YouTube helper** button (about 42 MB, checksum-verified, no admin
   rights).
 - yt-dlp is bundled and updates itself without admin rights, through an **Update it** bar or automatically
@@ -1022,7 +1032,8 @@ output for MAXQDA, ATLAS.ti or NVivo (aTrain), or a full subtitle editor with ma
 
 - Windows builds are not code-signed and Mac builds are not notarized, so the first launch shows a warning.
 - GPU acceleration works with NVIDIA graphics cards (CUDA) and, on M-series Macs, with the Apple-silicon GPU (MLX).
-- The Linux AppImage is a beta: x86_64 only, on the CPU only and without voice cloning. There is no .deb, Flatpak or
+- The Linux AppImage is a beta: x86_64 only, on the CPU only and without voice cloning, Parakeet, the Persian Nemotron
+  model, Google Cloud Speech-to-Text and the optional word-timing refinement. There is no .deb, Flatpak or
   Snap package; the other way is to install from source with a script.
 - Capturing the system audio in Live works on Windows only. Live does not tell individual speakers apart (with
   microphone and computer sound together it only marks each line Me or Computer) and does not translate.
@@ -1177,7 +1188,7 @@ On Apple silicon it can use the GPU through MLX or run on the CPU.
 ### Does it work on Linux?
 
 Yes. There is an AppImage for x86_64 desktops with glibc 2.35 or newer, such as Ubuntu 22.04. It is still a beta and runs on
-the CPU. You can also install from source with a script that adds the app and a headless command. There is no .deb, Flatpak or
+the CPU, without the [features that need extra Python packages](#linux). You can also install from source with a script that adds the app and a headless command. There is no .deb, Flatpak or
 Snap package.
 
 ### Is there a portable version?

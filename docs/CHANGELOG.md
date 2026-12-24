@@ -6,7 +6,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 ### Added
 
-- A Linux AppImage for x86_64 (beta) is now attached to the 2.7.0 release. It already contains the Linux fixes below.
+- A Linux AppImage for x86_64 (beta) is now attached to the 2.7.0 release. It was built on 25 December 2026 and contains the Linux fixes made up to that day.
 
 ### Changed
 

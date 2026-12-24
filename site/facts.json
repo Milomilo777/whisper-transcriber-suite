@@ -71,9 +71,9 @@
     "linux_appimage": {
       "status": "beta",
       "acceleration": "CPU only",
-      "excludes": ["Voice cloning"],
+      "excludes": ["Voice cloning", "NVIDIA Parakeet", "Nemotron ASR Persian", "Google Cloud Speech-to-Text", "Optional word-timing refinement"],
       "tested": "Automated tests on Ubuntu 22.04, 24.04 and 26.04. By hand on one Ubuntu 26.04 GNOME laptop.",
-      "player": "Needs VLC from the distribution"
+      "player": "Needs VLC from the distribution's packages (sudo apt install vlc). The Snap and Flatpak versions of VLC do not work with it."
     },
     "recommended_ram_gb": 8,
     "gpu_required": false,

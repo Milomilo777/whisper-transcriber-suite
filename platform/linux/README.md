@@ -4,8 +4,8 @@
 
 The AppImage is one file that holds the app and its Python. It is a beta. The first one is attached to release 2.7.0:
 [download WhisperTranscriberSuite-v2.7.0-linux-x86_64.AppImage](https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.7.0/WhisperTranscriberSuite-v2.7.0-linux-x86_64.AppImage) (about 400 MB).
-It is built from code newer than the 2.7.0 tag, so it already contains the Linux fixes listed under
-[Unreleased](../../docs/CHANGELOG.md#unreleased). The second way is to install [from source](#from-source).
+It was built on 25 December 2026 from code newer than the 2.7.0 tag, so it already contains the Linux fixes made up to
+that day ([changelog](../../docs/CHANGELOG.md)). The second way is to install [from source](#from-source).
 
 What was tested: automated tests open it in Ubuntu 22.04, 24.04 and 26.04 containers. By hand it was used on one
 laptop with Ubuntu 26.04 and GNOME: transcription, Live with a virtual microphone, the player with the system's VLC, and
@@ -42,8 +42,11 @@ Live uses the desktop's audio devices through PortAudio and ALSA. With PipeWire 
 PulseAudio it records the input chosen in the system's sound settings. That goes through the
 package `pipewire-alsa` (for PulseAudio `libasound2-plugins` on Debian and Ubuntu), which
 desktops usually install by default. VLC playback
-needs a distribution installation of VLC with its plugins. If embedded
+needs VLC with its plugins from your distribution's packages (Ubuntu, Debian and Mint: `sudo apt install vlc`).
+The Snap and Flatpak versions of VLC do not work with the built-in player. If embedded
 playback is unavailable, use **Open in system player**. Optional voice cloning is disabled in this build.
+The image cannot install extra Python packages. NVIDIA Parakeet, the Persian Nemotron model, Google Cloud
+Speech-to-Text and the optional word-timing refinement therefore need the source install.
 The default is CPU even on NVIDIA systems. If your source profile forces
 CUDA, switch to Auto or CPU first. No CUDA libraries are included. For GPU use, prefer the source install with a
 compatible NVIDIA driver, cuBLAS and cuDNN.
