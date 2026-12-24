@@ -18,7 +18,7 @@ import sys
 import threading
 from typing import TYPE_CHECKING, Any
 
-from app import shortcuts
+from app import desktop_alert, shortcuts
 from app.i18n import _, pgettext
 from app.rtl_shaping import to_logical as logical
 
@@ -318,16 +318,19 @@ class TrayController:
             pass
 
     def notify(self, title: str, body: str) -> None:
-        """Native toast via pystray. Silent fallback when unavailable."""
-        if self._icon is None:
-            return
-        notify_fn = getattr(self._icon, "notify", None)
-        if not callable(notify_fn):
-            return
-        try:
-            notify_fn(logical(body), title=logical(title))  # drawn by the desktop, not by Tk
-        except Exception as e:  # noqa: BLE001
-            logger.info("Tray notify failed: %s", e)
+        """Native toast via pystray. On Linux the desktop is asked directly when there is no icon
+        (GNOME alone shows none) or its backend has no notifications (pystray's Xorg one)."""
+        text, heading = logical(body), logical(title)  # drawn by the desktop, not by Tk
+        icon = self._icon
+        notify_fn = getattr(icon, "notify", None)
+        if callable(notify_fn) and getattr(icon, "HAS_NOTIFICATION", True) is not False:
+            try:
+                notify_fn(text, title=heading)
+                return
+            except Exception as e:  # noqa: BLE001
+                logger.info("Tray notify failed: %s: %s", type(e).__name__, e)
+        if sys.platform.startswith("linux") and not self._stopping:
+            desktop_alert.post_linux(text, heading)
 
     # -- menu actions (run on Tk thread) ---------------------------------
 

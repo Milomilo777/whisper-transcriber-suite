@@ -36,6 +36,7 @@ manual try.
 """
 from __future__ import annotations
 
+import math
 import os
 import sys
 import tkinter as tk
@@ -64,6 +65,8 @@ _KEEP_INSIDE = (tk.Entry, ttk.Entry, ttk.Combobox, tk.Spinbox, ttk.Spinbox, tk.T
                 tk.Menu)
 #: ttk widgets with an indicator left of their text: they get a mirrored twin style.
 _INDICATOR_WIDGETS = (ttk.Checkbutton, ttk.Radiobutton)
+#: Sent to a mirrored table whose columns got another width here (Tk itself says nothing then).
+COLUMNS_FITTED = "<<ColumnsFitted>>"
 #: Prefix of a mirrored twin style; ``_RTL_STYLES`` maps each twin to its base style.
 STYLE_PREFIX = "Rtl."
 _RTL_STYLES: dict[str, str] = {}
@@ -428,7 +431,41 @@ def _mirror_treeview(tree: ttk.Treeview) -> int:
         heading: Any = flip_anchor(str(tree.heading(column, "anchor")))
         tree.column(column, anchor=cell)
         tree.heading(column, anchor=heading)
+    if i18n.rtl_shaped() and not str(tree.cget("xscrollcommand")):
+        seen = {column: 0 for column in reversed(shown)}
+        tree.configure(xscrollcommand=lambda first, last: _fit_columns(tree, float(last) - float(first), seen))
     return 1
+
+
+def _fit_columns(tree: ttk.Treeview, visible: float, seen: dict[str, int]) -> None:
+    """Take what does not fit from the columns that stretch. Tk leaves columns as wide as they were
+    in a table first shown narrower, and cuts them at the right: the first column of this table.
+    *seen* holds the columns shown the last time and their widths. Tk calls again after every change;
+    :data:`COLUMNS_FITTED` is sent when nothing is left to change."""
+    if tree.winfo_width() <= 1:
+        return
+    widths = {column: int(tree.column(column, "width"))
+              for column in tree.tk.splitlist(tree.cget("displaycolumns"))}
+    stretching = sorted((column for column in widths if tree.tk.getboolean(tree.column(column, "stretch"))),
+                        key=lambda name: -widths[name])
+    wanted = dict(widths)
+    if visible < 1:
+        over = math.ceil((1 - visible) * sum(widths.values()))
+        for column in stretching:
+            taken = min(over, max(0, widths[column] - int(tree.column(column, "minwidth"))))
+            wanted[column] -= taken
+            over -= taken
+    elif list(widths) != list(seen) and stretching:
+        # The room of a column that went away is free. First too wide: then Tk says how much fits.
+        wanted[stretching[0]] += tree.winfo_width()
+    changed = widths != seen
+    seen.clear()
+    seen.update(widths)
+    if wanted != widths:
+        for column in stretching:
+            tree.column(column, width=wanted[column])
+    elif changed:
+        tree.event_generate(COLUMNS_FITTED)
 
 
 def _mirror(widget: tk.Misc) -> int:
@@ -505,7 +542,7 @@ def mirror_panes(paned: ttk.PanedWindow) -> int:
     return len(panes)
 
 
-__all__ = ["ENV_OVERRIDE", "KEEP_ATTR", "MIRRORED_ATTR", "OWN_LAYOUT_ATTR", "STYLE_PREFIX",
+__all__ = ["COLUMNS_FITTED", "ENV_OVERRIDE", "KEEP_ATTR", "MIRRORED_ATTR", "OWN_LAYOUT_ATTR", "STYLE_PREFIX",
            "active", "flip_anchor", "flip_justify", "flip_padx", "flip_side", "flip_sticky",
            "grid_kw", "install_window_hook", "keep_ltr", "manages_own_layout",
            "mirror_notebook", "mirror_panes", "mirror_tree", "mirror_window", "mirrored",

@@ -169,7 +169,7 @@ def _take_grab(parent: tk.Misc, dlg: tk.Toplevel) -> None:
     owner = parent.winfo_toplevel()
     try:
         had_grab = owner.grab_current() is owner
-    except tk.TclError:
+    except (tk.TclError, KeyError):  # KeyError: an open list or dialog of Tk itself
         had_grab = False
     if had_grab:
         owner.grab_release()

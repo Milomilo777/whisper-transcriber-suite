@@ -1,8 +1,10 @@
 """The transcript viewer in a right-to-left interface, on a real window."""
 from __future__ import annotations
 
+import dataclasses
 import json
 import sys
+import time
 import tkinter as tk
 from tkinter import font as tkfont
 from tkinter import ttk
@@ -12,6 +14,7 @@ import pytest
 from app import i18n, rtl_layout
 from app.dialogs import transcript_viewer as tv
 from app.widgets.notice import host_for, notify
+from tests.timing import HANG_TIMEOUT
 
 LONG = "امروز دربارهٔ یک موضوع مهم صحبت می‌کنیم که خیلی‌ها دربارهٔ آن سؤال دارند و می‌خواهند بیشتر بدانند."
 
@@ -61,6 +64,59 @@ def test_a_long_line_is_cut_at_its_own_end(viewer) -> None:
     viewer._recut_cells()
     assert len(cell()) > len(short)
     assert viewer.segments[0]["text"] == LONG
+
+
+def _wider_than_their_cell(viewer) -> int:
+    """How many rows on the screen Tk cuts at the right, where a right-to-left line begins."""
+    until = time.monotonic() + HANG_TIMEOUT
+    for _ in range(5):
+        viewer.update()
+    while viewer._cells_timer is not None and time.monotonic() < until:  # the window was resized just now
+        viewer.update()
+        time.sleep(0.01)
+    font = tkfont.Font(root=viewer.tree, font=ttk.Style(viewer.tree).lookup("Treeview", "font") or "TkDefaultFont")
+    seen = [row for row in viewer.tree.get_children() if viewer.tree.bbox(row, "text")]
+    assert len(seen) > 5
+    x, _y, wide, _h = viewer.tree.bbox(seen[0], "time")
+    assert x + wide <= viewer.tree.winfo_width()
+    room = int(viewer.tree.column("text", "width"))
+    return sum(font.measure(viewer.tree.set(row, "text")) > room for row in seen)
+
+
+@pytest.mark.parametrize("speaker", ["", "Ana"])
+def test_no_line_loses_its_beginning_when_the_columns_change_on_linux(viewer, tmp_path, monkeypatch, speaker) -> None:
+    pytest.importorskip("arabic_reshaper")
+    pytest.importorskip("bidi")
+    monkeypatch.setattr(tv.rtl_shaping, "SHAPED_PLATFORMS", frozenset({sys.platform}))
+    monkeypatch.setattr(i18n, "_STATE", dataclasses.replace(i18n._STATE, direction="rtl", shaped=True))
+    path = tmp_path / "many.json"
+    path.write_text(json.dumps([{"start": n, "end": n + 1, "text": LONG, "speaker": speaker} for n in range(30)]),
+                    encoding="utf-8")
+    window = tv.TranscriptViewer(viewer.master, str(path))
+    try:
+        assert _wider_than_their_cell(window) == 0
+        for name in ("Reza", "", "Ana"):
+            for segment in window.segments:
+                segment["speaker"] = name
+            before = int(window.tree.column("text", "width"))
+            shown = "speaker" in window.tree.cget("displaycolumns")
+            window._show_speaker_column()
+            assert _wider_than_their_cell(window) == 0
+            if shown and not name:  # its room goes to the text
+                assert int(window.tree.column("text", "width")) > before
+    finally:
+        window._dirty = False
+        window._on_close()
+
+
+def test_a_line_is_measured_in_the_font_of_the_list(viewer) -> None:
+    """A copy of a font given in pixels is rounded to points, a pixel more or less at this scaling."""
+    viewer.tk.call("tk", "scaling", 4 / 3)
+    viewer.tk.call("font", "create", "PixelFont", "-family", "TkDefaultFont", "-size", -14)
+    ttk.Style(viewer).configure("Treeview", font="PixelFont")
+    viewer._cell_font = None
+    viewer._row_for_cell(LONG)
+    assert viewer._cell_font.measure(LONG) == int(viewer.tk.call("font", "measure", "PixelFont", LONG))
 
 
 def test_the_player_runs_from_left_to_right(viewer) -> None:

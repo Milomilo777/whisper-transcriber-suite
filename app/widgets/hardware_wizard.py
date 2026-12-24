@@ -95,7 +95,7 @@ class HardwareWizard(tk.Toplevel):
         # master non-modal; remember it so _on_close can restore it.
         try:
             self._master_had_grab = master.grab_current() is master
-        except tk.TclError:
+        except (tk.TclError, KeyError):  # KeyError: an open list or dialog of Tk itself
             self._master_had_grab = False
         self.grab_set()
         self.resizable(False, False)
@@ -724,7 +724,7 @@ class HardwareWizard(tk.Toplevel):
             try:
                 if self.master.winfo_exists() and self.master.grab_current() is None:
                     self.master.grab_set()
-            except tk.TclError:
+            except (tk.TclError, KeyError):  # KeyError: an open list or dialog of Tk itself
                 pass
         self.destroy()
 

@@ -451,3 +451,38 @@ def test_an_address_keeps_its_order_on_linux(address: str) -> None:
     line = f"نشانی {address} را باز کنید"
     shown = rtl_shaping.visual(line)
     assert address in shown and rtl_shaping.logical(shown) == line
+
+
+@pytest.mark.parametrize("line, path", [
+    ("4 فایل خروجی در /home/me/Downloads ذخیره شد", "/home/me/Downloads"),
+    ("/home/me ساخته شد", "/home/me"),
+    ("پوشه: ~/Music/new.srt", "~/Music/new.srt"),
+    ("پوشه («/tmp») باز نشد", "/tmp"),
+    ("در /home/me/Downloads/ تمام", "/home/me/Downloads/"),
+    ("در /home/me/Downloads/", "/home/me/Downloads/"),
+    ("در /home/me/Downloads، تمام", "/home/me/Downloads"),
+    ("در /home/me/؛ تمام", "/home/me/"),
+    ("در /home/me؟", "/home/me"),
+    ("«/home/me/a.srt»، باز شد", "/home/me/a.srt"),
+    ("فایل /home/me/a(1).srt.", "/home/me/a(1).srt"),
+])
+def test_a_path_keeps_its_first_slash_on_linux(line: str, path: str) -> None:
+    pytest.importorskip("arabic_reshaper")
+    pytest.importorskip("bidi")
+    from app import rtl_shaping
+
+    shown = rtl_shaping.visual(line, logical_input=True)
+    assert path in shown and "/" not in shown.replace(path, "")
+    assert rtl_shaping.logical(shown) == line
+    assert path in "".join(row.shown for row in rtl_shaping.rows(line))
+
+
+@pytest.mark.parametrize("line, shown", [("سلام / a", "a / "), ("و/یا", "/"), ("نسبت 24/7 است", " 24/7 "),
+                                         ("در /home/رضا/new ذخیره شد", "/home/ ")])
+def test_a_slash_that_begins_no_path_stays_as_it_was_on_linux(line: str, shown: str) -> None:
+    pytest.importorskip("arabic_reshaper")
+    pytest.importorskip("bidi")
+    from app import rtl_shaping
+
+    assert shown in rtl_shaping.visual(line, logical_input=True)
+    assert rtl_shaping._forced(line, "R") == line

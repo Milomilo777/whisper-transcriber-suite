@@ -206,6 +206,14 @@ _CLOSERS = ")]}" + "".join(chr(c) for c in (0x27E7, 0x27E9, 0x27EB, 0x2984, 0x29
 ADDRESS = re.compile(
     r"(?:(?<![A-Za-z0-9])[A-Za-z][A-Za-z0-9+.-]{0,20}://|\?[A-Za-z_][A-Za-z0-9_]*=)"
     r"(?:[!-'*-~]|\([!-'*-~]*\))*(?<![.,;:!?'\"<>])")
+#: A path in a sentence ("/home/me/", "~/Music"), its first and last slash too, like an address.
+#: Not with a right-to-left name in it, whose parts follow one another from the right.
+_RTL_SIGN = r"\u0590-\u08ff\ufb1d-\ufdff\ufe70-\ufefc"
+_PATH = re.compile(
+    rf"(?<![^\s\"'(\[«:])~?/[A-Za-z0-9._](?:[^\s(){_RTL_SIGN}]|\([^\s(){_RTL_SIGN}]*\))*"
+    r"(?<![.,;:!?'\"<>\]«»”])"
+    # What may stand between the path and the next word; the last three are the Arabic ones.
+    r"(?=[.,;:!?'\")\]»”\u200e\u200f\u060c\u061b\u061f]*(?:\s|$))")
 _LRM, _RLM = chr(0x200E), chr(0x200F)
 _ZWNJ = chr(0x200C)
 _ZWJ = chr(0x200D)
@@ -273,7 +281,7 @@ def _pair_directions(shaped: str, pairs: list[tuple[int, int]], loose: set[int])
 
 def _forced(shaped: str, base: str) -> str:
     """*shaped* with the marks that make the engine order its brackets as UAX #9 N0 says, and its
-    addresses from left to right."""
+    addresses and paths from left to right."""
     forced = shaped
     if base == "R":
         pairs, loose = _bracket_pairs(shaped)
@@ -290,6 +298,7 @@ def _forced(shaped: str, base: str) -> str:
                 for i, ch in enumerate(shaped)
             )
         forced = ADDRESS.sub(lambda m: _LRM + m[0] + _LRM, forced)
+        forced = _PATH.sub(lambda m: _LRM + m[0] + _LRM, forced)
     return forced
 
 

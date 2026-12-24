@@ -411,3 +411,96 @@ def test_tests_never_add_real_icons_to_the_system_tray(monkeypatch):
     assert thread is not None
     thread.join(timeout=HANG_TIMEOUT)
     assert not thread.is_alive()
+
+
+# ------------------------------------------------------------------ notifications
+
+class _IconWithout:
+    """pystray's Xorg icon: it has the method, and the method only raises."""
+
+    HAS_NOTIFICATION = False
+
+    def notify(self, message, title=None):
+        raise NotImplementedError()
+
+
+class _BrokenIcon:
+    def notify(self, message, title=None):
+        raise RuntimeError()
+
+
+def _controller(monkeypatch, icon, platform):
+    from app.widgets import tray
+
+    monkeypatch.setattr(tray.sys, "platform", platform)
+    asked: list[tuple[str, str]] = []
+    monkeypatch.setattr(tray.desktop_alert, "post_linux", lambda text, title: asked.append((text, title)))
+    controller = tray.TrayController(types.SimpleNamespace(post_to_main=lambda fn: None))  # type: ignore[arg-type]
+    controller._icon = icon
+    return controller, asked
+
+
+@pytest.mark.parametrize("icon", [_IconWithout(), _BrokenIcon(), None], ids=["xorg", "broken", "no-icon"])
+def test_linux_asks_the_desktop_when_the_icon_cannot_notify(monkeypatch, icon):
+    controller, asked = _controller(monkeypatch, icon, "linux")
+    controller.notify("Title", "Body")
+    assert asked == [("Body", "Title")]
+
+
+def test_an_icon_that_notifies_is_enough(monkeypatch):
+    shown: list[tuple[str, str]] = []
+    icon = types.SimpleNamespace(notify=lambda message, title=None: shown.append((message, title)))
+    controller, asked = _controller(monkeypatch, icon, "linux")
+    controller.notify("Title", "Body")
+    assert shown == [("Body", "Title")] and asked == []
+
+
+@pytest.mark.parametrize("platform", ["win32", "darwin"])
+def test_other_systems_never_ask_the_linux_service(monkeypatch, platform):
+    for icon in (_BrokenIcon(), None):
+        controller, asked = _controller(monkeypatch, icon, platform)
+        controller.notify("Title", "Body")
+        assert asked == []
+
+
+def test_a_program_that_closes_asks_nothing(monkeypatch):
+    controller, asked = _controller(monkeypatch, None, "linux")
+    controller.stop()
+    controller.notify("Title", "Body")
+    assert asked == []
+
+
+def test_a_failed_notification_names_its_error(monkeypatch, caplog):
+    controller, _asked = _controller(monkeypatch, _BrokenIcon(), "linux")
+    with caplog.at_level("INFO"):
+        controller.notify("Title", "Body")
+    assert "RuntimeError" in caplog.text
+
+
+def test_the_linux_request_keeps_the_text_and_is_one_argument_each(monkeypatch):
+    import json
+
+    from app import desktop_alert as da
+
+    text, title = 'a & b <b>x</b> \\n "q"\n\x00.mp3', "-پایان"
+    argv = da.build_gdbus_argv(text, title)
+    values = argv[argv.index("--") + 1:]
+    assert len(values) == 8 and values[-1] == "-1"
+    assert json.loads(values[3]) == title
+    assert json.loads(values[4]) == 'a &amp; b &lt;b&gt;x&lt;/b&gt; \\n "q"\n.mp3'
+    ran: list[list[str]] = []
+    monkeypatch.setattr(da.shutil, "which", lambda _name: "/usr/bin/gdbus")
+    monkeypatch.setattr(da, "_run", ran.append)
+    da.post_linux(text, title)
+    da.join_pending_for_tests()
+    assert ran == [["/usr/bin/gdbus", *argv[1:]]]
+
+
+def test_a_system_without_gdbus_starts_nothing(monkeypatch, caplog):
+    from app import desktop_alert as da
+
+    monkeypatch.setattr(da.shutil, "which", lambda _name: None)
+    monkeypatch.setattr(da, "_start", lambda *_args: pytest.fail("nothing to start"))
+    with caplog.at_level("INFO"):
+        da.post_linux("Body", "Title")
+    assert "gdbus not found" in caplog.text
