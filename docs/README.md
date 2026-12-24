@@ -17,6 +17,8 @@ A short reading order for new contributors, then every document in this folder b
 - [COMPARISON.md](COMPARISON.md) — compared with Subtitle Edit, Vibe, Buzz, noScribe and aTrain, with a source for every fact
 - [DECISIONS.md](DECISIONS.md) — why non-obvious design choices were made
 - [MANUAL_STEPS.md](MANUAL_STEPS.md) — manual checks for installing, upgrading and uninstalling, and a few settings
+- [PRODUCT.md](PRODUCT.md): who the app is for, and the rules a change has to respect
+- [DESIGN.md](DESIGN.md): how the interface looks, speaks and behaves
 - [RELEASE_PROCESS.md](RELEASE_PROCESS.md) — how to ship a new version
 - [TRANSLATING.md](TRANSLATING.md) — translating the interface: rules for code, catalogs, the extractor and the pseudo-locale
 - [TESTING.md](TESTING.md) — how to run the tests (hermetic suite vs. smoke) and the app
