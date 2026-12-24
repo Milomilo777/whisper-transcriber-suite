@@ -76,6 +76,14 @@
     "youtube": "Online download via yt-dlp, one video per link, then local transcription",
     "whisper_speech_languages": 100,
     "persian_best_quality": "Nemotron ASR Persian on supported Windows or source installs. Below 8 GB RAM, Quick start keeps Whisper.",
+    "models_trained_for_one_language": [
+      "Persian", "Chinese", "Japanese", "German", "Thai", "Swedish", "Hebrew", "Russian", "Hindi", "Turkish",
+      "Korean", "Bengali", "Tamil", "Telugu", "Marathi", "Kannada", "Finnish", "Norwegian", "Danish", "Slovak"
+    ],
+    "live_captions": "Caption window above other programs. Microphone on every platform. On Windows also system audio, or both together with lines marked Me or Computer.",
+    "transcript_viewer": "Correct a sentence with a double-click, apply the same correction to new transcripts, save selected lines as an MP3 or MP4 clip, export Word and PDF.",
+    "offline_ai_tools": "Optional. Summary, action items, questions and bilingual SRT with Qwen3.5 2B after a download of about 1.3 GB. At least 6 GB of memory, on a Mac also macOS 13.3 or newer. Works best in English.",
+    "offline_text_to_speech": "Optional Voice tab. Persian and English with tiny-ava after a download of about 46 MB. On Windows an installer choice, hidden in the Portable version.",
     "live_limits": "No identification of individual speakers and no translation; with microphone and computer sound together, lines are only marked Me or Computer. System audio capture requires Windows.",
     "privacy": "Local transcription keeps audio on the computer. File → Work offline blocks automatic requests. Cloud speech engines receive audio."
   },
