@@ -40,6 +40,7 @@ def cli(monkeypatch, tmp_path):
             "output_formats": transcriber.config.get("output_formats"),
             "diarization_enabled": transcriber.config.get("diarization_enabled"),
         }
+        state["language"] = task.language
 
     monkeypatch.setattr(transcriber, "transcribe", fake_transcribe)
 
@@ -79,3 +80,20 @@ def test_help_says_the_flags_are_not_saved():
     assert "not saved" in helps["formats"]
     assert "not saved" in helps["diarization"]
     assert "saved as the app's model" in helps["model"]
+
+
+@pytest.mark.parametrize("typed", ["klingon", "persion", "zz", "xx-BR", "in english"])
+def test_an_unknown_language_is_a_usage_error_listing_the_codes(cli, capsys, typed):
+    assert cli["run"]("--language", typed, "--model", "small") == 2
+    err = capsys.readouterr().err
+    assert f"unknown language {typed!r}" in err and " en, " in err and " fa, " in err
+    assert cli["seen"] == {} and cli["saved"] == []  # the model choice is not saved either
+
+
+@pytest.mark.parametrize("typed, used", [
+    ("fa", "fa"), ("fa-IR", "fa-IR"), ("Persian", "fa"), (" persian ", "fa"), ("CHINESE", "zh"),
+    ("haitian creole", "ht"), ("Burmese", "my"), ("Hebrew", "he"), ("auto", None), ("", None),
+])
+def test_a_language_is_taken_by_code_or_english_name(cli, typed, used):
+    assert cli["run"]("--language", typed) == 0
+    assert (cli["language"] or None) == used

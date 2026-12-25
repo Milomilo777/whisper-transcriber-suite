@@ -147,10 +147,12 @@ python gui.py transcribe FILE [--language en] [--formats srt txt] [--diarization
 `--formats`, `--diarization` and `--audio-track` apply to that one run. Audio tracks
 are numbered from zero, so `--audio-track 1` selects the second audio track. If
 omitted, the app uses the file's default audio track.
+`--language` takes a code (`fa`, `pt-BR`) or an English name (`persian`); `auto`, or leaving it out,
+detects the language.
 One command-line transcription per user runs at a time (the Explorer menu entry starts
 one per selected file): the others say that they are waiting, then run in turn.
 The command writes the outputs next to the input file and exits with code 0 on success,
-2 for a missing file or unknown model, 3 when the model cannot be loaded and 4
+2 for a missing file, unknown model or unknown language, 3 when the model cannot be loaded and 4
 when the transcription failed. Run `python gui.py transcribe --help` for the
 list of formats.
 

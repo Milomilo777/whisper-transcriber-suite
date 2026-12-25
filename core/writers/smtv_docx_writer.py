@@ -49,6 +49,7 @@ import math
 import os
 from typing import Any
 
+from ..language_prior import normalize_whisper_language
 from . import docx_writer as _docx_writer
 from .base import (
     unwrapped_text,
@@ -208,6 +209,19 @@ def language_name(code: str) -> str:
         if name is not None:
             return name
     return raw
+
+
+def language_code(name: str) -> str:
+    """The code Whisper takes for an English language name ("Persian" -> "fa"), else "".
+
+    A name with an addition is also found without it: "Chinese", "Tagalog" and "Burmese".
+    """
+    wanted = " ".join((name or "").lower().split())
+    for code, known in _LANGUAGE_NAMES_LOWER.items():
+        whole, _paren, addition = known.lower().rstrip(")").partition(" (")
+        if wanted and wanted in (known.lower(), whole, "" if whole == "chinese" else addition):
+            return normalize_whisper_language(code) or ""
+    return ""
 
 
 def _fmt_smtv_time(seconds: float) -> str:
