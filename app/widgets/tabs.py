@@ -508,16 +508,20 @@ def queue_status_cell(task: object) -> str:
     return task_status_label(task)
 
 
-def queue_detail_line(selected: list[Any]) -> str:
-    """The quiet line under the list: how fast the one selected job runs, or ran. No Tk."""
+def queue_detail_line(selected: list[Any], workers: "list[dict[str, Any]] | None" = None) -> str:
+    """The quiet line under the list: how fast the one selected job runs, or ran, and why it is
+    slow without the graphics card (the job of a download is shown here only). No Tk."""
     from app.domain.speed_text import speed_cell_text, task_summary_text
 
     if len(selected) != 1:
         return ""
     task = selected[0]
     status = getattr(task, "status", "")
-    if status == "running":
-        return speed_cell_text(task)
+    if status in ("running", "paused"):
+        speed = speed_cell_text(task) if status == "running" else ""
+        why = with_mark("⚠", _("The graphics card could not be used, so this takes much longer.")) if (
+            runs_without_wanted_gpu(task, workers or [])) else ""
+        return "\n".join(filter(None, (speed, why)))
     return task_summary_text(task) if status == "finished" else ""
 
 

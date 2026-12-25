@@ -243,9 +243,9 @@ def _cli_transcribe(args: argparse.Namespace) -> int:
         if "cpu" not in slow_notes:
             slow_notes.add("cpu")
             _cli_report(f"[cli] WARNING: {found['message']}", file=sys.stderr, flush=True)
-        if left and eta_s and "time" not in slow_notes:
+        if left and eta_s and eta_s > 0 and "time" not in slow_notes:
             slow_notes.add("time")
-            _cli_report(f"[cli] on the CPU: about {left}", file=sys.stderr, flush=True)
+            _cli_report(f"[cli] on the CPU: {'about ' if eta_s >= 60 else ''}{left}", file=sys.stderr, flush=True)
 
     _say_if_slow()
 

@@ -8100,7 +8100,7 @@ class App(tk.Tk):
         var = _inst_attr(self, "queue_detail_var")
         if var is None:
             return  # absent on test doubles
-        line = queue_detail_line(self._selected_tasks())
+        line = queue_detail_line(self._selected_tasks(), _inst_attr(self, "workers"))
         if var.get() != line:
             var.set(line)
         running = any(t.status in ("running", "paused") for t in self.queue)

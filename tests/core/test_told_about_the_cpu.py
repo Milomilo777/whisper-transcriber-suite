@@ -35,6 +35,11 @@ def test_the_command_line_warns_once_and_names_the_time_once(cli, monkeypatch, c
     assert lines[1] == "[cli] on the CPU: about 3 h 17 min left"
 
 
+def test_the_command_line_names_a_short_time_in_plain_english(cli, monkeypatch, capsys):  # noqa: F811
+    lines = _run(cli, monkeypatch, capsys, [FELL_BACK] * 3, [-1.0, 0.0, 20.0])
+    assert lines[1:] == ["[cli] on the CPU: under 1 min left"]
+
+
 def test_the_command_line_warns_when_the_card_fails_during_the_file(cli, monkeypatch, capsys):  # noqa: F811
     lines = _run(cli, monkeypatch, capsys, [ON_GPU, ON_GPU, FELL_BACK], [60.0, 50.0, 4000.0])
     assert [line.split(":")[0] for line in lines] == ["[cli] WARNING", "[cli] on the CPU"]
