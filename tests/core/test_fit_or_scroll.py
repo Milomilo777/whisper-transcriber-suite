@@ -195,6 +195,25 @@ def test_a_maximised_window_hidden_to_the_tray_is_saved_as_maximised(monkeypatch
     assert written[-1] == "1296x676+23+19"
 
 
+@pytest.mark.parametrize("hidden, state, after", [
+    ("maximised+0+64", "withdrawn", ["shown", "zoomed"]),
+    ("maximised+0+64", "iconic", ["shown"]),  # Windows itself knows how a minimised window was
+    ("", "withdrawn", ["shown"]),
+])
+def test_a_maximised_window_comes_back_maximised_from_the_tray(monkeypatch, hidden, state, after):
+    import tkinter as tk
+    from app.app import App
+
+    monkeypatch.setattr("app.app.sys.platform", "win32")
+    calls: list[str] = []
+    monkeypatch.setattr(tk.Tk, "deiconify", lambda self: calls.append("shown"))
+    monkeypatch.setattr(tk.Tk, "state", lambda self, new=None: calls.append(new) if new else state)
+    window = App.__new__(App)
+    window.__dict__["_hidden_maximised"] = hidden
+    window.deiconify()
+    assert calls == after
+
+
 def test_small_windows_screen_is_maximised(monkeypatch):
     import types
 

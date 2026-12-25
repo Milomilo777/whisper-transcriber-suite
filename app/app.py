@@ -11230,6 +11230,14 @@ class App(tk.Tk):
             pass
         super().withdraw()
 
+    def deiconify(self) -> None:
+        """Show the window. Windows forgets that a hidden one was maximised."""
+        maximised = (sys.platform == "win32" and self.state() == "withdrawn"
+                     and _inst_attr(self, "_hidden_maximised"))
+        super().deiconify()
+        if maximised:
+            self.state("zoomed")
+
     def _maximised_place(self) -> str:
         return f"{_MAXIMISED}+{self.winfo_rootx()}+{self.winfo_rooty()}"
 
