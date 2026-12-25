@@ -14,12 +14,14 @@ import hashlib
 import logging
 import math
 import os
+import sys
 import tempfile
 import threading
 import time
 import urllib.request
+from contextlib import contextmanager, suppress
 from pathlib import Path
-from typing import Any, Callable
+from typing import Any, Callable, Iterator
 
 from .. import offline
 from ..keep_awake import keep_awake
@@ -212,6 +214,35 @@ def _decode_audio(path: str) -> Any:
     return np.asarray(decode_audio(path))
 
 
+@contextmanager
+def _load_check() -> Iterator[None]:
+    """Raise when whisper.cpp could not load the model.
+
+    pywhispercpp returns a model object then too, and transcribing with it ends the
+    process. Only whisper.cpp's own log tells the two apart.
+    """
+    set_log = getattr(sys.modules.get("_pywhispercpp"), "whisper_log_set", None)
+    if set_log is None:
+        yield
+        return
+    lines: list[str] = []
+
+    def listen(level: int, text: str) -> None:
+        lines.append(text)
+        with suppress(AttributeError, OSError, ValueError):  # nothing may be raised into whisper.cpp
+            sys.stderr.write(text)  # as without a listener
+
+    set_log(listen)
+    try:
+        yield
+    finally:
+        set_log(None)
+    # A graphics card that cannot be used ("failed to initialize ... backend") is no failure: the CPU runs.
+    problem = next((line for line in lines if "failed" in line and "failed to initialize" not in line), None)
+    if problem and not any("compute buffer (decode)" in line for line in lines):
+        raise RuntimeError(f"the model file is damaged or there is not enough memory ({problem.strip()})")
+
+
 def _open_model(model_class: Any, path: Path) -> Any:
     """Load *path*. whisper.cpp cannot open a folder with an emoji in its name
     and pywhispercpp does not notice: transcribing then ends the process."""
@@ -316,8 +347,10 @@ class WhisperCppBackend(Backend):
         try:
             # pywhispercpp resolves named models via download itself,
             # but we pass an absolute path so we control the cache.
-            self._model = _open_model(Model, model_path)
+            with _load_check():
+                self._model = _open_model(Model, model_path)
         except Exception as e:  # noqa: BLE001
+            self._model = None
             self._error = f"whisper.cpp load failed: {e}"
             if status_cb:
                 status_cb(self._error)

@@ -18,6 +18,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - On a Mac, **Best video** as MP4 prefers H.264 with AAC sound, so QuickTime Player shows the picture. For a higher resolution choose a video format in the list, or MKV.
 - Running a captions-only download again uses its caption file instead of leaving a second one such as `Title.en (1).vtt`.
 - Files that a cut-off yt-dlp update left in the cache folder are deleted.
+- With the whisper.cpp engine, a damaged model file, or too little memory for it, ends in a message instead of a crash.
 - Converting an SRT file keeps the text that follows a blank line inside a subtitle. Automatic captions saved as SRT lost their first words, and the words after a pause, this way.
 - Converting an SRT, WebVTT or ASS/SSA file whose lines are not in time order writes them in time order.
 - Converting a two-line or dialogue subtitle between SRT, WebVTT and ASS keeps its lines.
