@@ -71,6 +71,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - On Windows and Linux, the buttons of a question (Yes, No, Cancel) are in the interface language.
 - On Linux with GNOME, the last line of a question, such as the one before the app closes, is no longer cut.
 - On Windows and Linux, starting the app again shows the window that is already open, also when it is hidden in the tray, and opens the given files there. `--second-copy` opens a second window on purpose.
+- On Python with Tk 9 (3.14), links, information signs and state texts of the main window keep their colours.
 
 ## [2.7.0] - 2026-12-24
 

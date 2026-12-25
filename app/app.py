@@ -1927,6 +1927,7 @@ class App(tk.Tk):
         mac_appearance.set_enabled(self.app_config.get("native_window_theme", True))
         mac_appearance.install(self, self.theme_var.get())
         start_theme = _resolve_theme(self.theme_var.get())
+        theme_colours.keep_own_colours(self)
         sv_ttk.set_theme(start_theme)
         theme_colours.fix_accent_button(self)
         theme_colours.fix_selected_row(self, start_theme)
