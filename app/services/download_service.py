@@ -4804,6 +4804,29 @@ class DownloadService:
         # download work starts during teardown (Audit P2-5).
         if getattr(app, "_closing", False):
             return
+        try:
+            self._poll_once()
+        finally:
+            app.after(300, self.poll)
+
+    _polling: bool = False
+
+    def poll_behind_window(self) -> None:
+        """:meth:`poll` while a native window of macOS stops Tk's timers. No event opens a window."""
+        if not getattr(self.app, "_closing", False):
+            self._poll_once()
+
+    def _poll_once(self) -> None:
+        if self._polling:
+            return  # an event is being handled further up
+        self._polling = True
+        try:
+            self._take_events()
+        finally:
+            self._polling = False
+
+    def _take_events(self) -> None:
+        app = self.app
         processed_any = False
         while True:
             try:
@@ -4845,7 +4868,6 @@ class DownloadService:
                 self.process_queue()
             except Exception:  # noqa: BLE001
                 logger.exception("Could not start the next download")
-        app.after(300, self.poll)
 
     def _dispatch_event(
         self, app: "App", kind: str, task: "VideoDownloadTask", payload: Any,

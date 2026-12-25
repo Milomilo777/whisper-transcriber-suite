@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import sys
 from typing import Any
 
 import pytest
@@ -28,6 +29,8 @@ def root():
 
 @pytest.fixture(params=[True, False], ids=["mac", "other"])
 def mac(request, monkeypatch) -> bool:
+    if not request.param and sys.platform == "darwin":
+        pytest.skip("Tk's own Control-click differs on a Mac")
     monkeypatch.setattr(platform, "is_darwin", lambda: request.param)
     return request.param
 
