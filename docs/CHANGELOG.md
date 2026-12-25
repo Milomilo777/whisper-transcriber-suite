@@ -65,6 +65,9 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - On Windows, a window that was closed maximised opens maximised again on the same monitor, instead of as large as the screen and partly beside it.
 - The bar "Your first transcript is ready" appears under the tabs, so it no longer moves them while you click.
 - A small folder that stayed in the temporary files when the app closed during a hardware check is removed at the next check.
+- The list of the transcript viewer, where a search result opens, says how to correct a line: right-click it.
+- A line that is too long for the list of the transcript viewer ends with an ellipsis in every language.
+- At 150 % display scaling, "Next flagged line" and the star in the transcript viewer are no longer cut on a small screen.
 
 ## [2.7.0] - 2026-12-24
 

@@ -102,13 +102,31 @@ def test_a_double_click_in_the_reading_view_shows_the_line_in_the_list(viewer):
     viewer._toggle_reading()
     tag = f"paragraph_{len(viewer._reading_paragraphs) - 1}"
     assert viewer.tk.call(viewer._reading_text, "tag", "bind", tag, "<Double-Button-1>")
-    assert viewer._reading_hint.winfo_manager() == "grid"
+    assert "Double-click" in viewer._reading_hint.cget("text") and viewer._reading_hint.winfo_manager() == "grid"
     last = len(viewer.segments) - 1
     viewer._show_line_at(last)
     assert viewer.tree.winfo_manager() == "grid" and not viewer._reading_enabled.get()
-    assert viewer._reading_hint.winfo_manager() == ""
+    assert "Double-click" not in viewer._reading_hint.cget("text")  # that plays in the list
     assert viewer.tree.selection() == (str(last),)
     assert viewer.master.app_config.get("viewer_reading_view", True)  # the choice stays
+
+
+def test_the_list_says_how_to_correct_a_line_and_gives_way_to_a_flag_reason(viewer, monkeypatch):
+    """A search result opens in the list, where nothing said how to correct it."""
+    viewer._show_cue_list()
+    viewer.master.deiconify()  # the viewer is hidden with its owner
+    viewer.deiconify()
+    viewer.update()
+    height = viewer.tree.winfo_height()
+    hint = viewer._reading_hint
+    assert hint.cget("text") == "Right-click a line to correct it." and hint.winfo_manager() == "grid"
+    monkeypatch.setattr(tv, "_cue_flags", lambda *_: SimpleNamespace(explanation=lambda _n: "Line 1: check it"))
+    viewer._show_flag_reason("0")
+    viewer.update()
+    assert hint.winfo_manager() == "" and viewer.tree.winfo_height() == height
+    viewer._show_flag_reason("")
+    viewer.update()
+    assert hint.winfo_manager() == "grid" and viewer.tree.winfo_height() == height
 
 
 def test_a_double_click_in_the_reading_view_opens_the_editor_for_the_line(viewer, monkeypatch):
@@ -124,6 +142,21 @@ def test_a_double_click_in_the_reading_view_opens_the_editor_for_the_line(viewer
         viewer.update()
         time.sleep(0.01)
     assert edited == [1] and viewer.tree.selection() == ("1",)
+
+
+def test_a_long_row_ends_with_an_ellipsis_and_follows_the_width(viewer):
+    viewer._show_cue_list()
+    viewer.master.deiconify()
+    viewer.deiconify()
+    viewer.update()
+    shown = viewer.tree.set("0", "text")
+    assert shown.endswith("…") and LONG.startswith(shown[:-1]) and len(shown) < len(LONG)
+    assert viewer._cell_font.measure(shown) <= int(viewer.tree.column("text", "width"))
+    assert viewer.tree.set("2", "text") == "short"
+    viewer.tree.column("text", width=80, stretch=False)
+    viewer._recut_cells()
+    assert len(viewer.tree.set("0", "text")) < len(shown) and viewer.tree.set("0", "text").endswith("…")
+    assert viewer.segments[0]["text"] == LONG
 
 
 def test_ai_buttons_wait_for_the_setting(viewer):

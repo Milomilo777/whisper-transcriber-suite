@@ -1382,7 +1382,7 @@ class TranscriptViewer(tk.Toplevel):
         ttk.Label(searchbar, text=_("Search:")).pack(side="left", padx=(0, 4))
         self.search_var = tk.StringVar()
         self.search_var.trace_add("write", lambda *_: self._on_search())
-        self._search_entry = ttk.Entry(searchbar, textvariable=self.search_var, width=24)
+        self._search_entry = ttk.Entry(searchbar, textvariable=self.search_var, width=18)
         self._search_entry.pack(side="left")
         self._search_clear = ttk.Button(
             searchbar, text=pgettext("button", "Clear"), command=lambda: self.search_var.set(""),
@@ -1558,11 +1558,11 @@ class TranscriptViewer(tk.Toplevel):
         self._reading_text.bind("<Return>", self._seek_reading_caret)
         script_fonts.use_text_font(self._reading_text)
         hint = self._reading_hint = ttk.Label(
-            parent, width=1, wraplength=px(400), foreground=tokens.themed(tokens.TEXT_MUTED),
-            text=_("Double-click a sentence to correct it."))
+            parent, width=1, wraplength=px(400), foreground=tokens.themed(tokens.TEXT_MUTED))
         hint.bind("<Configure>", lambda event: hint.configure(wraplength=max(1, event.width - 6)))
-        hint.grid(row=2, column=0, columnspan=2, sticky="ew", pady=(4, 0))
-        hint.grid_remove()
+        # The row of the flag reason and as high: the lines of the list must not move while they change places.
+        hint.grid(row=2, column=0, columnspan=2, sticky="ew")
+        self._show_correct_hint()
         bar = ttk.Frame(parent)
         bar.grid(row=4, column=0, columnspan=2, sticky="ew", pady=(6, 0))
         ttk.Checkbutton(bar, text=_("Reading view"), variable=self._reading_enabled,
@@ -1592,6 +1592,20 @@ class TranscriptViewer(tk.Toplevel):
             versions.configure(menu=versions_menu)
             versions.pack(side="left", padx=(8, 0))
 
+    def _show_correct_hint(self) -> None:
+        """How to correct a sentence in the view that is open. In the list a double-click plays, and a
+        search result opens there. The hint gives way to the reason why a line is flagged."""
+        hint = self.__dict__.get("_reading_hint")
+        if hint is None:
+            return
+        reading = self._reading_enabled.get()
+        hint.configure(text=_("Double-click a sentence to correct it.") if reading
+                       else _("Right-click a line to correct it."))
+        if reading or not self._flag_reason.cget("text"):
+            hint.grid()
+        else:
+            hint.grid_remove()
+
     def _choose_reading(self) -> None:
         """The person's own tick: the next transcript opens the same way."""
         self._toggle_reading()
@@ -1619,7 +1633,7 @@ class TranscriptViewer(tk.Toplevel):
         self._next_flag_btn.state(["disabled" if reading or not self._flagged_indices else "!disabled"])
         if reading:
             self._flag_reason.grid_remove()
-            self._reading_hint.grid()
+            self._show_correct_hint()
             self._line_text.grid_remove()
             self.tree.grid_remove()
             self._reading_text.grid(**rtl_layout.grid_kw(self.tree.master, row=0, column=0, sticky="nsew"))
@@ -1631,8 +1645,8 @@ class TranscriptViewer(tk.Toplevel):
                 self._refresh_reading()
         else:
             self._reading_text.grid_remove()
-            self._reading_hint.grid_remove()
             self._flag_reason.grid()
+            self._show_correct_hint()
             self._line_text.grid()
             self.tree.grid()
             self._reading_scroll.configure(command=self.tree.yview)
@@ -3390,6 +3404,7 @@ class TranscriptViewer(tk.Toplevel):
             )
         if "_flag_reason" in self.__dict__:
             self._flag_reason.configure(text="")
+            self._show_correct_hint()
             enabled = bool(self._flagged_indices) and not self._reading_enabled.get()
             self._next_flag_btn.state(["!disabled" if enabled else "disabled"])
         self._refresh_caption()
@@ -3399,7 +3414,7 @@ class TranscriptViewer(tk.Toplevel):
         self._cut_visible_rows()
 
     def _cut_visible_rows(self) -> None:
-        """Cut the right-to-left rows on the screen to their column. Measuring one takes about
+        """Cut the rows on the screen to their column. Measuring a right-to-left one takes about
         6 ms, so the other thousands of a long recording wait until they are scrolled to."""
         if self._reading_enabled.get() or self._closing:
             return
@@ -3419,9 +3434,11 @@ class TranscriptViewer(tk.Toplevel):
                 self.tree.set(str(idx), "text", shown)
 
     def _row_for_cell(self, row_text: str) -> str:
-        """*row_text* for its cell. Tk cuts a cell off at its right end, which is where a
-        right-to-left line begins: such a line is cut at its own end instead."""
-        if not begins_rtl(row_text) or "tree" not in self.__dict__:
+        """*row_text* for its cell. Tk cuts a cell off at its right end without a sign, and there a
+        right-to-left line begins: every line is cut at its own end, with an ellipsis."""
+        tree = self.__dict__.get("tree")
+        rtl = begins_rtl(row_text)
+        if tree is None or not (rtl or isinstance(tree, tk.Misc)):  # no list to measure
             return _in_reading_order(row_text)
         font = self._cell_font  # one for the whole list: a long recording has thousands of rows
         if font is None:
@@ -3435,12 +3452,12 @@ class TranscriptViewer(tk.Toplevel):
         # The room the theme leaves around the text, and a script font that is a little wider.
         room = int(self._cell_width * 0.96) - px(12)
         measure = font.measure
-        if rtl_shaping.applies():  # joined letters are narrower
+        if rtl and rtl_shaping.applies():  # joined letters are narrower
             def measure(text: str) -> int:
                 # Not screen(): that remembers each of the many beginnings tried here.
                 return font.measure(rtl_shaping.rows(text)[0].shown)
         cut = clip_to_width(row_text, max(room, px(40)), measure)
-        return one_row(_in_reading_order(cut))
+        return one_row(_in_reading_order(cut)) if rtl else _in_reading_order(cut)
 
     def _on_tree_resize(self, _event: "tk.Event[tk.Misc]") -> None:
         if self._cell_width and self._cells_timer is None:
@@ -3493,6 +3510,7 @@ class TranscriptViewer(tk.Toplevel):
             if 0 <= idx < len(self.segments):
                 text = _cue_flags(self.segments, idx).explanation(idx + 1)
         self._flag_reason.configure(text=text)
+        self._show_correct_hint()
 
     def _on_flag_hover(self, event: tk.Event) -> None:
         self._hover_y = event.y
