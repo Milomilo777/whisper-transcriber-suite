@@ -10,7 +10,7 @@ that day ([changelog](../../docs/CHANGELOG.md)). The second way is to install [f
 What was tested: automated tests open it in Ubuntu 22.04, 24.04 and 26.04 containers. Test builds were used by hand on
 one laptop with Ubuntu 26.04 and GNOME, and on virtual machines with Ubuntu 22.04 and 24.04 (GNOME), Debian 13 (KDE
 Plasma) and Fedora 45 (GNOME): transcription, export, Live with a virtual microphone, the player with the system's VLC,
-and downloads. A real microphone, graphics cards, screen scaling and other distributions, Linux Mint among them, have
+and downloads. The attached file itself was used by hand on Ubuntu 26.04, Ubuntu 22.04 and Fedora 45. A real microphone, graphics cards, screen scaling and other distributions, Linux Mint among them, have
 not been tested. See the [known limits](#known-limits-of-the-beta). If something goes wrong on your
 system, please [open an issue](https://github.com/Milomilo777/whisper-transcriber-suite/issues/new/choose).
 

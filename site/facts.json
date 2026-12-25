@@ -72,7 +72,7 @@
       "status": "beta",
       "acceleration": "CPU only",
       "excludes": ["Voice cloning", "NVIDIA Parakeet", "Nemotron ASR Persian", "Google Cloud Speech-to-Text", "Optional word-timing refinement"],
-      "tested": "Automated tests on Ubuntu 22.04, 24.04 and 26.04. Test builds by hand on one Ubuntu 26.04 GNOME laptop and on virtual machines with Ubuntu 22.04 and 24.04 (GNOME), Debian 13 (KDE Plasma) and Fedora 45 (GNOME).",
+      "tested": "Automated tests on Ubuntu 22.04, 24.04 and 26.04. Test builds by hand on one Ubuntu 26.04 GNOME laptop and on virtual machines with Ubuntu 22.04 and 24.04 (GNOME), Debian 13 (KDE Plasma) and Fedora 45 (GNOME). The attached file itself by hand on Ubuntu 26.04, Ubuntu 22.04 and Fedora 45.",
       "known_limits": "https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/platform/linux/README.md#known-limits-of-the-beta",
       "microphone": "With PipeWire, Live needs the package pipewire-alsa. Most desktops have it; on Debian 13 with KDE run sudo apt install pipewire-alsa.",
       "player": "Needs VLC from the distribution's packages (sudo apt install vlc). The Snap and Flatpak versions of VLC do not work with it."
