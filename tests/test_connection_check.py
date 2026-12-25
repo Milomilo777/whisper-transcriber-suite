@@ -12,7 +12,7 @@ from tools import connection_check as cc
 ROOT = Path(__file__).resolve().parent.parent
 windows = pytest.mark.skipif(sys.platform != "win32", reason="reads the Windows connection table")
 
-# Stands in for the app: a profile, a watched folder, a transcript, and one connection of its own.
+# Stands in for the app: a profile, a watched folder, a transcript, and one connection or UDP socket of its own.
 APP = '''
 import json, os, socket, sys, time
 from pathlib import Path
@@ -26,6 +26,9 @@ if MODE == "connects":
     s = socket.socket(); s.settimeout(1)
     try: s.connect((ADDRESS, PORT))
     except OSError: pass
+if MODE == "sends":
+    u = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+    for _ in range(10): u.sendto(b"x", (ADDRESS, PORT)); time.sleep(0.05)
 if MODE != "silent": (watched / "speech.txt").write_text("Hello.", encoding="utf-8")
 time.sleep(60)
 '''
@@ -82,6 +85,8 @@ def test_the_self_test_catches_a_known_connection_and_a_blind_recorder(monkeypat
     ("connects", ["--work-offline"], 1, "Connections to another computer: 1\n"),
     ("connects", [], 0, "[known.example]  transcription"),
     ("connects", [], 0, "whole computer: new.example\n"),
+    ("sends", ["--work-offline"], 1, "where they send to is unknown): 1\n"),
+    ("sends", [], 0, "where they send to is unknown): 1\n"),
     ("quiet", ["--work-offline"], 0, "Connections to another computer: 0\n"),
     ("ends", ["--work-offline"], 2, "the app ended by itself"),
     ("silent", ["--work-offline"], 2, "no transcript was made"),

@@ -179,9 +179,9 @@ python tools\connection_check.py UNPACKED --media speech.mp3 --hub-folder MODELS
 python tools\connection_check.py UNPACKED --media speech.mp3 --hub-folder MODELS --update-check
 ```
 
-The first must exit 0. In the second, every address must belong to a request listed in
-[CONFIG.md → Network use](CONFIG.md#network-use). Use the window during a longer `--idle` to include Live and
-speaker labels. The tool sees TCP connections only, not where UDP packets go; its help text lists the limits.
+The first must exit 0: no connection and no UDP socket that can reach another computer. In the
+second, every address must belong to a request listed in [CONFIG.md → Network use](CONFIG.md#network-use). Use
+the window during a longer `--idle` to include Live and speaker labels. The tool sees TCP connections only, not where UDP packets go; its help text lists the limits.
 
 ## Step 6 — Manual install + uninstall test
 

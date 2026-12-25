@@ -9,8 +9,8 @@ is left alone for `--start` seconds, transcribes a copy of `--media` that is put
 folder, and is left alone again for `--idle` seconds. Use the window during that time to include
 Live or speaker labels. It works without administrator rights and needs `psutil`.
 
-Exit code 0: nothing wrong. 1: a connection to another computer while Work offline was on. 2: the check
-itself failed (self-test, app ended early, no transcript); it then proves nothing.
+Exit code 0: nothing wrong. 1: a connection to another computer, or a UDP socket that can reach one, while
+Work offline was on. 2: the check itself failed (self-test, app ended early, no transcript); it then proves nothing.
 
 How it looks: all processes the build starts are held in one Windows job object, also those whose
 parent has ended, and the system's TCP table is read many times a second. "Another computer" is any
@@ -367,7 +367,7 @@ def main(argv: list[str] | None = None) -> int:
             print(f"error: {e}", file=sys.stderr)
             return 2
     report(recorder, names, new)
-    return 1 if args.work_offline and recorder.outside() else 0
+    return 1 if args.work_offline and (recorder.outside() or recorder.udp()) else 0
 
 
 if __name__ == "__main__":
