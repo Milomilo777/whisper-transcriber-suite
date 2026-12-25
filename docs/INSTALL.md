@@ -6,7 +6,7 @@ This guide is for someone who doesn't know Python or programming and just wants 
 
 ## What you need
 
-- **Windows 10 or 11** (64-bit)
+- **Windows 10 or 11** (64-bit); for other systems see [On a Mac](#on-a-mac) and [On Linux](#on-linux)
 - At least **8 GB RAM** (CPU); or an **NVIDIA GPU with CUDA** for 10× speedup
 - About **5 GB free disk space** (1.5 GB app + 3 GB model + working space)
 - Internet access to download a model. Once installed, that model can transcribe local files
@@ -63,6 +63,36 @@ needs its own download on first use.
 On Apple silicon, look for **GPU** during transcription. To check the
 engine, open **Advanced settings… → Model & engine → More options** and look for **Apple
 silicon (MLX)**. It needs a supported model. Intel Macs use the CPU.
+
+### On Linux
+
+There is an AppImage for x86_64 computers with glibc 2.35 or newer, such as Ubuntu 22.04. It is a beta.
+
+1. Download `WhisperTranscriberSuite-vX.Y.Z-linux-x86_64.AppImage` from the releases page.
+2. Right-click the file → **Properties** → allow it to run as a program (**Executable**; the name differs between
+   desktops).
+3. Double-click it.
+
+Or use a terminal for steps 2 and 3. If the file is in your Downloads folder:
+
+```bash
+cd ~/Downloads
+chmod +x WhisperTranscriberSuite-*.AppImage
+./WhisperTranscriberSuite-*.AppImage
+```
+
+If the folder holds more than one version, write the full file name.
+
+It runs on the CPU only and has no voice cloning. It cannot install extra Python packages, so NVIDIA Parakeet, the Persian
+Nemotron model, Google Cloud Speech-to-Text and the optional word-timing refinement need the install from source.
+
+The built-in player needs VLC from your distribution's packages, on Ubuntu, Debian and Mint `sudo apt install vlc`. The Snap
+and Flatpak versions of VLC do not work with it. Restart the app after installing VLC. If Live finds no microphone on
+Debian 13 with KDE, run `sudo apt install pipewire-alsa`.
+
+If the window is hidden in the tray, use the tray icon to bring it back: starting the app again opens a second copy. The
+other [known limits of the beta](../platform/linux/README.md#known-limits-of-the-beta), what was tested, the
+command line and the installation from source: [platform/linux/README.md](../platform/linux/README.md).
 
 ### If you picked Portable
 

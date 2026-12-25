@@ -143,7 +143,8 @@ def test_main_path_pause_is_not_counted(t, monkeypatch, tmp_path):
     main, real_sleep = threading.current_thread(), t.time.sleep
 
     def fake_sleep(dt):  # the pause loop's sleep: 10 minutes pass, then resume
-        if threading.current_thread() is not main:  # a thread left by another test sleeps for real
+        # A thread left by another test and the wait for ffmpeg sleep for real.
+        if threading.current_thread() is not main or not holder["task"].paused:
             return real_sleep(dt)
         clock.t += 600.0
         holder["task"].paused = False

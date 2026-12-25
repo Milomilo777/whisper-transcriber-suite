@@ -191,7 +191,7 @@
       "sameAs": [
         "https://github.com/Milomilo777/whisper-transcriber-suite"
       ],
-      "softwareRequirements": "Windows 10 or 11 (64-bit); macOS 12 or later (Intel build) or macOS 14 or later (Apple Silicon build); Linux from source with Python 3.11+",
+      "softwareRequirements": "Windows 10 or 11 (64-bit); macOS 12 or later (Intel build) or macOS 14 or later (Apple Silicon build); Linux x86_64 with glibc 2.35 or later (AppImage, beta) or Linux from source with Python 3.11+",
       "memoryRequirements": "8 GB RAM recommended. An NVIDIA GPU with CUDA is optional."
     },
     {
@@ -216,7 +216,7 @@
     {
       "@type": "WebPage",
       "datePublished": "2026-10-19",
-      "dateModified": "2026-12-24",
+      "dateModified": "2026-12-25",
       "@id": "https://whisper-transcriber-suite.com/vi/#webpage",
       "url": "https://whisper-transcriber-suite.com/vi/",
       "name": "Whisper Transcriber Suite — Chép lời ngoại tuyến miễn phí",
@@ -280,7 +280,7 @@
       "name": "Nó chạy trên những nền tảng nào?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Windows, macOS và Linux. Các bản tải xuống được phát hành là bộ cài đặt Windows, tệp ZIP di động Windows và tệp DMG cho macOS; Linux chạy từ mã nguồn."
+        "text": "Windows, macOS và Linux. Các bản tải xuống được phát hành là bộ cài đặt Windows, tệp ZIP di động Windows, tệp DMG cho macOS và tệp AppImage cho Linux (beta). Trên Linux, ứng dụng cũng chạy được từ mã nguồn."
       }
     },
     {
@@ -635,7 +635,7 @@
       <ol class="pipeline">
         <li class="step">
           <span class="step-num" aria-hidden="true">1</span>
-          <p><strong><a href="#download">Tải ứng dụng</a>.</strong> Dùng bộ cài hoặc bản ZIP chạy ngay cho Windows, tải bản Mac hoặc xem hướng dẫn cài đặt Linux.</p>
+          <p><strong><a href="#download">Tải ứng dụng</a>.</strong> Dùng bộ cài hoặc bản ZIP chạy ngay cho Windows, tải bản Mac hoặc tệp AppImage cho Linux (beta).</p>
         </li>
         <li class="step">
           <span class="step-num" aria-hidden="true">2</span>
@@ -918,6 +918,11 @@
         </article>
         <article class="dl-card dl-card-source sr" data-os="linux" data-tilt-card>
           <p class="dl-os"><svg class="i" aria-hidden="true"><use href="#i-terminal"/></svg>Linux &amp; mã nguồn <span class="dl-badge" data-rec-badge hidden>Khuyên dùng cho bạn</span></p>
+          <h3>AppImage (beta)</h3>
+          <p class="dl-size"><span data-auto="size-linux-x86_64" dir="ltr">~397&nbsp;MB</span></p>
+          <p class="dl-desc">Dành cho máy tính x86_64 có glibc 2.35 trở lên, chẳng hạn Ubuntu 22.04. Ứng dụng chạy trên CPU. Nhấp chuột phải vào tệp, mở Thuộc tính, cho phép chạy tệp như một chương trình rồi mở tệp.</p>
+          <p class="dl-desc"><a href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/platform/linux/README.md" rel="noopener">Hướng dẫn cho Linux và những gì đã kiểm tra</a></p>
+          <a class="btn btn-ghost" data-auto-href="linux-x86_64" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.7.0/WhisperTranscriberSuite-v2.7.0-linux-x86_64.AppImage" rel="noopener">Tải AppImage</a>
           <h3>Build từ mã nguồn</h3>
           <p class="dl-size">Python 3.11+</p>
           <pre class="dl-code" tabindex="0" dir="ltr"><code>git clone https://github.com/Milomilo777/whisper-transcriber-suite.git
@@ -963,7 +968,7 @@ python gui.py</code></pre>
           </thead>
           <tbody>
             <tr><th scope="row">Giá, giấy phép</th><td>Miễn phí, BSD-3-Clause</td><td>Miễn phí, MIT</td><td>Miễn phí, MIT</td><td>Miễn phí, MIT</td></tr>
-            <tr><th scope="row">Tải xuống</th><td>Bộ cài Windows và ZIP di động, macOS (Apple silicon, Intel); Linux từ mã nguồn</td><td>Windows: bộ cài và ZIP · macOS · Linux</td><td>Windows: bộ cài · macOS · Linux</td><td>Windows: bộ cài · macOS · Linux</td></tr>
+            <tr><th scope="row">Tải xuống</th><td>Bộ cài Windows và ZIP di động, macOS (Apple silicon, Intel); Linux dùng AppImage (beta) hoặc từ mã nguồn</td><td>Windows: bộ cài và ZIP · macOS · Linux</td><td>Windows: bộ cài · macOS · Linux</td><td>Windows: bộ cài · macOS · Linux</td></tr>
             <tr><th scope="row">Tăng tốc GPU</th><td><bdi dir="ltr" translate="no">NVIDIA (CUDA); Apple Silicon (MLX)</bdi></td><td><bdi dir="ltr" translate="no">NVIDIA (CUDA), Vulkan, Metal</bdi></td><td>NVIDIA, AMD, Intel (Vulkan / CoreML)</td><td>NVIDIA (CUDA), Apple silicon, Vulkan</td></tr>
             <tr><th scope="row">Nhãn người nói</th><td>Có</td><td>Tùy bộ máy</td><td>Có</td><td>Có</td></tr>
             <tr><th scope="row">Nguồn YouTube</th><td>Tải xuống và chép lời</td><td>Phát trực tuyến từ URL</td><td>Chép lời từ URL</td><td>Chép lời từ URL</td></tr>
@@ -993,7 +998,7 @@ python gui.py</code></pre>
         <details><summary>Nó có tải âm thanh hoặc video của tôi lên đâu đó không?</summary><div class="faq-a"><p>Khi chép lời trên máy, ứng dụng không tải âm thanh lên. Các công cụ chép lời đám mây là tùy chọn và sẽ nhận âm thanh. Bản đầy đủ mặc định gửi thống kê sử dụng. Thống kê không bao giờ chứa âm thanh hay bản chép lời. Bạn có thể tắt trong Trợ giúp → Thống kê sử dụng.</p></div></details>
         <details><summary>Cài đặt có an toàn không?</summary><div class="faq-a"><p>Mã nguồn, các báo cáo lỗi và nhật ký thay đổi đều công khai. Các bài kiểm thử tự động chạy trên Windows và Linux. Bộ cài Windows tải trực tiếp không có chữ ký số nên SmartScreen có thể cảnh báo. Microsoft ký số cho bản rút gọn trên Microsoft Store.</p></div></details>
         <details><summary>Ứng dụng có trên Microsoft Store không?</summary><div class="faq-a"><p>Có. Một phiên bản miễn phí dành cho Windows đã vượt qua quy trình chứng nhận của Microsoft Store. Chứng nhận này chỉ áp dụng cho phiên bản đó. Phiên bản này dùng CPU để chuyển các tệp cục bộ và lời nói trực tiếp thành văn bản. Phiên bản này không hỗ trợ liên kết video trực tuyến, tăng tốc bằng GPU, nhãn người nói, công cụ AI hoặc API. Để dùng ứng dụng đầy đủ tính năng, hãy sử dụng các nút tải xuống trên trang web này.</p></div></details>
-        <details><summary>Nó chạy trên những nền tảng nào?</summary><div class="faq-a"><p>Windows, macOS và Linux. Các bản tải xuống được phát hành là bộ cài đặt Windows, tệp ZIP di động Windows và tệp DMG cho macOS; Linux chạy từ mã nguồn.</p></div></details>
+        <details><summary>Nó chạy trên những nền tảng nào?</summary><div class="faq-a"><p>Windows, macOS và Linux. Các bản tải xuống được phát hành là bộ cài đặt Windows, tệp ZIP di động Windows, tệp DMG cho macOS và tệp AppImage cho Linux (beta). Trên Linux, ứng dụng cũng chạy được từ mã nguồn.</p></div></details>
         <details><summary>Nó có thể tạo ra những định dạng bản chép lời nào?</summary><div class="faq-a"><p>SRT, VTT, ASS, TSV, TXT, JSON, LRC, Markdown, DOCX và PDF, cộng với oTranscribe, ELAN, InqScribe và Express Scribe.</p></div></details>
         <details><summary>Nó có thể gắn nhãn người đang nói không?</summary><div class="faq-a"><p>Có. Hãy tích vào ô “Nhận diện người nói” để gắn nhãn người nói (speaker diarization). Bạn cũng có thể thêm dấu thời gian từng từ và cắt đoạn theo khoảng thời gian.</p></div></details>
         <details><summary>Nó có thể chép lời từ micrô trực tiếp hoặc âm thanh hệ thống không?</summary><div class="faq-a"><p>Có, từ tab Trực tiếp — micrô, âm thanh hệ thống, hoặc cả hai cùng lúc trên Windows, được chép lời theo thời gian thực.</p></div></details>

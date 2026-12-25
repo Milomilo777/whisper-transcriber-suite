@@ -141,7 +141,7 @@ Rilis terbaru: **[releases page](https://github.com/Milomilo777/whisper-transcri
 | `WhisperTranscriberSuite-vX.Y.Z-macOS-arm64.dmg` | Mac dengan Apple silicon, macOS 14 atau lebih baru. |
 | `WhisperTranscriberSuite-vX.Y.Z-macOS-x64.dmg` | Intel Mac, macOS 12 atau lebih baru. |
 
-Linux dijalankan dari source: [../../platform/linux/README.md](../../platform/linux/README.md).
+Linux (x86_64, glibc 2.35+): [AppImage (beta)](https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.7.0/WhisperTranscriberSuite-v2.7.0-linux-x86_64.AppImage). Bisa juga dari source: [../../platform/linux/README.md](../../platform/linux/README.md).
 
 FFmpeg yang disertakan adalah build GPL. Source yang sesuai dilampirkan pada setiap rilis sebagai
 file `WhisperTranscriberSuite-vX.Y.Z-source-ffmpeg-*`; tautan persisnya ada di

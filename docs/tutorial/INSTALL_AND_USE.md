@@ -32,7 +32,8 @@ one-time "Open Anyway" step.)
 
 ### Linux
 
-See **`platform/linux/README.md`**: `bash platform/linux/install.sh` gives a
+See **`platform/linux/README.md`**. Shortest path (beta, x86_64): download the `.AppImage` file from the
+releases page, make it executable (`chmod +x`) and open it. From source, `bash platform/linux/install.sh` gives a
 desktop launcher plus a headless `whisper-transcribe` command for servers.
 
 ### First launch — one-time model download

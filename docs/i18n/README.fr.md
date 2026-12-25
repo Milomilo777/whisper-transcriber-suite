@@ -145,7 +145,7 @@ Dernière version : **[page des versions (releases)](https://github.com/Milomilo
 | `WhisperTranscriberSuite-vX.Y.Z-macOS-arm64.dmg` | Mac avec puce Apple (Apple Silicon), macOS 14 ou supérieur. |
 | `WhisperTranscriberSuite-vX.Y.Z-macOS-x64.dmg` | Mac Intel, macOS 12 ou supérieur. |
 
-Pour Linux, exécutez depuis le code source : [platform/linux/README.md](../../platform/linux/README.md).
+Linux (x86_64, glibc 2.35+) : [AppImage (bêta)](https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.7.0/WhisperTranscriberSuite-v2.7.0-linux-x86_64.AppImage). Également depuis le code source : [platform/linux/README.md](../../platform/linux/README.md).
 
 L'exécutable FFmpeg intégré est une compilation sous licence GPL. Son code source correspondant est joint à chaque version sous forme
 de fichiers `WhisperTranscriberSuite-vX.Y.Z-source-ffmpeg-*` ; les liens exacts se trouvent dans

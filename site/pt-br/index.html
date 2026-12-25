@@ -191,7 +191,7 @@
       "sameAs": [
         "https://github.com/Milomilo777/whisper-transcriber-suite"
       ],
-      "softwareRequirements": "Windows 10 or 11 (64-bit); macOS 12 or later (Intel build) or macOS 14 or later (Apple Silicon build); Linux from source with Python 3.11+",
+      "softwareRequirements": "Windows 10 or 11 (64-bit); macOS 12 or later (Intel build) or macOS 14 or later (Apple Silicon build); Linux x86_64 with glibc 2.35 or later (AppImage, beta) or Linux from source with Python 3.11+",
       "memoryRequirements": "8 GB RAM recommended. An NVIDIA GPU with CUDA is optional."
     },
     {
@@ -216,7 +216,7 @@
     {
       "@type": "WebPage",
       "datePublished": "2026-10-19",
-      "dateModified": "2026-12-24",
+      "dateModified": "2026-12-25",
       "@id": "https://whisper-transcriber-suite.com/pt-br/#webpage",
       "url": "https://whisper-transcriber-suite.com/pt-br/",
       "name": "Whisper Transcriber Suite — Transcrição offline gratuita",
@@ -280,7 +280,7 @@
       "name": "Em quais plataformas ele funciona?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Windows, macOS e Linux. Os downloads disponibilizados são um instalador para Windows, um ZIP portátil para Windows e um DMG para macOS; no Linux, a execução é a partir do código-fonte."
+        "text": "Windows, macOS e Linux. Os downloads disponibilizados são um instalador para Windows, um ZIP portátil para Windows, um DMG para macOS e um AppImage para Linux (beta). No Linux, também é possível executar a partir do código-fonte."
       }
     },
     {
@@ -635,7 +635,7 @@
       <ol class="pipeline">
         <li class="step">
           <span class="step-num" aria-hidden="true">1</span>
-          <p><strong><a href="#download">Baixe o aplicativo</a>.</strong> Escolha o instalador ou o ZIP portátil para Windows, a versão para Mac ou o guia de instalação para Linux.</p>
+          <p><strong><a href="#download">Baixe o aplicativo</a>.</strong> Escolha o instalador ou o ZIP portátil para Windows, a versão para Mac ou o AppImage para Linux (beta).</p>
         </li>
         <li class="step">
           <span class="step-num" aria-hidden="true">2</span>
@@ -918,6 +918,11 @@
         </article>
         <article class="dl-card dl-card-source sr" data-os="linux" data-tilt-card>
           <p class="dl-os"><svg class="i" aria-hidden="true"><use href="#i-terminal"/></svg>Linux &amp; código-fonte <span class="dl-badge" data-rec-badge hidden>Recomendado para você</span></p>
+          <h3>AppImage (beta)</h3>
+          <p class="dl-size"><span data-auto="size-linux-x86_64" dir="ltr">~397&nbsp;MB</span></p>
+          <p class="dl-desc">Para computadores x86_64 com glibc 2.35 ou mais recente, como o Ubuntu 22.04. Funciona na CPU. Clique com o botão direito no arquivo, abra Propriedades, permita que ele seja executado como programa e depois abra-o.</p>
+          <p class="dl-desc"><a href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/platform/linux/README.md" rel="noopener">Guia para Linux e o que foi testado</a></p>
+          <a class="btn btn-ghost" data-auto-href="linux-x86_64" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.7.0/WhisperTranscriberSuite-v2.7.0-linux-x86_64.AppImage" rel="noopener">Baixar o AppImage</a>
           <h3>Compilar do código-fonte</h3>
           <p class="dl-size">Python 3.11+</p>
           <pre class="dl-code" tabindex="0" dir="ltr"><code>git clone https://github.com/Milomilo777/whisper-transcriber-suite.git
@@ -963,7 +968,7 @@ python gui.py</code></pre>
           </thead>
           <tbody>
             <tr><th scope="row">Preço, licença</th><td>Gratuito, BSD-3-Clause</td><td>Gratuito, MIT</td><td>Gratuito, MIT</td><td>Gratuito, MIT</td></tr>
-            <tr><th scope="row">Downloads</th><td>Instalador do Windows e ZIP portátil, macOS (Apple silicon, Intel); Linux a partir do código-fonte</td><td>Windows: instalador e ZIP · macOS · Linux</td><td>Windows: instalador · macOS · Linux</td><td>Windows: instalador · macOS · Linux</td></tr>
+            <tr><th scope="row">Downloads</th><td>Instalador do Windows e ZIP portátil, macOS (Apple silicon, Intel); Linux com AppImage (beta) ou a partir do código-fonte</td><td>Windows: instalador e ZIP · macOS · Linux</td><td>Windows: instalador · macOS · Linux</td><td>Windows: instalador · macOS · Linux</td></tr>
             <tr><th scope="row">Aceleração por GPU</th><td><bdi dir="ltr" translate="no">NVIDIA (CUDA); Apple Silicon (MLX)</bdi></td><td><bdi dir="ltr" translate="no">NVIDIA (CUDA), Vulkan, Metal</bdi></td><td>NVIDIA, AMD, Intel (Vulkan / CoreML)</td><td>NVIDIA (CUDA), Apple silicon, Vulkan</td></tr>
             <tr><th scope="row">Identificação de locutores</th><td>Sim</td><td>Depende do mecanismo</td><td>Sim</td><td>Sim</td></tr>
             <tr><th scope="row">Fonte do YouTube</th><td>Baixar e transcrever</td><td>Reproduzir pela URL</td><td>Transcrever pela URL</td><td>Transcrever pela URL</td></tr>
@@ -993,7 +998,7 @@ python gui.py</code></pre>
         <details><summary>Ele faz upload do meu áudio ou vídeo para algum lugar?</summary><div class="faq-a"><p>A transcrição local não envia áudio. Os mecanismos opcionais de transcrição na nuvem recebem o áudio. O aplicativo completo envia estatísticas de uso por padrão. Elas nunca incluem áudio nem transcrições. Desative o envio em Ajuda → Estatísticas de uso.</p></div></details>
         <details><summary>É seguro instalar?</summary><div class="faq-a"><p>O código-fonte, os registros de problemas e o histórico de alterações são públicos. Os testes automatizados rodam no Windows e no Linux. O instalador baixado diretamente para Windows não tem assinatura digital, então o SmartScreen pode exibir um aviso. A Microsoft assina a edição da Microsoft Store, que tem menos recursos.</p></div></details>
         <details><summary>O aplicativo está disponível na Microsoft Store?</summary><div class="faq-a"><p>Sim. Uma edição gratuita para Windows passou pela certificação da loja da Microsoft, que se aplica somente a essa edição. Ela transcreve arquivos locais e fala ao vivo usando a CPU. Não oferece suporte a links para vídeos online, aceleração por GPU, identificação de locutores, ferramentas de IA nem API. Para obter o aplicativo completo, use os botões de download deste site.</p></div></details>
-        <details><summary>Em quais plataformas ele funciona?</summary><div class="faq-a"><p>Windows, macOS e Linux. Os downloads disponibilizados são um instalador para Windows, um ZIP portátil para Windows e um DMG para macOS; no Linux, a execução é a partir do código-fonte.</p></div></details>
+        <details><summary>Em quais plataformas ele funciona?</summary><div class="faq-a"><p>Windows, macOS e Linux. Os downloads disponibilizados são um instalador para Windows, um ZIP portátil para Windows, um DMG para macOS e um AppImage para Linux (beta). No Linux, também é possível executar a partir do código-fonte.</p></div></details>
         <details><summary>Quais formatos de transcrição ele pode gerar?</summary><div class="faq-a"><p>SRT, VTT, ASS, TSV, TXT, JSON, LRC, Markdown, DOCX e PDF, além de oTranscribe, ELAN, InqScribe e Express Scribe.</p></div></details>
         <details><summary>Ele consegue identificar quem está falando?</summary><div class="faq-a"><p>Sim. Marque “Identificar locutores” para distinguir quem fala (diarização), com marcas de tempo por palavra e opção de recortar por intervalo de tempo.</p></div></details>
         <details><summary>Ele pode transcrever um microfone ao vivo ou o áudio do sistema?</summary><div class="faq-a"><p>Sim, pela aba Ao vivo — um microfone, o áudio do sistema ou, no Windows, os dois juntos, transcritos em tempo real.</p></div></details>

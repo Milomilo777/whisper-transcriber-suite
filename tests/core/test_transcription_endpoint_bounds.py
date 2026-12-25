@@ -220,6 +220,7 @@ def test_resume_cancels_while_waiting_for_lazy_model(endpoint_case, monkeypatch)
     checkpoint = cp.checkpoint_path(task.file_path)
     saved = checkpoint.read_bytes()
     monkeypatch.setattr(tr, "MODEL_READY", False)
+    monkeypatch.setattr(tr.media_audio, "audio_delay", lambda _path: 0.0)  # its ffprobe wait sleeps as well
     sleeps = []
     real_sleep, waiting = tr.time.sleep, threading.current_thread()
 

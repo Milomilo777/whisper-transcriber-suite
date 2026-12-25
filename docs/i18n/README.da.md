@@ -144,7 +144,7 @@ Nyeste version: **[releases page](https://github.com/Milomilo777/whisper-transcr
 | `WhisperTranscriberSuite-vX.Y.Z-macOS-arm64.dmg` | Mac-computere med Apple Silicon, macOS 14 eller nyere. |
 | `WhisperTranscriberSuite-vX.Y.Z-macOS-x64.dmg` | Intel-Macs, macOS 12 eller nyere. |
 
-På Linux køres det fra kildekoden: [../../platform/linux/README.md](../../platform/linux/README.md).
+Linux (x86_64, glibc 2.35+): [AppImage (beta)](https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.7.0/WhisperTranscriberSuite-v2.7.0-linux-x86_64.AppImage). Også fra kildekoden: [../../platform/linux/README.md](../../platform/linux/README.md).
 
 Den medfølgende FFmpeg er en GPL-version. Den tilhørende kildekode er vedhæftet hver udgivelse i filer kaldet
 `WhisperTranscriberSuite-vX.Y.Z-source-ffmpeg-*`; de præcise links findes i

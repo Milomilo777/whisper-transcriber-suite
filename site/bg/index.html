@@ -189,7 +189,7 @@
       "sameAs": [
         "https://github.com/Milomilo777/whisper-transcriber-suite"
       ],
-      "softwareRequirements": "Windows 10 or 11 (64-bit); macOS 12 or later (Intel build) or macOS 14 or later (Apple Silicon build); Linux from source with Python 3.11+",
+      "softwareRequirements": "Windows 10 or 11 (64-bit); macOS 12 or later (Intel build) or macOS 14 or later (Apple Silicon build); Linux x86_64 with glibc 2.35 or later (AppImage, beta) or Linux from source with Python 3.11+",
       "memoryRequirements": "8 GB RAM recommended. An NVIDIA GPU with CUDA is optional."
     },
     {
@@ -214,7 +214,7 @@
     {
       "@type": "WebPage",
       "datePublished": "2026-10-19",
-      "dateModified": "2026-12-24",
+      "dateModified": "2026-12-25",
       "@id": "https://whisper-transcriber-suite.com/bg/#webpage",
       "url": "https://whisper-transcriber-suite.com/bg/",
       "name": "Whisper Transcriber Suite — безплатна офлайн транскрипция",
@@ -278,7 +278,7 @@
       "name": "На какви платформи работи?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Windows, macOS и Linux. Публикуваните файлове за изтегляне са инсталатор за Windows, преносим ZIP за Windows и DMG за macOS; под Linux се стартира от изходния код."
+        "text": "Windows, macOS и Linux. Публикуваните файлове за изтегляне са инсталатор за Windows, преносим ZIP за Windows, DMG за macOS и AppImage за Linux (бета). Под Linux приложението може да се стартира и от изходния код."
       }
     },
     {
@@ -633,7 +633,7 @@
       <ol class="pipeline">
         <li class="step">
           <span class="step-num" aria-hidden="true">1</span>
-          <p><strong><a href="#download">Изтеглете приложението</a>.</strong> За Windows има инсталатор и преносна версия в ZIP, за Mac — приложение, а за Linux — ръководство за инсталиране.</p>
+          <p><strong><a href="#download">Изтеглете приложението</a>.</strong> За Windows има инсталатор и преносна версия в ZIP, за Mac — приложение, а за Linux — AppImage (бета).</p>
         </li>
         <li class="step">
           <span class="step-num" aria-hidden="true">2</span>
@@ -916,6 +916,11 @@
         </article>
         <article class="dl-card dl-card-source sr" data-os="linux" data-tilt-card>
           <p class="dl-os"><svg class="i" aria-hidden="true"><use href="#i-terminal"/></svg>Linux &amp; изходен код <span class="dl-badge" data-rec-badge hidden>Препоръчително за вас</span></p>
+          <h3>AppImage (бета)</h3>
+          <p class="dl-size"><span data-auto="size-linux-x86_64" dir="ltr">~397&nbsp;MB</span></p>
+          <p class="dl-desc">За компютри x86_64 с glibc 2.35 или по-нова версия, например Ubuntu 22.04. Работи на процесора. Щракнете с десен бутон върху файла, отворете „Свойства“, разрешете изпълнението му като програма и го отворете.</p>
+          <p class="dl-desc"><a href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/platform/linux/README.md" rel="noopener">Ръководство за Linux и какво е тествано</a></p>
+          <a class="btn btn-ghost" data-auto-href="linux-x86_64" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.7.0/WhisperTranscriberSuite-v2.7.0-linux-x86_64.AppImage" rel="noopener">Изтегляне на AppImage</a>
           <h3>Компилиране от изходен код</h3>
           <p class="dl-size">Python 3.11+</p>
           <pre class="dl-code" tabindex="0" dir="ltr"><code>git clone https://github.com/Milomilo777/whisper-transcriber-suite.git
@@ -961,7 +966,7 @@ python gui.py</code></pre>
           </thead>
           <tbody>
             <tr><th scope="row">Цена, лиценз</th><td>Безплатен, BSD-3-Clause</td><td>Безплатен, MIT</td><td>Безплатен, MIT</td><td>Безплатен, MIT</td></tr>
-            <tr><th scope="row">Изтегляния</th><td>Инсталатор за Windows и преносим ZIP, macOS (Apple silicon, Intel); Linux от изходен код</td><td>Windows: инсталатор и ZIP · macOS · Linux</td><td>Windows: инсталатор · macOS · Linux</td><td>Windows: инсталатор · macOS · Linux</td></tr>
+            <tr><th scope="row">Изтегляния</th><td>Инсталатор за Windows и преносим ZIP, macOS (Apple silicon, Intel); Linux с AppImage (бета) или от изходен код</td><td>Windows: инсталатор и ZIP · macOS · Linux</td><td>Windows: инсталатор · macOS · Linux</td><td>Windows: инсталатор · macOS · Linux</td></tr>
             <tr><th scope="row">GPU ускорение</th><td><bdi dir="ltr" translate="no">NVIDIA (CUDA); Apple Silicon (MLX)</bdi></td><td><bdi dir="ltr" translate="no">NVIDIA (CUDA), Vulkan, Metal</bdi></td><td>NVIDIA, AMD, Intel (Vulkan / CoreML)</td><td>NVIDIA (CUDA), Apple silicon, Vulkan</td></tr>
             <tr><th scope="row">Етикети за говорители</th><td>Да</td><td>Според енджина</td><td>Да</td><td>Да</td></tr>
             <tr><th scope="row">Източник от YouTube</th><td>Изтегляне и транскрибиране</td><td>Възпроизвеждане от URL</td><td>Транскрибиране от URL</td><td>Транскрибиране от URL</td></tr>
@@ -991,7 +996,7 @@ python gui.py</code></pre>
         <details><summary>Качва ли моето аудио или видео някъде?</summary><div class="faq-a"><p>При локална транскрипция аудиото не се качва. Ако изберете облачна транскрипция, аудиото се изпраща към съответната облачна услуга. Пълната версия изпраща статистика за употреба по подразбиране. Тя никога не включва аудио или транскрипции. Изключете я от „Помощ → Статистика за употреба“.</p></div></details>
         <details><summary>Безопасно ли е да го инсталирам?</summary><div class="faq-a"><p>Изходният код, сигналите за проблеми и списъкът с промените са публични. Автоматизираните тестове се изпълняват под Windows и Linux. Инсталаторът за Windows от сайта няма цифров подпис, затова SmartScreen може да покаже предупреждение. Олекотената версия в Microsoft Store е подписана от Microsoft.</p></div></details>
         <details><summary>Налично ли е приложението в Microsoft Store?</summary><div class="faq-a"><p>Да. Безплатно издание за Windows е преминало сертифицирането на Microsoft за магазина, което обхваща само това издание. То транскрибира локални файлове и реч на живо с помощта на CPU. Не поддържа връзки към онлайн видеоклипове, ускорение с GPU, етикети за говорители, инструменти с изкуствен интелект или API. За да получите приложението с всички функции, използвайте бутоните за изтегляне на този уебсайт.</p></div></details>
-        <details><summary>На какви платформи работи?</summary><div class="faq-a"><p>Windows, macOS и Linux. Публикуваните файлове за изтегляне са инсталатор за Windows, преносим ZIP за Windows и DMG за macOS; под Linux се стартира от изходния код.</p></div></details>
+        <details><summary>На какви платформи работи?</summary><div class="faq-a"><p>Windows, macOS и Linux. Публикуваните файлове за изтегляне са инсталатор за Windows, преносим ZIP за Windows, DMG за macOS и AppImage за Linux (бета). Под Linux приложението може да се стартира и от изходния код.</p></div></details>
         <details><summary>Какви формати за транскрипция може да създава?</summary><div class="faq-a"><p>SRT, VTT, ASS, TSV, TXT, JSON, LRC, Markdown, DOCX и PDF, плюс oTranscribe, ELAN, InqScribe и Express Scribe.</p></div></details>
         <details><summary>Може ли да обозначава кой говори?</summary><div class="faq-a"><p>Да. Отметнете „Разпознаване на говорителите“, за да ги разграничите (диаризация). Можете да добавите времеви маркери за всяка дума и да изрежете записа по времеви интервал.</p></div></details>
         <details><summary>Може ли да транскрибира на живо от микрофон или системно аудио?</summary><div class="faq-a"><p>Да, от раздела „На живо“ — микрофон, системното аудио или, под Windows, и двете заедно, транскрибирани в реално време.</p></div></details>

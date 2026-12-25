@@ -191,7 +191,7 @@
       "sameAs": [
         "https://github.com/Milomilo777/whisper-transcriber-suite"
       ],
-      "softwareRequirements": "Windows 10 or 11 (64-bit); macOS 12 or later (Intel build) or macOS 14 or later (Apple Silicon build); Linux from source with Python 3.11+",
+      "softwareRequirements": "Windows 10 or 11 (64-bit); macOS 12 or later (Intel build) or macOS 14 or later (Apple Silicon build); Linux x86_64 with glibc 2.35 or later (AppImage, beta) or Linux from source with Python 3.11+",
       "memoryRequirements": "8 GB RAM recommended. An NVIDIA GPU with CUDA is optional."
     },
     {
@@ -216,7 +216,7 @@
     {
       "@type": "WebPage",
       "datePublished": "2026-10-19",
-      "dateModified": "2026-12-24",
+      "dateModified": "2026-12-25",
       "@id": "https://whisper-transcriber-suite.com/da/#webpage",
       "url": "https://whisper-transcriber-suite.com/da/",
       "name": "Whisper Transcriber Suite — Gratis offline transskribering",
@@ -280,7 +280,7 @@
       "name": "Hvilke platforme kører den på?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Windows, macOS og Linux. Tilgængelige downloads er et installationsprogram til Windows, en bærbar Windows-ZIP og en macOS-DMG; Linux kører fra kildekode."
+        "text": "Windows, macOS og Linux. Tilgængelige downloads er et installationsprogram til Windows, en bærbar Windows-ZIP, en macOS-DMG og en AppImage til Linux (beta). På Linux kan appen også køres fra kildekode."
       }
     },
     {
@@ -635,7 +635,7 @@
       <ol class="pipeline">
         <li class="step">
           <span class="step-num" aria-hidden="true">1</span>
-          <p><strong><a href="#download">Hent appen</a>.</strong> Brug installationsprogrammet eller den bærbare ZIP-fil til Windows, hent Mac-versionen, eller følg Linux-vejledningen.</p>
+          <p><strong><a href="#download">Hent appen</a>.</strong> Brug installationsprogrammet eller den bærbare ZIP-fil til Windows, hent Mac-versionen, eller brug AppImage-filen til Linux (beta).</p>
         </li>
         <li class="step">
           <span class="step-num" aria-hidden="true">2</span>
@@ -918,6 +918,11 @@
         </article>
         <article class="dl-card dl-card-source sr" data-os="linux" data-tilt-card>
           <p class="dl-os"><svg class="i" aria-hidden="true"><use href="#i-terminal"/></svg>Linux &amp; kildekode <span class="dl-badge" data-rec-badge hidden>Anbefalet til dig</span></p>
+          <h3>AppImage (beta)</h3>
+          <p class="dl-size"><span data-auto="size-linux-x86_64" dir="ltr">~397&nbsp;MB</span></p>
+          <p class="dl-desc">Til x86_64-computere med glibc 2.35 eller nyere, f.eks. Ubuntu 22.04. Den kører på CPU’en. Højreklik på filen, åbn Egenskaber, tillad, at den køres som et program, og åbn den.</p>
+          <p class="dl-desc"><a href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/platform/linux/README.md" rel="noopener">Linux-vejledning, og hvad der er testet</a></p>
+          <a class="btn btn-ghost" data-auto-href="linux-x86_64" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.7.0/WhisperTranscriberSuite-v2.7.0-linux-x86_64.AppImage" rel="noopener">Hent AppImage</a>
           <h3>Byg fra kildekode</h3>
           <p class="dl-size">Python 3.11+</p>
           <pre class="dl-code" tabindex="0" dir="ltr"><code>git clone https://github.com/Milomilo777/whisper-transcriber-suite.git
@@ -963,7 +968,7 @@ python gui.py</code></pre>
           </thead>
           <tbody>
             <tr><th scope="row">Pris, licens</th><td>Gratis, BSD-3-Clause</td><td>Gratis, MIT</td><td>Gratis, MIT</td><td>Gratis, MIT</td></tr>
-            <tr><th scope="row">Downloads</th><td>Windows-installationsprogram og portabel ZIP, macOS (Apple silicon, Intel); Linux fra kildekode</td><td>Windows: installationsprogram og ZIP · macOS · Linux</td><td>Windows: installationsprogram · macOS · Linux</td><td>Windows: installationsprogram · macOS · Linux</td></tr>
+            <tr><th scope="row">Downloads</th><td>Windows-installationsprogram og portabel ZIP, macOS (Apple silicon, Intel); Linux med AppImage (beta) eller fra kildekode</td><td>Windows: installationsprogram og ZIP · macOS · Linux</td><td>Windows: installationsprogram · macOS · Linux</td><td>Windows: installationsprogram · macOS · Linux</td></tr>
             <tr><th scope="row">GPU-acceleration</th><td><bdi dir="ltr" translate="no">NVIDIA (CUDA); Apple Silicon (MLX)</bdi></td><td><bdi dir="ltr" translate="no">NVIDIA (CUDA), Vulkan, Metal</bdi></td><td>NVIDIA, AMD, Intel (Vulkan / CoreML)</td><td>NVIDIA (CUDA), Apple silicon, Vulkan</td></tr>
             <tr><th scope="row">Talermarkører</th><td>Ja</td><td>Afhænger af motoren</td><td>Ja</td><td>Ja</td></tr>
             <tr><th scope="row">YouTube som kilde</th><td>Download og transskriber</td><td>Afspil fra URL</td><td>Transskriber fra URL</td><td>Transskriber fra URL</td></tr>
@@ -993,7 +998,7 @@ python gui.py</code></pre>
         <details><summary>Uploader den min lyd eller video nogen steder?</summary><div class="faq-a"><p>Ved lokal transskribering uploades lyden ikke. De valgfrie skytjenester modtager lyd. Den fulde app sender som standard brugsstatistik. Den indeholder aldrig lyd eller transskriptioner. Slå den fra under Hjælp → Brugsstatistik.</p></div></details>
         <details><summary>Er appen sikker at installere?</summary><div class="faq-a"><p>Kildekoden, fejlrapporterne og ændringsloggen er offentlige. Automatiske tests køres på Windows og Linux. Windows-installationsprogrammet her på siden er ikke digitalt signeret, så SmartScreen kan vise en advarsel. Microsoft signerer den mindre udgave i Microsoft Store.</p></div></details>
         <details><summary>Findes appen i Microsoft Store?</summary><div class="faq-a"><p>Ja. En gratis udgave til Windows har bestået Microsofts certificeringsproces for apps i butikken. Certificeringen gælder kun den udgave. Den transskriberer lokale filer og tale i realtid med CPU'en. Den understøtter ikke links til onlinevideoer, GPU-acceleration, talermarkører, AI-værktøjer eller API. Brug downloadknapperne på dette websted for at få den fulde app.</p></div></details>
-        <details><summary>Hvilke platforme kører den på?</summary><div class="faq-a"><p>Windows, macOS og Linux. Tilgængelige downloads er et installationsprogram til Windows, en bærbar Windows-ZIP og en macOS-DMG; Linux kører fra kildekode.</p></div></details>
+        <details><summary>Hvilke platforme kører den på?</summary><div class="faq-a"><p>Windows, macOS og Linux. Tilgængelige downloads er et installationsprogram til Windows, en bærbar Windows-ZIP, en macOS-DMG og en AppImage til Linux (beta). På Linux kan appen også køres fra kildekode.</p></div></details>
         <details><summary>Hvilke transskriptionsformater kan den oprette?</summary><div class="faq-a"><p>SRT, VTT, ASS, TSV, TXT, JSON, LRC, Markdown, DOCX og PDF samt oTranscribe, ELAN, InqScribe og Express Scribe.</p></div></details>
         <details><summary>Kan den registrere, hvem der taler?</summary><div class="faq-a"><p>Ja. Sæt flueben ved »Identificér talere« for at få talermarkører (talerdiarisering). Du kan også få tidsstempler pr. ord og klippe efter tidsinterval.</p></div></details>
         <details><summary>Kan den transskribere en live-mikrofon eller systemlyd?</summary><div class="faq-a"><p>Ja, fra fanen ”Live” — en mikrofon, systemlyden eller, på Windows, begge dele på én gang, transskriberet, mens det sker.</p></div></details>

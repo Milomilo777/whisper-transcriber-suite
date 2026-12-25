@@ -191,7 +191,7 @@
       "sameAs": [
         "https://github.com/Milomilo777/whisper-transcriber-suite"
       ],
-      "softwareRequirements": "Windows 10 or 11 (64-bit); macOS 12 or later (Intel build) or macOS 14 or later (Apple Silicon build); Linux from source with Python 3.11+",
+      "softwareRequirements": "Windows 10 or 11 (64-bit); macOS 12 or later (Intel build) or macOS 14 or later (Apple Silicon build); Linux x86_64 with glibc 2.35 or later (AppImage, beta) or Linux from source with Python 3.11+",
       "memoryRequirements": "8 GB RAM recommended. An NVIDIA GPU with CUDA is optional."
     },
     {
@@ -216,7 +216,7 @@
     {
       "@type": "WebPage",
       "datePublished": "2026-10-19",
-      "dateModified": "2026-12-24",
+      "dateModified": "2026-12-25",
       "@id": "https://whisper-transcriber-suite.com/ms/#webpage",
       "url": "https://whisper-transcriber-suite.com/ms/",
       "name": "Whisper Transcriber Suite — Transkripsi Luar Talian Percuma",
@@ -280,7 +280,7 @@
       "name": "Di platform mana ia boleh dijalankan?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Windows, macOS dan Linux. Muat turun yang diterbitkan ialah pemasang Windows, ZIP mudah alih Windows, dan DMG macOS; Linux dijalankan dari sumber."
+        "text": "Windows, macOS dan Linux. Muat turun yang diterbitkan ialah pemasang Windows, ZIP mudah alih Windows, DMG macOS dan AppImage Linux (beta). Di Linux, aplikasi juga boleh dijalankan dari sumber."
       }
     },
     {
@@ -635,7 +635,7 @@
       <ol class="pipeline">
         <li class="step">
           <span class="step-num" aria-hidden="true">1</span>
-          <p><strong><a href="#download">Dapatkan aplikasi</a>.</strong> Gunakan pemasang atau ZIP mudah alih untuk Windows, muat turun versi Mac atau ikuti panduan pemasangan Linux.</p>
+          <p><strong><a href="#download">Dapatkan aplikasi</a>.</strong> Gunakan pemasang atau ZIP mudah alih untuk Windows, muat turun versi Mac atau gunakan AppImage untuk Linux (beta).</p>
         </li>
         <li class="step">
           <span class="step-num" aria-hidden="true">2</span>
@@ -918,6 +918,11 @@
         </article>
         <article class="dl-card dl-card-source sr" data-os="linux" data-tilt-card>
           <p class="dl-os"><svg class="i" aria-hidden="true"><use href="#i-terminal"/></svg>Linux &amp; sumber <span class="dl-badge" data-rec-badge hidden>Disyorkan untuk anda</span></p>
+          <h3>AppImage (beta)</h3>
+          <p class="dl-size"><span data-auto="size-linux-x86_64" dir="ltr">~397&nbsp;MB</span></p>
+          <p class="dl-desc">Untuk komputer x86_64 dengan glibc 2.35 atau lebih baharu, seperti Ubuntu 22.04. Ia berjalan pada CPU. Klik kanan fail itu, buka Sifat, benarkan ia dijalankan sebagai program, kemudian buka.</p>
+          <p class="dl-desc"><a href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/platform/linux/README.md" rel="noopener">Panduan Linux dan apa yang telah diuji</a></p>
+          <a class="btn btn-ghost" data-auto-href="linux-x86_64" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.7.0/WhisperTranscriberSuite-v2.7.0-linux-x86_64.AppImage" rel="noopener">Dapatkan AppImage</a>
           <h3>Bina dari sumber</h3>
           <p class="dl-size">Python 3.11+</p>
           <pre class="dl-code" tabindex="0" dir="ltr"><code>git clone https://github.com/Milomilo777/whisper-transcriber-suite.git
@@ -963,7 +968,7 @@ python gui.py</code></pre>
           </thead>
           <tbody>
             <tr><th scope="row">Harga, lesen</th><td>Percuma, BSD-3-Clause</td><td>Percuma, MIT</td><td>Percuma, MIT</td><td>Percuma, MIT</td></tr>
-            <tr><th scope="row">Muat turun</th><td>Pemasang Windows dan ZIP mudah alih, macOS (Apple silicon, Intel); Linux dari sumber</td><td>Windows: pemasang dan ZIP · macOS · Linux</td><td>Windows: pemasang · macOS · Linux</td><td>Windows: pemasang · macOS · Linux</td></tr>
+            <tr><th scope="row">Muat turun</th><td>Pemasang Windows dan ZIP mudah alih, macOS (Apple silicon, Intel); Linux dengan AppImage (beta) atau dari sumber</td><td>Windows: pemasang dan ZIP · macOS · Linux</td><td>Windows: pemasang · macOS · Linux</td><td>Windows: pemasang · macOS · Linux</td></tr>
             <tr><th scope="row">Pecutan GPU</th><td><bdi dir="ltr" translate="no">NVIDIA (CUDA); Apple Silicon (MLX)</bdi></td><td><bdi dir="ltr" translate="no">NVIDIA (CUDA), Vulkan, Metal</bdi></td><td>NVIDIA, AMD, Intel (Vulkan / CoreML)</td><td>NVIDIA (CUDA), Apple silicon, Vulkan</td></tr>
             <tr><th scope="row">Label penutur</th><td>Ya</td><td>Bergantung pada enjin</td><td>Ya</td><td>Ya</td></tr>
             <tr><th scope="row">Sumber YouTube</th><td>Muat turun dan transkripsikan</td><td>Strim daripada URL</td><td>Transkripsi daripada URL</td><td>Transkripsi daripada URL</td></tr>
@@ -993,7 +998,7 @@ python gui.py</code></pre>
         <details><summary>Adakah ia memuat naik audio atau video saya ke mana-mana?</summary><div class="faq-a"><p>Transkripsi pada komputer anda tidak memuat naik audio. Enjin awan pilihan menerima audio. Aplikasi penuh menghantar statistik penggunaan secara lalai. Statistik ini tidak pernah menyertakan audio atau transkrip. Matikan di Bantuan → Statistik penggunaan.</p></div></details>
         <details><summary>Selamatkah dipasang?</summary><div class="faq-a"><p>Kod sumber, laporan isu dan log perubahan boleh dilihat umum. Ujian automatik dijalankan pada Windows dan Linux. Pemasang Windows yang dimuat turun terus tidak ditandatangani secara digital, jadi SmartScreen mungkin memaparkan amaran. Microsoft menandatangani edisi Microsoft Store yang mempunyai ciri lebih terhad.</p></div></details>
         <details><summary>Adakah aplikasi ini tersedia di Microsoft Store?</summary><div class="faq-a"><p>Ya. Edisi percuma untuk Windows telah lulus pensijilan Microsoft Store, yang hanya meliputi edisi tersebut. Edisi ini mentranskripsikan fail setempat dan pertuturan langsung menggunakan CPU. Tiada sokongan untuk pautan ke video dalam talian, pecutan GPU, label penutur, alat AI atau API. Untuk mendapatkan aplikasi lengkap, gunakan butang muat turun di laman web ini.</p></div></details>
-        <details><summary>Di platform mana ia boleh dijalankan?</summary><div class="faq-a"><p>Windows, macOS dan Linux. Muat turun yang diterbitkan ialah pemasang Windows, ZIP mudah alih Windows, dan DMG macOS; Linux dijalankan dari sumber.</p></div></details>
+        <details><summary>Di platform mana ia boleh dijalankan?</summary><div class="faq-a"><p>Windows, macOS dan Linux. Muat turun yang diterbitkan ialah pemasang Windows, ZIP mudah alih Windows, DMG macOS dan AppImage Linux (beta). Di Linux, aplikasi juga boleh dijalankan dari sumber.</p></div></details>
         <details><summary>Apakah format transkripsi yang boleh dihasilkannya?</summary><div class="faq-a"><p>SRT, VTT, ASS, TSV, TXT, JSON, LRC, Markdown, DOCX dan PDF, serta oTranscribe, ELAN, InqScribe dan Express Scribe.</p></div></details>
         <details><summary>Bolehkah ia melabel siapa yang sedang bercakap?</summary><div class="faq-a"><p>Ya. Tandakan “Kenal pasti penutur” untuk mendapatkan label penutur (diarization). Cap masa setiap perkataan dan pemotongan mengikut julat masa juga tersedia.</p></div></details>
         <details><summary>Bolehkah ia transkripsi mikrofon langsung atau audio sistem?</summary><div class="faq-a"><p>Ya, dari tab “Langsung” — mikrofon, audio sistem atau kedua-duanya sekali pada Windows, ditranskripsikan serta-merta.</p></div></details>

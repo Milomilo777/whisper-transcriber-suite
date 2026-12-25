@@ -125,7 +125,7 @@
 | `WhisperTranscriberSuite-vX.Y.Z-macOS-arm64.dmg` | مک‌های با پردازنده‌ی Apple silicon، سیستم‌عامل macOS 14 یا جدیدتر. |
 | `WhisperTranscriberSuite-vX.Y.Z-macOS-x64.dmg` | مک‌های Intel، سیستم‌عامل macOS 12 یا جدیدتر. |
 
-لینوکس از روی سورس اجرا می‌شود: [platform/linux/README.md](../../platform/linux/README.md).
+برای لینوکس (x86_64, glibc 2.35+): [AppImage (آزمایشی)](https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.7.0/WhisperTranscriberSuite-v2.7.0-linux-x86_64.AppImage). اجرا از روی سورس هم ممکن است: [platform/linux/README.md](../../platform/linux/README.md).
 
 فایل اجرایی همراهِ FFmpeg یک بیلد GPL است. سورس مربوط به آن به همراه هر رلیز به‌عنوان فایل‌های `WhisperTranscriberSuite-vX.Y.Z-source-ffmpeg-*` پیوست شده است؛ لینک‌های دقیق در [THIRD_PARTY_NOTICES.md](../../THIRD_PARTY_NOTICES.md) قرار دارند.
 

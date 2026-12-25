@@ -137,7 +137,7 @@ macOS και Linux: δείτε την ενότητα [Λήψη](#download).
 | `WhisperTranscriberSuite-vX.Y.Z-macOS-arm64.dmg` | Mac με Apple silicon, macOS 14 ή νεότερο. |
 | `WhisperTranscriberSuite-vX.Y.Z-macOS-x64.dmg` | Mac με επεξεργαστή Intel, macOS 12 ή νεότερο. |
 
-Στο Linux εκτελείται από τον πηγαίο κώδικα: [../../platform/linux/README.md](../../platform/linux/README.md).
+Linux (x86_64, glibc 2.35+): [AppImage (beta)](https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.7.0/WhisperTranscriberSuite-v2.7.0-linux-x86_64.AppImage). Επίσης από τον πηγαίο κώδικα: [../../platform/linux/README.md](../../platform/linux/README.md).
 
 Το ενσωματωμένο FFmpeg είναι μια έκδοση GPL. Ο αντίστοιχος πηγαίος κώδικας επισυνάπτεται σε κάθε έκδοση ως
 αρχεία `WhisperTranscriberSuite-vX.Y.Z-source-ffmpeg-*`· οι ακριβείς σύνδεσμοι βρίσκονται στο [../../THIRD_PARTY_NOTICES.md](../../THIRD_PARTY_NOTICES.md).

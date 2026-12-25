@@ -139,7 +139,7 @@ macOS และ Linux: ดูที่ [Download](#download)
 | `WhisperTranscriberSuite-vX.Y.Z-macOS-arm64.dmg` | Mac ที่ใช้ Apple silicon, macOS 14 หรือใหม่กว่า |
 | `WhisperTranscriberSuite-vX.Y.Z-macOS-x64.dmg` | Mac ที่ใช้ Intel, macOS 12 หรือใหม่กว่า |
 
-Linux ต้องรันจากซอร์สโค้ด: [../../platform/linux/README.md](../../platform/linux/README.md)
+Linux (x86_64, glibc 2.35+): [AppImage (เบต้า)](https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.7.0/WhisperTranscriberSuite-v2.7.0-linux-x86_64.AppImage) รันจากซอร์สโค้ดได้เช่นกัน: [../../platform/linux/README.md](../../platform/linux/README.md)
 
 FFmpeg ที่มาพร้อมแอปเป็นบิลด์แบบ GPL ซอร์สโค้ดที่เกี่ยวข้องได้แนบไว้ในแต่ละรีลีสในชื่อไฟล์
 `WhisperTranscriberSuite-vX.Y.Z-source-ffmpeg-*`; ดูลิงก์ที่แน่นอนได้ใน

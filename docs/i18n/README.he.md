@@ -142,7 +142,7 @@
 | `WhisperTranscriberSuite-vX.Y.Z-macOS-arm64.dmg` | מחשבי Mac עם שבבי Apple silicon (סדרת M), מגרסה macOS 14 ומעלה. |
 | `WhisperTranscriberSuite-vX.Y.Z-macOS-x64.dmg` | מחשבי Mac עם מעבד Intel, מגרסה macOS 12 ומעלה. |
 
-ב-Linux האפליקציה פועלת מקוד המקור (source): [../../platform/linux/README.md](../../platform/linux/README.md).
+ל־Linux (x86_64, glibc 2.35+): [AppImage (בטא)](https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.7.0/WhisperTranscriberSuite-v2.7.0-linux-x86_64.AppImage). אפשר גם מקוד המקור: [../../platform/linux/README.md](../../platform/linux/README.md).
 
 ה-FFmpeg המצורף הוא גרסת GPL. קוד המקור התואם לו מצורף לכל גרסה 
 כקובצי `WhisperTranscriberSuite-vX.Y.Z-source-ffmpeg-*`; הקישורים המדויקים מופיעים ב-

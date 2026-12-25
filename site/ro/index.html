@@ -191,7 +191,7 @@
       "sameAs": [
         "https://github.com/Milomilo777/whisper-transcriber-suite"
       ],
-      "softwareRequirements": "Windows 10 or 11 (64-bit); macOS 12 or later (Intel build) or macOS 14 or later (Apple Silicon build); Linux from source with Python 3.11+",
+      "softwareRequirements": "Windows 10 or 11 (64-bit); macOS 12 or later (Intel build) or macOS 14 or later (Apple Silicon build); Linux x86_64 with glibc 2.35 or later (AppImage, beta) or Linux from source with Python 3.11+",
       "memoryRequirements": "8 GB RAM recommended. An NVIDIA GPU with CUDA is optional."
     },
     {
@@ -216,7 +216,7 @@
     {
       "@type": "WebPage",
       "datePublished": "2026-10-19",
-      "dateModified": "2026-12-24",
+      "dateModified": "2026-12-25",
       "@id": "https://whisper-transcriber-suite.com/ro/#webpage",
       "url": "https://whisper-transcriber-suite.com/ro/",
       "name": "Whisper Transcriber Suite — Transcriere offline gratuită",
@@ -280,7 +280,7 @@
       "name": "Pe ce platforme rulează?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Windows, macOS și Linux. Descărcările publicate sunt un program de instalare pentru Windows, o arhivă ZIP portabilă pentru Windows și un fișier DMG pentru macOS; Linux rulează din sursă."
+        "text": "Windows, macOS și Linux. Descărcările publicate sunt un program de instalare pentru Windows, o arhivă ZIP portabilă pentru Windows, un fișier DMG pentru macOS și un fișier AppImage pentru Linux (beta). Pe Linux, aplicația rulează și din sursă."
       }
     },
     {
@@ -635,7 +635,7 @@
       <ol class="pipeline">
         <li class="step">
           <span class="step-num" aria-hidden="true">1</span>
-          <p><strong><a href="#download">Descărcați aplicația</a>.</strong> Pentru Windows aveți un program de instalare sau o versiune portabilă în format ZIP, pentru Mac aplicația, iar pentru Linux ghidul de instalare.</p>
+          <p><strong><a href="#download">Descărcați aplicația</a>.</strong> Pentru Windows aveți un program de instalare sau o versiune portabilă în format ZIP, pentru Mac aplicația, iar pentru Linux un fișier AppImage (beta).</p>
         </li>
         <li class="step">
           <span class="step-num" aria-hidden="true">2</span>
@@ -918,6 +918,11 @@
         </article>
         <article class="dl-card dl-card-source sr" data-os="linux" data-tilt-card>
           <p class="dl-os"><svg class="i" aria-hidden="true"><use href="#i-terminal"/></svg>Linux &amp; surse <span class="dl-badge" data-rec-badge hidden>Recomandat pentru dvs.</span></p>
+          <h3>AppImage (beta)</h3>
+          <p class="dl-size"><span data-auto="size-linux-x86_64" dir="ltr">~397&nbsp;MB</span></p>
+          <p class="dl-desc">Pentru computere x86_64 cu glibc 2.35 sau mai nou, cum ar fi Ubuntu 22.04. Rulează pe procesor. Faceți clic dreapta pe fișier, deschideți Proprietăți, permiteți rularea ca program, apoi deschideți-l.</p>
+          <p class="dl-desc"><a href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/platform/linux/README.md" rel="noopener">Ghid pentru Linux și ce s-a testat</a></p>
+          <a class="btn btn-ghost" data-auto-href="linux-x86_64" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.7.0/WhisperTranscriberSuite-v2.7.0-linux-x86_64.AppImage" rel="noopener">Descărcați AppImage</a>
           <h3>Compilare din surse</h3>
           <p class="dl-size">Python 3.11+</p>
           <pre class="dl-code" tabindex="0" dir="ltr"><code>git clone https://github.com/Milomilo777/whisper-transcriber-suite.git
@@ -963,7 +968,7 @@ python gui.py</code></pre>
           </thead>
           <tbody>
             <tr><th scope="row">Preț, licență</th><td>Gratuit, BSD-3-Clause</td><td>Gratuit, MIT</td><td>Gratuit, MIT</td><td>Gratuit, MIT</td></tr>
-            <tr><th scope="row">Descărcări</th><td>Program de instalare și ZIP portabil pentru Windows, macOS (Apple silicon, Intel); Linux din surse</td><td>Windows: program de instalare și ZIP · macOS · Linux</td><td>Windows: program de instalare · macOS · Linux</td><td>Windows: program de instalare · macOS · Linux</td></tr>
+            <tr><th scope="row">Descărcări</th><td>Program de instalare și ZIP portabil pentru Windows, macOS (Apple silicon, Intel); Linux cu AppImage (beta) sau din surse</td><td>Windows: program de instalare și ZIP · macOS · Linux</td><td>Windows: program de instalare · macOS · Linux</td><td>Windows: program de instalare · macOS · Linux</td></tr>
             <tr><th scope="row">Accelerare GPU</th><td><bdi dir="ltr" translate="no">NVIDIA (CUDA); Apple Silicon (MLX)</bdi></td><td><bdi dir="ltr" translate="no">NVIDIA (CUDA), Vulkan, Metal</bdi></td><td>NVIDIA, AMD, Intel (Vulkan / CoreML)</td><td>NVIDIA (CUDA), Apple silicon, Vulkan</td></tr>
             <tr><th scope="row">Etichete vorbitori</th><td>Da</td><td>Depinde de motor</td><td>Da</td><td>Da</td></tr>
             <tr><th scope="row">Sursă YouTube</th><td>Descarcă și transcrie</td><td>Redă de la URL</td><td>Transcrie de la URL</td><td>Transcrie de la URL</td></tr>
@@ -993,7 +998,7 @@ python gui.py</code></pre>
         <details><summary>Încarcă fișierele mele audio sau video undeva?</summary><div class="faq-a"><p>Transcrierea locală nu trimite sunetul pe internet. Motoarele opționale din cloud primesc sunetul. Aplicația completă trimite implicit statistici de utilizare. Acestea nu includ niciodată sunetul sau transcrierile. Dezactivați-le din Ajutor → Statistici de utilizare.</p></div></details>
         <details><summary>Este sigură instalarea?</summary><div class="faq-a"><p>Codul sursă, tichetele și istoricul modificărilor sunt publice. Testele automate rulează pe Windows și Linux. Programul de instalare descărcat direct pentru Windows nu este semnat digital, așa că SmartScreen poate afișa un avertisment. Ediția cu mai puține funcții din Microsoft Store este semnată de Microsoft.</p></div></details>
         <details><summary>Aplicația este disponibilă în Microsoft Store?</summary><div class="faq-a"><p>Da. O ediție gratuită pentru Windows a trecut de procesul de certificare al Microsoft Store, care vizează doar acea ediție. Aceasta transcrie fișiere locale și vorbirea în direct cu ajutorul CPU-ului. Nu acceptă linkuri către videoclipuri online și nu oferă accelerare GPU, etichete pentru vorbitori, instrumente AI sau API. Pentru aplicația completă, folosiți butoanele de descărcare de pe acest site.</p></div></details>
-        <details><summary>Pe ce platforme rulează?</summary><div class="faq-a"><p>Windows, macOS și Linux. Descărcările publicate sunt un program de instalare pentru Windows, o arhivă ZIP portabilă pentru Windows și un fișier DMG pentru macOS; Linux rulează din sursă.</p></div></details>
+        <details><summary>Pe ce platforme rulează?</summary><div class="faq-a"><p>Windows, macOS și Linux. Descărcările publicate sunt un program de instalare pentru Windows, o arhivă ZIP portabilă pentru Windows, un fișier DMG pentru macOS și un fișier AppImage pentru Linux (beta). Pe Linux, aplicația rulează și din sursă.</p></div></details>
         <details><summary>Ce formate de transcriere poate genera?</summary><div class="faq-a"><p>SRT, VTT, ASS, TSV, TXT, JSON, LRC, Markdown, DOCX și PDF, plus oTranscribe, ELAN, InqScribe și Express Scribe.</p></div></details>
         <details><summary>Poate eticheta cine vorbește?</summary><div class="faq-a"><p>Da. Bifați „Identifică vorbitorii” pentru a marca cine vorbește (diarizare). Aveți și marcaje temporale pe cuvânt și puteți decupa un interval.</p></div></details>
         <details><summary>Poate transcrie live un microfon sau sunetul de sistem?</summary><div class="faq-a"><p>Da, din fila Live — un microfon, sunetul sistemului sau, pe Windows, ambele împreună, transcrise în timp real.</p></div></details>

@@ -142,7 +142,7 @@ Cea mai recentă lansare: **[releases page](https://github.com/Milomilo777/whisp
 | `WhisperTranscriberSuite-vX.Y.Z-macOS-arm64.dmg` | Mac-uri cu procesor Apple Silicon, macOS 14 sau mai nou. |
 | `WhisperTranscriberSuite-vX.Y.Z-macOS-x64.dmg` | Mac-uri cu procesor Intel, macOS 12 sau mai nou. |
 
-Linux rulează din codul sursă: [platform/linux/README.md](../../platform/linux/README.md).
+Linux (x86_64, glibc 2.35+): [AppImage (beta)](https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.7.0/WhisperTranscriberSuite-v2.7.0-linux-x86_64.AppImage). De asemenea, din codul sursă: [platform/linux/README.md](../../platform/linux/README.md).
 
 Versiunea inclusă a FFmpeg este o variantă GPL. Codul sursă corespunzător este atașat fiecărei lansări sub formă de
 fișiere `WhisperTranscriberSuite-vX.Y.Z-source-ffmpeg-*`; linkurile exacte sunt în

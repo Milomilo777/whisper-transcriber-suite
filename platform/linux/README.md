@@ -2,9 +2,19 @@
 
 ## AppImage (x86_64)
 
-No published release contains an AppImage yet. Until one does, install
-[from source](#from-source). Maintainers can build a single-file image with
-the manual workflow described below. For a downloaded artifact, unzip it first. In the directory containing one image:
+The AppImage is one file that holds the app and its Python. It is a beta. The first one is attached to release 2.7.0:
+[download WhisperTranscriberSuite-v2.7.0-linux-x86_64.AppImage](https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.7.0/WhisperTranscriberSuite-v2.7.0-linux-x86_64.AppImage) (about 400 MB).
+It was built on 25 December 2026 from code newer than the 2.7.0 tag, so it already contains the Linux fixes made up to
+that day ([changelog](../../docs/CHANGELOG.md)). The second way is to install [from source](#from-source).
+
+What was tested: automated tests open it in Ubuntu 22.04, 24.04 and 26.04 containers. Test builds were used by hand on
+one laptop with Ubuntu 26.04 and GNOME, and on virtual machines with Ubuntu 22.04 and 24.04 (GNOME), Debian 13 (KDE
+Plasma) and Fedora 45 (GNOME): transcription, export, Live with a virtual microphone, the player with the system's VLC,
+and downloads. The attached file itself was used by hand on Ubuntu 26.04, Ubuntu 22.04 and Fedora 45. A real microphone, graphics cards, screen scaling and other distributions, Linux Mint among them, have
+not been tested. See the [known limits](#known-limits-of-the-beta). If something goes wrong on your
+system, please [open an issue](https://github.com/Milomilo777/whisper-transcriber-suite/issues/new/choose).
+
+In the directory containing the image:
 
 ```bash
 image=(./WhisperTranscriberSuite-v*-linux-x86_64.AppImage)
@@ -23,7 +33,7 @@ The image does not need libfuse2. To mount itself it uses `fusermount3` from the
 `fuse3` package, which Ubuntu desktops include. Where mounting is not possible (a container, or
 `fuse3` missing), insert `--appimage-extract-and-run` immediately after
 the filename on each launch. This needs executable temporary storage and
-space for the unpacked app: about 1 GB stays in `/tmp/appimage_extracted_*` after the app is
+space for the unpacked app: about 1.1 GB stays in `/tmp/appimage_extracted_*` after the app is
 closed, and you can delete that folder. For repeated use, run with `--appimage-extract`
 once in an empty folder and use `./squashfs-root/AppRun` instead.
 FFmpeg and FFprobe licence notices are in `squashfs-root/usr/bin/notices/`.
@@ -42,9 +52,12 @@ PulseAudio it records the input chosen in the system's sound settings. That goes
 package `pipewire-alsa` (for PulseAudio `libasound2-plugins` on Debian and Ubuntu), which
 most desktops install by default. The KDE desktop of Debian 13 does not: run
 `sudo apt install pipewire-alsa` there. VLC playback
-needs a distribution installation of VLC with its plugins; restart the app after installing it. The VLC of Fedora's own
-repositories plays H.264 video, the usual MP4, without a picture. If embedded
+needs VLC with its plugins from your distribution's packages (Ubuntu, Debian and Mint: `sudo apt install vlc`);
+restart the app after installing it. The Snap and Flatpak versions of VLC do not work with the built-in player.
+The VLC of Fedora's own repositories plays H.264 video, the usual MP4, without a picture. If embedded
 playback is unavailable, use **Open in system player**. Optional voice cloning is disabled in this build.
+The image cannot install extra Python packages. NVIDIA Parakeet, the Persian Nemotron model, Google Cloud
+Speech-to-Text and the optional word-timing refinement therefore need the source install.
 The default is CPU even on NVIDIA systems. If your source profile forces
 CUDA, switch to Auto or CPU first. No CUDA libraries are included. For GPU use, prefer the source install with a
 compatible NVIDIA driver, cuBLAS and cuDNN.
@@ -59,9 +72,6 @@ sudo apt install libasound2 libx11-6 libfontconfig1 libfreetype6 libexpat1 libuu
 sudo dnf install alsa-lib libX11 fontconfig freetype expat libuuid zlib libstdc++               # Fedora
 ```
 
-In the path box, the details log and the file dialog, Persian and Arabic file names appear
-with unjoined letters in reverse order. The files open normally.
-
 The first transcription needs internet access for the chosen model.
 The image shares settings, history and models with the source install.
 Under the usual XDG defaults, look for `WhisperTranscriberSuite` under
@@ -69,6 +79,17 @@ Under the usual XDG defaults, look for `WhisperTranscriberSuite` under
 to the user's cache. Choose a writable output directory for read-only media.
 Update notices open the download in a browser. Close the app and make
 the replacement executable yourself. Removing the image keeps your data.
+
+### Known limits of the beta
+
+- In the path box, the details log and the file dialog, Persian and Arabic file names appear
+  with unjoined letters in reverse order. The files open normally.
+- Starting the app again while its window is hidden in the tray opens a second copy. Use the tray icon instead.
+- The dock of Ubuntu 24.04 can show a grey gear instead of the app's icon.
+- After a start with `--appimage-extract-and-run`, about 1.1 GB stays in `/tmp`.
+- `transcribe ... --model tiny` also changes the model that the window uses.
+- The **System** theme is always dark. Choose **Light** or **Dark** instead.
+- On a system with few fonts, some symbols appear as empty boxes.
 
 ### Building and checking the image
 
@@ -82,7 +103,7 @@ and checks subtitle pixels after encoding. On the runner, it installs VLC
 after packaging and checks that the sample's playback clock advances.
 Tracebacks and ERROR records in the desktop and worker logs fail the build. Inspect `linux-diagnostics` for
 logs, screenshots, file size and per-file glibc requirements. The
-`linux-x86_64` artifact requires successful checks. No release is created.
+`linux-x86_64` artifact requires successful checks; unzip it to get the image. The workflow creates no release.
 Before shipping, attach the matching FFmpeg source (`--platform linux`) as described in
 [the release process](../../docs/RELEASE_PROCESS.md), and check the microphone, tray, RTL layout, a download and
 tool update across restarts on a real desktop.
@@ -90,7 +111,7 @@ tool update across restarts on a real desktop.
 ## From source
 
 The app is plain Python (Tkinter UI + faster-whisper + yt-dlp + ffmpeg),
-so it runs on Linux from source. These scripts set up a self-contained
+so it also runs on Linux from source. These scripts set up a self-contained
 virtualenv next to the repo and add launchers — updating later is just a
 `git pull` + `update.sh`, no reinstall.
 

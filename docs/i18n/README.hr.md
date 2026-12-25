@@ -141,7 +141,7 @@ Najnovija verzija: **[stranica s izdanjima](https://github.com/Milomilo777/whisp
 | `WhisperTranscriberSuite-vX.Y.Z-macOS-arm64.dmg` | Mac računala s Apple silicon čipovima, macOS 14 ili noviji. |
 | `WhisperTranscriberSuite-vX.Y.Z-macOS-x64.dmg` | Intel Mac računala, macOS 12 ili noviji. |
 
-Linux se pokreće iz izvornog koda: [../../platform/linux/README.md](../../platform/linux/README.md).
+Linux (x86_64, glibc 2.35+): [AppImage (beta)](https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.7.0/WhisperTranscriberSuite-v2.7.0-linux-x86_64.AppImage). Također iz izvornog koda: [../../platform/linux/README.md](../../platform/linux/README.md).
 
 Uključeni FFmpeg je GPL verzija. Njegov odgovarajući izvorni kod je priložen uz svako izdanje kao
 `WhisperTranscriberSuite-vX.Y.Z-source-ffmpeg-*` datoteke; točne poveznice su u

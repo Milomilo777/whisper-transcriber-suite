@@ -191,7 +191,7 @@
       "sameAs": [
         "https://github.com/Milomilo777/whisper-transcriber-suite"
       ],
-      "softwareRequirements": "Windows 10 or 11 (64-bit); macOS 12 or later (Intel build) or macOS 14 or later (Apple Silicon build); Linux from source with Python 3.11+",
+      "softwareRequirements": "Windows 10 or 11 (64-bit); macOS 12 or later (Intel build) or macOS 14 or later (Apple Silicon build); Linux x86_64 with glibc 2.35 or later (AppImage, beta) or Linux from source with Python 3.11+",
       "memoryRequirements": "8 GB RAM recommended. An NVIDIA GPU with CUDA is optional."
     },
     {
@@ -216,7 +216,7 @@
     {
       "@type": "WebPage",
       "datePublished": "2026-10-19",
-      "dateModified": "2026-12-24",
+      "dateModified": "2026-12-25",
       "@id": "https://whisper-transcriber-suite.com/lt/#webpage",
       "url": "https://whisper-transcriber-suite.com/lt/",
       "name": "Whisper Transcriber Suite — nemokama transkripcija neprisijungus",
@@ -280,7 +280,7 @@
       "name": "Kokiose platformose ji veikia?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Windows, macOS ir Linux. Paskelbti atsisiuntimai yra Windows diegimo programa, Windows nešiojamasis ZIP paketas ir macOS DMG failas; Linux paleidžiama iš išeities kodo."
+        "text": "Windows, macOS ir Linux. Paskelbti atsisiuntimai yra Windows diegimo programa, Windows nešiojamasis ZIP paketas, macOS DMG failas ir Linux AppImage failas (beta). Linux sistemoje programą galima paleisti ir iš išeities kodo."
       }
     },
     {
@@ -635,7 +635,7 @@
       <ol class="pipeline">
         <li class="step">
           <span class="step-num" aria-hidden="true">1</span>
-          <p><strong><a href="#download">Atsisiųskite programą</a>.</strong> „Windows“ naudotojams – diegimo programa arba nešiojamoji versija ZIP faile, „Mac“ – programa, „Linux“ – diegimo instrukcija.</p>
+          <p><strong><a href="#download">Atsisiųskite programą</a>.</strong> „Windows“ naudotojams – diegimo programa arba nešiojamoji versija ZIP faile, „Mac“ – programa, „Linux“ – AppImage failas (beta).</p>
         </li>
         <li class="step">
           <span class="step-num" aria-hidden="true">2</span>
@@ -918,6 +918,11 @@
         </article>
         <article class="dl-card dl-card-source sr" data-os="linux" data-tilt-card>
           <p class="dl-os"><svg class="i" aria-hidden="true"><use href="#i-terminal"/></svg>Linux ir pirminis kodas <span class="dl-badge" data-rec-badge hidden>Rekomenduojama jums</span></p>
+          <h3>AppImage (beta)</h3>
+          <p class="dl-size"><span data-auto="size-linux-x86_64" dir="ltr">~397&nbsp;MB</span></p>
+          <p class="dl-desc">x86_64 kompiuteriams su glibc 2.35 ar naujesne versija, pavyzdžiui, Ubuntu 22.04. Veikia procesoriuje. Spustelėkite failą dešiniuoju pelės mygtuku, atverkite „Savybės“, leiskite vykdyti jį kaip programą ir atverkite.</p>
+          <p class="dl-desc"><a href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/platform/linux/README.md" rel="noopener">„Linux“ vadovas ir kas išbandyta</a></p>
+          <a class="btn btn-ghost" data-auto-href="linux-x86_64" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.7.0/WhisperTranscriberSuite-v2.7.0-linux-x86_64.AppImage" rel="noopener">Atsisiųsti AppImage</a>
           <h3>Kompiliuoti iš pirminio kodo</h3>
           <p class="dl-size">Python 3.11+</p>
           <pre class="dl-code" tabindex="0" dir="ltr"><code>git clone https://github.com/Milomilo777/whisper-transcriber-suite.git
@@ -963,7 +968,7 @@ python gui.py</code></pre>
           </thead>
           <tbody>
             <tr><th scope="row">Kaina, licencija</th><td>Nemokama, BSD-3-Clause</td><td>Nemokama, MIT</td><td>Nemokama, MIT</td><td>Nemokama, MIT</td></tr>
-            <tr><th scope="row">Atsisiuntimai</th><td>Windows diegimo programa ir nešiojamasis ZIP, macOS (Apple silicon, Intel); Linux iš pirminio kodo</td><td>Windows: diegimo programa ir ZIP · macOS · Linux</td><td>Windows: diegimo programa · macOS · Linux</td><td>Windows: diegimo programa · macOS · Linux</td></tr>
+            <tr><th scope="row">Atsisiuntimai</th><td>Windows diegimo programa ir nešiojamasis ZIP, macOS (Apple silicon, Intel); Linux su AppImage (beta) arba iš pirminio kodo</td><td>Windows: diegimo programa ir ZIP · macOS · Linux</td><td>Windows: diegimo programa · macOS · Linux</td><td>Windows: diegimo programa · macOS · Linux</td></tr>
             <tr><th scope="row">GPU spartinimas</th><td><bdi dir="ltr" translate="no">NVIDIA (CUDA); Apple Silicon (MLX)</bdi></td><td><bdi dir="ltr" translate="no">NVIDIA (CUDA), Vulkan, Metal</bdi></td><td>NVIDIA, AMD, Intel (Vulkan / CoreML)</td><td>NVIDIA (CUDA), Apple silicon, Vulkan</td></tr>
             <tr><th scope="row">Kalbėtojų etiketės</th><td>Taip</td><td>Priklauso nuo atpažinimo modulio</td><td>Taip</td><td>Taip</td></tr>
             <tr><th scope="row">„YouTube“ šaltinis</th><td>Atsisiųsti ir transkribuoti</td><td>Leisti iš URL</td><td>Transkribuoti iš URL</td><td>Transkribuoti iš URL</td></tr>
@@ -993,7 +998,7 @@ python gui.py</code></pre>
         <details><summary>Ar ji kur nors įkelia mano garso ar vaizdo įrašus?</summary><div class="faq-a"><p>Transkribuojant savo kompiuteryje garsas niekur neįkeliamas. Pasirinkus transkripciją debesijoje, garsas siunčiamas į debesiją. Pilnoji versija pagal numatytąsias nuostatas siunčia naudojimo statistiką. Joje niekada nėra garso ar transkripcijų. Ją išjunkite per „Žinynas → Naudojimo statistika“.</p></div></details>
         <details><summary>Ar saugu diegti?</summary><div class="faq-a"><p>Pirminis kodas, pranešimai apie problemas ir pakeitimų žurnalas yra vieši. Automatiniai testai vykdomi „Windows“ ir „Linux“ sistemose. Tiesiogiai atsisiunčiama „Windows“ diegimo programa neturi skaitmeninio parašo, todėl „SmartScreen“ gali įspėti. Ribotų funkcijų „Microsoft Store“ versiją pasirašo „Microsoft“.</p></div></details>
         <details><summary>Ar programa pasiekiama Microsoft Store parduotuvėje?</summary><div class="faq-a"><p>Taip. Nemokamas programos leidimas, skirtas Windows, sėkmingai praėjo Microsoft Store sertifikavimo patikrą, kuri taikoma tik šiam leidimui. Jis, naudodamas CPU, transkribuoja vietinius failus ir kalbą realiuoju laiku. Jis nepalaiko nuorodų į internetinius vaizdo įrašus, GPU spartinimo, kalbėtojų etikečių, dirbtinio intelekto įrankių ar API. Jei norite visų programos funkcijų, naudokite šioje svetainėje pateiktus atsisiuntimo mygtukus.</p></div></details>
-        <details><summary>Kokiose platformose ji veikia?</summary><div class="faq-a"><p>Windows, macOS ir Linux. Paskelbti atsisiuntimai yra Windows diegimo programa, Windows nešiojamasis ZIP paketas ir macOS DMG failas; Linux paleidžiama iš išeities kodo.</p></div></details>
+        <details><summary>Kokiose platformose ji veikia?</summary><div class="faq-a"><p>Windows, macOS ir Linux. Paskelbti atsisiuntimai yra Windows diegimo programa, Windows nešiojamasis ZIP paketas, macOS DMG failas ir Linux AppImage failas (beta). Linux sistemoje programą galima paleisti ir iš išeities kodo.</p></div></details>
         <details><summary>Kokius transkripcijos formatus ji gali sukurti?</summary><div class="faq-a"><p>SRT, VTT, ASS, TSV, TXT, JSON, LRC, Markdown, DOCX ir PDF, taip pat oTranscribe, ELAN, InqScribe bei Express Scribe.</p></div></details>
         <details><summary>Ar ji gali nurodyti, kas kalba?</summary><div class="faq-a"><p>Taip. Pažymėkite „Atpažinti kalbėtojus“, kad programa atskirtų ir pažymėtų kalbėtojus (diarizacija). Taip pat galima pridėti žodžių laiko žymas ir iškirpti pasirinktą įrašo atkarpą.</p></div></details>
         <details><summary>Ar ji gali transkribuoti tiesioginį mikrofono ar sistemos garsą?</summary><div class="faq-a"><p>Taip, skirtuke „Tiesiogiai“ — mikrofono garsas, sistemos garsas arba, Windows sistemoje, abu kartu, transkribuojami realiuoju laiku.</p></div></details>

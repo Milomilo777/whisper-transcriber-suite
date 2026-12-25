@@ -43,7 +43,7 @@
     {
       "@type": "WebPage",
       "datePublished": "2026-12-12",
-      "dateModified": "2026-12-24",
+      "dateModified": "2026-12-25",
       "name": "Vibe vs Whisper Transcriber Suite: free alternative",
       "url": "https://whisper-transcriber-suite.com/compare/vibe/",
       "inLanguage": "en"
@@ -122,7 +122,7 @@
           <tr><th scope="row">Windows portable ZIP</th><td>x64</td><td>—</td></tr>
           <tr><th scope="row">Mac, Apple Silicon</th><td>macOS 14+</td><td>ARM64 DMG</td></tr>
           <tr><th scope="row">Mac, Intel</th><td>macOS 12+</td><td>x64 DMG</td></tr>
-          <tr><th scope="row">Linux</th><td>From source (install script)</td><td>DEB or RPM</td></tr>
+          <tr><th scope="row">Linux</th><td>AppImage (x86_64, beta) or from source (install script)</td><td>DEB or RPM</td></tr>
           <tr><th scope="row">Offline file transcription</th><td>After model setup</td><td>After model setup</td></tr>
           <tr><th scope="row">Batch transcription</th><td>Multi-file queue with pause, resume and checkpoint recovery; watched folder</td><td>Multiple files</td></tr>
           <tr><th scope="row">NVIDIA acceleration</th><td>CUDA where supported</td><td>Vulkan</td></tr>
@@ -144,7 +144,7 @@
     <p>Vibe is an MIT-licensed transcription app with packages for Windows, macOS and Linux.</p>
     <ul>
       <li><strong>Vulkan GPU acceleration and CoreML.</strong> Vibe uses Vulkan for GPU acceleration (and CoreML on Apple Silicon per project docs), making it an appealing choice when you prefer Vulkan or run non-NVIDIA graphics hardware. Whisper Transcriber Suite accelerates NVIDIA GPUs via CUDA and Apple Silicon Macs via MLX, while AMD and Intel GPUs run on the CPU.</li>
-      <li><strong>Native Linux packages (.deb and .rpm).</strong> Vibe ships DEB and RPM packages for Debian/Ubuntu and Fedora/RHEL-based Linux desktops. Whisper Transcriber Suite runs on Linux from source using an install script rather than a distribution package.</li>
+      <li><strong>Native Linux packages (.deb and .rpm).</strong> Vibe ships DEB and RPM packages for Debian/Ubuntu and Fedora/RHEL-based Linux desktops. Whisper Transcriber Suite has no DEB or RPM. It offers an x86_64 AppImage, still a beta and CPU only, or an install script for source.</li>
       <li><strong>Documented Windows installer signing.</strong> Vibe’s current release notes list signed Windows builds. Windows may show SmartScreen for the unsigned Whisper Transcriber Suite installer.</li>
       <li><strong>A lighter, focused interface.</strong> Vibe combines batch transcription, speaker labels and document export in one desktop app. Its separate local runner exposes an OpenAI-compatible HTTP API.</li>
     </ul>
@@ -165,7 +165,7 @@
 
     <h2>Switching from Vibe</h2>
     <ol>
-      <li><strong>Download the app.</strong> Get the Windows installer, Windows Portable ZIP, or macOS DMG from the <a href="/#download">download section</a> (or run the Linux source install script).</li>
+      <li><strong>Download the app.</strong> Get the Windows installer, Windows Portable ZIP, macOS DMG, or Linux AppImage (beta) from the <a href="/#download">download section</a> (or run the Linux source install script).</li>
       <li><strong>Pick a language and Accuracy level.</strong> Choose <strong>Fast</strong> (Small), <strong>Balanced</strong> (Large v3 Turbo), or <strong>Best</strong> (Large v3 or Turbo). The model downloads once.</li>
       <li><strong>Add files or links.</strong> Drop audio or video files (or a folder) onto <strong>Transcribe</strong>, or paste a YouTube link. Tick <strong>Identify speakers</strong> under <strong>More options</strong> if needed.</li>
       <li><strong>Choose formats and transcribe.</strong> Tick SRT, VTT, DOCX, PDF, or other formats in <strong>Advanced settings → Output formats</strong> (keep JSON for the viewer), click <strong>Transcribe</strong>, and track progress in <strong>Queue</strong>.</li>

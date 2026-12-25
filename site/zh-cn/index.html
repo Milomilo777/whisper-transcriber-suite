@@ -189,7 +189,7 @@
       "sameAs": [
         "https://github.com/Milomilo777/whisper-transcriber-suite"
       ],
-      "softwareRequirements": "Windows 10 or 11 (64-bit); macOS 12 or later (Intel build) or macOS 14 or later (Apple Silicon build); Linux from source with Python 3.11+",
+      "softwareRequirements": "Windows 10 or 11 (64-bit); macOS 12 or later (Intel build) or macOS 14 or later (Apple Silicon build); Linux x86_64 with glibc 2.35 or later (AppImage, beta) or Linux from source with Python 3.11+",
       "memoryRequirements": "8 GB RAM recommended. An NVIDIA GPU with CUDA is optional."
     },
     {
@@ -214,7 +214,7 @@
     {
       "@type": "WebPage",
       "datePublished": "2026-10-19",
-      "dateModified": "2026-12-24",
+      "dateModified": "2026-12-25",
       "@id": "https://whisper-transcriber-suite.com/zh-cn/#webpage",
       "url": "https://whisper-transcriber-suite.com/zh-cn/",
       "name": "Whisper Transcriber Suite — 免费离线转录",
@@ -278,7 +278,7 @@
       "name": "它可以在哪些平台上运行？",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Windows、macOS 和 Linux。已发布的下载包括 Windows 安装程序、Windows 便携版 ZIP 和 macOS DMG；Linux 从源码运行。"
+        "text": "Windows、macOS 和 Linux。已发布的下载包括 Windows 安装程序、Windows 便携版 ZIP、macOS DMG 和 Linux AppImage（测试版）。Linux 也可以从源码运行。"
       }
     },
     {
@@ -633,7 +633,7 @@
       <ol class="pipeline">
         <li class="step">
           <span class="step-num" aria-hidden="true">1</span>
-          <p><strong><a href="#download">获取应用</a>。</strong> 下载 Windows 安装包、免安装 ZIP 压缩包或 Mac 版，或查看 Linux 安装指南。</p>
+          <p><strong><a href="#download">获取应用</a>。</strong> 下载 Windows 安装包、免安装 ZIP 压缩包、Mac 版或 Linux AppImage（测试版）。</p>
         </li>
         <li class="step">
           <span class="step-num" aria-hidden="true">2</span>
@@ -916,6 +916,11 @@
         </article>
         <article class="dl-card dl-card-source sr" data-os="linux" data-tilt-card>
           <p class="dl-os"><svg class="i" aria-hidden="true"><use href="#i-terminal"/></svg>Linux 和源码 <span class="dl-badge" data-rec-badge hidden>为你推荐</span></p>
+          <h3>AppImage（测试版）</h3>
+          <p class="dl-size"><span data-auto="size-linux-x86_64" dir="ltr">~397&nbsp;MB</span></p>
+          <p class="dl-desc">适用于带有 glibc 2.35 或更高版本的 x86_64 电脑，例如 Ubuntu 22.04。在 CPU 上运行。右键单击文件，打开“属性”，允许将其作为程序执行，然后打开。</p>
+          <p class="dl-desc"><a href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/platform/linux/README.md" rel="noopener">Linux 指南与已测试内容</a></p>
+          <a class="btn btn-ghost" data-auto-href="linux-x86_64" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.7.0/WhisperTranscriberSuite-v2.7.0-linux-x86_64.AppImage" rel="noopener">下载 AppImage</a>
           <h3>从源码构建</h3>
           <p class="dl-size">Python 3.11+</p>
           <pre class="dl-code" tabindex="0" dir="ltr"><code>git clone https://github.com/Milomilo777/whisper-transcriber-suite.git
@@ -961,7 +966,7 @@ python gui.py</code></pre>
           </thead>
           <tbody>
             <tr><th scope="row">价格、许可证</th><td>免费，BSD-3-Clause</td><td>免费，MIT</td><td>免费，MIT</td><td>免费，MIT</td></tr>
-            <tr><th scope="row">下载</th><td>Windows 安装程序和便携版 ZIP，macOS（Apple silicon、Intel）；Linux 从源码构建</td><td>Windows：安装包和 ZIP · macOS · Linux</td><td>Windows：安装包 · macOS · Linux</td><td>Windows：安装包 · macOS · Linux</td></tr>
+            <tr><th scope="row">下载</th><td>Windows 安装程序和便携版 ZIP，macOS（Apple silicon、Intel）；Linux 使用 AppImage（测试版）或从源码构建</td><td>Windows：安装包和 ZIP · macOS · Linux</td><td>Windows：安装包 · macOS · Linux</td><td>Windows：安装包 · macOS · Linux</td></tr>
             <tr><th scope="row">GPU 加速</th><td><bdi dir="ltr" translate="no">NVIDIA (CUDA); Apple Silicon (MLX)</bdi></td><td><bdi dir="ltr" translate="no">NVIDIA (CUDA), Vulkan, Metal</bdi></td><td>NVIDIA、AMD、Intel (Vulkan / CoreML)</td><td>NVIDIA (CUDA)、Apple silicon、Vulkan</td></tr>
             <tr><th scope="row">说话人标签</th><td>支持</td><td>视引擎而定</td><td>支持</td><td>支持</td></tr>
             <tr><th scope="row">YouTube 输入</th><td>下载并转录</td><td>通过网址在线播放</td><td>通过网址转录</td><td>通过网址转录</td></tr>
@@ -991,7 +996,7 @@ python gui.py</code></pre>
         <details><summary>它会把我的音频或视频上传到任何地方吗？</summary><div class="faq-a"><p>本地转录不会上传音频。选用云端引擎时会发送音频。完整版默认发送使用统计，其中绝不包含音频或转录文本。可在“帮助 → 使用统计”中关闭。</p></div></details>
         <details><summary>安装安全吗？</summary><div class="faq-a"><p>源码、问题记录和更新日志均公开。自动化测试在 Windows 和 Linux 上运行。直接下载的 Windows 安装程序没有数字签名，SmartScreen 可能会发出警告。功能精简的 Microsoft Store 版由 Microsoft 签名。</p></div></details>
         <details><summary>这款应用在 Microsoft Store 上架了吗？</summary><div class="faq-a"><p>是的。一个适用于 Windows 的免费版本已通过 Microsoft 的应用商店认证，该认证仅适用于这一版本。该版本使用 CPU 转录本地文件和实时语音。不支持在线视频链接、GPU 加速、说话人标签、AI 工具或 API。若要使用完整版应用，请使用本网站的下载按钮。</p></div></details>
-        <details><summary>它可以在哪些平台上运行？</summary><div class="faq-a"><p>Windows、macOS 和 Linux。已发布的下载包括 Windows 安装程序、Windows 便携版 ZIP 和 macOS DMG；Linux 从源码运行。</p></div></details>
+        <details><summary>它可以在哪些平台上运行？</summary><div class="faq-a"><p>Windows、macOS 和 Linux。已发布的下载包括 Windows 安装程序、Windows 便携版 ZIP、macOS DMG 和 Linux AppImage（测试版）。Linux 也可以从源码运行。</p></div></details>
         <details><summary>它可以生成哪些转录格式？</summary><div class="faq-a"><p>SRT、VTT、ASS、TSV、TXT、JSON、LRC、Markdown、DOCX 和 PDF，以及 oTranscribe、ELAN、InqScribe 和 Express Scribe。</p></div></details>
         <details><summary>它可以标记谁在说话吗？</summary><div class="faq-a"><p>可以。勾选“识别说话人”即可标注说话人（说话人日志）。应用还支持逐词时间戳和按时间段裁剪。</p></div></details>
         <details><summary>它可以转录实时麦克风或系统音频吗？</summary><div class="faq-a"><p>是，在“实时”选项卡中 —— 支持麦克风或系统音频，在 Windows 上还可以两者同时使用，实时进行转录。</p></div></details>

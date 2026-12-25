@@ -61,7 +61,7 @@ link downloads, phone upload over Wi-Fi and live captions. Chapters and subtitle
 | [Phone and LAN](#from-your-phone-the-local-network-and-the-api) | Send a file over Wi-Fi or automate jobs with the [API](#the-api). |
 | [Privacy](#what-leaves-your-computer) | Download a model once, then [work offline](#work-offline). |
 | [Languages](#languages) | Whisper accepts 100 languages. The app has 42 interface languages. |
-| [Platforms](#install) | Install on Windows or macOS, run from source on Linux or [try a short file in your browser](#try-it-in-your-browser-no-install). |
+| [Platforms](#install) | Install on Windows or macOS, use the AppImage (beta) or run from source on Linux, or [try a short file in your browser](#try-it-in-your-browser-no-install). |
 
 ## Contents
 
@@ -98,8 +98,11 @@ Latest release: **[releases page](https://github.com/Milomilo777/whisper-transcr
 | `WhisperTranscriberSuite-Portable-Windows-vX.Y.Z.zip` | Windows without installing: unzip and run. |
 | `WhisperTranscriberSuite-vX.Y.Z-macOS-arm64.dmg` | Apple-silicon Mac 14+ |
 | `WhisperTranscriberSuite-vX.Y.Z-macOS-x64.dmg` | Intel Mac 12+ |
+| `WhisperTranscriberSuite-vX.Y.Z-linux-x86_64.AppImage` | Linux x86_64 with glibc 2.35 or newer, such as Ubuntu 22.04 (beta) |
 
-Linux runs from source: [platform/linux/README.md](platform/linux/README.md).
+The Linux AppImage is new and still a beta: [download it for version 2.7.0](https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.7.0/WhisperTranscriberSuite-v2.7.0-linux-x86_64.AppImage).
+It contains Linux fixes made after 2.7.0. See [how to open it and what was tested](#linux).
+Linux also runs from source: [platform/linux/README.md](platform/linux/README.md).
 
 There is also a free edition for Windows in the [Microsoft Store](https://apps.microsoft.com/detail/9P2LJD875RBF). It passed Microsoft's Store certification, which covers that package only, and has fewer features: local files and live captions on the CPU, without video links, GPU acceleration, speaker labels, AI tools, LAN sharing, the API or MCP. For the full app, use the files above.
 
@@ -123,7 +126,7 @@ notarized, so SmartScreen and Gatekeeper warn on first launch;
 newer installer over the old one; settings are kept.
 
 For version 2.7.0 the Windows installer is about 240 MB, the Portable ZIP about 360 MB and the Mac files about
-280 MB (Apple silicon) and 310 MB (Intel). The Apple-silicon `.dmg` is built and tested on GitHub's
+280 MB (Apple silicon) and 310 MB (Intel). The Linux AppImage is about 400 MB. The Apple-silicon `.dmg` is built and tested on GitHub's
 Apple-silicon machines, not yet by hand on a real Apple-silicon Mac; if it does not start, the Intel `.dmg`
 runs through Rosetta.
 
@@ -176,6 +179,36 @@ reset):
 
 ### Linux
 
+**AppImage (beta, x86_64):**
+
+- Download the `.AppImage` file from the [latest release](https://github.com/Milomilo777/whisper-transcriber-suite/releases/latest).
+- Right-click it → **Properties** → allow it to run as a program (**Executable**), then double-click it. In a terminal, if
+  the file is in your Downloads folder:
+
+  ```bash
+  cd ~/Downloads
+  chmod +x WhisperTranscriberSuite-*.AppImage
+  ./WhisperTranscriberSuite-*.AppImage
+  ```
+
+- It needs glibc 2.35 or newer. Automated tests open it on Ubuntu 22.04, 24.04 and 26.04. Test builds were used by hand on one laptop
+  with Ubuntu 26.04 and GNOME, and on virtual machines with Ubuntu 22.04 and 24.04 (GNOME), Debian 13 (KDE Plasma) and
+  Fedora 45 (GNOME). Other distributions, graphics cards, a real microphone and screen scaling have not been tested.
+- It runs on the CPU only and has no voice cloning. It cannot install extra Python packages, so NVIDIA Parakeet, the
+  Persian Nemotron model, Google Cloud Speech-to-Text and the optional word-timing refinement need the install from source.
+- The built-in player needs VLC from your distribution's packages, on Ubuntu, Debian and Mint `sudo apt install vlc`.
+  The Snap and Flatpak versions of VLC do not work with it. Restart the app after installing VLC. Fedora's own VLC plays
+  H.264 video, the usual MP4, without a picture.
+- With PipeWire, Live needs the package `pipewire-alsa`, which most desktops have. On Debian 13 with KDE run
+  `sudo apt install pipewire-alsa`.
+- The tray icon works in KDE Plasma and in Ubuntu's GNOME; plain GNOME needs the AppIndicator extension. If the window is
+  hidden in the tray, use the icon to bring it back: starting the app again opens a second copy.
+- Persian and Arabic file names appear with unjoined letters in reverse order in the path box and the file dialog; the
+  files open normally. More: [known limits of the beta](platform/linux/README.md#known-limits-of-the-beta) and the
+  [packages for a minimal system](platform/linux/README.md#appimage-x86_64).
+
+**From source** (also for NVIDIA GPUs, Parakeet and voice cloning):
+
 ```bash
 git clone https://github.com/Milomilo777/whisper-transcriber-suite.git
 cd whisper-transcriber-suite
@@ -191,7 +224,7 @@ Every step, with screenshots of the warnings and fixes for common problems: [doc
 
 ## Quick start
 
-1. **Download** the Windows installer (or the Mac `.dmg`) from the
+1. **Download** the Windows installer (or the Mac `.dmg`, or the Linux AppImage) from the
    [latest release](https://github.com/Milomilo777/whisper-transcriber-suite/releases/latest) and install it.
    Windows SmartScreen and macOS Gatekeeper warn the first time because the Windows builds are unsigned and the Mac app is not notarized;
    [docs/INSTALL.md](docs/INSTALL.md) shows what to click.
@@ -216,7 +249,7 @@ Prefer to see it first? [Watch the step-by-step video tour](https://www.youtube.
 |---|---|---|
 | **Windows** | Windows 10 or 11, 64-bit | |
 | **macOS** | 12 (Intel) or 14 (Apple silicon) | |
-| **Linux** | Python 3.11 or newer with Tk (`python3-tk`) | |
+| **Linux** | AppImage (beta): x86_64 with glibc 2.35 or newer. From source: Python 3.11 or newer with Tk (`python3-tk`) | |
 | **Memory** | below 5 GB the app picks Small | 8 GB or more; Large v3 needs at least 6.5 GB |
 | **Disk** | about 2 GB (app and a Small model) | about 5 GB (app, Large v3 and working space) |
 | **Processor** | any 64-bit CPU | 4 cores or more |
@@ -361,7 +394,7 @@ Two optional cloud engines exist for people who want them and stay off unless yo
 |---|---|---|
 | **faster-whisper** (default) | your computer | Whisper models in [CTranslate2](https://github.com/OpenNMT/CTranslate2) form. CPU (int8) by default, NVIDIA CUDA when usable. The only engine with live speed and time left, and full resume from a checkpoint. |
 | **whisper.cpp** | your computer | For low-end CPUs. One model, `ggml-large-v3-q5_0.bin` (about 1.1 GB), fetched with a button in Advanced settings. |
-| **NVIDIA Parakeet TDT v3** | your computer | `nvidia/parakeet-tdt-0.6b-v3` by default; any Hugging Face transformers speech model id or local folder also works. Its packages (a few GB) install on first use. |
+| **NVIDIA Parakeet TDT v3** | your computer | `nvidia/parakeet-tdt-0.6b-v3` by default; any Hugging Face transformers speech model id or local folder also works. Its packages (a few GB) install on first use, which the Mac app and the Linux AppImage cannot do. |
 | **Gemini API** (opt-in) | Google's servers | Uploads the audio with your own free Gemini API key. No word timestamps. [docs/CLOUD_STT.md](docs/CLOUD_STT.md) |
 | **Google Cloud Speech-to-Text** (opt-in) | Google's servers | Uploads the audio with your own service account. Word timestamps, speaker labels and a cheaper batch mode. [docs/CLOUD_STT_GOOGLE.md](docs/CLOUD_STT_GOOGLE.md) |
 
@@ -702,7 +735,7 @@ Guide with screenshots: [transcripts with speaker labels](https://whisper-transc
   [yt-dlp](https://github.com/yt-dlp/yt-dlp) supports: YouTube, X (Twitter), Facebook, Instagram, TikTok,
   Vimeo and many more.
 - **One video at a time.** A YouTube link that also names a playlist downloads only that video.
-- YouTube needs a small JavaScript helper (Deno). It is bundled with the Windows and Mac builds; in a source
+- YouTube needs a small JavaScript helper (Deno). It is bundled with the Windows and Mac builds and the Linux AppImage; in a source
   install, a YouTube link shows an **Install YouTube helper** button (about 42 MB, checksum-verified, no admin
   rights).
 - yt-dlp is bundled and updates itself without admin rights, through an **Update it** bar or automatically
@@ -944,10 +977,11 @@ the window title ends in *— Work offline* ([docs/WORK_OFFLINE.md](docs/WORK_OF
 - **Update:** the app checks GitHub at most once a day and shows a quiet bar (What's new, Download, Later, Skip
   this version) when a new version exists. It never downloads or installs anything by itself. Run the newer
   installer over the old one; settings, history and models are kept. For the Portable ZIP, replace the folder.
+  For the Linux AppImage, replace the file and make the new one executable.
   **Help → Check for updates…** checks on demand.
 - **Uninstall:** Windows **Settings → Apps → Whisper Transcriber Suite → Uninstall**. It asks whether to
   delete models in the default local app cache; **No** is the default. Custom model hubs outside the installation folder are kept.
-  For the Portable ZIP, delete the folder. Settings and history stay in
+  For the Portable ZIP, delete the folder; for the Linux AppImage, delete the file. Settings and history stay in
   `%LOCALAPPDATA%\WhisperTranscriberSuite\` until you delete that folder.
 - **Start over:** run the app with `--safe-mode`; it backs up `config.json` and shows the first-run windows
   again.
@@ -992,7 +1026,7 @@ and what was not checked are in [docs/COMPARISON.md](docs/COMPARISON.md)):
 | Licence | BSD-3-Clause | MIT | MIT | MIT | GPL-3.0 | AGPL-3.0 |
 | Windows | installer and portable ZIP | installer and ZIP | installer | yes | installers | Microsoft Store |
 | macOS | Apple silicon and Intel, not notarized | notarized | Apple silicon and Intel, notarized | Apple silicon | Apple silicon | Apple silicon |
-| Linux | from source with a script | Flatpak, tar.gz | .deb, .rpm | Flatpak, Snap, AppImage | tar.gz or source | Flathub |
+| Linux | AppImage (beta) or from source with a script | Flatpak, tar.gz | .deb, .rpm | Flatpak, Snap, AppImage | tar.gz or source | Flathub |
 | GPU | NVIDIA CUDA, Apple silicon (MLX) | CUDA, Vulkan | NVIDIA, AMD, Intel, CoreML | CUDA, Apple silicon, Vulkan | CUDA | CUDA |
 
 **Pick this app** for one tool that combines file transcription, a live microphone (and system audio on
@@ -1000,14 +1034,16 @@ Windows), video downloads, a watched folder, 14 output formats and a local-netwo
 OpenAI-compatible API; or for a Windows portable ZIP, or an Intel Mac on macOS 12.
 
 **Pick another app** if you need a code-signed Windows installer (Vibe), a notarized Mac app (Subtitle Edit, Vibe), AMD
-or Intel GPU acceleration (Vibe, Subtitle Edit, Buzz), a Linux package (Buzz, Vibe, Subtitle Edit, aTrain),
+or Intel GPU acceleration (Vibe, Subtitle Edit, Buzz), a .deb, .rpm, Flatpak or Snap package for Linux (Buzz, Vibe, Subtitle Edit, aTrain),
 output for MAXQDA, ATLAS.ti or NVivo (aTrain), or a full subtitle editor with many engines (Subtitle Edit).
 
 ## Known limits
 
 - Windows builds are not code-signed and Mac builds are not notarized, so the first launch shows a warning.
 - GPU acceleration works with NVIDIA graphics cards (CUDA) and, on M-series Macs, with the Apple-silicon GPU (MLX).
-- Linux has no package (no .deb, Flatpak or Snap); it installs from source with a script.
+- The Linux AppImage is a beta: x86_64 only, on the CPU only and without voice cloning, Parakeet, the Persian Nemotron
+  model, Google Cloud Speech-to-Text and the optional word-timing refinement. There is no .deb, Flatpak or
+  Snap package; the other way is to install from source with a script.
 - Capturing the system audio in Live works on Windows only. Live does not tell individual speakers apart (with
   microphone and computer sound together it only marks each line Me or Computer) and does not translate.
 - Translation is to English only (and not with Large v3 Turbo, English-only models or a model trained for one
@@ -1062,7 +1098,7 @@ suggested model trained for that language.
 
 ### What computer do I need?
 
-Windows 10 or 11 (64-bit), macOS 12 (Intel) or 14 (Apple silicon) or newer, or Linux with Python 3.11. Plan for 8 GB of RAM and about
+Windows 10 or 11 (64-bit), macOS 12 (Intel) or 14 (Apple silicon) or newer, or Linux (x86_64 with glibc 2.35 or newer for the AppImage, or Python 3.11 from source). Plan for 8 GB of RAM and about
 5 GB of free disk. On a computer with less than 5 GB of RAM the app picks the Small model. See
 [System requirements](#system-requirements).
 
@@ -1160,7 +1196,8 @@ On Apple silicon it can use the GPU through MLX or run on the CPU.
 
 ### Does it work on Linux?
 
-Yes, from source with an install script that adds the app and a headless command. There is no .deb, Flatpak or
+Yes. There is an AppImage for x86_64 desktops with glibc 2.35 or newer, such as Ubuntu 22.04. It is still a beta and runs on
+the CPU, without the [features that need extra Python packages](#linux). You can also install from source with a script that adds the app and a headless command. There is no .deb, Flatpak or
 Snap package.
 
 ### Is there a portable version?

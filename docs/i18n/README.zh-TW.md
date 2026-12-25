@@ -132,7 +132,7 @@ macOS 與 Linux：請參見 [Download](#download)。
 | `WhisperTranscriberSuite-vX.Y.Z-macOS-arm64.dmg` | 搭載 Apple 晶片的 Mac，macOS 14 或更新版本。 |
 | `WhisperTranscriberSuite-vX.Y.Z-macOS-x64.dmg` | 搭載 Intel 處理器的 Mac，macOS 12 或更新版本。 |
 
-Linux 版本需從原始碼執行：[../../platform/linux/README.md](../../platform/linux/README.md)。
+Linux (x86_64, glibc 2.35+)：[AppImage（測試版）](https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.7.0/WhisperTranscriberSuite-v2.7.0-linux-x86_64.AppImage)。也可從原始碼執行：[../../platform/linux/README.md](../../platform/linux/README.md)。
 
 內建的 FFmpeg 為 GPL 版本。其對應的原始碼會以 `WhisperTranscriberSuite-vX.Y.Z-source-ffmpeg-*` 的形式附在每次發佈版本中；詳細連結請見
 [../../THIRD_PARTY_NOTICES.md](../../THIRD_PARTY_NOTICES.md)。

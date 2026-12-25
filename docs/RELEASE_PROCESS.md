@@ -58,8 +58,9 @@ Add a test for the new release using `tests/test_release_page_270.py` as an
 example. That test checks only the 2.7.0 page. Keep it intact.
 Update the version, expected links, update excerpt and Mac upgrade command
 in the new test. If the heading uses `More than N`, check that exact heading
-with the counted number in the new test. For a four-build release, call
-`tools.check_release_page.check_release_artifacts` to require the size column.
+with the counted number in the new test. For a release with the Windows and
+Mac builds, call `tools.check_release_page.check_release_artifacts` to require the size column. It accepts the Linux
+AppImage as an optional fifth row.
 Run the new test with final metadata required before uploading, for example
 in PowerShell (substitute the new test filename).
 
@@ -141,6 +142,8 @@ build, run the freshly built installer or app on real data:
   with bundled ffmpeg, progress on a long clip and a download through yt-dlp.
   Record verification separately for each architecture. A CI smoke test alone
   does not establish real-system verification.
+- Linux AppImage: open the file from the workflow on a real desktop. Check a transcription, the microphone, the tray, the
+  player with the system's VLC, a right-to-left window and a download.
 - yt-dlp: the bundled copy is the version the build pinned. Check the latest `ytdlp-watch.yml` run
   before tagging (a red run means a site changed; update the pin first).
 - The latest `model-links-weekly.yml` run is green (no dead model link ships).
@@ -239,7 +242,8 @@ python tools/fetch_ffmpeg_source.py --out C:\path\to\scratch --app-version X.Y.Z
 Use `--platform all` when the release ships macOS files too (a Windows-only release needs only
 the Windows tarball). The tool refuses any size or SHA-256 that differs from
 `platform/ffmpeg-source.json`. Attach the files when the release is created, together with the
-installer and the Portable ZIP, never afterwards (assets are never re-uploaded):
+installer and the Portable ZIP, never afterwards (assets are never re-uploaded). If a new platform's file joins a
+published release, as the first AppImage did with 2.7.0, attach its FFmpeg source in the same step:
 
 | Ships | File |
 |---|---|
@@ -266,6 +270,7 @@ the final release notes from Step 3 and the exact checked assets together.
 * One `WhisperTranscriberSuite-Installer-Windows-vX.Y.Z.exe`
 * One `WhisperTranscriberSuite-Portable-Windows-vX.Y.Z.zip`
 * Each shipping Mac disk image (`WhisperTranscriberSuite-vX.Y.Z-macOS-<arch>.dmg`)
+* The Linux AppImage, when the release has one (`WhisperTranscriberSuite-vX.Y.Z-linux-x86_64.AppImage`)
 * The corresponding FFmpeg source from Step 7b
 
 Verify the draft's filenames, sizes, links, migration notes and badges.

@@ -144,7 +144,7 @@ Uusin julkaisu: **[julkaisusivu](https://github.com/Milomilo777/whisper-transcri
 | `WhisperTranscriberSuite-vX.Y.Z-macOS-arm64.dmg` | Macit Apple Siliconilla, macOS 14 tai uudempi. |
 | `WhisperTranscriberSuite-vX.Y.Z-macOS-x64.dmg` | Intel-Macit, macOS 12 tai uudempi. |
 
-Linux toimii lähdekoodista: [../platform/linux/README.md](../../platform/linux/README.md).
+Linux (x86_64, glibc 2.35+): [AppImage (beta)](https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.7.0/WhisperTranscriberSuite-v2.7.0-linux-x86_64.AppImage). Myös lähdekoodista: [../platform/linux/README.md](../../platform/linux/README.md).
 
 Mukana toimitettu FFmpeg on GPL-versio. Sen vastaava lähdekoodi on liitetty jokaiseen julkaisuun
 `WhisperTranscriberSuite-vX.Y.Z-source-ffmpeg-*`-tiedostoina; tarkat linkit ovat tiedostossa

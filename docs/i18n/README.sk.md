@@ -143,7 +143,7 @@ Najnovšia verzia: **[stránka vydaní (releases)](https://github.com/Milomilo77
 | `WhisperTranscriberSuite-vX.Y.Z-macOS-arm64.dmg` | Macy s čipom Apple silicon, macOS 14 alebo novší. |
 | `WhisperTranscriberSuite-vX.Y.Z-macOS-x64.dmg` | Macy s procesorom Intel, macOS 12 alebo novší. |
 
-Na Linuxe sa spúšťa zo zdrojových kódov: [platform/linux/README.md](../../platform/linux/README.md).
+Linux (x86_64, glibc 2.35+): [AppImage (beta)](https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.7.0/WhisperTranscriberSuite-v2.7.0-linux-x86_64.AppImage). Aj zo zdrojových kódov: [platform/linux/README.md](../../platform/linux/README.md).
 
 Pribalený FFmpeg je zostavenie pod licenciou GPL. Jeho zodpovedajúci zdrojový kód je pripojený ku každému vydaniu ako
 súbory `WhisperTranscriberSuite-vX.Y.Z-source-ffmpeg-*`; presné odkazy sú v
