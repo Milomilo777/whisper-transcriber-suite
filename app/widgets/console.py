@@ -1,13 +1,13 @@
 """The Text widget with the full log, behind "Show details" (app.widgets.status_bar)."""
 from __future__ import annotations
 
-import sys
 import tkinter as tk
 from tkinter import ttk
 
 from app.domain.log_line import LogLine, reads_like_error
 from app.i18n import _, pgettext, plain
 from app.theme import tokens
+from app.widgets.platform import bind_context_menu
 from app.widgets.reading_text import copy_the_text
 
 # Two colour schemes so the log feed matches the app's own Light/Dark
@@ -134,9 +134,4 @@ def _attach_context_menu(txt: tk.Text) -> None:
     def _popup(event: tk.Event) -> str:
         return _popup_console_menu(menu, event)
 
-    txt.bind("<Button-3>", _popup)
-    if sys.platform == "darwin":
-        # macOS Tk reports right-click as Button-2 (Button-3 is the
-        # middle/third button there, which mac mice/trackpads rarely
-        # generate). Bind both so the context menu opens either way.
-        txt.bind("<Button-2>", _popup)
+    bind_context_menu(txt, _popup)

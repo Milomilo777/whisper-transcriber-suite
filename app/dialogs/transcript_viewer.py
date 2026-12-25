@@ -67,7 +67,7 @@ from app.widgets.reading_text import EditView, ReadingText, begins_rtl
 from app.widgets.shaped_rows import for_label
 from app.widgets.status_bar import clip_to_width
 from app.widgets.platform import (
-    is_darwin, open_async, open_file, open_folder, reveal_label,
+    bind_context_menu, is_darwin, open_async, open_file, open_folder, reveal_label,
 )
 from app.widgets.tooltip import bind_tooltip, help_icon
 from core import burn_subs, clip_export, corrections, distribution, paths as core_paths, segment_ops, subtitle_edit, subtitle_qc
@@ -1447,11 +1447,7 @@ class TranscriptViewer(tk.Toplevel):
         # Right-click menu — currently only the speaker rename entry,
         # extensible later. Track which item was clicked so the menu
         # acts on the right row even when no row is selected.
-        self.tree.bind("<Button-3>", self._on_segment_right_click)
-        if sys.platform == "darwin":
-            # macOS Tk generates Button-2 for a right-click (Button-3 is
-            # the rarely-used third button there).
-            self.tree.bind("<Button-2>", self._on_segment_right_click)
+        bind_context_menu(self.tree, self._on_segment_right_click)
 
         right = ttk.Frame(body, padding=(8, 0, 0, 0))
         body.add(right, weight=2)

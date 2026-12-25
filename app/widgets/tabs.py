@@ -25,6 +25,7 @@ from app.theme import fonts, tokens
 from app.widgets import WidgetResult
 from app.widgets.accuracy_choice import AccuracyChoice
 from app.widgets.disclosure import Disclosure
+from app.widgets.platform import bind_context_menu
 from app.widgets.tooltip import bind_tooltip, help_icon, section_labelframe
 from app.widgets.wheel import WheelSteps
 from app.widgets.wrap_row import WrapRow, wrap_to_width
@@ -2139,11 +2140,7 @@ def build_queue_tab(app: "App", parent: ttk.Frame) -> None:
     queue_device_badge.pack(side="right", padx=(12, 0))
     ttk.Label(status_line, textvariable=app.status_var, width=1).pack(side="left", fill="x", expand=True)
     app.register_device_badge_label(queue_device_badge)
-    app.tree.bind("<Button-3>", app.menu_row)
-    if sys.platform == "darwin":
-        # macOS Tk generates Button-2 for a right-click (Button-3 is
-        # the rarely-used third button there).
-        app.tree.bind("<Button-2>", app.menu_row)
+    bind_context_menu(app.tree, app.menu_row)
     # Double-click on a finished row -> its transcript (App.queue_row_double_click).
     app.tree.bind("<Double-Button-1>", app.queue_row_double_click)
     app.row_map = {}
@@ -2815,11 +2812,7 @@ def build_download_tab(app: "App", parent: ttk.Frame) -> None:
     app.download_tree.configure(yscrollcommand=_dvsb.set)
     app.download_tree.grid(row=0, column=0, sticky="nsew")
     _dvsb.grid(row=0, column=1, sticky="ns")
-    app.download_tree.bind("<Button-3>", app.download_menu_row)
-    if sys.platform == "darwin":
-        # See the Queue-tab tree binding above: macOS right-click is
-        # Button-2, not Button-3.
-        app.download_tree.bind("<Button-2>", app.download_menu_row)
+    bind_context_menu(app.download_tree, app.download_menu_row)
     # See `app.row_map` above — annotation belongs on the class.
     app.download_row_map = {}
 
