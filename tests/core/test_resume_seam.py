@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import time
+from itertools import product
 from types import SimpleNamespace
 
 import pytest
@@ -212,9 +213,67 @@ def test_words_that_end_before_the_saved_position_are_not_new(saved, line, curso
     assert got[0].start >= cursor
 
 
+@pytest.mark.parametrize("start, end, new", [(1.5, 2.05, False), (1.3, 2.4, True)])
+def test_a_surplus_word_is_old_only_when_it_is_over_about_then(start, end, new):
+    words = [*_words("Up by 30", 0.0), SimpleNamespace(word=" percent.", start=start, end=end)]
+    got = _join([_segment("Up by 30 percent.", 0.0, end, words)], "Up by 30%.", 2.0)
+    assert _text(got) == ("percent." if new else "")
+
+
+def test_a_later_word_that_only_resembles_a_saved_one_is_kept():
+    words = _words("We all went") + _words("then we slept.", 2.0)
+    line = "We all went then we slept."
+    assert _text(_join([_segment(line, 0.0, 3.2, words)], "We all went there.", 1.2)) == "then we slept."
+
+
+def test_a_word_that_begins_just_after_the_saved_position_can_be_old():
+    line = "He went home. Then he slept."  # "home." begins at 0.8 s
+    assert _text(_join([_segment(line, 0.0, 2.4, _words(line))], "He went home.", 0.7)) == "Then he slept."
+
+
+def test_a_word_read_as_two_is_recognised():
+    assert _text(_join([_segment("He liked foot ball and tennis", 0.0, 3.0)], "He liked football", 1.5)) == "and tennis"
+
+
 def test_a_short_new_word_at_the_saved_position_stays():
     words = _words("He went home.") + [SimpleNamespace(word=" I", start=1.13, end=1.21)] + _words("slept.", 1.25)
     assert _text(_join([_segment("He went home. I slept.", 0.0, 1.6, words)], "He went home.", 1.15)) == "I slept."
+
+
+@pytest.mark.parametrize("saved, line, cursor, rest", [
+    ("Sales went up by 30%.", " Sales went up by 30 percent. Then they went down.", 3.0, "Then they went down."),
+    ("It costs about $5.", " It costs about five dollars. That is good.", 3.0, "That is good."),
+    ("He went home.", " He went home and slept. Then he woke.", 1.2, "and slept. Then he woke."),
+    ("He went home", " He went home and slept. Then he woke.", 2.2, "and slept. Then he woke."),
+])
+def test_without_word_times_a_finished_sentence_ends_at_the_nearer_sentence_end(saved, line, cursor, rest):
+    assert _text(_join([_segment(line, 0.0, 5.0)], saved, cursor)) == rest
+
+
+def test_without_word_times_a_finished_sentence_may_end_with_its_line():
+    after = _segment(" Then they went down.", 3.4, 5.0)
+    assert _join([_segment(" Sales went up by 30 percent", 0.0, 3.4), after], "Sales went up by 30%.", 3.2) == [after]
+
+
+@pytest.mark.parametrize("timed", [True, False])
+@pytest.mark.parametrize("saved, line, cursor, rest", [
+    ("It was founded in nineteen ninety nine", "It was founded in 1999 by two brothers.", 1.9, "by two brothers."),
+    ("Il a vécu trois ou quatre siècles", "Il a vécu 3-4 siècles avant nous.", 1.95, "avant nous."),
+])
+def test_a_new_word_does_not_stand_for_a_saved_one(saved, line, cursor, rest, timed):
+    words = _words(line)
+    got = _join([_segment(line, 0.0, words[-1].end, words if timed else None)], saved, cursor)
+    assert _text(got) == rest
+
+
+def test_a_number_in_text_without_spaces_is_not_divided():
+    saved = "それはキャンプ・デイビッド・ゴーリーです"
+    got = _join([_segment("それはキャンプ・デイビッド・ゴリ1970年代後半の米中関係", 0.0, 6.0)], saved, 3.4)
+    assert _text(got) == "1970年代後半の米中関係"
+    # From a real resume: the new line begins before the saved position.
+    lines = [_segment("1978年のキャンプ・デイビッド合意", 5.9, 11.3), _segment("1970年代後半の米中関係の正常化", 11.3, 16.0)]
+    assert _text(_join(lines, "1978年のキャンプ・デイビッド・ゴーリー", 11.86)) == lines[1].text
+    assert resume_seam._split("約1,970年にAI 3.5版") == ["約", "1,970", "年", "に", "AI", " ", "3.5", "版"]
 
 
 def test_a_line_with_broken_times_reaches_the_callers_check():
@@ -244,11 +303,14 @@ def test_joining_never_loses_doubles_or_reorders_a_word():
             words.append(SimpleNamespace(word=f" {w}", start=at, end=at + 0.08 * len(w) + 0.1))
             at = words[-1].end
         # The saved position is what an earlier reading took for the end of the last saved word.
-        cursor = max(0.0, words[cut - 1].end + data.draw(st.floats(-0.3, 0.3)))
+        cursor = max(words[cut - 1].start + 0.01, words[cut - 1].end + data.draw(st.floats(-0.3, 0.3)))
         if cut < len(words):  # A word that is over by then would belong to the saved time.
             cursor = min(cursor, words[cut].start + 0.09)
-        # The second reading may miss a few of the first saved words.
-        heard = words[data.draw(st.integers(0, cut // 4)):]
+        # The second reading may miss a few of the first saved words. When a new word resembles a saved one,
+        # nobody can tell then which of them is missing.
+        apart = not any(resume_seam._difference(*map(resume_seam._letters, pair)) <= 0.5
+                        for pair in product(spoken[:cut], spoken[cut:]))
+        heard = words[data.draw(st.integers(0, cut // 4 if apart else 0)):]
         breaks = sorted(data.draw(st.sets(st.integers(1, len(heard)))) | {len(heard)})
         lines = [heard[a:b] for a, b in zip([0, *breaks], breaks) if a < b]
         segments = [_segment("".join(w.word for w in line), line[0].start, line[-1].end, line) for line in lines]
@@ -265,6 +327,49 @@ def test_joining_never_loses_doubles_or_reorders_a_word():
         assert repr(segments) == before
         assert repr(_join(segments, " ".join(spoken[:cut]), cursor)) == repr(got)
         assert _join(got, "", cursor) == got
+
+    check()
+
+
+def test_a_reading_that_differs_adds_no_old_word_and_loses_no_later_one():
+    pytest.importorskip("hypothesis")
+    from hypothesis import given, settings
+    from hypothesis import strategies as st
+
+    word = st.text(alphabet="abei\u0633\u0644\u0645\u0436", min_size=1, max_size=6)
+    unspaced = st.text(alphabet="\u5f7c\u306f\u5bb6\u306b19", min_size=1, max_size=3)
+
+    @settings(max_examples=400, deadline=None)
+    @given(st.data())
+    def check(data):
+        spoken = data.draw(st.lists(st.one_of(word, unspaced), min_size=1, max_size=20))
+        saved = " ".join(data.draw(st.lists(st.one_of(word, st.sampled_from(spoken)), min_size=1, max_size=12)))
+        words, at = [], 0.0
+        for w in spoken:
+            at += data.draw(st.sampled_from([0.0, 0.05, 0.6, 2.0]))
+            words.append(SimpleNamespace(word=f" {w}", start=at, end=at + 0.3))
+            at += 0.3
+        cursor = data.draw(st.floats(0.05, at + 0.5))
+        breaks = sorted(data.draw(st.sets(st.integers(1, len(words)))) | {len(words)})
+        lines = [words[a:b] for a, b in zip([0, *breaks], breaks) if a < b]
+        timed = data.draw(st.booleans())
+        segments = [_segment("".join(w.word for w in line), line[0].start, line[-1].end, line if timed else None)
+                    for line in lines]
+        fallback = []
+
+        got = _join(segments, saved + data.draw(st.sampled_from(["", "."])), cursor, lambda: fallback.append(1) or [])
+
+        if fallback:
+            assert got == []
+            return
+        heard, kept = "".join(s.text for s in segments), "".join(s.text for s in got)
+        assert heard.endswith(kept)
+        assert all(s.start < s.end and s.start >= cursor - 1e-9 for s in got)
+        later = [line for line in lines if line[0].start > cursor + 1.0]
+        assert kept.endswith("".join(w.word for line in later for w in line))
+        if timed:
+            assert all(w.start >= cursor - 1e-9 and w.end > cursor for s in got for w in s.words)
+            assert kept.endswith("".join(w.word for w in words if w.start > cursor + 1.0))
 
     check()
 
@@ -291,7 +396,14 @@ def resume(monkeypatch, tmp_path):
     monkeypatch.setattr(t, "get_duration", lambda _p: 60.0)
     audio = tmp_path / "talk.wav"
     audio.write_bytes(b"\0" * 16)
-    written, starts = [], []
+    written, starts, runners, asked = [], [], [], []
+    real_runner = t._whisper_runner
+
+    def runner(*args, **kw):
+        runners.append(real_runner(*args, **kw))
+        return runners[-1]
+
+    monkeypatch.setattr(t, "_whisper_runner", runner)
     monkeypatch.setattr(t, "_write_outputs", lambda base, segs, *a, **kw: written.append(list(segs)) or [])
 
     def cut(source, start, _folder):
@@ -303,29 +415,36 @@ def resume(monkeypatch, tmp_path):
 
     monkeypatch.setattr(t, "_slice_audio_from", cut)
 
-    def run(saved, cursor, heard, during=None, stray=True):
+    def run(saved, cursor, heard, during=None, stray=True, **settings):
+        for name, value in settings.items():
+            monkeypatch.setitem(t.config, name, value)
+
         class Model:
-            def transcribe(self, _audio, **_kw):
+            def transcribe(self, _audio, **kw):
+                asked.append((kw, runners[-1].language_offset))
                 lines = [_segment(text, a - starts[-1], b - starts[-1]) for a, b, text in heard
                          if a >= starts[-1] - 1e-6]
                 if stray and starts[-1] == cursor:
                     lines.insert(0, _segment("Thanks for watching.", 0.2, 2.0))
                 found = iter(lines) if during is None else during(task, lines)
-                return found, SimpleNamespace(language="en", language_probability=0.9)
+                return found, SimpleNamespace(language="en", language_probability=0.9, duration=60.0 - starts[-1])
 
         monkeypatch.setattr(t, "MODEL", Model())
-        task = TranscriptionTask(str(audio))
+        task = run.task = TranscriptionTask(str(audio))
+        run.progress, run.lengths = [], []
+        setattr(task, "audio_length_cb", run.lengths.append)
         with t._runtime_overrides_scope(task):
             fingerprint = cp.config_fingerprint(t.config)
             model = str(t.config.get("model", {}).get("name", "")) or str(t.config.get("whisper_model", ""))
         cp.write_checkpoint(str(audio), backend="faster_whisper", model_name=model, language="en",
                             language_probability=0.9, cfg_fingerprint=fingerprint, last_end_time=cursor,
                             segments=saved, checkpoint_time=time.time())
-        assert t.resume_transcription(task) is True
+        assert t.resume_transcription(task, progress_cb=run.progress.append) is True
         return written[-1]
 
-    run.starts = starts
-    run.saved_text = lambda: [s["text"] for s in cp.load_checkpoint(str(audio))["segments"]]
+    run.starts, run.asked = starts, asked
+    run.saved = lambda: cp.load_checkpoint(str(audio))
+    run.saved_text = lambda: [s["text"] for s in run.saved()["segments"]]
     run.written = written
     return run
 

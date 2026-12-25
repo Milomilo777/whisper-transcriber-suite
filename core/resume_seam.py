@@ -36,6 +36,11 @@ _TIME_COST = (1.0, 0.3)
 _MAX_TIME_COST = 0.9
 #: A word that one reading writes as two, in words.
 _JOIN_COST = 0.5
+#: A cut inside a line whose words the engine did not time: its place is an estimate, a line's end is not.
+_DIVIDE_COST = 0.2
+#: Another word in the place of a saved one: a little more than a saved word that was not heard again, so
+#: that a new word is not taken for it.
+_OTHER_WORD = 1.1
 #: Share of the saved words that may differ between the two readings.
 MAX_DIFFERENCE = 0.6
 #: The second reading may miss the start of the saved words; then the rest must agree better and be this long.
@@ -46,6 +51,10 @@ _OPENING = ("Ps", "Pi", "Pd")
 
 # Scripts written without spaces between words: every character may start the new part.
 _UNSPACED = re.compile("[\u0e00-\u0eff\u0f00-\u0fff\u1000-\u109f\u1780-\u17ff\u3040-\u30ff\u3400-\u9fff\uf900-\ufaff]")
+
+# A number or a Latin word inside them stays whole.
+_CHARACTERS = re.compile(r"[\dA-Za-z]+(?:[.,:]\d+)*|.", re.DOTALL)
+_SENTENCE_END = re.compile(r"[.!?\u2026\u3002\uff01\uff1f\u061f\u06d4\u0964\u0965]\W*$")
 
 
 def _letters(text: str) -> str:
@@ -96,12 +105,13 @@ def _split(text: str) -> list[str]:
         if not _UNSPACED.search(token):
             parts.append(token)
             continue
-        for ch in token:
+        for part in _CHARACTERS.findall(token):
+            ch = part[0]
             kind = unicodedata.category(ch)
             if parts and not ch.isspace() and kind not in _OPENING and (kind[0] == "M" or not ch.isalnum()):
-                parts[-1] += ch
+                parts[-1] += part
             else:
-                parts.append(ch)
+                parts.append(part)
     return parts
 
 
@@ -126,7 +136,7 @@ def _pieces(segment: Any) -> list[_Piece]:
 
 @lru_cache(maxsize=65536)
 def _difference(a: str, b: str) -> float:
-    """0 for the same word, up to 0.5 for a similar one, 1 for another word."""
+    """0 for the same word, up to 0.5 for a similar one, ``_OTHER_WORD`` for another one."""
     if a == b:
         return 0.0
     row = list(range(len(b) + 1))
@@ -135,13 +145,28 @@ def _difference(a: str, b: str) -> float:
         for j, y in enumerate(b, 1):
             diagonal, row[j] = row[j], min(row[j] + 1, row[j - 1] + 1, diagonal + (x != y))
     share = row[-1] / max(len(a), len(b))
-    return share if share <= 0.5 else 1.0
+    return share if share <= 0.5 else _OTHER_WORD
 
 
 def _is_over(piece: _Piece, cursor: float) -> bool:
     """Whether the engine's times put ``piece`` before the saved position."""
     _text, _start, earliest, latest = piece
     return latest <= cursor or (latest <= cursor + _OLD_S and earliest < cursor - _OLD_S)
+
+
+def _sentence_end(count: int, pieces: Sequence[_Piece], cursor: float) -> int:
+    """The end of the sentence or line that a cut after ``count`` pieces divides, if that is nearer to the
+    saved position: "30 percent." for a saved "30%." would leave "percent." as a new line."""
+    def ends(at: int) -> bool:
+        return bool(at >= len(pieces) or pieces[at][2:] != pieces[at - 1][2:] or _SENTENCE_END.search(pieces[at - 1][0]))
+
+    end = count
+    while end and not ends(end):
+        end += 1
+    if end == count:
+        return count
+    at = pieces[end][1] if end < len(pieces) and pieces[end][2:] == pieces[end - 1][2:] else pieces[end - 1][3]
+    return end if abs(at - cursor) < abs(pieces[count][1] - cursor) else count
 
 
 def _saved_pieces(
@@ -176,7 +201,9 @@ def _aligned(
     def time_cost(count: int) -> float:
         late = pieces[count - 1][1] - cursor if count else 0.0
         early = cursor - pieces[count][1] if count < len(pieces) else 0.0
-        return min(_MAX_TIME_COST, _TIME_COST[estimated] * max(0.0, late, early))
+        # Pieces of one line share its limits.
+        divided = estimated and 0 < count < len(pieces) and pieces[count - 1][2:] == pieces[count][2:]
+        return min(_MAX_TIME_COST, _TIME_COST[estimated] * max(0.0, late, early)) + _DIVIDE_COST * divided
 
     for text, _start, earliest, _latest in pieces:
         if earliest > cursor + _LATE_S:
@@ -258,10 +285,10 @@ def new_lines(
     except Exception as error:  # noqa: BLE001 - raised again below, after the finished lines
         failure = error
     heard = [piece for group in pieces for piece in group]
-    skip = _saved_pieces(
-        saved_text, heard, cursor,
-        not all(getattr(segment, "words", None) for segment in held),
-    )
+    estimated = not all(getattr(segment, "words", None) for segment in held)
+    skip = _saved_pieces(saved_text, heard, cursor, estimated)
+    if skip and estimated and _SENTENCE_END.search(saved_text):
+        skip = _sentence_end(skip, heard, cursor)
     if skip is None:
         if failure is not None:
             raise failure
