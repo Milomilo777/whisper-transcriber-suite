@@ -13,8 +13,9 @@ Exit code 0: nothing wrong. 1: a connection to another computer while Work offli
 itself failed (self-test, app ended early, no transcript); it then proves nothing.
 
 How it looks: all processes the build starts are held in one Windows job object, also those whose
-parent has ended, and the system's TCP table is read many times a second. "Another computer" is any address that
-is not loopback, this computer's own network address included. Every run begins with the self-test.
+parent has ended, and the system's TCP table is read many times a second. "Another computer" is any
+address that is not loopback, this computer's own network address included. Every run begins with the
+self-test.
 
 What it cannot see: where UDP packets go (Windows names only the local port, so HTTP/3 and own DNS
 queries show as "UDP socket"), a TCP connection that opens and closes between two looks (the longest
@@ -322,12 +323,12 @@ def report(recorder: Recorder, names: dict[str, set[str]], new: set[str]) -> Non
     print(f"Connections to another computer: {len(outside)}")
     for (process, _tcp, ip, port), row in sorted(outside.items(), key=lambda item: item[1]["first"]):
         called = ", ".join(sorted(name for name, ips in names.items() if ip in ips)) or "name unknown"
-        print(f"  {row['first']:6.1f} s  {process} (pid {row['pid']}) -> {ip}:{port} [{called}]  "
+        print(f"  {row['first']:6.1f} s  {process} (first pid {row['pid']}) -> {ip}:{port} [{called}]  "
               f"{'+'.join(row['phases'])}  {', '.join(row['states'])}")
     udp = recorder.udp()
     print(f"UDP sockets that can reach another computer (where they send to is unknown): {len(udp)}")
     for (process, _udp, ip, _port), row in udp.items():
-        print(f"  {row['first']:6.1f} s  {process} (pid {row['pid']}) on {ip}  {'+'.join(row['phases'])}")
+        print(f"  {row['first']:6.1f} s  {process} (first pid {row['pid']}) on {ip}  {'+'.join(row['phases'])}")
     print(f"New names in the DNS cache of the whole computer: {', '.join(sorted(new)) or 'none'}")
     if proxies := urllib.request.getproxies():
         print(f"Note: a proxy is set ({', '.join(sorted(proxies))}); on this computer it would hide the real addresses")
