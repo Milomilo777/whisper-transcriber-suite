@@ -2087,9 +2087,12 @@ def _save_partial_subtitles(
     segments: list[dict[str, Any]],
     log_cb: Callable[[str], None] | None,
     language: str = "",
+    *,
+    corrected: bool = False,
 ) -> str:
     """Keep paid segments under the first free partial subtitle name.
 
+    ``corrected``: the post steps applied the corrections list to them already.
     Return a diagnostic for the original error only after publication.
     """
     # Even on failure an explicit empty result prevents a legacy directory
@@ -2110,7 +2113,7 @@ def _save_partial_subtitles(
         except _TimingBoundsError as error:
             kept = _keep_timing_recovery(task.file_path, segments, str(error))
             raise _TimingBoundsError(f"{error} Recovery data: {kept}") from error
-        text = get_writer("srt")(_apply_corrections(bounded, log_cb), task.file_path)
+        text = get_writer("srt")(bounded if corrected else _apply_corrections(bounded, log_cb), task.file_path)
         import hashlib
         from .convert import _publish_new_output
         _check_publication(task.file_path, getattr(task, "publication_stamp", None))
@@ -2457,8 +2460,8 @@ def _keep_cancelled_clip(
     task: TranscriptionTask, segments: list[dict[str, Any]], language: str,
     log_cb: Callable[[str], None] | None,
 ) -> None:
-    """A cancel after the last word of a time range: leave the text as a subtitle file."""
-    _save_partial_subtitles(task, segments, log_cb, language)
+    """A cancel during the post steps of a time range: leave the text as a subtitle file."""
+    _save_partial_subtitles(task, segments, log_cb, language, corrected=True)
     if task.output_paths:
         _drop_finished_text(task)
 
@@ -5237,13 +5240,14 @@ def _transcribe_via_alt_backend(
             task.detected_language = lang_info.language
             task.language_probability = lang_info.probability
 
-    def keep_stopped_cloud_text() -> bool:
+    def keep_stopped_cloud_text(*, corrected: bool = False) -> bool:
         # Both chunked cloud engines can stop by returning normally.
         # Their prefixes cannot resume, and clips never get checkpoints.
         if backend_name not in ("cloud_stt", "google_cloud_stt"):
             return False
         if segments_data:
-            _save_partial_subtitles(task, segments_data, log_cb, str(lang_info.language or ""))
+            _save_partial_subtitles(
+                task, segments_data, log_cb, str(lang_info.language or ""), corrected=corrected)
         else:
             task.output_paths = _WrittenOutputs()
         return True
@@ -5297,7 +5301,7 @@ def _transcribe_via_alt_backend(
     # outputs or delete the checkpoint that still holds its partial work.
     # Keep paid text accessible even for a clip or an expiring server upload.
     if task.cancelled:
-        if keep_stopped_cloud_text():
+        if keep_stopped_cloud_text(corrected=True):
             if task.output_paths:
                 _drop_finished_text(task)
         elif is_clipped and segments_data:

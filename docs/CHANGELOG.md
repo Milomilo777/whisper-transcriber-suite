@@ -69,6 +69,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - On a Mac, Command-V, Command-C, Command-X and Command-A work in the windows for choosing and saving files. The app has an **Edit** menu for them.
 - On a Mac, Command-O opens the file window and Command-W closes the front window, as the File menu says. The keys did nothing.
 - A very long caption no longer pushes the player buttons out of the transcript window: it gets a scrollbar and follows the spoken word.
+- Corrections that build on each other are applied once, not twice, in the `.partial.srt` that a time range or a cloud job leaves when it is cancelled during its last steps.
 
 ## [2.7.0] - 2026-12-24
 
