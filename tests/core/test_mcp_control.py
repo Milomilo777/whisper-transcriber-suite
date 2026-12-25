@@ -1265,3 +1265,28 @@ def test_unsupported_language_explains_explicit_detection(local_cfg):
     assert result["isError"]
     hint = result["content"][0]["text"]
     assert "null or an empty string to auto-detect" in hint
+
+
+def test_every_media_type_of_the_app_is_accepted(tmp_path):
+    from core.media_types import MEDIA_EXTENSIONS
+    from core.server import mcp_control
+
+    cfg = {"mcp_allowed_folders": [str(tmp_path)]}
+    for ext in MEDIA_EXTENSIONS:
+        media = tmp_path / ("clip" + ext.upper())
+        media.write_bytes(b"media")
+        assert mcp_control.allowed_file(str(media), cfg)[0] == media.resolve()
+
+
+def test_a_file_that_is_not_media_is_refused_for_its_type(tmp_path):
+    from core.server import mcp_control
+
+    cfg = {"mcp_allowed_folders": [str(tmp_path)]}
+    notes = tmp_path / "notes.txt"
+    notes.write_text("x", encoding="utf-8")
+    with pytest.raises(mcp._ToolError, match=r"'\.txt' is not a supported media type.*\.mts"):
+        mcp_control.allowed_file(str(notes), cfg)
+    folder = tmp_path / "folder.wav"
+    folder.mkdir()
+    with pytest.raises(mcp._ToolError, match="existing regular"):
+        mcp_control.allowed_file(str(folder), cfg)

@@ -45,6 +45,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - On Linux, and on a Mac when run from source, a bundled Microsoft library (ONNX Runtime) no longer reports to Microsoft about its own use while the app transcribes, which it did even with **File → Work offline** on. No published download for Windows or macOS contains that reporting code.
 - On Linux, "Minimise to system tray" is greyed out with the reason on a desktop that shows no tray icons.
 - A file name pattern that repeats `{base}`, such as `{base}/{base}.{ext}`, saves in a folder beside the recording again instead of the recovery folder.
+- The assistant tool `transcribe_file` accepts every media type of the app, also `.ts`, `.m4v` and `.mpg`, and names the accepted types when it refuses a file.
 
 ## [2.7.0] - 2026-12-24
 
