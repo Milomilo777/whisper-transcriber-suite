@@ -6267,18 +6267,18 @@ def resume_transcription(
                 )
                 if not bounded:
                     continue
-                new_segments_data.append(bounded[0])
-                decode_cursor = max(decode_cursor, segment_decode_end(seg, float(bounded[0]["end"]), tail_start))
+                cue = bounded[0]
+                # d["end"] is on the original timeline; scale against the
+                # whole-file duration so the bar advances through the
+                # resumed tail. Fall back to a flat 99 only if duration
+                # is unknown (ffprobe failed).
+                percent = _decode_percent(float(cue["end"]), total_dur, ceiling=99) if total_dur > 0.0 else 99
+                log(f"[{percent}%] {fmt(cue['start'])} --> {fmt(cue['end'])} | {cue['text']}", log_cb)
+                new_segments_data.append(cue)
+                decode_cursor = max(decode_cursor, segment_decode_end(seg, float(cue["end"]), tail_start))
 
                 if progress_cb:
-                    # d["end"] is on the original timeline; scale against the
-                    # whole-file duration so the bar advances through the
-                    # resumed tail. Fall back to a flat 99 only if duration
-                    # is unknown (ffprobe failed).
-                    if total_dur > 0.0:
-                        progress_cb(_decode_percent(float(bounded[0]["end"]), total_dur, ceiling=99))
-                    else:
-                        progress_cb(99)
+                    progress_cb(percent)
 
                 # Same periodic checkpoint as transcribe(), so a crash late
                 # in a long tail does not repeat the whole tail. The slice
