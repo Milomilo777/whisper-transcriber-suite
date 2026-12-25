@@ -255,6 +255,7 @@ def _reset_desktop_alert_state():
 
 _tk_touched = False
 _last_module: object = None
+_collect = gc.collect  # a test may have replaced it
 
 
 def _mark_tk_touched(cls, attr):
@@ -357,9 +358,9 @@ def _collect_tk_garbage_on_main_thread(request):
     yield
     if _tk_touched:
         _tk_touched = False
-        gc.collect()
+        _collect()
     else:
-        gc.collect(1)
+        _collect(1)
 
 
 @pytest.fixture(autouse=True)

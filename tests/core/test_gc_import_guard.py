@@ -154,6 +154,7 @@ def test_gc_disabled_import_serializes_across_two_different_callers(monkeypatch)
     """
     from core import _gc_import_guard
 
+    gc.enable()
     lock = ObservedLock(_gc_import_guard._lock)
     monkeypatch.setattr(_gc_import_guard, "_lock", lock)
     entered = threading.Event()
