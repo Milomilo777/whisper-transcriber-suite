@@ -15,7 +15,7 @@ import wave
 from collections.abc import Callable, Iterable
 from contextvars import ContextVar
 from dataclasses import dataclass, field
-from typing import TYPE_CHECKING, Literal
+from typing import TYPE_CHECKING, BinaryIO, Literal
 
 from . import speech_collect
 from .paths import bundled_binary
@@ -246,6 +246,90 @@ REPAIR_NAME = re.compile(r"repaired-audio-(?P<pid>[1-9][0-9]*)-[a-z0-9_]{8}\.wav
 PREPARED_NAME = re.compile(r"audio-copy-(?P<pid>[1-9][0-9]*)-[a-z0-9_]{8}\.wav")
 
 
+def _mp4_parts(file: BinaryIO, size: int) -> bool:
+    """Whether a second complete recording follows the first one in an MP4."""
+    at, parts, begun = 0, 0, False
+    while at + 8 <= size:
+        file.seek(at)
+        head = file.read(16)
+        length, kind = int.from_bytes(head[:4], "big"), head[4:8]
+        if length == 1:
+            length = int.from_bytes(head[8:16], "big")
+        if kind == b"moof":
+            return False  # fragments: a second header can belong to the same recording
+        if kind == b"moov" and begun:
+            parts += 1
+            if parts == 2:
+                return True
+        begun = kind == b"ftyp" or (begun and kind != b"moov")
+        if length < 8:
+            return False
+        at += length
+    return False
+
+
+def _matroska_parts(file: BinaryIO, size: int) -> bool:
+    """Whether more than two recordings follow each other; FFmpeg reads two."""
+    at, parts = 0, 0
+    while at + 5 <= size:
+        file.seek(at)
+        head = file.read(12)
+        width = 9 - head[4].bit_length()
+        length = int.from_bytes(head[4:4 + width], "big") & ((1 << 7 * width) - 1)
+        if head[:4] == b"\x1a\x45\xdf\xa3":
+            parts += 1
+            if parts == 3:
+                return True
+        elif head[:4] != b"\x18\x53\x80\x67" or length == (1 << 7 * width) - 1:
+            return False  # not a segment, or one of unknown length (a live recording)
+        at += 4 + width + length
+    return False
+
+
+def _asf_parts(file: BinaryIO, size: int) -> bool:
+    header = bytes.fromhex("3026b2758e66cf11a6d900aa0062ce6c")
+    at = 0
+    while at + 24 <= size:
+        file.seek(at)
+        head = file.read(24)
+        if at and head[:16] == header:
+            return True
+        length = int.from_bytes(head[16:24], "little")
+        if length < 24:
+            return False
+        at += length
+    return False
+
+
+def _wave_parts(file: BinaryIO, size: int) -> bool:
+    file.seek(4)
+    at = 8 + int.from_bytes(file.read(4), "little")
+    file.seek(at + at % 2)
+    head = file.read(12)
+    return head[:4] == b"RIFF" and head[8:12] == b"WAVE"
+
+
+def joined_past_reach(path: str) -> bool:
+    """True for files put end to end of which the decoder reads only the first ones.
+
+    Looks at the outer structure alone (a few short reads); False when in doubt.
+    """
+    try:
+        with open(path, "rb") as file:
+            size = file.seek(0, os.SEEK_END)
+            file.seek(0)
+            head = file.read(16)
+            if head[4:8] == b"ftyp":
+                return _mp4_parts(file, size)
+            if head[:4] == b"\x1a\x45\xdf\xa3":
+                return _matroska_parts(file, size)
+            if head[:4] == b"\x30\x26\xb2\x75":
+                return _asf_parts(file, size)
+            return head[:4] == b"RIFF" and head[8:12] == b"WAVE" and _wave_parts(file, size)
+    except OSError:
+        return False
+
+
 def repair_input(folder: Path, name: object) -> Path | None:
     if not isinstance(name, str) or not REPAIR_NAME.fullmatch(name):
         return None
@@ -378,7 +462,13 @@ def prepare_audio_track(
 def repair_audio(
     source: str, ordinal: int | None, folder: Path, cancelled: Callable[[], bool],
 ) -> RepairedAudio | None:
-    """Salvage the chosen audio into an owned copy, even if decoding stops early."""
+    """Salvage the chosen audio into an owned copy, even if decoding stops early.
+
+    The speech decoder reads on past damage and through joined files, where FFmpeg's
+    filter leaves sound out; FFmpeg is for what that decoder refuses.
+    """
+    from av.error import FFmpegError
+
     original = repair_identity(Path(source))
     target, limit = _new_copy(folder, repair=True)
     keep = False
@@ -395,9 +485,17 @@ def repair_audio(
             expected = None
         if expected and expected > (limit - 65536) / 32000:
             raise RepairSpaceError("Not enough free space for the expected audio duration.")
-        _decode(source, target, ordinal, limit, cancelled)
-        if cancelled():
-            raise AudioPreparationCancelled
+        def check() -> None:
+            if cancelled():
+                raise AudioPreparationCancelled
+
+        check()
+        try:
+            speech_collect.write_decoded(source, str(target), ordinal=ordinal or 0, limit=limit - 65536, check=check)
+        except (FFmpegError, IndexError, OSError, ImportError):
+            logger.info("The speech decoder could not read the recording to its end; FFmpeg tries", exc_info=True)
+            _decode(source, target, ordinal, limit, cancelled)
+        check()
         if target.stat().st_size >= limit - 65536:
             raise RepairSpaceError("Not enough free space for recovered audio.")
         try:
@@ -413,6 +511,8 @@ def repair_audio(
             return None
         if original != repair_identity(Path(source)):
             raise OSError("The source changed while the copy was being made.")
+        if expected and recovered > expected + 1:
+            expected = None  # the file names the length of its first part only
         keep = True
         return RepairedAudio(target, recovered, expected)
     finally:
