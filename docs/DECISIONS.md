@@ -859,6 +859,10 @@ and lengths are checked before any audio is decoded. A gap is filled only with a
 second of heard speech, and its new segments carry the review flag (`suspect`, shown red in the viewer).
 A pause of the job holds the rescue between pieces; the log announces the check.
 
+After 2.7.0: a resumed run checks its whole transcript in the same way, and a gap with 2 to 8 seconds of
+heard speech (without the padding of each speech run) is not read again but gets a WARN line. Music and
+noise stay under 0.2 seconds in this count.
+
 **Consequences:** Files without suspect stretches cost one pass over the segments. A file with one
 costs the extra reading of that stretch (about the time of transcribing it once). Not covered yet:
 clipped runs, alternative engines, resumed runs (a resume merges a checkpoint written before the

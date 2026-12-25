@@ -1592,6 +1592,45 @@ def _rescue_collapsed(
     return result
 
 
+def _rescue_resumed(
+    task: Any,
+    segments_data: list[dict[str, Any]],
+    transcribe_kwargs: dict[str, Any],
+    want_words: bool,
+    language: str,
+    duration: float,
+    log_cb: Callable[[str], None] | None,
+    before_piece: Callable[[], None],
+) -> list[dict[str, Any]]:
+    """Check the whole transcript of a resumed run: the run that was stopped never got to it."""
+    from . import collapse_rescue
+
+    if not collapse_rescue.find_suspect_spans(segments_data, duration):
+        return segments_data
+    audio_path = _audio_input(task)
+    check_source = task._check_post_audio or audio_input_guard(audio_path, require_stamp=True)
+    # The same sound as the first reading; the stopped run usually left it in the cache.
+    if config.get("demucs_enabled", False):
+        try:
+            from . import separator
+            audio_path = separator.separate_vocals(audio_path, enabled=True, log=log_cb)
+        except Exception as e:  # noqa: BLE001
+            log(f"WARN: Demucs separation failed (using original audio): {e}", log_cb)
+    audio_path, _ = _maybe_denoise(audio_path, duration=duration, log_cb=log_cb)
+    if task.cancelled:
+        return segments_data
+    check_prepared = audio_input_guard(audio_path, require_stamp=True)
+
+    def check_input() -> None:
+        check_source()
+        check_prepared()
+
+    rescued = _rescue_collapsed(task, segments_data, audio_path, transcribe_kwargs, want_words, language,
+                                duration, log_cb, before_piece=before_piece, check_input=check_input)
+    _enforce_audio_end(task, rescued, log_cb=log_cb)
+    return rescued
+
+
 #: Peak sample (of 1.0) below which audio counts as silent: -60 dBFS, above a muted microphone's noise.
 _SILENT_PEAK = 0.001
 
@@ -6333,6 +6372,14 @@ def resume_transcription(
                     )
                     last_checkpoint_time = time.monotonic()
                     segments_since_checkpoint = 0
+            merged = prior_segments + new_segments_data
+            if merged and not task.cancelled:
+                rescued = _rescue_resumed(
+                    task, merged, transcribe_kwargs, want_words, cp_language, total_dur, log_cb,
+                    before_piece=lambda: _wait_while_paused(task, meter),
+                )
+                if rescued != merged:
+                    prior_segments, new_segments_data = [], rescued
         except BaseException:
             # A decoder error mid-tail: keep the accepted tail even when
             # cancellation arrived after its last yield.
