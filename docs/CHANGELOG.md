@@ -60,6 +60,8 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - The app opens at once even when the sound system of the computer does not answer. **Start listening** waits for the first look at the microphones and says so, and so does the voice recording.
 - On a Mac, Control-click opens the menu of a right click in the transcript, the Queue, the Download list and the log, and keeps the selected rows.
 - A very long caption no longer pushes the player buttons out of the transcript window: it gets a scrollbar and follows the spoken word.
+- The Windows uninstaller also removes the empty folders of a copy that was upgraded; about 900 stayed behind. Files and folders you added stay.
+- The voice option of the Windows installer names both downloads: 46 MB for ready-made voices, about 2 GB to copy a voice.
 
 ## [2.7.0] - 2026-12-24
 

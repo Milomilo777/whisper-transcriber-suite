@@ -71,7 +71,7 @@ Name: "shellext"; Description: "Add 'Transcribe with Whisper Transcriber Suite' 
 ; legally/ethically sensitive feature most users never touch. Leaving
 ; this task unticked drops a no_voice_clone.flag marker in {app}; the app
 ; reads it at startup (core.hub.voice_clone_tab_enabled) and hides the tab.
-Name: "voiceclone"; Description: "Install the Clone Your Voice / Text to Voice feature (downloads a ~2GB speech model on first use)"; GroupDescription: "Optional features:"; Flags: unchecked
+Name: "voiceclone"; Description: "Add the Clone Your Voice / Text to Voice tab (first use downloads 46 MB for ready-made voices, about 2 GB to copy a voice)"; GroupDescription: "Optional features:"; Flags: unchecked
 
 [Registry]
 ; Retire this app-owned integration when an overlay upgrade deselects it.
@@ -432,7 +432,7 @@ end;
 //  Optional "Clone Your Voice / Text to Voice" feature toggle.
 //
 //  OFF by default (public-installer opt-in; legal/ethical sensitivity
-//  + a ~2GB on-demand model).
+//  + on-demand models: 46 MB for ready-made voices, ~2 GB to copy one).
 //  Unless the user ticks the "voiceclone" task, we drop an empty marker
 //  file at {app}\no_voice_clone.flag during post-install. The app reads
 //  it at startup (core.hub.voice_clone_tab_enabled) and hides the tab
@@ -558,6 +558,62 @@ begin
   RemoveDir(HubFolder);
 end;
 
+// Begin empty folder cleanup.
+// An upgrade starts a new uninstall log (UninstallLogMode=overwrite), and Setup records only the
+// folders it creates itself, so those of the first installation would stay behind, empty.
+// RemoveDir refuses a folder that holds anything: files the user added keep their folders.
+procedure RemoveEmptyFolders(Folder: String);
+var
+  FindRec: TFindRec;
+  Names: TStringList;
+  Index: Integer;
+begin
+  Names := TStringList.Create;
+  try
+    if FindFirst(AddBackslash(Folder) + '*', FindRec) then begin
+      try
+        repeat
+          // $400 = FILE_ATTRIBUTE_REPARSE_POINT: a linked folder belongs to the user.
+          if ((FindRec.Attributes and FILE_ATTRIBUTE_DIRECTORY) <> 0) and
+             ((FindRec.Attributes and $400) = 0) and
+             (FindRec.Name <> '.') and (FindRec.Name <> '..') then
+            Names.Add(FindRec.Name);
+        until not FindNext(FindRec);
+      finally
+        FindClose(FindRec);
+      end;
+    end;
+    for Index := 0 to Names.Count - 1 do begin
+      RemoveEmptyFolders(AddBackslash(Folder) + Names[Index]);
+      RemoveDir(AddBackslash(Folder) + Names[Index]);
+    end;
+  finally
+    Names.Free;
+  end;
+end;
+
+procedure RemoveEmptyAppFolder(Name: String);
+begin
+  Name := ExpandConstant('{app}\') + Name;
+  if DirExists(Name) then begin
+    RemoveEmptyFolders(Name);
+    RemoveDir(Name);
+  end;
+end;
+
+procedure RemoveEmptyAppFolders();
+begin
+  // The folders build_embed_installer.bat puts in embed_build.
+  RemoveEmptyAppFolder('app');
+  RemoveEmptyAppFolder('assets');
+  RemoveEmptyAppFolder('bin');
+  RemoveEmptyAppFolder('core');
+  RemoveEmptyAppFolder('Lib');
+  RemoveEmptyAppFolder('python');
+  RemoveDir(ExpandConstant('{app}'));
+end;
+// End empty folder cleanup.
+
 procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
 var
   HubFolder, PrivateCache, AppFolder, Msg, MarkerPath: string;
@@ -573,6 +629,7 @@ begin
   end;
   if CurUninstallStep <> usPostUninstall then
     Exit;
+  RemoveEmptyAppFolders();
   // An unattended uninstall must not prompt to delete downloaded models.
   // Keep settings, credentials and preferences for other app copies.
   if UninstallSilent() then

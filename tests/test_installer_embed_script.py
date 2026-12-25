@@ -268,3 +268,20 @@ def test_windows_portable_launcher_finds_its_files_on_a_unc_share(tmp_path):
     })
     assert receipt.is_file(), result.stdout + result.stderr
     assert tree.samefile(receipt.read_text(encoding="utf-8"))
+
+
+def test_the_voice_option_names_both_download_sizes():
+    from core import tts_tinyava
+
+    line = next(line for line in _section(_text(), "Tasks").splitlines() if 'Name: "voiceclone"' in line)
+    assert f"{tts_tinyava.APPROX_DOWNLOAD_MB} MB" in line
+    assert "about 2 GB to copy a voice" in line
+
+
+def test_uninstall_takes_the_empty_folders_of_every_packaged_folder():
+    builder = Path(_ROOT, "build_embed_installer.bat").read_text(encoding="utf-8")
+    packaged = {name.casefold() for name in re.findall(r'"%BUILD%\\([A-Za-z_]+)(?:\\[^"]*)?"', builder)}
+    code = _section(_text(), "Code")
+    cleaned = {name.casefold() for name in re.findall(r"RemoveEmptyAppFolder\('([^']+)'\);", code)}
+    assert cleaned == packaged == {"app", "assets", "bin", "core", "lib", "python"}
+    assert "RemoveEmptyAppFolders();" in _function(code, "CurUninstallStepChanged")

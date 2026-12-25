@@ -328,3 +328,68 @@ Source: "{tmp_path}/payload.txt"; DestDir: "{{app}}"
         assert not present_after_uninstall,'uninstall retained stale integration registration'
     finally:
         cleanup(key)
+
+
+@pytest.mark.parametrize('user_files', [True, False])
+def test_uninstalling_an_upgraded_copy_leaves_no_empty_folders(tmp_path, inno_compiler, user_files):
+    text = (ROOT / 'installer_embed.iss').read_text(encoding='utf-8')
+    cleanup = re.search(r'(?s)// Begin empty folder cleanup\.(.*?)// End empty folder cleanup\.', text).group(1)
+    app = tmp_path / 'app'
+    tree = tmp_path / 'tree'
+    for name in ('app/dialogs', 'core/server/static', 'Lib/site-packages/one', 'python/DLLs', 'bin', 'assets'):
+        (tree / name).mkdir(parents=True)
+        (tree / name / 'file.txt').write_text('packaged', encoding='utf-8')
+    app_id = 'WhisperQaFixture' + uuid.uuid4().hex
+
+    def run(args):
+        result = subprocess.run(args, cwd=tmp_path, capture_output=True, timeout=45,
+                                creationflags=subprocess.CREATE_NO_WINDOW)
+        assert result.returncode == 0, (result.stdout + result.stderr).decode(errors='replace')
+
+    for version in ('1', '2'):
+        script = tmp_path / f'fixture{version}.iss'
+        script.write_text(f'''[Setup]
+AppId={app_id}
+AppName=Whisper QA private folder fixture
+AppVersion={version}
+DefaultDirName={app}
+PrivilegesRequired=lowest
+DisableProgramGroupPage=yes
+OutputDir={tmp_path}
+OutputBaseFilename=fixture{version}
+Compression=none
+CreateUninstallRegKey=no
+UninstallLogMode=overwrite
+[Files]
+Source: "{tree}\\*"; DestDir: "{{app}}"; Flags: ignoreversion recursesubdirs createallsubdirs
+[UninstallDelete]
+{uninstall_delete_section(text)}
+[Code]
+{cleanup}
+procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
+begin
+  if CurUninstallStep = usPostUninstall then RemoveEmptyAppFolders();
+end;
+''', encoding='utf-8')
+        run([str(inno_compiler), '/Q', str(script)])
+        run([str(tmp_path / f'fixture{version}.exe'), '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART'])
+
+    wanted: list[str] = []
+    if user_files:
+        for path in (app / 'Lib/site-packages/mine/module.py', app / 'my folder/notes.txt'):
+            path.parent.mkdir(parents=True)
+            path.write_text('user', encoding='utf-8')
+        (app / 'my empty folder').mkdir()
+        wanted = ['Lib', 'Lib/site-packages', 'Lib/site-packages/mine', 'Lib/site-packages/mine/module.py',
+                  'my empty folder', 'my folder', 'my folder/notes.txt']
+    run([str(app / 'unins000.exe'), '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART'])
+
+    def left():
+        return sorted(p.relative_to(app).as_posix() for p in app.rglob('*'))
+
+    # The uninstaller goes on in a copy of itself after this process has ended.
+    deadline = time.monotonic() + 15
+    while (left() != wanted or app.exists() != user_files) and time.monotonic() < deadline:
+        time.sleep(.1)
+    assert left() == wanted
+    assert app.exists() == user_files
