@@ -50,7 +50,8 @@ def test_the_engine_accepts_the_offered_part(stopped, monkeypatch):
 
     stopped.app.add()
     task, = stopped.app.queue
-    install_model(monkeypatch, [Segment(0.2, 1.2, "last words", [])], duration=1.488)
+    # A resume hears the last saved seconds again and leaves them out.
+    install_model(monkeypatch, [Segment(0.0, 1.0, "first words", []), Segment(1.2, 2.2, "last words", [])])
     assert tr.resume_transcription(task)
     assert [row["text"].strip() for row in stopped.case.writes[-1]] == ["first words", "last words"]
 
