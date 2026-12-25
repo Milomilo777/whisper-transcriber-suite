@@ -44,6 +44,18 @@ def test_srt_text_that_begins_after_a_blank_line_is_kept(tmp_path):
     assert _texts(tmp_path, "b.srt", body) == ["late", "last"]
 
 
+def test_automatic_captions_in_srt_keep_their_first_words(tmp_path):
+    # The upper of the two rolling lines is empty at the start and after a pause.
+    body = ("1\n00:00:00,160 --> 00:00:02,149\n\r\nGood morning.\n\n"
+            "2\n00:00:02,149 --> 00:00:02,159\nGood morning.\r\n \n\n"
+            "3\n00:00:02,159 --> 00:00:03,669\nGood morning.\r\nToday we talk\n\n"
+            "4\n00:00:03,669 --> 00:00:03,679\n\r\n \n\n"
+            "5\n00:00:09,000 --> 00:00:10,000\n\r\nabout light.\n\n")
+    segments = convert.parse_to_segments(_source(tmp_path, "auto.srt", body))
+    assert [(s["start"], s["text"]) for s in convert.dedupe_rolling_captions(segments)] == [
+        (0.16, "Good morning."), (2.159, "Today we talk"), (9.0, "about light.")]
+
+
 def test_srt_with_a_blank_line_after_every_line_is_read(tmp_path):
     # "\r\r\n" line ends, left by a program that converted them twice.
     body = ("1\n00:00:01,000 --> 00:00:02,000\none\ntwo\n\n"
@@ -128,6 +140,8 @@ def test_line_breaks_written_as_tags_are_kept_and_empty_lines_dropped(tmp_path):
     body = "WEBVTT\n\n00:01.000 --> 00:02.000\none&#10;&#10;two\n&nbsp;\nthree\n"
     assert _converted(tmp_path, "a.vtt", body, "srt").endswith(",000\none\ntwo\nthree\n")
     body = "WEBVTT\n\n00:01.000 --> 00:02.000\nQuoi&nbsp;?\nnon\n"
+    marked = "WEBVTT\n\n00:01.000 --> 00:02.000\na<br>\u200f<br>b\n"
+    assert _converted(tmp_path, "c.vtt", marked, "srt").endswith(",000\na\nb\n")
     segments = convert.parse_to_segments(_source(tmp_path, "b.vtt", body), keep_lines=True)
     assert segments[0]["text"] == "Quoi\xa0?\nnon"
 

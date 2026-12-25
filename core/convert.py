@@ -375,12 +375,22 @@ def _vtt_voices(text: str) -> tuple[str, str]:
     return "", out
 
 
+def _shown_lines(lines: Iterable[str]) -> str:
+    """Join *lines* without the empty ones and those of invisible marks only.
+
+    A cue that consists of invisible marks keeps them.
+    """
+    filled = [line for line in lines if line.strip()]
+    if len(filled) > 1:
+        filled = [ln for ln in filled if _normalize_text(ln).strip(_LEADING_INVISIBLE)] or filled
+    return "\n".join(filled)
+
+
 def _cue_lines(text: str, *, keep_lines: bool) -> str:
-    """*text* with single spaces: its non-empty lines, or all of it on one line."""
+    """*text* with single spaces: the lines that show something, or all of it on one line."""
     if not keep_lines:
         return " ".join(text.split())
-    lines = (" ".join(line.split()) for line in text.split("\n"))
-    return "\n".join(line for line in lines if line)
+    return _shown_lines(" ".join(line.split()) for line in text.split("\n"))
 
 
 def _cue_number(line: str) -> int | None:
@@ -514,7 +524,7 @@ def _parse_cue_format(
         if vtt:
             body = _decode_vtt_entities(body).strip()
             if keep_lines:  # "&#10;" is a break too, and "&nbsp;" alone an empty line
-                body = "\n".join(line for line in body.split("\n") if line.strip())
+                body = _shown_lines(body.split("\n"))
         if body:
             segments.append({"start": start, "end": end, "text": body})
             if speaker:
@@ -737,7 +747,7 @@ _ASS_DRAWING = re.compile(r"\\p\s*(\d+|(?![A-Za-z]))")
 
 
 def _strip_ass_markup(text: str) -> str:
-    """Turn a Dialogue payload back into plain text.
+    """Turn a Dialogue payload back into plain text (spaces not yet collapsed).
 
     Drops override blocks (including the ``\\k`` karaoke tags this app
     writes), unescapes the literal brace/backslash escapes, and turns
@@ -784,7 +794,7 @@ def _strip_ass_markup(text: str) -> str:
         if not drawing:
             out.append(ch)
         i += 1
-    return _cue_lines("".join(out), keep_lines=True)
+    return "".join(out)
 
 
 def _looks_like_ass(sniff: str) -> bool:

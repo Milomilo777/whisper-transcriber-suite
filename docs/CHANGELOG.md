@@ -15,7 +15,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 ### Fixed
 
-- Converting an SRT file keeps the text that follows a blank line inside a subtitle.
+- Converting an SRT file keeps the text that follows a blank line inside a subtitle. Automatic captions saved as SRT lost their first words, and the words after a pause, this way.
 - Converting an SRT, WebVTT or ASS/SSA file whose lines are not in time order writes them in time order.
 - Converting a two-line or dialogue subtitle between SRT, WebVTT and ASS keeps its lines.
 - Converting an ASS/SSA file no longer writes drawn shapes as text such as "m 0 0 l 100 0".
