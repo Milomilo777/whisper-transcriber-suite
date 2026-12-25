@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import types
 from typing import Any
+from unittest.mock import MagicMock
 
 import pytest
 
@@ -83,11 +84,14 @@ def test_the_right_click_menu_opens_the_same_file_and_offers_transcribe(tmp_path
     ("ERROR: [generic] video: Unable to download webpage: HTTP Error 404: Not Found (caused by <HTTPError 404: "
      "Not Found>)", "Could not read formats for this URL"),
     ("ERROR: [generic] x: HTTP Error 410: Gone", "Could not read formats for this URL"),
+    ("ERROR: [generic] loop: Unable to download webpage: HTTP Error 302: Found (redirect loop detected) (caused by "
+     "<HTTPError 302: Found>)", "Could not read formats for this URL"),
     ("ERROR: [youtube] x: Private video", "ERROR: [youtube] x: Private video"),
 ])
 def test_a_failed_lookup_is_said_in_words(raw: str, shown: str) -> None:
     assert shown in plain_lookup_error(raw)
     assert "getaddrinfo" not in plain_lookup_error(raw) and "Unsupported" not in plain_lookup_error(raw)
+    assert "HTTP Error" not in plain_lookup_error(raw)
 
 
 @pytest.mark.parametrize("language, fetched, note", [
@@ -117,3 +121,18 @@ def test_ticked_subtitles_that_never_came_leave_their_reason_on_the_row(
             service._dispatch_event(app, *event)  # type: ignore[arg-type]
             notes.append(row.subtitle_note)
     assert notes == ([note] if note else [])
+
+
+@pytest.mark.parametrize("link", ["file:///C:/Users/x.mp4", "FILE:///C:/x.mp4", "file://server/share/گفتگو.mp4"])
+def test_a_link_to_a_local_file_starts_no_lookup(link: str, monkeypatch) -> None:
+    from app.services import format_service
+
+    started: list[str] = []
+    monkeypatch.setattr("core._threads.safe_thread", lambda _run, name: started.append(name))
+    app = MagicMock(app_config={}, _closing=False)
+    app.download_url_var.get.return_value = link
+    format_service.FormatService(app).lookup_formats()
+    assert not started
+    assert app.format_lookup_error == format_service.not_a_link_text()
+    app.format_status_var.set.assert_called_with(format_service.not_a_link_text())
+    assert format_service.looks_like_link("https://example.org/file:x") and format_service.looks_like_link("file.io/x")

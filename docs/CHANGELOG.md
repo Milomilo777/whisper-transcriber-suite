@@ -49,6 +49,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - `gui.py transcribe --audio-track` with a number the file does not have says how many audio tracks there are.
 - `gui.py transcribe --language` with an unknown language stops with exit code 2 and the list of codes instead of detecting the language. It also takes English names such as `persian`.
 - Search in transcripts shows "100+ results" when more than 100 lines match, instead of "100 results".
+- On the Download tab, a `file:` link and a link that redirects to itself get a plain sentence instead of the text of yt-dlp.
 
 ## [2.7.0] - 2026-12-24
 
