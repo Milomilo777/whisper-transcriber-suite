@@ -1697,6 +1697,7 @@ class App(tk.Tk):
     transcribe_job_panel: "ttk.Frame"
     transcribe_job_var: tk.StringVar
     transcribe_job_bar: "ttk.Progressbar"
+    transcribe_slow_label: "ttk.Label"  # why the job takes so long, while the graphics card cannot be used
     transcribe_cancel_btn: "ttk.Button"
     transcribe_resume_btn: "ttk.Button"
     # While a job the tab started runs: the button beside that line, and the redraw App.refresh calls.

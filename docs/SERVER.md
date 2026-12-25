@@ -151,6 +151,8 @@ omitted, the app uses the file's default audio track.
 detects the language.
 One command-line transcription per user runs at a time (the Explorer menu entry starts
 one per selected file): the others say that they are waiting, then run in turn.
+When the GPU could not be used and the CPU does the work, one `[cli] WARNING:` line on stderr says so
+with the reason, and a second one names the time left once it is known.
 The command writes the outputs next to the input file and exits with code 0 on success,
 2 for a missing file, unknown model or unknown language, 3 when the model cannot be loaded and 4
 when the transcription failed. Run `python gui.py transcribe --help` for the

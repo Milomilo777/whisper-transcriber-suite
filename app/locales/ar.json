@@ -2231,6 +2231,7 @@
     "It may be damaged or incomplete. Try a new copy.": "قد يكون تالفًا أو غير مكتمل. جرّب نسخة جديدة.",
     "To use the microphone, install this package and try again:": "لاستخدام الميكروفون، ثبّت هذه الحزمة ثم حاول مرة أخرى:",
     "The path is too long. Move the file or folder, or shorten its name.": "المسار طويل جدًا. انقل الملف أو المجلد، أو قصّر اسمه.",
-    "The sound system of this computer is not ready yet. Please wait a moment.": "نظام الصوت في هذا الحاسوب ليس جاهزًا بعد. انتظر لحظة من فضلك."
+    "The sound system of this computer is not ready yet. Please wait a moment.": "نظام الصوت في هذا الحاسوب ليس جاهزًا بعد. انتظر لحظة من فضلك.",
+    "The graphics card could not be used, so this takes much longer.": "تعذّر استخدام بطاقة الرسومات، لذا سيستغرق هذا وقتًا أطول بكثير."
   }
 }

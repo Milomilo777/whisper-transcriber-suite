@@ -123,6 +123,7 @@ def _cli_transcribe(args: argparse.Namespace) -> int:
     from core import task_settings, transcriber as _trans
     from core.hub import model_weights_present
     from core.keep_awake import keep_awake
+    from core.speed_meter import format_time_left
 
     src = os.path.abspath(args.file)
     if not os.path.isfile(src):
@@ -228,6 +229,26 @@ def _cli_transcribe(args: argparse.Namespace) -> int:
         print(f"error: model not loaded{f' ({detail})' if detail else ''}", file=sys.stderr)
         return 3
 
+    slow_notes: set[str] = set()  # what was already said about a run on the CPU
+
+    def _say_if_slow(eta_s: float | None = None) -> None:
+        """Say once that the GPU could not be used, and once how long the CPU needs."""
+        try:
+            found = _trans.gpu_fallback_warning(_trans.get_effective_device())
+            left = format_time_left(eta_s)
+        except Exception:  # noqa: BLE001 - a diagnostic must never fail the run
+            return
+        if found is None:
+            return
+        if "cpu" not in slow_notes:
+            slow_notes.add("cpu")
+            _cli_report(f"[cli] WARNING: {found['message']}", file=sys.stderr, flush=True)
+        if left and eta_s and "time" not in slow_notes:
+            slow_notes.add("time")
+            _cli_report(f"[cli] on the CPU: about {left}", file=sys.stderr, flush=True)
+
+    _say_if_slow()
+
     task = TranscriptionTask(src)
     task.output_formats = list(formats)
     task.task_settings = task_settings.history_snapshot(cfg)
@@ -258,6 +279,7 @@ def _cli_transcribe(args: argparse.Namespace) -> int:
     last_progress = {"value": -1}
 
     def _on_progress(p: int) -> None:
+        _say_if_slow(getattr(task, "live_eta_s", None))
         # Emit a single line per percentage so CLI users can see the
         # same live progress the GUI gets from the worker events.
         if p != last_progress["value"]:

@@ -2035,6 +2035,7 @@
     "It may be damaged or incomplete. Try a new copy.": "Den kan være skadet eller ufullstendig. Prøv en ny kopi.",
     "To use the microphone, install this package and try again:": "Installer denne pakken for å bruke mikrofonen, og prøv igjen:",
     "The path is too long. Move the file or folder, or shorten its name.": "Banen er for lang. Flytt filen eller mappen, eller gjør navnet kortere.",
-    "The sound system of this computer is not ready yet. Please wait a moment.": "Lydsystemet på denne datamaskinen er ikke klart ennå. Vent et øyeblikk."
+    "The sound system of this computer is not ready yet. Please wait a moment.": "Lydsystemet på denne datamaskinen er ikke klart ennå. Vent et øyeblikk.",
+    "The graphics card could not be used, so this takes much longer.": "Grafikkortet kunne ikke brukes, så dette tar mye lengre tid."
   }
 }

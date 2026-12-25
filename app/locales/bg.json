@@ -2035,6 +2035,7 @@
     "It may be damaged or incomplete. Try a new copy.": "Може да е повреден или непълен. Опитайте с ново копие.",
     "To use the microphone, install this package and try again:": "За да използвате микрофона, инсталирайте този пакет и опитайте отново:",
     "The path is too long. Move the file or folder, or shorten its name.": "Пътят е твърде дълъг. Преместете файла или папката или съкратете името.",
-    "The sound system of this computer is not ready yet. Please wait a moment.": "Звуковата система на този компютър още не е готова. Моля, изчакайте малко."
+    "The sound system of this computer is not ready yet. Please wait a moment.": "Звуковата система на този компютър още не е готова. Моля, изчакайте малко.",
+    "The graphics card could not be used, so this takes much longer.": "Графичната карта не можа да се използва, затова това отнема много повече време."
   }
 }

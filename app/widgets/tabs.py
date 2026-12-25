@@ -991,6 +991,14 @@ def resume_pending(task: Any, workers: "list[dict[str, Any]]") -> bool:
             and any(worker.get("task") is task for worker in workers))
 
 
+def runs_without_wanted_gpu(task: Any, workers: "list[dict[str, Any]]") -> bool:
+    """Whether the worker of this job wanted the graphics card and ended on the processor. No Tk."""
+    return task is not None and any(
+        worker.get("task") is task and bool(worker.get("downgraded"))
+        and str(worker.get("device") or "").lower() == "cpu"
+        and str(worker.get("requested_device") or "").lower() != "cpu" for worker in workers)
+
+
 def transcribe_job(box_text: str, queue: "list[Any]",
                    workers: "list[dict[str, Any]] | None" = None) -> "tuple[Any, str, bool]":
     """The job the Transcribe tab shows below its button, its line, and whether it failed.
@@ -1805,6 +1813,13 @@ def build_transcribe_tab(app: "App", parent: ttk.Frame) -> None:
     job_label.pack(side="left", fill="x", expand=True)
     job_label.bind("<Configure>", lambda e: _set_style(
         job_label, wraplength=rtl_layout.wrap_width(e.width)), add="+")
+    # Under the words with the time left: why that time is so long.
+    slow_label = ttk.Label(
+        job_panel, text=_("The graphics card could not be used, so this takes much longer."),
+        foreground=tokens.themed(tokens.WARNING_TEXT), anchor="w", justify="left", width=1)
+    app.transcribe_slow_label = slow_label
+    slow_label.bind("<Configure>", lambda e: _set_style(
+        slow_label, wraplength=rtl_layout.wrap_width(e.width)), add="+")
     job_bar = ttk.Progressbar(job_panel, maximum=100)
     app.transcribe_job_bar = job_bar
     job_bar.pack(fill="x", pady=(tokens.SPACE_SM, 0))
@@ -1838,6 +1853,12 @@ def build_transcribe_tab(app: "App", parent: ttk.Frame) -> None:
         if not moving and job_state.get("percent") != percent:
             job_bar.configure(value=percent)
         job_state["percent"] = None if moving else percent
+        slow = getattr(job, "status", "") in ("running", "paused") and runs_without_wanted_gpu(
+            job, getattr(app, "workers", None) or [])
+        if slow and not slow_label.winfo_manager():
+            slow_label.pack(fill="x", pady=(tokens.SPACE_XS, 0), after=job_row)
+        elif not slow and slow_label.winfo_manager():
+            slow_label.pack_forget()
         if job is not None:
             ended = getattr(job, "status", "") == "cancelled"
             if app.transcribe_resume_btn.instate(["disabled"]) == can_resume(job):

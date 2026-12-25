@@ -1986,6 +1986,7 @@
     "It may be damaged or incomplete. Try a new copy.": "ไฟล์อาจเสียหายหรือไม่สมบูรณ์ ลองใช้สำเนาใหม่",
     "To use the microphone, install this package and try again:": "หากต้องการใช้ไมโครโฟน ให้ติดตั้งแพ็กเกจนี้แล้วลองอีกครั้ง:",
     "The path is too long. Move the file or folder, or shorten its name.": "เส้นทางยาวเกินไป โปรดย้ายไฟล์หรือโฟลเดอร์ หรือย่อชื่อให้สั้นลง",
-    "The sound system of this computer is not ready yet. Please wait a moment.": "ระบบเสียงของคอมพิวเตอร์นี้ยังไม่พร้อม โปรดรอสักครู่"
+    "The sound system of this computer is not ready yet. Please wait a moment.": "ระบบเสียงของคอมพิวเตอร์นี้ยังไม่พร้อม โปรดรอสักครู่",
+    "The graphics card could not be used, so this takes much longer.": "ใช้การ์ดจอไม่ได้ จึงใช้เวลานานกว่าเดิมมาก"
   }
 }
