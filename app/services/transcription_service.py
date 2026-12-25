@@ -3885,7 +3885,7 @@ class TranscriptionService:
             task.status = "finished"
             task.progress = 100
             # The result card says it: History lists every other result.
-            task.not_in_history = history is not None and not persisted
+            task.not_in_history = not persisted
             if persisted and getattr(task, "comparison_source", None):
                 try:
                     app.complete_transcript_comparison(task)

@@ -441,12 +441,13 @@ def test_a_name_that_history_can_never_store_does_not_wait(sent, tmp_path):
     assert len(logs) == 1 and "without a History entry" in logs[0]
 
 
-@pytest.mark.parametrize("row, written, missing", [(0, None, True), (7, True, False), (7, False, True)])
+@pytest.mark.parametrize("row, written, missing", [
+    (0, None, True), (7, True, False), (7, False, True), (0, "no database", True)])
 def test_a_result_that_history_lacks_says_so_on_the_card(sent, row, written, missing):
     """After lasting write failures the job runs without a row; only the log said so."""
     seen: list[bool] = []
     history = SimpleNamespace(finish_transcription=lambda *_a, **_k: written)
-    app = _app(history=history, show_last_result=lambda t: seen.append(t.not_in_history),
+    app = _app(history=None if written == "no database" else history, show_last_result=lambda t: seen.append(t.not_in_history),
                _dismiss_waiting_resume=lambda _t: None)
     svc = TranscriptionService(app)
     svc._run_finish_hooks = svc._post_usage_stats = lambda *a, **k: None  # type: ignore[method-assign]
