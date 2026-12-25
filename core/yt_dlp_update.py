@@ -574,6 +574,7 @@ def refresh_state_if_stale(*, version_of: VersionOf | None = None) -> bool:
     prune_old_installs()
     state = load_state()
     cached = _cached_path(state)
+    _drop_leftovers(cached)
     fingerprint = _fingerprint(cached)
     if fingerprint is None:
         return False
@@ -815,6 +816,19 @@ def _seed(bundled: str, target: Path) -> None:
     _forget_cached_record()
 
 
+def _drop_leftovers(target: Path) -> None:
+    """Delete the yt-dlp-sized files an update that was cut off left beside ``target``.
+
+    Another app instance may be updating: a file still being written is new, and the
+    replaced program (``.old``) goes only when its successor is in place.
+    """
+    for suffix in (".copy", ".new", ".old", ".rejected"):
+        path = target.with_name(target.name + suffix)
+        with contextlib.suppress(OSError):
+            if target.is_file() if suffix == ".old" else time.time() - path.stat().st_mtime > 3600:
+                path.unlink()
+
+
 def _forget_cached_record() -> None:
     """Drop the record of the copy just replaced. A rejection is remembered by
     size and modification time; a new file with the same two numbers (written
@@ -886,6 +900,7 @@ def _update(
         if not cached_v:
             _discard_copy(target, version_of=version_of)
             return UpdateResult("failed", message="The copied video downloader does not start.")
+    _drop_leftovers(target)
     return _run_updater(bundled, target, cached_v, log, timeout, run, version_of)
 
 
