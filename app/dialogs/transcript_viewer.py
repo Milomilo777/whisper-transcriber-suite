@@ -204,6 +204,7 @@ class _CaptionBox(ttk.Frame):
         self.label.configure(text="")
         self.label.place(x=0, y=0, relwidth=1)
         self._view.configure(height=self._least)
+        self._ruler = ttk.Label(self._view, justify="left", padding=(2, 4))  # never shown
         self._bar = ttk.Scrollbar(self, orient="vertical", command=self._on_bar)
         self._top = 0
         self._steps = WheelSteps()
@@ -233,13 +234,19 @@ class _CaptionBox(ttk.Frame):
         self.label.place_configure(y=-self._top)
         self._bar.set(self._top / max(1, whole), min(1.0, (self._top + height) / max(1, whole)))
 
-    def follow(self, part: float) -> None:
-        """Bring the line at ``part`` (0 to 1) of the text into view, if it is not there."""
+    def follow(self, spoken: str) -> None:
+        """Bring the row where ``spoken``, the text up to and with the current word, ends into view."""
         self.update_idletasks()  # the new text may have another height
         height = int(str(self._view.cget("height")))
-        at, line = part * self.label.winfo_reqheight(), self._least // 2
-        if not self._top + line <= at <= self._top + height - line:
-            self.scroll_to(at - line)
+        if self.label.winfo_reqheight() <= height:
+            return
+        # Rows hold unlike numbers of characters (short lines, wide letters), so lay the text out.
+        self._ruler.configure(wraplength=str(self.label.cget("wraplength")))
+        self._ruler.configure(text=_caption_text(self._ruler, spoken))
+        end, line = self._ruler.winfo_reqheight(), self._least // 2
+        # One row more: letters that follow without a space can move the word to the next row.
+        if not self._top + line <= end <= self._top + height - line:
+            self.scroll_to(end - line)
 
     def _on_bar(self, what: str, amount: str, unit: str = "") -> None:
         if what == "moveto":
@@ -4914,15 +4921,12 @@ class TranscriptViewer(tk.Toplevel):
             return
         self._active_word_idx = active_w_idx
         active_word = words[active_w_idx] if active_w_idx is not None else None
-        self._words_lbl.configure(text=_caption_text(self._words_lbl, "".join(
-            f"{sep}[{token}]" if word is active_word else sep + token
-            for word, token, sep in aligned
-        )))
+        parts = [f"{sep}[{token}]" if word is active_word else sep + token for word, token, sep in aligned]
+        self._words_lbl.configure(text=_caption_text(self._words_lbl, "".join(parts)))
         caption: _CaptionBox | None = getattr(self, "_caption", None)
         if caption is not None and active_word is not None:
-            lengths = [len(sep + token) for _word, token, sep in aligned]
             at = next((i for i, (word, _token, _sep) in enumerate(aligned) if word is active_word), 0)
-            caption.follow((sum(lengths[:at]) + lengths[at] / 2) / max(1, sum(lengths)))
+            caption.follow("".join(parts[:at + 1]))
 
     # -- cleanup ---------------------------------------------------------
 

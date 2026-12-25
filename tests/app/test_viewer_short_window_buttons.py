@@ -7,6 +7,7 @@ import json
 import pytest
 
 tk = pytest.importorskip("tkinter")
+import tkinter.ttk  # noqa: E402,F401
 
 from app.dialogs import transcript_viewer as tv  # noqa: E402
 
@@ -163,3 +164,47 @@ def test_a_very_long_caption_leaves_the_player_its_place(viewer, monkeypatch, si
     for _ in range(3):
         viewer.update()
     assert shown(5) and shown(label.winfo_height() - 5) and not bar.winfo_ismapped()
+
+
+def _dialogue_then_paragraph():
+    lines = [f"-line {n} here" for n in range(30)]
+    return "\n".join(lines) + "\n" + " ".join(["everything people listen to"] * 60)
+
+
+def _english_then_chinese():
+    return " ".join(["everything people listen to"] * 50) + " " + "今天天气很好我们去公园散步" * 50
+
+
+@pytest.mark.parametrize("make", [_dialogue_then_paragraph, _english_then_chinese])
+def test_the_highlighted_word_stays_in_view_when_the_rows_differ(viewer, make):
+    text = make()
+    tokens = [t for word in text.split() for t in ([word] if word.isascii() else word)]
+    _show(viewer, viewer.play_btn.master.master)
+    _resize(viewer, 1770, 950)
+    viewer.segments[0].update(text=text, end=float(len(tokens)), words=[
+        {"word": t, "start": float(n), "end": n + 0.9} for n, t in enumerate(tokens)])
+    viewer.segments[1].update(start=len(tokens) + 1.0, end=len(tokens) + 2.0)
+    viewer.segments = list(viewer.segments)
+    viewer._set_active_segment(0)
+    for _ in range(3):
+        viewer.update()
+    label, view = viewer._words_lbl, viewer._words_lbl.master
+    # The same text on a canvas, which can tell the first letter of each row.
+    canvas = tk.Canvas(viewer)
+    font = tk.ttk.Style(viewer).lookup("TLabel", "font") or "TkDefaultFont"
+    item = canvas.create_text(0, 0, anchor="nw", font=font, width=int(str(label.cget("wraplength"))))
+    line = int(viewer.tk.call("font", "metrics", font, "-displayof", str(viewer), "-linespace"))
+    hidden = []
+    for n in range(0, len(tokens), 3):
+        viewer._update_karaoke(n + 0.5)
+        viewer.update()
+        shown = label.cget("text")
+        canvas.itemconfigure(item, text=shown)
+        rows, padding = divmod(label.winfo_reqheight(), line)
+        assert rows * line > view.winfo_height(), "the caption is not long enough for this test"
+        row = max(r for r in range(rows)
+                  if canvas.index(item, f"@0,{r * line + line // 2}") <= shown.index("["))
+        top = label.winfo_rooty() + padding // 2 + row * line
+        if top < view.winfo_rooty() or top + line > view.winfo_rooty() + view.winfo_height():
+            hidden.append((n, row))
+    assert not hidden, f"{len(hidden)} words out of view, the first: {hidden[:5]}"
