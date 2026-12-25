@@ -3,6 +3,8 @@ import wave
 from pathlib import Path
 from types import SimpleNamespace
 
+import pytest
+
 from core.task import TranscriptionTask, apply_run_options, task_run_options
 from core import _checkpoint, convert, media_audio, transcriber
 from core.media_audio import AudioTrack, default_audio_track
@@ -97,3 +99,19 @@ def test_json_conversion_retains_track():
     assert convert._parse_json('[{"start":0,"end":1,"text":"Hi","audio_track":1}]', "clip.json")[0][
         "audio_track"
     ] == 1
+
+
+@pytest.mark.parametrize("ordinal", [1, 2, 10**30])
+def test_a_track_the_file_does_not_have_is_named_with_the_tracks_it_has(tmp_path, ordinal):
+    source = tmp_path / "one.wav"
+    with wave.open(str(source), "wb") as audio:
+        audio.setparams((1, 2, 16000, 0, "NONE", "not compressed"))
+        audio.writeframes(b"\x01\x00" * 16000)
+    folder = tmp_path / "work"
+    folder.mkdir()
+    with pytest.raises(media_audio.AudioPreparationError) as caught:
+        media_audio.prepare_audio_track(str(source), ordinal, folder, lambda: False)
+    assert str(caught.value) == (
+        f"Audio track {ordinal} does not exist: this file has 1 audio track(s), numbered from 0.")
+    assert not list(folder.iterdir())
+    assert media_audio.prepare_audio_track(str(source), 0, folder, lambda: False).is_file()

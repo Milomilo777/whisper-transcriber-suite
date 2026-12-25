@@ -46,6 +46,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - On Linux, "Minimise to system tray" is greyed out with the reason on a desktop that shows no tray icons.
 - A file name pattern that repeats `{base}`, such as `{base}/{base}.{ext}`, saves in a folder beside the recording again instead of the recovery folder.
 - The assistant tool `transcribe_file` accepts every media type of the app, also `.ts`, `.m4v` and `.mpg`, and names the accepted types when it refuses a file.
+- `gui.py transcribe --audio-track` with a number the file does not have says how many audio tracks there are.
 
 ## [2.7.0] - 2026-12-24
 
