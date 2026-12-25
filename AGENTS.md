@@ -23,6 +23,8 @@ local HTTP API. User docs: `README.md` and `docs/README.md`; code map: `docs/ARC
 | `core/` | Engine: `transcriber.py`, `worker.py` (transcription subprocess), `backends/` (ASR engines), `writers/` (output formats), `server/` (HTTP API), `integrations/`, `config.py` |
 | `tests/` | Hermetic suite; `tests/smoke/` needs real resources |
 | `docs/` | User and maintainer docs; translated READMEs in `docs/i18n/` |
+| `docs/PRODUCT.md` | Product rules: read before proposing or changing a feature |
+| `docs/DESIGN.md` | Interface rules: read before changing a window, colour or text |
 | `site/` | Project website and `llms.txt` (built output; deployed from `master`) |
 | `platform/` | Per-OS packaging (`windows/`, `macos/`, `linux/`) |
 | `tools/` | Maintenance scripts (graphics, translations, e2e checks) |

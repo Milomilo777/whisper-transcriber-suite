@@ -93,6 +93,7 @@ above. Commit messages carry no AI line: neither `Assisted-by:` nor
 
 ## Where things live
 
+- [docs/PRODUCT.md](docs/PRODUCT.md) and [docs/DESIGN.md](docs/DESIGN.md): the product and interface rules a change has to respect.
 - [docs/BUILD.md](docs/BUILD.md) — how the two shipped Windows
   binaries (Setup-Standard, Portable) are built.
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) — process model,

@@ -83,10 +83,10 @@ def test_the_keyboard_is_not_taken_back_from_another_program(keyboard_in_raw, mo
 
 
 def test_the_pointer_over_such_a_window_is_outside_a_widget(root, monkeypatch) -> None:
-    x, y = (root.tk.getint(root.tk.call("winfo", what, RAW)) + 50 for what in ("rootx", "rooty"))
+    # What winfo_containing does with the path Tk gives it; another program's window may cover this one.
+    monkeypatch.setattr(tk.Misc, "winfo_containing", lambda self, *_a, **_k: self.nametowidget(RAW))
     with pytest.raises(KeyError):
-        root.winfo_containing(x, y)
-    monkeypatch.setattr(tk.Misc, "winfo_pointerxy", lambda _self: (x, y))
+        root.winfo_containing(0, 0)
     assert wheel.pointer_inside(root) is False
 
 
