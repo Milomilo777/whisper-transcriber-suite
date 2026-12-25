@@ -105,6 +105,8 @@ class TranscriptionTask:
         # An ordinary startup resume guards the offered file separately
         # from strict selected-receipt settings checks.
         self.resume_offer_token: str = ""
+        # The part an earlier run saved, found when the file was added: (receipt, audio track).
+        self.saved_part: tuple[str, int | None] | None = None
         # Progress observed before this run's first write (receipt or legacy digest).
         self.checkpoint_guard: tuple[str, bytes] | None = None
         self.keep_previous_checkpoint = False

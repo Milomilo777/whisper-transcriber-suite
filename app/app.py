@@ -530,6 +530,48 @@ def _set_aside_silent_files(app: App, tasks: list[TranscriptionTask]) -> list[Tr
     return [t for t in tasks if t.status != "error"]
 
 
+def _find_saved_part(task: TranscriptionTask, cfg: dict[str, Any], project: dict[str, Any]) -> None:
+    """Note on ``task`` the part a stopped run of the same job saved. Off the Tk thread."""
+    from core import _checkpoint
+
+    task.saved_part = None
+    if (task.clip_start or task.clip_end or task.repair_name or task.preserve_existing_run
+            or not _checkpoint.has_checkpoint(task.file_path)):
+        return
+    settings = task.task_settings
+    if not isinstance(settings, dict):
+        settings = task_settings.snapshot(task_settings.with_disk_tuning(cfg))
+    merged = {**cfg, **settings, **project}
+    model = merged.get("model")
+    name = str((model.get("name") if isinstance(model, dict) else "") or merged.get("whisper_model") or "")
+    task.saved_part = _checkpoint.unfinished_part(
+        task.file_path, merged, model_name=name, language=task.language,
+        languages=task.languages, whisper_task=task.whisper_task,
+    )
+
+
+def _offer_saved_parts(app: App, tasks: list[TranscriptionTask]) -> None:
+    """Ask once whether the added files go on where an earlier run of them stopped.
+
+    After No they start at the beginning; the worker keeps the saved part.
+    """
+    found = [t for t in tasks if t.saved_part and (t.audio_track is None or t.audio_track == t.saved_part[1])
+             and not app._same_job_active(t)]
+    if not found:
+        return
+    names = [os.path.basename(t.file_path) for t in found]
+    if len(names) > 10:
+        names[10:] = ["…"]
+    if not messagebox.askyesno(
+        _("Resume"), _("Continue the unfinished job") + "?\n\n" + "\n".join(names), parent=app,
+    ):
+        return
+    for task in found:
+        assert task.saved_part is not None
+        task.resume = True
+        task.resume_from_checkpoint, task.audio_track = task.saved_part
+
+
 def _confirm_task_model(app: App, task: TranscriptionTask) -> bool:
     """Check the submitted speech language, including the non-English half of a pair."""
     if _inst_attr(app, "_closing", False):
@@ -5767,6 +5809,7 @@ class App(tk.Tk):
             return
         if not choose_queued_audio(self, task):
             return
+        _offer_saved_parts(self, [task])
         # The picker's wait_window can span the app teardown (the exit runs
         # inside it): queue nothing and touch no widget after that.
         if not _model_still_ready(self, selection):
@@ -6508,6 +6551,8 @@ class App(tk.Tk):
             result = check_output_folders_writable(list(folders.values()))
             if result[0]:
                 check_added_files(tasks)
+                for task in tasks:
+                    _find_saved_part(task, cfg, load_project_overrides(task.file_path))
             if result[0] and validate_source is not None and not validate_source():
                 return None
             return result
@@ -6553,6 +6598,9 @@ class App(tk.Tk):
                 return
             if accepted:
                 selected.append(task)
+        _offer_saved_parts(self, selected)
+        if not _model_still_ready(self, selection):
+            return
         count = 0
         for task in selected:
             if self._same_job_active(task):

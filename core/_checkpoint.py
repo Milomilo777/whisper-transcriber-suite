@@ -1161,6 +1161,37 @@ def recovery_header(source_path: str) -> dict[str, Any] | None:
     return header
 
 
+def unfinished_part(
+    source_path: str, cfg: dict[str, Any], *, model_name: str, language: str | None = None,
+    languages: tuple[str, str] | None = None, whisper_task: str = "transcribe",
+) -> tuple[str, int | None] | None:
+    """(receipt, audio track) of the saved part that a new job with these settings continues.
+
+    None when there is none, or when the job asks for something else than the earlier run: the
+    worker would refuse the part then. Reads the header only and changes nothing.
+    """
+    from .media_audio import audio_ordinal
+
+    try:
+        data = recovery_header(source_path)
+    except OSError:
+        return None
+    if data is None or not data.get("segment_count") or data.get("repair_name"):
+        return None
+    receipt = resume_checkpoint_id(data.get("resume_id"))
+    backend = str(cfg.get("transcribe_backend") or "faster_whisper").strip().lower()
+    if (not receipt or matching_resume_source(data, source_path) is None
+            or (backend != "faster_whisper" and data.get("transcription_completed") is not True)
+            or data.get("whisper_task") != whisper_task
+            or (data.get("requested_language") or "") != (language or "")
+            or (data.get("languages") or None) != (list(languages) if languages else None)
+            or validate_checkpoint(
+                data, backend=backend, model_name=model_name,
+                cfg_fingerprint=accepted_fingerprints(config_for_resume(data, cfg, whisper_task), whisper_task))):
+        return None
+    return receipt, audio_ordinal(data.get("audio_track"))
+
+
 def retain_repair(path: Path, stack: ExitStack) -> None:
     """An older worker may have created this repair before the current run."""
     if os.name != "nt":
