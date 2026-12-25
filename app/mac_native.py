@@ -32,13 +32,16 @@ import tkinter as tk
 import unicodedata
 from typing import Any, Callable
 
-from app.i18n import N_
+from app import shortcuts
+from app.i18n import N_, translate
 
 logger = logging.getLogger(__name__)
 
 # Tk treats a menu as the Window or Help menu by the last part of its path name.
 WINDOW_MENU_NAME = "window"
 HELP_MENU_NAME = "help"
+
+_APPKIT = "/System/Library/Frameworks/AppKit.framework/AppKit"
 
 # How often a queued Finder file checks whether the app can take it yet.
 DRAIN_POLL_MS = 400
@@ -79,6 +82,104 @@ def help_menu_kwargs(widget: Any) -> dict[str, Any]:
     adds its own "<App> Help" item (which runs ``::tk::mac::ShowHelp``).
     """
     return {"name": HELP_MENU_NAME} if is_aqua(widget) else {}
+
+
+# ---------------------------------------------------------------- Edit menu
+
+#: Item, Tk event, key, and the action by which macOS itself knows the command.
+_EDIT_ITEMS = (
+    (N_("Cut"), "<<Cut>>", "x", b"cut:"),
+    (N_("Copy"), "<<Copy>>", "c", b"copy:"),
+    (N_("Paste"), "<<Paste>>", "v", b"paste:"),
+)
+
+
+def _to_focus(app: Any, event: str) -> None:
+    """Send an edit command to the widget with the keyboard."""
+    try:
+        widget = app.focus_get()
+        if widget is not None:
+            widget.event_generate(event)
+    except (tk.TclError, KeyError):
+        logger.debug("Edit menu: no widget for %s", event, exc_info=True)
+
+
+def add_edit_menu(app: Any, menubar: tk.Menu) -> None:
+    """Aqua: the Edit menu, through which macOS gives Command-X, C, V and A to its file windows.
+
+    Those windows are not Tk's and know the keys only from menu items with the actions of macOS;
+    :func:`make_edit_menu_native` sets these once macOS shows the menu bar.
+    """
+    title = translate(N_("Edit"))
+    menu = tk.Menu(menubar, tearoff=0)
+    for label, event, key, _action in _EDIT_ITEMS:
+        menu.add_command(**shortcuts.menu_item(translate(label), key),
+                         command=lambda event=event: _to_focus(app, event))
+    menu.add_separator()
+    # No key here: the hidden item for the file windows has it, and macOS leaves a key to one item only.
+    menu.add_command(label=translate(N_("Select all")), command=lambda: _to_focus(app, "<<SelectAll>>"))
+    menubar.add_cascade(label=title, menu=menu)
+
+    def on_activate(_event: Any) -> None:
+        app.after(100, fill)
+
+    def fill() -> None:
+        if not getattr(app, "_mac_edit_menu_native", False):
+            app._mac_edit_menu_native = make_edit_menu_native(title)
+
+    # Tk hands its menu bar to macOS when the window first becomes active.
+    app._mac_edit_menu_native = False
+    app.bind("<Activate>", on_activate, add="+")
+    app.after(500, fill)
+
+
+def make_edit_menu_native(title: str) -> bool:
+    """Give the items of the Edit menu the actions of macOS; False while its menu bar is not Tk's.
+
+    In a Tk window nothing changes: Tk turns such an action into the same ``<<Paste>>`` event for
+    a click, and leaves the key to its own bindings, so nothing is pasted twice.
+    """
+    if sys.platform != "darwin":
+        return False
+    pointer, index = ctypes.c_void_p, ctypes.c_long
+    try:
+        lib = _objc_runtime()
+        if lib is None:
+            return False
+
+        def items(menu: Any) -> list[Any]:
+            count = _send(lib, index, menu, b"numberOfItems") or 0
+            return [_send(lib, pointer, menu, b"itemAtIndex:", (index, at)) for at in range(count)]
+
+        bar = items(_send(lib, pointer, _ns_app(lib), b"mainMenu"))
+        entry = next((item for item in bar if _ns_text(lib, _send(lib, pointer, item, b"title")) == title), None)
+        menu = _send(lib, pointer, entry, b"submenu")
+        entries = items(menu)
+        if len(entries) <= len(_EDIT_ITEMS):
+            return False
+        for item, (_label, _event, _key, action) in zip(entries, _EDIT_ITEMS):
+            _send(lib, None, item, b"setTarget:", (pointer, None))
+            _send(lib, None, item, b"setAction:", (pointer, lib.sel_registerName(action)))
+        # Tk's windows have no such action, so an item that shows it would stay grey in them.
+        _send(lib, None, menu, b"addItem:", (pointer, _hidden_select_all(lib)))
+        return True
+    except (OSError, AttributeError, ctypes.ArgumentError, UnicodeDecodeError):
+        logger.info("The Edit menu stays without the actions of macOS", exc_info=True)
+        return False
+
+
+def _hidden_select_all(lib: Any) -> Any:
+    pointer = ctypes.c_void_p
+
+    def text(value: bytes) -> tuple[Any, Any]:
+        return pointer, _send(lib, pointer, lib.objc_getClass(b"NSString"), b"stringWithUTF8String:",
+                              (ctypes.c_char_p, value))
+
+    item = _send(lib, pointer, _send(lib, pointer, lib.objc_getClass(b"NSMenuItem"), b"alloc"),
+                 b"initWithTitle:action:keyEquivalent:",
+                 text(b"Select All"), (pointer, lib.sel_registerName(b"selectAll:")), text(b"a"))
+    _send(lib, None, item, b"setHidden:", (ctypes.c_bool, True))
+    return _send(lib, pointer, item, b"autorelease")
 
 
 # ----------------------------------------------------------------- app menu
@@ -243,6 +344,41 @@ def show_main_window(app: Any) -> None:
         logger.debug("Could not show the main window", exc_info=True)
 
 
+# ------------------------------------------------------------- Objective-C
+
+def _objc_runtime() -> Any:
+    """The Objective-C runtime through ``ctypes`` (no pyobjc), with AppKit loaded; None when there
+    is none. Its calls keep Python's lock, so they must not start anything that runs Python."""
+    path = ctypes.util.find_library("objc")
+    if not path:
+        return None
+    lib = ctypes.PyDLL(path)
+    ctypes.CDLL(_APPKIT)
+    lib.objc_getClass.restype = ctypes.c_void_p
+    lib.objc_getClass.argtypes = [ctypes.c_char_p]
+    lib.sel_registerName.restype = ctypes.c_void_p
+    lib.sel_registerName.argtypes = [ctypes.c_char_p]
+    return lib
+
+
+def _send(lib: Any, restype: Any, receiver: Any, selector: bytes, *args: tuple[Any, Any]) -> Any:
+    """``[receiver selector]`` with ``args`` as (C type, value) pairs; None for a nil receiver."""
+    if not receiver:
+        return None
+    call = ctypes.PYFUNCTYPE(restype, ctypes.c_void_p, ctypes.c_void_p, *(kind for kind, _v in args))(
+        ("objc_msgSend", lib))
+    return call(receiver, lib.sel_registerName(selector), *(value for _k, value in args))
+
+
+def _ns_app(lib: Any) -> Any:
+    return _send(lib, ctypes.c_void_p, lib.objc_getClass(b"NSApplication"), b"sharedApplication")
+
+
+def _ns_text(lib: Any, text: Any) -> str | None:
+    raw = _send(lib, ctypes.c_char_p, text, b"UTF8String")
+    return raw.decode("utf-8") if raw is not None else None
+
+
 # ------------------------------------------------------------- Close Window
 
 def key_window_title() -> str | None:
@@ -255,26 +391,11 @@ def key_window_title() -> str | None:
     if sys.platform != "darwin":
         return None
     try:
-        path = ctypes.util.find_library("objc")
-        if not path:
+        lib = _objc_runtime()
+        if lib is None:
             return None
-        lib = ctypes.PyDLL(path)
-        ctypes.CDLL("/System/Library/Frameworks/AppKit.framework/AppKit")
-        lib.objc_getClass.restype = ctypes.c_void_p
-        lib.objc_getClass.argtypes = [ctypes.c_char_p]
-        lib.sel_registerName.restype = ctypes.c_void_p
-        lib.sel_registerName.argtypes = [ctypes.c_char_p]
-
-        def send(restype: Any, receiver: Any, selector: bytes) -> Any:
-            call = ctypes.PYFUNCTYPE(restype, ctypes.c_void_p, ctypes.c_void_p)(("objc_msgSend", lib))
-            return call(receiver, lib.sel_registerName(selector))
-
-        ns_app_class = lib.objc_getClass(b"NSApplication")
-        shared = send(ctypes.c_void_p, ns_app_class, b"sharedApplication") if ns_app_class else None
-        window = send(ctypes.c_void_p, shared, b"keyWindow") if shared else None
-        title = send(ctypes.c_void_p, window, b"title") if window else None
-        raw = send(ctypes.c_char_p, title, b"UTF8String") if title else None
-        return raw.decode("utf-8") if raw is not None else None
+        window = _send(lib, ctypes.c_void_p, _ns_app(lib), b"keyWindow")
+        return _ns_text(lib, _send(lib, ctypes.c_void_p, window, b"title"))
     except (OSError, AttributeError, ctypes.ArgumentError, UnicodeDecodeError):
         return None
 

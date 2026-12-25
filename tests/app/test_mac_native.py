@@ -12,6 +12,8 @@ events reaching ``::tk::mac::OpenDocument``) is proved by
 """
 from __future__ import annotations
 
+import ctypes
+import inspect
 import re
 import sys
 import time
@@ -131,7 +133,51 @@ def test_aqua_menu_bar_has_the_window_menu_between_view_and_help(
 ) -> None:
     root = _built(True, monkeypatch)
     try:
-        assert _labels(root._menubar) == ["File", "View", "Window", "Help"]
+        assert _labels(root._menubar) == ["File", "Edit", "View", "Window", "Help"]
+    finally:
+        root.destroy()
+
+
+def test_aqua_edit_menu_acts_on_the_widget_with_the_keyboard(
+    aqua: None, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """macOS gives Command-V to its file windows only through such a menu (make_edit_menu_native)."""
+    root = _built(True, monkeypatch)
+    try:
+        menu = _cascade(root._menubar, "Edit")
+        assert _labels(menu) == ["Cut", "Copy", "Paste", "-", "Select all"]
+        assert [menu.entrycget(i, "accelerator") for i in (0, 1, 2, 4)] == ["Command-X", "Command-C", "Command-V", ""]
+        entry = tk.Entry(root)
+        entry.winfo_id()  # makes the window, or Tk drops its events
+        seen: list[str] = []
+        events = ("<<Cut>>", "<<Copy>>", "<<Paste>>", "<<SelectAll>>")
+        for name in events:
+            entry.bind(name, lambda _e, name=name: seen.append(name))
+        monkeypatch.setattr(root, "focus_get", lambda: entry)
+        for i in (0, 1, 2, 4):
+            menu.invoke(i)
+        assert seen == list(events)
+        monkeypatch.setattr(root, "focus_get", lambda: None)
+        menu.invoke(2)
+        assert seen == list(events)
+    finally:
+        root.destroy()
+
+
+def test_aqua_edit_menu_gets_the_actions_of_macos_once_its_bar_is_shown(
+    aqua: None, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    answers = [False, True]
+    asked: list[str] = []
+    monkeypatch.setattr(mac_native, "make_edit_menu_native", lambda title: asked.append(title) or answers.pop(0))
+    root = _built(True, monkeypatch)
+    try:
+        assert _pump(root, lambda: len(asked) == 1)
+        root.event_generate("<Activate>")  # the window was in the background until now
+        assert _pump(root, lambda: len(asked) == 2)
+        root.event_generate("<Activate>")
+        assert not _pump(root, lambda: len(asked) > 2, 0.4)
+        assert asked == ["Edit", "Edit"]
     finally:
         root.destroy()
 
@@ -189,6 +235,56 @@ def test_aqua_file_menu_has_close_window_with_the_command_w_accelerator(
         assert closed == [root]
         # macOS has no Exit item here: the app menu carries Quit.
         assert not any(label.startswith("Exit") for label in _labels(file_menu))
+    finally:
+        root.destroy()
+
+
+def test_the_edit_menu_stays_as_tk_made_it_without_the_native_bridge(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(mac_native.sys, "platform", "linux")
+    assert mac_native.make_edit_menu_native("Edit") is False
+    monkeypatch.setattr(mac_native.sys, "platform", "darwin")
+    monkeypatch.setattr(mac_native.ctypes.util, "find_library", lambda _name: "libobjc")
+    monkeypatch.setattr(mac_native.ctypes, "PyDLL", MagicMock(side_effect=OSError("no such library")))
+    assert mac_native.make_edit_menu_native("Edit") is False
+
+
+@pytest.mark.skipif(sys.platform != "darwin", reason="needs the menu bar of macOS")
+def test_macos_finds_the_edit_actions_in_its_menu_bar() -> None:
+    root = tk.Tk()
+    lib = mac_native._objc_runtime()
+    pointer = ctypes.c_void_p
+    lib.sel_getName.restype, lib.sel_getName.argtypes = ctypes.c_char_p, [pointer]
+
+    def actions() -> dict[str, str]:
+        found = {}
+        bar = mac_native._send(lib, pointer, mac_native._ns_app(lib), b"mainMenu")
+        for at in range(mac_native._send(lib, ctypes.c_long, bar, b"numberOfItems") or 0):
+            item = mac_native._send(lib, pointer, bar, b"itemAtIndex:", (ctypes.c_long, at))
+            menu = mac_native._send(lib, pointer, item, b"submenu")
+            for row in range(mac_native._send(lib, ctypes.c_long, menu, b"numberOfItems") or 0):
+                entry = mac_native._send(lib, pointer, menu, b"itemAtIndex:", (ctypes.c_long, row))
+                action = mac_native._send(lib, pointer, entry, b"action")
+                key = mac_native._ns_text(lib, mac_native._send(lib, pointer, entry, b"keyEquivalent"))
+                if action and key:
+                    found[lib.sel_getName(action).decode()] = key
+        return found
+
+    try:
+        bar = tk.Menu(root)
+        bar.add_cascade(label="File", menu=tk.Menu(bar, tearoff=0))
+        mac_native.add_edit_menu(root, bar)
+        root.configure(menu=bar)
+        root.focus_force()
+        expected = {"cut:": "x", "copy:": "c", "paste:": "v", "selectAll:": "a"}
+        assert _pump(root, lambda: expected.items() <= actions().items(), 20)
+        window = tk.Toplevel(root)
+        window.focus_force()
+        _pump(root, lambda: False, 1)
+        assert expected.items() <= actions().items()
+        window.destroy()
+        root.focus_force()
+        _pump(root, lambda: False, 1)
+        assert expected.items() <= actions().items()
     finally:
         root.destroy()
 

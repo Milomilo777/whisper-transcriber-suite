@@ -464,6 +464,7 @@ python.org Python 3.12.10, Tk 8.6.16:
 | `.window` menu | PASS: macOS adds Minimize, Zoom, Bring All to Front and the window list | Window menu |
 | `.help` menu | PASS: Tk adds its Help item, macOS adds the search field | Help menu |
 | `wm attributes -modified`, `-titlepath` | PASS: the window gets the proxy icon and the unsaved dot | transcript viewer |
+| `cut:`, `copy:`, `paste:`, `selectAll:` items in an Edit menu | work in file windows, and act once in Tk fields, only in a menu made by Tk; the same items in the app menu or in a plain `NSMenu` paste twice in Tk fields (not in the probe script) | Edit menu |
 | `.apple` menu | FAIL: its entries are not merged into the app menu (an extra top-level menu with an empty title appears) | not used |
 | Dock menu | FAIL: Tk's application class has no `applicationDockMenu:` and Tk has no Tcl command for Dock entries (a positive and a negative control on the same query behaved) | not used; adding one needs a new native dependency, left for a later card |
 | `tk::mac::standardAboutPanel` | exists, not used (it would show only the bundle's name and version, not the About dialog) | |

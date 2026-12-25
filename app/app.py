@@ -2526,6 +2526,8 @@ class App(tk.Tk):
         if not aqua:
             h.add_command(label=translate(_ABOUT_MENU_LABEL), command=self._show_about)
         m.add_cascade(label=pgettext("menu", "File"), menu=f)
+        if aqua:
+            mac_native.add_edit_menu(self, m)
         m.add_cascade(label=pgettext("menu", "View"), menu=v)
         if aqua:
             # The standard Window menu: Minimize, Zoom, Bring All to Front and
