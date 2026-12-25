@@ -415,7 +415,7 @@ reset):
 - With PipeWire, Live needs the package `pipewire-alsa`, which most desktops have. On Debian 13 with KDE run
   `sudo apt install pipewire-alsa`.
 - The tray icon works in KDE Plasma and in Ubuntu's GNOME; plain GNOME needs the AppIndicator extension. If the window is
-  hidden in the tray, use the icon to bring it back: starting the app again opens a second copy.
+  hidden in the tray, use the icon or start the app again to bring it back. `--second-copy` opens a second window on purpose.
 - Persian and Arabic file names appear with unjoined letters in reverse order in the path box and the file dialog; the
   files open normally. More: [known limits of the beta](https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/platform/linux/README.md#known-limits-of-the-beta) and the
   [packages for a minimal system](https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/platform/linux/README.md#appimage-x86_64).
