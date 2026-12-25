@@ -811,7 +811,7 @@ The default `stats_url` is the project's own stats server. It stores the fields 
 
 `app/observability.py` holds two more senders. Both need `telemetry_opt_in` AND an environment variable that the published builds do not set, so by default neither sends anything:
 
-- **Launch ping** — one JSON POST per launch to `$WHISPER_TELEMETRY_URL`, carrying `schema`, `version`, `os`, `os_release`, `python` and `anonymised_id`. Despite its name, `anonymised_id` is a stable per-install id: a random value created once under `user_cache_dir()/telemetry_id`, so pings from one install can be linked to each other (not to a machine or a person).
+- **Launch ping** — one JSON POST per launch to `$WHISPER_TELEMETRY_URL`, carrying `schema`, `version`, `os`, `os_release`, `python` and `anonymised_id`. Despite its name, `anonymised_id` is a stable per-install id: a random value created once under `user_cache_dir()/telemetry_id`, so pings from one install can be linked to each other (not to a machine or a person). The variable does not control usage statistics: **Help → Usage statistics** or an empty `stats_url` stops those.
 - **Sentry crash reports** — initialised only when `$SENTRY_DSN` is set and the optional `sentry-sdk` package (the `crash_reporting` extra) is installed; `send_default_pii=False`, no local variables, no breadcrumbs. Every event first passes `app.observability.scrub_sentry_event`: it drops the host name, `sys.argv`, user and request data, each frame's absolute path (only the source file's base name stays) and log-message arguments, and masks URLs, absolute paths and quoted paths or file names in the remaining text. A file name written into a message without quotes or a folder is not recognised.
 
 ### Transcript conversion (P4-3)
