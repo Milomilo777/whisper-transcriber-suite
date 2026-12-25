@@ -147,6 +147,20 @@ def test_another_stick_at_the_path_is_not_transcribed(tmp_path, fast):
         assert watch.got == ["taken.mp3"] and watch.replaced == [5]
 
 
+@pytest.mark.parametrize("names, told", [(("a.mp3", "b.mp3", "cover.jpg"), [2]), (("notes.txt",), []), ((), [])])
+def test_files_of_a_folder_that_was_missing_at_the_start_are_named(tmp_path, fast, names, told):
+    folder, stick = tmp_path / "E", tmp_path / "stick"
+    _fill(stick, *names)
+    with _Watch(folder) as watch:
+        os.rename(stick, folder)
+        time.sleep(1.5)
+        assert watch.got == [] and watch.replaced == told
+        (folder / "dropped.mp3").write_bytes(b"new")
+        assert _wait(lambda: watch.got)
+        _swap(watch, folder, tmp_path / "pulled", tmp_path / "pulled")
+        assert watch.got == ["dropped.mp3"] and watch.replaced == told  # the same stick again
+
+
 def test_another_folder_without_media_needs_no_word(tmp_path, fast):
     folder, other = tmp_path / "E", tmp_path / "other"
     _fill(folder, "mine.mp3")

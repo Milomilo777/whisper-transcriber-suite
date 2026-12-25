@@ -9438,7 +9438,7 @@ class App(tk.Tk):
         def _on_replaced(count: int) -> None:
             self.post_to_main(lambda: self.log(for_person(
                 _("The files already in the watched folder are not transcribed automatically."),
-                detail=f"Another folder at the watched path; {count} media file(s) in it were not queued: {folder}",
+                detail=f"{count} media file(s) came with the watched folder and were not queued: {folder}",
                 problem=True)))
 
         def _on_new_file(path: str) -> None:

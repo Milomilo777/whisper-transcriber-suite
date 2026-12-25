@@ -394,8 +394,9 @@ class FolderWatcher:
         seconds.
 
         ``on_replaced(n)`` is called from that thread too, when another folder
-        (a different stick, a new folder of the same name) turns up at the path
-        with ``n`` media files in it, which are not reported."""
+        (a different stick, a new folder of the same name) or one that was missing
+        at the start turns up at the path with ``n`` media files in it, which are
+        not reported."""
         self.folder = folder
         self.on_new_file = on_new_file
         self.on_error = on_error
@@ -510,6 +511,7 @@ class FolderWatcher:
         folders give no change notification at all. So a new name that no event reported is
         reported from here, and a folder that comes back is compared with what was in it.
         """
+        missing_at_start = identity is None
         seen: list[_Contents] = []
         here: _Contents | None = None  # None until this visit's first listing
         before: set[str] = set()  # names of the last listing
@@ -584,9 +586,9 @@ class FolderWatcher:
                     here = _Contents()
                     seen.append(here)
                     due: set[str] = set()
-                    if len(seen) > 1:
+                    if len(seen) > 1 or missing_at_start:
                         left_out = sum(is_media_file(os.path.join(self.folder, name)) for name in names)
-                        logger.info("Another folder at the watched path; %d media file(s) in it were not queued",
+                        logger.info("A folder turned up at the watched path; %d media file(s) in it were not queued",
                                     left_out)
                         if left_out and self.on_replaced is not None and not stopped.is_set():
                             try:

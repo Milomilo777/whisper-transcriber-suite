@@ -62,7 +62,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - A very long caption no longer pushes the player buttons out of the transcript window: it gets a scrollbar and follows the spoken word.
 - When the graphics card could not be used and the processor does the work, the Transcribe tab says so under the running job, below the time left, and the Queue under its list, also for the transcript of a download. `gui.py transcribe` prints a warning with the reason and the time it will take.
 - A transcript that could not be entered in History, for example because the disk is full or its database cannot be opened, says so on its result card, not only in the log.
-- When another folder or memory stick turns up at the path of the watched folder, the app says that the files already in it are not transcribed automatically.
+- When another folder or memory stick turns up at the path of the watched folder, or one that was missing when the app started, the app says that the files already in it are not transcribed automatically.
 
 ## [2.7.0] - 2026-12-24
 
