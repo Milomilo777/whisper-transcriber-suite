@@ -76,7 +76,7 @@ from app.services.transcription_service import (
     output_formats_for,
 )
 from app.dialogs.statistics import show_statistics as _show_stats
-from app.dpi import place_over, px, remember_scale, scaled_size, work_area
+from app.dpi import place_over, px, remember_scale, scaled_size, work_area, work_area_at
 from app.dpi import scaled as dpi_scaled
 from app.widgets.console import apply_console_theme, build_console, insert_log_line
 from app.widgets.status_bar import StatusBar, build_status_bar
@@ -989,6 +989,9 @@ _GEOMETRY_RE = re.compile(r"^(\d+)x(\d+)([+-]-?\d+)([+-]-?\d+)$")
 #: its monitor follows ("maximised+1920+23"), so that it opens on the same one.
 _MAXIMISED = "maximised"
 _MAXIMISED_AT_RE = re.compile(rf"^{_MAXIMISED}\+(-?\d+)\+(-?\d+)$")
+#: Height of the menu bar and the frame below it at 96 dpi, beyond the title bar and frame that
+#: ``app.dpi`` leaves room for.
+_MENU_BAR = 12
 
 
 def _saved_geometry_visible(geom: str, point_visible: Callable[[int, int], bool]) -> bool:
@@ -1915,7 +1918,7 @@ class App(tk.Tk):
         # they silently clip. 960x640 is the app's own chosen default,
         # not an arbitrary number; this only stops shrinking below it,
         # growing is unaffected.
-        self.minsize(*scaled_size(self, 960, 640))
+        self.minsize(*scaled_size(self, 960, 640, menu=_MENU_BAR))
         self.protocol("WM_DELETE_WINDOW", self.on_exit)
 
         # Per-instance queues (no more module-globals — AUDIT B3 fix).
@@ -11251,10 +11254,9 @@ class App(tk.Tk):
         if sys.platform == "win32" and isinstance(saved_geom, str) and (
                 corner := _MAXIMISED_AT_RE.match(saved_geom)):
             x, y = int(corner[1]) + 40, int(corner[2]) + 40
-            self._apply_default_geometry()
+            # The size and place it gets when it is made smaller again, on the same monitor.
+            self._apply_default_geometry(area=work_area_at(x, y) if _point_on_a_monitor(x, y) else None)
             try:
-                if _point_on_a_monitor(x, y):
-                    self.geometry(f"+{x}+{y}")
                 self.state("zoomed")
             except tk.TclError:
                 pass
@@ -11276,23 +11278,26 @@ class App(tk.Tk):
         else:
             self._apply_default_geometry()
 
-    def _apply_default_geometry(self, *, maximised: bool = False) -> None:
+    def _apply_default_geometry(
+        self, *, maximised: bool = False, area: tuple[int, int, int, int] | None = None,
+    ) -> None:
         """First-run window size: as large as the layout wants (1320x900),
         shrunk to fit the usable screen area (the work area of the monitor
         on Windows, so the taskbar never covers the bottom), centred in it.
         On a small screen (1366x768 laptops) Windows also maximises it, and Linux
-        does when it was closed ``maximised``."""
+        does when it was closed ``maximised``. ``area``: the work area of another monitor."""
         try:
             sw, sh = self.winfo_screenwidth(), self.winfo_screenheight()
         except Exception:  # noqa: BLE001
             sw, sh = 1366, 768
-        w, h = scaled_size(self, 1320, 900)
-        ax, ay, aw, ah, _exact = work_area(self)
+        place = (*area, True) if area else work_area(self)
+        w, h = scaled_size(self, 1320, 900, menu=_MENU_BAR, area=place)
+        ax, ay, aw, ah, exact = place
         if aw <= 0 or ah <= 0:
             ax, ay, aw, ah = 0, 0, sw, sh
-        # The title bar sits above the client area that geometry() places.
-        title = dpi_scaled(self, 32)
-        x = ax + max(0, (aw - w) // 2)
+        # geometry() places the frame (8 pixels on each side), the size is that of the client area.
+        title = dpi_scaled(self, 48 + _MENU_BAR if exact else 32)
+        x = ax + max(0, (aw - w - (dpi_scaled(self, 16) if exact else 0)) // 2)
         y = ay + max(0, (ah - h - title) // 3)
         try:
             self.geometry(f"{w}x{h}+{x}+{y}")

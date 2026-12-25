@@ -492,3 +492,31 @@ def test_the_running_job_says_why_it_is_slow(app, tmp_path, monkeypatch) -> None
     job.status = "error"
     app.refresh()
     assert not app.transcribe_slow_label.winfo_manager()
+
+
+def test_the_bar_without_a_percentage_moves_only_where_it_is_seen(app, tmp_path, monkeypatch) -> None:
+    # Each step draws the whole bar, which took up to 90 ms: on the hidden tab it kept the window busy.
+    media = _media(app, tmp_path, monkeypatch)
+    calls: list = []
+    monkeypatch.setattr(app.transcribe_job_bar, "start", calls.append)
+    monkeypatch.setattr(app.transcribe_job_bar, "stop", lambda: calls.append("stop"))
+    seen = [False]
+    monkeypatch.setattr(app.transcribe_job_bar, "winfo_viewable", lambda: seen[0])
+    job = _task(media)
+    app.queue.append(job)
+    app.refresh()
+    assert str(app.transcribe_job_bar.cget("mode")) == "indeterminate"
+    assert [c for c in calls if c != "stop"] == []
+    seen[0] = True
+    app.refresh()
+    app.refresh()
+    assert calls[-1] == 250 and calls.count(250) == 1
+    seen[0] = False
+    app.refresh()
+    assert calls[-1] == "stop"
+    seen[0] = True
+    app.refresh()
+    job.progress = 1
+    app.refresh()
+    assert calls[-1] == "stop" and str(app.transcribe_job_bar.cget("mode")) == "determinate"
+    assert (float(app.transcribe_job_bar.cget("value")), float(app.transcribe_job_bar.cget("maximum"))) == (1, 100)

@@ -144,23 +144,43 @@ def test_what_the_saved_window_size_opens(monkeypatch, saved, opened):
     assert calls == [opened]
 
 
-@pytest.mark.parametrize("corner, there, opened", [
-    ("+1920+23", True, ["default", "+1960+63", "zoomed"]),
-    ("+-1920+0", True, ["default", "+-1880+40", "zoomed"]),
-    ("+1920+23", False, ["default", "zoomed"]),  # that monitor is gone
+@pytest.mark.parametrize("corner, area, scale", [
+    ("+0+34", (0, 0, 1920, 1020), 1.5),
+    ("+0+23", (0, 0, 1366, 728), 1.0),
+    ("+0+23", (0, 40, 2560, 1400), 1.0),  # taskbar at the top
+    ("+1920+23", (1920, 0, 1920, 1040), 1.0),  # the second monitor
+    ("+-1920+0", (-1920, -200, 1920, 1020), 1.5),
+    ("+1920+23", None, 1.5),  # that monitor is gone
 ])
-def test_a_windows_window_closed_maximised_opens_maximised_on_its_monitor(monkeypatch, corner, there, opened):
+def test_a_windows_window_closed_maximised_opens_maximised_on_its_monitor(monkeypatch, corner, area, scale):
+    # Made smaller again it lies on that monitor too, frame and menu bar included; it was 38 pixels
+    # beyond the right edge and 58 below the bottom.
+    import re
     import types
 
+    from app import dpi
     from app.app import App
 
+    primary = (0, 0, 1920, 1020)
+    asked: list = []
     monkeypatch.setattr("app.app.sys.platform", "win32")
-    monkeypatch.setattr("app.app._point_on_a_monitor", lambda x, y: there)
+    monkeypatch.setattr("app.app._point_on_a_monitor", lambda x, y: area is not None)
+    monkeypatch.setattr("app.app.work_area_at", lambda x, y: asked.append((x, y)) or area)
+    monkeypatch.setattr(dpi, "_windows_work_area", lambda _w: primary)
     calls: list = []
-    fake = types.SimpleNamespace(geometry=calls.append, state=calls.append,
-                                 _apply_default_geometry=lambda: calls.append("default"))
+    fake = types.SimpleNamespace(
+        geometry=calls.append, state=calls.append, winfo_fpixels=lambda _d: 96 * scale,
+        winfo_screenwidth=lambda: 1920, winfo_screenheight=lambda: 1080)
+    fake._apply_default_geometry = lambda **options: App._apply_default_geometry(fake, **options)  # type: ignore[arg-type]
     App._apply_saved_geometry(fake, "maximised" + corner)  # type: ignore[arg-type]
-    assert calls == opened
+    size, state = calls
+    assert state == "zoomed"
+    x, y = map(int, corner[1:].split("+"))
+    assert asked == ([(x + 40, y + 40)] if area else [])
+    width, height, left, top = map(int, re.match(r"(\d+)x(\d+)\+(-?\d+)\+(-?\d+)$", size).groups())  # type: ignore[union-attr]
+    area_x, area_y, area_w, area_h = area or primary
+    assert area_x <= left and left + width + 16 * scale <= area_x + area_w
+    assert area_y <= top and top + height + 59 * scale <= area_y + area_h  # title bar 31, menu 20, frame 8
 
 
 @pytest.mark.parametrize("platform, saved", [("linux", "maximised"), ("win32", "maximised+0+23")])
