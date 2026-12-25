@@ -544,10 +544,13 @@ def _find_saved_part(task: TranscriptionTask, cfg: dict[str, Any], project: dict
     merged = {**cfg, **settings, **project}
     model = merged.get("model")
     name = str((model.get("name") if isinstance(model, dict) else "") or merged.get("whisper_model") or "")
-    task.saved_part = _checkpoint.unfinished_part(
-        task.file_path, merged, model_name=name, language=task.language,
-        languages=task.languages, whisper_task=task.whisper_task,
-    )
+    try:
+        task.saved_part = _checkpoint.unfinished_part(
+            task.file_path, merged, model_name=name, language=task.language,
+            languages=task.languages, whisper_task=task.whisper_task,
+        )
+    except Exception:  # noqa: BLE001 - a file is added without the offer rather than not at all
+        logger.warning("Could not look for the saved part of an earlier run", exc_info=True)
 
 
 def _offer_saved_parts(app: App, tasks: list[TranscriptionTask]) -> None:

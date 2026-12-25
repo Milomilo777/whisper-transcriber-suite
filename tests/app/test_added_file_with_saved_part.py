@@ -104,6 +104,15 @@ def test_a_changed_or_damaged_recording_is_not_asked(stopped):
     assert stopped.asked == [] and not stopped.app.queue[0].resume
 
 
+def test_an_unexpected_header_does_not_stop_the_file_from_being_added(stopped, monkeypatch):
+    monkeypatch.setattr(cp, "recovery_header", lambda source: {**stopped.saved, "source_file_stamp": object()})
+    monkeypatch.setattr(cp, "validate_checkpoint", lambda *a, **kw: 1 / 0)
+    monkeypatch.setattr(cp, "matching_resume_source", lambda *a: str(stopped.audio))
+    stopped.app.add()
+    task, = stopped.app.queue
+    assert stopped.asked == [] and not task.resume and task.status == "waiting"
+
+
 def test_a_file_that_is_already_waiting_is_not_asked(stopped):
     stopped.app.add()
     stopped.app.add()
