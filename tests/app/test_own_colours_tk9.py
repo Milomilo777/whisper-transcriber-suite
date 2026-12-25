@@ -35,3 +35,20 @@ def test_a_new_theme_changes_plain_widgets_only(root):
     assert seen[1] == seen[3]
     assert seen[1][1] != seen[2][1]
     assert seen[1][2] != seen[2][2]
+
+
+def test_the_app_keeps_them_from_its_first_theme_on(root, tmp_path, monkeypatch):
+    from app import app as app_module
+    from core.config import DEFAULT_CONFIG
+
+    for name in ("user_config_dir", "user_data_dir", "user_cache_dir"):
+        monkeypatch.setattr(f"core.config.{name}", lambda name=name: tmp_path / name)
+    monkeypatch.setattr("core.stats.post_stats_async", lambda *_args, **_options: False)
+    monkeypatch.setattr(app_module, "load_config", lambda *_args, **_options: dict(DEFAULT_CONFIG))
+    monkeypatch.setattr(app_module, "save_config", lambda *_args, **_options: None)
+    order: list = []
+    real = sv_ttk.set_theme
+    monkeypatch.setattr(app_module.theme_colours, "keep_own_colours", lambda _root: order.append("keep"))
+    monkeypatch.setattr(app_module.sv_ttk, "set_theme", lambda *args: order.append("theme") or real(*args))
+    app_module.App().destroy()
+    assert order[:2] == ["keep", "theme"]
