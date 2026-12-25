@@ -93,7 +93,27 @@ def test_an_unknown_language_is_a_usage_error_listing_the_codes(cli, capsys, typ
 @pytest.mark.parametrize("typed, used", [
     ("fa", "fa"), ("fa-IR", "fa-IR"), ("Persian", "fa"), (" persian ", "fa"), ("CHINESE", "zh"),
     ("haitian creole", "ht"), ("Burmese", "my"), ("Hebrew", "he"), ("auto", None), ("", None),
+    ("Cantonese", "yue"), ("tibetan", "bo"), ("nynorsk", "nn"), ("norwegian", "no"), ("Javanese", "jw"),
+    ("farsi", "fa"), ("Mandarin", "zh"), ("flemish", "nl"), ("haitian", "ht"), ("castilian", "es"),
 ])
 def test_a_language_is_taken_by_code_or_english_name(cli, typed, used):
     assert cli["run"]("--language", typed) == 0
     assert (cli["language"] or None) == used
+
+
+def test_every_language_of_whisper_has_an_english_name():
+    from core.language_prior import WHISPER_LANGUAGE_CODES, normalize_whisper_language
+    from core.writers.smtv_docx_writer import _LANGUAGE_NAMES, language_code
+
+    named = {normalize_whisper_language(code): name for code, name in _LANGUAGE_NAMES.items()}
+    assert [code for code in WHISPER_LANGUAGE_CODES if code not in named] == []
+    assert [code for code in WHISPER_LANGUAGE_CODES if language_code(named[code]) != code] == []
+
+
+def test_an_unknown_language_is_refused_before_waiting_for_another_run(cli, monkeypatch):
+    import gui
+
+    waited: list[bool] = []
+    monkeypatch.setattr(gui, "_wait_for_cli_turn", lambda: waited.append(True))
+    assert cli["run"]("--language", "klingon") == 2 and waited == []
+    assert cli["run"]("--language", "persian") == 0 and waited == [True]

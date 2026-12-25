@@ -85,12 +85,16 @@ _LANGUAGE_NAMES: dict[str, str] = {
     "am": "Amharic",
     "ar": "Arabic",
     "hy": "Armenian",
+    "as": "Assamese",
     "az": "Azerbaijani",
+    "ba": "Bashkir",
     "eu": "Basque",
     "be": "Belarusian",
     "bn": "Bengali",
     "bs": "Bosnian",
+    "br": "Breton",
     "bg": "Bulgarian",
+    "yue": "Cantonese",
     "ca": "Catalan",
     "ceb": "Cebuano",
     "zh": "Chinese (simplified)",
@@ -107,6 +111,7 @@ _LANGUAGE_NAMES: dict[str, str] = {
     "en": "English",
     "eo": "Esperanto",
     "et": "Estonian",
+    "fo": "Faroese",
     "fi": "Finnish",
     "fr": "French",
     "fy": "Frisian",
@@ -138,6 +143,7 @@ _LANGUAGE_NAMES: dict[str, str] = {
     "lo": "Lao",
     "la": "Latin",
     "lv": "Latvian",
+    "ln": "Lingala",
     "lt": "Lithuanian",
     "lb": "Luxembourgish",
     "mk": "Macedonian",
@@ -151,7 +157,9 @@ _LANGUAGE_NAMES: dict[str, str] = {
     "my": "Myanmar (Burmese)",
     "ne": "Nepali",
     "no": "Norwegian",
+    "nn": "Norwegian (Nynorsk)",
     "ny": "Nyanja (Chichewa)",
+    "oc": "Occitan",
     "ps": "Pashto",
     "fa": "Persian",
     "pl": "Polish",
@@ -160,6 +168,7 @@ _LANGUAGE_NAMES: dict[str, str] = {
     "ro": "Romanian",
     "ru": "Russian",
     "sm": "Samoan",
+    "sa": "Sanskrit",
     "gd": "Scots Gaelic",
     "sr": "Serbian",
     "st": "Sesotho",
@@ -176,9 +185,12 @@ _LANGUAGE_NAMES: dict[str, str] = {
     "tl": "Tagalog (Filipino)",
     "tg": "Tajik",
     "ta": "Tamil",
+    "tt": "Tatar",
     "te": "Telugu",
     "th": "Thai",
+    "bo": "Tibetan",
     "tr": "Turkish",
+    "tk": "Turkmen",
     "uk": "Ukrainian",
     "ur": "Urdu",
     "uz": "Uzbek",
@@ -190,6 +202,12 @@ _LANGUAGE_NAMES: dict[str, str] = {
     "zu": "Zulu",
 }
 _LANGUAGE_NAMES_LOWER = {k.lower(): v for k, v in _LANGUAGE_NAMES.items()}
+# Other English names people type for languages of the table.
+_OTHER_NAMES: dict[str, str] = {
+    "castilian": "es", "farsi": "fa", "flemish": "nl", "haitian": "ht", "letzeburgesch": "lb",
+    "mandarin": "zh", "moldavian": "ro", "moldovan": "ro", "panjabi": "pa", "pushto": "ps",
+    "valencian": "ca",
+}
 
 
 def language_name(code: str) -> str:
@@ -217,6 +235,8 @@ def language_code(name: str) -> str:
     A name with an addition is also found without it: "Chinese", "Tagalog" and "Burmese".
     """
     wanted = " ".join((name or "").lower().split())
+    if wanted in _OTHER_NAMES:
+        return _OTHER_NAMES[wanted]
     for code, known in _LANGUAGE_NAMES_LOWER.items():
         whole, _paren, addition = known.lower().rstrip(")").partition(" (")
         if wanted and wanted in (known.lower(), whole, "" if whole == "chinese" else addition):

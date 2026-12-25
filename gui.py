@@ -129,9 +129,6 @@ def _cli_transcribe(args: argparse.Namespace) -> int:
         print(f"error: file not found: {src}", file=sys.stderr)
         return 2
 
-    # Before the settings are read: a run that waited must see them as they are now.
-    _wait_for_cli_turn()
-    cfg = load_config()
     language = (args.language or "").strip()
     if language.lower() == "auto":
         language = ""
@@ -145,6 +142,10 @@ def _cli_transcribe(args: argparse.Namespace) -> int:
                   f"{', '.join(WHISPER_LANGUAGE_CODES)}", file=sys.stderr)
             return 2
         language = named or language
+
+    # Before the settings are read: a run that waited must see them as they are now.
+    _wait_for_cli_turn()
+    cfg = load_config()
     model_slug = (getattr(args, "model", "") or "").strip()
     if model_slug:
         backend = str(cfg.get("transcribe_backend") or "faster_whisper").strip().lower()

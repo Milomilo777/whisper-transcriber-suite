@@ -47,7 +47,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - A file name pattern that repeats `{base}`, such as `{base}/{base}.{ext}`, saves in a folder beside the recording instead of in the recovery folder.
 - The assistant tool `transcribe_file` accepts every media type of the app, also `.ts`, `.m4v` and `.mpg`, and names the accepted types when it refuses a file.
 - `gui.py transcribe --audio-track` with a number the file does not have says how many audio tracks there are.
-- `gui.py transcribe --language` with an unknown language stops with exit code 2 and the list of codes instead of detecting the language. It also takes English names such as `persian`.
+- `gui.py transcribe --language` with an unknown language stops at once with exit code 2 and the list of codes instead of detecting the language. It also takes English names such as `persian`.
 - Search in transcripts shows "100+ results" when more than 100 lines match, instead of "100 results".
 - On the Download tab, a `file:` link and a link that redirects to itself get a plain sentence instead of the text of yt-dlp.
 - On Windows, a file or folder whose path is too long is named as such, with the reason first, also for single files of a dropped folder.
