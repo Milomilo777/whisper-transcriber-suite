@@ -13,7 +13,7 @@ Exit code 0: nothing wrong. 1: a connection to another computer while Work offli
 itself failed (self-test, app ended early, no transcript); it then proves nothing.
 
 How it looks: all processes the build starts are held in one Windows job object, also those whose
-parent has ended, and the system's TCP table is read about 100 times a second. "Another computer" is any address that
+parent has ended, and the system's TCP table is read many times a second. "Another computer" is any address that
 is not loopback, this computer's own network address included. Every run begins with the self-test.
 
 What it cannot see: where UDP packets go (Windows names only the local port, so HTTP/3 and own DNS
@@ -54,20 +54,31 @@ def is_outside(address: str) -> bool:
     return not (ip.is_loopback or ip.is_unspecified)
 
 
+class _JobLimits(ctypes.Structure):
+    """JOBOBJECT_EXTENDED_LIMIT_INFORMATION; only ``flags`` is set."""
+    _fields_ = [("times", ctypes.c_int64 * 2), ("flags", wintypes.DWORD), ("working_set", ctypes.c_size_t * 2),
+                ("active", wintypes.DWORD), ("affinity", ctypes.c_size_t), ("priority", wintypes.DWORD * 2),
+                ("io", ctypes.c_uint64 * 6), ("memory", ctypes.c_size_t * 4)]
+
+
 class ProcessTree:
-    """A command and everything it starts, held in a job object that ends with this object."""
+    """A command and everything it starts, held in a job object: none of it outlives this process."""
 
     def __init__(self, command: list[str], *, cwd: str | None = None, env: dict[str, str] | None = None) -> None:
         k32 = self._k32 = ctypes.WinDLL("kernel32", use_last_error=True)
         k32.CreateJobObjectW.argtypes = [ctypes.c_void_p, wintypes.LPCWSTR]
         k32.CreateJobObjectW.restype = wintypes.HANDLE
         k32.AssignProcessToJobObject.argtypes = [wintypes.HANDLE, wintypes.HANDLE]
+        k32.SetInformationJobObject.argtypes = [wintypes.HANDLE, ctypes.c_int, ctypes.c_void_p, wintypes.DWORD]
         k32.TerminateJobObject.argtypes = [wintypes.HANDLE, wintypes.UINT]
         k32.CloseHandle.argtypes = [wintypes.HANDLE]
         k32.QueryInformationJobObject.argtypes = [
             wintypes.HANDLE, ctypes.c_int, ctypes.c_void_p, wintypes.DWORD, ctypes.c_void_p]
         self._job = k32.CreateJobObjectW(None, None)
         if not self._job:
+            raise ctypes.WinError(ctypes.get_last_error())
+        limits = _JobLimits(flags=0x2000)  # kill on close, also when this check is stopped half way
+        if not k32.SetInformationJobObject(self._job, 9, ctypes.byref(limits), ctypes.sizeof(limits)):
             raise ctypes.WinError(ctypes.get_last_error())
         # Suspended: it must not start a child before it is in the job.
         self.process = subprocess.Popen(command, cwd=cwd, env=env, stdin=subprocess.DEVNULL,
@@ -263,14 +274,17 @@ def _wait(seconds: float, tree: ProcessTree, recorder: Recorder, done: Callable[
     return False
 
 
-def check(args: argparse.Namespace, folder: Path) -> tuple[Recorder, dict[str, set[str]]]:
-    """Run the three phases with a profile inside ``folder``."""
+def check(args: argparse.Namespace, folder: Path) -> tuple[Recorder, dict[str, set[str]], set[str]]:
+    """Run the three phases with a profile inside ``folder``: the record, every name in the DNS cache
+    before or after with its addresses, and the names that are new."""
     watched, settings = folder / "watched", folder / "profile" / "config" / "config.json"
     watched.mkdir()
     settings.parent.mkdir(parents=True)
     settings.write_text(json.dumps({
         "telemetry_opt_in": False, "update_check_enabled": args.update_check, "work_offline": args.work_offline,
-        "quick_start_done": True, "whisper_model": args.model, "output_formats": ["txt"],
+        "quick_start_done": True, "whisper_model": args.model,
+        "model": {"name": f"faster-whisper-{args.model}", "hf_repo": f"Systran/faster-whisper-{args.model}"},
+        "output_formats": ["txt"],
         "watched_folder": str(watched), "watched_folder_enabled": True,
         **({"hub_folder": str(Path(args.hub_folder).resolve())} if args.hub_folder else {}),
     }), encoding="utf-8")
@@ -297,10 +311,12 @@ def check(args: argparse.Namespace, folder: Path) -> tuple[Recorder, dict[str, s
         recorder.stop()
     finally:
         tree.close()
-    return recorder, {name: ips for name, ips in _dns_names().items() if name not in known}
+    after = _dns_names()
+    return recorder, {name: known.get(name, set()) | after.get(name, set()) for name in {*known, *after}}, (
+        after.keys() - known.keys())
 
 
-def report(recorder: Recorder, names: dict[str, set[str]]) -> None:
+def report(recorder: Recorder, names: dict[str, set[str]], new: set[str]) -> None:
     print(f"\n{recorder.looks} looks at the TCP table, the longest gap {recorder.longest_gap * 1000:.0f} ms")
     outside = recorder.outside()
     print(f"Connections to another computer: {len(outside)}")
@@ -312,7 +328,7 @@ def report(recorder: Recorder, names: dict[str, set[str]]) -> None:
     print(f"UDP sockets that can reach another computer (where they send to is unknown): {len(udp)}")
     for (process, _udp, ip, _port), row in udp.items():
         print(f"  {row['first']:6.1f} s  {process} (pid {row['pid']}) on {ip}  {'+'.join(row['phases'])}")
-    print(f"New names in the DNS cache of the whole computer: {', '.join(sorted(names)) or 'none'}")
+    print(f"New names in the DNS cache of the whole computer: {', '.join(sorted(new)) or 'none'}")
     if proxies := urllib.request.getproxies():
         print(f"Note: a proxy is set ({', '.join(sorted(proxies))}); on this computer it would hide the real addresses")
 
@@ -322,8 +338,9 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("build", nargs="?", help="folder with gui.py")
     parser.add_argument("--self-test", action="store_true", help="only check that known connections are caught")
     parser.add_argument("--media", help="audio or video file with speech")
-    parser.add_argument("--hub-folder", help="folder with the downloaded model; without it the app downloads one")
-    parser.add_argument("--model", default="tiny")
+    parser.add_argument("--hub-folder",
+                        help="model folder of an installed app (Cache\\models); without it the app downloads the model")
+    parser.add_argument("--model", choices=("tiny", "base", "small"), default="tiny")
     parser.add_argument("--work-offline", action="store_true", help="switch Work offline on")
     parser.add_argument("--update-check", action="store_true", help="leave the update check on")
     parser.add_argument("--start", type=float, default=60, help="seconds after the start (%(default)s)")
@@ -335,17 +352,20 @@ def main(argv: list[str] | None = None) -> int:
         return 2
     if not args.self_test and not (args.build and args.media and os.path.isfile(args.media)):
         parser.error("BUILD and --media FILE are needed (or --self-test)")
+    weights = Path(args.hub_folder or "", f"models--Systran--faster-whisper-{args.model}", "model.bin")
+    if args.hub_folder and not weights.is_file():
+        parser.error(f"the model is not there: {weights}")
     problems = self_test()
     print("self-test: " + ("; ".join(problems) or "known connections are caught"), flush=True)
     if problems or args.self_test:
         return 2 if problems else 0
     with tempfile.TemporaryDirectory(prefix="wts-connections-", ignore_cleanup_errors=True) as folder:
         try:
-            recorder, names = check(args, Path(folder))
+            recorder, names, new = check(args, Path(folder))
         except RuntimeError as e:
             print(f"error: {e}", file=sys.stderr)
             return 2
-    report(recorder, names)
+    report(recorder, names, new)
     return 1 if args.work_offline and recorder.outside() else 0
 
 
