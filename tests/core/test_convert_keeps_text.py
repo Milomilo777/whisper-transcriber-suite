@@ -182,6 +182,18 @@ def test_srt_override_codes_are_removed(tmp_path, text, expected):
     assert _texts(tmp_path, "a.srt", body) == [expected]
 
 
+@pytest.mark.parametrize("text, expected", [
+    (r"{\p1}m 0 0 l 10 10{\p0}", []),
+    (r"{\an7\pos(5,5)\p4}m 0 0 l 10 10", []),
+    ("{\\p1}m 0 0\nl 5 5{\\i1}b 1 1{\\r\\p0}\nHello", ["Hello"]),
+    (r"one{\p2}m 0 0{\p} two", ["one two"]),
+    (r"{\p0}one {\pbo5}two {\pos(1,1)}three", ["one two three"]),
+])
+def test_srt_drawings_give_no_text(tmp_path, text, expected):
+    body = f"1\n00:00:01,000 --> 00:00:02,000\n{text}\n"
+    assert _texts(tmp_path, "a.srt", body) == expected
+
+
 @pytest.mark.parametrize("text", [
     "use {braces} here", "{an8} {} {i} {1}", r"{\path\new}", r"{\text{\sqrt 2}}", r"{\rm x}",
     r"{\alpha} {\beta} {\pi} {\cup}", r"C:\an8", r"{\}", r"{\an8 open", "<arghhh>",

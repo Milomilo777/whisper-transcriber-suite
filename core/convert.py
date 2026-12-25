@@ -307,9 +307,11 @@ _SRT_OVERRIDE = re.compile(
     r"|(?:pos|move|org|fade?|i?clip|t)\s*\("
     r"|(?:[1-4]?c|[1-4]a|alpha)\s*&"
     r"|(?:[bius]|be|blur|[xy]?bord|[xy]?shad|fs(?:p|c[xy])?|fr[xyz]?|fa[xy]|fe|[kK][fot]?|q|p|pbo)\s*[-+.\d]"
-    r"|(?:[biusrc]|fs)\s*(?=[\\}])|r[A-Z]"
+    r"|(?:[biusrcp]|fs)\s*(?=[\\}])|r[A-Z]"
     r")[^{}]*\}"
 )
+# Drawing mode: \p with a scale above 0 turns it on, \p0 off. Not \pos or \pbo.
+_ASS_DRAWING = re.compile(r"\\p\s*(\d+|(?![A-Za-z]))")
 _BR_TAG = re.compile(r"<br\s*/?>", re.IGNORECASE)
 # A complete character reference (the trailing ";" is required, so a bare
 # "AT&T" stays as written).
@@ -321,6 +323,18 @@ def _decode_vtt_entities(text: str) -> str:
     return _VTT_ENTITY.sub(lambda m: html.unescape(m.group(0)), text)
 
 
+def _strip_srt_overrides(text: str) -> str:
+    """Remove ASS codes and what stands between ``{\\p1}`` and ``{\\p0}``: a drawing, no text."""
+    out, at, drawing = "", 0, False
+    for code in _SRT_OVERRIDE.finditer(text):
+        if not drawing:
+            out += text[at:code.start()]
+        for scale in _ASS_DRAWING.findall(code.group()):
+            drawing = bool(scale.strip("0"))
+        at = code.end()
+    return out if drawing else out + text[at:]
+
+
 def _strip_cue_tags(text: str, *, vtt: bool) -> str:
     """Remove the styling of an SRT or WebVTT payload; ``<br>`` becomes a line break."""
     if vtt:
@@ -328,7 +342,7 @@ def _strip_cue_tags(text: str, *, vtt: bool) -> str:
     # Without its inner tag "<<i>i>" is a tag again. SRT cannot escape it, so the
     # next conversion would remove that one: go on until nothing changes.
     for _ in range(10):
-        stripped = _SRT_TAG.sub("", _SRT_OVERRIDE.sub("", _BR_TAG.sub("\n", text)))
+        stripped = _SRT_TAG.sub("", _strip_srt_overrides(_BR_TAG.sub("\n", text)))
         if stripped == text:
             break
         text = stripped
@@ -740,10 +754,6 @@ def _ass_time_to_seconds(value: str) -> float | None:
     # 3-digit millisecond value from a non-standard writer still works.
     scale = 10 ** len(frac)
     return int(h) * 3600 + int(mm) * 60 + int(ss) + int(frac) / scale
-
-
-# Drawing mode: \p with a scale above 0 turns it on, \p0 off. Not \pos or \pbo.
-_ASS_DRAWING = re.compile(r"\\p\s*(\d+|(?![A-Za-z]))")
 
 
 def _strip_ass_markup(text: str) -> str:

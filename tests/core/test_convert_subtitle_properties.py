@@ -127,7 +127,7 @@ def test_the_text_run_notices_a_broken_reader(monkeypatch, source, name, broken)
 
 def test_the_second_conversion_run_notices_a_single_pass(monkeypatch):
     def single_pass(text, *, vtt):
-        return convert._SRT_TAG.sub("", convert._SRT_OVERRIDE.sub("", convert._BR_TAG.sub("\n", text)))
+        return convert._SRT_TAG.sub("", convert._strip_srt_overrides(convert._BR_TAG.sub("\n", text)))
 
     monkeypatch.setattr(convert, "_strip_cue_tags", single_pass)
     run = _SETTINGS(given(cues=_raw_cues)(lambda cues: _check_second_conversion(cues, "srt", "srt")))

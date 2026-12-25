@@ -18,7 +18,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - Converting an SRT file keeps the text that follows a blank line inside a subtitle. Automatic captions saved as SRT lost their first words, and the words after a pause, this way.
 - Converting an SRT, WebVTT or ASS/SSA file whose lines are not in time order writes them in time order.
 - Converting a two-line or dialogue subtitle between SRT, WebVTT and ASS keeps its lines.
-- Converting an ASS/SSA file no longer writes drawn shapes as text such as "m 0 0 l 100 0".
+- Converting an ASS/SSA file, or an SRT file with ASS codes, no longer writes drawn shapes as text such as "m 0 0 l 100 0".
 - Converting an SRT file removes position and style codes such as `{\an8}` from the text; ordinary `{braces}` stay.
 - Converting a WebVTT file keeps the speaker names of its `<v Name>` tags; several speakers in one subtitle are named in the text.
 - The cover and PDF links of the first book open again.
