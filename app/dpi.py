@@ -143,6 +143,18 @@ class _Point(ctypes.Structure):
 _MONITOR_DEFAULTTONEAREST = 2
 
 
+def _monitor_work_area(monitor: int | None) -> tuple[int, int, int, int] | None:
+    user32 = ctypes.windll.user32  # type: ignore[attr-defined]
+    user32.GetMonitorInfoW.argtypes = [ctypes.c_void_p, ctypes.POINTER(_MonitorInfo)]
+    info = _MonitorInfo()
+    info.cbSize = ctypes.sizeof(_MonitorInfo)
+    if not monitor or not user32.GetMonitorInfoW(monitor, ctypes.byref(info)):
+        return None
+    work = info.rcWork
+    width, height = work.right - work.left, work.bottom - work.top
+    return (work.left, work.top, width, height) if width > 0 and height > 0 else None
+
+
 def _windows_work_area(widget: Any) -> tuple[int, int, int, int] | None:
     """Work area (without the taskbar) of the monitor that holds ``widget``'s window.
 
@@ -154,7 +166,6 @@ def _windows_work_area(widget: Any) -> tuple[int, int, int, int] | None:
         if master is not None and not widget.winfo_ismapped():
             widget = master.winfo_toplevel()
         user32 = ctypes.windll.user32  # type: ignore[attr-defined]
-        user32.GetMonitorInfoW.argtypes = [ctypes.c_void_p, ctypes.POINTER(_MonitorInfo)]
         top = widget.winfo_toplevel()
         if top.state() == "iconic":
             # A minimised window sits at (-32000, -32000), nearest to whichever monitor is
@@ -172,17 +183,22 @@ def _windows_work_area(widget: Any) -> tuple[int, int, int, int] | None:
             user32.MonitorFromWindow.argtypes = [ctypes.c_void_p, ctypes.c_ulong]
             user32.MonitorFromWindow.restype = ctypes.c_void_p
             monitor = user32.MonitorFromWindow(ctypes.c_void_p(hwnd), _MONITOR_DEFAULTTONEAREST)
-        info = _MonitorInfo()
-        info.cbSize = ctypes.sizeof(_MonitorInfo)
-        if not monitor or not user32.GetMonitorInfoW(monitor, ctypes.byref(info)):
-            return None
+        return _monitor_work_area(monitor)
     except Exception:  # noqa: BLE001 - no window yet, a test stand-in, no user32
         return None
-    work = info.rcWork
-    width, height = work.right - work.left, work.bottom - work.top
-    if width <= 0 or height <= 0:
+
+
+def work_area_at(x: int, y: int) -> tuple[int, int, int, int] | None:
+    """Work area of the monitor nearest to the point; None off Windows, or when it cannot say."""
+    if sys.platform != "win32":
         return None
-    return work.left, work.top, width, height
+    try:
+        user32 = ctypes.windll.user32
+        user32.MonitorFromPoint.argtypes = [_Point, ctypes.c_ulong]
+        user32.MonitorFromPoint.restype = ctypes.c_void_p
+        return _monitor_work_area(user32.MonitorFromPoint(_Point(x, y), _MONITOR_DEFAULTTONEAREST))
+    except Exception:  # noqa: BLE001 - as _windows_work_area
+        return None
 
 
 def work_area(widget: Any) -> tuple[int, int, int, int, bool]:
@@ -217,14 +233,20 @@ def _is_mac() -> bool:
     return sys.platform == "darwin"
 
 
-def fit_size(widget: Any, width: int, height: int) -> tuple[int, int]:
-    """Pixel size ``width`` x ``height`` (already scaled) kept inside the usable area."""
-    _x, _y, area_w, area_h, exact = work_area(widget)
+def fit_size(
+    widget: Any, width: int, height: int, *, menu: int = 0,
+    area: tuple[int, int, int, int, bool] | None = None,
+) -> tuple[int, int]:
+    """Pixel size ``width`` x ``height`` (already scaled) kept inside the usable area: ``area``, or
+    the one of ``widget``'s monitor. ``menu`` is the height of the window's menu bar at 96 dpi, for
+    which Tk makes the window taller; only used where the area is exact."""
+    _x, _y, area_w, area_h, exact = area or work_area(widget)
     if area_w <= 0 or area_h <= 0:
         return width, height
     factor = scale_factor(widget)
     if exact:
         margin_w, margin_h = _MARGIN_EXACT
+        margin_h += menu
     elif _is_mac():
         margin_w, margin_h = _MARGIN_SCREEN_MAC
     else:
@@ -236,14 +258,17 @@ def fit_size(widget: Any, width: int, height: int) -> tuple[int, int]:
     return max(min(width, room_w), floor_w), max(min(height, room_h), floor_h)
 
 
-def scaled_size(widget: Any, width: int, height: int) -> tuple[int, int]:
+def scaled_size(
+    widget: Any, width: int, height: int, *, menu: int = 0,
+    area: tuple[int, int, int, int, bool] | None = None,
+) -> tuple[int, int]:
     """Window size designed at 96 dpi, scaled and kept inside the usable screen area.
 
     Clamped at every scale, 100 % included: a 1180x720 window does not fit a 1366x768 laptop
     once the taskbar and the title bar take their share. The margins scale with the display.
     """
     factor = scale_factor(widget)
-    return fit_size(widget, int(round(width * factor)), int(round(height * factor)))
+    return fit_size(widget, int(round(width * factor)), int(round(height * factor)), menu=menu, area=area)
 
 
 # Height of a Windows title bar at 96 dpi; geometry() places the frame, the size is the client's.

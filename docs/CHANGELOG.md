@@ -101,6 +101,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - A transcription that was cancelled and resumed is checked for skipped speech at its end, like one that ran in one go.
 - Cancelling a transcription during the check for skipped speech and resuming it no longer writes the lines found at the end twice.
 - On Windows, a question such as the one about unsaved edits appears at once, also while a transcription runs. It could stay invisible for seconds or longer while its window no longer answered, so the app looked frozen.
+- On Windows, a window that opened maximised lies completely on its screen when it is made smaller again, also on a second monitor and at 150 % display scaling.
 
 ## [2.7.0] - 2026-12-24
 

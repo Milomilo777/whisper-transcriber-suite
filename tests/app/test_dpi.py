@@ -199,6 +199,7 @@ def test_work_area_reads_the_real_monitor():
         assert exact is True
         assert w > 0 and h > 0
         assert h <= root.winfo_screenheight() and w <= root.winfo_screenwidth()
+        assert dpi.work_area_at(x + 40, y + 40) == (x, y, w, h)
     finally:
         root.destroy()
 
