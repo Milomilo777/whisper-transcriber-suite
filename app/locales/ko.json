@@ -1985,6 +1985,7 @@
     "Double-click a sentence to correct it.": "문장을 두 번 클릭하면 수정할 수 있습니다.",
     "It may be damaged or incomplete. Try a new copy.": "손상되었거나 불완전할 수 있습니다. 새 사본으로 시도해 보세요.",
     "To use the microphone, install this package and try again:": "마이크를 사용하려면 이 패키지를 설치한 후 다시 시도하세요:",
-    "The path is too long. Move the file or folder, or shorten its name.": "경로가 너무 깁니다. 파일이나 폴더를 옮기거나 이름을 줄이세요."
+    "The path is too long. Move the file or folder, or shorten its name.": "경로가 너무 깁니다. 파일이나 폴더를 옮기거나 이름을 줄이세요.",
+    "The sound system of this computer is not ready yet. Please wait a moment.": "이 컴퓨터의 사운드 시스템이 아직 준비되지 않았습니다. 잠시 기다려 주세요."
   }
 }

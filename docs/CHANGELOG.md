@@ -51,6 +51,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - Search in transcripts shows "100+ results" when more than 100 lines match, instead of "100 results".
 - On the Download tab, a `file:` link and a link that redirects to itself get a plain sentence instead of the text of yt-dlp.
 - On Windows, a file or folder whose path is too long is named as such, with the reason first, also for single files of a dropped folder.
+- The app opens at once even when the sound system of the computer does not answer. **Start listening** waits for the first look at the microphones and says so, and so does the voice recording.
 
 ## [2.7.0] - 2026-12-24
 

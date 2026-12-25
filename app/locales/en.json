@@ -1399,6 +1399,7 @@
   "The site still asks for a login: check that you are logged in to it in {browser} (on Windows, close {browser} completely if it keeps failing).": "The site still asks for a login: check that you are logged in to it in {browser} (on Windows, close {browser} completely if it keeps failing).",
   "The site still asks for a login: export a fresh cookies.txt file after logging in to it.": "The site still asks for a login: export a fresh cookies.txt file after logging in to it.",
   "The smaller model changed. Choose Retry with a smaller model again.": "The smaller model changed. Choose Retry with a smaller model again.",
+  "The sound system of this computer is not ready yet. Please wait a moment.": "The sound system of this computer is not ready yet. Please wait a moment.",
   "The speech model is downloaded once ({size}). After that it works offline.": "The speech model is downloaded once ({size}). After that it works offline.",
   "The speech model process stopped unexpectedly.": "The speech model process stopped unexpectedly.",
   "The subtitle file is no longer there:\n{path}": "The subtitle file is no longer there:\n{path}",

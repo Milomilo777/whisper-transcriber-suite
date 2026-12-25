@@ -2034,6 +2034,7 @@
     "Double-click a sentence to correct it.": "Dubbelklik op een zin om deze te corrigeren.",
     "It may be damaged or incomplete. Try a new copy.": "Het is misschien beschadigd of onvolledig. Probeer een nieuwe kopie.",
     "To use the microphone, install this package and try again:": "Installeer dit pakket om de microfoon te gebruiken en probeer het opnieuw:",
-    "The path is too long. Move the file or folder, or shorten its name.": "Het pad is te lang. Verplaats het bestand of de map, of kort de naam in."
+    "The path is too long. Move the file or folder, or shorten its name.": "Het pad is te lang. Verplaats het bestand of de map, of kort de naam in.",
+    "The sound system of this computer is not ready yet. Please wait a moment.": "Het geluidssysteem van deze computer is nog niet klaar. Wacht even."
   }
 }

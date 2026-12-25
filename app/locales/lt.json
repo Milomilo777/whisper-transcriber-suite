@@ -2083,6 +2083,7 @@
     "Double-click a sentence to correct it.": "Dukart spustelėkite sakinį, kad jį pataisytumėte.",
     "It may be damaged or incomplete. Try a new copy.": "Failas gali būti sugadintas arba neišsamus. Pabandykite naują kopiją.",
     "To use the microphone, install this package and try again:": "Norėdami naudoti mikrofoną, įdiekite šį paketą ir bandykite dar kartą:",
-    "The path is too long. Move the file or folder, or shorten its name.": "Kelias per ilgas. Perkelkite failą ar aplanką arba sutrumpinkite pavadinimą."
+    "The path is too long. Move the file or folder, or shorten its name.": "Kelias per ilgas. Perkelkite failą ar aplanką arba sutrumpinkite pavadinimą.",
+    "The sound system of this computer is not ready yet. Please wait a moment.": "Šio kompiuterio garso sistema dar neparengta. Šiek tiek palaukite."
   }
 }

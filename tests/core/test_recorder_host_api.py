@@ -350,15 +350,15 @@ def test_refresh_follows_mic_by_name_and_host(monkeypatch):
         live_device_combo=Mock(),
         live_device_var=types.SimpleNamespace(get=lambda: label[0], set=lambda s: label.__setitem__(0, s)),
     )
-    live_tab._refresh_devices(app)
+    live_tab._apply_devices(app, live_tab._first_scan())
     label[0] = "5: WASAPI input A"
     backend.devices[5], backend.devices[8] = backend.devices[8], backend.devices[5]
-    live_tab._refresh_devices(app)
+    live_tab._apply_devices(app, live_tab._first_scan())
     assert live_tab._selected_device_index(app) == 8
 
     # Removing the chosen mic must not start capture on the default instead.
     backend.devices.pop(8)
-    live_tab._refresh_devices(app)
+    live_tab._apply_devices(app, live_tab._first_scan())
     assert label[0] == ""
 
 

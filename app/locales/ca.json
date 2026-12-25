@@ -2034,6 +2034,7 @@
     "Double-click a sentence to correct it.": "Feu doble clic en una frase per corregir-la.",
     "It may be damaged or incomplete. Try a new copy.": "Pot estar malmès o incomplet. Prova-ho amb una còpia nova.",
     "To use the microphone, install this package and try again:": "Per utilitzar el micròfon, instal·leu aquest paquet i torneu-ho a provar:",
-    "The path is too long. Move the file or folder, or shorten its name.": "El camí és massa llarg. Moveu el fitxer o la carpeta, o escurceu-ne el nom."
+    "The path is too long. Move the file or folder, or shorten its name.": "El camí és massa llarg. Moveu el fitxer o la carpeta, o escurceu-ne el nom.",
+    "The sound system of this computer is not ready yet. Please wait a moment.": "El sistema de so d'aquest ordinador encara no està a punt. Espereu un moment."
   }
 }

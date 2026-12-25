@@ -2034,6 +2034,7 @@
     "Double-click a sentence to correct it.": "কোনো বাক্য ঠিক করতে সেটিতে ডাবল-ক্লিক করুন।",
     "It may be damaged or incomplete. Try a new copy.": "এটি ক্ষতিগ্রস্ত বা অসম্পূর্ণ হতে পারে। নতুন একটি কপি দিয়ে চেষ্টা করুন।",
     "To use the microphone, install this package and try again:": "মাইক্রোফোন ব্যবহার করতে এই প্যাকেজটি ইনস্টল করে আবার চেষ্টা করুন:",
-    "The path is too long. Move the file or folder, or shorten its name.": "পাথটি খুব লম্বা। ফাইল বা ফোল্ডারটি সরান, অথবা নামটি ছোট করুন।"
+    "The path is too long. Move the file or folder, or shorten its name.": "পাথটি খুব লম্বা। ফাইল বা ফোল্ডারটি সরান, অথবা নামটি ছোট করুন।",
+    "The sound system of this computer is not ready yet. Please wait a moment.": "এই কম্পিউটারের সাউন্ড সিস্টেম এখনো প্রস্তুত নয়। একটু অপেক্ষা করুন।"
   }
 }
