@@ -3334,6 +3334,13 @@ class TranscriptionService:
                 app.log(_failed_line(t, f"{t.file_path}: {t.error_reason}"))
                 app.refresh()
                 continue
+            if (part := getattr(t, "saved_part", None)) and getattr(t, "resume", False):
+                from core._checkpoint import newest_part
+                if (newest := newest_part(t.file_path, part)) is not None:
+                    t.resume_from_checkpoint, t.audio_track = newest
+                else:
+                    t.resume, t.resume_from_checkpoint = False, ""
+                    app.log(for_details(f"{t.file_path}: the saved part is no longer there; starting at the beginning."))
             # History must identify the very same attempt as the worker, even
             # if the app stops between the insert and delivery of the command.
             try:

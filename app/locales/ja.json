@@ -824,7 +824,7 @@
     "Not started: {error}": "開始されませんでした: {error}",
     "Not updated: {names} changed while Save was rebuilding it, so it was left as it is and still holds the old text; save again to retry.": "更新されていません: 保存による再構築中に {names} が変更されたため、そのままにしました。古いテキストのままです。再試行するにはもう一度保存してください。",
     "Not updated: {names} could not be read or checked when the transcript was opened, so it still holds the old text.": "更新されていません: 文字起こしを開いたときに {names} を読み取りまたは確認できなかったため、古いテキストのままです。",
-    "Not updated: {names} does not match this transcript's last saved version (it was changed elsewhere or comes from another run), so it was left as it is and still holds the old text.": "更新されていません: {names} がこの文字起こしの最後に保存されたバージョンと一致しないため（別の場所で変更されたか、別の実行で作成されたもの）、そのままにしました。古いテキストのままです。",
+    "Not updated: {names} does not match this transcript's last saved version (it was changed elsewhere, comes from another run or was made by an earlier version of the app), so it was left as it is and still holds the old text.": "更新されていません: {names} がこの文字起こしの最後に保存されたバージョンと一致しないため（別の場所で変更されたか、別の実行または以前のバージョンのアプリで作成されたもの）、そのままにしました。古いテキストのままです。",
     "Not updated: {names} is a link to another file, which Save never replaces; it still holds the old text.": "更新されていません: {names} は別のファイルへのリンクであり、保存では置き換えません。古いテキストのままです。",
     "Nothing to save": "保存するものがありません",
     "Notify a web address when a job finishes:": "ジョブの完了時に通知する Web アドレス:",

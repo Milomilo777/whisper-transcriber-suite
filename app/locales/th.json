@@ -824,7 +824,7 @@
     "Not started: {error}": "ไม่ได้เริ่ม: {error}",
     "Not updated: {names} changed while Save was rebuilding it, so it was left as it is and still holds the old text; save again to retry.": "ไม่ได้อัปเดต: {names} เปลี่ยนไประหว่างที่การบันทึกกำลังสร้างใหม่ จึงคงไว้ตามเดิมและยังมีข้อความเก่า บันทึกอีกครั้งเพื่อลองใหม่",
     "Not updated: {names} could not be read or checked when the transcript was opened, so it still holds the old text.": "ไม่ได้อัปเดต: อ่านหรือตรวจสอบ {names} ไม่ได้ตอนเปิดข้อความถอดเสียง จึงยังมีข้อความเก่า",
-    "Not updated: {names} does not match this transcript's last saved version (it was changed elsewhere or comes from another run), so it was left as it is and still holds the old text.": "ไม่ได้อัปเดต: {names} ไม่ตรงกับเวอร์ชันที่บันทึกล่าสุดของข้อความถอดเสียงนี้ (ถูกเปลี่ยนที่อื่นหรือมาจากการเรียกใช้อื่น) จึงคงไว้ตามเดิมและยังมีข้อความเก่า",
+    "Not updated: {names} does not match this transcript's last saved version (it was changed elsewhere, comes from another run or was made by an earlier version of the app), so it was left as it is and still holds the old text.": "ไม่ได้อัปเดต: {names} ไม่ตรงกับเวอร์ชันที่บันทึกล่าสุดของข้อความถอดเสียงนี้ (ถูกเปลี่ยนที่อื่น มาจากการเรียกใช้อื่น หรือสร้างโดยแอปเวอร์ชันก่อนหน้า) จึงคงไว้ตามเดิมและยังมีข้อความเก่า",
     "Not updated: {names} is a link to another file, which Save never replaces; it still holds the old text.": "ไม่ได้อัปเดต: {names} เป็นลิงก์ไปยังไฟล์อื่น ซึ่งการบันทึกจะไม่แทนที่ จึงยังมีข้อความเก่า",
     "Nothing to save": "ไม่มีอะไรให้บันทึก",
     "Notify a web address when a job finishes:": "แจ้งไปยังที่อยู่เว็บเมื่องานเสร็จ:",

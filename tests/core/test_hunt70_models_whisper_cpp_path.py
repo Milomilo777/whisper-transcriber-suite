@@ -61,3 +61,47 @@ def test_without_a_short_name_the_load_fails_and_nothing_is_opened(windows):
     assert not backend.load()
     assert "cannot use this folder" in (backend.get_error() or "")
     assert not opened
+
+
+@pytest.fixture
+def engine_log(monkeypatch, windows):
+    """whisper.cpp tells of a failed load in its log only; the binding returns a model anyway."""
+    lines: list[str] = []
+    listener: list = [None]
+    model = sys.modules["pywhispercpp.model"].Model
+
+    def load(self):
+        for line in lines:
+            if listener[0] is not None:
+                listener[0](2, line)
+
+    monkeypatch.setattr(model, "_init_model", load)
+    monkeypatch.setitem(sys.modules, "_pywhispercpp", SimpleNamespace(
+        whisper_log_set=lambda callback: listener.__setitem__(0, callback)))
+    return lines, listener, wc.WhisperCppBackend(windows[0] / "ggml.bin")
+
+
+READY = "whisper_init_state: compute buffer (decode) =   94.76 MB\n"
+NO_GPU = "whisper_backend_init_gpu: failed to initialize Vulkan0 backend\n"
+
+
+@pytest.mark.parametrize("told", [
+    ["whisper_model_load: invalid model data (bad magic)\n",
+     "whisper_init_with_params_no_state: failed to load model\n"],
+    [NO_GPU, "whisper_init_state: whisper_kv_cache_init() failed for self-attention cache\n"],
+])
+def test_a_model_that_did_not_load_is_refused(engine_log, told):
+    lines, listener, backend = engine_log
+    lines[:] = told
+    said = []
+    assert not backend.load(status_cb=said.append)
+    error = backend.get_error() or ""
+    assert "damaged or there is not enough memory" in error and told[-1].strip() in error
+    assert said[-1] == error and backend._model is None and listener == [None]
+
+
+@pytest.mark.parametrize("told", [[READY], [NO_GPU, READY], [NO_GPU], []])
+def test_a_model_that_loaded_is_used(engine_log, told):
+    lines, listener, backend = engine_log
+    lines[:] = told
+    assert backend.load() and backend.get_error() is None and listener == [None]

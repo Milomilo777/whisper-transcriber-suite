@@ -834,7 +834,7 @@
     "Not started: {error}": "شروع نشد: {error}",
     "Not updated: {names} changed while Save was rebuilding it, so it was left as it is and still holds the old text; save again to retry.": "به‌روز نشد: {names} هنگام بازسازی فایل در مرحلهٔ ذخیره تغییر کرد. برنامه آن را بازنویسی نکرد و متن قبلی باقی ماند. دوباره ذخیره کنید.",
     "Not updated: {names} could not be read or checked when the transcript was opened, so it still holds the old text.": "به‌روز نشد: هنگام باز کردن متن رونویسی، خواندن یا بررسی {names} ممکن نشد، بنابراین هنوز متن قدیمی را دارد.",
-    "Not updated: {names} does not match this transcript's last saved version (it was changed elsewhere or comes from another run), so it was left as it is and still holds the old text.": "به‌روز نشد: {names} با آخرین نسخه ذخیره‌شده این متن رونویسی جور نیست (جای دیگری تغییر کرده یا از اجرای دیگری است)، بنابراین دست نخورد و هنوز متن قدیمی را دارد.",
+    "Not updated: {names} does not match this transcript's last saved version (it was changed elsewhere, comes from another run or was made by an earlier version of the app), so it was left as it is and still holds the old text.": "به‌روز نشد: {names} با آخرین نسخه ذخیره‌شده این متن رونویسی جور نیست (جای دیگری تغییر کرده، از اجرای دیگری است یا با نسخه قدیمی‌تر برنامه ساخته شده)، بنابراین دست نخورد و هنوز متن قدیمی را دارد.",
     "Not updated: {names} is a link to another file, which Save never replaces; it still holds the old text.": "به‌روز نشد: {names} یک پیوند به فایل دیگری است که «ذخیره» هرگز آن را جایگزین نمی‌کند؛ هنوز متن قدیمی را دارد.",
     "Nothing to save": "چیزی برای ذخیره نیست",
     "Notify a web address when a job finishes:": "اطلاع‌رسانی به یک نشانی وب پس از پایان کار:",

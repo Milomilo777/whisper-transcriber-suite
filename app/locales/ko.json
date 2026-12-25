@@ -824,7 +824,7 @@
     "Not started: {error}": "시작되지 않음: {error}",
     "Not updated: {names} changed while Save was rebuilding it, so it was left as it is and still holds the old text; save again to retry.": "업데이트되지 않음: {names} 파일을 저장 과정에서 다시 생성하던 중 파일이 변경되어 덮어쓰지 않았습니다. 이전 텍스트가 남아 있습니다. 다시 저장해 보세요.",
     "Not updated: {names} could not be read or checked when the transcript was opened, so it still holds the old text.": "업데이트되지 않음: 전사본을 열 때 {names}을(를) 읽거나 확인할 수 없어 이전 텍스트가 남아 있습니다.",
-    "Not updated: {names} does not match this transcript's last saved version (it was changed elsewhere or comes from another run), so it was left as it is and still holds the old text.": "업데이트되지 않음: {names}이(가) 이 전사본의 마지막 저장 버전과 일치하지 않아(다른 곳에서 변경되었거나 다른 실행에서 나옴) 그대로 두었으며 이전 텍스트가 남아 있습니다.",
+    "Not updated: {names} does not match this transcript's last saved version (it was changed elsewhere, comes from another run or was made by an earlier version of the app), so it was left as it is and still holds the old text.": "업데이트되지 않음: {names}이(가) 이 전사본의 마지막 저장 버전과 일치하지 않아(다른 곳에서 변경되었거나 다른 실행에서 나왔거나 이전 버전의 앱에서 만들어짐) 그대로 두었으며 이전 텍스트가 남아 있습니다.",
     "Not updated: {names} is a link to another file, which Save never replaces; it still holds the old text.": "업데이트되지 않음: {names}은(는) 다른 파일에 대한 링크이며 저장은 이를 절대 바꾸지 않습니다. 이전 텍스트가 남아 있습니다.",
     "Nothing to save": "저장할 내용 없음",
     "Notify a web address when a job finishes:": "작업이 끝나면 웹 주소로 알림:",

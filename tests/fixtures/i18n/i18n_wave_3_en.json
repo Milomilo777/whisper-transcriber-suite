@@ -62,7 +62,7 @@
   ],
   [
    "warning",
-   "Could not update a.docx; it still holds the OLD text (the details are in app.log). Not updated: a.lrc changed while Save was rebuilding it, so it was left as it is and still holds the old text; save again to retry. Not updated: a.tsv is a link to another file, which Save never replaces; it still holds the old text. Not updated: a.md could not be read or checked when the transcript was opened, so it still holds the old text. Not updated: a.txt does not match this transcript's last saved version (it was changed elsewhere or comes from another run), so it was left as it is and still holds the old text. Cannot rebuild a.pdf here; it still holds the old text."
+   "Could not update a.docx; it still holds the OLD text (the details are in app.log). Not updated: a.lrc changed while Save was rebuilding it, so it was left as it is and still holds the old text; save again to retry. Not updated: a.tsv is a link to another file, which Save never replaces; it still holds the old text. Not updated: a.md could not be read or checked when the transcript was opened, so it still holds the old text. Not updated: a.txt does not match this transcript's last saved version (it was changed elsewhere, comes from another run or was made by an earlier version of the app), so it was left as it is and still holds the old text. Cannot rebuild a.pdf here; it still holds the old text."
   ],
   [
    "success",

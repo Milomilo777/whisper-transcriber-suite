@@ -844,7 +844,7 @@
     "Not started: {error}": "לא הופעל: {error}",
     "Not updated: {names} changed while Save was rebuilding it, so it was left as it is and still holds the old text; save again to retry.": "לא עודכן: {names} השתנה בזמן שהשמירה בנתה אותו מחדש, ולכן הוא נשאר כמות שהוא ועדיין מכיל את הטקסט הישן; שמור שוב כדי לנסות שוב.",
     "Not updated: {names} could not be read or checked when the transcript was opened, so it still holds the old text.": "לא עודכן: לא ניתן היה לקרוא או לבדוק את {names} כשהתמליל נפתח, ולכן הוא עדיין מכיל את הטקסט הישן.",
-    "Not updated: {names} does not match this transcript's last saved version (it was changed elsewhere or comes from another run), so it was left as it is and still holds the old text.": "לא עודכן: {names} אינו תואם לגרסה השמורה האחרונה של התמליל (הוא שונה במקום אחר או מגיע מריצה אחרת), ולכן הוא נשאר כמות שהוא ועדיין מכיל את הטקסט הישן.",
+    "Not updated: {names} does not match this transcript's last saved version (it was changed elsewhere, comes from another run or was made by an earlier version of the app), so it was left as it is and still holds the old text.": "לא עודכן: {names} אינו תואם לגרסה השמורה האחרונה של התמליל (הוא שונה במקום אחר, מגיע מריצה אחרת או נוצר בגרסה קודמת של האפליקציה), ולכן הוא נשאר כמות שהוא ועדיין מכיל את הטקסט הישן.",
     "Not updated: {names} is a link to another file, which Save never replaces; it still holds the old text.": "לא עודכן: {names} הוא קישור לקובץ אחר, והשמירה לעולם אינה מחליפה אותו; הוא עדיין מכיל את הטקסט הישן.",
     "Nothing to save": "אין מה לשמור",
     "Notify a web address when a job finishes:": "שלח הודעה לכתובת אינטרנט בסיום כל משימה:",

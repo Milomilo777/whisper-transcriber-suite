@@ -784,3 +784,37 @@ def test_startup_retries_a_timed_out_cached_version(env):
     assert ytu.refresh_state_if_stale(version_of=_version_of)
     assert ytu.resolve_yt_dlp_path() == str(cached)
     assert not ytu.refresh_state_if_stale(version_of=_version_of)
+
+
+# ----------------------------------------------- what a cut-off update leaves
+
+def _leftovers(target: Path, age: float) -> list[Path]:
+    made = [target.with_name(target.name + end) for end in (".copy", ".new", ".old", ".rejected")]
+    for path in made:
+        path.write_bytes(b"part of yt-dlp")
+        then = path.stat().st_mtime - age
+        os.utime(path, (then, then))
+    return made
+
+
+@pytest.mark.parametrize("moment", ["start", "update"])
+def test_files_of_a_cut_off_update_are_deleted(env, moment):
+    assert _update().status == "updated"
+    target = ytu.cached_path()
+    made = _leftovers(target, age=2 * 3600)
+    if moment == "start":
+        ytu.refresh_state_if_stale(version_of=_version_of)
+    else:
+        _update()
+    assert not any(path.exists() for path in made)
+    assert _version_of(str(target)) and _version_of(str(env.bundled))
+
+
+def test_files_of_an_update_in_another_window_are_left(env):
+    """Between its two renames that update has no program file, only the ``.old`` one."""
+    _update()
+    target = ytu.cached_path()
+    copy, new, old, rejected = _leftovers(target, age=0)
+    target.unlink()
+    ytu.refresh_state_if_stale(version_of=_version_of)
+    assert copy.exists() and new.exists() and old.exists() and rejected.exists()

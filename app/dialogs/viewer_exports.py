@@ -444,6 +444,11 @@ def _matching_audio_path(
             # or a deliberate external edit. Only the saved layout proves a match.
             if signature(fmt, rendered) == wanted:
                 return audio_path
+            if fmt == "pdf":
+                from core.writers import pdf_writer
+
+                if signature(fmt, pdf_writer.write_bytes(segments, audio_path, old_count=True)) == wanted:
+                    return audio_path
         except Exception as e:  # noqa: BLE001 - a writer bug must not block the viewer
             render_error = e
             continue
@@ -680,7 +685,8 @@ def report_notices(report: ExportReport, json_path: str) -> list[tuple[str, str]
                       names=_names(report.unchecked)))
     if report.stale:
         warn.append(_("Not updated: {names} does not match this transcript's "
-                      "last saved version (it was changed elsewhere or comes from another run), "
+                      "last saved version (it was changed elsewhere, comes from another run "
+                      "or was made by an earlier version of the app), "
                       "so it was left as it is and still holds the old text.",
                       names=_names(report.stale)))
     if report.unrebuildable:

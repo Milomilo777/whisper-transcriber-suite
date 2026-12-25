@@ -104,7 +104,7 @@ try:
     from .logging_setup import setup_logging, worker_log_filename
     from .storage import profile_reader
     from .task import TranscriptionTask, valid_retry_output_id
-    from .media_audio import audio_ordinal
+    from .media_audio import audio_ordinal, joined_past_reach
     from .translate_task import normalise_task
     from .transcriber import (
         get_effective_device,
@@ -1611,6 +1611,9 @@ def _main() -> int:
                 emit("language_detected", language=lang, probability=prob, file_path=file_path)
 
             try:
+                if joined_past_reach(file_path):
+                    log_cb("WARN: this file is several recordings joined end to end, and not all "
+                           "of it can be read. Transcribe the recordings one by one.")
                 # No idle sleep mid-job: see core/keep_awake.py.
                 with keep_awake():
                     task_settings.require_model_selection(command.get("model_selection"), _transcriber.config)

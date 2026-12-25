@@ -874,7 +874,7 @@
     "Not started: {error}": "لم يبدأ: {error}",
     "Not updated: {names} changed while Save was rebuilding it, so it was left as it is and still holds the old text; save again to retry.": "لم يُحدَّث: تغيَّر {names} أثناء إعادة إنشائه بواسطة «حفظ»، لذا تُرك كما هو ولا يزال يحتوي على النص القديم؛ احفظ مرة أخرى لإعادة المحاولة.",
     "Not updated: {names} could not be read or checked when the transcript was opened, so it still holds the old text.": "لم يُحدَّث: تعذَّرت قراءة {names} أو التحقق منه عند فتح النص المُفرَّغ، لذا لا يزال يحتوي على النص القديم.",
-    "Not updated: {names} does not match this transcript's last saved version (it was changed elsewhere or comes from another run), so it was left as it is and still holds the old text.": "لم يُحدَّث: {names} لا يطابق آخر نسخة محفوظة من هذا النص المُفرَّغ (تغيَّر في مكان آخر أو جاء من تشغيل آخر)، لذا تُرك كما هو ولا يزال يحتوي على النص القديم.",
+    "Not updated: {names} does not match this transcript's last saved version (it was changed elsewhere, comes from another run or was made by an earlier version of the app), so it was left as it is and still holds the old text.": "لم يُحدَّث: {names} لا يطابق آخر نسخة محفوظة من هذا النص المُفرَّغ (تغيَّر في مكان آخر أو جاء من تشغيل آخر أو أنشأه إصدار سابق من التطبيق)، لذا تُرك كما هو ولا يزال يحتوي على النص القديم.",
     "Not updated: {names} is a link to another file, which Save never replaces; it still holds the old text.": "لم يُحدَّث: {names} رابط إلى ملف آخر، و«حفظ» لا يستبدله أبدًا؛ لا يزال يحتوي على النص القديم.",
     "Nothing to save": "لا شيء للحفظ",
     "Notify a web address when a job finishes:": "إبلاغ عنوان ويب عند انتهاء مهمة:",

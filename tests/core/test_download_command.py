@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 import re
+import subprocess
 
 import pytest
 
@@ -19,6 +20,8 @@ from app.services.download_service import (
     parse_progress_line,
     select_saved_path,
 )
+from core.paths import bundled_binary
+from tests.timing import HANG_TIMEOUT
 
 
 def _task(folder: str = "/tmp/out", url: str = "https://www.youtube.com/watch?v=abc",
@@ -664,3 +667,75 @@ def test_the_persons_own_yt_dlp_configuration_is_left_out(mode):
         assert cmd[cmd.index("--cookies-from-browser") + 1] == "firefox"
         assert cmd[cmd.index("--js-runtimes") + 1] == "deno:d"
         assert cmd[cmd.index("--ffmpeg-location") + 1] == "b"
+
+
+def _selector(task):
+    cmd = build_download_command(task, yt_dlp_path="ytdlp", bin_path="bin")
+    return cmd[cmd.index("-f") + 1]
+
+
+@pytest.mark.parametrize("video, audio", [("best_video", "best_audio"), ("specific", "best_audio"),
+                                          ("best_video", "specific")])
+def test_a_mac_asks_for_the_codecs_quicktime_shows_first(monkeypatch, video, audio):
+    task = _task(video_kind=video, audio_kind=audio)
+    monkeypatch.setattr("sys.platform", "win32")
+    other = _selector(task)
+    monkeypatch.setattr("sys.platform", "darwin")
+    chosen = _selector(task)
+    shown = "bv*[ext=mp4][vcodec~='^(avc|h264|hvc1)']"
+    first, aac = f"{shown}[height>=720]/bv*[ext=mp4][height>=720]/{shown}/", "ba[ext=m4a][acodec^=mp4a]/"
+    assert (first in chosen, aac in chosen) == (video == "best_video", audio == "best_audio")
+    # Only a preference: without those codecs the choice is the one of the other systems.
+    assert "avc" not in other and "mp4a" not in other
+    assert chosen.replace(first, "").replace(aac, "") == other
+
+
+def _format(name, ext, video, audio, height=None, rate=100):
+    return {"format_id": name, "ext": ext, "vcodec": video, "acodec": audio, "height": height,
+            "width": height and height * 16 // 9, "tbr": rate, "protocol": "https", "url": f"http://127.0.0.1:9/x.{ext}"}
+
+
+_AAC = _format("140", "m4a", "none", "mp4a.40.2", rate=128)
+_SMALL = _format("18", "mp4", "avc1.42001E", "mp4a.40.2", 360, 500)
+_AV1 = _format("401", "mp4", "av01.0.12M.08", "none", 2160, 9000)
+
+
+@pytest.mark.parametrize("formats, expected", [
+    ([_SMALL, _AAC, _format("137", "mp4", "avc1.640028", "none", 1080, 4000), _AV1], "137+140"),
+    ([_SMALL, _AAC, _AV1], "401+140"),  # not 360p because the only H.264 is that small
+    ([_format("low", "mp4", "avc1.42001E", "none", 240, 200), _AAC,
+      _format("high", "mp4", "hvc1.1.6.L150", "none", 2160, 9000)], "high+140"),
+    ([_format("low", "mp4", "avc1.42001E", "none", 240, 200), _AAC,
+      _format("same", "mp4", "av01.0.08M.08", "none", 1080, 2000),
+      _format("hevc", "mp4", "hvc1.1.6.L120", "none", 1080, 2000)], "hevc+140"),
+    # QuickTime Player opens HEVC with the tag hvc1 only.
+    ([_format("137", "mp4", "avc1.640028", "none", 1080, 4000), _AAC,
+      _format("high", "mp4", "hev1.1.6.L150", "none", 2160, 9000)], "137+140"),
+    # An old or wide recording has nothing of 720 lines.
+    ([_format("135", "mp4", "avc1.4d401f", "none", 480, 900), _AAC,
+      _format("397", "mp4", "av01.0.04M.08", "none", 480, 700)], "135+140"),
+    ([_AAC, _format("only", "webm", "vp9", "none", 1080, 3000)], "only+140"),
+])
+def test_what_a_mac_gets_from_yt_dlp(monkeypatch, tmp_path, formats, expected):
+    monkeypatch.setattr("sys.platform", "darwin")
+    chosen = _selector(_task())
+    monkeypatch.undo()
+    info = tmp_path / "info.json"
+    info.write_text(json.dumps({
+        "id": "x", "title": "t", "extractor": "generic", "extractor_key": "Generic",
+        "webpage_url": "http://127.0.0.1:9/x", "formats": formats,
+    }), encoding="utf-8")
+    try:
+        run = subprocess.run(
+            [bundled_binary("yt-dlp"), "--ignore-config", "--load-info-json", str(info), "-f", chosen,
+             "--merge-output-format", "mp4", "--simulate", "--print", "format_id"],
+            stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=HANG_TIMEOUT)
+    except FileNotFoundError:
+        pytest.skip("yt-dlp is not available")
+    assert run.stdout.strip() == expected, run.stderr
+
+
+def test_a_mac_keeps_the_best_streams_for_mkv(monkeypatch):
+    monkeypatch.setattr("sys.platform", "darwin")
+    cmd = build_download_command(_task(output="mkv"), yt_dlp_path="ytdlp", bin_path="bin")
+    assert "vcodec" not in cmd[cmd.index("-f") + 1]
