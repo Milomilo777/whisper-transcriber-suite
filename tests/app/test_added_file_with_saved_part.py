@@ -6,7 +6,7 @@ from types import SimpleNamespace
 import pytest
 
 from app import app as desktop
-from core import _checkpoint as cp, transcriber as tr
+from core import _checkpoint as cp, task_settings, transcriber as tr
 from core.task import TranscriptionTask
 from tests.app.test_silent_file_at_add import app  # noqa: F401
 from tests.core.test_transcription_endpoint_bounds import endpoint_case  # noqa: F401
@@ -92,6 +92,72 @@ def test_other_settings_are_not_asked(stopped, change):
     assert cp.recovery_header(str(stopped.audio)) == stopped.saved
 
 
+@pytest.fixture
+def finished(stopped):
+    """The words were complete; the earlier run stopped at what comes after them."""
+    cp.checkpoint_path(str(stopped.audio)).unlink()
+    tr._write_periodic_checkpoint(
+        TranscriptionTask(str(stopped.audio)), [{"start": 0.0, "end": 1.0, "text": "first words"}], 1.4, "en", 0.9,
+        None, transcription_completed=True)
+    return stopped
+
+
+@pytest.mark.parametrize("change, asked", [
+    ({}, True), ({"model": {"name": "faster-whisper-tiny"}}, False), ({"initial_prompt": "other names"}, False),
+    ({"transcribe_backend": "openvino"}, False),
+])
+def test_finished_words_are_offered_to_the_same_settings_only(finished, change, asked):
+    finished.app.app_config.update(change)
+    finished.app._engine_uses_whisper_model = lambda: False
+    finished.app.add()
+    task, = finished.app.queue
+    assert bool(finished.asked) is asked and task.resume is asked
+
+
+def test_finished_words_of_an_engine_with_its_own_model_are_not_offered(finished, monkeypatch):
+    """The saved part does not name the model of such an engine, so another one can be chosen now."""
+    monkeypatch.setitem(tr.config, "transcribe_backend", "cloud_stt")
+    finished.app.app_config = {**tr.config, "output_formats": ["srt"], "cloud_stt_model": "other"}
+    finished.app._engine_uses_whisper_model = lambda: False
+    cp.checkpoint_path(str(finished.audio)).unlink()
+    tr._write_periodic_checkpoint(
+        TranscriptionTask(str(finished.audio)), [{"start": 0.0, "end": 1.0, "text": "first words"}], 1.4, "en", 0.9,
+        None, transcription_completed=True)
+    assert cp.recovery_header(str(finished.audio))["backend"] == "cloud_stt"
+    finished.app.add()
+    assert finished.asked == [] and not finished.app.queue[0].resume
+
+
+def test_the_settings_of_the_job_count(stopped):
+    def options(task):
+        task.task_settings = {**task_settings.snapshot(stopped.app.app_config), "initial_prompt": "other names"}
+        return True
+
+    stopped.app._apply_task_options = options
+    stopped.app.add()
+    assert stopped.asked == [] and not stopped.app.queue[0].resume
+
+
+def test_the_settings_of_the_folder_count(stopped):
+    (stopped.audio.parent / ".whisperproject.json").write_text('{"initial_prompt": "other names"}', encoding="utf-8")
+    stopped.app.add()
+    assert stopped.asked == [] and not stopped.app.queue[0].resume
+
+
+@pytest.mark.parametrize("batch", [False, True])
+def test_a_model_changed_during_the_question_queues_nothing(stopped, monkeypatch, batch):
+    def answer(*args, **kwargs):
+        stopped.app.app_config["whisper_model"] = "another"
+        return True
+
+    monkeypatch.setattr(desktop.messagebox, "askyesno", answer)
+    if batch:
+        stopped.app._bulk_enqueue([str(stopped.audio)])
+    else:
+        stopped.app.add()
+    assert stopped.app.queue == [] and stopped.app.app_config["whisper_model"] == "another"
+
+
 def test_a_changed_or_damaged_recording_is_not_asked(stopped):
     part, = cp.partials_dir().glob("*.json")
     text = part.read_bytes()
@@ -131,22 +197,53 @@ def test_one_question_for_many_files(monkeypatch):
     assert text.count("talk") == 10 and text.endswith("…") and all(task.resume for task in tasks)
 
 
-@pytest.mark.parametrize("same_run", [True, False])
-def test_words_saved_after_the_question_are_used_too(stopped, monkeypatch, same_run):
-    """A cancelled job saves its last words when it ends, which can be after the file was added again."""
+def _dispatched(stopped, monkeypatch):
     from tests.core.test_task_settings import _service_with
 
+    service, _worker, sent = _service_with(stopped.app.app_config, stopped.app.queue, monkeypatch)
+    service.dispatch_waiting()
+    command, = sent
+    return command
+
+
+def test_words_saved_after_the_question_are_used_too(stopped, monkeypatch):
+    """A cancelled job saves its last words when it ends, which can be after the file was added again."""
     stopped.app.add()
-    task, = stopped.app.queue
     later = TranscriptionTask(str(stopped.audio))
-    if same_run:
-        later.run_id = stopped.saved["owner_run_id"]
+    later.run_id = stopped.saved["owner_run_id"]
     segments = [{"start": 0.0, "end": 1.0, "text": "first words"}, {"start": 1.0, "end": 1.4, "text": "more"}]
     cp.checkpoint_path(str(stopped.audio)).unlink()
     tr._write_periodic_checkpoint(later, segments, 1.4, "en", 0.9, None)
     newest = cp.recovery_header(str(stopped.audio))
     assert newest["resume_id"] != stopped.saved["resume_id"]
-    service, _worker, sent = _service_with(stopped.app.app_config, [task], monkeypatch)
-    service.dispatch_waiting()
-    command, = sent
-    assert command["resume_from_checkpoint"] == (newest if same_run else stopped.saved)["resume_id"]
+    assert _dispatched(stopped, monkeypatch)["resume_from_checkpoint"] == newest["resume_id"]
+
+
+@pytest.mark.parametrize("other_job", ["saved its words", "removed the saved part"])
+def test_a_part_that_is_gone_when_its_turn_comes_starts_again(stopped, monkeypatch, other_job):
+    """The engine refuses a part that is no longer there; the row must not end as an error."""
+    stopped.app.add()
+    if other_job == "saved its words":
+        other = TranscriptionTask(str(stopped.audio))
+        other.language, other.run_id = "de", "0123456789abcdef"
+        tr._write_periodic_checkpoint(other, [{"start": 0.0, "end": 1.0, "text": "Worte"}], 1.0, "de", 0.9, None)
+        assert cp.recovery_header(str(stopped.audio))["resume_id"] != stopped.saved["resume_id"]
+    else:
+        cp.checkpoint_path(str(stopped.audio)).unlink()
+    command = _dispatched(stopped, monkeypatch)
+    assert not command["resume"] and "resume_from_checkpoint" not in command
+
+
+def test_two_parts_that_name_no_run_are_not_the_same_run(stopped, monkeypatch):
+    monkeypatch.setattr(cp, "recovery_header", lambda source: {**stopped.saved, "resume_id": "b" * 32, "owner_run_id": ""})
+    assert cp.newest_part(str(stopped.audio), (stopped.saved["resume_id"], None, "")) is None
+
+
+def test_a_part_that_cannot_be_read_for_a_moment_is_still_sent(stopped, monkeypatch):
+    def busy(source):
+        raise PermissionError(13, "in use")
+
+    stopped.app.add()
+    monkeypatch.setattr(cp, "recovery_header", busy)
+    command = _dispatched(stopped, monkeypatch)
+    assert command["resume"] and command["resume_from_checkpoint"] == stopped.saved["resume_id"]

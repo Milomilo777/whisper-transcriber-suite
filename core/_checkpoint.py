@@ -1167,8 +1167,11 @@ def unfinished_part(
 ) -> tuple[str, int | None, str] | None:
     """(receipt, audio track, earlier run) of the saved part that a new job with these settings continues.
 
-    None when there is none, or when the job asks for something else than the earlier run: the
-    worker would refuse the part then. Reads the header only and changes nothing.
+    None when there is none, or when the job asks for something else than the earlier run. The
+    worker takes finished words whatever the model is now, but a person who adds the file again
+    after choosing another one wants that model: they must match here as well. A part of another
+    engine is always finished, and does not say which model that engine used. Reads the header
+    only and changes nothing.
     """
     from .media_audio import audio_ordinal
 
@@ -1181,28 +1184,33 @@ def unfinished_part(
     receipt = resume_checkpoint_id(data.get("resume_id"))
     backend = str(cfg.get("transcribe_backend") or "faster_whisper").strip().lower()
     if (not receipt or matching_resume_source(data, source_path) is None
-            or (backend != "faster_whisper" and data.get("transcription_completed") is not True)
+            or backend != "faster_whisper"
             or data.get("whisper_task") != whisper_task
             or (data.get("requested_language") or "") != (language or "")
             or (data.get("languages") or None) != (list(languages) if languages else None)
             or validate_checkpoint(
-                data, backend=backend, model_name=model_name,
+                {**data, "transcription_completed": False}, backend=backend, model_name=model_name,
                 cfg_fingerprint=accepted_fingerprints(config_for_resume(data, cfg, whisper_task), whisper_task))):
         return None
     return receipt, audio_ordinal(data.get("audio_track")), str(data.get("owner_run_id") or "")
 
 
-def newest_part(source_path: str, part: tuple[str, int | None, str]) -> tuple[str, int | None]:
-    """The receipt and audio track of ``part`` now: a job just cancelled still saved its last words."""
+def newest_part(source_path: str, part: tuple[str, int | None, str]) -> tuple[str, int | None] | None:
+    """The receipt and audio track of ``part`` now: a job just cancelled still saved its last words.
+
+    None when the part is gone or another job on the file has replaced it: the worker would refuse it.
+    """
     from .media_audio import audio_ordinal
 
     try:
         data = recovery_header(source_path)
     except OSError:
-        data = None
-    receipt = resume_checkpoint_id(data.get("resume_id")) if data and part[2] else ""
-    if not data or not receipt or data.get("owner_run_id") != part[2]:
-        return part[:2]
+        return part[:2]  # in use for a moment; the worker reads it again
+    receipt = resume_checkpoint_id(data.get("resume_id")) if data else ""
+    if not data or not receipt:
+        return None
+    if receipt != part[0] and not (part[2] and data.get("owner_run_id") == part[2]):
+        return None
     return receipt, audio_ordinal(data.get("audio_track"))
 
 
