@@ -79,6 +79,62 @@ def test_srt_number_after_a_blank_line_is_text_unless_it_is_the_next_cue(tmp_pat
     assert _texts(tmp_path, "e.srt", body) == ["In the year 1999", "Count 10"]
 
 
+def _clock(second: int) -> str:
+    return f"00:00:0{second},000 --> 00:00:0{second},500"
+
+
+def _counted(counters: list[str]) -> str:
+    return "".join(f"{counter}\n{_clock(i)}\ntext {i}\n\n" for i, counter in enumerate(counters, start=1))
+
+
+@pytest.mark.parametrize("counters", [
+    ["\u06f1", "\u06f2", "\u06f3"], ["\u0661", "\u0662", "\u0663"], ["1", "2", "\uff13"],  # Persian, Arabic, full width
+    ["1.", "2.", "3."], ["#1", "#2", "#3"], ["1.0", "2.0", "3.0"], ["Cue 1", "Cue 2", "Cue 3"],
+    ["1", "\u202b2\u202c", "\u20683\u2069"], ["\ufeff1", " 2 ", "0003"], ["9", "10", "1"],
+])
+def test_srt_cue_numbers_in_any_writing_never_become_text(tmp_path, counters):
+    assert _texts(tmp_path, "a.srt", _counted(counters)) == ["text 1", "text 2", "text 3"]
+    # "\r\r\n" line ends: a blank line after every line.
+    doubled = _counted(counters).replace("\n", "\r\r\n")
+    assert _texts(tmp_path, "b.srt", doubled) == ["text 1", "text 2", "text 3"]
+
+
+@pytest.mark.parametrize("identifiers", [["intro", "c2", "end"], ["a1-f", "b2-7", "c3-1"]])
+def test_srt_word_identifiers_never_become_text(tmp_path, identifiers):
+    assert _texts(tmp_path, "a.srt", _counted(identifiers)) == ["text 1", "text 2", "text 3"]
+
+
+@pytest.mark.parametrize("body, expected", [
+    # No cue numbers: a number is text, also when the next cue follows at once.
+    (f"{_clock(1)}\nIn\n\n1984\n{_clock(2)}\nx\n", ["In 1984", "x"]),
+    (f"{_clock(1)}\nIn\n\n1984\n{_clock(2)}\nor\n\n1986\n{_clock(3)}\nx\n6\n{_clock(4)}\ny\n",
+     ["In 1984", "or 1986", "x 6", "y"]),
+    (f"{_clock(1)}\nIn\n\n1984\n", ["In 1984"]),
+    (f"{_clock(1)}\nIn\n\n1984\n{_clock(2)}\nand\n\n1985", ["In 1984", "and 1985"]),
+    (f"{_clock(1)}\nx\n6\n{_clock(2)}\nIn\n\n1984\n{_clock(3)}\ny\n", ["x 6", "In 1984", "y"]),
+    # The first number is missing, or one on the way.
+    (f"{_clock(1)}\na\n\n2\n{_clock(2)}\nb\n\n3\n{_clock(3)}\nc\n", ["a", "b", "c"]),
+    (f"1\n{_clock(1)}\na\n\n{_clock(2)}\nb\n\n3\n{_clock(3)}\nc\n", ["a", "b", "c"]),
+    (f"1\n{_clock(1)}\na\n\nYes!\n{_clock(2)}\nb\n\n3\n{_clock(3)}\nc\n", ["a Yes!", "b", "c"]),
+    # Written in another way than the cue numbers: text.
+    (f"1\n{_clock(1)}\na\n\n10!\n{_clock(2)}\nb\n\n3 left\n", ["a 10!", "b 3 left"]),
+    (f"1\n{_clock(1)}\na\n\n2 left\n\n", ["a 2 left"]),
+    (f"1\n{_clock(1)}\na\n\n{'7' * 5000}\n{_clock(2)}\nb\n", ["a " + "7" * 5000, "b"]),
+    # A file cut off after the number of the next cue.
+    (f"\u06f1\n{_clock(1)}\na\n\n\u06f2\n", ["a"]),
+    (f"1.\n{_clock(1)}\na\n\n2.", ["a"]),
+    # Lines in the place of identifiers, but not for every cue.
+    (f"{_clock(1)}\na\n\nb\n{_clock(2)}\nc\n\nd\n{_clock(3)}\ne\n", ["a b", "c d", "e"]),
+])
+def test_srt_line_before_a_timing_line_is_text_or_a_number(tmp_path, body, expected):
+    assert _texts(tmp_path, "a.srt", body) == expected
+
+
+def test_converted_srt_does_not_repeat_foreign_cue_numbers(tmp_path):
+    body = _counted(["\u06f1", "\u06f2"])
+    assert _converted(tmp_path, "a.srt", body, "srt") == _counted(["1", "2"]).rstrip("\n") + "\n"
+
+
 def test_vtt_cue_still_ends_at_a_blank_line(tmp_path):
     body = ("WEBVTT\n\n00:01.000 --> 00:02.000\nshown\n\nNOTE hidden\n\nSTYLE\nalso hidden\n\n"
             "intro\n00:03.000 --> 00:04.000\nnext\n")

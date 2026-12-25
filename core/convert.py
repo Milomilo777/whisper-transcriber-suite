@@ -63,6 +63,7 @@ import stat
 import sys
 import tempfile
 import time
+import unicodedata
 import uuid
 from pathlib import Path
 from collections.abc import Callable, Iterable
@@ -407,46 +408,92 @@ def _cue_lines(text: str, *, keep_lines: bool) -> str:
     return _shown_lines(" ".join(line.split()) for line in text.split("\n"))
 
 
-def _cue_number(line: str) -> int | None:
-    """The SRT cue number that *line* holds, or None."""
-    stripped = line.strip().strip(_LEADING_INVISIBLE)
-    # A longer run of digits is no counter (and int() refuses a very long one).
-    return int(stripped) if _is_ascii_digits(stripped) and len(stripped) < 19 else None
+def _cue_counter(line: str) -> tuple[str, int] | None:
+    """``(form, number)`` of a line that can count SRT cues, or None.
 
-
-def _srt_text_after_blank(
-    lines: list[str], i: int, timing_at: int, numbered: bool,
-) -> tuple[list[str], int]:
-    """The rest of an SRT cue from the blank line at *i* on, and where it ends.
-
-    SubRip has no way to mark a blank line as text, but files made by hand or
-    by other programs contain them, and players show what follows. So the text
-    runs to the next line with an arrow, without the cue number in front of it.
-    That number stands right before the timing line. With a blank line between
-    them (some files have one after every line) or at the end of a cut file it
-    is a number only when this cue, whose timing line is *timing_at*, is
-    written the same way or the count goes on.
+    The form is the line without invisible marks, with "0" for its digits, which
+    may be of any script: "2.", "\u0662." and "13." all have the form "0.".
     """
-    end = i
-    while end < len(lines) and "-->" not in lines[end]:
-        end += 1
-    # normalize_text drops control characters too: old files end in 0x1A.
-    held = [k for k in range(i, end) if _normalize_text(lines[k])]
-    following = _cue_number(lines[held[-1]]) if held else None
-    if following is not None:
-        last, before = held[-1], timing_at - 1
-        while before >= 0 and not lines[before].strip():
-            before -= 1
-        own = _cue_number(lines[before]) if before >= 0 else None
-        if end < len(lines) and last == end - 1:
-            is_number = numbered or not lines[last - 1].strip()
-        else:
-            is_number = own is not None and (
-                following == own + 1 or (end < len(lines) and before < timing_at - 1)
-            )
-        if is_number:
+    bare = "".join(ch for ch in line if unicodedata.category(ch) != "Cf").strip()
+    digits = re.findall(r"\d+", bare)
+    # A longer run of digits is no counter (and int() refuses a very long one).
+    if not digits or max(map(len, digits)) > 18:
+        return None
+    return re.sub(r"\d+", "0", bare), int(digits[0])
+
+
+def _has_srt_identifiers(lines: list[str]) -> bool:
+    """True when one word that is no number ("intro", "b2-7") introduces every cue."""
+    leads = [lines[k - 1] if k and (k == 1 or not lines[k - 2].strip()) else ""
+             for k, line in enumerate(lines) if "-->" in line and _timing(line)]
+    return all(len(lead.split()) == 1 and any(ch.isalpha() for ch in lead) for lead in leads)
+
+
+class _SrtCounters:
+    """Tells the line that counts an SRT cue from the text of the cue before it.
+
+    Text can be a number too, a year for example, so a line is a counter only
+    when other cues of the file are counted in the same form.
+    """
+
+    def __init__(self, lines: list[str]) -> None:
+        self._lines = lines
+        self._identifiers = _has_srt_identifiers(lines)
+        self._forms: set[str] = set()
+        self._text_to = -1  # the last line that was read as text after a blank line
+
+    def _next_arrow(self, i: int) -> int:
+        while i < len(self._lines) and "-->" not in self._lines[i]:
+            i += 1
+        return i
+
+    def timing_line(self, i: int) -> bool:
+        """Note how the cue with its timing line at *i* is counted; True if by a plain number."""
+        lines, lead = self._lines, i - 1
+        if lead <= self._text_to or (lead and lines[lead - 1].strip()):
+            return False
+        counter = _cue_counter(lines[lead])
+        if counter:
+            self._forms.add(counter[0])
+        return _is_ascii_digits(lines[lead])
+
+    def text_after_blank(self, i: int, timing_at: int) -> tuple[list[str], int]:
+        """The rest of an SRT cue from the blank line at *i* on, and where it ends.
+
+        SubRip has no way to mark a blank line as text, but files made by hand or
+        by other programs contain them, and players show what follows. So the text
+        runs to the next line with an arrow, without the counter in front of it.
+        """
+        lines, end = self._lines, self._next_arrow(i)
+        # normalize_text drops control characters too: old files end in 0x1A.
+        held = [k for k in range(i, end) if _normalize_text(lines[k])]
+        if held and self._is_counter(held[-1], end, timing_at):
             held.pop()
-    return [lines[k] for k in held], end
+        if held:
+            self._text_to = held[-1]
+        return [lines[k] for k in held], end
+
+    def _is_counter(self, last: int, end: int, timing_at: int) -> bool:
+        lines, counter = self._lines, _cue_counter(self._lines[last])
+        if end < len(lines) and last == end - 1:
+            if self._identifiers:
+                return True
+            if counter is None:
+                return False
+            # When the first number is missing, the count still goes on after this one.
+            arrow = self._next_arrow(end + 1)
+            after = _cue_counter(lines[arrow - 1]) if arrow < len(lines) else None
+            return counter[0] in self._forms or after == (counter[0], counter[1] + 1)
+        # With a blank line before the timing line (some files have one after every
+        # line) or at the end of a cut file it is a counter only when this cue is
+        # written the same way or the count goes on.
+        before = timing_at - 1
+        while before > self._text_to and not lines[before].strip():
+            before -= 1
+        own = _cue_counter(lines[before]) if before > self._text_to else None
+        if counter is None or own is None or counter[0] != own[0]:
+            return False
+        return counter[1] == own[1] + 1 or (end < len(lines) and before < timing_at - 1)
 
 
 def _parse_cue_format(
@@ -456,8 +503,7 @@ def _parse_cue_format(
 
     A cue starts at a timing line (``start --> end``) and its payload runs
     to the next blank line or the next timing line; in SRT, text after the
-    blank line still belongs to the cue (:func:`_srt_text_after_blank`).
-    Whitespace-only lines
+    blank line still belongs to the cue (:class:`_SrtCounters`). Whitespace-only lines
     BEFORE the text are skipped, not treated as the end: YouTube's VTT puts
     a single space on a cue's first payload line, and splitting there cut
     the cue's text off its timing. In numbered compact files a trailing
@@ -474,6 +520,7 @@ def _parse_cue_format(
     """
     lines = text.replace("\r\n", "\n").replace("\r", "\n").split("\n")
     numbered = False
+    counters = _SrtCounters(lines)
     segments: list[dict] = []
     skipped = 0
     i, n = 0, len(lines)
@@ -498,7 +545,7 @@ def _parse_cue_format(
                 continue
             i += 1
             continue
-        if i and (i == 1 or not lines[i - 2].strip()) and _is_ascii_digits(lines[i - 1]):
+        if i and counters.timing_line(i):
             numbered = True
         g = m.groups()
         start = _clock_to_seconds(g[0], g[1], g[2], g[3])
@@ -519,7 +566,7 @@ def _parse_cue_format(
             body_lines.append(lines[i])
             i += 1
         if not vtt and i < n and not lines[i].strip():
-            more, i = _srt_text_after_blank(lines, i, timing_at, numbered)
+            more, i = counters.text_after_blank(i, timing_at)
             body_lines += more
         # A payload line holding only invisible marks (RLM / ZWSP / a
         # mid-file BOM — the set _timing strips from timing lines) is

@@ -93,6 +93,28 @@ def test_every_line_is_kept_in_time_order(target, source, cues):
     _check_text(cues, source, target)
 
 
+def _check_counters(cues, counter: str, digits: str) -> None:
+    """SRT cues counted by *counter* ("" = not at all), the next one right after the last line."""
+    blocks = []
+    for number, (at, lines) in enumerate(cues, start=1):
+        written = counter.format(str(number).translate(str.maketrans("0123456789", digits)))
+        text = "\n\n".join(line for line, _blank in lines) + ("\n\n" if counter else "\n")
+        blocks.append((written and written + "\n") + f"00:00:0{at}.000 --> 00:00:{at + 1:02d}.000\n{text}")
+    assert [cue["text"] for cue in convert._parse_cue_format("".join(blocks), "x")] == [
+        " ".join(line for line, _blank in lines) for _at, lines in cues]
+
+
+_COUNTERS = st.sampled_from(["", "{}", "{}.", "#{}", "{}.0", "\u202b{}\u202c", "Cue {}", "[{}]"])
+_DIGITS = st.sampled_from(["0123456789", "\u06f0\u06f1\u06f2\u06f3\u06f4\u06f5\u06f6\u06f7\u06f8\u06f9",
+                           "\u0660\u0661\u0662\u0663\u0664\u0665\u0666\u0667\u0668\u0669"])
+
+
+@_SETTINGS
+@given(cues=_cues, counter=_COUNTERS, digits=_DIGITS)
+def test_no_counter_becomes_text_and_no_number_is_lost(cues, counter, digits):
+    _check_counters(cues, counter, digits)
+
+
 # Not from WebVTT or ASS to SRT: there "<i>" can be text, and SRT cannot escape it.
 @pytest.mark.parametrize("source, target", [
     ("srt", "srt"), ("srt", "vtt"), ("srt", "ass"), ("vtt", "vtt"), ("vtt", "ass"), ("ass", "vtt"), ("ass", "ass"),
@@ -105,13 +127,25 @@ def test_a_second_conversion_changes_nothing(source, target, cues):
 
 # ----------------------------------------------------------- controls
 
-def _no_text_after_blank(lines, i, _timing_at, _numbered):
+def _is_plain_number(self, last, _end, _timing_at):
+    return convert._is_ascii_digits(self._lines[last])
+
+
+@pytest.mark.parametrize("broken", [_is_plain_number, lambda *_args: False])
+def test_the_counter_run_notices_a_broken_reader(monkeypatch, broken):
+    monkeypatch.setattr(convert._SrtCounters, "_is_counter", broken)
+    run = _SETTINGS(given(cues=_cues, counter=_COUNTERS, digits=_DIGITS)(_check_counters))
+    with pytest.raises(AssertionError):
+        run()
+
+
+def _no_text_after_blank(_self, i, _timing_at):
     return [], i
 
 
 @pytest.mark.parametrize("source, name, broken", [
-    ("srt", "_srt_text_after_blank", _no_text_after_blank),
-    ("srt", "_cue_number", lambda _line: None),
+    ("srt", "_SrtCounters.text_after_blank", _no_text_after_blank),
+    ("srt", "_cue_counter", lambda _line: None),
     ("srt", "_in_time_order", lambda segments: segments),
     ("ass", "_in_time_order", lambda segments: sorted(segments, key=lambda s: (s["start"], s["text"]))),
     ("srt", "_SRT_OVERRIDE", re.compile(r"\{[^{}]*\}")),
@@ -119,7 +153,7 @@ def _no_text_after_blank(lines, i, _timing_at, _numbered):
     ("ass", "_cue_lines", lambda text, keep_lines: " ".join(text.split())),
 ])
 def test_the_text_run_notices_a_broken_reader(monkeypatch, source, name, broken):
-    monkeypatch.setattr(convert, name, broken)
+    monkeypatch.setattr(f"core.convert.{name}", broken)
     run = _SETTINGS(given(cues=_cues)(lambda cues: _check_text(cues, source, "srt")))
     with pytest.raises(AssertionError):
         run()
