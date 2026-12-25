@@ -63,6 +63,7 @@ import stat
 import sys
 import tempfile
 import time
+import unicodedata
 import uuid
 from pathlib import Path
 from collections.abc import Callable, Iterable
@@ -183,6 +184,16 @@ def _clock_to_seconds(
 
 # --- per-format parsers (return list of {start, end, text}) -----------------
 
+def _in_time_order(segments: list[dict]) -> list[dict]:
+    """Sort cues by start; cues that start together keep the order of the file.
+
+    A player shows every cue at its time wherever the line stands, and ASS
+    files often keep signs or songs in a block after the dialogue. The other
+    formats and a reader follow the order of the lines.
+    """
+    return sorted(segments, key=lambda seg: seg["start"])
+
+
 def _cue_bounds(start: object, end: object) -> tuple[float, float]:
     start_s = max(0.0, coerce_seconds(start))
     return start_s, max(start_s, coerce_seconds(end, start_s))
@@ -276,15 +287,32 @@ def _parse_json(text: str, path: str) -> list[dict]:
 # underline, voice, language and ruby spans plus karaoke timestamps
 # (<00:00:01.000>). SubRip: the HTML-like tags players understand.
 # Both also drop the HTML tags other tools put into subtitles (font, span,
-# strong, em); a <br> line break becomes a space first (_BR_TAG).
+# strong, em); a <br> becomes a line break first (_BR_TAG).
 _VTT_TAG = re.compile(
     r"</?(?:c|i|b|u|v|lang|ruby|rt|font|span|strong|em)(?:\.[^\s<>]*)?(?:\s[^<>]*)?>"
     r"|<(?:\d+:)?\d{1,2}:\d{2}[.,]\d{1,3}>",
     re.IGNORECASE,
 )
+# A voice span: who says the text up to the next voice or the closing tag.
+_VTT_VOICE = re.compile(r"<v(?:\.[^\s<>]*)?(?:\s([^<>]*))?>|</v(?:\s[^<>]*)?>", re.IGNORECASE)
+_DIALOGUE_DASHES = "-\u2010\u2013\u2014 "
 _SRT_TAG = re.compile(
     r"</?(?:i|b|u|s|font|span|strong|em)(?:\s[^<>]*)?>", re.IGNORECASE
 )
+# ASS codes that players also read in SRT, most often {\an8} for the top of the
+# picture. Only blocks that begin with a code in its real form are codes, so
+# {braces}, {\path} and {\sqrt 2} stay text.
+_SRT_OVERRIDE = re.compile(
+    r"\{\s*\\(?:"
+    r"an?\s*\d|fn"
+    r"|(?:pos|move|org|fade?|i?clip|t)\s*\("
+    r"|(?:[1-4]?c|[1-4]a|alpha)\s*&"
+    r"|(?:[bius]|be|blur|[xy]?bord|[xy]?shad|fs(?:p|c[xy])?|fr[xyz]?|fa[xy]|fe|[kK][fot]?|q|p|pbo)\s*[-+.\d]"
+    r"|(?:[biusrcp]|fs)\s*(?=[\\}])|r[A-Z]"
+    r")[^{}]*\}"
+)
+# Drawing mode: \p with a scale above 0 turns it on, \p0 off. Not \pos or \pbo.
+_ASS_DRAWING = re.compile(r"\\p\s*(\d+|(?![A-Za-z]))")
 _BR_TAG = re.compile(r"<br\s*/?>", re.IGNORECASE)
 # A complete character reference (the trailing ";" is required, so a bare
 # "AT&T" stays as written).
@@ -296,11 +324,186 @@ def _decode_vtt_entities(text: str) -> str:
     return _VTT_ENTITY.sub(lambda m: html.unescape(m.group(0)), text)
 
 
-def _parse_cue_format(text: str, path: str, *, vtt: bool = False) -> list[dict]:
+def _strip_srt_overrides(text: str) -> str:
+    """Remove ASS codes and what stands between ``{\\p1}`` and ``{\\p0}``: a drawing, no text."""
+    out, at, drawing = "", 0, False
+    for code in _SRT_OVERRIDE.finditer(text):
+        if not drawing:
+            out += text[at:code.start()]
+        for scale in _ASS_DRAWING.findall(code.group()):
+            drawing = bool(scale.strip("0"))
+        at = code.end()
+    return out if drawing else out + text[at:]
+
+
+def _strip_cue_tags(text: str, *, vtt: bool) -> str:
+    """Remove the styling of an SRT or WebVTT payload; ``<br>`` becomes a line break."""
+    if vtt:
+        return _VTT_TAG.sub("", _BR_TAG.sub("\n", text))
+    # Without its inner tag "<<i>i>" is a tag again. SRT cannot escape it, so the
+    # next conversion would remove that one: go on until nothing changes.
+    for _ in range(10):
+        stripped = _SRT_TAG.sub("", _strip_srt_overrides(_BR_TAG.sub("\n", text)))
+        if stripped == text:
+            break
+        text = stripped
+    return text
+
+
+def _vtt_voices(text: str) -> tuple[str, str]:
+    """``(speaker, text)`` of a WebVTT payload, its other tags still in place.
+
+    A cue spoken by one ``<v Name>`` has that speaker. When several voices share
+    a cue, or part of its text has no voice, a segment cannot say who speaks
+    where: then each turn starts with its name, on a line of its own, and the
+    speaker is "".
+    """
+    marks = list(_VTT_VOICE.finditer(text))
+    if not marks:
+        return "", text
+    turns: list[tuple[str, str]] = [("", text[:marks[0].start()])]
+    for mark, following in zip(marks, [*marks[1:], None]):
+        name = " ".join((mark.group(1) or "").split())
+        turns.append((name, text[mark.end():following.start() if following else None]))
+
+    def shown(said: str) -> str:
+        return _strip_cue_tags(said, vtt=True).strip()
+
+    names = {name for name, said in turns if name and shown(said)}
+    if not names:
+        return "", text
+    spoken = [name for name, said in turns if shown(said).strip(_DIALOGUE_DASHES)]
+    if len(names) == 1 and all(spoken):
+        speaker = " ".join(_decode_vtt_entities(names.pop()).split())
+        return speaker, "".join(said for _name, said in turns)
+    out, current = "", ""
+    for name, said in turns:
+        if name and name != current and shown(said):
+            # "- <v Ann>Yes" keeps its dash in front of the name.
+            if shown(out.rpartition("\n")[2]).strip(_DIALOGUE_DASHES):
+                out += "\n"
+            out += f"{name}: {said.lstrip()}"
+        else:
+            out += said
+        if shown(said):
+            current = name
+    return "", out
+
+
+def _shown_lines(lines: Iterable[str]) -> str:
+    """Join *lines* without the empty ones and those of invisible marks only.
+
+    A cue that consists of invisible marks keeps them.
+    """
+    filled = [line for line in lines if line.strip()]
+    if len(filled) > 1:
+        filled = [ln for ln in filled if _normalize_text(ln).strip(_LEADING_INVISIBLE)] or filled
+    return "\n".join(filled)
+
+
+def _cue_lines(text: str, *, keep_lines: bool) -> str:
+    """*text* with single spaces: the lines that show something, or all of it on one line."""
+    if not keep_lines:
+        return " ".join(text.split())
+    return _shown_lines(" ".join(line.split()) for line in text.split("\n"))
+
+
+def _cue_counter(line: str) -> tuple[str, int] | None:
+    """``(form, number)`` of a line that can count SRT cues, or None.
+
+    The form is the line without invisible marks, with "0" for its digits, which
+    may be of any script: "2.", "\u0662." and "13." all have the form "0.".
+    """
+    bare = "".join(ch for ch in line if unicodedata.category(ch) != "Cf").strip()
+    digits = re.findall(r"\d+", bare)
+    # A longer run of digits is no counter (and int() refuses a very long one).
+    if not digits or max(map(len, digits)) > 18:
+        return None
+    return re.sub(r"\d+", "0", bare), int(digits[0])
+
+
+def _has_srt_identifiers(lines: list[str]) -> bool:
+    """True when one word that is no number ("intro", "b2-7") introduces every cue."""
+    leads = [lines[k - 1] if k and (k == 1 or not lines[k - 2].strip()) else ""
+             for k, line in enumerate(lines) if "-->" in line and _timing(line)]
+    return all(len(lead.split()) == 1 and any(ch.isalpha() for ch in lead) for lead in leads)
+
+
+class _SrtCounters:
+    """Tells the line that counts an SRT cue from the text of the cue before it.
+
+    Text can be a number too, a year for example, so a line is a counter only
+    when other cues of the file are counted in the same form.
+    """
+
+    def __init__(self, lines: list[str]) -> None:
+        self._lines = lines
+        self._identifiers = _has_srt_identifiers(lines)
+        self._forms: set[str] = set()
+        self._text_to = -1  # the last line that was read as text after a blank line
+
+    def _next_arrow(self, i: int) -> int:
+        while i < len(self._lines) and "-->" not in self._lines[i]:
+            i += 1
+        return i
+
+    def timing_line(self, i: int) -> bool:
+        """Note how the cue with its timing line at *i* is counted; True if by a plain number."""
+        lines, lead = self._lines, i - 1
+        if lead <= self._text_to or (lead and lines[lead - 1].strip()):
+            return False
+        counter = _cue_counter(lines[lead])
+        if counter:
+            self._forms.add(counter[0])
+        return _is_ascii_digits(lines[lead])
+
+    def text_after_blank(self, i: int, timing_at: int) -> tuple[list[str], int]:
+        """The rest of an SRT cue from the blank line at *i* on, and where it ends.
+
+        SubRip has no way to mark a blank line as text, but files made by hand or
+        by other programs contain them, and players show what follows. So the text
+        runs to the next line with an arrow, without the counter in front of it.
+        """
+        lines, end = self._lines, self._next_arrow(i)
+        # normalize_text drops control characters too: old files end in 0x1A.
+        held = [k for k in range(i, end) if _normalize_text(lines[k])]
+        if held and self._is_counter(held[-1], end, timing_at):
+            held.pop()
+        if held:
+            self._text_to = held[-1]
+        return [lines[k] for k in held], end
+
+    def _is_counter(self, last: int, end: int, timing_at: int) -> bool:
+        lines, counter = self._lines, _cue_counter(self._lines[last])
+        if end < len(lines) and last == end - 1:
+            if self._identifiers:
+                return True
+            if counter is None:
+                return False
+            # When the first number is missing, the count still goes on after this one.
+            arrow = self._next_arrow(end + 1)
+            after = _cue_counter(lines[arrow - 1]) if arrow < len(lines) else None
+            return counter[0] in self._forms or after == (counter[0], counter[1] + 1)
+        # With a blank line before the timing line (some files have one after every
+        # line) or at the end of a cut file it is a counter only when this cue is
+        # written the same way or the count goes on.
+        before = timing_at - 1
+        while before > self._text_to and not lines[before].strip():
+            before -= 1
+        own = _cue_counter(lines[before]) if before > self._text_to else None
+        if counter is None or own is None or counter[0] != own[0]:
+            return False
+        return counter[1] == own[1] + 1 or (end < len(lines) and before < timing_at - 1)
+
+
+def _parse_cue_format(
+    text: str, path: str, *, vtt: bool = False, keep_lines: bool = False,
+) -> list[dict]:
     """Parse SRT or WebVTT cues.
 
     A cue starts at a timing line (``start --> end``) and its payload runs
-    to the next blank line or the next timing line. Whitespace-only lines
+    to the next blank line or the next timing line; in SRT, text after the
+    blank line still belongs to the cue (:class:`_SrtCounters`). Whitespace-only lines
     BEFORE the text are skipped, not treated as the end: YouTube's VTT puts
     a single space on a cue's first payload line, and splitting there cut
     the cue's text off its timing. In numbered compact files a trailing
@@ -308,16 +511,16 @@ def _parse_cue_format(text: str, path: str, *, vtt: bool = False) -> list[dict]:
     ``WEBVTT`` header, ``NOTE`` / ``STYLE`` blocks, cue identifiers) are
     skipped.
 
-    Only known styling tags are removed (see ``_SRT_TAG`` / ``_VTT_TAG``);
+    Only known styling tags are removed (see ``_SRT_TAG``, ``_SRT_OVERRIDE`` and ``_VTT_TAG``);
     for WebVTT (*vtt*) character references are then decoded, the pair of
     the VTT writer's escaping. SubRip has no escape syntax, so SRT text is
     kept as written. A line that contains ``-->`` but is not a readable
     timing line starts a cue that cannot be placed: it is skipped and
-    counted in a warning.
+    counted in a warning. *keep_lines*: see :func:`parse_to_segments`.
     """
     lines = text.replace("\r\n", "\n").replace("\r", "\n").split("\n")
-    tag_re = _VTT_TAG if vtt else _SRT_TAG
     numbered = False
+    counters = _SrtCounters(lines)
     segments: list[dict] = []
     skipped = 0
     i, n = 0, len(lines)
@@ -342,12 +545,13 @@ def _parse_cue_format(text: str, path: str, *, vtt: bool = False) -> list[dict]:
                 continue
             i += 1
             continue
-        if i and (i == 1 or not lines[i - 2].strip()) and _is_ascii_digits(lines[i - 1]):
+        if i and counters.timing_line(i):
             numbered = True
         g = m.groups()
         start = _clock_to_seconds(g[0], g[1], g[2], g[3])
         end = _clock_to_seconds(g[4], g[5], g[6], g[7])
         body_lines: list[str] = []
+        timing_at = i
         i += 1
         while i < n and lines[i] != "":
             if not lines[i].strip():
@@ -361,6 +565,9 @@ def _parse_cue_format(text: str, path: str, *, vtt: bool = False) -> list[dict]:
                 break
             body_lines.append(lines[i])
             i += 1
+        if not vtt and i < n and not lines[i].strip():
+            more, i = counters.text_after_blank(i, timing_at)
+            body_lines += more
         # A payload line holding only invisible marks (RLM / ZWSP / a
         # mid-file BOM — the set _timing strips from timing lines) is
         # editor noise once the cue has visible text; a cue whose whole
@@ -370,18 +577,25 @@ def _parse_cue_format(text: str, path: str, *, vtt: bool = False) -> list[dict]:
         visible = [ln for ln in body_lines if ln.strip().strip(_LEADING_INVISIBLE)]
         if visible:
             body_lines = visible
-        body = _BR_TAG.sub(" ", " ".join(ln.strip() for ln in body_lines))
-        body = " ".join(tag_re.sub("", body).split())
+        body, speaker = "\n".join(body_lines), ""
+        if vtt and keep_lines:
+            speaker, body = _vtt_voices(body)
+        body = _strip_cue_tags(body, vtt=vtt)
+        body = _cue_lines(body, keep_lines=keep_lines)
         if vtt:
             body = _decode_vtt_entities(body).strip()
+            if keep_lines:  # "&#10;" is a break too, and "&nbsp;" alone an empty line
+                body = _shown_lines(body.split("\n"))
         if body:
             segments.append({"start": start, "end": end, "text": body})
+            if speaker:
+                segments[-1]["speaker"] = speaker
     if skipped:
         logger.warning(
             "%s: skipped %d cue(s) with an unreadable timing line",
             os.path.basename(path), skipped,
         )
-    return segments
+    return _in_time_order(segments) if keep_lines else segments
 
 
 def _parse_tsv(text: str, path: str) -> list[dict]:
@@ -590,12 +804,13 @@ def _ass_time_to_seconds(value: str) -> float | None:
 
 
 def _strip_ass_markup(text: str) -> str:
-    """Turn a Dialogue payload back into plain text.
+    """Turn a Dialogue payload back into plain text (spaces not yet collapsed).
 
     Drops override blocks (including the ``\\k`` karaoke tags this app
     writes), unescapes the literal brace/backslash escapes, and turns
-    ``\\N``/``\\n`` line breaks and ``\\h`` hard spaces back into
-    ordinary whitespace.
+    ``\\N``/``\\n`` into line breaks and ``\\h`` hard spaces into spaces.
+    What stands between ``{\\p1}`` and ``{\\p0}`` is a drawing (``m 0 0 l 9 9``):
+    a player shows a shape there and no text.
 
     One left-to-right pass, the exact inverse of
     :func:`core.writers.ass.escape_ass_text`: running the replacements one
@@ -606,9 +821,13 @@ def _strip_ass_markup(text: str) -> str:
     if not text:
         return ""
     out: list[str] = []
+    drawing = False
     i, n = 0, len(text)
     while i < n:
         ch = text[i]
+        if drawing and ch != "{":
+            i += 1
+            continue
         if ch == "\\" and i + 1 < n:
             nxt = text[i + 1]
             if nxt in "\\{}":
@@ -616,7 +835,7 @@ def _strip_ass_markup(text: str) -> str:
                 i += 2
                 continue
             if nxt in "Nnh":
-                out.append(" ")
+                out.append(" " if nxt == "h" else "\n")
                 i += 2
                 continue
             out.append(ch)
@@ -625,11 +844,14 @@ def _strip_ass_markup(text: str) -> str:
         if ch == "{":
             close = text.find("}", i + 1)
             if close != -1:
+                for scale in _ASS_DRAWING.findall(text, i, close):
+                    drawing = bool(scale.strip("0"))
                 i = close + 1
                 continue
-        out.append(ch)
+        if not drawing:
+            out.append(ch)
         i += 1
-    return " ".join("".join(out).split())
+    return "".join(out)
 
 
 def _looks_like_ass(sniff: str) -> bool:
@@ -643,7 +865,7 @@ def _looks_like_ass(sniff: str) -> bool:
     return "[script info]" in head or "scripttype:" in head
 
 
-def _parse_ass(text: str, path: str) -> list[dict]:
+def _parse_ass(text: str, path: str, *, keep_lines: bool = False) -> list[dict]:
     """Parse ASS (v4.00+) or legacy SSA (v4.00) Dialogue lines.
 
     Reads the ``[Events]`` ``Format:`` header rather than assuming column
@@ -652,12 +874,14 @@ def _parse_ass(text: str, path: str) -> list[dict]:
     back to the ASS default when no header is present.
 
     Comment lines are skipped — they are editor notes, not subtitles.
+    *keep_lines*: see :func:`parse_to_segments`.
     """
     fields = ["layer", "start", "end", "style", "name",
               "marginl", "marginr", "marginv", "effect", "text"]
     segments: list[dict] = []
     in_events = False
-    for raw in (text or "").splitlines():
+    # Not splitlines(): it also splits at U+2028 and U+0085, inside a Dialogue line.
+    for raw in (text or "").replace("\r\n", "\n").replace("\r", "\n").split("\n"):
         line = raw.strip()
         if not line:
             continue
@@ -689,7 +913,7 @@ def _parse_ass(text: str, path: str) -> list[dict]:
             continue
         if end is None or end < start:
             end = start
-        body = _strip_ass_markup(row.get("text", ""))
+        body = _cue_lines(_strip_ass_markup(row.get("text", "")), keep_lines=keep_lines)
         if not body:
             continue
         seg: dict[str, Any] = {"start": start, "end": end, "text": body}
@@ -697,7 +921,7 @@ def _parse_ass(text: str, path: str) -> list[dict]:
         if speaker:
             seg["speaker"] = speaker
         segments.append(seg)
-    return segments
+    return _in_time_order(segments)
 
 
 def _detect_format(path: str, text: str | None) -> str:
@@ -819,13 +1043,19 @@ def _decode_text(raw: bytes, path: str) -> str:
     return text
 
 
-def parse_to_segments(path: str) -> list[dict]:
+def parse_to_segments(path: str, *, keep_lines: bool = False) -> list[dict]:
     """Parse a transcript file into the universal segment list.
 
     Auto-detects the format by extension then content. Returns a list of
     ``{start, end, text, ...}`` dicts (possibly empty for a header-only or
     cue-less file). Raises :class:`ConvertError` for an unreadable file, an
     unsupported / undetectable format, or a ``.txt`` input (output-only).
+
+    The text of an SRT, WebVTT or ASS cue comes back on one line, which the
+    caption clean-up and the finish hooks work with. *keep_lines* is for a
+    conversion: line breaks stay as ``\\n`` (the writers of line-based formats
+    join them again), a WebVTT voice becomes the speaker (:func:`_vtt_voices`)
+    and SRT and WebVTT cues are sorted by time, as ASS lines always are.
     """
     if not path or not os.path.isfile(path):
         raise ConvertError(f"Input file not found: {path!r}")
@@ -849,9 +1079,9 @@ def parse_to_segments(path: str) -> list[dict]:
         return _parse_json(text, path)
     if fmt in ("srt", "vtt"):
         is_vtt = fmt == "vtt" or text.lstrip().upper().startswith("WEBVTT")
-        return _parse_cue_format(text, path, vtt=is_vtt)
+        return _parse_cue_format(text, path, vtt=is_vtt, keep_lines=keep_lines)
     if fmt == "ass":
-        return _parse_ass(text, path)
+        return _parse_ass(text, path, keep_lines=keep_lines)
     if fmt == "tsv":
         return _parse_tsv(text, path)
     if fmt == "elan":
@@ -991,7 +1221,7 @@ def convert_file(
             f"Choose one of: {', '.join(targets)}."
         )
 
-    segments = segments if segments is not None else parse_to_segments(in_path)
+    segments = segments if segments is not None else parse_to_segments(in_path, keep_lines=True)
     if not segments:
         # Emitting nothing would replace an existing target with an empty
         # shell (an existing .vtt became the 7-byte "WEBVTT\n") and report
