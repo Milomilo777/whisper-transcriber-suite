@@ -63,6 +63,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - The Windows uninstaller also removes the empty folders of a copy that was upgraded; about 900 stayed behind. Files and folders you added stay.
 - The voice option of the Windows installer names both downloads: 46 MB for ready-made voices, about 2 GB to copy a voice.
 - On Windows, a window that was closed maximised opens maximised again on the same monitor, instead of as large as the screen and partly beside it.
+- The bar "Your first transcript is ready" appears under the tabs, so it no longer moves them while you click.
 
 ## [2.7.0] - 2026-12-24
 

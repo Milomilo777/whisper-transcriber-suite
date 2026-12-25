@@ -855,6 +855,29 @@ def test_app_finish_saves_before_updating_the_widgets(monkeypatch, tmp_path):
     fake._ensure_hub_folder.assert_not_called()
 
 
+def test_first_file_bar_does_not_move_the_tabs(tk_root):
+    """It comes while the person clicks tabs: above them it put another tab under the pointer."""
+    import tkinter as tk
+
+    from app.widgets.update_bar import FirstFileBar
+
+    window = tk.Toplevel(tk_root)  # the root is hidden and gets no size
+    window.geometry("600x400")
+    status = ttk.Label(window, text="Idle.")
+    status.pack(side="bottom", fill="x")
+    nb = ttk.Notebook(window)
+    nb.add(ttk.Frame(nb), text="Transcribe")
+    nb.pack(side="top", fill="both", expand=True)
+    tk_root.update()
+    before = nb.winfo_y()
+    bar = FirstFileBar(window, on_pick=MagicMock(), on_open_result=MagicMock(), on_dismiss=MagicMock())
+    bar.show("Your first transcript is ready.", before=nb)
+    tk_root.update()
+    assert nb.winfo_y() == before
+    assert nb.winfo_y() + nb.winfo_height() <= bar.winfo_y() < status.winfo_y()
+    window.destroy()
+
+
 def test_first_file_bar_opens_the_saved_result_once(tk_root, monkeypatch, tmp_path):
     from tkinter import ttk
 

@@ -18,7 +18,7 @@ from __future__ import annotations
 
 import tkinter as tk
 from tkinter import ttk
-from typing import Callable
+from typing import Callable, Literal
 
 from app.dpi import place_over, px
 from app import rtl_layout
@@ -34,6 +34,9 @@ class _QuietBar(ttk.Frame):
     """A one-line notice with buttons on the right, packed in and out above
     the tabs. Subclasses fill ``self._button_row``."""
 
+    #: "bottom": under the tabs, for a bar that comes and goes while the person clicks tabs.
+    _SIDE: Literal["top", "bottom"] = "top"
+
     def __init__(self, master: tk.Misc) -> None:
         super().__init__(master, padding=(10, 6, 10, 0))
         self.text_var = tk.StringVar(master=self, value="")
@@ -43,7 +46,11 @@ class _QuietBar(ttk.Frame):
         self.label.pack(side="left", fill="x", expand=True)
         self._button_row = ttk.Frame(row)
         self._button_row.pack(side="right")
-        ttk.Separator(self, orient="horizontal").pack(fill="x", pady=(6, 0))
+        edge = ttk.Separator(self, orient="horizontal")
+        if self._SIDE == "top":
+            edge.pack(fill="x", pady=(6, 0))
+        else:
+            edge.pack(fill="x", pady=(0, 6), before=row)
         self.bind("<Configure>", self._rewrap, add="+")
 
     def _rewrap(self, event: "tk.Event[tk.Misc]") -> None:
@@ -55,10 +62,10 @@ class _QuietBar(ttk.Frame):
         return bool(self.winfo_manager())
 
     def show(self, text: str, *, before: tk.Misc) -> None:
-        """Show ``text`` above ``before`` (the tabs). Never moves the focus."""
+        """Show ``text`` above ``before`` (the tabs; under them with ``_SIDE``). Never moves the focus."""
         self.text_var.set(text)
         if not self.visible:
-            self.pack(side="top", fill="x", before=before)
+            self.pack(side=self._SIDE, fill="x", before=before)
 
     def hide(self) -> None:
         if self.visible:
@@ -336,8 +343,11 @@ class FirstFileBar(_QuietBar):
     """One-time first-file guidance bar after Quick start.
 
     Starts with a "Transcribe your first file" action; once the user's first
-    real job finishes, switches to an "Open result" action.
+    real job finishes, switches to an "Open result" action. It follows the open tab, so above
+    the tabs it moved them down just as the next click came and that click hit another tab.
     """
+
+    _SIDE = "bottom"
 
     def __init__(
         self,
