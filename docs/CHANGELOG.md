@@ -72,6 +72,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - Corrections that build on each other are applied once, not twice, in the `.partial.srt` that a time range or a cloud job leaves when it is cancelled during its last steps.
 - English-only models (`.en`) no longer print an error traceback on every run with automatic language.
 - A resumed transcription shows the recognised lines in the log, like a new one.
+- A WAV file that was cut off is reported like other formats: the file says it is that long, but its sound ends here.
 
 ## [2.7.0] - 2026-12-24
 

@@ -1064,6 +1064,34 @@ def _pcm_duration(path: str, *, include_empty: bool = False) -> float | None:
         return None
 
 
+def _wave_header_seconds(path: str) -> float:
+    """The length that the header of a WAV states, 0 when it states none.
+
+    FFprobe reports only what is there, so a recording that was cut off looks complete.
+    """
+    try:
+        with open(path, "rb") as source:
+            head = source.read(12)
+            if head[:4] != b"RIFF" or head[8:] != b"WAVE":
+                return 0.0
+            rate = 0
+            for _ in range(100):
+                name, size = source.read(4), int.from_bytes(source.read(4), "little")
+                if name == b"data":
+                    # A writer that could not go back leaves 0 or about the largest length.
+                    stated = all(abs(size - limit) > 1 << 20 for limit in (1 << 31, 1 << 32))
+                    return size / rate if rate and stated else 0.0
+                if name == b"fmt ":
+                    rate = int.from_bytes(source.read(12)[8:], "little")
+                    size -= 12
+                if size < 0 or not name:
+                    break
+                source.seek(size + size % 2, os.SEEK_CUR)
+    except OSError:
+        pass
+    return 0.0
+
+
 def _report_damage(path: str, log_cb: Callable[[str], None] | None, announced: float = 0.0) -> None:
     """Name what the decoder could not read; ``announced`` is the length in the file's header."""
     found = _speech_collect.decoding_of(path)
@@ -4744,7 +4772,8 @@ def transcribe(
                 return
             raise
         _clue_phase(task, "worker.segments")
-        _report_damage(audio_path, log_cb, duration if clip is None else 0.0)
+        _report_damage(audio_path, log_cb, 0.0 if clip is not None else max(
+            duration, _wave_header_seconds(_audio_input(task))))
         _remember_audio_end(task, audio_path, info, offset=_ts_offset)
         audio_end = task._audio_end
         if audio_end is not None:
@@ -5220,7 +5249,8 @@ def _transcribe_via_alt_backend(
             else:
                 task.output_paths = _WrittenOutputs()
             raise
-        _report_damage(transcribe_path, log_cb, 0.0 if is_clipped else duration)
+        _report_damage(transcribe_path, log_cb, 0.0 if is_clipped else max(
+            duration, _wave_header_seconds(_audio_input(task))))
         # Shift slice-relative timestamps back onto the original timeline.
         if is_clipped:
             _offset_segments(segments_data, clip_start_s)
