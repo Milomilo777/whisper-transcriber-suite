@@ -216,3 +216,22 @@ def test_an_unsaved_edit_during_the_export_leaves_the_file_alone(viewer, tmp_pat
     gate.set()
     assert tv.finish_exports_before_exit(timeout=20, pump=v.master.turn) == []
     assert "edited, not saved" in _words(tmp_path / "گفتگو.docx")
+
+
+@pytest.mark.parametrize("typed,fmt,name,starts", [
+    ("ex1.pdf", "docx", "ex1.docx", b"PK"), ("ex1.DOCX", "pdf", "ex1.pdf", b"%PDF"),
+    ("ex1.PDF", "pdf", "ex1.PDF", b"%PDF"), ("talk 10.30", "docx", "talk 10.30.docx", b"PK"),
+    ("گفتگو.txt", "srt", "گفتگو.srt", b""), ("ex1", "pdf", "ex1.pdf", b"%PDF")])
+def test_a_typed_name_gets_the_ending_of_the_format(viewer, tmp_path, monkeypatch, typed, fmt, name, starts):
+    monkeypatch.setattr(tv.filedialog, "asksaveasfilename", lambda **_kw: str(tmp_path / typed))
+    viewer._export_document(fmt)
+    assert [path.name for path in tmp_path.iterdir()] == [name]
+    assert (tmp_path / name).read_bytes().startswith(starts)
+
+
+def test_a_corrected_name_never_replaces_a_file(viewer, tmp_path, monkeypatch):
+    (tmp_path / "ex1.docx").write_bytes(b"mine")
+    monkeypatch.setattr(tv.filedialog, "asksaveasfilename", lambda **_kw: str(tmp_path / "ex1.pdf"))
+    viewer._export_document("docx")
+    assert [path.read_bytes() for path in tmp_path.iterdir()] == [b"mine"]
+    assert "exists" in tv.show_error.call_args.args[2]

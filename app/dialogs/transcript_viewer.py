@@ -75,6 +75,7 @@ from core.config import save_config
 from core.media_types import MEDIA_EXTENSIONS
 from core.paths import path_key
 from core.search import find_folded_span, folded_contains
+from core.writers import extension_for, supported_formats
 from core.writers.base import MAX_SECONDS, coerce_seconds, karaoke_tokens_with_breaks, unwrapped_text, words_match_text
 
 if TYPE_CHECKING:
@@ -739,6 +740,18 @@ def _os_open(path: str, parent: "tk.Misc | None" = None) -> None:
                        detail=str(error))
 
     open_async(path, parent, done)
+
+
+def _with_ending(path: str, fmt: str) -> str:
+    """``path`` as a name of the format ``fmt``: "talk.pdf" chosen for a Word file is "talk.docx".
+
+    Only an ending of another output format is replaced; "talk 10.30" keeps its dot."""
+    base, ending = os.path.splitext(path)
+    ending = ending[1:].lower()
+    if ending == fmt:
+        return path
+    known = {extension_for(name) for name in supported_formats()}
+    return f"{base if ending in known else path}.{fmt}"
 
 
 def _dir_has_vlc_lib(d: str) -> bool:
@@ -1725,6 +1738,7 @@ class TranscriptViewer(tk.Toplevel):
         )
         if not path:
             return
+        path = _with_ending(path, fmt)
         segments = self.segments
         # The file's title. It is also how a later Save recognises and rebuilds the file.
         source = (self._comparison_media_path or self.media_path
