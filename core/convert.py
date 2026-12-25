@@ -296,11 +296,55 @@ def _decode_vtt_entities(text: str) -> str:
     return _VTT_ENTITY.sub(lambda m: html.unescape(m.group(0)), text)
 
 
+def _cue_number(line: str) -> int | None:
+    """The SRT cue number that *line* holds, or None."""
+    stripped = line.strip().strip(_LEADING_INVISIBLE)
+    # A longer run of digits is no counter (and int() refuses a very long one).
+    return int(stripped) if _is_ascii_digits(stripped) and len(stripped) < 19 else None
+
+
+def _srt_text_after_blank(
+    lines: list[str], i: int, timing_at: int, numbered: bool,
+) -> tuple[list[str], int]:
+    """The rest of an SRT cue from the blank line at *i* on, and where it ends.
+
+    SubRip has no way to mark a blank line as text, but files made by hand or
+    by other programs contain them, and players show what follows. So the text
+    runs to the next line with an arrow, without the cue number in front of it.
+    That number stands right before the timing line. With a blank line between
+    them (some files have one after every line) or at the end of a cut file it
+    is a number only when this cue, whose timing line is *timing_at*, is
+    written the same way or the count goes on.
+    """
+    end = i
+    while end < len(lines) and "-->" not in lines[end]:
+        end += 1
+    # normalize_text drops control characters too: old files end in 0x1A.
+    held = [k for k in range(i, end) if _normalize_text(lines[k])]
+    following = _cue_number(lines[held[-1]]) if held else None
+    if following is not None:
+        last, before = held[-1], timing_at - 1
+        while before >= 0 and not lines[before].strip():
+            before -= 1
+        own = _cue_number(lines[before]) if before >= 0 else None
+        if end < len(lines) and last == end - 1:
+            is_number = numbered or not lines[last - 1].strip()
+        else:
+            is_number = own is not None and (
+                following == own + 1 or (end < len(lines) and before < timing_at - 1)
+            )
+        if is_number:
+            held.pop()
+    return [lines[k] for k in held], end
+
+
 def _parse_cue_format(text: str, path: str, *, vtt: bool = False) -> list[dict]:
     """Parse SRT or WebVTT cues.
 
     A cue starts at a timing line (``start --> end``) and its payload runs
-    to the next blank line or the next timing line. Whitespace-only lines
+    to the next blank line or the next timing line; in SRT, text after the
+    blank line still belongs to the cue (:func:`_srt_text_after_blank`).
+    Whitespace-only lines
     BEFORE the text are skipped, not treated as the end: YouTube's VTT puts
     a single space on a cue's first payload line, and splitting there cut
     the cue's text off its timing. In numbered compact files a trailing
@@ -348,6 +392,7 @@ def _parse_cue_format(text: str, path: str, *, vtt: bool = False) -> list[dict]:
         start = _clock_to_seconds(g[0], g[1], g[2], g[3])
         end = _clock_to_seconds(g[4], g[5], g[6], g[7])
         body_lines: list[str] = []
+        timing_at = i
         i += 1
         while i < n and lines[i] != "":
             if not lines[i].strip():
@@ -361,6 +406,9 @@ def _parse_cue_format(text: str, path: str, *, vtt: bool = False) -> list[dict]:
                 break
             body_lines.append(lines[i])
             i += 1
+        if not vtt and i < n and not lines[i].strip():
+            more, i = _srt_text_after_blank(lines, i, timing_at, numbered)
+            body_lines += more
         # A payload line holding only invisible marks (RLM / ZWSP / a
         # mid-file BOM — the set _timing strips from timing lines) is
         # editor noise once the cue has visible text; a cue whose whole
