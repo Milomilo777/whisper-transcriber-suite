@@ -183,6 +183,40 @@ def test_lines_heard_before_a_decoder_error_are_not_lost():
         next(lines)
 
 
+@pytest.mark.parametrize("timed", [True, False])
+@pytest.mark.parametrize("line", ["You see.", "They were in the house, but the injured were not there."])
+def test_a_line_that_is_over_before_the_saved_position_is_not_new(line, timed):
+    lines = [_segment("He went home and slept.", 0.0, 3.0, _words("He went home and slept.") if timed else None),
+             _segment(line, 3.2, 4.6, _words(line, 3.2, 0.1) if timed else None)]
+    assert _join(lines, "He went home and slept.", 4.9) == []
+    after = _segment("Next day.", 5.0, 7.0)
+    assert _join([*lines, after], "He went home and slept.", 4.9) == [after]
+
+
+def test_a_reworded_last_sentence_adds_nothing():
+    heard = [_segment("The show at the school was good.", 0.0, 2.0), _segment("Written in fifth grade.", 2.0, 5.05)]
+    assert _join(heard, "The show at the school was good. For children.", 5.0) == []
+
+
+@pytest.mark.parametrize("saved, line, cursor, rest", [
+    ("It was founded in 1999", "It was founded in nineteen ninety nine by two brothers.", 2.8, "by two brothers."),
+    ("It costs about $5.", "It costs about five dollars. Good.", 2.0, "Good."),
+    ("Sales went up by 30%.", "Sales went up by 30 percent. Then they fell.", 2.4, "Then they fell."),
+    ("The bus leaves at 1030", "The bus leaves at ten thirty in the morning.", 2.4, "in the morning."),
+    ("He came to the USA.", "He came to the United States of America. Then he left.", 3.2, "Then he left."),
+])
+def test_words_that_end_before_the_saved_position_are_not_new(saved, line, cursor, rest):
+    words = _words(line)
+    got = _join([_segment(line, 0.0, words[-1].end, words)], saved, cursor)
+    assert _text(got) == rest
+    assert got[0].start >= cursor
+
+
+def test_a_short_new_word_at_the_saved_position_stays():
+    words = _words("He went home.") + [SimpleNamespace(word=" I", start=1.13, end=1.21)] + _words("slept.", 1.25)
+    assert _text(_join([_segment("He went home. I slept.", 0.0, 1.6, words)], "He went home.", 1.15)) == "I slept."
+
+
 def test_a_line_with_broken_times_reaches_the_callers_check():
     broken = _segment("and one more", float("nan"), 3.0)
     assert _join([_segment("saved words here", 0.0, 1.5), broken], "saved words here", 1.5) == [broken]
@@ -211,6 +245,8 @@ def test_joining_never_loses_doubles_or_reorders_a_word():
             at = words[-1].end
         # The saved position is what an earlier reading took for the end of the last saved word.
         cursor = max(0.0, words[cut - 1].end + data.draw(st.floats(-0.3, 0.3)))
+        if cut < len(words):  # A word that is over by then would belong to the saved time.
+            cursor = min(cursor, words[cut].start + 0.09)
         # The second reading may miss a few of the first saved words.
         heard = words[data.draw(st.integers(0, cut // 4)):]
         breaks = sorted(data.draw(st.sets(st.integers(1, len(heard)))) | {len(heard)})

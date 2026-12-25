@@ -6,7 +6,8 @@ near the end of a file it then writes a stock phrase nobody said ("Thanks for wa
 
 A resume therefore starts a few saved lines earlier, so the model hears whole sentences, and
 :func:`new_lines` leaves out what is saved already. The text decides where the new part begins; the
-times settle a tie and forbid dropping words that begin clearly after the saved position. When
+times settle a tie, forbid dropping words that begin clearly after the saved position and forbid
+keeping words that are over before it. When
 the two readings do not agree, the caller decodes from the saved position itself.
 """
 # Adapted from ufal/whisper_streaming (https://github.com/ufal/whisper_streaming) — repeated audio
@@ -26,6 +27,8 @@ OVERLAP_S = 5.0
 MAX_OVERLAP_S = 35.0
 #: How long after the saved position a repeated word may still begin.
 _LATE_S = 1.0
+#: How long after the saved position a word that began before it may end and still count as old.
+_OLD_S = 0.1
 #: What a second between a word and the side of the saved position it is put on counts, in words:
 #: engine times, estimated times.
 _TIME_COST = (1.0, 0.3)
@@ -102,16 +105,21 @@ def _split(text: str) -> list[str]:
     return parts
 
 
-def _pieces(segment: Any) -> list[tuple[str, float, float]]:
-    """``(text, start, earliest start)`` of each word; the start is estimated when the engine gave none."""
+#: Text, start, and the engine's own limits for both ends: those of the word, or of its line when the
+#: engine timed no words and the start is an estimate.
+_Piece = tuple[str, float, float, float]
+
+
+def _pieces(segment: Any) -> list[_Piece]:
     words = getattr(segment, "words", None)
     if words:
-        return [(str(w.word or ""), float(w.start), float(w.start)) for w in words]
+        return [(str(w.word or ""), float(w.start), float(w.start), float(w.end)) for w in words]
     text, start = str(getattr(segment, "text", "") or ""), float(segment.start)
-    step = (float(segment.end) - start) / max(1, len(text))
+    end = float(segment.end)
+    step = (end - start) / max(1, len(text))
     out, at = [], 0
     for part in _split(text):
-        out.append((part, start + at * step, start))
+        out.append((part, start + at * step, start, end))
         at += len(part)
     return out
 
@@ -130,8 +138,14 @@ def _difference(a: str, b: str) -> float:
     return share if share <= 0.5 else 1.0
 
 
+def _is_over(piece: _Piece, cursor: float) -> bool:
+    """Whether the engine's times put ``piece`` before the saved position."""
+    _text, _start, earliest, latest = piece
+    return latest <= cursor or (latest <= cursor + _OLD_S and earliest < cursor - _OLD_S)
+
+
 def _saved_pieces(
-    saved_text: str, pieces: Sequence[tuple[str, float, float]], cursor: float, estimated: bool,
+    saved_text: str, pieces: Sequence[_Piece], cursor: float, estimated: bool,
 ) -> int | None:
     """How many of ``pieces`` repeat ``saved_text``; None when the two readings do not agree."""
     saved = _words(saved_text)
@@ -149,7 +163,7 @@ def _saved_pieces(
 
 
 def _aligned(
-    saved: Sequence[str], pieces: Sequence[tuple[str, float, float]], cursor: float, estimated: bool,
+    saved: Sequence[str], pieces: Sequence[_Piece], cursor: float, estimated: bool,
 ) -> tuple[int, float]:
     """The likeliest number of ``pieces`` that repeat all the ``saved`` words, and how many words differ."""
     pairs = ["", *map("".join, zip(saved, saved[1:]))]
@@ -164,7 +178,7 @@ def _aligned(
         early = cursor - pieces[count][1] if count < len(pieces) else 0.0
         return min(_MAX_TIME_COST, _TIME_COST[estimated] * max(0.0, late, early))
 
-    for text, _start, earliest in pieces:
+    for text, _start, earliest, _latest in pieces:
         if earliest > cursor + _LATE_S:
             break
         for word in _words(text):
@@ -195,7 +209,7 @@ def _changed(item: Any, **changes: Any) -> Any:
     return result
 
 
-def _rest(segment: Any, skip: int, pieces: Sequence[tuple[str, float, float]], cursor: float) -> Any | None:
+def _rest(segment: Any, skip: int, pieces: Sequence[_Piece], cursor: float) -> Any | None:
     """``segment`` without its first ``skip`` pieces, starting no earlier than ``cursor``."""
     # A mark goes with the word before it, unless it opens the next one.
     while 0 < skip < len(pieces) and not _letters(pieces[skip][0]) and (
@@ -230,7 +244,7 @@ def new_lines(
         yield from source
         return
     held: list[Any] = []
-    pieces: list[list[tuple[str, float, float]]] = []
+    pieces: list[list[_Piece]] = []
     failure: Exception | None = None
     try:
         for segment in source:
@@ -243,8 +257,9 @@ def new_lines(
                 break
     except Exception as error:  # noqa: BLE001 - raised again below, after the finished lines
         failure = error
+    heard = [piece for group in pieces for piece in group]
     skip = _saved_pieces(
-        saved_text, [piece for group in pieces for piece in group], cursor,
+        saved_text, heard, cursor,
         not all(getattr(segment, "words", None) for segment in held),
     )
     if skip is None:
@@ -255,6 +270,9 @@ def new_lines(
             close()
         yield from again()
         return
+    # A word or a line that only this reading has, but that belongs to the time of the saved lines.
+    while skip < len(heard) and _is_over(heard[skip], cursor):
+        skip += 1
     for segment, group in zip(held, pieces):
         if skip and skip >= len(group):
             skip -= len(group)
