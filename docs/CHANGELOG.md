@@ -61,6 +61,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - On a Mac, Control-click opens the menu of a right click in the transcript, the Queue, the Download list and the log, and keeps the selected rows.
 - On a Mac, the queue and the downloads go on while a question or a window for choosing or saving a file is open: the next file starts and the progress is shown.
 - On a Mac, Command-V, Command-C, Command-X and Command-A work in the windows for choosing and saving files. The app has an **Edit** menu for them.
+- On a Mac, Command-O opens the file window and Command-W closes the front window, as the File menu says. The keys did nothing.
 - A very long caption no longer pushes the player buttons out of the transcript window: it gets a scrollbar and follows the spoken word.
 
 ## [2.7.0] - 2026-12-24

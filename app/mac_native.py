@@ -734,5 +734,7 @@ def install(app: Any) -> bool:
 
     app.createcommand("::tk::mac::OpenDocument", open_document)
     app.bind_class("Toplevel", "<Destroy>", _window_closed, add="+")
+    for sequence in shortcuts.bind_sequences("w"):
+        app.bind_all(sequence, lambda _event: close_front_window(app))
     _plain_signals()
     return True

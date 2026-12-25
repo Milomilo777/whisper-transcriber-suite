@@ -289,6 +289,21 @@ def test_macos_finds_the_edit_actions_in_its_menu_bar() -> None:
         root.destroy()
 
 
+def test_command_w_is_bound_because_tk_only_shows_a_menu_key(
+    aqua: None, host: _Host, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Tk 8.6 and 9 on macOS do not run a menu item for its key (tkMacOSXMenu.c, runMenuCommand)."""
+    closed: list[Any] = []
+    monkeypatch.setattr(mac_native, "close_front_window", closed.append)
+    bound: dict[str, Any] = {}
+    monkeypatch.setattr(host, "bind_all", lambda sequence, func: bound.update({sequence: func}))
+    mac_native.install(host)
+    assert set(bound) == {"<Command-w>", "<Command-W>"}  # the second with Caps Lock
+    bound["<Command-w>"](None)
+    assert closed == [host]
+    assert '\n        shortcuts.bind_shortcut(self, "o", self.browse)' in inspect.getsource(App.__init__)  # on every system
+
+
 def test_other_windowing_systems_build_the_standard_menu_bar(
     not_aqua: str, monkeypatch: pytest.MonkeyPatch,
 ) -> None:

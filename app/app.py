@@ -2041,10 +2041,8 @@ class App(tk.Tk):
         #   Esc             → Cancel the currently-running task
         #   Ctrl+Q          → Quit (same as File → Exit)
         # Ctrl on Windows/Linux, Command on macOS (app/shortcuts.py).
-        if not shortcuts.is_mac():
-            # On macOS the File menu's Browse item carries the Command-O
-            # accelerator itself; a second root bind could fire twice.
-            shortcuts.bind_shortcut(self, "o", self.browse)
+        # On macOS too: for a key Tk only flashes the menu title and leaves the work to a binding.
+        shortcuts.bind_shortcut(self, "o", self.browse)
         shortcuts.bind_shortcut(self, "Return", self.add)
         self.bind("<Escape>", lambda _e: self._cancel_running())
         if not shortcuts.is_mac():
