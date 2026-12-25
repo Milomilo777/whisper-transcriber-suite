@@ -92,6 +92,13 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - On Linux with GNOME, the last line of a question, such as the one before the app closes, is no longer cut.
 - On Windows and Linux, starting the app again shows the window that is already open, also when it is hidden in the tray, and opens the given files there. `--second-copy` opens a second window on purpose.
 - On Python with Tk 9 (3.14), links, information signs and state texts of the main window keep their colours.
+- Corrections that build on each other are applied once, not twice, in the `.partial.srt` that a time range or a cloud job leaves when it is cancelled during its last steps.
+- English-only models (`.en`) no longer print an error traceback on every run with automatic language.
+- A resumed transcription shows the recognised lines in the log, like a new one.
+- A WAV file that was cut off is reported like other formats: the file says it is that long, but its sound ends here.
+- A long pause between two lines in which a few seconds of a voice were heard but not written is now named in the log, so that it can be checked by ear.
+- A line that only touches the silence beside a long pause no longer stays on screen through the pause or appears many seconds early. With word timing on, a line spoken before and after a pause of 5 seconds or more is divided there. Neighbouring lines no longer overlap.
+- A transcription that was cancelled and resumed is checked for skipped speech at its end, like one that ran in one go.
 
 ## [2.7.0] - 2026-12-24
 

@@ -8,10 +8,14 @@ import pytest
 
 from core import convert, corrections, segment_ops, task_settings
 from core import transcriber as tr
+from core.backends.base import LanguageInfo
 from core.config import DEFAULT_CONFIG, PROJECT_ALLOWED_KEYS
 from core.task import TranscriptionTask
 from core.writers import get_writer
 from core.writers.base import words_match_text
+from tests.core.test_transcription_endpoint_bounds import (  # noqa: F401
+    Segment, endpoint_case, install_model, output_task,
+)
 
 
 def fix(rules: str, text: str) -> str:
@@ -245,3 +249,28 @@ def test_a_hyphenated_word_is_one_word(rules, before, after):
 def test_part_of_a_hyphenated_word_is_no_whole_spelling():
     assert corrections.whole_spelling("a co-op", 2, 4) is None
     assert corrections.whole_spelling("a co-op", 2, 7) == "co-op"
+
+
+@pytest.mark.parametrize("engine", ["whisper", "whisper_cpp", "cloud_stt"])
+def test_a_cancel_after_the_corrections_does_not_apply_them_again(endpoint_case, monkeypatch, engine):
+    monkeypatch.setitem(tr.config, "corrections", "Jon = John\nJohn = Joan")
+    task = output_task(endpoint_case)
+    task.clip_start = 0.5
+    correct = tr._apply_corrections
+
+    def post(task, segments, lang, log_cb, *args):
+        segments[:] = correct(segments, log_cb)
+        task.cancelled = True
+        return 0
+
+    class Engine:
+        def transcribe_to_segments(self, *args, **kwargs):
+            return [{"start": 0.0, "end": 1.0, "text": "Jon and John spoke"}], LanguageInfo("en", 0.9)
+
+    monkeypatch.setattr(tr, "_run_post_pipeline", post)
+    if engine == "whisper":
+        install_model(monkeypatch, [Segment(0.0, 1.0, "Jon and John spoke")], duration=1.988)
+        tr.transcribe(task)
+    else:
+        tr._transcribe_via_alt_backend(engine, task, None, None, None, backend=Engine())
+    assert "John and Joan spoke" in endpoint_case.audio.with_suffix(".partial.srt").read_text("utf-8")

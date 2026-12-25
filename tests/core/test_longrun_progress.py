@@ -57,3 +57,16 @@ def test_long_decode_progress_tracks_the_known_audio_span(endpoint_case, monkeyp
     for target in expected:
         assert any(abs(target - p) <= 3 for p in progress[:-1]), progress
     assert progress == sorted(progress)
+
+
+def test_a_resumed_run_logs_each_new_line_on_the_time_of_the_file(endpoint_case, monkeypatch):
+    task, log = output_task(endpoint_case), []
+    tr._write_periodic_checkpoint(
+        task, [{"start": 0.0, "end": 0.5, "text": "saved"}], 0.5, "en", 0.99, None,
+    )
+    monkeypatch.setattr(tr._resume_seam, "overlap", lambda saved, cursor: (cursor, ""))
+    install_model(monkeypatch, [Segment(0.6, 1.2, "first new line"), Segment(1.2, 1.9, "second new line")],
+                  duration=1.988)
+    assert tr.resume_transcription(task, log_cb=log.append)
+    lines = [line.split("] ", 1)[1] for line in log if " --> " in line]
+    assert lines == ["[68%] 00:00:01 --> 00:00:01 | first new line", "[96%] 00:00:01 --> 00:00:02 | second new line"]

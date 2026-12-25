@@ -58,6 +58,7 @@ from .config import effective_word_timestamps, load_config
 from .model_manager import DownloadCancelled, ensure_model
 from .paths import (audio_input_guard, bundled_binary, name_excess,
                     render_filename_template as _render_filename_template, shorten_stem)
+from .segment_ops import tidy_decoded_times
 from .task import TranscriptionTask, task_output_stem
 from .writers import (
     FORMAT_EXTENSIONS,
@@ -1064,6 +1065,34 @@ def _pcm_duration(path: str, *, include_empty: bool = False) -> float | None:
         return None
 
 
+def _wave_header_seconds(path: str) -> float:
+    """The length that the header of a WAV states, 0 when it states none.
+
+    FFprobe reports only what is there, so a recording that was cut off looks complete.
+    """
+    try:
+        with open(path, "rb") as source:
+            head = source.read(12)
+            if head[:4] != b"RIFF" or head[8:] != b"WAVE":
+                return 0.0
+            rate = 0
+            for _ in range(100):
+                name, size = source.read(4), int.from_bytes(source.read(4), "little")
+                if name == b"data":
+                    # A writer that could not go back leaves 0 or about the largest length.
+                    stated = all(abs(size - limit) > 1 << 20 for limit in (1 << 31, 1 << 32))
+                    return size / rate if rate and stated else 0.0
+                if name == b"fmt ":
+                    rate = int.from_bytes(source.read(12)[8:], "little")
+                    size -= 12
+                if size < 0 or not name:
+                    break
+                source.seek(size + size % 2, os.SEEK_CUR)
+    except OSError:
+        pass
+    return 0.0
+
+
 def _report_damage(path: str, log_cb: Callable[[str], None] | None, announced: float = 0.0) -> None:
     """Name what the decoder could not read; ``announced`` is the length in the file's header."""
     found = _speech_collect.decoding_of(path)
@@ -1561,6 +1590,45 @@ def _rescue_collapsed(
         logger.info("collapse_rescue file=%s found=%d rescued=%d kept=%d", task.file_path,
                     report.found, len(report.rescued), len(report.kept))
     return result
+
+
+def _rescue_resumed(
+    task: Any,
+    segments_data: list[dict[str, Any]],
+    transcribe_kwargs: dict[str, Any],
+    want_words: bool,
+    language: str,
+    duration: float,
+    log_cb: Callable[[str], None] | None,
+    before_piece: Callable[[], None],
+) -> list[dict[str, Any]]:
+    """Check the whole transcript of a resumed run: the run that was stopped never got to it."""
+    from . import collapse_rescue
+
+    if not collapse_rescue.find_suspect_spans(segments_data, duration):
+        return segments_data
+    audio_path = _audio_input(task)
+    check_source = task._check_post_audio or audio_input_guard(audio_path, require_stamp=True)
+    # The same sound as the first reading; the stopped run usually left it in the cache.
+    if config.get("demucs_enabled", False):
+        try:
+            from . import separator
+            audio_path = separator.separate_vocals(audio_path, enabled=True, log=log_cb)
+        except Exception as e:  # noqa: BLE001
+            log(f"WARN: Demucs separation failed (using original audio): {e}", log_cb)
+    audio_path, _ = _maybe_denoise(audio_path, duration=duration, log_cb=log_cb)
+    if task.cancelled:
+        return segments_data
+    check_prepared = audio_input_guard(audio_path, require_stamp=True)
+
+    def check_input() -> None:
+        check_source()
+        check_prepared()
+
+    rescued = _rescue_collapsed(task, segments_data, audio_path, transcribe_kwargs, want_words, language,
+                                duration, log_cb, before_piece=before_piece, check_input=check_input)
+    _enforce_audio_end(task, rescued, log_cb=log_cb)
+    return rescued
 
 
 #: Peak sample (of 1.0) below which audio counts as silent: -60 dBFS, above a muted microphone's noise.
@@ -2087,9 +2155,12 @@ def _save_partial_subtitles(
     segments: list[dict[str, Any]],
     log_cb: Callable[[str], None] | None,
     language: str = "",
+    *,
+    corrected: bool = False,
 ) -> str:
     """Keep paid segments under the first free partial subtitle name.
 
+    ``corrected``: the post steps applied the corrections list to them already.
     Return a diagnostic for the original error only after publication.
     """
     # Even on failure an explicit empty result prevents a legacy directory
@@ -2110,7 +2181,7 @@ def _save_partial_subtitles(
         except _TimingBoundsError as error:
             kept = _keep_timing_recovery(task.file_path, segments, str(error))
             raise _TimingBoundsError(f"{error} Recovery data: {kept}") from error
-        text = get_writer("srt")(_apply_corrections(bounded, log_cb), task.file_path)
+        text = get_writer("srt")(bounded if corrected else _apply_corrections(bounded, log_cb), task.file_path)
         import hashlib
         from .convert import _publish_new_output
         _check_publication(task.file_path, getattr(task, "publication_stamp", None))
@@ -2457,8 +2528,8 @@ def _keep_cancelled_clip(
     task: TranscriptionTask, segments: list[dict[str, Any]], language: str,
     log_cb: Callable[[str], None] | None,
 ) -> None:
-    """A cancel after the last word of a time range: leave the text as a subtitle file."""
-    _save_partial_subtitles(task, segments, log_cb, language)
+    """A cancel during the post steps of a time range: leave the text as a subtitle file."""
+    _save_partial_subtitles(task, segments, log_cb, language, corrected=True)
     if task.output_paths:
         _drop_finished_text(task)
 
@@ -4371,6 +4442,13 @@ def _read_language_window(
     return audio
 
 
+def _english_only() -> bool:
+    """Whether the loaded Whisper model knows one language, so there is none to detect."""
+    slot = getattr(_LM_RUNNER, "slot", None)
+    model = slot.model if slot is not None else MODEL
+    return getattr(getattr(model, "model", None), "is_multilingual", None) is False
+
+
 def _apply_language_prior(
     task: TranscriptionTask, model: Any, audio_path: str, duration: float,
     runtime_cfg: dict[str, Any], kwargs: dict[str, Any],
@@ -4383,7 +4461,8 @@ def _apply_language_prior(
             or kwargs.get("language")  # a one-language model runs (_build_transcribe_kwargs)
             or _translate.normalise_task(getattr(task, "whisper_task", None)) != _translate.TASK_TRANSCRIBE
             or backend_name != "faster_whisper"
-            or (getattr(task, "resume", False) and getattr(task, "detected_language", ""))):
+            or (getattr(task, "resume", False) and getattr(task, "detected_language", ""))
+            or _english_only()):
         return None
     count = 0
     # One large-v3 window costs ~50 s on a CPU, so the budget grows with the file (30 %, at most 15 min).
@@ -4733,7 +4812,8 @@ def transcribe(
                 return
             raise
         _clue_phase(task, "worker.segments")
-        _report_damage(audio_path, log_cb, duration if clip is None else 0.0)
+        _report_damage(audio_path, log_cb, 0.0 if clip is not None else max(
+            duration, _wave_header_seconds(_audio_input(task))))
         _remember_audio_end(task, audio_path, info, offset=_ts_offset)
         audio_end = task._audio_end
         if audio_end is not None:
@@ -4946,6 +5026,7 @@ def transcribe(
         if _handle_cancelled():
             return
         _finish_speed(task, meter)
+        segments_data = tidy_decoded_times(segments_data)
 
         # Save first: the post steps (diarisation, alignment) run native code
         # that can crash the process, so persist the finished transcript as a
@@ -5209,7 +5290,8 @@ def _transcribe_via_alt_backend(
             else:
                 task.output_paths = _WrittenOutputs()
             raise
-        _report_damage(transcribe_path, log_cb, 0.0 if is_clipped else duration)
+        _report_damage(transcribe_path, log_cb, 0.0 if is_clipped else max(
+            duration, _wave_header_seconds(_audio_input(task))))
         # Shift slice-relative timestamps back onto the original timeline.
         if is_clipped:
             _offset_segments(segments_data, clip_start_s)
@@ -5237,13 +5319,14 @@ def _transcribe_via_alt_backend(
             task.detected_language = lang_info.language
             task.language_probability = lang_info.probability
 
-    def keep_stopped_cloud_text() -> bool:
+    def keep_stopped_cloud_text(*, corrected: bool = False) -> bool:
         # Both chunked cloud engines can stop by returning normally.
         # Their prefixes cannot resume, and clips never get checkpoints.
         if backend_name not in ("cloud_stt", "google_cloud_stt"):
             return False
         if segments_data:
-            _save_partial_subtitles(task, segments_data, log_cb, str(lang_info.language or ""))
+            _save_partial_subtitles(
+                task, segments_data, log_cb, str(lang_info.language or ""), corrected=corrected)
         else:
             task.output_paths = _WrittenOutputs()
         return True
@@ -5297,7 +5380,7 @@ def _transcribe_via_alt_backend(
     # outputs or delete the checkpoint that still holds its partial work.
     # Keep paid text accessible even for a clip or an expiring server upload.
     if task.cancelled:
-        if keep_stopped_cloud_text():
+        if keep_stopped_cloud_text(corrected=True):
             if task.output_paths:
                 _drop_finished_text(task)
         elif is_clipped and segments_data:
@@ -6255,18 +6338,18 @@ def resume_transcription(
                 )
                 if not bounded:
                     continue
-                new_segments_data.append(bounded[0])
-                decode_cursor = max(decode_cursor, segment_decode_end(seg, float(bounded[0]["end"]), tail_start))
+                cue = bounded[0]
+                # d["end"] is on the original timeline; scale against the
+                # whole-file duration so the bar advances through the
+                # resumed tail. Fall back to a flat 99 only if duration
+                # is unknown (ffprobe failed).
+                percent = _decode_percent(float(cue["end"]), total_dur, ceiling=99) if total_dur > 0.0 else 99
+                log(f"[{percent}%] {fmt(cue['start'])} --> {fmt(cue['end'])} | {cue['text']}", log_cb)
+                new_segments_data.append(cue)
+                decode_cursor = max(decode_cursor, segment_decode_end(seg, float(cue["end"]), tail_start))
 
                 if progress_cb:
-                    # d["end"] is on the original timeline; scale against the
-                    # whole-file duration so the bar advances through the
-                    # resumed tail. Fall back to a flat 99 only if duration
-                    # is unknown (ffprobe failed).
-                    if total_dur > 0.0:
-                        progress_cb(_decode_percent(float(bounded[0]["end"]), total_dur, ceiling=99))
-                    else:
-                        progress_cb(99)
+                    progress_cb(percent)
 
                 # Same periodic checkpoint as transcribe(), so a crash late
                 # in a long tail does not repeat the whole tail. The slice
@@ -6289,6 +6372,14 @@ def resume_transcription(
                     )
                     last_checkpoint_time = time.monotonic()
                     segments_since_checkpoint = 0
+            merged = prior_segments + new_segments_data
+            if merged and not task.cancelled:
+                rescued = _rescue_resumed(
+                    task, merged, transcribe_kwargs, want_words, cp_language, total_dur, log_cb,
+                    before_piece=lambda: _wait_while_paused(task, meter),
+                )
+                if rescued != merged:
+                    prior_segments, new_segments_data = [], rescued
         except BaseException:
             # A decoder error mid-tail: keep the accepted tail even when
             # cancellation arrived after its last yield.
@@ -6324,7 +6415,7 @@ def resume_transcription(
             return True
         _finish_speed(task, meter, resumed=True)
 
-        final_segments = prior_segments + new_segments_data
+        final_segments = tidy_decoded_times(prior_segments + new_segments_data)
 
         # Save first (see transcribe()): the merged transcript is complete.
         if final_segments:

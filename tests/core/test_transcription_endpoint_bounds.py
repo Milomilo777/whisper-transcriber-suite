@@ -287,7 +287,8 @@ def test_shortened_resume_slice_does_not_shorten_saved_cue(endpoint_case, monkey
 
     assert tr.resume_transcription(task)
     cues = case.writes[-1]
-    assert cues[0] == {"start": 0, "end": 2.47, "text": "saved cue"}
+    # A new cue cuts it where that one begins, not at the end of the short slice (2.45).
+    assert cues[0] == {"start": 0, "end": pytest.approx(2.41 if tail_has_speech else 2.47), "text": "saved cue"}
     assert len(cues) == 1 + tail_has_speech
     if tail_has_speech:
         assert cues[1]["text"] == "new cue"

@@ -668,3 +668,17 @@ def test_real_media_reader_first_stream_and_short_clip(tmp_path, monkeypatch):
     assert peak == pytest.approx(440, abs=2)
     with pytest.raises(ValueError, match="no audio"):
         t._read_language_window(str(media), 3, 30)
+
+
+@pytest.mark.parametrize("multilingual", [False, True])
+def test_a_model_of_one_language_is_not_asked_for_the_language(wiring, monkeypatch, caplog, multilingual):
+    t, task, cfg, reads = wiring
+    detector = FakeDetector([{"en": 1.0}] * 5)
+    detector.model = SimpleNamespace(is_multilingual=multilingual)
+    detector.transcribe = lambda path, **kwargs: (iter([]), SimpleNamespace(language="en", language_probability=1.0))
+    monkeypatch.setattr(t, "MODEL", detector)
+    with caplog.at_level(logging.WARNING):
+        t.transcribe(task)
+    assert bool(detector.calls) is bool(reads) is multilingual
+    assert "Language prior failed" not in caplog.text
+    assert task.detected_language == "en"
