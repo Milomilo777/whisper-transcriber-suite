@@ -50,6 +50,23 @@ def test_wizard_native_probe_is_not_executed_in_parent(monkeypatch):
  assert box.result is not None and box.result[2] is status
 
 
+def test_the_folder_of_a_probe_cut_off_by_the_exit_goes_with_the_next_one(tmp_path, monkeypatch):
+    import os
+    import time
+    from core import hardware_probe as probe
+
+    for name in ("wts-hardware-probe-old", "wts-hardware-probe-new", "other-old"):
+        (tmp_path / name).mkdir()
+        (tmp_path / name / "request.json").write_text("{}", encoding="utf-8")
+        if name.endswith("-old"):
+            os.utime(tmp_path / name, (time.time() - 7200,) * 2)
+    monkeypatch.setattr(probe.tempfile, "gettempdir", lambda: str(tmp_path))
+    monkeypatch.setattr(probe, "_run_command", lambda *_args, **_options: {})
+    assert probe.query("cuda") == {}
+    # The new one can belong to a second window that is still looking.
+    assert sorted(p.name for p in tmp_path.iterdir()) == ["other-old", "wts-hardware-probe-new"]
+
+
 def test_disposable_child_bounds_native_gil_hold(tmp_path,monkeypatch):
  import subprocess
  from core import hardware_probe as probe

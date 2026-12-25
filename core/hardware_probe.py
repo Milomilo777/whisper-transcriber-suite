@@ -89,6 +89,26 @@ def _run_command(
     return value
 
 
+_FOLDER_PREFIX = "wts-hardware-probe-"
+_LEFTOVER_AGE_S = 3600.0  # far above every probe's own time limit
+
+
+def _sweep_leftovers() -> None:
+    """Remove the folder of a probe that was still running when the app closed."""
+    import shutil
+    import time
+
+    try:
+        with os.scandir(tempfile.gettempdir()) as entries:
+            old = [entry.path for entry in entries
+                   if entry.name.startswith(_FOLDER_PREFIX) and entry.is_dir(follow_symlinks=False)
+                   and time.time() - entry.stat(follow_symlinks=False).st_mtime > _LEFTOVER_AGE_S]
+    except OSError:
+        return
+    for path in old:
+        shutil.rmtree(path, ignore_errors=True)
+
+
 def query(
     operation: str, *, timeout: float = PROBE_TIMEOUT_S, request: dict[str, Any] | None = None,
     current: Callable[[], bool] | None = None,
@@ -112,7 +132,8 @@ def query(
             _UNREAPED_ENGINE_PROCESS = None
         else:
             _UNREAPED_PROCESS = None
-        with tempfile.TemporaryDirectory(prefix="wts-hardware-probe-") as directory:
+        _sweep_leftovers()
+        with tempfile.TemporaryDirectory(prefix=_FOLDER_PREFIX) as directory:
             result = Path(directory) / "result.json"
             if request is not None:
                 result.with_name("request.json").write_text(json.dumps(request), encoding="utf-8")
