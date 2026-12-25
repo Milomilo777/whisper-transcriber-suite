@@ -20,6 +20,7 @@ import gc
 import math
 import logging
 import os
+import struct
 import subprocess
 import tempfile
 import threading
@@ -1066,7 +1067,7 @@ def _pcm_duration(path: str, *, include_empty: bool = False) -> float | None:
 
 
 def _wave_header_seconds(path: str) -> float:
-    """The length that the header of a WAV states, 0 when it states none.
+    """The length that the header of a cut-off WAV states, 0 when nothing is missing or it is unclear.
 
     FFprobe reports only what is there, so a recording that was cut off looks complete.
     """
@@ -1075,20 +1076,22 @@ def _wave_header_seconds(path: str) -> float:
             head = source.read(12)
             if head[:4] != b"RIFF" or head[8:] != b"WAVE":
                 return 0.0
-            rate = 0
+            rate = 0  # bytes in a second
             for _ in range(100):
                 name, size = source.read(4), int.from_bytes(source.read(4), "little")
                 if name == b"data":
-                    # A writer that could not go back leaves 0 or about the largest length.
-                    stated = all(abs(size - limit) > 1 << 20 for limit in (1 << 31, 1 << 32))
-                    return size / rate if rate and stated else 0.0
+                    missing = source.tell() + size > os.fstat(source.fileno()).st_size
+                    # A writer that could not go back leaves 0 or some very large length.
+                    return size / rate if rate and missing and size < 0x70000000 else 0.0
                 if name == b"fmt ":
-                    rate = int.from_bytes(source.read(12)[8:], "little")
-                    size -= 12
+                    _, channels, samples, _, block, bits = struct.unpack("<HHIIHH", source.read(16))
+                    # Not the stated bytes per second: some writers get it wrong, and players ignore it.
+                    rate = samples * block if block == channels * ((bits + 7) // 8) else 0
+                    size -= 16
                 if size < 0 or not name:
                     break
                 source.seek(size + size % 2, os.SEEK_CUR)
-    except OSError:
+    except (OSError, struct.error):
         pass
     return 0.0
 
