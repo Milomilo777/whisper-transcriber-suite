@@ -8,6 +8,7 @@ import subprocess
 import sys
 import threading
 import tkinter as tk
+import unicodedata
 from collections.abc import Callable
 from tkinter import commondialog, messagebox, ttk
 from typing import Any
@@ -57,7 +58,7 @@ def translate_message_buttons(root: tk.Misc) -> None:
     if i18n.current_language() == i18n.SOURCE_LANGUAGE:
         texts = {"OK": "&OK", "Cancel": "&Cancel", "Yes": "&Yes", "No": "&No"}  # with their keys
     else:
-        texts = {"OK": _("OK"), "Cancel": _("Cancel"), "Yes": _("Yes"), "No": _("No")}
+        texts = {"OK": _("OK"), **_with_keys({"Yes": _("Yes"), "No": _("No"), "Cancel": _("Cancel")})}
     if sys.platform == "win32":
         texts = {name: i18n.plain(text) for name, text in texts.items()}
         messagebox.Message.show = lambda box, **options: _show_with_buttons(box, options, texts)  # type: ignore
@@ -71,6 +72,21 @@ def translate_message_buttons(root: tk.Misc) -> None:
             logger.warning("Message boxes keep the buttons of Tk", exc_info=True)
         # GNOME opens such a box a few pixels lower than Tk asks, and the last line of the question is cut.
         root.tk.call("bind", "Dialog", "<Map>", "wm minsize %W [winfo reqwidth %W] [winfo reqheight %W]")
+
+
+def _with_keys(texts: dict[str, str]) -> dict[str, str]:
+    """*texts* with "&" before the letter that presses the button: the first one, or the next free
+    one when it has an accent or is taken. Scripts without capitals have no such keys."""
+    at: dict[str, int] = {}
+    used: set[str] = set()
+    for first in (True, False):  # the first letters of all come before the other letters of one
+        for name, text in texts.items():
+            for index, letter in enumerate(text[:1] if first else text):
+                if (name not in at and letter.upper() != letter.lower() and letter.lower() not in used
+                        and not unicodedata.decomposition(letter)):
+                    at[name] = index
+                    used.add(letter.lower())
+    return {name: text[:at[name]] + "&" + text[at[name]:] if name in at else text for name, text in texts.items()}
 
 
 def _show_with_buttons(box: commondialog.Dialog, options: dict[str, Any], texts: dict[str, str]) -> Any:

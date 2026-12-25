@@ -90,6 +90,7 @@ def test_every_api_missing_does_not_raise():
 
 def test_run_declares_awareness_before_the_root_exists(monkeypatch):
     import app as app_pkg
+    from app.widgets import platform
 
     order: list[str] = []
 
@@ -108,6 +109,7 @@ def test_run_declares_awareness_before_the_root_exists(monkeypatch):
 
     monkeypatch.setattr(dpi, "enable_dpi_awareness", lambda *a, **k: order.append("dpi"))
     monkeypatch.setitem(sys.modules, "app.app", types.SimpleNamespace(App=FakeApp))
+    monkeypatch.setattr(platform, "translate_message_buttons", lambda _root: None)  # needs a real Tk
     app_pkg.run()
     assert order == ["dpi", "root", "mainloop"]
 

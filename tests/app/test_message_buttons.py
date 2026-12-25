@@ -28,7 +28,8 @@ def root():
 
 
 @pytest.mark.parametrize("language, yes, no, cancel", [
-    ("de", "Ja", "Nein", "Abbrechen"), ("en", "&Yes", "&No", "&Cancel")])
+    ("de", "&Ja", "&Nein", "&Abbrechen"), ("en", "&Yes", "&No", "&Cancel"),
+    ("sk", "Án&o", "&Nie", "&Zrušiť"), ("el", "&Ναι", "Ό&χι", "Ά&κυρο"), ("zh-Hans", "是", "否", "取消")])
 def test_tks_own_box_speaks_the_language_of_the_app(root, monkeypatch, language, yes, no, cancel) -> None:
     monkeypatch.setattr(sys, "platform", "linux")
     i18n.set_language(language)
@@ -56,8 +57,9 @@ def test_tks_own_box_keeps_the_height_its_text_needs(root, monkeypatch) -> None:
 
 @pytest.mark.skipif(sys.platform != "win32", reason="the message box of Windows")
 @pytest.mark.parametrize("ask, expected, press, answer", [
-    ("askyesnocancel", {6: "Ja", 7: "Nein", 2: "Abbrechen"}, 7, False),
-    ("askokcancel", {1: "OK", 2: "Abbrechen"}, 1, True),
+    ("askyesnocancel", {6: "&Ja", 7: "&Nein", 2: "&Abbrechen"}, 7, False),
+    ("askyesno", {6: "&Ja", 7: "&Nein"}, "j", True),
+    ("askokcancel", {1: "OK", 2: "&Abbrechen"}, 1, True),
     ("showinfo", {2: "OK"}, 2, "ok"),
 ])
 def test_the_box_of_windows_speaks_the_language_of_the_app(root, ask, expected, press, answer) -> None:
@@ -86,7 +88,10 @@ def test_the_box_of_windows_speaks_the_language_of_the_app(root, ask, expected, 
             text = ctypes.create_unicode_buffer(40)
             user32.GetDlgItemTextW(box, number, text, 40)
             seen[number] = text.value
-        user32.PostMessageW(box, 0x0111, press, user32.GetDlgItem(box, press))  # WM_COMMAND
+        if isinstance(press, str):
+            user32.PostMessageW(user32.GetDlgItem(box, next(iter(expected))), 0x0102, ord(press), 0)  # WM_CHAR
+        else:
+            user32.PostMessageW(box, 0x0111, press, user32.GetDlgItem(box, press))  # WM_COMMAND
 
     root.after(100, look, int(HANG_TIMEOUT * 20))
     assert getattr(messagebox, ask)(title, "text", parent=root) == answer
