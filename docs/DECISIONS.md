@@ -1356,7 +1356,8 @@ decode from exactly there starts with a syllable without context. Near the end o
 
 **Decision:** Decode again from the start of a saved line at least 5 s back (at most 35 s) and leave out what repeats
 the saved text (`core/resume_seam.py`). The two readings are aligned word by word, with a tolerance for words heard
-differently. The times settle ties, and a word that begins more than 1 s after the saved position is always new.
+differently. The times settle ties, a word that begins more than 1 s after the saved position is always new, and one that is over before it
+is always old. Without word times the ends of lines and sentences near the position count instead.
 
 **Rejected:** faster-whisper's `clip_timestamps` moves the start of the decode and keeps the same hard cut. Cutting by
 time alone doubles or loses a word whenever the two readings time it differently.

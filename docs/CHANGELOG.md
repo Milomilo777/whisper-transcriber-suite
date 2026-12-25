@@ -11,7 +11,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 ### Fixed
 
-- A transcription that is resumed after an interruption no longer adds sentences nobody said, such as "Thanks for watching", above all near the end of a file.
+- A transcription that is resumed after an interruption far less often adds sentences nobody said, such as "Thanks for watching", above all near the end of a file.
 - An AI assistant on another device can change the app's settings (`set_settings`) only when the server has an access password. Without one, every device on a shared network could.
 - A Word or PDF export from the transcript viewer always gets the ending of its format, so a name typed as `talk.pdf` for a Word file becomes `talk.docx`. When that file exists already, the message names it.
 - **Best** on the Transcribe tab stays the model that Quick start chose, also after a restart on a computer whose NVIDIA card is too small for Large v3. **Check this computer** corrects the saved answer when the card or its driver has changed.
