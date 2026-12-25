@@ -2033,6 +2033,8 @@
     "The waiting files are not remembered after a restart.": "Os arquivos em espera não serão lembrados após reiniciar o aplicativo.",
     "Double-click a sentence to correct it.": "Clique duas vezes em uma frase para corrigi-la.",
     "It may be damaged or incomplete. Try a new copy.": "Ele pode estar danificado ou incompleto. Tente com uma nova cópia.",
-    "To use the microphone, install this package and try again:": "Para usar o microfone, instale este pacote e tente novamente:"
+    "To use the microphone, install this package and try again:": "Para usar o microfone, instale este pacote e tente novamente:",
+    "The path is too long. Move the file or folder, or shorten its name.": "O caminho é muito longo. Mova o arquivo ou a pasta, ou encurte o nome.",
+    "The sound system of this computer is not ready yet. Please wait a moment.": "O sistema de som deste computador ainda não está pronto. Aguarde um momento."
   }
 }

@@ -443,3 +443,31 @@ def test_reindex_is_single_flight_and_button_follows(monkeypatch):
             dialog._on_close()
     finally:
         root.destroy()
+
+
+@pytest.mark.parametrize("found, rows, line", [(100, 100, "100 results"), (101, 100, "100+ results"), (3, 3, "3 results")])
+def test_a_cut_list_says_that_there_is_more(monkeypatch, found, rows, line):
+    from types import SimpleNamespace
+
+    dialog, callbacks = _search_with_callbacks(monkeypatch)
+    dialog.query_var.get.return_value = "hello"
+    hits = [SimpleNamespace(json_path=f"C:/t/{n}.json", start_seconds=n, text="hello", segment_index=n)
+            for n in range(found)]
+    monkeypatch.setattr("core.search.search", lambda query, limit: hits[:limit])
+    monkeypatch.setattr("app.dialogs.search_dialog.script_fonts.tree_row_tags", lambda *_a: ())
+    dialog._run_search()
+    callbacks.pop(0)()
+    dialog.status_var.set.assert_called_with(line)
+    assert len(dialog._hits) == dialog.tree.insert.call_count == rows
+
+
+def test_the_mark_of_a_cut_list_is_there_in_every_language():
+    import json
+    from pathlib import Path
+
+    from app import i18n
+
+    for path in sorted((Path(i18n.__file__).parent / "locales").glob("*.json")):
+        forms = json.loads(path.read_text(encoding="utf-8"))["messages"]["{n} result"]
+        form = forms[i18n.PLURAL_RULES[i18n.LANGUAGES_BY_CODE[path.stem].plural][1](100)]
+        assert "{n}" in form, path.name

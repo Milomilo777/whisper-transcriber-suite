@@ -1984,6 +1984,8 @@
     "The waiting files are not remembered after a restart.": "Fail yang menunggu tidak akan diingati selepas aplikasi dimulakan semula.",
     "Double-click a sentence to correct it.": "Klik dua kali pada ayat untuk membetulkannya.",
     "It may be damaged or incomplete. Try a new copy.": "Fail mungkin rosak atau tidak lengkap. Cuba salinan baharu.",
-    "To use the microphone, install this package and try again:": "Untuk menggunakan mikrofon, pasang pakej ini dan cuba lagi:"
+    "To use the microphone, install this package and try again:": "Untuk menggunakan mikrofon, pasang pakej ini dan cuba lagi:",
+    "The path is too long. Move the file or folder, or shorten its name.": "Laluan terlalu panjang. Alihkan fail atau folder, atau pendekkan namanya.",
+    "The sound system of this computer is not ready yet. Please wait a moment.": "Sistem bunyi komputer ini belum sedia. Sila tunggu sebentar."
   }
 }

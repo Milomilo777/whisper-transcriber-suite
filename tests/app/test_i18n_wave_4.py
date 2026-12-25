@@ -18,6 +18,7 @@ import json
 import os
 import sys
 import threading
+import time
 import types
 from pathlib import Path
 from queue import SimpleQueue
@@ -310,6 +311,15 @@ def _live_app(root: tk.Tk) -> Any:
     return a
 
 
+def _end_scan(app: Any) -> None:
+    """Deliver the result of the first device scan, which runs beside the window."""
+    deadline = time.monotonic() + HANG_TIMEOUT
+    while app._live_scanning:
+        assert time.monotonic() < deadline, "the device scan did not end"
+        app.afters.pop()[1]()
+        time.sleep(0.01)
+
+
 def _run_queued(app: Any) -> None:
     while app.queued:
         app.queued.pop(0)()
@@ -365,6 +375,8 @@ def capture_live(mp: pytest.MonkeyPatch, root: tk.Tk, tmp_path: Path) -> dict[st
     app = _live_app(root)
     frame = ttk.Frame(root)
     live_tab.build_live_tab(app, frame)
+    _FakeThread.started.pop().target()
+    _end_scan(app)
     frame.pack()
     root.update_idletasks()
     states["live_built"] = _walk(frame) + tips.take()
@@ -682,6 +694,7 @@ def _stored_values(mp: pytest.MonkeyPatch, root: tk.Tk) -> dict[str, Any]:
     live = _live_app(root)
     frame = ttk.Frame(root)
     live_tab.build_live_tab(live, frame)
+    _end_scan(live)
     for index in (0, 1, 3):
         live.live_model_menu.invoke(index)
         out[f"live model entry {index}"] = live.app_config.get("live_model")

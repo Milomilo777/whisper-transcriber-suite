@@ -2082,6 +2082,8 @@
     "The waiting files are not remembered after a restart.": "Датотеке које чекају неће бити запамћене после поновног покретања.",
     "Double-click a sentence to correct it.": "Двапут кликните на реченицу да бисте је исправили.",
     "It may be damaged or incomplete. Try a new copy.": "Можда је оштећена или непотпуна. Пробајте са новом копијом.",
-    "To use the microphone, install this package and try again:": "Да бисте користили микрофон, инсталирајте овај пакет и покушајте поново:"
+    "To use the microphone, install this package and try again:": "Да бисте користили микрофон, инсталирајте овај пакет и покушајте поново:",
+    "The path is too long. Move the file or folder, or shorten its name.": "Путања је предугачка. Преместите датотеку или фасциклу или скратите назив.",
+    "The sound system of this computer is not ready yet. Please wait a moment.": "Звучни систем овог рачунара још није спреман. Сачекајте тренутак."
   }
 }

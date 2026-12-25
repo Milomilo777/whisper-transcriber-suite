@@ -22,6 +22,7 @@ _WHISPER_LANGS = frozenset({
     "ta", "te", "tg", "th", "tk", "tl", "tr", "tt", "uk", "ur", "uz", "vi",
     "yi", "yo", "zh", "yue",
 })
+WHISPER_LANGUAGE_CODES = tuple(sorted(_WHISPER_LANGS))
 
 
 # Codes some sources/UI tables still emit that Whisper only accepts under

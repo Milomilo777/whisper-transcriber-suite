@@ -326,7 +326,11 @@ def _packets(
 ) -> Iterator[Any]:
     """Audio packets, read on after a damaged place in the container."""
     errors = 0
-    streams = [container.streams.audio[ordinal]]
+    tracks = container.streams.audio
+    if ordinal >= len(tracks):  # str(IndexError) of the plain look-up says nothing about the file
+        raise IndexError(f"Audio track {ordinal} does not exist: this file has {len(tracks)} audio track(s), "
+                         "numbered from 0.")
+    streams = [tracks[ordinal]]
     if picture is not None:  # one clock, and not that of a cover
         streams += [s for s in container.streams.video if not int(getattr(s, "disposition", 0)) & _COVER][:1]
     while True:

@@ -2082,6 +2082,8 @@
     "The waiting files are not remembered after a restart.": "Čakajúce súbory po reštartovaní aplikácie nezostanú v rade úloh.",
     "Double-click a sentence to correct it.": "Vetu opravíte dvojitým kliknutím.",
     "It may be damaged or incomplete. Try a new copy.": "Môže byť poškodený alebo neúplný. Skúste novú kópiu.",
-    "To use the microphone, install this package and try again:": "Ak chcete použiť mikrofón, nainštalujte tento balík a skúste to znova:"
+    "To use the microphone, install this package and try again:": "Ak chcete použiť mikrofón, nainštalujte tento balík a skúste to znova:",
+    "The path is too long. Move the file or folder, or shorten its name.": "Cesta je príliš dlhá. Presuňte súbor alebo priečinok, alebo skráťte názov.",
+    "The sound system of this computer is not ready yet. Please wait a moment.": "Zvukový systém tohto počítača ešte nie je pripravený. Chvíľu počkajte."
   }
 }

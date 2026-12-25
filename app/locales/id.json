@@ -1984,6 +1984,8 @@
     "The waiting files are not remembered after a restart.": "Berkas yang menunggu tidak akan diingat setelah aplikasi dimulai ulang.",
     "Double-click a sentence to correct it.": "Klik dua kali sebuah kalimat untuk memperbaikinya.",
     "It may be damaged or incomplete. Try a new copy.": "File mungkin rusak atau tidak lengkap. Coba salinan baru.",
-    "To use the microphone, install this package and try again:": "Untuk menggunakan mikrofon, instal paket ini lalu coba lagi:"
+    "To use the microphone, install this package and try again:": "Untuk menggunakan mikrofon, instal paket ini lalu coba lagi:",
+    "The path is too long. Move the file or folder, or shorten its name.": "Jalurnya terlalu panjang. Pindahkan berkas atau folder, atau persingkat namanya.",
+    "The sound system of this computer is not ready yet. Please wait a moment.": "Sistem suara komputer ini belum siap. Tunggu sebentar."
   }
 }

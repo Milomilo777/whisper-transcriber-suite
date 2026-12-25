@@ -2033,6 +2033,8 @@
     "The waiting files are not remembered after a restart.": "Odottavia tiedostoja ei muisteta uudelleenkäynnistyksen jälkeen.",
     "Double-click a sentence to correct it.": "Korjaa lause kaksoisnapsauttamalla sitä.",
     "It may be damaged or incomplete. Try a new copy.": "Se voi olla vioittunut tai vajaa. Kokeile uutta kopiota.",
-    "To use the microphone, install this package and try again:": "Jos haluat käyttää mikrofonia, asenna tämä paketti ja yritä uudelleen:"
+    "To use the microphone, install this package and try again:": "Jos haluat käyttää mikrofonia, asenna tämä paketti ja yritä uudelleen:",
+    "The path is too long. Move the file or folder, or shorten its name.": "Polku on liian pitkä. Siirrä tiedosto tai kansio, tai lyhennä sen nimeä.",
+    "The sound system of this computer is not ready yet. Please wait a moment.": "Tämän tietokoneen äänijärjestelmä ei ole vielä valmis. Odota hetki."
   }
 }

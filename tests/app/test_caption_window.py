@@ -13,7 +13,7 @@ from app.theme import tokens
 from app.widgets import caption_window, live_tab
 from app.widgets.caption_window import Screen, fit_into, parse_font_size, parse_geometry, wrap
 from tests.app.test_accessibility_audit import ratio
-from tests.app.tk_pump import pump
+from tests.app.tk_pump import pump, wait_for_scan
 
 PERSIAN = "\u0633\u0644\u0627\u0645 \u062f\u0646\u06cc\u0627"
 CHINESE = "\u4eca\u5929\u5929\u6c14\u5f88\u597d\uff0c\u6211\u4eec\u53bb\u516c\u56ed\u3002"
@@ -112,6 +112,7 @@ def app(monkeypatch):
     )
     frame = ttk.Frame(root)
     live_tab.build_live_tab(a, frame)
+    wait_for_scan(root, a)
     frame.pack()
     pump(root)
     yield a

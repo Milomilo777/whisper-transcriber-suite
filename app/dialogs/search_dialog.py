@@ -30,6 +30,9 @@ from app.theme import tokens
 from app.theme.bidi_display import ltr_base
 from core.writers.base import is_rtl_text
 
+#: Rows of one search; "100+ results" says that there are more.
+_SHOWN_MAX = 100
+
 logger = logging.getLogger(__name__)
 
 # A match further into its line than this is shown from shortly before it.
@@ -260,7 +263,7 @@ class SearchDialog(tk.Toplevel):
 
         def _worker() -> Callable[[], None]:
             from core import search as _search
-            hits = _search.search(query, limit=100)
+            hits = _search.search(query, limit=_SHOWN_MAX + 1)  # one more tells whether there are more
             return lambda: self._finish_search(hits, None, seq)
 
         self._run_worker("search-query", _worker, lambda e: self._finish_search([], str(e), seq))
@@ -277,7 +280,8 @@ class SearchDialog(tk.Toplevel):
         if error:
             self.status_var.set(_("Search failed: {error}", error=error))
             return
-        self._hits = hits
+        more = len(hits) > _SHOWN_MAX
+        hits = self._hits = hits[:_SHOWN_MAX]
         query = self.query_var.get()
         for i, hit in enumerate(hits):
             name = os.path.basename(hit.json_path)
@@ -287,7 +291,8 @@ class SearchDialog(tk.Toplevel):
                         rtl_shaping.screen(text_from_match(hit.text, query), is_rtl_text(hit.text))),
                 tags=script_fonts.tree_row_tags(self.tree, name, hit.text),
             )
-        self.status_var.set(ngettext("{n} result", "{n} results", len(hits)))
+        count = ngettext("{n} result", "{n} results", len(hits))
+        self.status_var.set(count.replace(str(_SHOWN_MAX), f"{_SHOWN_MAX}+") if more else count)
 
     # -- opening a result ---------------------------------------------------
 
