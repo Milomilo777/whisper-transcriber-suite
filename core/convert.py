@@ -306,6 +306,14 @@ def _decode_vtt_entities(text: str) -> str:
     return _VTT_ENTITY.sub(lambda m: html.unescape(m.group(0)), text)
 
 
+def _cue_lines(text: str, *, keep_lines: bool) -> str:
+    """*text* with single spaces: its non-empty lines, or all of it on one line."""
+    if not keep_lines:
+        return " ".join(text.split())
+    lines = (" ".join(line.split()) for line in text.split("\n"))
+    return "\n".join(line for line in lines if line)
+
+
 def _cue_number(line: str) -> int | None:
     """The SRT cue number that *line* holds, or None."""
     stripped = line.strip().strip(_LEADING_INVISIBLE)
@@ -348,7 +356,9 @@ def _srt_text_after_blank(
     return [lines[k] for k in held], end
 
 
-def _parse_cue_format(text: str, path: str, *, vtt: bool = False) -> list[dict]:
+def _parse_cue_format(
+    text: str, path: str, *, vtt: bool = False, keep_lines: bool = False,
+) -> list[dict]:
     """Parse SRT or WebVTT cues.
 
     A cue starts at a timing line (``start --> end``) and its payload runs
@@ -367,7 +377,7 @@ def _parse_cue_format(text: str, path: str, *, vtt: bool = False) -> list[dict]:
     the VTT writer's escaping. SubRip has no escape syntax, so SRT text is
     kept as written. A line that contains ``-->`` but is not a readable
     timing line starts a cue that cannot be placed: it is skipped and
-    counted in a warning.
+    counted in a warning. *keep_lines*: see :func:`parse_to_segments`.
     """
     lines = text.replace("\r\n", "\n").replace("\r", "\n").split("\n")
     tag_re = _VTT_TAG if vtt else _SRT_TAG
@@ -428,10 +438,12 @@ def _parse_cue_format(text: str, path: str, *, vtt: bool = False) -> list[dict]:
         visible = [ln for ln in body_lines if ln.strip().strip(_LEADING_INVISIBLE)]
         if visible:
             body_lines = visible
-        body = _BR_TAG.sub(" ", " ".join(ln.strip() for ln in body_lines))
-        body = " ".join(tag_re.sub("", body).split())
+        body = _BR_TAG.sub("\n", "\n".join(body_lines))
+        body = _cue_lines(tag_re.sub("", body), keep_lines=keep_lines)
         if vtt:
             body = _decode_vtt_entities(body).strip()
+            if keep_lines:  # "&#10;" is a break too, and "&nbsp;" alone an empty line
+                body = "\n".join(line for line in body.split("\n") if line.strip())
         if body:
             segments.append({"start": start, "end": end, "text": body})
     if skipped:
@@ -652,8 +664,7 @@ def _strip_ass_markup(text: str) -> str:
 
     Drops override blocks (including the ``\\k`` karaoke tags this app
     writes), unescapes the literal brace/backslash escapes, and turns
-    ``\\N``/``\\n`` line breaks and ``\\h`` hard spaces back into
-    ordinary whitespace.
+    ``\\N``/``\\n`` into line breaks and ``\\h`` hard spaces into spaces.
 
     One left-to-right pass, the exact inverse of
     :func:`core.writers.ass.escape_ass_text`: running the replacements one
@@ -674,7 +685,7 @@ def _strip_ass_markup(text: str) -> str:
                 i += 2
                 continue
             if nxt in "Nnh":
-                out.append(" ")
+                out.append(" " if nxt == "h" else "\n")
                 i += 2
                 continue
             out.append(ch)
@@ -687,7 +698,7 @@ def _strip_ass_markup(text: str) -> str:
                 continue
         out.append(ch)
         i += 1
-    return " ".join("".join(out).split())
+    return _cue_lines("".join(out), keep_lines=True)
 
 
 def _looks_like_ass(sniff: str) -> bool:
@@ -701,7 +712,7 @@ def _looks_like_ass(sniff: str) -> bool:
     return "[script info]" in head or "scripttype:" in head
 
 
-def _parse_ass(text: str, path: str) -> list[dict]:
+def _parse_ass(text: str, path: str, *, keep_lines: bool = False) -> list[dict]:
     """Parse ASS (v4.00+) or legacy SSA (v4.00) Dialogue lines.
 
     Reads the ``[Events]`` ``Format:`` header rather than assuming column
@@ -710,6 +721,7 @@ def _parse_ass(text: str, path: str) -> list[dict]:
     back to the ASS default when no header is present.
 
     Comment lines are skipped — they are editor notes, not subtitles.
+    *keep_lines*: see :func:`parse_to_segments`.
     """
     fields = ["layer", "start", "end", "style", "name",
               "marginl", "marginr", "marginv", "effect", "text"]
@@ -747,7 +759,7 @@ def _parse_ass(text: str, path: str) -> list[dict]:
             continue
         if end is None or end < start:
             end = start
-        body = _strip_ass_markup(row.get("text", ""))
+        body = _cue_lines(_strip_ass_markup(row.get("text", "")), keep_lines=keep_lines)
         if not body:
             continue
         seg: dict[str, Any] = {"start": start, "end": end, "text": body}
@@ -877,13 +889,18 @@ def _decode_text(raw: bytes, path: str) -> str:
     return text
 
 
-def parse_to_segments(path: str) -> list[dict]:
+def parse_to_segments(path: str, *, keep_lines: bool = False) -> list[dict]:
     """Parse a transcript file into the universal segment list.
 
     Auto-detects the format by extension then content. Returns a list of
     ``{start, end, text, ...}`` dicts (possibly empty for a header-only or
     cue-less file). Raises :class:`ConvertError` for an unreadable file, an
     unsupported / undetectable format, or a ``.txt`` input (output-only).
+
+    The text of an SRT, WebVTT or ASS cue comes back on one line, which the
+    caption clean-up and the finish hooks work with. *keep_lines* keeps its
+    line breaks as ``\\n``, as a conversion needs; the writers of line-based
+    formats join them again.
     """
     if not path or not os.path.isfile(path):
         raise ConvertError(f"Input file not found: {path!r}")
@@ -907,9 +924,9 @@ def parse_to_segments(path: str) -> list[dict]:
         return _parse_json(text, path)
     if fmt in ("srt", "vtt"):
         is_vtt = fmt == "vtt" or text.lstrip().upper().startswith("WEBVTT")
-        return _parse_cue_format(text, path, vtt=is_vtt)
+        return _parse_cue_format(text, path, vtt=is_vtt, keep_lines=keep_lines)
     if fmt == "ass":
-        return _parse_ass(text, path)
+        return _parse_ass(text, path, keep_lines=keep_lines)
     if fmt == "tsv":
         return _parse_tsv(text, path)
     if fmt == "elan":
@@ -1049,7 +1066,7 @@ def convert_file(
             f"Choose one of: {', '.join(targets)}."
         )
 
-    segments = segments if segments is not None else parse_to_segments(in_path)
+    segments = segments if segments is not None else parse_to_segments(in_path, keep_lines=True)
     if not segments:
         # Emitting nothing would replace an existing target with an empty
         # shell (an existing .vtt became the 7-byte "WEBVTT\n") and report

@@ -98,3 +98,35 @@ def test_srt_and_vtt_cues_come_out_in_time_order(tmp_path, name):
     if name.endswith("vtt"):
         body = "WEBVTT\n\n" + body
     assert _texts(tmp_path, name, body) == ["one", "sign", "song", "five"]
+
+
+# ------------------------------------------------- the lines of a cue
+
+_TWO_LINES = {
+    "a.srt": "1\n00:00:01,000 --> 00:00:02,000\n- <i>Hello</i>  there.\n- سلام!\n",
+    "a.vtt": "WEBVTT\n\n00:01.000 --> 00:02.000\n- <i>Hello</i>  there.\n- سلام!\n",
+    "a.ass": _ass(_line(1, "- {" + BS + "i1}Hello  there." + BS + "N- سلام!")),
+}
+
+
+@pytest.mark.parametrize("name", sorted(_TWO_LINES))
+@pytest.mark.parametrize("fmt, line_break", [("srt", "\n"), ("vtt", "\n"), ("ass", BS + "N")])
+def test_two_line_cue_keeps_its_lines(tmp_path, name, fmt, line_break):
+    out = _converted(tmp_path, name, _TWO_LINES[name], fmt)
+    assert f"- Hello there.{line_break}- سلام!\n" in out
+
+
+@pytest.mark.parametrize("name", sorted(_TWO_LINES))
+def test_two_line_cue_is_one_line_for_captions_and_line_formats(tmp_path, name):
+    assert _texts(tmp_path, name, _TWO_LINES[name]) == ["- Hello there. - سلام!"]
+    assert _converted(tmp_path, name, _TWO_LINES[name], "txt") == "- Hello there. - سلام!\n"
+
+
+def test_line_breaks_written_as_tags_are_kept_and_empty_lines_dropped(tmp_path):
+    body = ("1\n00:00:01,000 --> 00:00:02,000\none<br/>two\n<i>\nthree\n</i>\n\nfour\n")
+    assert "\none\ntwo\nthree\nfour\n" in _converted(tmp_path, "a.srt", body, "vtt")
+    body = "WEBVTT\n\n00:01.000 --> 00:02.000\none&#10;&#10;two\n&nbsp;\nthree\n"
+    assert _converted(tmp_path, "a.vtt", body, "srt").endswith(",000\none\ntwo\nthree\n")
+    body = "WEBVTT\n\n00:01.000 --> 00:02.000\nQuoi&nbsp;?\nnon\n"
+    segments = convert.parse_to_segments(_source(tmp_path, "b.vtt", body), keep_lines=True)
+    assert segments[0]["text"] == "Quoi\xa0?\nnon"

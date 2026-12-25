@@ -17,6 +17,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 - Converting an SRT file keeps the text that follows a blank line inside a subtitle.
 - Converting an SRT, WebVTT or ASS/SSA file whose lines are not in time order writes them in time order.
+- Converting a two-line or dialogue subtitle between SRT, WebVTT and ASS keeps its lines.
 - The cover and PDF links of the first book open again.
 - On Linux, the window has its own class, so a dock can match it to its launcher and icon. `update.sh` now refreshes the launcher too; run it twice the first time, or `install.sh` once.
 - The Linux installer names the missing PortAudio library when the microphone cannot be used, and so do Live and voice recording.
