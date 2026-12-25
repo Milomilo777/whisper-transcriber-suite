@@ -765,8 +765,6 @@ def test_vtt_karaoke_write_round_trips_through_convert_parser(
         for seg in segments
         if normalize_text(seg["text"])
     ]
-    # The reader puts cues in time order; equal starts keep their place.
-    expected.sort(key=lambda cue: cue[0])
 
     assert len(parsed) == len(expected)
     for got, (exp_start_ms, exp_end_ms, exp_text) in zip(parsed, expected):

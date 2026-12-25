@@ -534,7 +534,7 @@ def _parse_cue_format(
             "%s: skipped %d cue(s) with an unreadable timing line",
             os.path.basename(path), skipped,
         )
-    return _in_time_order(segments)
+    return _in_time_order(segments) if keep_lines else segments
 
 
 def _parse_tsv(text: str, path: str) -> list[dict]:
@@ -997,8 +997,8 @@ def parse_to_segments(path: str, *, keep_lines: bool = False) -> list[dict]:
     The text of an SRT, WebVTT or ASS cue comes back on one line, which the
     caption clean-up and the finish hooks work with. *keep_lines* is for a
     conversion: line breaks stay as ``\\n`` (the writers of line-based formats
-    join them again) and a WebVTT voice becomes the speaker
-    (:func:`_vtt_voices`).
+    join them again), a WebVTT voice becomes the speaker (:func:`_vtt_voices`)
+    and SRT and WebVTT cues are sorted by time, as ASS lines always are.
     """
     if not path or not os.path.isfile(path):
         raise ConvertError(f"Input file not found: {path!r}")

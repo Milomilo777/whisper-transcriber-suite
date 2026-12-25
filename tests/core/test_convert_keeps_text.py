@@ -109,7 +109,8 @@ def test_srt_and_vtt_cues_come_out_in_time_order(tmp_path, name):
                    for start, text in ((1, "one"), (5, "five"), (3, "sign"), (3, "song")))
     if name.endswith("vtt"):
         body = "WEBVTT\n\n" + body
-    assert _texts(tmp_path, name, body) == ["one", "sign", "song", "five"]
+    assert _converted(tmp_path, name, body, "txt") == "one\nsign\nsong\nfive\n"
+    assert _texts(tmp_path, name, body) == ["one", "five", "sign", "song"]  # captions: as in the file
 
 
 # ------------------------------------------------- the lines of a cue
