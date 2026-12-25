@@ -256,7 +256,9 @@ def _spawn_relaunch() -> None:
         return
     # The replacement waits for this process to end (it starts before the hard exit below): a
     # single-instance check or a file this process still holds must not reject it.
-    command = _relaunch[0] + [WAIT_FOR_PID_ARG, str(os.getpid())]
+    from core import second_start
+    copy = [] if second_start.answers else [second_start.SECOND_COPY_FLAG]
+    command = _relaunch[0] + copy + [WAIT_FOR_PID_ARG, str(os.getpid())]
     flags = getattr(subprocess, "DETACHED_PROCESS", 0) | getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0)
     try:
         subprocess.Popen(  # noqa: S603 - our own interpreter and script

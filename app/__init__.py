@@ -76,7 +76,9 @@ def _run_window(make_app: "type[App]", collector: "TkCollector", open_paths: lis
         app.after_idle(lambda: app.open_paths(paths))
     from core import second_start
     stop = second_start.listen(
-        lambda paths: app.show_again(paths), lambda call: app.post_to_main(call), lambda: app._closing)
+        lambda paths: app.show_again(paths), lambda call: app.post_to_main(call),
+        # While "Exit anyway?" is open the files would be lost with the window.
+        lambda: app._closing or getattr(app, "_exit_prompt_open", False))
     try:
         app.mainloop()
     finally:
