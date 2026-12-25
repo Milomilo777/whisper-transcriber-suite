@@ -191,3 +191,17 @@ def test_a_second_reading_that_adds_nothing_at_the_end_keeps_the_position(run, m
     assert run.resume(rescue)
     saved = cp.load_checkpoint(run.task.file_path)
     assert saved["segments"][-1]["end"] == 59.0 and saved["last_end_time"] == 58.0
+
+
+def test_a_cancel_in_the_post_steps_of_a_resumed_run_saves_the_finished_lines(run, monkeypatch):
+    def post(task, segments, *a):
+        segments[0] = {**segments[0], "text": "corrected"}
+        task.cancelled = True
+        return 0
+
+    monkeypatch.setattr(tr, "tidy_decoded_times", lambda cues: [{**cue, "tidy": True} for cue in cues])
+    monkeypatch.setattr(tr, "_run_post_pipeline", post)
+    assert run.resume(lambda task, segments, *a, **kw: segments)
+    saved = cp.load_checkpoint(run.task.file_path)
+    assert saved["transcription_completed"] and all(cue.get("tidy") for cue in saved["segments"])
+    assert _texts(saved["segments"]) == ["before the gap", "after it", "the rest"]

@@ -6425,6 +6425,8 @@ def resume_transcription(
         _finish_speed(task, meter, resumed=True)
 
         final_segments = tidy_decoded_times(prior_segments + new_segments_data)
+        # A cancel in the post steps saves these: a copy, because the steps correct the text of the other.
+        prior_segments, new_segments_data = [], list(final_segments)
 
         # Save first (see transcribe()): the merged transcript is complete.
         if final_segments:
