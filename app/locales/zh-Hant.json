@@ -824,7 +824,7 @@
     "Not started: {error}": "未啟動：{error}",
     "Not updated: {names} changed while Save was rebuilding it, so it was left as it is and still holds the old text; save again to retry.": "未更新：{names} 在「儲存」重建期間被變更，因此保持原樣，仍是舊文字；請再儲存一次以重試。",
     "Not updated: {names} could not be read or checked when the transcript was opened, so it still holds the old text.": "未更新：開啟逐字稿時無法讀取或檢查 {names}，因此它仍是舊文字。",
-    "Not updated: {names} does not match this transcript's last saved version (it was changed elsewhere or comes from another run), so it was left as it is and still holds the old text.": "未更新：{names} 與此逐字稿最後儲存的版本不一致（已在別處修改或來自另一次執行），因此保持原樣，仍是舊文字。",
+    "Not updated: {names} does not match this transcript's last saved version (it was changed elsewhere, comes from another run or was made by an earlier version of the app), so it was left as it is and still holds the old text.": "未更新：{names} 與此逐字稿最後儲存的版本不一致（已在別處修改、來自另一次執行或由舊版應用程式產生），因此保持原樣，仍是舊文字。",
     "Not updated: {names} is a link to another file, which Save never replaces; it still holds the old text.": "未更新：{names} 是指向另一個檔案的連結，「儲存」從不取代此類檔案；它仍是舊文字。",
     "Nothing to save": "沒有需要儲存的內容",
     "Notify a web address when a job finishes:": "工作完成時通知一個網址：",

@@ -72,7 +72,8 @@ def _require_reportlab() -> Any:
         ) from e
 
 
-def write_bytes(segments: list[dict], audio_path: str = "") -> bytes:
+def write_bytes(segments: list[dict], audio_path: str = "", *, old_count: bool = False) -> bytes:
+    """``old_count`` words the count line as versions up to 2.6 did, to recognise their files."""
     _require_reportlab()
     from reportlab.lib.pagesizes import letter  # type: ignore[import-not-found]
     from reportlab.lib.colors import HexColor  # type: ignore[import-not-found]
@@ -188,9 +189,10 @@ def write_bytes(segments: list[dict], audio_path: str = "") -> bytes:
         last_end = coerce_seconds(
             nonempty[-1].get("end"), coerce_seconds(nonempty[-1].get("start"))
         )
+        plural = "(s)" if old_count else "" if len(nonempty) == 1 else "s"
         story.append(
             Paragraph(
-                f"{len(nonempty)} segment{'' if len(nonempty) == 1 else 's'} &middot; "
+                f"{len(nonempty)} segment{plural} &middot; "
                 f"{_fmt_pdf_time(last_end)} total",
                 meta_style,
             )
