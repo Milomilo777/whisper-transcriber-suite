@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import sqlite3
 import sys
+import threading
 import time
 import types
 from dataclasses import dataclass
@@ -139,7 +140,11 @@ def test_main_path_pause_is_not_counted(t, monkeypatch, tmp_path):
         if i == 5:
             holder["task"].paused = True
 
+    main, real_sleep = threading.current_thread(), t.time.sleep
+
     def fake_sleep(dt):  # the pause loop's sleep: 10 minutes pass, then resume
+        if threading.current_thread() is not main:  # a thread left by another test sleeps for real
+            return real_sleep(dt)
         clock.t += 600.0
         holder["task"].paused = False
 

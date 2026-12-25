@@ -23,6 +23,10 @@ import tempfile as _tempfile
 if _os.name == "nt":
     _tempfile.TMP_MAX = min(_tempfile.TMP_MAX, 100)
 
+# The Linux and macOS builds of ONNX Runtime (speech detection) report to a Microsoft server from native
+# code, which Work offline cannot refuse. This must be set before the library loads; child processes inherit it.
+_os.environ["ORT_DISABLE_TELEMETRY"] = "1"
+
 # Sent on every HTTP request to an AI provider. Some providers (Groq, behind
 # Cloudflare) answer urllib's default User-Agent with HTTP 403 "error code: 1010".
 APP_USER_AGENT = f"WhisperTranscriberSuite/{__version__}"
