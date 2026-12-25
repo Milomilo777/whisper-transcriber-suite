@@ -7394,6 +7394,9 @@ class App(tk.Tk):
             download_rate_limit_kib=getattr(task, "download_rate_limit_kib", 0),
             make_subbed_video=getattr(task, "make_subbed_video", False),
         )
+        if task.caption_only:
+            # The caption file the failed run fetched is used again, not written a second time.
+            copy.subtitle_files = dict(getattr(task, "subtitle_files", {}))
         copy.transcribe_language = getattr(task, "transcribe_language", None)
         copy.audio_language = getattr(task, "audio_language", None)
         copy.auto_transcribe = getattr(task, "auto_transcribe", None)

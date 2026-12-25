@@ -476,3 +476,26 @@ def test_the_question_names_an_automatic_language_not_its_code(tmp_path, asked, 
     app = _form_app(tmp_path, current_language="es", caption_langs={"es": "manual"})
     svc_factory(app)._caption_choice()
     assert asked.calls == [{"kind": "manual", "language": "Spanish"}]
+
+
+def test_running_a_captions_only_row_again_leaves_one_caption_file(tmp_path, monkeypatch, svc_factory):
+    from pathlib import Path
+    from queue import Queue
+
+    app = _form_app(tmp_path, config={"output_formats": ["txt"]})
+    app.download_events = Queue()
+    app.download_service = svc_factory(app)
+    DownloadService.enqueue_caption_only_from_form(app.download_service)
+    monkeypatch.setattr(app.download_service, "build_subtitle_command", lambda *a, **kw: ["-o", "Talk.%(ext)s"])
+
+    def collect(task, command, generation):
+        staged = Path(command[1]).with_name("Talk.en.vtt")
+        staged.write_text("WEBVTT\n\n00:00:01.000 --> 00:00:02.000\nHello\n", encoding="utf-8")
+        return [str(staged)], False, 0, ""
+
+    monkeypatch.setattr(app.download_service, "_collect_subtitles", collect)
+    app.download_service._run_caption_only_task(app.download_queue[-1])
+    app.download_queue[-1].status = "error"
+    App._rerun_download(app, app.download_queue[-1])
+    app.download_service._run_caption_only_task(app.download_queue[-1])
+    assert [p.name for p in tmp_path.glob("*.vtt")] == ["Talk.en.vtt"]
