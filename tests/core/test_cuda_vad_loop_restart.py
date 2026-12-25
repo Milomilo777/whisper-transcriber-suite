@@ -9,6 +9,7 @@ from core.task import TranscriptionTask
 from tests.core.test_cuda_decode_recovery import Engine, decode, segment
 
 
+@pytest.mark.usefixtures("tail_only_decoder")
 @pytest.mark.parametrize("pipeline_present", [True, False], ids=["available-cuda-pipeline", "sequential-control"])
 @pytest.mark.parametrize("resume", [False, True], ids=["normal-task", "resume-task"])
 def test_vad_off_sequential_route_restarts_loop_without_losing_tail(

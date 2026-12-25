@@ -9,6 +9,7 @@ from tests.core.test_transcription_endpoint_bounds import (
 )
 
 
+@pytest.mark.usefixtures("tail_only_decoder")
 @pytest.mark.parametrize("resume", [False, True])
 def test_wall_clock_correction_does_not_delay_recovery_save(endpoint_case, monkeypatch, resume):
     task = output_task(endpoint_case)

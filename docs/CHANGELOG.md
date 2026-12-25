@@ -21,6 +21,12 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - Converting an ASS/SSA file, or an SRT file with ASS codes, no longer writes drawn shapes as text such as "m 0 0 l 100 0".
 - Converting an SRT file removes position and style codes such as `{\an8}` from the text; ordinary `{braces}` stay.
 - Converting a WebVTT file keeps the speaker names of its `<v Name>` tags; several speakers in one subtitle are named in the text.
+- A transcription that is resumed after an interruption far less often adds sentences nobody said, such as "Thanks for watching", above all near the end of a file.
+- An AI assistant on another device can change the app's settings (`set_settings`) only when the server has an access password. Without one, every device on a shared network could.
+- A Word or PDF export from the transcript viewer always gets the ending of its format, so a name typed as `talk.pdf` for a Word file becomes `talk.docx`. When that file exists already, the message names it.
+- **Best** on the Transcribe tab stays the model that Quick start chose, also after a restart on a computer whose NVIDIA card is too small for Large v3. **Check this computer** corrects the saved answer when the card or its driver has changed.
+- On Linux, the **System** theme follows the light or dark choice of the desktop, read when the app starts, and is light when the desktop gives no answer. It was always dark in the AppImage.
+- **Play** in the transcript viewer looks for VLC again, so it works right after VLC was installed, without opening the transcript or the app again.
 - The cover and PDF links of the first book open again.
 - On Linux, the window has its own class, so a dock can match it to its launcher and icon. `update.sh` now refreshes the launcher too; run it twice the first time, or `install.sh` once.
 - The Linux installer names the missing PortAudio library when the microphone cannot be used, and so do Live and voice recording.
@@ -59,6 +65,9 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - On Windows, a file or folder whose path is too long is named as such, with the reason first, also for single files of a dropped folder and for several files chosen together.
 - The app opens at once even when the sound system of the computer does not answer. **Start listening** waits for the first look at the microphones and says so, and so does the voice recording.
 - On a Mac, Control-click opens the menu of a right click in the transcript, the Queue, the Download list and the log, and keeps the selected rows.
+- On a Mac, the queue and the downloads go on while a question or a window for choosing or saving a file is open: the next file starts and the progress is shown.
+- On a Mac, Command-V, Command-C, Command-X and Command-A work in the windows for choosing and saving files. The app has an **Edit** menu for them.
+- On a Mac, Command-O opens the file window and Command-W closes the front window, as the File menu says. The keys did nothing.
 - A very long caption no longer pushes the player buttons out of the transcript window: it gets a scrollbar and follows the spoken word.
 - When the graphics card could not be used and the processor does the work, the Transcribe tab says so under the running job, below the time left, and the Queue under its list, also for the transcript of a download. `gui.py transcribe` prints a warning with the reason and the time it will take.
 - A transcript that could not be entered in History, for example because the disk is full or its database cannot be opened, says so on its result card, not only in the log.

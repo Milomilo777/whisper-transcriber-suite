@@ -52,6 +52,18 @@ def _default_offline_backend(monkeypatch):
 
 
 @pytest.fixture
+def tail_only_decoder(monkeypatch):
+    """For fake decoders that answer with the lines after the saved position, whatever audio they get.
+
+    A resume starts a few saved lines earlier (``core.resume_seam``, tested in ``test_resume_seam.py``);
+    these tests are about what happens to the new lines after that.
+    """
+    from core import resume_seam
+
+    monkeypatch.setattr(resume_seam, "overlap", lambda saved, cursor: (cursor, ""))
+
+
+@pytest.fixture
 def rescue_vad_import(monkeypatch):
     """Scope the optional VAD import for tests that explicitly stub rescue speech.
 

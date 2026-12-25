@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import copy
 import errno
+import functools
 import gc
 import math
 import logging
@@ -28,7 +29,7 @@ from contextlib import ExitStack, contextmanager
 from dataclasses import dataclass
 from itertools import count
 from pathlib import Path
-from typing import Any, Callable, Iterator
+from typing import Any, Callable, Iterable, Iterator
 
 from .backends.faster_whisper_be import (
     BatchedInferencePipeline, WhisperModel, segment_decode_end, window_seconds)
@@ -46,6 +47,7 @@ from . import loop_guard as _loop_guard
 from . import mel_blocks as _mel_blocks
 from . import media_audio
 from . import corrections as _corrections
+from . import resume_seam as _resume_seam
 from . import speech_collect as _speech_collect
 from . import speed_meter as _speed_meter
 from . import task_settings as _task_settings
@@ -895,6 +897,8 @@ def _loop_guard_restart(
     language: str,
     temp_files: list[str],
     check_input: Callable[[], None] = lambda: None,
+    *,
+    keep_prompt: bool = False,
 ) -> Callable[[float], Iterator[Any]]:
     """Restart callback for :func:`core.loop_guard.guard_repeats`.
 
@@ -903,8 +907,16 @@ def _loop_guard_restart(
     shifted by *offset*) without the previous text as a prompt, and returns
     the new segments shifted onto that timeline. The language is pinned to
     the one already in use so the tail does not re-detect it. The ffmpeg
-    slice is added to *temp_files* for the caller's cleanup.
+    slice is added to *temp_files* for the caller's cleanup. ``keep_prompt``
+    leaves the setting for the previous text as it is.
     """
+    # The language audit reports whole-file times, so keep the runner's own
+    # origin (the tail origin on a resume, the clip start in a time-range run)
+    # and add each restart's position within the guarded audio. ``offset``
+    # alone is the guarded timeline's origin, which a resumed tail holds at
+    # zero while its decode position sits hours into the file.
+    origin = getattr(runner, "language_offset", 0.0)
+
     def restart(at: float) -> Iterator[Any]:
         rel = max(0.0, float(at) - offset)
         check_input()
@@ -912,19 +924,13 @@ def _loop_guard_restart(
         temp_files.append(sliced)
         check_input()
         kwargs = dict(transcribe_kwargs)
-        kwargs["condition_on_previous_text"] = False
+        if not keep_prompt:
+            kwargs["condition_on_previous_text"] = False
         # Mixed-language audio keeps per-stretch detection: pinning one
         # language would make Whisper translate the other one.
         if language and not kwargs.get("language") and not kwargs.get("multilingual"):
             kwargs["language"] = language
         with _vad_window.windowed_vad(_vad_window_seconds()):
-            # The language audit reports whole-file times, so keep the
-            # runner's own origin (the tail origin on a resume, the clip
-            # start in a time-range run) and add this restart's position
-            # within the guarded audio. ``offset`` alone is the guarded
-            # timeline's origin, which a resumed tail holds at zero while
-            # its decode position sits hours into the file.
-            origin = getattr(runner, "language_offset", 0.0)
             runner.language_offset = origin + rel
             segments, _info = runner.transcribe(sliced, **kwargs)
         return _shift_segments(segments, offset + rel)
@@ -6001,13 +6007,17 @@ def resume_transcription(
         _ensure_default_backend_loaded(log_cb)
         _remember_task_device(task, whisper=True)
 
-        # Slice the source audio from last_end_time to end. Startup sweeps
+        # Hear the last saved lines again: a cut at the saved position can leave a stray
+        # syllable, from which the model invents a sentence. resume_seam drops the repeated text.
+        tail_start, repeated = _resume_seam.overlap(prior_segments, last_end_time)
+
+        # Slice the source audio from there to the end. Startup sweeps
         # abandoned slices from both the default and selected scratch folders.
         _clue_phase(task, "worker.prepare")
         slice_dir = _checkpoint.scratch_dir()
         try:
             slice_path = _slice_audio_from(
-                _audio_input(task), last_end_time, slice_dir
+                _audio_input(task), tail_start, slice_dir
             )
         except RuntimeError as e:
             log(
@@ -6057,7 +6067,7 @@ def resume_transcription(
         # make the cleanup below unlink the denoised copy and leak the
         # original slice.
         try:
-            _tail_dur = max(0.0, get_duration(_audio_input(task)) - last_end_time)
+            _tail_dur = max(0.0, get_duration(_audio_input(task)) - tail_start)
         except Exception:  # noqa: BLE001
             _tail_dur = 0.0
         _report_audio_length(task, _tail_dur)
@@ -6106,7 +6116,7 @@ def resume_transcription(
 
             use_batched = PIPELINE is not None and _whisper_has_segmentation(transcribe_kwargs)
             runner = _whisper_runner(task, batched=use_batched, log_cb=log_cb)
-            runner.language_offset = last_end_time
+            runner.language_offset = tail_start
             if use_batched:
                 transcribe_kwargs["batch_size"] = int(config.get("batch_size", 16))
 
@@ -6126,7 +6136,7 @@ def resume_transcription(
                     transcribe_slice, **transcribe_kwargs
                 )
             _remember_empty_reason(task, info)
-            _remember_audio_end(task, transcribe_slice, info, offset=last_end_time)
+            _remember_audio_end(task, transcribe_slice, info, offset=tail_start)
             audio_end = task._audio_end
             if saved_audio_end is not None:
                 # A short seek can limit newly decoded cues, but it cannot
@@ -6141,16 +6151,24 @@ def resume_transcription(
             # text; its times are on the other timeline, so the first tail
             # copy never counts as back to back with it.
             _clue_phase(task, "worker.segments")
+            decode_again = functools.partial(
+                _loop_guard_restart, runner, transcribe_slice, transcribe_kwargs, 0.0,
+                cp_language or str(getattr(info, "language", "") or ""),
+                guard_tmp, check_decode_input,
+            )
+            saved_position = last_end_time - tail_start
+
+            def _without_overlap() -> Iterable[Any]:
+                if task.cancelled:
+                    return ()
+                log("Resume: the saved lines were not recognised in the repeated seconds; "
+                    "decoding from the saved position.", log_cb)
+                return decode_again(keep_prompt=True)(saved_position)
+
             new_segments_iter = _loop_guard.guard_repeats(
-                new_segments_iter,
+                _resume_seam.new_lines(new_segments_iter, repeated, saved_position, _without_overlap),
                 limit=_loop_guard.repeat_limit(config),
-                restart=(
-                    None if use_batched else _loop_guard_restart(
-                        runner, transcribe_slice, transcribe_kwargs, 0.0,
-                        cp_language or str(getattr(info, "language", "") or ""),
-                        guard_tmp, check_decode_input,
-                    )
-                ),
+                restart=None if use_batched else decode_again(),
                 on_event=lambda m: log(m, log_cb),
                 stats=guard_stats,
                 ticks=True,
@@ -6165,13 +6183,13 @@ def resume_transcription(
 
             # Offset each new segment back into the original timeline
             # before merging with the prior segments. The slice starts
-            # at 0 s; we shift to ``last_end_time``.
+            # at 0 s; we shift to ``tail_start``.
             # Original duration for an honest progress %: each segment's
             # d["end"] below is already shifted onto the original timeline,
             # so dividing by the whole-file duration makes the bar climb
-            # last_end_time→100 instead of pinning at a constant 99 (P2-25).
+            # tail_start→100 instead of pinning at a constant 99 (P2-25).
             # The saved whole-file end wins over a shortened tail seek.
-            # Otherwise the decoded end already includes last_end_time.
+            # Otherwise the decoded end already includes tail_start.
             total_dur = task._audio_end or _resume_total
             # Set once the merged transcript is saved as complete (see below).
             resume_complete = False
@@ -6198,13 +6216,13 @@ def resume_transcription(
 
             def _resume_segment(raw: Any) -> dict[str, Any]:
                 d = _guarded_segment_to_dict(raw, want_words, guard_stats)
-                d["start"] = float(d.get("start", 0.0)) + last_end_time
-                d["end"] = float(d.get("end", 0.0)) + last_end_time
+                d["start"] = float(d.get("start", 0.0)) + tail_start
+                d["end"] = float(d.get("end", 0.0)) + tail_start
                 if want_words and isinstance(d.get("words"), list):
                     for w in d["words"]:
                         try:
-                            w["start"] = float(w.get("start", 0.0)) + last_end_time
-                            w["end"] = float(w.get("end", 0.0)) + last_end_time
+                            w["start"] = float(w.get("start", 0.0)) + tail_start
+                            w["end"] = float(w.get("end", 0.0)) + tail_start
                         except (TypeError, ValueError):
                             continue
                 return d
@@ -6216,7 +6234,7 @@ def resume_transcription(
                 if _handle_resume_cancelled():
                     return True
 
-                pos = float(seg.end) + last_end_time
+                pos = float(seg.end) + tail_start
                 meter.update(min(pos, audio_end) if audio_end is not None else pos)
                 _publish_speed(task, meter)
                 if isinstance(seg, _loop_guard.LoopGuardTick):
@@ -6238,7 +6256,7 @@ def resume_transcription(
                 if not bounded:
                     continue
                 new_segments_data.append(bounded[0])
-                decode_cursor = max(decode_cursor, segment_decode_end(seg, float(bounded[0]["end"]), last_end_time))
+                decode_cursor = max(decode_cursor, segment_decode_end(seg, float(bounded[0]["end"]), tail_start))
 
                 if progress_cb:
                     # d["end"] is on the original timeline; scale against the

@@ -73,6 +73,7 @@ def _resume_enabled(app, task):
     return App._task_has_checkpoint(app, task) and button_states_for_status(task.status, True)["resume"]
 
 
+@pytest.mark.usefixtures("tail_only_decoder")
 def test_hard_kill_with_an_owned_checkpoint_enables_resume_and_resumes_it(endpoint_case, monkeypatch):
     from app.app import App
 
@@ -119,6 +120,7 @@ def _cancel(monkeypatch, task):
     return app
 
 
+@pytest.mark.usefixtures("tail_only_decoder")
 def test_a_cancelled_run_resumes_from_its_own_checkpoint_without_losing_text(endpoint_case, monkeypatch):
     from app.app import App
 

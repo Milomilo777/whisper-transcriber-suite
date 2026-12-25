@@ -1350,7 +1350,7 @@ class _FakeVLC:
         return _Inst()
 
 
-def _viewer_with_fake_vlc(tmp_path, monkeypatch, root):
+def _viewer_with_fake_vlc(tmp_path, monkeypatch, root, load=None):
     from app.dialogs import transcript_viewer as tv_mod
 
     fake = _FakeVLC()
@@ -1358,8 +1358,39 @@ def _viewer_with_fake_vlc(tmp_path, monkeypatch, root):
     media.write_bytes(b"")
     p = tmp_path / "clip.json"
     p.write_text(json.dumps(SAMPLE_SEGMENTS), encoding="utf-8")
-    monkeypatch.setattr(tv_mod, "_try_load_vlc", lambda: (fake, ""))
+    monkeypatch.setattr(tv_mod, "_try_load_vlc", load or (lambda: (fake, "")))
     return fake, tv_mod.TranscriptViewer(root, str(p))
+
+
+def test_play_looks_for_vlc_again(tmp_path, monkeypatch):
+    """VLC installed while the transcript is open: Play finds it and starts at the chosen line."""
+    from app.dialogs import transcript_viewer as tv_mod
+
+    said, seeks = [], []
+    monkeypatch.setattr(tv_mod, "notify", lambda _window, text, *_kind: said.append(text))
+    root = tk.Tk()
+    try:
+        fake, viewer = _viewer_with_fake_vlc(
+            tmp_path, monkeypatch, root, lambda: (None, "VLC is missing"))
+        try:
+            root.update()
+            assert "disabled" not in viewer.play_btn.state()
+            assert "disabled" in viewer.seek_scale.state()
+            viewer.play_btn.invoke()  # still missing
+            assert said == ["VLC is missing"] and viewer._vlc_note.winfo_ismapped()
+            viewer._set_active_segment(1)
+            fake.player.set_time = seeks.append
+            monkeypatch.setattr(tv_mod, "_try_load_vlc", lambda: (fake, ""))
+            viewer.play_btn.invoke()
+            assert fake.player.hwnd_calls == [viewer.video_canvas.winfo_id()]
+            assert fake.player.play_calls == 1
+            assert seeks == [1500]
+            assert not viewer._vlc_note.winfo_ismapped()
+            assert "disabled" not in viewer.seek_scale.state()
+        finally:
+            viewer._on_close()
+    finally:
+        root.destroy()
 
 
 def _pump(root, rounds=30):

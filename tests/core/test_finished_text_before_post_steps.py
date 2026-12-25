@@ -151,6 +151,7 @@ def test_a_decoder_error_in_a_time_range_keeps_the_text_before_it(endpoint_case,
 _POST_STEPS = tr._run_post_pipeline  # the fixture replaces it
 
 
+@pytest.mark.usefixtures("tail_only_decoder")
 @pytest.mark.parametrize("tail", [False, True])
 def test_a_cancel_after_the_corrections_does_not_apply_them_twice(endpoint_case, monkeypatch, tail):
     """Two rules that swap names would swap them back on a resume."""

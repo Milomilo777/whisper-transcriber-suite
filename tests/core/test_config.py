@@ -677,6 +677,7 @@ def test_online_layer_never_sets_telemetry_even_if_allowlisted(monkeypatch):
     layer set it."""
     assert "telemetry_opt_in" not in cfg.ONLINE_ALLOWED_KEYS
     assert "telemetry_opt_in" in cfg.LOCAL_ONLY_KEYS
+    assert "large_model_gpu" in cfg.LOCAL_ONLY_KEYS  # an answer about this computer
     monkeypatch.setattr(
         cfg, "ONLINE_ALLOWED_KEYS", cfg.ONLINE_ALLOWED_KEYS | {"telemetry_opt_in"}
     )

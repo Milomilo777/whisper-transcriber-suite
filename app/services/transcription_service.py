@@ -2468,11 +2468,41 @@ class TranscriptionService:
         # P2-1). An exception still reaches Tk's report_callback_exception,
         # but it can no longer stop the loop.
         self._poll_scheduled = False
+        outer, self._polling = self._polling, True
         try:
             self._poll_once()
         finally:
+            self._polling = outer
             if self._needs_poll():
                 self._ensure_poll_scheduled()
+
+    _polling: bool = False
+
+    def poll_behind_window(self) -> None:
+        """Take in events while a native window of macOS keeps :meth:`poll` from running.
+
+        Not when an event is being handled and opened that window. The timer of
+        ``poll`` stays booked, so this must not book another."""
+        if self._polling:
+            return
+        self._polling = True
+        try:
+            self._poll_once(opens_no_window=True)
+        finally:
+            self._polling = False
+
+    def _next_event_opens_window(self) -> bool:
+        """True when the next event leads to a question or a window; only Tk's thread takes events."""
+        events = self.app.worker_events
+        with events.mutex:
+            event = events.queue[0] if events.queue else {}
+        kind = event.get("event")
+        if kind == "startup_error":
+            return True
+        if kind == "ready":
+            return bool(event.get("downgraded")) and not self.app.app_config.get("cpu_warning_shown")
+        worker = self.worker_for_event(event) if kind == "done" else None
+        return bool(worker and getattr(worker.get("task"), "open_when_done", False))
 
     # poll() runs every 100 ms while a worker is busy. A much longer gap means
     # this process itself was not running: the computer slept (Windows'
@@ -2506,12 +2536,14 @@ class TranscriptionService:
                 "silence for %d worker(s)", gap, excused,
             )
 
-    def _poll_once(self) -> None:
+    def _poll_once(self, opens_no_window: bool = False) -> None:
         app = self.app
         import time as _time
         now = _time.monotonic()
         self._restart_liveness_after_gap(now)
         while True:
+            if opens_no_window and self._next_event_opens_window():
+                break
             try:
                 event = app.worker_events.get_nowait()
             except Empty:

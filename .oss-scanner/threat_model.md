@@ -47,8 +47,8 @@ Untrusted input enters here, most important first:
 - **Assistant access** (`core/server/mcp.py`, `mcp_control.py`, `mcp_files.py`): MCP tools can read media and export results
   only inside the folders of `mcp_allowed_folders` (empty by default), and local files only over stdio or a loopback
   connection. Leaving such a folder through a path, link or race belongs here. `set_settings`
-  permanently changes the settings in `SAFE_KEYS` and has no local-only check: any client that passes the password check, or
-  any device on the network when no password is set, can call it. A value outside that list belongs here.
+  permanently changes the settings in `SAFE_KEYS`: over stdio, from loopback, or from another device when the server has a
+  password (checked before the call). A remote call without a password, or a value outside that list, belongs here.
 - **The local AI server** (`core/local_llm_server.py`): a pinned `llama-server` child on `127.0.0.1` with a new random key
   per start. Its output is text from a model that read an untrusted transcript.
 - **Configuration files**: `config.json` in the per-user folder (`core/config.py`, with `LOCAL_ONLY_KEYS` that no remote
