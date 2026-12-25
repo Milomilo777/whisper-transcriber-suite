@@ -73,3 +73,24 @@ def test_relative_template_does_not_follow_a_folder_link_outside_the_source(tmp_
         pytest.skip(str(error))
     base = str(media / "episode")
     assert render_filename_template("transcripts/{base}.{ext}", base=base, ext="txt") == base + ".txt"
+
+
+@pytest.mark.parametrize("template, parts", [
+    ("{base}/{base}.{ext}", ("talk", "talk.srt")),
+    ("{base}/{ext}/{base}.{ext}", ("talk", "srt", "talk.srt")),
+    ("{base}_{base}.{ext}", ("talk_talk.srt",)),
+])
+def test_only_the_first_leading_base_carries_the_folder(tmp_path, template, parts):
+    for name in ("talk", "گفتگو {a} v1.2"):
+        rendered = render_filename_template(template, base=str(tmp_path / name), ext="srt")
+        assert Path(rendered) == tmp_path.joinpath(*(part.replace("talk", name) for part in parts))
+
+
+def test_a_folder_for_each_recording_receives_its_transcript(tmp_path):
+    source = tmp_path / "talk.wav"
+    source.touch()
+    written = transcriber._write_outputs(
+        str(source.with_suffix("")), [{"start": 0.0, "end": 1.0, "text": "hello"}],
+        str(source), formats=["srt"], template="{base}/{base}.{ext}",
+    )
+    assert [Path(p) for p in written] == [tmp_path / "talk" / "talk.srt"]

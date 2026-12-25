@@ -559,7 +559,9 @@ def render_filename_template(
     keeps writes next to the source media by default; the user can
     still pull files into a sibling folder by prefixing with e.g.
     ``"transcripts/{base}.{ext}"`` — split paths are honoured by the
-    later ``os.makedirs(dirname, exist_ok=True)``.
+    later ``os.makedirs(dirname, exist_ok=True)``. Only the first
+    ``{base}`` carries that folder: ``"{base}/{base}.{ext}"`` gives every
+    recording a folder of its own.
     """
     import datetime as _dt
 
@@ -584,9 +586,13 @@ def render_filename_template(
         separators = os.sep + (os.altsep or "")
         relative_prefix = ("{base}" in template and not template.startswith("{base}")
                            and not template.startswith(tuple(separators)) and not os.path.splitdrive(template)[0])
-        if relative_prefix:
+        lead = ""
+        if template.startswith("{base}"):
+            # The first {base} brings the source folder; a later one is only the name.
+            lead, template = base, template[len("{base}"):]
+        if relative_prefix or lead:
             fields["base"] = os.path.basename(base)
-        rendered = template.format_map(_Fmt(fields))
+        rendered = lead + template.format_map(_Fmt(fields))
         if relative_prefix:
             # An empty leading language or speaker count leaves a separator.
             rel = rendered.lstrip(separators)
