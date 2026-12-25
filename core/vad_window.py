@@ -211,9 +211,20 @@ def _clamp_cue_bounds(segments: Iterable[Any], chunks: list[dict[str, int]],
                      timestamps: Any, pad_ms: float) -> Iterable[Any]:
     boundaries = timestamps.chunk_end_sample
     rate = timestamps.sampling_rate
-    tolerance = min(100.0, pad_ms) * rate / 1000
+    # The VAD heard no speech in the padding, so a cue edge anywhere in it belongs to the other side.
+    # Beyond it a first word can stand ("So ... he gave up"): such a cue does cross the silence.
+    tolerance = pad_ms * rate / 1000
     restores_exact_ends = "is_end" in inspect.signature(timestamps.get_original_time).parameters
     for segment in segments:
+        for word in segment.words or ():
+            # The engine puts a word that lies across the silence on the side of its middle. The alignment
+            # counts a silence to the word after it, so one that ends in the next speech was said there.
+            index = bisect_right(boundaries, word.start * rate)
+            if index < len(chunks) - 1 and chunks[index + 1]["start"] > chunks[index]["end"]:
+                boundary = boundaries[index]
+                if (boundary - word.start * rate <= 2 * tolerance
+                        and boundary + tolerance < word.end * rate < boundaries[index + 1]):
+                    word.start = (boundary + 1) / rate
         if not segment.words:
             start, end = segment.start, segment.end
             start_sample = start * rate
@@ -247,15 +258,12 @@ def _clamp_cue_bounds(segments: Iterable[Any], chunks: list[dict[str, int]],
             index = start_index
             if index < len(chunks) - 1:
                 boundary = boundaries[index]
-                next_end = boundaries[index + 1]
                 if (boundary - start_sample <= tolerance
-                        and end_sample < next_end
                         and (end_sample - boundary) * 1000 / rate > pad_ms
-                        and round(raw_end_sample) != next_end
                         and chunks[index + 1]["start"] > chunks[index]["end"]
                         and (decode_end is None or (chunks[index + 1]["start"] + 1) / rate < decode_end)):
                     # A start in the trailing pad belongs to the next chunk
-                    # when the cue continues inside that chunk's speech.
+                    # when the cue goes on in the speech after the silence.
                     following_start = (boundary + 1) / rate
                     if (following_start < end and timestamps.get_original_time(following_start, index + 1)
                             < timestamps.get_original_time(end, index + 1)):

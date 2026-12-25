@@ -58,6 +58,7 @@ from .config import effective_word_timestamps, load_config
 from .model_manager import DownloadCancelled, ensure_model
 from .paths import (audio_input_guard, bundled_binary, name_excess,
                     render_filename_template as _render_filename_template, shorten_stem)
+from .segment_ops import tidy_decoded_times
 from .task import TranscriptionTask, task_output_stem
 from .writers import (
     FORMAT_EXTENSIONS,
@@ -4986,6 +4987,7 @@ def transcribe(
         if _handle_cancelled():
             return
         _finish_speed(task, meter)
+        segments_data = tidy_decoded_times(segments_data)
 
         # Save first: the post steps (diarisation, alignment) run native code
         # that can crash the process, so persist the finished transcript as a
@@ -6366,7 +6368,7 @@ def resume_transcription(
             return True
         _finish_speed(task, meter, resumed=True)
 
-        final_segments = prior_segments + new_segments_data
+        final_segments = tidy_decoded_times(prior_segments + new_segments_data)
 
         # Save first (see transcribe()): the merged transcript is complete.
         if final_segments:

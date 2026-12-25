@@ -150,7 +150,9 @@ def _decode_vad_cue(cue, chunks, pad_ms, *, vad_filter=True):
         (40, 1.032, 1020., False, 2.),
         (40, 1.08, 1020., False, 1020.08),
         (0, 1.08, 1020., False, 1020.08),
-        (400, 1.24, 1020., False, 1020.24),
+        (400, 1.24, 1020., False, 2.),
+        (400, 1.4, 1020., False, 2.),
+        (400, 1.42, 1020., False, 1020.42),
         (400, 1.08, 2., False, 2.08),
         (400, 1.08, 1020., True, 1020.08),
     ],
@@ -252,14 +254,16 @@ def test_vad_cue_start_stays_with_following_chunk_on_catalina_fixture(decode_end
         (400, .904, 1.7, 1020., False, (1020., 1020.7)),
         (40, .904, 1.7, 1020., False, (1.90, 1020.7)),
         (0, .904, 1.7, 1020., False, (1.90, 1020.7)),
-        (400, .8, 1.7, 1020., False, (1.8, 1020.7)),
+        (400, .8, 1.7, 1020., False, (1020., 1020.7)),
+        (400, .6, 1.7, 1020., False, (1020., 1020.7)),
+        (400, .58, 1.7, 1020., False, (1.58, 1020.7)),
         (400, .904, 1.7, 2., False, (1.90, 2.7)),
         (400, .904, 1.08, 1020., False, (1.90, 2.)),
-        (400, .904, 1.2, 1020., False, (1.90, 1020.2)),
+        (400, .904, 1.2, 1020., False, (1.90, 2.)),
         (400, .904, 1.7, 1020., True, (1020.04, 1020.7)),
-        (400, .904, 2., 1020., False, (1.90, 1021.)),
+        (400, .904, 2., 1020., False, (1020., 1021.)),
         (400, .904, 2.08, 1020., False, (1020., 1021.)),
-        (400, .904, 2.7, 1020., False, (1.90, 2040.7)),
+        (400, .904, 2.7, 1020., False, (1020., 2040.7)),
     ],
 )
 def test_vad_cue_start_guard_only_moves_unaligned_cues_into_the_next_chunk(
@@ -275,11 +279,33 @@ def test_vad_cue_start_guard_only_moves_unaligned_cues_into_the_next_chunk(
     assert (result.start, result.end) == pytest.approx(expected)
 
 
-def test_vad_cue_start_guard_uses_sample_precision_for_an_exact_end():
+def test_vad_cue_start_moves_when_the_cue_ends_with_the_speech():
     chunks = [dict(start=16000, end=514688), dict(start=16320000, end=16335872)]
     # The compressed end is sample 514560, but multiplication rounds below it.
     result, = _decode_vad_cue(_vad_cue(31.08, 32.16), chunks, 400)
-    assert (result.start, result.end) == pytest.approx((32.08, 1020.99))
+    assert (result.start, result.end) == pytest.approx((1020., 1020.99))
+
+
+@pytest.mark.parametrize("start, end, next_start, expected", [
+    # Ends in the speech after the silence: said there, wherever its middle is.
+    (.5, 1.48, 1020., (1020., 1020.48)), (.35, 1.45, 1020., (1020., 1020.45)), (.5, 1.52, 1020., (1020., 1020.52)),
+    # Ends before that speech, or began well before the silence: said where it began.
+    (.3, 1.2, 1020., (1.3, 2.2)), (.1, 1.48, 1020., (1.1, 2.48)), (.3, .9, 1020., (1.3, 1.9)),
+    # No silence was removed there.
+    (.5, 1.48, 2., (1.5, 2.48)),
+])
+def test_a_word_across_a_removed_silence_is_put_where_it_was_said(start, end, next_start, expected):
+    chunks = [dict(start=16000, end=32000), dict(start=round(next_start * 16000), end=round(next_start * 16000) + 16000)]
+    words = [fw.Word(end, 1.9, " he", .9)] if end > 1 else []
+    result, = _decode_vad_cue(_vad_cue(start, 1.9, [fw.Word(start, end, " So", .9), *words]), chunks, 400)
+    assert (result.words[0].start, result.words[0].end) == pytest.approx(expected)
+    assert result.start == result.words[0].start and [w.word for w in result.words] == [" So", " he"][:1 + len(words)]
+
+
+def test_a_word_across_two_removed_silences_keeps_its_place():
+    chunks = [dict(start=16000, end=32000), dict(start=160000, end=168000), dict(start=320000, end=336000)]
+    result, = _decode_vad_cue(_vad_cue(.7, 2., [fw.Word(.7, 2., " So", .9)]), chunks, 400)
+    assert result.words[0].start == pytest.approx(9.7)
 
 
 def test_vad_cue_guard_isolates_lazy_decodes():

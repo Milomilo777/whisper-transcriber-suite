@@ -74,6 +74,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - A resumed transcription shows the recognised lines in the log, like a new one.
 - A WAV file that was cut off is reported like other formats: the file says it is that long, but its sound ends here.
 - A long pause between two lines in which a few seconds of a voice were heard but not written is now named in the log, so that it can be checked by ear.
+- A line that only touches the silence beside a long pause no longer stays on screen through the pause or appears many seconds early. With word timing on, a line spoken before and after a pause of 5 seconds or more is divided there. Neighbouring lines no longer overlap.
 
 ## [2.7.0] - 2026-12-24
 

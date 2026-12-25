@@ -512,6 +512,65 @@ def split_viewer_cue(cue: dict, offset: int, translation_offset: int | None = No
     return [left, right]
 
 
+#: Seconds without a word that divide a decoded cue; a shorter pause is ordinary slow speech.
+LONG_PAUSE_S = 5.0
+
+
+def tidy_decoded_times(segments: list[dict]) -> list[dict]:
+    """Decoded cues that leave the screen when the speech stops: a new list, every word kept in order.
+
+    A cue whose word times show a pause of :data:`LONG_PAUSE_S` is divided there, and a cue that ends
+    after the next one begins (a guessed end behind the decoded window) ends where that one begins.
+    """
+    try:
+        divided = [part for cue in segments for part in _split_at_pauses(cue)]
+        out = []
+        for cue, following in zip(divided, [*divided[1:], None]):
+            limit = math.inf if following is None else following["start"]
+            out.append(_within(cue, cue["start"], limit) if cue["start"] < limit < cue["end"] else cue)
+        return out
+    except (AttributeError, KeyError, TypeError):  # a damaged checkpoint: its text matters more
+        return list(segments)
+
+
+def _within(cue: dict, first: float, last: float) -> dict:
+    cue = {**cue, "start": max(cue["start"], first), "end": min(cue["end"], last)}
+    if cue.get("words"):
+        cue["words"] = [{**w, "start": min(max(w["start"], first), last), "end": min(max(w["end"], first), last)}
+                        for w in cue["words"]]
+    return cue
+
+
+def _split_at_pauses(cue: dict) -> list[dict]:
+    words = cue.get("words") or []
+    done: list[dict] = []
+    first = 0  # of the words in ``cue``, which is what is left of the decoded one
+    for index, (word, following) in enumerate(zip(words, words[1:]), 1):
+        if following["start"] - word["end"] < LONG_PAUSE_S:
+            continue
+        # A mark alone stays with its words.
+        if not _spoken(words[index:]):
+            return [*done, _within(cue, cue["start"], word["end"]) if cue["start"] < word["end"] else cue]
+        if not _spoken(words[first:index]):
+            cue = _within(cue, following["start"], cue["end"]) if following["start"] < cue["end"] else cue
+            continue
+        text, letters = str(cue["text"]), sum(len("".join(w["word"].split())) for w in words[first:index])
+        offset = next((at for at in range(len(text)) if len("".join(text[:at].split())) == letters), 0)
+        try:
+            left, right = split_viewer_cue(cue, offset)
+        except SegmentOpError:
+            continue  # the words do not spell the text
+        if (left["end"], right["start"]) != (word["end"], following["start"]):
+            continue
+        done.append(left)
+        cue, first = right, index
+    return [*done, cue]
+
+
+def _spoken(words: list[dict]) -> bool:
+    return any(ch.isalnum() for w in words for ch in w["word"])
+
+
 def join_viewer_cues(left: dict, right: dict) -> dict:
     """Join a pair if a single cue can represent their metadata."""
     changing = {"start", "end", "text", "words", "translation", "suspect", "suspect_reason",

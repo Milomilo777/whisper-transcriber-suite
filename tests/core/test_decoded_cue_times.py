@@ -1,0 +1,136 @@
+"""Decoded cues leave the screen when the speech stops, and no word is lost for it."""
+from __future__ import annotations
+
+import copy
+
+import pytest
+
+from core import _checkpoint as cp, transcriber as tr
+from core.segment_ops import LONG_PAUSE_S, tidy_decoded_times
+from tests.core.test_transcription_endpoint_bounds import (  # noqa: F401
+    Segment, Word, endpoint_case, install_model, output_task,
+)
+
+
+def _cue(text: str, *times: tuple[float, float], words: list[str] | None = None, **extra) -> dict:
+    words = text.split() if words is None else words
+    return {"start": times[0][0], "end": times[-1][1], "text": text, **extra,
+            "words": [{"start": a, "end": b, "word": w} for w, (a, b) in zip(words, times, strict=True)]}
+
+
+def _shape(cues: list[dict]) -> list[tuple]:
+    return [(c["text"], c["start"], c["end"]) for c in cues]
+
+
+def test_a_line_is_divided_at_a_long_pause():
+    cue = _cue("He gave up, and walked away.", (1, 1.2), (1.2, 1.5), (1.5, 2), (40, 40.2), (40.2, 40.6), (40.6, 41),
+               suspect=True)
+    before = copy.deepcopy(cue)
+    left, right = tidy_decoded_times([cue])
+    assert _shape([left, right]) == [("He gave up,", 1, 2), ("and walked away.", 40, 41)]
+    assert left["words"] + right["words"] == before["words"] and left["suspect"] and right["suspect"]
+    assert cue == before
+
+
+@pytest.mark.parametrize("text, words", [
+    ("彼は帰りました。そして寝た。", ["彼は", "帰りました。", "そして", "寝た。"]),
+    ("به خانه رفت و خوابید.", ["به", "خانه", "رفت و", "خوابید."]),
+    ("l'une, vous plairait-il ?", ["l", "'une,", "vous", "plairait-il ?"]),
+])
+def test_every_script_is_divided_between_its_words(text, words):
+    cues = tidy_decoded_times([_cue(text, (0, 1), (1, 2), (20, 21), (21, 22), words=words)])
+    assert [(c["start"], c["end"]) for c in cues] == [(0, 2), (20, 22)]
+    assert "".join("".join(c["text"].split()) for c in cues) == "".join(text.split())
+
+
+def test_two_pauses_give_three_lines():
+    cues = tidy_decoded_times([_cue("one two three", (0, 1), (10, 11), (30, 31))])
+    assert _shape(cues) == [("one", 0, 1), ("two", 10, 11), ("three", 30, 31)]
+
+
+def test_a_mark_alone_stays_with_its_words():
+    late, = tidy_decoded_times([_cue("Come here ? »", (0, 1), (1, 2), (2, 2.1), (40, 40))])
+    assert (late["text"], late["start"], late["end"]) == ("Come here ? »", 0, 2.1)
+    early, = tidy_decoded_times([_cue("« Come here", (0, 0), (40, 41), (41, 42))])
+    assert (early["text"], early["start"], early["end"]) == ("« Come here", 40, 42)
+    assert all(40 <= w["start"] <= w["end"] for w in early["words"])
+
+
+@pytest.mark.parametrize("cue", [
+    _cue("a slow speaker", (0, 1), (1 + LONG_PAUSE_S - .1, 7), (7, 8)),
+    {"start": 0, "end": 50, "text": "no word times"}, {"start": 0, "end": 50, "text": "none", "words": []},
+    _cue("these are other words", (0, 1), (40, 41), words=["not", "them"]),
+])
+def test_a_line_without_a_known_long_pause_stays_whole(cue):
+    assert tidy_decoded_times([cue]) == [cue]
+
+
+def test_a_line_ends_when_the_next_one_begins():
+    cues = [_cue("one two", (0, 1), (1, 2.2)), {"start": 2, "end": 3, "text": "three"},
+            {"start": 3, "end": 14, "text": "a guessed end"}, {"start": 4, "end": 5, "text": "four"}]
+    tidy = tidy_decoded_times(cues)
+    assert [(c["start"], c["end"]) for c in tidy] == [(0, 2), (2, 3), (3, 4), (4, 5)]
+    assert [(w["start"], w["end"]) for w in tidy[0]["words"]] == [(0, 1), (1, 2)]
+
+
+@pytest.mark.parametrize("cues", [
+    [{"start": 5, "end": 9, "text": "one"}, {"start": 5, "end": 6, "text": "two"}],
+    [{"start": 5, "end": 9, "text": "one"}, {"start": 4, "end": 6, "text": "two"}],
+    ["junk"], [{"text": "no times"}, {"text": "at all"}], [{"start": 1, "end": 2, "text": "a", "words": [{}, {}]}],
+])
+def test_lines_that_cannot_be_put_in_order_stay_as_they_are(cues):
+    assert tidy_decoded_times(cues) == cues
+
+
+def test_text_words_and_order_survive_any_times():
+    hypothesis = pytest.importorskip("hypothesis")
+    st = hypothesis.strategies
+    word = st.sampled_from(["one", "two,", "سه", "چهار؟", "五", "छह", "«", "?", "l'air", "a.b"])
+    step = st.sampled_from([0.0, 0.2, 1.0, 6.0, 40.0, -0.3])
+
+    @hypothesis.settings(max_examples=1500, deadline=None)
+    @hypothesis.given(st.lists(st.lists(st.tuples(word, step, st.sampled_from([0.0, 0.3])), min_size=1, max_size=6),
+                               max_size=5))
+    def check(lines):
+        at, cues = 1.0, []
+        for line in lines:
+            times = []
+            for _word, pause, length in line:
+                at = max(0.0, at + pause)
+                times.append((at, at + length))
+                at += length
+            if any(b[0] < a[1] for a, b in zip(times, times[1:])):
+                return
+            cues.append(_cue(" ".join(w for w, _p, _l in line), *times))
+        tidy = tidy_decoded_times(cues)
+        assert " ".join(c["text"] for c in tidy) == " ".join(c["text"] for c in cues)
+        assert [w["word"] for c in tidy for w in c["words"]] == [w["word"] for c in cues for w in c["words"]]
+        assert all(c["start"] <= w["start"] <= w["end"] <= c["end"] for c in tidy for w in c["words"])
+        assert all(c["start"] < c["end"] for c in tidy) or any(c["start"] == c["end"] for c in cues)
+        assert tidy_decoded_times(tidy) == tidy
+
+    check()
+
+
+@pytest.mark.parametrize("mode", ["whole", "range", "resume"])
+def test_a_run_saves_and_writes_the_divided_lines(endpoint_case, monkeypatch, mode):
+    monkeypatch.setattr(tr, "_pcm_duration", lambda path, **kwargs: None)
+    monkeypatch.setattr(tr, "get_duration", lambda path: 60.0)
+    task = output_task(endpoint_case)
+    if mode == "resume":
+        tr._write_periodic_checkpoint(task, [{"start": 0.0, "end": 0.6, "text": "saved"}], 0.5, "en", 0.99, None)
+        monkeypatch.setattr(tr._resume_seam, "overlap", lambda saved, cursor: (0.0, ""))
+    if mode == "range":
+        task.clip_end = 60.0
+    install_model(monkeypatch, [
+        Segment(0.5, 21.0, "So he gave", [Word(0.5, 1.0, "So"), Word(20.0, 20.5, "he"), Word(20.5, 21.0, "gave")]),
+        Segment(20.9, 22.0, "up.", [Word(20.9, 22.0, "up.")]),
+    ], duration=60.0)
+    saved = []
+    monkeypatch.setattr(tr, "_run_post_pipeline", lambda task, segments, *a: saved.append(
+        copy.deepcopy(segments if mode == "range" else cp.load_checkpoint(task.file_path)["segments"])) or 0)
+    assert tr.resume_transcription(task) if mode == "resume" else tr.transcribe(task) is None
+    lines = [("So", 0.5, 1.0), ("he gave", 20.0, 20.9), ("up.", 20.9, 22.0)]
+    if mode == "resume":
+        lines.insert(0, ("saved", 0.0, 0.5))
+    assert _shape(saved[0]) == _shape(endpoint_case.writes[-1]) == lines
