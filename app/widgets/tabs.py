@@ -30,6 +30,7 @@ from app.widgets.wheel import WheelSteps
 from app.widgets.wrap_row import WrapRow, wrap_to_width
 from core import distribution
 from core.config import effective_word_timestamps
+from core.paths import too_long_for_windows
 
 if TYPE_CHECKING:
     from app.app import App
@@ -822,6 +823,14 @@ def elide_middle(name: str, limit: int = READY_NAME_MAX) -> str:
     return name[: limit - tail - 1] + "…" + name[-tail:]
 
 
+def path_too_long_text(path: str = "") -> str:
+    """Why Windows cannot open a file or folder that exists; ``path`` is named after the reason. No Tk."""
+    import os
+
+    text = _("The path is too long. Move the file or folder, or shorten its name.")
+    return display(f"{text} {elide_middle(os.path.basename(path))}") if path else text
+
+
 def elide_to_width(name: str, fits: Callable[[str], bool]) -> str:
     """The longest ``elide_middle`` cut of ``name`` that ``fits`` accepts (``name`` itself when
     it fits; the 12-character cut when nothing does). No Tk."""
@@ -900,6 +909,8 @@ def file_ready_state(text: str, duration: float | None = None, *, probe: bool = 
     if path.startswith(("http://", "https://")) and not distribution.is_store_build():
         return "link", _("Link: it downloads first, then transcribes.")
     if not os.path.isfile(path):
+        if too_long_for_windows(path):
+            return "missing", path_too_long_text()
         return "missing", _("File not found: check the path, or click Browse files...")
     transcribable = is_transcribable(path) if probe else cached_transcribable(path)
     if transcribable is None:

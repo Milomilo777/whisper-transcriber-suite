@@ -2033,6 +2033,7 @@
     "The waiting files are not remembered after a restart.": "Τα αρχεία σε αναμονή δεν θα παραμείνουν στην ουρά μετά την επανεκκίνηση.",
     "Double-click a sentence to correct it.": "Κάντε διπλό κλικ σε μια πρόταση για να τη διορθώσετε.",
     "It may be damaged or incomplete. Try a new copy.": "Μπορεί να είναι κατεστραμμένο ή ελλιπές. Δοκιμάστε ένα νέο αντίγραφο.",
-    "To use the microphone, install this package and try again:": "Για να χρησιμοποιήσετε το μικρόφωνο, εγκαταστήστε αυτό το πακέτο και δοκιμάστε ξανά:"
+    "To use the microphone, install this package and try again:": "Για να χρησιμοποιήσετε το μικρόφωνο, εγκαταστήστε αυτό το πακέτο και δοκιμάστε ξανά:",
+    "The path is too long. Move the file or folder, or shorten its name.": "Η διαδρομή είναι πολύ μεγάλη. Μετακινήστε το αρχείο ή τον φάκελο ή συντομεύστε το όνομα."
   }
 }

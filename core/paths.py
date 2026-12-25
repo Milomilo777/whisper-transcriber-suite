@@ -416,6 +416,13 @@ def windows_io_path(path: str) -> str:
     return "\\\\?\\" + absolute
 
 
+def too_long_for_windows(path: str) -> bool:
+    """Whether ``path`` exists but opens only in its extended form: 260 characters or more on a
+    Windows with long paths off."""
+    extended = windows_io_path(path)
+    return extended != path and not os.path.exists(path) and os.path.exists(extended)
+
+
 def publish_new_file(part: Path, final: Path) -> None:
     """Publish a complete file without exposing a partial or replacing another file."""
     if os.name == "nt":

@@ -2082,6 +2082,7 @@
     "The waiting files are not remembered after a restart.": "Ожидающие файлы не сохранятся в очереди после перезапуска.",
     "Double-click a sentence to correct it.": "Дважды щёлкните предложение, чтобы исправить его.",
     "It may be damaged or incomplete. Try a new copy.": "Возможно, он повреждён или неполон. Попробуйте новую копию.",
-    "To use the microphone, install this package and try again:": "Чтобы использовать микрофон, установите этот пакет и повторите попытку:"
+    "To use the microphone, install this package and try again:": "Чтобы использовать микрофон, установите этот пакет и повторите попытку:",
+    "The path is too long. Move the file or folder, or shorten its name.": "Путь слишком длинный. Переместите файл или папку либо сократите имя."
   }
 }

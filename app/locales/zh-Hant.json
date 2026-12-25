@@ -1984,6 +1984,7 @@
     "The waiting files are not remembered after a restart.": "重新啟動應用程式後，等待中的檔案不會保留在佇列中。",
     "Double-click a sentence to correct it.": "按兩下句子即可更正。",
     "It may be damaged or incomplete. Try a new copy.": "檔案可能已損壞或不完整。請換一份新的副本再試。",
-    "To use the microphone, install this package and try again:": "若要使用麥克風，請安裝此套件，然後再試一次："
+    "To use the microphone, install this package and try again:": "若要使用麥克風，請安裝此套件，然後再試一次：",
+    "The path is too long. Move the file or folder, or shorten its name.": "路徑太長。請移動檔案或資料夾，或縮短其名稱。"
   }
 }

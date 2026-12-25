@@ -2033,6 +2033,7 @@
     "The waiting files are not remembered after a restart.": "Els fitxers en espera no es recordaran després de reiniciar l'aplicació.",
     "Double-click a sentence to correct it.": "Feu doble clic en una frase per corregir-la.",
     "It may be damaged or incomplete. Try a new copy.": "Pot estar malmès o incomplet. Prova-ho amb una còpia nova.",
-    "To use the microphone, install this package and try again:": "Per utilitzar el micròfon, instal·leu aquest paquet i torneu-ho a provar:"
+    "To use the microphone, install this package and try again:": "Per utilitzar el micròfon, instal·leu aquest paquet i torneu-ho a provar:",
+    "The path is too long. Move the file or folder, or shorten its name.": "El camí és massa llarg. Moveu el fitxer o la carpeta, o escurceu-ne el nom."
   }
 }

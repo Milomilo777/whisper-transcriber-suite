@@ -2033,6 +2033,7 @@
     "The waiting files are not remembered after a restart.": "ऐप फिर से शुरू करने पर प्रतीक्षा कर रही फ़ाइलें याद नहीं रहेंगी।",
     "Double-click a sentence to correct it.": "किसी वाक्य को सुधारने के लिए उस पर डबल-क्लिक करें।",
     "It may be damaged or incomplete. Try a new copy.": "यह ख़राब या अधूरी हो सकती है। नई कॉपी आज़माएँ।",
-    "To use the microphone, install this package and try again:": "माइक्रोफ़ोन का उपयोग करने के लिए यह पैकेज इंस्टॉल करें और फिर से कोशिश करें:"
+    "To use the microphone, install this package and try again:": "माइक्रोफ़ोन का उपयोग करने के लिए यह पैकेज इंस्टॉल करें और फिर से कोशिश करें:",
+    "The path is too long. Move the file or folder, or shorten its name.": "पाथ बहुत लंबा है। फ़ाइल या फ़ोल्डर को दूसरी जगह ले जाएं, या उसका नाम छोटा करें।"
   }
 }

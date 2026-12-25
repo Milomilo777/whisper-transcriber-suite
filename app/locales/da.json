@@ -2033,6 +2033,7 @@
     "The waiting files are not remembered after a restart.": "De ventende filer huskes ikke efter en genstart.",
     "Double-click a sentence to correct it.": "Dobbeltklik på en sætning for at rette den.",
     "It may be damaged or incomplete. Try a new copy.": "Den kan være beskadiget eller ufuldstændig. Prøv en ny kopi.",
-    "To use the microphone, install this package and try again:": "Installer denne pakke for at bruge mikrofonen, og prøv igen:"
+    "To use the microphone, install this package and try again:": "Installer denne pakke for at bruge mikrofonen, og prøv igen:",
+    "The path is too long. Move the file or folder, or shorten its name.": "Stien er for lang. Flyt filen eller mappen, eller gør navnet kortere."
   }
 }

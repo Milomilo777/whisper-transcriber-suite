@@ -2082,6 +2082,7 @@
     "The waiting files are not remembered after a restart.": "הקבצים הממתינים לא יישמרו בתור לאחר הפעלה מחדש.",
     "Double-click a sentence to correct it.": "לחצו לחיצה כפולה על משפט כדי לתקן אותו.",
     "It may be damaged or incomplete. Try a new copy.": "ייתכן שהוא פגום או לא שלם. נסו עותק חדש.",
-    "To use the microphone, install this package and try again:": "כדי להשתמש במיקרופון, יש להתקין את החבילה הזו ולנסות שוב:"
+    "To use the microphone, install this package and try again:": "כדי להשתמש במיקרופון, יש להתקין את החבילה הזו ולנסות שוב:",
+    "The path is too long. Move the file or folder, or shorten its name.": "הנתיב ארוך מדי. העבר את הקובץ או התיקייה, או קצר את השם."
   }
 }

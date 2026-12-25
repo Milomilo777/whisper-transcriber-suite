@@ -2082,6 +2082,7 @@
     "The waiting files are not remembered after a restart.": "Pēc restartēšanas gaidošie faili netiks atcerēti.",
     "Double-click a sentence to correct it.": "Veiciet dubultklikšķi uz teikuma, lai to labotu.",
     "It may be damaged or incomplete. Try a new copy.": "Tas var būt bojāts vai nepilnīgs. Izmēģiniet jaunu kopiju.",
-    "To use the microphone, install this package and try again:": "Lai izmantotu mikrofonu, instalējiet šo pakotni un mēģiniet vēlreiz:"
+    "To use the microphone, install this package and try again:": "Lai izmantotu mikrofonu, instalējiet šo pakotni un mēģiniet vēlreiz:",
+    "The path is too long. Move the file or folder, or shorten its name.": "Ceļš ir pārāk garš. Pārvietojiet failu vai mapi vai saīsiniet nosaukumu."
   }
 }

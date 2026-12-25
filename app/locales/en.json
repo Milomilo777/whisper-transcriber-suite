@@ -1380,6 +1380,7 @@
   "The original file is available again. Retry it from the queue.": "The original file is available again. Retry it from the queue.",
   "The original media file could not be found.": "The original media file could not be found.",
   "The page was saved to\n{path}\nbut could not be opened:\n{error}": "The page was saved to\n{path}\nbut could not be opened:\n{error}",
+  "The path is too long. Move the file or folder, or shorten its name.": "The path is too long. Move the file or folder, or shorten its name.",
   "The preset file is full; delete an unused preset first.": "The preset file is full; delete an unused preset first.",
   "The preset file is invalid; it has been left unchanged.": "The preset file is invalid; it has been left unchanged.",
   "The preset file is too large.": "The preset file is too large.",

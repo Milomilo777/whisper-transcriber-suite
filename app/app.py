@@ -97,6 +97,7 @@ from app.widgets.tabs import (
     build_queue_tab,
     build_server_tab,
     build_transcribe_tab,
+    path_too_long_text,
     sync_transcribe_empty_state,
 )
 from app.widgets.tray import TrayController
@@ -130,6 +131,7 @@ from core.paths import bin_dir as _resource_bin_dir
 from core.paths import bundled_binary as _bundled_binary
 from core.paths import path_key as _path_key
 from core.paths import same_file as _same_file
+from core.paths import too_long_for_windows as _path_too_long
 from core.watcher import FolderWatcher, is_media_file
 
 if TYPE_CHECKING:
@@ -992,13 +994,15 @@ def _clean_pasted_path(text: str) -> str:
     return cleaned
 
 
-def _media_files_in_folder(folder: str, unreadable: list[str] | None = None) -> list[str]:
+def _media_files_in_folder(folder: str, unreadable: list[str] | None = None,
+                           too_long: list[str] | None = None) -> list[str]:
     """Top-level media files inside a dropped folder (sorted, stable order).
 
     Only the folder's own files are scanned — deliberately no recursion, so
     dropping e.g. a drive root can't silently enqueue thousands of files.
     Media-ness comes from core.watcher's single extension list. Returns []
-    on any listing error (permissions, folder vanished mid-drop).
+    on any listing error (permissions, folder vanished mid-drop). ``too_long``
+    gets the media files whose path Windows cannot open.
     """
     from core.watcher import is_media_file
 
@@ -1013,6 +1017,8 @@ def _media_files_in_folder(folder: str, unreadable: list[str] | None = None) -> 
         full = os.path.join(folder, name)
         if os.path.isfile(full) and is_media_file(full):
             out.append(full)
+        elif too_long is not None and _path_too_long(full) and is_media_file(full):
+            too_long.append(full)
     return out
 
 
@@ -1022,6 +1028,7 @@ class _OpenedPaths(NamedTuple):
     folders: list[str]
     unsupported: list[str]
     unreadable: list[str]
+    too_long: list[str]
     messages: list[str]
 
 
@@ -10997,6 +11004,7 @@ class App(tk.Tk):
         unsupported: list[str] = []
         messages: list[str] = []
         unreadable: list[str] = []
+        too_long: list[str] = []
         for item in items:
             s = item.strip()
             if not s:
@@ -11012,6 +11020,8 @@ class App(tk.Tk):
                     paths.append(local)
             elif local and os.path.isdir(local):
                 folders.append(local)
+            elif local and _path_too_long(local):
+                too_long.append(local)
             elif require_media and local and os.path.isabs(local):
                 unreadable.append(local)
             else:
@@ -11021,8 +11031,9 @@ class App(tk.Tk):
                 unsupported.append(s)
 
         for folder in folders:
-            found = _media_files_in_folder(folder, unreadable)
-            if folder in unreadable:
+            left_out = len(too_long)
+            found = _media_files_in_folder(folder, unreadable, too_long)
+            if folder in unreadable or (not found and len(too_long) > left_out):
                 continue
             display = os.path.basename(folder.rstrip("\\/")) or folder
             if found:
@@ -11037,10 +11048,10 @@ class App(tk.Tk):
                     detail=f"Dropped folder {display} has no media files at its "
                            f"top level; nothing to queue."))
 
-        return _OpenedPaths(paths, urls, folders, unsupported, unreadable, messages)
+        return _OpenedPaths(paths, urls, folders, unsupported, unreadable, too_long, messages)
 
     def _accept_paths(self, result: _OpenedPaths, empty_payload: bool) -> None:
-        paths, urls, folders, unsupported, unreadable, messages = result
+        paths, urls, folders, unsupported, unreadable, too_long, messages = result
         for message in messages:
             self.log(message)
         _report_unreadable(self, unreadable)
@@ -11067,8 +11078,13 @@ class App(tk.Tk):
                 self.log(for_details(f"Picked: {os.path.basename(paths[0])} (drag-and-drop)"))
             else:
                 self._bulk_enqueue(paths)
+        if too_long:
+            self.log(for_person(
+                path_too_long_text(too_long[0]),
+                detail=f"Left out {len(too_long)} item(s): Windows cannot open a path this long: "
+                       + "; ".join(too_long[:5])))
         if distribution.is_store_build() and (unsupported or (
-            not paths and not urls and not folders and not unreadable and not empty_payload
+            not paths and not urls and not folders and not unreadable and not too_long and not empty_payload
         )):
             self.log(for_person(_("Choose an audio or video file."),
                                 detail="Drop a media file or a folder of media files."))
@@ -11078,7 +11094,7 @@ class App(tk.Tk):
                 detail=f"Ignored {len(unsupported)} dropped item(s) that aren't "
                        f"usable (e.g. {unsupported[0]}). Drop a media file, a "
                        f"folder of media files, or an http(s) URL."))
-        elif not paths and not urls and not folders and not unreadable and not empty_payload:
+        elif not (paths or urls or folders or unreadable or too_long or empty_payload):
             # A non-empty payload that produced nothing actionable — e.g.
             # an empty selection. Without this the drop is a silent no-op
             # and the user can't tell what went wrong.
