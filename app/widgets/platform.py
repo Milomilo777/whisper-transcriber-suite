@@ -1,6 +1,7 @@
 """Cross-platform UI helpers."""
 from __future__ import annotations
 
+import logging
 import os
 import queue
 import subprocess
@@ -16,6 +17,8 @@ from app.i18n import _
 from app.widgets.error_dialog import show_error
 from core.opener import NoDefaultAppError
 from core.opener import run_opener as _run_opener
+
+logger = logging.getLogger(__name__)
 
 
 # Windows ERROR_NO_ASSOCIATION, raised by os.startfile for such a file.
@@ -59,9 +62,13 @@ def translate_message_buttons(root: tk.Misc) -> None:
         texts = {name: i18n.plain(text) for name, text in texts.items()}
         messagebox.Message.show = lambda box, **options: _show_with_buttons(box, options, texts)  # type: ignore
     elif sys.platform != "darwin":
-        locale = root.tk.call("::msgcat::mclocale")
-        for name, text in texts.items():
-            root.tk.call("namespace", "inscope", "::tk", "::msgcat::mcset", locale, "&" + name, text)
+        try:
+            root.tk.call("package", "require", "msgcat")
+            locale = root.tk.call("::msgcat::mclocale")
+            for name, text in texts.items():
+                root.tk.call("namespace", "inscope", "::tk", "::msgcat::mcset", locale, "&" + name, text)
+        except tk.TclError:  # Tk works without msgcat too, with English buttons
+            logger.warning("Message boxes keep the buttons of Tk", exc_info=True)
         # GNOME opens such a box a few pixels lower than Tk asks, and the last line of the question is cut.
         root.tk.call("bind", "Dialog", "<Map>", "wm minsize %W [winfo reqwidth %W] [winfo reqheight %W]")
 

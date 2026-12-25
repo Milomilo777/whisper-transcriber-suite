@@ -38,6 +38,13 @@ def test_tks_own_box_speaks_the_language_of_the_app(root, monkeypatch, language,
     assert said == [yes, no, cancel]
 
 
+def test_the_app_opens_when_tk_has_no_message_catalogue(root, monkeypatch) -> None:
+    monkeypatch.setattr(sys, "platform", "linux")
+    root.tk.eval("package require msgcat; rename ::msgcat::mclocale {}")
+    platform.translate_message_buttons(root)
+    assert root.tk.call("bind", "Dialog", "<Map>")
+
+
 def test_tks_own_box_keeps_the_height_its_text_needs(root, monkeypatch) -> None:
     monkeypatch.setattr(sys, "platform", "linux")
     platform.translate_message_buttons(root)
