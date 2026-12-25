@@ -40,6 +40,7 @@ def test_completed_resume_with_the_exact_receipt_can_export_on_cpu(endpoint_case
     assert all("Complete transcript" in Path(p).read_text(encoding="utf-8") for p in resumed.output_paths)
 
 
+@pytest.mark.usefixtures("tail_only_decoder")
 @pytest.mark.parametrize("key, before, after, resumes", [
     ("device", "cuda", "cpu", True), ("vad_enabled", True, False, False),
 ])

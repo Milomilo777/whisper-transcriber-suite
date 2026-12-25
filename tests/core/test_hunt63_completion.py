@@ -8,6 +8,7 @@ from core import _checkpoint as cp, transcriber as tr
 from tests.core.test_transcription_endpoint_bounds import Segment, endpoint_case, install_model, output_task
 
 
+@pytest.mark.usefixtures("tail_only_decoder")
 def test_string_false_never_publishes_a_prefix_as_a_complete_transcript(endpoint_case, monkeypatch):
     task = output_task(endpoint_case)
     prefix = [{"start": 0.0, "end": 1.0, "text": "first sentence"}]

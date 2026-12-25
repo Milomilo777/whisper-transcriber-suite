@@ -142,6 +142,7 @@ def test_progress_log_uses_the_bounded_cue_time(endpoint_case, monkeypatch):
     assert cues == ["[file=input.wav] [100%] 00:00:02 --> 00:00:02 | last words"]
 
 
+@pytest.mark.usefixtures("tail_only_decoder")
 @pytest.mark.parametrize("resumed", [False, True])
 def test_finished_speed_uses_the_audio_end_instead_of_the_decoded_overhang(
     endpoint_case, monkeypatch, resumed,
@@ -196,6 +197,7 @@ def test_periodic_and_completed_checkpoints_keep_bounded_end(endpoint_case, monk
     assert all(segments[-1]["text"] == "last words" for segments, _ in recorded)
 
 
+@pytest.mark.usefixtures("tail_only_decoder")
 def test_resume_tail_caps_after_offset_on_original_timeline(endpoint_case, monkeypatch):
     case = endpoint_case
     task = output_task(case)
@@ -263,6 +265,7 @@ def test_start_only_clip_progress_uses_remaining_duration(endpoint_case, monkeyp
     assert 79 in progress  # 1.2 of 1.488 seconds, with one point reserved for export
 
 
+@pytest.mark.usefixtures("tail_only_decoder")
 @pytest.mark.parametrize("tail_has_speech", [False, True])
 def test_shortened_resume_slice_does_not_shorten_saved_cue(endpoint_case, monkeypatch, tail_has_speech):
     case = endpoint_case
@@ -290,6 +293,7 @@ def test_shortened_resume_slice_does_not_shorten_saved_cue(endpoint_case, monkey
         assert cues[1]["end"] == pytest.approx(2.45)
 
 
+@pytest.mark.usefixtures("tail_only_decoder")
 def test_resume_progress_ignores_a_nonfinite_loop_guard_tick(endpoint_case, monkeypatch):
     task = output_task(endpoint_case)
     tr._write_periodic_checkpoint(
@@ -302,6 +306,7 @@ def test_resume_progress_ignores_a_nonfinite_loop_guard_tick(endpoint_case, monk
     assert [cue["text"] for cue in endpoint_case.writes[-1]] == ["saved", "new"]
 
 
+@pytest.mark.usefixtures("tail_only_decoder")
 @pytest.mark.parametrize(("captured", "cursor", "second_aligned_end"), [
     (1, 5.25, 6.18),
     (2, 6.18, 6.18),
@@ -720,6 +725,7 @@ def test_rejected_later_segment_preserves_the_entire_original_record(endpoint_ca
     assert records[-1]["segments"] == original
 
 
+@pytest.mark.usefixtures("tail_only_decoder")
 @pytest.mark.parametrize("resume", [False, True])
 @pytest.mark.parametrize("late_start,late_end", [(602.82, 604.48), (600.96, 601.96)])
 def test_native_late_cue_does_not_poison_valid_checkpoint(
@@ -761,6 +767,7 @@ def test_native_late_cue_does_not_poison_valid_checkpoint(
     assert recovery[-1]["segments"][-1]["words"][0]["end"] == late_end
 
 
+@pytest.mark.usefixtures("tail_only_decoder")
 @pytest.mark.parametrize("resume", [False, True])
 def test_bad_word_does_not_replace_valid_checkpoint(endpoint_case, monkeypatch, resume):
     case = endpoint_case
@@ -795,6 +802,7 @@ def test_rejected_rescue_keeps_first_pass_checkpoint(endpoint_case, monkeypatch)
         {"start": 2.6, "end": 3.0, "text": "unplaced rescue", "words": []}]
 
 
+@pytest.mark.usefixtures("tail_only_decoder")
 def test_rejected_first_resume_cue_keeps_previous_checkpoint_bytes(endpoint_case, monkeypatch):
     task = output_task(endpoint_case)
     tr._write_periodic_checkpoint(task, [{"start": 0, "end": 1, "text": "prior"}],

@@ -214,6 +214,7 @@ def test_recovery_asks_only_for_a_precision_the_card_has(
     assert [s["text"] for s in data] == ["first", "second"]
 
 
+@pytest.mark.usefixtures("tail_only_decoder")
 def test_resumed_tail_recovers_without_repeating_checkpoint(decode, monkeypatch):
     from core import _checkpoint as cp
 

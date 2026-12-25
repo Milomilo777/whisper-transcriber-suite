@@ -1,0 +1,268 @@
+"""Join the saved lines of an interrupted transcription to the newly decoded rest.
+
+A saved position is the end of a line as Whisper timed it, often a fraction of a second before the
+last word is over. Decoding exactly from there gives the model a stray syllable without context, and
+near the end of a file it then writes a stock phrase nobody said ("Thanks for watching").
+
+A resume therefore starts a few saved lines earlier, so the model hears whole sentences, and
+:func:`new_lines` leaves out what is saved already. The text decides where the new part begins; the
+times settle a tie and forbid dropping words that begin clearly after the saved position. When
+the two readings do not agree, the caller decodes from the saved position itself.
+"""
+# Adapted from ufal/whisper_streaming (https://github.com/ufal/whisper_streaming) — repeated audio
+# before the last confirmed word, whose text is matched and dropped from the new reading.
+from __future__ import annotations
+
+import copy
+import math
+import re
+import unicodedata
+from functools import lru_cache
+from typing import Any, Callable, Iterable, Iterator, Sequence
+
+#: Seconds of saved speech heard again. One short line is too little context for the model.
+OVERLAP_S = 5.0
+#: Never go back further than one long Whisper line.
+MAX_OVERLAP_S = 35.0
+#: How long after the saved position a repeated word may still begin.
+_LATE_S = 1.0
+#: What a second between a word and the side of the saved position it is put on counts, in words:
+#: engine times, estimated times.
+_TIME_COST = (1.0, 0.3)
+#: Below one word: the times never outvote the text.
+_MAX_TIME_COST = 0.9
+#: A word that one reading writes as two, in words.
+_JOIN_COST = 0.5
+#: Share of the saved words that may differ between the two readings.
+MAX_DIFFERENCE = 0.6
+#: The second reading may miss the start of the saved words; then the rest must agree better and be this long.
+_MAX_REST_DIFFERENCE = 0.3
+_MIN_REST_WORDS = 4
+#: Punctuation that belongs to the word after it.
+_OPENING = ("Ps", "Pi", "Pd")
+
+# Scripts written without spaces between words: every character may start the new part.
+_UNSPACED = re.compile("[\u0e00-\u0eff\u0f00-\u0fff\u1000-\u109f\u1780-\u17ff\u3040-\u30ff\u3400-\u9fff\uf900-\ufaff]")
+
+
+def _letters(text: str) -> str:
+    norm = unicodedata.normalize("NFKC", text or "").casefold()
+    return "".join(ch for ch in norm if ch.isalnum() or unicodedata.category(ch).startswith("M"))
+
+
+def _words(text: str) -> list[str]:
+    """The words of ``text`` for a comparison. Engines cut "plaira-t-il" and "l'air" in different places,
+    so a hyphen or an apostrophe always ends a word here."""
+    return [word for part in _split(text) for piece in re.split(r"[-\u2010\u2011'\u2019]", part)
+            if (word := _letters(piece))]
+
+
+def _number(value: Any) -> float | None:
+    try:
+        number = float(value)
+    except (TypeError, ValueError, OverflowError):
+        return None
+    return number if math.isfinite(number) else None
+
+
+def overlap(saved: Sequence[Any], cursor: float) -> tuple[float, str]:
+    """Where to start decoding for a resume at ``cursor``, and the saved text from there on.
+
+    ``(cursor, "")`` means that there is nothing to recognise again.
+    """
+    begin, text = cursor, ""
+    for line in reversed(saved):
+        start = _number(line.get("start")) if isinstance(line, dict) else None
+        if start is None or start < 0 or cursor - start > MAX_OVERLAP_S:
+            break
+        begin, text = min(begin, start), f"{line.get('text') or ''} {text}"
+        if cursor - begin >= OVERLAP_S and _letters(text):
+            break
+    return (begin, text) if begin < cursor and _letters(text) else (cursor, "")
+
+
+def _clocked(item: Any) -> bool:
+    start, end = _number(getattr(item, "start", None)), _number(getattr(item, "end", None))
+    return start is not None and end is not None and 0 <= start <= end
+
+
+def _split(text: str) -> list[str]:
+    """``text`` in words, or in characters where the script has no spaces; nothing is dropped."""
+    parts: list[str] = []
+    for token in re.findall(r"\s*\S+\s*$|\s*\S+", text):
+        if not _UNSPACED.search(token):
+            parts.append(token)
+            continue
+        for ch in token:
+            kind = unicodedata.category(ch)
+            if parts and not ch.isspace() and kind not in _OPENING and (kind[0] == "M" or not ch.isalnum()):
+                parts[-1] += ch
+            else:
+                parts.append(ch)
+    return parts
+
+
+def _pieces(segment: Any) -> list[tuple[str, float, float]]:
+    """``(text, start, earliest start)`` of each word; the start is estimated when the engine gave none."""
+    words = getattr(segment, "words", None)
+    if words:
+        return [(str(w.word or ""), float(w.start), float(w.start)) for w in words]
+    text, start = str(getattr(segment, "text", "") or ""), float(segment.start)
+    step = (float(segment.end) - start) / max(1, len(text))
+    out, at = [], 0
+    for part in _split(text):
+        out.append((part, start + at * step, start))
+        at += len(part)
+    return out
+
+
+@lru_cache(maxsize=65536)
+def _difference(a: str, b: str) -> float:
+    """0 for the same word, up to 0.5 for a similar one, 1 for another word."""
+    if a == b:
+        return 0.0
+    row = list(range(len(b) + 1))
+    for i, x in enumerate(a, 1):
+        diagonal, row[0] = row[0], i
+        for j, y in enumerate(b, 1):
+            diagonal, row[j] = row[j], min(row[j] + 1, row[j - 1] + 1, diagonal + (x != y))
+    share = row[-1] / max(len(a), len(b))
+    return share if share <= 0.5 else 1.0
+
+
+def _saved_pieces(
+    saved_text: str, pieces: Sequence[tuple[str, float, float]], cursor: float, estimated: bool,
+) -> int | None:
+    """How many of ``pieces`` repeat ``saved_text``; None when the two readings do not agree."""
+    saved = _words(saved_text)
+    count, edits = _aligned(saved, pieces, cursor, estimated)
+    if edits <= MAX_DIFFERENCE * len(saved):
+        return count
+    # Steps small enough that one of them stays within the allowed difference.
+    size = len(saved) * 5 // 6
+    while size >= _MIN_REST_WORDS:
+        count, edits = _aligned(saved[-size:], pieces, cursor, estimated)
+        if edits <= _MAX_REST_DIFFERENCE * size:
+            return count
+        size = size * 5 // 6
+    return None
+
+
+def _aligned(
+    saved: Sequence[str], pieces: Sequence[tuple[str, float, float]], cursor: float, estimated: bool,
+) -> tuple[int, float]:
+    """The likeliest number of ``pieces`` that repeat all the ``saved`` words, and how many words differ."""
+    pairs = ["", *map("".join, zip(saved, saved[1:]))]
+    # row[i] = cost of turning the first i saved words into the words read so far.
+    before: list[float] = []
+    row = [float(i) for i in range(len(saved) + 1)]
+    heard = ""
+    edits = [row[-1]]
+
+    def time_cost(count: int) -> float:
+        late = pieces[count - 1][1] - cursor if count else 0.0
+        early = cursor - pieces[count][1] if count < len(pieces) else 0.0
+        return min(_MAX_TIME_COST, _TIME_COST[estimated] * max(0.0, late, early))
+
+    for text, _start, earliest in pieces:
+        if earliest > cursor + _LATE_S:
+            break
+        for word in _words(text):
+            new = [row[0] + 1]
+            for i, wanted in enumerate(saved, 1):
+                cost = min(row[i] + 1, new[i - 1] + 1, row[i - 1] + _difference(wanted, word))
+                # One reading may write as two words what the other joins.
+                joined = _difference(pairs[i - 1], word) if i > 1 else 1.0
+                if joined < 1:
+                    cost = min(cost, row[i - 2] + _JOIN_COST + joined)
+                joined = _difference(wanted, heard + word) if before else 1.0
+                if joined < 1:
+                    cost = min(cost, before[i - 1] + _JOIN_COST + joined)
+                new.append(cost)
+            before, row, heard = row, new, word
+        # A mark alone is no place to cut.
+        edits.append(row[-1] if _letters(text) else math.inf)
+    best = min(range(len(edits)), key=lambda count: (edits[count] + time_cost(count), count))
+    return best, edits[best]
+
+
+def _changed(item: Any, **changes: Any) -> Any:
+    if hasattr(item, "_replace"):
+        return item._replace(**changes)
+    result = copy.copy(item)
+    for name, value in changes.items():
+        setattr(result, name, value)
+    return result
+
+
+def _rest(segment: Any, skip: int, pieces: Sequence[tuple[str, float, float]], cursor: float) -> Any | None:
+    """``segment`` without its first ``skip`` pieces, starting no earlier than ``cursor``."""
+    # A mark goes with the word before it, unless it opens the next one.
+    while 0 < skip < len(pieces) and not _letters(pieces[skip][0]) and (
+            unicodedata.category((pieces[skip][0].strip() or " ")[0]) not in _OPENING):
+        skip += 1
+    text = "".join(piece[0] for piece in pieces[skip:])
+    if skip and not _letters(text):
+        return None
+    start = max(cursor, pieces[skip][1] if skip else float(segment.start))
+    if not skip and start == segment.start:
+        return segment
+    changes: dict[str, Any] = {"start": start, "end": max(start, float(segment.end))}
+    if skip:
+        changes["text"] = text
+    words = getattr(segment, "words", None)
+    if words:
+        changes["words"] = [
+            w if w.start >= start else _changed(w, start=start, end=max(start, float(w.end))) for w in words[skip:]
+        ]
+    return _changed(segment, **changes)
+
+
+def new_lines(
+    segments: Iterable[Any], saved_text: str, cursor: float, again: Callable[[], Iterable[Any]],
+) -> Iterator[Any]:
+    """Yield what ``segments`` say after ``saved_text``, which ends at ``cursor`` on their timeline.
+
+    ``again()`` decodes from ``cursor`` itself; it is used when the saved text is not recognised.
+    """
+    source = iter(segments)
+    if not saved_text:
+        yield from source
+        return
+    held: list[Any] = []
+    pieces: list[list[tuple[str, float, float]]] = []
+    failure: Exception | None = None
+    try:
+        for segment in source:
+            held.append(segment)
+            if not all(map(_clocked, (segment, *(getattr(segment, "words", None) or ())))):
+                pieces.append([])  # Broken times: the caller's own check decides about this line.
+                break
+            pieces.append(_pieces(segment))
+            if float(segment.start) > cursor + _LATE_S:
+                break
+    except Exception as error:  # noqa: BLE001 - raised again below, after the finished lines
+        failure = error
+    skip = _saved_pieces(
+        saved_text, [piece for group in pieces for piece in group], cursor,
+        not all(getattr(segment, "words", None) for segment in held),
+    )
+    if skip is None:
+        if failure is not None:
+            raise failure
+        close = getattr(source, "close", None)
+        if callable(close):
+            close()
+        yield from again()
+        return
+    for segment, group in zip(held, pieces):
+        if skip and skip >= len(group):
+            skip -= len(group)
+            continue
+        rest = _rest(segment, skip, group, cursor) if group else segment
+        skip = 0
+        if rest is not None:
+            yield rest
+    if failure is not None:
+        raise failure
+    yield from source

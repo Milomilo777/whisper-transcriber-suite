@@ -11,6 +11,7 @@ from tests.core.test_transcription_endpoint_bounds import (
 )
 
 
+@pytest.mark.usefixtures("tail_only_decoder")
 @pytest.mark.parametrize("resume", [False, True])
 @pytest.mark.parametrize("tail_error", [False, True])
 def test_lazy_text_after_rejected_clock_is_kept_without_advancing_prefix(endpoint_case, monkeypatch, resume, tail_error):

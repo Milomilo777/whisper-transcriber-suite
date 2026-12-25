@@ -1342,3 +1342,24 @@ minutes of steady speech that no text is lost (`tests/core/test_decode_window.py
 **Consequences:** Files in these languages take longer. Kannada and Marathi use a shorter window than the count
 suggests, as measured with the models offered for them. The Hindi and Tamil models were measured again with the
 app's own windows.
+
+---
+
+## 0028 — Resume a transcription a few saved lines early
+
+**Status:** Accepted
+**Date:** 2026-12-25
+
+**Context:** The saved position is Whisper's end time of the last line, often slightly before the word is over. A
+decode from exactly there starts with a syllable without context. Near the end of a file that syllable alone became
+"Thanks for watching" or a subtitle credit; the speech filter lets it through, because it is speech.
+
+**Decision:** Decode again from the start of a saved line at least 5 s back (at most 35 s) and leave out what repeats
+the saved text (`core/resume_seam.py`). The two readings are aligned word by word, with a tolerance for words heard
+differently. The times settle ties, and a word that begins more than 1 s after the saved position is always new.
+
+**Rejected:** faster-whisper's `clip_timestamps` moves the start of the decode and keeps the same hard cut. Cutting by
+time alone doubles or loses a word whenever the two readings time it differently.
+
+**Consequences:** A resume decodes a few seconds twice. Saved lines are never changed. When too few of the saved
+words are recognised, the rest is decoded from the saved position, as before.
