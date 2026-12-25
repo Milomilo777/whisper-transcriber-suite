@@ -746,12 +746,12 @@ def _with_ending(path: str, fmt: str) -> str:
     """``path`` as a name of the format ``fmt``: "talk.pdf" chosen for a Word file is "talk.docx".
 
     Only an ending of another output format is replaced; "talk 10.30" keeps its dot."""
+    path = path.rstrip(" .")  # Windows drops them from a name
     base, ending = os.path.splitext(path)
-    ending = ending[1:].lower()
-    if ending == fmt:
-        return path
-    known = {extension_for(name) for name in supported_formats()}
-    return f"{base if ending in known else path}.{fmt}"
+    known = {extension_for(name) for name in supported_formats()} - {fmt}
+    if ending[1:].lower() in known:
+        path = base
+    return path if path.lower().endswith(f".{fmt}") else f"{path}.{fmt}"
 
 
 def _dir_has_vlc_lib(d: str) -> bool:
@@ -1801,7 +1801,8 @@ class TranscriptViewer(tk.Toplevel):
         """*saved_before*: the saved segments when the export of *exported* began."""
         window = self.master if self._closing else self
         if isinstance(result, FileExistsError):
-            show_error(window, _("Save failed"), _("That file already exists. Choose another name."))
+            show_error(window, _("Save failed"), _("That file already exists. Choose another name."),
+                       detail=os.path.basename(path))
         elif isinstance(result, Exception):
             show_error(window, _("Export failed"), _("Could not save the file"), detail=str(result))
         else:
