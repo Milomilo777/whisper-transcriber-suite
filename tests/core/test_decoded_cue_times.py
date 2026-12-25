@@ -48,6 +48,16 @@ def test_two_pauses_give_three_lines():
     assert _shape(cues) == [("one", 0, 1), ("two", 10, 11), ("three", 30, 31)]
 
 
+def test_a_word_without_a_length_is_divided_too():
+    left, right = tidy_decoded_times([_cue("So he left", (1, 1), (40, 40.5), (40.5, 41))])
+    assert _shape([left, right]) == [("So", 1, 1.5), ("he left", 40, 41)]
+    assert left["words"] == [{"start": 1, "end": 1.5, "word": "So"}]
+    left, right = tidy_decoded_times([_cue("he left", (1, 1.5), (40, 40))])
+    assert _shape([left, right]) == [("he", 1, 1.5), ("left", 39.5, 40)]
+    middle = tidy_decoded_times([_cue("one two three", (0, 1), (30, 30), (60, 61))])
+    assert _shape(middle) == [("one", 0, 1), ("two", 30, 30.5), ("three", 60, 61)]
+
+
 def test_a_mark_alone_stays_with_its_words():
     late, = tidy_decoded_times([_cue("Come here ? »", (0, 1), (1, 2), (2, 2.1), (40, 40))])
     assert (late["text"], late["start"], late["end"]) == ("Come here ? »", 0, 2.1)
@@ -76,6 +86,8 @@ def test_a_line_ends_when_the_next_one_begins():
 @pytest.mark.parametrize("cues", [
     [{"start": 5, "end": 9, "text": "one"}, {"start": 5, "end": 6, "text": "two"}],
     [{"start": 5, "end": 9, "text": "one"}, {"start": 4, "end": 6, "text": "two"}],
+    [{"start": 0.0, "end": 9.0, "text": "a b", "words": [
+        {"start": 0.0, "end": 1.5, "word": "a"}, {"start": 10 ** 400, "end": 10 ** 400, "word": "b"}]}],
     ["junk"], [{"text": "no times"}, {"text": "at all"}], [{"start": 1, "end": 2, "text": "a", "words": [{}, {}]}],
 ])
 def test_lines_that_cannot_be_put_in_order_stay_as_they_are(cues):
@@ -107,6 +119,7 @@ def test_text_words_and_order_survive_any_times():
         assert [w["word"] for c in tidy for w in c["words"]] == [w["word"] for c in cues for w in c["words"]]
         assert all(c["start"] <= w["start"] <= w["end"] <= c["end"] for c in tidy for w in c["words"])
         assert all(c["start"] < c["end"] for c in tidy) or any(c["start"] == c["end"] for c in cues)
+        assert not any(b["start"] - a["end"] >= LONG_PAUSE_S for c in tidy for a, b in zip(c["words"], c["words"][1:]))
         assert tidy_decoded_times(tidy) == tidy
 
     check()
