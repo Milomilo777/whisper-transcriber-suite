@@ -2295,7 +2295,10 @@ class TranscriptViewer(tk.Toplevel):
                                        or "TkDefaultFont").measure)
 
         def on_width(event: "tk.Event[tk.Misc]") -> None:
-            self._words_lbl.configure(wraplength=max(1, min(event.width - 6, most or event.width)))
+            wrap = max(1, min(event.width - 6, most or event.width))
+            if str(self._words_lbl.cget("wraplength")) == str(wrap):
+                return  # to lay out a very long right-to-left text again takes a second
+            self._words_lbl.configure(wraplength=wrap)
             if rtl_shaping.applies():  # its rows are made for the old width
                 self._refresh_caption()
 
