@@ -12,6 +12,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 ### Fixed
 
 - A transcription that is resumed after an interruption no longer adds sentences nobody said, such as "Thanks for watching", above all near the end of a file.
+- An AI assistant on another device can change the app's settings (`set_settings`) only when the server has an access password. Without one, every device on a shared network could.
 - The cover and PDF links of the first book open again.
 - On Linux, the window has its own class, so a dock can match it to its launcher and icon. `update.sh` now refreshes the launcher too; run it twice the first time, or `install.sh` once.
 - The Linux installer names the missing PortAudio library when the microphone cannot be used, and so do Live and voice recording.

@@ -53,6 +53,8 @@ and `gpu_temperature_limit_c` (integer, 60–90 °C). For example:
 `{"settings":{"batch_size":4,"word_timestamps":true,"language":"en"}}`.
 Language is saved as `mcp_language` for subsequent assistant jobs; the GUI
 language picker remains per-session. Changes use the app's normal save path.
+`set_settings` works over stdio and HTTP from `127.0.0.1`. Another device can
+use it only when the server has an access password.
 Stdio loads the configured model for subsequent jobs; restart an already running
 HTTP server after changing model, device or compute type. Install model weights
 in the app first. `list_models` reports availability; no model-download tool is

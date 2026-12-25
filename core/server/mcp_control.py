@@ -41,7 +41,7 @@ def definitions() -> list[dict[str, Any]]:
              "clip_end": {"type": "number", "exclusiveMinimum": 0,
                           "description": "End of the part to transcribe, in seconds."}}, ["path"])},
         {"name": "get_settings", "description": "Read safe transcription settings only.", "inputSchema": _schema({})},
-        {"name": "set_settings", "description": "Save safe transcription settings for subsequent jobs. Restart an already running HTTP server to load a changed model.",
+        {"name": "set_settings", "description": "Save safe transcription settings for subsequent jobs. From another device only when the server has an access password. Restart an already running HTTP server to load a changed model.",
          "inputSchema": _schema({"settings": {"type": "object"}}, ["settings"])},
         {"name": "system_status", "description": "Read device, GPU memory, temperature, installed models and versions.", "inputSchema": _schema({})},
         {"name": "list_models", "description": "List the model catalogue and installed weights, without local paths.", "inputSchema": _schema({})},
@@ -193,7 +193,9 @@ def _local_peer(peer: str) -> bool:
     return address.is_loopback
 
 
-def call(name: str, args: dict[str, Any], manager: Any, peer: str) -> dict[str, Any]:
+def call(name: str, args: dict[str, Any], manager: Any, peer: str, *,
+         has_password: bool = False) -> dict[str, Any]:
+    """Run one control. ``has_password``: the server compared an access password with this request."""
     if name == "transcribe_file":
         if not _local_peer(peer):
             raise _ToolError("local files require stdio or a loopback connection")
@@ -234,6 +236,9 @@ def call(name: str, args: dict[str, Any], manager: Any, peer: str) -> dict[str, 
     if name == "get_settings":
         return _tool_result({"settings": safe_settings(cfg)})
     if name == "set_settings":
+        if not (has_password or _local_peer(peer)):
+            raise _ToolError("settings can be changed from another device only when the server "
+                             "has an access password; set one, or connect from the computer itself")
         values = validate_settings(args.get("settings"), cfg)
         if "whisper_model" in values:
             from core.model_manager import catalog_resolve_entry

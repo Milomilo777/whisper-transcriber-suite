@@ -713,6 +713,35 @@ def test_http_dispatch_uses_actual_peer_not_forwarded_header(peer, monkeypatch, 
     assert request._srv.manager.submit_local.called is (peer == "127.0.0.1")
 
 
+@pytest.mark.parametrize("peer,password,saved", [
+    ("127.0.0.1", "", True), ("::1", "", True), ("192.168.1.20", "", False),
+    ("::ffff:192.168.1.20", "", False), ("192.168.1.20", "secret", True)])
+def test_another_device_changes_settings_only_with_a_password(peer, password, saved, monkeypatch):
+    from core import config
+    from core.server.httpd import JobRequestHandler
+    cfg = dict(config.DEFAULT_CONFIG)
+    save = Mock()
+    monkeypatch.setattr(config, "load_config", lambda: cfg)
+    monkeypatch.setattr(config, "save_config", save)
+    request = Mock()
+    request.headers = {"Content-Type": "application/json", "X-Forwarded-For": "127.0.0.1"}
+    request.client_address = (peer, 1000)
+    request._srv.token = password  # do_POST has compared it before the dispatch
+
+    def ask(tool, arguments):
+        request._read_json_body.return_value = json.dumps({
+            "jsonrpc": "2.0", "id": 1, "method": "tools/call",
+            "params": {"name": tool, "arguments": arguments}}).encode()
+        JobRequestHandler._mcp_dispatch(request)
+        return request._send_json.call_args.args[1]["result"]
+
+    answer = ask("set_settings", {"settings": {"batch_size": 4}})
+    assert answer["isError"] is not saved and save.called is saved
+    if not saved:
+        assert "access password" in answer["content"][0]["text"]
+    assert ask("get_settings", {})["isError"] is False  # reading stays open
+
+
 def test_staging_refuses_file_swapped_after_validation(monkeypatch, tmp_path):
     from core.server import mcp_control
     from core.server.jobs import JobManager

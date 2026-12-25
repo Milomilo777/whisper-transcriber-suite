@@ -348,7 +348,7 @@ Tools:
 | `cancel_job` | `job_id` | `{"cancelled": <job_id>}` |
 | `transcribe_file` | absolute `path` (required), `language`, `languages` (two codes), `formats`, `clip_start`, `clip_end` | job id; local connections and allowed folders only |
 | `get_settings` | none | safe transcription settings |
-| `set_settings` | `settings` object | validated, saved settings |
+| `set_settings` | `settings` object | validated, saved settings; from another device only when the server has an access password |
 | `system_status` | none | device, GPU VRAM in MiB, temperature when readable, models, versions |
 | `list_models` | none | catalogue model ids and whether weights are installed |
 
