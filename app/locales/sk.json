@@ -2085,6 +2085,8 @@
     "To use the microphone, install this package and try again:": "Ak chcete použiť mikrofón, nainštalujte tento balík a skúste to znova:",
     "The path is too long. Move the file or folder, or shorten its name.": "Cesta je príliš dlhá. Presuňte súbor alebo priečinok, alebo skráťte názov.",
     "The sound system of this computer is not ready yet. Please wait a moment.": "Zvukový systém tohto počítača ešte nie je pripravený. Chvíľu počkajte.",
+    "Yes": "Áno",
+    "No": "Nie",
     "Right-click a line to correct it.": "Riadok opravíte kliknutím pravým tlačidlom."
   }
 }

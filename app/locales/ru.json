@@ -2085,6 +2085,8 @@
     "To use the microphone, install this package and try again:": "Чтобы использовать микрофон, установите этот пакет и повторите попытку:",
     "The path is too long. Move the file or folder, or shorten its name.": "Путь слишком длинный. Переместите файл или папку либо сократите имя.",
     "The sound system of this computer is not ready yet. Please wait a moment.": "Звуковая система этого компьютера ещё не готова. Подождите немного.",
+    "Yes": "Да",
+    "No": "Нет",
     "Right-click a line to correct it.": "Щёлкните строку правой кнопкой, чтобы исправить её."
   }
 }

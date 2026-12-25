@@ -68,6 +68,8 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - The list of the transcript viewer, where a search result opens, says how to correct a line: right-click it.
 - A line that is too long for the list of the transcript viewer ends with an ellipsis in every language.
 - At 150 % display scaling, "Next flagged line" and the star in the transcript viewer are no longer cut on a small screen.
+- On Windows and Linux, the buttons of a question (Yes, No, Cancel) are in the interface language.
+- On Linux with GNOME, the last line of a question, such as the one before the app closes, is no longer cut.
 
 ## [2.7.0] - 2026-12-24
 

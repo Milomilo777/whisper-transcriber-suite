@@ -2036,6 +2036,8 @@
     "To use the microphone, install this package and try again:": "Installer denne pakke for at bruge mikrofonen, og prøv igen:",
     "The path is too long. Move the file or folder, or shorten its name.": "Stien er for lang. Flyt filen eller mappen, eller gør navnet kortere.",
     "The sound system of this computer is not ready yet. Please wait a moment.": "Lydsystemet på denne computer er ikke klar endnu. Vent et øjeblik.",
+    "Yes": "Ja",
+    "No": "Nej",
     "Right-click a line to correct it.": "Højreklik på en linje for at rette den."
   }
 }

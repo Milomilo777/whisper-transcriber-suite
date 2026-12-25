@@ -1987,6 +1987,8 @@
     "To use the microphone, install this package and try again:": "Untuk menggunakan mikrofon, instal paket ini lalu coba lagi:",
     "The path is too long. Move the file or folder, or shorten its name.": "Jalurnya terlalu panjang. Pindahkan berkas atau folder, atau persingkat namanya.",
     "The sound system of this computer is not ready yet. Please wait a moment.": "Sistem suara komputer ini belum siap. Tunggu sebentar.",
+    "Yes": "Ya",
+    "No": "Tidak",
     "Right-click a line to correct it.": "Klik kanan sebuah baris untuk memperbaikinya."
   }
 }

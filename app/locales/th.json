@@ -1987,6 +1987,8 @@
     "To use the microphone, install this package and try again:": "หากต้องการใช้ไมโครโฟน ให้ติดตั้งแพ็กเกจนี้แล้วลองอีกครั้ง:",
     "The path is too long. Move the file or folder, or shorten its name.": "เส้นทางยาวเกินไป โปรดย้ายไฟล์หรือโฟลเดอร์ หรือย่อชื่อให้สั้นลง",
     "The sound system of this computer is not ready yet. Please wait a moment.": "ระบบเสียงของคอมพิวเตอร์นี้ยังไม่พร้อม โปรดรอสักครู่",
+    "Yes": "ใช่",
+    "No": "ไม่ใช่",
     "Right-click a line to correct it.": "คลิกขวาที่บรรทัดเพื่อแก้ไข"
   }
 }

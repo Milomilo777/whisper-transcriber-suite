@@ -1987,6 +1987,8 @@
     "To use the microphone, install this package and try again:": "Để sử dụng micrô, hãy cài đặt gói này rồi thử lại:",
     "The path is too long. Move the file or folder, or shorten its name.": "Đường dẫn quá dài. Hãy di chuyển tệp hoặc thư mục, hoặc rút ngắn tên.",
     "The sound system of this computer is not ready yet. Please wait a moment.": "Hệ thống âm thanh của máy tính này chưa sẵn sàng. Vui lòng chờ một chút.",
+    "Yes": "Có",
+    "No": "Không",
     "Right-click a line to correct it.": "Bấm chuột phải vào dòng để sửa."
   }
 }

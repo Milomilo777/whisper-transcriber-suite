@@ -2134,6 +2134,8 @@
     "To use the microphone, install this package and try again:": "Za uporabo mikrofona namestite ta paket in poskusite znova:",
     "The path is too long. Move the file or folder, or shorten its name.": "Pot je predolga. Premaknite datoteko ali mapo ali skrajšajte ime.",
     "The sound system of this computer is not ready yet. Please wait a moment.": "Zvočni sistem tega računalnika še ni pripravljen. Počakajte trenutek.",
+    "Yes": "Da",
+    "No": "Ne",
     "Right-click a line to correct it.": "Z desno tipko miške kliknite vrstico, da jo popravite."
   }
 }

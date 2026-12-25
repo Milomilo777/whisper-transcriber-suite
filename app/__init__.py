@@ -69,6 +69,8 @@ def _run_window(make_app: "type[App]", collector: "TkCollector", open_paths: lis
     # handler deleted by the wrong thread", Windows code 0x80000003).
     global _app_keepalive
     _app_keepalive = app
+    from .widgets.platform import translate_message_buttons
+    translate_message_buttons(app)
     if open_paths:
         paths = list(open_paths)
         app.after_idle(lambda: app.open_paths(paths))

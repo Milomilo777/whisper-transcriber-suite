@@ -1987,6 +1987,8 @@
     "To use the microphone, install this package and try again:": "マイクを使用するには、このパッケージをインストールしてからもう一度お試しください：",
     "The path is too long. Move the file or folder, or shorten its name.": "パスが長すぎます。ファイルまたはフォルダーを移動するか、名前を短くしてください。",
     "The sound system of this computer is not ready yet. Please wait a moment.": "このコンピューターのサウンドシステムはまだ準備ができていません。しばらくお待ちください。",
+    "Yes": "はい",
+    "No": "いいえ",
     "Right-click a line to correct it.": "行を右クリックすると修正できます。"
   }
 }

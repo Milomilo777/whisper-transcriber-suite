@@ -2036,6 +2036,8 @@
     "To use the microphone, install this package and try again:": "A mikrofon használatához telepítse ezt a csomagot, majd próbálja újra:",
     "The path is too long. Move the file or folder, or shorten its name.": "Az elérési út túl hosszú. Helyezze át a fájlt vagy mappát, vagy rövidítse le a nevét.",
     "The sound system of this computer is not ready yet. Please wait a moment.": "A számítógép hangrendszere még nem áll készen. Várjon egy kicsit.",
+    "Yes": "Igen",
+    "No": "Nem",
     "Right-click a line to correct it.": "Kattintson jobb gombbal egy sorra a javításához."
   }
 }

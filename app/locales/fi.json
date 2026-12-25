@@ -2036,6 +2036,8 @@
     "To use the microphone, install this package and try again:": "Jos haluat käyttää mikrofonia, asenna tämä paketti ja yritä uudelleen:",
     "The path is too long. Move the file or folder, or shorten its name.": "Polku on liian pitkä. Siirrä tiedosto tai kansio, tai lyhennä sen nimeä.",
     "The sound system of this computer is not ready yet. Please wait a moment.": "Tämän tietokoneen äänijärjestelmä ei ole vielä valmis. Odota hetki.",
+    "Yes": "Kyllä",
+    "No": "Ei",
     "Right-click a line to correct it.": "Korjaa rivi napsauttamalla sitä hiiren kakkospainikkeella."
   }
 }
