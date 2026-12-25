@@ -1852,8 +1852,12 @@ def build_transcribe_tab(app: "App", parent: ttk.Frame) -> None:
         if job_state.get("moving") != moving:
             job_state["moving"] = moving
             # No percentage yet (the model is loading): the bar only shows that it works.
-            job_bar.configure(mode="indeterminate" if moving else "determinate")
-            job_bar.start(40) if moving else job_bar.stop()
+            job_bar.configure(mode="indeterminate" if moving else "determinate", maximum=25 if moving else 100)
+        # The theme draws a wide bar in up to 90 ms, also on a tab that is not shown. A step every 40 ms
+        # kept the window busy without a pause until the first percent of a long file.
+        if job_state.get("steps") != (steps := bool(moving and job_bar.winfo_viewable())):
+            job_state["steps"] = steps
+            job_bar.start(250) if steps else job_bar.stop()
         if not moving and job_state.get("percent") != percent:
             job_bar.configure(value=percent)
         job_state["percent"] = None if moving else percent

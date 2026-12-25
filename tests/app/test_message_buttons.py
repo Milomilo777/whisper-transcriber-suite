@@ -96,3 +96,44 @@ def test_the_box_of_windows_speaks_the_language_of_the_app(root, ask, expected, 
     root.after(100, look, int(HANG_TIMEOUT * 20))
     assert getattr(messagebox, ask)(title, "text", parent=root) == answer
     assert seen == expected
+
+
+@pytest.mark.skipif(sys.platform != "win32", reason="the message box of Windows")
+@pytest.mark.parametrize("language", ["en", "de"])
+def test_the_box_of_windows_is_there_before_any_waiting_message_is_handled(root, language) -> None:
+    # Windows shows it once no message waits. With a transcription running and a window still being
+    # drawn that took seconds, and the disabled program looked frozen.
+    import ctypes
+    from ctypes import wintypes
+
+    user32 = ctypes.WinDLL("user32")
+    hook_type = ctypes.WINFUNCTYPE(ctypes.c_ssize_t, ctypes.c_int, wintypes.WPARAM, wintypes.LPARAM)
+    user32.SetWindowsHookExW.restype = ctypes.c_void_p
+    user32.SetWindowsHookExW.argtypes = (ctypes.c_int, hook_type, ctypes.c_void_p, wintypes.DWORD)
+    user32.CallNextHookEx.restype = ctypes.c_ssize_t
+    user32.CallNextHookEx.argtypes = (ctypes.c_void_p, ctypes.c_int, wintypes.WPARAM, wintypes.LPARAM)
+    user32.UnhookWindowsHookEx.argtypes = (ctypes.c_void_p,)
+    user32.FindWindowW.restype = wintypes.HWND
+    user32.FindWindowW.argtypes = (wintypes.LPCWSTR, wintypes.LPCWSTR)
+    user32.IsWindowVisible.argtypes = (wintypes.HWND,)
+    user32.PostMessageW.argtypes = (wintypes.HWND, wintypes.UINT, wintypes.WPARAM, wintypes.LPARAM)
+    i18n.set_language(language)
+    platform.translate_message_buttons(root)
+    title = f"message box shown {language}"
+    visible: list[bool] = []
+
+    def on_message(code: int, removed: int, message: int) -> int:
+        if not visible and (box := user32.FindWindowW("#32770", title)):
+            visible.append(bool(user32.IsWindowVisible(box)))
+            user32.PostMessageW(box, 0x0111, 7, 0)  # WM_COMMAND: No
+        return user32.CallNextHookEx(None, code, removed, message)
+
+    callback = hook_type(on_message)
+    thread = ctypes.windll.kernel32.GetCurrentThreadId()
+    hook = user32.SetWindowsHookExW(3, callback, None, thread)  # WH_GETMESSAGE
+    try:
+        user32.PostThreadMessageW(thread, 0x8000, 0, 0)  # WM_APP: it waits when the box opens
+        assert messagebox.askyesno(title, "text", parent=root) is False
+    finally:
+        user32.UnhookWindowsHookEx(hook)
+    assert visible == [True]

@@ -90,7 +90,12 @@ def _with_keys(texts: dict[str, str]) -> dict[str, str]:
 
 
 def _show_with_buttons(box: commondialog.Dialog, options: dict[str, Any], texts: dict[str, str]) -> Any:
-    """Show a message box of Windows with *texts*: they are set when Windows activates the window."""
+    """Show a message box of Windows with *texts*: they are set when Windows activates the window.
+
+    It is shown then too. Windows itself shows it only once no message is waiting, and activating it
+    already runs the events of Tk: with a busy computer and a window still being drawn that took
+    seconds, in which the program did not answer and no question was to be seen.
+    https://devblogs.microsoft.com/oldnewthing/20060925-02/?p=29603"""
     if sys.platform != "win32":
         raise OSError("Windows only")
     import ctypes
@@ -105,6 +110,8 @@ def _show_with_buttons(box: commondialog.Dialog, options: dict[str, Any], texts:
     user32.UnhookWindowsHookEx.argtypes = (ctypes.c_void_p,)
     user32.GetClassNameW.argtypes = (wintypes.HWND, wintypes.LPWSTR, ctypes.c_int)
     user32.SetDlgItemTextW.argtypes = (wintypes.HWND, ctypes.c_int, wintypes.LPCWSTR)
+    user32.SetWindowPos.argtypes = (wintypes.HWND, wintypes.HWND, *(ctypes.c_int,) * 4, wintypes.UINT)
+    user32.RedrawWindow.argtypes = (wintypes.HWND, ctypes.c_void_p, ctypes.c_void_p, wintypes.UINT)
     # The numbers of the buttons. The only button of an "ok" box has the number of Cancel.
     only_ok = str(options.get("type") or box.options.get("type") or "ok") == "ok"
     buttons = {1: "OK", 2: "OK" if only_ok else "Cancel", 6: "Yes", 7: "No"}
@@ -119,6 +126,9 @@ def _show_with_buttons(box: commondialog.Dialog, options: dict[str, Any], texts:
                 done = True
                 for number, button in buttons.items():
                     user32.SetDlgItemTextW(window, number, texts[button])  # one that is not there: no effect
+                # Show it (0x40) and nothing else: a message to the window behind it runs events too.
+                user32.SetWindowPos(window, None, 0, 0, 0, 0, 0x657)
+                user32.RedrawWindow(window, None, None, 0x185)  # with its buttons, now and not when idle
         return user32.CallNextHookEx(None, code, window, detail)
 
     callback = hook_type(on_event)
