@@ -664,3 +664,26 @@ def test_the_persons_own_yt_dlp_configuration_is_left_out(mode):
         assert cmd[cmd.index("--cookies-from-browser") + 1] == "firefox"
         assert cmd[cmd.index("--js-runtimes") + 1] == "deno:d"
         assert cmd[cmd.index("--ffmpeg-location") + 1] == "b"
+
+
+@pytest.mark.parametrize("video, audio", [("best_video", "best_audio"), ("specific", "best_audio"),
+                                          ("best_video", "specific")])
+def test_a_mac_asks_for_the_codecs_quicktime_shows_first(monkeypatch, video, audio):
+    task = _task(video_kind=video, audio_kind=audio)
+    monkeypatch.setattr("sys.platform", "win32")
+    elsewhere = build_download_command(task, yt_dlp_path="ytdlp", bin_path="bin")
+    monkeypatch.setattr("sys.platform", "darwin")
+    cmd = build_download_command(task, yt_dlp_path="ytdlp", bin_path="bin")
+    chosen = cmd[cmd.index("-f") + 1]
+    h264, aac = "bv*[ext=mp4][vcodec~='^(avc|h264)']/", "ba[ext=m4a][acodec^=mp4a]/"
+    assert (h264 in chosen, aac in chosen) == (video == "best_video", audio == "best_audio")
+    # Only a preference: without those codecs the choice is the one of the other systems.
+    other = elsewhere[elsewhere.index("-f") + 1]
+    assert h264 not in other and aac not in other
+    assert chosen.replace(h264, "").replace(aac, "") == other
+
+
+def test_a_mac_keeps_the_best_streams_for_mkv(monkeypatch):
+    monkeypatch.setattr("sys.platform", "darwin")
+    cmd = build_download_command(_task(output="mkv"), yt_dlp_path="ytdlp", bin_path="bin")
+    assert "vcodec" not in cmd[cmd.index("-f") + 1]

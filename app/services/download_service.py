@@ -906,6 +906,12 @@ def build_download_command(
         auto_audio = audio["kind"] == "best_audio"
         if not auto_video and video["kind"] == "format_id":
             video_selector += "[vcodec!=none]"
+        if output_format == "mp4" and sys.platform == "darwin":
+            # QuickTime Player shows no picture for AV1 or VP9 on most Macs: H.264 and AAC first.
+            if auto_video:
+                video_selector = f"bv*[ext=mp4][vcodec~='^(avc|h264)']/{video_selector}"
+            if auto_audio:
+                audio_selector = f"ba[ext=m4a][acodec^=mp4a]/{audio_selector}"
         if auto_video and auto_audio:
             format_selector = f"({video_selector})+({audio_selector})/best"
         elif auto_audio:
