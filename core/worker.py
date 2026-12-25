@@ -1611,6 +1611,9 @@ def _main() -> int:
                 emit("language_detected", language=lang, probability=prob, file_path=file_path)
 
             try:
+                if joined_past_reach(file_path):
+                    log_cb("WARN: this file is several recordings joined end to end, and not all "
+                           "of it can be read. Transcribe the recordings one by one.")
                 # No idle sleep mid-job: see core/keep_awake.py.
                 with keep_awake():
                     task_settings.require_model_selection(command.get("model_selection"), _transcriber.config)
@@ -1624,9 +1627,6 @@ def _main() -> int:
                         task.source_identity = (identity[0], identity[1], identity[2])
                         if not source_unchanged(task):
                             raise RuntimeError("The selected file changed. Choose it again.")
-                    if joined_past_reach(file_path):
-                        log_cb("WARN: this file is several recordings joined end to end, and not all "
-                               "of it can be read. Transcribe the recordings one by one.")
                     if "retry_model" in command:
                         if not task.cancelled:
                             _guard_smaller_model_retry(task, command)
