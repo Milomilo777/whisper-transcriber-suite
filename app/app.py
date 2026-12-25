@@ -2124,6 +2124,7 @@ class App(tk.Tk):
 
         self.after(100, self._on_start)
         self.after(300, self.loop)
+        mac_native.run_behind_native_windows(self, self.work_behind_native_window)
         if not distribution.is_store_build():
             self.after(1200, self._refresh_online_config)
 
@@ -11326,6 +11327,16 @@ class App(tk.Tk):
         # after()-chain keeps firing during teardown otherwise). Audit P2-5.
         if self._closing:
             return
+        try:
+            App._loop_once(self)
+        finally:
+            if not self._closing:
+                self.after(500, self.loop)
+
+    def _loop_once(self) -> None:
+        """The steps of :meth:`loop`, not again while one of them waits for an answer."""
+        if _inst_attr(self, "_in_loop"):
+            return
         steps: tuple[tuple[str, Callable[[], None]], ...] = (
             ("refresh", self.refresh),
             ("dispatch", self.transcription_service.dispatch_waiting),
@@ -11334,6 +11345,7 @@ class App(tk.Tk):
         if getattr(self, "_exit_waiting", False):
             # The app is finishing viewer exports before it closes: no job may start now.
             steps = steps[:1]
+        self._in_loop = True
         try:
             # One failing step (e.g. Popen blocked by an antivirus inside
             # start_worker) must not skip the others or stop the pump.
@@ -11345,8 +11357,22 @@ class App(tk.Tk):
                 else:
                     self._loop_errors.pop(name, None)
         finally:
-            if not self._closing:
-                self.after(500, self.loop)
+            self._in_loop = False
+
+    def work_behind_native_window(self) -> None:
+        """macOS: keep the queues going while a question or a file window is open.
+
+        Tk's timers stand still then, unlike on Windows and Linux (``mac_native``
+        ``run_behind_native_windows`` calls this instead). What may open a window itself waits
+        in its queue until the open one is closed, as do the calls of :meth:`post_to_main`.
+        """
+        if self._closing:
+            return
+        self.transcription_service.poll_behind_window()
+        self.download_service.poll_behind_window()
+        App._loop_once(self)
+        if not self._closing:
+            self.update_idletasks()  # draw it
 
     def _log_loop_error(self, step: str, error: Exception) -> None:
         """Log a queue-pump failure once per distinct error, not every 500 ms."""

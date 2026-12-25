@@ -42,6 +42,7 @@ WINDOW_MENU_NAME = "window"
 HELP_MENU_NAME = "help"
 
 _APPKIT = "/System/Library/Frameworks/AppKit.framework/AppKit"
+_CORE_FOUNDATION = "/System/Library/Frameworks/CoreFoundation.framework/CoreFoundation"
 
 # How often a queued Finder file checks whether the app can take it yet.
 DRAIN_POLL_MS = 400
@@ -180,6 +181,76 @@ def _hidden_select_all(lib: Any) -> Any:
                  text(b"Select All"), (pointer, lib.sel_registerName(b"selectAll:")), text(b"a"))
     _send(lib, None, item, b"setHidden:", (ctypes.c_bool, True))
     return _send(lib, pointer, item, b"autorelease")
+
+
+# ----------------------------------------------- behind a native window
+
+_MODAL_COMMAND = "::wts_behind_native_window"
+_MODAL_SECONDS = 0.5
+_TCL_EVAL_GLOBAL = 0x20000
+
+
+def run_behind_native_windows(app: Any, work: Callable[[], None]) -> bool:
+    """Aqua: call ``work`` twice a second while a question or a file window of macOS is open.
+
+    Tk serves no ``after()`` timer then: macOS runs such a window in an event loop of its own. A
+    timer of macOS in the mode of that loop (``NSModalPanelRunLoopMode``) does run, and at no other
+    time, so it never competes with Tk's timers. It cannot interrupt itself. ``work`` must open no
+    window. False, and nothing changes, when macOS or Tcl cannot be reached.
+
+    Python is entered through Tcl, as for every Tk callback: tkinter keeps the thread state of the
+    call that opened the window, and a direct callback that then used Tk would lose it.
+    """
+    if sys.platform != "darwin":
+        return False
+    pointer = ctypes.c_void_p
+    try:
+        import _tkinter
+
+        tcl = ctypes.CDLL(_tkinter.__file__)
+        tcl.Tcl_SaveInterpState.argtypes, tcl.Tcl_SaveInterpState.restype = [pointer, ctypes.c_int], pointer
+        tcl.Tcl_RestoreInterpState.argtypes = [pointer, pointer]
+        tcl.Tcl_EvalEx.argtypes = [pointer, ctypes.c_char_p, ctypes.c_ssize_t, ctypes.c_int]
+        core = ctypes.CDLL(_CORE_FOUNDATION)
+        mode = pointer.in_dll(ctypes.CDLL(_APPKIT), "NSModalPanelRunLoopMode")
+        callback_type = ctypes.CFUNCTYPE(None, pointer, pointer)
+        core.CFAbsoluteTimeGetCurrent.restype = ctypes.c_double
+        core.CFRunLoopGetMain.restype = pointer
+        core.CFRunLoopTimerCreate.restype = pointer
+        core.CFRunLoopTimerCreate.argtypes = [
+            pointer, ctypes.c_double, ctypes.c_double, ctypes.c_ulong, ctypes.c_long, callback_type, pointer]
+        core.CFRunLoopAddTimer.argtypes, core.CFRunLoopAddTimer.restype = [pointer, pointer, pointer], None
+        core.CFRunLoopTimerInvalidate.argtypes, core.CFRunLoopTimerInvalidate.restype = [pointer], None
+        interp = app.tk.interpaddr()
+    except (OSError, AttributeError, ValueError, ImportError):
+        logger.info("Nothing runs behind the file windows of macOS", exc_info=True)
+        return False
+    app.createcommand(_MODAL_COMMAND, _guarded("Native window", work))
+    command = _MODAL_COMMAND.encode()
+
+    def fire(_timer: Any, _info: Any) -> None:
+        # The command that opened the window is still running: its result stays its own.
+        state = tcl.Tcl_SaveInterpState(interp, 0)
+        tcl.Tcl_EvalEx(interp, command, -1, _TCL_EVAL_GLOBAL)
+        tcl.Tcl_RestoreInterpState(interp, state)
+
+    callback = callback_type(fire)
+    timer = core.CFRunLoopTimerCreate(
+        None, core.CFAbsoluteTimeGetCurrent() + _MODAL_SECONDS, _MODAL_SECONDS, 0, 0, callback, None)
+    if not timer:
+        return False
+    _modal_callbacks.append(callback)  # macOS holds only its address
+
+    def stop(event: Any) -> None:
+        if event.widget is app:
+            core.CFRunLoopTimerInvalidate(timer)
+
+    app.bind("<Destroy>", stop, add="+")
+    core.CFRunLoopAddTimer(core.CFRunLoopGetMain(), timer, mode)
+    return True
+
+
+_modal_callbacks: list[Any] = []
 
 
 # ----------------------------------------------------------------- app menu
