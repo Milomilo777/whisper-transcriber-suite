@@ -42,7 +42,7 @@ def test_tks_own_box_keeps_the_height_its_text_needs(root, monkeypatch) -> None:
     monkeypatch.setattr(sys, "platform", "linux")
     platform.translate_message_buttons(root)
     box = tk.Toplevel(root, class_="Dialog")
-    tk.Label(box, text="one\ntwo\nthree").pack()
+    tk.Label(box, text="one\ntwo\nthree", width=40).pack()  # Windows makes no window narrower than its buttons
     box.update()
     assert box.minsize() == (box.winfo_reqwidth(), box.winfo_reqheight())
 
