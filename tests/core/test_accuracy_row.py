@@ -408,6 +408,27 @@ def test_the_answer_about_the_gpu_is_saved(App, monkeypatch):
         assert a.app_config.get("large_model_gpu") is saved
 
 
+def test_check_this_computer_corrects_an_older_answer(App, monkeypatch):
+    from core import hardware as hw
+
+    a = _bare_app(App, monkeypatch, whisper_model="large-v3", gpu=None)
+    a.app_config["large_model_gpu"] = False  # e.g. quick start ran before the driver was updated
+    App._remember_gpu(a, hw.CudaStatus(True, True, memory_mb=12288))
+    a._accuracy_gpu = None  # a restart
+    App._refresh_accuracy_row(a)
+    assert a.transcribe_accuracy_var.get() == "Best"
+
+
+def test_an_answer_the_settings_give_is_not_saved(App, monkeypatch, tmp_path):
+    from app.dialogs import quick_start as qs
+    from core import hardware as hw
+
+    a = _bare_app(App, monkeypatch, whisper_model="small", gpu=False)  # e.g. pinned to the processor
+    App._remember_gpu(a, hw.CudaStatus(True, True, memory_mb=12288))
+    qs.apply_choice(a.app_config, qs.QuickStartChoice("en", "best", str(tmp_path), gpu=False))
+    assert "large_model_gpu" not in a.app_config
+
+
 # ------------------------------------------------------- a language change
 
 def test_a_language_change_resolves_the_level_again(App, monkeypatch):

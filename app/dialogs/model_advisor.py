@@ -147,7 +147,7 @@ class ModelAdvisorDialog(tk.Toplevel):
             self.after(100, self._poll)
             return
         status, picks, ram_gb, cores, force_cpu = self._result["done"]
-        self.app._accuracy_gpu = _hw.runs_on_gpu("large-v3", status)
+        self.app._remember_gpu(status)
         self._show(status, picks, ram_gb, cores, force_cpu)
 
     # ---------- result ----------------------------------------------------

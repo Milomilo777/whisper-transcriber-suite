@@ -4616,6 +4616,16 @@ class App(tk.Tk):
         gpu = _hw.large_model_gpu(None, self.app_config)
         return self.__dict__.get("_accuracy_gpu") if gpu is None else gpu
 
+    def _remember_gpu(self, status: _hw.CudaStatus) -> None:
+        """Keep a fresh look at the GPU, so that Best means the same model after a restart."""
+        self._accuracy_gpu = _hw.runs_on_gpu("large-v3", status)
+        if status.inconclusive or _hw.large_model_gpu(None, self.app_config) is not None:
+            return
+        try:
+            _save_selection(self.app_config, large_model_gpu=self._accuracy_gpu)
+        except Exception:  # noqa: BLE001 - it is looked up again in the next session
+            logger.warning("Could not save the answer about the GPU", exc_info=True)
+
     def _check_gpu_for_accuracy(self) -> None:
         """Look at the GPU off the Tk thread, then apply the level picked in the row."""
         if self.__dict__.get("_accuracy_checking"):
@@ -4625,12 +4635,7 @@ class App(tk.Tk):
 
         def done(status: _hw.CudaStatus) -> None:
             self._accuracy_checking = False
-            self._accuracy_gpu = _hw.runs_on_gpu("large-v3", status)
-            if not status.inconclusive:
-                try:
-                    _save_selection(self.app_config, large_model_gpu=self._accuracy_gpu)
-                except Exception:  # noqa: BLE001 - it is looked up again in the next session
-                    logger.warning("Could not save the answer about the GPU", exc_info=True)
+            self._remember_gpu(status)
             if self._engine_uses_whisper_model():
                 self._on_accuracy_selected()
 
