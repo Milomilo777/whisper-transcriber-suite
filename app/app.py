@@ -10979,6 +10979,19 @@ class App(tk.Tk):
                 items = [raw]
         self.open_paths(items, empty_payload=not raw.strip())
 
+    def show_again(self, paths: list[str]) -> None:
+        """The app was started a second time: come to the front, also out of the tray."""
+        if self.state() in ("withdrawn", "iconic"):
+            self.deiconify()
+        self.lift()
+        self.focus_force()
+        if sys.platform.startswith("linux"):
+            from app.widgets import tray_linux
+            self.update_idletasks()
+            tray_linux.activate_window(self.winfo_id())
+        if paths:
+            self.open_paths(paths)
+
     def open_paths(
         self, items: list[str], *, empty_payload: bool = False, require_media: bool = False,
     ) -> None:

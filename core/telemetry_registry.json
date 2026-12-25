@@ -200,6 +200,7 @@
         "core.recording_recovery",
         "core.sample_clip",
         "core.search",
+        "core.second_start",
         "core.segment_ops",
         "core.separator",
         "core.server",

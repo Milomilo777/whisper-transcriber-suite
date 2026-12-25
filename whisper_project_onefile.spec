@@ -400,6 +400,7 @@ a = Analysis(
         'core.opener',
         'core.paths',
         'core.process_exit',
+        'core.second_start',
         'core.speed_meter',
         'core.job_progress',
         'core.stats',

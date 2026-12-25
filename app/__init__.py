@@ -74,7 +74,13 @@ def _run_window(make_app: "type[App]", collector: "TkCollector", open_paths: lis
     if open_paths:
         paths = list(open_paths)
         app.after_idle(lambda: app.open_paths(paths))
-    app.mainloop()
+    from core import second_start
+    stop = second_start.listen(
+        lambda paths: app.show_again(paths), lambda call: app.post_to_main(call), lambda: app._closing)
+    try:
+        app.mainloop()
+    finally:
+        stop()
 
 
 def __getattr__(name: str):
