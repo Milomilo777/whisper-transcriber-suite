@@ -5,8 +5,11 @@ New work on `master` ships with the next release.
 
 ## On master since 2.7.0
 
-- Linux fixes: right-to-left transcripts, recording through PipeWire or PulseAudio, menu ticks, launchers and the
-  AppImage. The list is in the [unreleased changes](CHANGELOG.md#unreleased); new entries go there too.
+- All systems: resumed transcriptions, converting subtitle files, line times at pauses, questions that stayed
+  hidden while the app was busy, crashes of the whisper.cpp engine, and **Repair audio**.
+- Mac: **Best video** opens in QuickTime Player. Windows: paths that are too long are named as such.
+- Linux: right-to-left transcripts, recording through PipeWire or PulseAudio, menu ticks, launchers and the AppImage.
+- The full list is in the [unreleased changes](CHANGELOG.md#unreleased); new entries go there too.
 
 ## Open
 
