@@ -384,6 +384,16 @@ def test_a_reading_that_differs_adds_no_old_word_and_loses_no_later_one():
     check()
 
 
+def test_long_text_without_spaces_that_differs_is_given_up_quickly(monkeypatch):
+    compared = []
+    real = resume_seam._difference
+    monkeypatch.setattr(resume_seam, "_difference", lambda a, b: compared.append(1) or real(a, b))
+    saved = "".join(chr(0x4E00 + i) for i in range(400))
+    heard = "".join(chr(0x5E00 + i) for i in range(900))
+    assert _join([_segment(heard, 0.0, 72.0)], saved, 32.0, lambda: []) == []
+    assert len(compared) < 10_000
+
+
 # --- the whole resume ------------------------------------------------------------
 
 

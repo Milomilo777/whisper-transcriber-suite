@@ -195,7 +195,7 @@ def _aligned(
     # row[i] = cost of turning the first i saved words into the words read so far.
     before: list[float] = []
     row = [float(i) for i in range(len(saved) + 1)]
-    heard = ""
+    heard, read = "", 0
     edits = [row[-1]]
 
     def time_cost(count: int) -> float:
@@ -208,15 +208,25 @@ def _aligned(
     for text, _start, earliest, _latest in pieces:
         if earliest > cursor + _LATE_S:
             break
+        # Each word more than the saved ones costs at least _JOIN_COST, so no later cut can be better.
+        if (read - len(saved)) * _JOIN_COST > min(edits) + _MAX_TIME_COST + _DIVIDE_COST:
+            break
         for word in _words(text):
+            read += 1
             new = [row[0] + 1]
             for i, wanted in enumerate(saved, 1):
-                cost = min(row[i] + 1, new[i - 1] + 1, row[i - 1] + _difference(wanted, word))
+                # A single character (text without spaces) is the same or not; two of them are never joined.
+                single = len(word) == 1 == len(wanted)
+                if single:
+                    other = 0.0 if wanted == word else _OTHER_WORD
+                else:
+                    other = _difference(wanted, word)
+                cost = min(row[i] + 1, new[i - 1] + 1, row[i - 1] + other)
                 # One reading may write as two words what the other joins.
-                joined = _difference(pairs[i - 1], word) if i > 1 else 1.0
+                joined = _difference(pairs[i - 1], word) if i > 1 and not single else 1.0
                 if joined < 1:
                     cost = min(cost, row[i - 2] + _JOIN_COST + joined)
-                joined = _difference(wanted, heard + word) if before else 1.0
+                joined = _difference(wanted, heard + word) if before and not single else 1.0
                 if joined < 1:
                     cost = min(cost, before[i - 1] + _JOIN_COST + joined)
                 new.append(cost)
