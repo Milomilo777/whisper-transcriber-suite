@@ -20,6 +20,7 @@ import gc
 import math
 import logging
 import os
+import struct
 import subprocess
 import tempfile
 import threading
@@ -1066,7 +1067,7 @@ def _pcm_duration(path: str, *, include_empty: bool = False) -> float | None:
 
 
 def _wave_header_seconds(path: str) -> float:
-    """The length that the header of a WAV states, 0 when it states none.
+    """The length that the header of a cut-off WAV states, 0 when nothing is missing or it is unclear.
 
     FFprobe reports only what is there, so a recording that was cut off looks complete.
     """
@@ -1075,20 +1076,22 @@ def _wave_header_seconds(path: str) -> float:
             head = source.read(12)
             if head[:4] != b"RIFF" or head[8:] != b"WAVE":
                 return 0.0
-            rate = 0
+            rate = 0  # bytes in a second
             for _ in range(100):
                 name, size = source.read(4), int.from_bytes(source.read(4), "little")
                 if name == b"data":
-                    # A writer that could not go back leaves 0 or about the largest length.
-                    stated = all(abs(size - limit) > 1 << 20 for limit in (1 << 31, 1 << 32))
-                    return size / rate if rate and stated else 0.0
+                    missing = source.tell() + size > os.fstat(source.fileno()).st_size
+                    # A writer that could not go back leaves 0 or some very large length.
+                    return size / rate if rate and missing and size < 0x70000000 else 0.0
                 if name == b"fmt ":
-                    rate = int.from_bytes(source.read(12)[8:], "little")
-                    size -= 12
+                    _, channels, samples, _, block, bits = struct.unpack("<HHIIHH", source.read(16))
+                    # Not the stated bytes per second: some writers get it wrong, and players ignore it.
+                    rate = samples * block if block == channels * ((bits + 7) // 8) else 0
+                    size -= 16
                 if size < 0 or not name:
                     break
                 source.seek(size + size % 2, os.SEEK_CUR)
-    except OSError:
+    except (OSError, struct.error):
         pass
     return 0.0
 
@@ -1592,6 +1595,13 @@ def _rescue_collapsed(
     return result
 
 
+def _position_after_rescue(before: list[dict[str, Any]], after: list[dict[str, Any]], position: float) -> float:
+    """Where a resume goes on: behind the lines that the second reading found at the end."""
+    if not after or (before and after[-1] == before[-1]):
+        return position
+    return max(position, float(after[-1]["end"]))
+
+
 def _rescue_resumed(
     task: Any,
     segments_data: list[dict[str, Any]],
@@ -1616,6 +1626,8 @@ def _rescue_resumed(
             audio_path = separator.separate_vocals(audio_path, enabled=True, log=log_cb)
         except Exception as e:  # noqa: BLE001
             log(f"WARN: Demucs separation failed (using original audio): {e}", log_cb)
+        if task.cancelled:
+            return segments_data
     audio_path, _ = _maybe_denoise(audio_path, duration=duration, log_cb=log_cb)
     if task.cancelled:
         return segments_data
@@ -4992,6 +5004,7 @@ def transcribe(
                     check_input=check_decode_input,
                 )
                 _enforce_audio_end(task, rescued_segments, log_cb=log_cb)
+                decode_cursor = _position_after_rescue(segments_data, rescued_segments, decode_cursor)
                 segments_data = rescued_segments
         except BaseException:
             # A decoder error mid-file: keep what was decoded since the last
@@ -6379,6 +6392,7 @@ def resume_transcription(
                     before_piece=lambda: _wait_while_paused(task, meter),
                 )
                 if rescued != merged:
+                    decode_cursor = _position_after_rescue(merged, rescued, decode_cursor)
                     prior_segments, new_segments_data = [], rescued
         except BaseException:
             # A decoder error mid-tail: keep the accepted tail even when
@@ -6416,6 +6430,8 @@ def resume_transcription(
         _finish_speed(task, meter, resumed=True)
 
         final_segments = tidy_decoded_times(prior_segments + new_segments_data)
+        # A cancel in the post steps saves these: a copy, because the steps correct the text of the other.
+        prior_segments, new_segments_data = [], list(final_segments)
 
         # Save first (see transcribe()): the merged transcript is complete.
         if final_segments:

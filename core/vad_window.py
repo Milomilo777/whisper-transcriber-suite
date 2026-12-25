@@ -207,6 +207,16 @@ def last_peak() -> float | None:
     return _PEAK.get()
 
 
+def _with(record: Any, **values: Any) -> Any:
+    """``record`` with new values: a new one where faster-whisper uses named tuples (1.0)."""
+    replace = getattr(record, "_replace", None)
+    if callable(replace):
+        return replace(**values)
+    for name, value in values.items():
+        setattr(record, name, value)
+    return record
+
+
 def _clamp_cue_bounds(segments: Iterable[Any], chunks: list[dict[str, int]],
                      timestamps: Any, pad_ms: float) -> Iterable[Any]:
     boundaries = timestamps.chunk_end_sample
@@ -216,7 +226,8 @@ def _clamp_cue_bounds(segments: Iterable[Any], chunks: list[dict[str, int]],
     tolerance = pad_ms * rate / 1000
     restores_exact_ends = "is_end" in inspect.signature(timestamps.get_original_time).parameters
     for segment in segments:
-        for word in segment.words or ():
+        words = list(segment.words or ())
+        for position, word in enumerate(words):
             # The engine puts a word that lies across the silence on the side of its middle. The alignment
             # counts a silence to the word after it, so one that ends in the next speech was said there.
             index = bisect_right(boundaries, word.start * rate)
@@ -224,8 +235,9 @@ def _clamp_cue_bounds(segments: Iterable[Any], chunks: list[dict[str, int]],
                 boundary = boundaries[index]
                 if (boundary - word.start * rate <= 2 * tolerance
                         and boundary + tolerance < word.end * rate < boundaries[index + 1]):
-                    word.start = (boundary + 1) / rate
-        if not segment.words:
+                    words[position] = _with(word, start=(boundary + 1) / rate)
+                    segment = _with(segment, words=words)
+        if not words:
             start, end = segment.start, segment.end
             start_sample = start * rate
             start_index = bisect_right(boundaries, start_sample)
@@ -270,11 +282,7 @@ def _clamp_cue_bounds(segments: Iterable[Any], chunks: list[dict[str, int]],
                         start = following_start
 
             if (start, end) != (segment.start, segment.end):
-                replace = getattr(segment, "_replace", None)
-                if callable(replace):
-                    segment = replace(start=start, end=end)
-                else:
-                    segment.start, segment.end = start, end
+                segment = _with(segment, start=start, end=end)
         yield segment
 
 

@@ -116,3 +116,106 @@ def test_a_crash_after_the_second_reading_keeps_the_first_one(run, monkeypatch):
     with pytest.raises(MemoryError):
         run.resume(lambda task, segments, *a, **kw: [segments[0], dict(FOUND), *segments[1:]])
     assert _texts(cp.load_checkpoint(run.task.file_path)["segments"]) == ["before the gap", "after it", "the rest"]
+
+
+SPOKEN = [(0.0, 4.0, "before the gap"), (40.0, 50.0, "after the long gap here"), (50.0, 60.0, "the rest of it")]
+SKIPPED = [(10.0, 20.0, "one line that was skipped early"), (62.0, 71.0, "one line right after the rest"),
+           (78.0, 84.0, "words the engine skipped too"), (84.0, 90.0, "at the very end of it")]
+
+
+@pytest.mark.parametrize("resumed", [False, True])
+def test_a_cancel_after_the_end_was_read_again_neither_doubles_nor_loses_a_line(
+    endpoint_case, monkeypatch, tmp_path, resumed,  # noqa: F811
+):
+    """The next resume goes on behind the lines that were found, and still finds the gaps before them."""
+    from core import collapse_rescue as cr
+
+    monkeypatch.setattr(tr, "_pcm_duration", lambda path, **kwargs: None)
+    monkeypatch.setattr(tr, "get_duration", lambda path: 110.0)
+    begins: dict[str, float] = {}
+    engine_hears = [*SPOKEN]
+
+    def cut(source, start, directory, **kwargs):
+        path = tmp_path / f"tail{len(begins)}.wav"
+        path.write_bytes(endpoint_case.audio.read_bytes())
+        begins[str(path)] = start
+        return str(path)
+
+    class Model:
+        def transcribe(self, audio, **kwargs):
+            begin = begins.get(str(audio), 0.0)
+            return iter([Segment(a - begin, b - begin, text) for a, b, text in engine_hears if a >= begin]), (
+                types.SimpleNamespace(language="en", language_probability=0.9, duration=110.0 - begin,
+                                      duration_after_vad=1.0))
+
+    monkeypatch.setattr(tr, "_slice_audio_from", cut)
+    monkeypatch.setattr(tr, "MODEL", Model())
+    first_run = True
+
+    def rescue(task, segments, *a, **kw):
+        def read(start, end):
+            if first_run and start < 40:
+                task.cancelled = True  # the end is read first
+            return [{"start": a, "end": b, "text": text} for a, b, text in SKIPPED
+                    if start <= a < end and not (first_run and a == 62.0)]
+
+        return cr.rescue(segments, 110.0, lambda start, end: [
+            (a, b) for a, b, _text in SKIPPED if start <= a < end], read, lambda: task.cancelled)[0]
+
+    monkeypatch.setattr(tr, "_rescue_collapsed", rescue)
+    task = output_task(endpoint_case)
+    if resumed:
+        tr._write_periodic_checkpoint(task, [{"start": a, "end": b, "text": text} for a, b, text in SPOKEN[:2]],
+                                      50.0, "en", 0.99, None)
+        assert tr.resume_transcription(task)
+    else:
+        tr.transcribe(task)
+    saved = cp.load_checkpoint(task.file_path)
+    assert _texts(saved["segments"]) == [text for _a, _b, text in SPOKEN + SKIPPED[2:]]
+    assert not saved.get("transcription_completed") and saved["last_end_time"] == 90.0
+
+    first_run, engine_hears = False, SPOKEN + SKIPPED[2:]
+    assert tr.resume_transcription(output_task(endpoint_case))
+    assert _texts(endpoint_case.writes[-1]) == [text for _a, _b, text in sorted(SPOKEN + SKIPPED)]
+
+
+def test_a_second_reading_that_adds_nothing_at_the_end_keeps_the_position(run, monkeypatch):
+    """A last line may stand longer than the sound that was decoded for it."""
+    decoded = tr.segment_decode_end
+    monkeypatch.setattr(tr, "segment_decode_end", lambda *args: decoded(*args) - 1.0)
+
+    def rescue(task, segments, *a, **kw):
+        task.cancelled = True
+        return [segments[0], dict(FOUND), *segments[1:]]
+
+    assert run.resume(rescue)
+    saved = cp.load_checkpoint(run.task.file_path)
+    assert saved["segments"][-1]["end"] == 59.0 and saved["last_end_time"] == 58.0
+
+
+def test_a_cancel_in_the_post_steps_of_a_resumed_run_saves_the_finished_lines(run, monkeypatch):
+    def post(task, segments, *a):
+        segments[0] = {**segments[0], "text": "corrected"}
+        task.cancelled = True
+        return 0
+
+    monkeypatch.setattr(tr, "tidy_decoded_times", lambda cues: [{**cue, "tidy": True} for cue in cues])
+    monkeypatch.setattr(tr, "_run_post_pipeline", post)
+    assert run.resume(lambda task, segments, *a, **kw: segments)
+    saved = cp.load_checkpoint(run.task.file_path)
+    assert saved["transcription_completed"] and all(cue.get("tidy") for cue in saved["segments"])
+    assert _texts(saved["segments"]) == ["before the gap", "after it", "the rest"]
+
+
+def test_a_cancel_between_the_two_sound_steps_ends_the_check(run, monkeypatch):
+    monkeypatch.setitem(tr.config, "demucs_enabled", True)
+    tr._write_periodic_checkpoint(run.task, SAVED, 50.0, "en", 0.99, None)
+
+    def separate(path, **kw):
+        run.task.cancelled = path == run.task.file_path
+        return path
+
+    monkeypatch.setattr("core.separator.separate_vocals", separate)
+    monkeypatch.setattr(tr, "_maybe_denoise", lambda path, **kw: run.seen.append(run.task.cancelled) or (path, ""))
+    assert run.resume(lambda *a, **kw: pytest.fail("cancelled"))
+    assert run.seen == [False]  # the tail only

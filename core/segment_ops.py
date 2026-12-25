@@ -514,6 +514,7 @@ def split_viewer_cue(cue: dict, offset: int, translation_offset: int | None = No
 
 #: Seconds without a word that divide a decoded cue; a shorter pause is ordinary slow speech.
 LONG_PAUSE_S = 5.0
+SHORT_LINE_S = 0.5
 
 
 def tidy_decoded_times(segments: list[dict]) -> list[dict]:
@@ -529,7 +530,7 @@ def tidy_decoded_times(segments: list[dict]) -> list[dict]:
             limit = math.inf if following is None else following["start"]
             out.append(_within(cue, cue["start"], limit) if cue["start"] < limit < cue["end"] else cue)
         return out
-    except (AttributeError, KeyError, TypeError):  # a damaged checkpoint: its text matters more
+    except (AttributeError, KeyError, TypeError, OverflowError):  # a damaged checkpoint: its text matters more
         return list(segments)
 
 
@@ -542,28 +543,37 @@ def _within(cue: dict, first: float, last: float) -> dict:
 
 
 def _split_at_pauses(cue: dict) -> list[dict]:
-    words = cue.get("words") or []
+    words = list(cue.get("words") or [])
     done: list[dict] = []
     first = 0  # of the words in ``cue``, which is what is left of the decoded one
-    for index, (word, following) in enumerate(zip(words, words[1:]), 1):
+    for index in range(1, len(words)):
+        word, following = words[index - 1], words[index]
         if following["start"] - word["end"] < LONG_PAUSE_S:
             continue
+        # A word without a length takes some of the pause: a line needs a length.
+        if word["end"] <= cue["start"]:
+            word = {**word, "end": cue["start"] + SHORT_LINE_S}
+        if cue["end"] <= following["start"]:
+            following = {**following, "start": cue["end"] - SHORT_LINE_S}
+        timed = [*words[:index - 1], word, following, *words[index + 1:]]
+        whole = {**cue, "words": timed[first:]}
         # A mark alone stays with its words.
         if not _spoken(words[index:]):
-            return [*done, _within(cue, cue["start"], word["end"]) if cue["start"] < word["end"] else cue]
+            return [*done, _within(whole, cue["start"], word["end"])]
         if not _spoken(words[first:index]):
-            cue = _within(cue, following["start"], cue["end"]) if following["start"] < cue["end"] else cue
+            cue = _within(whole, following["start"], cue["end"])
+            words = [*timed[:first], *cue["words"]]
             continue
         text, letters = str(cue["text"]), sum(len("".join(w["word"].split())) for w in words[first:index])
         offset = next((at for at in range(len(text)) if len("".join(text[:at].split())) == letters), 0)
         try:
-            left, right = split_viewer_cue(cue, offset)
+            left, right = split_viewer_cue(whole, offset)
         except SegmentOpError:
             continue  # the words do not spell the text
         if (left["end"], right["start"]) != (word["end"], following["start"]):
             continue
         done.append(left)
-        cue, first = right, index
+        cue, words, first = right, timed, index
     return [*done, cue]
 
 

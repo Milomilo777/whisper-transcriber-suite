@@ -401,3 +401,15 @@ def test_older_wheel_without_batched_pipeline_still_imports(monkeypatch):
     spec.loader.exec_module(module)
     assert module.BatchedInferencePipeline is None
     assert issubclass(module.WhisperModel, be._WhisperModel)
+
+
+def test_a_word_across_a_removed_silence_is_put_right_in_older_records():
+    word_type = namedtuple("OldWord", "start end word probability")
+    cue_type = namedtuple("OldCue", "start end text words")
+    chunks = [dict(start=16000, end=32000), dict(start=16320000, end=16336000)]
+    cue = cue_type(.5, 1.9, " So he", [word_type(.5, 1.48, " So", .9), word_type(1.48, 1.9, " he", .9)])
+    timestamps = fw.SpeechTimestampsMap(chunks, 16000)
+    result, = vad_window._clamp_cue_bounds(iter([cue]), chunks, timestamps, 400.)
+    assert [w.word for w in result.words] == [" So", " he"] and result.words[1] == cue.words[1]
+    assert timestamps.get_original_time(result.words[0].start) == pytest.approx(1020.)
+    assert cue.words[0].start == .5

@@ -57,22 +57,32 @@ def test_a_time_range_behind_the_real_end_says_so(endpoint_case, monkeypatch, tm
     assert len(cuts) == 2 and not any(path.exists() for path in cuts)
 
 
-def _wave_file(path, *, seconds: float, says: int | None = None, before: bytes = b""):
+def _wave_file(path, *, seconds: float, says: int | None = None, before: bytes = b"", rate: int = 32000, block: int = 2):
     """A 16 kHz mono WAV of ``seconds`` whose header states ``says`` bytes of sound."""
     sound = b"\1\0" * int(16000 * seconds)
     size = (len(sound) if says is None else says).to_bytes(4, "little")
-    fmt = b"fmt \x10\0\0\0\x01\0\x01\0" + (16000).to_bytes(4, "little") + (32000).to_bytes(4, "little") + b"\2\0\x10\0"
+    fmt = b"fmt \x10\0\0\0\x01\0\x01\0" + (16000).to_bytes(4, "little") + rate.to_bytes(4, "little") + bytes([block, 0, 16, 0])
     path.write_bytes(b"RIFF\0\0\0\0WAVE" + before + fmt + b"data" + size + sound)
     return str(path)
 
 
 @pytest.mark.parametrize("says, before, told", [
-    (60 * 32000, b"", 60.0), (60 * 32000, b"LIST\3\0\0\0abc\0", 60.0), (None, b"", 2.0),
+    (60 * 32000, b"", 60.0), (60 * 32000, b"LIST\3\0\0\0abc\0", 60.0),
+    (None, b"", 0.0),  # nothing is missing
     # What a writer leaves that could not go back to the header.
     (0, b"", 0.0), (0xFFFFFFFF, b"", 0.0), (0x7FFFFFFF - 36, b"", 0.0), (0x7FFFF000, b"", 0.0), (0x80000000, b"", 0.0),
+    (0x7FE00000, b"", 0.0), (0x70000000, b"", 0.0),
 ])
 def test_the_length_in_a_wave_header(tmp_path, says, before, told):
     assert tr._wave_header_seconds(_wave_file(tmp_path / "a.wav", seconds=2, says=says, before=before)) == told
+
+
+@pytest.mark.parametrize("rate, block, told", [(16000, 2, 60.0), (0, 2, 60.0), (32000, 1, 0.0), (32000, 0, 0.0)])
+def test_the_length_does_not_rest_on_a_wrong_byte_rate(tmp_path, rate, block, told):
+    path = _wave_file(tmp_path / "a.wav", seconds=2, says=60 * 32000, rate=rate, block=block)
+    assert tr._wave_header_seconds(path) == told
+    path = _wave_file(tmp_path / "a.wav", seconds=2, rate=rate, block=block)
+    assert tr._wave_header_seconds(path) == 0.0
 
 
 @pytest.mark.parametrize("data", [b"", b"RIFF", b"RIFF\0\0\0\0WAVE", b"RIFF\0\0\0\0WAVEdata\0\1\0\0", b"ID3\4" * 9])
