@@ -286,7 +286,7 @@ def _parse_json(text: str, path: str) -> list[dict]:
 # underline, voice, language and ruby spans plus karaoke timestamps
 # (<00:00:01.000>). SubRip: the HTML-like tags players understand.
 # Both also drop the HTML tags other tools put into subtitles (font, span,
-# strong, em); a <br> line break becomes a space first (_BR_TAG).
+# strong, em); a <br> becomes a line break first (_BR_TAG).
 _VTT_TAG = re.compile(
     r"</?(?:c|i|b|u|v|lang|ruby|rt|font|span|strong|em)(?:\.[^\s<>]*)?(?:\s[^<>]*)?>"
     r"|<(?:\d+:)?\d{1,2}:\d{2}[.,]\d{1,3}>",
@@ -294,6 +294,18 @@ _VTT_TAG = re.compile(
 )
 _SRT_TAG = re.compile(
     r"</?(?:i|b|u|s|font|span|strong|em)(?:\s[^<>]*)?>", re.IGNORECASE
+)
+# ASS codes that players also read in SRT, most often {\an8} for the top of the
+# picture. Only blocks that begin with a code in its real form are codes, so
+# {braces}, {\path} and {\sqrt 2} stay text.
+_SRT_OVERRIDE = re.compile(
+    r"\{\s*\\(?:"
+    r"an?\s*\d|fn"
+    r"|(?:pos|move|org|fade?|i?clip|t)\s*\("
+    r"|(?:[1-4]?c|[1-4]a|alpha)\s*&"
+    r"|(?:[bius]|be|blur|[xy]?bord|[xy]?shad|fs(?:p|c[xy])?|fr[xyz]?|fa[xy]|fe|[kK][fot]?|q|p|pbo)\s*[-+.\d]"
+    r"|(?:[biusrc]|fs)\s*(?=[\\}])|r[A-Z]"
+    r")[^{}]*\}"
 )
 _BR_TAG = re.compile(r"<br\s*/?>", re.IGNORECASE)
 # A complete character reference (the trailing ";" is required, so a bare
@@ -304,6 +316,20 @@ _VTT_ENTITY = re.compile(r"&(?:#\d+|#[xX][0-9a-fA-F]+|[A-Za-z][A-Za-z0-9]*);")
 def _decode_vtt_entities(text: str) -> str:
     """Decode ``&amp;`` / ``&lt;`` / ``&#8203;`` ... in a WebVTT payload."""
     return _VTT_ENTITY.sub(lambda m: html.unescape(m.group(0)), text)
+
+
+def _strip_cue_tags(text: str, *, vtt: bool) -> str:
+    """Remove the styling of an SRT or WebVTT payload; ``<br>`` becomes a line break."""
+    if vtt:
+        return _VTT_TAG.sub("", _BR_TAG.sub("\n", text))
+    # Without its inner tag "<<i>i>" is a tag again. SRT cannot escape it, so the
+    # next conversion would remove that one: go on until nothing changes.
+    for _ in range(10):
+        stripped = _SRT_TAG.sub("", _SRT_OVERRIDE.sub("", _BR_TAG.sub("\n", text)))
+        if stripped == text:
+            break
+        text = stripped
+    return text
 
 
 def _cue_lines(text: str, *, keep_lines: bool) -> str:
@@ -372,7 +398,7 @@ def _parse_cue_format(
     ``WEBVTT`` header, ``NOTE`` / ``STYLE`` blocks, cue identifiers) are
     skipped.
 
-    Only known styling tags are removed (see ``_SRT_TAG`` / ``_VTT_TAG``);
+    Only known styling tags are removed (see ``_SRT_TAG``, ``_SRT_OVERRIDE`` and ``_VTT_TAG``);
     for WebVTT (*vtt*) character references are then decoded, the pair of
     the VTT writer's escaping. SubRip has no escape syntax, so SRT text is
     kept as written. A line that contains ``-->`` but is not a readable
@@ -380,7 +406,6 @@ def _parse_cue_format(
     counted in a warning. *keep_lines*: see :func:`parse_to_segments`.
     """
     lines = text.replace("\r\n", "\n").replace("\r", "\n").split("\n")
-    tag_re = _VTT_TAG if vtt else _SRT_TAG
     numbered = False
     segments: list[dict] = []
     skipped = 0
@@ -438,8 +463,8 @@ def _parse_cue_format(
         visible = [ln for ln in body_lines if ln.strip().strip(_LEADING_INVISIBLE)]
         if visible:
             body_lines = visible
-        body = _BR_TAG.sub("\n", "\n".join(body_lines))
-        body = _cue_lines(tag_re.sub("", body), keep_lines=keep_lines)
+        body = _strip_cue_tags("\n".join(body_lines), vtt=vtt)
+        body = _cue_lines(body, keep_lines=keep_lines)
         if vtt:
             body = _decode_vtt_entities(body).strip()
             if keep_lines:  # "&#10;" is a break too, and "&nbsp;" alone an empty line

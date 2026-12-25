@@ -151,3 +151,26 @@ def test_ass_text_with_other_line_separators_is_whole(tmp_path):
     body = _ass(_line(1, "one\u2028two\x85three\x0bfour"), _line(2, "five"))
     assert _texts(tmp_path, "a.ass", body) == ["one two three four", "five"]
     assert _texts(tmp_path, "b.ass", body.replace("\n", "\r\n")) == ["one two three four", "five"]
+
+
+# ------------------------------------------------- position and style codes in SRT
+
+@pytest.mark.parametrize("text, expected", [
+    (r"{\an8}Top line", "Top line"),
+    (r"{\an8}<i>بالا</i>{\i0}", "بالا"),
+    (r"{\pos(192,20)}{\fad(100,0)}{\a6}At {\b1}this{\b0} place{\r}", "At this place"),
+    (r"{\an5\fs20\c&H00FFFF&\3c&HFF0000&}big{\fnArial Black}{\K20}", "big"),
+    (r"{\an{\an8}8}nes<<i>i>ted", "nested"),
+])
+def test_srt_override_codes_are_removed(tmp_path, text, expected):
+    body = f"1\n00:00:01,000 --> 00:00:02,000\n{text}\n"
+    assert _texts(tmp_path, "a.srt", body) == [expected]
+
+
+@pytest.mark.parametrize("text", [
+    "use {braces} here", "{an8} {} {i} {1}", r"{\path\new}", r"{\text{\sqrt 2}}", r"{\rm x}",
+    r"{\alpha} {\beta} {\pi} {\cup}", r"C:\an8", r"{\}", r"{\an8 open", "<arghhh>",
+])
+def test_srt_ordinary_braces_and_backslashes_stay(tmp_path, text):
+    body = f"1\n00:00:01,000 --> 00:00:02,000\n{text}\n"
+    assert _texts(tmp_path, "a.srt", body) == [text]

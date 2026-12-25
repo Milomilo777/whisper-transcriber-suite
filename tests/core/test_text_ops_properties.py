@@ -701,7 +701,7 @@ _VTT_CUE_TEXT = st.one_of(
 )
 
 _SRT_TAG_OR_BR = re.compile(
-    rf"{convert._SRT_TAG.pattern}|{convert._BR_TAG.pattern}",
+    rf"{convert._SRT_TAG.pattern}|{convert._BR_TAG.pattern}|{convert._SRT_OVERRIDE.pattern}",
     re.IGNORECASE,
 )
 
@@ -788,7 +788,7 @@ def test_srt_write_round_trips_through_convert_parser(
 ) -> None:
     # SubRip has no escape syntax: srt.write intentionally replaces "-->" with
     # "→" (escape_cue_separator), and convert._parse_cue_format strips known
-    # HTML styling tags (_SRT_TAG / _BR_TAG). Texts without those styling tags
+    # styling (_SRT_TAG / _BR_TAG / _SRT_OVERRIDE). Texts without that styling
     # must round-trip losslessly through the project's SRT parser.
     body = srt.write(segments)
     body.encode("utf-8")
