@@ -38,7 +38,7 @@ def test_yes_goes_on_with_the_saved_part(stopped, batch):
         stopped.app._bulk_enqueue([str(stopped.audio)])
     else:
         stopped.app.add()
-    assert stopped.asked == [("Resume", "Continue the unfinished job?\n\ninput.wav")]
+    assert stopped.asked == [("Resume", "Resume interrupted transcriptions?\n\ninput.wav")]
     task, = stopped.app.queue
     assert task.resume and task.resume_from_checkpoint == stopped.saved["resume_id"]
 
@@ -115,8 +115,29 @@ def test_one_question_for_many_files(monkeypatch):
     monkeypatch.setattr(desktop.messagebox, "askyesno", lambda *a, **kw: asked.append(a[1]) or True)
     tasks = [TranscriptionTask(f"talk {n}.wav") for n in range(12)]
     for task in tasks:
-        task.saved_part = "a" * 64, None
+        task.saved_part = "a" * 32, None, ""
     host = SimpleNamespace(_same_job_active=lambda task: False)
     desktop._offer_saved_parts(host, tasks)
     text, = asked
     assert text.count("talk") == 10 and text.endswith("…") and all(task.resume for task in tasks)
+
+
+@pytest.mark.parametrize("same_run", [True, False])
+def test_words_saved_after_the_question_are_used_too(stopped, monkeypatch, same_run):
+    """A cancelled job saves its last words when it ends, which can be after the file was added again."""
+    from tests.core.test_task_settings import _service_with
+
+    stopped.app.add()
+    task, = stopped.app.queue
+    later = TranscriptionTask(str(stopped.audio))
+    if same_run:
+        later.run_id = stopped.saved["owner_run_id"]
+    segments = [{"start": 0.0, "end": 1.0, "text": "first words"}, {"start": 1.0, "end": 1.4, "text": "more"}]
+    cp.checkpoint_path(str(stopped.audio)).unlink()
+    tr._write_periodic_checkpoint(later, segments, 1.4, "en", 0.9, None)
+    newest = cp.recovery_header(str(stopped.audio))
+    assert newest["resume_id"] != stopped.saved["resume_id"]
+    service, _worker, sent = _service_with(stopped.app.app_config, [task], monkeypatch)
+    service.dispatch_waiting()
+    command, = sent
+    assert command["resume_from_checkpoint"] == (newest if same_run else stopped.saved)["resume_id"]

@@ -1164,8 +1164,8 @@ def recovery_header(source_path: str) -> dict[str, Any] | None:
 def unfinished_part(
     source_path: str, cfg: dict[str, Any], *, model_name: str, language: str | None = None,
     languages: tuple[str, str] | None = None, whisper_task: str = "transcribe",
-) -> tuple[str, int | None] | None:
-    """(receipt, audio track) of the saved part that a new job with these settings continues.
+) -> tuple[str, int | None, str] | None:
+    """(receipt, audio track, earlier run) of the saved part that a new job with these settings continues.
 
     None when there is none, or when the job asks for something else than the earlier run: the
     worker would refuse the part then. Reads the header only and changes nothing.
@@ -1189,6 +1189,20 @@ def unfinished_part(
                 data, backend=backend, model_name=model_name,
                 cfg_fingerprint=accepted_fingerprints(config_for_resume(data, cfg, whisper_task), whisper_task))):
         return None
+    return receipt, audio_ordinal(data.get("audio_track")), str(data.get("owner_run_id") or "")
+
+
+def newest_part(source_path: str, part: tuple[str, int | None, str]) -> tuple[str, int | None]:
+    """The receipt and audio track of ``part`` now: a job just cancelled still saved its last words."""
+    from .media_audio import audio_ordinal
+
+    try:
+        data = recovery_header(source_path)
+    except OSError:
+        data = None
+    receipt = resume_checkpoint_id(data.get("resume_id")) if data and part[2] else ""
+    if not data or not receipt or data.get("owner_run_id") != part[2]:
+        return part[:2]
     return receipt, audio_ordinal(data.get("audio_track"))
 
 

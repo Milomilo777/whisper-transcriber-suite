@@ -563,13 +563,13 @@ def _offer_saved_parts(app: App, tasks: list[TranscriptionTask]) -> None:
     if len(names) > 10:
         names[10:] = ["…"]
     if not messagebox.askyesno(
-        _("Resume"), _("Continue the unfinished job") + "?\n\n" + "\n".join(names), parent=app,
+        _("Resume"), _("Resume interrupted transcriptions?") + "\n\n" + "\n".join(names), parent=app,
     ):
         return
     for task in found:
         assert task.saved_part is not None
         task.resume = True
-        task.resume_from_checkpoint, task.audio_track = task.saved_part
+        task.resume_from_checkpoint, task.audio_track = task.saved_part[:2]
 
 
 def _confirm_task_model(app: App, task: TranscriptionTask) -> bool:
