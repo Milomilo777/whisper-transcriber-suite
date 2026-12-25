@@ -1592,6 +1592,13 @@ def _rescue_collapsed(
     return result
 
 
+def _position_after_rescue(before: list[dict[str, Any]], after: list[dict[str, Any]], position: float) -> float:
+    """Where a resume goes on: behind the lines that the second reading found at the end."""
+    if not after or (before and after[-1] == before[-1]):
+        return position
+    return max(position, float(after[-1]["end"]))
+
+
 def _rescue_resumed(
     task: Any,
     segments_data: list[dict[str, Any]],
@@ -4992,6 +4999,7 @@ def transcribe(
                     check_input=check_decode_input,
                 )
                 _enforce_audio_end(task, rescued_segments, log_cb=log_cb)
+                decode_cursor = _position_after_rescue(segments_data, rescued_segments, decode_cursor)
                 segments_data = rescued_segments
         except BaseException:
             # A decoder error mid-file: keep what was decoded since the last
@@ -6379,6 +6387,7 @@ def resume_transcription(
                     before_piece=lambda: _wait_while_paused(task, meter),
                 )
                 if rescued != merged:
+                    decode_cursor = _position_after_rescue(merged, rescued, decode_cursor)
                     prior_segments, new_segments_data = [], rescued
         except BaseException:
             # A decoder error mid-tail: keep the accepted tail even when
