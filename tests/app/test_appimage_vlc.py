@@ -56,6 +56,7 @@ class TestAppImageVLC(unittest.TestCase):
         self.binding.Instance.return_value.release.assert_called_once_with()
         self.binding.Instance.return_value = None
         self.assertEqual(viewer._try_load_vlc(), (None, viewer._vlc_start_failed_hint("linux")))
+        self.assertNotIn("vlc", sys.modules)
 
     def test_other_builds_keep_existing_probe(self):
         self.binding.dll = None
