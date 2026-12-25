@@ -38,6 +38,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - On Linux, Live and voice recording name the package to install when the bridge between ALSA and PipeWire or PulseAudio is missing, instead of "Error querying device -1".
 - On Linux, closing the window to the tray works in KDE Plasma and Ubuntu, on X11 and Wayland: the icon is there, its menu has Show, Hide and Exit, and if the icon goes away the window comes back.
 - On Linux with GNOME, the tray icon brings a minimised window back.
+- On Linux, and on a Mac when run from source, a bundled Microsoft library (ONNX Runtime) no longer reports to Microsoft about its own use while the app transcribes, which it did even with **File → Work offline** on. No published download for Windows or macOS contains that reporting code.
 - On Linux, "Minimise to system tray" is greyed out with the reason on a desktop that shows no tray icons.
 
 ## [2.7.0] - 2026-12-24
