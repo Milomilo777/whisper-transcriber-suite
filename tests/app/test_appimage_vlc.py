@@ -27,6 +27,7 @@ class TestAppImageVLC(unittest.TestCase):
         self.binding.Instance.side_effect = NameError("no function 'libvlc_new'")
         self.assertEqual(viewer._try_load_vlc(), (None, viewer._vlc_missing_hint("linux")))
         self.binding.Instance.assert_not_called()
+        self.assertNotIn("vlc", sys.modules)  # the next Play imports it again and finds a new VLC
         host = SimpleNamespace(media_path="می‌روم 中文/audio.mp3")
         with patch.object(viewer, "open_file") as system_player:
             viewer.TranscriptViewer._open_in_system_player(host)

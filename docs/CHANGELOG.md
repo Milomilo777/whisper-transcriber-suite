@@ -16,6 +16,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - A Word or PDF export from the transcript viewer always gets the ending of its format, so a name typed as `talk.pdf` for a Word file becomes `talk.docx`.
 - **Best** on the Transcribe tab stays the model that Quick start chose, also after a restart on a computer whose NVIDIA card is too small for Large v3.
 - On Linux, the **System** theme follows the light or dark choice of the desktop, read when the app starts, and is light when the desktop gives no answer. It was always dark in the AppImage.
+- **Play** in the transcript viewer looks for VLC again, so it works right after VLC was installed, without opening the transcript or the app again.
 - The cover and PDF links of the first book open again.
 - On Linux, the window has its own class, so a dock can match it to its launcher and icon. `update.sh` now refreshes the launcher too; run it twice the first time, or `install.sh` once.
 - The Linux installer names the missing PortAudio library when the microphone cannot be used, and so do Live and voice recording.

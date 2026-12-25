@@ -82,7 +82,7 @@ def capture_pure(mp: pytest.MonkeyPatch) -> States:
 
         m.setitem(sys.modules, "vlc", types.SimpleNamespace(Instance=_boom))
         # The capture was made on Windows, and the hint names the platform it is shown on.
-        m.setattr(tv, "sys", types.SimpleNamespace(platform="win32"))
+        m.setattr(tv, "sys", types.SimpleNamespace(platform="win32", modules=sys.modules))
         states["vlc_hints"].append(["load:start_failed", tv._try_load_vlc()[1]])
 
     rows: Rows = []
