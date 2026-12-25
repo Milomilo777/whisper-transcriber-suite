@@ -1986,6 +1986,8 @@
     "It may be damaged or incomplete. Try a new copy.": "檔案可能已損壞或不完整。請換一份新的副本再試。",
     "To use the microphone, install this package and try again:": "若要使用麥克風，請安裝此套件，然後再試一次：",
     "The path is too long. Move the file or folder, or shorten its name.": "路徑太長。請移動檔案或資料夾，或縮短其名稱。",
-    "The sound system of this computer is not ready yet. Please wait a moment.": "這台電腦的音訊系統尚未就緒。請稍候。"
+    "The sound system of this computer is not ready yet. Please wait a moment.": "這台電腦的音訊系統尚未就緒。請稍候。",
+    "The graphics card could not be used, so this takes much longer.": "無法使用顯示卡，因此需要的時間會長得多。",
+    "The files already in the watched folder are not transcribed automatically.": "監看資料夾中原有的檔案不會自動轉錄。"
   }
 }

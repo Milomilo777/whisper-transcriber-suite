@@ -1986,6 +1986,8 @@
     "It may be damaged or incomplete. Try a new copy.": "Tệp có thể bị hỏng hoặc chưa đầy đủ. Hãy thử một bản sao mới.",
     "To use the microphone, install this package and try again:": "Để sử dụng micrô, hãy cài đặt gói này rồi thử lại:",
     "The path is too long. Move the file or folder, or shorten its name.": "Đường dẫn quá dài. Hãy di chuyển tệp hoặc thư mục, hoặc rút ngắn tên.",
-    "The sound system of this computer is not ready yet. Please wait a moment.": "Hệ thống âm thanh của máy tính này chưa sẵn sàng. Vui lòng chờ một chút."
+    "The sound system of this computer is not ready yet. Please wait a moment.": "Hệ thống âm thanh của máy tính này chưa sẵn sàng. Vui lòng chờ một chút.",
+    "The graphics card could not be used, so this takes much longer.": "Không dùng được card đồ họa nên việc này mất nhiều thời gian hơn hẳn.",
+    "The files already in the watched folder are not transcribed automatically.": "Các tệp đã có sẵn trong thư mục theo dõi không được tự động chép lời."
   }
 }

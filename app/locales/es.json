@@ -2035,6 +2035,8 @@
     "It may be damaged or incomplete. Try a new copy.": "Puede que esté dañado o incompleto. Pruebe con una copia nueva.",
     "To use the microphone, install this package and try again:": "Para usar el micrófono, instale este paquete e inténtelo de nuevo:",
     "The path is too long. Move the file or folder, or shorten its name.": "La ruta es demasiado larga. Mueva el archivo o la carpeta, o acorte el nombre.",
-    "The sound system of this computer is not ready yet. Please wait a moment.": "El sistema de sonido de este equipo aún no está listo. Espere un momento."
+    "The sound system of this computer is not ready yet. Please wait a moment.": "El sistema de sonido de este equipo aún no está listo. Espere un momento.",
+    "The graphics card could not be used, so this takes much longer.": "No se pudo usar la tarjeta gráfica, por eso tarda mucho más.",
+    "The files already in the watched folder are not transcribed automatically.": "Los archivos que ya están en la carpeta vigilada no se transcriben automáticamente."
   }
 }

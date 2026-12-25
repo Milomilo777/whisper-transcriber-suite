@@ -47,3 +47,21 @@ def test_file_replaced_after_watching_stops_is_not_queued(tmp_path, monkeypatch,
             break
         pending.pop(0)()
     assert not app.queue
+
+
+def test_the_window_says_that_files_of_another_folder_wait(tmp_path, monkeypatch):
+    watcher = Mock()
+    monkeypatch.setattr(main, "FolderWatcher", watcher)
+    app = main.App.__new__(main.App)
+    app.app_config = {"watched_folder": str(tmp_path), "watched_folder_enabled": True}
+    app._folder_watcher = None
+    posted, app.log = [], Mock()
+    app.post_to_main = posted.append
+    app._restart_watched_folder()
+    app.log.reset_mock()
+    watcher.call_args.kwargs["on_replaced"](5)
+    app.log.assert_not_called()  # the watcher's own thread never touches the window
+    posted.pop()()
+    line = app.log.call_args.args[0]
+    assert line.person == "The files already in the watched folder are not transcribed automatically."
+    assert "5 media file(s)" in line and line.kind == "problem"

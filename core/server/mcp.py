@@ -135,7 +135,9 @@ def tool_definitions() -> list[dict[str, Any]]:
         {
             "name": "job_status",
             "description": ("Status of one job: status, progress (0-100), "
-                            "error and the outputs written so far."),
+                            "error, the outputs written so far and warnings, "
+                            "for example that the GPU could not be used and "
+                            "the job runs much slower on the CPU."),
             "inputSchema": _schema({"job_id": _JOB_ID}, ["job_id"]),
         },
         {

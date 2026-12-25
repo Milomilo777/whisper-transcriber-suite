@@ -2035,6 +2035,8 @@
     "It may be damaged or incomplete. Try a new copy.": "Den kan være beskadiget eller ufuldstændig. Prøv en ny kopi.",
     "To use the microphone, install this package and try again:": "Installer denne pakke for at bruge mikrofonen, og prøv igen:",
     "The path is too long. Move the file or folder, or shorten its name.": "Stien er for lang. Flyt filen eller mappen, eller gør navnet kortere.",
-    "The sound system of this computer is not ready yet. Please wait a moment.": "Lydsystemet på denne computer er ikke klar endnu. Vent et øjeblik."
+    "The sound system of this computer is not ready yet. Please wait a moment.": "Lydsystemet på denne computer er ikke klar endnu. Vent et øjeblik.",
+    "The graphics card could not be used, so this takes much longer.": "Grafikkortet kunne ikke bruges, så det tager meget længere tid.",
+    "The files already in the watched folder are not transcribed automatically.": "De filer, der allerede ligger i den overvågede mappe, transskriberes ikke automatisk."
   }
 }

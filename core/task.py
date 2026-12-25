@@ -182,6 +182,8 @@ class TranscriptionTask:
         # Stream pieces the site did not deliver for the downloaded recording: the
         # transcript has gaps there, and the result says so.
         self.missing_parts: int = 0
+        # Finished, but History could not be written: only the result card and the files know it.
+        self.not_in_history: bool = False
         # History id of the download that asked for this transcript (0: none), so a run
         # resumed or repeated later still answers that request.
         self.download_id: int = 0

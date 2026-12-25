@@ -1697,6 +1697,7 @@ class App(tk.Tk):
     transcribe_job_panel: "ttk.Frame"
     transcribe_job_var: tk.StringVar
     transcribe_job_bar: "ttk.Progressbar"
+    transcribe_slow_label: "ttk.Label"  # why the job takes so long, while the graphics card cannot be used
     transcribe_cancel_btn: "ttk.Button"
     transcribe_resume_btn: "ttk.Button"
     # While a job the tab started runs: the button beside that line, and the redraw App.refresh calls.
@@ -8117,7 +8118,7 @@ class App(tk.Tk):
         var = _inst_attr(self, "queue_detail_var")
         if var is None:
             return  # absent on test doubles
-        line = queue_detail_line(self._selected_tasks())
+        line = queue_detail_line(self._selected_tasks(), _inst_attr(self, "workers"))
         if var.get() != line:
             var.set(line)
         running = any(t.status in ("running", "paused") for t in self.queue)
@@ -9201,6 +9202,12 @@ class App(tk.Tk):
                 self.last_result_body, text=with_mark("⚠", missing_parts_text(missing)),
                 foreground=tokens.themed(tokens.WARNING_TEXT),
             ).pack(anchor="w", pady=(2, 0))
+        if getattr(task, "not_in_history", False) and not no_speech:
+            ttk.Label(
+                self.last_result_body,
+                text=with_mark("⚠", _("The transcript is saved, but not listed in History.")),
+                foreground=tokens.themed(tokens.WARNING_TEXT),
+            ).pack(anchor="w", pady=(2, 0))
         speakers_missing = not no_speech and bool(
             getattr(task, "speaker_labels_failed", False) or getattr(task, "speaker_labels_missing", False))
         if speakers_missing:
@@ -9446,6 +9453,12 @@ class App(tk.Tk):
         def _on_lost() -> None:
             self.post_to_main(_cannot_open)
 
+        def _on_replaced(count: int) -> None:
+            self.post_to_main(lambda: self.log(for_person(
+                _("The files already in the watched folder are not transcribed automatically."),
+                detail=f"{count} media file(s) came with the watched folder and were not queued: {folder}",
+                problem=True)))
+
         def _on_new_file(path: str) -> None:
             # watchdog calls back from its own thread — DON'T touch Tk
             # from here. Calling self.after() off-thread raises
@@ -9461,7 +9474,7 @@ class App(tk.Tk):
                 pass
 
         try:
-            watcher = FolderWatcher(folder, _on_new_file, on_lost=_on_lost)
+            watcher = FolderWatcher(folder, _on_new_file, on_lost=_on_lost, on_replaced=_on_replaced)
             watcher.start()
         except Exception as e:  # noqa: BLE001
             self.log(for_person(_("Could not open: {folder}", folder=folder),

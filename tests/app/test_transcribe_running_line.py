@@ -465,3 +465,30 @@ def test_yesterdays_result_is_there_after_a_restart(app, tmp_path, monkeypatch) 
     assert app.last_result_frame.winfo_manager() == "grid" and app.last_result_open_btn is not None
     assert not told and app.queue == []
     assert [text.strip(" .…") for text in _blue(app)] == ["Browse files"]  # the next step is a new file
+
+
+def test_the_running_job_says_why_it_is_slow(app, tmp_path, monkeypatch) -> None:
+    from core import watcher
+
+    monkeypatch.setattr(watcher, "cached_media_duration", lambda _p: None)
+    media = tmp_path / "talk.mp3"
+    media.write_bytes(b"x" * 1024)
+    app.fv.set(str(media))
+    job = _task(str(media), progress=3, eta=11_700)
+    app.queue.append(job)
+    worker = {"id": 1, "task": job, "ready": False, "device": "cpu", "requested_device": "cuda", "downgraded": True}
+    monkeypatch.setattr(app, "workers", [worker])
+    app.refresh()
+    assert app.transcribe_job_var.get().endswith("3%, about 3 h 15 min left")
+    assert app.transcribe_slow_label.winfo_manager()
+    order = app.transcribe_job_panel.pack_slaves()
+    assert order.index(app.transcribe_slow_label) < order.index(app.transcribe_job_bar)
+    worker.update(device="cuda", downgraded=False)
+    app.refresh()
+    assert not app.transcribe_slow_label.winfo_manager()
+    worker.update(device="cpu", downgraded=True)
+    app.refresh()
+    assert app.transcribe_slow_label.winfo_manager()
+    job.status = "error"
+    app.refresh()
+    assert not app.transcribe_slow_label.winfo_manager()

@@ -2084,6 +2084,8 @@
     "It may be damaged or incomplete. Try a new copy.": "Можда је оштећена или непотпуна. Пробајте са новом копијом.",
     "To use the microphone, install this package and try again:": "Да бисте користили микрофон, инсталирајте овај пакет и покушајте поново:",
     "The path is too long. Move the file or folder, or shorten its name.": "Путања је предугачка. Преместите датотеку или фасциклу или скратите назив.",
-    "The sound system of this computer is not ready yet. Please wait a moment.": "Звучни систем овог рачунара још није спреман. Сачекајте тренутак."
+    "The sound system of this computer is not ready yet. Please wait a moment.": "Звучни систем овог рачунара још није спреман. Сачекајте тренутак.",
+    "The graphics card could not be used, so this takes much longer.": "Графичка картица није могла да се користи, па ово траје много дуже.",
+    "The files already in the watched folder are not transcribed automatically.": "Датотеке које су већ у праћеној фасцикли не транскрибују се аутоматски."
   }
 }

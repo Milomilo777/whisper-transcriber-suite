@@ -44,6 +44,19 @@ def test_the_line_under_the_list_belongs_to_one_selected_job() -> None:
     assert queue_detail_line([_task("error")]) == queue_detail_line([_task("waiting")]) == ""
 
 
+@pytest.mark.parametrize("fields", [{}, {"source_download": object()}])  # a download's job is seen here only
+def test_the_line_says_why_the_selected_job_is_slow(fields) -> None:
+    job = _task("running", progress=3, live_speed_x=0.3, live_eta_s=11_700.0, **fields)
+    worker = {"task": job, "downgraded": True, "device": "cpu", "requested_device": "cuda"}
+    speed, why = queue_detail_line([job], [worker]).split("\n")
+    assert speed == queue_detail_line([job]) == queue_detail_line([job], [{**worker, "device": "cuda"}])
+    assert "The graphics card could not be used, so this takes much longer." in why
+    job.status = "paused"
+    assert queue_detail_line([job], [worker]) == why
+    job.status = "waiting"
+    assert queue_detail_line([job], [worker]) == ""
+
+
 @pytest.mark.parametrize(("status", "stays"), [("error", False), ("cancelled", False), ("finished", True)])
 def test_a_new_run_takes_the_place_of_a_failed_or_cancelled_row(status, stays) -> None:
     """The same file stood in the list twice. A finished job keeps its row: it has a result."""

@@ -1077,6 +1077,10 @@
    "Resume"
   ],
   [
+   ".!frame.!frame6.!label",
+   "The graphics card could not be used, so this takes much longer."
+  ],
+  [
    ".!frame.!labelframe",
    "Last result"
   ],
@@ -2235,6 +2239,10 @@
    "Resume"
   ],
   [
+   ".!frame2.!frame6.!label",
+   "The graphics card could not be used, so this takes much longer."
+  ],
+  [
    ".!frame2.!labelframe",
    "Last result"
   ],
@@ -3387,6 +3395,10 @@
   [
    ".!frame3.!frame6.!frame.!button3",
    "Resume"
+  ],
+  [
+   ".!frame3.!frame6.!label",
+   "The graphics card could not be used, so this takes much longer."
   ],
   [
    ".!frame3.!labelframe",

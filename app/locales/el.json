@@ -2035,6 +2035,8 @@
     "It may be damaged or incomplete. Try a new copy.": "Μπορεί να είναι κατεστραμμένο ή ελλιπές. Δοκιμάστε ένα νέο αντίγραφο.",
     "To use the microphone, install this package and try again:": "Για να χρησιμοποιήσετε το μικρόφωνο, εγκαταστήστε αυτό το πακέτο και δοκιμάστε ξανά:",
     "The path is too long. Move the file or folder, or shorten its name.": "Η διαδρομή είναι πολύ μεγάλη. Μετακινήστε το αρχείο ή τον φάκελο ή συντομεύστε το όνομα.",
-    "The sound system of this computer is not ready yet. Please wait a moment.": "Το σύστημα ήχου αυτού του υπολογιστή δεν είναι ακόμα έτοιμο. Περιμένετε λίγο."
+    "The sound system of this computer is not ready yet. Please wait a moment.": "Το σύστημα ήχου αυτού του υπολογιστή δεν είναι ακόμα έτοιμο. Περιμένετε λίγο.",
+    "The graphics card could not be used, so this takes much longer.": "Δεν ήταν δυνατή η χρήση της κάρτας γραφικών, γι' αυτό χρειάζεται πολύ περισσότερος χρόνος.",
+    "The files already in the watched folder are not transcribed automatically.": "Τα αρχεία που υπάρχουν ήδη στον φάκελο παρακολούθησης δεν μεταγράφονται αυτόματα."
   }
 }
