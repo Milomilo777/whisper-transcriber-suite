@@ -2082,6 +2082,8 @@
     "The waiting files are not remembered after a restart.": "Fișierele în așteptare nu vor fi reținute după repornire.",
     "Double-click a sentence to correct it.": "Faceți dublu clic pe o propoziție pentru a o corecta.",
     "It may be damaged or incomplete. Try a new copy.": "Poate fi deteriorat sau incomplet. Încercați o copie nouă.",
-    "To use the microphone, install this package and try again:": "Pentru a folosi microfonul, instalați acest pachet și încercați din nou:"
+    "To use the microphone, install this package and try again:": "Pentru a folosi microfonul, instalați acest pachet și încercați din nou:",
+    "The path is too long. Move the file or folder, or shorten its name.": "Calea este prea lungă. Mutați fișierul sau dosarul ori scurtați numele.",
+    "The sound system of this computer is not ready yet. Please wait a moment.": "Sistemul de sunet al acestui computer nu este încă pregătit. Așteptați puțin."
   }
 }

@@ -7,6 +7,7 @@ import json
 import pytest
 
 tk = pytest.importorskip("tkinter")
+import tkinter.ttk  # noqa: E402,F401
 
 from app.dialogs import transcript_viewer as tv  # noqa: E402
 
@@ -114,3 +115,96 @@ def test_copy_result_button_stays_visible_when_the_window_is_squeezed(viewer):
     _assert_whole(viewer._ai_copy_btn, viewer, tab)
     # The result box gave up the room, not the button.
     assert viewer._ai_result_text.master.winfo_rooty() < viewer._ai_copy_btn.winfo_rooty()
+
+
+@pytest.mark.parametrize("script", ["latin", "persian"])
+@pytest.mark.parametrize("size", [(1770, 950), (1100, 620)])
+def test_a_very_long_caption_leaves_the_player_its_place(viewer, monkeypatch, size, script):
+    tab = viewer.play_btn.master.master
+    _show(viewer, tab)
+    _resize(viewer, *size)
+    word = "word" if script == "latin" else "گفتگو"
+    viewer.segments[0].update(text=" ".join([word] * 400), end=400.0, words=[
+        {"word": word, "start": float(n), "end": n + 0.9} for n in range(400)])
+    viewer.segments[1].update(start=401.0, end=402.0)
+    viewer.segments = list(viewer.segments)  # a new list: the times are read again
+    label, view = viewer._words_lbl, viewer._words_lbl.master
+
+    def shown(y):
+        """Is this height of the text (from its top) inside the visible part?"""
+        return view.winfo_rooty() <= label.winfo_rooty() + y <= view.winfo_rooty() + view.winfo_height()
+
+    viewer._set_active_segment(0)
+    for _ in range(3):
+        viewer.update()
+    for button in _media_buttons(viewer):
+        _assert_whole(button, viewer, tab)
+    assert label.winfo_reqheight() > view.winfo_height(), "the caption is not long enough for this test"
+    assert viewer.video_canvas.winfo_height() > 60 or size[1] < 900
+    assert shown(5) and not shown(label.winfo_height() - 5)
+    bar = viewer._caption._bar
+    assert bar.winfo_ismapped()
+    viewer._caption._on_bar("moveto", "1.0")
+    viewer.update()
+    assert shown(label.winfo_height() - 5) and not shown(5)
+
+    viewer._set_active_segment(None)
+    viewer._set_active_segment(0)  # a caption starts at its top
+    viewer.update()
+    assert shown(5)
+
+    # The highlighted word is followed, and a short caption has no scrollbar.
+    viewer._update_karaoke(0.5)
+    viewer.update()
+    assert shown(5)
+    viewer._update_karaoke(399.5)
+    viewer.update()
+    assert shown(label.winfo_height() - 12)
+    viewer._update_karaoke(401.5)
+    for _ in range(3):
+        viewer.update()
+    assert shown(5) and shown(label.winfo_height() - 5) and not bar.winfo_ismapped()
+
+
+def _dialogue_then_paragraph():
+    lines = [f"-line {n} here" for n in range(30)]
+    return "\n".join(lines) + "\n" + " ".join(["everything people listen to"] * 60)
+
+
+def _english_then_chinese():
+    return " ".join(["everything people listen to"] * 50) + " " + "今天天气很好我们去公园散步" * 50
+
+
+@pytest.mark.parametrize("make", [_dialogue_then_paragraph, _english_then_chinese])
+def test_the_highlighted_word_stays_in_view_when_the_rows_differ(viewer, make):
+    text = make()
+    tokens = [t for word in text.split() for t in ([word] if word.isascii() else word)]
+    _show(viewer, viewer.play_btn.master.master)
+    _resize(viewer, 1770, 950)
+    viewer.segments[0].update(text=text, end=float(len(tokens)), words=[
+        {"word": t, "start": float(n), "end": n + 0.9} for n, t in enumerate(tokens)])
+    viewer.segments[1].update(start=len(tokens) + 1.0, end=len(tokens) + 2.0)
+    viewer.segments = list(viewer.segments)
+    viewer._set_active_segment(0)
+    for _ in range(3):
+        viewer.update()
+    label, view = viewer._words_lbl, viewer._words_lbl.master
+    # The same text on a canvas, which can tell the first letter of each row.
+    canvas = tk.Canvas(viewer)
+    font = tk.ttk.Style(viewer).lookup("TLabel", "font") or "TkDefaultFont"
+    item = canvas.create_text(0, 0, anchor="nw", font=font, width=int(str(label.cget("wraplength"))))
+    line = int(viewer.tk.call("font", "metrics", font, "-displayof", str(viewer), "-linespace"))
+    hidden = []
+    for n in range(0, len(tokens), 3):
+        viewer._update_karaoke(n + 0.5)
+        viewer.update()
+        shown = label.cget("text")
+        canvas.itemconfigure(item, text=shown)
+        rows, padding = divmod(label.winfo_reqheight(), line)
+        assert rows * line > view.winfo_height(), "the caption is not long enough for this test"
+        row = max(r for r in range(rows)
+                  if canvas.index(item, f"@0,{r * line + line // 2}") <= shown.index("["))
+        top = label.winfo_rooty() + padding // 2 + row * line
+        if top < view.winfo_rooty() or top + line > view.winfo_rooty() + view.winfo_height():
+            hidden.append((n, row))
+    assert not hidden, f"{len(hidden)} words out of view, the first: {hidden[:5]}"

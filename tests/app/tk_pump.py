@@ -6,7 +6,11 @@ transient dialog with a scrolling body is never mapped; pumping only timer and i
 from __future__ import annotations
 
 import sys
+import time
 import tkinter as tk
+from typing import Any
+
+from tests.timing import HANG_TIMEOUT
 
 
 def pump(root: tk.Misc, *, max_steps: int = 64) -> None:
@@ -21,3 +25,12 @@ def pump(root: tk.Misc, *, max_steps: int = 64) -> None:
         if not root.tk.dooneevent(flags):
             break
     root.update_idletasks()
+
+
+def wait_for_scan(root: tk.Misc, app: Any) -> None:
+    """Pump until the Live tab's device scan, which runs beside the window, has filled the lists."""
+    deadline = time.monotonic() + HANG_TIMEOUT
+    while app._live_scanning:
+        assert time.monotonic() < deadline, "the device scan did not end"
+        pump(root)
+        time.sleep(0.01)

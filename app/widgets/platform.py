@@ -178,6 +178,21 @@ def is_darwin() -> bool:
     return sys.platform == "darwin"
 
 
+def bind_context_menu(widget: tk.Misc, post: "Callable[[tk.Event], object]") -> None:
+    """Open a menu with a right click; on a Mac also with Control-click, for a mouse with one button."""
+    widget.bind("<Button-3>", post)
+    if not is_darwin():
+        return
+    # macOS Tk generates Button-2 for a right click (Button-3 is the rarely used third button there).
+    widget.bind("<Button-2>", post)
+
+    def control_click(event: tk.Event) -> str:
+        post(event)
+        return "break"  # or the click itself would reduce several selected rows to one
+
+    widget.bind("<Control-Button-1>", control_click)
+
+
 def reveal_label(default: str) -> str:
     """Wording of an action that shows one file in the file manager.
 

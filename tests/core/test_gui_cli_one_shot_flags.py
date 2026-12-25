@@ -40,6 +40,7 @@ def cli(monkeypatch, tmp_path):
             "output_formats": transcriber.config.get("output_formats"),
             "diarization_enabled": transcriber.config.get("diarization_enabled"),
         }
+        state["language"] = task.language
 
     monkeypatch.setattr(transcriber, "transcribe", fake_transcribe)
 
@@ -79,3 +80,40 @@ def test_help_says_the_flags_are_not_saved():
     assert "not saved" in helps["formats"]
     assert "not saved" in helps["diarization"]
     assert "saved as the app's model" in helps["model"]
+
+
+@pytest.mark.parametrize("typed", ["klingon", "persion", "zz", "xx-BR", "in english"])
+def test_an_unknown_language_is_a_usage_error_listing_the_codes(cli, capsys, typed):
+    assert cli["run"]("--language", typed, "--model", "small") == 2
+    err = capsys.readouterr().err
+    assert f"unknown language {typed!r}" in err and " en, " in err and " fa, " in err
+    assert cli["seen"] == {} and cli["saved"] == []  # the model choice is not saved either
+
+
+@pytest.mark.parametrize("typed, used", [
+    ("fa", "fa"), ("fa-IR", "fa-IR"), ("Persian", "fa"), (" persian ", "fa"), ("CHINESE", "zh"),
+    ("haitian creole", "ht"), ("Burmese", "my"), ("Hebrew", "he"), ("auto", None), ("", None),
+    ("Cantonese", "yue"), ("tibetan", "bo"), ("nynorsk", "nn"), ("norwegian", "no"), ("Javanese", "jw"),
+    ("farsi", "fa"), ("Mandarin", "zh"), ("flemish", "nl"), ("haitian", "ht"), ("castilian", "es"),
+])
+def test_a_language_is_taken_by_code_or_english_name(cli, typed, used):
+    assert cli["run"]("--language", typed) == 0
+    assert (cli["language"] or None) == used
+
+
+def test_every_language_of_whisper_has_an_english_name():
+    from core.language_prior import WHISPER_LANGUAGE_CODES, normalize_whisper_language
+    from core.writers.smtv_docx_writer import _LANGUAGE_NAMES, language_code
+
+    named = {normalize_whisper_language(code): name for code, name in _LANGUAGE_NAMES.items()}
+    assert [code for code in WHISPER_LANGUAGE_CODES if code not in named] == []
+    assert [code for code in WHISPER_LANGUAGE_CODES if language_code(named[code]) != code] == []
+
+
+def test_an_unknown_language_is_refused_before_waiting_for_another_run(cli, monkeypatch):
+    import gui
+
+    waited: list[bool] = []
+    monkeypatch.setattr(gui, "_wait_for_cli_turn", lambda: waited.append(True))
+    assert cli["run"]("--language", "klingon") == 2 and waited == []
+    assert cli["run"]("--language", "persian") == 0 and waited == [True]

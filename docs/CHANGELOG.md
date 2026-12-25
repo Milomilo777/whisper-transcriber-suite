@@ -15,6 +15,12 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 ### Fixed
 
+- Converting an SRT file keeps the text that follows a blank line inside a subtitle. Automatic captions saved as SRT lost their first words, and the words after a pause, this way.
+- Converting an SRT, WebVTT or ASS/SSA file whose lines are not in time order writes them in time order.
+- Converting a two-line or dialogue subtitle between SRT, WebVTT and ASS keeps its lines.
+- Converting an ASS/SSA file, or an SRT file with ASS codes, no longer writes drawn shapes as text such as "m 0 0 l 100 0".
+- Converting an SRT file removes position and style codes such as `{\an8}` from the text; ordinary `{braces}` stay.
+- Converting a WebVTT file keeps the speaker names of its `<v Name>` tags; several speakers in one subtitle are named in the text.
 - The cover and PDF links of the first book open again.
 - On Linux, the window has its own class, so a dock can match it to its launcher and icon. `update.sh` now refreshes the launcher too; run it twice the first time, or `install.sh` once.
 - The Linux installer names the missing PortAudio library when the microphone cannot be used, and so do Live and voice recording.
@@ -44,6 +50,16 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - On Linux with GNOME, the tray icon brings a minimised window back.
 - On Linux, and on a Mac when run from source, a bundled Microsoft library (ONNX Runtime) no longer reports to Microsoft about its own use while the app transcribes, which it did even with **File → Work offline** on. No published download for Windows or macOS contains that reporting code.
 - On Linux, "Minimise to system tray" is greyed out with the reason on a desktop that shows no tray icons.
+- A file name pattern that repeats `{base}`, such as `{base}/{base}.{ext}`, saves in a folder beside the recording instead of in the recovery folder.
+- The assistant tool `transcribe_file` accepts every media type of the app, also `.ts`, `.m4v` and `.mpg`, and names the accepted types when it refuses a file.
+- `gui.py transcribe --audio-track` with a number the file does not have says how many audio tracks there are.
+- `gui.py transcribe --language` with an unknown language stops at once with exit code 2 and the list of codes instead of detecting the language. It also takes English names such as `persian`.
+- Search in transcripts shows "100+ results" when more than 100 lines match, instead of "100 results".
+- On the Download tab, a `file:` link and a link that redirects to itself get a plain sentence instead of the text of yt-dlp.
+- On Windows, a file or folder whose path is too long is named as such, with the reason first, also for single files of a dropped folder and for several files chosen together.
+- The app opens at once even when the sound system of the computer does not answer. **Start listening** waits for the first look at the microphones and says so, and so does the voice recording.
+- On a Mac, Control-click opens the menu of a right click in the transcript, the Queue, the Download list and the log, and keeps the selected rows.
+- A very long caption no longer pushes the player buttons out of the transcript window: it gets a scrollbar and follows the spoken word.
 
 ## [2.7.0] - 2026-12-24
 

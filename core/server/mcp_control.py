@@ -9,6 +9,7 @@ from pathlib import Path
 from typing import Any
 
 from core import config
+from core.media_types import MEDIA_EXTENSIONS
 from core.server.jobs import QueueFull, public_error_text
 from core.server.mcp import _LANGUAGE_HELP, _ToolError, _check_keys, _schema, _tool_result
 
@@ -107,9 +108,11 @@ def allowed_file(raw: Any, cfg: dict[str, Any]) -> tuple[Path, Path]:
         raise _ToolError("Add a trusted folder to mcp_allowed_folders in the app configuration, then retry")
     try:
         physical = path.resolve(strict=True)
-        if not physical.is_file() or physical.suffix.lower() not in {
-                ".wav", ".mp3", ".mp4", ".m4a", ".flac", ".ogg", ".opus", ".aac", ".wma", ".webm", ".mkv", ".mov", ".avi"}:
+        if not physical.is_file():
             raise _ToolError("path must be an existing regular audio or video file")
+        if physical.suffix.lower() not in MEDIA_EXTENSIONS:
+            raise _ToolError(f"{physical.suffix!r} is not a supported media type; use one of: "
+                             f"{', '.join(MEDIA_EXTENSIONS)}")
         # Windows alternate data streams and device namespace paths are not media.
         if ":" in physical.name or raw.startswith(("\\\\?\\", "\\\\.\\")):
             raise _ToolError("special device paths are refused")

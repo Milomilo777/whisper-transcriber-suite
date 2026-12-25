@@ -84,7 +84,7 @@ def caption_lang_map(payload: dict) -> dict[str, str]:
 
 
 _LINK_RE = re.compile(
-    r"^(?:[a-z][a-z0-9+.-]*://\S+"           # https://..., ftp://...
+    r"^(?!file:)(?:[a-z][a-z0-9+.-]*://\S+"  # https://..., ftp://...; a local file is no video link
     r"|www\.\S+"                              # www.example.com/...
     r"|[\w-]+(?:\.[\w-]+)*\.[a-z]{2,}(?:[/?#]\S*)?"  # youtu.be/x, example.com
     r"|[A-Za-z0-9_-]{11}"                     # a bare YouTube video id
@@ -144,7 +144,8 @@ def plain_lookup_error(message: str) -> str:
     kind = classify_model_download_error(message)
     if kind in (ERROR_KIND_NETWORK, ERROR_KIND_TLS):
         return model_download_next_step(kind)
-    if "unsupported url" in message.lower() or _PAGE_GONE.search(message):
+    if ("unsupported url" in message.lower() or "redirect loop" in message.lower()
+            or _PAGE_GONE.search(message)):
         return _("Could not read formats for this URL")
     if _VIDEO_GONE.search(message):  # with the site's own reason: removed, blocked here, or only for now
         return _("Could not read formats for this URL") + "\n" + _PROGRAM_PREFIX.sub("", message, count=1)

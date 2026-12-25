@@ -37,10 +37,10 @@ _PRECISION = {"srt": 0.001, "vtt": 0.001, "tsv": 0.001, "json": 1e-9,
               "ass": 0.01, "elan": 0.001, "inqscribe": 0.01, "otr": 0.001}
 FORMATS = sorted(_PRECISION)
 RUNS = 300
-# SubRip has no escape syntax: text that is itself a formatting tag is read
-# back as formatting, and "-->" is written as an arrow (see
+# SubRip has no escape syntax: text that is itself a formatting tag or an
+# override code such as {\k5} is read back as formatting, and "-->" is written as an arrow (see
 # core.writers.base.escape_cue_separator). Both are documented limits.
-_SRT_TAG_TEXT = re.compile(r"</?(?:i|b|u|s)>|<font(?:\s[^<>]*)?>|</font>", re.IGNORECASE)
+_SRT_TAG_TEXT = re.compile(r"</?(?:i|b|u|s)>|<font(?:\s[^<>]*)?>|</font>|\{\\[a-z][^{}]*\}", re.IGNORECASE)
 
 
 def _expected(fmt: str, text: str) -> str | None:

@@ -661,3 +661,72 @@ def test_browse_with_one_file_asks_nothing(monkeypatch, tmp_path) -> None:
     fake = _fake_app()
     App.browse(fake)  # type: ignore[arg-type]
     assert fake.fv.get() == one
+
+
+# --- a path Windows cannot open -----------------------------------------------------
+
+
+@pytest.fixture
+def long_paths_off(monkeypatch: pytest.MonkeyPatch) -> str:
+    """A Windows PC with long paths off, on any system: 260 characters and more need the
+    extended form. Returns a folder of 230 characters."""
+    folder = "C:\\" + "x" * 226
+    exists = lambda path: len(path) < 260 or path.startswith("\\\\?\\")  # noqa: E731
+    monkeypatch.setattr("core.paths.windows_io_path", lambda path: "\\\\?\\" + path if len(path) >= 248 else path)
+    monkeypatch.setattr("os.path.isfile", lambda path: exists(str(path)) and str(path).endswith(".wav"))
+    monkeypatch.setattr("os.path.isdir", lambda path: exists(str(path)) and not str(path).endswith((".wav", "gone")))
+    monkeypatch.setattr("os.path.exists", lambda path: exists(str(path)) and not str(path).endswith("gone"))
+    return folder
+
+
+REASON = "The path is too long. Move the file or folder, or shorten its name."
+
+
+@pytest.mark.parametrize("name", ["a" * 40 + ".wav", "گفتگوی خیلی طولانی " * 3 + ".wav", "b" * 60])
+def test_a_path_windows_cannot_open_names_the_reason_first(long_paths_off: str, name: str) -> None:
+    fake = _fake_app(_bulk_enqueue=len)
+    path = long_paths_off + "\\" + name
+    App.open_paths(fake, [path])
+    assert fake.fv.get() == "" and len(fake.logs) == 1
+    line = fake.logs[0]
+    assert line.person.startswith(REASON) and len(line.person) < len(REASON) + 60
+    assert path in line
+
+
+def test_the_long_names_in_a_dropped_folder_are_not_passed_over(long_paths_off: str, monkeypatch) -> None:
+    names = ["short.wav", "long" * 10 + ".wav", "notes.txt"]
+    monkeypatch.setattr("os.listdir", lambda _folder: names)
+    queued: list[Any] = []
+    fake = _fake_app(_bulk_enqueue=queued.extend)
+    App.open_paths(fake, [long_paths_off])
+    assert fake.fv.get().endswith("short.wav") and not queued
+    assert [line.person for line in fake.logs if str(getattr(line, "person", "")).startswith(REASON)]
+
+
+def test_a_path_that_does_not_exist_is_not_called_too_long(long_paths_off: str) -> None:
+    from app.widgets.tabs import file_ready_state
+
+    gone = long_paths_off + "\\" + "c" * 60 + "gone"
+    fake = _fake_app(_bulk_enqueue=len)
+    App.open_paths(fake, [gone])
+    assert "too long" not in fake.logs[0].person
+    assert "File not found" in file_ready_state(gone)[1]
+    assert file_ready_state(long_paths_off + "\\" + "d" * 60 + ".wav") == ("missing", REASON)
+
+
+@pytest.mark.parametrize("others", [False, True])
+def test_choosing_several_files_names_a_path_that_is_too_long(
+    long_paths_off: str, monkeypatch, run_batch_checks_inline, others: bool,
+) -> None:
+    shown: list[tuple[str, str]] = []
+    monkeypatch.setattr(app_mod, "show_error", lambda _m, title, text, **k: shown.append((text, k["detail"])))
+    fake = run_batch_checks_inline(_fake_app())
+    batches: list[Any] = []
+    fake._check_task_destinations = lambda tasks, _go: batches.append([t.file_path for t in tasks])
+    long = [long_paths_off + "\\" + letter * 60 + ".wav" for letter in "ab"]
+    short, gone = long_paths_off + "\\ok.wav", long_paths_off + "\\gone"
+    App._bulk_enqueue(fake, [*long, *([short, gone] if others else [])])
+    assert batches == ([[short]] if others else [])
+    assert shown[-1][0].startswith(REASON) and shown[-1][1] == "\n".join(long)
+    assert [detail for _text, detail in shown[:-1]] == ([gone] if others else [])
+    assert any(all(path in line for path in long) for line in fake.logs)

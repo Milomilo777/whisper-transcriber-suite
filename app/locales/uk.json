@@ -2082,6 +2082,8 @@
     "The waiting files are not remembered after a restart.": "Файли, що очікують, не збережуться в черзі після перезапуску.",
     "Double-click a sentence to correct it.": "Двічі клацніть речення, щоб виправити його.",
     "It may be damaged or incomplete. Try a new copy.": "Можливо, він пошкоджений або неповний. Спробуйте нову копію.",
-    "To use the microphone, install this package and try again:": "Щоб користуватися мікрофоном, встановіть цей пакет і спробуйте ще раз:"
+    "To use the microphone, install this package and try again:": "Щоб користуватися мікрофоном, встановіть цей пакет і спробуйте ще раз:",
+    "The path is too long. Move the file or folder, or shorten its name.": "Шлях задовгий. Перемістіть файл або папку чи скоротіть назву.",
+    "The sound system of this computer is not ready yet. Please wait a moment.": "Звукова система цього комп'ютера ще не готова. Зачекайте трохи."
   }
 }

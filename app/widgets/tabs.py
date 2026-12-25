@@ -25,11 +25,13 @@ from app.theme import fonts, tokens
 from app.widgets import WidgetResult
 from app.widgets.accuracy_choice import AccuracyChoice
 from app.widgets.disclosure import Disclosure
+from app.widgets.platform import bind_context_menu
 from app.widgets.tooltip import bind_tooltip, help_icon, section_labelframe
 from app.widgets.wheel import WheelSteps
 from app.widgets.wrap_row import WrapRow, wrap_to_width
 from core import distribution
 from core.config import effective_word_timestamps
+from core.paths import too_long_for_windows
 
 if TYPE_CHECKING:
     from app.app import App
@@ -822,6 +824,14 @@ def elide_middle(name: str, limit: int = READY_NAME_MAX) -> str:
     return name[: limit - tail - 1] + "…" + name[-tail:]
 
 
+def path_too_long_text(path: str = "") -> str:
+    """Why Windows cannot open a file or folder that exists; ``path`` is named after the reason. No Tk."""
+    import os
+
+    text = _("The path is too long. Move the file or folder, or shorten its name.")
+    return display(f"{text} {elide_middle(os.path.basename(path))}") if path else text
+
+
 def elide_to_width(name: str, fits: Callable[[str], bool]) -> str:
     """The longest ``elide_middle`` cut of ``name`` that ``fits`` accepts (``name`` itself when
     it fits; the 12-character cut when nothing does). No Tk."""
@@ -900,6 +910,8 @@ def file_ready_state(text: str, duration: float | None = None, *, probe: bool = 
     if path.startswith(("http://", "https://")) and not distribution.is_store_build():
         return "link", _("Link: it downloads first, then transcribes.")
     if not os.path.isfile(path):
+        if too_long_for_windows(path):
+            return "missing", path_too_long_text()
         return "missing", _("File not found: check the path, or click Browse files...")
     transcribable = is_transcribable(path) if probe else cached_transcribable(path)
     if transcribable is None:
@@ -2128,11 +2140,7 @@ def build_queue_tab(app: "App", parent: ttk.Frame) -> None:
     queue_device_badge.pack(side="right", padx=(12, 0))
     ttk.Label(status_line, textvariable=app.status_var, width=1).pack(side="left", fill="x", expand=True)
     app.register_device_badge_label(queue_device_badge)
-    app.tree.bind("<Button-3>", app.menu_row)
-    if sys.platform == "darwin":
-        # macOS Tk generates Button-2 for a right-click (Button-3 is
-        # the rarely-used third button there).
-        app.tree.bind("<Button-2>", app.menu_row)
+    bind_context_menu(app.tree, app.menu_row)
     # Double-click on a finished row -> its transcript (App.queue_row_double_click).
     app.tree.bind("<Double-Button-1>", app.queue_row_double_click)
     app.row_map = {}
@@ -2804,11 +2812,7 @@ def build_download_tab(app: "App", parent: ttk.Frame) -> None:
     app.download_tree.configure(yscrollcommand=_dvsb.set)
     app.download_tree.grid(row=0, column=0, sticky="nsew")
     _dvsb.grid(row=0, column=1, sticky="ns")
-    app.download_tree.bind("<Button-3>", app.download_menu_row)
-    if sys.platform == "darwin":
-        # See the Queue-tab tree binding above: macOS right-click is
-        # Button-2, not Button-3.
-        app.download_tree.bind("<Button-2>", app.download_menu_row)
+    bind_context_menu(app.download_tree, app.download_menu_row)
     # See `app.row_map` above — annotation belongs on the class.
     app.download_row_map = {}
 

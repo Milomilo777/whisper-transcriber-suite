@@ -13,6 +13,7 @@ import types
 import pytest
 
 from app.widgets import audio_visualizer as av
+from tests.app.tk_pump import wait_for_scan
 
 RATE = 16_000
 
@@ -268,6 +269,7 @@ def test_live_tab_embeds_visualizer(root):
     app.clipboard_append = root.clipboard_append
     frame = ttk.Frame(root)
     live_tab.build_live_tab(app, frame)
+    wait_for_scan(root, app)
     frame.pack(fill="both", expand=True)
     root.update()
     assert getattr(app, "live_visualizer", None) is not None

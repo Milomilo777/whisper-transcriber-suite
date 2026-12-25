@@ -28,6 +28,7 @@ import threading
 import time
 import tkinter as tk
 import uuid
+from collections.abc import Mapping
 from dataclasses import dataclass, field
 from pathlib import Path
 from tkinter import filedialog, ttk
@@ -803,6 +804,8 @@ class _InterruptedRecordings:
         self._background(work, saving=destination is not None)
 
 
+#: The first device scan is still waiting for the system's sound service.
+SOUND_NOT_READY = N_("The sound system of this computer is not ready yet. Please wait a moment.")
 _WINDOWS_BLOCKED = N_("Windows is blocking the microphone — choose Open System Settings to allow access.")
 
 
@@ -914,7 +917,8 @@ def build_live_tab(app: Any, parent: Any) -> None:
         source_cell, textvariable=translated_choice_var(src, app.live_source_var, source_labels),
         state="readonly", width=28,
     )
-    _refresh_sources(app)
+    # What the system can have at all; the first scan knows more.
+    _refresh_sources(app, dict.fromkeys(("loopback", "dual"), os.name == "nt"))
     app.live_source_combo.pack(side="left", padx=(6, 0))
     app.live_source_combo.bind(
         "<<ComboboxSelected>>", lambda _e: _source_changed(app)
@@ -1100,7 +1104,10 @@ def build_live_tab(app: Any, parent: Any) -> None:
     ttk.Button(actions, text=pgettext("button", "Clear"),
                command=lambda: _clear(app)).pack(side="left", padx=(8, 0))
 
-    _refresh_devices(app)
+    # The sound library asks the sound service of the system while it is imported, and that
+    # service may not answer: nothing here may import it, or the window never opens.
+    _apply_devices(app, [])
+    _scan_devices(app, _first_scan)
     _sync_device_state(app)
 
 
@@ -1128,15 +1135,10 @@ def _keep_the_end(box: tk.Text, bar: ttk.Scrollbar) -> None:
 # ------------------------------------------------------------- devices
 
 
-def _refresh_devices(app: Any) -> None:
+def _first_scan() -> list[Any]:
     from core import live as _live
 
-    try:
-        devices = _live.list_input_devices()
-    except Exception:
-        logger.exception("Listing input devices failed")
-        devices = []
-    _apply_devices(app, devices)
+    return _live.list_input_devices()
 
 
 def _apply_devices(app: Any, devices: list[Any]) -> None:
@@ -1168,18 +1170,37 @@ def _rescan_devices(app: Any) -> None:
             or getattr(app, "vc_recorder", None) is not None):
         return
     app._live_language_check = None
+    _scan_devices(app, recorder.rescan_mic_devices)
+
+
+def _scan_devices(app: Any, scan: Callable[[], list[Any] | None]) -> None:
+    """Run ``scan`` off the Tk thread, with Start off until it is back. The same thread asks which
+    sources there are, because that imports the sound libraries too."""
+    from core import live as _live
+
     app._live_scanning = True
     button = app.live_refresh_btn
     button.configure(state="disabled")
     app.live_start_btn.configure(state="disabled")
-    result: list[None | list[recorder.InputDevice]] = []
+    status = getattr(app, "live_status_var", None)
+    waiting, before = translate(SOUND_NOT_READY), ""
+    if status is not None:
+        before = status.get()
+        status.set(waiting)
+    result: list[None | list[Any]] = []
+    sources: dict[str, bool] = {}
 
     def worker() -> None:
+        devices: list[Any] | None = []
         try:
-            result.append(recorder.rescan_mic_devices())
+            devices = scan()
         except Exception:
-            logger.exception("Could not refresh microphones")
-            result.append([])
+            logger.exception("Could not list the microphones")
+        try:
+            sources.update({mode: _live.is_available(mode) for mode in ("loopback", "dual")})
+        except Exception:
+            logger.exception("Could not check the audio sources")
+        result.append(devices)
 
     def settle() -> None:
         if (app.live_refresh_btn is not button or getattr(app, "_closing", False)
@@ -1192,28 +1213,29 @@ def _rescan_devices(app: Any) -> None:
         button.configure(state="normal")
         if not getattr(app, "_live_model_downloading", False):
             app.live_start_btn.configure(state="normal")
+        if status is not None and status.get() == waiting:
+            status.set(before)
         if result[0] is not None:
             _apply_devices(app, result[0])
-        if hasattr(app, "live_source_combo"):
-            _refresh_sources(app)
+        if sources and hasattr(app, "live_source_combo"):
+            _refresh_sources(app, sources)
             _sync_device_state(app)
 
     try:
-        threading.Thread(target=worker, name="live-rescan", daemon=True).start()
+        threading.Thread(target=worker, name="live-scan", daemon=True).start()
     except RuntimeError:
         logger.exception("Could not launch microphone refresh")
         result.append(None)
     settle()
 
 
-def _refresh_sources(app: Any) -> None:
-    """Recheck Windows access after returning from the privacy settings."""
-    from core import live as _live
-
+def _refresh_sources(app: Any, available: Mapping[str, bool]) -> None:
+    """Offer the sources the last scan found. Rechecks Windows access after returning from the
+    privacy settings."""
     sources = [_SOURCE_MIC]
-    if _live.is_available("loopback"):
+    if available.get("loopback"):
         sources.append(_SOURCE_SYSTEM)
-    if _live.is_available("dual") and not _windows_mic_blocked():
+    if available.get("dual") and not _windows_mic_blocked():
         sources.append(_SOURCE_DUAL)
     app._live_dual_available = _SOURCE_DUAL in sources
     app._live_system_available = _SOURCE_SYSTEM in sources

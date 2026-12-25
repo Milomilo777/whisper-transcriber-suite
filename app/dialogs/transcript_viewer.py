@@ -67,9 +67,10 @@ from app.widgets.reading_text import EditView, ReadingText, begins_rtl
 from app.widgets.shaped_rows import for_label
 from app.widgets.status_bar import clip_to_width
 from app.widgets.platform import (
-    is_darwin, open_async, open_file, open_folder, reveal_label,
+    bind_context_menu, is_darwin, open_async, open_file, open_folder, reveal_label,
 )
 from app.widgets.tooltip import bind_tooltip, help_icon
+from app.widgets.wheel import WheelSteps
 from core import burn_subs, clip_export, corrections, distribution, paths as core_paths, segment_ops, subtitle_edit, subtitle_qc
 from core.config import save_config
 from core.media_types import MEDIA_EXTENSIONS
@@ -186,6 +187,77 @@ def _caption_text(label: ttk.Label, text: str) -> str:
     if rtl_shaping.applies():
         return for_label(label, text, begins_rtl(text))
     return _in_reading_order(text)
+
+
+class _CaptionBox(ttk.Frame):
+    """The caption under the player. A long one gets a scrollbar and a part of the pane's height;
+    with all of it, the play and skip buttons under the picture had no room left."""
+
+    def __init__(self, pane: ttk.Frame) -> None:
+        super().__init__(pane, name="caption")
+        self._pane = pane
+        self._view = ttk.Frame(self)
+        self._view.pack(side="left", fill="both", expand=True)
+        self.label = ttk.Label(self._view, text="\n", justify="left", wraplength=px(380), padding=(2, 4))
+        # Two lines at least: the player does not jump when a caption needs the second one.
+        self._least = self.label.winfo_reqheight()
+        self.label.configure(text="")
+        self.label.place(x=0, y=0, relwidth=1)
+        self._view.configure(height=self._least)
+        self._ruler = ttk.Label(self._view, justify="left", padding=(2, 4))  # never shown
+        self._bar = ttk.Scrollbar(self, orient="vertical", command=self._on_bar)
+        self._top = 0
+        self._steps = WheelSteps()
+        for widget in (self._view, self.label):
+            for sequence in ("<MouseWheel>", "<Button-4>", "<Button-5>"):
+                widget.bind(sequence, self._on_wheel)
+        self.label.bind("<Configure>", self._fit)
+        pane.bind("<Configure>", self._fit, add="+")
+
+    def bind_width(self, changed: "Callable[[tk.Event[tk.Misc]], None]") -> None:
+        self._view.bind("<Configure>", changed)
+
+    def _fit(self, _event: object = None) -> None:
+        whole = self.label.winfo_reqheight()
+        height = min(max(whole, self._least), max(self._least, self._pane.winfo_height() // 3))
+        if height != int(str(self._view.cget("height"))):
+            self._view.configure(height=height)
+        if whole <= height:
+            self._bar.pack_forget()
+        elif not self._bar.winfo_manager():
+            self._bar.pack(**rtl_layout.pack_kw(self._bar, side="right", fill="y", before=self._view))
+        self.scroll_to(self._top)
+
+    def scroll_to(self, top: float) -> None:
+        whole, height = self.label.winfo_reqheight(), int(str(self._view.cget("height")))
+        self._top = max(0, min(int(top), whole - height))
+        self.label.place_configure(y=-self._top)
+        self._bar.set(self._top / max(1, whole), min(1.0, (self._top + height) / max(1, whole)))
+
+    def follow(self, spoken: str) -> None:
+        """Bring the row where ``spoken``, the text up to and with the current word, ends into view."""
+        self.update_idletasks()  # the new text may have another height
+        height = int(str(self._view.cget("height")))
+        if self.label.winfo_reqheight() <= height:
+            return
+        # Rows hold unlike numbers of characters (short lines, wide letters), so lay the text out.
+        self._ruler.configure(wraplength=str(self.label.cget("wraplength")))
+        self._ruler.configure(text=_caption_text(self._ruler, spoken))
+        end, line = self._ruler.winfo_reqheight(), self._least // 2
+        # One row more: letters that follow without a space can move the word to the next row.
+        if not self._top + line <= end <= self._top + height - line:
+            self.scroll_to(end - line)
+
+    def _on_bar(self, what: str, amount: str, unit: str = "") -> None:
+        if what == "moveto":
+            self.scroll_to(float(amount) * self.label.winfo_reqheight())
+        else:
+            step = int(str(self._view.cget("height"))) if unit == "pages" else self._least // 2
+            self.scroll_to(self._top + int(amount) * step)
+
+    def _on_wheel(self, event: "tk.Event[Any]") -> str:
+        self.scroll_to(self._top + self._steps(event) * self._least)
+        return "break"
 
 
 def _seg_words(seg: dict[str, Any]) -> list[Any]:
@@ -1447,11 +1519,7 @@ class TranscriptViewer(tk.Toplevel):
         # Right-click menu — currently only the speaker rename entry,
         # extensible later. Track which item was clicked so the menu
         # acts on the right row even when no row is selected.
-        self.tree.bind("<Button-3>", self._on_segment_right_click)
-        if sys.platform == "darwin":
-            # macOS Tk generates Button-2 for a right-click (Button-3 is
-            # the rarely-used third button there).
-            self.tree.bind("<Button-2>", self._on_segment_right_click)
+        bind_context_menu(self.tree, self._on_segment_right_click)
 
         right = ttk.Frame(body, padding=(8, 0, 0, 0))
         body.add(right, weight=2)
@@ -2227,26 +2295,21 @@ class TranscriptViewer(tk.Toplevel):
         # Karaoke word panel — shows the active segment's words with
         # the current one highlighted. When the segment has no word
         # timestamps, falls back to the segment text.
-        self._words_lbl = ttk.Label(
-            parent, text="\n", justify="left", width=1, wraplength=px(380), padding=(2, 4),
-        )
-        # Two lines at least: the player does not jump when a caption needs the second one.
-        caption = ttk.Frame(parent, name="caption")
-        caption.columnconfigure(0, weight=1)
-        caption.rowconfigure(0, minsize=self._words_lbl.winfo_reqheight())
-        self._words_lbl.configure(text="")
-        self._words_lbl.grid(in_=caption, row=0, column=0, sticky="new")
-        self._words_lbl.lift(caption)
+        caption = self._caption = _CaptionBox(parent)
+        self._words_lbl = caption.label
         # As wide as the pane, but Tk tears a longer right-to-left row into pieces.
         most = longest_row(tkfont.Font(root=caption, font=ttk.Style(caption).lookup("TLabel", "font")
                                        or "TkDefaultFont").measure)
 
         def on_width(event: "tk.Event[tk.Misc]") -> None:
-            self._words_lbl.configure(wraplength=max(1, min(event.width - 6, most or event.width)))
+            wrap = max(1, min(event.width - 6, most or event.width))
+            if str(self._words_lbl.cget("wraplength")) == str(wrap):
+                return  # to lay out a very long right-to-left text again takes a second
+            self._words_lbl.configure(wraplength=wrap)
             if rtl_shaping.applies():  # its rows are made for the old width
                 self._refresh_caption()
 
-        caption.bind("<Configure>", on_width)
+        caption.bind_width(on_width)
         caption.pack(fill="x", pady=(8, 0), side="bottom", before=self._transport)
 
         if self.vlc_mod is None:
@@ -4765,6 +4828,9 @@ class TranscriptViewer(tk.Toplevel):
                 pass
         self._active_segment_idx = idx
         self._active_word_idx = None
+        caption: _CaptionBox | None = getattr(self, "_caption", None)  # the Store edition has none
+        if caption is not None:
+            caption.scroll_to(0)
         if idx is None:
             # Clear the karaoke word panel so a stale highlighted
             # word doesn't linger between segments.
@@ -4855,10 +4921,12 @@ class TranscriptViewer(tk.Toplevel):
             return
         self._active_word_idx = active_w_idx
         active_word = words[active_w_idx] if active_w_idx is not None else None
-        self._words_lbl.configure(text=_caption_text(self._words_lbl, "".join(
-            f"{sep}[{token}]" if word is active_word else sep + token
-            for word, token, sep in aligned
-        )))
+        parts = [f"{sep}[{token}]" if word is active_word else sep + token for word, token, sep in aligned]
+        self._words_lbl.configure(text=_caption_text(self._words_lbl, "".join(parts)))
+        caption: _CaptionBox | None = getattr(self, "_caption", None)
+        if caption is not None and active_word is not None:
+            at = next((i for i, (word, _token, _sep) in enumerate(aligned) if word is active_word), 0)
+            caption.follow("".join(parts[:at + 1]))
 
     # -- cleanup ---------------------------------------------------------
 

@@ -16,7 +16,7 @@ import pytest
 from tests.timing import HANG_TIMEOUT
 
 tk = pytest.importorskip("tkinter")
-from tests.app.tk_pump import pump as _update
+from tests.app.tk_pump import pump as _update, wait_for_scan
 from tkinter import ttk  # noqa: E402
 
 from app import rtl_shaping  # noqa: E402
@@ -70,6 +70,7 @@ def built(app, root, monkeypatch):
         )
     frame = ttk.Frame(root)
     live_tab.build_live_tab(app, frame)
+    wait_for_scan(root, app)
     frame.pack(fill="both", expand=True)
     _update(root)
     return app
@@ -109,6 +110,7 @@ def test_system_audio_is_only_offered_when_supported(app, root, monkeypatch):
     monkeypatch.setattr(_live, "is_available", lambda mode="mic": False)
     frame = ttk.Frame(root)
     live_tab.build_live_tab(app, frame)
+    wait_for_scan(root, app)
     _update(root)
     assert list(app.live_source_combo.cget("values")) == ["Microphone"]
 
@@ -192,24 +194,27 @@ def test_default_device_maps_to_none(built):
     assert live_tab._selected_device_index(built) is None
 
 
-def test_named_device_maps_to_its_index(built, monkeypatch):
+def test_named_device_maps_to_its_index(built, root, monkeypatch):
     from core import live as _live
 
     dev = types.SimpleNamespace(index=3, name="USB Mic")
     monkeypatch.setattr(_live, "list_input_devices", lambda: [dev])
-    live_tab._refresh_devices(built)
+    live_tab._scan_devices(built, live_tab._first_scan)
+    wait_for_scan(root, built)
     built.live_device_var.set("3: USB Mic")
     assert live_tab._selected_device_index(built) == 3
 
 
-def test_device_listing_failure_does_not_break_the_tab(built, monkeypatch):
+def test_device_listing_failure_does_not_break_the_tab(built, root, monkeypatch):
     from core import live as _live
 
     def boom():
         raise RuntimeError("audio subsystem exploded")
 
     monkeypatch.setattr(_live, "list_input_devices", boom)
-    live_tab._refresh_devices(built)   # must not raise
+    live_tab._scan_devices(built, live_tab._first_scan)   # must not raise
+    wait_for_scan(root, built)
+    assert str(built.live_start_btn.cget("state")) == "normal"
     assert "Default input device" in list(built.live_device_combo.cget("values"))
 
 
@@ -636,6 +641,7 @@ def test_missing_model_is_greyed_and_offers_download(app, root, monkeypatch, tmp
     app.app_config["hub_folder"] = str(tmp_path)  # empty hub: nothing downloaded
     frame = ttk.Frame(root)
     live_tab.build_live_tab(app, frame)
+    wait_for_scan(root, app)
     frame.pack()
     _update(root)
     menu = app.live_model_menu
@@ -652,6 +658,7 @@ def test_downloaded_model_is_bold_and_hides_download(app, root, monkeypatch):
     monkeypatch.setattr("core.model_manager.model_downloaded", lambda cfg, slug: True)
     frame = ttk.Frame(root)
     live_tab.build_live_tab(app, frame)
+    wait_for_scan(root, app)
     frame.pack()
     _update(root)
     assert not any("not downloaded" in lbl for lbl in _menu_labels(app))
@@ -663,6 +670,7 @@ def test_download_button_fetches_the_selected_model(app, root, monkeypatch, tmp_
     app.app_config["hub_folder"] = str(tmp_path)
     frame = ttk.Frame(root)
     live_tab.build_live_tab(app, frame)
+    wait_for_scan(root, app)
     frame.pack()
     _update(root)
     got: list[str] = []
@@ -1187,6 +1195,7 @@ def test_theme_switch_recolours_the_model_picker(app, root, monkeypatch, tmp_pat
     app.app_config["hub_folder"] = str(tmp_path)  # nothing downloaded: the grey entries
     frame = ttk.Frame(root)
     live_tab.build_live_tab(app, frame)
+    wait_for_scan(root, app)
     frame.pack()
     _update(root)
     dark = tokens.DARK_VARIANTS[tokens.TEXT_MISSING]
@@ -1627,6 +1636,7 @@ def test_dual_choice_keep_and_persistence(app, root, monkeypatch):
     monkeypatch.setattr(live_tab, "_windows_mic_blocked", lambda: False)
     app.app_config["live_source"] = "dual"
     live_tab.build_live_tab(app, ttk.Frame(root))
+    wait_for_scan(root, app)
     assert app.live_source_combo.get() == "Microphone + computer sound"
     assert app.live_device_combo.instate(["readonly"])
     assert app.live_keep_check.instate(["disabled", "selected"])
@@ -1647,6 +1657,7 @@ def test_dual_unavailable_falls_back_without_recording(app, root, monkeypatch):
     monkeypatch.setattr(live, "is_available", lambda mode: mode == "mic")
     monkeypatch.setattr(live, "list_input_devices", lambda: [])
     live_tab.build_live_tab(app, ttk.Frame(root))
+    wait_for_scan(root, app)
     assert app.live_source_combo.get() == "Microphone"
     assert "computer sound" in app.live_source_hint.cget("text").lower()
     assert app.app_config["live_source"] == "dual"
@@ -1711,7 +1722,7 @@ def test_permission_refresh_keeps_saved_dual_preference(built, monkeypatch):
     monkeypatch.setattr(live, "is_available", lambda mode: True)
     for denied in (True, False, True):
         monkeypatch.setattr(live_tab, "_windows_mic_blocked", lambda: denied)
-        live_tab._refresh_sources(built)
+        live_tab._refresh_sources(built, {"loopback": True, "dual": True})
         assert ("Microphone + computer sound" in built.live_source_combo["values"]) != denied
         assert built.live_source_combo.get() == (
             "Microphone" if denied else "Microphone + computer sound"
@@ -1810,6 +1821,7 @@ def test_the_language_starts_english_and_is_remembered(built, root, monkeypatch)
     for stored, shown in (("German", "German"), ("Auto", "Auto"), ("Klingon", "English"), (7, "English")):
         built.app_config["live_language"] = stored
         live_tab.build_live_tab(built, ttk.Frame(root))
+        wait_for_scan(root, built)
         assert built.live_lang_var.get() == shown
 
 
@@ -1855,3 +1867,52 @@ def test_the_text_is_followed_when_the_gap_note_takes_its_room(each_box, built, 
     live_tab._append_line(built, line)
     _update(root)
     assert box.index("@0,0") == first
+
+
+# ------------------------------------------------- a sound system that does not answer
+
+
+def test_the_tab_opens_while_the_sound_system_does_not_answer(app, root, monkeypatch):
+    """The import of the sound library waits for the system's sound service: on the window's
+    thread that kept the whole app from opening."""
+    from app.widgets import voice_clone_tab
+    from core import recorder
+
+    answers, asked = threading.Event(), threading.Event()
+
+    def import_failure(name):
+        assert threading.current_thread() is not threading.main_thread(), f"{name} imported by the window"
+        asked.set()
+        assert answers.wait(HANG_TIMEOUT)
+        return None
+
+    monkeypatch.setattr(recorder, "_import_failure", import_failure)
+    monkeypatch.setattr(recorder, "_list_mic_devices", lambda: (
+        recorder.mic_available() and [recorder.InputDevice(3, "USB Mic", 1, 48000, "MME")]))
+    monkeypatch.setattr(live_tab, "_windows_mic_blocked", lambda: False)
+    errors: list[str] = []
+    monkeypatch.setattr(voice_clone_tab, "show_error", lambda _app, _title, text, **_kw: errors.append(text))
+    app.app_config["live_source"] = "loopback" if live_tab.os.name == "nt" else "mic"
+    app.vc_recorder, app.vc_samples = None, []
+    try:
+        live_tab.build_live_tab(app, ttk.Frame(root))
+        assert asked.wait(HANG_TIMEOUT)
+        _update(root)
+        assert "not ready yet" in app.live_status_var.get()
+        assert app.live_start_btn.instate(["disabled"]) and app.live_refresh_btn.instate(["disabled"])
+        assert app.live_device_combo.get() == "Default input device"
+        assert live_tab._SOURCE_MODES[app.live_source_var.get()] == app.app_config["live_source"]
+        if live_tab.os.name == "nt":  # nothing is said to be missing yet
+            assert not app.live_source_hint.cget("text")
+        app.live_lang_combo.set("German")  # the rest of the tab works
+        live_tab._start(app)
+        live_tab._rescan_devices(app)
+        voice_clone_tab._record_sample(app)
+        assert app.live_session is None and app.vc_recorder is None
+        assert len(errors) == 1 and "not ready yet" in errors[0]
+    finally:
+        answers.set()
+    wait_for_scan(root, app)
+    assert app.live_status_var.get() == "Idle." and app.live_start_btn.instate(["!disabled"])
+    assert app.live_device_map == {"3: USB Mic": 3}
+    assert live_tab._SOURCE_MODES[app.live_source_var.get()] == app.app_config["live_source"]

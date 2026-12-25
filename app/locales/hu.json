@@ -2033,6 +2033,8 @@
     "The waiting files are not remembered after a restart.": "A várakozó fájlok újraindítás után nem maradnak meg a várólistán.",
     "Double-click a sentence to correct it.": "Kattintson duplán egy mondatra a javításához.",
     "It may be damaged or incomplete. Try a new copy.": "Lehet, hogy sérült vagy hiányos. Próbálja meg egy új másolattal.",
-    "To use the microphone, install this package and try again:": "A mikrofon használatához telepítse ezt a csomagot, majd próbálja újra:"
+    "To use the microphone, install this package and try again:": "A mikrofon használatához telepítse ezt a csomagot, majd próbálja újra:",
+    "The path is too long. Move the file or folder, or shorten its name.": "Az elérési út túl hosszú. Helyezze át a fájlt vagy mappát, vagy rövidítse le a nevét.",
+    "The sound system of this computer is not ready yet. Please wait a moment.": "A számítógép hangrendszere még nem áll készen. Várjon egy kicsit."
   }
 }

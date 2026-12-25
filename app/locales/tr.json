@@ -2033,6 +2033,8 @@
     "The waiting files are not remembered after a restart.": "Bekleyen dosyalar, uygulama yeniden başlatıldığında hatırlanmaz.",
     "Double-click a sentence to correct it.": "Düzeltmek için cümleye çift tıklayın.",
     "It may be damaged or incomplete. Try a new copy.": "Bozuk veya eksik olabilir. Yeni bir kopya deneyin.",
-    "To use the microphone, install this package and try again:": "Mikrofonu kullanmak için bu paketi yükleyip yeniden deneyin:"
+    "To use the microphone, install this package and try again:": "Mikrofonu kullanmak için bu paketi yükleyip yeniden deneyin:",
+    "The path is too long. Move the file or folder, or shorten its name.": "Yol çok uzun. Dosyayı veya klasörü taşıyın ya da adını kısaltın.",
+    "The sound system of this computer is not ready yet. Please wait a moment.": "Bu bilgisayarın ses sistemi henüz hazır değil. Lütfen biraz bekleyin."
   }
 }

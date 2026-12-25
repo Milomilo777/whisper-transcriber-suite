@@ -129,6 +129,20 @@ def _cli_transcribe(args: argparse.Namespace) -> int:
         print(f"error: file not found: {src}", file=sys.stderr)
         return 2
 
+    language = (args.language or "").strip()
+    if language.lower() == "auto":
+        language = ""
+    if language:
+        from core.language_prior import WHISPER_LANGUAGE_CODES, normalize_whisper_language
+        from core.writers.smtv_docx_writer import language_code
+
+        named = language_code(language)
+        if not named and (" " in language or not normalize_whisper_language(language)):
+            print(f"error: unknown language {language!r}; use an English name such as persian or one of: "
+                  f"{', '.join(WHISPER_LANGUAGE_CODES)}", file=sys.stderr)
+            return 2
+        language = named or language
+
     # Before the settings are read: a run that waited must see them as they are now.
     _wait_for_cli_turn()
     cfg = load_config()
@@ -218,8 +232,8 @@ def _cli_transcribe(args: argparse.Namespace) -> int:
     task.output_formats = list(formats)
     task.task_settings = task_settings.history_snapshot(cfg)
     task.audio_track = getattr(args, "audio_track", None)
-    if args.language:
-        task.language = args.language
+    if language:
+        task.language = language
 
     # History entry — match the GUI path so CLI usage doesn't
     # silently bypass the recent-files / statistics surfaces.
@@ -231,7 +245,7 @@ def _cli_transcribe(args: argparse.Namespace) -> int:
         history_id = history_db.insert_transcription(
             src,
             model=(cfg.get("model") or {}).get("name", ""),
-            language=args.language or "",
+            language=language,
             run_options=task_run_options(task, dispatched=True),
         )
     except Exception as e:  # noqa: BLE001
@@ -288,7 +302,7 @@ def _cli_transcribe(args: argparse.Namespace) -> int:
                 history_id, status,
                 output_paths=written,
                 duration_seconds=duration_s,
-                language="" if silent else (task.detected_language or args.language or ""),
+                language="" if silent else (task.detected_language or language),
                 error=NO_SPEECH_NOTE if silent else error_msg,
                 **extra,
             )
@@ -493,7 +507,8 @@ def _build_argparser() -> argparse.ArgumentParser:
                     help="zero-based audio track number (default: the file's default track)")
     tr.add_argument(
         "--language", "-l", default="",
-        help="force a language code (en, es, fa, …); empty = auto-detect",
+        help="force a language, by code (en, es, fa, …) or English name (persian); "
+             "empty or auto = auto-detect",
     )
     tr.add_argument(
         "--formats", "-f", nargs="+",

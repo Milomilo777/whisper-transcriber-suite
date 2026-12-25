@@ -894,6 +894,11 @@ def _record_sample(app: Any) -> None:
     from core.recorder import Recorder, mic_availability_reason, mic_available
     from core.voice_clone import MAX_REFERENCE_SAMPLES, session_work_dir
 
+    if getattr(app, "_live_scanning", False):
+        # The Live tab's scan is still importing the sound library: asking here would wait for it.
+        from app.widgets.live_tab import SOUND_NOT_READY
+        show_error(app, _("Cannot record"), translate(SOUND_NOT_READY))
+        return
     if not mic_available():
         from core.recorder import portaudio_install_command
         command = portaudio_install_command()

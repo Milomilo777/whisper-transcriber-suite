@@ -36,6 +36,7 @@ The app is not notarized by Apple, so the first launch is blocked with
 "Apple cannot check it for malicious software". To open it anyway:
 
 - macOS 14 and older: right-click the app → **Open** → **Open**.
+  If the first warning has no **Open** button, close it and do the same again.
 - macOS 15 and newer: **System Settings → Privacy & Security** → scroll
   down → **Open Anyway**.
 - Or in Terminal:
