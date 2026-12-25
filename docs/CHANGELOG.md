@@ -72,6 +72,18 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - When the graphics card could not be used and the processor does the work, the Transcribe tab says so under the running job, below the time left, and the Queue under its list, also for the transcript of a download. `gui.py transcribe` prints a warning with the reason and the time it will take.
 - A transcript that could not be entered in History, for example because the disk is full or its database cannot be opened, says so on its result card, not only in the log.
 - When another folder or memory stick turns up at the path of the watched folder, or one that was missing when the app started, the app says that the files already in it are not transcribed automatically.
+- The Windows uninstaller also removes the empty folders of a copy that was upgraded; about 900 stayed behind. Files and folders you added stay.
+- The voice option of the Windows installer names both downloads: 46 MB for ready-made voices, about 2 GB to copy a voice.
+- On Windows, a window that was closed maximised opens maximised again on the same monitor, instead of as large as the screen and partly beside it. It also comes back maximised from the tray.
+- The bar "Your first transcript is ready" appears under the tabs, so it no longer moves them while you click.
+- A small folder that stayed in the temporary files when the app closed during a hardware check is removed at the next check.
+- The list of the transcript viewer, where a search result opens, says how to correct a line: right-click it.
+- A line that is too long for the list of the transcript viewer ends with an ellipsis in every language.
+- At 150 % display scaling, "Next flagged line" and the star in the transcript viewer are no longer cut on a small screen.
+- On Windows and Linux, the buttons of a question (Yes, No, Cancel) are in the interface language.
+- On Linux with GNOME, the last line of a question, such as the one before the app closes, is no longer cut.
+- On Windows and Linux, starting the app again shows the window that is already open, also when it is hidden in the tray, and opens the given files there. `--second-copy` opens a second window on purpose.
+- On Python with Tk 9 (3.14), links, information signs and state texts of the main window keep their colours.
 
 ## [2.7.0] - 2026-12-24
 

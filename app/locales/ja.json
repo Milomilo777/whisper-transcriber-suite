@@ -1988,6 +1988,9 @@
     "The path is too long. Move the file or folder, or shorten its name.": "パスが長すぎます。ファイルまたはフォルダーを移動するか、名前を短くしてください。",
     "The sound system of this computer is not ready yet. Please wait a moment.": "このコンピューターのサウンドシステムはまだ準備ができていません。しばらくお待ちください。",
     "The graphics card could not be used, so this takes much longer.": "グラフィックカードを使用できなかったため、通常よりかなり時間がかかります。",
-    "The files already in the watched folder are not transcribed automatically.": "監視フォルダーにすでにあるファイルは、自動では文字起こしされません。"
+    "The files already in the watched folder are not transcribed automatically.": "監視フォルダーにすでにあるファイルは、自動では文字起こしされません。",
+    "Yes": "はい",
+    "No": "いいえ",
+    "Right-click a line to correct it.": "行を右クリックすると修正できます。"
   }
 }

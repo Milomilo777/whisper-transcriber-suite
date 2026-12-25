@@ -2037,6 +2037,9 @@
     "The path is too long. Move the file or folder, or shorten its name.": "Sökvägen är för lång. Flytta filen eller mappen, eller förkorta namnet.",
     "The sound system of this computer is not ready yet. Please wait a moment.": "Ljudsystemet på den här datorn är inte klart än. Vänta ett ögonblick.",
     "The graphics card could not be used, so this takes much longer.": "Grafikkortet kunde inte användas, så det här tar mycket längre tid.",
-    "The files already in the watched folder are not transcribed automatically.": "Filer som redan finns i den bevakade mappen transkriberas inte automatiskt."
+    "The files already in the watched folder are not transcribed automatically.": "Filer som redan finns i den bevakade mappen transkriberas inte automatiskt.",
+    "Yes": "Ja",
+    "No": "Nej",
+    "Right-click a line to correct it.": "Högerklicka på en rad för att rätta den."
   }
 }

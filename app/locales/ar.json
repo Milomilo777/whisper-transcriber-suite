@@ -2233,6 +2233,9 @@
     "The path is too long. Move the file or folder, or shorten its name.": "المسار طويل جدًا. انقل الملف أو المجلد، أو قصّر اسمه.",
     "The sound system of this computer is not ready yet. Please wait a moment.": "نظام الصوت في هذا الحاسوب ليس جاهزًا بعد. انتظر لحظة من فضلك.",
     "The graphics card could not be used, so this takes much longer.": "تعذّر استخدام بطاقة الرسومات، لذا سيستغرق هذا وقتًا أطول بكثير.",
-    "The files already in the watched folder are not transcribed automatically.": "الملفات الموجودة مسبقًا في مجلد المراقبة لا تُفرَّغ تلقائيًا."
+    "The files already in the watched folder are not transcribed automatically.": "الملفات الموجودة مسبقًا في مجلد المراقبة لا تُفرَّغ تلقائيًا.",
+    "Yes": "نعم",
+    "No": "لا",
+    "Right-click a line to correct it.": "انقر بزر الماوس الأيمن على سطر لتصحيحه."
   }
 }

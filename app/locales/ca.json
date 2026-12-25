@@ -2037,6 +2037,9 @@
     "The path is too long. Move the file or folder, or shorten its name.": "El camí és massa llarg. Moveu el fitxer o la carpeta, o escurceu-ne el nom.",
     "The sound system of this computer is not ready yet. Please wait a moment.": "El sistema de so d'aquest ordinador encara no està a punt. Espereu un moment.",
     "The graphics card could not be used, so this takes much longer.": "No s'ha pogut fer servir la targeta gràfica; per això triga molt més.",
-    "The files already in the watched folder are not transcribed automatically.": "Els fitxers que ja són a la carpeta vigilada no es transcriuen automàticament."
+    "The files already in the watched folder are not transcribed automatically.": "Els fitxers que ja són a la carpeta vigilada no es transcriuen automàticament.",
+    "Yes": "Sí",
+    "No": "No",
+    "Right-click a line to correct it.": "Feu clic amb el botó dret en una línia per corregir-la."
   }
 }

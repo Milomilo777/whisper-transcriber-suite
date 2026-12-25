@@ -36,6 +36,7 @@ core/server/jobs.py::post_webhook  only reached from _fire_webhook(), which skip
 core/server/netguard.py::connect_checked  only reached from post_webhook (skipped while offline) and the download proxy of server link jobs (queued jobs call offline.require_online first)
 core/server/dlproxy.py::_connect_through  only used by the download proxy of server link jobs (queued jobs call offline.require_online first)
 core/tts_kokoro.py::_fetch_archive  only reached after require_online("downloading the Kokoro voice model")
+core/second_start.py::_ask  connects only to 127.0.0.1, the window of this app that is already open
 core/local_llm_server.py::LocalLLMServer._health  connects only to 127.0.0.1 (LOOPBACK), the app's own llama-server child
 core/local_llm_server.py::LocalLLMServer.count_tokens  connects only to 127.0.0.1 (LOOPBACK), the app's own llama-server child
 core/local_llm_server.py::LocalLLMServer.open_chat  connects only to 127.0.0.1 (LOOPBACK), the app's own llama-server child

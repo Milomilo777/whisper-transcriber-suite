@@ -1,19 +1,25 @@
 """Cross-platform UI helpers."""
 from __future__ import annotations
 
+import logging
 import os
 import queue
 import subprocess
 import sys
 import threading
 import tkinter as tk
+import unicodedata
 from collections.abc import Callable
-from tkinter import messagebox, ttk
+from tkinter import commondialog, messagebox, ttk
+from typing import Any
 
+from app import i18n
 from app.i18n import _
 from app.widgets.error_dialog import show_error
 from core.opener import NoDefaultAppError
 from core.opener import run_opener as _run_opener
+
+logger = logging.getLogger(__name__)
 
 
 # Windows ERROR_NO_ASSOCIATION, raised by os.startfile for such a file.
@@ -43,6 +49,85 @@ def open_with_default_app(path: str) -> None:
         _run_opener(["open", path], path)
     else:
         _run_opener(["xdg-open", path], path)
+
+
+def translate_message_buttons(root: tk.Misc) -> None:
+    """Give message boxes the buttons of the interface language. Tk's own box (Linux) knows a few
+    languages and follows the desktop's, the box of Windows follows Windows. On macOS Tk has English
+    ones that cannot be changed."""
+    if i18n.current_language() == i18n.SOURCE_LANGUAGE:
+        texts = {"OK": "&OK", "Cancel": "&Cancel", "Yes": "&Yes", "No": "&No"}  # with their keys
+    else:
+        texts = {"OK": _("OK"), **_with_keys({"Yes": _("Yes"), "No": _("No"), "Cancel": _("Cancel")})}
+    if sys.platform == "win32":
+        texts = {name: i18n.plain(text) for name, text in texts.items()}
+        messagebox.Message.show = lambda box, **options: _show_with_buttons(box, options, texts)  # type: ignore
+    elif sys.platform != "darwin":
+        try:
+            root.tk.call("package", "require", "msgcat")
+            locale = root.tk.call("::msgcat::mclocale")
+            for name, text in texts.items():
+                root.tk.call("namespace", "inscope", "::tk", "::msgcat::mcset", locale, "&" + name, text)
+        except tk.TclError:  # Tk works without msgcat too, with English buttons
+            logger.warning("Message boxes keep the buttons of Tk", exc_info=True)
+        # GNOME opens such a box a few pixels lower than Tk asks, and the last line of the question is cut.
+        root.tk.call("bind", "Dialog", "<Map>", "wm minsize %W [winfo reqwidth %W] [winfo reqheight %W]")
+
+
+def _with_keys(texts: dict[str, str]) -> dict[str, str]:
+    """*texts* with "&" before the letter that presses the button: the first one, or the next free
+    one when it has an accent or is taken. Scripts without capitals have no such keys."""
+    at: dict[str, int] = {}
+    used: set[str] = set()
+    for first in (True, False):  # the first letters of all come before the other letters of one
+        for name, text in texts.items():
+            for index, letter in enumerate(text[:1] if first else text):
+                if (name not in at and letter.upper() != letter.lower() and letter.lower() not in used
+                        and not unicodedata.decomposition(letter)):
+                    at[name] = index
+                    used.add(letter.lower())
+    return {name: text[:at[name]] + "&" + text[at[name]:] if name in at else text for name, text in texts.items()}
+
+
+def _show_with_buttons(box: commondialog.Dialog, options: dict[str, Any], texts: dict[str, str]) -> Any:
+    """Show a message box of Windows with *texts*: they are set when Windows activates the window."""
+    if sys.platform != "win32":
+        raise OSError("Windows only")
+    import ctypes
+    from ctypes import wintypes
+
+    user32 = ctypes.WinDLL("user32")
+    hook_type = ctypes.WINFUNCTYPE(ctypes.c_ssize_t, ctypes.c_int, wintypes.WPARAM, wintypes.LPARAM)
+    user32.SetWindowsHookExW.restype = ctypes.c_void_p
+    user32.SetWindowsHookExW.argtypes = (ctypes.c_int, hook_type, ctypes.c_void_p, wintypes.DWORD)
+    user32.CallNextHookEx.restype = ctypes.c_ssize_t
+    user32.CallNextHookEx.argtypes = (ctypes.c_void_p, ctypes.c_int, wintypes.WPARAM, wintypes.LPARAM)
+    user32.UnhookWindowsHookEx.argtypes = (ctypes.c_void_p,)
+    user32.GetClassNameW.argtypes = (wintypes.HWND, wintypes.LPWSTR, ctypes.c_int)
+    user32.SetDlgItemTextW.argtypes = (wintypes.HWND, ctypes.c_int, wintypes.LPCWSTR)
+    # The numbers of the buttons. The only button of an "ok" box has the number of Cancel.
+    only_ok = str(options.get("type") or box.options.get("type") or "ok") == "ok"
+    buttons = {1: "OK", 2: "OK" if only_ok else "Cancel", 6: "Yes", 7: "No"}
+    done = False
+
+    def on_event(code: int, window: int, detail: int) -> int:
+        nonlocal done
+        if code == 5 and not done:  # HCBT_ACTIVATE
+            name = ctypes.create_unicode_buffer(16)
+            user32.GetClassNameW(window, name, 16)
+            if name.value == "#32770":
+                done = True
+                for number, button in buttons.items():
+                    user32.SetDlgItemTextW(window, number, texts[button])  # one that is not there: no effect
+        return user32.CallNextHookEx(None, code, window, detail)
+
+    callback = hook_type(on_event)
+    hook = user32.SetWindowsHookExW(5, callback, None, ctypes.windll.kernel32.GetCurrentThreadId())  # WH_CBT
+    try:
+        return commondialog.Dialog.show(box, **options)
+    finally:
+        if hook:
+            user32.UnhookWindowsHookEx(hook)
 
 
 _POLL_MS = 50

@@ -69,10 +69,20 @@ def _run_window(make_app: "type[App]", collector: "TkCollector", open_paths: lis
     # handler deleted by the wrong thread", Windows code 0x80000003).
     global _app_keepalive
     _app_keepalive = app
+    from .widgets.platform import translate_message_buttons
+    translate_message_buttons(app)
     if open_paths:
         paths = list(open_paths)
         app.after_idle(lambda: app.open_paths(paths))
-    app.mainloop()
+    from core import second_start
+    stop = second_start.listen(
+        lambda paths: app.show_again(paths), lambda call: app.post_to_main(call),
+        # While "Exit anyway?" is open the files would be lost with the window.
+        lambda: app._closing or getattr(app, "_exit_prompt_open", False))
+    try:
+        app.mainloop()
+    finally:
+        stop()
 
 
 def __getattr__(name: str):

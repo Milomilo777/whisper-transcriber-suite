@@ -2037,6 +2037,9 @@
     "The path is too long. Move the file or folder, or shorten its name.": "Het pad is te lang. Verplaats het bestand of de map, of kort de naam in.",
     "The sound system of this computer is not ready yet. Please wait a moment.": "Het geluidssysteem van deze computer is nog niet klaar. Wacht even.",
     "The graphics card could not be used, so this takes much longer.": "De grafische kaart kon niet worden gebruikt, dus dit duurt veel langer.",
-    "The files already in the watched folder are not transcribed automatically.": "Bestanden die al in de bewaakte map staan, worden niet automatisch getranscribeerd."
+    "The files already in the watched folder are not transcribed automatically.": "Bestanden die al in de bewaakte map staan, worden niet automatisch getranscribeerd.",
+    "Yes": "Ja",
+    "No": "Nee",
+    "Right-click a line to correct it.": "Klik met rechts op een regel om deze te corrigeren."
   }
 }

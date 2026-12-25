@@ -2086,6 +2086,9 @@
     "The path is too long. Move the file or folder, or shorten its name.": "הנתיב ארוך מדי. העבר את הקובץ או התיקייה, או קצר את השם.",
     "The sound system of this computer is not ready yet. Please wait a moment.": "מערכת השמע של המחשב הזה עדיין אינה מוכנה. המתן רגע.",
     "The graphics card could not be used, so this takes much longer.": "לא ניתן היה להשתמש בכרטיס המסך, ולכן זה נמשך הרבה יותר זמן.",
-    "The files already in the watched folder are not transcribed automatically.": "הקבצים שכבר נמצאים בתיקייה במעקב אינם מתומללים אוטומטית."
+    "The files already in the watched folder are not transcribed automatically.": "הקבצים שכבר נמצאים בתיקייה במעקב אינם מתומללים אוטומטית.",
+    "Yes": "כן",
+    "No": "לא",
+    "Right-click a line to correct it.": "לחצו לחיצה ימנית על שורה כדי לתקן אותה."
   }
 }

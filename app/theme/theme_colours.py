@@ -98,6 +98,33 @@ def recolour(root: tk.Misc, theme: str) -> int:
     return changed
 
 
+def keep_own_colours(root: tk.Misc) -> None:
+    """Tk 9: a new palette leaves the colours alone that the program gave a widget, as in Tk 8.6.
+
+    sv_ttk sets a palette for every theme, and Tk 9 puts it on every widget: links, (i) signs and
+    states lost their colour. Call once, before the first ``sv_ttk.set_theme``."""
+    if tk.TkVersion < 9:
+        return
+    root.tk.eval("""
+        if {[info procs ::tk::RecolorTree9] eq ""} {catch {auto_load tk_setPalette}}
+        if {[info procs ::tk::RecolorTree] ne "" && [info procs ::tk::RecolorTree9] eq ""} {
+            rename ::tk::RecolorTree ::tk::RecolorTree9
+            proc ::tk::RecolorTree {w colors} {
+                upvar $colors c
+                set own {}
+                foreach name [array names c] {
+                    set option -[string tolower $name]
+                    if {[catch {$w configure $option} value]} continue
+                    lassign $value -> dbname class default now
+                    if {$now ni [list "" $default [option get $w $name $class]]} {lappend own $option $now}
+                }
+                set result [::tk::RecolorTree9 $w c]
+                if {[llength $own]} {$w configure {*}$own}
+                return $result
+            }
+        }""")
+
+
 def fix_accent_button(root: tk.Misc) -> None:
     """Give the pressed primary button readable text (>= 4.5:1) in the theme just set.
 

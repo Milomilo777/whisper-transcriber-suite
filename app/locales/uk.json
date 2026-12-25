@@ -2086,6 +2086,9 @@
     "The path is too long. Move the file or folder, or shorten its name.": "Шлях задовгий. Перемістіть файл або папку чи скоротіть назву.",
     "The sound system of this computer is not ready yet. Please wait a moment.": "Звукова система цього комп'ютера ще не готова. Зачекайте трохи.",
     "The graphics card could not be used, so this takes much longer.": "Не вдалося використати відеокарту, тому це триватиме значно довше.",
-    "The files already in the watched folder are not transcribed automatically.": "Файли, які вже є в папці стеження, не розшифровуються автоматично."
+    "The files already in the watched folder are not transcribed automatically.": "Файли, які вже є в папці стеження, не розшифровуються автоматично.",
+    "Yes": "Так",
+    "No": "Ні",
+    "Right-click a line to correct it.": "Клацніть рядок правою кнопкою, щоб виправити його."
   }
 }

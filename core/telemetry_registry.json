@@ -201,6 +201,7 @@
         "core.resume_seam",
         "core.sample_clip",
         "core.search",
+        "core.second_start",
         "core.segment_ops",
         "core.separator",
         "core.server",

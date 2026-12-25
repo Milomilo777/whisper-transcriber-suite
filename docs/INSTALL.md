@@ -91,7 +91,7 @@ The built-in player needs VLC from your distribution's packages, on Ubuntu, Debi
 and Flatpak versions of VLC do not work with it. Restart the app after installing VLC. If Live finds no microphone on
 Debian 13 with KDE, run `sudo apt install pipewire-alsa`.
 
-If the window is hidden in the tray, use the tray icon to bring it back: starting the app again opens a second copy. The
+If the window is hidden in the tray, use the tray icon or start the app again to bring it back. The
 other [known limits of the beta](../platform/linux/README.md#known-limits-of-the-beta), what was tested, the
 command line and the installation from source: [platform/linux/README.md](../platform/linux/README.md).
 

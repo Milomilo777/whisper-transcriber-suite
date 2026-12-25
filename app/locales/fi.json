@@ -2037,6 +2037,9 @@
     "The path is too long. Move the file or folder, or shorten its name.": "Polku on liian pitkä. Siirrä tiedosto tai kansio, tai lyhennä sen nimeä.",
     "The sound system of this computer is not ready yet. Please wait a moment.": "Tämän tietokoneen äänijärjestelmä ei ole vielä valmis. Odota hetki.",
     "The graphics card could not be used, so this takes much longer.": "Näytönohjainta ei voitu käyttää, joten tämä kestää paljon kauemmin.",
-    "The files already in the watched folder are not transcribed automatically.": "Valvotussa kansiossa jo olevia tiedostoja ei litteroida automaattisesti."
+    "The files already in the watched folder are not transcribed automatically.": "Valvotussa kansiossa jo olevia tiedostoja ei litteroida automaattisesti.",
+    "Yes": "Kyllä",
+    "No": "Ei",
+    "Right-click a line to correct it.": "Korjaa rivi napsauttamalla sitä hiiren kakkospainikkeella."
   }
 }

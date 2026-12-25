@@ -2086,6 +2086,9 @@
     "The path is too long. Move the file or folder, or shorten its name.": "Putanja je preduga. Premjestite datoteku ili mapu ili skratite naziv.",
     "The sound system of this computer is not ready yet. Please wait a moment.": "Zvučni sustav ovog računala još nije spreman. Pričekajte trenutak.",
     "The graphics card could not be used, so this takes much longer.": "Grafičku karticu nije bilo moguće koristiti pa ovo traje mnogo dulje.",
-    "The files already in the watched folder are not transcribed automatically.": "Datoteke koje su već u praćenoj mapi ne transkribiraju se automatski."
+    "The files already in the watched folder are not transcribed automatically.": "Datoteke koje su već u praćenoj mapi ne transkribiraju se automatski.",
+    "Yes": "Da",
+    "No": "Ne",
+    "Right-click a line to correct it.": "Desnom tipkom miša kliknite redak da biste ga ispravili."
   }
 }

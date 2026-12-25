@@ -2037,6 +2037,9 @@
     "The path is too long. Move the file or folder, or shorten its name.": "مسیر بیش از حد طولانی است. فایل یا پوشه را جابه‌جا کنید یا نامش را کوتاه کنید.",
     "The sound system of this computer is not ready yet. Please wait a moment.": "سیستم صدای این کامپیوتر هنوز آماده نیست. لطفاً کمی صبر کنید.",
     "The graphics card could not be used, so this takes much longer.": "کارت گرافیک قابل استفاده نبود، برای همین این کار خیلی بیشتر طول می‌کشد.",
-    "The files already in the watched folder are not transcribed automatically.": "فایل‌هایی که از قبل در پوشه پایش هستند خودکار رونویسی نمی‌شوند."
+    "The files already in the watched folder are not transcribed automatically.": "فایل‌هایی که از قبل در پوشه پایش هستند خودکار رونویسی نمی‌شوند.",
+    "Yes": "بله",
+    "No": "خیر",
+    "Right-click a line to correct it.": "برای اصلاح یک خط، روی آن کلیک راست کنید."
   }
 }

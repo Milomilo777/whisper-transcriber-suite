@@ -940,8 +940,10 @@ def _held_by_writer(path: str) -> bool:
 _GEOMETRY_RE = re.compile(r"^(\d+)x(\d+)([+-]-?\d+)([+-]-?\d+)$")
 
 
-#: Saved as ``window_geometry`` when a Linux window was closed maximised.
+#: Saved as ``window_geometry`` when a Linux window was closed maximised. On Windows the corner of
+#: its monitor follows ("maximised+1920+23"), so that it opens on the same one.
 _MAXIMISED = "maximised"
+_MAXIMISED_AT_RE = re.compile(rf"^{_MAXIMISED}\+(-?\d+)\+(-?\d+)$")
 
 
 def _saved_geometry_visible(geom: str, point_visible: Callable[[int, int], bool]) -> bool:
@@ -1926,6 +1928,7 @@ class App(tk.Tk):
         mac_appearance.set_enabled(self.app_config.get("native_window_theme", True))
         mac_appearance.install(self, self.theme_var.get())
         start_theme = _resolve_theme(self.theme_var.get())
+        theme_colours.keep_own_colours(self)
         sv_ttk.set_theme(start_theme)
         theme_colours.fix_accent_button(self)
         theme_colours.fix_selected_row(self, start_theme)
@@ -11008,6 +11011,19 @@ class App(tk.Tk):
                 items = [raw]
         self.open_paths(items, empty_payload=not raw.strip())
 
+    def show_again(self, paths: list[str]) -> None:
+        """The app was started a second time: come to the front, also out of the tray."""
+        if self.state() in ("withdrawn", "iconic"):
+            self.deiconify()
+        self.lift()
+        self.focus_force()
+        if sys.platform.startswith("linux"):
+            from app.widgets import tray_linux
+            self.update_idletasks()
+            tray_linux.activate_window(self.winfo_id())
+        if paths:
+            self.open_paths(paths)
+
     def open_paths(
         self, items: list[str], *, empty_payload: bool = False, require_media: bool = False,
     ) -> None:
@@ -11178,6 +11194,17 @@ class App(tk.Tk):
         if saved_geom == _MAXIMISED:  # first: the word has an "x" too, like a size
             self._apply_default_geometry(maximised=True)
             return
+        if sys.platform == "win32" and isinstance(saved_geom, str) and (
+                corner := _MAXIMISED_AT_RE.match(saved_geom)):
+            x, y = int(corner[1]) + 40, int(corner[2]) + 40
+            self._apply_default_geometry()
+            try:
+                if _point_on_a_monitor(x, y):
+                    self.geometry(f"+{x}+{y}")
+                self.state("zoomed")
+            except tk.TclError:
+                pass
+            return
         # "960x640..." was the old fixed default, not a size the user chose;
         # the tabs have outgrown it (labels were truncated, lists cut off),
         # so treat it like "no saved size" and fit the screen instead.
@@ -11223,15 +11250,28 @@ class App(tk.Tk):
             self.geometry("960x640")
 
     def withdraw(self) -> None:
-        """Hide the window. On Linux a hidden window no longer says that it was maximised, and
+        """Hide the window. A hidden window no longer says that it was maximised, and
         Exit in the tray menu saves the size after hiding: remember it here."""
-        if sys.platform.startswith("linux"):
-            try:
+        try:
+            if sys.platform.startswith("linux"):
                 if self.state() != "withdrawn":
-                    self._hidden_maximised = bool(self.attributes("-zoomed"))
-            except tk.TclError:
-                pass
+                    self._hidden_maximised = _MAXIMISED if self.attributes("-zoomed") else ""
+            elif sys.platform == "win32" and (state := self.state()) != "withdrawn":
+                self._hidden_maximised = App._maximised_place(self) if state == "zoomed" else ""
+        except tk.TclError:
+            pass
         super().withdraw()
+
+    def deiconify(self) -> None:
+        """Show the window. Windows forgets that a hidden one was maximised."""
+        maximised = (sys.platform == "win32" and self.state() == "withdrawn"
+                     and _inst_attr(self, "_hidden_maximised"))
+        super().deiconify()
+        if maximised:
+            self.state("zoomed")
+
+    def _maximised_place(self) -> str:
+        return f"{_MAXIMISED}+{self.winfo_rootx()}+{self.winfo_rooty()}"
 
     def _save_window_geometry(self) -> None:
         """Persist the window geometry and any valid port still in the spinbox."""
@@ -11239,11 +11279,13 @@ class App(tk.Tk):
             geom = self.geometry()
             # The size of a maximised window is no size to open with: the desktop maximises that one
             # at once, Tk hears of no change and leaves its menu bar one pixel high (Ubuntu 22.04).
-            if sys.platform.startswith("linux") and (
-                self.attributes("-zoomed")
-                or (_inst_attr(self, "_hidden_maximised") and self.state() == "withdrawn")
-            ):
+            if sys.platform.startswith("linux") and self.attributes("-zoomed"):
                 geom = _MAXIMISED
+            # On Windows it comes with the place of the smaller window, and opens partly off the screen.
+            elif sys.platform == "win32" and self.state() == "zoomed":
+                geom = App._maximised_place(self)
+            elif _inst_attr(self, "_hidden_maximised") and self.state() == "withdrawn":
+                geom = self._hidden_maximised
         except Exception:  # noqa: BLE001
             return
         if not geom:

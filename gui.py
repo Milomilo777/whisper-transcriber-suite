@@ -516,7 +516,9 @@ def _build_argparser() -> argparse.ArgumentParser:
         description="Offline transcription" if store else (
             "Offline transcription + downloader. Run without arguments to "
             "launch the desktop app. Add --safe-mode to launch with the "
-            "user config backed up + reset to defaults (recovery)."
+            "user config backed up + reset to defaults (recovery), or "
+            "--second-copy to open another window beside an open one "
+            "(Windows and Linux)."
         ),
     )
     sub = p.add_subparsers(dest="command")
@@ -713,6 +715,7 @@ def main() -> int:
     # A restart starts this process with "--wait-for-pid <old pid>": wait for the old process to
     # end before anything takes a lock, reads the config or writes to it.
     from core import process_exit
+    restarted = process_exit.WAIT_FOR_PID_ARG in sys.argv
     sys.argv = process_exit.consume_wait_for_pid(sys.argv)
 
     from core.distribution import launch_allowed
@@ -771,10 +774,10 @@ def main() -> int:
     # path. A move in another window must keep their original downloads.
     from core.storage import profile_reader
     with profile_reader():
-        return _run_frontend(stdio_mcp)
+        return _run_frontend(stdio_mcp, restarted)
 
 
-def _run_frontend(stdio_mcp: bool) -> int:
+def _run_frontend(stdio_mcp: bool, restarted: bool = False) -> int:
     # macOS app only: un-quarantine the bundled yt-dlp/ffmpeg/deno so
     # Gatekeeper does not block them after a browser download.
     from core.paths import clear_bundled_quarantine
@@ -787,6 +790,10 @@ def _run_frontend(stdio_mcp: bool) -> int:
     safe_mode = "--safe-mode" in sys.argv
     if safe_mode:
         sys.argv = [a for a in sys.argv if a != "--safe-mode"]
+    from core import second_start
+    second_copy = second_start.SECOND_COPY_FLAG in sys.argv
+    if second_copy:
+        sys.argv = [a for a in sys.argv if a != second_start.SECOND_COPY_FLAG]
 
     parser = _build_argparser()
     cli_args, open_paths = _split_launch_args(sys.argv[1:])
@@ -809,6 +816,10 @@ def _run_frontend(stdio_mcp: bool) -> int:
         return _cli_serve(args)
 
     # Default: launch the Tk app.
+    if second_copy:
+        second_start.answers = False
+    elif not safe_mode and not restarted and second_start.hand_over(open_paths):
+        return 0
     if sys.platform == "linux" and not _tkinter_ready():
         return 1
     _hold_app_mutex()

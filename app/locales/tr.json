@@ -2037,6 +2037,9 @@
     "The path is too long. Move the file or folder, or shorten its name.": "Yol çok uzun. Dosyayı veya klasörü taşıyın ya da adını kısaltın.",
     "The sound system of this computer is not ready yet. Please wait a moment.": "Bu bilgisayarın ses sistemi henüz hazır değil. Lütfen biraz bekleyin.",
     "The graphics card could not be used, so this takes much longer.": "Ekran kartı kullanılamadı, bu yüzden bu iş çok daha uzun sürer.",
-    "The files already in the watched folder are not transcribed automatically.": "İzlenen klasörde zaten bulunan dosyalar otomatik olarak yazıya dökülmez."
+    "The files already in the watched folder are not transcribed automatically.": "İzlenen klasörde zaten bulunan dosyalar otomatik olarak yazıya dökülmez.",
+    "Yes": "Evet",
+    "No": "Hayır",
+    "Right-click a line to correct it.": "Düzeltmek için satıra sağ tıklayın."
   }
 }

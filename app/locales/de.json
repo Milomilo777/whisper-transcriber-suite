@@ -2037,6 +2037,9 @@
     "The path is too long. Move the file or folder, or shorten its name.": "Der Pfad ist zu lang. Verschieben Sie die Datei oder den Ordner, oder kürzen Sie den Namen.",
     "The sound system of this computer is not ready yet. Please wait a moment.": "Das Tonsystem dieses Computers ist noch nicht bereit. Bitte warten Sie einen Moment.",
     "The graphics card could not be used, so this takes much longer.": "Die Grafikkarte konnte nicht verwendet werden, daher dauert es viel länger.",
-    "The files already in the watched folder are not transcribed automatically.": "Dateien, die bereits im überwachten Ordner liegen, werden nicht automatisch transkribiert."
+    "The files already in the watched folder are not transcribed automatically.": "Dateien, die bereits im überwachten Ordner liegen, werden nicht automatisch transkribiert.",
+    "Yes": "Ja",
+    "No": "Nein",
+    "Right-click a line to correct it.": "Klicken Sie mit der rechten Maustaste auf eine Zeile, um sie zu korrigieren."
   }
 }

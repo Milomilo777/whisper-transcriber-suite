@@ -46,7 +46,8 @@ musl systems are outside this build's target. Use X11 or XWayland and install
 fonts for the scripts you use. The tray icon and its menu work in KDE Plasma and in Ubuntu's GNOME, on X11 and
 Wayland. Plain GNOME (Fedora, Debian) shows tray icons only with the AppIndicator extension; without
 it, closing the window ends the app as usual. When the window is hidden in the tray, choose **Show** in
-the icon's menu to bring it back; starting the app again opens a second copy.
+the icon's menu or start the app again to bring it back. To open a second window on purpose, start the app
+with `--second-copy`.
 Live uses the desktop's audio devices through PortAudio and ALSA. With PipeWire or
 PulseAudio it records the input chosen in the system's sound settings. That goes through the
 package `pipewire-alsa` (for PulseAudio `libasound2-plugins` on Debian and Ubuntu), which
@@ -84,7 +85,6 @@ the replacement executable yourself. Removing the image keeps your data.
 
 - In the path box, the details log and the file dialog, Persian and Arabic file names appear
   with unjoined letters in reverse order. The files open normally.
-- Starting the app again while its window is hidden in the tray opens a second copy. Use the tray icon instead.
 - The dock of Ubuntu 24.04 can show a grey gear instead of the app's icon.
 - After a start with `--appimage-extract-and-run`, about 1.1 GB stays in `/tmp`.
 - `transcribe ... --model tiny` also changes the model that the window uses.

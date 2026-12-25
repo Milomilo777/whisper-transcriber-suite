@@ -2037,6 +2037,9 @@
     "The path is too long. Move the file or folder, or shorten its name.": "Masyadong mahaba ang path. Ilipat ang file o folder, o paikliin ang pangalan nito.",
     "The sound system of this computer is not ready yet. Please wait a moment.": "Hindi pa handa ang sound system ng computer na ito. Maghintay sandali.",
     "The graphics card could not be used, so this takes much longer.": "Hindi nagamit ang graphics card, kaya mas matagal ito nang husto.",
-    "The files already in the watched folder are not transcribed automatically.": "Hindi awtomatikong tina-transcribe ang mga file na nasa binabantayang folder na."
+    "The files already in the watched folder are not transcribed automatically.": "Hindi awtomatikong tina-transcribe ang mga file na nasa binabantayang folder na.",
+    "Yes": "Oo",
+    "No": "Hindi",
+    "Right-click a line to correct it.": "I-right click ang isang linya para itama ito."
   }
 }

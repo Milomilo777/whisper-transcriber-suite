@@ -2037,6 +2037,9 @@
     "The path is too long. Move the file or folder, or shorten its name.": "পাথটি খুব লম্বা। ফাইল বা ফোল্ডারটি সরান, অথবা নামটি ছোট করুন।",
     "The sound system of this computer is not ready yet. Please wait a moment.": "এই কম্পিউটারের সাউন্ড সিস্টেম এখনো প্রস্তুত নয়। একটু অপেক্ষা করুন।",
     "The graphics card could not be used, so this takes much longer.": "গ্রাফিক্স কার্ড ব্যবহার করা যায়নি, তাই এতে অনেক বেশি সময় লাগবে।",
-    "The files already in the watched folder are not transcribed automatically.": "নজরে রাখা ফোল্ডারে আগে থেকে থাকা ফাইলগুলো স্বয়ংক্রিয়ভাবে ট্রান্সক্রাইব হয় না।"
+    "The files already in the watched folder are not transcribed automatically.": "নজরে রাখা ফোল্ডারে আগে থেকে থাকা ফাইলগুলো স্বয়ংক্রিয়ভাবে ট্রান্সক্রাইব হয় না।",
+    "Yes": "হ্যাঁ",
+    "No": "না",
+    "Right-click a line to correct it.": "কোনো লাইন ঠিক করতে সেটিতে ডান-ক্লিক করুন।"
   }
 }

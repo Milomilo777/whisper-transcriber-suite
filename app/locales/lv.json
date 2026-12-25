@@ -2086,6 +2086,9 @@
     "The path is too long. Move the file or folder, or shorten its name.": "Ceļš ir pārāk garš. Pārvietojiet failu vai mapi vai saīsiniet nosaukumu.",
     "The sound system of this computer is not ready yet. Please wait a moment.": "Šī datora skaņas sistēma vēl nav gatava. Lūdzu, uzgaidiet brīdi.",
     "The graphics card could not be used, so this takes much longer.": "Grafikas karti nevarēja izmantot, tāpēc tas aizņem daudz ilgāku laiku.",
-    "The files already in the watched folder are not transcribed automatically.": "Faili, kas jau atrodas uzraugāmajā mapē, netiek transkribēti automātiski."
+    "The files already in the watched folder are not transcribed automatically.": "Faili, kas jau atrodas uzraugāmajā mapē, netiek transkribēti automātiski.",
+    "Yes": "Jā",
+    "No": "Nē",
+    "Right-click a line to correct it.": "Ar peles labo pogu noklikšķiniet uz rindas, lai to labotu."
   }
 }

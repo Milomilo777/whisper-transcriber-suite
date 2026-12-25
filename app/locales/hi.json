@@ -2037,6 +2037,9 @@
     "The path is too long. Move the file or folder, or shorten its name.": "पाथ बहुत लंबा है। फ़ाइल या फ़ोल्डर को दूसरी जगह ले जाएं, या उसका नाम छोटा करें।",
     "The sound system of this computer is not ready yet. Please wait a moment.": "इस कंप्यूटर का साउंड सिस्टम अभी तैयार नहीं है। कृपया थोड़ा इंतज़ार करें।",
     "The graphics card could not be used, so this takes much longer.": "ग्राफ़िक्स कार्ड का उपयोग नहीं हो सका, इसलिए इसमें बहुत ज़्यादा समय लगेगा।",
-    "The files already in the watched folder are not transcribed automatically.": "निगरानी वाले फ़ोल्डर में पहले से मौजूद फ़ाइलें अपने आप ट्रांसक्राइब नहीं होतीं।"
+    "The files already in the watched folder are not transcribed automatically.": "निगरानी वाले फ़ोल्डर में पहले से मौजूद फ़ाइलें अपने आप ट्रांसक्राइब नहीं होतीं।",
+    "Yes": "हाँ",
+    "No": "नहीं",
+    "Right-click a line to correct it.": "किसी पंक्ति को सुधारने के लिए उस पर राइट-क्लिक करें।"
   }
 }

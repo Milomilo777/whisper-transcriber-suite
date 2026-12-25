@@ -1,0 +1,98 @@
+"""Message boxes have the buttons of the interface language (app.widgets.platform)."""
+from __future__ import annotations
+
+import sys
+import tkinter as tk
+from tkinter import messagebox
+
+import pytest
+
+from app import i18n
+from app.widgets import platform
+from tests.timing import HANG_TIMEOUT
+
+
+@pytest.fixture
+def root():
+    try:
+        window = tk.Tk()
+    except tk.TclError as e:  # pragma: no cover - no display
+        pytest.skip(f"no Tk display: {e}")
+    window.withdraw()
+    before = messagebox.Message.__dict__.get("show")
+    yield window
+    if before is None and "show" in messagebox.Message.__dict__:
+        del messagebox.Message.show
+    i18n.set_language("en")
+    window.destroy()
+
+
+@pytest.mark.parametrize("language, yes, no, cancel", [
+    ("de", "&Ja", "&Nein", "&Abbrechen"), ("en", "&Yes", "&No", "&Cancel"),
+    ("sk", "Án&o", "&Nie", "&Zrušiť"), ("el", "&Ναι", "Ό&χι", "Ά&κυρο"), ("zh-Hans", "是", "否", "取消")])
+def test_tks_own_box_speaks_the_language_of_the_app(root, monkeypatch, language, yes, no, cancel) -> None:
+    monkeypatch.setattr(sys, "platform", "linux")
+    i18n.set_language(language)
+    root.tk.call("::msgcat::mclocale", "fr")  # the desktop's own language
+    platform.translate_message_buttons(root)
+    said = [root.tk.call("namespace", "eval", "::tk", ("mc", key)) for key in ("&Yes", "&No", "&Cancel")]
+    assert said == [yes, no, cancel]
+
+
+def test_the_app_opens_when_tk_has_no_message_catalogue(root, monkeypatch) -> None:
+    monkeypatch.setattr(sys, "platform", "linux")
+    root.tk.eval("package require msgcat; rename ::msgcat::mclocale {}")
+    platform.translate_message_buttons(root)
+    assert root.tk.call("bind", "Dialog", "<Map>")
+
+
+def test_tks_own_box_keeps_the_height_its_text_needs(root, monkeypatch) -> None:
+    monkeypatch.setattr(sys, "platform", "linux")
+    platform.translate_message_buttons(root)
+    box = tk.Toplevel(root, class_="Dialog")
+    tk.Label(box, text="one\ntwo\nthree", width=40).pack()  # Windows makes no window narrower than its buttons
+    box.update()
+    assert box.minsize() == (box.winfo_reqwidth(), box.winfo_reqheight())
+
+
+@pytest.mark.skipif(sys.platform != "win32", reason="the message box of Windows")
+@pytest.mark.parametrize("ask, expected, press, answer", [
+    ("askyesnocancel", {6: "&Ja", 7: "&Nein", 2: "&Abbrechen"}, 7, False),
+    ("askyesno", {6: "&Ja", 7: "&Nein"}, "j", True),
+    ("askokcancel", {1: "OK", 2: "&Abbrechen"}, 1, True),
+    ("showinfo", {2: "OK"}, 2, "ok"),
+])
+def test_the_box_of_windows_speaks_the_language_of_the_app(root, ask, expected, press, answer) -> None:
+    import ctypes
+    from ctypes import wintypes
+
+    user32 = ctypes.WinDLL("user32")
+    user32.FindWindowW.restype = wintypes.HWND
+    user32.FindWindowW.argtypes = (wintypes.LPCWSTR, wintypes.LPCWSTR)
+    user32.GetDlgItem.restype = wintypes.HWND
+    user32.GetDlgItem.argtypes = (wintypes.HWND, ctypes.c_int)
+    user32.GetDlgItemTextW.argtypes = (wintypes.HWND, ctypes.c_int, wintypes.LPWSTR, ctypes.c_int)
+    user32.PostMessageW.argtypes = (wintypes.HWND, wintypes.UINT, wintypes.WPARAM, wintypes.LPARAM)
+    i18n.set_language("de")
+    platform.translate_message_buttons(root)
+    title = f"message box {ask}"
+    seen: dict[int, str] = {}
+
+    def look(left: int) -> None:
+        box = user32.FindWindowW("#32770", title)
+        if not box:
+            assert left, "no message box"
+            root.after(50, look, left - 1)
+            return
+        for number in expected:
+            text = ctypes.create_unicode_buffer(40)
+            user32.GetDlgItemTextW(box, number, text, 40)
+            seen[number] = text.value
+        if isinstance(press, str):
+            user32.PostMessageW(user32.GetDlgItem(box, next(iter(expected))), 0x0102, ord(press), 0)  # WM_CHAR
+        else:
+            user32.PostMessageW(box, 0x0111, press, user32.GetDlgItem(box, press))  # WM_COMMAND
+
+    root.after(100, look, int(HANG_TIMEOUT * 20))
+    assert getattr(messagebox, ask)(title, "text", parent=root) == answer
+    assert seen == expected
