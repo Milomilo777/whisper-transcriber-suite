@@ -123,6 +123,16 @@ def test_a_word_said_again_well_after_the_saved_position_is_kept():
     assert _text(got) == "today. We all slept."
 
 
+@pytest.mark.parametrize("timed", [True, False])
+@pytest.mark.parametrize("saved, line", [
+    ("Hallelujah, hallelujah.", "Hallelujah, hallelujah."), ("They said no.", "They said no."),
+    ("The man and the dog.", "The man and the bird flew away."),
+])
+def test_nothing_is_a_repeat_when_nothing_was_heard_before_the_saved_position(saved, line, timed):
+    lines = [_segment(line, 3.2, 6.0, _words(line, 3.2) if timed else None)]
+    assert _join(lines, saved, 3.0) == lines
+
+
 def test_marks_stay_with_their_line():
     lines = [_segment(" He went home . ♪", 0.0, 2.0), _segment(" ♪ ♪", 2.0, 3.0), _segment(" Then he slept.", 3.0, 5.0)]
     assert _join(lines, "He went home.", 2.0) == lines[1:]

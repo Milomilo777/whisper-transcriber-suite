@@ -285,6 +285,8 @@ def new_lines(
     except Exception as error:  # noqa: BLE001 - raised again below, after the finished lines
         failure = error
     heard = [piece for group in pieces for piece in group]
+    if heard and heard[0][2] >= cursor:
+        saved_text = ""  # Nothing before the saved position was heard, so nothing was heard again.
     estimated = not all(getattr(segment, "words", None) for segment in held)
     skip = _saved_pieces(saved_text, heard, cursor, estimated)
     if skip and estimated and _SENTENCE_END.search(saved_text):
