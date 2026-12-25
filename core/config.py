@@ -331,6 +331,9 @@ DEFAULT_CONFIG = {
     # How that model was picked, for the usage statistics only: default, quick_start, advisor,
     # language_offer or manual; "" = unknown (a config from before 2.7.0). A LOCAL_ONLY_KEYS entry.
     "model_choice": "",
+    # The last answer to "can Large v3 run on this computer's GPU?" (true/false); None = never
+    # looked. It keeps the model behind "Best" the same after a restart. A LOCAL_ONLY_KEYS entry.
+    "large_model_gpu": None,
     # Live tab model: a catalog slug (default "tiny"), "auto" (small model
     # on CPU, main model on GPU) or "main" (same as whisper_model). See
     # core/live_model.py.
@@ -656,6 +659,7 @@ ONLINE_MODEL_OWNERS: frozenset[str] = frozenset({
 # language is the user's own choice too.
 LOCAL_ONLY_KEYS: frozenset[str] = frozenset({
     "model_choice",
+    "large_model_gpu",
     "storage_folder",
     "ui_language",
     "ui_language_hint_done",
