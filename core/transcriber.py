@@ -1623,6 +1623,8 @@ def _rescue_resumed(
             audio_path = separator.separate_vocals(audio_path, enabled=True, log=log_cb)
         except Exception as e:  # noqa: BLE001
             log(f"WARN: Demucs separation failed (using original audio): {e}", log_cb)
+        if task.cancelled:
+            return segments_data
     audio_path, _ = _maybe_denoise(audio_path, duration=duration, log_cb=log_cb)
     if task.cancelled:
         return segments_data

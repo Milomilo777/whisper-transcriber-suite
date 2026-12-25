@@ -205,3 +205,17 @@ def test_a_cancel_in_the_post_steps_of_a_resumed_run_saves_the_finished_lines(ru
     saved = cp.load_checkpoint(run.task.file_path)
     assert saved["transcription_completed"] and all(cue.get("tidy") for cue in saved["segments"])
     assert _texts(saved["segments"]) == ["before the gap", "after it", "the rest"]
+
+
+def test_a_cancel_between_the_two_sound_steps_ends_the_check(run, monkeypatch):
+    monkeypatch.setitem(tr.config, "demucs_enabled", True)
+    tr._write_periodic_checkpoint(run.task, SAVED, 50.0, "en", 0.99, None)
+
+    def separate(path, **kw):
+        run.task.cancelled = path == run.task.file_path
+        return path
+
+    monkeypatch.setattr("core.separator.separate_vocals", separate)
+    monkeypatch.setattr(tr, "_maybe_denoise", lambda path, **kw: run.seen.append(run.task.cancelled) or (path, ""))
+    assert run.resume(lambda *a, **kw: pytest.fail("cancelled"))
+    assert run.seen == [False]  # the tail only
