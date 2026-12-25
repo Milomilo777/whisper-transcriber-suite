@@ -518,3 +518,44 @@ def test_an_unknown_text_is_decoded_once_more_from_the_saved_position(resume):
     got = resume(SAVED, 50.0, other, stray=False)
     assert got == SAVED + [{"start": 50.0, "end": 55.0, "text": "The new part."}]
     assert resume.starts == [40.0, 50.0]
+
+
+def test_every_time_of_a_resume_is_on_the_clock_of_the_recording(resume):
+    """The second reading starts at 40 s, the saved position is 50 s; nothing may count from the wrong one."""
+    def stops(_task, lines):
+        for line in lines:
+            line.words = _words(line.text, line.start, (line.end - line.start) / len(line.text.split()))
+            line._decode_window_end = 15.5  # Whisper had heard up to 55.5 s when it wrote the line
+        yield from lines
+        raise RuntimeError("decoder stopped")
+
+    with pytest.raises(RuntimeError, match="decoder stopped"):
+        resume(SAVED, 50.0, HEARD, stops, word_timestamps=True)
+    saved = resume.saved()
+    first, second = saved["segments"][2:]
+    assert (second["start"], second["end"], second["words"][0]["start"]) == (53.5, 56.0, 53.5)
+    assert first["words"][0]["start"] == first["start"] == pytest.approx(50.25)
+    assert saved["last_end_time"] == 55.5
+    assert resume.task._audio_end == 60.0
+    assert resume.lengths == [20.0]
+    assert resume.progress[-1] == 92  # of 99: 56 of 60 s
+    assert resume.asked[0][1] == 40.0  # where the language check counts from
+
+
+def test_a_loop_after_the_repeated_seconds_is_decoded_again(resume):
+    loop = [(50.5 + i / 4, 50.75 + i / 4, "And so on.") for i in range(20)]
+    got = resume(SAVED, 50.0, [*HEARD[:1], (47.0, 50.4, SAVED[1]["text"]), *loop, (55.5, 57.0, "The end.")],
+                 loop_guard_repeats=3, condition_on_previous_text=True)
+    assert max(resume.progress[:-1]) <= 95  # 57 of 60 s, before the final 100
+    assert len(resume.starts) == 2 and resume.starts[1] > 50.0
+    assert resume.asked[1][1] == resume.starts[1]
+    assert resume.asked[1][0]["condition_on_previous_text"] is False
+    assert got[-1]["text"] == "The end." and got[-1]["end"] == 57.0
+
+
+def test_the_second_try_keeps_the_settings(resume):
+    other = [(40.0, 47.0, "Nobody said this before today."), (47.0, 50.0, "Quite another sentence here.")]
+    resume(SAVED, 50.0, other, stray=False)
+    first, second = resume.asked
+    assert (first[1], second[1]) == (40.0, 50.0)
+    assert second[0].get("condition_on_previous_text") == first[0].get("condition_on_previous_text")
