@@ -659,12 +659,18 @@ def _ass_time_to_seconds(value: str) -> float | None:
     return int(h) * 3600 + int(mm) * 60 + int(ss) + int(frac) / scale
 
 
+# Drawing mode: \p with a scale above 0 turns it on, \p0 off. Not \pos or \pbo.
+_ASS_DRAWING = re.compile(r"\\p\s*(\d+|(?![A-Za-z]))")
+
+
 def _strip_ass_markup(text: str) -> str:
     """Turn a Dialogue payload back into plain text.
 
     Drops override blocks (including the ``\\k`` karaoke tags this app
     writes), unescapes the literal brace/backslash escapes, and turns
     ``\\N``/``\\n`` into line breaks and ``\\h`` hard spaces into spaces.
+    What stands between ``{\\p1}`` and ``{\\p0}`` is a drawing (``m 0 0 l 9 9``):
+    a player shows a shape there and no text.
 
     One left-to-right pass, the exact inverse of
     :func:`core.writers.ass.escape_ass_text`: running the replacements one
@@ -675,9 +681,13 @@ def _strip_ass_markup(text: str) -> str:
     if not text:
         return ""
     out: list[str] = []
+    drawing = False
     i, n = 0, len(text)
     while i < n:
         ch = text[i]
+        if drawing and ch != "{":
+            i += 1
+            continue
         if ch == "\\" and i + 1 < n:
             nxt = text[i + 1]
             if nxt in "\\{}":
@@ -694,9 +704,12 @@ def _strip_ass_markup(text: str) -> str:
         if ch == "{":
             close = text.find("}", i + 1)
             if close != -1:
+                for scale in _ASS_DRAWING.findall(text, i, close):
+                    drawing = bool(scale.strip("0"))
                 i = close + 1
                 continue
-        out.append(ch)
+        if not drawing:
+            out.append(ch)
         i += 1
     return _cue_lines("".join(out), keep_lines=True)
 
@@ -727,7 +740,8 @@ def _parse_ass(text: str, path: str, *, keep_lines: bool = False) -> list[dict]:
               "marginl", "marginr", "marginv", "effect", "text"]
     segments: list[dict] = []
     in_events = False
-    for raw in (text or "").splitlines():
+    # Not splitlines(): it also splits at U+2028 and U+0085, inside a Dialogue line.
+    for raw in (text or "").replace("\r\n", "\n").replace("\r", "\n").split("\n"):
         line = raw.strip()
         if not line:
             continue

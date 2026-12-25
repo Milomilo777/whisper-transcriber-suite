@@ -130,3 +130,24 @@ def test_line_breaks_written_as_tags_are_kept_and_empty_lines_dropped(tmp_path):
     body = "WEBVTT\n\n00:01.000 --> 00:02.000\nQuoi&nbsp;?\nnon\n"
     segments = convert.parse_to_segments(_source(tmp_path, "b.vtt", body), keep_lines=True)
     assert segments[0]["text"] == "Quoi\xa0?\nnon"
+
+
+# ------------------------------------------------- ASS drawings
+
+@pytest.mark.parametrize("text, expected", [
+    ("{" + BS + "p1}m 0 0 l 100 0 100 50 0 50{" + BS + "p0}", []),
+    ("{" + BS + "an7" + BS + "pos(5,5)" + BS + "p4}m 0 0 l 10 10", []),
+    ("{" + BS + "p1}m 0 0{" + BS + "p0}Hello", ["Hello"]),
+    ("سلام{" + BS + "p2}m 0 0" + BS + "N l 5 5{" + BS + "i1}b 1 1{" + BS + "r" + BS + "p0} دنیا", ["سلام دنیا"]),
+    ("{" + BS + "p0" + BS + "p1}m 0 0{" + BS + "p}Hello", ["Hello"]),
+    ("{" + BS + "pos(1,1)" + BS + "pbo5}m 0 0 text", ["m 0 0 text"]),
+    ("{" + BS + "clip(m 0 0 l 9 9)}text {p1}too", ["text too"]),
+])
+def test_ass_drawings_give_no_text(tmp_path, text, expected):
+    assert _texts(tmp_path, "a.ass", _ass(_line(1, text))) == expected
+
+
+def test_ass_text_with_other_line_separators_is_whole(tmp_path):
+    body = _ass(_line(1, "one\u2028two\x85three\x0bfour"), _line(2, "five"))
+    assert _texts(tmp_path, "a.ass", body) == ["one two three four", "five"]
+    assert _texts(tmp_path, "b.ass", body.replace("\n", "\r\n")) == ["one two three four", "five"]
