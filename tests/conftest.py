@@ -341,8 +341,13 @@ def _collect_tk_garbage_on_main_thread(request):
     Only tests that created a Tk object pay for the collection, plus one
     pass at each new test module, which catches module-scoped Tk roots torn
     down after the previous module's last test.
+
+    The automatic collector is off during tests, as app/tk_gc.py does in the app:
+    a worker that outlives its test can keep a dead window alive until after this
+    pass, and the next collection then ran on that worker and aborted a Linux run.
     """
     global _tk_touched, _last_module
+    gc.disable()
     module = getattr(request.node, "module", None)
     if module is not _last_module:
         _last_module = module
@@ -353,6 +358,8 @@ def _collect_tk_garbage_on_main_thread(request):
     if _tk_touched:
         _tk_touched = False
         gc.collect()
+    else:
+        gc.collect(1)
 
 
 @pytest.fixture(autouse=True)
