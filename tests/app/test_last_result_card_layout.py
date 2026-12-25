@@ -304,3 +304,11 @@ def test_a_video_with_subtitles_offers_a_subtitled_video(root, tmp_path, source,
     for button in buttons:
         button.invoke()
         assert fake._burn_subs_for.call_args.args[0].file_path == media
+
+
+@pytest.mark.parametrize("fields, said", [({"not_in_history": True}, True), ({}, False),
+                                          ({"not_in_history": True, "no_speech": True}, False)])
+def test_the_card_says_when_history_lacks_the_result(root, tmp_path, fields, said):
+    fake = _card(root, tmp_path, 1, **fields)[0]
+    texts = [str(w.cget("text")) for w in _all(fake.last_result_body) if w.winfo_class() == "TLabel"]
+    assert any("not listed in History" in text for text in texts) is said

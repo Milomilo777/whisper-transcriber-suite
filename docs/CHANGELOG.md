@@ -61,6 +61,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - On a Mac, Control-click opens the menu of a right click in the transcript, the Queue, the Download list and the log, and keeps the selected rows.
 - A very long caption no longer pushes the player buttons out of the transcript window: it gets a scrollbar and follows the spoken word.
 - When the graphics card could not be used and the processor does the work, the Transcribe tab says so under the running job, below the time left. `gui.py transcribe` prints a warning with the reason and the time it will take.
+- A transcript that could not be entered in History, for example because the disk is full, says so on its result card, not only in the log.
 
 ## [2.7.0] - 2026-12-24
 

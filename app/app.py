@@ -9184,6 +9184,12 @@ class App(tk.Tk):
                 self.last_result_body, text=with_mark("⚠", missing_parts_text(missing)),
                 foreground=tokens.themed(tokens.WARNING_TEXT),
             ).pack(anchor="w", pady=(2, 0))
+        if getattr(task, "not_in_history", False) and not no_speech:
+            ttk.Label(
+                self.last_result_body,
+                text=with_mark("⚠", _("The transcript is saved, but not listed in History.")),
+                foreground=tokens.themed(tokens.WARNING_TEXT),
+            ).pack(anchor="w", pady=(2, 0))
         speakers_missing = not no_speech and bool(
             getattr(task, "speaker_labels_failed", False) or getattr(task, "speaker_labels_missing", False))
         if speakers_missing:
