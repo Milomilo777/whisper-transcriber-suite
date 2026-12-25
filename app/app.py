@@ -1050,6 +1050,13 @@ def _report_unreadable(app: Any, paths: list[str]) -> None:
                    detail="\n".join(paths))
 
 
+def _report_too_long(app: Any, paths: list[str]) -> None:
+    """Files chosen together that Windows cannot open. The first name is enough: all are in the details."""
+    if paths:
+        app.log(for_details("Not queued, Windows cannot open a path this long: " + "; ".join(paths)))
+        show_error(app, _("Cannot transcribe these files"), path_too_long_text(paths[0]), detail="\n".join(paths))
+
+
 # --- About dialog content (pure, Tk-free, unit-testable) -------------------
 # The About dialog's text and links live in these two module-level helpers so
 # they can be unit-tested without ever building a tk.Tk() root. The dialog in
@@ -6402,8 +6409,8 @@ class App(tk.Tk):
             task.output_formats = output_formats_for(task, self.app_config.get("output_formats"), project={})
             pending.append(task)
 
-        def collect() -> tuple[list[TranscriptionTask], list[str], list[str]]:
-            tasks, skipped, unreadable = [], [], []
+        def collect() -> tuple[list[TranscriptionTask], list[str], list[str], list[str]]:
+            tasks, skipped, unreadable, too_long = [], [], [], []
             for task in pending:
                 path = task.file_path
                 if path and os.path.isfile(path):
@@ -6411,13 +6418,15 @@ class App(tk.Tk):
                         tasks.append(task)
                     else:
                         skipped.append(path)
+                elif path and _path_too_long(path):
+                    too_long.append(path)
                 else:
                     unreadable.append(path)
-            return tasks, skipped, unreadable
+            return tasks, skipped, unreadable, too_long
 
         selection = _model_selection(self)
 
-        def collected(result: tuple[list[TranscriptionTask], list[str], list[str]]) -> None:
+        def collected(result: tuple[list[TranscriptionTask], list[str], list[str], list[str]]) -> None:
             # A file check can outlive an engine change. Never infer permission
             # to upload the submitted recordings from a later settings save.
             if selection[0] != _model_selection(self)[0]:
@@ -6428,15 +6437,16 @@ class App(tk.Tk):
         self._run_input_check(collect, collected)
 
     def _prepare_batch(
-        self, tasks: list[TranscriptionTask], skipped: list[str], unreadable: list[str],
+        self, tasks: list[TranscriptionTask], skipped: list[str], unreadable: list[str], too_long: list[str],
     ) -> None:
         _report_unreadable(self, unreadable)
+        _report_too_long(self, too_long)
         if self._closing:
             return
         if skipped:
             names = ", ".join(os.path.basename(p) for p in skipped[:5])
             more = f" (+{len(skipped) - 5} more)" if len(skipped) > 5 else ""
-            told = bool(tasks or unreadable)  # else the box below says it
+            told = bool(tasks or unreadable or too_long)  # else the box below says it
             line = f"Not queued, not audio or video: {names}{more}"
             self.log(for_person(display(_("Cannot transcribe these files") + f": {names}{more}"),
                                 detail=line, problem=True) if told else for_details(line))

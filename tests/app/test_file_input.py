@@ -712,3 +712,21 @@ def test_a_path_that_does_not_exist_is_not_called_too_long(long_paths_off: str) 
     assert "too long" not in fake.logs[0].person
     assert "File not found" in file_ready_state(gone)[1]
     assert file_ready_state(long_paths_off + "\\" + "d" * 60 + ".wav") == ("missing", REASON)
+
+
+@pytest.mark.parametrize("others", [False, True])
+def test_choosing_several_files_names_a_path_that_is_too_long(
+    long_paths_off: str, monkeypatch, run_batch_checks_inline, others: bool,
+) -> None:
+    shown: list[tuple[str, str]] = []
+    monkeypatch.setattr(app_mod, "show_error", lambda _m, title, text, **k: shown.append((text, k["detail"])))
+    fake = run_batch_checks_inline(_fake_app())
+    batches: list[Any] = []
+    fake._check_task_destinations = lambda tasks, _go: batches.append([t.file_path for t in tasks])
+    long = [long_paths_off + "\\" + letter * 60 + ".wav" for letter in "ab"]
+    short, gone = long_paths_off + "\\ok.wav", long_paths_off + "\\gone"
+    App._bulk_enqueue(fake, [*long, *([short, gone] if others else [])])
+    assert batches == ([[short]] if others else [])
+    assert shown[-1][0].startswith(REASON) and shown[-1][1] == "\n".join(long)
+    assert [detail for _text, detail in shown[:-1]] == ([gone] if others else [])
+    assert any(all(path in line for path in long) for line in fake.logs)
