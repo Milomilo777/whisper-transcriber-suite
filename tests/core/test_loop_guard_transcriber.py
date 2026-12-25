@@ -301,6 +301,7 @@ def test_checkpoints_never_hold_the_loop(t, monkeypatch, tmp_path):
     assert saved and all(_longest_run([{"text": x} for x in s]) < 3 for s in saved)
 
 
+@pytest.mark.usefixtures("tail_only_decoder")
 def test_resume_tail_is_guarded_across_the_seam(t, monkeypatch, tmp_path):
     from core import _checkpoint
     from core.task import TranscriptionTask

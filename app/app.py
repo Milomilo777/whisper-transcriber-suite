@@ -4617,12 +4617,28 @@ class App(tk.Tk):
             logger.debug("Could not redraw the Accuracy row", exc_info=True)
 
     def _this_computer(self) -> "_hw.Computer":
-        gpu = _hw.large_model_gpu(None, self.app_config)
+        gpu = self._gpu_answer()
         return _hw.Computer(
             float(self.__dict__.get("_accuracy_ram_gb") or 0.0),
             int(self.__dict__.get("_accuracy_cores") or 0),
-            self.__dict__.get("_accuracy_gpu") if gpu is None else gpu,
+            # The answer of an earlier session, so that Best still names the model it stood for then.
+            self.app_config.get("large_model_gpu") if gpu is None else gpu,
         )
+
+    def _gpu_answer(self) -> bool | None:
+        """Whether Large v3 fits the GPU, as far as this session knows; None = nobody looked yet."""
+        gpu = _hw.large_model_gpu(None, self.app_config)
+        return self.__dict__.get("_accuracy_gpu") if gpu is None else gpu
+
+    def _remember_gpu(self, status: _hw.CudaStatus) -> None:
+        """Keep a fresh look at the GPU, so that Best means the same model after a restart."""
+        self._accuracy_gpu = _hw.runs_on_gpu("large-v3", status)
+        if status.inconclusive or _hw.large_model_gpu(None, self.app_config) is not None:
+            return
+        try:
+            _save_selection(self.app_config, large_model_gpu=self._accuracy_gpu)
+        except Exception:  # noqa: BLE001 - it is looked up again in the next session
+            logger.warning("Could not save the answer about the GPU", exc_info=True)
 
     def _check_gpu_for_accuracy(self) -> None:
         """Look at the GPU off the Tk thread, then apply the level picked in the row."""
@@ -4633,7 +4649,7 @@ class App(tk.Tk):
 
         def done(status: _hw.CudaStatus) -> None:
             self._accuracy_checking = False
-            self._accuracy_gpu = _hw.runs_on_gpu("large-v3", status)
+            self._remember_gpu(status)
             if self._engine_uses_whisper_model():
                 self._on_accuracy_selected()
 
@@ -4656,8 +4672,9 @@ class App(tk.Tk):
             computer = self._this_computer()
             translate = bool(self.app_config.get("translate_to_english"))
             wanted = _acc.model_for_level(language, level, computer, translate=translate)
-            if computer.gpu is None and wanted != _acc.model_for_level(
-                    language, level, replace(computer, gpu=False), translate=translate):
+            if self._gpu_answer() is None and len({
+                    _acc.model_for_level(language, level, replace(computer, gpu=fits), translate=translate)
+                    for fits in (True, False)}) > 1:
                 self._check_gpu_for_accuracy()
                 return
             # Remembered before the switch, so the redraw keeps this level when two

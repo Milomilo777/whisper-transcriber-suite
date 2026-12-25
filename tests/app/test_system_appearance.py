@@ -194,7 +194,7 @@ def test_missing_darkdetect_falls_back_to_dark_and_says_so(monkeypatch, caplog) 
     monkeypatch.setitem(sys.modules, "darkdetect", None)
     with caplog.at_level(logging.WARNING, logger=sa.logger.name):
         assert sa.resolve_theme("system", sa.DarkdetectBackend()) == "dark"
-        assert sa.resolve_theme("system", sa.get_backend("linux")) == "dark"
+        assert sa.DarkdetectBackend().is_dark() is None
     messages = [r.getMessage() for r in caplog.records]
     assert sum("darkdetect is not installed" in m for m in messages) == 1
 
@@ -205,6 +205,58 @@ def test_darkdetect_that_raises_falls_back_to_dark(monkeypatch) -> None:
 
     monkeypatch.setitem(sys.modules, "darkdetect", SimpleNamespace(theme=boom))
     assert sa.resolve_theme("system", sa.DarkdetectBackend()) == "dark"
+
+
+def _fake_portal(monkeypatch, answer) -> list[tuple]:
+    """A session bus whose settings portal gives ``answer`` (an exception is raised)."""
+    asked: list[tuple] = []
+
+    class Connection:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *_exc) -> None:
+            pass
+
+        def send_and_get_reply(self, message, *, timeout):
+            asked.append(message)
+            assert 0 < timeout <= 2
+            if isinstance(answer, Exception):
+                raise answer
+            return answer
+
+    jeepney = SimpleNamespace(
+        DBusAddress=lambda *args, **kw: (*args, *kw.values()),
+        new_method_call=lambda address, *args: (address, *args))
+    monkeypatch.setitem(sys.modules, "jeepney", jeepney)
+    monkeypatch.setitem(sys.modules, "jeepney.wrappers", SimpleNamespace(unwrap_msg=lambda reply: reply))
+    monkeypatch.setitem(sys.modules, "jeepney.io", SimpleNamespace())
+    monkeypatch.setitem(sys.modules, "jeepney.io.blocking",
+                        SimpleNamespace(open_dbus_connection=lambda bus: Connection()))
+    return asked
+
+
+@pytest.mark.parametrize("answer, theme", [
+    ((("v", ("u", 1)),), "dark"), ((("v", ("u", 2)),), "light"),
+    ((("v", ("u", 0)),), "light"),  # no preference
+    ((("u", 1),), "dark"),  # some portals wrap the value once
+])
+def test_linux_asks_the_settings_portal(monkeypatch, answer, theme) -> None:
+    monkeypatch.setitem(sys.modules, "darkdetect", SimpleNamespace(theme=lambda: "not asked"))
+    asked = _fake_portal(monkeypatch, answer)
+    assert sa.resolve_theme("system", sa.get_backend("linux")) == theme
+    assert asked[0][-1] == ("org.freedesktop.appearance", "color-scheme")
+
+
+@pytest.mark.parametrize("answer", [TimeoutError(), OSError("no portal"), (), ("Dark",)])
+def test_linux_without_an_answer_is_light(monkeypatch, answer) -> None:
+    _fake_portal(monkeypatch, answer)
+    monkeypatch.setitem(sys.modules, "darkdetect", None)
+    assert sa.resolve_theme("system", sa.get_backend("linux")) == "light"
+    monkeypatch.setitem(sys.modules, "jeepney", None)
+    assert sa.resolve_theme("system", sa.get_backend("linux")) == "light"
+    monkeypatch.setitem(sys.modules, "darkdetect", SimpleNamespace(theme=lambda: "Dark"))
+    assert sa.resolve_theme("system", sa.get_backend("linux")) == "dark"
 
 
 def test_off_windows_nothing_is_watched() -> None:

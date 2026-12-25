@@ -198,6 +198,7 @@ def test_interrupted_resume_survives_an_early_worker_exit(endpoint_case, monkeyp
         assert [t.resume_from_checkpoint for t in _accept_offer(history)] == ([expected] if expected else [])
 
 
+@pytest.mark.usefixtures("tail_only_decoder")
 def test_kill_before_next_checkpoint_keeps_selected_progress(endpoint_case, monkeypatch, tmp_path):
     monkeypatch.setattr("app.app.messagebox.askyesno", lambda *a, **kw: True)
     original = output_task(endpoint_case)

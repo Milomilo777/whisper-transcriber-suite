@@ -193,6 +193,7 @@ def test_later_finished_locate_matches_despite_a_new_owner(endpoint_case, monkey
         assert row["has_matching_finished_run"]
 
 
+@pytest.mark.usefixtures("tail_only_decoder")
 @pytest.mark.parametrize("mode", ["locate", "retry"])
 def test_restart_can_checkpoint_new_text_after_another_decoder_error(
     endpoint_case, monkeypatch, tmp_path, capsys, mode,
@@ -238,6 +239,7 @@ def test_restart_can_checkpoint_new_text_after_another_decoder_error(
         history.close()
 
 
+@pytest.mark.usefixtures("tail_only_decoder")
 def test_restarted_locate_leaves_another_workers_new_checkpoint_intact(
     endpoint_case, monkeypatch, tmp_path, capsys,
 ):

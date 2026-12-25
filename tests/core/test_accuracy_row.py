@@ -381,6 +381,54 @@ def test_best_waits_for_the_first_look_at_the_gpu(App, monkeypatch, memory_mb, e
     assert len(pending) == 1 and a.app_config["whisper_model"] == expected
 
 
+@pytest.mark.parametrize("fits,best", [(False, "large-v3-turbo"), (True, "large-v3")])
+def test_best_of_quick_start_is_best_after_a_restart(App, monkeypatch, tmp_path, fits, best):
+    from app.dialogs import quick_start as qs
+
+    a = _bare_app(App, monkeypatch, whisper_model="small", gpu=None)
+    qs.apply_choice(a.app_config, qs.QuickStartChoice("en", "best", str(tmp_path), gpu=fits))
+    assert a.app_config["whisper_model"] == best
+    App._refresh_accuracy_row(a)  # a new session: nobody has looked at the GPU yet
+    assert a.transcribe_accuracy_var.get() == "Best"
+    pending = []
+    monkeypatch.setattr(App, "_run_input_check", lambda self, work, done: pending.append(done))
+    App._on_accuracy_selected(a)
+    assert len(pending) == 1  # a click still looks: the card may have changed
+
+
+def test_the_answer_about_the_gpu_is_saved(App, monkeypatch):
+    from core import hardware as hw
+
+    a = _bare_app(App, monkeypatch, whisper_model="small", gpu=None)
+    monkeypatch.setattr(App, "_run_input_check", lambda self, work, done: done(answer))
+    for answer, saved in ((hw.CudaStatus(False, False, inconclusive=True), None),
+                          (hw.CudaStatus(True, True, memory_mb=4096), False)):
+        a._accuracy_gpu = None
+        App._check_gpu_for_accuracy(a)
+        assert a.app_config.get("large_model_gpu") is saved
+
+
+def test_check_this_computer_corrects_an_older_answer(App, monkeypatch):
+    from core import hardware as hw
+
+    a = _bare_app(App, monkeypatch, whisper_model="large-v3", gpu=None)
+    a.app_config["large_model_gpu"] = False  # e.g. quick start ran before the driver was updated
+    App._remember_gpu(a, hw.CudaStatus(True, True, memory_mb=12288))
+    a._accuracy_gpu = None  # a restart
+    App._refresh_accuracy_row(a)
+    assert a.transcribe_accuracy_var.get() == "Best"
+
+
+def test_an_answer_the_settings_give_is_not_saved(App, monkeypatch, tmp_path):
+    from app.dialogs import quick_start as qs
+    from core import hardware as hw
+
+    a = _bare_app(App, monkeypatch, whisper_model="small", gpu=False)  # e.g. pinned to the processor
+    App._remember_gpu(a, hw.CudaStatus(True, True, memory_mb=12288))
+    qs.apply_choice(a.app_config, qs.QuickStartChoice("en", "best", str(tmp_path), gpu=False))
+    assert "large_model_gpu" not in a.app_config
+
+
 # ------------------------------------------------------- a language change
 
 def test_a_language_change_resolves_the_level_again(App, monkeypatch):

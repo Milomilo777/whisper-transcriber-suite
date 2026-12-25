@@ -2990,7 +2990,8 @@ class JobRequestHandler(BaseHTTPRequestHandler):
                 None, mcp.PARSE_ERROR, "Parse error: body is not JSON"))
             return
         response = mcp.handle(data, self._srv.manager, app_version=__version__,
-                              client_address=self.client_address[0])
+                              client_address=self.client_address[0],
+                              has_password=bool(self._srv.token))
         if response is None:
             # A notification or a client's response: 202 with an explicit
             # empty body, so a keep-alive client does not wait for one.

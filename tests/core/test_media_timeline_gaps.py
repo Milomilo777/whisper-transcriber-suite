@@ -321,6 +321,7 @@ def test_older_progress_of_a_file_with_gaps_is_kept_but_not_continued(
     assert any("leave out gaps" in line for line in log) is not resumed
 
 
+@pytest.mark.usefixtures("tail_only_decoder")
 @needs_ffmpeg
 def test_a_resume_of_a_joined_recording_uses_the_same_clock(endpoint_case, tmp_path, monkeypatch):
     source = _joined(tmp_path)

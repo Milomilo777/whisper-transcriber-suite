@@ -11,6 +11,7 @@ from tests.core.test_transcription_endpoint_bounds import (
 )
 
 
+@pytest.mark.usefixtures("tail_only_decoder")
 @pytest.mark.parametrize("resume", [False, True])
 @pytest.mark.parametrize("batched", [False, True])
 def test_half_second_late_cue_finishes_with_outputs(endpoint_case, monkeypatch, resume, batched):
@@ -48,6 +49,7 @@ def test_half_second_late_cue_finishes_with_outputs(endpoint_case, monkeypatch, 
     assert checkpoints and all(all(s["text"] != "invented" for s in rows) for rows in checkpoints)
 
 
+@pytest.mark.usefixtures("tail_only_decoder")
 @pytest.mark.parametrize("completed", [False, True])
 def test_checkpoint_drops_tail_without_losing_valid_suffix(endpoint_case, monkeypatch, completed):
     task = output_task(endpoint_case)
