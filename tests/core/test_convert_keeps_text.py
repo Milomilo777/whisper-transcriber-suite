@@ -209,7 +209,7 @@ def _voices(tmp_path, payload: str) -> tuple[str | None, str]:
     ("<v.loud.first  Dr.  Tom &amp; Co>Hi<00:00:00.500><c> there</c></v>", "Dr. Tom & Co", "Hi there"),
     ("<v مریم>سلام\nخوبی؟</v>", "مریم", "سلام\nخوبی؟"),
     ("<v Mary>one\n<v Mary>two", "Mary", "one\ntwo"),
-    ("<v Mary>Hi</v>\n[door]", "Mary", "Hi\n[door]"),
+    ("- <v Ann>Hi</v>\n- ", "Ann", "- Hi\n-"),
     ("<v Mary></v><i><v Ann>Hi</i>", "Ann", "Hi"),
     ("- <v Bob>Hi", "Bob", "- Hi"),
     ("<v Bob>-", "Bob", "-"),
@@ -226,6 +226,8 @@ def test_one_vtt_voice_is_the_speaker(tmp_path, payload, speaker, text):
     ("- <v Bob>Hi\n– <v Ann>...", "- Bob: Hi\n– Ann: ..."),
     ("<v Bob>a</v>\n(narrator)\n<v Bob>b\n<v Ann>c", "Bob: a\n(narrator)\nBob: b\nAnn: c"),
     ("[music]\n<v سارا>سلام", "[music]\nسارا: سلام"),
+    ("- <v Ann>Where is he?</v>\n- Not here.", "- Ann: Where is he?\n- Not here."),
+    ("<v Mary>Hi</v>\n[door]", "Mary: Hi\n[door]"),
     ("<v Bob>\nHi</v>\n[door]\n<v A&lt;B><i>Yo</i>", "Bob: Hi\n[door]\nA<B: Yo"),
 ])
 def test_several_vtt_voices_are_named_in_the_text(tmp_path, payload, text):

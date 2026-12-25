@@ -339,7 +339,7 @@ def _vtt_voices(text: str) -> tuple[str, str]:
     """``(speaker, text)`` of a WebVTT payload, its other tags still in place.
 
     A cue spoken by one ``<v Name>`` has that speaker. When several voices share
-    a cue, or text without a voice comes first, a segment cannot say who speaks
+    a cue, or part of its text has no voice, a segment cannot say who speaks
     where: then each turn starts with its name, on a line of its own, and the
     speaker is "".
     """
@@ -358,7 +358,7 @@ def _vtt_voices(text: str) -> tuple[str, str]:
     if not names:
         return "", text
     spoken = [name for name, said in turns if shown(said).strip(_DIALOGUE_DASHES)]
-    if len(names) == 1 and all(spoken[:1]):
+    if len(names) == 1 and all(spoken):
         speaker = " ".join(_decode_vtt_entities(names.pop()).split())
         return speaker, "".join(said for _name, said in turns)
     out, current = "", ""
