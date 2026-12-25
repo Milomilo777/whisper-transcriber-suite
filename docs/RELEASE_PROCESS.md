@@ -171,6 +171,18 @@ bytecode. Record artifact hashes privately. Run the real checks in Step 4 and
 complete Step 6 on the final artifacts. If a fix requires rebuilding, repeat
 the validation and refresh the recorded sizes and hashes before tagging.
 
+Then record what the unpacked Portable ZIP connects to, once with Work offline and once without. The app's
+window opens; `MODELS` is a model folder that already holds the tiny model:
+
+```cmd
+python tools\connection_check.py UNPACKED --media speech.mp3 --hub-folder MODELS --work-offline
+python tools\connection_check.py UNPACKED --media speech.mp3 --hub-folder MODELS --update-check
+```
+
+The first must exit 0. In the second, every address must belong to a request listed in
+[CONFIG.md → Network use](CONFIG.md#network-use). Use the window during a longer `--idle` to include Live and
+speaker labels. The tool sees TCP connections only, not where UDP packets go; its help text lists the limits.
+
 ## Step 6 — Manual install + uninstall test
 
 This is the test that catches release blockers. Do not skip.
