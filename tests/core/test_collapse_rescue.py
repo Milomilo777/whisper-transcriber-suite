@@ -237,3 +237,23 @@ def test_property_text_outside_replaced_stretches_is_kept_in_order(segments, dur
     starts = [float(s["start"]) for s in out]
     assert starts == sorted(starts) or [float(s["start"]) for s in segments] != sorted(
         float(s["start"]) for s in segments)
+
+
+@pytest.mark.parametrize("speech, warned", [
+    ([(10.0, 13.0)], True), ([(10.0, 12.0), (20.0, 22.0)], True), ([(10.0, 17.9)], True),
+    ([(10.0, 12.5)], False), ([(10.0 + k, 10.8 + k) for k in range(9)], False), ([], False),
+])
+def test_a_little_speech_in_a_long_pause_is_named_and_not_read(speech, warned):
+    """Each run holds 0.8 s of padding, so music with short false hits stays quiet."""
+    cues = [seg(0, 3, "hello there"), seg(40, 45, "and again")]
+    out, report = cr.rescue(cues, 45.0, lambda a, b: speech, lambda a, b: pytest.fail("not read again"))
+    assert out == cues and not report.rescued
+    assert len(report.lines()) == warned
+    if warned:
+        assert report.lines()[0].startswith("WARN: 0:03-0:40 may be missing speech (about ")
+
+
+def test_a_sparse_line_with_little_speech_is_not_named():
+    cues = [seg(0, 30, "two words")]
+    out, report = cr.rescue(cues, 30.0, lambda a, b: [(1.0, 5.0)], lambda a, b: pytest.fail("not read again"))
+    assert out == cues and report.lines() == []
