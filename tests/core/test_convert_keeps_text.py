@@ -6,6 +6,8 @@ lines of a cue, drawings read as text, position codes and speaker names.
 """
 from __future__ import annotations
 
+import pytest
+
 from core import convert
 
 BS = chr(92)
@@ -69,3 +71,30 @@ def test_vtt_cue_still_ends_at_a_blank_line(tmp_path):
     body = ("WEBVTT\n\n00:01.000 --> 00:02.000\nshown\n\nNOTE hidden\n\nSTYLE\nalso hidden\n\n"
             "intro\n00:03.000 --> 00:04.000\nnext\n")
     assert _texts(tmp_path, "f.vtt", body) == ["shown", "next"]
+
+
+# ------------------------------------------------- cues in time order
+
+def _ass(*events: str) -> str:
+    return ("[Script Info]\nScriptType: v4.00+\n\n[Events]\n"
+            "Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\n"
+            + "".join(f"Dialogue: {event}\n" for event in events))
+
+
+def _line(start: int, text: str, name: str = "") -> str:
+    return f"0,0:00:{start:02d}.00,0:00:{start + 1:02d}.00,Default,{name},0,0,0,,{text}"
+
+
+def test_ass_lines_come_out_in_time_order(tmp_path):
+    body = _ass(_line(1, "one"), _line(5, "five"), _line(3, "sign"), _line(3, "song"))
+    assert _texts(tmp_path, "a.ass", body) == ["one", "sign", "song", "five"]
+    assert _converted(tmp_path, "a.ass", body, "txt") == "one\nsign\nsong\nfive\n"
+
+
+@pytest.mark.parametrize("name", ["a.srt", "a.vtt"])
+def test_srt_and_vtt_cues_come_out_in_time_order(tmp_path, name):
+    body = "".join(f"00:00:0{start}.000 --> 00:00:0{start + 1}.000\n{text}\n\n"
+                   for start, text in ((1, "one"), (5, "five"), (3, "sign"), (3, "song")))
+    if name.endswith("vtt"):
+        body = "WEBVTT\n\n" + body
+    assert _texts(tmp_path, name, body) == ["one", "sign", "song", "five"]

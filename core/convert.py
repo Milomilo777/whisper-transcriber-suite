@@ -183,6 +183,16 @@ def _clock_to_seconds(
 
 # --- per-format parsers (return list of {start, end, text}) -----------------
 
+def _in_time_order(segments: list[dict]) -> list[dict]:
+    """Sort cues by start; cues that start together keep the order of the file.
+
+    A player shows every cue at its time wherever the line stands, and ASS
+    files often keep signs or songs in a block after the dialogue. The other
+    formats and a reader follow the order of the lines.
+    """
+    return sorted(segments, key=lambda seg: seg["start"])
+
+
 def _cue_bounds(start: object, end: object) -> tuple[float, float]:
     start_s = max(0.0, coerce_seconds(start))
     return start_s, max(start_s, coerce_seconds(end, start_s))
@@ -429,7 +439,7 @@ def _parse_cue_format(text: str, path: str, *, vtt: bool = False) -> list[dict]:
             "%s: skipped %d cue(s) with an unreadable timing line",
             os.path.basename(path), skipped,
         )
-    return segments
+    return _in_time_order(segments)
 
 
 def _parse_tsv(text: str, path: str) -> list[dict]:
@@ -745,7 +755,7 @@ def _parse_ass(text: str, path: str) -> list[dict]:
         if speaker:
             seg["speaker"] = speaker
         segments.append(seg)
-    return segments
+    return _in_time_order(segments)
 
 
 def _detect_format(path: str, text: str | None) -> str:
