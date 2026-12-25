@@ -1987,6 +1987,7 @@
     "To use the microphone, install this package and try again:": "Untuk menggunakan mikrofon, pasang pakej ini dan cuba lagi:",
     "The path is too long. Move the file or folder, or shorten its name.": "Laluan terlalu panjang. Alihkan fail atau folder, atau pendekkan namanya.",
     "The sound system of this computer is not ready yet. Please wait a moment.": "Sistem bunyi komputer ini belum sedia. Sila tunggu sebentar.",
-    "The graphics card could not be used, so this takes much longer.": "Kad grafik tidak dapat digunakan, jadi ini mengambil masa jauh lebih lama."
+    "The graphics card could not be used, so this takes much longer.": "Kad grafik tidak dapat digunakan, jadi ini mengambil masa jauh lebih lama.",
+    "The files already in the watched folder are not transcribed automatically.": "Fail yang sudah ada dalam folder yang dipantau tidak ditranskripsikan secara automatik."
   }
 }

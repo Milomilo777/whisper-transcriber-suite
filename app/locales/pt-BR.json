@@ -2036,6 +2036,7 @@
     "To use the microphone, install this package and try again:": "Para usar o microfone, instale este pacote e tente novamente:",
     "The path is too long. Move the file or folder, or shorten its name.": "O caminho é muito longo. Mova o arquivo ou a pasta, ou encurte o nome.",
     "The sound system of this computer is not ready yet. Please wait a moment.": "O sistema de som deste computador ainda não está pronto. Aguarde um momento.",
-    "The graphics card could not be used, so this takes much longer.": "Não foi possível usar a placa de vídeo, por isso isto demora muito mais."
+    "The graphics card could not be used, so this takes much longer.": "Não foi possível usar a placa de vídeo, por isso isto demora muito mais.",
+    "The files already in the watched folder are not transcribed automatically.": "Os arquivos que já estão na pasta monitorada não são transcritos automaticamente."
   }
 }

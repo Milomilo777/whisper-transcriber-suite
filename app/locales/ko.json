@@ -1987,6 +1987,7 @@
     "To use the microphone, install this package and try again:": "마이크를 사용하려면 이 패키지를 설치한 후 다시 시도하세요:",
     "The path is too long. Move the file or folder, or shorten its name.": "경로가 너무 깁니다. 파일이나 폴더를 옮기거나 이름을 줄이세요.",
     "The sound system of this computer is not ready yet. Please wait a moment.": "이 컴퓨터의 사운드 시스템이 아직 준비되지 않았습니다. 잠시 기다려 주세요.",
-    "The graphics card could not be used, so this takes much longer.": "그래픽 카드를 사용할 수 없어 시간이 훨씬 오래 걸립니다."
+    "The graphics card could not be used, so this takes much longer.": "그래픽 카드를 사용할 수 없어 시간이 훨씬 오래 걸립니다.",
+    "The files already in the watched folder are not transcribed automatically.": "감시 폴더에 이미 있던 파일은 자동으로 전사되지 않습니다."
   }
 }

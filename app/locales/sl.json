@@ -2134,6 +2134,7 @@
     "To use the microphone, install this package and try again:": "Za uporabo mikrofona namestite ta paket in poskusite znova:",
     "The path is too long. Move the file or folder, or shorten its name.": "Pot je predolga. Premaknite datoteko ali mapo ali skrajšajte ime.",
     "The sound system of this computer is not ready yet. Please wait a moment.": "Zvočni sistem tega računalnika še ni pripravljen. Počakajte trenutek.",
-    "The graphics card could not be used, so this takes much longer.": "Grafične kartice ni bilo mogoče uporabiti, zato to traja veliko dlje."
+    "The graphics card could not be used, so this takes much longer.": "Grafične kartice ni bilo mogoče uporabiti, zato to traja veliko dlje.",
+    "The files already in the watched folder are not transcribed automatically.": "Datoteke, ki so že v spremljani mapi, se ne prepišejo samodejno."
   }
 }

@@ -2085,6 +2085,7 @@
     "To use the microphone, install this package and try again:": "Ak chcete použiť mikrofón, nainštalujte tento balík a skúste to znova:",
     "The path is too long. Move the file or folder, or shorten its name.": "Cesta je príliš dlhá. Presuňte súbor alebo priečinok, alebo skráťte názov.",
     "The sound system of this computer is not ready yet. Please wait a moment.": "Zvukový systém tohto počítača ešte nie je pripravený. Chvíľu počkajte.",
-    "The graphics card could not be used, so this takes much longer.": "Grafickú kartu sa nepodarilo použiť, preto to trvá oveľa dlhšie."
+    "The graphics card could not be used, so this takes much longer.": "Grafickú kartu sa nepodarilo použiť, preto to trvá oveľa dlhšie.",
+    "The files already in the watched folder are not transcribed automatically.": "Súbory, ktoré už v sledovanom priečinku sú, sa neprepisujú automaticky."
   }
 }

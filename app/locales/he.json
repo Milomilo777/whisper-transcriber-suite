@@ -2085,6 +2085,7 @@
     "To use the microphone, install this package and try again:": "כדי להשתמש במיקרופון, יש להתקין את החבילה הזו ולנסות שוב:",
     "The path is too long. Move the file or folder, or shorten its name.": "הנתיב ארוך מדי. העבר את הקובץ או התיקייה, או קצר את השם.",
     "The sound system of this computer is not ready yet. Please wait a moment.": "מערכת השמע של המחשב הזה עדיין אינה מוכנה. המתן רגע.",
-    "The graphics card could not be used, so this takes much longer.": "לא ניתן היה להשתמש בכרטיס המסך, ולכן זה נמשך הרבה יותר זמן."
+    "The graphics card could not be used, so this takes much longer.": "לא ניתן היה להשתמש בכרטיס המסך, ולכן זה נמשך הרבה יותר זמן.",
+    "The files already in the watched folder are not transcribed automatically.": "הקבצים שכבר נמצאים בתיקייה במעקב אינם מתומללים אוטומטית."
   }
 }

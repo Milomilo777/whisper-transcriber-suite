@@ -1987,6 +1987,7 @@
     "To use the microphone, install this package and try again:": "要使用麦克风，请安装此软件包，然后重试：",
     "The path is too long. Move the file or folder, or shorten its name.": "路径太长。请移动文件或文件夹，或缩短其名称。",
     "The sound system of this computer is not ready yet. Please wait a moment.": "这台电脑的声音系统尚未就绪。请稍候。",
-    "The graphics card could not be used, so this takes much longer.": "无法使用显卡，因此需要的时间会长得多。"
+    "The graphics card could not be used, so this takes much longer.": "无法使用显卡，因此需要的时间会长得多。",
+    "The files already in the watched folder are not transcribed automatically.": "监视文件夹中原有的文件不会自动转录。"
   }
 }

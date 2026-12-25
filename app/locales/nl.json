@@ -2036,6 +2036,7 @@
     "To use the microphone, install this package and try again:": "Installeer dit pakket om de microfoon te gebruiken en probeer het opnieuw:",
     "The path is too long. Move the file or folder, or shorten its name.": "Het pad is te lang. Verplaats het bestand of de map, of kort de naam in.",
     "The sound system of this computer is not ready yet. Please wait a moment.": "Het geluidssysteem van deze computer is nog niet klaar. Wacht even.",
-    "The graphics card could not be used, so this takes much longer.": "De grafische kaart kon niet worden gebruikt, dus dit duurt veel langer."
+    "The graphics card could not be used, so this takes much longer.": "De grafische kaart kon niet worden gebruikt, dus dit duurt veel langer.",
+    "The files already in the watched folder are not transcribed automatically.": "Bestanden die al in de bewaakte map staan, worden niet automatisch getranscribeerd."
   }
 }

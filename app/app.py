@@ -9435,6 +9435,12 @@ class App(tk.Tk):
         def _on_lost() -> None:
             self.post_to_main(_cannot_open)
 
+        def _on_replaced(count: int) -> None:
+            self.post_to_main(lambda: self.log(for_person(
+                _("The files already in the watched folder are not transcribed automatically."),
+                detail=f"Another folder at the watched path; {count} media file(s) in it were not queued: {folder}",
+                problem=True)))
+
         def _on_new_file(path: str) -> None:
             # watchdog calls back from its own thread — DON'T touch Tk
             # from here. Calling self.after() off-thread raises
@@ -9450,7 +9456,7 @@ class App(tk.Tk):
                 pass
 
         try:
-            watcher = FolderWatcher(folder, _on_new_file, on_lost=_on_lost)
+            watcher = FolderWatcher(folder, _on_new_file, on_lost=_on_lost, on_replaced=_on_replaced)
             watcher.start()
         except Exception as e:  # noqa: BLE001
             self.log(for_person(_("Could not open: {folder}", folder=folder),

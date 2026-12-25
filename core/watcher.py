@@ -381,6 +381,7 @@ class FolderWatcher:
         *,
         on_error: Callable[[str, BaseException], None] | None = None,
         on_lost: Callable[[], None] | None = None,
+        on_replaced: Callable[[int], None] | None = None,
     ) -> None:
         """``on_error(path, exc)`` is invoked when ``on_new_file``
         raises. Audit A8: without this hook a failing enqueue
@@ -390,11 +391,16 @@ class FolderWatcher:
         ``on_lost()`` is called from the watcher's own thread when the
         folder goes away; it is watched again once it returns. A folder
         that gives no change notifications is only looked at every few
-        seconds."""
+        seconds.
+
+        ``on_replaced(n)`` is called from that thread too, when another folder
+        (a different stick, a new folder of the same name) turns up at the path
+        with ``n`` media files in it, which are not reported."""
         self.folder = folder
         self.on_new_file = on_new_file
         self.on_error = on_error
         self.on_lost = on_lost
+        self.on_replaced = on_replaced
         self._stopped = threading.Event()
         self._observer: Any = None
         self._thread: threading.Thread | None = None
@@ -579,7 +585,14 @@ class FolderWatcher:
                     seen.append(here)
                     due: set[str] = set()
                     if len(seen) > 1:
-                        logger.info("Another folder at the watched path; %d file(s) in it were not queued", len(found))
+                        left_out = sum(is_media_file(os.path.join(self.folder, name)) for name in names)
+                        logger.info("Another folder at the watched path; %d media file(s) in it were not queued",
+                                    left_out)
+                        if left_out and self.on_replaced is not None and not stopped.is_set():
+                            try:
+                                self.on_replaced(left_out)
+                            except Exception:  # noqa: BLE001
+                                logger.exception("Watcher on_replaced hook raised")
                 else:
                     due = here.unknown(found)
                 here.key = key

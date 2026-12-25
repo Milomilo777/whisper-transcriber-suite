@@ -2036,6 +2036,7 @@
     "To use the microphone, install this package and try again:": "A mikrofon használatához telepítse ezt a csomagot, majd próbálja újra:",
     "The path is too long. Move the file or folder, or shorten its name.": "Az elérési út túl hosszú. Helyezze át a fájlt vagy mappát, vagy rövidítse le a nevét.",
     "The sound system of this computer is not ready yet. Please wait a moment.": "A számítógép hangrendszere még nem áll készen. Várjon egy kicsit.",
-    "The graphics card could not be used, so this takes much longer.": "A videokártyát nem lehetett használni, ezért ez sokkal tovább tart."
+    "The graphics card could not be used, so this takes much longer.": "A videokártyát nem lehetett használni, ezért ez sokkal tovább tart.",
+    "The files already in the watched folder are not transcribed automatically.": "A figyelt mappában már meglévő fájlok átírása nem indul el automatikusan."
   }
 }

@@ -2085,6 +2085,7 @@
     "To use the microphone, install this package and try again:": "Pentru a folosi microfonul, instalați acest pachet și încercați din nou:",
     "The path is too long. Move the file or folder, or shorten its name.": "Calea este prea lungă. Mutați fișierul sau dosarul ori scurtați numele.",
     "The sound system of this computer is not ready yet. Please wait a moment.": "Sistemul de sunet al acestui computer nu este încă pregătit. Așteptați puțin.",
-    "The graphics card could not be used, so this takes much longer.": "Placa grafică nu a putut fi folosită, așa că durează mult mai mult."
+    "The graphics card could not be used, so this takes much longer.": "Placa grafică nu a putut fi folosită, așa că durează mult mai mult.",
+    "The files already in the watched folder are not transcribed automatically.": "Fișierele aflate deja în dosarul urmărit nu sunt transcrise automat."
   }
 }

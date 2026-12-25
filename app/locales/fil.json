@@ -2036,6 +2036,7 @@
     "To use the microphone, install this package and try again:": "Para magamit ang mikropono, i-install ang package na ito at subukang muli:",
     "The path is too long. Move the file or folder, or shorten its name.": "Masyadong mahaba ang path. Ilipat ang file o folder, o paikliin ang pangalan nito.",
     "The sound system of this computer is not ready yet. Please wait a moment.": "Hindi pa handa ang sound system ng computer na ito. Maghintay sandali.",
-    "The graphics card could not be used, so this takes much longer.": "Hindi nagamit ang graphics card, kaya mas matagal ito nang husto."
+    "The graphics card could not be used, so this takes much longer.": "Hindi nagamit ang graphics card, kaya mas matagal ito nang husto.",
+    "The files already in the watched folder are not transcribed automatically.": "Hindi awtomatikong tina-transcribe ang mga file na nasa binabantayang folder na."
   }
 }
