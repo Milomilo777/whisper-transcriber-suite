@@ -4374,6 +4374,13 @@ def _read_language_window(
     return audio
 
 
+def _english_only() -> bool:
+    """Whether the loaded Whisper model knows one language, so there is none to detect."""
+    slot = getattr(_LM_RUNNER, "slot", None)
+    model = slot.model if slot is not None else MODEL
+    return getattr(getattr(model, "model", None), "is_multilingual", None) is False
+
+
 def _apply_language_prior(
     task: TranscriptionTask, model: Any, audio_path: str, duration: float,
     runtime_cfg: dict[str, Any], kwargs: dict[str, Any],
@@ -4386,7 +4393,8 @@ def _apply_language_prior(
             or kwargs.get("language")  # a one-language model runs (_build_transcribe_kwargs)
             or _translate.normalise_task(getattr(task, "whisper_task", None)) != _translate.TASK_TRANSCRIBE
             or backend_name != "faster_whisper"
-            or (getattr(task, "resume", False) and getattr(task, "detected_language", ""))):
+            or (getattr(task, "resume", False) and getattr(task, "detected_language", ""))
+            or _english_only()):
         return None
     count = 0
     # One large-v3 window costs ~50 s on a CPU, so the budget grows with the file (30 %, at most 15 min).
