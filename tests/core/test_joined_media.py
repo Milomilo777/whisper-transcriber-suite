@@ -82,6 +82,16 @@ def test_a_fragmented_recording_is_one_recording(tmp_path):
     assert media_audio.joined_past_reach(str(path))
 
 
+def test_a_segment_of_unknown_length_gives_no_answer(tmp_path):
+    """A live recording does not say where it ends: what looks like a next one can be its sound."""
+    header, segment = b"\x1a\x45\xdf\xa3\x80", b"\x18\x53\x80\x67"
+    path = tmp_path / "x.webm"
+    path.write_bytes(header + segment + b"\xfe" + bytes(126) + header * 2 + bytes(16))
+    assert media_audio.joined_past_reach(str(path))
+    path.write_bytes(header + segment + b"\xff" + bytes(127) + header * 2 + bytes(16))
+    assert not media_audio.joined_past_reach(str(path))
+
+
 @pytest.mark.parametrize("count", [1, 2])
 def test_the_job_says_that_a_part_is_missing(endpoint_case, parts, monkeypatch, capsys, count):  # noqa: F811
     from app.domain.status_line import problem_line
