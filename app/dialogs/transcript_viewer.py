@@ -76,6 +76,7 @@ from core.config import save_config
 from core.media_types import MEDIA_EXTENSIONS
 from core.paths import path_key
 from core.search import find_folded_span, folded_contains
+from core.writers import extension_for, supported_formats
 from core.writers.base import MAX_SECONDS, coerce_seconds, karaoke_tokens_with_breaks, unwrapped_text, words_match_text
 
 if TYPE_CHECKING:
@@ -813,6 +814,18 @@ def _os_open(path: str, parent: "tk.Misc | None" = None) -> None:
     open_async(path, parent, done)
 
 
+def _with_ending(path: str, fmt: str) -> str:
+    """``path`` as a name of the format ``fmt``: "talk.pdf" chosen for a Word file is "talk.docx".
+
+    Only an ending of another output format is replaced; "talk 10.30" keeps its dot."""
+    path = path.rstrip(" .")  # Windows drops them from a name
+    base, ending = os.path.splitext(path)
+    known = {extension_for(name) for name in supported_formats()} - {fmt}
+    if ending[1:].lower() in known:
+        path = base
+    return path if path.lower().endswith(f".{fmt}") else f"{path}.{fmt}"
+
+
 def _dir_has_vlc_lib(d: str) -> bool:
     """True if dir ``d`` contains the platform's libvlc shared library."""
     if not d or not os.path.isdir(d):
@@ -987,6 +1000,7 @@ def _try_load_vlc() -> tuple[Any, str]:
     # CDLL(None) succeeds but refers to this process, not to libvlc.
     if appimage and not hasattr(getattr(vlc, "dll", None), "libvlc_new"):
         logger.info("No system libvlc entry point. Using the system player.")
+        sys.modules.pop("vlc", None)  # the next try looks for the library again
         return None, _vlc_missing_hint(sys.platform)
     try:
         inst = vlc.Instance("--no-xlib") if appimage else vlc.Instance()
@@ -1004,6 +1018,7 @@ def _try_load_vlc() -> tuple[Any, str]:
     except Exception as exc:  # noqa: BLE001
         if appimage:
             logger.warning("System VLC instance failed (%s)", type(exc).__name__)
+        sys.modules.pop("vlc", None)  # as above: a system Python caches the missing library too
         return None, _vlc_start_failed_hint(sys.platform)
 
 
@@ -1807,6 +1822,7 @@ class TranscriptViewer(tk.Toplevel):
         )
         if not path:
             return
+        path = _with_ending(path, fmt)
         segments = self.segments
         # The file's title. It is also how a later Save recognises and rebuilds the file.
         source = (self._comparison_media_path or self.media_path
@@ -1867,7 +1883,8 @@ class TranscriptViewer(tk.Toplevel):
         """*saved_before*: the saved segments when the export of *exported* began."""
         window = self.master if self._closing else self
         if isinstance(result, FileExistsError):
-            show_error(window, _("Save failed"), _("That file already exists. Choose another name."))
+            show_error(window, _("Save failed"), _("That file already exists. Choose another name."),
+                       detail=os.path.basename(path))
         elif isinstance(result, Exception):
             show_error(window, _("Export failed"), _("Could not save the file"), detail=str(result))
         else:
@@ -1925,6 +1942,8 @@ class TranscriptViewer(tk.Toplevel):
         elif self.vlc_player is None:
             if self.vlc_mod is not None:
                 self._init_vlc_player()
+            elif not distribution.is_store_build():  # that edition has no player here
+                self.play_btn.state(["!disabled"])
         else:
             try:
                 self.vlc_player.stop()
@@ -2326,8 +2345,9 @@ class TranscriptViewer(tk.Toplevel):
         caption.bind_width(on_width)
         caption.pack(fill="x", pady=(8, 0), side="bottom", before=self._transport)
 
+        self._vlc_note: ttk.Label | None = None
         if self.vlc_mod is None:
-            note = ttk.Label(
+            note = self._vlc_note = ttk.Label(
                 parent,
                 text=self.vlc_unavailable_reason
                 or _("Embedded playback not available."),
@@ -2341,8 +2361,9 @@ class TranscriptViewer(tk.Toplevel):
             # JSON → the transport bar can't control anything, so grey it
             # out instead of presenting controls that silently do nothing.
             # "Open in system player" stays enabled (it has its own
-            # "no media found" message).
-            self.play_btn.state(["disabled"])
+            # "no media found" message). So does Play when only VLC is
+            # missing: it looks for VLC again (_find_vlc_again).
+            self.play_btn.state(["!disabled" if self.media_path else "disabled"])
             self._set_transport_enabled(False)
 
     def _on_speed(self, _event: tk.Event | None = None) -> None:
@@ -4636,7 +4657,25 @@ class TranscriptViewer(tk.Toplevel):
         # Nothing left to scrub — grey out the seek slider + skip buttons.
         self._set_transport_enabled(False)
 
+    def _find_vlc_again(self) -> None:
+        """Play without VLC: it may have been installed since this window opened."""
+        self.vlc_mod, self.vlc_unavailable_reason = _try_load_vlc()
+        if self.vlc_mod is None:
+            notify(self, self.vlc_unavailable_reason, "info")
+            return
+        if self._vlc_note is not None:
+            self._vlc_note.pack_forget()
+        self._init_vlc_player()
+        idx = self._active_segment_idx
+        start = _cue_seek_seconds(self.segments[idx]) if idx is not None else None
+        if start is not None:
+            self._seek_to(start)
+        self._bind_vlc_window()  # the window is on the screen: no need to wait
+
     def _toggle_play(self) -> None:
+        if (self.vlc_player is None and self.vlc_mod is None and self.media_path
+                and not distribution.is_store_build()):
+            self._find_vlc_again()
         if self.vlc_player is None or self._vlc_bind_pending:
             return
         if self.vlc_player.is_playing():

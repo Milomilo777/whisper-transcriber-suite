@@ -207,6 +207,8 @@ def apply_choice(config: dict[str, Any], choice: QuickStartResult) -> None:
         config["model"] = entry
         config["model_path"] = ""
         config["model_choice"] = "quick_start"
+    if choice.gpu is not None and _hw.large_model_gpu(None, config) is None:
+        config["large_model_gpu"] = choice.gpu  # "Best" means the same model after a restart
     row = choice.language_model
     if row is not None:
         # After the Whisper pick above, so the Transcribe tab's way back returns to it.

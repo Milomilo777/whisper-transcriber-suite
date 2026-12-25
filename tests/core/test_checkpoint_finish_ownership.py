@@ -125,6 +125,7 @@ def test_unselected_resume_retires_only_consumed_progress(endpoint_case, monkeyp
         assert not path.exists()
 
 
+@pytest.mark.usefixtures("tail_only_decoder")
 def test_legacy_tail_cannot_supersede_progress_published_during_decode(endpoint_case, monkeypatch):
     initial, other = output_task(endpoint_case), output_task(endpoint_case)
     _save(initial, "original")

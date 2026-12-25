@@ -558,6 +558,7 @@ a = Analysis(
         'core.presets',
         'core.completeness',
         'core.collapse_rescue',
+        'core.resume_seam',
         'core.convert',
         'core.corrections',
         'core.diarization',

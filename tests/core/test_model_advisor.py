@@ -112,6 +112,9 @@ def test_dialog_shows_the_picks_and_applies_one(monkeypatch, tmp_path):
                 applied.append(slug)
                 self.app_config["whisper_model"] = slug
 
+            _remember_gpu = staticmethod(lambda status: remembered.append(status))
+
+        remembered: list = []
         dlg = ModelAdvisorDialog(root, _App())  # type: ignore[arg-type]
         dlg.withdraw()
         dlg._thread.join(timeout=HANG_TIMEOUT)
@@ -123,6 +126,7 @@ def test_dialog_shows_the_picks_and_applies_one(monkeypatch, tmp_path):
         cards = dlg.picks_frame.winfo_children()
         assert [c.cget("text") for c in cards] == ["Balanced", "Best"]
         assert "models run on the GPU" in dlg.summary_var.get()
+        assert remembered == [_gpu(8151)]
         dlg._use("large-v3")
         assert applied == ["large-v3"]
     finally:
@@ -146,6 +150,7 @@ def _open_dialog(monkeypatch, tmp_path, status, config):
         app_config = {"hub_folder": str(tmp_path), **config}
         _selected_transcribe_language = staticmethod(lambda: None)
         transcribe_model_var = tk.StringVar(master=root, value="")
+        _remember_gpu = staticmethod(lambda status: None)
 
     dlg = ModelAdvisorDialog(root, _App())  # type: ignore[arg-type]
     dlg.withdraw()

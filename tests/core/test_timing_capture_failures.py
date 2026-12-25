@@ -14,6 +14,7 @@ from tests.core.test_transcription_endpoint_bounds import (
 )
 
 
+@pytest.mark.usefixtures("tail_only_decoder")
 @pytest.mark.parametrize("resume", [False, True])
 @pytest.mark.parametrize("error_number", [None, errno.ENOSPC, errno.EACCES])
 @pytest.mark.parametrize("message", ["synthetic refusal", None])
@@ -144,6 +145,7 @@ def test_repeat_tail_baseline_demonstrates_restart_work():
     assert len(restarts) == 1
 
 
+@pytest.mark.usefixtures("tail_only_decoder")
 @pytest.mark.parametrize("resume", [False, True])
 @pytest.mark.parametrize("batched", [False, True])
 def test_actual_caller_disables_lazy_cuda_recovery(endpoint_case, monkeypatch, resume, batched):
@@ -202,6 +204,7 @@ def test_a_corrupt_eighth_copy_cannot_trigger_a_loop_drop(endpoint_case, monkeyp
     assert not endpoint_case.writes
 
 
+@pytest.mark.usefixtures("tail_only_decoder")
 @pytest.mark.parametrize("resume", [False, True])
 def test_actual_caller_keeps_guarded_repeated_raw_tail(endpoint_case, monkeypatch, resume):
     task = output_task(endpoint_case)

@@ -46,6 +46,17 @@ def test_search_preserves_the_recorded_source_for_a_numbered_json(tmp_path, monk
         assert opened[-1] is None
 
 
+def test_play_is_offered_once_search_finds_the_recording_without_vlc(tmp_path):
+    source = tmp_path / "talk.wav"
+    source.write_bytes(b"original")
+    states = []
+    window = SimpleNamespace(
+        _comparison_repair_path=None, _comparison_media_path=None, segments=[], media_path=None,
+        _refresh_media_label=lambda: None, vlc_player=None, vlc_mod=None, play_btn=SimpleNamespace(state=states.append))
+    transcript_viewer.TranscriptViewer._use_search_source(window, str(source))
+    assert window.media_path == str(source) and states == [["!disabled"]]  # Play looks for VLC again
+
+
 def test_search_changes_guessed_playback_without_losing_viewer_edits(tmp_path, monkeypatch):
     from types import MethodType
 

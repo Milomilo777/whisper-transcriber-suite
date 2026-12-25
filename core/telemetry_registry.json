@@ -198,6 +198,7 @@
         "core.process_exit",
         "core.recorder",
         "core.recording_recovery",
+        "core.resume_seam",
         "core.sample_clip",
         "core.search",
         "core.second_start",

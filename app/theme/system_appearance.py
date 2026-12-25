@@ -5,8 +5,8 @@ function on the Tk thread when the OS choice changes, so the "System" theme mode
 live. One back-end per OS sits behind a small interface (``Backend``): ``is_dark()`` and
 ``subscribe(callback, root)``. Windows (``WindowsBackend``) reads the per-user "Choose your
 default app mode" value; macOS (``MacBackend``) asks Tk and listens for its appearance events.
-Every other system keeps the earlier behaviour: the optional ``darkdetect`` package decides, and
-nothing watches for changes.
+Linux (``LinuxBackend``) asks the desktop's settings portal once, then the optional ``darkdetect``
+package; without an answer it is light, the app's default. Nothing watches for changes there.
 
 Prior art, read before writing this:
 
@@ -265,13 +265,13 @@ class MacBackend:
         return cancel
 
 
-# --------------------------------------------------------------- everything else (unchanged: Linux)
+# --------------------------------------------------------------------------- the darkdetect package
 
 class DarkdetectBackend:
-    """Linux (and macOS when Tk cannot answer): the optional ``darkdetect`` package, no watching.
+    """What Linux and macOS ask when their own source has no answer: the optional ``darkdetect`` package, no watching.
 
     Same answers as the code it replaces: "Dark" is dark, anything else the package returns
-    (including None) is light, and a missing or failing package is unknown (dark, logged once).
+    (including None) is light, and a missing or failing package is unknown (logged once).
     """
 
     live = False
@@ -280,10 +280,7 @@ class DarkdetectBackend:
         try:
             import darkdetect  # type: ignore[import-not-found,unused-ignore]
         except ImportError:
-            _warn_once(
-                "darkdetect-missing",
-                "darkdetect is not installed: 'System' theme falls back to %s", UNKNOWN_FALLBACK,
-            )
+            _warn_once("darkdetect-missing", "darkdetect is not installed: it cannot tell the system theme")
             return None
         try:
             answer = darkdetect.theme()
@@ -295,6 +292,31 @@ class DarkdetectBackend:
 
     def subscribe(self, callback: Callable[[], None], root: tk.Misc) -> Callable[[], None]:
         return _no_op
+
+
+class LinuxBackend(DarkdetectBackend):
+    """Linux: the "color-scheme" of the desktop's settings portal, read once (GNOME, KDE and others).
+
+    https://flatpak.github.io/xdg-desktop-portal/docs/doc-org.freedesktop.portal.Settings.html
+    """
+
+    def is_dark(self) -> bool | None:
+        try:
+            from jeepney import DBusAddress, new_method_call  # type: ignore[import-not-found]
+            from jeepney.io.blocking import open_dbus_connection  # type: ignore[import-not-found]
+            from jeepney.wrappers import unwrap_msg  # type: ignore[import-not-found]
+
+            portal = DBusAddress("/org/freedesktop/portal/desktop", bus_name="org.freedesktop.portal.Desktop",
+                                 interface="org.freedesktop.portal.Settings")
+            ask = new_method_call(portal, "Read", "ss", ("org.freedesktop.appearance", "color-scheme"))
+            with open_dbus_connection(bus="SESSION") as connection:
+                value = unwrap_msg(connection.send_and_get_reply(ask, timeout=1.0))[0]
+            while isinstance(value, tuple):  # a variant is (signature, value); Read wraps it twice
+                value = value[1]
+            return int(value) == 1  # 1 = dark, 2 = light, 0 = no preference
+        except Exception as exc:  # noqa: BLE001 - no bus, no portal, no answer
+            _warn_once("portal", "No system theme from the desktop: %s: %s", type(exc).__name__, exc)
+        return bool(super().is_dark())
 
 
 def _no_op() -> None:
@@ -318,7 +340,7 @@ def get_backend(platform: str | None = None) -> Backend:
         return WindowsBackend()
     if chosen == "darwin":
         return MacBackend()
-    return DarkdetectBackend()
+    return LinuxBackend()
 
 
 def resolve_theme(name: str, backend: Backend | None = None) -> str:

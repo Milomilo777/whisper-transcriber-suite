@@ -40,6 +40,7 @@ def assert_prefix(case, task, prior, sentinel):
     assert not task.output_paths and case.writes == []
 
 
+@pytest.mark.usefixtures("tail_only_decoder")
 @pytest.mark.parametrize("resume", [False, True])
 @pytest.mark.parametrize("kind", ["timing", "decoder"])
 @pytest.mark.parametrize("cancel", [False, True])
@@ -74,6 +75,7 @@ def test_error_keeps_latest_prefix_even_when_cancel_races(endpoint_case, monkeyp
         assert any(row["segments"][-1]["text"] == "invalid" for row in records)
 
 
+@pytest.mark.usefixtures("tail_only_decoder")
 @pytest.mark.parametrize("resume", [False, True])
 def test_ordinary_cancel_still_saves_the_same_prefix(endpoint_case, monkeypatch, resume):
     task, prior, sentinel = prepare(endpoint_case, monkeypatch, resume)
@@ -89,6 +91,7 @@ def test_ordinary_cancel_still_saves_the_same_prefix(endpoint_case, monkeypatch,
     assert_prefix(endpoint_case, task, prior, sentinel)
 
 
+@pytest.mark.usefixtures("tail_only_decoder")
 @pytest.mark.parametrize("resume", [False, True])
 def test_failed_error_checkpoint_is_reported_without_replacing_old_work(endpoint_case, monkeypatch, resume):
     task, prior, sentinel = prepare(endpoint_case, monkeypatch, resume)
@@ -118,6 +121,7 @@ def test_failed_error_checkpoint_is_reported_without_replacing_old_work(endpoint
     assert not task.output_paths and endpoint_case.writes == []
 
 
+@pytest.mark.usefixtures("tail_only_decoder")
 @pytest.mark.parametrize("message", ["bad allocation", "could not create a memory object"])
 @pytest.mark.parametrize("resume", [False, True])
 @pytest.mark.parametrize("batched", [False, True])
@@ -489,6 +493,7 @@ def test_relocated_run_cannot_replace_or_clear_a_concurrent_checkpoint(endpoint_
     assert saved.read_bytes() == before
 
 
+@pytest.mark.usefixtures("tail_only_decoder")
 def test_selected_resume_keeps_checkpoint_published_during_decode(endpoint_case, monkeypatch):
     task, _, sentinel = prepare(endpoint_case, monkeypatch, resume=True)
     task.resume_from_checkpoint = task.resume_checkpoint_id
