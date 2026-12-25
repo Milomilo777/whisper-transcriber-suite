@@ -174,3 +174,56 @@ def test_srt_override_codes_are_removed(tmp_path, text, expected):
 def test_srt_ordinary_braces_and_backslashes_stay(tmp_path, text):
     body = f"1\n00:00:01,000 --> 00:00:02,000\n{text}\n"
     assert _texts(tmp_path, "a.srt", body) == [text]
+
+
+# ------------------------------------------------- WebVTT speakers
+
+def _vtt(*payloads: str) -> str:
+    return "WEBVTT\n\n" + "".join(
+        f"00:0{i}.000 --> 00:0{i + 1}.000\n{payload}\n\n" for i, payload in enumerate(payloads))
+
+
+def _voices(tmp_path, payload: str) -> tuple[str | None, str]:
+    path = _source(tmp_path, "v.vtt", _vtt(payload))
+    (segment,) = convert.parse_to_segments(path, keep_lines=True)
+    return segment.get("speaker"), segment["text"]
+
+
+@pytest.mark.parametrize("payload, speaker, text", [
+    ("<v Mary>Hello", "Mary", "Hello"),
+    ("<v.loud.first  Dr.  Tom &amp; Co>Hi<00:00:00.500><c> there</c></v>", "Dr. Tom & Co", "Hi there"),
+    ("<v مریم>سلام\nخوبی؟</v>", "مریم", "سلام\nخوبی؟"),
+    ("<v Mary>one\n<v Mary>two", "Mary", "one\ntwo"),
+    ("<v Mary>Hi</v>\n[door]", "Mary", "Hi\n[door]"),
+    ("<v Mary></v><i><v Ann>Hi</i>", "Ann", "Hi"),
+    ("- <v Bob>Hi", "Bob", "- Hi"),
+    ("<v Bob>-", "Bob", "-"),
+    ("<v>Hi", None, "Hi"),
+    ("a <video> b", None, "a <video> b"),
+])
+def test_one_vtt_voice_is_the_speaker(tmp_path, payload, speaker, text):
+    assert _voices(tmp_path, payload) == (speaker, text)
+
+
+@pytest.mark.parametrize("payload, text", [
+    ("<v Bob>Hi &amp; bye\n<v Ann>second", "Bob: Hi & bye\nAnn: second"),
+    ("- <v Bob>Hi</v> <v.x Ann>Yo</v>\n<v Ann>more</v>\n<v Bob>end", "- Bob: Hi\nAnn: Yo\nmore\nBob: end"),
+    ("- <v Bob>Hi\n– <v Ann>...", "- Bob: Hi\n– Ann: ..."),
+    ("<v Bob>a</v>\n(narrator)\n<v Bob>b\n<v Ann>c", "Bob: a\n(narrator)\nBob: b\nAnn: c"),
+    ("[music]\n<v سارا>سلام", "[music]\nسارا: سلام"),
+    ("<v Bob>\nHi</v>\n[door]\n<v A&lt;B><i>Yo</i>", "Bob: Hi\n[door]\nA<B: Yo"),
+])
+def test_several_vtt_voices_are_named_in_the_text(tmp_path, payload, text):
+    assert _voices(tmp_path, payload) == (None, text)
+
+
+def test_vtt_voices_reach_every_target(tmp_path):
+    body = _vtt("<v Mary>Hello\nyou", "<v Bob>Hi\n<v Ann>second")
+    assert _converted(tmp_path, "v.vtt", body, "txt") == "Mary: Hello you\nBob: Hi Ann: second\n"
+    assert "\nMary: Hello\nyou\n" in _converted(tmp_path, "v.vtt", body, "srt")
+    assert ",Mary,0,0,0,,Hello" + BS + "Nyou\n" in _converted(tmp_path, "v.vtt", body, "ass")
+
+
+def test_caption_text_stays_without_the_vtt_voice(tmp_path):
+    segments = convert.parse_to_segments(_source(tmp_path, "v.vtt", _vtt("<v Mary>Hello", "<v A>x <v B>y")))
+    assert [(s["text"], s.get("speaker")) for s in segments] == [("Hello", None), ("x y", None)]

@@ -20,6 +20,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - Converting a two-line or dialogue subtitle between SRT, WebVTT and ASS keeps its lines.
 - Converting an ASS/SSA file no longer writes drawn shapes as text such as "m 0 0 l 100 0".
 - Converting an SRT file removes position and style codes such as `{\an8}` from the text; ordinary `{braces}` stay.
+- Converting a WebVTT file keeps the speaker names of its `<v Name>` tags; several speakers in one subtitle are named in the text.
 - The cover and PDF links of the first book open again.
 - On Linux, the window has its own class, so a dock can match it to its launcher and icon. `update.sh` now refreshes the launcher too; run it twice the first time, or `install.sh` once.
 - The Linux installer names the missing PortAudio library when the microphone cannot be used, and so do Live and voice recording.

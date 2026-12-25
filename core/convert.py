@@ -292,6 +292,9 @@ _VTT_TAG = re.compile(
     r"|<(?:\d+:)?\d{1,2}:\d{2}[.,]\d{1,3}>",
     re.IGNORECASE,
 )
+# A voice span: who says the text up to the next voice or the closing tag.
+_VTT_VOICE = re.compile(r"<v(?:\.[^\s<>]*)?(?:\s([^<>]*))?>|</v(?:\s[^<>]*)?>", re.IGNORECASE)
+_DIALOGUE_DASHES = "-\u2010\u2013\u2014 "
 _SRT_TAG = re.compile(
     r"</?(?:i|b|u|s|font|span|strong|em)(?:\s[^<>]*)?>", re.IGNORECASE
 )
@@ -330,6 +333,46 @@ def _strip_cue_tags(text: str, *, vtt: bool) -> str:
             break
         text = stripped
     return text
+
+
+def _vtt_voices(text: str) -> tuple[str, str]:
+    """``(speaker, text)`` of a WebVTT payload, its other tags still in place.
+
+    A cue spoken by one ``<v Name>`` has that speaker. When several voices share
+    a cue, or text without a voice comes first, a segment cannot say who speaks
+    where: then each turn starts with its name, on a line of its own, and the
+    speaker is "".
+    """
+    marks = list(_VTT_VOICE.finditer(text))
+    if not marks:
+        return "", text
+    turns: list[tuple[str, str]] = [("", text[:marks[0].start()])]
+    for mark, following in zip(marks, [*marks[1:], None]):
+        name = " ".join((mark.group(1) or "").split())
+        turns.append((name, text[mark.end():following.start() if following else None]))
+
+    def shown(said: str) -> str:
+        return _strip_cue_tags(said, vtt=True).strip()
+
+    names = {name for name, said in turns if name and shown(said)}
+    if not names:
+        return "", text
+    spoken = [name for name, said in turns if shown(said).strip(_DIALOGUE_DASHES)]
+    if len(names) == 1 and all(spoken[:1]):
+        speaker = " ".join(_decode_vtt_entities(names.pop()).split())
+        return speaker, "".join(said for _name, said in turns)
+    out, current = "", ""
+    for name, said in turns:
+        if name and name != current and shown(said):
+            # "- <v Ann>Yes" keeps its dash in front of the name.
+            if shown(out.rpartition("\n")[2]).strip(_DIALOGUE_DASHES):
+                out += "\n"
+            out += f"{name}: {said.lstrip()}"
+        else:
+            out += said
+        if shown(said):
+            current = name
+    return "", out
 
 
 def _cue_lines(text: str, *, keep_lines: bool) -> str:
@@ -463,7 +506,10 @@ def _parse_cue_format(
         visible = [ln for ln in body_lines if ln.strip().strip(_LEADING_INVISIBLE)]
         if visible:
             body_lines = visible
-        body = _strip_cue_tags("\n".join(body_lines), vtt=vtt)
+        body, speaker = "\n".join(body_lines), ""
+        if vtt and keep_lines:
+            speaker, body = _vtt_voices(body)
+        body = _strip_cue_tags(body, vtt=vtt)
         body = _cue_lines(body, keep_lines=keep_lines)
         if vtt:
             body = _decode_vtt_entities(body).strip()
@@ -471,6 +517,8 @@ def _parse_cue_format(
                 body = "\n".join(line for line in body.split("\n") if line.strip())
         if body:
             segments.append({"start": start, "end": end, "text": body})
+            if speaker:
+                segments[-1]["speaker"] = speaker
     if skipped:
         logger.warning(
             "%s: skipped %d cue(s) with an unreadable timing line",
@@ -937,9 +985,10 @@ def parse_to_segments(path: str, *, keep_lines: bool = False) -> list[dict]:
     unsupported / undetectable format, or a ``.txt`` input (output-only).
 
     The text of an SRT, WebVTT or ASS cue comes back on one line, which the
-    caption clean-up and the finish hooks work with. *keep_lines* keeps its
-    line breaks as ``\\n``, as a conversion needs; the writers of line-based
-    formats join them again.
+    caption clean-up and the finish hooks work with. *keep_lines* is for a
+    conversion: line breaks stay as ``\\n`` (the writers of line-based formats
+    join them again) and a WebVTT voice becomes the speaker
+    (:func:`_vtt_voices`).
     """
     if not path or not os.path.isfile(path):
         raise ConvertError(f"Input file not found: {path!r}")
