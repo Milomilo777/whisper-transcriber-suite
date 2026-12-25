@@ -123,10 +123,10 @@ def test_a_very_long_caption_leaves_the_player_its_place(viewer, monkeypatch, si
     tab = viewer.play_btn.master.master
     _show(viewer, tab)
     _resize(viewer, *size)
-    word = "word" if script == "latin" else "گفتگو"
-    viewer.segments[0].update(text=" ".join([word] * 400), end=400.0, words=[
-        {"word": word, "start": float(n), "end": n + 0.9} for n in range(400)])
-    viewer.segments[1].update(start=401.0, end=402.0)
+    word, count = ("word" if script == "latin" else "گفتگو"), 700  # the narrow letters of a Linux font need so many
+    viewer.segments[0].update(text=" ".join([word] * count), end=float(count), words=[
+        {"word": word, "start": float(n), "end": n + 0.9} for n in range(count)])
+    viewer.segments[1].update(start=count + 1.0, end=count + 2.0)
     viewer.segments = list(viewer.segments)  # a new list: the times are read again
     label, view = viewer._words_lbl, viewer._words_lbl.master
 
@@ -157,10 +157,10 @@ def test_a_very_long_caption_leaves_the_player_its_place(viewer, monkeypatch, si
     viewer._update_karaoke(0.5)
     viewer.update()
     assert shown(5)
-    viewer._update_karaoke(399.5)
+    viewer._update_karaoke(count - 0.5)
     viewer.update()
     assert shown(label.winfo_height() - 12)
-    viewer._update_karaoke(401.5)
+    viewer._update_karaoke(count + 1.5)
     for _ in range(3):
         viewer.update()
     assert shown(5) and shown(label.winfo_height() - 5) and not bar.winfo_ismapped()
