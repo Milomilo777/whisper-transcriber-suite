@@ -401,6 +401,26 @@ def _comparisons_for_path(conn: sqlite3.Connection, path: str) -> list[sqlite3.R
     )]
 
 
+class _Connection(sqlite3.Connection):
+    """Opens the transaction of an INSERT itself.
+
+    Python compares the first word with the C library's ``tolower``. In a Turkish system language on
+    Linux that leaves the I of INSERT as it is, so the row was saved at once and no rollback removed it.
+    """
+
+    def _open_transaction(self, sql: str) -> None:
+        if sql.lstrip()[:6].upper() == "INSERT" and not self.in_transaction:
+            super().execute("BEGIN")
+
+    def execute(self, sql: str, *args: Any) -> sqlite3.Cursor:
+        self._open_transaction(sql)
+        return super().execute(sql, *args)
+
+    def executemany(self, sql: str, *args: Any) -> sqlite3.Cursor:
+        self._open_transaction(sql)
+        return super().executemany(sql, *args)
+
+
 class HistoryDB:
     def __init__(self, path: str | Path | None = None, *,
                  recover_corrupt: bool = True) -> None:
@@ -443,7 +463,7 @@ class HistoryDB:
             finally:
                 self.close()
         established = self.path.exists() and self.path.stat().st_size > 0
-        self._conn = sqlite3.connect(str(self.path), check_same_thread=False)
+        self._conn = sqlite3.connect(str(self.path), check_same_thread=False, factory=_Connection)
         self._conn.row_factory = sqlite3.Row
         try:
             self._setup_pragmas()
@@ -731,7 +751,7 @@ class HistoryDB:
         )
         # Reopen fresh.
         self._conn = sqlite3.connect(
-            str(self.path), check_same_thread=False
+            str(self.path), check_same_thread=False, factory=_Connection
         )
         self._conn.row_factory = sqlite3.Row
         self._setup_pragmas()
