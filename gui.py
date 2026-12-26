@@ -459,11 +459,19 @@ def _split_launch_args(argv: list[str]) -> tuple[list[str], list[str]]:
     import os
 
     args = [a for a in argv if not a.startswith("-psn_")]
-    # Only real paths: a mistyped subcommand ("transcibe") still gets the
-    # parser's usage error instead of a window that never exits.
+    # A stale shortcut or a removed drive should reach the window's missing
+    # file notice. A misspelled command still gets a parser error.
+    from core.media_types import MEDIA_EXTENSIONS
+
+    def file_argument(arg: str) -> bool:
+        return not arg.startswith("-") and (
+            os.path.isabs(arg) or os.path.exists(arg)
+            or ("://" not in arg and arg.lower().endswith(MEDIA_EXTENSIONS))
+        )
+
     if (
         args and args[0] not in _SUBCOMMANDS
-        and all(not a.startswith("-") and os.path.exists(a) for a in args)
+        and all(file_argument(a) for a in args)
     ):
         return [], args
     return args, []

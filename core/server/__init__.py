@@ -31,6 +31,7 @@ import time
 from contextlib import ExitStack, contextmanager
 from typing import Any, Callable, Iterator
 
+from core.phone_link import primary_lan_ip as _primary_lan_ip
 from core.server import lanfetch
 from core.server.dlproxy import shared_proxy
 from core.server.httpd import JobHTTPServer
@@ -486,20 +487,6 @@ def reachable_urls(host: str, port: int, https: bool = False) -> list[str]:
     if lan_ip:
         urls.append(f"{scheme}://{lan_ip}:{port}/")
     return urls
-
-
-def _primary_lan_ip() -> str:
-    """Best-effort primary LAN IPv4 (no packets actually sent)."""
-    s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
-    try:
-        # Connecting a UDP socket just picks the outbound interface; no
-        # traffic leaves the machine.
-        s.connect(("8.8.8.8", 80))
-        return str(s.getsockname()[0])
-    except OSError:
-        return ""
-    finally:
-        s.close()
 
 
 def _family(host: str) -> socket.AddressFamily:

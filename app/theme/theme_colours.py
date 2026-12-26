@@ -13,6 +13,7 @@ and Listbox items.
 from __future__ import annotations
 
 import logging
+import sys
 import tkinter as tk
 from collections.abc import Iterator
 from tkinter import ttk
@@ -162,10 +163,32 @@ def fix_selected_row(root: tk.Misc, theme: str) -> None:
     ttk.Style(root).map("Treeview", background=[("selected", tokens.themed(tokens.ROW_SELECTED, theme))])
 
 
+def _paint_submenu_arrows(menu: tk.Menu) -> None:
+    """Windows draws the arrow of an enabled submenu itself, ignoring -foreground.
+
+    Change the row behind it. Leave the menu bar and the active row alone.
+    """
+    last = menu.index("end")
+    if last is None:
+        return
+    for index in range(last + 1):
+        if menu.type(index) != "cascade":
+            continue
+        current = str(menu.entrycget(index, "background"))
+        if current not in ("", tokens.WINDOWS_CASCADE_BG_DARK):
+            continue
+        fg, bg = (sum(menu.winfo_rgb(str(menu.cget(key)))) for key in ("foreground", "background"))
+        colour = tokens.WINDOWS_CASCADE_BG_DARK if fg > bg else ""
+        if current != colour:
+            menu.entryconfigure(index, background=colour)
+
+
 def _paint_menu_ticks(root: tk.Misc) -> None:
     for widget in _widgets(root):
         if isinstance(widget, tk.Menu):
             widget.configure(selectcolor=str(widget.cget("foreground")))
+            if sys.platform == "win32" and isinstance(widget.master, tk.Menu):
+                _paint_submenu_arrows(widget)
     sample = tk.Menu(root)
     root.option_add("*Menu.selectColor", str(sample.cget("foreground")))  # menus made later
     sample.destroy()

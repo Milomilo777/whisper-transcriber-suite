@@ -37,6 +37,10 @@ CHIP_CPU = "#9b6716"
 # tests/app/test_accent_button_contrast.py, which measures them from sv_ttk's own images).
 ACCENT_BUTTON_PRESSED_TEXT = "#000000"
 
+# Windows draws a black submenu arrow even on a dark menu. This background
+# keeps that arrow above 3:1 and the light label above 4.5:1.
+WINDOWS_CASCADE_BG_DARK = "#606060"
+
 # --------------------------------------------------------------- tree row tints
 ROW_ACTIVE = "#fffacd"   # karaoke highlight
 ROW_SUSPECT = "#ffe0e0"

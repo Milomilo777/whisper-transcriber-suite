@@ -11,9 +11,24 @@ from __future__ import annotations
 import base64
 import io
 import logging
+import socket
 import urllib.parse
 
 logger = logging.getLogger(__name__)
+
+
+def primary_lan_ip() -> str:
+    """Best-effort primary LAN IPv4 (no packets actually sent)."""
+    s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+    try:
+        # Connecting a UDP socket just picks the outbound interface; no
+        # traffic leaves the machine.
+        s.connect(("8.8.8.8", 80))
+        return str(s.getsockname()[0])
+    except OSError:
+        return ""
+    finally:
+        s.close()
 
 
 def phone_url(network_url: str, token: str = "") -> str:

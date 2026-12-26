@@ -11,6 +11,7 @@ class TranscriptionTask:
     def __init__(self, file_path: str) -> None:
         self.file_path: str = file_path
         self.queue_file_id: tuple[int, int] | None = None
+        self.live_marks: list[float] = []
         self.source_identity: tuple[int, int, int] | None = None
         self.source_digest: str = ""
         self.audio_track: int | None = None
@@ -286,6 +287,10 @@ def task_run_options(task: TranscriptionTask, *, dispatched: bool = False) -> di
                 retry_checkpoint_id=task.retry_checkpoint_id,
                 retry_checkpoint_owner=task.retry_checkpoint_owner,
             )
+        if (marks := getattr(task, "live_marks", None)) and task.source_identity:
+            from .live_sidecar import save_marks
+
+            save_marks(task.source_identity, dispatch["owner"], task.file_path, marks)
         out["checkpoint_dispatch"] = dispatch
     source = getattr(task, "comparison_source", None)
     if source:
@@ -379,6 +384,13 @@ def apply_run_options(task: TranscriptionTask, options: Any) -> None:
         settings = options.get("comparison_settings")
         if isinstance(settings, dict):
             task.task_settings = history_snapshot(settings) or None
+
+    if isinstance(dispatch, dict) and dispatch.get("source_identity") and task.source_identity:
+        owner = dispatch.get("owner")
+        if isinstance(owner, str) and owner:
+            from .live_sidecar import load_marks
+
+            task.live_marks = load_marks(task.source_identity, owner, task.file_path)
 
 
 def cache_queue_identity(task: TranscriptionTask) -> None:

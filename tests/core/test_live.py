@@ -689,3 +689,22 @@ def test_loopback_availability_is_windows_only(monkeypatch):
     monkeypatch.setattr(live._rec.os, "name", "posix")
     assert live.is_available("loopback") is False
     assert "Windows" in live.availability_reason("loopback")
+
+
+def test_native_chunk_does_not_box_samples_while_recording(monkeypatch):
+    """A full dual-track span is resampled on a thread sharing the capture GIL."""
+    import numpy as np
+    from core.live import RateConverter
+
+    asarray = np.asarray
+
+    def bounded(values, *args, **kwargs):
+        if isinstance(values, list):
+            assert len(values) < 100, "Boxing the full take can starve WASAPI"
+        return asarray(values, *args, **kwargs)
+
+    monkeypatch.setattr(np, "asarray", bounded)
+    block = b"ab" * (48000 * 12)
+    whole = RateConverter(48000, 16000).convert(block)
+    converter = RateConverter(48000, 16000)
+    assert whole == b"".join(converter.convert(block[i:i + 2048]) for i in range(0, len(block), 2048))
