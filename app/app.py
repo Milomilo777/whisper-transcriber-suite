@@ -3939,6 +3939,18 @@ class App(tk.Tk):
         for tab in (self.t1, self.t2, self.t3, self.t5, self.t6, self.t7, self.t8):
             rtl_layout.mirror_tree(tab)
         rtl_layout.mirror_notebook(self.nb)
+
+        def fit_tabs(event: Any) -> None:
+            # A small work area can cap the scaled minimum. Use the theme's
+            # caption font so long tab names still fit beside the job count.
+            compact = event.width < px(920)
+            style = "Compact.TNotebook" if compact else ""
+            if str(self.nb.cget("style")) != style:
+                if compact:
+                    ttk.Style(self.nb).configure("Compact.TNotebook.Tab", font=fonts.font(self.nb, "caption"))
+                self.nb.configure(style=style)
+
+        self.nb.bind("<Configure>", fit_tabs, add="+")
         self.nb.bind("<<NotebookTabChanged>>", lambda event: App._on_tab_changed(self, event), add="+")
 
     def _save_auto_transcribe_pref(self) -> None:

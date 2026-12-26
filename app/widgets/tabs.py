@@ -2116,8 +2116,8 @@ def build_queue_tab(app: "App", parent: ttk.Frame) -> None:
           "recording plays. The time left is a rough estimate."),
     ).pack(side="left")
     # The (i) stood alone in the corner (screenshot review, 2026-10-21): say what the list is.
-    ttk.Label(top_row, text=_("Your transcription jobs"), foreground=tokens.themed(tokens.TEXT_MUTED)).pack(
-        side="left", padx=(6, 0))
+    heading = _("Your transcription jobs")
+    title = ttk.Label(top_row, text=heading, width=1, foreground=tokens.themed(tokens.TEXT_MUTED))
     ttk.Button(top_row, text=_("Add files"), command=app.add_files_from_queue).pack(side="right")
     ttk.Button(top_row, text=_("Add a folder"), command=lambda: app.browse_folder()).pack(
         side="right", padx=tokens.SPACE_SM)
@@ -2128,6 +2128,17 @@ def build_queue_tab(app: "App", parent: ttk.Frame) -> None:
     app.queue_clear_btn = ttk.Button(clear_slot, text=_("Remove ended jobs"), command=app.clear_completed)
     bind_tooltip(app.queue_clear_btn, _("Takes every finished, failed or cancelled job off this list. "
                                         "No file is deleted."))
+
+    # Reserve the actions first, including the slot that appears on completion.
+    def fit_heading(event: tk.Event) -> None:
+        font = ttk.Style(title).lookup("TLabel", "font") or "TkDefaultFont"
+        needed = int(title.tk.call("font", "measure", font, "-displayof", str(title), heading))
+        text = heading if event.width >= needed + 4 else _("Queue")
+        if str(title.cget("text")) != text:
+            title.configure(text=text)
+
+    title.bind("<Configure>", fit_heading, add="+")
+    title.pack(side="left", fill="x", expand=True, padx=6)
 
     cols = ("file", "status", "language", "time")
     # Everything below the list is packed first, from the bottom: in a short window the list
@@ -2147,10 +2158,12 @@ def build_queue_tab(app: "App", parent: ttk.Frame) -> None:
     }
     for c in cols:
         app.tree.heading(c, text=headings[c])
-    # The file takes the room that is left, and gives way first in a narrow window.
-    app.tree.column("file", width=px(320), minwidth=px(120))
-    app.tree.column("status", width=px(260), minwidth=px(200), stretch=False)
-    app.tree.column("language", width=px(130), minwidth=px(90), stretch=False)
+    # The filename and status share the spare room.
+    # Tk can keep the initial widths on a narrow first map, hiding the last
+    # column (the filename in a mirrored table). Grow from the minimum.
+    app.tree.column("file", width=px(120), minwidth=px(120))
+    app.tree.column("status", width=px(200), minwidth=px(200))
+    app.tree.column("language", width=px(106), minwidth=px(90), stretch=False)
     app.tree.column("time", width=px(90), minwidth=px(80), anchor="center", stretch=False)
     _vsb = _AutoScrollbar(tree_frame, orient="vertical", command=app.tree.yview)
     app.tree.configure(yscrollcommand=_vsb.set)
@@ -2196,6 +2209,8 @@ def build_queue_tab(app: "App", parent: ttk.Frame) -> None:
     app.queue_estimate_var = tk.StringVar(master=parent)
     app.queue_estimate_label = ttk.Label(estimate_slot, textvariable=app.queue_estimate_var,
                                          foreground=tokens.themed(tokens.TEXT_MUTED))
+
+    wrap_to_width(app.queue_estimate_label)
 
     # What the running job writes just now, and the processor: only while one runs.
     status_slot = ttk.Frame(below)
