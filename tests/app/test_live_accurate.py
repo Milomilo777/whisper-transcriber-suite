@@ -38,6 +38,25 @@ def settle(app):
     app.posted.clear()
 
 
+@pytest.mark.parametrize("name", ["میکروفون‌من", "USB microphone", None])
+@pytest.mark.parametrize("gap", [False, True])
+def test_system_microphone_fallback_keeps_gap_notice(tmp_path, name, gap):
+    session = live.LiveSession(lambda _: "", str(tmp_path))
+    session._recorder = SimpleNamespace(fallback_mic_name=name, gap_detected=gap)
+    app = SimpleNamespace(live_gap_label=Mock(), log=Mock())
+    app.live_gap_label.winfo_manager.return_value = ""
+    tab._show_capture_gap(app, session)
+    message = app.live_gap_label.configure.call_args
+    if name:
+        assert name in message.kwargs["text"]
+        assert ("Some audio may be missing" in message.kwargs["text"]) == gap
+        app.live_gap_label.grid.assert_called_once()
+    elif not gap:
+        app.live_gap_label.grid.assert_not_called()
+    else:
+        app.live_gap_label.grid.assert_called_once()
+
+
 @pytest.mark.parametrize("keep", [False, True])
 def test_queue_once_even_after_saving_live_text(tmp_path, monkeypatch, keep):
     app, session = stopped(tmp_path, monkeypatch, keep)

@@ -873,6 +873,11 @@ class LiveSession:
         return rec.last_error if rec is not None else None
 
     @property
+    def fallback_mic_name(self) -> str | None:
+        """The actual system input used when the sound server could not open."""
+        return getattr(self._recorder, "fallback_mic_name", None)
+
+    @property
     def gap_detected(self) -> bool:
         """Keep capture loss separate from transcription errors and backlog."""
         return bool(getattr(self._recorder, "gap_detected", False))

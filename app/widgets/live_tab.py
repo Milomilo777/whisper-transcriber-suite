@@ -2559,6 +2559,12 @@ def _show_capture_gap(app: Any, session: Any) -> None:
     label = getattr(app, "live_gap_label", None)
     try:
         warning = getattr(session, "source_warning", "")
+        fallback = getattr(session, "fallback_mic_name", None)
+        if isinstance(fallback, str) and fallback:
+            notice = _("Using system microphone: {name}", name=fallback)
+            if not warning and getattr(session, "gap_detected", False):
+                warning = _("Some audio may be missing from this recording.")
+            warning = f"{warning}\n{notice}" if warning else notice
         if label is not None and (warning or getattr(session, "gap_detected", False)):
             if isinstance(warning, str) and warning != getattr(app, "_live_source_warning", ""):
                 label.configure(text=warning or _("Some audio may be missing from this recording."))
