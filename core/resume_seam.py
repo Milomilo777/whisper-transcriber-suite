@@ -54,7 +54,9 @@ _UNSPACED = re.compile("[\u0e00-\u0eff\u0f00-\u0fff\u1000-\u109f\u1780-\u17ff\u3
 
 # A number or a Latin word inside them stays whole.
 _CHARACTERS = re.compile(r"[\dA-Za-z]+(?:[.,:]\d+)*|.", re.DOTALL)
-_SENTENCE_END = re.compile(r"[.!?\u2026\u3002\uff01\uff1f\u061f\u06d4\u0964\u0965]\W*$")
+_STOPS = ".!?\u2026\u3002\uff01\uff1f\u061f\u06d4\u0964\u0965"
+_SENTENCE_END = re.compile(rf"[{_STOPS}]\W*$")
+_CLAUSE_END = re.compile(rf"[{_STOPS},:;\u060c\u061b\u3001\uff0c\uff1a\uff1b]\W*$")
 
 
 def _letters(text: str) -> str:
@@ -154,11 +156,31 @@ def _is_over(piece: _Piece, cursor: float) -> bool:
     return latest <= cursor or (latest <= cursor + _OLD_S and earliest < cursor - _OLD_S)
 
 
+def _exact_prefix(saved: str, pieces: Sequence[_Piece], cursor: float) -> int | None:
+    """Don't let estimated times or a missing full stop swallow words after a complete match."""
+    def wording(text: str) -> str:
+        # Ignore punctuation and spacing, but keep symbols. "30%" read as
+        # "30" may still need "percent" and belongs in the fuzzy match below.
+        text = unicodedata.normalize("NFKC", text).casefold()
+        return "".join(ch for ch in text if ch.isalnum() or unicodedata.category(ch)[0] in "MS"
+                       or ch in "%\u066a\u2030\u2031")
+
+    wanted, at = wording(saved), 0
+    for count, (text, _, earliest, _) in enumerate(pieces, 1):
+        word = wording(text)
+        if earliest > cursor + _LATE_S or not wanted.startswith(word, at):
+            break
+        at += len(word)
+        if word and at == len(wanted):
+            return count
+    return None
+
+
 def _sentence_end(count: int, pieces: Sequence[_Piece], cursor: float) -> int:
     """The end of the sentence or line that a cut after ``count`` pieces divides, if that is nearer to the
     saved position: "30 percent." for a saved "30%." would leave "percent." as a new line."""
     def ends(at: int) -> bool:
-        return bool(at >= len(pieces) or pieces[at][2:] != pieces[at - 1][2:] or _SENTENCE_END.search(pieces[at - 1][0]))
+        return bool(at >= len(pieces) or pieces[at][2:] != pieces[at - 1][2:] or _CLAUSE_END.search(pieces[at - 1][0]))
 
     end = count
     while end and not ends(end):
@@ -298,9 +320,11 @@ def new_lines(
     if heard and heard[0][2] >= cursor:
         saved_text = ""  # Nothing before the saved position was heard, so nothing was heard again.
     estimated = not all(getattr(segment, "words", None) for segment in held)
-    skip = _saved_pieces(saved_text, heard, cursor, estimated)
-    if skip and estimated and _SENTENCE_END.search(saved_text):
-        skip = _sentence_end(skip, heard, cursor)
+    skip = _exact_prefix(saved_text, heard, cursor) if estimated and saved_text else None
+    if skip is None:
+        skip = _saved_pieces(saved_text, heard, cursor, estimated)
+        if skip and estimated and _SENTENCE_END.search(saved_text):
+            skip = _sentence_end(skip, heard, cursor)
     if skip is None:
         if failure is not None:
             raise failure
