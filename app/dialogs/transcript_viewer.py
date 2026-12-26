@@ -50,9 +50,10 @@ from tkinter import font as tkfont
 from tkinter import filedialog, messagebox, simpledialog, ttk
 from typing import TYPE_CHECKING, Any, Callable, Collection, Literal, NamedTuple, Optional
 
-from app.dialogs import share_page, short_subtitles, viewer_exports
+from app.dialogs import share_page, viewer_exports
 from app.dialogs.ask_text import ask_text
 from app.dialogs.media_audio import play_transcript_audio
+from app.dialogs import short_subtitles
 from app import mac_native, rtl_layout, rtl_shaping, shortcuts
 from app.i18n import (
     N_, NBSP, SHAPED_PLATFORMS, _, display, embed_rtl, lazy, longest_row, ngettext, one_row, pgettext, plain,
