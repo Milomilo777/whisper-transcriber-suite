@@ -399,3 +399,18 @@ def test_only_the_rows_on_the_screen_are_measured(viewer, monkeypatch):
     viewer.tree.see("1500")
     viewer.update()
     assert "سطر 1500" in cut and len(cut) <= 2 * tv._MOST_ROWS_SHOWN
+
+
+def test_recut_restores_a_whole_name_on_widening(viewer):
+    viewer._show_cue_list()
+    viewer.master.deiconify()
+    viewer.deiconify()
+    viewer.update()
+    name = "Alexandra Stanford"
+    viewer.segments[0]["text"] = name
+    viewer.tree.column("text", width=68, stretch=False)
+    viewer._populate_listbox()
+    assert viewer.tree.set("0", "text").endswith("…")
+    viewer.tree.column("text", width=450)
+    viewer._recut_cells()
+    assert viewer.tree.set("0", "text") == name

@@ -68,13 +68,12 @@ class Ear(ttk.Frame):
         self.grid(row=7, column=0, columnspan=2, sticky="ew")
         buttons = ttk.Frame(self)
         buttons.pack(fill="x")
-        self.counter = ttk.Label(buttons)
-        self.counter.pack(side="left")
+        next_key = "Return" if sys.platform == "darwin" else "Enter"
         pause_key = "Command-Return" if sys.platform == "darwin" else "Ctrl+Space"
         for name, command, help_text in (
             (_("Close"), self.close, "Esc"),
-            (_("Next"), lambda: self.step(1), "Enter"),
-            (_("Back"), lambda: self.step(-1), "Shift+Enter"),
+            (_("Next"), lambda: self.step(1), next_key),
+            (_("Back"), lambda: self.step(-1), "Shift+" + next_key),
             (_("Pause"), self.toggle, pause_key),
             (_("Play again"), self.replay, "Tab"),
         ):
@@ -85,7 +84,11 @@ class Ear(ttk.Frame):
         script_fonts.use_text_font(box)
         box.pack(fill="x")
         self.view = EditView(box)
-        ttk.Label(self, text=_("Enter: next line · Tab: play again · Esc: close")).pack(anchor="w")
+        footer = ttk.Frame(self)
+        footer.pack(fill="x")
+        self.counter = ttk.Label(footer)
+        self.counter.pack(side="right")
+        ttk.Label(footer, text=_("{key}: next · Tab: replay · Esc: close", key=next_key)).pack(side="left")
         box.bind("<<StartComposition>>", lambda e: setattr(self, "preedit", True))
         box.bind("<<EndComposition>>", lambda e: setattr(self, "preedit", False))
         box.bind("<Return>", lambda e: self.enter(e, 1))
@@ -219,7 +222,7 @@ class Ear(ttk.Frame):
         self.asking = True
         try:
             answer = messagebox.askyesnocancel(
-                _("Unsaved transcript edits"),
+                _("Correct by ear"),
                 _("Keep your correction to line {n}?\n\n"
                   "Yes: keep it in the transcript.\nNo: discard it.\nCancel: continue editing.",
                   n=self.index + 1),
