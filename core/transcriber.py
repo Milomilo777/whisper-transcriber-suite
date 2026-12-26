@@ -2184,7 +2184,7 @@ def _write_periodic_checkpoint(
             log(
                 "WARN: partial checkpoints disabled for this run after "
                 f"{task.checkpoint_failures} consecutive failures; "
-                "the final outputs are still saved.",
+                "will try again on cancellation or completion.",
                 log_cb,
             )
 
@@ -2197,7 +2197,7 @@ def _save_partial_subtitles(
     *,
     corrected: bool = False,
 ) -> str:
-    """Keep paid segments under the first free partial subtitle name.
+    """Keep accepted segments under the first free partial subtitle name.
 
     ``corrected``: the post steps applied the corrections list to them already.
     Return a diagnostic for the original error only after publication.
@@ -2563,12 +2563,18 @@ def _drop_finished_text(task: TranscriptionTask) -> None:
         _tell_kept_text(task)
 
 
-def _keep_cancelled_clip(
+def _keep_interrupted_text(
     task: TranscriptionTask, segments: list[dict[str, Any]], language: str,
     log_cb: Callable[[str], None] | None,
+    *, clipped: bool = False, corrected: bool = False,
 ) -> None:
-    """A cancel during the post steps of a time range: leave the text as a subtitle file."""
-    _save_partial_subtitles(task, segments, log_cb, language, corrected=True)
+    """Leave a readable prefix when a whole-file checkpoint cannot help."""
+    if not segments:
+        return
+    if not clipped and not task.checkpoint_failures and not getattr(task, "is_server", False):
+        _drop_finished_text(task)
+        return
+    _save_partial_subtitles(task, segments, log_cb, language, corrected=corrected)
     if task.output_paths:
         _drop_finished_text(task)
 
@@ -4948,10 +4954,8 @@ def transcribe(
                     log_cb,
                     transcription_completed=transcript_complete,
                 )
-                if not task.checkpoint_failures:
-                    _drop_finished_text(task)
-            elif transcript_complete:
-                _keep_cancelled_clip(task, segments_data, detected_lang_so_far, log_cb)
+            _keep_interrupted_text(task, segments_data, detected_lang_so_far, log_cb,
+                                   clipped=clip is not None, corrected=transcript_complete)
             log("Task cancelled", log_cb)
             return True
 
@@ -5046,8 +5050,11 @@ def transcribe(
                     lang_prob_so_far,
                     log_cb,
                 )
-            elif not task.cancelled:
+            if clip is not None and not task.cancelled:
                 _keep_finished_text(task, segments_data, detected_lang_so_far, log_cb)
+            else:
+                _keep_interrupted_text(task, segments_data, detected_lang_so_far, log_cb,
+                                       clipped=clip is not None)
             raise
         finally:
             draft.close()
@@ -5366,7 +5373,8 @@ def _transcribe_via_alt_backend(
 
     _enforce_audio_end(task, segments_data, log_cb=log_cb)
     if task.cancelled:
-        if not keep_stopped_cloud_text() and segments_data and not is_clipped:
+        cloud_saved = keep_stopped_cloud_text()
+        if not cloud_saved and segments_data and not is_clipped:
             _write_periodic_checkpoint(
                 task,
                 segments_data,
@@ -5375,6 +5383,9 @@ def _transcribe_via_alt_backend(
                 float(getattr(lang_info, "probability", 0.0) or 0.0),
                 log_cb,
             )
+        if not cloud_saved:
+            _keep_interrupted_text(task, segments_data, str(lang_info.language or ""), log_cb,
+                                   clipped=is_clipped)
         log("Task cancelled", log_cb)
         return
     _finish_speed(task, meter)
@@ -5416,8 +5427,9 @@ def _transcribe_via_alt_backend(
         if keep_stopped_cloud_text(corrected=True):
             if task.output_paths:
                 _drop_finished_text(task)
-        elif is_clipped and segments_data:
-            _keep_cancelled_clip(task, segments_data, detected_lang, log_cb)
+        else:
+            _keep_interrupted_text(task, segments_data, detected_lang, log_cb,
+                                   clipped=is_clipped, corrected=True)
         log("Task cancelled", log_cb)
         return
 
@@ -6332,6 +6344,7 @@ def resume_transcription(
                         log_cb,
                         transcription_completed=resume_complete,
                     )
+                    _keep_interrupted_text(task, merged_so_far, cp_language, log_cb)
                 log("Task cancelled during resume.", log_cb)
                 return True
 
@@ -6436,6 +6449,7 @@ def resume_transcription(
                     cp_lang_prob,
                     log_cb,
                 )
+                _keep_interrupted_text(task, merged, cp_language, log_cb)
             raise
         finally:
             draft.close()
