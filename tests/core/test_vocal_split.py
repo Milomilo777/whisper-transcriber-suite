@@ -168,6 +168,27 @@ def test_the_voice_keeps_the_length_and_has_no_joints(tmp_path, engine):
     assert heard == sorted(heard) and heard[-1] == pytest.approx(1, abs=0.01)
 
 
+@pytest.mark.parametrize("rate, channels", [(44100, 2), (22050, 1), (8000, 1)])
+def test_a_sound_stays_at_its_time(tmp_path, engine, rate, channels):
+    times = np.arange(0.7, 30, 1.3)  # in every piece, some of them right at a joint
+    sound = np.zeros(int(31.7 * rate))
+    for at in times:
+        start = int(at * rate)
+        sound[start:start + rate // 20] = 0.5 * np.sin(2 * np.pi * 1000 * np.arange(rate // 20) / rate)
+    source = tmp_path / "beeps.wav"
+    with wave.open(str(source), "wb") as out:
+        out.setnchannels(channels)
+        out.setsampwidth(2)
+        out.setframerate(rate)
+        out.writeframes((np.repeat(sound, channels) * 32767).astype("<i2").tobytes())
+    vs._separate(str(source), str(tmp_path / "voice.wav"), "model", lambda _f: None)
+    with wave.open(str(tmp_path / "voice.wav")) as out:
+        voice = np.abs(np.frombuffer(out.readframes(out.getnframes()), "<i2") / 32768)
+    loud = np.flatnonzero(voice > 0.15) / 16000
+    starts = loud[np.insert(np.diff(loud) > 0.5, 0, True)]
+    assert starts == pytest.approx(times, abs=0.005)
+
+
 def test_music_without_a_voice_is_reported(tmp_path, engine, monkeypatch):
     monkeypatch.setattr(engine, "gain", 0.001)
     level = vs._separate(str(_wav(tmp_path / "a.wav")), str(tmp_path / "b.wav"), "model", lambda _f: None)

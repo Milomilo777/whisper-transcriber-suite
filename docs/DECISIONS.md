@@ -1384,17 +1384,17 @@ and in pieces of 5 seconds with half a second of context, so memory does not gro
 Demucs is still preferred; when it fails, the built-in model takes over. When next to nothing is left, or anything
 fails, the original recording is used and the log says why.
 
-**Measured** (100 s of read English under three pieces of music; words that differ from what the same Whisper small model
-writes for the clean recording):
+**Measured** (100 s of read speech under three pieces of music; words that differ from what the same Whisper model writes
+for the clean recording; English with small, Persian with large-v3-turbo):
 
-| Recording | As it is | Separated |
-|---|---|---|
-| clean | 0 % | 3 % |
-| music 6 dB louder than the speech | 15, 16, 24 % | 9, 9, 14 % |
-| music 12 dB louder | 74, 49, 53 % | 23, 14, 23 % |
+| Recording | English as it is | separated | Persian as it is | separated |
+|---|---|---|---|---|
+| clean | 0 % | 3 % | 0 % | 17 % |
+| music 6 dB louder than the speech | 15, 16, 24 % | 9, 9, 14 % | 25, 30, 39 % | 20, 29, 32 % |
+| music 12 dB louder | 74, 49, 53 % | 23, 14, 23 % | 63, 57, 64 % | 39, 33, 45 % |
 
-A two-core laptop of 2014 needs about 57 % of the length of the recording and 0.8 GB of memory. Clean speech gains nothing, so the option
-stays off by default.
+A two-core laptop of 2014 needs about 57 % of the length of the recording and 0.8 GB of memory. Clean speech
+loses words, so the option stays off by default and its help says so.
 
 **Rejected:**
 - Installing Demucs on demand: about 2 GB with torch, and impossible in the macOS and Linux apps.

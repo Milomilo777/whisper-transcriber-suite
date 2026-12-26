@@ -1,8 +1,8 @@
 """Vocal separation pre-process: the built-in model, or Demucs where it is installed.
 
 Loud music under the speech costs Whisper words and makes it invent
-others. Feeding it only the voice helps there; clear speech gains
-nothing from it (measurements: ADR 0029).
+others. Feeding it only the voice helps there; clear speech can lose
+words that way (measurements: ADR 0029).
 
 Integration shape:
 
