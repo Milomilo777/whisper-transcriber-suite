@@ -1340,6 +1340,7 @@
     "The result is kept in memory. Click {action} to retry saving.": "Rezultatas laikomas atmintyje. Spustelėkite „{action}“, kad bandytumėte įrašyti dar kartą.",
     "The sample clip could not be found in this install.": "Šiame diegime pavyzdinio įrašo nepavyko rasti.",
     "The selected engine ({engine}) could not start. Check its model/key settings in Advanced > Backend, or switch back to the default Faster-Whisper engine.": "Pasirinkto variklio ({engine}) nepavyko paleisti. Patikrinkite jo modelio / rakto nustatymus skiltyje Išplėstiniai > Variklis arba grįžkite prie numatytojo Faster-Whisper variklio.",
+    "The saved checkpoint could not be resumed with these settings. Choose Re-run to start again.": "Su šiais nustatymais nepavyko tęsti nuo išsaugoto taško. Norėdami pradėti iš naujo, pasirinkite „Paleisti iš naujo“.",
     "The selected file changed. Choose it again.": "Pasirinktas failas pasikeitė. Pasirinkite jį dar kartą.",
     "The settings could not be saved:\n{error}\n\nClose other programs that may be using the settings file, then click Save again.": "Nepavyko įrašyti nustatymų:\n{error}\n\nUždarykite kitas programas, kurios gali naudoti nustatymų failą, ir dar kartą spustelėkite Įrašyti.",
     "The settings run transcription on the CPU, so these are for {cpu}. Advanced > Re-detect hardware changes that.": "Pagal nustatymus transkribuojama naudojant CPU. Laikas apskaičiuotas šiai konfigūracijai: {cpu}. Nustatymus galite pakeisti pasirinkę „Išplėstiniai nustatymai > Iš naujo aptikti aparatinę įrangą“.",

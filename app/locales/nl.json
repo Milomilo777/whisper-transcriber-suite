@@ -1321,6 +1321,7 @@
     "The result is kept in memory. Click {action} to retry saving.": "Het resultaat wordt in het geheugen bewaard. Klik op {action} om opnieuw op te slaan.",
     "The sample clip could not be found in this install.": "De voorbeeldclip is niet gevonden in deze installatie.",
     "The selected engine ({engine}) could not start. Check its model/key settings in Advanced > Backend, or switch back to the default Faster-Whisper engine.": "De gekozen engine ({engine}) kon niet starten. Controleer de model-/sleutelinstellingen in Geavanceerd > Backend, of schakel terug naar de standaardengine Faster-Whisper.",
+    "The saved checkpoint could not be resumed with these settings. Choose Re-run to start again.": "Met deze instellingen kon de taak niet worden hervat vanaf het opgeslagen controlepunt. Kies ‘Opnieuw uitvoeren’ om opnieuw te beginnen.",
     "The selected file changed. Choose it again.": "Het geselecteerde bestand is gewijzigd. Selecteer het opnieuw.",
     "The settings could not be saved:\n{error}\n\nClose other programs that may be using the settings file, then click Save again.": "De instellingen konden niet worden opgeslagen:\n{error}\n\nSluit andere programma's die het instellingenbestand mogelijk gebruiken en klik opnieuw op Opslaan.",
     "The settings run transcription on the CPU, so these are for {cpu}. Advanced > Re-detect hardware changes that.": "De instellingen laten de transcriptie op de CPU draaien, dus deze gelden voor {cpu}. Geavanceerd > Hardware opnieuw detecteren wijzigt dat.",

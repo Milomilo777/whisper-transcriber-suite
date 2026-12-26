@@ -1321,6 +1321,7 @@
     "The result is kept in memory. Click {action} to retry saving.": "Sonuç bellekte tutuluyor. Kaydetmeyi yeniden denemek için {action} düğmesine tıklayın.",
     "The sample clip could not be found in this install.": "Örnek klip bu kurulumda bulunamadı.",
     "The selected engine ({engine}) could not start. Check its model/key settings in Advanced > Backend, or switch back to the default Faster-Whisper engine.": "Seçilen motor ({engine}) başlatılamadı. Gelişmiş ayarlar > Model ve motor bölümünde model ve anahtar ayarlarını kontrol edin veya varsayılan Faster-Whisper motoruna geri dönün.",
+    "The saved checkpoint could not be resumed with these settings. Choose Re-run to start again.": "Bu ayarlarla kayıtlı kontrol noktasından devam edilemedi. Baştan başlamak için “Yeniden çalıştır” seçeneğini seçin.",
     "The selected file changed. Choose it again.": "Seçili dosya değişti. Yeniden seçin.",
     "The settings could not be saved:\n{error}\n\nClose other programs that may be using the settings file, then click Save again.": "Ayarlar kaydedilemedi:\n{error}\n\nAyarlar dosyasını kullanıyor olabilecek diğer programları kapatın, ardından yeniden Kaydet'e tıklayın.",
     "The settings run transcription on the CPU, so these are for {cpu}. Advanced > Re-detect hardware changes that.": "Yazıya dökme işlemi CPU üzerinde çalışacak şekilde ayarlandığı için model önerileri şu donanıma göre hazırlandı: {cpu}. Bu ayarı değiştirmek için Gelişmiş ayarlar > Donanımı yeniden algıla seçeneğini kullanın.",

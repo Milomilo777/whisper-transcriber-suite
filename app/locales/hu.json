@@ -1321,6 +1321,7 @@
     "The result is kept in memory. Click {action} to retry saving.": "Az eredmény a memóriában maradt. Kattintson a(z) {action} gombra a mentés újrapróbálásához.",
     "The sample clip could not be found in this install.": "A mintaklip nem található ebben a telepítésben.",
     "The selected engine ({engine}) could not start. Check its model/key settings in Advanced > Backend, or switch back to the default Faster-Whisper engine.": "A kiválasztott motor ({engine}) nem indítható el. Ellenőrizze a modell-/kulcsbeállításait a Speciális > Backend alatt, vagy váltson vissza az alapértelmezett Faster-Whisper motorra.",
+    "The saved checkpoint could not be resumed with these settings. Choose Re-run to start again.": "Ezekkel a beállításokkal nem lehetett folytatni a mentett ellenőrzőponttól. Az elölről kezdéshez válassza az „Újrafuttatás” lehetőséget.",
     "The selected file changed. Choose it again.": "A kijelölt fájl megváltozott. Válassza ki újra.",
     "The settings could not be saved:\n{error}\n\nClose other programs that may be using the settings file, then click Save again.": "A beállítások nem menthetők:\n{error}\n\nZárja be a beállításfájlt esetleg használó egyéb programokat, majd kattintson ismét a Mentés gombra.",
     "The settings run transcription on the CPU, so these are for {cpu}. Advanced > Re-detect hardware changes that.": "A beállítások szerint az átírás a CPU-n fut, ezért ezek az értékek erre vonatkoznak: {cpu}. Ezt a Speciális > Hardver újraészlelése módosítja.",

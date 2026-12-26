@@ -143,7 +143,7 @@ def test_failed_resume_keeps_readable_lines_and_reason(monkeypatch, tmp_path, fa
     if failure == "newer":
         assert plain_text(job).endswith("three") and job.progress == 87
     else:
-        assert (job.status, job.progress) == (old.status, 71)
+        assert (job.status, job.progress) == ("error", 71)
         assert plain_text(job) == "گفت‌وگو\n二"
 
 
@@ -169,7 +169,8 @@ def test_resume_stopped_before_replay_keeps_previous_progress(monkeypatch, tmp_p
         if stage == "same length":
             job.draft_cues = list(old.draft_cues)
         svc.finish_task({"task": job}, keep_status=True)
-    assert job.status == "cancelled" and job.cancelled
+    cancelled = stage in ("waiting", "running")
+    assert job.status == ("cancelled" if cancelled else "error") and job.cancelled == cancelled
     assert job.progress == (84 if stage == "more progress" else 71)
     assert plain_text(job) == plain_text(old)
     assert job.resume_draft is None
@@ -238,8 +239,10 @@ def test_resume_rejected_in_queue_retains_model_hint_until_dispatch(monkeypatch,
     app.workers[0]["ready"] = True
     app.app_config["model"] = model_manager.MODEL_REGISTRY["small"]
     svc.dispatch_waiting()
-    assert job.status == "cancelled"
+    assert job.status == "error"
+    reason = job.error_reason
     ui.App.resume_task(app, job)
+    assert job.error_reason == reason
     assert app.queue == [job] and job.partial_model == old.partial_model
     app.app_config["model"] = model_manager.MODEL_REGISTRY["tiny"]
     ui.App.resume_task(app, job)
@@ -359,3 +362,68 @@ def test_save_dialog_keeps_the_visible_snapshot(monkeypatch, tmp_path):
     picker.return_value = str(tmp_path / "missing" / "file.txt")
     read_along.ReadAlongWindow.save_as(window)
     assert notify.call_args.args[-1] == "warning"
+
+
+def test_two_memory_failures_keep_resume_and_draft(monkeypatch, tmp_path):
+    from app.widgets import tabs
+
+    path = tmp_path / "درس‌یک.wav"
+    path.write_bytes(b"x" * 100)
+    app, row = stopped(monkeypatch, path)
+    app.app_config.update(whisper_model="large-v3", model=model_manager.MODEL_REGISTRY["large-v3"])
+    svc = app.transcription_service
+    svc._dispatch_command_async = svc._post_usage_stats = svc._run_finish_hooks = Mock()
+    monkeypatch.setattr(ts.desktop_alert, "job_ended", Mock())
+    monkeypatch.setattr("core._checkpoint.load_selected_checkpoint",
+                        lambda path, key: {"resume_id": key} if key == "a" * 32 else None)
+    for _ in range(2):
+        ui.App.resume_task(app, row)
+        job, = app.queue
+        assert job is not row
+        svc.start_worker()
+        worker = app.workers[-1]
+        worker.update(ready=True, model_name="faster-whisper-large-v3", spawn_backend="faster_whisper")
+        svc.dispatch_waiting()
+        assert job.status == "running"
+        app.worker_events.put(dict(event="worker_exit", return_code=-9, _pid=getattr(worker["process"], "pid", None),
+                                   _worker_id=worker["id"], _token=worker["token"], _killed_for_memory=True))
+        svc._poll_once()
+        assert job.status == "error" and not job.cancelled and ts.is_memory_failure(job)
+        assert ts.plan_smaller_model_retry(job, app.app_config)
+        assert tabs.can_resume(job) and "71%" in tabs.queue_status_cell(job)
+        assert "71%" in tabs.transcribe_job(str(path), [job])[1]
+        assert tabs.show_transcribe_resume(job)
+        assert plain_text(job) == "گفت‌وگو\n二"
+        row = job
+    row.resume = False
+    assert "71%" not in tabs.queue_status_cell(row) and not tabs.show_transcribe_resume(row)
+    row.resume, row.resume_checkpoint_id = True, ""
+    assert not tabs.show_transcribe_resume(row)
+
+
+@pytest.mark.parametrize("language", ["fa", "zh-Hans", "fr"])
+def test_resume_refusal_on_display(monkeypatch, tmp_path, language):
+    from app import i18n
+    from app.widgets.tabs import queue_failure_line
+    from core.task import RESUME_REFUSED
+
+    app, row = stopped(monkeypatch, tmp_path / "中文.wav")
+    row.partial_model = "other"
+    previous = i18n.current_language()
+    try:
+        i18n.set_language(language)
+        ui.App.resume_task(app, row)
+        expected = i18n.translate(RESUME_REFUSED)
+        assert expected != RESUME_REFUSED and expected in app.log.call_args.args[0].shown
+        for row.status in ("cancelled", "error"):
+            assert row.error_reason == RESUME_REFUSED
+            assert queue_failure_line([row]) == expected
+        row.error_reason = stored = ts.failure_reason(row.file_path, RESUME_REFUSED)
+        assert expected in queue_failure_line([row])
+        line = ts._failed_line(row, RESUME_REFUSED)
+        assert expected in line.person and expected in line.shown
+        assert row.error_reason == stored and RESUME_REFUSED in stored
+        row.error_reason = "Other failure"
+        assert queue_failure_line([row]) == row.error_reason
+    finally:
+        i18n.set_language(previous)

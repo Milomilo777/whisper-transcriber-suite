@@ -1321,6 +1321,7 @@
     "The result is kept in memory. Click {action} to retry saving.": "ফলাফলটি মেমোরিতে রাখা হয়েছে। পুনরায় সংরক্ষণের চেষ্টা করতে {action}-এ ক্লিক করুন।",
     "The sample clip could not be found in this install.": "এই ইনস্টলে নমুনা ক্লিপটি পাওয়া যায়নি।",
     "The selected engine ({engine}) could not start. Check its model/key settings in Advanced > Backend, or switch back to the default Faster-Whisper engine.": "নির্বাচিত ইঞ্জিন ({engine}) চালু করা যায়নি। উন্নত সেটিংস > মডেল ও ইঞ্জিন বিভাগে এর মডেল ও কী-র সেটিংস পরীক্ষা করুন অথবা ডিফল্ট Faster-Whisper ইঞ্জিনে ফিরে যান।",
+    "The saved checkpoint could not be resumed with these settings. Choose Re-run to start again.": "এই সেটিংস দিয়ে সংরক্ষিত চেকপয়েন্ট থেকে কাজ চালিয়ে যাওয়া যায়নি। শুরু থেকে করতে “আবার চালান” বেছে নিন।",
     "The selected file changed. Choose it again.": "নির্বাচিত ফাইলটি বদলেছে। আবার বেছে নিন।",
     "The settings could not be saved:\n{error}\n\nClose other programs that may be using the settings file, then click Save again.": "সেটিংস সংরক্ষণ করা যায়নি:\n{error}\n\nসেটিংস ফাইলটি ব্যবহার করছে এমন অন্য প্রোগ্রাম থাকলে সেগুলো বন্ধ করে আবার ‘সংরক্ষণ করুন’ বোতামে ক্লিক করুন।",
     "The settings run transcription on the CPU, so these are for {cpu}. Advanced > Re-detect hardware changes that.": "বর্তমান সেটিংস অনুযায়ী ট্রান্সক্রিপশন CPU-তে হয়। তাই এই হার্ডওয়্যারের জন্য মডেলগুলো সুপারিশ করা হয়েছে: {cpu}। এই সেটিং বদলাতে ‘উন্নত সেটিংস’ থেকে ‘হার্ডওয়্যার আবার শনাক্ত করুন’ বেছে নিন।",

@@ -1340,6 +1340,7 @@
     "The result is kept in memory. Click {action} to retry saving.": "Rezultatul este păstrat în memorie. Faceți clic pe {action} pentru a reîncerca salvarea.",
     "The sample clip could not be found in this install.": "Clipul exemplu nu a putut fi găsit în această instalare.",
     "The selected engine ({engine}) could not start. Check its model/key settings in Advanced > Backend, or switch back to the default Faster-Whisper engine.": "Motorul selectat ({engine}) nu a putut porni. Verificați setările de model/cheie în Avansat > Motor sau reveniți la motorul implicit Faster-Whisper.",
+    "The saved checkpoint could not be resumed with these settings. Choose Re-run to start again.": "Nu s-a putut continua de la punctul salvat cu aceste setări. Alegeți „Rulați din nou” pentru a începe de la capăt.",
     "The selected file changed. Choose it again.": "Fișierul selectat s-a modificat. Selectați-l din nou.",
     "The settings could not be saved:\n{error}\n\nClose other programs that may be using the settings file, then click Save again.": "Setările nu au putut fi salvate:\n{error}\n\nÎnchideți alte programe care ar putea folosi fișierul de setări, apoi faceți clic din nou pe Salvați.",
     "The settings run transcription on the CPU, so these are for {cpu}. Advanced > Re-detect hardware changes that.": "Cu setările actuale, transcrierea rulează pe CPU, deci duratele estimate sunt valabile pentru {cpu}. Puteți schimba această setare din Setări avansate > Redetectați hardware-ul.",

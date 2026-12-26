@@ -1321,6 +1321,7 @@
     "The result is kept in memory. Click {action} to retry saving.": "Resultatet behålls i minnet. Klicka på {action} för att försöka spara igen.",
     "The sample clip could not be found in this install.": "Exempelklippet hittades inte i den här installationen.",
     "The selected engine ({engine}) could not start. Check its model/key settings in Advanced > Backend, or switch back to the default Faster-Whisper engine.": "Den valda motorn ({engine}) kunde inte starta. Kontrollera dess modell-/nyckelinställningar under Avancerat > Motor, eller byt tillbaka till standardmotorn Faster-Whisper.",
+    "The saved checkpoint could not be resumed with these settings. Choose Re-run to start again.": "Det gick inte att fortsätta från den sparade kontrollpunkten med de här inställningarna. Välj ”Kör igen” för att börja om.",
     "The selected file changed. Choose it again.": "Den valda filen har ändrats. Välj den igen.",
     "The settings could not be saved:\n{error}\n\nClose other programs that may be using the settings file, then click Save again.": "Inställningarna kunde inte sparas:\n{error}\n\nStäng andra program som kan använda inställningsfilen och klicka sedan på Spara igen.",
     "The settings run transcription on the CPU, so these are for {cpu}. Advanced > Re-detect hardware changes that.": "Med de aktuella inställningarna körs transkriberingen på CPU:n, så tiderna gäller för {cpu}. Du kan ändra detta via Avancerat > Identifiera maskinvara igen.",

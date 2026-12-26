@@ -1340,6 +1340,7 @@
     "The result is kept in memory. Click {action} to retry saving.": "Výsledok je uchovaný v pamäti. Kliknite na {action} pre opätovný pokus o uloženie.",
     "The sample clip could not be found in this install.": "Ukážkový klip sa v tejto inštalácii nenašiel.",
     "The selected engine ({engine}) could not start. Check its model/key settings in Advanced > Backend, or switch back to the default Faster-Whisper engine.": "Vybraný engine ({engine}) sa nepodarilo spustiť. Skontrolujte nastavenia modelu a kľúča v časti „Rozšírené nastavenia > Model a engine“ alebo sa vráťte k predvolenému enginu Faster-Whisper.",
+    "The saved checkpoint could not be resumed with these settings. Choose Re-run to start again.": "S týmito nastaveniami sa nepodarilo pokračovať od uloženého bodu. Ak chcete začať od začiatku, vyberte „Spustiť znova“.",
     "The selected file changed. Choose it again.": "Vybraný súbor sa zmenil. Vyberte ho znova.",
     "The settings could not be saved:\n{error}\n\nClose other programs that may be using the settings file, then click Save again.": "Nastavenia nemožno uložiť:\n{error}\n\nZatvorte ostatné programy, ktoré môžu súbor nastavení používať, a znova kliknite na Uložiť.",
     "The settings run transcription on the CPU, so these are for {cpu}. Advanced > Re-detect hardware changes that.": "Pri súčasnom nastavení prebieha prepis na CPU, takže uvedené hodnoty platia pre procesor {cpu}. Zmeniť to môžete voľbou „Rozšírené nastavenia > Znova zistiť hardvér“.",

@@ -1340,6 +1340,7 @@
     "The result is kept in memory. Click {action} to retry saving.": "Rezultāts tiek glabāts atmiņā. Noklikšķiniet uz {action}, lai vēlreiz mēģinātu saglabāt.",
     "The sample clip could not be found in this install.": "Parauga klipu šajā instalācijā neizdevās atrast.",
     "The selected engine ({engine}) could not start. Check its model/key settings in Advanced > Backend, or switch back to the default Faster-Whisper engine.": "Izvēlēto dzinēju ({engine}) neizdevās palaist. Pārbaudiet tā modeļa/atslēgas iestatījumus sadaļā Papildu > Dzinējs vai pārslēdzieties atpakaļ uz noklusējuma Faster-Whisper dzinēju.",
+    "The saved checkpoint could not be resumed with these settings. Choose Re-run to start again.": "Ar šiem iestatījumiem neizdevās turpināt no saglabātā kontrolpunkta. Lai sāktu no sākuma, izvēlieties “Palaist vēlreiz”.",
     "The selected file changed. Choose it again.": "Atlasītais fails ir mainījies. Atlasiet to vēlreiz.",
     "The settings could not be saved:\n{error}\n\nClose other programs that may be using the settings file, then click Save again.": "Iestatījumus neizdevās saglabāt:\n{error}\n\nAizveriet citas programmas, kas varētu izmantot iestatījumu failu, un vēlreiz noklikšķiniet uz Saglabāt.",
     "The settings run transcription on the CPU, so these are for {cpu}. Advanced > Re-detect hardware changes that.": "Iestatījumi palaiž transkripciju ar CPU, tāpēc šie dati attiecas uz: {cpu}. To var mainīt ar Papildu > Atkārtoti noteikt aparatūru.",
