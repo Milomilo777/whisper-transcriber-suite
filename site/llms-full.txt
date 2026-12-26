@@ -49,7 +49,7 @@ Common questions this page answers: Is it free? Yes. The app is free under BSD-3
 - **Transcribe this part again…** compares a new local transcription of up to five minutes with the current lines. Choose the model and language for just that passage and undo the replacement if needed.
 - **File → Translate subtitles…** opens SRT, WebVTT or transcript JSON for manual translation. Ctrl+Enter (Command+Return on Mac) keeps each line. Moving the file keeps the draft. Source edits can reuse unchanged lines. Save writes a new SRT or VTT with the original times and no styles.
 - Subtitled videos split long lines automatically. Export a separate short SRT or split the transcript with Undo. Without word times the breaks are estimates.
-- **Save shareable page** can include the entire soundtrack, even for a partial transcript. Anyone with the HTML file can hear it offline. Check whether sound is included before sharing. It starts ticked only if the full recording length is known when the window opens and the estimate is at most 17 MB. A later estimate leaves your choice alone. Allow about 19 MB per hour plus text, up to 200 MB.
+- **Save shareable page** can include the entire soundtrack, even for a partial transcript. Anyone with the HTML file can hear it offline. Check whether sound is included before sharing. For a partial transcript, you must select the box yourself to include the whole recording. It starts ticked only if the full recording length is known when the window opens and the estimate is at most 17 MB. A later estimate leaves your choice alone. Allow about 19 MB per hour plus text, up to 200 MB.
 - In **Live**, press F7 to mark a moment. After Stop, save the recording and queue a full transcription with the Transcribe model. Two sources can keep Me and Computer labels. One-source text also saves as Word, PDF, SRT or JSON. Even with Keep the audio off, the last single recording can remain until Clear, a new Start or exit, and longer for recovery.
 - **Live → Show on phones** in the full edition shares text, including earlier lines, over unencrypted local HTTP. Anyone who can reach the link can read it. Use trusted Wi-Fi. Pausing, switching tabs, Work offline and closing the QR window leave sharing on. Stop sharing, Clear or exit ends the link. Stop gives readers up to three minutes to finish. Starting again ends sharing immediately. Choose Show on phones for a new link.
 
@@ -957,7 +957,7 @@ timestamps, speakers, chapters and a search box; click a word or a line to play 
 the spoken word highlighted. With linked media, keep the page next to the media file. The link may
 reveal file and folder names. **Include sound in the page** embeds the entire selected soundtrack as
 an MP3, even if you transcribed only part of it. Anyone with the file can hear it. Check this choice
-before sharing. It starts ticked only if the full recording length is known when the window opens and the estimate is at most 17 MB. A later estimate leaves your choice alone. Allow about 19 MB per hour plus
+before sharing. For a partial transcript, you must select the box yourself to include the whole recording. It starts ticked only if the full recording length is known when the window opens and the estimate is at most 17 MB. A later estimate leaves your choice alone. Allow about 19 MB per hour plus
 the text, up to 200 MB. Open the saved page in a browser if a mail preview blocks playback. The page
 loads nothing from the internet.
 

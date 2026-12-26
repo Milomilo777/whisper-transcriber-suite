@@ -740,7 +740,7 @@ timestamps, speakers, chapters and a search box; click a word or a line to play 
 the spoken word highlighted. With linked media, keep the page next to the media file. The link may
 reveal file and folder names. **Include sound in the page** embeds the entire selected soundtrack as
 an MP3, even if you transcribed only part of it. Anyone with the file can hear it. Check this choice
-before sharing. It starts ticked only if the full recording length is known when the window opens and the estimate is at most 17 MB. A later estimate leaves your choice alone. Allow about 19 MB per hour plus
+before sharing. For a partial transcript, you must select the box yourself to include the whole recording. It starts ticked only if the full recording length is known when the window opens and the estimate is at most 17 MB. A later estimate leaves your choice alone. Allow about 19 MB per hour plus
 the text, up to 200 MB. Open the saved page in a browser if a mail preview blocks playback. The page
 loads nothing from the internet.
 
