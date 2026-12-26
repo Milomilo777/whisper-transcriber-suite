@@ -27,7 +27,7 @@ import uuid
 import weakref
 import urllib.error
 import urllib.request
-from collections.abc import Container
+from collections.abc import Container, Iterator
 
 from core import distribution, download_guard, offline
 from core.keep_awake import keep_awake
@@ -285,11 +285,27 @@ def _smtv_audio_stem(video_basename: str) -> str:
     return _SMTV_QUALITY_SUFFIX_RE.sub("", stem) or stem
 
 
-def _quiet_unlink(path: str) -> None:
+@contextlib.contextmanager
+def _download_temp(payload: str, suffix: str, folder: str | None = None) -> Iterator[str]:
+    """Keep a replacement even if it arrives during failed publication or rendering."""
+    from core.convert import _retire_unchanged
+
+    fd, path = tempfile.mkstemp(suffix=suffix, dir=folder)
+    owned = None
     try:
-        os.unlink(path)
-    except OSError:
-        pass
+        with os.fdopen(fd, "wb") as stream:
+            try:
+                stream.write(payload.encode("utf-8"))
+                stream.flush()
+            finally:
+                owned = os.fstat(stream.fileno())
+        if not _unchanged_file(path, owned):
+            raise OSError("Download temporary file changed")
+        yield path
+    finally:
+        with contextlib.suppress(OSError):
+            if owned is not None and _unchanged_file(path, owned):
+                _retire_unchanged(path, owned)
 
 
 def _content_length_or_none(resp: Any) -> int | None:
@@ -850,32 +866,14 @@ def write_subtitle_extra_formats(
     except (OSError, _convert.ConvertError) as e:
         logger.warning("Express Scribe export for %s failed: %s", sub_path, e)
 
-    # oTranscribe .otr — otr_to_srt/whisper_json_to_otr need a file path, so
-    # round-trip the parsed segments through a temp JSON via the existing
-    # JSON writer rather than duplicating the .otr serialisation here.
+    # The oTranscribe reader expects a JSON path.
     try:
-        import tempfile
-
         from core.writers import json_writer as _json_writer
 
-        # tmp_path is assigned right away (mkstemp itself creates the
-        # file) and the write is inside the try/finally that cleans it
-        # up -- the old code assigned tmp_path only AFTER a successful
-        # write, so a raise from _json_writer.write() (e.g. a
-        # non-serialisable segment field) left the file on disk with no
-        # path recorded to unlink it, leaking it in %TEMP% forever.
-        fd, tmp_path = tempfile.mkstemp(suffix=".json")
-        try:
-            with os.fdopen(fd, "w", encoding="utf-8") as tmp:
-                tmp.write(_json_writer.write(segments, sub_path))
+        with _download_temp(_json_writer.write(segments, sub_path), ".json") as tmp_path:
             otr_text = _otr.whisper_json_to_otr(
                 tmp_path, media_filename=os.path.basename(sub_path)
             )
-        finally:
-            try:
-                os.unlink(tmp_path)
-            except OSError:
-                pass
         otr_path = f"{base}.otr"
         if ".otr" not in reuse:
             written.append(_convert._publish_new_output(otr_path, otr_text.encode("utf-8"), ownership=ownership))
@@ -1342,20 +1340,11 @@ def _save_claims(claims: dict[str, dict[str, Any]]) -> None:
     path = _claims_path()
     try:
         os.makedirs(os.path.dirname(path), exist_ok=True)
-        tmp = f"{path}.{os.getpid()}.tmp"
         now = time.time()
         live = [(s, r) for s, r in claims.items() if now - r["created"] <= _CLAIM_MAX_AGE]
-        try:
-            with open(tmp, "w", encoding="utf-8") as fh:
-                json.dump(dict(live[-200:]), fh)
+        with _download_temp(json.dumps(dict(live[-200:])), ".tmp", os.path.dirname(path)) as tmp:
             # Without this record the job's own files look like somebody else's on Resume.
             replace_with_retry(Path(tmp), Path(path), attempts=10, delay=0.1)
-        except OSError:
-            try:
-                os.unlink(tmp)                      # no temp file is left behind by a failed write
-            except OSError:
-                pass
-            raise
     except OSError:
         logger.info("could not write the download claims file", exc_info=True)
 
@@ -1676,8 +1665,6 @@ def _note_claim_files(task: Any, files: list[str]) -> None:
         claims = _load_claims()
         mine = {s: rec for s, rec in claims.items()
                 if rec["task"] == token and not rec.get("reserved")}
-        if not mine:
-            return
         # A destination announcement does not establish ownership of
         # pre-existing sibling fragments. Only verified resumes were
         # subtracted from this snapshot before launch.
@@ -1686,6 +1673,10 @@ def _note_claim_files(task: Any, files: list[str]) -> None:
             p: stamp for p in _listing(str(task.folder))
             if p not in foreign and download_guard.is_own(p, files) and (stamp := _media_stamp(p)) is not None
         }
+        # Keep evidence on the paused row even if the disk claim is evicted.
+        task.partial_stamps = existing
+        if not mine:
+            return
         for stem, rec in mine.items():
             identities = {p: stamp for p, stamp in existing.items() if _claim_stem(p, claims) == stem}
             rec["files"] = list(identities)
@@ -5401,6 +5392,7 @@ class DownloadService:
                 if task.missing_parts:
                     app.download_events.put(("log", task, _missing_notice(task, task.missing_parts)))
                 task.partial_paths = []
+                task.partial_stamps = None
                 task.merge_temps = set()
                 task.stream_format_ids = set()
                 _forget_claims(task, release_names=False)
@@ -5842,15 +5834,22 @@ class DownloadService:
                 # A partial that another task holds (its claim is written under that task, which is
                 # running, paused or queued) is not this task's to delete, whatever name this task
                 # once announced. The claim of a task that is done with it protects nothing.
-                if protected(leftover):
+                snapshot = _media_snapshot(leftover)
+                if snapshot is None or protected(leftover):
                     continue
                 # A file that was in the folder before the run and that the job did not
                 # create is somebody else's, even when its name matches an announced one.
-                if download_guard.norm(leftover) in listing:
+                key = download_guard.norm(leftover)
+                if key in listing:
+                    continue
+                stamps = getattr(task, "partial_stamps", None)
+                if stamps is not None and stamps.get(key) != _stamp_fields(snapshot):
                     continue
                 try:
-                    os.unlink(leftover)
-                    removed.append(leftover)
+                    from core.convert import _retire_unchanged
+                    _retire_unchanged(leftover, snapshot)
+                    if not os.path.lexists(leftover):
+                        removed.append(leftover)
                 except OSError as e:
                     self.app.download_events.put(
                         ("log", task, f"Could not remove the partial file {leftover}: {e}")
@@ -5874,6 +5873,7 @@ class DownloadService:
                     )
         try:
             task.partial_paths = []
+            task.partial_stamps = None
             task.merge_temps = set()
             task.pending_sources = []
             task.source_snapshots = {}
