@@ -5,6 +5,7 @@ from collections.abc import Callable
 import logging
 import os
 from pathlib import Path
+import stat
 import sys
 from threading import Event, Thread
 import time
@@ -13,7 +14,7 @@ import wave
 from core import media_audio
 from core._checkpoint import scratch_dir
 from core.distribution import launch_allowed
-from core.paths import truncated_wave
+from core.paths import same_file, truncated_wave
 from core.sound_player import SoundPlayer
 
 logger = logging.getLogger(__name__)
@@ -132,8 +133,50 @@ def direct_duration(source: str, ordinal: int, cancel: Event) -> int:
     return 0
 
 
+def _change_time(path: Path, entry: os.stat_result) -> int:
+    """On Windows st_ctime can be the creation time even after an in-place edit."""
+    if sys.platform != "win32":
+        return entry.st_ctime_ns
+    import ctypes
+    from ctypes import wintypes
+    import msvcrt
+
+    query = ctypes.WinDLL("kernel32", use_last_error=True).GetFileInformationByHandleEx
+    query.argtypes = [wintypes.HANDLE, ctypes.c_int, ctypes.c_void_p, wintypes.DWORD]
+    # FileBasicInfo: four 64-bit times followed by attributes and padding.
+    info = (ctypes.c_int64 * 5)()
+    with path.open("rb") as stream:
+        if not os.path.samestat(entry, os.fstat(stream.fileno())):
+            return 0
+        if not query(msvcrt.get_osfhandle(stream.fileno()), 0, info, ctypes.sizeof(info)):
+            return 0
+    return info[3]
+
+
+def _copy_cleanup(path: Path) -> Callable[[], None]:
+    """Retire only the decoded track we received, even after a long playback."""
+    from app.dialogs.viewer_exports import retire_temporary
+
+    owned = path.lstat()
+    if not stat.S_ISREG(owned.st_mode) or owned.st_nlink != 1:
+        raise OSError("Unexpected temporary audio file")
+    changed = _change_time(path, owned)
+
+    def remove() -> None:
+        entry = path.lstat()
+        if (not owned.st_ino or not os.path.samestat(owned, entry)
+                or not stat.S_ISREG(entry.st_mode) or entry.st_nlink != 1
+                or owned.st_size != entry.st_size or owned.st_mtime_ns != entry.st_mtime_ns
+                or not changed or changed != _change_time(path, entry)):
+            return
+        retire_temporary(path, entry)
+
+    return remove
+
+
 def prepare(
     source: str, ordinal: int, cancel: Event, first_play: Event | None = None,
+    cleanup: list[Callable[[], None]] | None = None,
 ) -> tuple[str, int, int]:
     length = direct_duration(source, ordinal, cancel)
     if length:
@@ -143,11 +186,20 @@ def prepare(
     if cancel.is_set():
         raise media_audio.AudioPreparationCancelled
     copy = media_audio.prepare_audio_track(source, ordinal, scratch_dir(), cancel.is_set, stereo=True)
+    if same_file(str(copy), source):
+        raise OSError("Expected a separate audio copy")
+    remove = _copy_cleanup(copy)
     try:
-        return str(copy), 0, _duration(str(copy))
+        length = _duration(str(copy))
     except Exception:
-        copy.unlink(missing_ok=True)
+        try:
+            remove()
+        except OSError:
+            logger.debug("Could not remove the unfinished soundtrack", exc_info=True)
         raise
+    if cleanup is not None:
+        cleanup.append(remove)
+    return str(copy), 0, length
 
 
 class Playback:
@@ -181,11 +233,12 @@ class Playback:
         self.child.warm()
 
         def run() -> None:
+            cleanup: list[Callable[[], None]] = []
             try:
                 if not self._matches():
                     self.obsolete = True
                     return
-                self.route = prepare(source, track or 0, self.cancel, self.first_play)
+                self.route = prepare(source, track or 0, self.cancel, self.first_play, cleanup)
                 self.obsolete = not self._matches()
             except media_audio.AudioPreparationCancelled:
                 return
@@ -193,15 +246,17 @@ class Playback:
                 logger.warning("Cannot prepare playback", exc_info=True)
             finally:
                 self.ready.set()
-            if self.route and self.route[0] != source:
+            for remove in cleanup:
                 self.cancel.wait()
                 self.child.closed.wait(6)
                 for _ in range(30):
                     try:
-                        Path(self.route[0]).unlink(missing_ok=True)
+                        remove()
                         return
                     except PermissionError:
                         time.sleep(.1)
+                    except OSError:
+                        break
                 logger.warning("Could not remove the temporary soundtrack")
 
         Thread(target=run, name="viewer-audio", daemon=True).start()

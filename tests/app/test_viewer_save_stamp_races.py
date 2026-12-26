@@ -185,6 +185,9 @@ def test_subtitle_creation_holds_json_lock_through_publish(tmp_path, monkeypatch
     blocked = []
 
     def competing_save(part, dest):
+        # Windows also renames a discarded stage into a private holding folder.
+        if os.fspath(dest) != target:
+            return publish(part, dest)
         try:
             ve.write_atomically(source, b"newer", expect_stamp=stamp)
         except OSError as error:
@@ -193,7 +196,7 @@ def test_subtitle_creation_holds_json_lock_through_publish(tmp_path, monkeypatch
 
     monkeypatch.setattr(os, publish_name, competing_save)
     ve.write_atomically(target, b"subtitle", create_only=True, source=(source, stamp))
-    assert blocked and Path(source).read_bytes() == b"original"
+    assert len(blocked) == 1 and Path(source).read_bytes() == b"original"
     assert Path(target).read_bytes() == b"subtitle"
     ve.write_atomically(source, b"newer", expect_stamp=stamp)
     assert not list(tmp_path.glob(".viewer-*.part"))
