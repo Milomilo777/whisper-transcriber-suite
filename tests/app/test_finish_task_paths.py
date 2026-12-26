@@ -108,6 +108,18 @@ def test_startup_error_of_only_worker_still_fails_task_and_opens_download(tmp_pa
     assert calls.modals == [{"mandatory": True}]
 
 
+def test_load_memory_with_an_assigned_job(tmp_path):
+    app, hist = _app(tmp_path, _Calls())
+    task = _task(str(tmp_path / "录音.mp4"), hist)
+    slot = _worker(1, "tok1", task, ready=False)
+    slot.update(model_name="large-v3", spawn_backend="faster_whisper")
+    app.workers.append(slot)
+    app.worker_events.put(dict(_startup_error(1, "tok1"), observed_code="cuda_out_of_memory"))
+    TranscriptionService(app).poll()
+    assert task.error_reason == ts.OUT_OF_MEMORY_NOTE and ts.plan_smaller_model_retry(task, {})
+    assert hist.list_transcriptions()[0]["status"] == "error"
+
+
 def test_failed_second_worker_is_not_respawned_in_a_tight_loop(tmp_path):
     """After a second worker failed to start, dispatch must not spawn another
     one next to the live worker until the hold expires."""

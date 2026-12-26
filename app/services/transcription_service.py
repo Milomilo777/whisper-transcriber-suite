@@ -249,15 +249,19 @@ MEMORY_FAILURE_CODES = frozenset({
 })
 
 
+def _memory_clue(clue: Mapping[str, Any]) -> bool:
+    return (clue.get("exception_family") == "MemoryError"
+            or clue.get("observed_code") in MEMORY_FAILURE_CODES
+            or (clue.get("event") == "startup_error"
+                and clue.get("message") in ("bad allocation", "std::bad_alloc")))
+
+
 def is_memory_failure(task: Any) -> bool:
     """True when ``task`` failed due to running out of memory (RAM or VRAM)."""
     if getattr(task, "status", "") != "error":
         return False
     clue = getattr(task, "failure_clue", None)
-    if isinstance(clue, Mapping) and (
-        clue.get("exception_family") == "MemoryError"
-        or clue.get("observed_code") in MEMORY_FAILURE_CODES
-    ):
+    if isinstance(clue, Mapping) and _memory_clue(clue):
         return True
     return getattr(task, "error_reason", "") == OUT_OF_MEMORY_NOTE
 
@@ -416,7 +420,7 @@ def mark_load_failed(task: Any, failure: dict[str, Any]) -> None:
     _remember_failure_clue(task, worker, event=event, exit_code=event.get("return_code", 0),
                            site="parent.worker_exit" if died else "worker.model")
     task.error_reason = _("The transcription engine or model could not start; try the file again.")
-    if is_memory_failure(task):
+    if is_memory_failure(task) or _memory_clue(event):
         task.error_reason = OUT_OF_MEMORY_NOTE
     keep_unused_resume(task)
 
@@ -2505,7 +2509,7 @@ class TranscriptionService:
                     logger.exception("Could not stop failed worker %s", failed.get("id", "?"))
         return True
 
-    def _note_failed_start(self, failed: dict[str, Any]) -> bool:
+    def _note_failed_start(self, failed: dict[str, Any], *, memory: bool = False) -> bool:
         """A worker ended before it was ready. The second time in a row with none working,
         the waiting jobs end: dispatch would otherwise start workers for as long as one
         waits, with the same box or question each time. True when jobs were ended.
@@ -2534,7 +2538,7 @@ class TranscriptionService:
                 "The transcription engine or model could not start; "
                 "try the file again."
             )
-            if failed.get("killed_for_memory"):
+            if memory or failed.get("killed_for_memory"):
                 task.error_reason = OUT_OF_MEMORY_NOTE
                 task.failed_model = str(failed.get("model_name") or "")
                 task.failed_backend = str(failed.get("spawn_backend") or "")
@@ -2791,7 +2795,10 @@ class TranscriptionService:
                 elif event_type == "startup_error":
                     self._clear_stall(worker)
                     worker["ready"] = False
-                    if worker.get("task") is not None:
+                    memory_failure = _memory_clue(event)
+                    if memory_failure and getattr(worker.get("task"), "status", "") == "running":
+                        mark_load_failed(worker["task"], {"worker": worker, "event": event})
+                    elif worker.get("task") is not None:
                         _remember_failure_clue(worker["task"], worker, event=event, site="worker.model")
                     # The box or the model setup below tells the person.
                     app.log(for_details(event.get("message", "Existing model failed to load.")))
@@ -2826,7 +2833,12 @@ class TranscriptionService:
                     )
                     kept_healthy = self._retire_failed_worker_if_others_healthy(worker)
                     gave_up = False
-                    if engine != "faster_whisper":
+                    if memory_failure:
+                        # The load waiter keeps the chosen files. A download cannot free memory.
+                        if not kept_healthy:
+                            self._stop_workers_after_startup_error(worker)
+                            self._note_failed_start(worker, memory=True)
+                    elif engine != "faster_whisper":
                         if not kept_healthy:
                             self._stop_workers_after_startup_error(worker)
                             self._note_failed_start(worker)
