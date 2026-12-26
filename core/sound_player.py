@@ -19,7 +19,8 @@ from ._proc import kill_process_tree, new_session_kwargs, python_command
 from .paths import bundled_binary
 
 _HZ = 48000
-_BLOCK = _HZ // 50  # 20 ms, mono signed 16-bit
+_BLOCK = _HZ // 50  # 20 ms
+_FRAME_BYTES = 4  # stereo signed 16-bit
 
 
 class SoundPlayer:
@@ -49,6 +50,14 @@ class SoundPlayer:
 
     def is_playing(self) -> bool:
         return self.state == "Playing"
+
+    def warm(self) -> None:
+        """Start enumerating devices during the packet scan, without opening a stream."""
+        with self._lock:
+            if not self._running and not self._closing:
+                self._running = True
+                self._changed.set()
+                threading.Thread(target=self._serve, name="sound-player", daemon=True).start()
 
     def open(self, path: str, track: int | None, start_ms: int = 0) -> None:
         with self._lock:
@@ -90,9 +99,8 @@ class SoundPlayer:
             self._position = max(0, position)
             self._stamp = 0.0
             self._changed.set()
-            if not self._running and (self.is_playing() or self._path and state == "Stopped"):
-                self._running = True
-                threading.Thread(target=self._serve, name="sound-player", daemon=True).start()
+            if self.is_playing() or self._path and state == "Stopped":
+                self.warm()
 
     def close(self) -> None:
         with self._lock:
@@ -185,7 +193,7 @@ class _Output:
             if self.capture is None:
                 self.capture = open(pcm_path, "xb", buffering=0)
             self.capture.write(block)
-            self.deadline = max(self.deadline, time.monotonic() - 0.01) + len(block) / (2 * _HZ)
+            self.deadline = max(self.deadline, time.monotonic() - 0.01) + len(block) / (_FRAME_BYTES * _HZ)
             time.sleep(max(0, self.deadline - time.monotonic()))
             return 0.0
 
@@ -201,7 +209,7 @@ class _Output:
                 outputs = {d["name"]: i for i, d in enumerate(sd.query_devices())
                            if d["max_output_channels"]}
                 device = next((outputs[n] for n in ("default", "pipewire", "pulse") if n in outputs), None)
-            self.stream = sd.RawOutputStream(device=device, samplerate=_HZ, channels=1,
+            self.stream = sd.RawOutputStream(device=device, samplerate=_HZ, channels=2,
                                              dtype="int16", latency="low", blocksize=_BLOCK)
             self.resume = True
         if self.resume:
@@ -238,7 +246,7 @@ class _Playback:
                "-ss", str(start / 1000), "-i", path, "-map", f"0:a:{track}", "-vn"]
         if rate != 1:
             cmd.extend(["-af", f"atempo={rate}"])
-        cmd.extend(["-ac", "1", "-ar", str(_HZ), "-f", "s16le", "pipe:1"])
+        cmd.extend(["-ac", "2", "-ar", str(_HZ), "-f", "s16le", "pipe:1"])
         with subprocess.Popen(cmd, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
                               stderr=subprocess.DEVNULL,
                               creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0)) as decoder:
@@ -252,7 +260,7 @@ class _Playback:
                     import sounddevice  # noqa: F401
 
                 while not self.pending.is_set():
-                    block = decoder.stdout.read(2 * _BLOCK)
+                    block = decoder.stdout.read(_FRAME_BYTES * _BLOCK)
                     if self.pending.is_set():
                         break
                     if not block:
@@ -272,7 +280,7 @@ class _Playback:
                         retried = True
                         self.output.interrupt(close=True)
                         latency = self.output.write(block, pcm_path, True)
-                    frames += len(block) // 2
+                    frames += len(block) // _FRAME_BYTES
                     self._report("Playing", start + max(0.0, frames / _HZ - latency) * rate * 1000)
             finally:
                 if decoder.poll() is None:

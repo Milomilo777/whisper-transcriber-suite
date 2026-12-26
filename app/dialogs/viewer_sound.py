@@ -34,44 +34,64 @@ def _indexed_duration(source: str, ordinal: int, cancel: Event) -> int:
     """Only trust an indexed file with a continuous, zero-based audio clock."""
     import av
 
-    with av.open(source, metadata_errors="ignore") as container:
-        if "mp4" not in container.format.name or container.start_time != 0:
+    with av.open(source, metadata_errors="ignore", options={"protocol_whitelist": "file"}) as container:
+        kinds = container.format.name.split(",")
+        if not {"mp4", "mp3", "matroska", "ogg", "flac"}.intersection(kinds):
             return 0
         stream = container.streams.audio[ordinal]
-        if stream.start_time != 0 or not stream.time_base:
+        if not stream.time_base or abs(container.start_time or 0) > 35000:
             return 0
-        end = 0.0
+        # Work in integer stream ticks throughout the scan. Ordinary MP3, Opus
+        # and AAC priming can put the initial timestamp just either side of zero.
+        tick = float(stream.time_base)
+        tolerance = .035 / tick
+        if abs(stream.start_time or 0) > tolerance:
+            return 0
+        # Vorbis short/long block transitions can move packet boundaries by
+        # several milliseconds. Other clocks need only container rounding.
+        rounding = tolerance if "ogg" in kinds else .002 / tick
+        end = 0
         codec = stream.codec_context
-        frame = (codec.frame_size or 0) / (codec.sample_rate or 1)
+        frame = (codec.frame_size or 0) / (codec.sample_rate or 1) / tick
+        mp3 = "mp3" in kinds
         for packet in container.demux(stream):
             if cancel.is_set():
                 raise media_audio.AudioPreparationCancelled
             if not packet.size:
                 continue
-            if packet.is_corrupt or packet.pts is None or not packet.duration:
+            at, duration = packet.pts, packet.duration
+            if packet.is_corrupt or at is None or not duration or duration < 0:
                 return 0
-            at = float(packet.pts * stream.time_base)
-            duration = float(packet.duration * stream.time_base)
-            if abs(at - end) > .035 or (frame and duration > frame + .035):
+            # Raw MP3 timestamps count frames even across embedded ID3 tags.
+            if mp3 and (packet.size > 1729 or not bytes(packet).startswith(b"\xff")):
+                return 0
+            if abs(at - end) > (tolerance if not end else rounding) or (frame and duration > frame + tolerance):
                 return 0
             end = at + duration
-        return round(end * 1000)
+        return round(end * tick * 1000)
 
 
-def prepare(source: str, ordinal: int, cancel: Event) -> tuple[str, int, int]:
+def prepare(
+    source: str, ordinal: int, cancel: Event, first_play: Event | None = None,
+) -> tuple[str, int, int]:
     if not ordinal and not truncated_wave(Path(source)):
         try:
             return source, 0, _duration(source)
         except (EOFError, wave.Error):
             pass
-    if source.lower().endswith((".m4a", ".mp4", ".mov", ".m4v")):
+    if source.lower().endswith((".m4a", ".mp4", ".mov", ".m4v", ".mp3", ".mkv", ".mka",
+                                ".webm", ".ogg", ".oga", ".opus", ".flac")):
         try:
             length = _indexed_duration(source, ordinal, cancel)
             if length:
                 return source, ordinal, length
         except (ValueError, OSError, IndexError):
             pass
-    copy = media_audio.prepare_audio_track(source, ordinal, scratch_dir(), cancel.is_set)
+    if first_play is not None:
+        first_play.wait()
+    if cancel.is_set():
+        raise media_audio.AudioPreparationCancelled
+    copy = media_audio.prepare_audio_track(source, ordinal, scratch_dir(), cancel.is_set, stereo=True)
     try:
         return str(copy), 0, _duration(str(copy))
     except Exception:
@@ -85,6 +105,7 @@ class Playback:
     def __init__(self) -> None:
         self.child = SoundPlayer()
         self.cancel = Event()
+        self.first_play = Event()
         self.ready = Event()
         self.route: tuple[str, int, int] | None = None
         self.loaded = False
@@ -94,10 +115,11 @@ class Playback:
 
     def open(self, source: str, track: int | None, start_ms: int) -> None:
         self.position = start_ms
+        self.child.warm()
 
         def run() -> None:
             try:
-                self.route = prepare(source, track or 0, self.cancel)
+                self.route = prepare(source, track or 0, self.cancel, self.first_play)
             except media_audio.AudioPreparationCancelled:
                 return
             except Exception:
@@ -129,10 +151,13 @@ class Playback:
     def state(self) -> str:
         if self.loaded:
             return self.child.state
-        return "Error" if self.ready.is_set() else "Opening"
+        if self.ready.is_set() and not self.route:
+            return "Error"
+        return "Opening" if self.wanted else "Stopped"
 
     def play(self) -> None:
         self.wanted = True
+        self.first_play.set()
         if self.loaded:
             self.child.play()
 
@@ -147,6 +172,7 @@ class Playback:
 
     def close(self) -> None:
         self.cancel.set()
+        self.first_play.set()
         self.child.close()
 
     def seek(self, ms: int) -> None:

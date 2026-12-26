@@ -434,6 +434,7 @@ def drop_decoded_copies() -> None:
 
 def prepare_audio_track(
     source: str, ordinal: int, folder: Path, cancelled: Callable[[], bool],
+    *, stereo: bool = False,
 ) -> Path:
     """Decode one track onto the media's timeline, as the speech decoder does, past damaged packets."""
     from av.error import FFmpegError
@@ -446,7 +447,8 @@ def prepare_audio_track(
     try:
         check()
         try:
-            speech_collect.write_decoded(source, str(target), ordinal=ordinal, limit=limit - 65536, check=check)
+            speech_collect.write_decoded(source, str(target), ordinal=ordinal, limit=limit - 65536,
+                                         check=check, stereo=stereo)
         except (FFmpegError, IndexError) as error:
             if isinstance(error, OSError):
                 raise  # a missing or locked file, not a damaged one

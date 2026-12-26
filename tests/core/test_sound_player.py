@@ -51,11 +51,11 @@ def test_actual_pcm_and_clock(recording, tmp_path, rate):
         cold = time.monotonic() - start
         wait_for(lambda: player.get_time() > 1100)
         cursor = player.get_time()
-        actual = 500 + rate * path.stat().st_size / 96
+        actual = 500 + rate * path.stat().st_size / 192
         assert abs(cursor - actual) < 80
         wait_for(lambda: player.state in ("Ended", "Error"))
         assert player.state == "Ended", player.error
-        pcm = array("h", path.read_bytes())
+        pcm = array("h", path.read_bytes())[::2]
         errors = []
         for second in (1, 2, 3):
             begin = round((second - 0.75) * 48000 / rate)
@@ -128,6 +128,7 @@ def test_output_retries_only_once(recording, monkeypatch, lost):
         worker.pending.set()
 
     def output(**kwargs):
+        assert kwargs["channels"] == 2
         calls.append("open")
         return SimpleNamespace(start=lambda: None, abort=lambda: None, close=lambda: None,
                                write=write, active=True, latency=0)

@@ -1334,6 +1334,7 @@ class TranscriptViewer(tk.Toplevel):
             self._toggle_reading()
         if self.media_path:
             self._init_vlc_player()
+            self._show_correct_hint()
         if initial_seek_seconds is not None:
             self._seek_to(initial_seek_seconds)
             self._select_segment_near(initial_seek_seconds, initial_segment_index)
@@ -1642,7 +1643,8 @@ class TranscriptViewer(tk.Toplevel):
         if hint is None:
             return
         reading = self._reading_enabled.get()
-        hint.configure(text=_("Double-click a sentence to correct it.") if reading
+        hint.configure(text=_("Double-click a sentence to play it.") if reading and self.vlc_player
+                       else _("Double-click a sentence to correct it.") if reading
                        else _("Right-click a line to correct it."))
         if reading or not self._flag_reason.cget("text"):
             hint.grid()
@@ -1719,7 +1721,7 @@ class TranscriptViewer(tk.Toplevel):
             tag = f"paragraph_{index}"
             self._insert_reading_text(widget, paragraph.display_text() + "\n\n", tag, paragraph.text)
             widget.tag_bind(tag, "<Button-1>", lambda event, i=index: self._seek_reading_point(event, i))
-            widget.tag_bind(tag, "<Double-Button-1>", lambda event, i=index: self._correct_line_at(self._line_under(event, i)))
+            widget.tag_bind(tag, "<Double-Button-1>", lambda event, i=index: self._play_reading_point(event, i))
         widget.mark_set("insert", "1.0")
         widget.configure(state="disabled")
         widget.yview_moveto(fraction)
@@ -1732,13 +1734,21 @@ class TranscriptViewer(tk.Toplevel):
         return paragraph.lines[max(0, bisect_right([offset for offset, _line in paragraph.lines], at) - 1)][1]
 
     def _seek_reading_point(self, event: "tk.Event[Any]", index: int) -> None:
-        """Play from the clicked sentence of paragraph *index*."""
+        """Move to the sentence without changing whether sound is playing."""
         if sys.platform == "darwin" and int(event.state) & 0x4:
             return  # a Control-click asks for the menu there
         start = _cue_seek_seconds(self.segments[self._line_under(event, index)])
         self._seek_to(self._reading_paragraphs[index].start if start is None else start)
-        if self._sound and not self._sound.is_playing():
+
+    def _play_reading_point(self, event: "tk.Event[Any]", index: int) -> str:
+        if sys.platform == "darwin" and int(event.state) & 0x4:
+            return "break"
+        if self.vlc_player is None:
+            return self._correct_line_at(self._line_under(event, index))
+        self._seek_reading_point(event, index)
+        if not self.vlc_player.is_playing():
             self._toggle_play()
+        return "break"
 
     def _show_line_at(self, idx: int) -> str:
         """The list at one line: only there can it be corrected."""
@@ -3655,8 +3665,6 @@ class TranscriptViewer(tk.Toplevel):
             start = _cue_seek_seconds(self.segments[int(item)])
             if start is not None:
                 self._seek_to(start)
-                if not self._sound.is_playing():
-                    self._toggle_play()
 
     def _on_segment_double_click(self, _event: tk.Event) -> None:
         # Same as single-select but also start playback if paused.
@@ -5002,7 +5010,7 @@ class TranscriptViewer(tk.Toplevel):
                     message = (_("Check the sound output and press Play again.")
                                if sound.child.error == "device" else _("Could not play this recording."))
                 else:
-                    message = _("Sound only") if sound.loaded else _("Preparing audio…")
+                    message = _("Preparing audio…") if sound.state == "Opening" else _("Sound only")
                 if self._vlc_note is not None and self._vlc_note.cget("text") != message:
                     self._vlc_note.configure(text=message, foreground=tokens.themed(tokens.TEXT_MUTED))
             self._apply_pending_seek()
@@ -5038,7 +5046,7 @@ class TranscriptViewer(tk.Toplevel):
             return
         try:
             playing = self.vlc_player is not None and self.vlc_player.is_playing()
-            delay = 30 if self._sound and (playing or not self._sound.ready.is_set()) else 100 if playing else 250
+            delay = 30 if self._sound and (playing or self._sound.state == "Opening") else 100 if playing else 250
             self.vlc_seek_after = self.after(delay, self._update_position)
         except tk.TclError:
             self.vlc_seek_after = None

@@ -31,7 +31,8 @@ def test_latest_click_waits_for_full_decoded_track(tmp_path, monkeypatch):
     child = Mock()
     monkeypatch.setattr(sound, "SoundPlayer", lambda: child)
 
-    def decode(source, ordinal, folder, cancelled):
+    def decode(source, ordinal, folder, cancelled, *, stereo):
+        assert stereo
         assert ordinal == 2
         gate.wait(4)
         recording(copy)
@@ -67,7 +68,7 @@ def test_truncated_wave_never_uses_direct_seek(tmp_path, monkeypatch):
     path.write_bytes(path.read_bytes()[:512])
     copy = tmp_path / "decoded.wav"
     recording(copy)
-    monkeypatch.setattr(sound.media_audio, "prepare_audio_track", lambda *args: copy)
+    monkeypatch.setattr(sound.media_audio, "prepare_audio_track", lambda *args, **kwargs: copy)
     assert sound.prepare(str(path), 0, threading.Event())[0] == str(copy)
 
 

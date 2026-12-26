@@ -6,29 +6,38 @@ import json
 import logging
 import os
 from pathlib import Path
+import re
+import stat
 from threading import Event, Lock, Thread
+import time
 from tkinter import messagebox
 from typing import Any
 from uuid import uuid4
 
-from app.dialogs.viewer_exports import FileStamp, write_atomically
+from app.dialogs.viewer_exports import FileStamp, file_stamp, write_atomically
 from app.i18n import _
 from app.widgets.notice import notify
-from core.paths import user_cache_dir
+from core.config import user_data_dir
 from core.process_exit import pid_alive
 
 Draft = tuple[int, str]
 Cues = list[dict[str, Any]]
 Snapshot = tuple[Cues, Draft | None]
+_KEEP_SECONDS = 28 * 86400
+
+
+def _key(source: str, digest: bytes) -> str:
+    return hashlib.sha256(os.fsencode(os.path.normcase(source)) + digest).hexdigest()
 
 
 class Recovery:
     """Serialize immutable revisions in order, coalescing pending changes."""
 
-    def __init__(self, source: str, stamp: FileStamp) -> None:
-        key = os.fsencode(os.path.normcase(os.path.abspath(source))) + stamp[2]
-        self.key = hashlib.sha256(key).hexdigest()
-        self.folder = user_cache_dir() / "viewer-drafts"
+    def __init__(self, source: str, stamp: FileStamp, original: Cues | None = None) -> None:
+        self.source = os.path.abspath(source)
+        self.key = _key(self.source, stamp[2])
+        self.original = original or []
+        self.folder = user_data_dir() / "viewer-drafts"
         self.path = self.folder / f"{self.key}-{uuid4().hex}.draft"
         self.lock = Lock()
         self.idle = Event()
@@ -37,6 +46,41 @@ class Recovery:
         self.failed = False
         self.previous: tuple[Path, bytes] | None = None
         self.accepted = False
+        self.declined = False
+
+    def prune(self) -> None:
+        """On the reader thread, expire declined and obsolete copies only."""
+        cutoff = time.time() - _KEEP_SECONDS
+        for path in self.folder.glob("*"):
+            if not re.fullmatch(r"[0-9a-f]{64}-[0-9a-f]{32}\.(draft|declined)", path.name):
+                continue
+            try:
+                if path.is_symlink() or path.stat().st_mtime >= cutoff:
+                    continue
+                raw = path.read_bytes()
+                record = json.loads(raw)
+                if not isinstance(record, dict) or record.get("source") != path.name[:64]:
+                    continue
+                if path.suffix == ".draft":
+                    pid, source = record.get("pid"), record.get("path")
+                    if type(pid) is not int or pid_alive(pid) or not isinstance(source, str):
+                        continue
+                    try:
+                        status = os.stat(source)
+                    except FileNotFoundError:
+                        # A missing drive or disconnected share is inconclusive.
+                        if not Path(source).parent.is_dir():
+                            continue
+                    else:
+                        if not stat.S_ISREG(status.st_mode):
+                            continue
+                        stamp = file_stamp(source)
+                        if stamp is None or _key(source, stamp[2]) == record["source"]:
+                            continue
+                if path.stat().st_mtime < cutoff and path.read_bytes() == raw:
+                    path.unlink()
+            except (OSError, ValueError, RecursionError):
+                continue
 
     def read(self) -> Snapshot | None:
         for path in sorted(self.folder.glob(self.key + "-*.draft"),
@@ -51,9 +95,12 @@ class Recovery:
                 pid = record.get("pid")
                 if type(pid) is not int or pid_alive(pid):
                     continue
-                cues = record.get("lines")
-                if not isinstance(cues, list) or not cues or not all(isinstance(x, dict) for x in cues):
+                lines = record.get("lines")
+                if not isinstance(lines, list) or not lines or not all(
+                    isinstance(x, dict) or (type(x) is int and 0 <= x < len(self.original)) for x in lines
+                ):
                     continue
+                cues = [self.original[x] if type(x) is int else x for x in lines]
                 draft = record.get("typing")
                 if draft is not None:
                     if not (isinstance(draft, list) and len(draft) == 2 and type(draft[0]) is int
@@ -65,6 +112,10 @@ class Recovery:
             except (OSError, ValueError, RecursionError):
                 continue
         return None
+
+    def decline(self) -> None:
+        self.declined = True
+        self.submit(None, None)
 
     def submit(self, cues: Cues | None, draft: Draft | None) -> None:
         with self.lock:
@@ -86,14 +137,23 @@ class Recovery:
                     self.path.unlink(missing_ok=True)
                 else:
                     self.folder.mkdir(parents=True, exist_ok=True)
-                    data = json.dumps({"source": self.key, "pid": os.getpid(), "lines": cues, "typing": draft})
+                    # Immutable rows can still refer to their exact saved version
+                    # after splits, joins and undo. Serialize only changed rows.
+                    indices = {id(row): i for i, row in enumerate(self.original)}
+                    lines = [indices.get(id(row), row) for row in cues]
+                    data = json.dumps({"source": self.key, "path": self.source, "pid": os.getpid(),
+                                       "lines": lines, "typing": draft})
                     write_atomically(str(self.path), data.encode("ascii"))
                 # Retire only the exact crash copy accepted here, after its replacement is safe.
-                if self.accepted and self.previous:
+                if (self.accepted or self.declined) and self.previous:
                     previous, digest = self.previous
-                    self.previous = None
                     if previous.exists() and hashlib.sha256(previous.read_bytes()).digest() == digest:
-                        previous.unlink(missing_ok=True)
+                        if self.declined:
+                            os.utime(previous, None)
+                            previous.rename(previous.with_suffix(".declined"))
+                        else:
+                            previous.unlink(missing_ok=True)
+                    self.previous = None
                 self.failed = False
             except Exception:
                 logging.getLogger(__name__).warning("Could not update recovery copy", exc_info=True)
@@ -105,7 +165,7 @@ class Watch:
 
     def __init__(self, viewer: Any) -> None:
         self.viewer = viewer
-        self.store = Recovery(viewer.json_path, viewer._disk_stamp)
+        self.store = Recovery(viewer.json_path, viewer._disk_stamp, viewer.segments)
         self.original = viewer.segments
         self.last: tuple[Cues | None, Draft | None] = (None, None)
         self.found: Snapshot | None = None
@@ -121,6 +181,7 @@ class Watch:
             pass
         finally:
             self.ready.set()
+        self.store.prune()
 
     def tick(self) -> None:
         v = self.viewer
@@ -131,14 +192,18 @@ class Watch:
         if self.ready.is_set() and self.found:
             lines, typing = self.found
             self.found = None
-            if v.segments is self.original and not ear and not v._cue_drafts and messagebox.askyesno(
-                _("Unsaved transcript edits"), _("Recover the unsaved corrections?"), parent=v,
-            ) and v.segments is self.original and not v._cue_drafts and not v._closing:
-                self.store.accepted = True
-                v._apply_edit(lines, _("Recover corrections"))
-                if typing:
-                    v._correct_by_ear(typing[0], typing[1])
-                ear = v._ear
+            if v.segments is self.original and not ear and not v._cue_drafts:
+                recover = messagebox.askyesno(
+                    _("Unsaved transcript edits"), _("Recover the unsaved corrections?"), parent=v,
+                )
+                if not recover:
+                    self.store.decline()
+                elif v.segments is self.original and not v._cue_drafts and not v._closing:
+                    self.store.accepted = True
+                    v._apply_edit(lines, _("Recover corrections"))
+                    if typing:
+                        v._correct_by_ear(typing[0], typing[1])
+                    ear = v._ear
         draft = ear.draft() if ear else None
         cues = v.segments if v._dirty or draft else None
         if self.store.failed and not self.warned:

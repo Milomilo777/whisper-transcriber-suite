@@ -236,9 +236,9 @@ def _read_packet_clock(
 
 def write_decoded(
     path: str, target: str, *, ordinal: int = 0, limit: float = math.inf,
-    check: Callable[[], None] = _go_on,
+    check: Callable[[], None] = _go_on, stereo: bool = False,
 ) -> None:
-    """A 16 kHz mono WAV of one track, on the timeline of :func:`decode_audio`.
+    """A 16 kHz WAV of one track, mono for speech and stereo for playback.
 
     ``check`` runs at each packet and may raise; more than ``limit`` bytes raise OSError.
     """
@@ -249,11 +249,12 @@ def write_decoded(
     av: Any = getattr(audio, "av")
     with (av.open(path, mode="r", metadata_errors="ignore") as container,
           wave.open(target, "wb") as out):
-        out.setparams((1, 2, 16000, 0, "NONE", ""))
+        channels = 2 if stereo else 1
+        out.setparams((channels, 2, 16000, 0, "NONE", ""))
         result = Decoding()
         written = 0
-        for sound in _sound(av, container, 16000, result, ordinal, check):
-            written += 2 * (sound if isinstance(sound, int) else sound.samples)
+        for sound in _sound(av, container, 16000, result, ordinal, check, stereo=stereo):
+            written += channels * 2 * (sound if isinstance(sound, int) else sound.samples)
             if written > limit:
                 raise OSError("Not enough free space for the selected audio track.")
             if not isinstance(sound, int):
@@ -261,7 +262,9 @@ def write_decoded(
                 continue
             for at in range(0, sound, _SAMPLES_PER_BLOCK):
                 check()
-                out.writeframesraw(bytes(2 * min(_SAMPLES_PER_BLOCK, sound - at)))
+                out.writeframesraw(bytes(channels * 2 * min(_SAMPLES_PER_BLOCK, sound - at)))
+    if stereo:
+        return  # A viewer copy must never change the speech decoder's records.
     if ordinal == 0:
         _decodings[os.path.abspath(path)] = result
     _decodings[os.path.abspath(target)] = Decoding(result.seconds)
@@ -351,7 +354,7 @@ def _packets(
 
 def _sound(
     av: Any, container: Any, rate: int, result: Decoding, ordinal: int = 0,
-    check: Callable[[], None] = _go_on, *, keep_pair: bool = False,
+    check: Callable[[], None] = _go_on, *, keep_pair: bool = False, stereo: bool = False,
 ) -> Iterator[Any]:
     """16-bit mono blocks on the media's timeline; an int is that many samples of silence.
     ``keep_pair``: a sound of two channels is not mixed."""
@@ -438,7 +441,7 @@ def _sound(
                 if shape is not None:
                     yield from rest()
                 shape = now
-                layout = "stereo" if keep_pair and len(frame.layout.channels) == 2 else "mono"
+                layout = "stereo" if stereo or (keep_pair and len(frame.layout.channels) == 2) else "mono"
                 resampler = av.audio.resampler.AudioResampler(format="s16", layout=layout, rate=rate)
                 fifo = av.audio.fifo.AudioFifo()
             frame.pts = None  # as upstream: the resampler must not judge the timestamps
