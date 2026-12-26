@@ -65,11 +65,14 @@ def test_history_caps_actions_and_shares_unchanged_word_data(tmp_path):
     viewer = _viewer(tmp_path)
     unchanged = viewer.segments[0]
     viewer.segments.extend({"start": n, "end": n + 1, "text": str(n)} for n in range(3, 3902))
-    for change in range(40):
+    # At 3,901 lines the long-session budget holds 1,024 revisions.
+    # Exceed it by eight and check both the last retained edit and the cap.
+    for change in range(1032):
         viewer._apply_edit([*viewer.segments[:-1], {"text": str(change)}], "Edit")
-    for _ in range(40):
+    for _ in range(1024):
         viewer._undo_edit()
     assert viewer.segments[-1]["text"] == "7"
+    assert not viewer._edit_history.can_undo
     assert viewer.segments[0] is unchanged
     assert viewer.segments[0]["words"] is unchanged["words"]
     viewer._apply_edit([*viewer.segments[:-1], {"text": "branch"}], "Edit")
