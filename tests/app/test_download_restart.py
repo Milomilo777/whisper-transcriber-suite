@@ -265,3 +265,46 @@ def test_wrong_folder_dependency(tmp_path, damaged):
                 conn.execute("UPDATE downloads SET folder=NULL WHERE id=?", (first.history_id,))
     row, = restore(path)
     assert row.media_source is None
+
+
+@pytest.mark.parametrize("site", ["generic", "", "youtube", "vimeo", "same-url", "intranet"])
+@pytest.mark.parametrize("stage", ["active", "language", "history", "restart"])
+def test_url_alias_requires_known_video_identity(tmp_path, site, stage):
+    from core.playlist import video_key
+
+    path = tmp_path / "history.db"
+    media = tmp_path / "درس‌ها 中文.mp3"
+    media.write_bytes(b"audio" * 500)
+    same = site in ("youtube", "vimeo", "same-url")
+    with HistoryDB(path) as db:
+        app = window(db)
+        svc = app.download_service
+        svc._ask_saved = Mock(return_value="cancel")
+        source = request(tmp_path, "fa")
+        other = request(tmp_path, "fa" if stage == "active" else "en")
+        source.url = "https://school.example/1/lecture.mp4"
+        other.url = source.url if site == "same-url" else "https://school.example/2/lecture.mp4"
+        raw = {"id": "lecture", "extractor_key": "generic" if site == "same-url" else site}
+        if site == "intranet":
+            source.url = "https://vimeo/1/lecture.mp4"
+            other.url = "https://vimeo/2/lecture.mp4"
+            raw["extractor_key"] = "generic"
+        source.video_key = video_key(raw, source.url)
+        other.video_key = video_key(raw, other.url)
+        assert source.video_key == other.video_key and source.video_key
+        add(app, source)
+        if stage in ("active", "language"):
+            assert svc.offer_saved(other) == (same and stage == "active")
+            assert other.media_source is (source if same and stage == "language" else None)
+            return
+        if stage == "restart":
+            other.media_source = source  # may have been recorded by an earlier application
+            add(app, other)
+        source.status, source.saved_path = "finished", str(media)
+        assert svc._finish_history(source, "finished", [str(media)])
+        if stage == "history":
+            assert svc.offer_saved(other) == same
+            assert svc._ask_saved.call_count == int(same)
+            return
+    row, = restore(path)
+    assert ds._source_media(row) == (str(media) if same else "")

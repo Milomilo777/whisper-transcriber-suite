@@ -7895,6 +7895,7 @@ class App(tk.Tk):
         # instead of refusing them as someone else's (ADR 0019).
         copy.created_paths = list(getattr(task, "created_paths", None) or [])
         copy.partial_paths = list(getattr(task, "partial_paths", None) or [])
+        copy.partial_stamps = getattr(task, "partial_stamps", None)
         copy.pending_sources = list(getattr(task, "pending_sources", None) or [])
         copy.source_snapshots = dict(getattr(task, "source_snapshots", {}))
         copy.merge_temps = set(getattr(task, "merge_temps", ()))
@@ -7905,6 +7906,7 @@ class App(tk.Tk):
         # The files now belong to the new row: Cancel on the old failed row must not delete the
         # partial the new row is about to continue.
         task.partial_paths = []
+        task.partial_stamps = None
         task.created_paths = []
         task.pending_sources = []
         task.source_snapshots = {}

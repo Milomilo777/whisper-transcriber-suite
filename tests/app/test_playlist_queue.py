@@ -31,6 +31,9 @@ def test_bulk_downloads(tmp_path):
         for link in ("https://youtu.be/1?t=60", "https://example.org/watch?v=2", "https://youtube.com/watch?v=3"):
             row = db.insert_download(url=link, title="تعلیم", folder=str(tmp_path), format_label="Audio")
             db.finish_download(row, "finished", [str(media if "v=3" not in link else tmp_path / "gone")])
+        # Legacy records in this batch share one second. A later completion
+        # at the same location takes over the path, even for an unknown link.
+        db._conn.execute("UPDATE downloads SET finished_at=(SELECT MAX(started_at) FROM downloads)")
         tr = db.insert_transcription(str(media))
         db.finish_transcription(tr, "finished", [str(sub)])
         queries = []
