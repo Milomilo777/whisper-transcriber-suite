@@ -4311,9 +4311,9 @@ class TranscriptViewer(tk.Toplevel):
                 return False
         history = self.__dict__.get("_edit_history")
         if history is None:
-            # Budget about 32 MiB for shared cue references at 4,000 lines.
+            # Budget revision lists, changed rows and text, sharing untouched cues.
             history = self._edit_history = segment_ops.History(
-                self.segments, capacity=max(32, min(1024, 4194304 // max(1, len(self.segments)))),
+                self.segments, capacity=1024, max_bytes=32 * 1024**2,
                 copy_state=lambda state: state,
             )
             if not self._dirty:
