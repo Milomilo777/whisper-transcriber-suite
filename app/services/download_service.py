@@ -181,6 +181,7 @@ from core.watcher import is_download_intermediate
 if TYPE_CHECKING:
     from app.app import App
     from app.domain.tasks import VideoDownloadTask
+    from core.playlist import Entry
 
 
 class _RunEvent(tuple):
@@ -2455,6 +2456,8 @@ class DownloadService:
         # Capture the options before the download or a model load can
         # outlast the selection. Only the Download tab trims this file.
         primary = tasks_to_enqueue[0]
+        if _app_attr(app, "current_video_key_url") == url:
+            primary.video_key = app.current_video_key
         primary.audio_language = None if is_smtv else _chosen_audio_language(format_info)
         primary.auto_transcribe = choice == "transcribe" or auto_requested
         if app.__dict__.get("transcribe_lang_var") is not None:
@@ -2617,9 +2620,92 @@ class DownloadService:
             caption_kind=kind,
             caption_langs=caption_langs,
         )
+        if _app_attr(app, "current_video_key_url") == url:
+            task.video_key = app.current_video_key
         app.download_queue.append(task)
         app.refresh_download_queue()
         self.process_queue()
+
+    def enqueue_entries(
+        self, entries: list[Entry], *, mode: str, output: str, folder: str, rate: int,
+        auto_transcribe: bool, language: str | None, translate: bool,
+    ) -> bool:
+        """Append a single, explicit picker snapshot. Never consult the current link or formats."""
+        from app.domain.tasks import VideoDownloadTask
+        from app.services.playlist_service import MAX_SELECTED
+
+        app = self.app
+        if self._refused_store_policy(captions=True) or not _may_go_online(app, "Downloading this link"):
+            return False
+        if not 1 <= len(entries) <= MAX_SELECTED or not folder or _app_attr(app, "_closing", False):
+            return False
+        video = mode == "Audio and video"
+        if mode not in ("Audio", "Audio and video") or output not in (
+            ("mp4", "webm", "mkv") if video else ("mp3", "m4a", "aac", "opus", "flac", "wav")
+        ):
+            return False
+        tasks = []
+        for entry in entries:
+            task = VideoDownloadTask(
+                entry.url, folder, f"{mode} -> {output}",
+                {"mode": mode, "audio": {"kind": "best_audio"},
+                 "video": {"kind": "best_video"} if video else None, "output": output},
+                entry.title, download_rate_limit_kib=rate,
+            )
+            task.video_key = entry.site, entry.id
+            task.from_playlist = True
+            task.auto_transcribe = auto_transcribe
+            task.transcribe_language = language
+            task.translate_to_english = translate
+            tasks.append(task)
+        app.download_queue.extend(tasks)
+        app.refresh_download_queue()
+        self.process_queue()
+        return True
+
+    _next_download = 0.0
+    _last_failure = ""
+    _failure_count = 0
+
+    def _playlist_result(self, task: VideoDownloadTask, error: str = "") -> None:
+        """The ordinary queue timer retries after the gap, including during native dialogs."""
+        if not getattr(task, "from_playlist", False):
+            self._failure_count = 0
+            return
+        self._next_download = time.monotonic() + 2
+        low = error.casefold()
+        reason = ""
+        if any(cue in low for cue in ("http error 429", "too many requests", "rate limit", "rate-limit")):
+            reason = "rate"
+        elif error and not any(cue in low for cue in ("private video", "video is private", "deleted", "removed")):
+            reason = classify_download_error(error)
+        if reason not in ("rate", "login_required", "network"):
+            self._failure_count = 0
+            return
+        self._failure_count = self._failure_count + 1 if self._last_failure == reason else 1
+        self._last_failure = reason
+        if self._failure_count < 3:
+            return
+        self._hold_playlist(reason)
+
+    def _hold_playlist(self, reason: str) -> None:
+        self._failure_count = 0
+        hold = object()
+        held = False
+        for row in self.app.download_queue:
+            if row.status == "waiting" and getattr(row, "from_playlist", False):
+                row.playlist_hold = hold
+                row.status = "paused"
+                row.paused = True
+                held = True
+        if held:
+            why = {"offline": _("Work offline is on."), "rate": _("The site is limiting downloads."),
+                   "login_required": _("The site requires sign-in."),
+                   "network": _("Check your network connection.")}[reason]
+            self.app.log(for_person(_(
+                "{reason} Playlist downloads paused. Select a paused row and press Resume to continue.",
+                reason=why,
+            ), problem=True))
 
     # Driver
     def process_queue(self) -> None:
@@ -2627,11 +2713,15 @@ class DownloadService:
         # Don't start a new download once shutdown has begun (Audit P2-5).
         if getattr(app, "_closing", False):
             return
-        if app.download_current:
+        if app.download_current or time.monotonic() < self._next_download:
             return
         task = next((t for t in app.download_queue
                      if t.status == "waiting" and not _awaits_media(t, app.download_queue)), None)
         if not task:
+            return
+        if getattr(task, "from_playlist", False) and offline.is_offline():
+            self._hold_playlist("offline")
+            app.refresh_download_queue()
             return
 
         app.download_current = task
@@ -4978,6 +5068,7 @@ class DownloadService:
                     task.transcript_paths = paths
                 task.saved_path = paths[0]
             self._finish_history(task, task.status, paths, error=str(payload or ""))
+            self._playlist_result(task, str(payload) if task.status == "error" else "")
             if app.download_current is task:
                 app.download_current = None
             self.process_queue()
@@ -5030,6 +5121,8 @@ class DownloadService:
         if (status == "finished" and len(output_paths) == 1 and not getattr(task, "caption_only", False)
                 and not getattr(task, "make_subbed_video", False)):
             media_info = _media_info(task, output_paths[0])
+        if status == "finished" and (key := getattr(task, "video_key", None)):
+            media_info = {**(media_info or {}), "video_key": key}
         last: Exception | None = None
         for _attempt in range(2):
             try:
@@ -5464,6 +5557,7 @@ class DownloadService:
                 desktop_alert.download_done(app, saved_path)
         if chain_report:
             app.log(chain_report)
+        self._playlist_result(task)
         if app.download_current is task:
             app.download_current = None
         self.process_queue()
