@@ -3047,6 +3047,22 @@ class DownloadService:
         is always honoured."""
         event = _RunEvent(kind, task, payload, generation)
         event.output_paths = output_paths
+        # The transfer thread still owns this result. Capture the evidence
+        # before the UI can defer transcription for a model download.
+        if kind == "done_full" and payload.get("status") == "finished" and payload.get("saved_path"):
+            automatic = getattr(task, "auto_transcribe", None)
+            if automatic is None:
+                automatic = _app_attr(self.app, "app_config", {}).get("auto_transcribe_after_download")
+            if automatic or getattr(task, "make_subbed_video", False):
+                from core.media_audio import selected_digest
+
+                path = payload["saved_path"]
+                key = download_guard.norm(path)
+                stamp = (getattr(task, "completed_media", None) or {}).get(key)
+                if stamp and not _stop_requested(task, generation):
+                    digest = selected_digest(Path(path), (stamp[2], stamp[3], stamp[1]))
+                    if digest and not _stop_requested(task, generation):
+                        task.completed_sample = key, tuple(stamp), digest
         # History must survive an exit or a lost queue event. The poll
         # still reconciles late stops, missing files and chained jobs.
         if getattr(task, "history_id", 0) and _app_attr(self.app, "history") is not None:

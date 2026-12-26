@@ -28,7 +28,9 @@ def _replace(path, *, change=True):
 
 
 @pytest.mark.parametrize("change", ["swap", "touch", "copy", "same"])
-def test_batch_checks_survive_history(app, tmp_path, change):
+def test_batch_checks_survive_history(app, tmp_path, change, monkeypatch):
+    # Save after the reader has finished. A blocked reader is tested separately.
+    monkeypatch.setattr(media_audio, "start_recording_samples", media_audio.sample_recordings)
     paths = [tmp_path / f"{name}.mp3" for name in ("first", "می‌شود", "讲座")]
     for path in paths:
         path.write_bytes(Path("assets/sample_clip.mp3").read_bytes())
@@ -59,7 +61,14 @@ def test_batch_checks_survive_history(app, tmp_path, change):
         db.close()
 
 
-def test_smaller_retry_preserves_selection(endpoint_case):
+@pytest.fixture
+def stable_ids(monkeypatch):
+    # Exercise the local-volume branch even if pytest lives on a separate
+    # tmpfs or a share. The remount case exercises the opposite branch.
+    monkeypatch.setattr("core.paths.keeps_file_identity", lambda path: True)
+
+
+def test_smaller_retry_preserves_selection(endpoint_case, stable_ids):
     task = TranscriptionTask(str(endpoint_case.audio))
     task.source_identity = media_audio.repair_identity(endpoint_case.audio)
     retry = prepare_smaller_model_retry_task(task, SmallerModelRetryPlan("faster_whisper", "tiny", "tiny"))
@@ -88,7 +97,7 @@ def test_legacy_stamp_needs_positive_evidence(endpoint_case, monkeypatch, case):
 
 
 @pytest.mark.parametrize("change", ["original", "repair", "touch", "same", "late"])
-def test_repair_worker_checks_both_inputs(endpoint_case, monkeypatch, recorded, change):
+def test_repair_worker_checks_both_inputs(endpoint_case, monkeypatch, recorded, change, stable_ids):
     source = endpoint_case.audio
     repair = cp.partials_dir() / "repaired-audio-123-abcd1234.wav"
     repair.write_bytes(source.read_bytes())
@@ -129,6 +138,8 @@ def test_repair_worker_checks_both_inputs(endpoint_case, monkeypatch, recorded, 
 @pytest.mark.parametrize("change", ["same-stat", "touch", "no-identity", "share"])
 def test_smaller_retry_worker_stops_only_known_differences(app, endpoint_case, monkeypatch, recorded, change):
     from core import worker
+
+    monkeypatch.setattr(media_audio, "start_recording_samples", media_audio.sample_recordings)
 
     source = endpoint_case.audio
     app._bulk_enqueue([str(source)])
@@ -186,3 +197,155 @@ def test_waiting_resume_survives_restart(stopped, tmp_path, monkeypatch, choice)
             assert command.get("resume_from_checkpoint") == (stopped.saved["resume_id"] if choice == "selected" else None)
     finally:
         db.close()
+
+
+@pytest.mark.parametrize("name", ["می‌شود", "中文", "ไทย", "English", "العربية", "Tiếng Việt"])
+def test_sampling_bounds_and_content(tmp_path, name):
+    source = tmp_path / (name + ".wav")
+    size = 12 * 1024**2
+    with source.open("wb") as f:
+        f.truncate(size)
+    digest = media_audio.recording_digest(source)
+    assert digest
+    with source.open("r+b") as f:
+        f.seek(2 * 1024**2)
+        f.write(b"x")  # outside the three samples
+    assert media_audio.recording_digest(source) == digest
+    for where in (0, size // 2, size - 1):
+        with source.open("r+b") as f:
+            f.seek(where)
+            f.write(b"x")
+        changed = media_audio.recording_digest(source)
+        assert changed and changed != digest
+        digest = changed
+
+
+@pytest.mark.parametrize("size", [1024, 9 * 1024**2])
+def test_probe_never_waits_for_digest(app, monkeypatch, tmp_path, size):
+    import threading
+
+    source = tmp_path / "lecture.mp4"
+    with source.open("wb") as f:
+        f.truncate(size)
+    entered, release, finished = (threading.Event() for _ in range(3))
+    waited = []
+
+    def slow(path):
+        entered.set()
+        waited.append(not release.wait(4))
+        finished.set()
+        return "a" * 64
+
+    monkeypatch.setattr(media_audio, "recording_digest", slow)
+
+    def probe(tasks):
+        assert entered.wait(3)
+        tasks[0].audio_check = ("ok", [])
+
+    monkeypatch.setattr(media_audio, "check_added_files", probe)
+    try:
+        app._bulk_enqueue([str(source)])
+        assert entered.is_set() and len(app.queue) == 1
+        assert not finished.is_set()
+    finally:
+        release.set()
+    assert finished.wait(3) and waited == [False]
+
+
+def test_repaired_rerun_retains_original(app, tmp_path):
+    source = tmp_path / "recording.wav"
+    source.write_bytes(b"before")
+    old = TranscriptionTask(str(source))
+    old.source_identity = media_audio.repair_identity(source)
+    old.source_digest = media_audio.recording_digest(source)
+    old.repair_name = "repaired-audio-123-abcd1234.wav"
+    app.transcription_service = SimpleNamespace(ensure_worker_ready=lambda _: True)
+    app._start_reruns([old])
+    source.write_bytes(b"edited")
+    assert not source_unchanged(app.queue[0])
+
+
+def test_finished_download_handoff_verifies_content(tmp_path):
+    from queue import Queue
+    from app.domain.tasks import VideoDownloadTask
+    from app.services.download_service import DownloadService, _media_stamp
+    from core.download_guard import norm
+
+    path = tmp_path / "lesson.mp4"
+    path.write_bytes(b"before")
+    dl = VideoDownloadTask("https://example.invalid", str(tmp_path), "mp4", {})
+    dl.completed_media = {norm(str(path)): _media_stamp(str(path))}
+    dl.auto_transcribe = True
+    dl.status = "finished"
+    host = SimpleNamespace(queue=[], download_events=Queue(), app_config={}, log=Mock(), refresh=Mock(),
+                           refresh_download_queue=Mock(), _when_worker_ready=lambda cb, **kw: cb(),
+                           _warn_english_only=Mock())
+    DownloadService(host)._post_terminal("done_full", dl, {"status": "finished", "saved_path": str(path)}, None)
+    ui.App.enqueue_transcription_from_download(host, str(path), "en", dl)
+    task, = host.queue
+    os.utime(path, (1600000000, 1600000000))
+    assert source_unchanged(task)
+    path.write_bytes(b"edited")
+    assert not source_unchanged(task)
+
+
+@pytest.mark.parametrize("when", ["before", "during", "unchanged"])
+def test_sample_cannot_adopt_another_file(tmp_path, monkeypatch, when, stable_ids):
+    path = tmp_path / "讲座.mp4"
+    path.write_bytes(b"original")
+    task = TranscriptionTask(str(path))
+    task.source_identity = media_audio.repair_identity(path)
+    other = path.with_name("other.mp4")
+    other.write_bytes(b"replaced")
+    real = media_audio.recording_digest
+
+    def digest(source):
+        if when == "during":
+            other.replace(source)
+        return real(source)
+
+    if when == "before":
+        other.replace(path)
+    monkeypatch.setattr(media_audio, "recording_digest", digest)
+    assert bool(media_audio.selected_digest(path, task.source_identity)) == (when == "unchanged")
+    assert source_unchanged(task) == (when == "unchanged")
+
+
+def test_batch_alias_index_skips_pairwise_stats(app, tmp_path, monkeypatch):
+    source = tmp_path / "first.mp3"
+    source.write_bytes(Path("assets/sample_clip.mp3").read_bytes())
+    alias = tmp_path / "二.mp3"
+    os.link(source, alias)
+    different = tmp_path / "سه.mp3"
+    different.write_bytes(source.read_bytes())
+    monkeypatch.setattr(ui, "_same_file", lambda *a: pytest.fail("pairwise stat on Tk"))
+    app._bulk_enqueue([str(source), str(alias), str(different)])
+    assert [t.file_path for t in app.queue] == [str(source), str(different)]
+
+
+def test_large_batch_overlaps_probes_without_reordering(monkeypatch):
+    import threading
+
+    barrier = threading.Barrier(2, timeout=4)
+    tasks = [TranscriptionTask(str(i)) for i in range(12)]
+
+    def probe(source, **kwargs):
+        barrier.wait()
+        return "ok", [source]
+
+    monkeypatch.setattr(media_audio, "check_audio", probe)
+    from tests.app.test_silent_file_at_add import _CHECK
+    _CHECK(tasks)
+    assert [t.audio_check for t in tasks] == [("ok", [str(i)]) for i in range(12)]
+
+@pytest.mark.parametrize("change", [False, True])
+def test_sampled_replacement_on_a_remounted_drive(tmp_path, monkeypatch, change):
+    source = tmp_path / "بازگشت‌录音.wav"
+    source.write_bytes(b"before")
+    task = TranscriptionTask(str(source))
+    task.source_identity = media_audio.repair_identity(source)
+    media_audio.sample_recordings([task])
+    assert task.source_digest
+    monkeypatch.setattr("core.paths.keeps_file_identity", lambda path: False)
+    _replace(source, change=change)
+    assert source_unchanged(task) is not change

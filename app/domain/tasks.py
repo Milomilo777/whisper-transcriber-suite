@@ -139,6 +139,7 @@ class VideoDownloadTask:
         # recorded in the claims file so the same download resumes its partial after a restart.
         self.claimed_stems: list[str] = []
         self.completed_media: dict[str, list[int]] = {}
+        self.completed_sample: tuple[str, tuple[int, ...], str] | None = None
         # A row that fetches the same media into the same folder, for other speech options:
         # its finished file is used instead of a second download.
         self.media_source: "VideoDownloadTask | None" = None
