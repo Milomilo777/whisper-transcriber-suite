@@ -448,7 +448,10 @@ def test_compact_transport_keeps_play_speed_and_external_action(viewer):
     from tkinter import ttk
 
     controls = viewer.play_btn.master
-    buttons = controls.winfo_children()
+    viewer.minsize(960, 640)
+    viewer.geometry("960x640")
+    viewer.update()
+    buttons = controls.pack_slaves()
     more = next(b for b in buttons if isinstance(b, ttk.Menubutton))
     menu = viewer.nametowidget(more.cget("menu"))
     labels = [menu.entrycget(i, "label") for i in range(menu.index("end") + 1)]
