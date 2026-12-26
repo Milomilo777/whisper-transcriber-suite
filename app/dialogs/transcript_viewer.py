@@ -70,7 +70,7 @@ from app.widgets.status_bar import clip_to_width
 from app.widgets.platform import (
     bind_context_menu, is_darwin, open_async, open_file, open_folder, reveal_label,
 )
-from app.widgets.tooltip import bind_tooltip, help_icon
+from app.widgets.tooltip import bind_tooltip, help_icon, readable_symbols
 from app.widgets.wheel import WheelSteps
 from core import burn_subs, clip_export, corrections, distribution, paths as core_paths, segment_ops, subtitle_edit, subtitle_qc
 from core.config import save_config
@@ -2388,7 +2388,7 @@ class TranscriptViewer(tk.Toplevel):
         self._speed_box.set("1×")
         self._speed_box.pack(side="left", padx=(6, 0))
         self._speed_box.bind("<<ComboboxSelected>>", self._on_speed)
-        ttk.Button(controls, text=_("⏮ Restart"), command=self._restart).pack(
+        ttk.Button(controls, text=readable_symbols(self, _("⏮ Restart")), command=self._restart).pack(
             side="left", padx=(6, 0)
         )
         ttk.Button(controls, text=_("Open in system player"),
@@ -2433,7 +2433,7 @@ class TranscriptViewer(tk.Toplevel):
             (_("+10s ⏩"), 10000),
         ):
             b = ttk.Button(
-                skips, text=label, width=8,
+                skips, text=readable_symbols(self, label), width=8,
                 command=lambda d=delta: self._skip(d),
             )
             b.pack(side="left", padx=(0, 4))
@@ -2593,7 +2593,7 @@ class TranscriptViewer(tk.Toplevel):
             return
         if self.vlc_player is not None and not self.vlc_player.is_playing():
             play_transcript_audio(self)
-            self.play_btn.configure(text=_("⏸ Pause"))
+            self.play_btn.configure(text=readable_symbols(self, _("⏸ Pause")))
 
     def _select_segment_near(self, seconds: float, segment_index: int | None = None) -> None:
         """Select + scroll the segment list to the segment whose start is
@@ -3717,7 +3717,7 @@ class TranscriptViewer(tk.Toplevel):
             return
         if self.vlc_player is not None and not self.vlc_player.is_playing():
             play_transcript_audio(self)
-            self.play_btn.configure(text=_("⏸ Pause"))
+            self.play_btn.configure(text=readable_symbols(self, _("⏸ Pause")))
 
     def _selected_lines(self) -> list[int]:
         if self._reading_enabled.get():
@@ -4906,7 +4906,7 @@ class TranscriptViewer(tk.Toplevel):
             self.play_btn.configure(text=_("▶ Play"))
         else:
             play_transcript_audio(self)
-            self.play_btn.configure(text=_("⏸ Pause"))
+            self.play_btn.configure(text=readable_symbols(self, _("⏸ Pause")))
 
     def _restart(self) -> None:
         if self.vlc_player is None or self._vlc_bind_pending:
@@ -4914,7 +4914,7 @@ class TranscriptViewer(tk.Toplevel):
         self._seek_to(0)
         if not self.vlc_player.is_playing():
             play_transcript_audio(self)
-            self.play_btn.configure(text=_("⏸ Pause"))
+            self.play_btn.configure(text=readable_symbols(self, _("⏸ Pause")))
 
     def _seek_to(self, seconds: float) -> None:
         if self.vlc_player is None:

@@ -34,9 +34,30 @@ def test_linux_help_needs_no_symbol_font(monkeypatch):
         pytest.skip("Needs a display")
     try:
         monkeypatch.setattr(tooltip.sys, "platform", "linux")
+        monkeypatch.setattr(tooltip, "_glyph_metrics", lambda parent, char: ("DejaVu Sans", 8))
         icon = tooltip.help_icon(root, "راهنمای گفت‌وگو")
         assert icon.cget("text") == "?"
         assert icon.help_text == "راهنمای گفت‌وگو"
         assert icon.bind("<Return>")
     finally:
         root.destroy()
+
+
+@pytest.mark.parametrize("sign,plain", [("ⓘ", "?"), ("⏮", "|◀"), ("⏸", "||"), ("⏪", "◀◀"), ("⏩", "▶▶")])
+def test_linux_glyph_replacement_only_when_font_lacks_it(monkeypatch, sign, plain):
+    from types import SimpleNamespace
+
+    monkeypatch.setattr(tooltip.sys, "platform", "linux")
+
+    def query(font, action, *args):
+        if action == "actual":
+            return "DejaVu Sans"
+        return 8 if missing or args[-1] == "\u0378" else 13
+
+    parent = SimpleNamespace(tk=SimpleNamespace(call=query))
+    for missing in (True, False):
+        label = sign + " گفت‌وگو 中文"
+        assert tooltip.readable_symbols(parent, label) == (plain if missing else sign) + label[1:]
+    monkeypatch.setattr(tooltip.sys, "platform", "win32")
+    missing = True
+    assert tooltip.readable_symbols(parent, sign) == sign
