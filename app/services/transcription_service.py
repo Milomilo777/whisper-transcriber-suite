@@ -53,6 +53,7 @@ logger = logging.getLogger(__name__)
 def _apply_done_metadata(task: Any, event: dict[str, Any]) -> None:
     """Optional worker numbers must not prevent either completion path."""
     task.speaker_labels_failed = bool(event.get("speaker_labels_failed"))
+    task.transcript_stamp = event.get("transcript_stamp")
     task.speaker_labels_missing = bool(event.get("speaker_labels_missing"))
     track = audio_ordinal(event.get("audio_track"))
     if track is not None:

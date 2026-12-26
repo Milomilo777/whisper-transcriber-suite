@@ -11511,9 +11511,9 @@ class App(tk.Tk):
             return
         if not task or task.status != "finished":
             return
-        App._open_completed_draft(self, task)
-
-    def _open_completed_draft(self, task: TranscriptionTask) -> None:
+        if getattr(task, "draft_window", None) and not getattr(task, "no_speech", False):
+            App._open_completed_draft(self, task)
+            return
         if not getattr(task, "no_speech", False) and task_transcript_json(task, must_exist=True):
             self.open_transcript_viewer_for(
                 task.file_path, self._task_json_output(task), task_transcript_language(task),
@@ -11523,6 +11523,58 @@ class App(tk.Tk):
             )
             return
         self._open_task_output_folder(task)
+
+    def _open_completed_draft(self, task: TranscriptionTask) -> None:
+        """Read a finished draft's output once, off Tk, and only for this reader."""
+        from app.dialogs.transcript_viewer import PreparedTranscript, prepare_transcript
+
+        window = getattr(task, "draft_window", None)
+        if window is None or getattr(window, "_opening", False) or task.status != "finished":
+            return
+        run_id = getattr(task, "run_id", None)
+        paths = list(task.output_paths or ())
+        source = task.file_path
+        path = task_transcript_json(task)
+        result: Queue[PreparedTranscript | str | Exception | None] = Queue()
+
+        def read() -> None:
+            try:
+                result.put(prepare_transcript(path, task) if path else pick_openable_transcript(paths))
+            except Exception as exc:  # A removed share must not disable the button permanently.
+                result.put(exc)
+
+        def deliver() -> None:
+            if (self._closing or getattr(task, "draft_window", None) is not window
+                    or window.job is not task or task.status != "finished" or task.file_path != source
+                    or getattr(task, "run_id", None) != run_id or list(task.output_paths or ()) != paths):
+                window._opening = False
+                return
+            try:
+                ready = result.get_nowait()
+            except Empty:
+                self.after(40, deliver)
+                return
+            window._opening = False
+            if isinstance(ready, PreparedTranscript):
+                App._end_first_file_result(self)
+                _open_transcript_viewer(
+                    self, path, prepared=ready, allow_media_guess=False,
+                    media_path=source if ready.linked else None, playback_path=ready.repair,
+                    language=task_transcript_language(task) if ready.linked else None,
+                    output_paths=paths if ready.linked else [],
+                )
+            elif isinstance(ready, str):
+                self._open_file(ready)
+            elif isinstance(ready, Exception):
+                messagebox.showerror(_("Failed to load transcript"),
+                                     _("Could not read {path}:\n{error}", path=path or source, error=ready),
+                                     parent=window)
+            else:
+                messagebox.showerror(_("Transcript missing"), _("No transcript found."), parent=window)
+
+        threading.Thread(target=read, daemon=True, name="read-draft-output").start()
+        window._opening = True
+        self.after(40, deliver)
 
     def log(self, msg: str) -> None:
         """Write ``msg`` to the log file and the details pane, and show on the status line what

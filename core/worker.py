@@ -220,6 +220,14 @@ def _output_fields(written: Any) -> dict[str, Any]:
     """Keep a recovered prefix distinguishable from a complete SRT."""
     fields: dict[str, Any] = {"outputs": [str(p) for p in (written or [])]}
     by_format = getattr(written, "by_format", None)
+    # The writer already stamped the exact bytes it published. Never re-read
+    # a path here: a later job may already have replaced its contents.
+    digests = getattr(written, "digests", None)
+    path = by_format.get("json") if isinstance(by_format, dict) else None
+    if isinstance(path, str) and isinstance(digests, dict):
+        digest = digests.get(path)
+        if isinstance(digest, bytes):
+            fields["transcript_stamp"] = [path, digest.hex()]
     if isinstance(by_format, dict) and "partial_srt" in by_format:
         fields["recovery_only"] = True
     return fields

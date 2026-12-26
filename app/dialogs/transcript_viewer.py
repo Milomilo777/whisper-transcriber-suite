@@ -360,30 +360,67 @@ def _viewer_path(json_path: str) -> str:
         return os.path.abspath(json_path)
 
 
-def _viewer_key(json_path: str) -> str:
+def _viewer_key(json_path: str, registered: Collection[str] | None = None) -> str:
     # A volume can distinguish names even if its platform normally folds case.
     # Keep an exact slot, sharing only aliases verified against the live files.
     exact = os.path.abspath(json_path)
     resolved = _viewer_path(json_path)
-    if resolved in _OPEN_VIEWERS:
+    keys = _OPEN_VIEWERS.keys() if registered is None else registered
+    if resolved in keys:
         return resolved
-    if exact in _OPEN_VIEWERS:
+    if exact in keys:
         return exact
-    if not _OPEN_VIEWERS and not os.path.isfile(resolved):
+    if not keys and not os.path.isfile(resolved):
         try:
             return path_key(resolved)
         except (OSError, ValueError):
             return resolved
-    for registered in _OPEN_VIEWERS:
+    for key in keys:
         try:
-            if core_paths.same_existing_file(resolved, registered):
-                return registered
+            if core_paths.same_existing_file(resolved, key):
+                return key
         except OSError:
             continue
     return resolved
 
 
 _file_stamp = viewer_exports.file_stamp
+
+
+def _read_transcript(path: str) -> tuple[bytes, viewer_exports.FileStamp | None]:
+    with open(path, "rb") as stream:
+        raw = stream.read()
+        try:
+            return raw, viewer_exports.stamp_for_bytes(os.fstat(stream.fileno()), raw)
+        except OSError:
+            # Keep readable text available. Without a stamp, Save permits creation only.
+            return raw, None
+
+
+@dataclasses.dataclass(frozen=True)
+class PreparedTranscript:
+    """A draft's single read. Only these bytes may be paired with the recording."""
+
+    raw: bytes
+    stamp: viewer_exports.FileStamp | None
+    key: str
+    chapters: list[dict[str, Any]]
+    linked: bool
+    media: str | None
+    repair: str | None
+
+
+def prepare_transcript(path: str, task: Any) -> PreparedTranscript:
+    """Run off Tk, including checks of aliases, sidecars and playback files."""
+    from core.task import task_repair_path
+    from app.dialogs.share_page import load_chapters
+
+    raw, stamp = _read_transcript(path)
+    linked = stamp is not None and getattr(task, "transcript_stamp", None) == [path, stamp[2].hex()]
+    media = task.file_path if linked and os.path.isfile(task.file_path) else None
+    repair = task_repair_path(task) if linked else None
+    return PreparedTranscript(raw, stamp, _viewer_key(path, tuple(_OPEN_VIEWERS)),
+                              load_chapters(path) if linked else [], linked, media, repair)
 
 
 def _start_export_thread(work: Callable[[], None], name: str, *, daemon: bool = False) -> None:
@@ -1202,6 +1239,7 @@ class TranscriptViewer(tk.Toplevel):
         initial_segment_index: int | None = None,
         output_paths: list[str] | None = None,
         confirm_legacy_exports: bool = False,
+        prepared: PreparedTranscript | None = None,
     ) -> None:
         super().__init__(master)
         self._title = _("Transcript — {name}", name=os.path.basename(json_path))
@@ -1255,7 +1293,9 @@ class TranscriptViewer(tk.Toplevel):
         self._export_reports: list[viewer_exports.ExportReport] = []
         self._export_remaining: set[str] = set()  # files of the running job not yet dealt with
         self._export_poll_id: str | None = None
-        if playback_path:
+        if prepared is not None:
+            self.media_path = prepared.repair or prepared.media
+        elif playback_path:
             self.media_path = _managed_repair_path(playback_path)
         else:
             self.media_path = media_path if media_path and os.path.isfile(media_path) else None
@@ -1314,15 +1354,19 @@ class TranscriptViewer(tk.Toplevel):
         self._bilingual_cancel: threading.Event | None = None
 
         self._build_widgets()
-        self._load_segments()
+        self._load_segments(prepared)
         self._show_speaker_column()
         if not playback_path and self.segments and self.segments[0].get("audio_repaired") is True:
-            self.media_path = _managed_repair_path(media_path)
+            self.media_path = None if prepared is not None else _managed_repair_path(media_path)
             self._refresh_media_label()
             if self.media_path is None:
                 self._disable_embedded_playback()
         self._populate_listbox()
-        self._load_chapters()
+        if prepared is not None:
+            self.chapters = prepared.chapters
+            self._populate_chapters_list()
+        else:
+            self._load_chapters()
         if self._app_config().get("viewer_reading_view", True):
             # A person who opens a transcript wants to read it; the list cuts long lines off.
             self._reading_enabled.set(True)
@@ -1351,7 +1395,7 @@ class TranscriptViewer(tk.Toplevel):
         # Registered last: a window that failed half-way is never the one
         # open_viewer brings forward.
         rtl_layout.mirror_window(self)  # before it is shown, not while it is looked at
-        self._registry_key = _viewer_path(json_path)
+        self._registry_key = prepared.key if prepared is not None else _viewer_path(json_path)
         _OPEN_VIEWERS[self._registry_key] = self
 
     # -- widgets ---------------------------------------------------------
@@ -3243,19 +3287,12 @@ class TranscriptViewer(tk.Toplevel):
 
     # -- loading ---------------------------------------------------------
 
-    def _load_segments(self) -> None:
+    def _load_segments(self, prepared: PreparedTranscript | None = None) -> None:
         try:
             # utf-8-sig: a transcript re-saved by an editor that adds a BOM
             # still loads.
-            with open(self.json_path, "rb") as f:
-                raw = f.read()
-                disk_stamp: viewer_exports.FileStamp | None
-                try:
-                    disk_stamp = viewer_exports.stamp_for_bytes(os.fstat(f.fileno()), raw)
-                except OSError:
-                    # Keep readable text available. A later readable stamp will
-                    # require confirmation and a missing stamp permits creation only.
-                    disk_stamp = None
+            raw, disk_stamp = ((prepared.raw, prepared.stamp) if prepared is not None
+                               else _read_transcript(self.json_path))
             opened_text = raw.decode("utf-8-sig")
             payload = json.loads(opened_text)
             if not isinstance(payload, list):
@@ -6115,6 +6152,7 @@ def open_viewer(
     initial_segment_index: int | None = None,
     output_paths: list[str] | None = None,
     activate: bool = True,
+    prepared: PreparedTranscript | None = None,
 ) -> "TranscriptViewer | None":
     """Open the viewer, or bring forward the one already showing this JSON.
 
@@ -6138,7 +6176,7 @@ def open_viewer(
         if not chosen:
             return None
         json_path = chosen
-    if not os.path.isfile(json_path):
+    if prepared is None and not os.path.isfile(json_path):
         messagebox.showerror(
             _("Transcript missing"),
             _("That JSON file does not exist:\n{path}", path=json_path),
@@ -6156,7 +6194,9 @@ def open_viewer(
     from core.history import HistoryDB
 
     history = getattr(master, "history", None)
-    if isinstance(history, HistoryDB):
+    # A history lookup by path would reattach an unrelated replacement to
+    # the old recording and its exports.
+    if prepared is None and isinstance(history, HistoryDB):
         try:
             recorded_path = os.path.normpath(json_path)
             recorded = history.outputs_for_transcript(recorded_path)
@@ -6173,7 +6213,7 @@ def open_viewer(
                 output_paths = []  # Never adopt unverified neighbors on a database error.
     if output_paths is not None:
         allow_media_guess = False
-    key = _viewer_key(json_path)
+    key = prepared.key if prepared is not None else _viewer_key(json_path)
     existing = _OPEN_VIEWERS.get(key)
     if existing is not None:
         try:
@@ -6181,6 +6221,13 @@ def open_viewer(
         except tk.TclError:
             alive = False
         if alive:
+            if prepared is not None:
+                # Never change the source of an existing editing session.
+                if activate and isinstance(master, tk.Misc):
+                    _focus_on_open(existing, existing)
+                if existing._disk_stamp != prepared.stamp:
+                    notify(existing, _("The transcript changed on disk. Close this window and open it again."), "warning")
+                return existing
             if manual_selection and output_paths is None:
                 existing._confirm_legacy_exports = True
             previous_source = getattr(existing, "media_path", None)
@@ -6224,6 +6271,7 @@ def open_viewer(
         initial_segment_index=initial_segment_index,
         output_paths=output_paths,
         confirm_legacy_exports=manual_selection and output_paths is None,
+        **({"prepared": prepared} if prepared is not None else {}),
     )
     if activate and isinstance(master, tk.Misc):
         _focus_on_open(viewer, viewer)
