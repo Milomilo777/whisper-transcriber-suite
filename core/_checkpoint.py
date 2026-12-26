@@ -1126,6 +1126,26 @@ def delete_checkpoint(source_path: str, *, expected_resume_id: str = "", expecte
         logger.warning("Could not delete checkpoint %s: %s", path, e)
 
 
+def retire_archived_partial(source_path: str, owner: str, receipt: str, digest: bytes) -> None:
+    """Retire staged server progress only when its cues match the verified archive."""
+    from .writers.srt import write
+
+    if not _checkpoint_owner(owner) or not resume_checkpoint_id(receipt):
+        return
+    path = checkpoint_path(source_path)
+    with _checkpoint_lock(path):
+        data = load_checkpoint(source_path)
+        if (not data or data.get("source_path") != os.path.abspath(source_path)
+                or data.get("owner_run_id") != owner or data.get("resume_id") != receipt):
+            return
+        # An interrupted post step can leave the original words here and
+        # corrected text in the partial. Keep both versions in that case.
+        transcript = write(data["segments"], source_path).encode("utf-8")
+        if transcript and hashlib.sha256(transcript).digest() == digest:
+            path.unlink()
+            _RUN_IDENTITY.pop(os.path.abspath(source_path), None)
+
+
 def has_checkpoint(source_path: str) -> bool:
     """True iff a checkpoint JSON exists for the given source path."""
     return checkpoint_path(source_path).exists()

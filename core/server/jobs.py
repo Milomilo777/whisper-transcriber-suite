@@ -55,7 +55,7 @@ from pathlib import Path
 from typing import Any, BinaryIO, Callable, Iterator, Protocol
 
 from core import __version__, distribution, offline
-from core._checkpoint import _strict_sync
+from core._checkpoint import _strict_sync, retire_archived_partial
 from core.keep_awake import keep_awake, set_job_paused
 from core.config import (
     PROJECT_FILE_NAME,
@@ -461,6 +461,32 @@ _PARTIAL_NAME = re.compile(r"(.+)\.partial(?: \([1-9][0-9]*\))?\.srt", re.IGNORE
 # The output key under which a failed job offers that file for download.
 PARTIAL_OUTPUT_KEY = "partial_srt"
 
+
+def _verify_output(path: str, expected: bytes) -> None:
+    for attempt in range(3):
+        try:
+            with open(path, "rb") as stream:
+                if hashlib.file_digest(stream, "sha256").digest() != expected:
+                    raise _OutputChanged("The published result changed after transcription.")
+            return
+        except PermissionError:
+            if attempt == 2:
+                raise
+            time.sleep(0.05)
+
+
+def _verified_location(original: str, path: str, expected: bytes) -> str:
+    """A scanner can lock just the new archive. Verify the original before fallback."""
+    try:
+        _verify_output(path, expected)
+        return path
+    except PermissionError:
+        if path == original:
+            raise
+        _verify_output(original, expected)
+        return original
+
+
 # Every JobManager by instance id, so a marker can be matched to a manager
 # that is still running in THIS process. Weak: a dropped manager is gone.
 _MANAGERS: "weakref.WeakValueDictionary[str, JobManager]" = (
@@ -541,10 +567,12 @@ class Job:
     chapter_path: str = ""
     # Keep producer-reported paths even if they cannot be offered for download.
     unconfirmed_outputs: list[str] = field(default_factory=list)
+    partial_unsaved: bool = False
+    partial_checkpoint: tuple[str, str] | None = None
 
     def needs_recovery(self) -> bool:
         """A writer receipt failed. Preserve the input and all working files."""
-        return any(path in self.output_digests for path in self.unconfirmed_outputs)
+        return self.partial_unsaved or any(path in self.output_digests for path in self.unconfirmed_outputs)
 
     def retained_paths(self) -> list[str]:
         """Archive the companion last, outside the public transcript list."""
@@ -1749,12 +1777,24 @@ class JobManager:
 
     def _include_partial_output(self, job: Job, task: _ServerTask | None) -> str:
         """Offer the partial or return a recovery location for local History only."""
-        if task and getattr(task, "_finished_copy", "") and not job.outputs:
+        written = getattr(task, "output_paths", None)
+        if getattr(written, "partial_unsaved", False):
+            job.partial_unsaved = True
+            problem = "The server could not save the partial transcript. It kept the recording for retry."
+            job.set_warning(problem)
+            return f"{problem} {job.work_dir}"
+        if task and (receipt := getattr(task, "published_checkpoint_id", "")):
+            job.partial_checkpoint = (task.run_id, receipt)
+        previous = getattr(written, "previous_recovery", "")
+        if task and getattr(task, "_finished_copy", "") and (not job.outputs or previous):
             from core._errors import kept_text_note
 
             job.set_warning("The server kept a recovery copy. Check the server's transcript-recovery folder.")
             logger.warning("server: saved text for %s in %s", job.job_id, task._finished_copy)
-            return replace_lone_surrogates(kept_text_note(task._finished_copy))
+            note = kept_text_note(task._finished_copy)
+            if previous and previous != task._finished_copy:
+                note += " " + kept_text_note(previous)
+            return replace_lone_surrogates(note)
         # Only legacy producers need filename inference. The current engine
         # reports the actual path (possibly numbered), or no successful write.
         if isinstance(getattr(getattr(task, "output_paths", None), "by_format", None), dict):
@@ -1804,9 +1844,7 @@ class JobManager:
                     continue
                 if expected is not None:
                     try:
-                        with open(path, "rb") as stream:
-                            if hashlib.file_digest(stream, "sha256").digest() != expected:
-                                raise _OutputChanged("The published result changed after transcription.")
+                        path = _verified_location(original, path, expected)
                     except OSError as exc:
                         # A sharing violation on an unarchived original is
                         # inconclusive. Keep the working path with its
@@ -1815,6 +1853,13 @@ class JobManager:
                             job.unconfirmed_outputs.append(original)
                             job.archived_outputs.pop(original, None)
                             continue
+                    else:
+                        if (path != original and job.partial_checkpoint
+                                and (PARTIAL_OUTPUT_KEY, original) in job.outputs):
+                            try:
+                                retire_archived_partial(job.media_path, *job.partial_checkpoint, expected)
+                            except Exception:  # noqa: BLE001 - keep any uncertain progress
+                                logger.warning("server: could not retire partial progress", exc_info=True)
                 verified.append(path)
             kept = verified
             job.outputs = [(key, p) for key, p in job.outputs if p not in job.unconfirmed_outputs]
@@ -1895,8 +1940,9 @@ class JobManager:
             source, _root = allowed_file(job.local_source, {"mcp_allowed_folders": [job.local_root]})
         except _ToolError as exc:
             raise ValueError(str(exc)) from exc
-        for index, (_fmt, path) in enumerate(job.outputs):
-            suffix = f".{job.job_id}.{index}{Path(path).suffix}"
+        for index, (fmt, path) in enumerate(job.outputs):
+            extension = _PARTIAL_SUFFIX if fmt == PARTIAL_OUTPUT_KEY else Path(path).suffix
+            suffix = f".{job.job_id}.{index}{extension}"
             target = source.parent / _fit_filename(_cut_name(source.stem, 80), suffix)
             # Publish only after the copy is complete and synced.
             with open(path, "rb") as src, confined_open(source.parent, Path(job.local_root), target.name, "xb") as dest:
