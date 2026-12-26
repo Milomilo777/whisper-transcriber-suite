@@ -416,6 +416,14 @@ def _restore_resume_draft(task: Any) -> None:
         task.draft_cues = cues
 
 
+def _adopt_waiting_row(task: Any) -> bool:
+    """A finished job that ran without a row of its own ends the row it waited with, so no launch offers it again."""
+    if not getattr(task, "history_id", 0) and getattr(task, "waiting_history_id", 0):
+        task.history_id, task.waiting_history_id = task.waiting_history_id, 0
+        return True
+    return False
+
+
 def _end_unstarted(app: Any, task: Any) -> None:
     """What a job that failed while it waited leaves behind: its own Resume, or the row it replaced."""
     keep_unused_resume(task)
@@ -1910,7 +1918,7 @@ class TranscriptionService:
             task = worker.get("task")
             # Cancel changes the UI immediately. An attached worker can
             # already have sent its complete result before that click.
-            if (task is not None and getattr(task, "history_id", 0)
+            if (task is not None and (getattr(task, "history_id", 0) or getattr(task, "waiting_history_id", 0))
                     and getattr(task, "status", None) not in ("finished", "error")):
                 by_worker[worker.get("id")] = (worker, task)
         if not by_worker:
@@ -2229,6 +2237,7 @@ class TranscriptionService:
         if not complete:
             return False
         task.output_paths = paths
+        _adopt_waiting_row(task)
         _apply_done_metadata(task, event)
         task.no_speech = no_speech
         word_count, _duration = self._derive_transcript_stats(task)
@@ -4260,6 +4269,7 @@ class TranscriptionService:
             self._derive_transcript_stats(task) if newly_finished else (0, 0.0)
         )
         persisted = False
+        adopted = history is not None and newly_finished and _adopt_waiting_row(task)
         if history is not None and getattr(task, "history_id", 0):
             import time as _time
             try:
@@ -4292,7 +4302,7 @@ class TranscriptionService:
                     if paths:
                         paths = _newest_output_set(paths, task.file_path)
                 run_options = None
-                if (getattr(task, "audio_track", None) is not None or getattr(task, "repair_name", None)
+                if (adopted or getattr(task, "audio_track", None) is not None or getattr(task, "repair_name", None)
                         or getattr(task, "retry_output_id", "")):
                     run_options = task_run_options(task, dispatched=True)
                 receipt = getattr(task, "resume_checkpoint_id", "")

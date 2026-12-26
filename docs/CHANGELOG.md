@@ -40,6 +40,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - On Linux, video links can now download when the temporary folder blocks program execution.
 - If access to the data or settings cache folder is denied, the app names the folder and can start without the cached settings.
 - If the GPU runs out of memory during transcription, the app retries the remaining audio and can use the GPU again for later files once memory is free.
+- Files finished while the disk of the History was full are no longer offered again as interrupted.
 - If a model does not fit in memory, every engine now says so instead of offering to download the model again.
 - If whisper.cpp stops on an unsupported processor, the app suggests Faster-Whisper.
 - When the disk fills up during export, the Queue explains why the transcript could not be saved.

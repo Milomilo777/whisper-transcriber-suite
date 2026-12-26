@@ -511,3 +511,35 @@ def test_pending_finish_retries_each_row_once_per_write(tmp_path, monkeypatch):
         monkeypatch.setattr(db, "mark_transcription_finished_after_exit", real)
         db.insert_transcription("another.wav")
         assert sum(row["status"] == "finished" for row in db.list_transcriptions()) == 2
+
+
+@pytest.mark.parametrize("ending", ["room", "full", "exit"])
+def test_a_job_that_ran_without_a_row_ends_the_row_it_waited_with(tmp_path, ending):
+    from core.task import task_run_options
+
+    app, hist = _app(tmp_path, _Calls())
+    app.note_finished_language = lambda task: None
+    app._dismiss_waiting_resume = lambda task: pytest.fail("a finished file is no cancelled one")
+    media = tmp_path / "録音.wav"
+    media.write_bytes(b"audio")
+    out = media.with_suffix(".srt")
+    out.write_text("text", encoding="utf-8")
+    task = TranscriptionTask(str(media))
+    [task.waiting_history_id] = hist.record_waiting_batch([(str(media), "", "transcribe", task_run_options(task))])
+    row_id, task.history_id, task.status, task.start_time = task.waiting_history_id, 0, "running", time.time()
+    app.workers.append(_worker(1, "tok", task))
+    done = {"event": "done", "_worker_id": 1, "_token": "tok", "outputs": [str(out)]}
+    if ending == "full":
+        hist._conn.execute("PRAGMA query_only=ON")
+    app.worker_events.put(done)
+    if ending == "exit":
+        TranscriptionService(app).settle_done_on_exit()
+    else:
+        TranscriptionService(app).poll()
+    hist._conn.execute("PRAGMA query_only=OFF")
+    hist.close()
+    with HistoryDB(hist.path) as db:
+        db.mark_interrupted_on_launch()
+        row, = db.list_transcriptions()
+        assert (row["id"], row["status"], row["output_paths"]) == (row_id, "finished", [str(out)])
+        assert not db.list_interrupted_transcriptions()
