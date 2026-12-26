@@ -722,6 +722,14 @@ def main() -> int:
     if not launch_allowed(sys.argv[1:]):
         return 2
 
+    if sys.argv[1:] == ["--sound-player"]:
+        from core.sound_player import main as sound_main
+        return sound_main()
+
+    if sys.argv[1:] == ["--reread-worker"]:
+        from core.reread import main as reread_main
+        return reread_main()
+
     if "--worker" in sys.argv:
         from core.worker_exit import enable_native_trace, record_bootstrap_error
 

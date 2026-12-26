@@ -6246,7 +6246,7 @@ class App(tk.Tk):
             return False
         return True
 
-    def _ask_model_download(self) -> bool:
+    def _ask_model_download(self, slug: str | None = None) -> bool:
         """Show the "Whisper model required" question; True when the user agrees to download."""
         # The first-run language suggestion waits on this flag (see
         # app.dialogs.language_suggestion), so it never opens over the question.
@@ -6254,7 +6254,7 @@ class App(tk.Tk):
         try:
             return bool(messagebox.askyesno(
                 _("Whisper model required"),
-                self._model_download_question(),
+                self._model_download_question(slug) if slug else self._model_download_question(),
                 parent=self,
             ))
         finally:
@@ -6273,9 +6273,13 @@ class App(tk.Tk):
             text = ""
         return f"{text}, " if text else ""
 
-    def _model_download_question(self) -> str:
+    def _model_download_question(self, slug: str | None = None) -> str:
         """The "Whisper model required" question, with the download size when it is known."""
-        size = self._model_download_size_hint().rstrip(", ")
+        if slug:
+            from core.model_manager import approx_download_size_text
+            size = localize_size_text(approx_download_size_text(self.app_config, slug))
+        else:
+            size = self._model_download_size_hint().rstrip(", ")
         if size:
             return _("The Whisper model must be downloaded before the first transcription. "
                      "Download it now? ({size}, one time only)", size=size)
