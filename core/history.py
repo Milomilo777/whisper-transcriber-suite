@@ -874,6 +874,15 @@ class HistoryDB:
                 ids.append(row)
         return ids
 
+    def save_subtitle_receipts(self, row: int, receipts: dict[str, Any]) -> None:
+        """Checkpoint exports without racing a pause, clear or terminal event."""
+        with self._txn() as conn:
+            conn.execute(
+                "UPDATE downloads SET queue_options=json_set(queue_options,'$.subtitle_receipts',json(?))"
+                " WHERE id=? AND status IN ('running','paused','waiting') AND json_valid(queue_options)",
+                (json.dumps(receipts), row),
+            )
+
     def saved_download_states(self) -> dict[int, str]:
         """An exit receipt must reflect a clear since the last queue refresh."""
         with self._write_lock:
@@ -1033,14 +1042,15 @@ class HistoryDB:
         """One snapshot for the picker. Check paths only after releasing the DB lock."""
         with self._write_lock:
             rows = self._conn.execute(
-                """SELECT d.url, d.output_paths, d.media_info, t.output_paths AS transcripts
-                   FROM downloads d LEFT JOIN transcriptions t
-                   ON t.file_path = CASE WHEN json_valid(d.output_paths)
-                                         THEN json_extract(d.output_paths, '$[0]') END
-                   AND t.status='finished' AND t.started_at >= d.started_at
-                   WHERE d.status='finished'"""
+                """SELECT url, output_paths, media_info, COALESCE(finished_at, started_at) AS at_time,
+                          NULL AS file_path
+                   FROM downloads WHERE status='finished'
+                   UNION ALL
+                   SELECT NULL, output_paths, NULL, started_at, file_path
+                   FROM transcriptions WHERE status='finished'
+                   ORDER BY at_time"""
             ).fetchall()
-        return [_row_to_dict(row, ("output_paths", "media_info", "transcripts")) for row in rows]
+        return [_row_to_dict(row, ("output_paths", "media_info")) for row in rows]
 
     def matching_downloads(self, url: str) -> list[dict[str, Any]]:
         """Candidates only. The caller checks format, clip bounds and file identity."""
