@@ -2733,6 +2733,7 @@ class DownloadService:
         tasks = {}
         sources = {}
         allowed = []
+        refusals: set[str] = set()
         for row in rows:
             try:
                 task = _recover_download(row, holds)
@@ -2742,7 +2743,9 @@ class DownloadService:
                 distribution.require_link_download(task.url if smtv else "")
                 sources[task.history_id] = json.loads(row["queue_options"])["source"]
             except (distribution.StoreFeatureUnavailable, distribution.StoreBuildError) as error:
-                self.app.log(for_person(str(error), problem=True))
+                if str(error) not in refusals:
+                    refusals.add(str(error))
+                    self.app.log(for_person(str(error), problem=True))
                 continue
             except (KeyError, TypeError, ValueError, RecursionError):
                 logger.warning("Ignoring a damaged download queue entry")

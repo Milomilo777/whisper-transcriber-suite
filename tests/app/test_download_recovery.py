@@ -89,6 +89,8 @@ def test_offer_policy(tmp_path, monkeypatch, block):
         monkeypatch.setattr("app.app.messagebox.askyesno", ask)
         App._maybe_offer_crash_resume(app)
         assert not app.download_queue
+        if block == "store":
+            app.log.assert_called_once()
         assert bool(db.interrupted_downloads()) == (block in ("offline", "store"))
 
 

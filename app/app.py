@@ -10697,10 +10697,9 @@ class App(tk.Tk):
             prompt = (prompt + "\n\n" if prompt else "") + ngettext(
                 "Restore {n} unfinished download?", "Restore {n} unfinished downloads?", len(downloads),
             ) + "\n" + _("Waiting downloads will start. Paused downloads will stay paused.")
-        accepted = messagebox.askyesno(
-            _("Resume unfinished work?") if downloads else _("Resume interrupted transcriptions?"),
-            prompt, parent=self,
-        )
+            accepted = messagebox.askyesno(_("Resume unfinished work?"), prompt, parent=self)
+        else:
+            accepted = messagebox.askyesno(_("Resume interrupted transcriptions?"), prompt, parent=self)
         if not still_solo():
             return
         if downloads:
