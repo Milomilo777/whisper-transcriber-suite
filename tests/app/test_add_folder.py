@@ -263,9 +263,14 @@ def test_long_skipped_paths_scroll_without_widening_dialog(folder_app, monkeypat
     monkeypatch.setattr(dialog, "_read_lengths", lambda paths: None)
     path = ("می‌خواهم/" * 25) + "lecture.wav"
     dialog.show_result(fs.ScanResult(files=[path], done={path}))
-    folder_app.update_idletasks()
+    # Windows maps the tree on a window event, after the idle geometry pass.
+    folder_app.update()
+    assert dialog.skipped.winfo_ismapped()
     assert dialog.winfo_reqwidth() <= 960
     assert dialog.skipped.xview()[1] < 1
+    dialog.skipped.xview_moveto(1)
+    folder_app.update()
+    assert dialog.skipped.xview()[0] > 0
     assert dialog.add.instate(["disabled"])
     dialog.skip_done.invoke()
     assert not dialog.add.instate(["disabled"])
