@@ -14,7 +14,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - Use a video's own subtitles when available to get a transcript without downloading the recording.
 - Choose whether to restore unfinished downloads when you next start the app.
 - **Search transcripts** suggests nearby lines that match parts of your question when no single line matches all the words.
-- Listen in the transcript viewer without installing VLC. Double-click a line to play it.
+- Listen in the transcript viewer without installing VLC. Double-click a line in the list to play it. In Reading view, double-click to edit or hold Ctrl (Command on Mac) and double-click to play.
 - **Correct by ear** lets you replay a line, edit it and move on with the keyboard. You can recover saved corrections after a crash.
 - Fix a spelling once and apply the same correction to matching lines in the transcript.
 - Change the speaker on just one line without renaming that speaker everywhere.
