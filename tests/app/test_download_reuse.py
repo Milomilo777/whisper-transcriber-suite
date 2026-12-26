@@ -244,3 +244,16 @@ def test_a_met_clip_request_does_not_cut_the_next_link(saved, speech, met_by):
     assert (following.section_start, following.section_end) == (None, None)
     assert not any("--download-sections" in a for a in ds.build_download_command(
         following, yt_dlp_path="y", bin_path=""))
+
+
+def test_volatile_mount_does_not_excuse_a_replaced_file_on_same_volume(tmp_path, monkeypatch):
+    from app.services import download_service as ds
+
+    media = tmp_path / "خانه‌ام 中文.mp4"
+    media.write_bytes(b"clip")
+    monkeypatch.setattr(ds, "keeps_file_identity", lambda _: False)
+    path = str(media)
+    device, inode, size, written = ds._media_stamp(path)
+    assert ds._saved_media_stamp([device, inode, size, written], path)
+    assert ds._saved_media_stamp([device + 1, inode + 1, size, written], path)
+    assert not ds._saved_media_stamp([device, inode + 1, size, written], path)

@@ -48,10 +48,12 @@ def test_queue_write_barrier(tmp_path, monkeypatch, change):
         service._run_task = lambda row, gen: dispatched.append((row.history_id, db.list_downloads()))
         release = threading.Event()
         writes = []
+        attempts = []
         save = db.queue_downloads
 
         def slow(changes):
             writes.append(threading.current_thread())
+            attempts.append(time.monotonic())
             started.set()
             if not release.wait(2) or (change == "retry" and len(writes) == 1):
                 raise OSError("busy")
@@ -85,6 +87,8 @@ def test_queue_write_barrier(tmp_path, monkeypatch, change):
             (row, (record,)), = dispatched
             assert record["id"] == row == task.history_id > 0
             assert len(writes) == (1 if change == "none" else 2)
+            if change == "retry":
+                assert attempts[1] - attempts[0] >= 1
             if change == "language":
                 assert '"transcribe_language": "fa"' in record["queue_options"]
         assert threading.current_thread() not in writes
