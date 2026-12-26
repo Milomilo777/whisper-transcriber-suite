@@ -5,6 +5,19 @@
 Only the latest release gets fixes. Check yours under **Help → About**, or against
 [the releases page](https://github.com/Milomilo777/whisper-transcriber-suite/releases/latest).
 
+## Live captions on phones
+
+**Live → Show on phones** starts a separate read-only HTTP listener on
+one private IPv4 interface and an operating-system assigned port.
+Only private IPv4 peers with the exact Host and random per-start link can
+read the current session's earlier and new caption lines, including
+speaker text and language. Treat the QR code and link as private.
+Plain HTTP allows eavesdropping. Use a trusted network with consent.
+The listener accepts only GET, limits concurrent connections to 100 and
+serves no files, audio, uploads or transcription controls. It keeps no
+request log or caption files. Stop sharing to invalidate the link.
+Receiving devices may retain what they read. See [Live](docs/LIVE.md).
+
 ## Reporting a vulnerability
 
 Please use GitHub's private reporting —

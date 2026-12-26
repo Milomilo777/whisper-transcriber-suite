@@ -853,6 +853,8 @@ def build_live_tab(app: Any, parent: Any) -> None:
     app.live_session = None
     app.live_transcriber = None
     app._live_captions = None
+    app._live_phones = None
+    app._live_languages = []
     app.live_lines = []
     app._live_segments = []
     app._live_offset = 0.0
@@ -1093,7 +1095,7 @@ def build_live_tab(app: Any, parent: Any) -> None:
     bar.grid(row=0, column=1, sticky="ns", padx=(0, 8), pady=8)
     _keep_the_end(app.live_text, bar)
 
-    actions = ttk.Frame(parent)
+    actions = WrapRow(parent, gap=tokens.SPACE_SM)
     app.live_accurate_btn = ttk.Button(
         parent, text=_("Save recording and make an accurate transcript"),
         command=lambda: _accurate(app),
@@ -1101,14 +1103,13 @@ def build_live_tab(app: Any, parent: Any) -> None:
     app.live_accurate_btn.grid(row=5, column=0, padx=15, pady=(0, 8))
     app.live_accurate_btn.grid_remove()
     actions.grid(row=4, column=0, sticky="ew", padx=15, pady=(0, 15))
-    ttk.Button(actions, text=_("Save transcript…"),
-               command=lambda: _save(app)).pack(side="left")
-    ttk.Button(actions, text=_("Copy all"),
-               command=lambda: _copy(app)).pack(side="left", padx=(8, 0))
-    ttk.Button(actions, text=_("Caption window"),
-               command=lambda: _open_captions(app)).pack(side="left", padx=(8, 0))
-    ttk.Button(actions, text=pgettext("button", "Clear"),
-               command=lambda: _clear(app)).pack(side="left", padx=(8, 0))
+    actions.add(ttk.Button(actions, text=_("Save transcript…"), command=lambda: _save(app)))
+    actions.add(ttk.Button(actions, text=_("Copy all"), command=lambda: _copy(app)))
+    actions.add(ttk.Button(actions, text=_("Caption window"), command=lambda: _open_captions(app)))
+    if not distribution.is_store_build():
+        actions.add(ttk.Button(actions, text=_("Show on phones"), command=lambda: _open_phones(app)))
+        parent.bind("<Unmap>", lambda _event: _close_phones(app), add="+")
+    actions.add(ttk.Button(actions, text=pgettext("button", "Clear"), command=lambda: _clear(app)))
 
     # The sound library asks the sound service of the system while it is imported, and that
     # service may not answer: nothing here may import it, or the window never opens.
@@ -1467,6 +1468,7 @@ def _start_session(app: Any, mode: str) -> None:
     from core.live_model import main_model_identity
 
     _expire_take(app)
+    _close_phones(app)
     app.live_status_var.set(_("Loading the speech model…"))
     if getattr(app, "live_gap_label", None) is not None:
         try:
@@ -2276,6 +2278,9 @@ def _stopped(app: Any, kept: str = "") -> None:
     # Drain whatever the tail produced before dropping the session.
     while _poll_once(app):
         pass
+    phones = getattr(app, "_live_phones", None)
+    if phones is not None:
+        phones.stopped()
     if session is not None:
         _hold_session(app, session)
     app.live_session = None
@@ -2310,6 +2315,7 @@ def _incomplete_note(session: Any) -> str:
 
 def stop_live_session(app: Any) -> None:
     """Tear the session down on app exit. Safe when nothing is running."""
+    _close_phones(app)
     app._live_language_check = None
     captions = getattr(app, "_live_captions", None)
     if captions is not None:  # the main window is hidden already; stopping can take seconds
@@ -2554,7 +2560,7 @@ def _poll_once(app: Any) -> int:
     for ev in events:
         try:
             if ev.kind == "text":
-                _append_line(app, ev.text)
+                _append_line(app, ev.text, getattr(ev, "language", "") or getattr(session, "language", ""))
                 segments = getattr(app, "_live_segments", None)
                 if ev.text and segments is not None:
                     offset = app._live_offset
@@ -2591,13 +2597,21 @@ def _poll_once(app: Any) -> int:
     return len(events)
 
 
-def _append_line(app: Any, text: str) -> None:
+def _append_line(app: Any, text: str, language: str = "") -> None:
     if not text:
         return
     # A lone surrogate half cannot be written as UTF-8 (the saves and the exit
     # autosave) and Tk may refuse it too: replace it where the text enters.
     text = replace_lone_surrogates(text)
     app.live_lines.append(text)
+    if hasattr(app, "_live_languages"):
+        app._live_languages.append(language or "und")
+    phones = getattr(app, "_live_phones", None)
+    if phones is not None:
+        try:
+            phones.publish(text, language or "und")
+        except Exception:
+            logger.warning("Could not publish a caption")
     try:
         widget = app.live_text
         at_bottom = widget.yview()[1] >= 0.999
@@ -2621,6 +2635,28 @@ def _append_line(app: Any, text: str) -> None:
 
 
 # -------------------------------------------------------- caption window
+
+
+def _close_phones(app: Any) -> None:
+    phones = getattr(app, "_live_phones", None)
+    if phones is not None:
+        phones.close()
+
+
+def _open_phones(app: Any) -> None:
+    if distribution.is_store_build():
+        return
+    from app.widgets.live_share_window import PhoneWindow
+
+    if app._live_phones is not None:
+        app._live_phones.window.lift()
+        return
+    phones = app._live_phones = PhoneWindow(app)
+    start = getattr(app, "_live_session_start_line", 0)
+    for text, language in zip(app.live_lines[start:], app._live_languages[start:]):
+        phones.publish(text, language)
+    if app.live_session is None:
+        phones.stopped()
 
 
 def _open_captions(app: Any) -> None:
@@ -3011,12 +3047,14 @@ def _clear(app: Any) -> None:
             app.live_status_var.set(_("Could not save the transcript"))
             return
     _expire_take(app)
+    _close_phones(app)
+    app._live_languages = []
     if session is not None:
         visible_start = getattr(app, "_live_session_start_line", 0)
         saved_count = getattr(app, "_live_saved_count", 0)
         if len(app.live_lines) > max(visible_start, saved_count):
             session.cleared_unsaved_text = True
-        app._live_session_start_line = 0
+    app._live_session_start_line = 0
     for session, _mark in getattr(app, "_live_held", None) or []:
         # The recorder holds bound callbacks to the session. Dropping the
         # list alone leaves a cycle and keeps the marker locked until GC.

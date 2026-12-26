@@ -111,6 +111,28 @@ Move closer or raise its level. The recording is then kept even with
 **Keep the audio** off, because that part is missing from the text. Typing or
 steps near the microphone can also cause this hint.
 
+## Show on phones
+
+During Live, choose **Show on phones** beside **Caption window**. On the
+same trusted Wi-Fi, scan the QR code or use **Copy phone link**. A private
+IPv4 network is enough, including a phone hotspot without internet. Guest
+networks can isolate devices. If nobody connects for 20 seconds the
+window suggests checking the firewall. With several network adapters the
+address may belong to another network.
+
+Anyone who can reach the computer from a private network and has the link
+can read this session's captions, including earlier lines. HTTP is
+unencrypted. People on the network could see the link and text. Use this
+only where everyone agrees. The page has no uploads or audio. It follows
+new lines until you scroll back. Use **A−**, **A+** or **◐** to change
+the display. The page catches up after a short disconnection.
+
+**Stop sharing**, closing the QR window, leaving the Live tab, **Clear**,
+a new **Start** or quitting ends the link. After **Stop**, readers have
+three minutes to finish. Already displayed text can remain on their
+screens. Each new link has a fresh key. Up to 100 connections can read
+at once. This feature is absent from the Microsoft Store edition.
+
 ## Recover an interrupted recording
 
 After a crash or power cut, open **Live** in the same profile.

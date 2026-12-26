@@ -29,6 +29,7 @@ core/model_manager.py::_download_via_huggingface  only reached from ensure_model
 core/verified_download.py::urlopen_https_only  shared opener for the online config, update check, usage stats and problem report; each caller asks core.offline (or is skipped while offline) before it
 core/offline.py::self_test.tcp  the Verify offline now probe; self_test() runs it only while offline, to a reserved address
 core/offline.py::self_test.udp  the Verify offline now probe (see tcp)
+core/live_share.py::_address  reads local interface addresses for explicit inbound caption sharing, no outbound connect or send
 core/server/__init__.py::_primary_lan_ip  a UDP connect that only picks a route and sends nothing
 core/server/__init__.py::_port_is_free  binds a local port; no connection
 core/server/__init__.py::find_available_port  binds local ports; no connection

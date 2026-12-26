@@ -1,0 +1,227 @@
+"""On-demand, read-only Live captions for a trusted private IPv4 network."""
+from __future__ import annotations
+
+import hmac
+import ipaddress
+import json
+import re
+import secrets
+import socket
+import socketserver
+import sys
+import threading
+import unicodedata
+from typing import Any
+
+_NETWORKS = tuple(map(ipaddress.ip_network, ("10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16")))
+
+
+def _private(ip: str) -> bool:
+    address = ipaddress.ip_address(ip)
+    return any(address in network for network in _NETWORKS)
+
+
+def _address() -> str:
+    # Local interface discovery also works on a hotspot with no default route.
+    try:
+        interfaces = socket.getaddrinfo(socket.gethostname(), None, socket.AF_INET, socket.SOCK_STREAM)
+    except OSError:
+        interfaces = []
+    for *_, address in interfaces:
+        if _private(str(address[0])):
+            return str(address[0])
+    if sys.platform.startswith("linux") or sys.platform == "darwin":
+        # /etc/hosts often maps the machine name only to loopback. Read each
+        # interface's IPv4 address directly without sending a network packet.
+        import importlib
+        import struct
+
+        ioctl = importlib.import_module("fcntl").ioctl
+        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as probe:
+            for _, name in socket.if_nameindex():
+                try:
+                    code = 0xC0206921 if sys.platform == "darwin" else 0x8915  # SIOCGIFADDR
+                    record = ioctl(probe, code, struct.pack("256s", name.encode()))
+                    ip = socket.inet_ntoa(record[20:24])
+                    if _private(ip):
+                        return ip
+                except OSError:
+                    continue
+    raise OSError("No private network address")
+
+
+class _Reader(socketserver.StreamRequestHandler):
+    server: _Server
+    timeout = 4
+
+    def handle(self) -> None:
+        try:
+            while not self.server.closing.is_set():
+                request = self.rfile.readline(2049)
+                if not request:
+                    return
+                match = re.fullmatch(rb"GET (/[^ ]{1,2000}) HTTP/1\.[01]\r\n", request)
+                if not match:
+                    break
+                headers = self.rfile
+                hosts = []
+                close = request.endswith(b"1.0\r\n")
+                for _ in range(48):
+                    line = headers.readline(2049)
+                    if line == b"\r\n":
+                        break
+                    if len(line) > 2048 or b":" not in line:
+                        return
+                    name, _, value = line.partition(b":")
+                    if name.lower() == b"host":
+                        hosts.append(value.strip())
+                    if name.lower() in (b"transfer-encoding", b"content-length"):
+                        return
+                    if name.lower() == b"connection" and value.strip().lower() == b"close":
+                        close = True
+                else:
+                    return
+                if hosts != [self.server.host]:
+                    break
+                token, separator, route = match[1][1:].partition(b"/")
+                if not separator or not hmac.compare_digest(token, self.server.key):
+                    break
+                nonce = secrets.token_urlsafe(16)
+                if not route:
+                    body = _PAGE.replace("NONCE", nonce).encode()
+                    mime = "text/html"
+                elif cursor := re.fullmatch(rb"lines\?after=([0-9]{1,10})", route):
+                    body = self.server.share.read(int(cursor[1]))
+                    mime = "application/json"
+                else:
+                    break
+                self.wfile.write((
+                    f"HTTP/1.1 200 OK\r\nContent-Type: {mime}; charset=utf-8\r\n"
+                    f"Content-Length: {len(body)}\r\nCache-Control: no-store\r\n"
+                    "X-Content-Type-Options: nosniff\r\nReferrer-Policy: no-referrer\r\n"
+                    "X-Frame-Options: DENY\r\n"
+                    f"Content-Security-Policy: default-src 'none'; connect-src 'self'; "
+                    f"script-src 'nonce-{nonce}'; style-src 'nonce-{nonce}'; frame-ancestors 'none'\r\n"
+                    f"Connection: {'close' if close else 'keep-alive'}\r\n\r\n"
+                ).encode() + body)
+                self.server.share.connected.set()
+                if close:
+                    return
+            self.wfile.write(b"HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\nConnection: close\r\n\r\n")
+        except OSError:
+            pass
+
+
+class _Server(socketserver.ThreadingTCPServer):
+    daemon_threads = True
+    request_queue_size = 100
+
+    def __init__(self, share: CaptionShare):
+        self.share = share
+        self.key = secrets.token_urlsafe(20).encode()
+        self.closing = threading.Event()
+        self.lock = threading.Lock()
+        self.clients: set[socket.socket] = set()
+        super().__init__((_address(), 0), _Reader)
+        ip, port = self.server_address[:2]
+        self.host = f"{ip}:{port}".encode()
+
+    def verify_request(self, request: socket.socket, client_address: Any) -> bool:
+        with self.lock:
+            if self.closing.is_set() or len(self.clients) >= 100 or not _private(client_address[0]):
+                return False
+            self.clients.add(request)
+            return True
+
+    def shutdown_request(self, request: socket.socket) -> None:
+        with self.lock:
+            self.clients.discard(request)
+        super().shutdown_request(request)
+
+    def handle_error(self, request: Any, client_address: Any) -> None:
+        pass  # No client information or request data in logs.
+
+
+class CaptionShare:
+    def __init__(self) -> None:
+        self.url = ""
+        self.connected = threading.Event()
+        self._server: _Server | None = None
+        self._lock = threading.Lock()
+        self._lines: list[tuple[str, str, str]] = []
+
+    def start(self) -> None:
+        if self._server is not None:
+            return
+        server = _Server(self)
+        self.connected.clear()
+        self.url = f"http://{server.host.decode()}/{server.key.decode()}/"
+        try:
+            threading.Thread(target=server.serve_forever, args=(.05,), daemon=True,
+                             name="live-phones").start()
+        except RuntimeError:
+            server.server_close()
+            raise
+        self._server = server
+
+    def stop(self) -> None:
+        server, self._server = self._server, None
+        if server is None:
+            return
+        server.closing.set()
+        with server.lock:
+            clients = tuple(server.clients)
+        for client in clients:
+            try:
+                client.shutdown(socket.SHUT_RDWR)
+            except OSError:
+                pass
+        server.shutdown()
+        server.server_close()
+        self.url = ""
+        with self._lock:
+            self._lines.clear()
+
+    def publish(self, text: str, language: str = "") -> None:
+        strong = next((d for c in text if (d := unicodedata.bidirectional(c)) in ("L", "R", "AL")), "L")
+        rtl = language.split("-")[0] in {"ar", "fa", "he", "ur", "ps", "yi", "sd"} or strong != "L"
+        with self._lock:
+            self._lines.append((text, language or "und", "rtl" if rtl else "ltr"))
+
+    def read(self, after: int) -> bytes:
+        with self._lock:
+            lines = self._lines[after:after + 200]
+        return json.dumps({"next": after + len(lines), "lines": lines}, ensure_ascii=False).encode()
+
+
+_PAGE = """<!doctype html><html lang="und"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CC</title><style nonce="NONCE">
+:root{color-scheme:dark;font:180%/1.48 system-ui;background:Canvas;color:CanvasText}
+.light{color-scheme:light}body{margin:auto;max-width:38em;padding:0 .6em 1em;overflow-wrap:anywhere}
+header{position:sticky;top:0;background:Canvas;padding:.35em 0;border-bottom:1px solid GrayText}
+button{font:24px system-ui;padding:.2em .65em}p{white-space:pre-wrap;margin:.5em 0}
+</style><header><button>A−</button> <button>A+</button> <button>◐</button></header>
+<main></main><script nonce="NONCE">
+let after=0,size=180;
+const root=document.documentElement, box=document.querySelector('main');
+document.querySelectorAll('button').forEach((b,i)=>b.onclick=()=>{
+ if(i===2)root.classList.toggle('light');
+ else {size=Math.max(100,Math.min(400,size+(i?20:-20)));root.style.fontSize=size+'%'}
+});
+async function poll(){
+ let delay=document.hidden?4000:1000;
+ const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),5000);
+ try{
+  const r=await fetch('lines?after='+after,{signal:controller.signal,cache:'no-store'});
+  const data=await r.json(), follow=innerHeight+scrollY>=root.scrollHeight-40;
+  for(const [text,lang,dir] of data.lines){
+   const p=document.createElement('p');p.lang=lang;p.dir=dir;p.textContent=text;box.append(p)
+  }
+  after=data.next;
+  if(data.lines.length===200)delay=0;
+  if(follow)scrollTo(0,root.scrollHeight)
+ }catch{delay=2000}
+ clearTimeout(timer);setTimeout(poll,delay)
+}
+poll()</script></html>"""
