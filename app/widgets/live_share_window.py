@@ -17,6 +17,11 @@ from core.live_share import CaptionShare
 from core.phone_link import qr_png_base64
 
 
+def _sharing_note() -> str:
+    return _("Scan on the same Wi-Fi. Anyone with this link can read this session’s captions. "
+             "Starting another session ends the link.")
+
+
 class PhoneWindow:
     def __init__(self, app: Any):
         self.app = app
@@ -30,9 +35,7 @@ class PhoneWindow:
         win.bind("<Escape>", lambda _event: win.withdraw())
         win.bind("<Destroy>", lambda event: self.close() if event.widget is win else None)
         pad = tokens.SPACE_MD
-        self.note = ttk.Label(win, wraplength=scaled(win, 380), text=_(
-            "Scan on the same Wi-Fi. Anyone with this link can read this session’s captions."
-        ))
+        self.note = ttk.Label(win, wraplength=scaled(win, 380), text=_sharing_note())
         self.note.pack(padx=pad, pady=pad)
         self.network = ttk.Combobox(win, state="readonly")
         rtl_layout.keep_ltr(self.network)
@@ -52,6 +55,7 @@ class PhoneWindow:
         self.deadline = 0.
         self.started = 0.
         self.hinted = False
+        self.timer_owner = win
         self.timer = win.after(100, self._poll)
         self._launch("")
 
@@ -96,9 +100,23 @@ class PhoneWindow:
         self.window.clipboard_append(self.share.url)
 
     def _poll(self) -> None:
+        if self.closed.is_set():
+            return
         if self.deadline and time.monotonic() >= self.deadline:
             self.close()
             return
+        # Arm expiry before touching the QR image or status widgets. A failed
+        # refresh must not leave the server running indefinitely.
+        try:
+            self.timer_owner = self.window
+            self.timer = self.window.after(500, self._poll)
+        except (tk.TclError, RuntimeError):
+            try:
+                self.timer_owner = self.app
+                self.timer = self.app.after(500, self._poll)
+            except (tk.TclError, RuntimeError):
+                self.close()
+                return
         try:
             image = self.result.get_nowait()
         except queue.Empty:
@@ -121,10 +139,9 @@ class PhoneWindow:
         elif self.started and not self.hinted and time.monotonic() - self.started >= 20:
             self.hint.pack(padx=tokens.SPACE_MD, pady=tokens.SPACE_MD)
             self.hinted = True
-        self.timer = self.window.after(500, self._poll)
 
     def _display(self, image: str) -> None:
-        self.note.configure(text=_("Scan on the same Wi-Fi. Anyone with this link can read this session’s captions."))
+        self.note.configure(text=_sharing_note())
         if len(self.share.addresses) > 1:
             self.network.configure(values=self.share.addresses, state="readonly")
             self.network.set(urlsplit(self.share.url).hostname or "")
@@ -161,7 +178,7 @@ class PhoneWindow:
             if hasattr(self.app, "live_phone_btn"):
                 self.app.live_phone_btn.configure(text=_("Show on phones"))
                 self.app.live_end_share.pack_forget()
-            self.window.after_cancel(self.timer)
+            self.timer_owner.after_cancel(self.timer)
             self.window.destroy()
         except tk.TclError:
             pass

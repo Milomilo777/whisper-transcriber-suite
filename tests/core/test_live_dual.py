@@ -64,6 +64,30 @@ def words(session):
     return [ev for ev in session.drain_events(1000) if ev.kind == "text"]
 
 
+@pytest.mark.parametrize("late", [True, False])
+def test_paused_playback_releases_final_burst_before_stop(meeting, late):
+    s, devices, now, calls = meeting
+    s.start()
+    for i in range(60):
+        now[0] = (60 if late and i >= 48 else i + 1) * .02
+        devices["loopback"].feed(b"CD" * 320)
+    if late:
+        assert len(s._tracks[1]._delayed) == 12
+    for i in range(30):
+        now[0] = 1.5 + (i + 1) * .1
+        devices["mic"].feed(b"AB" * 1600 if i < 18 else bytes(3200))
+    now[0] = 6.
+    s._wake.set()
+    deadline = threading.Event()
+    for _ in range(100):
+        if s._text_events >= 2:
+            break
+        deadline.wait(.02)
+    assert [event.speaker for event in words(s)] == ["Computer", "Me"]
+    assert sum(block.count(b"CD") for block in calls) == 60 * 320
+    assert not s._tracks[1]._delayed
+
+
 @pytest.mark.parametrize("sides", [(), ("mic",), ("loopback",), ("mic", "loopback")])
 def test_overlap_silence_long_speech_and_tail(meeting, sides):
     s, devices, now, calls = meeting

@@ -17,6 +17,7 @@ from typing import Any
 from .phone_link import primary_lan_ip
 
 _NETWORKS = tuple(map(ipaddress.ip_network, ("10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16")))
+_REQUEST_SECONDS = 5.
 
 
 def _private(ip: str) -> bool:
@@ -57,22 +58,43 @@ def _addresses() -> list[str]:
 
 class _Reader(socketserver.StreamRequestHandler):
     server: _Server
-    timeout = 4
+    timeout = _REQUEST_SECONDS
+
+    def _line(self, pending: bytearray, deadline: float) -> bytes:
+        # Buffered readline can do many receives, each with a fresh timeout.
+        # Keep the rest of this packet for the next header or request.
+        while True:
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                raise TimeoutError
+            end = pending.find(b"\n")
+            if end >= 0:
+                line = bytes(pending[:end + 1])
+                del pending[:end + 1]
+                return line
+            if len(pending) >= 2048:
+                return b""
+            self.connection.settimeout(remaining)
+            data = self.connection.recv(2048 - len(pending))
+            if not data:
+                return b""
+            pending.extend(data)
 
     def handle(self) -> None:
+        pending = bytearray()
         try:
             while not self.server.closing.is_set():
-                request = self.rfile.readline(2049)
+                deadline = time.monotonic() + _REQUEST_SECONDS
+                request = self._line(pending, deadline)
                 if not request:
                     return
                 match = re.fullmatch(rb"GET (/[^ ]{1,2000}) HTTP/1\.[01]\r\n", request)
                 if not match:
                     break
-                headers = self.rfile
                 hosts = []
                 close = request.endswith(b"1.0\r\n")
                 for _ in range(48):
-                    line = headers.readline(2049)
+                    line = self._line(pending, deadline)
                     if line == b"\r\n":
                         break
                     if len(line) > 2048 or b":" not in line:
@@ -100,6 +122,7 @@ class _Reader(socketserver.StreamRequestHandler):
                     mime = "application/json"
                 else:
                     break
+                self.connection.settimeout(self.timeout)
                 self.wfile.write((
                     f"HTTP/1.1 200 OK\r\nContent-Type: {mime}; charset=utf-8\r\n"
                     f"Content-Length: {len(body)}\r\nCache-Control: no-store\r\n"
@@ -112,7 +135,7 @@ class _Reader(socketserver.StreamRequestHandler):
                 self.server.share.connected.set()
                 if route:
                     self.server.seen(self.client_address[0])
-                if close:
+                if close or self.server.closing.wait(.05):
                     return
             self.wfile.write(b"HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\nConnection: close\r\n\r\n")
         except OSError:
@@ -128,7 +151,7 @@ class _Server(socketserver.ThreadingTCPServer):
         self.key = secrets.token_urlsafe(20).encode()
         self.closing = threading.Event()
         self.lock = threading.Lock()
-        self.clients: set[socket.socket] = set()
+        self.clients: dict[socket.socket, str] = {}
         self.recent: dict[str, float] = {}
         super().__init__((address, 0), _Reader)
         ip, port = self.server_address[:2]
@@ -141,15 +164,18 @@ class _Server(socketserver.ThreadingTCPServer):
             self.recent[ip] = time.monotonic()
 
     def verify_request(self, request: socket.socket, client_address: Any) -> bool:
+        ip = client_address[0]
         with self.lock:
-            if self.closing.is_set() or len(self.clients) >= 100 or not _private(client_address[0]):
+            if self.closing.is_set() or len(self.clients) >= 100 or not _private(ip):
                 return False
-            self.clients.add(request)
+            if sum(peer == ip for peer in self.clients.values()) >= 8:
+                return False
+            self.clients[request] = ip
             return True
 
     def shutdown_request(self, request: socket.socket) -> None:
         with self.lock:
-            self.clients.discard(request)
+            self.clients.pop(request, None)
         super().shutdown_request(request)
 
     def handle_error(self, request: Any, client_address: Any) -> None:
