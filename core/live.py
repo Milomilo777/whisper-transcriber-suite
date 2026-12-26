@@ -390,10 +390,10 @@ class RateConverter:
             return 0
         return int((n - 2 - self._pos) // self._step) + 1
 
-    def _advance(self, buf: list[float], count: int) -> None:
+    def _advance(self, buf: Any, count: int) -> None:
         pos = self._pos + count * self._step
         drop = min(int(pos), len(buf))
-        self._carry = buf[drop:]
+        self._carry = list(buf[drop:])
         self._pos = pos - drop
 
     def _convert_pure(self, raw: list[int]) -> bytes:
@@ -430,10 +430,11 @@ class RateConverter:
             self._hist = seq[len(seq) - (taps - 1):].tolist()
         else:
             filtered = samples
-        buf = self._carry + filtered.tolist()
-        count = self._plan(len(buf))
+        # A dual Live span can be 576,000 samples. Boxing that many floats
+        # holds the GIL long enough to starve the concurrent WASAPI reader.
+        arr = np.concatenate((self._carry, filtered)) if self._carry else filtered
+        count = self._plan(len(arr))
         if count:
-            arr = np.asarray(buf, dtype=np.float64)
             pos = self._pos + np.arange(count, dtype=np.float64) * self._step
             idx = pos.astype(np.int64)
             frac = pos - idx
@@ -441,7 +442,7 @@ class RateConverter:
             out = np.clip(np.rint(values), -32768, 32767).astype(np.int16).tobytes()
         else:
             out = b""
-        self._advance(buf, count)
+        self._advance(arr, count)
         return out
 
 

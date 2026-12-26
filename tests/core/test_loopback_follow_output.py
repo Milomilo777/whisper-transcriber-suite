@@ -39,6 +39,7 @@ class Speakers:
 
             def open(self, *, rate, channels, **kwargs):
                 stream = Stream(self.default, rate, channels)
+                stream.capacity = kwargs["frames_per_buffer"]
                 outer.streams.append(stream)
                 return stream
 
@@ -186,3 +187,17 @@ def test_stop_works_while_no_output_can_be_opened(tmp_path, monkeypatch):
     session.stop(timeout=HANG_TIMEOUT)
     assert not session.is_running()
     assert session.last_error is None
+
+
+def test_loopback_buffers_scheduling_stalls_without_waiting_for_full_buffer(tmp_path, monkeypatch):
+    speakers = Speakers(monkeypatch, {"speakers": (48000, 2)}, "speakers")
+    session = _session(tmp_path)
+    session.start()
+    try:
+        stream = speakers.wait_open("speakers")
+        stream.play(.005)
+        assert stream.capacity >= 48000 * .08
+    finally:
+        session.stop(timeout=HANG_TIMEOUT)
+    with wave.open(session.finish_recording(), "rb") as audio:
+        assert audio.getnframes() == 240

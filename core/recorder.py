@@ -1119,7 +1119,9 @@ class Recorder:
                             format=pya.paInt16,
                             channels=channels,
                             rate=actual_rate,
-                            frames_per_buffer=1024,
+                            # Keep headroom for scheduling stalls during Live decoding.
+                            # Still drain partial reads immediately, up to 1024 frames.
+                            frames_per_buffer=4096,
                             input=True,
                             input_device_index=int(info["index"]),
                         )
