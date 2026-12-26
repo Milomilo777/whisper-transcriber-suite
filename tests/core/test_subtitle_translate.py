@@ -209,3 +209,63 @@ def test_invisible_text(source, tmp_path):
     assert d.empty == 2
     d.keep(0, "می‌خوانم", 1)
     assert d.empty == 1
+
+
+def test_stale_export_and_changed_file(source, tmp_path):
+    first, other = [Draft.open(source, "fa", folder=tmp_path) for _ in range(2)]
+    first.keep(0, "نمی‌روم", 1)
+    with pytest.raises(ValueError):
+        other.save(use_original=True)
+    assert not source.with_suffix(".fa.srt").exists()
+    source.write_bytes(source.read_bytes().replace(b"Hello", b"Other"))
+    with pytest.raises(ValueError):
+        first.save(use_original=True)
+    assert not source.with_suffix(".fa.srt").exists()
+    out = first.save(use_original=True, destination=tmp_path / "old.srt", snapshot=True)
+    assert "نمی‌روم" in out.read_text("utf8")
+
+
+def test_mismatched_database(source, tmp_path):
+    from core.subtitle_translate import IncompleteDraft
+    d = Draft.open(source, "th", folder=tmp_path)
+    d.keep(0, "ไทย", 0)
+    source.write_bytes(source.read_bytes().replace(b"001", b"000"))
+    other = Draft.open(source, "th", folder=tmp_path)
+    raw = d.database.read_bytes()
+    other.database.write_bytes(raw)
+    with pytest.raises(IncompleteDraft):
+        Draft.open(source, "th", folder=tmp_path)
+    assert other.database.read_bytes() == raw
+
+
+@pytest.mark.parametrize("bad", [None, {}, {"text": " "}, {"text": 5}, {"start": True},
+                                 {"end": 0}, {"start": -1}, {"end": float("inf")}, {"end": None}])
+def test_json_bad_row(source, tmp_path, bad):
+    path = source.with_suffix(".json")
+    good = dict(text="越南", start=1, end=2)
+    path.write_text(json.dumps([good, bad if not bad else good | bad, good]))
+    with pytest.raises(ValueError, match="2"):
+        Draft.open(path, "vi", folder=tmp_path)
+
+
+def test_dialogue_arrow_and_long_export(source, tmp_path):
+    source.write_bytes(source.read_bytes().replace(b"Hello", b"A --> B"))
+    d = Draft.open(source, "zh-hans", folder=tmp_path)
+    d.keep(0, "你好", 1)
+    assert Draft.open(source, "zh-Hans", folder=tmp_path).empty == 1
+    assert d.save(use_original=True).name.endswith(".zh-Hans.srt")
+    d.source = tmp_path / ("x" * 249 + ".srt")
+    assert len(d.suggested_name) <= 240
+    assert d.suggested_name.endswith(".zh-Hans.srt")
+
+
+def test_swapped_database_during_keep(source, tmp_path):
+    from core.subtitle_translate import IncompleteDraft
+    d = Draft.open(source, "ar", folder=tmp_path)
+    source.write_bytes(source.read_bytes().replace(b"Hello", b"Other"))
+    alternate = Draft.open(source, "ar", folder=tmp_path)
+    raw = alternate.database.read_bytes()
+    d.database.write_bytes(raw)
+    with pytest.raises(IncompleteDraft):
+        d.keep(0, "أهلا", 1)
+    assert d.database.read_bytes() == raw

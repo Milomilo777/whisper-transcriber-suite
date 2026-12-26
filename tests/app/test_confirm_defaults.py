@@ -19,6 +19,7 @@ APP = pathlib.Path(__file__).resolve().parents[2] / "app"
 # must be the default. The value is what ``default=`` has to be.
 DESTRUCTIVE = {
     ("app/dialogs/viewer_ear.py", "'Unsaved transcript edits'"): "no",  # discard the typing
+    ("app/dialogs/translate_subtitles.py", "'Discard changes?'"): "no",
     ("app/app.py", "title"): "no",                    # switch engine; exit with queued tasks
     ("app/app.py", "'Cancel transcription?'"): "no",
     ("app/app.py", "'Cancel download?'"): "no",

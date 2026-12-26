@@ -137,3 +137,65 @@ def test_stale_writer_message_is_localized(editor, monkeypatch):
     wait(editor)
     assert errors[0].startswith("translated ") and "copy" in errors[0].lower()
     assert editor.box.get("1.0", "end-1c") == "سلام"
+
+
+def test_parent_close_waits_for_edit(editor):
+    root, draft = editor.master, editor.draft
+    editor.box.insert("1.0", "می‌روم")
+    closed = []
+    assert ui.defer_close(root, lambda: closed.append(True))
+    assert not closed
+    wait_for = time.monotonic() + 5
+    while not closed and time.monotonic() < wait_for:
+        root.update()
+        time.sleep(.01)
+    assert closed and not editor.winfo_exists()
+    assert Draft.open(draft.source, "fa", folder=draft.database.parent).lines[0].translation == "می‌روم"
+    assert not ui.defer_close(root, lambda: None)
+
+
+def test_conflict_close_requires_consent(editor, monkeypatch):
+    answers = iter([False, True])
+    monkeypatch.setattr(ui.messagebox, "askyesno", lambda *a, **kw: next(answers))
+    draft = editor.draft
+    Draft.open(draft.source, "fa", folder=draft.database.parent).keep(0, "سلام", 0)
+    editor.box.insert("1.0", "درود")
+    editor.close()
+    wait(editor)
+    assert editor.box.get("1.0", "end-1c") == "درود"
+    editor.close()
+    wait(editor)
+    assert not editor.winfo_exists()
+    assert Draft.open(draft.source, "fa", folder=draft.database.parent).lines[0].translation == "سلام"
+
+
+def test_change_requires_explicit_snapshot(editor, monkeypatch):
+    draft = editor.draft
+    draft.source.write_bytes(b"changed")
+    answers = iter([True, False, True, True])
+    monkeypatch.setattr(ui.messagebox, "askyesno", lambda *a, **kw: next(answers))
+    out = draft.source.with_name("نسخه.srt")
+    monkeypatch.setattr(ui.filedialog, "asksaveasfilename", lambda **kw: str(out))
+    editor.save()
+    wait(editor)
+    assert not out.exists() and not draft.source.with_suffix(".fa.srt").exists()
+    editor.save()
+    wait(editor)
+    assert "First" in out.read_text("utf8")
+    assert draft.source.read_bytes() == b"changed"
+
+
+def test_app_exit_closes_nested_editor_after_pending_keep(editor):
+    root, draft = editor.master, editor.draft
+    viewer = tk.Toplevel(root)
+    child = ui.Editor(viewer, draft)
+    editor.destroy()
+    child.box.insert("1.0", "می‌روم")
+    child.advance()
+    assert ui.defer_close(root, viewer.destroy)
+    deadline = time.monotonic() + 5
+    while viewer.winfo_exists() and time.monotonic() < deadline:
+        root.update()
+        time.sleep(.01)
+    assert not viewer.winfo_exists()
+    assert Draft.open(draft.source, "fa", folder=draft.database.parent).position == 1

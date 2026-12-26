@@ -5,6 +5,7 @@ import queue
 import sqlite3
 import threading
 import tkinter as tk
+import weakref
 from collections.abc import Callable
 from pathlib import Path
 from tkinter import filedialog, font, messagebox, ttk
@@ -16,7 +17,7 @@ from app.i18n import _, ngettext, one_row, reading_order
 from app.theme import script_fonts
 from app.widgets.reading_text import EditView, ReadingText, begins_rtl
 from core.subtitle_translate import (
-    Draft, IncompleteDraft, InvalidTarget, StaleDraft, UnsupportedFormat, last_target,
+    Draft, IncompleteDraft, InvalidRow, InvalidTarget, SourceChanged, StaleDraft, UnsupportedFormat, last_target,
 )
 from core.writers.base import fmt_srt_time
 
@@ -43,6 +44,8 @@ def _worker(parent: tk.Misc, work: Callable[[], Any], done: Callable[[Any, Excep
 
 
 def _error(error: Exception) -> str:
+    if isinstance(error, InvalidRow):
+        return _("Check the text and times in subtitle {number}.", number=error.args[0])
     if isinstance(error, InvalidTarget):
         return _("Choose a language or enter a code such as es.")
     if isinstance(error, UnsupportedFormat):
@@ -125,9 +128,26 @@ def _cell(text: str) -> str:
     return one_row(reading_order(text, rtl=begins_rtl(text)))
 
 
+_editors: weakref.WeakSet[Editor] = weakref.WeakSet()
+
+
+def defer_close(owner: tk.Misc, resume: Callable[[], None]) -> bool:
+    """Close one child at a time. A failed keep cancels the whole close request."""
+    for editor in list(_editors):
+        if editor.master is owner or editor.app_root is owner:
+            editor.close(resume)
+            return True
+    return False
+
+
 class Editor(tk.Toplevel):
     def __init__(self, parent: tk.Misc, draft: Draft, seek: Callable[[float], None] | None = None):
         super().__init__(parent)
+        root: tk.Misc = parent
+        while root.master is not None:
+            root = root.master
+        self.app_root = root
+        self._closing = False
         self.draft = draft
         self.busy = False
         self.current = draft.position
@@ -179,6 +199,11 @@ class Editor(tk.Toplevel):
         rtl_layout.mirror_window(self)
         self._populate(0)
         self._show()
+        _editors.add(self)
+
+    def destroy(self) -> None:
+        _editors.discard(self)
+        super().destroy()
 
     def _seek(self, event: tk.Event, seek: Callable[[float], None]) -> None:
         row = self.tree.identify_row(event.y)
@@ -239,7 +264,8 @@ class Editor(tk.Toplevel):
             else:
                 self._keep(int(selection[0]))
 
-    def _keep(self, destination: int, after: Callable[[], None] | None = None) -> None:
+    def _keep(self, destination: int, after: Callable[[], None] | None = None,
+              *, closing: bool = False) -> None:
         if self.busy:
             return
         old = self.current
@@ -256,7 +282,18 @@ class Editor(tk.Toplevel):
             self.box.configure(state="normal")
             if error:
                 self._select()
-                messagebox.showerror(_("Could not save the draft"), _error(error), parent=self)
+                if closing and after:
+                    if messagebox.askyesno(
+                        _("Discard changes?"),
+                        _error(error) + "\n\n" + _("Discard your unsaved changes to this line and close?"),
+                        parent=self, default="no",
+                    ):
+                        after()
+                    else:
+                        self._closing = False
+                        self.box.focus_set()
+                else:
+                    messagebox.showerror(_("Could not save the draft"), _error(error), parent=self)
                 return
             self._row(old)
             self._show()
@@ -279,8 +316,23 @@ class Editor(tk.Toplevel):
 
         self._keep(self.current, search)
 
-    def close(self) -> None:
-        self._keep(self.current, self.destroy)
+    def close(self, resume: Callable[[], None] | None = None) -> None:
+        if self._closing:
+            return
+        self._closing = True
+
+        def finish() -> None:
+            self.destroy()
+            if resume:
+                resume()
+
+        def flush() -> None:
+            if self.busy:
+                self.after(25, flush)
+            else:
+                self._keep(self.current, finish, closing=True)
+
+        flush()
 
     def save(self) -> None:
         self._keep(self.current, self._confirm)
@@ -294,22 +346,45 @@ class Editor(tk.Toplevel):
             parent=self, default="no",
         ):
             return
-        self._publish(bool(missing))
+        ext = self.draft.source.suffix.lower()
+        if ext == ".json":
+            ext = ".srt"
+        name = self.draft.source.stem + "." + self.draft.target + ext
+        if name != self.draft.suggested_name:
+            self._save_as(bool(missing))
+        else:
+            self._publish(bool(missing))
 
-    def _publish(self, originals: bool, folder: Path | None = None) -> None:
+    def _save_as(self, originals: bool, *, snapshot: bool = False) -> None:
+        name = self.draft.suggested_name
+        if snapshot:
+            name = "snapshot-" + name
+        other = filedialog.asksaveasfilename(parent=self, title=_("Save as…"), initialfile=name,
+                                             defaultextension=Path(name).suffix)
+        if other:
+            self._publish(originals, Path(other), snapshot=snapshot)
+
+    def _publish(self, originals: bool, destination: Path | None = None, *, snapshot: bool = False) -> None:
         self.busy = True
         self.box.configure(state="disabled")
 
         def saved(path: Path, error: Exception | None) -> None:
             self.busy = False
             self.box.configure(state="normal")
-            if error:
+            if isinstance(error, SourceChanged):
+                if messagebox.askyesno(
+                    _("Translate subtitles…"),
+                    _("The original file changed or is unavailable. Reopen it for the latest version. "
+                      "Save a copy using the text and times from when you opened it?"),
+                    parent=self, default="no",
+                ):
+                    self._save_as(originals, snapshot=True)
+            elif error:
                 messagebox.showerror(_("Could not save subtitles"), _error(error), parent=self)
                 if isinstance(error, OSError):
-                    other = filedialog.askdirectory(parent=self, title=_("Choose another folder"))
-                    if other:
-                        self._publish(originals, Path(other))
+                    self._save_as(originals, snapshot=snapshot)
             else:
                 self.status.set(_("Saved {name}", name=path.name))
 
-        _worker(self, lambda: self.draft.save(use_original=originals, folder=folder), saved)
+        _worker(self, lambda: self.draft.save(use_original=originals, destination=destination,
+                                              snapshot=snapshot), saved)

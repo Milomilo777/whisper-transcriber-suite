@@ -5276,6 +5276,9 @@ class TranscriptViewer(tk.Toplevel):
         return False
 
     def _on_close(self) -> None:
+        from app.dialogs.translate_subtitles import defer_close
+        if defer_close(self, self._on_close):
+            return
         if self._keep_open_for_cue_draft():
             return
         decisions: _ResultDiscardDecisions = {}

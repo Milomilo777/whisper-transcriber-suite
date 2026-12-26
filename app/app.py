@@ -3667,6 +3667,9 @@ class App(tk.Tk):
                 pass
             return
 
+        from app.dialogs.translate_subtitles import defer_close
+        if defer_close(self, self.on_exit):
+            return
         active = [t for t in self.queue if t.status not in ("finished", "cancelled", "error")]
         active_downloads = [
             t for t in self.download_queue if t.status not in ("finished", "cancelled", "error")

@@ -31,6 +31,14 @@ class IncompleteDraft(ValueError):
     pass
 
 
+class SourceChanged(ValueError):
+    pass
+
+
+class InvalidRow(ValueError):
+    pass
+
+
 class StaleDraft(ValueError):
     pass
 
@@ -59,15 +67,31 @@ class Line:
     translation: str = ""
 
 
-def _read(path: Path) -> list[dict]:
+def _read(path: Path, raw: bytes) -> list[dict]:
     ext = path.suffix.lower()
     if ext == ".json":
-        return convert.parse_to_segments(str(path), keep_lines=True)
+        data = json.loads(convert._decode_text(raw, str(path)))
+        rows = data.get("segments") if isinstance(data, dict) else data
+        if not isinstance(rows, list):
+            raise ValueError("Expected transcript segments.")
+        for i, row in enumerate(rows, 1):
+            if not isinstance(row, dict) or not isinstance(row.get("text"), str) or not (
+                subtitle_qc.has_visible_text(normalize_subtitle_text(row["text"]))
+            ):
+                raise InvalidRow(i)
+            try:
+                a, b = row["start"], row["end"]
+                if isinstance(a, bool) or isinstance(b, bool) or not 0 <= float(a) <= float(b) <= 1e12:
+                    raise InvalidRow(i)
+            except (KeyError, TypeError, ValueError, OverflowError) as error:
+                raise InvalidRow(i) from error
+        return [dict(row, start=float(row["start"]), end=float(row["end"]), text=row["text"].strip())
+                for row in rows]
     if ext not in {".srt", ".vtt"}:
         raise UnsupportedFormat("Choose an SRT, VTT or transcript JSON file.")
     # Convert deliberately tolerates dropped cues. Here even one would
     # invalidate the promise that all the original times will survive.
-    text = convert._decode_text(path.read_bytes(), str(path))
+    text = convert._decode_text(raw, str(path))
     vtt = ext == ".vtt"
     rows = convert._parse_cue_format(text, str(path), vtt=vtt, keep_lines=True)
     timing_count = 0
@@ -78,9 +102,11 @@ def _read(path: Path) -> list[dict]:
             note = False
         elif block_start and vtt and re.match(r"^\s*NOTE(?:[ \t]|$)", line):
             note = True
-        block_start = not line.strip()
-        if not note and "-->" in line:
+        if not note and "-->" in line and (
+            block_start or convert._timing(line) or re.search(r"(?:^\s*\d+:|-->\s*\d+:)", line)
+        ):
             timing_count += 1
+        block_start = not line.strip()
     if timing_count != len(rows):
         raise ValueError("Check for missing text or invalid subtitle times.")
     return rows
@@ -96,13 +122,16 @@ class Draft:
     revision: int = 0
     damaged: Path | None = None
     carried: int | None = None
+    fingerprint: bytes | None = None
 
     @classmethod
     def open(cls, source: Path, target: str, *, folder: Path | None = None,
              segments: list[dict] | None = None) -> Draft:
         if not _TARGET.fullmatch(target):
             raise InvalidTarget("Enter a language code such as es.")
-        rows = _read(source) if segments is None else segments
+        target = {"zh-hans": "zh-Hans", "zh-hant": "zh-Hant"}.get(target.lower(), target.lower())
+        raw = source.read_bytes() if segments is None else b""
+        rows = _read(source, raw) if segments is None else segments
         lines = [Line(float(s["start"]), float(s["end"]), str(s["text"]), speaker_prefix(s))
                  for s in rows]
         if not lines or any(not normalize_subtitle_text(line.original) or
@@ -114,6 +143,8 @@ class Draft:
         root.mkdir(parents=True, exist_ok=True)
         suffix = f".{target.lower()}.sqlite3"
         draft = cls(source, target, lines, root / (key + suffix))
+        if segments is None:
+            draft.fingerprint = hashlib.sha256(raw).digest()
         try:
             draft._load()
         except sqlite3.DatabaseError as exc:
@@ -164,16 +195,28 @@ class Draft:
                 line.translation = translation
             self.carried = len(self.lines) - self.empty
 
-    def _restore(self, db: sqlite3.Connection) -> None:
+    def _restore(self, db: sqlite3.Connection, *, legacy: bool = False, verify: bool = False) -> None:
         state = db.execute("SELECT position, revision FROM state").fetchone()
-        saved = db.execute("SELECT id, translation FROM cues ORDER BY id").fetchall()
+        prefix = "''" if legacy else "prefix"
+        saved = db.execute(f"SELECT id, translation, original, start, end, {prefix} FROM cues ORDER BY id").fetchall()
         if not state or len(saved) != len(self.lines) or not 0 <= state[0] < len(self.lines):
             raise IncompleteDraft("Incomplete translation draft.")
-        self.position, self.revision = state
-        for i, (row_id, translation) in enumerate(saved):
-            if row_id != i or not isinstance(translation, str):
+        if verify and state != (self.position, self.revision):
+            raise StaleDraft
+        for i, (row_id, translation, original, a, b, label) in enumerate(saved):
+            line = self.lines[i]
+            expected = line.prefix + line.original if legacy else line.original
+            if (row_id != i or not isinstance(translation, str)
+                    or (original, a, b) != (expected, line.start, line.end)
+                    or (not legacy and label != line.prefix)):
                 raise IncompleteDraft("Incomplete translation draft.")
-            self.lines[i].translation = translation
+            if verify:
+                if line.translation != translation:
+                    raise StaleDraft
+            else:
+                line.translation = translation
+        if not verify:
+            self.position, self.revision = state
 
     def _seed(self, source: str) -> None:
         # Path-bound drafts have no language column. Only their full original
@@ -181,11 +224,14 @@ class Draft:
         identity = [source, self.target, [(s.start, s.end, s.original, s.prefix) for s in self.lines]]
         key = hashlib.sha256(json.dumps(identity).encode()).hexdigest()
         old = self.database.with_name(key + ".sqlite3")
+        if self.target != self.target.lower() and not old.is_file():
+            identity[1] = self.target.lower()
+            old = self.database.with_name(hashlib.sha256(json.dumps(identity).encode()).hexdigest() + ".sqlite3")
         if old.is_file():
             try:
                 with closing(sqlite3.connect(old.absolute().as_uri() + "?mode=ro", uri=True)) as db:
                     db.execute("BEGIN")
-                    self._restore(db)
+                    self._restore(db, legacy=True)
             except sqlite3.DatabaseError as exc:
                 raise IncompleteDraft("Cannot read the old draft.") from exc
         else:
@@ -221,7 +267,13 @@ class Draft:
                                  (position, self.revision))
             if updated.rowcount != 1:
                 raise StaleDraft("The draft changed in another window. Copy your text and reopen it.")
-            if db.execute("UPDATE cues SET translation=? WHERE id=?", (text, index)).rowcount != 1:
+            line = self.lines[index]
+            changed = db.execute(
+                "UPDATE cues SET translation=? WHERE id=? AND original=? AND prefix=? "
+                "AND start=? AND end=? AND translation=?",
+                (text, index, line.original, line.prefix, line.start, line.end, line.translation),
+            )
+            if changed.rowcount != 1:
                 raise IncompleteDraft("Incomplete translation draft.")
         self.revision += 1
         self.lines[index].translation = text
@@ -252,12 +304,23 @@ class Draft:
             subtitle_qc.limits_for_language(self.target))
         return any(issue.code in {"reading_speed", "line_too_long"} for issue in issues)
 
-    def save(self, *, use_original: bool = False, folder: Path | None = None) -> Path:
+    @property
+    def suggested_name(self) -> str:
+        ext = ".vtt" if self.source.suffix.lower() == ".vtt" else ".srt"
+        suffix = "." + self.target + ext
+        # Leave room for collision numbers on both byte- and UTF-16-limited volumes.
+        stem = self.source.stem.encode("utf8")[:240 - len(suffix)].decode("utf8", "ignore")
+        return stem + suffix
+
+    def save(self, *, use_original: bool = False, folder: Path | None = None,
+             destination: Path | None = None, snapshot: bool = False) -> Path:
         if self.empty and not use_original:
             raise ValueError("Untranslated lines remain.")
         vtt = self.source.suffix.lower() == ".vtt"
         ext = ".vtt" if vtt else ".srt"
-        path = (folder or self.source.parent) / (self.source.stem + "." + self.target + ext)
+        path = destination or (folder or self.source.parent) / self.suggested_name
+        if path.suffix.lower() != ext:
+            path = Path(str(path) + ext)
         clock = fmt_vtt_time if vtt else fmt_srt_time
         escape = escape_vtt_text if vtt else escape_cue_separator
         # Do not call prepare_cues here. It repairs short/overlapping cues.
@@ -267,4 +330,16 @@ class Draft:
             if not vtt:
                 parts.append(f"{i}\n")
             parts.append(f"{clock(line.start)} --> {clock(line.end)}\n{escape(text)}\n\n")
-        return Path(convert._publish_new_output(str(path), "".join(parts).encode("utf8")))
+        payload = "".join(parts).encode("utf8")
+        # Hold the writer lock through publication so no other keep can supersede this check.
+        with closing(sqlite3.connect(self.database)) as db, db:
+            db.execute("BEGIN IMMEDIATE")
+            self._restore(db, verify=True)
+            if self.fingerprint is not None and not (snapshot and destination):
+                try:
+                    current = hashlib.sha256(self.source.read_bytes()).digest()
+                except OSError as error:
+                    raise SourceChanged from error
+                if current != self.fingerprint:
+                    raise SourceChanged
+            return Path(convert._publish_new_output(str(path), payload))
