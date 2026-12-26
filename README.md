@@ -551,7 +551,7 @@ than the CPU ([docs/INSTALL.md](docs/INSTALL.md); how the speed is measured: [do
 - Automatic translation into languages other than English is offered only by the optional
   [AI tools](#ai-tools-for-a-finished-transcript-optional), as a bilingual SRT.
 - **File → Translate subtitles…** lets you type a translation beside an SRT, WebVTT or transcript JSON
-  without a model. **Ctrl+Enter** keeps a line and advances. A moved file finds its draft. Editing the
+  without a model. **Ctrl+Enter** (**Command+Return** on Mac) keeps a line and advances. A moved file finds its draft. Editing the
   source starts a new version that can reuse unchanged lines. **Save** creates a separate language-coded
   SRT or VTT with the original times and no styles. [How to resume and export](docs/TRANSLATE_SUBTITLES.md).
 

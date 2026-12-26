@@ -4,6 +4,7 @@ from tkinter import font, ttk
 
 import pytest
 
+from app import shortcuts
 from app.dialogs import translate_subtitles as ui
 from core import subtitle_translate
 from core.subtitle_translate import Draft
@@ -30,6 +31,38 @@ def editor(tmp_path, monkeypatch):
     root.update()
     yield dialog
     root.destroy()
+
+
+@pytest.mark.parametrize("mac,modifier,hint", [(True, "Command", "⌘Return"), (False, "Control", "Ctrl+Enter")])
+def test_editor_shortcuts_match_platform(editor, monkeypatch, mac, modifier, hint):
+    monkeypatch.setattr(shortcuts, "is_mac", lambda: mac)
+    # Record the sequences before Tk maps Command to a different modifier on X11.
+    bindings = {}
+    bind = tk.Misc.bind
+
+    def record(widget, sequence=None, func=None, add=None):
+        if func and sequence in ("<Command-f>", "<Control-f>", "<Command-Return>", "<Control-Return>"):
+            bindings[widget, sequence] = func
+            return
+        return bind(widget, sequence, func, add)
+
+    monkeypatch.setattr(tk.Misc, "bind", record)
+    child = ui.Editor(editor, editor.draft)
+    child.update()
+    assert (child, f"<{modifier}-f>") in bindings
+    assert (child.box, f"<{modifier}-Return>") in bindings
+    assert len(bindings) == 2
+    labels = [button.cget("text") for frame in child.winfo_children()
+              for row in frame.winfo_children() for button in row.winfo_children()
+              if isinstance(button, ttk.Button)]
+    assert any(hint in label for label in labels)
+    child.box.insert("1.0", "می‌روم")
+    event = tk.Event()
+    event.state = 0
+    assert bindings[child.box, f"<{modifier}-Return>"](event) == "break"
+    wait(child)
+    assert child.draft.position == 1
+    assert child.draft.lines[0].translation == "می‌روم"
 
 
 def test_keep_find_and_save(editor, monkeypatch):

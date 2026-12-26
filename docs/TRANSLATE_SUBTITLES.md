@@ -13,9 +13,9 @@ without a language model. The optional AI tool that makes a bilingual SRT is a s
 
 1. Select a row. Read the full original above the typing box. Long lines can appear shortened in the
    table. When you start from the viewer, double-click a row to go to that point in the recording.
-2. Type your translation. **Ctrl+Enter** saves it in the draft and moves to the next line. Selecting
+2. Type your translation. **Ctrl+Enter** (**Command+Return** on Mac) keeps it in the draft and moves to the next line. Selecting
    another row or closing the window also keeps your edit. A crash can lose what you are still typing.
-3. Use **Ctrl+F** to search both columns. **Find next** wraps to the beginning. **Next empty line**
+3. Use **Ctrl+F** (**Command+F** on Mac) to search both columns. **Find next** wraps to the beginning. **Next empty line**
    takes you to a line you still need to translate.
 4. Review the warning symbol beside a time. The translation may be too long for a line or too fast
    to read in the time available. The warning does not block saving.

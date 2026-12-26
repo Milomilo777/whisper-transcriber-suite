@@ -11,7 +11,7 @@ from pathlib import Path
 from tkinter import filedialog, font, messagebox, ttk
 from typing import Any
 
-from app import rtl_layout
+from app import rtl_layout, shortcuts
 from app.domain.languages import SUBTITLE_LANGUAGES, subtitle_language_label
 from app.i18n import _, ngettext, one_row, reading_order
 from app.theme import script_fonts
@@ -162,13 +162,14 @@ class Editor(tk.Toplevel):
         search = ttk.Entry(bar, width=14)
         search.pack(side="left", fill="x", expand=True)
         search.bind("<Return>", lambda event: self.find(search.get()))
-        self.bind("<Control-f>", lambda event: search.focus_set())
+        shortcuts.bind_shortcut(self, "f", search.focus_set)
         ttk.Button(bar, text=_("Find next"), command=lambda: self.find(search.get())).pack(side="left", padx=8)
         ttk.Button(bar, text=_("Next empty line"), command=lambda: self.find("")).pack(side="left")
         footer = ttk.Frame(body)
         footer.pack(side="bottom", fill="x", pady=(8, 0))
         ttk.Button(footer, text=_("Save"), command=self.save).pack(side="right")
-        ttk.Button(footer, text=_("Keep and next (Ctrl+Enter)"), command=self.advance,
+        keep = _("Keep and continue ({shortcut})", shortcut=shortcuts.accel_text("Return"))
+        ttk.Button(footer, text=keep, command=self.advance,
                    style="Accent.TButton").pack(side="right", padx=8)
         ttk.Label(footer, textvariable=self.status, width=1).pack(side="left", fill="x", expand=True)
         fields = ttk.Frame(body)
@@ -180,7 +181,7 @@ class Editor(tk.Toplevel):
         script_fonts.use_text_font(self.original)
         script_fonts.use_text_font(self.box)
         self.view = EditView(self.box)
-        self.box.bind("<Control-Return>", self.advance)
+        shortcuts.bind_shortcut(self.box, "Return", self.advance)
         self.tree = tree = ttk.Treeview(body, columns=("time", "source", "target"),
                                         show="headings", selectmode="browse", height=4)
         face = font.Font(root=tree, font=ttk.Style(tree).lookup("Treeview", "font"))
