@@ -1625,7 +1625,7 @@ def _rescue_resumed(
             from . import separator
             audio_path = separator.separate_vocals(audio_path, enabled=True, log=log_cb)
         except Exception as e:  # noqa: BLE001
-            log(f"WARN: Demucs separation failed (using original audio): {e}", log_cb)
+            log(f"WARN: Voice separation failed (using original audio): {e}", log_cb)
         if task.cancelled:
             return segments_data
     audio_path, _ = _maybe_denoise(audio_path, duration=duration, log_cb=log_cb)
@@ -4672,9 +4672,8 @@ def transcribe(
             _ensure_default_backend_loaded(log_cb)
         _remember_task_device(task, whisper=True)
 
-        # Optional Demucs vocal-separation pre-process (v0.8 Phase 2).
-        # Returns the input path unchanged when demucs isn't installed or
-        # the feature is off, so this is safe to always call.
+        # Optional separation of the voice from music. Returns the input path
+        # unchanged when the feature is off or nothing worked.
         _clue_phase(task, "worker.prepare")
         source_before_processing = _source_before_processing(task)
         audio_path = _audio_input(task)
@@ -4687,7 +4686,7 @@ def transcribe(
                     log=log_cb,
                 )
             except Exception as e:  # noqa: BLE001
-                log(f"WARN: Demucs separation failed (using original audio): {e}", log_cb)
+                log(f"WARN: Voice separation failed (using original audio): {e}", log_cb)
                 audio_path = _audio_input(task)
             if _stopped_early(task, log_cb):
                 return
@@ -5145,7 +5144,7 @@ def _transcribe_via_alt_backend(
                 log=log_cb,
             )
         except Exception as e:  # noqa: BLE001
-            log(f"WARN: Demucs separation failed (using original audio): {e}", log_cb)
+            log(f"WARN: Voice separation failed (using original audio): {e}", log_cb)
             audio_path = _audio_input(task)
         if _stopped_early(task, log_cb):
             return
@@ -6147,7 +6146,7 @@ def resume_transcription(
                     log=log_cb,
                 )
             except Exception as e:  # noqa: BLE001
-                log(f"WARN: Demucs separation failed (using original audio): {e}", log_cb)
+                log(f"WARN: Voice separation failed (using original audio): {e}", log_cb)
                 demucs_tail_path = slice_path
             if _stopped_early(task, log_cb, slice_path):
                 return True

@@ -1255,7 +1255,7 @@ def build_about_sections() -> list[AboutSection]:
                 _("Voice Activity Detection (Silero VAD), tunable"),
                 _("Word-level timestamps (opt-in)"),
                 _("Optional stable-ts word-alignment refinement"),
-                _("Optional Demucs vocal-separation pre-processing"),
+                _("Separate voices from music first (slow)"),
             ]),
         ]),
         (_("Output formats"), [

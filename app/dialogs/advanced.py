@@ -1717,7 +1717,7 @@ class AdvancedDialog(tk.Toplevel):
             body, _("Silence & noise"),
             _("How the audio is prepared before the model hears it: skip "
             "silent stretches (VAD), reduce background noise, or isolate "
-            "vocals from music (Demucs) — plus flagging of lines that look "
+            "vocals from music — plus flagging of lines that look "
             "hallucinated. 'Apply noisy-audio preset' at the bottom sets "
             "these for a typical non-studio recording."),
         )
@@ -1801,9 +1801,9 @@ class AdvancedDialog(tk.Toplevel):
             ).grid(row=6, column=0, columnspan=3, sticky="w", padx=8, pady=4)
             help_icon(
                 options,
-                _with_term(_("Pre-process noisy audio with Demucs vocals separation"), _("Demucs isolates vocals from background music/noise before "
-                "transcribing. Can improve accuracy on noisy recordings; "
-                "adds processing time.")),
+                _("Separates the voice from background music before transcribing. "
+                "Helps when loud music covers the speech; leave it off for clear "
+                "recordings. The first use downloads a small model (30 MB)."),
             ).grid(row=6, column=3, sticky="w", padx=(0, 8), pady=4)
 
         # Hallucination detector toggle (v0.8).
@@ -1832,9 +1832,8 @@ class AdvancedDialog(tk.Toplevel):
             "crowded room, a phone call): turns on VAD + denoise "
             "(fixed 'medium', not 'auto') + hallucination flagging, and "
             "raises the VAD threshold so background noise is less "
-            "likely to be misread as speech. Does NOT turn on Demucs — "
-            "that's a much heavier download/step, opt into it above "
-            "separately if this preset alone isn't enough."),
+            "likely to be misread as speech. Does not separate voices "
+            "from music: turn that on above if music covers the speech."),
         ).grid(row=8, column=3, sticky="w", padx=(0, 8), pady=(8, 10))
         more.lift()  # last in the section, and in the Tab order
         return noise

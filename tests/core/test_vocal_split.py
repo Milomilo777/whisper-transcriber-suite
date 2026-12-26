@@ -1,0 +1,306 @@
+"""The built-in voice/music separation (core.vocal_split) and how core.separator uses it."""
+from __future__ import annotations
+
+import hashlib
+import sys
+import threading
+import time
+import types
+import wave
+from pathlib import Path
+
+import numpy as np
+import pytest
+
+from core import distribution, offline, separator, vocal_split as vs
+from core.media_audio import AudioPreparationCancelled, job_cancelled
+
+ROOT = Path(__file__).resolve().parents[2]
+
+
+def _wav(path: Path, seconds: float = 1.0, rate: int = 44100, level: float = 0.3) -> Path:
+    t = np.arange(int(seconds * rate)) / rate
+    with wave.open(str(path), "wb") as out:
+        out.setnchannels(1)
+        out.setsampwidth(2)
+        out.setframerate(rate)
+        out.writeframes((np.sin(2 * np.pi * 440 * t) * level * 32767).astype("<i2").tobytes())
+    return path
+
+
+@pytest.fixture
+def no_demucs(tmp_path, monkeypatch):
+    monkeypatch.setattr(separator, "is_available", lambda: False)
+    monkeypatch.setattr(separator, "cache_dir", lambda: tmp_path / "stems")
+
+
+# ---------------------------------------------------------------- core.separator
+
+
+def test_an_install_without_demucs_separates(tmp_path, monkeypatch, no_demucs):
+    source = _wav(tmp_path / "بابا و من.wav")
+    calls = []
+    monkeypatch.setattr(vs, "split", lambda src, target, *, log=None: calls.append(src) or _wav(target))
+    logs: list[str] = []
+    stem = separator.separate_vocals(str(source), log=logs.append)
+    assert stem != str(source) and Path(stem).is_file()
+    assert separator.separate_vocals(str(source)) == stem
+    assert calls == [str(source)]
+    assert not [line for line in logs if line.startswith("WARN")]
+
+
+def test_demucs_that_fails_leaves_the_work_to_the_built_in_model(tmp_path, monkeypatch, no_demucs):
+    def broken(*_a, **_kw):
+        raise RuntimeError("torchcodec is missing")
+
+    monkeypatch.setattr(separator, "is_available", lambda: True)
+    monkeypatch.setattr(separator, "_run_demucs_cli", broken)
+    monkeypatch.setattr(vs, "split", lambda src, target, *, log=None: _wav(target))
+    source = _wav(tmp_path / "talk.wav")
+    logs: list[str] = []
+    assert separator.separate_vocals(str(source), log=logs.append) != str(source)
+    assert not [line for line in logs if line.startswith("WARN")]
+
+
+def test_a_failure_is_said_once_and_the_recording_is_used(tmp_path, monkeypatch, no_demucs):
+    def failed(*_a, **_kw):
+        raise RuntimeError("no room")
+
+    monkeypatch.setattr(vs, "split", failed)
+    source = _wav(tmp_path / "talk.wav")
+    logs: list[str] = []
+    assert separator.separate_vocals(str(source), log=logs.append) == str(source)
+    warnings = [line for line in logs if line.startswith("WARN: ")]
+    assert len(warnings) == 1 and "no room" in warnings[0] and "pip install" not in warnings[0]
+    assert not list((tmp_path / "stems").iterdir())
+
+
+def test_a_cancelled_job_gets_no_warning(tmp_path, monkeypatch, no_demucs):
+    token = job_cancelled.set(lambda: True)
+    try:
+        source = _wav(tmp_path / "talk.wav")
+        logs: list[str] = []
+        assert separator.separate_vocals(str(source), log=logs.append) == str(source)
+        assert not [line for line in logs if line.startswith("WARN")]
+    finally:
+        job_cancelled.reset(token)
+
+
+# ---------------------------------------------------------------- pieces
+
+
+@pytest.mark.parametrize("piece, context", [(10, 0), (10, 3), (7, 7)])
+def test_the_pieces_join_to_the_stream(piece, context):
+    rng = np.random.default_rng(piece + context)
+    for total in (0, 1, 9, 10, 13, 14, 20, 23, 97, 200):
+        stream = np.arange(2 * total, dtype=np.float32).reshape(2, total)
+        cuts = np.sort(rng.integers(0, total + 1, size=5))
+        blocks = np.split(stream, cuts, axis=1)
+        out, at = [], 0
+        for window, first, end in vs._pieces(iter(blocks), piece, context):
+            assert window.shape[1] <= piece + 2 * context
+            out.append(window[:, first:end])
+            assert first == min(at, context)  # what came before is heard
+            at += end - first
+        joined = np.concatenate(out, axis=1) if out else stream[:, :0]
+        assert np.array_equal(joined, stream), total
+
+
+# ---------------------------------------------------------------- the worker
+
+
+class _Session:
+    """An onnxruntime session whose network gives the spectrum back; ``gain`` 0 = no voice found."""
+
+    gain = 1.0
+    calls = 0
+    #: The numbers of a real model, smaller.
+    meta = {"n_fft": "512", "hop_length": "256", "dim_f": "512", "dim_t": "256"}
+
+    def __init__(self, path, options, providers):
+        assert providers == ["CPUExecutionProvider"] and not options.enable_cpu_mem_arena
+
+    def get_modelmeta(self):
+        return types.SimpleNamespace(custom_metadata_map=self.meta)
+
+    def run(self, _outputs, inputs):
+        type(self).calls += 1
+        layers = inputs["input"]
+        assert layers.dtype == np.float32 and layers.shape == (1, 4, 512, 256)
+        return [layers * self.gain]
+
+
+@pytest.fixture
+def engine(monkeypatch):
+    onnxruntime = pytest.importorskip("onnxruntime")
+    monkeypatch.setattr(onnxruntime, "InferenceSession", _Session)
+    monkeypatch.setattr(vs, "CONTEXT", 4096)
+    monkeypatch.setattr(vs, "MODEL_FFT", 1024)
+    monkeypatch.setattr(_Session, "gain", 1.0)
+    monkeypatch.setattr(_Session, "calls", 0)
+    return _Session
+
+
+@pytest.mark.parametrize("length", [1, 700, 40000, 65280])
+def test_the_transforms_give_the_sound_back(engine, length):
+    model = vs._Model("model")
+    t = np.arange(length) / vs.MODEL_RATE
+    sound = np.stack([np.sin(2 * np.pi * 440 * t), np.sin(2 * np.pi * 3000 * t)]).astype(np.float32) * 0.4
+    voice = model.voice(sound)
+    assert voice.shape == sound.shape
+    if length > 5000:  # the lowest bins and the cut end of a short piece are not the same
+        assert np.abs(voice - sound)[:, 2048:-2048].max() < 0.01
+
+
+def test_the_voice_keeps_the_length_and_has_no_joints(tmp_path, engine):
+    source = _wav(tmp_path / "long.wav", seconds=61.3, rate=22050)
+    heard: list[float] = []
+    level = vs._separate(str(source), str(tmp_path / "voice.wav"), "model", heard.append)
+    with wave.open(str(tmp_path / "voice.wav")) as out:
+        assert (out.getframerate(), out.getnchannels()) == (16000, 1)
+        assert out.getnframes() / 16000 == pytest.approx(61.3, abs=0.01)
+        sound = np.frombuffer(out.readframes(out.getnframes()), "<i2") / 32768
+    # No hole and no click at the joints: the tone goes on.
+    blocks = np.abs(sound[1600:-1600][: len(sound) // 1600 * 1600 - 3200]).reshape(-1, 160).max(axis=1)
+    assert blocks.min() > 0.2 and np.abs(np.diff(sound[1600:-1600])).max() < 0.1
+    assert engine.calls == -(-int(61.3 * 44100) // (256 * 255 - 2 * 4096))
+    assert level == pytest.approx(0, abs=0.5)
+    assert heard == sorted(heard) and heard[-1] == pytest.approx(1, abs=0.01)
+
+
+def test_music_without_a_voice_is_reported(tmp_path, engine, monkeypatch):
+    monkeypatch.setattr(engine, "gain", 0.001)
+    level = vs._separate(str(_wav(tmp_path / "a.wav")), str(tmp_path / "b.wav"), "model", lambda _f: None)
+    assert level < vs.SILENT_DB
+
+
+def test_silence_is_not_called_music(tmp_path, engine):
+    source = _wav(tmp_path / "a.wav", level=0)
+    assert vs._separate(str(source), str(tmp_path / "b.wav"), "model", lambda _f: None) == 0
+
+
+# ---------------------------------------------------------------- the caller
+
+
+def _worker(monkeypatch, code: str) -> None:
+    monkeypatch.setattr(vs, "ensure_model", lambda log=None: Path("model"))
+    monkeypatch.setattr(vs, "_worker_command", lambda: [sys.executable, "-u", "-c", "import json,sys,time\n" + code])
+
+
+def test_the_caller_reports_progress(tmp_path, monkeypatch):
+    _worker(monkeypatch, "r=json.loads(sys.stdin.readline())\nprint('native noise')\n"
+                         "for f in (.05,.35,.38,.9): print(json.dumps({'progress': f}))\n"
+                         "open(r['target'],'w').write(r['source'])\nprint(json.dumps({'level_db': -3.0}))")
+    logs: list[str] = []
+    vs.split("بابا.m4a", tmp_path / "voice.wav", log=logs.append)
+    assert (tmp_path / "voice.wav").read_text() == "بابا.m4a" or (tmp_path / "voice.wav").stat().st_size
+    assert [line.rsplit(" ", 1)[1] for line in logs] == ["30%", "90%"]
+
+
+@pytest.mark.parametrize("code, error, text", [
+    ("sys.stderr.write('bad model\\n'); sys.exit(3)", RuntimeError, "code 3: .*bad model"),
+    ("print(json.dumps({'error': 'cannot read it'}))", RuntimeError, "cannot read it"),
+    ("print(json.dumps({'level_db': -70.0}))", vs.NoVoiceFound, "no voice"),
+])
+def test_a_worker_that_fails_raises_a_reason(tmp_path, monkeypatch, code, error, text):
+    _worker(monkeypatch, code)
+    with pytest.raises(error, match=text):
+        vs.split("a.wav", tmp_path / "voice.wav")
+
+
+def test_cancel_stops_the_worker(tmp_path, monkeypatch):
+    _worker(monkeypatch, "time.sleep(60)")
+    started: list = []
+    popen = vs.subprocess.Popen
+
+    def spy(*args, **kw):
+        started.append(popen(*args, **kw))
+        return started[-1]
+
+    monkeypatch.setattr(vs.subprocess, "Popen", spy)
+    stop = threading.Event()
+    token = job_cancelled.set(stop.is_set)
+    threading.Timer(0.5, stop.set).start()
+    begin = time.monotonic()
+    try:
+        with pytest.raises(AudioPreparationCancelled):
+            vs.split("a.wav", tmp_path / "voice.wav")
+    finally:
+        job_cancelled.reset(token)
+    assert time.monotonic() - begin < 20
+    assert started[0].poll() is not None
+
+
+# ---------------------------------------------------------------- the model
+
+
+@pytest.fixture
+def release(tmp_path, monkeypatch):
+    """A small file in the place of the published model; ``release.sent`` counts the downloads."""
+    from core import verified_download
+
+    data = b"model" * 50
+    state = types.SimpleNamespace(sent=0, data=data, path=tmp_path / "separation" / "model.onnx")
+
+    def fetch(url, part, *, size, **_kw):
+        state.sent += 1
+        time.sleep(0.3)
+        part.write_bytes(data)
+        return True
+
+    monkeypatch.setattr(verified_download, "_fetch", fetch)
+    monkeypatch.setattr(vs, "model_path", lambda: state.path)
+    monkeypatch.setattr(vs, "MODEL_SIZE", len(data))
+    monkeypatch.setattr(vs, "MODEL_SHA256", hashlib.sha256(data).hexdigest())
+    return state
+
+
+def test_two_jobs_of_a_queue_fetch_the_model_once(release):
+    found, errors = [], []
+
+    def job():
+        try:
+            found.append(vs.ensure_model())
+        except Exception as e:  # noqa: BLE001
+            errors.append(e)
+
+    jobs = [threading.Thread(target=job) for _ in range(3)]
+    for thread in jobs:
+        thread.start()
+    for thread in jobs:
+        thread.join(30)
+    assert (errors, found, release.sent) == ([], [release.path] * 3, 1)
+    assert release.path.read_bytes() == release.data
+
+
+def test_a_damaged_model_is_fetched_again(release):
+    vs.ensure_model()
+    release.path.write_bytes(b"x" * len(release.data))
+    vs.ensure_model()
+    assert release.sent == 2 and release.path.read_bytes() == release.data
+
+
+def test_work_offline_uses_the_model_on_disk_and_fetches_none(release, monkeypatch):
+    monkeypatch.setattr(offline, "is_offline", lambda: True)
+    with pytest.raises(offline.OfflineModeError):
+        vs.ensure_model()
+    monkeypatch.setattr(offline, "is_offline", lambda: False)
+    vs.ensure_model()
+    monkeypatch.setattr(offline, "is_offline", lambda: True)
+    assert vs.ensure_model() == release.path and release.sent == 1
+
+
+# ---------------------------------------------------------------- every build
+
+
+def test_every_build_can_start_the_worker(monkeypatch):
+    monkeypatch.setattr(sys, "frozen", True, raising=False)
+    assert vs._worker_command() == [sys.executable, "--vocal-split-worker"]
+    monkeypatch.setattr(sys, "frozen", False, raising=False)
+    assert vs._worker_command()[-2:] == ["-m", "core.vocal_split"]
+    assert '"--vocal-split-worker" in sys.argv' in (ROOT / "gui.py").read_text(encoding="utf-8")
+    for spec in ("whisper_project_onedir.spec", "whisper_project_onefile.spec",
+                 "platform/macos/pyinstaller/whisper_project_mac.spec"):
+        assert "'core.vocal_split'" in (ROOT / spec).read_text(encoding="utf-8"), spec
+    monkeypatch.setattr(distribution, "is_store_build", lambda: True)
+    assert not distribution.launch_allowed(["--vocal-split-worker"])

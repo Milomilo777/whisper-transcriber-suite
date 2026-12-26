@@ -1368,3 +1368,38 @@ time alone doubles or loses a word whenever the two readings time it differently
 
 **Consequences:** A resume decodes a few seconds twice. Saved lines are never changed. When too few of the saved
 words are recognised, the rest is decoded from the saved position, as before.
+---
+
+## 0029 — Separate the voice from music with a small built-in model
+
+**Status:** Accepted
+**Date:** 2026-12-26
+
+**Context:** The option needed the `demucs` package with torch. No published build has it, a frozen build cannot
+install it, and the person only saw a warning naming a `pip` command.
+
+**Decision:** `core/vocal_split.py` runs the UVR MDX-NET vocal model 9482 (30 MB, downloaded once and checked against its
+pinned SHA-256) with onnxruntime, which every build ships for voice-activity detection. The work runs in its own process
+and in pieces of 5 seconds with half a second of context, so memory does not grow with the recording. An installed
+Demucs is still preferred; when it fails, the built-in model takes over. When next to nothing is left, or anything
+fails, the original recording is used and the log says why.
+
+**Measured** (100 s of read English under three pieces of music; words that differ from what the same Whisper small model
+writes for the clean recording):
+
+| Recording | As it is | Separated |
+|---|---|---|
+| clean | 0 % | 3 % |
+| music 6 dB louder than the speech | 15, 16, 24 % | 9, 9, 14 % |
+| music 12 dB louder | 74, 49, 53 % | 23, 14, 23 % |
+
+A two-core laptop of 2014 needs about 57 % of the length of the recording and 0.8 GB of memory. Clean speech gains nothing, so the option
+stays off by default.
+
+**Rejected:**
+- Installing Demucs on demand: about 2 GB with torch, and impossible in the macOS and Linux apps.
+- Spleeter through sherpa-onnx: five times faster, but it let most of two of the three pieces of music through.
+- The larger UVR model Voc_FT: about 1 dB better, three times slower, and 2.6 GB of memory.
+- sherpa-onnx's own UVR code: it uses a spectrum size of 4096 where these models were trained with 6144, which loses 4 to 9 dB.
+
+**Consequences:** The setting keeps its name, `demucs_enabled`. The Microsoft Store edition keeps the option hidden.

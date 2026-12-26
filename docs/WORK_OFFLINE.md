@@ -43,7 +43,7 @@ connection to `203.0.113.1`, a lookup of `work-offline-check.invalid` and a UDP 
 
 - The counts and the event list come from the window's own process. Transcription and
   voice-clone workers install the same guard in their own process; yt-dlp and ffmpeg are not
-  started by the actions that would go online, and Demucs is only told to stay offline through
+  started by the actions that would go online, and Demucs (where it is installed) is only told to stay offline through
   proxy and Hugging Face settings. Refusals in other processes are not counted in the window, but
   the TCP connections of the processes the app started are part of the 10-second check.
 - The check sees what is open at that moment. A connection that opens and closes between two

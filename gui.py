@@ -760,6 +760,9 @@ def main() -> int:
     if "--diarize-worker" in sys.argv:
         from core.diarization_worker import main as _diarize_worker_main
         return _diarize_worker_main()
+    if "--vocal-split-worker" in sys.argv:
+        from core.vocal_split import main as _vocal_split_worker_main
+        return _vocal_split_worker_main()
 
     stdio_mcp = sys.argv[1:] == ["mcp"]
     if not stdio_mcp:

@@ -220,7 +220,7 @@ they did before.
 ## Related
 
 - `demucs_enabled` (**vocal separation**) is a different tool: it splits
-  vocals from music and needs a ~150 MB model plus torch. Denoise is for
+  vocals from music and downloads a 30 MB model on first use. Denoise is for
   hiss, hum and rumble, costs nothing extra, and the two can be combined
   — separation runs first, then denoise.
 - [CONFIG.md](CONFIG.md) — the three `denoise_*` keys.

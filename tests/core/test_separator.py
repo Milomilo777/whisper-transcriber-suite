@@ -11,10 +11,18 @@ import pytest
 from core import separator as sep
 
 
+@pytest.fixture(autouse=True)
+def _no_built_in_model(monkeypatch):
+    """These tests are about Demucs and the cache; tests/core/test_vocal_split.py has the rest."""
+    def split(*_a, **_kw):
+        raise RuntimeError("not in this test")
+
+    monkeypatch.setattr(sep.vocal_split, "split", split)
+
+
 def test_is_available_false_when_demucs_missing(monkeypatch):
     monkeypatch.setitem(sys.modules, "demucs", None)
     assert sep.is_available() is False
-    assert "demucs" in sep.availability_reason()
 
 
 def test_is_available_restores_gc_state():
@@ -40,16 +48,6 @@ def test_separate_vocals_disabled_returns_input(tmp_path):
     src = tmp_path / "audio.wav"
     src.write_bytes(b"riff")
     assert sep.separate_vocals(str(src), enabled=False) == str(src)
-
-
-def test_separate_vocals_missing_demucs_returns_input(tmp_path, monkeypatch):
-    monkeypatch.setattr(sep, "is_available", lambda: False)
-    src = tmp_path / "audio.wav"
-    src.write_bytes(b"riff")
-    logs: list[str] = []
-    out = sep.separate_vocals(str(src), enabled=True, log=logs.append)
-    assert out == str(src)
-    assert any("demucs" in s.lower() for s in logs)
 
 
 def test_separate_vocals_cache_hit_skips_demucs(tmp_path, monkeypatch):

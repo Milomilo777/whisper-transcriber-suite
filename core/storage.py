@@ -150,7 +150,7 @@ class MoveResult:
     kept: bool
 
 
-_CACHE_DIRS = ("pylibs", "llm", "tts", "denoise", "demucs",
+_CACHE_DIRS = ("pylibs", "llm", "tts", "denoise", "demucs", "separation",
                "tools/llama.cpp", "tools/deno", "tools/yt-dlp")
 _LOCATION_KEYS = ("storage_folder", "hub_folder", "model_path", "ai_model_path",
                   "language_model_previous")

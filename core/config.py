@@ -345,9 +345,9 @@ DEFAULT_CONFIG = {
     # pixels; empty = bottom of the screen) and text height in pixels at 96 dpi.
     "caption_window_geometry": "",
     "caption_window_font_size": 28,
-    # v0.8 Phase 2 — Demucs vocal-separation pre-process (off by default;
-    # heavy dep, large model). When True + demucs installed, transcribe
-    # pipeline runs the input through Demucs first and feeds Whisper the
+    # Vocal separation (off by default; the name is from the time when only
+    # Demucs could do it, see core/separator.py). When True, the transcribe
+    # pipeline separates the voice from the music and feeds Whisper the
     # vocals stem.
     "demucs_enabled": False,
     # Cap (MB) on the demucs vocals-separation cache; oldest stems are
@@ -600,10 +600,8 @@ DEFAULT_CONFIG = {
 #     the file and may pick "off" for material that only sounds noisy to
 #     a human ear; the user clicking this button IS the signal that
 #     cleanup should actually run.
-#   demucs_enabled is deliberately NOT part of this preset — it's a heavy
-#     opt-in dependency (pulls torch) and a big download; a one-click
-#     preset silently starting that is a worse surprise than leaving it
-#     for the user to opt into separately.
+#   demucs_enabled is deliberately NOT part of this preset: it is slow, starts
+#     a download, and only helps when music covers the speech.
 NOISY_AUDIO_PRESET: dict[str, Any] = {
     "vad_enabled": True,
     "vad_threshold": 0.6,

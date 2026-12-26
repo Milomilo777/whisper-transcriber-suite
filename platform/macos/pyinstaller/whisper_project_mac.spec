@@ -370,6 +370,7 @@ a = Analysis(
         'core.server.mcp_files',
         'core.server.mcp_stdio',
     'core.diarization_worker',
+    'core.vocal_split',
         *_fw_hidden,
         *whisper_cpp_hidden,
         *alignment_hidden,

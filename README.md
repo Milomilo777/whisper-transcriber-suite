@@ -485,6 +485,9 @@ the computer and the app runs its default Whisper engine.
 - **Adaptive denoise** (optional, off by default; Advanced → Silence & noise) measures each recording first and
   in Auto strength only cleans it when the measurement says that helps. It re-measures its own output and goes back to the
   original if it removed speech. It uses the bundled ffmpeg only ([docs/DENOISE.md](docs/DENOISE.md)).
+- **Vocal separation** (optional, off by default; Advanced → Silence & noise → More options → **Separate voices from
+  music first**) takes loud background music away before the speech is read. It downloads a 30 MB model once and then
+  works offline, on the processor, without a graphics card.
 - **Word-timing refinement** (optional, stable-ts, about 700 MB on first use) tightens word timestamps to
   about ±50 ms at 10–30% more time.
 - A recording with no speech saves the selected output files without any transcribed speech.
@@ -1229,6 +1232,7 @@ For the Portable ZIP, delete its folder.
 
 Yes, optionally: **Advanced → Silence & noise → adaptive denoise** measures the noise first, cleans, in Auto strength, only when
 that helps, and goes back to the original if cleaning removed speech.
+When loud music covers the speech, **Separate voices from music first** in the same section keeps only the voice.
 
 ### Can it summarise a transcript or answer questions about it?
 

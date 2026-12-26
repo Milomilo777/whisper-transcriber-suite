@@ -106,7 +106,7 @@ def launch_allowed(args: list[str]) -> bool:
     """Reject private helper and server entry points before importing them."""
     if not is_store_build():
         return True
-    return not any(arg in {"--voice-clone-worker", "--diarize-worker", "--diarization",
+    return not any(arg in {"--voice-clone-worker", "--diarize-worker", "--vocal-split-worker", "--diarization",
                            "serve", "mcp"} for arg in args)
 
 
