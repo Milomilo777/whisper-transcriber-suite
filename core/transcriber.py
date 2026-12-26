@@ -2178,6 +2178,7 @@ def _write_periodic_checkpoint(
             expected_legacy=legacy if not receipt else b"",
             allow_missing=not selected and not _preserves_earlier_run(task),
             published_receipts=published,
+            published_digests=getattr(task, "checkpoint_digests", None),
         )
         # Advance the writer's guard at publication. A transient failure
         # reading the new file may suppress a UI offer but must never make
@@ -2556,6 +2557,7 @@ def _write_outputs(
 def _keep_output_recovery(
     source: str, segments: list[dict[str, Any]], language: str,
     chapters: list[dict[str, Any]] | None, reason: str, run: dict[str, Any] | None = None,
+    *, raw_receipts: dict[str, bytes] | None = None,
 ) -> str:
     """Save an independently named JSON transcript; never rotate or remove it."""
     import json
@@ -2577,6 +2579,10 @@ def _keep_output_recovery(
         if stream.read() != payload:
             raise OSError("Completed transcript recovery could not be verified")
         _checkpoint._strict_sync(stream)
+    if raw_receipts is not None:
+        import hashlib
+
+        raw_receipts[kept] = hashlib.sha256(payload).digest()
     return kept
 
 
@@ -2600,7 +2606,8 @@ def _keep_finished_text(
                "audio_track": getattr(task, "audio_track", None), "backend": backend, "model": model_name,
                "whisper_task": _translate.normalise_task(getattr(task, "whisper_task", None))}
         task._finished_copy = _keep_output_recovery(
-            task.file_path, segments, language, None, "The output files were not written yet.", run)
+            task.file_path, segments, language, None, "The output files were not written yet.", run,
+            raw_receipts=getattr(task, "raw_receipts", None))
     except Exception as e:  # noqa: BLE001 - the outputs can still be written
         logger.warning("Could not keep the finished text: %s", e)
         log(f"Note: could not keep a copy of the finished text: {e}", log_cb)
