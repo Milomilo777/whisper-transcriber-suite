@@ -52,6 +52,19 @@ exec "$REPO_ROOT/.venv/bin/python" "$REPO_ROOT/gui.py" ${1:+$1 }"\$@"
 EOF
 }
 
+# Stage in the same directory so failed writes leave the original intact and
+# replacing the launcher cannot truncate another name for the same inode.
+replace_generated() (
+  local file="$1" tmp
+  shift
+  tmp="$(mktemp -- "$file.XXXXXXXX")"
+  trap 'rm -f -- "$tmp"' EXIT
+  "$@" > "$tmp"
+  chmod --reference="$file" "$tmp"
+  mv -fT -- "$tmp" "$file"
+  trap - EXIT
+)
+
 # A matching owner line does not mean a launcher is safe to overwrite. Compare
 # the entire file to the template for its specific path, without executing it.
 refresh_launcher() {
@@ -62,7 +75,7 @@ refresh_launcher() {
   if legacy_launcher_text "$arg" | cmp -s - "$file" ||
      launcher_text "$arg" | cmp -s - "$file" ||
      LC_ALL=C.UTF-8 launcher_text "$arg" | cmp -s - "$file"; then
-    write_launcher "$file" "$arg"
+    LC_ALL=C replace_generated "$file" launcher_text "$arg"
   fi
 }
 

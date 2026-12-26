@@ -199,6 +199,23 @@ def test_update_checks_each_launcher_independently(run_update, tmp_path):
     assert b"REPO_ROOT=" in cli.read_bytes()
 
 
+@pytest.mark.parametrize("fail_replace", [True, False])
+def test_refresh_does_not_truncate_linked_or_unreplaceable_files(run_update, tmp_path, fail_replace):
+    _, entry, gui, cli = _old_install(tmp_path, True, True)
+    paths = (entry, gui, cli)
+    before = {path: path.read_bytes() for path in paths}
+    for path in paths:
+        os.link(path, tmp_path / path.name)
+    if fail_replace:
+        with (tmp_path / "fake-commands.sh").open("a", encoding="utf-8", newline="\n") as startup:
+            startup.write("mv() { return 23; }\n")
+    result, _events = run_update()
+    assert result.returncode == (23 if fail_replace else 0), result.stderr
+    assert {path: (tmp_path / path.name).read_bytes() for path in paths} == before
+    assert all((path.read_bytes() == before[path]) == fail_replace for path in paths)
+    assert set(p for p in (tmp_path / "home").rglob("*") if p.is_file()) == set(paths)
+
+
 def test_update_adds_no_launcher_that_is_not_there(run_update, tmp_path):
     result, _events = run_update()
     assert result.returncode == 0, result.stderr

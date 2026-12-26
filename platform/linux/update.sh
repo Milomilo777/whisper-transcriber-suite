@@ -26,7 +26,7 @@ if [ -x "$VENV/bin/python" ]; then
   refresh_launcher "$CLI_LAUNCHER" transcribe
   if [ -f "$DESKTOP_ENTRY" ] && [ ! -L "$DESKTOP_ENTRY" ] &&
      desktop_text legacy | cmp -s - "$DESKTOP_ENTRY"; then
-    write_desktop_entry
+    replace_generated "$DESKTOP_ENTRY" desktop_text current
   fi
   echo "[whisper] dependencies updated. Launch with: whisper-transcriber-suite"
 else
