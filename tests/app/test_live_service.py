@@ -458,3 +458,19 @@ def test_spawn_failure_is_reported_clearly(monkeypatch):
     lt = LiveTranscriber("gui.py")
     with pytest.raises(LiveWorkerError, match="Could not start"):
         lt.start(wait_ready=False)
+
+
+def test_translation_locks_input_but_publishes_english(wired):
+    from core.live import _result_text
+    lt, proc = wired
+    lt.english_output = True
+    result = {}
+    t = threading.Thread(target=lambda: result.update(lt.transcribe_chunk("chunk.wav")), daemon=True)
+    t.start()
+    assert _wait(lambda: _sent(proc))
+    request = _sent(proc)[0]
+    proc.stdout.push({"event": "live_result", "id": request["id"], "text": "the coast",
+                      "language": "es", "language_probability": .99, "segments": []})
+    t.join(timeout=HANG_TIMEOUT)
+    assert request["whisper_task"] == "translate"
+    assert lt.language == "es" and _result_text(result) == ("the coast", "en")

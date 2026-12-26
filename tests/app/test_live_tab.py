@@ -1934,3 +1934,76 @@ def test_the_tab_opens_while_the_sound_system_does_not_answer(app, root, monkeyp
     assert app.live_status_var.get() == "Idle." and app.live_start_btn.instate(["!disabled"])
     assert app.live_device_map == {"3: USB Mic": 3}
     assert live_tab._SOURCE_MODES[app.live_source_var.get()] == app.app_config["live_source"]
+
+
+def test_live_english_preview_and_dual_guard(built, monkeypatch):
+    built.app_config.update(transcribe_backend="faster_whisper", live_model="tiny.en")
+    built.live_lang_var.set("English")
+    built.live_translate_check.invoke()
+    assert built.live_lang_var.get() == "Auto"
+    assert built.live_keep_var.get()
+    assert "Small" in built.live_source_hint.cget("text") and "500 MB" in built.live_source_hint.cget("text")
+    assert built.live_model_btn.instate(["disabled"])
+    assert built.app_config["live_model"] == "tiny.en"
+    built.live_source_var.set(live_tab._SOURCE_DUAL)
+    live_tab._sync_device_state(built)
+    assert not built.live_translate_var.get()
+    assert built.live_translate_check.instate(["disabled"])
+    built.live_source_var.set(live_tab._SOURCE_MIC)
+    live_tab._sync_device_state(built)
+    assert not built.live_translate_check.instate(["disabled"])
+    built.app_config["transcribe_backend"] = "whisper_cpp"
+    errors = []
+    monkeypatch.setattr(live_tab, "show_error", lambda *a, **kw: errors.append(a))
+    built.live_translate_check.invoke()
+    assert not built.live_translate_var.get()
+    assert "Faster-Whisper" in str(errors)
+
+
+def test_live_translation_skips_corrections_and_forces_small(built, root, monkeypatch):
+    import app.services.live_service as service
+    from core import live, live_model
+
+    worker, session = {}, {}
+
+    class Decoder:
+        def __init__(self, entry, **kwargs):
+            worker.update(kwargs)
+
+        def start(self, **kwargs):
+            pass
+
+        def wait_ready(self):
+            pass
+
+    class Capture:
+        def __init__(self, **kwargs):
+            session.update(kwargs)
+
+        def start(self):
+            pass
+
+    monkeypatch.setattr(service, "LiveTranscriber", Decoder)
+    monkeypatch.setattr(live, "LiveSession", Capture)
+    monkeypatch.setattr(live_model, "is_downloaded", lambda cfg: True)
+    built.app_config.update(transcribe_backend="faster_whisper", live_model="tiny.en", corrections="Jon = John")
+    built.post_to_main = built.posted.append
+    built.live_translate_check.invoke()
+    live_tab._start_session(built, "mic")
+    _drain_posted(built, root, lambda: built.live_session is not None)
+    assert worker["model_slug"] == "small" and worker["english_output"]
+    assert session["keep_recording"] and not session.get("correct_line")
+    assert built.live_translate_check.instate(["disabled"])
+    built.live_session = None
+
+
+def test_live_translation_cannot_fall_back(built, monkeypatch):
+    from core import live_model, model_manager
+
+    def fail(*a, **kw):
+        raise OSError("offline")
+
+    monkeypatch.setattr(model_manager, "ensure_model", fail)
+    monkeypatch.setattr(live_model, "is_downloaded", lambda cfg: False)
+    with pytest.raises(OSError, match="offline"):
+        live_tab._prepare_live_model(built, "es", english=True)
