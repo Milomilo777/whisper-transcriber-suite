@@ -6212,7 +6212,11 @@ class App(tk.Tk):
         """Save the accepted input choices before the first network read."""
         from core import live_model, sample_clip
 
-        if self.model_setup_running or self._closing:
+        if self._closing:
+            return
+        if self.model_setup_running:
+            self.log(for_person(_("Downloading required model"),
+                                detail="Model download already in progress — please wait."))
             return
         slug = sample_clip.SAMPLE_MODEL if sample else str(self.app_config["whisper_model"])
         selection = task_settings.model_selection(self.app_config)
@@ -6221,6 +6225,9 @@ class App(tk.Tk):
             cfg = live_model.live_model_config(self.app_config, slug)
             available = bool(cfg and live_model.is_downloaded(cfg))
         if not available and not self._ask_model_download(sample=sample):
+            if not self._closing:
+                self.log(for_person(_("Model is required"),
+                                    detail="Transcription cancelled: the Whisper model is required."))
             return
         if self._closing or selection != task_settings.model_selection(self.app_config):
             return
