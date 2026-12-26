@@ -1643,7 +1643,8 @@ class TranscriptViewer(tk.Toplevel):
         if hint is None:
             return
         reading = self._reading_enabled.get()
-        hint.configure(text=_("Double-click a sentence to play it.") if reading and self.vlc_player
+        playable = self.__dict__.get("vlc_player") is not None
+        hint.configure(text=_("Double-click a sentence to play it.") if reading and playable
                        else _("Double-click a sentence to correct it.") if reading
                        else _("Right-click a line to correct it."))
         if reading or not self._flag_reason.cget("text"):
@@ -3725,6 +3726,12 @@ class TranscriptViewer(tk.Toplevel):
             label=_("Save as clip…"),
             state="normal" if part is not None and self._clip_cancel is None else "disabled",
             command=lambda: part and self._save_clip(*part),
+        )
+        from app.dialogs import viewer_reread
+        menu.add_command(
+            label=_("Read this part again…"),
+            state="normal" if lines and self.media_path else "disabled",
+            command=lambda revision=self.segments: viewer_reread.show(self, revision, lines),
         )
 
     def _on_mark_key(self, event: tk.Event) -> str | None:

@@ -1496,7 +1496,8 @@ def test_right_click_menu_reused_and_destroyed_with_viewer(sample_json, monkeypa
             ]
             assert leftover == [viewer._row_menu]
             menu = leftover[0]
-            assert menu.index("end") == 8
+            assert menu.index("end") == 9
+            assert menu.entrycget(9, "label") == tv_mod._("Read this part again…")
             assert menu.entrycget(0, "label") == tv_mod._("Change speaker on this line…")
         finally:
             viewer._on_close()
