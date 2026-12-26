@@ -167,6 +167,8 @@ class Watch:
         self.viewer = viewer
         self.store = Recovery(viewer.json_path, viewer._disk_stamp, viewer.segments)
         self.original = viewer.segments
+        self.stamp = viewer._disk_stamp
+        self.checking: str | None = None
         self.last: tuple[Cues | None, Draft | None] = (None, None)
         self.found: Snapshot | None = None
         self.ready = Event()
@@ -183,27 +185,68 @@ class Watch:
             self.ready.set()
         self.store.prune()
 
+    def _unchanged(self) -> bool:
+        v = self.viewer
+        return (not v._closing and v.segments is self.original and v._disk_stamp == self.stamp
+                and not v._ear and not v._cue_drafts)
+
+    def _verify(self, snapshot: Snapshot, *, accepted: bool) -> None:
+        """Check the source off Tk both before asking and after the modal wait."""
+        v = self.viewer
+        done = Event()
+        matches = False
+
+        def read() -> None:
+            nonlocal matches
+            try:
+                matches = file_stamp(self.store.source) == self.stamp
+            finally:
+                done.set()
+
+        def poll() -> None:
+            self.checking = None
+            if not self._unchanged():
+                return
+            if not done.is_set():
+                self.checking = v.after(30, poll)
+                return
+            if not matches:
+                return
+            if accepted:
+                lines, typing = snapshot
+                self.store.accepted = True
+                v._apply_edit(lines, _("Recover corrections"))
+                if typing:
+                    v._correct_by_ear(*typing)
+                self._snapshot()
+                return
+            recover = messagebox.askyesno(
+                _("Unsaved transcript edits"), _("Recover the unsaved corrections?"), parent=v,
+            )
+            if not self._unchanged():
+                return
+            if recover:
+                self._verify(snapshot, accepted=True)
+            else:
+                self.store.decline()
+
+        Thread(target=read, name="verify-viewer-draft", daemon=True).start()
+        self.checking = v.after(30, poll)
+
     def tick(self) -> None:
         v = self.viewer
         if v._closing:
             return
         self.timer = v.after(2000, self.tick)
-        ear = v._ear
         if self.ready.is_set() and self.found:
-            lines, typing = self.found
+            if self._unchanged():
+                self._verify(self.found, accepted=False)
             self.found = None
-            if v.segments is self.original and not ear and not v._cue_drafts:
-                recover = messagebox.askyesno(
-                    _("Unsaved transcript edits"), _("Recover the unsaved corrections?"), parent=v,
-                )
-                if not recover:
-                    self.store.decline()
-                elif v.segments is self.original and not v._cue_drafts and not v._closing:
-                    self.store.accepted = True
-                    v._apply_edit(lines, _("Recover corrections"))
-                    if typing:
-                        v._correct_by_ear(typing[0], typing[1])
-                    ear = v._ear
+        self._snapshot()
+
+    def _snapshot(self) -> None:
+        v = self.viewer
+        ear = v._ear
         draft = ear.draft() if ear else None
         cues = v.segments if v._dirty or draft else None
         if self.store.failed and not self.warned:
@@ -215,5 +258,8 @@ class Watch:
 
     def close(self) -> None:
         self.viewer.after_cancel(self.timer)
+        if self.checking:
+            self.viewer.after_cancel(self.checking)
+            self.checking = None
         if self.last[0] is not None:
             self.store.submit(None, None)

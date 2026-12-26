@@ -104,6 +104,19 @@ def test_no_late_viewer(finished, stale):
     opened.assert_not_called()
 
 
+def test_reopening_a_draft_does_not_move_an_active_ear_edit(finished, monkeypatch):
+    app, job, path, _, _drain = finished
+    prepared = viewer.prepare_transcript(str(path), job)
+    ear = SimpleNamespace(leave=Mock(return_value=False))
+    existing = SimpleNamespace(winfo_exists=lambda: True, _ear=ear, _disk_stamp=prepared.stamp)
+    monkeypatch.setitem(viewer._OPEN_VIEWERS, prepared.key, existing)
+    assert viewer.open_viewer(app, str(path), prepared=prepared, activate=False) is existing
+    ear.leave.assert_not_called()
+    # Opening a search hit actually moves the cursor. Let the editor veto it.
+    assert viewer.open_viewer(app, str(path), initial_seek_seconds=1.5, activate=False) is existing
+    ear.leave.assert_called_once_with(1.5)
+
+
 def test_txt_only_opens_reported_file(finished):
     app, job, path, opened, drain = finished
     txt = path.with_suffix(".txt")

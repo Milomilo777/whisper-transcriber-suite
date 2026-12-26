@@ -195,7 +195,7 @@ def test_failure_to_remember_keeps_manual_edit(viewer, monkeypatch):
     strip.tick.invoke()
     remember.assert_not_called()
     strip.apply.invoke()
-    remember.assert_called_once_with({}, ["Conolly"], "Connolly")
+    remember.assert_called_once_with({}, ["Conolly"], "Connolly", whole_run=True)
     assert viewer.segments[1]["text"] == "Connolly again."
     assert "read only" in vf.notify.call_args.args[1]
 
@@ -208,7 +208,7 @@ def test_single_occurrence_can_be_remembered_without_edit(viewer, monkeypatch):
     assert strip.apply.instate(["disabled"])
     strip.tick.invoke()
     strip.apply.invoke()
-    remember.assert_called_once_with({}, ["Conolly"], "Connolly")
+    remember.assert_called_once_with({}, ["Conolly"], "Connolly", whole_run=True)
     assert viewer.segments is original
 
 
@@ -221,3 +221,46 @@ def test_tick_wraps_both_long_words_without_cutting_them_off(viewer):
     assert strip.tick.winfo_reqwidth() <= strip.tick.winfo_width()
     text = strip.tick.cget("text").replace("\n", "")
     assert first in text and second in text
+
+
+@pytest.mark.parametrize("wrong,right,compound", [
+    ("Neil", "Neal", "O'Neil O’Neil Neil’s Neil-Jones"),
+    ("GPT4", "GPT5", "GPT4-32k GPT4.1 Foo-GPT4"),
+    ("北京大学", "北京大學", "北京大学生 读北京大学"),
+    ("カタカナ", "カタガナ", "カタカナさん カタカナ語"),
+    ("กรุงเทพ", "กรุงเทบ", "ไปกรุงเทพครับ"),
+    ("می‌روم", "می‌رود", "نمی‌روم می‌روم‌تا"),
+    ("Hùng", "Hưng", "Hùng-Anh"),
+    ("الكتاب", "الكتتب", "والكتاب"),
+])
+def test_whole_run_in_preview_and_after_restart(wrong, right, compound, monkeypatch):
+    rows = [{"text": right}, {"text": compound}, {"text": f"({wrong})"}]
+    changed, count = vf.preview(rows, 0, (wrong, right))
+    assert count == 1 and changed[1] is rows[1] and changed[2]["text"] == f"({right})"
+    settings = {"corrections": "old = new"}
+    monkeypatch.setattr(corrections.config, "update_config", lambda change: change(settings))
+    corrections.remember({}, [wrong], right, whole_run=True)
+    rules = corrections.parse(settings["corrections"]).rules
+    assert corrections.correct_text(f"{compound} {wrong} old", rules) == (f"{compound} {right} new", 2)
+    assert corrections.add_rule(settings["corrections"], wrong, "Other") == f"old = new\n{wrong} = Other"
+
+
+@pytest.mark.parametrize("pair", ["He She", "It We", "On In", "The They", "His Her", "Sie Wir"])
+def test_common_words_cannot_become_global_rules(pair):
+    wrong, right = pair.split()
+    assert vf.suggest(f"It is {wrong} now", f"It is {right} now") is None
+
+
+def test_count_matches_in_one_line_and_limit_short_mixed_script():
+    fix = ("北京大学", "北京大學")
+    assert vf.preview([{"text": fix[1]}, {"text": "。".join([fix[0]] * 20)}], 0, fix) is None
+    assert vf.preview([{"text": fix[1]}, {"text": fix[0]}], 0, fix)[1] == 1
+    assert vf.suggest("今天，北京1。", "今天，北京2。") is None
+    assert vf.suggest("今天，北京大学。", "今天，北京大學。") == fix
+
+
+def test_legacy_literal_marker_does_not_enable_bulk_changes():
+    rules = corrections.parse("[whole] Neil = test").rules
+    assert corrections.correct_text("Neil met [whole] Neil", rules) == ("Neil met test", 1)
+    assert corrections.add_rule("[whole] Neil = test", "Neil", "Neal", whole_run=True).startswith(
+        "[whole] Neil = test\n")

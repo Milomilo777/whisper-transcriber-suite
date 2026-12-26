@@ -63,9 +63,11 @@ def test_decline_never_hides_a_replacement(source):
 
 def test_decline_through_viewer_does_not_prompt_again(source, monkeypatch):
     written(source)
+    callbacks = []
     viewer = SimpleNamespace(
         json_path=str(source), _disk_stamp=file_stamp(str(source)), segments=json.loads(source.read_bytes()),
-        _ear=None, _cue_drafts=set(), _dirty=False, _closing=False, after=lambda *args: 1,
+        _ear=None, _cue_drafts=set(), _dirty=False, _closing=False,
+        after=lambda delay, cb: callbacks.append(cb) or len(callbacks),
     )
     asked = []
     monkeypatch.setattr(vr.messagebox, "askyesno", lambda *a, **k: asked.append(a) or False)
@@ -73,6 +75,11 @@ def test_decline_through_viewer_does_not_prompt_again(source, monkeypatch):
         watch = vr.Watch(viewer)
         assert watch.ready.wait(5)
         watch.tick()
+        deadline = time.monotonic() + 5
+        while watch.checking:
+            assert time.monotonic() < deadline
+            time.sleep(.005)
+            callbacks.pop()()
         assert watch.store.idle.wait(5)
     assert len(asked) == 1
     assert viewer.segments == json.loads(source.read_bytes())
