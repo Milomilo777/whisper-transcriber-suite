@@ -48,6 +48,7 @@ def test_task_exports_to_recovery_folder_when_destination_fails(tmp_path, monkey
     folder = Path(saved[0]).parent
     assert folder.parent == _checkpoint.user_data_dir() / "transcript-recovery"
     assert str(folder) in caplog.text and "saved" in caplog.text
+    assert "音声" in folder.name
     assert "Completed clipped transcript" in Path(saved[0]).read_text(encoding="utf-8")
     assert isinstance(json.loads(Path(saved[1]).read_text(encoding="utf-8")), list)
     assert json.loads(recovery_files()[0].read_text(encoding="utf-8"))["segments"] == SEGMENTS
@@ -305,6 +306,19 @@ def test_full_disk_writer_message(code, prefix):
         assert "disk space" not in shown
     else:
         assert shown == "Not enough free disk space for this text."
+
+
+@pytest.mark.parametrize("name", ["می‌خوانم", "録音", "talk"])
+def test_recovery_folder_uses_a_safe_short_recording_name(tmp_path, name):
+    from core.task import TranscriptionTask
+
+    blocked = tmp_path / "blocked"
+    blocked.touch()
+    source = str(tmp_path / (name + ":?*" + "録" * 60 + ".wav"))
+    paths = tr._write_task_outputs(TranscriptionTask(source), str(blocked / "export"), SEGMENTS, source, ["txt"])
+    folder = Path(paths[0]).parent.name
+    assert folder.startswith("exports-" + name)
+    assert not set(":?*") & set(folder) and len(folder.encode()) <= 160
 
 
 def test_full_disk_preserves_recovery_advice():

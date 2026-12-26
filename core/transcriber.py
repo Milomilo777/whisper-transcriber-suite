@@ -2447,7 +2447,10 @@ def _retry_output_destination(
     # The complete JSON is already verified on disk. An isolated folder and
     # default names avoid reusing the destination and naming template.
     try:
-        folder = tempfile.mkdtemp(prefix="exports-", dir=Path(recovery_path).parent)
+        from .finish_hooks import safe_note_stem
+
+        name = safe_note_stem(Path(audio_path).stem)[:32]
+        folder = tempfile.mkdtemp(prefix=f"exports-{name}-", dir=Path(recovery_path).parent)
         retry = _write_outputs_impl(
             os.path.join(folder, "transcript"), segments_data, audio_path, formats,
             **{**writer_options, "template": "{base}.{ext}"},
