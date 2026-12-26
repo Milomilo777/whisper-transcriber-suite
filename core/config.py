@@ -2524,6 +2524,9 @@ def load_config(*, fetch_online: bool = True, cached_only: bool = False) -> dict
             )
             merged[k] = json.loads(json.dumps(default))
             continue
+        # None means the GPU has not been checked. Keep either measured answer.
+        if k == "large_model_gpu" and isinstance(merged[k], bool):
+            continue
         if not isinstance(merged[k], type(default)):
             # Special-case: bool defaults accept int (Python's bool is int).
             if isinstance(default, bool) and isinstance(merged[k], int):
