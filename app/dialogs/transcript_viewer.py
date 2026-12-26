@@ -2166,18 +2166,22 @@ class TranscriptViewer(tk.Toplevel):
             _("Chinese"): "zh", _("Japanese"): "ja", _("Korean"): "ko",
             _("Cantonese"): "yue",
         }
-        ttk.Label(parent, text=_("Review findings; edit cues with the transcript tools. "
-                               "Checks never change or save your transcript."),
-                  wraplength=px(340)).pack(fill="x", pady=(0, 8))
         self._qc_limits_var = tk.StringVar()
         heading = ttk.Frame(parent)
         heading.pack(fill="x")
         ttk.Label(heading, text=_("Reading profile")).pack(side="left")
-        help_icon(heading, lambda: self._qc_limits_var.get()).pack(side="left")
+
+        def guidance() -> str:
+            return (_("Review findings; edit cues with the transcript tools. "
+                      "Checks never change or save your transcript.")
+                    + "\n\n" + self._qc_limits_var.get() + "\n\n"
+                    + _("Select a finding to show its cue and seek media."))
+
+        help_icon(heading, guidance).pack(side="left")
         self._qc_language_var = tk.StringVar(value=_("Transcript language"))
-        profile = ttk.Combobox(parent, textvariable=self._qc_language_var,
+        profile = ttk.Combobox(heading, textvariable=self._qc_language_var, width=1,
                                values=list(self._qc_profiles), state="readonly")
-        profile.pack(fill="x")
+        profile.pack(side="left", fill="x", expand=True, padx=(4, 0))
         profile.bind("<<ComboboxSelected>>", lambda _event: self._refresh_quality())
         self._qc_summary_var = tk.StringVar()
         ttk.Label(parent, textvariable=self._qc_summary_var, wraplength=px(340)).pack(
@@ -2215,8 +2219,9 @@ class TranscriptViewer(tk.Toplevel):
         # The rows under the findings list are packed from the bottom BEFORE the
         # list's frame, so a short window shrinks the list instead of pushing the
         # break preview and its Apply buttons out of view.
-        self._qc_detail_var = tk.StringVar(value=_("Select a finding to show its cue and seek media."))
+        self._qc_detail_var = tk.StringVar()
         detail = ttk.Label(parent, textvariable=self._qc_detail_var, wraplength=px(340))
+        detail.bind("<Configure>", lambda e: detail.configure(wraplength=max(1, e.width - 6)))
         detail.pack(fill="x", side="bottom", before=frame)
         self._qc_preview_var = tk.StringVar(value="")
         preview = self._qc_preview_label = ttk.Label(parent, textvariable=self._qc_preview_var, wraplength=px(340),
@@ -2229,14 +2234,15 @@ class TranscriptViewer(tk.Toplevel):
             command=lambda: self._apply_selected_line_break(), state="disabled",
         )
         self._qc_apply_break_btn.pack(side="left")
-        self._qc_apply_all_breaks_btn = ttk.Button(
-            qc_actions, text=_("Apply all line breaks"),
-            command=lambda: self._apply_all_line_breaks(), state="disabled",
-        )
-        self._qc_apply_all_breaks_btn.pack(side="left", padx=(6, 0))
-        ttk.Button(parent, text=_("Split long subtitles"), command=lambda: short_subtitles.run(
+        more = self._qc_more_btn = ttk.Menubutton(qc_actions, text=_("More"), direction="above")
+        bulk = self._qc_bulk = tk.Menu(more, tearoff=False)
+        bulk.add_command(label=_("Apply all line breaks"), state="disabled",
+                         command=lambda: self._apply_all_line_breaks())
+        bulk.add_command(label=_("Split long subtitles"), command=lambda: short_subtitles.run(
             self, self._qc_profiles.get(self._qc_language_var.get()) or _language_code(self.language),
-        )).pack(side="bottom", before=qc_actions, anchor="w", pady=(4, 0))
+        ))
+        more.configure(menu=bulk)
+        more.pack(side="left", padx=(6, 0))
         self._qc_tree.bind("<<TreeviewSelect>>", self._on_qc_select)
 
     def _ensure_quality(self) -> None:
@@ -2277,11 +2283,11 @@ class TranscriptViewer(tk.Toplevel):
         else:
             summary = f"{_('Error')}: {errors} · {_('Warning')}: {len(self._qc_issues) - errors}"
         self._qc_summary_var.set(summary)
-        self._qc_detail_var.set(_("Select a finding to show its cue and seek media."))
+        self._qc_detail_var.set("")
         self._qc_preview_var.set("")
         self._qc_apply_break_btn.state(["disabled"])
         has_suggestions = any(issue.suggestion for issue in self._qc_issues)
-        self._qc_apply_all_breaks_btn.state(["!disabled"] if has_suggestions else ["disabled"])
+        self._qc_bulk.entryconfigure(0, state="normal" if has_suggestions else "disabled")
         for row, issue in enumerate(self._qc_issues):
             self._qc_tree.insert("", "end", iid=str(row), values=(
                 issue.index + 1, _("Error") if issue.severity == "error" else _("Warning"),

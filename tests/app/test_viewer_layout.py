@@ -142,3 +142,22 @@ def test_mixed_filter_and_karaoke_switch_direction(create):
     v.update()
     assert str(v.tree.column("text", "anchor")) == "e"
     assert v.segments[1]["text"] == second
+
+
+def test_quality_explanation_in_help_and_room_for_findings(create, monkeypatch):
+    tips = []
+    original = tv.help_icon
+
+    def help_icon(parent, text, **kw):
+        tips.append(text)
+        return original(parent, text, **kw)
+
+    monkeypatch.setattr(tv, "help_icon", help_icon)
+    v = create("A very long subtitle. " * 20, True)
+    tab = v._qc_tree.master.master
+    v._right_notebook.select(tab)
+    v.update()
+    assert not any(isinstance(w, ttk.Label) and "Review findings" in w["text"] for w in widgets(tab))
+    assert any("Review findings" in str(t()) and "characters/s" in str(t()) for t in tips if callable(t))
+    assert v._qc_tree.winfo_height() > tab.winfo_height() // 3
+    assert v._qc_tree.get_children()
