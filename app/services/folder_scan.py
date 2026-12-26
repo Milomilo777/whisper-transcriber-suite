@@ -14,6 +14,7 @@ from typing import Any
 from core.burn_subs import SUBBED_STEM_RE
 from core.history import HistoryDB
 from core.paths import render_filename_template, too_long_for_windows
+from core.translate_task import TRANSLATED_LANGUAGE, translated_base
 from core.watcher import is_download_intermediate, is_media_file
 
 MAX_FILES = 1000
@@ -40,7 +41,7 @@ class ScanResult:
 
     def selected(self, include_subfolders: bool = True, skip_done: bool = True) -> list[str]:
         return [p for p in self.files if (include_subfolders or p not in self.nested)
-                and (not skip_done or p not in self.done)]
+                and (not skip_done or p not in self.done)][:MAX_FILES]
 
 
 def _key(path: str) -> str:
@@ -99,8 +100,10 @@ def _transcript(path: str, folder: str) -> bool:
                 rest = stream.read(limit + 1)
                 if len(rest) > limit:
                     return False
-                obj = json.loads(buf + rest)
-                return isinstance(obj.get("segments"), list)
+                segments = json.loads(buf + rest).get("segments")
+                return isinstance(segments, list) and all(
+                    isinstance(row, dict) and isinstance(row.get("text"), str) for row in segments
+                )
             if not buf.startswith("["):
                 return False
             decoder = json.JSONDecoder()
@@ -148,14 +151,18 @@ def _has_transcript(path: str, outputs: Iterable[str], config: Mapping[str, Any]
     if any(is_local_file(p) for p in outputs):
         return True
     base = os.path.splitext(path)[0]
-    if _transcript(base + ".json", folder):
-        return True
     template = str(config.get("output_filename_template") or "{base}.{ext}")
-    if template != "{base}.{ext}" and "{base}" in template:
-        candidate = render_filename_template(template, base=base, ext="json",
-                                             lang=str(config.get("language") or ""))
-        if candidate != base + ".json" and candidate.lower().endswith(".json"):
-            return _transcript(candidate, folder)
+    stems = [(base, str(config.get("language") or ""))]
+    if config.get("translate_to_english"):
+        stems.append((translated_base(base), TRANSLATED_LANGUAGE))
+    for stem, language in stems:
+        if _transcript(stem + ".json", folder):
+            return True
+        if template != "{base}.{ext}" and "{base}" in template:
+            candidate = render_filename_template(template, base=stem, ext="json", lang=language)
+            if (candidate != stem + ".json" and candidate.lower().endswith(".json")
+                    and _transcript(candidate, folder)):
+                return True
     return False
 
 
@@ -187,19 +194,32 @@ def scan(
         if _key(root) != _key(chosen):
             aliases.setdefault(Path(root), set()).add(Path(chosen).absolute())
     stack = [(p, 0) for p in reversed(list(roots.values()))]
+    outputs: dict[str, list[str]] | None = None
 
     def accept(path: str, depth: int) -> bool:
+        nonlocal outputs
         key = _key(path)
         if key in seen:
             return True
-        if len(seen) == MAX_FILES:
+        if outputs is None:
+            try:
+                outputs = history.finished_outputs() if history is not None else {}
+            except Exception:
+                logger.warning("Folder scan could not read history", exc_info=True)
+                outputs = {}
+                result.history_failed = True
+        # Finished rows remain visible and can be included in a new batch.
+        # Only unfinished recordings consume the default addition limit.
+        if _has_transcript(path, _history_paths(path, outputs, aliases), config or {}):
+            result.done.add(path)
+        elif len(seen) - len(result.done) >= MAX_FILES:
             result.capped = True
             return False
         seen.add(key)
         result.files.append(path)
         if depth:
             result.nested.add(path)
-        if progress:
+        if progress and (len(seen) <= MAX_FILES or len(seen) % 100 == 0):
             progress(len(seen))
         return True
 
@@ -209,6 +229,7 @@ def scan(
         if not is_local_file(path):
             result.unavailable.append(path)
         elif not accept(path, 0):
+            stack.clear()
             break
 
     while stack and remaining and not cancelled():
@@ -271,15 +292,4 @@ def scan(
     if cancelled() or not result.files:
         return result
     result.files.sort(key=_natural)
-    try:
-        outputs = history.finished_outputs() if history is not None else {}
-    except Exception:
-        logger.warning("Folder scan could not read history", exc_info=True)
-        outputs = {}
-        result.history_failed = True
-    for path in result.files:
-        if cancelled():
-            break
-        if _has_transcript(path, _history_paths(path, outputs, aliases), config or {}):
-            result.done.add(path)
     return result

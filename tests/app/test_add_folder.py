@@ -40,6 +40,66 @@ def test_configured_json_and_bad_json(tmp_path):
     assert result.done == {str(tmp_path / "ทดสอบ.mp4")}
 
 
+def test_segment_wrapper_requires_text_on_every_row(tmp_path):
+    import json
+
+    rows = {"می‌روم": [None, 17], "中文": [{"start": 0, "end": 1, "scene": "x.jpg"}],
+            "mixed": [{"text": "ok"}, {"text": 22}], "empty": [], "bài": [{"text": "yes"}]}
+    for name, segments in rows.items():
+        (tmp_path / f"{name}.mp3").touch()
+        (tmp_path / f"{name}.json").write_text(json.dumps({"segments": segments}))
+    result = fs.scan([str(tmp_path)])
+    assert result.done == {str(tmp_path / f"{name}.mp3") for name in ("empty", "bài")}
+
+
+def test_translation_checks_english_writer_stem_and_template(tmp_path):
+    from core.translate_task import translated_base
+    from core.writers.json_writer import write
+
+    populate(tmp_path, "เสียง.mp3", "เสียง2.mp3", "เสียง3.mp3", "normal.mp3")
+    text = write([{"start": 0, "end": 1, "text": "Hello"}])
+    for name, suffix in (("เสียง", ".json"), ("เสียง2", ".en.json"), ("เสียง3", ".th.json")):
+        Path(translated_base(str(tmp_path / name)) + suffix).write_text(text, encoding="utf-8")
+    (tmp_path / "normal.json").write_text(text, encoding="utf-8")
+    config = {"output_filename_template": "{base}.{lang}.{ext}", "language": "th"}
+    result = fs.scan([str(tmp_path)], config=config)
+    assert result.done == {str(tmp_path / "normal.mp3")}
+    result = fs.scan([str(tmp_path)], config=dict(config, translate_to_english=True))
+    assert result.selected() == [str(tmp_path / "เสียง3.mp3")]
+
+
+def test_cap_counts_unfinished_after_history_filter(tmp_path):
+    populate(tmp_path, *(f"{i:04}.wav" for i in range(1001)), "done.srt")
+    outputs = {os.path.normcase(str(tmp_path / f"{i:04}.wav")): [str(tmp_path / "done.srt")]
+               for i in range(1000)}
+    history = SimpleNamespace(finished_outputs=lambda: outputs)
+    result = fs.scan([str(tmp_path)], history=history)
+    assert result.selected() == [str(tmp_path / "1000.wav")]
+    assert len(result.done) == 1000 and not result.capped
+    assert len(result.selected(skip_done=False)) == fs.MAX_FILES
+
+
+def test_dialog_limits_additions_after_toggling_skip(folder_app, monkeypatch):
+    import threading
+    from app.dialogs.add_folder import FolderDialog
+
+    dialog = FolderDialog(folder_app, threading.Event())
+    checked = []
+    monkeypatch.setattr(dialog, "_read_lengths", checked.extend)
+    files = [f"{i}.wav" for i in range(fs.MAX_FILES + 1)]
+    dialog.show_result(fs.ScanResult(files=files, done=set(files[:-1])))
+    assert checked == [files[-1]]
+    assert not dialog.warning.cget("text")
+    assert 0 < len(dialog.skipped.get_children()) < len(files) - 1
+    dialog.skip_done.invoke()
+    assert dialog.warning.cget("text")
+    dialog.after(40, folder_app.quit)
+    folder_app.mainloop()
+    assert not dialog.skipped.get_children()
+    dialog.add.invoke()
+    assert folder_app.queued == files[:-1]
+
+
 def test_recognises_writer_array_including_large_transcript(tmp_path):
     from core.writers.json_writer import write
 
