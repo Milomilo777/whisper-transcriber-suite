@@ -1722,17 +1722,12 @@ _QUEUE_FIELDS = (
 
 
 def _public_link(url: str) -> bool:
-    """Only plain page URLs with public selectors. Never save login or signed query strings."""
-    from urllib.parse import parse_qsl, urlsplit
+    """Keep the entire shared address, excluding HTTP user information from recovery."""
+    from urllib.parse import urlsplit
 
     try:
         parts = urlsplit(url)
-        return bool(parts.scheme in ("http", "https") and parts.hostname and parts.username is None
-                    and not parts.fragment and not any(c.isspace() for c in url)
-                    and all(key in {"v", "id", "video", "video_id", "t", "list", "index", "start", "end",
-                                     "si", "feature", "p", "lang", "time_continue"}
-                            and re.fullmatch(r"[\w.-]*", value)
-                            for key, value in parse_qsl(parts.query, keep_blank_values=True)))
+        return bool(parts.scheme in ("http", "https") and parts.hostname and parts.username is None)
     except ValueError:
         return False
 
@@ -5286,9 +5281,8 @@ class DownloadService:
             row = int(getattr(task, "history_id", 0) or 0)
             if row and history.reopen_download(row):
                 return
-            private = "://" in task.url and not _public_link(task.url)
             task.history_id = history.insert_download(
-                url="" if private else task.url, title="" if private else task.title, folder=task.folder,
+                url=task.url, title=task.title, folder=task.folder,
                 format_label=task.format_label,
             )
         except Exception:  # noqa: BLE001
