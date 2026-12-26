@@ -33,6 +33,10 @@ def _change(audio: Path, kind: str) -> None:
         audio.rename(audio.with_name("renamed.wav"))
     elif kind == "touched":
         os.utime(audio, ns=(1, 1))
+    elif kind == "edited":
+        data = audio.read_bytes()
+        audio.write_bytes(data[:-100] + bytes(byte ^ 1 for byte in data[-100:]))
+        os.utime(audio, ns=(1, 1))
     elif kind == "tagged":
         audio.write_bytes(audio.read_bytes() + b"ID3 tag")
     elif kind == "replaced":
@@ -104,7 +108,7 @@ def _assert_saved(run, events, notice):
 @pytest.mark.parametrize("when", ["start", "end"])
 @pytest.mark.parametrize("kind,notice", [
     ("deleted", "moved, renamed or deleted"), ("moved", "moved, renamed or deleted"),
-    ("renamed", "moved, renamed or deleted"), ("touched", "was changed"),
+    ("renamed", "moved, renamed or deleted"), ("edited", "was changed"),
     ("tagged", "was changed"), ("replaced", "was changed"),
 ])
 def test_text_is_saved_in_its_normal_place(run, kind, notice, when):
@@ -127,9 +131,12 @@ def test_a_resumed_run_keeps_its_finished_text_too(run, monkeypatch, complete):
     _assert_saved(run, events, "moved, renamed or deleted")
 
 
-def test_an_unchanged_recording_gets_no_notice(run):
-    events = run.go("nothing")
+@pytest.mark.parametrize("when", ["start", "end"])
+@pytest.mark.parametrize("kind", ["nothing", "touched"])
+def test_an_unchanged_recording_gets_no_notice(run, kind, when):
+    events = run.go(kind, when=when)
     done, = (e for e in events if e["event"] == "done")
+    assert not done.get("source_change")
     assert done["outputs"] and not any("during the transcription" in e.get("message", "") for e in events)
 
 

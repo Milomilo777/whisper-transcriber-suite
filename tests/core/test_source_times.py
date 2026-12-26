@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import os
+import wave
 from types import SimpleNamespace
 
 import pytest
@@ -223,3 +224,16 @@ def test_a_rewritten_passage_of_a_few_seconds_shows(tmp_path):
             stream.seek(second * 32_000)
             stream.write(bytes(8 * 32_000))
         assert media_audio.content_sample(path) == before
+
+
+@pytest.mark.parametrize("change, end", [(touch, 2.0), (mark, 2.0), (edit, None)])
+def test_the_length_is_still_measured_after_a_new_write_time(tmp_path, change, end):
+    path = tmp_path / "talk.wav"
+    with wave.open(str(path), "wb") as sound:
+        sound.setparams((1, 2, 16000, 0, "NONE", ""))
+        sound.writeframes(os.urandom(2 * 32_000))
+    task = TranscriptionTask(str(path))
+    tr._note_run_identity(task)
+    change(path)
+    tr._remember_audio_end(task, str(path))
+    assert task._audio_end == end

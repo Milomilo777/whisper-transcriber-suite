@@ -1891,6 +1891,9 @@ def _source_change(task: TranscriptionTask) -> str:
         return ""
     if current[:4] == _NO_RECORDING:
         return "The recording was moved, renamed or deleted during the transcription."
+    sample = getattr(task, "run_source_sample", "")
+    if current[:3] == expected[:3] and sample and input_sample(task.file_path) == sample:
+        return ""  # only its write time: a sync program or a mark of the web
     return "The recording was changed during the transcription; the text is from before that change."
 
 
