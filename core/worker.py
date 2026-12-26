@@ -100,7 +100,7 @@ if __name__ == "__main__":
 
 try:
     from . import task_settings
-    from ._errors import OUT_OF_MEMORY_NOTE
+    from ._errors import OUT_OF_MEMORY_NOTE, is_memory_os_error
     from ._proc import parent_identity, wait_parent_gone
     from .config import load_config
     from .keep_awake import keep_awake
@@ -946,7 +946,7 @@ def _memory_failure(exc: BaseException) -> bool:
     """Recognise native allocation failures and explicitly wrapped errors."""
     current = exc
     for _ in range(16):
-        if isinstance(current, MemoryError):
+        if isinstance(current, MemoryError) or is_memory_os_error(current):
             return True
         try:
             from .failure_clue import is_ort_bad_alloc
@@ -957,7 +957,7 @@ def _memory_failure(exc: BaseException) -> bool:
             pass
         if isinstance(current, RuntimeError):
             text = str(current).lower()
-            if text in {"std::bad_alloc", "bad allocation", "out of memory",
+            if text in {"std::bad_alloc", "bad allocation", "out of memory", "can't start new thread",
                         "mkl_malloc: failed to allocate memory",
                         "could not create a memory object"} or text.startswith((
                 "cuda failed with error out of memory", "cuda out of memory",
@@ -1088,7 +1088,7 @@ def _report_error(
                 hint = "Check that the recording plays. Try exporting a WAV copy and transcribing it."
             elif failure_site == "worker.decode" and type(exc) is ValueError:
                 hint = "Check that the recording plays. Try a shorter section with Time range."
-            elif failure_site == "worker.language" and isinstance(exc, OSError):
+            elif failure_site == "worker.language" and isinstance(exc, OSError) and not is_memory_os_error(exc):
                 hint = "Check that the recording and model drive are available, then retry."
             elif (failure_site == "worker.postprocess" and type(exc) is RuntimeError
                   and clue.get("observed_code") == "none" and not _memory_failure(exc)):

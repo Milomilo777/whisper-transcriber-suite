@@ -11,6 +11,7 @@ from core import worker
     MemoryError(),
     RuntimeError("std::bad_alloc"),
     RuntimeError("CUDA failed with error out of memory"),
+    RuntimeError("can't start new thread"),
 ])
 def test_out_of_memory_errors_get_the_note(exc):
     message = worker._job_error_message(exc)
@@ -25,6 +26,7 @@ def test_out_of_memory_errors_get_the_note(exc):
     # A file name is not an out-of-memory failure.
     FileNotFoundError(2, "No such file or directory", "C:/talks/Out of memory podcast.mp3"),
     ValueError("could not read 'bad_alloc notes.wav'"),
+    RuntimeError("can't start new thread.wav"),
 ])
 def test_other_errors_are_unchanged(exc):
     assert worker._job_error_message(exc) == str(exc)

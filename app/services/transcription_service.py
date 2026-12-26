@@ -203,6 +203,9 @@ def failure_reason(file_path: str, message: object) -> str:
     from core.watcher import is_media_file
 
     text = _short_message(message)
+    # The worker keeps the original OS or thread error in parentheses for diagnostics.
+    if text == OUT_OF_MEMORY_NOTE or text.startswith(OUT_OF_MEMORY_NOTE + " ("):
+        return OUT_OF_MEMORY_NOTE
     if text in ("The selected file changed. Choose it again.", SOURCE_CHANGED,
                 "The selected recording changed. Choose it again.",
                 "The recording changed during audio preparation. Start a new transcription.",

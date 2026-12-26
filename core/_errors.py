@@ -17,6 +17,7 @@ Two helpers, both additive — adopt at call sites as you touch them
 """
 from __future__ import annotations
 
+import errno
 import logging
 import time
 from typing import Callable, TypeVar
@@ -31,6 +32,11 @@ OUT_OF_MEMORY_NOTE = (
 )
 
 OPEN_KEPT_TEXT = "Open saved JSON with File > Convert transcript."
+
+
+def is_memory_os_error(exc: BaseException) -> bool:
+    """Windows reports an exhausted paging file separately from ENOMEM."""
+    return isinstance(exc, OSError) and (exc.errno == errno.ENOMEM or getattr(exc, "winerror", None) == 1455)
 
 
 def kept_text_note(path: str) -> str:

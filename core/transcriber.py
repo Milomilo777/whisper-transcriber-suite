@@ -36,7 +36,7 @@ from .backends.faster_whisper_be import (
     BatchedInferencePipeline, WhisperModel, segment_decode_end, window_seconds)
 
 from . import _checkpoint, distribution
-from ._errors import OPEN_KEPT_TEXT
+from ._errors import OPEN_KEPT_TEXT, is_memory_os_error
 from ._errors import PublicationChanged as _PublicationChanged
 from ._errors import classify_source_change as _classify_source_change
 from . import language_prior as _language_prior
@@ -780,6 +780,8 @@ def get_duration(path: str) -> float:
     except subprocess.TimeoutExpired as e:
         raise RuntimeError(f"ffprobe timed out for {path}") from e
     except OSError as e:
+        if is_memory_os_error(e):
+            raise
         # FFprobe itself did not start; without this the message reads as if the recording were gone.
         raise RuntimeError(MEDIA_TOOL_MISSING) from e
     if r.returncode != 0 or not r.stdout.strip():
@@ -5857,6 +5859,8 @@ def _slice_audio_from(
         ) from e
     except (FileNotFoundError, OSError) as e:
         _remove_quietly(str(slice_path))
+        if is_memory_os_error(e):
+            raise
         raise RuntimeError(f"ffmpeg binary not available: {e}") from e
     if result.returncode != 0:
         _remove_quietly(str(slice_path))
