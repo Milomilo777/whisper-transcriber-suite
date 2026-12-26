@@ -63,6 +63,10 @@ matches_generated() {
 # replacing the launcher cannot truncate another name for the same inode.
 replace_generated() (
   local file="$1" tmp
+  if [ ! -w "$(dirname -- "$file")" ]; then
+    echo "[whisper] cannot write to $(dirname -- "$file"), kept $file as it is." >&2
+    exit 0
+  fi
   tmp="$(mktemp -- "$file.XXXXXXXX")"
   trap 'rm -f -- "$tmp"' EXIT
   LC_ALL=C "$4" "$5" > "$tmp"
