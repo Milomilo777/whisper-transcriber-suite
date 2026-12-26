@@ -55,6 +55,7 @@ def bounds(lines: list[dict[str, Any]], index: int) -> tuple[float, float] | Non
 class Ear(ttk.Frame):
     timer: str | None = None
     committing = False
+    asking = False
     preedit = False
 
     def __init__(self, viewer: Any, index: int, typing: str | None = None):
@@ -110,7 +111,7 @@ class Ear(ttk.Frame):
             return "break"
         return self.step(delta)
 
-    def show(self, index: int, typing: str | None = None) -> None:
+    def show(self, index: int, typing: str | None = None, *, follow: bool = False) -> None:
         from app.dialogs.transcript_viewer import _seg_text
 
         v = self.viewer
@@ -120,8 +121,10 @@ class Ear(ttk.Frame):
         self.box.delete("1.0", "end")
         self.box.insert("1.0", self.original if typing is None else typing)
         self.box.edit_reset()
-        self.box.focus_set()
         self.counter.configure(text=f"{index + 1} / {len(v.segments)}")
+        if follow:
+            return  # A single click only moves the playhead. Leave keyboard focus in the list.
+        self.box.focus_set()
         item = str(index)
         if v.tree.exists(item):
             v._reselected = item
@@ -167,6 +170,7 @@ class Ear(ttk.Frame):
         for index, cue in enumerate(lines):
             if cue is self.anchor:
                 self.index = index
+                self.counter.configure(text=f"{index + 1} / {len(lines)}")
                 return
         self.stop()
         if not self.has_changes():
@@ -187,21 +191,83 @@ class Ear(ttk.Frame):
             return self.index, self.box.get("1.0", "end-1c")
         return None
 
-    def step(self, delta: int) -> str:
+    def commit(self) -> bool:
         v = self.viewer
         if not self.current():
             notify(v, _("This line changed. Copy your correction before closing."), "warning")
-            return "break"
+            return False
         text = self.box.get("1.0", "end-1c")
         if not text.strip() and self.has_changes():
             notify(v, _("Enter some text first."), "warning")
-            return "break"
+            return False
         self.committing = True
         try:
-            v._commit_cue_text(self.index, text)
+            if not v._commit_cue_text(self.index, text):
+                return False
         finally:
             self.committing = False
         self.original = text
+        self.anchor = v.segments[self.index]
+        return True
+
+    def resolve(self) -> bool:
+        """Keep, drop or cancel before another editor or line takes this one's place."""
+        if self.asking:
+            return False
+        if not self.has_changes():
+            return True
+        self.asking = True
+        try:
+            answer = messagebox.askyesnocancel(
+                _("Unsaved transcript edits"),
+                _("Keep your correction to line {n}?\n\n"
+                  "Yes: keep it in the transcript.\nNo: discard it.\nCancel: continue editing.",
+                  n=self.index + 1),
+                parent=self.viewer, default="cancel",
+            )
+        finally:
+            self.asking = False
+        if answer is None or (answer and not self.commit()):
+            self.box.focus_set()
+            return False
+        return True
+
+    def follow(self, index: int) -> bool:
+        """Move with the selected line without implicitly playing it."""
+        if self.index == index:
+            return True
+        if not self.resolve():
+            v = self.viewer
+            item = str(self.index)
+            if v.tree.exists(item):
+                v._reselected = item
+                v.tree.focus(item)
+                v.tree.selection_set(item)
+                v.tree.see(item)
+            else:
+                v.tree.focus("")
+                v.tree.selection_set(())
+            return False
+        self.stop()
+        self.show(index, follow=True)
+        return True
+
+    def leave(self, seconds: float | None = None) -> bool:
+        """Let the transport move within the current cue without ending the edit."""
+        if seconds is not None and self.current():
+            from app.dialogs.transcript_viewer import _seg_float
+
+            if _seg_float(self.anchor, "start") <= seconds < _seg_float(self.anchor, "end"):
+                return True
+        if not self.resolve():
+            return False
+        self.finish()
+        return True
+
+    def step(self, delta: int) -> str:
+        v = self.viewer
+        if not self.commit():
+            return "break"
         targets = v.filtered_indices if delta > 0 else reversed(v.filtered_indices)
         target = next((i for i in targets if (i-self.index)*delta > 0), None)
         if target is None:
@@ -259,6 +325,10 @@ class Ear(ttk.Frame):
         ):
             self.box.focus_set()
             return "break"
+        self.finish()
+        return "break"
+
+    def finish(self) -> None:
         self.stop()
         v = self.viewer
         if not v._reading_enabled.get():
@@ -267,7 +337,6 @@ class Ear(ttk.Frame):
         else:
             v._reading_text.focus_set()
         self.destroy()
-        return "break"
 
     def destroy(self) -> None:
         self.viewer._cue_drafts.discard(self)
