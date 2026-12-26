@@ -1400,7 +1400,7 @@ def _main() -> int:
         # reported through the frozen protocol. The parent can only
         # release its loading modal / surface the real reason on
         # startup_error; a bare crash arrives as worker_exit and reads
-        # as "model load was cancelled" with no explanation.
+        # as "could not start" with no explanation.
         _report_error(e, event="startup_error", site="worker.model")
         heartbeat_stop.set()
         return 1

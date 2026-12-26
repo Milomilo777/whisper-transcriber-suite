@@ -74,6 +74,7 @@ from app.services.transcription_service import (
     drop_download_request,
     failure_reason,
     keep_unused_resume,
+    mark_load_failed,
     output_formats_for,
 )
 from app.dialogs.statistics import show_statistics as _show_stats
@@ -112,6 +113,7 @@ from app.theme import (
     fonts, mac_appearance, script_fonts, system_appearance, theme_colours, tokens, win_chrome, win_taskbar,
 )
 from app.theme.bidi_display import ltr_base
+from core._errors import OUT_OF_MEMORY_NOTE
 from core._proc import kill_download_tree
 from core.config import (
     LoadedConfig,
@@ -540,11 +542,60 @@ def _set_aside_silent_files(app: App, tasks: list[TranscriptionTask]) -> list[Tr
                            path=task.file_path))
     App._show_queued_job(app)
     app.refresh()
-    iids = _iids_for_tasks(_inst_attr(app, "row_map") or {}, failed)
+    _select_first_row(app, failed)
+    return [t for t in tasks if t.status != "error"]
+
+
+def _say_unloaded(app: App, tasks: list[TranscriptionTask], *, box: str = "") -> str:
+    """Tell why ``tasks`` did not start when the worker died over the model; "" when it did not.
+    ``box``: the title of a message box for a person who is not looking at the main window."""
+    failure = _inst_attr(app, "_load_end")
+    if not failure:
+        return ""
+    probe = TranscriptionTask("")
+    mark_load_failed(probe, failure)
+    path = tasks[0].file_path if len(tasks) == 1 else ""
+    app.log(for_person(about_file(path, translate(probe.error_reason)), problem=True, path=path,
+                       detail=f"{path or f'{len(tasks)} files'}: the worker died while it loaded the model."))
+    if box:
+        show_error(app, box, translate(probe.error_reason))
+    return probe.error_reason
+
+
+def _keep_unloaded(app: App, tasks: list[TranscriptionTask]) -> None:
+    """Keep chosen files whose model did not load as Queue rows, to be run again together: failed
+    ones when the worker died, cancelled ones after a Cancel. Nothing when a question said no."""
+    failure = _inst_attr(app, "_load_end")
+    if failure is None or _inst_attr(app, "_closing", False):
+        return
+    box = _inst_attr(app, "fv")
+    if not failure and len(tasks) == 1 and box is not None and _same_file(
+            _clean_pasted_path(box.get()), tasks[0].file_path):
+        return  # the box still holds it
+    _say_unloaded(app, tasks)
+    kept = [t for t in tasks if t in app.queue or not app._same_job_active(t)]
+    for task in kept:
+        task.waiting_model = ""
+        if failure:
+            mark_load_failed(task, failure)
+        else:
+            task.status, task.cancelled, task.end_time = "cancelled", True, time.time()
+            keep_unused_resume(task)
+        if task not in app.queue:
+            app.queue.append(task)
+    if len(tasks) == 1:
+        App._show_queued_job(app)
+    else:
+        app.nb.select(app.t2)
+    app.refresh()
+    _select_first_row(app, kept)
+
+
+def _select_first_row(app: App, tasks: list[TranscriptionTask]) -> None:
+    iids = _iids_for_tasks(_inst_attr(app, "row_map") or {}, tasks)
     if iids:
         app.tree.selection_set(iids[:1])  # the line under the list says why
         app.tree.see(iids[0])
-    return [t for t in tasks if t.status != "error"]
 
 
 def _find_saved_part(task: TranscriptionTask, cfg: dict[str, Any], project: dict[str, Any]) -> None:
@@ -6059,18 +6110,22 @@ class App(tk.Tk):
             return
         selection = _model_selection(self)
         missing = App._needs_model_download(self)
-        if (not missing and not self._ensure_transcribe_ready()) or not _model_still_ready(self, selection):
-            return
-        if not source_unchanged(task, quick=True):
-            show_error(self, _("Cannot transcribe this file"),
-                       _("The selected file changed. Choose it again."))
-            return
+        # The questions come before the load: when the model does not load, the row has the answers.
         if not choose_queued_audio(self, task):
             return
         _offer_saved_parts(self, [task])
         # The picker's wait_window can span the app teardown (the exit runs
         # inside it): queue nothing and touch no widget after that.
         if not _model_still_ready(self, selection):
+            return
+        if not missing and not self._ensure_transcribe_ready():
+            _keep_unloaded(self, [task])
+            return
+        if not _model_still_ready(self, selection):
+            return
+        if not source_unchanged(task, quick=True):
+            show_error(self, _("Cannot transcribe this file"),
+                       _("The selected file changed. Choose it again."))
             return
         if self._same_job_active(task):
             # A second click (the button showed no change) queued the same job twice
@@ -6198,6 +6253,7 @@ class App(tk.Tk):
         if not self._confirm_english_only_model(language_override=checked_language):
             return False
         if not self._ensure_transcribe_ready():
+            _say_unloaded(self, [task], box=_("Transcribe again"))
             return False
         if self._same_job_active(task):
             return False  # another job was queued while readiness showed a dialog
@@ -6448,6 +6504,9 @@ class App(tk.Tk):
                     and selection == task_settings.model_selection(self.app_config)):
                 # Real files keep the usual optional-alignment and model-load prompts.
                 ready = self._ensure_transcribe_ready()
+                if not ready and _inst_attr(self, "_load_end"):
+                    _keep_unloaded(self, [t for t in valid if t.waiting_model and t.status == "paused"])
+                    return
             if self._closing:
                 return
             if not ready or selection != task_settings.model_selection(self.app_config):
@@ -6531,6 +6590,7 @@ class App(tk.Tk):
             App._wait_for_model(self, [task], sample=True)
             return
         if not self._ensure_transcribe_ready():
+            _say_unloaded(self, [TranscriptionTask(path)])
             return
         # The gate can pump events for minutes (the model-download modal,
         # the worker load): re-check before appending, like add(),
@@ -6593,6 +6653,7 @@ class App(tk.Tk):
              deferring it here saves ~1.5 GB of idle RAM in sessions where the
              user never clicks Transcribe.
         """
+        self._load_end = None
         # The dialogs below pump the Tk loop. A shortcut can re-enter while
         # the optional install is pending, and shutdown may finish in a dialog.
         if _inst_attr(self, "_closing", False) or _inst_attr(self, "_alignment_offer_active", False):
@@ -6632,13 +6693,21 @@ class App(tk.Tk):
                 self._alignment_offer_active = False
         if _inst_attr(self, "_closing", False):
             return False
-        ready = self.transcription_service.ensure_worker_ready(self)
+        return App._load_worker(self, "Transcription") and not _inst_attr(self, "_closing", False)
+
+    def _load_worker(self, what: str) -> bool:
+        """Load the model behind its dialog. When it did not load, ``_load_end`` is empty after a Cancel
+        and else names the dead worker: then the caller tells it, with :func:`_say_unloaded`."""
+        self._load_end = None
+        service = self.transcription_service
+        if service.ensure_worker_ready(self):
+            return True
         if _inst_attr(self, "_closing", False):
             return False
-        if not ready:
-            self.log(for_person(_("Cancelled."), detail="Transcription cancelled: model load was cancelled"))
-            return False
-        return True
+        self._load_end = getattr(service, "load_failure", None) or {}
+        if not self._load_end:
+            self.log(for_person(_("Cancelled."), detail=f"{what} cancelled: model load was cancelled"))
+        return False
 
     def _ask_model_download(self, slug: str | None = None, *, sample: bool = False) -> bool:
         """Show the "Whisper model required" question; True when the user agrees to download."""
@@ -7114,10 +7183,8 @@ class App(tk.Tk):
             return
         selection = _model_selection(self)
         missing = App._needs_model_download(self)
-        if (not missing and not self._ensure_transcribe_ready()) or not _model_still_ready(self, selection):
-            return
-        # A later track picker can run the event loop again. Keep the whole
-        # batch out of the live queue until every selection is settled.
+        # The track picker runs the event loop. Keep the whole batch out of the live queue
+        # until every selection is settled and the model is loaded: a load that fails keeps the answers.
         multi = [t for t in tasks if t.audio_check and len(t.audio_check[1]) > 1]
         shared = (len(multi) > 1 and all(getattr(t, "from_folder", False) for t in tasks)
                   and all(t.audio_check == multi[0].audio_check for t in multi))
@@ -7149,6 +7216,9 @@ class App(tk.Tk):
             return
         if missing:
             App._wait_for_model(self, selected)
+            return
+        if not self._ensure_transcribe_ready():
+            _keep_unloaded(self, selected)
             return
         App._commit_checked_batch(self, selected, selection)
 
@@ -7765,8 +7835,8 @@ class App(tk.Tk):
         if not all(_confirm_task_model(self, task) for task in tasks):
             return
         selection = _model_selection(self)
-        if not self.transcription_service.ensure_worker_ready(self):
-            self.log(for_person(_("Cancelled."), detail="Re-run cancelled: model load was cancelled"))
+        if not App._load_worker(self, "Re-run"):
+            _say_unloaded(self, tasks)
             return
         if not _model_still_ready(self, selection):
             return
@@ -7807,8 +7877,8 @@ class App(tk.Tk):
         self.refresh()
 
     def _bulk_resume(self, tasks: list[Any]) -> None:
-        if not self.transcription_service.ensure_worker_ready(self):
-            self.log(for_person(_("Cancelled."), detail="Resume cancelled: model load was cancelled"))
+        if not App._load_worker(self, "Resume"):
+            _say_unloaded(self, tasks)
             return
         for t in tasks:
             if t.status == "error" and not self._task_has_checkpoint(t):
@@ -8002,7 +8072,11 @@ class App(tk.Tk):
 
         def enqueue() -> None:
             selection = _model_selection(self)
-            if current() and self._ensure_transcribe_ready() and current():
+            if not current():
+                return
+            if not self._ensure_transcribe_ready():
+                _say_unloaded(self, [fresh])
+            elif current():
                 self._run_input_check(unchanged, lambda valid: enqueue_if_unchanged(valid, selection))
 
         if current():
@@ -8915,7 +8989,11 @@ class App(tk.Tk):
                 or any(task.status in ("waiting", "running", "paused") for task in self.queue)
                 or plan_smaller_model_retry(failed, self.app_config) != plan):
             return
-        if not self._switch_transcribe_model(plan.smaller_model) or not self._ensure_transcribe_ready():
+        if not self._switch_transcribe_model(plan.smaller_model):
+            return
+        if not self._ensure_transcribe_ready():
+            if _say_unloaded(self, [failed]) == OUT_OF_MEMORY_NOTE:
+                failed.failed_model = plan.model_name  # the next offer is smaller still
             return
         if (getattr(self, "_closing", False) or failed not in self.queue
                 or any(task.status in ("waiting", "running", "paused") for task in self.queue)

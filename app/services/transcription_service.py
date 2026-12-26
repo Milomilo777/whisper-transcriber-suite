@@ -372,6 +372,23 @@ def _end_unstarted(app: Any, task: Any) -> None:
         app._release_waiting_download(task)
 
 
+def mark_load_failed(task: Any, failure: dict[str, Any]) -> None:
+    """End ``task`` as failed: the worker of :attr:`TranscriptionService.load_failure` died while
+    it loaded the model."""
+    worker, event = failure["worker"], failure["event"]
+    task.status = "error"
+    task.end_time = time.time()
+    task.failed_model = str(worker.get("model_name") or "")
+    task.failed_backend = str(worker.get("spawn_backend") or "")
+    died = event.get("event") == "worker_exit"
+    _remember_failure_clue(task, worker, event=event, exit_code=event.get("return_code", 0),
+                           site="parent.worker_exit" if died else "worker.model")
+    task.error_reason = _("The transcription engine or model could not start; try the file again.")
+    if is_memory_failure(task):
+        task.error_reason = OUT_OF_MEMORY_NOTE
+    keep_unused_resume(task)
+
+
 def _name_kept_text(task: Any) -> None:
     """Say where the finished text of a failed job is, when no checkpoint offers it."""
     path = getattr(task, "kept_text", "")
@@ -815,6 +832,9 @@ class TranscriptionService:
         # caller can start waiting on the same loading worker. The three
         # fields above mirror the newest waiter.
         self._load_waiters: list[dict[str, Any]] = []
+        # The worker and its last event when the last ensure_worker_ready() with a
+        # dialog ended because the worker died; None after a Cancel.
+        self.load_failure: dict[str, Any] | None = None
         # Retired workers whose process a helper thread is still stopping
         # (retire_worker runs on the Tk thread; stop_all still covers them).
         self._retiring: list[dict[str, Any]] = []
@@ -886,6 +906,12 @@ class TranscriptionService:
                 self.app.post_to_main(
                     pending_dialog.mark_success_and_close if success else pending_dialog.cancel
                 )
+
+    def _note_load_failure(self, worker: dict[str, Any], event: dict[str, Any]) -> None:
+        """Tell the callers that wait for ``worker`` that it died: their dialog closes as on a Cancel."""
+        for waiter in self._load_waiters:
+            if waiter["worker_id"] == worker.get("id"):
+                waiter["failure"] = {"worker": dict(worker), "event": event}
 
     def _add_load_waiter(
         self, worker_id: int, event: threading.Event, dialog: "ModelLoadingDialog | None",
@@ -1175,8 +1201,10 @@ class TranscriptionService:
         bool
             True when at least one worker is ready to receive a
             transcribe command. False when the user cancelled
-            (interactive) or the wait timed out (headless).
+            (interactive), the worker died (:attr:`load_failure` says
+            so) or the wait timed out (headless).
         """
+        self.load_failure = None
         # A sample worker is private to its clip, including while it loads.
         def main_ready() -> bool:
             return any(not w.get("sample_model") for w in self.ready_workers())
@@ -1306,6 +1334,10 @@ class TranscriptionService:
 
         if dialog.success:
             return True
+        self.load_failure = waiter.get("failure")
+        if self.load_failure is not None:
+            logger.warning("ensure_worker_ready: worker %s died while it loaded the model", new_id)
+            return main_ready()
 
         # User cancelled — kill the just-spawned worker (an adopted one
         # keeps loading for whoever started it).
@@ -2734,6 +2766,7 @@ class TranscriptionService:
                     # open the download modal — otherwise the two modals stack
                     # and, because we clear app.workers below, poll() stops and
                     # the loading modal's ready-routing would be dead forever.
+                    self._note_load_failure(worker, event)
                     self._release_pending_load(worker, success=False)
                     if worker.get("sample_model") and worker.get("task") is None:
                         # Downloading the user's main model cannot fix this private loader.
@@ -3163,6 +3196,8 @@ class TranscriptionService:
                             self.finish_task(worker, keep_status=True)
                     # A worker that dies before going ready would otherwise hang
                     # an ensure_worker_ready() modal forever — release it.
+                    if process is None or worker.get("shutdown_process") is not process:
+                        self._note_load_failure(worker, event)
                     self._release_pending_load(worker, success=False)
                     if (own_exit and worker["task"] is None and not worker.get("loaded")
                             and worker.get("shutdown_process") is not process):
