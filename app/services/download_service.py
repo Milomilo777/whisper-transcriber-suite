@@ -4377,6 +4377,12 @@ class DownloadService:
     def _collect_subtitles(
         self, task: "VideoDownloadTask", command: list[str], run_generation: int | None,
     ) -> tuple[list[str], bool, int, str]:
+        with yt_dlp_update.child_environment(_utf8_subprocess_env()) as env:
+            return self._read_captions(env, task, command, run_generation)
+
+    def _read_captions(
+        self, env: dict[str, str] | None, task: "VideoDownloadTask", command: list[str], run_generation: int | None,
+    ) -> tuple[list[str], bool, int, str]:
         app = self.app
         # Check after any preparation of the destination, including on retry.
         if _skip_network_launch(task, run_generation):
@@ -4390,7 +4396,7 @@ class DownloadService:
             text=True,
             encoding="utf-8",
             errors="replace",
-            env=_utf8_subprocess_env(),
+            env=env,
             # Isolate so a cancel/exit can kill yt-dlp AND its ffmpeg child.
             **new_session_kwargs(),
         )
@@ -4972,6 +4978,13 @@ class DownloadService:
         None when the plan could not be made (no network, a site yt-dlp cannot
         list ahead, a stop): the run then relies on the checks that need no plan.
         """
+        with yt_dlp_update.child_environment(_utf8_subprocess_env()) as env:
+            return self._read_plan(env, task, command, run_generation, _retry_without_cookies)
+
+    def _read_plan(
+        self, env: dict[str, str] | None, task: "VideoDownloadTask", command: list[str],
+        run_generation: int | None, _retry_without_cookies: bool,
+    ) -> "list[download_guard.PlannedItem] | None":
         app = self.app
 
         def note(reason: str) -> None:
@@ -4992,7 +5005,7 @@ class DownloadService:
                 text=True,
                 encoding="utf-8",
                 errors="replace",
-                env=_utf8_subprocess_env(),
+                env=env,
                 **new_session_kwargs(),
             )
         except OSError as e:
@@ -5230,6 +5243,12 @@ class DownloadService:
     def _run_media_locked(
         self, task: "VideoDownloadTask", command: list[str], generation: int | None
     ) -> tuple[int, str, str, str | None, bool]:
+        with yt_dlp_update.child_environment(_utf8_subprocess_env()) as env:
+            return self._transfer_media(env, task, command, generation)
+
+    def _transfer_media(
+        self, env: dict[str, str] | None, task: "VideoDownloadTask", command: list[str], generation: int | None
+    ) -> tuple[int, str, str, str | None, bool]:
         app = self.app
         folder = str(getattr(task, "folder", "") or "")
         created = getattr(task, "created_paths", None)
@@ -5312,7 +5331,7 @@ class DownloadService:
             text=True,
             encoding="utf-8",
             errors="replace",
-            env=_utf8_subprocess_env(),
+            env=env,
             # Isolate so a cancel/exit can kill yt-dlp AND its ffmpeg merge
             # child (otherwise orphaned, holding the .part/output handle).
             **new_session_kwargs(),

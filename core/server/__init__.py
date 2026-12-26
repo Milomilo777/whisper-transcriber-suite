@@ -305,7 +305,8 @@ def _download_url(url: str, dest_dir: str,
     # Registered as a running download: an update of the user-writable
     # yt-dlp copy waits for it, and this waits for a running update.
     with yt_dlp_update.download_running(), \
-            _guard_config(dest_dir, proxy.url) as guard_config:
+            _guard_config(dest_dir, proxy.url) as guard_config, \
+            yt_dlp_update.child_environment(_proxy_environment(proxy.url)) as env:
         yt_dlp = yt_dlp_update.resolve_yt_dlp_path()  # newer of bundled / updated copy
         command = [
             yt_dlp,
@@ -340,7 +341,6 @@ def _download_url(url: str, dest_dir: str,
             command += ["--max-filesize", str(limits.max_bytes)]
         # End-of-options separator: the URL is never treated as a flag.
         command += ["--", url]
-        env = _proxy_environment(proxy.url)
         logger.info("server: downloading %s", strip_url_secrets(url))
         # The updater and command preparation can outlast the initial check.
         paused_offline = offline.is_offline()
