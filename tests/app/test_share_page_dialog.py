@@ -25,6 +25,23 @@ def test_sound_dialog_uses_public_name_for_title(tmp_path, monkeypatch, mode):
     assert seen[0]["title"] == "public"
 
 
+@pytest.mark.parametrize("linked", [False, True])
+def test_unembedded_page_uses_chosen_title_and_heading(tmp_path, monkeypatch, linked):
+    media = tmp_path / "talk.mp3"
+    if linked:
+        media.touch()
+    out = tmp_path / "می‌روم & 分享.v2.html"
+    monkeypatch.setattr(sp, "ask_options", lambda *a, **k: ("save", False, False))
+    monkeypatch.setattr(sp.filedialog, "asksaveasfilename", lambda **k: str(out))
+    assert sp.save_shareable_page(None, segments=SEGS, media_path=str(media) if linked else None,
+                                  json_path=str(tmp_path / "private-client.json")) == str(out)
+    page = out.read_text(encoding="utf-8")
+    assert "<title>می‌روم &amp; 分享.v2</title>" in page
+    assert '<h1 dir="rtl">می‌روم &amp; 分享.v2</h1>' in page
+    assert "private-client" not in page
+    assert ('src="talk.mp3"' in page) == linked
+
+
 @pytest.mark.parametrize("present", [True, False])
 def test_card_shares_only_managed_repair(tmp_path, monkeypatch, present):
     from app.app import App
