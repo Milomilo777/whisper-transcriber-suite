@@ -943,6 +943,29 @@ def _expected_tk_for_platform(expected: dict[str, list[str]]) -> dict[str, list[
     return adjusted
 
 
+def test_tk_about_can_reopen_notices_without_changing_the_last_link(
+        english: None, tk_root: None, monkeypatch: pytest.MonkeyPatch) -> None:
+    from tkinter import ttk
+
+    host = _new_host(monkeypatch)
+    try:
+        before = set(host.winfo_children())
+        host._show_about()
+        about = next(w for w in host.winfo_children() if w not in before)
+        toggle = next(w for w in _walk(about) if isinstance(w, ttk.Button)
+                      and w.cget("text").startswith("Show details"))
+        box = next(w for w in _walk(about) if isinstance(w, tkinter.Text))
+        original = box.get("1.0", "end")
+        for _ in range(2):
+            toggle.invoke()
+            assert "Matthias Geier" in box.get("1.0", "end")
+            assert str(box["state"]) == "disabled"
+            toggle.invoke()
+            assert box.get("1.0", "end") == original
+    finally:
+        host.destroy()
+
+
 def test_tk_english_texts_match_the_capture(
         english: None, tk_root: None, monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     states = capture_tk(monkeypatch, tmp_path)
