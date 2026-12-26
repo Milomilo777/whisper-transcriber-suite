@@ -20,6 +20,7 @@ Events emitted:
     fallback: right after ``ready`` when the load fell back, or while a task
     runs when a CUDA decode failure moved the model to the CPU later. A normal
     GPU run and a run that asked for the CPU never send it.
+  - ``gpu_restored`` (compute_type)     : a later job is back on CUDA
   - ``startup_error``                  : model failed to load; exiting
   - ``log``       (message)             : free-text log line
   - ``cues``      (task_id, run_id, first, items)
@@ -762,9 +763,13 @@ def _report_gpu_fallback(effective: Any = None) -> None:
     """
     global _gpu_fallback_reported
     try:
-        found = gpu_fallback_warning(effective if effective is not None else get_effective_device())
+        effective = effective if effective is not None else get_effective_device()
+        found = gpu_fallback_warning(effective)
         if found is None:
+            restored = _gpu_fallback_reported is not None and effective.device == "cuda"
             _gpu_fallback_reported = None
+            if restored:
+                emit("gpu_restored", compute_type=effective.compute_type)
             return
         key = (found["device"], found["requested_device"], found["reason"])
         if key == _gpu_fallback_reported:

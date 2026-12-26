@@ -364,6 +364,7 @@ def _load_whisper_model_self_healing(
     req_device: str,
     req_compute: str,
     status_cb: Callable[[str], None] | None = None,
+    *, cpu_model: Any = None,
 ) -> Any:
     """Construct a WhisperModel, self-healing a failed CUDA load onto CPU.
 
@@ -398,19 +399,20 @@ def _load_whisper_model_self_healing(
     except Exception as e:
         if req_device != "cuda":
             raise
-        error = str(e)
+        raw_error = str(e)
     # The CPU load runs OUTSIDE the except block: while it is active, the
     # traceback's frames (e.g. warm_up_cuda_model's argument) keep the
     # half-working CUDA model -- and its VRAM / host copy -- alive, so a
     # large model would briefly be held twice.
     model = None
     gc.collect()
-    from .hardware import cuda_load_failure_reason, cuda_refused_compute_type
-    if cuda_refused_compute_type(error, req_compute):
+    from .hardware import cuda_error_text, cuda_load_failure_reason, cuda_refused_compute_type
+    error = cuda_error_text(raw_error)
+    if cuda_refused_compute_type(raw_error, req_compute):
         logger.warning("The GPU refused %s (%s); trying int8 on it.", req_compute, error)
-        return _load_whisper_model_self_healing(model_path, req_device, "int8", status_cb)
+        return _load_whisper_model_self_healing(model_path, req_device, "int8", status_cb, cpu_model=cpu_model)
     cpu_device, cpu_compute = _CPU_FALLBACK
-    reason = cuda_load_failure_reason(error)
+    reason = cuda_load_failure_reason(raw_error)
     logger.warning(
         "CUDA model load failed (%s); downgrading to %s/%s. %s",
         error, cpu_device, cpu_compute, reason,
@@ -419,7 +421,8 @@ def _load_whisper_model_self_healing(
         status_cb(
             f"GPU unavailable ({error}); falling back to CPU (slower). {reason}"
         )
-    model = WhisperModel(model_path, device=cpu_device, compute_type=cpu_compute)
+    model = cpu_model if cpu_model is not None else WhisperModel(
+        model_path, device=cpu_device, compute_type=cpu_compute)
     # Reflect the downgrade in the module globals so _wrap_for_batched
     # does NOT try to wrap a CPU model in a CUDA batched pipeline.
     device = cpu_device
@@ -539,9 +542,13 @@ def _whisper_runner(
         model = None
         try:
             model = WhisperModel(path, device=target, compute_type=compute)
-        except (RuntimeError, ValueError):  # ValueError: the card does not support the type
+        except (RuntimeError, ValueError) as exc:  # ValueError: the card does not support the type
             if target != "cuda":
                 raise
+            from .hardware import classify_cuda_load_failure, cuda_error_text
+            logger.warning("CUDA reload error: %s", cuda_error_text(str(exc)))
+            kind = classify_cuda_load_failure(str(exc))
+            oom = kind == "out_of_memory" or (kind == "unknown" and "compute type" in str(exc).lower())
             target, compute = "cpu", "int8"
             task._telemetry_recovery = "cpu_fallback"
             device, compute_type = target, compute
@@ -3270,10 +3277,21 @@ def _ensure_default_backend_loaded(
     Thread-safe via ``_DEFAULT_BACKEND_LOCK`` with double-checked ``MODEL``.
     """
     global MODEL, PIPELINE, MODEL_READY, MODEL_ERROR
-    if MODEL is not None:
+    if MODEL is not None and not (_DEVICE_DOWNGRADED and device == "cpu"):
         return
     with _DEFAULT_BACKEND_LOCK:
         if MODEL is not None:
+            from .hardware import classify_cuda_load_failure, cpu_forced, cuda_memory_recovered
+            if (_DEVICE_DOWNGRADED and device == "cpu"
+                    and classify_cuda_load_failure(_DEVICE_FALLBACK_REASON) == "out_of_memory"
+                    and not cpu_forced(config)
+                    and cuda_memory_recovered(_current_backend_and_model()[1])):
+                requested, compute = detect_device()
+                if requested == "cuda":
+                    # Keep the working CPU model if another job takes the memory first.
+                    MODEL = _load_whisper_model_self_healing(
+                        str(config["model_path"]), requested, compute, status_cb, cpu_model=MODEL)
+                    PIPELINE = _wrap_for_batched(MODEL)
             return
         # Match load_existing_model()/load_model(): a fresh attempt resets
         # the previous attempt's error, and any failure records a new one.

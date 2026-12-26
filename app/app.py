@@ -5812,7 +5812,7 @@ class App(tk.Tk):
             except tk.TclError:
                 pass
 
-    def warn_cpu_once(self, downgraded: bool, *, dialog: bool = True) -> None:
+    def warn_cpu_once(self, downgraded: bool, *, dialog: bool = True, reason: str = "") -> None:
         """One-time modal + log warning that transcription is on CPU (slower).
 
         Only invoked by TranscriptionService when the situation is actionable
@@ -5830,6 +5830,9 @@ class App(tk.Tk):
                 "the GPU needs a newer driver (not a corrupt model). Open "
                 "Advanced > Re-detect hardware for the exact reason and a fix."
             )
+            # The worker already logged the cause. Do not guess a different one.
+            if not dialog or (reason and _hw.classify_cuda_load_failure(reason) != "runtime_libs"):
+                msg = msg.partition("\n\n")[0]
         else:
             msg = _(
                 "An NVIDIA GPU was detected but cannot be used yet, so "
