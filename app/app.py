@@ -121,6 +121,8 @@ from core.config import (
     _PROJECT_KEY_RANGES,
     load_cached_config as load_config,
     parse_download_rate_limit,
+    report_permission_error,
+    user_data_dir,
     log_effective_stats_url,
     save_config,
     webhook_secret_from_input,
@@ -7007,13 +7009,25 @@ class App(tk.Tk):
         self, work: Callable[[], _CheckResult], done: Callable[[_CheckResult], None],
     ) -> None:
         """Run a filesystem or media check without entering a nested Tk loop."""
-        def report_failure() -> None:
+        def report_failure(message: str = "") -> None:
             if not self._closing:
-                show_error(self, _("Error"), _("Could not check the files or folders."))
+                show_error(self, _("Error"), message or _("Could not check the files or folders."))
 
         def work_then_post() -> None:
             try:
                 result = work()
+            except PermissionError as exc:
+                if exc.filename:
+                    path = Path(os.fsdecode(exc.filename))
+                    data = user_data_dir()
+                    folder = data if path.is_relative_to(data) else path
+                    # Mark the shared core.config diagnostic for catalog extraction.
+                    N_("You do not have permission to access {folder}.")
+                    message = report_permission_error(folder, translate)
+                    self.post_to_main(lambda: report_failure(message))
+                else:
+                    self.post_to_main(report_failure)
+                return
             except Exception:
                 self.post_to_main(report_failure)
                 return

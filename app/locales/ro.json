@@ -299,6 +299,7 @@
     "Corsican": "Corsicană",
     "Could not build the bilingual subtitle.": "Subtitrarea bilingvă nu a putut fi creată.",
     "Could not check engine readiness. Reopen the app to try again.": "Nu s-a putut verifica dacă motorul este pregătit. Redeschideți aplicația pentru a încerca din nou.",
+    "You do not have permission to access {folder}.": "Nu aveți permisiunea de a accesa {folder}.",
     "Could not check the files or folders.": "Nu s-au putut verifica fișierele sau dosarele.",
     "Could not check this computer, so no time estimate is shown.": "Acest computer nu a putut fi verificat, așa că nu se afișează nicio estimare de timp.",
     "Could not check this computer: {error}": "Acest computer nu a putut fi verificat: {error}",

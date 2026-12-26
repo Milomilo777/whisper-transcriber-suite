@@ -299,6 +299,7 @@
     "Corsican": "Korzičtina",
     "Could not build the bilingual subtitle.": "Dvojjazyčné titulky nemožno zostaviť.",
     "Could not check engine readiness. Reopen the app to try again.": "Nepodarilo sa overiť, či je engine pripravený. Znova otvorte aplikáciu a skúste to ešte raz.",
+    "You do not have permission to access {folder}.": "Nemáte povolenie na prístup k {folder}.",
     "Could not check the files or folders.": "Nepodarilo sa skontrolovať súbory alebo priečinky.",
     "Could not check this computer, so no time estimate is shown.": "Tento počítač nemožno skontrolovať, preto sa nezobrazuje odhad času.",
     "Could not check this computer: {error}": "Tento počítač nemožno skontrolovať: {error}",

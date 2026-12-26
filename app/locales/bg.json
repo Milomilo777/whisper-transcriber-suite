@@ -296,6 +296,7 @@
     "Corsican": "Корсикански",
     "Could not build the bilingual subtitle.": "Двуезичните субтитри не можаха да бъдат създадени.",
     "Could not check engine readiness. Reopen the app to try again.": "Неуспешна проверка на готовността на двигателя. Отворете приложението отново и опитайте пак.",
+    "You do not have permission to access {folder}.": "Нямате разрешение за достъп до {folder}.",
     "Could not check the files or folders.": "Файловете или папките не можаха да се проверят.",
     "Could not check this computer, so no time estimate is shown.": "Този компютър не можа да бъде проверен, затова не се показва оценка на времето.",
     "Could not check this computer: {error}": "Този компютър не можа да бъде проверен: {error}",

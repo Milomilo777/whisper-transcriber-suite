@@ -296,6 +296,7 @@
     "Corsican": "Korsika",
     "Could not build the bilingual subtitle.": "Kaksikielistä tekstitystä ei voitu muodostaa.",
     "Could not check engine readiness. Reopen the app to try again.": "Moottorin valmiutta ei voitu tarkistaa. Avaa sovellus uudelleen ja yritä taas.",
+    "You do not have permission to access {folder}.": "Sinulla ei ole käyttöoikeutta kohteeseen {folder}.",
     "Could not check the files or folders.": "Tiedostoja tai kansioita ei voitu tarkistaa.",
     "Could not check this computer, so no time estimate is shown.": "Tätä tietokonetta ei voitu tarkistaa, joten aika-arviota ei näytetä.",
     "Could not check this computer: {error}": "Tätä tietokonetta ei voitu tarkistaa: {error}",

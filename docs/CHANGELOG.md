@@ -36,6 +36,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 ### Fixed
 
+- If access to the data or settings cache folder is denied, the app names the folder and can start without the cached settings.
 - If the GPU runs out of memory during transcription, the app retries the remaining audio and can use the GPU again for later files once memory is free.
 - If whisper.cpp stops on an unsupported processor, the app suggests Faster-Whisper.
 

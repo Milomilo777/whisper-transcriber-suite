@@ -731,6 +731,12 @@ def _online_missing_marker(cache_path: Path) -> Path:
     return cache_path.with_name(cache_path.name + ".missing")
 
 
+def report_permission_error(folder: Path, translate: Callable[..., str] = str.format) -> str:
+    template = "You do not have permission to access {folder}."
+    logger.warning("%s", template.format(folder=folder))
+    return translate(template, folder=str(folder))
+
+
 def _online_revoked_marker(cache_path: Path) -> Path:
     """Keep a failed cache deletion revoked until a successful replacement."""
     return cache_path.with_name(cache_path.name + ".revoked")
@@ -1496,7 +1502,18 @@ def fetch_online_config(
 
     with _ONLINE_MEMO_LOCK:
         revoked_in_process = cache_path in _ONLINE_REVOKED_CACHES
-    if revoked_in_process or _online_revoked_marker(cache_path).exists():
+    if revoked_in_process:
+        return {}
+    try:
+        _online_revoked_marker(cache_path).stat()
+    except FileNotFoundError:
+        pass
+    except PermissionError:
+        report_permission_error(cache_path.parent)
+        return {}
+    except OSError:
+        return {}
+    else:
         return {}
     try:
         cached = json.loads(

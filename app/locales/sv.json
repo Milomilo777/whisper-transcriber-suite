@@ -296,6 +296,7 @@
     "Corsican": "Korsikanska",
     "Could not build the bilingual subtitle.": "Det gick inte att skapa den tvåspråkiga undertexten.",
     "Could not check engine readiness. Reopen the app to try again.": "Det gick inte att kontrollera om motorn är redo. Öppna appen igen för att försöka på nytt.",
+    "You do not have permission to access {folder}.": "Du har inte behörighet att komma åt {folder}.",
     "Could not check the files or folders.": "Kunde inte kontrollera filerna eller mapparna.",
     "Could not check this computer, so no time estimate is shown.": "Det gick inte att kontrollera den här datorn, så ingen tidsuppskattning visas.",
     "Could not check this computer: {error}": "Det gick inte att kontrollera den här datorn: {error}",

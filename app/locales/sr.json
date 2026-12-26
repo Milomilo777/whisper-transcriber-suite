@@ -299,6 +299,7 @@
     "Corsican": "Корзикански",
     "Could not build the bilingual subtitle.": "Двојезични титлови нису могли да се направе.",
     "Could not check engine readiness. Reopen the app to try again.": "Провера спремности мотора није успела. Поново отворите апликацију и покушајте још једном.",
+    "You do not have permission to access {folder}.": "Немате дозволу за приступ путањи {folder}.",
     "Could not check the files or folders.": "Није могуће проверити датотеке или фасцикле.",
     "Could not check this computer, so no time estimate is shown.": "Овај рачунар није могао да се провери, па се процена времена не приказује.",
     "Could not check this computer: {error}": "Овај рачунар није могао да се провери: {error}",

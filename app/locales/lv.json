@@ -299,6 +299,7 @@
     "Corsican": "Korsikāņu",
     "Could not build the bilingual subtitle.": "Neizdevās izveidot divvalodu subtitrus.",
     "Could not check engine readiness. Reopen the app to try again.": "Neizdevās pārbaudīt, vai dzinējs ir gatavs. Lai mēģinātu vēlreiz, atveriet lietotni no jauna.",
+    "You do not have permission to access {folder}.": "Jums nav atļaujas piekļūt {folder}.",
     "Could not check the files or folders.": "Neizdevās pārbaudīt failus vai mapes.",
     "Could not check this computer, so no time estimate is shown.": "Neizdevās pārbaudīt šo datoru, tāpēc laika aprēķins netiek rādīts.",
     "Could not check this computer: {error}": "Neizdevās pārbaudīt šo datoru: {error}",

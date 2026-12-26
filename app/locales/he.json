@@ -299,6 +299,7 @@
     "Corsican": "קורסיקנית",
     "Could not build the bilingual subtitle.": "לא ניתן היה לבנות את הכתוביות הדו-לשוניות.",
     "Could not check engine readiness. Reopen the app to try again.": "לא ניתן היה לבדוק אם המנוע מוכן. פתח מחדש את האפליקציה כדי לנסות שוב.",
+    "You do not have permission to access {folder}.": "אין לך הרשאה לגשת אל {folder}.",
     "Could not check the files or folders.": "לא ניתן היה לבדוק את הקבצים או התיקיות.",
     "Could not check this computer, so no time estimate is shown.": "לא ניתן היה לבדוק את המחשב הזה, ולכן לא מוצגת הערכת זמן.",
     "Could not check this computer: {error}": "לא ניתן היה לבדוק את המחשב הזה: {error}",

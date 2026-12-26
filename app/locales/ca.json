@@ -296,6 +296,7 @@
     "Corsican": "Cors",
     "Could not build the bilingual subtitle.": "No s'han pogut crear els subtítols bilingües.",
     "Could not check engine readiness. Reopen the app to try again.": "No s'ha pogut comprovar si el motor està a punt. Torneu a obrir l'aplicació per tornar-ho a provar.",
+    "You do not have permission to access {folder}.": "No teniu permís per accedir a {folder}.",
     "Could not check the files or folders.": "No s'han pogut comprovar els fitxers o les carpetes.",
     "Could not check this computer, so no time estimate is shown.": "No s'ha pogut comprovar aquest ordinador, de manera que no es mostra cap estimació de temps.",
     "Could not check this computer: {error}": "No s'ha pogut comprovar aquest ordinador: {error}",
