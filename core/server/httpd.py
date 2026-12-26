@@ -925,6 +925,8 @@ def language_model_notes() -> dict[str, dict[str, Any]]:
                 continue
             row = current if current and current.language == code else primary
             ready = current == row or lm.web_job_model(cfg, code) is not None
+            if not ready and not lm.can_offer(row):
+                continue
             note: dict[str, Any] = {"name": row.name, "ready": bool(ready),
                                     "size_gb": round(row.size_gb, 1)}
             progress = fetch.status(code)
