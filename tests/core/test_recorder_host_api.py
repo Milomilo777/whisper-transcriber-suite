@@ -248,7 +248,7 @@ def test_only_live_mme_requests_extra_buffering(tmp_path, monkeypatch, device, l
     recorder._thread.join(timeout=HANG_TIMEOUT)
     recorder.stop()
     assert recorder.last_error is None
-    expected = [(device, 1024, 1.0 if live and device == 6 else None)]
+    expected = [(device, 1024, 2.0 if live and device == 6 else None)]
     if reject:
         expected.append((device, 1024, None))
     assert attempts == expected

@@ -60,9 +60,9 @@ _ABORT_GRACE_S = 0.5
 _CAPTURE_STALL_S = 2.0
 #: How often the loopback thread asks Windows for the current default output.
 _OUTPUT_PROBE_S = 0.5
-# A 48 kHz stream needs room for a reader stalled for hundreds of ms.
+# Room for the 1.7 s reader stalls measured at 48 kHz on Windows.
 # Keep reads small and warn independently of the requested native capacity.
-_LOOPBACK_BUFFER = 16384
+_LOOPBACK_BUFFER = 49152
 #: A lost output is looked for again this often, about ten seconds in all. Counted
 #: in tries, not by the clock: the computer may sleep in between.
 _REOPEN_WAIT_S = 0.25
@@ -1014,7 +1014,7 @@ class Recorder:
                 # while still reading one short block at a time.
                 if self._live_mme:
                     try:
-                        opened = sd.RawInputStream(**stream_kwargs, latency=1.)
+                        opened = sd.RawInputStream(**stream_kwargs, latency=2.)
                     except Exception:  # A device may refuse that buffer size.
                         if self.startup_cancel.is_set():
                             return
