@@ -8842,6 +8842,19 @@ class App(tk.Tk):
         retry.repair_name = repaired.path.name
         retry.repair_identity = repaired.identity
         retry.repair_digest = repaired.digest
+        if failed.live_marks:
+            # Live recordings use the source clock. A repair decodes onto
+            # that clock at 16 kHz, but can stop early or lose the timing.
+            expected = getattr(repaired, "expected", None)
+            complete = (abs(repaired.recovered - expected) <= 1 / 16000
+                        and max(failed.live_marks) <= repaired.recovered) if expected else (
+                failed.source_digest and failed.source_digest == repaired.digest
+            )
+            if failed.source_identity and failed.source_identity == repaired.original and complete:
+                retry.live_marks = list(failed.live_marks)
+            else:
+                self.log(for_details(f"Live marks left out of the repair of {failed.file_path}: "
+                                     "the original timing could not be verified."))
         task_settings.inherit(retry, failed)
         _queue_approved(self, retry)
         _drop_replaced_row(self, failed, retry)
