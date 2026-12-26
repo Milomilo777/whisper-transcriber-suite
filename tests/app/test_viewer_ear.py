@@ -483,3 +483,52 @@ def test_first_mirrored_cue_list_fits_at_high_dpi(viewer):
     from app.dpi import px
     assert viewer.tree.winfo_reqwidth() <= px(300)
     assert int(viewer.tree.column("speaker", "width")) >= px(125)
+
+
+def test_device_decoder_and_stopped_player_have_distinct_advice(viewer):
+    viewer._sound = Mock(state="Error", length=0)
+    viewer.vlc_player = viewer._sound
+    viewer._vlc_note = tk.Label(viewer)
+    for error, text in [("device", "Check the sound output and press Play again."),
+                        ("decode", "Could not play this recording."),
+                        ("worker", "The player stopped. Press Play to try again.")]:
+        viewer._sound.child.error = error
+        viewer._update_position()
+        assert viewer._vlc_note.cget("text") == text
+
+
+def test_linux_vlc_close_keeps_canvas_until_stalled_output_releases(viewer, monkeypatch):
+    import threading
+
+    monkeypatch.setattr("sys.platform", "linux")
+    unblock = threading.Event()
+    entered = threading.Event()
+    calls = []
+    player = viewer.vlc_player = Mock()
+    viewer.vlc_instance = Mock()
+    viewer.media_path = "گفت‌وگو.wav"
+
+    def stop():
+        calls.append(("stop", threading.current_thread() is threading.main_thread()))
+        entered.set()
+        unblock.wait(2)
+
+    player.stop.side_effect = stop
+    player.release.side_effect = lambda: calls.append(("player", False))
+    viewer.vlc_instance.release.side_effect = lambda: calls.append(("instance", False))
+    try:
+        viewer._on_close()
+        assert entered.wait(2)
+        viewer.master.update()
+        assert calls == [("stop", False)]
+        assert viewer.winfo_exists() and not viewer.winfo_ismapped()
+        assert tv._OPEN_VIEWERS.get(viewer._registry_key) is not viewer
+        viewer._on_close()
+    finally:
+        unblock.set()
+    end = time.monotonic() + 3
+    while viewer.winfo_exists() and time.monotonic() < end:
+        viewer.master.update()
+        time.sleep(.01)
+    assert not viewer.winfo_exists()
+    assert calls == [("stop", False), ("player", False), ("instance", False)]

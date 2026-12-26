@@ -5078,8 +5078,12 @@ class TranscriptViewer(tk.Toplevel):
             if sound := self.__dict__.get("_sound"):
                 sound.poll()
                 if sound.state == "Error":
-                    message = (_("Check the sound output and press Play again.")
-                               if sound.child.error == "device" else _("Could not play this recording."))
+                    if sound.child.error == "device":
+                        message = _("Check the sound output and press Play again.")
+                    elif sound.child.error == "worker":
+                        message = _("The player stopped. Press Play to try again.")
+                    else:
+                        message = _("Could not play this recording.")
                 else:
                     message = _("Preparing audio…") if sound.state == "Opening" else _("Sound only")
                 if self._vlc_note is not None and self._vlc_note.cget("text") != message:
@@ -5256,7 +5260,7 @@ class TranscriptViewer(tk.Toplevel):
         return False
 
     def _on_close(self) -> None:
-        if self._keep_open_for_cue_draft():
+        if self._closing or self._keep_open_for_cue_draft():
             return
         decisions: _ResultDiscardDecisions = {}
         if not _confirm_completed_results(lambda: [self], decisions):
@@ -5306,20 +5310,44 @@ class TranscriptViewer(tk.Toplevel):
                 pass
             self._find_dialog = None
         self._close_sound()
-        if self.vlc_player is not None:
-            try:
-                self.vlc_player.stop()
-                self.vlc_player.release()
-            except Exception:  # noqa: BLE001
-                pass
-        if self.vlc_instance is not None:
-            try:
-                self.vlc_instance.release()
-            except Exception:  # noqa: BLE001
-                pass
         if self.__dict__.get("_export_idle") is not None:
             self._report_after_close(self.master)
-        self.destroy()
+        player, instance = self.vlc_player, self.vlc_instance
+
+        def release() -> None:
+            for obj, method in ((player, "stop"), (player, "release"), (instance, "release")):
+                if obj is not None:
+                    try:
+                        getattr(obj, method)()
+                    except Exception:  # noqa: BLE001
+                        logger.debug("VLC teardown failed", exc_info=True)
+
+        if not (sys.platform.startswith("linux") and player and instance and self.media_path):
+            release()
+            self.destroy()
+            return
+
+        # A blocked Linux sound sink can hold VLC's stop call indefinitely.
+        # Keep its X11 drawable alive until release, without tying up Tk.
+        self.withdraw()
+        self.vlc_player = self.vlc_instance = None
+        if self._registry_key and _OPEN_VIEWERS.get(self._registry_key) is self:
+            del _OPEN_VIEWERS[self._registry_key]
+        if self._recovery:
+            self._recovery.close()
+            self._recovery = None
+        if reader := self.__dict__.get("_reread"):
+            reader.destroy()
+        worker = threading.Thread(target=release, daemon=True, name="viewer-vlc-close")
+        worker.start()
+
+        def finish() -> None:
+            if worker.is_alive():
+                self.after(80, finish)
+            else:
+                self.destroy()
+
+        finish()
 
     def _bring_forward(self) -> None:
         """Show this viewer in front, so a question about it is seen.
