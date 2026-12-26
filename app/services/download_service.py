@@ -1500,6 +1500,18 @@ def _media_choice(task: "VideoDownloadTask", *, for_queue: bool = False) -> dict
     return out
 
 
+def _matching_sample(evidence: Any, path: str, stamp: Any) -> tuple[str, tuple[int, ...], str] | None:
+    """Only the transfer's exact file and generation may inherit its audio sample."""
+    if not stamp or not isinstance(evidence, (tuple, list)) or len(evidence) != 3:
+        return None
+    key, identity, digest = evidence
+    if (key == download_guard.norm(path) and isinstance(identity, (tuple, list))
+            and tuple(identity) == tuple(stamp) and isinstance(digest, str)
+            and re.fullmatch("[0-9a-f]{64}", digest)):
+        return key, tuple(identity), digest
+    return None
+
+
 def _media_info(task: "VideoDownloadTask", path: str) -> dict[str, Any]:
     # Never upgrade a changed path to trusted by taking a new snapshot.
     completed = getattr(task, "completed_media", None) or {}
@@ -1512,6 +1524,10 @@ def _media_info(task: "VideoDownloadTask", path: str) -> dict[str, Any]:
         section_start=task.section_start, section_end=task.section_end,
         transcribe_language=task.transcribe_language,
         translate_to_english=task.translate_to_english)
+    if sample := _matching_sample(getattr(task, "completed_sample", None), path, stamp):
+        info["completed_sample"] = sample
+    if video := getattr(task, "video_key", None):
+        info["video_key"] = video
     if missing := getattr(task, "missing_parts", 0):
         info["missing_parts"] = missing
     if (spoken := getattr(task, "audio_language", None)) is not None:
@@ -1520,7 +1536,8 @@ def _media_info(task: "VideoDownloadTask", path: str) -> dict[str, Any]:
 
 
 def _same_media(first: "VideoDownloadTask", second: "VideoDownloadTask") -> bool:
-    return (first.url == second.url
+    a, b = getattr(first, "video_key", None), getattr(second, "video_key", None)
+    return ((a == b if a and b else first.url == second.url)
             and first.section_start == second.section_start
             and first.section_end == second.section_end
             and _media_choice(first) == _media_choice(second))
@@ -2198,6 +2215,9 @@ class DownloadService:
             record.get("title") or os.path.basename(path), detected_language=record.get("detected_language") or "",
             section_start=info["section_start"], section_end=info["section_end"],
         )
+        video = info.get("video_key")
+        if isinstance(video, (list, tuple)) and len(video) == 2 and all(isinstance(v, str) and v for v in video):
+            row.video_key = video[0], video[1]
         if request is not None and not _same_media(request, row):
             return None
         stamp = _saved_media_stamp(info.get("stamp"), path)
@@ -2207,6 +2227,7 @@ class DownloadService:
             return None
         row.history_id = record["id"]
         row.completed_media = {download_guard.norm(path): stamp}
+        row.completed_sample = _matching_sample(info.get("completed_sample"), path, stamp)
         row.saved_path = path
         row.status = "finished"
         row.progress = 100
@@ -2311,7 +2332,7 @@ class DownloadService:
         if lookup is None:
             return False
         try:
-            matches = lookup(task.url)
+            matches = lookup(task.url, video_key=task.video_key) if task.video_key else lookup(task.url)
         except Exception:
             logger.exception("Could not look up saved downloads")
             return False
@@ -2338,6 +2359,10 @@ class DownloadService:
             row = next((item for item in app.download_queue if item.history_id == saved.history_id), saved)
             if row is saved:
                 app.download_queue.append(row)
+            else:
+                row.completed_media = saved.completed_media
+                row.completed_sample = saved.completed_sample
+                row.video_key = saved.video_key
             row.auto_transcribe = True
             row.transcribe_language = task.transcribe_language
             row.audio_language = task.audio_language
@@ -3131,6 +3156,9 @@ class DownloadService:
         task.media_source = None
         if path and source is not None:
             task.completed_media = dict(source.completed_media)
+            task.completed_sample = _matching_sample(
+                source.completed_sample, path, task.completed_media.get(download_guard.norm(path)))
+            task.video_key = source.video_key or task.video_key
             task.missing_parts = source.missing_parts
             self._start_history(task)
             self._finish(task, "finished", path)

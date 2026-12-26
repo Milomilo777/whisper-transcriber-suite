@@ -1052,12 +1052,19 @@ class HistoryDB:
             ).fetchall()
         return [_row_to_dict(row, ("output_paths", "media_info")) for row in rows]
 
-    def matching_downloads(self, url: str) -> list[dict[str, Any]]:
+    def matching_downloads(self, url: str, *, video_key: tuple[str, str] | None = None) -> list[dict[str, Any]]:
         """Candidates only. The caller checks format, clip bounds and file identity."""
+        match = "url=?"
+        args = [url]
+        if video_key and all(video_key):
+            match += (" OR CASE WHEN json_valid(media_info) THEN "
+                      "json_extract(media_info, '$.video_key[0]')=? AND "
+                      "json_extract(media_info, '$.video_key[1]')=? END")
+            args.extend(video_key)
         with self._write_lock:
             rows = self._conn.execute(
-                "SELECT * FROM downloads WHERE url=? AND status='finished' ORDER BY id DESC",
-                (url,),
+                f"SELECT * FROM downloads WHERE ({match}) AND status='finished' ORDER BY id DESC",
+                args,
             ).fetchall()
         return [_download_row(row) for row in rows]
 
