@@ -83,13 +83,8 @@ def filter_output_formats(formats: list[str]) -> list[str]:
 
 
 def telemetry_default() -> bool:
-    """The default for a newly created profile."""
+    """Whether a profile without a saved choice sends usage statistics (every edition: yes)."""
     return True
-
-
-def legacy_telemetry_default() -> bool:
-    """The effective choice for an existing 2.7.0 file without a saved switch."""
-    return not is_store_build()
 
 
 def runtime_overrides() -> dict[str, object]:

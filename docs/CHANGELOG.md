@@ -31,7 +31,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 ### Changed
 
-- New installs of the Microsoft Store edition now start with usage statistics on, as in the direct edition. They send job and system details and a random install id, never recordings, transcripts or file names. Switch them off with **Help → Usage statistics**. An upgrade keeps your choice, including the default "off" for older Store settings through 2.7.0 that omit the switch.
+- In the Microsoft Store edition, usage statistics are now on from the start, as in the direct edition. They send job and system details and a random install id, never recordings, transcripts or file names. Switch them off with **Help → Usage statistics**; a saved "off" stays off after the update. Store edition 2.6.0 saved "off" with its other settings, so updated installs usually stay off.
 - The Microsoft Store edition also has the tab with online videos and the Download tab for them.
 
 ### Fixed

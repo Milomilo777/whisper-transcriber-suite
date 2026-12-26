@@ -530,9 +530,7 @@ def automatic_stats_allowed(config: dict[str, Any]) -> bool:
     address = os.environ.get("WHISPER_TELEMETRY_URL")
     if address is not None and not address.strip():
         return False
-    if "telemetry_opt_in" in config:
-        return bool(config["telemetry_opt_in"])
-    return distribution.legacy_telemetry_default()
+    return bool(config.get("telemetry_opt_in", distribution.telemetry_default()))
 
 
 def diagnostics_enabled(config: dict[str, Any]) -> bool:
@@ -548,11 +546,9 @@ def _saved_consent_allows(path: Path) -> bool:
         try:
             saved = _read_saved_stats_config(path)
         except FileNotFoundError:
-            saved = {"telemetry_opt_in": distribution.telemetry_default()}
-        if saved is None or offline.flag_from(saved):
-            return False
-        consent = saved["telemetry_opt_in"] if "telemetry_opt_in" in saved else distribution.legacy_telemetry_default()
-        if consent is not True:
+            saved = {}
+        if (saved is None or offline.flag_from(saved)
+                or saved.get("telemetry_opt_in", distribution.telemetry_default()) is not True):
             return False
         if "telemetry_opt_in" not in saved or offline.CONFIG_KEY not in saved:
             # Missing choices mean defaults only for an undamaged profile.

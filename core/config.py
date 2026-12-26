@@ -2077,8 +2077,6 @@ def update_config(fn: Callable[[dict[str, Any]], None]) -> dict[str, Any]:
                         0, f"{path} has pending legacy settings; not replacing them with a partial update",
                     )
                 data = {}
-                if distribution.is_store_build():
-                    data["telemetry_opt_in"] = distribution.telemetry_default()
                 if DEFAULT_CONFIG["word_timestamps"]:
                     data["word_timestamps_profile_default"] = True
             _FILE_LOCK_STATE.in_fn = True
@@ -2196,7 +2194,6 @@ def _read_local_config() -> dict[str, Any]:
     from what it returns (a repair, or a failed read with no last good
     copy): load_config then reads them closed.
     """
-    _READ_STATE.fresh = False
     data, closed = _read_local_config_state()
     _READ_STATE.closed = closed
     return data
@@ -2218,7 +2215,6 @@ def _read_local_config_state() -> tuple[dict[str, Any], bool]:
         if path not in _MISSING_LOGGED:
             logger.info("config.json not found at %s; using defaults", path)
             _MISSING_LOGGED.add(path)
-        _READ_STATE.fresh = True
         return {}, False
     if status != "unreadable":
         try:
@@ -2306,7 +2302,6 @@ def load_config(*, fetch_online: bool = True, cached_only: bool = False) -> dict
     migrate_legacy_app_data()
     _READ_STATE.closed = False
     local = _read_local_config()
-    new_profile = bool(getattr(_READ_STATE, "fresh", False))
     # The read could not know the privacy switches (a damaged file put back
     # from its backup, or no readable file): they read closed.
     read_closed = bool(getattr(_READ_STATE, "closed", False))
@@ -2365,9 +2360,7 @@ def load_config(*, fetch_online: bool = True, cached_only: bool = False) -> dict
     from . import language_model_feed
     language_model_feed.install(online if config_url else None, local.get("language_model_previous"))
     if "telemetry_opt_in" not in local:
-        merged["telemetry_opt_in"] = (
-            distribution.telemetry_default() if new_profile else distribution.legacy_telemetry_default()
-        )
+        merged["telemetry_opt_in"] = distribution.telemetry_default()
     merged["gpu_temperature_limit_c"] = gpu_temperature_ceiling(merged)
     merged["prevent_idle_sleep"] = idle_sleep_prevention_enabled(merged)
     if "stats_url" in local:
@@ -2992,16 +2985,12 @@ def save_config(config: dict[str, Any]) -> None:
                 for key, closed in _PRIVACY_CLOSED.items():
                     if key in to_persist:
                         to_persist[key] = offline.coerce_flag(to_persist[key], closed)
-            # A keyless Store file means OFF to 2.7.0 and to upgrades.
-            # Record new installs and explicit opt-ins even on a partial save.
-            default_consent = distribution.legacy_telemetry_default()
-            if on_disk is None and not damaged and not default_consent:
-                to_persist.setdefault("telemetry_opt_in", distribution.telemetry_default())
+            default_consent = distribution.telemetry_default()
             if (
                 not damaged and "telemetry_opt_in" in to_persist
                 and default_consent and to_persist["telemetry_opt_in"]
             ):
-                # Direct builds store the choice only if it differs from the
+                # Store the usage-stats choice only if it differs from the
                 # default: a user's OFF survives every save and reload, while
                 # an untouched default is not pinned into config.json, so a
                 # later change of the default still reaches users who never
