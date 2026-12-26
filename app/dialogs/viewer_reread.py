@@ -2,28 +2,71 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from difflib import SequenceMatcher
 import hashlib
 import logging
 import math
 import os
+import re
 from threading import Event, Lock, Thread
 import tkinter as tk
 from tkinter import ttk
 from typing import Any, Callable
 
+from app import dpi, rtl_shaping
 from app.dialogs import viewer_sound
 from app.domain.languages import WHISPER_LANGUAGES, subtitle_language_label
 from app.domain.speed_text import duration_text
-from app.i18n import _, ngettext
+from app.i18n import _, ngettext, reading_order
 from app.theme import script_fonts, tokens
 from app.widgets.tooltip import bind_tooltip
 from app.model_text import localize_model_label
 from app.widgets.notice import notify
-from app.widgets.reading_text import ReadingText
+from app.widgets.reading_text import ReadingText, begins_rtl
+from app.widgets.wrap_row import wrap_to_width
 from core import hardware, language_models, live_model, model_manager, offline, reread
+from core.config import update_config
 from core.language_prior import normalize_whisper_language
 
 _slot = Lock()
+_SIZE = "viewer_reread_size"
+
+# Keep vowel marks and joiners with their word. Compare unspaced CJK by character.
+_TERM = (
+    r"(?:(?![\u3040-\u30ff\u3400-\u9fff])[\w\u200c\u200d\u0300-\u036f\u0591-\u05bd"
+    r"\u064b-\u065f\u0670\u0e31\u0e34-\u0e3a\u0e47-\u0e4e])+"
+)
+_WORD = re.compile(rf"{_TERM}(?:['’-]{_TERM})*|\S")
+
+
+def _changes(before: str, after: str) -> list[tuple[int, int]]:
+    """Ranges of new words, in the original string before wrapping or shaping."""
+    if before == after:
+        return []
+    old = _WORD.findall(before)
+    words = list(_WORD.finditer(after))
+    new = [word[0] for word in words]
+    # Anchor matching edges first. Otherwise a common word can be treated as
+    # noise throughout a long passage, highlighting even its unchanged tail.
+    start, end = 0, min(len(old), len(new))
+    while start < end and old[start] == new[start]:
+        start += 1
+    suffix = 0
+    while start + suffix < end and old[-1 - suffix] == new[-1 - suffix]:
+        suffix += 1
+    diff = SequenceMatcher(None, old[start:len(old) - suffix], new[start:len(new) - suffix])
+    return [(words[start + a].start(), words[start + b - 1].end())
+            for op, _, _, a, b in diff.get_opcodes() if op in ("insert", "replace")]
+
+
+def _marked(text: str, ranges: list[tuple[int, int]]) -> str:
+    """Inline marks for native bidi. Tk draws a row split by a tag in the wrong order."""
+    parts = []
+    at = 0
+    for start, end in ranges:
+        parts.extend((text[at:start], "‹", text[start:end], "›"))
+        at = end
+    return "".join(parts) + text[at:]
 
 
 def _recording(path: str) -> tuple[int, int, int, int, int, bytes] | None:
@@ -181,6 +224,8 @@ class Compare(tk.Toplevel):
         self.models: list[Choice] = []
         self.title(_("Read this part again"))
         self.transient(viewer)
+        self.resizable(True, True)
+        self.protocol("WM_DELETE_WINDOW", self.destroy)
         self.bind("<Escape>", lambda e: self.destroy())
         self.columnconfigure((0, 1), weight=1, uniform="side")
         self.rowconfigure(2, weight=1)
@@ -196,7 +241,7 @@ class Compare(tk.Toplevel):
             field.bind("<<ComboboxSelected>>", self.clear)
         self.old, self.new = self.side(0, _("Current text")), self.side(1, _("New text"))
         self.fill(self.old, [str(row.get("text", "")) for row in part.rows])
-        self.status = ttk.Label(self, text=_("Checking models…"), wraplength=440)
+        self.status = wrap_to_width(ttk.Label(self, text=_("Checking models…")))
         self.status.grid(row=3, column=0, columnspan=2, sticky="ew", padx=8)
         bar = ttk.Frame(self)
         bar.grid(row=4, column=0, columnspan=2, sticky="ew", padx=8, pady=8)
@@ -208,6 +253,17 @@ class Compare(tk.Toplevel):
         self.use = ttk.Button(bar, text=_("Use the new text"), command=self.apply, state="disabled")
         self.use.pack(side="right", padx=8)
         config = dict(viewer._app_config())
+        minimum = dpi.scaled_size(self, 600, 320)
+        self.minsize(*minimum)
+        size = config.get(_SIZE)
+        if (isinstance(size, list) and len(size) == 2
+                and all(type(n) is int and n > 0 for n in size)):
+            width, height = dpi.fit_size(self, max(minimum[0], size[0]), max(minimum[1], size[1]))
+        else:
+            width, height = dpi.scaled_size(self, 960, 540)
+        self.initial_size = [width, height]
+        self.geometry(f"{width}x{height}")
+        dpi.place_over(self, viewer, width, height)
         history = getattr(viewer.master, "history", None)
         path = getattr(viewer, "json_path", "")
         language = getattr(viewer, "language", None)
@@ -231,8 +287,10 @@ class Compare(tk.Toplevel):
     def side(self, column: int, label: str) -> ReadingText:
         frame = ttk.LabelFrame(self, text=label)
         frame.grid(row=2, column=column, sticky="nsew", padx=8, pady=8)
-        box = ReadingText(frame, wrap="word", height=9, width=31, state="disabled")
+        box = ReadingText(frame, wrap="word", height=9, width=31, state="disabled", padx=8, pady=8)
         script_fonts.use_text_font(box)
+        box.tag_configure("changed", background=tokens.themed(tokens.ROW_WARN), underline=True)
+        box.tag_raise("sel")
         scroll = ttk.Scrollbar(frame, command=box.yview)
         box.on_scroll = scroll.set
         scroll.pack(side="right", fill="y")
@@ -242,11 +300,29 @@ class Compare(tk.Toplevel):
     def fill(self, box: ReadingText, lines: list[str]) -> None:
         box.configure(state="normal")
         box.clear_text()
+        highlights = []
+        offset = 0
         for i, text in enumerate(lines):
+            ranges = []
             if box is self.new:
                 muted = not self.preview[i].text
                 box.tag_configure(f"line{i}", foreground=tokens.themed(tokens.TEXT_MUTED) if muted else "")
-            self.viewer._insert_reading_text(box, text + "\n", f"line{i}", text)
+                if not muted:
+                    ranges = _changes(str(self.part.rows[i].get("text", "")), text)
+            if ranges and not rtl_shaping.applies() and rtl_shaping.has_rtl_letter(text):
+                rtl = begins_rtl(text)
+                box.add_text(reading_order(_marked(text, ranges), rtl), text, f"line{i}", rtl=rtl)
+                box.add_text("\n", "\n", f"line{i}")
+            else:
+                self.viewer._insert_reading_text(box, text + "\n", f"line{i}", text)
+                highlights.extend((i, offset, a, b) for a, b in ranges)
+            offset += len(text) + 1
+        # A later cue can turn shaping on for the whole box.
+        for i, offset, a, b in highlights:
+            if box.shaped is not None:
+                box.shaped.highlight("changed", offset + a, offset + b)
+            else:
+                box.tag_add("changed", f"line{i}.first+{a}c", f"line{i}.first+{b}c")
         box.configure(state="disabled")
 
     def clear(self, event: object = None) -> None:
@@ -481,4 +557,13 @@ class Compare(tk.Toplevel):
         if self.sound:
             self.sound.close()
         self.viewer._reread = None
+        size = [self.winfo_width(), self.winfo_height()]
+        if self.winfo_ismapped() and self.state() == "normal" and size != self.initial_size:
+            config = self.viewer._app_config()
+            if config is getattr(self.viewer.master, "app_config", None):
+                config[_SIZE] = size
+                try:
+                    update_config(lambda data: data.update({_SIZE: size}))
+                except OSError:
+                    logging.getLogger(__name__).warning("Could not save the comparison size", exc_info=True)
         super().destroy()

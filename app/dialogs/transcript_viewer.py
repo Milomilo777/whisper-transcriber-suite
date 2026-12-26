@@ -186,8 +186,11 @@ def _version_text(text: str) -> tuple[str, bool]:
 
 def _caption_text(label: ttk.Label, text: str) -> str:
     """*text* for the caption under the player, which wraps."""
+    rtl = begins_rtl(text)
+    if isinstance(label, ttk.Label):
+        label.configure(anchor="e" if rtl else "w", justify="right" if rtl else "left")
     if rtl_shaping.applies():
-        return for_label(label, text, begins_rtl(text))
+        return for_label(label, text, rtl)
     return _in_reading_order(text)
 
 
@@ -195,8 +198,10 @@ class _CaptionBox(ttk.Frame):
     """The caption under the player. A long one gets a scrollbar and a part of the pane's height;
     with all of it, the play and skip buttons under the picture had no room left."""
 
-    def __init__(self, pane: ttk.Frame) -> None:
+    def __init__(self, pane: ttk.Frame, canvas: tk.Frame) -> None:
         super().__init__(pane, name="caption")
+        self._canvas = canvas
+        self._audio_only = False
         self._pane = pane
         self._view = ttk.Frame(self)
         self._view.pack(side="left", fill="both", expand=True)
@@ -204,6 +209,7 @@ class _CaptionBox(ttk.Frame):
         # Two lines at least: the player does not jump when a caption needs the second one.
         self._least = self.label.winfo_reqheight()
         self.label.configure(text="")
+        rtl_layout.keep_ltr(self.label)
         self.label.place(x=0, y=0, relwidth=1)
         self._view.configure(height=self._least)
         self._ruler = ttk.Label(self._view, justify="left", padding=(2, 4))  # never shown
@@ -215,6 +221,23 @@ class _CaptionBox(ttk.Frame):
                 widget.bind(sequence, self._on_wheel)
         self.label.bind("<Configure>", self._fit)
         pane.bind("<Configure>", self._fit, add="+")
+        self.bind("<Configure>", self._fit, add="+")
+
+    def set_audio_only(self, audio: bool) -> None:
+        if self._audio_only == audio:
+            return
+        self._audio_only = audio
+        if audio:
+            self._canvas.pack_forget()
+        else:
+            self._canvas.pack(fill="both", expand=True, pady=(4, 6))
+        self.pack_configure(fill="both" if audio else "x", expand=audio)
+        font = fonts.font(self, "title") if audio else ""
+        for label in (self.label, self._ruler):
+            label.configure(font=font)
+        self._ruler.configure(text="\n")
+        self._least = self._ruler.winfo_reqheight()
+        self._fit()
 
     def bind_width(self, changed: "Callable[[tk.Event[tk.Misc]], None]") -> None:
         self._view.bind("<Configure>", changed)
@@ -222,16 +245,22 @@ class _CaptionBox(ttk.Frame):
     def _fit(self, _event: object = None) -> None:
         whole = self.label.winfo_reqheight()
         height = min(max(whole, self._least), max(self._least, self._pane.winfo_height() // 3))
-        if height != int(str(self._view.cget("height"))):
-            self._view.configure(height=height)
+        request = self._least if self._audio_only else height
+        if request != int(str(self._view.cget("height"))):
+            self._view.configure(height=request)
+        if self._audio_only:
+            height = self.winfo_height()
         if whole <= height:
             self._bar.pack_forget()
         elif not self._bar.winfo_manager():
             self._bar.pack(**rtl_layout.pack_kw(self._bar, side="right", fill="y", before=self._view))
         self.scroll_to(self._top)
 
+    def _visible_height(self) -> int:
+        return self.winfo_height() if self._audio_only else int(str(self._view.cget("height")))
+
     def scroll_to(self, top: float) -> None:
-        whole, height = self.label.winfo_reqheight(), int(str(self._view.cget("height")))
+        whole, height = self.label.winfo_reqheight(), self._visible_height()
         self._top = max(0, min(int(top), whole - height))
         self.label.place_configure(y=-self._top)
         self._bar.set(self._top / max(1, whole), min(1.0, (self._top + height) / max(1, whole)))
@@ -239,7 +268,7 @@ class _CaptionBox(ttk.Frame):
     def follow(self, spoken: str) -> None:
         """Bring the row where ``spoken``, the text up to and with the current word, ends into view."""
         self.update_idletasks()  # the new text may have another height
-        height = int(str(self._view.cget("height")))
+        height = self._visible_height()
         if self.label.winfo_reqheight() <= height:
             return
         # Rows hold unlike numbers of characters (short lines, wide letters), so lay the text out.
@@ -254,7 +283,7 @@ class _CaptionBox(ttk.Frame):
         if what == "moveto":
             self.scroll_to(float(amount) * self.label.winfo_reqheight())
         else:
-            step = int(str(self._view.cget("height"))) if unit == "pages" else self._least // 2
+            step = self._visible_height() if unit == "pages" else self._least // 2
             self.scroll_to(self._top + int(amount) * step)
 
     def _on_wheel(self, event: "tk.Event[Any]") -> str:
@@ -1402,6 +1431,7 @@ class TranscriptViewer(tk.Toplevel):
         # Registered last: a window that failed half-way is never the one
         # open_viewer brings forward.
         rtl_layout.mirror_window(self)  # before it is shown, not while it is looked at
+        self._align_columns()
         self._registry_key = prepared.key if prepared is not None else _viewer_path(json_path)
         _OPEN_VIEWERS[self._registry_key] = self
 
@@ -1410,28 +1440,6 @@ class TranscriptViewer(tk.Toplevel):
     def _build_widgets(self) -> None:
         outer = ttk.Frame(self, padding=8)
         outer.pack(fill="both", expand=True)
-
-        # Give file, search and edit controls separate rows so their labels fit
-        # when fonts grow at high display scaling.
-        topbar = ttk.Frame(outer)
-        topbar.pack(fill="x", pady=(0, 4))
-        ttk.Button(
-            topbar, text=reveal_label(_("Open folder")), command=self._open_json_folder,
-        ).pack(
-            side="right"
-        )
-        # The constants of other modules are translated where they are shown (N_ there).
-        ttk.Button(topbar, text=translate(share_page.BUTTON_TEXT),
-                   command=self._save_shareable_page).pack(
-            side="right", padx=(0, 4)
-        )
-        if not distribution.is_store_build() and subtitle_edit.is_supported():
-            ttk.Button(
-                topbar, text=translate(subtitle_edit_ui.BUTTON_TEXT),
-                command=self._open_in_subtitle_edit,
-            ).pack(side="right", padx=(0, 4))
-            help_icon(topbar, lambda: translate(subtitle_edit_ui.HELP_TEXT)).pack(
-                side="right", padx=(0, 4))
 
         searchbar = ttk.Frame(outer)
         searchbar.pack(fill="x", pady=(0, 6))
@@ -1484,14 +1492,10 @@ class TranscriptViewer(tk.Toplevel):
                                     (_("Redo"), "y", self._redo_edit)):
             self._edit_menu.add_command(label=label, accelerator=shortcuts.menu_accelerator(key),
                                         command=command, state="disabled")
+        self._edit_menu.add_command(label=_("Remove fillers"), command=self._remove_fillers)
         self._edit_menu.add_separator()
         self._add_line_commands(self._edit_menu, [])
         edit.pack(side="left", padx=(0, 4))
-        ttk.Button(toolbar, text=_("Find & Replace  ({shortcut})",
-                                   shortcut=shortcuts.accel_text('f')),
-                   command=self._open_find_replace).pack(side="left", padx=(0, 4))
-        ttk.Button(toolbar, text=_("Remove fillers"),
-                   command=self._remove_fillers).pack(side="left", padx=(0, 4))
         help_icon(
             toolbar,
             lazy("Deletes standalone filler words of the transcript's language "
@@ -1500,9 +1504,15 @@ class TranscriptViewer(tk.Toplevel):
             "punctuation stays. Languages without a list are left alone. "
             "Review the segment list before saving."),
         ).pack(side="left", padx=(0, 4))
+        ttk.Button(toolbar, text=_("Find & Replace  ({shortcut})",
+                                   shortcut=shortcuts.accel_text('f')),
+                   command=self._open_find_replace).pack(side="left", padx=(0, 4))
         save = ttk.Button(toolbar, text=_("Save"), command=self._save_changes)
         save.pack(side="left", padx=(0, 4))
         bind_tooltip(save, lazy("Save changes  ({shortcut})", shortcut=shortcuts.accel_text("s")))
+
+        ttk.Button(toolbar, text=translate(share_page.BUTTON_TEXT),
+                   command=self._save_shareable_page).pack(side="left")
 
         # Body: left = segment list, right = media controls
         body = ttk.PanedWindow(outer, orient="horizontal")
@@ -1655,7 +1665,8 @@ class TranscriptViewer(tk.Toplevel):
             if marked_index is not None:
                 marked = any(cue.get("marked") is True for cue in self.segments)
                 menu.entryconfigure(marked_index, state="normal" if marked else "disabled")
-            menu.entryconfigure("end", label=self._copy_transcript_label())
+            if copy_index is not None:
+                menu.entryconfigure(copy_index, label=self._copy_transcript_label())
 
         menu = tk.Menu(export, tearoff=False, postcommand=refresh_copy_commands)
         menu.add_command(label=_("Microsoft Word — .docx"), command=lambda: self._export_document("docx"))
@@ -1670,6 +1681,12 @@ class TranscriptViewer(tk.Toplevel):
         menu.add_command(label=_("Copy all marked lines with times"), command=self._copy_marked_lines)
         marked_index = menu.index("end")
         menu.add_command(label=_("Copy full transcript"), command=self._copy_full_transcript)
+        copy_index = menu.index("end")
+        menu.add_separator()
+        if not distribution.is_store_build() and subtitle_edit.is_supported():
+            menu.add_command(label=translate(subtitle_edit_ui.BUTTON_TEXT), command=self._open_in_subtitle_edit)
+            bind_tooltip(export, lambda: translate(subtitle_edit_ui.HELP_TEXT))
+        menu.add_command(label=reveal_label(_("Open folder")), command=self._open_json_folder)
         export.configure(menu=menu)
         export.pack(side="left", padx=(8, 0))
         if callable(getattr(self.master, "queue_transcript_comparison", None)):
@@ -2073,6 +2090,8 @@ class TranscriptViewer(tk.Toplevel):
                 self.vlc_player.stop()
                 self._pending_seek_ms = None
                 self._load_media()
+                if not self._vlc_bind_pending:
+                    self._fit_recording()
                 self.play_btn.configure(text=_("▶ Play"))
             except Exception:
                 self._disable_embedded_playback()
@@ -2147,18 +2166,22 @@ class TranscriptViewer(tk.Toplevel):
             _("Chinese"): "zh", _("Japanese"): "ja", _("Korean"): "ko",
             _("Cantonese"): "yue",
         }
-        ttk.Label(parent, text=_("Review findings; edit cues with the transcript tools. "
-                               "Checks never change or save your transcript."),
-                  wraplength=px(340)).pack(fill="x", pady=(0, 8))
         self._qc_limits_var = tk.StringVar()
         heading = ttk.Frame(parent)
         heading.pack(fill="x")
         ttk.Label(heading, text=_("Reading profile")).pack(side="left")
-        help_icon(heading, lambda: self._qc_limits_var.get()).pack(side="left")
+
+        def guidance() -> str:
+            return (_("Review findings; edit cues with the transcript tools. "
+                      "Checks never change or save your transcript.")
+                    + "\n\n" + self._qc_limits_var.get() + "\n\n"
+                    + _("Select a finding to show its cue and seek media."))
+
+        help_icon(heading, guidance).pack(side="left")
         self._qc_language_var = tk.StringVar(value=_("Transcript language"))
-        profile = ttk.Combobox(parent, textvariable=self._qc_language_var,
+        profile = ttk.Combobox(heading, textvariable=self._qc_language_var, width=1,
                                values=list(self._qc_profiles), state="readonly")
-        profile.pack(fill="x")
+        profile.pack(side="left", fill="x", expand=True, padx=(4, 0))
         profile.bind("<<ComboboxSelected>>", lambda _event: self._refresh_quality())
         self._qc_summary_var = tk.StringVar()
         ttk.Label(parent, textvariable=self._qc_summary_var, wraplength=px(340)).pack(
@@ -2196,11 +2219,12 @@ class TranscriptViewer(tk.Toplevel):
         # The rows under the findings list are packed from the bottom BEFORE the
         # list's frame, so a short window shrinks the list instead of pushing the
         # break preview and its Apply buttons out of view.
-        self._qc_detail_var = tk.StringVar(value=_("Select a finding to show its cue and seek media."))
+        self._qc_detail_var = tk.StringVar()
         detail = ttk.Label(parent, textvariable=self._qc_detail_var, wraplength=px(340))
+        detail.bind("<Configure>", lambda e: detail.configure(wraplength=max(1, e.width - 6)))
         detail.pack(fill="x", side="bottom", before=frame)
         self._qc_preview_var = tk.StringVar(value="")
-        preview = ttk.Label(parent, textvariable=self._qc_preview_var, wraplength=px(340),
+        preview = self._qc_preview_label = ttk.Label(parent, textvariable=self._qc_preview_var, wraplength=px(340),
                             justify="left")
         preview.pack(fill="x", pady=(4, 0), side="bottom", before=detail)
         qc_actions = ttk.Frame(parent)
@@ -2210,14 +2234,15 @@ class TranscriptViewer(tk.Toplevel):
             command=lambda: self._apply_selected_line_break(), state="disabled",
         )
         self._qc_apply_break_btn.pack(side="left")
-        self._qc_apply_all_breaks_btn = ttk.Button(
-            qc_actions, text=_("Apply all line breaks"),
-            command=lambda: self._apply_all_line_breaks(), state="disabled",
-        )
-        self._qc_apply_all_breaks_btn.pack(side="left", padx=(6, 0))
-        ttk.Button(parent, text=_("Split long subtitles"), command=lambda: short_subtitles.run(
+        more = self._qc_more_btn = ttk.Menubutton(qc_actions, text=_("More"), direction="above")
+        bulk = self._qc_bulk = tk.Menu(more, tearoff=False)
+        bulk.add_command(label=_("Apply all line breaks"), state="disabled",
+                         command=lambda: self._apply_all_line_breaks())
+        bulk.add_command(label=_("Split long subtitles"), command=lambda: short_subtitles.run(
             self, self._qc_profiles.get(self._qc_language_var.get()) or _language_code(self.language),
-        )).pack(side="bottom", before=qc_actions, anchor="w", pady=(4, 0))
+        ))
+        more.configure(menu=bulk)
+        more.pack(side="left", padx=(6, 0))
         self._qc_tree.bind("<<TreeviewSelect>>", self._on_qc_select)
 
     def _ensure_quality(self) -> None:
@@ -2258,11 +2283,11 @@ class TranscriptViewer(tk.Toplevel):
         else:
             summary = f"{_('Error')}: {errors} · {_('Warning')}: {len(self._qc_issues) - errors}"
         self._qc_summary_var.set(summary)
-        self._qc_detail_var.set(_("Select a finding to show its cue and seek media."))
+        self._qc_detail_var.set("")
         self._qc_preview_var.set("")
         self._qc_apply_break_btn.state(["disabled"])
         has_suggestions = any(issue.suggestion for issue in self._qc_issues)
-        self._qc_apply_all_breaks_btn.state(["!disabled"] if has_suggestions else ["disabled"])
+        self._qc_bulk.entryconfigure(0, state="normal" if has_suggestions else "disabled")
         for row, issue in enumerate(self._qc_issues):
             self._qc_tree.insert("", "end", iid=str(row), values=(
                 issue.index + 1, _("Error") if issue.severity == "error" else _("Warning"),
@@ -2289,6 +2314,9 @@ class TranscriptViewer(tk.Toplevel):
                                   cue=idx + 1, time=(_fmt_hms_ms(start) if start is not None else
                                                     _("invalid or out of range")), message=issue.message))
         suggestion = issue.suggestion
+        if suggestion and (preview := self.__dict__.get("_qc_preview_label")) is not None:
+            rtl = begins_rtl(" ".join(suggestion))
+            preview.configure(anchor="e" if rtl else "w", justify="right" if rtl else "left")
         self._qc_preview_var.set(
             _("Suggested break:\n{preview}", preview="\n".join(suggestion)) if suggestion else ""
         )
@@ -2384,11 +2412,10 @@ class TranscriptViewer(tk.Toplevel):
             ttk.Button(parent, text=_("Open in system player"),
                        command=self._open_in_system_player).pack(anchor="w", pady=8)
             self._words_lbl = ttk.Label(parent, text="", justify="left", wraplength=px(380))
+            rtl_layout.keep_ltr(self._words_lbl)
             self._words_lbl.pack(anchor="w", fill="x")
             return
-        # The video frame — VLC will render into this widget id when
-        # available. Always pack it so the layout doesn't shift when
-        # VLC is missing; just keep it blank.
+        # VLC needs a mapped surface until its native handle has been bound.
         self.video_canvas = tk.Frame(parent, bg="black", height=300)
         self.video_canvas.pack(fill="both", expand=True, pady=(4, 6))
 
@@ -2464,7 +2491,7 @@ class TranscriptViewer(tk.Toplevel):
         # Karaoke word panel — shows the active segment's words with
         # the current one highlighted. When the segment has no word
         # timestamps, falls back to the segment text.
-        caption = self._caption = _CaptionBox(parent)
+        caption = self._caption = _CaptionBox(parent, self.video_canvas)
         self._words_lbl = caption.label
         # As wide as the pane, but Tk tears a longer right-to-left row into pieces.
         most = longest_row(tkfont.Font(root=caption, font=ttk.Style(caption).lookup("TLabel", "font")
@@ -3558,11 +3585,21 @@ class TranscriptViewer(tk.Toplevel):
             self._show_correct_hint()
             enabled = bool(self._flagged_indices) and not self._reading_enabled.get()
             self._next_flag_btn.state(["!disabled" if enabled else "disabled"])
+        self._align_columns()
         self._refresh_caption()
         self._refresh_quality()
         self._refresh_reading()
         self._cut_rows = set()
         self._cut_visible_rows()
+
+    def _align_columns(self) -> None:
+        """Tk assigns one anchor per column. Base it on the first displayed content."""
+        if not isinstance(self.tree, ttk.Treeview):
+            return
+        for key in ("text", "speaker"):
+            sample = next((s for i in self.filtered_indices
+                           if (s := _seg_text(self.segments[i], key).strip())), "")
+            self.tree.column(key, anchor="e" if begins_rtl(sample) else "w")
 
     def _cut_visible_rows(self) -> None:
         """Cut the rows on the screen to their column. Measuring a right-to-left one takes about
@@ -3581,6 +3618,14 @@ class TranscriptViewer(tk.Toplevel):
             self._cut_rows.add(idx)
             text = _cue_row_text(_seg_text(self.segments[idx]))
             shown = self._row_for_cell(text)
+            if isinstance(self.tree, ttk.Treeview) and self._cell_font and shown:
+                # For mixed transcripts fill the unused side of an opposite-direction
+                # cell on screen only. Editing, copying and searching use the raw cue.
+                right = str(self.tree.column("text", "anchor")) == "e"
+                if right != begins_rtl(text):
+                    room = self._cell_width - px(12) - self._cell_font.measure(shown)
+                    pad = " " * max(0, room // max(1, self._cell_font.measure(" ")))
+                    shown = shown + pad if right else pad + shown
             if self.tree.exists(str(idx)) and self.tree.set(str(idx), "text") != shown:
                 self.tree.set(str(idx), "text", shown)
 
@@ -3601,7 +3646,7 @@ class TranscriptViewer(tk.Toplevel):
                 else tkfont.Font(root=self.tree, font=name))
         # Before a hidden list has ever been mapped the stretch column only
         # has its minimum request. Recut for the real width on Configure.
-        self._cell_width = (px(300) if self.tree.winfo_width() <= 1
+        self._cell_width = (px(300) if isinstance(tree, ttk.Treeview) and tree.winfo_width() <= 1
                             else int(self.tree.column("text", "width")))
         # The room the theme leaves around the text, and a script font that is a little wider.
         room = int(self._cell_width * 0.96) - px(12)
@@ -4209,7 +4254,7 @@ class TranscriptViewer(tk.Toplevel):
             1, label=_("Redo {action}", action=redo) if redo else _("Redo"),
             state="normal" if redo else "disabled",
         )
-        self._edit_menu.delete(3, "end")  # what follows the separator is about the selected line
+        self._edit_menu.delete(4, "end")  # what follows the separator is about the selected line
         self._add_line_commands(self._edit_menu, self._selected_lines())
 
     def _history_shortcut(self, action: Callable[[], None]) -> str | None:
@@ -4685,6 +4730,33 @@ class TranscriptViewer(tk.Toplevel):
 
     # -- VLC + karaoke ---------------------------------------------------
 
+    def _fit_recording(self) -> None:
+        """A sound player never draws video. For VLC, inspect streams off Tk after binding."""
+        caption = self.__dict__.get("_caption")
+        path = self.media_path
+        if not caption or not path:
+            return
+        if self._sound:
+            caption.set_audio_only(True)
+            return
+        caption.set_audio_only(False)
+        generation = self._picture_check = object()
+        result: list[bool] = []
+
+        def inspect() -> None:
+            result.append(viewer_sound.audio_only(path))
+
+        def apply() -> None:
+            if self._closing or self.media_path != path or self._picture_check is not generation or self._sound:
+                return
+            if not result:
+                self.after(80, apply)
+            elif result[0]:
+                caption.set_audio_only(True)
+
+        threading.Thread(target=inspect, daemon=True, name="viewer-picture").start()
+        self.after(80, apply)
+
     def _init_vlc_player(self) -> None:
         if self.vlc_mod is None:
             if not self.media_path or not hasattr(self, "play_btn"):
@@ -4695,11 +4767,14 @@ class TranscriptViewer(tk.Toplevel):
             except OSError:
                 return
             self._load_media()
+            self._fit_recording()
             self.play_btn.state(["!disabled"])
             self._set_transport_enabled(True)
             self._update_position()
             return
         try:
+            if caption := self.__dict__.get("_caption"):
+                caption.set_audio_only(False)
             options = ["--no-xlib", "--quiet"]
             if sys.platform == "win32":
                 # Even paused audio keeps autodetected SRT/VTT files open on
@@ -4892,6 +4967,7 @@ class TranscriptViewer(tk.Toplevel):
             return
         # Start the position-update loop ONLY after a successful bind.
         self._vlc_bind_pending = False
+        self._fit_recording()
         try:
             self.play_btn.state(["!disabled"])
             self._set_transport_enabled(True)
