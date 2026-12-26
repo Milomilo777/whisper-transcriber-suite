@@ -296,13 +296,29 @@ def _remember_pauses(segments: Iterable[Any], chunks: list[dict[str, int]], rate
         yield from segments
         return
     starts = [a for a, b in pauses]
-    for seg in segments:
+    # Only hold a cue that might split. A decoder can start its next cue
+    # inside the previous one, even before the far end of the silence.
+    source = iter(segments)
+    seg = next(source, None)
+    while seg is not None:
         if not seg.words and hasattr(seg, "__dict__") and seg.end - seg.start > LONG_PAUSE_S:
             end = min(seg.end, getattr(seg, "_decode_window_end", None) or seg.end)
             inside = pauses[bisect_right(starts, seg.start):bisect_right(starts, end)]
             if inside:
-                seg._vad_pauses = [(a, b) for a, b in inside if b < end]
+                try:
+                    following = next(source, None)
+                except Exception:
+                    # Publish the already decoded text before propagating a
+                    # later decoder failure to the checkpoint writer.
+                    yield seg
+                    raise
+                if following is None or following.start >= end:
+                    seg._vad_pauses = [(a, b) for a, b in inside if b < end]
+                yield seg
+                seg = following
+                continue
         yield seg
+        seg = next(source, None)
 
 
 def divide_at_pauses(segment: Any, cue: dict, offset: float = 0.) -> list[dict]:
@@ -316,6 +332,11 @@ def divide_at_pauses(segment: Any, cue: dict, offset: float = 0.) -> list[dict]:
     start, end = cue["start"], cue["end"]
     gaps = [(a + offset, b + offset) for a, b in pauses if start < a + offset < b + offset < end]
     if not gaps:
+        return [cue]
+    # The final loop guard removes repeated micro-cues up to 300 ms.
+    # A piece we guessed is never evidence of a decoder echo.
+    if any(round(right - left, 6) <= .3 for left, right in
+           zip([start, *(b for _, b in gaps)], [*(a for a, _ in gaps), end])):
         return [cue]
     remaining = end - start - sum(b - a for a, b in gaps)
     pieces = []
@@ -338,6 +359,8 @@ def divide_at_pauses(segment: Any, cue: dict, offset: float = 0.) -> list[dict]:
             left, rest = split_viewer_cue(rest, cut)
         except SegmentOpError:
             return [cue]
+        if text[cut - 1] == " ":
+            rest["space_before"] = True
         left["end"], rest["start"] = a, b
         remaining -= a - left["start"]
         pieces.append(left)
