@@ -1085,6 +1085,11 @@ def build_live_tab(app: Any, parent: Any) -> None:
         lvl, text=_("Some audio may be missing from this recording."),
         foreground=tokens.themed(tokens.WARNING_TEXT), wraplength=scaled(lvl, 520),
     )
+    # A second warning line can squeeze the transcript out of a short
+    # tab before the scroll page's next periodic measurement.
+    refit = getattr(parent, "refit", None)
+    if refit is not None:
+        lvl.bind("<Configure>", lambda _event: refit(), add="+")
 
     # ── Transcript ────────────────────────────────────────────────────
     out = section_labelframe(
@@ -2582,7 +2587,8 @@ def _show_capture_gap(app: Any, session: Any) -> None:
                 label.configure(text=warning or _("Some audio may be missing from this recording."))
                 app._live_source_warning = warning
             if not label.winfo_manager():
-                label.grid(row=1, column=0, sticky="w", padx=8, pady=(0, 6))
+                label.grid(**rtl_layout.grid_kw(label.master, row=1, column=0,
+                                                sticky="w", padx=8, pady=(0, 6)))
         elif label is not None and session is not None and getattr(app, "_live_source_warning", ""):
             label.grid_remove()
             app._live_source_warning = ""
