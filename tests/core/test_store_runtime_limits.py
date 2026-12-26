@@ -25,7 +25,8 @@ def test_store_default_consent_and_saved_revocation(store):
     path = Path(config.config_path())
     cfg = config.load_config(fetch_online=False)
     assert cfg["telemetry_opt_in"] is True
-    assert stats.automatic_stats_allowed({})
+    assert stats.automatic_stats_allowed(cfg)
+    assert not stats.automatic_stats_allowed({})  # settings of an older version without the choice
     assert stats._saved_consent_allows(path)
     config.save_config(cfg)
     reloaded = config.load_config(fetch_online=False)
