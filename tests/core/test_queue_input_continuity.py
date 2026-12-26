@@ -349,3 +349,46 @@ def test_sampled_replacement_on_a_remounted_drive(tmp_path, monkeypatch, change)
     monkeypatch.setattr("core.paths.keeps_file_identity", lambda path: False)
     _replace(source, change=change)
     assert source_unchanged(task) is not change
+
+
+@pytest.mark.parametrize("marked", [True, False])
+@pytest.mark.parametrize("change", ["same", "shorter", "rewritten"])
+def test_retry_marks_and_source_at_dispatch(endpoint_case, monkeypatch, recorded, marked, change):
+    from core import worker
+
+    path = endpoint_case.audio
+    failed = TranscriptionTask(str(path))
+    failed.source_identity = media_audio.repair_identity(path)
+    if marked:
+        failed.live_marks = [.7]
+    retry = prepare_smaller_model_retry_task(failed, SmallerModelRetryPlan("faster_whisper", "tiny", "tiny"))
+    command = transcribe_command(retry)
+    assert command["source_identity"] == list(failed.source_identity)
+    if change == "shorter":
+        path.write_bytes(path.read_bytes()[:-8192])
+    elif change == "rewritten":
+        path.write_bytes(path.read_bytes()[:-1] + b"x")
+        os.utime(path, (1600000000, 1600000000))
+    monkeypatch.setattr(worker, "_guard_smaller_model_retry", lambda *args: None)
+    calls = []
+    _run_main(monkeypatch, [command, {"action": "shutdown"}], lambda task, *a, **kw: calls.append(task.live_marks))
+    if change == "shorter" or (marked and change == "rewritten"):
+        assert calls == []
+    else:
+        assert calls == [[.7] if marked else []]
+
+
+def test_unreadable_stamp_cannot_verify_live_marks(endpoint_case, monkeypatch):
+    path = endpoint_case.audio
+    task = TranscriptionTask(str(path))
+    task.source_identity = media_audio.repair_identity(path)
+    task.live_marks = [.7]
+    monkeypatch.setattr(media_audio, "repair_identity", Mock(side_effect=PermissionError("busy")))
+    assert not source_unchanged(task, refresh=True)
+
+
+def test_missing_stamp_cannot_verify_live_marks():
+    task = TranscriptionTask("recording.wav")
+    assert source_unchanged(task)
+    task.live_marks = [.5]
+    assert not source_unchanged(task)
