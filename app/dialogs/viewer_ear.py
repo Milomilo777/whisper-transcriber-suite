@@ -6,7 +6,7 @@ import tkinter as tk
 from tkinter import messagebox, ttk
 from typing import Any
 
-from app import shortcuts
+from app import rtl_layout, shortcuts
 from app.i18n import _
 from app.theme import script_fonts
 from app.widgets.notice import notify
@@ -65,6 +65,7 @@ class Ear(ttk.Frame):
         v._cue_drafts.add(self)
         v._show_cue_list()
         v._line_text.grid_remove()
+        v._line_panel.grid_remove()
         self.grid(row=7, column=0, columnspan=2, sticky="ew")
         buttons = ttk.Frame(self)
         buttons.pack(fill="x")
@@ -99,6 +100,8 @@ class Ear(ttk.Frame):
                  lambda e: self.toggle())
         for key, operation in (("z", box.edit_undo), ("y", box.edit_redo)):
             shortcuts.bind_shortcut(box, key, lambda op=operation: self.undo_typing(op))
+        if rtl_layout.mirrored(self.master):
+            rtl_layout.mirror_tree(self)
         self.show(index, typing)
 
     @staticmethod
@@ -337,6 +340,7 @@ class Ear(ttk.Frame):
         v = self.viewer
         if not v._reading_enabled.get():
             v._line_text.grid()
+            v._fit_line_preview()
             v.tree.focus_set()
         else:
             v._reading_text.focus_set()

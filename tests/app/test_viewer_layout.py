@@ -183,3 +183,134 @@ def test_quality_keeps_cue_and_severity_in_view_on_first_display(create, monkeyp
     tree.column("finding", stretch=False, width=800)
     v.update()
     assert tree.xview()[1] < 1.0
+
+
+@pytest.mark.parametrize("rtl", [False, True])
+def test_table_gives_empty_preview_space_to_cues(create, rtl):
+    v = create("متن‌ نمونه" if rtl else "Line one", rtl)
+    v.segments.extend(dict(start=i, end=i+1, text=str(i)) for i in range(3, 100))
+    v._populate_listbox()
+    v._reading_enabled.set(True)
+    v._toggle_reading()
+    v.update()
+    available = v._reading_text.winfo_height()
+    v._show_cue_list()
+    v.update()
+    assert not v.tree.selection()
+    assert v.tree.winfo_height() == available
+    assert not v._line_text.winfo_ismapped()
+    v.tree.selection_set("0")
+    v.update()
+    assert v._line_text.winfo_ismapped()
+    height = v.tree.winfo_height()
+    assert available > height
+    v.tree.selection_set("1")
+    v.update()
+    assert v.tree.winfo_height() == height
+    v.search_var.set("unfindable")
+    v.update()
+    assert v.tree.winfo_height() == available
+
+
+def test_bottom_row_stays_under_pointer_until_preview_can_open(create, monkeypatch):
+    v = create()
+    v.segments.extend(dict(start=i, end=i+1, text=str(i)) for i in range(3, 100))
+    v._populate_listbox()
+    v.update()
+    tree = v.tree
+    y = tree.winfo_height() - 30
+    row = tree.identify_row(y)
+    assert row
+    delayed = []
+    after = v.after
+
+    def schedule(ms, callback, *args):
+        if ms == 550:
+            delayed.append(callback)
+            return "held"
+        return after(ms, callback, *args)
+
+    monkeypatch.setattr(v, "after", schedule)
+    tree.event_generate("<ButtonPress-1>", x=30, y=y)
+    tree.event_generate("<ButtonRelease-1>", x=30, y=y)
+    v.update()
+    assert tree.selection() == (row,)
+    assert tree.identify_row(y) == row
+    assert not v._line_text.winfo_ismapped()
+    assert len(delayed) == 1
+    delayed[0]()
+    v.update()
+    assert v._line_text.winfo_ismapped()
+    assert tree.bbox(row)
+    tree.selection_remove(row)
+    v.update()
+    assert not v._line_text.winfo_ismapped()
+
+
+@pytest.mark.parametrize("spoken", ["First line", "گفت‌وگو", "中文"])
+def test_plain_double_click_edits_even_with_a_player(create, monkeypatch, spoken):
+    from types import SimpleNamespace
+    v = create(spoken)
+    calls = []
+    v.vlc_player = SimpleNamespace(is_playing=lambda: False)
+    monkeypatch.setattr(v, "_toggle_play", lambda: calls.append("play"))
+    monkeypatch.setattr(v, "_correct_line_at", lambda i: calls.append(("edit", i)) or "break")
+    monkeypatch.setattr(v, "_seek_to", lambda *_: None)
+    v._reading_enabled.set(True)
+    v._toggle_reading()
+    v.update()
+    box = v._reading_text
+    x, y, w, h = box.bbox("1.0")
+    point = dict(x=x + w // 2, y=y + h // 2)
+    try:
+        for state, action in [(0, ("edit", 0)), (8 if tv.shortcuts.is_mac() else 4, "play")]:
+            calls.clear()
+            box.event_generate("<Motion>", **point)
+            for when in (1000, 1100):
+                box.event_generate("<Button-1>", **point, time=when + state * 1000, state=state)
+            assert calls == [action]
+        assert "Double-click to edit" in v._reading_hint["text"]
+        assert ("Cmd+" if tv.shortcuts.is_mac() else "Ctrl+") in v._reading_hint["text"]
+    finally:
+        v.vlc_player = None
+
+
+@pytest.mark.parametrize("rtl", [True, False])
+def test_common_buttons_follow_available_width(create, monkeypatch, rtl):
+    calls = []
+    for name in ("_remove_fillers", "_open_json_folder", "_restart", "_open_in_system_player"):
+        monkeypatch.setattr(tv.TranscriptViewer, name, lambda self, n=name: calls.append(n))
+    v = create("درس‌ یک" if rtl else "Chinese 中文", rtl)
+    v.minsize(960, 640)
+    labels = ["Remove fillers", tv.reveal_label("Open folder"), tv.readable_symbols(v, "⏮ Restart"),
+              "Open in system player"]
+    for width, wide in ((1220, True), (960, False), (1330, True)):
+        v.geometry(f"{width}x680")
+        v.update()
+        shown = {str(b["text"]): b for b in widgets(v) if isinstance(b, (ttk.Button, ttk.Menubutton))
+                 and b.winfo_ismapped()}
+        assert all((label in shown) == wide for label in labels), shown.keys()
+        assert "Edit" in shown and "Export" in shown
+        if wide:
+            calls.clear()
+            for label in labels:
+                assert shown[label].winfo_width() >= shown[label].winfo_reqwidth()
+                shown[label].invoke()
+            assert calls == ["_remove_fillers", "_open_json_folder", "_restart", "_open_in_system_player"]
+        else:
+            assert "More" in shown
+
+
+@pytest.mark.parametrize("language,rtl", [("fa", True), ("ar", True), ("en", False)])
+def test_correct_by_ear_mirrors_late_controls_once(create, language, rtl):
+    v = create({"fa": "می‌روم", "ar": "العربية", "en": "English"}[language], rtl)
+    v._correct_by_ear(0)
+    v.update()
+    ear = v._ear
+    for _ in range(2):
+        buttons = {str(b["text"]): b for b in widgets(ear) if isinstance(b, ttk.Button)}
+        assert (buttons["Next"].winfo_x() > buttons["Close"].winfo_x()) == rtl
+        assert ear.counter.pack_info()["side"] == ("left" if rtl else "right")
+        assert ear.box.get("1.0", "end-1c") == v.segments[0]["text"]
+        rtl_layout.mirror_window(v)
+        v.update()
