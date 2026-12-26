@@ -453,11 +453,10 @@ def source_unchanged(task: TranscriptionTask, path: str | None = None, *,
         if marked and now != expected:
             return False
         digest = getattr(task, "source_digest", "")
-        # Dispatch is on Tk. The worker checks the bytes even for an
-        # in-place replacement with the same size and last write time.
-        if quick and digest:
-            return now[0] == expected[0]
-        if recording_changed(source, expected, now, digest):
+        # Old retry rows may lack a digest. Allow inspecting those rows,
+        # but require a verifiable stamp at dispatch and worker startup.
+        if recording_changed(source, expected, now, digest, quick=quick,
+                             require_stamp=quick or refresh or path is not None):
             return False
         if refresh:
             task.source_identity = now
@@ -465,7 +464,7 @@ def source_unchanged(task: TranscriptionTask, path: str | None = None, *,
     except (FileNotFoundError, ValueError):
         return False
     except OSError:
-        return not marked
+        return not (marked or quick or refresh or path is not None)
 
 
 def task_repair_path(task: TranscriptionTask) -> str | None:

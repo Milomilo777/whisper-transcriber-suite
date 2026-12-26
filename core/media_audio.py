@@ -377,6 +377,7 @@ def repair_identity(path: Path) -> tuple[int, int, int]:
 
 
 _BLOCK = 1024 * 1024
+_FULL_DIGEST_LIMIT = 3 * _BLOCK
 
 
 def recording_digest(path: Path) -> str:
@@ -385,7 +386,7 @@ def recording_digest(path: Path) -> str:
         with path.open("rb") as stream:
             before = os.fstat(stream.fileno())
             size = before.st_size
-            if size <= 3 * _BLOCK:
+            if size <= _FULL_DIGEST_LIMIT:
                 digest = hashlib.file_digest(stream, "sha256")
             else:
                 digest = hashlib.sha256(size.to_bytes(8, "big"))
@@ -431,14 +432,22 @@ def start_recording_samples(tasks: list[TranscriptionTask]) -> None:
 
 def recording_changed(
     path: Path, selected: tuple[int, int, int], current: tuple[int, int, int], digest: str,
+    *, quick: bool = False, require_stamp: bool = True,
 ) -> bool:
-    """Compare content when available. Old rows can only prove a size or stable file ID change."""
+    """A sample can identify a moved file, but cannot clear a changed write time."""
     from .paths import keeps_file_identity
 
     if current[0] != selected[0]:
         return True
+    if current[1] != selected[1]:
+        # Only a complete comparison can establish that the contents
+        # survived a touch. Don't assume the background sampler finished.
+        if current[0] > _FULL_DIGEST_LIMIT or (require_stamp and not digest):
+            return True
     if digest:
-        return recording_digest(path) not in ("", digest)
+        if quick:
+            return False  # Dispatch runs on Tk. Verify the bytes in the worker.
+        return selected_digest(path, current) != digest
     return bool(current[2] and selected[2] and current[2] != selected[2] and keeps_file_identity(str(path)))
 
 

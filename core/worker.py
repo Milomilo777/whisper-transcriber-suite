@@ -1177,6 +1177,7 @@ def _guard_smaller_model_retry(task: TranscriptionTask, command: dict[str, Any])
     """Check the worker selection and preserve the previous run before decoding."""
     from ._checkpoint import quarantine_checkpoint, resume_checkpoint_id
     from .backends.availability import normalise_engine
+    from .task import source_unchanged, task_repair_path
     from .transcriber import _current_backend_and_model
 
     backend, model = _current_backend_and_model()
@@ -1188,6 +1189,26 @@ def _guard_smaller_model_retry(task: TranscriptionTask, command: dict[str, Any])
         raise RuntimeError("The smaller model changed. Choose Retry with a smaller model again.")
     if not os.path.isfile(task.file_path):
         raise FileNotFoundError(task.file_path)
+    # A stored repair and its source must still refer to the failed job.
+    # Sampling either file can be slow, so recheck the pair before moving
+    # the checkpoint. The decoder will check again before opening them.
+    check_repair = None
+    if task.repair_name:
+        from pathlib import Path
+        from .media_audio import recording_changed, repair_identity
+        from .paths import audio_input_guard
+
+        repair = task_repair_path(task)
+        if not repair or not task.repair_identity:
+            raise RuntimeError("The repaired audio changed. Repair the recording again.")
+        check_repair = audio_input_guard(repair, require_stamp=True)
+        path = Path(repair)
+        if recording_changed(path, task.repair_identity, repair_identity(path), task.repair_digest):
+            raise RuntimeError("The repaired audio changed. Repair the recording again.")
+    if (check_repair or not task.source_digest) and not source_unchanged(task, refresh=True):
+        raise RuntimeError("The selected file changed. Choose it again.")
+    if check_repair is not None:
+        check_repair()
     if task.clip_start or task.clip_end:
         return  # A clipped run cannot own a whole-file checkpoint.
     quarantine_checkpoint(
@@ -1656,7 +1677,10 @@ def _main() -> int:
                         marks = command.get("live_marks")
                         if isinstance(marks, list):
                             task.live_marks = [t for t in marks if type(t) in (int, float) and 0 <= t < float("inf")]
-                        if not source_unchanged(task, refresh=True):
+                        # The retry guard owns the final stamp check for an
+                        # unsampled input and must receive the original stamp.
+                        pending_retry = "retry_model" in command and not task.source_digest
+                        if not source_unchanged(task, refresh=not pending_retry):
                             raise RuntimeError("The selected file changed. Choose it again.")
                     if "retry_model" in command:
                         if not task.cancelled:

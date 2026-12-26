@@ -2037,9 +2037,7 @@ def _check_processed_source(task: TranscriptionTask, before: os.stat_result | No
         try:
             task._check_post_audio()
         except OSError as error:
-            digest = getattr(task, "repair_digest", "")
-            if not digest or media_audio.recording_digest(Path(_audio_input(task))) != digest:
-                raise RuntimeError("The repaired audio changed. Repair the recording again.") from error
+            raise RuntimeError("The repaired audio changed. Repair the recording again.") from error
     selected = getattr(task, "source_identity", None)
     has_selection = isinstance(selected, tuple) and len(selected) == 3
     if before is None and not has_selection:
@@ -2065,10 +2063,10 @@ def _prepare_task_input(task: TranscriptionTask, stack: ExitStack) -> bool:
     token = media_audio.job_cancelled.set(lambda: task.cancelled)
     stack.callback(media_audio.job_cancelled.reset, token)
 
-    def ready() -> bool:
+    def ready(observed: Callable[[], None] | None = None) -> bool:
         # Optional post-processing reopens this file, even when the decoder
         # itself reads a temporary denoised or clipped copy.
-        task._check_post_audio = audio_input_guard(_audio_input(task), require_stamp=True)
+        task._check_post_audio = observed or audio_input_guard(_audio_input(task), require_stamp=True)
         stack.callback(setattr, task, "_check_post_audio", None)
         return not task.cancelled
 
@@ -2080,15 +2078,22 @@ def _prepare_task_input(task: TranscriptionTask, stack: ExitStack) -> bool:
             raise FileNotFoundError("The repaired audio copy is missing.")
         task._telemetry_input_origin = "repaired"
         _checkpoint.retain_repair(path, stack)
+        # Pin the observation before sampling. Otherwise a rewrite between
+        # the stamp and the first read could become the trusted input.
+        check_repair = audio_input_guard(str(path), require_stamp=True)
         current = media_audio.repair_identity(path)
         selected = getattr(task, "repair_identity", None)
         digest = getattr(task, "repair_digest", "")
         if selected and media_audio.recording_changed(path, selected, current, digest):
             raise _RepairChanged("The repaired audio changed. Repair the recording again.")
+        try:
+            check_repair()
+        except OSError as error:
+            raise _RepairChanged("The repaired audio changed. Repair the recording again.") from error
         task.repair_identity = current
         task._prepared_audio = str(path)
         stack.callback(setattr, task, "_prepared_audio", None)
-        return ready()
+        return ready(check_repair)
     ordinal = getattr(task, "audio_track", None)
     if ordinal is None:
         if not task._audio_delay:
