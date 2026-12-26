@@ -74,7 +74,11 @@ def test_complete_creator_language(tmp_path, monkeypatch, case):
         assert any(e[0] == "log" and "Using media" in str(e[-1]) for e in app.download_events.queue)
 
 
-@pytest.mark.parametrize("repeat", ["later", "tie", "surviving", "ambiguous", "boundary", "later_ambiguous"])
+@pytest.mark.parametrize("repeat", [
+    "later", "tie", "surviving", "ambiguous", "boundary", "later_ambiguous",
+    "unknown", "unknown_tie", "unknown_after_transcript", "unknown_after_legacy",
+    "unknown_with_legacy", "unknown_before_legacy",
+])
 def test_same_title_transcript_is_bounded(tmp_path, repeat):
     path = tmp_path / "خانه‌ام 中文.mp3"
     sub = tmp_path / "عربي.txt"
@@ -82,20 +86,28 @@ def test_same_title_transcript_is_bounded(tmp_path, repeat):
     with HistoryDB(tmp_path / "history.db") as db:
         for i, entry in enumerate(entries):
             path.write_bytes(b"media" * (i+1))
-            row = db.insert_download(entry.url, started_at=10 if repeat == "tie" else 10 + 20*i)
-            db.finish_download(row, "finished", [str(path)], media_info={"stamp": ds._media_stamp(str(path))})
+            anonymous_index = 0 if repeat == "unknown_before_legacy" else 1
+            unknown = i == anonymous_index and repeat.startswith("unknown")
+            url = "https://example.org/lesson" if unknown else entry.url
+            simultaneous = repeat in ("tie", "unknown_tie", "unknown_with_legacy", "unknown_before_legacy")
+            row = db.insert_download(url, started_at=10 if simultaneous else 10 + 20*i)
+            db.finish_download(row, "finished", [str(path)],
+                               media_info=None if unknown or repeat.endswith("legacy") else {
+                                   "stamp": ds._media_stamp(str(path))})
             db._conn.execute("UPDATE downloads SET finished_at=started_at WHERE id=?", (row,))
-        tr = db.insert_transcription(str(path), started_at={"surviving": 20, "boundary": 30}.get(repeat, 40))
+        earlier = repeat in ("surviving", "unknown_after_transcript")
+        tr = db.insert_transcription(str(path), started_at=20 if earlier else 30 if repeat == "boundary" else 40)
         db.finish_transcription(tr, "finished", [str(sub)])
         sub.write_text("ไทย", encoding="utf8")
-        if repeat in ("surviving", "ambiguous", "boundary", "later_ambiguous"):
+        uncertain = repeat in ("ambiguous", "boundary", "later_ambiguous", "unknown", "unknown_tie",
+                               "unknown_after_legacy")
+        if earlier or uncertain or repeat.endswith("legacy"):
             path.rename(tmp_path / "archive.mp3")
         if repeat == "ambiguous":
             db._conn.execute("UPDATE downloads SET finished_at=40")
         if repeat == "later_ambiguous":
             db._conn.execute("UPDATE downloads SET finished_at=35")
-        expected = set() if repeat in ("ambiguous", "boundary", "later_ambiguous") else {
-            ("youtube", "0" if repeat == "surviving" else "1")}
+        expected = set() if uncertain else {("youtube", "0" if earlier or repeat == "unknown_with_legacy" else "1")}
         assert downloaded(db, entries) == expected
 
 

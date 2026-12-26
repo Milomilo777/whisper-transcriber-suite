@@ -614,3 +614,81 @@ def test_source_replaced_during_extraction_is_never_retired_or_reclaimed(env, mo
     assert source.read_bytes() == b"other recording"
     if not exit_code:
         assert output.read_bytes() == b"audio"
+
+@pytest.mark.parametrize("kind", ["claims", "otr", "partial"])
+@pytest.mark.parametrize("replace", [False, True])
+def test_cleanup_keeps_replacement(env, monkeypatch, kind, replace):
+    import os
+    from pathlib import Path
+    from core.integrations import otranscribe
+
+    svc, folder, _ = env
+    seen = []
+    payload = "درس‌ها 中文".encode()
+
+    def swap(path):
+        path = Path(path)
+        seen.append(path)
+        if replace:
+            new = path.with_name("新.tmp")
+            new.write_bytes(payload)
+            new.replace(path)
+
+    if kind == "claims":
+        def refuse(src, *args, **kwargs):
+            swap(src)
+            raise OSError("refused")
+        monkeypatch.setattr(ds, "replace_with_retry", refuse)
+        ds._save_claims({})
+    elif kind == "otr":
+        src = folder / "درس‌ها.vtt"
+        src.write_text("WEBVTT\n\n00:00:00.000 --> 00:00:01.000\nHello\n", encoding="utf-8")
+        render = otranscribe.whisper_json_to_otr
+
+        def rendered(path, **kwargs):
+            result = render(path, **kwargs)
+            swap(path)
+            return result
+
+        monkeypatch.setattr(otranscribe, "whisper_json_to_otr", rendered)
+        assert str(src.with_suffix(".otr")) in ds.write_subtitle_extra_formats(str(src))
+    else:
+        task = _video(folder)
+        dest = folder / "درس‌ها.mp4"
+        part = dest.with_suffix(".mp4.part")
+        task.partial_paths = [str(dest)]
+        part.write_bytes(b"mine")
+        # Swap at the last public-name operation, after the ownership check.
+        def intercept(fn):
+            def call(path, *args, **kwargs):
+                if Path(path) == part and not seen:
+                    swap(path)
+                return fn(path, *args, **kwargs)
+            return call
+        monkeypatch.setattr(os, "rename", intercept(os.rename))
+        monkeypatch.setattr(os, "unlink", intercept(os.unlink))
+        assert svc.remove_partial_files(task) == ([] if replace else [str(part)])
+    assert len(seen) == 1
+    if replace:
+        assert seen[0].read_bytes() == payload
+        seen[0].unlink()
+    else:
+        assert not seen[0].exists()
+
+
+@pytest.mark.parametrize("replace", [False, True])
+def test_cancel_with_missing_claim_keeps_replacement(env, monkeypatch, replace):
+    svc, folder, _ = env
+    task = _video(folder)
+    monkeypatch.setenv("FAKE_YTDLP_DIE_PART", "1")
+    assert _run(svc, task)[0] == 1
+    part = folder / "Title A.mp4.part"
+    assert part.is_file()
+    ds._save_claims({})
+    if not replace:
+        assert svc.remove_partial_files(task) == [str(part)]
+        assert not part.exists()
+        return
+    part.write_bytes(b"restored by user")
+    assert svc.remove_partial_files(task) == []
+    assert part.read_bytes() == b"restored by user"
