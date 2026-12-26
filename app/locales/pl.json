@@ -2319,6 +2319,9 @@
     "This file is not complete yet. Try again later.": "Ten plik nie jest jeszcze kompletny. Spróbuj ponownie później.",
     "Slow connection or busy server. Still trying…": "Połączenie jest wolne lub serwer jest zajęty. Próby nadal trwają…",
     "Try another model or download host, or update the app.": "Wypróbuj inny model lub serwer pobierania albo zaktualizuj aplikację.",
-    "The download failed verification. Try another network or host.": "Pobrany plik nie przeszedł weryfikacji. Spróbuj użyć innej sieci lub innego serwera."
+    "The download failed verification. Try another network or host.": "Pobrany plik nie przeszedł weryfikacji. Spróbuj użyć innej sieci lub innego serwera.",
+    "The NVIDIA driver is missing or too old. If this computer has an NVIDIA card, install the current driver.": "Brakuje sterownika NVIDIA lub jest on zbyt stary. Jeśli ten komputer ma kartę NVIDIA, zainstaluj aktualny sterownik.",
+    "No NVIDIA CUDA GPU was found.": "Nie znaleziono GPU NVIDIA z obsługą CUDA.",
+    "This build runs on the processor only.": "Ta wersja działa tylko na procesorze."
   }
 }

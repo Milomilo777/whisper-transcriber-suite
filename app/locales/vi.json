@@ -2191,6 +2191,9 @@
     "This file is not complete yet. Try again later.": "Tệp này chưa hoàn chỉnh. Hãy thử lại sau.",
     "Slow connection or busy server. Still trying…": "Kết nối chậm hoặc máy chủ đang bận. Vẫn đang thử…",
     "Try another model or download host, or update the app.": "Hãy thử mô hình khác hoặc máy chủ tải xuống khác, hoặc cập nhật ứng dụng.",
-    "The download failed verification. Try another network or host.": "Tệp đã tải xuống không vượt qua bước xác minh. Hãy thử mạng hoặc máy chủ khác."
+    "The download failed verification. Try another network or host.": "Tệp đã tải xuống không vượt qua bước xác minh. Hãy thử mạng hoặc máy chủ khác.",
+    "The NVIDIA driver is missing or too old. If this computer has an NVIDIA card, install the current driver.": "Driver NVIDIA bị thiếu hoặc quá cũ. Nếu máy tính này có card NVIDIA, hãy cài driver hiện tại.",
+    "No NVIDIA CUDA GPU was found.": "Không tìm thấy GPU NVIDIA hỗ trợ CUDA.",
+    "This build runs on the processor only.": "Bản này chỉ chạy trên bộ xử lý."
   }
 }

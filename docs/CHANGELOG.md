@@ -82,6 +82,9 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - On Linux, a finished transcription shows a desktop notification again, also where the desktop has no tray area.
 - On Linux in a right-to-left interface, the time column of the transcript list is no longer cut, and a path shows its first and last slash in their places. A path with a right-to-left name in it is still shown in parts from the right.
 - When a system library is missing, the Linux AppImage names it and shows the command that installs it, instead of advising `python3-tk`.
+- When no NVIDIA card is used, the message and **Advanced → Re-detect hardware…** give the true reason: the driver is missing or too old, no card was found, or this build runs on the processor only. The app blamed the cuBLAS library before.
+- **Save and use** in the hardware window, pressed without choosing a line, no longer ties the app to the processor for good. A graphics driver installed later is used.
+- The Linux AppImage no longer offers **Install GPU support…**, which could not work there, and names the Linux guide, not the Mac one, for features that need a source install.
 - On Fedora, fixed-width text of the Linux AppImage is no longer spaced three times too wide. On Ubuntu 22.04, opening a transcript no longer ends the AppImage in some interface languages, such as Czech and Swedish. It now contains libXft 2.3.9.
 - On Ubuntu 22.04, the File, View and Help menus no longer disappear after the window was closed maximised, also when it was hidden to the tray first. A window closed maximised opens maximised again on Linux.
 - On Linux, the names in the file and folder dialogs are readable on the dark theme.

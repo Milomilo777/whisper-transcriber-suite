@@ -2319,6 +2319,9 @@
     "This file is not complete yet. Try again later.": "Этот файл ещё неполный. Повторите попытку позже.",
     "Slow connection or busy server. Still trying…": "Медленное соединение или сервер занят. Попытки продолжаются…",
     "Try another model or download host, or update the app.": "Попробуйте другую модель или другой сервер загрузки либо обновите приложение.",
-    "The download failed verification. Try another network or host.": "Скачанный файл не прошёл проверку. Попробуйте другую сеть или другой сервер."
+    "The download failed verification. Try another network or host.": "Скачанный файл не прошёл проверку. Попробуйте другую сеть или другой сервер.",
+    "The NVIDIA driver is missing or too old. If this computer has an NVIDIA card, install the current driver.": "Драйвер NVIDIA отсутствует или слишком старый. Если в этом компьютере есть карта NVIDIA, установите актуальный драйвер.",
+    "No NVIDIA CUDA GPU was found.": "GPU NVIDIA с поддержкой CUDA не найден.",
+    "This build runs on the processor only.": "Эта сборка работает только на процессоре."
   }
 }

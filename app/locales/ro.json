@@ -2319,6 +2319,9 @@
     "This file is not complete yet. Try again later.": "Acest fișier nu este încă complet. Încercați din nou mai târziu.",
     "Slow connection or busy server. Still trying…": "Conexiunea este lentă sau serverul este ocupat. Încercările continuă…",
     "Try another model or download host, or update the app.": "Încercați alt model sau alt server de descărcare ori actualizați aplicația.",
-    "The download failed verification. Try another network or host.": "Fișierul descărcat nu a trecut verificarea. Încercați altă rețea sau alt server."
+    "The download failed verification. Try another network or host.": "Fișierul descărcat nu a trecut verificarea. Încercați altă rețea sau alt server.",
+    "The NVIDIA driver is missing or too old. If this computer has an NVIDIA card, install the current driver.": "Driverul NVIDIA lipsește sau este prea vechi. Dacă acest computer are o placă NVIDIA, instalați driverul actual.",
+    "No NVIDIA CUDA GPU was found.": "Nu a fost găsit niciun GPU NVIDIA cu CUDA.",
+    "This build runs on the processor only.": "Această versiune rulează doar pe procesor."
   }
 }

@@ -2319,6 +2319,9 @@
     "This file is not complete yet. Try again later.": "Šis fails vēl nav pilnīgs. Vēlāk mēģiniet vēlreiz.",
     "Slow connection or busy server. Still trying…": "Savienojums ir lēns vai serveris ir aizņemts. Mēģinājumi turpinās…",
     "Try another model or download host, or update the app.": "Izmēģiniet citu modeli vai lejupielādes serveri vai atjauniniet lietotni.",
-    "The download failed verification. Try another network or host.": "Lejupielādētais fails neizturēja pārbaudi. Izmēģiniet citu tīklu vai serveri."
+    "The download failed verification. Try another network or host.": "Lejupielādētais fails neizturēja pārbaudi. Izmēģiniet citu tīklu vai serveri.",
+    "The NVIDIA driver is missing or too old. If this computer has an NVIDIA card, install the current driver.": "NVIDIA draivera nav vai tas ir pārāk vecs. Ja šajā datorā ir NVIDIA karte, instalējiet jaunāko draiveri.",
+    "No NVIDIA CUDA GPU was found.": "Nav atrasts NVIDIA GPU ar CUDA.",
+    "This build runs on the processor only.": "Šī versija darbojas tikai procesorā."
   }
 }

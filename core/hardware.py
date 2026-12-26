@@ -597,19 +597,21 @@ def _cuda_driver_info() -> dict[str, Any]:
     nvcuda.dll / libcuda.so.1 ship with the NVIDIA driver itself, so this
     works on a machine with no CUDA Toolkit. Returns
     ``{"driver_version": 13040, "gpus": [{"name", "cc": (12, 0), "memory_mb"}]}``
-    or ``{}`` when there is no usable NVIDIA driver. May block on a broken
-    driver: call it through ``_run_with_timeout``.
+    or ``{}`` when there is no usable NVIDIA driver; a driver that works but has
+    no card to show gives an empty list. May block on a broken driver: call it
+    through ``_run_with_timeout``.
     """
     import ctypes
     lib = _cuda_driver_library()
-    if lib is None or lib.cuInit(0) != 0:
+    started = None if lib is None else lib.cuInit(0)
+    if lib is None or started not in (0, 100):  # 100 = CUDA_ERROR_NO_DEVICE
         return {}
     version = ctypes.c_int(0)
     info: dict[str, Any] = {"driver_version": 0, "gpus": []}
     if lib.cuDriverGetVersion(ctypes.byref(version)) == 0:
         info["driver_version"] = version.value
     count = ctypes.c_int(0)
-    if lib.cuDeviceGetCount(ctypes.byref(count)) != 0:
+    if started != 0 or lib.cuDeviceGetCount(ctypes.byref(count)) != 0:
         return info
     total_mem = getattr(lib, "cuDeviceTotalMem_v2", None) or getattr(lib, "cuDeviceTotalMem", None)
     for i in range(count.value):
@@ -648,13 +650,30 @@ def _fmt_cuda_version(v: int) -> str:
 _CT2_NEWEST_PRECOMPILED_CC_MAJOR = 8
 
 
+# Plain sentences for a person. The hardware window shows them translated
+# (app.widgets.hardware_wizard repeats them for the catalogs).
+NO_DRIVER_REASON = (
+    "The NVIDIA driver is missing or too old. If this computer has an NVIDIA "
+    "card, install the current driver."
+)
+NO_CARD_REASON = "No NVIDIA CUDA GPU was found."
+PROCESSOR_ONLY_REASON = "This build runs on the processor only."
+
+
+def _processor_only_build() -> bool:
+    """True in the AppImage: its start script hides every card unless the person
+    names one in CUDA_VISIBLE_DEVICES (platform/linux/build_appimage.sh)."""
+    return (sys.platform.startswith("linux") and bool(getattr(sys, "frozen", False))
+            and os.environ.get("CUDA_VISIBLE_DEVICES") == "")
+
+
 @dataclass(frozen=True)
 class CudaStatus:
     """Whether the bundled engine can run on an NVIDIA GPU here -- and if not, why.
 
     ``gpu_present`` separates "there is an NVIDIA GPU but it cannot be used"
-    (actionable: ``reason`` + ``fix`` say what to do) from "there is no NVIDIA
-    GPU" (nothing to fix).
+    (actionable: ``reason`` + ``fix`` say what to do) from "no NVIDIA GPU was
+    seen" (``reason`` still says why: no card, no driver, a build without GPU).
     """
 
     usable: bool
@@ -736,11 +755,13 @@ def _cuda_status() -> CudaStatus:
     version = _ct2_version(ctranslate2)
     count = _ct2_cuda_device_count(ctranslate2)
     if count <= 0:
+        if _processor_only_build():
+            return CudaStatus(usable=False, gpu_present=False, reason=PROCESSOR_ONLY_REASON, **info)
         if not gpus:
             return CudaStatus(
                 usable=False, gpu_present=False, inconclusive=driver_inconclusive,
                 reason=("The NVIDIA driver check did not finish." if driver_inconclusive
-                        else "No NVIDIA CUDA GPU was found."), **info,
+                        else NO_CARD_REASON if driver else NO_DRIVER_REASON), **info,
             )
         needed = 11 if version and version < (4,) else 12
         if driver_version and driver_version // 1000 < needed:
@@ -814,15 +835,18 @@ def _missing_runtime_status(
     families = [f for f in required if not report.get(f)]
     missing = tuple(required[f][0] for f in families)
     packages = _pip_packages_for(families, version)
+    from . import optional_deps
+
+    pip = optional_deps.can_install()
     can_install = (
-        families == ["cuBLAS"] and packages == [CUDA_RUNTIME_PIP_PACKAGE]
+        pip and families == ["cuBLAS"] and packages == [CUDA_RUNTIME_PIP_PACKAGE]
         and sys.platform in ("win32", "linux")
     )
     fix = (
         "Click 'Install GPU support' below (a one-time download of NVIDIA's "
         "cuBLAS library, about 550 MB), or run "
         f"`python -m pip install {' '.join(packages)}` with this app's Python."
-        if can_install else
+        if can_install else optional_deps.FROZEN_INSTALL_MESSAGE if not pip else
         f"Run `python -m pip install {' '.join(packages)}` with this app's "
         "Python, or install the NVIDIA CUDA Toolkit, then click Re-probe."
     )
@@ -854,6 +878,8 @@ def classify_cuda_load_failure(exc_text: str) -> str:
       * ``"out_of_memory"`` -- the model does not fit in the GPU's memory.
       * ``"runtime_libs"`` -- missing/broken CUDA runtime libraries (cuBLAS,
         and cuDNN for CTranslate2 < 4.6.3).
+      * ``"no_driver"`` -- the NVIDIA driver is missing, too old or broken.
+      * ``"no_device"`` -- the driver works but shows the app no card.
       * ``"unknown"`` -- matches no known pattern; the caller falls back to the
         generic runtime-libraries message.
 
@@ -875,6 +901,10 @@ def classify_cuda_load_failure(exc_text: str) -> str:
         return "arch_unsupported"
     if "out of memory" in text or "alloc_failed" in text:
         return "out_of_memory"
+    if any(m in text for m in ("driver version is insufficient", "nvidia driver", "display driver")):
+        return "no_driver"
+    if "no cuda-capable device" in text:
+        return "no_device"
     lib_markers = (
         "cudnn", "cublas", "dll", "shared object", "cannot open",
         "unable to load", "is not found", "no such file",
@@ -899,8 +929,9 @@ _OUT_OF_MEMORY_REASON = (
 _RUNTIME_LIBS_REASON = (
     "This usually means the NVIDIA cuBLAS runtime library (cuDNN too for "
     "older engine builds) is missing or broken, NOT that the model is "
-    "corrupt. Advanced > Re-detect hardware can install it."
+    "corrupt."
 )
+_INSTALL_LIBS_ADVICE = "Advanced > Re-detect hardware can install it."
 
 
 def cuda_fallback_reason(exc_text: object, reason: str) -> str:
@@ -920,12 +951,21 @@ def cuda_load_failure_reason(exc_text: str) -> str:
     """Human-readable explanation sentence for a failed CUDA load, picked via
     :func:`classify_cuda_load_failure`. Shared by both self-healing call
     sites so their log/status messages can't drift apart again."""
+    if _processor_only_build():
+        return PROCESSOR_ONLY_REASON
     kind = classify_cuda_load_failure(exc_text)
+    if kind == "no_driver":
+        return NO_DRIVER_REASON
+    if kind == "no_device":
+        return NO_CARD_REASON
     if kind == "arch_unsupported":
         return _ARCH_UNSUPPORTED_REASON
     if kind == "out_of_memory":
         return _OUT_OF_MEMORY_REASON
-    return _RUNTIME_LIBS_REASON
+    from . import optional_deps
+
+    advice = _INSTALL_LIBS_ADVICE if optional_deps.can_install() else optional_deps.FROZEN_INSTALL_MESSAGE
+    return f"{_RUNTIME_LIBS_REASON} {advice}"
 
 
 def cuda_refused_compute_type(exc_text: str, compute_type: str) -> bool:

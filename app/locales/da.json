@@ -2255,6 +2255,9 @@
     "This file is not complete yet. Try again later.": "Denne fil er ikke komplet endnu. Prøv igen senere.",
     "Slow connection or busy server. Still trying…": "Forbindelsen er langsom, eller serveren er optaget. Prøver stadig…",
     "Try another model or download host, or update the app.": "Prøv en anden model eller downloadserver, eller opdater appen.",
-    "The download failed verification. Try another network or host.": "Den downloadede fil kunne ikke verificeres. Prøv et andet netværk eller en anden server."
+    "The download failed verification. Try another network or host.": "Den downloadede fil kunne ikke verificeres. Prøv et andet netværk eller en anden server.",
+    "The NVIDIA driver is missing or too old. If this computer has an NVIDIA card, install the current driver.": "NVIDIA-driveren mangler eller er for gammel. Hvis computeren har et NVIDIA-kort, skal du installere den aktuelle driver.",
+    "No NVIDIA CUDA GPU was found.": "Der blev ikke fundet nogen NVIDIA-GPU med CUDA.",
+    "This build runs on the processor only.": "Denne udgave kører kun på processoren."
   }
 }

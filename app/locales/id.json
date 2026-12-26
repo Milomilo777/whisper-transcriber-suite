@@ -2191,6 +2191,9 @@
     "This file is not complete yet. Try again later.": "File ini belum lengkap. Coba lagi nanti.",
     "Slow connection or busy server. Still trying…": "Koneksi lambat atau server sibuk. Masih mencoba…",
     "Try another model or download host, or update the app.": "Coba model atau server unduhan lain, atau perbarui aplikasi.",
-    "The download failed verification. Try another network or host.": "File yang diunduh tidak lolos verifikasi. Coba jaringan atau server lain."
+    "The download failed verification. Try another network or host.": "File yang diunduh tidak lolos verifikasi. Coba jaringan atau server lain.",
+    "The NVIDIA driver is missing or too old. If this computer has an NVIDIA card, install the current driver.": "Driver NVIDIA tidak ada atau terlalu lama. Jika komputer ini memiliki kartu NVIDIA, instal driver terbaru.",
+    "No NVIDIA CUDA GPU was found.": "Tidak ditemukan GPU NVIDIA dengan CUDA.",
+    "This build runs on the processor only.": "Versi ini hanya berjalan di prosesor."
   }
 }

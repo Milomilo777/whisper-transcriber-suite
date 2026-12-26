@@ -2191,6 +2191,9 @@
     "This file is not complete yet. Try again later.": "ไฟล์นี้ยังไม่สมบูรณ์ ลองอีกครั้งในภายหลัง",
     "Slow connection or busy server. Still trying…": "การเชื่อมต่อช้าหรือเซิร์ฟเวอร์ไม่ว่าง กำลังพยายามต่อไป…",
     "Try another model or download host, or update the app.": "ลองใช้โมเดลหรือเซิร์ฟเวอร์ดาวน์โหลดอื่น หรืออัปเดตแอป",
-    "The download failed verification. Try another network or host.": "ไฟล์ที่ดาวน์โหลดไม่ผ่านการตรวจสอบ ลองใช้เครือข่ายหรือเซิร์ฟเวอร์อื่น"
+    "The download failed verification. Try another network or host.": "ไฟล์ที่ดาวน์โหลดไม่ผ่านการตรวจสอบ ลองใช้เครือข่ายหรือเซิร์ฟเวอร์อื่น",
+    "The NVIDIA driver is missing or too old. If this computer has an NVIDIA card, install the current driver.": "ไม่มีไดรเวอร์ NVIDIA หรือไดรเวอร์เก่าเกินไป หากคอมพิวเตอร์เครื่องนี้มีการ์ด NVIDIA ให้ติดตั้งไดรเวอร์เวอร์ชันปัจจุบัน",
+    "No NVIDIA CUDA GPU was found.": "ไม่พบ GPU ของ NVIDIA ที่รองรับ CUDA",
+    "This build runs on the processor only.": "รุ่นนี้ทำงานบนโปรเซสเซอร์เท่านั้น"
   }
 }

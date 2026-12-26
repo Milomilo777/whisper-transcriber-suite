@@ -2191,6 +2191,9 @@
     "This file is not complete yet. Try again later.": "このファイルはまだ完全ではありません。後でもう一度お試しください。",
     "Slow connection or busy server. Still trying…": "接続が遅いか、サーバーが混み合っています。引き続き試行しています…",
     "Try another model or download host, or update the app.": "別のモデルやダウンロード元のサーバーを試すか、アプリを更新してください。",
-    "The download failed verification. Try another network or host.": "ダウンロードしたファイルの検証に失敗しました。別のネットワークまたはサーバーをお試しください。"
+    "The download failed verification. Try another network or host.": "ダウンロードしたファイルの検証に失敗しました。別のネットワークまたはサーバーをお試しください。",
+    "The NVIDIA driver is missing or too old. If this computer has an NVIDIA card, install the current driver.": "NVIDIA ドライバーがないか、古すぎます。このコンピューターに NVIDIA のカードがある場合は、最新のドライバーをインストールしてください。",
+    "No NVIDIA CUDA GPU was found.": "CUDA 対応の NVIDIA GPU が見つかりませんでした。",
+    "This build runs on the processor only.": "このビルドはプロセッサのみで動作します。"
   }
 }

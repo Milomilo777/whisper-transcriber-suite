@@ -2255,6 +2255,9 @@
     "This file is not complete yet. Try again later.": "Bu dosya henüz tam değil. Daha sonra tekrar deneyin.",
     "Slow connection or busy server. Still trying…": "Bağlantı yavaş veya sunucu meşgul. Denemeler sürüyor…",
     "Try another model or download host, or update the app.": "Başka bir model veya indirme sunucusu deneyin ya da uygulamayı güncelleyin.",
-    "The download failed verification. Try another network or host.": "İndirilen dosya doğrulamadan geçemedi. Başka bir ağ veya sunucu deneyin."
+    "The download failed verification. Try another network or host.": "İndirilen dosya doğrulamadan geçemedi. Başka bir ağ veya sunucu deneyin.",
+    "The NVIDIA driver is missing or too old. If this computer has an NVIDIA card, install the current driver.": "NVIDIA sürücüsü eksik veya çok eski. Bu bilgisayarda bir NVIDIA kartı varsa güncel sürücüyü yükleyin.",
+    "No NVIDIA CUDA GPU was found.": "CUDA destekli NVIDIA GPU bulunamadı.",
+    "This build runs on the processor only.": "Bu sürüm yalnızca işlemcide çalışır."
   }
 }

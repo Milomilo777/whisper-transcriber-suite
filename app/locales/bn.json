@@ -2255,6 +2255,9 @@
     "This file is not complete yet. Try again later.": "এই ফাইলটি এখনও সম্পূর্ণ হয়নি। পরে আবার চেষ্টা করুন।",
     "Slow connection or busy server. Still trying…": "সংযোগ ধীর অথবা সার্ভার ব্যস্ত। এখনও চেষ্টা চলছে…",
     "Try another model or download host, or update the app.": "অন্য কোনো মডেল বা ডাউনলোড সার্ভার ব্যবহার করে দেখুন অথবা অ্যাপটি আপডেট করুন।",
-    "The download failed verification. Try another network or host.": "ডাউনলোড করা ফাইলটি যাচাই করা যায়নি। অন্য নেটওয়ার্ক বা সার্ভার ব্যবহার করে দেখুন।"
+    "The download failed verification. Try another network or host.": "ডাউনলোড করা ফাইলটি যাচাই করা যায়নি। অন্য নেটওয়ার্ক বা সার্ভার ব্যবহার করে দেখুন।",
+    "The NVIDIA driver is missing or too old. If this computer has an NVIDIA card, install the current driver.": "NVIDIA ড্রাইভার নেই বা খুব পুরোনো। এই কম্পিউটারে NVIDIA কার্ড থাকলে বর্তমান ড্রাইভারটি ইনস্টল করুন।",
+    "No NVIDIA CUDA GPU was found.": "CUDA সমর্থিত কোনো NVIDIA GPU পাওয়া যায়নি।",
+    "This build runs on the processor only.": "এই সংস্করণ শুধু প্রসেসরে চলে।"
   }
 }

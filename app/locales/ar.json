@@ -2511,6 +2511,9 @@
     "This file is not complete yet. Try again later.": "هذا الملف غير مكتمل بعد. حاول مجددًا لاحقًا.",
     "Slow connection or busy server. Still trying…": "الاتصال بطيء أو الخادم مشغول. ما زالت المحاولة جارية…",
     "Try another model or download host, or update the app.": "جرّب نموذجًا آخر أو خادم تنزيل آخر، أو حدّث التطبيق.",
-    "The download failed verification. Try another network or host.": "تعذّر التحقق من سلامة الملف المنزّل. جرّب شبكة أخرى أو خادمًا آخر."
+    "The download failed verification. Try another network or host.": "تعذّر التحقق من سلامة الملف المنزّل. جرّب شبكة أخرى أو خادمًا آخر.",
+    "The NVIDIA driver is missing or too old. If this computer has an NVIDIA card, install the current driver.": "برنامج تشغيل NVIDIA مفقود أو قديم جدًا. إذا كان في هذا الكمبيوتر بطاقة NVIDIA، فثبِّت برنامج التشغيل الحالي.",
+    "No NVIDIA CUDA GPU was found.": "لم يُعثر على GPU من NVIDIA يدعم CUDA.",
+    "This build runs on the processor only.": "تعمل هذه النسخة على المعالج فقط."
   }
 }

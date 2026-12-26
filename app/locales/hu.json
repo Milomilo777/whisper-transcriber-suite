@@ -2255,6 +2255,9 @@
     "This file is not complete yet. Try again later.": "Ez a fájl még nem teljes. Próbálja újra később.",
     "Slow connection or busy server. Still trying…": "Lassú a kapcsolat, vagy túlterhelt a kiszolgáló. A próbálkozás folytatódik…",
     "Try another model or download host, or update the app.": "Próbáljon ki másik modellt vagy letöltési kiszolgálót, vagy frissítse az alkalmazást.",
-    "The download failed verification. Try another network or host.": "A letöltött fájl nem ment át az ellenőrzésen. Próbálkozzon másik hálózattal vagy kiszolgálóval."
+    "The download failed verification. Try another network or host.": "A letöltött fájl nem ment át az ellenőrzésen. Próbálkozzon másik hálózattal vagy kiszolgálóval.",
+    "The NVIDIA driver is missing or too old. If this computer has an NVIDIA card, install the current driver.": "Az NVIDIA-illesztőprogram hiányzik vagy túl régi. Ha ebben a számítógépben NVIDIA-kártya van, telepítse az aktuális illesztőprogramot.",
+    "No NVIDIA CUDA GPU was found.": "Nem található CUDA-képes NVIDIA GPU.",
+    "This build runs on the processor only.": "Ez a változat csak a processzoron fut."
   }
 }

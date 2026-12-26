@@ -2255,6 +2255,9 @@
     "This file is not complete yet. Try again later.": "यह फ़ाइल अभी पूरी नहीं है। बाद में फिर कोशिश करें।",
     "Slow connection or busy server. Still trying…": "कनेक्शन धीमा है या सर्वर व्यस्त है। कोशिश जारी है…",
     "Try another model or download host, or update the app.": "कोई दूसरा मॉडल या डाउनलोड सर्वर आज़माएँ या ऐप अपडेट करें।",
-    "The download failed verification. Try another network or host.": "डाउनलोड की गई फ़ाइल का सत्यापन विफल रहा। कोई दूसरा नेटवर्क या सर्वर आज़माएँ।"
+    "The download failed verification. Try another network or host.": "डाउनलोड की गई फ़ाइल का सत्यापन विफल रहा। कोई दूसरा नेटवर्क या सर्वर आज़माएँ।",
+    "The NVIDIA driver is missing or too old. If this computer has an NVIDIA card, install the current driver.": "NVIDIA ड्राइवर मौजूद नहीं है या बहुत पुराना है। अगर इस कंप्यूटर में NVIDIA कार्ड है, तो मौजूदा ड्राइवर इंस्टॉल करें।",
+    "No NVIDIA CUDA GPU was found.": "CUDA वाला कोई NVIDIA GPU नहीं मिला।",
+    "This build runs on the processor only.": "यह संस्करण केवल प्रोसेसर पर चलता है।"
   }
 }

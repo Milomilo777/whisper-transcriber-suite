@@ -2255,6 +2255,9 @@
     "This file is not complete yet. Try again later.": "این فایل هنوز کامل نیست. بعداً دوباره امتحان کنید.",
     "Slow connection or busy server. Still trying…": "اتصال کند است یا سرور مشغول است. تلاش همچنان ادامه دارد…",
     "Try another model or download host, or update the app.": "مدل یا سرور دانلود دیگری را امتحان کنید یا برنامه را به‌روزرسانی کنید.",
-    "The download failed verification. Try another network or host.": "فایل دانلودشده تأیید نشد. شبکه یا سرور دیگری را امتحان کنید."
+    "The download failed verification. Try another network or host.": "فایل دانلودشده تأیید نشد. شبکه یا سرور دیگری را امتحان کنید.",
+    "The NVIDIA driver is missing or too old. If this computer has an NVIDIA card, install the current driver.": "درایور NVIDIA نصب نیست یا خیلی قدیمی است. اگر این رایانه کارت NVIDIA دارد، درایور فعلی را نصب کنید.",
+    "No NVIDIA CUDA GPU was found.": "هیچ GPU از NVIDIA با پشتیبانی CUDA پیدا نشد.",
+    "This build runs on the processor only.": "این نسخه فقط روی پردازنده اجرا می‌شود."
   }
 }

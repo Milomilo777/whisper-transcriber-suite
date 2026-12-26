@@ -2255,6 +2255,9 @@
     "This file is not complete yet. Try again later.": "Този файл още не е пълен. Опитайте отново по-късно.",
     "Slow connection or busy server. Still trying…": "Връзката е бавна или сървърът е зает. Опитите продължават…",
     "Try another model or download host, or update the app.": "Опитайте с друг модел или сървър за изтегляне или обновете приложението.",
-    "The download failed verification. Try another network or host.": "Изтегленият файл не премина проверката. Опитайте с друга мрежа или друг сървър."
+    "The download failed verification. Try another network or host.": "Изтегленият файл не премина проверката. Опитайте с друга мрежа или друг сървър.",
+    "The NVIDIA driver is missing or too old. If this computer has an NVIDIA card, install the current driver.": "Драйверът на NVIDIA липсва или е твърде стар. Ако този компютър има видеокарта NVIDIA, инсталирайте актуалния драйвер.",
+    "No NVIDIA CUDA GPU was found.": "Не е намерен GPU на NVIDIA с CUDA.",
+    "This build runs on the processor only.": "Тази версия работи само на процесора."
   }
 }

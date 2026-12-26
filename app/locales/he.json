@@ -2319,6 +2319,9 @@
     "This file is not complete yet. Try again later.": "הקובץ הזה עדיין לא שלם. נסו שוב מאוחר יותר.",
     "Slow connection or busy server. Still trying…": "החיבור איטי או שהשרת עמוס. הניסיונות נמשכים…",
     "Try another model or download host, or update the app.": "אפשר לנסות מודל אחר או שרת הורדה אחר, או לעדכן את היישום.",
-    "The download failed verification. Try another network or host.": "הקובץ שהורד לא עבר את הבדיקה. כדאי לנסות רשת אחרת או שרת אחר."
+    "The download failed verification. Try another network or host.": "הקובץ שהורד לא עבר את הבדיקה. כדאי לנסות רשת אחרת או שרת אחר.",
+    "The NVIDIA driver is missing or too old. If this computer has an NVIDIA card, install the current driver.": "מנהל ההתקן של NVIDIA חסר או ישן מדי. אם יש במחשב הזה כרטיס NVIDIA, התקן את מנהל ההתקן העדכני.",
+    "No NVIDIA CUDA GPU was found.": "לא נמצא GPU של NVIDIA עם CUDA.",
+    "This build runs on the processor only.": "הגרסה הזו פועלת על המעבד בלבד."
   }
 }

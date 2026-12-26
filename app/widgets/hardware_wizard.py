@@ -32,6 +32,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 import logging
+import sys
 import threading
 import time
 import tkinter as tk
@@ -40,7 +41,7 @@ from typing import TYPE_CHECKING, Callable, Optional
 
 from app.domain.log_line import for_details, for_person
 from app.dpi import place_over, px
-from app.i18n import _, pgettext
+from app.i18n import N_, _, pgettext, translate
 from app.theme import fonts, tokens
 from app.widgets.error_dialog import show_error
 from app.widgets.platform import pack_dialog_buttons
@@ -57,6 +58,14 @@ logger = logging.getLogger(__name__)
 
 # Tree iid of the informational "NVIDIA CUDA — needs setup" row; not a tier.
 _CUDA_INFO_ROW = "cuda_unusable"
+
+
+# The reasons of core.hardware for "no card is used", word for word, for the catalogs.
+_REASONS_WITHOUT_CARD = (
+    N_("The NVIDIA driver is missing or too old. If this computer has an NVIDIA card, install the current driver."),
+    N_("No NVIDIA CUDA GPU was found."),
+    N_("This build runs on the processor only."),
+)
 
 
 @dataclass
@@ -395,7 +404,7 @@ class HardwareWizard(tk.Toplevel):
             )
 
     def _update_cuda_line(self) -> None:
-        """Explain an unusable NVIDIA GPU (or a first-run note) under the table."""
+        """Under the table: why no NVIDIA GPU is used, or a first-run note."""
         status = self._cuda_status
         text = ""
         if status is not None and status.gpu_present:
@@ -405,6 +414,8 @@ class HardwareWizard(tk.Toplevel):
                 name = status.gpu_name or "NVIDIA GPU"
                 text = _("{name} cannot be used yet. {summary}", name=name,
                          summary=status.summary())
+        elif status is not None and sys.platform != "darwin":  # a Mac has no CUDA to explain
+            text = translate(status.summary())
         self.cuda_var.set(text)
         try:
             if status is not None and status.can_install_runtime:
@@ -633,21 +644,18 @@ class HardwareWizard(tk.Toplevel):
                 parent=self,
             )
             return
-        status = self._cuda_status
-        if (
-            not self._user_picked
-            and tier.device == "cpu"
-            and (status is None or status.inconclusive or status.gpu_present)
-        ):
-            # Nothing was chosen and the only reason for CPU is that the GPU is
-            # unusable right now. Saving "cpu" would pin it for good, so a later
-            # driver or runtime fix would never reach the automatic CUDA pick.
+        if not self._user_picked and tier.device == "cpu":
+            # Nothing was chosen and no GPU is usable right now. Saving "cpu"
+            # would pin it for good, so a later card, driver or runtime fix
+            # would never reach the automatic CUDA pick.
             if self.app is not None:
-                self.app.log(for_person(
-                    _("Settings not saved"),
-                    detail="Hardware: no tier chosen and the NVIDIA GPU is not usable yet; "
-                           "nothing saved, the automatic pick stays in charge."
-                ))
+                detail = ("Hardware: no tier chosen and no NVIDIA GPU is usable yet; "
+                          "nothing saved, the automatic pick stays in charge.")
+                status = self._cuda_status
+                if status is None or status.inconclusive or status.gpu_present:
+                    self.app.log(for_person(_("Settings not saved"), detail=detail))
+                else:  # the processor is all there is: nothing for the person to act on
+                    self.app.log(for_details(detail))
             self._on_close()
             return
         try:

@@ -2191,6 +2191,9 @@
     "This file is not complete yet. Try again later.": "此檔案尚不完整。請稍後再試。",
     "Slow connection or busy server. Still trying…": "連線緩慢或伺服器忙碌中。仍在嘗試…",
     "Try another model or download host, or update the app.": "請嘗試其他模型或下載伺服器，或更新應用程式。",
-    "The download failed verification. Try another network or host.": "下載的檔案未通過驗證。請嘗試其他網路或伺服器。"
+    "The download failed verification. Try another network or host.": "下載的檔案未通過驗證。請嘗試其他網路或伺服器。",
+    "The NVIDIA driver is missing or too old. If this computer has an NVIDIA card, install the current driver.": "NVIDIA 驅動程式遺失或版本過舊。如果這台電腦有 NVIDIA 顯示卡，請安裝最新的驅動程式。",
+    "No NVIDIA CUDA GPU was found.": "找不到支援 CUDA 的 NVIDIA GPU。",
+    "This build runs on the processor only.": "此版本僅在處理器上執行。"
   }
 }

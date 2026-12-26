@@ -2319,6 +2319,9 @@
     "This file is not complete yet. Try again later.": "Ова датотека још није потпуна. Покушајте поново касније.",
     "Slow connection or busy server. Still trying…": "Веза је спора или је сервер заузет. Покушаји се настављају…",
     "Try another model or download host, or update the app.": "Пробајте други модел или сервер за преузимање или ажурирајте апликацију.",
-    "The download failed verification. Try another network or host.": "Преузета датотека није прошла проверу. Пробајте другу мрежу или други сервер."
+    "The download failed verification. Try another network or host.": "Преузета датотека није прошла проверу. Пробајте другу мрежу или други сервер.",
+    "The NVIDIA driver is missing or too old. If this computer has an NVIDIA card, install the current driver.": "NVIDIA драјвер недостаје или је превише стар. Ако овај рачунар има NVIDIA картицу, инсталирајте актуелни драјвер.",
+    "No NVIDIA CUDA GPU was found.": "Није пронађен NVIDIA GPU са подршком за CUDA.",
+    "This build runs on the processor only.": "Ова верзија ради само на процесору."
   }
 }
