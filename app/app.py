@@ -2719,8 +2719,12 @@ class App(tk.Tk):
         safe_thread(worker, name="burn-subs")
 
     def _burn_subs_done(self, out_path: str) -> None:
+        from core.burn_subs import EstimatedSubtitles
+
         self.log(for_person(_("Saved {name}", name=os.path.basename(out_path)),
                             detail=f"✓ Burned subtitles → {out_path}"))
+        if isinstance(out_path, EstimatedSubtitles):
+            self.log(for_person(_("Times within split subtitles are estimates.")))
         if getattr(self, "chime_on_complete_var", None) is not None:
             try:
                 if self.chime_on_complete_var.get():

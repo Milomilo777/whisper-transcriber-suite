@@ -1143,7 +1143,46 @@ def escape_srt_markup(text: str) -> str:
     return "\n".join(lines)
 
 
-def _prepare_srt(srt_path: str, safe_srt_file: str) -> str:
+class EstimatedSubtitles(str):
+    """A finished output path whose new internal cue times are approximate."""
+
+
+def _short_srt(srt_path: str, text: str, report: Callable | None) -> str:
+    """Trust word times and speaker names only for an exact matching export."""
+    from . import convert, subtitle_split
+    from .writers import srt
+
+    source = text.replace("\r\n", "\n").rstrip("\n")
+    sidecar = os.path.splitext(srt_path)[0] + ".json"
+    rows = None
+    try:
+        if os.path.isfile(sidecar) and not os.path.islink(sidecar):
+            with open(sidecar, encoding="utf-8-sig") as stream:
+                saved = json.load(stream)
+            if (isinstance(saved, list) and all(isinstance(row, dict) for row in saved)
+                    and srt.write(saved).rstrip("\n") == source):
+                rows = saved
+    except (OSError, TypeError, ValueError, OverflowError, RecursionError):
+        pass
+    if rows is None:
+        rows = convert._parse_cue_format(text, srt_path, keep_lines=True)
+        # The parser may remove markup, skip damaged cues or normalize text.
+        # Never replace the selected file with such a lossy reconstruction.
+        rebuilt = srt.write(rows).rstrip("\n")
+        if (rebuilt != source and
+                [line.split() for line in rebuilt.split("\n")] != [line.split() for line in source.split("\n")]):
+            return text
+    result = subtitle_split.split_long_cues(rows)
+    wrapped = result.wrapped()
+    if wrapped == rows:
+        return text
+    rendered = srt.write(wrapped)
+    if report:
+        report(result)
+    return rendered
+
+
+def _prepare_srt(srt_path: str, safe_srt_file: str, report: Callable | None = None) -> str:
     """Copy the SRT for ffmpeg with markup escaped and RTL lines wrapped;
     return its forced font.
 
@@ -1160,6 +1199,13 @@ def _prepare_srt(srt_path: str, safe_srt_file: str) -> str:
         )
         shutil.copyfile(srt_path, safe_srt_file)
         return ""
+    # Burn requests short lines and a timing report. Standalone callers
+    # preparing an already laid-out SRT only need escaping and RTL handling.
+    if report is not None:
+        try:
+            text = _short_srt(srt_path, text, report)
+        except Exception:
+            logger.warning("Keeping the original subtitle layout", exc_info=True)
     with open(safe_srt_file, "w", encoding="utf-8", newline="") as f:
         f.write(wrap_rtl_lines(escape_srt_markup(text)))
     return subtitle_font_for(text)
@@ -1259,7 +1305,8 @@ def burn(
     tmp_out = ""
     published = False
     try:
-        font = _prepare_srt(srt_path, safe_srt_file)
+        reports: list[Any] = []
+        font = _prepare_srt(srt_path, safe_srt_file, reports.append)
         if entry.abandoned.is_set() or _closing.is_set():
             raise BurnCancelled("Subtitle burn cancelled")
         subtitle_filter = f"{_EVEN_FRAME},subtitles=subs.srt"
@@ -1400,7 +1447,7 @@ def burn(
         # Publication succeeded even on POSIX, where a hard link leaves the
         # private name behind. The finally block can now remove that name.
         published = True
-        return result
+        return EstimatedSubtitles(result) if reports and reports[0].estimated else result
     finally:
         with _active_lock:
             if entry in _active:

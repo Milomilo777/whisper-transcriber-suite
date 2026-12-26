@@ -53,6 +53,7 @@ from typing import TYPE_CHECKING, Any, Callable, Collection, Literal, NamedTuple
 from app.dialogs import share_page, viewer_exports
 from app.dialogs.ask_text import ask_text
 from app.dialogs.media_audio import play_transcript_audio
+from app.dialogs import short_subtitles
 from app import mac_native, rtl_layout, rtl_shaping, shortcuts
 from app.i18n import (
     N_, NBSP, SHAPED_PLATFORMS, _, display, embed_rtl, lazy, longest_row, ngettext, one_row, pgettext, plain,
@@ -1597,6 +1598,8 @@ class TranscriptViewer(tk.Toplevel):
         menu.add_command(label=_("Microsoft Word — .docx"), command=lambda: self._export_document("docx"))
         menu.add_command(label=_("PDF — .pdf"), command=lambda: self._export_document("pdf"))
         menu.add_command(label=_("SubRip — .srt"), command=lambda: self._export_document("srt"))
+        menu.add_command(label=_("Short subtitles for video (.srt)"),
+                         command=lambda: short_subtitles.run(self, _language_code(self.language), export=True))
         menu.add_command(label=_("WebVTT — .vtt"), command=lambda: self._export_document("vtt"))
         menu.add_command(label=_("Plain text (.txt)"), command=lambda: self._export_paragraphs("txt"))
         menu.add_command(label=_("Markdown (.md)"), command=lambda: self._export_paragraphs("md"))
@@ -2117,6 +2120,9 @@ class TranscriptViewer(tk.Toplevel):
             command=lambda: self._apply_all_line_breaks(), state="disabled",
         )
         self._qc_apply_all_breaks_btn.pack(side="left", padx=(6, 0))
+        ttk.Button(parent, text=_("Split long subtitles"), command=lambda: short_subtitles.run(
+            self, self._qc_profiles.get(self._qc_language_var.get()) or _language_code(self.language),
+        )).pack(side="bottom", before=qc_actions, anchor="w", pady=(4, 0))
         self._qc_tree.bind("<<TreeviewSelect>>", self._on_qc_select)
 
     def _refresh_quality(self) -> None:

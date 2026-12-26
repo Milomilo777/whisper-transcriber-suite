@@ -25,7 +25,8 @@ Layout rules:
   line is one clickable unit and the edit is what shows.
 * The media file is linked by a percent-encoded path relative to the page
   (never an absolute path, which would leak folder names); it plays while
-  the two files stay together. Embedding the audio is not offered yet.
+  the two files stay together. Optionally the player carries a complete
+  MP3 listening copy instead, including when scripts are disabled.
 
 This is not a registered auto-output format (``WRITERS``): it needs the
 output path for the relative link and options the frozen
@@ -43,6 +44,7 @@ import os
 import re
 import urllib.parse
 from bisect import bisect_left
+from collections.abc import Callable
 from pathlib import PurePath
 from typing import Any
 
@@ -50,7 +52,7 @@ from .base import coerce_seconds, is_rtl_text, karaoke_tokens, normalize_text, u
 
 FOOTER_URL = "https://github.com/Milomilo777/whisper-transcriber-suite"
 FOOTER_TEXT = "made with Whisper Transcriber Suite"
-AUDIO_MODES = ("linked", "none")
+AUDIO_MODES = ("linked", "none", "embedded")
 
 _BS = chr(92)  # a backslash, kept out of literal escapes on purpose
 
@@ -149,13 +151,14 @@ def _lang(language: str | None) -> str:
     return value if _LANG_RE.fullmatch(value) else ""
 
 
-def _csp(script: str) -> str:
+def _csp(script: str, embedded: bool = False) -> str:
     digest = base64.b64encode(hashlib.sha256(script.encode("utf-8")).digest()).decode("ascii")
+    media = "data: blob:" if embedded else "'self' file:"
     return (
         "default-src 'none'; "
         f"script-src 'sha256-{digest}'; "
         "style-src 'unsafe-inline'; "
-        "media-src 'self' file:; "
+        f"media-src {media}; "
         "img-src data:; "
         "base-uri 'none'; "
         "form-action 'none'"
@@ -209,6 +212,7 @@ def build_page(
     language: str | None = None,
     footer: bool = True,
     single_track_copy: bool = False,
+    embedded: bool = False,
 ) -> str:
     """The whole page as a string. *audio_href* is the already encoded link
     to the media (None = no player)."""
@@ -267,7 +271,7 @@ def build_page(
         "<head>",
         '<meta charset="utf-8">',
         # Constant text plus a base64 digest: nothing to escape.
-        f'<meta http-equiv="Content-Security-Policy" content="{_csp(_SCRIPT)}">',
+        f'<meta http-equiv="Content-Security-Policy" content="{_csp(_SCRIPT, embedded)}">',
         '<meta name="referrer" content="no-referrer">',
         '<meta name="viewport" content="width=device-width, initial-scale=1">',
         f"<title>{_esc(page_title)}</title>",
@@ -285,15 +289,18 @@ def build_page(
         track = next((n for _, seg in shown
                       if (n := audio_ordinal(seg.get("audio_track"))) is not None), None)
         controls = "controls"
-        if track is not None and not single_track_copy:
+        if track is not None and not (single_track_copy or embedded):
             controls = f'hidden data-track="{track}"'
             out.append(f'<p class="note">This transcript uses audio track {track + 1}. '
                        'If the player is unavailable, select that track in a media player.</p>')
+        out.append(f'<audio id="wts-audio" {controls} preload="metadata" src="{_esc(audio_href)}"></audio>')
+        if embedded:
+            out.append('<noscript>Open this page in a browser to play from a word or line.</noscript>')
+        missing = ("This browser cannot play the recording." if embedded else
+                   "The audio file was not found. Keep it in the same place relative to this page "
+                   "(for example, both in one folder) and reload.")
         out += [
-            f'<audio id="wts-audio" {controls} preload="metadata" src="{_esc(audio_href)}"></audio>',
-            '<p id="wts-missing" class="note" hidden>The audio file was not found. Keep it '
-            "in the same place relative to this page (for example, both in one folder) and "
-            "reload.</p>",
+            f'<p id="wts-missing" class="note" hidden>{missing}</p>',
             '<p id="wts-hint" class="note" hidden>Click any word or line to hear it.</p>',
         ]
     out += [
@@ -360,13 +367,16 @@ def write_page(
     audio: str = "linked",
     title: str | None = None,
     create_only: bool = False,
+    progress_cb: Callable[[float], None] | None = None,
+    cancel_check: Callable[[], bool] | None = None,
 ) -> str:
     """Write the page to *out_path* (UTF-8, ``\\n`` line ends, through a
     unique short temporary file, replacing only an existing chosen destination)
     and return *out_path*.
 
     *audio*: ``"linked"`` links *audio_path* relative to the page (nothing
-    when *audio_path* is empty); ``"none"`` leaves the player out.
+    when *audio_path* is empty); ``"none"`` leaves the player out. ``"embedded"``
+    encodes an MP3 on the caller's thread and always requires a new destination.
     """
     if audio not in AUDIO_MODES:
         raise ValueError(f"audio must be one of {AUDIO_MODES}, not {audio!r}")
@@ -375,6 +385,10 @@ def write_page(
     except FileNotFoundError:
         previous = None
     href = audio_href(audio_path, out_path) if (audio == "linked" and audio_path) else None
+    if audio == "embedded":
+        from core.page_audio import PREFIX
+
+        href = PREFIX
     single_track_copy = False
     if href and any(isinstance(s, dict) and s.get("audio_repaired") is True for s in segments):
         # Last result links the original container. Only the viewer's
@@ -386,17 +400,27 @@ def write_page(
         copy = repair_input(partials_dir(), os.path.basename(audio_path))
         single_track_copy = copy is not None and same_file(str(copy), audio_path)
     if title is None:
-        source = audio_path or out_path
+        source = out_path if audio == "embedded" else audio_path or out_path
         title = os.path.splitext(os.path.basename(source))[0]
     page = build_page(
         segments, audio_href=href, title=title, chapters=chapters,
         language=language, footer=footer, single_track_copy=single_track_copy,
+        embedded=audio == "embedded",
     )
+    if audio == "embedded":
+        from core import page_audio
+
+        page_audio.write(segments, audio_path, out_path, page, single_track_copy, progress_cb, cancel_check)
+        return out_path
     from core import convert
 
     staged = convert._stage_output(out_path, page.encode("utf-8"))
     moved = False
     try:
+        if cancel_check is not None and cancel_check():
+            from core.burn_subs import BurnCancelled
+
+            raise BurnCancelled("cancelled")
         if previous is None:
             moved = convert._install_new_output(staged, out_path)
         else:
@@ -464,6 +488,22 @@ _SCRIPT = """
   var segs = data.segments;
   var segEls = document.querySelectorAll("#wts-transcript .seg");
   var audio = document.getElementById("wts-audio");
+  // Keep the native player usable without scripts. Blob media also supports
+  // random access in browsers that only play data URLs sequentially.
+  function useBlob(player) {
+    var prefix = "data:audio/mpeg;base64,", src = player.getAttribute("src");
+    if (!src || src.indexOf(prefix) !== 0 || !window.Blob || !window.URL) { return; }
+    try {
+      var parts = [], step = 1048576;
+      for (var i = prefix.length; i < src.length; i += step) {
+        var raw = atob(src.slice(i, i + step)), bytes = new Uint8Array(raw.length);
+        for (var j = 0; j < raw.length; j++) { bytes[j] = raw.charCodeAt(j); }
+        parts.push(new Blob([bytes]));
+      }
+      player.src = URL.createObjectURL(new Blob(parts, {type: "audio/mpeg"}));
+    } catch (e) { /* Keep the original source on older browsers. */ }
+  }
+  if (audio) { useBlob(audio); }
   var activeSeg = -1, activeWord = null, pin = null;
   var follow = document.getElementById("wts-follow");
   var header = document.getElementById("wts-top");
